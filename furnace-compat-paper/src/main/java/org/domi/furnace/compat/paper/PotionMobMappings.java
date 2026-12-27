@@ -51,7 +51,7 @@ final class PotionMobMappings {
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.ThrownPotion potion)) return null;
                     var affected = new java.util.LinkedHashMap<LivingEntity, Double>();
                     for (var e : f.affectedEntities()) if (Compat.entity(e) instanceof LivingEntity le) affected.put(le, f.intensity(e));
-                    return new org.bukkit.event.entity.PotionSplashEvent(potion, Compat.entity(f.hitEntity()), hitBlock(f.hitBlock()), face(f.hitFace()), affected);
+                    return new org.bukkit.event.entity.PotionSplashEvent(potion, affected);
                 },
                 (f, b) -> {
                     for (var e : f.affectedEntities()) if (Compat.entity(e) instanceof LivingEntity le && b.getIntensity(le) == 0.0) f.intensity(e, 0.0);
@@ -67,7 +67,7 @@ final class PotionMobMappings {
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.ThrownPotion potion)) return null;
                     var damage = new java.util.LinkedHashMap<LivingEntity, Double>();
                     for (var le : living(f.toDamage())) damage.put(le, 1.0);
-                    return new io.papermc.paper.event.entity.WaterBottleSplashEvent(potion, Compat.entity(f.hitEntity()), hitBlock(f.hitBlock()), face(f.hitFace()), damage,
+                    return new io.papermc.paper.event.entity.WaterBottleSplashEvent(potion, damage,
                             new java.util.LinkedHashSet<>(living(f.toRehydrate())), new java.util.LinkedHashSet<>(living(f.toExtinguish())));
                 },
                 (f, b) -> {
@@ -84,11 +84,11 @@ final class PotionMobMappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.entity.LingeringPotionSplashEvent.class, org.bukkit.event.entity.LingeringPotionSplashEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.ThrownPotion potion && Compat.entity(f.cloud()) instanceof org.bukkit.entity.AreaEffectCloud cloud
-                        ? new org.bukkit.event.entity.LingeringPotionSplashEvent(potion, Compat.entity(f.hitEntity()), hitBlock(f.hitBlock()), face(f.hitFace()), cloud) : null,
-                (f, b) -> f.allowsEmptyCreation(b.allowsEmptyCreation()), (f, b) -> b.allowsEmptyCreation(f.allowsEmptyCreation()));
+                        ? new org.bukkit.event.entity.LingeringPotionSplashEvent(potion, cloud) : null,
+                (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.ExpBottleEvent.class, org.bukkit.event.entity.ExpBottleEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.ThrownExpBottle bottle
-                        ? new org.bukkit.event.entity.ExpBottleEvent(bottle, Compat.entity(f.hitEntity()), hitBlock(f.hitBlock()), face(f.hitFace()), f.experience()) : null,
+                        ? new org.bukkit.event.entity.ExpBottleEvent(bottle, f.experience()) : null,
                 (f, b) -> {
                     f.experience(b.getExperience());
                     f.showEffect(b.getShowEffect());
@@ -115,9 +115,6 @@ final class PotionMobMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.SpawnerSpawnEvent.class, org.bukkit.event.entity.SpawnerSpawnEvent.class,
                 f -> new org.bukkit.event.entity.SpawnerSpawnEvent(Compat.entity(f.entity()),
                         f.spawner() != null && Compat.block(f.world(), f.spawner()).getState() instanceof org.bukkit.block.CreatureSpawner s ? s : null), (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.entity.TrialSpawnerSpawnEvent.class, org.bukkit.event.entity.TrialSpawnerSpawnEvent.class,
-                f -> new org.bukkit.event.entity.TrialSpawnerSpawnEvent(Compat.entity(f.entity()),
-                        Compat.block(f.world(), f.spawner()).getState() instanceof org.bukkit.block.TrialSpawner s ? s : null), (f, b) -> {});
     }
 
     private static void mobs() {

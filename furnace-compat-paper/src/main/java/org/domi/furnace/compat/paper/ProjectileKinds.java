@@ -24,7 +24,6 @@ public final class ProjectileKinds {
             if (SmallFireball.class.isAssignableFrom(type)) return "small_fireball";
             if (WitherSkull.class.isAssignableFrom(type)) return "wither_skull";
             if (DragonFireball.class.isAssignableFrom(type)) return "dragon_fireball";
-            if (AbstractWindCharge.class.isAssignableFrom(type)) return BreezeWindCharge.class.isAssignableFrom(type) ? "breeze_wind_charge" : "wind_charge";
             return "fireball";
         }
         if (LlamaSpit.class.isAssignableFrom(type)) return "llama_spit";

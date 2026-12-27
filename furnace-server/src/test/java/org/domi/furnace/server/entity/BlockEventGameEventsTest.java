@@ -3,6 +3,7 @@
 // RaidGardenGoal(age>0) = setBlock → gameEvent(BLOCK_CHANGE, Context.of(rabbit)) → levelEvent(2001).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.block.InteractionResult;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
@@ -76,7 +77,7 @@ class BlockEventGameEventsTest {
     }
 
     @Test
-    void rabbitNibbleOnGrowingCarrotFiresBlockChange() throws Exception {
+    void rabbitNibbleOnGrowingCarrotFiresNoEvent() throws Exception {
         var level = new Level();
         Pos farm = new Pos(0, -61, 0), above = farm.above();
         level.setBlock(farm, state("farmland"), 2);
@@ -98,8 +99,7 @@ class BlockEventGameEventsTest {
         goal.tick();
 
         assertEquals(B.prop("age").withInt(carrots, 6), level.getBlockState(above), "한 단계 줄어든다");
-        assertEquals(List.of("event:minecraft:block_change:Rabbit:-1"),
-                level.log.stream().filter(s -> s.startsWith("event:")).toList(), "바닐라: Context.of(rabbit) — 새 상태 없음");
+        assertEquals(List.of(), level.log.stream().filter(s -> s.startsWith("event:")).toList(), "1.20.1: 부수는 효과(levelEvent 2001)만 있고 게임 이벤트는 없다");
     }
 
     /** 검토 R3(케이크 먹기): 막히면 클라이언트가 미리 올린 체력·허기·포화를 서버 값 그대로 다시 보낸다(Paper sendHealthUpdate). */
@@ -153,7 +153,7 @@ class BlockEventGameEventsTest {
         ch.runPendingTasks();
         Object o;
         while ((o = ch.readOutbound()) != null) ((io.netty.buffer.ByteBuf) o).release();
-        var r = B.behavior(cake).useWithoutItem(cake, level, pos, new org.domi.furnace.server.block.PlayerActor(p), null);
+        var r = B.behavior(cake).use(cake, level, pos, new org.domi.furnace.server.block.PlayerActor(p), 0, null);
         ch.runPendingTasks();
         assertEquals(org.domi.furnace.server.block.InteractionResult.PASS, r);
         assertEquals(cake, level.getBlockState(pos), "막으면 케이크 그대로");

@@ -34,7 +34,7 @@ final class NmsWatchedTags {
 
         WatchedMap(Runnable onChange, CompoundTag src) {
             this.onChange = onChange;
-            for (Map.Entry<String, Tag> e : src.entrySet()) super.put(e.getKey(), wrap(e.getValue()));
+            for (Map.Entry<String, Tag> e : src.tags.entrySet()) super.put(e.getKey(), wrap(e.getValue()));
         }
 
         private Tag wrap(Tag t) {

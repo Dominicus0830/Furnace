@@ -24,7 +24,7 @@ public final class Ingredient {
     private volatile int[] sortedIds;
     private volatile RecipeContext sortedFor;
 
-    // 컴포넌트까지 같아야 하는 스택(Bukkit ExactChoice). 비어 있으면 없는 것. 개수는 1 로 둔다.
+    // 태그까지 같아야 하는 스택(Bukkit ExactChoice). 비어 있으면 없는 것. 개수는 1 로 둔다.
     private final List<ItemStack> exact;
 
     public Ingredient(List<Value> values) { this(values, List.of()); }
@@ -47,7 +47,7 @@ public final class Ingredient {
     /** 없으면 null. */
     public Filter filter() { return filter; }
 
-    /** 정확히 같은 스택만 받는 부분(아이템·컴포넌트가 모두 같아야 한다). */
+    /** 정확히 같은 스택만 받는 부분(아이템·태그가 모두 같아야 한다). */
     public List<ItemStack> exact() { return exact; }
 
     public List<Value> values() { return values; }
@@ -59,14 +59,14 @@ public final class Ingredient {
     @Override public int hashCode() { return 31 * (31 * values.hashCode() + exact.hashCode()) + java.util.Objects.hashCode(filter); }
 
     /**
-     * 바닐라 Ingredient.test: 빈 재료는 빈 스택만, 아니면 값(아이템·태그)에 든 아이템이면 된다(개수·컴포넌트 무시).
+     * 바닐라 Ingredient.test: 빈 재료는 빈 스택만, 아니면 값(아이템·태그)에 든 아이템이면 된다(개수·태그 무시).
      */
     public boolean test(ItemStack stack, RecipeContext ctx) {
         if (stack == null) return false;
         if (isEmpty()) return stack.isEmpty();
         if (stack.isEmpty()) return false;
         boolean base = false;
-        for (ItemStack e : exact) if (e.itemId() == stack.itemId() && e.patch().equals(stack.patch())) { base = true; break; }
+        for (ItemStack e : exact) if (e.sameItemSameTags(stack)) { base = true; break; }
         if (!base) base = !values.isEmpty() && Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
         return base && (filter == null || filter.test().test(stack));
     }

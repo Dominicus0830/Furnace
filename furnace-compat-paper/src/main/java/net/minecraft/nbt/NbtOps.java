@@ -110,7 +110,7 @@ public class NbtOps implements DynamicOps<Tag> {
     public DataResult<Tag> mergeToMap(Tag map, Tag key, Tag value) {
         if (!(map instanceof CompoundTag) && !(map instanceof EndTag)) return DataResult.error(() -> "mergeToMap called with not a map: " + map, map);
         if (!(key instanceof StringTag)) return DataResult.error(() -> "key is not a string: " + key, map);
-        CompoundTag out = map instanceof CompoundTag c ? c.shallowCopy() : new CompoundTag();
+        CompoundTag out = map instanceof CompoundTag c ? furnaceCopy(c) : new CompoundTag();
         out.put(key.getAsString(), value);
         return DataResult.success(out);
     }
@@ -118,7 +118,7 @@ public class NbtOps implements DynamicOps<Tag> {
     @Override
     public DataResult<Tag> mergeToMap(Tag map, MapLike<Tag> values) {
         if (!(map instanceof CompoundTag) && !(map instanceof EndTag)) return DataResult.error(() -> "mergeToMap called with not a map: " + map, map);
-        CompoundTag out = map instanceof CompoundTag c ? c.shallowCopy() : new CompoundTag();
+        CompoundTag out = map instanceof CompoundTag c ? furnaceCopy(c) : new CompoundTag();
         java.util.ArrayList<Tag> missed = new java.util.ArrayList<>();
         values.entries().forEach(e -> {
             Tag key = e.getFirst();
@@ -130,22 +130,8 @@ public class NbtOps implements DynamicOps<Tag> {
     }
 
     @Override
-    public DataResult<Tag> mergeToMap(Tag map, Map<Tag, Tag> values) {
-        if (!(map instanceof CompoundTag) && !(map instanceof EndTag)) return DataResult.error(() -> "mergeToMap called with not a map: " + map, map);
-        CompoundTag out = map instanceof CompoundTag c ? c.shallowCopy() : new CompoundTag();
-        java.util.ArrayList<Tag> missed = new java.util.ArrayList<>();
-        for (Map.Entry<Tag, Tag> e : values.entrySet()) {
-            Tag key = e.getKey();
-            if (key instanceof StringTag) out.put(key.getAsString(), e.getValue());
-            else missed.add(key);
-        }
-        if (!missed.isEmpty()) return DataResult.error(() -> "some keys are not strings: " + missed, out);
-        return DataResult.success(out);
-    }
-
-    @Override
     public DataResult<Stream<Pair<Tag, Tag>>> getMapValues(Tag tag) {
-        if (tag instanceof CompoundTag c) return DataResult.success(c.entrySet().stream().map(e -> Pair.of(createString(e.getKey()), e.getValue())));
+        if (tag instanceof CompoundTag c) return DataResult.success(c.tags.entrySet().stream().map(e -> Pair.of(createString(e.getKey()), e.getValue())));
         return DataResult.error(() -> "Not a map: " + tag);
     }
 
@@ -153,7 +139,7 @@ public class NbtOps implements DynamicOps<Tag> {
     public DataResult<Consumer<BiConsumer<Tag, Tag>>> getMapEntries(Tag tag) {
         if (tag instanceof CompoundTag c) {
             return DataResult.success(consumer -> {
-                for (Map.Entry<String, Tag> e : c.entrySet()) consumer.accept(createString(e.getKey()), e.getValue());
+                for (Map.Entry<String, Tag> e : c.tags.entrySet()) consumer.accept(createString(e.getKey()), e.getValue());
             });
         }
         return DataResult.error(() -> "Not a map: " + tag);
@@ -171,7 +157,7 @@ public class NbtOps implements DynamicOps<Tag> {
 
                 @Override
                 public Stream<Pair<Tag, Tag>> entries() {
-                    return c.entrySet().stream().map(e -> Pair.of(NbtOps.this.createString(e.getKey()), e.getValue()));
+                    return c.tags.entrySet().stream().map(e -> Pair.of(NbtOps.this.createString(e.getKey()), e.getValue()));
                 }
 
                 @Override
@@ -257,10 +243,12 @@ public class NbtOps implements DynamicOps<Tag> {
         return collector.result();
     }
 
+    private static CompoundTag furnaceCopy(CompoundTag c) { return new CompoundTag(new java.util.HashMap<>(c.tags)); }
+
     @Override
     public Tag remove(Tag tag, String key) {
         if (tag instanceof CompoundTag c) {
-            CompoundTag copy = c.shallowCopy();
+            CompoundTag copy = furnaceCopy(c);
             copy.remove(key);
             return copy;
         }

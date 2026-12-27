@@ -50,9 +50,9 @@ class MapItemsTest {
         ItemStack base = MapItems.create(MapData.OVERWORLD, 0, 0, (byte) 1, true, false);   // 배율 1: 256 칸, 중심 (128-64=64 → 64,64)
         MapData orig = MapStore.of(base);
         assertEquals(64, orig.centerX());
-        ItemStack marked = ItemTools.with(base, MapItems.POST_PROCESSING, "scale");
+        ItemStack marked = base.edit(t -> t.putInt(MapItems.SCALE_DIRECTION, 1));
         ItemStack out = MapItems.postProcess(marked);
-        assertNull(ItemTools.component(out, MapItems.POST_PROCESSING), "처리 표시는 떼어진다");
+        assertFalse(out.tag().nbt().contains(MapItems.SCALE_DIRECTION), "처리 표시는 떼어진다");
         assertNotEquals(MapItems.mapId(base), MapItems.mapId(out));
         MapData scaled = MapStore.of(out);
         assertEquals(2, scaled.scale());
@@ -70,7 +70,7 @@ class MapItemsTest {
         MapData orig = MapStore.of(base);
         orig.setColor(9, 9, (byte) 77);
         orig.addDecoration(MapDecorationType.TARGET_X, null, "x", 3, 3, 0, null);
-        ItemStack out = MapItems.postProcess(ItemTools.with(base, MapItems.POST_PROCESSING, "lock"));
+        ItemStack out = MapItems.postProcess(base.edit(t -> t.putBoolean(MapItems.LOCK, true)));
         assertNotEquals(MapItems.mapId(base), MapItems.mapId(out));
         MapData locked = MapStore.of(out);
         assertTrue(locked.locked());
@@ -82,7 +82,7 @@ class MapItemsTest {
     @Test
     void scaledMapCannotExceedFour() {
         MapData d = MapData.createFresh(0, 0, (byte) 4, true, false, MapData.OVERWORLD);
-        assertEquals(4, d.scaled().scale());
+        assertEquals(4, d.scaled(1).scale());
     }
 
     @Test
@@ -97,14 +97,14 @@ class MapItemsTest {
         v.x = 20;
         v.z = -10;
         v.yaw = 90;
-        d.tickCarriedBy(v, map, id, null, 0L, Map.of());
+        d.tickCarriedBy(v, map, null, 0L, Map.of());
         var deco = d.decorations().get("Dom");
         assertEquals(MapDecorationType.PLAYER, deco.type());
         assertEquals(40, deco.x());   // (byte)(20*2+0.5)
         assertEquals(4, deco.rot());
         // 가졌던 지도를 내려놓으면 표식이 사라진다
         holds[0] = false;
-        d.tickCarriedBy(v, map, id, null, 0L, Map.of());
+        d.tickCarriedBy(v, map, null, 0L, Map.of());
         assertNull(d.decorations().get("Dom"));
     }
 
@@ -114,7 +114,7 @@ class MapItemsTest {
         int id = MapItems.mapId(map);
         MapData d = MapStore.get(id);
         var v = new MapPacketTest.Viewer();
-        d.tickCarriedBy(v, map, id, new MapData.Frame(5, 64, 6, 90, 33), 0L, Map.of());
+        d.tickCarriedBy(v, map, new MapData.Frame(5, 64, 6, 90, 33), 0L, Map.of());
         assertNull(d.decorations().get("Dom"));
         assertEquals(MapDecorationType.FRAME, d.decorations().get("frame-33").type());
         assertNotNull(d.frame(5, 64, 6));

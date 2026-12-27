@@ -289,9 +289,9 @@ class EntityPolicyApiTest {
         assertTrue(run(vh.addGossip(player, GossipKind.MINOR_NEGATIVE, 30)));
         assertEquals(70, run(vh.reputation(player)), "100 - 30");
         assertEquals(Map.of(GossipKind.MAJOR_POSITIVE, 20, GossipKind.MINOR_NEGATIVE, 30), run(vh.gossip(player)));
-        // 최댓값에서 잘린다(MAJOR_POSITIVE max 20)
-        run(vh.addGossip(player, GossipKind.MAJOR_POSITIVE, 50));
-        assertEquals(20, run(vh.gossip(player)).get(GossipKind.MAJOR_POSITIVE));
+        // 최댓값에서 잘린다(1.20.1 MAJOR_POSITIVE max 100)
+        run(vh.addGossip(player, GossipKind.MAJOR_POSITIVE, 90));
+        assertEquals(100, run(vh.gossip(player)).get(GossipKind.MAJOR_POSITIVE));
         // 사건: 거래 +2
         assertTrue(run(vh.applyReputationEvent(ReputationEvent.TRADE, player)));
         assertEquals(2, run(vh.gossip(player)).get(GossipKind.TRADING));
@@ -357,7 +357,7 @@ class EntityPolicyApiTest {
         onRegion(r -> {
             var level = r.level();
             Raid raid = new Raid(77, level, new Pos(8, -60, 8));
-            raid.setRaidOmenLevel(2);
+            raid.setBadOmenLevel(2);
             level.raids().all().put(77, raid);
             return null;
         });
@@ -413,7 +413,7 @@ class EntityPolicyApiTest {
         // 값은 서버 Raid 에 그대로 있고 저장 태그(BukkitValues)에도 실린다
         onRegion(r -> {
             Raid raid = r.level().raids().get(78);
-            assertEquals(4, raid.raidOmenLevel());
+            assertEquals(4, raid.badOmenLevel());
             assertEquals(1, raid.barColor());
             assertEquals(0, raid.barOverlay());
             assertEquals(5, raid.barFlags());

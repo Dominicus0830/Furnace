@@ -1,4 +1,4 @@
-// 바닐라 GameRules(1.21.1, 51종) — 타입·기본값·범위·값이 바뀔 때의 동작. 이름 순서(TreeMap)로 나열된다.
+// 바닐라 GameRules(1.20.1) — 타입·기본값·범위·값이 바뀔 때의 동작. 이름 순서(TreeMap)로 나열된다.
 // 월드마다 한 벌이다(Paper: ServerLevel 마다 자기 level.dat). 주 월드의 네더·엔드는 바닐라처럼 주 오버월드 것을 따르다가
 // 플러그인이 월드 하나만 바꾼 규칙만 갈라진다(derive).
 package org.domi.furnace.server.world;
@@ -17,7 +17,7 @@ public final class GameRules {
 
     public enum Type { BOOLEAN, INTEGER }
 
-    /** 규칙 정의. min/max 는 정수 규칙의 명령 인자 범위(spawnChunkRadius 만 0..32). */
+    /** 규칙 정의. min/max 는 정수 규칙의 명령 인자 범위(바닐라 1.20.1 규칙은 모두 범위 없음). */
     public record Rule(String name, Type type, int defaultValue, int min, int max) {
         public boolean isBoolean() { return type == Type.BOOLEAN; }
     }
@@ -27,25 +27,24 @@ public final class GameRules {
     static {
         Map<String, Rule> m = new TreeMap<>();
         String[] bools = {"doFireTick:1", "mobGriefing:1", "keepInventory:0", "doMobSpawning:1", "doMobLoot:1",
-                "projectilesCanBreakBlocks:1", "doTileDrops:1", "doEntityDrops:1", "commandBlockOutput:1", "naturalRegeneration:1",
+                "doTileDrops:1", "doEntityDrops:1", "commandBlockOutput:1", "naturalRegeneration:1",
                 "doDaylightCycle:1", "logAdminCommands:1", "showDeathMessages:1", "sendCommandFeedback:1", "reducedDebugInfo:0",
                 "spectatorsGenerateChunks:1", "disableElytraMovementCheck:0", "doWeatherCycle:1", "doLimitedCrafting:0",
                 "announceAdvancements:1", "disableRaids:0", "doInsomnia:1", "doImmediateRespawn:0", "drowningDamage:1",
                 "fallDamage:1", "fireDamage:1", "freezeDamage:1", "doPatrolSpawning:1", "doTraderSpawning:1", "doWardenSpawning:1",
                 "forgiveDeadPlayers:1", "universalAnger:0", "blockExplosionDropDecay:1", "mobExplosionDropDecay:1",
                 "tntExplosionDropDecay:0", "waterSourceConversion:1", "lavaSourceConversion:0", "globalSoundEvents:1",
-                "doVinesSpread:1", "enderPearlsVanishOnDeath:1"};
+                "doVinesSpread:1"};
         for (String b : bools) {
             String[] kv = b.split(":");
             m.put(kv[0], new Rule(kv[0], Type.BOOLEAN, Integer.parseInt(kv[1]), 0, 1));
         }
         int[][] ints = {};
         Object[][] intRules = {{"randomTickSpeed", 3}, {"spawnRadius", 10}, {"maxEntityCramming", 24},
-                {"maxCommandChainLength", 65536}, {"maxCommandForkCount", 65536}, {"commandModificationBlockLimit", 32768},
-                {"playersNetherPortalDefaultDelay", 80}, {"playersNetherPortalCreativeDelay", 1}, {"playersSleepingPercentage", 100},
+                {"maxCommandChainLength", 65536}, {"commandModificationBlockLimit", 32768},
+                {"playersSleepingPercentage", 100},
                 {"snowAccumulationHeight", 1}};
         for (Object[] r : intRules) m.put((String) r[0], new Rule((String) r[0], Type.INTEGER, (Integer) r[1], Integer.MIN_VALUE, Integer.MAX_VALUE));
-        m.put("spawnChunkRadius", new Rule("spawnChunkRadius", Type.INTEGER, 2, 0, 32));
         if (ints.length != 0) throw new IllegalStateException();
         RULES = java.util.Collections.unmodifiableMap(m);
     }

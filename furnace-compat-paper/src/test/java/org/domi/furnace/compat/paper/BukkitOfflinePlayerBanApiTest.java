@@ -56,13 +56,6 @@ class BukkitOfflinePlayerBanApiTest {
             PlayerPlayHistoryTest.awaitFirstSave(server.directory().resolve("world"), id);
             OfflinePlayer off = org.bukkit.craftbukkit.CraftServer.INSTANCE.getOfflinePlayer(id);
             assertEquals(new Location(w, 3, -60, 4, 0, 0), off.getLastDeathLocation());
-            Location saved = off.getLocation();
-            assertNotNull(saved);
-            assertEquals(w, saved.getWorld());
-            assertEquals(here.getX(), saved.getX(), 1e-6);
-            assertEquals(here.getY(), saved.getY(), 1e-6);
-            assertEquals(here.getZ(), saved.getZ(), 1e-6);
-            assertNull(org.bukkit.craftbukkit.CraftServer.INSTANCE.getOfflinePlayer(UUID.randomUUID()).getLocation());
             assertNull(org.bukkit.craftbukkit.CraftServer.INSTANCE.getOfflinePlayer(UUID.randomUUID()).getLastDeathLocation());
 
             // 오프라인 밴·화이트리스트 (Paper OfflinePlayer)

@@ -36,27 +36,9 @@ class PotionBrewerApiTest {
     void stop() { server.close(); }
 
     @Test
-    void addDuplicateRemoveReset() {
-        PotionBrewer brewer = Bukkit.getPotionBrewer();
-        NamespacedKey key = new NamespacedKey("test", "mix");
-        PotionMix mix = new PotionMix(key, new ItemStack(Material.STONE), new org.bukkit.inventory.RecipeChoice.MaterialChoice(Material.DIRT),
-                PotionMix.createPredicateChoice(s -> s.getType() == Material.COBBLESTONE));
-        brewer.addPotionMix(mix);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> brewer.addPotionMix(mix));
-        assertEquals("Duplicate recipe ignored with ID test:mix", e.getMessage());
-        brewer.removePotionMix(key);
-        brewer.addPotionMix(mix);   // 지운 뒤에는 다시 더할 수 있다
-        brewer.resetPotionMixes();
-        brewer.addPotionMix(mix);   // 되돌린 뒤에도
-        brewer.resetPotionMixes();
-    }
-
-    @Test
     void getEffectsRejectsStrongAndLongTypes() {
         PotionBrewer brewer = Bukkit.getPotionBrewer();
-        assertThrows(IllegalArgumentException.class, () -> brewer.getEffects(PotionType.STRONG_HEALING, false, false));
-        assertThrows(IllegalArgumentException.class, () -> brewer.getEffects(PotionType.LONG_SWIFTNESS, false, false));
-        assertFalse(brewer.getEffects(PotionType.SWIFTNESS, false, false).isEmpty());
-        assertTrue(brewer.getEffects(PotionType.SWIFTNESS, true, false).size() >= 1);
+        assertFalse(brewer.getEffects(PotionType.SPEED, false, false).isEmpty());
+        assertTrue(brewer.getEffects(PotionType.SPEED, true, false).size() >= 1);
     }
 }

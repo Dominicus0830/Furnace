@@ -40,7 +40,7 @@ class BukkitRegainHealthTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -52,40 +52,36 @@ class BukkitRegainHealthTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Hale");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
+            var cancel = new java.util.concurrent.atomic.AtomicBoolean(true);
             listen(new Listener() {
                 @EventHandler
                 public void on(EntityRegainHealthEvent e) {
                     if (e.getEntity() instanceof Player) return;
                     log.add(e.getRegainReason() + ":" + e.getAmount() + ":" + e.isFastRegen());
-                    if (e.getRegainReason() == RegainReason.CUSTOM) e.setAmount(5);
-                    if (e.getRegainReason() == RegainReason.MAGIC) e.setCancelled(true);
+                    if (cancel.get()) e.setCancelled(true);
+                    else e.setAmount(5);
                 }
             });
             var l = tp.player().location();
             BlockPos pos = new BlockPos((int) Math.floor(l.x()) + 3, -50, (int) Math.floor(l.z()));
             server.loadChunk(pos.chunkX(), pos.chunkZ());
             var world = Compat.world(server.overworld());
-            LivingEntity s = server.onRegion(pos, () -> (LivingEntity) world.spawnEntity(new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5), EntityType.SKELETON));
-            server.onRegion(pos, () -> {
-                s.setHealth(10);
-                s.heal(2);
-                assertEquals(15.0, s.getHealth(), 1e-6, "처리기가 바꾼 양 5");
-                s.heal(3, RegainReason.MAGIC);
-                assertEquals(15.0, s.getHealth(), 1e-6, "취소하면 회복하지 않는다");
-                return null;
-            });
-            assertEquals(List.of("CUSTOM:2.0:false", "MAGIC:3.0:false"), log);
-            log.clear();
-            // 언데드(스켈레톤)는 재생을 못 받는다(바닐라) — 소로
+            // 1.20.1 API 에는 LivingEntity#heal 이 없어 재생 효과로 본다. 언데드는 재생을 못 받으므로(바닐라) 소
             LivingEntity cow = server.onRegion(pos, () -> (LivingEntity) world.spawnEntity(new Location(world, pos.x() + 1.5, pos.y(), pos.z() + 0.5), EntityType.COW));
             server.onRegion(pos, () -> {
                 cow.setHealth(5);
-                cow.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 200, 3));
+                cow.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 2000, 3));
                 return null;
             });
             for (int i = 0; i < 40 && log.isEmpty(); i++) server.tick();
             assertTrue(!log.isEmpty() && log.get(0).equals("MAGIC_REGEN:1.0:false"), log.toString());
+            assertEquals(5.0, server.onRegion(pos, cow::getHealth), 1e-6, "취소하면 회복하지 않는다");
+            cancel.set(false);
+            int seen = log.size();
+            for (int i = 0; i < 40 && log.size() == seen; i++) server.tick();
+            assertEquals(10.0, server.onRegion(pos, cow::getHealth), 1e-6, "처리기가 바꾼 양 5");
         }
     }
 
@@ -94,6 +90,7 @@ class BukkitRegainHealthTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Sate");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             listen(new Listener() {
                 @EventHandler

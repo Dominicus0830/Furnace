@@ -151,8 +151,8 @@ public final class BiomeDecorationProbe {
                 List<PlacementModifier> mine = placed.get(id).placement();
                 check(out, id + " placement size", src.size(), mine.size());
                 for (int i = 0; i < Math.min(src.size(), mine.size()); i++) {
-                    PlacementModifier paper = modifier.parse(ops, src.get(i)).getOrThrow();
-                    check(out, id + " placement " + i, modifier.encodeStart(ops, paper).getOrThrow(), modifier.encodeStart(ops, mine.get(i)).getOrThrow());
+                    PlacementModifier paper = modifier.parse(ops, src.get(i)).getOrThrow(false, bad -> { });
+                    check(out, id + " placement " + i, modifier.encodeStart(ops, paper).getOrThrow(false, bad -> { }), modifier.encodeStart(ops, mine.get(i)).getOrThrow(false, bad -> { }));
                     modifiers++;
                 }
             }
@@ -165,12 +165,12 @@ public final class BiomeDecorationProbe {
                     carvers.keySet().stream().map(ResourceLocation::toString).sorted().toList());
             for (ResourceLocation id : carvers.keySet()) {
                 JsonObject src = json(server, "minecraft:worldgen/configured_carver", id.toString());
-                ConfiguredWorldCarver<?> paper = carver.parse(ops, src).getOrThrow();
-                check(out, id + " carver", carver.encodeStart(ops, paper).getOrThrow(), carver.encodeStart(ops, carvers.get(id)).getOrThrow());
+                ConfiguredWorldCarver<?> paper = carver.parse(ops, src).getOrThrow(false, bad -> { });
+                check(out, id + " carver", carver.encodeStart(ops, paper).getOrThrow(false, bad -> { }), carver.encodeStart(ops, carvers.get(id)).getOrThrow(false, bad -> { }));
             }
 
             // 3. 들판 바이옴의 생성 설정: 장식 단계마다 내장 JSON 의 이름 순서 그대로, 카버는 공기 단계에 셋
-            Biome plains = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME).get(ResourceLocation.parse("minecraft:plains"));
+            Biome plains = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME).get(new ResourceLocation("minecraft:plains"));
             BiomeGenerationSettings settings = plains.getGenerationSettings();
             check(out, "same settings object", true, settings == plains.getGenerationSettings());
             var lookup = MethodHandles.publicLookup();
@@ -185,8 +185,8 @@ public final class BiomeDecorationProbe {
                 List<String> got = features.get(s).stream().map(h -> h.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList();
                 check(out, "plains step " + s, want, got);
             }
-            PlacedFeature lavaLake = placed.get(ResourceLocation.parse("minecraft:lake_lava_underground"));
-            PlacedFeature endSpike = placed.get(ResourceLocation.parse("minecraft:end_spike"));
+            PlacedFeature lavaLake = placed.get(new ResourceLocation("minecraft:lake_lava_underground"));
+            PlacedFeature endSpike = placed.get(new ResourceLocation("minecraft:end_spike"));
             var hasFeature = lookup.findVirtual(BiomeGenerationSettings.class, "hasFeature", MethodType.methodType(boolean.class, PlacedFeature.class));
             check(out, "plains has lava lake", true, (boolean) hasFeature.invoke(settings, lavaLake));
             check(out, "plains has no end spike", false, (boolean) hasFeature.invoke(settings, endSpike));
@@ -235,8 +235,8 @@ public final class BiomeDecorationProbe {
                         List<PlacementModifier> got = sub.value().placement();
                         check(out, id + " patch placement size", srcPlacement.size(), got.size());
                         for (int k = 0; k < Math.min(srcPlacement.size(), got.size()); k++) {
-                            PlacementModifier paper = modifier.parse(ops, srcPlacement.get(k)).getOrThrow();
-                            check(out, id + " patch placement " + k, modifier.encodeStart(ops, paper).getOrThrow(), modifier.encodeStart(ops, got.get(k)).getOrThrow());
+                            PlacementModifier paper = modifier.parse(ops, srcPlacement.get(k)).getOrThrow(false, bad -> { });
+                            check(out, id + " patch placement " + k, modifier.encodeStart(ops, paper).getOrThrow(false, bad -> { }), modifier.encodeStart(ops, got.get(k)).getOrThrow(false, bad -> { }));
                         }
                     }
                 }
@@ -270,9 +270,9 @@ public final class BiomeDecorationProbe {
                 JsonObject src = json(server, CONFIGURED, id.toString());
                 ConfiguredFeature<?, ?> mine = configured.get(id);
                 String type = src.get("type").getAsString();
-                check(out, id + " feature is Paper's", featureRegistry.get(ResourceLocation.parse(type)), mine.feature());
-                Object paper = direct.parse(ops, src).getOrThrow();
-                check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(), direct.encodeStart(ops, mine).getOrThrow());
+                check(out, id + " feature is Paper's", featureRegistry.get(new ResourceLocation(type)), mine.feature());
+                Object paper = direct.parse(ops, src).getOrThrow(false, bad -> { });
+                check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(false, bad -> { }), direct.encodeStart(ops, mine).getOrThrow(false, bad -> { }));
                 decoded++;
             }
             check(out, "configs decoded", configured.keySet().size(), decoded);
@@ -283,23 +283,23 @@ public final class BiomeDecorationProbe {
                     processorLists.keySet().stream().map(ResourceLocation::toString).sorted().toList());
             for (ResourceLocation id : processorLists.keySet()) {
                 JsonObject src = json(server, "minecraft:worldgen/processor_list", id.toString());
-                check(out, id + " processors", processorCodec.encodeStart(ops, processorCodec.parse(ops, src).getOrThrow()).getOrThrow(),
-                        processorCodec.encodeStart(ops, processorLists.get(id)).getOrThrow());
+                check(out, id + " processors", processorCodec.encodeStart(ops, processorCodec.parse(ops, src).getOrThrow(false, bad -> { })).getOrThrow(false, bad -> { }),
+                        processorCodec.encodeStart(ops, processorLists.get(id)).getOrThrow(false, bad -> { }));
             }
-            Object fossil = configured.get(ResourceLocation.parse("minecraft:fossil_coal")).config();
+            Object fossil = configured.get(new ResourceLocation("minecraft:fossil_coal")).config();
             Holder<?> rot = (Holder<?>) fossil.getClass().getField("fossilProcessors").get(fossil);
             check(out, "fossil processors", "minecraft:fossil_rot", rot.unwrapKey().map(k -> k.location().toString()).orElse("?"));
-            check(out, "fossil processors value is the registry's", processorLists.get(ResourceLocation.parse("minecraft:fossil_rot")), rot.value());
-            Object moss = configured.get(ResourceLocation.parse("minecraft:moss_patch")).config();
+            check(out, "fossil processors value is the registry's", processorLists.get(new ResourceLocation("minecraft:fossil_rot")), rot.value());
+            Object moss = configured.get(new ResourceLocation("minecraft:moss_patch")).config();
             @SuppressWarnings("unchecked")
             Holder<PlacedFeature> mossVegetation = (Holder<PlacedFeature>) moss.getClass().getField("vegetationFeature").get(moss);
             String mossJson = NmsWorldgen.inlineJson(mossVegetation.value());
             check(out, "decoded inline placed feature is written for the server", true, mossJson != null && mossJson.contains("minecraft:moss_vegetation"));
-            ConfiguredFeature<?, ?> iron = configured.get(ResourceLocation.parse("minecraft:ore_iron"));
+            ConfiguredFeature<?, ?> iron = configured.get(new ResourceLocation("minecraft:ore_iron"));
             @SuppressWarnings({"unchecked", "rawtypes"})
             ConfiguredFeature<?, ?> pluginMade = new ConfiguredFeature(iron.feature(), iron.config());
             check(out, "plugin-made configured feature is written for the server",
-                    direct.encodeStart(ops, direct.parse(ops, json(server, CONFIGURED, "minecraft:ore_iron")).getOrThrow()).getOrThrow().toString(),
+                    direct.encodeStart(ops, direct.parse(ops, json(server, CONFIGURED, "minecraft:ore_iron")).getOrThrow(false, bad -> { })).getOrThrow(false, bad -> { }).toString(),
                     NmsWorldgen.inlineJson(pluginMade));
 
             // 7. 정의가 없는 바이옴 키는 EMPTY(서버도 장식하지 않는다) — 내장 데이터에 없는 이름으로 확인

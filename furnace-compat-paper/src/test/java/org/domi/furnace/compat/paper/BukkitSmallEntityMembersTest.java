@@ -50,7 +50,7 @@ class BukkitSmallEntityMembersTest {
         Camel camel = spawn(EntityType.CAMEL);
         PolarBear bear = spawn(EntityType.POLAR_BEAR);
         PufferFish puffer = spawn(EntityType.PUFFERFISH);
-        Snowman snowman = spawn(EntityType.SNOW_GOLEM);
+        Snowman snowman = spawn(EntityType.SNOWMAN);
         Strider strider = spawn(EntityType.STRIDER);
         Vindicator vindicator = spawn(EntityType.VINDICATOR);
         Zoglin zoglin = spawn(EntityType.ZOGLIN);
@@ -155,9 +155,6 @@ class BukkitSmallEntityMembersTest {
                 assertNull(evoker.getWololoTarget());
                 evoker.setWololoTarget(sheep);
                 assertEquals(sheep.getUniqueId(), evoker.getWololoTarget().getUniqueId());
-                fangs.setAttackDelay(9);
-                assertEquals(9, fangs.getAttackDelay());
-                assertThrows(IllegalArgumentException.class, () -> fangs.setAttackDelay(-1));
                 assertNull(fangs.getOwner());
                 fangs.setOwner(evoker);
                 assertEquals(evoker.getUniqueId(), fangs.getOwner().getUniqueId());

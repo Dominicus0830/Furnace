@@ -1,6 +1,8 @@
 // 다른 플레이어에게 보이는 외형: 든 아이템·방어구(set_equipment)와 스킨 부위·주 손(엔티티 데이터 17·18)의 실제 패킷 바이트.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,19 +41,32 @@ class PlayerAppearanceSyncTest {
     @Test
     void setEquipmentWireLayout() {
         int sword = item("minecraft:diamond_sword"), helmet = item("minecraft:iron_helmet");
-        assertTrue(sword >= 128 && sword < 16384 && helmet >= 128 && helmet < 16384, "아래 VarInt 두 바이트 가정");
         var pkt = new SetEquipment(300, List.of(
                 new SetEquipment.Entry(EquipmentSlot.MAINHAND, new ItemStack(sword, 1)),
                 new SetEquipment.Entry(EquipmentSlot.HEAD, new ItemStack(helmet, 1)),
                 new SetEquipment.Entry(EquipmentSlot.OFFHAND, ItemStack.EMPTY)));
-        assertEquals(0x5B, pkt.id());   // packets.json 1.21.1 set_equipment
-        byte[] exp = {
-                (byte) 0xAC, 0x02,                                                          // 엔티티 300
-                (byte) 0x80, 1, (byte) (sword & 0x7F | 0x80), (byte) (sword >> 7), 0, 0,     // 주 손(0)|다음 있음, 개수 1, id, 추가 0·제거 0
-                (byte) 0x85, 1, (byte) (helmet & 0x7F | 0x80), (byte) (helmet >> 7), 0, 0,   // 머리(5)|다음 있음
-                1, 0                                                                        // 보조 손(1, 마지막), 빈 스택
-        };
-        assertArrayEquals(exp, bytes(pkt));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_EQUIPMENT, pkt.id());
+        ByteBuf exp = Unpooled.buffer();
+        Types.writeVarInt(exp, 300);
+        exp.writeByte(0x80);          // 주 손(0)|다음 있음
+        damageable(exp, sword);
+        exp.writeByte(0x85);          // 머리(5)|다음 있음
+        damageable(exp, helmet);
+        exp.writeByte(1).writeBoolean(false);   // 보조 손(1, 마지막), 빈 스택
+        byte[] want = new byte[exp.readableBytes()];
+        exp.readBytes(want);
+        assertArrayEquals(want, bytes(pkt));
+    }
+
+    /** 있음, 번호, 개수 1, 태그 {Damage:0} — 바닐라 ItemStack 생성자는 닳는 아이템에 Damage 0 을 적는다. */
+    private static void damageable(ByteBuf b, int item) {
+        b.writeBoolean(true);
+        Types.writeVarInt(b, item);
+        b.writeByte(1);
+        b.writeByte(10).writeShort(0);
+        b.writeByte(3).writeShort(6);
+        b.writeCharSequence("Damage", java.nio.charset.StandardCharsets.UTF_8);
+        b.writeInt(0).writeByte(0);
     }
 
     /** 보는 사람에게 간 set_equipment 만(방어 속성 update_attributes 는 PlayerArmorAttributeTest 가 본다). */

@@ -39,7 +39,7 @@ class ChatThreadDeadlockTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -140,7 +140,7 @@ class ChatThreadDeadlockTest {
     }
 
     private static void rawChat(TestPlayer p, String message) {
-        p.sendPacketNoWait(0x06, b -> {
+        p.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, b -> {
             Types.writeString(b, message);
             b.writeLong(System.currentTimeMillis());
             b.writeLong(0L);
@@ -195,7 +195,14 @@ class ChatThreadDeadlockTest {
             try {
                 rawChat(dana, "slow");
                 assertTrue(entered.await(10, TimeUnit.SECONDS));
-                dana.sendPacketNoWait(0x04, b -> Types.writeString(b, "list"));
+                dana.sendPacketNoWait(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> {
+                    Types.writeString(b, "list");
+                    b.writeLong(System.currentTimeMillis());
+                    b.writeLong(0L);
+                    Types.writeVarInt(b, 0);   // 서명한 인자 없음
+                    Types.writeVarInt(b, 0);
+                    b.writeBytes(new byte[3]);
+                });
                 long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
                 while (sp.chat().chain().pending() < 1 && System.nanoTime() < deadline) Thread.sleep(5);
                 assertEquals(1, sp.chat().chain().pending(), "명령이 채팅 뒤에 줄 서야 한다");

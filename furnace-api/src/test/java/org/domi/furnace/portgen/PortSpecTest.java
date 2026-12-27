@@ -498,7 +498,7 @@ class PortSpecTest {
     void repositorySpecsAreClean() throws Exception {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !Files.exists(root.resolve("settings.gradle.kts"))) root = root.getParent();
-        Path dir = root.resolve("furnace-compat-paper/src/shimspec/ports-1.21.1");
+        Path dir = root.resolve("furnace-compat-paper/src/shimspec/ports-1.20.1");
         List<PortSpec> specs = PortSpec.readDir(dir);
         assertTrue(!specs.isEmpty(), "no .ports files in " + dir);
         List<String> problems = new ArrayList<>();

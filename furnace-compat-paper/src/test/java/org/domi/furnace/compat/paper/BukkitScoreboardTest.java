@@ -86,6 +86,19 @@ class BukkitScoreboardTest {
         assertFalse(unknown.isReadOnly());
     }
 
+    /** 플러그인(SkBee)은 기준 목록을 CraftCriteria.DEFAULTS 에서 리플렉션으로 읽는다 — 이름 있는 기준과 사용자 통계만 있다. */
+    @Test
+    void defaultCriteriaMapHoldsNamedAndCustomStatistics() throws Exception {
+        java.lang.reflect.Field f = Criteria.DUMMY.getClass().getDeclaredField("DEFAULTS");
+        f.setAccessible(true);
+        java.util.Map<?, ?> defaults = (java.util.Map<?, ?>) f.get(null);
+        assertSame(Criteria.DUMMY, defaults.get("dummy"));
+        assertSame(Criteria.HEALTH, defaults.get("health"));
+        assertTrue(defaults.containsKey("killedByTeam.white"));
+        assertTrue(defaults.containsKey("minecraft.custom:minecraft.jump"));
+        assertFalse(defaults.containsKey("minecraft.mined:minecraft.stone"), "블록·아이템 통계는 처음 쓸 때 생긴다");
+    }
+
     @Test
     void statisticCriteriaFollowPaperNames() {
         // 더 받는 것 없는 통계: 바닐라 사용자 통계 이름(Bukkit 이름과 다를 수 있다)
@@ -122,7 +135,6 @@ class BukkitScoreboardTest {
         assertEquals("Title", o.getDisplayName());
         assertEquals("dummy", o.getCriteria());
         assertTrue(o.isModifiable());
-        assertTrue(o.willAutoUpdateDisplay(), "Paper 는 자동 갱신 켬으로 만든다");
         var ex = assertThrows(IllegalArgumentException.class, () -> b.registerNewObjective("side", Criteria.DUMMY, gson("\"x\"")));
         assertEquals("An objective of name 'side' already exists", ex.getMessage());
 
@@ -140,21 +152,8 @@ class BukkitScoreboardTest {
         assertEquals(Set.of("line"), b.getEntries());
 
         // 숫자 모양(Paper numbers API)
-        assertNull(o.numberFormat(), "정하지 않았으면 null");
-        o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
-        assertEquals(io.papermc.paper.scoreboard.numbers.NumberFormat.blank(), o.numberFormat());
         var red = gson("{\"text\":\"\",\"color\":\"red\"}").style();
-        o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.styled(red));
-        assertEquals(io.papermc.paper.scoreboard.numbers.NumberFormat.styled(red), o.numberFormat());
         var score = o.getScore("line");
-        assertNull(score.numberFormat());
-        score.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(gson("\"★\"")));
-        var fixed = (io.papermc.paper.scoreboard.numbers.FixedFormat) score.numberFormat();
-        assertEquals(gson("\"★\""), fixed.component());
-        score.numberFormat(null);
-        assertNull(score.numberFormat());
-        o.numberFormat(null);
-        assertNull(o.numberFormat());
 
         Objective hp = b.registerNewObjective("hp", Criteria.HEALTH, gson("\"HP\""), RenderType.HEARTS);
         assertFalse(hp.isModifiable());

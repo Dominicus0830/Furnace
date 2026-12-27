@@ -1,4 +1,4 @@
-// 바닐라 HangingEntity(BlockAttachedEntity + HangingEntity): 블록 면에 걸리는 엔티티(액자·그림). 칸 위치와 방향으로 얇은 상자를 만들고,
+// 바닐라 HangingEntity: 블록 면에 걸리는 엔티티(액자·그림·끈 매듭). 칸 위치와 방향으로 얇은 상자를 만들고,
 // 100틱마다 붙은 면이 아직 단단한지 확인한다. 움직이거나 밀리면 떨어진다.
 package org.domi.furnace.server.entity;
 
@@ -13,13 +13,13 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.HangingEntity")
 public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
-    /** BlockAttachedEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
+    /** HangingEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
     @Override
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {}
 
     protected Pos blockPos;
 
-    /** 바닐라 BlockAttachedEntity.pos(걸린 블록 칸). */
+    /** 바닐라 HangingEntity.pos(걸린 블록 칸). */
     public Pos attachedPos() { return blockPos; }
     protected int direction = Dir.SOUTH;
     private int checkInterval;
@@ -54,6 +54,7 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     public void setPos(double nx, double ny, double nz) {
         blockPos = new Pos((int) Math.floor(nx), (int) Math.floor(ny), (int) Math.floor(nz));
         recalculate();
+        hasImpulse = true;
     }
 
     public Pos pos() { return blockPos; }
@@ -137,10 +138,18 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override public int spawnData() { return direction; }
 
+    /** 스폰 패킷은 가운데가 아니라 붙은 블록 자리를 싣는다(클라이언트가 그 칸과 방향으로 다시 놓는다). */
+    @Override public double spawnX() { return blockPos == null ? x() : blockPos.x(); }
+
+    @Override public double spawnY() { return blockPos == null ? y() : blockPos.y(); }
+
+    @Override public double spawnZ() { return blockPos == null ? z() : blockPos.z(); }
+
     @Override public boolean isPickable() { return true; }
 
     @Override
     public void tick() {
+        checkBelowWorld();
         if (checkInterval++ == 100) {
             checkInterval = 0;
             if (!isRemoved() && !survives()) {
@@ -190,15 +199,15 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override
     public boolean skipAttackInteraction(Player attacker) {
-        if (attacker.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return true;
-        hurtBy(Damage.playerAttack(attacker), 0.0F, attacker);
-        return true;
+        return !attacker.mayInteract(level, blockPos) || hurtBy(Damage.playerAttack(attacker), 0.0F, attacker);
     }
-
-    @Override public boolean isIgnoringBlockTriggers() { return true; }
 
     /** 플레이어 우클릭(Entity.interact). */
     public boolean interact(Player p, int hand) { return false; }
+
+    /** Paper HangingEntity.push(dx, dy, dz): 아무 일도 하지 않는다(바닐라는 떨어진다). */
+    @Override
+    public void push(double dx, double dy, double dz) {}
 
     /** 걸이 엔티티는 움직임으로 밀리면 떨어진다. */
     @Override
@@ -210,9 +219,10 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
         }
     }
 
+    /** spawnAtLocation: 붙은 면 앞에 떨군다. 천장 액자(아래를 봄)는 0.6 아래(ItemFrame.spawnAtLocation). */
     protected void spawnItem(ItemStack stack) {
         if (stack.isEmpty()) return;
-        var ie = new ItemEntity(level, level.nextEntityId(), x() + Dir.DX[direction] * 0.15F, y() + 0.0, z() + Dir.DZ[direction] * 0.15F, stack);
+        var ie = new ItemEntity(level, level.nextEntityId(), x() + Dir.DX[direction] * 0.15F, y() + (direction == Dir.DOWN ? -0.6F : 0.0F), z() + Dir.DZ[direction] * 0.15F, stack);
         ie.setDefaultPickUpDelay();
         level.addFreshEntity(ie);
     }
@@ -227,7 +237,15 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        blockPos = new Pos(tag.getIntOr0("TileX"), tag.getIntOr0("TileY"), tag.getIntOr0("TileZ"));
+        Pos at = new Pos(tag.getIntOr0("TileX"), tag.getIntOr0("TileY"), tag.getIntOr0("TileZ"));
+        // 바닐라: 몸 자리(Pos)에서 16칸 이상 떨어진 칸이면 오류만 남기고 받지 않는다
+        long dx = at.x() - (int) Math.floor(x()), dy = at.y() - (int) Math.floor(y()), dz = at.z() - (int) Math.floor(z());
+        if (dx * dx + dy * dy + dz * dz >= 256L) {
+            org.slf4j.LoggerFactory.getLogger(HangingEntity.class).error("Hanging entity at invalid position: {}", at);
+            if (blockPos == null) blockPos = blockPosition();   // 바닐라는 여기서 못 읽고 버린다 — 칸이 없는 채로 두지 않는다
+            return;
+        }
+        blockPos = at;
     }
 
 }

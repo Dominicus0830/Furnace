@@ -24,8 +24,8 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.projectile.FishingHook;
-import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
@@ -155,10 +155,6 @@ public final class NmsMobValueFields {
 
     public static void fishing(Player self, FishingHook value) { NmsEntityFields.setNamedEntity(self, "Player#fishing", value); }
 
-    public static Entity entityIgniter(Creeper self) { return NmsEntityFields.namedEntity(self, "Creeper#entityIgniter", Entity.class); }
-
-    public static void entityIgniter(Creeper self, Entity value) { NmsEntityFields.setNamedEntity(self, "Creeper#entityIgniter", value); }
-
     // ---- 상호작용 상자
 
     public static Interaction.PlayerAction attack(Interaction self) { return action(text(self, "Interaction#attack")); }
@@ -179,14 +175,12 @@ public final class NmsMobValueFields {
 
     // ---- 몹 전리품 표(NBT DeathLootTable)
 
-    private static final ResourceKey<net.minecraft.core.Registry<LootTable>> LOOT_TABLES = ResourceKey.createRegistryKey(ResourceLocation.parse("minecraft:loot_table"));
-
-    public static ResourceKey<LootTable> lootTable(Mob self) {
+    public static ResourceLocation lootTable(Mob self) {
         String id = text(self, "LivingEntity#deathLootTable");
-        return id == null ? null : ResourceKey.create(LOOT_TABLES, ResourceLocation.parse(id));
+        return id == null ? null : new ResourceLocation(id);
     }
 
-    public static void lootTable(Mob self, ResourceKey<LootTable> value) { set(self, "LivingEntity#deathLootTable", value == null ? null : value.location().toString()); }
+    public static void lootTable(Mob self, ResourceLocation value) { set(self, "LivingEntity#deathLootTable", value == null ? null : value.toString()); }
 
     public static long lootTableSeed(Mob self) { return (Long) NmsEntityFields.named(self, "LivingEntity#deathLootTableSeed"); }
 
@@ -194,22 +188,27 @@ public final class NmsMobValueFields {
 
     // ---- 버섯소·판다·좀비 주민
 
-    /** {@code MushroomCow.stewEffects}: 꽃을 먹여 얻은 다음 수프의 효과(없으면 null). */
-    public static SuspiciousStewEffects stewEffects(MushroomCow self) {
+    /** {@code MushroomCow.effect}: 꽃을 먹여 얻은 다음 수프의 효과(없으면 null). 서버 값은 "효과=틱" 하나다. */
+    public static MobEffect stewEffect(MushroomCow self) {
         String v = text(self, "MushroomCow#stewEffects");
-        if (v == null) return null;
-        var out = new ArrayList<SuspiciousStewEffects.Entry>();
-        for (String e : split(v)) {
-            int at = e.indexOf('=');
-            var effect = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(e.substring(0, at))).orElseThrow();
-            out.add(new SuspiciousStewEffects.Entry(effect, Integer.parseInt(e.substring(at + 1))));
-        }
-        return new SuspiciousStewEffects(out);
+        return v == null || v.isEmpty() ? null : NmsMobEffects.effect(v.substring(0, v.indexOf('=')));
     }
 
-    public static void stewEffects(MushroomCow self, SuspiciousStewEffects value) {
-        set(self, "MushroomCow#stewEffects", value == null ? null
-                : value.effects().stream().map(e -> e.effect().unwrapKey().orElseThrow().location() + "=" + e.duration()).collect(Collectors.joining(",")));
+    /** {@code MushroomCow.effectDuration}: 그 효과의 지속 틱(없으면 0). */
+    public static int stewDuration(MushroomCow self) {
+        String v = text(self, "MushroomCow#stewEffects");
+        return v == null || v.isEmpty() ? 0 : Integer.parseInt(v.substring(v.indexOf('=') + 1));
+    }
+
+    public static void stewEffect(MushroomCow self, MobEffect value) {
+        set(self, "MushroomCow#stewEffects", value == null ? null : NmsMobEffects.name(value) + "=" + stewDuration(self));
+    }
+
+    /** 바닐라는 효과가 없어도 지속 틱을 든다 — 서버는 효과와 함께만 들어, 효과 없는 0 이 아닌 값은 받지 않는다. */
+    public static void stewDuration(MushroomCow self, int ticks) {
+        MobEffect effect = stewEffect(self);
+        if (effect != null) set(self, "MushroomCow#stewEffects", NmsMobEffects.name(effect) + "=" + ticks);
+        else if (ticks != 0) throw new UnsupportedNmsCall("MushroomCow#effectDuration", "set the effect before its duration");
     }
 
     public static Vec3 rollDelta(Panda self) {
@@ -228,18 +227,18 @@ public final class NmsMobValueFields {
         set(self, "Parrot#rideCooldownCounter", value);
     }
 
-    /** {@code ZombieVillager.tradeOffers}: 치료되면 돌려줄 거래(사본, 없으면 null). */
+    /** {@code ZombieVillager.tradeOffers}: 치료되면 돌려줄 거래의 저장 꼴(사본, 없으면 null). */
     @SuppressWarnings("unchecked")
-    public static MerchantOffers tradeOffers(ZombieVillager self) {
+    public static net.minecraft.nbt.CompoundTag tradeOffers(ZombieVillager self) {
         var recipes = (List<org.domi.furnace.api.entity.MerchantRecipe>) NmsEntityFields.named(self, "ZombieVillager#tradeOffers");
         if (recipes == null) return null;
         var out = new MerchantOffers();
         for (var r : recipes) out.add(NmsLinkedOffers.offer(r));
-        return out;
+        return out.createTag();
     }
 
-    public static void tradeOffers(ZombieVillager self, MerchantOffers value) {
-        set(self, "ZombieVillager#tradeOffers", value == null ? null : NmsLinkedOffers.recipes(value));
+    public static void tradeOffers(ZombieVillager self, net.minecraft.nbt.CompoundTag value) {
+        set(self, "ZombieVillager#tradeOffers", value == null ? null : NmsLinkedOffers.recipes(new MerchantOffers(value)));
     }
 
     /** {@code ZombieVillager.gossips}: 주민 시절 소문의 저장 꼴(사본, 없으면 null). */

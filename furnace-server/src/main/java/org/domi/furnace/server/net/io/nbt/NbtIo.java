@@ -54,7 +54,7 @@ public final class NbtIo {
             case TAG_FLOAT -> out.writeFloat((Float) v);
             case TAG_DOUBLE -> out.writeDouble((Double) v);
             case TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; out.writeInt(a.length); out.write(a); }
-            case TAG_STRING -> out.writeUTF((String) v);
+            case TAG_STRING -> out.writeUTF(writable((String) v));
             case TAG_INT_ARRAY -> { int[] a = (int[]) v; out.writeInt(a.length); for (int x : a) out.writeInt(x); }
             case TAG_LONG_ARRAY -> { long[] a = (long[]) v; out.writeInt(a.length); for (long x : a) out.writeLong(x); }
             case TAG_LIST -> {
@@ -66,6 +66,26 @@ public final class NbtIo {
             case TAG_COMPOUND -> writeCompoundPayload(out, (NbtCompound) v);
             default -> throw new IllegalArgumentException("unsupported tag: " + type);
         }
+    }
+
+    /** writeUTF 가 적을 수 있는 가장 긴 글(수정 UTF-8 바이트). */
+    private static final int MAX_UTF = 65535;
+
+    /** DataOutput.writeUTF 가 쓰는 수정 UTF-8 의 바이트 수. 0 은 두 바이트, 기본 평면 밖 글자(이모지)는 대리 문자 둘이라 여섯 바이트다. */
+    public static int utfLength(String s) {
+        int len = s.length(), utf = len;
+        for (int k = 0; k < len; k++) {
+            char c = s.charAt(k);
+            if (c >= 0x80 || c == 0) utf += c >= 0x800 ? 2 : 1;
+        }
+        return utf;
+    }
+
+    /** 바닐라 StringTag.write: 너무 긴 글은 빈 글로 적는다(나머지 저장은 이어진다). 이름은 바닐라도 예외다. */
+    public static String writable(String v) {
+        if (v.length() <= MAX_UTF / 3 || utfLength(v) <= MAX_UTF) return v;
+        org.slf4j.LoggerFactory.getLogger(NbtIo.class).error("Failed to write NBT String", new java.io.UTFDataFormatException("encoded string (" + v.substring(0, 8) + "...) too long: " + utfLength(v) + " bytes"));
+        return "";
     }
 
     private static byte typeOf(Object v) {
@@ -115,16 +135,22 @@ public final class NbtIo {
         }
     }
 
-    /** 바닐라 NbtAccounter 의 최대 깊이. 디스크·스트림 읽기가 이보다 깊은 compound·list 중첩을 만나면 StackOverflowError 대신 거부한다. */
+    /** 바닐라 CompoundTag·ListTag 읽기의 최대 깊이(루트가 0). 디스크·스트림 읽기가 이보다 깊은 compound·list 중첩을 만나면 StackOverflowError 대신 거부한다. */
     public static final int MAX_DEPTH = 512;
 
-    /** 바닐라 NbtAccounter.pushDepth: 이미 MAX_DEPTH 겹이면 다음 겹에서 던진다. */
-    private static void pushDepth(int depth) throws java.io.IOException {
-        if (depth >= MAX_DEPTH) throw new java.io.IOException("Tried to read NBT tag with too high complexity, depth > " + MAX_DEPTH);
+    private static void checkDepth(int depth) throws java.io.IOException {
+        if (depth > MAX_DEPTH) throw new java.io.IOException("Tried to read NBT tag with too high complexity, depth > " + MAX_DEPTH);
+    }
+
+    /** 리스트 길이. 바닐라처럼 종류 없는 원소와 음수 길이를 거절한다. */
+    private static int listLength(byte type, int n) throws java.io.IOException {
+        if (type == TAG_END && n > 0) throw new java.io.IOException("Missing type on ListTag");
+        if (n < 0) throw new java.io.IOException("negative list length: " + n);
+        return n;
     }
 
     private static NbtCompound readCompoundPayload(java.io.DataInput in, int depth) throws java.io.IOException {
-        pushDepth(depth);
+        checkDepth(depth);
         NbtCompound c = new NbtCompound();
         while (true) {
             byte type = in.readByte();
@@ -135,6 +161,40 @@ public final class NbtIo {
         return c;
     }
 
+    /** 적힌 길이를 믿고 한 번에 잡는 배열의 최대 원소 수. 더 길면 실제로 읽히는 만큼만 늘려, 거짓 길이 하나로 메모리를 다 쓰지 못하게 한다. */
+    private static final int TRUSTED_LENGTH = 1 << 16;
+
+    private static int grown(int have, int n) { return (int) Math.min(n, have * 2L); }
+
+    private static byte[] readBytes(java.io.DataInput in, int n) throws java.io.IOException {
+        byte[] a = new byte[Math.min(n, TRUSTED_LENGTH)];
+        in.readFully(a);
+        while (a.length < n) {
+            int have = a.length;
+            a = java.util.Arrays.copyOf(a, grown(have, n));
+            in.readFully(a, have, a.length - have);
+        }
+        return a;
+    }
+
+    private static int[] readInts(java.io.DataInput in, int n) throws java.io.IOException {
+        int[] a = new int[Math.min(n, TRUSTED_LENGTH)];
+        for (int i = 0; i < n; i++) {
+            if (i == a.length) a = java.util.Arrays.copyOf(a, grown(i, n));
+            a[i] = in.readInt();
+        }
+        return a;
+    }
+
+    private static long[] readLongs(java.io.DataInput in, int n) throws java.io.IOException {
+        long[] a = new long[Math.min(n, TRUSTED_LENGTH)];
+        for (int i = 0; i < n; i++) {
+            if (i == a.length) a = java.util.Arrays.copyOf(a, grown(i, n));
+            a[i] = in.readLong();
+        }
+        return a;
+    }
+
     private static Object readPayload(java.io.DataInput in, byte type, int depth) throws java.io.IOException {
         return switch (type) {
             case TAG_BYTE -> in.readByte();
@@ -143,14 +203,14 @@ public final class NbtIo {
             case TAG_LONG -> in.readLong();
             case TAG_FLOAT -> in.readFloat();
             case TAG_DOUBLE -> in.readDouble();
-            case TAG_BYTE_ARRAY -> { int n = in.readInt(); byte[] a = new byte[n]; in.readFully(a); yield a; }
+            case TAG_BYTE_ARRAY -> readBytes(in, in.readInt());
             case TAG_STRING -> in.readUTF();
-            case TAG_INT_ARRAY -> { int n = in.readInt(); int[] a = new int[n]; for (int i = 0; i < n; i++) a[i] = in.readInt(); yield a; }
-            case TAG_LONG_ARRAY -> { int n = in.readInt(); long[] a = new long[n]; for (int i = 0; i < n; i++) a[i] = in.readLong(); yield a; }
+            case TAG_INT_ARRAY -> readInts(in, in.readInt());
+            case TAG_LONG_ARRAY -> readLongs(in, in.readInt());
             case TAG_LIST -> {
-                pushDepth(depth);
+                checkDepth(depth);
                 byte et = in.readByte();
-                int n = in.readInt();
+                int n = listLength(et, in.readInt());
                 NbtList l = new NbtList(et);
                 for (int i = 0; i < n; i++) l.add(readPayload(in, et, depth + 1));
                 yield l;
@@ -201,12 +261,8 @@ public final class NbtIo {
         /** DataOutput.writeUTF 와 같은 수정 UTF-8. 65535 바이트를 넘으면 UTFDataFormatException. */
         void utf(String str) throws java.io.UTFDataFormatException {
             int len = str.length();
-            int utf = len;
-            for (int k = 0; k < len; k++) {
-                char c = str.charAt(k);
-                if (c >= 0x80 || c == 0) utf += c >= 0x800 ? 2 : 1;
-            }
-            if (utf > 65535) throw new java.io.UTFDataFormatException("encoded string too long: " + utf + " bytes");
+            int utf = utfLength(str);
+            if (utf > MAX_UTF) throw new java.io.UTFDataFormatException("encoded string too long: " + utf + " bytes");
             ensure(2 + utf);
             buf[n++] = (byte) (utf >>> 8);
             buf[n++] = (byte) utf;
@@ -244,7 +300,7 @@ public final class NbtIo {
                 case TAG_FLOAT -> i(Float.floatToIntBits((Float) v));
                 case TAG_DOUBLE -> l(Double.doubleToLongBits((Double) v));
                 case TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; i(a.length); ensure(a.length); System.arraycopy(a, 0, buf, n, a.length); n += a.length; }
-                case TAG_STRING -> utf((String) v);
+                case TAG_STRING -> utf(writable((String) v));
                 case TAG_INT_ARRAY -> { int[] a = (int[]) v; i(a.length); ensure(4 * a.length); for (int x : a) putInt(x); }
                 case TAG_LONG_ARRAY -> {
                     long[] a = (long[]) v;
@@ -301,7 +357,7 @@ public final class NbtIo {
         }
 
         NbtCompound compound(int depth) throws java.io.IOException {
-            pushDepth(depth);
+            checkDepth(depth);
             NbtCompound c = new NbtCompound();
             while (true) {
                 byte type = b();
@@ -347,9 +403,9 @@ public final class NbtIo {
                     yield out;
                 }
                 case TAG_LIST -> {
-                    pushDepth(depth);
+                    checkDepth(depth);
                     byte et = b();
-                    int k = i();
+                    int k = listLength(et, i());
                     NbtList list = new NbtList(et);
                     for (int j = 0; j < k; j++) list.add(payload(et, depth + 1));
                     yield list;

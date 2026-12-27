@@ -53,20 +53,19 @@ class AdvancementTriggerWiringTest {
 
     static {
         adv("beacon", "minecraft:construct_beacon", "{\"level\":{\"min\":4}}");
-        adv("ench", "minecraft:enchanted_item", "{\"item\":{\"items\":\"minecraft:diamond_sword\"},\"levels\":{\"min\":20}}");
+        adv("ench", "minecraft:enchanted_item", "{\"item\":{\"items\":[\"minecraft:diamond_sword\"]},\"levels\":{\"min\":20}}");
         adv("brew", "minecraft:brewed_potion", "{\"potion\":\"minecraft:swiftness\"}");
-        adv("dura", "minecraft:item_durability_changed", "{\"item\":{\"items\":\"minecraft:iron_pickaxe\"},\"durability\":{\"max\":10}}");
+        adv("dura", "minecraft:item_durability_changed", "{\"item\":{\"items\":[\"minecraft:iron_pickaxe\"]},\"durability\":{\"max\":10}}");
         adv("summon", "minecraft:summoned_entity", "{\"entity\":{\"type\":\"minecraft:wither\"}}");
         adv("cured", "minecraft:cured_zombie_villager", "{\"zombie\":{\"type\":\"minecraft:zombie_villager\"},\"villager\":{\"type\":\"minecraft:villager\"}}");
         adv("lev", "minecraft:levitation", "{\"distance\":{\"y\":{\"min\":50}},\"duration\":{\"min\":3}}");
         adv("nether", "minecraft:nether_travel", "{\"distance\":{\"horizontal\":{\"min\":100}}}");
         adv("fall", "minecraft:fall_from_height", "{\"distance\":{\"y\":{\"min\":5}}}");
         adv("lava", "minecraft:ride_entity_in_lava", "{\"distance\":{\"horizontal\":{\"min\":3}}}");
-        adv("expl", "minecraft:fall_after_explosion", "{\"cause\":{\"type\":\"minecraft:wind_charge\"},\"distance\":{\"y\":{\"min\":3}}}");
         adv("effects", "minecraft:effects_changed", "{\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1}}}}");
-        adv("fish", "minecraft:fishing_rod_hooked", "{\"item\":{\"items\":\"minecraft:cod\"}}");
+        adv("fish", "minecraft:fishing_rod_hooked", "{\"item\":{\"items\":[\"minecraft:cod\"]}}");
         adv("chan", "minecraft:channeled_lightning", "{\"victims\":[{\"type\":\"minecraft:zombie\"}]}");
-        adv("xshot", "minecraft:shot_crossbow", "{\"item\":{\"items\":\"minecraft:crossbow\"}}");
+        adv("xshot", "minecraft:shot_crossbow", "{\"item\":{\"items\":[\"minecraft:crossbow\"]}}");
         adv("xkill", "minecraft:killed_by_crossbow", "{\"victims\":[{\"type\":\"minecraft:skeleton\"},{\"type\":\"minecraft:zombie\"}],\"unique_entity_types\":{\"min\":2}}");
         adv("hero", "minecraft:hero_of_the_village", "{}");
         adv("exile", "minecraft:voluntary_exile", "{}");
@@ -76,34 +75,33 @@ class AdvancementTriggerWiringTest {
         adv("bee", "minecraft:bee_nest_destroyed", "{\"block\":\"minecraft:bee_nest\",\"num_bees_inside\":{\"min\":3}}");
         adv("target", "minecraft:target_hit", "{\"signal_strength\":{\"min\":15},\"projectile\":{\"type\":\"minecraft:arrow\"}}");
         adv("lootgen", "minecraft:player_generates_container_loot", "{\"loot_table\":\"minecraft:chests/simple_dungeon\"}");
-        adv("pickent", "minecraft:thrown_item_picked_up_by_entity", "{\"item\":{\"items\":\"minecraft:diamond\"},\"entity\":{\"type\":\"minecraft:allay\"}}");
-        adv("pickplayer", "minecraft:thrown_item_picked_up_by_player", "{\"item\":{\"items\":\"minecraft:diamond\"},\"entity\":{\"type\":\"minecraft:player\"}}");
-        adv("interact", "minecraft:player_interacted_with_entity", "{\"item\":{\"items\":\"minecraft:water_bucket\"},\"entity\":{\"type\":\"minecraft:axolotl\"}}");
+        adv("pickent", "minecraft:thrown_item_picked_up_by_entity", "{\"item\":{\"items\":[\"minecraft:diamond\"]},\"entity\":{\"type\":\"minecraft:allay\"}}");
+        adv("pickplayer", "minecraft:thrown_item_picked_up_by_player", "{\"item\":{\"items\":[\"minecraft:diamond\"]},\"entity\":{\"type\":\"minecraft:player\"}}");
+        adv("interact", "minecraft:player_interacted_with_entity", "{\"item\":{\"items\":[\"minecraft:water_bucket\"]},\"entity\":{\"type\":\"minecraft:axolotl\"}}");
         adv("strike", "minecraft:lightning_strike", "{\"lightning\":{\"type\":\"minecraft:lightning_bolt\"},\"bystander\":{\"type\":\"minecraft:villager\"}}");
-        adv("using", "minecraft:using_item", "{\"item\":{\"items\":\"minecraft:bow\"}}");
+        adv("using", "minecraft:using_item", "{\"item\":{\"items\":[\"minecraft:bow\"]}}");
         adv("catalyst", "minecraft:kill_mob_near_sculk_catalyst", "{\"entity\":{\"type\":\"minecraft:zombie\"}}");
-        adv("allay", "minecraft:allay_drop_item_on_block", "{\"location\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"block\":{\"blocks\":\"minecraft:note_block\"}}}]}");
-        adv("crafter", "minecraft:crafter_recipe_crafted", "{\"recipe_id\":\"minecraft:cake\",\"ingredients\":[{\"items\":\"minecraft:egg\"}]}");
+        adv("allay", "minecraft:allay_drop_item_on_block", "{\"location\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"block\":{\"blocks\":[\"minecraft:note_block\"]}}}]}");
         adv("hurt", "minecraft:player_hurt_entity", "{\"damage\":{\"dealt\":{\"min\":4},\"blocked\":false},\"entity\":{\"type\":\"minecraft:zombie\"}}");
         adv("hurtp", "minecraft:entity_hurt_player", "{\"damage\":{\"blocked\":true,\"type\":{\"tags\":[{\"id\":\"minecraft:is_projectile\",\"expected\":true}]}}}");
         adv("hurtany", "minecraft:entity_hurt_player", "{\"damage\":{\"dealt\":{\"min\":3},\"taken\":{\"min\":3}}}");
-        adv("durarm", "minecraft:item_durability_changed", "{\"item\":{\"items\":\"minecraft:iron_helmet\"}}");
+        adv("durarm", "minecraft:item_durability_changed", "{\"item\":{\"items\":[\"minecraft:iron_helmet\"]}}");
         adv("effreal", "minecraft:effects_changed", "{\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1}}}}");
+        adv("brewempty", "minecraft:brewed_potion", "{\"potion\":\"minecraft:empty\"}");
+        adv("jump", "minecraft:effects_changed", "{\"effects\":{\"minecraft:jump_boost\":{}}}");
         // 엔티티 조건의 새 필드들
         adv("pred", "minecraft:player_killed_entity", "{\"entity\":{\"type\":\"minecraft:zombie\","
                 + "\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1},\"duration\":{\"min\":100},\"ambient\":false}},"
                 + "\"vehicle\":{\"type\":\"minecraft:pig\"},\"passenger\":{\"type\":\"minecraft:parrot\"},"
-                + "\"targeted_entity\":{\"type\":\"minecraft:player\"},\"team\":\"red\",\"periodic_tick\":20,"
+                + "\"targeted_entity\":{\"type\":\"minecraft:player\"},\"team\":\"red\","
                 + "\"nbt\":\"{CustomName:'\\\"Bob\\\"'}\","
-                + "\"movement\":{\"horizontal_speed\":{\"min\":2},\"fall_distance\":{\"min\":1}},"
-                + "\"stepping_on\":{\"block\":{\"blocks\":\"minecraft:magma_block\"}},"
-                + "\"movement_affected_by\":{\"block\":{\"blocks\":\"minecraft:soul_sand\"}},"
-                + "\"slots\":{\"weapon.mainhand\":{\"items\":\"minecraft:stick\"}}}}");
+                + "\"stepping_on\":{\"block\":{\"blocks\":[\"minecraft:magma_block\"]}},"
+                + "\"equipment\":{\"mainhand\":{\"items\":[\"minecraft:stick\"]}}}}");
     }
 
     @BeforeAll
     static void load() throws Exception {
-        Path adv = packDir.resolve("data/test/advancement");
+        Path adv = packDir.resolve("data/test/advancements");
         Files.createDirectories(adv);
         for (var e : ADV.entrySet()) {
             Files.writeString(adv.resolve(e.getKey() + ".json"), "{\"criteria\":{\"c\":" + e.getValue() + "},"
@@ -164,7 +162,7 @@ class AdvancementTriggerWiringTest {
         return p.criterion("c") != null && p.criterion("c").isDone();
     }
 
-    static LootStack stack(String item) { return LootStack.of(item, 1, new LinkedHashMap<>()); }
+    static LootStack stack(String item) { return new LootStack(item, 1); }
 
     // ------------------------------------------------------------------ 파싱
 
@@ -196,8 +194,7 @@ class AdvancementTriggerWiringTest {
         assertTrue(done(a, "brew"));
 
         LootStack pick = stack("minecraft:iron_pickaxe");
-        pick.set("minecraft:max_damage", 250);
-        pick.set("minecraft:damage", 100);
+        pick.setDamage(100);
         a.triggerDurability(pick, 120);   // 남은 130
         assertFalse(done(a, "dura"));
         a.triggerDurability(pick, 245);   // 남은 5
@@ -295,11 +292,6 @@ class AdvancementTriggerWiringTest {
         assertFalse(done(a, "allay"), "마그마 칸은 노트 블록이 아니다");
         a.triggerLocation("minecraft:allay_drop_item_on_block", 0, 64, 0, LootBlockState.parse("minecraft:note_block"), stack("minecraft:diamond"));
         assertTrue(done(a, "allay"));
-
-        a.trigger("minecraft:crafter_recipe_crafted", new Criterion.RecipeCraftedEvent(ResourceId.parse("minecraft:cake"), List.of(stack("minecraft:sugar"))));
-        assertFalse(done(a, "crafter"), "달걀 재료가 없다");
-        a.trigger("minecraft:crafter_recipe_crafted", new Criterion.RecipeCraftedEvent(ResourceId.parse("minecraft:cake"), List.of(stack("minecraft:egg"))));
-        assertTrue(done(a, "crafter"));
     }
 
     @Test
@@ -364,7 +356,6 @@ class AdvancementTriggerWiringTest {
 
     static class Full implements LootEntity {
         int tick = 40;
-        float fall = 2.0F;
         String team = "red";
         public String type() { return "minecraft:zombie"; }
         public double[] position() { return new double[] {1, 64, 0}; }
@@ -373,9 +364,6 @@ class AdvancementTriggerWiringTest {
         public List<LootEntity> passengers() { return List.of(entity("minecraft:chicken", 1, 65, 0), entity("minecraft:parrot", 1, 65, 0)); }
         public LootEntity targetedEntity() { return entity("minecraft:player", 0, 64, 0); }
         public double[] steppingOnPos() { return new double[] {1.5, 63.5, 0.5}; }
-        public double[] movementAffectedByPos() { return new double[] {1.5, 62.0, 0.5}; }
-        public double[] velocity() { return new double[] {0.15, 0.0, 0.0}; }   // 초당 3 블록
-        public float fallDistance() { return fall; }
         public String team() { return team; }
         public int tickCount() { return tick; }
         public org.domi.furnace.server.net.io.nbt.NbtCompound nbt() {
@@ -384,9 +372,7 @@ class AdvancementTriggerWiringTest {
             t.putShort("Fire", (short) -1);
             return t;
         }
-        public List<LootStack> slotItems(String range) {
-            return range.equals("weapon.mainhand") ? List.of(stack("minecraft:stick")) : List.of();
-        }
+        public LootStack equipment(String slot) { return slot.equals("mainhand") ? stack("minecraft:stick") : null; }
     }
 
     @Test
@@ -407,12 +393,8 @@ class AdvancementTriggerWiringTest {
         bad.add(new Full() { public List<LootEntity> passengers() { return List.of(entity("minecraft:chicken", 1, 65, 0)); } });
         bad.add(new Full() { public LootEntity targetedEntity() { return null; } });
         bad.add(new Full() { public String team() { return "blue"; } });
-        bad.add(new Full() { public int tickCount() { return 41; } });
-        bad.add(new Full() { public double[] velocity() { return new double[] {0.05, 0.0, 0.0}; } });   // 초당 1 블록
-        bad.add(new Full() { public float fallDistance() { return 0.5F; } });
         bad.add(new Full() { public double[] steppingOnPos() { return new double[] {1.5, 70.5, 0.5}; } });
-        bad.add(new Full() { public double[] movementAffectedByPos() { return new double[] {1.5, 63.0, 0.5}; } });
-        bad.add(new Full() { public List<LootStack> slotItems(String range) { return List.of(stack("minecraft:stone")); } });
+        bad.add(new Full() { public LootStack equipment(String slot) { return stack("minecraft:stone"); } });
         bad.add(new Full() { public org.domi.furnace.server.net.io.nbt.NbtCompound nbt() { return new org.domi.furnace.server.net.io.nbt.NbtCompound(); } });
         int i = 0;
         for (Full f : bad) {
@@ -426,74 +408,71 @@ class AdvancementTriggerWiringTest {
     // ------------------------------------------------------------------ 틱 상태 트리거
 
     @Test
-    void levitationAccumulatesDurationAndDistance(@TempDir Path dir) {
+    void levitationMeasuresFromWhereTheEffectStarted(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        for (int t = 0; t < 3; t++) a.tickPlayer(tick(0, 64 + 30 * t, 0, 100 + t, true, 0.0F, true, 0, null, null));
-        assertFalse(done(a, "lev"), "높이 60 이지만 지속 2틱뿐");
-        a.tickPlayer(tick(0, 64 + 90, 0, 103, true, 0.0F, true, 0, null, null));
+        a.tickPlayer(tick(0, 200, 0, 99, 0.0F, false));
+        a.levitationStarted(new double[] {0, 64, 0}, 100);
+        a.tickPlayer(tick(0, 154, 0, 101, 0.0F, false));
+        assertFalse(done(a, "lev"), "높이 90 이지만 지속 2틱뿐");
+        a.tickPlayer(tick(0, 154, 0, 102, 0.0F, false));
         assertTrue(done(a, "lev"), "지속 3틱 이상, 높이 90");
+    }
+
+    @Test
+    void levitationStopsWhenTheEffectIsRemoved(@TempDir Path dir) {
+        PlayerAdvancements a = newAdv(dir, new Host());
+        a.levitationStarted(new double[] {0, 64, 0}, 100);
+        a.levitationEnded();
+        a.tickPlayer(tick(0, 154, 0, 200, 0.0F, false));
+        assertFalse(done(a, "lev"));
     }
 
     @Test
     void fallFromHeightFiresWhenFallDistanceResets(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0, null, null));   // 떨어지기 시작(시작점 y=80)
-        a.tickPlayer(tick(0, 70, 0, 2, false, 18.0F, true, 0, null, null));
+        assertFalse(a.tickPlayer(tick(0, 81, 0, 1, 0.0F, false)));
+        assertTrue(a.tickPlayer(tick(0, 80, 0, 2, 8.0F, false)), "떨어지기 시작(시작점 y=80)");
+        assertTrue(a.tickPlayer(tick(0, 70, 0, 3, 18.0F, false)));
         assertFalse(done(a, "fall"), "아직 낙하 중");
-        a.tickPlayer(tick(0, 60, 0, 3, false, 0.0F, true, 0, null, null));   // 착지(낙하 거리 0)
+        a.fallReset(new double[] {0, 60, 0}, true);
         assertTrue(done(a, "fall"), "시작점과 y 차 20");
     }
 
     @Test
     void fallFromHeightNotWhenDead(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0, null, null));
-        a.tickPlayer(tick(0, 60, 0, 2, false, 0.0F, false, 0, null, null));   // 체력 0
+        a.tickPlayer(tick(0, 80, 0, 1, 8.0F, false));
+        a.fallReset(new double[] {0, 60, 0}, false);
         assertFalse(done(a, "fall"));
-    }
-
-    @Test
-    void fallAfterExplosionNeedsImpulseBelowStart(@TempDir Path dir) {
-        double[] impulse = {0, 60, 0};
-        LootEntity wind = entity("minecraft:wind_charge", 0, 60, 0);
-        PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 70, 0, 1, false, 4.0F, true, 0, impulse, wind));   // 충격 위치 y=60 이 낙하 시작점(70) 이하 → 즉시 사건(거리 y 10)
-        assertTrue(done(a, "expl"));
-
-        PlayerAdvancements b = newAdv(dir.resolve("noimpulse"), new Host());
-        b.tickPlayer(tick(0, 70, 0, 1, false, 4.0F, true, 0, null, null));
-        assertFalse(done(b, "expl"));
-        PlayerAdvancements c = newAdv(dir.resolve("above"), new Host());
-        c.tickPlayer(tick(0, 70, 0, 1, false, 4.0F, true, 0, new double[] {0, 75, 0}, wind));   // 충격이 시작점보다 위
-        assertFalse(done(c, "expl"));
+        a.fallReset(new double[] {0, 60, 0}, true);
+        assertFalse(done(a, "fall"), "죽은 채로 지워도 시작 자리는 사라진다");
     }
 
     @Test
     void rideEntityInLavaMeasuresFromEntry(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1, null, null));   // 용암에 들어간 첫 틱: 시작점만
+        a.tickPlayer(tick(0, 64, 0, 1, 0.0F, true));   // 용암에 들어간 첫 틱: 시작점만
         assertFalse(done(a, "lava"));
-        a.tickPlayer(tick(5, 64, 0, 2, false, 0.0F, true, 1, null, null));
+        a.tickPlayer(tick(5, 64, 0, 2, 0.0F, true));
         assertTrue(done(a, "lava"), "수평 5 이동");
         PlayerAdvancements b = newAdv(dir.resolve("out"), new Host());
-        b.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1, null, null));
-        b.tickPlayer(tick(2, 64, 0, 2, false, 0.0F, true, -1, null, null));   // 용암 밖 → 기록 지움
-        b.tickPlayer(tick(9, 64, 0, 3, false, 0.0F, true, 1, null, null));   // 다시 들어감: 새 시작점
+        b.tickPlayer(tick(0, 64, 0, 1, 0.0F, true));
+        b.tickPlayer(tick(2, 64, 0, 2, 0.0F, false));   // 용암 밖 → 기록 지움
+        b.tickPlayer(tick(9, 64, 0, 3, 0.0F, true));   // 다시 들어감: 새 시작점
         assertFalse(done(b, "lava"));
     }
 
     @Test
     void netherTravelDistanceUsesEnteredPosition(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {40, 64, 0}, 0, null);
+        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {40, 64, 0}, 0);
         assertFalse(done(a, "nether"));
-        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {400, 64, 0}, 0, null);
+        a.triggerMoved("minecraft:nether_travel", new double[] {0, 64, 0}, new double[] {400, 64, 0}, 0);
         assertTrue(done(a, "nether"));
     }
 
-    static PlayerAdvancements.TickState tick(double x, double y, double z, int tickCount, boolean levitating, float fall, boolean alive, int lava,
-                                             double[] impulse, LootEntity cause) {
-        return new PlayerAdvancements.TickState(new double[] {x, y, z}, tickCount, levitating, fall, alive, lava, impulse, cause);
+    static PlayerAdvancements.TickState tick(double x, double y, double z, int tickCount, float fall, boolean lava) {
+        return new PlayerAdvancements.TickState(new double[] {x, y, z}, tickCount, fall, lava);
     }
 
     // ------------------------------------------------------------------ 실제 Player 에서 부르는 호출 지점
@@ -531,6 +510,32 @@ class AdvancementTriggerWiringTest {
         assertTrue(done(a, "effreal"), "속도 II 로 갱신되면 effects_changed 가 새 상태로 평가된다");
     }
 
+    /** 효과가 다 돼서 끝나면 지운 뒤에 effects_changed 를 부른다(그 효과는 이미 없다). */
+    @Test
+    void realPlayerExpiredEffectIsGone(@TempDir Path dir) {
+        var p = survivalPlayer();
+        p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("minecraft:jump_boost"), 3, 0));
+        p.drainOwnerTasks();
+        PlayerAdvancements a = newAdv(dir, realHost(p));
+        p.advancements(a);
+        for (int i = 0; i < 10; i++) p.vitals().tick(new org.domi.furnace.server.entity.PlayerVitals.Surroundings(true, false, false, false, null, false, -64));
+        p.drainOwnerTasks();
+        assertTrue(p.vitals().activeEffects().isEmpty());
+        assertFalse(done(a, "jump"));
+    }
+
+    /** 양조대에서 물약이 아닌 병을 꺼내도 brewed_potion 이 불리고 물약은 empty 다. */
+    @Test
+    void takingAnEmptyBottleCountsAsEmptyPotion(@TempDir Path dir) {
+        var p = survivalPlayer();
+        assertEquals("minecraft:empty", org.domi.furnace.server.item.PotionBrewing.potionOf(new org.domi.furnace.server.entity.ItemStack(
+                org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:glass_bottle"), 1)));
+        PlayerAdvancements a = newAdv(dir, realHost(p));
+        a.triggerBrewed("minecraft:empty");
+        assertTrue(done(a, "brewempty"));
+        assertFalse(done(a, "brew"));
+    }
+
     @Test
     void realPlayerHurtTriggersEntityHurtPlayer(@TempDir Path dir) {
         var p = survivalPlayer();
@@ -552,7 +557,7 @@ class AdvancementTriggerWiringTest {
         p.advancements(a);
         p.inventory().set(5, new org.domi.furnace.server.entity.ItemStack(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_helmet"), 1));
-        p.hurtArmor(8f);
+        p.hurtArmor("minecraft:generic", 8f, null);
         p.drainOwnerTasks();
         assertTrue(done(a, "durarm"), "방어구가 깎이면 item_durability_changed");
     }

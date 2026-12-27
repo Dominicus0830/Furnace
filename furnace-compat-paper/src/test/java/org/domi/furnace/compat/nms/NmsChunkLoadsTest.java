@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority;
-import ca.spottedleaf.moonrise.common.util.ChunkSystem;
+import io.papermc.paper.chunk.system.ChunkSystem;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -58,7 +58,7 @@ class NmsChunkLoadsTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start();
         world = new WorldCreator("maps").type(WorldType.FLAT).generateStructures(false).createWorld();   // 씨앗이 무작위라 마을 상자가 시험 청크에 걸릴 수 있다
@@ -118,7 +118,7 @@ class NmsChunkLoadsTest {
         LevelChunk c = proto.getWrapped();
         assertEquals(cx, c.getPos().x);
         assertEquals(cz, c.getPos().z);
-        assertSame(ChunkStatus.FULL, proto.getPersistedStatus());
+        assertSame(ChunkStatus.FULL, proto.getStatus());
         assertEquals(FullChunkStatus.FULL, c.getFullStatus());
         assertFalse(c.loaded);
         BlockPos diamond = new BlockPos((cx << 4) + 4, 70, (cz << 4) + 9);
@@ -130,7 +130,7 @@ class NmsChunkLoadsTest {
         assertSame(Blocks.DIAMOND_BLOCK, c.getSections()[slot].getStates().copy().get(4, 70 & 15, 9).getBlock());
         assertEquals(71, c.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getFirstAvailable(4, 9));
         assertTrue(c.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE));
-        assertTrue(proto.getNoiseBiome(diamond.getX() >> 2, 70 >> 2, diamond.getZ() >> 2).is(net.minecraft.resources.ResourceLocation.parse("plains")));
+        assertTrue(proto.getNoiseBiome(diamond.getX() >> 2, 70 >> 2, diamond.getZ() >> 2).is(new net.minecraft.resources.ResourceLocation("plains")));
         assertTrue(c.getBlockEntitiesPos().isEmpty());
         assertEquals(0L, c.getInhabitedTime());
 
@@ -149,7 +149,7 @@ class NmsChunkLoadsTest {
     void emptyStageOfAMissingChunkGeneratesNothing() throws Exception {
         int cx = 300, cz = 300;
         ChunkAccess c = load(cx, cz, true, ChunkStatus.EMPTY, true);
-        assertSame(ChunkStatus.EMPTY, c.getPersistedStatus());
+        assertSame(ChunkStatus.EMPTY, c.getStatus());
         assertFalse(c instanceof ImposterProtoChunk);
         assertFalse(c.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE));
         assertEquals(24, c.getSections().length);
@@ -162,8 +162,8 @@ class NmsChunkLoadsTest {
         assertNull(load(cx, cz, true, ChunkStatus.FULL, false), "티켓 없이는 불러오지 않는다");
         assertFalse(level.getChunkSource().hasChunk(cx, cz));
         // 바닐라 getChunkFuture 도 같은 규칙
-        ChunkAccess f = level.getChunkSource().getChunkFuture(cx, cz, ChunkStatus.EMPTY, true).get(60, TimeUnit.SECONDS).orElse(null);
-        assertSame(ChunkStatus.EMPTY, f.getPersistedStatus());
+        ChunkAccess f = level.getChunkSource().getChunkFuture(cx, cz, ChunkStatus.EMPTY, true).get(60, TimeUnit.SECONDS).left().orElse(null);
+        assertSame(ChunkStatus.EMPTY, f.getStatus());
         assertFalse(level.getChunkSource().hasChunk(cx, cz));
     }
 
@@ -183,7 +183,7 @@ class NmsChunkLoadsTest {
         assertTrue(ChunkSystem.getVisibleChunkHolders(level).stream().anyMatch(h -> h.getPos().x == cx && h.getPos().z == cz));
     }
 
-    private boolean TickThread(int cx, int cz) { return ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, cx, cz); }
+    private boolean TickThread(int cx, int cz) { return io.papermc.paper.util.TickThread.isTickThreadFor(level, cx, cz); }
 
     @Test
     void tickingStateLoadsTheRingAroundTheChunk() throws Exception {

@@ -31,29 +31,31 @@ class NmsItemsSectionTest {
     void itemRegistryAndConstantsFollowVanillaOrder() throws IllegalAccessException {
         try (var server = FurnaceTestServer.builder().start()) {
             var reg = BuiltInRegistries.ITEM;
-            assertEquals(1333, reg.size());
+            assertEquals(1255, reg.size());
             int i = 0;
             for (Field f : Items.class.getDeclaredFields()) {
                 if (!Modifier.isStatic(f.getModifiers()) || f.getType() != Item.class) continue;
                 Item it = (Item) f.get(null);
                 assertEquals(i, reg.getId(it), f.getName());
                 assertSame(it, Item.byId(i));
-                assertEquals(f.getName().toLowerCase(java.util.Locale.ROOT), it.furnaceKey().substring("minecraft:".length()));
+                // 바닐라 1.20.1 필드 이름의 오타 하나만 등록 이름과 다르다
+                String path = f.getName().equals("CUT_STANDSTONE_SLAB") ? "cut_sandstone_slab" : f.getName().toLowerCase(java.util.Locale.ROOT);
+                assertEquals(path, it.furnaceKey().substring("minecraft:".length()));
                 i++;
             }
-            assertEquals(1333, i);
+            assertEquals(1255, i);
             assertSame(Item.byKey("minecraft:stone"), Items.STONE, "ItemStack.getItem() 과 같은 객체");
             assertEquals(0, Item.getId(null));
             assertEquals(0, Item.getId(Items.AIR));
             assertEquals(1, Item.getId(Items.STONE));
             assertSame(Items.AIR, Item.byId(-1), "모르는 번호는 공기");
-            assertSame(Items.AIR, Item.byId(1333));
+            assertSame(Items.AIR, Item.byId(1255));
             assertSame(Items.TORCH, Item.byBlock(Blocks.WALL_TORCH));
             assertSame(Items.AIR, Item.byBlock(Blocks.WATER));
-            assertSame(Items.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_item")));
+            assertSame(Items.AIR, reg.get(new ResourceLocation("no_such_item")));
             assertEquals("Registry[ResourceKey[minecraft:root / minecraft:item] (Stable)]", reg.toString());
-            assertEquals("Reference{ResourceKey[minecraft:item / minecraft:stone]=minecraft:stone}", Items.STONE.builtInRegistryHolder().toString());
-            assertSame(ResourceKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("stone")), Items.STONE.builtInRegistryHolder().key());
+            assertEquals("Reference{ResourceKey[minecraft:item / minecraft:stone]=stone}", Items.STONE.builtInRegistryHolder().toString());   // 1.20.1 Item#toString 은 경로만
+            assertSame(ResourceKey.create(Registries.ITEM, new ResourceLocation("stone")), Items.STONE.builtInRegistryHolder().key());
             assertEquals(server.api().gameRegistries().builtIn("minecraft:item").get(500), reg.byId(500).furnaceKey());
         }
     }
@@ -62,7 +64,7 @@ class NmsItemsSectionTest {
     void registryKeysAreInterned() {
         assertEquals("ResourceKey[minecraft:root / minecraft:worldgen/biome]", Registries.BIOME.toString());
         assertSame(Registries.DIMENSION, Registries.LEVEL_STEM, "바닐라도 둘 다 minecraft:dimension 이라 같은 객체");
-        assertSame(Registries.ENTITY_TYPE, ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("entity_type")));
+        assertSame(Registries.ENTITY_TYPE, ResourceKey.createRegistryKey(new ResourceLocation("entity_type")));
     }
 
     @Test

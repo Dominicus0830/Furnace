@@ -24,6 +24,18 @@ class LateBiomeTagsStructureTest {
         assertFalse(def.biomes().contains("minecraft:plains"));
     }
 
+    /** 원래 있던 바이옴을 뺐다가 되돌린 뒤 다시 빼면 다시 빠진다(태그를 비우고 새로 묶는 플러그인이 두 번 하면 이 차례가 된다). */
+    @Test
+    void removedThenRestoredCanBeRemovedAgain() {
+        String tag = "minecraft:is_overworld";
+        var base = java.util.List.of("minecraft:a", "minecraft:b");
+        LateBiomeTags.remove(tag, "minecraft:a");
+        LateBiomeTags.add(tag, "minecraft:a");
+        assertEquals(base, LateBiomeTags.apply(tag, base));
+        LateBiomeTags.remove(tag, "minecraft:a");
+        assertEquals(java.util.List.of("minecraft:b"), LateBiomeTags.apply(tag, base));
+    }
+
     @Test
     void applyList_addsAfterBase() {
         LateBiomeTags.add("minecraft:is_overworld", "terra:x");

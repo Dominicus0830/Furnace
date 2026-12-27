@@ -121,15 +121,14 @@ public final class NmsStructures {
         return level.getWorld().furnaceHandle().locateStructureNow(center.getX(), center.getY(), center.getZ(), radius, skipReferenced, java.util.List.copyOf(byId.keySet()))
                 .map(f -> {
                     Holder<Structure> h = byId.get(f.structure());   // 플러그인(StructuresLocateEvent)이 다른 구조물로 답했으면 등록표에서
-                    if (h == null) h = registry.wrapAsHolder(registry.get(net.minecraft.resources.ResourceLocation.parse(f.structure())));
+                    if (h == null) h = registry.wrapAsHolder(registry.get(new net.minecraft.resources.ResourceLocation(f.structure())));
                     return com.mojang.datafixers.util.Pair.of(new net.minecraft.core.BlockPos(f.x(), f.y(), f.z()), h);
                 }).orElse(null);
     }
 
     /** {@link StructureStart#placeInChunk} — 유효한 시작만. */
     public static void placeInChunk(World startWorld, FeatureInternals.StructureStartHandle start, WorldGenLevel level, StructureManager structureManager,
-                                    ChunkGenerator generator, RandomSource random, BoundingBox chunkBox, ChunkPos chunkPos,
-                                    org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause) {
+                                    ChunkGenerator generator, RandomSource random, BoundingBox chunkBox, ChunkPos chunkPos) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(random, "random");
         Objects.requireNonNull(chunkBox, "chunkBox");
@@ -169,7 +168,7 @@ public final class NmsStructures {
                     throw new NmsFeatures.LevelFailure(e);
                 }
                 return new NmsFeatures.RandomSourceAsJava(r);
-            }, session, sink, cause);
+            }, session, sink, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION);
         } catch (NmsFeatures.LevelFailure f) {
             throw (RuntimeException) f.getCause();
         } catch (UnsupportedNmsCall e) {

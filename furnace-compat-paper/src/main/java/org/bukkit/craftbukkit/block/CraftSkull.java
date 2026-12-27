@@ -2,7 +2,6 @@ package org.bukkit.craftbukkit.block;
 
 import com.destroystokyo.paper.profile.SharedPlayerProfile;
 import java.util.Objects;
-import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
@@ -14,8 +13,8 @@ import org.domi.furnace.compat.paper.CompatBlockData;
 import org.domi.furnace.compat.paper.ProfileValue;
 
 /**
- * Paper CraftSkull: 머리 블록 엔티티 NBT(바닐라 SkullBlockEntity — profile, note_block_sound) 사본 위에서 소유자·소리를 읽고 쓴다.
- * 소유자는 플레이어 머리일 때만 사본에 적고(Paper applyTo 와 같다), 서버의 확인(Mojang 에 스킨을 묻는 resolve)은 하지 않는다 — 받은 값 그대로 둔다.
+ * Paper CraftSkull: 머리 블록 엔티티 NBT(바닐라 SkullBlockEntity — SkullOwner, note_block_sound) 사본 위에서 소유자·소리를 읽고 쓴다.
+ * 소유자는 플레이어 머리일 때만 사본에 적고(Paper applyTo 와 같다), 서버의 확인(Mojang 에 스킨을 묻는 updateGameprofile)은 하지 않는다 — 받은 값 그대로 둔다.
  */
 public class CraftSkull extends CraftBlockEntityState implements org.bukkit.block.Skull {
 
@@ -35,7 +34,7 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     public CraftSkull(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
         NbtCompound n = snapshotNbt();
-        if (n.contains("profile")) profile = ProfileValue.fromNbt(n.get("profile"));
+        if (n.get("SkullOwner") instanceof NbtCompound owner) profile = ProfileValue.fromNbt(owner);
         if (n.get("note_block_sound") instanceof String s) noteBlockSound = NamespacedKey.fromString(s);
     }
 
@@ -59,8 +58,8 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     @Override
     public OfflinePlayer getOwningPlayer() {
         if (hasOwner()) {
-            if (profile.id() != null && !profile.id().equals(new UUID(0L, 0L))) return Bukkit.getOfflinePlayer(profile.id());
-            if (profile.name() != null && !profile.name().isEmpty()) return Bukkit.getOfflinePlayer(profile.name());
+            if (profile.id() != null) return Bukkit.getOfflinePlayer(profile.id());
+            if (profile.name() != null) return Bukkit.getOfflinePlayer(profile.name());
         }
         return null;
     }
@@ -71,14 +70,14 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         if (player instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) {
             profile = ((SharedPlayerProfile) craft.getPlayerProfile()).buildValue();
         } else {
-            profile = new ProfileValue(player.getUniqueId(), player.getName() == null ? "" : player.getName(), java.util.List.of());
+            profile = new ProfileValue(player.getUniqueId(), player.getName(), java.util.List.of());
         }
     }
 
     @Override
     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
         Objects.requireNonNull(profile, "profile");
-        this.profile = ((SharedPlayerProfile) profile).buildValue();
+        this.profile = ((com.destroystokyo.paper.profile.CraftPlayerProfile) profile).clone().buildValue();
     }
 
     @Override
@@ -155,7 +154,7 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     // ------------------------------------------------------------------ 사본에 적기
 
     /**
-     * 소유자(플레이어 머리만)와 소리를 사본에 적는다. 소유자가 없으면 사본에서 profile 을 지운다 — 서버가 사본을 실을 때 플레이어 머리의
+     * 소유자(플레이어 머리만)와 소리를 사본에 적는다. 소유자가 없으면 사본에서 SkullOwner 를 지운다 — 서버가 사본을 실을 때 플레이어 머리의
      * 소유자를 비운다(Paper skull.setOwner(null)). 소리는 지워도 서버의 옛 값이 남는다(Paper 와 같은 저장→읽기 길).
      */
     @Override
@@ -163,8 +162,8 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         super.applyToSnapshot();
         NbtCompound n = snapshotNbt();
         if (getSkullType() == SkullType.PLAYER) {
-            if (profile != null) n.putCompound("profile", profile.toNbt());
-            else n.remove("profile");
+            if (profile != null) n.putCompound("SkullOwner", profile.toNbt());
+            else n.remove("SkullOwner");
         }
         if (noteBlockSound != null) n.putString("note_block_sound", noteBlockSound.toString());
         else n.remove("note_block_sound");

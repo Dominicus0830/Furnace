@@ -89,7 +89,9 @@ public class Sniffer extends Animal {
 
     public boolean isTempted() { return getBrain().getMemory(MemoryModuleType.IS_TEMPTED).orElse(false); }
 
-    public boolean canSniff() { return !isTempted() && !isPanicking() && !isInWater() && !isInLove() && onGround() && !isPassenger() && !isLeashed(); }
+    public boolean canSniff() { return !isTempted() && !isPanicking() && !isInWater() && !isInLove() && onGround() && !isPassenger(); }
+
+    public boolean isPanicking() { return getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING); }
 
     public boolean isSearching() { return getState() == State.SEARCHING; }
 
@@ -101,7 +103,7 @@ public class Sniffer extends Animal {
     }
 
     private double[] getHeadPosition() {
-        double[] v = Clip.viewVector(xRot(), yRot());
+        double[] v = org.domi.furnace.server.entity.ai.control.Mth.directionFromRotation(xRot(), yRot());   // getForward
         return new double[] {x() + v[0] * 2.25, y() + v[1] * 2.25, z() + v[2] * 2.25};
     }
 
@@ -121,23 +123,20 @@ public class Sniffer extends Animal {
         super.onSyncedDataUpdated(index);
     }
 
-    /** Sniffer.getDefaultDimensions: 파는 중이면 scalable(1.9, 1.75 - 0.4).withEyeHeight(0.81) × 나이 배율. */
+    private static final EntityDimensions DIGGING_DIMENSIONS = EntityDimensions.scalable(EntityType.SNIFFER.width(), EntityType.SNIFFER.height() - 0.4F);
+
+    /** 파는 중이면 몸이 0.4 낮다. */
     @Override
-    protected void refreshBabyDimensions() {
-        if (getState() == State.DIGGING) {
-            float s = getAgeScale();
-            setDimensions(EntityType.SNIFFER.width() * s, (EntityType.SNIFFER.height() - 0.4F) * s, 0.81F * s);
-        } else {
-            super.refreshBabyDimensions();
-        }
-    }
+    public EntityDimensions getDimensions(int pose) { return getState() == State.DIGGING ? DIGGING_DIMENSIONS.scale(getScale()) : super.getDimensions(pose); }
 
     @Override
     public void tick() {
-        // emitDiggingParticles: 파는 동안 10틱마다 머리 칸에서 entity_action(입자·소리는 클라이언트의 애니메이션 시간이 있어야 해 서버에선 없음)
-        if (getState() == State.DIGGING && tickCount % 10 == 0) level.gameEventFrom("minecraft:entity_action", getHeadBlock(), this, -1);
+        // emitDiggingParticles: 파는 동안 10틱마다 머리 칸에서 entity_shake(입자·소리는 클라이언트의 애니메이션 시간이 있어야 해 서버에선 없음)
+        if (getState() == State.DIGGING) {
+            if (tickCount % 10 == 0) level.gameEventFrom("minecraft:entity_shake", getHeadBlock(), this, -1);
+            dropSeed();
+        }
         super.tick();
-        if (getState() == State.DIGGING) dropSeed();
     }
 
     /** 상태 전환: 소리와 파기 시작 처리까지 함께. */
@@ -304,4 +303,11 @@ public class Sniffer extends Animal {
         List<GlobalPos> kept = getExploredPositions().filter(p -> !p.equals(g)).collect(java.util.stream.Collectors.toList());
         getBrain().setMemory(MemoryModuleType.SNIFFER_EXPLORED_POSITIONS, kept);
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return getDimensions(pose).height() * 0.6F; }
+
+    @Override
+    public double getPassengersRidingOffset() { return 1.8; }
 }

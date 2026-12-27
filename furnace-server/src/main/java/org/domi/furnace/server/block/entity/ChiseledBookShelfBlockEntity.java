@@ -28,13 +28,6 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
 
     @Override public String defaultTitleKey() { return "block.minecraft.chiseled_bookshelf"; }
 
-    /** 바닐라는 BaseContainerBlockEntity 가 아니다 — container 만 주고받는다(이름·잠금 없음). */
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) { copyContainerInto(in.get("minecraft:container"), items); }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) { out.put("minecraft:container", containerOf(items)); }
-
     public int lastInteractedSlot() { return lastInteractedSlot; }
 
     public static boolean isBook(ItemStack s) { return B.holdsTag(s, "minecraft:bookshelf_books"); }
@@ -49,7 +42,6 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         int s = blockState;
         for (int i = 0; i < SLOT_OCCUPIED.length; i++) s = SLOT_OCCUPIED[i].with(s, !items[i].isEmpty());
         level.setBlock(pos, s, 3);
-        level.gameEvent("minecraft:block_change", pos, null, s);
     }
 
     public int count() {
@@ -75,18 +67,15 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         return s;
     }
 
-    /** setItem: 책이면 넣고 상태 갱신, 빈 스택이면 removeItem(slot, 1), 그 밖에는 무시. */
+    /** setItem: 책이거나 빈 스택(Paper)이면 넣고 상태 갱신, 그 밖에는 무시. */
     public void setItem(int slot, ItemStack s, BlockLevel level) {
-        if (isBook(s)) {
-            items[slot] = s;
-            updateState(slot, level);
-        } else if (s.isEmpty()) {
-            removeItem(slot, 1, level);
-        }
+        if (!s.isEmpty() && !isBook(s)) return;
+        items[slot] = s;
+        updateState(slot, level);
     }
 
-    /** canPlaceItem: 책이고 칸이 비었고 수가 최대 수량(1). */
-    public boolean canPlaceItem(int slot, ItemStack s) { return isBook(s) && items[slot].isEmpty() && s.count() == 1; }
+    /** canPlaceItem: 책이고 칸이 비었을 때(1.20.1 은 수량을 보지 않는다). */
+    public boolean canPlaceItem(int slot, ItemStack s) { return isBook(s) && items[slot].isEmpty(); }
 
     @Override
     public void load(NbtCompound tag) {
@@ -110,4 +99,8 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         lock = lk;
         tag.putInt("last_interacted_slot", lastInteractedSlot);
     }
+
+    /** 바닐라 1.20.1 의 이 블록 엔티티는 이름을 갖지 않는다. */
+    @Override
+    public void setPlacedName(String json) { }
 }

@@ -28,7 +28,6 @@ class ChunkPdcAndLegacyApiTest {
         assertEquals(Material.STONE, Material.matchMaterial("stone", true));
         assertThrows(IllegalArgumentException.class, () -> Material.STONE.getNewData((byte) 0));
         assertEquals("minecraft:stone", Material.STONE.key().asString());
-        assertNotNull(Material.STONE.asBlockType());
     }
 
     @Test

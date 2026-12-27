@@ -39,7 +39,7 @@ final class SchemaPacketReverse {
     private static final PacketSchema SCHEMA = PacketSchema.current();
 
     /** 서버 범용 코덱이 play 연결로 다루는 단계(SchemaPacketBridge 와 같다). */
-    private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
+    private static final List<String> PLAY_STATES = List.of("game");
 
     /** 값 하나의 역변환(at = 오류 글에 쓸 자리). */
     private interface Inv {
@@ -129,6 +129,8 @@ final class SchemaPacketReverse {
             return new Back(d, List.copyOf(names), java.util.Collections.unmodifiableList(invs), u, mk, null);
         } catch (NoBridge e) {
             return refuse(d, e.getMessage());
+        } catch (LinkageError e) {
+            return refuse(d, "a library this packet needs is not loaded: " + e.getMessage());   // Brigadier 를 싣지 않은 서버의 명령 제안
         }
     }
 
@@ -259,8 +261,10 @@ final class SchemaPacketReverse {
             case "set_equipment" -> SchemaPacketReverse::equipment;
             case "section_blocks_update" -> SchemaPacketReverse::sectionBlocks;
             case "damage_event" -> SchemaPacketReverse::damageEvent;
+            case "command_suggestions" -> SchemaPacketReverse::commandSuggestions;
             case "player_chat" -> SchemaPacketReverse::playerChat;
             case "update_attributes" -> SchemaPacketReverse::attributes;
+            case "set_score" -> SchemaPacketReverse::score;
             case "award_stats" -> SchemaPacketReverse::awardStats;
             case "s:container_click" -> SchemaPacketReverse::containerClick;
             default -> null;   // set_player_team·set_objective·map_item_data 는 2b-4
@@ -418,12 +422,40 @@ final class SchemaPacketReverse {
     /** entity_id source_type(이름) source_cause_id source_direct_id source_position → 같은 순서, 피해 종류는 등록된 Reference. */
     private static Object[] damageEvent(PacketStruct m, Back b, String at) {
         return new Object[] {num(m.get("entity_id"), at + ".entity_id").intValue(),
-                reference(net.minecraft.core.registries.Registries.DAMAGE_TYPE, (String) need(m.get("source_type"), at + ".source_type"), null),
+                damageType((String) need(m.get("source_type"), at + ".source_type"), at + ".source_type"),
                 num(m.get("source_cause_id"), at + ".source_cause_id").intValue(), num(m.get("source_direct_id"), at + ".source_direct_id").intValue(),
                 inv(b, idx(b, "source_position"), m.get("source_position"), at)};
     }
 
-    /** 속성 갱신(SchemaPacketBridge.attributes 의 반대): 속성은 레지스트리의 Holder, 수정자는 (id, amount, operation 이름). */
+    /** 피해 종류 이름 → 레지스트리 번호. */
+    private static int damageType(String name, String at) {
+        int id = Furnace.server().gameRegistries().entries(SchemaPacketBridge.DAMAGE_TYPE).indexOf(name);
+        if (id < 0) throw new IllegalArgumentException(at + ": name missing from the damage type registry " + name);
+        return id;
+    }
+
+    /** 명령 제안(SchemaPacketBridge.commandSuggestions 의 반대): 후보마다 범위는 전체 범위다(바닐라 read 와 같다). */
+    private static Object[] commandSuggestions(PacketStruct m, Back b, String at) {
+        int start = num(m.get("start"), at + ".start").intValue();
+        var range = com.mojang.brigadier.context.StringRange.between(start, start + num(m.get("length"), at + ".length").intValue());
+        List<com.mojang.brigadier.suggestion.Suggestion> out = new ArrayList<>();
+        for (Object o : (List<?>) need(m.get("suggestions"), at + ".suggestions")) {
+            PacketStruct e = (PacketStruct) o;
+            Optional<?> tooltip = (Optional<?>) need(e.get("tooltip"), at + ".tooltip");
+            out.add(new com.mojang.brigadier.suggestion.Suggestion(range, (String) need(e.get("text"), at + ".text"),
+                    tooltip.map(t -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) t)).orElse(null)));
+        }
+        return new Object[] {num(m.get("id"), at + ".id").intValue(), new com.mojang.brigadier.suggestion.Suggestions(range, out)};
+    }
+
+    /** 점수(SchemaPacketBridge.score 의 반대): 스키마 차례는 owner, objectiveName, score, method. */
+    private static Object[] score(PacketStruct m, Back b, String at) {
+        Optional<?> objective = (Optional<?>) need(m.get("objective_name"), at + ".objective_name"), value = (Optional<?>) need(m.get("score"), at + ".score");
+        return new Object[] {need(m.get("owner"), at + ".owner"), objective.orElse(null), value.map(x -> num(x, at + ".score").intValue()).orElse(0),
+                inv(b, idx(b, "method"), m.get("method"), at)};
+    }
+
+    /** 속성 갱신(SchemaPacketBridge.attributes 의 반대): 속성은 레지스트리의 값, 수정자는 (UUID, amount, operation 이름) — 이름은 바닐라 읽기와 같은 글. */
     private static Object[] attributes(PacketStruct m, Back b, String at) {
         List<Object> out = new ArrayList<>();
         int i = 0;
@@ -436,11 +468,11 @@ final class SchemaPacketReverse {
                 String mh = here + ".modifiers[" + j++ + "]";
                 var e = (PacketStruct) need(mo, mh);
                 mods.add(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                        net.minecraft.resources.ResourceLocation.parse((String) need(e.get("id"), mh + ".id")), num(e.get("amount"), mh + ".amount").doubleValue(),
+                        (java.util.UUID) need(e.get("id"), mh + ".id"), "Unknown synced attribute modifier", num(e.get("amount"), mh + ".amount").doubleValue(),
                         net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.valueOf((String) need(e.get("operation"), mh + ".operation"))));
             }
             @SuppressWarnings("unchecked")
-            var h = (net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>) holder(a.get("attribute"), "Attribute", here + ".attribute");
+            var h = ((net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>) holder(a.get("attribute"), "Attribute", here + ".attribute")).value();
             out.add(new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket.AttributeSnapshot(h, num(a.get("base"), here + ".base").doubleValue(), mods));
         }
         return new Object[] {num(m.get("entity_id"), at + ".entity_id").intValue(), out};
@@ -570,7 +602,7 @@ final class SchemaPacketReverse {
             String w = String.valueOf(decl.wire());
             return switch (w) {
                 case "component" -> (v, at) -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) need(v, at));
-                case "identifier" -> (v, at) -> net.minecraft.resources.ResourceLocation.parse((String) need(v, at));
+                case "identifier" -> (v, at) -> new net.minecraft.resources.ResourceLocation((String) need(v, at));
                 case "block_pos" -> (v, at) -> net.minecraft.core.BlockPos.fromFurnace((org.domi.furnace.api.world.BlockPos) need(v, at));
                 case "item_stack" -> SchemaPacketReverse::itemStack;
                 case "block_state" -> SchemaPacketReverse::blockState;
@@ -586,12 +618,14 @@ final class SchemaPacketReverse {
                             num(s.get("z"), at + ".z").doubleValue());
                 };
                 case "registry_id" -> registryValue(bin);
-                case "number_format" -> SchemaPacketReverse::numberFormat;
                 case "argument_signatures" -> ChatValues::argumentSignaturesFrom;
                 case "chat_session" -> ChatValues::chatSessionFrom;
                 case "last_seen_update" -> ChatValues::lastSeenFrom;
                 case "message_signature_packed" -> ChatValues::packedSignatureFrom;
                 case "chat_type_bound" -> ChatValues::chatTypeFrom;
+                case "factor_data" -> (v, at) -> net.minecraft.world.effect.MobEffectInstance.FactorData.furnaceLoad(
+                        net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) need(v, at)))
+                        .orElseThrow(() -> new IllegalArgumentException(at + ": not a darkness factor: " + v));
                 default -> throw new NoBridge(bin.substring(bin.lastIndexOf('.') + 1) + " value shim is still an empty shell");
             };
         }
@@ -653,9 +687,11 @@ final class SchemaPacketReverse {
         return switch (bin) {
             case "net.minecraft.world.item.Item" -> (v, at) -> net.minecraft.world.item.Item.byKey((String) need(v, at));
             case "net.minecraft.world.level.block.Block" ->
-                    (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse((String) need(v, at)));
+                    (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation((String) need(v, at)));
             case "net.minecraft.world.entity.EntityType" -> (v, at) -> net.minecraft.world.entity.EntityType.byString((String) need(v, at))
                     .orElseThrow(() -> new IllegalArgumentException(at + ": unknown entity type " + v));
+            case "net.minecraft.world.effect.MobEffect" -> (v, at) -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.furnaceHolder(
+                    new net.minecraft.resources.ResourceLocation((String) need(v, at))).orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the effect registry " + v)).value();
             default -> throw new NoBridge("registry id " + bin);
         };
     }
@@ -671,53 +707,32 @@ final class SchemaPacketReverse {
         return net.minecraft.world.level.block.Block.stateById(Furnace.server().blockTypes().stateId(data));
     }
 
-    /** 서버 숫자 형식 값({type, …}) → 바닐라 숫자 형식 셋. styled 는 NBT 스타일을 다시 풀 길이 아직 없어 거절(2b-4). */
-    private static Object numberFormat(Object v, String at) {
-        PacketStruct s = (PacketStruct) need(v, at);
-        String type = (String) need(s.get("type"), at + ".type");
-        return switch (type) {
-            case "minecraft:blank" -> net.minecraft.network.chat.numbers.BlankFormat.INSTANCE;
-            case "minecraft:fixed" -> new net.minecraft.network.chat.numbers.FixedFormat(
-                    net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) need(s.get("value"), at + ".value")));
-            case "minecraft:styled" -> throw new UnsupportedNmsCall("fromFurnace(number_format)", "there is no way yet to convert the NBT style of the styled number format back to a shim Style");
-            default -> throw new IllegalArgumentException(at + ": unknown number format " + type);
-        };
-    }
-
     /**
-     * 서버 코덱 Holder 값 → shim Holder(SchemaPacketBridge.holder 의 반대). 이름은 Reference(소리·효과는 레지스트리의 것, 나머지는 키만 든 Reference),
+     * 서버 코덱 Holder 값 → shim Holder(SchemaPacketBridge.holder 의 반대). 이름은 레지스트리의 Reference,
      * 소리 직접 정의 {sound_id, range} 는 Holder.direct(SoundEvent).
      */
     private static Object holder(Object v, String registry, String at) {
         if (v instanceof PacketStruct s && registry.equals("SoundEvent")) {
-            var loc = net.minecraft.resources.ResourceLocation.parse((String) need(s.get("sound_id"), at + ".sound_id"));
+            var loc = new net.minecraft.resources.ResourceLocation((String) need(s.get("sound_id"), at + ".sound_id"));
             Optional<?> range = (Optional<?>) need(s.get("range"), at + ".range");
             var ev = range.isPresent() ? net.minecraft.sounds.SoundEvent.createFixedRangeEvent(loc, num(range.get(), at + ".range").floatValue())
                     : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(loc);
             return net.minecraft.core.Holder.direct(ev);
         }
         if (!(v instanceof String name)) throw new IllegalArgumentException(at + ": " + registry + " value must be a name: " + v);
-        var loc = net.minecraft.resources.ResourceLocation.parse(name);
+        var loc = new net.minecraft.resources.ResourceLocation(name);
         return switch (registry) {
-            case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(loc)
+            case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the sound registry " + name));
-            case "MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(loc)
-                    .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the effect registry " + name));
-            case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(loc)
+            case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the attribute registry " + name));
-            case "DimensionType" -> reference(net.minecraft.core.registries.Registries.DIMENSION_TYPE, name, null);
             default -> throw new IllegalArgumentException(at + ": Holder<" + registry + "> is not handled yet");
         };
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object reference(net.minecraft.resources.ResourceKey registry, String name, Object value) {
-        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, net.minecraft.resources.ResourceLocation.parse(name)), value);
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object resourceKey(net.minecraft.resources.ResourceKey registry, String name) {
-        return net.minecraft.resources.ResourceKey.create(registry, net.minecraft.resources.ResourceLocation.parse(name));
+        return net.minecraft.resources.ResourceKey.create(registry, new net.minecraft.resources.ResourceLocation(name));
     }
 
     static Number num(Object v, String at) {

@@ -9,23 +9,16 @@ import org.domi.furnace.server.item.ItemTools;
 public final class FishingRods {
     private FishingRods() {}
 
-    /** EnchantmentHelper.getFishingTimeReduction × 20: 미끼 fishing_time_reduction(5 + 5 × (레벨 − 1) 초). */
-    public static int lureSpeed(ItemStack rod) {
-        int lvl = ItemTools.enchantmentLevel(rod, "minecraft:lure");
-        float seconds = lvl > 0 ? 5.0F + 5.0F * (lvl - 1) : 0.0F;
-        return (int) (seconds * 20.0F);
-    }
+    /** EnchantmentHelper.getFishingSpeedBonus: 미끼 레벨(기다림이 레벨마다 100틱 준다). */
+    public static int lureSpeed(ItemStack rod) { return ItemTools.enchantmentLevel(rod, "minecraft:lure"); }
 
-    /** EnchantmentHelper.getFishingLuckBonus: 바다의 행운 fishing_luck_bonus(1 + (레벨 − 1)). */
-    public static int luck(ItemStack rod) {
-        int lvl = ItemTools.enchantmentLevel(rod, "minecraft:luck_of_the_sea");
-        return lvl > 0 ? (int) (1.0F + 1.0F * (lvl - 1)) : 0;
-    }
+    /** EnchantmentHelper.getFishingLuckBonus: 바다의 행운 레벨. */
+    public static int luck(ItemStack rod) { return ItemTools.enchantmentLevel(rod, "minecraft:luck_of_the_sea"); }
 
     public static boolean use(ChunkLevel level, BlockActor actor, Player p, int hand) {
         ItemStack stack = actor.itemInHand(hand);
         if (p.fishing != null) {
-            int dmg = p.fishing.retrieve(stack, hand);
+            int dmg = p.fishing.retrieve(stack);
             BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), dmg);
             level.playSound(null, p.x(), p.y(), p.z(), "entity.fishing_bobber.retrieve", "neutral", 1.0F,
                     0.4F / (level.random().nextFloat() * 0.4F + 0.8F));

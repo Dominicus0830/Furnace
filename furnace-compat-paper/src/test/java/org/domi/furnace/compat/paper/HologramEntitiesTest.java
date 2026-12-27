@@ -43,7 +43,7 @@ class HologramEntitiesTest {
             name: Holo
             version: '1'
             main: holo.HoloPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     /** helper 의 BukkitHologram.spawn()·setClickCallback 을 옮긴 모양(시험용 명령으로 부른다). */
@@ -185,6 +185,7 @@ class HologramEntitiesTest {
     /** 접속 직후 핸들은 아직 원점에 있다 — 평지 월드 지면(y<0)에 선 위치를 볼 때까지 틱을 돌린다. */
     private static org.domi.furnace.api.world.Location settled(FurnaceTestServer server, TestPlayer tp) {
         server.tick(3);
+        server.awaitPlayersTicking();
         for (int i = 0; i < 100 && tp.player().location().y() >= 0; i++) server.tick();
         var loc = tp.player().location();
         assertTrue(loc.y() < 0, () -> "플레이어가 지면에 서지 않았다: " + loc);
@@ -218,6 +219,8 @@ class HologramEntitiesTest {
             server.execute("holo build " + x + " " + y + " " + z + " §aLine_one");
             server.tick(3);
             ok();
+            // 투명 표시는 돼지가 틱한 뒤에 켜진다 — 청크가 아직 엔티티를 틱하지 않으면 정해진 틱 수로는 모자란다
+            server.tickUntil(() -> server.onRegion(pos, () -> ((org.bukkit.entity.Entity) HoloProbe.pig).getTicksLived() >= 2), "the pig ticked");
             assertEquals(List.of(), HoloProbe.log("setCanTick"), "Paper 전용 setCanTick 이 있다(helper 가 반사로 찾아 부른다)");
             assertEquals(List.of("effect:true", "ride:true"), HoloProbe.LOG.stream().filter(s -> s.startsWith("effect") || s.startsWith("ride")).toList());
             assertInstanceOf(ArmorStand.class, HoloProbe.stand);
@@ -242,12 +245,12 @@ class HologramEntitiesTest {
             assertTrue(pg.getBoolean("NoGravity"), pg::toString);
             assertTrue(pg.getBoolean("Invulnerable"), pg::toString);
             assertFalse(pg.getBoolean("CustomNameVisible"), pg::toString);
-            var effects = pg.getList("active_effects");
+            var effects = pg.getList("ActiveEffects");
             assertEquals(1, effects.size(), pg::toString);
             NbtCompound inv = effects.getCompound(0);
-            assertEquals("minecraft:invisibility", inv.getString("id"));
-            assertEquals(0, inv.getInt("amplifier"));
-            assertTrue(inv.getInt("duration") > 2_000_000_000, "Integer.MAX_VALUE 틱(무한 -1 이 아니다): " + inv);
+            assertEquals(14, inv.getInt("Id"), "1.20.1 NBT 는 효과 번호");
+            assertEquals(0, inv.getInt("Amplifier"));
+            assertTrue(inv.getInt("Duration") > 2_000_000_000, "Integer.MAX_VALUE 틱(무한 -1 이 아니다): " + inv);
             assertFalse(inv.getBoolean("ambient"));
             assertEquals(0, inv.getByte("show_particles"), "입자 숨김: " + inv);
 
@@ -316,7 +319,7 @@ class HologramEntitiesTest {
 
             // 오른쪽 클릭(interact 패킷 INTERACT, 주 손) → PlayerInteractEntityEvent, 리스너가 취소한다
             int holoId = ids.get(holoPig);
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, holoId);
                 Types.writeVarInt(b, 0);
                 Types.writeVarInt(b, 0);
@@ -330,7 +333,7 @@ class HologramEntitiesTest {
             int plainId = ids.get(plain);
             HoloProbe.cancelDamage = true;
             float before = health(server, HoloProbe.plainPig);
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, plainId);
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);
@@ -344,7 +347,7 @@ class HologramEntitiesTest {
             HoloProbe.cancelDamage = false;
             HoloProbe.LOG.clear();
             server.tick(20);   // 무적 시간·공격 쿨다운이 지나게
-            tp.sendPacket(0x16, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_INTERACT, b -> {
                 Types.writeVarInt(b, plainId);
                 Types.writeVarInt(b, 1);
                 b.writeBoolean(false);

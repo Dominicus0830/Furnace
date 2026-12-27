@@ -8,7 +8,6 @@ import java.util.Optional;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemNbt;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.menu.MenuPlayer;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -31,6 +30,9 @@ import org.domi.furnace.server.world.poi.PoiTypes;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.npc.Villager")
 public final class Villager extends AgeableMob implements AbstractVillager, Merchant, InventoryCarrier {
+
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? 0.81F : 1.62F; }
     /** canBeLeashed(디컴파일 y): AbstractVillager(cmf)는 못 맨다. */
     @Override
     public boolean canBeLeashed() { return false; }
@@ -201,7 +203,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         finalizeReason = org.domi.furnace.server.entity.spawn.SpawnReason.NATURAL;
         if (reason == org.domi.furnace.server.entity.spawn.SpawnReason.BREEDING) setProfession("none");
         if (reason == org.domi.furnace.server.entity.spawn.SpawnReason.COMMAND || reason == org.domi.furnace.server.entity.spawn.SpawnReason.SPAWN_EGG
-                || reason.isSpawner() || reason == org.domi.furnace.server.entity.spawn.SpawnReason.DISPENSER) {
+                || reason == org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER || reason == org.domi.furnace.server.entity.spawn.SpawnReason.DISPENSER) {
             var p = blockPosition();
             setVillagerData(typeForBiome(level.biomeAt(p.x(), p.y(), p.z())), profession(), villagerLevel());
         }
@@ -602,8 +604,14 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     public int[] villagerData() { return (int[]) entityData.get(DATA_VILLAGER_DATA); }
 
+    /** villager_type 레지스트리의 기본값은 plains 라 모르는 종류는 그 값이 된다(직업은 none = 0). */
+    static int typeIndex(String type) {
+        int i = TYPES.indexOf(type);
+        return i >= 0 ? i : TYPES.indexOf("plains");
+    }
+
     public void setVillagerData(String type, String profession, int lvl) {
-        int t = Math.max(0, TYPES.indexOf(type)), p = Math.max(0, PROFESSIONS.indexOf(profession));
+        int t = typeIndex(type), p = Math.max(0, PROFESSIONS.indexOf(profession));
         if (p != villagerData()[1]) offers = null;   // 바닐라 setVillagerData: 직업이 바뀌면 거래표를 다시 만든다
         entityData.set(DATA_VILLAGER_DATA, new int[] {t, p, lvl});
     }
@@ -625,7 +633,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override public MenuPlayer tradingPlayer() { return tradingPlayer; }
 
     /** 바닐라 AbstractVillager.changeDimension: 떠나기 전에 stopTrading — 특별 가격을 되돌린 채로 저장 데이터를 뜬다. */
-    @Override protected void beforeDimensionChange() { setTradingPlayer(null); }
+    @Override protected void beforeDimensionChange(String to) { setTradingPlayer(null); }
 
     /** 바닐라 getOffers: 아직 없으면 직업·레벨의 거래표로 만든다. */
     @Override
@@ -688,18 +696,22 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         if (listings != null) addOffersFromItemListings(offers, listings, 2, r);
     }
 
-    /** 바닐라 AbstractVillager.addOffersFromItemListings: 후보에서 하나씩 무작위로 뽑아(nextInt(남은 수)) 거래가 만들어지면 더한다. 모두 count 개가 될 때까지. */
+    /**
+     * 바닐라 AbstractVillager.addOffersFromItemListings: 후보가 count 보다 많으면 서로 다른 번호 count 개가 모일 때까지 nextInt(후보 수)를 뽑고, 아니면 모두 쓴다.
+     * 거래는 HashSet 이 도는 순서로 만든다(목록 순서와 거래가 쓰는 난수 순서가 여기에 달렸다). 만들 수 없는 거래는 빈자리로 남는다.
+     */
     static void addOffersFromItemListings(MerchantOffers target, VillagerTrades.ItemListing[] listings, int count,
                                           org.domi.furnace.server.block.RandomSource r, VillagerTrades.TradeContext ctx, Entity merchant) {
-        java.util.ArrayList<VillagerTrades.ItemListing> pool = new java.util.ArrayList<>(java.util.Arrays.asList(listings));
-        int added = 0;
-        while (added < count && !pool.isEmpty()) {
-            MerchantOffer offer = pool.remove(r.nextInt(pool.size())).getOffer(ctx, r);
-            if (offer != null) {
-                added++;   // Paper: 이벤트가 취소한 거래도 수에는 든다
-                offer = acquire(merchant, offer);
-                if (offer != null) target.add(offer);
-            }
+        java.util.Set<Integer> picked = new java.util.HashSet<>();
+        if (listings.length > count) {
+            while (picked.size() < count) picked.add(r.nextInt(listings.length));
+        } else {
+            for (int i = 0; i < listings.length; i++) picked.add(i);
+        }
+        for (Integer i : picked) {
+            MerchantOffer offer = listings[i].getOffer(ctx, r);
+            if (offer != null) offer = acquire(merchant, offer);
+            if (offer != null) target.add(offer);
         }
     }
 
@@ -826,8 +838,8 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     }
 
     public Text tradeTitle() {
-        // 바닐라 openTradingScreen(player, getDisplayName(), level): 이름만 보낸다(클라이언트 MerchantScreen 이 "이름 - 단계"로 감싼다)
-        return getName();
+        // 바닐라 openTradingScreen(player, getDisplayName(), level): 팀 꾸밈·눌러 보기까지 든 이름만 보낸다(클라이언트 MerchantScreen 이 "이름 - 단계"로 감싼다)
+        return displayName();
     }
 
     /** Villager.getTypeName: 직업 이름. */
@@ -879,56 +891,47 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         readInventoryFromSave(tag);
         setCanPickUpLoot(true);
         refreshBrain(level);
-        offers = null;
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {
-            offers = new MerchantOffers();
-            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
-                MerchantOffer o = readOffer(c);
-                if (o != null) offers.add(o);
-            }
-        }
+        if (tag.tags().get("Offers") instanceof NbtCompound w) offers = readOffers(w);
     }
 
-    private static NbtCompound writeStack(ItemStack s) { return ItemStackNbt.write(s); }
-
-    private static ItemStack readStack(NbtCompound it) { return ItemStackNbt.read(it); }
-
-    private static NbtCompound writeCost(ItemCost c) {
-        NbtCompound t = new NbtCompound();
-        t.putString("id", c.item());
-        t.putInt("count", c.count());
-        return t;
-    }
-
-    private static ItemCost readCost(NbtCompound c) {
-        return c.tags().get("id") instanceof String id ? new ItemCost(id, Math.max(1, c.tags().get("count") instanceof Number n ? n.intValue() : 1)) : null;
-    }
-
+    /** MerchantOffer.createTag(Paper). */
     static NbtCompound writeOffer(MerchantOffer o) {
         NbtCompound t = new NbtCompound();
-        t.putCompound("buy", writeCost(o.baseCostA()));
-        o.costB().ifPresent(b -> t.putCompound("buyB", writeCost(b)));
-        t.putCompound("sell", writeStack(o.result()));
-        // 바닐라 MerchantOffer.CODEC 의 optionalFieldOf: 기본값인 칸은 적지 않는다(readOffer 가 같은 기본값으로 읽는다)
-        if (o.uses() != 0) t.putInt("uses", o.uses());
-        if (o.maxUses() != 4) t.putInt("maxUses", o.maxUses());
-        if (!o.rewardExp()) t.putBoolean("rewardExp", false);
-        if (o.xp() != 1) t.putInt("xp", o.xp());
-        if (o.priceMultiplier() != 0.0F) t.putFloat("priceMultiplier", o.priceMultiplier());
-        if (o.specialPriceDiff() != 0) t.putInt("specialPrice", o.specialPriceDiff());
-        if (o.demand() != 0) t.putInt("demand", o.demand());
+        t.putCompound("buy", ItemStackNbt.write(o.baseCostAStack()));
+        t.putCompound("sell", ItemStackNbt.write(o.result()));
+        t.putCompound("buyB", ItemStackNbt.write(o.costBStack()));
+        t.putInt("uses", o.uses());
+        t.putInt("maxUses", o.maxUses());
+        t.putBoolean("rewardExp", o.rewardExp());
+        t.putInt("xp", o.xp());
+        t.putFloat("priceMultiplier", o.priceMultiplier());
+        t.putInt("specialPrice", o.specialPriceDiff());
+        t.putInt("demand", o.demand());
+        t.putBoolean("Paper.IgnoreDiscounts", o.ignoreDiscounts());
         return t;
     }
 
+    /** MerchantOffers(CompoundTag): Recipes 가 없으면 빈 목록이다(다시 뽑지 않는다). */
+    static MerchantOffers readOffers(NbtCompound tag) {
+        MerchantOffers out = new MerchantOffers();
+        if (tag.tags().get("Recipes") instanceof NbtList list) {
+            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
+                MerchantOffer o = readOffer(c);
+                if (o != null) out.add(o);
+            }
+        }
+        return out;
+    }
+
+    /** MerchantOffer(CompoundTag)(Paper). */
     static MerchantOffer readOffer(NbtCompound t) {
-        ItemCost a = t.tags().get("buy") instanceof NbtCompound b ? readCost(b) : null;
-        ItemStack sell = t.tags().get("sell") instanceof NbtCompound s ? readStack(s) : ItemStack.EMPTY;
-        if (a == null || sell.isEmpty()) return null;
-        ItemCost b = t.tags().get("buyB") instanceof NbtCompound bb ? readCost(bb) : null;
-        boolean reward = !t.contains("rewardExp") || t.getBoolean("rewardExp");
-        return new MerchantOffer(a, Optional.ofNullable(b), sell, t.getIntOr0("uses"), t.contains("maxUses") ? t.getIntOr0("maxUses") : 4, reward,
-                t.getIntOr0("specialPrice"), t.getIntOr0("demand"), t.contains("priceMultiplier") ? t.getFloat("priceMultiplier") : 0.0F,
-                t.contains("xp") ? t.getIntOr0("xp") : 1);
+        ItemStack b = ItemStackNbt.read(t.getCompound("buyB"));
+        MerchantOffer o = new MerchantOffer(new ItemCost(ItemStackNbt.read(t.getCompound("buy"))), b.isEmpty() ? Optional.empty() : Optional.of(new ItemCost(b)),
+                ItemStackNbt.read(t.getCompound("sell")), t.getInt("uses"), t.contains("maxUses", 99) ? t.getInt("maxUses") : 4,
+                !t.contains("rewardExp", 1) || t.getBoolean("rewardExp"), t.getInt("specialPrice"), t.getInt("demand"),
+                t.contains("priceMultiplier", 5) ? t.getFloat("priceMultiplier") : 0.0F, t.contains("xp", 3) ? t.getInt("xp") : 1);
+        o.setIgnoreDiscounts(t.getBoolean("Paper.IgnoreDiscounts"));
+        return o;
     }
 
     /** 바닐라 customServerAiStep: 브레인 → 구조물 직업 표시 끄기 → (거래 중 아니면) 레벨업 대기 → 거래 기쁨 표시 → 레이드 중 땀(42) → 무직 거래 중단. */

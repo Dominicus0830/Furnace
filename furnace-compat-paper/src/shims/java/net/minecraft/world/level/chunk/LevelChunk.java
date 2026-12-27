@@ -77,10 +77,11 @@ class LevelChunk {
             if (e.getKey().keepAfterWorldgen()) heightmaps.get(e.getKey()).setRawData(this, e.getKey(), e.getValue().getRawData());
         }
         setLightCorrect(from.isLightCorrect());
-        starlight$setBlockNibbles(from.starlight$getBlockNibbles());
-        starlight$setSkyNibbles(from.starlight$getSkyNibbles());
-        starlight$setSkyEmptinessMap(from.starlight$getSkyEmptinessMap());
-        starlight$setBlockEmptinessMap(from.starlight$getBlockEmptinessMap());
+        skyLightSources = from.getSkyLightSources();
+        setBlockNibbles(from.getBlockNibbles());
+        setSkyNibbles(from.getSkyNibbles());
+        setSkyEmptinessMap(from.getSkyEmptinessMap());
+        setBlockEmptinessMap(from.getBlockEmptinessMap());
         setUnsaved(true);
     }
 
@@ -103,6 +104,38 @@ class LevelChunk {
     }
 
     public Level getLevel() { return level; }
+
+    // ------------------------------------------------------------------ 이웃 청크(Paper: 둘레 3청크까지 적어 둔 표 — Furnace 는 물을 때 서버에서 본다)
+
+    private static void furnaceNeighbour(int relativeX, int relativeZ) {
+        if (Math.max(Math.abs(relativeX), Math.abs(relativeZ)) > 3) throw new ArrayIndexOutOfBoundsException("neighbour " + relativeX + ", " + relativeZ);
+    }
+
+    /** Paper: 그만큼 떨어진 청크(0,0 은 자기)가 올라와 있으면 그 청크, 아니면 null. 자기가 내려갔으면 모두 null 이다. */
+    public final LevelChunk getRelativeNeighbourIfLoaded(int relativeX, int relativeZ) {
+        furnaceNeighbour(relativeX, relativeZ);
+        var at = getPos();
+        var chunks = level.getChunkSource();
+        return chunks.getChunkNow(at.x, at.z) != this ? null : chunks.getChunkNow(at.x + relativeX, at.z + relativeZ);
+    }
+
+    public final boolean isNeighbourLoaded(int relativeX, int relativeZ) {
+        furnaceNeighbour(relativeX, relativeZ);
+        var at = getPos();
+        var chunks = level.getChunkSource();
+        return chunks.getChunkNow(at.x, at.z) == this && chunks.hasChunk(at.x + relativeX, at.z + relativeZ);
+    }
+
+    /** Paper: 자기 자리(0,0)도 표에 있어 올라와 있는 동안 참이다. */
+    public final boolean isAnyNeighborsLoaded() { return isNeighbourLoaded(0, 0); }
+
+    public final boolean areNeighboursLoaded(int radius) {
+        if (radius < 0 || radius > 3) throw new IllegalArgumentException("Radius not recognized: " + radius);
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) if (!isNeighbourLoaded(dx, dz)) return false;
+        }
+        return true;
+    }
 
     /**
      * 높이 밖·공기뿐인 섹션은 minecraft:air(바닐라 LevelChunk.getBlockState — 섹션의 바닐라 hasOnlyAir(nonEmptyBlockCount == 0)를 본다. 동굴 공기만
@@ -187,31 +220,20 @@ class LevelChunk {
         return net.minecraft.server.level.FullChunkStatus.furnaceOf(s);
     }
 
+    private volatile boolean furnacePostProcessed;
+
+    /**
+     * Paper {@code isPostProcessingDone} 필드(명세 {@code =>} 줄): 생성 뒤 마무리(미룬 모양 맞추기)가 끝났는가. 서버의 청크는 틱 단계에 오르기 전에 서버가 끝내고,
+     * Paper 처럼 한 번 참이 되면 단계가 내려가도 참이다.
+     */
+    public boolean furnacePostProcessingDone() {
+        if (!furnacePostProcessed && !furnaceLoose() && furnaceFixedView == null && getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING)) furnacePostProcessed = true;
+        return furnacePostProcessed;
+    }
+
+    public void furnacePostProcessingDone(boolean done) { furnacePostProcessed = done; }
+
     // ------------------------------------------------------------------ 블록 엔티티(N2b-6 읽기, T-198 쓰기)
-
-    /** Moonrise: 이 청크와 그 자리의 짝. 청크마다 하나라 목록에서 같은 것인지 볼 수 있다. */
-    private volatile net.minecraft.server.level.ServerChunkCache.ChunkAndHolder chunkAndHolder;
-    private volatile boolean postProcessingDone;
-
-    public final net.minecraft.server.level.ServerChunkCache.ChunkAndHolder moonrise$getChunkAndHolder() {
-        var held = chunkAndHolder;
-        if (held == null && !furnaceLoose() && furnaceFixedView == null && level instanceof net.minecraft.server.level.ServerLevel server) {
-            synchronized (this) {
-                held = chunkAndHolder;
-                if (held == null) {
-                    chunkAndHolder = held = new net.minecraft.server.level.ServerChunkCache.ChunkAndHolder(this, server.getChunkSource().chunkMap.getVisibleChunkIfPresent(getPos().toLong()));
-                }
-            }
-        }
-        return held;
-    }
-
-    public final void moonrise$setChunkAndHolder(net.minecraft.server.level.ServerChunkCache.ChunkAndHolder holder) { chunkAndHolder = holder; }
-
-    /** Moonrise: 생성 뒤 마무리(미룬 모양 맞추기)가 끝났는가. 서버의 청크는 틱 단계에 오르기 전에 서버가 끝낸다. */
-    public final boolean moonrise$isPostProcessingDone() {
-        return postProcessingDone || !furnaceLoose() && furnaceFixedView == null && getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING);
-    }
 
     /** 바닐라 LevelChunk.EntityCreationType: IMMEDIATE 는 없으면 만들고, QUEUED·CHECK 는 있는 것만(1.21.1 서버에서 둘은 같다). */
     public enum EntityCreationType {
@@ -272,8 +294,8 @@ class LevelChunk {
 
     /**
      * 바닐라 addAndRegisterBlockEntity(NMS shim 5d — Axiom 블록 버퍼): 블록 엔티티를 그 칸의 것으로 넣고(setBlockEntity) 틱·게임 이벤트에 등록한다.
-     * 바닐라 setBlockEntity 그대로: 그 칸 블록(이 스레드가 보는 것)이 블록 엔티티를 갖지 않으면 Paper 처럼 내부 오류를 남기고 넣지 않는다. 블록 엔티티가 든 상태가
-     * 칸과 다르면 경고(종류가 못 받는 상태면 그 뒤 setBlockState 가 IllegalStateException — 바닐라 그대로)하고 칸 상태로 맞춘다. 그 칸에 있던 것은 지움 표시.
+     * 바닐라 setBlockEntity 그대로: 그 칸 블록(이 스레드가 보는 것)이 블록 엔티티를 갖지 않으면 Paper 처럼 내부 오류를 남기고 넣지 않는다. 블록 엔티티가 든 상태는
+     * 칸과 달라도 그대로 둔다(1.20.1 은 견주지 않는다). 그 칸에 있던 것은 지움 표시. 로드된 청크에서 그 칸 블록과 종류가 다른 블록 엔티티는 서버가 가질 수 없어 거절한다.
      * Furnace: 넣은 객체는 그 칸 서버 블록 엔티티의 보기가 된다(든 내용을 싣는다). 다른 스레드는 거울 일지로 주인이 넣는다. 이미 월드의 보기인 객체는 같은 칸에
      * 다시 넣는 것(바닐라: 같은 객체라 바뀌지 않는다)만 된다.
      */
@@ -290,11 +312,9 @@ class LevelChunk {
             LOG.error(msg, new IllegalStateException(msg));   // Paper: ServerInternalException 를 찍고 넣지 않는다
             return;
         }
-        BlockState held = blockEntity.getBlockState();
-        if (held != here) {
-            if (!blockEntity.getType().isValid(here)) LOG.warn("Trying to set block entity {} at position {}, but state {} does not allow it", blockEntity, at, here);
-            else if (here.getBlock() != held.getBlock()) LOG.warn("Block state mismatch on block entity {} in position {}, {} != {}, updating", blockEntity, at, here, held);
-            blockEntity.setBlockState(here);
+        if (!furnaceLoose() && !blockEntity.getType().isValid(here)) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#addAndRegisterBlockEntity", "a block entity whose type does not fit the block there ("
+                    + blockEntity + " in " + here + ") is not supported");
         }
         blockEntity.setLevel(level);
         blockEntity.clearRemoved();
@@ -390,6 +410,22 @@ class LevelChunk {
 
     /** 바닐라 private 도우미(Paper 와 같은 이름·서명): 블록 엔티티의 게임 이벤트 청취를 건다. 서버가 블록 엔티티를 붙일 때 이미 걸었다. */
     private <T extends net.minecraft.world.level.block.entity.BlockEntity> void addGameEventListener(T blockEntity, net.minecraft.server.level.ServerLevel level) {}
+
+    /** Paper: 둘레 플레이어 가운데 가장 가까운 사람(maxRange 가 음수면 거리 제한 없음). 없으면 null. */
+    public net.minecraft.server.level.ServerPlayer findNearestPlayer(double sourceX, double sourceY, double sourceZ, double maxRange,
+                                                                     java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.nearest(level, getPos().x, getPos().z, sourceX, sourceY, sourceZ,
+                maxRange < 0.0 ? Double.MAX_VALUE : maxRange * maxRange, predicate);
+    }
+
+    /** Paper: 거리 안(range 가 음수면 모두)의 둘레 플레이어를 ret 에 더한다. */
+    public void getNearestPlayers(double sourceX, double sourceY, double sourceZ, java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate, double range,
+                                  java.util.List<net.minecraft.server.level.ServerPlayer> ret) {
+        for (var p : org.domi.furnace.compat.nms.NmsNearbyPlayers.around(level, getPos().x, getPos().z)) {
+            if (range >= 0.0 && org.domi.furnace.compat.nms.NmsNearbyPlayers.distanceSqr(p, sourceX, sourceY, sourceZ) > range * range) continue;
+            if (predicate == null || predicate.test(p)) ret.add(p);
+        }
+    }
 
     /** 바닐라 runPostLoad: 청크를 올린 뒤 한 번 할 일을 한다. 서버 청크는 서버가 이미 했다. */
     public void runPostLoad() {

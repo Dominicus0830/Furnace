@@ -22,7 +22,7 @@ public record Vec3(double x, double y, double z) {
     /** normalize: 길이 1e-5F 미만이면 0. */
     public Vec3 normalize() {
         double d = Math.sqrt(x * x + y * y + z * z);
-        return d < 1.0E-5F ? ZERO : new Vec3(x / d, y / d, z / d);
+        return d < 1.0E-4 ? ZERO : new Vec3(x / d, y / d, z / d);
     }
 
     public double dot(Vec3 o) { return x * o.x + y * o.y + z * o.z; }

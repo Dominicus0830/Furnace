@@ -10,7 +10,6 @@ import net.minecraft.world.level.ChunkPos;
  */
 class ChunkMap {
 
-    public static final int MIN_VIEW_DISTANCE = 2;
     public static final int MAX_VIEW_DISTANCE = 32;
 
     /** 바닐라(Paper 가 공개): 이 지도가 속한 월드. */
@@ -19,14 +18,14 @@ class ChunkMap {
     /** 바닐라 ChunkMap.storageName(Paper 가 둠): 차원 저장 폴더 이름 — 오버월드는 월드 폴더, 네더 DIM-1, 엔드 DIM1, 그 밖은 차원 키의 경로(서버 저장 로그와 같은 이름). */
     private final String storageName;
 
-    /** Paper: 월드의 서버 시야 거리(2~32로 맞춘 값) — {@code ServerChunkCache#setViewDistance} 가 바꾸면 따라 바뀐다. */
-    public int serverViewDistance;
+    /** 바닐라: 이 월드의 시야 거리(2~32로 맞춘 값). */
+    int viewDistance;
 
     /**
-     * 바닐라(Paper 가 공개) 생성 문맥: 이 레벨의 청크를 만드는 생성기·구조물 템플릿·빛 엔진. 플러그인이 리플렉션으로 이 칸을 바꿔 생성기를 갈아 끼우면
-     * (Terra) 호환 계층이 WorldInitEvent 뒤에 알아보고 서버 생성 단계에 잇는다(NmsGeneratorSwap). 주 스레드 우편함은 받지 않는다(부르면 UnsupportedNmsCall).
+     * 바닐라(Paper 가 공개): 이 레벨의 청크를 만드는 생성기. 플러그인이 이 칸을 바꿔 생성기를 갈아 끼우면(Terra) 호환 계층이 WorldInitEvent 뒤에 알아보고
+     * 서버 생성 단계에 잇는다(NmsGeneratorSwap).
      */
-    public final net.minecraft.world.level.chunk.status.WorldGenContext worldGenContext;
+    public net.minecraft.world.level.chunk.ChunkGenerator generator;
     /** Furnace: 레벨을 만들 때의 생성기(바꿔 끼우기 전) — 바꿔 끼운 생성기가 부르는 "원래 생성기". */
     private final net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator;
 
@@ -48,18 +47,16 @@ class ChunkMap {
     private final it.unimi.dsi.fastutil.longs.Long2ByteMap chunkTypeCache = new it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap();
 
     ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
-        super(org.domi.furnace.compat.nms.NmsLevelStorages.info(level, "chunk"),
-                org.domi.furnace.compat.nms.NmsLevelStorages.folder(level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK),
+        super(org.domi.furnace.compat.nms.NmsLevelStorages.folder(level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK),
                 net.minecraft.util.datafix.DataFixers.getDataFixer(), org.domi.furnace.compat.nms.NmsLevelStorages.sync());
-        org.domi.furnace.compat.nms.NmsLevelStorages.bind(moonrise$getRegionStorage(), level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK);
+        org.domi.furnace.compat.nms.NmsLevelStorages.bind(regionFileCache, level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK);
         this.level = level;
         this.lightEngine = lightEngine;
         this.poiManager = level.getPoiManager();
         this.storageName = storageNameOf(level.getWorld());
-        this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
+        this.viewDistance = net.minecraft.util.Mth.clamp(level.getWorld().getViewDistance(), 2, MAX_VIEW_DISTANCE);
         this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
-        this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
-                level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
+        this.generator = furnaceNativeGenerator;
     }
 
     /** Paper: 청크 저장소는 청크 공급원이 닫는다. */
@@ -78,8 +75,8 @@ class ChunkMap {
         };
     }
 
-    /** 바닐라 generator: 생성 문맥의 생성기(바꿔 끼웠으면 그 생성기 — Paper ServerChunkCache#getGenerator 와 같다). */
-    protected net.minecraft.world.level.chunk.ChunkGenerator generator() { return worldGenContext.generator(); }
+    /** 바닐라 generator(바꿔 끼웠으면 그 생성기 — Paper ServerChunkCache#getGenerator 와 같다). */
+    protected net.minecraft.world.level.chunk.ChunkGenerator generator() { return generator; }
 
     private volatile net.minecraft.world.level.chunk.ChunkGeneratorStructureState chunkGeneratorState;
 
@@ -93,7 +90,7 @@ class ChunkMap {
         synchronized (this) {
             if (chunkGeneratorState == null) {
                 net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet>> sets =
-                        net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+                        net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("worldgen/structure_set"));
                 chunkGeneratorState = furnaceNativeGenerator.createState(level.registryAccess().lookupOrThrow(sets), level.getChunkSource().randomState(), level.getSeed(), level.spigotConfig);
             }
             return chunkGeneratorState;
@@ -120,27 +117,33 @@ class ChunkMap {
         List<ServerPlayer> out = new ArrayList<>();
         for (var p : level.getWorld().getPlayers()) {
             ServerPlayer player = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();
-            if (isChunkTracked(player, pos.x, pos.z) && (!onlyOnWatchDistanceEdge || isChunkOnTrackedBorder(player, pos.x, pos.z))) out.add(player);
+            if (furnaceTracked(player, pos.x, pos.z) && (!onlyOnWatchDistanceEdge || isChunkOnTrackedBorder(player, pos.x, pos.z))) out.add(player);
         }
         return out;
     }
 
     /** 바닐라(Paper): 그 플레이어가 이 청크를 받았는가. 아무 스레드. */
-    boolean isChunkTracked(ServerPlayer player, int chunkX, int chunkZ) {
-        return player.level() == level && player.getBukkitEntity().isChunkSent(ChunkPos.asLong(chunkX, chunkZ));
+    boolean furnaceTracked(ServerPlayer player, int chunkX, int chunkZ) {
+        return player.level() == level && player.getBukkitEntity().furnaceHandle().hasSentChunk(chunkX, chunkZ);
     }
 
     /** Paper: 이 청크와 둘레 8개 가운데 안 받은 것이 있는가(시야의 끝). */
     private boolean isChunkOnTrackedBorder(ServerPlayer player, int chunkX, int chunkZ) {
-        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (!isChunkTracked(player, chunkX + dx, chunkZ + dz)) return true;
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (!furnaceTracked(player, chunkX + dx, chunkZ + dz)) return true;
         return false;
     }
 
-    /** 바닐라: 이 월드의 시야 거리를 바꾼다(2~32 로 맞춘다). */
-    public void setServerViewDistance(int watchDistance) {
-        int d = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, watchDistance));
-        if (d != serverViewDistance) level.getChunkSource().setViewDistance(d);
+    /** 바닐라: 이 월드의 시야 거리를 바꾼다(2~32 로 맞춘다). Furnace 는 서버 전체 값이라 {@code World#setViewDistance} 와 같다. */
+    public void setViewDistance(int watchDistance) {
+        int d = net.minecraft.util.Mth.clamp(watchDistance, 2, MAX_VIEW_DISTANCE);
+        if (d == viewDistance) return;
+        viewDistance = d;
+        level.getWorld().setViewDistance(d);
     }
+
+    public void setTickViewDistance(int distance) { level.setTickViewDistance(distance); }
+
+    public void setSendViewDistance(int distance) { level.setSendViewDistance(distance); }
 
     // ------------------------------------------------------------------ 플레이어 자리(서버가 스스로 따라간다)
 
@@ -159,11 +162,8 @@ class ChunkMap {
     public class ChunkDistanceManager extends DistanceManager {
 
         protected ChunkDistanceManager(java.util.concurrent.Executor workerExecutor, java.util.concurrent.Executor mainThreadExecutor) {
-            super(workerExecutor, mainThreadExecutor);
+            super(workerExecutor, mainThreadExecutor, ChunkMap.this);
         }
-
-        @Override
-        public final ChunkMap moonrise$getChunkMap() { return ChunkMap.this; }
 
         @Override
         protected boolean isChunkToRemove(long pos) { throw new UnsupportedOperationException(); }
@@ -200,6 +200,23 @@ class ChunkMap {
     /** 바닐라 randomState: 이 월드 생성기의 난수 상태. */
     protected net.minecraft.world.level.levelgen.RandomState randomState() { return level.getChunkSource().randomState(); }
 
+    /** Furnace: {@code playerMobDistanceMap} 자리에 마지막으로 만들어 준 표({@link org.domi.furnace.compat.nms.NmsPlayerAreaMaps}). */
+    public volatile java.lang.ref.WeakReference<org.domi.furnace.compat.nms.NmsPlayerAreaMaps.Built> furnaceMobDistance = new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * Paper: 몹 하나를 틱 거리 안에 둔 플레이어마다 그 종류의 몹 수를 하나 올린다. Paper 는 거리 표(playerMobDistanceMap — 틱 거리의 정사각형)로 찾고
+     * 여기서는 같은 정사각형을 그 자리에서 견준다.
+     */
+    public void updatePlayerMobTypeMap(net.minecraft.world.entity.Entity entity) {
+        if (!level.paperConfig().entities.spawning.perPlayerMobSpawns) return;
+        int index = entity.getType().getCategory().ordinal();
+        ChunkPos at = entity.chunkPosition();
+        for (ServerPlayer p : level.players()) {
+            ChunkPos c = p.chunkPosition();
+            if (Math.max(Math.abs(c.x - at.x), Math.abs(c.z - at.z)) <= p.getBukkitEntity().getSimulationDistance()) p.mobCounts[index]++;
+        }
+    }
+
     /** Paper: 이 플레이어 둘레의 그 종류 몹 수(쉬는 수를 더한 것). 이번 틱에 아직 안 셌으면 먼저 센다. */
     public int getMobCountNear(ServerPlayer player, net.minecraft.world.entity.MobCategory category) {
         level.getChunkSource().getLastSpawnState();
@@ -230,15 +247,21 @@ class ChunkMap {
                 .thenApply(java.util.Optional::ofNullable);
     }
 
-    /** Paper: 저장된 그 청크의 NBT 를 바꾼다(null 이면 지운다) — 서버의 IO 차례에 넣고 기다리지 않는다. Paper 와 같이 null 을 돌려준다. 아무 스레드. */
-    public java.util.concurrent.CompletableFuture<Void> write(ChunkPos pos, net.minecraft.nbt.CompoundTag tag) {
-        ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.scheduleSave(level, pos.x, pos.z, tag,
-                ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA);
-        return null;
+    /** Paper: 저장된 그 청크의 NBT(없으면 null)를 부른 스레드에서 기다려 읽는다. 아무 스레드. */
+    public net.minecraft.nbt.CompoundTag readSync(ChunkPos pos) throws java.io.IOException {
+        return io.papermc.paper.chunk.system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
+    }
+
+    /** Paper: 저장된 그 청크의 NBT 를 바꾼다(null 이면 지운다) — 서버의 IO 차례에 넣고 기다리지 않는다. 아무 스레드. */
+    public void write(ChunkPos pos, net.minecraft.nbt.CompoundTag tag) {
+        io.papermc.paper.chunk.system.io.RegionFileIOThread.scheduleSave(level, pos.x, pos.z, tag,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA);
     }
 
     /** Paper: 지금까지 넣은 지역 파일 읽기·쓰기가 끝날 때까지 기다린다(모든 월드). */
-    public void flushWorker() { ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.flush(); }
+    public void flushWorker() { io.papermc.paper.chunk.system.io.RegionFileIOThread.flush(); }
 
     /** 바닐라: 그 청크들의 바이옴을 다시 보낸다 — Furnace 는 청크를 통째로 다시 보낸다(Paper World#refreshChunk). */
     public void resendBiomesForChunks(List<net.minecraft.world.level.chunk.ChunkAccess> chunks) {
@@ -321,8 +344,8 @@ class ChunkMap {
             edit(null, org.domi.furnace.api.internal.Internals.TRACKER_REMOVED_ALL, "ChunkMap$TrackedEntity#broadcastRemoved");
         }
 
-        /** Paper(모스라이즈) clearPlayers: 보는 사람 모두를 removePlayer. */
-        public final void moonrise$clearPlayers() {
+        /** 호환 모듈 전용: 보는 사람 모두를 removePlayer. */
+        public final void furnaceClearPlayers() {
             var players = MinecraftServer.getServer().getPlayerList();
             for (java.util.UUID id : trackers()) {
                 ServerPlayer p = players.getPlayer(id);

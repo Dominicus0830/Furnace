@@ -18,14 +18,14 @@ public class LlamaSpit extends Projectile {
         setPos(owner.x() - (owner.bbWidth() + 1.0F) * 0.5 * Mth.sin((float) r), owner.eyeY() - 0.1F, owner.z() + (owner.bbWidth() + 1.0F) * 0.5 * Mth.cos((float) r));
     }
 
-    @Override protected double defaultGravity() { return 0.06; }
+    @Override protected double defaultGravity() { return 0.06F; }
 
     @Override
     public void tick() {
         super.tick();
         double dx = vx(), dy = vy(), dz = vz();
         Hit hit = findHit(x(), y(), z(), x() + dx, y() + dy, z() + dz);
-        if (hit != null) hitTargetOrDeflectSelf(hit);
+        if (hit != null) preOnHit(hit);
         double nx = x() + dx, ny = y() + dy, nz = z() + dz;
         double h = Math.sqrt(dx * dx + dz * dz);
         setYRot(lerpRotation(yRotO, (float) (Mth.atan2(dx, dz) * (double) (180.0F / (float) Math.PI))));
@@ -55,7 +55,7 @@ public class LlamaSpit extends Projectile {
     @Override
     protected void onHitEntity(Hit hit) {
         Targetable owner = getOwner();
-        if (owner != null) {
+        if (owner instanceof LivingEntity || owner instanceof Player) {
             Damage dmg = new Damage("mob_projectile", false, false, false);
             if (EntityTarget.unwrap(hit.target()) instanceof Entity le) le.hurtByVia(dmg, 1.0F, owner, this);
             else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> hit.target().hurtByMob(dmg, 1.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)

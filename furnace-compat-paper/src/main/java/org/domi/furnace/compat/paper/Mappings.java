@@ -103,7 +103,7 @@ final class Mappings {
                 (f, b) -> {});
         // Paper handleResourcePackResponse: 응답마다(중간 상태 포함). 상태 이름은 바닐라 Action 과 같다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent.class, org.bukkit.event.player.PlayerResourcePackStatusEvent.class,
-                f -> new org.bukkit.event.player.PlayerResourcePackStatusEvent(p(f.player()), f.id(),
+                f -> new org.bukkit.event.player.PlayerResourcePackStatusEvent(p(f.player()),
                         org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(f.status().name())),
                 (f, b) -> {});
         // Paper ServerPlayer.updateOptions: 언어가 바뀌면 새 값을 적용하기 전에
@@ -119,7 +119,8 @@ final class Mappings {
                 (f, b) -> pushText(b.getQuitMessage(), f.quitMessage(), t -> f.quitMessage(t)),
                 (f, b) -> pullText(f.quitMessage(), b.getQuitMessage(), b::setQuitMessage));
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerKickEvent.class, org.bukkit.event.player.PlayerKickEvent.class,
-                f -> new org.bukkit.event.player.PlayerKickEvent(p(f.player()), Compat.legacy(f.reason()), defaultLeaveMessage(f.player()),
+                f -> new org.bukkit.event.player.PlayerKickEvent(p(f.player()), AdventureBridge.component(f.reason()),
+                        net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(defaultLeaveMessage(f.player())),
                         org.bukkit.event.player.PlayerKickEvent.Cause.valueOf(f.cause().name())),
                 (f, b) -> {
                     pushText(b.getReason(), f.reason(), t -> f.setReason(t == null ? Text.empty() : t));
@@ -285,12 +286,6 @@ final class Mappings {
                         : null,
                 (f, b) -> { if (b.isOverride() != f.override()) f.override(b.isOverride()); },
                 (f, b) -> { if (f.override() != b.isOverride()) b.setOverride(f.override()); });
-        // Paper Entity#setRemoved(이유, 원인) 의 EntityRemoveEvent: 알림만(취소 없음)
-        EventBridge.reg(org.domi.furnace.api.event.entity.EntityRemoveEvent.class, org.bukkit.event.entity.EntityRemoveEvent.class,
-                f -> {
-                    var e = Compat.entity(f.entity());
-                    return e == null ? null : new org.bukkit.event.entity.EntityRemoveEvent(e, org.bukkit.event.entity.EntityRemoveEvent.Cause.valueOf(f.cause().name()));
-                }, (f, b) -> {});
         // Paper Entity#changeDimension 의 EntityPortalExitEvent: 도착 위치·도착 속도(after)를 되돌려 쓴다
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalExitEvent.class, org.bukkit.event.entity.EntityPortalExitEvent.class,
                 f -> {
@@ -411,7 +406,7 @@ final class Mappings {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerItemMendEvent.class, org.bukkit.event.player.PlayerItemMendEvent.class,
                 f -> new org.bukkit.event.player.PlayerItemMendEvent(p(f.player()), CompatItems.copyOf(f.item()),
                         org.bukkit.inventory.EquipmentSlot.values()[f.slot().ordinal()],
-                        (org.bukkit.entity.ExperienceOrb) Compat.entity(f.orb()), f.repairAmount(), f.consumedExperience()),
+                        (org.bukkit.entity.ExperienceOrb) Compat.entity(f.orb()), f.repairAmount()),
                 (f, b) -> {
                     var e = (org.bukkit.event.player.PlayerItemMendEvent) b;
                     if (e.getRepairAmount() != f.repairAmount()) f.setRepairAmount(e.getRepairAmount());
@@ -758,16 +753,16 @@ final class Mappings {
                         org.domi.furnace.api.item.ItemStack.EMPTY))),
                 (f, b) -> f.titleOverride(b.titleOverride() == null ? null : AdventureBridge.text(b.titleOverride())));   // Paper 제목 덮개
         EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
-                f -> new org.bukkit.event.inventory.TradeSelectEvent((org.bukkit.inventory.view.MerchantView) CompatInventories.view(f.player(), f.inventory(), null,
+                f -> new org.bukkit.event.inventory.TradeSelectEvent(CompatInventories.view(f.player(), f.inventory(), null,
                         org.domi.furnace.api.item.ItemStack.EMPTY), f.index()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryCloseEvent.class, org.bukkit.event.inventory.InventoryCloseEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryCloseEvent(CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(), null)),
-                        org.bukkit.event.inventory.InventoryCloseEvent.Reason.valueOf(f.reason().name())), (f, b) -> {});
+                        CompatInventories.closeReason(f.reason().name())), (f, b) -> {});
 
         // 사망: 플레이어는 Furnace PlayerDeathEvent(메시지·유지 여부·드롭·경험치를 되돌려 쓴다), 몹은 Furnace EntityDeathEvent. Bukkit 은 둘 다 EntityDeathEvent 목록이다.
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeathEvent.class, org.bukkit.event.entity.EntityDeathEvent.class,
                 f -> {
-                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp(),
+                    var b = new org.bukkit.event.entity.PlayerDeathEvent(p(f.player()), bukkitDrops(f.drops()), f.droppedExp(),
                             Compat.legacy(f.deathMessage()));
                     b.setKeepInventory(f.keepInventory());
                     b.setKeepLevel(f.keepLevel());
@@ -828,7 +823,7 @@ final class Mappings {
                 f -> {
                     if (f.entity() instanceof org.domi.furnace.api.entity.Player) return null;   // 플레이어는 위 짝
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity le)) return null;
-                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, DamageModifiers.source(f.killingDamage()), bukkitDrops(f.drops()), f.droppedExp());
+                    var b = new org.bukkit.event.entity.EntityDeathEvent(le, bukkitDrops(f.drops()), f.droppedExp());
                     b.initReviveHealth(f.reviveHealth());
                     deathSound(f.deathSound(), b);
                     return b;
@@ -856,7 +851,7 @@ final class Mappings {
     /** Furnace 사망 소리 → Bukkit 사망 이벤트의 칸. */
     private static void deathSound(org.domi.furnace.api.event.entity.DeathSound f, org.bukkit.event.entity.EntityDeathEvent b) {
         b.setShouldPlayDeathSound(f.play());
-        b.setDeathSound(f.sound() == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(f.sound())));
+        b.setDeathSound(f.sound() == null ? null : org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(f.sound())));
         b.setDeathSoundCategory(org.bukkit.SoundCategory.valueOf(f.category().toUpperCase(java.util.Locale.ROOT)));
         b.setDeathSoundVolume(f.volume());
         b.setDeathSoundPitch(f.pitch());
@@ -865,7 +860,7 @@ final class Mappings {
     /** Bukkit 처리기가 바꾼 사망 소리 → Furnace 값(Paper 처럼 소리나 갈래가 null 이면 나지 않는다). was 의 이름은 Bukkit 이 모르는 소리면 그대로 둔다. */
     private static org.domi.furnace.api.event.entity.DeathSound deathSoundBack(org.domi.furnace.api.event.entity.DeathSound was, org.bukkit.event.entity.EntityDeathEvent b) {
         var sound = b.getDeathSound();
-        var known = was.sound() == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(was.sound()));
+        var known = was.sound() == null ? null : org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(was.sound()));
         String name = sound == known ? was.sound() : sound == null ? null : sound.getKey().toString();
         var category = b.getDeathSoundCategory();
         return new org.domi.furnace.api.event.entity.DeathSound(b.shouldPlayDeathSound() && category != null, name,
@@ -898,14 +893,14 @@ final class Mappings {
      * damager 는 Paper getCustomEventDamager(customEventDamager, 없으면 직접 엔티티)이다 — 원인 엔티티만 있고 직접 엔티티가 없으면 때린 쪽이 없다.
      */
     static org.bukkit.event.entity.EntityDamageEvent damageEvent(org.domi.furnace.api.event.entity.EntityDamageEvent f, org.bukkit.entity.Entity target,
-                                                                 org.bukkit.damage.DamageSource ds, DamageModifiers mods) {
+                                                                 DamageModifiers mods) {
         String k = f.cause() == null ? "" : f.cause().substring(f.cause().indexOf(':') + 1);
         var furnaceDamager = f.customDamager() != null ? f.customDamager() : f.directEntity();
         org.bukkit.entity.Entity damager = furnaceDamager == null ? null : Compat.entity(furnaceDamager);
         if (f.isExplosion()) {
-            if (damager == null) return byBlock(f, target, DamageCause.BLOCK_EXPLOSION, ds, mods);
+            if (damager == null) return byBlock(f, target, DamageCause.BLOCK_EXPLOSION, mods);
             DamageCause c = damager instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
-            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, ds, mods.values, mods.functions, f.isCritical());
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, mods.values, mods.functions, f.isCritical());
         }
         if (damager != null) {
             DamageCause c = f.isSweep() ? DamageCause.ENTITY_SWEEP_ATTACK : DamageCause.ENTITY_ATTACK;
@@ -923,10 +918,10 @@ final class Mappings {
                     default -> { }
                 }
             }
-            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, ds, mods.values, mods.functions, f.isCritical());
+            return new org.bukkit.event.entity.EntityDamageByEntityEvent(damager, target, c, mods.values, mods.functions, f.isCritical());
         }
-        if (k.equals("out_of_world")) return byBlock(f, target, DamageCause.VOID, ds, mods);
-        if (k.equals("lava")) return byBlock(f, target, DamageCause.LAVA, ds, mods);
+        if (k.equals("out_of_world")) return byBlock(f, target, DamageCause.VOID, mods);
+        if (k.equals("lava")) return byBlock(f, target, DamageCause.LAVA, mods);
         if (f.damagerBlock() == null) {
             DamageCause c;
             if (k.equals("in_fire")) c = DamageCause.FIRE;
@@ -946,25 +941,24 @@ final class Mappings {
             else if (k.equals("generic_kill")) c = DamageCause.KILL;
             else if (k.equals("outside_border")) c = DamageCause.WORLD_BORDER;
             else c = DamageCause.CUSTOM;
-            return new org.bukkit.event.entity.EntityDamageEvent(target, c, ds, mods.values, mods.functions);
+            return new org.bukkit.event.entity.EntityDamageEvent(target, c, mods.values, mods.functions);
         }
         DamageCause c = switch (k) {
             case "cactus", "sweet_berry_bush", "stalagmite", "falling_stalactite", "anvil" -> DamageCause.CONTACT;
             case "hot_floor" -> DamageCause.HOT_FLOOR;
             case "magic" -> DamageCause.MAGIC;
             case "in_fire" -> DamageCause.FIRE;
-            case "campfire" -> DamageCause.CAMPFIRE;
             default -> throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s", target, f.damagerBlock(), f.cause()));
         };
-        return byBlock(f, target, c, ds, mods);
+        return byBlock(f, target, c, mods);
     }
 
     /** EntityDamageByBlockEvent: 블록(있으면)과 사라진 블록의 상태 스냅샷(침대·정박기 폭발, 있으면). Paper 처럼 둘 다 없어도 만든다(허공·용암·블록 폭발). */
     private static org.bukkit.event.entity.EntityDamageByBlockEvent byBlock(org.domi.furnace.api.event.entity.EntityDamageEvent f, org.bukkit.entity.Entity target,
-                                                                           DamageCause cause, org.bukkit.damage.DamageSource ds, DamageModifiers mods) {
+                                                                           DamageCause cause, DamageModifiers mods) {
         var block = f.damagerBlock() == null ? null : Compat.block(f.damagerWorld(), f.damagerBlock());
         var state = f.damagerState() == null ? null : BlockStateSnapshots.of(f.damagerWorld(), f.damagerStatePos(), f.damagerState());
-        return new org.bukkit.event.entity.EntityDamageByBlockEvent(block, state, target, cause, ds, mods.values, mods.functions);
+        return new org.bukkit.event.entity.EntityDamageByBlockEvent(block, target, cause, mods.values, mods.functions, state);
     }
 
     /** PlayerKickEvent#getLeaveMessage 의 기본값("§e이름 left the game"). */
@@ -1036,7 +1030,7 @@ final class Mappings {
                 f -> {
                     var target = Compat.entity(f.entity());
                     var mods = f.hasModifiers() ? DamageModifiers.living(f.preview(), f.modifiers()) : DamageModifiers.base(f.damage());
-                    return damageEvent(f, target, DamageModifiers.source(f), mods);
+                    return damageEvent(f, target, mods);
                 },
                 (f, b) -> {
                     // 단계 값은 Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 그대로 넘긴다(서버는 그 합으로 피해를 끝낸다)
@@ -1053,13 +1047,13 @@ final class Mappings {
                     var target = Compat.entity(f.entity());
                     if (f.byBlock()) {
                         var block = f.combusterBlock() == null ? null : Compat.block(f.combusterWorld(), f.combusterBlock());
-                        return new org.bukkit.event.entity.EntityCombustByBlockEvent(block, target, f.duration());
+                        return new org.bukkit.event.entity.EntityCombustByBlockEvent(block, target, (int) f.duration());
                     }
-                    if (f.combuster() != null) return new org.bukkit.event.entity.EntityCombustByEntityEvent(Compat.entity(f.combuster()), target, f.duration());
-                    return new org.bukkit.event.entity.EntityCombustEvent(target, f.duration());
+                    if (f.combuster() != null) return new org.bukkit.event.entity.EntityCombustByEntityEvent(Compat.entity(f.combuster()), target, (int) f.duration());
+                    return new org.bukkit.event.entity.EntityCombustEvent(target, (int) f.duration());
                 },
-                (f, b) -> { if (b.getDuration() != f.duration()) f.setDuration(b.getDuration()); },
-                (f, b) -> { if (b.getDuration() != f.duration()) b.setDuration(f.duration()); });
+                (f, b) -> { if (b.getDuration() != (int) f.duration()) f.setDuration(b.getDuration()); },
+                (f, b) -> { if (b.getDuration() != (int) f.duration()) b.setDuration((int) f.duration()); });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInteractEntityEvent.class, org.bukkit.event.player.PlayerInteractEntityEvent.class,
                 f -> new org.bukkit.event.player.PlayerInteractEntityEvent(p(f.player()), Compat.entity(f.target()),
                         f.isMainHand() ? org.bukkit.inventory.EquipmentSlot.HAND : org.bukkit.inventory.EquipmentSlot.OFF_HAND),
@@ -1201,7 +1195,8 @@ final class Mappings {
         // Paper BlockLockCheckEvent: 결과(ALLOW·DEFAULT·DENY)·따로 정한 열쇠·막힐 때의 글과 소리를 주고받는다
         EventBridge.reg(org.domi.furnace.api.event.block.BlockLockCheckEvent.class, io.papermc.paper.event.block.BlockLockCheckEvent.class,
                 f -> {
-                    var b = new io.papermc.paper.event.block.BlockLockCheckEvent(Compat.block(f.world(), f.pos()), p(f.player()), CompatItems.copyOf(f.heldItem()),
+                    var b = new io.papermc.paper.event.block.BlockLockCheckEvent(Compat.block(f.world(), f.pos()),
+                            (io.papermc.paper.block.LockableTileState) Compat.block(f.world(), f.pos()).getState(), p(f.player()),
                             AdventureBridge.component(f.lockedMessage()), AdventureBridge.sound(f.lockedSound()));
                     lockCheckToBukkit(f, b);
                     return b;
@@ -1261,7 +1256,7 @@ final class Mappings {
                 f -> new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(f.uniqueId(), f.name(), f.address(), true), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class, org.bukkit.event.player.AsyncPlayerPreLoginEvent.class,
                 f -> new org.bukkit.event.player.AsyncPlayerPreLoginEvent(f.name(), f.address(), f.address(), f.uniqueId(),
-                        f.connection() != null && f.connection().isTransferred(), ProfileMappings.bukkit(f.profile()), hostname(f.connection())),
+                        ProfileMappings.bukkit(f.profile()), hostname(f.connection())),
                 (f, b) -> {
                     f.profile(ProfileMappings.data(b.getPlayerProfile()));   // Paper: 처리기가 정한 프로필로 접속을 이어 간다
                     var r = org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.valueOf(b.getLoginResult().name());

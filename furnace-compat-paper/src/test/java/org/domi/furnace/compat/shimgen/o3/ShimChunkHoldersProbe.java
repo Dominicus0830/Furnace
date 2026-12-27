@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.shimgen.o3;
 
 import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
-import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler;
+import io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -28,7 +28,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -56,7 +56,7 @@ public final class ShimChunkHoldersProbe {
         OUT.clear();
         FurnaceTestServer server = null;
         try {
-            Path jar = JarCompiler.jar(Files.createTempDirectory("holders").resolve("holders.jar"), "name: Holders\nversion: '1'\nmain: holders.Main\napi-version: '1.21'\n", Map.of(
+            Path jar = JarCompiler.jar(Files.createTempDirectory("holders").resolve("holders.jar"), "name: Holders\nversion: '1'\nmain: holders.Main\napi-version: '1.20'\n", Map.of(
                     "holders.Main", "package holders; public final class Main extends org.bukkit.plugin.java.JavaPlugin {}",
                     "holders.Calls", "package holders; public final class Calls { public static Object call(java.lang.reflect.Method m, Object self, Object[] args) throws Exception { return m.invoke(self, args); } }"), Set.of());
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).pluginJar(jar).start();
@@ -132,8 +132,8 @@ public final class ShimChunkHoldersProbe {
         int px = player.chunkPosition().x, pz = player.chunkPosition().z;
         server.loadChunk(px, pz);
         var cache = level.getChunkSource();
-        ChunkTaskScheduler scheduler = go(level, "moonrise$getChunkTaskScheduler");
-        check("one scheduler per level", true, scheduler == level.furnaceChunkScheduler() && scheduler.world == level);
+        ChunkTaskScheduler scheduler = level.chunkTaskScheduler;
+        check("one scheduler per level", true, scheduler == level.chunkTaskScheduler && scheduler.world == level);
         at(server, level, px, pz, () -> holders(level, player, scheduler, px, pz));   // 보낸 청크 목록은 그 플레이어의 주인 스레드가 읽는다
         tickets(server, level, scheduler, px, pz);
 
@@ -146,7 +146,7 @@ public final class ShimChunkHoldersProbe {
 
         int far = 900;
         CompletableFuture<List<?>> loaded = new CompletableFuture<>();
-        go(level, "moonrise$loadChunksAsync", far, far + 1, far, far, PrioritisedExecutor.Priority.NORMAL, (Consumer<List<?>>) loaded::complete);
+        go(level, "loadChunksAsync", far, far + 1, far, far, PrioritisedExecutor.Priority.NORMAL, (Consumer<List<?>>) loaded::complete);
         for (int i = 0; i < 400 && !loaded.isDone(); i++) {
             server.tick(1);
             Thread.sleep(5);
@@ -167,15 +167,15 @@ public final class ShimChunkHoldersProbe {
         check("ticket level", 31, h.getTicketLevel());
         check("holder count", manager.size(), manager.getChunkHolders().size());
         var vanilla = cache.chunkMap.getVisibleChunkIfPresent(key);
-        check("both views are one holder", h, go(vanilla, "moonrise$getRealChunkHolder"));
+        check("both views are one holder", h, vanilla.newChunkHolder);
         check("vanilla ticket level", 31, go(vanilla, "getTicketLevel"));
-        check("latest status", ChunkStatus.FULL, go(vanilla, "getLatestStatus"));
-        check("persisted status", ChunkStatus.FULL, go(vanilla, "getPersistedStatus"));
-        check("chunk at a status", level.getChunk(px, pz), go(vanilla, "getChunkIfPresent", ChunkStatus.FULL));
-        check("full chunk", level.getChunk(px, pz), go(vanilla, "moonrise$getFullChunk"));
-        check("sent", true, go(vanilla, "moonrise$hasChunkBeenSent", player));
-        check("seen by", List.of(player), go(vanilla, "moonrise$getPlayers", false));
-        check("not on the view border", List.of(), go(vanilla, "moonrise$getPlayers", true));
+        check("latest status", ChunkStatus.FULL, go(vanilla, "getLastAvailableStatus"));
+        check("persisted status", ChunkStatus.FULL, go(vanilla, "getChunkHolderStatus"));
+        check("available chunk", level.getChunk(px, pz), go(vanilla, "getAvailableChunkNow"));
+        check("full chunk", level.getChunk(px, pz), go(vanilla, "getFullChunk"));
+        check("sent", true, go(vanilla, "hasChunkBeenSent"));
+        check("seen by", List.of(player), go(vanilla, "getPlayers", false));
+        check("not on the view border", List.of(), go(vanilla, "getPlayers", true));
         check("position ticks", true, go(cache, "isPositionTicking", key));
         check("chunk for lighting", level.getChunk(px, pz), go(cache, "getChunkForLighting", px, pz));
         check("entity ticks", true, go(player, "isTicking"));
@@ -194,9 +194,10 @@ public final class ShimChunkHoldersProbe {
         check("removed", true, go(dm, "removeRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
         check("already gone", false, go(dm, "removeRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
 
-        go(level.getChunkSource(), "updateChunkForced", pos, true);
+        // 1.20.1 은 바닐라 이름의 티켓 메서드가 틱 스레드인지 본다
+        at(server, level, px, pz, () -> go(level.getChunkSource(), "updateChunkForced", pos, true));
         check("forced", List.of(pos), NmsTickets.valuesAt(level, TicketType.FORCED, pos));
-        go(level.getChunkSource(), "updateChunkForced", pos, false);
+        at(server, level, px, pz, () -> go(level.getChunkSource(), "updateChunkForced", pos, false));
         check("no longer forced", 0, NmsTickets.countAt(level, pos));
 
         go(manager, "addTicketAtLevel", TicketType.PLUGIN, pos.x, pos.z, 33, Unit.INSTANCE);

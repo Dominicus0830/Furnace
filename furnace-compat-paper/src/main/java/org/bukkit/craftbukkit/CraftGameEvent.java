@@ -10,7 +10,7 @@ import org.bukkit.NamespacedKey;
  * Paper CraftGameEvent: 등록표의 게임 이벤트 하나. {@link org.bukkit.GameEvent} 의 상수도 이 형이고, NMS 값({@link #getHandle()})은 처음 물을 때 서버 등록표에서 찾는다
  * (상수는 서버가 켜지기 전에도 읽힌다).
  */
-public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.craftbukkit.util.Handleable<GameEvent> {
+public class CraftGameEvent extends org.bukkit.GameEvent {
 
     /** NMS 값은 반경만 든 레코드라 반경이 같으면 equals 가 같다 — 객체로 가린다(바닐라 등록표와 같다). */
     private static final Map<GameEvent, org.bukkit.GameEvent> BY_HANDLE = Collections.synchronizedMap(new IdentityHashMap<>());
@@ -28,13 +28,13 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
 
     /** Paper 생성자. 진동 세기는 같은 이름의 등록된 이벤트 것이고, 없으면 0. */
     public CraftGameEvent(NamespacedKey key, GameEvent handle) {
-        this(key, handle.notificationRadius(), level(key));
+        this(key, handle.getNotificationRadius(), level(key));
         this.handle = handle;
     }
 
     private static int level(NamespacedKey key) {
         org.bukkit.GameEvent known = org.bukkit.GameEvent.getByKey(key);
-        return known == null ? 0 : known.getVibrationLevel();
+        return known instanceof CraftGameEvent craft ? craft.vibrationLevel : 0;
     }
 
     /** 호환 모듈 전용: 등록표에 있는(또는 플러그인이 더하는) 이벤트. */
@@ -58,18 +58,11 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
         return ((CraftGameEvent) bukkit).getHandle();
     }
 
-    @Override
     public GameEvent getHandle() {
         GameEvent h = handle;
-        if (h == null) handle = h = org.domi.furnace.compat.nms.NmsLevelCodecs.gameEvent(key.toString()).value();
+        if (h == null) handle = h = org.domi.furnace.compat.nms.NmsGameEventRegistry.event(key.toString());
         return h;
     }
-
-    @Override
-    public int getRange() { return range; }
-
-    @Override
-    public int getVibrationLevel() { return vibrationLevel; }
 
     @Override
     public NamespacedKey getKey() { return key; }

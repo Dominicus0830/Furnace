@@ -45,7 +45,7 @@ class BukkitWolfCatVillagerTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -63,11 +63,7 @@ class BukkitWolfCatVillagerTest {
             assertEquals(7, Villager.Type.values().length);
             assertSame(Villager.Type.TAIGA, Registry.VILLAGER_TYPE.get(NamespacedKey.minecraft("taiga")));
             assertEquals(11, Cat.Type.values().length);
-            assertSame(Cat.Type.ALL_BLACK, Cat.Type.valueOf("all_black"));
-            assertEquals("minecraft:striped", Wolf.Variant.STRIPED.toString());
-            assertSame(Wolf.Variant.PALE, Registry.WOLF_VARIANT.get(NamespacedKey.minecraft("pale")));
-            assertEquals(9, Registry.WOLF_VARIANT.stream().count());
-            assertSame(Registry.WOLF_VARIANT, Bukkit.getRegistry(Wolf.Variant.class));
+            assertSame(Cat.Type.ALL_BLACK, Cat.Type.valueOf("ALL_BLACK"));
             assertSame(Registry.VILLAGER_PROFESSION, Bukkit.getRegistry(Villager.Profession.class));
         }
     }
@@ -106,9 +102,6 @@ class BukkitWolfCatVillagerTest {
                 assertEquals((float) Math.PI / 5F, w.getTailAngle());
                 w.setInterested(true);
                 assertTrue(w.isInterested());
-                w.setVariant(Wolf.Variant.SNOWY);
-                assertSame(Wolf.Variant.SNOWY, w.getVariant());
-                assertThrows(IllegalArgumentException.class, () -> w.setVariant(null));
                 w.setSitting(true);
                 assertTrue(w.isSitting());
                 w.setSitting(false);

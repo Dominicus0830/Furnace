@@ -131,16 +131,6 @@ class NmsVeinMinerSurfaceTest {
     }
 
     @Test
-    void enchantmentsReadFromFurnaceValue() {
-        var e = net.minecraft.world.item.enchantment.ItemEnchantments.fromFurnace(
-                new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:efficiency", 3, "minecraft:unbreaking", 2), true));
-        assertEquals(2, e.size());
-        assertFalse(e.isEmpty());
-        assertEquals(2, e.keySet().size());
-        assertTrue(net.minecraft.world.item.enchantment.ItemEnchantments.fromFurnace(null).isEmpty());
-    }
-
-    @Test
     void liveHandDetachesWhenTheSlotChanged() {
         var put = tp.player().inventory().set(0, org.domi.furnace.api.item.ItemStack.of("minecraft:diamond_pickaxe"));
         for (int i = 0; i < 20 && !put.isDone(); i++) server.tick(1);
@@ -152,7 +142,7 @@ class NmsVeinMinerSurfaceTest {
         on(() -> { hand.setDamageValue(5); return null; });   // 칸이 그새 바뀌었다 — 되쓰기 실패, 보기가 떨어진다
         on(() -> { hand.setDamageValue(6); return null; });
         assertEquals(0, (int) on(() -> handle.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue()), "새 칸의 값은 그대로");
-        assertEquals("minecraft:iron_pickaxe", on(() -> handle.getItemInHand(InteractionHand.MAIN_HAND).getItem().toString()).replaceAll(".*(minecraft:iron_pickaxe).*", "$1"));
+        assertEquals("iron_pickaxe", on(() -> handle.getItemInHand(InteractionHand.MAIN_HAND).getItem().toString()));
     }
 
     @Test

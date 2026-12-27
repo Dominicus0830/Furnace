@@ -64,38 +64,15 @@ class PaperDamageFlowTest {
     }
 
     @Test
-    void windowHitWithLessThanLastHurtLeftDoesNotHealByDefault() {
+    void windowHitDealsTheDifferenceThroughArmor() {
         var z = zombie(new EventLevel(), 20f);
         assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 5f));
         float afterFirst = z.health();
         assertTrue(z.invulnerableTime > 10, "무적 창 안");
-        // 창 검사는 받은 값(7 > lastHurt 5)으로 통과, (방어 뒤 최종 7) - lastHurt 5 는 음수 — 기본 설정은 0 으로 막아 체력이 그대로
-        assertTrue(paperArmorOnly(7f, 20f) - 5f < 0f);
+        // Paper 1.20.1: 창 안의 더 센 공격은 damageEntity0(source, amount - lastHurt) — 차이 2 가 방어 단계를 거친다
         assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f));
-        assertEquals(afterFirst, z.health(), 0f, "damage.invulnerable-window-heal 꺼짐: 체력이 늘지 않는다");
+        assertEquals(afterFirst - paperArmorOnly(2f, 20f), z.health(), 1e-6f);
         assertFalse(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f), "lastHurt 7 이하는 이벤트 앞에서 끝");
-    }
-
-    @Test
-    void windowHealSettingFollowsPaperAndHeals() {
-        var before = org.domi.furnace.server.config.EntityHandleSettings.current();
-        var d = before;
-        org.domi.furnace.server.config.EntityHandleSettings.install(new org.domi.furnace.server.config.EntityHandleSettings(
-                d.itemMerge(), d.expMerge(), d.maxEntityCollisions(), d.trackingEnabled(), d.trackPlayers(), d.trackAnimals(),
-                d.trackMonsters(), d.trackMisc(), d.trackDisplay(), d.trackOther(), d.itemMergeIntoTicking(), d.skipUnpushableCollisions(),
-                d.allowPlayerCrammingDamage(), true));
-        try {
-            var z = zombie(new EventLevel(), 20f);
-            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 5f));
-            float afterFirst = z.health();
-            // Paper: 체력에는 (방어 뒤 최종 7) - lastHurt 5 — 방어가 세면 음수라 몹 체력이 찬다
-            assertTrue(z.hurt(new Entity.Damage("mob_attack", false, false, false), 7f));
-            float f = paperArmorOnly(7f, 20f) - 5f;
-            assertTrue(f < 0f);
-            assertEquals(Math.min(z.maxHealth(), afterFirst - f), z.health(), 1e-6f);
-        } finally {
-            org.domi.furnace.server.config.EntityHandleSettings.install(before);
-        }
     }
 
     @Test
@@ -111,23 +88,6 @@ class PaperDamageFlowTest {
         w.invulnerableTime = 0;
         w.hurtByVia(new Entity.Damage("indirect_magic", false, false, false), 6f, other, null);
         assertEquals(hp - 6f * 0.15f, w.health(), 1e-6f, "다른 마녀의 물약은 85% 경감");
-    }
-
-    @Test
-    void wolfArmorTakesTheFinalDamageAndTheHitEndsFalse() {
-        var level = new BlockPlacementTest.TestLevel();
-        Wolf w = new Wolf(level, level.nextEntityId());
-        level.addFreshEntity(w);
-        w.setItemSlot(EquipmentSlot.BODY, new ItemStack(ItemContext.id("minecraft:item", "wolf_armor"), 1));
-        float hp = w.health();
-        float armor = (float) w.attributeValue(Attribute.ARMOR);
-        w.setDeltaMovement(0, 0, 0);
-        assertFalse(w.hurtBy(new Entity.Damage("mob_attack", false, false, false), 5.0F, null), "Paper Wolf.actuallyHurt 는 false — hurt 도 false");
-        assertEquals(hp, w.health(), 0f);
-        assertEquals((int) Math.ceil(paperArmorOnly(5f, armor)), ItemTools.damage(w.getItemBySlot(EquipmentSlot.BODY)), "갑옷은 최종 피해(방어 뒤)의 올림만큼");
-        assertEquals(0.0, w.vx(), 0.0);
-        assertEquals(0.0, w.vz(), 0.0);
-        assertEquals(0, w.invulnerableTime, "false 로 끝나 무적 시간도 걸리지 않는다");
     }
 
     @Test

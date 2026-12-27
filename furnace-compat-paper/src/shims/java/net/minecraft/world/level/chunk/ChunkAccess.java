@@ -6,7 +6,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import org.domi.furnace.api.internal.ChunkInternals;
@@ -58,9 +58,11 @@ class ChunkAccess {
     /** Paper 필드: 생성 단계가 이 청크에 기억해 두는 노이즈 청크·동굴 바이옴 설정(부르는 쪽이 만들어 준다). */
     protected net.minecraft.world.level.levelgen.NoiseChunk noiseChunk;
     private net.minecraft.world.level.biome.BiomeGenerationSettings carverBiomeSettings;
-    /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #starlight$getBlockNibbles}). */
-    private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] blockNibbles;
-    private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] skyNibbles;
+    /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #getBlockNibbles}). */
+    private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] blockNibbles;
+    private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] skyNibbles;
+    /** 바닐라 필드(보호): 기둥마다 하늘빛이 막히지 않고 내려오는 가장 낮은 높이. 서버 청크에는 두지 않고 부를 때 센다({@link #getSkyLightSources}). */
+    protected net.minecraft.world.level.lighting.ChunkSkyLightSources skyLightSources;
     private volatile boolean[] skyEmptinessMap;
     private volatile boolean[] blockEmptinessMap;
 
@@ -163,8 +165,9 @@ class ChunkAccess {
             else org.slf4j.LoggerFactory.getLogger(ChunkAccess.class).warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, this.sections.length);
         }
         for (int i = 0; i < this.sections.length; i++) if (this.sections[i] == null) this.sections[i] = new LevelChunkSection(biomeRegistry);
-        starlight$setBlockNibbles(furnaceEmptyLight(heightAccessor));
-        starlight$setSkyNibbles(furnaceEmptyLight(heightAccessor));
+        this.skyLightSources = new net.minecraft.world.level.lighting.ChunkSkyLightSources(heightAccessor);
+        setBlockNibbles(furnaceEmptyLight(heightAccessor));
+        setSkyNibbles(furnaceEmptyLight(heightAccessor));
     }
 
     /** 호환 모듈 전용: 다 만든 청크를 감싸는 덮개({@link ImposterProtoChunk}) — 섹션·표·거울까지 감싼 청크의 것을 그대로 쓴다. */
@@ -181,6 +184,7 @@ class ChunkAccess {
         this.upgradeData = UpgradeData.EMPTY;
         this.levelHeightAccessor = wrapped.levelHeightAccessor;
         this.blendingData = wrapped.getBlendingData();
+        this.skyLightSources = wrapped.skyLightSources;
         this.isLightCorrect = wrapped.isLightCorrect;
         this.furnaceInhabited = wrapped.furnaceInhabited;
         this.furnaceStarts = wrapped.furnaceStarts;
@@ -220,6 +224,19 @@ class ChunkAccess {
 
     public ChunkPos getPos() { return pos; }
 
+    /** 바닐라 initializeLightSources: 지금 블록으로 하늘빛 높이를 다시 센다. 서버 청크는 읽을 때마다 세므로 할 일이 없다. */
+    public void initializeLightSources() {
+        if (furnaceLoose()) skyLightSources.fillFrom(this);
+    }
+
+    /** 바닐라 getSkyLightSources. 서버 청크는 지금 블록으로 센 새 값을 준다(서버가 블록을 바꿔도 이 보기는 모르므로 담아 두지 않는다). */
+    public net.minecraft.world.level.lighting.ChunkSkyLightSources getSkyLightSources() {
+        if (furnaceLoose()) return skyLightSources;
+        var now = new net.minecraft.world.level.lighting.ChunkSkyLightSources(this);
+        now.fillFrom(this);
+        return now;
+    }
+
     /** 바닐라 ChunkAccess.isLightCorrect: 마지막으로 setLightCorrect 한 값(Furnace 빛은 늘 계산돼 있어 처음은 참). */
     public boolean isLightCorrect() { return isLightCorrect; }
 
@@ -237,9 +254,9 @@ class ChunkAccess {
 
     /** 바닐라: 섹션 배열 그 자체(복사하지 않는다 — 이 shim 이 사는 동안 같은 배열). 로드된 청크의 섹션은 null 이 아니다. */
     /** 값이 하나도 없는 빛 칸들(StarLightEngine.getFilledEmptyLight 와 같다) — 섹션마다 하나, 위아래로 하나씩 더. */
-    private static ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceEmptyLight(net.minecraft.world.level.LevelHeightAccessor height) {
-        var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[height.getSectionsCount() + 2];
-        for (int i = 0; i < out.length; i++) out[i] = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(null, true);
+    private static ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] furnaceEmptyLight(net.minecraft.world.level.LevelHeightAccessor height) {
+        var out = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray[height.getSectionsCount() + 2];
+        for (int i = 0; i < out.length; i++) out[i] = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, true);
         return out;
     }
 
@@ -297,9 +314,9 @@ class ChunkAccess {
      */
     public net.minecraft.world.level.levelgen.blending.BlendingData getBlendingData() { return blendingData; }
 
-    public boolean isOldNoiseGeneration() { return getBlendingData() != null; }
+    public ChunkStatus getStatus() { return ChunkStatus.FULL; }
 
-    public ChunkStatus getPersistedStatus() { return ChunkStatus.FULL; }
+    public boolean isOldNoiseGeneration() { return getBlendingData() != null; }
 
     /**
      * 저장 대상 표시. true 면 서버가 이 청크를 저장 대상으로 표시한다. false(이미 저장됐다고 알림)는 Furnace 가 따로 저장 시점을 관리해 무시한다.
@@ -337,35 +354,35 @@ class ChunkAccess {
     // ------------------------------------------------------------------ 빛 배열(Paper StarlightChunk)
 
     /**
-     * Paper {@code starlight$getBlockNibbles}: 빛 섹션마다 하나(최저 섹션 − 1 부터). 플러그인이 만든 청크는 그 배열 그 자체, 서버 청크는 지금 서버 빛의 사본이다
-     * (배열에 써도 서버 빛은 바뀌지 않는다 — 빛은 {@code checkBlock}·{@code starlight$serverRelightChunks} 로 다시 계산시킨다).
+     * Paper {@code getBlockNibbles}: 빛 섹션마다 하나(최저 섹션 − 1 부터). 플러그인이 만든 청크는 그 배열 그 자체, 서버 청크는 지금 서버 빛의 사본이다
+     * (배열에 써도 서버 빛은 바뀌지 않는다 — 빛은 {@code checkBlock}·{@code ThreadedLevelLightEngine#relight} 로 다시 계산시킨다).
      */
-    public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
+    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
 
-    public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
+    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
 
-    public void starlight$setBlockNibbles(ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockNibbles");
+    public void setBlockNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setBlockNibbles");
         blockNibbles = nibbles;
     }
 
-    public void starlight$setSkyNibbles(ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyNibbles");
+    public void setSkyNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setSkyNibbles");
         skyNibbles = nibbles;
     }
 
-    /** Paper {@code starlight$getSkyEmptinessMap}: 섹션마다 비었는가(빛을 계산한 적이 없으면 null). 서버 청크는 지금 섹션에서 센다. */
-    public boolean[] starlight$getSkyEmptinessMap() { return furnaceLoose() ? skyEmptinessMap : furnaceEmptiness(true); }
+    /** Paper {@code getSkyEmptinessMap}: 섹션마다 비었는가(빛을 계산한 적이 없으면 null). 서버 청크는 지금 섹션에서 센다. */
+    public boolean[] getSkyEmptinessMap() { return furnaceLoose() ? skyEmptinessMap : furnaceEmptiness(true); }
 
-    public boolean[] starlight$getBlockEmptinessMap() { return furnaceLoose() ? blockEmptinessMap : furnaceEmptiness(false); }
+    public boolean[] getBlockEmptinessMap() { return furnaceLoose() ? blockEmptinessMap : furnaceEmptiness(false); }
 
-    public void starlight$setSkyEmptinessMap(boolean[] emptinessMap) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyEmptinessMap");
+    public void setSkyEmptinessMap(boolean[] emptinessMap) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setSkyEmptinessMap");
         skyEmptinessMap = emptinessMap;
     }
 
-    public void starlight$setBlockEmptinessMap(boolean[] emptinessMap) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockEmptinessMap");
+    public void setBlockEmptinessMap(boolean[] emptinessMap) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setBlockEmptinessMap");
         blockEmptinessMap = emptinessMap;
     }
 
@@ -373,14 +390,14 @@ class ChunkAccess {
         return new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the light of a chunk in a world is kept by the server - ask it to relight instead");
     }
 
-    private ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
+    private ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
         int bottom = (getMinBuildHeight() >> 4) - 1, n = (getHeight() >> 4) + 2;
-        var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[n];
-        var view = furnaceForeignView(sky ? "ChunkAccess#starlight$getSkyNibbles" : "ChunkAccess#starlight$getBlockNibbles");
+        var out = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray[n];
+        var view = furnaceForeignView(sky ? "ChunkAccess#getSkyNibbles" : "ChunkAccess#getBlockNibbles");
         for (int i = 0; i < n; i++) {
             byte[] layer = view != null ? view.lightLayer(sky, bottom + i) : NmsChunks.bridge().lightLayerNow(furnaceWorld, pos.x, bottom + i, pos.z, sky);
-            out[i] = layer == null ? new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(null, true)
-                    : new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(layer);
+            out[i] = layer == null ? new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, true)
+                    : new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(layer);
         }
         return out;
     }
@@ -513,7 +530,7 @@ class ChunkAccess {
     }
 
     private static net.minecraft.world.level.levelgen.structure.Structure furnaceStructure(String id) {
-        return org.domi.furnace.compat.nms.NmsWorldgen.structures().get(net.minecraft.resources.ResourceLocation.parse(id));
+        return org.domi.furnace.compat.nms.NmsWorldgen.structures().get(new net.minecraft.resources.ResourceLocation(id));
     }
 
     /** 바닐라 getStartForStructure: 이 청크가 시작점인 그 구조물의 시작(없으면 null). */
@@ -788,20 +805,6 @@ class ChunkAccess {
         });
     }
 
-    /** 호환 모듈 전용 — 블록 엔티티 보기가 아이템에서 받아 둔 컴포넌트(이름 → SNBT, BlockEntity.components). 스레드 규칙은 {@link #furnaceBlockEntityNamedField} 와 같다. */
-    @SuppressWarnings("unchecked")
-    public java.util.Map<String, String> furnaceBlockEntityComponents(net.minecraft.world.level.block.entity.BlockEntity view, String what) {
-        return (java.util.Map<String, String>) furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntityComponentsNow(h));
-    }
-
-    /** 호환 모듈 전용 — {@link #furnaceBlockEntityComponents} 의 쓰기(통째로 바꾼다, 저장 표시·패킷 없음 — 바닐라 setComponents). */
-    public void furnaceBlockEntitySetComponents(net.minecraft.world.level.block.entity.BlockEntity view, String what, java.util.Map<String, String> components) {
-        furnaceBlockEntityField(view, what, h -> {
-            NmsChunks.bridge().blockEntitySetComponentsNow(h, components);
-            return null;
-        });
-    }
-
     /** 호환 모듈 전용 — 스포너 블록 엔티티 보기의 BaseSpawner 조작 하나(getSpawner 보기, op 는 EntityEdit.OnSpawner). 스레드 규칙은 {@link #furnaceBlockEntityNamedField} 와 같다. */
     public Object furnaceBlockEntitySpawnerOp(net.minecraft.world.level.block.entity.BlockEntity view, String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSpawner op) {
         return furnaceBlockEntityField(view, what, h -> NmsChunks.bridge().blockEntitySpawnerOpNow(furnaceWorld, h, op));
@@ -854,7 +857,7 @@ class ChunkAccess {
         return NmsChunks.bridge().blockEntitySaveNow(h);
     }
 
-    /** 호환 모듈 전용 — 보기에 tag 를 싣는다(바닐라 loadWithComponents). 주인은 바로, 다른 스레드는 거울 일지. 내린 청크는 월드에 닿지 않는다. */
+    /** 호환 모듈 전용 — 보기에 tag 를 싣는다(바닐라 load). 주인은 바로, 다른 스레드는 거울 일지. 내린 청크는 월드에 닿지 않는다. */
     public void furnaceBlockEntityLoad(net.minecraft.world.level.block.entity.BlockEntity view, org.domi.furnace.api.nbt.NbtCompound tag) {
         if (furnaceMirror.dead()) return;
         if (!furnaceOwner()) {

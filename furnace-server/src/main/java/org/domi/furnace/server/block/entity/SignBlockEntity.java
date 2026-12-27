@@ -1,7 +1,7 @@
 // 바닐라 SignBlockEntity(+ HangingSignBlockEntity): 앞·뒤 면 글(SignText), 밀랍 칠, 편집 중인 플레이어.
 // 저장은 front_text·back_text·is_waxed. 갱신 태그는 저장 내용 그대로(블록 갱신 때 block_entity_data 로 보낸다).
 // 틱: 편집을 허락한 플레이어가 사라졌거나 상호작용 거리 + 4 밖이면 허락을 지운다.
-// 레벨에 놓인 뒤 읽으면(/data·/setblock·/clone·아이템 block_entity_data·구조물 배치) 읽은 면의 줄마다 선택자·점수를 푼다(loadLines → loadLine).
+// 레벨에 놓인 뒤 읽으면(/data·/setblock·/clone·아이템 BlockEntityTag·구조물 배치) 읽은 면의 줄마다 선택자·점수를 푼다(loadLines → loadLine).
 // 청크를 읽을 때는 레벨이 없어 풀지 않는다(바닐라와 같다).
 package org.domi.furnace.server.block.entity;
 
@@ -54,11 +54,6 @@ public class SignBlockEntity extends BlockEntity {
     public int textLineHeight() { return hanging ? 9 : 10; }
 
     public int maxTextLineWidth() { return hanging ? 60 : 90; }
-
-    /** 밀랍 칠한 표지판을 건드릴 때 소리. */
-    public String signInteractionFailedSoundEvent() {
-        return hanging ? "minecraft:block.hanging_sign.waxed_interact_fail" : "minecraft:block.sign.waxed_interact_fail";
-    }
 
     /**
      * isFacingFrontText: 블록의 글 회전과 (표지판 판 가운데 → 플레이어 발) 방향의 각도 차가 90 이하.
@@ -174,7 +169,7 @@ public class SignBlockEntity extends BlockEntity {
     /** playerIsTooFarAwayToEdit. */
     public boolean playerIsTooFarAwayToEdit(UUID uuid, BlockLevel lv) {
         var p = lv.playerByUuid(uuid);
-        return p == null || !new PlayerActor(p).canInteractWithBlock(pos, 4.0);
+        return p == null || p.distanceToSqr(pos.x(), pos.y(), pos.z()) > 64.0;
     }
 
     @Override public boolean ticking() { return true; }

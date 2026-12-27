@@ -48,12 +48,10 @@ public class ResourceKey<T> {
 
     public ResourceLocation registry() { return registryName; }
 
-    public ResourceKey<Registry<T>> registryKey() { return createRegistryKey(registryName); }
-
     private record InternKey(ResourceLocation registry, ResourceLocation location) {}
 
     /** 루트 이름(바닐라 Registries.ROOT_REGISTRY_NAME) — Registries 의 클래스 초기화 순서와 엮이지 않게 따로 둔다. */
     private static final class Registries {
-        static final ResourceLocation ROOT_REGISTRY_NAME = ResourceLocation.withDefaultNamespace("root");
+        static final ResourceLocation ROOT_REGISTRY_NAME = new ResourceLocation("root");
     }
 }

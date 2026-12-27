@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * 블록 동작의 바탕(Mojang 이름 shim, N0). 바닐라의 동작 메서드(모양·충돌·틱·상호작용)는 Furnace 블록 동작이 서버 안에 있어
- * 대부분 두지 않았다 — 부르면 H7 덫. 쪼갠 setBlock 조각(onPlace·handleNeighborChanged·updateNeighbourShapes·updateIndirectNeighbourShapes·triggerEvent,
+ * 대부분 두지 않았다 — 부르면 H7 덫. 쪼갠 setBlock 조각(onPlace·neighborChanged·updateNeighbourShapes·updateIndirectNeighbourShapes·triggerEvent,
  * T-204)은 서버 블록 동작을 그 칸의 주인 region 에서 부른다. 블록 속성 묶음({@code Properties})은 서버 블록 표로 다시 짠다(properties 필드 리다이렉트, 12-05).
  */
 class BlockBehaviour {
@@ -16,13 +16,10 @@ class BlockBehaviour {
     public BlockBehaviour() {}
 
     /**
-     * 바닐라 getLootTable: 드롭 표 열쇠. 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
+     * 바닐라 getLootTable: 드롭 표 이름. 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
      * 서버 블록 표의 드롭 표(drops 필드 리다이렉트)와 같다 — 그 값을 그대로 돌려준다.
      */
-    @SuppressWarnings("unchecked")
-    public final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getLootTable() {
-        return (net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>) org.domi.furnace.compat.nms.NmsBlockFields.drops(this);
-    }
+    public final net.minecraft.resources.ResourceLocation getLootTable() { return org.domi.furnace.compat.nms.NmsBlockFields.drops(this); }
 
     /** 블록 상태의 바탕. 값은 같은 블록의 상태 표에서 찾는다. */
     public abstract static class BlockStateBase extends StateHolder<Block, BlockState> {
@@ -36,7 +33,7 @@ class BlockBehaviour {
         private final boolean liquid;
         { liquid = false; }
         /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockFields.stateOffsetFunction, 블록 속성의 어긋남 함수). */
-        private final BlockBehaviour.OffsetFunction offsetFunction;
+        private final java.util.Optional<BlockBehaviour.OffsetFunction> offsetFunction;
         { offsetFunction = null; }
         private boolean isRandomlyTicking;
         private byte randomlyTicking;   // 0 = 아직 모름, 1 = 아니오, 2 = 예(경합해도 결과가 같다)
@@ -51,12 +48,34 @@ class BlockBehaviour {
         { emissiveRendering = null; }
         private final net.minecraft.world.level.block.state.properties.NoteBlockInstrument instrument;
         { instrument = null; }
-        private final boolean spawnTerrainParticles;
-        { spawnTerrainParticles = false; }
+        private final boolean spawnParticlesOnBreak;
+        { spawnParticlesOnBreak = false; }
         protected boolean shapeExceedsCube;
-        private boolean isConditionallyFullOpaque;
-        private int opacityIfCached;
-        private boolean emptyCollisionShape;
+        protected int opacityIfCached;
+        protected final boolean conditionallyFullOpaque;
+        { conditionallyFullOpaque = false; }
+        private final int lightEmission;
+        { lightEmission = 0; }
+        private final boolean useShapeForLightOcclusion;
+        { useShapeForLightOcclusion = false; }
+        private final boolean isAir;
+        { isAir = false; }
+        private boolean legacySolid;
+        private final net.minecraft.world.level.material.PushReaction pushReaction;
+        { pushReaction = null; }
+        private final net.minecraft.world.level.material.MapColor mapColor;
+        { mapColor = null; }
+        private final boolean requiresCorrectToolForDrops;
+        { requiresCorrectToolForDrops = false; }
+        private final boolean canOcclude;
+        { canOcclude = false; }
+        private final BlockBehaviour.StatePredicate isRedstoneConductor;
+        { isRedstoneConductor = null; }
+        private final BlockBehaviour.StatePredicate hasPostProcess;
+        { hasPostProcess = null; }
+        private final boolean replaceable;
+        { replaceable = false; }
+        private long blockCollisionBehavior;
 
         /** Paper: createCraftBlockData 가 처음 부를 때 채우는 BlockData 캐시(진짜 필드 — Paper 몸통이 그대로 읽고 쓴다). */
         private org.bukkit.craftbukkit.block.data.CraftBlockData cachedCraftBlockData;
@@ -71,7 +90,7 @@ class BlockBehaviour {
         }
 
         /** Paper 생성자 — {@code BlockState} 의 것 참고. */
-        protected BlockStateBase(Block owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+        protected BlockStateBase(Block owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values,
             com.mojang.serialization.MapCodec<BlockState> propertiesCodec) {
             this(owner, (Map<Property<?>, Comparable<?>>) values, owner.furnaceStateIdOf(values));
         }
@@ -124,13 +143,12 @@ class BlockBehaviour {
         }
 
         /**
-         * 바닐라 {@code BlockStateBase#useItemOn(stack, level, player, hand, hit)}(T-212): 이 상태의 블록이 그 아이템을 받는다(맞은 칸은 hit 의 칸).
+         * 바닐라 {@code BlockStateBase#use(level, player, hand, hit)}: 이 상태의 블록을 그 손으로 누른다(맞은 칸은 hit 의 칸).
          * 지금은 바닐라 생성자로 만든 월드에 없는 플레이어만 된다({@link org.domi.furnace.compat.nms.NmsItemUse}).
          */
-        public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level,
-                                                                   net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
-                                                                   net.minecraft.world.phys.BlockHitResult hit) {
-            return org.domi.furnace.compat.nms.NmsItemUse.useItemOn(furnaceStateId, stack, level, player, hand, hit);
+        public net.minecraft.world.InteractionResult use(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+                                                         net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+            return org.domi.furnace.compat.nms.NmsItemUse.useBlock(furnaceStateId, level, player, hand, hit);
         }
 
         /** 바닐라 isAir: air·cave_air·void_air. */
@@ -179,40 +197,6 @@ class BlockBehaviour {
 
         private byte skylightDown;   // 0 = 아직 모름, 1 = 거짓, 2 = 참(캐시 있는 상태만 — 바닐라 Cache.propagatesSkylightDown)
         private net.minecraft.world.phys.shapes.VoxelShape[] occlusionFaces;   // 캐시 있고 가릴 수 있는 상태만(바닐라 Cache.occlusionShapes)
-
-        /** Paper(Moonrise): {@code cache != null} — 캐시는 동적 모양이 아닌 블록의 상태에만 있다. */
-        public final boolean moonrise$hasCache() { return furnaceCached(); }
-
-        /** Paper(Moonrise) 번호의 섞는 값. */
-        private static final int FURNACE_ID_SALT = 704237939;
-
-        private static int furnaceUniqueId(int n) {
-            return it.unimi.dsi.fastutil.HashCommon.murmurHash3(it.unimi.dsi.fastutil.HashCommon.murmurHash3(n + FURNACE_ID_SALT) + FURNACE_ID_SALT);
-        }
-
-        /** Paper(Moonrise): 상태마다 다른 번호 두 개(면 비교 캐시의 열쇠). 값 자체는 Paper 에서도 상태가 만들어진 순서에 달려 뜻이 없다. */
-        public final int moonrise$uniqueId1() { return furnaceUniqueId(furnaceStateId * 2); }
-
-        public final int moonrise$uniqueId2() { return furnaceUniqueId(furnaceStateId * 2 + 1); }
-
-        /** Paper(Moonrise): 충돌 모양이 한 칸을 다 가리는가(캐시 있는 상태만 참일 수 있다). 바닐라 상태에서는 꽉 찬 모양과 같은 뜻이다(모두 견줌). */
-        public final boolean moonrise$occludesFullBlock() { return furnaceCached() && isCollisionShapeFullBlock(null, null); }
-
-        /**
-         * Paper(Moonrise): 어디서 누가 물어도 같은 충돌 모양. 캐시 없는 상태(모양이 자리에 달렸다)와 액체(위에 선 엔티티를 보고 정한다)는 null —
-         * 바닐라 상태를 모두 물어 확인했다(캐시 있는 26,505개 중 액체 32개만 null, 나머지는 캐시 모양과 같다).
-         */
-        public final net.minecraft.world.phys.shapes.VoxelShape moonrise$getConstantCollisionShape() {
-            return furnaceCached() && !(getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) ? getCollisionShape(null, null) : null;
-        }
-
-        /** Paper(Moonrise): 위 모양이 상자 하나면 그 상자. */
-        public final net.minecraft.world.phys.AABB moonrise$getConstantCollisionAABB() {
-            var s = moonrise$getConstantCollisionShape();
-            if (s == null) return null;
-            double[] b = s.furnaceBoxes();
-            return b.length == 6 ? new net.minecraft.world.phys.AABB(b[0], b[1], b[2], b[3], b[4], b[5]) : null;
-        }
 
         /** 바닐라: 캐시 있으면 빈 세계(EmptyBlockGetter·ZERO)에서 블록에 한 번 물은 값, 없으면 그 칸에 묻는다. */
         public boolean propagatesSkylightDown(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
@@ -350,11 +334,11 @@ class BlockBehaviour {
                     moved ? 1 : 0, 0L, "BlockState#onPlace");
         }
 
-        /** 바닐라 handleNeighborChanged: 이 블록의 neighborChanged 를 직접(갱신기·BlockPhysicsEvent 를 거치지 않는다 — 바닐라와 같다). */
-        public void handleNeighborChanged(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Block sourceBlock,
+        /** 바닐라 neighborChanged: 이 블록의 neighborChanged 를 직접(갱신기·BlockPhysicsEvent 를 거치지 않는다 — 바닐라와 같다). */
+        public void neighborChanged(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Block sourceBlock,
                                           net.minecraft.core.BlockPos sourcePos, boolean moved) {
             org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.NEIGHBOR_CHANGED, furnaceStateId,
-                    sourceBlock.defaultBlockState().furnaceStateId(), moved ? 1 : 0, sourcePos.asLong(), "BlockState#handleNeighborChanged");
+                    sourceBlock.defaultBlockState().furnaceStateId(), moved ? 1 : 0, sourcePos.asLong(), "BlockState#neighborChanged");
         }
 
         /** 바닐라 updateNeighbourShapes(level, pos, flags): 남은 깊이 512. */

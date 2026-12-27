@@ -42,10 +42,10 @@ class ChunkIoPipelineBench {
      */
     @Test
     void readsBehindSaves() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.20.1.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.20.1.txt");
         var biomes = registries.entries("minecraft:worldgen/biome");
-        AnvilChunkCodec codec = new AnvilChunkCodec(blocks, ItemRegistry.load("items/1.21.1.txt"), biomes, biomes.indexOf("minecraft:plains"),
+        AnvilChunkCodec codec = new AnvilChunkCodec(blocks, ItemRegistry.load("items/1.20.1.txt"), biomes, biomes.indexOf("minecraft:plains"),
                 ChunkColumn.MIN_Y, ChunkColumn.SECTION_COUNT);
         NoiseWorldSource source = NoiseWorldSource.overworld(12345L, blocks, registries);
         ChunkSnapshot[] snaps = new ChunkSnapshot[16];
@@ -84,11 +84,11 @@ class ChunkIoPipelineBench {
 
     @Test
     void bench() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.20.1.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.20.1.txt");
         var biomes = registries.entries("minecraft:worldgen/biome");
         int plains = biomes.indexOf("minecraft:plains");
-        AnvilChunkCodec codec = new AnvilChunkCodec(blocks, ItemRegistry.load("items/1.21.1.txt"), biomes, plains,
+        AnvilChunkCodec codec = new AnvilChunkCodec(blocks, ItemRegistry.load("items/1.20.1.txt"), biomes, plains,
                 ChunkColumn.MIN_Y, ChunkColumn.SECTION_COUNT);
         NoiseWorldSource source = NoiseWorldSource.overworld(12345L, blocks, registries);
         int side = Integer.getInteger("furnace.bench.side", 6);

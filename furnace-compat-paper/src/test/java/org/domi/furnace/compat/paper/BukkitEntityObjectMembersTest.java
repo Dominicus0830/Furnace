@@ -28,6 +28,7 @@ class BukkitEntityObjectMembersTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("ObjMem");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         origin = new BlockPos((int) Math.floor(loc.x()), -20, (int) Math.floor(loc.z()));
         server.loadChunk(origin.chunkX(), origin.chunkZ());
@@ -46,7 +47,7 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void tnt() {
-        TNTPrimed tnt = spawn(EntityType.TNT);
+        TNTPrimed tnt = spawn(EntityType.PRIMED_TNT);
         Cow cow = spawn(EntityType.COW);
         Zombie z = spawn(EntityType.ZOMBIE);
         try {
@@ -54,10 +55,6 @@ class BukkitEntityObjectMembersTest {
                 assertEquals(80, tnt.getFuseTicks());
                 tnt.setFuseTicks(33);
                 assertEquals(33, tnt.getFuseTicks());
-                assertEquals(Material.TNT, tnt.getBlockData().getMaterial());
-                tnt.setBlockData(Material.STONE.createBlockData());
-                assertEquals(Material.STONE, tnt.getBlockData().getMaterial());
-                assertThrows(IllegalArgumentException.class, () -> tnt.setBlockData(null));
                 assertNull(tnt.getSource());
                 tnt.setSource(z);
                 assertEquals(z.getUniqueId(), tnt.getSource().getUniqueId());
@@ -72,7 +69,7 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void crystal() {
-        EnderCrystal c = spawn(EntityType.END_CRYSTAL);
+        EnderCrystal c = spawn(EntityType.ENDER_CRYSTAL);
         try {
             owner(() -> {
                 assertTrue(c.isShowingBottom());
@@ -110,7 +107,7 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void eyeOfEnder() {
-        EnderSignal eye = spawn(EntityType.EYE_OF_ENDER);
+        EnderSignal eye = spawn(EntityType.ENDER_SIGNAL);
         try {
             owner(() -> {
                 assertEquals(Material.ENDER_EYE, eye.getItem().getType());
@@ -183,14 +180,14 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void fallingBlock() {
-        FallingBlock fb = spawn(EntityType.FALLING_BLOCK);
+        FallingBlock air = spawn(EntityType.FALLING_BLOCK);
+        FallingBlock fb = owner(() -> world.spawnFallingBlock(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), Material.GRAVEL.createBlockData()));
         try {
             owner(() -> {
-                fb.setBlockData(Material.GRAVEL.createBlockData());
+                assertEquals(Material.AIR, air.getMaterial(), "종류로 소환하면 그 칸의 블록(여기는 공기)이다(Paper CraftRegionAccessor)");
+                air.remove();
                 assertEquals(Material.GRAVEL, fb.getBlockData().getMaterial());
                 assertEquals(Material.GRAVEL, fb.getMaterial());
-                assertEquals(Material.GRAVEL, fb.getBlockState().getType());
-                assertThrows(IllegalArgumentException.class, () -> fb.setBlockData(null));
                 assertTrue(fb.getDropItem());
                 fb.setDropItem(false);
                 assertFalse(fb.getDropItem());

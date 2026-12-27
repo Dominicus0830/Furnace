@@ -12,20 +12,6 @@ import org.junit.jupiter.api.Test;
 class BukkitPlayerCookieApiTest {
 
     @Test
-    void argumentsAreChecked() throws Exception {
-        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
-            TestPlayer a = server.join("Rhea");
-            server.tick(2);
-            Player p = Compat.player(a.player());
-            NamespacedKey key = new NamespacedKey("test", "session");
-            assertEquals("Cookie key cannot be null", assertThrows(IllegalArgumentException.class, () -> p.retrieveCookie(null)).getMessage());
-            assertEquals("Cookie key cannot be null", assertThrows(IllegalArgumentException.class, () -> p.storeCookie(null, new byte[0])).getMessage());
-            assertEquals("Cookie value cannot be null", assertThrows(IllegalArgumentException.class, () -> p.storeCookie(key, null)).getMessage());
-            assertEquals("Cookie value too large, must be smaller than 5120 bytes", assertThrows(IllegalArgumentException.class, () -> p.storeCookie(key, new byte[5121])).getMessage());
-        }
-    }
-
-    @Test
     void expCooldownIsReadAndWritten() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             TestPlayer a = server.join("Rhea");

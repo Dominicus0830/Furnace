@@ -1,12 +1,13 @@
-// 바닐라 HopperBlockEntity(1.21.1): 5칸 용기. 틱마다 쿨다운을 줄이고, 0 이 되면 켜져 있을 때 먼저 바라보는 쪽 용기로 하나 내보내고(ejectItems)
+// 바닐라 HopperBlockEntity(1.20.1): 5칸 용기. 틱마다 쿨다운을 줄이고, 0 이 되면 켜져 있을 때 먼저 바라보는 쪽 용기로 하나 내보내고(ejectItems)
 // 위의 용기·아이템 엔티티에서 하나 빨아들인다(suckInItems). 무엇이든 옮겼으면 쿨다운 8, setChanged(비교기). 빈 깔때기로 넣으면 받는 깔때기에
 // 쿨다운 8(같은 틱에 먼저 돈 깔때기에서 받으면 7). 위에 떨어진 아이템 엔티티는 entityInside 로도 빨아들인다.
 // 용기 찾기(getContainerAt): 블록 엔티티 용기(상자는 겹상자로), 없으면 그 칸 가운데 1×1×1 안의 용기 엔티티 중 레벨 난수로 하나.
-// 면별 규칙(WorldlyContainer): 화로·용광로·훈연기, 양조기, 셜커 상자. 쌓기는 아이템 최대 수량(용기 99 제한은 깔때기 setItem 의 limitSize).
+// 면별 규칙(WorldlyContainer): 화로·용광로·훈연기, 양조기, 셜커 상자. 쌓기는 아이템 최대 수량(깔때기 setItem 은 용기 한도 64 로 자른다).
 // 퇴비통은 WorldlyContainerHolder(칸 상태별 임시 용기), 주크박스·조각된 책장은 칸 규칙이 있는 Container.
 //   용기 엔티티의 전리품 표는 풀지 않는다(바닐라는 칸을 읽을 때 푼다).
 package org.domi.furnace.server.block.entity;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
@@ -29,8 +30,13 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     public static final int MOVE_ITEM_SPEED = 8;
     public static final int HOPPER_CONTAINER_SIZE = 5;
-    /** Hopper.SUCK_AABB = Block.box(0, 11, 0, 16, 32, 16). */
-    public static final AABB SUCK_AABB = new AABB(0.0, 11.0 / 16.0, 0.0, 1.0, 2.0, 1.0);
+    /** Hopper.SUCK = 안쪽 (2,11,2)-(14,16,14) ∪ 위 (0,16,0)-(16,32,16). toAabbs 가 내는 상자 순서 그대로(경계에 걸친 아이템은 두 번 나온다). */
+    public static final List<AABB> SUCK_BOXES = List.of(suckBox(2, 11, 2, 14, 32, 14), suckBox(0, 16, 0, 2, 32, 16), suckBox(2, 16, 0, 16, 32, 2),
+            suckBox(2, 16, 14, 16, 32, 16), suckBox(14, 16, 2, 16, 32, 14));
+
+    private static AABB suckBox(int x0, int y0, int z0, int x1, int y1, int z1) {
+        return new AABB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
+    }
 
     /** 다음 옮기기까지 남은 틱(바닐라 cooldownTime, 기본 -1). */
     public int cooldownTime = -1;
@@ -51,7 +57,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     @Override
     public void load(NbtCompound tag) {
         super.load(tag);
-        cooldownTime = tag.contains("TransferCooldown") ? tag.getIntOr0("TransferCooldown") : -1;
+        cooldownTime = tag.getInt("TransferCooldown");
     }
 
     @Override
@@ -67,8 +73,6 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     @Override public double levelY() { return pos.y() + 0.5; }
 
     @Override public double levelZ() { return pos.z() + 0.5; }
-
-    @Override public boolean isGridAligned() { return true; }
 
     private BlockInv invView;
 
@@ -151,8 +155,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             ItemStack moving = level.gameEvents().inventoryMove(level.dimension(), self, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5,
                     target, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, self.removeItem(i, 1), true);   // 플러그인 InventoryMoveItemEvent
             if (moving == null) {   // 취소: 되돌리고 쉰다(CraftBukkit 처럼 다른 칸은 보지 않는다)
-                self.put(i, s.withCount(count));
-                if (count == 1) self.setItem(i, s);
+                self.setItem(i, s.withCount(count));
                 setCooldown(MOVE_ITEM_SPEED);
                 return false;
             }
@@ -162,8 +165,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving);
                 return true;
             }
-            self.put(i, s.withCount(count));   // 바닐라: 같은 스택의 수를 되돌린다
-            if (count == 1) self.setItem(i, s);
+            int put = moving.count() - rest.count();
+            self.setItem(i, s.withCount(Math.max(count - put, 0)));   // 떼기 전 사본을 되돌려 넣는다. 처리기가 늘린 스택이 일부만 들어갔으면 그만큼 뺀다(Spigot)
+            if (put > 0) return true;
         }
         return false;
     }
@@ -193,33 +197,32 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         return true;
     }
 
-    /**
-     * suckInItems(level, hopper): 위 칸 용기가 있으면 아래 면 칸 순서대로 하나 꺼내 보고, 없으면(격자 깔때기는 위 칸이 꽉 찬 충돌 블록이고
-     * does_not_block_hoppers 가 아닐 때 막힘) 위의 아이템 엔티티를 넣어 본다.
-     */
+    /** suckInItems(level, hopper): 위 칸 용기가 있으면 아래 면 칸 순서대로 하나 꺼내 보고, 없으면 위의 아이템 엔티티를 넣어 본다. */
     public static boolean suckInItems(BlockLevel level, Hopper hopper) {
         Pos above = new Pos((int) Math.floor(hopper.levelX()), (int) Math.floor(hopper.levelY() + 1.0), (int) Math.floor(hopper.levelZ()));   // BlockPos.containing
-        int state = level.getBlockState(above);
         Inv self = hopper.hopperInv(level);
         Inv source = level.gameEvents().hopperSearch(level.dimension(),
                 new Pos((int) Math.floor(hopper.levelX()), (int) Math.floor(hopper.levelY()), (int) Math.floor(hopper.levelZ())), above, true,
-                getContainerAt(level, above, state, hopper.levelX(), hopper.levelY() + 1.0, hopper.levelZ()));
+                getContainerAt(level, above, hopper.levelX(), hopper.levelY() + 1.0, hopper.levelZ()));
         if (source != null) {
+            if (isEmptyContainer(source, Dir.DOWN)) return false;
             for (int slot : getSlots(source, Dir.DOWN)) {
-                if (tryTakeInItemFromSlot(level, hopper, self, source, above, slot, Dir.DOWN)) return true;   // 취소돼도 다음 칸을 본다(CraftBukkit)
+                if (tryTakeInItemFromSlot(level, hopper, self, source, above, slot, Dir.DOWN)) return true;
             }
             return false;
         }
-        boolean blocked = hopper.isGridAligned() && B.isCollisionShapeFullBlock(state) && !B.isTag(state, "minecraft:does_not_block_hoppers");
-        if (!blocked) {
-            for (ItemEntity ie : getItemsAtAndAbove(level, hopper)) {
-                if (addItem(self, ie, hopper.levelX(), hopper.levelY(), hopper.levelZ())) return true;
-            }
+        for (ItemEntity ie : getItemsAtAndAbove(level, hopper)) {
+            if (addItem(self, ie, hopper.levelX(), hopper.levelY(), hopper.levelZ())) return true;
         }
         return false;
     }
 
-    /** 플러그인 InventoryMoveItemEvent 가 취소하면 되돌리고 false(블록 깔때기는 쉰다). */
+    private static boolean isEmptyContainer(Inv c, int dir) {
+        for (int i : getSlots(c, dir)) if (!c.get(i).isEmpty()) return false;
+        return true;
+    }
+
+    /** 옮겼으면 true. 플러그인 InventoryMoveItemEvent 가 취소하면 되돌리고 true(블록 깔때기는 쉰다). */
     private static boolean tryTakeInItemFromSlot(BlockLevel level, Hopper h, Inv hopper, Inv source, Pos sourcePos, int slot, int dir) {
         ItemStack s = source.get(slot);
         if (!s.isEmpty() && canTakeItemFromContainer(hopper, source, s, slot, dir)) {
@@ -227,10 +230,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             ItemStack moving = level.gameEvents().inventoryMove(level.dimension(), source, sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
                     hopper, h.levelX(), h.levelY(), h.levelZ(), source.removeItem(slot, 1), false);
             if (moving == null) {
-                source.put(slot, s.withCount(count));
-                if (count == 1) source.setItem(slot, s);
+                source.setItem(slot, s.withCount(count));
                 if (h instanceof HopperBlockEntity hb) hb.setCooldown(MOVE_ITEM_SPEED);
-                return false;
+                return true;   // Paper hopperPull: 다음 칸은 보지 않는다
             }
             ItemStack rest = addItem(source, hopper, moving, -1);
             if (rest.isEmpty()) {
@@ -239,8 +241,9 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                         h.levelX(), h.levelY(), h.levelZ(), moving);
                 return true;
             }
-            source.put(slot, s.withCount(count));
-            if (count == 1) source.setItem(slot, s);
+            int put = moving.count() - rest.count();
+            source.setItem(slot, s.withCount(Math.max(count - put, 0)));
+            return put > 0;
         }
         return false;
     }
@@ -255,7 +258,6 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         ItemStack rest = addItem(null, container, ie.getItem(), -1);
         if (rest.isEmpty()) {
             all = true;
-            ie.setItem(ItemStack.EMPTY);
             ie.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         } else {
             ie.setItem(rest);
@@ -317,20 +319,23 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
     }
 
     private static boolean canMergeItems(ItemStack a, ItemStack b) {
-        return a.count() <= ItemStackCodecs.maxStackSize(a) && Stacks.isSameItemSameComponents(a, b);
+        return a.count() <= ItemStackCodecs.maxStackSize(a) && Stacks.isSameItemSameTags(a, b);
     }
 
-    /** getItemsAtAndAbove: 빨아들이는 상자(기준 좌표 - 0.5 만큼 옮김) 안의 살아 있는 아이템 엔티티. */
+    /** getItemsAtAndAbove: 빨아들이는 상자들(기준 좌표 - 0.5 만큼 옮김) 안의 살아 있는 아이템 엔티티를 상자 순서대로 잇는다(겹치면 두 번). */
     public static List<ItemEntity> getItemsAtAndAbove(BlockLevel level, Hopper hopper) {
         if (!(level instanceof ChunkLevel cl)) return List.of();
-        AABB box = hopper.suckAabb().move(hopper.levelX() - 0.5, hopper.levelY() - 0.5, hopper.levelZ() - 0.5);
-        return cl.getEntitiesOfClass(ItemEntity.class, box, Entity::isAlive);
+        List<ItemEntity> found = new ArrayList<>();
+        for (AABB box : SUCK_BOXES)
+            found.addAll(cl.getEntitiesOfClass(ItemEntity.class, box.move(hopper.levelX() - 0.5, hopper.levelY() - 0.5, hopper.levelZ() - 0.5), Entity::isAlive));
+        return found;
     }
 
-    /** entityInside: 아이템 엔티티가 빨아들이는 상자에 닿으면 넣어 본다(쿨다운·켜짐 조건은 tryMoveItems 그대로). */
+    /** entityInside: 아이템 엔티티가 빨아들이는 모양에 닿으면 넣어 본다(쿨다운·켜짐 조건은 tryMoveItems 그대로). */
     public void entityInside(BlockLevel level, Entity entity) {
-        if (entity instanceof ItemEntity ie && !ie.getItem().isEmpty()
-                && entity.boundingBox().move(-pos.x(), -pos.y(), -pos.z()).intersects(SUCK_AABB)) {
+        if (!(entity instanceof ItemEntity ie)) return;
+        AABB box = entity.boundingBox().move(-pos.x(), -pos.y(), -pos.z());
+        if (SUCK_BOXES.stream().anyMatch(box::intersects)) {
             Inv self = hopperInv(level);
             tryMoveItems(level, self, ie);
         }
@@ -340,11 +345,11 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
     /** getContainerAt(level, pos): 그 칸의 블록 용기, 없으면 칸 가운데의 용기 엔티티. */
     public static Inv getContainerAt(BlockLevel level, Pos p) {
-        return getContainerAt(level, p, level.getBlockState(p), p.x() + 0.5, p.y() + 0.5, p.z() + 0.5);
+        return getContainerAt(level, p, p.x() + 0.5, p.y() + 0.5, p.z() + 0.5);
     }
 
-    private static Inv getContainerAt(BlockLevel level, Pos p, int state, double x, double y, double z) {
-        Inv c = getBlockContainer(level, p, state);
+    private static Inv getContainerAt(BlockLevel level, Pos p, double x, double y, double z) {
+        Inv c = getBlockContainer(level, p, level.getBlockState(p));
         if (c == null) c = getEntityContainer(level, x, y, z);
         return c;
     }
@@ -408,8 +413,8 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         default boolean canTakeItemThroughFace(int slot, ItemStack s, int dir) { return true; }
 
-        /** Container.getMaxStackSize()(용기 쪽 한도, 기본 99). */
-        default int maxStackSize() { return 99; }
+        /** Container.getMaxStackSize()(용기 쪽 한도, 기본 64). */
+        default int maxStackSize() { return 64; }
 
         /** Container.getMaxStackSize(stack) = min(용기 한도, 아이템 최대 수량). */
         default int maxStackSize(ItemStack s) { return Math.min(maxStackSize(), ItemStackCodecs.maxStackSize(s)); }
@@ -469,14 +474,14 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 b.setItem(i, s, level);
                 return;
             }
-            if (be instanceof CrafterBlockEntity c) c.beforeSetItem(i, level);
             unpack();
             ItemStack old = get(i);
             if (be instanceof HopperBlockEntity) {   // 깔때기 setItem: limitSize, setChanged 없음
-                int max = Math.min(99, ItemStackCodecs.maxStackSize(s));
+                int max = maxStackSize();
                 be.items[i] = s.count() > max ? s.withCount(max) : s;
                 return;
             }
+            if (s.count() > maxStackSize()) s = s.withCount(maxStackSize());
             be.items[i] = s;
             be.onItemSet(i, old, s, level);
             setChanged();
@@ -500,7 +505,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override public Object hopper() { return be instanceof HopperBlockEntity ? be : null; }
 
-        @Override public int maxStackSize() { return be instanceof ChiseledBookShelfBlockEntity ? 1 : 99; }
+        @Override public int maxStackSize() { return be instanceof ChiseledBookShelfBlockEntity ? 1 : 64; }
 
         @Override public Object blockEntity() { return be; }
 
@@ -528,7 +533,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 // 받는 쪽에 빈 칸이 있거나, 같은 아이템이라 합쳐도 최대 수량을 넘지 않는 칸이 있다
                 for (int i = 0; i < target.size(); i++) {
                     ItemStack t = target.get(i);
-                    if (t.isEmpty() || Stacks.isSameItemSameComponents(s, t) && t.count() + s.count() <= ItemStackCodecs.maxStackSize(t)) return true;
+                    if (t.isEmpty() || Stacks.isSameItemSameTags(s, t) && t.count() + s.count() <= ItemStackCodecs.maxStackSize(t)) return true;
                 }
                 return false;
             }
@@ -538,7 +543,6 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         @Override
         public boolean canPlaceItem(int slot, ItemStack s) {
             if (be instanceof ChiseledBookShelfBlockEntity b) return b.canPlaceItem(slot, s);
-            if (be instanceof CrafterBlockEntity c) return c.canPlaceItem(slot, s);
             if (be instanceof FurnaceBlockEntity) {
                 // AbstractFurnaceBlockEntity.canPlaceItem: 결과 칸 불가, 연료 칸은 연료 또는 (연료 칸이 양동이가 아닐 때) 양동이
                 if (slot == 2) return false;
@@ -636,7 +640,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override public String typeKey() { return "minecraft:composter"; }
 
-        @Override public int maxStackSize() { return kind == NONE ? 99 : 1; }
+        @Override public int maxStackSize() { return kind == NONE ? 64 : 1; }
 
         @Override public ItemStack get(int i) { return item; }
 

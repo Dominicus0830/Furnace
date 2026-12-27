@@ -460,30 +460,6 @@ class LandMobTest {
     }
 
     @Test
-    void armadilloRollsUpWhenAttackedAndSaves() {
-        var level = new SkeletonCombatTest.ArenaLevel();
-        level.dayTime = 6000;
-        var a = new Armadillo(level, level.nextEntityId());
-        a.moveTo(0.5, -60, 0.5, 0, 0);
-        a.setOnGround(true);
-        a.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(a.blockPosition()), null);
-        level.addFreshEntity(a);
-        tick(level, 5);
-        var zombie = new Zombie(level, level.nextEntityId());
-        zombie.moveTo(8.5, -60, 0.5, 0, 0);
-        zombie.setNoAi(true);
-        level.addFreshEntity(zombie);
-        assertTrue(a.hurtBy(new Entity.Damage("mob_attack", false, false, false), 1.0F, zombie));
-        tick(level, 20);
-        assertTrue(a.isScared(), "맞으면 몸을 만다");
-        tick(level, 15);
-        assertEquals(Armadillo.ArmadilloState.SCARED, a.getState());
-        var loaded = (Armadillo) Entities.load(level, a.save());
-        assertNotNull(loaded);
-        assertEquals(Armadillo.ArmadilloState.SCARED, loaded.getState());
-    }
-
-    @Test
     void snifferStatesAndSaves() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         var level = new SkeletonCombatTest.ArenaLevel();

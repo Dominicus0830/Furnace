@@ -4,15 +4,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.SignatureState;
 import com.mojang.authlib.exceptions.AuthenticationException;
 import com.mojang.authlib.exceptions.AuthenticationUnavailableException;
 import com.mojang.authlib.minecraft.InsecurePublicKeyException;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import com.mojang.authlib.minecraft.MinecraftProfileTextures;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.yggdrasil.ProfileResult;
 import com.mojang.authlib.yggdrasil.ServicesKeyType;
 import java.net.IDN;
 import java.net.InetAddress;
@@ -34,7 +31,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 바닐라 {@code MinecraftServer#getSessionService}(Services.sessionService): authlib YggdrasilMinecraftSessionService 와 같은 동작을 서버 세션 연결로 한다.
- * 묻기(join·hasJoined·fetchProfile)는 서버 {@code SessionService}(같은 세션 서버 주소·같은 요청), 텍스처 풀기·서명 확인은 authlib 과 같은 규칙
+ * 묻기(join·hasJoined·fillProfileProperties)는 서버 {@code SessionService}(같은 세션 서버 주소·같은 요청), 텍스처 풀기·서명 확인은 authlib 과 같은 규칙
  * (허용 도메인, 프로필 속성 키로 SHA1withRSA). 네트워크 호출은 authlib 처럼 부른 스레드를 막는다.
  */
 public final class NmsSessionService implements MinecraftSessionService {
@@ -48,10 +45,10 @@ public final class NmsSessionService implements MinecraftSessionService {
     static GameProfile profile(ProfileData p) { return Profiles.of(p.id(), p.name(), p.properties()); }
 
     @Override
-    public void joinServer(UUID profileId, String authenticationToken, String serverId) throws AuthenticationException {
+    public void joinServer(GameProfile profile, String authenticationToken, String serverId) throws AuthenticationException {
         String refused;
         try {
-            refused = CompatInternals.get().sessionJoin(profileId, authenticationToken, serverId);
+            refused = CompatInternals.get().sessionJoin(profile.getId(), authenticationToken, serverId);
         } catch (java.io.IOException e) {
             throw new AuthenticationUnavailableException("Cannot contact authentication server", e);
         }
@@ -59,43 +56,38 @@ public final class NmsSessionService implements MinecraftSessionService {
     }
 
     @Override
-    public ProfileResult hasJoinedServer(String profileName, String serverId, InetAddress address) throws AuthenticationUnavailableException {
+    public GameProfile hasJoinedServer(GameProfile user, String serverId, InetAddress address) throws AuthenticationUnavailableException {
         ProfileData p;
         try {
-            p = CompatInternals.get().sessionHasJoined(profileName, serverId, address);
+            p = CompatInternals.get().sessionHasJoined(user.getName(), serverId, address);
         } catch (java.io.IOException e) {
             throw new AuthenticationUnavailableException("Cannot contact authentication server", e);
         }
-        return p == null ? null : new ProfileResult(profile(p));
+        return p == null ? null : profile(p);
     }
 
     @Override
-    public Property getPackedTextures(GameProfile profile) {
+    public Map<MinecraftProfileTexture.Type, MinecraftProfileTexture> getTextures(GameProfile profile, boolean requireSecure) {
         var all = profile.getProperties().get("textures");
-        return all.isEmpty() ? null : all.iterator().next();
-    }
-
-    @Override
-    public MinecraftProfileTextures unpackTextures(Property packedTextures) {
-        String value = packedTextures.value();
-        SignatureState state = signatureState(packedTextures);
+        if (all.isEmpty()) return new HashMap<>();
+        Property packed = all.iterator().next();
+        String value = requireSecure ? getSecurePropertyValue(packed) : packed.getValue();
         Map<MinecraftProfileTexture.Type, MinecraftProfileTexture> textures;
         try {
             JsonObject payload = JsonParser.parseString(new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8)).getAsJsonObject();
             textures = textures(payload);
         } catch (RuntimeException e) {   // authlib: JsonParseException·IllegalArgumentException(잘못된 Base64)
             LOGGER.error("Could not decode textures payload", e);
-            return MinecraftProfileTextures.EMPTY;
+            return new HashMap<>();
         }
-        if (textures == null || textures.isEmpty()) return MinecraftProfileTextures.EMPTY;
+        if (textures == null) return new HashMap<>();
         for (MinecraftProfileTexture t : textures.values()) {
             if (!isAllowedTextureDomain(t.getUrl())) {
                 LOGGER.error("Textures payload contains blocked domain: {}", t.getUrl());
-                return MinecraftProfileTextures.EMPTY;
+                return new HashMap<>();
             }
         }
-        return new MinecraftProfileTextures(textures.get(MinecraftProfileTexture.Type.SKIN), textures.get(MinecraftProfileTexture.Type.CAPE),
-                textures.get(MinecraftProfileTexture.Type.ELYTRA), state);
+        return textures;
     }
 
     /** MinecraftTexturesPayload.textures: 종류 이름 → {url, metadata}. 모르는 종류는 Gson 열거형처럼 버린다. */
@@ -143,25 +135,30 @@ public final class NmsSessionService implements MinecraftSessionService {
         return false;
     }
 
+    /** authlib: UUID 로 세션 서버에 물어 속성을 채운다. 이름과 스킨이 다 있거나(Paper) 못 찾으면 받은 프로필 그대로. */
     @Override
-    public ProfileResult fetchProfile(UUID profileId, boolean requireSecure) {
-        ProfileData p = CompatInternals.get().sessionFetchProfile(profileId, requireSecure);
-        return p == null ? null : new ProfileResult(profile(p));
+    public GameProfile fillProfileProperties(GameProfile profile, boolean requireSecure) {
+        if (profile.getId() == null) return profile;
+        ProfileData known = new ProfileData(profile.getId(), profile.getName() == null ? "" : profile.getName(), Profiles.properties(profile));
+        ProfileData p = CompatInternals.get().sessionFillProfile(known, requireSecure);
+        if (p == null || p.equals(known)) return profile;
+        GameProfile out = profile(p);
+        // authlib: 받은 속성은 넘겨받은 프로필에도 더한다
+        for (Property x : out.getProperties().values()) profile.getProperties().put(x.getName(), x);
+        return out;
     }
 
+    /** authlib: 서명이 없거나 프로필 속성 키 어느 것도 맞지 않으면 던진다. */
     @Override
     public String getSecurePropertyValue(Property property) throws InsecurePublicKeyException {
-        return switch (signatureState(property)) {
-            case UNSIGNED -> throw new InsecurePublicKeyException.MissingException("Missing signature from \"" + property.name() + "\"");
-            case INVALID -> throw new InsecurePublicKeyException.InvalidException("Property \"" + property.name() + "\" has been tampered with (signature invalid)");
-            case SIGNED -> property.value();
-        };
-    }
-
-    /** authlib getPropertySignatureState: 서명이 없으면 UNSIGNED, 프로필 속성 키 어느 것도 맞지 않으면 INVALID. */
-    private static SignatureState signatureState(Property p) {
-        if (!p.hasSignature()) return SignatureState.UNSIGNED;
-        return NmsServicesKeySet.INSTANCE.keys(ServicesKeyType.PROFILE_PROPERTY).stream().noneMatch(k -> k.validateProperty(p))
-                ? SignatureState.INVALID : SignatureState.SIGNED;
+        if (!property.hasSignature()) {
+            LOGGER.error("Signature is missing from Property {}", property.getName());
+            throw new InsecurePublicKeyException.MissingException();
+        }
+        if (NmsServicesKeySet.INSTANCE.keys(ServicesKeyType.PROFILE_PROPERTY).stream().noneMatch(k -> k.validateProperty(property))) {
+            LOGGER.error("Property {} has been tampered with (signature invalid)", property.getName());
+            throw new InsecurePublicKeyException.InvalidException("Property has been tampered with (signature invalid)");
+        }
+        return property.getValue();
     }
 }

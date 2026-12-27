@@ -83,7 +83,6 @@ class BukkitAreaEffectCloudTest {
         AreaEffectCloud c = assertInstanceOf(AreaEffectCloud.class, e);
         try {
             owner(() -> {
-                assertNull(c.getBasePotionType());
                 assertEquals(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER), c.getBasePotionData());
                 assertFalse(c.hasCustomEffects());
                 var speed = new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 1);
@@ -92,14 +91,11 @@ class BukkitAreaEffectCloudTest {
                 assertTrue(c.addCustomEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 50, 0), true));
                 assertEquals(50, c.getCustomEffects().get(0).getDuration());
                 assertTrue(c.hasCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
-                assertFalse(c.removeCustomEffect(org.bukkit.potion.PotionEffectType.SLOWNESS));
+                assertFalse(c.removeCustomEffect(org.bukkit.potion.PotionEffectType.SLOW));
                 assertTrue(c.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 assertFalse(c.hasCustomEffects());
-                c.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SWIFTNESS, false, true));
-                assertEquals(org.bukkit.potion.PotionType.STRONG_SWIFTNESS, c.getBasePotionType());
+                c.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SPEED, false, true));
                 assertTrue(c.getBasePotionData().isUpgraded());
-                c.setBasePotionType(null);
-                assertNull(c.getBasePotionType());
                 c.setColor(org.bukkit.Color.fromRGB(0x123456));
                 assertEquals(org.bukkit.Color.fromRGB(0x123456), c.getColor());
                 c.addCustomEffect(speed, true);
@@ -118,12 +114,12 @@ class BukkitAreaEffectCloudTest {
         AreaEffectCloud c = assertInstanceOf(AreaEffectCloud.class, e);
         try {
             owner(() -> {
-                assertEquals(org.bukkit.Particle.ENTITY_EFFECT, c.getParticle());
+                assertEquals(org.bukkit.Particle.SPELL_MOB, c.getParticle());
                 c.setParticle(org.bukkit.Particle.FLAME);
                 assertEquals(org.bukkit.Particle.FLAME, c.getParticle());
-                c.setParticle(org.bukkit.Particle.DUST, new org.bukkit.Particle.DustOptions(org.bukkit.Color.RED, 2.0F));
-                assertEquals(org.bukkit.Particle.DUST, c.getParticle());
-                assertThrows(IllegalArgumentException.class, () -> c.setParticle(org.bukkit.Particle.DUST, null));
+                c.setParticle(org.bukkit.Particle.REDSTONE, new org.bukkit.Particle.DustOptions(org.bukkit.Color.RED, 2.0F));
+                assertEquals(org.bukkit.Particle.REDSTONE, c.getParticle());
+                assertThrows(IllegalArgumentException.class, () -> c.setParticle(org.bukkit.Particle.REDSTONE, null));
                 assertNull(c.getOwnerUniqueId());
                 assertNull(c.getSource());
                 var id = java.util.UUID.randomUUID();

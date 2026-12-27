@@ -2,6 +2,7 @@
 // Paper dropResources(…, dropExperience=false) 는 경험치도 난수도 쓰지 않는지.
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,7 +38,7 @@ class BlockExperienceDropTest {
     static ItemStack stack(String name) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), 1); }
 
     static ItemStack silk(String name) {
-        return ItemTools.with(stack(name), "minecraft:enchantments", Map.of("levels", Map.of("minecraft:silk_touch", 1)));
+        return EnchantTools.enchant(stack(name), "minecraft:silk_touch", 1);
     }
 
     /** 같은 칸에 놓고 dropResources 를 n 번 — 기록된 경험치 목록. */
@@ -89,12 +90,11 @@ class BlockExperienceDropTest {
     }
 
     @Test
-    void silkTouchGivesNothingButStillDrawsSample() {
+    void silkTouchGivesNothingAndDrawsNothing() {
         Lvl level = new Lvl();
         assertEquals(List.of(), drop("diamond_ore", silk("iron_pickaxe"), true, 5, level));
         var r = new LegacyRandomSource(SEED);
-        for (int i = 0; i < 5; i++) r.nextInt(5);
-        assertEquals(r.nextInt(), level.rnd.nextInt(), "바닐라는 표본을 뽑은 뒤 섬세한 손길로 0 — 난수는 소비된다");
+        assertEquals(r.nextInt(), level.rnd.nextInt(), "1.20.1 은 섬세한 손길이면 표본을 뽑지 않는다");
     }
 
     @Test

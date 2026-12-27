@@ -42,27 +42,6 @@ class VanillaReachAndMobParityTest {
     }
 
     @Test
-    void creativeAddsReachAndSurvivalRemovesIt() {
-        Player p = player(new EmbeddedChannel());
-        p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
-        p.syncAttributes();
-        assertEquals(5.0, p.blockInteractionRange());
-        assertEquals(5.0, p.entityInteractionRange());
-        var saved = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        p.saveAttributes(saved);
-        assertFalse(saved.toString().contains("creative_mode"), "저장하지 않는 수정자");
-
-        AABB far = new AABB(p.x() + 5.5, p.y(), p.z(), p.x() + 6.5, p.y() + 2, p.z() + 1);
-        assertTrue(p.canInteractWithEntity(far, 1.0), "크리에이티브 5 + 1");
-        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
-        p.syncAttributes();
-        assertEquals(4.5, p.blockInteractionRange());
-        assertEquals(3.0, p.entityInteractionRange());
-        assertFalse(p.canInteractWithEntity(far, 1.0), "서바이벌 3 + 1");
-        assertNotNull(p.attributes().get(Attribute.BLOCK_INTERACTION_RANGE));
-    }
-
-    @Test
     void difficultyChangeTellsPlayersInThatWorld(@TempDir Path tmp) {
         var sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         try {
@@ -138,11 +117,11 @@ class VanillaReachAndMobParityTest {
     }
 
     @Test
-    void offerSavesOnlyNonDefaultFieldsAndReadsBack() {
+    void offerSavesEveryFieldAndReadsBack() {
         var plain = new MerchantOffer(new ItemCost("minecraft:emerald", 1), Optional.empty(), new ItemStack(ItemContext.id("minecraft:item", "minecraft:apple"), 1),
                 0, 4, true, 0, 0, 0.0F, 1);
         var saved = Villager.writeOffer(plain);
-        assertEquals(java.util.Set.of("buy", "sell"), saved.tags().keySet());
+        assertEquals(java.util.Set.of("buy", "sell", "buyB", "uses", "maxUses", "rewardExp", "xp", "priceMultiplier", "specialPrice", "demand", "Paper.IgnoreDiscounts"), saved.tags().keySet());
         var back = Villager.readOffer(saved);
         assertEquals(4, back.maxUses());
         assertEquals(1, back.xp());

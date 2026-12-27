@@ -20,20 +20,11 @@ class EntityArgument {
 
     @Override
     public EntitySelector parse(StringReader reader) throws CommandSyntaxException {
-        return this.parse(reader, true);
+        return this.parse(reader, false);
     }
 
-    @Override
-    public <S> EntitySelector parse(StringReader reader, S source) throws CommandSyntaxException {
-        return this.parse(reader, org.domi.furnace.compat.nms.NmsSelectors.allowSelectors(source));
-    }
-
-    private EntitySelector parse(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {
-        return this.parse(reader, allowSelectors, false);
-    }
-
-    /** Paper: 선택자 허락은 allowSelectors 만 보고, 권한 넘기기면 실행 때 선택자 권한을 다시 보지 않는다(usesSelector 거짓). */
-    public EntitySelector parse(StringReader reader, boolean allowSelectors, boolean overridePermissions) throws CommandSyntaxException {
-        return org.domi.furnace.compat.nms.NmsSelectors.parse(reader, this.single, this.playersOnly, allowSelectors, overridePermissions);
+    /** Paper: 권한 넘기기면 실행 때 선택자 권한을 다시 보지 않는다(usesSelector 거짓). */
+    public EntitySelector parse(StringReader reader, boolean overridePermissions) throws CommandSyntaxException {
+        return org.domi.furnace.compat.nms.NmsSelectors.parse(reader, this.single, this.playersOnly, true, overridePermissions);
     }
 }

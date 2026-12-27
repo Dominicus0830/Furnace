@@ -46,6 +46,7 @@ class EntityHotReadsTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Hot");
         server.tick(3);
+        server.awaitPlayersTicking();
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
         player = Compat.player(tp.player());
@@ -74,7 +75,6 @@ class EntityHotReadsTest {
     }
 
     // 옛 구현(커밋 전 CraftEntity)
-    static EntityType oldType(String key) { return EntityType.fromKey(key); }
 
     static String oldName(String type) {
         String path = type.substring(type.indexOf(':') + 1);
@@ -92,9 +92,8 @@ class EntityHotReadsTest {
         int n = 0;
         for (EntityType t : EntityType.values()) {
             if (t == EntityType.UNKNOWN) continue;
-            String key = "minecraft:" + t.name().toLowerCase(Locale.ROOT);
+            String key = t.getKey().toString();   // 1.20.1: DROPPED_ITEM 의 키는 minecraft:item
             CraftEntity e = fake(key);
-            assertSame(oldType(key), e.getType(), key);
             assertSame(t, e.getType(), key);
             assertSame(e.getType(), e.getType(), "두 번째 호출도 같은 값");
             assertEquals(oldName(key), e.getName(), key);

@@ -73,7 +73,17 @@ public final class Runner {
         Preparer.deleteTree(classes);
         Files.createDirectories(src);
         Files.createDirectories(classes);
+        // 도구가 실행 중에 읽는 표(ExportReports 의 블록 종류). 클래스와 나란히 두어 첫 기동에서도 읽힌다
+        Path data = classes.resolve("furnacetools/block-kinds.txt");
+        Files.createDirectories(data.getParent());
+        try (InputStream in = Runner.class.getResourceAsStream("/exporters/furnacetools/block-kinds.txt")) {
+            Files.copy(in, data);
+        }
         String vanillaError = compileOne("Vanilla", src, logs);
+        if (vanillaError == null) {   // 엔티티를 만드는 도구들의 공용 도우미. 깨지면 그것을 쓰는 도구만 실패한다
+            String labError = compileOne("EntityLab", src, logs);
+            if (labError != null) System.out.println("공용 도우미 EntityLab 컴파일 실패 — " + labError);
+        }
         for (Tool t : tools) {
             String simple = t.entry().substring("furnacetools.".length());
             String err = vanillaError != null ? "공용 도우미 Vanilla 컴파일 실패 — " + vanillaError : compileOne(simple, src, logs);

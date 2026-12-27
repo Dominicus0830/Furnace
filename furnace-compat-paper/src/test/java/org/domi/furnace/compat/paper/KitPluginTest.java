@@ -29,7 +29,7 @@ class KitPluginTest {
                 name: Kit
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.KitPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, KitPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             var tp = server.join("Dana");
@@ -44,7 +44,7 @@ class KitPluginTest {
             var meta = sword.getItemMeta();
             assertEquals("§6Kit Sword", meta.getDisplayName());
             assertEquals(java.util.List.of("§7first", "§7second"), meta.getLore());
-            assertEquals(3, meta.getEnchantLevel(Enchantment.SHARPNESS));
+            assertEquals(3, meta.getEnchantLevel(Enchantment.DAMAGE_ALL));
             assertEquals("starter", meta.getPersistentDataContainer().get(new org.bukkit.NamespacedKey("kit", "kit"), PersistentDataType.STRING));
             assertEquals(5, server.onRegion(pos, () -> inv.getItem(1)).getAmount());
             assertTrue(KitPlugin.LOG.get(0).startsWith("main=") || true);

@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** TRIDENT 의 감싸개(Paper CraftTrident 이름·상위). */
-public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftAbstractArrow implements org.bukkit.entity.Trident {
+public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftArrow implements org.bukkit.entity.Trident {
 
     public CraftTrident(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
@@ -22,4 +22,13 @@ public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftAbstractArr
     @Override public boolean hasDealtDamage() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::tridentDealtDamage, false, "Trident#hasDealtDamage"); }
 
     @Override public void setHasDealtDamage(boolean hasDealtDamage) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setTridentDealtDamage(hasDealtDamage), "Trident#setHasDealtDamage"); }
+
+    @Override
+    public org.bukkit.inventory.ItemStack getItem() { return getItemStack().clone(); }
+
+    @Override
+    public void setItem(org.bukkit.inventory.ItemStack item) {
+        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.ProjectileState.class, s -> s.setTridentItem(f), "Trident#setItem");
+    }
 }

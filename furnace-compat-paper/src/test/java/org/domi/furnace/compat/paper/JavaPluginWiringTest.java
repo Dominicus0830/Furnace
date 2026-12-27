@@ -53,7 +53,7 @@ class JavaPluginWiringTest {
             name: Wiring
             version: '1'
             main: wiring.WiringPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             commands:
               wire:
                 description: Wire things
@@ -142,6 +142,9 @@ class JavaPluginWiringTest {
             assertSame(p, WiringProbe.providingForUtil, "플러그인 jar 의 다른 클래스에서 getProvidingPlugin");
             assertSame(p, WiringProbe.selfByClass, "getPlugin(Class)");
             assertSame(p, JavaPlugin.getProvidingPlugin(p.getClass()));
+            assertSame(p, co.aikar.timings.TimingsManager.getPluginByClassloader(p.getClass()));
+            assertNull(co.aikar.timings.TimingsManager.getPluginByClassloader(String.class));
+            assertNull(co.aikar.timings.TimingsManager.getPluginByClassloader(null));
             assertThrows(IllegalArgumentException.class, () -> JavaPlugin.getProvidingPlugin(String.class), "플러그인 클래스로더가 올린 클래스가 아니면");
             assertThrows(IllegalArgumentException.class, () -> JavaPlugin.getPlugin(null));
             assertSame(p, Bukkit.getPluginManager().getPlugin("Wiring"));
@@ -475,7 +478,7 @@ class JavaPluginWiringTest {
 
     @Test
     void aPluginWhoseConstructorThrowsLeavesNoLoaderBinding() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("broken.jar"), "name: Broken\nversion: '1'\nmain: broken.Main\napi-version: '1.21'\n", Map.of("broken.Main", """
+        Path jar = JarCompiler.jar(tmp.resolve("broken.jar"), "name: Broken\nversion: '1'\nmain: broken.Main\napi-version: '1.20'\n", Map.of("broken.Main", """
                 package broken;
                 import org.domi.furnace.compat.paper.fixtures.WiringProbe;
                 public final class Main extends org.bukkit.plugin.java.JavaPlugin {

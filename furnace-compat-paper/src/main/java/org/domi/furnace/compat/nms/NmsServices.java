@@ -15,6 +15,8 @@ final class NmsServices {
 
     private NmsServices() {}
 
+    static com.mojang.authlib.minecraft.MinecraftSessionService session() { return NmsSessionService.INSTANCE; }
+
     static Services create(MinecraftServer self) {
         if (!Profiles.available()) {
             throw new IllegalStateException("MinecraftServer.services needs Mojang authlib, which is loaded only for plugins that reference it");

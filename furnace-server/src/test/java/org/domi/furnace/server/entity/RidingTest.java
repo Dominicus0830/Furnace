@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.SetPassengers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -74,19 +75,19 @@ class RidingTest {
         Zombie z = zombie(level);
         z.startRiding(c);
         c.positionRider(z);
-        // 닭 승객점 (0, 0.7, -0.1) − 좀비 탈것점 (0, 0.7, 0)
+        // 닭: 몸 가운데 높이(0.35) + 좀비 getMyRidingOffset(-0.45), 몸 방향 뒤로 0.1
         assertEquals(0.5, z.x(), 1e-6);
-        assertEquals(-60.0, z.y(), 1e-6);
+        assertEquals(-60 + 0.35 - 0.45, z.y(), 1e-6);
         assertEquals(0.4, z.z(), 1e-6);
-        // 아기 좀비: 탈것점 0.5 배, 닭이 90 도 돌면 승객점도 돈다(x = +0.1)
+        // 아기 좀비: getMyRidingOffset 0, 닭의 몸이 90 도 돌면 승객 자리도 돈다(x = +0.1)
         Zombie baby = zombie(level);
         baby.setBaby(true);
         z.stopRiding();
         assertTrue(baby.startRiding(c, true));
-        c.setYRot(90.0F);
+        c.yBodyRot = 90.0F;
         c.positionRider(baby);
         assertEquals(0.6, baby.x(), 1e-6);
-        assertEquals(-60 + 0.7 - 0.35, baby.y(), 1e-6);
+        assertEquals(-60 + 0.35, baby.y(), 1e-6);
         assertEquals(0.5, baby.z(), 1e-6);
     }
 
@@ -101,7 +102,7 @@ class RidingTest {
         int zombieTicks = z.tickCount;
         level.tickEntities(k -> true);
         assertEquals(zombieTicks + 1, z.tickCount, "승객은 탈것이 한 번만 틱한다");
-        assertEquals(c.y(), z.y(), 1e-6);
+        assertEquals(c.y() + 0.35 - 0.45, z.y(), 1e-6);
         assertEquals(c.z() - 0.1, z.z(), 1e-6);
         c.discard();
         assertNull(z.vehicle(), "탈것이 사라지면 내린다");
@@ -141,7 +142,7 @@ class RidingTest {
         assertEquals(5, Types.readVarInt(b));
         assertEquals(129, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x5F, SetPassengers.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_PASSENGERS, SetPassengers.ID);
         ByteBuf m = Unpooled.buffer();
         new org.domi.furnace.server.net.protocol.play.MoveVehicle(1.5, 2.5, 3.5, 90.0F, -10.0F).write(m);
         assertEquals(1.5, m.readDouble());
@@ -149,7 +150,7 @@ class RidingTest {
         assertEquals(3.5, m.readDouble());
         assertEquals(90.0F, m.readFloat());
         assertEquals(-10.0F, m.readFloat());
-        assertEquals(0x31, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
     }
 
     /** 채널에 쌓인 패킷 (id, 내용) 들. */
@@ -187,7 +188,6 @@ class RidingTest {
         var tracker = new EntityTracker(c, 160);
         EntityTracker.Viewers v = new EntityTracker.Viewers() {
             @Override public int viewDistance(Player p) { return 10; }
-            @Override public boolean chunkTracked(Player p, int cx, int cz) { return true; }
         };
         tracker.updatePlayer(viewer, v);
         assertArrayEquals(new int[] {z.id()}, passengersPacket(drain(ch), c.id()), "보기 시작할 때 승객 목록");
@@ -227,7 +227,7 @@ class RidingTest {
         assertEquals(List.of(p, z), c.passengers(), "플레이어는 맨 앞(조종자)");
         assertSame(p, c.getControllingPassenger());
         c.positionRider(p);
-        assertEquals(-60 + 0.7 - 0.6, p.y(), 1e-6, "플레이어 탈것점 (0, 0.6, 0)");
+        assertEquals(-60 + 0.35 - 0.35, p.y(), 1e-6, "플레이어 getMyRidingOffset -0.35");
         // 탄 동안 발행된 위치는 회전만 반영
         double y = p.y();
         p.publishPosition(100, 100, 100, 45.0F, 10.0F, false);
@@ -272,7 +272,7 @@ class RidingTest {
         assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 20.0, -60, 0.5, 0.0F, 0.0F), "틱 시작점에서 10 블록 넘게");
         var sent = drain(ch);
         assertEquals(1, sent.size());
-        assertEquals(0x31, Types.readVarInt(sent.get(0)));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, Types.readVarInt(sent.get(0)));
         assertEquals(1.0, sent.get(0).readDouble(), 1e-9, "지금 탈것 위치로 되돌린다");
         assertTrue(VehicleMoves.invalid(Double.NaN, 0, 0, 0, 0));
     }
@@ -347,7 +347,7 @@ class RidingTest {
         return p;
     }
 
-    /** 플레이어 위 승객 자리: 자세의 몸 높이 × 크기 속성 − 승객의 탈것 부착점. 고리·자기 자신은 거절. */
+    /** 플레이어 위 승객 자리: 자세의 몸 높이 × 0.75 + 승객의 getMyRidingOffset. 고리·자기 자신은 거절. */
     @Test
     void passengerOnPlayerSitsOnTopOfTheCurrentPose() {
         var level = new BlockPlacementTest.TestLevel();
@@ -360,10 +360,10 @@ class RidingTest {
         assertNull(z.save(), "플레이어 위의 것은 청크에 저장하지 않는다(바닐라: 승객은 탈것이 저장)");
         p.positionRider(z);
         assertEquals(0.5, z.x(), 1e-9);
-        assertEquals(-60 + 1.8 - 0.7, z.y(), 1e-6);
+        assertEquals(-60 + 1.8 * 0.75 - 0.45, z.y(), 1e-6);
         p.sneaking(true);
         p.positionRider(z);
-        assertEquals(-60 + 1.5 - 0.7, z.y(), 1e-6, "웅크리면 낮아진다");
+        assertEquals(-60 + 1.5 * 0.75 - 0.45, z.y(), 1e-6, "웅크리면 낮아진다");
         p.sneaking(false);
         Player top = player(level, 911, new ConcurrentEmbeddedChannel());
         assertTrue(top.startRiding(z, true));
@@ -389,6 +389,28 @@ class RidingTest {
         var sent = drain(ch);
         assertEquals(1, count(sent, org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 912));
         assertNull(passengersPacket(sent, 912), "빈 목록은 틱 끝에 region 이 모두에게 보낸다");
+    }
+
+    /** LivingEntity.sendEffectToPassengers: 몹의 효과는 탄 사람에게만 간다 — 탈 때·걸릴 때·지워질 때·내릴 때. */
+    @Test
+    void mobEffectsGoOnlyToItsPassengers() {
+        var level = new BlockPlacementTest.TestLevel();
+        var ch = new ConcurrentEmbeddedChannel();
+        Player rider = player(level, 913, ch);
+        rider.teleporter(t -> {});
+        var cow = new Cow(level, 914);
+        cow.setPos(0.5, -60, 0.5);
+        level.addFreshEntity(cow);
+        cow.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SPEED, 200, 1));
+        assertEquals(0, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 914), "타지 않은 사람은 모른다");
+        assertTrue(rider.startRiding(cow, true));
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 914));
+        cow.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.STRENGTH, 200, 0));
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.UpdateMobEffect.ID, 914));
+        cow.removeEffect(org.domi.furnace.server.effect.MobEffect.STRENGTH);
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 914));
+        rider.stopRiding();
+        assertEquals(1, count(drain(ch), org.domi.furnace.server.net.protocol.play.RemoveMobEffect.ID, 914), "남은 신속");
     }
 
     private static int count(List<ByteBuf> packets, int id, int entity) {

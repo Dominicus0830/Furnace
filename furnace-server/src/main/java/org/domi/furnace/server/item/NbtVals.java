@@ -86,15 +86,16 @@ public final class NbtVals {
 
     // ------------------------------------------------------------------ 네트워크 NBT
 
-    /** 네트워크 NBT 크기 상한(바닐라 ByteBufCodecs.COMPOUND_TAG 의 NbtAccounter 2 MiB) — 깊이 512. */
+    /** 네트워크 NBT 크기 상한(바닐라 FriendlyByteBuf.readNbt 의 NbtAccounter 2 MiB) — 깊이 512. */
     public static final long NETWORK_QUOTA = 2_097_152L;
     private static final int MAX_DEPTH = 512;
 
-    /** 이름 없는 루트 태그 읽기(종류 바이트 + 내용). TAG_END 면 null. */
+    /** 네트워크 태그 읽기(종류 바이트 + 이름(버림) + 내용 — 1.20.1 은 루트에 빈 이름이 붙는다). TAG_END 면 null. */
     public static Object readNetwork(ByteBuf buf) {
         byte type = buf.readByte();
         if (type == NbtIo.TAG_END) return null;
-        long[] quota = {NETWORK_QUOTA - 8};
+        buf.skipBytes(buf.readUnsignedShort());   // StringTag.skipString — 이름은 한도에 세지 않는다
+        long[] quota = {NETWORK_QUOTA};
         return readPayload(buf, type, quota, 0);
     }
 
@@ -116,7 +117,7 @@ public final class NbtVals {
     }
 
     private static Object readPayload(ByteBuf in, byte type, long[] q, int depth) {
-        if (depth > MAX_DEPTH) throw new CodecException("Tried to read NBT tag with too high complexity, depth > 512");
+        if (depth > MAX_DEPTH && (type == NbtIo.TAG_COMPOUND || type == NbtIo.TAG_LIST)) throw new CodecException("Tried to read NBT tag with too high complexity, depth > 512");
         switch (type) {
             case NbtIo.TAG_BYTE -> { account(q, 9); return in.readByte(); }
             case NbtIo.TAG_SHORT -> { account(q, 10); return in.readShort(); }
@@ -176,11 +177,12 @@ public final class NbtVals {
         }
     }
 
-    /** 이름 없는 루트 태그 쓰기. null 이면 TAG_END. */
+    /** 네트워크 태그 쓰기(빈 이름이 붙은 루트). null 이면 TAG_END. */
     public static void writeNetwork(ByteBuf buf, Object tag) {
         if (tag == null) { buf.writeByte(NbtIo.TAG_END); return; }
         byte t = typeOf(tag);
         buf.writeByte(t);
+        buf.writeShort(0);
         writePayload(buf, t, tag);
     }
 
@@ -193,7 +195,7 @@ public final class NbtVals {
             case NbtIo.TAG_FLOAT -> buf.writeFloat((Float) v);
             case NbtIo.TAG_DOUBLE -> buf.writeDouble((Double) v);
             case NbtIo.TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; buf.writeInt(a.length); buf.writeBytes(a); }
-            case NbtIo.TAG_STRING -> writeUtf(buf, (String) v);
+            case NbtIo.TAG_STRING -> writeUtf(buf, NbtIo.writable((String) v));
             case NbtIo.TAG_LIST -> {
                 NbtList l = (NbtList) v;
                 buf.writeByte(l.size() == 0 ? NbtIo.TAG_END : l.elementType());
@@ -219,12 +221,8 @@ public final class NbtVals {
     }
 
     /** DataOutput.writeUTF 와 같은 수정 UTF-8. */
-    static void writeUtf(ByteBuf buf, String s) {
-        int len = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            len += c >= 1 && c <= 0x7f ? 1 : c <= 0x7ff ? 2 : 3;
-        }
+    public static void writeUtf(ByteBuf buf, String s) {
+        int len = NbtIo.utfLength(s);
         if (len > 65535) throw new CodecException("NBT string too long: " + len);
         buf.writeShort(len);
         for (int i = 0; i < s.length(); i++) {
@@ -254,6 +252,4 @@ public final class NbtVals {
         return r;
     }
 
-    /** 표준 UTF-8 로 바이트 길이(문자열 상한 검사용). */
-    static int utf8Length(String s) { return s.getBytes(StandardCharsets.UTF_8).length; }
 }

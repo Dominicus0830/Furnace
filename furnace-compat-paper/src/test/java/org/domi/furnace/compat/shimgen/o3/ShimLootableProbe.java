@@ -65,8 +65,9 @@ public final class ShimLootableProbe {
         w.getBlockAt(3, 120, 3).setType(Material.CHEST);
         ServerLevel level = ((CraftWorld) w).getHandle();
         var chest = level.getBlockEntity(new BlockPos(3, 120, 3));
-        Object data = call(chest, "lootableData");
-        check(out, "same view each time", true, data == call(chest, "lootableData"));
+        // 1.20.1 Paper 는 lootableData 가 필드다(메서드 없음) — 필드 리다이렉트가 주는 보기를 바로 받고, Paper 몸통(trySaveLootTable)이 같은 값을 쓰는지 본다
+        Object data = org.domi.furnace.compat.nms.gen.FieldRedirects.get$RandomizableContainerBlockEntity$lootableData((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) chest);
+        check(out, "same view each time", true, data == org.domi.furnace.compat.nms.gen.FieldRedirects.get$RandomizableContainerBlockEntity$lootableData((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) chest));
         check(out, "nextRefill start", -1L, call(data, "getNextRefill"));
         check(out, "setNextRefill returns previous", -1L, call(data, "setNextRefill", 12345L));
         check(out, "nextRefill set", 12345L, call(data, "getNextRefill"));
@@ -79,6 +80,9 @@ public final class ShimLootableProbe {
         call(data, "saveNbt", saved);
         check(out, "saved nextRefill", 12345L, saved.getCompound("Paper.LootableData").getLong("nextRefill"));
         check(out, "saved looted list", 1, saved.getCompound("Paper.LootableData").getList("lootedPlayers", 10).size());
+        CompoundTag byBody = new CompoundTag();
+        call(chest, "trySaveLootTable", byBody);
+        check(out, "paper body saves the same record", 12345L, byBody.getCompound("Paper.LootableData").getLong("nextRefill"));
         // loadNbt 는 있는 칸만 덮어쓴다
         CompoundTag in = new CompoundTag();
         CompoundTag root = new CompoundTag();
@@ -90,9 +94,9 @@ public final class ShimLootableProbe {
         check(out, "load overwrote numRefills", 4, after.getCompound("Paper.LootableData").getInt("numRefills"));
         check(out, "load kept nextRefill", 12345L, call(data, "getNextRefill"));
         // 상자 수레(엔티티): 같은 보기가 서버 수레의 기록에 묶인다
-        var cart = w.spawnEntity(new org.bukkit.Location(w, 5.5, 120, 5.5), org.bukkit.entity.EntityType.CHEST_MINECART);
-        Object cartData = call(((org.bukkit.craftbukkit.entity.CraftEntity) cart).getHandle(), "lootableData");
-        check(out, "cart view same", true, cartData == call(((org.bukkit.craftbukkit.entity.CraftEntity) cart).getHandle(), "lootableData"));
+        var cart = w.spawnEntity(new org.bukkit.Location(w, 5.5, 120, 5.5), org.bukkit.entity.EntityType.MINECART_CHEST);
+        Object cartData = call(((org.bukkit.craftbukkit.entity.CraftEntity) cart).getHandle(), "getLootableData");
+        check(out, "cart view same", true, cartData == call(((org.bukkit.craftbukkit.entity.CraftEntity) cart).getHandle(), "getLootableData"));
         check(out, "cart nextRefill start", -1L, call(cartData, "getNextRefill"));
         call(cartData, "setNextRefill", 777L);
         check(out, "cart nextRefill set", 777L, call(cartData, "getNextRefill"));

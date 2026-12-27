@@ -56,7 +56,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     @Override
     protected void createAttributes(org.domi.furnace.server.attribute.AttributeMap map) {   // Mob.createMobAttributes
         super.createAttributes(map);
-        map.add(Attribute.FOLLOW_RANGE, 16.0);
+        map.add(Attribute.FOLLOW_RANGE, 16.0).add(Attribute.ATTACK_KNOCKBACK, 0.0);
     }
 
     /** 다른 region 으로 넘어가면(adoptEntity) 길찾기도 새 레벨을 보게 한다 — 생성 때 레벨에 묶여 있으면 옛 region 청크를 읽는다. */
@@ -94,11 +94,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     public PathNavigation getNavigation() { return getControlledVehicle() instanceof Mob m ? m.getNavigation() : navigation; }
 
-    /** Mob.getControllingPassenger: AI 가 있고 첫 승객이 조종할 수 있는 몹이면 그 몹. */
+    /** Mob.getControllingPassenger: AI 가 있고 첫 승객이 몹이면 그 몹. */
     @Override
     public Rider getControllingPassenger() {
         Rider r = firstPassenger();
-        return !isNoAi() && r instanceof Mob m && m.canControlVehicle() ? m : null;
+        return !isNoAi() && r instanceof Mob m ? m : null;
     }
 
     /** updateControlFlags: 몹이 나를 조종하면 이동·시선·점프 목표를 끈다(보트 안이면 점프도). */
@@ -144,7 +144,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public static final float DEFAULT_EQUIPMENT_DROP_CHANCE = 0.085F;
     private final ItemStack[] handItems = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] armorItems = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
-    private ItemStack bodyArmorItem = ItemStack.EMPTY;
     private final float[] handDropChances = {DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE};
     private final float[] armorDropChances = {DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE};
 
@@ -152,20 +151,14 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public float[] handDropChancesArray() { return handDropChances; }
 
     public float[] armorDropChancesArray() { return armorDropChances; }
-    private float bodyArmorDropChance = DEFAULT_EQUIPMENT_DROP_CHANCE;
 
-    /** NMS shim(Paper {@code Mob.bodyArmorDropChance} protected float)용: 동물 갑옷 드롭 확률. 소유 region 스레드만. */
-    public float bodyArmorDropChance() { return bodyArmorDropChance; }
-
-    public void bodyArmorDropChance(float chance) { this.bodyArmorDropChance = chance; }
     private boolean canPickUpLoot;
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot slot) {
         return switch (slot.type()) {
             case HAND -> handItems[slot.index()];
-            case HUMANOID_ARMOR -> armorItems[slot.index()];
-            case ANIMAL_ARMOR -> bodyArmorItem;
+            case ARMOR -> armorItems[slot.index()];
         };
     }
 
@@ -183,8 +176,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         ItemStack old;
         switch (slot.type()) {
             case HAND -> { old = handItems[slot.index()]; handItems[slot.index()] = stack; }
-            case HUMANOID_ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
-            default -> { old = bodyArmorItem; bodyArmorItem = stack; }
+            case ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
+            default -> throw new IllegalStateException();
         }
         return old;
     }
@@ -192,16 +185,14 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public float getEquipmentDropChance(EquipmentSlot slot) {
         return switch (slot.type()) {
             case HAND -> handDropChances[slot.index()];
-            case HUMANOID_ARMOR -> armorDropChances[slot.index()];
-            case ANIMAL_ARMOR -> bodyArmorDropChance;
+            case ARMOR -> armorDropChances[slot.index()];
         };
     }
 
     public void setDropChance(EquipmentSlot slot, float chance) {
         switch (slot.type()) {
             case HAND -> handDropChances[slot.index()] = chance;
-            case HUMANOID_ARMOR -> armorDropChances[slot.index()] = chance;
-            case ANIMAL_ARMOR -> bodyArmorDropChance = chance;
+            case ARMOR -> armorDropChances[slot.index()] = chance;
         }
     }
 
@@ -210,21 +201,21 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public void setCanPickUpLoot(boolean v) { canPickUpLoot = v; }
 
     /**
-     * Mob.dropCustomDeathLoot → 장비 드롭: 칸마다 드롭 확률(0 이면 안 떨굼, 1 초과면 반드시)로, 플레이어가 잡았거나 확률이 1 초과일 때 떨군다.
-     * 닳는 아이템은 내구도가 무작위로 더 닳는다. TODO(약탈 인챈트로 확률 보정, 장비 떨굼 방지 인챈트).
+     * Mob.dropCustomDeathLoot → 장비 드롭: 칸마다 (난수 − 약탈 × 0.01) 이 드롭 확률보다 작으면 떨군다. 플레이어가 잡았거나 확률이 1 초과일 때만 굴리고,
+     * 소실 저주가 걸린 것은 굴리지도 떨구지도 않는다. 확률이 1 이하인 닳는 아이템은 내구도가 무작위로 더 닳는다.
      */
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = getItemBySlot(slot);
             float chance = getEquipmentDropChance(slot);
-            if (chance == 0.0F) continue;
             boolean preserve = chance > 1.0F;
-            if (!stack.isEmpty() && (byPlayer || preserve) && random.nextFloat() < chance) {
-                if (!preserve && org.domi.furnace.server.item.ItemTools.isDamageable(stack)) {
-                    int max = org.domi.furnace.server.item.ItemTools.maxDamage(stack);
-                    stack = org.domi.furnace.server.item.ItemTools.withDamage(stack, max - random.nextInt(1 + random.nextInt(Math.max(max - 3, 1))));
+            if (!stack.isEmpty() && ItemTools.enchantmentLevel(stack, "minecraft:vanishing_curse") == 0 && (byPlayer || preserve)
+                    && Math.max(random.nextFloat() - looting * 0.01F, 0.0F) < chance) {
+                if (!preserve && ItemTools.isDamageable(stack)) {
+                    int max = ItemTools.maxDamage(stack);
+                    stack = ItemTools.withDamage(stack, max - random.nextInt(1 + random.nextInt(Math.max(max - 3, 1))));
                 }
                 spawnAtLocation(stack);
                 afterDeathDrop(() -> setItemSlot(slot, ItemStack.EMPTY));   // 사망 이벤트가 취소되면 장비는 그대로(Paper)
@@ -232,14 +223,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
     }
 
-    /** Mob.getExperienceReward: xpReward 가 있으면 장비(드롭 확률 1 이하)마다 1+nextInt(3) 추가(방어구 → 손 → 몸 순). */
+    /** Mob.getExperienceReward: xpReward 가 있으면 장비(드롭 확률 1 이하)마다 1+nextInt(3) 추가(방어구 → 손 순). */
     @Override
     protected int getExperienceReward() {
         if (xpReward > 0) {
             int i = xpReward;
             for (int k = 0; k < armorItems.length; k++) if (!armorItems[k].isEmpty() && armorDropChances[k] <= 1.0F) i += 1 + random.nextInt(3);
             for (int k = 0; k < handItems.length; k++) if (!handItems[k].isEmpty() && handDropChances[k] <= 1.0F) i += 1 + random.nextInt(3);
-            if (!bodyArmorItem.isEmpty() && bodyArmorDropChance <= 1.0F) i += 1 + random.nextInt(3);
             return i;
         }
         return xpReward;
@@ -247,20 +237,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     // ------------------------------------------------------------------ 생성(finalizeSpawn)
 
-    private static final String RANDOM_SPAWN_BONUS_ID = "minecraft:random_spawn_bonus";
-
     /** Mob.mobInteract: 플레이어가 우클릭했을 때. 처리했으면 true. */
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) { return false; }
-
-    /** 마지막으로 처리한 우클릭이 손에 든 것을 쓰지 않았는가(InteractionResult.SUCCESS_NO_ITEM_USED). 소유 region 스레드 전용. */
-    protected boolean itemlessInteraction;
-
-    /** {@link #itemlessInteraction} 을 읽고 지운다 — player_interacted_with_entity 에 빈 아이템을 넘길지. */
-    public boolean takeItemlessInteraction() {
-        boolean r = itemlessInteraction;
-        itemlessInteraction = false;
-        return r;
-    }
 
     /** stack.hurtAndBreak(amount, player, hand): 손에 든 도구의 내구도를 깎는다(다 닳으면 부서진다). */
     protected void hurtHeldItem(Player p, int hand, ItemStack held, int amount) {
@@ -277,13 +255,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (!ItemTools.isDamageable(stack)) return;
         if (amount > 0) {
             int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
-                boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1)) : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
+            // DigDurabilityEnchantment.shouldIgnoreDurabilityDrop: 방어구는 60% 로 그대로 닳고, 나머지는 수준/(수준+1) 확률로 안 닳는다
+            boolean armor = isArmorItem(ItemTools.itemName(stack));
+            int ignored = 0;
+            for (int k = 0; unbreaking > 0 && k < amount; k++) {
+                if (!(armor && level.random().nextFloat() < 0.6F) && level.random().nextInt(unbreaking + 1) > 0) ignored++;
             }
+            amount -= ignored;
             if (amount <= 0) return;
         }
         int newDamage = ItemTools.damage(stack) + amount;
@@ -340,24 +318,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.TRANSFORMATION);
         return target;
-    }
-
-    /**
-     * 바닐라 Mob.dropPreservedEquipment(filter): 필터를 통과하지 못하는 장비(보존할 것)의 칸을 모아 돌려주고,
-     * 통과하는 장비는 드롭 확률이 1.0 을 넘을 때만 칸을 비우고 바닥에 떨군다.
-     */
-    protected java.util.Set<EquipmentSlot> dropPreservedEquipment(java.util.function.Predicate<ItemStack> filter) {
-        java.util.Set<EquipmentSlot> kept = new java.util.HashSet<>();
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            ItemStack item = getItemBySlot(slot);
-            if (item.isEmpty()) continue;
-            if (!filter.test(item)) kept.add(slot);
-            else if ((double) getEquipmentDropChance(slot) > 1.0) {
-                setItemSlot(slot, ItemStack.EMPTY);
-                spawnAtLocation(item);
-            }
-        }
-        return kept;
     }
 
     /** Entity.killedEntity: 이 몹이 죽였을 때(false 면 죽은 쪽의 드롭을 막는다). */
@@ -434,40 +394,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     /**
-     * EquipmentUser.equip(EquipmentTable): 장비 전리품 표({loot_table, slot_drop_chances?})를 몹 위치·몹 자신으로(시드 0) 평가해, 나온 아이템마다
-     * resolveSlot 으로 칸을 고른다 — 빈 것은 건너뛰고, 장착 아이템(Equipable)은 그 칸(이미 채웠으면 건너뜀), 나머지는 주 손(이미 채웠으면 건너뜀).
-     * 칸의 limit(방어구·몸 칸은 1개)로 자르고, slot_drop_chances(숫자 하나 = 모든 칸, 또는 칸 이름 → 숫자)에 그 칸이 있으면 떨굼 확률을 바꾼다.
-     */
-    public void equip(ChunkLevel level, NbtCompound table) {
-        if (!(table.tags().get("loot_table") instanceof String lootTable) || lootTable.equals("minecraft:empty")) return;
-        java.util.Map<EquipmentSlot, Float> chances = new java.util.EnumMap<>(EquipmentSlot.class);
-        Object sdc = table.tags().get("slot_drop_chances");
-        if (sdc instanceof Number num) {
-            for (EquipmentSlot s : EquipmentSlot.values()) chances.put(s, num.floatValue());
-        } else if (sdc instanceof NbtCompound c) {
-            for (EquipmentSlot s : EquipmentSlot.values()) if (c.tags().get(s.slotName()) instanceof Number num) chances.put(s, num.floatValue());
-        }
-        java.util.List<ItemStack> items = level.lootItems(lootTable, new double[] {x(), y(), z()}, lootEntity(), 0.0F, 0L, null);
-        java.util.List<EquipmentSlot> used = new java.util.ArrayList<>();
-        for (ItemStack item : items) {
-            EquipmentSlot slot = resolveEquipSlot(item, used);
-            if (slot == null) continue;
-            setItemSlot(slot, slot.type() == EquipmentSlot.Type.HAND ? item : item.withCount(Math.min(item.count(), 1)));
-            Float chance = chances.get(slot);
-            if (chance != null) setDropChance(slot, chance);
-            used.add(slot);
-        }
-    }
-
-    /** EquipmentUser.resolveSlot: 빈 것은 null, Equipable 이면 그 칸(이미 썼으면 null), 아니면 주 손(이미 썼으면 null). */
-    static EquipmentSlot resolveEquipSlot(ItemStack stack, java.util.List<EquipmentSlot> used) {
-        if (stack.isEmpty()) return null;
-        EquipmentSlot e = DispenserEquip.equipableSlot(stack);
-        if (e != null) return used.contains(e) ? null : e;
-        return used.contains(EquipmentSlot.MAINHAND) ? null : EquipmentSlot.MAINHAND;
-    }
-
-    /**
      * Mob.canReplaceCurrentItem: 든 것(existing)보다 나은 것(candidate)인가. 칼은 칼이 아닌 것을 늘 이기고 칼끼리는 공격력, 방어구는 방어구가 아닌
      * 것을 늘 이기고 방어구끼리는 방어력·강도(벗을 수 없는 저주면 안 바꿈), 도구는 블록을 늘 이기고 도구끼리는 공격력. 같으면 {@link #canReplaceEqualItem}.
      */
@@ -481,8 +407,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         } else if (isArmorItem(cand)) {
             if (ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
             if (!isArmorItem(cur)) return true;
-            double d = armorValue(candidate, "minecraft:generic.armor") - armorValue(existing, "minecraft:generic.armor");
-            if (d == 0.0) d = armorValue(candidate, "minecraft:generic.armor_toughness") - armorValue(existing, "minecraft:generic.armor_toughness");
+            double d = itemValue(candidate, "minecraft:generic.armor") - itemValue(existing, "minecraft:generic.armor");
+            if (d == 0.0) d = itemValue(candidate, "minecraft:generic.armor_toughness") - itemValue(existing, "minecraft:generic.armor_toughness");
             return d != 0.0 ? d > 0.0 : canReplaceEqualItem(candidate, existing);
         } else if (isDiggerItem(cand)) {
             if (org.domi.furnace.server.block.BlockItems.entry(existing.itemId()) != null) return true;
@@ -491,41 +417,38 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return false;
     }
 
+    /** SwordItem.getDamage·DiggerItem.getAttackDamage: 아이템 종류의 공격력(인챈트·속성은 보지 않는다). */
     private boolean betterAttack(ItemStack candidate, ItemStack existing) {
-        double a = approximateAttackDamageWith(candidate), b = approximateAttackDamageWith(existing);
+        double a = itemValue(candidate, "minecraft:generic.attack_damage"), b = itemValue(existing, "minecraft:generic.attack_damage");
         return a != b ? a > b : canReplaceEqualItem(candidate, existing);
     }
 
-    /** ItemAttributeModifiers.compute(공격력 기본값, MAINHAND): 바닐라는 어떤 속성의 수정자인지 가리지 않고 주 손 수정자를 모두 더한다(공격 속도도 들어간다). */
-    private double approximateAttackDamageWith(ItemStack stack) {
-        double base = attributes().baseValue(Attribute.ATTACK_DAMAGE), d = base;
-        for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(stack)) {
-            if (!ItemTools.slotGroupMatches(e.slot(), EquipmentSlot.MAINHAND.slotName())) continue;
-            d += switch (e.operation()) {
-                case "add_multiplied_base" -> e.amount() * base;
-                case "add_multiplied_total" -> e.amount() * d;
-                default -> e.amount();
-            };
-        }
-        return d;
-    }
-
-    /** instanceof ArmorItem: 갑옷 넷과 말 갑옷·늑대 갑옷(겉날개·머리는 아니다). */
+    /** instanceof ArmorItem: 갑옷 넷(말 갑옷·겉날개·머리는 아니다). */
     private static boolean isArmorItem(String n) {
-        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots") || n.endsWith("_horse_armor") || n.equals("minecraft:wolf_armor");
+        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots");
     }
 
     /** instanceof DiggerItem. */
     private static boolean isDiggerItem(String n) { return n.endsWith("_axe") || n.endsWith("_pickaxe") || n.endsWith("_shovel") || n.endsWith("_hoe"); }
 
-    /** ArmorItem.getDefense·getToughness: 스택의 컴포넌트가 아니라 아이템 종류의 값. */
-    private static double armorValue(ItemStack stack, String attribute) {
+    /** ArmorItem.getDefense·getToughness 등: 스택의 속성이 아니라 아이템 종류의 값. */
+    private static double itemValue(ItemStack stack, String attribute) {
         for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(new ItemStack(stack.itemId(), 1))) if (e.type().equals(attribute)) return e.amount();
         return 0.0;
     }
 
-    /** Mob.canReplaceEqualItem: 덜 닳았으면 바꾼다(바닐라의 두 번째 조건 "후보만 컴포넌트가 있음"은 모든 아이템이 기본 컴포넌트를 가져 늘 거짓이다). */
-    public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) { return ItemTools.damage(candidate) < ItemTools.damage(existing); }
+    /** 원인 엔티티가 창조 모드 플레이어면 무적을 뚫는 것까지 본다(바닐라 hurt 첫머리의 isInvulnerableTo(source) — source.getEntity() 를 함께 받는다). */
+    protected final boolean isInvulnerableTo(Damage source, Targetable attacker) {
+        return isInvulnerableTo(attacker instanceof Player p && p.vitals().instabuild() ? source.withCreativeSource(true) : source);
+    }
+
+    /** Mob.canReplaceEqualItem: 덜 닳았거나 후보만 태그가 있으면 바꾼다. 둘 다 있으면 후보에만 내구도 말고 다른 것이 적혀 있어야 한다. */
+    public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) {
+        var a = candidate.tag();
+        var b = existing.tag();
+        if (ItemTools.damage(candidate) < ItemTools.damage(existing) || a.present() && !b.present()) return true;
+        return a.present() && b.present() && a.size() > (a.contains("Damage") ? 1 : 0) && b.size() <= (b.contains("Damage") ? 1 : 0);
+    }
 
     /** Mob.equipItemIfPossible: 알맞은 칸에 장비로 든다(방어구 칸이 안 되면 주 손). 든 만큼을 돌려준다. */
     public ItemStack equipItemIfPossible(ItemStack stack) { return equipItemIfPossible(stack, null); }
@@ -535,7 +458,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         EquipmentSlot slot = equipmentSlotFor(stack);
         ItemStack current = getItemBySlot(slot);
         boolean flag = canReplaceCurrentItem(stack, current);
-        if (slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR && !flag) {
+        if (slot.type() == EquipmentSlot.Type.ARMOR && !flag) {
             slot = EquipmentSlot.MAINHAND;
             current = getItemBySlot(slot);
             flag = current.isEmpty();
@@ -545,7 +468,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (canPickup) {
             double d = getEquipmentDropChance(slot);
             if (!current.isEmpty() && Math.max(random.nextFloat() - 0.1F, 0.0F) < d) spawnAtLocation(current);
-            if (slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR && stack.count() > 1) {
+            if (slot.type() == EquipmentSlot.Type.ARMOR && stack.count() > 1) {
                 ItemStack one = stack.withCount(1);
                 setItemSlotAndDropWhenKilled(slot, one);
                 return one;
@@ -589,18 +512,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Paper Mob.setPersistenceRequired(boolean) — Bukkit setRemoveWhenFarAway 가 쓴다. */
     public void setPersistenceRequired(boolean required) { persistenceRequired = required; }
 
-    /** Mob.dropPreservedEquipment(): 드롭 확률이 1 초과인(반드시 떨구는) 장비를 칸에서 빼 바닥에 떨군다. 시련 생성기가 몹을 치울 때 쓴다. */
-    public void dropPreservedEquipment() {
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            ItemStack stack = getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
-            if (getEquipmentDropChance(slot) > 1.0) {
-                setItemSlot(slot, ItemStack.EMPTY);
-                spawnAtLocation(stack);
-            }
-        }
-    }
-
     /** 몹 수 세기에서 빠지는가(유지 몹). */
     public boolean isPersistentForCaps() { return persistenceRequired || requiresCustomPersistence(); }
 
@@ -635,6 +546,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public void tick() {
         // checkDespawn 은 여기서 부르지 않는다 — 바닐라처럼 레벨 엔티티 틱이 tick 앞에서, 시뮬레이션 거리 밖 몹에도 부른다(ChunkLevel.tickEntities)
         super.tick();
+        leashTick();
         if (!isRemoved() && tickCount % 5 == 0) updateControlFlags();
     }
 
@@ -694,11 +606,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** Mob.finalizeSpawn: 따라가기 범위에 영구 무작위 보너스(삼각분포)와 왼손잡이(5%). 레벨 난수를 쓴다. */
     public void finalizeSpawn(org.domi.furnace.server.block.RandomSource levelRandom, DifficultyInstance difficulty) {
-        var follow = attributes().get(Attribute.FOLLOW_RANGE);
-        if (!follow.hasModifier(RANDOM_SPAWN_BONUS_ID)) {
-            follow.addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier(RANDOM_SPAWN_BONUS_ID,
-                    levelRandom.triangle(0.0, 0.11485000000000001), org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_BASE));
-        }
+        attributes().get(Attribute.FOLLOW_RANGE).addPermanentModifier(org.domi.furnace.server.attribute.AttributeModifier.random("Random spawn bonus",
+                levelRandom.triangle(0.0, 0.11485000000000001), org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_BASE));
         setLeftHanded(levelRandom.nextFloat() < 0.05F);
     }
 
@@ -733,7 +642,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             if (r.nextFloat() < 0.095F) tier++;
             boolean first = true;
             for (EquipmentSlot slot : EquipmentSlot.values()) {
-                if (slot.type() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+                if (slot.type() != EquipmentSlot.Type.ARMOR) continue;
                 ItemStack cur = getItemBySlot(slot);
                 if (!first && r.nextFloat() < stop) break;
                 first = false;
@@ -745,36 +654,26 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
     }
 
-    /** VanillaEnchantmentProviders.MOB_SPAWN_EQUIPMENT. */
-    public static final String MOB_SPAWN_EQUIPMENT = "minecraft:mob_spawn_equipment";
-
-    /**
-     * Mob.populateDefaultEquipmentEnchantments: 손(0.25)·방어구(0.5) × 특수 배율 확률로 마법 부여 제공자 mob_spawn_equipment 를 건다.
-     * 난수는 호출자가 넘긴 것(finalizeSpawn 의 레벨 난수)만 쓴다. 데이터 팩이 없으면 확률 굴림만 하고 아무것도 걸지 않는다.
-     */
+    /** Mob.populateDefaultEquipmentEnchantments: 주 손(0.25)·방어구(0.5) × 특수 배율 확률로 마법을 건다. 난수는 넘겨받은 것(finalizeSpawn 의 레벨 난수)만 쓴다. */
     protected void populateDefaultEquipmentEnchantments(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        enchantSpawnedWeapon(r, difficulty);
-        enchantSpawnedArmor(r, difficulty);
-    }
-
-    /** Mob.enchantSpawnedWeapon: 주 손 0.25 확률. */
-    protected void enchantSpawnedWeapon(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        enchantSpawnedEquipment(EquipmentSlot.MAINHAND, r, 0.25F, difficulty);
-    }
-
-    /** Mob.enchantSpawnedArmor 를 방어구 칸 순서대로. */
-    protected void enchantSpawnedArmor(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
+        float f = difficulty.specialMultiplier();
+        enchantSpawnedWeapon(r, f);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
-            if (slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR) enchantSpawnedEquipment(slot, r, 0.5F, difficulty);
+            if (slot.type() == EquipmentSlot.Type.ARMOR) enchantSpawnedArmor(r, f, slot);
         }
     }
 
-    /** Mob.enchantSpawnedEquipment: 확률을 넘기면 EnchantmentHelper.enchantItemFromProvider 로 걸고 그 칸에 다시 놓는다. */
-    private void enchantSpawnedEquipment(EquipmentSlot slot, org.domi.furnace.server.block.RandomSource r, float chance, DifficultyInstance difficulty) {
+    protected void enchantSpawnedWeapon(org.domi.furnace.server.block.RandomSource r, float special) {
+        ItemStack s = getItemBySlot(EquipmentSlot.MAINHAND);
+        if (!s.isEmpty() && r.nextFloat() < 0.25F * special) {
+            setItemSlot(EquipmentSlot.MAINHAND, MobItems.enchantItem(level, r, s, (int) (5.0F + special * r.nextInt(18)), false));
+        }
+    }
+
+    protected void enchantSpawnedArmor(org.domi.furnace.server.block.RandomSource r, float special, EquipmentSlot slot) {
         ItemStack s = getItemBySlot(slot);
-        if (!s.isEmpty() && r.nextFloat() < chance * difficulty.specialMultiplier()) {
-            updateItemSlot(slot, org.domi.furnace.server.item.EnchantTools.enchantFromProvider(s, level.lootData(), MOB_SPAWN_EQUIPMENT,
-                    difficulty.specialMultiplier(), r));
+        if (!s.isEmpty() && r.nextFloat() < 0.5F * special) {
+            setItemSlot(slot, MobItems.enchantItem(level, r, s, (int) (5.0F + special * r.nextInt(18)), false));
         }
     }
 
@@ -841,8 +740,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     protected boolean hasTarget() { return target != null; }
 
-    /** canAttackType: 이 몹이 그 종류를 때릴 수 있는가(기본 모두, 가스트 같은 것만 제외). */
-    public boolean canAttackType(Targetable t) { return true; }
+    /** Mob.canAttackType: 가스트만 빼고 모두. */
+    public boolean canAttackType(Targetable t) { return !(t instanceof Ghast); }
 
     public boolean isAggressive() { return ((Byte) entityData.get(DATA_MOB_FLAGS) & 4) != 0; }
 
@@ -875,57 +774,58 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), eyeY(), z(), t.x(), t.eyeY(), t.z()).miss();
     }
 
-    private static final double MELEE_REACH = Math.sqrt(2.04F) - 0.6F;
+    /** getMeleeAttackRangeSqr: (내 너비 × 2)² + 상대 너비. */
+    public double getMeleeAttackRangeSqr(Targetable t) { return bbWidth() * 2.0F * (bbWidth() * 2.0F) + t.bbWidth(); }
 
-    /** getAttackBoundingBox: 탔으면 탈것 몸통까지 가로로 넓힌다. */
-    protected AABB getAttackBoundingBox() {
-        Rider v = vehicle();
-        AABB b = boundingBox();
-        if (v == null) return b;
-        AABB o = v.boundingBox();
-        return new AABB(Math.min(b.minX(), o.minX()), b.minY(), Math.min(b.minZ(), o.minZ()), Math.max(b.maxX(), o.maxX()), b.maxY(), Math.max(b.maxZ(), o.maxZ()));
+    /** getPerceivedTargetDistanceSquareForMeleeAttack: 상대가 낙타를 탔으면 탑승자를 지키는 높이만큼 올린 자리와 발밑 가운데 더 먼 쪽. */
+    public double getPerceivedTargetDistanceSquareForMeleeAttack(Targetable t) {
+        double up = t instanceof Rider r && r.vehicle() instanceof Camel camel ? camel.getRiderShieldingHeight() : 0.0;
+        double dx = x() - t.x(), dz = z() - t.z(), dy = y() - (t.y() + up), dy0 = y() - t.y();
+        return Math.max(dx * dx + dy * dy + dz * dz, dx * dx + dy0 * dy0 + dz * dz);
     }
 
-    /** isWithinMeleeAttackRange: 내 몸통을 가로로 (루트 2.04 − 0.6) 넓힌 상자가 상대 몸통과 겹친다. */
-    public boolean isWithinMeleeAttackRange(Targetable t) {
-        return getAttackBoundingBox().inflate(MELEE_REACH, 0.0, MELEE_REACH).intersects(t.boundingBox());
-    }
+    public boolean isWithinMeleeAttackRange(Targetable t) { return getPerceivedTargetDistanceSquareForMeleeAttack(t) <= getMeleeAttackRangeSqr(t); }
 
     /**
-     * Mob.doHurtTarget(btp.D): 공격력 속성 + 주 손 무기의 마법 부여 피해(날카로움·강타·살충·찌르기, dae.a modifyDamage)로 때리고, 맞으면
-     * 밀치기(attack_knockback + 밀치기 마법, getKnockback)·되받는 감속·공격 후 효과(맞은 쪽 가시, 무기의 화염·살충)·마지막으로 때린 대상 기록.
-     * 돌풍(wind_burst)의 공격 후 반동은 플레이어 경로만 있다.
+     * Mob.doHurtTarget: 공격력 + 무기 마법 피해로 때린다. 발화는 때리기 전에(막혀도 붙는다) 붙이고, 맞으면 밀치기 → 도끼의 방패 무력화 → 가시·살충 →
+     * 마지막으로 때린 대상 기록.
      */
     public boolean doHurtTarget(Targetable t) {
         ItemStack weapon = getItemBySlot(EquipmentSlot.MAINHAND);
         float damage = (float) attributeValue(Attribute.ATTACK_DAMAGE);
+        float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + Enchants.level("minecraft:knockback", this);
         damage += PlayerMelee.enchantDamageBonus(weapon, t);
-        boolean hurt = t.hurtByMob(new Damage("mob_attack", false, false, false).withWeapon(weapon), damage, this);
+        int fire = Enchants.level("minecraft:fire_aspect", this);
+        if (fire > 0) PlayerMelee.ignite(level, this, t, 4.0F * fire);
+        boolean hurt = t.hurtByMob(mobAttack(), damage, this);
         if (hurt) {
-            float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + ItemTools.enchantmentLevel(weapon, "minecraft:knockback");
             if (kb > 0.0F) {
                 t.knockback(kb * 0.5F, org.domi.furnace.server.entity.ai.control.Mth.sin(yRot() * (float) (Math.PI / 180.0)), -org.domi.furnace.server.entity.ai.control.Mth.cos(yRot() * (float) (Math.PI / 180.0)), this, "ENTITY_ATTACK");
                 setDeltaMovement(vx() * 0.6, vy(), vz() * 0.6);
             }
-            EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
-            PlayerMelee.igniteByWeapon(level, this, t, weapon);
-            PlayerMelee.baneSlowness(t, weapon);
+            if (t instanceof Player p) Shields.maybeDisableShield(this, weapon, p);
+            enchantDamageEffects(t);
             setLastHurtMob(t);
-            playAttackSound();
         }
         return hurt;
     }
 
-    /** Mob.playAttackSound: 때린 뒤의 소리(판다·아홀로틀·살인 토끼). */
-    protected void playAttackSound() {}
+    /** damageSources().mobAttack(this). */
+    protected final Damage mobAttack() { return new Damage("mob_attack", false, false, false).withWeapon(getItemBySlot(EquipmentSlot.MAINHAND)); }
+
+    /** doEnchantDamageEffects(this, target): 맞은 쪽 장비의 가시, 이어서 내 무기의 살충 감속. */
+    protected final void enchantDamageEffects(Targetable t) {
+        EnchantEffects.doPostHurt(level, t, this);
+        EnchantEffects.doPostDamage(this, t);
+    }
 
     /** Mob.getMaxFallDistance: 대상이 없으면 3, 있으면 체력과 난이도에 따라. */
     public int getMaxFallDistance() {
-        if (!hasTarget()) return (int) Math.floor(3.0F);
+        if (!hasTarget()) return 3;
         int i = (int) (health() - maxHealth() * 0.33F);
         i -= (3 - level.difficulty()) * 4;
         if (i < 0) i = 0;
-        return (int) Math.floor(i + 3.0F);
+        return i + 3;
     }
 
     public boolean isInLiquid() { return isInWaterOrBubble() || isInLava(); }
@@ -1010,7 +910,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
         seenTargets.clear();
         unseenTargets.clear();
-        int i = tickCount + id();
+        long i = level.gameTime() + id();   // 바닐라는 서버 틱 수(늘 1씩 느는 전역 값이면 결과가 같다)
         if (i % 2 != 0 && tickCount > 1) {
             targetSelector.tickRunningGoals(false);
             goalSelector.tickRunningGoals(false);
@@ -1042,17 +942,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (targetSelector.inactiveTick()) targetSelector.tick();
     }
 
-    /** Mob.stopInPlace: 길찾기를 멈추고 이동 입력을 0 으로. */
-    public void stopInPlace() {
-        navigation.stop();
-        setXxa(0.0F);
-        setYya(0.0F);
-        setSpeed(0.0F);
-    }
-
-
-
-
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
@@ -1066,20 +955,17 @@ public abstract class Mob extends LivingEntity implements Leashable {
         entityData.set(DATA_MOB_FLAGS, (byte) (v ? b | 1 : b & ~1));
     }
 
-    // ------------------------------------------------------------------ 가죽끈(btk Leashable + btp 재정의)
+    // ------------------------------------------------------------------ 가죽끈
 
-    /** LeashData.leashHolder(a). 플레이어 또는 매듭 등 엔티티. */
+    /** leashHolder: 플레이어 또는 매듭 등 엔티티. */
     private Rider leashHolder;
-    /** LeashData.delayedLeashInfo(b): 저장에서 읽은 UUID 또는 울타리 Pos. 붙잡은 쪽이 로드되면 setLeashedTo 로 바뀐다. */
+    /** leashInfoTag: 저장에서 읽은 UUID 또는 울타리 Pos. 붙잡은 쪽이 로드되면 setLeashedTo 로 바뀐다. */
     private Object leashPending;
     /** 붙잡은 쪽이 이 region 저장소에 있는 것을 본 적이 있다. */
     private boolean holderSeenHere;
 
     /** isLeashed(N_): 붙잡은 쪽이 있다. */
     public boolean isLeashed() { return leashHolder != null; }
-
-    /** mayBeLeashed(O_): 끈 정보가 있다(저장에서 읽어 아직 못 이은 것 포함). */
-    public boolean mayBeLeashed() { return leashHolder != null || leashPending != null; }
 
     public Rider getLeashHolder() { return leashHolder; }
 
@@ -1092,11 +978,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         leashPending = pending;
     }
 
-    /** canBeLeashed(y): 적대 몹(Enemy)은 못 맨다. */
-    public boolean canBeLeashed() { return !(this instanceof Enemy); }
-
-    /** canHaveALeashAttachedToIt(q). */
-    public boolean canHaveALeashAttachedToIt() { return canBeLeashed() && !isLeashed(); }
+    /** canBeLeashed: 아직 안 매였고 적대 몹(Enemy)이 아니다. */
+    public boolean canBeLeashed() { return !isLeashed() && !(this instanceof Enemy); }
 
     static boolean holderAlive(Rider r) {
         return r instanceof Entity e ? e.isAlive() : r instanceof Player p && p.isAlive() && !p.isDisconnected();
@@ -1115,6 +998,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
     }
 
+    @Override
+    protected void dropLeashForDimensionChange() { dropLeash(true, true); }
+
     /** setLeashedTo(holder, broadcast)(b): 이으면 타고 있던 탈것에서 내린다. */
     public void setLeashedTo(Rider holder, boolean broadcast) {
         leashHolder = holder;
@@ -1124,33 +1010,15 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (isPassenger()) stopRiding();
     }
 
-    /** dropLeash(broadcast, dropItem)(a): 풀고, 끈 아이템을 떨구고, 풀렸다고 알린다. 끈 정보가 없어지면 제한 구역도 푼다. */
+    /** dropLeash(broadcast, dropItem)(a): 풀고, 끈 아이템을 떨구고, 풀렸다고 알린다(제한 구역은 그대로 남는다). */
     public void dropLeash(boolean broadcast, boolean dropItem) {
         if (leashHolder != null) {
             leashHolder = null;
+            leashPending = null;
             if (dropItem) spawnAtLocation(stackOf("lead"));
             if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), 0));
         }
-        if (!mayBeLeashed()) clearRestriction();
     }
-
-    /** leashTooFarBehaviour(z): 10칸 넘으면 끊고 이동 목표를 끈다. */
-    protected void leashTooFarBehaviour() {
-        unleash(UnleashReason.DISTANCE, true, true);
-        goalSelector.disableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
-    }
-
-    /** a(holder, dist): 거리마다 불리는 검사. false 면 이번 틱 당김 처리를 건너뛴다. */
-    protected boolean checkLeashDistance(Rider holder, float dist) { return true; }
-
-    /** elasticRangeLeashBehaviour(b): 6칸 넘으면 속도를 더한다. */
-    protected void elasticRangeLeashBehaviour(Rider holder, float dist) {
-        double dx = (holder.x() - x()) / dist, dy = (holder.y() - y()) / dist, dz = (holder.z() - z()) / dist;
-        addDeltaMovement(Math.copySign(dx * dx * 0.4, dx), Math.copySign(dy * dy * 0.4, dy), Math.copySign(dz * dz * 0.4, dz));
-    }
-
-    /** closeRangeLeashBehaviour(b(bsr)): 기본은 아무것도 안 한다. */
-    protected void closeRangeLeashBehaviour(Rider holder) {}
 
     /** Entity.checkSlowFallDistance(cr). */
     protected void checkSlowFallDistance() {
@@ -1165,9 +1033,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return ok;
     }
 
-    /** Leashable.tickLeash(b_) + restoreLeashFromSave. 서버에서 baseTick 끝에 돈다. */
-    @Override
-    protected void tickLeash() {
+    /** Mob.tickLeash: 저장에서 읽은 끈을 잇고, 묶인 쪽이나 붙잡은 쪽이 없어졌으면 푼다. tick 끝(이동 뒤)에 돈다. */
+    protected void leashTick() {
         if (leashPending != null) restoreLeashFromSave();
         if (leashHolder == null) return;
         // 다른 region 의 엔티티는 읽지 않는다. 이 region 저장소에 있는 붙잡은 쪽만 살아 있는지 본다(있다가 없어졌으면 지워지거나 떠난 것).
@@ -1180,19 +1047,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
             }
         }
         if (!isAlive() || !holderAlive(leashHolder)) unleashGone();
-        Rider holder = leashHolder;
-        if (holder == null) return;
-        if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;   // 플레이어는 위치 읽기만 허용
-        float dist = distanceTo(this, holder);
-        if (!checkLeashDistance(holder, dist)) return;
-        if (dist > 10.0) {
-            leashTooFarBehaviour();
-        } else if (dist > 6.0) {
-            elasticRangeLeashBehaviour(holder, dist);
-            checkSlowFallDistance();
-        } else {
-            closeRangeLeashBehaviour(holder);
-        }
+    }
+
+    /** 지금 읽어도 되는 붙잡은 쪽: 같은 레벨이고, 엔티티면 이 region 저장소에 있다. 아니면 null. */
+    protected final Rider leashHolderHere() {
+        if (leashHolder instanceof Entity he) return level.entities().contains(he) ? he : null;
+        return leashHolder instanceof Player p && p.dimensionKey().equals(level.dimension()) ? p : null;   // 플레이어는 위치 읽기만 허용
     }
 
     private void restoreLeashFromSave() {
@@ -1219,26 +1079,26 @@ public abstract class Mob extends LivingEntity implements Leashable {
         var armor = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10);
         for (ItemStack st : armorItems) armor.add(ItemStackNbt.write(st));
         tag.putList("ArmorItems", armor);
-        var armorChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
-        for (float f : armorDropChances) armorChances.add(f);
-        tag.putList("ArmorDropChances", armorChances);
         var hands = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10);
         for (ItemStack st : handItems) hands.add(ItemStackNbt.write(st));
         tag.putList("HandItems", hands);
+        var armorChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
+        for (float f : armorDropChances) armorChances.add(f);
+        tag.putList("ArmorDropChances", armorChances);
         var handChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
         for (float f : handDropChances) handChances.add(f);
         tag.putList("HandDropChances", handChances);
-        if (!bodyArmorItem.isEmpty()) {
-            tag.putCompound("body_armor_item", ItemStackNbt.write(bodyArmorItem));
-            tag.putFloat("body_armor_drop_chance", bodyArmorDropChance);
-        }
-        Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
+        Object leash = leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
             c.putIntArray("UUID", Entity.uuidToInts(u));
-            tag.putCompound("leash", c);
+            tag.putCompound("Leash", c);
         } else if (leash instanceof Pos pos) {
-            tag.putIntArray("leash", new int[]{pos.x(), pos.y(), pos.z()});
+            NbtCompound c = new NbtCompound();
+            c.putInt("X", pos.x());
+            c.putInt("Y", pos.y());
+            c.putInt("Z", pos.z());
+            tag.putCompound("Leash", c);
         }
         tag.putBoolean("LeftHanded", ((Byte) entityData.get(DATA_MOB_FLAGS) & 2) != 0);
         if (deathLootTable != null) {
@@ -1267,27 +1127,28 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (tag.tags().get("HandDropChances") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
             for (int i = 0; i < l.size() && i < handDropChances.length; i++) handDropChances[i] = l.get(i) instanceof Number n ? n.floatValue() : 0.0F;
         }
-        if (tag.tags().get("body_armor_item") instanceof NbtCompound c) {
-            bodyArmorItem = ItemStackNbt.read(c);
-            bodyArmorDropChance = tag.getFloat("body_armor_drop_chance");
-        } else {
-            bodyArmorItem = ItemStack.EMPTY;
-        }
-        Object leashNbt = tag.tags().get("leash");
         leashHolder = null;
         leashPending = null;
-        if (leashNbt instanceof NbtCompound l && l.tags().get("UUID") instanceof int[] u && u.length == 4) {
-            leashPending = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        } else if (leashNbt instanceof int[] p && p.length == 3) {
-            leashPending = new Pos(p[0], p[1], p[2]);
+        if (tag.tags().get("Leash") instanceof NbtCompound l) {
+            if (l.tags().get("UUID") instanceof int[] u && u.length == 4) {
+                leashPending = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
+            } else if (l.tags().get("X") instanceof Number x && l.tags().get("Y") instanceof Number y && l.tags().get("Z") instanceof Number z) {
+                leashPending = new Pos(x.intValue(), y.intValue(), z.intValue());
+            }
         }
         if (tag.tags().get("DeathLootTable") instanceof String lt) {
             deathLootTable = lt;
             deathLootTableSeed = tag.tags().get("DeathLootTableSeed") instanceof Number n ? n.longValue() : 0L;
         }
-        byte b = (byte) ((tag.getBoolean("LeftHanded") ? 2 : 0));
-        entityData.set(DATA_MOB_FLAGS, b);
+        setLeftHanded(tag.getBoolean("LeftHanded"));
         setNoAi(tag.getBoolean("NoAI"));
         if (tag.tags().containsKey("Bukkit.Aware")) aware = tag.getBoolean("Bukkit.Aware");
+    }
+
+    /** Mob.jumpInLiquid: 뜨지 않는 길찾기면 0.3 만큼 밀어 올린다. */
+    @Override
+    protected void jumpInLiquid(boolean lava) {
+        if (getNavigation().canFloat()) super.jumpInLiquid(lava);
+        else setDeltaMovement(vx(), vy() + 0.3, vz());
     }
 }

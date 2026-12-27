@@ -4,13 +4,15 @@ import java.util.AbstractList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.phys.AABB;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 
@@ -72,18 +74,14 @@ public final class NmsEntityCommonFields {
 
     // ---- LivingEntity
 
-    /** {@code effectsDirty}: 서버가 효과를 바꿀 때마다 바로 갱신해 늘 거짓이다. 참을 쓰면 바닐라가 다음 틱에 할 갱신을 지금 한다. */
+    /** {@code effectsDirty}: 효과가 바뀌어 투명·발광·입자를 다음 tickEffects 끝에서 맞출 것인가. 접속한 플레이어는 물을 때마다 셈하므로 늘 거짓. */
     public static boolean effectsDirty(LivingEntity self) { return (Boolean) named(self, "LivingEntity#effectsDirty"); }
 
     public static void effectsDirty(LivingEntity self, boolean v) { set(self, "LivingEntity#effectsDirty", v); }
 
     public static NonNullList<ItemStack> lastHandItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.HAND); }
 
-    public static NonNullList<ItemStack> lastArmorItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.HUMANOID_ARMOR); }
-
-    public static ItemStack lastBodyItemStack(LivingEntity self) { return lastStack(self, EquipmentSlot.BODY); }
-
-    public static void lastBodyItemStack(LivingEntity self, ItemStack v) { lastStack(self, EquipmentSlot.BODY, v); }
+    public static NonNullList<ItemStack> lastArmorItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.ARMOR); }
 
     private static ItemStack stack(org.domi.furnace.api.item.ItemStack v) { return v.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(v, v.amount()); }
 
@@ -149,21 +147,112 @@ public final class NmsEntityCommonFields {
         throw new UnsupportedNmsCall("LivingEntity#autoSpinAttackTicks", "only players spin in Furnace");
     }
 
-    // ---- AreaEffectCloud
+    // ---- 물약 구름·화살
 
-    @SuppressWarnings("unchecked")
-    private static com.mojang.serialization.Codec<PotionContents> contentsCodec() {
-        var type = NmsDataComponentTypes.registry().get(net.minecraft.resources.ResourceLocation.parse("minecraft:potion_contents"));
-        return (com.mojang.serialization.Codec<PotionContents>) type.codec();
+    private static Potion potion(Entity self, String key) {
+        String name = (String) named(self, key);
+        return Potion.byName(name == null ? "minecraft:empty" : name);
     }
 
-    /** {@code potionContents}: 물약 내용(사본). 쓰기는 내용만 바꾼다 — 입자 색은 바닐라처럼 updateColor 가 맞춘다. */
-    public static PotionContents potionContents(AreaEffectCloud self) {
-        return NmsComponentCodecs.decode(contentsCodec(), "minecraft:potion_contents", (String) named(self, "AreaEffectCloud#potionContents"));
+    private static void potion(Entity self, String key, Potion v, String none) {
+        var name = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.POTION).getKey(v);
+        if (name == null) throw new IllegalArgumentException("a potion without a registry name");
+        set(self, key, name.toString().equals("minecraft:empty") ? none : name.toString());
     }
 
-    public static void potionContents(AreaEffectCloud self, PotionContents v) {
-        set(self, "AreaEffectCloud#potionContents", NmsComponentCodecs.encode(contentsCodec(), "minecraft:potion_contents", v));
+    /** {@code AreaEffectCloud.potion}: 기본 물약(없으면 바닐라처럼 minecraft:empty). */
+    public static Potion cloudPotion(AreaEffectCloud self) { return potion(self, "AreaEffectCloud#potion"); }
+
+    public static void cloudPotion(AreaEffectCloud self, Potion v) { potion(self, "AreaEffectCloud#potion", v, null); }
+
+    /** {@code Arrow.potion}: 화살촉의 기본 물약. */
+    public static Potion arrowPotion(Arrow self) { return potion(self, "Arrow#potion"); }
+
+    public static void arrowPotion(Arrow self, Potion v) { potion(self, "Arrow#potion", v, "minecraft:empty"); }
+
+    /** {@code AreaEffectCloud.effects}: 플러그인이 더한 효과. 읽을 때마다 서버 값을 보고, 더하고 빼면 서버에 닿는다. */
+    public static List<MobEffectInstance> cloudEffects(AreaEffectCloud self) { return new Effects(self, "AreaEffectCloud#effects"); }
+
+    /** {@code Arrow.effects}: 바닐라는 집합이다. 보는 값은 {@link #cloudEffects} 와 같은 규칙. */
+    public static java.util.Set<MobEffectInstance> arrowEffects(Arrow self) {
+        Effects list = new Effects(self, "Arrow#effects");
+        return new java.util.AbstractSet<>() {
+            @Override
+            public java.util.Iterator<MobEffectInstance> iterator() { return list.iterator(); }
+
+            @Override
+            public int size() { return list.size(); }
+
+            @Override
+            public boolean add(MobEffectInstance e) { return !list.contains(e) && list.add(e); }
+
+            @Override
+            public void clear() { list.clear(); }
+        };
+    }
+
+    /** Paper 생성자가 새 빈 묶음을 넣는 자리: 내용만 서버 화살로 옮긴다. */
+    public static void arrowEffects(Arrow self, java.util.Set<MobEffectInstance> value) { new Effects(self, "Arrow#effects").put(List.copyOf(value)); }
+
+    /**
+     * Paper {@code lastTick}(떨어진 아이템·좀비·주민 좀비): 틱 수를 벽시계로 재는 칸. 서버는 그 엔티티를 틱마다 한 번 돌리므로 늘 "바로 앞 틱"이고,
+     * 쓰기는 지금 틱을 적는 것뿐이라 할 일이 없다.
+     */
+    public static int lastTick(Entity self) { return net.minecraft.server.MinecraftServer.currentTick - 1; }
+
+    public static void lastTick(Entity self, int value) { }
+
+    /** 서버 엔티티가 든 사용자 지정 효과(저장 꼴로 오간다). */
+    private static final class Effects extends AbstractList<MobEffectInstance> {
+        private final Entity self;
+        private final String key;
+
+        Effects(Entity self, String key) {
+            this.self = self;
+            this.key = key;
+        }
+
+        private List<MobEffectInstance> now() {
+            var out = new java.util.ArrayList<MobEffectInstance>();
+            for (Object t : (List<?>) named(self, key)) {
+                var e = MobEffectInstance.load((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) t));
+                if (e != null) out.add(e);
+            }
+            return out;
+        }
+
+        private void put(List<MobEffectInstance> all) {
+            NmsEntityCommonFields.set(self, key, all.stream().map(e -> net.minecraft.nbt.NbtBridge.toFurnace(e.save(new net.minecraft.nbt.CompoundTag()))).toList());
+        }
+
+        @Override
+        public MobEffectInstance get(int i) { return now().get(i); }
+
+        @Override
+        public int size() { return now().size(); }
+
+        @Override
+        public void add(int i, MobEffectInstance e) {
+            var all = now();
+            all.add(i, e);
+            put(all);
+            modCount++;
+        }
+
+        @Override
+        public MobEffectInstance remove(int i) {
+            var all = now();
+            var old = all.remove(i);
+            put(all);
+            modCount++;
+            return old;
+        }
+
+        @Override
+        public void clear() {
+            put(List.of());
+            modCount++;
+        }
     }
 
     // ---- 종류별
@@ -175,7 +264,7 @@ public final class NmsEntityCommonFields {
 
     /** {@code AbstractArrow.soundEvent}: 땅에 박힐 때의 소리. */
     public static net.minecraft.sounds.SoundEvent soundEvent(net.minecraft.world.entity.projectile.AbstractArrow self) {
-        var id = net.minecraft.resources.ResourceLocation.parse((String) named(self, "AbstractArrow#soundEvent"));
+        var id = new net.minecraft.resources.ResourceLocation((String) named(self, "AbstractArrow#soundEvent"));
         var known = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id);
         return known != null ? known : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id);
     }
@@ -190,12 +279,12 @@ public final class NmsEntityCommonFields {
      * Paper {@code ItemFrame.cachedMapId}: 든 아이템의 지도 번호(지도가 아니면 null). 서버는 아이템에서 바로 알아 따로 기억하지 않는다 — 아이템과 다른 번호를
      * 쓰면 UnsupportedNmsCall.
      */
-    public static net.minecraft.world.level.saveddata.maps.MapId cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self) {
-        String id = self.getEntityData().get(net.minecraft.world.entity.decoration.ItemFrame.DATA_ITEM).furnaceValue().components().get("minecraft:map_id");
-        return id == null ? null : new net.minecraft.world.level.saveddata.maps.MapId(Integer.parseInt(id));
+    public static Integer cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self) {
+        var tag = self.getEntityData().get(NmsEntityData.<ItemStack>accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ITEM")).getTag();
+        return tag != null && tag.contains("map", 99) ? tag.getInt("map") : null;
     }
 
-    public static void cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self, net.minecraft.world.level.saveddata.maps.MapId v) {
+    public static void cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self, Integer v) {
         if (!java.util.Objects.equals(cachedMapId(self), v)) throw new UnsupportedNmsCall("ItemFrame#cachedMapId", "the map id follows the framed item - set the item instead");
     }
 }

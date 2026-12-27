@@ -140,7 +140,7 @@ public final class ShimDragonWitherProbe {
         EndDragonFight f = (EndDragonFight) call(level, "getDragonFight");
         check(out, "one fight object per level", true, f == call(level, "getDragonFight"));
         check(out, "no fight in the overworld", null, call(((CraftWorld) Bukkit.getWorlds().get(0)).getHandle(), "getDragonFight"));
-        b.setPreviouslyKilled(true);
+        set(f, "EndDragonFight$previouslyKilled", true);
         check(out, "previouslyKilled follows the server", true, call(f, "hasPreviouslyKilledDragon"));
         set(f, "EndDragonFight$previouslyKilled", false);
         check(out, "previouslyKilled written", false, b.hasBeenPreviouslyKilled());
@@ -209,7 +209,7 @@ public final class ShimDragonWitherProbe {
         check(out, "closest node", true, node >= 0 && node < 24);
         Object path = call(d, "findPath", node, (node + 6) % 12 + 12, null);
         check(out, "node path", true, path != null && (Integer) call(path, "getNodeCount") > 1);
-        check(out, "experience", 500, call(d, "getExpReward", new Object[] {null}));
+        check(out, "experience", 500, call(d, "getExpReward"));
         d.discard();
     }
 

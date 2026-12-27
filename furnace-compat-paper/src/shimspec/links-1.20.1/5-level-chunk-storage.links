@@ -1,0 +1,4 @@
+#furnace-links 1 1.20.1 area=5
+# 손 줄(2026-12-27): 넣어 둔 지역 파일 읽기·쓰기가 끝날 때까지 기다린다. Paper 몸통은 IO 스레드 클래스를 부르는데 그 클래스의 상위(스레드)를 호환 계층이 두지 않아 몸통을 옮기지 못한다.
+class net.minecraft.world.level.chunk.storage.ChunkStorage
+  flushWorker()V -> org.domi.furnace.compat.nms.NmsLevelStorages.flushWorker api via=hand proof=review

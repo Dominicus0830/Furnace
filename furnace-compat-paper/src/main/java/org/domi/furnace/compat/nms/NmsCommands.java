@@ -17,6 +17,9 @@ public final class NmsCommands {
 
     private static volatile Holder holder;
 
+    /** 필드 {@code MinecraftServer.vanillaCommandDispatcher}: Furnace 는 명령 트리가 하나라 같은 관리자다. */
+    public static Commands vanilla(net.minecraft.server.MinecraftServer server) { return commands(); }
+
     /** 지금 서버의 명령 관리자. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Commands commands() {
@@ -28,6 +31,9 @@ public final class NmsCommands {
             if (h != null && h.server() == server) return h.commands();
             // 같은 Brigadier 디스패처 객체를 NMS 출처 형식으로 본다(NMS CommandSourceStack 은 Paper CommandSourceStack 을 구현 — 지운 뒤 같은 클래스)
             Commands c = Commands.furnaceOf((com.mojang.brigadier.CommandDispatcher) BrigadierCommands.nms(server).getDispatcher());
+            for (var node : c.getDispatcher().getRoot().getChildren()) {
+                if (server.commands().rootKind(node.getName()) == org.domi.furnace.api.command.CommandRegistry.RootKind.VANILLA) c.vanillaCommandNodes.add(node);
+            }
             holder = new Holder(server, c);
             return c;
         }

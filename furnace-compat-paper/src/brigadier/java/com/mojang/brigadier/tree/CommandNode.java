@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). 자식 합치기는 진짜와 같다(같은 이름이면 실행기를 덮고 손자를 합친다). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). 자식 합치기는 진짜와 같다(같은 이름이면 실행기를 덮고 손자를 합친다). */
 public abstract class CommandNode<S> implements Comparable<CommandNode<S>> {
     private final Map<String, CommandNode<S>> children = new LinkedHashMap<>();
     /** Paper 처럼 public 이고 바꿀 수 있다(진짜 jar 는 BrigadierPatch 가 연다). */
@@ -57,7 +57,7 @@ public abstract class CommandNode<S> implements Comparable<CommandNode<S>> {
     }
 
     /** Paper 가 더한 필드·메서드(진짜 jar 에는 BrigadierPatch 가 넣는다). */
-    public CommandNode<S> clientNode;
+    public LiteralCommandNode<S> clientNode;
 
     public void removeCommand(String name) { children.remove(name); }
 

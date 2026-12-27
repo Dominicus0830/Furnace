@@ -2,6 +2,8 @@
 package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -28,7 +30,7 @@ class CraftSchedulerTagIdentityTest {
             name: Probe
             version: '1'
             main: probe.ProbePlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String MAIN = """
@@ -49,7 +51,7 @@ class CraftSchedulerTagIdentityTest {
     /** Paper 관측표: 키 → 클래스 이름. */
     private static Map<String, String> paper() throws Exception {
         Map<String, String> out = new HashMap<>();
-        try (var in = CraftSchedulerTagIdentityTest.class.getResourceAsStream("/craft-identity-paper-1.21.1.tsv")) {
+        try (var in = CraftSchedulerTagIdentityTest.class.getResourceAsStream("/craft-identity-paper-1.20.1.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (line.startsWith("#") || line.isBlank()) continue;
                 String[] t = line.split("\t");
@@ -132,10 +134,20 @@ class CraftSchedulerTagIdentityTest {
         for (var f : org.bukkit.Registry.class.getFields()) {
             if (!org.bukkit.Registry.class.isAssignableFrom(f.getType())) continue;
             String want = paper.get("registry." + f.getName());
-            if (want == null) continue;
+            assertNotNull(want, "표에 없는 상수 registry." + f.getName());
             assertEquals(want, f.get(null).getClass().getName(), "registry." + f.getName());
             seen++;
         }
-        assertTrue(seen >= 13, "견준 레지스트리 " + seen);
+        assertTrue(seen >= 24, "견준 레지스트리 " + seen);
+    }
+
+    /** Paper 1.20.1 의 옛 구조물 목록: 이름이 있는 종류는 값을 주고, 직소 구조물(마을)은 Paper 처럼 값이 없다. */
+    @Test
+    @SuppressWarnings("removal")
+    void configuredStructuresResolve() {
+        var shipwreck = io.papermc.paper.world.structure.ConfiguredStructure.SHIPWRECK_BEACHED.value();
+        assertEquals("minecraft:shipwreck_beached", shipwreck.getKey().toString());
+        assertEquals(org.bukkit.StructureType.SHIPWRECK, shipwreck.getStructureType());
+        assertNull(io.papermc.paper.world.structure.ConfiguredStructure.VILLAGE_PLAINS.valueOrNull());
     }
 }

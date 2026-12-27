@@ -20,7 +20,6 @@ class net.minecraft.world.level.block.state.StateHolder
 class net.minecraft.world.level.block.entity.BlockEntity
   persistentDataContainer:Lorg/bukkit/craftbukkit/persistence/CraftPersistentDataContainer; => NmsBlockEntityPdc.persistentDataContainer read=any   # 영속 데이터 몸(월드의 보기=살아 있는 칸, 떨어진 것=자기 사본)
 class net.minecraft.world.level.block.entity.BlockEntityType
-  builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.blockEntityType pure   # BLOCK_ENTITY_TYPE 의 같은 이름
 
 
 # 모양 연결(NmsBlockShapes)의 인자 형식 — Paper 껍데기가 이긴다

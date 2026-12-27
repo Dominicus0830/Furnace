@@ -12,11 +12,11 @@ class BuiltinResourcesTest {
 
     @Test
     void mapsBundledNamesToVanillaJarPaths() {
-        assertEquals("data/minecraft/structure/igloo/top.nbt", BuiltinResources.vanillaPath(W + "structure/igloo/top.nbt"));
+        assertEquals("data/minecraft/structures/igloo/top.nbt", BuiltinResources.vanillaPath(W + "structure/igloo/top.nbt"));
         assertEquals("data/minecraft/worldgen/biome/plains.json", BuiltinResources.vanillaPath(W + "worldgen/biome/plains.json"));
         assertEquals("data/minecraft/worldgen/noise_settings/end.json", BuiltinResources.vanillaPath(W + "noise_settings/end.json"));
         assertEquals("data/minecraft/tags/worldgen/biome/is_end.json", BuiltinResources.vanillaPath(W + "tags/worldgen/biome/is_end.json"));
-        assertEquals("data/minecraft/structure", BuiltinResources.vanillaPath(W + "structure"));
+        assertEquals("data/minecraft/structures", BuiltinResources.vanillaPath(W + "structure"));
         assertEquals("assets/minecraft/lang/en_us.json", BuiltinResources.vanillaPath("lang/en_us.json"));
     }
 

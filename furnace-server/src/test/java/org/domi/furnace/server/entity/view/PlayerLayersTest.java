@@ -67,6 +67,7 @@ class PlayerLayersTest {
         ByteBuf in = Unpooled.wrappedBuffer(body);
         in.skipBytes(8);
         assertEquals(10, in.readByte());
+        in.skipBytes(in.readUnsignedShort());   // 루트 이름(빈 글)
         while (true) {
             byte t = in.readByte();
             if (t == 0) break;
@@ -104,7 +105,7 @@ class PlayerLayersTest {
     }
 
     private static Respawn respawn(String dim) {
-        return new Respawn(0, dim, 0L, 0, -1, false, null, null, 0, Respawn.KEEP_ALL);
+        return new Respawn(dim, dim, 0L, 0, -1, false, null, null, 0, Respawn.KEEP_ALL);
     }
 
     // ------------------------------------------------------------------ 청크 본문

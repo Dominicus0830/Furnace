@@ -27,7 +27,7 @@ public final class NmsPlayerState {
     /** {@code ServerPlayer.respawnDimension}: 리스폰 지점의 차원(지점이 없으면 바닐라처럼 오버월드). */
     public static ResourceKey<Level> respawnDimension(ServerPlayer self) {
         var p = f(self).respawnPoint();
-        return p == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension()));
+        return p == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, new ResourceLocation(p.dimension()));
     }
 
     /** {@code ServerPlayer.respawnPosition}: 리스폰 지점 칸(없으면 null). */
@@ -62,14 +62,6 @@ public final class NmsPlayerState {
         f(self).listName(value == null ? null : net.minecraft.network.chat.Component.furnace(value));
     }
 
-    /** {@code ChunkTrackingView.EMPTY}(인터페이스 상수라 껍데기에서 찾는다). 껍데기 없는 얇은 세계에는 상수도 이 칸을 읽을 몸통도 없어 null. */
-    public static net.minecraft.server.level.ChunkTrackingView emptyTrackingView() {
-        try {
-            return (net.minecraft.server.level.ChunkTrackingView) net.minecraft.server.level.ChunkTrackingView.class.getField("EMPTY").get(null);
-        } catch (ReflectiveOperationException e) {
-            return null;
-        }
-    }
 
     /** {@code ServerPlayer.pluginRainPosition}: 그 플레이어만의 날씨 비 세기(지금). */
     public static float pluginRainPosition(ServerPlayer self) { return f(self).pluginRainPositions()[0]; }

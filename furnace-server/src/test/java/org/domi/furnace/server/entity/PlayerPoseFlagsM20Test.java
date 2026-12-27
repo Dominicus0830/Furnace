@@ -1,6 +1,7 @@
 // M20: 탑승 중 비행 킥·낙하 피해·배 회전, 시선 보정(getVisibilityPercent), 플레이어 불(공유 플래그 0)·투명(5)·발광(6), 불 보호/태우는 시간.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,7 +45,7 @@ class PlayerPoseFlagsM20Test {
 
     // ------------------------------------------------------------------ 탑승 비행 킥
 
-    /** 허공의 보트를 조종하며 위로/수평으로만 가는 이동을 보내면 떠 있다고 보고, 중력 0.04 → 160틱 넘게 이어지면 킥. */
+    /** 허공의 보트를 조종하며 위로/수평으로만 가는 이동을 보내면 떠 있다고 보고, 80틱 넘게 이어지면 킥(1.20.1 은 중력을 보지 않는다). */
     @Test
     void floatingVehicleKickedAfterMaximumTicks() {
         var level = new BlockPlacementTest.TestLevel();
@@ -56,8 +57,8 @@ class PlayerPoseFlagsM20Test {
         p.tickRiding();
         assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0));
         assertTrue(p.clientVehicleIsFloating, "허공·내려앉지 않음·중력 있음·주변 블록 없음");
-        for (int i = 1; i <= 160; i++) p.tickRiding();
-        assertNull(p.kickReason(), "++count > ceil(80 × max(0.08/0.04, 1)) = 160 까지는 괜찮다");
+        for (int i = 1; i <= 80; i++) p.tickRiding();
+        assertNull(p.kickReason(), "++count > 80 까지는 괜찮다");
         p.tickRiding();
         assertEquals(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying"), p.kickReason());
     }
@@ -83,7 +84,6 @@ class PlayerPoseFlagsM20Test {
         q.tickRiding();
         assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(q, 4.5, -40, 4.5, 0, 0));
         assertFalse(q.clientVehicleIsFloating, "중력 없는 탈것은 떠 있어도 킥하지 않는다");
-        assertEquals(Integer.MAX_VALUE, PlayerMoveValidator.maximumFlyingTicks(VehicleMoves.gravityOf(air)));
     }
 
     @Test
@@ -196,6 +196,7 @@ class PlayerPoseFlagsM20Test {
         victim.setItemSlot(EquipmentSlot.HEAD, item("minecraft:creeper_head"));
         assertEquals(0.5, victim.visibilityPercent(creeper));
         victim.addEffect(new MobEffectInstance(MobEffect.INVISIBILITY, 600, 0));
+        victim.tickEffects();   // 투명 표시는 다음 효과 틱에 켜진다(effectsDirty)
         // 방어구 1칸(머리) → 0.7 × 0.25
         assertEquals(0.7 * 0.25 * 0.5, victim.visibilityPercent(creeper), 1e-12);
     }
@@ -304,12 +305,10 @@ class PlayerPoseFlagsM20Test {
     void fireProtectionShortensBurningTime() {
         Player p = player(944, GameMode.SURVIVAL);
         var boots = item("minecraft:iron_boots");
-        boots = org.domi.furnace.server.item.ItemTools.with(boots, "minecraft:enchantments", java.util.Map.of("levels", java.util.Map.of("minecraft:fire_protection", 4)));
+        boots = EnchantTools.enchant(boots, "minecraft:fire_protection", 4);
         p.inventory().set(8, boots);
-        // 불 보호 IV: add_multiplied_base −0.15 − 0.15 × 3 = −0.6 → 0.4 배
-        assertEquals(0.4, PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.BURNING_TIME), 1e-6);
         p.igniteForSeconds(10.0F);
-        assertEquals(80, p.remainingFireTicks(), "ceil(200 × 0.4)");
+        assertEquals(80, p.remainingFireTicks(), "getFireAfterDampener: 200 − floor(200 × 4 × 0.15F)");
     }
 
     @Test
@@ -325,18 +324,6 @@ class PlayerPoseFlagsM20Test {
         Player r = player(947, GameMode.SURVIVAL);
         r.loadFire(new org.domi.furnace.server.net.io.nbt.NbtCompound());
         assertEquals(-Player.FIRE_IMMUNE_TICKS, r.remainingFireTicks(), "필드가 없으면 면역 틱 그대로");
-    }
-
-    @Test
-    void mobIgniteUsesBurningTimeAttribute() {
-        var level = new BlockPlacementTest.TestLevel();
-        var z = new Zombie(level, level.nextEntityId());
-        z.igniteForSeconds(5.0F);
-        assertEquals(100, z.remainingFireTicks());
-        z.attributes().get(org.domi.furnace.server.attribute.Attribute.BURNING_TIME).setBaseValue(0.5);
-        z.clearFire();
-        z.igniteForSeconds(5.0F);
-        assertEquals(50, z.remainingFireTicks());
     }
 
     // ------------------------------------------------------------------ 몹 수영·휘두르기

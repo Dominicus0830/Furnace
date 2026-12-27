@@ -11,18 +11,18 @@ class ReloadableServerResources {
     /** Paper 가 공개한 명령 관리자 칸(바닐라 getCommands 와 같은 값 — 서버 명령 트리 거울). */
     public net.minecraft.commands.Commands commands;
 
-    private final net.minecraft.server.ReloadableServerRegistries.Holder fullRegistryHolder;
+    private final net.minecraft.world.level.storage.loot.LootDataManager lootData;
     private final net.minecraft.world.item.crafting.RecipeManager recipes;
     private final net.minecraft.server.ServerAdvancementManager advancements;
     private final net.minecraft.server.ServerFunctionLibrary functionLibrary;
 
     /** 호환 모듈 전용 생성자: 서버를 비추는 관리자들로 묶음을 만든다. */
-    public ReloadableServerResources(net.minecraft.commands.Commands commands, net.minecraft.server.ReloadableServerRegistries.Holder fullRegistryHolder,
+    public ReloadableServerResources(net.minecraft.commands.Commands commands, net.minecraft.world.level.storage.loot.LootDataManager lootData,
                                      net.minecraft.world.item.crafting.RecipeManager recipes, net.minecraft.server.ServerAdvancementManager advancements,
                                      net.minecraft.server.ServerFunctionLibrary functionLibrary) {
         super();
         this.commands = commands;
-        this.fullRegistryHolder = fullRegistryHolder;
+        this.lootData = lootData;
         this.recipes = recipes;
         this.advancements = advancements;
         this.functionLibrary = functionLibrary;
@@ -30,7 +30,7 @@ class ReloadableServerResources {
 
     public net.minecraft.server.ServerFunctionLibrary getFunctionLibrary() { return this.functionLibrary; }
 
-    public net.minecraft.server.ReloadableServerRegistries.Holder fullRegistries() { return this.fullRegistryHolder; }
+    public net.minecraft.world.level.storage.loot.LootDataManager getLootData() { return this.lootData; }
 
     public net.minecraft.world.item.crafting.RecipeManager getRecipeManager() { return this.recipes; }
 

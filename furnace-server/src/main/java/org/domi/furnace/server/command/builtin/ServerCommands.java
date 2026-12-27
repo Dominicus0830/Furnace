@@ -27,7 +27,6 @@ import org.domi.furnace.server.VanillaPort;
 public final class ServerCommands {
 
     private static final SimpleCommandExceptionType ERROR_HELP_FAILED = new SimpleCommandExceptionType(Text.translatable("commands.help.failed"));
-    private static final SimpleCommandExceptionType ERROR_KICKING_OWNER = new SimpleCommandExceptionType(Text.translatable("commands.kick.owner.failed"));
     private static final SimpleCommandExceptionType ERROR_SAVE_FAILED = new SimpleCommandExceptionType(Text.translatable("commands.save.failed"));
     private static final SimpleCommandExceptionType ERROR_SAVE_ALREADY_OFF = new SimpleCommandExceptionType(Text.translatable("commands.save.alreadyOff"));
     private static final SimpleCommandExceptionType ERROR_SAVE_ALREADY_ON = new SimpleCommandExceptionType(Text.translatable("commands.save.alreadyOn"));
@@ -65,7 +64,7 @@ public final class ServerCommands {
                                         MessageArgument.getMessage(c, "reason"))))));
     }
 
-    private static int kickPlayers(CommandSource source, Collection<Player> players, Text reason) throws CommandSyntaxException {
+    private static int kickPlayers(CommandSource source, Collection<Player> players, Text reason) {
         int i = 0;
         for (Player p : players) {
             Text name = p.displayName();   // 바닐라 getDisplayName
@@ -73,7 +72,6 @@ public final class ServerCommands {
             source.sendSuccess(() -> Text.translatable("commands.kick.success", name, reason), true);
             i++;
         }
-        if (i == 0) throw ERROR_KICKING_OWNER.create();
         return i;
     }
 

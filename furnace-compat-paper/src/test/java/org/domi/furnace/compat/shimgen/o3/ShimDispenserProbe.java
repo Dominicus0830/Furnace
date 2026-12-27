@@ -33,7 +33,7 @@ public final class ShimDispenserProbe {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         List<String> out = new ArrayList<>();
@@ -75,18 +75,40 @@ public final class ShimDispenserProbe {
             registry.remove(Items.ARROW);
             pluginProjectileBehavior(server, w, registry, behavior, out);
             dispenseEvent(server, w, behavior, out);
-            resendHands(server, out);
         } finally {
             server.close();
         }
         return out;
     }
 
-    /** 플러그인이 새로 만든 ProjectileDispenseBehavior(2026-12-23): 서버 발사기에서 실제로 쏜다(CraftBlockProjectileSource 생성자를 지난다). */
+    /** 플러그인이 AbstractProjectileDispenseBehavior 를 이어 만든 동작(1.20.1 의 눈덩이 동작과 같은 꼴). */
+    private static final Map<String, String> SHOOTER = Map.of("dispenseplug.Shooter", """
+            package dispenseplug;
+            public class Shooter extends net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior {
+                @Override protected net.minecraft.world.entity.projectile.Projectile getProjectile(net.minecraft.world.level.Level level, net.minecraft.core.Position at,
+                        net.minecraft.world.item.ItemStack stack) {
+                    var ball = new net.minecraft.world.entity.projectile.Snowball(net.minecraft.world.entity.EntityType.SNOWBALL, level);
+                    ball.moveTo(at.x(), at.y(), at.z(), 0.0F, 0.0F);
+                    return ball;
+                }
+            }
+            """,
+            // 얇은 틀(시험 컴파일 세계)에 없는 바닐라 모양 — 컴파일에만 쓴다
+            "net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior", """
+            package net.minecraft.core.dispenser;
+            public abstract class AbstractProjectileDispenseBehavior {
+                protected abstract net.minecraft.world.entity.projectile.Projectile getProjectile(net.minecraft.world.level.Level level, net.minecraft.core.Position at,
+                        net.minecraft.world.item.ItemStack stack);
+            }
+            """);
+
+    /** 플러그인이 새로 만든 투사체 동작(2026-12-23): 서버 발사기에서 실제로 쏜다(CraftBlockProjectileSource 생성자를 지난다). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void pluginProjectileBehavior(FurnaceTestServer server, World w, Map registry, Class<?> behavior, List<String> out) throws Exception {
-        Class<?> itemClass = Class.forName("net.minecraft.world.item.Item");
-        Object shoot = Class.forName("net.minecraft.core.dispenser.ProjectileDispenseBehavior").getConstructor(itemClass).newInstance(Items.SNOWBALL);
+        var jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(java.nio.file.Files.createTempDirectory("dispenseplug").resolve("dispenseplug.jar"),
+                "name: DispensePlug\nversion: '1'\nmain: dispenseplug.Shooter\n", SHOOTER, java.util.Set.of("net.minecraft."));
+        var loader = new java.net.URLClassLoader(new java.net.URL[] {jar.toUri().toURL()}, ShimDispenserProbe.class.getClassLoader());
+        Object shoot = loader.loadClass("dispenseplug.Shooter").getConstructor().newInstance();
         registry.put(Items.SNOWBALL, shoot);
         server.onRegion(new org.domi.furnace.api.world.BlockPos(8, 120, 3), () -> {
             org.bukkit.block.Block b = w.getBlockAt(8, 120, 3);
@@ -102,6 +124,7 @@ public final class ShimDispenserProbe {
             return null;
         });
         registry.remove(Items.SNOWBALL);
+        loader.close();
     }
 
     /** 발사기 동작 안의 BlockDispenseEvent(CraftEventFactory#handleBlockDispenseEvent): 그대로면 null, 취소하면 원래 스택. */
@@ -120,8 +143,8 @@ public final class ShimDispenserProbe {
                 Class<?> pos = Class.forName("net.minecraft.core.BlockPos");
                 Object at = pos.getConstructor(int.class, int.class, int.class).newInstance(3, 120, 3);
                 Object to = pos.getConstructor(int.class, int.class, int.class).newInstance(3, 120, 2);
-                Class<?> sourceClass = Class.forName("net.minecraft.core.dispenser.BlockSource");
-                Object source = sourceClass.getConstructors()[0].newInstance(level, at, null, null);
+                Class<?> sourceClass = Class.forName("net.minecraft.core.BlockSource");
+                Object source = Class.forName("net.minecraft.core.BlockSourceImpl").getConstructors()[0].newInstance(level, at);
                 Class<?> stackClass = net.minecraft.world.item.ItemStack.class;
                 Object stack = stackClass.getConstructor(Class.forName("net.minecraft.world.level.ItemLike"), int.class).newInstance(Items.HONEYCOMB, 2);
                 var handle = Class.forName("org.bukkit.craftbukkit.event.CraftEventFactory").getMethod("handleBlockDispenseEvent", sourceClass, pos, stackClass, behavior);
@@ -134,15 +157,5 @@ public final class ShimDispenserProbe {
             }
             return null;
         });
-    }
-
-    /** Paper ServerPlayer#resendItemInHands: 두 손의 칸이 클라이언트에 다시 간다. */
-    private static void resendHands(FurnaceTestServer server, List<String> out) throws Exception {
-        var client = server.join("Hands");
-        server.tick(5);
-        client.clearReceived();
-        Object handle = ((org.bukkit.craftbukkit.entity.CraftPlayer) Bukkit.getPlayerExact("Hands")).getHandle();
-        handle.getClass().getMethod("resendItemInHands").invoke(handle);
-        client.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.CONTAINER_SET_SLOT, p -> true);
     }
 }

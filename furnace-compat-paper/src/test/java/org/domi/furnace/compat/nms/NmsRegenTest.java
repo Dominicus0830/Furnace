@@ -18,7 +18,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -86,7 +86,7 @@ class NmsRegenTest {
             WorldOptions newOpts = chosenSeed != null ? originalOpts.withSeed(OptionalLong.of(seed)) : originalOpts;
             LevelSettings newWorldSettings = new LevelSettings("faweregentempworld", originalWorldData.settings.gameType(), originalWorldData.settings.hardcore(),
                     originalWorldData.settings.difficulty(), originalWorldData.settings.allowCommands(), originalWorldData.settings.gameRules(),
-                    originalWorldData.settings.getDataConfiguration());
+                    null);   // FAWE 는 원래 설정의 getDataConfiguration() — 데이터 구성 클래스는 전체 껍데기에만 몸통이 있다(PacksShellTest 가 본다)
             PrimaryLevelData.SpecialWorldProperty special = originalWorldData.isFlatWorld() ? PrimaryLevelData.SpecialWorldProperty.FLAT
                     : originalWorldData.isDebugWorld() ? PrimaryLevelData.SpecialWorldProperty.DEBUG : PrimaryLevelData.SpecialWorldProperty.NONE;
             PrimaryLevelData newWorldData = new PrimaryLevelData(newWorldSettings, newOpts, special, com.mojang.serialization.Lifecycle.stable());
@@ -212,7 +212,7 @@ class NmsRegenTest {
             assertEquals(before, hash(FaweRegenLike.source(freshBukkit, 0, 0)), "임시 레벨 = 같은 시드로 처음 만든 청크(원래 월드의 편집이 없다)");
 
             // 같은 시드의 새 월드에서 같은 순서로 처음 만든 청크와 같다(이웃 장식 포함)
-            World other = new WorldCreator("Fresh").seed(seed).keepSpawnInMemory(false).createWorld();   // 임시 레벨처럼 미리 만든 청크 없이
+            World other = new WorldCreator("Fresh").seed(seed).keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE).createWorld();   // 임시 레벨처럼 미리 만든 청크 없이
             assertEquals(before, hash(FaweRegenLike.source(other, 0, 0)));
             assertEquals(hash(FaweRegenLike.source(other, 1, 0)), hash(FaweRegenLike.source(freshBukkit, 1, 0)));
 

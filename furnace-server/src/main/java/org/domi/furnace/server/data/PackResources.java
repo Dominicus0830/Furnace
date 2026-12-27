@@ -169,7 +169,7 @@ public interface PackResources extends AutoCloseable {
 
     // ------------------------------------------------------------------ 메모리(서버가 코드로 싣는 내장 팩)
 
-    /** 경로("pack.mcmeta", "data/<ns>/<path>") → 내용. Paper 내장 "paper" 팩처럼 몇 파일뿐인 내장 팩용. */
+    /** 경로("pack.mcmeta", "data/<ns>/<path>") → 내용. 몇 파일뿐인 내장 자료용. */
     final class MemoryPack implements PackResources {
         private final String id;
         private final Map<String, byte[]> files;
@@ -214,48 +214,46 @@ public interface PackResources extends AutoCloseable {
         @Override public void close() {}
     }
 
-    // ------------------------------------------------------------------ 오버레이 합성(바닐라 CompositePackResources)
+    // ------------------------------------------------------------------ 겹치기
 
-    /** 주 팩 + 오버레이들. 오버레이는 뒤에 적힌 것이 우선, 모든 오버레이가 주 팩보다 우선. 루트 파일은 주 팩에서. */
-    final class Composite implements PackResources {
-        private final PackResources primary;
-        private final List<PackResources> stack;   // 우선순위 높은 것부터
+    /** base 에 없는 파일만 extra 에서 채운다. 이름은 base 의 것. */
+    final class Overlay implements PackResources {
+        private final PackResources base, extra;
 
-        public Composite(PackResources primary, List<PackResources> overlays) {
-            this.primary = primary;
-            List<PackResources> s = new ArrayList<>(overlays.size() + 1);
-            for (int i = overlays.size() - 1; i >= 0; i--) s.add(overlays.get(i));
-            s.add(primary);
-            this.stack = List.copyOf(s);
-        }
-
-        @Override public IoSupplier<InputStream> getRootResource(String name) { return primary.getRootResource(name); }
+        public Overlay(PackResources base, PackResources extra) { this.base = base; this.extra = extra; }
 
         @Override
-        public IoSupplier<InputStream> getResource(ResourceId rid) {
-            for (PackResources p : stack) {
-                IoSupplier<InputStream> r = p.getResource(rid);
-                if (r != null) return r;
-            }
-            return null;
+        public IoSupplier<InputStream> getRootResource(String name) {
+            var r = base.getRootResource(name);
+            return r != null ? r : extra.getRootResource(name);
+        }
+
+        @Override
+        public IoSupplier<InputStream> getResource(ResourceId id) {
+            var r = base.getResource(id);
+            return r != null ? r : extra.getResource(id);
         }
 
         @Override
         public void listResources(String namespace, String dir, BiConsumer<ResourceId, IoSupplier<InputStream>> out) {
-            Map<ResourceId, IoSupplier<InputStream>> m = new HashMap<>();
-            for (PackResources p : stack) p.listResources(namespace, dir, m::putIfAbsent);
-            m.forEach(out);
+            Set<ResourceId> seen = new HashSet<>();
+            base.listResources(namespace, dir, (id, f) -> { seen.add(id); out.accept(id, f); });
+            extra.listResources(namespace, dir, (id, f) -> { if (!seen.contains(id)) out.accept(id, f); });
         }
 
         @Override
         public Set<String> namespaces() {
-            Set<String> s = new HashSet<>();
-            for (PackResources p : stack) s.addAll(p.namespaces());
+            Set<String> s = new HashSet<>(base.namespaces());
+            s.addAll(extra.namespaces());
             return s;
         }
 
-        @Override public String packId() { return primary.packId(); }
+        @Override public String packId() { return base.packId(); }
 
-        @Override public void close() { stack.forEach(PackResources::close); }
+        @Override
+        public void close() {
+            base.close();
+            extra.close();
+        }
     }
 }

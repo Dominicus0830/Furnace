@@ -40,7 +40,7 @@ class CatDolphinFoxGoalsTest {
         var cat = new Cat(level, level.nextEntityId());
         cat.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(cat);
-        cat.setTame(true, false);
+        cat.setTame(true);
         return cat;
     }
 
@@ -69,7 +69,7 @@ class CatDolphinFoxGoalsTest {
             @Override public void playSound(String sound, float volume, float pitch) { if (sound.equals("entity.cat.purr")) sounds.add(volume + "/" + pitch); }
         };
         cat.moveTo(0.5, -60, 0.5, 0, 0);
-        cat.setTame(true, false);
+        cat.setTame(true);
         cat.setNoAi(true);
         cat.setLying(true);
         for (int i = 0; i < 10; i++) { cat.tickCount++; cat.tick(); }
@@ -311,10 +311,7 @@ class CatDolphinFoxGoalsTest {
     void dolphinHoldsOnlyOneItemInMainHand() {
         var level = floor();
         var dolphin = new Dolphin(level, level.nextEntityId());
-        assertTrue(dolphin.canHoldItem(B.stack("minecraft:cod", 1)));
-        assertFalse(dolphin.canHoldItem(B.stack("minecraft:iron_helmet", 1)), "방어구 칸은 안 된다");
         dolphin.setItemSlot(EquipmentSlot.MAINHAND, B.stack("minecraft:cod", 1));
-        assertFalse(dolphin.canHoldItem(B.stack("minecraft:salmon", 1)), "이미 들었다");
         var ie = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, B.stack("minecraft:salmon", 1));
         level.addFreshEntity(ie);
         dolphin.pickUpItem(ie);
@@ -323,6 +320,11 @@ class CatDolphinFoxGoalsTest {
         dolphin.pickUpItem(ie);
         assertTrue(ie.isRemoved());
         assertEquals("minecraft:salmon", org.domi.furnace.server.item.ItemTools.itemName(dolphin.getItemBySlot(EquipmentSlot.MAINHAND)));
+        var helmet = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, B.stack("minecraft:iron_helmet", 1));
+        level.addFreshEntity(helmet);
+        dolphin.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        dolphin.pickUpItem(helmet);
+        assertTrue(helmet.isRemoved(), "투구도 손에 든다");
         assertEquals(2.0F, dolphin.getEquipmentDropChance(EquipmentSlot.MAINHAND), "죽으면 확실히 떨군다");
         assertFalse(dolphin.isPersistenceRequired(), "바닐라 돌고래는 유지 몹이 되지 않는다");
     }
@@ -342,7 +344,7 @@ class CatDolphinFoxGoalsTest {
         level.addFreshEntity(dolphin);
         var goal = dolphin.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g.getClass().getSimpleName().equals("FollowBoatGoal")).findFirst().orElseThrow();
         assertTrue(goal.isInterruptable());
-        assertTrue(goal.requiresUpdateEveryTick());
+        assertFalse(goal.requiresUpdateEveryTick());
         player.setPlayerInput(0, 0, false, false);
         assertFalse(goal.canUse(), "노를 젓지 않는다");
         player.setPlayerInput(0, 1, false, false);

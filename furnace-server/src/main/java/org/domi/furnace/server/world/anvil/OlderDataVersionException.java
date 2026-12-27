@@ -10,10 +10,10 @@ public final class OlderDataVersionException extends UnsupportedDataVersionExcep
 
     public static final int CURRENT = AnvilChunkCodec.DATA_VERSION;
     /**
-     * 바닐라 1.21.1 DataFixers(azx)의 마지막 스키마가 3945 라서 3945~3954(1.21 계열) 데이터는 바닐라도 변환 없이 읽는다 — 그 이상이면 통과.
-     * 3944 이하부터 픽서가 일한다(DataUpgrade).
+     * 바닐라 1.20.1 DataFixers 의 마지막 스키마가 3459 라서 3459~3464(1.20 계열) 데이터는 바닐라도 변환 없이 읽는다 — 그 이상이면 통과.
+     * 3458 이하부터 픽서가 일한다(DataUpgrade).
      */
-    public static final int MIN_READABLE = 3945;
+    public static final int MIN_READABLE = 3459;
     public static final String IGNORE_PROPERTY = "furnace.ignoreOlderWorldDataVersion";
 
     public OlderDataVersionException(String what, int dataVersion) {

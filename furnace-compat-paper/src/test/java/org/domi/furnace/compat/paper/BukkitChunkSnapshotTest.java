@@ -34,7 +34,7 @@ class BukkitChunkSnapshotTest {
         var chunk = Compat.block(dim, pos).getChunk();
         ChunkSnapshot snap = server.onRegion(pos, () -> {
             server.api().world(dim).block(pos).set(BlockData.of("stone"));
-            var s = chunk.getChunkSnapshot(true, true, true, true);
+            var s = chunk.getChunkSnapshot(true, true, true);
             server.api().world(dim).block(pos).set(BlockData.AIR);
             return s;
         });
@@ -81,7 +81,7 @@ class BukkitChunkSnapshotTest {
                 biome[i] = world.getBiome(x, y, z);
             }
             var cap = server.api().world(dim).chunkCaptureNow(0, 0, true).orElseThrow();
-            var snap = chunk.getChunkSnapshot(true, true, false, true);
+            var snap = chunk.getChunkSnapshot(true, true, false);
             int[] top = new int[256];
             for (int k = 0; k < 256; k++) top[k] = world.getHighestBlockYAt(k & 15, k >> 4, org.bukkit.HeightMap.WORLD_SURFACE);
             server.api().world(dim).block(pos).set(BlockData.of("diamond_block"));
@@ -112,11 +112,10 @@ class BukkitChunkSnapshotTest {
     @Test
     void notRequestedValuesRefuseLikePaper() {
         var chunk = Compat.block(dim, pos).getChunk();
-        ChunkSnapshot snap = server.onRegion(pos, () -> chunk.getChunkSnapshot(false, false, false, false));
+        ChunkSnapshot snap = server.onRegion(pos, () -> chunk.getChunkSnapshot(false, false, false));
         assertThrows(IllegalStateException.class, () -> snap.getHighestBlockYAt(1, 1));
         assertThrows(IllegalStateException.class, () -> snap.getBiome(1, 1));
-        assertEquals("ChunkSnapshot created without light data. Please call getSnapshot with includeLightData=true",
-                assertThrows(IllegalStateException.class, () -> snap.getBlockSkyLight(1, 1, 1)).getMessage());
+        assertTrue(snap.getBlockSkyLight(1, 1, 1) >= 0, "1.20.1 사본은 빛을 늘 싣는다");
     }
 
     @Test

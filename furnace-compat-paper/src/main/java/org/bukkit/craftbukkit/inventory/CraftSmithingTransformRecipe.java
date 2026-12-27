@@ -18,8 +18,7 @@ public class CraftSmithingTransformRecipe extends SmithingTransformRecipe implem
 
     public static CraftSmithingTransformRecipe fromBukkitRecipe(SmithingTransformRecipe recipe) {
         if (recipe instanceof CraftSmithingTransformRecipe craft) return craft;
-        return new CraftSmithingTransformRecipe(recipe.getKey(), recipe.getResult(), recipe.getTemplate(), recipe.getBase(), recipe.getAddition(),
-                recipe.willCopyDataComponents());
+        return new CraftSmithingTransformRecipe(recipe.getKey(), recipe.getResult(), recipe.getTemplate(), recipe.getBase(), recipe.getAddition());
     }
 
     @Override

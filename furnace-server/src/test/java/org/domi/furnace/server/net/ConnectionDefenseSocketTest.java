@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.function.Consumer;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.World;
@@ -68,22 +69,36 @@ class ConnectionDefenseSocketTest {
     }
 
     private static void handshake(OutputStream out, int next) throws Exception {
-        writeFrame(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, next); });
+        writeFrame(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, next); });
     }
 
-    /** 로그인 시작 → LoginSuccess 를 받고 Login Acknowledged 까지 보내 구성 단계로 들어간다. */
-    private static void toConfiguration(Socket s) throws Exception {
+    /** 로그인 시작 → LoginSuccess 를 받아 게임 단계로 들어간다. */
+    private static void toPlay(Socket s) throws Exception {
         OutputStream out = s.getOutputStream();
         handshake(out, 2);
-        writeFrame(out, 0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new java.util.UUID(0, 0)); });
+        writeFrame(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new java.util.UUID(0, 0)); });
         InputStream in = s.getInputStream();
-        // LoginSuccess(0x02) 프레임이 올 때까지
+        // LoginSuccess 프레임이 올 때까지
         while (true) {
             int len = readVarInt(in);
             byte[] data = in.readNBytes(len);
-            if (data.length > 0 && data[0] == 0x02) break;
+            if (data.length > 0 && data[0] == PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE) break;
         }
-        writeFrame(out, 0x03, null);
+    }
+
+    /** ms 동안 받은 것을 읽어 버린다. 그 사이 서버가 닫으면 false. */
+    private static boolean staysOpen(Socket s, long ms) throws Exception {
+        long end = System.nanoTime() + ms * 1_000_000L;
+        s.setSoTimeout(100);
+        byte[] sink = new byte[8192];
+        while (System.nanoTime() < end) {
+            try {
+                if (s.getInputStream().read(sink) < 0) return false;
+            } catch (java.net.SocketTimeoutException quiet) {
+                // 조용한 동안에도 열려 있다
+            }
+        }
+        return true;
     }
 
     private static int readVarInt(InputStream in) throws Exception {
@@ -121,33 +136,31 @@ class ConnectionDefenseSocketTest {
     }
 
     @Test
-    void configurationTimeout_kicksStalledConfiguration() throws Exception {
-        int port = start(limits("connection.configuration.timeout-seconds", "1"));
+    void playTimeout_kicksAfterLimit() throws Exception {
+        int port = start(limits("connection.play.timeout-seconds", "1"));
         try (Socket s = connect(port)) {
-            toConfiguration(s);
-            assertTrue(drain(s).contains("disconnect.timeout"), "구성 단계에서 멈춘 연결은 시간 초과로 끊긴다");
+            toPlay(s);
+            assertTrue(drain(s).contains("disconnect.timeout"), "단계 시간 제한을 넘긴 연결은 시간 초과로 끊긴다");
         }
     }
 
     @Test
-    void timeoutsDefaultOff_configurationStaysOpen() throws Exception {
+    void timeoutsDefaultOff_playStaysOpen() throws Exception {
         int port = start(ConnectionLimits.DEFAULT);
         try (Socket s = connect(port)) {
-            toConfiguration(s);
-            s.setSoTimeout(2500);
-            // 기본값에서는 구성 단계 시간 제한이 없다(바닐라와 같다): 2.5초 동안 닫히지 않는다.
-            assertThrows(java.net.SocketTimeoutException.class, () -> { while (s.getInputStream().read() >= 0) { /* 구성 패킷 소비 */ } });
+            toPlay(s);
+            assertTrue(staysOpen(s, 2500), "기본값에서는 게임 단계 시간 제한이 없다(바닐라와 같다)");
         }
     }
 
-    /** 잘못된 패킷: 단계 상한을 넘는 프레임은 본문을 기다리지 않고 닫힌다(로그인 1 MiB+, 구성 약 128 KiB 초과). */
+    /** 잘못된 패킷: 단계 상한을 넘는 프레임은 본문을 기다리지 않고 닫힌다(로그인 1 MiB+, 게임 2 MiB 초과). */
     @Test
     void oversizedFrames_areClosedPerStateBeforeBuffering() throws Exception {
         int port = start(ConnectionLimits.DEFAULT);
         try (Socket s = connect(port)) {
-            toConfiguration(s);
+            toPlay(s);
             ByteBuf len = Unpooled.buffer();
-            Types.writeVarInt(len, 200_000);   // 구성 단계 상한(약 131 KiB) 초과 — 본문은 보내지 않는다
+            Types.writeVarInt(len, ConnectionLimits.HARD_FRAME_MAX + 1);   // 게임 단계 상한 초과 — 본문은 보내지 않는다
             byte[] b = new byte[len.readableBytes()];
             len.readBytes(b);
             s.getOutputStream().write(b);
@@ -177,7 +190,7 @@ class ConnectionDefenseSocketTest {
         }
         try (Socket s = connect(port)) {   // 서버는 계속 정상: 다음 연결의 상태 조회가 된다
             handshake(s.getOutputStream(), 1);
-            writeFrame(s.getOutputStream(), 0x00, null);
+            writeFrame(s.getOutputStream(), PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST, null);
             int len = readVarInt(s.getInputStream());
             assertTrue(len > 0);
         }
@@ -187,9 +200,9 @@ class ConnectionDefenseSocketTest {
     void vanillaRateLimit_kicksFlooderWithVanillaReason() throws Exception {
         int port = start(ConnectionLimits.DEFAULT.withVanillaRateLimit(5));
         try (Socket s = connect(port)) {
-            toConfiguration(s);
+            toPlay(s);
             OutputStream out = s.getOutputStream();
-            for (int i = 0; i < 60; i++) writeFrame(out, 0x00, ConnectionDefenseTest::clientInfoBody);   // 한 초에 60개 > rate-limit 5
+            for (int i = 0; i < 60; i++) writeFrame(out, PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, ConnectionDefenseTest::clientInfoBody);   // 한 초에 60개 > rate-limit 5
             assertTrue(drain(s).contains("disconnect.exceeded_packet_rate"), "바닐라 사유로 끊긴다");
         }
     }
@@ -198,11 +211,10 @@ class ConnectionDefenseSocketTest {
     void vanillaRateLimit_off_floodWithinBucketIsFine() throws Exception {
         int port = start(ConnectionLimits.DEFAULT);
         try (Socket s = connect(port)) {
-            toConfiguration(s);
+            toPlay(s);
             OutputStream out = s.getOutputStream();
-            for (int i = 0; i < 60; i++) writeFrame(out, 0x00, ConnectionDefenseTest::clientInfoBody);
-            s.setSoTimeout(2500);
-            assertThrows(java.net.SocketTimeoutException.class, () -> { while (s.getInputStream().read() >= 0) { /* 소비 */ } },
+            for (int i = 0; i < 60; i++) writeFrame(out, PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, ConnectionDefenseTest::clientInfoBody);
+            assertTrue(staysOpen(s, 2500),
                     "rate-limit=0(바닐라 기본)이면 버스트 안의 60개로는 끊기지 않는다");
         }
     }
@@ -217,10 +229,10 @@ class ConnectionDefenseSocketTest {
             header.readBytes(hb);
             out.write(hb);
             handshake(out, 1);
-            writeFrame(out, 0x00, null);   // Status Request
+            writeFrame(out, PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST, null);   // Status Request
             int len = readVarInt(s.getInputStream());
             byte[] data = s.getInputStream().readNBytes(len);
-            assertTrue(new String(data, StandardCharsets.UTF_8).contains("1.21.1"), "PROXY 헤더 뒤의 상태 요청에 정상 응답");
+            assertTrue(new String(data, StandardCharsets.UTF_8).contains(org.domi.furnace.api.GameVersion.MINECRAFT), "PROXY 헤더 뒤의 상태 요청에 정상 응답");
         }
     }
 
@@ -229,7 +241,7 @@ class ConnectionDefenseSocketTest {
         int port = start(limits("proxy-protocol", "true"));
         try (Socket s = connect(port)) {
             handshake(s.getOutputStream(), 1);
-            writeFrame(s.getOutputStream(), 0x00, null);
+            writeFrame(s.getOutputStream(), PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST, null);
             long t0 = System.nanoTime();
             assertEquals(-1, s.getInputStream().read(), "헤더 없는 직접 접속은 거부(응답 없이 닫힘)");
             assertTrue((System.nanoTime() - t0) < 3_000_000_000L, "읽기 타임아웃을 기다리지 않고 바로 닫힌다");

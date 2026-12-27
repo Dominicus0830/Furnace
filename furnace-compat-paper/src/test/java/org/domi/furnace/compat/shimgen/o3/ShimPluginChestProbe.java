@@ -61,7 +61,7 @@ public final class ShimPluginChestProbe {
             });
             server.tick(2);
             // 블록 창은 오른쪽 클릭(use_item_on)으로 연다
-            t.sendPacket(0x38, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                 Types.writeVarInt(b, 0);
                 b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                 Types.writeVarInt(b, 1);
@@ -70,10 +70,9 @@ public final class ShimPluginChestProbe {
                 Types.writeVarInt(b, 1);
             });
             server.tick(3);
-            check(out, "server brewing view type", true, p.getOpenInventory() instanceof org.bukkit.inventory.view.BrewingStandView);
+            check(out, "server brewing view type", true, p.getOpenInventory().getTopInventory() instanceof org.bukkit.inventory.BrewerInventory);
             Object serverView = AbstractContainerMenu.class.getMethod("getBukkitView").invoke(FieldRedirects.get$Player$containerMenu(sp));
-            check(out, "server brewing NMS view", true, serverView instanceof org.bukkit.inventory.view.BrewingStandView);
-            check(out, "server brewing fuel", 0, ((org.bukkit.inventory.view.BrewingStandView) serverView).getFuelLevel());
+            check(out, "server brewing NMS view", true, ((org.bukkit.inventory.InventoryView) serverView).getTopInventory() instanceof org.bukkit.inventory.BrewerInventory);
             p.closeInventory();
             server.tick(2);
             // 서버 창 보기의 값 메서드(furnaceView$…): 베틀 무늬, 신호기 효과, 마법 부여 씨앗, 석재 절단기 번호
@@ -84,7 +83,7 @@ public final class ShimPluginChestProbe {
                     return null;
                 });
                 server.tick(2);
-                t.sendPacket(0x38, b -> {
+                t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                     Types.writeVarInt(b, 0);
                     b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
                     Types.writeVarInt(b, 1);
@@ -103,9 +102,7 @@ public final class ShimPluginChestProbe {
                     loom.getSlot(1).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE, 1));
                     check(out, "server loom listener", true, calls.get() >= 2);
                     var patterns = (java.util.List<?>) declared(menu, "getSelectablePatterns");
-                    // 시험 서버에는 무늬 태그 자료가 없으면 빈 목록이다 — 있으면 무늬를 골라 결과까지 본다
-                    check(out, "server loom patterns for no item", patterns, declared(menu, "getSelectablePatterns",
-                            new Class<?>[] {net.minecraft.world.item.ItemStack.class}, net.minecraft.world.item.ItemStack.EMPTY));
+                    // 시험 서버에는 데이터 팩(무늬 태그)이 없어 창의 목록이 빈다 — 있으면 무늬를 골라 결과까지 본다(목록 견주기는 ShimEnchantmentTableProbe)
                     if (!patterns.isEmpty()) {
                         declared(menu, "setupResultSlot", new Class<?>[] {net.minecraft.core.Holder.class}, patterns.get(0));
                         check(out, "server loom result", false, loom.getSlot(3).getItem().isEmpty());
@@ -114,8 +111,7 @@ public final class ShimPluginChestProbe {
                     check(out, "server beacon effect", null, menu.getClass().getMethod("getPrimaryEffect").invoke(menu));
                     menu.getClass().getMethod("updateEffects", java.util.Optional.class, java.util.Optional.class).invoke(menu, java.util.Optional.empty(), java.util.Optional.empty());
                 } else if (block == Material.ENCHANTING_TABLE) {
-                    menu.getClass().getMethod("setEnchantmentSeed", int.class).invoke(menu, 1234);
-                    check(out, "server enchant seed", 1234, menu.getClass().getMethod("getEnchantmentSeed").invoke(menu));
+                    check(out, "server enchant seed", viewer.getEnchantmentSeed(), menu.getClass().getMethod("getEnchantmentSeed").invoke(menu));
                 } else if (block == Material.CRAFTING_TABLE || block == Material.FURNACE) {
                     var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
                     var apple = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 3);
@@ -137,8 +133,8 @@ public final class ShimPluginChestProbe {
                     declared(menu, "setupResultSlot", new Class<?>[] {empty.getClass(), empty.getClass(), empty.getClass()}, empty, empty, empty);
                 } else if (block == Material.SMITHING_TABLE) {
                     var dirt = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 1);
-                    check(out, "server smithing no slot for dirt", java.util.OptionalInt.empty(),
-                            declared(menu, "findSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
+                    check(out, "server smithing slot for dirt is the first one", 0, declared(menu, "getSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
+                    check(out, "server smithing takes no dirt", false, declared(menu, "canMoveIntoInputSlots", new Class<?>[] {dirt.getClass()}, dirt));
                 } else {
                     declared(menu, "setupResultSlot");
                     var none = net.minecraft.world.item.ItemStack.EMPTY;
@@ -184,14 +180,14 @@ public final class ShimPluginChestProbe {
             check(out, "open", true, FieldRedirects.get$Player$containerMenu(sp) == menu);
             check(out, "top size", 9, p.getOpenInventory().getTopInventory().getSize());
             int state = menu.getStateId();
-            t.sendPacket(0x0E, b -> {
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
                 Types.writeVarInt(b, id); Types.writeVarInt(b, state); b.writeShort(0); b.writeByte(0);
                 Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
             });
             server.tick(2);
             check(out, "shift click moved out of box (Paper quickMoveStack)", true, box.items[0].isEmpty());
             check(out, "shift click moved into inventory", true, p.getInventory().contains(Material.DIRT, 5));
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, id));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, id));
             server.tick(2);
             check(out, "closed", true, FieldRedirects.get$Player$containerMenu(sp) == FieldRedirects.get$Player$inventoryMenu(sp));
 
@@ -212,9 +208,7 @@ public final class ShimPluginChestProbe {
             // 플러그인이 만든 창의 getBukkitView: Paper 처럼 종류별 보기, 값은 창의 데이터 칸(화로 창은 Paper 도 화로 블록 엔티티로 형 변환해 독서대로 본다)
             AbstractContainerMenu lectern = (AbstractContainerMenu) Class.forName("net.minecraft.world.inventory.LecternMenu")
                     .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class).newInstance(sp.nextContainerCounter(), sp.getInventory());
-            var lecternView = (org.bukkit.inventory.view.LecternView) AbstractContainerMenu.class.getMethod("getBukkitView").invoke(lectern);
-            lecternView.setPage(3);
-            check(out, "lectern view page", 3, lecternView.getPage());
+            var lecternView = (org.bukkit.inventory.InventoryView) AbstractContainerMenu.class.getMethod("getBukkitView").invoke(lectern);
             check(out, "lectern view top", org.bukkit.event.inventory.InventoryType.LECTERN, lecternView.getTopInventory().getType());
             try {
                 java.lang.invoke.MethodHandles.privateLookupIn(AbstractContainerMenu.class, java.lang.invoke.MethodHandles.lookup())
@@ -227,7 +221,7 @@ public final class ShimPluginChestProbe {
             } catch (Throwable e) {
                 out.add("addDataSlot after open: " + e);
             }
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, fid));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, fid));
             server.tick(2);
 
             // 4) 바닐라 클래스 그대로 만든 제작대 창: 닫으면 재료 칸의 아이템이 돌아온다(Paper removed)
@@ -251,7 +245,7 @@ public final class ShimPluginChestProbe {
             contents.set(0, new ItemStack(Items.EMERALD, 7));
             crafting.setCarried(new ItemStack(Items.DIAMOND, 2));
             server.tick(1);
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, cid));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid));
             server.tick(2);
             check(out, "crafting input returned", true, p.getInventory().contains(Material.EMERALD, 7));
             check(out, "crafting input not duplicated", 7, p.getInventory().all(Material.EMERALD).values().stream()

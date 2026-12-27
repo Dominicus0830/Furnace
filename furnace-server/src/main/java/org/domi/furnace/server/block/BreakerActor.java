@@ -57,9 +57,6 @@ public class BreakerActor extends PlayerActor {
         return (inventory == null || inventory.mayInteract(pos.x(), pos.z())) && level.withinBorder(pos);
     }
 
-    @Override
-    public long nextEntityLong() { return player().random().nextLong(); }
-
     /** Inventory.add: 다 넣었으면 true(일부만 들어가도 그만큼은 들어간다 — 남은 것은 부르는 쪽이 떨군다). */
     @Override
     public boolean addToInventory(ItemStack stack) {
@@ -86,17 +83,14 @@ public class BreakerActor extends PlayerActor {
 
     /**
      * Player.blockActionRestricted(level, pos, gameMode): 모험·관전만 제한 — 관전은 늘, 모험은 mayBuild 가 아니면
-     * 손 아이템의 can_break 술어가 그 블록에 맞아야 한다.
+     * 손 아이템의 CanDestroy 술어가 그 블록에 맞아야 한다.
      */
     public boolean blockActionRestricted(BlockLevel level, Pos pos) {
         GameMode mode = player().gameMode();
         if (mode != GameMode.ADVENTURE && mode != GameMode.SPECTATOR) return false;
         if (mode == GameMode.SPECTATOR) return true;
         if (mayBuild()) return false;
-        ItemStack held = itemInHand(MAIN_HAND);
-        if (held.isEmpty()) return true;
-        Object c = BlockPlacement.component(held, "minecraft:can_break");
-        return c == null || !AdventurePredicate.test(c, level, pos);
+        return !AdventurePredicate.test(itemInHand(MAIN_HAND), AdventurePredicate.CAN_DESTROY, level, pos);
     }
 
     /** LivingEntity.onEquippedItemBroken(item, MAINHAND): 부서짐 엔티티 이벤트(47)를 자신·추적자에게, 통계 broken. */

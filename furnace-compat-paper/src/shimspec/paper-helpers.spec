@@ -1,15 +1,10 @@
 # Paper·Craft 도우미(2026-12-17): 손 도우미 클래스(io.papermc·org.bukkit.craftbukkit)가 이름으로 쓰는 NMS 형식의 컴파일용 틀.
 # 몸통은 전체 껍데기(Paper 몸통 복사)가 정한다 — 여기엔 손 코드가 부르는 멤버만 적는다.
-ref net.minecraft.advancements.AdvancementType
-  TASK
-  CHALLENGE
-  GOAL
-  createAnnouncement
 ref net.minecraft.advancements.DisplayInfo
   getTitle
   getDescription
-  getIcon
-  getType
+  getIcon()Lnet/minecraft/world/item/ItemStack;
+  getFrame
   getBackground
   getX
   getY
@@ -18,20 +13,10 @@ ref net.minecraft.advancements.DisplayInfo
   shouldAnnounceChat
 
 # CrashReport 손 몸통(Paper CrashReport 바이트코드)이 부르는 형식. 새 SystemReport 는 지연 생성(얇은 껍데기 시험에서 던지지 않게)
-ref net.minecraft.CrashReportCategory
-  <init>(Ljava/lang/String;)V
-  fillInStackTrace(I)I
-  validateStackTrace(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z
-  getStacktrace()[Ljava/lang/StackTraceElement;
-  getDetails(Ljava/lang/StringBuilder;)V
-  setDetail(Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/CrashReportCategory;
 ref net.minecraft.SystemReport
   <init>()V
   setDetail(Ljava/lang/String;Ljava/util/function/Supplier;)V
   appendToCrashReportString(Ljava/lang/StringBuilder;)V
-ref net.minecraft.ReportType
-  CRASH
-  appendHeader(Ljava/lang/StringBuilder;Ljava/util/List;)V
 
 # ServerPlayer.textFilter: 채팅 필터가 없는 서버의 값(DUMMY)
 ref net.minecraft.server.network.TextFilter
@@ -40,6 +25,7 @@ ref net.minecraft.server.network.TextFilter
 
 # RCON 발신자(CraftRemoteConsoleCommandSender 생성자·getListener 가 받는 형식)
 ref net.minecraft.server.rcon.RconConsoleSource
+  socketAddress
   sendSystemMessage
 
 # CraftRecipe.getCategory 가 이름으로 옮기는 레시피 책 갈래
@@ -55,7 +41,7 @@ ref net.minecraft.world.item.crafting.CookingBookCategory
 
 # CraftMerchantRecipe(MerchantOffer)·toMinecraft 가 이름으로 쓰는 상인 거래 형식
 ref net.minecraft.world.item.trading.MerchantOffer
-  <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V
+  <init>(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFIZLorg/bukkit/craftbukkit/inventory/CraftMerchantRecipe;)V
   baseCostA
   costB
   result
@@ -63,14 +49,15 @@ ref net.minecraft.world.item.trading.MerchantOffer
   maxUses
   rewardExp
   specialPriceDiff
+  getBaseCostA
+  getCostB
   demand
   priceMultiplier
   xp
   ignoreDiscounts
   getSpecialPriceDiff
-  <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V
-  getItemCostA
-  getItemCostB
+  asBukkit
+  <init>(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V
   getResult
   getUses
   getMaxUses
@@ -79,17 +66,6 @@ ref net.minecraft.world.item.trading.MerchantOffer
   shouldRewardExp
   getDemand
   increaseUses
-ref net.minecraft.world.item.trading.ItemCost
-  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
-  itemStack()Lnet/minecraft/world/item/ItemStack;
-ref net.minecraft.core.component.DataComponentPredicate
-  allOf
-  builder
-  EMPTY
-  test(Lnet/minecraft/core/component/DataComponentMap;)Z
-ref net.minecraft.core.component.DataComponentPredicate$Builder
-  expect
-  build
 
 # StackedContentsExtraMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
 ref net.minecraft.world.item.ItemStackLinkedSet
@@ -110,7 +86,14 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
-ref net.minecraft.world.LockCode
-  <init>(Ljava/lang/String;)V
-  key()Ljava/lang/String;
-  NO_LOCK
+ref net.minecraft.advancements.FrameType
+  getName
+  TASK
+  CHALLENGE
+  GOAL
+# Bukkit 위치로 바꾸기(CraftLocation, 포털·이동 자리)
+ref net.minecraft.core.PositionImpl
+  <init>
+  x()
+  y()
+  z()

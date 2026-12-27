@@ -26,8 +26,8 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
     protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
 
     public static final int DATA_ATTACH_FACE_ID = EntityDataIds.Shulker_DATA_ATTACH_FACE_ID, DATA_PEEK_ID = EntityDataIds.Shulker_DATA_PEEK_ID, DATA_COLOR_ID = EntityDataIds.Shulker_DATA_COLOR_ID;
-    private static final String COVERED_ARMOR_MODIFIER_ID = "minecraft:covered";
-    private static final AttributeModifier COVERED_ARMOR_MODIFIER = new AttributeModifier(COVERED_ARMOR_MODIFIER_ID, 20.0, AttributeModifier.ADD_VALUE);
+    private static final java.util.UUID COVERED_ARMOR_MODIFIER_ID = java.util.UUID.fromString("7E0292F2-9434-48D5-A29F-9583AF7DF27F");
+    private static final AttributeModifier COVERED_ARMOR_MODIFIER = new AttributeModifier(COVERED_ARMOR_MODIFIER_ID, "Covered armor bonus", 20.0, AttributeModifier.ADD_VALUE);
     private float currentPeekAmount, currentPeekAmountO;
     private boolean ready;
 
@@ -441,4 +441,31 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
             return axis == Dir.AXIS_Z ? mob.boundingBox().inflate(range, range, 4.0) : mob.boundingBox().inflate(range, 4.0, range);
         }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.5F; }
+
+    /** 1.20.1 getMyRidingOffset: 배·일반 광산 수레에서는 탈것 바닥 0.1875 위에 앉는다. */
+    @Override
+    public double getMyRidingOffset() {
+        Rider v = vehicle();
+        return !(v instanceof Boat) && !(v instanceof Entity e && e.type() == EntityType.MINECART) ? super.getMyRidingOffset() : 0.1875 - v.getPassengersRidingOffset();
+    }
+
+    @Override
+    public boolean startRiding(Rider v, boolean force) {
+        setAttachFace(org.domi.furnace.server.block.Dir.DOWN);
+        return super.startRiding(v, force);
+    }
+
+    @Override
+    public void stopRiding() {
+        super.stopRiding();
+        yBodyRotO = 0.0F;
+        yBodyRot = 0.0F;
+    }
+
+    /** Shulker.push(entity): 밀리지 않는다. */
+    @Override public void push(Entity e) {}
 }

@@ -1,7 +1,7 @@
 // 바닐라 RandomSequences — 전리품 표의 random_sequence 마다 영속 Xoroshiro 난수 하나(서버 전체가 공유).
-// 시드: (월드 시드 ^ salt) 를 128비트로 늘린 값(섞기 전) ^ MD5(id 문자열), 그다음 Stafford13 섞기.
-// 저장: 주 월드 data/random_sequences.dat(gzip {data:{salt, include_world_seed, include_sequence_id, sequences:{<id>:{source:long[2]}}}, DataVersion}).
-// 바닐라처럼 난수를 실제로 뽑았을 때만 dirty — 만들기·reset·clear 만으로는 파일을 쓰지 않는다.
+// 시드: 월드 시드를 128비트로 늘린 값(섞기 전) ^ MD5(id 문자열), 그다음 Stafford13 섞기.
+// 저장: 주 월드 data/random_sequences.dat(gzip {data:{<id>:{source:long[2]}, …}, DataVersion}) — 1.20.1 모양(salt·/random 은 1.20.2 부터).
+// 바닐라처럼 난수를 실제로 뽑았을 때만 dirty — 만들기만으로는 파일을 쓰지 않는다.
 package org.domi.furnace.server.loot;
 
 import java.io.IOException;
@@ -30,9 +30,6 @@ public final class RandomSequences {
 
     private final long worldSeed;
     private final Path file;   // null = 메모리에서만
-    private int salt;
-    private boolean includeWorldSeed = true;
-    private boolean includeSequenceId = true;
     private final Map<ResourceId, Sequence> sequences = new HashMap<>();
     private volatile boolean dirty;
     private final Object writeLock = new Object();
@@ -65,10 +62,7 @@ public final class RandomSequences {
     }
 
     private void loadData(NbtCompound data) {
-        salt = data.getInt("salt");
-        includeWorldSeed = !(data.tags().get("include_world_seed") instanceof Byte b) || b != 0;
-        includeSequenceId = !(data.tags().get("include_sequence_id") instanceof Byte b) || b != 0;
-        for (Map.Entry<String, Object> e : data.getCompound("sequences").tags().entrySet()) {
+        for (Map.Entry<String, Object> e : data.tags().entrySet()) {
             try {
                 long[] state = ((NbtCompound) e.getValue()).getLongArray("source");
                 if (state.length != 2) throw new IllegalArgumentException("Input is not a list of 2 longs");
@@ -81,16 +75,11 @@ public final class RandomSequences {
 
     private synchronized NbtCompound saveData() {
         NbtCompound data = new NbtCompound();
-        data.putInt("salt", salt);
-        data.putBoolean("include_world_seed", includeWorldSeed);
-        data.putBoolean("include_sequence_id", includeSequenceId);
-        NbtCompound all = new NbtCompound();
         sequences.forEach((id, seq) -> {
             NbtCompound one = new NbtCompound();
             one.putLongArray("source", seq.state());
-            all.putCompound(id.toString(), one);
+            data.putCompound(id.toString(), one);
         });
-        data.putCompound("sequences", all);
         return data;
     }
 
@@ -118,42 +107,13 @@ public final class RandomSequences {
 
     public synchronized NoiseRandom get(ResourceId id) { return sequences.computeIfAbsent(id, this::create); }
 
-    private Sequence create(ResourceId id) { return create(id, salt, includeWorldSeed, includeSequenceId); }
-
-    private Sequence create(ResourceId id, int salt, boolean includeWorldSeed, boolean includeSequenceId) {
-        long seed = (includeWorldSeed ? worldSeed : 0L) ^ (long) salt;
-        RandomSupport.Seed128bit s = RandomSupport.upgradeSeedTo128bitUnmixed(seed);
-        if (includeSequenceId) {
-            RandomSupport.Seed128bit h = RandomSupport.seedFromHashOf(id.toString());
-            s = s.xor(h.seedLo(), h.seedHi());
-        }
-        return new Sequence(new XoroshiroRandomSource(s.mixed()));
+    private Sequence create(ResourceId id) {
+        RandomSupport.Seed128bit h = RandomSupport.seedFromHashOf(id.toString());
+        return new Sequence(new XoroshiroRandomSource(RandomSupport.upgradeSeedTo128bitUnmixed(worldSeed).xor(h.seedLo(), h.seedHi()).mixed()));
     }
 
-    /** /random reset * — 지운 시퀀스 수를 돌려준다. */
-    public synchronized int clear() {
-        int n = sequences.size();
-        sequences.clear();
-        return n;
-    }
-
-    /** /random reset * <seed> [includeWorldSeed] [includeSequenceId] — 앞으로 만들 시퀀스의 기본 시드 규칙(지우는 일은 clear). */
-    public synchronized void setSeedDefaults(int salt, boolean includeWorldSeed, boolean includeSequenceId) {
-        this.salt = salt;
-        this.includeWorldSeed = includeWorldSeed;
-        this.includeSequenceId = includeSequenceId;
-    }
-
-    /** /random reset <id> <seed> [includeWorldSeed] [includeSequenceId]. */
-    public synchronized void reset(ResourceId id, int salt, boolean includeWorldSeed, boolean includeSequenceId) {
-        sequences.put(id, create(id, salt, includeWorldSeed, includeSequenceId));
-    }
-
-    /** 지금 만들어져 있는 시퀀스 이름(자동완성용). */
+    /** 지금 만들어져 있는 시퀀스 이름. */
     public synchronized java.util.List<ResourceId> ids() { return new java.util.ArrayList<>(sequences.keySet()); }
-
-    /** /random reset <id> */
-    public synchronized void reset(ResourceId id) { sequences.put(id, create(id)); }
 
     /**
      * 바닐라 DirtyMarkingRandomSource: 뽑으면 dirty. 여러 region 이 같은 시퀀스를 함께 뽑을 수 있어 잠그고,

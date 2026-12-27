@@ -86,8 +86,6 @@ class SpigotMappingsTest {
         assertEquals("u", m.reflectMethod(net.minecraft.core.BlockPos.class, "u", new Class<?>[0], true), "getDeclaredMethod 는 그 클래스만");
         assertEquals("getY", m.reflectMethod(net.minecraft.core.Vec3i.class, "getY", new Class<?>[0], true));
         assertEquals("connection", m.reflectField(net.minecraft.server.level.ServerPlayer.class, "c", true));
-        assertEquals("send", m.reflectMethod(net.minecraft.server.network.ServerGamePacketListenerImpl.class, "b",
-                "(Lnet/minecraft/network/protocol/Packet;)V", false));
         assertEquals("offset", m.reflectMethod(net.minecraft.core.BlockPos.class, "c", new Class<?>[] {int.class, int.class, int.class}, true));
     }
 

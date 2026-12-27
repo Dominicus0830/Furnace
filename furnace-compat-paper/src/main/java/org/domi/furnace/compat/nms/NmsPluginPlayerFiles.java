@@ -9,7 +9,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.entity.player.Player;
 import org.domi.furnace.compat.i18n.CompatLang;
@@ -30,56 +29,48 @@ public record NmsPluginPlayerFiles(File dir) {
             Path folder = dir.toPath();
             String id = player.getStringUUID();
             Path temp = Files.createTempFile(folder, id + "-", ".dat");
-            NbtIo.writeCompressed(tag, temp);
+            NbtIo.writeCompressed(tag, temp.toFile());
             NmsFileSwap.replace(folder.resolve(id + ".dat"), temp, folder.resolve(id + ".dat_old"), false);
         } catch (Exception e) {
             LOG.warn("Failed to save player data for {}", player.getScoreboardName(), e);
         }
     }
 
-    /** 읽어서 {@code player.load(tag)}. */
-    public Optional<CompoundTag> load(Player player) {
-        return load(player.getName().getString(), player.getStringUUID()).map(tag -> {
-            player.load(tag);
-            return tag;
-        });
+    /** 읽어서 {@code player.load(tag)}(없거나 못 읽으면 null). */
+    public CompoundTag load(Player player) {
+        CompoundTag tag = read(player.getName().getString(), player.getStringUUID());
+        if (tag != null) player.load(tag);
+        return tag;
     }
 
-    public Optional<CompoundTag> load(String name, String uuid) {
-        Optional<CompoundTag> tag = read(name, uuid, ".dat");
-        if (tag.isEmpty()) keepBroken(name, uuid);
-        return tag.or(() -> read(name, uuid, ".dat_old"));
+    /** CraftBukkit getPlayerData: 그 이름의 파일만 본다. */
+    public CompoundTag read(String uuid) {
+        File file = new File(dir, uuid + ".dat");
+        return file.exists() ? tag(uuid, file) : null;
     }
 
-    private void keepBroken(String name, String uuid) {
-        Path from = dir.toPath().resolve(uuid + ".dat");
-        if (!Files.isRegularFile(from)) return;
-        try {
-            Files.copy(from, dir.toPath().resolve(uuid + "_corrupted_" + java.time.LocalDateTime.now().format(STAMP) + ".dat"),
-                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-        } catch (Exception e) {
-            LOG.warn("Failed to copy the player.dat file for {}", name, e);
-        }
-    }
-
-    private Optional<CompoundTag> read(String name, String uuid, String suffix) {
-        File file = new File(dir, uuid + suffix);
+    private CompoundTag read(String name, String uuid) {
+        File file = new File(dir, uuid + ".dat");
         boolean offline = false;
         if (org.bukkit.Bukkit.getOnlineMode() && !file.exists()) {
-            file = new File(dir, UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)) + suffix);
+            file = new File(dir, UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8)) + ".dat");
             if (file.exists()) {
                 offline = true;
                 LOG.warn(CompatLang.t("compat.player-file-offline-uuid", name));
             }
         }
-        if (!file.isFile()) return Optional.empty();
+        if (!file.isFile()) return null;
+        CompoundTag tag = tag(name, file);
+        if (offline && tag != null) file.renameTo(new File(file.getPath() + ".offline-read"));   // Paper: 한 번 읽은 오프라인 파일은 이름을 바꿔 둔다
+        return tag;
+    }
+
+    private static CompoundTag tag(String name, File file) {
         try {
-            CompoundTag tag = NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
-            if (offline) file.renameTo(new File(file.getPath() + ".offline-read"));   // Paper: 한 번 읽은 오프라인 파일은 이름을 바꿔 둔다
-            return Optional.of(tag);
+            return NbtIo.readCompressed(file);
         } catch (IOException | RuntimeException e) {
             LOG.warn("Failed to load player data for {}", name);
-            return Optional.empty();
+            return null;
         }
     }
 }

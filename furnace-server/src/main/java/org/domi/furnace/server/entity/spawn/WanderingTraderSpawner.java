@@ -187,7 +187,7 @@ public final class WanderingTraderSpawner {
             int z = around.z() + random.nextInt(range * 2) - range;
             int y = level.getWorldSurfaceHeight(x, z);
             Pos pos = new Pos(x, y, z);
-            if (SpawnPlacements.isSpawnPositionOk(TRADER, level, pos)) {
+            if (SpawnPlacements.isSpawnPositionOk(SpawnPlacements.Type.ON_GROUND, TRADER, level, pos)) {
                 result = pos;
                 break;
             }

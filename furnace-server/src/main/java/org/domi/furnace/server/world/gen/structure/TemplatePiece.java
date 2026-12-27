@@ -124,7 +124,7 @@ public abstract class TemplatePiece extends StructurePiece {
 
     /** 바닐라 RandomizableContainerBlockEntity 하위 블록 엔티티 종류(장식 단지는 RandomizableContainer 이지만 이 하위가 아니다). */
     static final java.util.Set<String> RANDOMIZABLE_CONTAINER_BLOCK_ENTITIES = java.util.Set.of("minecraft:chest", "minecraft:trapped_chest",
-        "minecraft:barrel", "minecraft:dispenser", "minecraft:dropper", "minecraft:hopper", "minecraft:shulker_box", "minecraft:crafter");
+        "minecraft:barrel", "minecraft:dispenser", "minecraft:dropper", "minecraft:hopper", "minecraft:shulker_box");
 
     /**
      * 바닐라: 마커 아래 칸의 상자 BlockEntity에 setLootTable(table, random.nextLong()) — 내용물은 생략하고 시드/난수 소비만 재현한다.

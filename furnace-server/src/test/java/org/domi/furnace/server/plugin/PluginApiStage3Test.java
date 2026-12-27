@@ -200,28 +200,6 @@ class PluginApiStage3Test {
         assertEquals(4, count[2]);
     }
 
-    // ------------------------------------------------------------------ 구성 단계 서버 링크(Paper PlayerLinksSendEvent)
-
-    /** 이 접속자에게 보낼 링크 사본을 플러그인이 바꾼다 — 서버 전체 목록은 그대로. 구독자가 없으면 받은 목록 그대로. */
-    @Test
-    void linksSendEventLetsPluginChangeTheListForOnePlayer() throws Exception {
-        var base = java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(org.domi.furnace.api.net.ServerLinks.KnownType.WEBSITE, java.net.URI.create("https://a.example")));
-        Player p = player(8.5, -60, 8.5);
-        assertSame(base, host.gameEvents().playerLinksSend(p, base), "구독자가 없으면 그대로");
-        List<String> seen = new CopyOnWriteArrayList<>();
-        on(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class, e -> {
-            seen.add(e.player().name() + ":" + e.links().size());
-            var more = new java.util.ArrayList<>(e.links());
-            more.add(org.domi.furnace.api.net.ServerLinks.Link.known(org.domi.furnace.api.net.ServerLinks.KnownType.SUPPORT, java.net.URI.create("https://b.example")));
-            e.links(more);
-        });
-        var out = host.gameEvents().playerLinksSend(p, base);
-        assertEquals(1, seen.size());
-        assertTrue(seen.get(0).endsWith(":1"), "받은 목록은 서버 목록의 사본(링크 1개)");
-        assertEquals(2, out.size());
-        assertEquals(1, base.size(), "서버 목록은 그대로");
-    }
-
     /** Paper BeaconBlockEntity.setRemoved: 신호기를 치우면 BeaconDeactivatedEvent(점검 주기와 상관없이) — 한 번만. */
     @Test
     void removingABeaconFiresDeactivatedOnce() throws Exception {
@@ -361,7 +339,7 @@ class PluginApiStage3Test {
     }
 
     @Test
-    void projectileHitCancelLetsSnowballFlyOn() throws Exception {
+    void projectileHitCancelOnABlockStillConsumesTheSnowball() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(ProjectileHitEvent.class, e -> {
             log.add(e.entity().type() + ":" + (e.hitBlock() == null ? "-" : e.hitBlock().type() + "/" + e.hitFace()));
@@ -378,7 +356,7 @@ class PluginApiStage3Test {
         });
         assertFalse(log.isEmpty());
         assertEquals("minecraft:snowball:minecraft:stone/up", log.get(0));
-        assertTrue(alive, "취소하면 눈덩이가 사라지지 않는다");
+        assertFalse(alive, "Paper 1.20.1 preOnHit: 블록에 맞은 것을 취소해도 onHit 은 돈다(블록 반응만 건너뛴다)");
 
         host.eventsImpl().unregisterAll(plugin);
         boolean gone = at(r -> {
@@ -627,8 +605,8 @@ class PluginApiStage3Test {
         Object[] out = at(r -> {
             r.adopt(p);
             p.currentLevel = r.level();
-            var pick = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:diamond_pickaxe"), 1, org.domi.furnace.server.item.ComponentPatch.of(
-                    java.util.Map.of("minecraft:enchantments", java.util.Map.of("levels", java.util.Map.of("minecraft:mending", 1)), "minecraft:damage", 100)));
+            var pick = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:diamond_pickaxe"), 1, org.domi.furnace.server.item.TagItems.tag(
+                    "{Damage:100,Enchantments:[{id:'minecraft:mending',lvl:1s}]}"));
             int ws = p.inventory().heldWindowSlot();
             p.inventory().set(ws, pick);
             int[] rest = new int[3];
@@ -641,7 +619,7 @@ class PluginApiStage3Test {
             }
             return new Object[] {rest, dmg};
         });
-        assertArrayEquals(new int[] {0, 0, 10}, (int[]) out[0], "쓴 경험치는 이벤트가 알려 준 값 그대로, 취소면 그대로 돌려준다");
+        assertArrayEquals(new int[] {0, 8, 10}, (int[]) out[0], "쓴 경험치는 이벤트가 바꾼 고침의 절반, 취소면 그대로 돌려준다");
         assertArrayEquals(new int[] {80, 96, 100}, (int[]) out[1], "20 고침 · 바꾼 4만 고침 · 취소면 그대로");
         assertEquals(3, log.size());
         assertTrue(log.get(0).endsWith("MAIN_HAND 20/10"), log.get(0));

@@ -14,6 +14,7 @@ const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed
 // 패킷 번호는 판마다 다르다
 const IDS = Object.fromEntries(Object.entries(require(path.join(MODULES, 'minecraft-data'))(version).protocol.play.toClient.types.packet[1][0].type[1].mappings).map(e => [e[1], Number(e[0])]));
 const MAP_CHUNK = IDS.map_chunk;
+const LOADED = 'packet_player_loaded' in require(path.join(MODULES, 'minecraft-data'))(version).protocol.play.toServer.types;   // 1.21.4 부터: 이걸 보내기 전(또는 60틱 전)의 클릭·걷기는 서버가 버린다
 const AIR = { onGround: false, flags: { onGround: false, hasHorizontalCollision: false } };   // 1.21.1 은 onGround, 1.21.3 은 flags 를 읽는다
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Number(process.hrtime.bigint()) / 1e6;
@@ -87,7 +88,7 @@ function makeBot(i) {
     if (measuring) st.corr++;
     try { c.write('teleport_confirm', { teleportId: p.teleportId }); c.write('position_look', { x: st.x, y: st.y, z: st.z, yaw: p.yaw, pitch: p.pitch, ...AIR }); } catch (e) { /* 끊긴 봇 */ }
   });
-  c.on('map_chunk', d => { st.have.add(d.x + ',' + d.z); if (!st.firstChunkAt) st.firstChunkAt = now(); if (measuring) { st.chunks++; chunkBytes += d.size || 0; } });
+  c.on('map_chunk', d => { st.have.add(d.x + ',' + d.z); if (LOADED && !st.loaded && st.x !== null && st.have.has(Math.floor(st.x / 16) + ',' + Math.floor(st.z / 16))) { st.loaded = true; c.write('player_loaded', {}); } if (!st.firstChunkAt) st.firstChunkAt = now(); if (measuring) { st.chunks++; chunkBytes += d.size || 0; } });
   c.on('unload_chunk', d => st.have.delete(d.chunkX + ',' + d.chunkZ));
   c.on('chunk_batch_finished', () => c.write('chunk_batch_received', { chunksPerTick: 64 }));
   c.on('acknowledge_player_digging', d => ack(d.sequenceId));

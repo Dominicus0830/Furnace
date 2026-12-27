@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.bukkit.Material;
@@ -36,10 +38,8 @@ final class ShimPaperValueChecks {
             world.getBlockAt(spot.x(), spot.y() - 1, spot.z()).setType(Material.STONE);
             world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.REDSTONE_WIRE);
             wire(sp, pos, out);
-            world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.TRIAL_SPAWNER);
         });
         server.tick(2);
-        run(server, spot, out, "trial spawner", () -> trialSpawner(sp, pos, out));
         run(server, spot, out, "sculk save", () -> world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.SCULK_CATALYST));
         server.tick(2);
         run(server, spot, out, "sculk save", () -> sculk(sp, pos, out));
@@ -76,24 +76,31 @@ final class ShimPaperValueChecks {
             for (int i = 0; i < 4; i++) armorPiece(m.getKey() + "_" + pieces[i].toUpperCase(java.util.Locale.ROOT), m.getValue()[i], m.getValue()[4], m.getValue()[5], slots[i], pieces[i], out);
         }
         armorPiece("TURTLE_HELMET", 2, 0, 0, "HEAD", "helmet", out);
-        armorPiece("WOLF_ARMOR", 11, 0, 0, "BODY", "body", out);
-        armorPiece("LEATHER_HORSE_ARMOR", 3, 0, 0, "BODY", "body", out);
-        armorPiece("IRON_HORSE_ARMOR", 5, 0, 0, "BODY", "body", out);
-        armorPiece("GOLDEN_HORSE_ARMOR", 7, 0, 0, "BODY", "body", out);
-        armorPiece("DIAMOND_HORSE_ARMOR", 11, 2, 0, "BODY", "body", out);
+        // 1.20.1 말 갑옷은 속성 수정자가 없고 HorseArmorItem.protection 만 든다(늑대 갑옷은 없다)
+        for (var horse : Map.of("LEATHER_HORSE_ARMOR", 3, "IRON_HORSE_ARMOR", 5, "GOLDEN_HORSE_ARMOR", 7, "DIAMOND_HORSE_ARMOR", 11).entrySet()) {
+            Object item = Items.class.getField(horse.getKey()).get(null);
+            Object protection = call(item, "getProtection");
+            if (!horse.getValue().equals(protection)) out.add(horse.getKey() + " protection: " + protection + " want " + horse.getValue());
+        }
     }
 
+    /** 1.20.1 ArmorItem.defaultModifiers: 이름 · 값 · ADDITION · 부위별 UUID, 그 칸에서만. */
     private static void armorPiece(String field, double armor, double toughness, double knockback, String slot, String piece, List<String> out) throws Exception {
         Object item = Items.class.getField(field).get(null);
-        List<String> want = new ArrayList<>(List.of("generic.armor " + armor, "generic.armor_toughness " + toughness));
-        if (knockback > 0) want.add("generic.knockback_resistance " + knockback);
-        want.replaceAll(s -> s + " ADD_VALUE " + slot + " armor." + piece);
+        String uuid = Map.of("boots", "845db27c-c624-495f-8c9f-6020a9a58b6b", "leggings", "d8499b04-0e66-4726-ab29-64469d734e0d",
+                "chestplate", "9f3d476d-c118-4544-8365-64846904b48e", "helmet", "2ad3f246-fee1-4e67-b886-69fd380bb150").get(piece);
+        List<String> want = new ArrayList<>(List.of("attribute.name.generic.armor Armor modifier " + armor,
+                "attribute.name.generic.armor_toughness Armor toughness " + toughness));
+        if (knockback > 0) want.add("attribute.name.generic.knockback_resistance Armor knockback resistance " + (double) (float) knockback);
+        want.replaceAll(s -> s + " ADDITION " + uuid);
         List<String> got = new ArrayList<>();
-        for (Object e : (List<?>) call(call(item, "getDefaultAttributeModifiers"), "modifiers")) {
-            Object modifier = call(e, "modifier");
-            Object key = ((java.util.Optional<?>) call(call(e, "attribute"), "unwrapKey")).orElseThrow();
-            got.add(call(call(key, "location"), "getPath") + " " + call(modifier, "amount") + " " + call(modifier, "operation") + " "
-                    + ((Enum<?>) call(e, "slot")).name() + " " + call(call(modifier, "id"), "getPath"));
+        for (EquipmentSlot s : EquipmentSlot.values()) {
+            for (var entry : ((Item) item).getDefaultAttributeModifiers(s).entries()) {
+                var modifier = entry.getValue();
+                got.add(entry.getKey().getDescriptionId() + " " + modifier.getName() + " " + modifier.getAmount() + " "
+                        + modifier.getOperation() + " " + modifier.getId());
+                if (!s.name().equals(slot)) out.add(field + " modifier in wrong slot " + s);
+            }
         }
         if (!got.equals(want)) out.add(field + " modifiers: " + got + " want " + want);
     }
@@ -144,7 +151,7 @@ final class ShimPaperValueChecks {
     private static void crossbow(ServerPlayer sp, List<String> out) throws Exception {
         var item = (net.minecraft.world.item.CrossbowItem) Items.CROSSBOW;
         var stack = new ItemStack(Items.CROSSBOW);
-        int duration = (int) on(item, "getUseDuration", stack, sp);
+        int duration = (int) on(item, "getUseDuration", stack);   // 1.20.1 은 아이템만 받는다
         if (duration != 28) out.add("crossbow use duration: " + duration);
         int[] used = {4, 5, 12, 13, 0};
         boolean[][] want = {{false, false}, {true, false}, {true, false}, {true, true}, {false, false}};
@@ -155,23 +162,24 @@ final class ShimPaperValueChecks {
         }
     }
 
-    /** 머리 프로필 조회: 캐시에 없는 값을 묻지 말라면 빈 값(세션 서버에 닿지 않는 갈래). */
+    /** 머리 프로필 조회(1.20.1 updateGameprofile): 오프라인 서버에서는 이름만 든 값이 그 자리에서 그대로 넘어온다(세션 서버에 닿지 않는 갈래). */
     private static void skull(List<String> out) throws Exception {
+        var profile = new com.mojang.authlib.GameProfile((java.util.UUID) null, "Nobody");
         for (var m : Class.forName("net.minecraft.world.level.block.entity.SkullBlockEntity").getDeclaredMethods()) {
-            if (!m.getName().equals("fetchProfileById")) continue;
+            if (!m.getName().equals("updateGameprofile")) continue;
             m.setAccessible(true);
-            var future = (java.util.concurrent.CompletableFuture<?>) m.invoke(null, null, null, (java.util.function.BooleanSupplier) () -> true);
-            Object got = future.get(10, java.util.concurrent.TimeUnit.SECONDS);
-            if (!java.util.Optional.empty().equals(got)) out.add("skull profile: " + got);
+            var got = new Object[1];
+            m.invoke(null, profile, (java.util.function.Consumer<Object>) v -> got[0] = v);
+            if (got[0] != profile) out.add("skull profile: " + got[0]);
             return;
         }
-        out.add("no fetchProfileById");
+        out.add("no updateGameprofile");
     }
 
     /** 점 ↔ 십자 바꾸기(Paper useWithoutItem). */
     private static void wire(ServerPlayer sp, BlockPos pos, List<String> out) throws Exception {
         Object wire = Class.forName("net.minecraft.world.level.block.Blocks").getField("REDSTONE_WIRE").get(null);
-        var use = java.util.Arrays.stream(wire.getClass().getDeclaredMethods()).filter(m -> m.getName().equals("useWithoutItem")).findFirst().orElseThrow();
+        var use = java.util.Arrays.stream(wire.getClass().getDeclaredMethods()).filter(m -> m.getName().equals("use")).findFirst().orElseThrow();   // 1.20.1 은 손도 받는다
         use.setAccessible(true);
         Object hit = null;
         for (var c : Class.forName("net.minecraft.world.phys.BlockHitResult").getConstructors()) {
@@ -181,7 +189,7 @@ final class ShimPaperValueChecks {
         }
         for (String side : new String[] {"side", "none"}) {
             Object before = on(sp.level(), "getBlockState", pos);
-            Object result = use.invoke(wire, before, sp.level(), pos, sp, hit);
+            Object result = use.invoke(wire, before, sp.level(), pos, sp, Class.forName("net.minecraft.world.InteractionHand").getField("MAIN_HAND").get(null), hit);
             String after = String.valueOf(on(sp.level(), "getBlockState", pos));
             if (!"SUCCESS".equals(((Enum<?>) result).name()) || !after.contains("east=" + side + ",north=" + side + ",power=0,south=" + side + ",west=" + side)) {
                 out.add("redstone toggle to " + side + ": " + result + " " + after);
@@ -189,31 +197,12 @@ final class ShimPaperValueChecks {
         }
     }
 
-    /** Paper TrialSpawnerBlockEntity: 같은 입력을 loadAdditional 한 뒤의 저장 꼴. */
-    private static void trialSpawner(ServerPlayer sp, BlockPos pos, List<String> out) throws Exception {
-        var parser = Class.forName("net.minecraft.nbt.TagParser").getMethod("parseTag", String.class);
-        Object in = parser.invoke(null, "{normal_config:{simultaneous_mobs:3.0f,total_mobs:7.0f,spawn_range:5},ominous_config:{total_mobs:9.0f},"
-                + "target_cooldown_length:1200,required_player_range:20,cooldown_ends_at:5L,total_mobs_spawned:2}");
-        Object want = parser.invoke(null, "{cooldown_ends_at:5L,normal_config:{simultaneous_mobs:3.0f,spawn_range:5,total_mobs:7.0f},"
-                + "ominous_config:{simultaneous_mobs:3.0f,spawn_range:5,total_mobs:9.0f},required_player_range:20,target_cooldown_length:1200,total_mobs_spawned:2}");
-        Object be = on(sp.level(), "getBlockEntity", pos);
-        Object registries = call(sp.level(), "registryAccess");
-        for (var m : be.getClass().getDeclaredMethods()) {
-            if (m.getName().equals("loadAdditional")) {
-                m.setAccessible(true);
-                m.invoke(be, in, registries);
-            }
-        }
-        Object got = on(be, "saveWithoutMetadata", registries);
-        if (!want.equals(got)) out.add("trial spawner save: " + got + " want " + want);
-    }
-
     /** 새 덩어리 하나의 저장 꼴(Paper SculkSpreader#save). */
     private static void sculk(ServerPlayer sp, BlockPos pos, List<String> out) throws Exception {
         Object be = on(sp.level(), "getBlockEntity", pos);
         Object spreader = call(call(be, "getListener"), "getSculkSpreader");
         on(spreader, "addCursors", new BlockPos(1, 64, 2), 100);
-        String got = String.valueOf(on(be, "saveWithoutMetadata", call(sp.level(), "registryAccess")));
+        String got = String.valueOf(on(be, "saveWithoutMetadata"));   // 1.20.1 은 레지스트리를 받지 않는다
         if (!got.contains("cursors:[{charge:100,decay_delay:1,pos:[I;1,64,2],update_delay:0}]")) out.add("sculk save: " + got);
     }
 
@@ -232,7 +221,7 @@ final class ShimPaperValueChecks {
             world.getBlockAt(spot.x(), spot.y(), spot.z()).setType(Material.CRAFTING_TABLE);
         });
         server.tick(2);
-        t.sendPacket(0x38, b -> {
+        t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
             Types.writeVarInt(b, 1);

@@ -1,0 +1,22 @@
+# 결과 동일 금 파일 — scene-piston. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+piston tick 0 60e4845b5c4b98a7
+piston tick 0 heads=0 moving=0 movingSeen=0
+piston tick 40 18fb58a771838700
+piston tick 40 trace 17d3e0f6a28c9e71
+piston tick 40 heads=21 moving=0 movingSeen=672
+piston tick 80 427fab3f62267d45
+piston tick 80 trace 167167a066fed67d
+piston tick 80 heads=14 moving=0 movingSeen=1036
+piston tick 120 1e69b9b09066ef69
+piston tick 120 trace cacd9a2ca29f8209
+piston tick 120 heads=14 moving=0 movingSeen=1428
+piston tick 160 009d05ecfca65161
+piston tick 160 trace fe2fca944c612a25
+piston tick 160 heads=0 moving=0 movingSeen=1848
+piston tick 200 1c2c7d0fb4579c4d
+piston tick 200 trace be6b45d50e21f801
+piston tick 200 heads=28 moving=0 movingSeen=2240
+piston tick 240 6c32307cbf7d0c34
+piston tick 240 trace f24e416d340f2be9
+piston tick 240 heads=7 moving=0 movingSeen=2604
+TOTAL b9e43a1b1bbf89e4 lines=20

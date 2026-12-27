@@ -1,6 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import com.mojang.brigadier.CommandDispatcher;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -8,12 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.execution.ExecutionContext;
-import net.minecraft.commands.execution.Frame;
-import net.minecraft.commands.execution.UnboundEntryAction;
-import net.minecraft.commands.functions.CommandFunction;
-import net.minecraft.commands.functions.InstantiatedFunction;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.commands.CommandFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionLibrary;
@@ -28,7 +22,6 @@ import org.domi.furnace.compat.paper.Compat;
  * <ul>
  *   <li>{@link Library} — 함수·태그 목록을 그때그때 서버 라이브러리에서 읽는다({@code /reload} 뒤 새 목록). 함수 하나는 {@link Function}.</li>
  *   <li>{@link Manager} — 실행은 서버 함수 관리자로(같은 명령 큐·같은 함수 이벤트). 나머지(get·getTag·이름 목록·tick)는 Paper 몸통이 라이브러리로 한다.</li>
- *   <li>{@link Function#instantiate} — 바닐라처럼 인스턴스화한 함수: 실행하면 그 출처·인자로 서버가 함수를 돌린다.</li>
  * </ul>
  */
 public final class NmsFunctions {
@@ -72,28 +65,21 @@ public final class NmsFunctions {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(NmsFunctions.class);
 
-    static void run(ResourceLocation id, CompoundTag args, CommandSourceStack source) {
-        CompatInternals.get().runFunction(id.toString(), args == null ? null : args.furnace(), where(source),
+    /** 서버가 함수를 돌린다. 서버가 모르는 이름이면 false. */
+    static boolean run(ResourceLocation id, CommandSourceStack source) {
+        return CompatInternals.get().runFunction(id.toString(), null, where(source),
                 NmsServerFields.stackPermissionLevel(source), source.furnaceSilentOverride());
     }
 
-    /** 서버 함수 하나(이름만 든다 — 내용은 서버가 들고 있다). */
-    public record Function(ResourceLocation id) implements CommandFunction<CommandSourceStack> {
-
-        /** 바닐라 instantiate: 인자를 묶은 실행 가능한 함수. 실행하면 서버가 같은 인자로 인스턴스화해 돌린다(인자가 모자라면 바닐라처럼 조용히 안 돈다). */
-        @Override
-        public InstantiatedFunction<CommandSourceStack> instantiate(CompoundTag arguments, CommandDispatcher<CommandSourceStack> dispatcher) {
-            CompoundTag args = arguments == null ? null : arguments.copy();
-            List<UnboundEntryAction<CommandSourceStack>> entries = List.of(new RunOnServer(id, args));
-            return new Instantiated(id, entries);
-        }
+    /** 서버 함수 하나. 내용은 서버가 들고 있으므로 항목은 "그 함수를 서버에서 돌린다" 하나뿐이다. */
+    public static final class Function extends CommandFunction {
+        Function(ResourceLocation id) { super(id, new Entry[] {new RunOnServer(id)}); }
     }
 
-    record Instantiated(ResourceLocation id, List<UnboundEntryAction<CommandSourceStack>> entries) implements InstantiatedFunction<CommandSourceStack> {}
-
-    record RunOnServer(ResourceLocation id, CompoundTag args) implements UnboundEntryAction<CommandSourceStack> {
+    private record RunOnServer(ResourceLocation id) implements CommandFunction.Entry {
         @Override
-        public void execute(CommandSourceStack source, ExecutionContext<CommandSourceStack> context, Frame frame) { run(id, args, source); }
+        public void execute(ServerFunctionManager manager, CommandSourceStack source, java.util.Deque<ServerFunctionManager.QueuedCommand> queue,
+                            int maxChainLength, int depth, ServerFunctionManager.TraceCallbacks tracer) { run(id, source); }
     }
 
     /** 서버 함수 라이브러리를 비추는 {@code ServerFunctionLibrary}. */
@@ -104,31 +90,31 @@ public final class NmsFunctions {
         private static Internals in() { return CompatInternals.get(); }
 
         @Override
-        public Optional<CommandFunction<CommandSourceStack>> getFunction(ResourceLocation id) {
+        public Optional<CommandFunction> getFunction(ResourceLocation id) {
             return in().functionNames().contains(id.toString()) ? Optional.of(new Function(id)) : Optional.empty();
         }
 
         @Override
-        public Map<ResourceLocation, CommandFunction<CommandSourceStack>> getFunctions() {
-            Map<ResourceLocation, CommandFunction<CommandSourceStack>> out = new LinkedHashMap<>();
+        public Map<ResourceLocation, CommandFunction> getFunctions() {
+            Map<ResourceLocation, CommandFunction> out = new LinkedHashMap<>();
             for (String n : in().functionNames()) {
-                ResourceLocation id = ResourceLocation.parse(n);
+                ResourceLocation id = new ResourceLocation(n);
                 out.put(id, new Function(id));
             }
             return java.util.Collections.unmodifiableMap(out);
         }
 
         @Override
-        public Collection<CommandFunction<CommandSourceStack>> getTag(ResourceLocation id) {
-            List<CommandFunction<CommandSourceStack>> out = new ArrayList<>();
-            for (String n : in().functionTag(id.toString())) out.add(new Function(ResourceLocation.parse(n)));
+        public Collection<CommandFunction> getTag(ResourceLocation id) {
+            List<CommandFunction> out = new ArrayList<>();
+            for (String n : in().functionTag(id.toString())) out.add(new Function(new ResourceLocation(n)));
             return out;
         }
 
         @Override
         public Iterable<ResourceLocation> getAvailableTags() {
             List<ResourceLocation> out = new ArrayList<>();
-            for (String n : in().functionTagNames()) out.add(ResourceLocation.parse(n));
+            for (String n : in().functionTagNames()) out.add(new ResourceLocation(n));
             return out;
         }
     }
@@ -145,15 +131,19 @@ public final class NmsFunctions {
         }
 
         /**
-         * 바닐라 execute: 인자 없이 인스턴스화해 실행 — 서버 관리자로(같은 명령 큐·같은 함수 이벤트). 함수 본문은 서버가 들고 있으므로
-         * 플러그인이 따로 만든 함수 객체도 그 이름의 서버 함수로 돈다. 서버가 모르는 이름이면 Paper 가 실행 실패를 남기듯 경고만 남긴다.
+         * 바닐라 execute: 서버 관리자로 돌린다(같은 명령 큐·같은 함수 이벤트). 함수 본문은 서버가 들고 있으므로 플러그인이 따로 만든 함수 객체도
+         * 그 이름의 서버 함수로 돈다. 서버가 모르는 이름이면 경고만 남긴다.
+         * <p>Paper 와 다른 점: 돌려주는 값은 실행한 명령 수가 아니라 돌렸으면 1, 못 돌렸으면 0 이고, 추적({@code tracer})은 받지 않는다.
          */
         @Override
-        public void execute(CommandFunction<CommandSourceStack> function, CommandSourceStack source) {
-            if (!CompatInternals.get().runFunction(function.id().toString(), null, where(source),
-                    NmsServerFields.stackPermissionLevel(source), source.furnaceSilentOverride())) {
-                LOG.warn("Failed to execute function {}", function.id());
-            }
+        public int execute(CommandFunction function, CommandSourceStack source, ServerFunctionManager.TraceCallbacks tracer) {
+            if (tracer != null) throw new UnsupportedNmsCall("ServerFunctionManager.execute", "function tracing is only available through /debug function");
+            if (run(function.getId(), source)) return 1;
+            LOG.warn("Failed to execute function {}", function.getId());
+            return 0;
         }
+
+        @Override
+        public int execute(CommandFunction function, CommandSourceStack source) { return execute(function, source, null); }
     }
 }

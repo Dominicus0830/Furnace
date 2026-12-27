@@ -21,7 +21,7 @@ class PlayerMessageComponentTest {
         join.joinMessage(null);
         assertNull(join.getJoinMessage());
 
-        var quit = new PlayerQuitEvent(null, null);
+        var quit = new PlayerQuitEvent(null, (String) null);
         assertNull(quit.quitMessage());
         quit.quitMessage(Component.text("bye"));
         assertEquals("bye", quit.getQuitMessage());
@@ -29,7 +29,7 @@ class PlayerMessageComponentTest {
         var kick = new PlayerKickEvent(null, "r", "l");
         assertEquals(Component.text("l"), kick.leaveMessage());
         kick.leaveMessage(null);
-        assertNull(kick.getLeaveMessage());
+        assertNull(kick.leaveMessage());   // Paper 1.20.1 은 null 을 그대로 담고 getLeaveMessage 는 던진다
         kick.reason(Component.text("why"));
         assertEquals("why", kick.getReason());
     }

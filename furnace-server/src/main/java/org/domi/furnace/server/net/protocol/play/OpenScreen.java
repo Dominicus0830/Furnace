@@ -1,4 +1,4 @@
-// 컨테이너 화면 열기(clientbound). title 은 텍스트 컴포넌트(NBT, 1.20.3+ 규약) — 바닐라처럼 번역 키(container.chest 등)를 보낸다.
+// 컨테이너 화면 열기(clientbound). title 은 글(JSON) — 바닐라처럼 번역 키(container.chest 등)를 보낸다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -22,6 +22,6 @@ public record OpenScreen(int containerId, int menuTypeId, Text title) implements
     public void write(ByteBuf buf) {
         Types.writeVarInt(buf, containerId);
         Types.writeVarInt(buf, menuTypeId);
-        buf.writeBytes(title.networkNbt());
+        Types.writeText(buf, title);
     }
 }

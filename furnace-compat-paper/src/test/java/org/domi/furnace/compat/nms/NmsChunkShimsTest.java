@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
@@ -92,7 +92,7 @@ class NmsChunkShimsTest {
         String r = on(() -> {
             LevelChunk chunk = level.getChunk(cx, cz);
             assertEquals(cx, chunk.getPos().x);
-            assertEquals(ChunkStatus.FULL, chunk.getPersistedStatus());
+            assertEquals(ChunkStatus.FULL, chunk.getStatus());
             LevelChunkSection[] secs = chunk.getSections();
             assertEquals(24, secs.length);
             int checked = 0;
@@ -398,7 +398,7 @@ class NmsChunkShimsTest {
     @Test
     void chunkStatusAndHeightmapTypesMatchVanilla() {
         List<String> names = new ArrayList<>();
-        for (ChunkStatus s : ChunkStatus.getStatusList()) names.add(s.getName());
+        for (ChunkStatus s : ChunkStatus.getStatusList()) names.add(s.toString());
         assertEquals(List.of("minecraft:empty", "minecraft:structure_starts", "minecraft:structure_references", "minecraft:biomes", "minecraft:noise",
                 "minecraft:surface", "minecraft:carvers", "minecraft:features", "minecraft:initialize_light", "minecraft:light", "minecraft:spawn",
                 "minecraft:full"), names);

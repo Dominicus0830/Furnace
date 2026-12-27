@@ -1,4 +1,4 @@
-// S→C player_chat(0x39) — 보낸이·고리 index·서명·(수신자 캐시로 압축한) 본문·서명 없는 내용·필터·채팅 타입.
+// S→C player_chat(0x35) — 보낸이·고리 index·서명·(수신자 캐시로 압축한) 본문·서명 없는 내용·필터·채팅 타입.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -30,7 +30,7 @@ public final class PlayerChatPacket implements Packet {
             if (m.signature() != null) m.signature().write(b);
             m.signedBody().writePacked(b, cache);
             b.writeBoolean(m.unsignedContent() != null);
-            if (m.unsignedContent() != null) b.writeBytes(m.unsignedContent().networkNbt());
+            if (m.unsignedContent() != null) Types.writeText(b, m.unsignedContent());
             if (mask == null) {
                 Types.writeVarInt(b, 0);             // FilterMask.PASS_THROUGH
             } else {

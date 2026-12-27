@@ -1,5 +1,5 @@
-// 시험 서버의 가짜 플레이어: 루프백 소켓으로 실제 접속 흐름(핸드셰이크 → 오프라인 로그인 → 구성 → 플레이)을 밟는 최소 클라이언트.
-// 읽기 스레드가 클라이언트가 꼭 해야 하는 답(keep-alive 되돌리기, 텔레포트 확인, 청크 묶음 받음)을 대신 한다.
+// 시험 서버의 가짜 플레이어: 루프백 소켓으로 실제 접속 흐름(핸드셰이크 → 오프라인 로그인 → 플레이)을 밟는 최소 클라이언트.
+// 읽기 스레드가 클라이언트가 꼭 해야 하는 답(keep-alive 되돌리기, 텔레포트 확인)을 대신 한다.
 // 받은 시스템 메시지·액션바는 서버 쪽 패킷 구독으로 Text 그대로 모은다(직렬화 전 값 — NBT 를 다시 풀지 않는다).
 // 받은 패킷: 읽기 스레드가 내용을 읽을 수 있는 종류(타입 레코드·GenericPacket)를 버전 중립 값으로 풀어 모은다 — received(type)·awaitPacket.
 // 다른 플러그인 리스너가 바꾸거나 취소한 뒤, 실제로 소켓으로 온 그대로다.
@@ -29,10 +29,11 @@ import org.domi.furnace.api.event.EventSubscription;
 import org.domi.furnace.api.packet.PacketTypes;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 
 public final class TestPlayer implements AutoCloseable {
 
-    /** 1.21.1 프로토콜 번호. */
+    /** 이 판의 프로토콜 번호. */
     static final int PROTOCOL = GameVersion.PROTOCOL;
     /** 동기화 장벽에 쓰는 플러그인 채널(서버 쪽 구독이 가로채 버린다 — 플러그인에는 가지 않는다). */
     static final String SYNC_CHANNEL = "furnace-test:sync";
@@ -46,8 +47,8 @@ public final class TestPlayer implements AutoCloseable {
     private final List<Text> messages = new CopyOnWriteArrayList<>();
     private final List<Text> actionBars = new CopyOnWriteArrayList<>();
     private final List<org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket> pluginMessages = new CopyOnWriteArrayList<>();
-    /** 구성 단계에서 minecraft:register 로 알릴 채널(모드 클라이언트처럼). */
-    private final String[] configChannels;
+    /** 들어가자마자 minecraft:register 로 알릴 채널(모드 클라이언트처럼). */
+    private final String[] joinChannels;
     private final AtomicLong syncSent = new AtomicLong();
     private final AtomicLong syncSeen = new AtomicLong();
     private final List<EventSubscription> subs = new CopyOnWriteArrayList<>();
@@ -69,22 +70,22 @@ public final class TestPlayer implements AutoCloseable {
     private volatile String disconnectReason;
     private Thread reader;
 
-    private TestPlayer(FurnaceTestServer server, String name, Socket socket, String[] configChannels) throws IOException {
+    private TestPlayer(FurnaceTestServer server, String name, Socket socket, String[] joinChannels) throws IOException {
         this.server = server;
         this.name = name;
-        this.configChannels = configChannels.clone();
+        this.joinChannels = joinChannels.clone();
         this.socket = socket;
         this.out = socket.getOutputStream();
         this.in = new DataInputStream(socket.getInputStream());
     }
 
-    static TestPlayer connect(FurnaceTestServer server, int port, String name, String... configChannels) {
+    static TestPlayer connect(FurnaceTestServer server, int port, String name, String... joinChannels) {
         TestPlayer p = null;
         Socket s = new Socket();
         try {
             s.connect(new InetSocketAddress("127.0.0.1", port), 5000);
             s.setSoTimeout((int) Math.min(Integer.MAX_VALUE, server.timeoutMillis()));
-            p = new TestPlayer(server, name, s, configChannels);
+            p = new TestPlayer(server, name, s, joinChannels);
             p.subscribe();
             p.login();
             p.awaitOnline();
@@ -122,30 +123,27 @@ public final class TestPlayer implements AutoCloseable {
     private boolean isMe(Player p) { return p != null && p.name().equals(name); }
 
     private void login() throws Exception {
-        write(0x00, b -> {   // handshake → 로그인
+        write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> {   // handshake → 로그인
             Types.writeVarInt(b, PROTOCOL);
             Types.writeString(b, "localhost");
             b.writeShort(25565);
             Types.writeVarInt(b, 2);
         });
-        write(0x00, b -> {   // login start
+        write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> {   // login start
             Types.writeString(b, name);
+            b.writeBoolean(true);
             Types.writeUuid(b, new UUID(0, 0));
         });
-        ByteBuf success = await(0x02, 0x00);   // login success (0x00 = 로그인 단계 끊기)
+        ByteBuf success = await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT);   // 이 판에는 설정 단계가 없다 — 바로 플레이
         uuid = Types.readUuid(success);
-        write(0x03, null);                       // login acknowledged → 구성
-        if (configChannels.length > 0) {         // custom_payload(구성): minecraft:register
-            byte[] names = String.join("\0", configChannels).getBytes(StandardCharsets.UTF_8);
-            write(0x02, b -> {
+        await(PacketIds.PLAY_CLIENTBOUND_LOGIN, PacketIds.PLAY_CLIENTBOUND_DISCONNECT);
+        if (joinChannels.length > 0) {           // 모드 클라이언트는 게임 시작 패킷을 받고 채널을 알린다
+            byte[] names = String.join("\0", joinChannels).getBytes(StandardCharsets.UTF_8);
+            write(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> {
                 Types.writeString(b, "minecraft:register");
                 b.writeBytes(names);
             });
         }
-        write(0x07, b -> Types.writeVarInt(b, 0));   // known packs: 없음
-        await(0x03, 0x02);                       // finish configuration (0x02 = 구성 단계 끊기)
-        write(0x03, null);                       // ack → 플레이
-        await(0x2B, 0x1D);                       // login(play)
         codec = server.internals().plugins().packetsImpl().codec();
         int[] ping = codec.ids(PacketTypes.Clientbound.PING);
         pingId = ping.length > 0 ? ping[0] : -1;
@@ -191,17 +189,16 @@ public final class TestPlayer implements AutoCloseable {
                 ByteBuf forRecord = f.duplicate();   // 답을 먼저 하고(느린 디코드가 keep-alive 를 늦추지 않게) 모으기는 뒤에
                 try {
                     switch (id) {
-                        case 0x26 -> {   // keep_alive → 그대로 되돌린다
+                        case PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> {   // keep_alive → 그대로 되돌린다
                             long v = f.readLong();
-                            reply(0x18, b -> b.writeLong(v));
+                            reply(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v));
                         }
-                        case 0x40 -> {   // player_position → accept_teleportation
+                        case PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {   // player_position → accept_teleportation
                             f.skipBytes(8 * 3 + 4 * 2 + 1);
                             int tp = Types.readVarInt(f);
-                            reply(0x00, b -> Types.writeVarInt(b, tp));
+                            reply(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, tp));
                         }
-                        case 0x0C -> reply(0x08, b -> b.writeFloat(25.0f));   // chunk_batch_finished → chunk_batch_received
-                        case 0x1D -> {   // disconnect
+                        case PacketIds.PLAY_CLIENTBOUND_DISCONNECT -> {   // disconnect
                             disconnectReason = "disconnect";
                             connected = false;
                         }
@@ -248,7 +245,14 @@ public final class TestPlayer implements AutoCloseable {
     /** 명령을 보낸다(앞의 '/' 는 떼어 보낸다). 서버가 처리한 뒤 돌아온다. */
     public TestPlayer command(String command) {
         String c = command.startsWith("/") ? command.substring(1) : command;
-        send(0x04, b -> Types.writeString(b, c));   // chat_command(서명 없음)
+        send(PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> {   // 서명 없음
+            Types.writeString(b, c);
+            b.writeLong(System.currentTimeMillis());
+            b.writeLong(0L);
+            Types.writeVarInt(b, 0);         // 인자 서명
+            Types.writeVarInt(b, 0);         // last seen: offset
+            b.writeBytes(new byte[3]);       // last seen: 20비트 확인 표
+        });
         sync();
         return this;
     }
@@ -258,7 +262,7 @@ public final class TestPlayer implements AutoCloseable {
      * 틱을 내지 않으므로 시간 초과까지 막힌다 — 그런 시험은 다른 스레드에서 보내고 시험 스레드가 tick() 을 낸다(ChatThreadDeadlockTest).
      */
     public TestPlayer chat(String message) {
-        send(0x06, b -> {
+        send(PacketIds.PLAY_SERVERBOUND_CHAT, b -> {
             Types.writeString(b, message);
             b.writeLong(System.currentTimeMillis());
             b.writeLong(0L);
@@ -272,7 +276,7 @@ public final class TestPlayer implements AutoCloseable {
 
     /** 위치를 보낸다(move_player_pos). 서버는 다음 틱에 이동을 검사·반영한다. */
     public TestPlayer moveTo(double x, double y, double z, boolean onGround) {
-        send(0x1A, b -> {
+        send(PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> {
             b.writeDouble(x);
             b.writeDouble(y);
             b.writeDouble(z);
@@ -284,7 +288,7 @@ public final class TestPlayer implements AutoCloseable {
 
     /** 플러그인 채널로 보낸다(play custom_payload). 서버가 처리한 뒤 돌아온다(전역 스레드로 넘긴 일까지). */
     public TestPlayer sendPluginMessage(String channel, byte[] data) {
-        send(0x12, b -> {
+        send(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> {
             Types.writeString(b, channel);
             b.writeBytes(data);
         });
@@ -325,7 +329,7 @@ public final class TestPlayer implements AutoCloseable {
      */
     public void sync() {
         long n = syncSent.incrementAndGet();
-        send(0x12, b -> {   // custom_payload
+        send(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> {   // custom_payload
             Types.writeString(b, SYNC_CHANNEL);
             b.writeBytes(Long.toString(n).getBytes(StandardCharsets.UTF_8));
         });
@@ -519,8 +523,6 @@ public final class TestPlayer implements AutoCloseable {
      * 받은 패킷 장벽: 서버가 지금까지 이 플레이어 연결에 쓴 패킷을 읽기 스레드가 모두 읽을 때까지 기다린다(서버가 ping 을 보내고 그것이 오면 끝).
      * 서버 쪽 처리(명령·틱)를 기다리지는 않는다 — 그건 sync()·tick().
      * 접속이 끊겼거나 서버 목록에서 빠졌으면(킥 등) ping 을 보낼 수 없으니 연결 끝까지 다 읽기를 기다린다.
-     * 주의: 장벽 ping 은 play 단계 id 라서 구성(configuration) 단계에서는 쓸 수 없다 — 지금 가짜 플레이어는 재구성(start_configuration)을
-     * 따라가지 않으니 문제가 없지만, 재구성 시험을 넣을 때는 그 구간을 건너뛰거나 구성 단계 ping 으로 바꿀 것.
      */
     public void flushReceived() {
         if (pingId < 0) return;

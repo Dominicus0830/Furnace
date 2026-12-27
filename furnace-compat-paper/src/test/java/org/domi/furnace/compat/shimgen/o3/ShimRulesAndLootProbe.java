@@ -1,10 +1,8 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import com.google.gson.JsonParser;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,7 +72,7 @@ public final class ShimRulesAndLootProbe {
         check(out, "copy does not touch the world", 3, live.getInt(GameRules.RULE_RANDOMTICKING));
 
         CompoundTag tag = (CompoundTag) call(copy, "createTag");
-        check(out, "saved rules", 51, tag.getAllKeys().size());
+        check(out, "saved rules", 45, tag.getAllKeys().size());
         check(out, "saved value", "7", tag.getString("randomTickSpeed"));
         Object saved = Class.forName("com.mojang.serialization.Dynamic").getConstructor(DynamicOps.class, Object.class).newInstance(ops("net.minecraft.nbt.NbtOps"), tag);
         GameRules read = GameRules.class.getConstructor(Class.forName("com.mojang.serialization.DynamicLike")).newInstance(saved);
@@ -84,15 +82,15 @@ public final class ShimRulesAndLootProbe {
         check(out, "assigned to the world", 7, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
         call(live, "assignFrom", new GameRules(), level);
         check(out, "defaults assigned to the world", 3, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
-        check(out, "bad number", false, live.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).tryDeserialize("99"));
-        check(out, "bad number leaves the value", 2, live.getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS));
+        check(out, "bad number", false, live.getRule(GameRules.RULE_SPAWN_RADIUS).tryDeserialize("x"));
+        check(out, "bad number leaves the value", 10, live.getInt(GameRules.RULE_SPAWN_RADIUS));
 
         List<String> seen = new ArrayList<>();
         call(GameRules.class, "visitGameRuleTypes", new GameRules.GameRuleTypeVisitor() {
             @Override public void visitBoolean(GameRules.Key<GameRules.BooleanValue> key, GameRules.Type<GameRules.BooleanValue> type) { seen.add("b " + key.getId()); }
             @Override public void visitInteger(GameRules.Key<GameRules.IntegerValue> key, GameRules.Type<GameRules.IntegerValue> type) { seen.add("i " + key.getId()); }
         });
-        check(out, "visited rules", 51, seen.size());
+        check(out, "visited rules", 45, seen.size());
         check(out, "first visited (by name)", "b announceAdvancements", seen.get(0));
         check(out, "server defaults", true, sameDefaults());
     }
@@ -148,14 +146,11 @@ public final class ShimRulesAndLootProbe {
 
     static void folderPack(List<String> out) throws Exception {
         Path dir = Files.createTempDirectory("probe-pack");
-        Files.createDirectories(dir.resolve("data/probe/loot_table"));
-        Files.writeString(dir.resolve("data/probe/loot_table/one.json"), "{}");
-        Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"probe\"}}");
-        var location = new net.minecraft.server.packs.PackLocationInfo("probe", net.minecraft.network.chat.Component.literal("probe"),
-                net.minecraft.server.packs.repository.PackSource.DEFAULT, java.util.Optional.empty());
-        var supplier = (net.minecraft.server.packs.repository.Pack.ResourcesSupplier) Class.forName("net.minecraft.server.packs.PathPackResources$PathResourcesSupplier")
-                .getConstructor(Path.class).newInstance(dir);
-        try (var pack = supplier.openPrimary(location)) {
+        Files.createDirectories(dir.resolve("data/probe/loot_tables"));
+        Files.writeString(dir.resolve("data/probe/loot_tables/one.json"), "{}");
+        Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"probe\"}}");
+        try (var pack = (net.minecraft.server.packs.PackResources) Class.forName("net.minecraft.server.packs.PathPackResources")
+                .getConstructor(String.class, Path.class, boolean.class).newInstance("probe", dir, false)) {
             check(out, "pack id", "probe", pack.packId());
             check(out, "namespaces", java.util.Set.of("probe"), call(pack, "getNamespaces", PackType.SERVER_DATA));
             check(out, "root file", true, call(pack, "getRootResource", (Object) new String[] {"pack.mcmeta"}) != null);
@@ -169,11 +164,11 @@ public final class ShimRulesAndLootProbe {
               {"type":"minecraft:item","name":"minecraft:stick","weight":2},
               {"type":"minecraft:empty"}]}]}""";
 
-    /** 코덱으로 읽은 표를 Paper 몸통이 굴린다 — 같은 JSON 을 서버 전리품 엔진(바닐라 정답기로 확인된 것)이 굴린 것과 시드마다 같다. */
+    /** Gson 으로 읽은 표를(1.20.1 전리품 표는 코덱이 아니라 Gson) Paper 몸통이 굴린다 — 같은 JSON 을 서버 전리품 엔진(바닐라 정답기로 확인된 것)이 굴린 것과 시드마다 같다. */
     @SuppressWarnings("unchecked")
     static void pluginLoot(List<String> out, ServerLevel level) throws Exception {
-        Codec<LootTable> codec = (Codec<LootTable>) LootTable.class.getField("DIRECT_CODEC").get(null);
-        LootTable table = codec.parse(ops("com.mojang.serialization.JsonOps"), JsonParser.parseString(TABLE)).getOrThrow();
+        com.google.gson.Gson gson = lootGson();
+        LootTable table = gson.fromJson(TABLE, LootTable.class);
         check(out, "parameter set by name", true, table.getParamSet() == LootContextParamSets.CHEST);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, new Vec3(8, 80, 8)).create(LootContextParamSets.CHEST);
         for (long seed = 1; seed <= 20; seed++) {
@@ -186,7 +181,12 @@ public final class ShimRulesAndLootProbe {
             for (int i = 0; i < 27; i++) cells.add(chest.getItem(i).isEmpty() ? "-" : text(chest.getItem(i)));
             check(out, "fill " + seed, ServerLootRolls.fill(TABLE, seed), cells);
         }
-        check(out, "written back", true, codec.encodeStart(ops("com.mojang.serialization.JsonOps"), table).getOrThrow().toString().startsWith("{\"type\":\"minecraft:chest\""));
+        check(out, "written back", true, gson.toJson(table).startsWith("{\"type\":\"minecraft:chest\""));
+    }
+
+    /** 플러그인이 전리품 표를 읽고 쓰는 1.20.1 의 길. */
+    static com.google.gson.Gson lootGson() throws Exception {
+        return ((com.google.gson.GsonBuilder) Class.forName("net.minecraft.world.level.storage.loot.Deserializers").getMethod("createLootTableSerializer").invoke(null)).create();
     }
 
     static String text(ItemStack s) { return s.getCount() + " " + BuiltInRegistries.ITEM.getKey(s.getItem()); }
@@ -194,9 +194,9 @@ public final class ShimRulesAndLootProbe {
     /** 서버 데이터 팩 표의 손잡이는 내용을 읽으려 하면 조용히 빈 표가 되지 않고 던진다. */
     @SuppressWarnings("unchecked")
     static void serverLoot(List<String> out) throws Exception {
-        Codec<LootTable> codec = (Codec<LootTable>) LootTable.class.getField("DIRECT_CODEC").get(null);
+        com.google.gson.Gson gson = lootGson();
         try {
-            codec.encodeStart(ops("com.mojang.serialization.JsonOps"), LootTable.furnaceOf("minecraft:chests/simple_dungeon", LootContextParamSets.CHEST));
+            gson.toJson(LootTable.furnaceOf("minecraft:chests/simple_dungeon", LootContextParamSets.CHEST));
             out.add("encoding a server table did not throw");
         } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
             // 기대한 길

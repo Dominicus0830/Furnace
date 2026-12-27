@@ -192,6 +192,9 @@ class BrushingTest {
         tag.putString("LootTable", "minecraft:archaeology/desert_well");
         tag.putLong("LootTableSeed", 99L);
         tag.putCompound("item", org.domi.furnace.server.entity.ItemStackNbt.write(item("stick", 1)));
+        var fresh = place(new Lvl(), "suspicious_gravel").saveCustomOnly().getCompound("item");   // 빈 스택도 쓴다
+        assertEquals("minecraft:air", fresh.getString("id"));
+        assertEquals(0, fresh.getByte("Count"));
         be.load(tag);
         assertEquals("minecraft:archaeology/desert_well", be.lootTable());
         assertEquals(99L, be.lootTableSeed());
@@ -230,7 +233,7 @@ class BrushingTest {
         Lvl level = new Lvl();
         ((LegacyRandomSource) level.random()).setSeed(5L);
         var ref = new LegacyRandomSource(5L);
-        int n = ref.nextInt(6) + 7;   // nextIntBetweenInclusive(7, 12)
+        int n = 7 + ref.nextInt(5);   // RandomSource.nextInt(7, 12): 12 는 안 나온다
         for (int i = 0; i < n; i++) {
             ref.nextDouble();
             ref.nextDouble();
@@ -292,7 +295,7 @@ class BrushingTest {
         actor.xRot = 90;   // 아래를 본다
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         p.applyMove(0.5, -59, 0.5, 0f, 90f, false);
-        level.column(0, 0).setBlock(0, -60, 0, B.defaultState("minecraft:short_grass"));
+        level.column(0, 0).setBlock(0, -60, 0, B.defaultState("minecraft:grass"));
         Clip.Result hit = Brushing.calculateBlockHit(level, actor, p);
         assertNotNull(hit);
         assertEquals(new Pos(0, -61, 0), hit.pos(), "풀(윤곽만 있음)을 지나 잔디 블록에 맞는다");
@@ -305,20 +308,6 @@ class BrushingTest {
         p.applyMove(0.5, -59, 0.5, 0f, 90f, false);
         actor.y = -59;
         assertEquals(new Pos(0, -60, 0), Brushing.calculateBlockHit(level, actor, p).pos());
-    }
-
-    @Test
-    void spawnsDustMatchesRenderShapeAndTerrainParticleFlags() {
-        assertTrue(Brushing.spawnsDust(B.defaultState("stone")));
-        assertTrue(Brushing.spawnsDust(B.defaultState("suspicious_sand")));
-        assertTrue(Brushing.spawnsDust(B.defaultState("piston_head")));
-        assertTrue(Brushing.spawnsDust(B.defaultState("chest")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("barrier")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("structure_void")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("oak_sign")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("white_banner")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("player_head")));
-        assertFalse(Brushing.spawnsDust(B.defaultState("air")));
     }
 
     @Test

@@ -66,37 +66,6 @@ class BukkitEntityExtrasTest {
     <T> T on(java.util.function.Supplier<T> task) { return server.onRegion(at, task); }
 
     @Test
-    void copyMakesANewEntityWithoutPlaceOrUuid() {
-        on(() -> {
-            Pig pig = (Pig) world.spawnEntity(l, EntityType.PIG);
-            pig.setSaddle(true);
-            String s = pig.getAsString();
-            assertTrue(s.contains("minecraft:pig"));
-            assertFalse(s.contains("UUID"), s);
-            assertFalse(s.contains("Pos:"), s);
-            Pig same = (Pig) pig.copy(l.clone().add(1, 0, 0));
-            assertNotEquals(pig.getUniqueId(), same.getUniqueId());
-            assertTrue(same.isValid());
-            assertTrue(same.hasSaddle());
-            assertEquals(l.getX() + 1, same.getLocation().getX());
-            Pig loose = (Pig) pig.copy();
-            assertFalse(loose.isValid());
-            assertThrows(RuntimeException.class, () -> loose.collidesAt(l), "월드 밖에서는 겹침을 알 수 없다");
-            Location to = l.clone().add(0, 0, 1);
-            to.setYaw(90F);
-            assertTrue(loose.spawnAt(to, CreatureSpawnEvent.SpawnReason.CUSTOM));
-            assertTrue(loose.isValid());
-            assertTrue(loose.hasSaddle());
-            assertEquals(l.getZ() + 1, loose.getLocation().getZ());
-            assertEquals(90F, ((org.bukkit.craftbukkit.entity.CraftEntity) loose).getHandle().getYRot());   // Bukkit 위치의 방향은 생물이면 머리 방향이다
-            assertFalse(loose.spawnAt(l), "이미 월드에 있다");
-            assertThrows(IllegalArgumentException.class, () -> p.copy());
-            for (var e : List.of(pig, same, loose)) e.remove();
-            return null;
-        });
-    }
-
-    @Test
     void collisionChecksLookAtBlocks() {
         on(() -> {
             LivingEntity pig = (LivingEntity) world.spawnEntity(l, EntityType.PIG);
@@ -151,14 +120,9 @@ class BukkitEntityExtrasTest {
             it.next();
             it.remove();
             assertTrue(pig.getCollidableExemptions().isEmpty());
-            LivingEntity loose = (LivingEntity) pig.copy();
-            loose.getCollidableExemptions().add(id);
-            assertTrue(loose.spawnAt(l));
-            assertTrue(loose.getCollidableExemptions().contains(id), "월드에 넣기 전에 넣은 것도 남는다");
             assertTrue(p.getCollidableExemptions().add(pig.getUniqueId()));
             assertTrue(p.getCollidableExemptions().remove(pig.getUniqueId()));
             pig.remove();
-            loose.remove();
             return null;
         });
     }
@@ -178,8 +142,7 @@ class BukkitEntityExtrasTest {
             pig[0].broadcastSlotBreak(EquipmentSlot.CHEST);
             pig[0].broadcastSlotBreak(EquipmentSlot.OFF_HAND, List.of(p));
             pig[0].playPickupItemAnimation(item[0]);
-            pig[0].broadcastHurtAnimation(List.of(p));
-            assertThrows(IllegalArgumentException.class, () -> p.broadcastHurtAnimation(List.of(p)));
+            pig[0].playHurtAnimation(0F);
             assertThrows(UnsupportedOperationException.class, () -> pig[0].setHurtDirection(3F));
             assertEquals(0F, pig[0].getHurtDirection());
             return null;
@@ -204,9 +167,7 @@ class BukkitEntityExtrasTest {
         on(() -> {
             p.setHurtDirection(12.5F);
             assertEquals(12.5F, p.getHurtDirection());
-            p.startRiptideAttack(20, 5F, new ItemStack(Material.TRIDENT));
-            assertTrue(p.isRiptiding());
-            assertThrows(IllegalArgumentException.class, () -> p.startRiptideAttack(0, 5F, null));
+            assertFalse(p.isRiptiding(), "1.20.1 API 에는 급류 돌진을 시작하는 길이 없다");
             assertThrows(IllegalArgumentException.class, () -> p.fireworkBoost(new ItemStack(Material.STICK)));
             var rocket = p.fireworkBoost(new ItemStack(Material.FIREWORK_ROCKET));
             assertNotNull(rocket);
@@ -243,7 +204,6 @@ class BukkitEntityExtrasTest {
             Bee bee = (Bee) world.spawnEntity(l, EntityType.BEE);
             bee.setHive(l);
             assertNotNull(bee.getHive());
-            assertEquals(null, ((Bee) bee.copy(l)).getHive());
             bee.remove();
             return null;
         });

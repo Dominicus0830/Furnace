@@ -50,7 +50,7 @@ class LevelStorageSource {
                 FURNACE_LOG.error("Failed to parse {}, disallowing all symbolic links", "allowed_symlinks.txt", e);
             }
         }
-        return new net.minecraft.world.level.validation.DirectoryValidator(p -> false);
+        return new net.minecraft.world.level.validation.DirectoryValidator(new net.minecraft.world.level.validation.PathAllowList(java.util.List.of()));
     }
 
     /**
@@ -58,7 +58,7 @@ class LevelStorageSource {
      * 올리는데 여기서는 나머지와 같은 데이터 픽서로 올린다.
      */
     static com.mojang.serialization.Dynamic<?> readLevelDataTagFixed(Path path, com.mojang.datafixers.DataFixer dataFixer) throws java.io.IOException {
-        var data = net.minecraft.nbt.NbtIo.readCompressed(path, net.minecraft.nbt.NbtAccounter.create(104857600L)).getCompound("Data");
+        var data = net.minecraft.nbt.NbtIo.readCompressed(path.toFile()).getCompound("Data");
         return org.domi.furnace.compat.nms.NmsLevelCodecs.fixLevelData(data, dataFixer);   // DFU 를 쓰는 몸은 불릴 때만 올라간다
     }
 
@@ -142,33 +142,33 @@ class LevelStorageSource {
             return lock == null ? org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo(null) : new PlayerDataStorage(this, fixerUpper);
         }
 
-        /** 이름 바꾸기(renameLevel·renameAndDropPlayer)의 몸: 서버 월드면 읽기 전에 거절한다(서버 월드 폴더에는 level.dat 이 없을 수도 있다). */
-        private void modifyLevelDataWithoutDatafix(java.util.function.Consumer<net.minecraft.nbt.CompoundTag> nbtProcessor) throws java.io.IOException {
+        /** 바닐라 renameLevel: level.dat 이 있으면 LevelName 만 바꿔 그 파일에 다시 쓴다. 서버 월드면 거절한다. */
+        public void renameLevel(String name) throws java.io.IOException {
             checkLock();
-            refuseServerWorld("modifyLevelDataWithoutDatafix", SERVER_WRITES);
-            var tag = net.minecraft.nbt.NbtIo.readCompressed(levelDirectory.dataFile(), net.minecraft.nbt.NbtAccounter.create(104857600L));
-            nbtProcessor.accept(tag.getCompound("Data"));
-            saveLevelData(tag);
+            refuseServerWorld("renameLevel", SERVER_WRITES);
+            Path file = levelDirectory.dataFile();
+            if (!java.nio.file.Files.exists(file)) return;
+            var tag = net.minecraft.nbt.NbtIo.readCompressed(file.toFile());
+            tag.getCompound("Data").putString("LevelName", name);
+            net.minecraft.nbt.NbtIo.writeCompressed(tag, file.toFile());
         }
 
-        /** level.dat 을 새 파일로 쓴 뒤 바꿔치기한다(전 것은 level.dat_old). */
-        private void saveLevelData(net.minecraft.nbt.CompoundTag nbt) {
-            refuseServerWorld("saveLevelData", SERVER_WRITES);
+        /** 바닐라 saveDataTag: 플레이어 자료 없이. */
+        public void saveDataTag(net.minecraft.core.RegistryAccess registryManager, WorldData saveProperties) { saveDataTag(registryManager, saveProperties, null); }
+
+        /** 바닐라 saveDataTag: level.dat 을 새 파일로 쓴 뒤 바꿔치기한다(전 것은 level.dat_old). 서버 월드면 거절한다 — 서버가 쓰는 파일과 겹친다. */
+        public void saveDataTag(net.minecraft.core.RegistryAccess registryManager, WorldData saveProperties, net.minecraft.nbt.CompoundTag nbt) {
+            refuseServerWorld("saveDataTag", SERVER_WRITES);
             Path dir = levelDirectory.path();
+            var root = new net.minecraft.nbt.CompoundTag();
+            root.put("Data", saveProperties.createTag(registryManager, nbt));
             try {
                 Path temp = java.nio.file.Files.createTempFile(dir, "level", ".dat");
-                net.minecraft.nbt.NbtIo.writeCompressed(nbt, temp);
+                net.minecraft.nbt.NbtIo.writeCompressed(root, temp.toFile());
                 org.domi.furnace.compat.nms.NmsFileSwap.replace(levelDirectory.dataFile(), temp, levelDirectory.oldDataFile(), false);
             } catch (Exception e) {
                 FURNACE_LOG.error("Failed to save level {}", dir, e);
             }
-        }
-
-        /** level.dat_old 되살리기(지금 것은 level.dat_corrupted_시각 으로 남긴다). */
-        public boolean restoreLevelDataFromOld() {
-            refuseServerWorld("restoreLevelDataFromOld", SERVER_WRITES);
-            return org.domi.furnace.compat.nms.NmsFileSwap.replace(levelDirectory.dataFile(), levelDirectory.oldDataFile(),
-                    levelDirectory.corruptedDataFile(java.time.LocalDateTime.now()), true);
         }
 
         /** 폴더 지우기: 잠금 파일은 끝까지 쥐고 있다가 마지막에 놓고 지운다. 실패하면 0.5초 뒤 다시, 다섯 번까지. */

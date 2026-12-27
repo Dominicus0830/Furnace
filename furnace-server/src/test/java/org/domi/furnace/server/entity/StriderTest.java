@@ -133,6 +133,8 @@ class StriderTest {
         Player p = player();
         s.interact(p, 0, ItemStack.EMPTY, null);
         ItemStack stick = item("warped_fungus_on_a_stick");
+        p.inventory().set(p.inventory().heldWindowSlot(), stick);   // 막대를 든 플레이어만 몬다(getControllingPassenger)
+        p.inventory().set(p.inventory().heldWindowSlot(), stick);   // 막대를 들고 있어야 모는 사람이다(getControllingPassenger)
         var actor = new PlayerActor(p, stick, ItemStack.EMPTY, 0);
         var r = ItemUse.useItem(level, actor, 0);
         assertTrue(r.consumesAction(), "가속: " + r);
@@ -211,7 +213,7 @@ class StriderTest {
         assertEquals("minecraft:warped_fungus_on_a_stick", ItemTools.itemName(z.getItemBySlot(EquipmentSlot.MAINHAND)));
         assertTrue(s.isSaddled());
         assertEquals(0.0F, data.babySpawnChance);
-        assertSame(z, s.getControllingPassenger(), "AI 기수가 조종한다");
+        assertNull(s.getControllingPassenger(), "1.20.1: 균류 막대를 든 플레이어만 조종한다");
         assertEquals(s.x(), z.x(), 1e-9);
         assertFalse(s.isBaby());
     }
@@ -298,7 +300,7 @@ class StriderTest {
         level.addFreshEntity(s);
         s.tick();
         assertTrue(s.isSuffocating(), "풀 위는 차갑다");
-        assertTrue(s.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier("minecraft:suffocating"));
+        assertTrue(s.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier(java.util.UUID.fromString("9e362924-01de-4ddd-a2b2-d0f7a405a174")));
 
         Strider baby = strider(level);
         baby.setBaby(true);

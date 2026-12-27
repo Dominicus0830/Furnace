@@ -5,7 +5,6 @@ import java.util.EnumSet;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
-import org.domi.furnace.server.block.Clip;
 import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.control.MoveControl;
 import org.domi.furnace.server.entity.ai.control.Mth;
@@ -25,10 +24,10 @@ public class Ghast extends FlyingMob implements Enemy {
     /** cjx.g: 직접 원인이 큰 불덩이이고 때린 쪽이 플레이어다(되친 불덩이). */
     private boolean isFireballFromPlayer(Targetable attacker) { return directCause() instanceof LargeFireball && attacker instanceof Player; }
 
-    /** cjx.isInvulnerableTo: 되친 불덩이는 일반 면역을 건너뛴다(무적 플래그만 본다). */
+    /** cjx.isInvulnerableTo: 되친 불덩이는 면역(무적 플래그까지)을 건너뛴다. */
     @Override
     public boolean isInvulnerableTo(Damage source) {
-        if (takingPlayerFireball) return isRemoved() || isInvulnerable() && !source.bypassesInvulnerability();
+        if (takingPlayerFireball) return false;
         return super.isInvulnerableTo(source);
     }
 
@@ -44,7 +43,7 @@ public class Ghast extends FlyingMob implements Enemy {
             }
             return true;
         }
-        return isInvulnerableTo(source) ? false : super.hurtByBody(source, amount, attacker);
+        return isInvulnerableTo(source, attacker) ? false : super.hurtByBody(source, amount, attacker);
     }
 
     private int explosionPower = 1;
@@ -122,7 +121,7 @@ public class Ghast extends FlyingMob implements Enemy {
                     floatDuration += ghast.random().nextInt(5) + 2;
                     double dx = wantedX - ghast.x(), dy = wantedY - ghast.y(), dz = wantedZ - ghast.z();
                     double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    double nx = len < 1.0E-5F ? 0.0 : dx / len, ny = len < 1.0E-5F ? 0.0 : dy / len, nz = len < 1.0E-5F ? 0.0 : dz / len;
+                    double nx = len < 1.0E-4 ? 0.0 : dx / len, ny = len < 1.0E-4 ? 0.0 : dy / len, nz = len < 1.0E-4 ? 0.0 : dz / len;
                     if (canReach(nx, ny, nz, (int) Math.ceil(len))) {
                         ghast.setDeltaMovement(ghast.vx() + nx * 0.1, ghast.vy() + ny * 0.1, ghast.vz() + nz * 0.1);
                     } else {
@@ -223,16 +222,16 @@ public class Ghast extends FlyingMob implements Enemy {
                     chargeTime++;
                     if (chargeTime == 10 && !ghast.isSilent()) level.levelEvent(null, 1015, ghast.blockPosition(), 0);
                     if (chargeTime == 20) {
-                        double[] v = Clip.viewVector(ghast.xRot(), ghast.yRot());
-                        double dx = t.x() - (ghast.x() + v[0] * 4.0);
+                        Vec3 v = ghast.getViewVector(1.0F);
+                        double dx = t.x() - (ghast.x() + v.x() * 4.0);
                         double dy = t.y() + t.bbHeight() * 0.5 - (0.5 + ghast.y() + ghast.bbHeight() * 0.5);
-                        double dz = t.z() - (ghast.z() + v[2] * 4.0);
+                        double dz = t.z() - (ghast.z() + v.z() * 4.0);
                         if (!ghast.isSilent()) level.levelEvent(null, 1016, ghast.blockPosition(), 0);
                         LargeFireball fireball = new LargeFireball(level, level.nextEntityId());
                         fireball.setExplosionPower(ghast.getExplosionPower());
                         fireball.bukkitYield = ghast.getExplosionPower();   // Paper
                         fireball.launchFrom(ghast, dx, dy, dz);
-                        fireball.setPos(ghast.x() + v[0] * 4.0, ghast.y() + ghast.bbHeight() * 0.5 + 0.5, fireball.z() + v[2] * 4.0);
+                        fireball.setPos(ghast.x() + v.x() * 4.0, ghast.y() + ghast.bbHeight() * 0.5 + 0.5, fireball.z() + v.z() * 4.0);
                         level.addFreshEntity(fireball);
                         chargeTime = -40;
                     }
@@ -244,4 +243,8 @@ public class Ghast extends FlyingMob implements Enemy {
         }
     }
     @Override public int getMaxSpawnClusterSize() { return 1; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 2.6F; }
 }

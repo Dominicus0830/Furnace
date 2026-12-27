@@ -58,9 +58,6 @@ public class MinecartTNT extends AbstractMinecart {
         }
     }
 
-    @Override
-    protected boolean shouldSourceDestroy(Damage source) { return ignitesTnt(source); }
-
     /** damageSourceIgnitesTnt: is_fire 또는 is_explosion. */
     private static boolean ignitesTnt(Damage source) { return source.fire() || source.explosion(); }
 
@@ -70,7 +67,7 @@ public class MinecartTNT extends AbstractMinecart {
         if (direct instanceof AbstractArrow arrow && arrow.isOnFire()) {
             explode(attacker, arrow.vx() * arrow.vx() + arrow.vy() * arrow.vy() + arrow.vz() * arrow.vz());
         }
-        return hurtBy(source, amount, attacker);
+        return super.hurtByViaBody(source, amount, attacker, direct);
     }
 
     /** explode(power): 세기 4 + 난수 × 1.5 × min(√power, 5) 의 TNT 폭발 뒤 지운다. */

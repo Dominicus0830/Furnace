@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.papermc.paper.configuration.WorldConfiguration;
 import io.papermc.paper.configuration.type.EngineMode;
@@ -17,7 +16,7 @@ import java.util.List;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.VarInt;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -55,26 +54,23 @@ class NmsVoxyServerBitsTest {
         int[] values = {0, 1, 127, 128, 255, 300, 16383, 16384, 2097151, 2097152, Integer.MAX_VALUE, -1, Integer.MIN_VALUE};
         int[] sizes = {1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 5, 5, 5};
         for (int i = 0; i < values.length; i++) {
-            assertEquals(sizes[i], VarInt.getByteSize(values[i]), "크기 " + values[i]);
-            assertEquals(sizes[i], VarInt.getByteSizeOld(values[i]), "옛 크기 " + values[i]);
-            ByteBuf a = VarInt.write(Unpooled.buffer(), values[i]);
-            ByteBuf b = VarInt.writeOld(Unpooled.buffer(), values[i]);
+            assertEquals(sizes[i], FriendlyByteBuf.getVarIntSize(values[i]), "크기 " + values[i]);
+            FriendlyByteBuf a = new FriendlyByteBuf(Unpooled.buffer());
+            a.writeVarInt(values[i]);
             assertEquals(sizes[i], a.readableBytes());
-            assertEquals(a, b, "빠른 길과 옛 길이 같은 바이트");
-            assertEquals(values[i], VarInt.read(a));
+            assertEquals(values[i], a.readVarInt());
         }
-        ByteBuf three = VarInt.write(Unpooled.buffer(), 300);
+        FriendlyByteBuf three = new FriendlyByteBuf(Unpooled.buffer());
+        three.writeVarInt(300);
         assertEquals((byte) 0xAC, three.getByte(0));
         assertEquals((byte) 0x02, three.getByte(1));
-        assertTrue(VarInt.hasContinuationBit((byte) 0x80));
-        assertFalse(VarInt.hasContinuationBit((byte) 0x7F));
         // 다섯 바이트 뒤에도 이어지면 바닐라처럼 여섯째 바이트까지 읽고 거절한다
-        ByteBuf tooBig = Unpooled.buffer().writeBytes(new byte[] {(byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, 1});
-        RuntimeException e = assertThrows(RuntimeException.class, () -> VarInt.read(tooBig));
+        FriendlyByteBuf tooBig = new FriendlyByteBuf(Unpooled.buffer().writeBytes(new byte[] {(byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, 1}));
+        RuntimeException e = assertThrows(RuntimeException.class, tooBig::readVarInt);
         assertEquals("VarInt too big", e.getMessage());
         assertEquals(6, tooBig.readerIndex());
-        ByteBuf five = Unpooled.buffer().writeBytes(new byte[] {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x7F});
-        assertEquals(-1, VarInt.read(five), "다섯째 바이트의 남는 윗비트는 버린다");
+        FriendlyByteBuf five = new FriendlyByteBuf(Unpooled.buffer().writeBytes(new byte[] {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x7F}));
+        assertEquals(-1, five.readVarInt(), "다섯째 바이트의 남는 윗비트는 버린다");
     }
 
     @Test
@@ -91,15 +87,15 @@ class NmsVoxyServerBitsTest {
         assertEquals("minecraft:worldgen/biome", Biomes.PLAINS.registry().toString());
         var reg = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME);
         for (ResourceKey<Biome> k : keys) assertTrue(reg.getHolder(k).isPresent(), "서버 바이옴에 있다: " + k);
-        assertEquals(reg.keySet().size(), keys.size(), "1.21.1 바이옴 수와 같다");
+        assertEquals(reg.keySet().size(), keys.size(), "1.20.1 바이옴 수와 같다");
     }
 
     @Test
     void entityTypeRegistryIsDefaultedToPig() {
         var reg = BuiltInRegistries.ENTITY_TYPE;
-        assertEquals(ResourceLocation.withDefaultNamespace("pig"), reg.getDefaultKey());
-        assertSame(reg.get(ResourceLocation.withDefaultNamespace("pig")), reg.get(ResourceLocation.withDefaultNamespace("nope")), "없는 이름은 기본값(돼지)");
-        assertEquals(ResourceLocation.withDefaultNamespace("player"), reg.getKey(EntityType.PLAYER));
+        assertEquals(new ResourceLocation("pig"), reg.getDefaultKey());
+        assertSame(reg.get(new ResourceLocation("pig")), reg.get(new ResourceLocation("nope")), "없는 이름은 기본값(돼지)");
+        assertEquals(new ResourceLocation("player"), reg.getKey(EntityType.PLAYER));
         assertSame(EntityType.PLAYER, reg.byId(reg.getId(EntityType.PLAYER)));
         assertSame(reg, RegistryAccess.SERVER.registryOrThrow(Registries.ENTITY_TYPE));
     }
@@ -115,10 +111,10 @@ class NmsVoxyServerBitsTest {
         assertEquals(1, ax.engineMode.getId());
         assertEquals(64, ax.maxBlockHeight);
         assertEquals(2, ax.updateRadius);
-        assertEquals(23, ax.hiddenBlocks.size());
-        assertTrue(ax.hiddenBlocks.contains(Blocks.DIAMOND_ORE) && ax.hiddenBlocks.contains(Blocks.ENDER_CHEST));
-        assertEquals(List.of(Blocks.STONE, Blocks.OAK_PLANKS, Blocks.DEEPSLATE), ax.replacementBlocks);
-        assertEquals(31, c.version, "Paper 1.21.1 의 CURRENT_VERSION");
+        assertEquals(21, ax.hiddenBlocks.size());
+        assertTrue(ax.hiddenBlocks.contains("diamond_ore") && ax.hiddenBlocks.contains("ender_chest"));
+        assertEquals(List.of("stone", "oak_planks", "deepslate"), ax.replacementBlocks);
+        assertEquals(30, c.version, "Paper 1.20.1 의 CURRENT_VERSION");
         assertSame(EngineMode.OBFUSCATE_LAYER, EngineMode.valueOf(3));
     }
 }

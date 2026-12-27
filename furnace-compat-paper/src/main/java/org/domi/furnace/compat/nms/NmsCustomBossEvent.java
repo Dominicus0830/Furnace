@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
@@ -32,7 +31,7 @@ public final class NmsCustomBossEvent extends CustomBossEvent {
     private org.bukkit.boss.KeyedBossBar bukkit;
 
     NmsCustomBossEvent(ServerBossBars.Entry entry) {
-        super(ResourceLocation.parse(entry.key()), Component.fromFurnace(entry.name()));
+        super(new ResourceLocation(entry.key()), Component.fromFurnace(entry.name()));
         this.entry = entry;
         pull();
     }
@@ -193,13 +192,13 @@ public final class NmsCustomBossEvent extends CustomBossEvent {
 
     /** 바닐라 save: 서버 저장 형식(같은 칸·같은 값)에서 이 보스바 몫. */
     @Override
-    public CompoundTag save(HolderLookup.Provider registries) {
+    public CompoundTag save() {
         CompoundTag all = CompoundTag.fromFurnace(Compat.furnace().serverBossBars().save());
         CompoundTag own = all.getCompound(entry.key());
         if (own.isEmpty()) {
             // 맵에서 빠진(remove 된) 보스바 — 서버 저장에 없으니 같은 형식으로 직접 쓴다
             own = new CompoundTag();
-            own.putString("Name", Component.Serializer.toJson(getName(), registries));
+            own.putString("Name", Component.Serializer.toJson(getName()));
             own.putBoolean("Visible", isVisible());
             own.putInt("Value", getValue());
             own.putInt("Max", getMax());

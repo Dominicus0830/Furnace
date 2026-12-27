@@ -132,10 +132,10 @@ class ItemUsingApiTest {
         Player p = player(inv);
         at(r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             assertEquals(0, p.usingHand);
             assertEquals(1, p.livingFlags() & 1, "클라이언트에 사용 중 표시가 간다");
-            r.handleUseItem(p, 0, 2, 0f, 0f);   // 표시가 닿기 전에 되풀이한 클릭은 버린다
+            r.handleUseItem(p, 0, 2);   // 표시가 닿기 전에 되풀이한 클릭은 버린다
             Consuming.tick(p, r);
             Consuming.tick(p, r);
             r.handleReleaseUsing(p);
@@ -155,7 +155,7 @@ class ItemUsingApiTest {
         Player p = player(inv);
         at(r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             for (int i = 0; i < 4; i++) Consuming.tick(p, r);
             return null;
         });
@@ -172,7 +172,7 @@ class ItemUsingApiTest {
         Player p = player(inv);
         at(r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             Consuming.tick(p, r);
             inv.set(36, B.stack("minecraft:dirt", 1));
             Consuming.tick(p, r);
@@ -185,7 +185,7 @@ class ItemUsingApiTest {
         rec.seen.clear();
         inv.set(36, B.stack("minecraft:stick", 1));
         at(r -> {
-            r.handleUseItem(p, 0, 2, 0f, 0f);
+            r.handleUseItem(p, 0, 2);
             host.itemBehaviors().removeAll(a);
             Consuming.tick(p, r);
             return null;
@@ -206,7 +206,7 @@ class ItemUsingApiTest {
         Player p = player(holding("minecraft:shield", 1));
         at(r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             for (int i = 0; i < 6; i++) Consuming.tick(p, r);
             assertFalse(org.domi.furnace.server.entity.Shields.isBlocking(p), "동작이 맡은 오래 쓰기는 방패 막기가 아니다");
             Consuming.tick(p, r);
@@ -251,8 +251,8 @@ class ItemUsingApiTest {
             cow.moveTo(8, -60, 8, 0, 0);
             level.addFreshEntity(cow);
             assertEquals(InteractionResult.CONSUME, r.useItemOnEntity(p, 0, cow));
-            r.handleUseItem(p, 0, 1, 0f, 0f);   // 같은 클릭에 딸려 온 허공 클릭·왼손 던지기
-            r.handleUseItem(p, 1, 2, 0f, 0f);
+            r.handleUseItem(p, 0, 1);   // 같은 클릭에 딸려 온 허공 클릭·왼손 던지기
+            r.handleUseItem(p, 1, 2);
             assertEquals(InteractionResult.CONSUME, r.useItemOnEntity(p, 0, other), "새 클릭(플레이어에게도)");
             return null;
         });

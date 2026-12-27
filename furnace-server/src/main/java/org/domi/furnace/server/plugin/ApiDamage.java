@@ -23,10 +23,10 @@ final class ApiDamage {
         return Damage.of(DamageType.byKey(type));
     }
 
-    /** 직접 때린 쪽의 무기(바닐라 Entity.getWeaponItem): 삼지창은 자신, 화살은 쏜 무기, 생물·플레이어는 주 손. 없으면 null. */
+    /** 직접 때린 쪽의 무기: 삼지창은 자신, 화살은 없음(1.20.1 은 쏜 무기를 모른다), 생물·플레이어는 주 손. 없으면 null. */
     static org.domi.furnace.server.entity.ItemStack weapon(org.domi.furnace.server.entity.Rider direct) {
-        if (direct instanceof org.domi.furnace.server.entity.ThrownTrident t) return t.pickupItemStack();
-        if (direct instanceof org.domi.furnace.server.entity.AbstractArrow a) return a.getWeaponItem();
+        if (direct instanceof org.domi.furnace.server.entity.ThrownTrident t) return t.getPickupItem();
+        if (direct instanceof org.domi.furnace.server.entity.AbstractArrow) return null;
         return org.domi.furnace.server.entity.EnchantEffects.weaponOf(direct);
     }
 }

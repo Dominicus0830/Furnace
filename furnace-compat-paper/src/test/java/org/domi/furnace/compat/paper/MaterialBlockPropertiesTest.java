@@ -25,7 +25,7 @@ class MaterialBlockPropertiesTest {
         assertFalse(Material.WATER.isSolid());
         assertFalse(Material.AIR.isSolid());
         assertFalse(Material.TORCH.isSolid());
-        assertFalse(Material.SHORT_GRASS.isSolid());
+        assertFalse(Material.GRASS.isSolid());
         assertFalse(Material.DIAMOND.isSolid(), "블록이 아니면 false");
     }
 
@@ -57,13 +57,13 @@ class MaterialBlockPropertiesTest {
     @Test
     void gravityIsFallableBlocks() {
         for (Material m : new Material[] {Material.SAND, Material.RED_SAND, Material.GRAVEL, Material.WHITE_CONCRETE_POWDER, Material.ANVIL,
-                Material.CHIPPED_ANVIL, Material.DRAGON_EGG, Material.POINTED_DRIPSTONE, Material.SUSPICIOUS_SAND, Material.SUSPICIOUS_GRAVEL})
+                Material.CHIPPED_ANVIL, Material.DAMAGED_ANVIL, Material.DRAGON_EGG})
             assertTrue(m.hasGravity(), m.name());
         assertFalse(Material.SCAFFOLDING.hasGravity(), "비계는 떨어지지만 Fallable 이 아니다");
         assertFalse(Material.STONE.hasGravity());
         assertFalse(Material.WHITE_CONCRETE.hasGravity());
         long n = Arrays.stream(Material.values()).filter(Material::hasGravity).count();
-        assertEquals(26, n, "모래 2·자갈·콘크리트 가루 16·모루 3·용 알·점적석·수상한 블록 2");
+        assertEquals(27, n, "Paper 1.20.1: 모래 2·자갈·콘크리트 가루 16·모루 3·용 알 + LEGACY 4(점적석·수상한 블록은 아니다)");
     }
 
     @Test
@@ -76,18 +76,20 @@ class MaterialBlockPropertiesTest {
         assertFalse(Material.WATER.isTransparent());
         assertFalse(Material.STONE.isTransparent());
         assertFalse(Material.STICK.isTransparent());
-        assertEquals(127, Arrays.stream(Material.values()).filter(Material::isTransparent).count());
+        assertEquals(177, Arrays.stream(Material.values()).filter(Material::isTransparent).count());
     }
 
     @Test
     void collision() {
+        try (var server = org.domi.furnace.test.FurnaceTestServer.builder().failFast(false).start()) {
         assertTrue(Material.STONE.isCollidable());
         assertTrue(Material.OAK_DOOR.isCollidable());
         assertFalse(Material.TORCH.isCollidable());
         assertFalse(Material.AIR.isCollidable());
         assertFalse(Material.OAK_SIGN.isCollidable());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, Material.STICK::isCollidable);
-        assertEquals("STICK isn't a block type", e.getMessage());
+        assertEquals("STICK is not a block", e.getMessage());
+        }
     }
 
     @Test
@@ -111,19 +113,16 @@ class MaterialBlockPropertiesTest {
 
     @Test
     void entityTypeAliveAndSpawnable() {
-        for (EntityType t : new EntityType[] {EntityType.ZOMBIE, EntityType.PLAYER, EntityType.ARMOR_STAND, EntityType.ENDER_DRAGON,
-                EntityType.BAT, EntityType.COD, EntityType.VILLAGER, EntityType.BREEZE, EntityType.GIANT})
-            assertTrue(t.isAlive(), t.name());
-        for (EntityType t : new EntityType[] {EntityType.ITEM, EntityType.ARROW, EntityType.BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
-                EntityType.PAINTING, EntityType.TNT, EntityType.FALLING_BLOCK, EntityType.EXPERIENCE_ORB, EntityType.END_CRYSTAL,
-                EntityType.LIGHTNING_BOLT, EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.UNKNOWN})
+        for (EntityType t : new EntityType[] {EntityType.DROPPED_ITEM, EntityType.ARROW, EntityType.BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
+                EntityType.PAINTING, EntityType.PRIMED_TNT, EntityType.FALLING_BLOCK, EntityType.EXPERIENCE_ORB, EntityType.ENDER_CRYSTAL,
+                EntityType.LIGHTNING, EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.UNKNOWN})
             assertFalse(t.isAlive(), t.name());
         assertFalse(EntityType.PLAYER.isSpawnable());
-        assertFalse(EntityType.FISHING_BOBBER.isSpawnable());
+        assertFalse(EntityType.FISHING_HOOK.isSpawnable());
         assertFalse(EntityType.UNKNOWN.isSpawnable());
         assertTrue(EntityType.ZOMBIE.isSpawnable());
-        assertTrue(EntityType.LIGHTNING_BOLT.isSpawnable());
-        assertTrue(EntityType.ITEM.isSpawnable());
-        assertEquals(EntityType.values().length - 3, Arrays.stream(EntityType.values()).filter(EntityType::isSpawnable).count());
+        assertFalse(EntityType.LIGHTNING.isSpawnable(), "1.20.1 Paper 와 같다");
+        assertFalse(EntityType.DROPPED_ITEM.isSpawnable(), "1.20.1 Paper 와 같다");
+        assertEquals(EntityType.values().length - 8, Arrays.stream(EntityType.values()).filter(EntityType::isSpawnable).count());
     }
 }

@@ -48,7 +48,7 @@ class StateDefinitionOracleTest {
         vanUrls.add(0, tmp.toUri().toURL());
         List<URL> shimUrls = ShimLoaderUrls.urls();
 
-        List<BlockStateOracleTest.Member> members = BlockStateOracleTest.members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")),
+        List<BlockStateOracleTest.Member> members = BlockStateOracleTest.members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", org.domi.furnace.api.GameVersion.MINECRAFT)),
                 idiom -> BlockStateOracleTest.idiomName(idiom).equals("block-state-define"));
         int proved = 0, noReceiver = 0, superOnly = 0, unsupported = 0, privateUnresolved = 0, receiversRun = 0, canaryCaught = 0, canaryMissed = 0;
         List<String> failures = new ArrayList<>();
@@ -57,6 +57,7 @@ class StateDefinitionOracleTest {
         ClassLoader old = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader van = new URLClassLoader("vanilla", vanUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader());
              URLClassLoader shim = new URLClassLoader("shim", shimUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Thread.currentThread().setContextClassLoader(van);   // 정적 초기화의 로거가 시험 JVM 의 logback 을 줍지 않게 먼저 바꾼다
             Class<?> vp = Class.forName("furnaceo3.VanillaBlockProbe", true, van);
             Class<?> sp = Class.forName(ShimBlockProbe.class.getName(), true, shim);
             assertTrue(sp.getClassLoader() == shim, "shim probe must come from the isolated loader");
@@ -162,8 +163,8 @@ class StateDefinitionOracleTest {
         System.out.println("[state-definition-oracle] members=" + members.size() + " proved=" + proved + " noReceiver=" + noReceiver + " superOnly=" + superOnly + " shimUnsupported=" + unsupported
                 + " privateUnresolved=" + privateUnresolved + " receivers=" + receiversRun + " canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked state definitions must match vanilla on every receiving block");
-        // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 128줄) — 하나라도 증명에서 빠지면 실패
-        assertTrue(members.size() >= 128, "state definition idiom lines: " + members.size());
+        // 채택된 줄은 모두 증명되어야 한다(1.20.1: 120줄 — 바닐라에서 정의를 덮는 클래스가 1.21.1 보다 8개 적다) — 하나라도 증명에서 빠지면 실패
+        assertTrue(members.size() >= 120, "state definition idiom lines: " + members.size());
         assertEquals(members.size(), proved, "every adopted state definition line must be proved by the oracle");
         assertTrue(canaryCaught >= 50, "canaries that could be told apart: " + canaryCaught);
     }

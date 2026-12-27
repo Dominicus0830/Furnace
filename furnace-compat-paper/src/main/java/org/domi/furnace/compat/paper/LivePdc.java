@@ -21,7 +21,7 @@ public abstract class LivePdc implements PersistentDataContainer, PdcBody {
     @Override
     public void useContext(PersistentDataAdapterContext context) { this.context = context; }
 
-    private PersistentDataAdapterContext ctx() { return context != null ? context : this; }
+    private PersistentDataAdapterContext ctx() { return context != null ? context : () -> PdcViews.craft(new ItemPdc(null)); }
 
     /** 소유 스레드에서 곧바로 edit 를 돌린다. 주인(엔티티·블록 엔티티)이 없으면 false. 소유 스레드가 아니면 ThreadOwnershipException. */
     protected abstract boolean editNow(Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit);
@@ -105,14 +105,6 @@ public abstract class LivePdc implements PersistentDataContainer, PdcBody {
 
     @Override
     public boolean isEmpty() { return access(ItemPdc::isEmpty); }
-
-    @Override
-    public void copyTo(PersistentDataContainer other, boolean replace) {
-        access(p -> {
-            p.copyTo(other, replace);
-            return null;
-        });
-    }
 
     @Override
     public byte[] serializeToBytes() throws java.io.IOException {

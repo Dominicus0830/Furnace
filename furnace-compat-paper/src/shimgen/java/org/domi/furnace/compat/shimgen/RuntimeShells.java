@@ -20,6 +20,7 @@ import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.domi.furnace.tools.extract.CraftPackage;
 import org.domi.furnace.tools.extract.Main;
 
 /**
@@ -30,10 +31,10 @@ import org.domi.furnace.tools.extract.Main;
  * 입력 폴더는 빌드가 실은 지문·연결 줄·칸 번호표·라이브러리 선언 jar 다. 결과는 임시 파일에 쓰고 마지막에 옮기므로 반쯤 만든 jar 가 남지 않는다.
  */
 public final class RuntimeShells {
-    private static final String MC = "1.21.1";
+    private static final String MC = "1.20.1";
     // 빌드의 서명표를 만든 Paper 와 같은 판(지문이 다르면 생성기가 멈춘다)
-    private static final String PAPERCLIP_SHA256 = "39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9";
-    private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-1.21.1-133.jar";
+    private static final String PAPERCLIP_SHA256 = "67f31f691afd52a0c4ce33827fd635d0d0e86d46dec0ef6f89e1d58cd27832cf";
+    private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-" + MC + "-196-mojang.jar";
 
     private RuntimeShells() {}
 
@@ -109,7 +110,9 @@ public final class RuntimeShells {
         Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Dpaperclip.patchonly=true",
                 "-jar", clip.toString()).directory(work.toFile()).inheritIO().start();
         if (p.waitFor() != 0) throw new IOException("Paper patching failed (exit " + p.exitValue() + ")");
-        return work.resolve("versions/" + MC + "/paper-" + MC + ".jar");
+        Path paper = work.resolve("versions/" + MC + "/paper-" + MC + ".jar");
+        CraftPackage.strip(paper);   // 빌드의 서명표도 같은 이름으로 만들었다(tools/cloud/prepare-shim-env.sh)
+        return paper;
     }
 
     private static String sha256(Path f) throws IOException {

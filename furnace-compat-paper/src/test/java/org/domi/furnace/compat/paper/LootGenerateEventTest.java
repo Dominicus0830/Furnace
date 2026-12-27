@@ -32,7 +32,7 @@ class LootGenerateEventTest {
             name: LootEvt
             version: '1'
             main: lt.LootEvt
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """
@@ -65,7 +65,7 @@ class LootGenerateEventTest {
 
     private FurnaceTestServer start() throws Exception {
         Path vanilla = Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(Files.isDirectory(vanilla.resolve("data/minecraft/loot_table")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(vanilla.resolve("data/minecraft/loot_tables")), "로컬 바닐라 데이터 없음");
         Path jar = JarCompiler.jar(tmp.resolve("lt.jar"), YML, Map.of("lt.LootEvt", PLUGIN));
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(CraftServer.INSTANCE);

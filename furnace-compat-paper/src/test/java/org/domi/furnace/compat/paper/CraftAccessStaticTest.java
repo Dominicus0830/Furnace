@@ -25,7 +25,7 @@ class CraftAccessStaticTest {
     @Test
     void onlyCraftAccessNamesPackagePrivateCraftClasses() throws Exception {
         List<String> hidden = new ArrayList<>();
-        for (CraftHierarchyLock.Entry e : CraftHierarchyLock.read(Path.of("src/shimspec/craft-hierarchy-1.21.1.lock")).values()) {
+        for (CraftHierarchyLock.Entry e : CraftHierarchyLock.read(Path.of("src/shimspec/craft-hierarchy-1.20.1.lock")).values()) {
             if (!e.name().startsWith(CraftHierarchyLock.PREFIX) || e.name().contains("$") || (e.access() & 0x1) != 0) continue;
             hidden.add(e.name());
         }

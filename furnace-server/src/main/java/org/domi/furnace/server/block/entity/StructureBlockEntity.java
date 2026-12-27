@@ -7,7 +7,6 @@ package org.domi.furnace.server.block.entity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
@@ -136,7 +135,7 @@ public class StructureBlockEntity extends BlockEntity {
         // updateBlockState 는 레벨이 있을 때만 — afterLoad
     }
 
-    /** 레벨에 놓인 뒤 읽었으면(아이템의 block_entity_data 등) 블록 상태의 mode 를 맞춘다. */
+    /** 레벨에 놓인 뒤 읽었으면(아이템의 BlockEntityTag 등) 블록 상태의 mode 를 맞춘다. */
     @Override
     public void afterLoad(BlockLevel level) { updateBlockState(level); }
 
@@ -336,37 +335,27 @@ public class StructureBlockEntity extends BlockEntity {
         return manager(rl).get(name).isPresent();
     }
 
-    /** 바닐라 getStructureTemplate. */
-    private Optional<StructureTemplate> template(RegionLevel level) { return name == null ? Optional.empty() : manager(level).get(name); }
+    /** loadStructure(level, true) — 화면의 불러오기 단추: 크기가 같을 때만 놓고 참. 다르면 크기만 템플릿 것으로 바꾸고 거짓(한 번 더 누르면 놓는다). */
+    public boolean placeStructureIfSameSize(BlockLevel level) { return loadStructure(level, true); }
 
-    /**
-     * placeStructureIfSameSize: LOAD 모드이고 템플릿이 있다. 크기가 같으면 놓고 true. 다르면 작성자·크기만 템플릿 것으로 바꾸고 false
-     * (클라이언트가 크기를 맞춘 뒤 다시 누르게 한다).
-     */
-    public boolean placeStructureIfSameSize(BlockLevel level) {
+    /** loadStructure(level, false) — 신호가 켜졌을 때: 크기가 달라도 놓는다. */
+    public void loadStructure(BlockLevel level) { loadStructure(level, false); }
+
+    /** loadStructure(level, requireSameSize): LOAD 모드이고 템플릿이 있으면 작성자(비어 있지 않을 때)·크기를 템플릿 것으로 맞춘 뒤 놓는다. */
+    private boolean loadStructure(BlockLevel level, boolean requireSameSize) {
         if (mode != Mode.LOAD || name == null || !(level instanceof RegionLevel rl)) return false;
-        StructureTemplate t = template(rl).orElse(null);
+        StructureTemplate t = manager(rl).get(name).orElse(null);
         if (t == null) return false;
-        if (t.sizeX == structureSize[0] && t.sizeY == structureSize[1] && t.sizeZ == structureSize[2]) {
-            placeStructure(rl, t);
-            return true;
+        if (t.author() != null && !t.author().isEmpty()) author = t.author();
+        boolean same = t.sizeX == structureSize[0] && t.sizeY == structureSize[1] && t.sizeZ == structureSize[2];
+        if (!same) {
+            structureSize = new int[] {t.sizeX, t.sizeY, t.sizeZ};
+            setChanged(level);
+            level.sendBlockUpdated(pos);
+            if (requireSameSize) return false;
         }
-        loadStructureInfo(level, t);
-        return false;
-    }
-
-    /** loadStructure(level) — 블록의 신호(불러오기 모드)가 부른다: 템플릿이 있으면 크기 검사 없이 놓는다. */
-    public void loadStructure(BlockLevel level) {
-        if (!(level instanceof RegionLevel rl)) return;
-        StructureTemplate t = template(rl).orElse(null);
-        if (t != null) placeStructure(rl, t);
-    }
-
-    /** loadStructureInfo: 템플릿의 작성자·크기를 이 블록으로. */
-    private void loadStructureInfo(BlockLevel level, StructureTemplate t) {
-        author = t.author() != null && !t.author().isEmpty() ? t.author() : "";
-        structureSize = new int[] {t.sizeX, t.sizeY, t.sizeZ};
-        setChanged(level);
+        placeStructure(rl, t);
+        return true;
     }
 
     /** unloadStructure: 저장소에서 그 이름의 템플릿을 뺀다(다음 불러오기는 파일에서 다시 읽는다). */
@@ -414,13 +403,14 @@ public class StructureBlockEntity extends BlockEntity {
     }
 
     /**
-     * detectSize(): 모드가 SAVE 일 때, 주변 ±80 칸 안의 같은 이름 모서리 블록들과 이 블록을 감싸는 상자가 각 축 2 칸을 넘으면
+     * detectSize(): 모드가 SAVE 일 때, 주변 ±80 칸 안의 같은 이름 모서리 블록들(하나뿐이면 이 블록까지)을 감싸는 상자가 각 축 2 칸을 넘으면
      * 그 안쪽을 구조물 영역(오프셋·크기)으로 삼는다. 이 region 이 가진 청크의 블록 엔티티만 본다.
      */
     public boolean detectSize(BlockLevel level) {
         if (mode != Mode.SAVE || !(level instanceof RegionLevel rl)) return false;
-        int minX = pos.x(), minY = pos.y(), minZ = pos.z(), maxX = minX, maxY = minY, maxZ = minZ;
-        boolean any = false;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        int corners = 0;
         int x0 = pos.x() - SCAN_RANGE, x1 = pos.x() + SCAN_RANGE, z0 = pos.z() - SCAN_RANGE, z1 = pos.z() + SCAN_RANGE;
         int y0 = rl.minBuildHeight(), y1 = rl.maxBuildHeight() - 1;
         for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
@@ -432,13 +422,17 @@ public class StructureBlockEntity extends BlockEntity {
                     if (p.x() < x0 || p.x() > x1 || p.z() < z0 || p.z() > z1 || p.y() < y0 || p.y() > y1) continue;
                     if (!(be instanceof StructureBlockEntity other) || other == this || B.block(rl.getBlockState(p)) != STRUCTURE_BLOCK) continue;
                     if (!other.isRelatedTo(this)) continue;
-                    any = true;
+                    corners++;
                     minX = Math.min(minX, p.x()); minY = Math.min(minY, p.y()); minZ = Math.min(minZ, p.z());
                     maxX = Math.max(maxX, p.x()); maxY = Math.max(maxY, p.y()); maxZ = Math.max(maxZ, p.z());
                 }
             }
         }
-        if (!any) return false;
+        if (corners == 0) return false;
+        if (corners == 1) {   // 모서리가 하나뿐이면 이 블록이 맞은편 모서리다(둘 이상이면 이 블록의 자리는 보지 않는다)
+            minX = Math.min(minX, pos.x()); minY = Math.min(minY, pos.y()); minZ = Math.min(minZ, pos.z());
+            maxX = Math.max(maxX, pos.x()); maxY = Math.max(maxY, pos.y()); maxZ = Math.max(maxZ, pos.z());
+        }
         int dx = maxX - minX, dy = maxY - minY, dz = maxZ - minZ;
         if (dx > 1 && dy > 1 && dz > 1) {
             structurePos = new int[] {minX - pos.x() + 1, minY - pos.y() + 1, minZ - pos.z() + 1};

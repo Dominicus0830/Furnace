@@ -24,13 +24,11 @@ public final class DismountHelper {
         return level.noBlockCollision(passenger, box) && withinBorder(level, box);
     }
 
-    /** WorldBorder.isWithinBounds(AABB): 두 모서리(최대는 1e-5 안쪽)가 모두 보더 안(최소 이상, 최대 미만). */
+    /** WorldBorder.isWithinBounds(AABB): 상자가 보더에 조금이라도 걸치면 안. */
     public static boolean withinBorder(ChunkLevel level, AABB box) {
         double[] w = level.borderBounds();
-        return inside(w, box.minX(), box.minZ()) && inside(w, box.maxX() - 1.0E-5F, box.maxZ() - 1.0E-5F);
+        return box.maxX() > w[0] && box.minX() < w[2] && box.maxZ() > w[1] && box.minZ() < w[3];
     }
-
-    private static boolean inside(double[] w, double x, double z) { return x >= w[0] && x < w[2] && z >= w[1] && z < w[3]; }
 
     /** DismountHelper.nonClimbableShape: 오를 수 있는 블록(사다리 등)·열린 다락문은 빈 모양, 나머지는 충돌 모양. */
     public static Shape nonClimbableShape(ChunkLevel level, Pos p) {
@@ -62,8 +60,7 @@ public final class DismountHelper {
     /** 승객의 내릴 자세들(getDismountPoses)과 자세별 몸(getLocalBoundsForPose): 플레이어는 서기·웅크리기·헤엄, 나머지는 지금 몸. */
     static float[][] dismountBounds(Rider r) {
         if (r instanceof Player p) {
-            float s = p.scale();
-            return new float[][] {{0.6F * s, 1.8F * s}, {0.6F * s, 1.5F * s}, {0.6F * s, 0.6F * s}};
+            return new float[][] {{0.6F, 1.8F}, {0.6F, 1.5F}, {0.6F, 0.6F}};
         }
         Entity e = (Entity) r;
         return new float[][] {{e.bbWidth(), e.bbHeight()}};

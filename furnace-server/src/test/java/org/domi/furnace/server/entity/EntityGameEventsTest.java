@@ -1,6 +1,7 @@
 // 엔티티·아이템 쪽 게임 이벤트(진동) 누락분: 바닐라 호출 지점과 같은 종류·출처·자리로 level.gameEvent 가 불리는가.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -84,14 +85,14 @@ class EntityGameEventsTest {
     }
 
     @Test
-    void mobTotemEmitsItemInteractFinish() {
+    void mobTotemEmitsNoItemEvent() {
         var level = new RecLevel();
         Zombie z = spawn(level, "minecraft:zombie", 0.5, 0.5);
         z.setItemSlot(EquipmentSlot.OFFHAND, item("totem_of_undying", 1));
         level.events.clear();
         z.hurtBy(new Entity.Damage("generic", false, false, false), 1000.0F, null);
         assertTrue(z.isAlive());
-        assertSame(z, only(level, GameEvent.ITEM_INTERACT_FINISH));
+        assertTrue(level.events.stream().noneMatch(e -> e.event() == GameEvent.ITEM_INTERACT_FINISH), "1.20.1 checkTotemDeathProtection 은 게임 이벤트가 없다");
     }
 
     @Test
@@ -194,68 +195,16 @@ class EntityGameEventsTest {
         assertSame(p, only(level, GameEvent.CONTAINER_CLOSE));
     }
 
-    @Test
-    void armadilloAndCamelActions() {
-        var level = new RecLevel();
-        Armadillo a = spawn(level, "minecraft:armadillo", 0.5, 0.5);
-        level.events.clear();
-        a.rollUp();
-        assertSame(a, only(level, GameEvent.ENTITY_ACTION));
-        a.rollOut();
-        assertEquals(2, level.of(GameEvent.ENTITY_ACTION).size());
-        level.events.clear();
-        assertTrue(a.brushOffScute());
-        assertSame(a, only(level, GameEvent.ENTITY_INTERACT));
-
-        Camel c = spawn(level, "minecraft:camel", 4.5, 0.5);
-        level.events.clear();
-        c.sitDown();   // 시험 레벨의 게임 시간이 0 이라 앉은 상태(음수 틱)로는 남지 않는다 — 이벤트만 본다
-        assertSame(c, only(level, GameEvent.ENTITY_ACTION));
-        c.standUpInstantly();
-        assertEquals(2, level.of(GameEvent.ENTITY_ACTION).size());
-    }
 
     @Test
-    void ravagerRoarIsEntityAction() throws Exception {
+    void ravagerRoarIsEntityRoar() throws Exception {
         var level = new RecLevel();
         Ravager r = spawn(level, "minecraft:ravager", 0.5, 0.5);
         var m = Ravager.class.getDeclaredMethod("roar");
         m.setAccessible(true);
         level.events.clear();
         m.invoke(r);
-        assertSame(r, only(level, GameEvent.ENTITY_ACTION));
-    }
-
-    @Test
-    void ominousItemSpawnerPlacesWithSpawnedEntityAsSource() throws Exception {
-        var level = new RecLevel();
-        OminousItemSpawner s = spawn(level, "minecraft:ominous_item_spawner", 0.5, 0.5);
-        var set = OminousItemSpawner.class.getDeclaredMethod("setItem", ItemStack.class);
-        set.setAccessible(true);
-        set.invoke(s, item("stone", 1));
-        var m = OminousItemSpawner.class.getDeclaredMethod("spawnItem");
-        m.setAccessible(true);
-        level.events.clear();
-        m.invoke(s);
-        assertInstanceOf(ItemEntity.class, only(level, GameEvent.ENTITY_PLACE));
-        assertEquals(0.5, level.of(GameEvent.ENTITY_PLACE).get(0).pos().x());
-    }
-
-    @Test
-    void ominousItemSpawnerShootsProjectileItemsDownward() throws Exception {   // OminousItemSpawner.spawnItem: ProjectileItem 은 asProjectile + 아래로 shoot
-        var level = new RecLevel();
-        OminousItemSpawner s = spawn(level, "minecraft:ominous_item_spawner", 0.5, 0.5);
-        var set = OminousItemSpawner.class.getDeclaredMethod("setItem", ItemStack.class);
-        set.setAccessible(true);
-        set.invoke(s, item("arrow", 1));
-        var m = OminousItemSpawner.class.getDeclaredMethod("spawnItem");
-        m.setAccessible(true);
-        level.events.clear();
-        m.invoke(s);
-        Object src = only(level, GameEvent.ENTITY_PLACE);
-        assertInstanceOf(AbstractArrow.class, src);
-        assertTrue(((AbstractArrow) src).vy() < 0, "아래로 쏜다");
-        assertEquals(AbstractArrow.Pickup.DISALLOWED, ((AbstractArrow) src).pickup, "AbstractArrow.setOwner: 주인이 불길한 생성기면 줍기 불가");
+        assertSame(r, only(level, GameEvent.ENTITY_ROAR));
     }
 
     /** 마녀가 물약을 다 마실 때 WitchConsumePotionEvent(Paper): 처리기가 물약을 바꾸거나 취소할 수 있다(0 그대로, 1 다른 물약, 2 취소). */
@@ -291,7 +240,7 @@ class EntityGameEventsTest {
     }
 
     private static ItemStack potion(String id) {
-        return org.domi.furnace.server.item.ItemTools.with(item("potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:" + id));
+        return PotionItems.withPotion(item("potion", 1), "minecraft:" + id);
     }
 
     private static ItemStack swiftness() { return potion("swiftness"); }

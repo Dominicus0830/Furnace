@@ -43,7 +43,7 @@ class RecipeCommandTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/recipes")), "로컬 바닐라 데이터 없음");
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched);
         core.world().setRegistries(org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt"), org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));

@@ -2,7 +2,6 @@ package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.papermc.paper.ban.BanListType;
 import java.net.InetAddress;
 import java.util.Date;
 import org.bukkit.BanEntry;
@@ -17,7 +16,7 @@ class BukkitBanListTest {
     void ipBanRoundTripKeepsCreated() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
-            var list = Bukkit.getBanList(BanListType.IP);
+            org.bukkit.ban.IpBanList list = Bukkit.getBanList(org.bukkit.BanList.Type.IP);
             InetAddress addr = InetAddress.getByName("203.0.113.9");
             assertFalse(list.isBanned(addr));
             BanEntry<InetAddress> e = list.addBan(addr, "grief", (Date) null, "tester");
@@ -44,7 +43,7 @@ class BukkitBanListTest {
     void profileBanRoundTrip() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
-            var list = Bukkit.getBanList(BanListType.PROFILE);
+            org.bukkit.ban.ProfileBanList list = Bukkit.getBanList(org.bukkit.BanList.Type.PROFILE);
             var profile = Bukkit.createProfile(java.util.UUID.nameUUIDFromBytes("OfflinePlayer:Alex".getBytes()), "Alex");
             assertFalse(list.isBanned(profile));
             var e = list.addBan(profile, "bye", (Date) null, null);

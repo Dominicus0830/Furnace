@@ -15,6 +15,10 @@ import org.domi.furnace.server.entity.ai.brain.Brain;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.SensorType;
 import org.domi.furnace.server.entity.ai.brain.Unit;
+import org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation;
+import org.domi.furnace.server.entity.ai.navigation.Node;
+import org.domi.furnace.server.entity.ai.navigation.PathFinder;
+import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -72,6 +76,20 @@ public class Warden extends Monster implements VibrationSystem {
         brain = makeBrain();
     }
 
+    /** 길의 비용을 가로 거리로 잰다. */
+    @Override
+    protected PathNavigation createNavigation(ChunkLevel level) {
+        return new GroundPathNavigation(this, level) {
+            @Override
+            protected PathFinder createPathFinder(int maxVisitedNodes) {
+                super.createPathFinder(maxVisitedNodes);
+                return new PathFinder(nodeEvaluator, maxVisitedNodes) {
+                    @Override protected float distance(Node a, Node b) { return a.distanceToXZ(b); }
+                };
+            }
+        };
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Brain<Warden> makeBrain() {
         Brain<Warden> b = new Brain<>(java.util.List.of(MemoryModuleType.NEAREST_LIVING_ENTITIES, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
@@ -109,15 +127,16 @@ public class Warden extends Monster implements VibrationSystem {
 
     // ------------------------------------------------------------------ 상태
 
+    /** Warden.getAddEntityPacket: 땅에서 나오는 중이면 1(클라이언트가 나오는 동작부터 보여 준다). */
+    @Override public int spawnData() { return getPose() == POSE_EMERGING ? 1 : 0; }
+
     public boolean isDiggingOrEmerging() { return getPose() == POSE_DIGGING || getPose() == POSE_EMERGING; }
 
-    /** Warden.getDefaultDimensions: 파고들기·나오기 동안 몸 높이 1(EntityDimensions.scalable(폭, 1)). 자세 칸이 바뀌면 Entity 훅이 부른다. */
+    /** 파고들기·나오기 동안 몸 높이는 1(고정). 자세 칸이 바뀌면 Entity 훅이 다시 잰다. */
     @Override
-    protected void refreshDimensions() {
-        int pose = getPose();
-        boolean low = pose == POSE_DIGGING || pose == POSE_EMERGING;
-        float h = low ? 1.0F : EntityType.WARDEN.height();
-        setDimensions(EntityType.WARDEN.width(), h, h * 0.85F);
+    public EntityDimensions getDimensions(int pose) {
+        EntityDimensions d = super.getDimensions(pose);
+        return isDiggingOrEmerging() ? EntityDimensions.fixed(d.width(), 1.0F) : d;
     }
 
     @Override
@@ -190,7 +209,7 @@ public class Warden extends Monster implements VibrationSystem {
             increaseAngerAt(attacker, AngerManagement.AngerLevel.ANGRY.minimumAnger + ON_HURT_ANGER_BOOST, false);
             Entity direct = directCause();
             boolean isDirect = direct == null || direct == attacker;
-            if (getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && canTargetEntity(attacker) && (isDirect || closerThan(this, attacker, 5.0))) {
+            if (getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && (isDirect || closerThan(this, attacker, 5.0))) {
                 setAttackTarget(attacker);
             }
         }
@@ -301,7 +320,7 @@ public class Warden extends Monster implements VibrationSystem {
             double dx = p.x() - pos.x(), dy = p.y() - pos.y(), dz = p.z() - pos.z();
             if (!(dx * dx + dy * dy + dz * dz < (double) radius * radius)) return;
             MobEffectInstance cur = p.vitals().getEffect(MobEffect.DARKNESS);
-            if (cur == null || cur.amplifier() < inst.amplifier() || cur.endsWithin(DARKNESS_DISPLAY_LIMIT - 1)) p.vitals().addEffect(new MobEffectInstance(inst), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WARDEN);
+            if (cur == null || cur.amplifier() < inst.amplifier() || cur.endsWithin(DARKNESS_DISPLAY_LIMIT - 1)) p.vitals().addEffect(new MobEffectInstance(inst), source, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WARDEN);
         });
     }
 
@@ -445,4 +464,6 @@ public class Warden extends Monster implements VibrationSystem {
             if (d != null) vibrationData = d;
         }
     }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
 }

@@ -33,9 +33,9 @@ class EntityDataStackTest {
 
     private static ItemStack stack(String item, int n) { return new ItemStack(ItemContext.id("minecraft:item", item), n); }
 
-    private static ItemStack withData(ItemStack s, NbtCompound data) { return ItemTools.with(s, "minecraft:entity_data", data); }
+    private static ItemStack withData(ItemStack s, NbtCompound data) { return s.edit(t -> t.putCompound("EntityTag", data)); }
 
-    private static ItemStack named(ItemStack s, String name) { return ItemTools.with(s, "minecraft:custom_name", Text.text(name).toJson()); }
+    private static ItemStack named(ItemStack s, String name) { return ItemTools.withCustomName(s, Text.text(name).toJson()); }
 
     private static <T> List<T> all(BlockPlacementTest.TestLevel level, Class<T> type) {
         return level.entities().tickSnapshot().stream().filter(type::isInstance).map(type::cast).toList();
@@ -117,24 +117,24 @@ class EntityDataStackTest {
     }
 
     @Test
-    void boatAppliesNameButVariantComesFromItem() {
+    void boatTakesOnlyItsVariantFromTheItem() {
         var level = new BlockPlacementTest.TestLevel();
         level.setBlock(new Pos(0, -60, 0), B.defaultState("minecraft:water"), 3);
         var u = new ItemUseTest.User();
         u.y = -59;
         NbtCompound d = tag("minecraft:boat");
-        d.putString("Type", "birch");   // 변종은 아이템이 정한다 — 데이터의 Type 은 이긴다
+        d.putString("Type", "birch");   // BoatItem 은 이름도 EntityTag 도 읽지 않는다
         d.putBoolean("Invulnerable", true);
         u.hands[0] = named(withData(stack("spruce_boat", 1), d), "Titanic");
         assertEquals(InteractionResult.CONSUME, ItemUse.useItem(level, u, 0));
         Boat boat = all(level, Boat.class).get(0);
-        assertEquals("Titanic", boat.getCustomName().plainText());
-        assertTrue(boat.isInvulnerable());
+        assertNull(boat.getCustomName());
+        assertFalse(boat.isInvulnerable());
         assertEquals(Boat.Type.SPRUCE, boat.getVariant());
     }
 
     @Test
-    void minecartOnRailAppliesNameAndData() {
+    void minecartOnRailAppliesOnlyTheName() {
         var level = new BlockPlacementTest.TestLevel();
         level.setBlock(new Pos(0, -60, 0), B.defaultState("minecraft:rail"), 3);
         var u = new ItemUseTest.User();
@@ -145,23 +145,7 @@ class EntityDataStackTest {
         assertTrue(r.consumesAction(), r.toString());
         AbstractMinecart cart = all(level, AbstractMinecart.class).get(0);
         assertEquals("Cart", cart.getCustomName().plainText());
-        assertTrue(cart.isNoGravity());
-    }
-
-    @Test
-    void commandBlockMinecartDataNeedsAnOp() {
-        for (int perm : new int[] {0, 2}) {
-            var level = new BlockPlacementTest.TestLevel();
-            level.setBlock(new Pos(0, -60, 0), B.defaultState("minecraft:rail"), 3);
-            var u = new ItemUseTest.User();
-            u.permission = perm;
-            NbtCompound d = tag("minecraft:command_block_minecart");
-            d.putBoolean("NoGravity", true);
-            u.hands[0] = withData(stack("command_block_minecart", 1), d);
-            BlockPlacement.useItemOn(level, u, 0, new Hit(new Pos(0, -60, 0), Dir.UP, 0.5, -59.9, 0.5, false));
-            AbstractMinecart cart = all(level, AbstractMinecart.class).get(0);
-            assertEquals(perm > 0, cart.isNoGravity(), "perm " + perm);
-        }
+        assertFalse(cart.isNoGravity(), "MinecartItem 은 EntityTag 를 읽지 않는다");
     }
 
     @Test

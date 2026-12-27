@@ -28,12 +28,17 @@ public class EyeOfEnder extends Entity {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM, defaultItem());
+        entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    public void setItem(ItemStack stack) { entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? defaultItem() : stack.withCount(1)); }
+    /** 1.20.1: 엔더의 눈 그대로(태그 없음)면 데이터를 바꾸지 않는다. */
+    public void setItem(ItemStack stack) {
+        if (stack.itemId() != defaultItem().itemId() || stack.tag().present()) entityData.set(DATA_ITEM_STACK, stack.withCount(1));
+    }
 
-    public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
+    private ItemStack itemRaw() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
+
+    public ItemStack getItem() { return itemRaw().isEmpty() ? defaultItem() : itemRaw(); }
 
     /** 날아갈 목표(signalTo 가 정한 값) — 시험·관측용. */
     public double targetX() { return tx; }
@@ -112,10 +117,12 @@ public class EyeOfEnder extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(NbtCompound tag) { tag.putCompound("Item", ItemStackNbt.write(getItem())); }
+    protected void addAdditionalSaveData(NbtCompound tag) {
+        if (!itemRaw().isEmpty()) tag.putCompound("Item", ItemStackNbt.write(itemRaw()));
+    }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        setItem(tag.tags().get("Item") instanceof NbtCompound c ? ItemStackNbt.read(c) : defaultItem());
+        setItem(tag.tags().get("Item") instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY);
     }
 }

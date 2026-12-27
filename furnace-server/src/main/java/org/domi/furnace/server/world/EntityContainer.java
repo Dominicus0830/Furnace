@@ -6,7 +6,6 @@ import org.domi.furnace.server.entity.ContainerEntity;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.menu.Container;
 import org.domi.furnace.server.menu.MenuPlayer;
-import org.domi.furnace.server.menu.Stacks;
 
 public final class EntityContainer implements Container {
 
@@ -47,10 +46,10 @@ public final class EntityContainer implements Container {
         return i >= 0 && i < it.length && it[i] != null ? it[i] : ItemStack.EMPTY;
     }
 
-    /** setChestVehicleItem: 넣고 그 칸 최대 개수로 자른다(limitSize). */
+    /** setChestVehicleItem: 넣고 용기의 최대 개수로 자른다(아이템의 최대 개수는 안 본다). */
     @Override public void set(int i, ItemStack s) {
         if (s == null) s = ItemStack.EMPTY;
-        int max = Math.min(maxStackSize(), Stacks.maxStack(s));
+        int max = maxStackSize();
         if (!s.isEmpty() && s.count() > max) s = s.withCount(max);
         items()[i] = s;
     }
@@ -76,10 +75,10 @@ public final class EntityContainer implements Container {
     /** 엔티티 용기의 setChanged 는 아무것도 하지 않는다(엔티티는 늘 저장된다). */
     @Override public void setChanged() { }
 
-    /** isChestVehicleStillValid: 지워지지 않았고 4칸 여유 안(그리고 이 region 이 엔티티를 가졌다). */
+    /** isChestVehicleStillValid: 지워지지 않았고 8칸 안(그리고 이 region 이 엔티티를 가졌다). */
     @Override public boolean stillValid(MenuPlayer player) {
         var e = entity.asEntity();
-        return MenuBlockContext.ownsEntity(e) && !e.isRemoved() && player.canInteractWithEntity(e.boundingBox(), 4.0);
+        return MenuBlockContext.ownsEntity(e) && !e.isRemoved() && player.distanceToSqr(e.x(), e.y(), e.z()) < 64.0;
     }
 
     @Override public int[] containerPos() { return MenuBlockContext.blockPos(entity.asEntity()); }

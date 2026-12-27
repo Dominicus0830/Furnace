@@ -247,7 +247,7 @@ class CraftAdapterTest {
         DedicatedServer s = ((CraftServer) Bukkit.getServer()).getServer();
         assertSame(s, MinecraftServer.getServer());
         assertSame(s, w.getHandle().getServer());
-        assertEquals("1.21.1", s.getServerVersion());
+        assertEquals("1.20.1", s.getServerVersion());
         assertEquals(Bukkit.getOnlinePlayers().size(), s.getPlayerCount());
         assertEquals(Bukkit.getMaxPlayers(), s.getMaxPlayers());
         int levels = 0;
@@ -270,8 +270,8 @@ class CraftAdapterTest {
 
         net.minecraft.world.item.ItemStack nms = CraftItemStack.asNMSCopy(sword);
         assertEquals(1, nms.getCount());
-        assertEquals("minecraft:diamond_sword", nms.getItem().toString());
-        assertEquals("1 minecraft:diamond_sword", nms.toString(), "바닐라 ItemStack.toString");
+        assertEquals("diamond_sword", nms.getItem().toString());
+        assertEquals("1 diamond_sword", nms.toString(), "바닐라 ItemStack.toString");
         assertEquals("item.minecraft.diamond_sword", nms.getItem().getDescriptionId());
         assertEquals(7, nms.getDamageValue());
         assertEquals(1, nms.getMaxStackSize());
@@ -296,7 +296,7 @@ class CraftAdapterTest {
         net.minecraft.world.item.ItemStack zero = CraftItemStack.asNMSCopy(new ItemStack(Material.STONE, 0));
         assertTrue(zero.isEmpty());
         assertEquals(0, zero.getCount());
-        assertEquals("minecraft:air", zero.getItem().toString(), "비었으면 getItem 은 공기(바닐라)");
+        assertEquals("air", zero.getItem().toString(), "비었으면 getItem 은 공기(바닐라)");
     }
 
     @Test
@@ -306,7 +306,6 @@ class CraftAdapterTest {
         assertNotSame(a, b);
         assertFalse(a.equals(b), "바닐라 ItemStack 은 equals 를 덮지 않는다(정체성)");
         assertTrue(net.minecraft.world.item.ItemStack.matches(a, b));
-        assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(a, b));
         net.minecraft.world.item.ItemStack part = a.split(4);
         assertEquals(4, part.getCount());
         assertEquals(6, a.getCount());
@@ -318,8 +317,6 @@ class CraftAdapterTest {
         // 종류가 같고 둘 다 비었으면 컴포넌트가 달라도 같다
         net.minecraft.world.item.ItemStack named = CraftItemStack.asNMSCopy(named(Material.STONE, "x"));
         named.setCount(0);
-        assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(named, net.minecraft.world.item.ItemStack.EMPTY));
-        assertFalse(net.minecraft.world.item.ItemStack.isSameItemSameComponents(CraftItemStack.asNMSCopy(named(Material.STONE, "x")), b));
         assertSame(a.getItem(), net.minecraft.world.item.ItemStack.EMPTY.getItem(), "종류는 키마다 하나");
         assertSame(b.getItem(), part.getItem());
     }
@@ -341,7 +338,7 @@ class CraftAdapterTest {
         nms.setCount(12);
         assertEquals(12, mirror.getAmount(), "NMS 스택을 바꾸면 거울에서 보인다");
         mirror.setType(Material.DIRT);
-        assertEquals("minecraft:dirt", nms.getItem().toString());
+        assertEquals("dirt", nms.getItem().toString());
         assertEquals(12, nms.getCount());
         ItemMeta m = mirror.getItemMeta();
         m.setDisplayName("Soil");
@@ -353,15 +350,20 @@ class CraftAdapterTest {
         field.setAccessible(true);
         assertSame(nms, field.get(mirror));
 
-        // CraftBukkit: 개수를 0 으로 하면 거울이 떨어진다(이후 NMS 스택은 그대로)
+        // CraftBukkit 1.20.1: 개수를 0 으로 해도 거울은 붙어 있다(비었으니 공기로 보일 뿐) — 다시 늘리면 돌아온다
         mirror.setAmount(0);
-        assertNull(field.get(mirror));
+        assertSame(nms, field.get(mirror));
         assertEquals(Material.AIR, mirror.getType());
-        assertEquals(0, mirror.getAmount());
         assertEquals(0, nms.getCount());
         mirror.setAmount(5);
-        assertEquals(0, mirror.getAmount(), "떨어진 빈 거울의 setAmount 는 아무것도 안 한다");
-        // 빈 거울에 종류를 주면 개수 1 인 새 NMS 스택
+        assertEquals(5, nms.getCount());
+        assertEquals(Material.DIRT, mirror.getType());
+        // 공기를 주면 떨어진다. 떨어진 거울의 setAmount 는 아무것도 안 하고, 종류를 주면 개수 1 인 새 NMS 스택
+        mirror.setType(Material.AIR);
+        assertNull(field.get(mirror));
+        assertEquals(5, nms.getCount());
+        mirror.setAmount(5);
+        assertEquals(0, mirror.getAmount());
         mirror.setType(Material.STONE);
         assertEquals(1, mirror.getAmount());
         assertNotSame(nms, field.get(mirror));

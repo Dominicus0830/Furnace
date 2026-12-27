@@ -43,7 +43,6 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:sculk_catalyst", SculkCatalystBlockEntity::new);
         FACTORIES.put("minecraft:sign", SignBlockEntity::new);
         FACTORIES.put("minecraft:mob_spawner", SpawnerBlockEntity::new);
-        FACTORIES.put("minecraft:crafter", CrafterBlockEntity::new);
         FACTORIES.put("minecraft:chiseled_bookshelf", ChiseledBookShelfBlockEntity::new);
         FACTORIES.put("minecraft:hanging_sign", SignBlockEntity::hanging);
         FACTORIES.put("minecraft:beehive", BeehiveBlockEntity::new);
@@ -52,8 +51,6 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:skull", SkullBlockEntity::new);
         FACTORIES.put("minecraft:brushable_block", BrushableBlockEntity::new);
         FACTORIES.put("minecraft:command_block", CommandBlockEntity::new);
-        FACTORIES.put("minecraft:trial_spawner", TrialSpawnerBlockEntity::new);
-        FACTORIES.put("minecraft:vault", VaultBlockEntity::new);
         FACTORIES.put("minecraft:end_gateway", EndGatewayBlockEntity::new);
         FACTORIES.put("minecraft:end_portal", EndPortalBlockEntity::new);
         FACTORIES.put("minecraft:conduit", ConduitBlockEntity::new);
@@ -63,6 +60,15 @@ public final class BlockEntities {
 
     public static boolean known(String type) { return FACTORIES.containsKey(type); }
 
+    /** 갓 만든 블록 엔티티(월드에 놓지 않음). 상자는 {@link #known} 이 아니지만(청크 코덱이 따로 만든다) 여기서는 만든다. 종류를 모르면 null. */
+    public static BlockEntity create(String type, Pos pos, int state) {
+        if (type.equals("minecraft:chest") || type.equals("minecraft:trapped_chest")) {
+            return org.domi.furnace.server.world.ChestBlockEntity.empty(type, pos.x(), pos.y(), pos.z());
+        }
+        var f = FACTORIES.get(type);
+        return f == null ? null : f.apply(pos, state);
+    }
+
     /** BlockEntity.loadStatic(pos, state, tag): 종류를 모르면 null. */
     public static BlockEntity loadStatic(Pos pos, int state, NbtCompound tag) {
         if (!(tag.tags().get("id") instanceof String id)) return null;
@@ -70,7 +76,6 @@ public final class BlockEntities {
         if (f == null) return null;
         BlockEntity be = f.apply(pos, state);
         be.loadWithBukkitValues(tag);
-        be.loadComponents(tag);   // loadWithComponents
         return be;
     }
 }

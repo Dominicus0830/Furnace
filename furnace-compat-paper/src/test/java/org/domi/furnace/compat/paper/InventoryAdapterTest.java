@@ -119,23 +119,23 @@ class InventoryAdapterTest {
         a.setType(Material.DIRT);
         assertEquals(Material.DIRT, a.getType());
         assertEquals(5, a.getAmount());
-        assertThrows(NullPointerException.class, () -> new ItemStack(Material.STONE).setType(null));
+        assertThrows(IllegalArgumentException.class, () -> new ItemStack(Material.STONE).setType(null));
     }
 
     @Test
     void enchantmentsOnTheStack() {
         ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
         assertTrue(s.getEnchantments().isEmpty());
-        s.addEnchantment(Enchantment.SHARPNESS, 3);
+        s.addEnchantment(Enchantment.DAMAGE_ALL, 3);
         s.addUnsafeEnchantment(Enchantment.KNOCKBACK, 200);
-        assertEquals(3, s.getEnchantmentLevel(Enchantment.SHARPNESS));
+        assertEquals(3, s.getEnchantmentLevel(Enchantment.DAMAGE_ALL));
         assertTrue(s.containsEnchantment(Enchantment.KNOCKBACK));
-        assertEquals(java.util.Map.of(Enchantment.SHARPNESS, 3, Enchantment.KNOCKBACK, 200), s.getEnchantments());
-        assertEquals(3, s.removeEnchantment(Enchantment.SHARPNESS));
-        assertEquals(0, s.removeEnchantment(Enchantment.SHARPNESS));
-        assertFalse(s.containsEnchantment(Enchantment.SHARPNESS));
-        assertThrows(IllegalArgumentException.class, () -> s.addEnchantment(Enchantment.SHARPNESS, 0));
-        assertThrows(IllegalArgumentException.class, () -> s.addEnchantment(Enchantment.SHARPNESS, 256));
+        assertEquals(java.util.Map.of(Enchantment.DAMAGE_ALL, 3, Enchantment.KNOCKBACK, 200), s.getEnchantments());
+        assertEquals(3, s.removeEnchantment(Enchantment.DAMAGE_ALL));
+        assertEquals(0, s.removeEnchantment(Enchantment.DAMAGE_ALL));
+        assertFalse(s.containsEnchantment(Enchantment.DAMAGE_ALL));
+        assertThrows(IllegalArgumentException.class, () -> s.addEnchantment(Enchantment.DAMAGE_ALL, 0));
+        assertThrows(IllegalArgumentException.class, () -> s.addEnchantment(Enchantment.DAMAGE_ALL, 256));
     }
 
     // ------------------------------------------------------------------ ItemMeta
@@ -145,7 +145,7 @@ class InventoryAdapterTest {
         ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta m = s.getItemMeta();
         assertFalse(m.hasDisplayName());
-        assertNull(m.getDisplayName());
+        assertEquals("", m.getDisplayName(), "Paper: 이름이 없으면 빈 글(null 이 아니다)");
         assertFalse(m.hasLore());
         assertNull(m.getLore());
         m.setDisplayName("§6Name");
@@ -182,58 +182,50 @@ class InventoryAdapterTest {
         assertTrue(m instanceof Repairable);
         m.setCustomModelData(7);
         assertEquals(7, m.getCustomModelData());
-        assertTrue(m.addEnchant(Enchantment.SHARPNESS, 2, false));
-        assertFalse(m.addEnchant(Enchantment.SHARPNESS, 2, false), "같은 레벨은 바뀌지 않았다");
-        assertTrue(m.addEnchant(Enchantment.SHARPNESS, 5, true));
-        assertEquals(5, m.getEnchantLevel(Enchantment.SHARPNESS));
-        assertFalse(m.addEnchant(Enchantment.SHARPNESS, 0, true));
+        assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 2, false));
+        assertFalse(m.addEnchant(Enchantment.DAMAGE_ALL, 2, false), "같은 레벨은 바뀌지 않았다");
+        assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 5, true));
+        assertEquals(5, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
+        // Paper: 제한을 무시하면 0 레벨도 그대로 넣는다
+        assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 0, true));
+        assertEquals(0, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
+        assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 5, true));
         m.setUnbreakable(true);
-        m.setItemName("Base");
         ((Damageable) m).setDamage(30);
         ((Repairable) m).setRepairCost(3);
-        m.setEnchantmentGlintOverride(true);
-        m.setFireResistant(true);
-        m.setHideTooltip(true);
         s.setItemMeta(m);
 
         ItemMeta r = s.getItemMeta();
         assertEquals(7, r.getCustomModelData());
-        assertEquals(5, r.getEnchantLevel(Enchantment.SHARPNESS));
+        assertEquals(5, r.getEnchantLevel(Enchantment.DAMAGE_ALL));
         assertTrue(r.hasEnchants());
         assertTrue(r.isUnbreakable());
-        assertEquals("Base", r.getItemName());
         assertEquals(30, ((Damageable) r).getDamage());
         assertTrue(((Damageable) r).hasDamage());
         assertEquals(30, s.getDurability(), "ItemStack#getDurability 도 같은 값");
         assertEquals(3, ((Repairable) r).getRepairCost());
-        assertTrue(r.hasEnchantmentGlintOverride());
-        assertTrue(r.getEnchantmentGlintOverride());
-        assertTrue(r.isFireResistant());
-        assertTrue(r.isHideTooltip());
-        assertTrue(r.removeEnchant(Enchantment.SHARPNESS));
-        assertFalse(r.removeEnchant(Enchantment.SHARPNESS));
+        assertTrue(r.removeEnchant(Enchantment.DAMAGE_ALL));
+        assertFalse(r.removeEnchant(Enchantment.DAMAGE_ALL));
         assertFalse(r.hasEnchants());
 
         // 지우기
         r.setCustomModelData(null);
         r.setUnbreakable(false);
-        r.setEnchantmentGlintOverride(null);
         assertFalse(r.hasCustomModelData());
         assertThrows(IllegalStateException.class, r::getCustomModelData);
-        assertThrows(IllegalStateException.class, r::getEnchantmentGlintOverride);
     }
 
     @Test
     void itemFlagsRoundTripThroughComponents() {
         ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta m = s.getItemMeta();
-        m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
-        m.addEnchant(Enchantment.SHARPNESS, 1, true);
+        m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_POTION_EFFECTS);
+        m.addEnchant(Enchantment.DAMAGE_ALL, 1, true);
         assertTrue(m.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
         s.setItemMeta(m);
         ItemMeta r = s.getItemMeta();
-        assertEquals(java.util.Set.of(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP), r.getItemFlags());
-        assertEquals(1, r.getEnchantLevel(Enchantment.SHARPNESS), "숨겨도 마법 부여는 그대로");
+        assertEquals(java.util.Set.of(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_POTION_EFFECTS), r.getItemFlags());
+        assertEquals(1, r.getEnchantLevel(Enchantment.DAMAGE_ALL), "숨겨도 마법 부여는 그대로");
         // 칼의 기본 속성 변경치는 숨기기만 하고 지우지 않는다
         var attrs = s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.ATTRIBUTE_MODIFIERS);
         assertFalse(attrs.showInTooltip());
@@ -241,7 +233,7 @@ class InventoryAdapterTest {
 
         r.removeItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES);
         s.setItemMeta(r);
-        assertEquals(java.util.Set.of(ItemFlag.HIDE_ADDITIONAL_TOOLTIP), s.getItemMeta().getItemFlags());
+        assertEquals(java.util.Set.of(ItemFlag.HIDE_POTION_EFFECTS), s.getItemMeta().getItemFlags());
         assertTrue(s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.ATTRIBUTE_MODIFIERS).showInTooltip());
 
         // 숨길 대상이 없는 표시 항목은 Bukkit 처럼 받아 주고(효과 없음)
@@ -250,13 +242,6 @@ class InventoryAdapterTest {
         assertTrue(plain.hasItemFlag(ItemFlag.HIDE_DESTROYS));
         ItemStack withBreak = new ItemStack(Material.STONE);
         withBreak.setItemMeta(null);
-        var rawBreak = new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1).withComponent("minecraft:can_break", "{predicates:[{blocks:\"minecraft:stone\"}],show_in_tooltip:true}");
-        ItemStack holder = CompatItems.copyOf(rawBreak);
-        ItemMeta hm = holder.getItemMeta();
-        hm.addItemFlags(ItemFlag.HIDE_DESTROYS);
-        holder.setItemMeta(hm);
-        assertTrue(holder.asFurnace().components().get("minecraft:can_break").contains("show_in_tooltip:0b"));
-        assertTrue(holder.getItemMeta().hasItemFlag(ItemFlag.HIDE_DESTROYS));
     }
 
     @Test
@@ -272,24 +257,13 @@ class InventoryAdapterTest {
         s.setItemMeta(m);
         ItemMeta back = s.getItemMeta();
         assertEquals(2, back.getDestroyableKeys().size());
-        back.setCanDestroy(null);
+        assertThrows(IllegalArgumentException.class, () -> back.setCanDestroy(null));
+        back.setCanDestroy(java.util.Set.of());
         assertFalse(back.hasDestroyableKeys());
 
         org.bukkit.inventory.meta.Damageable d = (org.bukkit.inventory.meta.Damageable) new ItemStack(Material.DIAMOND_PICKAXE).getItemMeta();
-        assertFalse(d.hasDamageValue());
-        assertFalse(d.hasMaxDamage());
-        assertThrows(IllegalStateException.class, d::getMaxDamage);
         d.setDamage(0);
-        assertTrue(d.hasDamageValue());
         assertFalse(d.hasDamage());
-        d.resetDamage();
-        assertFalse(d.hasDamageValue());
-        d.setMaxDamage(50);
-        assertEquals(50, d.getMaxDamage());
-        assertThrows(IllegalArgumentException.class, () -> d.setMaxDamage(0));
-        d.setMaxDamage(null);
-        assertFalse(d.hasMaxDamage());
-        assertTrue(((ItemMeta) d).getAsComponentString().startsWith("["));
     }
 
     @Test
@@ -315,7 +289,7 @@ class InventoryAdapterTest {
         assertTrue(back.get(new org.bukkit.NamespacedKey("furnace", "flag"), PersistentDataType.BOOLEAN));
         assertEquals(3, back.getKeys().size());
         assertEquals(9, back.getOrDefault(new org.bukkit.NamespacedKey("furnace", "x"), PersistentDataType.INTEGER, 9));
-        // Paper 와 같은 저장 자리(custom_data 의 PublicBukkitValues) — Furnace 쪽 API 로도 읽힌다
+        // Paper 와 같은 저장 자리(태그의 PublicBukkitValues) — Furnace 쪽 API 로도 읽힌다
         assertEquals("dana", s.asFurnace().persistentData().get("furnace:owner", org.domi.furnace.api.persistence.PersistentDataType.STRING));
 
         ItemMeta m2 = s.getItemMeta();
@@ -327,11 +301,6 @@ class InventoryAdapterTest {
         assertEquals(7, again.get(counter, PersistentDataType.INTEGER));
         var n = again.get(new org.bukkit.NamespacedKey("furnace", "nested"), PersistentDataType.TAG_CONTAINER);
         assertEquals("inner", n.get(key, PersistentDataType.STRING));
-        // 복사
-        PersistentDataContainer target = new ItemStack(Material.STONE).getItemMeta().getPersistentDataContainer();
-        again.copyTo(target, true);
-        assertEquals(7, target.get(counter, PersistentDataType.INTEGER));
-        assertEquals(3, target.getKeys().size(), "counter·flag·nested");
         // 사본은 따로 논다
         ItemMeta c = m2.clone();
         c.getPersistentDataContainer().set(counter, PersistentDataType.INTEGER, 99);

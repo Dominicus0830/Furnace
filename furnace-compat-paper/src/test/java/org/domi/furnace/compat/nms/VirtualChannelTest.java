@@ -19,7 +19,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.PacketDecoder;
 import net.minecraft.network.PacketEncoder;
-import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
@@ -44,7 +43,7 @@ class VirtualChannelTest {
 
     private FurnaceTestServer start() throws Exception {
         // 호환 계층은 버킷 플러그인이 있을 때만 켜진다 — 빈 플러그인 하나
-        Path jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve("vc.jar"), "name: Vc\nversion: '1'\nmain: vc.P\napi-version: '1.21'\n",
+        Path jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve("vc.jar"), "name: Vc\nversion: '1'\nmain: vc.P\napi-version: '1.20'\n",
                 java.util.Map.of("vc.P", "package vc; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), java.util.Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -57,7 +56,7 @@ class VirtualChannelTest {
 
     private static Connection connectionOf(String name) throws Exception {
         ServerPlayer handle = ((CraftPlayer) Bukkit.getPlayer(name)).getHandle();
-        Field f = net.minecraft.server.network.ServerCommonPacketListenerImpl.class.getDeclaredField("connection");
+        Field f = net.minecraft.server.network.ServerGamePacketListenerImpl.class.getDeclaredField("connection");
         f.setAccessible(true);
         return (Connection) f.get(handle.connection);
     }
@@ -72,14 +71,10 @@ class VirtualChannelTest {
             assertTrue(ch.isActive());
             assertEquals(List.of("furnace_sink", "decoder", "encoder", "packet_handler"), ch.pipeline().names().stream().filter(n -> !n.startsWith("Default")).toList());
             assertSame(c, ch.pipeline().get("packet_handler"), "처리기 이름 packet_handler 가 Connection");
-            PacketEncoder<?> enc = assertInstanceOf(PacketEncoder.class, ch.pipeline().get("encoder"));
-            PacketDecoder<?> dec = assertInstanceOf(PacketDecoder.class, ch.pipeline().get("decoder"));
-            ProtocolInfo<?> e = enc.protocolInfoForCompat();
-            ProtocolInfo<?> d = dec.protocolInfoForCompat();
-            assertEquals(ConnectionProtocol.PLAY, e.id());
-            assertEquals(PacketFlow.CLIENTBOUND, e.flow());
-            assertEquals(ConnectionProtocol.PLAY, d.id());
-            assertEquals(PacketFlow.SERVERBOUND, d.flow());
+            assertInstanceOf(PacketEncoder.class, ch.pipeline().get("encoder"));
+            assertInstanceOf(PacketDecoder.class, ch.pipeline().get("decoder"));
+            // 1.20.1: 접속 단계는 채널 속성에 있다
+            assertEquals(ConnectionProtocol.PLAY, ch.attr(Connection.ATTRIBUTE_PROTOCOL).get());
             // 이벤트 루프는 호출 스레드에서 바로 실행한다
             List<String> order = new ArrayList<>();
             ch.eventLoop().execute(() -> order.add("ran"));
@@ -222,7 +217,7 @@ class VirtualChannelTest {
             Connection c = connectionOf("Listen");
             install(c, r -> r);
             Recorder later = new Recorder(null);
-            c.send(new ClientboundSetTimePacket(41L, 42L, true), later, false);
+            c.send(new ClientboundSetTimePacket(41L, 42L, true), later);
             server.tick(1);
             p.flushReceived();
             assertEquals(List.of("success"), later.calls);
@@ -237,7 +232,7 @@ class VirtualChannelTest {
     }
 
     @Test
-    void disconnectAsyncKicksOnTheMainThreadAndMarksTheDisconnectProcessed() throws Exception {
+    void disconnectFromAnotherThreadKicksOnTheMainThreadAndMarksTheDisconnectProcessed() throws Exception {
         try (FurnaceTestServer server = start()) {
             TestPlayer p = server.join("Async");
             server.tick(2);
@@ -252,11 +247,17 @@ class VirtualChannelTest {
                     }, Bukkit.getPluginManager().getPlugin("Vc"));
             assertFalse(NmsServerFields.processedDisconnect(listener), "접속 중에는 끊김 처리 전");
             assertFalse(listener.isDisconnected(), "Paper isDisconnected: 접속 중");
-            Thread t = new Thread(() -> listener.disconnectAsync(net.minecraft.network.chat.Component.literal("bye async"),
+            Thread t = new Thread(() -> listener.disconnect(net.minecraft.network.chat.Component.literal("bye async"),
                     org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN));
             t.start();
-            t.join();   // 비동기 스레드에서는 맡기고 바로 돌아온다
+            // Paper 1.20.1: 비동기 스레드는 주 스레드에 맡기고 끝날 때까지 기다린다
             long until = System.nanoTime() + 5_000_000_000L;
+            while (t.isAlive() && System.nanoTime() < until) {
+                server.tick();
+                t.join(10);
+            }
+            assertFalse(t.isAlive(), "주 스레드가 끊고 나면 돌아온다");
+            assertEquals("bye async", kicked.get(), "돌아왔을 때 이벤트는 이미 불렸다");
             while ((!NmsServerFields.processedDisconnect(listener) || p.isConnected()) && System.nanoTime() < until) {   // 시험 클라이언트는 끊김 패킷을 제 읽기 스레드에서 조금 늦게 본다
                 server.tick();
                 Thread.sleep(10);

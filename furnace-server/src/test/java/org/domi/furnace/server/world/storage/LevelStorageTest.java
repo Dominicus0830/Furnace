@@ -31,10 +31,10 @@ class LevelStorageTest {
             assertEquals(-62, d.spawnZ);
             assertEquals(GameMode.SURVIVAL, d.gameType);
             assertEquals(Difficulty.EASY, d.difficulty);
-            assertEquals(1299L, d.gameTime);
+            assertEquals(784L, d.gameTime);
             assertEquals("world", d.levelName);
             assertEquals(List.of("vanilla"), d.enabledPacks);
-            assertEquals(List.of("bundle", "trade_rebalance"), d.disabledPacks);
+            assertEquals(List.of("bundle"), d.disabledPacks);
             assertEquals(LevelData.DEFAULT_GAME_RULES, d.gameRules);
             // 바닐라가 쓴 DragonFight 관문 순서 = 우리 계산(LegacyRandom(seed) 셔플)
             NbtCompound out = d.toNbt(0L);
@@ -48,7 +48,7 @@ class LevelStorageTest {
         try (LevelStorage s = LevelStorage.open(dir)) {
             assertFalse(s.hasWorldData());
             LevelData d = LevelData.create("world", 42L, true, false, GameMode.CREATIVE, false, Difficulty.HARD,
-                    List.of("vanilla"), List.of("bundle", "trade_rebalance"));
+                    List.of("vanilla"), List.of("bundle"));
             d.spawnX = 10; d.spawnY = 70; d.spawnZ = -5; d.gameTime = 500; d.dayTime = 13000; d.initialized = true;
             s.saveLevelData(d);
             assertFalse(Files.exists(dir.resolve("level.dat_old")));
@@ -74,9 +74,9 @@ class LevelStorageTest {
             assertTrue(back.initialized);
             NbtCompound data = back.toNbt(1L);
             assertEquals("x", data.getString("Bukkit.Version"));
-            assertEquals(3955, data.getInt("DataVersion"));
+            assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, data.getInt("DataVersion"));
             assertEquals(19133, data.getInt("version"));
-            assertEquals("1.21.1", data.getCompound("Version").getString("Name"));
+            assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, data.getCompound("Version").getString("Name"));
             assertTrue(data.getCompound("WorldGenSettings").getCompound("dimensions").contains("minecraft:the_end"));
         }
     }

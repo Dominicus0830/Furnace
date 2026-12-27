@@ -16,11 +16,11 @@ public sealed interface HoverEvent {
     }
 
     /**
-     * @param item       아이템 레지스트리 키(minecraft:diamond)
-     * @param count      개수(1 이면 직렬화에서 생략한다. 바닐라와 같다)
-     * @param components 아이템 컴포넌트를 SNBT 문자열로 담는다(없으면 null). 아이템 시스템이 생기면 구조화한다
+     * @param item  아이템 레지스트리 키(minecraft:diamond)
+     * @param count 개수(1 이면 직렬화에서 생략한다. 바닐라와 같다)
+     * @param tag   아이템 tag 를 SNBT 문자열로 담는다(없으면 null)
      */
-    record ShowItem(String item, int count, String components) implements HoverEvent {
+    record ShowItem(String item, int count, String tag) implements HoverEvent {
         public ShowItem { Objects.requireNonNull(item, "item"); }
 
         public String action() { return "show_item"; }

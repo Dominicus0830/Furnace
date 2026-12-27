@@ -9,6 +9,17 @@ import org.domi.furnace.server.block.types.BaseFireBlock;
 public class SmallFireball extends Fireball {
     public SmallFireball(ChunkLevel level, int id) { super(EntityType.SMALL_FIREBALL, level, id); }
 
+    @Override public boolean isPickable() { return false; }
+
+    @Override protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) { return false; }
+
+    /** Paper: 몹이 쏘면 불을 붙이는지는 쏠 때의 mobGriefing 으로 정한다. */
+    @Override
+    public void launchFrom(Targetable owner, double dx, double dy, double dz) {
+        super.launchFrom(owner, dx, dy, dz);
+        if (owner instanceof Mob) isIncendiary = level.gameRule("mobGriefing");
+    }
+
     @Override
     protected void onHitEntity(Hit hit) {
         Targetable target = hit.target();
@@ -21,13 +32,13 @@ public class SmallFireball extends Fireball {
         else hurt = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 5.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (!hurt && target instanceof Entity e) e.setRemainingFireTicks(oldFire);
         else if (!hurt && target instanceof Player pl) pl.runOnOwner(() -> pl.setRemainingFireTicks(oldFire));
+        else if (hurt) enchantDamageEffects(owner, target);
     }
 
     @Override
     protected void onHitBlock(Hit hit) {
         super.onHitBlock(hit);   // 바닐라는 먼저 맞은 블록의 onProjectileHit
-        Targetable owner = getOwner();
-        if (!(owner instanceof Mob) || level.gameRule("mobGriefing")) {
+        if (isIncendiary) {
             Pos pos = hit.blockPos().relative(hit.face());
             if (level.isEmptyBlock(pos) && level.gameEvents().blockIgnite(level.dimension(), pos, this)) level.setBlock(pos, BaseFireBlock.getState(level, pos), 3);
         }

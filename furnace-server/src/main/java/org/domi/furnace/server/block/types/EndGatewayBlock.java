@@ -1,26 +1,17 @@
-// 바닐라 EndGatewayBlock: 엔드 관문. 쿨다운이 아닐 때 들어온 엔티티를 포털 대기에 걸고 쿨다운을 건다. 대기가 차면(0틱 — 바로)
-// 같은 레벨의 출구로 보낸다: 위치는 TheEndGatewayBlockEntity.getPortalPosition 의 바닥 가운데, 속도는 그대로(엔더 진주는 (0, -1, 0)),
-// 회전은 그대로, 도착 칸에 포털 티켓(PLACE_PORTAL_TICKET).
-// Furnace 는 출구 쪽 청크가 다른 region 스레드 소유이고 아직 없을 수 있어 청크를 비동기로 올린 뒤 그 region 스레드에서 계산한다.
+// 바닐라 EndGatewayBlock: 엔드 관문. 닿기에는 반응하지 않고, 블록 엔티티의 틱이 칸에 걸친 것을 같은 레벨의 출구로 보낸다.
+// Furnace 는 출구 쪽 청크가 다른 region 스레드 소유이고 아직 없을 수 있어 청크를 비동기로 올린 뒤 그 region 스레드에서 도착 칸을 찾는다.
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.i18n.Lang;
 import java.util.function.BiConsumer;
-import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.LevelServices;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.EndGatewayBlockEntity;
-import org.domi.furnace.server.entity.DimensionTransition;
-import org.domi.furnace.server.entity.Entity;
-import org.domi.furnace.server.entity.Player;
-import org.domi.furnace.server.entity.Portal;
-import org.domi.furnace.server.entity.PortalTravel;
-import org.domi.furnace.server.entity.Traveler;
 
 @VanillaPort("net.minecraft.world.level.block.EndGatewayBlock")
-public class EndGatewayBlock extends BaseEntityBlock implements Portal {
+public class EndGatewayBlock extends BaseEntityBlock {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EndGatewayBlock.class);
     /** 출구를 만들 때 walk 가 멈춘 청크 둘레로 올릴 반경(블록): 섬(±7)·가장 높은 블록(±16)·관문(±1)이 다 들어간다. */
@@ -35,47 +26,11 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
     @Override
     public boolean canBeReplaced(int state, int fluidType) { return false; }
 
-    /** entityInside: 포털을 쓸 수 있고 관문이 쿨다운이 아니면 포털 대기에 걸고 triggerCooldown. */
-    @Override
-    public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (entity.canUsePortal(false)
-                && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)
-                && level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g && !g.isCoolingDown()) {
-            entity.setAsInsidePortal(this, pos);
-            g.triggerCooldown(level);
-        }
-    }
-
-    /** 플레이어판(Region 이 canUsePortal 을 먼저 본다). */
-    public void entityInsidePlayer(BlockLevel level, Pos pos, Player p) {
-        if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)
-                && level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g && !g.isCoolingDown()) {
-            p.setAsInsidePortal(this, pos);
-            g.triggerCooldown(level);
-        }
-    }
-
-    @Override
-    public boolean withinLevel() { return true; }
-
-    /** 다른 차원으로는 보내지 않는다. */
-    @Override
-    public PortalTravel prepareTravel(ChunkLevel level, Traveler traveler, Pos pos) { return null; }
-
-    /** getPortalDestination 의 동기판(시험 레벨). */
-    @Override
-    public DimensionTransition getPortalDestination(ChunkLevel level, Entity entity, Pos pos) {
-        if (!(level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g)) return null;
-        Pos p = g.getPortalPosition(level);
-        return p == null ? null : transition(level, p, Traveler.of(entity));
-    }
-
     /**
-     * 서버판: 출구(없으면 만들고 원천 블록 엔티티에 기록)를 정한 뒤 출구 둘레 청크를 올려 그 region 스레드에서 도착 칸을 찾는다.
-     * 원천 레벨 스레드에서 부른다.
+     * 도착 칸을 정한다: 출구(없으면 만들고 관문에 기록)를 정한 뒤 출구 둘레 청크를 올려 그 region 스레드에서 찾아 arrive(레벨, 칸)를 부른다.
+     * 정하지 못하면 arrive(null, null)(어느 스레드든). 관문이 있는 region 스레드에서 부른다.
      */
-    @Override
-    public void travelWithinLevel(ChunkLevel level, Pos pos, Traveler t, BiConsumer<ChunkLevel, DimensionTransition> arrive) {
+    public static void findArrival(ChunkLevel level, Pos pos, BiConsumer<ChunkLevel, Pos> arrive) {
         LevelServices.DimensionTravel travel = level.dimensionTravel();
         if (travel == null || !(level.getBlockEntity(pos) instanceof EndGatewayBlockEntity g)) {
             arrive.accept(null, null);
@@ -89,18 +44,15 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
             }
             boolean ex = g.exitPortal() != null ? g.exactTeleport() : exact;
             travel.withLoadedChunks(exit.x(), exit.z(), ex ? 0 : 5, lvl -> {
-                if (lvl == null) {
-                    arrive.accept(null, null);
-                    return;
+                Pos at = null;
+                if (lvl != null) {
+                    try {
+                        at = ex ? exit : EndGatewayBlockEntity.findExitPosition(lvl, exit);
+                    } catch (RuntimeException e) {
+                        log.error(Lang.t("gateway.arrival-failed", exit), e);
+                    }
                 }
-                DimensionTransition d;
-                try {
-                    d = transition(lvl, ex ? exit : EndGatewayBlockEntity.findExitPosition(lvl, exit), t);
-                } catch (RuntimeException e) {
-                    log.error(Lang.t("gateway.arrival-failed", exit), e);
-                    d = null;
-                }
-                arrive.accept(d == null ? null : lvl, d);
+                arrive.accept(at == null ? null : lvl, at);
             });
         }, () -> makeExit(travel, pos, g));
     }
@@ -150,16 +102,5 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
                 done.accept(exit);
             });
         });
-    }
-
-    /**
-     * DimensionTransition(level, p.getBottomCenter(), 엔더 진주면 (0, -1, 0) 아니면 지금 속도, yRot, xRot, PLACE_PORTAL_TICKET):
-     * 소리 없음, 도착 칸에 포털 티켓.
-     */
-    static DimensionTransition transition(ChunkLevel level, Pos p, Traveler t) {
-        double x = p.x() + 0.5, y = p.y(), z = p.z() + 0.5;
-        double vx = t.enderPearl() ? 0.0 : t.vx(), vy = t.enderPearl() ? -1.0 : t.vy(), vz = t.enderPearl() ? 0.0 : t.vz();
-        return new DimensionTransition(level, x, y, z, vx, vy, vz, t.yRot(), t.xRot(), false,
-                new Pos(Entity.floor(x), Entity.floor(y), Entity.floor(z)), false, true);
     }
 }

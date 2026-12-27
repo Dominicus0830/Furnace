@@ -14,7 +14,7 @@ public class BrewingStandBlock extends BaseEntityBlock {
     public BrewingStandBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openContainer(pos);
         player.awardStat("minecraft:interact_with_brewingstand");
         return InteractionResult.CONSUME;
@@ -23,8 +23,7 @@ public class BrewingStandBlock extends BaseEntityBlock {
     @Override
     public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
         if (!org.domi.furnace.server.block.B.is(newState, block) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity c) {
-            level.dropContents(pos, c.items);
-            level.updateNeighbourForOutputSignal(pos, block);
+            level.dropContents(pos, c.items);   // 1.20.1 은 비교기에 따로 알리지 않는다
         }
         super.onRemove(state, level, pos, newState, moved);
     }

@@ -40,7 +40,7 @@ class BukkitCreeperTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -52,6 +52,7 @@ class BukkitCreeperTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Boom");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             boolean[] cancelPower = {true}, cancelIgnite = {true}, cancelPrime = {true};
             listen(new Listener() {
@@ -88,7 +89,6 @@ class BukkitCreeperTest {
                 assertEquals(0, c.getFuseTicks());
                 assertEquals(3, c.getExplosionRadius());
                 assertFalse(c.isIgnited());
-                assertNull(c.getIgniter());
                 assertThrows(IllegalArgumentException.class, () -> c.setMaxFuseTicks(-1));
                 assertThrows(IllegalArgumentException.class, () -> c.setFuseTicks(31));
                 assertThrows(IllegalArgumentException.class, () -> c.setExplosionRadius(-1));
@@ -121,9 +121,8 @@ class BukkitCreeperTest {
             // 점화한 엔티티: 이미 점화돼 이벤트는 없지만 점화한 쪽은 남는다
             LivingEntity cow = server.onRegion(pos, () -> (LivingEntity) world.spawnEntity(new Location(world, pos.x() + 3.5, pos.y(), pos.z() + 0.5), EntityType.COW));
             server.onRegion(pos, () -> {
-                c.ignite(cow);
-                assertEquals(cow.getUniqueId(), c.getIgniter().getUniqueId());
-                assertThrows(NullPointerException.class, () -> c.ignite(null));
+                c.ignite();
+                assertTrue(c.isIgnited());
                 // 터지기 직전 이벤트를 취소하면 도화선과 점화가 꺼지고 크리퍼는 남는다
                 c.setFuseTicks(20);
                 c.explode();
@@ -151,6 +150,7 @@ class BukkitCreeperTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Tnt");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             listen(new Listener() {
                 @EventHandler
@@ -163,7 +163,7 @@ class BukkitCreeperTest {
             BlockPos pos = new BlockPos((int) Math.floor(l.x()) + 12, -50, (int) Math.floor(l.z()));
             server.loadChunk(pos.chunkX(), pos.chunkZ());
             var world = Compat.world(server.overworld());
-            TNTPrimed t = server.onRegion(pos, () -> (TNTPrimed) world.spawnEntity(new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5), EntityType.TNT));
+            TNTPrimed t = server.onRegion(pos, () -> (TNTPrimed) world.spawnEntity(new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5), EntityType.PRIMED_TNT));
             server.onRegion(pos, () -> {
                 assertEquals(4.0F, t.getYield());
                 assertFalse(t.isIncendiary());
@@ -178,7 +178,7 @@ class BukkitCreeperTest {
                 server.tick();
                 java.util.concurrent.locks.LockSupport.parkNanos(2_000_000L);
             }
-            assertEquals(List.of("TNT:2.5:true"), log, "TNT 는 yield·isIncendiary 로 ExplosionPrimeEvent");
+            assertEquals(List.of("PRIMED_TNT:2.5:true"), log, "TNT 는 yield·isIncendiary 로 ExplosionPrimeEvent");
             server.tick(2);
             assertFalse(server.onRegion(pos, t::isValid), "취소해도 TNT 는 사라진다(Paper)");
         }

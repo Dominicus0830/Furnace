@@ -23,7 +23,7 @@ public final class NmsPlayerEnderChest extends PlayerEnderChestContainer impleme
             @Override public <T> T call(String what, java.util.function.Function<org.domi.furnace.api.inventory.Inventory, T> task) {
                 return task.apply(handle.get().enderChest());
             }
-        }, () -> true, super::getItems);
+        }, () -> true, () -> (net.minecraft.core.NonNullList<ItemStack>) super.getContents());
     }
 
     private final NmsContainerList items = NmsContainerList.of(this);
@@ -69,5 +69,4 @@ public final class NmsPlayerEnderChest extends PlayerEnderChestContainer impleme
     /** Paper 는 칸 목록 자체를 준다 — 목록에 쓰면 서버 칸이 바뀐다(사본이면 목록으로 꺼낸 아이템이 칸에 남는다). */
     @Override public List<ItemStack> getContents() { return furnaceBound() ? items : super.getContents(); }
 
-    @Override public net.minecraft.core.NonNullList<ItemStack> getItems() { return furnaceBound() ? items : super.getItems(); }
 }

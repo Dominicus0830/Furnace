@@ -85,19 +85,15 @@ public final class EntityCtorProbe {
             if (owner != shooter) out.add("egg owner " + owner);
         }
 
-        // 3) Arrow(Level, LivingEntity, ItemStack, ItemStack) — 2단계: 생성자가 상위 생성자 뒤에 firedFromWeapon 을 쓴다(서버 화살의 무기로 기록·재생)
-        var bow = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW);
+        // 3) Arrow(Level, LivingEntity) — 쏜 이의 눈높이 -0.1(1.20.1 화살은 쏜 무기를 들지 않는다)
         Entity arrow = (Entity) construct(out, l, "net.minecraft.world.entity.projectile.Arrow",
-                new Class<?>[] {Level.class, Class.forName("net.minecraft.world.entity.LivingEntity", false, l), net.minecraft.world.item.ItemStack.class, net.minecraft.world.item.ItemStack.class},
-                level, shooter, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), bow);
+                new Class<?>[] {Level.class, Class.forName("net.minecraft.world.entity.LivingEntity", false, l)}, level, shooter);
         if (arrow != null) {
-            weapon(out, "detached", arrow);
+            double eye = (double) shooter.getClass().getMethod("getEyeY").invoke(shooter);
+            if (Math.abs(arrow.getY() - (eye - 0.1F)) > 1e-6) out.add("arrow y " + arrow.getY() + " != eye y - 0.1 " + (eye - 0.1F));
             Boolean added = on(() -> level.addFreshEntity(arrow, SpawnReason.CUSTOM));
             if (!Boolean.TRUE.equals(added)) out.add("arrow addFreshEntity returned " + added);
-            else {
-                weapon(out, "in the world", arrow);
-                on(() -> { arrow.getBukkitEntity().remove(); return null; });
-            }
+            else on(() -> { arrow.getBukkitEntity().remove(); return null; });
         }
 
         // 4) ExperienceOrb(Level, x, y, z, value, reason, trigger, source) — Paper 필드 spawnReason·triggerEntityId 가 서버 구슬에 들어간다
@@ -190,7 +186,7 @@ public final class EntityCtorProbe {
         // 낚싯찌는 월드 밖에서 못 만든다(바닐라 createNothing) — 접속한 플레이어가 낚싯대를 들고 우클릭(use_item 0x39)해 던진 서버 낚싯찌를 쓴다
         var bp = Bukkit.getPlayer("Ctor");
         on(() -> { bp.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.FISHING_ROD)); return null; });
-        player.sendPacket(0x39, b -> {
+        player.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> {
             org.domi.furnace.server.net.io.Types.writeVarInt(b, 0);
             org.domi.furnace.server.net.io.Types.writeVarInt(b, 1);
             b.writeFloat(0.0F);
@@ -221,11 +217,6 @@ public final class EntityCtorProbe {
             on(() -> { hook.getBukkitEntity().remove(); zombie.getBukkitEntity().remove(); return null; });
         }
         return out;
-    }
-
-    private static void weapon(List<String> out, String where, Entity arrow) throws ReflectiveOperationException {
-        Object w = arrow.getClass().getMethod("getWeaponItem").invoke(arrow);
-        if (!(w instanceof net.minecraft.world.item.ItemStack s) || !s.is(net.minecraft.world.item.Items.BOW)) out.add("arrow weapon " + where + ": " + w);
     }
 
     private static Object construct(List<String> out, ClassLoader l, String cls, Class<?>[] types, Object... args) {

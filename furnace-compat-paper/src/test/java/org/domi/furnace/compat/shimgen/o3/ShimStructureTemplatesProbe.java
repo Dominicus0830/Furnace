@@ -70,7 +70,7 @@ public final class ShimStructureTemplatesProbe {
     private static final Class<?> M = StructureTemplateManager.class, T = StructureTemplate.class;
     private static final Class<?>[] ID = {ResourceLocation.class};
 
-    static ResourceLocation id(String s) { return ResourceLocation.parse(s); }
+    static ResourceLocation id(String s) { return new ResourceLocation(s); }
 
     static Optional<StructureTemplate> get(StructureTemplateManager m, String id) throws Exception { return call(m, M, "get", ID, id(id)); }
 
@@ -150,45 +150,6 @@ public final class ShimStructureTemplatesProbe {
         check("keys", true, m.structureRepository.keySet().containsAll(List.of(id("probe:mine"), id("probe:made"), id("probe:none"))));
         m.structureRepository.remove(id("probe:mine"));
         check("gone", false, structures.registeredTemplate(fw, "probe:mine").isPresent());
-
-        generatorAccess(server, level);
-    }
-
-    /** 구조물 조각이 레벨을 감싸는 것: 변형기가 없으면 모두 안쪽 레벨로 넘긴다. */
-    private static void generatorAccess(FurnaceTestServer server, ServerLevel level) throws Exception {
-        Class<?> d = Class.forName("org.bukkit.craftbukkit.util.DelegatedGeneratorAccess"), t = Class.forName("org.bukkit.craftbukkit.util.TransformerGeneratorAccess");
-        Object access = t.getConstructor().newInstance();
-        call(access, d, "setHandle", new Class<?>[] {WorldGenLevel.class}, level);
-        check("handle", true, level == call(access, d, "getHandle", new Class<?>[0]));
-        LevelAccessor a = (LevelAccessor) access;
-        BlockPos gold = new BlockPos(6, 100, 4);
-        var at = new org.domi.furnace.api.world.BlockPos(6, 100, 4);
-        check("reads through", Blocks.GOLD_BLOCK.defaultBlockState(), server.onRegion(at, () -> a.getBlockState(gold)));
-        check("height", level.getMinBuildHeight(), a.getMinBuildHeight());
-        check("no transformer", null, call(access, t, "getStructureTransformer", new Class<?>[0]));
-        check("writes through", Blocks.DIRT.defaultBlockState(), server.onRegion(at, () -> {
-            a.setBlock(gold, Blocks.DIRT.defaultBlockState(), 2);
-            return level.getBlockState(gold);
-        }));
-
-        // 변형기: 놓을 블록을 플러그인이 바꾸고, 영역으로 그 레벨을 읽고 쓴다
-        List<String> seen = new ArrayList<>();
-        org.bukkit.util.BlockTransformer swap = (region, x, y, z, current, state) -> {
-            seen.add(current.getType() + " over " + state.getWorld().getType() + " in " + region.getType(x, y, z) + " " + region.getCenterChunkX() + "," + region.getCenterChunkZ());
-            region.setType(x, y + 1, z, org.bukkit.Material.GLASS);
-            var out = current.copy();
-            out.setType(org.bukkit.Material.DIAMOND_BLOCK);
-            return out;
-        };
-        Class<?> c = Class.forName("org.bukkit.craftbukkit.util.CraftStructureTransformer");
-        Object transformer = c.getConstructor(WorldGenLevel.class, net.minecraft.world.level.ChunkPos.class, java.util.Collection.class, java.util.Collection.class)
-                .newInstance(level, new net.minecraft.world.level.ChunkPos(0, 0), List.of(swap), List.of());
-        call(access, t, "setStructureTransformer", new Class<?>[] {c}, transformer);
-        check("transformed", List.of(Blocks.DIAMOND_BLOCK.defaultBlockState(), Blocks.GLASS.defaultBlockState()), server.onRegion(at, () -> {
-            a.setBlock(gold, Blocks.IRON_BLOCK.defaultBlockState(), 2);
-            return List.of(level.getBlockState(gold), level.getBlockState(gold.above()));
-        }));
-        check("transformer saw", List.of("IRON_BLOCK over DIRT in DIRT 0,0"), seen);
-        call(transformer, c, "discard", new Class<?>[0]);
+        // 레벨을 감싸는 것(TransformerGeneratorAccess·DelegatedGeneratorAccess)은 1.20.1 의 CraftBukkit 에 없다.
     }
 }

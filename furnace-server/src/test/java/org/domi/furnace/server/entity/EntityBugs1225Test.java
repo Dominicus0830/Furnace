@@ -39,23 +39,6 @@ class EntityBugs1225Test {
     }
 
     @Test
-    void windChargeBurstsAQuarterBlockOffTheHitFace() {
-        var level = new BlockPlacementTest.TestLevel();
-        level.setBlock(new Pos(5, -50, 5), B.defaultState("stone"), 3);
-        double[] at = new double[3];
-        var charge = new WindCharge(level, level.nextEntityId()) {
-            @Override protected void explode(double x, double y, double z) { at[0] = x; at[1] = y; at[2] = z; }
-        };
-        charge.moveTo(5.5, -48.3, 5.5, 0, 0);
-        level.addFreshEntity(charge);
-        charge.setDeltaMovement(0.0, -1.0, 0.0);
-        for (int i = 0; i < 10 && !charge.isRemoved(); i++) charge.tick();
-        assertTrue(charge.isRemoved());
-        assertEquals(-49.0 + 0.25, at[1], 1e-6, "윗면에서 0.25 위");
-        assertEquals(5.5, at[0], 1e-9);
-    }
-
-    @Test
     void aDyingShooterStillOwnsTheFireballAndItKeepsFlying() {
         var level = new BlockPlacementTest.TestLevel();
         var ghast = new Ghast(level, level.nextEntityId());
@@ -115,19 +98,6 @@ class EntityBugs1225Test {
     }
 
     @Test
-    void theScaleAttributeChangesThePlayersBody() {
-        var p = player(0.5, -50, 0.5, GameMode.SURVIVAL);
-        p.syncAttributes();
-        assertEquals(1.8F, p.bbHeight(), 0.0F);
-        p.attributes().get(Attribute.SCALE).setBaseValue(2.0);
-        p.syncAttributes();
-        assertEquals(1.8F * 2.0F, p.bbHeight(), 0.0F);
-        assertEquals(0.6F * 2.0F, p.bbWidth(), 0.0F);
-        assertEquals(-50.0 + (double) (1.62F * 2.0F), p.eyeY(), 0.0);
-        assertEquals(p.y() + (double) (1.8F * 2.0F), p.boundingBox().maxY(), 0.0);
-    }
-
-    @Test
     void standingStillInPowderSnowMarksTheTickAndFlyingIsNotStuck() {
         var l = new PlayerMoveValidatorTest.Level();
         l.setBlock(new Pos(0, -51, 0), B.defaultState("powder_snow"), 2);
@@ -149,8 +119,8 @@ class EntityBugs1225Test {
         var cart = Entities.create(level, "minecraft:minecart");
         cart.setCustomName(org.domi.furnace.api.text.Text.text("내 수레"));
         ItemStack s = cart.namedItem("minecraft:minecart");
-        assertNotNull(org.domi.furnace.server.item.ItemTools.component(s, "minecraft:custom_name"));
+        assertNotNull(org.domi.furnace.server.item.ItemTools.customName(s));
         var bare = Entities.create(level, "minecraft:minecart");
-        assertNull(org.domi.furnace.server.item.ItemTools.component(bare.namedItem("minecraft:minecart"), "minecraft:custom_name"));
+        assertNull(org.domi.furnace.server.item.ItemTools.customName(bare.namedItem("minecraft:minecart")));
     }
 }

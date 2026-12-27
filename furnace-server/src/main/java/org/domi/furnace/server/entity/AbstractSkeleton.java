@@ -111,8 +111,8 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
             goalSelector.removeGoal(meleeGoal);
             goalSelector.removeGoal(bowGoal);
             if (isHolding("minecraft:bow")) {
-                int interval = getHardAttackInterval();
-                if (level.difficulty() != 3) interval = getAttackInterval();
+                int interval = 20;
+                if (level.difficulty() != 3) interval = 40;
                 bowGoal.setMinAttackInterval(interval);
                 goalSelector.addGoal(4, bowGoal);
             } else {
@@ -121,14 +121,10 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         }
     }
 
-    protected int getHardAttackInterval() { return 20; }
-
-    protected int getAttackInterval() { return 40; }
-
     @Override
     public void performRangedAttack(Targetable target, float power) {
         int hand = getWeaponHoldingHand("minecraft:bow");
-        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, hand, power);
+        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, power);
         prepareArrow(arrow);
         double dx = target.x() - x();
         double dy = target.y() + target.bbHeight() * (1.0 / 3.0) - arrow.y();
@@ -141,7 +137,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         playSound("entity.skeleton.shoot", 1.0F, 1.0F / (random.nextFloat() * 0.4F + 0.8F));
     }
 
-    /** 종류별로 화살에 효과를 더한다(방랑자 느림, 늪 해골 독, 위더 해골 불). */
+    /** 종류별로 화살에 효과를 더한다(방랑자 느림, 위더 해골 불). */
     protected void prepareArrow(AbstractArrow arrow) {}
 
     @Override
@@ -161,5 +157,21 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     protected void addAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);   // 기본값이면 쓰지 않는다
+    }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 1.74F; }
+
+    @Override
+    public double getMyRidingOffset() { return -0.6; }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    /** AbstractSkeleton.rideTick: 조종하는 탈것이 길 찾는 몹이면 몸통 방향을 그쪽에 맞춘다. */
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        if (getControlledVehicle() instanceof PathfinderMob m) yBodyRot = m.yBodyRot;
     }
 }

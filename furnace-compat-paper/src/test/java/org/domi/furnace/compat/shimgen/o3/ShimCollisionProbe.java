@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import ca.spottedleaf.moonrise.patches.collisions.CollisionUtil;
+import io.papermc.paper.util.CollisionUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -10,7 +10,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
@@ -35,9 +34,9 @@ public final class ShimCollisionProbe {
     private ShimCollisionProbe() {}
 
     /** 몸통이 전체 껍데기에만 있어(Paper 몸통 복사) 실행 때 찾아 부른다. */
-    static Vec3 performCollisions(Vec3 move, AABB box, List<VoxelShape> voxels, List<AABB> aabbs) {
+    static Vec3 performCollisions(Vec3 move, AABB box, List<AABB> aabbs) {
         try {
-            return (Vec3) CollisionUtil.class.getMethod("performCollisions", Vec3.class, AABB.class, List.class, List.class).invoke(null, move, box, voxels, aabbs);
+            return (Vec3) CollisionUtil.class.getMethod("performCollisions", Vec3.class, AABB.class, List.class).invoke(null, move, box, aabbs);   // 1.20.1 Paper 는 상자 목록만
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("performCollisions", e);
         }
@@ -88,10 +87,9 @@ public final class ShimCollisionProbe {
                     double mx = move(rnd), my = move(rnd), mz = move(rnd);
                     AABB swept = new AABB(box.minX + Math.min(mx, 0), box.minY + Math.min(my, 0), box.minZ + Math.min(mz, 0),
                             box.maxX + Math.max(mx, 0), box.maxY + Math.max(my, 0), box.maxZ + Math.max(mz, 0));
-                    List<VoxelShape> voxels = new ArrayList<>();
                     List<AABB> aabbs = new ArrayList<>();
-                    CollisionUtil.getCollisions(level, null, swept, voxels, aabbs, 0, null, null);
-                    Vec3 v = performCollisions(new Vec3(mx, my, mz), box, voxels, aabbs);
+                    CollisionUtil.getCollisions(level, null, swept, aabbs, false, false, false, false, null, null);
+                    Vec3 v = performCollisions(new Vec3(mx, my, mz), box, aabbs);
                     double[] s = org.domi.furnace.server.entity.Entity.collideBoundingBox(lv, null,
                             new org.domi.furnace.server.entity.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ), mx, my, mz);
                     boolean serverHit = !lv.noCollision(new org.domi.furnace.server.entity.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
@@ -103,7 +101,7 @@ public final class ShimCollisionProbe {
                         }
                     }
                     if (!serverHit && (s[0] != mx || s[1] != my || s[2] != mz)) clipped++;
-                    boolean paperHit = CollisionUtil.getCollisions(level, null, box, null, null, CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
+                    boolean paperHit = CollisionUtil.getCollisions(level, null, box, null, false, false, false, true, null, null);
                     if (paperHit != serverHit && ++mismatches <= 5) out.add("check-only #" + i + " box " + box + ": paper " + paperHit + " server " + serverHit);
                     if (serverHit) hits++;
                 }
@@ -113,15 +111,15 @@ public final class ShimCollisionProbe {
                 // 보트 하나만 겹치는 상자: 엔티티 충돌 상자가 보트의 것
                 List<AABB> ents = new ArrayList<>();
                 AABB aroundBoat = new AABB(at.x() + 3.5, at.y() + 2.2, at.z() + 3.5, at.x() + 5.5, at.y() + 2.4, at.z() + 5.5);
-                CollisionUtil.getEntityHardCollisions(level, null, aroundBoat, ents, 0, null);
+                CollisionUtil.getEntityHardCollisions(level, null, aroundBoat, ents, false, null);
                 if (ents.size() != 1) out.add("boat colliders: " + ents);
                 List<AABB> none = new ArrayList<>();
-                CollisionUtil.getEntityHardCollisions(level, null, aroundBoat, none, 0, e -> false);
+                CollisionUtil.getEntityHardCollisions(level, null, aroundBoat, none, false, e -> false);
                 if (!none.isEmpty()) out.add("predicate ignored: " + none);
                 // 보더: 안쪽 상자는 안 부딪히고, 보더를 넘는 상자는 부딪히며, 보더 모양은 바닐라 격자(빈 모양 아님)
                 var border = level.getWorldBorder();
-                if (CollisionUtil.isCollidingWithBorder(border, new AABB(0, 0, 0, 1, 1, 1))) out.add("inside box collides with the border");
-                if (!CollisionUtil.isCollidingWithBorder(border, new AABB(border.getMaxX() - 0.5, 0, 0, border.getMaxX() + 0.5, 1, 1))) out.add("box over the border does not collide");
+                if (CollisionUtil.isCollidingWithBorderEdge(border, new AABB(0, 0, 0, 1, 1, 1))) out.add("inside box collides with the border");
+                if (!CollisionUtil.isCollidingWithBorderEdge(border, new AABB(border.getMaxX() - 0.5, 0, 0, border.getMaxX() + 0.5, 1, 1))) out.add("box over the border does not collide");
                 var bs = border.getCollisionShape();
                 if (bs.shape == null || bs.isEmpty()) out.add("border shape: " + bs);
                 return null;

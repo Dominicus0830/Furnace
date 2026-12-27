@@ -67,7 +67,7 @@ public class MerchantMenu extends AbstractContainerMenu {
             moved = moveItemStackTo(stack, INV_SLOT_START, USE_ROW_END, true);
             if (!moved.changed()) return ItemStack.EMPTY;
             slot.onQuickCraft(moved.remaining(), result);
-            playTradeSound();
+            // playTradeSound 는 playLocalSound(클라이언트에서만 들림)라 서버에서는 아무 일도 없다
         } else if (index != PAYMENT1_SLOT && index != PAYMENT2_SLOT) {
             if (index >= INV_SLOT_START && index < INV_SLOT_END) {
                 moved = moveItemStackTo(stack, USE_ROW_START, USE_ROW_END, false);
@@ -90,9 +90,6 @@ public class MerchantMenu extends AbstractContainerMenu {
         slot.onTake(player, stack);
         return result;
     }
-
-    /** 서버 쪽 소리는 상인이 낸다(주민 위치에서 NEUTRAL) — TODO(엔티티): 주민이 생기면. */
-    private void playTradeSound() { }
 
     @Override
     public void removed(MenuPlayer player) {
@@ -125,29 +122,26 @@ public class MerchantMenu extends AbstractContainerMenu {
         }
         if (tradeContainer.get(0).isEmpty() && tradeContainer.get(1).isEmpty()) {
             MerchantOffer offer = offers.get(index);
-            moveFromInventoryToPaymentSlot(0, offer.baseCostA()::test);
-            offer.costB().ifPresent(c -> moveFromInventoryToPaymentSlot(1, c::test));
+            moveFromInventoryToPaymentSlot(0, offer.costA());
+            moveFromInventoryToPaymentSlot(1, offer.costBStack());
         }
     }
 
-    /** 값 판정을 인자로 받는다 — 플러그인이 넘긴 NMS {@code ItemCost} 의 조건은 호환 쪽이 그대로 판정한다. */
-    public void moveFromInventoryToPaymentSlot(int paymentSlot, java.util.function.Predicate<ItemStack> cost) {
+    /** 값과 아이템·태그가 같은 스택을 지불 칸에 최대 개수까지 모은다. */
+    public void moveFromInventoryToPaymentSlot(int paymentSlot, ItemStack cost) {
+        if (cost.isEmpty()) return;
+        int max = Stacks.maxStack(cost);
         for (int i = INV_SLOT_START; i < USE_ROW_END; i++) {
             Slot sl = slots.get(i);
             ItemStack stack = sl.getItem();
-            if (!stack.isEmpty() && cost.test(stack)) {
-                ItemStack payment = tradeContainer.get(paymentSlot);
-                if (payment.isEmpty() || Stacks.isSameItemSameComponents(stack, payment)) {
-                    int max = Stacks.maxStack(stack);
-                    int n = Math.min(max - payment.count(), stack.count());
-                    ItemStack copy = stack.withCount(payment.count() + n);
-                    ItemStack rest = stack.withCount(stack.count() - n);
-                    if (rest.isEmpty()) sl.setByPlayer(ItemStack.EMPTY);
-                    else sl.setCountInPlace(rest);
-                    tradeContainer.set(paymentSlot, copy);
-                    if (copy.count() >= max) break;
-                }
-            }
+            if (stack.isEmpty() || !cost.sameItemSameTags(stack)) continue;
+            int had = tradeContainer.get(paymentSlot).count();
+            int n = Math.min(max - had, stack.count());
+            ItemStack rest = stack.withCount(stack.count() - n);
+            if (rest.isEmpty()) sl.setByPlayer(ItemStack.EMPTY);
+            else sl.setCountInPlace(rest);
+            tradeContainer.set(paymentSlot, stack.withCount(had + n));
+            if (had + n >= max) break;
         }
     }
 

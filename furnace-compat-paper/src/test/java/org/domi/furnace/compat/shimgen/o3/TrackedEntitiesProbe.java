@@ -138,9 +138,6 @@ public final class TrackedEntitiesProbe {
             server.onRegion(pos, () -> { se.sendPairingData(a.getHandle(), pairing::add); return null; });
             yes(out, !pairing.isEmpty() && pairing.get(0) instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket add
                     && add.getId() == pig.getEntityId(), "sendPairingData starts with add_entity: " + pairing);
-            var base = server.onRegion(pos, se::getPositionBase);
-            var nmsPig = ((org.bukkit.craftbukkit.entity.CraftEntity) pig).getHandle();
-            yes(out, base.distanceTo(nmsPig.position()) < 0.5, "position base " + base + " near " + nmsPig.position());
             alice.clearReceived();
             server.onRegion(pos, () -> { se.removePairing(a.getHandle()); return null; });
             alice.sync();
@@ -155,8 +152,8 @@ public final class TrackedEntitiesProbe {
                 bse.sendPairingData(a.getHandle(), bobPairing::add);
                 return null;
             });
-            yes(out, !bobPairing.isEmpty() && bobPairing.get(0) instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket add
-                    && add.getId() == b.getEntityId(), "player pairing starts with add_entity: " + bobPairing);
+            yes(out, !bobPairing.isEmpty() && bobPairing.get(0) instanceof net.minecraft.network.protocol.game.ClientboundAddPlayerPacket add
+                    && add.getEntityId() == b.getEntityId(), "player pairing starts with add_player: " + bobPairing);
 
             // 주변 플레이어가 바뀌면(새 플레이어) Paper 추적기가 다시 본다 — 붙잡힌 Bob 이 다시 보인다
             alice.clearReceived();
@@ -184,7 +181,8 @@ public final class TrackedEntitiesProbe {
     }
 
     private static boolean spawned(org.domi.furnace.test.TestPlayer p, int id) {
-        return p.received(PacketTypes.Clientbound.ADD_ENTITY).stream().anyMatch(x -> x.entityId() == id);
+        return p.received(PacketTypes.Clientbound.ADD_ENTITY).stream().anyMatch(x -> x.entityId() == id)
+                || p.received(PacketTypes.Clientbound.ADD_PLAYER).stream().anyMatch(x -> x.entityId() == id);   // 1.20.1 플레이어는 따로 된 스폰 패킷
     }
 
     private static void eq(List<String> out, Object want, Object got) { eq(out, want, got, "values differ"); }

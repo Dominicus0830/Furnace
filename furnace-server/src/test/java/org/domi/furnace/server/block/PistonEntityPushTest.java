@@ -179,7 +179,7 @@ class PistonEntityPushTest {
             io.netty.buffer.ByteBuf b = (io.netty.buffer.ByteBuf) o;
             int id = org.domi.furnace.server.net.io.Types.readVarInt(b);
             b.release();
-            assertNotEquals(0x40, id, "바닐라도 피스톤 밀기에 따로 위치 보정 패킷을 보내지 않는다");
+            assertNotEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION, id, "바닐라도 피스톤 밀기에 따로 위치 보정 패킷을 보내지 않는다");
         }
     }
 
@@ -189,7 +189,7 @@ class PistonEntityPushTest {
         l.setBlock(new Pos(0, -60, 0), B.prop("facing").with(B.defaultState("minecraft:shulker_box"), "up"), 3);
         var be = assertInstanceOf(ShulkerBoxBlockEntity.class, l.getBlockEntity(new Pos(0, -60, 0)));
         ItemEntity e = item(l, 0.5, -59.0, 0.5);
-        be.triggerEvent(1, 1);
+        be.triggerEvent(l, 1, 1);
         l.step(1, false);
         // 뚜껑 띠 [-59, -59 + 0.1F], 두께 + 0.01 만큼 위로
         double thick = (-59.0 + (double) 0.1F) - (-59.0);

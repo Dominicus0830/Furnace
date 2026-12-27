@@ -50,36 +50,41 @@ final class DetachedStatePolicies {
                 causingPlayer effect flashes life""");
         put(out, "LightningState", Policy.WRITE, """
                 setCausingPlayer setFlashes setLife""");
+        put(out, "MobState", Policy.READ, """
+                fishMaxSchoolSize fishSchoolLeader fishSchoolSize""");
+        put(out, "MobState", Policy.WRITE, """
+                startFollowingFish stopFollowingFish""");
         put(out, "ObjectState", Policy.READ, """
                 crystalBeamTarget crystalShowBottom eyeDespawnTimer eyeDropItem eyeItem eyeSignalTo eyeTarget fallingAutoExpire fallingBlock
                 fallingCancelDrop fallingDamagePerBlock fallingDropItem fallingHurtEntities fallingMaxDamage fallingTileData frameDropChance
                 frameFixed frameItem frameRotation hangingDirection itemCanMobPickup itemFrictionState itemHealth itemOwner itemPickupDelay itemStack
-                itemThrower itemUnlimitedLifetime ominousItem ominousSpawnItemAfterTicks paintingVariant tntBlock tntFuse tntSource""");
+                itemThrower itemUnlimitedLifetime paintingVariant tntBlock tntFuse tntSource""");
         put(out, "ObjectState", Policy.WRITE, """
                 replaceItemStack setCrystalBeamTarget setCrystalShowBottom setEyeDespawnTimer setEyeDropItem setEyeItem setFallingAutoExpire
                 setFallingBlock setFallingCancelDrop setFallingDamagePerBlock setFallingDropItem setFallingHurtEntities setFallingMaxDamage
                 setFallingTileData setFrameDropChance setFrameFixed setFrameItem setFrameRotation setHangingDirection setItemAge setItemCanMobPickup
-                setItemFrictionState setItemHealth setItemOwner setItemPickupDelay setItemStack setItemThrower setItemUnlimitedLifetime setOminousItem
-                setOminousSpawnItemAfterTicks setPaintingVariant setTntBlock setTntFuse setTntSource""");
+                setItemFrictionState setItemHealth setItemOwner setItemPickupDelay setItemStack setItemThrower setItemUnlimitedLifetime
+                setPaintingVariant setTntBlock setTntFuse setTntSource""");
         put(out, "ProjectileState", Policy.READ, """
                 arrowBaseDamage arrowBasePotion arrowColor arrowCritical arrowCustomColor arrowCustomEffects arrowHitSound arrowInBlock arrowLife
-                arrowPickup arrowPickupItem arrowPierceLevel arrowShotFromCrossbow arrowWeapon canHitEntity fireballDisplayItem fireworkAttachedTo
+                arrowKnockback arrowNoPhysics
+                arrowPickup arrowPickupItem arrowPierceLevel arrowShotFromCrossbow canHitEntity fireballDisplayItem fireballPower fireworkAttachedTo
                 fireworkItem fireworkLife fireworkLifetime fireworkShotAtAngle fireworkSpawningEntity hookApplyLure hookBiteChance hookHookedEntity
                 hookInOpenWater hookMaxLureAngle hookMaxLureTime hookMaxWaitTime hookMinLureAngle hookMinLureTime hookMinWaitTime hookRainInfluenced
                 hookSkyInfluenced hookState hookTimeUntilBite hookWaitTime projectileDispenser projectileHasBeenShot projectileLeftOwner
                 projectileOwner shulkerBulletDirection shulkerBulletFlightSteps shulkerBulletTarget shulkerBulletTargetDelta spectralArrowGlowingTicks
                 throwableItem thrownPotionEffects tridentDealtDamage tridentFoil tridentLoyalty witherSkullCharged""");
         put(out, "ProjectileState", Policy.WRITE, """
-                fireballAssignMovement hookResetFishingState replaceArrowPickupItem setArrowBaseDamage setArrowBasePotion setArrowCritical
-                setArrowCustomColor setArrowCustomEffects setArrowHitSound setArrowLife setArrowOwner setArrowPickup setArrowPickupItem
-                setArrowPierceLevel setArrowWeapon setFireballDisplayItem setFireworkItem setFireworkLife setFireworkLifetime setFireworkShotAtAngle
+                hookResetFishingState setArrowBaseDamage setArrowBasePotion setArrowCritical
+                setArrowCustomColor setArrowCustomEffects setArrowHitSound setArrowLife setArrowKnockback setArrowPickup
+                setArrowPierceLevel setArrowShotFromCrossbow setFireballDirection setFireballDisplayItem setFireworkItem setFireworkLife setFireworkLifetime setFireworkShotAtAngle
                 setHookApplyLure setHookBiteChance setHookMaxLureAngle setHookMaxLureTime setHookMaxWaitTime setHookMinLureAngle setHookMinLureTime
                 setHookMinWaitTime setHookRainInfluenced setHookSkyInfluenced setHookTimeUntilBite setHookWaitTime setProjectileDispenser
                 setProjectileHasBeenShot setProjectileLeftOwner setProjectileOwner setShulkerBulletDirection setShulkerBulletFlightSteps
-                setShulkerBulletTarget setShulkerBulletTargetDelta setSpectralArrowGlowingTicks setThrowableItem setTridentDealtDamage setTridentFoil
+                setShulkerBulletTarget setShulkerBulletTargetDelta setSpectralArrowGlowingTicks setThrowableItem setTridentDealtDamage setTridentFoil setTridentItem
                 setTridentLoyalty setWitherSkullCharged""");
         put(out, "ProjectileState", Policy.WORLD, """
-                hookPullHookedEntity setFireworkAttachedTo setHookHookedEntity thrownPotionSplash windChargeExplode""");
+                hookPullHookedEntity setFireworkAttachedTo setHookHookedEntity thrownPotionSplash""");
         put(out, "VehicleState", Policy.READ, """
                 boatDropItem boatMaxSpeed boatOccupiedDeceleration boatStatus boatType boatUnoccupiedDeceleration boatWorkOnLand lootLastFill
                 lootLastLooted lootNextRefill lootSeed lootTable minecartCommand minecartCommandName minecartDamage minecartDerailedMod

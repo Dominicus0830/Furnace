@@ -16,8 +16,7 @@ import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.navigation.AmphibiousPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
-import org.domi.furnace.server.item.ItemTags;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -43,6 +42,7 @@ public class Turtle extends Animal {
 
     public Turtle(ChunkLevel level, int id) {
         super(EntityType.TURTLE, level, id);
+        setMaxUpStep(1.0F);
         setPathfindingMalus(PathType.WATER, 0.0F);
         setPathfindingMalus(PathType.DOOR_IRON_CLOSED, -1.0F);
         setPathfindingMalus(PathType.DOOR_WOOD_CLOSED, -1.0F);
@@ -125,7 +125,7 @@ public class Turtle extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 30.0).add(Attribute.MOVEMENT_SPEED, 0.25).add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MAX_HEALTH, 30.0).add(Attribute.MOVEMENT_SPEED, 0.25);
     }
 
     @Override
@@ -133,7 +133,7 @@ public class Turtle extends Animal {
         goalSelector.addGoal(0, new TurtlePanicGoal(this, 1.2));
         goalSelector.addGoal(1, new TurtleBreedGoal(this, 1.0));
         goalSelector.addGoal(1, new TurtleLayEggGoal(this, 1.0));
-        goalSelector.addGoal(2, new TemptGoal(this, 1.1, s -> ItemTags.is(s, "minecraft:turtle_food"), false));
+        goalSelector.addGoal(2, new TemptGoal(this, 1.1, s -> MobItems.is(s, "minecraft:seagrass"), false));
         goalSelector.addGoal(3, new TurtleGoToWaterGoal(this, 1.0));
         goalSelector.addGoal(4, new TurtleGoHomeGoal(this, 1.0));
         goalSelector.addGoal(7, new TurtleTravelGoal(this, 1.0));
@@ -158,13 +158,13 @@ public class Turtle extends Animal {
     public boolean canFallInLove() { return super.canFallInLove() && !hasEgg(); }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:turtle_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:seagrass"); }
 
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Turtle(level, level.nextEntityId()); }
 
     @Override
-    protected float babyScale() { return 0.3F; }
+    public float getScale() { return isBaby() ? 0.3F : 1.0F; }
 
     @Override
     protected PathNavigation createNavigation(ChunkLevel level) { return new TurtleNavigation(this, level); }
@@ -183,7 +183,6 @@ public class Turtle extends Animal {
             Pos pos = blockPosition();
             if (TurtleEggBlock.onSand(level, pos)) {
                 level.levelEvent(null, 2001, pos, level.getBlockState(pos.below()));
-                gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
             }
         }
     }
@@ -191,7 +190,7 @@ public class Turtle extends Animal {
     @Override
     protected void ageBoundaryReached() {
         super.ageBoundaryReached();
-        if (!isBaby() && level.gameRule("doMobLoot")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "turtle_scute"), 1));
+        if (!isBaby() && level.gameRule("doMobLoot")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "scute"), 1));
     }
 
     @Override
@@ -358,10 +357,10 @@ public class Turtle extends Animal {
             if (near) closeToHomeTryTicks++;
             if (turtle.getNavigation().isDone()) {
                 double[] towards = {home.x() + 0.5, home.y(), home.z() + 0.5};
-                double[] p = LandRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
-                if (p == null) p = LandRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
+                double[] p = DefaultRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
+                if (p == null) p = DefaultRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
                 if (p != null && !near && !B.is(turtle.level().getBlockState(new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]))), "minecraft:water")) {
-                    p = LandRandomPos.getPosTowards(turtle, 16, 5, towards, (float) (Math.PI / 2));
+                    p = DefaultRandomPos.getPosTowards(turtle, 16, 5, towards, (float) (Math.PI / 2));
                 }
                 if (p == null) {
                     stuck = true;
@@ -492,8 +491,8 @@ public class Turtle extends Animal {
             if (turtle.getNavigation().isDone()) {
                 Pos t = turtle.getTravelPos();
                 double[] towards = {t.x() + 0.5, t.y(), t.z() + 0.5};
-                double[] p = LandRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
-                if (p == null) p = LandRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
+                double[] p = DefaultRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
+                if (p == null) p = DefaultRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
                 if (p != null) {
                     int i = (int) Math.floor(p[0]), j = (int) Math.floor(p[2]);
                     if (!turtle.level().hasChunksAt(i - 34, j - 34, i + 34, j + 34)) p = null;
@@ -528,4 +527,8 @@ public class Turtle extends Animal {
 
     /** Turtle.playSwimSound: 크기 ×1.5. */
     @Override public void playSwimSound(float volume) { super.playSwimSound(volume * 1.5F); }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

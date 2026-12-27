@@ -139,11 +139,11 @@ class PlayerRaidEventHooksTest {
             };
             level.setBlock(pos, full, 2);
             var actor = new BreakerActor(player(level.events), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 0, false, 36);
-            assertEquals(InteractionResult.SUCCESS, B.behavior(full).useWithoutItem(full, level, pos, actor, null));
+            assertEquals(InteractionResult.SUCCESS, B.behavior(full).use(full, level, pos, actor, 0, null));
             assertEquals(full, level.getBlockState(pos), "취소하면 열매가 남는다");
             assertTrue(level.all(ItemEntity.class).isEmpty());
             cancel[0] = false;
-            assertEquals(InteractionResult.CONSUME, B.behavior(full).useWithoutItem(full, level, pos, actor, null));
+            assertEquals(InteractionResult.CONSUME, B.behavior(full).use(full, level, pos, actor, 0, null));
             assertNotEquals(full, level.getBlockState(pos));
             assertEquals(List.of("minecraft:diamond"), level.all(ItemEntity.class).stream().map(e -> ItemTools.itemName(e.getItem())).toList());
             assertEquals(1, new java.util.HashSet<>(seen).size(), seen.toString());
@@ -190,7 +190,7 @@ class PlayerRaidEventHooksTest {
         final GameEvents events = new GameEvents() {
             @Override
             public boolean raidTrigger(Raid raid, Player who) {
-                log.add("trigger " + raid.raidOmenLevel());
+                log.add("trigger " + raid.badOmenLevel());
                 return allow;
             }
 
@@ -248,17 +248,17 @@ class PlayerRaidEventHooksTest {
         var level = new RaidLvl();
         var p = level.player = player(level.events);
         var pos = new Pos(8, -60, 8);
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, 1));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.BAD_OMEN, 600, 1));
         level.allow = false;
         assertNull(level.raids().createOrExtendRaid(p, pos));
         assertTrue(level.raids().all().isEmpty());
-        assertNull(p.vitals().getEffect(MobEffect.RAID_OMEN), "Paper 는 막힌 습격 징조를 지운다");
+        assertNull(p.vitals().getEffect(MobEffect.BAD_OMEN), "Paper 는 막힌 나쁜 징조를 지운다");
 
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, 1));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.BAD_OMEN, 600, 1));
         level.allow = true;
         var raid = level.raids().createOrExtendRaid(p, pos);
         assertSame(raid, level.raids().get(raid.id()));
-        assertEquals(2, raid.raidOmenLevel());
+        assertEquals(2, raid.badOmenLevel());
         assertEquals(List.of("trigger 0", "trigger 0"), level.log, "단계를 더하기 전에 묻는다");
     }
 

@@ -24,7 +24,7 @@ public final class NmsBlockContainer {
             Map.entry("minecraft:chest", 27), Map.entry("minecraft:trapped_chest", 27), Map.entry("minecraft:barrel", 27),
             Map.entry("minecraft:shulker_box", 27), Map.entry("minecraft:hopper", 5), Map.entry("minecraft:dispenser", 9),
             Map.entry("minecraft:dropper", 9), Map.entry("minecraft:furnace", 3), Map.entry("minecraft:blast_furnace", 3),
-            Map.entry("minecraft:smoker", 3), Map.entry("minecraft:brewing_stand", 5), Map.entry("minecraft:crafter", 9),
+            Map.entry("minecraft:smoker", 3), Map.entry("minecraft:brewing_stand", 5),
             Map.entry("minecraft:decorated_pot", 1), Map.entry("minecraft:jukebox", 1), Map.entry("minecraft:chiseled_bookshelf", 6));
 
     private static String key(BlockEntity be) { return net.minecraft.world.level.block.entity.BlockEntityType.getKey(be.getType()).toString(); }
@@ -93,7 +93,8 @@ public final class NmsBlockContainer {
     public static void setItem(BlockEntity be, int slot, ItemStack stack, int maxStack) {
         String what = "Container#setItem";
         checkSlot(be, slot);
-        stack.limitSize(Math.min(maxStack, stack.getMaxStackSize()));
+        int limit = Math.min(maxStack, stack.getMaxStackSize());
+        if (!stack.isEmpty() && stack.getCount() > limit) stack.setCount(limit);
         put(be, slot, stack, what);
     }
 
@@ -110,9 +111,9 @@ public final class NmsBlockContainer {
         if (cur.isEmpty()) return ItemStack.EMPTY;
         int n = Math.min(amount, cur.amount());
         var rest = n == cur.amount() ? org.domi.furnace.api.item.ItemStack.EMPTY
-                : new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount() - n, cur.components(), cur.removedComponents());
+                : new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount() - n, cur.tag());
         if (!swapRaw(be, slot, cur, rest, what)) return removeItem(be, slot, amount);   // 그새 칸이 바뀜 — 다시 읽어서
-        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(cur.type(), n, cur.components(), cur.removedComponents()), n);
+        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(cur.type(), n, cur.tag()), n);
     }
 
     public static ItemStack removeItemNoUpdate(BlockEntity be, int slot) {

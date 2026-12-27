@@ -42,12 +42,12 @@ class ScheduleTest {
         core.world().awaitChunk(new ChunkPos(0, 0));
         core.addConsoleListener(t -> messages.add(t.getString()));
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         fn("inc", "scoreboard players add #n o 1");
         fn("a", "scoreboard players set #seq o 1");
@@ -56,7 +56,7 @@ class ScheduleTest {
         fn("m2", "scoreboard players add #m o 10");
         fn("probefn", "probe");
         fn("settime", "time set 0");
-        Path tags = tmp.resolve("datapacks/mine/data/t/tags/function");
+        Path tags = tmp.resolve("datapacks/mine/data/t/tags/functions");
         Files.createDirectories(tags);
         Files.writeString(tags.resolve("both.json"), "{\"values\":[\"t:m1\",\"t:m2\"]}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
@@ -221,17 +221,17 @@ class ScheduleTest {
     @Test
     void frozenClockPausesScheduleAndStepAdvancesIt() throws Exception {
         run("schedule function t:inc 2");
-        run("tick freeze");
+        onGlobal(() -> core.setTickFrozen(true));
         onGlobal(core::scheduledTick);
         onGlobal(core::scheduledTick);
         onGlobal(core::scheduledTick);
         assertEquals(0, score("#n"), "freeze 중에는 gameTime 이 안 가므로 예약도 멈춘다");
-        run("tick step 2");
+        onGlobal(() -> core.stepTicks(2));
         onGlobal(core::scheduledTick);
         assertEquals(0, score("#n"), "step 1 개로는 아직");
         onGlobal(core::scheduledTick);
         assertEquals(1, score("#n"), "step 으로 gameTime 이 2 가면 실행");
-        run("tick unfreeze");
+        onGlobal(() -> core.setTickFrozen(false));
         long g = core.clock().gameTime();
         onGlobal(core::scheduledTick);
         assertEquals(g + 1, core.clock().gameTime(), "unfreeze 뒤에는 틱마다 gameTime 이 다시 간다");

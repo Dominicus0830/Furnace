@@ -64,7 +64,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         entityData.define(DATA_ID_CUSTOM_DISPLAY, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
-    /** createMinecart(level, x, y, z, type, stack, player): 종류별 수레를 그 자리에(xo 까지) 만든다. TODO(아이템 컴포넌트): 이름·엔티티 데이터. */
+    /** createMinecart(level, x, y, z, type): 종류별 수레를 그 자리에(xo 까지) 만든다. */
     public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type) {
         AbstractMinecart m = switch (type) {
             case CHEST -> new MinecartChest(level, level.nextEntityId());
@@ -82,11 +82,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         return m;
     }
 
-    /** AbstractMinecart.createMinecart(…, stack, player): 만들고 위치를 둔 뒤 아이템의 이름·entity_data 를 입힌다. player 가 null 이면 발사기. */
-    public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type, ItemStack stack,
-            org.domi.furnace.server.block.BlockActor player) {
+    /** MinecartItem: 만들고 위치를 둔 뒤 아이템의 이름만 입힌다(EntityTag 는 옮기지 않는다). */
+    public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type, ItemStack stack) {
         AbstractMinecart m = create(level, x, y, z, type);
-        EntityStackConfig.apply(level, stack, player, m);
+        EntityStackConfig.applyName(stack, m);
         return m;
     }
 
@@ -175,9 +174,22 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         return flipped ? Dir.clockWise(Dir.opposite(d)) : Dir.clockWise(d);
     }
 
-    // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
+    // ------------------------------------------------------------------ 피해(AbstractMinecart.hurt)
 
     @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
+
+    /** 이번 피해를 직접 준 투사체 따위(없으면 때린 쪽이 직접 준 것). */
+    protected Entity directHit;
+
+    @Override
+    protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
+        directHit = direct;
+        try {
+            return hurtBy(source, amount, attacker);
+        } finally {
+            directHit = null;
+        }
+    }
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
@@ -189,22 +201,16 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         setHurtTime(10);
         markHurt();
         setDamage(getDamage() + amount * 10.0F);
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);
         boolean creative = attacker instanceof Player p && p.vitals().isCreative();
-        if ((creative || !(getDamage() > 40.0F)) && !shouldSourceDestroy(source)) {
-            if (creative) {
-                if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
-            }
-        } else {
-            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }
-            destroy(source, attacker);
+        if (creative || getDamage() > 40.0F) {
+            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
+            ejectPassengers();
+            if (creative && !hasCustomName()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+            else destroy(source, attacker);
         }
         return true;
     }
-
-    /** shouldSourceDestroy: 기본 아니오(TNT 수레는 불·폭발). */
-    protected boolean shouldSourceDestroy(Damage source) { return false; }
 
     /** destroy(source) = destroy(getDropItem()). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Damage source, Targetable attacker) { destroyAsItem(dropItem()); }
@@ -234,7 +240,6 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (getHurtTime() > 0) setHurtTime(getHurtTime() - 1);
         if (getDamage() > 0.0F) setDamage(getDamage() - 1.0F);
         checkBelowWorld();
-        handlePortalEntry();
         applyGravity();
         int i = floor(x()), j = floor(y()), k = floor(z());
         if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) j--;
@@ -270,7 +275,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         }
         AABB box = boundingBox().inflate(0.2F, 0.0, 0.2F);
         if (getMinecartType() == Type.RIDEABLE && vx() * vx() + vz() * vz() > 0.01) {
-            List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable() && !en.collisionExempt(this));
+            List<Entity> list = level.getEntities(this, box, en -> PushScratch.pushableBy(this, en));
             for (Entity en : list) {
                 if (!(en instanceof IronGolem) && !(en instanceof AbstractMinecart) && !isVehicle() && !en.isPassenger()) {
                     if (collides(en)) en.startRiding(this);
@@ -281,8 +286,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
             // 플레이어는 태우지 않고 Player.push(this)(일반 Entity.push): 수레만 밀린다. 바닐라 목록 안 순서와 달리 엔티티 뒤에 둔다.
             List<Player> players = new java.util.ArrayList<>();
             level.forEachPlayerIn(box, players::add);
-            for (Player p : players) if (p.isAlive() && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR
-                    && (isPassengerOfSameVehicle(p) || collides(p))) pushedByPlayer(p);
+            for (Player p : players) if (PushScratch.pushableBy(this, p) && (isPassengerOfSameVehicle(p) || collides(p))) pushedByPlayer(p);
         } else {
             for (Entity en : level.getEntities(this, box, en -> !en.isSpectator())) {
                 if (!hasPassenger(en) && en.isPushable() && en instanceof AbstractMinecart && collides(en)) en.push(this);
@@ -327,7 +331,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (!onGround()) setDeltaMovement(vx() * flyingX, vy() * flyingY, vz() * flyingZ);
     }
 
-    /** moveAlongTrack(pos, state): 바닐라 1.21.1 그대로. */
+    /** moveAlongTrack(pos, state): 바닐라 1.20.1 그대로. */
     protected void moveAlongTrack(Pos pos, int state) {
         resetFallDistance();
         double d = x(), e = y(), f = z();
@@ -523,10 +527,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (en instanceof AbstractMinecart other) {
             double ox = en.x() - x(), oz = en.z() - z();
             double ol = Math.sqrt(ox * ox + oz * oz);
-            double nx = ol < 1.0E-5F ? 0.0 : ox / ol, nz = ol < 1.0E-5F ? 0.0 : oz / ol;
+            double nx = ol < 1.0E-4 ? 0.0 : ox / ol, nz = ol < 1.0E-4 ? 0.0 : oz / ol;
             double vx0 = Mth.cos(yRot() * (float) (Math.PI / 180.0)), vz0 = Mth.sin(yRot() * (float) (Math.PI / 180.0));
             double vl = Math.sqrt(vx0 * vx0 + vz0 * vz0);
-            double fx = vl < 1.0E-5F ? 0.0 : vx0 / vl, fz = vl < 1.0E-5F ? 0.0 : vz0 / vl;
+            double fx = vl < 1.0E-4 ? 0.0 : vx0 / vl, fz = vl < 1.0E-4 ? 0.0 : vz0 / vl;
             double dot = Math.abs(nx * fx + nz * fz);
             if (dot < 0.8F) return;
             double ax = vx(), ay = vy(), az = vz();
@@ -577,12 +581,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     // ------------------------------------------------------------------ 승객
 
-    /** getPassengerAttachmentPoint: 주민·떠돌이 상인은 (0, 0, 0), 나머지는 기본 부착점. */
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Rider r, float scale) {
-        if (r instanceof Villager || r instanceof WanderingTrader) return Vec3.ZERO;
-        return super.getPassengerAttachmentPoint(r, scale);
-    }
+    public double getPassengersRidingOffset() { return 0.0; }
 
     /** 자세별 내릴 높이 후보(POSE_DISMOUNT_HEIGHTS): 서기·웅크리기 0, 1, -1, 헤엄 0, 1. */
     private static final int[][] DISMOUNT_HEIGHTS = {{0, 1, -1}, {0, 1, -1}, {0, 1}};

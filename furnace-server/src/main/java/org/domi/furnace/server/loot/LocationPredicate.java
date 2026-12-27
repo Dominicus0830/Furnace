@@ -1,126 +1,116 @@
-// 바닐라 LocationPredicate — position·biomes·structures·dimension·smokey·light·block(상태·nbt)·fluid·can_see_sky.
+// 바닐라 1.20.1 LocationPredicate — position·biome·structure·dimension·smokey·light·block·fluid(모르는 키는 무시).
 // 월드를 읽는 조건은 그 칸 청크를 가진 스레드에서만 답이 나온다(아니면 거짓 — 바닐라의 isLoaded 검사 자리).
+// 조건이 없거나 null 이면 parse 가 null 을 돌려준다(바닐라 ANY). 빈 객체 {} 는 ANY 가 아니다.
 package org.domi.furnace.server.loot;
 
-import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.i18n.Lang;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
+import java.util.HashSet;
+import java.util.Set;
+import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtTags;
 
-@VanillaPort("net.minecraft.advancements.critereon.LocationPredicate")
-public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, String dimension,
-                                HolderSet blocks, Map<String, JsonElement> state,
-                                Predicate<String> structures, Bounds light, Boolean smokey, Boolean canSeeSky,
-                                HolderSet fluids, Map<String, JsonElement> fluidState, NbtCompound blockNbt) {
+@VanillaPort({"net.minecraft.advancements.critereon.LocationPredicate", "net.minecraft.advancements.critereon.LightPredicate",
+        "net.minecraft.advancements.critereon.BlockPredicate", "net.minecraft.advancements.critereon.FluidPredicate"})
+public record LocationPredicate(Bounds x, Bounds y, Bounds z, String biome, String structure, String dimension,
+                                Boolean smokey, Bounds light, Block block, Fluid fluid) {
+
+    /** 바닐라 BlockPredicate: tag·blocks·state·nbt. */
+    public record Block(String tag, Set<String> blocks, StateProperties state, NbtCompound nbt) {}
+
+    /** 바닐라 FluidPredicate: tag·fluid·state. */
+    public record Fluid(String tag, String fluid, StateProperties state) {}
 
     public static LocationPredicate parse(JsonElement e, LootRegistries regs) {
-        JsonObject o = e.getAsJsonObject();
-        Bounds x = Bounds.ANY, y = Bounds.ANY, z = Bounds.ANY;
-        HolderSet biomes = null, blocks = null, fluids = null;
-        String dimension = null;
-        Map<String, JsonElement> state = null, fluidState = null;
-        Predicate<String> structures = null;
-        Bounds light = null;
-        Boolean smokey = null, canSeeSky = null;
-        NbtCompound blockNbt = null;
-        for (var f : o.entrySet()) {
-            switch (f.getKey()) {
-                case "position" -> {
-                    JsonObject p = f.getValue().getAsJsonObject();
-                    x = Bounds.parse(p.get("x")); y = Bounds.parse(p.get("y")); z = Bounds.parse(p.get("z"));
-                }
-                case "biomes" -> biomes = HolderSet.parse("minecraft:worldgen/biome", f.getValue(), regs);
-                case "structures" -> structures = structureSet(f.getValue());
-                case "dimension" -> dimension = LootJson.id(f.getValue().getAsString());
-                case "smokey" -> smokey = f.getValue().getAsBoolean();
-                case "can_see_sky" -> canSeeSky = f.getValue().getAsBoolean();
-                case "light" -> light = Bounds.parse(f.getValue().getAsJsonObject().get("light"));
-                case "block" -> {
-                    JsonObject b = f.getValue().getAsJsonObject();
-                    if (b.has("blocks")) blocks = HolderSet.parse("minecraft:block", b.get("blocks"), regs);
-                    if (b.has("state")) {
-                        state = new LinkedHashMap<>();
-                        for (var s : b.getAsJsonObject("state").entrySet()) state.put(s.getKey(), s.getValue());
-                    }
-                    if (b.has("nbt")) {
-                        try {
-                            blockNbt = org.domi.furnace.server.command.arguments.TagParser.parseTag(b.get("nbt").getAsString());
-                        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException ex) {
-                            throw new LootParseException("cannot read the block.nbt of a location predicate: " + ex.getMessage());
-                        }
-                    }
-                }
-                case "fluid" -> {
-                    JsonObject b = f.getValue().getAsJsonObject();
-                    if (b.has("fluids")) fluids = HolderSet.parse("minecraft:fluid", b.get("fluids"), regs);
-                    if (b.has("state")) {
-                        fluidState = new LinkedHashMap<>();
-                        for (var s : b.getAsJsonObject("state").entrySet()) fluidState.put(s.getKey(), s.getValue());
-                    }
-                }
-                // 바닐라 코덱(RecordCodecBuilder)은 모르는 키를 오류로 보지 않고 무시한다 — 데이터 팩 오타는 조용히 빠진다
-                default -> org.slf4j.LoggerFactory.getLogger(LocationPredicate.class).warn(Lang.t("loot.location-condition-unsupported", f.getKey()));
-            }
-        }
-        return new LocationPredicate(x, y, z, biomes, dimension, blocks, state, structures, light, smokey, canSeeSky,
-                fluids, fluidState, blockNbt);
+        if (LootJson.absent(e)) return null;
+        JsonObject o = LootJson.object(e, "location"), p = LootJson.objectOrEmpty(o, "position");
+        Bounds x = Bounds.doubles(p.get("x")), y = Bounds.doubles(p.get("y")), z = Bounds.doubles(p.get("z"));
+        String dimension = lenientId(o, "dimension"), structure = lenientId(o, "structure");
+        String biome = o.has("biome") ? LootJson.location(o.get("biome"), "biome") : null;
+        Boolean smokey = o.has("smokey") ? (Boolean) o.get("smokey").getAsBoolean() : null;
+        Bounds light = LootJson.absent(o.get("light")) ? null : Bounds.ints(LootJson.object(o.get("light"), "light").get("light"));
+        return new LocationPredicate(x, y, z, biome, structure, dimension, smokey, light, block(o.get("block"), regs), fluid(o.get("fluid"), regs));
     }
 
-    /** 구조물 HolderSet — "id" | ["id", …] | "#태그"(worldgen/structure 태그). */
-    private static Predicate<String> structureSet(JsonElement e) {
-        if (e.isJsonArray()) {
-            java.util.Set<String> ids = new java.util.HashSet<>();
-            for (JsonElement x : e.getAsJsonArray()) ids.add(LootJson.id(x.getAsString()));
-            return ids::contains;
+    /** 바닐라는 ResourceLocation.CODEC 오류를 로그로만 남기고 조건이 없는 것으로 본다. */
+    private static String lenientId(JsonObject o, String key) {
+        if (!o.has(key)) return null;
+        JsonElement e = o.get(key);
+        ResourceId id = e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() ? ResourceId.tryParse(e.getAsString()) : null;
+        if (id == null) {
+            org.slf4j.LoggerFactory.getLogger(LocationPredicate.class).error("Not a valid resource location: {}", e);
+            return null;
         }
-        String s = e.getAsString();
-        if (s.startsWith("#")) {
-            List<String> members = org.domi.furnace.server.world.gen.structure.StructureRegistry.structureTag(LootJson.id(s.substring(1)));
-            if (members == null) throw new LootParseException("unknown structure tag: " + s);
-            return members::contains;
+        return id.toString();
+    }
+
+    private static Block block(JsonElement e, LootRegistries regs) {
+        if (LootJson.absent(e)) return null;
+        JsonObject o = LootJson.object(e, "block");
+        NbtCompound nbt = nbt(o.get("nbt"));
+        Set<String> blocks = null;
+        if (o.has("blocks")) {
+            blocks = new HashSet<>();
+            for (JsonElement x : LootJson.array(o.get("blocks"), "blocks")) {
+                String id = LootJson.location(x, "block");
+                if (!regs.exists("minecraft:block", id)) throw new LootParseException("Unknown block id '" + id + "'");
+                blocks.add(id);
+            }
         }
-        String id = LootJson.id(s);
-        return id::equals;
+        return new Block(o.has("tag") ? LootJson.location(o.get("tag"), "tag") : null, blocks, StateProperties.parse(o.get("state")), nbt);
+    }
+
+    private static Fluid fluid(JsonElement e, LootRegistries regs) {
+        if (LootJson.absent(e)) return null;
+        JsonObject o = LootJson.object(e, "fluid");
+        String fluid = o.has("fluid") ? LootJson.location(o.get("fluid"), "fluid") : null;
+        if (fluid != null && !regs.exists("minecraft:fluid", fluid)) fluid = "minecraft:empty";   // 유체 레지스트리의 기본값
+        return new Fluid(o.has("tag") ? LootJson.location(o.get("tag"), "tag") : null, fluid, StateProperties.parse(o.get("state")));
+    }
+
+    /** NbtPredicate.fromJson: 없거나 null 이면 null(조건 없음). */
+    static NbtCompound nbt(JsonElement e) {
+        if (LootJson.absent(e)) return null;
+        try {
+            return org.domi.furnace.server.command.arguments.TagParser.parseTag(LootJson.string(e, "nbt"));
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException ex) {
+            throw new LootParseException("Invalid nbt tag: " + ex.getMessage());
+        }
     }
 
     public boolean matches(LootContext ctx, double[] pos) {
         if (pos == null) return false;
         if (!x.matches(pos[0]) || !y.matches(pos[1]) || !z.matches(pos[2])) return false;
-        if (dimension != null && !dimension.equals(ctx.world().dimension())) return false;
-        int bx = (int) Math.floor(pos[0]), by = (int) Math.floor(pos[1]), bz = (int) Math.floor(pos[2]);
         LootWorld w = ctx.world();
-        if (biomes != null) {
-            String b = w.biomeAt(bx, by, bz);
-            if (b == null || !biomes.contains(b, ctx.registries())) return false;
-        }
-        if (structures != null && !Boolean.TRUE.equals(w.structureWithPieceAt(bx, by, bz, structures))) return false;
+        if (dimension != null && !dimension.equals(w.dimension())) return false;
+        int bx = (int) Math.floor(pos[0]), by = (int) Math.floor(pos[1]), bz = (int) Math.floor(pos[2]);
+        if (biome != null && !(w.isLoaded(bx, bz) && biome.equals(w.biomeAt(bx, by, bz)))) return false;
+        if (structure != null && !Boolean.TRUE.equals(w.structureWithPieceAt(bx, by, bz, structure::equals))) return false;
         if (smokey != null && !smokey.equals(w.smokeyAt(bx, by, bz))) return false;
         if (light != null) {
             Integer l = w.lightAt(bx, by, bz);
             if (l == null || !light.matches(l)) return false;
         }
-        if (blocks != null || state != null || blockNbt != null) {
+        if (block != null) {
             LootBlockState s = w.blockAt(bx, by, bz);
             if (s == null) return false;
-            if (blocks != null && !blocks.contains(s.block(), ctx.registries())) return false;
-            if (state != null && !StateProperties.matches(state, s)) return false;
-            if (blockNbt != null) {
+            if (block.tag() != null && !ctx.registries().tag("minecraft:block", block.tag()).contains(s.block())) return false;
+            if (block.blocks() != null && !block.blocks().contains(s.block())) return false;
+            if (!block.state().matches(s)) return false;
+            if (block.nbt() != null) {
                 NbtCompound be = w.blockEntityNbtAt(bx, by, bz);
-                if (be == null || !org.domi.furnace.server.net.io.nbt.NbtTags.compareNbt(blockNbt, be, true)) return false;
+                if (be == null || !NbtTags.compareNbt(block.nbt(), be, true)) return false;
             }
         }
-        if (fluids != null || fluidState != null) {
+        if (fluid != null) {
             LootBlockState f = w.fluidAt(bx, by, bz);
             if (f == null) return false;
-            if (fluids != null && !fluids.contains(f.block(), ctx.registries())) return false;
-            if (fluidState != null && !StateProperties.matches(fluidState, f)) return false;
+            if (fluid.tag() != null && !ctx.registries().tag("minecraft:fluid", fluid.tag()).contains(f.block())) return false;
+            if (fluid.fluid() != null && !fluid.fluid().equals(f.block())) return false;
+            if (!fluid.state().matchesFluid(f)) return false;
         }
-        if (canSeeSky != null && !canSeeSky.equals(w.canSeeSkyAt(bx, by, bz))) return false;
         return true;
     }
 }

@@ -63,6 +63,25 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Whitelist is now turned off"), run("whitelist off"));
     }
 
+    /** 바닐라 1.20.1 performPrefixedCommand 가 돌려주는 수: 명령 결과, 실패·모르는 명령은 0. */
+    @Test
+    void performForResultReturnsTheCommandResult() {
+        java.util.function.ToIntFunction<String> result = c -> sched.global()
+                .submit(() -> core.commands().performForResult(CommandSource.console(core), c)).join();
+        assertEquals(1, result.applyAsInt("whitelist add Steve"));
+        assertEquals(1, result.applyAsInt("whitelist add Alex"));
+        assertEquals(2, result.applyAsInt("whitelist list"));
+        assertEquals(0, result.applyAsInt("whitelist add Steve"), "실패는 0");
+        assertEquals(0, result.applyAsInt("no_such_command"));
+    }
+
+    /** 바닐라 1.20.1: 없는 엔티티 종류는 읽을 때 "Can't find element …", 있지만 소환 못 하는 종류는 "entity.not_summonable". */
+    @Test
+    void summonRejectsUnknownAndUnsummonableTypes() {
+        assertEquals("Can't find element 'minecraft:oak_boat' of type 'minecraft:entity_type'", run("summon oak_boat").get(0).split("\n")[0]);
+        assertEquals("Can't summon entity of type minecraft:player", run("summon player").get(0).split("\\n")[0]);
+    }
+
     @Test
     void banFlow() {
         assertEquals(List.of("There are no bans"), run("banlist"));
@@ -97,7 +116,6 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Gamerule doDaylightCycle is now set to: false"), run("gamerule doDaylightCycle false"));
         assertFalse(core.gameRules().getBoolean("doDaylightCycle"));
         assertEquals(List.of("Gamerule randomTickSpeed is now set to: 10"), run("gamerule randomTickSpeed 10"));
-        assertEquals(List.of("Integer must not be more than 32, found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
         // 시간 정지면 SetTime 의 하루 시간이 음수
         assertTrue(core.clock().timePacket(core.gameRules()).dayTime() < 0);
     }
@@ -212,7 +230,7 @@ class ConsoleCommandsTest {
                 "minecraft:village_snowy", "minecraft:village_taiga"), sug.apply("/locate structure village_"));
         assertEquals(List.of("#minecraft:village"), sug.apply("/locate structure #vil"));
         List<String> all = sug.apply("/locate structure ");
-        assertEquals(34 + 13, all.size(), "구조물 34 + 태그 13");
+        assertEquals(33 + 12, all.size(), "구조물 33 + 태그 12");
         assertTrue(all.contains("#minecraft:mineshaft") && all.contains("minecraft:ancient_city"));
         List<String> biomes = sug.apply("/locate biome plai");
         List<String> poi = sug.apply("/locate poi #vil");
@@ -221,4 +239,15 @@ class ConsoleCommandsTest {
             assertEquals(List.of("#minecraft:village"), poi);
         }
     }
+    /** 1.20.1 에는 @n 선택자와 메시지 256자 제한이 없고, 제안은 '_' 로만 나눠 맞춘다. */
+    @Test
+    void selectorsAndMessagesFollow1201() {
+        assertEquals("Unknown selector type '@n'", run("kill @n").get(0).split("\n")[0]);
+        String longText = "a".repeat(300);
+        assertTrue(run("say " + longText).get(0).endsWith("[Server] " + longText));
+        var builder = new org.domi.furnace.server.command.brigadier.SuggestionsBuilder("b", 0);
+        assertTrue(SharedSuggestions.suggest(List.of("a.b", "a_b"), builder).join().getList().stream()
+                .map(x -> x.getText()).toList().equals(List.of("a_b")));
+    }
+
 }

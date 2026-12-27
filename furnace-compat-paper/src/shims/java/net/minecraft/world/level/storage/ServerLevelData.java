@@ -45,7 +45,7 @@ interface ServerLevelData {
 
     void setInitialized(boolean initialized);
 
-    boolean isAllowCommands();
+    boolean getAllowCommands();
 
     void setGameTime(long time);
 

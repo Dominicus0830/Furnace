@@ -44,13 +44,7 @@ public final class Preparer {
             bundler = o.serverJar;
             mappingsFile = Optional.ofNullable(o.mappings);
         } else {
-            Path vjson = dir.resolve("version.json");
-            if (!Files.isRegularFile(vjson)) {
-                String url = VersionInfo.manifestUrl(dl.text(MANIFEST), o.mc)
-                        .orElseThrow(() -> new IOException("version_manifest 에 없는 판: " + o.mc));
-                Files.writeString(vjson, dl.text(url), StandardCharsets.UTF_8);
-            }
-            VersionInfo vi = VersionInfo.parse(Files.readString(vjson, StandardCharsets.UTF_8));
+            VersionInfo vi = versionInfo(dir);
             protocol = vi.protocol();
             if (vi.javaMajor() > Runtime.version().feature() && o.javaHome.equals(Path.of(System.getProperty("java.home")))) {
                 System.out.println("[알림] 이 판은 Java " + vi.javaMajor() + " 이상이 필요하다 — --java-home 으로 그 JDK 를 준다(현재 " + Runtime.version().feature() + ").");
@@ -109,6 +103,25 @@ public final class Preparer {
         // piston 의 version.json 에는 프로토콜 번호가 없다: 서버 jar 안의 version.json 에서 읽는다
         if (protocol < 0) protocol = protocolInJar(un.serverJar());
         return new Prepared(o.mc, serverJar, un.serverJar(), mappingsFile.orElse(null), un.libraries(), generated, protocol, mappingsFile.isPresent());
+    }
+
+    /** 번들러 서버 jar 만 받는다(이미 있고 sha1 이 맞으면 그대로). */
+    Path bundler() throws IOException {
+        if (o.serverJar != null) return o.serverJar;
+        Path dir = o.cache.resolve(o.mc);
+        Files.createDirectories(dir);
+        VersionInfo vi = versionInfo(dir);
+        return dl.file(vi.serverUrl(), vi.serverSha1(), dir.resolve("server.jar"));
+    }
+
+    private VersionInfo versionInfo(Path dir) throws IOException {
+        Path vjson = dir.resolve("version.json");
+        if (!Files.isRegularFile(vjson)) {
+            String url = VersionInfo.manifestUrl(dl.text(MANIFEST), o.mc)
+                    .orElseThrow(() -> new IOException("version_manifest 에 없는 판: " + o.mc));
+            Files.writeString(vjson, dl.text(url), StandardCharsets.UTF_8);
+        }
+        return VersionInfo.parse(Files.readString(vjson, StandardCharsets.UTF_8));
     }
 
     static int protocolInJar(Path innerJar) throws IOException {

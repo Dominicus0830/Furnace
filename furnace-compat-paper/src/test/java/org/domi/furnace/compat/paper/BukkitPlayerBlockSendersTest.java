@@ -62,7 +62,7 @@ class BukkitPlayerBlockSendersTest {
             server.tick(1);
             var packet = tp.awaitPacket(Clientbound.BLOCK_ENTITY_DATA, x -> true);
             assertEquals("minecraft:sign", packet.get("type"));
-            var tag = (org.domi.furnace.api.nbt.NbtCompound) packet.get("tag");
+            var tag = (org.domi.furnace.api.nbt.NbtCompound) ((java.util.Optional<?>) packet.get("tag")).orElseThrow();
             var front = tag.getCompound("front_text");
             assertEquals("red", front.getString("color"));
             assertTrue(front.getBoolean("has_glowing_text"));
@@ -95,21 +95,6 @@ class BukkitPlayerBlockSendersTest {
             server.tick(2);
             var packet = tp.awaitPacket(Clientbound.OPEN_SIGN_EDITOR, x -> true);
             assertEquals(false, packet.get("is_front_text"));
-        }
-    }
-
-    @Test
-    void sendLinksWritesTheKnownAndCustomEntries() throws Exception {
-        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
-            TestPlayer tp = server.join("Rhea");
-            server.tick(2);
-            Player p = Compat.player(tp.player());
-            var links = org.bukkit.craftbukkit.CraftServer.INSTANCE.getServerLinks().copy();
-            links.setLink(org.bukkit.ServerLinks.Type.WEBSITE, java.net.URI.create("https://example.com/"));
-            p.sendLinks(links);
-            server.tick(1);
-            var packet = tp.awaitPacket(Clientbound.SERVER_LINKS, x -> true);
-            assertFalse(((List<?>) packet.get("links")).isEmpty());
         }
     }
 

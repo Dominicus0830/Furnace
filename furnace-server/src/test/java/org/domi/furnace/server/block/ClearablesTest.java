@@ -11,13 +11,11 @@ import java.util.List;
 import org.domi.furnace.server.block.entity.BarrelBlockEntity;
 import org.domi.furnace.server.block.entity.BellBlockEntity;
 import org.domi.furnace.server.block.entity.Clearables;
-import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
 import org.domi.furnace.server.block.entity.LecternBlockEntity;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.JukeboxSongs;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -32,17 +30,12 @@ class ClearablesTest {
         @Override public void spawnItemEntity(double x, double y, double z, ItemStack s) { spawned.add(s); }
         @Override public void unpackContainerLoot(Object container) {
             unpacked.add(container);
-            if (container instanceof DecoratedPotBlockEntity pot) {   // 전리품 표 풀기의 흉내: 표를 지우고 칸을 채운다
-                pot.lootTable = null;
-                pot.items[0] = item("minecraft:diamond", 3);
-            }
         }
     }
 
     @BeforeAll
     static void install() {
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        JukeboxSongs.put("minecraft:13", 178.0F, 1);
     }
 
     static ItemStack item(String id, int count) { return new ItemStack(ItemContext.id("minecraft:item", id), count); }
@@ -66,22 +59,8 @@ class ClearablesTest {
     }
 
     @Test
-    void decoratedPotUnpacksItsLootBeforeEmptying() {
-        Lvl level = new Lvl();
-        Pos pos = new Pos(1, -60, 1);
-        int state = B.defaultState("minecraft:decorated_pot");
-        level.setBlock(pos, state, 3);
-        var pot = new DecoratedPotBlockEntity(pos, state);
-        level.setBlockEntity(pot);
-        pot.lootTable = "minecraft:pots/trial_chambers/corridor";
-        assertTrue(Clearables.tryClear(pot, level));
-        assertEquals(List.of(pot), level.unpacked, "removeTheItem → splitTheItem 이 unpackLootTable(null) 을 먼저 부른다");
-        assertNull(pot.lootTable);
-        assertTrue(pot.theItem().isEmpty());
-    }
-
-    @Test
     void jukeboxStopsAndTheFollowingReplaceDropsNothing() {
+        ItemContext.installTags(ItemContext.gameplayTags());   // 음반 판정(music_discs)
         Lvl level = new Lvl();
         Pos pos = new Pos(1, -60, 1);
         int off = B.defaultState("minecraft:jukebox");
@@ -89,8 +68,7 @@ class ClearablesTest {
         var be = new JukeboxBlockEntity(pos, off);
         level.setBlockEntity(be);
         ItemStack disc = item("minecraft:music_disc_13", 1);
-        assumeTrue(JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
-        be.insert(disc, null, level);
+        be.setItem(0, disc, level);
         assertTrue(be.isPlaying());
         assertTrue(Clearables.tryClear(be, level));
         assertTrue(be.theItem().isEmpty());

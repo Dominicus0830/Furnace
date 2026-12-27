@@ -51,8 +51,8 @@ class PartialSiteEventHooksTest {
             @Override public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
                 return say("mobshoot:" + ItemTools.itemName(bow) + ":" + ItemTools.itemName(ammo) + ":" + hand + ":" + force);
             }
-            @Override public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
-                return say("shoot:" + ItemTools.itemName(bow) + ":" + hand + ":" + force);
+            @Override public Launch entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force, boolean consume) {
+                return new Launch(!say("shoot:" + ItemTools.itemName(bow) + ":" + hand + ":" + force), consume);
             }
             @Override public boolean entityTransform(Entity from, Entity to, String reason) { return say("transform:" + to.getClass().getSimpleName() + ":" + reason); }
             @Override public int entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder, ItemStack bredWith, int xp) {
@@ -220,7 +220,7 @@ class PartialSiteEventHooksTest {
                 {"iron_chestplate", "elytra", true}, {"bow", "bow", false}, {"bow", "crossbow", false},
         };
         for (Object[] c : cases) assertEquals(c[2], z.canReplaceCurrentItem(B.stack("minecraft:" + c[0], 1), B.stack("minecraft:" + c[1], 1)), c[0] + " → " + c[1]);
-        ItemStack worn = ItemTools.with(B.stack("minecraft:bow", 1), "minecraft:damage", 10);
+        ItemStack worn = ItemTools.withDamage(B.stack("minecraft:bow", 1), 10);
         assertTrue(z.canReplaceCurrentItem(B.stack("minecraft:bow", 1), worn), "덜 닳은 활");
         assertFalse(z.canReplaceCurrentItem(worn, B.stack("minecraft:bow", 1)));
     }
@@ -272,8 +272,7 @@ class PartialSiteEventHooksTest {
     // ------------------------------------------------------------------ 쇠뇌·환술사
 
     private static ItemStack loaded() {
-        return ItemTools.with(B.stack("minecraft:crossbow", 1), "minecraft:charged_projectiles",
-                List.of(org.domi.furnace.server.item.ItemStackCodecs.toCanonical(B.stack("minecraft:arrow", 1))));
+        return org.domi.furnace.server.item.TagItems.with(B.stack("minecraft:crossbow", 1), "{Charged:1b,ChargedProjectiles:[{id:'minecraft:arrow',Count:1b}]}");
     }
 
     @Test
@@ -286,7 +285,8 @@ class PartialSiteEventHooksTest {
             level.log.clear();
             p.setItemSlot(EquipmentSlot.MAINHAND, loaded());
             Crossbow.performShooting(p, 0, 1.6F, 1.0F, target);
-            assertEquals(List.of("mobshoot:minecraft:crossbow:minecraft:arrow:0:1.6"), level.log);
+            // Paper 1.20.1 은 쇠뇌의 force 자리에 소리 높이를 넘긴다(가운데 발은 늘 1)
+            assertEquals(List.of("mobshoot:minecraft:crossbow:minecraft:arrow:0:1.0"), level.log);
             assertEquals(allow ? 1 : 0, level.count(Arrow.class));
         }
         level.log.clear();
@@ -303,7 +303,7 @@ class PartialSiteEventHooksTest {
         pl.inventory().set(pl.inventory().heldWindowSlot(), loaded());
         var actor = new PlayerActor(pl, loaded(), ItemStack.EMPTY, 0);
         RangedWeapons.performShooting(level, actor, pl, 0, 3.15F, 1.0F);
-        assertEquals(List.of("shoot:minecraft:crossbow:0:3.15"), level.log);
+        assertEquals(List.of("shoot:minecraft:crossbow:0:1.0"), level.log);
         assertEquals(1, level.count(Arrow.class), "취소한 화살은 없다");
         assertFalse(RangedWeapons.isCharged(actor.itemInHand(0)), "Paper: 막아도 장전은 비었다");
     }

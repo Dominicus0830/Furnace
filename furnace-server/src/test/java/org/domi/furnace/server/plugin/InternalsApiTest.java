@@ -179,7 +179,7 @@ class InternalsApiTest {
         assertEquals(2, nbt.getInt("x"));
         assertEquals(-59, nbt.getInt("y"));
 
-        NbtCompound item = NbtCompound.parse("{Slot:4b,id:\"minecraft:diamond\",count:5}");
+        NbtCompound item = NbtCompound.parse("{Slot:4b,id:\"minecraft:diamond\",Count:5b}");
         assertTrue(w.editBlockEntityNbt(pos, n -> n.list("Items").add(item)).get(10, TimeUnit.SECONDS));
         assertEquals(5, (int) this.<Integer>at(C00, r -> r.chestAt(2, -59, 2).items[4].count()), "loadWithComponents 로 실렸다");
         assertFalse(w.editBlockEntityNbt(pos, n -> {}).get(10, TimeUnit.SECONDS), "그대로면 false");
@@ -202,13 +202,13 @@ class InternalsApiTest {
     @Test
     void versionChecks() {
         InternalsImpl in = host.internals();
-        assertEquals("1.21.1", in.minecraftVersion());
-        assertEquals(767, in.protocolVersion());
-        assertEquals(3955, in.dataVersion());
-        assertTrue(in.isMinecraft("1.21", "1.21.1"));
-        in.requireMinecraft("1.21.1");
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, in.minecraftVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, in.protocolVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, in.dataVersion());
+        assertTrue(in.isMinecraft("1.21", org.domi.furnace.api.GameVersion.MINECRAFT));
+        in.requireMinecraft(org.domi.furnace.api.GameVersion.MINECRAFT);
         var ex = assertThrows(UnsupportedVersionException.class, () -> in.requireMinecraft("1.21.4", "1.21.5"));
-        assertEquals("1.21.1", ex.actual());
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, ex.actual());
         assertTrue(ex.getMessage().contains("1.21.4"), ex.getMessage());
         assertTrue(in.users().isEmpty(), "플러그인 클래스로더가 아닌 곳에서 부르면 이름을 남기지 않는다");
     }

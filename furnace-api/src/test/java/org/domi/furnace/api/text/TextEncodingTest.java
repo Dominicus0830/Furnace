@@ -1,5 +1,5 @@
-// 텍스트 직렬화가 바닐라 1.21.1 과 같은지: JSON 문자열과 플레이 단계 NBT 바이트를 바닐라 코드로 뽑은 정답과 비교한다
-// (정답 파일: 바닐라 ComponentSerialization.CODEC 을 JsonOps·NbtOps 로 인코딩한 결과). 번역 포맷·스타일 상속·색 파싱도 본다.
+// 텍스트 직렬화가 바닐라 1.20.1 과 같은지: JSON 문자열을 바닐라 코드로 뽑은 정답과 비교한다
+// (정답 파일: tools/vanilla-extract 의 text-golden — Component.Serializer.toJson 결과). 번역 포맷·스타일 상속·색 파싱도 본다.
 package org.domi.furnace.api.text;
 
 import org.domi.furnace.api.GameVersion;
@@ -39,60 +39,35 @@ class TextEncodingTest {
                 Text.nbt("Pos", true, null, new Content.NbtSource.Entity("@s")),
                 Text.text("esc \" \\ \n \t \u0001 <>&='  한글"),
                 Text.translatable("chat.type.admin", Text.text("Server"), Text.translatable("commands.time.set", 1000))
-                        .color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, true));
-    }
-
-    private static String hex(byte[] b) {
-        StringBuilder s = new StringBuilder();
-        for (byte x : b) s.append(String.format("%02x", x));
-        return s.toString();
+                        .color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, true),
+                Text.translatableWithFallback("k", "f", "a").color(NamedTextColor.RED)
+                        .decorate(TextDecoration.BOLD, TextDecoration.ITALIC, TextDecoration.UNDERLINED, TextDecoration.STRIKETHROUGH, TextDecoration.OBFUSCATED)
+                        .clickEvent(ClickEvent.runCommand("/x")).hoverText(Text.text("h")).insertion("i").font("minecraft:default").append(Text.text("e")),
+                Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:diamond_sword", 1, "{Damage:5,display:{Name:\"a\"}}")));
     }
 
     @Test
-    void jsonAndNbtMatchVanilla() throws Exception {
-        List<String[]> golden = new ArrayList<>();
+    void jsonMatchesVanilla() throws Exception {
+        List<String> golden = new ArrayList<>();
         try (var r = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/text/" + GameVersion.RESOURCE_TAG + "/vanilla-golden.tsv"), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = r.readLine()) != null) golden.add(line.split("\t"));
+            while ((line = r.readLine()) != null) golden.add(line);
         }
         List<Text> cases = cases();
         assertEquals(golden.size(), cases.size());
         for (int i = 0; i < cases.size(); i++) {
-            assertEquals(golden.get(i)[0], cases.get(i).toJson(), "JSON #" + (i + 1));
-            assertEquals(golden.get(i)[1], hex(cases.get(i).networkNbt()), "NBT #" + (i + 1));
+            assertEquals(golden.get(i), cases.get(i).toJson(), "JSON #" + (i + 1));
         }
     }
 
+    /** HoverEvent.ItemStackInfo: tag 는 SNBT 문자열 하나로 보낸다(없거나 개수가 1 이면 그 칸이 빠진다). */
     @Test
-    void allStyleFieldsUseVanillaJsonOrder() {
-        Text t = Text.translatableWithFallback("k", "f", "a").color(NamedTextColor.RED)
-                .decorate(TextDecoration.BOLD, TextDecoration.ITALIC, TextDecoration.UNDERLINED, TextDecoration.STRIKETHROUGH, TextDecoration.OBFUSCATED)
-                .clickEvent(ClickEvent.runCommand("/x")).hoverText(Text.text("h")).insertion("i").font("minecraft:default").append(Text.text("e"));
-        assertEquals("{\"translate\":\"k\",\"fallback\":\"f\",\"with\":[\"a\"],\"extra\":[\"e\"],\"hoverEvent\":{\"contents\":\"h\",\"action\":\"show_text\"},"
-                + "\"insertion\":\"i\",\"font\":\"minecraft:default\",\"obfuscated\":true,\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/x\"},"
-                + "\"italic\":true,\"underlined\":true,\"strikethrough\":true,\"color\":\"red\",\"bold\":true}", t.toJson());
-    }
-
-    /** HoverEvent.ItemStackInfo: 컴포넌트 패치가 있으면 contents.components 로 보낸다(빈 패치·개수 1 은 빠진다). */
-    @Test
-    void showItemCarriesComponents() {
-        Text t = Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:diamond_sword", 1,
-                "{\"minecraft:damage\":5,\"minecraft:enchantments\":{levels:{\"minecraft:sharpness\":2}}}"));
+    void showItemCarriesTag() {
+        Text t = Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:diamond_sword", 1, "{Damage:5,display:{Name:\"a\"}}"));
         String json = t.toJson();
-        assertTrue(json.contains("\"contents\":{\"id\":\"minecraft:diamond_sword\",\"components\":{"), json);
-        assertTrue(json.contains("\"minecraft:damage\":5"), json);
-        assertTrue(json.contains("\"levels\":{\"minecraft:sharpness\":2}"), json);
-        var back = (HoverEvent.ShowItem) org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json).hoverEvent();
-        assertEquals(org.domi.furnace.api.nbt.Snbt.parse(t.hoverEvent() instanceof HoverEvent.ShowItem si ? si.components() : null),
-                org.domi.furnace.api.nbt.Snbt.parse(back.components()), "JSON 을 거쳐도 같은 패치");
-
-        String nbt = hex(t.networkNbt());
-        assertTrue(nbt.contains(hex("components".getBytes(StandardCharsets.UTF_8))), "NBT 에도 components 묶음");
-        assertTrue(nbt.contains("03" + "0010" + hex("minecraft:damage".getBytes(StandardCharsets.UTF_8)) + "00000005"), "damage 는 int 태그 5");
-
-        Text empty = Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:stone", 1, "{}"));
-        assertFalse(empty.toJson().contains("components"), "빈 패치는 빠진다");
-        assertFalse(hex(empty.networkNbt()).contains(hex("components".getBytes(StandardCharsets.UTF_8))));
+        assertTrue(json.contains("\"contents\":{\"id\":\"minecraft:diamond_sword\",\"tag\":\"{Damage:5,display:{Name:\\\"a\\\"}}\"}"), json);
+        assertEquals(t.hoverEvent(), org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json).hoverEvent(), "JSON 을 거쳐도 같은 tag");
+        assertFalse(Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:stone", 1, null)).toJson().contains("tag"));
     }
 
     @Test
@@ -142,7 +117,12 @@ class TextEncodingTest {
         assertSame(NamedTextColor.RED, TextColor.color(0xFF5555), "16색 값은 이름 있는 색으로 정규화");
         assertSame(NamedTextColor.GRAY, TextColor.parse("gray"));
         assertEquals(0x00FF7F, TextColor.parse("#00ff7f").value());
-        assertNull(TextColor.parse("#12345"));
+        assertEquals("#012345", TextColor.parse("#12345").serialize(), "1.20.1 은 자릿수를 보지 않는다");
+        assertEquals("#12345678", TextColor.parse("#12345678").serialize());
+        assertEquals("#FF5555", TextColor.parse("#ff5555").serialize(), "16색과 값이 같아도 이름을 붙이지 않는다");
+        assertNull(TextColor.parse("#"));
+        assertNull(TextColor.parse("#ffffffff"), "int 를 넘는 값");
+        assertNull(TextColor.parse("#gggggg"));
         assertEquals("#00FF7F", TextColor.color(0x00FF7F).serialize());
         assertSame(NamedTextColor.GRAY, NamedTextColor.byName("grey"));
         assertEquals(NamedTextColor.GOLD, NamedTextColor.nearestTo(TextColor.color(0xFFA500)));

@@ -133,7 +133,7 @@ public final class ShimEntityVirtualsProbe {
         // 살아 있지 않은 종류
         Entity tnt = spawn(EntityType.TNT, 4, 4);
         CompoundTag tt = on(() -> additional(tnt.getClass(), tnt));
-        check(out, "tnt keys " + tt.getAllKeys(), true, tt.contains("fuse"));
+        check(out, "tnt keys " + tt.getAllKeys(), true, tt.contains("Fuse"));
         on(() -> { tnt.discard(); creeper.discard(); fresh.discard(); return null; });
     }
 
@@ -145,7 +145,7 @@ public final class ShimEntityVirtualsProbe {
         int laying = before.getInt("EggLayTime");
         on(() -> { ((LivingEntity) hen).aiStep(); return null; });
         check(out, "aiStep runs the chicken's own override once", laying - 1, on(() -> additional(LivingEntity.class, hen)).getInt("EggLayTime"));
-        on(() -> { hen.setDeltaMovement(0, 0, 0); ((LivingEntity) hen).jumpFromGround(); return null; });
+        on(() -> { hen.setDeltaMovement(0, 0, 0); call(LivingEntity.class, hen, "jumpFromGround", new Class<?>[0]); return null; });
         double up = on(() -> hen.getDeltaMovement().y);
         check(out, "jumpFromGround sets the upward speed " + up, true, up > 0.4 && up < 0.45);
         on(() -> { hen.baseTick(); return null; });
@@ -230,15 +230,13 @@ public final class ShimEntityVirtualsProbe {
         check(out, "removeVehicle unlinks", null, on(hen::getVehicle));
         check(out, "removeVehicle does not move", y, on(hen::getY));
         on(() -> hen.startRiding(pig, true));
+        server.tick(2);   // 탄 자리는 탈것의 틱(positionRider)이 정한다
+        check(out, "rides above the pig", true, on(() -> hen.getY() > pig.getY() + 0.5));
         on(() -> { hen.stopRiding(true); return null; });
         check(out, "stopRiding(true) unlinks", null, on(hen::getVehicle));
-        check(out, "stopRiding moves to the dismount spot", true, !Objects.equals(y, on(hen::getY)));
+        check(out, "stopRiding moves to the dismount spot", on(pig::getY), on(hen::getY));
         on(() -> { FieldRedirects.set$Entity$stuckSpeedMultiplier(hen, new Vec3(0.25, 0.05, 0.25)); return null; });
         check(out, "stuckSpeedMultiplier", new Vec3(0.25, 0.05, 0.25), on(() -> FieldRedirects.get$Entity$stuckSpeedMultiplier(hen)));
-        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 7);
-        check(out, "hand slot keeps the stack", 7, net.minecraft.world.entity.EquipmentSlot.MAINHAND.limit(stack).getCount());
-        check(out, "armor slot takes one", 1, net.minecraft.world.entity.EquipmentSlot.HEAD.limit(stack).getCount());
-        check(out, "rest stays", 6, stack.getCount());
         on(() -> { pig.discard(); hen.discard(); return null; });
     }
 }

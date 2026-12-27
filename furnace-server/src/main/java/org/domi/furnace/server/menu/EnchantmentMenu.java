@@ -61,14 +61,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
-    }
-
-    /** ItemStack.isEnchantable: 이미 인챈트가 있으면 안 되고, 책은 1개, 그 밖은 쌓이지 않는 내구도 아이템. */
-    private static boolean isEnchantable(ItemStack s) {
-        if (s.isEmpty() || !EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty()) return false;
-        if ("minecraft:book".equals(ItemTools.itemName(s))) return s.count() == 1;
-        return Stacks.maxStack(s) == 1 && ItemTools.isDamageable(s);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     /** EnchantmentHelper.getEnchantmentCost(random, slot, power, stack). */
@@ -94,7 +87,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     public void slotsChanged(Container container) {
         if (container != enchantSlots) return;
         ItemStack item = enchantSlots.get(0);
-        if (!item.isEmpty() && isEnchantable(item)) {
+        if (!item.isEmpty() && EnchantTools.isEnchantable(item)) {
             int power = access.enchantingPower();
             random.setSeed(enchantmentSeed.get());
             for (int i = 0; i < 3; i++) {
@@ -153,6 +146,14 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         return now != null;
     }
 
+    /** Bukkit Enchantment 의 해시(NamespacedKey.hashCode)를 가진 열쇠. */
+    private record BukkitKey(String id) {
+        @Override public int hashCode() {
+            int c = id.indexOf(':');
+            return 31 * id.substring(0, c).hashCode() + id.substring(c + 1).hashCode();
+        }
+    }
+
     @Override
     public boolean clickMenuButton(MenuPlayer player, int id) {
         if (id < 0 || id >= costs.length) return false;
@@ -170,11 +171,14 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             ItemStack target = item;
             if ("minecraft:book".equals(ItemTools.itemName(item))) {
                 Integer eb = ItemContext.id("minecraft:item", "minecraft:enchanted_book");
-                if (eb != null) target = new ItemStack(eb, item.count(), item.patch().normalizedFor("minecraft:enchanted_book"));
+                if (eb != null) target = new ItemStack(eb, 1, item.tag());
             }
-            for (var e : apply.enchants().entrySet()) {
-                final var en = e;
-                target = EnchantTools.update(target, m -> m.merge(en.getKey(), en.getValue(), Math::max));
+            // CraftBukkit 은 고른 것을 HashMap<Enchantment, Integer> 에 담았다가 붙인다 — 책의 StoredEnchantments 순서가 그 순서다(아이템은 붙인 뒤 id 순)
+            var bukkitOrder = new java.util.HashMap<BukkitKey, Integer>();
+            for (var e : apply.enchants().entrySet()) bukkitOrder.put(new BukkitKey(e.getKey()), e.getValue());
+            for (var e : bukkitOrder.entrySet()) {
+                String ench = e.getKey().id();
+                target = EnchantTools.isBook(target) ? EnchantTools.addToBook(target, ench, e.getValue()) : EnchantTools.enchant(target, ench, e.getValue());
             }
             enchantSlots.set(0, target);
             player.awardStat("minecraft:enchant_item", 1);
@@ -232,8 +236,5 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     }
 
     /** 바닐라 {@code EnchantmentMenu#getEnchantmentSeed}. */
-    /** 바닐라 setEnchantmentSeed. */
-    public void setEnchantmentSeed(int seed) { enchantmentSeed.set(seed); }
-
     public int getEnchantmentSeed() { return enchantmentSeed.get(); }
 }

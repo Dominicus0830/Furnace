@@ -71,6 +71,9 @@ class NmsPlacementTest {
         baseZ = Math.floorDiv((int) Math.floor(loc.z()), 16) * 16;
         level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();
         server.execute("forceload add " + (baseX - 16) + " " + (baseZ - 16) + " " + (baseX + 47) + " " + (baseZ + 111));
+        for (int cx = (baseX >> 4) - 1; cx <= (baseX >> 4) + 2; cx++) {
+            for (int cz = (baseZ >> 4) - 1; cz <= (baseZ >> 4) + 6; cz++) server.loadChunk(cx, cz);   // 바쁜 기계에서 다섯 틱 안에 다 안 올라오는 일이 있다
+        }
         server.tick(5);
     }
 

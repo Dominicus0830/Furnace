@@ -9,8 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
-import net.minecraft.world.level.block.entity.vault.VaultState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BambooLeaves;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -51,7 +49,7 @@ public final class NmsBlockProperties {
             Direction.class, Direction.Axis.class, FrontAndTop.class, AttachFace.class, BambooLeaves.class, BedPart.class, BellAttachType.class,
             ChestType.class, ComparatorMode.class, DoorHingeSide.class, DoubleBlockHalf.class, DripstoneThickness.class, Half.class,
             NoteBlockInstrument.class, PistonType.class, RailShape.class, RedstoneSide.class, SculkSensorPhase.class, SlabType.class,
-            StairsShape.class, StructureMode.class, Tilt.class, WallSide.class, TrialSpawnerState.class, VaultState.class);
+            StairsShape.class, StructureMode.class, Tilt.class, WallSide.class);
 
     private static final Map<String, Property<?>> INTERN = new ConcurrentHashMap<>();
 

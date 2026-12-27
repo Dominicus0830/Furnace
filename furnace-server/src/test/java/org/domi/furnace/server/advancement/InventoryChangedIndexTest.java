@@ -40,25 +40,25 @@ class InventoryChangedIndexTest {
             "minecraft:oak_log", "minecraft:stone_pickaxe", "minecraft:stone", "minecraft:birch_planks"};
 
     static final String[] VARIANTS = {
-            "{\"items\":[{\"items\":\"minecraft:iron_ingot\"}]}",
+            "{\"items\":[{\"items\":[\"minecraft:iron_ingot\"]}]}",
             "{\"items\":[{\"items\":[\"minecraft:iron_ingot\",\"minecraft:gold_ingot\"]}]}",
-            "{\"items\":[{\"items\":\"iron_ingot\"}]}",
-            "{\"items\":[{\"items\":\"#minecraft:logs\"}]}",
-            "{\"items\":[{\"items\":\"minecraft:cobblestone\",\"count\":{\"min\":10}}]}",
+            "{\"items\":[{\"items\":[\"iron_ingot\"]}]}",
+            "{\"items\":[{\"tag\":\"minecraft:logs\"}]}",
+            "{\"items\":[{\"items\":[\"minecraft:cobblestone\"],\"count\":{\"min\":10}}]}",
             "{\"items\":[{\"count\":5}]}",
             "{\"items\":[{\"items\":[]}]}",
-            "{\"items\":[{\"items\":\"minecraft:dirt\"},{\"items\":\"minecraft:cobblestone\"}]}",
-            "{\"slots\":{\"occupied\":{\"min\":3}},\"items\":[{\"items\":\"minecraft:dirt\"}]}",
+            "{\"items\":[{\"items\":[\"minecraft:dirt\"]},{\"items\":[\"minecraft:cobblestone\"]}]}",
+            "{\"slots\":{\"occupied\":{\"min\":3}},\"items\":[{\"items\":[\"minecraft:dirt\"]}]}",
             "{\"slots\":{\"empty\":{\"max\":30},\"full\":1}}",
             "{\"slots\":{\"occupied\":2}}",
             "{\"slots\":{\"full\":{\"min\":1}},\"items\":[{\"items\":[\"minecraft:stone\",\"minecraft:dirt\"]}]}",
-            "{\"items\":[{\"items\":\"minecraft:stone_pickaxe\",\"predicates\":{\"minecraft:damage\":{\"damage\":{\"min\":0}}}}]}",
+            "{\"items\":[{\"items\":[\"minecraft:stone_pickaxe\"],\"durability\":{\"min\":0}}]}",
             "{}"};
 
     /** 옛 구현의 매처(T-030 이전 Criterion 그대로): 칸을 이 호출 안에서 센다. */
     static boolean oldMatch(JsonObject c, LootRegistries regs, LootStack[] inventory, LootStack changed) {
         JsonObject slots = c.has("slots") ? c.getAsJsonObject("slots") : new JsonObject();
-        Bounds occupied = Bounds.parse(slots.get("occupied")), full = Bounds.parse(slots.get("full")), empty = Bounds.parse(slots.get("empty"));
+        Bounds occupied = Bounds.ints(slots.get("occupied")), full = Bounds.ints(slots.get("full")), empty = Bounds.ints(slots.get("empty"));
         List<ItemPredicate> items = new ArrayList<>();
         if (c.has("items")) for (JsonElement x : c.getAsJsonArray("items")) items.add(ItemPredicate.parse(x, regs));
         int f = 0, em = 0, oc = 0;
@@ -322,7 +322,7 @@ class InventoryChangedIndexTest {
         Map<ResourceId, Advancement> all = new java.util.LinkedHashMap<>();
         // 표 순서: general 먼저, dirt 색인 기준 나중 (색인 경로는 dirt 후보를 먼저 만난다)
         all.put(ResourceId.parse("probe:g"), adv("probe:g", "{" + rc + "}", regs));
-        all.put(ResourceId.parse("probe:d"), adv("probe:d", "{" + rc + ",\"items\":[{\"items\":\"minecraft:dirt\"}]}", regs));
+        all.put(ResourceId.parse("probe:d"), adv("probe:d", "{" + rc + ",\"items\":[{\"items\":[\"minecraft:dirt\"]}]}", regs));
         AdvancementManager m = manager(all);
         RandomHost ha = new RandomHost(regs, 42), hb = new RandomHost(regs, 42);
         UUID id = UUID.randomUUID();
@@ -349,7 +349,7 @@ class InventoryChangedIndexTest {
     @Test
     void indexUsesManagerRegistriesNotHostRegistries(@TempDir Path dir) throws Exception {
         java.nio.file.Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancement")), "로컬 바닐라 데이터 없음");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancements")), "로컬 바닐라 데이터 없음");
         var repo = new org.domi.furnace.server.data.PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));

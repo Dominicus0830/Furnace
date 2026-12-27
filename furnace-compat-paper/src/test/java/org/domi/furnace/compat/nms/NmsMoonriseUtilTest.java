@@ -2,8 +2,8 @@ package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import ca.spottedleaf.moonrise.common.util.CoordinateUtils;
-import ca.spottedleaf.moonrise.common.util.WorldUtil;
+import io.papermc.paper.util.CoordinateUtils;
+import io.papermc.paper.util.WorldUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
@@ -49,6 +49,5 @@ class NmsMoonriseUtilTest {
         assertEquals(26, WorldUtil.getTotalLightSections(h));
         assertEquals(-64, WorldUtil.getMinBlockY(h));
         assertEquals(319, WorldUtil.getMaxBlockY(h));
-        assertEquals("null world", WorldUtil.getWorldName(null));
     }
 }

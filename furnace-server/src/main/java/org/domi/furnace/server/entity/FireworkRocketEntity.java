@@ -2,6 +2,7 @@
 // 겉날개 비행 중 쓴 로켓은 플레이어에 붙어(attached) 매 틱 그 deltaMovement 를 가속한다. 폭발 장식 입자는 클라이언트가 이벤트 17 로 그린다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -24,9 +25,11 @@ public class FireworkRocketEntity extends Projectile {
     public FireworkRocketEntity(ChunkLevel level, int id, double x, double y, double z, ItemStack stack) {
         this(level, id);
         setPos(x, y, z);
-        entityData.set(DATA_ID_FIREWORKS_ITEM, stack.withCount(1));
         int flight = 1;
-        if (ItemTools.component(stack, "minecraft:fireworks") instanceof Map<?, ?> m && m.get("flight_duration") instanceof Number n) flight += n.intValue();
+        if (!stack.isEmpty() && stack.tag().present()) {
+            entityData.set(DATA_ID_FIREWORKS_ITEM, stack);
+            flight += stack.tag().nbt().getCompound("Fireworks").getByte("Flight");
+        }
         setDeltaMovement(random.triangle(0.0, 0.002297), 0.05, random.triangle(0.0, 0.002297));
         lifetime = 10 * flight + random.nextInt(6) + random.nextInt(7);
     }
@@ -128,24 +131,27 @@ public class FireworkRocketEntity extends Projectile {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_ID_FIREWORKS_ITEM, SetEntityData.SERIALIZER_ITEM, defaultItem());
+        entityData.define(DATA_ID_FIREWORKS_ITEM, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
         entityData.define(DATA_ATTACHED_TO_TARGET, SetEntityData.SERIALIZER_OPTIONAL_INT, null);
         entityData.define(DATA_SHOT_AT_ANGLE, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
     private static ItemStack defaultItem() { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:firework_rocket"), 1); }
 
-    public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ID_FIREWORKS_ITEM); }
+    /** 데이터에 든 그대로(태그 없는 로켓이면 빈 스택). */
+    private ItemStack itemRaw() { return (ItemStack) entityData.get(DATA_ID_FIREWORKS_ITEM); }
+
+    public ItemStack getItem() { return itemRaw().isEmpty() ? defaultItem() : itemRaw(); }
 
     public void setShotAtAngle(boolean b) { entityData.set(DATA_SHOT_AT_ANGLE, b); }
 
     public boolean isShotAtAngle() { return (Boolean) entityData.get(DATA_SHOT_AT_ANGLE); }
 
-    @Override public boolean isPickable() { return false; }
     @Override public boolean isAttackable() { return false; }
 
-    private List<?> explosions() {
-        return ItemTools.component(getItem(), "minecraft:fireworks") instanceof Map<?, ?> m && m.get("explosions") instanceof List<?> l ? l : List.of();
+    private NbtList explosions() {
+        NbtCompound f = itemRaw().tag().element("Fireworks");
+        return f == null ? new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND) : f.getList("Explosions", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
     }
 
     @Override
@@ -158,7 +164,7 @@ public class FireworkRocketEntity extends Projectile {
             if (attached instanceof LivingEntity le) followLiving(le);
             else if (p != null && p.currentLevel != level) {
                 setPos(p.x(), p.y(), p.z());
-                double[] m = p.knownMovement();
+                double[] m = p.serverMovement();
                 setDeltaMovement(m[0], m[1], m[2]);
             } else if (p != null) {
                 double[] hand;
@@ -188,10 +194,8 @@ public class FireworkRocketEntity extends Projectile {
         }
         if (!noPhysics) {
             Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-            if (hit != null) {
-                hitTargetOrDeflectSelf(hit);
-                hasImpulse = true;
-            }
+            if (hit != null) preOnHit(hit);
+            hasImpulse = true;   // 맞지 않아도 틱마다(위치·속도를 매 틱 보낸다)
         }
         double h = Math.sqrt(vx() * vx() + vz() * vz());
         setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
@@ -226,13 +230,13 @@ public class FireworkRocketEntity extends Projectile {
     protected void onHitBlock(Hit hit) {
         int state = level.getBlockState(hit.blockPos());
         org.domi.furnace.server.block.B.behavior(state).entityInside(state, level, hit.blockPos(), this);
-        if (!explosions().isEmpty() && level.gameEvents().fireworkExplode(this)) explode();
+        if (explosions().size() > 0 && level.gameEvents().fireworkExplode(this)) explode();
         super.onHitBlock(hit);
     }
 
     private void dealExplosionDamage() {
-        List<?> ex = explosions();
-        float amount = ex.isEmpty() ? 0.0F : 5.0F + ex.size() * 2;
+        int n = explosions().size();
+        float amount = n == 0 ? 0.0F : 5.0F + n * 2;
         if (amount <= 0.0F) return;
         Object attachedNow = attached;
         Damage src = new Damage("fireworks", false, true, false);
@@ -252,11 +256,28 @@ public class FireworkRocketEntity extends Projectile {
         }
         AABB box = boundingBox().inflate(5.0);
         for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, null)) {
-            if ((Object) e == attachedNow) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
-            double d = (e.x() - x()) * (e.x() - x()) + (e.y() - y()) * (e.y() - y()) + (e.z() - z()) * (e.z() - z());
-            if (d > 25.0 || !canSee(e.x(), e.y(), e.z()) && !canSee(e.x(), e.y() + 0.5 * e.bbHeight(), e.z())) continue;
-            ((LivingEntity) e).hurtByVia(src, amount * (float) Math.sqrt((5.0 - Math.sqrt(d)) / 5.0), getOwner(), this);
+            if ((Object) e == attachedNow || !blastReaches(e)) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
+            ((LivingEntity) e).hurtByVia(src, blastDamage(amount, e), getOwner(), this);
         }
+        level.forEachPlayerIn(box, p -> {   // getEntitiesOfClass(LivingEntity)는 관전자가 아닌 플레이어도 담는다
+            if (p == attachedNow || p.isSpectator() || !blastReaches(p)) return;
+            var ps = org.domi.furnace.server.entity.damage.DamageSource.by(
+                    org.domi.furnace.server.entity.damage.DamageType.byKey("fireworks"), this, getOwner() instanceof Rider r ? r : null);
+            float a = blastDamage(amount, p);
+            p.runOnOwner(() -> p.vitals().hurt(ps, a));
+        });
+    }
+
+    /** 5 칸 안이고 발이나 허리가 가려지지 않았는가. */
+    private boolean blastReaches(Rider e) {
+        double dx = x() - e.x(), dy = y() - e.y(), dz = z() - e.z();
+        return dx * dx + dy * dy + dz * dz <= 25.0 && (canSee(e.x(), e.y(), e.z()) || canSee(e.x(), e.y() + 0.5 * e.bbHeight(), e.z()));
+    }
+
+    private float blastDamage(float amount, Rider e) {
+        float dx = (float) (x() - e.x()), dy = (float) (y() - e.y()), dz = (float) (z() - e.z());
+        float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);   // Entity.distanceTo 는 float 로 센다
+        return amount * (float) Math.sqrt((5.0 - dist) / 5.0);
     }
 
     private boolean canSee(double tx, double ty, double tz) { return org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), y(), z(), tx, ty, tz).miss(); }
@@ -266,7 +287,7 @@ public class FireworkRocketEntity extends Projectile {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
         tag.putInt("LifeTime", lifetime);
-        tag.putCompound("FireworksItem", ItemStackNbt.write(getItem()));
+        if (!itemRaw().isEmpty()) tag.putCompound("FireworksItem", ItemStackNbt.write(itemRaw()));
         tag.putBoolean("ShotAtAngle", isShotAtAngle());
         if (spawningEntity != null) tag.putIntArray("SpawningEntity", uuidToInts(spawningEntity));
     }
@@ -276,14 +297,14 @@ public class FireworkRocketEntity extends Projectile {
         super.readAdditionalSaveData(tag);
         life = tag.getIntOr0("Life");
         lifetime = tag.getIntOr0("LifeTime");
-        entityData.set(DATA_ID_FIREWORKS_ITEM, tag.tags().get("FireworksItem") instanceof NbtCompound c ? ItemStackNbt.read(c) : defaultItem());
+        if (tag.tags().get("FireworksItem") instanceof NbtCompound c) {
+            ItemStack s = ItemStackNbt.read(c);
+            if (!s.isEmpty()) entityData.set(DATA_ID_FIREWORKS_ITEM, s);
+        }
         if (tag.contains("ShotAtAngle")) setShotAtAngle(tag.getBoolean("ShotAtAngle"));
         if (tag.tags().get("SpawningEntity") instanceof int[] u && u.length == 4) {
             spawningEntity = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
         }
     }
 
-    /** 폭죽은 속도가 아니라 대상 위치 − 폭죽 위치. */
-    @Override
-    public double[] hurtKnockbackDirection(Targetable target) { return new double[] {target.x() - x(), target.z() - z()}; }
 }

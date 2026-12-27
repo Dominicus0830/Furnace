@@ -18,25 +18,28 @@ class ServerLevel {
 
     private final ServerChunkCache chunkSource;
 
-    /** Paper(Moonrise): 이 레벨의 청크 스케줄러 — 자리·티켓을 서버 청크로 옮기는 보기 하나(2026-12-22). */
-    private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
-            ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.furnaceFor(this);
+    /** Paper: 이 레벨의 청크 스케줄러 — 자리·티켓을 서버 청크로 옮기는 보기 하나(2026-12-22). */
+    public final io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
+            io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler.furnaceFor(this);
 
-    /** 호환 모듈 전용({@code moonrise$getChunkTaskScheduler} 는 전체 껍데기에만 있다). */
-    public ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
+    /** 호환 모듈 전용. */
+    public io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
+
+    /**
+     * Paper: 네모 안의 청크를 그 단계까지 모두 불러온 뒤 onLoad 를 한 번 부른다(못 만든 청크는 목록에서 빠진다). 그때까지 청크마다 티켓으로 붙잡고, 끝나면 1틱 티켓을 남긴다.
+     * Paper 는 청크마다 주 스레드에서 세지만 Furnace 는 청크의 주인 스레드마다 끝나므로 목록을 잠가 모은다. onLoad 는 마지막 청크가 끝난 스레드에서 부른다.
+     */
+    public final void loadChunksAsync(int minChunkX, int maxChunkX, int minChunkZ, int maxChunkZ, net.minecraft.world.level.chunk.ChunkStatus chunkStatus,
+                                      ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority,
+                                      java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+        org.domi.furnace.compat.nms.NmsChunkLoads.loadAll(this, minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad);
+    }
 
     /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
      * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
      */
     public boolean hasPhysicsEvent = true;
-
-    /**
-     * 바닐라 길 종류 캐시(PathfindingContext 가 {@code getPathTypeCache()} 로 받는다). Paper 는 칸별 해시 캐시를 sendBlockUpdated 마다 무효화한다. 서버 길찾기는
-     * 길 종류가 블록 상태 하나로 정해져 늘 최신 값을 쓰므로(상태별 메모) shim 도 늘 계산하는 하위 클래스다 — 무효화 이음이 필요 없고 region 스레드 여럿이 나눠도 안전하다.
-     * 설계 docs/compat/level-shim-roots-design-2026-12-16.md 1.1.
-     */
-    private final net.minecraft.world.level.pathfinder.PathTypeCache pathTypesByPosCache = org.domi.furnace.compat.nms.NmsPathTypeCache.create();
 
     /**
      * 바닐라 습격 목록 칸(getRaids·getRaidAt·isRaided 가 읽는다): 서버 습격을 비추는 보기 하나(설계 level-shim-roots-design 1.2). 습격 틱은 서버가 돌린다.
@@ -212,11 +215,10 @@ class ServerLevel {
      * 저장 폴더 배치({@code LevelStorageSource#getStorageFolder})가 이 키로 갈린다.
      */
     public net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
-        return switch (getWorld().furnaceHandle().environment()) {
-            case NETHER -> net.minecraft.world.level.dimension.LevelStem.NETHER;
-            case THE_END -> net.minecraft.world.level.dimension.LevelStem.END;
-            default -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
-        };
+        // switch 를 쓰면 컴파일러가 만드는 ServerLevel$1 이 Paper 의 같은 이름 클래스(지역 파일 자료 관리)와 겹친다
+        var environment = getWorld().furnaceHandle().environment();
+        if (environment == org.domi.furnace.api.world.WorldEnvironment.NETHER) return net.minecraft.world.level.dimension.LevelStem.NETHER;
+        return environment == org.domi.furnace.api.world.WorldEnvironment.THE_END ? net.minecraft.world.level.dimension.LevelStem.END : net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
     }
 
     private volatile org.domi.furnace.compat.nms.NmsSleepStatus furnaceSleepStatus;
@@ -340,12 +342,6 @@ class ServerLevel {
     private volatile alternate.current.wire.WireHandler furnaceWireHandler;
     private static final long LAG_COMPENSATION_START = System.nanoTime();
 
-    /** Paper: 벽시계로 센 틱 번호(50밀리초마다 하나, 서버 틱이 밀려도 간다). Paper 는 틱마다 한 번 재 두고, 여기서는 물을 때 잰다. */
-    public long getLagCompensationTick() { return (System.nanoTime() - LAG_COMPENSATION_START) / 50_000_000L; }
-
-    /** Paper: 위 번호를 지금으로 — 물을 때 재므로 할 일이 없다. */
-    public void updateLagCompensationTick() {}
-
     /** 호환 모듈 전용(필드 {@code wireHandler}). 처음 물을 때 만든다. */
     public alternate.current.wire.WireHandler furnaceWireHandler() {
         var h = furnaceWireHandler;
@@ -443,50 +439,28 @@ class ServerLevel {
      */
     @Override
     public net.minecraft.world.level.entity.LevelEntityGetter<Entity> getEntities() {
-        // Paper(Moonrise): 엔티티 찾기가 EntityLookup 이다 — GSit 같은 어댑터가 instanceof EntityLookup 으로 Paper 길을 고른다
-        return moonrise$getEntityLookup();
+        // Paper: 엔티티 찾기가 EntityLookup 이다 — GSit 같은 어댑터가 instanceof EntityLookup 으로 Paper 길을 고른다
+        return getEntityLookup();
+    }
+
+    private volatile io.papermc.paper.chunk.system.entity.EntityLookup entityLookup;
+
+    /** Paper: 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). */
+    public final io.papermc.paper.chunk.system.entity.EntityLookup getEntityLookup() {
+        var l = entityLookup;
+        if (l == null) entityLookup = l = new io.papermc.paper.chunk.system.entity.EntityLookup(this, null);
+        return l;
     }
 
     /** 바닐라: 플레이어 없는 월드가 엔티티 틱을 쉬기까지 세는 수를 처음으로. */
     public void resetEmptyTime() { org.domi.furnace.compat.nms.NmsLevels.bridge().resetEmptyTime(getWorld().furnaceHandle()); }
 
-    /** Moonrise: 한 번에 청크 일을 나누는 구역의 크기(64칸, Paper 고정값). Furnace region 의 크기와는 다르다. */
-    public final int moonrise$getRegionChunkShift() { return 6; }
+    /** Paper: 틱 사이의 청크 일이 마지막으로 밀린 때(나노초). 이 서버는 청크 일을 틱 사이에 끼우지 않아 적는 쪽은 부른 플러그인뿐이다. */
+    public long lastMidTickExecuteFailure;
 
-    /** Moonrise: 틱 사이의 청크 일이 마지막으로 밀린 때(나노초). 이 서버는 청크 일을 틱 사이에 끼우지 않아 적는 쪽은 부른 플러그인뿐이다. */
-    private long lastMidTickFailure;
-    /** Paper: 예약 틱을 여덟 번 돌릴 때마다 청크 일을 돌보려고 세는 수. */
-    private long tickedBlocksOrFluids;
-
-    /**
-     * Moonrise: 로드된 청크, 그중 블록 틱·엔티티 틱 단계까지 오른 것. Paper 는 살아 있는 목록을 주지만 여기서는 부를 때마다 새 목록이다(넣고 빼도 서버는 안 바뀐다).
-     * 단계는 region 마다 그 region 에서 읽는다.
-     */
-    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getLoadedChunks() {
-        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.INACCESSIBLE);
-    }
-
-    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getTickingChunks() {
-        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.BLOCK_TICKING);
-    }
-
-    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getEntityTickingChunks() {
-        return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.ENTITY_TICKING);
-    }
-
-    private volatile org.domi.furnace.compat.nms.NmsSpawning.Near furnaceNear;
-
-    /** Moonrise: 청크마다 둘레의 플레이어를 적은 표. 틱마다 처음 물을 때 지금 자리로 새로 만든다. */
-    public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
-        int tick = MinecraftServer.currentTick;
-        var near = furnaceNear;
-        if (near == null || near.tick() != tick) furnaceNear = near = org.domi.furnace.compat.nms.NmsSpawning.near(this, tick);
-        return near.players();
-    }
-
-    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.status.ChunkStatus, boolean)} 와 같은 규칙. */
-    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.status.ChunkStatus status) {
-        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
+    /** Paper: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.ChunkStatus, boolean)} 와 같은 규칙. */
+    public net.minecraft.world.level.chunk.ChunkAccess syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.ChunkStatus status) {
+        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
         return getChunk(chunkX, chunkZ, status, true);
     }
 
@@ -572,17 +546,59 @@ class ServerLevel {
         return null;
     }
 
+    // ------------------------------------------------------------------ 몹 AI 가 묻는 가까운 플레이어(1.20.1 Paper: 그 구역 둘레 40청크 안의 플레이어만 본다)
+
+    private List<ServerPlayer> furnacePlayersAround(double x, double z) {
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.around(this, net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4);
+    }
+
+    public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+            double centerX, double centerY, double centerZ) {
+        double best = Double.MAX_VALUE;
+        ServerPlayer closest = null;
+        for (ServerPlayer p : furnacePlayersAround(centerX, centerZ)) {
+            double d = furnaceDistanceSqr(p, centerX, centerY, centerZ);
+            if (d < best && condition.test(source, p)) {
+                closest = p;
+                best = d;
+            }
+        }
+        return closest;
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source) {
+        return getNearestPlayer(condition, source, source.getX(), source.getY(), source.getZ());
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, double x, double y, double z) {
+        return getNearestPlayer(condition, null, x, y, z);
+    }
+
+    public List<net.minecraft.world.entity.player.Player> getNearbyPlayers(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+            net.minecraft.world.phys.AABB box) {
+        List<net.minecraft.world.entity.player.Player> out = new ArrayList<>();
+        for (ServerPlayer p : furnacePlayersAround((box.maxX + box.minX) * 0.5, (box.maxZ + box.minZ) * 0.5)) {
+            double x = p.getX(), y = p.getY(), z = p.getZ();
+            if (x >= box.minX && x < box.maxX && y >= box.minY && y < box.maxY && z >= box.minZ && z < box.maxZ && condition.test(source, p)) out.add(p);
+        }
+        return out;
+    }
+
+    /** Paper: 이 월드의 틱 거리·불러오는 거리(시야 + 1)·보내는 거리. {@code World} 의 같은 메서드와 같다(범위 밖이면 예외, -1 은 서버 값 그대로). */
+    public void setTickViewDistance(int distance) { getWorld().setSimulationDistance(distance); }
+
+    public void setLoadViewDistance(int distance) { if (distance != -1) getWorld().setViewDistance(distance - 1); }
+
+    public void setSendViewDistance(int distance) { if (distance != -1) getWorld().setSendViewDistance(distance); }
+
     /**
      * 바닐라·Paper ServerLevel#explode: 레벨 몸통과 같은 폭발에 더해 64칸 안 플레이어에게 폭발 패킷을 보내고, 블록을 건드리지 않는 폭발이면 끝난 뒤 목록을 비운다
      * (취소된 폭발은 둘 다 없음). 서버 폭발이 한다({@link org.domi.furnace.compat.nms.NmsExplosions}).
      */
     public net.minecraft.world.level.Explosion explode(Entity entity, net.minecraft.world.damagesource.DamageSource damageSource,
             net.minecraft.world.level.ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire,
-            Level.ExplosionInteraction explosionSourceType, net.minecraft.core.particles.ParticleOptions particle,
-            net.minecraft.core.particles.ParticleOptions emitterParticle, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> soundEvent,
-            java.util.function.Consumer<net.minecraft.world.level.Explosion> configurator) {
-        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
-                particle, emitterParticle, soundEvent, configurator, true);
+            Level.ExplosionInteraction explosionSourceType) {
+        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType, true);
     }
 
     /** 바닐라 setDefaultSpawnPos: 스폰을 바꾸고 이벤트·알림·스폰 청크 티켓까지 서버가 한다(Bukkit World#setSpawnLocation 과 같은 길). */
@@ -593,7 +609,7 @@ class ServerLevel {
     /**
      * 바닐라 ServerLevel#gameEvent: 둘레의 스컬크·엔티티 듣는 쪽에 알린다(서버 GameEventDispatcher — GenericGameEvent 도 서버가 부른다). 그 칸의 주인 스레드에서 돈다.
      */
-    public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 pos,
+    public void gameEvent(net.minecraft.world.level.gameevent.GameEvent event, net.minecraft.world.phys.Vec3 pos,
             net.minecraft.world.level.gameevent.GameEvent.Context context) {
         org.domi.furnace.compat.nms.NmsGameEvents.post(this, event, pos, context.sourceEntity(), context.affectedState());
     }

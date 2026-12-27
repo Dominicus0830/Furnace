@@ -400,39 +400,9 @@ public final class ShimBlockProbe {
             if (!armor.isInstance(item)) continue;
             out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t').append(cell(() -> {
                 try {
-                    Object h = armor.getMethod("getMaterial").invoke(item);
-                    Object key = ((java.util.Optional<?>) h.getClass().getMethod("unwrapKey").invoke(h)).orElseThrow();
-                    return key.getClass().getMethod("location").invoke(key) + " " + armor.getMethod("getType").invoke(item);
-                } catch (java.lang.reflect.InvocationTargetException e) {
-                    return "THREW:" + e.getCause();
-                }
-            })).append('\n');
-        }
-        return out.toString();
-    }
-
-    /**
-     * 블록 코덱 되짚기(12-05): 블록마다 codec()(가장 가까운 선언을 찾아 부른다 — protected) 의 필드 이름(MapCodec.keys, JsonOps, 정렬).
-     * 하위 블록 생성자를 참조하는 정적 CODEC 값이 두 쪽 같은지 본다.
-     */
-    public static String codecKeys() throws Exception {
-        Class<?> opsType = Class.forName("com.mojang.serialization.DynamicOps", true, LOADER);
-        Object json = Class.forName("com.mojang.serialization.JsonOps", true, LOADER).getField("INSTANCE").get(null);
-        java.lang.reflect.Method keys = Class.forName("com.mojang.serialization.MapCodec", true, LOADER).getMethod("keys", opsType);
-        StringBuilder out = new StringBuilder();
-        for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-            out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
-                java.lang.reflect.Method codec = null;
-                for (Class<?> c = b.getClass(); c != null && codec == null; c = c.getSuperclass()) {
-                    for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                        if (m.getName().equals("codec") && m.getParameterCount() == 0 && !java.lang.reflect.Modifier.isAbstract(m.getModifiers()) && !m.isBridge()) codec = m;
-                    }
-                }
-                if (codec == null) return "NO-CODEC";
-                codec.setAccessible(true);
-                try {
-                    Object c = codec.invoke(b);
-                    return ((java.util.stream.Stream<?>) keys.invoke(c, json)).map(String::valueOf).sorted().collect(java.util.stream.Collectors.joining(","));
+                    Object material = armor.getMethod("getMaterial").invoke(item);   // 1.20.1 은 Holder 가 아니라 ArmorMaterials 값
+                    Class<?> materials = Class.forName("net.minecraft.world.item.ArmorMaterial", true, LOADER);
+                    return materials.getMethod("getName").invoke(material) + " " + armor.getMethod("getType").invoke(item);
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
                 }
@@ -461,13 +431,15 @@ public final class ShimBlockProbe {
             fields.add(f);
         }
         fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
-        java.lang.reflect.Method getProps = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getMethod("properties");
+        // 1.20.1 은 접근 메서드가 없다 — 플러그인의 필드 읽기가 바뀌어 부르는 리다이렉트를 그대로 부른다
+        java.lang.reflect.Method getProps = Class.forName("org.domi.furnace.compat.nms.gen.FieldRedirects", true, LOADER)
+                .getMethod("get$BlockBehaviour$properties", Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER));
         StringBuilder out = new StringBuilder();
         for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
                 Object p;
                 try {
-                    p = getProps.invoke(b);
+                    p = getProps.invoke(null, b);
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
                 }
@@ -558,27 +530,28 @@ public final class ShimBlockProbe {
         Class<?> cauldron = Class.forName("net.minecraft.world.level.block.LayeredCauldronBlock", true, LOADER);
         Class<?> pot = Class.forName("net.minecraft.world.level.block.FlowerPotBlock", true, LOADER);
         Class<?> infested = Class.forName("net.minecraft.world.level.block.InfestedBlock", true, LOADER);
-        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffects");
+        // 1.20.1 은 효과 하나와 시간
+        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffect"), stewTicks = flower.getMethod("getEffectDuration");
+        Object effectRegistry = Class.forName("net.minecraft.core.registries.BuiltInRegistries", true, LOADER).getField("MOB_EFFECT").get(null);
+        java.lang.reflect.Method effectKey = Class.forName("net.minecraft.core.Registry", true, LOADER).getMethod("getKey", Object.class);
         java.lang.reflect.Method compatible = infested.getMethod("isCompatibleHostBlock", BlockState.class);
         java.lang.reflect.Method infestedOf = infested.getMethod("infestedStateByHost", BlockState.class);
         for (Object o : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             Block b = (Block) o;
             String key = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b));
-            if (flower.isInstance(b)) out.append(key).append("\tstew=").append(cell(() -> {
-                StringBuilder s = new StringBuilder();
-                Object effects = stew.invoke(b);
-                for (Object e : (java.util.List<?>) effects.getClass().getMethod("effects").invoke(effects)) {
-                    Object holder = e.getClass().getMethod("effect").invoke(e);
-                    s.append(holder.getClass().getMethod("unwrapKey").invoke(holder)).append('*').append(e.getClass().getMethod("duration").invoke(e)).append(' ');
-                }
-                return s;
-            })).append('\n');
+            if (flower.isInstance(b)) out.append(key).append("\tstew=").append(cell(() -> effectKey.invoke(effectRegistry, stew.invoke(b)) + "*" + stewTicks.invoke(b))).append('\n');
             if (xp.isInstance(b)) out.append(key).append("\txp=").append(cell(() -> {
                 Object p = ctorField(b, xp, "xpRange", "xpRange");
                 return p.getClass().getSimpleName() + "[" + p.getClass().getMethod("getMinValue").invoke(p) + ".." + p.getClass().getMethod("getMaxValue").invoke(p) + "]";
             })).append('\n');
             if (piston.isInstance(b)) out.append(key).append("\tsticky=").append(cell(() -> ctorField(b, piston, "isSticky", "pistonSticky"))).append('\n');
-            if (cauldron.isInstance(b)) out.append(key).append("\tprecipitation=").append(cell(() -> ((Enum<?>) ctorField(b, cauldron, "precipitationType", "precipitation")).name())).append('\n');
+            if (cauldron.isInstance(b)) out.append(key).append("\tfills=").append(cell(() -> {
+                @SuppressWarnings("unchecked")
+                var fill = (java.util.function.Predicate<Object>) ctorField(b, cauldron, "fillPredicate", "precipitation");
+                StringBuilder s = new StringBuilder();
+                for (Object kind : Class.forName("net.minecraft.world.level.biome.Biome$Precipitation", true, LOADER).getEnumConstants()) if (fill.test(kind)) s.append(((Enum<?>) kind).name());
+                return s;
+            })).append('\n');
             BlockState st = b.defaultBlockState();
             out.append(key).append("\tinfested=").append(cell(() -> {
                 try {
@@ -624,7 +597,7 @@ public final class ShimBlockProbe {
         Object empty = Class.forName("net.minecraft.world.level.EmptyBlockGetter", true, LOADER).getField("INSTANCE").get(null);
         Class<?> base = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase", true, LOADER);
         Class<?> getter = Class.forName("net.minecraft.world.level.BlockGetter", true, LOADER);
-        java.lang.reflect.Method[] plain = {base.getMethod("hasLargeCollisionShape"), base.getMethod("instrument"), base.getMethod("shouldSpawnTerrainParticles")};
+        java.lang.reflect.Method[] plain = {base.getMethod("hasLargeCollisionShape"), base.getMethod("instrument"), base.getMethod("shouldSpawnParticlesOnBreak")};
         java.lang.reflect.Method[] atOrigin = {base.getMethod("isSuffocating", getter, BlockPos.class), base.getMethod("isViewBlocking", getter, BlockPos.class),
             base.getMethod("emissiveRendering", getter, BlockPos.class)};
         StringBuilder out = new StringBuilder();
@@ -652,7 +625,6 @@ public final class ShimBlockProbe {
      */
     public static String entityTypes() throws Exception {
         Class<?> type = Class.forName("net.minecraft.world.entity.EntityType", true, LOADER);
-        Class<?> kindType = Class.forName("net.minecraft.world.entity.EntityAttachment", true, LOADER);
         Object vanillaSet = Class.forName("net.minecraft.world.flag.FeatureFlags", true, LOADER).getField("VANILLA_SET").get(null);
         String[] blocks = {"wither_rose", "powder_snow", "sweet_berry_bush", "cactus", "fire", "magma_block", "lava", "stone"};
         StringBuilder out = new StringBuilder();
@@ -662,19 +634,14 @@ public final class ShimBlockProbe {
                     Object d = type.getMethod("getDimensions").invoke(t);
                     Class<?> dc = d.getClass();
                     StringBuilder s = new StringBuilder();
-                    for (String m : new String[] {"width", "height", "eyeHeight", "fixed"}) s.append(dc.getMethod(m).invoke(d)).append(' ');
-                    s.append(type.getMethod("getWidth").invoke(t)).append(' ').append(type.getMethod("getHeight").invoke(t)).append(" att");
-                    Object att = dc.getMethod("attachments").invoke(d);
-                    java.lang.reflect.Method get = att.getClass().getMethod("getNullable", kindType, int.class, float.class);
-                    for (Object k : kindType.getEnumConstants()) {
-                        for (int i = 0; i < 4; i++) s.append(' ').append(get.invoke(att, k, i, 0f)).append(get.invoke(att, k, i, 90f));
-                    }
+                    for (String f : new String[] {"width", "height", "fixed"}) s.append(dc.getField(f).get(d)).append(' ');   // 1.20.1 은 눈높이·붙는 자리가 없다
+                    s.append(type.getMethod("getWidth").invoke(t)).append(' ').append(type.getMethod("getHeight").invoke(t));
                     s.append(" track ").append(type.getMethod("clientTrackingRange").invoke(t)).append(' ').append(type.getMethod("updateInterval").invoke(t));
-                    s.append(" spawn ").append(type.getMethod("getSpawnAABB", double.class, double.class, double.class).invoke(t, 1.5, 2.0, -3.25));
+                    s.append(" spawn ").append(type.getMethod("getAABB", double.class, double.class, double.class).invoke(t, 1.5, 2.0, -3.25));
                     s.append(" danger");
                     java.lang.reflect.Method danger = type.getMethod("isBlockDangerous", BlockState.class);
                     for (String b : blocks) {
-                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(b)).defaultBlockState();
+                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new ResourceLocation(b)).defaultBlockState();
                         s.append(' ').append(cell(() -> danger.invoke(t, st)));
                     }
                     s.append(' ').append(type.getMethod("getDescriptionId").invoke(t)).append(' ').append(type.getMethod("toShortString").invoke(t));
@@ -682,7 +649,7 @@ public final class ShimBlockProbe {
                     Object contents = desc.getClass().getMethod("getContents").invoke(desc);
                     s.append(' ').append(contents.getClass().getMethod("getKey").invoke(contents));
                     Object loot = type.getMethod("getDefaultLootTable").invoke(t);
-                    s.append(' ').append(loot.getClass().getMethod("location").invoke(loot));
+                    s.append(' ').append(loot);   // 1.20.1 은 ResourceLocation 그대로
                     return s.append(' ').append(type.getMethod("requiredFeatures").invoke(t).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
@@ -771,7 +738,7 @@ public final class ShimBlockProbe {
     }
 
     static Block block(String key) {
-        Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(key));
+        Block b = BuiltInRegistries.BLOCK.get(new ResourceLocation(key));
         if (b == null || !BuiltInRegistries.BLOCK.getKey(b).toString().equals(key)) throw new IllegalArgumentException("no block " + key);
         return b;
     }

@@ -163,12 +163,12 @@ class FeatureSpillParityTest {
     /**
      * (2,0): tree-overlap-residual task round2에서 root cause 확정 — origin(3,0)의 trees_birch_and_oak
      * count-loop 후보(world 58,72,1)에서 SurfaceWaterDepthFilterPlacement가 OCEAN_FLOOR와 WORLD_SURFACE를
-     * 동일한 값(둘 다 71)으로 오판해 통과시켰다. 원인은 `ChunkColumn.isOceanFloorBlock`이 short_grass/fern/
+     * 동일한 값(둘 다 71)으로 오판해 통과시켰다. 원인은 `ChunkColumn.isOceanFloorBlock`이 grass/fern/
      * dead_bush 같은 non-motion-blocking 지상 식물을 "바닥"으로 잘못 세는 것 — vanilla OCEAN_FLOOR 술어
      * (BlockBehaviour::blocksMotion)는 이들을 바닥에서 제외하므로, 이웃 origin(3,-1)의 patch_grass_forest가
-     * 심은 short_grass(y=71) 위에서 vanilla는 diff=1(>max_water_depth=0)로 이 후보를 스킵하지만 Furnace는
+     * 심은 grass(y=71) 위에서 vanilla는 diff=1(>max_water_depth=0)로 이 후보를 스킵하지만 Furnace는
      * diff=0으로 통과시켜 RNG 소비 순서가 call27부터 어긋났다(FURNACE nextFloat vs ORACLE nextInt(16)).
-     * `isOceanFloorBlock`에 short_grass/fern/dead_bush 제외를 추가해 0 mismatch(exact) 도달.
+     * `isOceanFloorBlock`에 grass/fern/dead_bush 제외를 추가해 0 mismatch(exact) 도달.
      */
     // mca-groundtruth-migration(2026-08-17): 위 root cause 확정은 oracle fixture 기준. 실서버 .mca 기준
     // 재측정 409 mismatch — 원인 미조사(backlog), 상한만 실측치로 고정.
@@ -208,9 +208,9 @@ class FeatureSpillParityTest {
      * `would_survive` predicate가 없다 — 생존 판정은 feature 자신의 책임).
      *
      * 수정: `SimpleBlockFeature`에 mushroom 전용 3번째 생성자 인자(`mushroomGrowGround`, nullable)를 추가해
-     * `mushroomGrowGround.contains(below) || (!view.isOpenToSky(x,y,z) && validGround.contains(below))`로
+     * `mushroomGrowGround.contains(below) || (!view.brightWhileGenerating(x,y,z) && validGround.contains(below))`로
      * 분기(mushroom이 아닌 다른 simple_block feature는 기존 2-인자 경로 그대로 — 회귀 없음).
-     * `isOpenToSky`는 정밀 스카이라이트 계산 대신, carve 완료 시 얼어붙는 `getWorldSurfaceWgY`보다 pos가
+     * `brightWhileGenerating`는 정밀 스카이라이트 계산 대신, carve 완료 시 얼어붙는 `getWorldSurfaceWgY`보다 pos가
      * 높으면 완전 개방(skylight=15)으로 근사한다(라이브 MOTION_BLOCKING을 썼다면 같은 patch 안에서 먼저 놓인
      * mushroom 자신이 "지면"으로 잡혀 다음 시도를 오염시키는 자기간섭이 생겨 16→7까지만 줄었었다 — WG는
      * decoration 이전에 얼어붙어 이 자기간섭이 없다).
@@ -235,13 +235,11 @@ class FeatureSpillParityTest {
      */
     // carver-seed-offset task(2026-08-16): carver +i3 오프셋 수정으로 111 mismatch 회귀 — 사유는
     // spill_seed51532_96_2_megaJungle 주석 참조.
-    // mca-groundtruth-migration(2026-08-18): 정답지를 실서버 .mca로 교체 — 89 mismatch(oracle 기준 111보다
-    // 오히려 작음). 상한을 실측치로 조임.
     @Test void spill_seed51532_17_m14_cherryGrove() throws Exception {
-        // 2026-12-24: 남은 차이는 모두 장식 순서였다 — 바닐라를 여러 순서로 돌려 이 정답지와 0칸 차이인 순서를 찾았고, 그 순서로 장식하면
-        // Furnace 도 0칸이다(순서가 다른 바닐라끼리는 142~383칸 다르다). context-notes/2026-12-24-worldgen-order-compare.md
-        assertSpillParity(51532L, 17, -14, 0, 15, -14, 15, -13, 15, -12, 16, -14, 16, -13, 16, -12, 15, -15, 16, -15, 17, -12, 17, -13, 17, -15, 17, -14,
-            15, -16, 16, -16, 17, -16, 18, -13, 18, -12, 18, -16, 18, -15, 18, -14, 19, -16, 19, -15, 19, -14, 19, -13, 19, -12);
+        // 벚나무 숲은 이웃으로 많이 넘쳐 장식 순서에 따라 수백 칸이 달라진다. 정답은 바닐라 1.20.1 실서버가 저장한 청크이고, 순서는 그때 찍힌 것이다
+        // (tools/parity-audit/deco-order).
+        assertSpillParity(51532L, 17, -14, 0, 19, -14, 18, -14, 18, -15, 19, -15, 20, -15, 20, -14, 18, -13, 19, -13, 20, -13, 17, -13, 17, -14, 17, -15, 17, -16, 19, -16, 18, -16,
+            17, -12, 18, -12, 19, -12, 16, -12, 16, -13, 16, -14, 16, -15, 16, -16, 16, -17, 17, -17, 18, -17, 19, -17);
     }
 
     /** 숲 청크에는 거리를 다시 잴 잎의 예약 틱이 남는다(바닐라 ProtoChunk block_ticks) — 이미 맞는 잎은 빼므로 전부보다 훨씬 적다. */

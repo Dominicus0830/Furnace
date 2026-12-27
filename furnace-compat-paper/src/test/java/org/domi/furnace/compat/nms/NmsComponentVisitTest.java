@@ -11,7 +11,8 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.KeybindContents;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import org.junit.jupiter.api.Test;
@@ -30,8 +31,8 @@ class NmsComponentVisitTest {
 
     @Test
     void contentsAreVanillaObjects() {
-        assertInstanceOf(PlainTextContents.LiteralContents.class, Component.literal("hi").getContents());
-        assertSame(PlainTextContents.EMPTY, Component.empty().getContents());
+        assertInstanceOf(LiteralContents.class, Component.literal("hi").getContents());
+        assertSame(ComponentContents.EMPTY, Component.empty().getContents());
         MutableComponent t = Component.translatableWithFallback("no.such.key", "fb %s", "a");
         TranslatableContents tc = assertInstanceOf(TranslatableContents.class, t.getContents());
         assertEquals("no.such.key", tc.getKey());
@@ -48,7 +49,6 @@ class NmsComponentVisitTest {
         assertEquals("k", c.getString());
         TranslatableContents tc = (TranslatableContents) c.getContents();
         assertEquals(2, tc.getArgs().length);
-        assertSame(PlainTextContents.EMPTY, MutableComponent.create(PlainTextContents.create("")).getContents());
     }
 
     @Test
@@ -88,20 +88,17 @@ class NmsComponentVisitTest {
     }
 
     @Test
-    void containsAndCollapse() {
+    void containsSiblings() {
         MutableComponent root = Component.literal("a").append("b");
         assertTrue(root.contains(root));
         assertTrue(root.contains(Component.literal("b")));
         assertFalse(root.contains(Component.literal("z")));
-        assertEquals("a", Component.literal("a").tryCollapseToString());
-        assertNull(root.tryCollapseToString());
-        assertNull(Component.literal("a").withStyle(ChatFormatting.BOLD).tryCollapseToString());
-        assertNull(Component.translatable("x").tryCollapseToString());
     }
 
     @Test
-    void keybindResolvesToTranslation() {
-        assertEquals("Jump", Component.keybind("key.jump").getString());
+    void keybindAndSelectorShowTheirOwnText() {
+        assertEquals("key.jump", Component.keybind("key.jump").getString(), "서버에는 키 이름표가 없다(KeybindResolver 기본값은 literal)");
+        assertEquals("a@p", Component.literal("a").append(Component.Serializer.fromJson("{\"selector\":\"@p\"}")).getString());
     }
 
     @Test
@@ -116,8 +113,6 @@ class NmsComponentVisitTest {
         StringBuilder raw = new StringBuilder();
         FormattedCharSequence.forward("§ab", net.minecraft.network.chat.Style.EMPTY).accept((p, st, cp) -> { raw.appendCodePoint(cp); return true; });
         assertEquals("§ab", raw.toString());
-        assertEquals(null, Component.translatable("k").tryCollapseToString());
-        assertEquals("x", Component.literal("x").tryCollapseToString());
     }
 
     @Test

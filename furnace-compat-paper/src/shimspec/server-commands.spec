@@ -11,7 +11,6 @@ class net.minecraft.commands.arguments.selector.EntitySelectorParser
 # 시간 인자(2026-12-19): 단위 표만 손 조각(Paper 정적 초기화의 put 은 몸통 복사가 안 옮김)
 class net.minecraft.commands.arguments.TimeArgument
 # 글자 모양 인자(2026-12-19): 읽기는 서버 style 읽개(shim Style 은 Furnace 값) — 손 조각
-class net.minecraft.commands.arguments.StyleArgument
 class net.minecraft.commands.CommandSource
   sendSystemMessage
   acceptsSuccess
@@ -22,6 +21,8 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
+  # CraftBukkit 이 따로 둔 바닐라 명령 관리자(CommandAPI 가 읽는다): Furnace 는 명령 트리가 하나라 getCommands() 와 같은 객체
+  vanillaCommandDispatcher:Lnet/minecraft/commands/Commands; => org.domi.furnace.compat.nms.NmsCommands.vanilla pure
   allowFlight:Z => org.domi.furnace.compat.nms.NmsServerState.allowFlight port write
   isRestarting:Z => org.domi.furnace.compat.nms.NmsServerState.isRestarting pure
   pvp:Z => org.domi.furnace.compat.nms.NmsServerState.pvp port write
@@ -34,7 +35,6 @@ class net.minecraft.server.MinecraftServer
   console:Lorg/bukkit/command/ConsoleCommandSender; => org.domi.furnace.compat.nms.NmsServerFields.console pure
   isDemo:Z => org.domi.furnace.compat.nms.NmsServerFields.isDemo pure
   functionManager:Lnet/minecraft/server/ServerFunctionManager; => org.domi.furnace.compat.nms.NmsFunctions.functionManager pure
-  ticksUntilAutosave:I => org.domi.furnace.compat.nms.NmsServerFields.ticksUntilAutosave pure
   isSaving:Z => org.domi.furnace.compat.nms.NmsServerFields.isSaving pure
   onlineMode:Z => org.domi.furnace.compat.nms.NmsServerState.onlineMode port write
   packRepository:Lnet/minecraft/server/packs/repository/PackRepository; => org.domi.furnace.compat.nms.NmsPackRepository.packRepository pure
@@ -47,37 +47,38 @@ class net.minecraft.server.MinecraftServer
   hasStopped:Z => org.domi.furnace.compat.nms.NmsServerState.hasStopped pure
   stopLock:Ljava/lang/Object; => org.domi.furnace.compat.nms.NmsServerState.stopLock pure
   stopped:Z => org.domi.furnace.compat.nms.NmsServerState.stopped pure
-  tickTimesNanos:[J => org.domi.furnace.compat.nms.NmsServerState.tickTimesNanos pure
-  aggregatedTickTimesNanos:J => org.domi.furnace.compat.nms.NmsServerState.aggregatedTickTimesNanos pure
-  smoothedTickTimeMillis:F => org.domi.furnace.compat.nms.NmsServerState.smoothedTickTimeMillis pure
+  tickTimes:[J => org.domi.furnace.compat.nms.NmsServerState.tickTimesNanos pure
   enforceWhitelist:Z => org.domi.furnace.compat.nms.NmsServerState.enforceWhitelist port write
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
-  nextTickTimeNanos:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTimeNanos pure
+  nextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime port write
+  # 틱을 기다리는 동안 다음 틱까지 남은 때를 정하는 칸(1.20.1 getAverageTickTime·haveTime, 2026-12-26). forceTicks 는 Furnace 틱이 남은 때를 보고 멈추지 않아 받아 두기만 한다
+  averageTickTime:F => org.domi.furnace.compat.nms.NmsServerState.averageTickTime pure
+  delayedTasksMaxNextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure
+  mayHaveDelayedTasks:Z => org.domi.furnace.compat.nms.NmsServerState.mayHaveDelayedTasks pure
+  forceTicks:Z => org.domi.furnace.compat.nms.NmsServerState.forceTicks port write
+  frameTimer:Lnet/minecraft/util/FrameTimer; => org.domi.furnace.compat.nms.NmsServerState.frameTimer pure
+  chatExecutor:Ljava/util/concurrent/ExecutorService; => org.domi.furnace.compat.nms.NmsServerState.chatExecutor pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
   # 플러그인 수요(2026-12-22): 데이터 픽서는 DataFixers.getDataFixer 와 같은 객체, recentTps 는 1·5·15분 TPS 를 담는 늘 같은 배열
   fixerUpper:Lcom/mojang/datafixers/DataFixer; => org.domi.furnace.compat.nms.NmsServerState.fixerUpper pure
   recentTps:[D => org.domi.furnace.compat.nms.NmsServerState.recentTps pure
   commandStorage:Lnet/minecraft/world/level/storage/CommandStorage; => org.domi.furnace.compat.nms.NmsServerState.commandStorage pure
   # 채팅 꾸밈은 Paper 이벤트를 부르는 객체 하나, 측정 기록은 늘 꺼진 기록기(2026-12-22)
-  improvedChatDecorator:Lnet/minecraft/network/chat/ChatDecorator; => org.domi.furnace.compat.nms.NmsServerState.improvedChatDecorator pure
   metricsRecorder:Lnet/minecraft/util/profiling/metrics/profiling/MetricsRecorder; => org.domi.furnace.compat.nms.NmsMetrics.metricsRecorder port write
   # 다시 읽히는 데이터(2026-12-20): 서버 데이터 팩 자원·레시피·발전 과제·함수·명령을 비추는 묶음(NmsServerResources)
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
   # 불러온 월드 표·양조 목록(2026-12-23): 표에 바닐라 addLevel 처럼 이미 있는 월드를 다시 넣는 것만 받는다. 양조 목록은 서버 양조와 이어진 객체 하나(NmsPotionBrewing)
   levels:Ljava/util/Map; => org.domi.furnace.compat.nms.NmsServerState.levels port write
-  potionBrewing:Lnet/minecraft/world/item/alchemy/PotionBrewing; => org.domi.furnace.compat.nms.NmsPotionBrewing.potionBrewing pure
-class net.minecraft.server.ServerInfo
-class net.minecraft.server.ServerTickRateManager
-class net.minecraft.world.TickRateManager
+ref net.minecraft.util.FrameTimer
+  <init>()V
+  logFrameDuration
 class net.minecraft.server.TickTask
 class net.minecraft.server.PlayerAdvancements
 class net.minecraft.server.dedicated.DedicatedPlayerList
 class net.minecraft.server.dedicated.DedicatedServer
   settings:Lnet/minecraft/server/dedicated/DedicatedServerSettings; => org.domi.furnace.compat.nms.NmsDedicatedSettings.settings pure
-  serverLinks:Lnet/minecraft/server/ServerLinks; => org.domi.furnace.compat.nms.NmsServerState.serverLinks pure
   # 글 거르기 서버는 없다(바닐라도 text-filtering-config 가 비었으면 null)
   textFilterClient:Lnet/minecraft/server/network/TextFilterClient; => org.domi.furnace.compat.nms.NmsServerState.textFilterClient pure
-class net.minecraft.server.level.ChunkResult
 class net.minecraft.server.level.FullChunkStatus
   INACCESSIBLE
   FULL
@@ -87,21 +88,23 @@ class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
   wireHandler:Lalternate/current/wire/WireHandler; => org.domi.furnace.compat.nms.NmsLevelFields.wireHandler pure
   structureCheck:Lnet/minecraft/world/level/levelgen/structure/StructureCheck; => org.domi.furnace.compat.nms.NmsLevelFields.structureCheck pure
+  chunkTickMutablePosition:Lnet/minecraft/core/BlockPos$MutableBlockPos; => org.domi.furnace.compat.nms.NmsLevelFields.chunkTickPosition port   # tickChunk 가 쓰는 임시 자리
+  randomTickRandom:Lio/papermc/paper/util/math/ThreadUnsafeRandom; => org.domi.furnace.compat.nms.NmsLevelFields.randomTickRandom port
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
 ref alternate.current.wire.WireHandler
   <init>
-ref net.minecraft.server.level.ChunkTrackingView
 class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  changeDimension -> @hand write
+  changeDimension(Lnet/minecraft/server/level/ServerLevel;Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)Lnet/minecraft/world/entity/Entity; -> @hand write
   seenCredits:Z => org.domi.furnace.compat.nms.NmsServerFields.seenCredits read=any write
+  # 가까운 플레이어 표(PlayerAreaMap)가 한 사람뿐인 칸에 두는 묶음
+  cachedSingleHashSet:Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.single read=any
   # 플러그인이 직접 만든 ServerPlayer(FancyNpcs 등)가 읽고 쓰는 공개 필드(gameProfile 은 Player 의 손 필드)(2026-12-22)
   listName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsPlayerState.listName read=any write
   # ServerPlayer.updateWeather(PlayerList.sendLevelInfo 가 부름)가 읽는 그 플레이어 날씨의 비 세기 — 읽기만
   pluginRainPosition:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPosition read=any write
   pluginRainPositionPrevious:F => org.domi.furnace.compat.nms.NmsPlayerState.pluginRainPositionPrevious read=any write
   # Paper 는 청크 보내기를 moonrise 가 맡아 이 필드를 EMPTY 로만 둔다(쓰는 곳은 플러그인뿐)
-  chunkTrackingView:Lnet/minecraft/server/level/ChunkTrackingView; => client = org.domi.furnace.compat.nms.NmsPlayerState.emptyTrackingView()
   # 플레이어 자체 값(2026-12-22): 서버의 PlayerNamedFields 표
   lastSentHealth => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLastSentHealth read=owner write
   lastSentFood => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLastSentFood read=owner write
@@ -110,21 +113,20 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   newLevel => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerNewLevel read=owner write
   newTotalExp => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerNewTotalExp read=owner write
   keepLevel => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerKeepLevel read=owner write
-  spawnExtraParticlesOnFall => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerSpawnExtraParticlesOnFall read=owner write
   containerCounter => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerContainerCounter read=owner write
   timeOffset => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerTimeOffset read=owner write
   relativeTime => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerRelativeTime read=owner write
   levitationStartTime => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerLevitationStartTime read=owner write
-  lastKnownClientMovement:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.lastKnownClientMovement read=owner write
   levitationStartPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.levitationStartPos read=owner write
   startingToFallPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.startingToFallPosition read=owner write
   enteredLavaOnVehiclePosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredLavaOnVehiclePosition read=owner write
   wardenSpawnTracker:Lnet/minecraft/world/entity/monster/warden/WardenSpawnTracker; => org.domi.furnace.compat.nms.NmsLinkedWardenTracker.of read=any
   isChangingDimension => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerIsChangingDimension read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
-  clientBrandName => org.domi.furnace.compat.nms.NmsEntityServerFields.playerClientBrandName read=any write
   # Paper 는 순찰대를 플레이어마다 세는 설정(기본 꺼짐)일 때만 쓴다. 그 설정이 없어 늘 처음 값이다(12-23)
   patrolSpawnDelay:I => client
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
+  locale:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
+  latency:I => org.domi.furnace.compat.nms.NmsServerFields.playerLatency read=any write
   enteredNetherPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredNetherPosition read=owner write
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write
@@ -142,7 +144,6 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   textFilter:Lnet/minecraft/server/network/TextFilter; => org.domi.furnace.compat.nms.NmsServerFields.playerTextFilter pure
   # 탭 목록에 알리는 세션(2026-12-23 쓰기까지) — 해독에 쓰는 것은 연결 쪽 칸
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsServerFields.playerChatSession port write
-  language:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
   # 발전 과제(2026-12-18): 플레이어마다 하나인 보기 — 달성·취소·보내기는 서버 진행으로, 트리거는 연결 줄(8-server-commands-stats.links)이 서버로
   advancements:Lnet/minecraft/server/PlayerAdvancements; => org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements read=any
   isRealPlayer:Z => org.domi.furnace.compat.nms.NmsPlayerState.isRealPlayer read=any
@@ -166,24 +167,20 @@ class net.minecraft.server.level.ServerPlayerGameMode
   lastSentState:I => org.domi.furnace.compat.nms.NmsGameModes.lastSentState port write
 class net.minecraft.server.level.TicketType
 class net.minecraft.server.level.progress.ChunkProgressListener
-class net.minecraft.server.network.ServerCommonPacketListenerImpl
+# 설정 단계로 되돌린 접속의 처리자(2026-12-23): returnToWorld 만
+class net.minecraft.server.network.ServerConnectionListener
+  # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
+  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
+class net.minecraft.server.network.ServerGamePacketListenerImpl
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
   # 끊김 처리가 끝났는가(2026-12-20): 서버 연결이 닫혀 퇴장 처리가 된 것
   processedDisconnect:Z => org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect read=any
+  clientBrandName:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsEntityServerFields.clientBrandName port write
   # keep-alive(2026-12-20): 서버 연결이 판정에 쓰는 값 그대로(서버 쪽 volatile, 아무 스레드) — 쓰면 다음 보내기·시간 초과 판정에 든다
   keepAliveTime:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveTime port write
   keepAlivePending:Z => org.domi.furnace.compat.nms.NmsServerFields.keepAlivePending port write
   keepAliveChallenge:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveChallenge port write
   # 닫는 중(2026-12-23): close·checkIfClosed·keepConnectionAlive 의 Paper 몸통이 읽고 쓴다
-  closed:Z => org.domi.furnace.compat.nms.NmsServerFields.closed port write
-  closedListenerTime:J => org.domi.furnace.compat.nms.NmsServerFields.closedListenerTime port write
-  latency:I => org.domi.furnace.compat.nms.NmsServerFields.listenerLatency port write
-# 설정 단계로 되돌린 접속의 처리자(2026-12-23): returnToWorld 만
-class net.minecraft.server.network.ServerConfigurationPacketListenerImpl
-class net.minecraft.server.network.ServerConnectionListener
-  # 연결 수신기의 서버(2026-12-23): 서버 객체는 하나
-  server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.connectionListenerServer pure
-class net.minecraft.server.network.ServerGamePacketListenerImpl
   # 채팅 서명(2026-12-23, docs/compat/player-lifecycle-chat-signing-2026-12-23.md): 서버 값을 보는 하위 클래스. 바꾸는 일은 손 몸통(resetPlayerChatState)이 서버에 맡긴다
   chatSession:Lnet/minecraft/network/chat/RemoteChatSession; => org.domi.furnace.compat.nms.NmsChatSigning.session read=any
   signedMessageDecoder:Lnet/minecraft/network/chat/SignedMessageChain$Decoder; => org.domi.furnace.compat.nms.NmsChatSigning.decoder read=any
@@ -207,7 +204,7 @@ class net.minecraft.server.players.PlayerList
   bans:Lnet/minecraft/server/players/UserBanList; => org.domi.furnace.compat.nms.NmsStoredLists.bans pure
   ipBans:Lnet/minecraft/server/players/IpBanList; => org.domi.furnace.compat.nms.NmsStoredLists.ipBans pure
   whitelist:Lnet/minecraft/server/players/UserWhiteList; => org.domi.furnace.compat.nms.NmsStoredLists.whitelist pure
-  allowCommandsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
+  allowCheatsForAllPlayers:Z => org.domi.furnace.compat.nms.NmsStoredLists.allowCommandsForAllPlayers port write
   viewDistance:I => org.domi.furnace.compat.nms.NmsServerState.viewDistance port write
   simulationDistance:I => org.domi.furnace.compat.nms.NmsServerState.simulationDistance port write
   doWhiteList:Z => org.domi.furnace.compat.nms.NmsStoredLists.doWhiteList pure
@@ -215,7 +212,6 @@ class net.minecraft.server.players.PlayerList
   players:Ljava/util/List; => org.domi.furnace.compat.nms.NmsServerFields.playerListPlayers read=any
   # 플레이어 저장 파일(2026-12-22): 접속하지 않은 플레이어를 읽고 고치는 플러그인(InvSee++ 꼴)
   playerIo:Lnet/minecraft/world/level/storage/PlayerDataStorage; => org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo pure
-class net.minecraft.server.level.GenerationChunkHolder
 class net.minecraft.server.level.DistanceManager
   playersPerChunk:Lit/unimi/dsi/fastutil/longs/Long2ObjectMap; => org.domi.furnace.compat.nms.NmsLevelFields.playersPerChunk pure
 class net.minecraft.server.level.ChunkMap$ChunkDistanceManager
@@ -224,15 +220,8 @@ ref net.minecraft.server.level.Ticket
   compareTo(Lnet/minecraft/server/level/Ticket;)I
 ref net.minecraft.server.level.ChunkLevel
   byStatus(Lnet/minecraft/server/level/FullChunkStatus;)I
-  byStatus(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)I
+  byStatus(Lnet/minecraft/world/level/chunk/ChunkStatus;)I
 # 관심 지점 묶음(2026-12-22): 올라온 청크·저장된 청크의 관심 지점을 Paper PoiChunk 로(NmsPoiChunks)
-ref ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk
-  <init>(Lnet/minecraft/server/level/ServerLevel;IIII[Lnet/minecraft/world/entity/ai/village/poi/PoiSection;)V
-  minSection
-  maxSection
-  getSection
-  save
-  parse
 ref net.minecraft.util.SortedArraySet
   create(I)Lnet/minecraft/util/SortedArraySet;
   first
@@ -240,6 +229,7 @@ ref net.minecraft.util.SortedArraySet
   size()I
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
+  playerMobDistanceMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobDistance read=any
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand
 class net.minecraft.server.level.ChunkHolder$PlayerProvider
@@ -256,22 +246,10 @@ class net.minecraft.commands.CommandSourceStack
   entity:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.stackEntity read=any
   rotation:Lnet/minecraft/world/phys/Vec2; => org.domi.furnace.compat.nms.NmsServerFields.stackRotation read=any
   displayName:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsServerFields.stackDisplayName read=any
-class net.minecraft.advancements.Advancement
-class net.minecraft.advancements.AdvancementHolder
-class net.minecraft.advancements.AdvancementRewards
-class net.minecraft.advancements.AdvancementRequirements
-class net.minecraft.commands.CommandResultCallback
+ref net.minecraft.advancements.AdvancementRewards
 class net.minecraft.commands.CommandSigningContext
 class net.minecraft.commands.arguments.EntityAnchorArgument
 class net.minecraft.util.TaskChainer
-# 다시 읽히는 레지스트리 손잡이(2026-12-17): MinecraftServer#reloadableRegistries 가 서버 레지스트리 묶음(전리품 층 포함)으로 만든다
-ref net.minecraft.server.ReloadableServerRegistries
-ref net.minecraft.server.ReloadableServerRegistries$Holder
-  <init>
-  get
-  lookup
-  getKeys
-  getLootTable
 # 전용 서버 설정 보기(2026-12-17): DedicatedServer.settings 를 읽는 Paper 몸통(getProperties·isSpawningMonsters 등 31개)이 살도록, 지금
 # server.properties 값으로 만든 Paper DedicatedServerProperties 를 쥔 DedicatedServerSettings 를 돌려준다(NmsDedicatedSettings).
 ref net.minecraft.server.dedicated.Settings
@@ -289,16 +267,14 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
-# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 로그인 단계 플레이어의 transferCookieConnection 이 쓴다
+# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 접속이 로그인 단계에 들어설 때 Connection 이 쓴다
 class net.minecraft.server.network.ServerLoginPacketListenerImpl
   <init> -> @hand
-  authenticatedProfile = @hand
+  gameProfile = @hand
   connection = @hand
   # 로그인 인사를 가로채는 플러그인(Floodgate)이 자기 프로필로 로그인을 잇는다(2026-12-24)
   disconnect(Lnet/minecraft/network/chat/Component;)V -> @hand pure
   disconnect(Ljava/lang/String;)V -> @hand pure
-  callPlayerPreLoginEvents -> @hand pure
-  startClientVerification -> @hand pure
 # 서비스 묶음(2026-12-18): MinecraftServer.services 가 세션 서비스·공개키·프로필 저장소·사용자 캐시로 만든다
 # (레코드 틀은 정준 생성자만 — 마지막 칸 Paper 설정 형식은 손 클래스 io.papermc.paper.configuration.PaperConfigurations)
 ref net.minecraft.server.Services
@@ -321,7 +297,7 @@ ref net.minecraft.server.players.SleepStatus
 ref net.minecraft.server.level.PlayerMap
   <init>
   addPlayer
-  getAllPlayers
+  getPlayers
   ignored
 # PackResources#getMetadataSection 의 인자(2026-12-23)
 ref net.minecraft.server.packs.metadata.MetadataSectionSerializer

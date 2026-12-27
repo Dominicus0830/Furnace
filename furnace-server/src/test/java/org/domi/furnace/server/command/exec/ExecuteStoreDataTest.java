@@ -138,8 +138,8 @@ class ExecuteStoreDataTest {
         run("setblock 5 -60 5 minecraft:chest");
         run("item replace block 5 -60 5 container.0 with minecraft:stone 3");
         // 지연 결과(엔티티 region) → 콜백(블록 region) 두 번 왕복. 컨텍스트가 두 번째도 기다려야 다음 줄이 새 값을 본다.
-        run("execute store result block 5 -60 5 Items[0].count int 1 run data get entity @e[type=cow,limit=1] Health");
-        assertEquals(new CommandResult(true, 10, 1), run("data get block 5 -60 5 Items[0].count"));
+        run("execute store result block 5 -60 5 Items[0].Count int 1 run data get entity @e[type=cow,limit=1] Health");
+        assertEquals(new CommandResult(true, 10, 1), run("data get block 5 -60 5 Items[0].Count"));
         assertEquals(10, chestCount(5, -60, 5, 0));
     }
 
@@ -149,9 +149,9 @@ class ExecuteStoreDataTest {
     void blockStoresIntoBlockEntityNbt() {
         run("setblock 5 -60 5 minecraft:chest");
         run("item replace block 5 -60 5 container.0 with minecraft:stone 3");
-        assertEquals(1, run("execute store result block 5 -60 5 Items[0].count int 1 run scoreboard players get #src o").callbacks());
+        assertEquals(1, run("execute store result block 5 -60 5 Items[0].Count int 1 run scoreboard players get #src o").callbacks());
         assertEquals(7, chestCount(5, -60, 5, 0));
-        run("execute store success block 5 -60 5 Items[0].count int 5 run scoreboard players get #src o");
+        run("execute store success block 5 -60 5 Items[0].Count int 5 run scoreboard players get #src o");
         assertEquals(5, chestCount(5, -60, 5, 0), "success(1) × 5");
         // short 타입: 스포너 Delay
         run("setblock 7 -60 7 minecraft:spawner");
@@ -175,7 +175,7 @@ class ExecuteStoreDataTest {
     void blockEntityGoneBeforeTheCallbackIsSwallowedSilently() {
         run("setblock 5 -60 5 minecraft:chest");
         // run 이 상자를 없앤다 → 콜백은 블록 엔티티를 못 찾고(commands.data.block.invalid) 바닐라처럼 조용히 삼킨다
-        CommandResult r = run("execute store result block 5 -60 5 Items[0].count int 1 run setblock 5 -60 5 minecraft:stone");
+        CommandResult r = run("execute store result block 5 -60 5 Items[0].Count int 1 run setblock 5 -60 5 minecraft:stone");
         assertEquals(1, r.callbacks());
         assertTrue(r.success());
         assertTrue(messages.stream().noneMatch(m -> m.contains("block entity") || m.contains("unexpected")), messages.toString());

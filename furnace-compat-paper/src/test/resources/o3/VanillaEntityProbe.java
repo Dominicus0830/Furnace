@@ -74,7 +74,7 @@ public final class VanillaEntityProbe {
         for (Object item : itemsById(e.getEntityData())) {
             var acc = (EntityDataAccessor<?>) field(item, "accessor");
             Object v = field(item, "value");
-            var ser = acc.serializer();
+            var ser = acc.getSerializer();
             String k = ser == net.minecraft.network.syncher.EntityDataSerializers.ITEM_STACK ? "item"
                     : ser == net.minecraft.network.syncher.EntityDataSerializers.BLOCK_STATE ? "block"
                     : ser == net.minecraft.network.syncher.EntityDataSerializers.BLOCK_POS ? "pos"
@@ -84,7 +84,7 @@ public final class VanillaEntityProbe {
                     : v instanceof Byte ? "byte" : v instanceof Integer ? "int" : v instanceof Float ? "float" : v instanceof Boolean ? "boolean"
                     : v instanceof Enum<?> en ? "enum:" + en.getDeclaringClass().getName() + ":" + en.getDeclaringClass().getEnumConstants().length : "-";
             if (sb.length() > 0) sb.append(',');
-            sb.append(acc.id()).append(':').append(k);
+            sb.append(acc.getId()).append(':').append(k);
         }
         return sb.toString();
     }
@@ -167,11 +167,11 @@ public final class VanillaEntityProbe {
         switch (k) {
             case "item": {
                 int star = v.lastIndexOf('*');
-                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
+                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(v.substring(0, star))),
                         Integer.parseInt(v.substring(star + 1)));
             }
             case "block":
-                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation(v)).defaultBlockState();
             case "pos": {
                 String[] p = v.split(",");
                 return new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
@@ -272,7 +272,10 @@ public final class VanillaEntityProbe {
     static Object[] itemsById(SynchedEntityData d) throws Exception {
         Field f = SynchedEntityData.class.getDeclaredField("itemsById");
         f.setAccessible(true);
-        return (Object[]) f.get(d);
+        var map = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) f.get(d);   // 1.20.1 은 번호 → 칸 표
+        Object[] out = new Object[map.size()];
+        for (int i = 0; i < out.length; i++) out[i] = map.get(i);
+        return out;
     }
 
     static Object field(Object o, String name) throws Exception {
@@ -292,9 +295,11 @@ public final class VanillaEntityProbe {
     static RegistryAccess registryAccess() {
         var lookup = VanillaRegistries.createLookup();
         Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
-        lookup.listRegistries().forEach(k -> {
-            ResourceKey key = (ResourceKey) k;
-            if (BuiltInRegistries.REGISTRY.containsKey(key.location())) return;
+        var loaded = new ArrayList<net.minecraft.resources.RegistryDataLoader.RegistryData<?>>(net.minecraft.resources.RegistryDataLoader.WORLDGEN_REGISTRIES);
+        loaded.addAll(net.minecraft.resources.RegistryDataLoader.DIMENSION_REGISTRIES);
+        loaded.forEach(reg -> {
+            ResourceKey key = reg.key();
+            if (lookup.lookup(key).isEmpty()) return;   // 빈 데이터 팩 레지스트리(차원 등)
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);
             MappedRegistry r = new MappedRegistry(key, com.mojang.serialization.Lifecycle.stable());
             ((java.util.stream.Stream<?>) rl.listElements())
@@ -303,7 +308,7 @@ public final class VanillaEntityProbe {
             data.put(key, r.freeze());
         });
         List<Registry<?>> all = new ArrayList<>(data.values());
-        for (Registry<?> r : BuiltInRegistries.REGISTRY) if (!data.containsKey(r.key())) all.add(r);
+        for (Registry<?> r : (Iterable<Registry<?>>) (Iterable<?>) BuiltInRegistries.REGISTRY) if (!data.containsKey(r.key())) all.add(r);
         return new RegistryAccess.ImmutableRegistryAccess(all).freeze();
     }
 

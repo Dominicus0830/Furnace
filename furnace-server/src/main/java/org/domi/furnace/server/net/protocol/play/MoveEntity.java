@@ -1,4 +1,4 @@
-// S→C 엔티티 상대 이동(ClientboundMoveEntityPacket.Pos 0x2E·PosRot 0x2F·Rot 0x30): 위치 델타는 1/4096 블록 short,
+// S→C 엔티티 상대 이동(ClientboundMoveEntityPacket.Pos 0x2B·PosRot 0x2C·Rot 0x2D): 위치 델타는 1/4096 블록 short,
 // 각은 추적기가 계산한 1/256 바퀴 byte 그대로.
 package org.domi.furnace.server.net.protocol.play;
 

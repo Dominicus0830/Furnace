@@ -126,7 +126,7 @@ public class SimpleServicesManager implements ServicesManager {
 
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public <T> Collection<RegisteredServiceProvider<T>> getRegistrations(Class<T> service) {
+    public <T> List<RegisteredServiceProvider<T>> getRegistrations(Class<T> service) {
         synchronized (providers) {
             List<RegisteredServiceProvider<?>> list = providers.get(service);
             if (list == null) return Collections.emptyList();
@@ -135,7 +135,7 @@ public class SimpleServicesManager implements ServicesManager {
     }
 
     @Override
-    public Collection<Class<?>> getKnownServices() {
+    public java.util.Set<Class<?>> getKnownServices() {
         synchronized (providers) {
             return Collections.unmodifiableSet(new HashSet<>(providers.keySet()));
         }

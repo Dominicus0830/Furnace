@@ -16,17 +16,6 @@ import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.ConnectionState;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.PacketIds;
-import org.domi.furnace.server.net.protocol.configuration.BrandPayload;
-import org.domi.furnace.server.net.protocol.configuration.ConfigDisconnect;
-import org.domi.furnace.server.net.protocol.configuration.ConfigTransfer;
-import org.domi.furnace.server.net.protocol.configuration.CookieRequest;
-import org.domi.furnace.server.net.protocol.configuration.ResourcePackPop;
-import org.domi.furnace.server.net.protocol.configuration.StoreCookie;
-import org.domi.furnace.server.net.protocol.configuration.FeatureFlags;
-import org.domi.furnace.server.net.protocol.configuration.UpdateTags;
-import org.domi.furnace.server.net.protocol.configuration.FinishConfiguration;
-import org.domi.furnace.server.net.protocol.configuration.KnownPacksClientbound;
-import org.domi.furnace.server.net.protocol.configuration.RegistryData;
 import org.domi.furnace.server.net.protocol.handshake.Handshake;
 import org.domi.furnace.server.net.protocol.play.BlockChangedAck;
 import org.domi.furnace.server.net.protocol.play.ContainerClose;
@@ -45,8 +34,7 @@ import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.net.protocol.login.LoginStart;
 import org.domi.furnace.server.net.protocol.login.LoginSuccess;
 import org.domi.furnace.server.net.protocol.login.SetCompression;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchFinished;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchStart;
+import org.domi.furnace.server.net.protocol.play.CustomPayloadPacket;
 import org.domi.furnace.server.net.protocol.play.GameEvent;
 import org.domi.furnace.server.net.protocol.play.KeepAliveClientbound;
 import org.domi.furnace.server.net.protocol.play.LevelChunkWithLight;
@@ -57,7 +45,10 @@ import org.domi.furnace.server.net.protocol.play.PlayerAbilities;
 import org.domi.furnace.server.net.protocol.play.SetExperience;
 import org.domi.furnace.server.net.protocol.play.SetHealth;
 import org.domi.furnace.server.net.protocol.play.SetHeldSlot;
+import org.domi.furnace.server.net.protocol.play.ServerResourcePack;
 import org.domi.furnace.server.net.protocol.play.SetTime;
+import org.domi.furnace.server.net.protocol.play.UpdateEnabledFeatures;
+import org.domi.furnace.server.net.protocol.play.UpdateTags;
 import org.domi.furnace.server.net.protocol.play.LoginPlay;
 import org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition;
 import org.domi.furnace.server.net.protocol.play.SyncPlayerPosition;
@@ -84,7 +75,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static final Logger log = LoggerFactory.getLogger(ConnectionHandler.class);
     /**
      * 클라이언트에 보내는 동기 레지스트리 — 서버가 시작 때 만든 세트(플러그인 바이옴·차원 타입, 데이터 팩·플러그인 변종·마법부여 포함).
-     * 서버 없이 돌면 지금 걸린 세트(없으면 내장 1.21.1 목록).
+     * 서버 없이 돌면 지금 걸린 세트(없으면 내장 목록).
      */
     private RegistrySet registries() {
         var core = login != null ? login.core : null;
@@ -113,9 +104,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private volatile ConnectionState state = ConnectionState.HANDSHAKE;   // volatile: 플러그인 PlayerConnection.phase() 가 다른 스레드에서 읽는다
     /** 플러그인이 보는 이 연결(접속 단계 이벤트·Player.connection() 이 같은 객체). */
-    private ConnectionInfo info = new ConnectionInfo(this);   // 설정 단계로 되돌리면 새 처리기가 같은 객체를 넘겨받는다
-    private boolean configureEventFired;    // AsyncPlayerConfigureEvent 는 처음 구성 때 한 번
-    private volatile boolean awaitingConfigure;   // 플러그인 구성 이벤트가 끝나기를 기다리는 중(구성 keep-alive 를 보낸다)
+    private final ConnectionInfo info = new ConnectionInfo(this);
     private static final int PROTOCOL_VERSION = GameVersion.PROTOCOL;
     private static final String VERSION_NAME = GameVersion.MINECRAFT;
     // 패킷 속도 제한(Paper packet-limiter 대응): 단계마다 토큰 버킷(기본 버스트 400개, 초당 200개 회복, ConnectionLimits). 초과 시 킥.
@@ -136,9 +125,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
     // 이동 예산: 버스트 400블록, 초당 400블록 회복(합법적 최고 속도 약 100~200블록/초의 2배 이상). 초과 이동은 보정 텔레포트.
     private final TokenBucket moveBucket = new TokenBucket(400, 400);
-    private boolean loginSuccessSent;       // Login Start 처리 후에만 Login Acknowledged 수락
-    // 바닐라 ServerLoginPacketListenerImpl.State: HELLO → KEY → AUTHENTICATING → (검사) → PROTOCOL_SWITCHING
-    private enum LoginPhase { HELLO, KEY, AUTHENTICATING, VERIFYING, WAITING_FOR_COOKIES, PROTOCOL_SWITCHING, ACCEPTED }
+    // 바닐라 ServerLoginPacketListenerImpl.State: HELLO → KEY → AUTHENTICATING → (검사) → ACCEPTED
+    private enum LoginPhase { HELLO, KEY, AUTHENTICATING, VERIFYING, ACCEPTED }
     private LoginPhase loginPhase = LoginPhase.HELLO;
     private final byte[] verifyToken = java.nio.ByteBuffer.allocate(4).putInt(new java.security.SecureRandom().nextInt()).array();
     private boolean statusHandled;
@@ -155,11 +143,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private final java.util.Map<Integer, java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>>> loginQueries = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile java.net.InetSocketAddress forwardedAddress;   // Velocity·BungeeCord 포워딩으로 받은 실제 주소
     private org.domi.furnace.server.net.auth.BungeeForwarding.Forwarded bungeeForwarded;   // BungeeCord 핸드셰이크에서 꺼낸 UUID·속성          // 상태 요청은 연결당 1회(바닐라 ServerStatusPacketListenerImpl)
-    private boolean transferred;            // 전송(intent 3)으로 들어온 연결
     private java.util.List<org.domi.furnace.server.players.GameProfile.Property> profileProperties = java.util.List.of();
-    private boolean knownPacksHandled;      // Known Packs 응답은 연결당 1회(레지스트리 재전송 증폭 방지)
-    private boolean finishConfigSent;       // FinishConfiguration을 보낸 뒤에만 PLAY 진입 수락
-    // D-14: ack 뒤 PlayerData.load 를 플레이어 데이터 실행기(world.playerIo)에서 읽는 동안 도착한 play 패킷(id, 남은 본문). 이벤트루프 전용.
+    // D-14: 로그인 성공 뒤 PlayerData.load 를 플레이어 데이터 실행기(world.playerIo)에서 읽는 동안 도착한 play 패킷(id, 남은 본문). 이벤트루프 전용.
     // 읽기가 끝나면 onEnterPlay 직후 도착 순서대로 처리한다 — 동기 읽기 때와 같은 처리 순서.
     private java.util.ArrayDeque<Object[]> pendingPlayFrames;
     private String playerName;
@@ -211,26 +196,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.compressionThreshold = compressionThreshold;
         this.scheduler = scheduler;
         this.world = world;
-        this.homeWorld = world;
         this.idAllocator = idAllocator;
     }
-
-    // ------------------------------------------------------------------ 설정 단계로 되돌리기(Paper switchToConfig)
-    // 옛 처리기는 퇴장까지 하고 StartConfiguration 을 보낸다. 확인이 오면 같은 통로에 새 처리기를 달고 물러난다(접속 한 번을 가정한 값이 많아
-    // 되감지 않는다). 새 처리기는 {@link #returnToWorld} 까지 설정 단계에 머문다.
-
-    /** 새 접속이 처음 서는 월드({@link #world} 는 차원을 옮기면 바뀐다). */
-    private final World homeWorld;
-    /** 설정 단계로 되돌리는 중(옛 처리기) — 받은 play 패킷은 확인 말고 버리고 타이머는 멈춘다. */
-    private volatile boolean switching;
-    /** StartConfiguration 을 보냈다(이벤트 루프) — 확인을 받고, play 패킷은 더 쓰지 않는다. */
-    private boolean awaitingConfigAck;
-    /** 확인을 받아 설정 단계에 붙들려 있다(새 처리기). */
-    private volatile boolean heldInConfiguration;
-    /** 설정 단계를 거쳐 다시 들어오는 처리기. */
-    private boolean reconfigured;
-    /** 설정 단계에 붙들린 때 알릴 곳(옛 처리기). */
-    private Runnable onHeld;
 
     // ------------------------------------------------------------------ 접속·퇴장을 전역("주") 스레드에 맡기기
     // Paper 는 접속(placeNewPlayer)과 퇴장(removePlayerFromWorld)을 주 스레드에서 하고, 플러그인 처리기는 거기서 블록·엔티티를 동기로 만진다.
@@ -551,17 +518,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void dispatch(ChannelHandlerContext ctx, int packetId, ByteBuf frame) {
-        if (switching) {   // Paper shouldHandleMessage: 설정 확인만 받는다
-            if (awaitingConfigAck && packetId == PacketIds.PLAY_SERVERBOUND_CONFIGURATION_ACKNOWLEDGED) holdInConfiguration(ctx);
-            return;
-        }
         switch (state) {
             case HANDSHAKE -> handleHandshake(ctx, packetId, frame);
             case STATUS -> handleStatus(ctx, packetId, frame);
             case LOGIN -> handleLogin(ctx, packetId, frame);
-            case CONFIGURATION -> handleConfiguration(ctx, packetId, frame);
             case PLAY -> dispatchPlay(ctx, packetId, frame, false);
-            default -> log.debug("미처리 패킷: state={}, id=0x{}", state, Integer.toHexString(packetId));
         }
         if (state != frameLimitState) applyStateLimits(ctx);
     }
@@ -633,8 +594,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 리스너 안에서 넣은 패킷을 그 자리에서 처리하는 깊이 상한(넘으면 예전처럼 줄 끝에). */
     static final int MAX_INLINE_INJECT_DEPTH = 8;
 
-    // 단계별 프레임 상한(1.21.1 기준). 핸드셰이크: id(1) + 프로토콜 VarInt(5) + 주소 문자열(255자 → 최대 765B + 길이 3)
-    // + 포트(2) + 다음 단계 VarInt(5) = 781B. 상태: 요청(id 만)·핑(id + long) = 9B. 로그인·구성은 바닐라가 받는 가장 큰 패킷,
+    // 단계별 프레임 상한. 핸드셰이크: id(1) + 프로토콜 VarInt(5) + 주소 문자열(255자 → 최대 765B + 길이 3)
+    // + 포트(2) + 다음 단계 VarInt(5) = 781B. 상태: 요청(id 만)·핑(id + long) = 9B. 로그인은 바닐라가 받는 가장 큰 패킷,
     // 플레이는 바닐라 21비트 프레임(2 MiB). 값은 ConnectionLimits(connection.<단계>.max-frame-bytes)에서 바꿀 수 있다.
     static final int HANDSHAKE_FRAME_MAX = 1024;
     // BungeeCord 레거시 포워딩을 켜면 주소 칸이 Short.MAX_VALUE 자(최대 3B/자 + 길이 3)까지 늘어난다: 1 + 5 + 98304 + 2 + 5.
@@ -661,7 +622,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         packetBucket = sl.packetsPerSecond() > 0 ? new TokenBucket(sl.packetsBurst(), sl.packetsPerSecond()) : null;
         if (stateDeadline != null) { stateDeadline.cancel(false); stateDeadline = null; }
-        if (sl.timeoutSeconds() > 0 && ctx.channel().isActive() && !heldInConfiguration) {   // 붙들어 둔 연결은 keep-alive 응답(읽기 시간 초과)만 본다
+        if (sl.timeoutSeconds() > 0 && ctx.channel().isActive()) {
             ConnectionState armed = state;
             stateDeadline = ctx.executor().schedule(() -> {
                 // 이미 끊긴 연결(밴·포워딩 거절 등)에 사유를 한 번 더 찍지 않는다
@@ -672,7 +633,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     disconnect(ctx, Text.translatable("multiplayer.disconnect.slow_login"));
                 } else {
                     log.debug("{} 단계 시간 초과({}초), 연결 종료: {}", armed, sl.timeoutSeconds(), loggableAddress(ctx));
-                    kick(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.net.QuitReason.TIMED_OUT);   // 구성·로그인 단계 시한 — Paper 도 이벤트 없이
+                    kick(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.net.QuitReason.TIMED_OUT);   // 단계 시한 — Paper 도 이벤트 없이
                 }
             }, sl.timeoutSeconds(), java.util.concurrent.TimeUnit.SECONDS);
         }
@@ -716,23 +677,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // enable-status=false 면 응답하지 않고 끊는다(Ignoring status request). 상태 조회는 버전과 무관하게 허용.
                 if (!login.enableStatus) closeFlushed(ctx);
             }
-            case 2 -> beginLogin(ctx, hs, false);
-            case 3 -> {
-                state = ConnectionState.LOGIN;
-                if (!login.acceptsTransfers) {
-                    disconnect(ctx, Text.translatable("multiplayer.disconnect.transfers_disabled"));
-                } else {
-                    beginLogin(ctx, hs, true);
-                }
-            }
+            case 2 -> beginLogin(ctx, hs);
             default -> closeFlushed(ctx);
         }
     }
 
-    private void beginLogin(ChannelHandlerContext ctx, Handshake hs, boolean transfer) {
+    private void beginLogin(ChannelHandlerContext ctx, Handshake hs) {
         state = ConnectionState.LOGIN;
-        transferred = transfer;
-        info.transferred = transfer;
         int protocolVersion = hs.protocolVersion();
         if (protocolVersion != PROTOCOL_VERSION) {
             String key = protocolVersion < 754 ? "multiplayer.disconnect.outdated_client" : "multiplayer.disconnect.incompatible";
@@ -811,7 +762,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 } else if (login.onlineMode) {
                     loginPhase = LoginPhase.KEY;
                     loginKeys = login.keyPair;
-                    send(ctx, new EncryptionRequest("", loginKeys.getPublic().getEncoded(), verifyToken, true));
+                    send(ctx, new EncryptionRequest("", loginKeys.getPublic().getEncoded(), verifyToken));
                 } else if (bungeeForwarded != null) {
                     // Spigot initUUID: 이름은 클라이언트가 보낸 것, UUID·속성은 프록시가 알려 준 것.
                     startVerifying(ctx, new org.domi.furnace.server.players.GameProfile(bungeeForwarded.uuid(), playerName,
@@ -822,21 +773,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.LOGIN_SERVERBOUND_KEY -> handleEncryptionResponse(ctx, frame);
             case PacketIds.LOGIN_SERVERBOUND_CUSTOM_QUERY_ANSWER -> handleCustomQueryAnswer(ctx, frame);
-            case PacketIds.LOGIN_SERVERBOUND_COOKIE_RESPONSE -> { // Cookie Response: PlayerAdmitEvent 처리기가 요청한 것만 받는다
-                if (loginPhase != LoginPhase.WAITING_FOR_COOKIES || !handleCookieResponse(ctx, frame)) {
-                    disconnect(ctx, Text.translatable("multiplayer.disconnect.unexpected_query_response"));
-                } else if (pendingCookies.isEmpty() && !closing) {
-                    loginPhase = LoginPhase.VERIFYING;
-                    acceptLogin(ctx, loginProfile);
-                }
-            }
-            case PacketIds.LOGIN_SERVERBOUND_LOGIN_ACKNOWLEDGED -> { // Login Acknowledged
-                if (loginPhase != LoginPhase.PROTOCOL_SWITCHING) { protocolError(ctx, "Unexpected login acknowledgement packet"); return; }
-                loginPhase = LoginPhase.ACCEPTED;
-                state = ConnectionState.CONFIGURATION;
-                if (!anySubscriber(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class)
-                        || !handToMain(ctx, () -> { onEnterConfiguration(ctx); return true; }, t -> { if (t != null) exceptionCaught(ctx, t); })) onEnterConfiguration(ctx);
-            }
             default -> closeFlushed(ctx);
         }
     }
@@ -846,20 +782,39 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static boolean isChatMessageIllegal(String s) { return org.domi.furnace.server.chat.ChatCharacters.isChatMessageIllegal(s); }
 
     /**
-     * 바닐라 tryHandleChat: 금지 문자면 끊고, 채팅을 숨긴 설정이면 알리고, 아니면 이 연결의 채팅 사슬(T-035)에 넣는다.
-     * 넣기(enqueue)는 사슬의 append·appendGlobal 중 하나 — 채팅은 채팅 실행기에서, 명령은 전역 스레드에서 돈다. 한 연결 안의
-     * 채팅·명령·세션 갱신은 도착 순서대로 하나씩 끝난다(Paper: 채팅은 비동기 채팅 스레드, 명령은 주 스레드).
+     * 바닐라 handleChat·handleChatCommand 의 앞부분과 tryHandleChat: 금지 문자면 끊고, 시각이 거꾸로 갔으면 끊고, 본 메시지 확인을 적용하고, 채팅을
+     * 숨긴 설정이면 알리고, 아니면 이 연결의 채팅 사슬(T-035)에 넣는다. 넣기(enqueue)는 사슬의 append·appendGlobal 중 하나 — 채팅은 채팅 실행기에서,
+     * 명령은 전역 스레드에서 돈다. 한 연결 안의 채팅·명령·세션 갱신은 도착 순서대로 하나씩 끝난다(Paper: 채팅은 비동기 채팅 스레드, 명령은 주 스레드).
      */
-    private void tryHandleChat(String message, java.util.function.Predicate<org.domi.furnace.server.chat.ChatChain> enqueue) {
+    private void tryHandleChat(String message, java.time.Instant timeStamp, org.domi.furnace.server.chat.LastSeenMessages.Update update, ChatEnqueue enqueue) {
         Player p = player;
         if (isChatMessageIllegal(message)) {
             kickWithCause(ctx, Text.translatable("multiplayer.disconnect.illegal_characters"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.ILLEGAL_CHARACTERS);
-        } else if (p.chat().visibility() == org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_HIDDEN) {
-            p.send(new org.domi.furnace.server.net.protocol.play.SystemChat(Text.translatable("chat.disabled.options").color(org.domi.furnace.api.text.NamedTextColor.RED), false));
-        } else {
-            p.resetLastActionTime();   // 바닐라 resetLastActionTime — 채팅·명령도 "행동"
-            if (!enqueue.test(p.chat().chain())) chatChainOverflow(p);
+            return;
         }
+        boolean late = !p.chat().updateChatOrder(timeStamp);
+        if (late) {
+            log.warn("{} sent out-of-order chat: '{}'", p.name(), message);
+            if (org.domi.furnace.server.config.OperatorOptions.current().strictChatOrder()) {
+                kickWithCause(ctx, OUT_OF_ORDER_CHAT, org.domi.furnace.api.event.player.PlayerKickEvent.Cause.OUT_OF_ORDER_CHAT);
+                return;
+            }
+        }
+        var lastSeen = unpackAndApplyLastSeen(update);
+        if (p.chat().visibility() == org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_HIDDEN) {
+            p.send(new org.domi.furnace.server.net.protocol.play.SystemChat(Text.translatable("chat.disabled.options").color(org.domi.furnace.api.text.NamedTextColor.RED), false));
+            return;
+        }
+        p.resetLastActionTime();   // 바닐라 resetLastActionTime — 채팅·명령도 "행동"
+        if (lastSeen.isPresent() && !enqueue.test(p.chat().chain(), lastSeen.get(), late)) chatChainOverflow(p);
+    }
+
+    private static final Text OUT_OF_ORDER_CHAT = Text.translatable("multiplayer.disconnect.out_of_order_chat");
+
+    /** late: 시각이 거꾸로 간 메시지다(chat.strict-order=false 일 때만 온다) — 서명 고리는 이어 가되 내용은 버린다. */
+    @FunctionalInterface
+    private interface ChatEnqueue {
+        boolean test(org.domi.furnace.server.chat.ChatChain chain, org.domi.furnace.server.chat.LastSeenMessages lastSeen, boolean late);
     }
 
     /** 넘침 킥을 이미 넘겼다(루프에서만 읽고 쓴다) — 이미 읽힌 뒤 패킷마다 경고·킥 이벤트를 또 내지 않게. */
@@ -899,17 +854,19 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    private void handleMessageDecodeFailure(org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
-        log.warn("Failed to update secure chat state for {}: '{}'", player.name(), e.component().getString());
-        player.sendSystemMessage(Text.empty().append(e.component()).color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+    /** 끊는 실패면 끊을지 정해질 때 끝나는 future — 채팅 사슬이 그때까지 다음 채팅을 풀지 않는다(Paper 도 disconnect 를 기다린다). */
+    private java.util.concurrent.CompletableFuture<?> handleMessageDecodeFailure(org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
+        if (e.shouldDisconnect()) {
+            return kickWithCause(ctx, e.component(), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.UNSIGNED_CHAT);
+        }
+        player.sendSystemMessage(e.component().color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+        return null;
     }
 
-    /** chat.strict-order=false 로 체인에 이어 붙인 순서 어긋난 메시지·명령은 여기서 버린다(알림만 보낸다). */
-    private boolean dropIfOutOfOrder() {
-        if (!player.chat().decoder().consumeOutOfOrder()) return false;
-        handleMessageDecodeFailure(new org.domi.furnace.server.chat.SignedMessageChain.DecodeException(
-                org.domi.furnace.server.chat.SignedMessageChain.DecodeException.OUT_OF_ORDER_CHAT));
-        return true;
+    /** chat.strict-order=false 로 끊지 않은 순서 어긋난 메시지·명령은 여기서 버린다(알림만 보낸다). */
+    private boolean dropIfLate(boolean late) {
+        if (late) player.sendSystemMessage(OUT_OF_ORDER_CHAT.color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+        return late;
     }
 
     private void handleChat(ByteBuf frame) {
@@ -922,20 +879,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.chat.MessageSignature signature =
                 frame.readBoolean() ? org.domi.furnace.server.chat.MessageSignature.read(frame) : null;
         var update = org.domi.furnace.server.chat.LastSeenMessages.Update.read(frame);
-        var lastSeen = unpackAndApplyLastSeen(update);
-        if (lastSeen.isEmpty()) return;
         Runnable spam = detectRateSpam(message);
         // 채팅 실행기 스레드에서: 서명 풀기 → AsyncChatEvent → 방송. 처리기가 막혀도 전역 틱은 멈추지 않는다(T-035).
-        tryHandleChat(message, chain -> chain.appendThen(() -> {
+        tryHandleChat(message, timeStamp, update, (chain, lastSeen, late) -> chain.appendThen(() -> {
             org.domi.furnace.server.chat.PlayerChatMessage msg;
             try {
                 msg = p.chat().decoder().unpack(signature,
-                        new org.domi.furnace.server.chat.SignedMessageBody(message, timeStamp, salt, lastSeen.get()));
+                        new org.domi.furnace.server.chat.SignedMessageBody(message, timeStamp, salt, lastSeen));
             } catch (org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
-                handleMessageDecodeFailure(e);
-                return null;
+                return handleMessageDecodeFailure(e);
             }
-            if (dropIfOutOfOrder()) return null;
+            if (dropIfLate(late)) return null;
             return deliverChat(core, p, msg, message, spam);
         }));
     }
@@ -968,7 +922,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (!queued) chatChainOverflow(p);
         } catch (org.domi.furnace.server.chat.ProfilePublicKey.ValidationException e) {
             log.error("Failed to validate profile key: {}", e.getMessage());
-            kickWithCause(ctx, e.component(), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_PUBLIC_KEY_SIGNATURE);
+            kickWithCause(ctx, e.component(), e.component() == org.domi.furnace.server.chat.ProfilePublicKey.EXPIRED_PROFILE_PUBLIC_KEY
+                    ? org.domi.furnace.api.event.player.PlayerKickEvent.Cause.EXPIRED_PROFILE_PUBLIC_KEY
+                    : org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_PUBLIC_KEY_SIGNATURE);
         }
     }
 
@@ -1027,7 +983,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return null;
     }
 
-    /** chat_command(서명 없음): 바닐라 performUnsignedChatCommand. */
     /**
      * PlayerCommandPreprocessEvent(구독자가 있을 때만): 취소면 null, 아니면 실행할 명령('/' 없이). 바뀐 명령은 서명 없이 실행된다.
      */
@@ -1039,15 +994,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return ev.message().substring(1);
     }
 
-    private void handleChatCommand(String rawCommand) {
-        Player p = player;
-        org.domi.furnace.server.ServerCore core = login.core;
-        if (p == null || core == null) return;
-        Runnable spam = detectRateSpam("/" + rawCommand);
-        tryHandleChat(rawCommand, chain -> chain.appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, rawCommand, spam)));
-    }
-
-    /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다: 이벤트 → 서명 검사 → 실행. 전역 스레드에서 부른다. */
+    /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다(플러그인이 시킨 것 — 서명 없음): 이벤트 → 실행. 전역 스레드에서 부른다. */
     private static void runChatCommand(org.domi.furnace.server.ServerCore core, Player p, String rawCommand, Runnable detectSpam) {
         if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
         log.info("{} issued server command: /{}", p.name(), rawCommand);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
@@ -1057,13 +1004,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return;
         }
         var source = org.domi.furnace.server.command.CommandSource.player(core, p);
-        var parse = core.commands().getDispatcher().parse(command, source);
-        if (core.enforceSecureProfile() && org.domi.furnace.server.command.SignableCommand.hasSignableArguments(parse)) {
-            log.error("Received unsigned command packet from {}, but the command requires signable arguments: {}", p.name(), command);
-            p.sendSystemMessage(Text.translatable("chat.disabled.invalid_command_signature").color(org.domi.furnace.api.text.NamedTextColor.RED), false);
-        } else {
-            core.commands().performCommand(parse, command);
-        }
+        core.commands().performCommand(core.commands().getDispatcher().parse(command, source), command);
         detectSpam.run();
     }
 
@@ -1079,16 +1020,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             String raw = message.substring(1);
             p.chat().chain().appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, raw, noSpam));
         } else if (visibility != org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM) {
-            p.chat().chain().appendThen(() -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam));
+            java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> step =
+                    () -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam);
+            // 퇴장 이벤트 처리기가 부른 채팅은 사슬이 닫힌 뒤에도 나간다(Paper 는 이 길에서 사슬을 쓰지 않는다)
+            if (p.chat().chain().isClosed()) org.domi.furnace.server.chat.ChatChain.executor().execute(step::get);
+            else p.chat().chain().appendThen(step);
         }
     }
 
-    /** chat_command_signed: 바닐라 performSignedChatCommand — 인자 서명을 검증해 서명된 메시지로 명령에 넘긴다. */
-    private void handleSignedChatCommand(ByteBuf frame) {
+    /** chat_command: 바닐라 handleChatCommand·performChatCommand — 인자 서명을 검증해 서명된 메시지로 명령에 넘긴다. */
+    private void handleChatCommand(ByteBuf frame) {
+        String command = Types.readString(frame, limits().commandLength());
         Player p = player;
         org.domi.furnace.server.ServerCore core = login.core;
         if (p == null || core == null) return;
-        String command = Types.readString(frame, limits().commandLength());
         java.time.Instant timeStamp = java.time.Instant.ofEpochMilli(frame.readLong());
         long salt = frame.readLong();
         int n = Types.readVarInt(frame);
@@ -1096,10 +1041,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         java.util.LinkedHashMap<String, org.domi.furnace.server.chat.MessageSignature> sigs = new java.util.LinkedHashMap<>();
         for (int i = 0; i < n; i++) sigs.put(Types.readString(frame, 16), org.domi.furnace.server.chat.MessageSignature.read(frame));
         var update = org.domi.furnace.server.chat.LastSeenMessages.Update.read(frame);
-        var lastSeen = unpackAndApplyLastSeen(update);
-        if (lastSeen.isEmpty()) return;
         Runnable spam = detectRateSpam("/" + command);
-        tryHandleChat(command, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
+        tryHandleChat(command, timeStamp, update, (chain, lastSeen, late) -> chain.appendGlobal(core.scheduler().global(), () -> {
             if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
             log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
             String changed = preprocessCommand(core, p, command);
@@ -1107,12 +1050,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var parse = core.commands().getDispatcher().parse(command, source);
             java.util.Map<String, org.domi.furnace.server.chat.PlayerChatMessage> signed;
             try {
-                signed = collectSignedArguments(command, sigs, org.domi.furnace.server.command.SignableCommand.of(parse), timeStamp, salt, lastSeen.get());
+                signed = collectSignedArguments(sigs, org.domi.furnace.server.command.SignableCommand.of(parse), timeStamp, salt, lastSeen);
             } catch (org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
                 handleMessageDecodeFailure(e);
+                spam.run();
                 return;
             }
-            if (dropIfOutOfOrder()) return;
+            if (dropIfLate(late)) return;
             // 서명 체인은 원문으로 진행했다 — 플러그인이 취소했으면 여기서 끝, 바꿨으면 서명 없이 바뀐 명령을 실행한다.
             if (changed == null) {
                 spam.run();
@@ -1128,38 +1072,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }));
     }
 
+    /** 바닐라 collectSignedArguments: 서버가 본 서명 대상 인자마다 이름이 같은 서명으로 푼다(클라이언트가 더 보낸 이름은 버린다). */
     private java.util.Map<String, org.domi.furnace.server.chat.PlayerChatMessage> collectSignedArguments(
-            String command, java.util.Map<String, org.domi.furnace.server.chat.MessageSignature> sigs,
-            org.domi.furnace.server.command.SignableCommand signable, java.time.Instant timeStamp, long salt,
-            org.domi.furnace.server.chat.LastSeenMessages lastSeen) throws org.domi.furnace.server.chat.SignedMessageChain.DecodeException {
+            java.util.Map<String, org.domi.furnace.server.chat.MessageSignature> sigs, org.domi.furnace.server.command.SignableCommand signable,
+            java.time.Instant timeStamp, long salt, org.domi.furnace.server.chat.LastSeenMessages lastSeen)
+            throws org.domi.furnace.server.chat.SignedMessageChain.DecodeException {
         var decoder = player.chat().decoder();
         java.util.Map<String, org.domi.furnace.server.chat.PlayerChatMessage> out = new java.util.HashMap<>();
-        if (sigs.isEmpty()) {
-            for (var a : signable.arguments()) {
-                out.put(a.name(), decoder.unpack(null, org.domi.furnace.server.chat.SignedMessageBody.unsigned(a.value())));
-            }
-            return out;
+        for (var a : signable.arguments()) {
+            out.put(a.name(), decoder.unpack(sigs.get(a.name()), new org.domi.furnace.server.chat.SignedMessageBody(a.value(), timeStamp, salt, lastSeen)));
         }
-        for (var e : sigs.entrySet()) {
-            var arg = signable.get(e.getKey());
-            if (arg == null) {
-                decoder.setChainBroken();
-                throw signedCommandMismatch(command, sigs, signable);
-            }
-            out.put(arg.name(), decoder.unpack(e.getValue(),
-                    new org.domi.furnace.server.chat.SignedMessageBody(arg.value(), timeStamp, salt, lastSeen)));
-        }
-        for (var a : signable.arguments()) if (!out.containsKey(a.name())) throw signedCommandMismatch(command, sigs, signable);
         return out;
-    }
-
-    private static org.domi.furnace.server.chat.SignedMessageChain.DecodeException signedCommandMismatch(
-            String command, java.util.Map<String, ?> sigs, org.domi.furnace.server.command.SignableCommand signable) {
-        String got = String.join(", ", sigs.keySet());
-        String expected = String.join(", ", signable.arguments().stream().map(org.domi.furnace.server.command.SignableCommand.Argument::name).toList());
-        log.error("Signed command mismatch between server and client ('{}'): got [{}] from client, but expected [{}]", command, got, expected);
-        return new org.domi.furnace.server.chat.SignedMessageChain.DecodeException(
-                Text.translatable("chat.disabled.invalid_command_signature").color(org.domi.furnace.api.text.NamedTextColor.RED));
     }
 
     /** 바닐라 handleCustomCommandSuggestions — 서버 측 자동완성(ask_server 노드). */
@@ -1435,22 +1358,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return handToMain(ctx, () -> {
             Player p = earlyPlayer(ctx);
             admitted = p;
-            admitting = true;
-            try {
-                refused[0] = callAdmitEvent(p, result, reason);
-            } finally {
-                admitting = false;
-            }
+            refused[0] = callAdmitEvent(p, result, reason);
             return true;
         }, failed -> {
             if (failed != null) { exceptionCaught(ctx, failed); return; }
             if (closing || !ctx.channel().isActive()) return;
             if (refused[0] != null) { disconnect(ctx, refused[0]); return; }
-            if (!pendingCookies.isEmpty()) {   // Paper WAITING_FOR_COOKIES: 처리기가 요청한 쿠키가 다 올 때까지 로그인을 잇지 않는다
-                loginProfile = profile;
-                loginPhase = LoginPhase.WAITING_FOR_COOKIES;
-                return;
-            }
             acceptLogin(ctx, profile);
         });
     }
@@ -1464,12 +1377,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** PlayerAdmitEvent 를 거친 플레이어(없으면 null) — 월드에 들어갈 때 다시 부르지 않는다. */
     private Player admitted;
-    /** PlayerAdmitEvent 를 부르는 중인가 — 로그인 단계에서 쿠키를 요청할 수 있는 때(Paper 와 같다). */
-    private volatile boolean admitting;
-    /** 쿠키를 기다린 뒤 이어 갈 프로필. */
-    private org.domi.furnace.server.players.GameProfile loginProfile;
-
-    /** 접속을 받기로 했다: 압축 → 중복 접속 정리 → 로그인 성공. */
+    /** 접속을 받기로 했다: 압축 → AsyncPlayerConfigureEvent → 중복 접속 정리 → 로그인 성공. */
     private void acceptLogin(ChannelHandlerContext ctx, org.domi.furnace.server.players.GameProfile profile) {
         lastDropped = false;
         // 플러그인이 넘긴 메모리 채널(Geyser 직접 연결)은 압축하지 않는다 — 바닐라 isMemoryConnection 과 같은 뜻. Geyser 의 채널은 LocalChannel 을 감싼 것이라 표지로 본다.
@@ -1483,21 +1391,75 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ChannelHooks hook = login.core == null ? null : login.core.channelHooks();
             if (hook != null) hook.compressed(ctx.channel());
         }
-        java.util.List<Player> dupes = duplicateSessions(playerUuid);
-        if (dupes.isEmpty()) { completeLogin(ctx, profile); return; }
-        kickDuplicatesThen(ctx, dupes, () -> completeLogin(ctx, profile));
+        fireConfigureEvent(ctx, () -> {
+            java.util.List<Player> dupes = duplicateSessions(playerUuid);
+            if (dupes.isEmpty()) completeLogin(ctx, profile);
+            else kickDuplicatesThen(ctx, dupes, () -> completeLogin(ctx, profile));
+        });
     }
 
-    /** 로그인 마무리: 이름 캐시 갱신 → LoginSuccess. 중복 세션 정리가 끝난 뒤(이벤트 루프)에 한다. */
+    /**
+     * 플러그인 AsyncPlayerConfigureEvent: 이 판에는 설정 단계가 없어 로그인 성공을 보내기 직전에 부른다. 접속 이벤트 전용 플랫폼 스레드("User Authenticator #N",
+     * T-034)에서 부르고(블로킹 허용) 이벤트 루프로 돌아와 next 를 잇는다. 로그인 시간 제한(기본 30초)은 그대로 흐른다. 구독자가 없으면 바로 잇는다.
+     */
+    private void fireConfigureEvent(ChannelHandlerContext ctx, Runnable next) {
+        org.domi.furnace.server.ServerCore core = login.core;
+        if (core == null || !core.events().hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent.class)) {
+            next.run();
+            return;
+        }
+        try {
+            core.plugins().loginEventExecutor().execute(() -> {
+                org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent ev = null;
+                boolean run;
+                synchronized (configureLock) {   // 연결이 이미 끊겼으면 돌리지 않고, 돌리는 동안 끊기면 channelInactive 가 인터럽트로 깨운다
+                    run = !configureWaitersClosed;
+                    if (run) configureThread = Thread.currentThread();
+                }
+                if (run) {
+                    try {
+                        ev = core.events().call(new org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent(info));
+                    } catch (Throwable t) {
+                        if (ctx.channel().isActive()) log.error(Lang.t("net.configure-event-failed", playerName), t);
+                    } finally {
+                        synchronized (configureLock) {
+                            configureThread = null;
+                            Thread.interrupted();   // 끊김 인터럽트가 실행기 스레드에 남지 않게
+                        }
+                    }
+                }
+                final var done = ev;
+                try {
+                    onLoop(ctx, () -> {
+                        // 끊겼으면(플러그인이 PlayerConnection.disconnect 를 불렀을 때 포함) 잇지 않는다
+                        if (!ctx.channel().isActive() || closing || state != ConnectionState.LOGIN) return;
+                        if (done != null && !done.isAllowed()) {
+                            disconnect(ctx, done.kickMessage());
+                            return;
+                        }
+                        next.run();
+                    });
+                } catch (java.util.concurrent.RejectedExecutionException closed) {
+                    // 이벤트 루프가 끝났다(서버 종료)
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException closed) {
+            next.run();   // 접속 이벤트 실행기가 닫혔다(종료 중) — 이벤트 없이 진행
+        }
+    }
+
+    /** 로그인 마무리: 이름 캐시 갱신 → LoginSuccess → 바로 게임 단계. 중복 세션 정리가 끝난 뒤(이벤트 루프)에 한다. */
     private void completeLogin(ChannelHandlerContext ctx, org.domi.furnace.server.players.GameProfile profile) {
         if (login.profileCache != null) {
             // 바닐라 placeNewPlayer: 캐시에 있던 이름과 다르면 "joined.renamed" 로 알린다.
             previousName = login.profileCache.get(profile.id()).map(org.domi.furnace.server.players.GameProfile::name).orElse(profile.name());
             login.profileCache.add(profile);
         }
-        loginPhase = LoginPhase.PROTOCOL_SWITCHING;
-        send(ctx, new LoginSuccess(playerUuid, playerName, profileProperties, true));
-        loginSuccessSent = true;
+        loginPhase = LoginPhase.ACCEPTED;
+        send(ctx, new LoginSuccess(playerUuid, playerName, profileProperties));
+        state = ConnectionState.PLAY;   // 클라이언트도 이 패킷을 받자마자 게임 단계로 넘어간다
+        applyStateLimits(ctx);
+        beginEnterPlay(ctx);
     }
 
     /** 바닐라 Connection.exceptionCaught 의 사유: disconnect.genericReason("Internal Exception: " + 예외). */
@@ -1527,9 +1489,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * 로그인 때 만든 플레이어(Paper PlayerList.canPlayerLogin 이 구성 단계 앞에 오버월드에 만든 ServerPlayer 와 같다): 월드 공유 스폰에 놓이고
-     * 기본 클라이언트 설정이며 저장 데이터는 아직 없다. 로그인·구성 단계 이벤트(PlayerAdmitEvent·PlayerLinksSendEvent)가 이 객체를 받고, 월드에 들어갈 때
-     * 같은 객체에 저장 데이터를 입힌다. PlayerAdmitEvent 를 듣는 플러그인이 없으면 구성 단계에서 만든다.
+     * 로그인 때 만든 플레이어(Paper PlayerList.canPlayerLogin 이 오버월드에 만든 ServerPlayer 와 같다): 월드 공유 스폰에 놓이고
+     * 기본 클라이언트 설정이며 저장 데이터는 아직 없다. 로그인 단계 이벤트(PlayerAdmitEvent)가 이 객체를 받고, 월드에 들어갈 때
+     * 같은 객체에 저장 데이터를 입힌다. PlayerAdmitEvent 를 듣는 플러그인이 없으면 월드에 들어갈 때 만든다.
      */
     private Player earlyPlayer;
 
@@ -1584,7 +1546,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (login.core == null) return plain;
         var spot = new org.domi.furnace.server.world.RespawnFinder.Spot[1];
         org.domi.furnace.server.world.RespawnFinder.worldSpawn(world, world.levelServices().gameRuleInt("spawnRadius"), world.levelServices().worldAdventure(),
-                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, true, s -> spot[0] = s);
+                false, true, s -> spot[0] = s);
         return spot[0] != null ? spot[0] : plain;
     }
 
@@ -1636,135 +1598,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return p;
     }
 
-    private void onEnterConfiguration(ChannelHandlerContext ctx) {
-        send(ctx, new BrandPayload(org.domi.furnace.server.config.OperatorOptions.current().serverBrand()));         // 바닐라 순서: brand → 기능 플래그 → Known Packs
-        var links = serverLinks(earlyPlayer(ctx));
-        if (!links.isEmpty()) send(ctx, new org.domi.furnace.server.net.protocol.play.ServerLinksPacket(links, false));   // 바닐라 순서: brand → 서버 링크 → 기능 플래그
-        send(ctx, FeatureFlags.enabled());
-        send(ctx, new KnownPacksClientbound());
-    }
-
-    /** 바닐라 DedicatedServer.serverLinks 를 와이어 항목으로(목록은 ServerCore 가 들고 있고 플러그인이 바꿀 수 있다). */
-    private java.util.List<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry> serverLinks(Player early) {
-        if (login.core == null) return java.util.List.of();
-        var out = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry>();
-        // Paper PlayerLinksSendEvent: 이 접속자에게 보낼 목록(사본)을 플러그인이 바꾼다
-        for (var l : login.core.gameEvents().playerLinksSend(early, login.core.serverLinks())) {
-            out.add(new org.domi.furnace.server.net.protocol.play.ServerLinksPacket.Entry(
-                    l.type() != null ? l.type().ordinal() : -1, l.label(), l.url().toString()));
-        }
-        return out;
-    }
-
-    private void handleConfiguration(ChannelHandlerContext ctx, int packetId, ByteBuf frame) {
-        switch (packetId) {
-            case PacketIds.CONFIGURATION_SERVERBOUND_CLIENT_INFORMATION -> readClientInformation(ctx, frame); // Client Information: view distance 읽음
-            case PacketIds.CONFIGURATION_SERVERBOUND_COOKIE_RESPONSE -> handleCookieResponse(ctx, frame); // cookie_response: 플러그인이 requestCookie 로 요청한 것만 받는다
-            case PacketIds.CONFIGURATION_SERVERBOUND_CUSTOM_PAYLOAD -> handleCustomPayload(frame, false); // custom_payload: minecraft:brand 만 읽는다(바닐라는 나머지를 버린다)
-            case PacketIds.CONFIGURATION_SERVERBOUND_SELECT_KNOWN_PACKS -> { // Serverbound Known Packs → 레지스트리 전송 후 종료
-                if (knownPacksHandled) return;                           // 반복 요청은 무시(증폭 방지)
-                knownPacksHandled = true;
-                boolean knowsCore = KnownPacksClientbound.matches(frame);   // 다르면 바닐라처럼 레지스트리 내용을 전부 보낸다
-                RegistrySet regs = registries();
-                regs.lateTail().close();   // 첫 접속이 레지스트리를 받은 뒤로는 늦은 바이옴을 받지 않는다(클라이언트가 모른다)
-                for (String registry : regs.registryKeys()) {
-                    send(ctx, new RegistryData(registry, java.util.List.copyOf(regs.entries(registry)), regs, knowsCore));
-                }
-                // 레지스트리 뒤, Finish 앞(바닐라 순서). 데이터 팩이 있으면 거기서 읽은 태그, 없으면 미리 만든 태그 파일.
-                var dp = login.core != null ? login.core.dataPacks() : null;
-                send(ctx, new UpdateTags(dp != null ? dp.tags() : TAGS));
-                // 바닐라 구성 작업 순서: 레지스트리·태그 → server_resource_pack(응답이 끝 상태일 때까지 기다림) → 구성 끝
-                var pack = serverPack();
-                if (pack != null) {
-                    send(ctx, packPush(pack, false));
-                    awaitingPack = true;
-                    scheduleConfigKeepAlive(ctx);   // 큰 팩을 내려받는 동안 읽기 타임아웃(30초)에 걸리지 않게 바닐라처럼 15초마다 핑
-                } else {
-                    finishConfiguration(ctx);
-                }
-            }
-            case PacketIds.CONFIGURATION_SERVERBOUND_RESOURCE_PACK -> { // resource_pack(구성): UUID, VarInt 상태
-                int action = readPackResponse(ctx, frame);
-                if (action < 0) return;
-                if (awaitingPack && !lastPackResponseWasPlugin && ResourcePackResponses.isTerminal(action)) {
-                    awaitingPack = false;
-                    finishConfiguration(ctx);
-                }
-            }
-            case PacketIds.CONFIGURATION_SERVERBOUND_FINISH_CONFIGURATION -> { // Acknowledge Finish Configuration
-                if (!finishConfigSent) { closeFlushed(ctx); return; }          // Finish를 보내기 전의 ack는 프로토콜 위반
-                state = ConnectionState.PLAY;
-                beginEnterPlay(ctx);
-            }
-            default -> log.debug("미처리 config 패킷 id=0x{}", Integer.toHexString(packetId));
-        }
-    }
-
     /**
-     * 구성 작업이 다 끝났다 → 구성 끝(FinishConfiguration). 플러그인 AsyncPlayerConfigureEvent 구독자가 있으면 처음 한 번은
-     * 접속 이벤트 전용 플랫폼 스레드("User Authenticator #N", T-034)에서 이벤트를 부르고(블로킹 허용) 돌아와서 보낸다 — 기다리는 동안 구성 keep-alive 로 클라이언트 시간 초과를 막는다.
-     * 구독자가 없으면 바닐라와 똑같이 바로 보낸다.
-     */
-    private void finishConfiguration(ChannelHandlerContext ctx) {
-        org.domi.furnace.server.ServerCore core = login.core;
-        if (!configureEventFired && core != null
-                && core.events().hasSubscribers(org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent.class)) {
-            configureEventFired = true;
-            awaitingConfigure = true;
-            try {
-                core.plugins().loginEventExecutor().execute(() -> {
-                    org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent ev = null;
-                    boolean run;
-                    synchronized (configureLock) {   // 연결이 이미 끊겼으면 돌리지 않고, 돌리는 동안 끊기면 channelInactive 가 인터럽트로 깨운다
-                        run = !configureWaitersClosed;
-                        if (run) configureThread = Thread.currentThread();
-                    }
-                    if (run) {
-                        try {
-                            ev = core.events().call(new org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent(info));
-                        } catch (Throwable t) {
-                            if (ctx.channel().isActive()) log.error(Lang.t("net.configure-event-failed", playerName), t);
-                        } finally {
-                            synchronized (configureLock) {
-                                configureThread = null;
-                                Thread.interrupted();   // 끊김 인터럽트가 실행기 스레드에 남지 않게
-                            }
-                        }
-                    }
-                    final var done = ev;
-                    try {
-                        ctx.channel().eventLoop().execute(() -> {
-                            awaitingConfigure = false;
-                            // 끊겼거나(플러그인이 PlayerConnection.disconnect 를 불렀을 때 포함) 단계가 바뀌었으면 구성 끝을 보내지 않는다
-                            if (!ctx.channel().isActive() || kickReason != null || state != ConnectionState.CONFIGURATION) return;
-                            if (done != null && !done.isAllowed()) {
-                                disconnect(ctx, done.kickMessage());
-                                return;
-                            }
-                            sendFinishConfiguration(ctx);
-                        });
-                    } catch (java.util.concurrent.RejectedExecutionException closed) {
-                        awaitingConfigure = false;   // 이벤트루프가 끝났다(서버 종료)
-                    }
-                });
-            } catch (java.util.concurrent.RejectedExecutionException closed) {
-                awaitingConfigure = false;   // 접속 이벤트 실행기가 닫혔다(종료 중) — 이벤트 없이 진행
-                sendFinishConfiguration(ctx);
-                return;
-            }
-            scheduleConfigKeepAlive(ctx);
-            return;
-        }
-        sendFinishConfiguration(ctx);
-    }
-
-    private void sendFinishConfiguration(ChannelHandlerContext ctx) {
-        send(ctx, new FinishConfiguration());
-        finishConfigSent = true;
-    }
-
-    /**
-     * ClientInformation 파싱(config·play 양쪽) — 바닐라처럼 패킷 전체를 먼저 읽고(여덟 필드 모두, 열거형 범위 포함) 한 번에 적용한다.
+     * ClientInformation 파싱(클라이언트는 게임 시작 패킷을 받은 뒤 보낸다) — 바닐라처럼 패킷 전체를 먼저 읽고(여덟 필드 모두, 열거형 범위 포함) 한 번에 적용한다.
      * 잘렸거나 범위를 벗어난 패킷은 일부만 반영한 채 두지 않고 디코드 실패로 연결을 끊는다.
      */
     private void readClientInformation(ChannelHandlerContext ctx, ByteBuf frame) {
@@ -1837,13 +1672,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 퇴장 저장(savePlayerSnapshot)도 같은 단일 스레드 실행기라, 먼저 제출된 저장이 끝난 뒤에 읽는다(청크 IO 대기열과도 분리).
      */
     private void beginEnterPlay(ChannelHandlerContext ctx) {
-        if (reconfigured) {
-            if (!duplicateSessions(playerUuid).isEmpty()) {   // 붙들려 있는 동안 같은 계정이 새로 들어왔다
-                disconnect(ctx, Text.translatable("multiplayer.disconnect.duplicate_login"));
-                return;
-            }
-            if (ctx.pipeline().get(ReconfigurationGate.NAME) != null) ctx.pipeline().remove(ReconfigurationGate.NAME);
-        }
         java.util.concurrent.Executor io = world.playerIo();
         java.nio.file.Path dir = world.worldDir();
         java.util.UUID uuid = playerUuid;
@@ -1862,7 +1690,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     final var s = saved;
                     final Throwable f = fail;
                     if (s == null && f == null && login.core != null && !driven) {
-                        // 처음 들어오는 플레이어: ServerPlayer 생성자의 adjustSpawnLocation(오버월드 공유 스폰) — 오버월드 region 에서 계산
+                        // 처음 들어오는 플레이어: ServerPlayer 생성자의 fudgeSpawnLocation(오버월드 공유 스폰) — 오버월드 region 에서 계산
                         // 계산이 늦으면(청크 생성 대기) FIRST_SPAWN_TIMEOUT_MS 뒤 흩뿌리지 않은 월드 스폰으로 들어간다 — 클라이언트 읽기 시간 초과(30초) 방지
                         World over = login.core.world();
                         java.util.concurrent.atomic.AtomicBoolean once = new java.util.concurrent.atomic.AtomicBoolean();
@@ -1884,8 +1712,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         }
                         org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"),
                                 over.levelServices().worldAdventure(),
-                                // Player 생성자가 이미 공유 스폰 (x+0.5, y+1, z+0.5) 에 놓았다 — 그 자리의 갓 만든 플레이어 문맥·보더 판정
-                                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, spot -> {
+                                false, spot -> {
                                     try {
                                         onLoop(ctx, () -> {
                                             if (!once.compareAndSet(false, true)) return;
@@ -2070,11 +1897,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     } finally {
                         frame.release();
                     }
-                    if (pendingPlayFrames != null) {
-                        // 재생 중 재구성(play→config→ack)으로 새 진입이 시작됐다 — 남은 패킷은 새 진입 뒤로 넘겨 순서를 지킨다
-                        while (!queued.isEmpty()) pendingPlayFrames.add(queued.poll());
-                        break;
-                    }
                 }
             } catch (Throwable t) {
                 exceptionCaught(ctx, t);
@@ -2108,7 +1930,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         kick(ctx, why);
     }
 
-    /** 월드에 들어오기 전에 끊겼다: 로그인·구성 단계 이벤트가 받은 플레이어를 접속 끊김으로 바꾸고 붙은 것을 걷는다(PlayerQuitEvent 는 없다). */
+    /** 월드에 들어오기 전에 끊겼다: 로그인 단계 이벤트가 받은 플레이어를 접속 끊김으로 바꾸고 붙은 것을 걷는다(PlayerQuitEvent 는 없다). */
     private void discardEarlyPlayer() {
         Player p = earlyPlayer;
         if (p == null || driven) return;
@@ -2121,8 +1943,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player early = earlyPlayer;
         earlyPlayer = null;
         int eid = early != null ? early.id() : idAllocator.next();
-        int dimIndex = Math.max(0,
-                registries().indexOf("minecraft:dimension_type", "minecraft:overworld"));
         int effVd = effectiveViewDistance();
         org.domi.furnace.server.ServerCore coreJ = login.core;
         // 저장 데이터는 beginEnterPlay 가 먼저 읽었다 — 게임 모드·체력 등이 LoginPlay 부터 들어간다(바닐라 placeNewPlayer: load → loadGameTypes).
@@ -2132,7 +1952,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (w != null) world = w;
             else log.warn("Unknown respawn dimension {}, defaulting to overworld", savedDim);
         }
-        dimIndex = Math.max(0, registries().indexOf("minecraft:dimension_type", world.dimensionType().typeKey()));
         Player p = early != null ? early : new Player(eid, playerUuid, playerName, ctx.channel());
         if (early == null) {
             var profileHook = login.profileForTest;
@@ -2147,7 +1966,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ChannelHooks hook = login.core.channelHooks();
             if (hook != null) hook.entering(ctx.channel(), p);   // 통로에 단 플러그인 처리기도 같은 때부터
         }
-        p.clientBrand(clientBrand);   // 바닐라 클라이언트는 brand 를 구성 단계에서 보낸다 — Player 가 생기기 전이라 여기서 넘긴다
         p.pluginChannels(pluginChannels);
         p.dimension(world.dimension());
         if (driven) {   // 접속 전에 플러그인이 넣어 둔 물건(Paper 는 같은 인벤토리 객체다). 저장이 있으면 아래에서 덮인다
@@ -2241,7 +2059,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
 
             public void openEnderChest(Player owner) {
-                ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openEnderChest(p, owner));
+                queueMenuTask(ctx, p, () -> ConnectionHandler.this.openEnderChest(p, owner));   // 앞서 부른 closeMenu 가 이 창을 닫지 않게
             }
 
             public void openContainerAt(int x, int y, int z) {
@@ -2301,18 +2119,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void requestRespawn() { onLoop(ctx, () -> ConnectionHandler.this.requestRespawn(ctx, true)); }
 
-            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot) {
-                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot);
+            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot, boolean raise) {
+                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot, raise);
             }
 
             public Text leave(Text message, Text why, boolean broadcast) { return leaveForPlugin(ctx, p, message, why, broadcast); }
 
-            public boolean switchToConfig(Runnable held) { return switchToConfigForPlugin(ctx, p, held); }
-
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;
-                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
+                    double[] at = savedPosition(p);
+                    writePlayerSnapshot(p, w, at[0], at[1], at[2], iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
                     var dir = w.worldDir();
                     p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
@@ -2399,7 +2216,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.connection(info);
         p.remoteAddress(clientAddress(ctx));
         p.haProxyAddress(ProxyProtocolHandler.sourceOf(ctx.channel()) != null ? ctx.channel().remoteAddress() : null);   // Paper: PROXY 머리가 있었으면 프록시 쪽 주소
-        // 구성 단계로 되돌아갔다가 다시 들어오는 접속은 로그인을 거치지 않아 새 객체다 — 권한 플러그인이 붙을 수 있게 여기서 부른다.
+        // 로그인 단계를 거치지 않은 접속은 여기서 부른다 — 권한 플러그인이 붙을 수 있게.
         if (coreJ != null && !driven && p != admitted && coreJ.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerAdmitEvent.class)) {
             Text why = callAdmitEvent(p, org.domi.furnace.api.event.player.PlayerLoginEvent.Result.ALLOWED, null);
             if (why != null) { refuseEntry(ctx, p, why); return; }
@@ -2433,7 +2250,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (target != world) {
                     world = target;
                     p.dimension(world.dimension());
-                    dimIndex = Math.max(0, registries().indexOf("minecraft:dimension_type", world.dimensionType().typeKey()));
                 }
                 sx = l.x(); sy = l.y(); sz = l.z(); syaw = l.yaw(); spitch = l.pitch();
             }
@@ -2444,18 +2260,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var rules = coreJ.rulesOf(world);
             var level = coreJ.levelData();
             vitals.setReducedDebugInfo(rules.getBoolean("reducedDebugInfo"));
-            send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), loginLevelKeys(coreJ),
+            send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
+                    loginLevelKeys(coreJ), registries().networkCodec(), world.dimensionType().typeKey(), world.dimension(), coreJ.clientHashedSeed(world),
                     login.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
-                    !rules.getBoolean("doImmediateRespawn"), rules.getBoolean("doLimitedCrafting"), dimIndex, world.dimension(),
-                    coreJ.clientHashedSeed(world), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
-                    world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(), coreJ.enforceSecureProfile()));
+                    !rules.getBoolean("doImmediateRespawn"), world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(),
+                    p.portalCooldown));
+            sendFeaturesAndBrand(ctx);
             send(ctx, coreJ.difficultyPacket(world));   // Paper PlayerList.placeNewPlayer: 들어간 월드의 level.dat 값
         } else {
-            send(ctx, new LoginPlay(eid, "minecraft:overworld", dimIndex, world.viewDistance()));
+            send(ctx, new LoginPlay(eid, "minecraft:overworld", world.dimensionType().typeKey(), registries().networkCodec(), world.viewDistance()));
+            sendFeaturesAndBrand(ctx);
             send(ctx, new ChangeDifficulty(1, false));          // 바닐라 기본 easy
         }
         send(ctx, vitals.abilitiesPacket());
-        // 바닐라 placeNewPlayer: 능력 → 손에 든 슬롯 → 레시피 목록 → 권한·명령 → 레시피 북 INIT
+        // 바닐라 placeNewPlayer: 능력 → 손에 든 슬롯 → 레시피 목록 → 태그 → 권한·명령 → 레시피 북 INIT
         if (saved != null && saved.root() != null) {
             int saved0 = saved.root().getIntOr0("SelectedItemSlot");
             if (saved0 >= 0 && saved0 < 9) inv.setSelected(saved0);
@@ -2464,6 +2282,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore core = login.core;
         var recipes = core != null ? core.recipes() : null;
         if (recipes != null) send(ctx, new org.domi.furnace.server.net.protocol.play.UpdateRecipes(recipes.networkBody()));
+        // 데이터 팩이 있으면 거기서 읽은 태그, 없으면 미리 만든 태그 파일
+        var dp = core != null ? core.dataPacks() : null;
+        send(ctx, new UpdateTags(dp != null ? dp.tags() : TAGS));
         if (core != null) {
             // 바닐라 placeNewPlayer → sendPlayerPermissionLevel: 권한 레벨 이벤트 + 쓸 수 있는 명령 트리
             int level = core.profilePermissions(org.domi.furnace.server.ServerCore.profileOf(p));
@@ -2584,7 +2405,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, new SyncPlayerPosition(sx, sy, sz, syaw, spitch, SPAWN_TELEPORT_ID));
         pendingTeleportId = SPAWN_TELEPORT_ID; // 스폰 청크 도착(타이머)까지 클라 이동 무시
         if (coreJ != null) send(ctx, new org.domi.furnace.server.net.protocol.play.ServerData(
-                Motd.parse(login.motd), login.faviconBytes()));
+                Motd.parse(login.motd), login.faviconBytes(), coreJ.enforceSecureProfile()));
         // 조인 이벤트 안에서 getOnlinePlayers·명령·방송이 이 플레이어를 본다(Paper 는 이벤트 전에 players 에 넣는다). 다른 접속자의 탭·엔티티에는
         // 이벤트가 끝나 접속 탭을 보낸 뒤에 올라간다(Paper supressTrackerForLogin·sentListPacket) — 그때까지 관찰자 region 이 건너뛴다.
         p.holdTabListing();
@@ -2601,8 +2422,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (coreJ != null) p.scoreboard(coreJ.scoreboard());
         if (login.core != null) login.core.scoreboard().sendTo(p);   // 바닐라 placeNewPlayer: updateEntireScoreboard 뒤 접속 알림
         if (login.core != null) login.core.plugins().sendRegisteredChannels(p);   // CraftBukkit sendSupportedChannels: 서버 플러그인이 받는 채널을 알린다
-        // CraftBukkit 은 구성 단계의 REGISTER 마다 PlayerRegisterChannelEvent 를 부른다 — 그때 알린 채널을 접속 알림 직전에 한꺼번에
-        if (login.core != null) fireChannelEvents(p, java.util.List.copyOf(pluginChannels.snapshot()), org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER);
         if (login.core != null) login.core.customBossEvents().onPlayerConnect(p);   // Paper: 조인 이벤트 전(addNewPlayer 와 함께)
         Text joinMessage;
         // Paper placeNewPlayer 는 이벤트 뒤 sendLevelInfo 를 접속한 월드(worldserver1)로 한다 — 이벤트에서 다른 월드로 옮겼어도
@@ -2636,7 +2455,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (!existing.isEmpty()) send(ctx, new org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate(existing));
         p.releaseTabListing();   // 이제 다른 접속자의 region 이 다음 틱에 이 플레이어를 탭·엔티티에 올린다(Paper sentListPacket = true)
-        // 바닐라 sendLevelInfo: 보더 → 시간 → 월드 공유 스폰(나침반) → 비 → 청크 대기 → 틱 상태
+        // 바닐라 sendLevelInfo: 보더 → 시간 → 월드 공유 스폰(나침반) → 비
         send(ctx, coreJ != null ? InitializeBorder.of(coreJ.commandBorder(loginWorld)) : InitializeBorder.vanillaDefault());
         if (coreJ != null) {
             send(ctx, loginWorld.clock().timePacket(coreJ.rulesOf(loginWorld)));
@@ -2655,9 +2474,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, loginWorld.clock().thunderLevel()));
             }
         }
-        send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(loginWorld.effectiveTickRate(), loginWorld.tickState().frozen()));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingStep(loginWorld.tickState().globalStepsLeft()));
+        // 바닐라 placeNewPlayer: 레벨 정보 다음 서버 리소스 팩 → 활성 효과
+        var pack = serverPack();
+        if (pack != null) sendPack(ctx, pack.id(), packPacket(pack));
         for (Packet effectPacket : p.vitals().effectPackets()) send(ctx, effectPacket);   // 바닐라: sendLevelInfo 다음 활성 효과
         // 조인 이벤트에서 옮겼으면 그 자리(ix·iz)가 청크 중심 — Paper 는 틱에서 지금 위치 둘레 청크를 보낸다(스폰 자리 청크를 보내지 않는다).
         final double cx = ix, cz = iz;
@@ -2724,13 +2543,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** 서버 아이템 → 전리품 스택(조건 비교용) — 컴포넌트 패치까지. */
+    /** 서버 아이템 → 전리품 스택(조건 비교용) — 태그까지. */
     private org.domi.furnace.server.loot.LootStack lootStack(ItemStack s) {
-        var items = world.itemRegistry();
-        if (s == null || s.isEmpty() || items == null) return org.domi.furnace.server.loot.LootStack.empty();
-        String name = items.nameOf(s.itemId());
-        return name == null ? org.domi.furnace.server.loot.LootStack.empty()
-                : org.domi.furnace.server.loot.LootStack.of(name, s.count(), s.patch().entries());
+        return org.domi.furnace.server.loot.NetworkComponents.toLootStack(s);
     }
 
     /** 바닐라 Inventory 칸(0..8 핫바, 9..35 주 인벤토리, 36..39 발·다리·가슴·머리, 40 왼손) → 창 칸. */
@@ -2834,9 +2649,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             else ready++;
         }
         if (ready > 0) {
-            p.chunkSendRate().batchSent(ready);   // 이 배치의 chunk_batch_received 도 센다
-            send(ctx, new ChunkBatchStart());
-            int sent = 0;
             for (int i = 0; i < spawnChunks.size(); i++) {
                 if (bodies.get(i) == null) continue;
                 ChunkPos cp = spawnChunks.get(i);
@@ -2844,13 +2656,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     send(ctx, LevelChunkWithLight.ofShared(bodies.get(i)));
                     p.loadedChunks().add(cp);
                     world.chunkDelivered(cp, p, subs.get(cp));   // 청크를 쓴 뒤 보류된 변경을 흘려보낸다
-                    sent++;
                 } catch (Exception e) {
                     world.unsubscribeChunk(cp, p);
                     log.warn(Lang.t("net.spawn-chunk-send-failed", cp), e);
                 }
             }
-            send(ctx, new ChunkBatchFinished(sent));
         }
         final var savedRoot = joinSavedRoot;
         joinSavedRoot = null;
@@ -2885,7 +2695,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void releaseSpawnGate() {
-        if (pendingTeleportId == -1 || switching) return;
+        if (pendingTeleportId == -1) return;
         pendingTeleportId = -1;
         // 게이트 동안 서버가 다시 옮겼으면(조인 이벤트·접속 직후 플러그인 텔레포트 등) 그 텔레포트가 최종 위치다 — 재고정하지 않는다.
         // Paper 에는 게이트가 없어 그 텔레포트가 남는다. 클라 이동은 그 텔레포트 확인(correctionTpId) 뒤부터 받는다.
@@ -2950,11 +2760,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (player != null) player.changingDimension = false;   // ServerPlayer.hasChangedDimension
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_COOKIE_RESPONSE -> handleCookieResponse(ctx, frame); // cookie_response(play): 플러그인이 requestCookie 로 요청한 것만 받는다
             case PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION -> readClientInformation(ctx, frame); // Client Information(play): 게임중 렌더거리 변경
             case PacketIds.PLAY_SERVERBOUND_CHAT_ACK -> handleChatAck(Types.readVarInt(frame));                    // chat_ack
-            case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND -> handleChatCommand(Types.readString(frame, limits().commandLength()));          // chat_command
-            case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND_SIGNED -> handleSignedChatCommand(frame);                            // chat_command_signed
+            case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND -> handleChatCommand(frame);                                    // chat_command
             case PacketIds.PLAY_SERVERBOUND_CHAT -> handleChat(frame);                                         // chat
             case PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE -> handleChatSessionUpdate(org.domi.furnace.server.chat.RemoteChatSession.Data.read(frame)); // chat_session_update
             case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> handleCommandSuggestion(Types.readVarInt(frame), Types.readString(frame, 32500));
@@ -3005,15 +2813,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     kickWithCause(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TIMEOUT, org.domi.furnace.api.net.QuitReason.TIMED_OUT);
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_DEBUG_SAMPLE_SUBSCRIPTION -> { // debug_sample_subscription: VarInt 종류(TICK_TIME 하나뿐) — OP 만(바닐라: 아니면 조용히 무시)
-                int type = Types.readVarInt(frame);
-                if (type != 0) { protocolError(ctx, "Debug Sample Subscription", new IndexOutOfBoundsException("type " + type)); return; }
-                Player dp = player;
-                if (dp != null && login.core != null && login.core.lists().isOp(org.domi.furnace.server.ServerCore.profileOf(dp))) {
-                    login.core.debugSamples().subscribe(dp);
-                }
-            }
-            case PacketIds.PLAY_SERVERBOUND_PING_REQUEST -> send(ctx, new org.domi.furnace.server.net.protocol.play.PlayPongResponse(frame.readLong()));   // ping_request → pong_response(바닐라: 주 스레드를 거치지 않고 바로)
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS -> { // move_player_pos: Double x,y,z, Boolean onGround
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
                 boolean g = frame.readBoolean();
@@ -3276,11 +3075,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor != null) handleJigsawGenerate(actor, bp, levels, keep);
             }
-            case PacketIds.PLAY_SERVERBOUND_SET_JIGSAW_BLOCK -> { // set_jigsaw_block: 칸, 이름·대상·풀(ResourceLocation 문자열), 최종 상태(String), 연결 종류(String), 선택 우선순위·배치 우선순위(VarInt)
+            case PacketIds.PLAY_SERVERBOUND_SET_JIGSAW_BLOCK -> { // set_jigsaw_block: 칸, 이름·대상·풀(ResourceLocation 문자열), 최종 상태(String), 연결 종류(String)
                 int[] bp = Types.readBlockPos(frame);
                 String name = Types.readString(frame, 32767), target = Types.readString(frame, 32767), pool = Types.readString(frame, 32767);
                 String finalState = Types.readString(frame, 32767), joint = Types.readString(frame, 32767);
-                int selection = Types.readVarInt(frame), placement = Types.readVarInt(frame);
                 org.domi.furnace.server.data.ResourceId n = org.domi.furnace.server.data.ResourceId.tryParse(name), t = org.domi.furnace.server.data.ResourceId.tryParse(target),
                         pl = org.domi.furnace.server.data.ResourceId.tryParse(pool);
                 if (n == null || t == null || pl == null) {   // readResourceLocation 이 잘못된 이름이면 디코드 실패 → 연결 종료
@@ -3288,7 +3086,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     break;
                 }
                 Player actor = player;
-                if (actor != null) handleSetJigsawBlock(actor, bp, n, t, pl, finalState, joint, selection, placement);
+                if (actor != null) handleSetJigsawBlock(actor, bp, n, t, pl, finalState, joint);
             }
             case PacketIds.PLAY_SERVERBOUND_SET_STRUCTURE_BLOCK -> { // set_structure_block: 칸, 동작·모드(VarInt), 이름(String), 오프셋 3 byte(±48), 크기 3 byte(0~48), 미러·회전(VarInt), 메타데이터(String 128), 완전성 float(0~1), 시드 VarLong, 플래그 byte(1 엔티티 무시·2 공기 보기·4 상자 보기)
                 int[] bp = Types.readBlockPos(frame);
@@ -3330,25 +3128,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT -> { // Set Creative Mode Slot: Short slot + Slot
                 int slot = frame.readShort();
-                ItemStack stack;
+                ItemStack sent;
                 try {
-                    stack = readSlot(frame);
-                    // 바닐라 ItemStack.validatedStreamCodec: 저장 코덱(개수 1..99)으로 다시 쓸 수 없으면 디코드 실패
-                    if (!stack.isEmpty() && (stack.count() < 1 || stack.count() > 99)) {
-                        throw new org.domi.furnace.server.item.CodecException("Value must be within range [1;99]: " + stack.count());
-                    }
+                    sent = readSlot(frame);
                 } catch (org.domi.furnace.server.item.CodecException | IndexOutOfBoundsException e) {
                     protocolError(ctx, "Set Creative Mode Slot", e);   // 바닐라: 디코드 실패는 연결 종료
                     break;
                 }
-                // 바닐라: 슬롯 1..45만, 개수·아이템 유효. 비정상 값은 다른 플레이어(공유 상자 경유)까지 클라이언트를 깨뜨린다.
+                // 바닐라: 슬롯 1..45만, 개수는 64 까지(종류의 최대 묶음은 보지 않는다).
                 Player cp = player;
                 boolean creative = cp != null && cp.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE && !cp.vitals().isDeadOrDying();
                 boolean inSlot = slot >= 1 && slot < org.domi.furnace.server.entity.PlayerInventory.SIZE;
-                boolean valid = validStack(stack);
+                boolean valid = sent.isEmpty() || org.domi.furnace.server.item.ItemTools.damage(sent) >= 0 && sent.count() <= 64;
                 // Paper InventoryCreativeEvent: 버리기(-) 는 늘, 칸 놓기는 그 칸의 지금 아이템과 다를 때
                 if (creative && (inSlot || slot < 0)) {
                     onLine(cp, r -> {   // 인벤토리 줄(A04)
+                        ItemStack stack = withServerBlockData(r, sent);
                         if (cp.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 죽었다 — 사망 드롭 목록 뒤에 아이템이 생기지 않게
                         var core = login.core;
                         boolean changes = true;
@@ -3368,9 +3163,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             }
                             if (!set.allow() && !valid) return;   // 바닐라: 검사를 못 넘는 값은 조용히 무시
                             if (inSlot) {
-                                // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고, 클라이언트가 이미 아는 값으로 받아들이고, 변경을 방송한다.
+                                // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고 변경을 방송한다(1.20.1 은 놓은 칸도 되돌려 보낸다).
                                 im.getSlot(slot).setByPlayer(set.item());
-                                im.setRemoteSlot(slot, stack);
                                 im.broadcastChanges();
                                 return;
                             }
@@ -3408,10 +3202,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor != null) handleSignUpdate(actor, bp, front, lines);
             }
-            case PacketIds.PLAY_SERVERBOUND_USE_ITEM -> { // Use Item: hand, sequence, yRot, xRot
+            case PacketIds.PLAY_SERVERBOUND_USE_ITEM -> { // Use Item: hand, sequence
                 int hand = Types.readVarInt(frame);
                 int seq = Types.readVarInt(frame);
-                float yRot = frame.readFloat(), xRot = frame.readFloat();
                 if (hand < 0 || hand > 1) {
                     protocolError(ctx, "Use Item", new IllegalArgumentException("bad enum"));
                     break;
@@ -3423,11 +3216,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor == null || !acceptsUse(actor)) break;
                 actor.resetLastActionTime();
-                onLine(actor, region -> region.handleUseItem(actor, hand, seq, yRot, xRot));   // 손의 아이템을 쓴다 — 인벤토리 줄(A04)
+                onLine(actor, region -> region.handleUseItem(actor, hand, seq));   // 손의 아이템을 쓴다 — 인벤토리 줄(A04)
             }
             case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK -> { // Container Click: containerId, stateId, slotNum, button, clickType, changedSlots, carried
                 touchLastAction();
-                int containerId = Types.readVarInt(frame);
+                int containerId = frame.readUnsignedByte();
                 int stateId = Types.readVarInt(frame);
                 int slotNum = frame.readShort();
                 int button = frame.readByte();
@@ -3454,29 +3247,19 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     protocolError(ctx, "Container Click", new IllegalArgumentException("clickType " + clickTypeId));
                     break;
                 }
-                boolean validClick = validStack(newCarried);
-                for (ItemStack c : changed.values()) validClick &= validStack(c);
-                if (!validClick) break; // 음수 개수·알 수 없는 아이템 등 비정상 — 패킷 폐기
                 Player p = player;
                 // 열린 창 확인부터 인벤토리 줄에서(A04): 앞서 받은 닫기·설치·버리기가 반영된 뒤의 창·인벤토리로 클릭을 처리한다
                 if (p != null) onLineAwait(p, r -> handleContainerClick(r, p, containerId, stateId, slotNum, button, clickType, changed, newCarried));
             }
-            case PacketIds.PLAY_SERVERBOUND_CONTAINER_BUTTON_CLICK -> { // Container Button Click: containerId, buttonId (VarInt 둘)
+            case PacketIds.PLAY_SERVERBOUND_CONTAINER_BUTTON_CLICK -> { // Container Button Click: containerId, buttonId (byte 둘)
                 touchLastAction();
-                int containerId = Types.readVarInt(frame);
-                int buttonId = Types.readVarInt(frame);
+                int containerId = frame.readByte();
+                int buttonId = frame.readByte();
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> handleContainerButtonClick(r, p, containerId, buttonId));   // 인벤토리 줄(A04)
             }
-            case PacketIds.PLAY_SERVERBOUND_CONTAINER_SLOT_STATE_CHANGED -> { // container_slot_state_changed: VarInt slotId, VarInt containerId, Boolean newState(true = 풀림)
-                int slotId = Types.readVarInt(frame);
-                int containerId = Types.readVarInt(frame);
-                boolean newState = frame.readBoolean();
-                Player p = player;
-                if (p != null) handleContainerSlotStateChanged(p, slotId, containerId, newState);
-            }
-            case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE -> { // Container Close(serverbound): VarInt containerId — 바닐라는 번호를 보지 않고 열린 창을 닫는다(doCloseContainer)
-                Types.readVarInt(frame);
+            case PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE -> { // Container Close(serverbound): byte containerId — 바닐라는 번호를 보지 않고 열린 창을 닫는다(doCloseContainer)
+                frame.readByte();
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> p.containerMenu() != null ? handleContainerClose(r, p) : null);   // 커서·제작 격자를 인벤토리로 — 인벤토리 줄(A04)
             }
@@ -3493,21 +3276,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (p != null && hasPermission(p, 2)) handleEntityTagQuery(p, tx, eid);
             }
             case PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY -> { // change_difficulty: Paper(CraftBukkit) 는 읽고 버린다 — 난이도는 월드마다라 /difficulty·플러그인만 바꾼다
-                Types.readVarInt(frame);
+                frame.readUnsignedByte();
             }
             case PacketIds.PLAY_SERVERBOUND_LOCK_DIFFICULTY -> { // lock_difficulty: boolean — op(2)만
                 boolean locked = frame.readBoolean();
                 Player p = player;
                 if (p != null && login.core != null && hasPermission(p, 2)) login.core.setDifficultyLocked(locked);
             }
-            case PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED -> { // chunk_batch_received: float 틱당 청크 수(바닐라 PlayerChunkSender.onChunkBatchReceivedByClient)
-                float cpt = frame.readFloat();
-                Player p = player;
-                if (p != null) p.chunkSendRate().onBatchReceived(cpt);
-                if (org.domi.furnace.server.world.ChunkTrace.ON) org.domi.furnace.server.world.ChunkTrace.value("client.want", Math.round(cpt * 100));
-            }
             case PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK -> readPackResponse(ctx, frame); // resource_pack(play): 필수 팩 거절만 쫓아낸다
-            case PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD -> handleCustomPayload(frame, true); // custom_payload
+            case PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD -> handleCustomPayload(frame); // custom_payload
             case PacketIds.PLAY_SERVERBOUND_TELEPORT_TO_ENTITY -> { // teleport_to_entity: UUID — 관전자만
                 java.util.UUID target = Types.readUuid(frame);
                 Player p = player;
@@ -3517,30 +3294,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    private volatile boolean awaitingPack;
-
-    /**
-     * 구성 단계 keep-alive(바닐라는 구성 단계에서도 15초마다 보낸다). 팩 응답을 기다리는 동안에만 돈다 — 팩이 없는 서버의 접속 순서는 그대로다.
-     * 클라이언트는 구성 keep_alive(0x04)로 답하고, 그 입력이 읽기 타임아웃을 갱신한다. 응답 검사는 읽기 타임아웃에 맡긴다.
-     */
-    private void scheduleConfigKeepAlive(ChannelHandlerContext c) {
-        c.executor().schedule(() -> {
-            if (!(awaitingPack || awaitingConfigure || heldInConfiguration) || !c.channel().isActive() || state != ConnectionState.CONFIGURATION) return;
-            send(c, new org.domi.furnace.server.net.protocol.configuration.ConfigKeepAlive(System.nanoTime()));
-            scheduleConfigKeepAlive(c);
-        }, CONFIG_KEEPALIVE_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
-    }
-
-    /** 구성 keep-alive 간격(초). 읽기 타임아웃(30초)의 절반. */
-    static final int CONFIG_KEEPALIVE_SECONDS = 15;
-
     /** server.properties 의 리소스 팩(resource-pack 이 비어 있으면 null). */
     private org.domi.furnace.server.config.ServerProperties.ResourcePackInfo serverPack() {
         return login.resourcePack;
     }
 
-    private static org.domi.furnace.server.net.protocol.play.ResourcePackPush packPush(
-            org.domi.furnace.server.config.ServerProperties.ResourcePackInfo i, boolean inPlay) {
+    /** 바닐라 순서: 게임 시작 → 켜진 기능 → 서버 이름. */
+    private void sendFeaturesAndBrand(ChannelHandlerContext ctx) {
+        send(ctx, UpdateEnabledFeatures.enabled());
+        send(ctx, CustomPayloadPacket.brand(org.domi.furnace.server.config.OperatorOptions.current().serverBrand()));
+    }
+
+    private static ServerResourcePack packPacket(org.domi.furnace.server.config.ServerProperties.ResourcePackInfo i) {
         Text prompt = null;
         if (i.prompt() != null) {
             try {
@@ -3549,20 +3314,25 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 log.warn("Failed to parse resource pack prompt '{}'", i.prompt(), e);
             }
         }
-        String hash = i.hash().length() > org.domi.furnace.server.net.protocol.play.ResourcePackPush.MAX_HASH
-                ? i.hash().substring(0, org.domi.furnace.server.net.protocol.play.ResourcePackPush.MAX_HASH) : i.hash();
-        return new org.domi.furnace.server.net.protocol.play.ResourcePackPush(i.id(), i.url(), hash, i.isRequired(), prompt, inPlay);
+        String hash = i.hash().length() > ServerResourcePack.MAX_HASH_LENGTH ? i.hash().substring(0, ServerResourcePack.MAX_HASH_LENGTH) : i.hash();
+        return new ServerResourcePack(i.url(), hash, i.isRequired(), prompt);
+    }
+
+    /** 보냈고 아직 끝 상태로 답하지 않은 팩(보낸 순서). 응답에 팩 id 가 없어 앞에서부터 짝짓는다. 이벤트 루프 전용. */
+    private final java.util.ArrayDeque<UUID> sentPacks = new java.util.ArrayDeque<>();
+
+    private void sendPack(ChannelHandlerContext ctx, UUID id, ServerResourcePack packet) {
+        sentPacks.add(id);
+        send(ctx, packet);
     }
 
     /**
-     * resource_pack 응답 읽기(구성·play 공통). 상태가 범위 밖이면 연결을 닫는다(-1). 필수 팩을 거절하면 바닐라 메시지로 쫓아낸다(-1).
+     * resource_pack 응답 읽기. 상태가 범위 밖이면 연결을 닫는다(-1). 필수 팩을 거절하면 바닐라 메시지로 쫓아낸다(-1).
      * 그 밖에는 상태 번호를 돌려준다.
      */
     private int readPackResponse(ChannelHandlerContext ctx, ByteBuf frame) {
-        java.util.UUID id;
         int action;
         try {
-            id = Types.readUuid(frame);
             action = Types.readVarInt(frame);
         } catch (RuntimeException e) {
             closeFlushed(ctx);
@@ -3571,9 +3341,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (action < 0 || action >= ResourcePackResponses.ACTION_COUNT) { closeFlushed(ctx); return -1; }
         var status = org.domi.furnace.api.net.ResourcePackStatus.values()[action];
         lastPackStatus = status;
+        UUID id = status.isTerminal() ? sentPacks.poll() : sentPacks.peek();
+        if (id == null) id = serverPack() != null ? serverPack().id() : NO_PACK;   // 보낸 적 없는 팩의 응답(바닐라도 받아 둔다)
         // 플러그인이 sendResourcePack 으로 보낸 팩의 응답: 끝 상태면 Future 를 끝내고, 필수 팩 거절이면 쫓아낸다
         PendingPack mine = pluginPacks.get(id);
-        lastPackResponseWasPlugin = mine != null;
         boolean kick;
         if (mine != null) {
             if (status.isTerminal() && pluginPacks.remove(id, mine)) completeAsync(mine.future(), status, null);
@@ -3590,6 +3361,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return kick ? -1 : action;
     }
 
+    private static final UUID NO_PACK = new UUID(0L, 0L);
+
     /** 마지막 리소스 팩 응답 상태(없으면 null). */
     org.domi.furnace.api.net.ResourcePackStatus lastPackStatus() { return lastPackStatus; }
 
@@ -3600,7 +3373,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private final java.util.concurrent.ConcurrentHashMap<UUID, java.util.function.Consumer<org.domi.furnace.api.net.ResourcePackStatus>> packCallbacks =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Paper handleResourcePackResponse 뒷부분: 팩 콜백 → (플레이 중이면) 상태 이벤트. 플레이어 region, 구성 단계의 콜백은 전역 스레드. */
+    /** Paper handleResourcePackResponse 뒷부분: 팩 콜백 → 상태 이벤트. 플레이어 region 에서. */
     private void packResponded(UUID id, org.domi.furnace.api.net.ResourcePackStatus status) {
         var cb = status.isTerminal() ? packCallbacks.remove(id) : packCallbacks.get(id);
         Player p = state == ConnectionState.PLAY ? player : null;
@@ -3654,9 +3427,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * custom_payload(채널 이름 문자열 + 나머지 바이트, 상한 32767바이트). minecraft:brand 는 문자열 하나로 읽어 기억하고,
-     * play 단계의 나머지 채널은 PluginMessageEvent 로 넘긴다. 잘못된 입력은 조용히 버린다.
+     * 나머지 채널은 PluginMessageEvent 로 넘긴다. 잘못된 입력은 조용히 버린다.
      */
-    private void handleCustomPayload(ByteBuf frame, boolean inPlay) {
+    private void handleCustomPayload(ByteBuf frame) {
         try {
             String channel = Types.readString(frame, 32767);
             int n = frame.readableBytes();
@@ -3671,7 +3444,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (p != null) p.clientBrand(brand);
                 return;
             }
-            // Bukkit 관례: 클라이언트(모드)가 듣는 채널을 알린다. 구성·play 두 단계 모두 받는다(Fabric 은 구성 단계에서 보낸다). 플러그인 메시지 이벤트로는 넘기지 않는다.
+            // Bukkit 관례: 클라이언트(모드)가 듣는 채널을 알린다. 플러그인 메시지 이벤트로는 넘기지 않는다.
             if (channel.equals(PluginChannels.REGISTER) || channel.equals(PluginChannels.UNREGISTER)) {
                 byte[] data = new byte[n];
                 frame.readBytes(data);
@@ -3686,15 +3459,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (cx != null) kick(cx, reg ? "Invalid payload REGISTER!" : "Invalid payload UNREGISTER!");
                     return;
                 }
-                // play 단계면 바로 알린다. 구성 단계(Player 가 아직 없다)에서 알린 채널은 play 진입 때 한꺼번에(announceChannels)
                 Player p = player;
-                if (inPlay && p != null && !changed.isEmpty()) {
+                if (p != null && !changed.isEmpty()) {
                     onMain(ctx, p, () -> fireChannelEvents(p, changed, reg ? org.domi.furnace.api.event.player.PlayerChannelEvent.Action.REGISTER
                             : org.domi.furnace.api.event.player.PlayerChannelEvent.Action.UNREGISTER), org.domi.furnace.api.event.player.PlayerChannelEvent.class);
                 }
                 return;
             }
-            if (!inPlay) return;
             Player p = player;
             org.domi.furnace.server.ServerCore c = login.core;
             if (p == null || c == null || !c.events().hasSubscribers(org.domi.furnace.api.event.player.PluginMessageEvent.class)) return;
@@ -3716,7 +3487,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private volatile String clientBrand;
-    /** 이 연결의 클라이언트가 등록한 플러그인 채널(구성 단계부터 모으고 play 진입 때 Player 에 넘긴다). */
+    /** 이 연결의 클라이언트가 등록한 플러그인 채널(play 진입 때 Player 에 넘긴다). */
     private final PluginChannels pluginChannels = new PluginChannels();
 
     /** 바닐라 handleBlockEntityTagQuery: 그 칸의 블록 엔티티 NBT(saveWithoutMetadata)를 tag_query 로. 로드 안 됐거나 블록 엔티티가 아니면 null 로 답한다(바닐라는 null 태그를 보낸다). */
@@ -3837,20 +3608,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         int[] bp = menu.containerBlockPos();
         Runnable body = () -> {
             if (p.containerMenu() != menu || p.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 닫혔거나 죽었다
-            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { menu.sendAllDataToRemote(); return; }
+            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
             if (!menu.stillValid(menus)) { log.debug("Player {} interacted with invalid menu {}", p.name(), menu); return; }
             var clicked = p.gameEvents().recipeBookClick(p, rid.toString(), shift);   // Paper: 창 확인 뒤, 조합법을 찾기 전
             var chosen = clicked == null ? null : org.domi.furnace.server.data.ResourceId.tryParse(clicked.recipe());
             var found = chosen == null || rm == null ? null : rm.recipe(chosen);
             if (found == null || !rbm.accepts(found) || p.containerMenu() != menu) return;   // 막혔거나 이 창에 놓을 조합법이 아니거나 처리기가 창을 닫았다
             var entry = new org.domi.furnace.server.recipe.RecipeManager.CraftingEntry(chosen, found);
-            rbm.beginPlacingRecipe();
-            try {
-                new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
-                        menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
-            } finally {
-                rbm.finishPlacingRecipe(entry);
-            }
+            new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
+                    menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
             menu.broadcastChanges();
         };
         if (bp == null) {
@@ -3891,7 +3657,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 menu.removed(menus);
                 return;
             }
-            menus.out(new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, columns, horse.id()));
+            menus.out(new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, container.size(), horse.id()));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
@@ -3963,7 +3729,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var menu = new org.domi.furnace.server.menu.EnderChestMenu(containerId, p.inventoryMenu().inventoryContainer(), c, null, menus);
             Text shown = Text.text("Ender Chest");
             if (login.core != null && (shown = login.core.gameEvents().inventoryOpen(p, menu, shown)) == null) return;
-            send(ctx, new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
+            menus.out(new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
@@ -4059,7 +3825,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 p.inventory().get(action == 1 || hand == 0 ? p.inventory().heldWindowSlot() : 45));
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
-            boolean inReach = p.canInteractWithEntity(tp.boundingBox(), 1.0);
+            boolean inReach = p.withinInteraction(tp.boundingBox());
             if (action == 1 && tp == p && inReach && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) {   // Paper: 관전자의 자기 공격은 끊지 않는다
                 kickInvalidAttack(p);
                 return;
@@ -4086,7 +3852,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (int k = 1; k <= 8 && e == null; k++) {
                 if (region.level().entities().get(entityId - k) instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
                     var part = dragon.partById(entityId);
-                    if (action == 1 && handEnabled && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 1.0)) region.attackDragonPart(p, part);
+                    if (action == 1 && handEnabled && dragon.isAlive() && p.withinInteraction(part.boundingBox())) region.attackDragonPart(p, part);
                     return;
                 }
             }
@@ -4096,9 +3862,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (elsewhere == null || elsewhere == e) p.gameEvents().useUnknownEntity(p, entityId, action == 1, action == 1 ? 0 : hand, action == 2 ? new double[] {hitX, hitY, hitZ} : null);
         }
         if (e == null || e.isRemoved()) return;
-        if (!p.canInteractWithEntity(e.boundingBox(), 1.0)) return;
+        if (!p.withinInteraction(e.boundingBox())) return;
         if (action == 1 && (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.ExperienceOrb
-                || e instanceof org.domi.furnace.server.entity.AbstractArrow arrow && !arrow.isAttackable())) {
+                || e instanceof org.domi.furnace.server.entity.AbstractArrow)) {
             kickInvalidAttack(p);
             return;
         }
@@ -4155,25 +3921,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (r.consumesAction()) interactedWith(p, heldBefore, e);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
+        org.domi.furnace.server.block.InteractionResult leash;
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
             // ServerPlayer.attack: 관전자의 왼쪽 클릭은 공격 대신 그 엔티티의 시점으로
             if (e instanceof org.domi.furnace.server.entity.LivingEntity || e.isPickable()) region.setCamera(p, e);
         } else if (action == 1) {
             if (e instanceof org.domi.furnace.server.entity.LivingEntity le) region.attack(p, le);
             else if (e.isPickable()) region.attackEntity(p, e);
+        } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
+                && (leash = leashMob.interactLeash(p, hand, heldBefore)) != org.domi.furnace.server.block.InteractionResult.PASS) {
+            // Mob.interact: 끈 맺기·풀기가 이름표·스폰 알·mobInteract 보다 먼저
+            if (leash.consumesAction()) interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob nameMob
                 && org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), nameMob)) {
-            // Mob.checkAndHandleImportantInteractions: 이름표가 끈·mobInteract 보다 먼저
+            // Mob.checkAndHandleImportantInteractions: 이름표가 mobInteract 보다 먼저
             interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob eggMob
                 && org.domi.furnace.server.entity.ItemEffects.spawnEggOffspring(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), eggMob)) {
-            // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, 끈·mobInteract 보다 먼저 같은 종류 새끼를 낳는다
+            // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, mobInteract 보다 먼저 같은 종류 새끼를 낳는다
             interactedWith(p, heldBefore, e);
             p.swing(hand, true);   // SUCCESS
-        } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
-                && leashMob.interactLeash(p, hand, heldBefore)) {
-            // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저)
-            interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.LeashFenceKnotEntity knot) {
             if (action == 0) {
                 knot.interact(p, hand);
@@ -4214,7 +3981,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         } else if (e instanceof org.domi.furnace.server.entity.Mob mob && !(e instanceof org.domi.furnace.server.entity.Villager) && action == 0) {
             var inv = p.inventory();
-            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
+            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Villager vv && action == 0) {
             // 바닐라 Villager.mobInteract(웅크려도 같다): 아기·거래 없음은 불만 표시, 거래가 있으면 특별 가격을 갱신하고 거래 화면
             switch (vv.mobInteract(p, hand == 0, holdsVillagerSpawnEgg(p, hand))) {
@@ -4255,7 +4022,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * 바닐라 handleInteract: 상호작용이 행동을 소비했으면 player_interacted_with_entity(상호작용 전 손 아이템 사본, 대상).
-     * 가정: 소비한 경우 늘 SUCCESS(통계 대상)로 보고 아이템을 넘긴다(CONSUME_PARTIAL 은 빈 손을 넘기는 차이가 있다).
      */
     private void interactedWith(Player p, ItemStack held, org.domi.furnace.server.entity.Entity target) {
         var item = org.domi.furnace.server.ServerCore.lootStackOf(held);
@@ -4301,19 +4067,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return;
         }
         world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, menu, bp, body));
-    }
-
-    /**
-     * 바닐라 handleContainerSlotStateChanged: 관전자가 아니고 열린 창 번호가 같고 제작기 창이면 setSlotState(빈 칸만 바뀐다).
-     * 바닐라는 stillValid 를 보지 않는다. 데이터 칸 변경은 다음 틱 broadcastChanges 가 보낸다.
-     */
-    private void handleContainerSlotStateChanged(Player p, int slotId, int containerId, boolean newState) {
-        if (!(p.containerMenu() instanceof org.domi.furnace.server.menu.CrafterMenu menu) || menu.containerId != containerId) return;
-        int[] bp = menu.containerBlockPos();
-        world.runAt(bp[0], bp[2], region -> runOnBlockRegion(region, p, menu, bp, () -> {
-            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
-            menu.crafter().setSlotState(slotId, newState, region.level());
-        }));
     }
 
     /** 바닐라 handleContainerButtonClick: 열린 창이 맞고 관전자가 아니며 유효하면 clickMenuButton, 바뀌었으면 broadcastChanges. */
@@ -4635,11 +4388,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     menu = new org.domi.furnace.server.menu.BrewingStandMenu(containerId, inv,
                             new org.domi.furnace.server.world.DetachedContainer(new org.domi.furnace.server.block.entity.BrewingStandBlockEntity(pos, 0)), bp);
                 }
-                case CRAFTER -> {
-                    titleKey = "container.crafter";
-                    menu = new org.domi.furnace.server.menu.CrafterMenu(containerId, inv,
-                            new org.domi.furnace.server.world.DetachedContainer(new org.domi.furnace.server.block.entity.CrafterBlockEntity(pos, 0)), bp, menus);
-                }
                 case BEACON -> {
                     titleKey = "container.beacon";
                     menu = new org.domi.furnace.server.menu.BeaconMenu(containerId, inv, new org.domi.furnace.server.block.entity.BeaconBlockEntity(pos, 0), bp,
@@ -4764,10 +4512,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (!stack.isEmpty()) spawnDrop(stack, false, includeThrower);
         }
 
-        @Override public void placeItemBackInInventory(ItemStack stack) {
+        @Override public void placeItemBackInInventory(ItemStack stack) { placeItemBackInInventory(stack, true); }
+
+        @Override public void placeItemBackInInventory(ItemStack stack, boolean send) {
             if (stack.isEmpty()) return;
+            var filled = new java.util.ArrayList<Integer>(2);
             ItemStack left = inv.add(stack, false, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack),
-                    org.domi.furnace.server.item.ItemTools.damage(stack) > 0);
+                    org.domi.furnace.server.item.ItemTools.damage(stack) > 0, filled);
+            // 창 -2 는 창 번호와 상관없이 인벤토리 칸을 바로 바꾼다
+            if (send) for (int i : filled) out(new ContainerSetSlot(-2, 0, i, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i))));
             if (!left.isEmpty()) spawnDrop(left, false, false);
         }
 
@@ -4916,10 +4669,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return e == null ? 0 : e.minCost(level);
         }
 
-        @Override public boolean canInteractWithEntity(org.domi.furnace.server.entity.AABB box, double buffer) { return p.canInteractWithEntity(box, buffer); }
-
-        @Override public boolean canReachBlock(int[] pos, double buffer) { return p.canInteractWithBlock(pos[0], pos[1], pos[2], buffer); }
-
         @Override public boolean isRiding(Object entity) { return p.vehicle() == entity; }
 
         @Override public double distanceToSqr(double x, double y, double z) {
@@ -5028,7 +4777,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ItemStack cur = inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i));
                 if (cur.isEmpty()) {
                     if (empty < 0) empty = i;
-                } else if (cur.count() < Math.min(org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(cur), 99) && cur.sameItemSameComponents(stack)) {
+                } else if (cur.count() < Math.min(org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(cur), 99) && cur.sameItemSameTags(stack)) {
                     partial = i;
                     break;
                 }
@@ -5303,9 +5052,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 거짓이면 연결 스레드에 넘겼다 — region 틱 안(사망 처리 중 포함)이거나 그 region·연결을 지금 받을 수 없을 때. at 이 있으면 그 자리로 가고 PlayerRespawnEvent 는 없다.
      */
     private boolean respawnForPlugin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason,
-                                     World at, org.domi.furnace.api.world.Location spot) {
+                                     World at, org.domi.furnace.api.world.Location spot, boolean raise) {
         if (p.isDisconnected()) return false;
-        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot), () -> false);
+        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot, raise), () -> false);
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !p.inDeathEvent) {
             boolean[] ran = new boolean[1];
             try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
@@ -5315,23 +5064,23 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         if (player != p || respawnPending || p.isDisconnected()) return;
                         ran[0] = true;
                         if (p.ownerRegion != null) p.runOwnerTasks();   // 앞서 미뤄 둔 쓰기부터
-                        begin(ctx, p, keepAll, removal, reason, at, spot, true);
+                        begin(ctx, p, keepAll, removal, reason, at, spot, raise, true);
                     });
                     if (got) return ran[0];
                 }
             }
         }
         onLoop(ctx, () -> {
-            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, false);
+            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, raise, false);
         });
         return false;
     }
 
     private void begin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason, World at,
-                       org.domi.furnace.api.world.Location spot, boolean here) {
+                       org.domi.furnace.api.world.Location spot, boolean raise, boolean here) {
         var r = new Respawning(ctx, p, keepAll, removal, reason, here);
         if (at == null) r.start();
-        else r.startAt(at, spot);
+        else r.startAt(at, spot, raise);
     }
 
     /**
@@ -5363,12 +5112,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             leaving(this::find);
         }
 
-        /** 정한 자리로(이벤트 없음). */
-        void startAt(World target, org.domi.furnace.api.world.Location l) {
+        /** 정한 자리로(이벤트 없음). raise 면 Paper avoidSuffocation 처럼 막히지 않을 때까지 올린다. */
+        void startAt(World target, org.domi.furnace.api.world.Location l, boolean raise) {
             respawnPending = true;
             p.wonGame = false;
             leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
-                    lvl -> new DimensionTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
+                    lvl -> {
+                        var pos = new org.domi.furnace.server.entity.Vec3(l.x(), l.y(), l.z());
+                        if (raise) pos = org.domi.furnace.server.block.SpawnLocation.raise(lvl, pos);
+                        return new DimensionTransition(lvl, pos.x(), pos.y(), pos.z(), 0, 0, 0, l.yaw(), l.pitch());
+                    }), here, (lvl, t) -> loop(() -> {
                         if (gone()) return;
                         move(() -> arriveAt(target, t != null ? t : new DimensionTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
                     })));
@@ -5401,15 +5154,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         /** 떠나는 자리에서 하는 일(그 region 의 스레드): 살아 있으면 탈것·침대에서 내리고, 죽거나 버려지는 까닭이면 효과가 발동한다(돌풍·거미줄·슬라임). */
         private void leaving(Runnable next) {
-            boolean effects = (removal == RemovalReason.KILLED || removal == RemovalReason.DISCARDED) && p.vitals().hasAnyEffect();
-            if (p.ownerRegion == null || wasDead && !effects) {
+            if (p.ownerRegion == null || wasDead) {
                 next.run();
                 return;
             }
-            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> {
-                if (!wasDead) p.leaveSeatsForTeleport();
-                if (effects) org.domi.furnace.server.effect.MobEffectTriggers.triggerOnDeath(r.level(), p, removal);
-            };
+            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> p.leaveSeatsForTeleport();
             if (here) {
                 leave.accept(p.ownerRegion);
                 next.run();
@@ -5436,10 +5185,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ask(o, o.world(), t.x(), t.y(), t.z(), t.yRot());
                 return;
             }
-            // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(adjustSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
+            // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(fudgeSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
             World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
             org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
-                    org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), here, s -> loop(() -> {
+                    true, here, s -> loop(() -> {
                         if (!gone()) ask(o, over, s.x(), s.y(), s.z(), s.yaw());
                     }));
         }
@@ -5459,7 +5208,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (!keepAll && at.world() == from) finishRespawn(ctx, at, null, here);
                 else loop(() -> move(() -> {
                     if (keepAll) hand(from, p.x(), p.z(), () -> finishWinRespawn(ctx, at, here));
-                    else hand(at.world(), at.x(), at.z(), () -> finishRespawn(ctx, at, from.dimension(), here));
+                    else hand(at.world(), at.x(), at.z(), () -> finishRespawn(ctx, at, from.dimensionType(), here));
                 }));
             });
         }
@@ -5491,10 +5240,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ChunkPos c = ChunkPos.ofBlock(tr.x(), tr.z());
             send(ctx, new SetCenterChunk(c.x(), c.z()));
             p.lastCenter(c);
-            if (!keepAll) sendDepleteSound(ctx, depleteSeed(arrived, tr.x(), tr.y(), tr.z()), tr.x(), tr.y(), tr.z());
             sendPluginWorldChangeTail(ctx, p);
-            String left = from.dimension();
-            adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, arrived.dimension(), left));
+            adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, from.dimensionType()));
         }
     }
 
@@ -5506,27 +5253,32 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore core = login.core;
         if (core == null || !pluginEvents().listensPlayerRespawn()) return at;
         var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+        int[] block = p.vitals().respawnPos();
+        boolean charged = at.depleteSeed() != null && !p.vitals().respawnForced();
         var l = pluginEvents().playerRespawn(p, first, at.worldSpawn(), at.kind(), reason);
         if (l.equals(first)) return at;
         World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
-        return new Landing(to, l.x(), l.y(), l.z(), l.yaw(), l.pitch(), at.missing(), depleteSeed(to, l.x(), l.y(), l.z()), at.worldSpawn(), at.kind());
+        // Paper 1.20.1 은 처리기가 자리를 바꾸면 정박기 충전을 쓰지 않는다 — 자리를 찾을 때 이미 쓴 하나를 돌려놓는다
+        if (charged && block != null) at.world().runAt(block[0], block[2], r -> org.domi.furnace.server.block.types.RespawnAnchorBlock.refund(r.level(), new org.domi.furnace.server.block.Pos(block[0], block[1], block[2])));
+        var free = raised(to, l.x(), l.y(), l.z());
+        return new Landing(to, free.x(), free.y(), free.z(), l.yaw(), l.pitch(), at.missing(), null, at.worldSpawn(), at.kind());   // 자리를 바꾸면 정박기 소리 없음
     }
 
-    /** PlayerList.respawn: 되살아나는 칸이 정박기면 그 소리의 씨앗(레벨 난수). 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 소리 없음. */
-    private static Long depleteSeed(World w, double x, double y, double z) {
-        var pos = new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-        int cx = pos.x() >> 4, cz = pos.z() >> 4;
-        if (!w.isChunkLoaded(cx, cz) || !org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) return null;
-        var level = w.regionizer().ownerOf(cx, cz).level();
-        return org.domi.furnace.server.block.B.is(level.getBlockState(pos), "minecraft:respawn_anchor") ? level.random().nextLong() : null;
+    /** Paper PlayerList.respawn(avoidSuffocation): 처리기가 정한 자리가 막혀 있으면 올린다. 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 그대로. */
+    private static org.domi.furnace.server.entity.Vec3 raised(World w, double x, double y, double z) {
+        var pos = new org.domi.furnace.server.entity.Vec3(x, y, z);
+        int cx = (int) Math.floor(x) >> 4, cz = (int) Math.floor(z) >> 4;
+        if (!w.isChunkLoaded(cx, cz) || !org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) return pos;
+        return org.domi.furnace.server.block.SpawnLocation.raise(w.regionizer().ownerOf(cx, cz).level(), pos);
     }
 
-    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, double x, double y, double z) {
-        if (seed == null) return;   // 리스폰 자리 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
+    /** 되살아난 블록이 정박기면 그 정박기 자리에서 deplete 소리(본인에게만). */
+    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, int[] anchor) {
+        if (seed == null || anchor == null) return;
         send(ctx, new org.domi.furnace.server.net.protocol.play.SoundPacket(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
-                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F, seed));
+                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), anchor[0], anchor[1], anchor[2], 1.0F, 1.0F, seed));
     }
 
     /** 편입: here 면 그 칸 region 을 빌려 이 자리에서, 못 빌리거나 here 가 아니면 그 region 의 다음 차례에. */
@@ -5565,9 +5317,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, level.clock().thunderLevel()));
             }
         }
-        send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingState(world.effectiveTickRate(), world.tickState().frozen()));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.TickingStep(world.tickState().globalStepsLeft()));
     }
 
     /**
@@ -5579,10 +5328,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var dims = core.dimensions();
         if (dims != null) for (String k : dims.levelKeys()) if (!out.contains(k)) out.add(k);
         return out;
-    }
-
-    private int dimensionTypeIndex(World w) {
-        return Math.max(0, registries().indexOf("minecraft:dimension_type", w.dimensionType().typeKey()));
     }
 
     /**
@@ -5605,15 +5350,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             t = spawnTransition(target);
         }
         var vitals = p.vitals();
-        String from = world.dimension();
-        if ("minecraft:overworld".equals(from) && "minecraft:the_nether".equals(target.dimension())) {
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
+        if ("minecraft:overworld".equals(from.mainLevelKey()) && "minecraft:the_nether".equals(target.dimensionType().mainLevelKey())) {
             p.enteredNetherPosition = new double[] {p.x(), p.y(), p.z()};   // 바닐라: 오버월드 → 네더 이동 때 떠나는 위치 기록
         }
         p.changingDimension = true;   // 클라이언트가 새 위치를 확인할 때까지(ACCEPT_TELEPORTATION)
         if (t.missingRespawnBlock()) send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
-        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
+        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(target.dimensionType().typeKey(), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), portalCooldown,
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ALL));
@@ -5654,7 +5399,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             done.accept(false);
             return;
         }
-        String from = world.dimension();
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
         World arrived = sendPluginWorldChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         if (arrived != target) t = spawnTransition(arrived);   // 가는 사이 내린 추가 월드 — 오버월드 스폰으로 갔다
         ChunkPos c = ChunkPos.ofBlock(t.x(), t.z());
@@ -5662,9 +5407,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.lastCenter(c);   // 어느 region 에도 없는 동안이라 연결 스레드가 써도 된다 — 편입 뒤 region 이 이 중심으로 청크를 보낸다
         sendPluginWorldChangeTail(ctx, p);
         final var tr = t;
-        // CraftBukkit 은 triggerDimensionChangeTriggers 에 목적 월드를 넘긴다 — changed_dimension 이 (목적 → 목적)이고 nether_travel 은 없다.
         handoff.sent(arrived, t.x(), t.z(), r -> {
-            r.adoptAfterDimensionChange(p, tr, arrived.dimension(), from);
+            r.adoptAfterDimensionChange(p, tr, from);
             done.accept(true);
         });
     }
@@ -5705,7 +5449,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 접속·퇴장 이벤트 안에서(어느 region 에도 없는 플레이어) 다른 월드로 옮긴다. */
     private void worldChangeInEvent(ChannelHandlerContext ctx, Player p, Player.WorldTeleport req) {
-        String from = world.dimension();
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
         p.portalProcess(null);
         // 탈것·잠은 없다(접속: RootVehicle 은 편입 뒤에 태운다, 퇴장: 방금 내렸다)
         World arrived = sendPluginWorldChange(ctx, p, req.target(), req.x(), req.y(), req.z(), req.yaw(), req.pitch());
@@ -5716,10 +5460,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (World w : login.core.worlds()) w.updateSleepingPlayerList();
         }
         String to = arrived.dimension();
-        p.runOnOwner(() -> org.domi.furnace.server.world.Region.triggerDimensionChange(p, to, to));
+        p.runOnOwner(() -> org.domi.furnace.server.world.Region.triggerDimensionChange(p, from, arrived.dimensionType()));
         p.worldKnown(null, arrived.levelServices().gameEvents());
         p.worldKnown(to, arrived.levelServices().gameEvents());
-        if (!from.equals(to)) arrived.levelServices().gameEvents().playerChangedWorld(p, from);
+        if (!from.levelKey().equals(to)) arrived.levelServices().gameEvents().playerChangedWorld(p, from.levelKey());
         req.done().accept(true);
     }
 
@@ -5744,7 +5488,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var vitals = p.vitals();
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
-        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
+        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(target.dimensionType().typeKey(), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown, keep));
         send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(target.viewDistance()));   // Spigot 월드 시야
@@ -5801,7 +5545,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var vitals = p.vitals();
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(world) : 0L;
-        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
+        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(world.dimensionType().typeKey(), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), v.portalCooldown(),
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ALL));
@@ -5860,7 +5604,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 PlayerList.respawn 이 보내는 순서대로 — 능력, (스폰 블록 없음), Respawn, 위치, 스폰 지점, 난이도, 경험치, 레벨 정보, 권한, 인벤토리. */
-    private void finishRespawn(ChannelHandlerContext ctx, Landing at, String changedFrom, boolean here) {
+    private void finishRespawn(ChannelHandlerContext ctx, Landing at, org.domi.furnace.server.world.DimensionType changedFrom, boolean here) {
         respawnPending = false;
         Player p = player;
         if (p == null || !ctx.channel().isActive()) return;
@@ -5895,7 +5639,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (missingRespawnBlock) send(ctx, new GameEvent(GameEvent.NO_RESPAWN_BLOCK_AVAILABLE, 0f));
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(world) : 0L;
-        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(world), world.dimension(), hashedSeed,
+        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(world.dimensionType().typeKey(), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, (byte) 0));
         sendViewDistances(ctx, core);
@@ -5932,30 +5676,31 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 send(ctx, new GameEvent(GameEvent.THUNDER_LEVEL_CHANGE, world.clock().thunderLevel()));
             }
         }
-        send(ctx, new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f));
         if (core != null) core.sendPlayerPermissionLevel(p);
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
-        sendDepleteSound(ctx, at.depleteSeed(), x, y, z);
+        sendDepleteSound(ctx, at.depleteSeed(), vitals.respawnPos());
         if (here) placeServerPosition(p);   // 부른 쪽이 돌아가자마자 보는 위치
         if (core != null && core.difficultyOf(core.world()).hardcore()) {   // handleClientCommand: 하드코어에서 죽으면 관전자로
             vitals.setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH, null);
             core.setGameRule(world, "spectatorsGenerateChunks", 0);
         }
         final String dim = world.dimension();
+        final org.domi.furnace.server.world.DimensionType same = world.dimensionType();
         var events = world.levelServices().gameEvents();
         if (changedFrom != null) {   // 이제 이 차원 region 에 넣는다
             var t = new DimensionTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
-            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝). 발전 과제는 CraftBukkit 처럼 (목적 → 목적)
+            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝)
             adoptAt(world, x, z, here, r -> {
-                r.adoptAfterDimensionChange(p, t, dim, changedFrom);
+                r.adoptAfterDimensionChange(p, t, changedFrom);
                 events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });
         } else {
             p.runOnOwner(() -> {
                 p.worldKnown(null, events);   // 20틱이 지나기 전에 되살아났으면 아직 들어 있다
                 p.worldKnown(dim, events);
-                org.domi.furnace.server.world.Region.triggerDimensionChange(p, dim, dim);
+                p.retrackEntities();   // addRespawnedPlayer → ChunkMap.addEntity
+                org.domi.furnace.server.world.Region.triggerDimensionChange(p, same, same);
                 events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });
         }
@@ -5977,7 +5722,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (p == null || p.isDisconnected() || !ctx.channel().isActive()) return;
         org.domi.furnace.server.ServerCore core = login.core;
         var vitals = p.vitals();
-        String from = world.dimension();
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
         World target = worldGone(core, at.world()) ? core.world() : at.world();
         var t = target != at.world() ? spawnTransition(target) : new DimensionTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
         for (Packet removed : p.takeLeftBehind()) send(ctx, removed);
@@ -5991,7 +5736,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         var prev = vitals.previousGameMode();
         long hashedSeed = core != null ? core.clientHashedSeed(target) : 0L;
-        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(dimensionTypeIndex(target), target.dimension(), hashedSeed,
+        send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(target.dimensionType().typeKey(), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0,
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES));
@@ -6012,7 +5757,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         for (Packet effectPacket : vitals.effectPackets()) send(ctx, effectPacket);
         if (here) placeServerPosition(p);
         adoptAt(target, t.x(), t.z(), here, r -> {
-            r.adoptAfterDimensionChange(p, t, target.dimension(), from);
+            r.adoptAfterDimensionChange(p, t, from);
             // Paper PlayerList.respawn(keepAll): 위치를 정하지 않은 길이라 PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent 도 부른다
             target.levelServices().gameEvents().playerPostRespawn(p, target.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         });
@@ -6140,6 +5885,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 아니면(region 이 아직 이 플레이어를 돌리지 않음) 이전처럼 바로 발행한다.
      */
     private void acceptMove(Player p, boolean hasPos, boolean hasRot) {
+        if (hasPos) p.positionReported();
         if (p.validatesMoves) {
             p.pushCheckedMove(new org.domi.furnace.server.entity.PlayerMoveValidator.Check(hasPos, hasRot, ix, iy, iz, iyaw, ipitch), ig);
         } else {
@@ -6230,7 +5976,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 바닐라 handleSetJigsawBlock: 권한이 없으면 아무 일도 없다. 블록 엔티티가 직소 블록이면 필드를 쓰고 setChanged + 블록 갱신 방송. */
     private void handleSetJigsawBlock(Player actor, int[] bp, org.domi.furnace.server.data.ResourceId name, org.domi.furnace.server.data.ResourceId target,
-                                      org.domi.furnace.server.data.ResourceId pool, String finalState, String joint, int selection, int placement) {
+                                      org.domi.furnace.server.data.ResourceId pool, String finalState, String joint) {
         if (!canUseGameMasterBlocks(actor)) return;
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
         world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
@@ -6242,8 +5988,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             be.setFinalState(finalState);
             var j = org.domi.furnace.server.block.entity.JigsawBlockEntity.JointType.byName(joint);
             be.setJoint(j != null ? j : org.domi.furnace.server.block.entity.JigsawBlockEntity.JointType.ALIGNED);   // 패킷 디코드의 orElse(ALIGNED)
-            be.setPlacementPriority(placement);
-            be.setSelectionPriority(selection);
             be.setChanged(level);
             level.sendBlockUpdated(pos);
         });
@@ -6412,7 +6156,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             };
             pa.withInventory(actor.inventoryHost());
-            if (!pa.canInteractWithBlock(pos, 1.0)) return;   // 바닐라: 조용히 무시(패킷 없음, ack 만)
+            if (!pa.withinInteraction(pos)) return;   // 바닐라: 조용히 무시(패킷 없음, ack 만)
             double dx = hit.x() - (bp[0] + 0.5), dy = hit.y() - (bp[1] + 0.5), dz = hit.z() - (bp[2] + 0.5);
             if (!(Math.abs(dx) < 1.0000001 && Math.abs(dy) < 1.0000001 && Math.abs(dz) < 1.0000001)) {
                 log.warn("Rejecting UseItemOnPacket from {}: Location ({}, {}, {}) too far away from hit block {}.",
@@ -6432,7 +6176,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (may && !interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) cancelled[0] = true;   // 플러그인 PlayerInteractEvent
                 else if (may) {
                     var r = org.domi.furnace.server.block.BlockPlacement.useItemOn(level, pa, hand, hit);
-                    if (r.consumesAction()) pa.trigger("minecraft:any_block_use", pos, before);
                     if (face == org.domi.furnace.server.block.Dir.UP && !r.consumesAction() && bp[1] >= maxY - 1
                             && org.domi.furnace.server.block.BlockPlacement.wasBlockPlacementAttempt(pa, before)) {
                         actor.sendSystemMessage(org.domi.furnace.server.block.BlockPlacement.tooHigh(maxY - 1), true);
@@ -6505,7 +6248,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         });
     }
 
-    /** 위치 기준 발전 과제(placed_block·item_used_on_block·default_block_use·any_block_use). */
+    /** 위치 기준 발전 과제(placed_block·item_used_on_block). */
     private void fireBlockTrigger(Player actor, String criterion, int x, int y, int z, int state, ItemStack stack) {
         var adv = actor.advancements();
         org.domi.furnace.server.ServerCore core = login.core;
@@ -6539,8 +6282,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
         if (drivenEntered != null && !handedOver) completeDriven(new IllegalStateException("disconnected while joining: " + playerName));
-        releaseWaiters();   // 기다리던 리소스 팩·쿠키 Future 와 구성 이벤트 처리기를 풀어 준다(스레드가 매달리지 않게)
-        if (reconfigured && login.core != null) login.core.heldConnections().remove(playerUuid);
+        releaseWaiters();   // 기다리던 리소스 팩 Future 와 AsyncPlayerConfigureEvent 처리기를 풀어 준다(스레드가 매달리지 않게)
         if (handedOver) held.add(() -> onClosed(ctx));   // 접속 이벤트가 전역 스레드에서 도는 중 — 다 들어온 뒤에 나간다(Paper: 같은 주 스레드)
         else onClosed(ctx);
     }
@@ -6561,10 +6303,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             fireConnectionClose(ctx, false, quit);
             return;
         }
-        if (left) {   // 플러그인이 이미 내보냈다(leaveForPlugin)
-            if (switching) fireConnectionClose(ctx, true, quit);   // 되돌리는 중에 끊김 — 퇴장 때는 접속을 남겨 알리지 않았다
-            return;
-        }
+        if (left) return;   // 플러그인이 이미 내보냈다(leaveForPlugin)
         // 저장을 뜨기 전에 같은 UUID 가 다시 들어와 옛 데이터를 읽거나 종료(PlayerData.awaitIo)가 저장을 앞지르지 않게 자리부터 잡는다 — 저장이 IO 에 들어가면 푼다
         var quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
         if (anySubscriber(org.domi.furnace.api.event.player.PlayerQuitEvent.class, org.domi.furnace.api.event.inventory.InventoryCloseEvent.class,
@@ -6601,7 +6340,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private static final class PluginLeave {
         final Text message, why;
         final boolean broadcast;
-        boolean keepConnection;   // 설정 단계로 되돌리기: 접속은 남는다
         Text result;
 
         PluginLeave(Text message, Text why, boolean broadcast) {
@@ -6636,130 +6374,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         ctx.close();
         return done[0] ? call.result : null;
-    }
-
-    /**
-     * 플러그인이 부른 Paper {@code ServerGamePacketListenerImpl.switchToConfig}: 퇴장(removePlayerFromWorld — PlayerQuitEvent·저장·알림)은 하되 접속은
-     * 남기고 StartConfiguration 을 보낸다. 스레드 규칙은 {@link #leaveForPlugin} 과 같다. 지금 할 수 없으면(이미 나감·연결 닫힘) 거짓.
-     */
-    private boolean switchToConfigForPlugin(ChannelHandlerContext ctx, Player p, Runnable held) {
-        if (offTick(ctx)) return onGlobal(() -> switchToConfigForPlugin(ctx, p, held), () -> false);
-        boolean[] done = new boolean[1];
-        try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
-            if (p.ownerRegion == null || org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion)) {
-                runHere(ctx, () -> {
-                    if (player != p || left || switching || closing || p.isDisconnected() || !ctx.channel().isActive()) return;
-                    if (joinEventRunning) {   // 접속 이벤트 안: 들어오기를 마친 뒤에
-                        onLoop(ctx, () -> switchToConfigForPlugin(ctx, p, held));
-                        done[0] = true;
-                        return;
-                    }
-                    var call = new PluginLeave(null, null, true);
-                    call.keepConnection = true;
-                    var quitSave = org.domi.furnace.server.entity.PlayerData.reserveQuitSave(world.worldDir(), p);
-                    switching = true;
-                    done[0] = leave(ctx, p, org.domi.furnace.api.net.QuitReason.DISCONNECTED, quitSave, call);
-                    if (!done[0]) {
-                        switching = false;
-                        quitSave.release();
-                        return;
-                    }
-                    stopPlayTimers();
-                    onHeld = held;
-                    // 앞서 channel.write 를 부른 패킷이 모두 나간 뒤에 문을 닫고, 문을 지나지 않는 ctx.write 로 StartConfiguration 을 보낸다
-                    ctx.executor().execute(() -> {
-                        ctx.pipeline().addLast(ReconfigurationGate.NAME, new ReconfigurationGate());
-                        ctx.executor().execute(() -> sendStartConfiguration(ctx));
-                    });
-                });
-            }
-        }
-        return done[0];
-    }
-
-    private void stopPlayTimers() {
-        keepAliveStarted = false;
-        keepAliveGen.incrementAndGet();
-    }
-
-    private void sendStartConfiguration(ChannelHandlerContext ctx) {
-        if (!ctx.channel().isActive() || closing) return;
-        send(ctx, new org.domi.furnace.server.net.protocol.play.StartConfiguration());
-        ctx.flush();
-        awaitingConfigAck = true;
-        ctx.channel().attr(PacketTap.KEY).set(null);   // 옛 플레이어의 패킷 리스너가 설정 단계 패킷을 play 로 읽지 않게 — 다시 들어올 때 새로 단다
-        if (stateDeadline != null) stateDeadline.cancel(false);
-        int seconds = limits().of(ConnectionState.CONFIGURATION).timeoutSeconds();
-        stateDeadline = ctx.executor().schedule(() -> kick(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.net.QuitReason.TIMED_OUT),
-                seconds > 0 ? seconds : 30, java.util.concurrent.TimeUnit.SECONDS);
-    }
-
-    /** 설정 확인을 받았다(이벤트 루프): 이 통로를 새 처리기에 넘긴다. 접속 신원·클라이언트 설정·{@link #info} 만 옮긴다. */
-    private void holdInConfiguration(ChannelHandlerContext ctx) {
-        var next = new ConnectionHandler(login, compressionThreshold, scheduler, homeWorld, idAllocator);
-        next.info = info;
-        next.state = ConnectionState.CONFIGURATION;
-        next.loginPhase = LoginPhase.ACCEPTED;
-        next.loginSuccessSent = true;
-        next.statusHandled = statusHandled;
-        next.transferred = transferred;
-        next.playerName = playerName;
-        next.playerUuid = playerUuid;
-        next.profileProperties = profileProperties;
-        next.forwardedAddress = forwardedAddress;
-        next.knownPacksHandled = true;      // 레지스트리는 다시 보내지 않는다(Paper returnToWorld 는 구성 끝만 보낸다)
-        next.configureEventFired = true;
-        next.clientAllowsListing = clientAllowsListing;
-        next.clientRawViewDistance = clientRawViewDistance;
-        next.clientChatColors = clientChatColors;
-        next.clientTextFiltering = clientTextFiltering;
-        next.clientLocale = clientLocale;
-        next.clientSkinParts = clientSkinParts;
-        next.clientMainArm = clientMainArm;
-        next.chatVisibility = chatVisibility;
-        next.clientViewDistance = clientViewDistance;
-        next.clientBrand = clientBrand;
-        next.lastPackStatus = lastPackStatus;
-        next.pluginPacks.putAll(pluginPacks);
-        next.pendingCookies.putAll(pendingCookies);
-        next.packCallbacks.putAll(packCallbacks);
-        pluginPacks.clear();
-        pendingCookies.clear();
-        packCallbacks.clear();
-        next.heldInConfiguration = true;
-        next.reconfigured = true;
-        if (stateDeadline != null) { stateDeadline.cancel(false); stateDeadline = null; }
-        if (rateTick != null) { rateTick.cancel(false); rateTick = null; }
-        cancelAutosave();
-        info.handler(next);
-        ctx.pipeline().replace(this, ctx.name(), next);
-        ChannelHandlerContext c = next.ctx;
-        next.scheduleConfigKeepAlive(c);
-        if (login.core != null) login.core.heldConnections().put(playerUuid, next::returnToWorld);
-        if (onHeld != null) {
-            try {
-                onHeld.run();
-            } catch (RuntimeException e) {
-                log.warn(Lang.t("net.connection-error", e.toString()), e);
-            }
-        }
-    }
-
-    /** Paper {@code ServerConfigurationPacketListenerImpl.returnToWorld}: 구성 끝을 보내 다시 들어오게 한다. 아무 스레드. */
-    private void returnToWorld() {
-        ChannelHandlerContext c = this.ctx;
-        if (c == null) return;
-        try {
-            onLoop(c, () -> {
-                if (!heldInConfiguration || closing || !c.channel().isActive()) return;
-                heldInConfiguration = false;
-                applyStateLimits(c);   // 구성 단계 시간 제한을 다시 건다
-                sendFinishConfiguration(c);
-                c.flush();
-            });
-        } catch (java.util.concurrent.RejectedExecutionException closed) {
-            // 이벤트 루프가 끝났다(서버 종료)
-        }
     }
 
     /**
@@ -6802,7 +6416,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (plugin != null) plugin.result = msg;
         removeFromServer(ctx, p, quit, plugin == null || plugin.broadcast ? msg : null);
-        if (plugin == null || !plugin.keepConnection) fireConnectionClose(ctx, true, quit);
+        fireConnectionClose(ctx, true, quit);
         return true;
     }
 
@@ -6813,7 +6427,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         final int teleports = teleportId;
         if (core != null) {
             Text why = plugin != null && plugin.why != null ? plugin.why : kickReason != null ? kickReason : p.kickReason() != null ? p.kickReason() : Text.translatable("disconnect.disconnected");
-            if (plugin == null || plugin.broadcast && !plugin.keepConnection) log.info("{} lost connection: {}", p.name(), why.getString());
+            if (plugin == null || plugin.broadcast) log.info("{} lost connection: {}", p.name(), why.getString());
         }
         p.awardStat("minecraft:leave_game", 1);
         if (menus != null && p.inventoryMenu() != null) {
@@ -6876,7 +6490,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 || !core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class)) return;
         java.net.InetAddress addr = clientAddress(ctx) instanceof java.net.InetSocketAddress isa ? isa.getAddress() : null;
         var phase = switch (state) {
-            case CONFIGURATION -> org.domi.furnace.api.net.ConnectionPhase.CONFIGURATION;
             case PLAY -> org.domi.furnace.api.net.ConnectionPhase.PLAY;
             default -> org.domi.furnace.api.net.ConnectionPhase.LOGIN;
         };
@@ -6893,7 +6506,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 그 사이 같은 UUID 의 다시 접속·플러그인 읽기는 이 저장이 IO 에 들어갈 때까지 기다린다(PlayerData.QuitSave — 뜨면 그 자리를 푼다). 줄에 넣지 못하면 바로 뜬다.
      */
     private void saveOnLine(Player p, org.domi.furnace.server.entity.PlayerData.QuitSave quitSave) {
-        final double sx = ix, sy = iy, sz = iz;
+        final double[] at = savedPosition(p);
+        final double sx = at[0], sy = at[1], sz = at[2];
         final float syaw = iyaw, spitch = ipitch;
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
@@ -6930,7 +6544,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         if (p == null) return;
         // IO 전용 최신 위치(Player.x()는 region drain 전이면 0,0,0)
-        writePlayerSnapshot(p, world, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
+        double[] at = savedPosition(p);
+        writePlayerSnapshot(p, world, at[0], at[1], at[2], iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
+    }
+
+    /** 저장할 자리: 탄 동안과 막 내린 뒤는 서버가 옮긴 자리(클라이언트가 자리를 보내지 않는다), 아니면 이 연결의 최신 자리. */
+    private double[] savedPosition(Player p) {
+        return p.vehicle() != null || p.dismountedUnsynced() ? new double[] {p.x(), p.y(), p.z()} : new double[] {ix, iy, iz};
     }
 
     /** 인벤토리·나머지 필드를 지금 떠서 플레이어 데이터 직렬 실행기에 넣는다. 위치·순서 번호는 부르는 쪽이 뜬 값. 어느 스레드에서나. */
@@ -6989,7 +6609,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 바닐라처럼 20틱(1초)마다 월드 시간을 보낸다 — 모든 플레이어가 같은 시계를 본다. */
     private void scheduleTimeUpdate(ChannelHandlerContext c) {
         c.executor().schedule(() -> {
-            if (!c.channel().isActive() || switching) return;
+            if (!c.channel().isActive()) return;
             send(c, new SetTime(world.gameTime(), world.dayTime()));
             scheduleTimeUpdate(c);
         }, 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -7000,7 +6620,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long periodMs = Math.max(50L, (long) Math.min(world.autosaveTicks(), Integer.MAX_VALUE / 100) * 50L);
         if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
         autosaveTimer = c.executor().schedule(() -> {
-            if (!c.channel().isActive() || switching) return;   // 설정 단계로 되돌리면 퇴장 저장이 마지막이다
+            if (!c.channel().isActive()) return;
             savePlayerSnapshot();
             Player p = player;   // 탈것(RootVehicle)은 주인 region 이 떠서 덧쓴다
             if (p != null) {
@@ -7102,7 +6722,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void write(ChannelHandlerContext ctx, Packet packet) {
-        if (awaitingConfigAck) return;   // 클라이언트는 설정 단계로 넘어간다 — 늦게 온 play 패킷은 버린다
         Object msg = org.domi.furnace.server.net.io.SharedChunkFrames.encode(ctx.channel(), packet);
         if (msg == null) return;   // 플러그인 패킷 리스너가 취소
         ctx.write(msg);
@@ -7157,19 +6776,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 플러그인 PlayerConnection.quitReason: 연결이 끊기기 전에는 null. */
     org.domi.furnace.api.net.QuitReason quitReasonOrNull() { return isChannelOpen() ? null : finalQuitReason(); }
 
-    // ------------------------------------------------------------------ 구성·플레이 중 플러그인이 주고받기(PlayerConnection 의 sendResourcePack·쿠키·transfer)
+    // ------------------------------------------------------------------ 플레이 중 플러그인이 주고받기(PlayerConnection 의 sendResourcePack·loginQuery)
 
     /** 플러그인이 보낸 리소스 팩 한 개를 기다리는 중. */
     private record PendingPack(java.util.concurrent.CompletableFuture<org.domi.furnace.api.net.ResourcePackStatus> future, boolean required) { }
 
     private final java.util.concurrent.ConcurrentHashMap<UUID, PendingPack> pluginPacks = new java.util.concurrent.ConcurrentHashMap<>();
-    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CompletableFuture<byte[]>> pendingCookies = new java.util.concurrent.ConcurrentHashMap<>();
-    private boolean lastPackResponseWasPlugin;     // 방금 읽은 팩 응답이 플러그인 팩의 것(서버 리소스 팩 대기에 쓰지 않는다) — 이벤트 루프 전용
     private final Object configureLock = new Object();
     private Thread configureThread;                // AsyncPlayerConfigureEvent 를 돌리는 중인 스레드(끊기면 깨운다)
     private boolean configureWaitersClosed;        // 연결이 끊겼다 — 더 돌리지 않는다
 
-    private static final java.util.regex.Pattern COOKIE_KEY = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+    private static final java.util.regex.Pattern CHANNEL_KEY = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     /** 응답이 netty 스레드가 아니라 플러그인 실행기에서 완료되게 한다(thenApply 같은 후속 처리가 이벤트 루프를 막지 않게). 실행기가 닫혔으면 직접. */
     private <T> void completeAsync(java.util.concurrent.CompletableFuture<T> f, T value, Throwable error) {
@@ -7186,7 +6803,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         r.run();
     }
 
-    /** 연결이 끊겼다: 기다리던 Future 를 ConnectionClosedException 으로 끝내고, 구성 이벤트 처리기가 블로킹 중이면 인터럽트로 깨운다. */
+    /** 연결이 끊겼다: 기다리던 Future 를 ConnectionClosedException 으로 끝내고, AsyncPlayerConfigureEvent 처리기가 블로킹 중이면 인터럽트로 깨운다. */
     private void releaseWaiters() {
         var closed = new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed");
         for (var e : pluginPacks.entrySet()) {
@@ -7194,9 +6811,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         for (var e : loginQueries.entrySet()) {
             if (loginQueries.remove(e.getKey(), e.getValue())) completeAsync(e.getValue(), null, closed);
-        }
-        for (var e : pendingCookies.entrySet()) {
-            if (pendingCookies.remove(e.getKey(), e.getValue())) completeAsync(e.getValue(), null, closed);
         }
         Thread running;
         synchronized (configureLock) {
@@ -7213,13 +6827,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** 연결이 끊긴 뒤 구성 이벤트 처리기가 안 돌아오면 인터럽트를 거는 유예(밀리초). */
+    /** 연결이 끊긴 뒤 AsyncPlayerConfigureEvent 처리기가 안 돌아오면 인터럽트를 거는 유예(밀리초). */
     static final long CONFIGURE_INTERRUPT_GRACE_MS = 1000;
-
-    /** 구성·플레이 중 패킷을 보낼 수 있는가: 구성 단계는 구성 끝(Finish)을 보내기 전까지만. 이벤트 루프에서 확인한다. */
-    private boolean canSendDuringConfigurationOrPlay() {
-        return state == ConnectionState.PLAY || (state == ConnectionState.CONFIGURATION && !finishConfigSent);
-    }
 
     private static <T> java.util.concurrent.CompletableFuture<T> notAllowed(String what) {
         return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException(what));
@@ -7239,19 +6848,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         ChannelHandlerContext c = this.ctx;
         if (c == null || !c.channel().isActive()) return java.util.concurrent.CompletableFuture.failedFuture(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
         ConnectionState st = state;
-        if (st != ConnectionState.CONFIGURATION && st != ConnectionState.PLAY) return notAllowed("A resource pack can only be sent in the configuration or play stage: " + st);
+        if (st != ConnectionState.PLAY) return notAllowed("A resource pack can only be sent in the play stage: " + st);
         var fresh = new PendingPack(new java.util.concurrent.CompletableFuture<>(), pack.required());
         PendingPack prev = pluginPacks.putIfAbsent(pack.id(), fresh);
         if (prev != null) return prev.future();
         Runnable send = () -> {
-            if (!c.channel().isActive() || !canSendDuringConfigurationOrPlay()) {
+            if (!c.channel().isActive()) {
                 pluginPacks.remove(pack.id(), fresh);
-                fresh.future().completeExceptionally(c.channel().isActive()
-                        ? new IllegalStateException("resource packs cannot be sent in this state: " + state)
-                        : new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
+                fresh.future().completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
                 return;
             }
-            send(c, new org.domi.furnace.server.net.protocol.play.ResourcePackPush(pack.id(), pack.url(), pack.hash(), pack.required(), pack.prompt(), state == ConnectionState.PLAY));
+            sendPack(c, pack.id(), new ServerResourcePack(pack.url(), pack.hash(), pack.required(), pack.prompt()));
         };
         if (!eventLoopRun(c, send)) {
             pluginPacks.remove(pack.id(), fresh);
@@ -7260,38 +6867,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return fresh.future();
     }
 
-    void apiRemoveResourcePack(UUID id) {
-        ChannelHandlerContext c = this.ctx;
-        if (c == null || !c.channel().isActive()) return;
-        requireConfigurationOrPlay();
-        eventLoopRun(c, () -> {
-            if (!c.channel().isActive() || !canSendDuringConfigurationOrPlay()) return;
-            if (id != null) {
-                PendingPack pp = pluginPacks.remove(id);
-                if (pp != null) completeAsync(pp.future(), org.domi.furnace.api.net.ResourcePackStatus.DISCARDED, null);   // 바닐라 클라이언트는 뺀 팩에 DISCARDED 로 답한다
-            } else {
-                for (var e : pluginPacks.entrySet()) {
-                    if (pluginPacks.remove(e.getKey(), e.getValue())) completeAsync(e.getValue().future(), org.domi.furnace.api.net.ResourcePackStatus.DISCARDED, null);
-                }
-            }
-            send(c, new ResourcePackPop(id, state == ConnectionState.PLAY));
-        });
-    }
-
-    private void requireConfigurationOrPlay() {
-        ConnectionState st = state;
-        if (st != ConnectionState.CONFIGURATION && st != ConnectionState.PLAY) throw new IllegalStateException("only usable in the configuration and play states: " + st);
-    }
-
-    private static String checkCookieKey(String key) {
-        java.util.Objects.requireNonNull(key, "key");
-        if (key.length() > 32767 || !COOKIE_KEY.matcher(key).matches()) throw new IllegalArgumentException("a cookie key must look like namespace:path: " + key);
-        return key;
-    }
-
     java.util.concurrent.CompletableFuture<java.util.Optional<byte[]>> apiLoginQuery(String channel, byte[] data) {
         java.util.Objects.requireNonNull(channel, "channel");
-        if (channel.length() > 32767 || !COOKIE_KEY.matcher(channel).matches()) throw new IllegalArgumentException("a login query channel must look like namespace:path: " + channel);
+        if (channel.length() > 32767 || !CHANNEL_KEY.matcher(channel).matches()) throw new IllegalArgumentException("a login query channel must look like namespace:path: " + channel);
         byte[] payload = java.util.Objects.requireNonNull(data, "data").clone();
         if (payload.length > 1_048_576) throw new IllegalArgumentException("login query data is larger than 1048576 bytes: " + payload.length);
         ChannelHandlerContext c = this.ctx;
@@ -7313,76 +6891,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
         }
         return fresh;
-    }
-
-    java.util.concurrent.CompletableFuture<byte[]> apiRequestCookie(String key) {
-        checkCookieKey(key);
-        ChannelHandlerContext c = this.ctx;
-        if (c == null || !c.channel().isActive()) return java.util.concurrent.CompletableFuture.failedFuture(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
-        boolean inLogin = admitting && state == ConnectionState.LOGIN;
-        if (!inLogin && state != ConnectionState.CONFIGURATION && state != ConnectionState.PLAY) return notAllowed("A cookie request can only be used in the configuration and play stages: " + state);
-        var fresh = new java.util.concurrent.CompletableFuture<byte[]>();
-        var prev = pendingCookies.putIfAbsent(key, fresh);
-        if (prev != null) return prev;
-        if (!eventLoopRun(c, () -> {
-            if (!c.channel().isActive() || !inLogin && !canSendDuringConfigurationOrPlay()) {
-                pendingCookies.remove(key, fresh);
-                fresh.completeExceptionally(c.channel().isActive() ? new IllegalStateException("cookies cannot be requested in this state: " + state)
-                        : new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
-                return;
-            }
-            send(c, switch (state) {
-                case PLAY -> new org.domi.furnace.server.net.protocol.play.PlayCookieRequest(key);
-                case LOGIN -> new org.domi.furnace.server.net.protocol.login.LoginCookieRequest(key);
-                default -> new CookieRequest(key);
-            });
-        })) {
-            pendingCookies.remove(key, fresh);
-            fresh.completeExceptionally(new org.domi.furnace.api.net.ConnectionClosedException("the connection is closed"));
-        }
-        return fresh;
-    }
-
-    void apiStoreCookie(String key, byte[] value) {
-        checkCookieKey(key);
-        var pkt = new StoreCookie(key, java.util.Objects.requireNonNull(value, "value").clone());
-        ChannelHandlerContext c = this.ctx;
-        if (c == null || !c.channel().isActive()) return;
-        requireConfigurationOrPlay();   // Paper CraftPlayer#storeCookie: 구성·플레이 단계만
-        eventLoopRun(c, () -> {
-            if (c.channel().isActive() && canSendDuringConfigurationOrPlay()) send(c, state == ConnectionState.PLAY ? new org.domi.furnace.server.net.protocol.play.PlayStoreCookie(pkt.key(), pkt.payload()) : pkt);
-        });
-    }
-
-    void apiTransfer(String host, int port) {
-        java.util.Objects.requireNonNull(host, "host");
-        if (port < 0 || port > 65535) throw new IllegalArgumentException("port: " + port);
-        ChannelHandlerContext c = this.ctx;
-        if (c == null || !c.channel().isActive()) return;
-        requireConfigurationOrPlay();
-        eventLoopRun(c, () -> {
-            if (!c.channel().isActive() || !canSendDuringConfigurationOrPlay()) return;
-            send(c, state == ConnectionState.PLAY ? new org.domi.furnace.server.net.protocol.play.Transfer(host, port) : new ConfigTransfer(host, port));
-        });
-    }
-
-    /** 구성 cookie_response(0x01): 키 + Optional<바이트 배열>(바닐라 상한 5120). 요청한 적 없는 응답은 버리고 거짓. */
-    private boolean handleCookieResponse(ChannelHandlerContext ctx, ByteBuf frame) {
-        String key = Types.readString(frame, 32767);
-        byte[] payload = null;
-        if (frame.readBoolean()) {
-            int n = Types.readVarInt(frame);
-            if (n < 0 || n > StoreCookie.MAX_PAYLOAD || n > frame.readableBytes()) { closeFlushed(ctx); return true; }
-            payload = new byte[n];
-            frame.readBytes(payload);
-        }
-        var f = pendingCookies.remove(key);
-        if (f == null) {
-            log.debug("요청하지 않은 쿠키 응답 무시: {} ({})", key, playerName);
-            return false;
-        }
-        completeAsync(f, payload, null);
-        return true;
     }
 
     // ------------------------------------------------------------------ ConnectionInfo(플러그인 PlayerConnection) 용
@@ -7451,19 +6959,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             return;
         }
         if (closing) return;   // 이미 사유를 보내는 중(바닐라 Double fault 는 사유 없이 닫는다 — 여기선 첫 사유가 나가도록 둔다)
-        if (awaitingConfigAck) {   // 어느 단계의 사유 패킷인지 알 수 없는 사이 — 사유 없이 닫는다
-            closing = true;
-            markQuit(why);
-            closeFlushed(ctx);
-            return;
-        }
         closing = true;
         ctx.channel().config().setAutoRead(false);
         markQuit(why);
         kickReason = reason;
         Packet pkt = switch (state) {
             case LOGIN -> new LoginDisconnect(reason);
-            case CONFIGURATION -> new ConfigDisconnect(reason);
             case PLAY -> new Disconnect(reason);
             default -> null;
         };
@@ -7476,29 +6977,30 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * 플레이 단계에서 Paper 가 PlayerKickEvent(원인)로 내는 끊기. 전역 스레드에서 이벤트를 내고, 플러그인이 취소하면 끊지 않는다(Paper 와 같다).
-     * 플레이어가 없거나 플레이 단계가 아니면(구성·로그인) 이벤트 없이 지금처럼 바로 끊는다.
+     * 플레이어가 없거나 플레이 단계가 아니면(로그인) 이벤트 없이 지금처럼 바로 끊는다.
      */
-    private void kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
+    private java.util.concurrent.CompletableFuture<?> kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
                                org.domi.furnace.api.net.QuitReason why) {
-        kickWithCause(ctx, reason, cause, why, null);
+        return kickWithCause(ctx, reason, cause, why, null);
     }
 
-    private void kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
+    private java.util.concurrent.CompletableFuture<?> kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
                                org.domi.furnace.api.net.QuitReason why, Runnable onCancelled) {
         Player p = player;
         if (state != ConnectionState.PLAY || p == null || p.isDisconnected() || login == null || login.core == null) {
             kick(ctx, reason, why);
-            return;
+            return null;
         }
         if (why != org.domi.furnace.api.net.QuitReason.KICKED) markQuit(why);
-        login.core.kickOnGlobal(p, reason, cause, () -> {
+        return login.core.kickOnGlobal(p, reason, cause, () -> {
             quitReason.compareAndSet(why, null);
             if (onCancelled != null) onCancelled.run();
         });   // 취소되면 남겨 둔 이유도 되돌린다
     }
 
-    private void kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) {
-        kickWithCause(ctx, reason, cause, org.domi.furnace.api.net.QuitReason.KICKED);
+    private java.util.concurrent.CompletableFuture<?> kickWithCause(ChannelHandlerContext ctx, Text reason,
+                               org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) {
+        return kickWithCause(ctx, reason, cause, org.domi.furnace.api.net.QuitReason.KICKED);
     }
 
     private java.util.List<Player> duplicateSessions(java.util.UUID uuid) {
@@ -7586,17 +7088,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private static final int MAX_CLICK_CHANGED_SLOTS = 128;
-    private static final int MAX_STACK_COUNT = 99;
-
-    /** 클라이언트가 보낸 아이템이 서버가 저장·재전송해도 안전한가(빈 스택은 허용). */
-    private boolean validStack(ItemStack s) {
-        if (s == null || s.isEmpty()) return s == null || s.count() == 0 || s.itemId() == 0;
-        if (s.count() < 1 || s.count() > MAX_STACK_COUNT) return false;
-        if (!world.isValidItem(s.itemId())) return false;
-        // 바닐라 handleSetCreativeModeSlot: 최대 스택 크기를 넘는 아이템은 조용히 무시
-        if (org.domi.furnace.server.item.ItemContext.installed() && s.count() > org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s)) return false;
-        return true;
-    }
 
     /** 아이템 스택(바닐라 ItemStack.OPTIONAL_STREAM_CODEC) — 컴포넌트 패치까지 정확히 읽는다. */
     private ItemStack readSlot(ByteBuf frame) {
@@ -7609,6 +7100,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void protocolError(ChannelHandlerContext ctx, String packet, RuntimeException e) {
         log.warn(Lang.t("net.packet-decode-failed", packet, e.toString()));
         internalException(ctx, e);
+    }
+
+    /**
+     * 바닐라 handleSetCreativeModeSlot: 자리(x·y·z)가 든 BlockEntityTag 를 실은 아이템(컨트롤+가운데 클릭)은 그 칸 블록 엔티티의 서버 값으로 바꿔 싣는다.
+     * 클라이언트는 상자 속처럼 서버만 아는 값을 모른다. 이 region 에 없는 칸이면 보낸 그대로 둔다(집은 블록은 손이 닿는 곳이라 같은 region 이다).
+     */
+    private static ItemStack withServerBlockData(org.domi.furnace.server.world.Region region, ItemStack sent) {
+        var data = org.domi.furnace.server.item.ItemTools.blockEntityTag(sent);
+        if (data == null || !data.contains("x") || !data.contains("y") || !data.contains("z")) return sent;
+        var pos = new org.domi.furnace.server.block.Pos(data.getInt("x"), data.getInt("y"), data.getInt("z"));
+        if (!region.level().hasChunkAt(pos)) return sent;
+        return region.level().getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be ? be.saveToItem(sent) : sent;
     }
 
     /** 용기를 열 때 region 스레드에서 정한 것: 주 블록 엔티티·(더블 상자의) 둘째·제목. */
@@ -7677,7 +7180,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         new org.domi.furnace.server.menu.FurnaceMenu(f.type(), containerId, inventory, c, bp, menus);
                     case "minecraft:brewing_stand" -> new org.domi.furnace.server.menu.BrewingStandMenu(containerId, inventory, c, bp);
                     case "minecraft:dispenser", "minecraft:dropper" -> new org.domi.furnace.server.menu.DispenserMenu(containerId, inventory, c, bp, menus);
-                    case "minecraft:crafter" -> new org.domi.furnace.server.menu.CrafterMenu(containerId, inventory, c, bp, menus);
                     default -> org.domi.furnace.server.menu.ChestMenu.threeRows(containerId, inventory, c, bp, menus);   // 상자·통
                 };
             }

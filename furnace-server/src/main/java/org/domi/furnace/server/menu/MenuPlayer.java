@@ -23,6 +23,9 @@ public interface MenuPlayer {
     /** Inventory.placeItemBackInInventory: 인벤토리에 넣고, 넘치면 던진다. */
     void placeItemBackInInventory(ItemStack stack);
 
+    /** {@code send} 가 아니면 채운 칸을 바로 알리지 않는다(조합책으로 격자를 비울 때). */
+    default void placeItemBackInInventory(ItemStack stack, boolean send) { placeItemBackInInventory(stack); }
+
     /** Inventory.add(stack) — 넣고 남은 스택(다 넣었으면 EMPTY). */
     ItemStack addToInventory(ItemStack stack);
 
@@ -130,11 +133,8 @@ public interface MenuPlayer {
 
     // --- 엔티티 용기(말·상자 배·상자 수레) -----------------------------------------------------------
 
-    /** Player.canInteractWithEntity(box, buffer): 눈에서 상자까지 거리² < (엔티티 상호작용 거리 + buffer)². 시험용 가짜는 늘 참. */
-    default boolean canInteractWithEntity(org.domi.furnace.server.entity.AABB box, double buffer) { return true; }
-
-    /** Player.canInteractWithBlock(pos, buffer) — 블록 메뉴·용기의 stillValid. 시험용 가짜는 블록 중심에서 8칸. */
-    default boolean canReachBlock(int[] pos, double buffer) { return distanceToSqr(pos[0] + 0.5, pos[1] + 0.5, pos[2] + 0.5) <= 64.0; }
+    /** 블록 메뉴·용기의 stillValid: 블록 중심에서 8칸 안. */
+    default boolean canReachBlock(int[] pos) { return distanceToSqr(pos[0] + 0.5, pos[1] + 0.5, pos[2] + 0.5) <= 64.0; }
 
     /** getVehicle() == entity. */
     default boolean isRiding(Object entity) { return false; }

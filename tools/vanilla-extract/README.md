@@ -36,7 +36,7 @@
 | `src/main/resources/exporters/furnacetools/` | **Mojang 이름으로 쓴 도구 소스**(`Vanilla.java` 가 부트스트랩·판 이름·저장소 위치를 한곳에서 줌) |
 | `scripts/compare-without-column.py` | 열 하나만 빼고 두 결과를 견준다(`block-attrs` destroy 열 차이 확인용, user-todo 참고) |
 
-도구 목록(`--list`): 블록 10(`block-attrs`·`block-hardness`·`block-light`·`block-props`·`block-shapes`·`block-transforms`·`block-sound-types`·`map-colors`·`note-instruments`·`pathfindable`), 아이템 5(`item-props`·`item-blocks`·`item-default-attributes`·`craft-remainders`·`stew-effects`), 프로토콜 1(`protocol-ids`), 호환 1(`kind-classes` — 블록·아이템 종류 → 바닐라 클래스, shim 생성기 T-231 이 읽는다), 시험 정답표 4(`context-collision-shapes`·`section-oracle`·`raw-write-oracle`·`palette-oracle`), 시험 벡터 1(`shape-vectors`, 재료를 따로 받아 전체 실행에 안 들어감) / 데이터 생성기 출력을 바꾸는 6개(`ExportReports`) — `tags`·`builtin-registries`·`block-tags`·`item-components`·`block-definitions`·`damage-types` / 이름·번호 표 묶음 `tables`(`ExportTables`).
+도구 목록(`--list`): 블록 10(`block-attrs`·`block-hardness`·`block-light`·`block-props`·`block-shapes`·`block-transforms`·`block-sound-types`·`map-colors`·`note-instruments`·`pathfindable`), 아이템 5(`item-props`·`item-blocks`·`item-default-attributes`·`craft-remainders`·`stew-effects`), 프로토콜 1(`protocol-ids`, 패킷 종류 상수가 없는 판은 `ConnectionProtocol` 등록표에서 읽는다), 호환 1(`kind-classes` — 블록·아이템 종류 → 바닐라 클래스, shim 생성기 T-231 이 읽는다), 시험 정답표 5(`context-collision-shapes`·`section-oracle`·`section-ticking`·`raw-write-oracle`·`palette-oracle`), 시험 벡터 1(`shape-vectors`, 재료를 따로 받아 전체 실행에 안 들어감) / 데이터 생성기 출력을 바꾸는 6개(`ExportReports`) — `tags`·`builtin-registries`·`block-tags`·`item-components`·`block-definitions`·`damage-types` / 이름·번호 표 묶음 `tables`(`ExportTables`).
 
 ## 서명표 (T-227)
 
@@ -72,7 +72,7 @@ python3 tools/compat/paper-patch-diff.py <Paper 옛 체크아웃> <Paper 새 체
 
 ## 패킷 코덱 추출기 (T-252, 2026-11-23)
 
-`-Pmode=packet-layout` 은 바닐라 패킷 클래스의 코덱 정의(`StreamCodec.composite` 인자 목록, `Packet.codec` 쓰기 메서드의 버퍼 호출 순서)를 바이트코드로 따라가 **와이어 모양**(필드 순서·코덱 종류)을 뽑는다. 분기가 있으면 손으로 남는 것으로 표시하고 멈춘다. 설명·결과·한계: `docs/feature-parity/compat-packet-layout-2026-11-23.md`.
+`-Pmode=packet-layout` 은 바닐라 패킷 클래스의 코덱 정의(`StreamCodec.composite` 인자 목록, `Packet.codec` 쓰기 메서드의 버퍼 호출 순서)를 바이트코드로 따라가 **와이어 모양**(필드 순서·코덱 종류)을 뽑는다. 코덱이 없는 판(1.20.4 까지)은 패킷 클래스의 `write` 몸통을 바로 읽고 와이어 이름은 클래스 이름에서 만든다(방식 `write`). 분기가 있으면 손으로 남는 것으로 표시하고 멈춘다. 설명·결과·한계: `docs/feature-parity/compat-packet-layout-2026-11-23.md`.
 
 ```
 ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=1.21.1 -Pmode=packet-layout                       전체 표 → 캐시 packet-layout.tsv (Mojang 이름 포함, 커밋 금지)

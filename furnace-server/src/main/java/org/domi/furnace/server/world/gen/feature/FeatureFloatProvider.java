@@ -15,8 +15,9 @@ public interface FeatureFloatProvider {
             float v = el.getAsFloat();
             return r -> v;
         }
-        JsonObject o = el.getAsJsonObject();
-        String type = o.get("type").getAsString();
+        JsonObject outer = el.getAsJsonObject();
+        String type = outer.get("type").getAsString();
+        JsonObject o = outer.get("value") instanceof JsonObject v ? v : outer;   // 1.20.1 은 칸을 "value" 안에 담는다
         return switch (type) {
             case "minecraft:constant" -> {
                 float v = o.get("value").getAsFloat();

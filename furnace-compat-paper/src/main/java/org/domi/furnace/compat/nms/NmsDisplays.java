@@ -27,8 +27,22 @@ public final class NmsDisplays {
     /** 이 필드를 쓰는 곳은 {@code updateCulling} 하나고 늘 위와 같은 상자를 적으므로 따로 담지 않는다. */
     public static void cullingBoundingBox(Display self, AABB value) {}
 
+    /** 바닐라 {@code updateOrientation} 이 돌아볼 때마다 적는 회전. */
+    public static org.joml.Quaternionf orientation(Display self) {
+        return new org.joml.Quaternionf().rotationYXZ(-0.017453292F * self.getYRot(), 0.017453292F * self.getXRot(), 0.0F);
+    }
+
     /** 바닐라 생성자가 만드는 칸: 읽고 쓰는 것이 이 엔티티의 아이템. */
     public static SlotAccess slot(Display.ItemDisplay self) {
-        return SlotAccess.of(() -> self.getEntityData().get(ITEM), stack -> self.getEntityData().set(ITEM, stack));
+        return new SlotAccess() {
+            @Override
+            public ItemStack get() { return self.getEntityData().get(ITEM); }
+
+            @Override
+            public boolean set(ItemStack stack) {
+                self.getEntityData().set(ITEM, stack);
+                return true;
+            }
+        };
     }
 }

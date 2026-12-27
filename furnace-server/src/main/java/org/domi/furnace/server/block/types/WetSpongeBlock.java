@@ -19,7 +19,7 @@ public class WetSpongeBlock extends BlockBehavior {
         if (level.ultraWarm()) {
             level.setBlock(pos, B.defaultState(SPONGE), 3);
             level.levelEvent(null, 2009, pos, 0);
-            level.playSound(null, pos, "minecraft:block.wet_sponge.dries", "blocks", 1.0F, (1.0F + level.random().nextFloat() * 0.2F) * 0.7F);
+            level.playSound(null, pos, "minecraft:block.fire.extinguish", "blocks", 1.0F, (1.0F + level.random().nextFloat() * 0.2F) * 0.7F);
         }
     }
 }

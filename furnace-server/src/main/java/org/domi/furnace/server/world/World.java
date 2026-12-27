@@ -1353,9 +1353,14 @@ public final class World {
 
     /** 스폰 청크 티켓을 쓰는 월드인가(주 오버월드만 — 바닐라 prepareLevels 가 오버월드에만 setDefaultSpawnPos 를 부른다). */
     private volatile boolean spawnChunks;
+    /** Paper ServerLevel.keepSpawnInMemory: 거짓이면 스폰 청크 티켓을 걸지 않는다. */
+    private volatile boolean keepSpawnInMemory = true;
 
-    /** 지금 걸린 START 티켓(없으면 null): 가운데 청크와 거리(게임 규칙 spawnChunkRadius + 1, 레벨 33 − 거리). */
+    /** 지금 걸린 START 티켓(없으면 null): 가운데 청크와 거리(1.20.1 은 늘 11, 레벨 33 − 거리). */
     private volatile SpawnTicket spawnTicket;
+
+    /** 바닐라 1.20.1 START 티켓 거리. */
+    private static final int SPAWN_TICKET_DISTANCE = 11;
 
     /** 스폰 청크 START 티켓. 거리 d 면 체비셰프 ≤ d 청크가 올라와 있고(FULL), ≤ d − 1 은 블록 틱, ≤ d − 2 는 엔티티 틱(바닐라 레벨 33/32/31). */
     record SpawnTicket(int cx, int cz, int distance) {
@@ -1364,34 +1369,45 @@ public final class World {
 
     /**
      * 이 월드에 스폰 청크를 켠다(운영 서버가 주 오버월드에 한 번, 바닐라 MinecraftServer.prepareLevels). 켜는 즉시 지금 스폰 자리에
-     * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)}·게임 규칙 변경({@link #refreshSpawnTicket()})이 따라 옮긴다.
+     * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)} 가 따라 옮긴다.
      */
-    public void enableSpawnChunks() {
+    public synchronized void enableSpawnChunks() {
         spawnChunks = true;
         refreshSpawnTicket();
     }
 
     public boolean spawnChunksEnabled() { return spawnChunks; }
 
+    public boolean keepSpawnInMemory() { return keepSpawnInMemory; }
+
+    /** Paper CraftWorld.setKeepSpawnInMemory: 끄면 스폰 청크 티켓을 놓고, 켜면 (꺼져 있던 월드라도) 다시 건다. */
+    public synchronized void keepSpawnInMemory(boolean keep) {
+        keepSpawnInMemory = keep;
+        if (keep) enableSpawnChunks();
+        else spawnTicket = null;
+    }
+
     /**
-     * 바닐라 ServerLevel.setDefaultSpawnPos 의 티켓 부분(바이트코드 aqu.a(jd, float)): 옛 START 티켓(거리 &gt; 1 이었으면)을 놓고
-     * 거리 = spawnChunkRadius + 1 이 1 보다 크면 스폰 청크에 새로 건다. 게임 규칙 spawnChunkRadius 를 바꾸면 바닐라처럼 같은 자리로 다시 부른다.
+     * 바닐라 1.20.1 ServerLevel.setDefaultSpawnPos 의 티켓 부분: 옛 START 티켓을 놓고 스폰 청크에 거리 11 로 새로 건다.
      * 켜지 않은 월드는 아무것도 안 한다. 어느 스레드에서 불러도 된다.
      */
     public synchronized void refreshSpawnTicket() {
-        if (!spawnChunks) return;
+        if (!spawnChunks || !keepSpawnInMemory) return;
         SpawnPoint sp = defaultSpawn;
-        int distance = levelServices.gameRuleInt("spawnChunkRadius") + 1;
-        SpawnTicket next = distance > 1 ? new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), distance) : null;
+        SpawnTicket next = new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), SPAWN_TICKET_DISTANCE);
         spawnTicket = next;   // 옛 티켓은 그냥 없어진다 — 그 청크는 구독자·다른 티켓이 없으면 퇴출 유예 뒤 내려간다
-        if (next == null || unloaded) return;
-        for (int dz = -distance; dz <= distance; dz++) {
-            for (int dx = -distance; dx <= distance; dx++) {
-                ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
-                try {
-                    runAtChunk(cp, r -> r.loadChunk(cp));
-                } catch (RuntimeException e) {   // 닫히는 중
-                    log.debug("스폰 청크 {} 올리기 실패", cp, e);
+        if (unloaded) return;
+        // 가운데부터 바깥 고리로 — 바닐라도 티켓 레벨이 낮은(가까운) 청크를 먼저 만든다. 한 변이 23청크라, 구석부터 만들면 막 접속한 플레이어의 발밑이 뒤로 밀린다
+        for (int ring = 0; ring <= SPAWN_TICKET_DISTANCE; ring++) {
+            for (int dz = -ring; dz <= ring; dz++) {
+                int step = Math.abs(dz) == ring ? 1 : Math.max(1, 2 * ring);
+                for (int dx = -ring; dx <= ring; dx += step) {
+                    ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
+                    try {
+                        runAtChunk(cp, r -> r.loadChunk(cp));
+                    } catch (RuntimeException e) {   // 닫히는 중
+                        log.debug("스폰 청크 {} 올리기 실패", cp, e);
+                    }
                 }
             }
         }
@@ -2526,6 +2542,47 @@ public final class World {
         }
         if (ticking) loadLevel31Ring(minCx, minCz, maxCx, maxCz);
         return CompletableFuture.allOf(loads.toArray(new CompletableFuture[0]));
+    }
+
+    /** 올린 청크가 한 region 것이 되기를 기다리는 틱 수(region 합치기는 틱 사이에만 한다). */
+    private static final int AREA_GATHER_TICKS = 100;
+
+    /**
+     * 명령이 바닐라처럼 안 읽은 청크까지 손대야 할 때: 직사각형(청크 좌표, 양 끝 포함)을 올려 두고, 모두 한 region 것이 되면 그 region 스레드에서
+     * task 를 돌린 뒤 놓는다. 끝내 모이지 않으면 LiveGrid.GridException 으로 실패한다.
+     */
+    public <T> CompletableFuture<T> withLoadedArea(int minCx, int minCz, int maxCx, int maxCz, java.util.function.Function<Region, T> task) {
+        CompletableFuture<T> out = new CompletableFuture<>();
+        addPluginTicket(minCx, minCz, maxCx, maxCz, false).whenComplete((v, t) -> {
+            if (t != null) out.completeExceptionally(t);
+            else gatherArea(minCx, minCz, maxCx, maxCz, task, out, 0);
+        });
+        return out.whenComplete((v, t) -> removePluginTicket(minCx, minCz, maxCx, maxCz, false));
+    }
+
+    private <T> void gatherArea(int minCx, int minCz, int maxCx, int maxCz, java.util.function.Function<Region, T> task, CompletableFuture<T> out,
+                                int attempt) {
+        ChunkPos center = new ChunkPos((minCx + maxCx) >> 1, (minCz + maxCz) >> 1);
+        try {
+            runAtChunk(center, r -> {
+                try {
+                    for (int cz = minCz; cz <= maxCz; cz++) {
+                        for (int cx = minCx; cx <= maxCx; cx++) {
+                            if (regionizer.owns(r, cx, cz) && loadedChunk(cx, cz) != null) continue;
+                            if (attempt >= AREA_GATHER_TICKS) throw new LiveGrid.GridException(false);
+                            r.schedule(Regionizer.chunkKey(center.x(), center.z()),
+                                    r2 -> gatherArea(minCx, minCz, maxCx, maxCz, task, out, attempt + 1), 1);
+                            return;
+                        }
+                    }
+                    out.complete(task.apply(r));
+                } catch (Throwable e) {
+                    out.completeExceptionally(e);
+                }
+            });
+        } catch (RuntimeException e) {   // 월드가 그새 내려갔다 등
+            out.completeExceptionally(e);
+        }
     }
 
     /** {@link #addPluginTicket} 로 건 티켓을 한 번 놓는다(같은 인자로). 청크는 퇴출 유예가 지나면 보통 규칙대로 내려간다. */

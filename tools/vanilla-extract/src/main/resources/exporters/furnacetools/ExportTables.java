@@ -12,10 +12,10 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
-import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -126,7 +126,7 @@ public class ExportTables {
             out.print("# 스폰 알 색(바닐라 " + Vanilla.mc() + " Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)\n");
             for (Item item : BuiltInRegistries.ITEM)
                 if (item instanceof SpawnEggItem egg)
-                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) Vanilla.call(egg, "getType", new net.minecraft.world.item.ItemStack(egg))) + " "
+                    out.print(BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) egg.getType(null)) + " "
                             + ((int) Vanilla.call(egg, "getColor", 0) & 0xFFFFFF) + " " + ((int) Vanilla.call(egg, "getColor", 1) & 0xFFFFFF) + "\n");
         }
     }
@@ -146,8 +146,9 @@ public class ExportTables {
 
     static void paintings(HolderLookup.Provider data, String path) throws IOException {
         Map<String, String> rows = new TreeMap<>();
-        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h ->
-                rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height()));
+        // 내장 레지스트리이고 크기는 픽셀(16 = 한 칸)이다. 번호는 등록 순이지만 표는 이름순으로 쓴다(번호는 builtin 표에 있다)
+        for (var v : BuiltInRegistries.PAINTING_VARIANT)
+            rows.put(BuiltInRegistries.PAINTING_VARIANT.getKey(v).getPath(), v.getWidth() / 16 + " " + v.getHeight() / 16);
         try (PrintStream out = open(path)) {
             rows.forEach((k, v) -> out.print(k + " " + v + "\n"));
         }
@@ -157,17 +158,16 @@ public class ExportTables {
         var presets = MultiNoiseBiomeSourceParameterList.knownPresets();
         TreeSet<String> overworldBiomes = new TreeSet<>();
         for (var e : presets.entrySet()) {
-            // 1.21.3 에는 실험 기능용 overworld_winter_drop 프리셋도 있다: 기본 데이터팩의 두 프리셋만 뽑는다
             String preset = (String) Vanilla.call(Vanilla.call(e.getKey(), "id"), "getPath");
-            if (!preset.equals("overworld") && !preset.equals("nether")) continue;
-            boolean isNether = preset.equals("nether");
+            String path = preset.equals("overworld") ? overworld : preset.equals("nether") ? nether : null;
+            if (path == null) continue;
             List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> list = e.getValue().values();
-            try (PrintStream out = open(isNether ? nether : overworld)) {
+            try (PrintStream out = open(path)) {
                 out.print("[\n");
                 for (int n = 0; n < list.size(); n++) {
                     Climate.ParameterPoint p = list.get(n).getFirst();
                     String biome = Vanilla.location(list.get(n).getSecond()).toString();
-                    if (!isNether) overworldBiomes.add(biome);
+                    if (preset.equals("overworld")) overworldBiomes.add(biome);
                     out.print("  {\"biome\":\"" + biome + "\",\"temperature\":" + range(p.temperature()) + ",\"humidity\":" + range(p.humidity())
                             + ",\"continentalness\":" + range(p.continentalness()) + ",\"erosion\":" + range(p.erosion()) + ",\"depth\":" + range(p.depth())
                             + ",\"weirdness\":" + range(p.weirdness()) + ",\"offset\":" + p.offset() + "}" + (n + 1 < list.size() ? "," : "") + "\n");
@@ -233,17 +233,18 @@ public class ExportTables {
         }
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     /** 접속 때 보내는 동기화 레지스트리의 항목, 그리고 클라이언트가 아는 레지스트리 이름 전부. */
     static void registries(HolderLookup.Provider data, String synced, String client) throws IOException {
         TreeSet<String> names = new TreeSet<>();
-        for (var r : BuiltInRegistries.REGISTRY) names.add(Vanilla.location(r.key()).toString());
+        for (Registry<?> r : BuiltInRegistries.REGISTRY) names.add(Vanilla.location(r.key()).toString());
         TreeSet<String> remote = new TreeSet<>();
         try (PrintStream out = open(synced)) {
-            for (var reg : RegistryDataLoader.SYNCHRONIZED_REGISTRIES) {
-                String name = Vanilla.location(reg.key()).toString();
+            for (ResourceKey<? extends Registry<?>> reg : networked()) {
+                String name = Vanilla.location(reg).toString();
                 remote.add(name);
                 TreeSet<String> elements = new TreeSet<>();
-                data.lookupOrThrow(reg.key()).listElementIds().forEach(k -> elements.add(Vanilla.location(k).toString()));
+                ((HolderLookup.RegistryLookup<?>) data.lookupOrThrow((ResourceKey) reg)).listElementIds().forEach(k -> elements.add(Vanilla.location(k).toString()));
                 for (String e : elements) out.print(name + " " + e + "\n");
             }
         }
@@ -252,6 +253,18 @@ public class ExportTables {
             out.print("# 정적 " + names.size() + "개: 바닐라 서버 jar 의 BuiltInRegistries.REGISTRY 를 돌려 뽑음. 동기화 " + remote.size() + "개: RegistrySynchronization.NETWORKABLE_REGISTRIES(= registries/" + Vanilla.mc() + ".txt 의 첫 열).\n");
             for (String n : names) out.print(n + "\n");
             for (String n : remote) out.print(n + "\n");
+        }
+    }
+
+    /** 게임 시작 패킷에 싣는 레지스트리(RegistrySynchronization 의 비공개 지도, 등록 순). */
+    @SuppressWarnings("unchecked")
+    static Iterable<ResourceKey<? extends Registry<?>>> networked() {
+        try {
+            Field f = net.minecraft.core.RegistrySynchronization.class.getDeclaredField("NETWORKABLE_REGISTRIES");
+            f.setAccessible(true);
+            return ((Map<ResourceKey<? extends Registry<?>>, ?>) f.get(null)).keySet();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 

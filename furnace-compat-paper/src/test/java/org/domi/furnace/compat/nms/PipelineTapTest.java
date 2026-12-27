@@ -58,7 +58,7 @@ class PipelineTapTest {
     @BeforeEach
     void start() throws Exception {
         // 호환 계층은 버킷 플러그인이 있을 때만 켜진다 — 빈 플러그인 하나
-        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.20'\n",
                 Map.of("pt.P", "package pt; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         tp = server.join("Tap");
@@ -116,7 +116,7 @@ class PipelineTapTest {
 
     /** 채팅 줄(시스템 메시지)의 글자. */
     private static String text(Object packet) {
-        return packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket s ? s.content().getString() : null;
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket s && s.content() != null ? net.minecraft.network.chat.Component.Serializer.fromJson(s.content()).getString() : null;
     }
 
     private static net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat(String text) {
@@ -228,7 +228,7 @@ class PipelineTapTest {
         Handler h = add();
         h.onWrite = p -> {
             if (!(p instanceof ClientboundBundlePacket b)) return p;
-            List<Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> kept = new ArrayList<>();
+            List<Packet<net.minecraft.network.protocol.game.ClientGamePacketListener>> kept = new ArrayList<>();
             for (var sub : b.subPackets()) if (!(sub instanceof ClientboundSetTimePacket t && t.getGameTime() == 2)) kept.add(sub);
             kept.add(new ClientboundSetTimePacket(9, 9, false));
             return new ClientboundBundlePacket(kept);
@@ -312,7 +312,7 @@ class PipelineTapTest {
     void handlerSeesChangesAndDropsWhatTheClientSends() throws Exception {
         Handler h = add();
         h.onRead = p -> p instanceof ServerboundChatCommandPacket cmd
-                ? cmd.command().equals("drop") ? null : cmd.command().equals("change") ? new ServerboundChatCommandPacket("changed") : p : p;
+                ? cmd.command().equals("drop") ? null : cmd.command().equals("change") ? new ServerboundChatCommandPacket("changed", cmd.timeStamp(), cmd.salt(), cmd.argumentSignatures(), cmd.lastSeenMessages()) : p : p;
         List<String> got = new CopyOnWriteArrayList<>();
         var owner = org.domi.furnace.compat.paper.PipelineTapTestSupport.owner("Pt");
         Furnace.server().packets().listen(owner, PacketTypes.Serverbound.CHAT_COMMAND, EventPriority.MONITOR, e -> got.add(e.packet().command()));

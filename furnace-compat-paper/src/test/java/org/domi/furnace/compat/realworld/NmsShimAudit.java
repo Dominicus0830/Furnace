@@ -64,7 +64,7 @@ public final class NmsShimAudit {
     /** 점검 결과 한 줄(분류까지 끝난 구멍). */
     record Row(Miss miss, Category category, String shimSigs, Set<String> jars) {}
 
-    record JarLine(String jar, String namespace, int symbols, int present, int missingSymbols, boolean skipped) {}
+    record JarLine(String jar, int symbols, int present, int missingSymbols) {}
 
     public static void main(String[] args) throws IOException {
         Path md = Paths.get(args[0]);
@@ -104,11 +104,7 @@ public final class NmsShimAudit {
             String name = jar.getFileName().toString();
             NmsCompatReport.Read read = NmsCompatReport.read(jar);
             if (!read.nmsReference()) {
-                lines.add(new JarLine(name, read.namespace(), 0, 0, 0, false));
-                continue;
-            }
-            if (read.needsSpigotMappings() && spigot == null) {
-                lines.add(new JarLine(name, read.namespace(), 0, 0, 0, true));
+                lines.add(new JarLine(name, 0, 0, 0));
                 continue;
             }
             Set<String> mine = new TreeSet<>();
@@ -118,7 +114,7 @@ public final class NmsShimAudit {
                 who.computeIfAbsent(m.key(), k -> new TreeSet<>()).add(name);
                 mine.add(m.key());
             });
-            lines.add(new JarLine(name, read.namespace(), rep.symbols(), rep.present(), mine.size(), false));
+            lines.add(new JarLine(name, rep.symbols(), rep.present(), mine.size()));
         }
         List<Row> rows = new ArrayList<>();
         for (Miss m : misses.values()) rows.add(classify(m, who.get(m.key())));
@@ -136,11 +132,11 @@ public final class NmsShimAudit {
         if (dir == null || dir.isBlank()) return null;
         Path d = Paths.get(dir);
         Path mojang = d.resolve("server.txt");
-        Path classes = firstExisting(d, "bukkit-1.21.1-cl.csrg", "bukkit-cl.csrg");
+        Path classes = firstExisting(d, "bukkit-1.20.1-cl.csrg", "bukkit-cl.csrg");
         if (!Files.isRegularFile(mojang) || classes == null) {
-            throw new IOException("spigotDir " + d + " needs server.txt and bukkit-1.21.1-cl.csrg (or bukkit-cl.csrg)");
+            throw new IOException("spigotDir " + d + " needs server.txt and bukkit-1.20.1-cl.csrg (or bukkit-cl.csrg)");
         }
-        Path members = firstExisting(d, "bukkit-1.21.1-members.csrg", "bukkit-members.csrg");
+        Path members = firstExisting(d, "bukkit-1.20.1-members.csrg", "bukkit-members.csrg");
         if (members != null) return org.domi.furnace.compat.nms.SpigotMappings.load(mojang, classes, members);
         try (java.io.Reader a = Files.newBufferedReader(mojang, StandardCharsets.UTF_8);
              java.io.Reader b = Files.newBufferedReader(classes, StandardCharsets.UTF_8)) {
@@ -224,13 +220,10 @@ public final class NmsShimAudit {
         StringBuilder b = new StringBuilder();
         b.append("# NMS shim 점검 결과 (자동 생성 — NmsShimAudit)\n\n");
         long n = r.jars().stream().filter(j -> j.symbols() > 0).count();
-        b.append("점검한 jar ").append(r.jars().size()).append("개 중 Mojang 이름으로 NMS 를 직접 부르는 것 ").append(n).append("개. 건너뜀(Spigot 이름 대응표 필요) ")
-                .append(r.jars().stream().filter(JarLine::skipped).count()).append("개.\n\n");
-        b.append("| jar | 이름 체계 | 심볼 | 있음 | 없는 심볼 |\n|---|---|--:|--:|--:|\n");
+        b.append("점검한 jar ").append(r.jars().size()).append("개 중 NMS 를 직접 부르는 것 ").append(n).append("개. Spigot 이름 대응표를 안 주면 Spigot 이름은 없는 심볼로 센다.\n\n");
+        b.append("| jar | 심볼 | 있음 | 없는 심볼 |\n|---|--:|--:|--:|\n");
         for (JarLine j : r.jars()) {
-            b.append("| ").append(j.jar()).append(" | ").append(j.namespace()).append(" | ");
-            if (j.skipped()) b.append("건너뜀 | | |\n");
-            else b.append(j.symbols()).append(" | ").append(j.present()).append(" | ").append(j.missingSymbols()).append(" |\n");
+            b.append("| ").append(j.jar()).append(" | ").append(j.symbols()).append(" | ").append(j.present()).append(" | ").append(j.missingSymbols()).append(" |\n");
         }
         Map<Category, Integer> cat = new TreeMap<>();
         int classes = 0, extend = 0;

@@ -129,7 +129,7 @@ class CustomBlocksApiTest {
         CustomBlockBehavior none = new CustomBlockBehavior() {};
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "chest", CustomBlockSpec.of(BlockData.of("chest")), none), "블록 엔티티");
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "water", CustomBlockSpec.of(BlockData.of("water")), none), "유체");
-        assertThrows(IllegalArgumentException.class, () -> api.register(a, "grass", CustomBlockSpec.of(BlockData.of("short_grass")), none), "덮어 놓을 수 있음");
+        assertThrows(IllegalArgumentException.class, () -> api.register(a, "grass", CustomBlockSpec.of(BlockData.of("grass")), none), "덮어 놓을 수 있음");
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "nope", CustomBlockSpec.of(BlockData.of("no_such_block")), none));
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "Bad Name", CustomBlockSpec.of(CARRIER), none));
         assertNull(CustomBlockHooks.get(), "등록이 없으면 서버 입구가 비어 바닐라만");
@@ -392,7 +392,7 @@ class CustomBlocksApiTest {
     }
 
     @Test
-    void breakSpeedIsScaledOnlyForTheBreakingClientWhileDigging() throws Exception {
+    void serverPacesDiggingWhileTheCarrierIsDugAtAnotherSpeed() throws Exception {
         var api = host.customBlocks();
         CustomBlockType t = api.register(a, "ruby_ore", CustomBlockSpec.of(CARRIER).appearance(BlockData.of("minecraft:stone"))
                 .breakAs(BlockData.of("minecraft:iron_ore")), new CustomBlockBehavior() {});
@@ -402,29 +402,25 @@ class CustomBlocksApiTest {
         var p = player(inv);
         p.applyMove(AT.x() + 0.5, AT.y(), AT.z() + 2.5, 0, 0, true);
         int carrier = carrierState(), stone = B.defaultState("minecraft:stone");
-        double[] out = inRegion(r -> {
+        boolean[] out = inRegion(r -> {
             r.adopt(p);
             var level = r.level();
             var actor = new BreakerActor(p, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 0, false, 36);
             float server = BlockBehaviors.at(level, pos(AT), carrier).getDestroyProgress(carrier, actor, level, pos(AT));
             float client = BlockBehaviors.of(stone).getDestroyProgress(stone, actor, level, pos(AT));
-            double[] seen = new double[3];
+            assertNotEquals(server, client, 0.0, "철광석과 돌은 캐는 속도가 다르다");
             var bb = new org.domi.furnace.server.block.BlockBreaking();
             var hostStub = new org.domi.furnace.server.block.BlockBreaking.Host() {
                 public void sendBlockUpdate(org.domi.furnace.server.block.BlockLevel l, Pos at) {}
-                public void clientBreakSpeed(double f) { p.clientBreakSpeed(f); }
+                public void serverPacedBreaking(boolean on) { p.serverPacedBreaking(on); }
             };
             bb.handleAction(level, actor, hostStub, pos(AT), org.domi.furnace.server.block.BlockBreaking.START_DESTROY_BLOCK, 320, true);
-            seen[0] = p.clientBreakSpeed();
+            boolean digging = p.serverPacedBreaking();
             bb.handleAction(level, actor, hostStub, pos(AT), org.domi.furnace.server.block.BlockBreaking.ABORT_DESTROY_BLOCK, 320, true);
-            seen[1] = p.clientBreakSpeed();
-            seen[2] = p.attributes().value(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED);
-            return new double[] {server, client, seen[0], seen[1], seen[2]};
+            return new boolean[] {digging, p.serverPacedBreaking()};
         });
-        assertNotEquals(out[0], out[1], 0.0, "철광석과 돌은 캐는 속도가 다르다");
-        assertEquals(out[0] / out[1], out[2], 1e-6, "클라이언트 예측 = 서버 진행");
-        assertEquals(1.0, out[3], "그만두면 진짜 값으로");
-        assertEquals(1.0, out[4], "서버 속성은 그대로");
+        assertTrue(out[0], "캐는 동안은 서버가 이끈다(1.20.1 에는 클라이언트 속도를 맞출 속성이 없다)");
+        assertFalse(out[1], "그만두면 바닐라 방식으로");
     }
 
     @Test

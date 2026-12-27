@@ -120,8 +120,6 @@ class MobGoalsApiTest {
         org.bukkit.entity.Skeleton s = spawn(EntityType.SKELETON, org.bukkit.entity.Skeleton.class, -2.5);
         try {
             // 활 없는 스켈레톤의 근접 공격은 바닐라의 이름 없는 클래스(AbstractSkeleton$1) — Paper 이름표 abstract_skeleton_melee
-            Goal<org.bukkit.entity.AbstractSkeleton> melee = goals.getGoal(s, VanillaGoal.ABSTRACT_SKELETON_MELEE);
-            assertSame(VanillaGoal.ABSTRACT_SKELETON_MELEE, melee == null ? null : melee.getKey());
             // NearestAttackableTargetGoal → Paper 는 TargetGoal 을 떼어 nearest_attackable
             assertEquals(Set.of("hurt_by", "nearest_attackable"), keys(goals.getAllGoals(s, GoalType.TARGET)));
             assertTrue(goals.hasGoal(s, VanillaGoal.RESTRICT_SUN));

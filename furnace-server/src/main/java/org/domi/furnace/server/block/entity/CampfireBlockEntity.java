@@ -29,21 +29,22 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
 
     @Override public String defaultTitleKey() { return "container.campfire"; }
 
-    /** 바닐라는 BaseContainerBlockEntity 가 아니다 — container 만 주고받는다(이름·잠금 없음). */
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) { copyContainerInto(in.get("minecraft:container"), items); }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) { out.put("minecraft:container", containerOf(items)); }
-
     @Override public boolean ticking() { return true; }
+
+    private org.domi.furnace.server.data.ResourceId lastRecipe;   // 바닐라 quickCheck
+
+    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack stack) {
+        var e = rm.findCooking(RECIPE_TYPE, stack, lastRecipe);
+        if (e != null) lastRecipe = e.id();
+        return e;
+    }
 
     /** 바닐라 getCookableRecipe: 빈 칸이 하나도 없으면 없다. */
     public RecipeManager.CookingEntry getCookableRecipe(ItemStack stack, BlockLevel level) {
         boolean anyEmpty = false;
         for (ItemStack s : items) if (s.isEmpty()) { anyEmpty = true; break; }
         if (!anyEmpty || !(level.recipes() instanceof RecipeManager rm)) return null;
-        return rm.findCooking(RECIPE_TYPE, stack);
+        return find(rm, stack);
     }
 
     /** 바닐라 placeFood: 첫 빈 칸에 한 개(consumeAndReturn)를 올린다. 올렸으면 true. */
@@ -89,7 +90,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
             if (!stopCooking[i]) cookingProgress[i]++;   // Paper API stopCooking: 진행을 멈춘 칸
             if (cookingProgress[i] >= cookingTime[i]) {
                 ItemStack result = stack;
-                var entry = rm == null ? null : rm.findCooking(RECIPE_TYPE, stack);
+                var entry = rm == null ? null : find(rm, stack);
                 if (entry != null) result = entry.recipe().result().stack(rm.context());
                 level.dropItemStack(pos.x(), pos.y(), pos.z(), result);
                 items[i] = ItemStack.EMPTY;
@@ -153,4 +154,8 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
         t.tags().remove("Lock");
         return t;
     }
+
+    /** 바닐라 1.20.1 의 이 블록 엔티티는 이름을 갖지 않는다. */
+    @Override
+    public void setPlacedName(String json) { }
 }

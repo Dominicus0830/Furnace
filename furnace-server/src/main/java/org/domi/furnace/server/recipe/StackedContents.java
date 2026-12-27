@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.TreeSet;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
 
 @VanillaPort("net.minecraft.world.entity.player.StackedContents")
@@ -26,9 +25,12 @@ public final class StackedContents {
         if (s == null || s.isEmpty()) return;
         boolean damaged = ItemTools.isDamageable(s) && ItemTools.damage(s) > 0;
         boolean enchanted = !org.domi.furnace.server.item.EnchantTools.levels(s, org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).isEmpty();
-        boolean named = ItemTools.component(s, "minecraft:custom_name") != null;
-        if (!damaged && !enchanted && !named) accountStack(s, ItemStackCodecs.maxStackSize(s));
+        boolean named = ItemTools.hasCustomName(s);
+        if (!damaged && !enchanted && !named) accountStack(s);
     }
+
+    /** 바닐라 1.20.1 accountStack: 아이템의 겹치기 한도가 아니라 칸마다 64개까지 센다. */
+    public void accountStack(ItemStack s) { accountStack(s, 64); }
 
     public void accountStack(ItemStack s, int maxStack) {
         if (s.isEmpty()) return;

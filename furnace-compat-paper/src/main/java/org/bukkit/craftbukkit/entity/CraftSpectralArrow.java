@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** SPECTRAL_ARROW 의 감싸개(Paper CraftSpectralArrow 이름·상위). */
-public class CraftSpectralArrow extends org.bukkit.craftbukkit.entity.CraftAbstractArrow implements org.bukkit.entity.SpectralArrow {
+public class CraftSpectralArrow extends org.bukkit.craftbukkit.entity.CraftArrow implements org.bukkit.entity.SpectralArrow {
 
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 

@@ -134,7 +134,7 @@ class ChunkIoFastPathParityTest {
     private static int[] pool(BlockRegistry reg) {
         String[] names = {"minecraft:stone", "minecraft:water", "minecraft:oak_leaves", "minecraft:glass", "minecraft:torch",
                 "minecraft:rail", "minecraft:cave_air", "minecraft:void_air", "minecraft:lava", "minecraft:grass_block",
-                "minecraft:short_grass", "minecraft:seagrass", "minecraft:kelp", "minecraft:birch_leaves", "minecraft:snow"};
+                "minecraft:grass", "minecraft:seagrass", "minecraft:kelp", "minecraft:birch_leaves", "minecraft:snow"};
         int[] p = new int[names.length];
         for (int i = 0; i < names.length; i++) p[i] = reg.defaultStateId(names[i]);
         return p;

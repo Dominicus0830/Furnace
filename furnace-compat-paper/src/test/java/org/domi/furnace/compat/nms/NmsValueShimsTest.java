@@ -100,16 +100,16 @@ class NmsValueShimsTest {
 
     @Test
     void resourceLocationValidatesLikeVanilla() {
-        ResourceLocation r = ResourceLocation.parse("stone");
+        ResourceLocation r = new ResourceLocation("stone");
         assertEquals("minecraft", r.getNamespace());
         assertEquals("minecraft:stone", r.toString());
-        assertEquals(ResourceLocation.fromNamespaceAndPath("my_plugin", "a/b"), ResourceLocation.parse("my_plugin:a/b"));
-        var e = assertThrows(ResourceLocationException.class, () -> ResourceLocation.parse("Bad:x"));
+        assertEquals(new ResourceLocation("my_plugin", "a/b"), new ResourceLocation("my_plugin:a/b"));
+        var e = assertThrows(ResourceLocationException.class, () -> new ResourceLocation("Bad:x"));
         assertEquals("Non [a-z0-9_.-] character in namespace of location: Bad:x", e.getMessage());
-        e = assertThrows(ResourceLocationException.class, () -> ResourceLocation.parse("ok:Bad"));
+        e = assertThrows(ResourceLocationException.class, () -> new ResourceLocation("ok:Bad"));
         assertEquals("Non [a-z0-9/._-] character in path of location: ok:Bad", e.getMessage());
         assertNull(ResourceLocation.tryParse("a b"));
-        assertTrue(ResourceLocation.parse("b:a").compareTo(ResourceLocation.parse("a:b")) < 0, "경로 먼저, 다음 이름공간");
+        assertTrue(new ResourceLocation("b:a").compareTo(new ResourceLocation("a:b")) < 0, "경로 먼저, 다음 이름공간");
         assertEquals("block.minecraft.stone", r.toLanguageKey("block"));
     }
 
@@ -169,10 +169,10 @@ class NmsValueShimsTest {
         assertEquals("ab", c.getString());
         var text = Component.furnace(c);
         assertEquals("ab", text.plainText());
-        String json = Component.Serializer.toJson(c, RegistryAccess.SERVER);
-        assertEquals(json, Component.Serializer.toJson(Component.Serializer.fromJson(json, RegistryAccess.SERVER), RegistryAccess.SERVER));
+        String json = Component.Serializer.toJson(c);
+        assertEquals(json, Component.Serializer.toJson(Component.Serializer.fromJson(json)));
         // adventure 의 옛 직렬화 길: italic:false 처럼 꺼진 값이 든 JSON
-        assertEquals("x", Component.furnace(Component.Serializer.fromJson("{\"text\":\"x\",\"italic\":false}", RegistryAccess.SERVER)).plainText());
+        assertEquals("x", Component.furnace(Component.Serializer.fromJson("{\"text\":\"x\",\"italic\":false}")).plainText());
         assertSame(ChatFormatting.RED, ChatFormatting.getByCode('c'));
         assertEquals(0xFF5555, ChatFormatting.RED.getColor());
         assertEquals("§c", ChatFormatting.RED.toString());
@@ -188,11 +188,11 @@ class NmsValueShimsTest {
         assertEquals(-1L, new ClientboundSetTimePacket(10, 0, false).getDayTime());
         assertEquals(new org.domi.furnace.api.packet.clientbound.ClientboundSetTimePacket(10, -6000),
                 new ClientboundSetTimePacket(10, 6000, false).toFurnace());
-        // 속도는 ±3.9 로 자르고 1/8000 단위
+        // 속도는 ±3.9 로 자르고 1/8000 단위의 정수(1.20.1 의 getXa 는 int)
         var motion = new ClientboundSetEntityMotionPacket(5, new Vec3(10, -0.00006, 0.5));
-        assertEquals(3.9, motion.getXa());
-        assertEquals(0.0, motion.getYa(), "(int) 자르기라 0 쪽으로");
-        assertEquals(0.5, motion.getZa());
+        assertEquals(31200, motion.getXa());
+        assertEquals(0, motion.getYa(), "(int) 자르기라 0 쪽으로");
+        assertEquals(4000, motion.getZa());
         var chat = new ClientboundSystemChatPacket(Component.literal("hi"), true).toFurnace();
         assertTrue(chat instanceof org.domi.furnace.api.packet.clientbound.ClientboundSystemChatPacket s && s.actionBar()
                 && s.message().plainText().equals("hi"));

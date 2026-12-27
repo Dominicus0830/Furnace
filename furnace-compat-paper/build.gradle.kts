@@ -31,7 +31,7 @@ val nmsSurvey by configurations.creating {
     isTransitive = false
 }
 
-// N3: 중립 패킷 스키마(furnace-api packet/schema/protocol-767.schema)에서 net.minecraft 패킷 shim 소스를 빌드 때 만든다.
+// N3: 중립 패킷 스키마(furnace-api packet/schema/protocol-763.schema)에서 net.minecraft 패킷 shim 소스를 빌드 때 만든다.
 // 결과물은 build/generated 에만 생기고 커밋하지 않는다. 손으로 쓴 shim(src/main/java)이 있는 클래스는 만들지 않는다.
 val shimgen: SourceSet = the<SourceSetContainer>().create("shimgen")
 dependencies { "shimgenImplementation"(project(":furnace-api")) }
@@ -61,20 +61,6 @@ val generateNmsPacketShims by tasks.registering(JavaExec::class) {
 }
 the<SourceSetContainer>()["main"].java.srcDir(generateNmsPacketShims)
 
-// N3 1단계: 패킷 번호 표(protocol-767-ids.txt)와 스키마에서 *PacketTypes·*Protocols(패킷 등록부) shim 소스를 만든다.
-val generateNmsProtocolShims by tasks.registering(JavaExec::class) {
-    group = "build"
-    description = "패킷 번호 표에서 net.minecraft 패킷 등록부(*PacketTypes·*Protocols) shim 소스를 만든다"
-    val out = layout.buildDirectory.dir("generated/sources/nms-protocols/java")
-    classpath = shimgen.runtimeClasspath
-    mainClass.set("org.domi.furnace.compat.shimgen.ProtocolShimGenerator")
-    jvmArgs("-Dstdout.encoding=UTF-8")
-    inputs.files(shimgen.runtimeClasspath).withNormalizer(ClasspathNormalizer::class)
-    outputs.dir(out)
-    argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) })
-}
-the<SourceSetContainer>()["main"].java.srcDir(generateNmsProtocolShims)
-
 // T-229·T-232: 연결 명세(src/shimspec/*.spec) + 잠금 파일(src/shimspec/shim-<판>.lock) + 손 조각(src/shims/java) → net.minecraft shim 소스.
 // 바닐라 jar 없이 돈다(잠금 파일이 서명표에서 푼 선언을 담는다). 형식: src/shimspec/README.md. 결과물은 build/generated 에만(커밋 안 함).
 dependencies {
@@ -89,13 +75,12 @@ val shimLockFile = layout.projectDirectory.file("src/shimspec/shim-$mcVersion.lo
 val shimFragments = layout.projectDirectory.dir("src/shims/java")
 val handShims = layout.projectDirectory.dir("src/main/java")
 val packetShimOut = layout.buildDirectory.dir("generated/sources/nms-packets/java")
-val protocolShimOut = layout.buildDirectory.dir("generated/sources/nms-protocols/java")
 val nmsShimOut = layout.buildDirectory.dir("generated/sources/nms-shims/java")
 val nmsShimRes = layout.buildDirectory.dir("generated/resources/nms-shims")
 val generateNmsShims by tasks.registering(JavaExec::class) {
     group = "build"
     description = "연결 명세·잠금 파일·손 조각에서 net.minecraft shim 소스를 만든다(T-229)"
-    dependsOn(generateNmsPacketShims, generateNmsProtocolShims)
+    dependsOn(generateNmsPacketShims)
     classpath = shimgen.runtimeClasspath
     mainClass.set("org.domi.furnace.compat.shimgen.ShimGenerator")
     jvmArgs("-Dstdout.encoding=UTF-8")
@@ -104,13 +89,12 @@ val generateNmsShims by tasks.registering(JavaExec::class) {
     inputs.files(shimFragments).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(handShims).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(packetShimOut).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(protocolShimOut).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(nmsShimOut)
     outputs.dir(nmsShimRes)
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(shimSpecDir.asFile.absolutePath, shimLockFile.asFile.absolutePath, shimFragments.asFile.absolutePath,
             nmsShimOut.get().asFile.absolutePath, nmsShimRes.get().asFile.absolutePath, handShims.asFile.absolutePath,
-            packetShimOut.get().asFile.absolutePath + File.pathSeparator + protocolShimOut.get().asFile.absolutePath)
+            packetShimOut.get().asFile.absolutePath)
     })
 }
 // 생성기 시험(ShimGeneratorTest·ShimLockTest)은 호환 계층 시험에서 돈다
@@ -152,7 +136,7 @@ the<SourceSetContainer>()["main"].resources.srcDir(files(nmsShimRes).builtBy(gen
 fun shimLockTask(name: String, mode: String, what: String) = tasks.register<JavaExec>(name) {
     group = "verification"
     description = what
-    dependsOn(generateNmsPacketShims, generateNmsProtocolShims)
+    dependsOn(generateNmsPacketShims)
     classpath = shimgen.runtimeClasspath
     mainClass.set("org.domi.furnace.compat.shimgen.ShimLockTool")
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
@@ -160,8 +144,7 @@ fun shimLockTask(name: String, mode: String, what: String) = tasks.register<Java
         ?: (System.getProperty("user.home") + "/.cache/furnace-vanilla-extract")
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(mode, mcVersion, "$cache/$mcVersion", shimSpecDir.asFile.absolutePath, shimLockFile.asFile.absolutePath,
-            listOf(handShims.asFile.absolutePath, shimFragments.asFile.absolutePath, packetShimOut.get().asFile.absolutePath,
-                protocolShimOut.get().asFile.absolutePath).joinToString(File.pathSeparator))
+            listOf(handShims.asFile.absolutePath, shimFragments.asFile.absolutePath, packetShimOut.get().asFile.absolutePath).joinToString(File.pathSeparator))
     })
 }
 shimLockTask("shimLock", "write", "연결 명세를 서명표로 풀어 잠금 파일(src/shimspec/shim-<판>.lock)을 쓴다")
@@ -184,7 +167,7 @@ craftLockTask("craftLock", "write", "Paper 서명표로 CraftBukkit 계층 잠�
 craftLockTask("craftLockCheck", "check", "CraftBukkit 계층 잠금 파일이 서명표와 같은지 본다(CI vanilla-gates, T-264)")
 
 // T-181: authlib(GameProfile·Property·PropertyMap) 대역. Mojang 저장소에만 있어 컴파일 경로에 받지 않는다 — 호환 계층이 부르는 멤버만
-// 진짜 authlib 6.0.54 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
+// 진짜 authlib 4.0.43 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
 // CompatLinkTest 는 이 대역을 뺀 로더로 링크를 본다.
 val authlibStub: SourceSet = the<SourceSetContainer>().create("authlib")
 dependencies {
@@ -197,13 +180,13 @@ dependencies {
 // Codec 상수(DataComponentPatch.CODEC 등)가 쓰는 모양만 손으로 썼고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 묶음 datafixerupper 를 받는다).
 val dfuStub: SourceSet = the<SourceSetContainer>().create("dfu")
 dependencies {
-    // 로컬 대조용(커밋 대상 아님·CI 는 안 쓴다): -PdfuJar=<진짜 datafixerupper-8.0.16.jar> 를 주면 시험이 대역 대신 진짜 DFU 로 돈다 — NMS shim 이 진짜와
+    // 로컬 대조용(커밋 대상 아님·CI 는 안 쓴다): -PdfuJar=<진짜 datafixerupper-6.0.8.jar> 를 주면 시험이 대역 대신 진짜 DFU 로 돈다 — NMS shim 이 진짜와
     // 같은 서술자·결과인지 보는 길. 대역 앞에 놓아야 먼저 읽힌다(같은 이름 클래스). guava·fastutil·gson 은 DFU 가 끌어 쓴다.
     providers.gradleProperty("dfuJar").orNull?.let { jar ->
         testRuntimeOnly(files(jar))
-        testRuntimeOnly("com.google.guava:guava:32.1.2-jre")
-        testRuntimeOnly("it.unimi.dsi:fastutil:8.5.12")
-        testRuntimeOnly("com.google.code.gson:gson:2.10.1")
+        testRuntimeOnly("com.google.guava:guava:31.1-jre")
+        testRuntimeOnly("it.unimi.dsi:fastutil:8.5.9")
+        testRuntimeOnly("com.google.code.gson:gson:2.10")
         testRuntimeOnly("org.slf4j:slf4j-api:2.0.16")
     }
     compileOnly(dfuStub.output)
@@ -216,7 +199,7 @@ dependencies {
 // (서버는 쓰는 플러그인이 있으면 묶음 brigadier 를 받아 공유 로더로 준다).
 val brigadierStub: SourceSet = the<SourceSetContainer>().create("brigadier")
 dependencies {
-    // 로컬 대조용(커밋 대상 아님·CI 는 안 쓴다): -PbrigadierJar=<진짜 brigadier-1.3.10.jar> 를 주면 시험이 대역 대신 진짜 Brigadier 로 돈다(dfuJar 와 같은 방식).
+    // 로컬 대조용(커밋 대상 아님·CI 는 안 쓴다): -PbrigadierJar=<진짜 brigadier-1.1.8.jar> 를 주면 시험이 대역 대신 진짜 Brigadier 로 돈다(dfuJar 와 같은 방식).
     providers.gradleProperty("brigadierJar").orNull?.let { jar -> testRuntimeOnly(files(jar)) }
     compileOnly(brigadierStub.output)
     testCompileOnly(brigadierStub.output)
@@ -231,13 +214,13 @@ dependencies {
     testCompileOnly(joptStub.output)
 }
 
-// T-248: Adventure — 컴파일 전용으로 Paper 1.21.1 과 같은 4.17.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
+// T-248: Adventure — 컴파일 전용으로 Paper 1.20.1 과 같은 4.14.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
 // 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
 val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-logger-slf4j")
 dependencies {
     for (a in adventureLibs) {
-        compileOnly("net.kyori:$a:4.17.0")
-        testImplementation("net.kyori:$a:4.17.0")
+        compileOnly("net.kyori:$a:4.14.0")
+        testImplementation("net.kyori:$a:4.14.0")
     }
 }
 
@@ -258,29 +241,32 @@ dependencies {
     // 서버가 slf4j 를 싣고 있다 — 설명 파일 경고를 서버 로그로 보낸다
     compileOnly("org.slf4j:slf4j-api:2.0.16")
     // Plugin#getLog4JLogger 의 반환형(서버·바닐라 판이 log4j-api 를 싣는다)
-    compileOnly("org.apache.logging.log4j:log4j-api:2.22.1")
-    compileOnly("org.apache.logging.log4j:log4j-core:2.22.1")   // 서버 로그를 log4j-core 루트에 잇는 다리(compat.log, 플러그인이 log4j 를 쓸 때만 공유 로더에 올라온다)
+    compileOnly("org.apache.logging.log4j:log4j-api:2.19.0")
+    compileOnly("org.apache.logging.log4j:log4j-core:2.19.0")   // 서버 로그를 log4j-core 루트에 잇는 다리(compat.log, 플러그인이 log4j 를 쓸 때만 공유 로더에 올라온다)
     // N3 1단계: 패킷 등록부 shim 의 형식 인자(ByteBuf)·서버 소켓 채널 목록(ChannelFuture). 서버가 netty 를 싣고 있다.
     compileOnly("io.netty:netty-codec:4.1.115.Final")   // transport·buffer 를 함께 끌어온다
     // T-212: NMS GsonHelper(FAWE 옛 도식 변환기)의 서명이 Gson 형식을 받는다. 서버가 gson 을 싣고 있다(Paper 도 플러그인에 gson 을 준다).
-    compileOnly("com.google.code.gson:gson:2.11.0")
-    testImplementation("com.google.code.gson:gson:2.11.0")
+    compileOnly("com.google.code.gson:gson:2.10")
+    testImplementation("com.google.code.gson:gson:2.10")
     // 1번 묶음: FriendlyByteBuf#writeVector3f·writeQuaternion 의 서명이 JOML 형식을 받는다. Paper 처럼 서버 라이브러리 묶음 joml 이 준다.
     compileOnly("org.joml:joml:1.10.5")
     testImplementation("org.joml:joml:1.10.5")
     // 4번 묶음: StateDefinition#getPossibleStates(ImmutableList)·ClientboundSectionBlocksUpdatePacket(ShortSet) 의 서명. 서버 라이브러리 묶음(Guava 는 서버 jar,
     // fastutil 은 내려받기)이 그 이름을 쓰는 플러그인에게 공유 로더로 준다 — shim 은 그 메서드가 불릴 때만 이 형식에 닿는다.
-    compileOnly("com.google.guava:guava:32.1.2-jre")
-    testImplementation("com.google.guava:guava:32.1.2-jre")
-    compileOnly("it.unimi.dsi:fastutil:8.5.12")
-    testImplementation("it.unimi.dsi:fastutil:8.5.12")
+    // YamlConfiguration 이 Paper 와 같은 SnakeYAML 로 읽고 쓴다(서버 jar 에 실린 라이브러리 묶음 snakeyaml — 호환 계층이 쓰므로 언제나 공유 로더에 올라온다)
+    compileOnly("org.yaml:snakeyaml:2.0")
+    testImplementation("org.yaml:snakeyaml:2.0")
+    compileOnly("com.google.guava:guava:31.1-jre")
+    testImplementation("com.google.guava:guava:31.1-jre")
+    compileOnly("it.unimi.dsi:fastutil:8.5.9")
+    testImplementation("it.unimi.dsi:fastutil:8.5.9")
     // H6: 플러그인 클래스를 올릴 때 CraftBukkit 버전 접미사·리플렉션 이름을 바꾸는 바이트코드 변환(BSD). 서버 fatJar 에 함께 싣는다.
     // 판은 최신 Java 클래스 파일을 읽을 수 있어야 한다: 못 읽으면 JDK 클래스(Object 등)가 "없음"이 되어 상속 멤버가 전부 미지원 덫이 된다
     implementation("org.ow2.asm:asm-commons:9.9.1")
     // H7a: 없는 NMS 심볼 호출을 덫으로 바꿀 때 메서드 하나를 트리로 다룬다(asm-commons 가 이미 끌어오는 것을 명시)
     implementation("org.ow2.asm:asm-tree:9.9.1")
     // T-141 E: Player.spigot() 의 BungeeCord 채팅 컴포넌트. 서버에 싣지 않는다 — 쓰는 플러그인이 있으면 서버 라이브러리 묶음 bungeecord-chat 으로 받는다
-    compileOnly("net.md-5:bungeecord-chat:1.20-R0.2")
+    compileOnly("net.md-5:bungeecord-chat:1.20-R0.1")
 
     // 시험은 실제 서버(헤드리스)에 플러그인 jar 를 올려 돌린다
     testImplementation(project(":furnace-server"))
@@ -288,9 +274,9 @@ dependencies {
     testImplementation(serverTest)
     testImplementation(project(":furnace-test"))
     testImplementation("org.slf4j:slf4j-api:2.0.16")
-    testImplementation("org.apache.logging.log4j:log4j-api:2.22.1")
-    testImplementation("org.apache.logging.log4j:log4j-core:2.22.1")
-    testImplementation("net.md-5:bungeecord-chat:1.20-R0.2")
+    testImplementation("org.apache.logging.log4j:log4j-api:2.19.0")
+    testImplementation("org.apache.logging.log4j:log4j-core:2.19.0")
+    testImplementation("net.md-5:bungeecord-chat:1.20-R0.1")
     testImplementation("ch.qos.logback:logback-classic:1.5.12")   // H4: 서버 로그의 예외를 모아 플러그인 실패 원인을 읽는다
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -425,12 +411,12 @@ tasks.register<JavaExec>("nmsShimAudit") {
     jvmArgs("-Dstdout.encoding=UTF-8")
     args(layout.buildDirectory.file("nms-shim-audit.md").get().asFile.absolutePath, layout.buildDirectory.file("nms-shim-audit.tsv").get().asFile.absolutePath)
     jvmArgumentProviders.add(RealWorldJars(auditJars))
-    // -PpaperJar=<versions/1.21.1/paper-1.21.1.jar> 를 주면 Paper 의 NMS 클래스 전수와 shim 을 서술자까지 견주는 절이 더해진다(jar 는 읽기만 한다)
+    // -PpaperJar=<versions/1.21.4/paper-1.21.4.jar> 를 주면 Paper 의 NMS 클래스 전수와 shim 을 서술자까지 견주는 절이 더해진다(jar 는 읽기만 한다)
     providers.gradleProperty("paperJar").orNull?.let { systemProperty("furnace.audit.paperJar", it) }
     // T-234: -PrankingOut=<.md>(인기 가중치 순위 + Class.forName 감지 대상) -Pmanifest=<sample-manifest.tsv>(tools/compat/fetch-sample-plugins.py 가 만든다)
     providers.gradleProperty("rankingOut").orNull?.let { systemProperty("furnace.audit.ranking", it) }
     providers.gradleProperty("manifest").orNull?.let { systemProperty("furnace.audit.manifest", it) }
-    // -PspigotDir=<폴더>: Spigot 이름 jar 도 잰다. 폴더에 server.txt(Mojang 공식 매핑)·bukkit-1.21.1-cl.csrg(또는 bukkit-cl.csrg)가 있어야 한다(멤버 csrg 는 없어도 된다).
+    // -PspigotDir=<폴더>: Spigot 이름 jar 도 잰다. 폴더에 server.txt(Mojang 공식 매핑)·bukkit-1.21.4-cl.csrg(또는 bukkit-cl.csrg)가 있어야 한다(멤버 csrg 는 없어도 된다).
     // 표 파일은 저장소에 넣지 않는다(Mojang·Spigot 저작물) — 경로만 받는다(서버가 받는 길은 SpigotMappingFiles)
     providers.gradleProperty("spigotDir").orNull?.let { systemProperty("furnace.audit.spigotDir", it) }
     doFirst { layout.buildDirectory.get().asFile.mkdirs() }
@@ -646,6 +632,7 @@ val shellgenBundle by tasks.registering(Sync::class) {
     into("inputs") {
         from(shimgenStubs)
         from(fullShellsFp) { rename { "full-shells.fp" } }
+        from("src/shimspec/shell-refs-pending-$mcVersion.txt") { rename { "shell-refs-pending.txt" } }   // 새 판을 올리는 동안만 있다
         from(fullShellsFillFp) { rename { "fill-tables.fp" } }
         from(fullShellsDataSlots) { rename { "data-slots.txt" } }
         into("links") { from(fullShellsLinks) }

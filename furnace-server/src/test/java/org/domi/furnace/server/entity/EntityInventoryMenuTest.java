@@ -26,6 +26,7 @@ import org.domi.furnace.server.menu.MenuPlayer;
 import org.domi.furnace.server.menu.MenuSynchronizer;
 import org.domi.furnace.server.menu.PlayerInventoryContainer;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.HorseScreenOpen;
 import org.domi.furnace.server.world.EntityContainer;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,8 +63,7 @@ class EntityInventoryMenuTest {
         @Override public void setInventoryItem(int i, ItemStack s) { inv.set(PlayerInventory.windowSlot(i), s); }
         @Override public EquipSlot equipmentSlotFor(ItemStack s) { return EquipSlot.MAINHAND; }
         @Override public boolean hasBindingCurse(ItemStack s) { return false; }
-        @Override public double distanceToSqr(double x, double y, double z) { return 0; }
-        @Override public boolean canInteractWithEntity(AABB box, double buffer) { return inRange; }
+        @Override public double distanceToSqr(double x, double y, double z) { return inRange ? 0 : 64; }
         @Override public boolean isRiding(Object e) { return vehicle == e; }
     }
 
@@ -138,12 +138,12 @@ class EntityInventoryMenuTest {
         Donkey d = tamed(new Donkey(level, level.nextEntityId()));
         d.setChest(true);
         d.createInventory();
-        assertEquals(16, d.getInventorySize());
+        assertEquals(17, d.getInventorySize());
         HorseInventoryMenu dm = open(d);
         assertEquals(2 + 15 + 36, dm.slots.size(), "당나귀 상자 15칸");
         assertEquals(5, dm.columns());
-        assertEquals(1, dm.getSlot(2).containerIndex(), "상자 첫 칸은 말 인벤토리 1번");
-        assertEquals(15, dm.getSlot(16).containerIndex());
+        assertEquals(2, dm.getSlot(2).containerIndex(), "상자 첫 칸은 말 인벤토리 2번(안장 0, 갑옷 1)");
+        assertEquals(16, dm.getSlot(16).containerIndex());
         assertEquals(9, dm.getSlot(17).containerIndex(), "그 뒤 플레이어 주 인벤토리");
         assertEquals(0, dm.getSlot(17 + 27).containerIndex(), "핫바 0");
     }
@@ -200,11 +200,11 @@ class EntityInventoryMenuTest {
         assertTrue(d.isSaddled(), "shift-클릭한 안장은 안장 칸으로");
         inv.set(37, item("stone", 10));
         m.quickMoveStack(mp, hot0 + 1);
-        assertEquals(10, d.inventory[1].count(), "나머지는 상자 첫 칸으로");
+        assertEquals(10, d.inventory[2].count(), "나머지는 상자 첫 칸으로");
         assertTrue(inv.get(37).isEmpty());
         // 말 칸 → 플레이어(핫바 끝부터)
         m.quickMoveStack(mp, 2);
-        assertTrue(d.inventory[1].isEmpty());
+        assertTrue(d.inventory[2].isEmpty());
         assertEquals(10, inv.get(44).count(), "끝(핫바 8)부터 채운다");
 
         Horse h = tamed(new Horse(level, level.nextEntityId()));
@@ -212,7 +212,7 @@ class EntityInventoryMenuTest {
         int hHot0 = 2 + 27;
         inv.set(36, item("iron_horse_armor", 1));
         hm.quickMoveStack(mp, hHot0);
-        assertEquals("minecraft:iron_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.BODY)));
+        assertEquals("minecraft:iron_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.CHEST)));
         assertTrue(inv.get(36).isEmpty());
     }
 
@@ -272,8 +272,8 @@ class EntityInventoryMenuTest {
         inv.set(36, item("iron_horse_armor", 1));
         m.clicked(29, 0, ClickType.PICKUP, mp);
         m.clicked(1, 0, ClickType.PICKUP, mp);
-        assertFalse(h.getItemBySlot(EquipmentSlot.BODY).isEmpty());
-        assertEquals(2.0F, h.getEquipmentDropChance(EquipmentSlot.BODY), "setItemSlotAndDropWhenKilled");
+        assertFalse(h.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
+        assertEquals(0.0F, h.getEquipmentDropChance(EquipmentSlot.CHEST), "Horse.setArmor: 갑옷은 인벤토리에서 떨어지고 장비로는 떨어지지 않는다");
         assertTrue(m.getCarried().isEmpty());
     }
 
@@ -282,7 +282,7 @@ class EntityInventoryMenuTest {
         assumeTrue(org.domi.furnace.server.recipe.TestRecipes.manager() != null);
         Horse h = tamed(new Horse(level, level.nextEntityId()));
         double base = h.attributeValue(Attribute.ARMOR);
-        h.setBodyArmorItem(org.domi.furnace.server.recipe.TestRecipes.item("diamond_horse_armor", 1));
+        h.setArmorItem(org.domi.furnace.server.recipe.TestRecipes.item("diamond_horse_armor", 1));
         h.setOldPosAndRot();
         h.tick();
         assertEquals(base + 11.0, h.attributeValue(Attribute.ARMOR), 1e-9, "다이아 말 갑옷 +11");
@@ -296,7 +296,7 @@ class EntityInventoryMenuTest {
         ItemStack armor = item("golden_horse_armor", 1);
         p.inventory().set(36, armor);
         assertTrue(h.interact(p, 0, armor, null));
-        assertEquals("minecraft:golden_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.BODY)));
+        assertEquals("minecraft:golden_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.CHEST)));
         assertTrue(p.inventory().get(36).isEmpty(), "손의 것을 하나 쓴다");
         assertNull(p.vehicle(), "갑옷을 입히면 타지 않는다");
 
@@ -314,7 +314,7 @@ class EntityInventoryMenuTest {
 
     @Test
     void horseScreenOpenBytes() {
-        assertEquals(0x23, HorseScreenOpen.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_HORSE_SCREEN_OPEN, HorseScreenOpen.ID);
         ByteBuf buf = Unpooled.buffer();
         new HorseScreenOpen(7, 5, 0x01020304).write(buf);
         assertEquals(7, buf.readUnsignedByte(), "창 번호는 부호 없는 바이트");
@@ -333,15 +333,15 @@ class EntityInventoryMenuTest {
         Donkey d = tamed(new Donkey(level, level.nextEntityId()));
         d.setChest(true);
         d.createInventory();
-        d.equipSaddle(item("saddle", 1));
-        d.inventory[1] = item("stone", 7);
-        d.inventory[15] = item("dirt", 2);
+        d.equipSaddle();
+        d.inventory[2] = item("stone", 7);
+        d.inventory[16] = item("dirt", 2);
         var tag = d.save();
         Donkey l = (Donkey) Entities.load(level, tag);
         assertTrue(l.hasChest());
         assertTrue(l.isSaddled());
-        assertEquals(7, l.inventory[1].count());
-        assertEquals(2, l.inventory[15].count());
+        assertEquals(7, l.inventory[2].count());
+        assertEquals(2, l.inventory[16].count());
     }
 
     // ------------------------------------------------------------------ 상자 배·수레
@@ -412,9 +412,11 @@ class EntityInventoryMenuTest {
         ChestBoat cb = new ChestBoat(level, level.nextEntityId());
         var c = new EntityContainer(cb);
         c.set(0, item("saddle", 5));
-        assertEquals(1, cb.getItem(0).count(), "limitSize: 그 아이템 최대 개수로 자른다");
+        assertEquals(5, cb.getItem(0).count(), "아이템 최대 개수는 보지 않는다");
+        c.set(1, item("stone", 70));
+        assertEquals(64, cb.getItem(1).count(), "칸 최대 개수로 자른다");
+        assertEquals(4, c.remove(0, 4).count());
         assertEquals(1, c.remove(0, 4).count());
-        assertTrue(c.remove(0, 1).isEmpty());
     }
 
     @Test

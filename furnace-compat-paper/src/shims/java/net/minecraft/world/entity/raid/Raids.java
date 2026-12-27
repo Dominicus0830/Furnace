@@ -96,7 +96,7 @@ class Raids {
     }
 
     /** 바닐라 save. 월드의 목록이면 서버가 raids.dat 에 적는 것(다른 region 의 습격은 마지막으로 올린 모습). */
-    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt, net.minecraft.core.HolderLookup.Provider registries) {
+    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt) {
         if (own == null) {
             var t = net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound)
                     org.domi.furnace.compat.nms.NmsChunks.bridge().raidsCallNow(level.getWorld().furnaceHandle(), "save"));
@@ -134,8 +134,9 @@ class Raids {
     }
 
     /** 바닐라 createOrExtendRaid: 월드의 목록이면 서버의 같은 메서드(관전자·disableRaids·습격 없는 차원이면 null). 그 칸의 소유 스레드에서. */
-    public Raid createOrExtendRaid(net.minecraft.server.level.ServerPlayer player, BlockPos pos) {
+    public Raid createOrExtendRaid(net.minecraft.server.level.ServerPlayer player) {
         java.util.Objects.requireNonNull(player, "player");
+        BlockPos pos = player.blockPosition();
         if (own != null) return createOwn(player, pos);
         try {
             var info = org.domi.furnace.compat.nms.NmsChunks.bridge().raidStartNow(level.getWorld().furnaceHandle(), player.getUUID(),
@@ -162,9 +163,9 @@ class Raids {
         }
         double scale = 1.0 / n;
         Raid raid = getOrCreateRaid(player.serverLevel(), n > 0 ? BlockPos.containing(x * scale, y * scale, z * scale) : pos);
-        if (!raid.isStarted() || raid.isInProgress() && raid.getRaidOmenLevel() < raid.getMaxRaidOmenLevel()) {
+        if (!raid.isStarted() || raid.isInProgress() && raid.getBadOmenLevel() < raid.getMaxBadOmenLevel()) {
             if (!org.bukkit.craftbukkit.event.CraftEventFactory.callRaidTriggerEvent(raid, player)) {
-                player.removeEffect(net.minecraft.world.effect.MobEffects.RAID_OMEN);
+                player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
                 return null;
             }
             if (!raid.isStarted()) own.putIfAbsent(raid.getId(), raid);

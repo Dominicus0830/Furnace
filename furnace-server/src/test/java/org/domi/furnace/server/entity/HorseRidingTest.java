@@ -145,9 +145,9 @@ class HorseRidingTest {
         assertEquals(0.5, at.z(), 1e-5);
     }
 
-    /** 사용자 버그 C1: 최대 체력은 15 + nextInt(8) + nextInt(9) 이고, 첫 틱에 체력(기본 53)이 그 값으로 깎인다(refreshDirtyAttributes). */
+    /** 최대 체력은 15 + nextInt(8) + nextInt(9). 1.20.1 은 최대 체력이 줄어도 지금 체력(종류 기본 53)을 자르지 않는다(1.21 의 onAttributeUpdated 없음). */
     @Test
-    void spawnedHorseHealthClampedToRandomizedMax() {
+    void spawnedHorseKeepsTheTypeHealthUntilItIsSet() {
         for (long seed = 1; seed <= 20; seed++) {
             BlockPlacementTest.TestLevel level = new BlockPlacementTest.TestLevel();
             ((LegacyRandomSource) level.random()).setSeed(seed);
@@ -155,13 +155,18 @@ class HorseRidingTest {
             ref.nextInt(7);   // Horse.finalizeSpawn: 색
             ref.nextInt(5);   // 무늬
             float max = 15.0F + ref.nextInt(8) + ref.nextInt(9);
-            Horse h = horse(level);
+            Horse h = new Horse(level, level.nextEntityId()) {
+                @Override public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fast) {}   // 틱마다 1/900 로 낫기(setHealth 가 최대 체력으로 자른다)는 여기서 볼 것이 아니다
+            };
+            h.moveTo(0.5, -60, 0.5, 0, 0);
+            h.setOnGround(true);
             h.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(h.blockPosition()), null);
             assertEquals(max, h.maxHealth(), "시드 " + seed);
             assertTrue(level.addFreshEntity(h));
             h.tick();
-            assertEquals(max, h.health(), "첫 틱 뒤 체력 = 최대 체력");
-            assertTrue(h.health() >= 15.0F && h.health() <= 30.0F);
+            assertEquals(53.0F, h.health());
+            Horse loaded = (Horse) Entities.load(level, h.save());
+            assertEquals(max, loaded.health(), "다시 읽으면 setHealth 가 최대 체력으로 자른다");
         }
     }
 
@@ -188,7 +193,7 @@ class HorseRidingTest {
             assertTrue(jump >= 0.4 && jump <= 1.0);
             assertTrue(level.addFreshEntity(h));
             h.tick();
-            assertEquals(hp, h.health(), "첫 틱 뒤 체력 = 최대 체력");
+            assertEquals(53.0F, h.health(), "1.20.1 은 체력을 자르지 않는다");
         }
         // 알 경로(EntityType.spawn): 체력이 기본 53 이 아니라 범위 안
         var level = new BlockPlacementTest.TestLevel();

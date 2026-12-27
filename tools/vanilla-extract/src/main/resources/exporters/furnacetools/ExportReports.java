@@ -1,7 +1,5 @@
 package furnacetools;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -9,25 +7,21 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
-import java.util.zip.GZIPOutputStream;
 
 /**
  * 바닐라 데이터 생성기 출력(generated/)을 서버 표로 바꾼다. 첫 인자가 종류:
  * tags {@code <generated> <registries.txt> <출력> <판>} / builtin {@code <registries.json> <출력> <판>} / block-tags {@code <generated> <출력> <판>}
- * / item-components {@code <items.json> <출력.gz>} / block-definitions {@code <blocks.json> <출력> <판>} / damage-types {@code <damage_type 폴더> <출력> <판>}.
+ * / block-definitions {@code <blocks.json> <출력> <판>} / damage-types {@code <damage_type 폴더> <출력> <판>}.
  */
 public class ExportReports {
     public static void main(String[] a) throws IOException {
@@ -35,7 +29,6 @@ public class ExportReports {
             case "tags" -> tags(Path.of(a[1]), Path.of(a[2]), a[3], a[4]);
             case "builtin" -> builtin(Path.of(a[1]), a[2], a[3]);
             case "block-tags" -> blockTags(Path.of(a[1]), a[2], a[3]);
-            case "item-components" -> itemComponents(Path.of(a[1]), a[2]);
             case "block-definitions" -> blockDefinitions(Path.of(a[1]), a[2], a[3]);
             case "damage-types" -> damageTypes(Path.of(a[1]), a[2], a[3]);
             default -> throw new IllegalArgumentException(a[0]);
@@ -122,6 +115,10 @@ public class ExportReports {
                 tagDir = "worldgen/biome";
                 registry = "minecraft:worldgen/biome";
             }
+            registry = switch (dir) {   // 1.20.x 는 이 다섯 폴더만 복수형이다(TagManager.CUSTOM_REGISTRY_DIRECTORIES)
+                case "blocks", "items", "entity_types", "fluids", "game_events" -> registry.substring(0, registry.length() - 1);
+                default -> registry;
+            };
             Map<String, Integer> known = ids.containsKey(registry) ? ids.get(registry) : dynamic.get(registry);
             if (known == null) throw new IllegalStateException("레지스트리 id를 알 수 없음: " + registry);
             Map<String, JsonObject> raw = tagFiles(root.resolve(tagDir));
@@ -167,7 +164,9 @@ public class ExportReports {
                 TreeMap<Integer, String> byId = new TreeMap<>();
                 for (var e : reports.getAsJsonObject(reg).getAsJsonObject("entries").entrySet())
                     byId.put(e.getValue().getAsJsonObject().get("protocol_id").getAsInt(), e.getKey());
-                int i = 0;
+                // 1.20.1 의 상태 효과는 1번부터다 — 첫 번호가 0 이 아니면 머리 줄로 알린다(서버의 TagRegistries 가 읽는다)
+                int i = byId.isEmpty() ? 0 : byId.firstKey();
+                if (i != 0) o.print("# first " + reg + " " + i + "\n");
                 for (var e : byId.entrySet()) {
                     if (e.getKey() != i++) throw new IllegalStateException("번호가 비었다: " + reg + " " + e.getValue());
                     o.print(reg + " " + e.getValue() + "\n");
@@ -178,7 +177,7 @@ public class ExportReports {
 
     static void blockTags(Path generated, String out, String mc) throws IOException {
         var blocks = read(generated.resolve("reports/registries.json")).getAsJsonObject("minecraft:block").getAsJsonObject("entries").keySet();
-        Map<String, JsonObject> raw = tagFiles(generated.resolve("data/minecraft/tags/block"));
+        Map<String, JsonObject> raw = tagFiles(generated.resolve("data/minecraft/tags/blocks"));
         Map<String, List<String>> cache = new HashMap<>();
         try (PrintStream o = open(out)) {
             o.print("# 자동 생성: tools/vanilla-data/extract_block_tags.py (바닐라 " + mc + "). 직접 수정하지 말 것.\n");
@@ -186,22 +185,27 @@ public class ExportReports {
         }
     }
 
-    static void itemComponents(Path report, String out) throws IOException {
-        Map<String, JsonElement> m = new LinkedHashMap<>();
-        for (var e : read(report).entrySet()) m.put(e.getKey(), e.getValue().getAsJsonObject().get("components"));
-        Gson gson = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
-        try (Writer w = new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(out)), StandardCharsets.UTF_8)) {
-            gson.toJson(m, w);
+    /** 블록 → {종류, 매개변수 JSON}. 이 판의 보고서에 없는 값이라 표로 둔다(block-kinds.txt). */
+    static Map<String, String[]> blockKinds() throws IOException {
+        Map<String, String[]> out = new HashMap<>();
+        try (var in = ExportReports.class.getResourceAsStream("block-kinds.txt")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] p = line.split(" ", 3);
+                out.put(p[0], new String[] {p[1], p[2]});
+            }
         }
+        return out;
     }
 
     static void blockDefinitions(Path report, String out, String mc) throws IOException {
-        Gson gson = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
+        Map<String, String[]> kinds = blockKinds();
         try (PrintStream o = open(out)) {
             o.print("# 자동 생성: tools/vanilla-data/extract_block_definitions.py (바닐라 " + mc + " reports/blocks.json). 직접 수정하지 말 것.\n");
             for (var block : read(report).entrySet()) {
                 JsonObject b = block.getValue().getAsJsonObject();
-                JsonObject definition = b.getAsJsonObject("definition");
+                String[] kind = kinds.remove(block.getKey());
+                if (kind == null) throw new IllegalStateException("block-kinds.txt 에 없는 블록: " + block.getKey());
                 JsonArray states = b.getAsJsonArray("states");
                 int first = Integer.MAX_VALUE, initial = -1;
                 for (JsonElement s : states) {
@@ -222,22 +226,10 @@ public class ExportReports {
                 }
                 String spec = props.isEmpty() ? "-"
                         : String.join(";", props.entrySet().stream().map(p -> p.getKey() + "=" + String.join("|", p.getValue())).toList());
-                TreeMap<String, Object> params = new TreeMap<>();
-                for (var e : definition.entrySet()) if (!e.getKey().equals("type") && !e.getKey().equals("properties")) params.put(e.getKey(), sorted(e.getValue()));
-                o.print(block.getKey() + " " + definition.get("type").getAsString() + " " + first + " " + initial + " " + spec + " " + gson.toJson(params) + "\n");
+                o.print(block.getKey() + " " + kind[0] + " " + first + " " + initial + " " + spec + " " + kind[1] + "\n");
             }
+            if (!kinds.isEmpty()) throw new IllegalStateException("이 판에 없는 블록이 block-kinds.txt 에 있다: " + kinds.keySet());
         }
-    }
-
-    /** 객체 열쇠를 이름순으로(파이썬 sort_keys 와 같게). */
-    static Object sorted(JsonElement e) {
-        if (e.isJsonObject()) {
-            TreeMap<String, Object> m = new TreeMap<>();
-            for (var x : e.getAsJsonObject().entrySet()) m.put(x.getKey(), sorted(x.getValue()));
-            return m;
-        }
-        if (e.isJsonArray()) return e.getAsJsonArray().asList().stream().map(ExportReports::sorted).toList();
-        return e;
     }
 
     static void damageTypes(Path dir, String out, String mc) throws IOException {

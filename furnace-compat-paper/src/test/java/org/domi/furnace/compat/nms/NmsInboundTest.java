@@ -22,7 +22,7 @@ class NmsInboundTest {
 
     @Test
     void handlerMethodReachesServer() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("in.jar"), "name: In\nversion: '1'\nmain: in.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("in.jar"), "name: In\nversion: '1'\nmain: in.P\napi-version: '1.20'\n",
                 Map.of("in.P", "package in; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         try (var server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             TestPlayer tp = server.join("Inbound");
@@ -41,8 +41,7 @@ class NmsInboundTest {
     @Test
     void handlerPacketKinds() {
         java.util.Set<String> refused = new java.util.TreeSet<>();
-        for (Class<?> c : new Class<?>[] {net.minecraft.server.network.ServerGamePacketListenerImpl.class,
-                net.minecraft.server.network.ServerCommonPacketListenerImpl.class}) {
+        for (Class<?> c : new Class<?>[] {net.minecraft.server.network.ServerGamePacketListenerImpl.class}) {
             for (var m : c.getDeclaredMethods()) {
                 if (!m.getName().startsWith("handle") || m.getParameterCount() != 1 || java.lang.reflect.Modifier.isAbstract(m.getParameterTypes()[0].getModifiers())) continue;   // 이동은 하위 종류로 온다
                 var type = ServerboundBridge.furnaceType(m.getParameterTypes()[0]);

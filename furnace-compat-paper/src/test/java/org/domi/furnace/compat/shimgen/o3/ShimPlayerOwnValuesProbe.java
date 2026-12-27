@@ -70,8 +70,8 @@ public final class ShimPlayerOwnValuesProbe {
                 part(out, "breaking", () -> breaking(out));
                 part(out, "experience", () -> experience(out));
                 part(out, "positions", () -> positions(out));
-                part(out, "impulse", () -> impulse(out));
                 part(out, "warden", () -> warden(out));
+                part(out, "flying fall damage", () -> flyingFallDamage(out));
                 part(out, "scores", () -> scores(out));
                 part(out, "bed", () -> bed(out));
                 return null;
@@ -135,14 +135,9 @@ public final class ShimPlayerOwnValuesProbe {
         call(player, "setReducedDebugInfo", true);
         check(out, "reducedDebugInfo", true, call(player, "isReducedDebugInfo"));
         call(player, "setReducedDebugInfo", false);
-        var view = call(player, "getChunkTrackingView");
-        check(out, "chunkTrackingView is EMPTY", true, view != null && view == call(player, "getChunkTrackingView"));
     }
 
     private static void positions(List<String> out) {
-        call(player, "setKnownMovement", new Vec3(0.25, 0, -0.5));
-        check(out, "known movement", new Vec3(0.25, 0, -0.5), player.getKnownMovement());
-        check(out, "server known movement", 0.25, server.knownMovement()[0]);
         check(out, "no fall start", null, get(player, "ServerPlayer$startingToFallPosition"));
         server.vitals().setFallDistance(3.0F);
         call(player, "trackStartFallingPosition");
@@ -156,13 +151,7 @@ public final class ShimPlayerOwnValuesProbe {
         check(out, "eyes in water", false, call(player, "updateIsUnderwater"));
     }
 
-    private static void impulse(List<String> out) {
-        call(player, "onExplosionHit", new Object[] {null});
-        check(out, "impulse position", player.position(), get(player, "Player$currentImpulseImpactPos"));
-        check(out, "impulse cause", null, get(player, "Player$currentExplosionCause"));
-        check(out, "server impulse", true, server.vitals().currentImpulsePos() != null);
-        call(player, "resetCurrentImpulseContext");
-        check(out, "impulse cleared", null, server.vitals().currentImpulsePos());
+    private static void flyingFallDamage(List<String> out) {
         check(out, "flying fall damage", net.kyori.adventure.util.TriState.NOT_SET, get(player, "Player$flyingFallDamage"));
         set(player, "Player$flyingFallDamage", net.kyori.adventure.util.TriState.TRUE);
         check(out, "server flying fall damage", Boolean.TRUE, server.vitals().flyingFallDamage());

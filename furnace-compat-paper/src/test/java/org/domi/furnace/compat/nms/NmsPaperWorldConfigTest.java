@@ -6,9 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.papermc.paper.configuration.WorldConfiguration;
-import io.papermc.paper.configuration.type.DespawnRange;
 import io.papermc.paper.configuration.type.Duration;
-import io.papermc.paper.configuration.type.number.IntOr;
+import io.papermc.paper.configuration.type.IntOr;
 import io.papermc.paper.util.MappingEnvironment;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -55,8 +54,8 @@ class NmsPaperWorldConfigTest {
         assertFalse(g.proxies.proxyProtocol);
         assertEquals(Integer.MAX_VALUE, g.itemValidation.displayName, "Furnace 기본은 길이 제한 없음(바닐라)");
         assertEquals(Integer.MAX_VALUE, g.itemValidation.book.title);
-        assertSame(IntOr.Disabled.DISABLED, g.itemValidation.bookSize.pageMax);
-        assertEquals(29, g.version);
+        assertEquals(Integer.MAX_VALUE, g.itemValidation.bookSize.pageMax);
+        assertEquals(28, g.version);
         assertEquals(5, g.misc.maxJoinsPerTick);
         assertEquals(20, g.playerAutoSave.maxPerTick(), "rate -1·maxPerTick -1 → 20");
         assertTrue(g.packetLimiter.allPackets.isEnabled());
@@ -86,7 +85,7 @@ class NmsPaperWorldConfigTest {
             assertEquals(Integer.MAX_VALUE, c.itemValidation.loreLine);
             assertEquals(2000, c.itemValidation.book.page);
             assertEquals(16, c.itemValidation.book.author);
-            assertEquals(Bukkit.getOnlineMode() || true, c.proxies.isProxyOnlineMode(), "Velocity 켜짐 + 프록시 정품 인증(기본 참)");
+            assertEquals(Bukkit.getOnlineMode(), c.proxies.isProxyOnlineMode(), "Paper 1.20.1 은 Velocity 의 online-mode 기본이 거짓");
         } finally {
             core.proxyAndLimits(secretBefore, limitsBefore);
         }
@@ -106,12 +105,9 @@ class NmsPaperWorldConfigTest {
         assertEquals(List.of(Difficulty.HARD), b.doorBreakingDifficulty.get(EntityType.ZOMBIE));
         assertEquals(List.of(Difficulty.HARD), b.doorBreakingDifficulty.get(EntityType.ZOMBIFIED_PIGLIN));
         assertEquals(List.of(Difficulty.NORMAL, Difficulty.HARD), b.doorBreakingDifficulty.get(EntityType.VINDICATOR));
-        assertEquals(5, b.doorBreakingDifficulty.size());
         assertEquals(5, c.environment.waterOverLavaFlowSpeed);
-        assertEquals(4.0, c.environment.voidDamageAmount.doubleValue());
         assertFalse(c.environment.netherCeilingVoidDamageHeight.enabled());
         assertEquals(30, c.environment.fireTickDelay);
-        assertEquals(65536, c.environment.maxBlockTicks);
         assertEquals(20, c.environment.frostedIce.delay.min);
         assertTrue(c.environment.treasureMaps.findAlreadyDiscoveredLootTable.or(true));
         assertEquals(8, c.collisions.maxEntityCollisions);
@@ -128,7 +124,6 @@ class NmsPaperWorldConfigTest {
         assertEquals(2 * 86400L, c.lootables.refreshMax.seconds());
         assertFalse(c.lootables.restrictPlayerRelootTime.value().isPresent());
         assertSame(WorldConfiguration.Misc.RedstoneImplementation.VANILLA, c.misc.redstoneImplementation);
-        assertEquals(2, c.commandBlocks.permissionsLevel);
         assertTrue(c.hopper.cooldownWhenFull);
         assertEquals(128, c.maps.itemFrameCursorLimit);
         assertEquals(600, c.fishingTimeRange.maximum);
@@ -143,17 +138,10 @@ class NmsPaperWorldConfigTest {
         assertEquals(7, s.spawnLimits.size(), "MISC 를 뺀 분류");
         assertEquals(-1, s.spawnLimits.getInt(MobCategory.MONSTER));
         assertFalse(s.spawnLimits.containsKey(MobCategory.MISC));
-        assertEquals(8, s.despawnRanges.size());
-        assertSame(DespawnRange.Shape.ELLIPSOID, s.despawnRangeShape);
         assertEquals(300, s.altItemDespawnRate.items.getInt(Items.COBBLESTONE));
         assertEquals(32, s.duplicateUuid.safeRegenDeleteRange);
         assertEquals(70.0, s.slimeSpawnHeight.surfaceBiome.maximum);
         assertEquals(75, s.wanderingTrader.spawnChanceMax);
-        // 몬스터 사라짐: 바닐라 128(멀리) / 32(가까이) — 타원체에서 수평 128 밖이면 사라진다.
-        var monster = s.despawnRanges.get(MobCategory.MONSTER);
-        assertTrue(monster.hard().shouldDespawn(DespawnRange.Shape.ELLIPSOID, 129 * 129, 0, 0, 0));
-        assertFalse(monster.hard().shouldDespawn(DespawnRange.Shape.ELLIPSOID, 127 * 127, 0, 0, 0));
-        assertTrue(monster.soft().shouldDespawn(DespawnRange.Shape.CYLINDER, 0, 0, 0, 33));
         assertEquals(64, MobCategory.WATER_AMBIENT.getDespawnDistance());
     }
 
@@ -172,7 +160,7 @@ class NmsPaperWorldConfigTest {
     void mappingEnvironmentIsMojangWithoutReobfMappings() {
         assertFalse(MappingEnvironment.reobf(), "Mojang 이름 런타임");
         assertFalse(MappingEnvironment.hasMappings(), "Furnace 는 Spigot 이름 매핑 파일을 싣지 않는다");
-        assertEquals("v1_21_R1", MappingEnvironment.LEGACY_CB_VERSION);
+        assertEquals("v1_20_R1", MappingEnvironment.LEGACY_CB_VERSION);
     }
 
     @Test

@@ -55,8 +55,8 @@ public final class ServerPlaceRecipe {
     private void clearGrid() {
         for (int i = 0; i < menu.size(); i++) {
             if (menu.shouldMoveToInventory(i)) {
-                ItemStack s = menu.slot(i).getItem();
-                if (!s.isEmpty()) player.placeItemBackInInventory(s);   // 못 넣은 것은 던진다(바닐라 placeItemBackInInventory)
+                player.placeItemBackInInventory(menu.slot(i).getItem(), false);   // 못 넣은 것은 던진다
+                menu.slot(i).set(ItemStack.EMPTY);   // 빈 칸이어도 넣는다 — 칸마다 결과 칸을 다시 계산해 보낸다
             }
         }
         menu.clearCraftingContent();
@@ -98,14 +98,14 @@ public final class ServerPlaceRecipe {
         if (shift) {
             n = biggest;
         } else if (matches) {
-            n = Integer.MAX_VALUE;
+            n = 64;
             for (int i = 0; i < menu.gridSize(); i++) {
                 if (i != menu.resultSlotIndex()) {
                     ItemStack s = menu.slot(i).getItem();
                     if (!s.isEmpty() && n > s.count()) n = s.count();
                 }
             }
-            if (n != Integer.MAX_VALUE) n++;
+            if (n < 64) n++;
         }
         return n;
     }
@@ -151,38 +151,27 @@ public final class ServerPlaceRecipe {
         Slot slot = menu.slot(slotIndex);
         ItemStack stack = StackedContents.fromStackingIndex(id);
         if (!stack.isEmpty()) {
-            int remaining = amount;
-            while (remaining > 0) {
-                remaining = moveItemToGrid(slot, stack, remaining);
-                if (remaining == -1) return;
-            }
+            for (int i = 0; i < amount; i++) moveItemToGrid(slot, stack);
         }
     }
 
-    private int moveItemToGrid(Slot slot, ItemStack stack, int remaining) {
+    /** 한 개씩 옮긴다. 빈 칸에 처음 놓을 때만 격자가 바뀐 것을 알리고, 개수만 늘릴 때는 알리지 않는다. */
+    private void moveItemToGrid(Slot slot, ItemStack stack) {
         int idx = findSlotMatchingUnusedItem(stack);
-        if (idx == -1) return -1;
+        if (idx == -1) return;
         ItemStack invStack = inv(idx);
-        int taken;
-        int ws = PlayerInventory.windowSlot(idx);
-        if (remaining < invStack.count()) {
-            inventory.set(ws, invStack.withCount(invStack.count() - remaining));
-            taken = remaining;
-        } else {
-            inventory.set(ws, ItemStack.EMPTY);
-            taken = invStack.count();
-        }
-        if (slot.getItem().isEmpty()) slot.set(invStack.withCount(taken));
-        else slot.set(slot.getItem().withCount(slot.getItem().count() + taken));
-        return remaining - taken;
+        inventory.set(PlayerInventory.windowSlot(idx), invStack.count() > 1 ? invStack.withCount(invStack.count() - 1) : ItemStack.EMPTY);
+        ItemStack in = slot.getItem();
+        if (in.isEmpty()) slot.set(invStack.withCount(1));
+        else slot.setCountInPlace(in.withCount(in.count() + 1));
     }
 
-    /** Inventory.findSlotMatchingUnusedItem: 같은 아이템·컴포넌트이고 손상·마법·이름이 없는 첫 칸. */
+    /** Inventory.findSlotMatchingUnusedItem: 같은 아이템·태그이고 손상·마법·이름이 없는 첫 칸. */
     private int findSlotMatchingUnusedItem(ItemStack stack) {
         for (int i = 0; i < 36; i++) {
             ItemStack s = inv(i);
-            if (!s.isEmpty() && Stacks.isSameItemSameComponents(stack, s) && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
-                    && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && ItemTools.component(s, "minecraft:custom_name") == null) return i;
+            if (!s.isEmpty() && Stacks.isSameItemSameTags(stack, s) && !(ItemTools.isDamageable(s) && ItemTools.damage(s) > 0)
+                    && EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty() && !ItemTools.hasCustomName(s)) return i;
         }
         return -1;
     }

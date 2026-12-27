@@ -37,10 +37,10 @@ class DataPackReloadRestoreTest {
     @Test
     void failedReloadKeepsOldSelectionAndTags() throws Exception {
         Path vanilla = tmp.resolve("vanilla");
-        write(vanilla.resolve("data/minecraft/tags/block/climbable.json"), tag("minecraft:ladder"));
+        write(vanilla.resolve("data/minecraft/tags/blocks/climbable.json"), tag("minecraft:ladder"));
         Path pack = tmp.resolve("datapacks/tagger");
-        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        write(pack.resolve("data/minecraft/tags/block/climbable.json"), tag("minecraft:stone"));
+        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        write(pack.resolve("data/minecraft/tags/blocks/climbable.json"), tag("minecraft:stone"));
         var packs = DataPackManager.start(vanilla, tmp, LevelData.create("world", 1L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL,
                 false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
                 RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
@@ -62,7 +62,7 @@ class DataPackReloadRestoreTest {
 
             fail.set(false);   // 복원된 선택으로 다음 리로드가 정상 동작한다
             packs.reload(List.of("vanilla"), Runnable::run).get(30, TimeUnit.SECONDS);
-            assertEquals(List.of("vanilla", "paper"), packs.repository().selectedIds());   // Paper 내장 팩은 늘 켜져 맨 위
+            assertEquals(List.of("vanilla"), packs.repository().selectedIds());
             assertFalse(B.isTag(B.defaultState("minecraft:stone"), "minecraft:climbable"));
         } finally {
             packs.close();

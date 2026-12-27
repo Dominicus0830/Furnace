@@ -111,7 +111,7 @@ public final class EndCityStructure extends StructureType {
             nbt.putByte("Facing", (byte) facing3d);
             NbtCompound item = new NbtCompound();
             item.putString("id", "minecraft:elytra");
-            item.putInt("count", 1);
+            item.putByte("Count", (byte) 1);
             nbt.putCompound("Item", item);
             nbt.putByte("ItemRotation", (byte) 0);
             nbt.put("ItemDropChance", 1.0F);

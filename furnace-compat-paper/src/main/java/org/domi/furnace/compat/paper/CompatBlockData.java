@@ -276,12 +276,6 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     @Override
-    public org.bukkit.Color getMapColor() {
-        int id = stateIdOrNeg();
-        return org.bukkit.Color.fromRGB(id < 0 ? 0 : states().table().mapColor()[id] & 0xFFFFFF);
-    }
-
-    @Override
     public boolean requiresCorrectToolForDrops() {
         int id = stateIdOrNeg();
         return id >= 0 && org.domi.furnace.compat.nms.NmsChunks.bridge().stateRequiresCorrectTool(id);
@@ -348,14 +342,6 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     @Override
-    public void copyTo(BlockData other) {
-        CompatBlockData o = (CompatBlockData) other;
-        for (var e : data.properties().entrySet()) {
-            if (o.data.properties().containsKey(e.getKey())) o.setRawProp(e.getKey(), e.getValue());
-        }
-    }
-
-    @Override
     public BlockData merge(BlockData other) {
         CompatBlockData o = (CompatBlockData) other;
         if (o.specified == null || o.specified.isEmpty()) throw new IllegalArgumentException("Data not created via string parsing");
@@ -376,4 +362,37 @@ public class CompatBlockData extends CraftBlockData {
 
     @Override
     public String toString() { return "CraftBlockData{" + data + "}"; }
+
+    // ---- 1.20.1: 버팀·돌리기
+
+    @Override
+    public boolean isSupported(org.bukkit.block.Block block) {
+        com.google.common.base.Preconditions.checkArgument(block != null, "block must not be null");
+        return block.canPlace(this);
+    }
+
+    @Override
+    public boolean isSupported(org.bukkit.Location location) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "location must not be null");
+        return isSupported(location.getBlock());
+    }
+
+    /** 바닐라 {@code BlockState#rotate}. Bukkit 열거 순서는 바닐라 Rotation 과 같다. */
+    @Override
+    public void rotate(org.bukkit.block.structure.StructureRotation rotation) {
+        transform(0, rotation.ordinal());
+    }
+
+    /** 바닐라 {@code BlockState#mirror}. Bukkit 열거 순서는 바닐라 Mirror 와 같다. */
+    @Override
+    public void mirror(org.bukkit.block.structure.Mirror mirror) {
+        transform(mirror.ordinal(), 0);
+    }
+
+    private void transform(int mirror, int rotation) {
+        int id = stateIdOrNeg();
+        if (id < 0) throw new IllegalStateException("state unknown to the server " + data);
+        int out = CompatInternals.get().chunks().transformState(id, mirror, rotation);
+        if (out != id) data = Compat.furnace().blockTypes().byStateId(out).orElseThrow(() -> new IllegalStateException("state id unknown to the server " + out));
+    }
 }

@@ -18,6 +18,7 @@ import org.domi.furnace.server.config.ServerPropertiesFile;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.auth.BungeeForwarding;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.players.PlayerLists;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
@@ -51,7 +52,7 @@ class BungeeLoginTest {
         world.worldDir(tmp);
         PlayerLists lists = new PlayerLists(tmp, new ServerPropertiesFile(tmp.resolve("server.properties")));
         lists.getIpBans().add(new org.domi.furnace.server.players.IpBanListEntry("203.0.113.9"));
-        ServerLoginContext ctx = new ServerLoginContext(false, false, false, true, false, false, true, 20,
+        ServerLoginContext ctx = new ServerLoginContext(false, false, true, false, false, true, 20,
                 "A Minecraft Server", null, null, lists, null, null).bungeecord(bungee);
         server = new NetworkServer(0, -1, ctx, sched, world, new EntityIdAllocator());
         return server.start();
@@ -68,8 +69,8 @@ class BungeeLoginTest {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(10000);
             OutputStream out = s.getOutputStream();
-            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, hostField); b.writeShort(25565); Types.writeVarInt(b, 2); });
-            writeFrame(out, 0x00, b -> { Types.writeString(b, "Notch"); Types.writeUuid(b, UUID.randomUUID()); });
+            writeFrame(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, hostField); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            writeFrame(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Notch"); b.writeBoolean(true); Types.writeUuid(b, UUID.randomUUID()); });
             ByteBuf reply = readFrame(s.getInputStream());
             return new Object[]{Types.readVarInt(reply), reply};
         }
@@ -79,7 +80,7 @@ class BungeeLoginTest {
     void forwardedUuidAndPropertiesBecomeProfile() throws Exception {
         int port = start(true);
         Object[] r = login(port, forwarded("203.0.113.5"));
-        assertEquals(0x02, r[0], "Login Success");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, r[0], "Login Success");
         ByteBuf b = (ByteBuf) r[1];
         assertEquals(NOTCH, Types.readUuid(b), "프록시가 알려 준 UUID(오프라인 UUID 가 아님)");
         assertEquals("Notch", Types.readString(b, 16));
@@ -94,7 +95,7 @@ class BungeeLoginTest {
     void ipBanUsesForwardedAddress() throws Exception {
         int port = start(true);
         Object[] r = login(port, forwarded("203.0.113.9"));
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("multiplayer.disconnect.banned_ip.reason"),
                 "IP 밴은 프록시가 알려 준 실제 주소로 검사");
     }
@@ -103,7 +104,7 @@ class BungeeLoginTest {
     void directConnectionRejectedWhenEnabled() throws Exception {
         int port = start(true);
         Object[] r = login(port, "localhost");
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains(BungeeForwarding.NOT_FORWARDED));
     }
 
@@ -111,10 +112,10 @@ class BungeeLoginTest {
     void forwardedDataRejectedWhenDisabled() throws Exception {
         int port = start(false);
         Object[] r = login(port, "mc.example.com\0" + "203.0.113.5\0" + "069a79f444e94726a5befca90e38aaf5");
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains(BungeeForwarding.UNEXPECTED_FORWARD));
         r = login(port, "localhost");
-        assertEquals(0x02, r[0], "꺼져 있으면 평범한 오프라인 로그인");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, r[0], "꺼져 있으면 평범한 오프라인 로그인");
         assertEquals(org.domi.furnace.server.players.GameProfile.offline("Notch").id(), Types.readUuid((ByteBuf) r[1]));
     }
 

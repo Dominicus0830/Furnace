@@ -51,7 +51,7 @@ class PaperChatEventTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -341,8 +341,8 @@ class PaperChatEventTest {
                 public void chat(AsyncChatDecorateEvent e) { log.add("chat"); }
             });
             dana.command("me waves");
-            await(server, () -> disguised(dana, "<waves>"));
-            assertTrue(disguised(dana, "<waves>"), dana.received(PacketTypes.Clientbound.DISGUISED_CHAT).toString());
+            await(server, () -> unsignedChat(dana, "<waves>"));
+            assertTrue(unsignedChat(dana, "<waves>"), dana.received(PacketTypes.Clientbound.PLAYER_CHAT).toString());
             server.execute("say hello");
             await(server, () -> disguised(dana, "<hello>"));
             assertTrue(disguised(dana, "<hello>"), dana.received(PacketTypes.Clientbound.DISGUISED_CHAT).toString());
@@ -353,9 +353,14 @@ class PaperChatEventTest {
         }
     }
 
-    /** 명령의 메시지는 위장 채팅 패킷으로 온다. */
+    /** 콘솔 명령의 메시지는 위장 채팅 패킷으로 온다. */
     private static boolean disguised(TestPlayer p, String text) {
         return p.received(PacketTypes.Clientbound.DISGUISED_CHAT).stream().anyMatch(x -> x.toString().contains(text));
+    }
+
+    /** 1.20.1 은 플레이어가 친 명령의 메시지를 서명이 없어도 플레이어 채팅으로 보내고, 꾸민 글은 서명되지 않은 내용 칸에 싣는다. */
+    private static boolean unsignedChat(TestPlayer p, String text) {
+        return p.received(PacketTypes.Clientbound.PLAYER_CHAT).stream().anyMatch(x -> x.unsignedContent().toString().contains(text));
     }
 
     private static void await(FurnaceTestServer server, java.util.function.BooleanSupplier done) throws Exception {

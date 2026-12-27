@@ -1,6 +1,7 @@
 // playerdata 가 바닐라 슬롯 번호·문자열 id 로 저장되고, 서버가 아직 다루지 않는 바닐라 필드는 보존되는지.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +32,7 @@ class PlayerDataVanillaFormatTest {
         ItemStack[] slots = new ItemStack[46];
         java.util.Arrays.fill(slots, ItemStack.EMPTY);
         slots[36] = new ItemStack(stone, 64, null);     // 핫바 0
-        slots[20] = new ItemStack(stone, 3, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 9)));
+        slots[20] = new ItemStack(stone, 3, TagItems.tag("{CustomModelData:9}"));
         slots[5] = new ItemStack(helmet, 1, null);      // 머리
         slots[45] = new ItemStack(shield, 1, null);     // 왼손
         slots[2] = new ItemStack(stick, 2, null);       // 제작 칸
@@ -40,7 +41,7 @@ class PlayerDataVanillaFormatTest {
         Path f = dir.resolve("playerdata").resolve(id + ".dat");
         Files.createDirectories(f.getParent());
         NbtCompound vanilla = new NbtCompound();
-        vanilla.putInt("DataVersion", 3955);
+        vanilla.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         vanilla.put("Health", 7.5f);
         vanilla.putInt("XpLevel", 30);
         vanilla.putString("Dimension", "minecraft:the_nether");
@@ -55,13 +56,13 @@ class PlayerDataVanillaFormatTest {
         assertEquals(30, root.getInt("XpLevel"));
         assertEquals("minecraft:the_nether", root.getString("Dimension"), "기존 차원 보존");
         assertArrayEquals(new int[]{0x6ab43178, 0x89fd4905, 0x97f60f67, 0xd9d76fd9}, (int[]) root.tags().get("UUID"));
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         NbtList inv = root.getList("Inventory");
         assertEquals(4, inv.size());
         NbtCompound first = (NbtCompound) inv.get(0);
         assertEquals((byte) 0, first.getByte("Slot"));
         assertEquals("minecraft:stone", first.getString("id"));
-        assertEquals(64, first.getInt("count"));
+        assertEquals(64, first.getByte("Count"));
         assertEquals((byte) 20, ((NbtCompound) inv.get(1)).getByte("Slot"));
         assertEquals((byte) 103, ((NbtCompound) inv.get(2)).getByte("Slot"));
         assertEquals((byte) -106, ((NbtCompound) inv.get(3)).getByte("Slot"));
@@ -69,8 +70,8 @@ class PlayerDataVanillaFormatTest {
         PlayerData.Snapshot back = PlayerData.load(dir, id);
         assertEquals(stone, back.slots()[36].itemId());
         assertEquals(64, back.slots()[36].count());
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 9)), back.slots()[20].patch());
-        assertEquals(9, ((NbtCompound) ((NbtCompound) inv.get(1)).tags().get("components")).getInt("minecraft:custom_model_data"), "바닐라 components 형식");
+        assertEquals(TagItems.tag("{CustomModelData:9}"), back.slots()[20].tag());
+        assertEquals(9, ((NbtCompound) inv.get(1)).getCompound("tag").getInt("CustomModelData"), "바닐라 tag 형식");
         assertEquals(helmet, back.slots()[5].itemId());
         assertEquals(shield, back.slots()[45].itemId());
         assertEquals(stick, back.slots()[2].itemId());

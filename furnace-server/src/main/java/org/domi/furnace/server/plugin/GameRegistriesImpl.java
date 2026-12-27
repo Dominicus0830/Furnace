@@ -21,8 +21,8 @@ final class GameRegistriesImpl implements GameRegistries {
         if (id == null || id <= 0) return List.of();
         var out = new java.util.ArrayList<org.domi.furnace.api.item.AttributeModifiers.Entry>();
         for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(new org.domi.furnace.server.entity.ItemStack(id, 1))) {
-            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id(), e.amount(),
-                    org.domi.furnace.api.item.AttributeModifiers.Operation.byId(e.operation()), e.slot()));
+            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id().toString(), e.amount(),
+                    org.domi.furnace.api.item.AttributeModifiers.Operation.values()[e.operation()], e.slot() == null ? "any" : e.slot()));
         }
         return out;
     }
@@ -31,7 +31,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public String defaultItemRarity(String item) {
         Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
         if (id == null || id <= 0) return null;
-        return org.domi.furnace.server.item.ItemTools.component(new org.domi.furnace.server.entity.ItemStack(id, 1), "minecraft:rarity") instanceof String r ? r : null;
+        return org.domi.furnace.server.item.ItemProps.of(id).rarity();
     }
 
     @Override
@@ -39,14 +39,17 @@ final class GameRegistriesImpl implements GameRegistries {
         var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
         if (e == null) return List.of();
         var out = new java.util.ArrayList<org.domi.furnace.api.registry.EffectAttributeModifier>();
-        for (Object[] m : e.attributeModifiers()) {
-            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier((String) m[0], (String) m[1], ((Number) m[2]).doubleValue(), (Integer) m[3]));
+        for (var m : e.attributeModifiers()) {
+            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier(m.attribute().name().substring("minecraft:".length()), m.id(), m.amount(), m.operation()));
         }
         return List.copyOf(out);
     }
 
     @Override
-    public List<String> entries(String registry) { return List.copyOf(RegistrySet.current().entries(normalize(registry))); }
+    public List<String> entries(String registry) {
+        List<String> synced = RegistrySet.current().entries(normalize(registry));
+        return synced.isEmpty() ? builtIn(registry) : List.copyOf(synced);   // 마법부여처럼 게임에 박힌 것은 동기화 목록에 없다
+    }
 
     @Override
     public List<String> builtIn(String registry) { return BuiltIn.TABLE.getOrDefault(normalize(registry), List.of()); }
@@ -67,11 +70,6 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
-    public Optional<org.domi.furnace.api.registry.WolfVariant> wolfVariant(String key) {
-        return Optional.ofNullable(org.domi.furnace.server.entity.Wolf.definition(normalize(key)));
-    }
-
-    @Override
     public Optional<org.domi.furnace.api.registry.PaintingVariant> paintingVariant(String key) {
         return Optional.ofNullable(org.domi.furnace.server.entity.Painting.definition(normalize(key)));
     }
@@ -87,9 +85,7 @@ final class GameRegistriesImpl implements GameRegistries {
 
     @Override
     public Optional<org.domi.furnace.api.registry.EnchantmentDefinition> enchantment(String key) {
-        DynamicRegistries d = DynamicRegistries.current();
-        var json = d == null ? null : d.definition(ENCHANTMENT, normalize(key));
-        return json == null ? Optional.empty() : Optional.of(GameRegistryHooks.enchantmentDefinition(json));
+        return Optional.ofNullable(EnchantmentDefinitions.of(normalize(key)));
     }
 
     @Override
@@ -328,7 +324,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public void disableEnchantment(FurnacePlugin owner, String key) {
         java.util.Objects.requireNonNull(owner, "owner");
         String k = normalize(key);
-        if (!contains(ENCHANTMENT, k)) throw new IllegalArgumentException("unknown enchantment: " + key);
+        if (!org.domi.furnace.server.loot.Enchantment.VANILLA.containsKey(k)) throw new IllegalArgumentException("unknown enchantment: " + key);
         EnchantmentToggles.disable(owner.name(), k);
     }
 

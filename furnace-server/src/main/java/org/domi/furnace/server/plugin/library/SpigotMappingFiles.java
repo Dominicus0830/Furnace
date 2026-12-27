@@ -40,8 +40,8 @@ public final class SpigotMappingFiles {
 
     public static final String MINECRAFT = GameVersion.MINECRAFT;
     /** Mojang 공식 서버 매핑(ProGuard). 주소의 경로가 곧 sha1 이다. */
-    public static final String MOJANG_SHA1 = "03f8985492bda0afc0898465341eb0acef35f570";
-    public static final long MOJANG_SIZE = 7_456_063L;
+    public static final String MOJANG_SHA1 = "0b4dba049482496c507b2387a73a913230ebbd76";
+    public static final long MOJANG_SIZE = 6_154_195L;
     public static final URI MOJANG_MAPPINGS = URI.create("https://piston-data.mojang.com/v1/objects/" + MOJANG_SHA1 + "/server.txt");
     /** Spigot 버전 파일(refs.BuildData = BuildData 저장소 커밋). */
     public static final URI SPIGOT_VERSION = URI.create("https://hub.spigotmc.org/versions/" + MINECRAFT + ".json");

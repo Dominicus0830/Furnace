@@ -114,7 +114,7 @@ public final class LootEdits {
     /** 데이터 팩의 그 표 JSON, 없거나 읽지 못하면 null. */
     private static JsonElement base(ResourceManager rm, String key) {
         ResourceId id = ResourceId.parse(key);
-        var res = rm.getResource(id.withPath("loot_table/" + id.path() + ".json"));
+        var res = rm.getResource(id.withPath("loot_tables/" + id.path() + ".json"));
         if (res.isEmpty()) return null;
         try (InputStream in = res.get().open().get()) {
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));

@@ -20,7 +20,7 @@ public class RepeaterBlock extends DiodeBlock {
     public RepeaterBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!player.mayBuild()) return InteractionResult.PASS;
         level.setBlock(pos, DELAY.cycle(state), 3);
         return InteractionResult.sidedSuccess(false);
@@ -37,7 +37,6 @@ public class RepeaterBlock extends DiodeBlock {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        if (dir == Dir.DOWN && !canSurviveOn(level, neighborPos, neighborState)) return B.defaultState("air");
         if (Dir.axis(dir) != Dir.axis(facing(state))) return LOCKED.with(state, isLocked(level, pos, state));
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }

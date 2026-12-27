@@ -86,6 +86,13 @@ public interface LevelServices {
      */
     void forEachPlayer(Consumer<Player> c);
 
+    /** CraftBukkit Level.getGlobalPlayerByUUID: 서버 모든 월드에서 접속한 플레이어를 찾는다. 기본은 이 레벨에서만. 없으면 null. */
+    default Player globalPlayer(java.util.UUID id) {
+        Player[] found = {null};
+        forEachPlayer(p -> { if (p.uuid().equals(id)) found[0] = p; });
+        return found[0];
+    }
+
     /**
      * 같은 차원에 접속한 플레이어 전원(바닐라 {@code PlayerList.broadcast} 가 보는 서버 전체 목록에서 차원이 같은 것) — 죽음 화면·크레딧 중인
      * 플레이어 포함. 소리·레벨 이벤트·블록 이벤트 방송용. 기본은 {@link #forEachPlayer} 와 같다(제거 개념이 없는 구현).
@@ -165,14 +172,14 @@ public interface LevelServices {
      * entity 는 Player(없으면 null), explosionRadius 가 null 이면 폭발 아님. 데이터 팩이 없으면 빈 목록.
      */
     default java.util.List<org.domi.furnace.server.entity.ItemStack> blockDrops(String lootTable, int state, double x, double y, double z,
-            org.domi.furnace.server.entity.ItemStack tool, Object entity, Float explosionRadius, java.util.Map<String, Object> blockEntity) { return java.util.List.of(); }
+            org.domi.furnace.server.entity.ItemStack tool, Object entity, Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) { return java.util.List.of(); }
 
     /**
      * 엔티티 사망 전리품(LivingEntity.dropFromLootTable): 표를 this_entity·origin·damage_source·attacking_entity·last_damage_player 로 평가.
-     * attacker/lastPlayer 는 Player(없으면 null). 데이터 팩이 없으면 빈 목록.
+     * source 는 피해 원인(때린 쪽 포함), lastPlayer 는 마지막으로 때린 플레이어(없으면 null). 데이터 팩이 없으면 빈 목록.
      */
     default java.util.List<org.domi.furnace.server.entity.ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self,
-            double x, double y, double z, String damageType, Player attacker, Player lastPlayer, long seed) { return java.util.List.of(); }
+            double x, double y, double z, org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) { return java.util.List.of(); }
 
     /**
      * 낚시 전리품(FishingHook.retrieve — FISHING 문맥): gameplay/fishing 을 origin·tool·this_entity(낚시찌)·luck 로 평가.
@@ -275,6 +282,12 @@ public interface LevelServices {
         return true;
     }
 
+    /**
+     * 글자 표시(TextDisplay)가 읽은 글을 그 엔티티 소스(권한 2)로 푼다. 다른 region 의 엔티티를 찾지 않으면 그 자리에서, 찾으면 끝난 뒤 그 엔티티
+     * 칸의 주인 스레드에서 apply 를 부른다. 풀지 못하면(명령 오류) 부르지 않는다. 서버 없는 레벨은 그대로.
+     */
+    default void resolveEntityText(org.domi.furnace.server.entity.Entity e, Text text, java.util.function.Consumer<Text> apply) { apply.accept(text); }
+
     /** 표지판 글 풀기(BlockLevel.resolveSignLines). 서버 없는 레벨은 그대로 level 에서 바로. */
     default void resolveSignLines(BlockLevel level, int x, int y, int z, java.util.List<org.domi.furnace.api.text.Text> lines,
                                   java.util.function.BiConsumer<BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
@@ -354,16 +367,17 @@ public interface LevelServices {
         public java.util.concurrent.Executor lightExecutor() { return d.lightExecutor(); }
         public org.domi.furnace.server.world.DimensionType dimensionType() { return d.dimensionType(); }
         public int maxChainedNeighborUpdates() { return d.maxChainedNeighborUpdates(); }
+        @Override public Player globalPlayer(java.util.UUID id) { return d.globalPlayer(id); }
         public void forEachPlayer(Consumer<Player> c) { d.forEachPlayer(c); }
         public ChunkLevel otherLevel(String dimension) { return d.otherLevel(dimension); }
         public DimensionTravel dimensionTravel() { return d.dimensionTravel(); }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> blockDrops(String lootTable, int state, double x, double y, double z,
-                org.domi.furnace.server.entity.ItemStack tool, Object entity, Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                org.domi.furnace.server.entity.ItemStack tool, Object entity, Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             return d.blockDrops(lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self,
-                double x, double y, double z, String damageType, Player attacker, Player lastPlayer, long seed) {
-            return d.entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+                double x, double y, double z, org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+            return d.entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
         }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y,
                 double z, org.domi.furnace.server.entity.ItemStack tool, float luck) {
@@ -407,6 +421,7 @@ public interface LevelServices {
                                      java.util.function.BiConsumer<BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
             d.resolveSignLines(level, x, y, z, lines, apply);
         }
+        public void resolveEntityText(org.domi.furnace.server.entity.Entity e, Text text, java.util.function.Consumer<Text> apply) { d.resolveEntityText(e, text, apply); }
         public void resolveLecternBook(BlockLevel level, int x, int y, int z, org.domi.furnace.server.entity.ItemStack book,
                                        java.util.function.BiConsumer<BlockLevel, org.domi.furnace.server.entity.ItemStack> apply) {
             d.resolveLecternBook(level, x, y, z, book, apply);

@@ -16,9 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.ClientboundPacketListener;
-import net.minecraft.network.PacketListener;
-import net.minecraft.network.ServerboundPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
@@ -28,11 +25,8 @@ import net.minecraft.network.protocol.game.ClientboundLightUpdatePacketData;
 import net.minecraft.network.protocol.game.ClientboundMapItemDataPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
-import net.minecraft.network.protocol.ping.ClientPongPacketListener;
-import net.minecraft.network.protocol.ping.ServerPingPacketListener;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.phys.Vec3;
 import org.domi.furnace.compat.paper.fixtures.JarCompiler;
@@ -55,6 +49,21 @@ class PacketShimVanillaBehaviorTest {
         return new ClientboundAddEntityPacket(1, new UUID(0, 1), 0, 0, 0, xRot, yRot, null, 0, new Vec3(0, 0, 0), yHeadRot);
     }
 
+    /** Paper: 머리·꼬리 Adventure 글을 둘 다 채우면 바닐라 글 대신 그것이 나간다. 하나만 채우면 바닐라 글 그대로다. */
+    @Test
+    void tabListSendsTheAdventureTextOnlyWhenBothAreSet() {
+        var packet = new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("a"), net.minecraft.network.chat.Component.literal("b"));
+        packet.adventure$header = net.kyori.adventure.text.Component.text("top");
+        assertEquals(List.of("a", "b"), tabTexts(packet));
+        packet.adventure$footer = net.kyori.adventure.text.Component.text("bottom");
+        assertEquals(List.of("top", "bottom"), tabTexts(packet));
+        assertEquals("a", packet.getHeader().getString());
+    }
+
+    private static List<String> tabTexts(net.minecraft.network.protocol.game.ClientboundTabListPacket packet) {
+        return java.util.Arrays.stream(((SchemaPacket) packet).schemaValues()).map(v -> ((net.minecraft.network.chat.Component) v).getString()).toList();
+    }
+
     @Test
     void addEntityHeadRotationIsPackedInDouble() throws Exception {
         double head = 1.40625 - 1e-12;   // 1/256 바퀴 바로 아래 — float 로 깎으면 한 칸 올라간다
@@ -74,37 +83,18 @@ class PacketShimVanillaBehaviorTest {
     }
 
     @Test
-    void listenerHierarchyMatchesVanilla() throws Exception {
-        // 1.21.1: 핑 처리자는 PacketListener 만 잇는다
-        assertFalse(ClientboundPacketListener.class.isAssignableFrom(ClientPongPacketListener.class));
-        assertFalse(ServerboundPacketListener.class.isAssignableFrom(ServerPingPacketListener.class));
-        assertTrue(PacketListener.class.isAssignableFrom(ClientPongPacketListener.class));
-        // 서버 쪽 처리자는 game.ServerPacketListener(Serverbound 의 하위)를 거친다
-        Class<?> sp = Class.forName("net.minecraft.network.protocol.game.ServerPacketListener");
-        assertTrue(ServerboundPacketListener.class.isAssignableFrom(sp));
-        for (String n : List.of("cookie.ServerCookiePacketListener", "handshake.ServerHandshakePacketListener", "common.ServerCommonPacketListener",
-                "login.ServerLoginPacketListener", "status.ServerStatusPacketListener", "game.ServerGamePacketListener",
-                "configuration.ServerConfigurationPacketListener")) {
-            assertTrue(sp.isAssignableFrom(Class.forName("net.minecraft.network.protocol." + n)), n);
-        }
-        for (String n : List.of("common.ClientCommonPacketListener", "login.ClientLoginPacketListener", "status.ClientStatusPacketListener")) {
-            assertTrue(List.of(Class.forName("net.minecraft.network.protocol." + n).getInterfaces()).contains(ClientboundPacketListener.class), n);
-        }
-    }
-
-    @Test
     void reportCountsOnlyPacketsWithoutASendBridgeAsUnsupported() throws Exception {
         String src = """
                 package rep;
                 public class Use {
-                    public static void go(net.minecraft.server.network.ServerCommonPacketListenerImpl c) {
+                    public static void go(net.minecraft.server.network.ServerGamePacketListenerImpl c) {
                         c.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 20, 5f));
                         c.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(0.5f, 30, 2));
                         c.send(new net.minecraft.network.protocol.game.ClientboundOpenScreenPacket(1, null, null));
                         c.send(new net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket(null));
                         c.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(null));
-                        c.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(
-                                new net.minecraft.network.protocol.common.custom.DiscardedPayload(null, null)));
+                        c.send(new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(
+                                (net.minecraft.resources.ResourceLocation) null, (net.minecraft.network.FriendlyByteBuf) null));
                     }
                 }
                 """;
@@ -123,19 +113,18 @@ class PacketShimVanillaBehaviorTest {
 
     @Test
     void mapItemDataConvenienceConstructor() throws Exception {
-        var c = ClientboundMapItemDataPacket.class.getConstructor(MapId.class, byte.class, boolean.class, Collection.class,
+        var c = ClientboundMapItemDataPacket.class.getConstructor(int.class, byte.class, boolean.class, Collection.class,
                 MapItemSavedData.MapPatch.class);
         assertTrue(Modifier.isPublic(c.getModifiers()));
-        var p = c.newInstance(null, (byte) 2, true, null, null);
-        assertEquals(Optional.empty(), p.decorations());
-        assertEquals(Optional.empty(), p.colorPatch());
-        var q = c.newInstance(null, (byte) 2, true, List.of(), null);
-        assertEquals(Optional.of(List.of()), q.decorations());
+        var p = c.newInstance(7, (byte) 2, true, null, null);
+        assertEquals(7, p.getMapId());
+        assertEquals(2, p.getScale());
+        assertTrue(p.isLocked());
     }
 
     @Test
     void respawnShouldKeep() {
-        var p = new ClientboundRespawnPacket(null, ClientboundRespawnPacket.KEEP_ATTRIBUTES);
+        var p = new ClientboundRespawnPacket(null, null, 0L, null, null, false, false, ClientboundRespawnPacket.KEEP_ATTRIBUTES, Optional.empty(), 0);
         assertTrue(p.shouldKeep(ClientboundRespawnPacket.KEEP_ATTRIBUTES));
         assertFalse(p.shouldKeep(ClientboundRespawnPacket.KEEP_ENTITY_DATA));
     }
@@ -172,7 +161,7 @@ class PacketShimVanillaBehaviorTest {
     @Test
     void explodeToBlowIsMutableCopy() {
         List<BlockPos> blow = new ArrayList<>(List.of(new BlockPos(1, 2, 3)));
-        var p = new ClientboundExplodePacket(0, 0, 0, 1f, blow, null, null, null, null, null);
+        var p = new ClientboundExplodePacket(0, 0, 0, 1f, blow, null);
         blow.clear();
         assertEquals(1, p.getToBlow().size());
         p.getToBlow().add(new BlockPos(0, 0, 0));

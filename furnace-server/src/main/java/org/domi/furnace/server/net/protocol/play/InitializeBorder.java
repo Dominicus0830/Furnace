@@ -1,4 +1,4 @@
-// S→C 월드 보더 초기화(0x25): double×4(중심 x,z / 이전·새 크기) + VarLong 보간 시간 + VarInt×3(최대 좌표, 경고 거리, 경고 시간).
+// S→C 월드 보더 초기화(0x22): double×4(중심 x,z / 이전·새 크기) + VarLong 보간 시간 + VarInt×3(최대 좌표, 경고 거리, 경고 시간).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

@@ -10,7 +10,6 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.types.LecternBlock;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemNbt;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
@@ -25,7 +24,7 @@ public class LecternBlockEntity extends BlockEntity {
 
     @Override public boolean isValid(int state) { return B.is(state, "lectern"); }
 
-    /** onlyOpCanSetNbt: 아이템에 담긴 블록 데이터(block_entity_data)는 관리자만 넣는다. */
+    /** onlyOpCanSetNbt: 아이템에 담긴 블록 데이터(BlockEntityTag)는 관리자만 넣는다. */
     @Override public boolean onlyOpCanSetNbt() { return true; }
 
     public ItemStack book() { return book; }
@@ -34,13 +33,8 @@ public class LecternBlockEntity extends BlockEntity {
 
     public int page() { return page; }
 
-    /** WrittenBookItem/WritableBookItem 의 쪽 수. */
-    private static int pageCountOf(ItemStack b) {
-        for (String comp : List.of("minecraft:written_book_content", "minecraft:writable_book_content")) {
-            if (ItemTools.component(b, comp) instanceof Map<?, ?> m && m.get("pages") instanceof List<?> l) return l.size();
-        }
-        return 0;
-    }
+    /** WrittenBookItem.getPageCount: 어떤 아이템이든 태그 pages(글자 목록)의 크기. */
+    private static int pageCountOf(ItemStack b) { return b.tag().getList("pages", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING).size(); }
 
     /** 책을 올리거나(비어 있지 않으면) 치운다. 쪽은 0 으로. */
     public void setBook(ItemStack b, BlockLevel level) {
@@ -56,7 +50,7 @@ public class LecternBlockEntity extends BlockEntity {
      * 청크를 읽을 때는 레벨이 없어 풀리지 않는다. 늦게 끝나면(다른 region 의 엔티티) 그새 책이 바뀌지 않았을 때만 바꾼다.
      */
     private void resolveBook(BlockLevel level) {
-        // 바닐라 drk.b(cuq,cmx): stack.is(Items.WRITTEN_BOOK) 일 때만(컴포넌트만 있는 다른 아이템은 풀지 않는다)
+        // 바닐라 drk.b(cuq,cmx): stack.is(Items.WRITTEN_BOOK) 일 때만(다른 아이템은 풀지 않는다)
         if (level == null || !"minecraft:written_book".equals(ItemTools.itemName(book))) return;
         ItemStack original = book;
         boolean[] sync = {true};
@@ -90,32 +84,15 @@ public class LecternBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        book = ItemStack.EMPTY;
-        if (tag.contains("Book") && ItemContext.installed()) {
-            try {
-                NbtCompound ie = tag.getCompound("Book");
-                String name = ie.getString("id");
-                Integer id = ItemContext.id("minecraft:item", name);
-                int count = ie.contains("count") ? ie.getInt("count") : 1;
-                var patch = id == null ? null : ItemNbt.read(ie, name, ItemNbt.LEGACY_KEY);
-                if (id != null && id > 0 && count > 0 && patch != null) book = new ItemStack(id, count, patch);
-            } catch (RuntimeException e) {
-                // 이상한 책은 없는 것으로
-            }
-        }
+        book = tag.tags().get("Book") instanceof NbtCompound c ? org.domi.furnace.server.entity.ItemStackNbt.read(c) : ItemStack.EMPTY;
         pageCount = pageCountOf(book);
         page = Math.clamp(tag.getIntOr0("Page"), 0, Math.max(pageCount - 1, 0));
     }
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (book.isEmpty() || !ItemContext.installed()) return;
-        NbtCompound e = new NbtCompound();
-        e.putString("id", ItemContext.name("minecraft:item", book.itemId()));
-        e.putInt("count", book.count());
-        NbtCompound comps = ItemNbt.write(book.patch());
-        if (comps != null) e.putCompound(ItemNbt.KEY, comps);
-        tag.putCompound("Book", e);
+        if (book.isEmpty()) return;
+        tag.putCompound("Book", org.domi.furnace.server.entity.ItemStackNbt.write(book));
         tag.putInt("Page", page);
     }
 }

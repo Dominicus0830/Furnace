@@ -42,7 +42,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         if (e instanceof org.domi.furnace.server.entity.AreaEffectCloud c) return new Cloud(host, c);
         if (e instanceof org.domi.furnace.server.entity.EvokerFangs f) return new Fangs(host, f);
         if (e instanceof org.domi.furnace.server.entity.LightningBolt b) return new Bolt(host, b);
-        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder || e instanceof org.domi.furnace.server.entity.HangingEntity || e instanceof org.domi.furnace.server.entity.OminousItemSpawner) return new Obj(host, e);
+        if (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.FallingBlockEntity || e instanceof org.domi.furnace.server.entity.EndCrystal || e instanceof org.domi.furnace.server.entity.EyeOfEnder || e instanceof org.domi.furnace.server.entity.HangingEntity) return new Obj(host, e);
         if (e instanceof org.domi.furnace.server.entity.Display || e instanceof org.domi.furnace.server.entity.Interaction) return new Disp(host, e);
         if (e instanceof org.domi.furnace.server.entity.Boat || e instanceof org.domi.furnace.server.entity.AbstractMinecart) return new Vehicle(host, e);
         return new EntityStateImpl(host, e);
@@ -82,7 +82,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     @Override
     public void remove() {
         if (!writable()) return;
-        e.pluginRemoved = true;
         e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PLUGIN);
     }
 
@@ -867,7 +866,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public boolean canUseSlot(String slot) {
             check();
-            return org.domi.furnace.server.entity.DispenserEquip.canUseSlot(le, slot(slot));
+            slot(slot);
+            return le instanceof org.domi.furnace.server.entity.Mob || le instanceof org.domi.furnace.server.entity.ArmorStand;
         }
 
         @Override
@@ -980,29 +980,17 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setArrowHitSound(String key) { if (writable()) arrow().setSoundEvent(key); }
 
-        @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().pickupItemStack(), host.core().world().itemRegistry()); }
+        @Override public boolean arrowNoPhysics() { check(); return arrow().isNoPhysics(); }
 
-        @Override
-        public boolean replaceArrowPickupItem(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
-            check();
-            var reg = host.core().world().itemRegistry();
-            if (!ApiConvert.item(arrow().pickupItemStack(), reg).equals(expect)) return false;
-            if (writable()) arrow().setPickupItemStack(next == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(next, reg));
-            return true;
-        }
-
-        @Override public void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setPickupItemStack((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
-
-        @Override
-        public org.domi.furnace.api.item.ItemStack arrowWeapon() {
-            check();
-            var w = arrow().getWeaponItem();
-            return w == null ? null : ApiConvert.item(w, host.core().world().itemRegistry());
-        }
-
-        @Override public void setArrowWeapon(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setFiredFromWeapon((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
+        @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().getPickupItem(), host.core().world().itemRegistry()); }
 
         @Override public boolean arrowShotFromCrossbow() { check(); return arrow().isShotFromCrossbow(); }
+
+        @Override public void setArrowShotFromCrossbow(boolean v) { if (writable()) arrow().setShotFromCrossbow(v); }
+
+        @Override public int arrowKnockback() { check(); return arrow().getKnockback(); }
+
+        @Override public void setArrowKnockback(int v) { if (writable()) arrow().setKnockback(v); }
 
         @Override
         public java.util.List<org.domi.furnace.api.entity.MobEffect> arrowCustomEffects() {
@@ -1059,6 +1047,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setTridentDealtDamage(boolean v) { if (writable()) trident().setDealtDamage(v); }
 
+        @Override public void setTridentItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) trident().setTridentItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry())); }
+
         @Override public java.util.UUID projectileOwner() { check(); return p.ownerUuid(); }
 
         @Override
@@ -1077,12 +1067,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setProjectileOwner(java.util.UUID owner) {
             if (!writable() || owner == null) return;
             if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) p.setOwner(t);
-        }
-
-        @Override
-        public void setArrowOwner(java.util.UUID owner, boolean resetPickup) {
-            if (!writable() || owner == null) return;
-            if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) arrow().setOwner(t, resetPickup);
         }
 
         @Override public boolean projectileLeftOwner() { check(); return p.leftOwner; }
@@ -1106,7 +1090,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public java.util.List<org.domi.furnace.api.entity.MobEffect> thrownPotionEffects() {
             check();
             java.util.List<org.domi.furnace.api.entity.MobEffect> out = new java.util.ArrayList<>();
-            for (var i : org.domi.furnace.server.entity.Consuming.potionEffects(throwable().getItem())) out.add(Living.toApi(i));
+            for (var i : org.domi.furnace.server.item.PotionItems.effects(throwable().getItem())) out.add(Living.toApi(i));
             return out;
         }
 
@@ -1241,19 +1225,13 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return x;
         }
 
-        @Override
-        public void windChargeExplode() {
-            if (!writable()) return;
-            if (!(p instanceof org.domi.furnace.server.entity.AbstractWindCharge w)) throw new IllegalStateException(p.type().name() + " is not a wind charge");
-            w.explodeAt(w.x(), w.y(), w.z());
-            w.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
-        }
+        @Override public double[] fireballPower() { check(); var h = hurting(); return new double[] {h.xPower, h.yPower, h.zPower}; }
 
         @Override
-        public void fireballAssignMovement(double x, double y, double z, double speed) {
+        public void setFireballDirection(double x, double y, double z) {
             if (!writable()) return;
             var h = hurting();
-            h.assignDirectionalMovement(x, y, z, speed);
+            h.setDirection(x, y, z);
             h.markHurt();
         }
 
@@ -1348,9 +1326,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             t.setOwner(o instanceof org.domi.furnace.server.entity.LivingEntity le ? le : null);
         }
 
-        @Override public org.domi.furnace.api.world.BlockData tntBlock() { check(); return ApiConvert.block(t.getBlockState(), host.core().world().blockRegistry()); }
+        @Override public org.domi.furnace.api.world.BlockData tntBlock() { check(); return ApiConvert.block(org.domi.furnace.server.block.B.defaultState("tnt"), host.core().world().blockRegistry()); }
 
-        @Override public void setTntBlock(org.domi.furnace.api.world.BlockData data) { if (writable()) t.setBlockState(ApiConvert.stateId(data, host.core().world().blockRegistry())); }
+        @Override public void setTntBlock(org.domi.furnace.api.world.BlockData data) { throw new UnsupportedOperationException("a primed TNT block state needs 1.20.3 or later"); }
     }
 
     /** 엔드 수정. */
@@ -1414,8 +1392,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setDisplayInterpolationDelay(int v) { var x = d(); if (writable()) x.setDisplayStartDelta(v); }
         @Override public int displayInterpolationDuration() { check(); return d().displayInterpolationDuration(); }
         @Override public void setDisplayInterpolationDuration(int v) { var x = d(); if (writable()) x.setDisplayInterpolationDuration(v); }
-        @Override public int displayTeleportDuration() { check(); return d().displayTeleportDuration(); }
-        @Override public void setDisplayTeleportDuration(int v) { var x = d(); if (writable()) x.setDisplayTeleportDuration(v); }
+        @Override public int displayTeleportDuration() { check(); return 0; }   // 1.20.2 부터 있는 값
+        @Override public void setDisplayTeleportDuration(int v) { throw new UnsupportedOperationException("display teleport duration needs 1.20.2 or later"); }
 
         @Override public org.domi.furnace.api.world.BlockData blockDisplayBlock() { check(); return ApiConvert.block(bd().blockState(), host.core().world().blockRegistry()); }
 
@@ -1467,23 +1445,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             if (e instanceof org.domi.furnace.server.entity.EndCrystal c) return c;
             throw new UnsupportedOperationException("not an end crystal");
         }
-
-        private org.domi.furnace.server.entity.OminousItemSpawner ominous() {
-            if (e instanceof org.domi.furnace.server.entity.OminousItemSpawner o) return o;
-            throw new UnsupportedOperationException("not an ominous item spawner");
-        }
-
-        @Override public org.domi.furnace.api.item.ItemStack ominousItem() { check(); return ApiConvert.item(ominous().getItem(), host.core().world().itemRegistry()); }
-
-        @Override
-        public void setOminousItem(org.domi.furnace.api.item.ItemStack stack) {
-            var o = ominous();
-            if (writable()) o.setItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()));
-        }
-
-        @Override public long ominousSpawnItemAfterTicks() { check(); return ominous().spawnItemAfterTicks(); }
-
-        @Override public void setOminousSpawnItemAfterTicks(long ticks) { var o = ominous(); if (writable()) o.setSpawnItemAfterTicks(ticks); }
 
         private org.domi.furnace.server.entity.HangingEntity hanging() {
             if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h;
@@ -1793,7 +1754,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setCustomColor(Integer rgb) { if (writable()) c.setPotionContents(c.potion(), c.customEffects(), rgb); }
 
-        @Override public int color() { check(); return c.contentsColor(); }
+        @Override public int color() { check(); return c.getColor(); }
 
         @Override public String particleType() { check(); return c.getParticle().type(); }
 
@@ -1817,6 +1778,28 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             super(host, m);
             this.m = m;
         }
+
+        private org.domi.furnace.server.entity.AbstractSchoolingFish fish() {
+            if (!(m instanceof org.domi.furnace.server.entity.AbstractSchoolingFish f)) throw new IllegalStateException(m.type().name() + " is not a schooling fish");
+            return f;
+        }
+
+        @Override public int fishSchoolSize() { check(); return fish().schoolSize(); }
+
+        @Override public int fishMaxSchoolSize() { check(); return fish().getMaxSchoolSize(); }
+
+        @Override public UUID fishSchoolLeader() { check(); var leader = fish().leader(); return leader == null ? null : leader.uuid(); }
+
+        @Override
+        public void startFollowingFish(org.domi.furnace.api.entity.Entity leader) {
+            check();
+            if (!(rider(host, leader) instanceof org.domi.furnace.server.entity.AbstractSchoolingFish to) || to == fish()) return;
+            if (!writable()) return;
+            if (fish().leader() != null) fish().stopFollowing();
+            fish().startFollowing(to);
+        }
+
+        @Override public void stopFollowingFish() { check(); if (writable() && fish().leader() != null) fish().stopFollowing(); }
 
         @Override public String mobAmbientSound() { check(); return m.ambientSoundForSpawn(); }
 
@@ -1919,7 +1902,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setTamed(boolean tamed) {
             if (!writable()) return;
             switch (m) {
-                case org.domi.furnace.server.entity.TamableAnimal t -> t.setTame(tamed, false);
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.setTame(tamed);
                 case org.domi.furnace.server.entity.AbstractHorse h -> h.setTamed(tamed);
                 default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
             }
@@ -2203,14 +2186,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return w;
         }
 
-        @Override public String wolfVariant() { check(); return org.domi.furnace.server.entity.Wolf.variantName(wolf().getVariant()); }
+        @Override public String wolfVariant() { throw new UnsupportedOperationException("wolf variants need 1.20.5 or later"); }
 
-        @Override
-        public void setWolfVariant(String key) {
-            int i = org.domi.furnace.server.entity.Wolf.variantIndex(key);
-            if (i < 0) throw new IllegalArgumentException("unknown wolf variant " + key);
-            if (writable()) wolf().setVariant(i);
-        }
+        @Override public void setWolfVariant(String key) { throw new UnsupportedOperationException("wolf variants need 1.20.5 or later"); }
 
         @Override public boolean wolfWet() { check(); return wolf().isWet(); }
 
@@ -3109,7 +3087,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public boolean witherCharged() { check(); var x = asWitherBoss(); return x.isPowered(); }
 
-        @Override public boolean witherCanTravelThroughPortals() { check(); var x = asWitherBoss(); return x.canUsePortal(true); }
+        @Override public boolean witherCanTravelThroughPortals() { check(); var x = asWitherBoss(); return x.canTravelThroughPortals(); }
 
         @Override public void setWitherCanTravelThroughPortals(boolean v) { if (writable()) { var x = asWitherBoss(); x.setCanTravelThroughPortals(v); } }
 
@@ -3175,14 +3153,12 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public boolean shearSheared() {
             check();
             if (m instanceof org.domi.furnace.server.entity.Sheep x) return x.isSheared();
-            if (m instanceof org.domi.furnace.server.entity.Bogged x) return x.isSheared();
             throw new IllegalStateException(m.type().name() + " is not shearable");
         }
 
         @Override
         public void setShearSheared(boolean v) {
             if (m instanceof org.domi.furnace.server.entity.Sheep x) { if (writable()) x.setSheared(v); }
-            else if (m instanceof org.domi.furnace.server.entity.Bogged x) { if (writable()) x.setSheared(v); }
             else throw new IllegalStateException(m.type().name() + " is not shearable");
         }
 
@@ -3190,7 +3166,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public boolean shearReady() {
             check();
             if (m instanceof org.domi.furnace.server.entity.Sheep x) return x.readyForShearing();
-            if (m instanceof org.domi.furnace.server.entity.Bogged x) return x.readyForShearing();
             if (m instanceof org.domi.furnace.server.entity.Mooshroom x) return x.readyForShearing();
             if (m instanceof org.domi.furnace.server.entity.SnowGolem x) return x.readyForShearing();
             throw new IllegalStateException(m.type().name() + " is not shearable");
@@ -3200,7 +3175,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void shearMob(String source) {
             if (!writable()) return;
             if (m instanceof org.domi.furnace.server.entity.Sheep x) x.shear(source);
-            else if (m instanceof org.domi.furnace.server.entity.Bogged x) x.shear(source);
             else if (m instanceof org.domi.furnace.server.entity.Mooshroom x) x.shear(source);
             else if (m instanceof org.domi.furnace.server.entity.SnowGolem x) x.shear(source);
             else throw new IllegalStateException(m.type().name() + " is not shearable");

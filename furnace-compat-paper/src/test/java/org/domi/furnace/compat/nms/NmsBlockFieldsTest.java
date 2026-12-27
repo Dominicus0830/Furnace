@@ -49,9 +49,9 @@ class NmsBlockFieldsTest {
 
     @Test
     void dropsAreTheVanillaLootTableKeys() {
-        assertEquals("minecraft:blocks/stone", NmsBlockFields.drops(Blocks.STONE).location().toString());
-        assertEquals("minecraft:empty", NmsBlockFields.drops(Blocks.AIR).location().toString(), "noLootTable = BuiltInLootTables.EMPTY");
-        assertSame(NmsBlockFields.drops(Blocks.AIR), NmsBlockFields.drops(Blocks.WATER), "열쇠는 내부 표로 같은 객체");
+        assertEquals("minecraft:blocks/stone", NmsBlockFields.drops(Blocks.STONE).toString());
+        assertEquals("minecraft:empty", NmsBlockFields.drops(Blocks.AIR).toString(), "noLootTable = BuiltInLootTables.EMPTY");
+        assertSame(NmsBlockFields.drops(Blocks.AIR), NmsBlockFields.drops(Blocks.WATER), "빈 표 이름은 한 객체");
     }
 
     @Test
@@ -82,7 +82,7 @@ class NmsBlockFieldsTest {
         int n = 0;
         for (var f : net.minecraft.world.level.block.entity.BlockEntityType.class.getFields()) {
             if (f.getType() != net.minecraft.world.level.block.entity.BlockEntityType.class) continue;
-            var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace(f.getName().toLowerCase(java.util.Locale.ROOT));
+            var id = new net.minecraft.resources.ResourceLocation(f.getName().toLowerCase(java.util.Locale.ROOT));
             assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id), f.get(null), f.getName());
             n++;
         }
@@ -105,7 +105,7 @@ class NmsBlockFieldsTest {
         assertEquals(net.minecraft.world.item.DyeColor.WHITE, NmsBlockFields.color(b("white_wall_banner")));
         assertEquals(null, NmsBlockFields.color(b("shulker_box")), "색 없는 셜커 상자는 null");
         assertSame(b("stone"), NmsBlockFields.hostBlock(b("infested_stone")));
-        assertSame(b("white_concrete"), NmsBlockFields.concrete(b("white_concrete_powder")));
+        assertSame(b("white_concrete").defaultBlockState(), NmsBlockFields.concrete(b("white_concrete_powder")));
         assertSame(b("dead_tube_coral_wall_fan"), NmsBlockFields.deadBlock(b("tube_coral_wall_fan")));
         assertSame(b("tripwire_hook"), NmsBlockFields.hook(b("tripwire")));
         assertSame(b("oak_planks"), NmsBlockFields.stairBase(b("oak_stairs")));
@@ -117,7 +117,7 @@ class NmsBlockFieldsTest {
         assertEquals(2, NmsBlockFields.campfireDamage(b("soul_campfire")));
         assertSame(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, NmsBlockFields.flameParticle(b("soul_wall_torch")));
         assertEquals("minecraft:crimson_fungus_planted", NmsBlockFields.feature(b("crimson_fungus")).location().toString());
-        assertEquals("minecraft:pumpkin_seeds", NmsBlockFields.seed(b("attached_pumpkin_stem")).location().toString());
+        assertEquals("minecraft:pumpkin_seeds", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(NmsBlockFields.seed(b("attached_pumpkin_stem")).get()).toString());
     }
 
     @Test
@@ -162,9 +162,7 @@ class NmsBlockFieldsTest {
 
     @org.junit.jupiter.api.Test
     void itemDisplayFields() {
-        assertEquals("minecraft:textures/entity/horse/armor/horse_armor_gold.png", NmsItemFields.armorTexture(item("golden_horse_armor")).toString());
-        assertEquals("minecraft:textures/entity/wolf/wolf_armor_overlay.png", NmsItemFields.armorOverlayTexture(item("wolf_armor")).toString());
-        org.junit.jupiter.api.Assertions.assertNull(NmsItemFields.armorOverlayTexture(item("leather_horse_armor")));
+        assertEquals("textures/entity/horse/armor/horse_armor_gold.png", NmsItemFields.horseArmorTexture(item("golden_horse_armor")));
         org.junit.jupiter.api.Assertions.assertTrue(NmsItemFields.boatHasChest(item("bamboo_chest_raft")));
         org.junit.jupiter.api.Assertions.assertFalse(NmsItemFields.boatHasChest(item("oak_boat")));
         assertEquals(net.minecraft.core.Direction.UP, NmsItemFields.attachmentDirection(item("oak_hanging_sign")));
@@ -180,7 +178,7 @@ class NmsBlockFieldsTest {
     void definitionParameterFields() {
         assertEquals(7f, NmsBlockFields.amethystHeight(b("amethyst_cluster")));
         assertEquals(3f, NmsBlockFields.amethystAabbOffset(b("amethyst_cluster")));
-        assertEquals(new net.minecraft.util.ColorRGBA(0x00DBD3A0), NmsBlockFields.dustColor(b("sand")));
+        assertEquals(0x00DBD3A0, NmsBlockFields.dustColor(b("sand")));
         assertSame(b("candle"), NmsBlockFields.candleBlock(b("candle_cake")));
     }
 
@@ -189,7 +187,7 @@ class NmsBlockFieldsTest {
         assertEquals(net.minecraft.world.item.DyeColor.WHITE, NmsBeaconBeams.beamColor("beacon"));
         assertEquals(net.minecraft.world.item.DyeColor.LIGHT_BLUE, NmsBeaconBeams.beamColor("light_blue_stained_glass_pane"));
         org.junit.jupiter.api.Assertions.assertNull(NmsBeaconBeams.beamColor("glass"));
-        assertEquals(0xFF7F3F00, NmsBeaconBeams.average(0xFFFF0000, 0xFF007F00));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new float[] {0.5F, 0.25F, 0.0F}, NmsBeaconBeams.average(new float[] {1.0F, 0.0F, 0.0F}, new float[] {0.0F, 0.5F, 0.0F}));
     }
 
     @org.junit.jupiter.api.Test

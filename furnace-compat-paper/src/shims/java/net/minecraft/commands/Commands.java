@@ -15,7 +15,13 @@ class Commands {
     /** 바닐라 필드: 이 관리자의 디스패처(서버 트리 거울). */
     private final CommandDispatcher<CommandSourceStack> dispatcher;
 
+    /** Paper 필드: 바닐라 명령의 뿌리 노드(플러그인 명령은 없다). */
+    public final java.util.List<com.mojang.brigadier.tree.CommandNode<CommandSourceStack>> vanillaCommandNodes = new java.util.ArrayList<>();
+
     private Commands(CommandDispatcher<CommandSourceStack> dispatcher) { this.dispatcher = dispatcher; }
+
+    /** CraftBukkit 생성자: 빈 디스패처. */
+    public Commands() { this(new CommandDispatcher<>()); }
 
     /** 바닐라 CommandSelection: 어느 서버의 명령까지 등록하나. */
     public static enum CommandSelection {
@@ -34,6 +40,7 @@ class Commands {
     public Commands(CommandSelection environment, CommandBuildContext commandRegistryAccess) {
         this.dispatcher = org.domi.furnace.compat.nms.NmsCommandRegistry.build(environment != CommandSelection.INTEGRATED,
                 environment.includeDedicated, environment.includeIntegrated, commandRegistryAccess);
+        this.vanillaCommandNodes.addAll(this.dispatcher.getRoot().getChildren());
     }
 
     /**
@@ -51,39 +58,36 @@ class Commands {
     public CommandDispatcher<CommandSourceStack> getDispatcher() { return dispatcher; }
 
     /** 바닐라 performPrefixedCommand: 앞 '/' 를 떼고 서버 명령 큐로 실행한다(실패는 출처에 빨간 문구). */
-    public void performPrefixedCommand(CommandSourceStack source, String command) { performPrefixedCommand(source, command, command); }
+    public int performPrefixedCommand(CommandSourceStack source, String command) { return performPrefixedCommand(source, command, command); }
 
     /** Paper performPrefixedCommand(label): label 은 타이밍 이름일 뿐 — 실행은 같다. */
-    public void performPrefixedCommand(CommandSourceStack source, String command, String label) {
-        org.domi.furnace.compat.command.BrigadierCommands.performLine(command.startsWith("/") ? command.substring(1) : command, source);
+    public int performPrefixedCommand(CommandSourceStack source, String command, String label) {
+        return org.domi.furnace.compat.command.BrigadierCommands.performLine(command.startsWith("/") ? command.substring(1) : command, source);
     }
 
     /**
      * Paper dispatchServerCommand(콘솔 입력 길): 앞 '/' 를 떼고 {@code ServerCommandEvent} 를 부른 뒤, 취소되지 않았으면 처리기가 고친 줄을
      * 빈 칸으로 나눠 다시 이은 것을 실행한다.
      */
-    public void dispatchServerCommand(CommandSourceStack source, String command) {
+    public int dispatchServerCommand(CommandSourceStack source, String command) {
         if (command.startsWith("/")) command = command.substring(1);
         org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(source.getBukkitSender(), command);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
-        if (event.isCancelled()) return;
+        if (event.isCancelled()) return 0;
         String[] parts = event.getCommand().split(" ");
-        if (parts.length == 0) return;
+        if (parts.length == 0) return 0;
         String line = String.join(" ", parts);
-        performPrefixedCommand(source, line, line);
+        return performPrefixedCommand(source, line, line);
     }
 
     /** 바닐라 performCommand: 읽은 결과의 줄을 그 출처로 실행한다(서버가 다시 읽는다 — 읽기 실패면 같은 오류 문구). */
-    public void performCommand(ParseResults<CommandSourceStack> parse, String command) { performCommand(parse, command, command); }
+    public int performCommand(ParseResults<CommandSourceStack> parse, String command) { return performCommand(parse, command, command); }
 
-    /** Paper performCommand(label). */
-    public void performCommand(ParseResults<CommandSourceStack> parse, String command, String label) { performCommand(parse, command, label, false); }
-
-    /** Paper performCommand(label, 오류를 던질지): Furnace 는 명령 예외를 서버가 잡아 바닐라처럼 알린다(던지지 않는다). */
-    public void performCommand(ParseResults<CommandSourceStack> parse, String command, String label, boolean throwCommandError) {
+    /** Paper performCommand(label): Furnace 는 명령 예외를 서버가 잡아 바닐라처럼 알린다. */
+    public int performCommand(ParseResults<CommandSourceStack> parse, String command, String label) {
         CommandSourceStack source = parse.getContext().getSource();
         String line = parse.getReader().getString().substring(parse.getContext().getRange().getStart());
-        org.domi.furnace.compat.command.BrigadierCommands.performLine(line, source);
+        return org.domi.furnace.compat.command.BrigadierCommands.performLine(line, source);
     }
 
     /** Paper 비공개 sendAsync: 서버의 명령 트리 보내기(같은 이벤트)를 탄다 — 거울의 그림자 노드는 뿌리만 있어 여기서 트리를 짓지 않는다. */

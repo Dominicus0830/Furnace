@@ -6,6 +6,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.UUID;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.junit.jupiter.api.Test;
 
 class LoginPacketsTest {
@@ -15,6 +16,7 @@ class LoginPacketsTest {
         ByteBuf buf = Unpooled.buffer();
         Types.writeString(buf, "Dominicus");
         UUID id = UUID.randomUUID();
+        buf.writeBoolean(true);
         Types.writeUuid(buf, id);
         LoginStart p = LoginStart.read(buf);
         assertEquals("Dominicus", p.name());
@@ -26,13 +28,13 @@ class LoginPacketsTest {
     void loginSuccess_writes_idAndName() {
         UUID id = UUID.randomUUID();
         LoginSuccess p = new LoginSuccess(id, "Dominicus");
-        assertEquals(0x02, p.id());
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(id, Types.readUuid(buf));
         assertEquals("Dominicus", Types.readString(buf, 16));
         assertEquals(0, Types.readVarInt(buf));   // property count
-        assertEquals(1, buf.readByte());          // strict error handling = true (바닐라 서버)
+        assertFalse(buf.isReadable());
         buf.release();
     }
 

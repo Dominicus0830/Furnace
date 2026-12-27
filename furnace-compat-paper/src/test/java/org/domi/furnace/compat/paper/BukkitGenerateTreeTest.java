@@ -77,7 +77,6 @@ class BukkitGenerateTreeTest {
             // 반영하지 않는 기록 판이라 월드를 바꾸지 않는다. 모르는 id 면 IllegalArgumentException
             assertDoesNotThrow(() -> owner(() -> handle.placeFeatureNow(id, p, new Random(1L), false)), t + " → " + id);
         }
-        assertEquals("minecraft:oak", org.bukkit.craftbukkit.CraftWorld.treeFeature(TreeType.CUSTOM), "모르는 종류는 OAK(Paper default)");
         assertEquals("minecraft:crimson_fungus_planted", org.bukkit.craftbukkit.CraftWorld.treeFeature(TreeType.CRIMSON_FUNGUS), "보통 월드는 planted");
         assertEquals(Material.AIR, type(at, 0, 0, 0));
     }
@@ -89,11 +88,11 @@ class BukkitGenerateTreeTest {
         String[][] rows = {{"TREE", "oak"}, {"BIG_TREE", "fancy_oak"}, {"REDWOOD", "spruce"}, {"TALL_REDWOOD", "pine"}, {"BIRCH", "birch"},
                 {"JUNGLE", "mega_jungle_tree"}, {"SMALL_JUNGLE", "jungle_tree_no_vine"}, {"COCOA_TREE", "jungle_tree"}, {"JUNGLE_BUSH", "jungle_bush"},
                 {"RED_MUSHROOM", "huge_red_mushroom"}, {"BROWN_MUSHROOM", "huge_brown_mushroom"}, {"SWAMP", "swamp_oak"}, {"ACACIA", "acacia"},
-                {"DARK_OAK", "dark_oak"}, {"MEGA_REDWOOD", "mega_spruce"}, {"MEGA_PINE", "mega_pine"}, {"TALL_BIRCH", "super_birch_bees_0002"},
+                {"DARK_OAK", "dark_oak"}, {"MEGA_REDWOOD", "mega_spruce"}, {"TALL_BIRCH", "super_birch_bees_0002"},
                 {"CRIMSON_FUNGUS", "crimson_fungus_planted"}, {"WARPED_FUNGUS", "warped_fungus_planted"}, {"AZALEA", "azalea_tree"},
-                {"MANGROVE", "mangrove"}, {"TALL_MANGROVE", "tall_mangrove"}, {"CHERRY", "cherry"}, {"CUSTOM", "oak"}};
+                {"MANGROVE", "mangrove"}, {"TALL_MANGROVE", "tall_mangrove"}, {"CHERRY", "cherry"}};
         for (String[] r : rows) want.put(TreeType.valueOf(r[0]), "minecraft:" + r[1]);
-        assertEquals(25, TreeType.values().length);
+        assertEquals(23, TreeType.values().length);
         for (TreeType t : TreeType.values()) assertEquals(want.get(t), org.bukkit.craftbukkit.CraftWorld.treeFeature(t), t.name());
     }
 

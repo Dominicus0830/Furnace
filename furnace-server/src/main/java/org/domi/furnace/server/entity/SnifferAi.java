@@ -53,13 +53,13 @@ public final class SnifferAi {
                 resetSniffer((Sniffer) mob);
                 super.start(level, mob, gameTime);
             }
-        }, new MoveToTargetSink(500, 700), new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS)));
+        }, new MoveToTargetSink(10000, 15000), new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS)));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void initIdleActivity(Brain<Sniffer> brain) {
         brain.addActivityWithConditions(Activity.IDLE, List.of(
-                p(0, new AnimalMakeLove(EntityType.SNIFFER) {
+                p(0, new AnimalMakeLove(EntityType.SNIFFER, 1.0F) {
                     @Override
                     protected void start(ChunkLevel level, Animal animal, long gameTime) {
                         resetSniffer((Sniffer) animal);
@@ -113,7 +113,7 @@ public final class SnifferAi {
 
         @Override
         protected void stop(ChunkLevel level, Sniffer s, long gameTime) {
-            if (timedOut(gameTime)) s.getBrain().setMemoryWithExpiry(MemoryModuleType.SNIFF_COOLDOWN, org.domi.furnace.server.entity.ai.brain.Unit.INSTANCE, SNIFFING_COOLDOWN_TICKS);
+            if (timedOut(s)) s.getBrain().setMemoryWithExpiry(MemoryModuleType.SNIFF_COOLDOWN, org.domi.furnace.server.entity.ai.brain.Unit.INSTANCE, SNIFFING_COOLDOWN_TICKS);
             else resetSniffer(s);
         }
     }
@@ -133,7 +133,7 @@ public final class SnifferAi {
 
         @Override
         protected void stop(ChunkLevel level, Sniffer s, long gameTime) {
-            boolean done = timedOut(gameTime);
+            boolean done = timedOut(s);
             s.transitionTo(Sniffer.State.IDLING).onDiggingComplete(done);
             s.getBrain().eraseMemory(MemoryModuleType.SNIFFER_DIGGING);
             s.getBrain().setMemory(MemoryModuleType.SNIFFER_HAPPY, true);
@@ -184,7 +184,7 @@ public final class SnifferAi {
 
         @Override
         protected void stop(ChunkLevel level, Sniffer s, long gameTime) {
-            boolean done = timedOut(gameTime);
+            boolean done = timedOut(s);
             s.transitionTo(Sniffer.State.IDLING);
             if (done) {
                 s.calculateDigPosition().ifPresent(pos -> {

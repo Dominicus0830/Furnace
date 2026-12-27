@@ -34,9 +34,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkPyramid;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.chunk.status.ChunkStep;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.material.Fluids;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -71,43 +69,11 @@ class NmsFaweSurfaceTest {
 
     @Test
     void versionConstants() {
-        assertEquals(3955, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "FAWE 는 3953·3955 만 받는다");
+        assertEquals(3465, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "1.20.1 데이터 판");
         assertEquals("main", SharedConstants.getCurrentVersion().getDataVersion().getSeries());
-        assertEquals("1.21.1", SharedConstants.getCurrentVersion().getId());
-        assertEquals(767, SharedConstants.getProtocolVersion());
+        assertEquals("1.20.1", SharedConstants.getCurrentVersion().getId());
+        assertEquals(763, SharedConstants.getProtocolVersion());
         assertTrue(SharedConstants.getCurrentVersion().isStable());
-    }
-
-    /** Paper 1.21.1 에서 잰 표(ChunkStep#getAccumulatedRadiusOf, 단계마다 empty … 그 단계). */
-    private static final String GENERATION = "minecraft:empty:0, minecraft:structure_starts:0,0, minecraft:structure_references:8,8,0, minecraft:biomes:8,8,0,0, "
-            + "minecraft:noise:9,9,1,1,0, minecraft:surface:9,9,1,1,0,0, minecraft:carvers:9,9,1,1,0,0,0, minecraft:features:10,10,2,2,1,1,1,0, "
-            + "minecraft:initialize_light:10,10,2,2,1,1,1,0,0, minecraft:light:11,11,3,3,2,2,2,1,1,0, minecraft:spawn:11,11,3,3,2,2,2,1,1,0,0, "
-            + "minecraft:full:11,11,3,3,2,2,2,1,1,0,0,0, ";
-    private static final String LOADING = "minecraft:empty:0, minecraft:structure_starts:0,0, minecraft:structure_references:0,0,0, minecraft:biomes:0,0,0,0, "
-            + "minecraft:noise:0,0,0,0,0, minecraft:surface:0,0,0,0,0,0, minecraft:carvers:0,0,0,0,0,0,0, minecraft:features:0,0,0,0,0,0,0,0, "
-            + "minecraft:initialize_light:0,0,0,0,0,0,0,0,0, minecraft:light:0,0,0,0,0,0,0,0,0,0, minecraft:spawn:0,0,0,0,0,0,0,0,0,0,0, "
-            + "minecraft:full:0,0,0,0,0,0,0,0,0,0,0,0, ";
-
-    private static String table(ChunkPyramid p) {
-        StringBuilder sb = new StringBuilder();
-        for (ChunkStatus to : ChunkStatus.getStatusList()) {
-            ChunkStep st = p.getStepTo(to);
-            sb.append(to.getName()).append(':');
-            for (ChunkStatus s : ChunkStatus.getStatusList()) {
-                if (s.getIndex() > to.getIndex()) break;
-                sb.append(st.getAccumulatedRadiusOf(s)).append(',');
-            }
-            sb.append(' ');
-        }
-        return sb.toString();
-    }
-
-    @Test
-    void chunkPyramidsMatchPaper() {
-        assertEquals(GENERATION, table(ChunkPyramid.GENERATION_PYRAMID));
-        assertEquals(LOADING, table(ChunkPyramid.LOADING_PYRAMID));
-        // FAWE 빛 티켓 수준 = MAX_VIEW_DISTANCE + 이 값
-        assertEquals(0, ChunkPyramid.LOADING_PYRAMID.getStepTo(ChunkStatus.FULL).getAccumulatedRadiusOf(ChunkStatus.LIGHT));
     }
 
     @Test
@@ -126,7 +92,7 @@ class NmsFaweSurfaceTest {
     @Test
     void blockStatePropertiesMatchPaperAndAreTheBlocksOwnObjects() throws Exception {
         List<String> rows = lines("/n2b/" + GameVersion.RESOURCE_TAG + "/block-state-properties.tsv", false);
-        assertEquals(114, rows.size());
+        assertEquals(110, rows.size());
         List<String> seen = new ArrayList<>();
         for (Field f : BlockStateProperties.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !(f.get(null) instanceof Property<?> p)) continue;
@@ -134,13 +100,13 @@ class NmsFaweSurfaceTest {
         }
         assertEquals(rows, seen, "필드 순서·종류·이름·값 순서까지 Paper 와 같다");
         // 블록이 쓰는 속성과 같은 객체(바닐라에서도 블록들이 이 상수를 나눠 쓴다)
-        Block furnace = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("furnace"));
+        Block furnace = BuiltInRegistries.BLOCK.get(new ResourceLocation("furnace"));
         assertSame(BlockStateProperties.HORIZONTAL_FACING, furnace.getStateDefinition().getProperty("facing"));
-        Block piston = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("piston"));
+        Block piston = BuiltInRegistries.BLOCK.get(new ResourceLocation("piston"));
         assertSame(BlockStateProperties.FACING, piston.getStateDefinition().getProperty("facing"));
-        Block hopper = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("hopper"));
+        Block hopper = BuiltInRegistries.BLOCK.get(new ResourceLocation("hopper"));
         assertSame(BlockStateProperties.FACING_HOPPER, hopper.getStateDefinition().getProperty("facing"));
-        Block water = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("water"));
+        Block water = BuiltInRegistries.BLOCK.get(new ResourceLocation("water"));
         assertSame(BlockStateProperties.LEVEL, water.getStateDefinition().getProperty("level"));
     }
 
@@ -152,7 +118,7 @@ class NmsFaweSurfaceTest {
     }
 
     /**
-     * FAWE PaperweightBlockMaterial 이 읽는 술어를 상태 26,684 개 모두 Paper 와 견준다. 피스톤 반응은 Paper 값이다 — Paper 는 부술 수 없는 블록 10종
+     * FAWE PaperweightBlockMaterial 이 읽는 술어를 상태 24,135 개 모두 Paper 와 견준다. 피스톤 반응은 Paper 값이다 — Paper 는 부술 수 없는 블록 10종
      * (기반암·차단벽·엔드 차원문 틀 등)을 늘 BLOCK 으로 준다(바닐라 블록 속성은 NORMAL).
      */
     @Test
@@ -180,7 +146,7 @@ class NmsFaweSurfaceTest {
             }
             n++;
         }
-        assertEquals(26684, n);
+        assertEquals(24135, n);
         assertEquals(java.util.Map.of(), cols, () -> String.join("\n", diffs));
     }
 
@@ -239,8 +205,7 @@ class NmsFaweSurfaceTest {
         LevelChunk.class.getDeclaredMethod("removeGameEventListener", net.minecraft.world.level.block.entity.BlockEntity.class, ServerLevel.class);
         LevelChunk.class.getDeclaredMethod("removeBlockEntityTicker", BlockPos.class);
         net.minecraft.world.level.block.entity.BlockEntity.class.getDeclaredField("remove");
-        net.minecraft.world.level.Level.class.getDeclaredMethod("moonrise$getEntityLookup");
-        ca.spottedleaf.moonrise.patches.chunk_system.level.entity.ChunkEntitySlices.class.getDeclaredMethod("getAllEntities");
+        io.papermc.paper.world.ChunkEntitySlices.class.getDeclaredMethod("getAllEntities");
         Method get = pc.getDeclaredMethod("get", int.class);
         assertTrue(Modifier.isPublic(get.getModifiers()), "Paper 는 공개");
         assertTrue(Modifier.isPublic(pc.getDeclaredField("registry").getModifiers()), "Paper 는 공개 필드");
@@ -266,13 +231,13 @@ class NmsFaweSurfaceTest {
         ChunkHolder h = server.onRegion(at, () -> map.getVisibleChunkIfPresent(ChunkPos.asLong(cx, cz)));
         assertNotNull(h, () -> "플레이어 청크는 올라와 있다: " + cx + "," + cz + " hasChunk=" + level.getChunkSource().hasChunk(cx, cz) + " world=" + level.getWorld().getName());
         // 주인 region 에서 묻는다(다른 스레드는 공개 스냅샷 — 첫 틱 전에는 아직 없을 수 있다, N2b-3)
-        LevelChunk c = server.onRegion(at, () -> h.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null));
+        LevelChunk c = server.onRegion(at, () -> h.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null));
         assertNotNull(c);
         assertEquals(cx, c.locX);
         assertEquals(cz, c.locZ);
         assertSame(level, c.level);
         assertNull(map.getVisibleChunkIfPresent(ChunkPos.asLong(100_000, 100_000)), "안 올라온 청크는 없다");
-        assertFalse(ChunkHolder.UNLOADED_LEVEL_CHUNK.isSuccess());
+        assertTrue(ChunkHolder.UNLOADED_LEVEL_CHUNK.right().isPresent());
     }
 
     @Test
@@ -302,7 +267,7 @@ class NmsFaweSurfaceTest {
         List<ChunkPos> got = java.util.Collections.synchronizedList(new ArrayList<>());
         List<String> threads = java.util.Collections.synchronizedList(new ArrayList<>());
         var done = new java.util.concurrent.CompletableFuture<Integer>();
-        int n = level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(here, here, far), p -> {
+        int n = level.getChunkSource().getLightEngine().relight(java.util.Set.of(here, far), p -> {
             got.add(p);
             threads.add(Thread.currentThread().getName());
         }, done::complete);
@@ -311,18 +276,9 @@ class NmsFaweSurfaceTest {
         assertEquals(List.of(here), got);
         assertTrue(threads.stream().allMatch(t -> t.startsWith("furnace-relight-callback-")), threads.toString());
         var none = new java.util.concurrent.CompletableFuture<Integer>();
-        assertEquals(0, level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(far), p -> { throw new AssertionError(); },
+        assertEquals(0, level.getChunkSource().getLightEngine().relight(java.util.Set.of(far), p -> { throw new AssertionError(); },
                 none::complete));
         assertEquals(0, none.get(10, java.util.concurrent.TimeUnit.SECONDS), "받은 것이 없어도 onComplete(0)");
-    }
-
-    @Test
-    void dataComponentPatchCodecIsARealCodec() {
-        assertTrue(net.minecraft.core.component.DataComponentPatch.EMPTY.isEmpty());
-        assertNotNull(net.minecraft.core.component.DataComponentPatch.CODEC);
-        // 쓰고 읽는 것은 NmsComponentCodecTest(T-200)
-        var enc = net.minecraft.core.component.DataComponentPatch.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, net.minecraft.core.component.DataComponentPatch.EMPTY);
-        assertEquals(new net.minecraft.nbt.CompoundTag(), enc.getOrThrow(IllegalStateException::new));
     }
 
     @Test
@@ -389,20 +345,19 @@ class NmsFaweSurfaceTest {
     void referencesHaveVanillaTypeNames() {
         assertEquals("block_entity", net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY.typeName());
         assertEquals("@item_stack", net.minecraft.util.datafix.fixes.References.ITEM_STACK.toString());
-        assertEquals("saved_data/chunks", net.minecraft.util.datafix.fixes.References.SAVED_DATA_FORCED_CHUNKS.typeName());
     }
 
-    /** T-199: FAWE LegacyMapper 가 1631 → 3955 로 올리는 길(DataFixers.update). 서버 데이터 픽서로 이름·상태·아이템이 바닐라 결과로 올라간다. */
+    /** T-199: FAWE LegacyMapper 가 1631 → 3465 로 올리는 길(DataFixers.update). 서버 데이터 픽서로 이름·상태·아이템이 바닐라 결과로 올라간다. */
     @Test
     void dataFixerUpgradesLegacyNames() {
         var fixer = net.minecraft.util.datafix.DataFixers.getDataFixer();
         // FAWE 는 NbtOps 상수를 Dynamic 에 넣고, 고치기는 ops 를 건드리지 않고 입력의 ops 를 새 Dynamic 에 넘긴다.
         com.mojang.serialization.DynamicOps<net.minecraft.nbt.Tag> ops = net.minecraft.nbt.NbtOps.INSTANCE;
         var grass = fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:grass")), 1631, 3955);
-        assertEquals("minecraft:short_grass", ((net.minecraft.nbt.StringTag) grass.getValue()).getAsString());
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:grass")), 1631, 3465);
+        assertEquals("minecraft:grass", ((net.minecraft.nbt.StringTag) grass.getValue()).getAsString());
         var dye = fixer.update(net.minecraft.util.datafix.fixes.References.ITEM_NAME,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:rose_red")), 1631, 3955);
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:rose_red")), 1631, 3465);
         assertEquals("minecraft:red_dye", ((net.minecraft.nbt.StringTag) dye.getValue()).getAsString());
         var state = new net.minecraft.nbt.CompoundTag();
         state.putString("Name", "minecraft:sign");
@@ -410,14 +365,14 @@ class NmsFaweSurfaceTest {
         props.putString("rotation", "7");
         state.put("Properties", props);
         var fixed = fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_STATE,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, state), 1631, 3955);
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, state), 1631, 3465);
         var out = (net.minecraft.nbt.CompoundTag) fixed.getValue();
         assertEquals("minecraft:oak_sign", out.getString("Name"));
         assertEquals("7", out.getCompound("Properties").getString("rotation"));
         // 같은 판이거나 새 판은 그대로, 못 다루는 종류는 그대로(경고만)
         var same = new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:grass"));
-        assertSame(same, fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, same, 3955, 3955));
-        assertSame(same, fixer.update(net.minecraft.util.datafix.fixes.References.CHUNK, same, 1631, 3955));
+        assertSame(same, fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, same, 3465, 3465));
+        assertSame(same, fixer.update(net.minecraft.util.datafix.fixes.References.CHUNK, same, 1631, 3465));
     }
 
     /** 배선 시험(#436 검토): 종류마다 올바른 서버 픽서 조각에 이어졌는지 — 아이템 칸·블록 엔티티·엔티티가 서로 바뀌어 이어지면 결과가 달라진다. */
@@ -430,9 +385,9 @@ class NmsFaweSurfaceTest {
         item.putString("id", "minecraft:rose_red");
         item.putByte("Count", (byte) 3);
         var itemOut = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.ITEM_STACK,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, item), 1631, 3955).getValue();
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, item), 1631, 3465).getValue();
         assertEquals("minecraft:red_dye", itemOut.getString("id"));
-        assertEquals(3, itemOut.getInt("count"));
+        assertEquals(3, itemOut.getInt("Count"));
         // 블록 엔티티(1631): 표지판 글이 앞뒤 글(front_text)로
         var sign = new net.minecraft.nbt.CompoundTag();
         sign.putString("id", "minecraft:sign");
@@ -444,22 +399,21 @@ class NmsFaweSurfaceTest {
         sign.putInt("y", 2);
         sign.putInt("z", 3);
         var signOut = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, sign), 1631, 3955).getValue();
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, sign), 1631, 3465).getValue();
         assertTrue(signOut.contains("front_text"), "block_entity 는 블록 엔티티 픽서로: " + signOut);
-        assertFalse(signOut.contains("Text1"));
         // 엔티티(2230): id 가 바뀐다
         var pig = new net.minecraft.nbt.CompoundTag();
         pig.putString("id", "minecraft:zombie_pigman");
         var pigOut = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.ENTITY,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, pig), 2230, 3955).getValue();
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, pig), 2230, 3465).getValue();
         assertEquals("minecraft:zombified_piglin", pigOut.getString("id"));
         // 종류가 바뀌어 이어졌다면 같은 입력의 결과가 달라진다 — 아이템 모양을 블록 엔티티로 올려도 id 는 그대로(블록 엔티티 표에 rose_red 가 없다)
         var itemAsBe = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
-                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, item), 1631, 3955).getValue();
+                new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, item), 1631, 3465).getValue();
         assertEquals("minecraft:rose_red", itemAsBe.getString("id"));
     }
 
-    /** 서버는 자기 판(3955)까지만 올린다 — 다른 목표 판으로 부르면 3955 로 올린 값을 주지 않고 그대로. */
+    /** 서버는 자기 판(3465)까지만 올린다 — 다른 목표 판으로 부르면 3465 로 올린 값을 주지 않고 그대로. */
     @Test
     void dataFixerOnlyUpgradesToTheServerVersion() {
         var fixer = net.minecraft.util.datafix.DataFixers.getDataFixer();
@@ -467,9 +421,7 @@ class NmsFaweSurfaceTest {
         var in = new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:grass"));
         assertSame(in, fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, 2000));
         assertSame(in, fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, 4000));
-        assertEquals("minecraft:short_grass", ((net.minecraft.nbt.StringTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, org.domi.furnace.api.GameVersion.DATA_VERSION).getValue()).getAsString());
-        // 같은 데이터 꼴을 쓰는 바로 앞 판(1.21 = 3953, 1.21.2 = 4080)을 목표로 부르는 플러그인이 있다(NBT-API) — 결과가 같으니 올린다
-        int sameFormat = org.domi.furnace.api.GameVersion.DATA_VERSION >= 4080 ? 4080 : 3953;
-        assertEquals("minecraft:short_grass", ((net.minecraft.nbt.StringTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_NAME, in, 1631, sameFormat).getValue()).getAsString());
+        var dye = new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:rose_red"));
+        assertEquals("minecraft:red_dye", ((net.minecraft.nbt.StringTag) fixer.update(net.minecraft.util.datafix.fixes.References.ITEM_NAME, dye, 1631, org.domi.furnace.api.GameVersion.DATA_VERSION).getValue()).getAsString());
     }
 }

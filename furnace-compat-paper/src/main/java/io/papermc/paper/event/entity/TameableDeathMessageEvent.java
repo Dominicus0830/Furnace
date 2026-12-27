@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.Cancellable;
@@ -12,14 +14,13 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class TameableDeathMessageEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private Component deathMessage;
     private boolean cancelled;
 
-    @ApiStatus.Internal
-    public TameableDeathMessageEvent(final Tameable tameable, final Component deathMessage) {
-        super(tameable);
+    public TameableDeathMessageEvent(@NotNull Tameable what, @NotNull Component deathMessage) {
+        super(what);
         this.deathMessage = deathMessage;
     }
 
@@ -37,8 +38,9 @@ public class TameableDeathMessageEvent extends EntityEvent implements Cancellabl
      *
      * @return Death message to appear
      */
+    @NotNull
     public Component deathMessage() {
-        return this.deathMessage;
+        return deathMessage;
     }
 
     @Override
@@ -48,7 +50,7 @@ public class TameableDeathMessageEvent extends EntityEvent implements Cancellabl
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
@@ -56,12 +58,16 @@ public class TameableDeathMessageEvent extends EntityEvent implements Cancellabl
         this.cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

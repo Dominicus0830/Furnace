@@ -17,7 +17,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
@@ -61,7 +60,7 @@ class NmsFakeNpcTest {
     void stop() { server.close(); }
 
     private ServerPlayer npc() {
-        return new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Npc"), ClientInformation.createDefault());
+        return new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Npc"));
     }
 
     @Test
@@ -137,7 +136,7 @@ class NmsFakeNpcTest {
     void textFormattingTypesUsedByComponentCodecsMatchPaper() {
         assertEquals(ChatFormatting.RED, PaperAdventure.asVanilla(NamedTextColor.RED));
         assertEquals(ChatFormatting.DARK_AQUA, ChatFormatting.getByHexValue(NamedTextColor.DARK_AQUA.value()));
-        for (Object o : List.of(ChatFormatting.RED, Difficulty.HARD, ClickEvent.Action.RUN_COMMAND, HoverEvent.Action.SHOW_TEXT)) {
+        for (Object o : List.of(ChatFormatting.RED, Difficulty.HARD, ClickEvent.Action.RUN_COMMAND)) {
             assertInstanceOf(StringRepresentable.class, o);
         }
         assertEquals("hard", ((StringRepresentable) Difficulty.HARD).getSerializedName());

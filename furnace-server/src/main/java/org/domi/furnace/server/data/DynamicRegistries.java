@@ -33,8 +33,7 @@ public final class DynamicRegistries {
 
     /** 데이터 팩에서 읽는 동기화 레지스트리. */
     public static final List<String> DATA_DRIVEN = List.of(
-            "minecraft:banner_pattern", "minecraft:chat_type", "minecraft:enchantment", "minecraft:jukebox_song", "minecraft:painting_variant",
-            "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:wolf_variant");
+            "minecraft:chat_type", "minecraft:trim_material", "minecraft:trim_pattern");
 
     /** 플러그인이 부트스트랩 훅으로 더한 항목(데이터 팩 JSON 과 같은 꼴). 같은 id 의 데이터 팩 파일이 있으면 그쪽이 이긴다. */
     public record Contribution(String owner, String registry, String id, JsonObject json) {}
@@ -67,7 +66,7 @@ public final class DynamicRegistries {
         if (current == r) install(null);
     }
 
-    /** 레지스트리 키 → 데이터 팩 폴더("minecraft:wolf_variant" → "wolf_variant", 다른 namespace 는 "ns/path"). */
+    /** 레지스트리 키 → 데이터 팩 폴더("minecraft:trim_material" → "trim_material", 다른 namespace 는 "ns/path"). */
     static String directory(String registry) {
         ResourceId id = ResourceId.parse(registry);
         return id.namespace().equals("minecraft") ? id.path() : id.namespace() + "/" + id.path();
@@ -75,12 +74,6 @@ public final class DynamicRegistries {
 
     /** base(내장 목록)에서 데이터 주도 레지스트리를 rm·플러그인 항목으로 다시 만든다. */
     public static DynamicRegistries load(RegistrySet base, ResourceManager rm, List<Contribution> contributions) {
-        return load(base, rm, contributions, null);
-    }
-
-    /** 위와 같고, 형식 어댑터(editor, 없으면 null)가 마법부여 항목을 고치거나 더할 수 있다(Paper RegistryEvents.ENCHANTMENT). */
-    public static DynamicRegistries load(RegistrySet base, ResourceManager rm, List<Contribution> contributions,
-                                         org.domi.furnace.api.registry.RegistryEditor editor) {
         RegistrySet set = base;
         Map<String, Map<String, JsonObject>> defs = new HashMap<>();
         Map<String, Map<String, String>> sources = new HashMap<>();
@@ -116,10 +109,9 @@ public final class DynamicRegistries {
                         continue;
                     }
                     String pack = e.getValue().packId();
-                    entries.put(id, new Def(json.getAsJsonObject(), PackRepository.VANILLA.equals(pack), pack));
+                    entries.put(id, new Def(json.getAsJsonObject(), PackRepository.VANILLA.equals(pack) && id.namespace().equals("minecraft"), pack));
                 }
             }
-            if (editor != null && registry.equals("minecraft:enchantment") && wantsEnchantments(editor)) editEnchantments(entries, editor);
             // 내장 목록(바닐라 core 팩)은 늘 있다 — 바닐라 데이터를 읽지 못하고 돌 때(시험 등)도 번호가 클라와 맞게 정의 없이 넣는다
             for (String b : base.entries(registry)) entries.putIfAbsent(ResourceId.parse(b), new Def(null, true, null));
             List<String> ids = new ArrayList<>(entries.size());
@@ -169,63 +161,6 @@ public final class DynamicRegistries {
         });
     }
 
-    private static final String EDITOR_SOURCE = "plugin:paper-registry-events";
-
-    private static boolean wantsEnchantments(org.domi.furnace.api.registry.RegistryEditor editor) {
-        try {
-            return editor.wantsEnchantments();
-        } catch (RuntimeException e) {
-            log.error("A registry editor failed to answer for minecraft:enchantment", e);
-            return false;
-        }
-    }
-
-    /**
-     * Paper registerWithListeners / runFreezeListeners: 항목마다 추가 사건(정의를 바꿔 돌려주면 대체)을, 다 읽은 뒤 고정 사건(항목 더하기)을 부른다.
-     * 정의를 읽을 수 없는 항목(바닐라 데이터를 못 구한 환경의 내장 항목)은 사건을 건너뛴다. 어댑터가 던지면 오류를 남기고 그 항목은 그대로 둔다.
-     */
-    private static void editEnchantments(Map<ResourceId, Def> entries, org.domi.furnace.api.registry.RegistryEditor editor) {
-        for (var e : new ArrayList<>(entries.entrySet())) {
-            Def d = e.getValue();
-            if (d.json() == null) continue;
-            applyEnchantmentEdit(entries, e.getKey(), d, editor);
-        }
-        try {
-            editor.enchantmentsFreeze(new org.domi.furnace.api.registry.RegistryEditor.EnchantmentAdder() {
-                @Override
-                public void add(String key, org.domi.furnace.api.registry.EnchantmentDefinition definition) {
-                    ResourceId id = ResourceId.tryParse(key);
-                    if (id == null) throw new IllegalArgumentException("invalid key (namespace:path): " + key);
-                    if (entries.containsKey(id)) throw new IllegalArgumentException("Tried to register a duplicate key: " + id);
-                    Def added = new Def(EnchantmentCodec.json(definition), false, EDITOR_SOURCE);
-                    entries.put(id, added);
-                    applyEnchantmentEdit(entries, id, added, editor);
-                }
-
-                @Override
-                public boolean contains(String key) {
-                    ResourceId id = ResourceId.tryParse(key);
-                    return id != null && entries.containsKey(id);
-                }
-            });
-        } catch (RuntimeException e) {
-            log.error("A registry editor failed while freezing minecraft:enchantment", e);
-        }
-    }
-
-    private static void applyEnchantmentEdit(Map<ResourceId, Def> entries, ResourceId id, Def d, org.domi.furnace.api.registry.RegistryEditor editor) {
-        try {
-            var old = EnchantmentCodec.definition(d.json());
-            var edited = editor.enchantmentAdded(id.toString(), old);
-            if (edited == null || edited.equals(old)) return;
-            JsonObject merged = d.json().deepCopy();   // 효과(effects) 같은 다루지 않는 필드는 그대로 둔다
-            for (var f : EnchantmentCodec.json(edited).entrySet()) merged.add(f.getKey(), f.getValue());
-            entries.put(id, new Def(merged, false, EDITOR_SOURCE));
-        } catch (RuntimeException e) {
-            log.error("A registry editor failed on the enchantment {}; it stays as defined", id, e);
-        }
-    }
-
     public RegistrySet registries() { return registries; }
 
     /** 그 레지스트리 항목의 정의(레지스트리 순서). 바닐라 데이터를 읽지 못했으면 바닐라 항목은 빠져 있다(내장 정의를 쓴다). */
@@ -243,26 +178,13 @@ public final class DynamicRegistries {
         return m == null ? null : m.get(id);
     }
 
-    // ------------------------------------------------------------------ 모양 검사(필수 필드·범위만 — 바닐라 코덱의 일부)
+    // ------------------------------------------------------------------ 모양 검사(필수 필드만 — 바닐라 코덱의 일부)
 
     static String validate(String registry, JsonObject o) {
         return switch (registry) {
-            case "minecraft:wolf_variant" -> req(o, "wild_texture", "tame_texture", "angry_texture", "biomes");
-            case "minecraft:painting_variant" -> {
-                String e = req(o, "asset_id", "width", "height");
-                if (e != null) yield e;
-                yield range(o, "width", 1, 16) != null ? range(o, "width", 1, 16) : range(o, "height", 1, 16);
-            }
-            case "minecraft:enchantment" -> {
-                String e = req(o, "description", "supported_items", "weight", "max_level", "min_cost", "max_cost", "anvil_cost", "slots");
-                if (e != null) yield e;
-                yield range(o, "weight", 1, 1024) != null ? range(o, "weight", 1, 1024) : range(o, "max_level", 1, 255);
-            }
-            case "minecraft:banner_pattern" -> req(o, "asset_id", "translation_key");
             case "minecraft:chat_type" -> req(o, "chat", "narration");
             case "minecraft:trim_material" -> req(o, "asset_name", "ingredient", "item_model_index", "description");
             case "minecraft:trim_pattern" -> req(o, "asset_id", "template_item", "description");
-            case "minecraft:jukebox_song" -> req(o, "sound_event", "description", "length_in_seconds", "comparator_output");
             default -> null;
         };
     }
@@ -270,14 +192,5 @@ public final class DynamicRegistries {
     private static String req(JsonObject o, String... keys) {
         for (String k : keys) if (!o.has(k) || o.get(k).isJsonNull()) return "No key " + k + " in MapLike";
         return null;
-    }
-
-    private static String range(JsonObject o, String key, int min, int max) {
-        try {
-            int v = o.get(key).getAsInt();
-            return v < min || v > max ? "Value " + v + " outside of range [" + min + ":" + max + "]" : null;
-        } catch (RuntimeException e) {
-            return "Not a number: " + o.get(key);
-        }
     }
 }

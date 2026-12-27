@@ -64,7 +64,7 @@ class StateIdsTest {
         assertEquals(last("vine"), StateIds.VINE_LAST);
         assertEquals(first("glow_lichen"), StateIds.GLOW_LICHEN_FIRST);
         assertEquals(last("glow_lichen"), StateIds.GLOW_LICHEN_LAST);
-        assertEquals(first("short_grass"), StateIds.SHORT_GRASS);
+        assertEquals(first("grass"), StateIds.SHORT_GRASS);
         assertEquals(first("fern"), StateIds.FERN);
         assertEquals(first("dead_bush"), StateIds.DEAD_BUSH);
         assertEquals(first("seagrass"), StateIds.SEAGRASS);

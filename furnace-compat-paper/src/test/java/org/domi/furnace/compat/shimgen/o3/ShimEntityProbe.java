@@ -128,11 +128,11 @@ public final class ShimEntityProbe {
         switch (k) {
             case "item": {
                 int star = v.lastIndexOf('*');
-                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(v.substring(0, star))),
+                return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(v.substring(0, star))),
                         Integer.parseInt(v.substring(star + 1)));
             }
             case "block":
-                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(v)).defaultBlockState();
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation(v)).defaultBlockState();
             case "pos": {
                 String[] p = v.split(",");
                 return new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
@@ -197,7 +197,10 @@ public final class ShimEntityProbe {
     static Object[] itemsById(SynchedEntityData d) throws Exception {
         Field f = SynchedEntityData.class.getDeclaredField("itemsById");
         f.setAccessible(true);
-        return (Object[]) f.get(d);
+        var map = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) f.get(d);   // 1.20.1 은 번호 → 칸 표
+        Object[] out = new Object[map.size()];
+        for (int i = 0; i < out.length; i++) out[i] = map.get(i);
+        return out;
     }
 
     static Object field(Object o, String name) throws Exception {

@@ -38,13 +38,13 @@ public class ExportBlockProps {
             w.println("# 자동 생성: " + Vanilla.generator("ExportBlockProps") + ". 블록 hasCollision explosionResistance requiresCorrectTool randomlyTicking friction speedFactor jumpFactor canOcclude ignitedByLava pushReaction replaceable dynamicShape offset volume pitch break step place hit fall lootTable forceSolidOn forceSolidOff spawnTerrainParticles offsetType");
             s.println("# 자동 생성: " + Vanilla.generator("ExportBlockProps") + ". id FULL CENTER RIGID replaceable legacySolid blocksMotion hasBlockEntity hasAnalogOutput redstoneConductor suffocating viewBlocking hasPostProcess emissive light mapColor");
             for (Block block : reg) {
-                BlockBehaviour.Properties p = block.properties();
+                BlockBehaviour.Properties p = properties(block);
                 SoundType st = (SoundType) g(p, "soundType");
                 String[] snd = sounds(st);
                 w.println(reg.getKey(block) + " " + b((boolean) g(p, "hasCollision")) + " " + g(p, "explosionResistance") + " " + b((boolean) g(p, "requiresCorrectToolForDrops")) + " " + b((boolean) g(p, "isRandomlyTicking")) + " " + g(p, "friction") + " " + g(p, "speedFactor") + " " + g(p, "jumpFactor") + " " + b((boolean) g(p, "canOcclude"))
-                        + " " + b((boolean) g(p, "ignitedByLava")) + " " + ((Enum<?>) g(p, "pushReaction")).name().toLowerCase() + " " + b((boolean) g(p, "replaceable")) + " " + b((boolean) g(p, "dynamicShape")) + " " + (g(p, "offsetFunction") != null ? 1 : 0)
+                        + " " + b((boolean) g(p, "ignitedByLava")) + " " + ((Enum<?>) g(p, "pushReaction")).name().toLowerCase() + " " + b((boolean) g(p, "replaceable")) + " " + b((boolean) g(p, "dynamicShape")) + " " + (((java.util.Optional<?>) g(p, "offsetFunction")).orElse(null) != null ? 1 : 0)
                         + " " + st.getVolume() + " " + st.getPitch() + " " + String.join(" ", snd) + " " + lootTable(block)
-                        + " " + b((boolean) g(p, "forceSolidOn")) + " " + b((boolean) g(p, "forceSolidOff")) + " " + b((boolean) g(p, "spawnTerrainParticles")) + " " + offsetType(block, g(p, "offsetFunction")));
+                        + " " + b((boolean) g(p, "forceSolidOn")) + " " + b((boolean) g(p, "forceSolidOff")) + " " + b((boolean) g(p, "spawnParticlesOnBreak")) + " " + offsetType(block, ((java.util.Optional<?>) g(p, "offsetFunction")).orElse(null)));
                 for (BlockState t : block.getStateDefinition().getPossibleStates()) {
                     StringBuilder sb = new StringBuilder().append(Block.getId(t));
                     for (SupportType type : SupportType.values()) {
@@ -63,11 +63,15 @@ public class ExportBlockProps {
         System.out.println("done");
     }
 
-    /** 전리품 표 식별자. 1.21.3 부터 Optional(없으면 예전의 빈 표 이름을 그대로 적는다). */
+    /** 전리품 표 식별자. */
     static Object lootTable(Block block) {
-        Object key = Vanilla.call(block, "getLootTable");
-        if (key instanceof java.util.Optional<?> o) return o.map(Vanilla::location).map(Object::toString).orElse("minecraft:empty");
-        return Vanilla.location(key);
+        return block.getLootTable();
+    }
+
+    static BlockBehaviour.Properties properties(Block block) throws Exception {
+        Field f = BlockBehaviour.class.getDeclaredField("properties");
+        f.setAccessible(true);
+        return (BlockBehaviour.Properties) f.get(block);
     }
 
     /** Properties 의 패키지 비공개 필드를 읽는다. */

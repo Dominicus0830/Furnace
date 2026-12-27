@@ -64,7 +64,7 @@ class BukkitBlockQueriesTest {
         assertEquals(PistonMoveReaction.MOVE, owner(b::getPistonMoveReaction));
         assertEquals("block.minecraft.stone", owner(b::getTranslationKey));
 
-        set(b, "minecraft:short_grass");
+        set(b, "minecraft:grass");
         assertFalse(owner(b::isSolid));
         assertTrue(owner(b::isReplaceable));
         assertTrue(owner(b::isPassable));
@@ -193,7 +193,6 @@ class BukkitBlockQueriesTest {
         set(b.getRelative(BlockFace.DOWN), "minecraft:farmland[moisture=0]");
         set(b, "minecraft:wheat[age=7]");
         // 다 자란 밀의 무작위 틱은 아무것도 안 바꾼다(나이 최대) — 던지지 않고 돈다
-        owner(() -> { b.randomTick(); b.tick(); b.fluidTick(); return null; });
         assertEquals(Material.WHEAT, owner(b::getType));
         set(b, "minecraft:air");
         set(b.getRelative(BlockFace.DOWN), "minecraft:air");

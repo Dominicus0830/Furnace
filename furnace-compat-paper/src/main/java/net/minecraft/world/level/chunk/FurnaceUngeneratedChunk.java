@@ -1,7 +1,7 @@
 package net.minecraft.world.level.chunk;
 
 import java.util.Arrays;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.api.world.World;
 import org.domi.furnace.compat.nms.NmsChunks;
@@ -18,7 +18,7 @@ public final class FurnaceUngeneratedChunk extends ProtoChunk {
     }
 
     @Override
-    public ChunkStatus getPersistedStatus() { return ChunkStatus.EMPTY; }
+    public ChunkStatus getStatus() { return ChunkStatus.EMPTY; }
 
     /** 공기뿐인 내용(바이옴은 바닐라 새 섹션처럼 평원). */
     private record AirView(int minY, int sectionCount) implements ChunkInternals.ChunkView {

@@ -1,6 +1,7 @@
 // ChunkColumn→NBT→ChunkColumn 블록 보존 + 편집 보존 검증
 package org.domi.furnace.server.world.anvil;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import org.domi.furnace.server.entity.ItemStack;
@@ -62,7 +63,7 @@ class AnvilChunkCodecTest {
         ItemStack[] items = new ItemStack[27];
         java.util.Arrays.fill(items, ItemStack.EMPTY);
         items[0] = new ItemStack(5, 12, null);
-        items[26] = new ItemStack(9, 3, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 4)));
+        items[26] = new ItemStack(9, 3, TagItems.tag("{CustomModelData:4}"));
         col.putChest(new ChestBlockEntity(16, 5, 33, items));
 
         NbtCompound nbt = codec.toNbt(col, 1, 2);
@@ -73,10 +74,10 @@ class AnvilChunkCodecTest {
         assertEquals(ItemStack.EMPTY, restored.items[1]);
         assertEquals(5, restored.items[0].itemId());
         assertEquals(12, restored.items[0].count());
-        assertTrue(restored.items[0].patch().isEmpty());
+        assertTrue(restored.items[0].tag().nbt() == null);
         assertEquals(9, restored.items[26].itemId());
         assertEquals(3, restored.items[26].count());
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 4)), restored.items[26].patch());
+        assertEquals(4, restored.items[26].tag().nbt().getInt("CustomModelData"));
     }
 
     /**
@@ -214,7 +215,7 @@ class AnvilChunkCodecTest {
         NbtCompound it = new NbtCompound();
         it.putByte("Slot", (byte) 3);
         it.putString("id", "minecraft:stone");
-        it.putInt("count", 7);
+        it.putByte("Count", (byte) 7);
         chestItems.add(it);
         chest.putList("Items", chestItems);
         bes.add(chest);
@@ -225,7 +226,7 @@ class AnvilChunkCodecTest {
         NbtCompound fi = new NbtCompound();
         fi.putByte("Slot", (byte) 0);
         fi.putString("id", "minecraft:coal");
-        fi.putInt("count", 1);
+        fi.putByte("Count", (byte) 1);
         fItems.add(fi);
         furnace.putList("Items", fItems);
         bes.add(furnace);

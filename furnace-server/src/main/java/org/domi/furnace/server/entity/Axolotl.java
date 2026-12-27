@@ -43,6 +43,7 @@ public class Axolotl extends Animal implements Bucketable {
 
     public Axolotl(ChunkLevel level, int id) {
         super(EntityType.AXOLOTL, level, id);
+        setMaxUpStep(1.0F);
         setPathfindingMalus(PathType.WATER, 0.0F);
         moveControl = new AxolotlMoveControl(this);
         lookControl = new AxolotlLookControl(this, 20);
@@ -70,7 +71,7 @@ public class Axolotl extends Animal implements Bucketable {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 14.0).add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.ATTACK_DAMAGE, 2.0).add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MAX_HEALTH, 14.0).add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -149,7 +150,8 @@ public class Axolotl extends Animal implements Bucketable {
 
     public int variant() { return (Integer) entityData.get(DATA_VARIANT); }
 
-    public void setVariant(int v) { entityData.set(DATA_VARIANT, Math.floorMod(v, VARIANTS.length)); }
+    /** Axolotl.Variant.byId: 목록 밖의 번호는 첫 변종(lucy). */
+    public void setVariant(int v) { entityData.set(DATA_VARIANT, v < 0 || v >= VARIANTS.length ? 0 : v); }
 
     private static int commonVariant(RandomSource r) { return r.nextInt(4); }
 
@@ -180,7 +182,7 @@ public class Axolotl extends Animal implements Bucketable {
         return Bucketable.bucketMobPickup(p, hand, held, this, region) || super.interact(p, hand, held, region);
     }
 
-    /** Axolotl.usePlayerItem: 열대어 양동이를 먹이로 주면 물 양동이가 남는다(ItemUtils.createFilledResult, 중복 방지). */
+    /** Axolotl.usePlayerItem: 열대어 양동이를 먹이로 주면 손에 물 양동이가 남는다. */
     @Override
     protected void usePlayerItem(Player p, int hand, ItemStack held) {
         if (!org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:tropical_fish_bucket")) {
@@ -189,18 +191,7 @@ public class Axolotl extends Animal implements Bucketable {
         }
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
-        ItemStack water = stackOf("water_bucket");
-        if (p.vitals().instabuild()) {
-            if (!inv.contains(water)) inv.add(water, false, 64, false);
-            return;
-        }
-        ItemStack rest = held.withCount(held.count() - 1);
-        if (rest.isEmpty()) {
-            inv.set(ws, water);
-        } else {
-            inv.set(ws, rest);
-            inv.add(water, false, 64, false);
-        }
+        inv.set(ws, stackOf("water_bucket"));   // 1.20.1: 크리에이티브여도 손에 든 것을 바꾼다
     }
 
     /** Axolotl.saveToBucketTag: 공통 데이터 + Variant·Age·HuntingCooldown(남은 틱). */
@@ -236,7 +227,6 @@ public class Axolotl extends Animal implements Bucketable {
         return child;
     }
 
-    @Override public Targetable getTarget() { return getTargetFromBrain(); }
 
     @Override public boolean isFood(ItemStack s) { return AxolotlAi.isFood(s); }
 
@@ -281,10 +271,10 @@ public class Axolotl extends Animal implements Bucketable {
     static void rewardPlayer(Player p, Mob axolotl) {
         var vitals = p.vitals();
         MobEffectInstance existing = vitals.getEffect(MobEffect.REGENERATION);
-        if (existing == null || existing.duration() <= 2399) {
+        if (existing == null || existing.endsWithin(2399)) {
             int old = existing != null ? existing.duration() : 0;
             int d = Math.min(2400, 100 + old);
-            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), KillCredit.lootOf(axolotl), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
+            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), axolotl, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
         }
         vitals.removeEffect(MobEffect.MINING_FATIGUE, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
     }
@@ -330,10 +320,43 @@ public class Axolotl extends Animal implements Bucketable {
 
     @Override protected String swimSplashSound() { return "minecraft:entity.axolotl.splash"; }
 
-    @Override protected void playAttackSound() { playSound("entity.axolotl.attack", 1.0F, 1.0F); }
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    @Override public boolean canBeLeashed() { return true; }
+
+    @Override public double getMeleeAttackRangeSqr(Targetable t) { return 1.5 + t.bbWidth() * 2.0; }
+
+    @Override
+    public boolean doHurtTarget(Targetable t) {
+        boolean hurt = t.hurtByMob(mobAttack(), (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
+        if (hurt) {
+            enchantDamageEffects(t);
+            playSound("entity.axolotl.attack", 1.0F, 1.0F);
+        }
+        return hurt;
+    }
 
     @Override
     protected void playAmbientSound() {
         if (!isPlayingDead()) super.playAmbientSound();
+    }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.655F; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
+
+    @Override public float getWalkTargetValue(org.domi.furnace.server.block.Pos pos, ChunkLevel level) { return 0.0F; }
+
+    @Override
+    protected void travel(float inX, float inY, float inZ) {
+        if (isEffectiveAi() && isInWater()) {
+            moveRelative(getSpeed(), inX, inY, inZ);
+            move(MOVER_SELF, vx(), vy(), vz());
+            setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);
+        } else {
+            super.travel(inX, inY, inZ);
+        }
     }
 }

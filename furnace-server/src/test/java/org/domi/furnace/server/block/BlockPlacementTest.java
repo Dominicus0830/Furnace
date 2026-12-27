@@ -60,6 +60,13 @@ public class BlockPlacementTest {
         @Override protected void markDirty(int x, int z) {}
         @Override protected void broadcastToChunk(int x, int z, Packet p) { broadcasts.add(p); }
         @Override protected LevelServices services() { return LevelServices.DEFAULT; }
+
+        /** 시험용: 늘 짝수 번호 — 몹은 (월드 시각 + 번호)가 짝수인 틱에만 목표를 새로 고르는데, 시각이 멈춘 시험 레벨에서 홀수 번호면 아무 목표도 시작하지 않는다. */
+        @Override
+        public int nextEntityId() {
+            int id = super.nextEntityId();
+            return (id & 1) == 0 ? id : super.nextEntityId();
+        }
     }
 
     static class Actor implements BlockActor {
@@ -124,7 +131,7 @@ public class BlockPlacementTest {
     void replaceableClickedBlock_isReplacedInPlace() {
         TestLevel level = new TestLevel();
         Pos grass = new Pos(1, -60, 1);
-        level.setBlock(grass, B.defaultState("minecraft:short_grass"), 3);
+        level.setBlock(grass, B.defaultState("minecraft:grass"), 3);
         Actor a = new Actor();
         a.x = 3.5; a.z = 3.5;
         a.hands[0] = new ItemStack(item("minecraft:stone"), 1);

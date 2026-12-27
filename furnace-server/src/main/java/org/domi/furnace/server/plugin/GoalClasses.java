@@ -109,23 +109,40 @@ final class GoalClasses {
      * 바닐라에서 클래스 이름이 다른 서버 목표(서버 클래스 이름 → Mojang 이름, 몹 안쪽은 {@code 바깥$안쪽}). 바닐라에 없는 서버 하위 클래스(바닐라는 그 목표를
      * 그대로 쓴다)는 바닐라 클래스로, 바닐라의 이름 없는 클래스는 그 번호로 적는다.
      */
-    private static final Map<String, String> RENAMED = Map.of(
-            "org.domi.furnace.server.entity.ai.goal.SitWhenOrderedToDoGoal", "SitWhenOrderedToGoal",
-            "org.domi.furnace.server.entity.ai.goal.LookAtMobGoal", "LookAtPlayerGoal",
-            "org.domi.furnace.server.entity.TamableAnimal$TamablePanicGoal", "TamableAnimal$TamableAnimalPanicGoal",
-            "org.domi.furnace.server.entity.Shulker$ShulkerNearestAttackableTargetGoal", "Shulker$ShulkerNearestAttackGoal",
-            "org.domi.furnace.server.entity.Fox$EatBerriesGoal", "Fox$FoxEatBerriesGoal",
-            "org.domi.furnace.server.entity.AbstractSkeleton$1", "AbstractSkeleton$1",
-            "org.domi.furnace.server.entity.Cat$CatNonTameTarget", "NonTameRandomTargetGoal",
-            "org.domi.furnace.server.entity.TraderLlama$DefendWanderingTraderGoal", "TraderLlama$TraderLlamaDefendWanderingTraderGoal",
-            "org.domi.furnace.server.entity.SkeletonHorse$TrapGoal", "SkeletonTrapGoal");
+    private static final Map<String, String> RENAMED = Map.ofEntries(
+            renamed("ai.goal.SitWhenOrderedToDoGoal", "SitWhenOrderedToGoal"),
+            renamed("ai.goal.LookAtMobGoal", "LookAtPlayerGoal"),
+            renamed("Shulker$ShulkerNearestAttackableTargetGoal", "Shulker$ShulkerNearestAttackGoal"),
+            renamed("Fox$EatBerriesGoal", "Fox$FoxEatBerriesGoal"),
+            renamed("AbstractSkeleton$1", "AbstractSkeleton$1"),
+            renamed("Cat$CatNonTameTarget", "NonTameRandomTargetGoal"),
+            renamed("Cat$CatLieOnBedGoal", "CatLieOnBedGoal"),
+            renamed("Cat$CatSitOnBlockGoal", "CatSitOnBlockGoal"),
+            renamed("Dolphin$DolphinJumpGoal", "DolphinJumpGoal"),
+            renamed("Dolphin$FollowBoatGoal", "FollowBoatGoal"),
+            renamed("Enderman$EndermanLeaveBlockGoal", "EnderMan$EndermanLeaveBlockGoal"),
+            renamed("Enderman$EndermanLookForPlayerGoal", "EnderMan$EndermanLookForPlayerGoal"),
+            renamed("Enderman$EndermanTakeBlockGoal", "EnderMan$EndermanTakeBlockGoal"),
+            renamed("IronGolem$DefendVillageTargetGoal", "DefendVillageTargetGoal"),
+            renamed("IronGolem$GolemRandomStrollInVillageGoal", "GolemRandomStrollInVillageGoal"),
+            renamed("IronGolem$MoveBackToVillageGoal", "MoveBackToVillageGoal"),
+            renamed("IronGolem$OfferFlowerGoal", "OfferFlowerGoal"),
+            renamed("Parrot$LandOnOwnersShoulderGoal", "LandOnOwnersShoulderGoal"),
+            renamed("Raider$LongDistancePatrolGoal", "PatrollingMonster$LongDistancePatrolGoal"),
+            renamed("Raider$PathfindToRaidGoal", "PathfindToRaidGoal"),
+            renamed("TraderLlama$DefendWanderingTraderGoal", "TraderLlama$TraderLlamaDefendWanderingTraderGoal"),
+            renamed("SkeletonHorse$TrapGoal", "SkeletonTrapGoal"),
+            renamed("Witch$NearestAttackableWitchTargetGoal", "NearestAttackableWitchTargetGoal"),
+            renamed("Witch$NearestHealableRaiderTargetGoal", "NearestHealableRaiderTargetGoal"));
+
+    private static Map.Entry<String, String> renamed(String server, String vanilla) { return Map.entry("org.domi.furnace.server.entity." + server, vanilla); }
 
     private static final ClassValue<String> EXACT = new ClassValue<>() {
         @Override
         protected String computeValue(Class<?> c) {
             String r = RENAMED.get(c.getName());
             if (r != null) return r;
-            if (c.isAnonymousClass()) return get(c.getSuperclass());   // 바닐라는 부모 클래스를 그대로 쓴다(북극곰 겁먹기 등)
+            if (c.isAnonymousClass()) return get(c.getSuperclass());   // 바닐라는 부모 클래스를 그대로 쓴다
             Class<?> outer = c.getEnclosingClass();
             return outer == null ? c.getSimpleName() : outer.getSimpleName() + "$" + c.getSimpleName();
         }

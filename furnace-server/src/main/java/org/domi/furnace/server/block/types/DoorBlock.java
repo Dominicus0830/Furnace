@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBehavior;
@@ -38,18 +37,16 @@ public class DoorBlock extends BlockBehavior {
             return lower && dir == Dir.DOWN && !canSurvive(state, level, pos)
                     ? B.defaultState("air") : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
         }
-        return B.behavior(neighborState) instanceof DoorBlock && lower(neighborState) != lower
-                ? HALF.with(neighborState, HALF.valueName(state)) : B.defaultState("air");
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks() && type.canOpenByWindCharge() && !POWERED.is(state)) setOpen(null, level, state, pos, !isOpen(state));
+        if (!B.is(neighborState, block) || lower(neighborState) == lower) return B.defaultState("air");
+        int s = FACING.with(state, FACING.valueName(neighborState));
+        s = OPEN.with(s, OPEN.is(neighborState));
+        s = HINGE.with(s, HINGE.valueName(neighborState));
+        return POWERED.with(s, POWERED.is(neighborState));
     }
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (player.isCreative() || !player.hasCorrectToolForDrops(state)) DoublePlantBlock.preventDropFromBottomPart(level, pos, state, player);
+        if (player.isCreative()) DoublePlantBlock.preventDropFromBottomPart(level, pos, state, player);   // 1.20.1 은 크리에이티브만
         return super.playerWillDestroy(level, pos, state, player);
     }
 
@@ -74,7 +71,7 @@ public class DoorBlock extends BlockBehavior {
     }
 
     /** getHinge: 왼쪽(반시계)·오른쪽(시계) 칸의 단단함과 이웃 문, 그다음 클릭 위치. */
-    private static String getHinge(PlaceContext ctx) {
+    private String getHinge(PlaceContext ctx) {
         BlockLevel level = ctx.level();
         Pos pos = ctx.clickedPos();
         int facing = ctx.horizontalDirection();
@@ -87,8 +84,8 @@ public class DoorBlock extends BlockBehavior {
         int rs = level.getBlockState(r), rus = level.getBlockState(ru);
         int score = (B.isCollisionShapeFullBlock(ls) ? -1 : 0) + (B.isCollisionShapeFullBlock(lus) ? -1 : 0)
                 + (B.isCollisionShapeFullBlock(rs) ? 1 : 0) + (B.isCollisionShapeFullBlock(rus) ? 1 : 0);
-        boolean leftDoor = B.behavior(ls) instanceof DoorBlock && lower(ls);
-        boolean rightDoor = B.behavior(rs) instanceof DoorBlock && lower(rs);
+        boolean leftDoor = B.is(ls, block) && lower(ls);
+        boolean rightDoor = B.is(rs, block) && lower(rs);
         if ((!leftDoor || rightDoor) && score <= 0) {
             if ((!rightDoor || leftDoor) && score >= 0) {
                 int sx = Dir.DX[facing], sz = Dir.DZ[facing];
@@ -101,7 +98,7 @@ public class DoorBlock extends BlockBehavior {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!type.canOpenByHand()) return InteractionResult.PASS;
         state = OPEN.cycle(state);
         level.setBlock(pos, state, 10);

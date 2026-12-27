@@ -23,7 +23,7 @@ class PlayerLookingAtStatsTest {
     @BeforeAll
     static void install() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
-                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.1.txt")));
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.20.1.txt")));
     }
 
     private static Player player(DimensionTestLevel level, double x, double y, double z, float yaw, float pitch) {
@@ -141,14 +141,5 @@ class PlayerLookingAtStatsTest {
         assertEquals(3, LootEntities.of(p).typeSpecific("stat:minecraft:custom|minecraft:jump"));
         assertEquals(5, LootEntities.of(p).typeSpecific("stat:minecraft:mined|minecraft:stone"));
         assertEquals(0, LootEntities.of(p).typeSpecific("stat:minecraft:mined|minecraft:dirt"));
-    }
-
-    @Test
-    void creativeFlyingCountsForIsFlying() {
-        var level = new DimensionTestLevel("minecraft:the_end");
-        var p = player(level, 0.5, 100, 0.5, 0, 0);
-        assertFalse(LootEntities.of(p).isFlying());
-        p.setFallFlying(true);
-        assertTrue(LootEntities.of(p).isFlying());
     }
 }

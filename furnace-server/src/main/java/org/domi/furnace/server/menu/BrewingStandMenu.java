@@ -47,14 +47,11 @@ public class BrewingStandMenu extends ContainerBackedMenu {
 
         @Override public int getMaxStackSize() { return 1; }
 
-        /** PotionSlot.onTake: 꺼낸 물약에 potion 이 있으면 brewed_potion(플레이어, potion). */
+        /** PotionSlot.onTake: brewed_potion(플레이어, 꺼낸 병의 물약 — 빈 병이면 minecraft:empty). */
         @Override public void onTake(MenuPlayer player, ItemStack stack) {
-            String potion = org.domi.furnace.server.item.PotionBrewing.potionOf(stack);
+            String potion = PotionBrewing.potionOf(stack);
             var sp = player.entityPlayer();
-            if (potion != null && sp != null) {
-                String id = potion.indexOf(':') < 0 ? "minecraft:" + potion : potion;
-                sp.triggerAdvancement(a -> a.triggerBrewed(id));
-            }
+            if (sp != null) sp.triggerAdvancement(a -> a.triggerBrewed(potion));
             super.onTake(player, stack);
         }
 
@@ -71,21 +68,16 @@ public class BrewingStandMenu extends ContainerBackedMenu {
         Moved moved;
         if ((index < 0 || index > 2) && index != INGREDIENT_SLOT && index != FUEL_SLOT) {
             if (FuelSlot.mayPlaceItem(result)) {
-                // 바닐라: 연료 칸으로 옮겼거나(옮겨졌으면) 재료 칸으로 옮기지 못하면 EMPTY — 옮긴 결과는 이미 칸에 반영된다
+                // 바닐라: 연료 칸으로 옮겼거나 재료 칸으로 옮기지 못하면 EMPTY — 옮긴 결과는 이미 칸에 반영된다
                 Moved toFuel = moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false);
                 if (toFuel.changed()) { writeBack(slot, toFuel); return ItemStack.EMPTY; }
-                if (slots.get(INGREDIENT_SLOT).mayPlace(stack)) {
-                    Moved toIng = moveItemStackTo(stack, INGREDIENT_SLOT, FUEL_SLOT, false);
-                    if (!toIng.changed()) return ItemStack.EMPTY;
-                    writeBack(slot, toIng);
-                    return ItemStack.EMPTY;
-                }
-                moved = null;
-                return finishWithoutMove();
+                if (!slots.get(INGREDIENT_SLOT).mayPlace(stack)) return ItemStack.EMPTY;
+                moved = moveItemStackTo(stack, INGREDIENT_SLOT, FUEL_SLOT, false);
+                if (!moved.changed()) return ItemStack.EMPTY;
             } else if (slots.get(INGREDIENT_SLOT).mayPlace(stack)) {
                 moved = moveItemStackTo(stack, INGREDIENT_SLOT, FUEL_SLOT, false);
                 if (!moved.changed()) return ItemStack.EMPTY;
-            } else if (PotionSlot.mayPlaceItem(result)) {
+            } else if (PotionSlot.mayPlaceItem(result) && result.count() == 1) {
                 moved = moveItemStackTo(stack, 0, INGREDIENT_SLOT, false);
                 if (!moved.changed()) return ItemStack.EMPTY;
             } else if (index >= INV_SLOT_START && index < INV_SLOT_END) {
@@ -117,8 +109,6 @@ public class BrewingStandMenu extends ContainerBackedMenu {
         if (m.remaining().isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setCountInPlace(m.remaining());
     }
-
-    private ItemStack finishWithoutMove() { return ItemStack.EMPTY; }
 
     /** 바닐라 {@code BrewingStandMenu#getBrewingTicks}: 데이터 칸 0. */
     public int getBrewingTicks() { return dataValue(0); }

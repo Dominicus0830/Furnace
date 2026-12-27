@@ -50,21 +50,14 @@ class BukkitPlayerPacketSendersTest {
             var eq = tp.awaitPacket(Clientbound.SET_EQUIPMENT, x -> x.get("entity").equals(id));
             assertEquals(1, ((java.util.List<?>) eq.get("slots")).size());
 
-            p.sendPotionEffectChange(p, new PotionEffect(PotionEffectType.SPEED, 200, 1));
-            p.sendPotionEffectChangeRemove(p, PotionEffectType.SPEED);
             p.sendOpLevel((byte) 3);
             server.tick(1);
-            var eff = tp.awaitPacket(Clientbound.UPDATE_MOB_EFFECT, x -> true);
-            assertEquals("minecraft:speed", eff.get("effect"));
-            assertEquals(1, eff.get("effect_amplifier"));
-            assertEquals(200, eff.get("effect_duration_ticks"));
-            tp.awaitPacket(Clientbound.REMOVE_MOB_EFFECT, x -> true);
             tp.awaitPacket(Clientbound.ENTITY_EVENT, x -> x.eventId() == (byte) 27);
             assertThrows(IllegalArgumentException.class, () -> p.sendOpLevel((byte) 5));
 
             p.playNote(at, Instrument.PLING, new Note(12));
             p.sendBlockChange(at, Material.STONE, (byte) 0);
-            p.sendActionBar(net.md_5.bungee.api.chat.TextComponent.fromLegacy("bar"));
+            p.sendActionBar(net.md_5.bungee.api.chat.TextComponent.fromLegacyText("bar"));
             server.tick(1);
             tp.awaitPacket(Clientbound.SOUND, x -> true);
             tp.awaitPacket(Clientbound.BLOCK_UPDATE, x -> true);
@@ -74,7 +67,6 @@ class BukkitPlayerPacketSendersTest {
             server.tick(1);
             var cc = tp.awaitPacket(Clientbound.CUSTOM_CHAT_COMPLETIONS, x -> x.get("action").equals("SET"));
             assertEquals(java.util.List.of("gamma"), cc.get("entries"));
-            assertFalse(p.isTransferred());
         }
     }
 }

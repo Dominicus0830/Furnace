@@ -18,6 +18,7 @@ import org.bukkit.craftbukkit.profile.CraftProfileProperty;
 import org.bukkit.profile.PlayerTextures;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.entity.ProfileData;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.ProfileValue;
 
@@ -45,9 +46,14 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     }
 
     public CraftPlayerProfile(UUID id, String name) {
-        if (name != null && name.length() > 16) throw new IllegalArgumentException("Name cannot be longer than 16 characters");
+        requireIdOrName(id, name);
         this.id = id;
         this.name = name;
+    }
+
+    /** authlib GameProfile 생성자의 확인: UUID 가 없으면 이름이 있어야 한다. */
+    private static void requireIdOrName(UUID id, String name) {
+        if (id == null && (name == null || name.isBlank())) throw new IllegalArgumentException("Name and ID cannot both be blank");
     }
 
     /** Paper: 그 authlib 프로필을 비춘다 — 속성을 바꾸면 그 프로필이 바뀐다. UUID·이름을 바꾸면 Paper 처럼 새 프로필로 떨어진다. */
@@ -72,7 +78,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
             return it.next();
         }
 
-        private static ProfileProperty api(com.mojang.authlib.properties.Property p) { return new ProfileProperty(p.name(), p.value(), p.signature()); }
+        private static ProfileProperty api(com.mojang.authlib.properties.Property p) { return new ProfileProperty(p.getName(), p.getValue(), p.getSignature()); }
 
         @Override
         public ProfileProperty get(int index) { return api(at(index)); }
@@ -88,7 +94,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         @Override
         public ProfileProperty remove(int index) {
             var p = at(index);
-            map.get(p.name()).remove(p);
+            map.get(p.getName()).remove(p);
             return api(p);
         }
     }
@@ -124,6 +130,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Override
     @Deprecated(forRemoval = true)
     public UUID setId(UUID uuid) {
+        requireIdOrName(uuid, name);
         UUID previous = id;
         properties = new ArrayList<>(properties);   // 비추던 프로필에서 떨어진다(Paper 는 새 프로필을 만들어 속성을 옮긴다)
         id = uuid;
@@ -136,8 +143,8 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Override
     @Deprecated(forRemoval = true)
     public String setName(String name) {
-        if (name != null && name.length() > 16) throw new IllegalArgumentException("Name cannot be longer than 16 characters");
-        String previous = this.name == null ? "" : this.name;   // Paper 는 이전 프로필의 이름(비어 있으면 "")을 돌려준다
+        requireIdOrName(id, name);
+        String previous = this.name;
         this.name = name;
         properties = new ArrayList<>(properties);
         return previous;
@@ -157,7 +164,6 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Override
     public void setProperty(ProfileProperty property) {
         properties.removeIf(p -> p.getName().equals(property.getName()));
-        if (properties.size() >= 16) throw new IllegalArgumentException("Cannot add more than 16 properties to a profile");
         properties.add(property);
     }
 
@@ -219,8 +225,8 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Override
     public boolean completeFromCache(boolean lookupUUID, boolean onlineMode) {
         Furnace server = Compat.furnace();
-        String currentName = name == null ? "" : name;
-        if (id == null && !currentName.isEmpty()) {
+        String currentName = name;
+        if (id == null) {
             ProfileData found;
             if (onlineMode) {
                 found = lookupUUID ? server.fetchProfileByName(currentName).join().orElse(null) : cachedOnly(server, currentName);   // 캐시에 없으면 인증 서버에 묻는다(막힐 수 있다)
@@ -234,10 +240,10 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
                 name = found.name();
             }
         }
-        if ((currentName().isEmpty() || !hasTextures()) && id != null) {
+        if ((name == null || !hasTextures()) && id != null) {
             ProfileData found = server.profileById(id).orElse(null);
             if (found != null) {
-                if (currentName().isEmpty()) {
+                if (name == null) {
                     mergeInto(found.properties());
                     name = found.name();
                 } else {
@@ -253,8 +259,6 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         var cached = server.offlinePlayerCached(name);
         return cached == null || cached.name() == null ? null : new ProfileData(cached.uniqueId(), cached.name());
     }
-
-    private String currentName() { return name == null ? "" : name; }
 
     /** 찾은 프로필로 바꾸되 이 프로필이 가진 속성이 같은 이름의 것을 이긴다(Paper: 옛 값이 더 새롭다고 본다). */
     private void mergeInto(List<org.domi.furnace.api.entity.ProfileProperty> foundProperties) {
@@ -277,18 +281,24 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
      */
     @Override
     public boolean complete(boolean textures, boolean onlineMode) {
-        if (isComplete() && (!textures || hasTextures())) return true;   // 이미 다 있으면 묻지 않는다
         boolean completeFromCache = completeFromCache(true, onlineMode);
         if (onlineMode && (!completeFromCache || (textures && !hasTextures()))) {
             if (id != null) {
                 // 세션 서버가 준 속성이 이 프로필의 속성을 통째로 바꾼다(이름·UUID 는 그대로)
-                Compat.furnace().fetchProfile(id).join().ifPresent(found -> {
+                var found = CompatInternals.get().sessionFillProfile(data(), true);
+                if (found != null) {
                     properties.clear();
                     for (var p : found.properties()) properties.add(new ProfileProperty(p.name(), p.value(), p.signature()));
-                });
+                }
             }
+            if (isComplete()) CompatInternals.get().profileCacheAdd(data());
         }
         return isComplete() && (!onlineMode || !textures || hasTextures());
+    }
+
+    private ProfileData data() {
+        return new ProfileData(id, name == null ? "" : name,
+                properties.stream().map(p -> new org.domi.furnace.api.entity.ProfileProperty(p.getName(), p.getValue(), p.getSignature())).toList());
     }
 
     // ------------------------------------------------------------------ 복사·같음·직렬화
@@ -296,7 +306,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Override
     public CraftPlayerProfile clone() {
         CraftPlayerProfile clone = new CraftPlayerProfile(id, name);
-        clone.properties.addAll(properties);
+        clone.setProperties(propertySet);   // Paper: 같은 이름의 속성은 마지막 것만 남는다
         return clone;
     }
 
@@ -338,17 +348,14 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         }
     }
 
+    /** authlib 4 GameProfile 의 같음: UUID 와 이름만 본다(속성은 보지 않는다). */
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        CraftPlayerProfile that = (CraftPlayerProfile) o;
-        return Objects.equals(id, that.id) && Objects.equals(name, that.name)
-                && properties.size() == that.properties.size() && new java.util.HashSet<>(properties).equals(new java.util.HashSet<>(that.properties));
+        return this == o || o instanceof CraftPlayerProfile that && Objects.equals(id, that.id) && Objects.equals(name, that.name);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(id, name, new java.util.HashSet<>(properties)); }
+    public int hashCode() { return 31 * Objects.hashCode(id) + Objects.hashCode(name); }
 
     @Override
     public String toString() {

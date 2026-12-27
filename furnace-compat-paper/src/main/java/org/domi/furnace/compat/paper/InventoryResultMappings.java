@@ -43,7 +43,6 @@ final class InventoryResultMappings {
         registerMove();
         registerHopperSearch();
         registerPickup();
-        registerCrafter();
     }
 
     // ------------------------------------------------------------------ 제작
@@ -67,14 +66,6 @@ final class InventoryResultMappings {
                 });
     }
 
-    // Paper CrafterCraftEvent: 결과는 바꿀 수 있고 취소하면 만들지 않는다. 조합법을 Bukkit 것으로 못 바꾸면 건너뛴다
-    private static void registerCrafter() {
-        EventBridge.reg(org.domi.furnace.api.event.block.CrafterCraftEvent.class, org.bukkit.event.block.CrafterCraftEvent.class,
-                f -> bukkitRecipe(f.recipeKey()) instanceof org.bukkit.inventory.CraftingRecipe recipe
-                        ? new org.bukkit.event.block.CrafterCraftEvent(Compat.block(f.world(), f.pos()), recipe, CompatItems.copyOf(f.result())) : null,
-                (f, b) -> { if (!furnace(b.getResult()).equals(f.result())) f.setResult(furnace(b.getResult())); },
-                (f, b) -> { if (!furnace(b.getResult()).equals(f.result())) b.setResult(CompatItems.copyOf(f.result())); });
-    }
 
     // ------------------------------------------------------------------ 모루
 
@@ -100,14 +91,13 @@ final class InventoryResultMappings {
                 }, (f, b) -> {
                     if (!furnace(b.getResult()).equals(f.result())) b.setResult(bukkitOrNull(f.result()));
                 });
-        // Paper: PrepareAnvilEvent 는 PrepareInventoryResultEvent 의 처리기 목록을 쓴다. 결과는 이벤트 값, 비용은 AnvilView 값
+        // Paper: PrepareAnvilEvent 는 PrepareInventoryResultEvent 의 처리기 목록을 쓴다. 결과는 이벤트 값, 비용은 모루 인벤토리 값
         EventBridge.reg(org.domi.furnace.api.event.inventory.PrepareAnvilEvent.class, org.bukkit.event.inventory.PrepareInventoryResultEvent.class,
                 f -> {
                     var st = new EventInventories.AnvilState(f.renameText(), f.repairCost(), f.maximumRepairCost());
                     org.bukkit.craftbukkit.inventory.CraftInventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), null,
                             new CompatInventories.Extras(null, false, null, st, null));
-                    if (!(view instanceof org.bukkit.craftbukkit.inventory.view.CraftAnvilView av)) return null;
-                    return new org.bukkit.event.inventory.PrepareAnvilEvent(av, bukkitOrNull(f.result()));
+                    return new org.bukkit.event.inventory.PrepareAnvilEvent(view, bukkitOrNull(f.result()));
                 },
                 (f, b) -> {
                     ItemStack r = furnace(b.getResult());
@@ -170,8 +160,7 @@ final class InventoryResultMappings {
                     for (int i = 0; i < 3 && i < f.offers().size(); i++) offers[i] = bukkitOffer(f.offers().get(i));
                     org.bukkit.craftbukkit.inventory.CraftInventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), null,
                             new CompatInventories.Extras(null, false, null, null, offers));
-                    if (!(view instanceof org.bukkit.craftbukkit.inventory.view.CraftEnchantmentView ev)) return null;
-                    return new org.bukkit.event.enchantment.PrepareItemEnchantEvent(Compat.player(f.player()), ev, block(f.player(), f.table()),
+                    return new org.bukkit.event.enchantment.PrepareItemEnchantEvent(Compat.player(f.player()), view, block(f.player(), f.table()),
                             CompatItems.copyOf(f.item()), offers, f.bookshelves());
                 },
                 (f, b) -> {   // 바뀐 칸만 되쓴다 — 단서 없이 비용만 있던 Furnace 제안(Bukkit 에서 null)을 건드리지 않게
@@ -327,11 +316,9 @@ final class InventoryResultMappings {
         EventBridge.reg(org.domi.furnace.api.event.inventory.BrewingStartEvent.class, org.bukkit.event.block.BrewingStartEvent.class,
                 f -> new org.bukkit.event.block.BrewingStartEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.source()), f.brewingTime()),
                 (f, b) -> {
-                    if (b.getBrewingTime() != f.brewingTime()) f.setBrewingTime(b.getBrewingTime());
-                    if (b.getRecipeBrewTime() != f.recipeBrewTime()) f.setRecipeBrewTime(b.getRecipeBrewTime());
+                    if (b.getTotalBrewTime() != f.brewingTime()) f.setBrewingTime(b.getTotalBrewTime());
                 }, (f, b) -> {
-                    if (b.getBrewingTime() != f.brewingTime()) b.setBrewingTime(f.brewingTime());
-                    if (b.getRecipeBrewTime() != f.recipeBrewTime()) b.setRecipeBrewTime(f.recipeBrewTime());
+                    if (b.getTotalBrewTime() != f.brewingTime()) b.setTotalBrewTime(f.brewingTime());
                 });
     }
 
@@ -350,10 +337,8 @@ final class InventoryResultMappings {
             case "brewing_stand" -> InventoryType.BREWING;
             case "dispenser" -> InventoryType.DISPENSER;
             case "dropper" -> InventoryType.DROPPER;
-            case "crafter" -> InventoryType.CRAFTER;
             case "chiseled_bookshelf" -> InventoryType.CHISELED_BOOKSHELF;
             case "jukebox" -> InventoryType.JUKEBOX;
-            case "decorated_pot" -> InventoryType.DECORATED_POT;
             case "composter" -> InventoryType.COMPOSTER;
             case "lectern" -> InventoryType.LECTERN;
             default -> InventoryType.CHEST;   // 상자·덫 상자·큰 상자·상자 수레 등

@@ -21,9 +21,9 @@ public final class NmsLinkedLootableData extends PaperLootableInventoryData impl
     private final BooleanSupplier bound;
     private final BiFunction<String, OnLootable, Object> edit;
 
-    /** @param bound 지금 서버 용기에 묶였는가(월드에 있는가) @param edit 서버 조작 하나(what = 오류 문구용 이름) */
-    public NmsLinkedLootableData(BooleanSupplier bound, BiFunction<String, OnLootable, Object> edit) {
-        super();
+    /** @param lootable 표·씨앗·월드를 답하는 용기 @param bound 지금 서버 용기에 묶였는가(월드에 있는가) @param edit 서버 조작 하나(what = 오류 문구용 이름) */
+    public NmsLinkedLootableData(PaperLootableInventory lootable, BooleanSupplier bound, BiFunction<String, OnLootable, Object> edit) {
+        super(lootable);
         this.bound = bound;
         this.edit = edit;
     }

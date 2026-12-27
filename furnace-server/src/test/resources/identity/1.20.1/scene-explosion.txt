@@ -1,0 +1,22 @@
+# 결과 동일 금 파일 — scene-explosion. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+explosion tick 0 blocks e5f01b737e1ae6ca
+explosion tick 0 entities 316206ce59314182
+explosion tick 0 random 2f8b4735bb560e8e
+explosion tick 0 tnt-blocks=100 entities=28
+explosion tick 30 blocks 5815e1b07f9ade77
+explosion tick 30 entities ddfd4b9024f25364
+explosion tick 30 random 9e0b42f4351408e5
+explosion tick 30 tnt-blocks=47 entities=79
+explosion tick 60 blocks 36b831c45f6fdd42
+explosion tick 60 entities a69e74015a3daa45
+explosion tick 60 random de11ddbf7c81ce7c
+explosion tick 60 tnt-blocks=0 entities=20
+explosion tick 90 blocks 0ed16e96d68f47eb
+explosion tick 90 entities b969aa06d406bc52
+explosion tick 90 random d9b646f80d05671e
+explosion tick 90 tnt-blocks=0 entities=4
+explosion tick 120 blocks d40bb59b2e0e0f28
+explosion tick 120 entities 2f8108ada86f7936
+explosion tick 120 random 575f4fe9e6e1c8cf
+explosion tick 120 tnt-blocks=0 entities=4
+TOTAL bb41abe37b3194a4 lines=20

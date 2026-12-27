@@ -20,7 +20,7 @@ public final class NmsEntityContainer extends SimpleContainer {
     public NmsEntityContainer(Mob owner, int size) {
         super(size);
         this.owner = owner;
-        this.link = new NmsContainerSync(owner::furnaceContainerCall, this::linked, super::getItems);
+        this.link = new NmsContainerSync(owner::furnaceContainerCall, this::linked, () -> (net.minecraft.core.NonNullList<ItemStack>) super.getContents());
     }
 
     private boolean linked() { return owner != null && owner.furnaceHandleOrNull() != null; }
@@ -49,5 +49,4 @@ public final class NmsEntityContainer extends SimpleContainer {
 
     @Override public List<ItemStack> getContents() { return sync("SimpleContainer#getContents", () -> super.getContents()); }
 
-    @Override public net.minecraft.core.NonNullList<ItemStack> getItems() { return sync("SimpleContainer#getItems", () -> super.getItems()); }
 }

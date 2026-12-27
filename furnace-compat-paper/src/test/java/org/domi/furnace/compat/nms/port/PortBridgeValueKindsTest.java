@@ -198,9 +198,9 @@ class PortBridgeValueKindsTest {
     /** 아이템 인자(K3): 동물 먹이 판정이 서버 직접 호출과 같다(먹이 태그). 아이템 반환은 새 스택, NBT 인자(K2)는 읽어 적용. */
     @Test
     void itemAndNbtLinesMatchTheServer() {
-        String[][] foods = {{"COW", "minecraft:wheat"}, {"PIG", "minecraft:carrot"}, {"CHICKEN", "minecraft:wheat_seeds"}, {"SHEEP", "minecraft:wheat"},
-                {"WOLF", "minecraft:beef"}, {"CAT", "minecraft:cod"}, {"RABBIT", "minecraft:dandelion"}, {"TURTLE", "minecraft:seagrass"}, {"FOX", "minecraft:sweet_berries"},
-                {"BEE", "minecraft:poppy"}, {"FROG", "minecraft:slime_ball"}, {"CAMEL", "minecraft:cactus"}, {"ARMADILLO", "minecraft:spider_eye"},
+        String[][] foods = {{"PIG", "minecraft:carrot"}, {"CHICKEN", "minecraft:wheat_seeds"}, {"WOLF", "minecraft:beef"},
+                {"CAT", "minecraft:cod"}, {"RABBIT", "minecraft:dandelion"}, {"TURTLE", "minecraft:seagrass"}, {"FOX", "minecraft:sweet_berries"},
+                {"BEE", "minecraft:poppy"}, {"FROG", "minecraft:slime_ball"}, {"CAMEL", "minecraft:cactus"},
                 {"OCELOT", "minecraft:salmon"}, {"PANDA", "minecraft:bamboo"}};
         for (String[] f : foods) {
             EntityType<?> type = (EntityType<?>) readStatic(EntityType.class, f[0]);
@@ -241,10 +241,8 @@ class PortBridgeValueKindsTest {
 
     static boolean isFood(Entity e, Object stack) {
         return switch (e.getClass().getSimpleName()) {
-            case "Cow" -> EntityCorePorts.Cow$isFood(e, stack);
             case "Pig" -> EntityCorePorts.Pig$isFood(e, stack);
             case "Chicken" -> EntityCorePorts.Chicken$isFood(e, stack);
-            case "Sheep" -> EntityCorePorts.Sheep$isFood(e, stack);
             case "Wolf" -> EntityCorePorts.Wolf$isFood(e, stack);
             case "Cat" -> EntityCorePorts.Cat$isFood(e, stack);
             case "Rabbit" -> EntityCorePorts.Rabbit$isFood(e, stack);
@@ -253,7 +251,6 @@ class PortBridgeValueKindsTest {
             case "Bee" -> EntityCorePorts.Bee$isFood(e, stack);
             case "Frog" -> EntityCorePorts.Frog$isFood(e, stack);
             case "Camel" -> EntityCorePorts.Camel$isFood(e, stack);
-            case "Armadillo" -> EntityCorePorts.Armadillo$isFood(e, stack);
             case "Ocelot" -> EntityCorePorts.Ocelot$isFood(e, stack);
             case "Panda" -> EntityCorePorts.Panda$isFood(e, stack);
             default -> throw new AssertionError(e.getClass().getName());

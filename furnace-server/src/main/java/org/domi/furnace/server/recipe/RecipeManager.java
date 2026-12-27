@@ -1,4 +1,4 @@
-// 레시피 매니저(바닐라 RecipeManager) — 데이터 팩 recipe/ 를 읽는다. 순서는 바닐라와 같다:
+// 레시피 매니저(바닐라 RecipeManager) — 데이터 팩 recipes/ 를 읽는다. 순서는 바닐라와 같다:
 // 파일 id 순(TreeMap)으로 HashMap 에 넣은 뒤 그 HashMap 순서 그대로(ResourceId.hashCode = 바닐라 ResourceLocation.hashCode).
 // update_recipes 본문은 읽을 때 한 번 만들어 둔다(1,290개 ≈ 108KB 를 접속마다 다시 만들지 않는다).
 package org.domi.furnace.server.recipe;
@@ -27,24 +27,6 @@ import org.slf4j.LoggerFactory;
 public final class RecipeManager {
 
     private static final Logger log = LoggerFactory.getLogger("Furnace");
-
-    /** 바닐라 RECIPE_SERIALIZER 레지스트리 순서. */
-    static final List<String> SERIALIZERS = List.of(
-        "minecraft:crafting_shaped", "minecraft:crafting_shapeless", "minecraft:crafting_special_armordye",
-        "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning", "minecraft:crafting_special_mapextending",
-        "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
-        "minecraft:crafting_special_firework_star_fade", "minecraft:crafting_special_tippedarrow",
-        "minecraft:crafting_special_bannerduplicate", "minecraft:crafting_special_shielddecoration",
-        "minecraft:crafting_special_shulkerboxcoloring", "minecraft:crafting_special_suspiciousstew",
-        "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
-        "minecraft:campfire_cooking", "minecraft:stonecutting", "minecraft:smithing_transform", "minecraft:smithing_trim",
-        "minecraft:crafting_decorated_pot");
-
-    public static int serializerIndex(String type) {
-        int i = SERIALIZERS.indexOf(type);
-        if (i < 0) throw new IllegalArgumentException("Unknown recipe serializer " + type);
-        return i;
-    }
 
     /** 직렬화기 → 레시피 타입(바닐라 RecipeType). */
     static String recipeType(String serializer) {
@@ -94,8 +76,9 @@ public final class RecipeManager {
             Types.writeVarInt(buf, byName.size());
             for (var group : byType.values()) {
                 for (var e : group) {
+                    // 바닐라 1.20.1 toNetwork: 직렬화기 이름, 레시피 id, 본문
+                    Types.writeString(buf, e.getValue().type());
                     Types.writeString(buf, e.getKey().toString());
-                    Types.writeVarInt(buf, ctx.serializerId(e.getValue().type()));
                     e.getValue().encode(buf, ctx);
                 }
             }
@@ -166,8 +149,8 @@ public final class RecipeManager {
     public static RecipeManager load(ResourceManager rm, RecipeContext ctx) {
         // 바닐라 SimpleJsonResourceReloadListener.scanDirectory → HashMap(파일 id 순으로 put)
         Map<ResourceId, JsonObject> prepared = new HashMap<>();
-        String prefix = "recipe/";
-        for (var e : rm.listResources("recipe", id -> id.path().endsWith(".json")).entrySet()) {
+        String prefix = "recipes/";
+        for (var e : rm.listResources("recipes", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             try (InputStream in = e.getValue().open().get()) {
@@ -240,6 +223,15 @@ public final class RecipeManager {
         return null;
     }
 
+    /** 바닐라 RecipeManager.CachedCheck: 지난 레시피가 아직 맞으면 그것, 아니면 맵 순서의 첫 일치. */
+    public CookingEntry findCooking(String type, org.domi.furnace.server.entity.ItemStack input, ResourceId last) {
+        if (input.isEmpty()) return null;
+        if (last != null && state.byName.get(last) instanceof Recipe.Cooking r && r.type().equals(type) && r.ingredient().test(input, ctx)) {
+            return new CookingEntry(last, r);
+        }
+        return findCooking(type, input);
+    }
+
     public List<SmithingEntry> smithingRecipes() { return state.smithing; }
 
     public Recipe.TrimData trims() { return trims; }
@@ -298,13 +290,13 @@ public final class RecipeManager {
         return (block ? "block." : "item.") + item.namespace() + "." + item.path().replace('/', '.');
     }
 
-    /** 바닐라 getRemainingItemsFor(CRAFTING, input): 일치하는 레시피의 남는 아이템, 없으면 입력 그대로. */
-    public List<org.domi.furnace.server.entity.ItemStack> remainingItems(CraftingInput input) {
-        CraftingEntry e = findCrafting(input, null);
+    /** 바닐라 getRemainingItemsFor(CRAFTING, input): 일치하는 레시피(last 가 아직 맞으면 그것)의 남는 아이템, 없으면 입력 그대로. */
+    public List<org.domi.furnace.server.entity.ItemStack> remainingItems(CraftingInput input, CraftingEntry last) {
+        CraftingEntry e = findCrafting(input, last);
         if (e != null) return e.recipe().remainingItems(input, ctx);
         return new ArrayList<>(input.items());
     }
 
-    /** update_recipes 본문(레시피 수 + 각 id·직렬화기·내용). */
+    /** update_recipes 본문(레시피 수 + 각 직렬화기·id·내용). */
     public byte[] networkBody() { return state.networkBody; }
 }

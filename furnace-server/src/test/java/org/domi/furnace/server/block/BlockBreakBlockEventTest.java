@@ -19,7 +19,7 @@ class BlockBreakBlockEventTest {
         Pos seenSource;
         final List<ItemStack> popped = new ArrayList<>();
         @Override public List<ItemStack> lootDrops(String table, int state, Pos pos, BlockActor entity, ItemStack tool, Float radius,
-                                                   java.util.Map<String, Object> be) {
+                                                   org.domi.furnace.server.net.io.nbt.NbtCompound be) {
             return List.of(new ItemStack(1, 1));
         }
         @Override public void popResource(Pos pos, ItemStack stack) { popped.add(stack); }

@@ -5,13 +5,10 @@ import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import java.net.InetAddress;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Properties;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.CodecException;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.net.protocol.ConnectionState;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +32,7 @@ class ConnectionLimitsTest {
         assertEquals(ConnectionLimits.HARD_FRAME_MAX, d.of(ConnectionState.PLAY).maxFrameBytes());
         assertEquals(30, d.of(ConnectionState.LOGIN).timeoutSeconds(), "바닐라 slow_login 30초");
         assertEquals(0, d.of(ConnectionState.HANDSHAKE).timeoutSeconds());
-        assertEquals(0, d.of(ConnectionState.CONFIGURATION).timeoutSeconds());
+        assertEquals(0, d.of(ConnectionState.STATUS).timeoutSeconds());
         assertEquals(30, d.readTimeoutSeconds(), "바닐라 ReadTimeoutHandler(30)");
         assertEquals(256, d.chatLength());
         assertEquals(256, d.commandLength());
@@ -49,21 +46,20 @@ class ConnectionLimitsTest {
 
     @Test
     void defaultFrameLimits_coverLargestVanillaPackets() {
-        // 로그인: 질의 응답 페이로드 1 MiB + id·질의 번호. 구성: custom_payload(채널 32767자 × 3B + 페이로드 32767).
+        // 로그인: 질의 응답 페이로드 1 MiB + id·질의 번호.
         assertTrue(ConnectionLimits.DEFAULT.of(ConnectionState.LOGIN).maxFrameBytes() >= 1 + 5 + 1_048_576);
-        assertTrue(ConnectionLimits.DEFAULT.of(ConnectionState.CONFIGURATION).maxFrameBytes() >= 1 + 3 + 32767 * 3 + 32767);
     }
 
     @Test
     void parsesPerStateKeys() {
         ConnectionLimits l = ConnectionLimits.fromProperties(props(
                 "connection.login.packets-per-second", "5", "connection.login.packets-burst", "8",
-                "connection.configuration.max-frame-bytes", "4096", "connection.configuration.timeout-seconds", "20",
+                "connection.status.max-frame-bytes", "4096", "connection.status.timeout-seconds", "20",
                 "connection.handshake.timeout-seconds", "7", "connection.play.packets-per-second", "0",
                 "connection.read-timeout-seconds", "10"), m -> fail(m));
         assertEquals(new ConnectionLimits.StateLimits(5, 8, ConnectionLimits.LOGIN_FRAME_DEFAULT, 30), l.of(ConnectionState.LOGIN));
-        assertEquals(4096, l.of(ConnectionState.CONFIGURATION).maxFrameBytes());
-        assertEquals(20, l.of(ConnectionState.CONFIGURATION).timeoutSeconds());
+        assertEquals(4096, l.of(ConnectionState.STATUS).maxFrameBytes());
+        assertEquals(20, l.of(ConnectionState.STATUS).timeoutSeconds());
         assertEquals(7, l.of(ConnectionState.HANDSHAKE).timeoutSeconds());
         assertEquals(0, l.of(ConnectionState.PLAY).packetsPerSecond(), "0 = 제한 없음");
         assertEquals(10, l.readTimeoutSeconds());
@@ -94,7 +90,8 @@ class ConnectionLimitsTest {
     void knownKeysListEveryParsedKey() {
         var keys = ConnectionLimits.knownKeys();
         assertTrue(keys.contains("connection.login.packets-per-second"));
-        assertTrue(keys.contains("connection.configuration.timeout-seconds"));
+        assertTrue(keys.contains("connection.status.timeout-seconds"));
+        assertTrue(keys.stream().noneMatch(k -> k.startsWith("connection.configuration.")), "이 판에는 설정 단계가 없다");
         assertFalse(keys.contains("connection.play.timeout-seconds"), "플레이 단계에는 시간 제한 키가 없다");
         assertTrue(keys.contains("proxy-protocol.trusted"));
         assertTrue(keys.contains("limits.item.lore-line"));
@@ -151,9 +148,7 @@ class ConnectionLimitsTest {
 
     // ------------------------------------------------------------------ 아이템 글자 수 상한
 
-    private static ItemStack stack(Map<String, Object> comps) {
-        return new ItemStack(1, 1, ComponentPatch.ofNormalized(comps));
-    }
+    private static ItemStack stack(String tag) { return new ItemStack(1, 1, org.domi.furnace.server.item.TagItems.tag(tag)); }
 
     private static ConnectionLimits itemLimits(String... kv) {
         return ConnectionLimits.fromProperties(props(kv), m -> {});
@@ -161,24 +156,14 @@ class ConnectionLimitsTest {
 
     @Test
     void itemValidation_offByDefault() {
-        Map<String, Object> c = new LinkedHashMap<>();
-        c.put("minecraft:custom_name", "\"" + "x".repeat(100_000) + "\"");
-        ItemValidation.check(stack(c), ConnectionLimits.DEFAULT);   // 던지지 않는다
+        ItemValidation.check(stack("{display:{Name:'" + "x".repeat(100_000) + "'}}"), ConnectionLimits.DEFAULT);   // 던지지 않는다
     }
 
     @Test
     void itemValidation_namesAndLore() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "10", "limits.item.item-name", "20", "limits.item.lore-line", "5");
-        Map<String, Object> ok = new LinkedHashMap<>();
-        ok.put("minecraft:custom_name", "\"0123456\"");   // 10자
-        ok.put("minecraft:item_name", "x".repeat(20));
-        ok.put("minecraft:lore", List.of("abcde", "ab"));
-        ItemValidation.check(stack(ok), l);
-
-        for (var bad : List.of(
-                Map.<String, Object>of("minecraft:custom_name", "x".repeat(11)),
-                Map.<String, Object>of("minecraft:item_name", "x".repeat(21)),
-                Map.<String, Object>of("minecraft:lore", List.of("ok", "toolong")))) {
+        ItemValidation.check(stack("{display:{Name:'0123456789',LocName:'" + "x".repeat(20) + "',Lore:['abcde','ab']}}"), l);
+        for (String bad : List.of("{display:{Name:'" + "x".repeat(11) + "'}}", "{display:{LocName:'" + "x".repeat(21) + "'}}", "{display:{Lore:['ok','toolong']}}")) {
             CodecException e = assertThrows(CodecException.class, () -> ItemValidation.check(stack(bad), l));
             assertTrue(e.getMessage().startsWith("item-validation"), e.getMessage());
         }
@@ -187,56 +172,43 @@ class ConnectionLimitsTest {
     @Test
     void itemValidation_books() {
         ConnectionLimits l = itemLimits("limits.item.book-page", "8", "limits.item.book-author", "4");
-        Map<String, Object> written = new LinkedHashMap<>();
-        written.put("title", Map.of("raw", "t"));
-        written.put("author", "abcd");
-        written.put("pages", List.of(Map.of("raw", "12345678")));
-        ItemValidation.check(stack(Map.of("minecraft:written_book_content", written)), l);
-
-        Map<String, Object> longPage = new LinkedHashMap<>(written);
-        longPage.put("pages", List.of(Map.of("raw", "ok"), Map.of("raw", "123456789")));
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(Map.of("minecraft:written_book_content", longPage)), l));
-
-        Map<String, Object> longAuthor = new LinkedHashMap<>(written);
-        longAuthor.put("author", "abcde");
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(Map.of("minecraft:written_book_content", longAuthor)), l));
-
-        Map<String, Object> writable = Map.of("pages", List.of(Map.of("raw", "123456789")));
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(Map.of("minecraft:writable_book_content", writable)), l));
+        ItemValidation.check(stack("{title:'t',author:'abcd',pages:['12345678']}"), l);
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{title:'t',author:'abcd',pages:['ok','123456789']}"), l));
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{title:'t',author:'abcde',pages:['12345678']}"), l));
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{pages:['ok'],filtered_pages:{'0':'123456789'}}"), l), "걸러진 쪽도 본다");
     }
 
     @Test
     void itemValidation_looksInsideContainers() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "5");
-        Map<String, Object> inner = Map.of("id", "minecraft:stick", "count", 1,
-                "components", Map.of("minecraft:custom_name", "x".repeat(6)));
-        Map<String, Object> outer = Map.of("minecraft:container", List.of(Map.of("slot", 0, "item", inner)));
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(outer), l), "상자 안에 숨긴 긴 이름도 막는다");
+        assertThrows(CodecException.class, () -> ItemValidation.check(
+                stack("{BlockEntityTag:{Items:[{Slot:0b,id:'minecraft:stick',Count:1b,tag:{display:{Name:'xxxxxx'}}}]}}"), l), "상자 안에 숨긴 긴 이름도 막는다");
+        assertThrows(CodecException.class, () -> ItemValidation.check(
+                stack("{Items:[{id:'minecraft:stick',Count:1b,tag:{display:{Name:'xxxxxx'}}}]}"), l), "꾸러미 안도 본다");
     }
 
     @Test
     void itemValidation_rejectsAbsurdNesting() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "5");
-        Map<String, Object> v = Map.of("minecraft:custom_name", "x");
-        for (int i = 0; i < 40; i++) v = Map.of("minecraft:container", List.of(Map.of("item", Map.of("components", v))));
-        Map<String, Object> deep = v;
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(deep), l));
+        String v = "{display:{Name:'x'}}";
+        for (int i = 0; i < 40; i++) v = "{Items:[{tag:" + v + "}]}";
+        ItemStack deep = stack(v);
+        assertThrows(CodecException.class, () -> ItemValidation.check(deep, l));
     }
 
-    /** 깨진 텍스트 컴포넌트(잘린 JSON, 잘못된 UUID 의 show_entity hover)는 CodecException 으로 거부되거나 안전하게 받아들여질 뿐, 다른 예외로 번지지 않는다. */
+    /** 읽을 수 없는 이름(잘린 JSON, 잘못된 UUID 의 show_entity hover)도 바닐라처럼 아이템은 받고, 이름을 쓸 때 다른 예외로 번지지 않는다. */
     @Test
-    void malformedTextComponents_neverEscapeAsOtherExceptions() {
+    void malformedNames_neverEscapeAsExceptions() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         for (String bad : List.of("{\"text\":", "{\"text\":\"a\",\"extra\":[[[[1]]]]}",
                 "{\"text\":\"a\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":\"not-a-uuid\"}}}",
                 "{\"translate\":5}")) {
-            try {
-                ComponentPatch.of(Map.of("minecraft:custom_name", bad));
-            } catch (CodecException ok) {
-                // 거부 — 디코드 실패와 같이 연결이 끊기는 경로
-            }
+            io.netty.buffer.ByteBuf b = io.netty.buffer.Unpooled.buffer();
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, org.domi.furnace.server.item.ItemTools.withCustomName(new ItemStack(1, 1), bad));
+            ItemStack read = org.domi.furnace.server.item.ItemStackCodecs.readStack(b);
+            assertFalse(read.isEmpty(), bad);
+            org.domi.furnace.server.item.ItemNames.hoverName(read);   // 던지지 않는다
         }
-        assertThrows(CodecException.class, () -> ComponentPatch.of(Map.of("minecraft:custom_name", "{\"text\":")), "잘린 JSON 은 거부");
     }
 }

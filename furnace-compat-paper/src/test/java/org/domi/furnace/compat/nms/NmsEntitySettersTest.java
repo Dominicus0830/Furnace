@@ -175,12 +175,12 @@ class NmsEntitySettersTest {
         }
     }
 
-    /** EntityType 상수: 바닐라 130개(종류 표 129 + PLAYER), 형식 인자는 표의 클래스, byString 과 같은 객체. */
+    /** EntityType 상수: 바닐라 124개(종류 표 123 + PLAYER), 형식 인자는 표의 클래스, byString 과 같은 객체. */
     @Test
     void entityTypeConstantsMatchTheKindTable() throws Exception {
         int rows = 0;
         try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
-                java.nio.file.Files.newInputStream(java.nio.file.Path.of("src/shimspec/kind-classes-1.21.1.txt")), java.nio.charset.StandardCharsets.UTF_8))) {
+                java.nio.file.Files.newInputStream(java.nio.file.Path.of("src/shimspec/kind-classes-1.20.1.txt")), java.nio.charset.StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 if (!line.startsWith("E ")) continue;
                 String[] p = line.split(" ");
@@ -193,23 +193,22 @@ class NmsEntitySettersTest {
                 rows++;
             }
         }
-        assertEquals(129, rows);
+        assertEquals(123, rows);
         long constants = java.util.Arrays.stream(EntityType.class.getFields())
                 .filter(f -> Modifier.isStatic(f.getModifiers()) && f.getType() == EntityType.class).count();
-        assertEquals(130, constants, "바닐라 1.21.1 EntityType 상수 수(PLAYER 포함)");
+        assertEquals(124, constants, "바닐라 1.20.1 EntityType 상수 수(PLAYER 포함)");
     }
 
-    /** 장비 칸: Paper 1.21.1 정적 초기화의 값(종류·번호·필터 번호·이름)과 byName. */
+    /** 장비 칸: Paper 1.20.1 정적 초기화의 값(종류·번호·필터 번호·이름)과 byName. */
     @Test
     void equipmentSlotsCarryVanillaValues() {
         Object[][] want = {   // 칸, 종류, 번호, 필터 번호, 이름, 갑옷
             {net.minecraft.world.entity.EquipmentSlot.MAINHAND, "HAND", 0, 0, "mainhand", false},
             {net.minecraft.world.entity.EquipmentSlot.OFFHAND, "HAND", 1, 5, "offhand", false},
-            {net.minecraft.world.entity.EquipmentSlot.FEET, "HUMANOID_ARMOR", 0, 1, "feet", true},
-            {net.minecraft.world.entity.EquipmentSlot.LEGS, "HUMANOID_ARMOR", 1, 2, "legs", true},
-            {net.minecraft.world.entity.EquipmentSlot.CHEST, "HUMANOID_ARMOR", 2, 3, "chest", true},
-            {net.minecraft.world.entity.EquipmentSlot.HEAD, "HUMANOID_ARMOR", 3, 4, "head", true},
-            {net.minecraft.world.entity.EquipmentSlot.BODY, "ANIMAL_ARMOR", 0, 6, "body", true},
+            {net.minecraft.world.entity.EquipmentSlot.FEET, "ARMOR", 0, 1, "feet", true},
+            {net.minecraft.world.entity.EquipmentSlot.LEGS, "ARMOR", 1, 2, "legs", true},
+            {net.minecraft.world.entity.EquipmentSlot.CHEST, "ARMOR", 2, 3, "chest", true},
+            {net.minecraft.world.entity.EquipmentSlot.HEAD, "ARMOR", 3, 4, "head", true},
         };
         assertEquals(want.length, net.minecraft.world.entity.EquipmentSlot.values().length);
         for (Object[] w : want) {
@@ -219,7 +218,6 @@ class NmsEntitySettersTest {
             assertEquals((int) w[2] + 10, s.getIndex(10), s.name());
             assertEquals(w[3], s.getFilterFlag(), s.name());
             assertEquals(w[4], s.getName());
-            assertEquals(w[4], s.getSerializedName());
             assertEquals(w[5], s.isArmor(), s.name());
             assertSame(s, net.minecraft.world.entity.EquipmentSlot.byName((String) w[4]));
         }
@@ -231,12 +229,12 @@ class NmsEntitySettersTest {
     @Test
     void vanillaConstructorsMakeEntitiesNotInAWorldYet() throws Exception {
         int made = 0;
-        try (var in = java.nio.file.Files.lines(java.nio.file.Path.of("src/shimspec/kind-classes-1.21.1.txt"))) {
+        try (var in = java.nio.file.Files.lines(java.nio.file.Path.of("src/shimspec/kind-classes-1.20.1.txt"))) {
             for (String line : (Iterable<String>) in.filter(l -> l.startsWith("E "))::iterator) {
                 Class<?> c = Class.forName(line.split(" ")[2]);
                 var k = c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);
                 assertTrue(Modifier.isPublic(k.getModifiers()), c.getName());
-                // 129개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
+                // 123개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
                 var type = (EntityType<?>) EntityType.class.getField(
                         line.split(" ")[1].substring("minecraft:".length()).toUpperCase(java.util.Locale.ROOT)).get(null);
                 var e = (Entity) k.newInstance(type, level);
@@ -244,7 +242,7 @@ class NmsEntitySettersTest {
                 made++;
             }
         }
-        assertEquals(129, made);
+        assertEquals(123, made);
         var shulker = new net.minecraft.world.entity.monster.Shulker(EntityType.SHULKER, level);
         assertSame(EntityType.SHULKER, shulker.getType());
         var text = new net.minecraft.world.entity.Display.TextDisplay(EntityType.TEXT_DISPLAY, level);

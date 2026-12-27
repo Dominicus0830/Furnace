@@ -1,12 +1,11 @@
-// 바닐라 ScoreHolderArgument(minecraft:score_holder): 선택자(@…), "*"(이미 점수가 있는 모든 주인), UUID(엔티티), 이름.
-// 엔티티 선택자·UUID 는 region 이 엔티티를 나눠 가져 해석이 나중에 끝날 수 있다 — 결과는 CompletableFuture 로 돌려준다.
+// 바닐라 ScoreHolderArgument(minecraft:score_holder): 선택자(@…), "*"(이미 점수가 있는 모든 주인), 이름(글자 그대로).
+// 엔티티 선택자는 region 이 엔티티를 나눠 가져 해석이 나중에 끝날 수 있다 — 결과는 CompletableFuture 로 돌려준다.
 package org.domi.furnace.server.command.arguments;
 
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import org.domi.furnace.api.text.Text;
@@ -69,17 +68,10 @@ public final class ScoreHolderArgument implements ArgumentType<ScoreHolderArgume
     }
 
     @Override
-    public Result parse(StringReader r) throws CommandSyntaxException { return parse(r, true); }
-
-    @Override
-    public <S> Result parse(StringReader r, S source) throws CommandSyntaxException {
-        return parse(r, !(source instanceof CommandSource cs) || cs.hasPermission(2));
-    }
-
-    private Result parse(StringReader r, boolean allowSelectors) throws CommandSyntaxException {
+    public Result parse(StringReader r) throws CommandSyntaxException {
         if (r.canRead() && r.peek() == '@') {
-            EntitySelector selector = new EntitySelectorParser(r, allowSelectors).parse();
-            if (!multiple && selector.getMaxResults() > 1) throw EntityArgument.ERROR_NOT_SINGLE_ENTITY.createWithContext(r);
+            EntitySelector selector = new EntitySelectorParser(r, true).parse();
+            if (!multiple && selector.getMaxResults() > 1) throw EntityArgument.ERROR_NOT_SINGLE_ENTITY.create();
             return (source, wc) -> selectorNames(source, selector);
         }
         int start = r.getCursor();
@@ -92,23 +84,9 @@ public final class ScoreHolderArgument implements ArgumentType<ScoreHolderArgume
                 return CompletableFuture.completedFuture(all);
             };
         }
+        // 바닐라 1.20.1: 선택자가 아니면 글자 그대로가 이름이다(UUID·접속자 이름을 따로 풀지 않는다)
         List<ScoreHolder> plain = List.of(ScoreHolder.forNameOnly(s));
-        if (s.startsWith("#")) return (source, wc) -> CompletableFuture.completedFuture(plain);
-        UUID uuid;
-        try {
-            uuid = UUID.fromString(s);
-        } catch (IllegalArgumentException e) {
-            uuid = null;
-        }
-        if (uuid != null) {
-            // 바닐라: 모든 레벨에서 그 UUID 의 엔티티(여럿이면 모두), 없으면 이름 그대로
-            EntitySelector bySelector = new EntitySelectorParser(new StringReader(s), true).parse();
-            return (source, wc) -> selectorNamesOrEmpty(source, bySelector).thenApply(l -> l.isEmpty() ? plain : l);
-        }
-        return (source, wc) -> {
-            Player p = source.getServer().playerByName(s);
-            return CompletableFuture.completedFuture(p != null ? List.of(ScoreHolder.of(p)) : plain);
-        };
+        return (source, wc) -> CompletableFuture.completedFuture(plain);
     }
 
     private static CompletableFuture<Collection<ScoreHolder>> selectorNamesOrEmpty(CommandSource source, EntitySelector selector) throws CommandSyntaxException {

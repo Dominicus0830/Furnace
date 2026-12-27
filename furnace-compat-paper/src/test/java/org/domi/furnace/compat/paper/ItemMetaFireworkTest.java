@@ -9,7 +9,6 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Firework;
 import org.bukkit.inventory.ItemStack;
@@ -18,7 +17,7 @@ import org.bukkit.inventory.meta.FireworkMeta;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** FireworkMeta·FireworkEffectMeta 와 Firework#getFireworkMeta/setFireworkMeta. 원문 기준은 Paper 1.21.1 CraftMetaFirework·CraftMetaCharge. */
+/** FireworkMeta·FireworkEffectMeta 와 Firework#getFireworkMeta/setFireworkMeta. 원문 기준은 Paper 1.20.1 CraftMetaFirework·CraftMetaCharge. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ItemMetaFireworkTest {
 
@@ -41,7 +40,7 @@ class ItemMetaFireworkTest {
     void rocketMetaRoundTrips() {
         ItemStack item = new ItemStack(Material.FIREWORK_ROCKET);
         FireworkMeta m = (FireworkMeta) item.getItemMeta();
-        assertFalse(m.hasPower());
+        assertFalse(m.getPower() != 0);
         assertFalse(m.hasEffects());
         assertEquals(0, m.getPower());
         m.setPower(3);
@@ -56,10 +55,10 @@ class ItemMetaFireworkTest {
         back.removeEffect(0);
         back.clearEffects();
         assertFalse(back.hasEffects());
-        assertTrue(back.hasPower());
+        assertTrue(back.getPower() != 0);
         assertThrows(IndexOutOfBoundsException.class, () -> back.removeEffect(0));
         assertThrows(IllegalArgumentException.class, () -> back.setPower(-1));
-        assertThrows(IllegalArgumentException.class, () -> back.setPower(256));
+        assertThrows(IllegalArgumentException.class, () -> back.setPower(128));
         assertThrows(IllegalArgumentException.class, () -> back.addEffect(null));
     }
 
@@ -101,7 +100,7 @@ class ItemMetaFireworkTest {
         var loc = tp.player().location();
         var at = new org.domi.furnace.api.world.BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
         org.bukkit.World w = p.getWorld();
-        Firework fw = (Firework) server.onRegion(at, () -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK_ROCKET));
+        Firework fw = (Firework) server.onRegion(at, () -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK));
         server.onRegion(at, () -> {
             FireworkMeta m = fw.getFireworkMeta();
             m.setPower(4);

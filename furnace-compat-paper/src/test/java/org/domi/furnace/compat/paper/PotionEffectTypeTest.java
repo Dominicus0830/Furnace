@@ -7,7 +7,6 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.potion.PotionEffectTypeCategory;
 import org.domi.furnace.server.effect.MobEffect;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,9 +26,8 @@ class PotionEffectTypeTest {
         for (MobEffect m : MobEffect.all()) {
             PotionEffectType t = PotionEffectType.getByKey(NamespacedKey.fromString(m.name()));
             assertNotNull(t, m.name());
-            assertEquals(m.registryId() + 1, t.getId(), m.name());
+            assertEquals(m.registryId(), t.getId(), m.name());
             assertSame(t, PotionEffectType.getById(t.getId()));
-            assertEquals(m.category().name(), t.getCategory().name(), m.name());
             // 즉시 효과: 바닐라 InstantenousMobEffect 하위(즉시 회복·피해·포화). 서버 MobEffect.isInstantaneous 는 포화를 빼므로 따로 본다
             if (!m.name().equals("minecraft:saturation")) assertEquals(m.isInstantaneous(), t.isInstant(), m.name());
         }
@@ -38,12 +36,11 @@ class PotionEffectTypeTest {
 
     @Test
     void lookupsAndNamesMatchPaper() {
-        assertSame(PotionEffectType.INVISIBILITY, PotionEffectType.getByName("invisibility"));
-        assertSame(PotionEffectType.SLOWNESS, PotionEffectType.getByName("slowness"));
-        assertEquals("SLOW", PotionEffectType.SLOWNESS.getName(), "옛 이름");
+        assertEquals(PotionEffectType.INVISIBILITY, PotionEffectType.getByName("invisibility"), "1.20.1 상수는 감싼 객체라 같은 값이지 같은 객체는 아니다");
+        assertEquals(PotionEffectType.SLOW, PotionEffectType.getByName("slow"), "1.20.1 이름은 SLOW");
+        assertEquals("SLOW", PotionEffectType.SLOW.getName(), "옛 이름");
         assertEquals("INVISIBILITY", PotionEffectType.INVISIBILITY.getName());
-        assertEquals("CraftPotionEffectType[minecraft:invisibility]", PotionEffectType.INVISIBILITY.toString());
-        assertEquals(PotionEffectTypeCategory.BENEFICIAL, PotionEffectType.INVISIBILITY.getCategory());
+        assertEquals("PotionEffectType[14, INVISIBILITY]", PotionEffectType.INVISIBILITY.toString());
         assertEquals(14, PotionEffectType.INVISIBILITY.getId());
     }
 
@@ -61,12 +58,12 @@ class PotionEffectTypeTest {
         assertTrue(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 0).isInfinite());
 
         Map<String, Object> m = five.serialize();
-        assertEquals("minecraft:invisibility", m.get("effect"));
+        assertEquals(14, m.get("effect"), "1.20.1 은 번호로 저장한다");
         assertEquals(Integer.MAX_VALUE, m.get("duration"));
         assertEquals(false, m.get("has-particles"));
         assertEquals(five, new PotionEffect(m));
         assertEquals(five.hashCode(), new PotionEffect(m).hashCode());
         assertNotEquals(five, five.withAmplifier(1));
-        assertEquals(1, PotionEffectType.INSTANT_HEALTH.createEffect(200, 0).getDuration(), "즉시 효과는 길이 1");
+        assertEquals(1, PotionEffectType.HEAL.createEffect(200, 0).getDuration(), "즉시 효과는 길이 1");
     }
 }

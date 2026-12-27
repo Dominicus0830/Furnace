@@ -28,7 +28,7 @@ class A12BrushLootTriggerTest extends BrushingTest {
 
     @Test
     void playerBrushFiresContainerLootTrigger(@TempDir Path dir) throws Exception {
-        Path adv = dir.resolve("pack/data/test/advancement");
+        Path adv = dir.resolve("pack/data/test/advancements");
         Files.createDirectories(adv);
         Files.writeString(adv.resolve("salvage.json"), "{\"criteria\":{\"c\":{\"trigger\":\"minecraft:player_generates_container_loot\","
                 + "\"conditions\":{\"loot_table\":\"minecraft:archaeology/desert_pyramid\"}}},\"requirements\":[[\"c\"]],\"rewards\":{\"experience\":3}}");

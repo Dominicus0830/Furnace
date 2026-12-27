@@ -75,12 +75,7 @@ public interface FireworkMeta extends ItemMeta {
      */
     boolean hasEffects();
 
-    /**
-     * Get whether this firework has power set by component.
-     *
-     * @return true if it has power set, false if there are no power set
-     */
-    boolean hasPower();
+
 
     /**
      * Gets the approximate height the firework will fly.

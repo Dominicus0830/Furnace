@@ -5,12 +5,14 @@
 //   번호를 기억해 두고(pendingRaidId) 틱마다 다시 찾는다. 바닐라는 차원 전체 습격이 처음부터 메모리에 있다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.effect.MobEffect;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.spawn.SpawnReason;
 import org.domi.furnace.server.item.ItemTools;
@@ -102,15 +104,9 @@ public abstract class Raider extends Monster {
         return super.hurtBody(source, amount);
     }
 
-    /** Raider.isCaptain: 머리에 불길한 깃발을 쓴 순찰 지도자. */
-    public boolean isCaptain() {
-        ItemStack s = getItemBySlot(EquipmentSlot.HEAD);
-        return !s.isEmpty() && matches(s, leaderBanner()) && isPatrolLeader();
-    }
-
-    /** ItemStack.matches: 수량·아이템·구성 요소가 같다. */
+    /** ItemStack.matches: 수량·아이템·태그가 같다. */
     static boolean matches(ItemStack a, ItemStack b) {
-        return a.count() == b.count() && a.sameItemSameComponents(b);
+        return a.count() == b.count() && a.sameItemSameTags(b);
     }
 
     /**
@@ -159,26 +155,22 @@ public abstract class Raider extends Monster {
         super.finalizeSpawn(r, difficulty);
     }
 
-    /**
-     * Raid.getLeaderBannerInstance: 불길한 깃발(흰 깃발 + 무늬 8겹, 추가 툴팁 숨김, 이름 block.minecraft.ominous_banner 금색).
-     * 바닐라 1.21.1(coi.a, 바이트코드 대조): 구성 요소는 banner_patterns·hide_additional_tooltip·item_name 셋뿐이고,
-     * 이름은 번역 키에 금색(GOLD) 스타일을 입힌 것이다. 희귀도 구성 요소는 없다(깃발은 기본 common).
-     */
+    /** Raid.getLeaderBannerInstance: 불길한 깃발(흰 깃발 + 무늬 8겹, 추가 툴팁 숨김, 금색 이름). */
     public static ItemStack leaderBanner() {
         ItemStack s = stackOf("minecraft:white_banner");
         if (s.isEmpty()) return s;
-        String[][] layers = {{"rhombus", "cyan"}, {"stripe_bottom", "light_gray"}, {"stripe_center", "gray"}, {"border", "light_gray"},
-            {"stripe_middle", "black"}, {"half_horizontal", "light_gray"}, {"circle", "light_gray"}, {"border", "black"}};
-        List<Object> list = new java.util.ArrayList<>();
-        for (String[] l : layers) {
-            Map<String, Object> m = new java.util.LinkedHashMap<>();
-            m.put("pattern", "minecraft:" + l[0]);
-            m.put("color", l[1]);
-            list.add(m);
+        Object[][] layers = {{"mr", 9}, {"bs", 8}, {"cs", 7}, {"bo", 8}, {"ms", 15}, {"hh", 8}, {"mc", 8}, {"bo", 15}};
+        NbtList list = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+        for (Object[] l : layers) {
+            NbtCompound c = new NbtCompound();
+            c.putString("Pattern", (String) l[0]);
+            c.putInt("Color", (Integer) l[1]);
+            list.add(c);
         }
-        s = ItemTools.with(s, "minecraft:banner_patterns", list);
-        s = ItemTools.with(s, "minecraft:hide_additional_tooltip", Map.of());
-        return ItemTools.with(s, "minecraft:item_name", "{\"translate\":\"block.minecraft.ominous_banner\",\"color\":\"gold\"}");
+        NbtCompound data = new NbtCompound();
+        data.putList("Patterns", list);
+        s = ItemTools.withBlockEntityTag(s, "minecraft:banner", data).edit(t -> t.putInt("HideFlags", t.getInt("HideFlags") | 32));
+        return ItemTools.withCustomName(s, "{\"color\":\"gold\",\"translate\":\"block.minecraft.ominous_banner\"}");
     }
 
     /** PatrollingMonster.canBeLeader(약탈수·마녀는 거짓으로 덮어쓴다). */
@@ -233,7 +225,23 @@ public abstract class Raider extends Monster {
             if (damageSourceEntity() instanceof Player killer) raid.addHeroOfTheVillage(killer);
             raid.removeFromRaid(this, false);
         }
+        if (isPatrolLeader() && raid == null && level().raids().getRaidAt(blockPosition()) == null) giveBadOmen();
         super.die(source);
+    }
+
+    /** Raider.die: 습격 밖에서 깃발을 쓴 순찰 대장을 죽인 플레이어(길들인 늑대가 죽였으면 주인)에게 나쁜 징조를 한 단계 올려 준다(최대 V). */
+    private void giveBadOmen() {
+        var killer = damageSourceEntity();
+        Player p = killer instanceof Player k ? k : killer instanceof Wolf w && w.isTame() ? w.getOwner() : null;
+        ItemStack head = getItemBySlot(EquipmentSlot.HEAD);
+        if (p == null || head.isEmpty() || !matches(head, leaderBanner())) return;
+        var old = p.vitals().getEffect(MobEffect.BAD_OMEN);
+        int amplifier = old == null ? 0 : Math.max(0, Math.min(old.amplifier() + 1, 4));
+        if (old != null) p.vitals().removeEffectNoUpdate(MobEffect.BAD_OMEN);
+        if (!level().gameRule("disableRaids")) {
+            p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(MobEffect.BAD_OMEN, 120000, amplifier, false, false, true),
+                    org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.PATROL_CAPTAIN);
+        }
     }
 
     public boolean isCelebrating() { return (Boolean) entityData.get(DATA_IS_CELEBRATING); }
@@ -250,7 +258,11 @@ public abstract class Raider extends Monster {
 
     public boolean isPatrolLeader() { return patrolLeader; }
 
-    public void setPatrolLeader(boolean v) { patrolLeader = v; }
+    /** PatrollingMonster.setPatrolLeader: 대장으로 세우든 내리든 순찰 중이 된다. */
+    public void setPatrolLeader(boolean v) {
+        patrolLeader = v;
+        patrolling = true;
+    }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
@@ -259,8 +271,13 @@ public abstract class Raider extends Monster {
         tag.putBoolean("CanJoinRaid", canJoinRaid);
         if (currentRaid != null) tag.putInt("RaidId", currentRaid.id());
         else if (pendingRaidId >= 0) tag.putInt("RaidId", pendingRaidId);
-        // 1.20.5+ NbtUtils.writeBlockPos: 정수 배열 [x, y, z], 키 patrol_target
-        if (patrolTarget != null) tag.putIntArray("patrol_target", new int[] {patrolTarget.x(), patrolTarget.y(), patrolTarget.z()});
+        if (patrolTarget != null) {   // NbtUtils.writeBlockPos: {X, Y, Z}
+            NbtCompound t = new NbtCompound();
+            t.putInt("X", patrolTarget.x());
+            t.putInt("Y", patrolTarget.y());
+            t.putInt("Z", patrolTarget.z());
+            tag.put("PatrolTarget", t);
+        }
         tag.putBoolean("PatrolLeader", patrolLeader);
         tag.putBoolean("Patrolling", patrolling);
     }
@@ -270,7 +287,7 @@ public abstract class Raider extends Monster {
         super.readAdditionalSaveData(tag);
         wave = tag.getIntOr0("Wave");
         canJoinRaid = tag.getBoolean("CanJoinRaid");
-        patrolTarget = tag.tags().get("patrol_target") instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : null;
+        if (tag.contains("PatrolTarget")) patrolTarget = tag.tags().get("PatrolTarget") instanceof NbtCompound t ? new Pos(t.getInt("X"), t.getInt("Y"), t.getInt("Z")) : new Pos(0, 0, 0);
         patrolLeader = tag.getBoolean("PatrolLeader");
         patrolling = tag.getBoolean("Patrolling");
         // Raider.readAdditionalSaveData: RaidId(int) 가 있으면 그 습격에 다시 들어간다(지도자면 파도 대장으로)
@@ -368,7 +385,7 @@ public abstract class Raider extends Monster {
         @Override
         public boolean canUse() {
             boolean cooling = mob.level().gameTime() < cooldownUntil;
-            return mob.isPatrolling() && mob.getTarget() == null && !mob.hasControllingPassenger() && mob.hasPatrolTarget() && !cooling;
+            return mob.isPatrolling() && mob.getTarget() == null && !mob.isVehicle() && mob.hasPatrolTarget() && !cooling;
         }
 
         @Override
@@ -398,7 +415,7 @@ public abstract class Raider extends Monster {
             vz = rz * 0.4 + vz;
             double ux = vx - mob.x(), uy = vy - mob.y(), uz = vz - mob.z();
             double len = Math.sqrt(ux * ux + uy * uy + uz * uz);
-            if (len < 1.0E-5F) { ux = 0; uz = 0; } else { ux /= len; uz /= len; }
+            if (len < 1.0E-4) { ux = 0; uz = 0; } else { ux /= len; uz /= len; }
             int bx = (int) Math.floor(ux * 10.0 + mob.x()), bz = (int) Math.floor(uz * 10.0 + mob.z());
             int by = mob.level().getMotionBlockingNoLeavesHeight(bx, bz);
             if (!nav.moveTo(bx, by, bz, leader ? leaderSpeedModifier : speedModifier)) {
@@ -428,9 +445,6 @@ public abstract class Raider extends Monster {
     /** Raider.requiresCustomPersistence: 습격 소속이면 사라지지 않는다. */
     @Override
     protected boolean requiresCustomPersistence() { return super.requiresCustomPersistence() || hasRaidRef(); }
-
-    /** Raider.hasRaid: 습격에 속했거나(보류 번호 포함) 지금 서 있는 칸이 어느 습격 구역 안이다(전리품 조건 raider.has_raid). */
-    public boolean hasRaid() { return hasRaidRef() || level().raids().getRaidAt(blockPosition()) != null; }
 
     /** getCurrentRaid() != null(보류 중인 번호 포함). */
     private boolean hasRaidRef() { return currentRaid != null || pendingRaidId >= 0; }
@@ -488,7 +502,7 @@ public abstract class Raider extends Monster {
 
         @Override
         public boolean canUse() {
-            return mob.getTarget() == null && !mob.hasControllingPassenger() && mob.hasActiveRaid() && !mob.getCurrentRaid().isOver()
+            return mob.getTarget() == null && !mob.isVehicle() && mob.hasActiveRaid() && !mob.getCurrentRaid().isOver()
                     && !mob.level().isVillage(mob.blockPosition());
         }
 
@@ -551,7 +565,7 @@ public abstract class Raider extends Monster {
 
         @Override
         public void tick() {
-            if (!mob.isSilent() && mob.random().nextInt(adjustedTickDelay(100)) == 0) mob.makeSound(mob.getCelebrateSound());
+            if (!mob.isSilent() && mob.random().nextInt(adjustedTickDelay(100)) == 0) mob.playSound(mob.getCelebrateSound(), mob.getSoundVolume(), mob.getVoicePitch());
             if (!mob.isPassenger() && mob.random().nextInt(adjustedTickDelay(50)) == 0) mob.getJumpControl().jump();
             super.tick();
         }
@@ -637,4 +651,7 @@ public abstract class Raider extends Monster {
             if (visited.size() > 2) visited.remove(0);
         }
     }
+
+    @Override
+    public double getMyRidingOffset() { return -0.45; }
 }

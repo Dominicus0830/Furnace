@@ -10,4 +10,10 @@ public class CraftDispenser extends org.bukkit.craftbukkit.block.CraftLootable i
         var block = getBlock();
         return block.getType() == org.bukkit.Material.DISPENSER ? new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(block) : null;
     }
+
+    @Override
+    public boolean dispense() {
+        if (getBlock().getType() != org.bukkit.Material.DISPENSER) return false;
+        return org.domi.furnace.compat.CompatInternals.get().chunks().dispenseNow(((org.bukkit.craftbukkit.CraftWorld) getWorld()).furnaceHandle(), getX(), getY(), getZ());
+    }
 }

@@ -44,10 +44,10 @@ public final class NmsRecipesUsed extends Object2IntOpenHashMap<ResourceLocation
         if (be == null) return m;   // 상위 생성자
         m.defaultReturnValue(defRetValue);
         if (NmsBlockEntityState.inWorld(be)) {
-            ((Map<String, Integer>) NmsBlockEntityFields.named(be, KEY)).forEach((k, v) -> m.put(ResourceLocation.parse(k), (int) v));
+            ((Map<String, Integer>) NmsBlockEntityFields.named(be, KEY)).forEach((k, v) -> m.put(new ResourceLocation(k), (int) v));
         } else {
             NbtCompound used = be.furnaceDetachedSave().getCompound(TAG);
-            for (String k : used.keys()) m.put(ResourceLocation.parse(k), used.getInt(k));
+            for (String k : used.keys()) m.put(new ResourceLocation(k), used.getInt(k));
         }
         return m;
     }
@@ -95,8 +95,6 @@ public final class NmsRecipesUsed extends Object2IntOpenHashMap<ResourceLocation
 
     /** 바닐라 clone 처럼 따로 노는 사본. */
     @Override public Object2IntOpenHashMap<ResourceLocation> clone() { return now(); }
-
-    @Override public void ensureCapacity(int capacity) {}
 
     @Override public boolean trim() { return true; }
 

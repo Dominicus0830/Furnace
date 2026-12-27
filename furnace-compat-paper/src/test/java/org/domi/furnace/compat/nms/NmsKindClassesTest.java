@@ -67,7 +67,7 @@ class NmsKindClassesTest {
 
     private static List<String[]> table(char kind) throws Exception {
         List<String[]> out = new ArrayList<>();
-        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.21.1.txt"), StandardCharsets.UTF_8)) {
+        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.20.1.txt"), StandardCharsets.UTF_8)) {
             if (l.isBlank() || l.startsWith("#")) continue;
             String[] w = l.split(" ");
             if (w[0].charAt(0) == kind) out.add(w);
@@ -156,8 +156,8 @@ class NmsKindClassesTest {
     @Test
     void blockItemsPlaceTheirVanillaBlock() throws Exception {
         int n = 0;
-        try (var in = NmsKindClassesTest.class.getClassLoader().getResourceAsStream("items/itemblocks_1.21.1.txt")) {
-            assertNotNull(in, "items/itemblocks_1.21.1.txt");
+        try (var in = NmsKindClassesTest.class.getClassLoader().getResourceAsStream("items/itemblocks_1.20.1.txt")) {
+            assertNotNull(in, "items/itemblocks_1.20.1.txt");
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String l; (l = r.readLine()) != null; ) {
                 if (!l.startsWith("I ")) continue;

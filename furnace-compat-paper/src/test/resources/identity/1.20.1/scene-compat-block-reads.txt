@@ -1,0 +1,19 @@
+# 결과 동일 금 파일 — scene-compat-block-reads. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+states 24135
+states 0-2047 31050aee08925070
+states 2048-4095 44e516ae4443c6de
+states 4096-6143 8c1a61b78f3892ad
+states 6144-8191 cc86f7e082db0141
+states 8192-10239 1892407b6b34de00
+states 10240-12287 13fca650f2377f35
+states 12288-14335 bde29f5d6956473f
+states 14336-16383 0b343aaa4cee4885
+states 16384-18431 58f2afc519ab4a97
+states 18432-20479 74675bbbd00b3c85
+states 20480-22527 2267dcf03eb5b3ba
+states 22528-24134 e0be20a533ce7ced
+read 20651 placed-mismatch 3484 d6566950b88e8a09
+state-classes [CraftBanner, CraftBarrel, CraftBeacon, CraftBed, CraftBeehive, CraftBell, CraftBlastFurnace, CraftBlockState, CraftBrewingStand, CraftBrushableBlock, CraftCalibratedSculkSensor, CraftCampfire, CraftChest, CraftChiseledBookshelf, CraftCommandBlock, CraftComparator, CraftConduit, CraftCreatureSpawner, CraftDaylightDetector, CraftDecoratedPot, CraftDispenser, CraftDropper, CraftEnchantingTable, CraftEndGateway, CraftEndPortal, CraftEnderChest, CraftFurnaceFurnace, CraftHangingSign, CraftHopper, CraftJigsaw, CraftJukebox, CraftLectern, CraftMovingPiston, CraftSculkCatalyst, CraftSculkSensor, CraftSculkShrieker, CraftShulkerBox, CraftSign, CraftSkull, CraftSmoker, CraftStructureBlock]
+unreadable 0
+materials 996
+TOTAL bc7506720e97b05b lines=17

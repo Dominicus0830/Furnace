@@ -17,7 +17,7 @@ public class Pufferfish extends AbstractFish {
     public static final int DATA_PUFF_STATE = EntityDataIds.Pufferfish_PUFF_STATE;
     private static final Predicate<Targetable> SCARY_MOB = t -> {
         if (t instanceof Player p && p.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE) return false;   // 바닐라 player.isCreative()(관전자는 조건 첫 검사가 뺀다)
-        return !(t instanceof Entity e) || !e.type().is("minecraft:not_scary_for_pufferfish");
+        return !(t instanceof WaterAnimal || t instanceof Guardian || t instanceof Turtle);   // 아홀로틀이거나 MobType 이 WATER 가 아닌 것
     };
     static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forNonCombat().ignoreInvisibilityTesting().ignoreLineOfSight().selector(SCARY_MOB);
 
@@ -26,7 +26,7 @@ public class Pufferfish extends AbstractFish {
 
     public Pufferfish(ChunkLevel level, int id) {
         super(EntityType.PUFFERFISH, level, id);
-        refreshPuffDimensions();
+        refreshDimensions();
     }
 
     @Override
@@ -44,7 +44,7 @@ public class Pufferfish extends AbstractFish {
     /** Pufferfish.onSyncedDataUpdated: 부푼 정도 칸이 바뀌면 refreshDimensions. */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_PUFF_STATE) refreshPuffDimensions();
+        if (index == DATA_PUFF_STATE) refreshDimensions();
         super.onSyncedDataUpdated(index);
     }
 
@@ -56,11 +56,8 @@ public class Pufferfish extends AbstractFish {
         };
     }
 
-    /** getDefaultDimensions: 기본 크기(0.7×0.7, 눈 0.455)를 부푼 정도로 줄인다. */
-    private void refreshPuffDimensions() {
-        float s = getScale(getPuffState());
-        setDimensions(EntityType.PUFFERFISH.width() * s, EntityType.PUFFERFISH.height() * s, EntityType.PUFFERFISH.eyeHeight() * s);
-    }
+    @Override
+    public EntityDimensions getDimensions(int pose) { return super.getDimensions(pose).scale(getScale(getPuffState())); }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
@@ -133,7 +130,7 @@ public class Pufferfish extends AbstractFish {
         int state = getPuffState();
         if (state > 0 && p.hurtByMob(new Damage("mob_attack", false, false, false), 1 + state, this)) {
             if (!isSilent()) p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.PUFFER_FISH_STING, 0.0F));
-            p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, 60 * state, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, 60 * state, 0), this, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
     }
 

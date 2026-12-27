@@ -9,6 +9,8 @@ const mineflayer = require(require.resolve('mineflayer', { paths: [process.env.B
 const Vec3 = require(require.resolve('vec3', { paths: [process.env.BOT_MODULES || __dirname] }))
 const { diffRuns } = require('./diff')
 
+// 이 가지의 마인크래프트 판(봇 접속 기본값)
+const MC = /^mc\.version=(.+)$/m.exec(fs.readFileSync(path.join(__dirname, '../../gradle/minecraft.properties'), 'utf8'))[1].trim()
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 function parseArgs (argv) {
@@ -191,7 +193,7 @@ function snapshot (bot) {
   return state
 }
 
-async function connect (server, name, record, version = '1.21.1') {
+async function connect (server, name, record, version = MC) {
   const bot = mineflayer.createBot({ host: '127.0.0.1', port: server.port, username: name, version, plugins: { resource_pack: false }, hideErrors: true })
   bot.on('message', (msg, position) => { if (position !== 'game_info') record.push('chat', msg.toMotd()) })
   bot._client.on('action_bar', p => record.push('actionbar', text(p.text, bot)))

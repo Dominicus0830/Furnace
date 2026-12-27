@@ -76,7 +76,10 @@ class NmsEntityDataTest {
     static Object[] itemsById(SynchedEntityData d) throws ReflectiveOperationException {
         Field f = SynchedEntityData.class.getDeclaredField("itemsById");
         f.setAccessible(true);
-        return (Object[]) f.get(d);
+        var m = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) f.get(d);
+        Object[] a = new Object[m.keySet().intStream().max().orElse(-1) + 1];
+        m.int2ObjectEntrySet().forEach(e -> a[e.getIntKey()] = e.getValue());
+        return a;
     }
 
     static Object field(Object o, String name) throws ReflectiveOperationException {
@@ -96,8 +99,8 @@ class NmsEntityDataTest {
         assertEquals(layout.length, items.length);
         for (int i = 0; i < items.length; i++) {
             var acc = (EntityDataAccessor<?>) field(items[i], "accessor");
-            assertEquals(i, acc.id());
-            assertEquals(layout[i].name(), EntityDataBridge.name(acc.serializer()), "칸 " + i);
+            assertEquals(i, acc.getId());
+            assertEquals(layout[i].name(), EntityDataBridge.name(acc.getSerializer()), "칸 " + i);
         }
         assertEquals(300, (int) d.get(new EntityDataAccessor<>(1, EntityDataSerializers.INT)), "공기 칸");
         assertEquals(20.0F, (float) d.get(new EntityDataAccessor<>(9, EntityDataSerializers.FLOAT)), "체력 칸(생성자가 최대 체력으로)");
@@ -138,7 +141,7 @@ class NmsEntityDataTest {
             var s = serverEntity(e);
             assertEquals("B", on(() -> s.getCustomName().plainText()));
             assertTrue(on(s::isCustomNameVisible));
-            assertEquals(0.5F, (float) on(s::bbWidth), "작은 갑옷 거치대 — 서버 칸 훅이 크기를 바꿨다");
+            assertEquals(0.25F, (float) on(s::bbWidth), "작은 갑옷 거치대 — 서버 칸 훅이 크기를 바꿨다");
             assertThrows(UnsupportedNmsCall.class, () -> d.set(CUSTOM_NAME_VISIBLE, false), "넣은 뒤 남은 칸 객체에 쓰면 서버에 닿지 않으므로 막는다");
             assertTrue(e.getEntityData() instanceof org.domi.furnace.compat.nms.NmsWorldEntityData, "넣은 뒤 getEntityData 는 월드 엔티티 보기(설계 D5)");
         } finally {
@@ -168,7 +171,7 @@ class NmsEntityDataTest {
             assertTrue(on(s::isCustomNameVisible));
             assertTrue(d.get(CUSTOM_NAME_VISIBLE));
             d.set(STAND_FLAGS, (byte) 0x01);
-            assertEquals(0.5F, (float) on(s::bbWidth), "서버 칸 훅(작은 갑옷 거치대 크기)을 지났다");
+            assertEquals(0.25F, (float) on(s::bbWidth), "서버 칸 훅(작은 갑옷 거치대 크기)을 지났다");
             server.tick(2);
             int id = e.getId();
             tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.SET_ENTITY_DATA, p -> p.entityId() == id
@@ -257,10 +260,7 @@ class NmsEntityDataTest {
         Entity cloud = EntityType.AREA_EFFECT_CLOUD.create(level);
         SynchedEntityData d = cloud.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.particles.ParticleOptions>(org.domi.furnace.server.entity.AreaEffectCloud.DATA_PARTICLE, EntityDataSerializers.PARTICLE);
-        var first = assertInstanceOf(net.minecraft.core.particles.ColorParticleOption.class, d.get(slot));
-        assertSame(net.minecraft.core.particles.ParticleTypes.ENTITY_EFFECT, first.getType());
-        assertEquals(1.0f, first.getAlpha());
-        assertEquals(1.0f, first.getRed());
+        assertSame(net.minecraft.core.particles.ParticleTypes.ENTITY_EFFECT, d.get(slot), "1.20.1: 색은 다른 칸, 처음 값은 색 없는 entity_effect");
         d.set(slot, new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.25f, 0.5f, 1f), 2f));
         var dust = assertInstanceOf(net.minecraft.core.particles.DustParticleOptions.class, d.get(slot));
         assertEquals(new org.joml.Vector3f(0.25f, 0.5f, 1f), dust.getColor());
@@ -271,41 +271,27 @@ class NmsEntityDataTest {
         assertTrue(cloud.isInvisible());
     }
 
-    /** 늑대 무늬 칸(D4-3): 처음 값 pale 이 데이터 팩 레지스트리 손잡이로 보이고, 칸 쓰기가 서버 재생을 지난다. */
-    @Test
-    void wolfVariantSlotIsARegistryHolder() {
-        Entity wolf = EntityType.WOLF.create(level);
-        SynchedEntityData d = wolf.getEntityData();
-        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
-        var wolves = org.domi.furnace.compat.nms.NmsVariants.wolves();
-        assertSame(wolves.getHolder(net.minecraft.resources.ResourceLocation.parse("minecraft:pale")).orElseThrow(), d.get(slot));
-        var woods = wolves.getHolder(net.minecraft.resources.ResourceLocation.parse("minecraft:woods")).orElseThrow();
-        d.set(slot, woods);
-        assertSame(woods, d.get(slot));
-        assertEquals("minecraft:textures/entity/wolf/wolf_woods.png", d.get(slot).value().wildTexture().toString());
-    }
-
-    /** 고양이 무늬 칸(D4): 바닐라 생성자의 처음 값(검정 — 고양이 정의 값)이 레지스트리 손잡이로 보이고, 칸 쓰기가 서버 재생을 지난다. */
+    /** 고양이 무늬 칸(D4): 바닐라 생성자의 처음 값(검정 — 고양이 정의 값)이 레지스트리 값으로 보이고, 칸 쓰기가 서버 재생을 지난다. */
     @Test
     void catVariantSlotIsARegistryHolder() {
         Entity cat = EntityType.CAT.create(level);
         SynchedEntityData d = cat.getEntityData();
-        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
-        assertSame(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getHolder(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), d.get(slot));
-        var jellie = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
+        var slot = new EntityDataAccessor<net.minecraft.world.entity.animal.CatVariant>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
+        assertSame(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.BLACK), d.get(slot));
+        var jellie = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
         d.set(slot, jellie);
         assertSame(jellie, d.get(slot));
-        assertEquals("minecraft:textures/entity/cat/jellie.png", d.get(slot).value().texture().toString());
+        assertEquals("minecraft:textures/entity/cat/jellie.png", d.get(slot).texture().toString());
     }
 
     /** T-263 관용구(D3): 칸 읽기·쓰기·깃발이 shim 칸 객체와 같은 값을 보고, 쓰기가 서버 재생을 지난다. */
     @Test
     void entityDataIdiomsReadAndWriteTheSlots() {
         Entity cat = EntityType.CAT.create(level);
-        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
+        var slot = new EntityDataAccessor<net.minecraft.world.entity.animal.CatVariant>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
         var reg = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT;
-        assertSame(reg.getHolder(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), org.domi.furnace.compat.nms.NmsEntityData.get(cat, slot));
-        var jellie = reg.getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
+        assertSame(reg.getOrThrow(net.minecraft.world.entity.animal.CatVariant.BLACK), org.domi.furnace.compat.nms.NmsEntityData.get(cat, slot));
+        var jellie = reg.getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
         org.domi.furnace.compat.nms.NmsEntityData.set(cat, slot, jellie);
         assertSame(jellie, cat.getEntityData().get(slot));
 

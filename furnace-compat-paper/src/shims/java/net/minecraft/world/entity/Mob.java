@@ -129,13 +129,13 @@ class Mob {
      * 바닐라·Paper {@code getPathfindingMalus(type)}: 조종하는 탈것이 비용을 물려주는 몹(스트라이더)이면 그 몹의 표, 아니면 이 몹의 표, 표에 없으면 종류 기본값.
      * 서버 몹의 표를 읽는다(월드 밖 몹은 UnsupportedNmsCall).
      */
-    public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type) {
+    public float getPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes type) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Mob#getPathfindingMalus");
         return (Float) furnaceMalusEdit("Mob#getPathfindingMalus", type.name(), false, 0F);
     }
 
     /** 바닐라·Paper {@code setPathfindingMalus(type, malus)}: 이 몹의 표에 넣는다(탈것이 아니라 자기 표). */
-    public void setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type, float malus) {
+    public void setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes type, float malus) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setPathfindingMalus");
         furnaceMalusEdit("Mob#setPathfindingMalus", type.name(), true, malus);
     }
@@ -219,16 +219,10 @@ class Mob {
         return o;
     }
 
-    /** 호환 모듈 전용(필드 리다이렉트 {@code bodyArmorItem}): 월드에 있으면 서버 몹의 body 칸, 밖이면 월드 밖 상태의 칸. */
-    public net.minecraft.world.item.ItemStack furnaceBodyArmorRead() { return furnaceEquipmentField(2).get(0); }
-
-    /** 호환 모듈 전용: {@code bodyArmorItem} 쓰기 — 소리·이벤트 없이 칸만 바꾼다(필드 쓰기와 같다). */
-    public void furnaceBodyArmorWrite(net.minecraft.world.item.ItemStack value) { furnaceEquipmentField(2).set(0, value); }
-
     /** 바닐라 {@code Mob#dropLeash(broadcast, dropItem)}: 매인 끈을 푼다(서버 몹의 같은 메서드 — 이동 제한도 지운다). */
     public void dropLeash(boolean broadcastPacket, boolean dropLeash) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#dropLeash");
-        org.domi.furnace.compat.nms.NmsLeashes.forget(this);
+        if (furnaceNotInWorld()) org.domi.furnace.compat.nms.NmsLeashes.holder(this, null);
         furnaceMobCall("Mob#dropLeash", "dropLeash", 0, broadcastPacket, dropLeash);
     }
 

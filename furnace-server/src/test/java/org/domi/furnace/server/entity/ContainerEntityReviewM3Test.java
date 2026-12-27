@@ -97,7 +97,7 @@ class ContainerEntityReviewM3Test {
         assertNull(ItemSlots.of(cart, 98), "수레에는 장비 칸이 없다");
     }
 
-    /** getChestVehicleSlot.get/set → unpackChestVehicleLootTable(null) 뒤 칸. set 은 칸 최대 개수로 자른다. */
+    /** getChestVehicleSlot.get/set → unpackChestVehicleLootTable(null) 뒤 칸. set 은 용기의 최대 개수로 자른다. */
     @Test
     void itemCommandSlotUnpacksLootFirst() {
         var level = new ContainerEntityParityTest.Lvl();
@@ -108,7 +108,7 @@ class ContainerEntityReviewM3Test {
         assertTrue(slot1.set(ContainerEntityParityTest.item("minecraft:ender_pearl", 40)));
         assertEquals(1, level.unpacked.size(), "칸에 쓰기 전에 표를 푼다(아니면 저장 때 표만 남아 넣은 것이 사라진다)");
         assertEquals(3, cart.getItem(0).count(), "풀린 전리품");
-        assertEquals(16, cart.getItem(1).count(), "진주 최대 16");
+        assertEquals(40, cart.getItem(1).count(), "1.20.1 은 용기의 최대 개수(64)로만 자른다");
         assertNull(cart.lootTable());
     }
 
@@ -120,7 +120,7 @@ class ContainerEntityReviewM3Test {
         assertNotNull(ItemSlots.of(new Llama(level, level.nextEntityId()), 499), "horse.chest");
         assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 499), "상자를 못 다는 말");
         assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 500), "말 인벤토리는 안장 칸뿐");
-        assertNotNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 105), "armor.body 는 장비로");
+        assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 105), "1.20.1 에는 armor.body 칸이 없다");
     }
 
     @Test
@@ -152,7 +152,7 @@ class ContainerEntityReviewM3Test {
         assertNotNull(ItemSlots.of(donkey, 514));
         assertNull(ItemSlots.of(donkey, 515));
         assertTrue(s0.set(ContainerEntityParityTest.item("minecraft:ender_pearl", 40)));
-        assertEquals(16, s0.get().count());
+        assertEquals(40, s0.get().count());
         assertTrue(chest.set(ItemStack.EMPTY));
         assertFalse(donkey.hasChest());
         assertNull(ItemSlots.of(donkey, 500), "상자를 떼면 칸이 사라진다(바닐라처럼 내용물도)");

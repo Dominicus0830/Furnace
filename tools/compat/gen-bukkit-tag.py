@@ -6,7 +6,7 @@
 상수 이름 규칙(Paper 1.21.1 Tag 와 같다 — 같은 규칙으로 만든 이름이 Paper 최신 상수와 356개 겹치고 어긋난 것이 없음을 대조했다):
   블록 태그 = 태그 경로 대문자(minecraft:wool → WOOL), 아이템 ITEMS_, 유체 FLUIDS_, 엔티티 종류 ENTITY_TYPES_, 게임 이벤트 GAME_EVENT_(단수).
   경로의 '/' 는 '_' (enchantable/sword → ITEMS_ENCHANTABLE_SWORD).
-GameEvent 는 게임 이벤트 레지스트리(registries/builtin-1.21.1.txt) 항목마다 상수 하나.
+GameEvent 는 게임 이벤트 레지스트리(registries/builtin-1.20.1.txt) 항목마다 상수 하나.
 태그가 바뀌면(버전 올림) 다시 돌려 커밋한다. 호환 시험(TagParityTest)이 이 표와 서버 태그가 어긋나면 실패한다.
 """
 import os
@@ -73,7 +73,7 @@ def game_event_frequency(e):
 
 def read_tags():
     tags = {}
-    with open(os.path.join(root, "tags-1.21.1.txt"), encoding="utf-8") as f:
+    with open(os.path.join(root, "tags-1.20.1.txt"), encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):
@@ -85,7 +85,7 @@ def read_tags():
 
 def read_registry(name):
     out = []
-    with open(os.path.join(root, "builtin-1.21.1.txt"), encoding="utf-8") as f:
+    with open(os.path.join(root, "builtin-1.20.1.txt"), encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):

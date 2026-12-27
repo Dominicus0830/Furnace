@@ -1,4 +1,4 @@
-// /execute E2 단계(if|unless entity·block·blocks·biome·loaded·dimension·predicate·items)의 참/거짓·반전·개수·메시지,
+// /execute E2 단계(if|unless entity·block·blocks·biome·loaded·dimension·predicate)의 참/거짓·반전·개수·메시지,
 // 포크와의 상호작용(as 뒤에서 소스가 걸러지는지), 조회성 조건이 region 을 만들지 않는지.
 package org.domi.furnace.server.command.exec;
 
@@ -92,19 +92,21 @@ class ExecuteE2Test {
         inRegion(() -> column.setBlock(x, y, z, state));
     }
 
-    private void loadPacks(String predicateName, String predicateJson) throws IOException {
+    private void loadPacks(String... namesAndJsons) throws IOException {
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         // 가짜 바닐라 팩에는 시험이 묻는 블록 태그만 둔다(태그는 이제 데이터 팩 표를 따르므로 jar 의 바닐라 표로 채워 주지 않는다)
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/block"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/block/guarded_by_piglins.json"), "{\"values\":[\"minecraft:chest\"]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/blocks"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/blocks/guarded_by_piglins.json"), "{\"values\":[\"minecraft:chest\"]}");
         Path pack = tmp.resolve("datapacks/mine");
-        Files.createDirectories(pack.resolve("data/test/predicate"));
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        Files.writeString(pack.resolve("data/test/predicate/" + predicateName + ".json"), predicateJson);
-        Files.createDirectories(pack.resolve("data/test/loot_table"));
-        Files.writeString(pack.resolve("data/test/loot_table/chest.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\","
+        Files.createDirectories(pack.resolve("data/test/predicates"));
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        for (int i = 0; i < namesAndJsons.length; i += 2) {
+            Files.writeString(pack.resolve("data/test/predicates/" + namesAndJsons[i] + ".json"), namesAndJsons[i + 1]);
+        }
+        Files.createDirectories(pack.resolve("data/test/loot_tables"));
+        Files.writeString(pack.resolve("data/test/loot_tables/chest.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\","
                 + "\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":5}]}]}]}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
@@ -187,13 +189,13 @@ class ExecuteE2Test {
         // 바닐라: saveWithFullMetadata 와 부분 일치 — 내용이 맞으면 통과
         assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 minecraft:chest{CustomName:'\"Box\"'}"));
         assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 minecraft:chest{Items:[{Slot:2b,id:\"minecraft:stone\"}]}"));
-        assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 #minecraft:guarded_by_piglins{Items:[{count:3}]}"));
+        assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 #minecraft:guarded_by_piglins{Items:[{Count:3b}]}"));
         // id·x·y·z 도 비교 대상(full metadata)
         assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 minecraft:chest{id:\"minecraft:chest\",x:5,y:-60,z:5}"));
         assertEquals(new CommandResult(false, 0, 1), run("execute if block 5 -60 5 minecraft:chest{x:6}"));
         assertEquals(1, run("execute if block 5 -60 5 minecraft:chest{} run probe").callbacks());
         // 내용이 다르면 실패, unless 는 반대
-        assertEquals(new CommandResult(false, 0, 1), run("execute if block 5 -60 5 minecraft:chest{Items:[{count:4}]}"));
+        assertEquals(new CommandResult(false, 0, 1), run("execute if block 5 -60 5 minecraft:chest{Items:[{Count:4b}]}"));
         assertEquals(new CommandResult(true, 1, 1), run("execute unless block 5 -60 5 minecraft:chest{CustomName:'\"Other\"'}"));
         // 블록 엔티티가 없는 블록에 NBT 를 걸면 (빈 {} 라도) 실패
         set(7, -60, 5, "minecraft:stone");
@@ -282,7 +284,7 @@ class ExecuteE2Test {
 
     @Test
     void biomeComparesWithTheBiomeAtThePosition() throws Exception {
-        loadPacks("always", "{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}");
+        loadPacks("always", ALWAYS);
         var names = packs.loot().registries().entries("minecraft:worldgen/biome");
         assertFalse(names.isEmpty());
         long seed = core.biomeZoomSeed();
@@ -305,84 +307,40 @@ class ExecuteE2Test {
         assertTrue(messages.stream().anyMatch(m -> m.contains("minecraft:not_a_tag")), messages.toString());
     }
 
-    // ---------------------------------------------------------------- predicate
+    // ---------------------------------------------------------------- predicate(1.20.1 은 데이터 팩 id 만, 인라인 조건 없음)
+
+    private static final String ALWAYS = "{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}";
 
     @Test
-    void predicateEvaluatesRegisteredAndInlineConditions() throws Exception {
-        loadPacks("always", "{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}");
+    void predicateEvaluatesRegisteredConditions() throws Exception {
+        loadPacks("always", ALWAYS,
+                "never", "{\"condition\":\"minecraft:random_chance\",\"chance\":0.0}",
+                "is_cow", "{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"type\":\"minecraft:cow\"}}");
         assertEquals(new CommandResult(true, 1, 1), run("execute if predicate test:always"));
         assertEquals(new CommandResult(false, 0, 1), run("execute unless predicate test:always"));
-        assertEquals(new CommandResult(true, 1, 1), run("execute if predicate {condition:\"minecraft:inverted\",term:{condition:\"minecraft:random_chance\",chance:0.0}}"));
-        assertEquals(CommandResult.NONE, run("execute if predicate {condition:\"minecraft:random_chance\",chance:0.0} run probe"));
+        assertEquals(new CommandResult(true, 1, 1), run("execute unless predicate test:never"));
+        assertEquals(CommandResult.NONE, run("execute if predicate test:never run probe"));
         assertEquals(new CommandResult(false, 0, 1), run("execute if predicate test:missing"));
         // 소스 엔티티는 this_entity: entity_properties 의 type 으로 판정
-        String isCow = "{condition:\"minecraft:entity_properties\",entity:\"this\",predicate:{type:\"minecraft:cow\"}}";
-        assertEquals(2, run("execute as @e[type=cow] if predicate " + isCow + " run probe").callbacks());
-        assertEquals(CommandResult.NONE, run("execute as @e[type=cow] unless predicate " + isCow + " run probe"));
+        assertEquals(2, run("execute as @e[type=cow] if predicate test:is_cow run probe").callbacks());
+        assertEquals(CommandResult.NONE, run("execute as @e[type=cow] unless predicate test:is_cow run probe"));
     }
 
     @Test
-    void predicateLocationConditionsReadBiomeAndBlockInTheOwningRegion() throws Exception {
-        loadPacks("always", "{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}");
+    void predicateLocationConditionsReadBlockInTheOwningRegion() throws Exception {
+        loadPacks("on_stone", "{\"condition\":\"minecraft:location_check\",\"predicate\":{\"block\":{\"blocks\":[\"minecraft:stone\"]}}}",
+                "cow_on_stone", "{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"location\":{\"block\":{\"blocks\":[\"minecraft:stone\"]}}}}");
         set(3, -60, 3, "minecraft:stone");
-        var names = packs.loot().registries().entries("minecraft:worldgen/biome");
-        int[] q = org.domi.furnace.server.world.BiomeZoom.quart(core.biomeZoomSeed(), 3, -60, 3);
-        String here = names.get(inRegion(() -> core.world().regionizer().ownerOf(0, 0).biomeIdAtQuart(q[0], q[1], q[2])));
-        String other = names.stream().filter(n -> !n.equals(here)).findFirst().orElseThrow();
-        String inBiome = "{condition:\"minecraft:location_check\",predicate:{biomes:\"%s\"}}";
-        String isStone = "{condition:\"minecraft:location_check\",predicate:{block:{blocks:\"minecraft:stone\"}}}";
-        assertEquals(new CommandResult(true, 1, 1), run("execute positioned 3.5 -60 3.5 if predicate " + inBiome.formatted(here)));
-        assertEquals(new CommandResult(false, 0, 1), run("execute positioned 3.5 -60 3.5 if predicate " + inBiome.formatted(other)));
-        assertEquals(new CommandResult(true, 1, 1), run("execute positioned 3.5 -60 3.5 unless predicate " + inBiome.formatted(other)));
-        assertEquals(new CommandResult(false, 0, 1), run("execute positioned 3.5 -60 3.5 unless predicate " + inBiome.formatted(here)));
-        assertEquals(new CommandResult(true, 1, 1), run("execute positioned 3.5 -60 3.5 if predicate " + isStone));
-        assertEquals(new CommandResult(false, 0, 1), run("execute positioned 3.5 -59 3.5 if predicate " + isStone));
-        assertEquals(new CommandResult(true, 1, 1), run("execute positioned 3.5 -59 3.5 unless predicate " + isStone));
+        assertEquals(new CommandResult(true, 1, 1), run("execute positioned 3.5 -60 3.5 if predicate test:on_stone"));
+        assertEquals(new CommandResult(false, 0, 1), run("execute positioned 3.5 -59 3.5 if predicate test:on_stone"));
+        assertEquals(new CommandResult(true, 1, 1), run("execute positioned 3.5 -59 3.5 unless predicate test:on_stone"));
         // 주인 region 이 없는 곳은 region 을 만들지 않고 위치 조건이 거짓
         int before = core.world().regionCount();
-        assertEquals(new CommandResult(false, 0, 1), run("execute positioned 1000000.5 -60 1000000.5 if predicate " + isStone));
+        assertEquals(new CommandResult(false, 0, 1), run("execute positioned 1000000.5 -60 1000000.5 if predicate test:on_stone"));
         assertEquals(before, core.world().regionCount());
         // this_entity 의 위치 조건(entity_properties.location)도 같은 경로
-        String cowHere = "{condition:\"minecraft:entity_properties\",entity:\"this\",predicate:{location:{block:{blocks:\"minecraft:stone\"}}}}";
         inRegion(() -> cows[0].moveTo(3.5, -60, 3.5, 0, 0));
-        assertEquals(1, run("execute as @e[tag=a] at @s if predicate " + cowHere + " run probe").callbacks());
-    }
-
-    // ---------------------------------------------------------------- items
-
-    @Test
-    void itemsEntitySumsMatchingSlots() {
-        assertEquals(1, run("item replace entity @e[tag=a] weapon.mainhand with minecraft:stone 5").callbacks());
-        assertEquals(new CommandResult(true, 5, 1), run("execute if items entity @e[tag=a] weapon.mainhand minecraft:stone"));
-        assertEquals(List.of("Test passed, count: 5"), messages);
-        assertEquals(new CommandResult(false, 0, 1), run("execute if items entity @e[tag=a] weapon.mainhand minecraft:dirt"));
-        assertEquals(new CommandResult(false, 0, 1), run("execute unless items entity @e[tag=a] weapon.mainhand minecraft:stone"));
-        assertEquals(List.of("Test failed, count: 5"), messages);
-        assertEquals(new CommandResult(true, 1, 1), run("execute unless items entity @e[tag=b] weapon.mainhand minecraft:stone"));
-        assertEquals(1, run("execute as @e[type=cow] if items entity @s weapon.mainhand minecraft:stone run probe").callbacks());
-        // 대상이 없으면 오류(getEntities)
-        assertEquals(new CommandResult(false, 0, 1), run("execute if items entity @e[tag=none] weapon.mainhand *"));
-        assertEquals(List.of("No entity was found"), messages);
-    }
-
-    @Test
-    void itemsBlockCountsChestSlotsAndUnpacksLootTable() throws Exception {
-        loadPacks("always", "{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}");
-        assertEquals(1, run("setblock 5 -60 5 minecraft:chest").callbacks());
-        assertEquals(1, run("item replace block 5 -60 5 container.0 with minecraft:stone 3").callbacks());
-        assertEquals(1, run("item replace block 5 -60 5 container.4 with minecraft:stone 4").callbacks());
-        assertEquals(new CommandResult(true, 7, 1), run("execute if items block 5 -60 5 container.* minecraft:stone"));
-        assertEquals(new CommandResult(true, 3, 1), run("execute if items block 5 -60 5 container.0 minecraft:stone"));
-        assertEquals(new CommandResult(false, 0, 1), run("execute if items block 5 -60 5 container.1 minecraft:stone"));
-        assertEquals(new CommandResult(false, 0, 1), run("execute if items block 5 -60 5 container.0 minecraft:dirt"));
-        assertEquals(new CommandResult(false, 0, 1), run("execute unless items block 5 -60 5 container.0 minecraft:stone"));
-        assertEquals(List.of("Test failed, count: 3"), messages);
-        // 범위 밖 칸(상자는 27칸)은 건너뛴다
-        assertEquals(new CommandResult(true, 7, 1), run("execute if items block 5 -60 5 container.* minecraft:stone"));
-        // 전리품 표가 걸린 상자: 조회가 풀어서 센다
-        run("setblock 12 -60 5 minecraft:chest");
-        inRegion(() -> ((org.domi.furnace.server.block.entity.ContainerBlockEntity) column.blockEntityAt(12, -60, 5)).lootTable = "test:chest");
-        assertEquals(new CommandResult(true, 5, 1), run("execute if items block 12 -60 5 container.* minecraft:stone"));
+        assertEquals(1, run("execute as @e[tag=a] at @s if predicate test:cow_on_stone run probe").callbacks());
     }
 
     @Test
@@ -402,15 +360,5 @@ class ExecuteE2Test {
         run("setblock 5 -60 5 minecraft:stone");
         run("setblock 9 -60 5 minecraft:stone");
         assertEquals(new CommandResult(true, 1, 1), run("execute if blocks 5 -60 5 5 -60 5 9 -60 5 all"));
-    }
-
-    @Test
-    void itemsBlockRequiresAContainer() {
-        set(5, -60, 5, "minecraft:stone");
-        int before = core.world().regionCount();
-        assertEquals(new CommandResult(false, 0, 1), run("execute if items block 5 -60 5 container.0 *"));
-        assertEquals(List.of("Source position 5, -60, 5 is not a container"), messages);
-        assertEquals(new CommandResult(false, 0, 1), run("execute if items block 1000000 0 1000000 container.0 *"));
-        assertEquals(before, core.world().regionCount());
     }
 }

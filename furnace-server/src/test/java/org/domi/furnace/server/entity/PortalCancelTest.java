@@ -165,7 +165,7 @@ class PortalCancelTest {
             assertTrue(B.is(level.getBlockState(new Pos(x, y, 0)), "minecraft:nether_portal"), "대조: 허용하면 채워진다 " + x + "," + y);
     }
 
-    /** 엔드 발판(END_PLATFORM): 엔티티가 있으면 이벤트가 오고(원인·엔티티·바뀔 칸), 취소하면 만들지 않는다. 엔티티가 없으면(월드 생성 쪽) 이벤트가 없다. */
+    /** 엔드 발판(END_PLATFORM): 이벤트에 원인·엔티티·놓을 칸 100개가 모두 실리고, 취소하면 만들지 않는다. */
     @Test
     void endPlatformEventCarriesEntityAndCancelBuildsNothing() {
         var seen = new java.util.ArrayList<GameEvents.PortalBlock>();
@@ -183,21 +183,15 @@ class PortalCancelTest {
         };
         var center = new Pos(0, -60, 0);
         var traveler = new Object();
-        org.domi.furnace.server.world.gen.feature.EndPlatformFeature.createEndPlatform(level, center, true, traveler);
+        org.domi.furnace.server.block.types.EndPortalBlock.createEndPlatform(level, center, traveler);
         assertEquals(GameEvents.PORTAL_END_PLATFORM, reason[0]);
         assertSame(traveler, who[0]);
-        assertEquals(25, seen.size(), "공기였던 5×5 발판 아래층만 바뀐다(위 3층은 이미 공기)");
+        assertEquals(100, seen.size(), "이미 같은 블록인 칸도 실린다(Paper BlockStateListPopulator)");
         assertFalse(B.is(level.getBlockState(new Pos(1, -61, 1)), "minecraft:obsidian"), "취소하면 발판이 없다");
         seen.clear();
         allow[0] = true;
-        org.domi.furnace.server.world.gen.feature.EndPlatformFeature.createEndPlatform(level, center, true, traveler);
+        org.domi.furnace.server.block.types.EndPortalBlock.createEndPlatform(level, center, traveler);
         assertTrue(B.is(level.getBlockState(new Pos(2, -61, -2)), "minecraft:obsidian"), "허용하면 발판이 생긴다");
-        // 엔티티 없음 = 월드 생성 쪽 호출: 이벤트 없이 만든다
-        seen.clear();
-        reason[0] = -1;
-        org.domi.furnace.server.world.gen.feature.EndPlatformFeature.createEndPlatform(level, new Pos(10, -60, 10), true, null);
-        assertEquals(-1, reason[0]);
-        assertTrue(B.is(level.getBlockState(new Pos(10, -61, 10)), "minecraft:obsidian"));
     }
 
     /** 네더 도착 지옥문 생성(NETHER_PAIR): 틀·문이 모두 이벤트에 실리고(문은 축이 정해진 값), 취소하면 아무것도 만들지 않고 null 이다. */

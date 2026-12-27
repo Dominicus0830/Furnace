@@ -20,7 +20,6 @@ org/domi/furnace/server/advancement/VanillaAdvancementsTest	0.7
 org/domi/furnace/server/attribute/AttributeTest	0.2
 org/domi/furnace/server/attribute/AttributeVanillaOrderTest	0.0
 org/domi/furnace/server/audit/A09BeaconBeamBehaviorReproTest	0.5
-org/domi/furnace/server/audit/A13ItemPredicateReproTest	1.1
 org/domi/furnace/server/block/A08LightBlockTest	0.7
 org/domi/furnace/server/block/A08PowderSnowFallTest	0.2
 org/domi/furnace/server/block/A12BrushLootTriggerTest	0.2
@@ -262,7 +261,7 @@ org/domi/furnace/server/entity/LeashTest	0.1
 org/domi/furnace/server/entity/LivingBlockTriggersTest	0.2
 org/domi/furnace/server/entity/LookAtPlayerConditionsTest	0.1
 org/domi/furnace/server/entity/LootTypeSpecificTest	0.0
-org/domi/furnace/server/entity/MaceEnchantTest	0.3
+org/domi/furnace/server/entity/ThornsEnchantTest	0.3
 org/domi/furnace/server/entity/MinecartTest	0.2
 org/domi/furnace/server/entity/MobBucketPickupTest	0.1
 org/domi/furnace/server/entity/MobDeathLootTest	0.0
@@ -409,7 +408,6 @@ org/domi/furnace/server/menu/AnvilMenuTest	0.0
 org/domi/furnace/server/menu/BundleMenuTest	0.0
 org/domi/furnace/server/menu/CartographyMenuTest	0.0
 org/domi/furnace/server/menu/CraftCurrentRecipeTest	0.0
-org/domi/furnace/server/menu/CrafterMenuTest	0.0
 org/domi/furnace/server/menu/CraftingMenuTest	0.0
 org/domi/furnace/server/menu/EnchantmentMenuTest	0.3
 org/domi/furnace/server/menu/EquipEventTest	0.0

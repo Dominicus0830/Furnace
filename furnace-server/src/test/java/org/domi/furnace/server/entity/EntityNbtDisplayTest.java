@@ -278,36 +278,31 @@ class EntityNbtDisplayTest {
     void cloudParticleAndPotionContentsRoundTrip() {
         var level = new BlockPlacementTest.TestLevel();
         NbtCompound in = display("minecraft:area_effect_cloud");
-        NbtCompound particle = new NbtCompound();
-        particle.putString("type", "minecraft:dust");
-        particle.putList("color", floats(1.0F, 0.5F, 0.0F));
-        particle.putFloat("scale", 2.0F);
-        in.putCompound("Particle", particle);
-        NbtCompound pc = new NbtCompound();
-        pc.putString("potion", "minecraft:poison");
-        in.putCompound("potion_contents", pc);
+        in.putString("Particle", "minecraft:dust 1.00 0.50 0.00 2.00");   // 1.20.1: 입자 명령 문법의 글자
+        in.putString("Potion", "minecraft:poison");
         AreaEffectCloud cloud = (AreaEffectCloud) Entities.load(level, in);
         assertEquals(new ParticleOptions.Dust(1.0F, 0.5F, 0.0F, 2.0F), cloud.getParticle());
         NbtCompound out = cloud.save();
-        NbtCompound p2 = (NbtCompound) out.tags().get("Particle");
-        assertEquals("minecraft:dust", p2.tags().get("type"));
-        assertEquals("minecraft:poison", ((NbtCompound) out.tags().get("potion_contents")).tags().get("potion"));
+        assertEquals("minecraft:dust 1.00 0.50 0.00 2.00", out.tags().get("Particle"));
+        assertEquals("minecraft:poison", out.tags().get("Potion"));
     }
 
     @Test
-    void cloudColoursEntityEffectParticleWithPotionColour() {
+    void cloudKeepsPotionColourInItsOwnSlot() {
         var level = new BlockPlacementTest.TestLevel();
         AreaEffectCloud cloud = new AreaEffectCloud(level, level.nextEntityId());
         cloud.setPotionContents(null, java.util.List.of(new MobEffectInstance(MobEffect.POISON, 100, 0)), null);
-        assertEquals(0xFF000000 | MobEffect.POISON.color(), ((ParticleOptions.Color) cloud.getParticle()).argb());
-        // 비면 불투명 검정(바닐라 ARGB.opaque(0))
+        assertEquals(MobEffect.POISON.color(), cloud.getColor());
+        assertEquals(ParticleOptions.simple("entity_effect"), cloud.getParticle(), "색은 입자가 아니라 구름의 색 칸에 있다");
+        // 물약도 효과도 없으면 0
         AreaEffectCloud empty = new AreaEffectCloud(level, level.nextEntityId());
         empty.setPotionContents(null, java.util.List.of(), null);
-        assertEquals(0xFF000000, ((ParticleOptions.Color) empty.getParticle()).argb());
+        assertEquals(0, empty.getColor());
         // 사용자 지정 색
         AreaEffectCloud custom = new AreaEffectCloud(level, level.nextEntityId());
         custom.setPotionContents(null, java.util.List.of(), 0x123456);
-        assertEquals(0xFF123456, ((ParticleOptions.Color) custom.getParticle()).argb());
+        assertEquals(0x123456, custom.getColor());
+        assertEquals(0x123456, custom.save().tags().get("Color"));
     }
 
     @Test
@@ -437,7 +432,7 @@ class EntityNbtDisplayTest {
         boolean found = false;
         for (Entity e : level.entities().all()) {
             if (e instanceof ItemEntity ie && org.domi.furnace.server.item.ItemTools.itemName(ie.getItem()).equals("minecraft:armor_stand")) {
-                found = org.domi.furnace.server.item.ItemTools.component(ie.getItem(), "minecraft:custom_name") instanceof String s && s.contains("Bob");
+                found = org.domi.furnace.server.item.ItemTools.customName(ie.getItem()) instanceof String s && s.contains("Bob");
             }
         }
         assertTrue(found, "거치대 아이템에 커스텀 이름");
@@ -472,22 +467,14 @@ class EntityNbtDisplayTest {
     }
 
     @Test
-    void deadCreaturesAreNotAffectedByPotions() {
+    void deadCreaturesAreStillAffectedByPotions() {
         var level = new ZombieCombatTest.ArenaLevel();
         var z = new Zombie(level, level.nextEntityId());
         z.moveTo(0.5, -60, 0.5, 0, 0);
         level.addFreshEntity(z);
         assertTrue(z.isAffectedByPotions());
         z.setHealth(0.0F);
-        assertFalse(z.isAffectedByPotions());
+        assertTrue(z.isAffectedByPotions(), "1.20.1 은 죽는 중인지 보지 않는다");
     }
 
-    @Test
-    void cloudReadsPotionContentsGivenAsAPotionName() {
-        var level = new BlockPlacementTest.TestLevel();
-        NbtCompound in = display("minecraft:area_effect_cloud");
-        in.putString("potion_contents", "minecraft:poison");
-        AreaEffectCloud c = (AreaEffectCloud) Entities.load(level, in);
-        assertFalse(c.allEffects().isEmpty(), "문자열 형식 potion_contents 도 읽는다");
-    }
 }

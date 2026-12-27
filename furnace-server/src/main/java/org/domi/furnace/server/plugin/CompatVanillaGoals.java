@@ -57,9 +57,6 @@ final class CompatVanillaGoals {
     /** 엔티티 판정 매개변수(API GoalEntities — {@code test} 는 ChunkInternalsImpl 이 서버 엔티티를 API 핸들로 바꿔 부르는 것). */
     record Entities(Predicate<Targetable> test, Object source, String owner, java.util.function.BooleanSupplier alive) {}
 
-    /** 피해 종류 태그 매개변수(API GoalDamageTag). */
-    record DamageTag(String tag, java.util.function.Supplier<String> dynamic, String owner, java.util.function.BooleanSupplier alive) {}
-
     /** 클래스 목록 매개변수(API GoalClasses) — 하나라도 맞으면. */
     record Classes(java.util.List<Targets> any) {
         boolean matches(Object e) {
@@ -85,10 +82,6 @@ final class CompatVanillaGoals {
             case "LookAtPlayerGoal(TFFZ)" -> lookAt(mob, t(a, 0), f(a, 1), f(a, 2), z(a, 3));
             case "RandomLookAroundGoal" -> new RandomLookAroundGoal(mob);
             case "PanicGoal(D)" -> new PanicGoal(pathfinder(mob), d(a, 0));
-            case "PanicGoal(DG)" -> {
-                Goal[] self = {null};
-                yield self[0] = new PanicGoal(pathfinder(mob), d(a, 0), damageTag(mob, self, g(a, 1)));
-            }
             case "AvoidEntityGoal(TFDD)" -> avoid(pathfinder(mob), t(a, 0), f(a, 1), d(a, 2), d(a, 3));
             case "AvoidEntityGoal(TFDDE)" -> {
                 // 바닐라 6인자: 피할 조건 늘 참, 마지막 판정이 길찾기 조건 자리
@@ -206,7 +199,6 @@ final class CompatVanillaGoals {
                 case Targets x -> 'T';
                 case Items x -> 'P';
                 case Entities x -> 'E';
-                case DamageTag x -> 'G';
                 case Classes x -> 'C';
                 default -> '?';
             });
@@ -238,8 +230,6 @@ final class CompatVanillaGoals {
 
     private static Entities e(Object[] a, int i) { return (Entities) a[i]; }
 
-    private static DamageTag g(Object[] a, int i) { return (DamageTag) a[i]; }
-
     private static Classes c(Object[] a, int i) { return (Classes) a[i]; }
 
     /**
@@ -263,17 +253,6 @@ final class CompatVanillaGoals {
         var test = g.test();
         var f = guard(mob, self, g.alive(), g.source().getClass().getName(), g.owner(), "goal.entity-test-threw", false, test::test);
         return TargetingConditions.pluginCode(f::apply);
-    }
-
-    /** 피해 종류 태그 — 고정이면 그 이름, 함수면 같은 보호(멈추면 null — 어느 피해도 맞지 않음). */
-    static java.util.function.Supplier<String> damageTag(Mob mob, Goal[] self, DamageTag g) {
-        if (g.dynamic() == null) {
-            String tag = g.tag();
-            return () -> tag;
-        }
-        var dyn = g.dynamic();
-        var f = guard(mob, self, g.alive(), dyn.getClass().getName(), g.owner(), "goal.tag-test-threw", (String) null, (Object unused) -> dyn.get());
-        return () -> f.apply(null);
     }
 
     /**

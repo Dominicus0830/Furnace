@@ -8,14 +8,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.LeashFenceKnotEntity")
-public class LeashFenceKnotEntity extends Entity {
-
-    /** BlockAttachedEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
-    @Override
-    public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {}
-
-    private Pos blockPos;
-    private int checkInterval;
+public class LeashFenceKnotEntity extends HangingEntity {
 
     public LeashFenceKnotEntity(ChunkLevel level, int id) { super(EntityType.LEASH_KNOT, level, id); }
 
@@ -37,20 +30,16 @@ public class LeashFenceKnotEntity extends Entity {
         double cx = blockPos.x() + 0.5, cy = blockPos.y() + 0.375, cz = blockPos.z() + 0.5;
         setPosRaw(cx, cy, cz);
         refreshBoundingBox();
+        hasImpulse = true;
     }
 
-    public Pos pos() { return blockPos; }
+    @Override protected AABB calculateBoundingBox(Pos pos, int direction) { return makeBb(pos.x() + 0.5, pos.y() + 0.375, pos.z() + 0.5); }
 
-    @Override public boolean isPickable() { return true; }
+    @Override protected void setDirection(int dir) {}
+
+    @Override public void dropItem(Targetable attacker) { playSound("entity.leash_knot.break", 1.0F, 1.0F); }
 
     @Override
-    public void tick() {
-        if (checkInterval++ == 100) {
-            checkInterval = 0;
-            if (!isRemoved() && !survives()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
-        }
-    }
-
     public boolean survives() { return B.isTag(level.getBlockState(blockPos), "minecraft:fences"); }
 
     /** LeashFenceKnotEntity.getOrCreateKnot: 그 칸에 이미 있으면 그것, 없으면 만들어 넣는다. */
@@ -66,45 +55,25 @@ public class LeashFenceKnotEntity extends Entity {
 
     @Override public int spawnData() { return 0; }
 
-    /** BlockAttachedEntity.hurt: 맞으면 죽고(매인 몹은 다음 틱에 끈이 풀려 끈 아이템을 떨군다) 깨지는 소리. */
     @Override
-    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
-        if (!isRemoved()) {
-            kill();
-            markHurt();
-            playSound("entity.leash_knot.break", 1.0F, 1.0F);
-        }
-        return true;
-    }
-
-    @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
-
-    @Override
-    public boolean skipAttackInteraction(Player attacker) {
-        if (attacker.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return true;
-        hurtBy(Damage.playerAttack(attacker), 0.0F, attacker);
-        return true;
-    }
-
     public void playPlacementSound() { playSound("entity.leash_knot.place", 1.0F, 1.0F); }
 
-    /** LeashableUtil.leashableInArea(cuz.a): 칸 둘레 ±7 안에서 조건에 맞는 끈 달린 몹. */
-    public static java.util.List<Leashable> leashableInArea(ChunkLevel level, Pos pos, java.util.function.Predicate<Leashable> test) {
-        AABB box = new AABB(pos.x() - 7.0, pos.y() - 7.0, pos.z() - 7.0, pos.x() + 7.0, pos.y() + 7.0, pos.z() + 7.0);
+    /** 자리 둘레 ±7 안의 몹 가운데 조건에 맞는 것(매듭은 제 위치, 끈 아이템은 칸 모서리에서 잰다). */
+    private static java.util.List<Leashable> leashableInArea(ChunkLevel level, double px, double py, double pz, java.util.function.Predicate<Leashable> test) {
+        AABB box = new AABB(px - 7.0, py - 7.0, pz - 7.0, px + 7.0, py + 7.0, pz + 7.0);
         var out = new java.util.ArrayList<Leashable>();
         for (Entity e : level.getEntitiesOfClass(Entity.class, box, x -> x instanceof Leashable l && test.test(l))) out.add((Leashable) e);
         return out;
     }
 
     /**
-     * LeadItem.bindPlayerMobs(cuz.a): 플레이어가 끌던 몹을 이 칸 매듭에 묶는다. 하나라도 묶으면 true.
+     * LeadItem.bindPlayerMobs: 플레이어가 끌던 몹을 이 칸 매듭에 묶는다. 하나라도 묶으면 true.
      * Paper 처럼 매듭 놓기를 취소하면 (이미 있던 것이라도) 매듭을 없애고 그만두며, 몹마다 매기를 취소할 수 있고 하나도 안 묶였으면 매듭을 없앤다.
      */
     public static boolean bindPlayerMobs(Player player, ChunkLevel level, Pos pos, int hand) {
         LeashFenceKnotEntity knot = null;
         boolean bound = false;
-        for (Leashable m : leashableInArea(level, pos, m -> m.getLeashHolder() == player)) {
+        for (Leashable m : leashableInArea(level, pos.x(), pos.y(), pos.z(), m -> m.getLeashHolder() == player)) {
             if (knot == null) {
                 knot = getOrCreateKnot(level, pos);
                 if (!level.gameEvents().leashKnotPlace(knot, player, level.dimension(), pos, hand)) {
@@ -122,17 +91,21 @@ public class LeashFenceKnotEntity extends Entity {
     }
 
     /**
-     * LeashFenceKnotEntity.interact(cjb:46): 내 끈을 매듭에 옮긴다. 옮길 것이 없으면 매인 것을 모두 풀고 매듭을 없앤다(Paper 처럼 크리에이티브가 아니어도
+     * LeashFenceKnotEntity.interact: 내 끈을 매듭에 옮긴다. 옮길 것이 없으면 매인 것을 모두 풀고 매듭을 없앤다(Paper 처럼 크리에이티브가 아니어도
      * 여기서 바로 풀고 끈을 떨군다). 풀기를 하나라도 취소하면 매듭이 남는다.
      */
-    public void interact(Player p, int hand) {
+    @Override
+    public boolean interact(Player p, int hand) {
         boolean attached = false;
-        var list = leashableInArea(level, blockPos, m -> m.getLeashHolder() == p || m.getLeashHolder() == this);
+        var list = leashableInArea(level, x(), y(), z(), m -> m.getLeashHolder() == p || m.getLeashHolder() == this);
         for (Leashable m : list) {
             if (m.getLeashHolder() == p) {
-                if (level.gameEvents().playerLeashEntity((Entity) m, this, p, hand)) m.setLeashedTo(this, true);
-                else m.resendLeash(p);
-                attached = true;   // Paper: 취소해도 "맸다"로 친다(매인 것을 풀지 않는다)
+                if (level.gameEvents().playerLeashEntity((Entity) m, this, p, hand)) {
+                    m.setLeashedTo(this, true);
+                    attached = true;
+                } else {
+                    m.resendLeash(p);   // Paper 1.20.1: 취소된 것은 "맸다"로 치지 않는다 — 하나도 못 맸으면 아래에서 매인 것을 푼다
+                }
             }
         }
         boolean dropped = false;
@@ -152,9 +125,13 @@ public class LeashFenceKnotEntity extends Entity {
             if (remove) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
         }
         if (attached || dropped) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_ATTACH, p);
+        return true;   // CONSUME
     }
 
     @Override protected void addAdditionalSaveData(NbtCompound tag) {}
 
     @Override protected void readAdditionalSaveData(NbtCompound tag) {}
+
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return 0.0625F; }
 }

@@ -38,11 +38,22 @@ class net.minecraft.stats.ServerRecipeBook
 
 # 아이템 하위 클래스 필드(12-05): 아이템 객체는 아이템 표가 ShimCtor 로 만들어 Paper 생성자 필드가 비어 있다 — 바닐라 Items 등록 인자로 잇는다
 class net.minecraft.world.item.Item
-  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure   # 1.21.1 은 모든 아이템이 바닐라 기능만
+  maxStackSize:I => NmsItemFields.maxStackSize pure
+  maxDamage:I => NmsItemFields.maxDamage pure
+  rarity:Lnet/minecraft/world/item/Rarity; => NmsItemFields.rarity pure
+  isFireResistant:Z => NmsItemFields.fireResistant pure
+  foodProperties:Lnet/minecraft/world/food/FoodProperties; => NmsItemFields.foodProperties pure
+  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure   # 1.20.1 은 모든 아이템이 바닐라 기능만
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.item pure   # 바닐라 등록 손잡이 — ITEM 의 같은 이름
   craftingRemainingItem:Lnet/minecraft/world/item/Item; => NmsItemFields.craftingRemainingItem pure   # 제작 뒤 남는 아이템(양동이·유리병, 없으면 null)
 # 아이템 속성 묶음(2026-12-20): 손 Item(Properties) 생성자의 인자 형식 — Paper 처럼 얼린 ITEM 레지스트리에서 던진다(조각 Item.java)
 ref net.minecraft.world.item.Item$Properties
+ref net.minecraft.world.food.FoodProperties
+ref net.minecraft.world.item.Rarity
+  COMMON
+  UNCOMMON
+  RARE
+  EPIC
 class net.minecraft.world.item.AirItem
   block:Lnet/minecraft/world/level/block/Block; => NmsItemFields.block pure
 class net.minecraft.world.item.StandingAndWallBlockItem
@@ -65,9 +76,6 @@ class net.minecraft.world.item.SignItem
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
   emptySound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.mobBucketSound pure
-ref net.minecraft.world.item.AnimalArmorItem$BodyType
-  EQUESTRIAN
-  CANINE
 ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
   RIDEABLE
   CHEST
@@ -76,10 +84,6 @@ ref net.minecraft.world.entity.vehicle.AbstractMinecart$Type
   SPAWNER
   HOPPER
   COMMAND_BLOCK
-class net.minecraft.world.item.AnimalArmorItem
-  bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
-  textureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorTexture pure
-  overlayTextureLocation:Lnet/minecraft/resources/ResourceLocation; => NmsItemFields.armorOverlayTexture pure
 class net.minecraft.world.item.BoatItem
   hasChest:Z => NmsItemFields.boatHasChest pure
 class net.minecraft.world.item.SmithingTemplateItem
@@ -92,6 +96,11 @@ class net.minecraft.world.item.SmithingTemplateItem
   additionalSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionalSlotIcons pure
 class net.minecraft.world.item.BannerPatternItem
   bannerPattern:Lnet/minecraft/tags/TagKey; => NmsItemFields.bannerPattern pure
+class net.minecraft.world.item.RecordItem
+  analogOutput:I => NmsItemFields.recordAnalogOutput pure   # 음반(서버 표)
+  lengthInTicks:I => NmsItemFields.recordLengthInTicks pure
+  sound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.recordSound pure
+  getBySound -> org.domi.furnace.compat.nms.NmsItemFields.recordBySound pure
 class net.minecraft.world.item.InstrumentItem
   instruments:Lnet/minecraft/tags/TagKey; => NmsItemFields.instruments pure
 class net.minecraft.world.item.MinecartItem
@@ -101,33 +110,37 @@ class net.minecraft.world.item.SolidBucketItem
 class net.minecraft.world.item.TieredItem
   tier:Lnet/minecraft/world/item/Tier; => NmsItemFields.tier pure   # 도구 재질(아이템 이름 앞 wooden·stone·iron·golden·diamond·netherite)
 class net.minecraft.world.item.ArmorItem
-  material:Lnet/minecraft/core/Holder; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
+  material:Lnet/minecraft/world/item/ArmorMaterial; => NmsItemFields.armorMaterial pure   # 갑옷 재질(Items 등록 이름 규칙)
   type:Lnet/minecraft/world/item/ArmorItem$Type; => NmsItemFields.armorType pure
+  defense:I => NmsItemFields.armorDefense pure
+  toughness:F => NmsItemFields.armorToughness pure
+  knockbackResistance:F => NmsItemFields.armorKnockbackResistance pure
+  defaultModifiers:Lcom/google/common/collect/Multimap; => NmsItemFields.defaultModifiers pure   # 기본 속성 수정자(서버 아이템 표)
+class net.minecraft.world.item.SwordItem
+  attackDamage:F => NmsItemFields.attackDamage pure
+  defaultModifiers:Lcom/google/common/collect/Multimap; => NmsItemFields.defaultModifiers pure
+class net.minecraft.world.item.DiggerItem
+  blocks:Lnet/minecraft/tags/TagKey; => NmsItemFields.diggerBlocks pure
+  speed:F => NmsItemFields.diggerSpeed pure
+  attackDamageBaseline:F => NmsItemFields.attackDamage pure
+  defaultModifiers:Lcom/google/common/collect/Multimap; => NmsItemFields.defaultModifiers pure
+class net.minecraft.world.item.TridentItem
+  defaultModifiers:Lcom/google/common/collect/Multimap; => NmsItemFields.defaultModifiers pure
+class net.minecraft.world.item.HorseArmorItem
+  protection:I => NmsItemFields.horseArmorProtection pure
+  texture:Ljava/lang/String; => NmsItemFields.horseArmorTexture pure
 ref net.minecraft.world.item.ArmorItem$Type
   HELMET
   CHESTPLATE
   LEGGINGS
   BOOTS
-  BODY
 ref net.minecraft.world.item.Tier
+  getSpeed
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 
-# 아이템 스택 컴포넌트 지도(12-05): 손 ItemStack#getComponents 가 돌려주는 살아 있는 보기(NmsStackComponents)의 형식
-ref net.minecraft.core.component.DataComponentMap
-  iterator
-  get
-  keySet
 
-# 위치에 따라 켜지는 마법 부여 효과(12-22): NmsLocationEnchantments 가 서버가 켜 둔 효과를 정의의 효과 객체로 바꾼다
-ref net.minecraft.world.item.enchantment.ConditionalEffect
-  effect()Ljava/lang/Object;
-ref net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect
 
-# 마법 부여 정의의 장비 칸 묶음(12-05): 손 Enchantment 가 서버 정의의 칸 이름을 바닐라 열거형으로 바꾼다
-ref net.minecraft.world.entity.EquipmentSlotGroup
-  values
-  getSerializedName
 
 # 통계(12-05): 손 조각 Stat 이 통계 종류·표시 형식을 이름으로 쓴다(몸통은 껍데기 복사)
 ref net.minecraft.stats.StatType
@@ -137,12 +150,38 @@ ref net.minecraft.stats.StatType
 ref net.minecraft.stats.StatFormatter
   format
 
-# 아이템 구성 요소 패치(12-17): Paper 몸통(get·forget·split·Builder#copy)이 읽는 map 을 손 패치의 보기로 잇는다. 패키지 전용 생성자는 손 조각이 가진다.
-class net.minecraft.core.component.DataComponentPatch
-  map => NmsItemFields.patchMap pure
 
 # 아이템 스택(12-22): 값의 주인은 손 ItemStack 하나. Paper 몸통이 읽는 components 는 그 스택을 비추는 살아 있는 지도다.
 class net.minecraft.world.item.ItemStack
-  components => NmsItemFields.stackComponents pure
-ref net.minecraft.core.component.TypedDataComponent
-  createUnchecked
+ref net.minecraft.world.item.AdventureModeCheck
+# 갑옷 재질(ArmorItem.material)
+ref net.minecraft.world.item.ArmorMaterial
+
+# 1.20.1: 마법 부여·명령 아이템 인자·진동의 값 클래스(Paper 몸통 그대로)
+ref net.minecraft.world.item.enchantment.EnchantmentCategory
+ref net.minecraft.world.entity.MobType
+ref net.minecraft.commands.arguments.item.ItemInput
+  <init>
+  createItemStack
+  serialize
+  test(Lnet/minecraft/world/item/ItemStack;)Z
+ref net.minecraft.commands.arguments.item.ItemParser
+  parseForItem
+ref net.minecraft.commands.arguments.item.ItemParser$ItemResult
+  item()Lnet/minecraft/core/Holder;
+  nbt()Lnet/minecraft/nbt/CompoundTag;
+ref net.minecraft.world.level.gameevent.BlockPositionSource
+  <init>
+ref net.minecraft.world.level.chunk.ChunkStatus$ChunkType
+  PROTOCHUNK
+  LEVELCHUNK
+ref net.minecraft.world.level.portal.PortalInfo
+  pos
+  speed
+  yRot
+  xRot
+  world
+
+# 1.20.1 마법 부여는 게임에 박힌 상수 — 바닐라 Registry.register 자리를 호환 레지스트리에 넣는 것으로 바꾼다(NmsEnchantments 가 서버 목록과 순서를 견준다)
+class net.minecraft.world.item.enchantment.Enchantments
+  register(Ljava/lang/String;Lnet/minecraft/world/item/enchantment/Enchantment;)Lnet/minecraft/world/item/enchantment/Enchantment; -> org.domi.furnace.compat.nms.NmsEnchantments.register pure

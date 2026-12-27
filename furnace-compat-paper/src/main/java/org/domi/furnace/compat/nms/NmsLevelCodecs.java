@@ -10,27 +10,21 @@ import org.domi.furnace.api.nbt.NbtCompound;
 public final class NmsLevelCodecs {
     private NmsLevelCodecs() {}
 
-    private static final java.util.Map<String, net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent>> EVENTS = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** 이벤트 이름 → 등록표 묶음(Paper 의 GameEvent 코덱이 서버 등록표에서 찾는다). */
-    public static net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> gameEvent(String name) {
-        return EVENTS.computeIfAbsent(name, n -> {
-            var ops = net.minecraft.server.MinecraftServer.getServer().registryAccess().createSerializationContext(NbtOps.INSTANCE);
-            return net.minecraft.world.level.gameevent.GameEvent.CODEC.parse(ops, net.minecraft.nbt.StringTag.valueOf(n))
-                    .getOrThrow(m -> new IllegalStateException("unknown game event " + n + ": " + m));
-        });
-    }
-
     /** 서버가 저장한 드래곤 전투(바닐라 EndDragonFight.Data 의 저장 꼴). */
     public static EndDragonFight.Data dragonFight(NbtCompound saved) {
-        return EndDragonFight.Data.CODEC.parse(NbtOps.INSTANCE, (Tag) CompoundTag.fromFurnace(saved))
-                .getOrThrow(m -> new IllegalStateException("the saved dragon fight does not parse: " + m + " in " + saved));
+        return NmsDfuResults.orThrow(EndDragonFight.Data.CODEC.parse(NbtOps.INSTANCE, (Tag) CompoundTag.fromFurnace(saved)),
+                m -> new IllegalStateException("the saved dragon fight does not parse: " + m + " in " + saved));
+    }
+
+    /** 이름 붙은 난수 순서 하나의 저장 꼴. */
+    public static Tag randomSequence(net.minecraft.world.RandomSequence sequence) {
+        return net.minecraft.world.RandomSequence.CODEC.encodeStart(NbtOps.INSTANCE, sequence).result().orElseThrow();
     }
 
     // ------------------------------------------------------------------ level.dat 의 Data 묶음(PrimaryLevelData.parse·createTag)
 
     /** level.dat 의 Data 에서 읽은 값(레벨 설정·월드 생성 값은 부르는 쪽이 따로 준다). */
-    public record LevelDat(CompoundTag player, boolean modded, net.minecraft.core.BlockPos spawn, float spawnAngle, long gameTime, long dayTime, int version, int clearTime,
+    public record LevelDat(boolean modded, net.minecraft.core.BlockPos spawn, float spawnAngle, long gameTime, long dayTime, int clearTime,
                            int rainTime, boolean raining, int thunderTime, boolean thundering, boolean initialized, boolean difficultyLocked,
                            net.minecraft.world.level.border.WorldBorder.Settings border, int traderDelay, int traderChance, java.util.UUID traderId,
                            java.util.Set<String> brands, java.util.Set<String> removedFeatures,
@@ -40,13 +34,11 @@ public final class NmsLevelCodecs {
     public static LevelDat levelDat(com.mojang.serialization.Dynamic<?> d) {
         long time = d.get("Time").asLong(0L);
         return new LevelDat(
-                d.get("Player").result().map(e -> e.convert(NbtOps.INSTANCE).getValue() instanceof CompoundTag t ? t.copy() : null).orElse(null),
                 d.get("WasModded").asBoolean(false),
                 new net.minecraft.core.BlockPos(d.get("SpawnX").asInt(0), d.get("SpawnY").asInt(0), d.get("SpawnZ").asInt(0)),
                 d.get("SpawnAngle").asFloat(0.0F),
                 time,
                 d.get("DayTime").asLong(time),
-                net.minecraft.world.level.storage.LevelVersion.parse(d).levelDataVersion(),
                 d.get("clearWeatherTime").asInt(0),
                 d.get("rainTime").asInt(0),
                 d.get("raining").asBoolean(false),
@@ -65,6 +57,12 @@ public final class NmsLevelCodecs {
                 d.get("DragonFight").read(EndDragonFight.Data.CODEC).resultOrPartial(LOG::error).orElse(EndDragonFight.Data.DEFAULT));
     }
 
+    /** level.dat 에 든 혼자 하기 플레이어 태그: 옛 판이면 지금 판으로 고친다(바닐라 updatePlayerTag). */
+    public static CompoundTag playerTag(com.mojang.datafixers.DataFixer fixer, int version, CompoundTag tag) {
+        if (tag == null || version >= net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()) return tag;
+        return (CompoundTag) net.minecraft.util.datafix.DataFixTypes.PLAYER.updateToCurrentVersion(fixer, new com.mojang.serialization.Dynamic<Tag>(NbtOps.INSTANCE, tag), version).getValue();
+    }
+
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(net.minecraft.world.level.storage.PrimaryLevelData.class);
 
     private static java.util.stream.Stream<String> strings(com.mojang.serialization.Dynamic<?> d, String key) {
@@ -74,23 +72,22 @@ public final class NmsLevelCodecs {
     /** 월드 생성 설정 칸({@code WorldGenSettings}): 차원 줄기 목록은 레벨이 가진 것, 없으면 레지스트리 묶음의 것. */
     public static void putWorldGen(CompoundTag tag, net.minecraft.core.RegistryAccess access, net.minecraft.world.level.levelgen.WorldOptions options,
                                    net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem> stems) {
-        var ops = access.createSerializationContext(NbtOps.INSTANCE);
+        var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, access);
         @SuppressWarnings("unchecked")
         var from = stems != null ? stems : (net.minecraft.core.Registry<net.minecraft.world.level.dimension.LevelStem>) (net.minecraft.core.Registry<?>)
                 access.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM);
-        var byKey = new java.util.HashMap<net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem>, net.minecraft.world.level.dimension.LevelStem>();
-        for (var e : from.entrySet()) byKey.put(e.getKey(), e.getValue());
-        var dims = new net.minecraft.world.level.levelgen.WorldDimensions(byKey);
+        var dims = new net.minecraft.world.level.levelgen.WorldDimensions(from);
         net.minecraft.world.level.levelgen.WorldGenSettings.encode(ops, options, dims).resultOrPartial(m -> LOG.error("WorldGenSettings: {}", m))
                 .ifPresent(t -> tag.put("WorldGenSettings", t));
     }
 
-    public static Tag dragonFightTag(EndDragonFight.Data data) { return EndDragonFight.Data.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow(); }
+    public static Tag dragonFightTag(EndDragonFight.Data data) { return NmsDfuResults.orThrow(EndDragonFight.Data.CODEC.encodeStart(NbtOps.INSTANCE, data), IllegalStateException::new); }
 
     /** 데이터 팩·기능 칸({@code DataPacks}·{@code enabled_features}). */
     public static void putDataConfiguration(CompoundTag tag, net.minecraft.world.level.WorldDataConfiguration configuration) {
-        net.minecraft.world.level.WorldDataConfiguration.CODEC.encodeStart(NbtOps.INSTANCE, configuration)
-                .ifSuccess(t -> tag.merge((CompoundTag) t)).ifError(e -> LOG.warn("Failed to encode configuration {}", e.message()));
+        var encoded = net.minecraft.world.level.WorldDataConfiguration.CODEC.encodeStart(NbtOps.INSTANCE, configuration);
+        encoded.result().ifPresent(t -> tag.merge((CompoundTag) t));
+        encoded.error().ifPresent(e -> LOG.warn("Failed to encode configuration {}", e.message()));
     }
 
     /** level.dat 의 Data 를 지금 판으로 올린다(플레이어와 월드 생성 설정은 따로) — LevelStorageSource#readLevelDataTagFixed. */

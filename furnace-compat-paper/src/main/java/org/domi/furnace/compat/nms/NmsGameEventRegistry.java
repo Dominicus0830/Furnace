@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -43,7 +43,7 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
     public void unregister(GameEventListener listener) { change(listener, false, "GameEventListenerRegistry#unregister"); }
 
     @Override
-    public boolean visitInRangeListeners(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context, ListenerVisitor visitor) {
+    public boolean visitInRangeListeners(GameEvent event, Vec3 pos, GameEvent.Context context, ListenerVisitor visitor) {
         return owned("GameEventListenerRegistry#visitInRangeListeners", () -> {
             boolean any = false;
             for (GameEventTap t : taps()) {
@@ -77,7 +77,7 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
         @Override
         public boolean handle(String event, double x, double y, double z, Entity source, int state) {
             var from = source == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(source)).getHandle();
-            return listener.handleGameEvent(level, NmsLevelCodecs.gameEvent(event), new GameEvent.Context(from, state < 0 ? null : NmsChunks.state(state)), new Vec3(x, y, z));
+            return listener.handleGameEvent(level, event(event), new GameEvent.Context(from, state < 0 ? null : NmsChunks.state(state)), new Vec3(x, y, z));
         }
 
         @Override public String toString() { return listener.toString(); }
@@ -107,11 +107,24 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
         }
 
         @Override
-        public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> event, GameEvent.Context context, Vec3 pos) {
-            String name = event.unwrapKey().orElseThrow(() -> new UnsupportedNmsCall("GameEventListener#handleGameEvent", "the game event has no registry key")).location().toString();
+        public boolean handleGameEvent(ServerLevel level, GameEvent event, GameEvent.Context context, Vec3 pos) {
+            ResourceLocation id = events().getKey(event);
+            if (id == null) throw new UnsupportedNmsCall("GameEventListener#handleGameEvent", "the game event has no registry key");
+            String name = id.toString();
             var source = context.sourceEntity();
             return tap.handle(name, pos.x, pos.y, pos.z, source == null ? null : source.furnaceHandleOrNull(),
                     context.affectedState() == null ? -1 : context.affectedState().furnaceStateId());
         }
+    }
+
+    static net.minecraft.core.Registry<GameEvent> events() {
+        return net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.GAME_EVENT);
+    }
+
+    /** 이름의 게임 이벤트(등록표 값). */
+    public static GameEvent event(String name) {
+        ResourceLocation id = new ResourceLocation(name);
+        return events().getOptional(id)
+                .orElseThrow(() -> new IllegalStateException("unknown game event " + name));
     }
 }

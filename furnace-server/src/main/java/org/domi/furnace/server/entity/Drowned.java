@@ -2,8 +2,6 @@
 // TODO(자세·스폰): 헤엄 자세 전환, 서식 스폰 규칙(checkDrownedSpawnRules)은 자세/스폰 틀이 생기면.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.server.attribute.Attribute;
-import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -13,7 +11,7 @@ import org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.entity.ai.navigation.WaterBoundPathNavigation;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.item.ItemTools;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Drowned")
@@ -31,6 +29,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
     public Drowned(ChunkLevel level, int id) {
         super(EntityType.DROWNED, level, id);
+        setMaxUpStep(1.0F);
         moveControl = new DrownedMoveControl(this);
         setPathfindingMalus(PathType.WATER, 0.0F);
         waterNavigation = new WaterBoundPathNavigation(this, level);
@@ -47,12 +46,6 @@ public class Drowned extends Zombie implements RangedAttackMob {
             case "groundNavigation" -> groundNavigation;
             default -> super.heldNavigation(field);
         };
-    }
-
-    @Override
-    protected void createAttributes(AttributeMap map) {
-        super.createAttributes(map);
-        map.add(Attribute.STEP_HEIGHT, 1.0);
     }
 
     @Override
@@ -275,7 +268,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
         @Override
         public void tick() {
             if (drowned.y() < seaLevel - 1 && (drowned.getNavigation().isDone() || drowned.closeToNextPos())) {
-                double[] v = LandRandomPos.getPosTowards(drowned, 4, 8, new double[] {drowned.x(), seaLevel - 1, drowned.z()}, (float) (Math.PI / 2));
+                double[] v = DefaultRandomPos.getPosTowards(drowned, 4, 8, new double[] {drowned.x(), seaLevel - 1, drowned.z()}, (float) (Math.PI / 2));
                 if (v == null) {
                     stuck = true;
                     return;

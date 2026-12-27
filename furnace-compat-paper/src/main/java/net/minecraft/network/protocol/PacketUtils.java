@@ -8,7 +8,7 @@ import net.minecraft.network.PacketListener;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.thread.BlockableEventLoop;
 import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsServerFields;
@@ -40,7 +40,7 @@ public class PacketUtils {
 
     public static <T extends PacketListener> void ensureRunningOnSameThread(Packet<T> packet, T listener, BlockableEventLoop<?> executor)
             throws RunningOnDifferentThreadException {
-        var player = executor instanceof MinecraftServer && listener instanceof ServerCommonPacketListenerImpl l ? l.furnacePlayer() : null;
+        var player = executor instanceof MinecraftServer && listener instanceof ServerGamePacketListenerImpl l ? l.furnacePlayer() : null;
         if (player != null) {
             if (ownsNow(player)) return;
             player.entityScheduler().execute(() -> process(packet, listener), null, 0);   // 떠났으면 버려진다
@@ -57,18 +57,23 @@ public class PacketUtils {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().ownsChunk(player.world(), at.blockX() >> 4, at.blockZ() >> 4);
     }
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(PacketUtils.class);
+
     private static <T extends PacketListener> void process(Packet<T> packet, T listener) {
         packetProcessing.push(listener);
         try {
-            if (listener instanceof ServerCommonPacketListenerImpl l && NmsServerFields.processedDisconnect(l)) return;
-            if (!listener.shouldHandleMessage(packet)) return;
+            if (listener instanceof ServerGamePacketListenerImpl l && NmsServerFields.processedDisconnect(l)) return;
+            if (!listener.isAcceptingMessages()) {
+                LOGGER.debug("Ignoring packet due to disconnection: {}", packet);
+                return;
+            }
             try {
                 packet.handle(listener);
             } catch (RunningOnDifferentThreadException moved) {
                 // 처리자가 다시 넘겼다
             } catch (Exception e) {
-                if (e instanceof net.minecraft.ReportedException r && r.getCause() instanceof OutOfMemoryError) throw r;
-                listener.onPacketError(packet, e);
+                if (listener.shouldPropagateHandlingExceptions()) throw e;
+                LOGGER.error("Failed to handle packet {}, suppressing error", packet, e);
             }
         } finally {
             totalMainThreadPacketsProcessed.getAndIncrement();

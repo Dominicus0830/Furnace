@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.network.chat.contents.KeybindContents;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import java.util.function.UnaryOperator;
@@ -45,7 +45,8 @@ public class MutableComponent implements Component {
     }
 
     private static Content toContent(ComponentContents c) {
-        if (c instanceof PlainTextContents p) return new Content.Literal(p.text());
+        if (c == ComponentContents.EMPTY) return new Content.Literal("");
+        if (c instanceof LiteralContents p) return new Content.Literal(p.text());
         if (c instanceof TranslatableContents t) {
             List<Object> a = new ArrayList<>(t.getArgs().length);
             for (Object o : t.getArgs()) a.add(arg(o));
@@ -107,7 +108,7 @@ public class MutableComponent implements Component {
 
     private static ComponentContents toContents(Content c) {
         return switch (c) {
-            case Content.Literal l -> PlainTextContents.create(l.text());
+            case Content.Literal l -> l.text().isEmpty() ? ComponentContents.EMPTY : new LiteralContents(l.text());
             case Content.Translatable t -> {
                 Object[] a = new Object[t.args().size()];
                 for (int i = 0; i < a.length; i++) a[i] = t.args().get(i) instanceof Text x ? fromFurnace(x) : t.args().get(i);
@@ -119,13 +120,15 @@ public class MutableComponent implements Component {
         };
     }
 
-    /** 점수·선택자·NBT 는 바닐라도 해석 전에는 방문할 글자가 없다(getContents 를 거치지 않는다). */
+    private String selectorPattern() { return contents instanceof Content.Selector s ? s.pattern() : null; }
+
+    /** 점수·NBT 는 바닐라도 해석 전에는 방문할 글자가 없고, 선택자는 패턴 글자를 방문한다(둘 다 getContents 를 거치지 않는다). */
     private boolean visitable() { return contents instanceof Content.Literal || contents instanceof Content.Translatable || contents instanceof Content.Keybind; }
 
     @Override
     public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style parent) {
         Style s = style.applyTo(parent);
-        Optional<T> r = visitable() ? getContents().visit(consumer, s) : Optional.empty();
+        Optional<T> r = visitable() ? getContents().visit(consumer, s) : selectorPattern() != null ? consumer.accept(s, selectorPattern()) : Optional.empty();
         if (r.isPresent()) return r;
         for (Component sibling : siblings) {
             r = sibling.visit(consumer, s);
@@ -136,7 +139,7 @@ public class MutableComponent implements Component {
 
     @Override
     public <T> Optional<T> visit(FormattedText.ContentConsumer<T> consumer) {
-        Optional<T> r = visitable() ? getContents().visit(consumer) : Optional.empty();
+        Optional<T> r = visitable() ? getContents().visit(consumer) : selectorPattern() != null ? consumer.accept(selectorPattern()) : Optional.empty();
         if (r.isPresent()) return r;
         for (Component sibling : siblings) {
             r = sibling.visit(consumer);
@@ -166,16 +169,8 @@ public class MutableComponent implements Component {
 
     public MutableComponent withStyle(ChatFormatting f) { return setStyle(style.applyFormat(f)); }
 
-    public MutableComponent withColor(int rgb) { return setStyle(style.withColor(rgb)); }
-
     @Override
     public Style getStyle() { return style; }
-
-    /** 바닐라: 글자 그대로(자식·스타일 없음)이면 그 글자, 아니면 null(던지지 않음). */
-    @Override
-    public String tryCollapseToString() {
-        return contents instanceof Content.Literal l && siblings.isEmpty() && style.isEmpty() ? l.text() : null;
-    }
 
     @Override
     public List<Component> getSiblings() { return siblings; }

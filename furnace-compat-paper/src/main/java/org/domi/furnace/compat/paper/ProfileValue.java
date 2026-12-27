@@ -1,15 +1,15 @@
 package org.domi.furnace.compat.paper;
 
+import com.destroystokyo.paper.profile.ProfileProperty;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.NbtList;
-import com.destroystokyo.paper.profile.ProfileProperty;
 
 /**
- * 머리 블록·아이템이 저장하는 프로필(바닐라 ResolvableProfile)의 값. 이름·UUID 는 비어 있을 수 있고(null), 속성은 순서가 있다.
- * 블록 엔티티 NBT 의 {@code profile}({@code {name?, id?: int[4], properties?: [{name, value, signature?}]}} 또는 이름 문자열 하나)과 오간다.
+ * 머리 블록·아이템이 저장하는 프로필(SkullOwner)의 값. 이름·UUID 는 비어 있을 수 있고(null), 속성은 순서가 있다.
+ * 1.20.1 의 저장 꼴은 바닐라 {@code NbtUtils.writeGameProfile} 의 {@code {Name?, Id?: int[4], Properties?: {이름: [{Value, Signature?}]}}} 이다.
  */
 public record ProfileValue(UUID id, String name, List<ProfileProperty> properties) {
 
@@ -24,49 +24,54 @@ public record ProfileValue(UUID id, String name, List<ProfileProperty> propertie
         return out;
     }
 
-    /** NBT {@code profile} 값 → 프로필. 모르는 꼴이면 null. */
-    public static ProfileValue fromNbt(Object tag) {
-        if (tag instanceof String s) return new ProfileValue(null, s, List.of());
-        if (!(tag instanceof NbtCompound c)) return null;
-        String name = c.get("name") instanceof String s ? s : null;
+    /** 속성을 공개 API 형으로. */
+    public List<org.domi.furnace.api.entity.ProfileProperty> apiProperties() {
+        List<org.domi.furnace.api.entity.ProfileProperty> out = new ArrayList<>(properties.size());
+        for (ProfileProperty p : properties) out.add(new org.domi.furnace.api.entity.ProfileProperty(p.getName(), p.getValue(), p.getSignature()));
+        return out;
+    }
+
+    /** SkullOwner 묶음 → 프로필. 이름도 UUID 도 없거나 UUID 글자가 틀렸으면 null(바닐라 readGameProfile). */
+    public static ProfileValue fromNbt(NbtCompound c) {
+        String name = c.get("Name") instanceof String s ? s : null;
         UUID id = null;
-        if (c.get("id") instanceof int[] a && a.length == 4) id = new UUID(((long) a[0] << 32) | (a[1] & 0xFFFFFFFFL), ((long) a[2] << 32) | (a[3] & 0xFFFFFFFFL));
-        else if (c.get("id") instanceof String s) {
+        if (c.get("Id") instanceof int[] a && a.length == 4) {
+            id = new UUID((long) a[0] << 32 | a[1] & 0xFFFFFFFFL, (long) a[2] << 32 | a[3] & 0xFFFFFFFFL);
+        } else if (c.get("Id") instanceof String s) {   // Spigot: 옛 글자 UUID 도 받는다
             try {
                 id = UUID.fromString(s);
-            } catch (IllegalArgumentException ignored) {
-                // 서버가 읽지 못한 값은 저장 꼴에 남지 않는다
+            } catch (IllegalArgumentException e) {
+                return null;
             }
         }
+        if (id == null && (name == null || name.isBlank())) return null;
         List<ProfileProperty> props = new ArrayList<>();
-        if (c.get("properties") instanceof NbtList l) {
-            for (Object o : l.values()) {
-                if (!(o instanceof NbtCompound p) || !(p.get("name") instanceof String n) || !(p.get("value") instanceof String v)) continue;
-                props.add(new ProfileProperty(n, v, p.get("signature") instanceof String sig ? sig : null));
+        if (c.get("Properties") instanceof NbtCompound all) {
+            for (String key : all.keys()) {
+                for (Object o : all.getList(key).values()) {
+                    if (o instanceof NbtCompound p) props.add(new ProfileProperty(key, p.getString("Value"), p.get("Signature") instanceof String sig ? sig : null));
+                }
             }
         }
         return new ProfileValue(id, name, props);
     }
 
-    /** 프로필 → NBT {@code profile}(서버가 저장하는 꼴: 비어 있지 않은 칸만, 속성이 없으면 properties 생략). */
+    /** 프로필 → SkullOwner 묶음. 빈 이름·없는 UUID·빈 속성은 적지 않는다. */
     public NbtCompound toNbt() {
         NbtCompound c = new NbtCompound();
-        if (name != null) c.putString("name", name);
+        if (name != null && !name.isEmpty()) c.putString("Name", name);
         if (id != null) {
             long m = id.getMostSignificantBits(), l = id.getLeastSignificantBits();
-            c.putIntArray("id", new int[] {(int) (m >> 32), (int) m, (int) (l >> 32), (int) l});
+            c.putIntArray("Id", new int[] {(int) (m >> 32), (int) m, (int) (l >> 32), (int) l});
         }
-        if (!properties.isEmpty()) {
-            NbtList list = new NbtList();
-            for (ProfileProperty p : properties) {
-                NbtCompound e = new NbtCompound();
-                e.putString("name", p.getName());
-                e.putString("value", p.getValue());
-                if (p.getSignature() != null) e.putString("signature", p.getSignature());
-                list.add(e);
-            }
-            c.putList("properties", list);
+        if (properties.isEmpty()) return c;
+        NbtCompound all = new NbtCompound();
+        for (ProfileProperty p : properties) {
+            NbtCompound e = new NbtCompound().putString("Value", p.getValue());
+            if (p.getSignature() != null) e.putString("Signature", p.getSignature());
+            NbtList list = all.contains(p.getName()) ? all.getList(p.getName()) : new NbtList();
+            all.putList(p.getName(), list.add(e));
         }
-        return c;
+        return c.putCompound("Properties", all);
     }
 }

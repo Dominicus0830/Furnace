@@ -28,54 +28,34 @@ public final class LootData {
     private volatile Map<String, LootTable> tables;
     private final Map<String, LootCondition> predicates;
     private final Map<String, LootFunction> modifiers;
-    private final Map<String, EnchantmentProvider> enchantmentProviders;
 
     private LootData(LootRegistries registries, Map<String, LootTable> tables, Map<String, LootCondition> predicates,
-                     Map<String, LootFunction> modifiers, Map<String, EnchantmentProvider> enchantmentProviders) {
+                     Map<String, LootFunction> modifiers) {
         this.registries = registries;
         this.tables = tables;
         this.predicates = predicates;
         this.modifiers = modifiers;
-        this.enchantmentProviders = enchantmentProviders;
     }
 
     public static LootData load(ResourceManager rm, LootRegistries regs) {
-        return load(rm, regs, null);
-    }
-
-    /**
-     * enchantments: 시작 때 고정된 마법부여 레지스트리의 정의(레지스트리 순서). null 이거나 비면 rm 의 enchantment/*.json 을 읽는다.
-     * 바닐라는 마법부여를 동적 레지스트리로 시작 때 한 번 읽는다 — /reload 로 새 마법부여가 생기지 않는다.
-     */
-    public static LootData load(ResourceManager rm, LootRegistries regs, Map<String, com.google.gson.JsonObject> enchantments) {
-        return load(rm, regs, enchantments, null);
+        return load(rm, regs, (LootEdits) null);
     }
 
     /** edits: 플러그인이 코드로 등록·고친 전리품 표(없으면 null). */
-    public static LootData load(ResourceManager rm, LootRegistries regs, Map<String, com.google.gson.JsonObject> enchantments, LootEdits edits) {
+    public static LootData load(ResourceManager rm, LootRegistries regs, LootEdits edits) {
         EntityPredicate.nbtUsed = false;
         EntityPredicate.lookingAtUsed = false;
         EntityPredicate.variantUsed = false;   // 리로드마다 다시 센다(이후 읽는 조건이 켠다)
-        // 인챈트 정의 먼저(전리품 함수가 참조). 레지스트리 순서 = 파일 id 순(path → namespace).
-        Map<String, ? extends JsonElement> defs = enchantments != null && !enchantments.isEmpty() ? enchantments : read(rm, "enchantment");
-        for (var e : defs.entrySet()) {
-            try {
-                regs.putEnchantment(e.getKey(), Enchantment.parse(e.getKey(), e.getValue().getAsJsonObject(), regs));
-            } catch (RuntimeException ex) {
-                log.error("Couldn't parse element {}/{} - {}", "minecraft:enchantment", e.getKey(), ex.getMessage());
-            }
+        Map<String, LootCondition> predicates = parseAll(rm, "predicates", e -> LootCondition.parseFile(e, regs));
+        Map<String, LootFunction> modifiers = parseAll(rm, "item_modifiers", e -> LootFunction.parseFile(e, regs));
+        Map<String, JsonElement> tableJson = read(rm, "loot_tables");
+        if (tableJson.remove("minecraft:empty") != null) {   // 바닐라 LootDataManager.apply: 빈 표는 늘 코드의 것
+            log.warn("Datapack tried to redefine {} loot table, ignoring", "minecraft:empty");
         }
-        Map<String, LootCondition> predicates = parseAll(rm, "predicate", e -> LootCondition.parse(e, regs));
-        Map<String, LootFunction> modifiers = parseAll(rm, "item_modifier", e -> LootFunction.parse(e, regs));
-        Map<String, JsonElement> tableJson = read(rm, "loot_table");
         if (edits != null) edits.applyTo(tableJson);
-        Map<String, LootTable> tables = parse("loot_table", tableJson, e -> LootTable.parse(e.getAsJsonObject(), regs));
-        Map<String, EnchantmentProvider> providers = parseAll(rm, "enchantment_provider", e -> EnchantmentProvider.parse(e, regs));
-        return new LootData(regs, tables, predicates, modifiers, providers);
+        Map<String, LootTable> tables = parse("loot_tables", tableJson, e -> LootTable.parse(e.getAsJsonObject(), regs));
+        return new LootData(regs, tables, predicates, modifiers);
     }
-
-    /** 마법 부여 제공자(enchantment_provider/*.json). 없으면 null(바닐라: 아무것도 걸지 않음). */
-    public EnchantmentProvider enchantmentProvider(String id) { return enchantmentProviders.get(LootJson.id(id)); }
 
     private static <T> Map<String, T> parseAll(ResourceManager rm, String dir, Function<JsonElement, T> parser) {
         return parse(dir, read(rm, dir), parser);
@@ -124,7 +104,7 @@ public final class LootData {
     public LootTable parseTable(JsonElement e) { return LootTable.parse(e.getAsJsonObject(), registries); }
 
     /** 명령 인자의 인라인 수정자(JSON 꼴, 배열이면 순서대로). */
-    public LootFunction parseModifier(JsonElement e) { return LootFunction.parse(e, registries); }
+    public LootFunction parseModifier(JsonElement e) { return LootFunction.parseFile(e, registries); }
 
     /** 이 키의 표가 데이터 팩에 실제로 있는가(table 은 없으면 빈 표를 준다). */
     public boolean has(String id) { return tables.containsKey(LootJson.id(id)); }

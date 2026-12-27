@@ -32,7 +32,7 @@ public interface Internals {
     /** "1.21.1". */
     String minecraftVersion();
 
-    /** 프로토콜 번호(1.21.1 = 767). */
+    /** 프로토콜 번호(1.20.1 = 763). */
     int protocolVersion();
 
     /** 저장 데이터 버전(1.21.1 = 3955). NBT 키 구조가 이 버전을 따른다. */
@@ -124,6 +124,9 @@ public interface Internals {
 
     /** <b>호환 어댑터 전용</b>: 다음 서버 틱 마감(nanoTime, 바닐라 {@code MinecraftServer.nextTickTimeNanos}). 박동이 없으면 0. 불안정. */
     default long nextTickNanos() { return 0L; }
+
+    /** <b>호환 어댑터 전용</b>: 오래 걸리는 일이 이 시각(nanoTime)까지 나아갔다 — 감시자(max-tick-time)가 멈춘 시간을 그 뒤부터 센다. 아무 스레드. 불안정. */
+    default void tickProgress(long nanos) {}
 
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
@@ -222,7 +225,7 @@ public interface Internals {
 
     /**
      * <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#get(String)} — 캐시(만료 확인), 없으면 서버 조회기, 그래도 없으면 오프라인 모드에서
-     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다(Paper 는 원래 이름, 바닐라는 소문자). Mojang 에 묻지는 않는다.
+     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다. Mojang 에 묻지는 않는다.
      */
     default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) { throw new UnsupportedOperationException("profileCacheGet"); }
 
@@ -242,8 +245,13 @@ public interface Internals {
         throw new UnsupportedOperationException("sessionJoin");
     }
 
-    /** <b>호환 어댑터 전용</b>: authlib {@code fetchProfile(id, requireSecure)} — 세션 서버의 프로필(블로킹, 캐시에 넣지 않는다). 없거나 실패면 null. 불안정. */
-    default org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) { throw new UnsupportedOperationException("sessionFetchProfile"); }
+    /**
+     * <b>호환 어댑터 전용</b>: Paper {@code MinecraftSessionService#fillProfileProperties} — 이름과 스킨이 다 있으면 그대로, 아니면 서버 모드와 상관없이 세션 서버에
+     * UUID 로 묻는다(블로킹, 앞뒤로 프로필 채우기 이벤트, 캐시에 넣지 않는다). 이름을 모르면 빈 글자로 넘긴다. 없거나 실패면 null. 불안정.
+     */
+    default org.domi.furnace.api.entity.ProfileData sessionFillProfile(org.domi.furnace.api.entity.ProfileData known, boolean signed) {
+        throw new UnsupportedOperationException("sessionFillProfile");
+    }
 
     /** <b>호환 어댑터 전용</b>: authlib {@code GameProfileRepository} 의 이름 조회 하나(서비스 서버, 블로킹, 캐시 없음). 없거나 실패면 null. 불안정. */
     default org.domi.furnace.api.entity.ProfileData lookupProfileByName(String name) { throw new UnsupportedOperationException("lookupProfileByName"); }
@@ -588,9 +596,9 @@ public interface Internals {
 
     /**
      * <b>호환 어댑터 전용</b>(NMS {@code Commands#performPrefixedCommand}): 명령 한 줄을 서버 명령 큐로 실행한다(앞 '/' 는 떼고, 실패는 출처에 빨간 문구).
-     * 아무 스레드 — 전역이 아니면 전역으로 넘기고 바로 돌아온다. 불안정.
+     * 아무 스레드 — 전역 스레드면 그 자리에서 실행해 바닐라 1.20.1 결과 수(실패는 0)를, 그 밖에는 전역으로 넘기고 0 을 돌려준다. 불안정.
      */
-    default void performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+    default int performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
         throw new UnsupportedOperationException("performCommand");
     }
 

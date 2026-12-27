@@ -31,5 +31,5 @@ public class SpectralArrow extends AbstractArrow {
         if (tag.contains("Duration")) duration = tag.getInt("Duration");
     }
 
-    @Override protected ItemStack getDefaultPickupItem() { return new ItemStack(ItemContext.id("minecraft:item", "spectral_arrow"), 1); }
+    @Override public ItemStack getPickupItem() { return new ItemStack(ItemContext.id("minecraft:item", "spectral_arrow"), 1); }
 }

@@ -1,4 +1,4 @@
-// 이식 줄 작업(영역 2)에서 찾은 서버 몸통 차이 세 건의 회귀 시험: 포털 대기 틱(첫 승객이 플레이어면 10)·좀비 낮에 타기(Paper shouldBurnInDay)·화살 noPhysics 필드.
+// 이식 줄 작업(영역 2)에서 찾은 서버 몸통 차이 세 건의 회귀 시험: 포털 대기 틱(승객과 상관없이 300)·좀비 낮에 타기(Paper shouldBurnInDay)·화살 noPhysics 필드.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 
 class VanillaDivergenceFixesTest {
 
-    /** 바닐라 Entity.getDimensionChangingDelay: 첫 승객이 ServerPlayer 면 그 값(10), 아니면 300. */
+    /** 바닐라 1.20.1 Entity.getDimensionChangingDelay: 승객이 누구든 300. */
     @Test
-    void dimensionChangingDelay_isPlayerValueWhenFirstPassengerIsPlayer() {
+    void dimensionChangingDelay_ignoresPassengers() {
         var level = new SkeletonCombatTest.ArenaLevel();
         var cart = AbstractMinecart.create(level, 0.5, -60.0, 0.5, AbstractMinecart.Type.RIDEABLE);
         level.addFreshEntity(cart);
@@ -20,13 +20,13 @@ class VanillaDivergenceFixesTest {
         var zb = new Zombie(level, level.nextEntityId());
         level.addFreshEntity(zb);
         assertTrue(zb.startRiding(cart, true));
-        assertEquals(300, cart.getDimensionChangingDelay(), "첫 승객이 플레이어가 아니면 300");
+        assertEquals(300, cart.getDimensionChangingDelay());
         zb.removeVehicle();
         var p = new Player(9, UUID.randomUUID(), "Rider", new ConcurrentEmbeddedChannel());
         assertTrue(p.startRiding(cart, true));
-        assertEquals(10, cart.getDimensionChangingDelay(), "첫 승객이 플레이어면 플레이어 값");
+        assertEquals(300, cart.getDimensionChangingDelay(), "플레이어가 타도 그대로");
         cart.setPortalCooldown();
-        assertEquals(10, cart.portalCooldown);
+        assertEquals(300, cart.portalCooldown);
     }
 
     /** Paper Zombie.isSunSensitive = shouldBurnInDay 필드(기본 참, 허스크 거짓), 저장은 기본이 아닐 때만 Paper.ShouldBurnInDay. */
@@ -98,14 +98,13 @@ class VanillaDivergenceFixesTest {
         assertEquals(-1.0, down.y(), 1e-4);
     }
 
-    /** 바닐라 Entity 접근자: 거리 제곱·중력·눈높이 문턱·위치 배율(getX(scale)). */
+    /** 바닐라 Entity 접근자: 거리 제곱·눈높이 문턱·위치 배율(getX(scale)). */
     @Test
     void entityAccessors_matchVanillaFormulas() {
         var level = new SkeletonCombatTest.ArenaLevel();
         var zb = new Zombie(level, level.nextEntityId());
         zb.setPos(1.0, 2.0, 3.0);
         assertEquals(9.0 + 4.0 + 1.0, zb.distanceToSqr(4.0, 4.0, 4.0), 1e-9);
-        assertEquals(0.08, zb.getGravity(), 1e-12);
         assertEquals(0.4, zb.getFluidJumpThreshold(), 1e-12, "눈높이가 0.4 이상이면 0.4");
         assertEquals(1.0 + zb.bbWidth() * 0.5, zb.getX(0.5), 1e-6);
         assertTrue(zb.canBeHitByProjectile());

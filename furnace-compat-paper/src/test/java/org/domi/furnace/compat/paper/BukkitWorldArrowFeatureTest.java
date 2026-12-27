@@ -43,8 +43,6 @@ class BukkitWorldArrowFeatureTest {
     void featureFlagsContainVanilla() {
         assertTrue(world.getFeatureFlags().contains(FeatureFlag.VANILLA));
         assertTrue(Material.STONE.isEnabledByFeature(world));
-        assertTrue(Material.STONE.asBlockType().isEnabledByFeature(world));
-        assertTrue(Material.STONE.asItemType().isEnabledByFeature(world));
     }
 
     @Test
@@ -58,7 +56,7 @@ class BukkitWorldArrowFeatureTest {
 
     @Test
     void spawnWithReasonAndRandomize() {
-        var pig = owned(0, 0, () -> world.spawn(new Location(world, 2.5, 100, 2.5), org.bukkit.entity.Pig.class, SpawnReason.SPAWNER_EGG, false, p -> {}));
+        var pig = owned(0, 0, () -> world.spawn(new Location(world, 2.5, 100, 2.5), org.bukkit.entity.Pig.class, false, p -> {}));
         assertNotNull(pig);
         var pig2 = owned(0, 0, () -> world.spawn(new Location(world, 4.5, 100, 4.5), org.bukkit.entity.Pig.class, p -> {}, SpawnReason.CUSTOM));
         assertNotNull(pig2);
@@ -77,7 +75,7 @@ class BukkitWorldArrowFeatureTest {
         var diamond = new org.bukkit.inventory.ItemStack(Material.DIAMOND_PICKAXE);
         assertEquals(1.0f, stone.getDestroySpeed(new org.bukkit.inventory.ItemStack(Material.AIR)));
         assertEquals(8.0f, stone.getDestroySpeed(diamond));
-        diamond.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
+        diamond.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.DIG_SPEED, 5);
         assertEquals(8.0f, stone.getDestroySpeed(diamond, false));
         assertEquals(34.0f, stone.getDestroySpeed(diamond, true));   // 8 + (5*5+1)
         assertEquals(1.0f, Material.DIRT.createBlockData().getDestroySpeed(new org.bukkit.inventory.ItemStack(Material.WOODEN_PICKAXE), true));

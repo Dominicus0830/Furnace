@@ -247,7 +247,7 @@ class MinecartTest {
         // TNT 수레: 느리게 맞으면 아이템, 불이면 도화선
         MinecartTNT t = (MinecartTNT) AbstractMinecart.create(level, 4.5, Y, 0.5, AbstractMinecart.Type.TNT);
         level.addFreshEntity(t);
-        t.hurt(Entity.Damage.IN_FIRE, 1.0F);
+        t.hurt(Entity.Damage.IN_FIRE, 5.0F);   // 피해 × 10 이 40 을 넘어야 destroy 로 간다
         assertFalse(t.isRemoved());
         assertTrue(t.isPrimed());
         assertTrue(t.getFuse() >= 0 && t.getFuse() < 39, "도화선 난수 0~38: " + t.getFuse());

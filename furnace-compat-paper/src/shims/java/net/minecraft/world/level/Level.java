@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -23,11 +23,10 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 아니면 ThreadOwnershipException 이다(Paper 는 주 스레드 하나). Paper 와 다른 점: 로드돼 있지 않은 청크를 동기로 불러오지 않는다 —
  * 그런 칸을 읽거나 쓰면 IllegalStateException(로드 여부는 {@link #hasChunk}·{@link #getBlockStateIfLoaded} 로 본다).
  */
-class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel,
-        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel {
-    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
-    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
-    public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
+class Level {
+    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("overworld"));
+    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_nether"));
+    public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_end"));
 
     private final CraftWorld world;
 
@@ -54,7 +53,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         var c = furnacePaperConfig;
         if (c != null) return c;
         synchronized (this) {   // 처음 동시에 불러도 한 객체만(Paper 는 월드마다 하나)
-            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
+            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults(spigotConfig, dimension().location());
             return furnacePaperConfig;
         }
     }
@@ -210,9 +209,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** 바닐라 ServerLevel#enabledFeatures: 서버에 켜진 기능 플래그(데이터 팩 구성). 아무 스레드. */
     @Override
-    public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() {
+    public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() { return furnaceEnabledFeatures(); }
+
+    /** 호환 모듈 전용: 서버에 켜진 기능(모든 레벨이 같다) — 레벨 객체를 만드는 도중에도 부를 수 있다. */
+    public static net.minecraft.world.flag.FeatureFlagSet furnaceEnabledFeatures() {
         java.util.List<ResourceLocation> names = new java.util.ArrayList<>();
-        for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(ResourceLocation.parse(n));
+        for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(new ResourceLocation(n));
         return net.minecraft.world.flag.FeatureFlags.REGISTRY.fromNames(names);
     }
 
@@ -295,12 +297,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
             case "minecraft:overworld" -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
             case "minecraft:the_nether" -> net.minecraft.world.level.dimension.LevelStem.NETHER;
             case "minecraft:the_end" -> net.minecraft.world.level.dimension.LevelStem.END;
-            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(type));
+            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, new ResourceLocation(type));
         };
     }
 
     /** 이 월드의 차원 키(minecraft:overworld 등). */
-    public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(furnace().dimension())); }
+    public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(furnace().dimension())); }
 
     /**
      * 바닐라 Level#getEntity(int): 그 네트워크 id 의 이 월드 엔티티(플레이어 포함), 없으면 null — ProtocolLib 의 getEntityFromID 가 쓴다.
@@ -340,52 +342,6 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public int getRawBrightness(BlockPos pos, int ambientDarkness) { return getLightEngine().getRawBrightness(pos, ambientDarkness); }
 
     /** 로드된 청크의 보기. 로드돼 있지 않으면 IllegalStateException(Paper 는 동기로 불러온다). */
-    private volatile ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup furnaceEntityLookup;
-
-    /** Paper(Moonrise): 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). FAWE 가 이 메서드가 Level 에 있는지로 Paper 엔티티 길을 고른다. */
-    public final ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup moonrise$getEntityLookup() {
-        var l = furnaceEntityLookup;
-        if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
-        return l;
-    }
-
-    /** Moonrise CollisionLevel: 가장 낮은 구역 번호(minY >> 4). */
-    @Override
-    public int moonrise$getMinSection() { return getMinSection(); }
-
-    /** Moonrise CollisionLevel: 가장 높은 구역 번호(포함 — 바닐라 getMaxSection 보다 1 작다). */
-    @Override
-    public int moonrise$getMaxSection() { return ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this); }
-
-    /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
-    @Override
-    public void moonrise$setEntityLookup(ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup) {
-        this.furnaceEntityLookup = java.util.Objects.requireNonNull(entityLookup, "entityLookup");
-    }
-
-    /** Moonrise: 로드돼 있고 FULL 인 청크, 아니면 null. 읽기 규칙은 {@link #getChunk}(그 청크의 region 스레드). */
-    @Override
-    public LevelChunk moonrise$getFullChunkIfLoaded(int chunkX, int chunkZ) {
-        return hasChunk(chunkX, chunkZ) ? getChunk(chunkX, chunkZ) : null;
-    }
-
-    /** Moonrise: 로드돼 있는 청크(Furnace 에서 로드된 청크는 늘 FULL), 아니면 null. */
-    @Override
-    public ChunkAccess moonrise$getAnyChunkIfLoaded(int chunkX, int chunkZ) {
-        return moonrise$getFullChunkIfLoaded(chunkX, chunkZ);
-    }
-
-    /** Moonrise: 로드돼 있고 상태가 leastStatus 이상인 청크, 아니면 null. */
-    @Override
-    public ChunkAccess moonrise$getSpecificChunkIfLoaded(int chunkX, int chunkZ, ChunkStatus leastStatus) {
-        LevelChunk c = moonrise$getFullChunkIfLoaded(chunkX, chunkZ);
-        return c != null && c.getPersistedStatus().isOrAfter(leastStatus) ? c : null;
-    }
-
-    /** Moonrise: 틱 중간에 청크 시스템 일을 돌린다. Furnace 에는 그 줄이 없다(청크 일은 region 스레드가 직접 한다) — 할 일 없음. */
-    @Override
-    public void moonrise$midTickTasks() {}
-
     /** 바닐라: 비 세기(0~1)를 곧바로 정한다. 서버 날씨가 다음 틱부터 이 값에서 이어 간다. */
     public void setRainLevel(float rainGradient) { org.domi.furnace.compat.nms.NmsLevels.bridge().weatherStrength(getWorld().furnaceHandle(), Math.max(rainGradient, 0.0F), -1.0F); }
 
@@ -417,6 +373,52 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** Paper Level#getChunkIfLoaded(pos): 그 칸의 로드된 청크, 아니면 null. */
     public final LevelChunk getChunkIfLoaded(BlockPos pos) { return getChunkIfLoaded(pos.getX() >> 4, pos.getZ() >> 4); }
+
+    // ------------------------------------------------------------------ 가까운 플레이어(1.20.1 Paper: 플레이어마다 둘레 40청크에 적어 둔 표를 본다)
+
+    /** 그 자리의 청크가 Paper 의 플레이어 표를 쓰는가: 거리가 표 안(39청크 미만)이고 청크가 올라와 있다. */
+    private boolean furnacePlayerMapUsed(double x, double z, double maxRange) {
+        return maxRange >= 0.0 && maxRange < 16.0 * 39
+                && getChunkIfLoadedImmediately(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4) != null;
+    }
+
+    protected static double furnaceDistanceSqr(net.minecraft.world.entity.Entity e, double x, double y, double z) {
+        double dx = e.getX() - x, dy = e.getY() - y, dz = e.getZ() - z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** Paper: 거리 안의 플레이어(음수면 모두). 표를 쓰는 짧은 거리는 끝값을 넣고, 월드 전체를 훑을 때는 뺀다. */
+    public final java.util.List<net.minecraft.server.level.ServerPlayer> getNearbyPlayers(net.minecraft.world.entity.Entity source, double sourceX, double sourceY, double sourceZ,
+            double maxRange, java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        java.util.List<net.minecraft.server.level.ServerPlayer> out = new java.util.ArrayList<>();
+        boolean map = furnacePlayerMapUsed(sourceX, sourceZ, maxRange);
+        double limit = maxRange * maxRange;
+        for (var p : ((net.minecraft.server.level.ServerLevel) (Object) this).players()) {
+            double d = furnaceDistanceSqr(p, sourceX, sourceY, sourceZ);
+            if ((maxRange < 0.0 || d < limit || map && d == limit) && (predicate == null || predicate.test(p))) out.add(p);
+        }
+        return out;
+    }
+
+    /** Paper: 거리 안에서 가장 가까운 플레이어(음수면 끝없이), 없으면 null. */
+    public final net.minecraft.server.level.ServerPlayer getNearestPlayer(net.minecraft.world.entity.Entity source, double sourceX, double sourceY, double sourceZ, double maxRange,
+            java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        net.minecraft.server.level.ServerPlayer closest = null;
+        double best = maxRange < 0.0 ? Double.MAX_VALUE : maxRange * maxRange;
+        for (var p : ((net.minecraft.server.level.ServerLevel) (Object) this).players()) {
+            double d = furnaceDistanceSqr(p, sourceX, sourceY, sourceZ);
+            if (d < best && (predicate == null || predicate.test(p))) {
+                closest = p;
+                best = d;
+            }
+        }
+        return closest;
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(double x, double y, double z, double maxRange,
+            java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        return getNearestPlayer(null, x, y, z, maxRange, predicate);
+    }
 
     /** 바닐라 isInSpawnableBounds: 높이 ±2000만 안, 가로 ±3000만 안. */
     public static boolean isInSpawnableBounds(BlockPos pos) {
@@ -703,28 +705,39 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     }
 
     /**
-     * 바닐라 Level#getMapData: 번호의 지도 데이터(서버 전체 — 바닐라는 오버월드 저장소에서 읽는다). 없으면 null. 값은 읽을 때의 겉모양 사본이다.
+     * 바닐라 Level#getMapData: 이름({@code map_번호})의 지도 데이터(서버 전체 — 바닐라는 오버월드 저장소에서 읽는다). 없으면 null. 값은 읽을 때의 겉모양 사본이다.
      */
-    public net.minecraft.world.level.saveddata.maps.MapItemSavedData getMapData(net.minecraft.world.level.saveddata.maps.MapId id) {
-        var info = NmsChunks.bridge().mapInfo(id.id());
-        return info == null ? null : net.minecraft.world.level.saveddata.maps.MapItemSavedData.furnaceOf(id.id(), info);
+    public net.minecraft.world.level.saveddata.maps.MapItemSavedData getMapData(String id) {
+        int number = furnaceMapNumber(id);
+        var info = number < 0 ? null : NmsChunks.bridge().mapInfo(number);
+        return info == null ? null : net.minecraft.world.level.saveddata.maps.MapItemSavedData.furnaceOf(number, info);
     }
 
     /**
      * 바닐라 Level#setMapData: 그 번호에 지도를 둔다(서버 전체 저장소 — 바닐라는 오버월드 저장소). 받은 객체의 색 배열이 서버 지도의 배열이 되고 그 객체는 그 번호에 붙는다.
-     * 색 배열 길이가 16384 가 아니면 IllegalArgumentException.
+     * 색 배열 길이가 16384 가 아니거나 이름이 {@code map_번호} 꼴이 아니면 IllegalArgumentException.
      */
-    public void setMapData(net.minecraft.world.level.saveddata.maps.MapId id, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
+    public void setMapData(String id, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
         java.util.Objects.requireNonNull(id, "id");
         java.util.Objects.requireNonNull(data, "data");
-        NmsChunks.bridge().mapPut(id.id(), data.furnaceInfo(), data.colors);
-        data.furnaceAttach(id.id());
+        int number = furnaceMapNumber(id);
+        if (number < 0) throw new IllegalArgumentException("the server stores maps by number (map_<number>): " + id);
+        NmsChunks.bridge().mapPut(number, data.furnaceInfo(), data.colors);
+        data.furnaceAttach(number);
+    }
+
+    /** 바닐라 MapItem.makeKey 의 반대. 그 꼴이 아니면 -1. */
+    private static int furnaceMapNumber(String id) {
+        if (!id.startsWith("map_")) return -1;
+        try {
+            return Integer.parseInt(id.substring(4));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /** 바닐라 Level#getFreeMapId: 새 지도 번호(첫 번호 0). */
-    public net.minecraft.world.level.saveddata.maps.MapId getFreeMapId() {
-        return new net.minecraft.world.level.saveddata.maps.MapId(NmsChunks.bridge().mapFreeId());
-    }
+    public int getFreeMapId() { return NmsChunks.bridge().mapFreeId(); }
 
     private volatile net.minecraft.world.level.border.WorldBorder furnaceBorder;
 
@@ -746,15 +759,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public String toString() { return getClass().getSimpleName() + "[" + world.getName() + "]"; }
 
     /**
-     * 바닐라·Paper Level#explode 몸통(입자 인자판 — 다른 판은 이것이나 ServerLevel 판으로 이어진다): 폭발 객체를 만들고 설정기를 부른 뒤
+     * 바닐라·Paper Level#explode 몸통(입자 인자판 — 다른 판은 이것이나 ServerLevel 판으로 이어진다): 폭발 객체를 만든 뒤
      * 서버 폭발이 계산·부수기·이벤트를 하고 결과(터진 칸·맞은 플레이어·취소)를 채운다. 이 판은 패킷을 보내지 않는다(바닐라도 ServerLevel 판만 보낸다).
      */
     public net.minecraft.world.level.Explosion explode(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource damageSource,
             net.minecraft.world.level.ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire,
-            ExplosionInteraction explosionSourceType, boolean particles, net.minecraft.core.particles.ParticleOptions particle,
-            net.minecraft.core.particles.ParticleOptions emitterParticle, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> soundEvent,
-            java.util.function.Consumer<net.minecraft.world.level.Explosion> configurator) {
-        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
-                particle, emitterParticle, soundEvent, configurator, false);
+            ExplosionInteraction explosionSourceType, boolean particles) {
+        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType, false);
     }
 }

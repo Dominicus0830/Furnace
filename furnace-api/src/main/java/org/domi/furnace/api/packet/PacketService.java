@@ -9,7 +9,7 @@
 // 나가는 패킷 리스너 안에서 같은 플레이어에게 보낸 패킷은 지금 가로챈 패킷보다 먼저 나간다. 가로챈 패킷이 묶음 안에 있으면 그 묶음보다 먼저 나간다.
 // Paper 와 ProtocolLib 을 함께 쓸 때와 같은 순서다.
 //
-// 다루는 범위는 play 단계 패킷이다. 로그인·구성 단계는 다루지 않는다.
+// 다루는 범위는 play 단계 패킷이다. 로그인 단계는 다루지 않는다.
 // 구독자가 없는 종류에는 서버가 아무 비용도 쓰지 않는다.
 //
 // 예)
@@ -108,7 +108,7 @@ public interface PacketService {
      */
     boolean hasEntityData(String entityType, org.domi.furnace.api.entity.data.EntityDataKey<?> key);
 
-    /** 클라이언트 프로토콜 번호(1.21.1 은 767). 버전별 분기가 꼭 필요할 때만 쓴다. */
+    /** 클라이언트 프로토콜 번호(1.20.1 은 763). 버전별 분기가 꼭 필요할 때만 쓴다. */
     int protocolVersion();
 
     /**

@@ -17,8 +17,8 @@ public final class PlayerPose {
 
     /** canPlayerFitWithinBlocksAndEntitiesWhen: 그 자세의 상자(1e-7 줄임)에 충돌(noCollision(player, …) — 블록·배·셜커·보더)이 없다. */
     static boolean canFit(ChunkLevel level, Player p, int pose) {
-        double hw = 0.6F * p.scale() / 2.0F;
-        return level.noCollision(p, new AABB(p.x() - hw, p.y(), p.z() - hw, p.x() + hw, p.y() + height(pose) * p.scale(), p.z() + hw).deflate(1.0E-7));
+        double hw = 0.6F / 2.0F;
+        return level.noCollision(p, new AABB(p.x() - hw, p.y(), p.z() - hw, p.x() + hw, p.y() + height(pose), p.z() + hw).deflate(1.0E-7));
     }
 
     public static void update(Player p, ChunkLevel level, PlayerProbe probe, PlayerProbe.Blocks blocks) {

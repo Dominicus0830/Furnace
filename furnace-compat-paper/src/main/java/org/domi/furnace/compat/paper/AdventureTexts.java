@@ -56,12 +56,8 @@ final class AdventureTexts {
             content = new Content.Literal(s);
         } else if (c.getClass() == TRANSLATABLE) {
             TranslatableComponent t = (TranslatableComponent) c;
-            List<Object> args = new ArrayList<>(t.arguments().size());
-            for (var a : t.arguments()) {
-                if (!(a.value() instanceof Component x)) return viaJson(c);   // 수·참거짓 인자는 JSON 을 거친 꼴로
-                String plain = plain(x);
-                args.add(plain != null ? plain : convert(x));
-            }
+            List<Object> args = new ArrayList<>(t.args().size());
+            for (Component x : t.args()) args.add(convert(x));   // Adventure 는 꾸밈 없는 인자도 {"text":…} 로 적고, 바닐라는 그것을 글로 읽는다
             content = new Content.Translatable(t.key(), t.fallback(), args);
         } else return viaJson(c);
         List<Component> kids = c.children();
@@ -71,19 +67,13 @@ final class AdventureTexts {
         return Text.of(content, style(c), out);
     }
 
-    /** JSON 에서 따옴표 글자 하나로 접히는 글이면 그 글자(바닐라 tryCollapseToString), 아니면 null. */
-    private static String plain(Component c) {
-        return c.getClass() == LITERAL && !c.hasStyling() && c.children().isEmpty() ? ((TextComponent) c).content() : null;
-    }
-
     private static Style style(Component c) {
         if (!c.hasStyling()) return Style.empty();
         var s = c.style();
         HoverEvent hover = null;
         if (s.hoverEvent() != null) {
-            // 아이템·엔티티 호버와, 글자가 JSON 처럼 생긴 글 호버(읽는 쪽이 옛 형식으로 다시 읽는다)는 JSON 을 거친 꼴로
-            if (!(s.hoverEvent().value() instanceof Component h) || s.hoverEvent().action() != net.kyori.adventure.text.event.HoverEvent.Action.SHOW_TEXT
-                    || plain(h) != null && jsonLike(plain(h))) {
+            // 아이템·엔티티 호버는 JSON 을 거친 꼴로
+            if (!(s.hoverEvent().value() instanceof Component h) || s.hoverEvent().action() != net.kyori.adventure.text.event.HoverEvent.Action.SHOW_TEXT) {
                 return viaJson(Component.text("", s)).style();
             }
             hover = HoverEvent.showText(convert(h));
@@ -102,10 +92,5 @@ final class AdventureTexts {
             if (action != null) out = out.clickEvent(new ClickEvent(action, s.clickEvent().value()));
         }
         return hover == null ? out : out.hoverEvent(hover);
-    }
-
-    private static boolean jsonLike(String s) {
-        String t = s.trim();
-        return t.startsWith("{") || t.startsWith("[") || t.startsWith("\"");
     }
 }

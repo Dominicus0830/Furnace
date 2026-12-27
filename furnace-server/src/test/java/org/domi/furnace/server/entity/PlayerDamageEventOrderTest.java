@@ -50,9 +50,8 @@ class PlayerDamageEventOrderTest {
     }
 
     @Test
-    void cooldownBranchGivesTheEventTheWholeAmountAndHealthLosesOnlyTheDifference() {
-        // Paper 1.21.1(빌드 133) LivingEntity.hurt 바이트코드: 쿨다운 갈래도 handleEntityDamage(source, amount) — 이벤트 값은 받은 값 전부,
-        // 체력에는 최종 피해 - lastHurt, lastHurt 는 이벤트 뒤 BASE+BLOCKING+FREEZING+HARD_HAT
+    void cooldownBranchGivesTheEventTheDifference() {
+        // Paper 1.20.1 LivingEntity.hurt: 쿨다운 갈래는 damageEntity0(source, amount - lastHurt) 이고 lastHurt = amount
         var env = new PlayerVitalsTest.TestEnv();
         env.difficulty = Difficulty.NORMAL;
         var seen = new java.util.ArrayList<Float>();
@@ -60,14 +59,14 @@ class PlayerDamageEventOrderTest {
         float hp = p.vitals().health();
         assertTrue(p.vitals().hurt(DamageType.FALL, 3.0F));
         assertTrue(p.vitals().hurt(DamageType.FALL, 5.0F));
-        assertEquals(java.util.List.of(3.0F, 5.0F), seen, "쿨다운 갈래의 이벤트 값도 5 (Paper)");
+        assertEquals(java.util.List.of(3.0F, 2.0F), seen, "쿨다운 갈래의 이벤트 값은 차이");
         assertEquals(hp - 5.0F, p.vitals().health(), 1e-4F, "3 뒤에 차이 2 만 더 들어간다");
         assertFalse(p.vitals().hurt(DamageType.FALL, 5.0F), "lastHurt 는 5 로 갱신되어 같은 세기는 막힌다");
         assertEquals(2, seen.size());
     }
 
     @Test
-    void lastHurtTakesTheValueThePluginSet() {
+    void lastHurtKeepsTheReceivedValue() {
         var env = new PlayerVitalsTest.TestEnv();
         env.difficulty = Difficulty.NORMAL;
         var seen = new java.util.ArrayList<Float>();
@@ -75,17 +74,16 @@ class PlayerDamageEventOrderTest {
         float hp = p.vitals().health();
         assertTrue(p.vitals().hurt(DamageType.FALL, 6.0F));
         assertEquals(hp - 1.0F, p.vitals().health(), 1e-4F);
-        // lastHurt = 1(이벤트 뒤 값, Paper computeAmountFromEntityDamageEvent) — 6 은 1 보다 커서 이벤트가 다시 나간다
-        // Paper: 창 검사는 이벤트 앞 받은 값(6 > 1)으로만 한다 — 플러그인이 다시 1 로 줄이면 체력에는 1 - 1 = 0, 그래도 맞은 것(true)
-        assertTrue(p.vitals().hurt(DamageType.FALL, 6.0F), "Paper 는 이벤트 뒤 값으로 창 검사를 다시 하지 않는다");
-        assertEquals(java.util.List.of(6.0F, 6.0F), seen);
+        // lastHurt = 받은 값 6(이벤트가 바꾼 1 이 아니다) — 같은 세기는 이벤트 없이 막힌다
+        assertFalse(p.vitals().hurt(DamageType.FALL, 6.0F));
+        assertEquals(java.util.List.of(6.0F), seen);
         assertEquals(hp - 1.0F, p.vitals().health(), 1e-4F);
     }
 
     @Test
     void eventReceivesTheDifficultyScaledAmountOnceAndPluginValueIsNotScaledAgain() {
         DamageType scaled = null;
-        for (var t : java.util.List.of(DamageType.GENERIC, DamageType.MAGIC, DamageType.CAMPFIRE, DamageType.WITHER, DamageType.EXPLOSION))
+        for (var t : java.util.List.of(DamageType.GENERIC, DamageType.MAGIC, DamageType.IN_FIRE, DamageType.WITHER, DamageType.EXPLOSION))
             if (t.scalesAlways() && !t.bypassesInvulnerability()) { scaled = t; break; }
         assertNotNull(scaled, "항상 난이도 배율이 붙는 피해 종류");
         var env = new PlayerVitalsTest.TestEnv();

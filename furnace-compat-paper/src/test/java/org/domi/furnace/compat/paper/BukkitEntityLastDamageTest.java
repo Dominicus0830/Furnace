@@ -31,7 +31,7 @@ class BukkitEntityLastDamageTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, OrderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
@@ -57,8 +57,6 @@ class BukkitEntityLastDamageTest {
             assertNotNull(last);
             assertEquals(EntityDamageEvent.DamageCause.FALL, last.getCause());
             assertSame(cow, last.getEntity());
-            assertEquals(org.bukkit.damage.DamageType.FALL, last.getDamageSource().getDamageType());
-            assertNull(last.getDamageSource().getDirectEntity());
             var mine = new EntityDamageEvent(cow, EntityDamageEvent.DamageCause.CUSTOM, 1.0);
             cow.setLastDamageCause(mine);
             assertSame(mine, cow.getLastDamageCause());
@@ -84,7 +82,7 @@ class BukkitEntityLastDamageTest {
     @Test
     void originIsTheSpawnLocationAndSourceLocFollowsIt() {
         var at = new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5);
-        var tnt = (org.bukkit.entity.TNTPrimed) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.TNT));
+        var tnt = (org.bukkit.entity.TNTPrimed) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.PRIMED_TNT));
         var sand = (org.bukkit.entity.FallingBlock) server.onRegion(origin, () -> world.spawnEntity(at, EntityType.FALLING_BLOCK));
         try {
             var o = server.onRegion(origin, tnt::getOrigin);

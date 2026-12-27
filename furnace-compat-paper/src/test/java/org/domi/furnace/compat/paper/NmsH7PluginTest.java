@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * H7: 실제 플러그인 클래스로더를 거쳐 — 미지원 NMS 호출이 그 호출 위치에서만 링크 오류(UnsupportedNmsLink)가 되고 나머지는 도는지, 로드 보고·strict·
- * version-package 옵션, NMS 클래스 상속 껍데기(만들 때 거부), {@code player.connection.send(packet)} 와 데이터 컴포넌트 shim.
+ * version-package 옵션, NMS 클래스 상속 껍데기(만들 때 거부), {@code player.connection.send(packet)} 와 아이템 태그·이름 shim.
  */
 class NmsH7PluginTest {
 
@@ -40,7 +40,7 @@ class NmsH7PluginTest {
             name: H7User
             version: '1'
             main: nmsh7.H7Plugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """
@@ -73,12 +73,10 @@ class NmsH7PluginTest {
 
     private static final String DIRECT = """
             package nmsh7;
-            import net.minecraft.core.component.DataComponents;
             import net.minecraft.nbt.CompoundTag;
             import net.minecraft.network.chat.Component;
             import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
             import net.minecraft.server.level.ServerPlayer;
-            import net.minecraft.world.item.component.CustomData;
             import org.bukkit.craftbukkit.entity.CraftPlayer;
             import org.bukkit.craftbukkit.inventory.CraftItemStack;
             import org.bukkit.entity.Player;
@@ -93,15 +91,16 @@ class NmsH7PluginTest {
                 public static void items() {
                     net.minecraft.world.item.ItemStack s = CraftItemStack.asNMSCopy(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND));
                     NmsProbe.put("hover.default", s.getHoverName().getString());
-                    s.set(DataComponents.CUSTOM_NAME, Component.literal("Gem"));
+                    s.setHoverName(Component.literal("Gem"));
                     CompoundTag tag = new CompoundTag();
                     tag.putInt("k", 3);
-                    s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+                    s.getOrCreateTag().put("custom", tag);
                     NmsProbe.put("hover", s.getHoverName().getString());
-                    NmsProbe.put("custom", s.get(DataComponents.CUSTOM_DATA).copyTag().getInt("k"));
-                    NmsProbe.put("max", s.getOrDefault(DataComponents.MAX_STACK_SIZE, -1));
-                    NmsProbe.put("old.name", s.remove(DataComponents.CUSTOM_NAME).getString());
-                    NmsProbe.put("has.name", s.has(DataComponents.CUSTOM_NAME));
+                    NmsProbe.put("custom", s.getTag().getCompound("custom").getInt("k"));
+                    NmsProbe.put("max", s.getMaxStackSize());
+                    NmsProbe.put("old.name", s.getHoverName().getString());
+                    s.resetHoverName();
+                    NmsProbe.put("has.name", s.hasCustomHoverName());
                 }
                 public static void kick(Player p) {
                     ((CraftPlayer) p).getHandle().connection.disconnect(Component.literal("bye nms"));
@@ -169,14 +168,14 @@ class NmsH7PluginTest {
                     && u.getMessage().contains("ServerLevel#nopeStatic"), "JVM 과 같은 종류의 링크 오류: " + missing);
             assertTrue(NmsProbe.get("reflect.class") instanceof ClassNotFoundException, String.valueOf(NmsProbe.get("reflect.class")));
             assertTrue(NmsProbe.get("reflect.field") instanceof NoSuchFieldException, "리플렉션 실패는 원래 예외 그대로");
-            assertEquals("org.bukkit.craftbukkit.CraftServer", NmsProbe.get("server.class"));
+            assertEquals("org.bukkit.craftbukkit.v1_20_R1.CraftServer", NmsProbe.get("server.class"), "1.20.1 Paper 는 판 접미사가 기본");
 
             List<String> log = messages();
-            assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin H7User: of ") && m.contains("Naming scheme=Spigot (assumed")), () -> String.join("\n", log));
+            assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin H7User: of ") && m.contains("Looks like a jar with Spigot names")), () -> String.join("\n", log));
             assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin H7User: ") && m.contains("unsupported NMS symbols") && m.contains("ServerLevel#nopeStatic(0)")), () -> String.join("\n", log));
             assertTrue(log.stream().anyMatch(m -> m.contains("looked up the NMS class net.minecraft.world.level.levelgen.H7Missing") && m.contains("Grade C")),
                     () -> String.join("\n", log));
-            // Paper 1.21.1 ServerPlayer 에 있는데 shim 에 없는 필드는 구멍이라 경고, Paper 에도 없는 옛 이름(playerConnection)은 같은 예외라 경고하지 않는다
+            // Paper 1.20.1 ServerPlayer 에 있는데 shim 에 없는 필드는 구멍이라 경고, Paper 에도 없는 옛 이름(playerConnection)은 같은 예외라 경고하지 않는다
             assertTrue(log.stream().anyMatch(m -> m.contains("looked up the NMS member net.minecraft.server.level.ServerPlayer#supressTrackerForLogin")), () -> String.join("\n", log));
             assertTrue(NmsProbe.get("reflect.old") instanceof NoSuchFieldException, "원래 예외 그대로");
             assertTrue(log.stream().noneMatch(m -> m.contains("ServerPlayer#playerConnection")), () -> String.join("\n", log));
@@ -207,8 +206,8 @@ class NmsH7PluginTest {
     @Test
     void versionedPackageNamesAreReportedWhenAsked() throws Exception {
         try (FurnaceTestServer server = start(FurnaceTestServer.builder().compatNmsVersionPackage("versioned"))) {
-            assertEquals("org.bukkit.craftbukkit.v1_21_R1.CraftServer", NmsProbe.get("server.class"));
-            assertEquals("org.bukkit.craftbukkit.v1_21_R1", NmsProbe.get("server.package"));
+            assertEquals("org.bukkit.craftbukkit.v1_20_R1.CraftServer", NmsProbe.get("server.class"));
+            assertEquals("org.bukkit.craftbukkit.v1_20_R1", NmsProbe.get("server.package"));
             assertSame(org.bukkit.craftbukkit.CraftServer.class, Bukkit.getServer().getClass(), "실제 클래스는 그대로 — 이름 읽기만 바뀐다");
         }
     }

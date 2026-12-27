@@ -176,16 +176,16 @@ public final class EntityStore {
 
         /**
          * 이 플레이어에 대해 구역 안 모든 엔티티의 updatePlayer 가 아무것도 바꾸지 않는 것이 확실한가. 지난 판정에서 모두 보였고 구역 네 귀퉁이가
-         * 여전히 추적 거리 안이면(청크도 받아 둔 채면) 모두 그대로 보이고, 하나도 안 보였고 가장 가까운 점이 거리 밖이면 모두 그대로 안 보인다.
+         * 여전히 추적 거리 안이면 모두 그대로 보이고, 하나도 안 보였고 가장 가까운 점이 거리 밖이면 모두 그대로 안 보인다.
          * 엔티티가 들고 나거나 구역을 넘거나 추적 거리·보이기 규칙·보는 사람이 바뀌면 기억이 지워지므로 이 셋만 보면 된다.
          */
-        public boolean unchangedFor(int slot, double px, double pz, int viewBlocks, java.util.function.BooleanSupplier chunkTracked) {
+        public boolean unchangedFor(int slot, double px, double pz, int viewBlocks) {
             byte s = slot < seen.length ? seen[slot] : 0;
             if (s == ALL_SEEN) {
                 double dx = Math.max(Math.abs(px - (cx << 4)), Math.abs(px - ((cx << 4) + 16)));
                 double dz = Math.max(Math.abs(pz - (cz << 4)), Math.abs(pz - ((cz << 4) + 16)));
                 double r = Math.min(minRange, viewBlocks);
-                return dx * dx + dz * dz <= r * r && chunkTracked.getAsBoolean();
+                return dx * dx + dz * dz <= r * r;
             }
             if (s == NONE_SEEN) {
                 double dx = Math.max(0.0, Math.max((cx << 4) - px, px - ((cx << 4) + 16)));

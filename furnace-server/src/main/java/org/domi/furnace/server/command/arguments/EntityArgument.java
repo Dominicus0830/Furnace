@@ -117,18 +117,10 @@ public final class EntityArgument implements ArgumentType<EntitySelector> {
         });
     }
 
+    /** 1.20.1 바닐라처럼 선택자는 누구나 해석하고, 권한은 찾을 때 본다({@link EntitySelector}). */
     @Override
-    public EntitySelector parse(StringReader reader) throws CommandSyntaxException { return parse(reader, true); }
-
-    @Override
-    public <S> EntitySelector parse(StringReader reader, S source) throws CommandSyntaxException {
-        boolean allow = !(source instanceof CommandSource cs) || cs.hasPermission(2);
-        return parse(reader, allow);
-    }
-
-    private EntitySelector parse(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {
-        int start = reader.getCursor();
-        EntitySelector selector = new EntitySelectorParser(reader, allowSelectors).parse();
+    public EntitySelector parse(StringReader reader) throws CommandSyntaxException {
+        EntitySelector selector = new EntitySelectorParser(reader, true).parse();
         if (selector.getMaxResults() > 1 && single) {
             reader.setCursor(0);
             throw (playersOnly ? ERROR_NOT_SINGLE_PLAYER : ERROR_NOT_SINGLE_ENTITY).createWithContext(reader);
@@ -137,7 +129,6 @@ public final class EntityArgument implements ArgumentType<EntitySelector> {
             reader.setCursor(0);
             throw ERROR_ONLY_PLAYERS_ALLOWED.createWithContext(reader);
         }
-        if (start < 0) throw new IllegalStateException();
         return selector;
     }
 

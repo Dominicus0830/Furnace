@@ -1,6 +1,5 @@
 // 바닐라 FishingHook(낚시찌): 날다가 물에 닿으면 떠다니고(BOBBING), 엔티티에 걸리면 따라다닌다(HOOKED_IN_ENTITY).
 // 물속에서 catchingFish 로 입질 타이머(timeUntilLured → timeUntilHooked → nibble)를 돌리고, retrieve 에서 보상·끌어당기기.
-// 입자(sendParticles)는 아직 서버에 없어 보내지 않지만 그에 딸린 난수 호출은 그대로 한다.
 package org.domi.furnace.server.entity;
 
 import java.util.List;
@@ -22,6 +21,9 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class FishingHook extends Projectile {
 
     /** 바닐라 FishingHook.canHitEntity: 보통 규칙이거나, 살아 있는 아이템 엔티티(소유자 규칙 없이). */
+    /** FishingHook.canChangeDimensions: 차원문을 지나지 않는다. */
+    @Override public boolean canUsePortal(boolean allowPassengers) { return false; }
+
     @Override
     protected boolean canHit(Object t) { return super.canHit(t) || t instanceof ItemEntity ie && ie.isAlive(); }
     public static final int DATA_HOOKED_ENTITY = EntityDataIds.FishingHook_DATA_HOOKED_ENTITY, DATA_BITING = EntityDataIds.FishingHook_DATA_BITING;
@@ -271,8 +273,8 @@ public class FishingHook extends Projectile {
             }
         }
         // 다른 투사체와 같은 길: 튕김 판정과 맞음 이벤트를 거친 뒤 onHit
-        if (ent != null) hitTargetOrDeflectSelf(ent);
-        else if (block != null) hitTargetOrDeflectSelf(block);
+        if (ent != null) preOnHit(ent);
+        else if (block != null) preOnHit(block);
     }
 
     private static double sq(double a, double b, double c) { return a * a + b * b + c * c; }
@@ -318,14 +320,8 @@ public class FishingHook extends Projectile {
     /** 취소면 -1, 아니면 expToDrop. 소유 플레이어가 없으면 이벤트를 부르지 않는다. */
     private int fishEvent(int state, Entity caughtEntity, Player caughtPlayer, int exp) {
         Player p = getPlayerOwner();
-        // Paper: 거둘 때(retrieve)의 네 상태만 손을 싣고, 입질 쪽(FAILED_ATTEMPT·BITE·LURED)은 손 없는 생성자(null)를 쓴다
-        int hand = state == org.domi.furnace.server.plugin.GameEvents.FISH_CAUGHT_ENTITY || state == org.domi.furnace.server.plugin.GameEvents.FISH_CAUGHT_FISH
-                || state == org.domi.furnace.server.plugin.GameEvents.FISH_IN_GROUND || state == org.domi.furnace.server.plugin.GameEvents.FISH_REEL_IN ? retrieveHand : -1;
-        return p == null ? exp : level.gameEvents().playerFish(p, this, caughtEntity, caughtPlayer, state, exp, hand);
+        return p == null ? exp : level.gameEvents().playerFish(p, this, caughtEntity, caughtPlayer, state, exp, -1);   // Paper 1.20.1: 던질 때(FISHING)만 손을 싣는다
     }
-
-    /** retrieve 중인 낚싯대의 손(0 주 손, 1 보조 손). retrieve 밖에서는 쓰지 않는다. */
-    private int retrieveHand;
 
     // ------------------------------------------------------------------ 입질(catchingFish)
 
@@ -354,13 +350,17 @@ public class FishingHook extends Projectile {
                 double pz = z() + c * timeUntilHooked * 0.1F;
                 int st = level.getBlockState(new Pos(Entity.floor(px), Entity.floor(py - 1.0), Entity.floor(pz)));
                 if (B.is(st, WATER)) {
-                    if (random.nextFloat() < 0.15F) { /* BUBBLE 입자 */ }
-                    // FISHING 입자 2개
+                    if (random.nextFloat() < 0.15F) particle("bubble", px, py - 0.1F, pz, 1, s, 0.1, c, 0.0);
+                    float s2 = s * 0.04F, c2 = c * 0.04F;
+                    particle("fishing", px, py, pz, 0, c2, 0.01, -s2, 1.0);
+                    particle("fishing", px, py, pz, 0, -c2, 0.01, s2, 1.0);
                 }
             } else {
                 if (fishEvent(org.domi.furnace.server.plugin.GameEvents.FISH_BITE, null, null, 0) < 0) return;   // 플러그인 PlayerFishEvent(BITE) 취소
                 playSound("entity.fishing_bobber.splash", 0.25F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.4F);
-                // BUBBLE·FISHING 입자
+                int count = (int) (1.0F + bbWidth() * 20.0F);
+                particle("bubble", x(), y() + 0.5, z(), count, bbWidth(), 0.0, bbWidth(), 0.2F);
+                particle("fishing", x(), y() + 0.5, z(), count, bbWidth(), 0.0, bbWidth(), 0.2F);
                 nibble = nextInt(random, 20, 40);
                 setBiting(true);
             }
@@ -377,10 +377,9 @@ public class FishingHook extends Projectile {
                 double py = Entity.floor(y()) + 1.0F;
                 double pz = z() + Mth.cos(a) * r * 0.1;
                 int st = level.getBlockState(new Pos(Entity.floor(px), Entity.floor(py - 1.0), Entity.floor(pz)));
-                if (B.is(st, WATER)) random.nextInt(2);   // SPLASH 입자 개수 2 + nextInt(2)
+                if (B.is(st, WATER)) particle("splash", px, py, pz, 2 + random.nextInt(2), 0.1F, 0.0, 0.1F, 0.0);
             }
             if (timeUntilLured <= 0) {
-                if (fishEvent(org.domi.furnace.server.plugin.GameEvents.FISH_LURED, null, null, 0) < 0) return;   // 플러그인 PlayerFishEvent(LURED) 취소
                 fishAngle = nextFloat(random, minLureAngle, maxLureAngle);
                 timeUntilHooked = nextInt(random, minLureTime, maxLureTime);
             }
@@ -389,10 +388,14 @@ public class FishingHook extends Projectile {
         }
     }
 
+    private void particle(String name, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple(name), x, y, z, count, dx, dy, dz, speed);
+    }
+
     /** Paper resetTimeUntilLured: 기다림 범위에서 뽑고, 미끼 속도(applyLure)만큼 줄인다(속도가 최대 기다림 이상이면 1 만 줄인다). */
     public void resetTimeUntilLured() {
         timeUntilLured = nextInt(random, minWaitTime, maxWaitTime);
-        timeUntilLured -= applyLure ? (lureSpeed >= maxWaitTime ? timeUntilLured - 1 : lureSpeed) : 0;
+        timeUntilLured -= applyLure ? (lureSpeed * 20 * 5 >= maxWaitTime ? timeUntilLured - 1 : lureSpeed * 20 * 5) : 0;
     }
 
     // ------------------------------------------------------------------ 플러그인 접근(Paper CraftFishHook)
@@ -521,8 +524,7 @@ public class FishingHook extends Projectile {
      * retrieve(rod): 걸린 엔티티는 끌어당기고(3/5), 입질 중이면 낚시 전리품 표를 평가해 아이템을 플레이어 쪽으로 던지고 경험치(1~6)를 준다(1).
      * 땅에 있으면 2. 낚시찌는 없앤다. 반환값은 낚싯대 내구도 소모량.
      */
-    public int retrieve(ItemStack rod, int hand) {
-        retrieveHand = hand;
+    public int retrieve(ItemStack rod) {
         Player p = getPlayerOwner();
         if (p == null || shouldStopFishing(p)) return 0;
         int i = 0;
@@ -539,10 +541,10 @@ public class FishingHook extends Projectile {
             fishingTrigger(p, rod, list);
             for (ItemStack s : list) {
                 var ie = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), s);
-                double dx = p.x() - x(), dy = p.y() - y(), dz = p.z() - z();
-                ie.setDeltaMovement(dx * 0.1, dy * 0.1 + Math.sqrt(Math.sqrt(dx * dx + dy * dy + dz * dz)) * 0.08, dz * 0.1);
                 int exp = fishEvent(org.domi.furnace.server.plugin.GameEvents.FISH_CAUGHT_FISH, ie, null, random.nextInt(6) + 1);   // 플러그인 PlayerFishEvent(CAUGHT_FISH)
                 if (exp < 0) return 0;
+                double dx = p.x() - x(), dy = p.y() - y(), dz = p.z() - z();
+                ie.setDeltaMovement(dx * 0.1, dy * 0.1 + Math.sqrt(Math.sqrt(dx * dx + dy * dy + dz * dz)) * 0.08, dz * 0.1);   // Paper: 이벤트 뒤에 정한다
                 level.addFreshEntity(ie);
                 if (exp > 0) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), p.x(), p.y() + 0.5, p.z() + 0.5, exp, ExperienceOrb.FISHING, p.uuid(), uuid()));
                 if (ItemContext.isInTag("minecraft:item", "minecraft:fishes", s.itemId())) p.awardStat("minecraft:fish_caught", 1);

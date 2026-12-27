@@ -141,6 +141,12 @@ public final class CommandSource {
                 sink.yRot(), sink.xRot(), EntityAnchorArgument.Anchor.FEET, ResultCallback.EMPTY, null, java.util.Map.of(), null, sink);
     }
 
+    /** Entity.createCommandSourceStack().withPermission(level): 이름·위치·회전은 그 엔티티 것, 출력은 없다. */
+    public static CommandSource entity(ServerCore server, World w, org.domi.furnace.server.entity.Entity e, int permissionLevel) {
+        return new CommandSource(server, null, e, w, e.getName().getString(), e.displayName(), permissionLevel, true, e.x(), e.y(), e.z(),
+                e.yRot(), e.xRot(), EntityAnchorArgument.Anchor.FEET, ResultCallback.EMPTY, null, java.util.Map.of(), null, null);
+    }
+
     /** 명령 트리 필터용: 접속 직전 플레이어의 이름·권한만 가진 소스(Player 객체가 아직 없을 때). */
     public static CommandSource forProfile(ServerCore server, String name, int permissionLevel) {
         var spawn = server.world().defaultSpawn();
@@ -285,13 +291,18 @@ public final class CommandSource {
 
     /** 바닐라 handleError: forked 가 아니면 사용자에게 빨간 메시지. */
     public void handleError(CommandSyntaxException e, boolean forked) {
-        handleError(e, forked, null);
+        handleError(e, forked, null, 0, false);
     }
 
-    /** 바닐라 handleError(…, tracer): 추적 중이면 오류 메시지의 평문을 먼저 추적기에 알린다. */
-    public void handleError(CommandSyntaxException e, boolean forked, org.domi.furnace.server.command.exec.TraceCallbacks tracer) {
-        if (tracer != null) tracer.onError(e.getRawMessage().plainText(java.util.Locale.US));
-        if (!forked) sendFailure(e.getRawMessage());
+    /**
+     * 추적 중이면 오류 메시지의 평문을 추적기에 알린다. 포크 오류는 brigadier 가 삼킨다. 함수 줄의 오류는 바닐라 1.20.1 에서
+     * QueuedCommand 가 잡아 추적기에만 알리므로({@code inFunction}) 메시지를 보내지 않는다.
+     */
+    public void handleError(CommandSyntaxException e, boolean forked, org.domi.furnace.server.command.exec.TraceCallbacks tracer, int depth,
+                            boolean inFunction) {
+        if (forked) return;
+        if (tracer != null) tracer.onError(depth, e.getRawMessage().plainText(java.util.Locale.US));
+        if (!inFunction) sendFailure(e.getRawMessage());
     }
 
     /** 바닐라 withSource(TracerSource): 메시지를 out 으로 보내는 소스. 이름·권한·위치 등은 그대로. */
@@ -392,9 +403,12 @@ public final class CommandSource {
         if ((output != null || sink != null) && server.gameRule("logAdminCommands")) server.sendSystemMessage(admin);   // 바닐라: source != server
     }
 
-    public void sendFailure(Text message) {
+    public void sendFailure(Text message) { sendFailure(message, true); }
+
+    /** Paper {@code sendFailure(message, withStyle)}: 이미 색을 입힌 문구(모르는 명령)는 빨강으로 다시 싸지 않는다. */
+    public void sendFailure(Text message, boolean withStyle) {
         if (silent || (traceOutput == null && sink != null && !sink.acceptsFailure())) return;
-        sendSystemMessage(Text.empty().append(message).color(org.domi.furnace.api.text.NamedTextColor.RED));
+        sendSystemMessage(withStyle ? Text.empty().append(message).color(org.domi.furnace.api.text.NamedTextColor.RED) : message);
     }
 
     public void sendSystemMessage(Text message) {

@@ -34,7 +34,7 @@ class NmsEntityDataConstantsTest {
             String[] p = l.split("\t");
             if (p.length >= 4 && p[0].equals("F") && p[3].equals("Lnet/minecraft/network/syncher/EntityDataAccessor;")) fields.add(p);
         }
-        assertEquals(49, fields.size(), "Paper 1.21.1 의 public/protected 칸 상수 수");
+        assertEquals(44, fields.size(), "Paper 1.20.1 의 public/protected 칸 상수 수");
         Map<String, Class<?>> kinds = kinds();
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -45,13 +45,13 @@ class NmsEntityDataConstantsTest {
             field.setAccessible(true);
             var acc = (EntityDataAccessor<?>) field.get(null);
             assertNotNull(acc, f[1] + "." + f[2]);
-            String ser = EntityDataBridge.name(acc.serializer());
+            String ser = EntityDataBridge.name(acc.getSerializer());
             int kindsWithIt = 0;
             for (var k : kinds.entrySet()) {
                 if (!owner.isAssignableFrom(k.getValue())) continue;
                 kindsWithIt++;
                 EntityDataType<?>[] layout = EntityData767.layout(k.getKey());
-                if (acc.id() >= layout.length || !layout[acc.id()].name().equals(ser)) bad.add(k.getKey() + " " + f[1] + "." + f[2] + " 칸 " + acc.id() + " " + ser);
+                if (acc.getId() >= layout.length || !layout[acc.getId()].name().equals(ser)) bad.add(k.getKey() + " " + f[1] + "." + f[2] + " 칸 " + acc.getId() + " " + ser);
                 checked++;
             }
             if (kindsWithIt == 0 && !f[1].endsWith("/Player")) bad.add(f[1] + "." + f[2] + ": 그 클래스를 가진 종류가 없다");
@@ -63,10 +63,10 @@ class NmsEntityDataConstantsTest {
     /** FancyNpcs 가 쓰는 네 상수(바닐라 1.21.1 번호). */
     @Test
     void fancyNpcsConstants() {
-        assertEquals(18, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_LEFT_HORN.id());
-        assertEquals(19, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_RIGHT_HORN.id());
-        assertEquals(18, net.minecraft.world.entity.monster.Shulker.DATA_COLOR_ID.id());
-        assertEquals(17, net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION.id());
+        assertEquals(18, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_LEFT_HORN.getId());
+        assertEquals(19, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_RIGHT_HORN.getId());
+        assertEquals(18, net.minecraft.world.entity.monster.Shulker.DATA_COLOR_ID.getId());
+        assertEquals(17, net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION.getId());
     }
 
     static Map<String, Class<?>> kinds() throws IOException, ClassNotFoundException {
@@ -78,7 +78,7 @@ class NmsEntityDataConstantsTest {
                 if (p.length == 3 && p[0].equals("E")) out.put(p[1], Class.forName(p[2], false, NmsEntityDataConstantsTest.class.getClassLoader()));
             }
         }
-        assertEquals(129, out.size());
+        assertEquals(123, out.size());
         return out;
     }
 }

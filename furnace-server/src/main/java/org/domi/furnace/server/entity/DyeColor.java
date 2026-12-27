@@ -14,6 +14,12 @@ public enum DyeColor {
 
     public String key() { return key; }
 
+    /** 이름으로 찾는다(없으면 null). */
+    static DyeColor byKey(String key) {
+        for (DyeColor c : values()) if (c.key.equals(key)) return c;
+        return null;
+    }
+
     /** DyeColor.byId: 범위를 넘으면 흰색(ByIdMap.OutOfBoundsStrategy.ZERO). */
     public static DyeColor byId(int id) { return id >= 0 && id < 16 ? values()[id] : WHITE; }
 }

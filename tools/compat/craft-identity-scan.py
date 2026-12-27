@@ -4,7 +4,7 @@
 입력: 개발자 캐시의 서명표 두 개(tools/compat/sig-tables.sh 가 만든 것 — 커밋·배포 금지)와 컴파일된 호환 계층 클래스 폴더.
 출력: 숫자와 CraftBukkit·Bukkit API 이름만(Mojang 이름은 세기만 하고 찍지 않는다). 결과를 커밋하지 않는다.
 
-  python3 -I tools/compat/craft-identity-scan.py [--list] [클래스 폴더=furnace-compat-paper/build/classes/java/main] [판=1.21.1]
+  python3 -I tools/compat/craft-identity-scan.py [--list] [클래스 폴더=furnace-compat-paper/build/classes/java/main] [판=이 가지의 판]
 
 분류(설계 문서 docs/feature-parity/compat-craft-hierarchy-t264-design-2026-11-23.md 2장):
   - impl: Paper Craft 클래스가 (상위 사슬로) Bukkit/Paper API 형식을 구현 — 플러그인 손에 쥐어지는 객체의 실제 클래스.
@@ -15,6 +15,7 @@
 import collections
 import gzip
 import os
+import re
 import struct
 import sys
 
@@ -108,7 +109,7 @@ def main(argv):
     listing = '--list' in argv
     args = [a for a in argv if a != '--list']
     root = args[0] if args else 'furnace-compat-paper/build/classes/java/main'
-    mc = args[1] if len(args) > 1 else '1.21.1'
+    mc = args[1] if len(args) > 1 else re.search(r'^mc\.version=(.+)$', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../gradle/minecraft.properties')).read(), re.M)[1]
     pc, pm = load_table(os.path.join(CACHE, mc, 'sig-table-paper-server.tsv.gz'))
     ac, am = load_table(os.path.join(CACHE, mc, 'sig-table-paper-api.tsv.gz'))
     fur = load_classes(root)

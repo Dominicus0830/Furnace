@@ -21,7 +21,7 @@ public class DataFixers {
         private Lib() {}
 
         private static volatile boolean warned;
-        private static final int DATA_1_21 = 3953, DATA_1_21_1 = 3955, DATA_1_21_2 = 4080, DATA_1_21_3 = 4082;
+        private static final int DATA_1_20 = 3463;
 
         /** 서버 데이터 픽서로 올린 값. 다루지 않는 종류·값(NBT 태그가 아니거나 서버 판 밖)이면 null. */
         @SuppressWarnings("unchecked")
@@ -34,10 +34,8 @@ public class DataFixers {
                 return null;
             }
             // 서버는 자기 판까지만 올린다 — 다른 목표 판으로 부른 것은 서버 판으로 올리면 틀린 값이라 그대로 둔다
-            // 1.21(3953)과 1.21.1(3955) 사이에는 고침이 없어, 1.21 을 목표로 부른 것(NBT-API)은 같은 결과다.
-            // 1.21.2(4080)와 1.21.3(4082) 사이의 고침은 연어의 크기 칸 하나(4081)뿐이고, 그 칸이 없는 옛 연어는 어차피 보통 크기다
-            boolean target = newVersion == fixer.currentVersion() || newVersion == DATA_1_21 && fixer.currentVersion() == DATA_1_21_1
-                    || newVersion == DATA_1_21_2 && fixer.currentVersion() == DATA_1_21_3;
+            // 1.20(3463)과 이 판 사이에는 고침이 없어, 1.20 을 목표로 부른 것은 같은 결과다
+            boolean target = newVersion == fixer.currentVersion() || newVersion == DATA_1_20;
             if (!target || !fixer.supports(version)) return null;
             net.minecraft.nbt.Tag out;
             switch (type) {

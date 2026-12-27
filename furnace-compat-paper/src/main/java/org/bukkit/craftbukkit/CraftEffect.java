@@ -36,26 +36,13 @@ public final class CraftEffect {
     public static <T> int getDataValue(Effect effect, T data) {
         int datavalue;
         switch (effect) {
-            case PARTICLES_SCULK_CHARGE, TRIAL_SPAWNER_DETECT_PLAYER, BEE_GROWTH, TURTLE_EGG_PLACEMENT, SMASH_ATTACK,
-                    TRIAL_SPAWNER_DETECT_PLAYER_OMINOUS, VILLAGER_PLANT_GROW -> datavalue = (Integer) data;
+            case PARTICLES_SCULK_CHARGE, VILLAGER_PLANT_GROW -> datavalue = (Integer) data;
             case POTION_BREAK, INSTANT_POTION_BREAK -> datavalue = ((Color) data).asRGB();
             case RECORD_PLAY -> {
                 if (!(data == Material.AIR || ((Material) data).isRecord())) {
                     throw new IllegalArgumentException("Invalid record type for Material " + data + "!");
                 }
                 datavalue = net.minecraft.world.item.Item.getId(CraftMagicNumbers.getItem((Material) data));
-            }
-            case SHOOT_WHITE_SMOKE -> {
-                BlockFace face = (BlockFace) data;
-                datavalue = switch (face) {   // Direction.get3DDataValue: DOWN 0, UP 1, NORTH 2, SOUTH 3, WEST 4, EAST 5
-                    case DOWN -> 0;
-                    case UP -> 1;
-                    case NORTH -> 2;
-                    case SOUTH -> 3;
-                    case WEST -> 4;
-                    case EAST -> 5;
-                    default -> throw new IllegalArgumentException(face + " isn't cartesian");
-                };
             }
             case SMOKE -> datavalue = switch ((BlockFace) data) {
                 case DOWN, NORTH_EAST, NORTH_WEST, SOUTH_EAST, SOUTH_WEST, SELF -> 0;   // SPIGOT-6318: 옛 방향 값은 0
@@ -74,8 +61,7 @@ public final class CraftEffect {
                     datavalue = ((CraftBlockData) data).getState().furnaceStateId();
                 }
             }
-            case COMPOSTER_FILL_ATTEMPT, TRIAL_SPAWNER_SPAWN, TRIAL_SPAWNER_SPAWN_MOB_AT, VAULT_ACTIVATE, VAULT_DEACTIVATE,
-                    TRIAL_SPAWNER_BECOME_OMINOUS, TRIAL_SPAWNER_SPAWN_ITEM -> datavalue = ((Boolean) data) ? 1 : 0;
+            case COMPOSTER_FILL_ATTEMPT -> datavalue = ((Boolean) data) ? 1 : 0;
             case BONE_MEAL_USE -> datavalue = (Integer) data;
             case ELECTRIC_SPARK -> {
                 if (data == null) {

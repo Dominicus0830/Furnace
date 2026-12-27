@@ -128,7 +128,7 @@ class NmsFullChunkStatusTest {
         server.tick(2);
     }
 
-    /** 스폰 청크(START, 게임 규칙 spawnChunkRadius 2 → 거리 3): 거리 ≤1 ENTITY_TICKING, 2 BLOCK_TICKING, 3 FULL, 4 INACCESSIBLE. 플레이어 시야 밖으로 스폰을 옮겨 본다. */
+    /** 스폰 청크(START, 1.20.1 은 늘 거리 11): 거리 ≤9 ENTITY_TICKING, 10 BLOCK_TICKING, 11 FULL, 12 INACCESSIBLE. 플레이어 시야 밖으로 스폰을 옮겨 본다. */
     @Test
     void spawnChunkLevels() {
         var w = server.internals().world();
@@ -137,10 +137,10 @@ class NmsFullChunkStatusTest {
         server.tick(2);
         assertEquals(sx, Math.floorDiv(w.defaultSpawn().x(), 16), "스폰이 옮겨졌다");
         assertStatus(FullChunkStatus.ENTITY_TICKING, sx, sz);
-        assertStatus(FullChunkStatus.ENTITY_TICKING, sx - 1, sz + 1);
-        assertStatus(FullChunkStatus.BLOCK_TICKING, sx + 2, sz);
-        assertStatus(FullChunkStatus.FULL, sx, sz - 3);
-        assertStatus(FullChunkStatus.INACCESSIBLE, sx + 4, sz);
+        assertStatus(FullChunkStatus.ENTITY_TICKING, sx - 9, sz + 1);
+        assertStatus(FullChunkStatus.BLOCK_TICKING, sx + 10, sz);
+        assertStatus(FullChunkStatus.FULL, sx, sz - 11);
+        assertStatus(FullChunkStatus.INACCESSIBLE, sx + 12, sz);
     }
 
     /** 틱 스레드가 아닌 스레드(FAWE 일꾼)는 주인을 기다려 같은 값, 다른 region 스레드는 교착을 피해 ThreadOwnershipException. */
@@ -153,7 +153,7 @@ class NmsFullChunkStatusTest {
         var err = new Throwable[1];
         Thread t = new Thread(() -> {
             try {
-                LevelChunk c = (LevelChunk) level.getChunkSource().getChunk(fx, fz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true);
+                LevelChunk c = (LevelChunk) level.getChunkSource().getChunk(fx, fz, net.minecraft.world.level.chunk.ChunkStatus.FULL, true);
                 // forceload 바로 뒤에는 둘레 청크가 덜 올라와 FULL 일 수 있다 — 단계에 닿을 때까지 이 스레드에서 다시 읽는다.
                 long until = System.nanoTime() + 30_000_000_000L;
                 do {

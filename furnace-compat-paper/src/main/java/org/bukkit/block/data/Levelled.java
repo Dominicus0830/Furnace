@@ -4,5 +4,7 @@ package org.bukkit.block.data;
 public interface Levelled extends BlockData {
     default int getLevel() { return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("level"); }
     default void setLevel(int level) { ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("level", level); }
+    default int getMinimumLevel() { return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("level"); }
+
     default int getMaximumLevel() { return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("level"); }
 }

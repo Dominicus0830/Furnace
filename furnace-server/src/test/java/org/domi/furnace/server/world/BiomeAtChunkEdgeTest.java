@@ -40,8 +40,8 @@ class BiomeAtChunkEdgeTest {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched, source);
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                         GameMode.SURVIVAL, false, Difficulty.EASY, List.of("vanilla"), List.of()),
                 RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
@@ -68,19 +68,11 @@ class BiomeAtChunkEdgeTest {
     }
 
     @Test
-    void neighbourChunkNotLoadedUsesGeneratorBiome_andWolfVariantFollowsIt() throws Exception {
+    void neighbourChunkNotLoadedUsesGeneratorBiome() throws Exception {
         int forest = RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt").indexOf("minecraft:worldgen/biome", "minecraft:forest");
         start(reg -> new SuperflatWorldSource(reg, forest));
         int[] p = edgeBlock(-60);
         assertEquals("minecraft:forest", inRegion(r -> r.level().biomeAt(p[0], p[1], p[2])), "이웃 청크가 없으면 생성기 바이옴(평지=forest)");
-        // 로그의 NPE: 청크 가장자리 늑대 finalizeSpawn 이 바이옴 null 로 죽었다 — 지금은 숲 늑대(woods)
-        int variant = inRegion(r -> {
-            Wolf w = new Wolf(r.level(), r.level().nextEntityId());
-            w.moveTo(p[0] + 0.5, p[1], p[2] + 0.5, 0.0F, 0.0F);
-            w.finalizeSpawn(r.level().random(), new DifficultyInstance(2, 0, 0, 0.0F), null);
-            return w.getVariant();
-        });
-        assertEquals(Wolf.variantIndex("minecraft:woods"), variant);
     }
 
     @Test

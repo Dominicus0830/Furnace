@@ -107,16 +107,16 @@ public final class ShimBiomeSourceProbe {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registries(List<String> out) throws Exception {
         var access = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle().registryAccess();
-        int[] sizes = {60, 35, 7, 2, 6, 9, 7, 3};
-        String[] names = {"noise", "density_function", "noise_settings", "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset", "enchantment_provider", "dimension"};
+        int[] sizes = {60, 35, 7, 2, 6, 9, 3};
+        String[] names = {"noise", "density_function", "noise_settings", "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset", "dimension"};
         for (int i = 0; i < names.length; i++) {
-            Registry<Object> r = (Registry) access.registryOrThrow((ResourceKey) ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace(i < 6 ? "worldgen/" + names[i] : names[i])));
+            Registry<Object> r = (Registry) access.registryOrThrow((ResourceKey) ResourceKey.createRegistryKey(new ResourceLocation(i < 6 ? "worldgen/" + names[i] : names[i])));
             check(out, names[i] + " size", sizes[i], r.keySet().size());
-            for (Object value : r) check(out, names[i] + " " + r.getKey(value), true, r.getHolder(r.getKey(value)).get().isBound());
+            for (Object value : r) check(out, names[i] + " " + r.getKey(value), true, r.getHolder(net.minecraft.resources.ResourceKey.create(r.key(), r.getKey(value))).get().isBound());
             check(out, names[i] + " listed", 1L, access.registries().filter(e -> e.value() == r).count());
         }
-        Registry<Object> settings = (Registry) access.registryOrThrow((ResourceKey) ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/noise_settings")));
+        Registry<Object> settings = (Registry) access.registryOrThrow((ResourceKey) ResourceKey.createRegistryKey(new ResourceLocation("worldgen/noise_settings")));
         var generator = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle().getChunkSource().getGenerator();
-        check(out, "the generator holds the registered settings", settings.getHolder(ResourceLocation.withDefaultNamespace("overworld")).get(), call(generator, "generatorSettings"));
+        check(out, "the generator holds the registered settings", settings.getHolder(net.minecraft.resources.ResourceKey.create(settings.key(), new ResourceLocation("overworld"))).get(), call(generator, "generatorSettings"));
     }
 }

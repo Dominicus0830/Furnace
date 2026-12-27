@@ -1,5 +1,7 @@
 package io.papermc.paper.event.block;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.List;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -20,18 +22,17 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Block block;
     private final ItemStack item;
     private final EquipmentSlot hand;
     private final List<ItemStack> drops;
 
-    private boolean cancelled;
+    private boolean cancelled = false;
 
-    @ApiStatus.Internal
-    public PlayerShearBlockEvent(final Player player, final Block block, final ItemStack item, final EquipmentSlot hand, final List<ItemStack> drops) {
-        super(player);
+    public PlayerShearBlockEvent(@NotNull Player who, @NotNull Block block, @NotNull ItemStack item, @NotNull EquipmentSlot hand, @NotNull List<ItemStack> drops) {
+        super(who);
         this.block = block;
         this.item = item;
         this.hand = hand;
@@ -43,8 +44,9 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
      *
      * @return The {@link Block} which block is being sheared in this event.
      */
+    @NotNull
     public Block getBlock() {
-        return this.block;
+        return block;
     }
 
     /**
@@ -52,8 +54,9 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
      *
      * @return The {@link ItemStack} of the shears.
      */
+    @NotNull
     public ItemStack getItem() {
-        return this.item;
+        return item;
     }
 
     /**
@@ -61,17 +64,19 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
      *
      * @return Either {@link EquipmentSlot#HAND} OR {@link EquipmentSlot#OFF_HAND}.
      */
+    @NotNull
     public EquipmentSlot getHand() {
-        return this.hand;
+        return hand;
     }
 
     /**
      * Gets the resulting drops of this event.
      *
-     * @return A mutable {@link List list} of {@link ItemStack items} that will be dropped as result of this event.
+     * @return A {@link List list} of {@link ItemStack items} that will be dropped as result of this event.
      */
+    @NotNull
     public List<ItemStack> getDrops() {
-        return this.drops;
+        return drops;
     }
 
     /**
@@ -81,7 +86,7 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
@@ -94,12 +99,16 @@ public class PlayerShearBlockEvent extends PlayerEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

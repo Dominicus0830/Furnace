@@ -105,7 +105,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             containerSize = pl.inventorySize();   // 5칸(Paper CraftPillager.getInventory)
         } else if (e instanceof org.domi.furnace.server.entity.AbstractHorse h) {
             containerType = type;
-            containerSize = 1 + h.getInventorySize();   // 0 안장, 1 몸통 갑옷, 2.. 상자 칸(바닐라 HorseInventoryMenu 칸 차례)
+            containerSize = h.getInventorySize();   // 0 안장, 1 갑옷, 2.. 상자 칸(바닐라 HorseInventoryMenu 칸 차례)
         } else {
             containerType = null;
             containerSize = 0;
@@ -343,11 +343,10 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     private static int floor(double v) { return (int) Math.floor(v); }
 
     /**
-     * Paper CraftEntity#teleport 의 규칙(소유 region 스레드에서): 사라졌거나 승객이 타고 있으면 false(아무것도 안 바꾼다). EntityTeleportEvent 를
-     * 부르고(취소하거나 to 를 비우면 false, to 를 바꾸면 그 위치로), 탈것에서 내린 뒤, 같은 월드면 그 자리로 옮기고(속도 0, 머리 방향도 맞춘다),
-     * 다른 월드면 Entity#changeDimension 으로 목적 월드에 새로 만든다(UUID·저장 데이터 유지, 이벤트는 한 번 더 — 도착 위치의 yaw 자리에 요청한
-     * pitch 가 들어가는 Paper 1.21.1 의 CraftBukkit 순서 그대로). 같은 월드 안 다른 region 으로 가면 이 region 틱 끝에 그 region 이 같은 객체를 이어 받는다.
-     * done 은 같은 월드면 곧바로, 다른 월드면 도착 뒤 한 번 불린다.
+     * Paper CraftEntity#teleport 의 규칙(소유 region 스레드에서): 사라졌거나 승객이 타고 있으면 false(아무것도 안 바꾼다). 탈것에서 내린 뒤, 같은
+     * 월드면 그 자리로 옮기고(머리 방향도 맞춘다), 다른 월드면 Entity#teleportTo(월드, 위치) 로 목적 월드에 새로 만든다(UUID·저장 데이터 유지, 요청한
+     * 회전은 버리고 지금 회전 그대로, 속도 0, EntityPortalExitEvent 가 자리를 바꿀 수 있다). EntityTeleportEvent 는 부르지 않는다. 같은 월드 안 다른
+     * region 으로 가면 이 region 틱 끝에 그 region 이 같은 객체를 이어 받는다. done 은 같은 월드면 곧바로, 다른 월드면 도착 뒤 한 번 불린다.
      */
     private boolean moveEntity(Entity cur, Location to, int flags, Runnable done) {
         boolean retainVehicle = (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0;
@@ -364,30 +363,23 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             boolean keep = events.teleportBlockedByPassengers(cur, to);
             if (cur.isRemoved() || cur.isVehicle() && (!keep || !to.world().equals(here))) return false;
         }
-        var t = events.entityTeleport(cur, new GameEvents.TeleportTarget(to.world(), to.x(), to.y(), to.z(), to.yaw(), to.pitch()));
-        if (t == null) return false;
-        if (t.dimension().equals(here)) {
+        if (to.world().equals(here)) {
             if (!retainVehicle && cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            cur.moveTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
-            if (cur instanceof LivingEntity le) le.setYHeadRot(t.yaw());   // SPIGOT-619: 머리 방향도 맞춘다
+            cur.moveTo(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
+            if (cur instanceof LivingEntity le) le.setYHeadRot(to.yaw());   // SPIGOT-619: 머리 방향도 맞춘다
             // 목적 칸이 다른 region 이면 이 region 틱 끝(handOffEntities)에 그 region 이 이 객체째 이어 받는다 — 걸어서 경계를 넘을 때와 같은 길이라
             // 엔티티 번호·추적 상태·플러그인 대기열이 그대로다(Paper 는 같은 엔티티를 moveTo). 그동안 남의 칸이라 이 region 에선 틱하지 않는다.
             // 아무도 갖지 않은(올라오지 않은) 칸이면 그 청크 저장으로 내린다(handOffEntities 와 같다)
             done.run();
             return true;
         }
-        if (host.core().world(t.dimension()) == null) return false;
         if (cur.vehicle() != null) org.domi.furnace.server.entity.Entity.dismount(cur, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-        if (!cur.isAlive()) {   // Paper changeDimension 맨 앞: 죽는 중이면 null(옮기지 않음) — teleport 는 true
+        if (!cur.isAlive()) {   // Paper teleportTo 맨 앞: 죽는 중이면 null(옮기지 않음) — teleport 는 true
             done.run();
             return true;
         }
-        // Entity#changeDimension 안의 두 번째 EntityTeleportEvent: 도착 위치 = (목적 월드, 위치, yaw 자리에 DimensionTransition 의 yRot, pitch 는 지금 xRot).
-        // CraftBukkit 1.21.1 의 CraftEntity#teleport 는 DimensionTransition 에 (pitch, yaw) 순으로 넘겨 yRot 에 요청한 pitch 가 들어간다.
-        // 포털 안에 서 있던 엔티티면 Paper 처럼 관문 이벤트(EntityTeleportEndGatewayEvent)·EntityPortalExitEvent 도 같은 자리에서 부른다
-        float yRot = PAPER_SWAPS_YAW_PITCH ? t.pitch() : t.yaw();
-        Boolean moved = changeDimension(cur, new GameEvents.Arrival(t.dimension(), t.x(), t.y(), t.z(), yRot, cur.xRot(), 0.0, 0.0, 0.0), done);
-        if (moved == null) {   // Paper 는 changeDimension 이 null 을 돌려줘도 teleport 는 true
+        Boolean moved = changeDimension(cur, new GameEvents.Arrival(to.world(), to.x(), to.y(), to.z(), cur.yRot(), cur.xRot(), 0.0, 0.0, 0.0), done);
+        if (moved == null) {   // Paper 는 teleportTo 가 null 을 돌려줘도 teleport 는 true
             done.run();
             return true;
         }
@@ -395,26 +387,21 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     }
 
     /**
-     * Paper Entity#changeDimension 의 살아 있는지 본 뒤 몸통(소유 region 스레드): 이벤트를 내고, 정해진 월드가 이 월드면 제자리에서 옮기고 아니면 떠난다.
-     * 안 옮겼으면(취소·처리기가 지움·없는 월드) null, 떠나지 못했으면(종료 저장 기준점 뒤) false. done 은 옮겼을 때만 — 같은 월드면 곧바로, 다른 월드면 도착 뒤.
+     * Paper Entity#teleportTo(월드, 위치) 의 살아 있는지 본 뒤 몸통(소유 region 스레드): EntityPortalExitEvent 를 내고, 정해진 월드가 이 월드면(처리기가
+     * 되돌렸다) 바꾼 좌표가 아니라 처음 좌표로 제자리에서 옮기고(SPIGOT-6782), 아니면 떠난다. 안 옮겼으면(처리기가 지움·없는 월드) null, 떠나지 못했으면
+     * (종료 저장 기준점 뒤) false. done 은 옮겼을 때만 — 같은 월드면 곧바로, 다른 월드면 도착 뒤.
      */
     Boolean changeDimension(Entity cur, GameEvents.Arrival to, Runnable done) {
-        var t2 = cur.level().gameEvents().entityChangeDimension(cur, to, cur.endGatewayEntry(), cur.portalProcess() != null);
-        if (t2 == null || cur.isRemoved() || host.core().world(t2.dimension()) == null) return null;
-        if (t2.dimension().equals(cur.dimensionKey())) {
-            // 떠나온 월드 안이다(두 번째 이벤트가 되돌렸거나 처음부터): Paper changeDimension 의 같은 레벨 쪽 — 같은 엔티티를 moveTo(위치, yRot, 지금 xRot)·
-            // 속도, resetEmptyTime(머리 방향은 맞추지 않는다). 다른 region 칸이면 위 같은 월드 이동처럼 틱 끝에 넘어간다
-            cur.moveTo(t2.x(), t2.y(), t2.z(), t2.yaw(), cur.xRot());
-            cur.setDeltaMovement(t2.vx(), t2.vy(), t2.vz());
-            cur.level().resetEmptyTime();
+        var at = cur.level().gameEvents().entityChangeDimension(cur, to);
+        if (cur.isRemoved() || host.core().world(at.dimension()) == null) return null;
+        if (at.dimension().equals(cur.dimensionKey())) {
+            cur.moveTo(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
+            cur.setDeltaMovement(to.vx(), to.vy(), to.vz());
             done.run();
             return true;
         }
-        return cur.changeDimensionTo(t2.dimension(), t2.x(), t2.y(), t2.z(), t2.yaw(), t2.vx(), t2.vy(), t2.vz(), done);
+        return cur.changeDimensionTo(at.dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch(), at.vx(), at.vy(), at.vz(), done);
     }
-
-    /** CraftBukkit 1.21.1 CraftEntity#teleport 가 다른 월드 DimensionTransition 에 yaw 와 pitch 를 바꿔 넘기는 것을 따른다(Paper 와 같은 결과). */
-    private static final boolean PAPER_SWAPS_YAW_PITCH = true;
 
     /**
      * 소유 region 스레드에서 곧바로. 그 스레드가 아니면 ThreadOwnershipException, 사라졌으면 false. 다른 월드로 가면 시작이 받아들여졌다는 뜻으로 true 를
@@ -661,7 +648,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         }
         if (e instanceof org.domi.furnace.server.entity.AbstractHorse h) {
             return new OwnedInventory.Slots() {
-                public int size() { return 1 + h.getInventorySize(); }
+                public int size() { return h.getInventorySize(); }
 
                 public org.domi.furnace.server.entity.ItemStack get(int slot) { return h.containerSlot(slot); }
 
@@ -826,12 +813,10 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             return offer;
         }
 
-        /** 거래 값: 아이템 + 개수 + 컴포넌트 조건(넣은 컴포넌트가 모두 같아야 맞는다 — 바닐라 ItemCost). 지운 컴포넌트는 조건이 되지 않는다. */
+        /** 거래 값 스택: 태그가 있으면 그 태그가 모두 같아야 맞는다. */
         static ItemCost cost(org.domi.furnace.api.item.ItemStack s, org.domi.furnace.server.world.ItemRegistry items) {
             if (items.idOf(s.type()) < 0) throw new IllegalArgumentException("unknown item: " + s.type());
-            java.util.Map<String, Object> comps = new java.util.LinkedHashMap<>();
-            for (var e : s.components().entrySet()) comps.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
-            return new ItemCost(s.type(), s.amount(), comps);
+            return new ItemCost(ApiConvert.item(s, items));
         }
     }
     /** 마을 주민: 직업·단계(핸들 시점)와 평판(소문). */

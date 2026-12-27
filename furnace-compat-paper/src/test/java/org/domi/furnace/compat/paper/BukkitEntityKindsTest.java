@@ -75,7 +75,7 @@ class BukkitEntityKindsTest {
     void vehiclesAndProjectilesHavePaperTypes() {
         check(EntityType.MINECART, "CraftMinecartRideable", RideableMinecart.class, Minecart.class, Vehicle.class);
         check(EntityType.BOAT, "CraftBoat", Boat.class, Vehicle.class);
-        check(EntityType.ARROW, "CraftArrow", Arrow.class, AbstractArrow.class, Projectile.class);
+        check(EntityType.ARROW, "CraftTippedArrow", Arrow.class, AbstractArrow.class, Projectile.class);
     }
 
     @Test
@@ -97,7 +97,7 @@ class BukkitEntityKindsTest {
             assertFalse(owner(wolf::isTamed));
             assertFalse(owner(horse::isTamed));
             boolean[] now = owner(() -> {
-                ((org.domi.furnace.server.entity.TamableAnimal) serverEntity(wolf)).setTame(true, false);
+                ((org.domi.furnace.server.entity.TamableAnimal) serverEntity(wolf)).setTame(true);
                 ((org.domi.furnace.server.entity.AbstractHorse) serverEntity(horse)).setTamed(true);
                 return new boolean[] { wolf.isTamed(), horse.isTamed() };
             });
@@ -117,7 +117,7 @@ class BukkitEntityKindsTest {
         try {
             assertFalse(horse.isTamed(), "말: 밖에서 핸들 값 false");
             owner(() -> {
-                ((org.domi.furnace.server.entity.TamableAnimal) serverEntity(wolf)).setTame(true, false);
+                ((org.domi.furnace.server.entity.TamableAnimal) serverEntity(wolf)).setTame(true);
                 ((org.domi.furnace.server.entity.AbstractHorse) serverEntity(horse)).setTamed(true);
                 return null;
             });

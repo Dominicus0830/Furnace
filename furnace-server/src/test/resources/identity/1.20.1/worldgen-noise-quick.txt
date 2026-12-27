@@ -1,0 +1,23 @@
+# 결과 동일 금 파일 — worldgen-noise-quick. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+router overworld 0 28d9f30fd54ba414
+chunk overworld 0 22 -14 40d061c843f4aa94
+chunk overworld 0 100001 -100002 7b9ccca42410bd37
+router overworld 12345 5182d0a7c824d78e
+chunk overworld 12345 -28 -2 517878090349613f
+chunk overworld 12345 100008 -100009 b1c8f6d0fcc17ae2
+router large_biomes 12345 54d9875ecad2c944
+chunk large_biomes 12345 24 5 6ab0114f34d2e110
+chunk large_biomes 12345 100001 -100003 0e133e68cb065af3
+router amplified 7 09223f490e158a54
+chunk amplified 7 16 2 793268dc1625840e
+chunk amplified 7 100008 -100006 36499f5d280e4e0a
+router nether 12345 df239ebe06749488
+chunk nether 12345 7 -32 43617461503b62a2
+chunk nether 12345 100003 -100009 7642b673d4321745
+router end 42 04eec546a09d4799
+chunk end 42 29 -13 da3c5716722f2a6e
+chunk end 42 100005 -100004 3a7ca10751cdd66e
+router nether -4172144997902289642 69f8fc5d25704884
+chunk nether -4172144997902289642 29 26 4994f061814ef09d
+chunk nether -4172144997902289642 100002 -100006 cfd61a5d7d901197
+TOTAL ae1504e850ab31dd lines=21

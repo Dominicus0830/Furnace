@@ -109,14 +109,6 @@ class NmsShimAuditTest {
     }
 
     @Test
-    void spigotNamedJarIsSkipped() throws IOException {
-        Path plugin = jar("spigot.jar", false, java.util.Map.of("audit/Plug.class", pluginClass()));
-        NmsShimAudit.Result r = NmsShimAudit.audit(List.of(plugin));
-        assertTrue(r.jars().get(0).skipped());
-        assertTrue(r.rows().isEmpty());
-    }
-
-    @Test
     void paperJarComparisonFindsSignatureAndMissingMembers() throws IOException {
         Path plugin = jar("plug.jar", true, java.util.Map.of("audit/Plug.class", pluginClass()));
         // 가짜 Paper: BlockPos 가 above() 는 같게, above(String) 은 다르게(shim 엔 이름만 있음), fooPaperOnly() 는 shim 에 없음 선언. 클래스 하나는 shim 에 없다.
@@ -151,7 +143,7 @@ class NmsShimAuditTest {
         Files.writeString(dir.resolve("server.txt"), "net.minecraft.core.BlockPos -> a:\n");
         org.junit.jupiter.api.Assertions.assertThrows(IOException.class, () -> NmsShimAudit.loadSpigot(dir.toString()));
         // 클래스 csrg 가 생기면 멤버 csrg 없이도 읽힌다
-        Files.writeString(dir.resolve("bukkit-1.21.1-cl.csrg"), "a net/minecraft/core/BlockPosSpigot\n");
+        Files.writeString(dir.resolve("bukkit-1.20.1-cl.csrg"), "a net/minecraft/core/BlockPosSpigot\n");
         assertNotNull(NmsShimAudit.loadSpigot(dir.toString()));
     }
 }

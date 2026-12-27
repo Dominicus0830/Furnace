@@ -4,7 +4,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.domi.furnace.compat.nms.NmsChunks;
 
 /**
@@ -31,9 +31,6 @@ class ServerChunkCache {
         this.chunkMap = new ChunkMap(level, lightEngine);
         this.distanceManager = chunkMap.getDistanceManager();
     }
-
-    /** Paper: 청크와 그 자리의 짝({@code LevelChunk#moonrise$getChunkAndHolder}). */
-    public record ChunkAndHolder(LevelChunk chunk, ChunkHolder holder) {}
 
     private volatile org.domi.furnace.compat.nms.NmsSpawning.Counted furnaceSpawns;
     private final java.util.concurrent.locks.ReentrantLock furnaceCounting = new java.util.concurrent.locks.ReentrantLock();
@@ -102,18 +99,18 @@ class ServerChunkCache {
 
     /**
      * 바닐라(주 스레드 전용) 청크 미래 — Furnace: 로드돼 있으면 끝난 미래, 아니면 그 청크를 가진 region 이 불러온 뒤(create 면 만들어서) 끝난다.
-     * 못 얻으면 {@link ChunkHolder#UNLOADED_LEVEL_CHUNK}. Paper 의 이 메서드를 리플렉션으로 찾는 어댑터가 쓴다.
+     * 못 얻으면 {@link ChunkHolder#UNLOADED_CHUNK}. Paper 의 이 메서드를 리플렉션으로 찾는 어댑터가 쓴다.
      */
-    private java.util.concurrent.CompletableFuture<ChunkResult<ChunkAccess>> getChunkFutureMainThread(int x, int z, ChunkStatus status, boolean create) {
+    private java.util.concurrent.CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getChunkFutureMainThread(int x, int z, ChunkStatus status, boolean create) {
         ChunkAccess now = getChunk(x, z, status, false);
-        if (now != null) return java.util.concurrent.CompletableFuture.completedFuture(ChunkResult.of(now));
+        if (now != null) return java.util.concurrent.CompletableFuture.completedFuture(com.mojang.datafixers.util.Either.left(now));
         if (create && status != ChunkStatus.FULL) {   // 바닐라: 그 단계까지만 — EMPTY 는 디스크에서 읽기만 하고 만들지 않는다
             return org.domi.furnace.compat.nms.NmsChunkLoads.load(level, x, z, status, true)
-                    .thenApply(c -> c != null ? ChunkResult.of(c) : ChunkResult.<ChunkAccess>error("Unloaded level chunk"));
+                    .thenApply(c -> c != null ? com.mojang.datafixers.util.Either.left(c) : ChunkHolder.UNLOADED_CHUNK);
         }
         return level.getWorld().furnaceHandle().loadChunkAsync(x, z, create).thenApply(ok -> {
             ChunkAccess c = ok ? getChunkNow(x, z) : null;
-            return c != null ? ChunkResult.of(c) : ChunkResult.<ChunkAccess>error("Unloaded level chunk");
+            return c != null ? com.mojang.datafixers.util.Either.left(c) : ChunkHolder.UNLOADED_CHUNK;
         });
     }
 
@@ -121,7 +118,7 @@ class ServerChunkCache {
      * 바닐라: 그 청크(status 까지)의 미래. Furnace 는 아무 스레드에서나 {@link #getChunkFutureMainThread} 와 같다 — 로드돼 있으면 끝난 미래, 아니면 그 청크를
      * 가진 region 이 불러온 뒤 끝난다. 바닐라 주 스레드는 끝날 때까지 기다린 뒤 돌려주지만 region 스레드가 자기 일을 기다리면 멈추므로 기다리지 않는다.
      */
-    public java.util.concurrent.CompletableFuture<ChunkResult<ChunkAccess>> getChunkFuture(int x, int z, ChunkStatus status, boolean create) {
+    public java.util.concurrent.CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getChunkFuture(int x, int z, ChunkStatus status, boolean create) {
         return getChunkFutureMainThread(x, z, status, create);
     }
 
@@ -180,28 +177,32 @@ class ServerChunkCache {
     @Override
     public LevelChunk getChunkNow(int x, int z) { return NmsChunks.loadedChunk(level, x, z); }
 
-    /** Paper(Moonrise): 다 만들어 올라온 청크, 없으면 null. */
-    public final LevelChunk moonrise$getFullChunkIfLoaded(int x, int z) { return getChunkNow(x, z); }
-
     /** Paper: 로드된 다 만든 청크면 그 청크, 아니면 null. 아무 스레드. */
     public LevelChunk getChunkAtIfLoadedImmediately(int x, int z) { return getChunkNow(x, z); }
 
     /** Paper: 메모리에 있는 다 만든 청크면 그 청크, 아니면 null(Furnace 는 로드된 청크와 같다). */
     public LevelChunk getChunkAtIfCachedImmediately(int x, int z) { return getChunkNow(x, z); }
 
+    /** Paper(주 스레드용): 로드된 청크, 아니면 null. Furnace 는 아무 스레드에서나 {@link #getChunkNow} 와 같다. */
+    public final LevelChunk getChunkAtIfLoadedMainThread(int x, int z) { return getChunkNow(x, z); }
+
+    public final LevelChunk getChunkAtIfLoadedMainThreadNoCache(int x, int z) { return getChunkNow(x, z); }
+
+    /** Paper: 로드된 청크, 아니면 불러와 기다린다({@link #getChunk} 과 같은 규칙). */
+    public final LevelChunk getChunkAtMainThread(int x, int z) {
+        LevelChunk now = getChunkNow(x, z);
+        return now != null ? now : (LevelChunk) getChunk(x, z, ChunkStatus.FULL, true);
+    }
+
     /** 바닐라 ServerChunkCache#blockChanged: 그 칸을 틱 끝 변경 방송에 넣는다(T-204 — 주인이 아닌 스레드는 주인 작업으로, {@code NmsEffects}). */
     public void blockChanged(net.minecraft.core.BlockPos pos) {
         org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.BLOCK_CHANGED, 0, 0, 0, 0L, "ServerChunkCache#blockChanged");
     }
 
-    /** Paper: 월드의 시야 거리(바닐라 ChunkMap#setServerViewDistance). Furnace 는 서버 전체 값이라 {@code World#setViewDistance} 와 같다. */
+    /** Paper: 월드의 시야 거리(ChunkMap#setViewDistance). Furnace 는 서버 전체 값이라 {@code World#setViewDistance} 와 같다. */
     public void setViewDistance(int viewDistance) {
-        level.getWorld().setViewDistance(viewDistance);
-        chunkMap.serverViewDistance = Math.max(ChunkMap.MIN_VIEW_DISTANCE, Math.min(ChunkMap.MAX_VIEW_DISTANCE, viewDistance));
+        chunkMap.setViewDistance(viewDistance);
     }
-
-    /** Paper: 월드의 보내는 거리. {@code World#setSendViewDistance} 와 같다(Furnace 는 월드별 값이 없어 경고 한 번 뒤 무시). */
-    public void setSendViewDistance(int viewDistance) { level.getWorld().setSendViewDistance(viewDistance); }
 
     /** Paper: 월드의 시뮬레이션 거리. {@code World#setSimulationDistance} 와 같다. */
     public void setSimulationDistance(int simulationDistance) { level.getWorld().setSimulationDistance(simulationDistance); }
@@ -251,9 +252,9 @@ class ServerChunkCache {
     }
 
     private net.minecraft.world.level.storage.DimensionDataStorage openDataStorage() {
-        if (level.furnaceScratch()) return new net.minecraft.world.level.storage.DimensionDataStorage(null, null, level.registryAccess());
+        if (level.furnaceScratch()) return new net.minecraft.world.level.storage.DimensionDataStorage(null, null);
         var world = level.getWorld().furnaceHandle();
-        var d = new net.minecraft.world.level.storage.DimensionDataStorage(world.folder().resolve("data").toFile(), null, level.registryAccess());
+        var d = new net.minecraft.world.level.storage.DimensionDataStorage(world.folder().resolve("data").toFile(), null);
         NmsChunks.bridge().onSavedDataSave(world, d::furnaceSaveNow);
         return d;
     }

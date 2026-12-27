@@ -16,7 +16,6 @@ public class CraftingMenu extends AbstractContainerMenu implements RecipeBookMen
     private final MenuPlayer owner;
     private final int[] blockPos;
     private final BooleanSupplier blockIsCraftingTable;
-    private boolean placingRecipe;
 
     /**
      * @param blockPos 제작대 좌표(그 블록을 가진 region 스레드에서 클릭·유효성을 처리한다)
@@ -43,14 +42,14 @@ public class CraftingMenu extends AbstractContainerMenu implements RecipeBookMen
 
     @Override
     public void slotsChanged(Container container) {
-        if (!placingRecipe) CraftingLogic.slotChangedCraftingGrid(this, owner, craftSlots, resultSlots, null);
+        CraftingLogic.slotChangedCraftingGrid(this, owner, craftSlots, resultSlots);
     }
 
     @Override
     public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
         return blockIsCraftingTable.getAsBoolean()
-                && player.canReachBlock(blockPos, 4.0);
+                && player.canReachBlock(blockPos);
     }
 
     @Override
@@ -116,12 +115,5 @@ public class CraftingMenu extends AbstractContainerMenu implements RecipeBookMen
     @Override public boolean recipeMatches(org.domi.furnace.server.recipe.RecipeManager.CraftingEntry recipe) {
         var rm = owner.recipes();
         return rm != null && recipe.recipe().matches(craftSlots.asInput(), rm.context());
-    }
-
-    @Override public void beginPlacingRecipe() { placingRecipe = true; }
-
-    @Override public void finishPlacingRecipe(org.domi.furnace.server.recipe.RecipeManager.CraftingEntry recipe) {
-        placingRecipe = false;
-        CraftingLogic.slotChangedCraftingGrid(this, owner, craftSlots, resultSlots, recipe);
     }
 }

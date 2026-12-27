@@ -14,7 +14,7 @@ class BaseContainerBlockEntity {
 
     /** Paper: 이 용기를 연 사람들(onOpen/onClose 가 고친다). */
     public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
-    private int maxStack = 99;
+    private int maxStack = 64;
 
     protected BaseContainerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
 

@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.nms;
 
-import ca.spottedleaf.moonrise.common.util.WorldUtil;
-import ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk;
+import io.papermc.paper.util.WorldUtil;
+import io.papermc.paper.chunk.system.poi.PoiChunk;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +24,34 @@ public final class NmsPoiChunks {
 
     private NmsPoiChunks() {}
 
+    private record Key(ServerLevel level, int x, int z) {}
+
+    /** 지금 스레드의 포털 찾기 한 번 동안 읽은 청크({@link #during}). 그 밖은 null. */
+    private static final ThreadLocal<Map<Key, PoiChunk>> READ = new ThreadLocal<>();
+
+    /** task 동안 {@link #of} 가 같은 청크를 다시 읽지 않는다 — 포털 찾기는 구역마다 물어 한 청크를 수십 번 본다(Paper 는 읽은 PoiChunk 를 들고 있다). */
+    static <T> T during(java.util.function.Supplier<T> task) {
+        if (READ.get() != null) return task.get();
+        READ.set(new HashMap<>());
+        try {
+            return task.get();
+        } finally {
+            READ.remove();
+        }
+    }
+
+    /** 그 청크의 관심 지점: 올라와 있으면 지금 것, 아니면 저장된 것. */
+    public static PoiChunk of(ServerLevel level, int x, int z) {
+        var read = READ.get();
+        if (read == null) return now(level, x, z);
+        return read.computeIfAbsent(new Key(level, x, z), k -> now(level, x, z));
+    }
+
+    private static PoiChunk now(ServerLevel level, int x, int z) {
+        PoiChunk c = loaded(level, x, z);
+        return c != null ? c : stored(level, x, z);
+    }
+
     /** 올라온 청크의 관심 지점, 안 올라와 있으면 null. 주인 스레드가 아니면 넘겨서 읽는다. */
     public static PoiChunk loaded(ServerLevel level, int x, int z) {
         if (!level.getChunkSource().hasChunk(x, z)) return null;
@@ -36,14 +64,14 @@ public final class NmsPoiChunks {
         PoiManager poi = level.getPoiManager();
         List<PoiRecord> records = List.of();
         try {
-            CompoundTag saved = poi.moonrise$read(x, z);
+            CompoundTag saved = poi.read(new ChunkPos(x, z));
             if (saved != null) records = records(PoiChunk.parse(level, x, z, saved));
         } catch (java.io.IOException | RuntimeException e) {
             NmsChunkLoads.failed(level, x, z, e);
         }
         return build(level, x, z, records, (chunk, y, before) -> {
             try {
-                poi.moonrise$write(x, z, chunk.save());
+                poi.write(new ChunkPos(x, z), chunk.save());
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }

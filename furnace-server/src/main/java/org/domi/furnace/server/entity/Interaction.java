@@ -13,6 +13,8 @@ public class Interaction extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+
     public static final int DATA_WIDTH = EntityDataIds.Interaction_DATA_WIDTH_ID, DATA_HEIGHT = EntityDataIds.Interaction_DATA_HEIGHT_ID, DATA_RESPONSE = EntityDataIds.Interaction_DATA_RESPONSE_ID;
     private int[] attackPlayer, interactionPlayer;
     private long attackTime, interactionTime;
@@ -40,12 +42,8 @@ public class Interaction extends Entity {
         return new AABB(px - hw, py, pz - hw, px + hw, py + h, pz + hw);
     }
 
-    /** 바닐라 refreshDimensions(getDimensions(pose) = scalable(width, height), 눈 높이 0.85 배). noPhysics 라 자리 옮기기는 없다. */
     @Override
-    protected void refreshDimensions() {
-        float h = (Float) entityData.get(DATA_HEIGHT);
-        setDimensions((Float) entityData.get(DATA_WIDTH), h, h * 0.85F);
-    }
+    public EntityDimensions getDimensions(int pose) { return EntityDimensions.scalable(width(), height()); }
 
     public float width() { return (Float) entityData.get(DATA_WIDTH); }
 
@@ -154,11 +152,11 @@ public class Interaction extends Entity {
         if (tag.contains("height")) entityData.set(DATA_HEIGHT, tag.getFloat("height"));
         attackPlayer = null;
         interactionPlayer = null;
-        if (tag.tags().get("attack") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p) {
+        if (tag.tags().get("attack") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p && p.length == 4 && c.containsNumber("timestamp")) {
             attackPlayer = p;
             attackTime = c.getLong("timestamp");
         }
-        if (tag.tags().get("interaction") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p) {
+        if (tag.tags().get("interaction") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p && p.length == 4 && c.containsNumber("timestamp")) {
             interactionPlayer = p;
             interactionTime = c.getLong("timestamp");
         }

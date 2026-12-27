@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.PlayerAdvancements;
@@ -60,8 +60,9 @@ public final class AdvancementsProbe {
         try {
             commands.execute("advancement revoke @s only minecraft:husbandry/balanced_diet carrot", source);
             out.add("revoking a criterion the player does not have must fail");
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
-            // 바닐라 commands.advancement.revoke.criterion.to.one.failure
+        } catch (RuntimeException expected) {
+            // 바닐라 commands.advancement.revoke.criterion.to.one.failure — 1.20.1 은 CommandRuntimeException
+            if (!expected.getClass().getName().equals("net.minecraft.commands.CommandRuntimeException")) throw expected;
         }
     }
 
@@ -71,7 +72,7 @@ public final class AdvancementsProbe {
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
             Bukkit.setServer(CraftServer.INSTANCE);
             Path vanilla = Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
-            if (!Files.isDirectory(vanilla.resolve("data/minecraft/advancement"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
+            if (!Files.isDirectory(vanilla.resolve("data/minecraft/advancements"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
             var tmp = Files.createTempDirectory("adv-probe");
             var ld = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
                     org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());
@@ -91,7 +92,7 @@ public final class AdvancementsProbe {
                     .findVirtual(ServerPlayer.class, "getAdvancements", java.lang.invoke.MethodType.methodType(PlayerAdvancements.class)).invoke(sp));
 
             // 달성·취소 → 서버 진행
-            var mineStone = new AdvancementHolder(ResourceLocation.parse("minecraft:story/mine_stone"), null);
+            var mineStone = advancement("minecraft:story/mine_stone");
             check(out, "award", true, adv.award(mineStone, "get_stone"));
             check(out, "award again", false, adv.award(mineStone, "get_stone"));
             check(out, "done after award", true, api.progress(tp.player(), "minecraft:story/mine_stone").isDone());
@@ -110,19 +111,22 @@ public final class AdvancementsProbe {
             check(out, "progress has progress", true, prog.hasProgress());
             check(out, "progress percent", 1.0F, prog.getPercent());
             check(out, "criterion done", true, prog.getCriterion("get_stone").isDone());
-            check(out, "criterion date", api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone"), prog.getCriterion("get_stone").getObtained());
-            check(out, "first date", api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone"), prog.getFirstProgressDate());
+            check(out, "criterion date", java.util.Date.from(api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone")), prog.getCriterion("get_stone").getObtained());
+            check(out, "first date", java.util.Date.from(api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone")), prog.getFirstProgressDate());
             check(out, "completed", List.of("get_stone"), list(prog.getCompletedCriteria()));
             check(out, "unknown criterion", null, prog.getCriterion("nope"));
             check(out, "revokeProgress", true, prog.revokeProgress("get_stone"));
             check(out, "progress live undone", false, prog.isDone());
             check(out, "remaining", List.of("get_stone"), list(prog.getRemainingCriteria()));
-            var unknown = adv.getOrStartProgress(new AdvancementHolder(ResourceLocation.parse("furnace:none"), null));
+            var unknown = adv.getOrStartProgress(Advancement.class.getConstructor(ResourceLocation.class, Advancement.class, net.minecraft.advancements.DisplayInfo.class,
+                    net.minecraft.advancements.AdvancementRewards.class, java.util.Map.class, String[][].class, boolean.class)
+                    .newInstance(new ResourceLocation("furnace:none"), null, null,
+                            net.minecraft.advancements.AdvancementRewards.class.getField("EMPTY").get(null), java.util.Map.of(), new String[0][], false));
             check(out, "unknown advancement empty", java.util.Arrays.asList(false, 0.0F, null), java.util.Arrays.asList(unknown.isDone(), unknown.getPercent(), unknown.getProgressText()));
             check(out, "listener table empty", true, adv.criterionData.isEmpty());
 
             adv.flushDirty(sp);
-            adv.setSelectedTab(new AdvancementHolder(ResourceLocation.parse("minecraft:story/root"), null));
+            adv.setSelectedTab(advancement("minecraft:story/root"));
             adv.save();
 
             // 트리거(시험 스레드 — 판정은 플레이어 다음 틱)
@@ -142,11 +146,11 @@ public final class AdvancementsProbe {
             check(out, "entered nether", true, api.progress(tp.player(), "minecraft:story/enter_the_nether").isDone());
 
             // 여러 요구사항 과제의 진행 글·비율(바닐라 advancements.progress)
-            var dietHolder = new AdvancementHolder(ResourceLocation.parse("minecraft:husbandry/balanced_diet"), null);
+            var dietHolder = advancement("minecraft:husbandry/balanced_diet");
             var dietProg = adv.getOrStartProgress(dietHolder);
             int groups = api.progress(tp.player(), "minecraft:husbandry/balanced_diet").snapshot().requirements().size();
             check(out, "diet percent", 1.0F / groups, dietProg.getPercent());
-            check(out, "diet text", net.minecraft.network.chat.Component.translatable("advancements.progress", 1, groups), dietProg.getProgressText());
+            check(out, "diet text", "1/" + groups, dietProg.getProgressText());
 
             // 리스너 떼기 → 트리거가 안 먹는다, 다시 읽기 → 저장한 진행으로 돌아가고 다시 먹는다
             adv.save();
@@ -201,14 +205,14 @@ public final class AdvancementsProbe {
 
     /** 표본 플러그인이 부르는 모양 그대로(2026-12-23): DiscordSRV·GSit·ImageFrame·AxGraves·FancyHolograms·Dynmap·LagFixer. */
     static void pluginCalls(List<String> out, ServerPlayer sp, ServerLevel level, net.minecraft.world.entity.animal.Animal cow, BlockPos at) throws Exception {
-        // DiscordSRV: CraftAdvancement#getHandle 을 반사로 → value().display() 의 제목
+        // DiscordSRV: CraftAdvancement#getHandle 을 반사로 → getDisplay() 의 제목
         var bukkit = Bukkit.getAdvancement(org.bukkit.NamespacedKey.minecraft("story/mine_stone"));
-        var holder = (AdvancementHolder) bukkit.getClass().getMethod("getHandle").invoke(bukkit);
+        var handle = (Advancement) bukkit.getClass().getMethod("getHandle").invoke(bukkit);
         Object table = ShimBlockComponentsProbe.call(ShimBlockComponentsProbe.call(sp, "getServer"), "getAdvancements");
-        check(out, "getHandle is the server holder", true, holder == ShimBlockComponentsProbe.call(table, "get", holder.id()));
-        Object display = ((java.util.Optional<?>) ShimBlockComponentsProbe.call(ShimBlockComponentsProbe.call(holder, "value"), "display")).orElseThrow();
+        check(out, "getHandle is the server advancement", true, handle == ShimBlockComponentsProbe.call(table, "getAdvancement", handle.getId()));
+        Object display = handle.getDisplay();
         check(out, "title", "Stone Age", ((net.minecraft.network.chat.Component) ShimBlockComponentsProbe.call(display, "getTitle")).getString());
-        check(out, "toBukkit", bukkit, ShimBlockComponentsProbe.call(holder, "toBukkit"));
+        check(out, "bukkit field", bukkit, Advancement.class.getField("bukkit").get(handle));
 
         // GSit: ServerPlayer.activeEffects 필드를 직접 읽는다
         @SuppressWarnings("unchecked")
@@ -256,8 +260,10 @@ public final class AdvancementsProbe {
         // ImageFrame: MapItemSavedData.bannerMarkers 필드
         var world = level.getWorld();
         var view = Bukkit.createMap(world);
-        var mapData = level.getMapData(new net.minecraft.world.level.saveddata.maps.MapId(view.getId()));
-        Object markers = mapData.getClass().getField("bannerMarkers").get(mapData);
+        var mapData = level.getMapData("map_" + view.getId());
+        var field = mapData.getClass().getDeclaredField("bannerMarkers");
+        field.setAccessible(true);
+        Object markers = field.get(mapData);
         check(out, "no banners", 0, ((java.util.Map<?, ?>) markers).size());
         var spot = world.getBlockAt(at.getX() + 1, at.getY(), at.getZ());
         spot.setType(org.bukkit.Material.RED_BANNER);
@@ -271,6 +277,12 @@ public final class AdvancementsProbe {
         level.addFreshEntity((net.minecraft.world.entity.Entity) cart, SpawnReason.CUSTOM);
         cart.setItem(0, item("minecraft:apple"));
         check(out, "minecart item", true, cart.getItem(0).is(net.minecraft.world.item.Items.APPLE));
+    }
+
+    /** 서버 목록의 과제(1.20.1 은 {@code AdvancementHolder} 없이 {@code Advancement} 자체가 열쇠다). */
+    static Advancement advancement(String id) throws Exception {
+        Object table = ShimBlockComponentsProbe.call(net.minecraft.server.MinecraftServer.getServer(), "getAdvancements");
+        return (Advancement) ShimBlockComponentsProbe.call(table, "getAdvancement", new ResourceLocation(id));
     }
 
     static ItemStack item(String id) { return ItemStack.fromFurnace(org.domi.furnace.api.item.ItemStack.of(id), 1); }

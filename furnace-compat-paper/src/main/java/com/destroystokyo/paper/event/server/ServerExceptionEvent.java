@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.server;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.exception.ServerException;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
@@ -11,14 +14,13 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class ServerExceptionEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final ServerException exception;
 
-    @ApiStatus.Internal
-    public ServerExceptionEvent(final ServerException exception) {
+    public ServerExceptionEvent(@NotNull ServerException exception) {
         super(!Bukkit.isPrimaryThread());
-        this.exception = exception;
+        this.exception = Preconditions.checkNotNull(exception, "exception");
     }
 
     /**
@@ -26,16 +28,21 @@ public class ServerExceptionEvent extends Event {
      *
      * @return Exception thrown
      */
+    @NotNull
     public ServerException getException() {
-        return this.exception;
+        return exception;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

@@ -53,6 +53,10 @@ class OpsConfigWiringTest {
             assertEquals(Thread.currentThread(), probes.get(0).thread());
             Thread.sleep(120);
             assertTrue(probes.get(0).stalledNanos(System.nanoTime()) >= 100_000_000L, "박동이 없으면 멈춘 시간이 자란다");
+            core.tickProgress(System.nanoTime());
+            assertTrue(probes.get(0).stalledNanos(System.nanoTime()) < 100_000_000L, "플러그인이 일하는 중이라고 알리면 그때부터 센다");
+            Thread.sleep(120);
+            assertTrue(probes.get(0).stalledNanos(System.nanoTime()) >= 100_000_000L, "알린 뒤에도 멈춘 시간은 다시 자란다");
             core.scheduledTick();
             assertTrue(probes.get(0).stalledNanos(System.nanoTime()) < 100_000_000L, "박동하면 다시 0 근처");
             // 쉬는 차원에서는 region 프로브가 임계(수 초)를 넘지 않는다

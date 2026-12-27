@@ -21,7 +21,6 @@ public class DamageSources {
 
     private final Registry<DamageType> damageTypes;
     private final DamageSource inFire;
-    private final DamageSource campfire;
     private final DamageSource lightningBolt;
     private final DamageSource onFire;
     private final DamageSource lava;
@@ -44,15 +43,14 @@ public class DamageSources {
     private final DamageSource stalagmite;
     private final DamageSource outsideBorder;
     private final DamageSource genericKill;
-    private final DamageSource melting;
-    private final DamageSource poison;
+    public final DamageSource melting;   // Paper: public
+    public final DamageSource poison;   // Paper: public
 
     public DamageSources(RegistryAccess registries) {
         this.damageTypes = registries.registryOrThrow(Registries.DAMAGE_TYPE);
         this.melting = source(DamageTypes.ON_FIRE).melting();
         this.poison = source(DamageTypes.MAGIC).poison();
         this.inFire = source(DamageTypes.IN_FIRE);
-        this.campfire = source(DamageTypes.CAMPFIRE);
         this.lightningBolt = source(DamageTypes.LIGHTNING_BOLT);
         this.onFire = source(DamageTypes.ON_FIRE);
         this.lava = source(DamageTypes.LAVA);
@@ -85,13 +83,8 @@ public class DamageSources {
         return new DamageSource(damageTypes.getHolderOrThrow(key), source, attacker);
     }
 
-    public DamageSource melting() { return melting; }
-
-    public DamageSource poison() { return poison; }
-
     public DamageSource inFire() { return inFire; }
 
-    public DamageSource campfire() { return campfire; }
 
     public DamageSource lightningBolt() { return lightningBolt; }
 
@@ -153,10 +146,6 @@ public class DamageSources {
 
     public DamageSource mobProjectile(Entity source, LivingEntity attacker) { return source(DamageTypes.MOB_PROJECTILE, source, attacker); }
 
-    public DamageSource spit(Entity source, LivingEntity attacker) { return source(DamageTypes.SPIT, source, attacker); }
-
-    public DamageSource windCharge(Entity source, LivingEntity attacker) { return source(DamageTypes.WIND_CHARGE, source, attacker); }
-
     public DamageSource fireworks(FireworkRocketEntity source, Entity attacker) { return source(DamageTypes.FIREWORKS, source, attacker); }
 
     public DamageSource fireball(Fireball source, Entity attacker) {
@@ -184,9 +173,11 @@ public class DamageSources {
 
     public DamageSource badRespawnPointExplosion(Vec3 position) { return badRespawnPointExplosion(position, null); }
 
-    /** Paper: 터진 블록 상태를 직접 블록 상태로 싣는다. */
+    /** Paper: 터진 블록 상태를 싣는다. */
     public DamageSource badRespawnPointExplosion(Vec3 position, org.bukkit.block.BlockState state) {
-        return new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position).directBlockState(state);
+        DamageSource source = new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position);
+        source.explodedBlockState = state;
+        return source;
     }
 
     public DamageSource outOfBorder() { return outsideBorder; }

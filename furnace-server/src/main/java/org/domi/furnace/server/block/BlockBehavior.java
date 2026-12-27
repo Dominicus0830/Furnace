@@ -111,8 +111,6 @@ public class BlockBehavior {
     /** Fallable.falling(entity): 떨어지는 엔티티가 만들어질 때 손볼 것(모루 피해 설정). 엔티티는 FallingBlockEntity. */
     public void falling(Object fallingBlockEntity) {}
 
-    /** Block.onExplosionHit: 블록을 터뜨리는 폭발(윈드 차지)이 맞았을 때. */
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {}
 
     /** Block.wasExploded: 폭발에 부서진 뒤(TNT 는 점화). */
     public void wasExploded(BlockLevel level, Pos pos, Explosion explosion) {}
@@ -127,8 +125,8 @@ public class BlockBehavior {
                                               Float explosionRadius) {
         String table = INFO.lootTable(block);
         if (table == null || table.equals("minecraft:empty")) return java.util.List.of();
-        // block_entity: 부르는 쪽(이 칸의 region 스레드)에서 컴포넌트를 모아 넘긴다
-        java.util.Map<String, Object> be = blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity b ? b.collectComponents() : null;
+        // block_entity: 부르는 쪽(이 칸의 region 스레드)에서 저장 꼴을 만들어 넘긴다
+        org.domi.furnace.server.net.io.nbt.NbtCompound be = blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity b ? b.saveWithFullMetadata() : null;
         return level.lootDrops(table, state, pos, entity, tool, explosionRadius, be);
     }
 
@@ -148,12 +146,11 @@ public class BlockBehavior {
     public int expDrop(int state, BlockLevel level, Pos pos, ItemStack tool) { return 0; }
 
     /**
-     * Block.tryDropExperience 의 양 계산(IntProvider[min..max]): 표본(uniform 이면 레벨 난수 nextInt) → 섬세한 손길이면 0
-     * (EnchantmentHelper.processBlockExperience — block_experience 효과).
+     * 블록 경험치 양: 섬세한 손길이면 난수를 뽑지 않고 0, 아니면 [min..max](uniform 이면 레벨 난수 nextInt).
      */
     protected static int experienceSample(BlockLevel level, ItemStack tool, int min, int max) {
-        int sample = min == max ? min : level.random().nextInt(max - min + 1) + min;
-        return org.domi.furnace.server.item.ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") > 0 ? 0 : sample;
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") > 0) return 0;   // 1.20.1: 섬세한 손길이면 뽑지도 않는다
+        return min == max ? min : level.random().nextInt(max - min + 1) + min;
     }
 
     /** Block.tryDropExperience 의 마무리: 0 보다 크면 popExperience. */
@@ -181,18 +178,16 @@ public class BlockBehavior {
 
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {}
 
-    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {}
+    /** BlockBehaviour.randomTick: 1.20.1 은 따로 정하지 않은 블록이면 tick 을 부른다. */
+    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) { tick(state, level, pos, random); }
 
     /** isRandomlyTicking(state) — 기본은 Properties.isRandomlyTicking. */
     public boolean isRandomlyTicking(int state) { return INFO.randomlyTicking(block); }
 
     // ------------------------------------------------------------------ 상호작용
 
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    /** 우클릭(BlockBehaviour#use). 손마다 한 번씩 불린다 — 1.20.1 은 아이템으로 쓰기와 빈손 쓰기가 나뉘지 않는다. */
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         return InteractionResult.PASS;
     }
 

@@ -105,13 +105,12 @@ class BukkitEffectsTest {
     @Test
     void worldSoundReachesPlayersInRangeWithTheGivenSeed() {
         World w = a.getWorld();
-        w.playSound(here(0), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1F, 1F, 42L);
+        w.playSound(here(0), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1F, 1F);
         sync();
         assertEquals(List.of("Alice", "Bob"), who(sounds));
         ClientboundSoundPacket p = (ClientboundSoundPacket) sounds.get(0).packet();
         assertEquals("minecraft:entity.player.levelup", p.sound());
         assertEquals(org.domi.furnace.api.world.SoundCategory.PLAYERS, p.category());
-        assertEquals(42L, p.seed());
 
         sounds.clear();
         w.playSound(here(20), "minecraft:block.note_block.harp", 1F, 1F);   // 16칸 밖
@@ -135,7 +134,7 @@ class BukkitEffectsTest {
     void nmsSeededSoundSkipsTheExceptedPlayerAndThoseWhoCannotSeeIt() {
         var level = ((org.bukkit.craftbukkit.CraftWorld) a.getWorld()).getHandle();
         var alice = ((org.bukkit.craftbukkit.entity.CraftPlayer) a).getHandle();
-        var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("minecraft:entity.player.levelup"));
+        var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation("minecraft:entity.player.levelup"));
         Location h = here(0);
         level.playSeededSound(alice, h.getX(), h.getY(), h.getZ(), net.minecraft.core.Holder.direct(sound), net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F, 7L);
         sync();
@@ -196,7 +195,7 @@ class BukkitEffectsTest {
         assertEquals(List.of("Alice", "Bob"), who(particles));
 
         particles.clear();
-        a.spawnParticle(Particle.DUST, here(0), 1, new Particle.DustOptions(Color.RED, 1F));
+        a.spawnParticle(Particle.REDSTONE, here(0), 1, new Particle.DustOptions(Color.RED, 1F));
         w.spawnParticle(Particle.HEART, List.of(b), null, at.x(), at.y(), at.z(), 1, 0, 0, 0, 0, null);
         sync();
         assertEquals(List.of("Alice", "Bob"), who(particles));
@@ -216,7 +215,7 @@ class BukkitEffectsTest {
         w.spawnParticle(Particle.FLAME, here(600), 1, 0, 0, 0, 0, null, true);   // force 라도 512칸 밖은 보내지 않는다
         sync();
         assertEquals(List.of(), who(particles));
-        assertThrows(IllegalArgumentException.class, () -> w.spawnParticle(Particle.DUST, here(0), 1));
+        assertThrows(IllegalArgumentException.class, () -> w.spawnParticle(Particle.REDSTONE, here(0), 1));
         assertThrows(IllegalArgumentException.class, () -> a.spawnParticle(Particle.FLAME, here(0), 1, Color.RED));
     }
 
@@ -244,7 +243,7 @@ class BukkitEffectsTest {
 
     @Test
     void effectTableMatchesPaper() {
-        assertEquals(95, org.bukkit.Effect.values().length);
+        assertEquals(87, org.bukkit.Effect.values().length);
         assertEquals(2001, org.bukkit.Effect.STEP_SOUND.getId());
         assertEquals(org.bukkit.block.data.BlockData.class, org.bukkit.Effect.STEP_SOUND.getData());
         assertTrue(org.bukkit.Effect.STEP_SOUND.isApplicable(org.bukkit.Material.STONE));   // Paper: 재료도 받는다
@@ -308,7 +307,7 @@ class BukkitEffectsTest {
     void sneakingAndSprintingFollowPlayerCommands() {
         assertFalse(a.isSneaking());
         int id = a.getEntityId();
-        java.util.function.IntConsumer command = action -> ta.sendPacket(0x25, buf -> {   // player_command: 엔티티 번호, 동작, 점프 세기
+        java.util.function.IntConsumer command = action -> ta.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, buf -> {   // player_command: 엔티티 번호, 동작, 점프 세기
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, id);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, action);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, 0);
@@ -333,7 +332,6 @@ class BukkitEffectsTest {
         for (org.bukkit.Material m : org.bukkit.Material.values()) assertEquals(m.name().startsWith("LEGACY_"), m.isLegacy(), m.name());   // LEGACY_ 상수만 옛 것
         assertEquals("LEGACY_", org.bukkit.Material.LEGACY_PREFIX);
         assertTrue(org.bukkit.Material.MUSIC_DISC_CAT.isRecord());
-        assertTrue(org.bukkit.Material.MUSIC_DISC_CREATOR_MUSIC_BOX.isRecord());
         assertFalse(org.bukkit.Material.JUKEBOX.isRecord());
         assertFalse(org.bukkit.Material.DISC_FRAGMENT_5.isRecord());
     }

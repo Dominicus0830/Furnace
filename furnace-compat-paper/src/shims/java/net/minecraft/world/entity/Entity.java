@@ -167,7 +167,7 @@ class Entity {
     /** 바닐라: 엔티티 종류(키로 같은 객체). */
     public EntityType<?> getType() {
         Detached d = detached;
-        return d != null ? d.type : EntityType.of(net.minecraft.resources.ResourceLocation.parse(f().type()));
+        return d != null ? d.type : EntityType.of(new net.minecraft.resources.ResourceLocation(f().type()));
     }
 
     /** 바닐라 CommandSource: 엔티티는 명령 출력을 받지 않는다(플레이어만 {@code ServerPlayer} 가 덮는다). */
@@ -290,27 +290,6 @@ class Entity {
         return true;
     }
 
-    /** Paper {@code saveAsPassenger(tag, includeAll)}: includeAll 이 거짓이면 새 엔티티의 밑그림이 되게 자리·UUID 를 뺀다(승객까지). */
-    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
-        if (includeAll) return saveAsPassenger(tag);
-        var full = new net.minecraft.nbt.CompoundTag();
-        if (!saveAsPassenger(full)) return false;
-        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getString("id"));
-        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
-        return true;
-    }
-
-    /** Paper {@code saveWithoutId(tag, includeAll)}: 빼는 것은 {@link #saveAsPassenger(net.minecraft.nbt.CompoundTag, boolean)} 와 같다. */
-    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
-        if (includeAll) return saveWithoutId(tag);
-        var full = saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, EntityType.getKey(getType()).toString());
-        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
-        return tag;
-    }
-
     /**
      * 바닐라 {@code Entity#remove(reason)}(NMS shim 5e-3 — Axiom 엔티티 지우기): 그 이유로 지운다(이벤트 없음 — Paper 도 원인이 없으면 EntityRemoveEvent 를
      * 내지 않는다). 아직 월드에 없는 엔티티는 지운 것으로만 표시한다(넣으면 거짓). 플레이어는 지원하지 않는다({@link #discard} 와 같다).
@@ -331,46 +310,6 @@ class Entity {
         var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
         org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#remove", () -> {
             b.entityRemoveNow(h, reason.name());
-            return null;
-        });
-        gone = reason;
-    }
-
-    /**
-     * Paper {@code Entity#discard(cause)}: {@code remove(DISCARDED, cause)} 와 같다 — 원인이 있으면 지우기 직전 EntityRemoveEvent 를 낸다.
-     * 아직 월드에 없는 엔티티도 지우기 직전에 이벤트를 내고 지운 것으로 표시한다.
-     */
-    public final void discard(org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#discard");
-        if (cause == null) {
-            discard();
-            return;
-        }
-        remove(RemovalReason.DISCARDED, cause);
-    }
-
-    /** Paper {@code Entity#remove(reason, cause)}: 원인이 있으면 지우기 직전 EntityRemoveEvent(취소 없음). 범위는 {@link #remove(RemovalReason)} 와 같다. */
-    public void remove(RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#remove");
-        if (cause == null) {
-            remove(reason);
-            return;
-        }
-        Detached d = detached;
-        if (d != null) {   // Paper setRemoved: 지우기 직전에 알린다(월드 밖 엔티티도 — 이미 지워졌어도 원인이 있으면 낸다). 잠금 밖에서 — 처리기는 플러그인 코드다
-            org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(getBukkitEntity(), cause));
-            d.removed = true;
-            d.onRemoved(true, true);   // remove(DISCARDED, cause)
-            return;
-        }
-        var h = f();
-        if (h instanceof org.domi.furnace.api.entity.Player p) {
-            furnaceRemovePlayer(p, reason);
-            return;
-        }
-        var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
-        org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#remove", () -> {
-            b.entityRemoveNow(h, reason.name(), cause.name());
             return null;
         });
         gone = reason;
@@ -422,9 +361,6 @@ class Entity {
     public final int getBlockY() { return net.minecraft.util.Mth.floor(getY()); }
 
     public final int getBlockZ() { return net.minecraft.util.Mth.floor(getZ()); }
-
-    /** 바닐라: 그 레벨의 레지스트리 묶음. */
-    public net.minecraft.core.RegistryAccess registryAccess() { return level().registryAccess(); }
 
     /** 바닐라: 그 레벨의 피해 출처 만들기. */
     public net.minecraft.world.damagesource.DamageSources damageSources() { return level().damageSources(); }
@@ -532,17 +468,6 @@ class Entity {
 
     /** 바닐라: 엔티티는 관전자가 아니다(ServerPlayer 가 덮는다). */
     public boolean isSpectator() { return false; }
-
-    /**
-     * 바닐라 getKnownMovement: 조종하는 플레이어가 있으면 그가 알린 움직임, 아니면 지금 속도. 플레이어는 클라이언트가 알린 움직임 — Furnace 는 마지막
-     * 이동 패킷이 옮긴 거리(새 자리 − 이전 자리)를 쓴다. 바닐라는 처리기가 따로 재는 값이라 한 틱에 이동 패킷이 여럿이거나 순간이동 직후에는 다를 수
-     * 있다(가정 — 바닐라 대조 시험 없음).
-     */
-    public net.minecraft.world.phys.Vec3 getKnownMovement() {
-        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getKnownMovement");
-        var l = furnaceLook("Entity#getKnownMovement");
-        return new net.minecraft.world.phys.Vec3(l.knownX(), l.knownY(), l.knownZ());
-    }
 
     /** 바닐라 getVehicle: 탄 탈것(없으면 null). 탈것은 같은 region 에 있다. */
     public Entity getVehicle() {
@@ -660,6 +585,7 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.NetherTravel
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.Die
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag
@@ -1047,6 +973,9 @@ class Entity {
      */
     public void furnaceClearContent() { furnaceEdit("Clearable#clearContent", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ClearContent()); }
 
+    /** 바닐라 {@code handleNetherPortal()}: 월드의 엔티티면 서버의 기본 포털 처리 한 번. 월드 밖은 UnsupportedNmsCall. */
+    protected void handleNetherPortal() { furnaceDefaultCall("Entity#handleNetherPortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
+
     /** 바닐라 {@code saveWithoutId(tag)}: "id" 없는 저장 NBT 를 tag 에 넣고 tag 를 돌려준다(/data get entity 와 같은 내용). */
     public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
@@ -1137,46 +1066,45 @@ class Entity {
     }
 
     /**
-     * Paper {@code Entity#changeDimension}: 이벤트(EntityTeleportEvent, 포털 안이면 관문·EntityPortalExitEvent)를 내고 승객째 그 레벨로 옮긴다. 옮기지 않았으면 null.
-     * 닿는 것은 목적지 region 이 받을 때라 {@code postDimensionTransition} 도 닿은 뒤 그 region 에서 부른다. Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간
-     * 엔티티를 그대로 가리킨다. 플레이어는 ServerPlayer 가 덮는다.
+     * 바닐라 {@code Entity#changeDimension(레벨)}: 닿을 자리는 Paper 몸통의 {@code findDimensionEntryPoint} 가 정하고(없으면 null), 이벤트를 내며 승객째 그 레벨로
+     * 옮긴다. 닿는 것은 목적지 region 이 받을 때다(region 스레드에서 지옥문이 안 올라온 청크에 있으면 그 청크를 비동기로 올린 뒤). Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간 엔티티를 그대로 가리킨다. 플레이어는 ServerPlayer 가 덮는다.
      */
-    public Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition transition) {
+    public Entity changeDimension(net.minecraft.server.level.ServerLevel destination) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#changeDimension");
-        return furnaceChangeDimension(transition);
+        return furnaceChangeDimension(destination);
     }
 
     /** 호환 모듈 전용: {@link #changeDimension} 의 몸통. 아이템·낙하 블록·TNT 가 옮긴 뒤 하는 일은 서버 엔티티가 닿을 때 스스로 한다. */
-    public Entity furnaceChangeDimension(net.minecraft.world.level.portal.DimensionTransition t) {
-        boolean gone = detached != null || !isAlive();
-        if (gone) {   // Paper: 죽었거나 월드에 없으면 경고만 남기고 null
-            System.getLogger("Entity").log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + t.newLevel() + ":" + t.pos(), new Throwable());
+    public Entity furnaceChangeDimension(net.minecraft.server.level.ServerLevel destination) {
+        if (detached != null || !isAlive()) {   // Paper: 죽었거나 월드에 없으면 경고만 남기고 null
+            System.getLogger("Entity").log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + destination, new Throwable());
             return null;
         }
+        var exit = org.domi.furnace.compat.nms.NmsEntityOps.exit(this, destination, "NETHER_PORTAL");
+        if (exit.leaving()) return this;
+        var t = exit.info();
+        if (t == null) return null;
+        var to = t.world != null ? t.world : destination;   // 이벤트가 바꾼 목적지
         boolean moved = (Boolean) furnaceEdit("Entity#changeDimension", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ChangeDimension(
-                t.newLevel().getWorld().furnaceHandle().dimension(), t.pos().x, t.pos().y, t.pos().z, t.yRot(), t.speed().x, t.speed().y, t.speed().z,
-                () -> t.postDimensionTransition().onTransition(this)));
+                to.getWorld().furnaceHandle().dimension(), t.pos.x, t.pos.y, t.pos.z, t.yRot, t.speed.x, t.speed.y, t.speed.z, () -> {}));
         return moved ? this : null;
     }
 
-    /** 바닐라 {@code Entity#setRemoved(이유)}: 원인 없이 — 이벤트를 내지 않는다. */
-    public final void setRemoved(RemovalReason reason) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setRemoved");
-        setRemoved(reason, null);
+    /** 호환 모듈 전용: 이벤트가 끝난 지옥문 이동을 서버의 비동기 길에 맡긴다. 떠나기 시작했으면 참. */
+    public boolean furnaceNetherTravel(org.domi.furnace.api.internal.ChunkInternals.EntityEdit.NetherTravel travel) {
+        return (Boolean) furnaceEdit("Entity#changeDimension", travel);
     }
 
-    /**
-     * Paper {@code Entity#setRemoved(이유, 원인)}: 하위 종류의 {@code remove} 재정의(보관함 쏟기 등)를 거치지 않고 지운다. 원인이 있으면 지우기 직전 EntityRemoveEvent.
-     * 월드 밖 엔티티와 접속한 플레이어는 {@link #remove(RemovalReason)} 와 같다.
-     */
-    public final void setRemoved(RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
+    /** 바닐라 {@code Entity#setRemoved(이유)}: 하위 종류의 {@code remove} 재정의(보관함 쏟기 등)를 거치지 않고 지운다.
+     * 월드 밖 엔티티와 접속한 플레이어는 {@link #remove(RemovalReason)} 와 같다. */
+    public final void setRemoved(RemovalReason reason) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setRemoved");
         if (detached != null || f() instanceof org.domi.furnace.api.entity.Player) {
-            remove(reason, cause);
+            remove(reason);
             return;
         }
         if (isRemoved()) return;
-        furnaceEdit("Entity#setRemoved", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRemoved(reason.name(), cause == null ? null : cause.name()));
+        furnaceEdit("Entity#setRemoved", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRemoved(reason.name(), null));
         gone = reason;
     }
 
@@ -1530,12 +1458,6 @@ class Entity {
     public void removeVehicle() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#removeVehicle");
         furnaceLeaveVehicle("Entity#removeVehicle", false, true);
-    }
-
-    /** Paper {@code removeVehicle(suppressCancellation)}. */
-    public void removeVehicle(boolean suppressCancellation) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#removeVehicle");
-        furnaceLeaveVehicle("Entity#removeVehicle", suppressCancellation, true);
     }
 
     private void furnaceLeaveVehicle(String what, boolean suppressCancellation, boolean unlinkOnly) {
@@ -1896,9 +1818,6 @@ class Entity {
     public void move(MoverType type, net.minecraft.world.phys.Vec3 movement) {
         furnaceDefaultCall("Entity#move", org.domi.furnace.api.internal.EntityOverrides.MOVE, type.ordinal(), movement.x, movement.y, movement.z);
     }
-
-    /** 바닐라 {@code handlePortal()}: 월드의 엔티티면 서버의 기본 포털 처리 한 번. 월드 밖은 UnsupportedNmsCall. */
-    protected void handlePortal() { furnaceDefaultCall("Entity#handlePortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
 
     /**
      * 바닐라 {@code hurt(DamageSource, float)}: 월드의 엔티티면 서버 피해 한 번(무적·피해 이벤트·방어·죽음 — 하위 클래스의 {@code super.hurt}, 바닐라 엔티티를 직접 칠 때도).
@@ -2509,7 +2428,7 @@ class Entity {
         }
 
         public void runConsumer(java.util.function.Consumer<org.bukkit.inventory.ItemStack> fallback) {
-            if (dropConsumer == null || org.bukkit.craftbukkit.inventory.CraftItemType.bukkitToMinecraft(stack.getType()) != item) {
+            if (dropConsumer == null || org.bukkit.craftbukkit.util.CraftMagicNumbers.getItem(stack.getType()) != item) {
                 fallback.accept(stack);
             } else {
                 dropConsumer.accept(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(stack));

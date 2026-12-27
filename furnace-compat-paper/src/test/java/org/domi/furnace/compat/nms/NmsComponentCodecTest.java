@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -50,12 +48,12 @@ class NmsComponentCodecTest {
     @AfterAll
     static void stop() { server.close(); }
 
-    private static <R> R ok(DataResult<R> r) { return r.getOrThrow(IllegalStateException::new); }
+    private static <R> R ok(DataResult<R> r) { return r.getOrThrow(false, msg -> {}); }
 
     private static String error(DataResult<?> r) {
         try {
-            r.getOrThrow(IllegalStateException::new);
-        } catch (IllegalStateException e) {
+            r.getOrThrow(false, msg -> {});
+        } catch (RuntimeException e) {
             return e.getMessage();
         }
         throw new AssertionError("성공했다: " + r);
@@ -178,106 +176,9 @@ class NmsComponentCodecTest {
 
     // ------------------------------------------------------------------ RegistryOps · 직렬화 맥락
 
-    @Test
-    void serializationContextWrapsTheOps() {
-        var ctx = RegistryAccess.SERVER.freeze().createSerializationContext(NbtOps.INSTANCE);
-        assertInstanceOf(RegistryOps.class, ctx);
-        assertEquals(IntTag.valueOf(1), ctx.createInt(1));
-        assertSame(EndTag.INSTANCE, ctx.empty());
-        // 감싼 연산 위에 감싸개를 다시 씌워도 같은 안쪽 연산이면 그대로
-        assertSame(ctx, ctx.withParent(NbtOps.INSTANCE));
-        var key = net.minecraft.core.registries.Registries.ITEM;
-        assertTrue(ctx.getter(key).isPresent(), "아이템 레지스트리 조회기");
-        assertTrue(ctx.owner(key).isPresent());
-        assertEquals(RegistryOps.create(NbtOps.INSTANCE, RegistryAccess.SERVER), RegistryAccess.SERVER.createSerializationContext(NbtOps.INSTANCE));
-    }
-
     // ------------------------------------------------------------------ DataComponentPatch.CODEC
 
     private static ItemStack stack(org.domi.furnace.api.item.ItemStack value) { return ItemStack.fromFurnace(value, value.amount()); }
 
-    @Test
-    void patchEncodesLikeVanillaNbt() {
-        var api = new org.domi.furnace.api.item.ItemStack("minecraft:stick", 1).with(ItemComponents.REPAIR_COST, 5).without(ItemComponents.MAX_STACK_SIZE);
-        DataComponentPatch patch = stack(api).getComponentsPatch();
-        assertEquals(2, patch.size());
-        var ctx = RegistryAccess.SERVER.createSerializationContext(NbtOps.INSTANCE);
-        Tag tag = ok(DataComponentPatch.CODEC.encodeStart(ctx, patch));
-        assertEquals(compound("minecraft:repair_cost", IntTag.valueOf(5), "!minecraft:max_stack_size", new CompoundTag()), tag);
-        // 비어 있는 패치는 빈 묶음
-        assertEquals(new CompoundTag(), ok(DataComponentPatch.CODEC.encodeStart(ctx, DataComponentPatch.EMPTY)));
-    }
-
-    @Test
-    void patchDecodesAndRoundTrips() {
-        var ctx = RegistryAccess.SERVER.createSerializationContext(NbtOps.INSTANCE);
-        CompoundTag custom = compound("hello", StringTag.valueOf("world"), "n", IntTag.valueOf(4));
-        CompoundTag in = compound("minecraft:custom_data", custom, "minecraft:repair_cost", IntTag.valueOf(2), "!minecraft:max_stack_size", new CompoundTag());
-        DataComponentPatch patch = ok(DataComponentPatch.CODEC.parse(ctx, in));
-        assertEquals(2, patch.furnaceSet().size());
-        assertEquals(Set.of("minecraft:max_stack_size"), patch.furnaceRemoved());
-        assertEquals(in, ok(DataComponentPatch.CODEC.encodeStart(ctx, patch)));
-        // 읽은 패치가 스택에서 바닐라처럼 읽힌다
-        ItemStack s = new ItemStack(net.minecraft.world.item.Items.STICK);
-        s.applyComponents(patch);
-        assertEquals(custom, s.get(DataComponents.CUSTOM_DATA).copyTag());
-        assertEquals(1, s.getMaxStackSize(), "지운 max_stack_size 는 1");
-        assertEquals(patch, s.getComponentsPatch());
-    }
-
-    @Test
-    void decodeRejectsBadInputLikeVanilla() {
-        var ctx = RegistryAccess.SERVER.createSerializationContext(NbtOps.INSTANCE);
-        assertTrue(error(DataComponentPatch.CODEC.parse(ctx, compound("minecraft:nope", new CompoundTag()))).contains("No component with type: 'minecraft:nope'"));
-        assertTrue(error(DataComponentPatch.CODEC.parse(ctx, compound("minecraft:repair_cost", StringTag.valueOf("x")))).length() > 0);
-        assertTrue(error(DataComponentPatch.CODEC.parse(ctx, IntTag.valueOf(1))).startsWith("Not a map"));
-        assertTrue(error(DataComponentPatch.CODEC.parse(ctx, compound("!minecraft:repair_cost", IntTag.valueOf(1)))).contains("Not a map"));
-    }
-
-    @Test
-    void emptyPatchDecodesToEmpty() {
-        var ctx = RegistryAccess.SERVER.createSerializationContext(NbtOps.INSTANCE);
-        assertSame(DataComponentPatch.EMPTY, ok(DataComponentPatch.CODEC.parse(ctx, new CompoundTag())));
-    }
-
     // ------------------------------------------------------------------ ItemStack#getComponentsPatch · applyComponents
-
-    @Test
-    void getComponentsPatchOfEmptyStacksIsEmpty() {
-        assertSame(DataComponentPatch.EMPTY, ItemStack.EMPTY.getComponentsPatch());
-        assertSame(DataComponentPatch.EMPTY, new ItemStack(net.minecraft.world.item.Items.STONE, 0).getComponentsPatch(), "개수 0 은 비었다");
-        assertTrue(new ItemStack(net.minecraft.world.item.Items.STONE).getComponentsPatch().isEmpty());
-    }
-
-    @Test
-    void applyComponentsFollowsSetAndRemoveRules() {
-        ItemStack s = new ItemStack(net.minecraft.world.item.Items.STICK);
-        // 종류 기본값과 같은 값은 패치에 안 남는다(바닐라 PatchedDataComponentMap.set)
-        s.applyComponents(DataComponentPatch.furnaceOf(Map.of("minecraft:max_stack_size", "64"), Set.of()));
-        assertTrue(s.getComponentsPatch().isEmpty());
-        // 기본값이 있는 컴포넌트(max_stack_size)를 지우면 지움 표시, 기본값이 없는 컴포넌트(custom_data)를 지우면 그냥 뗀다
-        s.applyComponents(DataComponentPatch.furnaceOf(Map.of("minecraft:custom_data", "{a:1}"), Set.of()));
-        assertTrue(s.getComponentsPatch().furnaceSet().containsKey("minecraft:custom_data"));
-        s.applyComponents(DataComponentPatch.furnaceOf(Map.of(), Set.of("minecraft:max_stack_size", "minecraft:custom_data")));
-        assertEquals(Set.of("minecraft:max_stack_size"), s.getComponentsPatch().furnaceRemoved());
-        assertEquals(1, s.getMaxStackSize());
-        // 지움 뒤에 값을 다시 얹으면 지움이 풀린다
-        s.applyComponents(DataComponentPatch.furnaceOf(Map.of("minecraft:max_stack_size", "16"), Set.of()));
-        assertEquals(16, s.getMaxStackSize());
-        // 복사본에는 영향이 없다
-        ItemStack copy = s.copy();
-        s.applyComponents(DataComponentPatch.furnaceOf(Map.of("minecraft:repair_cost", "9"), Set.of()));
-        assertFalse(copy.getComponentsPatch().furnaceSet().containsKey("minecraft:repair_cost"));
-        assertEquals(2, s.getComponentsPatch().size());
-    }
-
-    @Test
-    void applyComponentsRejectsUnknownComponentsAndLeavesEmptyAlone() {
-        ItemStack s = new ItemStack(net.minecraft.world.item.Items.STICK);
-        assertThrows(IllegalArgumentException.class, () -> s.applyComponents(DataComponentPatch.furnaceOf(Map.of("minecraft:nope", "1"), Set.of())));
-        ItemStack.EMPTY.applyComponents(DataComponentPatch.furnaceOf(Map.of("minecraft:repair_cost", "1"), Set.of()));   // 바닐라: EMPTY 는 던지지 않고 그대로 비어 있다
-        assertTrue(ItemStack.EMPTY.isEmpty());
-        assertTrue(ItemStack.EMPTY.getComponentsPatch().isEmpty());
-        ItemStack.EMPTY.applyComponents(DataComponentPatch.EMPTY);
-    }
 }

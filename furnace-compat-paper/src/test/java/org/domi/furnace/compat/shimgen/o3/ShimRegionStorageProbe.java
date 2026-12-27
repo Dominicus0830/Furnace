@@ -1,11 +1,10 @@
 package org.domi.furnace.compat.shimgen.o3;
 
 import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor;
-import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
+import io.papermc.paper.chunk.system.io.RegionFileIOThread;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.lang.invoke.MethodHandles;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -23,12 +22,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.storage.ChunkStorage;
-import net.minecraft.world.level.chunk.storage.IOWorker;
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionFileStorage;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
-import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
-import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import org.bukkit.Bukkit;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
@@ -60,8 +56,15 @@ public final class ShimRegionStorageProbe {
     }
 
     static RegionFile open(Path file, RegionFileVersion v) throws Exception {
-        return RegionFile.class.getConstructor(RegionStorageInfo.class, Path.class, Path.class, RegionFileVersion.class, boolean.class)
-                .newInstance(new RegionStorageInfo("probe", Level.OVERWORLD, "chunk"), file, file.getParent(), v, false);
+        return RegionFile.class.getConstructor(Path.class, Path.class, RegionFileVersion.class, boolean.class).newInstance(file, file.getParent(), v, false);
+    }
+
+    /** 1.20.1 Paper 는 파일 경로가 공개 필드 regionFile 이다. */
+    static Path path(RegionFile f) throws Exception { return (Path) RegionFile.class.getField("regionFile").get(f); }
+
+    /** RegionFileStorage.write 는 protected. */
+    static void store(RegionFileStorage st, ChunkPos pos, CompoundTag t) throws Exception {
+        call(st, RegionFileStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, t);
     }
 
     static byte[] bytes(int n, long seed) {
@@ -84,7 +87,7 @@ public final class ShimRegionStorageProbe {
 
     static CompoundTag tag(ChunkPos pos, String mark) {
         CompoundTag t = new CompoundTag();
-        t.putInt("DataVersion", 3955);
+        t.putInt("DataVersion", 3465);
         t.putInt("xPos", pos.x);
         t.putInt("zPos", pos.z);
         t.putString("probe", mark);
@@ -130,7 +133,7 @@ public final class ShimRegionStorageProbe {
         ChunkPos a = new ChunkPos(3, -2), b = new ChunkPos(4, -2), big = new ChunkPos(5, -2);
         byte[] small = bytes(5000, 1), text = "region ".repeat(900).getBytes(), huge = bytes(300 * 4096, 2);
         try (RegionFile f = open(file, RegionFileVersion.VERSION_NONE)) {
-            check("path", file, f.getPath());
+            check("path", file, path(f));
             check("no chunk yet", false, f.hasChunk(a));
             check("no stream yet", null, f.getChunkDataInputStream(a));
             write(f, a, small);
@@ -148,7 +151,7 @@ public final class ShimRegionStorageProbe {
             check("server reads the plugin's external chunk", huge, srv.readChunk(5, -2));
             srv.writeChunk(4, -2, text);
         }
-        for (RegionFileVersion v : List.of(RegionFileVersion.VERSION_GZIP, RegionFileVersion.VERSION_LZ4)) {
+        for (RegionFileVersion v : List.of(RegionFileVersion.VERSION_GZIP, RegionFileVersion.VERSION_NONE)) {
             try (RegionFile f = open(file, v)) {
                 check("plugin reads the server's chunk", text, read(f, b));
                 write(f, a, text);
@@ -171,14 +174,12 @@ public final class ShimRegionStorageProbe {
         }
     }
 
-    /** 플러그인이 자기 폴더로 만든 저장소들(ChunkStorage·SimpleRegionStorage·IOWorker). */
+    /** 플러그인이 자기 폴더로 만든 저장소(ChunkStorage). */
     private static void pluginStorages(Path tmp) throws Exception {
-        var info = new RegionStorageInfo("probe", Level.OVERWORLD, "chunk");
         Path region = tmp.resolve("own").resolve("region");
         ChunkPos pos = new ChunkPos(40, -7), none = new ChunkPos(900, 900);
-        ChunkStorage cs = new ChunkStorage(info, region, net.minecraft.util.datafix.DataFixers.getDataFixer(), false);
-        CompletableFuture<Void> w = call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(pos, "own"));
-        w.get(60, TimeUnit.SECONDS);
+        ChunkStorage cs = new ChunkStorage(region, net.minecraft.util.datafix.DataFixers.getDataFixer(), false);
+        call(cs, ChunkStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(pos, "own"));
         CompletableFuture<Optional<CompoundTag>> r = call(cs, ChunkStorage.class, "read", new Class<?>[] {ChunkPos.class}, pos);
         check("own chunk storage", "own", mark(r.get(60, TimeUnit.SECONDS).orElse(null)));
         r = call(cs, ChunkStorage.class, "read", new Class<?>[] {ChunkPos.class}, none);
@@ -189,25 +190,9 @@ public final class ShimRegionStorageProbe {
         } catch (IllegalArgumentException expected) {
             // Paper: 좌표가 다른 청크 NBT 는 거절
         }
-        check("storage info", info, call(cs, ChunkStorage.class, "storageInfo", new Class<?>[0]));
         call(cs, ChunkStorage.class, "flushWorker", new Class<?>[0]);
         check("own file", true, Files.isRegularFile(region.resolve("r.1.-1.mca")));
         cs.close();
-
-        Path data = tmp.resolve("own").resolve("data");
-        var simple = new SimpleRegionStorage(info, data, net.minecraft.util.datafix.DataFixers.getDataFixer(), false, net.minecraft.util.datafix.DataFixTypes.POI_CHUNK);
-        w = call(simple, SimpleRegionStorage.class, "write", new Class<?>[] {ChunkPos.class, CompoundTag.class}, pos, tag(pos, "worker"));
-        r = call(simple, SimpleRegionStorage.class, "read", new Class<?>[] {ChunkPos.class}, pos);
-        check("pending write is visible", "worker", mark(r.get(60, TimeUnit.SECONDS).orElse(null)));
-        w.get(60, TimeUnit.SECONDS);
-        CompletableFuture<Void> sync = call(simple, SimpleRegionStorage.class, "synchronize", new Class<?>[] {boolean.class}, true);
-        sync.get(60, TimeUnit.SECONDS);
-        check("worker file", true, Files.isRegularFile(data.resolve("r.1.-1.mca")));
-        check("no old chunk around", false, call(simple.worker, IOWorker.class, "isOldChunkAround", new Class<?>[] {ChunkPos.class, int.class}, pos, 1));
-        simple.close();
-        try (var srv = new org.domi.furnace.server.world.anvil.RegionFile(data.resolve("r.1.-1.mca"))) {
-            check("server reads the worker's file", nbt(tag(pos, "worker")), srv.readChunk(40, -7));
-        }
     }
 
     static byte[] nbt(CompoundTag t) throws IOException {
@@ -226,18 +211,18 @@ public final class ShimRegionStorageProbe {
         var sw = ((org.domi.furnace.server.plugin.WorldHandle) fw).handle();
         for (CompletableFuture<Void> f : sw.flushAll()) f.get(60, TimeUnit.SECONDS);
         var map = level.getChunkSource().chunkMap;
-        RegionFileStorage st = map.moonrise$getRegionStorage();
+        RegionFileStorage st = map.regionFileCache;
         Path folder = fw.folder().toAbsolutePath().normalize().resolve("region");
 
         CompoundTag stored = st.read(pos);
         check("stored status", "minecraft:full", stored.getString("Status"));
         check("same as the chunk map read", map.read(pos).get(60, TimeUnit.SECONDS).orElseThrow(), stored);
         check("never saved", null, st.read(far));
-        check("no region file for a read", null, st.getRegionFile(far, true));
+        check("no region file for a read", null, st.getRegionFile(far, true, false));
         check("no file made", false, Files.exists(folder.resolve("r.125.125.mca")));
-        RegionFile file = st.getRegionFile(pos, false);
-        check("region file path", folder.resolve("r.1.-2.mca"), file.getPath().toAbsolutePath().normalize());
-        check("one object per region", true, file == st.getRegionFile(second, true));
+        RegionFile file = st.getRegionFile(pos, false, false);
+        check("region file path", folder.resolve("r.1.-2.mca"), path(file).toAbsolutePath().normalize());
+        check("one object per region", true, file == st.getRegionFile(second, true, false));
         check("has the chunk", true, file.hasChunk(pos));
         check("exists", true, file.doesChunkExist(pos));
         check("does not have", false, file.hasChunk(new ChunkPos(60, -40)));
@@ -246,14 +231,14 @@ public final class ShimRegionStorageProbe {
         // 저장소로 쓴 값을 서버가 읽고, 다른 청크는 그대로다
         CompoundTag changed = stored.copy();
         changed.putString("probe", "by storage");
-        st.write(pos, changed);
+        store(st, pos, changed);
         check("server reads the write", "by storage", sw.readStoredAsync(0, pos.x, pos.z).get(60, TimeUnit.SECONDS).getString("probe"));
         write(file, second, nbt(tag(second, "by file")));
         check("read back through the storage", "by file", mark(st.read(second)));
         map.write(second, tag(second, "by map"));
         map.flushWorker();
         check("chunk map write", "by map", mark(st.read(second)));
-        st.write(second, null);
+        store(st, second, null);
         check("removed", false, file.hasChunk(second));
         check("removed for the server", null, sw.readStoredAsync(0, second.x, second.z).get(60, TimeUnit.SECONDS));
         check("the other chunk stays", "by storage", mark(st.read(pos)));
@@ -268,10 +253,9 @@ public final class ShimRegionStorageProbe {
         // 관심 지점 저장소
         var poi = level.getPoiManager();
         ChunkPos p = new ChunkPos(-9, 12);
-        check("poi: nothing stored", null, poi.moonrise$read(p.x, p.z));
-        poi.moonrise$write(p.x, p.z, tag(p, "poi"));
-        check("poi: read after write", "poi", mark(poi.moonrise$read(p.x, p.z)));
-        check("poi storage", "poi", mark(poi.moonrise$getRegionStorage().read(p)));
+        check("poi: nothing stored", null, poi.read(p));
+        poi.write(p, tag(p, "poi"));
+        check("poi: read after write", "poi", mark(poi.read(p)));
         check("poi: on the server", "poi", sw.readStoredAsync(1, p.x, p.z).get(60, TimeUnit.SECONDS).getString("probe"));
         check("poi: no pending work", false, call(poi, net.minecraft.world.level.chunk.storage.SectionStorage.class, "hasWork", new Class<?>[0]));
 
@@ -283,7 +267,6 @@ public final class ShimRegionStorageProbe {
             check("scheduled removal", null, RegionFileIOThread.loadData(level, 7, 7, type, PrioritisedExecutor.Priority.BLOCKING));
         }
         RegionFileIOThread.flush();
-        RegionFileIOThread.flushRegionStorages(level);
 
         // 월드를 내린 뒤 파일이 온전한가(서버와 같은 파일을 따로 연 곳이 없다)
         check("unloaded", true, Bukkit.unloadWorld(world, false));
@@ -292,25 +275,15 @@ public final class ShimRegionStorageProbe {
             check("removed on disk", null, srv.readChunk(second.x, second.z));
         }
         try {
-            st.getRegionFile(new ChunkPos(-500, 0), false);
+            st.getRegionFile(new ChunkPos(-500, 0), false, false);
             OUT.add("a region file of an unloaded world was handed out");
         } catch (Exception expected) {
             // 저장소가 닫혔다
         }
     }
 
-    private static void versions() throws Exception {
-        check("server default", RegionFileVersion.VERSION_DEFLATE, RegionFileVersion.getSelected());
-        var configure = MethodHandles.publicLookup().unreflect(RegionFileVersion.class.getMethod("configure", String.class));
-        try {
-            configure.invokeWithArguments("lz4");
-            check("configured", RegionFileVersion.VERSION_LZ4, RegionFileVersion.getSelected());
-            configure.invokeWithArguments("no such kind");
-            check("unknown names change nothing", RegionFileVersion.VERSION_LZ4, RegionFileVersion.getSelected());
-        } catch (Throwable t) {
-            throw new IllegalStateException(t);
-        }
+    private static void versions() {
         check("Paper's own format setting", RegionFileVersion.VERSION_DEFLATE, RegionFileVersion.getCompressionFormat());
-        check("all kinds", 5, RegionFileVersion.VERSIONS.size());
+        check("all kinds", 3, RegionFileVersion.VERSIONS.size());
     }
 }

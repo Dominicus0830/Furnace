@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
@@ -124,34 +123,26 @@ public abstract class SignBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return InteractionResult.PASS;
+        ItemStack stack = player.itemInHand(hand);
         String app = applicator(stack);
         boolean canApply = app != null && player.mayBuild();
-        if (canApply && !sign.isWaxed() && !otherPlayerIsEditingSign(player, sign)) {
-            boolean front = isFacingFrontText(sign, player);
-            if (canApplyToSign(app, sign.text(front), player) && tryApplyToSign(app, level, sign, front)) {
-                sign.executeClickCommandsIfPresent(player, level, front, player.isTextFilteringEnabled());
-                player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-                level.gameEvent("minecraft:block_change", sign.pos(), player, sign.blockState());
-                if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));   // consume(1, player)
-                return ItemInteractionResult.SUCCESS;
-            }
-        }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return InteractionResult.PASS;
         boolean front = isFacingFrontText(sign, player);
+        var text = sign.text(front);
         boolean executed = sign.executeClickCommandsIfPresent(player, level, front, player.isTextFilteringEnabled());
         if (sign.isWaxed()) {
-            level.playSound(null, sign.pos(), sign.signInteractionFailedSoundEvent(), "blocks", 1.0F, 1.0F);
+            level.playSound(null, sign.pos(), "minecraft:block.sign.waxed_interact_fail", "blocks", 1.0F, 1.0F);
+            return InteractionResult.PASS;
+        }
+        if (canApply && !otherPlayerIsEditingSign(player, sign) && canApplyToSign(app, text, player) && tryApplyToSign(app, level, sign, front)) {
+            if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+            level.gameEvent("minecraft:block_change", sign.pos(), player, sign.blockState());
+            player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
             return InteractionResult.SUCCESS;
-        } else if (executed) {
-            return InteractionResult.SUCCESS;
-        } else if (!otherPlayerIsEditingSign(player, sign) && player.mayBuild() && sign.text(front).allPlainText(player.isTextFilteringEnabled())) {
+        }
+        if (executed) return InteractionResult.SUCCESS;
+        if (!otherPlayerIsEditingSign(player, sign) && player.mayBuild() && sign.text(front).allPlainText(player.isTextFilteringEnabled())) {
             openTextEdit(level, player, sign, front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT);
             return InteractionResult.SUCCESS;
         }
@@ -165,9 +156,9 @@ public abstract class SignBlock extends BaseEntityBlock {
         player.openTextEdit(sign.pos(), sign.blockState(), front);
     }
 
-    /** 갓 놓은 표지판 아이템(SignItem.updateCustomBlockEntityTag): block_entity_data 가 없으면 앞면 편집을 연다. */
-    public static void afterPlaced(BlockLevel level, Pos pos, BlockActor player, ItemStack stack) {
-        if (player == null || stack.patch().entries().get("minecraft:block_entity_data") != null) return;
+    /** 갓 놓은 표지판 아이템(SignItem.updateCustomBlockEntityTag): 태그로 읽은 글이 없으면 앞면 편집을 연다. */
+    public static void afterPlaced(BlockLevel level, Pos pos, BlockActor player) {
+        if (player == null) return;
         if (level.getBlockEntity(pos) instanceof SignBlockEntity sign && B.behavior(level.getBlockState(pos)) instanceof SignBlock) {
             openTextEdit(level, player, sign, true, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.PLACE);
         }

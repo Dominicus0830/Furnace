@@ -183,7 +183,7 @@ public final class PlayerSleeping {
     public static float lookAtYaw(double fx, double fy, double fz, Pos pos) {
         double dx = pos.x() + 0.5 - fx, dy = pos.y() - fy, dz = pos.z() + 0.5 - fz;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1.0E-5F) {
+        if (len < 1.0E-4) {
             dx = 0.0;
             dz = 0.0;
         } else {

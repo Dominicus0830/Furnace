@@ -35,7 +35,7 @@ class T076BridgeLegacyDifferentialTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(CraftServer.INSTANCE);
@@ -73,7 +73,6 @@ class T076BridgeLegacyDifferentialTest {
     static org.domi.furnace.api.item.ItemStack furnaceItem(Random r) {
         String[] types = {"minecraft:stone", "minecraft:diamond", "minecraft:dirt"};
         var s = new org.domi.furnace.api.item.ItemStack(types[r.nextInt(types.length)], 1 + r.nextInt(64));
-        if (r.nextBoolean()) s = s.withComponent("minecraft:custom_name", "'n" + r.nextInt(3) + "'");
         return s;
     }
 
@@ -107,7 +106,10 @@ class T076BridgeLegacyDifferentialTest {
                     b.getItem().setItemMeta(meta);
                 }
             }
-            case 4 -> b.getItem().addUnsafeEnchantment(Enchantment.SHARPNESS, 1 + r.nextInt(2));
+            case 4 -> {
+                int level = 1 + r.nextInt(2);
+                if (b.getItem().getItemMeta() != null) b.getItem().addUnsafeEnchantment(Enchantment.DAMAGE_ALL, level);   // 빈 거울 스택은 Paper 처럼 예외
+            }
             case 5 -> b.setItem(new org.bukkit.inventory.ItemStack(r.nextBoolean() ? Material.STONE : Material.DIAMOND, 1 + r.nextInt(3)));
             case 6 -> w.kept.add(b.getItem());                                         // 참조 남겨 두기
             case 7 -> { if (!w.kept.isEmpty()) w.kept.get(r.nextInt(w.kept.size())).setAmount(r.nextInt(4)); else r.nextInt(4); }   // 남긴 참조 변경(낡았을 수도)
@@ -121,7 +123,6 @@ class T076BridgeLegacyDifferentialTest {
         var f = w.f;
         switch (r.nextInt(6)) {
             case 0 -> { var x = furnaceItem(r); w.seenF.add(x); f.setItem(x); }
-            case 1 -> f.setItem(new org.domi.furnace.api.item.ItemStack(f.item().type(), f.item().amount(), f.item().components(), f.item().removedComponents()));
             case 2 -> f.setItem(w.seenF.get(r.nextInt(w.seenF.size())));            // 옛 참조 되돌리기(ABA)
             case 3 -> { w.seenF.add(f.item()); }
             default -> { }

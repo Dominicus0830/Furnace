@@ -19,10 +19,10 @@ class Pr221LecternItemTest {
         Pos pos = new Pos(0, -60, 0);
         level.setBlock(pos, B.prop("facing").with(B.defaultState(B.id("minecraft:lectern")), "east"), 3);
         var be = (LecternBlockEntity) level.getBlockEntity(pos);
-        ItemStack writable = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "writable_book"), 1), "minecraft:written_book_content",
-                Map.of("title", "T", "author", "A", "generation", 0, "pages", List.of("{\"selector\":\"@p\"}"), "resolved", false));
+        ItemStack writable = org.domi.furnace.server.item.TagItems.with(new ItemStack(ItemContext.id("minecraft:item", "writable_book"), 1),
+                "{title:'T',author:'A',pages:['{\"selector\":\"@p\"}']}");
         be.setBook(writable, level);
-        // 바닐라: writable_book 이라 resolveBookComponents 를 부르지 않는다 → 같은 스택, resolved=false
+        // 바닐라: writable_book 이라 WrittenBookItem.resolveBookComponents 를 부르지 않는다 → 같은 스택, resolved=false
         assertSame(writable, be.book(), "바닐라는 written_book 이 아닌 아이템을 풀지 않는다");
     }
 }

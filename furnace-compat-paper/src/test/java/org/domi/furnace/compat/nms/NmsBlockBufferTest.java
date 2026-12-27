@@ -50,7 +50,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsBlockBufferTest {
 
-    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5}]}";
+    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",Count:5b}]}";
 
     FurnaceTestServer server;
     ServerLevel level;
@@ -122,7 +122,7 @@ class NmsBlockBufferTest {
         if (!old.is(state.getBlock()) && old.hasBlockEntity()) chunk.removeBlockEntity(p);
         if (state.hasBlockEntity()) {
             BlockEntity be = chunk.getBlockEntity(p, LevelChunk.EntityCreationType.CHECK);
-            if (be != null && !be.isValidBlockState(state)) {
+            if (be != null && !be.getType().isValid(state)) {
                 chunk.removeBlockEntity(p);
                 be = null;
             }
@@ -139,7 +139,7 @@ class NmsBlockBufferTest {
                     throw new AssertionError(e);
                 }
             }
-            if (be != null && nbt != null) be.loadWithComponents(NmsBlockEntityWriteTest.snbt(nbt), reg);
+            if (be != null && nbt != null) be.load(NmsBlockEntityWriteTest.snbt(nbt));
             if (be != null && made != null) made.add(be);
         }
         if (section.hasOnlyAir() != wasAir) {
@@ -165,7 +165,7 @@ class NmsBlockBufferTest {
         BlockEntity be = made.get(0);
         assertTrue(be.furnaceIsView(), "넣은 객체가 그 칸의 보기가 된다");
         assertSame(be, level.getChunkIfLoaded(p.getX() >> 4, p.getZ() >> 4).getBlockEntity(p), "다시 찾으면 같은 객체");
-        CompoundTag saved = on(p, () -> be.saveWithId(reg));
+        CompoundTag saved = on(p, () -> be.saveWithId());
         assertEquals("minecraft:diamond", saved.getList("Items", 10).getCompound(0).getString("id"), "실은 내용이 서버에");
         // 같은 블록의 다른 상태: 있는 블록 엔티티를 그대로 두고 상태만 바꾼다
         Runnable turn = () -> axiomSet(p, west, null, null);
@@ -193,11 +193,11 @@ class NmsBlockBufferTest {
     /** 통 블록 엔티티(내용 nbt) — 칸에 넣기 전 객체. */
     BlockEntity barrel(BlockPos p, BlockState state, String nbt) {
         BlockEntity be = ((EntityBlock) state.getBlock()).newBlockEntity(p, state);
-        if (nbt != null) be.loadWithComponents(NmsBlockEntityWriteTest.snbt(nbt), reg);
+        if (nbt != null) be.load(NmsBlockEntityWriteTest.snbt(nbt));
         return be;
     }
 
-    static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",count:9}]}";
+    static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",Count:9b}]}";
 
     static String firstItem(CompoundTag saved) { return saved.getList("Items", 10).getCompound(0).getString("id"); }
 
@@ -217,10 +217,10 @@ class NmsBlockBufferTest {
         var now = serverBe(p);
         assertNotNull(now);
         assertFalse(now == oldServer, "새 서버 블록 엔티티");
-        assertEquals("minecraft:emerald", firstItem(on(p, () -> level.getChunkIfLoaded(p.getX() >> 4, p.getZ() >> 4).getBlockEntity(p).saveWithId(reg))),
+        assertEquals("minecraft:emerald", firstItem(on(p, () -> level.getChunkIfLoaded(p.getX() >> 4, p.getZ() >> 4).getBlockEntity(p).saveWithId())),
                 "새 내용이 서버에");
         assertTrue(old.isRemoved(), "옛 보기는 지움 표시");
-        assertEquals("minecraft:diamond", firstItem(on(p, () -> old.saveWithId(reg))), "옛 보기는 지우기 직전 내용");
+        assertEquals("minecraft:diamond", firstItem(on(p, () -> old.saveWithId())), "옛 보기는 지우기 직전 내용");
     }
 
     @Test
@@ -246,7 +246,7 @@ class NmsBlockBufferTest {
         var sb = serverBe(p);
         assertNotNull(sb);
         assertEquals(west.furnaceStateId(), sb.blockState(), "상태 바꾸기가 만들기 뒤에 들어갔다");
-        assertEquals("minecraft:diamond", firstItem(on(p, () -> made.get(0).saveWithId(reg))), "싣기가 만들기 뒤에 들어갔다");
+        assertEquals("minecraft:diamond", firstItem(on(p, () -> made.get(0).saveWithId())), "싣기가 만들기 뒤에 들어갔다");
         // 넣자마자 지우기도 한 작업 안에서
         BlockPos q = new BlockPos(cx * 16 + 13, baseY, cz * 16 + 7);
         List<BlockEntity> made2 = new ArrayList<>();
@@ -262,7 +262,7 @@ class NmsBlockBufferTest {
 
     /** 든 상태가 칸과 다르면(같은 종류가 받는 상태) 경고하고 칸 상태로 맞춘다. 종류가 못 받는 상태면 IllegalStateException, 서버에는 아무것도 안 들어간다. */
     @Test
-    void heldStateIsAlignedOrRejectedLikeVanilla() {
+    void heldStateIsKeptAndForeignTypesAreRejected() {
         BlockState east = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST);
         BlockState west = east.setValue(BlockStateProperties.FACING, Direction.WEST);
         BlockPos p = new BlockPos(cx * 16 + 11, baseY, cz * 16 + 11);
@@ -271,20 +271,20 @@ class NmsBlockBufferTest {
             chunk.getSection(level.getSectionIndexFromSectionY(p.getY() >> 4)).setBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15, west, false);
             BlockEntity be = barrel(p, east, ITEMS);
             chunk.addAndRegisterBlockEntity(be);
-            assertEquals(west, be.getBlockState(), "칸 상태로 맞춘다");
+            assertEquals(east, be.getBlockState(), "1.20.1 은 든 상태를 칸에 맞추지 않는다");
         });
         server.tick(1);
         var sb = serverBe(p);
         assertNotNull(sb);
         assertEquals(west.furnaceStateId(), sb.blockState());
-        // 통 칸에 상자 블록 엔티티: 상자 종류는 통 상태를 못 받는다
+        // 통 칸에 상자 블록 엔티티: 서버는 칸의 블록과 종류가 다른 것을 가질 수 없어 거절한다(바닐라는 받는다)
         BlockPos q = new BlockPos(cx * 16 + 13, baseY, cz * 16 + 11);
         AtomicReference<Throwable> thrown = new AtomicReference<>();
         offThread(() -> {
             LevelChunk chunk = level.getChunkIfLoaded(q.getX() >> 4, q.getZ() >> 4);
             chunk.getSection(level.getSectionIndexFromSectionY(q.getY() >> 4)).setBlockState(q.getX() & 15, q.getY() & 15, q.getZ() & 15, east, false);
             BlockEntity chest = ((EntityBlock) Blocks.CHEST).newBlockEntity(q, Blocks.CHEST.defaultBlockState());
-            thrown.set(assertThrows(IllegalStateException.class, () -> chunk.addAndRegisterBlockEntity(chest)));
+            thrown.set(assertThrows(UnsupportedNmsCall.class, () -> chunk.addAndRegisterBlockEntity(chest)));
             assertFalse(chest.furnaceIsView());
         });
         assertNotNull(thrown.get());

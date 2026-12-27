@@ -29,6 +29,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public void enableSpawnChunks() { world.enableSpawnChunks(); }
+    @Override public boolean keepsSpawnInMemory() { return world.keepSpawnInMemory(); }
+    @Override public void keepSpawnInMemory(boolean keep) { world.keepSpawnInMemory(keep); }
 
     private final SpawnPolicyImpl spawnPolicy;
 
@@ -579,13 +581,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public void spawnParticle(org.domi.furnace.api.world.ParticleEffect particle, java.util.Collection<? extends org.domi.furnace.api.entity.Player> receivers,
                               double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double speed, boolean force) {
-        var opts = ApiEffects.particle(particle, world.blockRegistry(), world.itemRegistry());
-        var pkt = new org.domi.furnace.server.net.protocol.play.LevelParticles(force, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
-                (float) speed, count, opts);
+        var pkts = ApiEffects.packets(particle, world.blockRegistry(), world.itemRegistry(), force, x, y, z, count, offsetX, offsetY, offsetZ, speed);
         java.util.function.Consumer<org.domi.furnace.server.entity.Player> send = p -> {
             // ServerLevel.sendParticles(player, …): 플레이어가 이 레벨에 있고 칸 가운데가 범위 안
             if (p.isDisconnected() || !world.dimension().equals(p.dimension())) return;
-            if (org.domi.furnace.server.block.ChunkLevel.particleInRange(p, force, x, y, z)) p.send(pkt);
+            if (org.domi.furnace.server.block.ChunkLevel.particleInRange(p, force, x, y, z)) pkts.forEach(p::send);
         };
         if (receivers == null) {
             world.forEachPlayerHere(send);
@@ -689,20 +689,19 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void setTickRate(float rate) {
         if (!(rate >= 1.0F && rate <= 10000.0F)) throw new IllegalArgumentException("tick rate must be 1~10000: " + rate);
         world.tickRateOverride(rate);
-        core().broadcastTickState();
     }
 
     @Override
     public void resetTickRate() {
         world.tickRateOverride(0);
-        core().broadcastTickState();
     }
 
     @Override
     public CompletableFuture<Boolean> loadChunkAsync(int chunkX, int chunkZ, boolean generate) {
         ChunkPos cp = new ChunkPos(chunkX, chunkZ);
         // 그 청크의 region 스레드에서 이미 올라와 있으면 곧바로(Paper: 주 스레드에서 올라와 있으면 완료된 Future)
-        if (((ThreadOwner) world.chunkScheduler(chunkX, chunkZ)).isOwnerThread()) {
+        // (올라와 있는지를 먼저 본다 — isOwnerThread 가 옆 청크의 region 을 빌리면 그 region 에 보낸 로드를 기다리는 주 스레드가 스스로 막는다)
+        if (world.isChunkLoaded(chunkX, chunkZ) && ((ThreadOwner) world.chunkScheduler(chunkX, chunkZ)).isOwnerThread()) {
             Region here = world.regionizer().ownerOf(chunkX, chunkZ);
             if (here != null && here.chunkLoaded(cp)) {
                 world.addTicket(chunkX, chunkZ, 0, PLUGIN_TICKET_TICKS);
@@ -959,6 +958,17 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         return spawnOn(r, cp, id, at, reason, randomizeData);
     }
 
+    /** 월드에 넣기 전 손질: Paper 처럼 그동안 isValid 는 거짓이고 isDead 도 거짓이다. */
+    private static void setup(org.domi.furnace.server.entity.Entity e, Entity api, java.util.function.Consumer<Entity> beforeAdd) {
+        if (beforeAdd == null) return;
+        e.spawnPending = true;
+        try {
+            beforeAdd.accept(api);
+        } finally {
+            e.spawnPending = false;
+        }
+    }
+
     @Override
     public Entity shootFromDispenserNow(BlockPos at, String item, double[] velocity, java.util.function.Consumer<Entity> beforeAdd) {
         Region r = loadedOwnedRegion(at, "shootFromDispenserNow(" + at + ")");
@@ -974,7 +984,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         if (proj == null) throw new IllegalArgumentException("not a projectile item: " + item);
         if (velocity != null) proj.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
         Entity out = EntityHandle.of(host, proj);
-        if (beforeAdd != null) beforeAdd.accept(out);
+        setup(proj, out, beforeAdd);
         level.addFreshEntity(proj);
         return out;
     }
@@ -993,7 +1003,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             proj.hurtMarked = true;
         }
         Entity out = EntityHandle.of(host, proj);
-        if (beforeAdd != null) beforeAdd.accept(out);
+        setup(proj, out, beforeAdd);
         if (!level.addFreshEntity(proj)) {   // Paper: 취소돼도 만든 투사체를 돌려주고, 그것은 지워진 상태다(값은 계속 읽고 쓴다)
             if (!proj.isRemoved()) proj.discard();
             proj.apiTasks().keep(proj);
@@ -1015,7 +1025,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
             mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
         }
         Entity out = EntityHandle.of(host, e);
-        if (beforeAdd != null) beforeAdd.accept(out);
+        setup(e, out, beforeAdd);
         level.addFreshEntity(e.spawnReason(reason));   // Paper addEntityToWorld: 승객 없이 이 엔티티만, 결과는 보지 않는다
         return out;
     }
@@ -1073,7 +1083,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var e = new org.domi.furnace.server.block.Explosion(level, srcEntity, spec.x(), spec.y(), spec.z(), spec.power(), spec.fire(),
                 level.destroyType(spec.interaction().name())).excludeSourceFromDamage(spec.excludeSource());
         if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
-        if (spec.rules() != null) e.withCalculator(ExplosionRulesCalculator.of(host, spec.rules()), 22, 21, "minecraft:entity.generic.explode");
+        if (spec.rules() != null) e.withCalculator(ExplosionRulesCalculator.of(host, spec.rules()));
         e.explode();
         e.finalizeExplosion(true);
         List<BlockPos> blown = new ArrayList<>(e.toBlow().size());
@@ -1171,8 +1181,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         }
         for (Object c : candidates) {
             var cbb = c instanceof org.domi.furnace.server.entity.Player pl ? pl.boundingBox() : ((org.domi.furnace.server.entity.Entity) c).boundingBox();
-            // Entity.getPickRadius: 투사체는 맞출 수 있을 때 1, 그 밖은 0
-            double inflation = c instanceof org.domi.furnace.server.entity.Projectile pr && pr.isPickable() ? 1.0 : 0.0;
+            double inflation = c instanceof org.domi.furnace.server.entity.Entity ce ? ce.getPickRadius() : 0.0;
             double[] hit = cbb.inflate(inflation, inflation, inflation).clip(sx, sy, sz, ex, ey, ez);
             if (hit == null) continue;
             double d = (hit[0] - sx) * (hit[0] - sx) + (hit[1] - sy) * (hit[1] - sy) + (hit[2] - sz) * (hit[2] - sz);
@@ -1428,7 +1437,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
                             public org.domi.furnace.server.entity.ItemStack get(int slot) { return jb.theItem(); }
 
-                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setTheItem(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s, r.level()); }
+                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setItem(0, s, r.level()); }
                         });
                         @SuppressWarnings("unchecked") T t = (T) o[0];
                         return t;
@@ -1451,7 +1460,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
                         return t;
                     }
                     if (original instanceof org.domi.furnace.server.block.entity.ChiseledBookShelfBlockEntity bs) {
-                        // 바닐라 setItem: 책만 들어가고(그 밖은 무시), 빈 스택은 removeItem — 블록 상태(책 보임)·비교기 알림은 updateState 가
+                        // Paper setItem: 책과 빈 스택만 들어가고(그 밖은 무시), 블록 상태(책 보임)·비교기 알림은 updateState 가
                         Object[] o = new Object[1];
                         o[0] = op.apply(new OwnedInventory.Slots() {
                             public int size() { return 6; }
@@ -1653,7 +1662,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         };
         var c = r.center();
         return new org.domi.furnace.api.world.RaidInfo(r.id(), dimension, new BlockPos(c.x(), c.y(), c.z()), status, r.isStarted(), r.isActive(),
-                r.raidOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.raidOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
+                r.badOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.badOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
                 r.getHealthOfLivingRaiders(), r.raidCooldownTicks(), r.isBetweenWaves(), r.heroesOfTheVillage(), r.ticksActive(),
                 r.raiders().stream().map(org.domi.furnace.server.entity.Entity::uuid).toList());
     }
@@ -1850,7 +1859,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "jukeboxStartNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
         if (jb == null || jb.theItem().isEmpty() || jb.isPlaying()) return false;
-        jb.tryForcePlaySong(level);
+        jb.startPlaying(level);
         return true;
     }
 
@@ -1858,14 +1867,20 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void jukeboxStopNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxStopNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.stopSong(level);
+        if (jb != null && jb.isPlaying()) jb.stopPlaying(level);
     }
 
     @Override
     public void jukeboxRefreshNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxRefreshNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.setTheItem(jb.theItem(), level);
+        if (jb == null) return;
+        if (jb.theItem().isEmpty()) {
+            jb.setRecordWithoutPlaying(org.domi.furnace.server.entity.ItemStack.EMPTY, level);
+            level.levelEvent(null, 1011, jb.pos(), 0);
+        } else {
+            level.levelEvent(null, 1010, jb.pos(), jb.theItem().itemId());
+        }
     }
 
     @Override
@@ -1873,7 +1888,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "jukeboxEjectNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
         if (jb == null || jb.theItem().isEmpty()) return false;
-        jb.popOutTheItem(level);
+        jb.popOutRecord(level);
         return true;
     }
 

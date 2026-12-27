@@ -140,4 +140,14 @@ public final class CompatMessenger extends StandardMessenger {
             return null;
         }
     }
+
+    /** 리스너 하나에 넘긴다. 리스너 예외는 그 플러그인 로거에 남기고 다음 리스너로 간다(Bukkit 과 같다). */
+    private static void deliver(PluginMessageListenerRegistration registration, String channel, Player source, byte[] message) {
+        try {
+            registration.getListener().onPluginMessageReceived(channel, source, message);
+        } catch (Throwable t) {
+            registration.getPlugin().getLogger().log(java.util.logging.Level.WARNING,
+                    String.format("Plugin %s generated an exception whilst handling plugin message", registration.getPlugin().getDescription().getFullName()), t);
+        }
+    }
 }

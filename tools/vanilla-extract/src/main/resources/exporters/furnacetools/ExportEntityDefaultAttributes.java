@@ -2,7 +2,6 @@ package furnacetools;
 
 import java.io.FileOutputStream;
 import java.io.PrintStream;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,12 +20,9 @@ public class ExportEntityDefaultAttributes {
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             if (!DefaultAttributes.hasSupplier(type)) continue;
             AttributeSupplier s = DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) type);
-            for (int i = 0; i < BuiltInRegistries.ATTRIBUTE.size(); i++) {
-                // 1.21.3 부터 getHolder(int) → get(int)
-                String byId = Vanilla.has(net.minecraft.core.Registry.class, "getHolder", 1) ? "getHolder" : "get";
-                Holder<Attribute> h = (Holder<Attribute>) ((java.util.Optional<?>) Vanilla.call(BuiltInRegistries.ATTRIBUTE, byId, i)).orElseThrow();
+            for (Attribute h : BuiltInRegistries.ATTRIBUTE) {
                 if (!s.hasAttribute(h)) continue;
-                out.println(BuiltInRegistries.ENTITY_TYPE.getKey(type) + " " + BuiltInRegistries.ATTRIBUTE.getKey(h.value()) + " " + s.getBaseValue(h));
+                out.println(BuiltInRegistries.ENTITY_TYPE.getKey(type) + " " + BuiltInRegistries.ATTRIBUTE.getKey(h) + " " + s.getBaseValue(h));
                 n++;
             }
         }

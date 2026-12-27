@@ -1,4 +1,4 @@
-// 제작 매칭 시험 — 로컬 바닐라 데이터(tools/vanilla-data/server-1.21.1)의 실제 레시피로: 모양 있는/없는 제작, 좌우 뒤집기, 여분 재료, 남는 아이템.
+// 제작 매칭 시험 — 로컬 바닐라 데이터(tools/vanilla-data/server-1.20.1)의 실제 레시피로: 모양 있는/없는 제작, 좌우 뒤집기, 여분 재료, 남는 아이템.
 package org.domi.furnace.server.recipe;
 
 import org.domi.furnace.api.GameVersion;
@@ -30,7 +30,7 @@ class CraftingMatchTest {
     @BeforeAll
     static void load() throws Exception {
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/recipes")), "로컬 바닐라 데이터 없음");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));
@@ -42,7 +42,6 @@ class CraftingMatchTest {
         rm = RecipeManager.load(resources, new RecipeContext() {
             public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
             public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-            public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
         });
     }
 
@@ -117,7 +116,7 @@ class CraftingMatchTest {
         // 케이크: 우유 양동이 3 → 빈 양동이 3이 남는다
         CraftingInput cake = grid(3, 3, "milk_bucket", "milk_bucket", "milk_bucket", "sugar", "egg", "sugar", "wheat", "wheat", "wheat");
         assertEquals("minecraft:cakex1", resultOf(cake));
-        List<ItemStack> rem = rm.remainingItems(cake);
+        List<ItemStack> rem = rm.remainingItems(cake, null);
         long buckets = rem.stream().filter(s -> !s.isEmpty() && s.itemId() == item("bucket").itemId()).count();
         assertEquals(3, buckets);
         assertTrue(rem.get(3).isEmpty() && rem.get(4).isEmpty());

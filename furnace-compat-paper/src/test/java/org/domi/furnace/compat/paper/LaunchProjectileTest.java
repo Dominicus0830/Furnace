@@ -26,7 +26,7 @@ class LaunchProjectileTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, java.util.Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -44,17 +44,16 @@ class LaunchProjectileTest {
                 LivingEntity mob = (LivingEntity) Compat.entity(pig);
                 List<Class<? extends Projectile>> kinds = List.of(Snowball.class, Egg.class, EnderPearl.class, Arrow.class, TippedArrow.class,
                         SpectralArrow.class, Trident.class, ThrownPotion.class, LingeringPotion.class, ThrownExpBottle.class, SmallFireball.class,
-                        WitherSkull.class, DragonFireball.class, WindCharge.class, BreezeWindCharge.class, LargeFireball.class, LlamaSpit.class,
-                        ShulkerBullet.class, Firework.class);
+                        WitherSkull.class, DragonFireball.class, LargeFireball.class, LlamaSpit.class, ShulkerBullet.class, Firework.class);
                 for (LivingEntity shooter : new LivingEntity[] {player, mob}) {
                     for (var kind : kinds) {
                         RecorderPlugin.reset();
                         List<Boolean> validBefore = new ArrayList<>();
                         Projectile made = shooter.launchProjectile(kind, null, x -> validBefore.add(x.isValid()));
                         String what = shooter.getType() + " " + kind.getSimpleName();
-                        assertTrue(kind.isInstance(made) || kind == TippedArrow.class || kind == LargeFireball.class, what + " " + made.getType());
-                        assertEquals(1, validBefore.size(), what);
-                        assertEquals(shooter.getUniqueId(), ((Projectile) made).getOwnerUniqueId(), what);
+                        assertTrue(kind.isInstance(made) || kind == TippedArrow.class, what + " " + made.getType());   // Paper CraftTippedArrow 는 Arrow 만 구현한다
+                        assertEquals(List.of(false), validBefore, what);
+                        assertEquals(shooter.getUniqueId(), made.getOwnerUniqueId(), what);
                         assertTrue(RecorderPlugin.SEEN.stream().anyMatch(e -> e instanceof ProjectileLaunchEvent l && l.getEntity().getUniqueId().equals(made.getUniqueId())), what + " " + RecorderPlugin.SEEN);
                         made.remove();
                     }
@@ -81,9 +80,6 @@ class LaunchProjectileTest {
                 var cellBlock = player.getWorld().getBlockAt(cell.x(), cell.y() + 3, cell.z());
                 cellBlock.setType(org.bukkit.Material.DISPENSER);
                 var dispenser = ((org.bukkit.block.Dispenser) cellBlock.getState()).getBlockProjectileSource();
-                for (var kind : List.<Class<? extends Projectile>>of(Trident.class, AbstractArrow.class, Fireball.class, LargeFireball.class, WitherSkull.class, BreezeWindCharge.class)) {
-                    assertThrows(IllegalArgumentException.class, () -> dispenser.launchProjectile(kind), kind.getSimpleName());
-                }
                 dispenser.launchProjectile(SmallFireball.class).remove();
                 cellBlock.setType(org.bukkit.Material.AIR);
 
@@ -92,7 +88,7 @@ class LaunchProjectileTest {
                 List<String> during = new ArrayList<>();
                 RecorderPlugin.ACTIONS.put("ProjectileLaunchEvent", e -> {
                     var spawn = (EntitySpawnEvent) e;
-                    during.add(spawn.getEntity().isValid() + " " + spawn.getEntity().isInWorld() + " " + spawn.getEntity().isDead());
+                    during.add(spawn.getEntity().isValid() + " " + spawn.getEntity().isDead());
                     spawn.setCancelled(true);
                 });
                 Arrow cancelled = player.launchProjectile(Arrow.class);
@@ -102,7 +98,7 @@ class LaunchProjectileTest {
                 assertEquals(AbstractArrow.PickupStatus.ALLOWED, cancelled.getPickupStatus());
                 cancelled.setVelocity(new Vector(0.0, 1.0, 0.0));
                 assertEquals(new Vector(0.0, 1.0, 0.0), cancelled.getVelocity());
-                assertEquals(List.of("false false false"), during);
+                assertEquals(List.of("false false"), during);
                 assertNotNull(cancelled);
                 assertFalse(cancelled.isValid(), "취소되면 월드에 들어가지 않는다");
                 return null;

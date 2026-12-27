@@ -56,7 +56,7 @@ class PlayerWalkTickBench {
 
     private void run(int n, int vd, int ticks, int warm, int rep) throws Exception {
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.20.1.txt");
         ExecutorService io = Executors.newSingleThreadExecutor(), gen = Executors.newSingleThreadExecutor();
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, 1, 4, 1, vd, 4,
                 reg.directBits(), 7, io, gen);

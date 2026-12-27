@@ -1,10 +1,10 @@
-// 바닐라 RandomStrollGoal: 가끔(interval 틱에 한 번꼴) 무작위 칸으로 걷는다. 기본 위치 선택은 LandRandomPos(10, 7).
+// 바닐라 RandomStrollGoal: 가끔(interval 틱에 한 번꼴) 무작위 칸으로 걷는다. 기본 위치 선택은 DefaultRandomPos(10, 7).
 package org.domi.furnace.server.entity.ai.goal;
 
 import java.util.EnumSet;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.Goal;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.goal.RandomStrollGoal")
 public class RandomStrollGoal extends Goal {
@@ -30,7 +30,7 @@ public class RandomStrollGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.isPassenger()) return false;
+        if (mob.isVehicle()) return false;
         if (!forceTrigger) {
             if (checkNoActionTime && mob.getNoActionTime() >= 100) return false;
             if (mob.random().nextInt(reducedTickDelay(interval)) != 0) return false;
@@ -44,10 +44,10 @@ public class RandomStrollGoal extends Goal {
         return true;
     }
 
-    protected double[] getPosition() { return LandRandomPos.getPos(mob, 10, 7); }
+    protected double[] getPosition() { return DefaultRandomPos.getPos(mob, 10, 7); }
 
     @Override
-    public boolean canContinueToUse() { return !mob.getNavigation().isDone() && !mob.isPassenger(); }
+    public boolean canContinueToUse() { return !mob.getNavigation().isDone() && !mob.isVehicle(); }
 
     @Override
     public void start() { mob.getNavigation().moveTo(wantedX, wantedY, wantedZ, speedModifier); }

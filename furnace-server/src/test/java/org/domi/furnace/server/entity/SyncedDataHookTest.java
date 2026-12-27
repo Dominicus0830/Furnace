@@ -79,7 +79,7 @@ class SyncedDataHookTest {
 
         var stand = (ArmorStand) Entities.create(level, "minecraft:armor_stand");
         stand.entityData().set(ArmorStand.DATA_CLIENT_FLAGS, (byte) 0x01);   // 작게
-        assertEquals(0.5F, stand.bbWidth());
+        assertEquals(0.25F, stand.bbWidth());
     }
 
     @Test
@@ -89,26 +89,9 @@ class SyncedDataHookTest {
         slime.setYHeadRot(37.0F);
         slime.setYRot(-120.0F);
         slime.entityData().set(Slime.DATA_SIZE, 4);
-        assertEquals(0.52F * 4, slime.bbWidth());
+        assertEquals(2.04F * (0.255F * 4), slime.bbWidth());
         assertEquals(37.0F, slime.yRot(), "바닐라 Slime 훅: setYRot(yHeadRot)");
         assertEquals(37.0F, slime.yBodyRot());
-    }
-
-    /** 아르마딜로 상태 칸에 바로 써도(플러그인 길) 바닐라 훅처럼 상태 틱이 0 으로 돌아간다(전에는 switchToState 안에서만). */
-    @Test
-    void armadilloStateSlotResetsTheStateTicks() throws ReflectiveOperationException {
-        var level = new BlockPlacementTest.TestLevel();
-        var a = (Armadillo) Entities.create(level, "minecraft:armadillo");
-        var ticks = Armadillo.class.getDeclaredField("inStateTicks");
-        ticks.setAccessible(true);
-        ticks.setLong(a, 100L);
-        a.entityData().set(Armadillo.DATA_STATE, Armadillo.ArmadilloState.IDLE.id());
-        assertEquals(100L, ticks.getLong(a), "같은 값은 훅이 없다");
-        a.entityData().set(Armadillo.DATA_STATE, Armadillo.ArmadilloState.ROLLING.id());
-        assertEquals(0L, ticks.getLong(a));
-        ticks.setLong(a, 100L);
-        a.switchToState(Armadillo.ArmadilloState.SCARED);
-        assertEquals(0L, ticks.getLong(a), "setter 도 같은 훅");
     }
 
     /**
@@ -164,9 +147,9 @@ class SyncedDataHookTest {
         assertEquals(-55.0 + (double) oh / 2.0 + (double) (-p.bbHeight()) / 2.0, p.y(), 1e-9);
     }
 
-    /** 너비·높이 둘 다 커졌는데 새 몸이 들어갈 곳이 없으면(틈이 새 높이보다 낮다) 옛 높이로 한 번 더 찾고 발을 1e-6 위에 둔다. */
+    /** 새 몸이 들어갈 곳이 없어도 1.20.1 refreshDimensions 는 옛 높이로 다시 찾지 않는다 — 자리는 그대로다. */
     @Test
-    void growingInALowGapUsesTheOldHeightRetry() {
+    void growingInALowGapKeepsThePosition() {
         var level = new BlockPlacementTest.TestLevel();
         level.setBlock(new org.domi.furnace.server.block.Pos(0, -60, 0), org.domi.furnace.server.block.B.defaultState("minecraft:stone_slab"), 2);   // 바닥 -59.5
         level.setBlock(new org.domi.furnace.server.block.Pos(0, -59, 0), org.domi.furnace.server.block.B.defaultState("minecraft:stone"), 2);       // 천장 -59.0
@@ -175,7 +158,7 @@ class SyncedDataHookTest {
         p.firstTick = false;
         p.setPuffState(2);
         assertEquals(true, p.bbHeight() > 0.5F, "새 몸은 틈(0.5)보다 높다 — 첫 시도는 빈 곳이 없다");
-        assertEquals(-59.5 + 1.0E-6, p.y(), 1e-9);
+        assertEquals(-59.5, p.y(), 0.0);
         assertEquals(0.5, p.x(), 1e-9);
         assertEquals(0.5, p.z(), 1e-9);
     }
@@ -184,7 +167,7 @@ class SyncedDataHookTest {
     void paintingVariantSlotFollowsTheName() {
         var level = new BlockPlacementTest.TestLevel();
         var painting = (Painting) Entities.create(level, "minecraft:painting");
-        int aztec = RegistrySet.current().indexOf("minecraft:painting_variant", "minecraft:aztec");
+        int aztec = org.domi.furnace.server.item.ItemContext.id("minecraft:painting_variant", "minecraft:aztec");
         painting.entityData().set(Painting.DATA_VARIANT, aztec);
         assertEquals("minecraft:aztec", painting.variant());
     }
@@ -214,7 +197,7 @@ class SyncedDataHookTest {
     }
 
     /**
-     * 크기 0 팬텀의 공격력 기본값은 몬스터 기본값 2 다: 바닐라 1.21.1 서버 jar 에서 updatePhantomSizeInfo 를 부르는 곳은 훅 하나뿐이라
+     * 크기 0 팬텀의 공격력 기본값은 몬스터 기본값 2 다: 바닐라 1.20.1 서버 jar 에서 updatePhantomSizeInfo 를 부르는 곳은 훅 하나뿐이라
      * 처음 값과 같은 setPhantomSize(0) 은 6 + 크기를 넣지 않는다(이전 서버는 늘 6 을 넣었다). 크기가 바뀌면 6 + 크기.
      */
     @Test
@@ -226,7 +209,7 @@ class SyncedDataHookTest {
         assertEquals(2.0, attack.baseValue());
         p.setPhantomSize(3);
         assertEquals(9.0, attack.baseValue());
-        assertEquals(EntityType.PHANTOM.width() * 1.45F, p.bbWidth(), 1e-6);
+        assertEquals(EntityType.PHANTOM.width() + 0.2F * 3, p.bbWidth(), 1e-6);
     }
 
     /** Warden: 자세 칸에 바로 써도(플러그인 길) 파고들기 높이 1 이 된다 — Entity 자세 훅 → refreshDimensions. */

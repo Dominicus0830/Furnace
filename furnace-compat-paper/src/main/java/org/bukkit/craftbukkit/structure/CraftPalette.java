@@ -22,10 +22,8 @@ public class CraftPalette implements Palette {
     public List<BlockState> getBlocks() {
         List<BlockState> blocks = new ArrayList<>();
         for (TemplateBlock blockInfo : template.blocks(index)) {
-            var state = org.domi.furnace.compat.paper.CompatBlockStates.create(null, new org.domi.furnace.api.world.BlockPos(blockInfo.x(), blockInfo.y(), blockInfo.z()),
-                    org.domi.furnace.compat.paper.CompatBlockData.of(blockInfo.data()));
-            if (blockInfo.nbt() != null && state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState e) e.furnaceLoadNbt(blockInfo.nbt());
-            blocks.add(state);
+            blocks.add(org.bukkit.craftbukkit.block.CraftBlockEntityState.furnaceWith(blockInfo.nbt(), () -> org.domi.furnace.compat.paper.CompatBlockStates.create(null,
+                    new org.domi.furnace.api.world.BlockPos(blockInfo.x(), blockInfo.y(), blockInfo.z()), org.domi.furnace.compat.paper.CompatBlockData.of(blockInfo.data()))));
         }
         return blocks;
     }

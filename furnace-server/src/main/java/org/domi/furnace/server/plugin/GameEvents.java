@@ -52,7 +52,7 @@ public interface GameEvents {
     default boolean wantsEntityDamage() { return false; }
 
     /**
-     * 생물 피해 이벤트. m 은 서버가 Paper 식으로 채운 처음 단계 값 8칸(DamagePreview 칸 순서) — 처리기가 정한 최종 값을 그 배열에 적는다.
+     * 생물 피해 이벤트. m 은 서버가 Paper 식으로 채운 처음 단계 값 일곱 칸(DamagePreview 칸 순서) — 처리기가 정한 최종 값을 그 배열에 적는다.
      * 취소면 false. 기본은 단계 없는 entityDamage 를 불러 바뀐 원본 피해를 Paper setDamage(double) 처럼 단계에 옮긴다(시험용 구현이 그쪽만 덮어써도 된다).
      */
     default boolean entityDamage(LivingEntity e, String cause, org.domi.furnace.server.entity.Rider causing,
@@ -417,9 +417,6 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
-    /** 구성 단계 서버 링크 전송 직전(Paper PlayerLinksSendEvent): 이 접속자에게 보낼 목록을 플러그인이 바꾼다. 구독자가 없으면 받은 목록 그대로. */
-    default java.util.List<org.domi.furnace.api.net.ServerLinks.Link> playerLinksSend(Player p, java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) { return links; }
-
     /** 발사체 던지기·겉날개 부스트 결과(Paper PlayerLaunchProjectileEvent·PlayerElytraBoostEvent): 취소, 아이템 소모 여부. */
     record Launch(boolean cancelled, boolean consume) {}
 
@@ -481,18 +478,8 @@ public interface GameEvents {
     /** Bukkit FireworkExplodeEvent: 불꽃 로켓이 터지기 직전. 취소(거짓)면 터지지 않는다. */
     default boolean fireworkExplode(org.domi.furnace.server.entity.Entity firework) { return true; }
 
-    /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
-    default void vaultStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.VaultState oldState, org.domi.furnace.server.block.entity.VaultState newState) {}
-
-    default void trialSpawnerStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.TrialSpawnerState oldState,
-                                         org.domi.furnace.server.block.entity.TrialSpawnerState newState, boolean ominous) {}
-
     default void snifferStateChange(org.domi.furnace.server.entity.Sniffer sniffer, org.domi.furnace.server.entity.Sniffer.State oldState,
                                     org.domi.furnace.server.entity.Sniffer.State newState) {}
-
-    /** 자동 제작기가 만들기 직전. 반환: 내놓을 결과, 취소면 null. */
-    default org.domi.furnace.server.entity.ItemStack crafterCraft(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.data.ResourceId recipe,
-                                                                  org.domi.furnace.server.entity.ItemStack[] matrix, org.domi.furnace.server.entity.ItemStack result) { return result; }
 
     default void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, org.domi.furnace.server.entity.ItemStack item) {}
 
@@ -529,6 +516,8 @@ public interface GameEvents {
 
     /** Paper EntityToggleGlideEvent·EntityToggleSwimEvent: 상태가 바뀌기 직전. 취소(거짓)면 바꾸지 않는다. */
     default boolean playerToggleGlide(Player p, boolean gliding) { return true; }
+
+    default boolean entityToggleGlide(org.domi.furnace.server.entity.Entity e, boolean gliding) { return true; }
 
     default boolean playerToggleSwim(Player p, boolean swimming) { return true; }
 
@@ -722,8 +711,8 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
-    /** 플레이어가 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
-    default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
+    /** 플레이어가 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 활은 당긴 힘, 쇠뇌는 소리 높이. consume 은 화살을 소비할 참인가. 취소면 발사체는 버려진다. */
+    default Launch entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force, boolean consume) { return new Launch(false, consume); }
 
     /** 몹이 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). false 면 취소(발사체는 버려지고 거기서 끝난다). */
     default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
@@ -1088,12 +1077,6 @@ public interface GameEvents {
 
     default boolean wantsBlockBreakProgress() { return false; }
 
-    /** 금고·시련 생성기가 보상을 내기 직전(BlockDispenseLootEvent): 낼 아이템, 취소면 null. who 는 없으면 null. */
-    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) { return loot; }
-
-    /** 금고의 전시 아이템을 바꾸기 직전(VaultDisplayItemEvent): 보일 아이템, 취소면 null. */
-    default ItemStack vaultDisplayItem(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack item) { return item; }
-
     /** 발사기 가위를 듣는 처리기가 있는가. */
     default boolean wantsBlockShear() { return false; }
 
@@ -1342,13 +1325,13 @@ public interface GameEvents {
 
     // ------------------------------------------------------------------ 3단계 셋째 묶음: 낚시·차원문·책
 
-    /** playerFish 의 hand: 낚싯대를 든 손(0=주 손, 1=보조 손, -1=없음 — FAILED_ATTEMPT·BITE·LURED). */
-    int FISH_FISHING = 0, FISH_CAUGHT_FISH = 1, FISH_CAUGHT_ENTITY = 2, FISH_IN_GROUND = 3, FISH_FAILED_ATTEMPT = 4, FISH_REEL_IN = 5, FISH_BITE = 6, FISH_LURED = 7;
+    /** playerFish 의 hand: 낚싯대를 든 손(0=주 손, 1=보조 손, -1=없음 — FISHING 말고는 모두). */
+    int FISH_FISHING = 0, FISH_CAUGHT_FISH = 1, FISH_CAUGHT_ENTITY = 2, FISH_IN_GROUND = 3, FISH_FAILED_ATTEMPT = 4, FISH_REEL_IN = 5, FISH_BITE = 6;
 
     /** 낚시 상태 변화(hook 의 region 스레드). 취소면 -1, 아니면 떨어뜨릴 경험치. caughtEntity·caughtPlayer 는 얻은 아이템·걸린 것(없으면 둘 다 null). */
     default int playerFish(Player p, Entity hook, Entity caughtEntity, Player caughtPlayer, int state, int exp, int hand) { return exp; }
 
-    int PORTAL_NETHER = 0, PORTAL_END = 1, PORTAL_GATEWAY = 2;
+    int PORTAL_NETHER = 0, PORTAL_END = 1;
 
     /** 플레이어가 차원문으로 넘어가기 직전(목적 차원만 안다). false 면 취소. */
     default boolean playerPortal(Player p, String toDimension, int cause) { return true; }
@@ -1397,11 +1380,16 @@ public interface GameEvents {
     default boolean listensEntityChangeDimension() { return false; }
 
     /**
-     * Paper Entity#changeDimension 의 플러그인 이벤트(플레이어가 아닌 엔티티, 소유 region 스레드에서, 도착 위치가 정해진 뒤 떠나기 전):
-     * EntityTeleportEvent(엔드 관문 칸 gateway 가 있으면 Paper EntityTeleportEndGatewayEvent) — 취소했거나 도착 위치를 비웠으면 null.
-     * 그다음 inPortal(포털 처리 중)이면 EntityPortalExitEvent — 취소하지 않았고 도착 위치가 있으면 그 위치·도착 속도를 쓴다. 결과 도착.
+     * Paper Entity#teleportTo(월드, 위치) 의 EntityPortalExitEvent(플레이어가 아닌 엔티티, 소유 region 스레드에서, 도착 위치가 정해진 뒤 떠나기 전).
+     * 취소하지 않았고 도착 위치가 있으면 그 위치·도착 속도, 아니면 to 그대로 — 이 이벤트로 이동을 막지는 못한다.
      */
-    default Arrival entityChangeDimension(Entity e, Arrival to, Pos gateway, boolean inPortal) { return to; }
+    default Arrival entityChangeDimension(Entity e, Arrival to) { return to; }
+
+    /** {@link #entityTeleportEndGateway} 를 듣는 구독자가 있는가. 없으면 관문에 닿은 틱에 곧바로 떠난다. */
+    default boolean listensEntityTeleportEndGateway() { return false; }
+
+    /** 플레이어가 아닌 엔티티가 엔드 관문으로 건너기 직전(Paper EntityTeleportEndGatewayEvent, 소유 region 스레드에서): 처리기가 정한 도착 위치(좌표만 쓴다), 취소면 null. */
+    default TeleportTarget entityTeleportEndGateway(Entity e, TeleportTarget to, Pos gateway) { return to; }
 
     /** 비가 바뀌기 직전(WeatherChangeEvent). cause: WorldClock.CAUSE_*. false 면 취소. */
     default boolean weatherChange(String dimension, boolean to, int cause) { return true; }
@@ -1484,9 +1472,6 @@ public interface GameEvents {
 
     /** 스포너가 만든 엔티티를 넣기 직전(SpawnerSpawnEvent). 스포너 수레면 spawner 가 null. 취소면 false. */
     default boolean spawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
-
-    /** 시련 스포너가 만든 엔티티를 넣기 직전(TrialSpawnerSpawnEvent). 취소면 false. */
-    default boolean trialSpawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
 
     /** 번개를 맞은 돼지·주민이 바뀌기 직전(Paper PigZapEvent·EntityZapEvent). 취소면 false. */
     default boolean entityZap(Entity e, Entity bolt, Entity replacement) { return true; }

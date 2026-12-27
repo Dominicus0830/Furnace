@@ -38,7 +38,7 @@ class BukkitGameRuleTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         world = Compat.world(server.overworld());
@@ -60,14 +60,13 @@ class BukkitGameRuleTest {
 
     @Test
     void constantsAreTheVanillaTable() {
-        assertEquals(51, GameRule.values().length);
+        assertEquals(45, GameRule.values().length);
         assertEquals(GameRules.RULES.keySet(), Arrays.stream(GameRule.values()).map(GameRule::getName).collect(Collectors.toSet()));
         for (GameRule<?> r : GameRule.values())
             assertEquals(GameRules.RULES.get(r.getName()).isBoolean(), r.getType() == Boolean.class, r.getName());
         assertSame(GameRule.DO_FIRE_TICK, GameRule.getByName("doFireTick"));
         assertNull(GameRule.getByName("dofiretick"), "대소문자 구분");
         assertThrows(NullPointerException.class, () -> GameRule.getByName(null));
-        assertEquals("gamerule.spawnChunkRadius", GameRule.SPAWN_CHUNK_RADIUS.translationKey());
         assertEquals("GameRule{key=keepInventory, type=class java.lang.Boolean}", GameRule.KEEP_INVENTORY.toString());
     }
 
@@ -81,7 +80,6 @@ class BukkitGameRuleTest {
         assertNull(world.getGameRuleValue((String) null));
         assertEquals("", world.getGameRuleValue("noSuchRule"), "Paper: 모르는 이름은 빈 문자열");
         assertEquals(3, world.getGameRuleDefault(GameRule.RANDOM_TICK_SPEED));
-        assertEquals(2, world.getGameRuleDefault(GameRule.SPAWN_CHUNK_RADIUS));
         assertEquals(Boolean.TRUE, world.getGameRuleDefault(GameRule.DO_DAYLIGHT_CYCLE));
         assertEquals(GameRules.RULES.keySet(), Set.of(world.getGameRules()));
         assertTrue(world.isGameRule("mobGriefing"));
@@ -102,10 +100,10 @@ class BukkitGameRuleTest {
             assertEquals("true", e.getValue());
             assertSame(world, e.getWorld());
 
-            // 처리기가 바꾼 값이 쓰인다 — 범위 검사 없음(spawnChunkRadius 명령 범위는 0..32)
+            // 처리기가 바꾼 값이 쓰인다
             RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setValue("40"));
-            assertTrue(world.setGameRule(GameRule.SPAWN_CHUNK_RADIUS, 5));
-            assertEquals(40, rules.getInt("spawnChunkRadius"));
+            assertTrue(world.setGameRule(GameRule.RANDOM_TICK_SPEED, 1));
+            assertEquals(40, rules.getInt("randomTickSpeed"));
 
             RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setCancelled(true));
             assertFalse(world.setGameRule(GameRule.KEEP_INVENTORY, false));
@@ -137,15 +135,12 @@ class BukkitGameRuleTest {
     }
 
     @Test
-    void keepSpawnInMemoryIsSpawnChunkRadius() {
+    void keepSpawnInMemoryTogglesSpawnChunks() {
         try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
             assertTrue(world.getKeepSpawnInMemory());
             world.setKeepSpawnInMemory(false);
-            assertEquals(0, rules.getInt("spawnChunkRadius"));
             assertFalse(world.getKeepSpawnInMemory());
-            rules.set("spawnChunkRadius", 7);
             world.setKeepSpawnInMemory(true);
-            assertEquals(2, rules.getInt("spawnChunkRadius"), "켜면 기본값으로");
             assertTrue(world.getKeepSpawnInMemory());
         }
     }

@@ -11,22 +11,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntFunction;
-import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.EndTag;
 import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtBridge;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.codec.StreamDecoder;
-import net.minecraft.network.codec.StreamEncoder;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.domi.furnace.compat.nms.NbtWire;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -35,9 +30,9 @@ import org.joml.Vector3f;
  * 프로토콜의 값 형식(가변 길이 정수·문자열·UUID·블록 위치 등)을 읽고 쓰는 도우미를 더한다.
  * <p>
  * 위임 메서드(아래 "위임" 구간)는 netty 4.1.115 {@code ByteBuf} 의 추상 메서드를 기계적으로 만든 것이다
- * ({@code tools/compat/gen-friendly-bytebuf.py}). 바닐라 1.21.1 처럼 쓰기·위치 옮기기 등은 반환형이 {@code FriendlyByteBuf}(공변)이고, 새 버퍼를 주는 것
+ * ({@code tools/compat/gen-friendly-bytebuf.py}). 바닐라 1.20.1 처럼 쓰기·위치 옮기기 등은 반환형이 {@code FriendlyByteBuf}(공변)이고, 새 버퍼를 주는 것
  * (copy·slice·duplicate·readBytes(int) 등)과 order·unwrap·asReadOnly 만 {@code ByteBuf} 다. 도우미는 프로토콜 형식(가변 정수·UTF-8 문자열)을 새로 쓴 것이다.
- * 컴포넌트·아이템처럼 레지스트리나 서버 타입이 필요한 값은 패킷 바이트 변환(ProtocolLib 다리 3단계)과 함께 더한다.
+ * 나머지 도우미(codec·EnumSet·Either·GameProfile 등)는 Paper 몸통을 껍데기가 채운다.
  * 묶음·선택 값·번호·NBT·키·벡터 도우미는 Axiom·VeinMiner 같은 플러그인 메시지 코덱이 쓰는 것을 바닐라 바이트코드대로 옮겼다(1번 묶음).
  */
 public class FriendlyByteBuf extends ByteBuf {
@@ -59,16 +54,23 @@ public class FriendlyByteBuf extends ByteBuf {
         return MAX_VARINT_BYTES;
     }
 
-    public static int getVarLongSize(long value) { return VarLong.getByteSize(value); }
+    private static final int MAX_VARLONG_BYTES = 10;
+
+    public static int getVarLongSize(long value) {
+        for (int i = 1; i < MAX_VARLONG_BYTES; i++) if ((value & -1L << i * 7) == 0L) return i;
+        return MAX_VARLONG_BYTES;
+    }
 
     public int readVarInt() {
         int result = 0;
-        for (int shift = 0; shift < MAX_VARINT_BYTES * 7; shift += 7) {
-            byte b = readByte();
-            result |= (b & 0x7F) << shift;
-            if ((b & 0x80) != 128) return result;
-        }
-        throw new RuntimeException("VarInt too big");
+        int i = 0;
+        byte b;
+        do {
+            b = readByte();
+            result |= (b & 127) << i++ * 7;
+            if (i > MAX_VARINT_BYTES) throw new RuntimeException("VarInt too big");
+        } while ((b & 128) == 128);
+        return result;
     }
 
     public FriendlyByteBuf writeVarInt(int value) {
@@ -80,60 +82,74 @@ public class FriendlyByteBuf extends ByteBuf {
         return this;
     }
 
-    public long readVarLong() { return VarLong.read(this); }
+    public long readVarLong() {
+        long result = 0;
+        int i = 0;
+        byte b;
+        do {
+            b = readByte();
+            result |= (long) (b & 127) << i++ * 7;
+            if (i > MAX_VARLONG_BYTES) throw new RuntimeException("VarLong too big");
+        } while ((b & 128) == 128);
+        return result;
+    }
 
     public FriendlyByteBuf writeVarLong(long value) {
-        VarLong.write(this, value);
+        while ((value & -128L) != 0L) {
+            writeByte((int) (value & 127L) | 128);
+            value >>>= 7;
+        }
+        writeByte((int) value);
         return this;
     }
 
     public String readUtf() { return readUtf(MAX_STRING); }
 
-    public String readUtf(int maxLength) { return Utf8String.read(source, maxLength); }
+    public String readUtf(int maxLength) {
+        int maxBytes = maxLength * 3;
+        int n = readVarInt();
+        if (n > maxBytes) throw new DecoderException("The received encoded string buffer length is longer than maximum allowed (" + n + " > " + maxBytes + ")");
+        if (n < 0) throw new DecoderException("The received encoded string buffer length is less than zero! Weird string!");
+        String out = toString(readerIndex(), n, java.nio.charset.StandardCharsets.UTF_8);
+        readerIndex(readerIndex() + n);
+        if (out.length() > maxLength) throw new DecoderException("The received string length is longer than maximum allowed (" + out.length() + " > " + maxLength + ")");
+        return out;
+    }
 
     public FriendlyByteBuf writeUtf(String value) { return writeUtf(value, MAX_STRING); }
 
     public FriendlyByteBuf writeUtf(String value, int maxLength) {
-        Utf8String.write(source, value, maxLength);
+        if (value.length() > maxLength) throw new EncoderException("String too big (was " + value.length() + " characters, max " + maxLength + ")");
+        byte[] bytes = value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int maxBytes = maxLength * 3;
+        if (bytes.length > maxBytes) throw new EncoderException("String too big (was " + bytes.length + " bytes encoded, max " + maxBytes + ")");
+        writeVarInt(bytes.length);
+        writeBytes(bytes);
         return this;
     }
 
-    public UUID readUUID() { return readUUID(this); }
-
-    public static UUID readUUID(ByteBuf buf) { return new UUID(buf.readLong(), buf.readLong()); }
+    public UUID readUUID() { return new UUID(readLong(), readLong()); }
 
     public FriendlyByteBuf writeUUID(UUID value) {
-        writeUUID(this, value);
+        writeLong(value.getMostSignificantBits());
+        writeLong(value.getLeastSignificantBits());
         return this;
     }
 
-    public static void writeUUID(ByteBuf buf, UUID value) {
-        buf.writeLong(value.getMostSignificantBits());
-        buf.writeLong(value.getLeastSignificantBits());
-    }
+    public byte[] readByteArray() { return readByteArray(readableBytes()); }
 
-    public byte[] readByteArray() { return readByteArray(this); }
-
-    public static byte[] readByteArray(ByteBuf buf) { return readByteArray(buf, buf.readableBytes()); }
-
-    public byte[] readByteArray(int maxLength) { return readByteArray(this, maxLength); }
-
-    public static byte[] readByteArray(ByteBuf buf, int maxLength) {
-        int n = VarInt.read(buf);
-        if (n > maxLength) throw new io.netty.handler.codec.DecoderException("ByteArray with size " + n + " is bigger than allowed " + maxLength);
+    public byte[] readByteArray(int maxLength) {
+        int n = readVarInt();
+        if (n > maxLength) throw new DecoderException("ByteArray with size " + n + " is bigger than allowed " + maxLength);
         byte[] out = new byte[n];
-        buf.readBytes(out);
+        readBytes(out);
         return out;
     }
 
     public FriendlyByteBuf writeByteArray(byte[] value) {
-        writeByteArray(this, value);
+        writeVarInt(value.length);
+        writeBytes(value);
         return this;
-    }
-
-    public static void writeByteArray(ByteBuf buf, byte[] value) {
-        VarInt.write(buf, value.length);
-        buf.writeBytes(value);
     }
 
     public int[] readVarIntArray() {
@@ -177,16 +193,12 @@ public class FriendlyByteBuf extends ByteBuf {
         return this;
     }
 
-    public BlockPos readBlockPos() { return readBlockPos(this); }
-
-    public static BlockPos readBlockPos(ByteBuf buf) { return BlockPos.of(buf.readLong()); }
+    public BlockPos readBlockPos() { return BlockPos.of(readLong()); }
 
     public FriendlyByteBuf writeBlockPos(BlockPos pos) {
-        writeBlockPos(this, pos);
+        writeLong(pos.asLong());
         return this;
     }
-
-    public static void writeBlockPos(ByteBuf buf, BlockPos pos) { buf.writeLong(pos.asLong()); }
 
     public net.minecraft.world.level.ChunkPos readChunkPos() { return new net.minecraft.world.level.ChunkPos(readLong()); }
 
@@ -200,14 +212,6 @@ public class FriendlyByteBuf extends ByteBuf {
     public FriendlyByteBuf writeSectionPos(net.minecraft.core.SectionPos pos) {
         writeLong(pos.asLong());
         return this;
-    }
-
-    public net.minecraft.world.phys.Vec3 readVec3() { return new net.minecraft.world.phys.Vec3(readDouble(), readDouble(), readDouble()); }
-
-    public void writeVec3(net.minecraft.world.phys.Vec3 vec) {
-        writeDouble(vec.x());
-        writeDouble(vec.y());
-        writeDouble(vec.z());
     }
 
     public java.util.Date readDate() { return new java.util.Date(readLong()); }
@@ -240,7 +244,7 @@ public class FriendlyByteBuf extends ByteBuf {
         writeBytes(java.util.Arrays.copyOf(bytes, net.minecraft.util.Mth.positiveCeilDiv(size, 8)));
     }
 
-    public ResourceLocation readResourceLocation() { return ResourceLocation.parse(readUtf(MAX_STRING)); }
+    public ResourceLocation readResourceLocation() { return new ResourceLocation(readUtf(MAX_STRING)); }
 
     public FriendlyByteBuf writeResourceLocation(ResourceLocation id) {
         writeUtf(id.toString());
@@ -251,7 +255,7 @@ public class FriendlyByteBuf extends ByteBuf {
 
     public FriendlyByteBuf writeEnum(Enum<?> value) { return writeVarInt(value.ordinal()); }
 
-    // ---------------------------------------------------------------- 묶음·선택 값·번호·NBT·키·벡터 (바닐라 1.21.1 과 같은 바이트·예외)
+    // ---------------------------------------------------------------- 묶음·선택 값·번호·NBT·키·벡터 (바닐라 1.20.1 과 같은 바이트·예외)
 
     public static <T> IntFunction<T> limitValue(IntFunction<T> function, int limit) {
         return i -> {
@@ -260,100 +264,136 @@ public class FriendlyByteBuf extends ByteBuf {
         };
     }
 
-    public <T, C extends Collection<T>> C readCollection(IntFunction<C> collectionFactory, StreamDecoder<? super FriendlyByteBuf, T> decoder) {
+    public <T, C extends Collection<T>> C readCollection(IntFunction<C> collectionFactory, FriendlyByteBuf.Reader<T> decoder) {
         int n = readVarInt();
         C out = collectionFactory.apply(n);
-        for (int i = 0; i < n; i++) out.add(decoder.decode(this));
+        for (int i = 0; i < n; i++) out.add(decoder.apply(this));
         return out;
     }
 
-    public <T> void writeCollection(Collection<T> collection, StreamEncoder<? super FriendlyByteBuf, T> encoder) {
+    public <T> void writeCollection(Collection<T> collection, FriendlyByteBuf.Writer<T> encoder) {
         writeVarInt(collection.size());
-        for (T v : collection) encoder.encode(this, v);
+        for (T v : collection) encoder.accept(this, v);
     }
 
-    public <T> List<T> readList(StreamDecoder<? super FriendlyByteBuf, T> decoder) {
+    public <T> List<T> readList(FriendlyByteBuf.Reader<T> decoder) {
         return readCollection(ArrayList::new, decoder);
     }
 
-    public <K, V, M extends Map<K, V>> M readMap(IntFunction<M> mapFactory, StreamDecoder<? super FriendlyByteBuf, K> keyDecoder, StreamDecoder<? super FriendlyByteBuf, V> valueDecoder) {
+    public <K, V, M extends Map<K, V>> M readMap(IntFunction<M> mapFactory, FriendlyByteBuf.Reader<K> keyDecoder, FriendlyByteBuf.Reader<V> valueDecoder) {
         int n = readVarInt();
         M out = mapFactory.apply(n);
         for (int i = 0; i < n; i++) {
-            K k = keyDecoder.decode(this);
-            V v = valueDecoder.decode(this);
+            K k = keyDecoder.apply(this);
+            V v = valueDecoder.apply(this);
             out.put(k, v);
         }
         return out;
     }
 
     /** 바닐라는 Maps.newHashMapWithExpectedSize(guava 32.1.2: n<3 이면 n+1, 아니면 ceil(n/0.75)) — HashMap.newHashMap 과 표 크기가 같다. */
-    public <K, V> Map<K, V> readMap(StreamDecoder<? super FriendlyByteBuf, K> keyDecoder, StreamDecoder<? super FriendlyByteBuf, V> valueDecoder) {
+    public <K, V> Map<K, V> readMap(FriendlyByteBuf.Reader<K> keyDecoder, FriendlyByteBuf.Reader<V> valueDecoder) {
         return readMap(HashMap::newHashMap, keyDecoder, valueDecoder);
     }
 
-    public <K, V> void writeMap(Map<K, V> map, StreamEncoder<? super FriendlyByteBuf, K> keyEncoder, StreamEncoder<? super FriendlyByteBuf, V> valueEncoder) {
+    public <K, V> void writeMap(Map<K, V> map, FriendlyByteBuf.Writer<K> keyEncoder, FriendlyByteBuf.Writer<V> valueEncoder) {
         writeVarInt(map.size());
         map.forEach((k, v) -> {
-            keyEncoder.encode(this, k);
-            valueEncoder.encode(this, v);
+            keyEncoder.accept(this, k);
+            valueEncoder.accept(this, v);
         });
     }
 
-    public <T> T readNullable(StreamDecoder<? super FriendlyByteBuf, T> decoder) { return readNullable(this, decoder); }
+    public <T> T readNullable(FriendlyByteBuf.Reader<T> reader) { return readBoolean() ? reader.apply(this) : null; }
 
-    public static <T, B extends ByteBuf> T readNullable(B buf, StreamDecoder<? super B, T> decoder) {
-        return buf.readBoolean() ? decoder.decode(buf) : null;
+    public <T> void writeNullable(T value, FriendlyByteBuf.Writer<T> writer) {
+        writeBoolean(value != null);
+        if (value != null) writer.accept(this, value);
     }
 
-    public <T> void writeNullable(T value, StreamEncoder<? super FriendlyByteBuf, T> encoder) { writeNullable(this, value, encoder); }
+    public <T> java.util.Optional<T> readOptional(FriendlyByteBuf.Reader<T> reader) {
+        return readBoolean() ? java.util.Optional.of(reader.apply(this)) : java.util.Optional.empty();
+    }
 
-    public static <T, B extends ByteBuf> void writeNullable(B buf, T value, StreamEncoder<? super B, T> encoder) {
-        if (value != null) {
-            buf.writeBoolean(true);
-            encoder.encode(buf, value);
-        } else {
-            buf.writeBoolean(false);
+    public <T> void writeOptional(java.util.Optional<T> value, FriendlyByteBuf.Writer<T> writer) {
+        writeBoolean(value.isPresent());
+        if (value.isPresent()) writer.accept(this, value.get());
+    }
+
+    /** 바닐라: 값의 번호를 쓴다(표에 없으면 IllegalArgumentException). */
+    public <T> void writeId(net.minecraft.core.IdMap<T> registry, T value) {
+        int id = registry.getId(value);
+        if (id == -1) throw new IllegalArgumentException("Can't find id for '" + value + "' in map " + registry);
+        writeVarInt(id);
+    }
+
+    public <T> T readById(net.minecraft.core.IdMap<T> registry) { return registry.byId(readVarInt()); }
+
+    /** 바닐라 1.20.1 패킷 NBT: 없으면 0 한 바이트, 있으면 빈 이름이 붙은 묶음. */
+    public FriendlyByteBuf writeNbt(CompoundTag tag) {
+        if (tag == null) {
+            writeByte(0);
+            return this;
         }
-    }
-
-    public <T> T readById(IntFunction<T> idLookup) { return idLookup.apply(readVarInt()); }
-
-    public <T> FriendlyByteBuf writeById(ToIntFunction<T> idGetter, T value) { return writeVarInt(idGetter.applyAsInt(value)); }
-
-    /** 바닐라 네트워크 NBT(타입 바이트 + 이름 없는 값). null 은 END(0). 읽기 깊이 상한 512 는 같고, 바이트 한도(quota)는 세지 않는다(NbtAccounter 참고). */
-    public FriendlyByteBuf writeNbt(Tag tag) {
-        writeNbt(source, tag);
-        return this;
-    }
-
-    public static void writeNbt(ByteBuf buf, Tag tag) {
         try {
-            NbtWire.writeAny(buf, tag == null || tag instanceof EndTag ? null : NbtBridge.toFurnace(tag));
+            NbtIo.write(tag, new io.netty.buffer.ByteBufOutputStream(this));
         } catch (Exception e) {
             throw new EncoderException(e);
         }
+        return this;
     }
 
-    public CompoundTag readNbt() { return readNbt(source); }
+    public CompoundTag readNbt() { return readNbt(new NbtAccounter(DEFAULT_NBT_QUOTA)); }
 
-    public static CompoundTag readNbt(ByteBuf buf) {
-        Tag tag = readNbt(buf, NbtAccounter.create(DEFAULT_NBT_QUOTA));
-        if (tag != null && !(tag instanceof CompoundTag)) throw new DecoderException("Not a compound tag: " + tag);
-        return (CompoundTag) tag;
-    }
-
-    /** END 면 null. 바닐라처럼 IOException 은 EncoderException 으로 싼다. */
-    public static Tag readNbt(ByteBuf buf, NbtAccounter accounter) {
+    /** 0 이면 null. 바닐라처럼 IOException 은 EncoderException 으로 싼다. */
+    public CompoundTag readNbt(NbtAccounter accounter) {
+        int at = readerIndex();
+        if (readByte() == 0) return null;
+        readerIndex(at);
         try {
-            Object v = NbtWire.readAny(buf);
-            return v == null ? null : NbtBridge.fromFurnace(v);
+            return NbtIo.read(new io.netty.buffer.ByteBufInputStream(this), accounter);
         } catch (IOException e) {
             throw new EncoderException(e);
         }
     }
 
-    public Tag readNbt(NbtAccounter accounter) { return readNbt(source, accounter); }
+    // ---------------------------------------------------------------- 글·아이템
+
+    /** 바닐라 MAX_COMPONENT_STRING_LENGTH. */
+    public static final int MAX_COMPONENT_STRING_LENGTH = 262144;
+
+    /** Paper: 채널이 정한 번역 언어(보낼 때만 쓴다). */
+    public java.util.Locale adventure$locale;
+
+    public Component readComponent() {
+        Component c = Component.Serializer.fromJson(readUtf(MAX_COMPONENT_STRING_LENGTH));
+        if (c == null) throw new DecoderException("Received unexpected null component");
+        return c;
+    }
+
+    public FriendlyByteBuf writeComponent(Component text) { return writeUtf(Component.Serializer.toJson(text), MAX_COMPONENT_STRING_LENGTH); }
+
+    /** 아이템 하나(번호·개수·NBT). 바이트는 서버의 같은 코덱이 만든다. */
+    public FriendlyByteBuf writeItem(net.minecraft.world.item.ItemStack stack) {
+        writeBytes(org.domi.furnace.compat.nms.NmsChunks.bridge().itemStackWireBytes(stack.furnaceValue()));
+        return this;
+    }
+
+    public net.minecraft.world.item.ItemStack readItem() {
+        var w = org.domi.furnace.compat.nms.NmsChunks.bridge().readItemStackWire(nioBuffer(readerIndex(), readableBytes()));
+        skipBytes(w.length());
+        return w.stack().isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : net.minecraft.world.item.ItemStack.fromFurnace(w.stack(), w.stack().amount());
+    }
+
+    public net.minecraft.core.GlobalPos readGlobalPos() {
+        ResourceKey<net.minecraft.world.level.Level> dimension = readResourceKey(net.minecraft.core.registries.Registries.DIMENSION);
+        return net.minecraft.core.GlobalPos.of(dimension, readBlockPos());
+    }
+
+    public void writeGlobalPos(net.minecraft.core.GlobalPos pos) {
+        writeResourceKey(pos.dimension());
+        writeBlockPos(pos.pos());
+    }
 
     public <T> ResourceKey<T> readResourceKey(ResourceKey<? extends Registry<T>> registryKey) {
         return ResourceKey.create(registryKey, readResourceLocation());
@@ -382,29 +422,33 @@ public class FriendlyByteBuf extends ByteBuf {
         writeBoolean(hit.isInside());
     }
 
-    public Vector3f readVector3f() { return readVector3f(this); }
+    public Vector3f readVector3f() { return new Vector3f(readFloat(), readFloat(), readFloat()); }
 
-    public static Vector3f readVector3f(ByteBuf buf) { return new Vector3f(buf.readFloat(), buf.readFloat(), buf.readFloat()); }
-
-    public void writeVector3f(Vector3f v) { writeVector3f(this, v); }
-
-    public static void writeVector3f(ByteBuf buf, Vector3f v) {
-        buf.writeFloat(v.x());
-        buf.writeFloat(v.y());
-        buf.writeFloat(v.z());
+    public void writeVector3f(Vector3f v) {
+        writeFloat(v.x());
+        writeFloat(v.y());
+        writeFloat(v.z());
     }
 
-    public Quaternionf readQuaternion() { return readQuaternion(this); }
+    public Quaternionf readQuaternion() { return new Quaternionf(readFloat(), readFloat(), readFloat(), readFloat()); }
 
-    public static Quaternionf readQuaternion(ByteBuf buf) { return new Quaternionf(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()); }
+    public void writeQuaternion(Quaternionf q) {
+        writeFloat(q.x);
+        writeFloat(q.y);
+        writeFloat(q.z);
+        writeFloat(q.w);
+    }
 
-    public void writeQuaternion(Quaternionf q) { writeQuaternion(this, q); }
+    /** 바닐라: 값 하나를 읽는 함수. */
+    @FunctionalInterface
+    public interface Reader<T> extends java.util.function.Function<FriendlyByteBuf, T> {
+        default Reader<java.util.Optional<T>> asOptional() { return buf -> buf.readOptional(this); }
+    }
 
-    public static void writeQuaternion(ByteBuf buf, Quaternionf q) {
-        buf.writeFloat(q.x);
-        buf.writeFloat(q.y);
-        buf.writeFloat(q.z);
-        buf.writeFloat(q.w);
+    /** 바닐라: 값 하나를 쓰는 함수. */
+    @FunctionalInterface
+    public interface Writer<T> extends java.util.function.BiConsumer<FriendlyByteBuf, T> {
+        default Writer<java.util.Optional<T>> asOptional() { return (buf, value) -> buf.writeOptional(value, this); }
     }
 
     // ---------------------------------------------------------------- 위임 (tools/compat/gen-friendly-bytebuf.py)
@@ -415,20 +459,20 @@ public class FriendlyByteBuf extends ByteBuf {
 
 
     @Override public int capacity() { return source.capacity(); }
-    @Override public FriendlyByteBuf capacity(int p0) { source.capacity(p0); return this; }
+    @Override public ByteBuf capacity(int p0) { source.capacity(p0); return this; }
     @Override public int maxCapacity() { return source.maxCapacity(); }
     @Override public io.netty.buffer.ByteBufAllocator alloc() { return source.alloc(); }
     @Override public java.nio.ByteOrder order() { return source.order(); }
-    @Override public io.netty.buffer.ByteBuf order(java.nio.ByteOrder p0) { return source.order(p0); }
-    @Override public io.netty.buffer.ByteBuf unwrap() { return source.unwrap(); }
+    @Override public ByteBuf order(java.nio.ByteOrder p0) { return source.order(p0); }
+    @Override public ByteBuf unwrap() { return source.unwrap(); }
     @Override public boolean isDirect() { return source.isDirect(); }
     @Override public boolean isReadOnly() { return source.isReadOnly(); }
-    @Override public io.netty.buffer.ByteBuf asReadOnly() { return source.asReadOnly(); }
+    @Override public ByteBuf asReadOnly() { return source.asReadOnly(); }
     @Override public int readerIndex() { return source.readerIndex(); }
-    @Override public FriendlyByteBuf readerIndex(int p0) { source.readerIndex(p0); return this; }
+    @Override public ByteBuf readerIndex(int p0) { source.readerIndex(p0); return this; }
     @Override public int writerIndex() { return source.writerIndex(); }
-    @Override public FriendlyByteBuf writerIndex(int p0) { source.writerIndex(p0); return this; }
-    @Override public FriendlyByteBuf setIndex(int p0, int p1) { source.setIndex(p0, p1); return this; }
+    @Override public ByteBuf writerIndex(int p0) { source.writerIndex(p0); return this; }
+    @Override public ByteBuf setIndex(int p0, int p1) { source.setIndex(p0, p1); return this; }
     @Override public int readableBytes() { return source.readableBytes(); }
     @Override public int writableBytes() { return source.writableBytes(); }
     @Override public int maxWritableBytes() { return source.maxWritableBytes(); }
@@ -436,14 +480,14 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public boolean isReadable(int p0) { return source.isReadable(p0); }
     @Override public boolean isWritable() { return source.isWritable(); }
     @Override public boolean isWritable(int p0) { return source.isWritable(p0); }
-    @Override public FriendlyByteBuf clear() { source.clear(); return this; }
-    @Override public FriendlyByteBuf markReaderIndex() { source.markReaderIndex(); return this; }
-    @Override public FriendlyByteBuf resetReaderIndex() { source.resetReaderIndex(); return this; }
-    @Override public FriendlyByteBuf markWriterIndex() { source.markWriterIndex(); return this; }
-    @Override public FriendlyByteBuf resetWriterIndex() { source.resetWriterIndex(); return this; }
-    @Override public FriendlyByteBuf discardReadBytes() { source.discardReadBytes(); return this; }
-    @Override public FriendlyByteBuf discardSomeReadBytes() { source.discardSomeReadBytes(); return this; }
-    @Override public FriendlyByteBuf ensureWritable(int p0) { source.ensureWritable(p0); return this; }
+    @Override public ByteBuf clear() { source.clear(); return this; }
+    @Override public ByteBuf markReaderIndex() { source.markReaderIndex(); return this; }
+    @Override public ByteBuf resetReaderIndex() { source.resetReaderIndex(); return this; }
+    @Override public ByteBuf markWriterIndex() { source.markWriterIndex(); return this; }
+    @Override public ByteBuf resetWriterIndex() { source.resetWriterIndex(); return this; }
+    @Override public ByteBuf discardReadBytes() { source.discardReadBytes(); return this; }
+    @Override public ByteBuf discardSomeReadBytes() { source.discardSomeReadBytes(); return this; }
+    @Override public ByteBuf ensureWritable(int p0) { source.ensureWritable(p0); return this; }
     @Override public int ensureWritable(int p0, boolean p1) { return source.ensureWritable(p0, p1); }
     @Override public boolean getBoolean(int p0) { return source.getBoolean(p0); }
     @Override public byte getByte(int p0) { return source.getByte(p0); }
@@ -465,39 +509,39 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public char getChar(int p0) { return source.getChar(p0); }
     @Override public float getFloat(int p0) { return source.getFloat(p0); }
     @Override public double getDouble(int p0) { return source.getDouble(p0); }
-    @Override public FriendlyByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1) { source.getBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.getBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, byte[] p1) { source.getBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, byte[] p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, java.nio.ByteBuffer p1) { source.getBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, java.io.OutputStream p1, int p2) throws java.io.IOException { source.getBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1) { source.getBytes(p0, p1); return this; }
+    @Override public ByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.getBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf getBytes(int p0, byte[] p1) { source.getBytes(p0, p1); return this; }
+    @Override public ByteBuf getBytes(int p0, byte[] p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf getBytes(int p0, java.nio.ByteBuffer p1) { source.getBytes(p0, p1); return this; }
+    @Override public ByteBuf getBytes(int p0, java.io.OutputStream p1, int p2) throws java.io.IOException { source.getBytes(p0, p1, p2); return this; }
     @Override public int getBytes(int p0, java.nio.channels.GatheringByteChannel p1, int p2) throws java.io.IOException { return source.getBytes(p0, p1, p2); }
     @Override public int getBytes(int p0, java.nio.channels.FileChannel p1, long p2, int p3) throws java.io.IOException { return source.getBytes(p0, p1, p2, p3); }
     @Override public java.lang.CharSequence getCharSequence(int p0, int p1, java.nio.charset.Charset p2) { return source.getCharSequence(p0, p1, p2); }
-    @Override public FriendlyByteBuf setBoolean(int p0, boolean p1) { source.setBoolean(p0, p1); return this; }
-    @Override public FriendlyByteBuf setByte(int p0, int p1) { source.setByte(p0, p1); return this; }
-    @Override public FriendlyByteBuf setShort(int p0, int p1) { source.setShort(p0, p1); return this; }
-    @Override public FriendlyByteBuf setShortLE(int p0, int p1) { source.setShortLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setMedium(int p0, int p1) { source.setMedium(p0, p1); return this; }
-    @Override public FriendlyByteBuf setMediumLE(int p0, int p1) { source.setMediumLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setInt(int p0, int p1) { source.setInt(p0, p1); return this; }
-    @Override public FriendlyByteBuf setIntLE(int p0, int p1) { source.setIntLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setLong(int p0, long p1) { source.setLong(p0, p1); return this; }
-    @Override public FriendlyByteBuf setLongLE(int p0, long p1) { source.setLongLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setChar(int p0, int p1) { source.setChar(p0, p1); return this; }
-    @Override public FriendlyByteBuf setFloat(int p0, float p1) { source.setFloat(p0, p1); return this; }
-    @Override public FriendlyByteBuf setDouble(int p0, double p1) { source.setDouble(p0, p1); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1) { source.setBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.setBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, byte[] p1) { source.setBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, byte[] p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, java.nio.ByteBuffer p1) { source.setBytes(p0, p1); return this; }
+    @Override public ByteBuf setBoolean(int p0, boolean p1) { source.setBoolean(p0, p1); return this; }
+    @Override public ByteBuf setByte(int p0, int p1) { source.setByte(p0, p1); return this; }
+    @Override public ByteBuf setShort(int p0, int p1) { source.setShort(p0, p1); return this; }
+    @Override public ByteBuf setShortLE(int p0, int p1) { source.setShortLE(p0, p1); return this; }
+    @Override public ByteBuf setMedium(int p0, int p1) { source.setMedium(p0, p1); return this; }
+    @Override public ByteBuf setMediumLE(int p0, int p1) { source.setMediumLE(p0, p1); return this; }
+    @Override public ByteBuf setInt(int p0, int p1) { source.setInt(p0, p1); return this; }
+    @Override public ByteBuf setIntLE(int p0, int p1) { source.setIntLE(p0, p1); return this; }
+    @Override public ByteBuf setLong(int p0, long p1) { source.setLong(p0, p1); return this; }
+    @Override public ByteBuf setLongLE(int p0, long p1) { source.setLongLE(p0, p1); return this; }
+    @Override public ByteBuf setChar(int p0, int p1) { source.setChar(p0, p1); return this; }
+    @Override public ByteBuf setFloat(int p0, float p1) { source.setFloat(p0, p1); return this; }
+    @Override public ByteBuf setDouble(int p0, double p1) { source.setDouble(p0, p1); return this; }
+    @Override public ByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1) { source.setBytes(p0, p1); return this; }
+    @Override public ByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.setBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf setBytes(int p0, byte[] p1) { source.setBytes(p0, p1); return this; }
+    @Override public ByteBuf setBytes(int p0, byte[] p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf setBytes(int p0, java.nio.ByteBuffer p1) { source.setBytes(p0, p1); return this; }
     @Override public int setBytes(int p0, java.io.InputStream p1, int p2) throws java.io.IOException { return source.setBytes(p0, p1, p2); }
     @Override public int setBytes(int p0, java.nio.channels.ScatteringByteChannel p1, int p2) throws java.io.IOException { return source.setBytes(p0, p1, p2); }
     @Override public int setBytes(int p0, java.nio.channels.FileChannel p1, long p2, int p3) throws java.io.IOException { return source.setBytes(p0, p1, p2, p3); }
-    @Override public FriendlyByteBuf setZero(int p0, int p1) { source.setZero(p0, p1); return this; }
+    @Override public ByteBuf setZero(int p0, int p1) { source.setZero(p0, p1); return this; }
     @Override public int setCharSequence(int p0, java.lang.CharSequence p1, java.nio.charset.Charset p2) { return source.setCharSequence(p0, p1, p2); }
     @Override public boolean readBoolean() { return source.readBoolean(); }
     @Override public byte readByte() { return source.readByte(); }
@@ -519,43 +563,43 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public char readChar() { return source.readChar(); }
     @Override public float readFloat() { return source.readFloat(); }
     @Override public double readDouble() { return source.readDouble(); }
-    @Override public io.netty.buffer.ByteBuf readBytes(int p0) { return source.readBytes(p0); }
-    @Override public io.netty.buffer.ByteBuf readSlice(int p0) { return source.readSlice(p0); }
-    @Override public io.netty.buffer.ByteBuf readRetainedSlice(int p0) { return source.readRetainedSlice(p0); }
-    @Override public FriendlyByteBuf readBytes(io.netty.buffer.ByteBuf p0) { source.readBytes(p0); return this; }
-    @Override public FriendlyByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1) { source.readBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf readBytes(byte[] p0) { source.readBytes(p0); return this; }
-    @Override public FriendlyByteBuf readBytes(byte[] p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf readBytes(java.nio.ByteBuffer p0) { source.readBytes(p0); return this; }
-    @Override public FriendlyByteBuf readBytes(java.io.OutputStream p0, int p1) throws java.io.IOException { source.readBytes(p0, p1); return this; }
+    @Override public ByteBuf readBytes(int p0) { return source.readBytes(p0); }
+    @Override public ByteBuf readSlice(int p0) { return source.readSlice(p0); }
+    @Override public ByteBuf readRetainedSlice(int p0) { return source.readRetainedSlice(p0); }
+    @Override public ByteBuf readBytes(io.netty.buffer.ByteBuf p0) { source.readBytes(p0); return this; }
+    @Override public ByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1) { source.readBytes(p0, p1); return this; }
+    @Override public ByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf readBytes(byte[] p0) { source.readBytes(p0); return this; }
+    @Override public ByteBuf readBytes(byte[] p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf readBytes(java.nio.ByteBuffer p0) { source.readBytes(p0); return this; }
+    @Override public ByteBuf readBytes(java.io.OutputStream p0, int p1) throws java.io.IOException { source.readBytes(p0, p1); return this; }
     @Override public int readBytes(java.nio.channels.GatheringByteChannel p0, int p1) throws java.io.IOException { return source.readBytes(p0, p1); }
     @Override public java.lang.CharSequence readCharSequence(int p0, java.nio.charset.Charset p1) { return source.readCharSequence(p0, p1); }
     @Override public int readBytes(java.nio.channels.FileChannel p0, long p1, int p2) throws java.io.IOException { return source.readBytes(p0, p1, p2); }
-    @Override public FriendlyByteBuf skipBytes(int p0) { source.skipBytes(p0); return this; }
-    @Override public FriendlyByteBuf writeBoolean(boolean p0) { source.writeBoolean(p0); return this; }
-    @Override public FriendlyByteBuf writeByte(int p0) { source.writeByte(p0); return this; }
-    @Override public FriendlyByteBuf writeShort(int p0) { source.writeShort(p0); return this; }
-    @Override public FriendlyByteBuf writeShortLE(int p0) { source.writeShortLE(p0); return this; }
-    @Override public FriendlyByteBuf writeMedium(int p0) { source.writeMedium(p0); return this; }
-    @Override public FriendlyByteBuf writeMediumLE(int p0) { source.writeMediumLE(p0); return this; }
-    @Override public FriendlyByteBuf writeInt(int p0) { source.writeInt(p0); return this; }
-    @Override public FriendlyByteBuf writeIntLE(int p0) { source.writeIntLE(p0); return this; }
-    @Override public FriendlyByteBuf writeLong(long p0) { source.writeLong(p0); return this; }
-    @Override public FriendlyByteBuf writeLongLE(long p0) { source.writeLongLE(p0); return this; }
-    @Override public FriendlyByteBuf writeChar(int p0) { source.writeChar(p0); return this; }
-    @Override public FriendlyByteBuf writeFloat(float p0) { source.writeFloat(p0); return this; }
-    @Override public FriendlyByteBuf writeDouble(double p0) { source.writeDouble(p0); return this; }
-    @Override public FriendlyByteBuf writeBytes(io.netty.buffer.ByteBuf p0) { source.writeBytes(p0); return this; }
-    @Override public FriendlyByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1) { source.writeBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf writeBytes(byte[] p0) { source.writeBytes(p0); return this; }
-    @Override public FriendlyByteBuf writeBytes(byte[] p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf writeBytes(java.nio.ByteBuffer p0) { source.writeBytes(p0); return this; }
+    @Override public ByteBuf skipBytes(int p0) { source.skipBytes(p0); return this; }
+    @Override public ByteBuf writeBoolean(boolean p0) { source.writeBoolean(p0); return this; }
+    @Override public ByteBuf writeByte(int p0) { source.writeByte(p0); return this; }
+    @Override public ByteBuf writeShort(int p0) { source.writeShort(p0); return this; }
+    @Override public ByteBuf writeShortLE(int p0) { source.writeShortLE(p0); return this; }
+    @Override public ByteBuf writeMedium(int p0) { source.writeMedium(p0); return this; }
+    @Override public ByteBuf writeMediumLE(int p0) { source.writeMediumLE(p0); return this; }
+    @Override public ByteBuf writeInt(int p0) { source.writeInt(p0); return this; }
+    @Override public ByteBuf writeIntLE(int p0) { source.writeIntLE(p0); return this; }
+    @Override public ByteBuf writeLong(long p0) { source.writeLong(p0); return this; }
+    @Override public ByteBuf writeLongLE(long p0) { source.writeLongLE(p0); return this; }
+    @Override public ByteBuf writeChar(int p0) { source.writeChar(p0); return this; }
+    @Override public ByteBuf writeFloat(float p0) { source.writeFloat(p0); return this; }
+    @Override public ByteBuf writeDouble(double p0) { source.writeDouble(p0); return this; }
+    @Override public ByteBuf writeBytes(io.netty.buffer.ByteBuf p0) { source.writeBytes(p0); return this; }
+    @Override public ByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1) { source.writeBytes(p0, p1); return this; }
+    @Override public ByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf writeBytes(byte[] p0) { source.writeBytes(p0); return this; }
+    @Override public ByteBuf writeBytes(byte[] p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf writeBytes(java.nio.ByteBuffer p0) { source.writeBytes(p0); return this; }
     @Override public int writeBytes(java.io.InputStream p0, int p1) throws java.io.IOException { return source.writeBytes(p0, p1); }
     @Override public int writeBytes(java.nio.channels.ScatteringByteChannel p0, int p1) throws java.io.IOException { return source.writeBytes(p0, p1); }
     @Override public int writeBytes(java.nio.channels.FileChannel p0, long p1, int p2) throws java.io.IOException { return source.writeBytes(p0, p1, p2); }
-    @Override public FriendlyByteBuf writeZero(int p0) { source.writeZero(p0); return this; }
+    @Override public ByteBuf writeZero(int p0) { source.writeZero(p0); return this; }
     @Override public int writeCharSequence(java.lang.CharSequence p0, java.nio.charset.Charset p1) { return source.writeCharSequence(p0, p1); }
     @Override public int indexOf(int p0, int p1, byte p2) { return source.indexOf(p0, p1, p2); }
     @Override public int bytesBefore(byte p0) { return source.bytesBefore(p0); }
@@ -565,14 +609,14 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public int forEachByte(int p0, int p1, io.netty.util.ByteProcessor p2) { return source.forEachByte(p0, p1, p2); }
     @Override public int forEachByteDesc(io.netty.util.ByteProcessor p0) { return source.forEachByteDesc(p0); }
     @Override public int forEachByteDesc(int p0, int p1, io.netty.util.ByteProcessor p2) { return source.forEachByteDesc(p0, p1, p2); }
-    @Override public io.netty.buffer.ByteBuf copy() { return source.copy(); }
-    @Override public io.netty.buffer.ByteBuf copy(int p0, int p1) { return source.copy(p0, p1); }
-    @Override public io.netty.buffer.ByteBuf slice() { return source.slice(); }
-    @Override public io.netty.buffer.ByteBuf retainedSlice() { return source.retainedSlice(); }
-    @Override public io.netty.buffer.ByteBuf slice(int p0, int p1) { return source.slice(p0, p1); }
-    @Override public io.netty.buffer.ByteBuf retainedSlice(int p0, int p1) { return source.retainedSlice(p0, p1); }
-    @Override public io.netty.buffer.ByteBuf duplicate() { return source.duplicate(); }
-    @Override public io.netty.buffer.ByteBuf retainedDuplicate() { return source.retainedDuplicate(); }
+    @Override public ByteBuf copy() { return source.copy(); }
+    @Override public ByteBuf copy(int p0, int p1) { return source.copy(p0, p1); }
+    @Override public ByteBuf slice() { return source.slice(); }
+    @Override public ByteBuf retainedSlice() { return source.retainedSlice(); }
+    @Override public ByteBuf slice(int p0, int p1) { return source.slice(p0, p1); }
+    @Override public ByteBuf retainedSlice(int p0, int p1) { return source.retainedSlice(p0, p1); }
+    @Override public ByteBuf duplicate() { return source.duplicate(); }
+    @Override public ByteBuf retainedDuplicate() { return source.retainedDuplicate(); }
     @Override public int nioBufferCount() { return source.nioBufferCount(); }
     @Override public java.nio.ByteBuffer nioBuffer() { return source.nioBuffer(); }
     @Override public java.nio.ByteBuffer nioBuffer(int p0, int p1) { return source.nioBuffer(p0, p1); }
@@ -590,9 +634,9 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public boolean equals(java.lang.Object p0) { return source.equals(p0); }
     @Override public int compareTo(io.netty.buffer.ByteBuf p0) { return source.compareTo(p0); }
     @Override public java.lang.String toString() { return source.toString(); }
-    @Override public FriendlyByteBuf retain(int p0) { source.retain(p0); return this; }
-    @Override public FriendlyByteBuf retain() { source.retain(); return this; }
-    @Override public FriendlyByteBuf touch() { source.touch(); return this; }
-    @Override public FriendlyByteBuf touch(java.lang.Object p0) { source.touch(p0); return this; }
+    @Override public ByteBuf retain(int p0) { source.retain(p0); return this; }
+    @Override public ByteBuf retain() { source.retain(); return this; }
+    @Override public ByteBuf touch() { source.touch(); return this; }
+    @Override public ByteBuf touch(java.lang.Object p0) { source.touch(p0); return this; }
 
 }

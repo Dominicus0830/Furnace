@@ -1,6 +1,7 @@
 // 플레이어 위에 태우기(바닐라 passenger.startRiding(player, true)): 자리·set_passengers·이동·region 넘기기·텔레포트 거절·죽음·퇴장·이벤트. 실제 연결로 본다.
 package org.domi.furnace.test;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -25,8 +26,8 @@ import org.junit.jupiter.api.Test;
 
 class PlayerPassengersTest {
 
-    /** 선 플레이어 키 1.8 − 플레이어의 탈것 부착점 0.6. */
-    private static final double PLAYER_ON_PLAYER = 1.8 - 0.6;
+    /** 바닐라 1.20.1: 선 플레이어의 앉는 높이(키 1.8 × 0.75) + 플레이어가 앉을 때 내려가는 값 −0.35. */
+    private static final double PLAYER_ON_PLAYER = 1.8 * 0.75 - 0.35;
 
     private FurnaceTestServer server;
     private TestPlayer base;
@@ -102,7 +103,7 @@ class PlayerPassengersTest {
         viewer.sync();
         assertEquals(List.of(pig.uuid()), base.player().passengers().stream().map(Entity::uniqueId).toList());
         assertSame(b, pig.vehicle());
-        assertOn(base, 1.8 - pig.vehicleAttachmentPoint(b).y(), pig.x(), pig.y(), pig.z());
+        assertOn(base, 1.8 * 0.75 + pig.getMyRidingOffset(), pig.x(), pig.y(), pig.z());
         assertTrue(sees(base, b.entityId(), pig.id()), "본인도 받는다");
         assertTrue(sees(viewer, b.entityId(), pig.id()));
 
@@ -113,7 +114,7 @@ class PlayerPassengersTest {
         base.moveTo(b.x() + 0.3, b.y(), b.z(), true);
         server.tick(1);
         assertEquals(before + 1, pig.tickCount, "틱마다 한 번만 돈다");
-        assertOn(base, 1.8 - pig.vehicleAttachmentPoint(b).y(), pig.x(), pig.y(), pig.z());
+        assertOn(base, 1.8 * 0.75 + pig.getMyRidingOffset(), pig.x(), pig.y(), pig.z());
 
         assertTrue(check(base, r -> base.player().removePassenger(h)));
         assertFalse(check(base, r -> base.player().removePassenger(h)));
@@ -140,7 +141,7 @@ class PlayerPassengersTest {
         assertEquals(base.uuid(), mid.player().vehicle().orElseThrow().uniqueId());
 
         // 가운데가 웅크리면(player_input) 내리고, 그 위 사람은 그대로 탄 채다
-        mid.sendPacket(0x26, b -> { b.writeFloat(0); b.writeFloat(0); b.writeByte(2); });
+        mid.sendPacket(PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT, b -> { b.writeFloat(0); b.writeFloat(0); b.writeByte(2); });
         server.tick(2);
         mid.sync();
         assertNull(m.vehicle());

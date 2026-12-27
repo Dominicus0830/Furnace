@@ -1,0 +1,18 @@
+# 결과 동일 금 파일 — scene-farm. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+farm tick 0 blocks 83f78485488f8c3d
+farm tick 0 entities 7291ffd9265d9858
+farm tick 0 random fce8a231ebbc9a6e
+farm tick 0 count 22 wheat=60
+farm tick 100 blocks 8d4eea4f42706065
+farm tick 100 entities f282c7742eff615e
+farm tick 100 random 849f0973ee820cc6
+farm tick 100 count 22 wheat=60
+farm tick 200 blocks 044a51c185d30ba9
+farm tick 200 entities 4fff55d1d1d7c1b3
+farm tick 200 random ddac62a56fd6b199
+farm tick 200 count 22 wheat=60
+farm tick 300 blocks 23631d3a0093a65f
+farm tick 300 entities b95e368346ed8614
+farm tick 300 random ffca72659add3fff
+farm tick 300 count 22 wheat=60
+TOTAL 783174d7ed05bd42 lines=16

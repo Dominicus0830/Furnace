@@ -127,6 +127,8 @@ public final class InternalsImpl implements Internals {
 
     @Override public long nextTickNanos() { return host.core().nextTickNanos(); }
 
+    @Override public void tickProgress(long nanos) { host.core().tickProgress(nanos); }
+
     @Override
     public ServerGlobals serverGlobals() {
         var core = host.core();
@@ -140,7 +142,7 @@ public final class InternalsImpl implements Internals {
         var p = core.settings().get();
         ResourcePack pack = java.util.Optional.ofNullable(core.serverResourcePack()).map(i -> new ResourcePack(i.url(), i.hash(), i.isRequired(), i.prompt())).orElse(null);
         return new ServerSettings(core.port(), p.serverIp, p.levelType, p.maxWorldSize, p.allowNether, core.allowFlight(), p.hardcore,
-                core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, p.acceptsTransfers,
+                core.enforceWhitelist(), p.playerIdleTimeout.get(), p.spawnProtection, p.logIps, p.enforceSecureProfile, false,
                 p.hideOnlinePlayers, p.maxChainedNeighborUpdates, pack, java.util.List.copyOf(p.initialEnabledPacks),
                 java.util.List.copyOf(p.initialDisabledPacks), core.defaultGameMode().key(), host.pluginsImpl().directory());
     }
@@ -179,7 +181,7 @@ public final class InternalsImpl implements Internals {
     public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) {
         Player online = host.core().playerByName(name);   // 로그인 때 캐시에 넣은 그 프로필(속성 포함)
         if (online != null) return java.util.Optional.of(PluginHost.profileData(org.domi.furnace.server.ServerCore.profileOf(online)));
-        return host.core().profileCache().get(name, true).map(PluginHost::profileData);
+        return host.core().profileCache().get(name).map(PluginHost::profileData);
     }
 
     @Override
@@ -206,8 +208,8 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) {
-        return host.core().sessionService().fetchProfile(id, signed).join().map(PluginHost::profileData).orElse(null);
+    public org.domi.furnace.api.entity.ProfileData sessionFillProfile(org.domi.furnace.api.entity.ProfileData known, boolean signed) {
+        return host.core().profileEvents().fill(ProfileEvents.profile(known), p -> host.core().sessionService().fetchProfile(p.id(), signed)).join().map(PluginHost::profileData).orElse(null);
     }
 
     @Override
@@ -822,12 +824,12 @@ public final class InternalsImpl implements Internals {
         java.util.Objects.requireNonNull(where, "where");
         var core = host.core();
         if (rid == null || core.functions().library().function(rid).isEmpty()) return false;
-        var serverArgs = args == null ? null : ApiNbt.toServer(args);
+        if (args != null) throw new UnsupportedOperationException("function macros are not available in " + org.domi.furnace.api.GameVersion.MINECRAFT);
         Runnable run = () -> core.functions().library().function(rid).ifPresent(f -> {
             var src = VanillaArgs.source(host, where);
             if (permission >= 0 && permission != src.permissionLevel()) src = src.withPermission(permission);
             if (silent) src = src.withSilent();
-            core.functions().execute(f, serverArgs, src);
+            core.functions().execute(f, src);
         });
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
             run.run();
@@ -882,20 +884,19 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public void performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+    public int performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
         String cmd = stripSlash(line);
         java.util.Objects.requireNonNull(where, "where");
         var core = host.core();
-        Runnable run = () -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd);
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
-            run.run();
-            return;
+            return core.commands().performForResult(commandSource(where, permission, silent), cmd);
         }
         try {
-            core.scheduler().global().execute(run);
+            core.scheduler().global().execute(() -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd));
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 종료 중: 명령을 버린다(서버 Commands 와 같다)
         }
+        return 0;
     }
 
     @Override
@@ -990,7 +991,6 @@ public final class InternalsImpl implements Internals {
                     case HANDSHAKE -> Stage.HANDSHAKE;
                     case STATUS -> Stage.STATUS;
                     case LOGIN -> Stage.LOGIN;
-                    case CONFIGURATION -> Stage.CONFIGURATION;
                     case PLAY -> Stage.PLAY;
                 };
             }
@@ -1046,7 +1046,7 @@ public final class InternalsImpl implements Internals {
             default -> null;
         };
         return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
-                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+                java.util.List.of(), known);   // 1.20.1 에는 겹침 폴더가 없다
     }
 
     @Override

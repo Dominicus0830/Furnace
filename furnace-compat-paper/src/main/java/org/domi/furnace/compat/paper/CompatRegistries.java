@@ -29,12 +29,6 @@ public final class CompatRegistries {
     /** 고정 값 목록의 레지스트리(키 순서 = 주어진 순서). 플러그인에게는 Paper 와 같은 CraftRegistry 로. */
     public static <T extends Keyed> Registry<T> fixed(Class<T> type, Iterable<T> values) { return craft(new Fixed<>(type, values)); }
 
-    /** 고정 값 목록의 레지스트리 — Paper 1.21.1 에서 부트스트랩 때 고칠 수 있는 것(마법부여)은 WritableCraftRegistry. */
-    public static <T extends Keyed> Registry<T> fixedWritable(Class<T> type, Iterable<T> values) { return CraftAccess.newWritableRegistry(new Fixed<>(type, values)); }
-
-    /** 몸을 Paper 의 WritableCraftRegistry 로 감싼다(부트스트랩 때 플러그인이 더할 수 있는 게임 이벤트). */
-    public static <T extends Keyed> Registry<T> writable(Registry<T> body) { return CraftAccess.newWritableRegistry(body); }
-
     /** 서버 레지스트리에서 오는 Bukkit 레지스트리의 몸을 Paper 와 같은 CraftRegistry 로 감싼다(T-264 P2d). */
     public static <T extends Keyed> Registry<T> craft(Registry<T> body) { return CraftAccess.newRegistry(body); }
 
@@ -45,26 +39,20 @@ public final class CompatRegistries {
         Registry<?> r;
         if (type == Art.class) r = Registry.ART;
         else if (type == Attribute.class) r = Registry.ATTRIBUTE;
-        else if (type == org.bukkit.block.banner.PatternType.class) r = Registry.BANNER_PATTERN;
         else if (type == Biome.class) r = Registry.BIOME;
         else if (type == Enchantment.class) r = Registry.ENCHANTMENT;
         else if (type == EntityType.class) r = Registry.ENTITY_TYPE;
         else if (type == Material.class) r = Registry.MATERIAL;
-        else if (type == PotionEffectType.class) r = Registry.EFFECT;
-        else if (type == Particle.class) r = Registry.PARTICLE_TYPE;
-        else if (type == PotionType.class) r = Registry.POTION;
+        else if (type == PotionEffectType.class) r = Registry.POTION_EFFECT_TYPE;
         else if (type == Sound.class) r = Registry.SOUNDS;
         else if (type == org.bukkit.inventory.meta.trim.TrimMaterial.class) r = Registry.TRIM_MATERIAL;
         else if (type == org.bukkit.inventory.meta.trim.TrimPattern.class) r = Registry.TRIM_PATTERN;
-        else if (type == org.bukkit.entity.Cat.Type.class) r = Registry.CAT_VARIANT;
         else if (type == org.bukkit.entity.Villager.Profession.class) r = Registry.VILLAGER_PROFESSION;
         else if (type == org.bukkit.entity.Villager.Type.class) r = Registry.VILLAGER_TYPE;
-        else if (type == org.bukkit.entity.Wolf.Variant.class) r = Registry.WOLF_VARIANT;
         else if (type == org.bukkit.GameEvent.class) r = Registry.GAME_EVENT;
         else if (type == org.bukkit.generator.structure.Structure.class) r = Registry.STRUCTURE;
         else if (type == org.bukkit.generator.structure.StructureType.class) r = Registry.STRUCTURE_TYPE;
-        else if (type == org.bukkit.inventory.ItemType.class) r = Registry.ITEM;
-        else if (type == org.bukkit.block.BlockType.class) r = Registry.BLOCK;
+        else if (type == io.papermc.paper.world.structure.ConfiguredStructure.class) r = new io.papermc.paper.world.structure.PaperConfiguredStructure.LegacyRegistry(Registry.STRUCTURE);
         else r = null;
         return (Registry<T>) r;
     }

@@ -82,28 +82,24 @@ public final class ShimStructureProbe {
             var found = w.locateNearestStructure(new Location(w, 0, 64, 0), org.bukkit.generator.structure.Structure.BURIED_TREASURE, 100, false);
             if (found == null) { out.add("no buried treasure found"); return out; }
             int cx = found.getLocation().getBlockX() >> 4, cz = found.getLocation().getBlockZ() >> 4;
-            w.getChunkAt(cx, cz);   // 불러 온다(시작점·참조까지 만든 FULL 청크)
-            // 기대값: Bukkit World#getStructures(서버 시작점의 관측 사본 — BukkitWorldStructuresTest 가 Paper 와 견준 값)
-            var structuresHere = w.getStructures(cx, cz);
+            w.setChunkForceLoaded(cx, cz, true);   // 견주는 동안 내려가지 않게
+            for (long end = System.nanoTime() + 90_000_000_000L; !w.isChunkLoaded(cx, cz) && System.nanoTime() < end; ) {   // 시작점·참조까지 만든 FULL 청크
+                server.tick(1);
+                Thread.sleep(20);
+            }
             int bx = found.getLocation().getBlockX(), bz = found.getLocation().getBlockZ();
-            var treasureGs = structuresHere.stream().filter(g -> g.getStructure() == org.bukkit.generator.structure.Structure.BURIED_TREASURE
-                    && g.getBoundingBox().getMinX() <= bx && bx <= g.getBoundingBox().getMaxX()
-                    && g.getBoundingBox().getMinZ() <= bz && bz <= g.getBoundingBox().getMaxZ()).findFirst().orElse(null);
-            Structure treasure = NmsWorldgen.structures().get(ResourceLocation.parse("minecraft:buried_treasure"));
-            Structure endCity = NmsWorldgen.structures().get(ResourceLocation.parse("minecraft:end_city"));
+            Structure treasure = NmsWorldgen.structures().get(new ResourceLocation("minecraft:buried_treasure"));
+            Structure endCity = NmsWorldgen.structures().get(new ResourceLocation("minecraft:end_city"));
             List<String> owner = w.furnaceHandle().scheduler(new org.domi.furnace.api.world.BlockPos(cx << 4, 64, cz << 4)).submit(() -> {
                 List<String> o = new ArrayList<>();
-                if (treasureGs == null) {
-                    o.add("no treasure start in chunk " + cx + "," + cz + " (found at " + found.getLocation() + "): " + structuresHere);
-                    return o;
-                }
                 ChunkAccess chunk = level.getChunk(cx, cz);
                 StructureStart start = chunk.getStartForStructure(treasure);
                 check(o, "start present", true, start != null && start.isValid());
                 if (start == null) return o;
                 check(o, "start chunk", new ChunkPos(cx, cz), start.getChunkPos());
                 check(o, "start structure", treasure, start.getStructure());
-                check(o, "start box", box(treasureGs.getBoundingBox()), box(start.getBoundingBox()));
+                var startBox = start.getBoundingBox();
+                check(o, "start covers the located column", true, startBox.minX() <= bx && bx <= startBox.maxX() && startBox.minZ() <= bz && bz <= startBox.maxZ());
                 check(o, "no end city start", null, chunk.getStartForStructure(endCity));
                 check(o, "all starts has the treasure", true, chunk.getAllStarts().containsKey(treasure));
                 check(o, "references to itself", true, chunk.getReferencesForStructure(treasure).contains(ChunkPos.asLong(cx, cz)));
@@ -112,13 +108,13 @@ public final class ShimStructureProbe {
                 check(o, "has references", true, chunk.hasAnyStructureReferences());
 
                 StructureManager sm = level.structureManager();
-                var p = treasureGs.getPieces().iterator().next().getBoundingBox();
-                BlockPos inside = new BlockPos((int) p.getMinX(), (int) p.getMinY(), (int) p.getMinZ());
-                BlockPos outside = new BlockPos((int) p.getMinX(), (int) p.getMinY() + 300, (int) p.getMinZ());
+                var p = start.getPieces().get(0).getBoundingBox();
+                BlockPos inside = new BlockPos(p.minX(), p.minY(), p.minZ());
+                BlockPos outside = new BlockPos(p.minX(), p.minY() + 300, p.minZ());
                 Class<?>[] posStructure = {BlockPos.class, Structure.class};
                 var withPiece = (StructureStart) call(sm, "getStructureWithPieceAt", StructureStart.class, posStructure, inside, treasure);
                 check(o, "getStructureWithPieceAt inside", true, withPiece.isValid());
-                check(o, "getStructureWithPieceAt same start box", box(treasureGs.getBoundingBox()), box(withPiece.getBoundingBox()));
+                check(o, "getStructureWithPieceAt same start box", box(start.getBoundingBox()), box(withPiece.getBoundingBox()));
                 check(o, "getStructureWithPieceAt above", false,
                         ((StructureStart) call(sm, "getStructureWithPieceAt", StructureStart.class, posStructure, outside, treasure)).isValid());
                 check(o, "getStructureWithPieceAt other structure", false,
@@ -134,7 +130,7 @@ public final class ShimStructureProbe {
                 @SuppressWarnings("unchecked")
                 List<StructureStart> starts = (List<StructureStart>) call(sm, "startsForStructure", List.class, new Class<?>[]{ChunkPos.class, Predicate.class},
                         new ChunkPos(cx, cz), all);
-                check(o, "startsForStructure size", structuresHere.size(), starts.size());
+                check(o, "startsForStructure size", chunk.getAllReferences().values().stream().mapToInt(java.util.Set::size).sum(), starts.size());
 
                 expectRefusal(o, "setStartForStructure", () -> chunk.setStartForStructure(treasure, start));
                 expectRefusal(o, "addReferenceForStructure", () -> chunk.addReferenceForStructure(treasure, 0L));

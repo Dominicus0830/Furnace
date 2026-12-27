@@ -52,20 +52,26 @@ public record BeehiveDecorator(float probability) implements TreeDecorator {
         context.view().setBlock(chosen.x(), chosen.y(), chosen.z(), context.config().beeNestStateId());
         context.decorations().add(chosen);
 
-        // vanilla: getBlockEntity(pos, BEEHIVE) 에 2~3 마리 storeBee(Occupant.create(nextInt(599))). 생성 블록 엔티티 NBT 로 남긴다.
+        // vanilla: getBlockEntity(pos, BEEHIVE) 에 2~3 마리 storeBee({id: bee}, nextInt(599), false). 생성 블록 엔티티 NBT 로 남긴다.
         // 그 칸에 벌집 블록 엔티티가 없으면(플러그인 레벨 통로 — Paper 나무 기록) 바닐라 ifPresent 처럼 건너뛰고 난수도 쓰지 않는다
         if (!context.view().blockEntityPresent(chosen.x(), chosen.y(), chosen.z(), BEEHIVE)) return;
         int beeCount = 2 + context.random().nextInt(2);
         var bees = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         for (int i = 0; i < beeCount; i++) {
-            bees.add(org.domi.furnace.server.block.entity.BeehiveBlockEntity.Occupant.create(context.random().nextInt(599)).save());
+            var entity = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            entity.putString("id", "minecraft:bee");
+            var bee = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            bee.putCompound("EntityData", entity);
+            bee.putInt("TicksInHive", context.random().nextInt(599));
+            bee.putInt("MinOccupationTicks", 600);
+            bees.add(bee);
         }
         var nbt = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         nbt.putString("id", "minecraft:beehive");
         nbt.putInt("x", chosen.x());
         nbt.putInt("y", chosen.y());
         nbt.putInt("z", chosen.z());
-        nbt.putList("bees", bees);
+        nbt.putList("Bees", bees);
         context.view().putGeneratedBlockEntity(chosen.x(), chosen.y(), chosen.z(), nbt);
     }
 

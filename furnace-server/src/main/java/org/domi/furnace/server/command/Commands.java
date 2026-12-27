@@ -49,7 +49,7 @@ public final class Commands {
         BuiltinCommands.registerAll(dispatcher);
         var global = server.scheduler().global();
         this.queue = new CommandQueue(global, (ThreadOwner) global,
-                () -> server.gameRules().getInt("maxCommandChainLength"), () -> server.gameRules().getInt("maxCommandForkCount"),
+                () -> server.gameRules().getInt("maxCommandChainLength"),
                 CommandQueue.DEFAULT_DEFERRED_TIMEOUT);
         // 종료 순서: 명령 큐를 전역 스레드보다 먼저 닫는다(스케줄러 close 훅은 global.close() 전에 돈다)
         if (server.scheduler() instanceof org.domi.furnace.server.sched.FurnaceSchedulerImpl impl) impl.addCloseHook(queue::close);
@@ -85,6 +85,24 @@ public final class Commands {
             return;
         }
         performCommand(dispatcher.parse(cmd, source), cmd);
+    }
+
+    /**
+     * 바닐라 1.20.1 performPrefixedCommand 의 결과 수(<b>전역 스레드 전용</b>, 앞 '/' 없이): 명령의 결과, 갈라진 실행(/execute as …)은 성공한 갈래 수,
+     * 읽기·실행 실패는 0. 다른 명령이 실행 중일 때 부르면 큐에 들어가므로 0.
+     */
+    public int performForResult(CommandSource source, String command) {
+        int[] last = {0}, successes = {0};
+        CommandSource tracked = source.withCallback((success, result) -> {
+            last[0] = success ? result : 0;
+            if (success) successes[0]++;
+            return ResultCallback.DONE;
+        }, ResultCallback::chain);
+        ParseResults<CommandSource> parse = dispatcher.parse(command, tracked);
+        perform(parse, command, tracked);
+        boolean forked = false;
+        for (var c = parse.getContext().build(command); c != null; c = c.getChild()) forked |= c.isForked();
+        return forked ? successes[0] : last[0];
     }
 
     /** 바닐라 performCommand: 파싱 결과를 검사해 실패면 메시지, 아니면 실행 큐에 넣는다. */
@@ -164,7 +182,7 @@ public final class Commands {
 
     private CompletableFuture<Void> enqueue(CommandSource source, String command, ContextChain<CommandSource> chain) {
         return queue.enqueue(source, command,
-                ctx -> ExecutionContext.queueInitialCommandExecution(ctx, command, chain, source, ResultCallback.EMPTY));
+                ctx -> ExecutionContext.queueInitialCommandExecution(ctx, command, chain, source));
     }
 
     public static void validateParseResults(ParseResults<CommandSource> parse) throws CommandSyntaxException {
@@ -197,7 +215,7 @@ public final class Commands {
         if (context != null) message = message.append(Text.text("\n")).append(context);
         Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
                 ? server.gameEvents().unknownCommand(source, command, message) : message;
-        if (out != null) source.sendFailure(out);
+        if (out != null) source.sendFailure(out, false);
     }
 
     /**

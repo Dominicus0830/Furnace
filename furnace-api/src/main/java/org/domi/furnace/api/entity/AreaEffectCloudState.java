@@ -58,7 +58,7 @@ public interface AreaEffectCloudState extends EntityState {
     /** 사용자 지정 색을 바꾼다(null 이면 지운다). */
     void setCustomColor(Integer rgb);
 
-    /** 바닐라 PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색, ARGB). */
+    /** 지금 색(0xRRGGBB): 사용자 지정 색, 없으면 효과를 섞은 색(효과가 없으면 0). */
     int color();
 
     /** 입자 종류 키(minecraft:entity_effect 처럼). */

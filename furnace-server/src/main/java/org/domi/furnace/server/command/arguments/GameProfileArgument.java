@@ -35,17 +35,10 @@ public final class GameProfileArgument implements ArgumentType<GameProfileArgume
     }
 
     @Override
-    public Result parse(StringReader reader) throws CommandSyntaxException { return parse(reader, true); }
-
-    @Override
-    public <S> Result parse(StringReader reader, S source) throws CommandSyntaxException {
-        return parse(reader, !(source instanceof CommandSource cs) || cs.hasPermission(2));
-    }
-
-    private Result parse(StringReader reader, boolean allowSelectors) throws CommandSyntaxException {
+    public Result parse(StringReader reader) throws CommandSyntaxException {
         if (reader.canRead() && reader.peek() == '@') {
-            EntitySelector selector = new EntitySelectorParser(reader, allowSelectors).parse();
-            if (selector.includesEntities()) throw EntityArgument.ERROR_ONLY_PLAYERS_ALLOWED.createWithContext(reader);
+            EntitySelector selector = new EntitySelectorParser(reader, true).parse();
+            if (selector.includesEntities()) throw EntityArgument.ERROR_ONLY_PLAYERS_ALLOWED.create();
             return source -> {
                 List<Player> players = selector.findPlayers(source);
                 if (players.isEmpty()) throw EntitySelector.NO_PLAYERS_FOUND.create();
@@ -59,7 +52,7 @@ public final class GameProfileArgument implements ArgumentType<GameProfileArgume
         String name = reader.getString().substring(start, reader.getCursor());
         return source -> {
             // Paper: 캐시에 없으면 친 이름 그대로 찾는다(바닐라는 소문자로 바꿔 오프라인 UUID 를 만들어, 접속한 적 없는 이름의 op·화이트리스트가 그 사람에게 안 먹는다)
-            Optional<GameProfile> p = source.getServer().profileCache().get(name, true);
+            Optional<GameProfile> p = source.getServer().profileCache().get(name);
             return List.of(p.orElseThrow(ERROR_UNKNOWN_PLAYER::create));
         };
     }

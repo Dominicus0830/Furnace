@@ -14,6 +14,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -28,7 +29,7 @@ import org.domi.furnace.compat.nms.gen.FieldRedirects;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
 
-/** 속성 모음·효과 섞기·끈 정보(2026-12-22, docs/compat/entity-attributes-leash-2026-12-22.md) — 전체 껍데기 쪽({@link AttributeLeashShellTest}). */
+/** 속성 모음·효과·끈(2026-12-22, docs/compat/entity-attributes-leash-2026-12-22.md) — 전체 껍데기 쪽({@link AttributeLeashShellTest}). */
 public final class ShimAttributeLeashProbe {
     private static FurnaceTestServer server;
     private static ServerLevel level;
@@ -46,44 +47,12 @@ public final class ShimAttributeLeashProbe {
         return e.getCause() instanceof RuntimeException r ? r : new IllegalStateException(e.getCause());
     }
 
-    /** 플러그인의 GETFIELD 가 바뀌어 부르는 접근자. */
-    private static Object get(Object self, String field) {
-        try {
-            for (Method m : FieldRedirects.class.getMethods()) {
-                if (m.getName().equals("get$" + field) && m.getParameterCount() == 1) return m.invoke(null, self);
-            }
-            throw new IllegalStateException("no accessor get$" + field);
-        } catch (InvocationTargetException e) {
-            throw rethrow(e);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static void set(Object self, String field, Object value) {
-        try {
-            for (Method m : FieldRedirects.class.getMethods()) {
-                if (m.getName().equals("set$" + field) && m.getParameterCount() == 2) {
-                    m.invoke(null, self, value);
-                    return;
-                }
-            }
-            throw new IllegalStateException("no accessor set$" + field);
-        } catch (InvocationTargetException e) {
-            throw rethrow(e);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     /** 이름과 인자 수로 찾은 메서드(하위 → 상위). */
     private static Object call(Object self, String name, Object... args) {
         for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) {
             Method m = find(c, name, args.length);
             if (m != null) return invoke(m, self, args);
         }
-        Method m = find(net.minecraft.world.entity.Leashable.class, name, args.length);
-        if (m != null) return invoke(m, self, args);
         throw new IllegalStateException("no method " + name + " in " + self.getClass());
     }
 
@@ -101,23 +70,6 @@ public final class ShimAttributeLeashProbe {
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** 보기가 든 필드(접근자가 없다)를 읽는다. 값을 주면 먼저 쓴다. */
-    private static Object field(Object self, String name, Object... value) {
-        for (Class<?> c = self.getClass(); c != null; c = c.getSuperclass()) {
-            for (var f : c.getDeclaredFields()) {
-                if (!f.getName().equals(name)) continue;
-                try {
-                    f.setAccessible(true);
-                    if (value.length == 1) f.set(self, value[0]);
-                    return f.get(self);
-                } catch (IllegalAccessException e) {
-                    throw new IllegalStateException(e);
-                }
-            }
-        }
-        throw new IllegalStateException("no field " + name + " in " + self.getClass());
     }
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
@@ -181,10 +133,9 @@ public final class ShimAttributeLeashProbe {
         check(out, "nothing to save yet", 0, map.save().size());
         check(out, "no armor", null, map.getInstance(Attributes.ARMOR));
         map.getInstance(Attributes.ATTACK_DAMAGE).setBaseValue(4.0);
-        check(out, "attack damage is not synced", 0, map.getAttributesToSync().size());
+        check(out, "attack damage is not synced", 0, map.getDirtyAttributes().size());
         map.getInstance(Attributes.MAX_HEALTH).setBaseValue(9.0);
-        check(out, "to sync", 1, map.getAttributesToSync().size());
-        check(out, "to update", 2, map.getAttributesToUpdate().size());
+        check(out, "to sync", 1, map.getDirtyAttributes().size());
         check(out, "supplier keeps its value", 7.0, mine.getValue(Attributes.MAX_HEALTH));
         try {
             ((AttributeInstance) call(mine, "getAttributeInstance", Attributes.MAX_HEALTH)).setBaseValue(1.0);
@@ -195,7 +146,7 @@ public final class ShimAttributeLeashProbe {
     }
 
     private static List<String> names(java.util.Set<AttributeInstance> set) {
-        return set.stream().map(i -> i.getAttribute().getRegisteredName()).sorted().toList();
+        return set.stream().map(i -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(i.getAttribute()).toString()).sorted().toList();
     }
 
     private static void attributes(List<String> out, ServerPlayer sp) {
@@ -208,58 +159,39 @@ public final class ShimAttributeLeashProbe {
         server.tick(8);   // 첫 틱이 이동 속도를 만든다(바닐라 removeFrost 의 getAttribute) — 추적기가 보낼 때까지
         on(() -> {
             var map = cow.getAttributes();
-            check(out, "settled", List.of(), names(map.getAttributesToUpdate()));
+            check(out, "settled", List.of(), names(map.getDirtyAttributes()));
             var health = map.getInstance(Attributes.MAX_HEALTH);
             call(health, "setDirty");
-            check(out, "marked", List.of("minecraft:generic.max_health"), names(map.getAttributesToUpdate()));
-            check(out, "marked to sync", List.of("minecraft:generic.max_health"), names(map.getAttributesToSync()));
-            map.getAttributesToSync().clear();
-            check(out, "cleared", 0, map.getAttributesToSync().size());
-            check(out, "update list stays", 1, map.getAttributesToUpdate().size());
-            var id = net.minecraft.resources.ResourceLocation.parse("probe:more");
-            call(health, "addModifier", new AttributeModifier(id, 4.0, AttributeModifier.Operation.ADD_VALUE));
+            check(out, "marked", List.of("minecraft:generic.max_health"), names(map.getDirtyAttributes()));
+            map.getDirtyAttributes().clear();
+            check(out, "cleared", 0, map.getDirtyAttributes().size());
+            var id = java.util.UUID.fromString("5d1f0b5e-6b0a-4a55-9b2f-2d1c6a3e9f01");
+            call(health, "addTransientModifier", new AttributeModifier(id, "probe:more", 4.0, AttributeModifier.Operation.ADDITION));
             check(out, "calculated", 14.0, call(health, "calculateValue"));
-            check(out, "by operation", 1, ((java.util.Collection<?>) call(health, "getModifiersOrEmpty", AttributeModifier.Operation.ADD_VALUE)).size());
+            check(out, "by operation", 1, ((java.util.Collection<?>) call(health, "getModifiersOrEmpty", AttributeModifier.Operation.ADDITION)).size());
             health.removeModifier(id);
             health.setBaseValue(6.0);
-            cow.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(8.0);
             call(cow, "setAbsorptionAmount", 7.0F);
             return null;
         });
         server.tick(2);
         on(() -> {
-            check(out, "health follows the maximum", 6.0F, cow.getHealth());
+            check(out, "health stays above the lowered maximum", 10.0F, cow.getHealth());   // 1.20.1 은 최대 체력이 줄어도 깎지 않는다(다음 setHealth 때 맞춘다)
             check(out, "absorption", 7.0F, call(cow, "getAbsorptionAmount"));
-            cow.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(2.0);
             check(out, "player marked", true, dirty(sp));
-            return null;
-        });
-        server.tick(2);
-        on(() -> {
-            check(out, "absorption follows the maximum", 2.0F, call(cow, "getAbsorptionAmount"));
-            check(out, "player settled", 0, sp.getAttributes().getAttributesToUpdate().size());
             return null;
         });
     }
 
     private static boolean dirty(ServerPlayer sp) {
         call(sp.getAttribute(Attributes.LUCK), "setDirty");
-        return names(sp.getAttributes().getAttributesToUpdate()).contains("minecraft:generic.luck");
+        return names(sp.getAttributes().getDirtyAttributes()).contains("minecraft:generic.luck");
     }
 
     private static void effects(List<String> out) {
         var cow = (LivingEntity) spawn(EntityType.COW, 4.5, 0.5);
         on(() -> {
             var dark = new MobEffectInstance(MobEffects.DARKNESS, 100);
-            check(out, "blend starts at 0", 0.0F, call(dark, "getBlendFactor", cow, 1.0F));
-            call(field(dark, "blendState"), "tick", dark);
-            check(out, "one tick of 22", 1.0F / 22, call(dark, "getBlendFactor", cow, 1.0F));
-            check(out, "half a frame", 0.5F / 22, call(dark, "getBlendFactor", cow, 0.5F));
-            call(dark, "skipBlending");
-            check(out, "skipped", 1.0F, call(dark, "getBlendFactor", cow, 0.0F));
-            var other = new MobEffectInstance(MobEffects.DARKNESS, 100);
-            call(other, "copyBlendState", dark);
-            check(out, "copied", 1.0F, call(other, "getBlendFactor", cow, 0.0F));
             check(out, "ticks", true, call(dark, "tick", cow, (Runnable) () -> { }));
             check(out, "one tick less", 99, dark.getDuration());
             call(cow, "forceAddEffect", new MobEffectInstance(MobEffects.LUCK, 60, 1), null);
@@ -268,65 +200,57 @@ public final class ShimAttributeLeashProbe {
         });
     }
 
-    private static Object data(Entity e) { return call(e, "getLeashData"); }
-
     private static void leash(List<String> out, ServerPlayer sp) {
-        var pig = spawn(EntityType.PIG, 1.5, 0.5);
-        var boat = spawn(EntityType.BOAT, 1.5, 2.5);
-        var made = make(EntityType.SHEEP, 1.5, 1.5);
+        var pig = (Mob) spawn(EntityType.PIG, 1.5, 0.5);
+        var made = (Mob) make(EntityType.SHEEP, 1.5, 1.5);
         call(made, "setLeashedTo", sp, true);
         check(out, "holder outside the world", sp, call(made, "getLeashHolder"));
         on(() -> level.addFreshEntity(made, SpawnReason.CUSTOM));
         on(() -> {
             check(out, "leashed after joining", sp, call(made, "getLeashHolder"));
             check(out, "bukkit agrees", true, ((org.bukkit.entity.LivingEntity) made.getBukkitEntity()).isLeashed());
-            for (Entity e : List.of(pig, boat)) {
-                check(out, "no leash", null, data(e));
-                call(e, "setLeashedTo", sp, true);
-                Object d = data(e);
-                check(out, "same object", true, d != null && d == data(e));
-                check(out, "field", sp, get(d, "Leashable_LeashData$leashHolder"));
-                var tag = new CompoundTag();
-                call(e, "writeLeashData", tag, d);
-                check(out, "saved holder", sp.getUUID(), tag.getCompound("leash").getUUID("UUID"));
-                invoke(find(net.minecraft.world.entity.Leashable.class, "tickLeash", 1), null, e);
-                check(out, "still leashed", true, call(e, "isLeashed"));
-                call(e, "dropLeash", true, false);
-                check(out, "dropped", null, data(e));
-                check(out, "old object keeps its holder", sp, get(d, "Leashable_LeashData$leashHolder"));
-            }
+            check(out, "no leash", false, call(pig, "isLeashed"));
+            call(pig, "setLeashedTo", sp, true);
+            check(out, "field", sp, FieldRedirects.get$Mob$leashHolder(pig));
+            var tag = new CompoundTag();
+            pig.saveWithoutId(tag);
+            check(out, "saved holder", sp.getUUID(), tag.getCompound("Leash").getUUID("UUID"));
+            return null;
+        });
+        server.tick(1);
+        on(() -> {
+            check(out, "still leashed", true, call(pig, "isLeashed"));
+            pig.dropLeash(true, false);
+            check(out, "dropped", null, call(pig, "getLeashHolder"));
             return null;
         });
     }
 
-    /** 저장에서 읽은 울타리 끈: 넣은 객체가 그대로 그 엔티티의 끈이고, 다음 틱에 서버가 매듭에 잇는다. */
+    /** 저장에서 읽은 울타리 끈(1.20.1 leashInfoTag {X,Y,Z}): 다음 틱에 서버가 매듭에 잇는다. */
     private static void leashFromSave(List<String> out) {
-        var pig = spawn(EntityType.PIG, 0.5, 3.5);
-        Object[] kept = new Object[1];
+        var pig = (Mob) spawn(EntityType.PIG, 0.5, 3.5);
         on(() -> {
             var tag = new CompoundTag();
-            tag.put("leash", new net.minecraft.nbt.IntArrayTag(new int[] {at.x(), at.y(), at.z() + 4}));
-            Object d = kept[0] = call(pig, "readLeashData", tag);
-            call(pig, "setLeashData", d);
-            check(out, "the object itself", true, d == data(pig));
+            tag.putInt("X", at.x());
+            tag.putInt("Y", at.y());
+            tag.putInt("Z", at.z() + 4);
+            FieldRedirects.set$Mob$leashInfoTag(pig, tag);
             check(out, "not yet a holder", false, call(pig, "isLeashed"));
-            check(out, "may be leashed", true, call(pig, "mayBeLeashed"));
             return null;
         });
         server.tick(2);
         on(() -> {
             var holder = (Entity) call(pig, "getLeashHolder");
             check(out, "knot", EntityType.LEASH_KNOT, holder == null ? null : holder.getType());
-            check(out, "still the same object", true, kept[0] == data(pig));
-            check(out, "nothing pending", null, get(kept[0], "Leashable_LeashData$delayedLeashInfo"));
+            check(out, "nothing pending", null, FieldRedirects.get$Mob$leashInfoTag(pig));
             return null;
         });
     }
 
-    /** 붙잡은 엔티티를 플러그인이 지우면 끈 아이템이 떨어지지 않고, 서버가 지우면 떨어진다(Paper pluginRemoved). */
+    /** 붙잡은 엔티티가 사라지면 끈 아이템이 떨어진다(1.20.1 Paper 는 플러그인이 지워도 떨어뜨린다). */
     private static void leashHolderGone(List<String> out) {
         for (boolean plugin : new boolean[] {true, false}) {
-            var pig = spawn(EntityType.PIG, -2.5, 0.5);
+            var pig = (Mob) spawn(EntityType.PIG, -2.5, 0.5);
             var holder = spawn(EntityType.COW, -3.5, 0.5);
             on(() -> {
                 call(pig, "setLeashedTo", holder, true);
@@ -336,12 +260,12 @@ public final class ShimAttributeLeashProbe {
             int before = on(ShimAttributeLeashProbe::leads);
             on(() -> {
                 if (plugin) holder.getBukkitEntity().remove();
-                else holder.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                else holder.discard();
                 return null;
             });
             server.tick(2);
-            check(out, "unleashed", null, on(() -> data(pig)));
-            check(out, "leads dropped, removed by plugin " + plugin, plugin ? 0 : 1, on(ShimAttributeLeashProbe::leads) - before);
+            check(out, "unleashed", false, on(() -> call(pig, "isLeashed")));
+            check(out, "leads dropped, removed by plugin " + plugin, 1, on(ShimAttributeLeashProbe::leads) - before);
         }
     }
 

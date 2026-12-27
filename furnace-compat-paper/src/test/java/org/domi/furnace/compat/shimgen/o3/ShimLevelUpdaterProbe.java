@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.saveddata.maps.MapId;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
@@ -176,7 +175,7 @@ public final class ShimLevelUpdaterProbe {
         MapMeta meta = (MapMeta) item.getItemMeta();
         meta.setMapView(view);
         item.setItemMeta(meta);
-        var data = level.getMapData(new MapId(view.getId()));
+        var data = level.getMapData("map_" + view.getId());
         check("nobody yet", true, data.carriedBy.isEmpty() && data.carriedByPlayers.isEmpty());
         at(server, level, handle.blockPosition(), () -> player.getInventory().setItemInMainHand(item));
         server.tick(5);

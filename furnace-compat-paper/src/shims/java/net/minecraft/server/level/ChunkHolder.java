@@ -1,9 +1,11 @@
 package net.minecraft.server.level;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder;
+import io.papermc.paper.chunk.system.scheduling.NewChunkHolder;
+import com.mojang.datafixers.util.Either;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
@@ -12,20 +14,24 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * Furnace 의 로드된 청크는 늘 다 만든 청크이고 서버가 틱 등급을 알려 주지 않으므로, 틱·엔티티 틱 미래도 로드된 청크를 준다 —
  * <b>Paper 와 다른 점</b>: Paper 는 청크가 그 틱 등급에 못 미치면 아직 안 끝난 미래를 준다(문서 compat-nms-n2b6 "Paper 와 다른 점").
  */
-class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemChunkHolder {
+class ChunkHolder {
 
-    public static final ChunkResult<LevelChunk> UNLOADED_LEVEL_CHUNK = ChunkResult.error("Unloaded level chunk");
-    private static final CompletableFuture<ChunkResult<LevelChunk>> UNLOADED_LEVEL_CHUNK_FUTURE = CompletableFuture.completedFuture(UNLOADED_LEVEL_CHUNK);
+    public static final Either<ChunkAccess, ChunkLoadingFailure> UNLOADED_CHUNK = Either.right(ChunkLoadingFailure.UNLOADED);
+    public static final CompletableFuture<Either<ChunkAccess, ChunkLoadingFailure>> UNLOADED_CHUNK_FUTURE = CompletableFuture.completedFuture(UNLOADED_CHUNK);
+    public static final Either<LevelChunk, ChunkLoadingFailure> UNLOADED_LEVEL_CHUNK = Either.right(ChunkLoadingFailure.UNLOADED);
+    private static final CompletableFuture<Either<LevelChunk, ChunkLoadingFailure>> UNLOADED_LEVEL_CHUNK_FUTURE = CompletableFuture.completedFuture(UNLOADED_LEVEL_CHUNK);
 
     private final ServerLevel level;
+    /** Paper(공개): 이 자리의 청크 좌표. */
+    public final ChunkPos pos;
     /** Paper 필드: 이 청크를 받는 플레이어를 찾아 주는 쪽(바닐라는 청크 지도). Furnace 도 그 월드의 청크 지도다. */
     public final PlayerProvider playerProvider;
 
-    /** Paper(Moonrise) 쪽 자리. */
-    private NewChunkHolder newChunkHolder;
+    /** Paper 청크 체계 쪽 자리. */
+    public final NewChunkHolder newChunkHolder;
 
     private ChunkHolder(ServerLevel level, ChunkPos pos, NewChunkHolder newChunkHolder) {
-        super(pos);
+        this.pos = pos;
         this.level = level;
         this.playerProvider = level.getChunkSource().chunkMap;
         this.newChunkHolder = newChunkHolder;
@@ -37,23 +43,17 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
     // ------------------------------------------------------------------ 이 청크를 받는 플레이어(서버의 접속마다 보낸 청크 목록)
 
     /** Paper: 이 청크를 받은 플레이어. onlyOnWatchDistanceEdge 면 옆 청크 가운데 아직 안 받은 것이 있는 플레이어만. */
-    public final List<ServerPlayer> moonrise$getPlayers(boolean onlyOnWatchDistanceEdge) { return level.getChunkSource().chunkMap.getPlayers(pos, onlyOnWatchDistanceEdge); }
-
-    public final NewChunkHolder moonrise$getRealChunkHolder() { return newChunkHolder; }
-
-    public final void moonrise$setRealChunkHolder(NewChunkHolder newChunkHolder) { this.newChunkHolder = newChunkHolder; }
-
-    public final LevelChunk moonrise$getFullChunk() { return getFullChunkNow(); }
+    public List<ServerPlayer> getPlayers(boolean onlyOnWatchDistanceEdge) { return level.getChunkSource().chunkMap.getPlayers(pos, onlyOnWatchDistanceEdge); }
 
     /** Paper: 청크를 보낸 쪽이 받은 플레이어를 적는다. Furnace 는 서버의 접속이 보낸 청크를 스스로 적으므로, 보내지 않은 것을 보냈다고 적을 수 없다. */
-    public final void moonrise$addReceivedChunk(ServerPlayer player) {
-        if (moonrise$hasChunkBeenSent(player)) throw new IllegalStateException("Already sent chunk " + pos + " in world '" + level.getWorld().getName() + "' to player " + player);
+    public void addPlayer(ServerPlayer player) {
+        if (hasChunkBeenSent(player)) throw new IllegalStateException("Already sent chunk " + pos + " in world '" + level.getWorld().getName() + "' to player " + player);
         throw new UnsupportedOperationException("the server records sent chunks itself (chunk " + pos + ")");
     }
 
-    /** {@link #moonrise$addReceivedChunk} 의 반대 — 같은 까닭으로 서버만 지운다. */
-    public final void moonrise$removeReceivedChunk(ServerPlayer player) {
-        if (!moonrise$hasChunkBeenSent(player)) throw new IllegalStateException("Have not sent chunk " + pos + " in world '" + level.getWorld().getName() + "' to player " + player);
+    /** {@link #addPlayer} 의 반대 — 같은 까닭으로 서버만 지운다. */
+    public void removePlayer(ServerPlayer player) {
+        if (!hasChunkBeenSent(player)) throw new IllegalStateException("Have not sent chunk " + pos + " in world '" + level.getWorld().getName() + "' to player " + player);
         throw new UnsupportedOperationException("the server records sent chunks itself (chunk " + pos + ")");
     }
 
@@ -64,9 +64,9 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
                 () -> org.domi.furnace.compat.nms.NmsChunks.bridge().markLightChangedNow(w, pos.x, y, pos.z, lightType == net.minecraft.world.level.LightLayer.SKY));
     }
 
-    public final boolean moonrise$hasChunkBeenSent() { return !moonrise$getPlayers(false).isEmpty(); }
+    public boolean hasChunkBeenSent() { return !getPlayers(false).isEmpty(); }
 
-    public final boolean moonrise$hasChunkBeenSent(ServerPlayer to) { return level.getChunkSource().chunkMap.isChunkTracked(to, pos.x, pos.z); }
+    private boolean hasChunkBeenSent(ServerPlayer to) { return level.getChunkSource().chunkMap.furnaceTracked(to, pos.x, pos.z); }
 
     // ------------------------------------------------------------------ 바뀐 것 알리기
 
@@ -76,8 +76,8 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
     /** 바닐라: 적어 둔 변경을 이 청크를 받는 플레이어에게 보낸다. 서버가 틱마다 스스로 보내므로 할 일이 없다. */
     public void broadcastChanges(LevelChunk chunk) {}
 
-    /** 바닐라 ChunkHolder#getLatestChunk: 지금 가장 최근 단계의 청크. Furnace 는 로드된 청크가 늘 다 만든 청크라 {@link #getFullChunkNow()} 와 같다(없으면 null). */
-    public net.minecraft.world.level.chunk.ChunkAccess getLatestChunk() { return getFullChunkNow(); }
+    /** 바닐라 ChunkHolder#getLastAvailable: 지금 가장 최근 단계의 청크. Furnace 는 로드된 청크가 늘 다 만든 청크라 {@link #getFullChunkNow()} 와 같다(없으면 null). */
+    public net.minecraft.world.level.chunk.ChunkAccess getLastAvailable() { return getFullChunkNow(); }
 
     public LevelChunk getFullChunkNow() { return level.getChunkSource().getChunkNow(pos.x, pos.z); }
 
@@ -98,23 +98,32 @@ class ChunkHolder implements ca.spottedleaf.moonrise.patches.chunk_system.level.
         return FullChunkStatus.furnaceOf(s);
     }
 
-    private CompletableFuture<ChunkResult<LevelChunk>> loadedFuture() {
+    private CompletableFuture<Either<LevelChunk, ChunkLoadingFailure>> loadedFuture() {
         LevelChunk c = getFullChunkNow();
-        return c == null ? UNLOADED_LEVEL_CHUNK_FUTURE : CompletableFuture.completedFuture(ChunkResult.of(c));
+        return c == null ? UNLOADED_LEVEL_CHUNK_FUTURE : CompletableFuture.completedFuture(Either.left(c));
     }
 
-    public CompletableFuture<ChunkResult<LevelChunk>> getTickingChunkFuture() { return loadedFuture(); }
+    public CompletableFuture<Either<LevelChunk, ChunkLoadingFailure>> getTickingChunkFuture() { return loadedFuture(); }
 
-    public CompletableFuture<ChunkResult<LevelChunk>> getEntityTickingChunkFuture() { return loadedFuture(); }
+    public CompletableFuture<Either<LevelChunk, ChunkLoadingFailure>> getEntityTickingChunkFuture() { return loadedFuture(); }
 
-    public CompletableFuture<ChunkResult<LevelChunk>> getFullChunkFuture() { return loadedFuture(); }
+    public CompletableFuture<Either<LevelChunk, ChunkLoadingFailure>> getFullChunkFuture() { return loadedFuture(); }
 
     public final LevelChunk getTickingChunk() { return getFullChunkNow(); }
 
-    public LevelChunk getChunkToSend() { return getFullChunkNow(); }
+    public final LevelChunk getSendingChunk() { return getFullChunkNow(); }
 
-    /** Paper(Moonrise) 청크 시스템에는 이 필드의 대응이 없어 어댑터들이 늘 참으로 본다 — 여기서도 로드돼 있으면 참. */
-    public boolean wasAccessibleSinceLastSave() { return getFullChunkNow() != null; }
+    public final LevelChunk getFullChunk() { return getFullChunkNow(); }
+
+    public final ChunkPos getPos() { return pos; }
+
+    /** 바닐라: 청크를 못 얻은 까닭. */
+    public interface ChunkLoadingFailure {
+        ChunkLoadingFailure UNLOADED = new ChunkLoadingFailure() {
+            @Override
+            public String toString() { return "UNLOADED"; }
+        };
+    }
 
     @Override
     public String toString() { return "ChunkHolder[" + level.getWorld().getName() + " " + pos + "]"; }

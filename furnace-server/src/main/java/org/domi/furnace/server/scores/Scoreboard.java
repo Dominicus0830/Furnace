@@ -42,10 +42,9 @@ public class Scoreboard {
     public synchronized Objective getObjective(String name) { return name == null ? null : objectivesByName.get(name); }
 
     /** 바닐라 addObjective: 같은 이름이 있으면 IllegalArgumentException. */
-    public synchronized Objective addObjective(String name, ObjectiveCriteria criteria, Text displayName, ObjectiveCriteria.RenderType renderType,
-                                               boolean displayAutoUpdate, NumberFormat numberFormat) {
+    public synchronized Objective addObjective(String name, ObjectiveCriteria criteria, Text displayName, ObjectiveCriteria.RenderType renderType) {
         if (objectivesByName.containsKey(name)) throw new IllegalArgumentException("An objective with the name '" + name + "' already exists!");
-        Objective o = new Objective(this, name, criteria, displayName, renderType, displayAutoUpdate, numberFormat);
+        Objective o = new Objective(this, name, criteria, displayName, renderType);
         objectivesByCriteria.computeIfAbsent(criteria, k -> new ArrayList<>()).add(o);
         objectivesByName.put(name, o);
         onObjectiveAdded(o);
@@ -65,15 +64,19 @@ public class Scoreboard {
 
     public ScoreAccess getOrCreatePlayerScore(ScoreHolder holder, Objective objective) { return getOrCreatePlayerScore(holder, objective, false); }
 
-    /** 바닐라 getOrCreatePlayerScore: 없으면 0 점(잠김)으로 만들고, 처음 값을 쓸 때 갱신을 알린다. */
+    /** 바닐라 getOrCreatePlayerScore: 없으면 0 점(잠김)으로 만들고 그 0 점부터 바로 알린다(그래서 새 점수는 0, 새 값 두 번 나간다). */
     public synchronized ScoreAccess getOrCreatePlayerScore(ScoreHolder holder, Objective objective, boolean forceWritable) {
         boolean writable = forceWritable || !objective.criteria().isReadOnly();
         Map<Objective, Score> info = getOrCreatePlayerInfo(holder.scoreboardName());
-        boolean[] created = new boolean[1];
-        Score score = info.computeIfAbsent(objective, k -> {
-            created[0] = true;
-            return new Score();
-        });
+        Score score = info.get(objective);
+        if (score == null) {
+            info.put(objective, score = new Score());
+            onScoreChanged(holder, objective, score);
+        }
+        return access(holder, objective, score, writable);
+    }
+
+    private ScoreAccess access(ScoreHolder holder, Objective objective, Score score, boolean writable) {
         Scoreboard board = this;
         return new ScoreAccess() {
             public int get() {
@@ -85,41 +88,9 @@ public class Scoreboard {
             public void set(int value) {
                 synchronized (board) {
                     if (!writable) throw new IllegalStateException("Cannot modify read-only score");
-                    boolean changed = created[0];
-                    if (objective.displayAutoUpdate()) {
-                        Text d = holder.displayName();
-                        if (d != null && !d.equals(score.display)) {
-                            score.display = d;
-                            changed = true;
-                        }
-                    }
-                    if (value != score.value) {
-                        score.value = value;
-                        changed = true;
-                    }
-                    if (changed) sendUpdate();
-                }
-            }
-
-            public Text display() {
-                synchronized (board) {
-                    return score.display;
-                }
-            }
-
-            public void display(Text text) {
-                synchronized (board) {
-                    if (created[0] || !Objects.equals(text, score.display)) {
-                        score.display = text;
-                        sendUpdate();
-                    }
-                }
-            }
-
-            public void numberFormatOverride(NumberFormat format) {
-                synchronized (board) {
-                    score.numberFormat = format;
-                    sendUpdate();
+                    if (value == score.value) return;
+                    score.value = value;
+                    onScoreChanged(holder, objective, score);
                 }
             }
 
@@ -136,14 +107,8 @@ public class Scoreboard {
             private void setLocked(boolean locked) {
                 synchronized (board) {
                     score.locked = locked;
-                    if (created[0]) sendUpdate();
                     onScoreLockChanged(holder, objective);
                 }
-            }
-
-            private void sendUpdate() {
-                onScoreChanged(holder, objective, score);
-                created[0] = false;
             }
         };
     }
@@ -159,13 +124,13 @@ public class Scoreboard {
         List<PlayerScoreEntry> out = new ArrayList<>();
         playerScores.forEach((name, info) -> {
             Score s = info.get(objective);
-            if (s != null) out.add(new PlayerScoreEntry(name, s.value, s.display, s.numberFormat));
+            if (s != null) out.add(new PlayerScoreEntry(name, s.value));
         });
         return out;
     }
 
     /** 바닐라 PlayerScoreEntry. */
-    public record PlayerScoreEntry(String owner, int value, Text display, NumberFormat numberFormatOverride) {
+    public record PlayerScoreEntry(String owner, int value) {
         public boolean isHidden() { return owner.startsWith(HIDDEN_SCORE_PREFIX); }
     }
 
@@ -320,7 +285,7 @@ public class Scoreboard {
         NbtCompound slots = new NbtCompound();
         for (DisplaySlot slot : DisplaySlot.values()) {
             Objective o = getDisplayObjective(slot);
-            if (o != null) slots.putString(slot.key(), o.name());
+            if (o != null) slots.putString("slot_" + slot.id(), o.name());
         }
         if (!slots.tags().isEmpty()) out.putCompound("DisplaySlots", slots);
         return out;
@@ -334,8 +299,6 @@ public class Scoreboard {
             t.putString("CriteriaName", o.criteria().name());
             t.putString("DisplayName", o.displayName().toJson());
             t.putString("RenderType", o.renderType().id());
-            t.putBoolean("display_auto_update", o.displayAutoUpdate());
-            if (o.numberFormat() != null) t.putCompound("format", NumberFormat.save(o.numberFormat()));
             list.add(t);
         }
         return list;
@@ -378,17 +341,12 @@ public class Scoreboard {
     public synchronized void load(NbtCompound data) {
         if (data == null) return;
         for (NbtCompound t : compounds(data, "Objectives")) {
-            String criteriaName = str(t, "CriteriaName");
-            ObjectiveCriteria criteria = ObjectiveCriteria.byName(criteriaName).orElseGet(() -> {
-                LOG.warn("Unknown scoreboard criteria {}, replacing with {}", criteriaName, ObjectiveCriteria.DUMMY.name());
-                return ObjectiveCriteria.DUMMY;
-            });
+            ObjectiveCriteria criteria = ObjectiveCriteria.byName(str(t, "CriteriaName")).orElse(null);
+            if (criteria == null) continue;   // 바닐라: 모르는 기준의 목표는 버린다
             String name = str(t, "Name");
             Text display = json(str(t, "DisplayName"));
             ObjectiveCriteria.RenderType rt = ObjectiveCriteria.RenderType.byId(str(t, "RenderType"));
-            boolean autoUpdate = t.getBoolean("display_auto_update");
-            NumberFormat fmt = t.tags().get("format") instanceof NbtCompound f ? NumberFormat.load(f) : null;
-            addObjective(name, criteria, display == null ? Text.text(name) : display, rt, autoUpdate, fmt);
+            addObjective(name, criteria, display == null ? Text.text(name) : display, rt);
         }
         for (NbtCompound t : compounds(data, "PlayerScores")) {
             Score s = Score.read(t);
@@ -402,9 +360,8 @@ public class Scoreboard {
             }
         }
         if (data.tags().get("DisplaySlots") instanceof NbtCompound slots) {
-            for (var e : slots.tags().entrySet()) {
-                DisplaySlot slot = DisplaySlot.byName(e.getKey());
-                if (slot != null && e.getValue() instanceof String objName) setDisplayObjective(slot, getObjective(objName));
+            for (DisplaySlot slot : DisplaySlot.values()) {
+                if (slots.tags().get("slot_" + slot.id()) instanceof String objName) setDisplayObjective(slot, getObjective(objName));
             }
         }
         if (data.tags().get("Teams") instanceof NbtList) {

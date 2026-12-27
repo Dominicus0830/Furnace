@@ -88,7 +88,7 @@ public abstract class DragonPhase {
         return new Vec3(p.x(), y, p.z());
     }
 
-    /** 앉은 단계 공통(AbstractDragonSittingPhase): 화살·돌풍구(WindCharge)는 불붙이고 무시. */
+    /** 앉은 단계 공통(AbstractDragonSittingPhase): 화살은 불붙이고 무시. */
     abstract static class Sitting extends DragonPhase {
         Sitting(EnderDragon d) { super(d); }
 
@@ -96,7 +96,7 @@ public abstract class DragonPhase {
 
         @Override
         public float onHurt(Entity.Damage source, Entity direct, float amount) {
-            if (direct instanceof AbstractArrow || direct instanceof WindCharge) {
+            if (direct instanceof AbstractArrow) {
                 direct.igniteForSeconds(1.0F);
                 return 0.0F;
             }
@@ -222,7 +222,7 @@ public abstract class DragonPhase {
                     float f = (float) (Math.acos(f1) * (double) (180.0F / (float) Math.PI));
                     f += 0.5F;
                     if (fireballCharge >= 5 && f >= 0.0F && f < 10.0F) {
-                        Vec3 view = dragon.viewVector(dragon.xRot(), dragon.yRot());
+                        Vec3 view = dragon.viewVector(dragon.xRot(), dragon.getViewYRot(1.0F));
                         EnderDragonPart head = dragon.head;
                         double d6 = head.x() - view.x();
                         double d7 = head.y(0.5) + 0.5;

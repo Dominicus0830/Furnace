@@ -1,0 +1,20 @@
+# 결과 동일 금 파일 — scene-fluid. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+fluid round 0 tick 0 ed94d346f0d42353
+fluid round 0 tick 0 water=0 lava=0
+fluid round 0 tick 150 8cd58070681074f5
+fluid round 0 tick 150 water=1219 lava=112
+fluid round 0 tick 300 9ca35813ab5608f5
+fluid round 0 tick 300 water=1219 lava=321
+fluid round 1 tick 0 b8496e3bb890e24c
+fluid round 1 tick 0 water=0 lava=0
+fluid round 1 tick 150 eb69226c0f96882b
+fluid round 1 tick 150 water=1443 lava=96
+fluid round 1 tick 300 f5f16e5a1b2a99b3
+fluid round 1 tick 300 water=1486 lava=214
+fluid round 2 tick 0 ef4844d055f06b21
+fluid round 2 tick 0 water=0 lava=0
+fluid round 2 tick 150 d18f00446ac6a009
+fluid round 2 tick 150 water=1087 lava=137
+fluid round 2 tick 300 a51bb3d8736cac57
+fluid round 2 tick 300 water=1095 lava=380
+TOTAL b4338f644c7d0b9d lines=18

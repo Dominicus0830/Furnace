@@ -27,7 +27,7 @@ class MapsApiTest {
             assertEquals(red, canvas.pixel(3, 5));
             assertEquals(0, canvas.pixel(4, 5));
             assertThrows(IndexOutOfBoundsException.class, () -> canvas.setPixel(128, 0, red));
-            assertEquals(Integer.toString(canvas.id()), canvas.item().components().get("minecraft:map_id"));
+            assertEquals(canvas.id(), canvas.item().tag().nbt().getInt("map"));
 
             byte[] colors = new byte[128 * 128];
             colors[0] = red;

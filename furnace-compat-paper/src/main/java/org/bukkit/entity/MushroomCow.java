@@ -21,45 +21,31 @@ public interface MushroomCow extends Cow, io.papermc.paper.entity.Shearable {
     }
 
     // Paper start
+
     /**
      * Gets how long the effect applied to stew
      * from this mushroom cow is.
      *
      * @return duration of the effect (in ticks)
-     * @deprecated Mushroom cows can now hold multiple effects, use {@link #getStewEffects()}
      */
-    @Deprecated(forRemoval = true, since = "1.20.2")
-    @org.jetbrains.annotations.Contract("-> fail")
-    default int getStewEffectDuration() {
-        throw new UnsupportedOperationException("Mushroom cows can now hold multiple effects. Use #getStewEffects");
-    }
+    int getStewEffectDuration();
 
     /**
      * Sets how long the effect applied to stew
      * from this mushroom cow is.
      *
      * @param duration duration of the effect (in ticks)
-     * @deprecated Mushroom cows can now hold multiple effects, use {@link #setStewEffects(java.util.List)}
      */
-    @Deprecated(forRemoval = true, since = "1.20.2")
-    @org.jetbrains.annotations.Contract("_ -> fail")
-    default void setStewEffectDuration(int duration) {
-        throw new UnsupportedOperationException("Mushroom cows can now hold multiple effects. Use #setStewEffects");
-    }
+    void setStewEffectDuration(int duration);
 
     /**
      * Gets the type of effect applied to stew
      * from this mushroom cow is.
      *
      * @return effect type, or null if an effect is currently not set
-     * @deprecated Mushroom cows can now hold multiple effects, use {@link #getStewEffects()}
-     * @throws UnsupportedOperationException
      */
-    @Deprecated(forRemoval = true, since = "1.20.2")
-    @org.jetbrains.annotations.Contract("-> fail")
-    default org.bukkit.potion.PotionEffectType getStewEffectType() {
-        throw new UnsupportedOperationException("Mushroom cows can now hold multiple effects. Use #getStewEffects");
-    }
+    @org.jetbrains.annotations.Nullable
+    org.bukkit.potion.PotionEffectType getStewEffectType();
 
     /**
      * Sets the type of effect applied to stew
@@ -67,35 +53,28 @@ public interface MushroomCow extends Cow, io.papermc.paper.entity.Shearable {
      *
      * @param type new effect type
      *             or null if this cow does not give effects
-     * @deprecated Mushroom cows can now hold multiple effects, use {@link #setStewEffects(java.util.List)}
-     * @throws UnsupportedOperationException
      */
-    @Deprecated(forRemoval = true, since = "1.20.2")
-    @org.jetbrains.annotations.Contract("_ -> fail")
-    default void setStewEffect(@org.jetbrains.annotations.Nullable org.bukkit.potion.PotionEffectType type) {
-        throw new UnsupportedOperationException("Mushroom cows can now hold multiple effects. Use #setStewEffects");
-    }
+    void setStewEffect(@org.jetbrains.annotations.Nullable org.bukkit.potion.PotionEffectType type);
 
     @NotNull Variant getVariant();
 
     void setVariant(@NotNull Variant variant);
 
-    boolean hasEffectsForNextStew();
 
-    @NotNull List<PotionEffect> getEffectsForNextStew();
 
-    @Deprecated(forRemoval = true, since = "1.20.2")
-    boolean addEffectToNextStew(@NotNull PotionEffect effect, boolean overwrite);
 
-    boolean addEffectToNextStew(@NotNull io.papermc.paper.potion.SuspiciousEffectEntry suspiciousEffectEntry, boolean overwrite);
 
-    boolean removeEffectFromNextStew(@NotNull PotionEffectType type);
 
-    boolean hasEffectForNextStew(@NotNull PotionEffectType type);
 
-    void clearEffectsForNextStew();
 
-    java.util.@NotNull @org.jetbrains.annotations.Unmodifiable List<io.papermc.paper.potion.SuspiciousEffectEntry> getStewEffects();
 
-    void setStewEffects(java.util.@NotNull List<io.papermc.paper.potion.SuspiciousEffectEntry> effects);
+
+
+
+
+
+
+
+
+
 }

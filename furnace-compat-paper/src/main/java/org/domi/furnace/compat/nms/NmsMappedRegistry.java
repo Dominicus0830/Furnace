@@ -40,7 +40,17 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         this.key = key;
         this.defaultKey = defaultKey;
         FROZEN.set(this, true);   // 서버가 뜬 뒤의 레지스트리는 얼어 있다
+        NmsRegistryFields.install(this);
     }
+
+    /** 상위 필드 보기({@link NmsRegistryFields})가 읽는 목록들 — 늘 지금 것이다. */
+    final List<Holder.Reference<T>> holdersById() { beforeRead(); return byId; }
+
+    final Map<ResourceLocation, Holder.Reference<T>> holdersByLocation() { beforeRead(); return byLocation; }
+
+    final Map<T, Holder.Reference<T>> holdersByValue() { beforeRead(); return holderOf; }
+
+    final Map<T, Integer> idsByValue() { beforeRead(); return idOf; }
 
     /**
      * 바닐라 {@code MappedRegistry.frozen}(플러그인이 리플렉션으로 푼다). 실행 때 상위는 껍데기(Paper)라 이름으로만 닿는다 — 축소 빌드의 손 틀도
@@ -76,11 +86,6 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
 
     /** 바닐라 registryLifecycle: 내장 레지스트리는 안정. */
     public com.mojang.serialization.Lifecycle registryLifecycle() { return com.mojang.serialization.Lifecycle.stable(); }
-
-    /** 바닐라 registrationInfo: 들어 있는 키는 내장 등록(서버 데이터). */
-    public Optional<net.minecraft.core.RegistrationInfo> registrationInfo(ResourceKey<T> k) {
-        return containsKey(k) ? Optional.of(net.minecraft.core.RegistrationInfo.BUILT_IN) : Optional.empty();
-    }
 
     /** 바닐라 getRandom(Util.getRandomSafe): 비었으면 빈 값, 아니면 번호 하나를 고른다. */
     public Optional<Holder.Reference<T>> getRandom(net.minecraft.util.RandomSource random) {
@@ -185,7 +190,9 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     protected final Holder.Reference<T> put(int id, ResourceLocation location, T value) {
         @SuppressWarnings("unchecked")
         ResourceKey<T> k = ResourceKey.create((ResourceKey<Registry<T>>) (ResourceKey<?>) key, location);
-        Holder.Reference<T> h = new Holder.Reference<>(k, value);
+        Holder.Reference<T> h = waitingHolder(value);
+        if (h == null) h = new Holder.Reference<>(k, value);
+        else h.furnaceBind(k);
         while (byId.size() <= id) byId.add(null);
         byId.set(id, h);
         idOf.put(value, id);
@@ -194,6 +201,9 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         if (location.equals(defaultKey)) defaultValue = h;
         return h;
     }
+
+    /** 값의 생성자가 미리 받아 간, 이름을 기다리는 손잡이(바닐라 unregisteredIntrusiveHolders). 없으면 null. */
+    protected Holder.Reference<T> waitingHolder(T value) { return null; }
 
     /**
      * 만든 뒤 한 번 — 이름의 값을 바꾼다(번호·키는 그대로, 손잡이는 새것). Paper 몸통이 만든 값으로 자리 값을 갈아 끼울 때만 쓴다.
@@ -268,7 +278,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
      */
     @Override
     @SuppressWarnings("unchecked")
-    public Holder.Reference<T> register(ResourceKey<T> k, T value, net.minecraft.core.RegistrationInfo info) {
+    public Holder.Reference<T> register(ResourceKey<T> k, T value, com.mojang.serialization.Lifecycle lifecycle) {
         if (frozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
         java.util.Objects.requireNonNull(k);
         java.util.Objects.requireNonNull(value);
@@ -281,13 +291,16 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         return addHolder(h);
     }
 
+    /** 바닐라 {@code registerMapping}: 번호는 서버가 정한 순서라 고를 수 없다 — 다음 번호일 때만 {@link #register} 와 같다. */
+    @Override
+    public Holder.Reference<T> registerMapping(int id, ResourceKey<T> k, T value, com.mojang.serialization.Lifecycle lifecycle) {
+        if (!frozen() && id != byId.size()) throw new UnsupportedOperationException("the server numbers " + key + " by insertion order (next is " + byId.size() + "): " + k + " -> " + id);
+        return register(k, value, lifecycle);
+    }
+
     /** 바닐라 resetTags: 바이옴은 뒤따르는 bindTags 가 태그 전부를 다시 정하므로 따로 할 일이 없다(가정: Paper 처럼 둘을 이어 부른다). */
     @Override
-    public void resetTags() {
-        if (!key.equals(net.minecraft.core.registries.Registries.BIOME)) {
-            throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key + " (only biomes)");
-        }
-    }
+    public void resetTags() { requireTagWrites(); }
 
     /**
      * 바닐라 bindTags: 받은 태그마다 구성원을 그 목록으로 바꾼다(바이옴만 — 서버의 구조물 바이옴 판정·명령·술어가 함께 본다). 받지 않은 태그는 그대로다.
@@ -295,20 +308,38 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
      */
     @Override
     public void bindTags(Map<net.minecraft.tags.TagKey<T>, List<Holder<T>>> tagEntries) {
+        requireTagWrites();
+        Map<String, List<String>> names = new java.util.LinkedHashMap<>();
+        tagEntries.forEach((tag, entries) -> names.put(tag.location().toString(), tagMembers(tag, entries)));
+        var bridge = NmsBiomeDefs.bridge();
+        names.forEach(bridge::setBiomeTag);
+        holderStream().forEach(Holder.Reference::furnaceServerTags);
+    }
+
+    /**
+     * 바닐라 {@code HolderSet.Named.bind}(플러그인이 리플렉션으로 부른다 — Terra 가 얼어 있는 레지스트리의 태그를 다시 묶는 길): 이 레지스트리 묶음의
+     * 내용을 바꾼다. 묶음의 내용은 서버 태그이므로 서버 태그를 바꾼다. 지금 내용과 같으면 아무 일도 없다.
+     */
+    public final void bindNamed(net.minecraft.tags.TagKey<T> tag, List<Holder<T>> entries) {
+        List<String> ids = tagMembers(tag, entries);
+        if (NmsTags.exists(key, tag) && new java.util.HashSet<>(ids).equals(new java.util.HashSet<>(NmsTags.entries(key, tag)))) return;
+        requireTagWrites();
+        NmsBiomeDefs.bridge().setBiomeTag(tag.location().toString(), ids);
+    }
+
+    private void requireTagWrites() {
         if (!key.equals(net.minecraft.core.registries.Registries.BIOME)) {
             throw new UnsupportedOperationException("Furnace cannot rebind tags of " + key + " (only biomes)");
         }
-        Map<String, List<String>> names = new java.util.LinkedHashMap<>();
-        tagEntries.forEach((tag, entries) -> {
-            List<String> ids = new ArrayList<>(entries.size());
-            for (Holder<T> h : entries) {
-                if (!(h instanceof Holder.Reference<T> r)) throw new IllegalStateException("Found direct holder " + h + " value in tag " + tag);
-                ids.add(r.key().location().toString());
-            }
-            names.put(tag.location().toString(), ids);
-        });
-        var bridge = NmsBiomeDefs.bridge();
-        names.forEach(bridge::setBiomeTag);
+    }
+
+    private List<String> tagMembers(net.minecraft.tags.TagKey<T> tag, List<Holder<T>> entries) {
+        List<String> ids = new ArrayList<>(entries.size());
+        for (Holder<T> h : entries) {
+            if (!(h instanceof Holder.Reference<T> r)) throw new IllegalStateException("Found direct holder " + h + " value in tag " + tag);
+            ids.add(r.key().location().toString());
+        }
+        return ids;
     }
 
     /**
@@ -399,9 +430,6 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     }
 
     @Override
-    public Optional<Holder.Reference<T>> getAny() { beforeRead(); return holderStream().findFirst(); }
-
-    @Override
     public Set<ResourceLocation> keySet() { beforeRead(); return Collections.unmodifiableSet(byLocation.keySet()); }
 
     @Override
@@ -432,12 +460,12 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     public Optional<Holder.Reference<T>> getHolder(int id) { beforeRead(); return id >= 0 && id < byId.size() ? Optional.ofNullable(byId.get(id)) : Optional.empty(); }
 
     @Override
-    public Optional<Holder.Reference<T>> getHolder(ResourceLocation location) { beforeRead(); return Optional.ofNullable(byLocation.get(location)); }
+    public Optional<Holder.Reference<T>> furnaceHolder(ResourceLocation location) { beforeRead(); return Optional.ofNullable(byLocation.get(location)); }
 
     @Override
     public Optional<Holder.Reference<T>> getHolder(ResourceKey<T> k) {
         beforeRead();
-        return k != null && k.registry().equals(key.location()) ? getHolder(k.location()) : Optional.empty();
+        return k != null && k.registry().equals(key.location()) ? furnaceHolder(k.location()) : Optional.empty();
     }
 
     @Override
@@ -470,7 +498,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
     @Override
     public net.minecraft.core.HolderSet.Named<T> getOrCreateTag(net.minecraft.tags.TagKey<T> tag) {
         beforeRead();
-        return named.computeIfAbsent(tag, t -> new net.minecraft.core.HolderSet.Named<>(t, new TagContents(t)));
+        return named.computeIfAbsent(tag, t -> new net.minecraft.core.HolderSet.Named<>(this, t, new TagContents(t)));
     }
 
     /** 서버 태그 목록이 바뀔 때만(서버는 같은 태그 표에서 같은 목록 객체를 준다) 손잡이 목록을 다시 만든다. */
@@ -488,7 +516,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
             if (c[0] == ids) return (List<Holder<T>>) c[1];
             List<Holder<T>> out = new ArrayList<>(ids.size());
             for (String id : ids) {
-                Holder.Reference<T> h = byLocation.get(ResourceLocation.parse(id));
+                Holder.Reference<T> h = byLocation.get(new ResourceLocation(id));
                 if (h != null) out.add(h);
             }
             List<Holder<T>> result = List.copyOf(out);

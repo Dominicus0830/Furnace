@@ -56,6 +56,43 @@ class PaperExplosionAndCrystalTest {
         assertEquals(0.13 / 2.0, arrow.vy() / arrow.vx(), 1e-6);
     }
 
+    /** CraftBukkit: 반경 0.1 아래면 게임 이벤트도 밀림도 없다. */
+    @Test
+    void tinyExplosionDoesNothing() {
+        var level = new Lvl();
+        var cow = Entities.create(level, "minecraft:cow");
+        cow.moveTo(0.55, -60, 0.5, 0, 0);
+        assertTrue(level.addFreshEntity(cow));
+        var e = new Explosion(level, null, 0.5, -60, 0.5, 0.09F, false, Explosion.BlockInteraction.DESTROY);
+        e.explode();
+        assertEquals(0.0, cow.vx());
+        assertTrue(e.toBlow().isEmpty());
+    }
+
+    /** Paper: 움직이는 피스톤 머리가 터지면 받침도 함께 터진다(머리 없는 피스톤 방지). */
+    @Test
+    void movingPistonHeadTakesItsBaseAlong() {
+        for (boolean source : new boolean[] {true, false}) {
+            var level = new Lvl();
+            var head = new org.domi.furnace.server.block.Pos(0, -50, 0);
+            int east = org.domi.furnace.server.block.Dir.EAST;
+            var facing = org.domi.furnace.server.block.B.prop("facing");
+            int base = facing.with(org.domi.furnace.server.block.B.defaultState("piston"), "east");
+            int moving = facing.with(org.domi.furnace.server.block.B.defaultState("moving_piston"), "east");
+            var basePos = head.relative(org.domi.furnace.server.block.Dir.opposite(east));
+            // 받침을 흑요석으로 둘러 광선이 직접 닿지 못하게 한다
+            level.setBlock(basePos, base, 18);
+            for (int d = 0; d < 6; d++) if (d != east) level.setBlock(basePos.relative(d), org.domi.furnace.server.block.B.defaultState("obsidian"), 18);
+            level.setBlock(head, moving, 18);
+            level.setBlockEntity(new org.domi.furnace.server.block.entity.PistonMovingBlockEntity(head, moving,
+                    org.domi.furnace.server.block.B.defaultState("piston_head"), east, true, source));
+            var e = new Explosion(level, null, 1.5, -49.5, 0.5, 0.7F, false, Explosion.BlockInteraction.DESTROY);
+            e.explode();
+            assertTrue(e.toBlow().contains(head), "머리");
+            assertEquals(source, e.toBlow().contains(basePos), "받침");
+        }
+    }
+
     @Test
     void armorStandsFollowTheSameRule() {
         var level = new Lvl();

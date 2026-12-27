@@ -53,16 +53,6 @@ class DragonParityRecheckTest {
     }
 
     @Test
-    void windChargeIgnitedAndIgnoredWhileSitting() {
-        var level = new DimensionTestLevel("minecraft:the_end");
-        EnderDragon d = dragon(level, 0.5, 100, 0.5);
-        d.getPhaseManager().setPhase(DragonPhase.SITTING_SCANNING);
-        WindCharge w = new WindCharge(level, level.nextEntityId());
-        assertEquals(0.0F, d.getPhaseManager().getCurrentPhase().onHurt(PLAYER_HIT, w, 9.0F));
-        assertTrue(w.remainingFireTicks() > 0);
-    }
-
-    @Test
     void invulnerableDragonStillRunsPhaseOnHurt() {
         var level = new DimensionTestLevel("minecraft:the_end");
         var p = player(level, 0.5, 100, 10.5);

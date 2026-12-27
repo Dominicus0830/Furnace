@@ -29,7 +29,7 @@ class BukkitViewDistanceReviewTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).viewDistance(vd).serverProperty("simulation-distance", String.valueOf(sim)).pluginJar(jar).start();
     }

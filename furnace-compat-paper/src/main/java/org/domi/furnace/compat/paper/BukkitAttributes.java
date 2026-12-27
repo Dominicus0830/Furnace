@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.NamespacedKey;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.domi.furnace.api.item.AttributeModifiers;
 
 /** Bukkit 속성·수정자 ↔ Furnace API 바꾸기(Paper CraftAttribute·CraftAttributeInstance.convert·AttributeMappings 와 같은 규칙). */
@@ -19,17 +18,15 @@ public final class BukkitAttributes {
 
     /** API 속성 → Bukkit 속성(모르는 키면 null). */
     public static org.bukkit.attribute.Attribute bukkit(org.domi.furnace.api.entity.attribute.Attribute a) {
-        return org.bukkit.attribute.Attribute.byKey(NamespacedKey.fromString(a.key()));
+        return org.bukkit.Registry.ATTRIBUTE.get(NamespacedKey.fromString(a.key()));
     }
 
-    /** Paper convert(nms): 칸 묶음 없는 엔티티 수정자는 ANY. */
     public static org.bukkit.attribute.AttributeModifier bukkit(org.domi.furnace.api.entity.attribute.AttributeModifier m) {
-        return new org.bukkit.attribute.AttributeModifier(NamespacedKey.fromString(m.id()), m.amount(),
-                org.bukkit.attribute.AttributeModifier.Operation.values()[m.operation().ordinal()], EquipmentSlotGroup.ANY);
+        return new org.bukkit.attribute.AttributeModifier(m.id(), m.name(), m.amount(), org.bukkit.attribute.AttributeModifier.Operation.values()[m.operation().ordinal()]);
     }
 
     public static org.domi.furnace.api.entity.attribute.AttributeModifier api(org.bukkit.attribute.AttributeModifier m) {
-        return new org.domi.furnace.api.entity.attribute.AttributeModifier(m.getKey().toString(), m.getAmount(),
+        return new org.domi.furnace.api.entity.attribute.AttributeModifier(m.getUniqueId(), m.getName(), m.getAmount(),
                 AttributeModifiers.Operation.values()[m.getOperation().ordinal()]);
     }
 

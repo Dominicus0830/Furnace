@@ -35,7 +35,7 @@ class BukkitPlayerStateApiTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -159,7 +159,6 @@ class BukkitPlayerStateApiTest {
             assertEquals(p.isAllowingServerListings(), p.getClientOption(ClientOption.ALLOW_SERVER_LISTINGS));
             assertNotNull(p.getClientOption(ClientOption.CHAT_COLORS_ENABLED));
             assertNotNull(p.getClientOption(ClientOption.TEXT_FILTERING_ENABLED));
-            assertNull(p.getHAProxyAddress());
             var parts = new com.destroystokyo.paper.PaperSkinParts(0b1000101);
             assertTrue(parts.hasCapeEnabled() && parts.hasLeftSleeveEnabled() && parts.hasHatsEnabled());
             assertFalse(parts.hasJacketEnabled() || parts.hasRightSleeveEnabled() || parts.hasLeftPantsEnabled() || parts.hasRightPantsEnabled());

@@ -7,8 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.ServerCore;
-import org.domi.furnace.server.command.ItemSlots;
-import org.domi.furnace.server.command.arguments.SlotRanges;
 import org.domi.furnace.server.effect.MobEffectInstance;
 import org.domi.furnace.server.loot.LootEntity;
 import org.domi.furnace.server.loot.LootStack;
@@ -25,6 +23,17 @@ public final class LootEntities {
         return new EntityView((Entity) r);
     }
 
+    /** 전리품 표가 보는 피해 원인 — 지금 값을 그대로 읽는다(같은 스레드에서 바로 쓸 때. 떠 두려면 KillCredit.source). */
+    public static org.domi.furnace.server.loot.LootDamageSource source(String type, Rider causing, Rider direct) {
+        LootEntity c = of(causing), d = direct == causing ? c : of(direct);
+        return new org.domi.furnace.server.loot.LootDamageSource() {
+            public String type() { return type; }
+            public boolean is(String tag) { return type != null && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(type, tag); }
+            public LootEntity entity() { return c; }
+            public LootEntity directEntity() { return d; }
+        };
+    }
+
     /** 엔더 드래곤의 파트: 바닐라에서는 종류가 ender_dragon 인 별개 엔티티라 부모 값에 파트의 위치를 얹는다. */
     static LootEntity ofPart(EnderDragonPart part) {
         return new EntityView(part.parent) {
@@ -38,22 +47,7 @@ public final class LootEntities {
         return m;
     }
 
-    static List<LootStack> slotItems(Rider r, String range) {
-        SlotRanges.Range sr = SlotRanges.byName(range);
-        List<LootStack> out = new ArrayList<>();
-        if (sr == null) return out;
-        for (int slot : sr.slots()) {
-            ItemSlots.SlotAccess a = ItemSlots.of(r, slot);
-            if (a == null) { out.add(LootStack.empty()); continue; }   // SlotAccess.NULL → 빈 스택
-            ItemStack s = a.get();
-            out.add(s == null ? LootStack.empty() : ServerCore.lootStackOf(s));
-        }
-        return out;
-    }
-
     static double[] center(org.domi.furnace.server.block.Pos p) { return new double[] {p.x() + 0.5, p.y() + 0.5, p.z() + 0.5}; }
-
-    static double[] bottomCenter(org.domi.furnace.server.block.Pos p) { return new double[] {p.x() + 0.5, p.y(), p.z() + 0.5}; }
 
     private static EquipmentSlot equipmentSlot(String name) {
         for (EquipmentSlot s : EquipmentSlot.values()) if (s.slotName().equals(name)) return s;
@@ -66,8 +60,13 @@ public final class LootEntities {
         EntityView(Entity e) { this.e = e; }
 
         public String type() { return e.typeName(); }
+        public Object source() { return e; }
+        public org.domi.furnace.api.text.Text customDisplayName() { return e.hasCustomName() ? e.displayName() : null; }
+        public boolean isLiving() { return e instanceof LivingEntity; }
         public boolean isOnFire() { return e.isOnFire(); }
-        public boolean onGround() { return e.onGround(); }
+        public boolean isCrouching() { return e.isCrouching(); }
+        public boolean isSprinting() { return e.isSprinting(); }
+        public boolean isSwimming() { return e.isSwimming(); }
         public double[] position() { return new double[] {e.x(), e.y(), e.z()}; }
         public boolean isBaby() { return e instanceof LivingEntity le && le.isBaby(); }
         public LootStack equipment(String slot) {
@@ -85,12 +84,7 @@ public final class LootEntities {
         }
         public LootEntity targetedEntity() { return e instanceof Mob m && m.getTarget() instanceof Rider t ? of(t) : null; }
         public double[] steppingOnPos() { return center(e.getOnPos()); }
-        public double[] movementAffectedByPos() { return bottomCenter(e.getBlockPosBelowThatAffectsMyMovement()); }
-        public double[] velocity() { return new double[] {e.vx(), e.vy(), e.vz()}; }
-        public float fallDistance() { return e.fallDistance; }
         public String team() { var t = e.getTeam(); return t == null ? null : t.name(); }
-        public List<LootStack> slotItems(String range) { return LootEntities.slotItems(e, range); }
-        public int tickCount() { return e.tickCount; }
         public Object typeSpecific(String key) { return LootTypeSpecific.of(e, key); }
     }
 
@@ -100,12 +94,12 @@ public final class LootEntities {
         PlayerView(Player p) { this.p = p; }
 
         public String type() { return "minecraft:player"; }
+        public Object source() { return p; }
         public double[] position() { return new double[] {p.x(), p.y(), p.z()}; }
-        public boolean isCrouching() { return p.sneaking(); }
-        public boolean isFlying() { return p.isFallFlying() || p.vitals().isFlying(); }
+        public boolean isOnFire() { return p.isOnFire(); }
+        public boolean isCrouching() { return p.pose() == Entity.POSE_CROUCHING; }
         public boolean isSprinting() { return p.sprinting(); }
         public boolean isSwimming() { return p.swimming; }
-        public boolean onGround() { return p.onGround(); }
         public float luck() { return (float) PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.LUCK); }
         public LootStack equipment(String slot) {
             EquipmentSlot es = equipmentSlot(slot);
@@ -122,13 +116,12 @@ public final class LootEntities {
             for (Rider r : p.passengers()) l.add(of(r));
             return l;
         }
-        public double[] steppingOnPos() { return center(p.blockPosition().below()); }
-        public double[] movementAffectedByPos() { return bottomCenter(p.blockPosition().below()); }
-        public double[] velocity() { double[] m = p.serverMovement(); return new double[] {m[0], m[1], m[2]}; }
-        public float fallDistance() { return p.vitals().fallDistance(); }
+        public double[] steppingOnPos() {
+            var level = p.currentLevel;
+            var supporting = level == null ? null : p.motion().supportingBlockPos();
+            return center(Entity.onPos(level, supporting, p.x(), p.y(), p.z(), 1.0E-5F));   // Entity.getOnPos
+        }
         public String team() { var t = p.team(); return t == null ? null : t.name(); }
-        public List<LootStack> slotItems(String range) { return LootEntities.slotItems(p, range); }
-        public int tickCount() { return p.vitals().tickCount(); }
 
         public Map<String, Object> gameProfile() {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -171,7 +164,7 @@ public final class LootEntities {
         }
 
         /**
-         * 바닐라 PlayerPredicate.LookingAtPredicate: 눈에서 시선 방향 100칸 선분(상자를 1.0 키움)에서 관전자 아닌 엔티티 중 선분과 가장
+         * 바닐라 PlayerPredicate 의 looking_at: 눈에서 시선 방향 100칸 선분(상자를 1.0 키움)에서 관전자 아닌 엔티티 중 선분과 가장
          * 가까이 만나는 것(ProjectileUtil.getEntityHitResult, 여유 0)을 고르고, 그 엔티티까지 hasLineOfSight 도 참이어야 한다.
          * 이 플레이어를 가진 region 스레드에서 부른다(그 레벨이 가진 엔티티만 본다).
          */

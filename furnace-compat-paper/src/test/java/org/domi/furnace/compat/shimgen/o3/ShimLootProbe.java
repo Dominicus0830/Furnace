@@ -4,8 +4,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.TreeSet;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import org.bukkit.Bukkit;
@@ -21,16 +19,15 @@ import org.domi.furnace.test.FurnaceTestServer;
 
 /**
  * 전리품 레지스트리 정답기의 shim 쪽(껍데기 로더 안). 바닐라 내장 팩으로 데이터 팩을 걸고, Paper 몸통
- * ({@code MinecraftServer#reloadableRegistries} → {@code ReloadableServerRegistries$Holder#getKeys·getLootTable·lookup})이 보는 값을 줄로 낸다.
+ * ({@code MinecraftServer#getLootData} → {@code LootDataManager#getKeys·getElement})이 보는 값을 줄로 낸다.
  */
 public final class ShimLootProbe {
     static FurnaceTestServer server;
     static DataPackManager packs;
 
-    /** 바닐라 1.21.1 전리품 매개변수 집합 이름(손 LootContextParamSets 의 등록 이름). */
-    static final List<String> SETS = List.of("empty", "chest", "command", "selector", "fishing", "entity", "equipment", "archaeology", "gift", "barter",
-            "vault", "advancement_reward", "advancement_entity", "advancement_location", "block_use", "generic", "block", "shearing",
-            "enchanted_damage", "enchanted_item", "enchanted_location", "enchanted_entity", "hit_block");
+    /** 바닐라 1.20.1 전리품 매개변수 집합 이름(손 LootContextParamSets 의 등록 이름). */
+    static final List<String> SETS = List.of("empty", "chest", "command", "selector", "fishing", "entity", "archaeology", "gift", "barter",
+            "advancement_reward", "advancement_entity", "generic", "block");
 
     private ShimLootProbe() {}
 
@@ -52,36 +49,29 @@ public final class ShimLootProbe {
         server = null;
     }
 
-    /** 전리품 표 줄 "id 매개변수집합"(id 순) — 열쇠 목록은 Paper getKeys, 표는 Paper getLootTable. */
+    /** 전리품 표 줄 "id 매개변수집합"(id 순) — 열쇠 목록은 getLootData().getKeys, 표는 getElement. */
     public static String tables() throws Exception {
-        var holder = MinecraftServer.getServer().reloadableRegistries();
+        var loot = MinecraftServer.getServer().getLootData();
         StringBuilder sb = new StringBuilder();
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        var keys = new TreeSet<String>(((java.util.Collection<ResourceLocation>) (java.util.Collection) holder.getKeys((ResourceKey) key("loot_table"))).stream().map(ResourceLocation::toString).toList());
+        var keys = new TreeSet<String>(loot.getKeys(net.minecraft.world.level.storage.loot.LootDataType.TABLE).stream().map(ResourceLocation::toString).toList());
         for (String id : keys) {
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            Object table = holder.getLootTable((ResourceKey) ResourceKey.create((ResourceKey) key("loot_table"), ResourceLocation.parse(id)));
+            Object table = loot.getElement(new net.minecraft.world.level.storage.loot.LootDataId<>(net.minecraft.world.level.storage.loot.LootDataType.TABLE, new ResourceLocation(id)));
             Object set = table.getClass().getMethod("getParamSet").invoke(table);
             sb.append(id).append(' ').append(setName(set)).append('\n');
         }
         return sb.toString();
     }
 
-    /** 조건·아이템 수정자 줄 "registry id <다시 쓴 JSON>" — lookup() 으로 꺼낸 값을 Paper 코덱으로 다시 JSON 에. */
+    /** 조건·아이템 수정자 줄 "type id <다시 쓴 JSON>" — getElement 로 꺼낸 값을 그 종류의 Gson 으로 다시 JSON 에. type 은 LootDataType 의 상수 이름. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static String decoded(String registry, String id, String codecOwner, String codecField) throws Exception {
-        var holder = MinecraftServer.getServer().reloadableRegistries();
-        net.minecraft.core.HolderGetter.Provider lookup = holder.lookup();
-        var h = (java.util.Optional<?>) lookup.get((ResourceKey) key(registry), ResourceKey.create((ResourceKey) key(registry), ResourceLocation.parse(id)));
-        if (h.isEmpty()) return registry + " " + id + " -";
-        Object value = ((net.minecraft.core.Holder<?>) h.get()).value();
-        var codec = (com.mojang.serialization.Codec<Object>) Class.forName(codecOwner).getField(codecField).get(null);
-        var json = (com.mojang.serialization.DynamicOps<Object>) Class.forName("com.mojang.serialization.JsonOps").getField("INSTANCE").get(null);
-        var ops = net.minecraft.resources.RegistryOps.create(json, net.minecraft.core.RegistryAccess.SERVER);
-        return registry + " " + id + " " + codec.encodeStart(ops, value).getOrThrow(IllegalStateException::new);
+    public static String decoded(String name, String type, String id) throws Exception {
+        Object kind = net.minecraft.world.level.storage.loot.LootDataType.class.getField(type).get(null);
+        Object value = MinecraftServer.getServer().getLootData()
+                .getElement(new net.minecraft.world.level.storage.loot.LootDataId<>((net.minecraft.world.level.storage.loot.LootDataType) kind, new ResourceLocation(id)));
+        if (value == null) return name + " " + id + " -";
+        var gson = (com.google.gson.Gson) kind.getClass().getMethod("parser").invoke(kind);
+        return name + " " + id + " " + gson.toJson(value);
     }
-
-    private static ResourceKey<?> key(String name) { return ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace(name)); }
 
     private static String setName(Object set) {
         for (String n : SETS) {

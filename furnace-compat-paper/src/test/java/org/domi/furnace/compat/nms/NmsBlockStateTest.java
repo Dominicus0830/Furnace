@@ -58,7 +58,7 @@ class NmsBlockStateTest {
     @Test
     void everyStateIdRoundTripsToOneObject() {
         int count = server.api().blockTypes().stateCount();
-        assertEquals(26684, count);
+        assertEquals(24135, count);
         assertEquals(count, NmsBlocks.stateCount());
         for (int id = 0; id < count; id++) {
             BlockState s = Block.stateById(id);
@@ -136,7 +136,7 @@ class NmsBlockStateTest {
     @Test
     void blockRegistryMatchesVanillaOrder() throws IllegalAccessException {
         var reg = BuiltInRegistries.BLOCK;
-        assertEquals(1060, reg.size());
+        assertEquals(1003, reg.size());
         int i = 0;
         for (Field f : Blocks.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || f.getType() != Block.class) continue;
@@ -152,15 +152,15 @@ class NmsBlockStateTest {
             assertEquals(path, b.furnaceKey().getPath());
             i++;
         }
-        assertEquals(1060, i);
-        assertSame(Blocks.STONE, reg.get(ResourceLocation.withDefaultNamespace("stone")));
-        assertSame(Blocks.AIR, reg.get(ResourceLocation.withDefaultNamespace("no_such_block")), "모르는 이름은 기본값(공기)");
+        assertEquals(1003, i);
+        assertSame(Blocks.STONE, reg.get(new ResourceLocation("stone")));
+        assertSame(Blocks.AIR, reg.get(new ResourceLocation("no_such_block")), "모르는 이름은 기본값(공기)");
         assertSame(Blocks.AIR, reg.byId(-5));
-        assertTrue(reg.getOptional(ResourceLocation.withDefaultNamespace("no_such_block")).isEmpty());
-        assertEquals(ResourceLocation.withDefaultNamespace("stone"), reg.getKey(Blocks.STONE));
+        assertTrue(reg.getOptional(new ResourceLocation("no_such_block")).isEmpty());
+        assertEquals(new ResourceLocation("stone"), reg.getKey(Blocks.STONE));
         assertEquals("Registry[ResourceKey[minecraft:root / minecraft:block] (Stable)]", reg.toString());
 
-        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace("stone"));
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, new ResourceLocation("stone"));
         assertSame(key, Blocks.STONE.builtInRegistryHolder().key(), "ResourceKey 는 바닐라처럼 intern");
         assertEquals("ResourceKey[minecraft:block / minecraft:stone]", key.toString());
         assertEquals("Reference{ResourceKey[minecraft:block / minecraft:stone]=Block{minecraft:stone}}", Blocks.STONE.builtInRegistryHolder().toString());
@@ -185,7 +185,7 @@ class NmsBlockStateTest {
         Property<Direction> facing = prop(Blocks.OAK_STAIRS, "facing");
         CraftBlockData data = CraftBlockData.newData(Material.OAK_STAIRS, "[facing=east]");
         assertEquals(Direction.EAST, data.getState().getValue(facing));
-        for (int id : List.of(0, 1, 5000, 26683)) {
+        for (int id : List.of(0, 1, 5000, 24134)) {
             BlockState s = Block.stateById(id);
             assertSame(s, CraftBlockData.fromData(s).getState());
         }
@@ -193,22 +193,18 @@ class NmsBlockStateTest {
         assertEquals(Map.of(), Blocks.STONE.defaultBlockState().getValues());
     }
 
-    /** 바닐라 StateHolder 값 표는 Reference2ObjectArrayMap(동일 객체 비교) — 따로 만든 같은 이름 속성은 없는 속성이다(PR #209 검토 R1). */
+    /** 바닐라 1.20.1 StateHolder 값 표는 ImmutableMap(equals 비교) — 따로 만든 같은 이름 속성도 그 속성으로 찾는다. */
     @Test
-    void foreignEqualPropertyIsNotAccepted() {
+    void equalPropertyIsAccepted() {
         BlockState furnace = Blocks.FURNACE.defaultBlockState();
         BooleanProperty mine = BooleanProperty.create("lit");
         Property<Boolean> real = prop(Blocks.FURNACE, "lit");
         assertNotSame(real, mine);
-        assertEquals(real, mine, "equals 는 같다(바닐라도 같다)");
-        assertFalse(furnace.hasProperty(mine));
-        assertTrue(furnace.getOptionalValue(mine).isEmpty());
-        assertThrows(IllegalArgumentException.class, () -> furnace.getValue(mine));
-        assertThrows(IllegalArgumentException.class, () -> furnace.setValue(mine, true));
-        assertSame(furnace, furnace.trySetValue(mine, true));
-        assertNull(furnace.getValues().get(mine));
-        assertEquals(Boolean.FALSE, furnace.getValues().get(real));
-        assertTrue(furnace.setValue(real, true).getValue(real));
+        assertEquals(real, mine, "equals 는 같다");
+        assertTrue(furnace.hasProperty(mine));
+        assertEquals(Boolean.FALSE, furnace.getValue(mine));
+        assertEquals(java.util.Optional.of(Boolean.FALSE), furnace.getOptionalValue(mine));
+        assertTrue(furnace.setValue(mine, true).getValue(real));
     }
 
     /** 바닐라 Block.byItem: BlockItem 의 블록(이름이 다른 것 포함), 아니면 공기. 기대 쌍은 바닐라 Items 등록을 읽은 기억(가정, PR #209 검토 표). */

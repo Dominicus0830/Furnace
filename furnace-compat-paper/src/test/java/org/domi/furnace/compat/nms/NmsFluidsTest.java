@@ -41,8 +41,8 @@ class NmsFluidsTest {
         assertEquals(List.of(Fluids.EMPTY, Fluids.FLOWING_WATER, Fluids.WATER, Fluids.FLOWING_LAVA, Fluids.LAVA),
                 List.of(BuiltInRegistries.FLUID.byId(0), BuiltInRegistries.FLUID.byId(1), BuiltInRegistries.FLUID.byId(2),
                         BuiltInRegistries.FLUID.byId(3), BuiltInRegistries.FLUID.byId(4)));
-        assertEquals(ResourceLocation.withDefaultNamespace("flowing_lava"), BuiltInRegistries.FLUID.getKey(Fluids.FLOWING_LAVA));
-        assertSame(Fluids.EMPTY, BuiltInRegistries.FLUID.get(ResourceLocation.withDefaultNamespace("honey")), "기본값은 empty");
+        assertEquals(new ResourceLocation("flowing_lava"), BuiltInRegistries.FLUID.getKey(Fluids.FLOWING_LAVA));
+        assertSame(Fluids.EMPTY, BuiltInRegistries.FLUID.get(new ResourceLocation("honey")), "기본값은 empty");
         assertSame(Fluids.WATER, Fluids.WATER.builtInRegistryHolder().value());
     }
 
@@ -112,10 +112,6 @@ class NmsFluidsTest {
         Property<Boolean> wl = (Property<Boolean>) Blocks.OAK_SLAB.getStateDefinition().getProperty("waterlogged");
         assertSame(Fluids.EMPTY.defaultFluidState(), slab.setValue(wl, false).getFluidState());
         assertSame(Fluids.WATER.getSource(false), slab.setValue(wl, true).getFluidState());
-        BlockState grate = Blocks.COPPER_GRATE.defaultBlockState();
-        @SuppressWarnings("unchecked")
-        Property<Boolean> gwl = (Property<Boolean>) Blocks.COPPER_GRATE.getStateDefinition().getProperty("waterlogged");
-        assertSame(Fluids.WATER.getSource(true), grate.setValue(gwl, true).getFluidState(), "구리 격자만 떨어지는 원천(바닐라 dpd 의 getSource(true))");
     }
 
     @Test

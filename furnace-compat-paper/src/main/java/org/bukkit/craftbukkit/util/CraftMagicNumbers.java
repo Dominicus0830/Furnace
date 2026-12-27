@@ -21,7 +21,7 @@ import org.domi.furnace.compat.paper.UnsupportedFeature;
 @SuppressWarnings("deprecation")
 public final class CraftMagicNumbers implements UnsafeValues {
 
-    public static final CraftMagicNumbers INSTANCE = new CraftMagicNumbers();
+    public static final org.bukkit.UnsafeValues INSTANCE = new CraftMagicNumbers();
 
     private CraftMagicNumbers() {}
 
@@ -30,19 +30,11 @@ public final class CraftMagicNumbers implements UnsafeValues {
     /** Paper: api-version 이 없는 플러그인이 옛 플러그인. */
     public static boolean isLegacy(org.bukkit.plugin.PluginDescriptionFile pdf) { return pdf.getAPIVersion() == null; }
 
-    @Override
-    public org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType) {
-        return new org.bukkit.craftbukkit.damage.CraftDamageSourceBuilder(damageType);
-    }
-
-    @Override
-    public org.bukkit.damage.DamageEffect getDamageEffect(String key) { return org.bukkit.craftbukkit.damage.CraftDamageEffect.getById(key); }
-
     // ---- Material ↔ NMS
 
     public static Block getBlock(Material material) {
         if (material == null || !material.isBlock()) return null;
-        return NmsBlocks.registry().getOptional(net.minecraft.resources.ResourceLocation.parse(material.getKey().toString())).orElse(null);
+        return NmsBlocks.registry().getOptional(new net.minecraft.resources.ResourceLocation(material.getKey().toString())).orElse(null);
     }
 
     public static Item getItem(Material material) {
@@ -86,16 +78,18 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public Material toLegacy(Material material) { return org.domi.furnace.compat.paper.LegacyMaterials.toLegacy(material); }
 
-    /** Paper CraftLegacy.fromLegacy(Material): 현대 상수면 그대로, 옛 상수면 대응하는 현대 상수(데이터 0 근사 — LegacyMaterials 설명). */
+    /** Paper CraftLegacy.fromLegacy(Material): 현대 상수면 그대로, 옛 상수면 대응하는 현대 상수(데이터 0). */
     @Override
     public Material fromLegacy(Material material) { return org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(material); }
 
-    /** Paper CraftLegacy.fromLegacy(MaterialData): 아이템 형이 옛 상수면 현대 상수로(데이터 값은 안 본다 — 근사). */
+    /** Paper CraftLegacy.fromLegacy(MaterialData): 아이템 형이 옛 상수면 데이터 값까지 보고 현대 상수로. */
     @Override
     public Material fromLegacy(org.bukkit.material.MaterialData material) { return fromLegacy(material, false); }
 
     @Override
-    public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) { return fromLegacy(material.getItemType()); }
+    public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) {
+        return org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(material, itemPriority);
+    }
 
     /** Paper: CraftBlockData.fromData(CraftMagicNumbers.getBlock(material, data)) — 옛 데이터 값은 지원하지 않아 0 이 아니면 한 번 알리고 기본 상태. */
     @Override
@@ -135,7 +129,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     private net.minecraft.nbt.CompoundTag deserializeNbtFromBytes(byte[] data) {
         try {
-            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data));
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);
         }
@@ -158,8 +152,8 @@ public final class CraftMagicNumbers implements UnsafeValues {
         var nbt = tag.furnace();
         if (version < getDataVersion()) nbt = org.domi.furnace.api.Furnace.server().dataFixer().fixItemStack(nbt, version);
         var stack = org.domi.furnace.compat.nms.NmsChunks.bridge().itemFromNbt(nbt);
-        if (stack == null) throw new IllegalArgumentException("Could not parse the item");
-        return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
+        // Paper: 모르는 아이템이면 오류 대신 빈 스택
+        return org.domi.furnace.compat.paper.CompatItems.copyOf(stack == null ? org.domi.furnace.api.item.ItemStack.EMPTY : stack);
     }
 
     @Override
@@ -183,16 +177,6 @@ public final class CraftMagicNumbers implements UnsafeValues {
         if (!preserveUUID) tag.remove("UUID");
         return net.minecraft.world.entity.EntityType.create(tag, ((org.bukkit.craftbukkit.CraftWorld) world).getHandle())
                 .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?")).getBukkitEntity();
-    }
-
-    @Override
-    public com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack) {
-        return org.domi.furnace.compat.paper.CompatItemJson.serialize(itemStack);
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException {
-        return org.domi.furnace.compat.paper.CompatItemJson.deserialize(data);
     }
 
     @Override
@@ -248,25 +232,43 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
 
-    /** Paper: 사본에 컴포넌트를 덧붙여 그 메타를 stack 에 쓴다. 문법 오류는 "Exception modifying ItemStack" 오류 로그(메타는 그대로 다시 쓴다). */
+    /** 사본의 태그를 arguments(SNBT 묶음)로 바꾼 메타를 stack 에 쓴다. 읽을 수 없으면 심각 로그만 남기고 메타는 그대로 다시 쓴다. */
     @Override
     public org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments) {
-        var copy = org.domi.furnace.compat.paper.CompatItems.toFurnace(stack);
+        var nms = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(stack);
         try {
-            copy = org.domi.furnace.compat.nms.NmsChunks.bridge().applyItemArguments(copy, arguments);
-        } catch (IllegalArgumentException e) {
-            org.slf4j.LoggerFactory.getLogger(CraftMagicNumbers.class).error("Exception modifying ItemStack", new Throwable(e));
+            var tag = net.minecraft.nbt.TagParser.parseTag(arguments);
+            if (!nms.isEmpty()) nms.setTag(tag);
+        } catch (Exception ex) {   // 읽기 오류(CommandSyntaxException). 형 이름을 적으면 Brigadier 없는 서버에서 이 클래스가 안 올라간다
+            if (ex instanceof RuntimeException r && !(ex instanceof org.domi.furnace.compat.nms.UnsupportedNmsCall)) throw r;
+            java.util.logging.Logger.getLogger(CraftMagicNumbers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
         }
-        stack.setItemMeta(org.domi.furnace.compat.paper.CompatItems.copyOf(copy).getItemMeta());
+        stack.setItemMeta(org.bukkit.craftbukkit.inventory.CraftItemStack.getItemMeta(nms));
         return stack;
+    }
+
+    @Override
+    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getItemAttributes(
+            Material material, org.bukkit.inventory.EquipmentSlot slot) {
+        com.google.common.base.Preconditions.checkArgument(getItem(material) != null, "%s is not an item and therefore does not have attributes", material);
+        return getDefaultAttributeModifiers(material, slot);
     }
 
     @Override
     public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(
             Material material, org.bukkit.inventory.EquipmentSlot slot) {
-        org.bukkit.inventory.ItemType item = material.asItemType();
-        com.google.common.base.Preconditions.checkArgument(item != null, material + " is not an item and does not have default attributes");
-        return item.getDefaultAttributeModifiers(slot);
+        var out = com.google.common.collect.ImmutableMultimap.<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier>builder();
+        getItem(material).getDefaultAttributeModifiers(org.bukkit.craftbukkit.CraftEquipmentSlot.getNMS(slot)).forEach((attribute, m) -> out.put(
+                org.bukkit.craftbukkit.attribute.CraftAttributeMap.fromMinecraft(net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(attribute).toString()),
+                new org.bukkit.attribute.AttributeModifier(m.getId(), m.getName(), m.getAmount(),
+                        org.bukkit.attribute.AttributeModifier.Operation.values()[m.getOperation().toValue()], slot)));
+        return out.build();
+    }
+
+    @Override
+    public boolean isCollidable(Material material) {
+        com.google.common.base.Preconditions.checkArgument(material.isBlock(), material + " is not a block");
+        return org.domi.furnace.compat.nms.NmsBlockFields.hasCollision(getBlock(material));
     }
 
     @Override
@@ -301,7 +303,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     @Override
     public String getTranslationKey(org.bukkit.inventory.ItemStack itemStack) {
-        return org.domi.furnace.compat.paper.ItemTranslationKeys.of(itemStack.asFurnace());
+        return org.domi.furnace.compat.paper.ItemTranslationKeys.of(org.domi.furnace.compat.paper.CompatItems.toFurnace(itemStack));
     }
 
     @Override
@@ -311,31 +313,15 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public String getTranslationKey(org.bukkit.attribute.Attribute attribute) { return attribute.getTranslationKey(); }
+    public String getItemTranslationKey(Material material) { return org.domi.furnace.compat.paper.ItemTranslationKeys.item(material); }
 
     @Override
-    public String getItemTranslationKey(Material material) { return material.getItemTranslationKey(); }
-
-    @Override
-    public String getBlockTranslationKey(Material material) { return material.getBlockTranslationKey(); }
-
-    @Override
-    public org.bukkit.inventory.ItemStack createEmptyStack() { return org.domi.furnace.compat.paper.CompatItems.plain(Material.AIR, 0); }
+    public String getBlockTranslationKey(Material material) { return org.domi.furnace.compat.paper.ItemTranslationKeys.block(material); }
 
     @Override
     public boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial) {
         if (!itemToBeRepaired.getType().isItem() || !repairMaterial.getType().isItem()) return false;
         return f().gameRegistries().isValidRepairItem(itemToBeRepaired.getType().getKey().toString(), repairMaterial.getType().getKey().toString());
-    }
-
-    @Override
-    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
-            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player) {
-        com.google.common.base.Preconditions.checkArgument(tooltipContext != null, "tooltipContext cannot be null");
-        var lines = org.domi.furnace.compat.nms.NmsChunks.bridge().tooltipLines(itemStack == null ? null : itemStack.asFurnace(),
-                tooltipContext.isAdvanced(), tooltipContext.isCreative(),
-                player == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).furnaceHandle());
-        return lines.stream().map(org.domi.furnace.compat.paper.AdventureBridge::component).toList();
     }
 
     @Override
@@ -371,48 +357,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @SuppressWarnings("deprecation")
     public net.kyori.adventure.text.serializer.plain.PlainComponentSerializer plainComponentSerializer() { return io.papermc.paper.adventure.PaperAdventure.PLAIN; }
 
-    /** Paper: Material.getCreativeCategory → ItemType.getCreativeCategory 는 늘 BUILDING_BLOCKS(아이템이 아니면 null). */
+    /** Paper 1.20.1 은 아이템이 아니어도 늘 BUILDING_BLOCKS 를 준다. */
     @Override
     public org.bukkit.inventory.CreativeCategory getCreativeCategory(Material material) {
-        return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
-    }
-
-    /** Paper: SpawnEggItem.byId(종류) 가 없으면 null, 있으면 getColor(layer) 의 RGB. */
-    @Override
-    public org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer) {
-        int rgb = f().gameRegistries().spawnEggColor(entityType.getKey().toString(), layer);
-        return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
-    }
-
-    /** Paper: 레지스트리 물약을 찾아(없으면 NoSuchElementException) 그 효과·강화·연장 값을 돌려준다. */
-    @Override
-    public org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(org.bukkit.NamespacedKey key) {
-        var type = org.bukkit.potion.PotionType.byKey(key);
-        if (type == null) throw new java.util.NoSuchElementException("No value present");
-        return new org.bukkit.potion.PotionType.InternalPotionData() {
-            @Override public org.bukkit.potion.PotionEffectType getEffectType() { return type.getEffectType(); }
-            @Override public java.util.List<org.bukkit.potion.PotionEffect> getPotionEffects() { return type.getPotionEffects(); }
-            @Override public boolean isInstant() { return type.isInstant(); }
-            @Override public boolean isUpgradeable() { return type.isUpgradeable(); }
-            @Override public boolean isExtendable() { return type.isExtendable(); }
-            @Override public int getMaxLevel() { return type.getMaxLevel(); }
-        };
-    }
-
-    /** Paper: 엔티티 종류·유체 태그만. 태그가 없으면 null, 있으면 지금 내용을 읽는 이름 붙은 태그(데이터 팩 리로드 뒤 새 내용). */
-    @Override
-    public <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey) {
-        var registryKey = tagKey.registryKey();
-        if (registryKey != io.papermc.paper.registry.RegistryKey.ENTITY_TYPE && registryKey != io.papermc.paper.registry.RegistryKey.FLUID) {
-            throw new UnsupportedOperationException(registryKey + " doesn't have tags");
-        }
-        String registry = registryKey.key().asString();
-        String tag = tagKey.key().asString();
-        var values = org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag);
-        if (values.isEmpty()) return null;
-        return new io.papermc.paper.registry.set.NamedRegistryKeySetImpl<>(tagKey, () ->
-                org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag).orElse(java.util.List.of()).stream()
-                        .map(id -> io.papermc.paper.registry.TypedKey.create(registryKey, net.kyori.adventure.key.Key.key(id))).toList());
+        return org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS;
     }
 
     @Override
@@ -422,17 +370,24 @@ public final class CraftMagicNumbers implements UnsafeValues {
     public void reportTimings() {}
 
     @Override
-    public String get(Class<?> aClass, String value) { return value; }
-
-    @Override
-    public <T extends org.bukkit.Keyed> T get(org.bukkit.Registry<T> registry, org.bukkit.NamespacedKey namespacedKey) { return registry.get(namespacedKey); }
-
-    @Override
     public byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz) { return clazz; }
 
     @Override
-    public io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
-            org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck) {
-        return new org.domi.furnace.compat.lifecycle.PluginLifecycleManager<>(plugin, registrationCheck);
+    public io.papermc.paper.inventory.ItemRarity getItemRarity(Material material) {
+        com.google.common.base.Preconditions.checkArgument(material.isItem(), material + " is not an item, and rarity does not apply to blocks");
+        var item = getItem(material);
+        return io.papermc.paper.inventory.ItemRarity.values()[item.getRarity(new net.minecraft.world.item.ItemStack(item)).ordinal()];
+    }
+
+    @Override
+    public io.papermc.paper.inventory.ItemRarity getItemStackRarity(org.bukkit.inventory.ItemStack itemStack) {
+        var nms = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(itemStack);
+        return io.papermc.paper.inventory.ItemRarity.values()[getItem(itemStack.getType()).getRarity(nms).ordinal()];
+    }
+
+    @Override
+    public org.bukkit.FeatureFlag getFeatureFlag(org.bukkit.NamespacedKey key) {
+        com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey cannot be null");
+        return () -> key;
     }
 }

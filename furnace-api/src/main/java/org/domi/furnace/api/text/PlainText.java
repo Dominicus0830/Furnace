@@ -1,4 +1,4 @@
-// 평문 렌더링(바닐라 Component.getString): 번역은 Translators, 점수·선택자·NBT 는 해석 전이라 빈 문자열.
+// 평문 렌더링(바닐라 Component.getString): 번역은 Translators, 선택자와 키 바인딩은 적힌 글자 그대로, 점수·NBT 는 해석 전이라 빈 문자열.
 package org.domi.furnace.api.text;
 
 import java.util.ArrayList;
@@ -25,10 +25,10 @@ final class PlainText {
                 }
                 sb.append(Translators.format(tr.key(), tr.fallback(), args, locale));
             }
-            // 서버의 KeybindResolver 기본값은 키를 번역 키로 본다(en_us 의 key.jump → "Jump").
-            case Content.Keybind k -> sb.append(Translators.format(k.keybind(), null, List.of(), locale));
+            // 서버의 KeybindResolver 기본값은 키 이름을 글자로 돌려준다(번역은 클라이언트만 한다).
+            case Content.Keybind k -> sb.append(k.keybind());
             case Content.Score s -> { }
-            case Content.Selector s -> { }
+            case Content.Selector s -> sb.append(s.pattern());
             case Content.Nbt n -> { }
         }
         for (Text c : t.children()) append(c, sb, locale);

@@ -39,13 +39,6 @@ public final class ShimBlockCacheProbe {
 
     @SuppressWarnings("unchecked")
     /** 블록을 그 블록의 코덱으로 쓴 JSON — 코덱의 getter 가 값을 읽는다. */
-    private static String encoded(Object block) throws Exception {
-        Object codec = call(call(block, "codec"), "codec");
-        Object ops = Class.forName("com.mojang.serialization.JsonOps").getField("INSTANCE").get(null);
-        var encode = Class.forName("com.mojang.serialization.Encoder").getMethod("encodeStart", Class.forName("com.mojang.serialization.DynamicOps"), Object.class);
-        Object result = encode.invoke(codec, ops, block);
-        return String.valueOf(Class.forName("com.mojang.serialization.DataResult").getMethod("getOrThrow").invoke(result));
-    }
 
     public static List<String> run() throws Exception {
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start();
@@ -57,8 +50,6 @@ public final class ShimBlockCacheProbe {
             check(out, "air skylight", true, Blocks.AIR.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
             check(out, "glass skylight", true, Blocks.GLASS.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
             check(out, "water skylight", false, Blocks.WATER.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
-            check(out, "stone hasCache", true, Blocks.STONE.defaultBlockState().moonrise$hasCache());
-            check(out, "moving piston hasCache", false, Blocks.MOVING_PISTON.defaultBlockState().moonrise$hasCache());
             BlockState stone = Blocks.STONE.defaultBlockState();
             for (Direction d : Direction.values()) check(out, "stone face " + d, false, faceEmpty(stone, d));
             BlockState slab = Blocks.OAK_SLAB.defaultBlockState();   // 바닐라 기본값 type=bottom
@@ -70,7 +61,7 @@ public final class ShimBlockCacheProbe {
             @SuppressWarnings({"unchecked", "rawtypes"})
             var type = (net.minecraft.world.level.block.state.properties.Property) Blocks.OAK_SLAB.getStateDefinition().getProperty("type");
             BlockState top = (BlockState) slab.cycle(type);
-            var values = new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>>(top.getValues());
+            var values = com.google.common.collect.ImmutableMap.<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>>copyOf(top.getValues());
             BlockState made = new BlockState(Blocks.OAK_SLAB, values, null);
             check(out, "made state is new object", false, made == top);
             check(out, "made block", Blocks.OAK_SLAB, made.getBlock());
@@ -97,16 +88,10 @@ public final class ShimBlockCacheProbe {
             call(Blocks.STONE.defaultBlockState(), "initCache");
             check(out, "stone skylight after rebuild", false, stone.propagatesSkylightDown(null, BlockPos.ZERO));
 
-            // 블록 코덱: 아무것도 부르지 않은 채 표를 먼저 읽어도 채워져 있어야 한다
+            // 1.20.1 가마솥 표는 그 자체가 Map(블록 코덱·interactions 이름은 1.20.3 부터)
             Class<?> cauldron = Class.forName("net.minecraft.core.cauldron.CauldronInteraction");
-            var water = cauldron.getField("WATER").get(null);
-            var table = (java.util.Map<?, ?>) call(water, "map");
+            var table = (java.util.Map<?, ?>) cauldron.getField("WATER").get(null);
             check(out, "water table filled", true, table.containsKey(net.minecraft.world.item.Items.BUCKET));
-            check(out, "water cauldron encodes", true, encoded(Blocks.WATER_CAULDRON).contains("\"interactions\":\"water\""));
-            check(out, "sapling encodes", true, encoded(Blocks.OAK_SAPLING).contains("\"tree\":\"oak\""));
-            check(out, "sapling codec", true, call(Blocks.OAK_SAPLING, "codec") != null);
-            check(out, "propagule codec", true, call(Blocks.MANGROVE_PROPAGULE, "codec") != null);
-            check(out, "cauldron codec", true, call(Blocks.WATER_CAULDRON, "codec") != null);
         } finally {
             server.close();
         }

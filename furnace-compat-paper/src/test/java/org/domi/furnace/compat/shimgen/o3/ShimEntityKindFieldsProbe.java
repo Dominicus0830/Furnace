@@ -216,7 +216,7 @@ public final class ShimEntityKindFieldsProbe {
                 var lerp = LivingEntity.class.getDeclaredField("lerpSteps");
                 lerp.setAccessible(true);
                 check(out, "lerp steps", 0, lerp.getInt(frameless));
-                call(frameless, "lerpTo", 1.0, 2.0, 3.0, 0.0F, 0.0F, 3);
+                call(frameless, "lerpTo", 1.0, 2.0, 3.0, 0.0F, 0.0F, 3, false);
                 check(out, "lerp steps written", 3, lerp.getInt(frameless));
             } catch (ReflectiveOperationException e) {
                 out.add("lerpSteps: " + e);
@@ -293,7 +293,7 @@ public final class ShimEntityKindFieldsProbe {
         on(() -> {
             sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             var raids = call(level, "getRaids");
-            var raid = (net.minecraft.world.entity.raid.Raid) call(raids, "createOrExtendRaid", sp, center);
+            var raid = (net.minecraft.world.entity.raid.Raid) call(raids, "createOrExtendRaid", sp);
             if (raid == null) {
                 out.add("no raid was made");
                 return null;

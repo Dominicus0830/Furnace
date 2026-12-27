@@ -1,32 +1,37 @@
 package org.bukkit.inventory;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.domi.furnace.api.item.ItemComponents;
-import org.domi.furnace.api.item.ItemEnchantments;
-import org.domi.furnace.compat.paper.ItemMetaBridge;
+import org.bukkit.material.MaterialData;
 import org.domi.furnace.compat.paper.CompatItems;
-import org.domi.furnace.compat.paper.ItemMetaSerialization;
+import org.domi.furnace.compat.paper.ItemMetaBridge;
 import org.domi.furnace.compat.paper.ItemSlot;
-import org.domi.furnace.compat.paper.PlainSlot;
+import org.domi.furnace.compat.paper.ItemTags;
+import org.domi.furnace.compat.paper.LegacyMaterials;
+import org.domi.furnace.compat.paper.MetaKind;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * 아이템 스택. 직접 만든 것은 값을 스스로 들고 있고, 인벤토리에서 꺼낸 것은 그 칸을 비추는 "거울"이라
- * 바꾸면 칸에 곧바로 반영된다(Bukkit 과 같다). 종류·개수·내구도·메타(이름·설명·마법 부여·영속 데이터)를 다룬다.
+ * 바꾸면 칸에 곧바로 반영된다(Bukkit 과 같다). Paper 는 메타 객체를 들지만 여기서는 아이템 태그를 들고 있다가 물을 때 메타로 푼다 —
+ * 읽고 되쓰지 않은 태그는 그대로 남는다.
  * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 UnsupportedFeature 다.
  */
 public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable,
-        net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable,
-        io.papermc.paper.persistence.PersistentDataViewHolder {
+        net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable {
 
-    private final ItemSlot slot;
-    private volatile io.papermc.paper.persistence.PersistentDataContainerView pdcView;
-    private org.bukkit.material.MaterialData data = null;
+    private ItemSlot slot;
+    private MaterialData data = null;
+    /** 옛(LEGACY_) 상수로 만든 스택이면 그 상수, 아니면 null. 이때 칸에는 데이터 값 0 의 지금 종류를 넣어 둔다(메타의 종류가 그것을 따른다). */
+    private Material legacy;
 
     /** 호환 모듈 전용 — 칸에 붙은 스택. */
     public ItemStack(ItemSlot slot) { this.slot = Objects.requireNonNull(slot, "slot"); }
@@ -40,10 +45,12 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public ItemStack(Material type) { this(type, 1); }
 
     /**
-     * 그 종류·개수의 스택. Paper 1.21.1 은 아이템이 아닌 종류와 0 이하 개수를 IllegalArgumentException 으로 거절하지만(of 경유),
-     * Spigot·옛 Bukkit 은 받아들이고 인벤토리에 넣을 때 빈 칸으로 본다 — 플러그인이 실패하지 않도록 옛 쪽을 따른다(of 는 Paper 그대로 거절).
+     * 그 종류·개수의 스택. 아이템이 아닌 종류와 0 이하 개수도 그대로 들고, 인벤토리에 넣을 때 빈 칸으로 본다.
      */
-    public ItemStack(Material type, int amount) { this(CompatItems.plainSlot(type, amount)); }
+    public ItemStack(Material type, int amount) {
+        this(CompatItems.plainSlot(LegacyMaterials.fromLegacy(type), amount));
+        if (type.isLegacy()) legacy = type;
+    }
 
     /** 내구도(손상 값)까지 정한 스택(옛 API). 0 이 아니면 {@link #setDurability} 한다. */
     @Deprecated
@@ -57,7 +64,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public ItemStack(Material type, int amount, short damage, Byte data) {
         this(checkType(type), amount);
         if (damage != 0) setDurability(damage);
-        if (data != null) throw new IllegalArgumentException("Cannot get new data of Modern Material");
+        if (data != null) this.data = type.getNewData(data);
     }
 
     private static Material checkType(Material type) {
@@ -65,22 +72,26 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return type;
     }
 
-    /** 그 종류 한 개(Paper). 아이템이 아니면 IllegalArgumentException. */
-    public static ItemStack of(Material type) { return of(type, 1); }
-
-    /** 그 종류·개수의 스택(Paper). 아이템이 아닌 종류("X isn't an item")와 0 이하 개수("amount must be greater than 0")는 IllegalArgumentException. */
-    public static ItemStack of(Material type, int amount) {
-        if (!type.isItem()) throw new IllegalArgumentException(type + " isn't an item");
-        if (amount <= 0) throw new IllegalArgumentException("amount must be greater than 0");
-        return type.isAir() ? empty() : new ItemStack(CompatItems.plainSlot(type, amount));
+    /**
+     * Returns an empty item stack, consists of an air material and a stack size of 0.
+     *
+     * Any item stack with a material of air or a stack size of 0 is seen
+     * as being empty by {@link ItemStack#isEmpty}.
+     */
+    @NotNull
+    public static ItemStack empty() {
+        return new ItemStack();
     }
 
-    /** 빈 스택(공기, 개수 0) — Paper {@code Bukkit.getUnsafe().createEmptyStack()}. */
-    public static ItemStack empty() { return org.bukkit.Bukkit.getUnsafe().createEmptyStack(); }
-
     public ItemStack(ItemStack stack) {
-        this(CompatItems.copySlot(Objects.requireNonNull(stack, "Cannot copy null stack")));
-        this.data = stack.data;   // Paper: this.data = stack.getData() — 이미 정해진 값만 옮기고, 아니면 읽을 때 같은 값으로 만든다
+        this(CompatItems.copySlot(checkCopy(stack)));
+        legacy = stack.legacy;
+        if (legacy != null) data = stack.getData();
+    }
+
+    private static ItemStack checkCopy(ItemStack stack) {
+        Preconditions.checkArgument(stack != null, "Cannot copy null stack");
+        return stack;
     }
 
     /** 호환 모듈 전용 — 지금 값(Furnace 쪽 불변 스택). */
@@ -92,42 +103,55 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
      */
     public long changeStamp() { return slot.changeStamp(); }
 
-    public Material getType() { return CompatItems.material(slot.get().type()); }
+    public Material getType() { return legacy != null ? legacy : CompatItems.material(slot.get().type()); }
 
+    /**
+     * 호환 모듈 전용 — 서버로 보낼 값. 옛 상수로 만든 스택이면 내구도를 데이터 값으로 보고 지금 종류를 고른다(LEGACY_WOOL 에 14 면 빨간 양털.
+     * Paper CraftItemStack#asNMSCopy). 그 데이터 값의 아이템이 없으면 빈 스택이다.
+     */
+    public final org.domi.furnace.api.item.ItemStack furnaceServerValue() {
+        var value = slot.get();
+        if (legacy == null) return value;
+        Material now = LegacyMaterials.fromLegacyItem(legacy, getDurability());
+        return now == Material.AIR ? org.domi.furnace.api.item.ItemStack.EMPTY
+                : new org.domi.furnace.api.item.ItemStack(now.getKey().toString(), value.amount(), value.tag());
+    }
+
+    /** 종류를 바꾼다. 메타는 새 종류가 아는 것만 남긴다(ItemFactory#asMetaFor). */
     public void setType(Material type) {
-        Objects.requireNonNull(type, "Material cannot be null");
+        Preconditions.checkArgument(type != null, "Material cannot be null");
+        legacy = type.isLegacy() ? type : null;
+        type = LegacyMaterials.fromLegacy(type);
         var cur = slot.get();
+        var next = new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), cur.amount());
+        ItemMeta meta = cur.tag().present() && type != Material.AIR ? getItemMeta() : null;
+        if (meta != null) {
+            var with = ItemMetaBridge.putInto(Bukkit.getItemFactory().asMetaFor(meta, type), next);
+            if (with != null) next = with;
+        }
+        put(next);
+        this.data = legacy == null ? null : legacy.getNewData((byte) 0);
+    }
+
+    /** 값을 바꾸되 Bukkit 쪽 개수(0·음수 포함)는 지킨다. */
+    private void put(org.domi.furnace.api.item.ItemStack next) {
         int amount = slot.amount();
-        slot.set(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount), cur.components(), cur.removedComponents()));
-        if (amount < 0 || amount == 0) slot.setAmount(amount);
+        slot.set(next);
+        if (amount <= 0) slot.setAmount(amount);
     }
 
     public int getAmount() { return slot.amount(); }
 
     public void setAmount(int amount) { slot.setAmount(amount); }
 
-    public boolean isEmpty() { return getAmount() <= 0 || slot.get().isEmpty(); }
-
-    /** 이 종류가 한 칸에 쌓이는 최대 개수(메타의 max_stack_size 가 있으면 그 값). */
-    public int getMaxStackSize() {
-        Material m = getType();
-        if (!m.isItem()) return m.getMaxStackSize();
-        Integer v = slot.get().get(ItemComponents.MAX_STACK_SIZE);
-        return v != null ? v : m.getMaxStackSize();
+    public boolean isEmpty() {
+        if (getAmount() <= 0) return true;
+        String type = slot.get().type();
+        return type.equals("minecraft:air") || type.equals("minecraft:cave_air") || type.equals("minecraft:void_air");
     }
 
-    /**
-     * 종류만 바꾼 새 스택(Paper CraftItemStack#withType): 개수·컴포넌트를 옮기고, 새 종류에 맞지 않는 메타는 메타 다시 넣기로 걸러진다. 공기면 빈 스택.
-     */
-    public ItemStack withType(Material type) {
-        if (type == Material.AIR) return empty();
-        var cur = slot.get();
-        int amount = getAmount();
-        ItemStack out = new ItemStack(new PlainSlot(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount),
-                cur.components(), cur.removedComponents()), amount));
-        out.setItemMeta(out.getItemMeta());
-        return out;
-    }
+    /** 이 종류가 한 칸에 쌓이는 최대 개수. */
+    public int getMaxStackSize() { return getType().getMaxStackSize(); }
 
     /** 한 개짜리 사본(Paper). */
     public ItemStack asOne() { return asQuantity(1); }
@@ -159,7 +183,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
      * Paper: 이 스택의 MaterialData. 옛 상수가 있는 종류면 처음 읽을 때 {@code toLegacy(type).getNewData(durability)} 로 만든다.
      */
     @Deprecated(forRemoval = true, since = "1.13")
-    public org.bukkit.material.MaterialData getData() {
+    public MaterialData getData() {
         Material mat = org.bukkit.Bukkit.getUnsafe().toLegacy(getType());
         if (data == null && mat != null && mat.getData() != null) {
             data = mat.getNewData((byte) this.getDurability());
@@ -169,12 +193,12 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     /** Paper: 이 종류의 MaterialData 클래스(또는 MaterialData 자체)만 받는다. */
     @Deprecated(forRemoval = true, since = "1.13")
-    public void setData(org.bukkit.material.MaterialData data) {
+    public void setData(MaterialData data) {
         if (data == null) {
             this.data = null;
         } else {
             Material mat = org.bukkit.Bukkit.getUnsafe().toLegacy(getType());
-            if ((data.getClass() == mat.getData()) || (data.getClass() == org.bukkit.material.MaterialData.class)) {
+            if ((data.getClass() == mat.getData()) || (data.getClass() == MaterialData.class)) {
                 this.data = data;
             } else {
                 throw new IllegalArgumentException("Provided data is not of type " + mat.getData().getName() + ", found " + data.getClass().getName());
@@ -182,44 +206,48 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         }
     }
 
-    public short getDurability() { return (short) slot.get().damage(); }
+    @Deprecated
+    public short getDurability() { return (short) ItemTags.damage(slot.get().tag()); }
 
-    public void setDurability(short durability) { slot.set(slot.get().with(ItemComponents.DAMAGE, (int) durability)); }
-
-    // ------------------------------------------------------------------ 메타
-
-    /**
-     * 이 스택의 영속 데이터 읽기 전용 보기(Paper 와 같다) — 읽을 때마다 지금 칸의 데이터를 본다(스택을 고친 뒤에도 같은 보기가 새 값을 준다).
-     * 쓰려면 {@link #getItemMeta()} 의 컨테이너를 고쳐 {@link #setItemMeta} 로 돌려놓는다.
-     */
-    @Override
-    public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer() {
-        var v = pdcView;
-        if (v == null) pdcView = v = org.domi.furnace.compat.paper.PdcViews.live(() -> slot.get().persistentData());
-        return v;
+    @Deprecated
+    public void setDurability(short durability) {
+        var cur = slot.get();
+        if (cur.type().equals("minecraft:air")) return;
+        // 메타를 넣는 것만으로 태그가 늘거나(물약·현수막) 종류가 바뀌는(생성 알: 옛 내구도가 엔티티 번호) 아이템은 Paper 처럼 메타로 넣는다
+        if (durability > 0 && MetaKind.writesOnDamage(cur.type())) {
+            ItemMeta meta = getItemMeta();
+            ((org.bukkit.inventory.meta.Damageable) meta).setDamage(durability);
+            setItemMeta(meta);
+            return;
+        }
+        // 옛 플러그인이 "아무 데이터 값"으로 쓰는 음수도 그대로 돌려준다(서버로 갈 때 0 이 된다)
+        put(cur.editTag(tag -> {
+            if (durability == 0) tag.remove("Damage");
+            else tag.putInt("Damage", durability);
+        }));
     }
 
-    public boolean hasItemMeta() {
-        var s = slot.get();
-        return !s.components().isEmpty() || !s.removedComponents().isEmpty();
-    }
+    /** 내용이 있는 메타가 붙었는가. */
+    public boolean hasItemMeta() { return ItemTags.hasMeta(slot.get().tag()); }
 
     /** 메타의 사본(재료에 맞는 종류 — 머리면 SkullMeta 등). 바꾼 뒤 {@link #setItemMeta} 로 돌려놓아야 반영된다. 공기는 null. */
     public ItemMeta getItemMeta() { return ItemMetaBridge.of(slot.get()); }
 
     /**
-     * 메타를 넣는다(Paper CraftItemStack#setItemMeta). null 이거나 비어 있으면 메타(구성 요소)를 모두 없앤다. 이 아이템에 붙일 수 없는 종류의 메타
+     * 메타를 넣는다(Paper CraftItemStack#setItemMeta). null 이거나 비어 있으면 태그를 모두 없앤다. 이 아이템에 붙일 수 없는 종류의 메타
      * (예: 머리 메타를 돌에)면 아무것도 바꾸지 않고 false. Furnace 가 만든 메타가 아니면 IllegalArgumentException.
      */
     public boolean setItemMeta(ItemMeta meta) {
         var cur = slot.get();
         if (meta == null) {
-            slot.set(new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount()));
+            put(cur.withTag(org.domi.furnace.api.item.ItemTag.NONE));
             return true;
         }
+        if (!Bukkit.getItemFactory().isApplicable(meta, getType())) return false;
         var next = ItemMetaBridge.putInto(meta, cur);
         if (next == null) return false;
-        slot.set(next);
+        if (legacy == Material.LEGACY_MONSTER_EGG && Bukkit.getItemFactory().updateMaterial(meta.clone(), legacy) != legacy) legacy = null;
+        put(next);
         return true;
     }
 
@@ -327,75 +355,75 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     /** 이 스택(재료)으로 toBeRepaired 를 고칠 수 있는가. */
     public boolean canRepair(ItemStack toBeRepaired) { return org.bukkit.Bukkit.getUnsafe().isValidRepairItemStack(toBeRepaired, this); }
 
-    /** 최대 사용 틱(엔티티 없이). 쇠뇌는 엔티티가 있어야 해 UnsupportedOperationException(Paper). */
-    @Deprecated
-    public int getMaxItemUseDuration() { return getMaxItemUseDuration(null); }
+    /** 다 쓰는 데 걸리는 틱(바닐라 ItemStack.getUseDuration). 빈 스택·아이템이 아닌 종류는 0. */
+    public int getMaxItemUseDuration() {
+        var stack = CompatItems.toFurnace(this);
+        return stack.isEmpty() ? 0 : org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().itemUseDuration(stack);
+    }
 
-    /** 최대 사용 틱(바닐라 ItemStack.getUseDuration(entity)). 빈 스택은 0. 엔티티 없이 쇠뇌면 UnsupportedOperationException(Paper). */
-    public int getMaxItemUseDuration(org.bukkit.entity.LivingEntity entity) {
-        var s = slot.get();
-        if (isEmpty() || !getType().isItem()) return 0;   // 바닐라 빈 스택(공기·개수 0·아이템 아닌 종류)의 아이템은 공기 — 쇠뇌도 0
-        if (entity == null && "minecraft:crossbow".equals(s.type())) {
-            throw new UnsupportedOperationException("This item requires an entity to determine the max use duration");
-        }
-        return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().itemUseDuration(s);
+    /** 이 스택의 희귀도(Paper UnsafeValues#getItemStackRarity). */
+    public io.papermc.paper.inventory.ItemRarity getRarity() { return Bukkit.getUnsafe().getItemStackRarity(this); }
+
+    /** 이 스택의 사본에 마법을 건다(Paper: ItemFactory#enchantWithLevels). */
+    public ItemStack enchantWithLevels(int levels, boolean allowTreasure, java.util.Random random) {
+        return Bukkit.getServer().getItemFactory().enchantWithLevels(this, levels, allowTreasure, random);
     }
 
     // ------------------------------------------------------------------ 마법 부여
 
+    /** 태그가 붙어 있을 때만 푼 메타, 없으면 null. */
+    private ItemMeta attachedMeta() { return slot.get().tag().present() ? getItemMeta() : null; }
+
     public Map<Enchantment, Integer> getEnchantments() {
-        Map<Enchantment, Integer> out = new LinkedHashMap<>();
-        ItemEnchantments e = slot.get().get(ItemComponents.ENCHANTMENTS);
-        if (e == null) return out;
-        for (var en : e.levels().entrySet()) {
-            Enchantment k = Enchantment.fromKey(en.getKey());
-            if (k != null) out.put(k, en.getValue());
-        }
-        return out;
+        ItemMeta meta = attachedMeta();
+        return meta == null ? ImmutableMap.of() : meta.getEnchants();
     }
 
-    public boolean containsEnchantment(Enchantment ench) { return getEnchantmentLevel(ench) > 0; }
+    public boolean containsEnchantment(Enchantment ench) {
+        ItemMeta meta = attachedMeta();
+        return meta != null && meta.hasEnchant(ench);
+    }
 
     public int getEnchantmentLevel(Enchantment ench) {
-        ItemEnchantments e = slot.get().get(ItemComponents.ENCHANTMENTS);
-        return e == null ? 0 : e.level(ench.getKey().toString());
+        ItemMeta meta = attachedMeta();
+        return meta == null ? 0 : meta.getEnchantLevel(ench);
     }
 
-    /** 레벨 1~255 이면 넣는다(Bukkit 이 하는 최대 레벨·적용 아이템 검사는 서버가 값을 알려 주지 않아 하지 않는다). */
+    /** 이 아이템에 걸 수 있는 마법을 정해진 레벨 안에서 건다. */
     public void addEnchantment(Enchantment ench, int level) {
-        Objects.requireNonNull(ench, "Enchantment cannot be null");
-        if (level < 1 || level > 255) throw new IllegalArgumentException("Enchantment level is either too low or too high (given " + level + ", bounds are 1 to 255)");
+        Preconditions.checkArgument(ench != null, "Enchantment cannot be null");
+        if (level < ench.getStartLevel() || level > ench.getMaxLevel()) {
+            throw new IllegalArgumentException("Enchantment level is either too low or too high (given " + level + ", bounds are "
+                    + ench.getStartLevel() + " to " + ench.getMaxLevel() + ")");
+        }
+        if (!ench.canEnchantItem(this)) throw new IllegalArgumentException("Specified enchantment cannot be applied to this itemstack");
         addUnsafeEnchantment(ench, level);
     }
 
     public void addEnchantments(Map<Enchantment, Integer> enchantments) {
-        Objects.requireNonNull(enchantments, "Enchantments cannot be null");
+        Preconditions.checkArgument(enchantments != null, "Enchantments cannot be null");
         for (var e : enchantments.entrySet()) addEnchantment(e.getKey(), e.getValue());
     }
 
     public void addUnsafeEnchantment(Enchantment ench, int level) {
-        Objects.requireNonNull(ench, "Enchantment cannot be null");
-        ItemEnchantments cur = slot.get().get(ItemComponents.ENCHANTMENTS);
-        slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, (cur == null ? ItemEnchantments.EMPTY : cur).with(ench.getKey().toString(), level)));
+        ItemMeta meta = getItemMeta();
+        if (meta == null) return;
+        meta.addEnchant(ench, level, true);
+        setItemMeta(meta);
     }
 
     public void addUnsafeEnchantments(Map<Enchantment, Integer> enchantments) {
-        Objects.requireNonNull(enchantments, "Enchantments cannot be null");
         for (var e : enchantments.entrySet()) addUnsafeEnchantment(e.getKey(), e.getValue());
     }
 
     /** 지운 마법 부여의 이전 레벨(없었으면 0). */
     public int removeEnchantment(Enchantment ench) {
-        ItemEnchantments cur = slot.get().get(ItemComponents.ENCHANTMENTS);
-        int old = cur == null ? 0 : cur.level(ench.getKey().toString());
-        if (old > 0) slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, cur.without(ench.getKey().toString())));
-        return old;
-    }
-
-    /** 마법 부여를 모두 지운다(Paper: enchantments 컴포넌트를 빈 값으로 — 아이템 기본값이면 패치에서 빠진다). 공기는 그대로. */
-    public void removeEnchantments() {
-        if (getType() == Material.AIR) return;
-        slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+        int level = getEnchantmentLevel(ench);
+        if (level == 0) return 0;
+        ItemMeta meta = getItemMeta();
+        meta.removeEnchant(ench);
+        setItemMeta(meta);
+        return level;
     }
 
     // ------------------------------------------------------------------ 직렬화
@@ -407,42 +435,52 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public static ItemStack deserializeBytes(byte[] bytes) { return org.bukkit.Bukkit.getUnsafe().deserializeItem(bytes); }
 
     /**
-     * 설정·객체 스트림용 맵(Paper 1.21.1 과 같은 모양): v(데이터 버전 3955), type(Material 이름), amount(1 이 아닐 때만), meta(내용이 있을 때만).
+     * 설정·객체 스트림용 맵: v(데이터 버전), type(Material 이름), amount(1 이 아닐 때만), meta(내용이 있을 때만).
      * ConfigurationSerialization 이 {@code ==: org.bukkit.inventory.ItemStack} 와 함께 저장한다.
      */
     @Override
     public Map<String, Object> serialize() {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("v", ItemMetaSerialization.DATA_VERSION);
+        result.put("v", Bukkit.getUnsafe().getDataVersion());
         result.put("type", getType().name());
         if (getAmount() != 1) result.put("amount", getAmount());
         ItemMeta meta = getItemMeta();
-        if (ItemMetaBridge.isCraftMeta(meta) && meta.serialize().size() > 1) result.put("meta", meta);
+        if (meta != null && !Bukkit.getItemFactory().equals(meta, null)) result.put("meta", meta);
         return result;
     }
 
     /**
-     * {@link #serialize} 의 맵에서 되읽는다(ConfigurationSerialization 이 부른다). 옛 {@code damage}·{@code enchantments} 키도 받는다.
-     * v 가 없는 맵(Spigot 1.13 이전 형식)도 지금 이름의 Material 로 읽는다 — 옛 Material 이름 변환표는 없다.
+     * {@link #serialize} 의 맵에서 되읽는다(ConfigurationSerialization 이 부른다). v 가 없으면 1.13 이전의 옛 이름·내구도이고,
+     * 옛 {@code damage}·{@code enchantments} 키도 받는다. 옛 판의 메타는 저장된 판에서 지금 판으로 고쳐 읽는다.
      */
     public static ItemStack deserialize(Map<String, Object> args) {
+        int version = args.containsKey("v") ? ((Number) args.get("v")).intValue() : -1;
         short damage = args.containsKey("damage") ? ((Number) args.get("damage")).shortValue() : 0;
-        String typeName = (String) args.get("type");
-        Material type = Material.getMaterial(typeName);
-        if (type == null) throw new IllegalArgumentException("Material cannot be null (type=" + typeName + ")");
+        Material type;
+        if (version < 0) {
+            type = Material.getMaterial(Material.LEGACY_PREFIX + (String) args.get("type"));
+            byte dataValue = type != null && type.getMaxDurability() == 0 ? (byte) damage : 0;   // 내구도 칸에 적힌 데이터 값
+            type = Bukkit.getUnsafe().fromLegacy(new MaterialData(type, dataValue), true);
+            if (dataValue != 0) damage = 0;
+        } else {
+            type = Bukkit.getUnsafe().getMaterial((String) args.get("type"), version);
+        }
         int amount = args.containsKey("amount") ? ((Number) args.get("amount")).intValue() : 1;
 
-        ItemStack result = new ItemStack(type, amount);
-        if (damage != 0) result.setDurability(damage);
-
-        if (args.get("enchantments") instanceof Map<?, ?> raw) { // 옛 형식(deprecated)
-            for (var entry : raw.entrySet()) {
-                Enchantment ench = Enchantment.fromKey(entry.getKey().toString());
-                if (ench != null && entry.getValue() instanceof Number level) result.addUnsafeEnchantment(ench, level.intValue());
+        ItemStack result = new ItemStack(type, amount, damage);
+        if (args.containsKey("enchantments")) {   // 옛 형식
+            if (args.get("enchantments") instanceof Map<?, ?> raw) {
+                for (var entry : raw.entrySet()) {
+                    Enchantment ench = Enchantment.getByName(entry.getKey().toString());
+                    if (ench != null && entry.getValue() instanceof Integer level) result.addUnsafeEnchantment(ench, level);
+                }
             }
+        } else if (args.get("meta") instanceof ItemMeta meta) {
+            meta.setVersion(version);
+            result.setItemMeta(meta);
         }
-        if (args.get("meta") instanceof ItemMeta meta) result.setItemMeta(meta);
-        return result;
+        if (version < 0 && args.containsKey("damage")) result.setDurability(damage);
+        return result.ensureServerConversions();
     }
 
     // ------------------------------------------------------------------ 같음
@@ -451,7 +489,17 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public boolean isSimilar(ItemStack stack) {
         if (stack == null) return false;
         if (stack == this) return true;
-        return slot.get().isSimilar(stack.slot.get());
+        var a = slot.get();
+        var b = stack.slot.get();
+        if (legacy != null || stack.legacy != null) {
+            // 옛 상수 쪽은 데이터 값까지 본 지금 종류로 견준다. 상대가 옛 상수면 늘 다르다(Paper)
+            Material mine = legacy != null ? LegacyMaterials.fromLegacy(getData(), true) : getType();
+            return mine == stack.getType() && getDurability() == stack.getDurability() && hasItemMeta() == stack.hasItemMeta()
+                    && (!hasItemMeta() || Bukkit.getItemFactory().equals(getItemMeta(), stack.getItemMeta()));
+        }
+        if (!a.type().equals(b.type()) || getDurability() != stack.getDurability()) return false;
+        // 태그가 달라도(모르는 마법, 빈 목록) 메타로 읽어 같으면 같은 아이템이다
+        return a.tag().equals(b.tag()) || hasItemMeta() == stack.hasItemMeta() && (!hasItemMeta() || Bukkit.getItemFactory().equals(getItemMeta(), stack.getItemMeta()));
     }
 
     @Override
@@ -463,23 +511,31 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     @Override
     public int hashCode() {
-        var s = slot.get();
-        return Objects.hash(s.type(), getAmount(), s.components(), s.removedComponents());
+        int hash = 31 + (legacy != null ? legacy.name() : slot.get().type()).hashCode();
+        hash = hash * 31 + getAmount();
+        hash = hash * 31 + (getDurability() & 0xffff);
+        return hash * 31 + (hasItemMeta() ? getItemMeta().hashCode() : 0);
     }
 
-    /** Paper: 이 아이템의 설명 줄(Bukkit.getUnsafe().computeTooltipLines). */
-    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(final io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext,
-                                                                                 final org.bukkit.entity.Player player) {
-        return org.bukkit.Bukkit.getUnsafe().computeTooltipLines(this, tooltipContext, player);
-    }
-
+    /** 하위 클래스가 고친 스택도 그 클래스로 복사한다. */
     @Override
-    public ItemStack clone() { return new ItemStack(this); }
+    public ItemStack clone() {
+        try {
+            ItemStack copy = (ItemStack) super.clone();
+            copy.slot = CompatItems.copySlot(this);
+            if (data != null) copy.data = data.clone();
+            return copy;
+        } catch (CloneNotSupportedException impossible) {
+            throw new Error(impossible);
+        }
+    }
 
     @Override
     public String toString() {
-        var s = slot.get();
-        return "ItemStack{" + s.type().substring(s.type().indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT) + " x " + getAmount()
-                + (hasItemMeta() ? ", " + s.components() : "") + "}";
+        String type = slot.get().type();
+        StringBuilder out = new StringBuilder("ItemStack{").append(legacy != null ? legacy.name() : type.substring(type.indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT))
+                .append(" x ").append(getAmount());
+        if (hasItemMeta()) out.append(", ").append(getItemMeta());
+        return out.append('}').toString();
     }
 }

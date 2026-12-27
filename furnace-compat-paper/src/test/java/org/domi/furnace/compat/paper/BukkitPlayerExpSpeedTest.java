@@ -22,6 +22,7 @@ class BukkitPlayerExpSpeedTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("Exp");
         server.tick(3);
+        server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
     }
 
     @AfterAll
@@ -30,17 +31,14 @@ class BukkitPlayerExpSpeedTest {
     @Test
     void experienceFollowsPaperFormulas() {
         Player p = Compat.player(tp.player());
-        p.setExperienceLevelAndProgress(100);
+        p.giveExp(100);
         assertEquals(7, p.getLevel(), "floor(sqrt(109) - 3)");
-        assertEquals(21, p.getExperiencePointsNeededForNextLevel(), "바닐라 7 + 2 × 레벨");
         assertEquals(21, p.getExpToLevel());
         assertEquals(9F / 21F, p.getExp(), 1e-6);
-        assertEquals(100, p.calculateTotalExperiencePoints());
 
-        p.setExperienceLevelAndProgress(600);
+        p.giveExp(500);
         assertEquals(20, p.getLevel());
         assertEquals(50F / 62F, p.getExp(), 1e-6, "남은 50점 / 37 + 5 × (20 - 15)");
-        assertEquals(600, p.calculateTotalExperiencePoints());
 
         int before = p.getTotalExperience();
         p.setTotalExperience(before + 5);

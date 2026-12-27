@@ -397,54 +397,54 @@ final class BodyCopies {
      * RecipeBookExactChoiceRecipe: 조합법(ShapedRecipe·ShapelessRecipe·AbstractCookingRecipe …)의 상위 — 생성자가 던지면 조합법 생성자가 다 막힌다.
      */
     static final Set<String> PAPER_PURE = Set.of("io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe",
+            // 조합 재료 세기의 태그 달린 재료 표(모음 자료 구조와 조합법 읽기뿐)
+            "io/papermc/paper/inventory/recipe/StackedContentsExtraMap",
             // 전리품 용기 다시 채우기 기록(2026-12-22): 필드 세 칸만 호환 보기(NmsLinkedLootableData)가 서버에 묶는다 — 판정·난수·NBT 몸통은 Paper 그대로
-            "com/destroystokyo/paper/loottable/PaperLootableInventoryData", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$1", "com/destroystokyo/paper/loottable/PaperLootableInventoryData$2",
+            "com/destroystokyo/paper/loottable/PaperLootableInventoryData",
             // 충돌 문맥을 처음 물을 때 만드는 감싸개(필드 둘과 바닐라 CollisionContext 호출뿐, 12-23)
-            "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$LazyEntityCollisionContext",
-            // 정수 비트 계산(정적 메서드뿐, 상태 없음): GoalSelector 의 깃발 훑기
-            "ca/spottedleaf/concurrentutil/util/IntegerUtil",
-            // SNBT 파서의 깊이 제한 예외: TagParser.increaseDepth 가 던진다(정적 예외 종류 하나뿐)
-            "io/papermc/paper/brigadier/TagParseCommandSyntaxException",
+            "io/papermc/paper/util/CollisionUtil$LazyEntityCollisionContext",
+            // 상자 하나로 된 모양(값만 든 VoxelShape)
+            "io/papermc/paper/voxel/AABBVoxelShape", "io/papermc/paper/voxel/AABBVoxelShape$1",
             // 양조기 창의 숫자 세 칸(양조 시간 기본값만 다르다)과 명령 소스 감싸개(모두 넘겨주기만 한다)
-            "io/papermc/paper/inventory/BrewingSimpleContainerData", "io/papermc/paper/commands/DelegatingCommandSource",
-            // 패킷에 넣을 아이템에서 남이 보면 안 되는 내용을 비우는 코덱(스레드마다 스위치 하나)과, 레지스트리 조회기를 감싼 값 바꾸개
-            "io/papermc/paper/util/DataSanitizationUtil", "io/papermc/paper/util/DataSanitizationUtil$DataSanitizer", "io/papermc/paper/util/DataSanitizationUtil$DataSanitizationCodec",
+            "io/papermc/paper/commands/DelegatingCommandSource",
             // 도는 중에 빼고 넣어도 되는 순서 있는 묶음(모음 자료 구조, 12-23): EntityTickList 가 쥔다
-            "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet", "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet$BaseIterator",
-            "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet$Iterator", "ca/spottedleaf/moonrise/common/list/IteratorSafeOrderedReferenceSet$1",
-            "io/papermc/paper/registry/data/util/Conversions",
+            "io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet", "io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet$BaseIterator",
+            "io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet$Iterator", "io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet$1",
             // 빛 계산의 정적 도우미(빈 빛 배열 만들기)와 청크 저장 때 뜨는 값 묶음(12-23)
-            "ca/spottedleaf/moonrise/patches/starlight/light/StarLightEngine", "ca/spottedleaf/moonrise/patches/starlight/light/StarLightEngine$AxisDirection",
-            "ca/spottedleaf/moonrise/patches/starlight/util/SaveUtil", "ca/spottedleaf/moonrise/patches/chunk_system/async_save/AsyncChunkSaveData",
+            "ca/spottedleaf/starlight/common/light/StarLightEngine", "ca/spottedleaf/starlight/common/light/StarLightEngine$AxisDirection",
+            "ca/spottedleaf/starlight/common/util/SaveUtil",
             // 대체 레드스톤 계산기(레벨의 블록을 읽고 쓰기만 한다, 12-23)
             "alternate/current/wire/WireHandler", "alternate/current/wire/WireHandler$Directions", "alternate/current/wire/WireHandler$NodeProvider", "alternate/current/wire/WireNode",
-            "alternate/current/wire/WireConnectionManager", "alternate/current/wire/WireConnection", "alternate/current/wire/UpdateOrder", "alternate/current/wire/UpdateOrder$1",
-            "alternate/current/wire/UpdateOrder$2", "alternate/current/wire/UpdateOrder$3", "alternate/current/wire/UpdateOrder$4", "alternate/current/wire/SimpleQueue",
+            "alternate/current/wire/WireConnectionManager", "alternate/current/wire/WireConnection",
+            "alternate/current/wire/SimpleQueue",
             "alternate/current/wire/SimpleQueue$SimpleIterator", "alternate/current/wire/PriorityQueue", "alternate/current/wire/Node", "alternate/current/wire/LevelHelper",
-            // 구조물 조각이 상자·스포너를 놓을 때 레벨을 감싸는 것(넘겨주기와 플러그인 변형기 한 겹)과 그 변형기
-            "org/bukkit/craftbukkit/util/DelegatedGeneratorAccess", "org/bukkit/craftbukkit/util/TransformerGeneratorAccess",
-            "org/bukkit/craftbukkit/util/CraftStructureTransformer", "org/bukkit/craftbukkit/util/CraftStructureTransformer$CraftTransformationState",
+            // 플레이어 둘레 구역 지도와 그 묶음 통(모음 자료 구조 — 몹 스폰이 읽는다), 틱 난수(시드 하나의 계산)
+            "com/destroystokyo/paper/util/misc/AreaMap", "com/destroystokyo/paper/util/misc/PlayerAreaMap", "com/destroystokyo/paper/util/misc/PooledLinkedHashSets",
+            "com/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet",
+            "com/destroystokyo/paper/util/misc/PooledLinkedHashSets$RawSetObjectLinkedOpenHashSet", "io/papermc/paper/util/math/ThreadUnsafeRandom",
             // 주민·꿀벌이 쓰는 관심 지점 찾기(PoiManager·SectionStorage 를 읽는 정적 계산)
             "io/papermc/paper/util/PoiAccess",
             // 청크 빛 한 칸(배열 두 벌과 상태 숫자, 스레드마다 빌려 쓰는 배열 통)
-            "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray", "ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray$SaveState",
+            "ca/spottedleaf/starlight/common/light/SWMRNibbleArray", "ca/spottedleaf/starlight/common/light/SWMRNibbleArray$SaveState",
             // 구조물 확인이 청크마다 적어 두는 잠금 걸린 표 두 가지, Bukkit 난수를 바닐라 난수로 감싼 것, 스레드의 호출 기록을 로그에 적는 것
-            "ca/spottedleaf/moonrise/common/map/SynchronisedLong2ObjectMap", "ca/spottedleaf/moonrise/common/map/SynchronisedLong2BooleanMap",
             "org/bukkit/craftbukkit/util/RandomSourceWrapper", "org/bukkit/craftbukkit/util/RandomSourceWrapper$RandomWrapper",
             "io/papermc/paper/util/TraceUtil",
             // 청크 하나의 관심 지점 구역 묶음(배열과 표시 두 칸, NBT 읽고 쓰기)
-            "ca/spottedleaf/moonrise/patches/chunk_system/level/poi/PoiChunk",
+            "io/papermc/paper/chunk/system/poi/PoiChunk",
             // 값을 담는 통 두 가지(순서 있는 묶음, 구역의 무작위 틱 칸)와, 청크마다 둘레 플레이어를 적어 두는 표(2026-12-23)
-            "ca/spottedleaf/moonrise/common/list/ReferenceList", "ca/spottedleaf/moonrise/common/list/ReferenceList$1", "ca/spottedleaf/moonrise/common/list/IBlockDataList",
-            "ca/spottedleaf/moonrise/common/misc/SingleUserAreaMap", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$NearbyMapType",
-            "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedChunk", "ca/spottedleaf/moonrise/common/misc/NearbyPlayers$TrackedPlayer",
+            "com/destroystokyo/paper/util/maplist/ReferenceList", "com/destroystokyo/paper/util/maplist/ReferenceList$1", "com/destroystokyo/paper/util/maplist/IBlockDataList",
             // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
-            "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo",
+            "com/destroystokyo/paper/antixray/ChunkPacketInfo",
             // 모양 격자의 합치기·견주기 계산과 모양마다 적어 두는 값(배열·레코드뿐, 레벨을 읽는 셋은 손 CollisionUtil 이 갖는다)
-            "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$MergedVoxelCoordinateList",
-            "ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData", "ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs",
-            "ca/spottedleaf/moonrise/patches/collisions/shape/MergedORCache",
-            "ca/spottedleaf/moonrise/common/util/FlatBitsetUtil", "ca/spottedleaf/moonrise/common/util/MixinWorkarounds");
+            "io/papermc/paper/util/CollisionUtil",
+            // 1.20.1 의 빛·좌표·비트 도우미(정적 계산뿐)와 청크 바뀜 알림 자리(몸통이 비었거나 서버 표에 한 칸을 넣고 뺀다)
+            "ca/spottedleaf/starlight/common/util/WorldUtil", "ca/spottedleaf/starlight/common/util/IntegerUtil", "ca/spottedleaf/starlight/common/util/CoordinateUtils",
+            "io/papermc/paper/util/IntegerUtil", "io/papermc/paper/util/MCUtil", "io/papermc/paper/util/MCUtil$1", "io/papermc/paper/util/MCUtil$2", "io/papermc/paper/util/MCUtil$CleanerHolder", "io/papermc/paper/chunk/system/ChunkSystem",
+            // 채팅 꾸밈(이벤트 둘을 부르고 결과를 글로 바꾼다)과 채팅 처리, 플러그인 양조 재료(레코드), 전리품 용기 엔티티의 Bukkit 쪽(필드 하나와 넘겨주기)
+            "io/papermc/paper/adventure/ChatDecorationProcessor", "io/papermc/paper/adventure/ChatProcessor", "io/papermc/paper/adventure/ChatProcessor$1",
+            "io/papermc/paper/adventure/ChatProcessor$2", "io/papermc/paper/adventure/ChatProcessor$OutgoingChat", "io/papermc/paper/adventure/ChatProcessor$ServerOutgoingChat",
+            "io/papermc/paper/adventure/ChatProcessor$ViewersOutgoingChat", "io/papermc/paper/adventure/LazyChatAudienceSet", "io/papermc/paper/potion/PaperPotionMix",
+            "com/destroystokyo/paper/loottable/PaperContainerEntityLootableInventory");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
@@ -1742,7 +1742,7 @@ final class BodyCopies {
     }
 
     static boolean isLogUtils(String owner, String name, String desc) {
-        return owner.equals("com/mojang/logging/LogUtils") && name.equals("getLogger") && desc.equals("()Lorg/slf4j/Logger;");
+        return owner.equals("com/mojang/logging/LogUtils") && (name.equals("getLogger") || name.equals("getClassLogger")) && desc.equals("()Lorg/slf4j/Logger;");
     }
 
     /** 몸통이 닿는 라이브러리 클래스 가운데 실행 때 없을 수 있는 것(없으면 null). LogUtils.getLogger() 는 바꿔 쓰므로 뺀다. */
@@ -2536,7 +2536,7 @@ final class BodyCopies {
     /** Paper 가 Brigadier 에 더한 멤버 — 실행 때 {@code BrigadierPatch} 가 같은 것을 넣는다(바닐라 라이브러리 jar 에는 없다). */
     private static void paperBrigadier(Model m) {
         m.methods.put("removeCommand(Ljava/lang/String;)V", Opcodes.ACC_PUBLIC);
-        m.fields.put("clientNode:Lcom/mojang/brigadier/tree/CommandNode;", Opcodes.ACC_PUBLIC);
+        m.fields.put("clientNode:Lcom/mojang/brigadier/tree/LiteralCommandNode;", Opcodes.ACC_PUBLIC);
     }
 
     private static Model read(byte[] b) {

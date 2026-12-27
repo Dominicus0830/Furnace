@@ -79,9 +79,6 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
     /** 바닐라 DimensionType#moonPhase. */
     public int moonPhase(long time) { return (int) (time / 24000L % 8L + 8L) % 8; }
 
-    /** 바닐라 DimensionType#moonBrightness. */
-    public float moonBrightness(long time) { return MOON_BRIGHTNESS_PER_PHASE[moonPhase(time)]; }
-
     /** 바닐라 DimensionType#getStorageFolder: 차원 키의 저장 폴더(오버월드 = 월드 폴더, 엔드 = DIM1, 네더 = DIM-1, 그 밖은 dimensions/<이름공간>/<경로>). */
     public static java.nio.file.Path getStorageFolder(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimensionKey, java.nio.file.Path levelFolder) {
         if (dimensionKey == net.minecraft.world.level.Level.OVERWORLD) return levelFolder;
@@ -114,12 +111,12 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
     /** 바닐라 infiniburn: 그 위에서 불이 꺼지지 않는 블록 태그. */
     public net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> infiniburn() {
         if (made != null) return made.infiniburn();
-        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.parse(extras().infiniburn()));
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, new net.minecraft.resources.ResourceLocation(extras().infiniburn()));
     }
 
     /** 바닐라 effectsLocation: 클라이언트 하늘 효과 키(minecraft:overworld · the_nether · the_end). */
     public net.minecraft.resources.ResourceLocation effectsLocation() {
-        return made != null ? made.effectsLocation() : net.minecraft.resources.ResourceLocation.parse(extras().effects());
+        return made != null ? made.effectsLocation() : new net.minecraft.resources.ResourceLocation(extras().effects());
     }
 
     /**

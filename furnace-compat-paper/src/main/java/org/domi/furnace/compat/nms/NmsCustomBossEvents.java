@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -69,7 +68,7 @@ public final class NmsCustomBossEvents extends CustomBossEvents {
     @Override
     public Collection<ResourceLocation> getIds() {
         List<ResourceLocation> out = new ArrayList<>();
-        for (var e : bars().all()) out.add(ResourceLocation.parse(e.key()));
+        for (var e : bars().all()) out.add(new ResourceLocation(e.key()));
         return out;
     }
 
@@ -87,10 +86,10 @@ public final class NmsCustomBossEvents extends CustomBossEvents {
     }
 
     @Override
-    public CompoundTag save(HolderLookup.Provider registries) { return CompoundTag.fromFurnace(bars().save()); }
+    public CompoundTag save() { return CompoundTag.fromFurnace(bars().save()); }
 
     @Override
-    public void load(CompoundTag nbt, HolderLookup.Provider registries) { bars().load(nbt.furnace()); }
+    public void load(CompoundTag nbt) { bars().load(nbt.furnace()); }
 
     @Override
     public void onPlayerConnect(ServerPlayer player) { bars().onPlayerConnect(player.getBukkitEntity().furnaceHandle()); }

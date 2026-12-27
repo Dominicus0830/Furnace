@@ -98,11 +98,11 @@ class PrimaryLevelData {
         this.scratchDragonFight = dragonFight;
     }
 
-    /** 바닐라: level.dat 의 Data 묶음에서 읽는다. */
-    public static <T> PrimaryLevelData parse(com.mojang.serialization.Dynamic<T> dynamic, LevelSettings info, SpecialWorldProperty specialProperty,
-                                             WorldOptions generatorOptions, Lifecycle lifecycle) {
+    /** 바닐라: level.dat 의 Data 묶음에서 읽는다. 플레이어 태그는 따로 받고, dataVersion 이 옛것이면 바닐라처럼 고쳐 둔다. */
+    public static <T> PrimaryLevelData parse(com.mojang.serialization.Dynamic<T> dynamic, com.mojang.datafixers.DataFixer dataFixer, int dataVersion, CompoundTag playerData,
+                                             LevelSettings info, LevelVersion levelVersion, SpecialWorldProperty specialProperty, WorldOptions generatorOptions, Lifecycle lifecycle) {
         var d = org.domi.furnace.compat.nms.NmsLevelCodecs.levelDat(dynamic);
-        return new PrimaryLevelData(d.player(), d.modded(), d.spawn(), d.spawnAngle(), d.gameTime(), d.dayTime(), d.version(), d.clearTime(), d.rainTime(), d.raining(),
+        return new PrimaryLevelData(org.domi.furnace.compat.nms.NmsLevelCodecs.playerTag(dataFixer, dataVersion, playerData), d.modded(), d.spawn(), d.spawnAngle(), d.gameTime(), d.dayTime(), levelVersion.levelDataVersion(), d.clearTime(), d.rainTime(), d.raining(),
                 d.thunderTime(), d.thundering(), d.initialized(), d.difficultyLocked(), d.border(), d.traderDelay(), d.traderChance(), d.traderId(), d.brands(),
                 d.removedFeatures(), d.events(), d.bossEvents(), d.dragonFight(), info, generatorOptions, specialProperty, lifecycle);
     }
@@ -141,7 +141,7 @@ class PrimaryLevelData {
             if (saved != null) levelNbt.put("WorldGenSettings", saved);
         }
         levelNbt.putInt("GameType", getGameType().getId());
-        BlockPos spawn = getSpawnPos();
+        BlockPos spawn = furnaceSpawn();
         levelNbt.putInt("SpawnX", spawn.getX());
         levelNbt.putInt("SpawnY", spawn.getY());
         levelNbt.putInt("SpawnZ", spawn.getZ());
@@ -223,7 +223,27 @@ class PrimaryLevelData {
     // ---- LevelData·ServerLevelData·WorldData: 서버 월드는 그 월드(Bukkit 월드)에서 그때그때 읽고, 플러그인이 만든 것은 받은 값·쓴 값 그대로다.
 
     @Override
-    public BlockPos getSpawnPos() {
+    public int getXSpawn() { return furnaceSpawn().getX(); }
+
+    @Override
+    public int getYSpawn() { return furnaceSpawn().getY(); }
+
+    @Override
+    public int getZSpawn() { return furnaceSpawn().getZ(); }
+
+    @Override
+    public void setXSpawn(int x) { setSpawn(new BlockPos(x, getYSpawn(), getZSpawn()), getSpawnAngle()); }
+
+    @Override
+    public void setYSpawn(int y) { setSpawn(new BlockPos(getXSpawn(), y, getZSpawn()), getSpawnAngle()); }
+
+    @Override
+    public void setZSpawn(int z) { setSpawn(new BlockPos(getXSpawn(), getYSpawn(), z), getSpawnAngle()); }
+
+    @Override
+    public void setSpawnAngle(float angle) { setSpawn(furnaceSpawn(), angle); }
+
+    private BlockPos furnaceSpawn() {
         if (live == null) return scratchSpawn;
         var l = live.getSpawnLocation();
         return new BlockPos(l.getBlockX(), l.getBlockY(), l.getBlockZ());
@@ -381,7 +401,7 @@ class PrimaryLevelData {
         if (live == null) scratchInitialized = initialized;
     }
 
-    private boolean mainWorld() { return live.equals(org.bukkit.Bukkit.getWorlds().get(0)); }
+    private boolean mainWorld() { return live == org.bukkit.craftbukkit.CraftServer.INSTANCE.furnaceMainWorld(); }
 
     /** 바닐라 getScheduledEvents: /schedule 로 건 함수. */
     @Override
@@ -460,7 +480,7 @@ class PrimaryLevelData {
     }
 
     @Override
-    public boolean isAllowCommands() { return settings.allowCommands(); }
+    public boolean getAllowCommands() { return settings.allowCommands(); }
 
     @Override
     public ServerLevelData overworldData() { return this; }

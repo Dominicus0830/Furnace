@@ -47,12 +47,14 @@ def token_path(name):
 
 
 def dump_tokens(jar, out, prefix):
-    asm = sorted(glob.glob(os.path.expanduser("~/.gradle/caches/**/asm-9.*.jar"), recursive=True))
+    # 캐시에는 다른 도구가 받은 옛 asm 도 있다(Java 21 클래스를 못 읽는다) — 경로 순서가 아니라 판 번호로 가장 새 것을 고른다
+    asm = [(tuple(map(int, m[1].split("."))), p) for p in glob.glob(os.path.expanduser("~/.gradle/caches/**/asm-9.*.jar"), recursive=True)
+           if (m := re.search(r"/asm-([0-9.]+)\.jar$", p))]
     if not asm:
         sys.exit("asm jar 를 못 찾았다 — ./gradlew -PskipOracle=true :vanilla-extract:installDist 를 먼저 돌린다")
     java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    subprocess.run([java, "-cp", asm[-1], os.path.join(HERE, "MethodTokens.java"), jar, out, prefix], check=True)
+    subprocess.run([java, "-cp", max(asm)[1], os.path.join(HERE, "MethodTokens.java"), jar, out, prefix], check=True)
 
 
 def read_tokens(path, skip=SKIP):

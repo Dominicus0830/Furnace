@@ -151,7 +151,7 @@ public final class ShimEntityRestProbe {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         List<String> out = new ArrayList<>();
@@ -193,13 +193,13 @@ public final class ShimEntityRestProbe {
             call(cow, "setPosRaw", at.x() + 3.5, (double) at.y(), at.z() + 0.5, true);
             check(out, "x", at.x() + 3.5, cow.getX());
             check(out, "box follows", at.x() + 3.5, (cow.getBoundingBox().minX + cow.getBoundingBox().maxX) / 2);
-            check(out, "chunk status", net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING, call(cow, "moonrise$getChunkStatus"));
-            check(out, "updating section status", false, call(cow, "moonrise$isUpdatingSectionStatus"));
-            check(out, "a cow is soft", false, call(cow, "moonrise$isHardColliding"));
+            check(out, "chunk status", net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING, get(cow, "Entity$chunkStatus"));
+            check(out, "updating section status", false, get(cow, "Entity$updatingSectionStatus"));
+            check(out, "a cow is soft", false, call(cow, "hardCollides"));
             cow.discard();
             return null;
         });
-        check(out, "a boat is hard", true, call(make(EntityType.BOAT, 0.5, 0.5), "moonrise$isHardColliding"));
+        check(out, "a boat is hard", true, call(make(EntityType.BOAT, 0.5, 0.5), "hardCollides"));
     }
 
     private static void displays(List<String> out) {
@@ -315,7 +315,8 @@ public final class ShimEntityRestProbe {
             sp.attack(pig);
             check(out, "the pig was hit", true, ((net.minecraft.world.entity.LivingEntity) pig).getHealth() < before);
             pig.discard();
-            set(sp, "ServerPlayer$clientBrandName", "probe");
+            set(sp.connection, "ServerGamePacketListenerImpl$clientBrandName", "probe");
+            check(out, "brand on the listener", "probe", call(sp.connection, "getClientBrandName"));
             check(out, "brand", "probe", sp.getBukkitEntity().getClientBrandName());
             check(out, "patrol delay", 0, field(sp, "patrolSpawnDelay"));
             return null;

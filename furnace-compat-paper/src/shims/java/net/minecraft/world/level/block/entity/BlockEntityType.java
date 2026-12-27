@@ -27,12 +27,11 @@ class BlockEntityType {
     public static final BlockEntityType<CommandBlockEntity> COMMAND_BLOCK = typed("minecraft:command_block");
     public static final BlockEntityType<ComparatorBlockEntity> COMPARATOR = typed("minecraft:comparator");
     public static final BlockEntityType<ConduitBlockEntity> CONDUIT = typed("minecraft:conduit");
-    public static final BlockEntityType<CrafterBlockEntity> CRAFTER = typed("minecraft:crafter");
     public static final BlockEntityType<DaylightDetectorBlockEntity> DAYLIGHT_DETECTOR = typed("minecraft:daylight_detector");
     public static final BlockEntityType<DecoratedPotBlockEntity> DECORATED_POT = typed("minecraft:decorated_pot");
     public static final BlockEntityType<DispenserBlockEntity> DISPENSER = typed("minecraft:dispenser");
     public static final BlockEntityType<DropperBlockEntity> DROPPER = typed("minecraft:dropper");
-    public static final BlockEntityType<EnchantingTableBlockEntity> ENCHANTING_TABLE = typed("minecraft:enchanting_table");
+    public static final BlockEntityType<EnchantmentTableBlockEntity> ENCHANTING_TABLE = typed("minecraft:enchanting_table");
     public static final BlockEntityType<EnderChestBlockEntity> ENDER_CHEST = typed("minecraft:ender_chest");
     public static final BlockEntityType<TheEndGatewayBlockEntity> END_GATEWAY = typed("minecraft:end_gateway");
     public static final BlockEntityType<TheEndPortalBlockEntity> END_PORTAL = typed("minecraft:end_portal");
@@ -53,8 +52,6 @@ class BlockEntityType {
     public static final BlockEntityType<SmokerBlockEntity> SMOKER = typed("minecraft:smoker");
     public static final BlockEntityType<StructureBlockEntity> STRUCTURE_BLOCK = typed("minecraft:structure_block");
     public static final BlockEntityType<TrappedChestBlockEntity> TRAPPED_CHEST = typed("minecraft:trapped_chest");
-    public static final BlockEntityType<TrialSpawnerBlockEntity> TRIAL_SPAWNER = typed("minecraft:trial_spawner");
-    public static final BlockEntityType<net.minecraft.world.level.block.entity.vault.VaultBlockEntity> VAULT = typed("minecraft:vault");
 
     private final ResourceLocation id;
 
@@ -65,7 +62,7 @@ class BlockEntityType {
     public final java.util.Set<net.minecraft.world.level.block.Block> validBlocks = new ValidBlocks();
 
     @SuppressWarnings("unchecked")
-    private static <T extends BlockEntity> BlockEntityType<T> typed(String key) { return (BlockEntityType<T>) furnaceTyped(ResourceLocation.parse(key)); }
+    private static <T extends BlockEntity> BlockEntityType<T> typed(String key) { return (BlockEntityType<T>) furnaceTyped(new ResourceLocation(key)); }
 
     /** 호환 모듈 전용: 이 이름의 하나뿐인 값(상수와 레지스트리가 함께 쓴다). */
     public static BlockEntityType<?> furnaceTyped(ResourceLocation key) { return BY_KEY.computeIfAbsent(key.toString(), k -> new BlockEntityType<>(key)); }
@@ -114,7 +111,7 @@ class BlockEntityType {
 
     /** 호환 모듈 전용(N2b-6): 키("minecraft:chest")의 레지스트리 값. 모르는 키면 IllegalArgumentException. */
     public static BlockEntityType<?> furnaceOf(String key) {
-        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(ResourceLocation.parse(key));
+        BlockEntityType<?> t = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(new ResourceLocation(key));
         if (t == null) throw new IllegalArgumentException("unknown block entity type: " + key);
         return t;
     }

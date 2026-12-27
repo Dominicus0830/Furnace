@@ -123,18 +123,37 @@ class BeeTest {
     }
 
     @Test
+    void storedBeeForgetsItsLeadAndOldHive() {
+        // IGNORED_BEE_TAGS: 끈이 남으면 나올 때 다시 묶여 떨어진 끈과 함께 둘이 된다
+        var level = new PatrolSpawnerTest.PatrolLevel(3);
+        NbtCompound d = new NbtCompound();
+        d.putString("id", "minecraft:bee");
+        for (String k : List.of("Leash", "HivePos")) {
+            NbtCompound p = new NbtCompound();
+            for (String axis : List.of("X", "Y", "Z")) p.putInt(axis, 5);
+            d.putCompound(k, p);
+        }
+        Bee bee = (Bee) new BeehiveBlockEntity.Occupant(d, 0, 600).createEntity(level, HIVE);
+        NbtCompound saved = bee.saveAsPassenger();
+        assertFalse(saved.contains("Leash"));
+        assertEquals(HIVE.x(), saved.getCompound("HivePos").getInt("X"));
+        NbtCompound stored = BeehiveBlockEntity.Occupant.of(bee).entityData();
+        assertFalse(stored.contains("HivePos"));
+    }
+
+    @Test
     void hiveSaveRoundTrips() {
         var level = new PatrolSpawnerTest.PatrolLevel(3);
         var be = placeHive(level, 0);
         be.storeBee(occupant(12, true));
         be.storeBee(BeehiveBlockEntity.Occupant.create(77));
         NbtCompound tag = be.saveWithFullMetadata();
-        NbtList list = tag.getList("bees");
+        NbtList list = tag.getList("Bees");
         assertEquals(2, list.size());
         NbtCompound first = (NbtCompound) list.get(0);
-        assertEquals(12, first.getIntOr0("ticks_in_hive"));
-        assertEquals(2400, first.getIntOr0("min_ticks_in_hive"));
-        assertEquals("minecraft:bee", first.getCompound("entity_data").getString("id"));
+        assertEquals(12, first.getIntOr0("TicksInHive"));
+        assertEquals(2400, first.getIntOr0("MinOccupationTicks"));
+        assertEquals("minecraft:bee", first.getCompound("EntityData").getString("id"));
         var back = new BeehiveBlockEntity(HIVE, hive(0));
         back.load(tag);
         assertEquals(2, back.getOccupantCount());
@@ -171,7 +190,10 @@ class BeeTest {
         bee.setRemainingPersistentAngerTime(321);
         bee.setStayOutOfHiveCountdown(40);
         NbtCompound tag = bee.saveWithoutId(new NbtCompound());
-        assertArrayEquals(new int[] {1, 2, 3}, (int[]) tag.tags().get("hive_pos"));
+        NbtCompound hive = (NbtCompound) tag.tags().get("HivePos");
+        assertEquals(1, hive.getInt("X"));
+        assertEquals(2, hive.getInt("Y"));
+        assertEquals(3, hive.getInt("Z"));
         assertEquals(321, tag.getIntOr0("AngerTime"));
         Bee back = new Bee(level, level.nextEntityId());
         back.load(tag);

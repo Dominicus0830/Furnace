@@ -42,7 +42,7 @@ public final class OptionKeys {
     /** 키가 아니라 이름 접두로 받는 가족(플러그인별 로그 수준, 차원별 시드). */
     private static final List<String> PREFIXES = List.of("plugins.log-level.", "dimension-seed.", "spawn.limit.", "spawn.player-limit.", "world-generator.name.", "world-biome-provider.name.");
 
-    private static final String[] STATES = {"handshake", "status", "login", "configuration", "play"};
+    private static final String[] STATES = {"handshake", "status", "login", "play"};
 
     /** furnace.properties 키 표(접속 방어의 단계별 키는 {@link #all()} 이 펼친다). */
     private static final List<Option> FIXED = List.of(
@@ -71,7 +71,7 @@ public final class OptionKeys {
             new Option("chat.strict-order", "ON/OFF", "true"),
             new Option("chat.unsigned-as-system", "ON/OFF", "false"),
             new Option("server-brand", "text", "Furnace"),
-            new Option("gravity-block-portal-dupe", "ON/OFF", "true"),
+            new Option("gravity-block-portal-dupe", "ON/OFF", "false"),
             new Option("commands.send-namespaced", "ON/OFF", "true"),
             new Option("commands.region-drain", "ON/OFF", "true"),
             new Option("announce-sleep-status", "ON/OFF", "true"),
@@ -136,7 +136,7 @@ public final class OptionKeys {
             new Option("plugins.compat.nms.enabled", "ON/OFF", "true"),
             new Option("plugins.compat.nms.strict", "ON/OFF", "false"),
             new Option("plugins.compat.nms.missing-class-log", "text", "summary"),
-            new Option("plugins.compat.nms.version-package", "text", "plain"),
+            new Option("plugins.compat.nms.version-package", "text", "versioned"),
             new Option("plugins.compat.nms.spigot-mappings", "text", "download"),
             new Option("plugins.compat.nms.spigot-mappings.files", "text", ""),
             new Option("plugins.chunk-tickets.max-per-plugin", "number", "16384"),
@@ -181,7 +181,6 @@ public final class OptionKeys {
         out.add(new Option(EntityHandleSettings.ITEM_MERGE_INTO_TICKING, "ON/OFF", "true"));
         out.add(new Option(EntityHandleSettings.SKIP_UNPUSHABLE, "ON/OFF", "true"));
         out.add(new Option(EntityHandleSettings.PLAYER_CRAMMING, "ON/OFF", "false"));
-        out.add(new Option(EntityHandleSettings.WINDOW_HEAL, "ON/OFF", "false"));
         for (String[] k : LootableSettings.KEYS) out.add(new Option(LootableSettings.PREFIX + k[0], k[1], k[2]));   // Paper lootables.*
         for (String s : STATES) {
             out.add(new Option("connection." + s + ".packets-per-second", "number", "200"));

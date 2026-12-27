@@ -20,11 +20,9 @@ import org.domi.furnace.server.net.protocol.play.TeleportEntity;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.EntityTracker")
 public final class EntityTracker {
 
-    /** 보는 플레이어 쪽에서 필요한 것: 시야 거리(청크)·그 청크가 보내졌는지. */
+    /** 보는 플레이어 쪽에서 필요한 것: 시야 거리(청크). 1.20.1 은 그 청크를 받았는지는 보지 않는다. */
     public interface Viewers {
         int viewDistance(Player p);
-
-        boolean chunkTracked(Player p, int chunkX, int chunkZ);
 
         /** p 가 e 를 새로 보기 시작했다(seenBy 에 들어감) — 레벨이 플레이어별 "보는 엔티티" 색인을 고친다(T-017). */
         default void startedSeeing(Player p, Entity e) {}
@@ -60,12 +58,9 @@ public final class EntityTracker {
         this.updateInterval = entity.pluginTrackingInterval > 0 ? entity.pluginTrackingInterval : entity.type().updateInterval();
         this.trackDelta = entity.type().trackDeltas();
         this.lastSectionKey = entity.sectionKey();
-        this.baseX = entity.x();
-        this.baseY = entity.y();
-        this.baseZ = entity.z();
-        this.lastVx = entity.vx();
-        this.lastVy = entity.vy();
-        this.lastVz = entity.vz();
+        this.baseX = entity.trackingX();
+        this.baseY = entity.trackingY();
+        this.baseZ = entity.trackingZ();
         this.yRotp = angle(entity.yRot());
         this.xRotp = angle(entity.xRot());
         this.yHeadRotp = angle(entity.yHeadRot());
@@ -130,7 +125,7 @@ public final class EntityTracker {
         double dx = p.x() - entity.x(), dz = p.z() - entity.z();
         double r = Math.min(range, v.viewDistance(p) * 16);
         // chunkUntracked: 죽고 20틱 뒤 ChunkMap 에서 빠진 플레이어는 리스폰까지 아무것도 보지 않는다
-        return !p.chunkUntracked() && dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
+        return !p.chunkUntracked() && dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p)
                 && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
     }
 
@@ -262,17 +257,24 @@ public final class EntityTracker {
     /** 마지막으로 보낸 값 {baseX, baseY, baseZ, 속도 x, y, z, yRotp, xRotp, yHeadRotp}(ServerEntity.getPositionBase·getLastSent*). 주인 스레드. */
     public double[] sentState() { return new double[] {baseX, baseY, baseZ, lastVx, lastVy, lastVz, yRotp, xRotp, yHeadRotp}; }
 
-    /** ServerEntity.sendPairingData: 스폰 묶음의 패킷들(보는 사람과 상관없음). 주인 스레드. */
+    /** ServerEntity.sendPairingData: 스폰 묶음의 패킷들(보는 사람과 상관없음). 스폰 패킷은 마지막으로 보낸 값이 아니라 지금 자리·회전·속도를 싣고, 머리 각도와 속도는 보낸 값으로 적는다. 주인 스레드. */
     public List<Packet> pairingPackets() {
         List<Packet> list = new ArrayList<>(4);
-        Packet custom = entity.customSpawnPacket(baseX, baseY, baseZ);
-        list.add(custom != null ? custom : new AddEntity(entity.id(), entity.uuid(), entity.type().id(), baseX, baseY, baseZ, xRotp, yRotp, yHeadRotp,
-                entity.spawnData(), lastVx, lastVy, lastVz));
+        yHeadRotp = angle(entity.yHeadRot());
+        lastVx = entity.vx();
+        lastVy = entity.vy();
+        lastVz = entity.vz();
+        Packet custom = entity.customSpawnPacket();
+        list.add(custom != null ? custom : new AddEntity(entity.id(), entity.uuid(), entity.type().id(), entity.spawnX(), entity.spawnY(), entity.spawnZ(),
+                angle(entity.xRot()), angle(entity.yRot()), yHeadRotp, entity.spawnData(), lastVx, lastVy, lastVz));
         if (trackedDataValues != null) list.add(new SetEntityData(entity.id(), trackedDataValues));
         if (entity instanceof LivingEntity le) {
             var syncable = le.attributes().syncable();
             if (!syncable.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entity.id(), syncable));
         }
+        lastVx = entity.vx();
+        lastVy = entity.vy();
+        lastVz = entity.vz();
         if (trackDelta && !(entity instanceof LivingEntity)) list.add(new SetEntityMotion(entity.id(), lastVx, lastVy, lastVz));   // 살아 있는 것이 아니면
         if (entity instanceof LivingEntity le) {
             java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> eq = new ArrayList<>();
@@ -301,10 +303,6 @@ public final class EntityTracker {
     // ------------------------------------------------------------------ 변화(ServerEntity.sendChanges)
 
     public void sendChanges() {
-        if (entity instanceof ItemFrame frame && tickCount % 10 == 0) {   // 액자 속 지도: 보는 사람마다 표식·갱신 패킷
-            org.domi.furnace.server.map.MapItems.tickFrame(frame, seenBy.keySet(), entity.level().dayTime());
-            sendDirtyEntityData();
-        }
         List<Rider> riders = entity.passengers();
         if (riders != lastPassengers && !riders.equals(lastPassengers)) {
             broadcast(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
@@ -313,6 +311,10 @@ public final class EntityTracker {
             }
         }
         lastPassengers = riders;
+        if (entity instanceof ItemFrame frame && tickCount % 10 == 0) {   // 액자 속 지도: 보는 사람마다 표식·갱신 패킷
+            org.domi.furnace.server.map.MapItems.tickFrame(frame, seenBy.keySet(), entity.level().dayTime());
+            sendDirtyEntityData();
+        }
         if (tickCount % updateInterval == 0 || entity.hasImpulse || entity.entityData().isDirty()) {
             if (entity.isPassenger()) {   // 탄 것은 회전만 보낸다(위치는 클라이언트가 탈것에 맞춘다)
                 int yr = angle(entity.yRot()), xr = angle(entity.xRot());
@@ -321,9 +323,9 @@ public final class EntityTracker {
                     yRotp = yr;
                     xRotp = xr;
                 }
-                baseX = entity.x();
-                baseY = entity.y();
-                baseZ = entity.z();
+                baseX = entity.trackingX();
+                baseY = entity.trackingY();
+                baseZ = entity.trackingZ();
                 sendDirtyEntityData();
                 wasRiding = true;
                 sendHeadRotation();
@@ -334,21 +336,24 @@ public final class EntityTracker {
             }
             teleportDelay++;
             int yr = angle(entity.yRot()), xr = angle(entity.xRot());
-            double px = entity.x(), py = entity.y(), pz = entity.z();
+            double px = entity.trackingX(), py = entity.trackingY(), pz = entity.trackingZ();
             double ddx = px - baseX, ddy = py - baseY, ddz = pz - baseZ;
             boolean moved = ddx * ddx + ddy * ddy + ddz * ddz >= 7.6293945E-6F;
             Packet pkt = null;
             boolean sendPos = moved || tickCount % 60 == 0;
             boolean sendRot = Math.abs(yr - yRotp) >= 1 || Math.abs(xr - xRotp) >= 1;
             boolean posSent = false, rotSent = false;
+            boolean track = tickCount > 0 || entity instanceof AbstractArrow;   // 첫 갱신은 화살만 위치·회전을 보낸다
             long ex = encode(px) - encode(baseX), ey = encode(py) - encode(baseY), ez = encode(pz) - encode(baseZ);
             boolean overflow = ex < -32768L || ex > 32767L || ey < -32768L || ey > 32767L || ez < -32768L || ez > 32767L;
-            if (overflow || teleportDelay > 400 || wasRiding || wasOnGround != entity.onGround()) {
+            if (!track) {
+                // 위치·회전은 다음 갱신부터
+            } else if (overflow || teleportDelay > 400 || wasRiding || wasOnGround != entity.onGround()) {
                 wasOnGround = entity.onGround();
                 teleportDelay = 0;
-                pkt = new TeleportEntity(entity.id(), px, py, pz, entity.yRot(), entity.xRot(), entity.onGround());
+                pkt = new TeleportEntity(entity.id(), entity.x(), entity.y(), entity.z(), entity.yRot(), entity.xRot(), entity.onGround());
                 posSent = rotSent = true;
-            } else if (!sendPos || !sendRot) {
+            } else if ((!sendPos || !sendRot) && !(entity instanceof AbstractArrow)) {   // 화살은 늘 위치와 회전을 함께
                 if (sendPos) {
                     pkt = MoveEntity.pos(entity.id(), (short) ex, (short) ey, (short) ez, entity.onGround());
                     posSent = true;
@@ -360,7 +365,7 @@ public final class EntityTracker {
                 pkt = MoveEntity.posRot(entity.id(), (short) ex, (short) ey, (short) ez, (byte) yr, (byte) xr, entity.onGround());
                 posSent = rotSent = true;
             }
-            if ((trackDelta || entity.hasImpulse) && tickCount > 0) {
+            if ((trackDelta || entity.hasImpulse || entity.isFallFlyingFlag() && entity instanceof LivingEntity) && tickCount > 0) {
                 double vx = entity.vx(), vy = entity.vy(), vz = entity.vz();
                 double mx = vx - lastVx, my = vy - lastVy, mz = vz - lastVz;
                 double d = mx * mx + my * my + mz * mz;
@@ -406,14 +411,14 @@ public final class EntityTracker {
     }
 
     private void sendDirtyEntityData() {
-        if (entity instanceof LivingEntity le) {
-            var changed = le.attributes().takeDirty();
-            if (!changed.isEmpty()) broadcast(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entity.id(), changed));
-        }
         List<SetEntityData.Item> dirty = entity.entityData().packDirty();
         if (dirty != null) {
             trackedDataValues = entity.entityData().nonDefaultValues();
             broadcast(new SetEntityData(entity.id(), dirty));
+        }
+        if (entity instanceof LivingEntity le) {
+            var changed = le.attributes().takeDirty();
+            if (!changed.isEmpty()) broadcast(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entity.id(), changed));
         }
     }
 

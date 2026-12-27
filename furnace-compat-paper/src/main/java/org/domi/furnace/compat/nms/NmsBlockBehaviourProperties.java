@@ -56,7 +56,7 @@ final class NmsBlockBehaviourProperties {
         String offset = bridge.blockOffsetType(id);
         if ("xz".equals(offset)) p.offsetType(BlockBehaviour.OffsetType.XZ);
         else if ("xyz".equals(offset)) p.offsetType(BlockBehaviour.OffsetType.XYZ);
-        if (!bridge.blockTerrainParticles(id)) p.noTerrainParticles();
+        if (!bridge.blockTerrainParticles(id)) p.noParticlesOnBreak();
         p.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.valueOf(bridge.blockInstrument(id)));
         if (d.canBeReplaced()) p.replaceable();
         return p;
@@ -87,7 +87,7 @@ final class NmsBlockBehaviourProperties {
             p.noLootTable();
             return;
         }
-        net.minecraft.resources.ResourceLocation t = net.minecraft.resources.ResourceLocation.parse(loot);
+        net.minecraft.resources.ResourceLocation t = new net.minecraft.resources.ResourceLocation(loot);
         if (!t.getPath().startsWith("blocks/")) throw new IllegalStateException("block loot table outside blocks/: " + loot + " for " + k);
         p.dropsLike(NmsBlocks.get(t.getNamespace() + ":" + t.getPath().substring("blocks/".length())));
     }

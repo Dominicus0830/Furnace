@@ -32,8 +32,8 @@ class MobDeathLootTest {
 
     static final class DropLevel extends BlockPlacementTest.TestLevel {
         @Override
-        public List<ItemStack> entityDrops(String table, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, String damageType,
-                Player attacker, Player lastPlayer, long seed) {
+        public List<ItemStack> entityDrops(String table, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
+                org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
             return List.of(new ItemStack(ItemContext.id("minecraft:item", "bone"), 2));
         }
     }

@@ -2,7 +2,7 @@ package com.mojang.brigadier.context;
 
 import com.mojang.brigadier.ImmutableStringReader;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class StringRange {
     private final int start;
     private final int end;

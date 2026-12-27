@@ -99,7 +99,7 @@ class ChunkGeneratedApiTest {
         assertTrue(store.hasChunk(40, 40), "한 월드 저장이 로드된 청크를 쓴다");
 
         NbtCompound proto = new NbtCompound();
-        proto.putInt("DataVersion", 3955);
+        proto.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         proto.putString("Status", "minecraft:features");
         store.writeChunk(50, 50, NbtIo.toBytes(proto, ""));
 

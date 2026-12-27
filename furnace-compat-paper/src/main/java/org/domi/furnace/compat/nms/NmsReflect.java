@@ -20,8 +20,6 @@ import org.slf4j.LoggerFactory;
  * {@code MethodHandles.Lookup#find*} 호출이 여기로 온다. 하는 일은 원래 호출 그대로이고, NMS·CraftBukkit 클래스에서 찾지 못했을 때만
  * "플러그인 X 가 NMS 멤버 Y 를 찾았으나 없음"을 (플러그인, 대상)마다 한 번 WARN 으로 남긴 뒤 <b>원래 예외를 그대로</b> 던진다
  * (가짜로 있는 척하지 않는다 — {@code try { 새 이름 } catch { 옛 이름 }} 식 기능 감지를 지킨다).
- *
- * <p>버전 접미사로 알리기(옵션 {@code plugins.compat.nms.version-package=versioned})의 이름 읽기 다리도 여기 있다.
  */
 public final class NmsReflect {
 
@@ -156,7 +154,7 @@ public final class NmsReflect {
             return;
         }
         var i = (net.minecraft.server.MinecraftServer.ServerResourcePackInfo) o.get();
-        internals.setServerResourcePack(i.id(), i.url(), i.hash(), i.isRequired(),
+        internals.setServerResourcePack(i.url().isEmpty() ? null : java.util.UUID.nameUUIDFromBytes(i.url().getBytes(java.nio.charset.StandardCharsets.UTF_8)), i.url(), i.hash(), i.isRequired(),
                 i.prompt() == null ? null : org.bukkit.craftbukkit.util.CraftChatMessage.toJSON(i.prompt()));
     }
 
@@ -553,29 +551,23 @@ public final class NmsReflect {
 
     public static VarHandle findVarHandle(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
             throws NoSuchFieldException, IllegalAccessException {
-        VarHandle v = l.findVarHandle(c, name, type);
-        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, name, type);
-        if (m != null) throw NmsFieldMirrors.varHandle(m, plugin);
-        return v;
+        String looked = field(c, name, plugin, false);
+        VarHandle v;
+        try {
+            v = l.findVarHandle(c, looked, type);
+        } catch (NoSuchFieldException e) {
+            memberMissing(plugin, c, name, looked);
+            throw e;
+        }
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, looked, type);
+        return m == null ? v : NmsVarHandles.mirror(m, v, plugin);
     }
 
     public static VarHandle unreflectVarHandle(MethodHandles.Lookup l, Field f, String plugin) throws IllegalAccessException {
         VarHandle v = l.unreflectVarHandle(f);
         NmsFieldMirrors.Mirror m = Modifier.isStatic(f.getModifiers()) ? null : NmsFieldMirrors.of(f);
-        if (m != null) throw NmsFieldMirrors.varHandle(m, plugin);
-        return v;
+        return m == null ? v : NmsVarHandles.mirror(m, v, plugin);
     }
-
-    // ------------------------------------------------------------------ version-package=versioned 의 이름 읽기
-
-    /** {@code Class#getName()} 대신: CraftBukkit 클래스면 이 서버 버전 접미사를 붙인 이름. */
-    public static String versionedName(Class<?> c) { return CraftNames.versioned(c.getName()); }
-
-    /** {@code Class#getPackageName()} 대신. */
-    public static String versionedPackageName(Class<?> c) { return CraftNames.versioned(c.getPackageName()); }
-
-    /** {@code Package#getName()} 대신. */
-    public static String versionedPackage(Package p) { return CraftNames.versioned(p.getName()); }
 
     /** 시험용. */
     public static void resetWarnings() { WARNED.clear(); }

@@ -177,7 +177,7 @@ public final class ShimMobValuesProbe {
         Mob cow = (Mob) spawn(EntityType.COW, 2.5, 2.5);
         on(() -> {
             var own = call(cow, "getLootTable");
-            var pig = net.minecraft.resources.ResourceKey.create(((net.minecraft.resources.ResourceKey<?>) own).registryKey(), net.minecraft.resources.ResourceLocation.parse("minecraft:entities/pig"));
+            var pig = new net.minecraft.resources.ResourceLocation("minecraft:entities/pig");
             set(cow, "Mob$lootTable", pig);
             set(cow, "Mob$lootTableSeed", 77L);
             check(out, "loot table", pig, call(cow, "getLootTable"));
@@ -188,12 +188,6 @@ public final class ShimMobValuesProbe {
             check(out, "own loot table again", own, call(cow, "getLootTable"));
             return null;
         });
-        Entity creeper = spawn(EntityType.CREEPER, 4.5, 2.5);
-        on(() -> {
-            set(creeper, "Creeper$entityIgniter", sp);
-            check(out, "igniter", sp, get(creeper, "Creeper$entityIgniter"));
-            return null;
-        });
         Entity rocket = make(EntityType.FIREWORK_ROCKET, 0.5, 4.5);
         var who = java.util.UUID.randomUUID();
         set(rocket, "FireworkRocketEntity$spawningEntity", who);
@@ -202,18 +196,18 @@ public final class ShimMobValuesProbe {
         check(out, "the server rocket has it", who, on(() -> get(rocket, "FireworkRocketEntity$spawningEntity")));
         Entity mooshroom = spawn(EntityType.MOOSHROOM, 6.5, 2.5);
         on(() -> {
-            check(out, "no stew yet", null, get(mooshroom, "MushroomCow$stewEffects"));
-            var stew = new net.minecraft.world.item.component.SuspiciousStewEffects(List.of(
-                    new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(net.minecraft.world.effect.MobEffects.BLINDNESS, 140)));
-            set(mooshroom, "MushroomCow$stewEffects", stew);
-            check(out, "stew", stew, get(mooshroom, "MushroomCow$stewEffects"));
+            check(out, "no stew yet", null, get(mooshroom, "MushroomCow$effect"));
+            set(mooshroom, "MushroomCow$effect", net.minecraft.world.effect.MobEffects.BLINDNESS);
+            set(mooshroom, "MushroomCow$effectDuration", 140);
+            check(out, "stew", net.minecraft.world.effect.MobEffects.BLINDNESS, get(mooshroom, "MushroomCow$effect"));
+            check(out, "stew duration", 140, get(mooshroom, "MushroomCow$effectDuration"));
             return null;
         });
         Entity bolt = spawn(EntityType.LIGHTNING_BOLT, 20.5, 20.5);
         on(() -> {
             check(out, "nothing struck", 0L, ((java.util.stream.Stream<?>) call(bolt, "getHitEntities")).count());
-            set(bolt, "LightningBolt$isEffect", true);
-            check(out, "effect bolt", true, get(bolt, "LightningBolt$isEffect"));
+            set(bolt, "LightningBolt$visualOnly", true);
+            check(out, "effect bolt", true, get(bolt, "LightningBolt$visualOnly"));
             return null;
         });
     }
@@ -222,11 +216,10 @@ public final class ShimMobValuesProbe {
         Entity z = spawn(EntityType.ZOMBIE_VILLAGER, 0.5, 6.5);
         on(() -> {
             var price = new ItemStack(Items.EMERALD, 3);
-            var cost = new net.minecraft.world.item.trading.ItemCost(price.getItemHolder(), 3, net.minecraft.core.component.DataComponentPredicate.EMPTY, price);
             var offers = new net.minecraft.world.item.trading.MerchantOffers();
-            offers.add(new net.minecraft.world.item.trading.MerchantOffer(cost, java.util.Optional.empty(), new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
-            call(z, "setTradeOffers", offers);
-            var kept = (net.minecraft.world.item.trading.MerchantOffers) get(z, "ZombieVillager$tradeOffers");
+            offers.add(new net.minecraft.world.item.trading.MerchantOffer(price, ItemStack.EMPTY, new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
+            call(z, "setTradeOffers", offers.createTag());
+            var kept = new net.minecraft.world.item.trading.MerchantOffers((CompoundTag) get(z, "ZombieVillager$tradeOffers"));   // 1.20.1 은 저장 꼴로 든다
             check(out, "kept offers", 1, kept.size());
             check(out, "kept result", 6, kept.get(0).getResult().getCount());
             var gossip = new CompoundTag();
@@ -262,12 +255,11 @@ public final class ShimMobValuesProbe {
             check(out, "a level squid squirts sideways", true, Math.abs(v.y) < 1.0E-3 && Math.abs(v.length() - 1.0) < 1.0E-3);
             return null;
         });
-        Entity slime = spawn(EntityType.SLIME, 8.5, 6.5), breeze = spawn(EntityType.BREEZE, 8.5, 8.5), parrot = spawn(EntityType.PARROT, 8.5, 10.5);
+        Entity slime = spawn(EntityType.SLIME, 8.5, 6.5), parrot = spawn(EntityType.PARROT, 8.5, 10.5);
         on(() -> {
             field(slime, "targetSquish", 1.0F);
             call(slime, "decreaseSquish");
             check(out, "squish shrinks", 0.6F, field(slime, "targetSquish"));
-            check(out, "jump trail", breeze, call(breeze, "resetJumpTrail"));
             check(out, "a new parrot waits", false, call(parrot, "canSitOnShoulder"));
             set(parrot, "ShoulderRidingEntity$rideCooldownCounter", 101);
             check(out, "then it may sit", true, call(parrot, "canSitOnShoulder"));

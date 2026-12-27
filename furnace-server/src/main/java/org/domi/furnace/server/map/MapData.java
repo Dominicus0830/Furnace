@@ -1,4 +1,4 @@
-// 바닐라 MapItemSavedData — 지도 한 장의 저장 데이터: 중심·배율·차원, 128x128 색 바이트, 표식(decoration), 깃발·액자 목록.
+// 바닐라 MapItemSavedData(1.20.1) — 지도 한 장의 저장 데이터: 중심·배율·차원, 128x128 색 바이트, 표식(decoration), 깃발·액자 목록.
 // 저장 형식은 바닐라 data/map_<id>.dat({data:{dimension, xCenter, zCenter, scale, colors, trackingPosition, unlimitedTracking, locked, banners, frames}}).
 // 여러 region 스레드(지도를 든 플레이어마다)가 같은 지도를 만질 수 있어 변경·읽기 메서드는 모두 잠근다.
 package org.domi.furnace.server.map;
@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Predicate;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.entity.ItemStack;
@@ -29,8 +28,8 @@ public final class MapData {
         }
     }
 
-    /** 아이템의 map_decorations 컴포넌트 항목(MapDecorations.Entry). */
-    public record Marker(MapDecorationType type, double x, double z, float rotation) { }
+    /** 아이템 태그 Decorations 의 항목. */
+    public record Marker(MapDecorationType type, double x, double z, double rotation) { }
 
     /** MapBanner: 깃발 위치·색(DyeColor 순서)·이름(JSON 문자열 그대로 보존). */
     public record Banner(int x, int y, int z, String color, String nameJson) {
@@ -206,7 +205,12 @@ public final class MapData {
 
     /** MapItemSavedData.load: dimension 이 없으면(옛 시험 파일) 오버월드로 읽는다. */
     public static MapData load(NbtCompound tag) {
-        String dim = tag.tags().get("dimension") instanceof String s ? s : OVERWORLD;
+        String dim = switch (tag.tags().get("dimension")) {
+            case String s -> s;
+            case Number n when n.intValue() == -1 -> THE_NETHER;   // DimensionType.parseLegacy
+            case Number n when n.intValue() == 1 -> THE_END;
+            case null, default -> OVERWORLD;
+        };
         int x = tag.getIntOr0("xCenter"), z = tag.getIntOr0("zCenter");
         byte scale = (byte) Math.clamp(tag.getIntOr0("scale"), 0, 4);
         boolean tracking = !(tag.tags().get("trackingPosition") instanceof Number) || tag.getBoolean("trackingPosition");
@@ -215,20 +219,22 @@ public final class MapData {
         if (tag.tags().get("colors") instanceof byte[] c && c.length == WIDTH * HEIGHT) System.arraycopy(c, 0, d.colors, 0, c.length);
         if (tag.tags().get("banners") instanceof NbtList banners) {
             for (Object o : banners.items()) {
-                if (!(o instanceof NbtCompound b) || !(b.tags().get("pos") instanceof int[] p) || p.length < 3) continue;
-                String color = b.tags().get("color") instanceof String s ? s : "white";
-                String name = b.tags().get("name") instanceof String s ? s : null;
-                Banner banner = new Banner(p[0], p[1], p[2], color, name);
+                if (!(o instanceof NbtCompound b)) continue;
+                NbtCompound p = b.getCompound("Pos");
+                String color = b.tags().get("Color") instanceof String s ? s : "white";
+                String name = b.tags().get("Name") instanceof String s ? s : null;
+                Banner banner = new Banner(p.getIntOr0("X"), p.getIntOr0("Y"), p.getIntOr0("Z"), color, name);
                 d.bannerMarkers.put(banner.key(), banner);
-                d.addDecoration(banner.decorationType(), null, banner.key(), p[0], p[2], 180.0, name == null ? null : org.domi.furnace.server.item.FlatText.parse(name));
+                d.addDecoration(banner.decorationType(), null, banner.key(), banner.x(), banner.z(), 180.0, name == null ? null : org.domi.furnace.server.item.FlatText.parse(name));
             }
         }
         if (tag.tags().get("frames") instanceof NbtList frames) {
             for (Object o : frames.items()) {
-                if (!(o instanceof NbtCompound f) || !(f.tags().get("pos") instanceof int[] p) || p.length < 3) continue;
-                Frame frame = new Frame(p[0], p[1], p[2], f.getIntOr0("rotation"), f.getIntOr0("entity_id"));
+                if (!(o instanceof NbtCompound f)) continue;
+                NbtCompound p = f.getCompound("Pos");
+                Frame frame = new Frame(p.getIntOr0("X"), p.getIntOr0("Y"), p.getIntOr0("Z"), f.getIntOr0("Rotation"), f.getIntOr0("EntityId"));
                 d.frameMarkers.put(frame.key(), frame);
-                d.addDecoration(MapDecorationType.FRAME, null, "frame-" + frame.entityId(), p[0], p[2], frame.rotation(), null);
+                d.addDecoration(MapDecorationType.FRAME, null, "frame-" + frame.entityId(), frame.x(), frame.z(), frame.rotation(), null);
             }
         }
         d.dirty = false;   // 읽은 직후는 저장할 것이 없다
@@ -249,22 +255,31 @@ public final class MapData {
         NbtList banners = new NbtList((byte) (bannerMarkers.isEmpty() ? 0 : 10));
         for (Banner b : bannerMarkers.values()) {
             NbtCompound c = new NbtCompound();
-            c.putIntArray("pos", new int[] {b.x(), b.y(), b.z()});
-            c.putString("color", b.color());
-            if (b.nameJson() != null) c.putString("name", b.nameJson());
+            c.putCompound("Pos", posTag(b.x(), b.y(), b.z()));
+            c.putString("Color", b.color());
+            if (b.nameJson() != null) c.putString("Name", b.nameJson());
             banners.add(c);
         }
         tag.putList("banners", banners);
         NbtList frames = new NbtList((byte) (frameMarkers.isEmpty() ? 0 : 10));
         for (Frame f : frameMarkers.values()) {
             NbtCompound c = new NbtCompound();
-            c.putIntArray("pos", new int[] {f.x(), f.y(), f.z()});
-            c.putInt("rotation", f.rotation());
-            c.putInt("entity_id", f.entityId());
+            c.putCompound("Pos", posTag(f.x(), f.y(), f.z()));
+            c.putInt("Rotation", f.rotation());
+            c.putInt("EntityId", f.entityId());
             frames.add(c);
         }
         tag.putList("frames", frames);
         return tag;
+    }
+
+    /** NbtUtils.writeBlockPos. */
+    private static NbtCompound posTag(int x, int y, int z) {
+        NbtCompound t = new NbtCompound();
+        t.putInt("X", x);
+        t.putInt("Y", y);
+        t.putInt("Z", z);
+        return t;
     }
 
     // ------------------------------------------------------------------ 복사
@@ -280,9 +295,9 @@ public final class MapData {
         return d;
     }
 
-    /** MapItemSavedData.scaled(): 배율 + 1(최대 4)의 새 지도(같은 중심 칸의 더 큰 격자), 색은 비어 있다. */
-    public MapData scaled() {
-        return createFresh(centerX, centerZ, (byte) Math.clamp(scale + 1, 0, 4), trackingPosition, unlimitedTracking, dimension);
+    /** MapItemSavedData.scaled(amount): 배율 + amount(0..4)의 새 지도(같은 중심 칸의 더 큰 격자), 색은 비어 있다. */
+    public MapData scaled(int amount) {
+        return createFresh(centerX, centerZ, (byte) Math.clamp(scale + amount, 0, 4), trackingPosition, unlimitedTracking, dimension);
     }
 
     // ------------------------------------------------------------------ 색
@@ -461,24 +476,24 @@ public final class MapData {
 
     // ------------------------------------------------------------------ 들고 있는 플레이어
 
-    /** 이 스택과 같은 지도인가 — 같은 스택이거나, 지도 아이템이고 map_id 가 같다(MapItemSavedData.mapMatcher). */
-    private static Predicate<ItemStack> mapMatcher(ItemStack stack, Integer mapId) {
-        return s -> s == stack || (MapItems.isFilledMap(s) && Objects.equals(mapId, MapItems.mapId(s)));
+    /** Inventory.contains(stack) 의 칸 하나: 안 빈 칸이고 아이템과 태그가 모두 같다(번호만 같은 이름 다른 지도는 다르다). */
+    private static Predicate<ItemStack> sameMap(ItemStack stack) {
+        return s -> s == stack || (!s.isEmpty() && s.sameItemSameTags(stack));
     }
 
     /**
      * tickCarriedBy(player, stack): 이 플레이어를 들고 있는 사람으로 등록하고, 같은 지도를 가진 사람마다 위치 표식을 갱신하며,
-     * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 map_decorations.
+     * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 Decorations.
      */
-    public void tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
-        tickCarriedBy(player, stack, mapId, frame, dayTime, stackMarkers, true);
+    public void tickCarriedBy(Viewer player, ItemStack stack, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
+        tickCarriedBy(player, stack, frame, dayTime, stackMarkers, true);
     }
 
     /**
      * 위와 같다. 액자 하나를 보는 사람마다 잇달아 부를 때(MapItems.tickFrame) 앞 부름이 사라진 사람을 하나도 못 찾았으면 scanRemoved 를 거짓으로 준다
      * — 그 사이 늘어난 사람은 player 뿐이라 전체를 다시 훑지 않는다. 사라진 사람을 뺐으면 참(뺀 자리 다음 사람은 이번에 건너뛰므로 다음 부름이 봐야 한다).
      */
-    synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
+    synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
             boolean scanRemoved) {
         Holding hp = carriedByPlayers.get(player);
         if (hp == null) {
@@ -487,7 +502,7 @@ public final class MapData {
             carriedBy.add(hp);
             player.mapHeld(this);
         }
-        Predicate<ItemStack> matcher = mapMatcher(stack, mapId);
+        Predicate<ItemStack> matcher = sameMap(stack);
         if (!hp.holds(matcher)) removeDecoration(player.name());
         boolean framed = frame != null, dropped = false;
         if (scanRemoved || player.removed()) for (int i = 0; i < carriedBy.size(); i++) {

@@ -9,7 +9,7 @@ import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** Paper 1.21.1 CraftAbstractVillager: 거래 목록 읽기·쓰기. 돌려준 거래는 쓰면 바로 주민에게 반영된다(Paper CraftMerchantRecipe 처럼). */
-public class CraftAbstractVillager extends org.bukkit.craftbukkit.entity.CraftAgeable implements org.bukkit.craftbukkit.inventory.CraftMerchant, org.bukkit.entity.AbstractVillager {
+public class CraftAbstractVillager extends org.bukkit.craftbukkit.entity.CraftAgeable implements org.bukkit.entity.AbstractVillager {
 
     private static final Class<MobState> M = MobState.class;
 

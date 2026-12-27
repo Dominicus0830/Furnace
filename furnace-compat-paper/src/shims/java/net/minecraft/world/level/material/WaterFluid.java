@@ -27,7 +27,7 @@ class WaterFluid {
     public int getTickDelay(net.minecraft.world.level.LevelReader level) { return 5; }
 
     @Override
-    protected BlockState createLegacyState(FluidState state) { return furnaceLegacyBlock("minecraft:water", state); }
+    public BlockState createLegacyBlock(FluidState state) { return furnaceLegacyBlock("minecraft:water", state); }
 
     /** 흐르는 water: level(1..8) 속성이 더 있다. */
     public static class Flowing extends WaterFluid {

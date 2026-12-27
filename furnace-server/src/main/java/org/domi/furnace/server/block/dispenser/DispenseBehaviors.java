@@ -1,6 +1,5 @@
 // 바닐라 DispenserBlock.DISPENSER_REGISTRY + DispenseItemBehavior.bootstrap: 아이템별 발사 동작. 없으면 기본(던지기).
 // 등록 순서도 바닐라 그대로(아이템 생성자의 ArmorItem/Elytra/Shield/Minecart 등록 → bootstrap 이 덮어쓴다).
-// 보류(기본 던지기로 둔다): 몹 양동이 6종(물고기·아홀로틀·올챙이 — 몹 양동이 체계 없음), 양탄자 16색(라마 장식 없음).
 package org.domi.furnace.server.block.dispenser;
 
 import java.util.HashMap;
@@ -10,6 +9,7 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockItems;
 import org.domi.furnace.server.block.BoneMealCapture;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.BlockPatternFind;
 import org.domi.furnace.server.block.BlockPlacement;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
@@ -58,7 +58,6 @@ public final class DispenseBehaviors {
 
     private static final Prop LIT = B.prop("lit"), HONEY_LEVEL = B.prop("honey_level"), SHAPE = B.prop("shape"), ROTATION = B.prop("rotation");
 
-    /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
     /** ArmorItem.dispenseArmor(source, stack, self): BlockDispenseArmorEvent 를 거쳐 입힌다. 입혔으면(또는 다른 동작이 돌았으면) 남은 스택, 아니면 null. */
     static ItemStack armorFor(BlockSource s, Pos target, ItemStack stack, DispenseItemBehavior self) {
         if (!(s.level() instanceof ChunkLevel cl)) return null;
@@ -72,6 +71,7 @@ public final class DispenseBehaviors {
         });
     }
 
+    /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
     public static DispenseItemBehavior get(ItemStack stack) {
         String n = ItemTools.itemName(stack);
         DispenseItemBehavior b = PLUGIN.isEmpty() ? null : PLUGIN.get(n);
@@ -82,14 +82,6 @@ public final class DispenseBehaviors {
         return DEFAULT;
     }
 
-    /**
-     * 그 아이템이 ProjectileItem(화살·알·눈덩이·경험치 병·물약·폭죽·화염구·바람 구슬)이면 asProjectile + shoot(아래) 한 투사체(월드에는 아직 안 넣음),
-     * 아니면 null. 불길한 아이템 생성기가 쓴다.
-     */
-    public static org.domi.furnace.server.entity.Projectile projectileDown(ChunkLevel level, double x, double y, double z, Pos eventPos, ItemStack stack) {
-        return get(stack) instanceof ProjectileDispense pd ? pd.launchDown(level, x, y, z, eventPos, stack) : null;
-    }
-
     /** 그 아이템의 투사체를 발사기 자리에서 겨눈 것(월드에는 아직 안 넣음). 투사체 아이템이 아니면 null. */
     public static org.domi.furnace.server.entity.Projectile aimedProjectile(BlockSource s, ChunkLevel level, ItemStack stack) {
         return get(stack) instanceof ProjectileDispense pd ? pd.aimed(s, level, stack) : null;
@@ -97,26 +89,31 @@ public final class DispenseBehaviors {
 
     private static void register(String item, DispenseItemBehavior b) { REGISTRY.put("minecraft:" + item, b); }
 
+    /**
+     * 빈 양동이·빈 병: 하나를 쓰고, 다 썼으면 그 칸은 채운 것이 된다. 남았으면 채운 것을 첫 빈 칸에 넣고(addItem), 빈 칸이 없으면 기본 동작으로 던진다.
+     */
+    private static ItemStack splitInto(BlockSource s, ItemStack stack, ItemStack filled) {
+        ItemStack rest = stack.withCount(stack.count() - 1);
+        if (rest.isEmpty()) return filled;
+        if (s.slot() < 0) return rest;   // 플러그인이 칸 없이 부른 동작(DISPENSER_REGISTRY.get(item).dispense): 채운 것을 넣을 칸이 없다
+        s.blockEntity().items[s.slot()] = rest;   // 바닐라는 같은 스택 객체를 줄인 채 둔다
+        if (s.blockEntity().addItem(filled, s.level()) < 0) DEFAULT.dispense(s, filled);
+        return s.blockEntity().items[s.slot()];
+    }
+
     private static boolean isEmptyBlock(BlockLevel level, Pos p) { return B.isAir(level.getBlockState(p)); }
 
-    /** ItemStack.hurtAndBreak(amount, level, null, …): 내구성 확률로 줄인 뒤 깎고, 다 닳으면 하나 줄인다. */
+    /** if (stack.hurt(amount, random, null)) stack.setCount(0): 내구성 확률로 줄인 뒤 깎고, 다 닳으면 칸을 비운다. */
     static ItemStack hurtAndBreak(BlockLevel level, ItemStack stack, int amount) {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
-            int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
-                boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1)) : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
-            }
+            amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, level.random());
         }
         if (amount == 0) return stack;
         int max = ItemTools.maxDamage(stack);
         int dmg = Math.clamp(ItemTools.damage(stack) + amount, 0, max);
         ItemStack damaged = ItemTools.withDamage(stack, dmg);
-        return dmg >= max ? damaged.withCount(damaged.count() - 1) : damaged;
+        return dmg >= max ? damaged.withCount(0) : damaged;
     }
 
     // ------------------------------------------------------------------ 생성 알·갑옷 거치대
@@ -145,7 +142,7 @@ public final class DispenseBehaviors {
             var stand = new org.domi.furnace.server.entity.ArmorStand(cl, cl.nextEntityId());
             stand.moveTo(p.x() + 0.5, p.y(), p.z() + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
             stand.setYRot(BlockSource.toYRot(s.facing()));
-            org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, stand);   // appendDefaultStackConfig: 방향 → 이름 → entity_data
+            org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, stand);   // appendDefaultStackConfig: 방향 → 이름 → EntityTag
             cl.addFreshEntityWithPassengers(stand);
             return stack.withCount(stack.count() - 1);
         }
@@ -164,7 +161,6 @@ public final class DispenseBehaviors {
             for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots"}) register(m + "_" + piece, armor);
         }
         register("turtle_helmet", armor);
-        register("wolf_armor", armor);
         for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", armor);
         register("elytra", armor);
         register("shield", armor);
@@ -183,7 +179,6 @@ public final class DispenseBehaviors {
         register("lingering_potion", new ProjectileDispense(ProjectileDispense::potion, 6.0F * 0.5F, 1.1F * 1.25F));
         register("firework_rocket", ProjectileDispense.FIREWORK);
         register("fire_charge", ProjectileDispense.FIRE_CHARGE);
-        register("wind_charge", ProjectileDispense.WIND_CHARGE);
         // 생성 알은 get() 에서(SPAWN_EGG)
         register("armor_stand", ARMOR_STAND);
         register("saddle", new OptionalDispenseItemBehavior() {
@@ -205,7 +200,7 @@ public final class DispenseBehaviors {
             }
         };
         for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", horseArmor);
-        // 양탄자 16색: 라마 장식(몸통 칸) — 말 갑옷과 같은 동작(길들인 라마만, isBodyArmorItem 이 양털 카펫만 받는다)
+        // 양탄자 16색: 라마 장식(갑옷 칸) — 말 갑옷과 같은 동작(길들인 라마만, isArmor 가 양털 양탄자만 받는다)
         for (String c : new String[] {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
                 "blue", "brown", "green", "red", "black"}) register(c + "_carpet", horseArmor);
         register("chest", new OptionalDispenseItemBehavior() {
@@ -235,7 +230,7 @@ public final class DispenseBehaviors {
                             "minecraft:axolotl_bucket", "minecraft:tadpole_bucket" -> ItemUse.emptyMobBucketContents(s.level(), stack, p);
                     default -> emptyPowderSnow(s.level(), p);
                 };
-                if (ok) return consumeWithRemainder(s, stack, B.stack("bucket", 1));
+                if (ok) return splitInto(s, stack, B.stack("bucket", 1));   // Paper: 하나만 쓰고 빈 양동이를 남긴다(바닐라는 칸을 통째로 바꿔 겹친 양동이가 사라진다)
                 return DEFAULT.dispense(s, stack);
             }
         };
@@ -255,7 +250,7 @@ public final class DispenseBehaviors {
                 String filled = BucketPickup.pickupBlock(null, level, p, state);
                 if (filled == null) return super.execute(s, stack);
                 level.gameEvent("minecraft:fluid_pickup", p, null, -1);
-                return consumeWithRemainder(s, stack, B.stack(filled, 1));
+                return splitInto(s, stack, B.stack(filled, 1));
             }
         });
         register("flint_and_steel", new OptionalDispenseItemBehavior() {
@@ -304,7 +299,7 @@ public final class DispenseBehaviors {
                     setSuccess(false);
                     return stack;
                 }
-                level.levelEvent(null, 1505, p, 15);
+                level.levelEvent(null, 1505, p, 0);
                 return stack.withCount(stack.count() - 1);
             }
         });
@@ -403,8 +398,8 @@ public final class DispenseBehaviors {
             }
 
             private ItemStack takeLiquid(BlockSource s, ItemStack stack, ItemStack filled) {
-                s.level().gameEvent("minecraft:fluid_pickup", s.pos(), null, -1);
-                return consumeWithRemainder(s, stack, filled);
+                if (stack.count() == 1) s.level().gameEvent("minecraft:fluid_pickup", s.pos(), null, -1);   // 바닐라: 마지막 병일 때만
+                return splitInto(s, stack, filled);
             }
         });
         register("glowstone", new OptionalDispenseItemBehavior() {
@@ -424,17 +419,6 @@ public final class DispenseBehaviors {
             }
         });
         register("shears", new ShearsDispense());
-        register("brush", new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                Boolean r = s.level() instanceof ChunkLevel cl ? DispenserEquip.brush(cl, s.front()) : null;
-                if (r == null || !r) {
-                    setSuccess(false);
-                    return stack;
-                }
-                return hurtAndBreak(s.level(), stack, 16);   // 성공 표시는 바꾸지 않는다(바닐라)
-            }
-        });
         register("honeycomb", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
@@ -451,8 +435,7 @@ public final class DispenseBehaviors {
         register("potion", new DefaultDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
-                Object pc = ItemTools.component(stack, "minecraft:potion_contents");
-                boolean water = pc instanceof Map<?, ?> m && "minecraft:water".equals(m.get("potion"));
+                boolean water = org.domi.furnace.server.item.PotionItems.potion(stack).equals("minecraft:water");
                 BlockLevel level = s.level();
                 Pos src = s.pos(), p = s.front();
                 if (!water || !B.isTag(level.getBlockState(p), "minecraft:convertable_to_mud")) return DEFAULT.dispense(s, stack);
@@ -464,7 +447,7 @@ public final class DispenseBehaviors {
                 level.playSound(null, src, "minecraft:item.bottle.empty", "blocks", 1.0F, 1.0F);
                 level.gameEvent("minecraft:fluid_place", src, null, -1);
                 level.setBlockAndUpdate(p, B.defaultState("mud"));
-                return consumeWithRemainder(s, stack, B.stack("glass_bottle", 1));
+                return B.stack("glass_bottle", 1);   // 바닐라: 칸을 빈 병 하나로 바꾼다
             }
         });
     }
@@ -483,14 +466,14 @@ public final class DispenseBehaviors {
 
     /** CarvedPumpkinBlock.canSpawnGolem: 눈 골렘 바탕(" ", "#", "#") 또는 철 골렘 바탕("~ ~", "###", "~#~")이 24 방향 중 하나로 맞다. */
     static boolean canSpawnGolem(BlockLevel level, Pos p) {
-        return BlockPatternFind.find(level, p, new String[] {" ", "#", "#"}, st -> B.is(st, "snow_block"))
-                || BlockPatternFind.find(level, p, new String[] {"~ ~", "###", "~#~"}, st -> B.is(st, "iron_block"));
+        return BlockPatternFind.find(level, p, new String[] {" ", "#", "#"}, st -> B.is(st, "snow_block"), st -> false) != null
+                || BlockPatternFind.find(level, p, new String[] {"~ ~", "###", "~#~"}, st -> B.is(st, "iron_block"), st -> false) != null;
     }
 
     /** WitherSkullBlock.canSpawnMob(위더 해골): 바닥 + 2 이상, 평화로움 아님, 위더 바탕("   ", "###", "~#~")이 맞다. */
     static boolean canSpawnWither(BlockLevel level, Pos p) {
         if (p.y() < level.minBuildHeight() + 2 || level.difficulty() == 0) return false;
-        return BlockPatternFind.find(level, p, new String[] {"   ", "###", "~#~"}, st -> B.isTag(st, "minecraft:wither_summon_base_blocks"));
+        return BlockPatternFind.find(level, p, new String[] {"   ", "###", "~#~"}, st -> B.isTag(st, "minecraft:wither_summon_base_blocks"), st -> false) != null;
     }
 
     // ------------------------------------------------------------------ 배·수레
@@ -524,7 +507,6 @@ public final class DispenseBehaviors {
             boat.xo = x;
             boat.yo = y + dy;
             boat.zo = z;
-            org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, boat);   // BoatDispenseItemBehavior: createDefaultStackConfig
             boat.setVariant(Boat.Type.byName(type));
             boat.setYRot(BlockSource.toYRot(dir));
             cl.addFreshEntity(boat);
@@ -557,7 +539,7 @@ public final class DispenseBehaviors {
                 case "minecraft:command_block_minecart" -> AbstractMinecart.Type.COMMAND_BLOCK;
                 default -> AbstractMinecart.Type.RIDEABLE;
             };
-            cl.addFreshEntity(AbstractMinecart.create(cl, x, y + dy, z, type, stack, null));
+            cl.addFreshEntity(AbstractMinecart.create(cl, x, y + dy, z, type, stack));
             return stack.withCount(stack.count() - 1);
         }
 

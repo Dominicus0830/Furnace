@@ -1,4 +1,4 @@
-// open_sign_editor(clientbound 0x34): 표지판 위치 + 앞면인가.
+// open_sign_editor(clientbound 0x31): 표지판 위치 + 앞면인가.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

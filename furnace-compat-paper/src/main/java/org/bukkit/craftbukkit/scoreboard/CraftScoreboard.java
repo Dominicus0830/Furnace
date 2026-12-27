@@ -53,24 +53,6 @@ public final class CraftScoreboard implements Scoreboard {
 
     static net.kyori.adventure.text.format.Style style(org.domi.furnace.api.text.Style s) { return adventure(Text.empty().style(s)).style(); }
 
-    /** Paper PaperScoreboardFormat.asVanilla. */
-    static ScoreboardInternals.NumberFormat toServer(io.papermc.paper.scoreboard.numbers.NumberFormat f) {
-        if (f instanceof io.papermc.paper.scoreboard.numbers.StyledFormat s) return ScoreboardInternals.NumberFormat.styled(style(s.style()));
-        if (f instanceof io.papermc.paper.scoreboard.numbers.FixedFormat x) return ScoreboardInternals.NumberFormat.fixed(text(x.component()));
-        if (io.papermc.paper.scoreboard.numbers.NumberFormat.blank().equals(f)) return ScoreboardInternals.NumberFormat.BLANK;
-        throw new IllegalArgumentException("Unknown format type " + f.getClass());
-    }
-
-    /** Paper PaperScoreboardFormat.asPaper. */
-    static io.papermc.paper.scoreboard.numbers.NumberFormat toPaper(ScoreboardInternals.NumberFormat f) {
-        return switch (f.type()) {
-            case 1 -> io.papermc.paper.scoreboard.numbers.NumberFormat.styled(style(f.style()));
-            case 2 -> io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(adventure(f.fixed()));
-            case 0 -> io.papermc.paper.scoreboard.numbers.NumberFormat.blank();
-            default -> throw new IllegalArgumentException("Unknown format type " + f.type());
-        };
-    }
-
     // ------------------------------------------------------------------ 표시 칸·주인 이름
 
     /** Paper CraftScoreboardTranslations.fromBukkitSlot: 바닐라 칸 번호(0 목록·1 사이드바·2 이름 아래·3~18 팀 색). */
@@ -157,7 +139,7 @@ public final class CraftScoreboard implements Scoreboard {
         Preconditions.checkArgument(renderType != null, "RenderType cannot be null");
         Preconditions.checkArgument(name.length() <= Short.MAX_VALUE, "The name '%s' is longer than the limit of 32767 characters (%s)", name, name.length());
         Preconditions.checkArgument(board.objective(name) == null, "An objective of name '%s' already exists", name);
-        ScoreboardInternals.Objective o = board.addObjective(name, ((CraftCriteria) criteria).criteria.name(), displayName, CraftCriteria.render(renderType), true, null);
+        ScoreboardInternals.Objective o = board.addObjective(name, ((CraftCriteria) criteria).criteria.name(), displayName, CraftCriteria.render(renderType), false, null);
         return new CraftObjective(this, o);
     }
 

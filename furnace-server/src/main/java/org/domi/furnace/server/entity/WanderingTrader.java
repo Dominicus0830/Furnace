@@ -1,6 +1,6 @@
 // 바닐라 WanderingTrader(+AbstractVillager 의 거래 부분): 방랑 상인. 거래표는 WANDERING_TRADER_TRADES 에서 처음 열 때 5+1개,
 // 사라지기까지 despawnDelay 틱, 밤엔 투명 물약·낮엔 우유, 위협에서 달아남, 사라질 위치(wander target)로 걷기.
-// AbstractVillager 의 8칸 Inventory(NBT "Inventory", /item 의 villager.0~7). TODO(트리거): 거래 발전 과제(CriteriaTriggers.TRADE)는 생략.
+// AbstractVillager 의 8칸 Inventory(NBT "Inventory", /item 의 villager.0~7).
 package org.domi.furnace.server.entity;
 
 import java.util.EnumSet;
@@ -33,6 +33,9 @@ import org.domi.furnace.server.trade.VillagerTrades;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.npc.WanderingTrader")
 public final class WanderingTrader extends PathfinderMob implements AbstractVillager, Merchant, InventoryCarrier {
+
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? 0.81F : 1.62F; }
     /** canBeLeashed(디컴파일 y): AbstractVillager(cmf)는 못 맨다. */
     @Override
     public boolean canBeLeashed() { return false; }
@@ -67,7 +70,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     }
 
     /** 바닐라 AbstractVillager.changeDimension: 떠나기 전에 stopTrading. */
-    @Override protected void beforeDimensionChange() { setTradingPlayer(null); }
+    @Override protected void beforeDimensionChange(String to) { setTradingPlayer(null); }
 
     @Override
     protected void defineSynchedData() {
@@ -81,8 +84,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(0, new UseItemGoal<>(this, ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "potion"), 1),
-                "minecraft:potion_contents", Map.of("potion", "minecraft:invisibility")), "entity.wandering_trader.disappeared",
+        goalSelector.addGoal(0, new UseItemGoal<>(this, org.domi.furnace.server.item.PotionItems.of("potion", "minecraft:invisibility"), "entity.wandering_trader.disappeared",
                 t -> t.canDrinkPotion && t.level().isNight() && !t.isInvisible()));
         goalSelector.addGoal(0, new UseItemGoal<>(this, new ItemStack(ItemContext.id("minecraft:item", "milk_bucket"), 1),
                 "entity.wandering_trader.reappeared", t -> t.canDrinkMilk && t.level().isDay() && t.isInvisible()));
@@ -135,7 +137,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     public MerchantOffers offersRaw() { return offers; }
 
     /**
-     * 바닐라 updateTrades(trade_rebalance 끔): 첫 묶음에서 5개(addOffersFromItemListings), 둘째 묶음에서 nextInt(길이)로 1개.
+     * 바닐라 updateTrades: 첫 묶음에서 5개(addOffersFromItemListings), 둘째 묶음에서 nextInt(길이)로 1개.
      * 지도 거래는 locate 가 없어 표에서 null 을 돌려주므로 더해지지 않는다. 난수는 넘긴 것을 쓴다(시험·재현용).
      */
     public void updateTrades(org.domi.furnace.server.block.RandomSource r) {
@@ -155,15 +157,20 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     public void processTrade(MerchantOffer offer, boolean rewardExp, boolean increaseUses) {
         if (increaseUses) offer.increaseUses();
+        resetAmbientSoundTime();
         if (rewardExp && offer.shouldRewardExp()) {
             int xp = 3 + random.nextInt(4);
             ExperienceOrb.award(level, x(), y() + 0.5, z(), xp, ExperienceOrb.VILLAGER_TRADE, tradingPlayer == null ? null : ExperienceOrb.uuidOf(tradingPlayer.entityPlayer()), uuid());
         }
     }
 
+    /** AbstractVillager.notifyTradeUpdated: 마지막 소리에서 20틱이 지났을 때만 예/아니요 소리(볼륨·목소리 높이). */
     @Override
     public void notifyTradeUpdated(ItemStack stack) {
-        playSound(stack.isEmpty() ? "entity.wandering_trader.no" : "entity.wandering_trader.yes", 1.0F, 1.0F);
+        if (ambientSoundTime > -getAmbientSoundInterval() + 20) {
+            resetAmbientSoundTime();
+            playSound(stack.isEmpty() ? "entity.wandering_trader.no" : "entity.wandering_trader.yes", getSoundVolume(), getVoicePitch());
+        }
     }
 
     @Override public int villagerXp() { return 0; }
@@ -187,7 +194,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         return offers().isEmpty() ? Villager.TradeInteract.CONSUME : Villager.TradeInteract.OPEN_TRADE;
     }
 
-    public Text tradeTitle() { return hasCustomName() ? getCustomName() : Text.translatable("entity.minecraft.wandering_trader"); }
+    public Text tradeTitle() { return displayName(); }   // openTradingScreen(player, getDisplayName(), 1)
 
     // ------------------------------------------------------------------ 소리
 
@@ -196,6 +203,11 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override protected String getHurtSound(Damage source) { return "entity.wandering_trader.hurt"; }
 
     @Override protected String getDeathSound() { return "entity.wandering_trader.death"; }
+
+    @Override
+    protected String getDrinkingSound(ItemStack s) {
+        return "minecraft:milk_bucket".equals(ItemTools.itemName(s)) ? "entity.wandering_trader.drink_milk" : "entity.wandering_trader.drink_potion";
+    }
 
     // ------------------------------------------------------------------ 사라짐·마시기
 
@@ -234,22 +246,22 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         }
         writeInventoryToSave(tag);   // AbstractVillager.addAdditionalSaveData: Offers 다음 Inventory
         tag.putInt("DespawnDelay", despawnDelay);
-        if (wanderTarget != null) tag.putIntArray("wander_target", new int[] {wanderTarget.x(), wanderTarget.y(), wanderTarget.z()});
+        if (wanderTarget != null) {
+            NbtCompound t = new NbtCompound();
+            t.putInt("X", wanderTarget.x());
+            t.putInt("Y", wanderTarget.y());
+            t.putInt("Z", wanderTarget.z());
+            tag.putCompound("WanderTarget", t);
+        }
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {
-            offers = new MerchantOffers();
-            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
-                MerchantOffer o = Villager.readOffer(c);
-                if (o != null) offers.add(o);
-            }
-        }
+        if (tag.tags().get("Offers") instanceof NbtCompound w) offers = Villager.readOffers(w);
         readInventoryFromSave(tag);
         if (tag.tags().get("DespawnDelay") instanceof Number n) despawnDelay = n.intValue();
-        if (tag.tags().get("wander_target") instanceof int[] a && a.length == 3) wanderTarget = new Pos(a[0], a[1], a[2]);
+        if (tag.contains("WanderTarget")) wanderTarget = tag.tags().get("WanderTarget") instanceof NbtCompound t ? new Pos(t.getInt("X"), t.getInt("Y"), t.getInt("Z")) : new Pos(0, 0, 0);
     }
 
     // ------------------------------------------------------------------ 목표
@@ -285,7 +297,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
                 if (wantsToMove(t, 10.0)) {
                     double dx = t.x() - trader.x(), dy = t.y() - trader.y(), dz = t.z() - trader.z();
                     double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    if (len < 1.0E-5) { dx = 0.0; dy = 0.0; dz = 0.0; } else { dx /= len; dy /= len; dz /= len; }
+                    if (len < 1.0E-4) { dx = 0.0; dy = 0.0; dz = 0.0; } else { dx /= len; dy /= len; dz /= len; }
                     trader.getNavigation().moveTo(dx * 10.0 + trader.x(), dy * 10.0 + trader.y(), dz * 10.0 + trader.z(), speedModifier);
                 } else {
                     trader.getNavigation().moveTo(t.x(), t.y(), t.z(), speedModifier);

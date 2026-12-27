@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 class AbstractFurnaceBlockEntity {
 
+    /** Paper getFuel 이 처음 불릴 때 한 번 만드는 연료 표(다 채운 뒤에 놓으므로 여러 스레드가 같이 만들어도 값이 같다). */
+    private static volatile java.util.Map<net.minecraft.world.item.Item, Integer> cachedBurnDurations;
+
     protected AbstractFurnaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
 
     /**

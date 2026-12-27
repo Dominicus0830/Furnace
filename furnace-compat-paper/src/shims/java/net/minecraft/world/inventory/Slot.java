@@ -36,9 +36,7 @@ class Slot {
     }
 
     /** 바닐라: 플레이어가 놓은 값이 칸에 들어간다(서버 창에서는 {@link #set} 과 같다). */
-    public void setByPlayer(ItemStack stack) { setByPlayer(stack, getItem()); }
-
-    public void setByPlayer(ItemStack stack, ItemStack previous) { set(stack); }
+    public void setByPlayer(ItemStack stack) { set(stack); }
 
     /** 바닐라: 결과 칸에서 꺼낸 만큼(newItem 이 줄어든 수)을 알린다. */
     public void onQuickCraft(ItemStack newItem, ItemStack original) {
@@ -57,14 +55,14 @@ class Slot {
 
     public void onTake(Player player, ItemStack stack) { setChanged(); }
 
-    /** 바닐라 tryRemove: 꺼낼 수 있으면 꺼낸 스택, 아니면 빈 Optional(남은 칸이 비면 setByPlayer(EMPTY, 꺼낸 것)). */
+    /** 바닐라 tryRemove: 꺼낼 수 있으면 꺼낸 스택, 아니면 빈 Optional(남은 칸이 비면 setByPlayer(EMPTY)). */
     public java.util.Optional<ItemStack> tryRemove(int min, int max, Player player) {
         if (!mayPickup(player)) return java.util.Optional.empty();
         if (!allowModification(player) && max < getItem().getCount()) return java.util.Optional.empty();
         min = Math.min(min, max);
         ItemStack taken = remove(min);
         if (taken.isEmpty()) return java.util.Optional.empty();
-        if (getItem().isEmpty()) setByPlayer(ItemStack.EMPTY, taken);
+        if (getItem().isEmpty()) setByPlayer(ItemStack.EMPTY);
         return java.util.Optional.of(taken);
     }
 
@@ -83,7 +81,7 @@ class Slot {
         int n = Math.min(Math.min(count, stack.getCount()), getMaxStackSize(stack) - cur.getCount());
         if (cur.isEmpty()) {
             setByPlayer(stack.split(n));
-        } else if (ItemStack.isSameItemSameComponents(cur, stack)) {
+        } else if (ItemStack.isSameItemSameTags(cur, stack)) {
             stack.shrink(n);
             cur.grow(n);
             setByPlayer(cur);
@@ -106,8 +104,6 @@ class Slot {
     public boolean mayPickup(Player player) { return true; }
 
     public boolean isActive() { return true; }
-
-    public boolean isFake() { return false; }
 
     public boolean isHighlightable() { return true; }
 

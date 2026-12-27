@@ -129,7 +129,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         time++;
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
-        handlePortalEntry();
+        if (portalDupe()) tickEndPortal();   // 바닐라: 엔드 차원문은 움직이는 도중 바로 떠난다. 끄면 틱이 끝난 뒤(postTick)
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();
             boolean concrete = behavior instanceof ConcretePowderBlock;
@@ -192,17 +192,18 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
     }
 
     /**
-     * forceTickAfterTeleportToDuplicate: 엔드와 다른 차원 사이를 포털로 넘어간 직후에는, 이미 빠진 옛 엔티티가 이번 틱 끝까지 마저 돌아
-     * 제자리에 블록을 놓는다(건너간 복사본과 함께 둘이 되는 바닐라 중력 블록 복제). 엔드가 끼지 않은 이동에는 켜지지 않는다.
+     * gravity-block-portal-dupe=true 일 때만: 엔드와 다른 차원 사이를 포털로 넘어간 직후, 이미 빠진 옛 엔티티가 이번 틱 끝까지 마저 돌아
+     * 제자리에 블록을 놓는다(바닐라 중력 블록 복제). 기본은 꺼짐 — Paper 는 이 복제를 막는다.
      */
     private boolean forceTickAfterTeleportToDuplicate;
 
     @Override
     protected void afterChangedDimension(String from, String to) {
         boolean end = "minecraft:the_end".equals(from) || "minecraft:the_end".equals(to);
-        forceTickAfterTeleportToDuplicate = end && to != null && !from.equals(to)
-                && org.domi.furnace.server.config.OperatorOptions.current().gravityBlockPortalDupe();   // gravity-block-portal-dupe=false 면 복제를 막는다
+        forceTickAfterTeleportToDuplicate = end && to != null && !from.equals(to) && portalDupe();
     }
+
+    private static boolean portalDupe() { return org.domi.furnace.server.config.OperatorOptions.current().gravityBlockPortalDupe(); }
 
     /**
      * 내려앉은 칸 블록 엔티티의 현재 저장 꼴에 blockData 의 최상위 키를 복사해 덮고(재귀 합치기 아님) 다시 읽는다.
@@ -214,7 +215,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         NbtCompound merged = be.saveWithoutMetadata();
         for (var e : blockData.tags().entrySet()) merged.put(e.getKey(), org.domi.furnace.server.net.io.nbt.NbtTags.copy(e.getValue()));
         try {
-            be.loadWithComponentsInLevel(level, merged);
+            be.loadInLevel(level, merged);
         } catch (RuntimeException ex) {
             // 바닐라는 읽기 실패를 기록만 하고 넘어간다(setChanged 는 그대로 부른다)
         }
@@ -237,13 +238,14 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         int i = (int) Math.ceil(distance - 1.0F);
         if (i < 0) return false;
         BlockBehavior behavior = BlockBehaviors.of(blockState);
-        Damage src = new Damage(behavior.fallDamageType(), false, false, false);
+        // DamageSources.fallingBlock·anvil·fallingStalactite(this): 원인도 직접 엔티티도 이 블록(그쪽에서 밀린다)
+        var src = org.domi.furnace.server.entity.damage.DamageSource.by(org.domi.furnace.server.entity.damage.DamageType.byKey(behavior.fallDamageType()), this);
         float amount = Math.min((float) Math.floor(i * fallDamagePerDistance), fallDamageMax);
-        for (Entity e : level.getEntities(this, boundingBox(), en -> en.isAlive())) e.hurt(src, amount);
+        for (Entity e : level.getEntities(this, boundingBox(), en -> en instanceof LivingEntity && en.isAlive())) ((LivingEntity) e).hurtBySource(src, amount);
         java.util.List<Player> players = new java.util.ArrayList<>();
         level.forEachPlayerIn(boundingBox(), players::add);
         for (Player p : players) {
-            if (!p.vitals().isSpectator() && !p.vitals().isCreative()) p.hurtByMob(src, amount, null);
+            if (!p.vitals().isSpectator() && !p.vitals().isCreative() && !p.vitals().isDeadOrDying()) p.vitals().hurt(src, amount);
         }
         if (isAnvil(blockState) && amount > 0.0F && random.nextFloat() < 0.05F + i * 0.05F) {
             int damaged = AnvilBlock.damage(blockState);
@@ -261,8 +263,9 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         tag.putBoolean("HurtEntities", hurtEntities);
         tag.putFloat("FallHurtAmount", fallDamagePerDistance);
         tag.putInt("FallHurtMax", fallDamageMax);
-        tag.putBoolean("CancelDrop", cancelDrop);
         if (blockData != null) tag.putCompound("TileEntityData", blockData);
+        tag.putBoolean("CancelDrop", cancelDrop);
+        if (!autoExpire) tag.putBoolean("Paper.AutoExpire", false);
     }
 
     @Override
@@ -278,7 +281,9 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         }
         if (tag.containsNumber("DropItem")) dropItem = tag.getBoolean("DropItem");
         cancelDrop = tag.getBoolean("CancelDrop");
-        if (tag.tags().get("TileEntityData") instanceof NbtCompound c) blockData = c.copy();
+        // Paper filter-bad-tile-entity-nbt-from-falling-blocks(기본 켬): 명령·구조물·직소 블록의 데이터는 받지 않는다
+        if (tag.tags().get("TileEntityData") instanceof NbtCompound c && !org.domi.furnace.server.block.BlockBreaking.isGameMasterBlock(blockState)) blockData = c.copy();
         if (B.isAir(blockState)) blockState = B.defaultState("sand");
+        if (tag.contains("Paper.AutoExpire")) autoExpire = tag.getBoolean("Paper.AutoExpire");
     }
 }

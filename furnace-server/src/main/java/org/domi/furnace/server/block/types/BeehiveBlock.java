@@ -12,7 +12,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -37,12 +37,12 @@ public class BeehiveBlock extends BaseEntityBlock {
     @Override
     public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) { return HONEY_LEVEL.intValue(state); }
 
-    /** playerDestroy: #prevents_bee_spawns_when_mining(실크 터치) 인챈트가 없으면 안의 벌을 비상으로 내보내고 근처 벌이 부순 사람을 노린다. */
+    /** playerDestroy: 실크 터치가 없으면 안의 벌을 비상으로 내보내고 근처 벌이 부순 사람을 노린다. */
     @Override
     public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool, boolean includeDrops, boolean includeExp) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool, includeDrops, includeExp);
         if (blockEntity instanceof BeehiveBlockEntity hive) {
-            if (!org.domi.furnace.server.item.ItemTools.hasEnchantmentTag(tool, "minecraft:prevents_bee_spawns_when_mining")) {
+            if (!org.domi.furnace.server.item.ItemTools.hasEnchantment(tool, "minecraft:silk_touch")) {
                 hive.emptyAllLivingFromHive(level, player != null && player.handle() instanceof Player p ? p : null, state, BeeReleaseStatus.EMERGENCY);
                 level.updateNeighbourForOutputSignal(pos, block());
                 angerNearbyBees(level, pos);
@@ -74,14 +74,15 @@ public class BeehiveBlock extends BaseEntityBlock {
     public static void dropHoneycomb(BlockLevel level, Pos pos) { level.popResource(pos, B.stack("honeycomb", 3)); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        ItemStack stack = player.itemInHand(hand);
         boolean used = false;
         if (HONEY_LEVEL.intValue(state) >= MAX_HONEY_LEVELS) {
             if (B.holds(stack, "shears")) {
                 var drops = java.util.List.of(B.stack("honeycomb", 3));
                 if (player.handle() instanceof Player p) {
                     drops = level.gameEvents().shearBlock(level.dimension(), pos, p, stack, hand, drops);
-                    if (drops == null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+                    if (drops == null) return InteractionResult.PASS;
                 }
                 level.playSound(player, player.x(), player.y(), player.z(), "minecraft:block.beehive.shear", "blocks", 1.0F, 1.0F);
                 for (ItemStack drop : drops) level.popResource(pos, drop);
@@ -103,14 +104,14 @@ public class BeehiveBlock extends BaseEntityBlock {
             }
             if (used) player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
         }
-        if (!used) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (!used) return super.use(state, level, pos, player, hand, hit);
         if (!CampfireBlock.isSmokeyPos(level, pos)) {
             if (hiveContainsBees(level, pos)) angerNearbyBees(level, pos);
             releaseBeesAndResetHoneyLevel(level, state, pos, player != null && player.handle() instanceof Player p ? p : null, BeeReleaseStatus.EMERGENCY);
         } else {
             resetHoneyLevel(level, state, pos);
         }
-        return ItemInteractionResult.sidedSuccess(false);
+        return InteractionResult.sidedSuccess(false);
     }
 
     private static boolean hiveContainsBees(BlockLevel level, Pos pos) {
@@ -149,8 +150,8 @@ public class BeehiveBlock extends BaseEntityBlock {
     }
 
     /**
-     * playerWillDestroy: 크리에이티브 플레이어가 doTileDrops 일 때 부수면, 벌이 있거나 꿀이 차 있으면 블록 아이템에 블록 엔티티 컴포넌트(bees)와
-     * block_state{honey_level} 을 실어 칸 모서리(정수 좌표)에 떨군다(기본 줍기 지연). 실크 터치 드롭은 전리품 표의 copy_components 가 한다.
+     * playerWillDestroy: 크리에이티브 플레이어가 doTileDrops 일 때 부수면, 벌이 있거나 꿀이 차 있으면 블록 아이템에 BlockEntityTag{Bees}(벌이 있을 때)와
+     * BlockStateTag{honey_level} 을 실어 칸 모서리(정수 좌표)에 떨군다(기본 줍기 지연). 실크 터치 드롭은 전리품 표의 copy_nbt 가 한다.
      */
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
@@ -160,8 +161,14 @@ public class BeehiveBlock extends BaseEntityBlock {
             boolean hasBees = !hive.isEmpty();
             if (hasBees || honey > 0) {
                 ItemStack stack = B.stack(B.BLOCKS.nameOfState(state), 1);
-                for (var e : hive.collectComponents().entrySet()) stack = org.domi.furnace.server.item.ItemTools.with(stack, e.getKey(), e.getValue());
-                stack = org.domi.furnace.server.item.ItemTools.with(stack, "minecraft:block_state", java.util.Map.of("honey_level", Integer.toString(honey)));
+                if (hasBees) {
+                    var data = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                    data.putList("Bees", hive.writeBees());
+                    stack = org.domi.furnace.server.item.ItemTools.withBlockEntityTag(stack, hive.type(), data);
+                }
+                var stateTag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                stateTag.putInt("honey_level", honey);
+                stack = stack.edit(t -> t.putCompound("BlockStateTag", stateTag));
                 var ie = new org.domi.furnace.server.entity.ItemEntity(cl, cl.nextEntityId(), pos.x(), pos.y(), pos.z(), stack);
                 ie.setDefaultPickUpDelay();
                 cl.addFreshEntity(ie);

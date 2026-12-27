@@ -56,12 +56,9 @@ public class ArmorStand extends LivingEntity {
     private int disabledSlots;
     public long lastHit = Long.MIN_VALUE / 2;
 
-    public ArmorStand(ChunkLevel level, int id) { super(EntityType.ARMOR_STAND, level, id); }
-
-    @Override
-    protected void createAttributes(AttributeMap map) {
-        super.createAttributes(map);
-        map.add(Attribute.STEP_HEIGHT, 0.0);   // ArmorStand.createAttributes
+    public ArmorStand(ChunkLevel level, int id) {
+        super(EntityType.ARMOR_STAND, level, id);
+        setMaxUpStep(0.0F);
     }
 
     @Override
@@ -77,19 +74,18 @@ public class ArmorStand extends LivingEntity {
     public ItemStack getItemBySlot(EquipmentSlot slot) {
         return switch (slot.type()) {
             case HAND -> handItems[slot.index()];
-            case HUMANOID_ARMOR -> armorItems[slot.index()];
-            case ANIMAL_ARMOR -> ItemStack.EMPTY;
+            case ARMOR -> armorItems[slot.index()];
         };
     }
 
-    /** ArmorStand.setItemSlot: 손·방어구 칸을 바꾸고 onEquipItem(old, new). 몸통 칸은 없다. */
+    /** ArmorStand.setItemSlot: 손·방어구 칸을 바꾸고 onEquipItem(old, new). */
     @Override
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
         ItemStack old;
         switch (slot.type()) {
             case HAND -> { old = handItems[slot.index()]; handItems[slot.index()] = stack; }
-            case HUMANOID_ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
-            default -> { return; }
+            case ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
+            default -> throw new IllegalStateException();
         }
         noTickEquipmentDirty = true;   // Paper setItemSlot
         onEquipItem(slot, old, stack);
@@ -100,12 +96,9 @@ public class ArmorStand extends LivingEntity {
     public void updateItemSlot(EquipmentSlot slot, ItemStack stack) {
         switch (slot.type()) {
             case HAND -> handItems[slot.index()] = stack;
-            case HUMANOID_ARMOR -> armorItems[slot.index()] = stack;
-            default -> { }
+            case ARMOR -> armorItems[slot.index()] = stack;
         }
     }
-
-    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY; }
 
     // ------------------------------------------------------------------ 투명
 
@@ -145,8 +138,19 @@ public class ArmorStand extends LivingEntity {
 
     public boolean isMarker() { return flag(FLAG_MARKER); }
 
+    /** 바닐라 hasPhysics: marker 도 NoGravity 도 아니다. */
+    private boolean hasPhysics() { return !isMarker() && !isNoGravity(); }
+
+    @Override public boolean isBaby() { return isSmall(); }
+
+    @Override public boolean ignoreExplosion() { return isInvisible(); }
+
+    @Override public boolean isIgnoringBlockTriggers() { return isMarker(); }
+
+    @Override public boolean skipAttackInteraction(Player attacker) { return !attacker.mayInteract(level, blockPosition()); }
+
     /** 바닐라 ArmorStand.isEffectiveAi: 물리(marker 도 NoGravity 도 아님)가 있을 때만 움직인다. */
-    @Override protected boolean isEffectiveAi() { return super.isEffectiveAi() && !isMarker() && !isNoGravity(); }
+    @Override protected boolean isEffectiveAi() { return super.isEffectiveAi() && hasPhysics(); }
 
     /** getPistonPushReaction: 마커면 IGNORE. */
     @Override
@@ -154,20 +158,28 @@ public class ArmorStand extends LivingEntity {
 
     public void setMarker(boolean v) {
         setFlag(FLAG_MARKER, v);
-        noPhysics = isMarker() || isNoGravity();
+        noPhysics = !hasPhysics();
     }
 
     /** ArmorStand.onSyncedDataUpdated: 깃발 칸이 바뀌면 refreshDimensions(blocksBuilding 은 서버에 아직 없음). */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_CLIENT_FLAGS) refreshDims();
+        if (index == DATA_CLIENT_FLAGS) refreshDimensions();
         super.onSyncedDataUpdated(index);
     }
 
-    private void refreshDims() {
-        if (isMarker()) setDimensions(0.0F, 0.0F, 0.0F);
-        else if (isSmall()) setDimensions(0.5F, 0.9875F, 0.88875F);
-        else setDimensions(type.width(), type.height(), type.eyeHeight());
+    private static final EntityDimensions MARKER_DIMENSIONS = EntityDimensions.fixed(0.0F, 0.0F);
+    private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.of(EntityType.ARMOR_STAND).scale(0.5F);
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return isMarker() ? MARKER_DIMENSIONS : isBaby() ? BABY_DIMENSIONS : EntityDimensions.of(type); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
     }
 
     public float[] pose(int index) { return (float[]) entityData.get(POSE_IDS[index]); }
@@ -219,9 +231,28 @@ public class ArmorStand extends LivingEntity {
             return;
         }
         super.tick();
-        yBodyRotO = yBodyRot = yRot();
-        yHeadRotO = yHeadRot = yRot();
     }
+
+    /** ArmorStand.tickHeadTurn: 몸통은 늘 바라보는 방향이다. */
+    @Override
+    protected void tickHeadTurn(float targetBody) {
+        yBodyRotO = yRotO;
+        yBodyRot = yRot();
+    }
+
+    @Override
+    protected void travel(float inX, float inY, float inZ) {
+        if (hasPhysics()) super.travel(inX, inY, inZ);
+    }
+
+    @Override
+    public void setYBodyRot(float v) {
+        yBodyRotO = yRotO = v;
+        yHeadRotO = yHeadRot = v;
+    }
+
+    @Override
+    public void setYHeadRot(float v) { setYBodyRot(v); }
 
     // ------------------------------------------------------------------ 우클릭
 
@@ -249,7 +280,7 @@ public class ArmorStand extends LivingEntity {
     private EquipmentSlot slotAt(double hitY) {
         EquipmentSlot r = EquipmentSlot.MAINHAND;
         boolean small = isSmall();
-        double d = hitY / ((float) attributeValue(org.domi.furnace.server.attribute.Attribute.SCALE) * (small ? 0.5F : 1.0F));
+        double d = small ? hitY * 2.0 : hitY;
         if (d >= 0.1 && d < 0.1 + (small ? 0.8 : 0.45) && hasItemInSlot(EquipmentSlot.FEET)) r = EquipmentSlot.FEET;
         else if (d >= 0.9 + (small ? 0.3 : 0.0) && d < 0.9 + (small ? 1.0 : 0.7) && hasItemInSlot(EquipmentSlot.CHEST)) r = EquipmentSlot.CHEST;
         else if (d >= 0.4 && d < 0.4 + (small ? 1.0 : 0.8) && hasItemInSlot(EquipmentSlot.LEGS)) r = EquipmentSlot.LEGS;
@@ -273,7 +304,6 @@ public class ArmorStand extends LivingEntity {
             case CHEST -> 3;
             case HEAD -> 4;
             case OFFHAND -> 5;
-            case BODY -> 6;
         };
     }
 
@@ -305,7 +335,7 @@ public class ArmorStand extends LivingEntity {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isDeadOrDying() || isRemoved()) return false;
+        if (isRemoved()) return false;
         if (source.bypassesInvulnerability()) {
             if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper 피해 이벤트(BASE 하나)
             kill(source, attacker);
@@ -327,19 +357,20 @@ public class ArmorStand extends LivingEntity {
             causeDamage(source, 4.0F, attacker);
             return false;
         }
-        boolean canBreak = DamageType.keyHasTag(source.type(), "can_break_armor_stand");
-        boolean alwaysKills = DamageType.keyHasTag(source.type(), "always_kills_armor_stands");
-        if (!canBreak && !alwaysKills) return false;
+        Entity direct = directCause();
+        boolean arrow = direct instanceof AbstractArrow;
+        boolean piercing = arrow && ((AbstractArrow) direct).getPierceLevel() > 0;
+        if (!arrow && !"player".equals(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()).msgId())) return false;
         // 바닐라·Paper 는 source.getEntity()(원인 엔티티 — 창조 모드 플레이어가 쏜 화살도 창조 모드 파괴)로 본다
-        if (attacker instanceof Player pl && (pl.gameMode() == org.domi.furnace.server.world.GameMode.ADVENTURE || pl.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR)) return false;
+        if (attacker instanceof Player pl && !pl.vitals().mayBuild()) return false;
         if (attacker instanceof Player pl && pl.vitals().isCreative()) {
             playBrokenSound();
             showBreakingParticles();
             kill(source, attacker);
-            return true;
+            return piercing;
         }
         long now = level.gameTime();
-        if (now - lastHit > 5L && !alwaysKills) {
+        if (now - lastHit > 5L && !arrow) {
             broadcastEntityEvent((byte) 32);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // ciw:301 source.getEntity()
             lastHit = now;
@@ -455,10 +486,10 @@ public class ArmorStand extends LivingEntity {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         if (tag.tags().get("ArmorItems") instanceof NbtList l) {
-            for (int i = 0; i < armorItems.length && i < l.size(); i++) armorItems[i] = l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
+            for (int i = 0; i < armorItems.length; i++) armorItems[i] = i < l.size() && l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         }
         if (tag.tags().get("HandItems") instanceof NbtList l) {
-            for (int i = 0; i < handItems.length && i < l.size(); i++) handItems[i] = l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
+            for (int i = 0; i < handItems.length; i++) handItems[i] = i < l.size() && l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         }
         setInvisible(tag.getBoolean("Invisible"));
         setSmall(tag.getBoolean("Small"));
@@ -470,14 +501,20 @@ public class ArmorStand extends LivingEntity {
         }
         setNoBasePlate(tag.getBoolean("NoBasePlate"));
         setMarker(tag.getBoolean("Marker"));
-        if (tag.tags().get("Pose") instanceof NbtCompound pose) {
-            for (int i = 0; i < 6; i++) {
-                float[] v = POSE_DEFAULTS[i].clone();
-                if (pose.tags().get(POSE_NAMES[i]) instanceof NbtList l && l.size() == 3) {
-                    for (int k = 0; k < 3; k++) if (l.get(k) instanceof Number n) v[k] = n.floatValue();
-                }
-                setPose(i, v);
-            }
+        // readPose: 없는 자세·빈 목록·실수(float) 목록이 아닌 것은 기본 자세, 목록이 짧으면 모자란 칸은 0
+        NbtCompound pose = tag.tags().get("Pose") instanceof NbtCompound c ? c : new NbtCompound();
+        for (int i = 0; i < 6; i++) {
+            setPose(i, pose.tags().get(POSE_NAMES[i]) instanceof NbtList l && l.size() > 0 && l.elementType() == NbtIo.TAG_FLOAT
+                    ? rotations(floatAt(l, 0), floatAt(l, 1), floatAt(l, 2)) : POSE_DEFAULTS[i].clone());
         }
     }
+
+    private static float floatAt(NbtList l, int i) { return i < l.size() && l.get(i) instanceof Float f ? f : 0.0F; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * (isBaby() ? 0.5F : 0.9F); }
+
+    @Override
+    public double getMyRidingOffset() { return isMarker() ? 0.0 : 0.1F; }
 }

@@ -47,12 +47,12 @@ class CommandSelectorStageTest {
         core = TestServers.core(tmp, sched);
         for (int cx = -2; cx <= 1; cx++) for (int cz = -1; cz <= 0; cz++) core.world().awaitChunk(new ChunkPos(cx, cz));
         vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         run("scoreboard objectives add o dummy");
         run("scoreboard objectives add px dummy");
@@ -81,7 +81,7 @@ class CommandSelectorStageTest {
     }
 
     private void tickTag(String value) throws IOException {
-        Path dir = tmp.resolve("datapacks/mine/data/minecraft/tags/function");
+        Path dir = tmp.resolve("datapacks/mine/data/minecraft/tags/functions");
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("tick.json"), "{\"values\":[\"" + value + "\"]}");
     }

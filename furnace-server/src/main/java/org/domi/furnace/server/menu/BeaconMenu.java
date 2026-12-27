@@ -48,21 +48,17 @@ public class BeaconMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
     }
 
-    /** BeaconMenu.encodeEffect: 효과 레지스트리 id + 1 (없으면 0). */
-    static int encode(String effect) {
-        if (effect == null) return 0;
-        Integer id = ItemContext.id("minecraft:mob_effect", effect);
-        return id == null ? 0 : id + 1;
-    }
+    /** BeaconBlockEntity 자료 값: 효과 레지스트리 번호, 없으면 -1. */
+    static int encode(String effect) { return BeaconBlockEntity.effectId(effect); }
 
-    /** BeaconMenu.decodeEffect. */
-    static String decode(int v) { return v == 0 ? null : ItemContext.name("minecraft:mob_effect", v - 1); }
+    /** MobEffect.byId: 0 이하는 없음. */
+    static String decode(int v) { return v <= 0 ? null : ItemContext.name("minecraft:mob_effect", v); }
 
     @Override public int[] containerBlockPos() { return blockPos; }
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // 블록 없이 연 창(Paper MenuType#create)·force 창
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     /** 바닐라 updateEffects(set_beacon): 지불 칸에 아이템이 있으면 효과를 정하고 1개를 소모한다. */

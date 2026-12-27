@@ -106,6 +106,24 @@ tasks.register<JavaExec>("prepareVanillaJars") {
     args = a
 }
 
+// 바닐라 서버 jar 의 데이터 파일을 tools/vanilla-data/server-<판>/ 에 푼다(.gitignore). 서버의 자원(worldgen·언어 파일)과 시험이 읽는다.
+// 저장소에는 Mojang 파일을 두지 않는다. jar 는 캐시에 한 번만 받는다(-Pcache 또는 FURNACE_VANILLA_CACHE).
+tasks.register<JavaExec>("vanillaData") {
+    group = "build"
+    description = "바닐라 서버 jar 의 data/·assets/ 를 tools/vanilla-data/server-<판>/ 에 푼다"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("org.domi.furnace.tools.extract.Main")
+    workingDir = rootProject.projectDir
+    val mc = (rootProject.extra["mc"] as java.util.Properties).getProperty("mc.version")
+    val out = rootProject.file("tools/vanilla-data/server-$mc")
+    val a = mutableListOf("--mc", mc, "--mode", "data", "--out", out.absolutePath)
+    (findProperty("cache") as String?)?.let { a += listOf("--cache", it) }
+    args = a
+    inputs.property("mc", mc)
+    outputs.dir(out)
+    outputs.cacheIf("Mojang 파일은 빌드 캐시에도 넣지 않는다") { false }
+}
+
 // T-228: 서명 관문 — 컴파일한 호환 계층 shim 의 선언을 기준 서명표(바닐라·Paper 서버·라이브러리)와 맞대 기준선과 견준다.
 // 서명표는 tools/compat/sig-tables.sh 가 캐시에 만든다(없으면 건너뛰지 않고 실패). 기준선을 다시 쓰려면 -PsigBaselineWrite=true.
 tasks.register<JavaExec>("signatureGate") {

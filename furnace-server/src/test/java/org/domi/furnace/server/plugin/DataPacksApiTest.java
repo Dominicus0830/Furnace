@@ -30,9 +30,9 @@ class DataPacksApiTest {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched);
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
-        pack("mine", "\"pack\":{\"description\":\"내 팩\",\"pack_format\":48}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
+        pack("mine", "\"pack\":{\"description\":\"내 팩\",\"pack_format\":15}");
         pack("old", "\"pack\":{\"description\":\"옛 팩\",\"pack_format\":10}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
@@ -59,8 +59,7 @@ class DataPacksApiTest {
     @Test
     void listsAndTogglesLikeDatapackCommand() throws Exception {
         DataPacks api = core.plugins().dataPacks();
-        assertEquals(List.of("file/mine", "file/old", "paper", "vanilla"), ids(api.available()));   // paper: Paper 내장 팩(늘 켜짐)
-        assertTrue(api.find("paper").orElseThrow().required());
+        assertEquals(List.of("file/bukkit", "file/mine", "file/old", "vanilla"), ids(api.available()));   // file/bukkit: CraftBukkit 이 만드는 월드 팩
         var mine = api.find("file/mine").orElseThrow();
         assertEquals(DataPacks.Source.WORLD, mine.source());
         assertEquals(DataPacks.Compatibility.COMPATIBLE, mine.compatibility());
@@ -92,7 +91,7 @@ class DataPacksApiTest {
 
         api.setEnabled("file/mine", true).get(20, TimeUnit.SECONDS);
         List<String> after = ids(api.enabled());
-        assertEquals(List.of("file/mine", "paper"), after.subList(after.size() - 2, after.size()), "/datapack enable 기본 자리(위쪽 끝, 고정된 Paper 내장 팩 아래)");
+        assertEquals("file/mine", after.get(after.size() - 1), "/datapack enable 기본 자리(위쪽 끝)");
         assertTrue(api.find("file/mine").orElseThrow().enabled());
 
         var e = assertThrows(IllegalStateException.class, () -> api.setEnabled("nope", true));
@@ -103,7 +102,7 @@ class DataPacksApiTest {
     void refreshSeesNewFolderWithoutEnablingIt() throws Exception {
         DataPacks api = core.plugins().dataPacks();
         List<String> enabled = ids(api.enabled());
-        pack("later", "\"pack\":{\"description\":\"나중\",\"pack_format\":48}");
+        pack("later", "\"pack\":{\"description\":\"나중\",\"pack_format\":15}");
         assertTrue(api.find("file/later").isEmpty());
         api.refresh();
         assertFalse(api.find("file/later").orElseThrow().enabled());

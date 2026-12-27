@@ -31,6 +31,7 @@ import org.domi.furnace.server.command.CommandTreePacket;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.LoginPlay;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -56,7 +57,7 @@ class LoginPhaseEventsTest {
         org.domi.furnace.server.TestPluginContexts.init(plugin, host, "lpe", tmp);
         plugin.setEnabled(true);
         // 목록 검사(PlayerLoginEvent)가 돌도록 서버의 PlayerLists 를 넣은 오프라인 로그인 문맥
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -77,17 +78,13 @@ class LoginPhaseEventsTest {
     }
 
     private static void handshake(TestClient c, String host, int hostPort) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
     }
 
-    /** 로그인 → 구성 → 플레이(LoginPlay 를 받을 때까지). */
+    /** 로그인 → 플레이(LoginPlay 를 받을 때까지). */
     private static void login(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
-        c.await(0x02);                                   // Login Success
-        c.write(0x03, null);                             // Login Acknowledged → 구성
-        c.write(0x07, b -> Types.writeVarInt(b, 0));     // Known Packs
-        c.await(0x03);                                   // Finish Configuration
-        c.write(0x03, null);                             // ack → 플레이
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+        c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);                                   // Login Success
         c.await(LoginPlay.ID);
     }
 
@@ -201,10 +198,10 @@ class LoginPhaseEventsTest {
             Player p = awaitPlayer("Alex");
             for (int i = 0; i < 500 && log.stream().noneMatch(s -> s.startsWith("join:")); i++) Thread.sleep(20);
             assertEquals(List.of(
-                    "handshake:Play.Example.com:25570:767:LOGIN:virtual=false",
+                    "handshake:Play.Example.com:25570:" + org.domi.furnace.api.GameVersion.PROTOCOL + ":LOGIN:virtual=false",
                     "prelogin:Alex:auth-platform",
                     "login:Alex:ALLOWED",
-                    "configure:Alex:CONFIGURATION:auth-platform",
+                    "configure:Alex:LOGIN:auth-platform",
                     "create:Alex:PLAY",
                     "spawn:minecraft:overworld:first=true",
                     "join:Alex"), log);
@@ -229,7 +226,7 @@ class LoginPhaseEventsTest {
         on(AsyncPlayerPreLoginEvent.class, e -> later.add(e.name()));
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "other.host", 25565);
-            ByteBuf d = c.await(0x00);   // Login Disconnect
+            ByteBuf d = c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT);   // Login Disconnect
             assertTrue(Types.readString(d, 262144).contains("wrong host"));
         }
         try (TestClient c = TestClient.open(port)) {
@@ -244,15 +241,26 @@ class LoginPhaseEventsTest {
     void connectionCloseFiresForLoginAndPlayConnections() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerConnectionCloseEvent.class, e -> log.add(e.name() + ":" + e.phase() + ":" + e.joined()));
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        on(org.domi.furnace.api.event.player.AsyncPlayerConfigureEvent.class, e -> {   // "Early" 를 로그인 단계에 붙잡아 둔다
+            entered.countDown();
+            try {
+                release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException closed) {
+                Thread.currentThread().interrupt();
+            }
+        });
         try (TestClient c = TestClient.open(port)) {   // 핸드셰이크만 하고 끊긴 연결은 인증 전이라 부르지 않는다
             handshake(c, "localhost", 25565);
         }
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
-            c.write(0x00, b -> { Types.writeString(b, "Early"); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(0x02);
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Early"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+            assertTrue(entered.await(10, java.util.concurrent.TimeUnit.SECONDS));
         }
         for (int i = 0; i < 500 && log.size() < 1; i++) Thread.sleep(20);
+        release.countDown();
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
             login(c, "Full");
@@ -271,8 +279,8 @@ class LoginPhaseEventsTest {
         assertTrue(core.plugins().loginEventExecutor().isShutdown());
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", port);
-            c.write(0x00, b -> { Types.writeString(b, "Late"); Types.writeUuid(b, new UUID(0, 0)); });
-            ByteBuf d = c.await(0x00);   // Login Disconnect
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Late"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+            ByteBuf d = c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT);   // Login Disconnect
             assertTrue(Types.readString(d, 262144).contains("multiplayer.disconnect.server_shutdown"));
         }
         assertEquals(List.of(), seen, "닫힌 뒤에는 처리기가 불리지 않는다");
@@ -282,28 +290,18 @@ class LoginPhaseEventsTest {
     void configureMayBlockThenDisallow() throws Exception {
         on(AsyncPlayerConfigureEvent.class, e -> {
             try {
-                Thread.sleep(300);   // 블로킹 허용(가상 스레드) — 그동안 구성이 멈춰 있어야 한다
+                Thread.sleep(300);   // 블로킹 허용 — 그동안 로그인이 멈춰 있어야 한다
             } catch (InterruptedException ignored) {
             }
             if (e.connection().name().equals("Bad")) e.disallow(Text.text("no config for you"));
         });
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
-            c.write(0x00, b -> { Types.writeString(b, "Bad"); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(0x02);
-            c.write(0x03, null);
-            c.write(0x07, b -> Types.writeVarInt(b, 0));
-            // 구성 끝(0x03) 전에 구성 끊기(0x02)가 와야 한다
-            while (true) {
-                ByteBuf f = c.read();
-                int id = Types.readVarInt(f);
-                assertNotEquals(0x03, id, "거부된 연결에 구성 끝을 보내면 안 된다");
-                if (id == 0x02) {   // 구성 끊기: NBT 텍스트 — 사유 문자열이 들어 있다
-                    byte[] rest = new byte[f.readableBytes()];
-                    f.readBytes(rest);
-                    if (new String(rest, StandardCharsets.UTF_8).contains("no config for you")) break;
-                }
-            }
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Bad"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+            // 로그인 성공 전에 로그인 끊기가 와야 한다
+            ByteBuf f = c.read();
+            assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, Types.readVarInt(f), "거부된 연결에 로그인 성공을 보내면 안 된다");
+            assertTrue(Types.readString(f, 262144).contains("no config for you"));
         }
         try (TestClient c = TestClient.open(port)) {   // 허용된 연결은 기다린 뒤 정상 진행
             handshake(c, "localhost", 25565);
@@ -365,29 +363,14 @@ class LoginPhaseEventsTest {
     }
 
     @Test
-    void connectionDisconnectFromPluginKicksDuringConfiguration() throws Exception {
+    void connectionDisconnectFromPluginKicksInTheConfigureEvent() throws Exception {
         on(AsyncPlayerConfigureEvent.class, e -> e.connection().disconnect(Text.text("bye from plugin")));
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
-            c.write(0x00, b -> { Types.writeString(b, "Kicked"); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(0x02);
-            c.write(0x03, null);
-            c.write(0x07, b -> Types.writeVarInt(b, 0));
-            boolean got = false;
-            try {
-                while (true) {
-                    ByteBuf f = c.read();
-                    int id = Types.readVarInt(f);
-                    if (id == 0x02) {
-                        byte[] rest = new byte[f.readableBytes()];
-                        f.readBytes(rest);
-                        if (new String(rest, StandardCharsets.UTF_8).contains("bye from plugin")) { got = true; break; }
-                    }
-                }
-            } catch (java.io.EOFException | java.net.SocketException closed) {
-                // 닫힘
-            }
-            assertTrue(got, "구성 단계 끊기 패킷으로 사유를 보낸다");
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Kicked"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+            ByteBuf f = c.read();
+            assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, Types.readVarInt(f), "로그인 단계 끊기 패킷으로 사유를 보낸다");
+            assertTrue(Types.readString(f, 262144).contains("bye from plugin"));
         }
         assertNull(core.playerByName("Kicked"));
     }
@@ -402,12 +385,8 @@ class LoginPhaseEventsTest {
         on(org.domi.furnace.api.event.player.PlayerQuitEvent.class, e -> log.add("quit:" + e.player().name()));
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
-            c.write(0x00, b -> { Types.writeString(b, "Denied"); Types.writeUuid(b, new UUID(0, 0)); });
-            c.await(0x02);
-            c.write(0x03, null);
-            c.write(0x07, b -> Types.writeVarInt(b, 0));
-            c.await(0x03);
-            c.write(0x03, null);
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Denied"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
             boolean got = false;
             try {
                 while (true) {
@@ -450,19 +429,19 @@ class LoginPhaseEventsTest {
         });
         try (TestClient c = TestClient.open(port)) {
             handshake(c, "localhost", 25565);
-            c.write(0x00, b -> { Types.writeString(b, "Asker"); Types.writeUuid(b, new UUID(0, 0)); });
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Asker"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
             for (boolean known : new boolean[] {true, false}) {
-                ByteBuf q = c.await(0x04);
+                ByteBuf q = c.await(PacketIds.LOGIN_CLIENTBOUND_CUSTOM_QUERY);
                 int id = Types.readVarInt(q);
                 String channel = Types.readString(q, 32767);
                 assertEquals(known ? "test:hello" : "test:unknown", channel);
-                c.write(0x02, b -> {
+                c.write(PacketIds.LOGIN_SERVERBOUND_CUSTOM_QUERY_ANSWER, b -> {
                     Types.writeVarInt(b, id);
                     b.writeBoolean(known);
                     if (known) b.writeBytes("world".getBytes(StandardCharsets.UTF_8));
                 });
             }
-            c.await(0x02);   // Login Success
+            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);   // Login Success
         }
         assertEquals(List.of("world", "(none)"), answers);
     }

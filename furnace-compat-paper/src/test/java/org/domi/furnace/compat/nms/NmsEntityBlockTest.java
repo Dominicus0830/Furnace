@@ -37,7 +37,7 @@ class NmsEntityBlockTest {
 
     private static BlockEntity make(Block b) { return ((EntityBlock) b).newBlockEntity(ZERO, b.defaultBlockState()); }
 
-    private static CompoundTag save(BlockEntity be) { return be.saveWithId(MinecraftServer.getServer().registryAccess()); }
+    private static CompoundTag save(BlockEntity be) { return be.saveWithId(); }
 
     @Test
     void membershipMatchesServerHasBlockEntitySet() {
@@ -70,9 +70,9 @@ class NmsEntityBlockTest {
         }
         assertEquals("minecraft:chest", save(make(Blocks.CHEST)).getString("id"));
         assertNull(make(Blocks.MOVING_PISTON));   // 바닐라 MovingPistonBlock.newBlockEntity 는 null
-        CompoundTag full = make(Blocks.BEACON).saveWithFullMetadata(MinecraftServer.getServer().registryAccess());
+        CompoundTag full = make(Blocks.BEACON).saveWithFullMetadata();
         assertEquals(0, full.getInt("x"));
-        assertTrue(make(Blocks.BEACON).saveWithoutMetadata(MinecraftServer.getServer().registryAccess()).getAllKeys().stream().noneMatch(k -> k.equals("id") || k.equals("x")));
+        assertTrue(make(Blocks.BEACON).saveWithoutMetadata().getAllKeys().stream().noneMatch(k -> k.equals("id") || k.equals("x")));
     }
 
     @Test
@@ -127,13 +127,12 @@ class NmsEntityBlockTest {
             assertTrue(make(f) instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity, f.toString());
         }
         assertTrue(make(Blocks.DROPPER) instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity);
-        for (Block c : new Block[] {Blocks.CHEST, Blocks.BARREL, Blocks.HOPPER, Blocks.DISPENSER, Blocks.WHITE_SHULKER_BOX, Blocks.CRAFTER}) {
+        for (Block c : new Block[] {Blocks.CHEST, Blocks.BARREL, Blocks.HOPPER, Blocks.DISPENSER, Blocks.WHITE_SHULKER_BOX}) {
             assertTrue(make(c) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity, c.toString());
         }
         assertFalse(make(Blocks.ENDER_CHEST) instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity);
         assertTrue(make(Blocks.END_GATEWAY) instanceof net.minecraft.world.level.block.entity.TheEndPortalBlockEntity);
         assertTrue(make(Blocks.CALIBRATED_SCULK_SENSOR) instanceof net.minecraft.world.level.block.entity.SculkSensorBlockEntity);
-        assertTrue(make(Blocks.VAULT) instanceof net.minecraft.world.level.block.entity.vault.VaultBlockEntity);
         assertTrue(make(Blocks.SPAWNER) instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity);
         assertTrue(make(Blocks.SKELETON_SKULL) instanceof net.minecraft.world.level.block.entity.SkullBlockEntity);
         assertTrue(make(Blocks.WHITE_BANNER) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity);

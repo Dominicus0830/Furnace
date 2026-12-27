@@ -23,10 +23,9 @@ class PlayerList {
     public MinecraftServer getServer() { return MinecraftServer.getServer(); }
 
     /** Paper placeNewPlayer: 플러그인이 만든 플레이어를 접속시킨다({@link ServerPlayer#furnacePlace}). */
-    public void placeNewPlayer(net.minecraft.network.Connection connection, ServerPlayer player,
-                               net.minecraft.server.network.CommonListenerCookie clientData) {
+    public void placeNewPlayer(net.minecraft.network.Connection connection, ServerPlayer player) {
         java.util.Objects.requireNonNull(player, "player");
-        player.furnacePlace(connection);   // cookie 의 클라이언트 설정은 Paper 처럼 쓰지 않는다(ServerPlayer 생성자가 받은 것이 든다)
+        player.furnacePlace(connection);
     }
 
     /** 지금 접속한 플레이어들(접속 순서와 무관한 서버 순서)의 사본. */
@@ -106,7 +105,7 @@ class PlayerList {
     public void removeAll(boolean isRestarting) {
         for (ServerPlayer p : getPlayers()) {
             p.connection.disconnect(net.kyori.adventure.text.Component.translatable(
-                    isRestarting ? "multiplayer.disconnect.restarting" : "multiplayer.disconnect.server_shutdown"));
+                    isRestarting ? "multiplayer.disconnect.restarting" : "multiplayer.disconnect.server_shutdown"), org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN);
         }
     }
 
@@ -118,21 +117,26 @@ class PlayerList {
     }
 
     /** Paper: 되살아날 자리를 찾고 PlayerRespawnEvent(그 까닭)를 부른 뒤 되살린다. */
-    public ServerPlayer respawn(ServerPlayer player, boolean alive, net.minecraft.world.entity.Entity.RemovalReason removalReason,
+    public ServerPlayer respawn(ServerPlayer player, boolean alive, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason) {
+        return respawn(player, null, alive, null, true, reason);
+    }
+
+    public ServerPlayer respawn(ServerPlayer player, net.minecraft.server.level.ServerLevel world, boolean alive, org.bukkit.Location location, boolean avoidSuffocation,
                                 org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason) {
-        return respawn(player, alive, removalReason, reason, null);
+        return respawn(player, world, alive, location, avoidSuffocation, reason, new org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag[0]);
     }
 
     /**
-     * Paper: location 이 있으면 자리를 찾지도 이벤트를 부르지도 않고 그리로 보낸다. 바닐라는 새 ServerPlayer 를 만들어 돌려주지만 Furnace 는 접속 내내 같은 객체다.
-     * 이벤트 처리기가 그 플레이어를 끊었으면 바닐라처럼 null. region 틱 안에서 부르면 이 메서드가 돌아온 뒤 곧 끝난다(플레이어의 새 자리가 그 스레드 것이 아닐 수 있다).
+     * Paper: location 이 있으면 자리를 찾지도 이벤트를 부르지도 않고 그리로 보낸다(avoidSuffocation 이면 블록에 끼지 않을 때까지 위로 올린다). world 는 Paper 에서도
+     * 갈 자리를 정하지 않는다. 바닐라는 새 ServerPlayer 를 만들어 돌려주지만 Furnace 는 접속 내내 같은 객체라 받은 것을 준다. 이벤트 처리기가 그
+     * 플레이어를 끊었으면 바닐라처럼 null. region 틱 안에서 부르면 이 메서드가 돌아온 뒤 곧 끝난다. flags 는 서버가 정하는 값이라 이벤트에 더하지 않는다.
      */
-    public ServerPlayer respawn(ServerPlayer player, boolean alive, net.minecraft.world.entity.Entity.RemovalReason removalReason,
-                                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.Location location) {
+    public ServerPlayer respawn(ServerPlayer player, net.minecraft.server.level.ServerLevel world, boolean alive, org.bukkit.Location location, boolean avoidSuffocation,
+                                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag... flags) {
         var why = reason == null ? org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
                 : org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.valueOf(reason.name());
-        org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, removalReason.name(), why,
-                location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, "DISCARDED", why,
+                location == null ? null : org.domi.furnace.compat.paper.Compat.location(location), avoidSuffocation);
         return location == null && player.hasDisconnected() ? null : player;
     }
 
@@ -175,9 +179,7 @@ class PlayerList {
         }
         java.net.SocketAddress address = listener.connection.getRemoteAddress();
         MinecraftServer server = MinecraftServer.getServer();
-        ServerPlayer player = new ServerPlayer(server, server.getLevel(net.minecraft.world.level.Level.OVERWORLD), profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.transferCookieConnection = listener;
+        ServerPlayer player = new ServerPlayer(server, server.getLevel(net.minecraft.world.level.Level.OVERWORLD), profile);
         CraftPlayer bukkit = player.getBukkitEntity();
         var event = new org.bukkit.event.player.PlayerLoginEvent(bukkit, listener.connection.hostname,
                 ((java.net.InetSocketAddress) address).getAddress(),

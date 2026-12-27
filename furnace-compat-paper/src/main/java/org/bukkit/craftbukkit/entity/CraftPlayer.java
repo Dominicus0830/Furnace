@@ -123,11 +123,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     @Deprecated
-    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
-
-    /** Paper: 지금 되살아날 자리(침대·정박기 둘레, 충전은 쓰지 않는다). 지점이 없거나 블록이 없어졌으면 null. */
-    @Override
-    public org.bukkit.Location getRespawnLocation() { return handle.respawnLocationNow().map(Compat::location).orElse(null); }
+    public org.bukkit.Location getBedSpawnLocation() { return handle.respawnLocationNow().map(Compat::location).orElse(null); }
 
     @Override
     @Deprecated
@@ -135,13 +131,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     @Deprecated
-    public void setBedSpawnLocation(org.bukkit.Location location, boolean override) { setRespawnLocation(location, override); }
-
-    @Override
-    public void setRespawnLocation(org.bukkit.Location location) { setRespawnLocation(location, false); }
-
-    @Override
-    public void setRespawnLocation(org.bukkit.Location location, boolean force) { handle.setRespawnPoint(Compat.location(location), force); }
+    public void setBedSpawnLocation(org.bukkit.Location location, boolean override) { handle.setRespawnPoint(Compat.location(location), override); }
 
     @Override
     public void furnaceHandle(org.domi.furnace.api.entity.Entity fresh) {
@@ -202,7 +192,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void openInventory(org.bukkit.inventory.InventoryView view) {
         com.google.common.base.Preconditions.checkArgument(this.equals(view.getPlayer()), "InventoryView must belong to the opening player");
         if (furnaceOutsideWorld()) return;
-        if (org.domi.furnace.compat.paper.LazyMenuView.openIfLazy(view)) return;   // MenuType#create 의 아직 열리지 않은 창
         // Paper: 지금 창을 OPEN_NEW 로 닫고(열기가 알아서 바꿈) 그 창의 위 인벤토리를 그 창의 제목으로 연다
         org.bukkit.inventory.InventoryView opened = org.bukkit.craftbukkit.inventory.CraftInventoryCustom.open(this, view.getTopInventory());
         String title = view.getTitle();
@@ -235,7 +224,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         }
         if (!opened) return null;
         return org.domi.furnace.compat.paper.CompatInventories.merchantView(this, org.domi.furnace.compat.paper.SnapshotInventory.slots("minecraft:merchant", null, 3),
-                title, null, link);
+                title, link);
     }
 
     /** 창이 열린 뒤의 고른 거래(active 면 지불 칸에 맞는 거래 번호, 아니면 -1 대신 0) — 아직 안 열렸으면 기본값. */
@@ -396,12 +385,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void showElderGuardian(boolean silent) { if (handle.isOnline()) handle.sendGameEvent(10, silent ? 0.0F : 1.0F); }
 
     @Override
-    public java.time.Duration getIdleDuration() { return java.time.Duration.ofMillis(System.currentTimeMillis() - handle.lastActionTime()); }
-
-    @Override
-    public void resetIdleDuration() { handle.resetLastActionTime(); }
-
-    @Override
     public boolean isAllowingServerListings() { return handle.allowsServerListings(); }
 
     @Override
@@ -518,21 +501,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void giveExpLevels(int amount) { handle.giveExperienceLevels(amount); }
-
-    @Override
-    public void setExperienceLevelAndProgress(int totalExperience) {
-        if (totalExperience < 0) throw new IllegalArgumentException("Total experience points must not be negative (" + totalExperience + ")");
-        int level = calculateLevelsForExperiencePoints(totalExperience);
-        handle.setLevelAndProgress(level, totalExperience - calculateTotalExperiencePoints(level));
-    }
-
-    @Override
-    public int calculateTotalExperiencePoints() {
-        return calculateTotalExperiencePoints(getLevel()) + Math.round(getExperiencePointsNeededForNextLevel() * getExp());
-    }
-
-    @Override
-    public int getExperiencePointsNeededForNextLevel() { return handle.xpNeededForNextLevel(); }
 
     @Override
     public int getExpToLevel() { return handle.xpNeededForNextLevel(); }
@@ -727,8 +695,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return type.getType().cast(value);
     }
 
-    @Override public java.net.InetSocketAddress getHAProxyAddress() { return handle.isOnline() ? handle.haProxyAddress() : null; }
-
     @Override
     public void chat(String msg) {
         com.google.common.base.Preconditions.checkArgument(msg != null, "msg");
@@ -785,30 +751,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     // ---- 소리·입자(H4 묶음 C) — 이 사람에게만. Paper CraftPlayer 처럼 null 인자는 조용히 넘어간다
 
-    @Override
-    public void playSound(org.bukkit.Location loc, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (sound == null) return;
-        playSound(loc, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch, seed);
-    }
-
-    @Override
-    public void playSound(org.bukkit.Location loc, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (loc == null || sound == null || category == null || !handle.isOnline()) return;
-        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), loc.getX(), loc.getY(), loc.getZ(), seed);
-    }
-
-    @Override
-    public void playSound(org.bukkit.entity.Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (sound == null) return;
-        playSound(entity, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch, seed);
-    }
-
-    @Override
-    public void playSound(org.bukkit.entity.Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (!(entity instanceof CraftEntity ce) || sound == null || category == null || !handle.isOnline()) return;
-        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), ce.furnaceHandle(), seed);
-    }
-
     // ---- 레벨 이벤트(Paper CraftPlayer#playEffect) — 이 사람에게만, 거리와 관계없이
 
     @Override
@@ -853,13 +795,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void stopAllSounds() {
         if (handle.isOnline()) handle.stopSound(null, null);
-    }
-
-    @Override
-    public <T> void spawnParticle(org.bukkit.Particle particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ,
-                                  double extra, T data, boolean force) {
-        org.domi.furnace.api.world.ParticleEffect effect = org.domi.furnace.compat.paper.CompatEffects.particle(particle, data);
-        if (handle.isOnline()) handle.spawnParticle(effect, x, y, z, count, offsetX, offsetY, offsetZ, extra, force);
     }
 
     // ---- 플러그인 메시지
@@ -1121,69 +1056,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void setResourcePack(String url, byte[] hash, String prompt, boolean force) {
         if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
-    }
-
-    /** 다른 팩을 모두 뺀 뒤 보낸다. 안내 문구는 § 글(주소 링크 살림). */
-    @Override
-    public void setResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force) {
-        if (id == null) throw new IllegalArgumentException("Resource pack ID cannot be null");
-        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        pushPack(packPush(id, url, packHash(hash), force, legacyPrompt(prompt)), true);
-    }
-
-    /** 다른 팩을 빼지 않고 더한다. */
-    @Override
-    public void addResourcePack(java.util.UUID id, String url, byte[] hash, String prompt, boolean force) {
-        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        pushPack(packPush(id, url, packHash(hash), force, legacyPrompt(prompt)), false);
-    }
-
-    @Override
-    public void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
-        if (uuid == null) throw new IllegalArgumentException("Resource pack UUID cannot be null");
-        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        String h = packHash(hash);
-        if (!handle.isOnline()) return;
-        handle.sendPacket(packPop(null));
-        handle.sendPacket(packPush(uuid, url, h, force, prompt == null ? null : local(AdventureBridge.text(prompt))));
-    }
-
-    /**
-     * Adventure 요청: replace 면 먼저 모두 빼고, 팩마다 push(안내 문구는 마지막 팩에만)를 번들 하나로 보낸다. 콜백이 있으면 팩마다 응답을 받을 때마다
-     * (끝 상태까지) 전역 스레드에서 부른다.
-     */
-    @Override
-    public void sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest request) {
-        if (!handle.isOnline()) return;
-        java.util.List<org.domi.furnace.api.packet.ClientboundPacket> packs = new java.util.ArrayList<>(request.packs().size());
-        if (request.replace()) clearResourcePacks();
-        org.domi.furnace.api.text.Text prompt = request.prompt() == null ? null : local(AdventureBridge.text(request.prompt()));
-        var callback = request.callback();
-        for (var it = request.packs().iterator(); it.hasNext(); ) {
-            net.kyori.adventure.resource.ResourcePackInfo pack = it.next();
-            packs.add(packPush(pack.id(), pack.uri().toASCIIString(), pack.hash(), request.required(), it.hasNext() ? null : prompt));
-            if (callback != net.kyori.adventure.resource.ResourcePackCallback.noOp()) {
-                java.util.UUID id = pack.id();
-                handle.connection().onResourcePackStatus(id, status -> Compat.furnace().scheduler().global().execute(() ->
-                        callback.packEventReceived(id, net.kyori.adventure.resource.ResourcePackStatus.valueOf(status.name()), this)));
-            }
-        }
-        handle.sendPacketBundle(packs.toArray(org.domi.furnace.api.packet.ClientboundPacket[]::new));
-    }
-
-    @Override
-    public void removeResourcePacks(java.util.UUID id, java.util.UUID... others) {
-        if (!handle.isOnline()) return;
-        org.domi.furnace.api.packet.ClientboundPacket[] pops = new org.domi.furnace.api.packet.ClientboundPacket[others.length + 1];
-        pops[0] = packPop(id);
-        for (int i = 0; i < others.length; i++) pops[i + 1] = packPop(others[i]);
-        handle.sendPacketBundle(pops);
-    }
-
-    @Override
-    public void clearResourcePacks() {
-        if (handle.isOnline()) handle.sendPacket(packPop(null));
+        sendPack(url, packHash(hash), force, legacyPrompt(prompt));
     }
 
     /** 마지막으로 받은 응답 상태(어느 팩이든, 없으면 null). */
@@ -1193,22 +1066,11 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return s == null ? null : org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(s.name());
     }
 
-    @Override
-    public void removeResourcePack(java.util.UUID id) {
-        if (id == null) throw new IllegalArgumentException("Resource pack id cannot be null");
-        if (handle.isOnline()) handle.sendPacket(packPop(id));
-    }
-
-    @Override
-    public void removeResourcePacks() {
-        if (handle.isOnline()) handle.sendPacket(packPop(null));
-    }
-
-    /** Paper handlePushResourcePack. */
-    private void pushPack(org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket push, boolean replace) {
+    /** 1.20.1 은 팩이 하나라 번호 없이 보낸다. 번호는 서버가 응답 기다림을 가르는 데만 쓴다. */
+    private void sendPack(String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
         if (!handle.isOnline()) return;
-        if (replace) removeResourcePacks();
-        handle.sendPacket(push);
+        lastPackHash = hash;
+        handle.connection().sendResourcePack(new org.domi.furnace.api.net.ResourcePack(java.util.UUID.randomUUID(), url, hash, required, prompt));
     }
 
     /** 20바이트 해시 → 소문자 16진수(없으면 빈 글). */
@@ -1222,13 +1084,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return org.bukkit.craftbukkit.util.CraftChatMessage.fromStringOrOptional(prompt, true).map(net.minecraft.network.chat.Component::furnace).orElse(null);
     }
 
-    private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket packPush(java.util.UUID id, String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
-        return new org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket(id, url, hash, required, java.util.Optional.ofNullable(prompt));
-    }
-
-    private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket packPop(java.util.UUID id) {
-        return new org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket(java.util.Optional.ofNullable(id));
-    }
 
     /** Paper: 표시 이름·이름·UUID·권한 검사·언어 포인터. */
     @Override
@@ -1586,12 +1441,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundHurtAnimationPacket(target.getEntityId(), yaw + 90.0F));
     }
 
-    @Override
-    public void sendEntityEffect(org.bukkit.EntityEffect effect, org.bukkit.entity.Entity target) {
-        if (!handle.isOnline() || !effect.isApplicableTo(target)) return;
-        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket(target.getEntityId(), effect.getData()));
-    }
-
     /** Paper: 고개만 돌리는 패킷(그 방향의 먼 곳을 눈으로 보게 한다). */
     @Override
     public void setRotation(float yaw, float pitch) { handle.setRotation(yaw, pitch); }
@@ -1635,24 +1484,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundSetEquipmentPacket(entity.getEntityId(), slots));
     }
 
-    @Override
-    public void sendPotionEffectChange(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffect effect) {
-        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
-        com.google.common.base.Preconditions.checkArgument(effect != null, "Effect cannot be null");
-        if (!handle.isOnline()) return;
-        int flags = (effect.isAmbient() ? 1 : 0) | (effect.hasParticles() ? 2 : 0) | (effect.hasIcon() ? 4 : 0) | 8;   // 8 = blend(Paper 는 늘 true)
-        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateMobEffectPacket(entity.getEntityId(),
-                effect.getType().getKey().toString(), effect.getAmplifier(), effect.getDuration(), (byte) flags));
-    }
-
-    @Override
-    public void sendPotionEffectChangeRemove(org.bukkit.entity.LivingEntity entity, org.bukkit.potion.PotionEffectType type) {
-        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
-        com.google.common.base.Preconditions.checkArgument(type != null, "Type cannot be null");
-        if (!handle.isOnline()) return;
-        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundRemoveMobEffectPacket(entity.getEntityId(), type.getKey().toString()));
-    }
-
     /** Paper: 권한 수준을 클라이언트에 알린다(엔티티 이벤트 24+수준, 자기 자신). */
     @Override
     public void sendOpLevel(byte level) {
@@ -1672,12 +1503,17 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         com.google.common.base.Preconditions.checkArgument(instrument != null, "Instrument cannot be null");
         com.google.common.base.Preconditions.checkArgument(note != null, "Note cannot be null");
         if (!handle.isOnline()) return;
-        org.bukkit.Sound sound = instrument.getSound();
-        if (sound == null) return;
-        float pitch = instrument.ordinal() < 16 ? note.getPitch() : 1.0F;   // 바닐라 NoteBlockInstrument.isTunable
-        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(org.domi.furnace.compat.paper.CompatEffects.key(sound),
+        String name = NOTE_SOUNDS.length > instrument.ordinal() ? NOTE_SOUNDS[instrument.ordinal()] : null;
+        if (name == null) return;   // 머리 사용자 지정 소리는 음이 없다
+        float pitch = instrument.ordinal() < 16 ? (float) Math.pow(2.0D, (note.getId() - 12) / 12.0D) : 1.0F;   // 바닐라 NoteBlockInstrument.isTunable
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound("minecraft:block.note_block." + name,
                 org.bukkit.SoundCategory.RECORDS, 3.0F, pitch), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
+
+    /** Instrument 서수 → 바닐라 소리 이름(1.20.1 Instrument 는 소리를 주지 않는다). */
+    private static final String[] NOTE_SOUNDS = {"harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime", "xylophone",
+            "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling", "imitate.zombie", "imitate.skeleton", "imitate.creeper",
+            "imitate.ender_dragon", "imitate.wither_skeleton", "imitate.piglin"};
 
     @Override
     public void sendBlockChange(org.bukkit.Location loc, org.bukkit.Material material, byte data) {
@@ -1712,9 +1548,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void removeAdditionalChatCompletions(java.util.Collection<String> completions) { sendCompletions(org.domi.furnace.api.packet.clientbound.ClientboundCustomChatCompletionsPacket.Action.REMOVE, completions); }
-
-    @Override
-    public boolean isTransferred() { return handle.connection().isTransferred(); }
 
     @Override
     public boolean breakBlock(org.bukkit.block.Block block) {
@@ -1772,42 +1605,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.giveExperience(amount);
     }
 
-    @Override public java.util.Set<Long> getSentChunkKeys() { return handle.sentChunkKeys(); }
-
-    @Override
-    public java.util.Set<org.bukkit.Chunk> getSentChunks() {
-        org.bukkit.World world = getWorld();
-        java.util.Set<org.bukkit.Chunk> out = new java.util.HashSet<>();
-        for (long key : handle.sentChunkKeys()) out.add(world.getChunkAt((int) key, (int) (key >> 32)));
-        return out;
-    }
-
-    @Override public boolean isChunkSent(long chunkKey) { return handle.hasSentChunk((int) chunkKey, (int) (chunkKey >> 32)); }
-
     @Override public int getExpCooldown() { return handle.expCooldown(); }
 
     @Override public void setExpCooldown(int ticks) { handle.setExpCooldown(ticks); }
-
-    @Override
-    public java.util.concurrent.CompletableFuture<byte[]> retrieveCookie(org.bukkit.NamespacedKey key) {
-        com.google.common.base.Preconditions.checkArgument(key != null, "Cookie key cannot be null");
-        return handle.connection().requestCookie(key.toString());
-    }
-
-    @Override
-    public void storeCookie(org.bukkit.NamespacedKey key, byte[] value) {
-        com.google.common.base.Preconditions.checkArgument(key != null, "Cookie key cannot be null");
-        com.google.common.base.Preconditions.checkArgument(value != null, "Cookie value cannot be null");
-        com.google.common.base.Preconditions.checkArgument(value.length <= 5120, "Cookie value too large, must be smaller than 5120 bytes");
-        handle.connection().storeCookie(key.toString(), value);
-    }
-
-    /** Paper: 구성·플레이 단계에서만(그 밖이면 IllegalStateException). 접속이 끊겼으면 아무것도 안 한다. */
-    @Override
-    public void transfer(String host, int port) {
-        com.google.common.base.Preconditions.checkArgument(host != null, "Host cannot be null");
-        handle.connection().transfer(host, port);
-    }
 
     // ---- 밴·화이트리스트(Paper CraftPlayer — 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
 
@@ -1912,8 +1712,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** 호환 모듈 전용 — 접속이 끝났다: NMS 연결의 가상 채널을 닫는다(이미 만든 shim 이 있을 때만). */
     public void disconnected() {
         // 바닐라 생성자로 만든 월드에 없는 플레이어는 연결이 없다(connection null)
-        if (peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null && !sp.connection.compatSwitchingToConfig()) {
-            sp.connection.compatDisconnected();   // 설정 단계로 되돌리는 중이면 접속이 남는다
+        if (peekHandle() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) {
+            sp.connection.compatDisconnected();   // 1.20.1 은 설정 단계가 없어 늘 끊긴 것이다
         }
         var t = conversations;
         if (t != null) t.abandonAllConversations();   // CraftBukkit PlayerList.remove: 퇴장하면 대화를 모두 끝낸다
@@ -1936,17 +1736,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public String toString() { return "CraftPlayer{name=" + handle.name() + "}"; }
-
-    /** 쿠키·전송 접속 계약(Paper 의 {@code ServerCommonPacketListenerImpl} 이 구현하는 안쪽 인터페이스). */
-    public interface TransferCookieConnection {
-        boolean isTransferred();
-
-        net.minecraft.network.ConnectionProtocol getProtocol();
-
-        void sendPacket(net.minecraft.network.protocol.Packet<?> packet);
-
-        void kickPlayer(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause);
-    }
 
     // ---- 통계(Paper CraftStatistic 과 같은 검사·문구, 서버 통계 다리)
 
@@ -2075,7 +1864,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         for (var c : data.cursors) {
             if (!c.isVisible()) continue;
             String caption = c.getCaption();
-            cursors.add(new org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo(org.bukkit.craftbukkit.map.CraftMapCursor.CraftType.toName(c.getType()),
+            cursors.add(new org.domi.furnace.api.internal.ChunkInternals.MapCursorInfo(org.domi.furnace.compat.paper.MapCursors.toName(c.getType()),
                     c.getX(), c.getY(), c.getDirection(), caption == null ? null : org.domi.furnace.api.text.Text.text(caption)));
         }
         org.domi.furnace.compat.nms.NmsChunks.bridge().mapSend(handle, map.getId(), map.getScale().getValue(), map.isLocked(),
@@ -2235,17 +2024,67 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
             "WEBSITE", "FORUMS", "NEWS", "ANNOUNCEMENTS"};
 
     @Override
-    public void sendLinks(org.bukkit.ServerLinks links) {
-        com.google.common.base.Preconditions.checkArgument(links != null, "links cannot be null");
-        if (!handle.isOnline()) return;
-        var entries = new java.util.ArrayList<org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Link>();
-        for (org.bukkit.ServerLinks.ServerLink l : links.getLinks()) {
-            org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Known known = l.getType() == null ? null
-                    : org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Known.valueOf(KNOWN_LINK_NAMES[l.getType().ordinal()]);
-            org.domi.furnace.api.text.Text label = l.getType() != null ? null : org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
-                    net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(l.displayName()));
-            entries.add(new org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket.Link(known, label, l.getUrl().toString()));
-        }
-        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket(entries));
+    public void playSound(org.bukkit.Location loc, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (sound == null) return;
+        playSound(loc, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch);
+    }
+
+    @Override
+    public void playSound(org.bukkit.entity.Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (sound == null) return;
+        playSound(entity, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch);
+    }
+
+    @Override
+    public void playSound(org.bukkit.Location loc, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (loc == null || sound == null || category == null || !handle.isOnline()) return;
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), loc.getX(), loc.getY(), loc.getZ(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    @Override
+    public void playSound(org.bukkit.entity.Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (!(entity instanceof CraftEntity ce) || sound == null || category == null || !handle.isOnline()) return;
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), ce.furnaceHandle(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    @Override
+    public <T> void spawnParticle(org.bukkit.Particle particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ,
+                                  double extra, T data) {
+        org.domi.furnace.api.world.ParticleEffect effect = org.domi.furnace.compat.paper.CompatEffects.particle(particle, data);
+        if (handle.isOnline()) handle.spawnParticle(effect, x, y, z, count, offsetX, offsetY, offsetZ, extra, false);
+    }
+
+    // ---- 1.20.1 리소스 팩·겉날개
+
+    private volatile String lastPackHash;
+
+
+    @Override
+    public String getResourcePackHash() { return lastPackHash; }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        sendPack(url, packHash(hash), force, prompt == null ? null : local(AdventureBridge.text(prompt)));
+    }
+
+    @Override
+    public void setResourcePack(String url, String hash) { setResourcePack(url, hash, false); }
+
+    @Override
+    public void setResourcePack(String url, String hash, boolean required) { setResourcePack(url, hash, required, null); }
+
+    @Override
+    public void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component prompt) {
+        com.google.common.base.Preconditions.checkArgument(url != null, "url cannot be null");
+        com.google.common.base.Preconditions.checkArgument(hash != null, "hash cannot be null");
+        sendPack(url, hash, required, prompt == null ? null : local(AdventureBridge.text(prompt)));
+    }
+
+    @Override
+    public org.bukkit.entity.Firework boostElytra(org.bukkit.inventory.ItemStack firework) {
+        com.google.common.base.Preconditions.checkState(isGliding(), "Player must be gliding");
+        com.google.common.base.Preconditions.checkArgument(firework != null, "firework == null");
+        return fireworkBoost(firework);
     }
 }

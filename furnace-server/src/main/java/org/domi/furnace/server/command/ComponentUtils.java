@@ -4,6 +4,7 @@
 package org.domi.furnace.server.command;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.domi.furnace.api.text.Content;
@@ -21,7 +22,6 @@ import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.net.io.nbt.NbtTags;
-import org.domi.furnace.server.scores.NumberFormat;
 import org.domi.furnace.server.scores.ScoreHolder;
 import org.domi.furnace.server.VanillaPort;
 
@@ -30,7 +30,6 @@ public final class ComponentUtils {
 
     private static final int MAX_DEPTH = 100;
     /** 바닐라 StyledFormat.NO_STYLE: 스타일 없는 수 그대로. */
-    private static final NumberFormat NO_STYLE = new NumberFormat.Styled(Style.empty());
 
     private ComponentUtils() {}
 
@@ -75,6 +74,16 @@ public final class ComponentUtils {
             if (e.getCause() instanceof RuntimeException re) throw re;
             throw e;
         }
+    }
+
+    /** 풀어 쓸 것(선택자·점수·NBT)이 글·자식·호버·번역 인자 어디엔가 있는가. 없으면 풀어도 그대로다. */
+    public static boolean isDynamic(Text t) {
+        Content c = t.content();
+        if (c instanceof Content.Selector || c instanceof Content.Score || c instanceof Content.Nbt) return true;
+        if (c instanceof Content.Translatable tr) for (Object a : tr.args()) if (a instanceof Text x && isDynamic(x)) return true;
+        if (t.style().hoverEvent() instanceof HoverEvent.ShowText st && isDynamic(st.text())) return true;
+        for (Text child : t.children()) if (isDynamic(child)) return true;
+        return false;
     }
 
     /** resolveNow 안인가 — 그러면 선택자·NBT 출처를 빌려 그 자리에서 읽는다. */
@@ -158,6 +167,18 @@ public final class ComponentUtils {
         return then(source, CompletableFuture.allOf(sep, found), v -> formatList(found.join(), sep.join()));
     }
 
+    /** 바닐라 {@code ComponentUtils.formatList(Collection<String>)}: 정렬해 초록색 이름을 늘어놓는다. */
+    public static Text formatNames(Collection<String> names) {
+        Text out = Text.empty();
+        List<String> sorted = names.stream().sorted().toList();
+        if (sorted.size() == 1) return Text.text(sorted.get(0)).color(NamedTextColor.GREEN);
+        for (int i = 0; i < sorted.size(); i++) {
+            if (i > 0) out = out.append(defaultSeparator());
+            out = out.append(Text.text(sorted.get(i)).color(NamedTextColor.GREEN));
+        }
+        return out;
+    }
+
     /** 바닐라 ComponentUtils.formatList: 비면 빈 텍스트, 하나면 그 이름, 여럿이면 구분자로 잇는다. */
     public static Text formatList(List<Rider> riders, Text separator) {
         if (riders.isEmpty()) return Text.empty();
@@ -201,7 +222,7 @@ public final class ComponentUtils {
         if (objective == null) return Text.empty();
         var info = board.getPlayerScoreInfo(resolved, objective);
         if (info == null) return Text.empty();
-        return info.formatValue(objective.numberFormatOrDefault(NO_STYLE));
+        return Text.text(Integer.toString(info.value()));   // 1.20.1 ScoreContents
     }
 
     // ---------------------------------------------------------------- NBT

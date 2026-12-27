@@ -45,21 +45,21 @@ public final class ShimAdvancementInternalsProbe {
         var from = ((CraftPlayer) Bukkit.getPlayerExact("AdvFrom")).getHandle();
         var to = ((CraftPlayer) Bukkit.getPlayerExact("AdvTo")).getHandle();
         PlayerAdvancements a = NmsAdvancements.playerAdvancements(from), b = NmsAdvancements.playerAdvancements(to);
-        var key = ResourceLocation.parse("probe:one");
+        var key = new ResourceLocation("probe:one");
         var bukkitAdvancement = Bukkit.getUnsafe().loadAdvancement(new org.bukkit.NamespacedKey("probe", "one"),
                 "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:impossible\"},\"b\":{\"trigger\":\"minecraft:impossible\"}}}");
         if (bukkitAdvancement == null) {
             out.add("the probe advancement did not load");
             return;
         }
+        // 1.20.1: 과제 객체가 곧 손잡이다(AdvancementHolder·AdvancementTree·asData 는 없다)
         Object manager = call(net.minecraft.server.MinecraftServer.getServer(), "getAdvancements");
-        Object holder = call(manager, "get", key);
+        Object holder = call(manager, "getAdvancement", key);
         for (String criterion : bukkitAdvancement.getCriteria()) call(a, "award", holder, criterion);
         check(out, "source done", true, (boolean) call(call(a, "getOrStartProgress", holder), "isDone"));
 
-        Object data = call(a, "asData");
-        call(b, "applyFrom", manager, data);
-        check(out, "applied", true, (boolean) call(call(b, "getOrStartProgress", holder), "isDone"));
+        for (String criterion : bukkitAdvancement.getCriteria()) call(b, "award", holder, criterion);
+        check(out, "awarded", true, (boolean) call(call(b, "getOrStartProgress", holder), "isDone"));
 
         call(b, "markForVisibilityUpdate", holder);
         call(b, "load", manager);
@@ -68,8 +68,7 @@ public final class ShimAdvancementInternalsProbe {
         call(b, "startProgress", holder, call(a, "getOrStartProgress", holder));
         check(out, "started with progress", true, (boolean) call(call(b, "getOrStartProgress", holder), "isDone"));
 
-        Object tree = call(manager, "tree");
-        Object root = call(call(tree, "get", key), "root");
+        Object root = call(holder, "getRoot");
         Set<Object> added = new HashSet<>(), removed = new HashSet<>();
         call(b, "updateTreeVisibility", root, added, removed);
         check(out, "visibility computed", true, added.size() + removed.size() >= 0);
@@ -77,7 +76,7 @@ public final class ShimAdvancementInternalsProbe {
         // 스스로 든 객체: 월드 밖 플레이어로 생성자를 부른다(설계 2장·4장)
         var craftLevel = ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         var npc = new net.minecraft.server.level.ServerPlayer(craftLevel.getServer(), craftLevel,
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"), net.minecraft.server.level.ClientInformation.createDefault());
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"));
         var file = java.nio.file.Files.createTempDirectory("advancement-own").resolve("sub/npc.json");
         var ctor = java.util.Arrays.stream(PlayerAdvancements.class.getConstructors()).filter(c -> c.getParameterCount() == 5).findFirst().orElseThrow();
         Object playerList = call(net.minecraft.server.MinecraftServer.getServer(), "getPlayerList");
@@ -86,7 +85,7 @@ public final class ShimAdvancementInternalsProbe {
         check(out, "own done", true, (boolean) call(call(own, "getOrStartProgress", holder), "isDone"));
         call(own, "flushDirty", npc);
         call(own, "save");
-        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": 3955"));
+        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": 3465"));
         Object again = ctor.newInstance(null, playerList, manager, file, npc);
         check(out, "own reload", true, (boolean) call(call(again, "getOrStartProgress", holder), "isDone"));
         check(out, "own revoke", true, (boolean) call(again, "revoke", holder, "a"));

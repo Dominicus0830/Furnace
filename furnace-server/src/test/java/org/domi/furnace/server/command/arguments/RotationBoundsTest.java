@@ -3,6 +3,7 @@ package org.domi.furnace.server.command.arguments;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.junit.jupiter.api.Test;
 
@@ -27,8 +28,23 @@ class RotationBoundsTest {
         assertTrue(b("-10..10").matchesDegrees(350));
         assertTrue(b("350..370").matchesDegrees(-5));
         assertTrue(b("45").matchesDegrees(405));
-        assertTrue(b("..30.5").matchesDegrees(-170));
-        assertFalse(b("30..").matchesDegrees(-170));
+        // 열린 끝은 0도와 359도(-1도)다
+        assertFalse(b("..30.5").matchesDegrees(-170));
+        assertTrue(b("..30.5").matchesDegrees(0));
+        assertFalse(b("..30.5").matchesDegrees(31));
+        assertTrue(b("30..").matchesDegrees(-170));
+        assertTrue(b("30..").matchesDegrees(-1));
+        assertFalse(b("30..").matchesDegrees(-0.5));
+        assertFalse(b("30..").matchesDegrees(29));
+        assertTrue(b("-30..").matchesDegrees(-1));
+        assertFalse(b("-30..").matchesDegrees(0));
+    }
+
+    @Test
+    void errorPositions() {
+        CommandSyntaxException bad = assertThrows(CommandSyntaxException.class, () -> b("1-2..3"));
+        assertEquals(3, bad.getCursor(), "수를 못 읽으면 읽던 자리");
+        assertEquals(0, assertThrows(CommandSyntaxException.class, () -> b("..")).getCursor());
     }
 
     @Test

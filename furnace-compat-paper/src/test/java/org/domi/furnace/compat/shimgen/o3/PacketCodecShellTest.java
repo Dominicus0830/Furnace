@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * 패킷 바이트 정답기: 진짜 바닐라 1.21.1 이 쓴 게임 단계 프레임(번호 + 본문)을 플러그인이 쓰는 코덱({@code GameProtocols…codec()})으로 읽고 다시 쓰면 같은 바이트여야 한다.
+ * 패킷 바이트 정답기: 진짜 바닐라 1.20.1 이 쓴 게임 단계 프레임(번호 + 본문)을 플러그인이 쓰는 길({@code ConnectionProtocol.PLAY})로 읽고 다시 쓰면 같은 바이트여야 한다.
  * 표본은 종류마다 바닐라가 읽어 낸 무작위 조각의 정본과, 바닐라 객체로 만든 것({@code VanillaPacketProbe#made}). 못 하는 종류는 {@link #GAPS} 에 까닭과 함께 적힌 것뿐이다.
  */
 @Tag("full-shells")
@@ -27,28 +27,26 @@ class PacketCodecShellTest {
     /** 종류마다 무작위 조각을 몇 번 만들어 보나. 시간이 아니라 횟수로 끊어 어느 기계에서나 같은 표본이 나온다. */
     private static final int TRIES = 600;
 
-    private static final String ITEM_RANGE = "outside of range [1:99]";
-
     /** 아직 못 바꾸는 값: 종류 → 실패 글의 한 토막(모두 까닭을 밝힌 거절이고, 틀린 바이트는 없다). 고쳐졌는데 남아 있으면 시험이 알려 준다. */
     private static final Map<String, String> GAPS = Map.of(
-            // 엔티티 데이터에 실린 진동 입자(바닐라 서버는 보내지 않는다)
-            "clientbound/set_entity_data", "vibration particles need position sources",
-            // 저장 코덱의 범위를 벗어난 구성 요소 값(최대 묶음 0 등) — 무작위 조각에만 나온다
-            "clientbound/container_set_slot", ITEM_RANGE, "clientbound/set_equipment", ITEM_RANGE, "serverbound/container_click", ITEM_RANGE,
-            // Paper 가 바닐라보다 짧게 받는 책 제목(32자) — Paper 와 같은 거절이다
-            "serverbound/edit_book", "longer than maximum allowed");
+            // 레지스트리에 없는 채팅 종류 번호 — 무작위 조각에만 나온다(클라이언트도 그런 번호에서 끊긴다)
+            "clientbound/disguised_chat", "no chat type has the id");
 
     /**
-     * 아이템을 서버 값으로 바꿔 싣는 종류. 바닐라는 붙은 구성 요소를 넣은 순서대로 쓰지만 서버 아이템은 그 순서를 기억하지 않는다(뜻이 없는 순서 — 클라이언트는 이름표로 담는다).
-     * 그래서 이 종류만 순서가 다른 같은 값을 받아들인다.
+     * 본문에 순서 없는 묶음(NBT 복합 태그, 발전 과제의 조건 이름, 태그의 레지스트리)이 든 종류. 바닐라는 HashMap 이 도는 차례로 써서 바닐라끼리도 다시 쓸 때마다, 라이브러리 판이나 실행마다
+     * 순서가 달라진다(뜻이 없는 순서 — 클라이언트도 맵에 담는다). 그래서 이 종류만 바닐라가 읽을 수 있고 바이트 묶음이 같으면 받아들인다.
      */
-    private static final Set<String> ITEM_KINDS = Set.of("clientbound/container_set_content", "clientbound/container_set_slot", "clientbound/set_equipment",
-            "clientbound/set_entity_data", "serverbound/container_click", "serverbound/set_creative_mode_slot");
+    private static final Set<String> UNORDERED = Set.of("clientbound/container_set_content", "clientbound/container_set_slot", "clientbound/set_equipment",
+            "clientbound/set_entity_data", "clientbound/block_entity_data", "clientbound/update_advancements", "clientbound/update_tags",
+            "serverbound/container_click", "serverbound/set_creative_mode_slot");
+
+    /** 빈 태그가 실린 블록 엔티티 패킷 — 바닐라 생성자는 빈 태그를 "없음"으로 바꿔 서버가 만들 수 없는 값이고, Furnace 값도 그렇게 담는다. */
+    private static final byte[] EMPTY_TAG = {10, 0, 0, 0};
 
     /** 값끼리 바꾸는 다리가 없어 본문 바이트로 보여 주는 종류 — 다리를 지난 패킷도 바닐라 바이트 그대로여야 한다. */
     private static final Set<String> SHOWN_BY_BYTES = Set.of("clientbound/block_entity_data", "clientbound/boss_event", "clientbound/commands",
             "clientbound/explode", "clientbound/level_particles", "clientbound/login", "clientbound/map_item_data", "clientbound/merchant_offers",
-            "clientbound/open_screen", "clientbound/recipe", "clientbound/respawn", "clientbound/server_links", "clientbound/set_objective",
+            "clientbound/open_screen", "clientbound/recipe", "clientbound/respawn", "clientbound/set_objective",
             "clientbound/set_player_team", "clientbound/update_advancements", "clientbound/update_recipes", "clientbound/update_tags", "serverbound/custom_payload");
 
     @Test
@@ -114,33 +112,31 @@ class PacketCodecShellTest {
                             Thread.currentThread().setContextClassLoader(shim);
                             Object got = rewrite.invoke(null, cb, frame);
                             Thread.currentThread().setContextClassLoader(van);
-                            String why = got instanceof byte[] b ? difference(frame, b, (byte[]) canon.invoke(null, cb, b), ITEM_KINDS.contains(name)) : (String) got;
+                            String why = got instanceof byte[] b ? difference(frame, b, (byte[]) canon.invoke(null, cb, b), UNORDERED.contains(name)) : (String) got;
                             if (why != null && GAPS.containsKey(name) && why.contains(GAPS.get(name))) {
                                 unusedGaps.remove(name);
                                 continue;
                             }
                             if (why != null) failures.merge(name, why, (a, b) -> a.contains(b) || a.length() > 1500 ? a : a + "\n    " + b);
                             if (!SHOWN_BY_BYTES.contains(name)) continue;
+                            if (name.equals("clientbound/block_entity_data") && endsWith(frame, EMPTY_TAG)) continue;
                             Thread.currentThread().setContextClassLoader(shim);
                             Object through = shown.invoke(null, cb, frame);
                             if (through == null) continue;
                             compared.add(name);
-                            String lost = through instanceof byte[] b ? difference(frame, b, null, false) : String.valueOf(through);
+                            Thread.currentThread().setContextClassLoader(van);
+                            String lost = through instanceof byte[] b ? difference(frame, b, (byte[]) canon.invoke(null, cb, b), UNORDERED.contains(name)) : String.valueOf(through);
                             if (lost != null) failures.merge(name + " (shown)", lost, (a, b) -> a.contains(b) || a.length() > 1500 ? a : a + "\n    " + b);
                         }
                     }
                 }
                 Thread.currentThread().setContextClassLoader(shim);
-                Map<String, String> declared = (Map<String, String>) sp.getMethod("declaredCodecs").invoke(null);
                 System.out.println("[packet-codec] kinds " + kinds + ", frames " + frames + ", no sample " + empty + ", failing " + failures.keySet());
                 assertEquals(List.of(), empty, "kinds without a vanilla sample");
                 assertTrue(failures.isEmpty(), () -> "bytes differ from vanilla: " + failures);
                 assertEquals(SHOWN_BY_BYTES, compared, "kinds shown through their bytes that had a sample the server accepts");
                 assertEquals(Set.of("clientbound/bundle_delimiter"), ((Map<String, String>) sp.getMethod("notShown").invoke(null)).keySet(), "kinds that packet listeners cannot see");
                 assertEquals(Set.of(), unusedGaps, "gaps that are fixed now - remove them");
-                // 바닐라에도 STREAM_CODEC 이 없는 셋(묶음은 규약이 풀고, 플러그인 메시지는 단계마다 코덱이 따로다)
-                declared.values().removeIf("ok"::equals);
-                assertEquals(Map.of("ClientboundBundleDelimiterPacket", "missing", "ClientboundBundlePacket", "missing", "ClientboundCustomPayloadPacket", "missing"), declared);
             } finally {
                 sp.getMethod("close").invoke(null);
             }
@@ -168,11 +164,15 @@ class PacketCodecShellTest {
     }
 
     /** 같으면 null. */
-    private static String difference(byte[] want, byte[] got, byte[] gotCanon, boolean anyComponentOrder) {
+    private static String difference(byte[] want, byte[] got, byte[] gotCanon, boolean anyOrder) {
         if (Arrays.equals(want, got)) return null;
-        if (anyComponentOrder && gotCanon != null && Arrays.equals(sorted(want), sorted(got))) return null;
+        if (anyOrder && gotCanon != null && Arrays.equals(sorted(want), sorted(got))) return null;
         String w = HexFormat.of().formatHex(want), g = HexFormat.of().formatHex(got);
         return "vanilla " + w.substring(0, Math.min(120, w.length())) + " but " + g.substring(0, Math.min(120, g.length()));
+    }
+
+    private static boolean endsWith(byte[] b, byte[] tail) {
+        return b.length >= tail.length && Arrays.equals(b, b.length - tail.length, b.length, tail, 0, tail.length);
     }
 
     private static byte[] sorted(byte[] b) {

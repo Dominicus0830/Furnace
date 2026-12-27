@@ -1,0 +1,17 @@
+# 결과 동일 금 파일 — entity-collision-scene. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
+tick 20 entities 19c1af2992b8db4f
+tick 40 entities 878d1de17923cd16
+tick 60 entities 5f2667b80dd5d97e
+tick 80 entities 88c6ac4e45959f10
+tick 100 entities ae50f5e082eddae2
+tick 120 entities b40a8cb73517d353
+tick 140 entities 9a0602b6bc088335
+tick 160 entities e7134fd76c55d2aa
+tick 180 entities b4d0ea7bb95d785c
+tick 200 entities 32c796a4f8f07a12
+tick 220 entities cd84c421d723f096
+tick 240 entities 328ded0cee20b2a2
+tick 260 entities 85068f2c595f9d2b
+tick 280 entities 0e990c925daa7488
+tick 300 entities 1329e53f53898ebb
+TOTAL b15996871e6ffaa3 lines=15

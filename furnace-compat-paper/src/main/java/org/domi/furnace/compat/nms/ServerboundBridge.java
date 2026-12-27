@@ -24,6 +24,7 @@ import org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundChatPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundClientCommandPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundClientInformationPacket;
+import org.domi.furnace.api.packet.serverbound.ServerboundCustomPayloadPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundInteractPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundMovePlayerPacket;
 import org.domi.furnace.api.packet.serverbound.ServerboundPlayerActionPacket;
@@ -40,10 +41,10 @@ import org.domi.furnace.api.world.BlockFace;
  * 리스너가 바꾼 값을 서버에 되돌린다. 플러그인이 {@code receiveClientPacket} 으로 넣은 shim 도 이것으로 Furnace 패킷이 된다. 플러그인용이 아니다.
  *
  * <ul>
- *   <li>Furnace 타입 레코드 12종(이동·상호작용·블록 캐기·블록에 쓰기·채팅·명령 등)은 여기서 직접 바꾼다. 값은 바닐라 와이어가 담는 그대로다 —
+ *   <li>Furnace 타입 레코드 13종(이동·상호작용·블록 캐기·블록에 쓰기·채팅·명령·플러그인 메시지 등)은 여기서 직접 바꾼다. 값은 바닐라 와이어가 담는 그대로다 —
  *       블록에 쓰기의 칸 안 위치는 float(바닐라가 맞은 점 − 블록 좌표를 float 로 쓴다), 상호작용 위치도 float.</li>
  *   <li>그 밖(범용 GenericPacket 종류)은 스키마 다리({@link SchemaPacketBridge#toFurnaceReceived}·{@link SchemaPacketReverse}).</li>
- *   <li>인벤토리 클릭(container_click)은 스키마 다리가 바뀐 칸 표까지 바꾼다. 플러그인 메시지(custom_payload)는
+ *   <li>인벤토리 클릭(container_click)은 스키마 다리가 바뀐 칸 표까지 바꾼다. 다리가 없는 종류는
  *       본문 바이트로 오간다({@link PacketBytes} — 전체 껍데기에서만, 없으면 까닭을 밝혀 거절한다).</li>
  * </ul>
  * 왕복: {@code toFurnace(fromFurnace(p)).equals(p)}.
@@ -55,7 +56,7 @@ public final class ServerboundBridge {
     private static final PacketSchema SCHEMA = PacketSchema.current();
 
     /** 서버가 play 연결로 받는 단계. */
-    private static final Set<String> PLAY_STATES = Set.of("game", "common", "cookie", "ping");
+    private static final Set<String> PLAY_STATES = Set.of("game");
 
 
     // ------------------------------------------------------------------ 종류
@@ -82,9 +83,6 @@ public final class ServerboundBridge {
 
     private static String valueRefusal(PacketType<?> t) {
         if (t.direction() != PacketDirection.SERVERBOUND) return "not a serverbound kind";
-        if (t == PacketTypes.Serverbound.CUSTOM_PAYLOAD) {
-            return "there is no shim yet for the plugin message body (CustomPacketPayload) - receive it with Bukkit registerIncomingPluginChannel or the Furnace packet API";
-        }
         if (t.typed()) return TYPED.contains(t) ? null : "there is no shim bridge for this typed record kind yet";
         return SchemaPacketReverse.refusal(t);
     }
@@ -102,7 +100,7 @@ public final class ServerboundBridge {
     }
 
     private static final Set<PacketType<?>> TYPED = Set.of(PacketTypes.Serverbound.CHAT_COMMAND, PacketTypes.Serverbound.CHAT,
-            PacketTypes.Serverbound.CLIENT_COMMAND, PacketTypes.Serverbound.CLIENT_INFORMATION, PacketTypes.Serverbound.INTERACT,
+            PacketTypes.Serverbound.CLIENT_COMMAND, PacketTypes.Serverbound.CLIENT_INFORMATION, PacketTypes.Serverbound.CUSTOM_PAYLOAD, PacketTypes.Serverbound.INTERACT,
             PacketTypes.Serverbound.MOVE_PLAYER, PacketTypes.Serverbound.PLAYER_ACTION, PacketTypes.Serverbound.PLAYER_COMMAND,
             PacketTypes.Serverbound.SET_CARRIED_ITEM, PacketTypes.Serverbound.SIGN_UPDATE, PacketTypes.Serverbound.SWING,
             PacketTypes.Serverbound.USE_ITEM_ON, PacketTypes.Serverbound.USE_ITEM);
@@ -116,16 +114,21 @@ public final class ServerboundBridge {
         if (byBytes(p.type())) return PacketBytes.fromFurnace(p);
         return switch (p) {
             case GenericPacket g -> SchemaPacketReverse.fromFurnace(g);
-            case ServerboundChatCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(c.command());
+            case ServerboundChatCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(c.command(), c.timestamp(), c.salt(),
+                    new net.minecraft.commands.arguments.ArgumentSignatures(c.argumentSignatures().stream().map(s -> new net.minecraft.commands.arguments.ArgumentSignatures.Entry(
+                            s.name(), new net.minecraft.network.chat.MessageSignature(s.signature()))).toList()),
+                    new net.minecraft.network.chat.LastSeenMessages.Update(c.lastSeenOffset(), ChatValues.ackBits(c.lastSeenAcknowledged())));
             case ServerboundChatPacket c -> new net.minecraft.network.protocol.game.ServerboundChatPacket(c.message(), c.timestamp(), c.salt(),
                     c.signature() == null ? null : new net.minecraft.network.chat.MessageSignature(c.signature()),
                     new net.minecraft.network.chat.LastSeenMessages.Update(c.lastSeenOffset(), ChatValues.ackBits(c.lastSeenAcknowledged())));
             case ServerboundClientCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(
                     net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.valueOf(c.action().name()));
-            case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.common.ServerboundClientInformationPacket(
-                    new net.minecraft.server.level.ClientInformation(c.locale(), c.viewDistance(),
+            case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.game.ServerboundClientInformationPacket(
+                    c.locale(), c.viewDistance(),
                             net.minecraft.world.entity.player.ChatVisiblity.valueOf(c.chatVisibility().name()), c.chatColors(), c.skinParts(),
-                            net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing()));
+                            net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing());
+            case ServerboundCustomPayloadPacket c -> new net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket(
+                    new net.minecraft.resources.ResourceLocation(c.channel()), new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(c.data())));
             case ServerboundInteractPacket c -> Interact.make(c);
             case ServerboundMovePlayerPacket m -> move(m);
             case ServerboundPlayerActionPacket a -> new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(
@@ -143,7 +146,7 @@ public final class ServerboundBridge {
                 yield new net.minecraft.network.protocol.game.ServerboundUseItemOnPacket(hand(c.hand()),
                         new BlockHitResult(at, Direction.valueOf(c.face().name()), pos, c.insideBlock()), c.sequence());
             }
-            case ServerboundUseItemPacket c -> new net.minecraft.network.protocol.game.ServerboundUseItemPacket(hand(c.hand()), c.sequence(), c.yaw(), c.pitch());
+            case ServerboundUseItemPacket c -> new net.minecraft.network.protocol.game.ServerboundUseItemPacket(hand(c.hand()), c.sequence());
             default -> throw new UnsupportedNmsCall("fromFurnace(" + p.type() + ")", "there is no shim bridge for this typed record kind yet");
         };
     }
@@ -186,11 +189,12 @@ public final class ServerboundBridge {
         if (byBytes(t)) return (ServerboundPacket) PacketBytes.toFurnace(t, shim);
         if (!t.typed()) return SchemaPacketBridge.toFurnaceReceived((SchemaPacket) shim);
         return switch (shim) {
-            case net.minecraft.network.protocol.game.ServerboundChatCommandPacket c -> new ServerboundChatCommandPacket(need(c.command(), "command"));
+            case net.minecraft.network.protocol.game.ServerboundChatCommandPacket c -> command(c);
             case net.minecraft.network.protocol.game.ServerboundChatPacket c -> chat(c);
             case net.minecraft.network.protocol.game.ServerboundClientCommandPacket c ->
                     new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.valueOf(need(c.getAction(), "action").name()));
-            case net.minecraft.network.protocol.common.ServerboundClientInformationPacket c -> clientInformation(need(c.information(), "information"));
+            case net.minecraft.network.protocol.game.ServerboundClientInformationPacket c -> clientInformation(c);
+            case net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket c -> customPayload(c);
             case net.minecraft.network.protocol.game.ServerboundInteractPacket c -> Interact.read(c);
             case net.minecraft.network.protocol.game.ServerboundMovePlayerPacket m ->
                     new ServerboundMovePlayerPacket(m.hasPosition(), m.getX(0), m.getY(0), m.getZ(0), m.hasRotation(), m.getYRot(0), m.getXRot(0), m.isOnGround());
@@ -208,9 +212,27 @@ public final class ServerboundBridge {
             case net.minecraft.network.protocol.game.ServerboundSwingPacket c -> new ServerboundSwingPacket(hand(c.getHand(), "hand"));
             case net.minecraft.network.protocol.game.ServerboundUseItemOnPacket c -> useItemOn(c);
             case net.minecraft.network.protocol.game.ServerboundUseItemPacket c ->
-                    new ServerboundUseItemPacket(hand(c.getHand(), "hand"), c.getSequence(), c.getYRot(), c.getXRot());
+                    new ServerboundUseItemPacket(hand(c.getHand(), "hand"), c.getSequence());
             default -> throw new UnsupportedNmsCall(call, "there is no shim bridge for this packet kind yet");
         };
+    }
+
+    /** 본문은 버퍼의 읽는 자리부터 끝까지 — 리스너가 읽는 자리를 옮긴 채 두면 바닐라 처리기도 그 뒤만 본다. 버퍼는 옮기지 않는다. */
+    private static ServerboundCustomPayloadPacket customPayload(net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket c) {
+        var b = need(c.getData(), "data");
+        byte[] bytes = new byte[b.readableBytes()];
+        b.getBytes(b.readerIndex(), bytes);
+        return new ServerboundCustomPayloadPacket(need(c.getIdentifier(), "identifier").toString(), bytes);
+    }
+
+    private static ServerboundChatCommandPacket command(net.minecraft.network.protocol.game.ServerboundChatCommandPacket c) {
+        var update = need(c.lastSeenMessages(), "lastSeenMessages");
+        List<ServerboundChatCommandPacket.ArgumentSignature> signatures = new java.util.ArrayList<>();
+        for (var e : need(c.argumentSignatures(), "argumentSignatures").entries()) {
+            signatures.add(new ServerboundChatCommandPacket.ArgumentSignature(e.name(), need(e.signature(), "argumentSignatures.signature").bytes()));
+        }
+        return new ServerboundChatCommandPacket(need(c.command(), "command"), need(c.timeStamp(), "timeStamp"), c.salt(), signatures, update.offset(),
+                ChatValues.ackMask(update.acknowledged(), "lastSeenMessages.acknowledged"));
     }
 
     private static ServerboundChatPacket chat(net.minecraft.network.protocol.game.ServerboundChatPacket c) {
@@ -220,7 +242,7 @@ public final class ServerboundBridge {
                 c.signature() == null ? null : c.signature().bytes(), update.offset(), ack);
     }
 
-    private static ServerboundClientInformationPacket clientInformation(net.minecraft.server.level.ClientInformation i) {
+    private static ServerboundClientInformationPacket clientInformation(net.minecraft.network.protocol.game.ServerboundClientInformationPacket i) {
         return new ServerboundClientInformationPacket(need(i.language(), "language"), i.viewDistance(),
                 ServerboundClientInformationPacket.ChatVisibility.valueOf(need(i.chatVisibility(), "chatVisibility").name()), i.chatColors(), i.modelCustomisation(),
                 ServerboundClientInformationPacket.MainArm.valueOf(need(i.mainHand(), "mainHand").name()), i.textFilteringEnabled(), i.allowsListing());

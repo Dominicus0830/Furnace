@@ -28,7 +28,7 @@ class EntityHandlesReviewTest {
     void back() { EntityHandleSettings.install(EntityHandleSettings.VANILLA); }
 
     private static EntityHandleSettings handles(double item, double exp, int max, int pl, int an, int mo, int mi, int di, int ot) {
-        return new EntityHandleSettings(item, exp, max, true, pl, an, mo, mi, di, ot, false, false, true, false);
+        return new EntityHandleSettings(item, exp, max, true, pl, an, mo, mi, di, ot, false, false, true);
     }
 
     // ---------------- 추적 거리: 기본값이 96/96/96 이라 종류 → 묶음 배정이 섞여도 기존 시험은 못 잡는다. 서로 다른 값으로 본다.
@@ -186,7 +186,7 @@ class EntityHandlesReviewTest {
     @Test
     void skipUnpushableSpectatorPlayerDoesNotRoll() {
         for (boolean skip : new boolean[]{false, true}) {
-            EntityHandleSettings.install(new EntityHandleSettings(0.5, -1, -1, false, 128, 96, 96, 96, 128, 64, false, skip, true, false));
+            EntityHandleSettings.install(new EntityHandleSettings(0.5, -1, -1, false, 128, 96, 96, 96, 128, 64, false, skip, true));
             var level = new PushEntitiesTest.Arena();
             level.cramming = 2;
             cow(level, 0.6);
@@ -206,7 +206,7 @@ class EntityHandlesReviewTest {
     @Test
     void playerCrammingDamageFollowsPaperKey() {
         for (boolean allow : new boolean[]{true, false}) {
-            EntityHandleSettings.install(new EntityHandleSettings(0.5, -1, -1, false, 128, 96, 96, 96, 128, 64, false, false, allow, false));
+            EntityHandleSettings.install(new EntityHandleSettings(0.5, -1, -1, false, 128, 96, 96, 96, 128, 64, false, false, allow));
             var level = new PushEntitiesTest.Arena();
             level.cramming = 2;
             cow(level, 0.6);

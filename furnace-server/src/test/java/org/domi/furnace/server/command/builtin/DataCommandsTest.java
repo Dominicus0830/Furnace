@@ -159,7 +159,7 @@ class DataCommandsTest {
         assertTrue(Files.exists(f));
         NbtCompound root;
         try (var in = Files.newInputStream(f)) { root = NbtIo.readGzip(in); }
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         assertEquals("{bar:{a:[I;1,2],b:\"c\"}}", Snbt.write(root.getCompound("data").getCompound("contents")));
         CommandStorage again = new CommandStorage(data);
         assertEquals("{a:[I;1,2],b:\"c\"}", Snbt.write(again.get("foo:bar")));
@@ -251,8 +251,8 @@ class DataCommandsTest {
             var c00 = new org.domi.furnace.server.world.ChunkPos(0, 0);
             core.world().submitAtChunk(c00, r -> r.chunkAtBlocking(c00)).get(30, java.util.concurrent.TimeUnit.SECONDS);
             var src = CommandSource.console(core).withSilent();
-            core.commands().performPrefixedCommandAsync(src, "setblock 1 -60 1 chest{Items:[{Slot:3b,id:\"minecraft:diamond\",count:5}]}").join();
-            core.commands().performPrefixedCommandAsync(src, "fill 2 -60 1 3 -60 1 barrel{Items:[{Slot:0b,id:\"minecraft:stone\",count:1}]}").join();
+            core.commands().performPrefixedCommandAsync(src, "setblock 1 -60 1 chest{Items:[{Slot:3b,id:\"minecraft:diamond\",Count:5b}]}").join();
+            core.commands().performPrefixedCommandAsync(src, "fill 2 -60 1 3 -60 1 barrel{Items:[{Slot:0b,id:\"minecraft:stone\",Count:1b}]}").join();
             Object[] out = core.world().submitAtChunk(c00, r -> {
                 var level = r.level();
                 var chest = (org.domi.furnace.server.block.entity.ContainerBlockEntity) level.getBlockEntity(new org.domi.furnace.server.block.Pos(1, -60, 1));
@@ -280,14 +280,13 @@ class DataCommandsTest {
     }
 
     @Test
-    void giveComponentsUseVanillaTagParser() throws Exception {
+    void giveTagUsesVanillaTagParser() throws Exception {
         installItems();
         var arg = org.domi.furnace.server.command.arguments.ItemArgument.item();
-        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("stone[custom_data={a:[I;1b]}]")));
+        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("stone{a:[I;1b]}")));
         assertEquals("argument.nbt.array.mixed", key(e));
-        var stack = arg.parse(new StringReader("stone[custom_data={a:true}]")).createItemStack(1, false);
-        Object data = org.domi.furnace.server.command.arguments.ItemArgument.componentValue(stack, "minecraft:custom_data");
-        assertEquals("{a:1b}", Snbt.write(data));
+        var stack = arg.parse(new StringReader("stone{a:true}")).createItemStack(1, false);
+        assertEquals("{a:1b}", Snbt.write(stack.tag().nbt()));
     }
 
     @Test

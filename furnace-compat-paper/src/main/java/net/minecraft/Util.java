@@ -35,8 +35,7 @@ public class Util {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Util.class);
     /** 바닐라 BACKGROUND_EXECUTOR("Main", -1): Paper 는 일꾼 수를 {@code Paper.WorkerThreadCount} 로 고른다. 클래스를 처음 건드릴 때 만든다(데몬 스레드). */
     private static final java.util.concurrent.ExecutorService BACKGROUND_EXECUTOR = makeExecutor("Main", -1);
-    private static final java.util.concurrent.ExecutorService IO_POOL = makeIoExecutor("IO-Worker-", false);
-    private static final java.util.concurrent.ExecutorService DOWNLOAD_POOL = makeIoExecutor("Download-", true);
+    private static final java.util.concurrent.ExecutorService IO_POOL = makeIoExecutor();
     /** Paper PROFILE_EXECUTOR: 프로필 조회 일꾼 두 개. 처음 맡길 때 스레드가 생기고, 서버가 꺼질 때 붙잡지 않게 데몬이다(Paper 는 프로세스를 강제로 끝낸다). */
     public static final java.util.concurrent.ExecutorService PROFILE_EXECUTOR = java.util.concurrent.Executors.newFixedThreadPool(2, new java.util.concurrent.ThreadFactory() {
         private final java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger();
@@ -96,43 +95,6 @@ public class Util {
         return optional;
     }
 
-    public static <T> Predicate<T> allOf(List<? extends Predicate<T>> predicates) {
-        List<? extends Predicate<T>> copy = List.copyOf(predicates);
-        return switch (copy.size()) {
-            case 0 -> t -> true;
-            case 1 -> copy.get(0);
-            case 2 -> copy.get(0).and(copy.get(1));
-            default -> t -> {
-                for (Predicate<T> p : copy) if (!p.test(t)) return false;
-                return true;
-            };
-        };
-    }
-
-    public static <T> Predicate<T> anyOf(List<? extends Predicate<T>> predicates) {
-        List<? extends Predicate<T>> copy = List.copyOf(predicates);
-        return switch (copy.size()) {
-            case 0 -> t -> false;
-            case 1 -> copy.get(0);
-            case 2 -> copy.get(0).or(copy.get(1));
-            default -> t -> {
-                for (Predicate<T> p : copy) if (p.test(t)) return true;
-                return false;
-            };
-        };
-    }
-
-    public static <T> List<T> copyAndAdd(List<T> list, T value) { return ImmutableList.<T>builderWithExpectedSize(list.size() + 1).addAll(list).add(value).build(); }
-
-    public static <T> List<T> copyAndAdd(T value, List<T> list) { return ImmutableList.<T>builderWithExpectedSize(list.size() + 1).add(value).addAll(list).build(); }
-
-    /** 같은 키가 있으면 새 값이 이긴다(바닐라 buildKeepingLast). */
-    public static <K, V> Map<K, V> copyAndPut(Map<K, V> map, K key, V value) {
-        return ImmutableMap.<K, V>builderWithExpectedSize(map.size() + 1).putAll(map).put(key, value).buildKeepingLast();
-    }
-
-    public static <T> Collector<T, ?, List<T>> toMutableList() { return java.util.stream.Collectors.toCollection(java.util.ArrayList::new); }
-
     public static <K, V> Collector<Map.Entry<? extends K, ? extends V>, ?, Map<K, V>> toMap() { return java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue); }
 
     // ---- 목록 찾기
@@ -147,20 +109,6 @@ public class Util {
         map.defaultReturnValue(-1);
         for (int i = 0; i < size; i++) map.put(list.get(i), i);
         return map;
-    }
-
-    /** 같은 객체(==)로 찾는다. 바닐라: 8개 미만이면 선형, 아니면 동일성 해시 표(없으면 -1). */
-    public static <T> ToIntFunction<T> createIndexIdentityLookup(List<T> list) {
-        int size = list.size();
-        if (size < LINEAR_LOOKUP_THRESHOLD) {
-            return t -> {
-                for (int i = 0; i < size; i++) if (list.get(i) == t) return i;
-                return -1;
-            };
-        }
-        Map<T, Integer> map = new IdentityHashMap<>(size);
-        for (int i = 0; i < size; i++) map.put(list.get(i), i);
-        return t -> map.getOrDefault(t, -1);
     }
 
     /** 바닐라: 목록에서 value 다음 원소(순환하지 않는다). value 가 null 이거나 없으면 처음 원소로 시작해 마지막을 돌려준다. */
@@ -179,21 +127,6 @@ public class Util {
             }
         }
         return first;
-    }
-
-    /** 대칭인가: width×height 격자(행 우선)가 좌우로 뒤집어도 같은지. */
-    public static <T> boolean isSymmetrical(int width, int height, List<T> list) {
-        if (width == 1) return true;
-        int half = width / 2;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < half; x++) {
-                int mirror = width - 1 - x;
-                T a = list.get(x + y * width);
-                T b = list.get(mirror + y * width);
-                if (!a.equals(b)) return false;
-            }
-        }
-        return true;
     }
 
     /** 코드포인트 offset 만큼 간 UTF-16 위치(서로게이트 쌍을 한 칸으로 센다). 음수 offset 은 뒤로. */
@@ -215,7 +148,7 @@ public class Util {
     // ---- 난수(바닐라와 같은 호출 순서)
 
     /** 뒤에서부터: {@code for (i = size; i > 1; i--) swap(i - 1, random.nextInt(i))}. */
-    public static <T> void shuffle(List<T> list, RandomSource random) {
+    public static <T> void shuffle(ObjectArrayList<T> list, RandomSource random) {
         for (int i = list.size(); i > 1; i--) {
             int j = random.nextInt(i);
             list.set(i - 1, list.set(j, list.get(i - 1)));
@@ -247,8 +180,6 @@ public class Util {
     public static java.util.concurrent.ExecutorService backgroundExecutor() { return BACKGROUND_EXECUTOR; }
 
     public static java.util.concurrent.ExecutorService ioPool() { return IO_POOL; }
-
-    public static java.util.concurrent.ExecutorService nonCriticalIoPool() { return DOWNLOAD_POOL; }
 
     /** 바닐라: 백그라운드와 IO 실행기만 끈다(3초 기다린 뒤 shutdownNow). */
     public static void shutdownExecutors() {
@@ -289,12 +220,12 @@ public class Util {
                 });
     }
 
-    private static java.util.concurrent.ExecutorService makeIoExecutor(String prefix, boolean daemon) {
+    private static java.util.concurrent.ExecutorService makeIoExecutor() {
         java.util.concurrent.atomic.AtomicInteger ids = new java.util.concurrent.atomic.AtomicInteger(1);
         return java.util.concurrent.Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r);
-            t.setName(prefix + ids.getAndIncrement());
-            t.setDaemon(daemon);
+            t.setName("IO-Worker-" + ids.getAndIncrement());
+            t.setDaemon(false);
             t.setUncaughtExceptionHandler(Util::onThreadException);
             return t;
         });

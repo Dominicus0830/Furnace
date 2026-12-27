@@ -34,7 +34,7 @@ class EntityNbtRoundTripTest {
         return l;
     }
 
-    /** 바닐라 1.21.1 이 이름표 붙은 소에 쓰는 모양(공통 필드 위주). */
+    /** 바닐라 1.20.1 이 이름표 붙은 소에 쓰는 모양(공통 필드 위주). */
     private static NbtCompound vanillaCow() {
         NbtCompound t = new NbtCompound();
         t.putString("id", "minecraft:cow");
@@ -66,12 +66,14 @@ class EntityNbtRoundTripTest {
         t.putBoolean("FallFlying", false);
         NbtList effects = new NbtList(NbtIo.TAG_COMPOUND);
         NbtCompound e = new NbtCompound();
-        e.putString("id", "minecraft:speed");
-        e.putByte("amplifier", (byte) 1);
-        e.putInt("duration", 600);
-        e.putByte("show_icon", (byte) 1);
+        e.putInt("Id", 1);   // 속도
+        e.putByte("Amplifier", (byte) 1);
+        e.putInt("Duration", 600);
+        e.putBoolean("Ambient", false);
+        e.putBoolean("ShowParticles", true);
+        e.putBoolean("ShowIcon", true);
         effects.add(e);
-        t.put("active_effects", effects);
+        t.put("ActiveEffects", effects);
         t.putBoolean("PersistenceRequired", true);
         t.putBoolean("CanPickUpLoot", false);
         t.putBoolean("LeftHanded", true);
@@ -80,7 +82,7 @@ class EntityNbtRoundTripTest {
         t.putLong("DeathLootTableSeed", 42L);
         NbtCompound leash = new NbtCompound();
         leash.putIntArray("UUID", new int[]{5, 6, 7, 8});
-        t.putCompound("leash", leash);
+        t.putCompound("Leash", leash);
         t.put("ArmorDropChances", floats(0.085F, 0.085F, 0.085F, 2.0F));
         t.put("HandDropChances", floats(2.0F, 0.085F));
         return t;
@@ -192,7 +194,10 @@ class EntityNbtRoundTripTest {
         NbtList hands = new NbtList(NbtIo.TAG_COMPOUND);
         NbtCompound sword = new NbtCompound();
         sword.putString("id", "minecraft:iron_sword");
-        sword.putInt("count", 1);
+        sword.putByte("Count", (byte) 1);
+        NbtCompound swordTag = new NbtCompound();
+        swordTag.putInt("Damage", 0);
+        sword.putCompound("tag", swordTag);
         hands.add(sword);
         hands.add(new NbtCompound());
         in.put("HandItems", hands);
@@ -223,14 +228,14 @@ class EntityNbtRoundTripTest {
         NbtCompound in = (NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.command.arguments.TagParser.parseTag(
                 "{id:\"minecraft:zombie\",Pos:[0.5d,-60.0d,0.5d],CustomName:'\"Z\"',CustomNameVisible:1b,Glowing:1b,HasVisualFire:1b,Silent:1b,"
                 + "AbsorptionAmount:3.0f,Health:12.0f,Tags:[\"a\"],DeathLootTable:\"minecraft:entities/sheep\",DeathLootTableSeed:5L,"
-                + "active_effects:[{id:\"minecraft:speed\",amplifier:1b,duration:600,show_icon:1b}],"
-                + "HandItems:[{id:\"minecraft:iron_sword\",count:1},{}],HandDropChances:[1.0f,0.5f],ArmorDropChances:[0.0f,0.0f,0.0f,0.0f],"
+                + "ActiveEffects:[{Id:1,Amplifier:1b,Duration:600,Ambient:0b,ShowParticles:1b,ShowIcon:1b}],"
+                + "HandItems:[{id:\"minecraft:iron_sword\",Count:1b,tag:{Damage:0}},{}],HandDropChances:[1.0f,0.5f],ArmorDropChances:[0.0f,0.0f,0.0f,0.0f],"
                 + "CanPickUpLoot:1b,PersistenceRequired:1b,LeftHanded:1b,NoAI:1b}"));
         var level = new BlockPlacementTest.TestLevel();
         Entity e = Entities.load(level, in);
         NbtCompound out = e.save();
         for (String k : new String[]{"CustomName", "CustomNameVisible", "Glowing", "HasVisualFire", "Silent", "AbsorptionAmount", "Tags",
-                "DeathLootTable", "DeathLootTableSeed", "active_effects", "HandItems", "HandDropChances", "ArmorDropChances", "CanPickUpLoot",
+                "DeathLootTable", "DeathLootTableSeed", "ActiveEffects", "HandItems", "HandDropChances", "ArmorDropChances", "CanPickUpLoot",
                 "PersistenceRequired", "LeftHanded", "NoAI"}) {
             assertTrue(out.contains(k), "빠진 키: " + k);
             assertTrue(same(in.tags().get(k), out.tags().get(k)), "다른 값: " + k + " " + in.tags().get(k) + " → " + out.tags().get(k));

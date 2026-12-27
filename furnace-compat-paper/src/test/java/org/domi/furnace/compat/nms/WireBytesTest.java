@@ -62,7 +62,7 @@ class WireBytesTest {
 
     @BeforeEach
     void start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.20'\n",
                 Map.of("pt.P", "package pt; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -194,7 +194,7 @@ class WireBytesTest {
             settle(p);
             assertEquals(0, h.in.getFirst()[0], "첫 본문은 핸드셰이크(id 0)");
             assertEquals(1, h.seen(List.of(h.in.get(1)), "Whole"), "다음은 로그인 시작");
-            assertTrue(h.seen(h.out, "minecraft:worldgen/biome") >= 1, "구성 단계의 레지스트리도 지난다");
+            assertTrue(h.seen(h.out, "minecraft:worldgen/biome") >= 1, "login 패킷에 실린 레지스트리도 지난다");
             assertEquals(1, h.threads.size(), "늘 그 접속의 네트워크 스레드다");
             assertSame(h.channel, connection("Whole").channel, "들어온 뒤의 Connection.channel 도 같은 채널이다");
             List<String> names = h.channel.pipeline().names();
@@ -256,34 +256,34 @@ class WireBytesTest {
         }
     }
 
-    /** 옛 클라이언트에는 구성 단계가 없다 — 플러그인이 서버가 보내는 것을 보는 그 자리에서 대신 답한다. */
+    /** 버전을 바꾸는 플러그인은 서버가 보내는 것을 보는 그 자리에서 클라이언트 대신 답한다 — 답은 그 보내기가 끝난 다음에 읽힌다. */
     @Test
     void answersInjectedWhileTheServerIsWritingArriveAfterThatWrite() throws Exception {
         Bytes h = listen();
-        boolean[] config = {false};
-        h.onRead = b -> {
-            if (!config[0]) {
-                config[0] = b.length == 1 && b[0] == 0x03;       // login_acknowledged
-                return b;
-            }
-            return b.length == 1 && b[0] == 0x03 || b[0] == 0x07 ? null : b;   // 클라이언트의 finish_configuration·select_known_packs 답은 버린다
-        };
-        int[] answered = {0};
-        h.onWrite = b -> {
-            if (config[0] && answered[0] == 0 && b[0] == 0x0E) {
-                answered[0]++;
-                h.reader.fireChannelRead(Unpooled.wrappedBuffer(new byte[] {0x07, 0x00}));   // 아는 팩 없음
-            } else if (config[0] && answered[0] == 1 && b.length == 1 && b[0] == 0x03) {
-                answered[0]++;
-                h.reader.fireChannelRead(Unpooled.wrappedBuffer(new byte[] {0x03}));         // 구성 끝
-            }
-            return b;
-        };
-        try (TestPlayer p = server.join("Old")) {
+        List<String> order = new CopyOnWriteArrayList<>();
+        try (TestPlayer p = server.join("Answer")) {
             settle(p);
-            assertEquals(2, answered[0]);
+            p.command("cccc");
+            settle(p);
+            byte[] command = h.in.stream().filter(b -> has(b, "cccc")).findFirst().orElseThrow();
+            List<String> got = commands();
+            h.onWrite = b -> {
+                if (has(b, "asks")) {
+                    order.add("write");
+                    h.reader.fireChannelRead(Unpooled.wrappedBuffer(swap(command, "cccc", "dddd")));
+                    order.add("written");
+                }
+                return b;
+            };
+            Furnace.server().packets().listen(org.domi.furnace.compat.paper.PipelineTapTestSupport.owner("Pt"), PacketTypes.Serverbound.CHAT_COMMAND,
+                    EventPriority.LOWEST, e -> order.add("answer"));
+            p.clearReceived();
+            say(p, "asks");
+            settle(p);
+            assertEquals(List.of("write", "written", "answer"), order);
+            assertEquals(List.of("dddd"), got);
+            assertEquals("asks", lines(p).getFirst());
             assertTrue(p.isConnected());
-            assertNotNull(Bukkit.getPlayer("Old"));
         }
     }
 
@@ -319,7 +319,7 @@ class WireBytesTest {
             assertEquals(1, h.seen(h.in, "cccc"));
             assertTrue(objects.stream().noneMatch(ByteBuf.class::isInstance), "객체 처리기에는 바이트가 가지 않는다");
             assertEquals(2, objects.stream().filter(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance)
-                    .map(o -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) o).content().getString()).filter(Set.of("twice?", "zqown")::contains).count(), () -> objects.toString());
+                    .map(o -> ((net.minecraft.network.protocol.game.ClientboundSystemChatPacket) o).content()).filter(json -> json.contains("twice?") || json.contains("zqown")).count(), () -> objects.toString());
             assertEquals(1, objects.stream().filter(net.minecraft.network.protocol.game.ServerboundChatCommandPacket.class::isInstance).count());
         }
     }
@@ -361,7 +361,7 @@ class WireBytesTest {
     }
 
     /** 접속이 열릴 때 단 패킷 객체 처리기 — 아무도 ServerPlayer#connection 을 읽지 않아도 들어가는 첫 패킷들부터 본다
-     * (login 은 API 에 종류가 없어 객체로 보여 주지 못한다 — 그다음 난이도부터). */
+     * (login 은 API 에 종류가 없어 객체로 보여 주지 못한다 — 그다음부터). */
     @Test
     void objectHandlersAddedAtTheOpeningSeeThePacketsOfEntering() throws Exception {
         List<Object> objects = new CopyOnWriteArrayList<>();
@@ -374,9 +374,10 @@ class WireBytesTest {
         }));
         try (TestPlayer p = server.join("Early")) {
             settle(p);
-            // 이름만 있는 껍데기에서는 게임 전 단계 가운데 플러그인 메시지(서버 이름)만 풀 수 있다. 나머지는 LoginStageShellTest
-            assertTrue(objects.getFirst() instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket, () -> String.valueOf(objects.getFirst()));
-            assertTrue(objects.get(1) instanceof net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket, () -> String.valueOf(objects.get(1)));
+            // 게임 전 로그인 단계의 패킷은 LoginStageShellTest 가 본다
+            // 바닐라 placeNewPlayer 순서: (login) 켜진 기능 → 서버 이름 → 난이도
+            assertEquals(List.of("ClientboundUpdateEnabledFeaturesPacket", "ClientboundCustomPayloadPacket", "ClientboundChangeDifficultyPacket"),
+                    objects.stream().limit(3).map(o -> o.getClass().getSimpleName()).toList());
             assertTrue(p.isConnected());
         }
     }

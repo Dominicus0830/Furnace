@@ -5,7 +5,6 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
@@ -31,55 +30,52 @@ class LootTable {
     public static final LootContextParamSet DEFAULT_PARAM_SET = LootContextParamSets.ALL_PARAMS;
     public static final long RANDOMIZE_SEED = 0L;
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(LootTable.class);
-    public static final LootTable EMPTY = new LootTable(LootContextParamSets.EMPTY, "minecraft:empty", List.of(), (stack, context) -> stack);
+    public static final LootTable EMPTY = new LootTable(LootContextParamSets.EMPTY, "minecraft:empty", new LootPool[0], new LootItemFunction[0]);
 
-    private final LootContextParamSet paramSet;
-    private final Optional<ResourceLocation> randomSequence;
-    private final List<LootPool> pools;
-    private final List<LootItemFunction> functions;
+    final LootContextParamSet paramSet;
+    final ResourceLocation randomSequence;
+    /** 내용. Paper 몸통이 읽는 {@code pools}·{@code functions} 는 이 두 칸으로 이어지고(필드 리다이렉트), 서버 표의 손잡이면 던진다. */
+    private final LootPool[] furnacePools;
+    private final LootItemFunction[] furnaceFunctions;
     private final BiFunction<ItemStack, LootContext, ItemStack> compositeFunction;
-    /** Paper: 이 표의 Bukkit 짝(전리품 이벤트가 넘긴다). 플러그인이 만든 표는 넣기 전까지 null. */
-    public org.bukkit.craftbukkit.CraftLootTable craftLootTable;
     /** 서버 데이터 팩 표의 이름(내용을 스스로 든 표면 null). */
     private final String furnaceId;
 
-    private LootTable(LootContextParamSet paramSet, String furnaceId, List contents, BiFunction<ItemStack, LootContext, ItemStack> compositeFunction) {
+    private LootTable(LootContextParamSet paramSet, String furnaceId, LootPool[] pools, LootItemFunction[] functions) {
         this.paramSet = paramSet;
-        this.randomSequence = Optional.empty();
-        this.pools = contents;
-        this.functions = contents;
-        this.compositeFunction = compositeFunction;
+        this.randomSequence = null;
+        this.furnacePools = pools;
+        this.furnaceFunctions = functions;
+        this.compositeFunction = (stack, context) -> stack;
         this.furnaceId = furnaceId;
     }
 
-    LootTable(LootContextParamSet paramSet, Optional<ResourceLocation> randomSequence, List<LootPool> pools, List<LootItemFunction> functions) {
+    LootTable(LootContextParamSet paramSet, ResourceLocation randomSequence, LootPool[] pools, LootItemFunction[] functions) {
         this.paramSet = paramSet;
         this.randomSequence = randomSequence;
-        this.pools = pools;
-        this.functions = functions;
+        this.furnacePools = pools;
+        this.furnaceFunctions = functions;
         this.compositeFunction = LootItemFunctions.compose(functions);
         this.furnaceId = null;
     }
 
-    /** 서버 표 손잡이의 내용 자리: 조용히 빈 표로 읽히지 않게 건드리면 던진다. */
-    private static final class ServerContents extends java.util.AbstractList<Object> {
-        private final String id;
+    /** 호환 모듈 전용: {@code pools}. 서버 표의 손잡이는 조용히 빈 표로 읽히지 않게 던진다. */
+    public static LootPool[] furnacePools(LootTable self) {
+        self.requireContents();
+        return self.furnacePools;
+    }
 
-        ServerContents(String id) { this.id = id; }
+    /** 호환 모듈 전용: {@code functions}({@link #furnacePools} 와 같은 규칙). */
+    public static LootItemFunction[] furnaceFunctions(LootTable self) {
+        self.requireContents();
+        return self.furnaceFunctions;
+    }
 
-        private org.domi.furnace.compat.nms.UnsupportedNmsCall onServer() {
-            return new org.domi.furnace.compat.nms.UnsupportedNmsCall("LootTable", "the pools of data pack loot table " + id
+    private void requireContents() {
+        if (furnacePools == null) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LootTable", "the pools of data pack loot table " + furnaceId
                     + " live on the server - roll it with getRandomItems(LootParams), getRandomItemsRaw(LootParams, Consumer) or fill");
         }
-
-        @Override
-        public Object get(int index) { throw onServer(); }
-
-        @Override
-        public int size() { throw onServer(); }
-
-        @Override
-        public String toString() { return "server loot table " + id; }
     }
 
     /** 전체 껍데기가 이 클래스에 옮겨 놓는 Paper 몸통(난수 순서까지 그대로). 컴파일 머리에는 없는 멤버라 손잡이로 부르고, 내용을 든 표를 처음 굴릴 때 찾는다. */
@@ -136,7 +132,7 @@ class LootTable {
 
     /** 호환 모듈 전용: 데이터 팩 표 이름({@code minecraft:chests/simple_dungeon})의 손잡이. */
     public static LootTable furnaceOf(String id, LootContextParamSet paramSet) {
-        return new LootTable(paramSet, id, new ServerContents(id), (stack, context) -> stack);
+        return new LootTable(paramSet, id, null, null);
     }
 
     /** 내용을 든 표의 굴리기 자리(바닐라: 씨앗이 0 이면 표의 난수열, 그것도 없으면 월드 난수). */
@@ -144,7 +140,7 @@ class LootTable {
 
     public LootContextParamSet getParamSet() { return paramSet; }
 
-    public ObjectArrayList<ItemStack> getRandomItems(LootParams params) { return getRandomItems(params, RANDOMIZE_SEED); }
+    public ObjectArrayList<ItemStack> getRandomItems(LootParams params) { return getRandomItems(params, 0L); }
 
     public ObjectArrayList<ItemStack> getRandomItems(LootParams params, long seed) {
         ObjectArrayList<ItemStack> out = new ObjectArrayList<>();
@@ -152,7 +148,7 @@ class LootTable {
         return out;
     }
 
-    public void getRandomItems(LootParams params, Consumer<ItemStack> output) { getRandomItems(params, RANDOMIZE_SEED, output); }
+    public void getRandomItems(LootParams params, Consumer<ItemStack> output) { getRandomItems(params, 0L, output); }
 
     public void getRandomItems(LootParams params, long seed, Consumer<ItemStack> output) {
         if (furnaceId == null) {
@@ -165,10 +161,10 @@ class LootTable {
     /** 바닐라 getRandomItemsRaw(LootParams, Consumer): 표 함수까지 적용하고 스택을 나누지 않는다. */
     public void getRandomItemsRaw(LootParams params, Consumer<ItemStack> output) {
         if (furnaceId == null) {
-            PaperBodies.rollRaw(this, context(params, RANDOMIZE_SEED), output);
+            PaperBodies.rollRaw(this, context(params, 0L), output);
             return;
         }
-        for (var r : bridgeCall(params, RANDOMIZE_SEED, "LootTable#getRandomItemsRaw", 1, null, false, null)) output.accept(r.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(r, r.amount()));
+        for (var r : bridgeCall(params, 0L, "LootTable#getRandomItemsRaw", 1, null, false, null)) output.accept(r.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(r, r.amount()));
     }
 
     /** 바닐라 fill(Container, LootParams, long): 빈 칸에 표 결과를 바닐라 난수 순서대로 채운다(가득 차면 경고하고 멈춤). */
@@ -218,13 +214,20 @@ class LootTable {
         var values = params.furnaceValues();
         var origin = (net.minecraft.world.phys.Vec3) values.get(LootContextParams.ORIGIN);
         var looted = (net.minecraft.world.entity.Entity) values.get(LootContextParams.THIS_ENTITY);
-        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.ATTACKING_ENTITY);
+        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.KILLER_ENTITY);
         if (origin == null) origin = looted.position();
         org.bukkit.World world = params.getLevel().getWorld();
         var context = new org.bukkit.loot.LootContext.Builder(new org.bukkit.Location(world, origin.x, origin.y, origin.z)).luck(params.getLuck());
         if (attacker != null && attacker.getBukkitEntity() instanceof org.bukkit.entity.HumanEntity killer) context.killer(killer);
+        if (values.get(LootContextParams.LOOTING_MOD) instanceof Integer looting) context.lootingModifier(looting);
         if (looted != null) context.lootedEntity(looted.getBukkitEntity());
-        return new org.bukkit.event.world.LootGenerateEvent(world, looted == null ? null : looted.getBukkitEntity(), container.getOwner(), craftLootTable, context.build(), rolled, plugin);
+        return new org.bukkit.event.world.LootGenerateEvent(world, looted == null ? null : looted.getBukkitEntity(), container.getOwner(), craftLootTable(), context.build(), rolled, plugin);
+    }
+
+    /** 이벤트가 넘기는 Bukkit 짝: 이 표가 데이터 팩 표 가운데 있으면 그 이름, 아니면 null. */
+    private org.bukkit.craftbukkit.CraftLootTable craftLootTable() {
+        ResourceLocation id = org.domi.furnace.compat.nms.NmsLootData.nameOf(this);
+        return id == null ? null : new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(id), this);
     }
 
     /** kind 0 = getRandomItems(스택 나눔), 1 = getRandomItemsRaw, 2 = fill(contents 가 칸 내용). */
@@ -234,11 +237,11 @@ class LootTable {
         var origin = (net.minecraft.world.phys.Vec3) values.get(LootContextParams.ORIGIN);
         var thisEntity = (net.minecraft.world.entity.Entity) values.get(LootContextParams.THIS_ENTITY);
         var lastPlayer = (net.minecraft.world.entity.Entity) values.get(LootContextParams.LAST_DAMAGE_PLAYER);
-        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.ATTACKING_ENTITY);
-        var direct = (net.minecraft.world.entity.Entity) values.get(LootContextParams.DIRECT_ATTACKING_ENTITY);
+        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.KILLER_ENTITY);
+        var direct = (net.minecraft.world.entity.Entity) values.get(LootContextParams.DIRECT_KILLER_ENTITY);
         var state = (net.minecraft.world.level.block.state.BlockState) values.get(LootContextParams.BLOCK_STATE);
         var damage = (net.minecraft.world.damagesource.DamageSource) values.get(LootContextParams.DAMAGE_SOURCE);
-        String damageType = damage == null ? null : damage.typeHolder().getRegisteredName();
+        String damageType = damage == null ? null : damage.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse(null);
         org.domi.furnace.api.entity.Entity damageEntity = damage == null ? null : apiEntity(damage.getEntity());
         org.domi.furnace.api.entity.Entity damageDirect = damage == null ? null : apiEntity(damage.getDirectEntity());
         var blockEntity = (net.minecraft.world.level.block.entity.BlockEntity) values.get(LootContextParams.BLOCK_ENTITY);
@@ -247,8 +250,7 @@ class LootTable {
                 tool == null ? null : tool.furnaceValue(),
                 apiEntity(thisEntity), apiEntity(lastPlayer), apiEntity(attacker), apiEntity(direct),
                 state == null ? null : state.furnaceStateId(),
-                (Float) values.get(LootContextParams.EXPLOSION_RADIUS), (Integer) values.get(LootContextParams.ENCHANTMENT_LEVEL),
-                (Boolean) values.get(LootContextParams.ENCHANTMENT_ACTIVE), params.getLuck(),
+                (Float) values.get(LootContextParams.EXPLOSION_RADIUS), (Integer) values.get(LootContextParams.LOOTING_MOD), params.getLuck(),
                 damageType, damageEntity, damageDirect,
                 blockEntity == null ? null : blockEntity.getBlockState().furnaceStateId(),
                 blockEntity == null ? null : blockEntity.furnaceSaveForLoot(),

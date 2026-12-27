@@ -40,7 +40,7 @@ public class LookAndFollowTradingPlayerSink extends Behavior<Villager> {
     @Override
     protected void tick(ChunkLevel level, Villager v, long time) { followPlayer(v); }
 
-    @Override protected boolean timedOut(long time) { return false; }
+    @Override protected boolean timedOut(Villager entity) { return false; }
 
     private void followPlayer(Villager v) {
         Targetable p = v.tradingTarget();

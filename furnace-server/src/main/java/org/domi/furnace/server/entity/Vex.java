@@ -64,7 +64,7 @@ public class Vex extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(4, new VexChargeAttackGoal());
         goalSelector.addGoal(8, new VexRandomMoveGoal());
-        goalSelector.addGoal(9, new InteractGoal(this, 3.0F, 1.0F));
+        goalSelector.addGoal(9, new LookAtPlayerGoal(this, 3.0F, 1.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 8.0F, 0.02F));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Raider.class).setAlertOthers());
         targetSelector.addGoal(2, new VexCopyOwnerTargetGoal(this));
@@ -238,4 +238,11 @@ public class Vex extends Monster {
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return tickCount % 4 == 0; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() - 0.28125F; }
+
+    @Override
+    public double getMyRidingOffset() { return 0.4; }
 }

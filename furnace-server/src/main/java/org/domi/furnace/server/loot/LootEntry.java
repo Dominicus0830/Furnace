@@ -34,7 +34,7 @@ public interface LootEntry {
         List<LootCondition> conditions = LootCondition.list(o, "conditions", regs);
         return switch (type) {
             case "minecraft:alternatives", "minecraft:sequence", "minecraft:group" -> {
-                List<LootEntry> children = LootJson.list(o, "children", x -> parse(x, regs));
+                List<LootEntry> children = LootJson.reqList(o, "children", x -> parse(x, regs));
                 yield new Composite(type, conditions, children);
             }
             default -> singleton(type, o, conditions, regs);
@@ -56,13 +56,8 @@ public interface LootEntry {
                 yield new Singleton(weight, quality, conditions, fns, (out, ctx) -> ctx.params().addDynamicDrops(name, out), null);
             }
             case "minecraft:loot_table" -> {
-                JsonElement v = LootJson.req(o, "value");
-                if (v.isJsonPrimitive()) {
-                    String id = LootJson.id(v.getAsString());
-                    yield new Singleton(weight, quality, conditions, fns, (out, ctx) -> ctx.data().table(id).getRandomItemsRaw(ctx, out), null);
-                }
-                LootTable inline = LootTable.parse(v.getAsJsonObject(), regs);
-                yield new Singleton(weight, quality, conditions, fns, (out, ctx) -> inline.getRandomItemsRaw(ctx, out), null);
+                String id = LootJson.id(o, "name");
+                yield new Singleton(weight, quality, conditions, fns, (out, ctx) -> ctx.data().table(id).getRandomItemsRaw(ctx, out), null);
             }
             case "minecraft:tag" -> {
                 String tag = LootJson.id(o, "name");

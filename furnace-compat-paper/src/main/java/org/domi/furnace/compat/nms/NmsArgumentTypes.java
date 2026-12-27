@@ -17,7 +17,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * {@code command_argument_type} 레지스트리 부트스트랩(Paper {@code ArgumentTypeInfos.bootstrap} 의 옮김). 인자 형식 54종을 Paper 와 같은 순서·같은
+ * {@code command_argument_type} 레지스트리 부트스트랩(Paper {@code ArgumentTypeInfos.bootstrap} 의 옮김). 인자 형식 49종을 Paper 와 같은 순서·같은
  * 정보 객체({@code SingletonArgumentInfo.contextFree/contextAware}·각 {@code *Info} 클래스)로 등록하고 {@link ArgumentTypeInfos} 표에도 넣는다.
  * 목록은 자원 {@code command-argument-types.tsv}(Paper 바이트코드의 등록 순서) — 인자 클래스·정보 클래스는 전체 껍데기(Paper 클래스)에만 있으므로 이름으로 푼다.
  * 껍데기가 없는 축소 빌드에서는 클래스를 못 찾아 그 줄을 건너뛴다(레지스트리는 비고 번호는 바닐라 번호로 남는다).
@@ -55,7 +55,7 @@ public final class NmsArgumentTypes {
             try {
                 Class<?> argument = Class.forName(e.argumentClass(), false, loader);
                 Object info = info(e.how(), loader);
-                Registry.register(registry, ResourceLocation.parse(e.id()), info);
+                Registry.register(registry, new ResourceLocation(e.id()), info);
                 ArgumentTypeInfos.furnaceRegister(argument, info);
                 last = info;
             } catch (ClassNotFoundException | NoClassDefFoundError missing) {

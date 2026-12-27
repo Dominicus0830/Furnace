@@ -7,7 +7,7 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -90,7 +90,7 @@ public class ProtoChunk extends ChunkAccess {
     }
 
     @Override
-    public ChunkStatus getPersistedStatus() { return status; }
+    public ChunkStatus getStatus() { return status; }
 
     /** 바닐라: 블록 엔티티 표(칸 → 블록 엔티티)와 아직 만들지 않은 것의 NBT. */
     public java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> getBlockEntities() { return blockEntities; }

@@ -6,7 +6,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
-import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.flattener.ComponentFlattener;
 import net.kyori.adventure.text.serializer.plain.PlainComponentSerializer;
 import org.domi.furnace.api.text.Translators;
@@ -26,7 +25,7 @@ public final class PaperAdventure {
                 if (translated == null) translated = fallback != null ? fallback : translatable.key();
 
                 final Matcher matcher = LOCALIZATION_PATTERN.matcher(translated);
-                final List<TranslationArgument> args = translatable.arguments();
+                final List<Component> args = translatable.args();
                 int argPosition = 0;
                 int lastIdx = 0;
                 while (matcher.find()) {
@@ -36,13 +35,13 @@ public final class PaperAdventure {
                     if (argIdx != null) {
                         try {
                             final int idx = Integer.parseInt(argIdx) - 1;
-                            if (idx < args.size()) consumer.accept(args.get(idx).asComponent());
+                            if (idx < args.size()) consumer.accept(args.get(idx));
                         } catch (final NumberFormatException ex) {
                             // 자리 표시자를 버린다
                         }
                     } else {
                         final int idx = argPosition++;
-                        if (idx < args.size()) consumer.accept(args.get(idx).asComponent());
+                        if (idx < args.size()) consumer.accept(args.get(idx));
                     }
                 }
                 if (lastIdx < translated.length()) consumer.accept(Component.text(translated.substring(lastIdx)));
@@ -70,31 +69,12 @@ public final class PaperAdventure {
     }
 
     public static net.minecraft.resources.ResourceLocation asVanilla(final net.kyori.adventure.key.Key key) {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.namespace(), key.value());
+        return new net.minecraft.resources.ResourceLocation(key.namespace(), key.value());
     }
 
     public static net.minecraft.resources.ResourceLocation asVanillaNullable(final net.kyori.adventure.key.Key key) {
         if (key == null) return null;
         return asVanilla(key);
-    }
-
-    private static final java.util.Map<java.util.Locale, com.mojang.serialization.Codec<Component>> LOCALIZED_CODECS = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** Paper: adventure 글의 코덱. 언어가 있으면 부호화할 때 그 언어로 번역한다(읽을 때는 그대로). */
-    public static com.mojang.serialization.Codec<Component> localizedCodec(final java.util.Locale locale) {
-        final com.mojang.serialization.Codec<Component> plain = net.minecraft.network.chat.ComponentSerialization.CODEC
-                .xmap(PaperAdventure::asAdventure, PaperAdventure::asVanilla);
-        if (locale == null) return plain;
-        return LOCALIZED_CODECS.computeIfAbsent(locale, key -> plain.xmap(java.util.function.Function.identity(),
-                component -> net.kyori.adventure.translation.GlobalTranslator.render(component, key)));
-    }
-
-    /** Paper: 전역 번역기에 번역이 하나라도 있는가(번역 원본이 알 수 없다고 하면 있다고 본다). */
-    public static boolean hasAnyTranslations() {
-        for (var translator : net.kyori.adventure.translation.GlobalTranslator.translator().sources()) {
-            if (translator.hasAnyTranslations().toBooleanOrElse(true)) return true;
-        }
-        return false;
     }
 
     /** null 은 빈 글. 글은 JSON 을 거쳐 옮긴다(AdventureBridge). Paper 는 거울 감싸개(AdventureComponent)로 늦게 옮기지만 값은 같다. */
@@ -193,5 +173,19 @@ public final class PaperAdventure {
     public static net.minecraft.sounds.SoundSource asVanillaNullable(final net.kyori.adventure.sound.Sound.Source source) {
         if (source == null) return null;
         return asVanilla(source);
+    }
+
+    /** Paper: 그 언어로 번역한 글의 JSON(언어가 null 이면 미국 영어). */
+    public static String asJsonString(final Component component, final java.util.Locale locale) {
+        return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(translated(component, locale));
+    }
+
+    public static String asJsonString(final net.minecraft.network.chat.Component component, final java.util.Locale locale) {
+        if (component instanceof AdventureComponent wrapped) return asJsonString(wrapped.adventure, locale);
+        return net.minecraft.network.chat.Component.Serializer.toJson(component);
+    }
+
+    private static Component translated(final Component component, final java.util.Locale locale) {
+        return net.kyori.adventure.translation.GlobalTranslator.render(component, locale != null ? locale : java.util.Locale.US);
     }
 }

@@ -38,7 +38,7 @@ class ExtraFlatLayersTest {
     void oldAndNewExtraFlatGiveTheSameBlocks() {
         assertEquals(0, differences(SuperflatWorldSource.DEFAULT_LAYERS, "minecraft:plains"));
         assertEquals(0, differences(layers("minecraft:bedrock", 1, "minecraft:stone", 3, "minecraft:air", 2, "minecraft:glass", 1, "minecraft:snow", 1), "minecraft:snowy_plains"));
-        assertEquals(0, differences(layers("minecraft:bedrock", 1, "minecraft:dirt", 2, "minecraft:grass_block", 1, "minecraft:short_grass", 1), "minecraft:plains"));
+        assertEquals(0, differences(layers("minecraft:bedrock", 1, "minecraft:dirt", 2, "minecraft:grass_block", 1, "minecraft:grass", 1), "minecraft:plains"));
         assertEquals(0, differences(layers("minecraft:bedrock", 1, "minecraft:water", 3, "minecraft:torch", 1), "minecraft:desert"));
     }
 

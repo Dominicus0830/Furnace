@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Bukkit 엔티티 인터페이스·CraftBukkit 엔티티 클래스 생성기(T-141 D).
 
-입력: tools/compat/bukkit-entity-hierarchy-1.21.1.txt (Paper 1.21.1 등록표·인터페이스 계층, 이름만).
+입력: tools/compat/bukkit-entity-hierarchy-1.20.1.txt (Paper 1.20.1 종류 표·인터페이스 계층, 이름만).
 출력(furnace-compat-paper/src/main/java):
   - org/bukkit/entity/**: 손으로 쓴 것이 없는 인터페이스를 표시 인터페이스(메서드 없음)로. 상위 형식은 org.bukkit.entity 안의 것만.
   - org/bukkit/craftbukkit/entity/Craft*.java: 손으로 쓴 것이 없는 종류별 클래스와 그 상위 사슬의 중간 계층(T-264). 상위·직접 인터페이스·abstract/final 은
-    Paper 와 같다(잠금 furnace-compat-paper/src/shimspec/craft-hierarchy-1.21.1.lock). Furnace 에 아직 없는 인터페이스는 빼고 만든다(기준선에 남는다).
+    Paper 와 같다(잠금 furnace-compat-paper/src/shimspec/craft-hierarchy-1.20.1.lock). Furnace 에 아직 없는 인터페이스는 빼고 만든다(기준선에 남는다).
   - org/domi/furnace/compat/paper/CompatEntityKinds.java: 엔티티 종류 이름 → 감싸개 만들기.
 plugin 이 instanceof Villager·Minecart 처럼 형을 가르는 것이 목적이다. 메서드는 필요할 때 손으로 인터페이스에 옮겨 쓴다
 (그때는 머리말 줄을 지워 생성기가 덮어쓰지 않게 한다).
@@ -18,7 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'furnace-compat-paper/src/main/java')
-DATA = os.path.join(ROOT, 'tools/compat/bukkit-entity-hierarchy-1.21.1.txt')
+DATA = os.path.join(ROOT, 'tools/compat/bukkit-entity-hierarchy-1.20.1.txt')
 HEADER = '// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.'
 
 # 손으로 쓴 인터페이스의 메서드 → 그 인터페이스를 조상으로 둔 생성 Craft 클래스에 넣을 구현
@@ -29,10 +29,10 @@ MIXINS = {
     ],
 }
 # 손으로 만든 종류(생성하지 않고 지금 길을 그대로 쓴다)
-SKIP_TYPES = {'PLAYER', 'ITEM', 'ARMOR_STAND', 'PIG', 'UNKNOWN'}
+SKIP_TYPES = {'PLAYER', 'DROPPED_ITEM', 'ARMOR_STAND', 'PIG', 'UNKNOWN'}
 
 
-LOCK = os.path.join(ROOT, 'furnace-compat-paper/src/shimspec/craft-hierarchy-1.21.1.lock')
+LOCK = os.path.join(ROOT, 'furnace-compat-paper/src/shimspec/craft-hierarchy-1.20.1.lock')
 
 
 def read_lock():
@@ -75,13 +75,14 @@ def generated(path):
 
 
 def main():
-    types, sups = [], {}
+    types, sups, keys = [], {}, {}
     for line in open(DATA, encoding='utf-8'):
         if line.startswith('#') or not line.strip():
             continue
         p = line.split()
         if p[0] == 'T':
             types.append((p[1], p[2], p[3]))
+            keys[p[1]] = p[4]
         else:
             sups[p[1]] = p[2:]
 
@@ -106,7 +107,7 @@ def main():
         if fq == 'org.bukkit.entity.Entity':
             continue
         body = (f'{HEADER}\npackage {pkg};\n\n'
-                f'/** Paper 1.21.1 {simple} 의 형(종류 가르기용). 메서드는 아직 없다. */\n'
+                f'/** Paper 1.20.1 {simple} 의 형(종류 가르기용). 메서드는 아직 없다. */\n'
                 f'public interface {simple}{" extends " + ext if ext else ""} {{\n}}\n')
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8') as f:
@@ -210,7 +211,7 @@ def main():
         itfs = [i.replace('/', '.').replace('$', '.') for i in e['itf'] if (available(i) if is_interface(name) else attachable(i))]
         if is_interface(name):
             body = (f'{HEADER}\npackage {pkg};\n\n'
-                    f'/** Paper 1.21.1 {simple} 와 같은 자리의 형(T-264). */\n'
+                    f'/** Paper 1.20.1 {simple} 와 같은 자리의 형(T-264). */\n'
                     f'public interface {simple}{" extends " + ", ".join(itfs) if itfs else ""} {{\n}}\n')
         else:
             mods = ('public ' if e['acc'] & 0x1 else '') + ('abstract ' if e['acc'] & 0x400 else '') + ('final ' if e['acc'] & 0x10 else '')
@@ -220,7 +221,7 @@ def main():
             if tameable(name) and not tameable(e['sup']):
                 extra = ''.join('\n' + '\n'.join(MIXINS[m]) + '\n' for m in MIXINS)
             kind = next((t for t, craft, n in leaves if n == name), None)
-            doc = f'{kind} 의 감싸개(Paper {simple} 이름·상위)' if kind else f'Paper 1.21.1 {simple} 와 같은 자리의 중간 계층(T-264)'
+            doc = f'{kind} 의 감싸개(Paper {simple} 이름·상위)' if kind else f'Paper 1.20.1 {simple} 와 같은 자리의 중간 계층(T-264)'
             ctor_mod = 'public' if not (e['acc'] & 0x400) else 'protected'
             body = (f'{HEADER}\npackage {pkg};\n\n'
                     f'/** {doc}. */\n'
@@ -236,7 +237,7 @@ def main():
     cases, kind_cases = [], []
     for t, craft, name in leaves:
         htype = ctor_type(name)
-        key = 'minecraft:' + t.lower()
+        key = 'minecraft:' + keys[t]   # 1.20.1 의 EntityType 이름은 바닐라 이름과 다르다(PRIMED_TNT = tnt)
         if lock[name]['acc'] & 0x1:
             cases.append(f'            case "{key}" -> h instanceof {htype} x ? new org.bukkit.craftbukkit.entity.{craft}(x) : null;')
             kind_cases.append(f'            case "{key}" -> h instanceof {htype} ? org.bukkit.craftbukkit.entity.{craft}.class : null;')

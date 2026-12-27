@@ -1,6 +1,6 @@
 // 바닐라 AreaEffectCloud: 지속 물약·드래곤의 숨결이 남기는 구름. 대기(waitTime) 뒤 5틱마다 반경 안 생물에게 효과를 주고(대상마다 reapplicationDelay),
-// 반경이 틱·사용마다 줄고 duration 이 끝나면 사라진다. 효과는 바닐라 PotionContents 처럼 기본 물약(potion, 효과 지속 1/4) + 사용자 지정 효과(custom_effects, 그대로)로 가진다.
-// 입자(NBT Particle)는 아무 종류나 가질 수 있고, entity_effect 면 물약 색으로 다시 칠한다. 생물마다 canBeAffected 로 걸 수 있는 효과가 하나도 없으면 건너뛴다.
+// 반경이 틱·사용마다 줄고 duration 이 끝나면 사라진다. 효과는 기본 물약(potion, 효과 지속 1/4)과 더한 효과(effects, 그대로) 둘로 가진다.
+// 색(COLOR 칸)은 두 효과를 섞은 색이고, 정한 색(fixedColor)이 있으면 그 색이다. 입자는 색과 따로 아무 종류나 가질 수 있다.
 package org.domi.furnace.server.entity;
 
 import java.util.ArrayList;
@@ -16,7 +16,6 @@ import org.domi.furnace.server.effect.Potions;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
-import org.domi.furnace.server.net.protocol.play.ParticleNbt;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -27,13 +26,13 @@ public class AreaEffectCloud extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
-    public static final int DATA_RADIUS = EntityDataIds.AreaEffectCloud_DATA_RADIUS, DATA_WAITING = EntityDataIds.AreaEffectCloud_DATA_WAITING, DATA_PARTICLE = EntityDataIds.AreaEffectCloud_DATA_PARTICLE;
+    public static final int DATA_RADIUS = EntityDataIds.AreaEffectCloud_DATA_RADIUS, DATA_COLOR = EntityDataIds.AreaEffectCloud_DATA_COLOR, DATA_WAITING = EntityDataIds.AreaEffectCloud_DATA_WAITING, DATA_PARTICLE = EntityDataIds.AreaEffectCloud_DATA_PARTICLE;
     public static final ParticleOptions DRAGON_BREATH_PARTICLE = ParticleOptions.simple("dragon_breath");
 
-    /** PotionContents: 기본 물약 id(없으면 null) + 사용자 지정 효과 + 사용자 지정 색(없으면 null). */
+    /** 기본 물약 id(없으면 null). */
     private String potion;
     private final List<MobEffectInstance> effects = new ArrayList<>();
-    private Integer customColor;
+    private boolean fixedColor;
     private final Map<Object, Integer> victims = new HashMap<>();
     private int duration = 600, waitTime = 20, reapplicationDelay = 20, durationOnUse;
     private float radiusOnUse, radiusPerTick;
@@ -48,8 +47,9 @@ public class AreaEffectCloud extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(DATA_RADIUS, SetEntityData.SERIALIZER_FLOAT, 3.0F);
+        entityData.define(DATA_COLOR, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_WAITING, SetEntityData.SERIALIZER_BOOLEAN, false);
-        entityData.define(DATA_PARTICLE, SetEntityData.SERIALIZER_PARTICLE, new ParticleOptions.Color(-1));
+        entityData.define(DATA_PARTICLE, SetEntityData.SERIALIZER_PARTICLE, ParticleOptions.simple("entity_effect"));
     }
 
     public float getRadius() { return (Float) entityData.get(DATA_RADIUS); }
@@ -61,20 +61,32 @@ public class AreaEffectCloud extends Entity {
     /** AreaEffectCloud.onSyncedDataUpdated: 반지름 칸이 바뀌면 refreshDimensions. */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_RADIUS) setDimensions(getRadius() * 2.0F, 0.5F, dimEye);
+        if (index == DATA_RADIUS) refreshDimensions();
         super.onSyncedDataUpdated(index);
     }
 
-    /** 사용자 지정 효과만 둔다(바닐라 addEffect: 지속 시간을 줄이지 않는다). */
+    @Override
+    public EntityDimensions getDimensions(int pose) { return EntityDimensions.scalable(getRadius() * 2.0F, 0.5F); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
+    }
+
+    /** 더한 효과만 둔다(지속 시간을 줄이지 않는다). */
     public void setEffects(List<MobEffectInstance> list) { setPotionContents(null, list, null); }
 
-    /** 바닐라 setPotionContents. 입자가 entity_effect 면 그 색을 물약 색(불투명)으로 바꾼다. */
+    /** 기본 물약·더한 효과·정한 색(null 이면 효과를 섞은 색)을 한꺼번에 둔다. */
     public void setPotionContents(String potionId, List<MobEffectInstance> custom, Integer color) {
         potion = potionId;
         effects.clear();
         effects.addAll(custom);
-        customColor = color;
-        updateColor();
+        fixedColor = color != null;
+        if (fixedColor) entityData.set(DATA_COLOR, color);
+        else updateColor();
     }
 
     /** 기본 물약 이름(minecraft:..., 없으면 null). */
@@ -83,44 +95,39 @@ public class AreaEffectCloud extends Entity {
     /** 사용자 지정 효과의 복사본. */
     public List<MobEffectInstance> customEffects() { return new ArrayList<>(effects); }
 
-    /** 사용자 지정 색(없으면 null). */
-    public Integer customColor() { return customColor; }
+    /** 사용자 지정 효과만 바꾼다(바닐라 필드처럼 색은 그대로). */
+    public void customEffects(List<MobEffectInstance> list) {
+        effects.clear();
+        effects.addAll(list);
+    }
 
-    private boolean contentsEmpty() { return potion == null && effects.isEmpty() && customColor == null; }
+    /** 정한 색(없으면 null). */
+    public Integer customColor() { return fixedColor ? (Integer) getColor() : null; }
 
-    /** PotionContents.getAllEffects 의 구름 쪽: 기본 물약 효과는 지속 시간 1/4, 사용자 지정 효과는 그대로. */
+    public int getColor() { return (Integer) entityData.get(DATA_COLOR); }
+
+    /** 거는 효과: 기본 물약 효과는 지속 시간 1/4, 더한 효과는 그대로. */
     List<MobEffectInstance> allEffects() {
         List<MobEffectInstance> list = new ArrayList<>();
         if (potion != null) {
             for (MobEffectInstance mi : Potions.effectsOf(potion)) {
-                list.add(new MobEffectInstance(mi.effect(), mi.effect().isInstantaneous() ? mi.duration() : mi.duration() / 4, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon()));
+                list.add(new MobEffectInstance(mi.effect(), mi.isInfiniteDuration() ? mi.duration() : mi.duration() / 4, mi.amplifier(), mi.ambient(), mi.visible()));
             }
         }
         list.addAll(effects);
         return list;
     }
 
-    /** PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색). 지속 시간과 무관해 1/4 전 효과로 센다. */
-    public int contentsColor() {
-        if (customColor != null) return customColor;
+    /** updateColor: 효과가 없으면 0, 있으면 섞은 색. */
+    private void updateColor() {
         List<MobEffectInstance> all = new ArrayList<>(potion == null ? List.<MobEffectInstance>of() : Potions.effectsOf(potion));
         all.addAll(effects);
-        return all.isEmpty() ? -13083194 : Creeper.effectsColor(all);
-    }
-
-    private void updateColor() {
-        if (entityData.get(DATA_PARTICLE) instanceof ParticleOptions.Color) {
-            int c = contentsEmpty() ? 0 : contentsColor();
-            entityData.set(DATA_PARTICLE, new ParticleOptions.Color(0xFF000000 | c));
-        }
+        entityData.set(DATA_COLOR, potion == null && effects.isEmpty() ? 0 : org.domi.furnace.server.item.PotionItems.color(all));
     }
 
     public ParticleOptions getParticle() { return (ParticleOptions) entityData.get(DATA_PARTICLE); }
 
-    public void setParticle(ParticleOptions particle) {
-        entityData.set(DATA_PARTICLE, particle);
-        updateColor();
-    }
+    public void setParticle(ParticleOptions particle) { entityData.set(DATA_PARTICLE, particle); }
 
     public int durationTicks() { return duration; }
 
@@ -213,12 +220,11 @@ public class AreaEffectCloud extends Entity {
             return;
         }
         List<Object> targets = new ArrayList<>();
-        for (Entity e : level.getEntitiesOfType(LivingEntity.class, boundingBox(), en -> ((LivingEntity) en).isAffectedByPotions())) targets.add(e);
-        level.forEachPlayerIn(boundingBox(), p -> { if (!(p.vitals().health() <= 0.0F)) targets.add(p); });   // 죽어 가는 대상은 건너뜀(isAffectedByPotions)
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, boundingBox(), en -> ((LivingEntity) en).isAffectedByPotions() && !((LivingEntity) en).isDeadOrDying())) targets.add(e);
+        level.forEachPlayerIn(boundingBox(), p -> { if (!p.vitals().isSpectator() && !p.vitals().isDeadOrDying()) targets.add(p); });
         List<Rider> hit = new ArrayList<>();
         for (Object t : targets) {
             if (victims.containsKey(t)) continue;
-            if (t instanceof LivingEntity le && effects.stream().noneMatch(le::canBeAffected)) continue;   // 걸 수 있는 효과가 하나도 없으면(언데드의 재생·독 등)
             double tx = t instanceof Player p ? p.x() : ((Entity) t).x(), tz = t instanceof Player p ? p.z() : ((Entity) t).z();
             double dx = tx - x(), dz = tz - z();
             if (dx * dx + dz * dz > radius * radius) continue;
@@ -231,7 +237,7 @@ public class AreaEffectCloud extends Entity {
                 if (mi.effect().isInstantaneous()) {
                     ThrownPotion.applyInstant(t, mi, 0.5, this, getOwner());   // 즉시 피해는 indirectMagic(구름, 주인)
                 } else if (t instanceof Player p) {
-                    p.vitals().addEffect(new MobEffectInstance(mi), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
+                    p.vitals().addEffect(new MobEffectInstance(mi), this, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
                 } else {
                     ((LivingEntity) t).addEffect(new MobEffectInstance(mi), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD);
                 }
@@ -264,47 +270,15 @@ public class AreaEffectCloud extends Entity {
         tag.putFloat("RadiusOnUse", radiusOnUse);
         tag.putFloat("RadiusPerTick", radiusPerTick);
         tag.putFloat("Radius", getRadius());
-        tag.putCompound("Particle", ParticleNbt.encode(getParticle()));
-        if (!contentsEmpty()) tag.putCompound("potion_contents", savePotionContents());
+        tag.putString("Particle", ParticleArgument.writeToString(getParticle()));
         if (ownerUUID != null) tag.putIntArray("Owner", new int[] {(int) (ownerUUID.getMostSignificantBits() >> 32), (int) ownerUUID.getMostSignificantBits(), (int) (ownerUUID.getLeastSignificantBits() >> 32), (int) ownerUUID.getLeastSignificantBits()});
-    }
-
-    /** 호환 계층(바닐라 필드 {@code potionContents}): 저장 모양 그대로. */
-    public NbtCompound potionContentsTag() { return savePotionContents(); }
-
-    /** 호환 계층(바닐라 필드 대입): 내용만 바꾸고 입자 색은 그대로 둔다(색은 updateColor 의 몫). 모르는 물약은 IllegalArgumentException. */
-    public void potionContentsTag(NbtCompound c) {
-        String id = potionId(c);
-        if (id != null && !Potions.exists(id)) throw new IllegalArgumentException("unknown potion " + id);
-        potion = id;
-        effects.clear();
-        effects.addAll(customEffects(c));
-        customColor = customColor(c);
-    }
-
-    private static String potionId(NbtCompound c) { return c.tags().get("potion") instanceof String s ? (s.indexOf(':') < 0 ? "minecraft:" + s : s) : null; }
-
-    private static Integer customColor(NbtCompound c) { return c.tags().get("custom_color") instanceof Number n ? n.intValue() : null; }
-
-    private static List<MobEffectInstance> customEffects(NbtCompound c) {
-        List<MobEffectInstance> custom = new ArrayList<>();
-        if (c.tags().get("custom_effects") instanceof NbtList l) {
-            for (Object o : l.items()) if (o instanceof NbtCompound ec && MobEffectInstance.load(ec) instanceof MobEffectInstance mi) custom.add(mi);
-        }
-        return custom;
-    }
-
-    /** PotionContents.CODEC 저장 모양: {potion, custom_color, custom_effects}. */
-    private NbtCompound savePotionContents() {
-        NbtCompound c = new NbtCompound();
-        if (potion != null) c.putString("potion", potion);
-        if (customColor != null) c.putInt("custom_color", customColor);
+        if (fixedColor) tag.putInt("Color", getColor());
+        if (potion != null) tag.putString("Potion", potion);
         if (!effects.isEmpty()) {
             NbtList l = new NbtList(NbtIo.TAG_COMPOUND);
             for (MobEffectInstance mi : effects) l.add(mi.save());
-            c.putList("custom_effects", l);
+            tag.putList("Effects", l);
         }
-        return c;
     }
 
     @Override
@@ -317,19 +291,26 @@ public class AreaEffectCloud extends Entity {
         radiusOnUse = tag.getFloat("RadiusOnUse");
         radiusPerTick = tag.getFloat("RadiusPerTick");
         setRadius(tag.getFloat("Radius"));
-        if (tag.tags().get("Particle") instanceof NbtCompound pc) {
-            ParticleOptions p = ParticleArgument.decodeNbt(pc);
-            if (p != null) entityData.set(DATA_PARTICLE, p);
+        if (tag.tags().get("Particle") instanceof String particle) {
+            try {
+                entityData.set(DATA_PARTICLE, ParticleArgument.read(new org.domi.furnace.server.command.brigadier.StringReader(particle)));
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | IllegalArgumentException e) {
+                org.slf4j.LoggerFactory.getLogger(AreaEffectCloud.class).warn("Couldn't load custom particle {}", particle, e);
+            }
         }
-        if (tag.tags().get("potion_contents") instanceof String ps) {
-            // 바닐라 PotionContents.CODEC 의 대체 형식: 물약 id 문자열만.
-            String id = ps.indexOf(':') < 0 ? "minecraft:" + ps : ps;
-            setPotionContents(Potions.exists(id) ? id : null, new ArrayList<>(), null);
-        } else if (tag.tags().get("potion_contents") instanceof NbtCompound pc) {
-            String id = potionId(pc);
-            if (id != null && !Potions.exists(id)) id = null;
-            setPotionContents(id, customEffects(pc), customColor(pc));
+        // 바닐라: 있는 칸만 바꾼다. 정한 색이 먼저라 물약·효과가 색을 덮지 않는다
+        Integer color = tag.containsNumber("Color") ? (Integer) tag.getInt("Color") : customColor();
+        String id = potion;
+        if (tag.tags().get("Potion") instanceof String s) {
+            id = org.domi.furnace.server.item.PotionItems.potion(s);
+            if (id.equals(org.domi.furnace.server.item.PotionItems.EMPTY)) id = null;
         }
+        List<MobEffectInstance> custom = customEffects();
+        if (tag.tags().get("Effects") instanceof NbtList l) {
+            custom.clear();
+            for (Object o : l.items()) if (o instanceof NbtCompound ec && MobEffectInstance.load(ec) instanceof MobEffectInstance mi) custom.add(mi);
+        }
+        setPotionContents(id, custom, color);
         if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
             ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
             owner = level.getTargetableByUuid(ownerUUID);

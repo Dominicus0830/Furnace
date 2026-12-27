@@ -100,7 +100,7 @@ class PlaceCommandTest {
     @Test
     void templateNbtCellSpillsOldContainerLikePaper() throws Exception {
         Path pack = tmp.resolve("clrpack");
-        Path file = pack.resolve("data/clr/structure/cell.nbt");
+        Path file = pack.resolve("data/clr/structures/cell.nbt");
         java.nio.file.Files.createDirectories(file.getParent());
         var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var size = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT);
@@ -120,14 +120,14 @@ class PlaceCommandTest {
         b.putCompound("nbt", new org.domi.furnace.server.net.io.nbt.NbtCompound());
         blocks.add(b);
         root.putList("blocks", blocks);
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         try (var out = java.nio.file.Files.newOutputStream(file)) {
             org.domi.furnace.server.net.io.nbt.NbtIo.writeGzip(out, root, "");
         }
         org.domi.furnace.server.world.gen.structure.template.TemplateManager.installDataPacks(
                 new org.domi.furnace.server.data.ResourceManager(List.of(new org.domi.furnace.server.data.PackResources.PathPack("clrpack", pack)), List.of()));
         try {
-            run("setblock 70 220 70 chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:3}]}");
+            run("setblock 70 220 70 chest{Items:[{Slot:0b,id:\"minecraft:diamond\",Count:3b}]}");
             assertEquals(List.of("Loaded template \"clr:cell\" at 70, 220, 70"), run("place template clr:cell 70 220 70"));
             assertTrue(B.is(at(70, 220, 70), "minecraft:gold_block"));
             assertEquals(List.of("Test passed, count: 1"), run("execute if entity @e[type=item]"), "Paper 처럼 옛 상자 내용물이 쏟아진다");
@@ -140,7 +140,7 @@ class PlaceCommandTest {
     @Test
     void templateFromDataPackIsPlaced() throws Exception {
         Path pack = tmp.resolve("q7pack");
-        Path file = pack.resolve("data/q7/structure/gold.nbt");
+        Path file = pack.resolve("data/q7/structures/gold.nbt");
         java.nio.file.Files.createDirectories(file.getParent());
         var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var size = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT);
@@ -159,7 +159,7 @@ class PlaceCommandTest {
         b.putInt("state", 0);
         blocks.add(b);
         root.putList("blocks", blocks);
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         try (var out = java.nio.file.Files.newOutputStream(file)) {
             org.domi.furnace.server.net.io.nbt.NbtIo.writeGzip(out, root, "");
         }

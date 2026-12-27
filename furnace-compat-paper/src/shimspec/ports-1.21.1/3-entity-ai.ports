@@ -1,5 +1,0 @@
-#furnace-ports 1 1.21.1 area=3
-# 이식 줄 — 영역 3(entity-ai): 몹에 딸린 객체(받는 쪽 kind=child, 몹이 접근자로 돌려준 것만). 형식: src/shimspec/ports-<판>/README.md
-# 2026-12-16: 제어·길찾기 줄(MoveControl·LookControl·PathNavigation 의 kind=child 8줄)은 지웠다 — 몹이 돌려주는 것은 서버 제어·길찾기에 묶인 손 하위 클래스
-#   (NmsLinkedControls·NmsLinkedNavigation)가 덮어 서버로 가고, 플러그인이 new 로 만든 것은 Paper 몸통 복사가 제 필드로 돈다(필드는 => bound,
-#   설계 docs/compat/bound-mob-ai-views-2026-12-16.md). kind=child 로 이으면 new 로 만든 것이 거절돼 바닐라와 달랐다.

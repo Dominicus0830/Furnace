@@ -48,7 +48,7 @@ class EntityDataBridgeTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("ed.jar"), "name: Ed\nversion: '1'\nmain: ed.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("ed.jar"), "name: Ed\nversion: '1'\nmain: ed.P\napi-version: '1.20'\n",
                 Map.of("ed.P", "package ed; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -84,10 +84,8 @@ class EntityDataBridgeTest {
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.empty())));
         e.add(new Entry(i++, Value.of(EntityDataType.POSE, Pose.SLEEPING)));
         e.add(new Entry(i++, Value.of(EntityDataType.SNIFFER_STATE, "feeling_happy")));
-        e.add(new Entry(i++, Value.of(EntityDataType.ARMADILLO_STATE, "unrolling")));
         e.add(new Entry(i++, Value.of(EntityDataType.CAT_VARIANT, "minecraft:all_black")));
         e.add(new Entry(i++, Value.of(EntityDataType.FROG_VARIANT, "minecraft:cold")));
-        e.add(new Entry(i++, Value.of(EntityDataType.WOLF_VARIANT, "minecraft:woods")));
         e.add(new Entry(i++, Value.of(EntityDataType.PAINTING_VARIANT, "minecraft:kebab")));
         e.add(new Entry(i++, Value.of(EntityDataType.VILLAGER_DATA, new org.domi.furnace.api.entity.data.VillagerData("minecraft:snow", "minecraft:fletcher", 3))));
         e.add(new Entry(i++, Value.of(EntityDataType.VECTOR3, new org.domi.furnace.api.math.Vector3f(0.5f, -1.25f, 3f))));
@@ -96,12 +94,6 @@ class EntityDataBridgeTest {
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_GLOBAL_POS, Optional.<org.domi.furnace.api.world.GlobalPos>empty())));
         e.add(new Entry(i++, Value.of(EntityDataType.PARTICLE, org.domi.furnace.api.particle.Particle.of("minecraft:flame"))));
         e.add(new Entry(i++, Value.of(EntityDataType.PARTICLE, org.domi.furnace.api.particle.Particle.dust(0x3366FF, 1.5f))));
-        e.add(new Entry(i++, Value.of(EntityDataType.PARTICLES, List.of(org.domi.furnace.api.particle.Particle.entityEffect(0xFF22AA44),
-                org.domi.furnace.api.particle.Particle.block("minecraft:falling_dust", block("minecraft:sand")),
-                org.domi.furnace.api.particle.Particle.dustTransition(0xFF0000, 0x00FF00, 9f),
-                org.domi.furnace.api.particle.Particle.item(new ItemStack("minecraft:apple", 1)),
-                new org.domi.furnace.api.particle.Particle.SculkCharge(0.5f), new org.domi.furnace.api.particle.Particle.Shriek(7)))));
-        e.add(new Entry(i++, Value.of(EntityDataType.PARTICLES, List.<org.domi.furnace.api.particle.Particle>of())));
         return e;
     }
 
@@ -126,15 +118,13 @@ class EntityDataBridgeTest {
     @Test
     void unbridgedTypesAreRefusedWholeNotDropped() throws Exception {
         try (FurnaceTestServer server = start()) {
-            // 서버가 읽은 값 중 shim 이 아직 못 바꾸는 값(진동 입자 — 위치 원천 shim 이 없다)이 섞이면 패킷 전체를 되돌리지 않는다(일부 칸만 보이면 Paper 와 다르다)
+            // 서버가 읽은 값 중 shim 이 아직 못 바꾸는 값(진동 입자 — 위치 원천의 몸통은 전체 껍데기에만 있다)이 섞이면 패킷 전체를 되돌리지 않는다(일부 칸만 보이면 Paper 와 다르다)
             var vib = org.domi.furnace.api.particle.Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20);
             var p = new ClientboundSetEntityDataPacket(5, List.of(new Entry(0, Value.of(EntityDataType.BYTE, (byte) 0)),
                     new Entry(10, Value.of(EntityDataType.PARTICLE, vib))));
             assertThrows(UnsupportedNmsCall.class, () -> PacketDelivery.fromFurnace(p));
             // 리스너 다리는 예외를 만들기 전에 미리 알아본다(검토 R2) — 다 되는 패킷은 null
             assertEquals("particle(vibration)", PacketDelivery.quickRefusal(p));
-            assertEquals("particles(vibration)", PacketDelivery.quickRefusal(new ClientboundSetEntityDataPacket(5,
-                    List.of(new Entry(10, Value.of(EntityDataType.PARTICLES, List.of(org.domi.furnace.api.particle.Particle.of("minecraft:flame"), vib)))))));
             assertEquals(null, PacketDelivery.quickRefusal(new ClientboundSetEntityDataPacket(5, everyBridgedType())));
         }
     }
@@ -151,7 +141,11 @@ class EntityDataBridgeTest {
             bad.add(new SynchedEntityData.DataValue(10, EntityDataSerializers.PARTICLE, new net.minecraft.core.particles.ParticleOptions() {
                 @Override
                 public net.minecraft.core.particles.ParticleType<?> getType() { return net.minecraft.core.particles.ParticleTypes.VIBRATION; }
-            }));   // 진동 입자 — 위치 원천 shim 이 없어 아직 못 바꾼다
+                @Override
+                public void writeToNetwork(net.minecraft.network.FriendlyByteBuf buf) {}
+                @Override
+                public String writeToString() { return "minecraft:vibration"; }
+            }));   // 진동 종류를 흉내 낸 플러그인 클래스 — 바꿀 수 없다
             var good = new ArrayList<SynchedEntityData.DataValue<?>>();
             good.add(new SynchedEntityData.DataValue<>(0, EntityDataSerializers.BYTE, (byte) 0x40));
             tp.clearReceived();
@@ -209,6 +203,6 @@ class EntityDataBridgeTest {
             assertTrue(EntityDataBridge.serializer(f.getName().toLowerCase(java.util.Locale.ROOT)) == f.get(null), f.getName());
             n++;
         }
-        assertTrue(n >= 29, "expected the vanilla serializer constants, got " + n);
+        assertTrue(n >= 28, "expected the vanilla serializer constants, got " + n);
     }
 }

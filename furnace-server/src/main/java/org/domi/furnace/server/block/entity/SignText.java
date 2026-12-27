@@ -78,15 +78,23 @@ public final class SignText {
         return true;
     }
 
-    private boolean filteredSame() {
-        for (int i = 0; i < LINES; i++) if (!filtered[i].equals(messages[i])) return false;
-        return true;
+    /** getOnlyFilteredMessages: 원문과 다른 줄만 담고 같은 줄은 빈 글로 둔다. 다른 줄이 없으면 null. */
+    private Text[] onlyFiltered() {
+        Text[] only = empty();
+        boolean any = false;
+        for (int i = 0; i < LINES; i++) {
+            if (filtered[i].equals(messages[i])) continue;
+            only[i] = filtered[i];
+            any = true;
+        }
+        return any ? only : null;
     }
 
     public NbtCompound save() {
         NbtCompound t = new NbtCompound();
         t.putList("messages", lines(messages));
-        if (!filteredSame()) t.putList("filtered_messages", lines(filtered));
+        Text[] only = onlyFiltered();
+        if (only != null) t.putList("filtered_messages", lines(only));
         t.putString("color", color);
         t.putBoolean("has_glowing_text", glowing);
         return t;
@@ -104,6 +112,7 @@ public final class SignText {
         if (m == null) return null;
         Text[] f = parseLines(t.tags().get("filtered_messages"));   // lenientOptional: 틀리면 없는 것으로
         if (f == null) f = Arrays.copyOf(m, LINES);
+        else for (int i = 0; i < LINES; i++) if (f[i].equals(Text.empty())) f[i] = m[i];   // 빈 걸러진 줄은 원문으로
         String color = "black";   // fieldOf("color").orElse(BLACK): 없거나 틀리면 검정
         if (t.tags().get("color") instanceof String c && Arrays.asList(COLORS).contains(c)) color = c;
         boolean glow = t.tags().get("has_glowing_text") instanceof Number n && n.byteValue() != 0;

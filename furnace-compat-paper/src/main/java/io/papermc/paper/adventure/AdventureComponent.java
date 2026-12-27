@@ -7,7 +7,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -43,7 +43,7 @@ public final class AdventureComponent implements net.minecraft.network.chat.Comp
     @Override
     public ComponentContents getContents() {
         if (this.adventure instanceof TextComponent) {
-            return PlainTextContents.create(((TextComponent) this.adventure).content());
+            return new LiteralContents(((TextComponent) this.adventure).content());
         }
         return this.deepConverted().getContents();
     }
@@ -85,5 +85,13 @@ public final class AdventureComponent implements net.minecraft.network.chat.Comp
     @Override
     public boolean equals(final Object obj) {
         return this.deepConverted().equals(obj);
+    }
+
+    /** Paper: 감싼 어드벤처 글을 옮기지 않고 그대로 JSON 으로 쓰는 직렬기. */
+    public static class Serializer implements com.google.gson.JsonSerializer<AdventureComponent> {
+        @Override
+        public com.google.gson.JsonElement serialize(final AdventureComponent src, final java.lang.reflect.Type type, final com.google.gson.JsonSerializationContext context) {
+            return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serializer().toJsonTree(src.adventure, net.kyori.adventure.text.Component.class);
+        }
     }
 }

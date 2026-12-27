@@ -49,7 +49,7 @@ class InventoryResultEventsTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -156,9 +156,9 @@ class InventoryResultEventsTest {
         });
     }
 
-    /** Server.craftItemResult(…, Player): Paper 처럼 PrepareItemCraftEvent 를 부르고(레시피가 없어도) 처리기가 둔 결과를 쓴다. */
+    /** Server.craftItem(…, Player): Paper 처럼 PrepareItemCraftEvent 를 부르고(레시피가 없어도) 처리기가 둔 결과를 쓴다. */
     @Test
-    void craftItemResultWithPlayerFiresPrepareItemCraftEvent() throws Exception {
+    void craftItemWithPlayerFiresPrepareItemCraftEvent() throws Exception {
         withServer((server, p) -> {
             List<String> log = new CopyOnWriteArrayList<>();
             RecorderPlugin.ACTIONS.put("PrepareItemCraftEvent", e -> {
@@ -172,21 +172,19 @@ class InventoryResultEventsTest {
             var matrix = new org.bukkit.inventory.ItemStack[9];
             matrix[0] = new org.bukkit.inventory.ItemStack(Material.DIRT, 2);
             matrix[2] = new org.bukkit.inventory.ItemStack(Material.STICK);
-            var result = org.bukkit.Bukkit.craftItemResult(matrix, world, (org.bukkit.entity.Player) player);
+            matrix[4] = new org.bukkit.inventory.ItemStack(Material.WATER_BUCKET);
+            var result = org.bukkit.Bukkit.craftItem(matrix, world, (org.bukkit.entity.Player) player);
             assertEquals(1, log.size());
             assertTrue(log.get(0).startsWith("null,false,WORKBENCH,9,DIRT,"), log.get(0));
-            assertEquals(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3), result.getResult());
-            assertEquals(9, result.getResultingMatrix().length);
-            // 맞는 레시피가 없으면 바닐라 getRemainingItemsFor 가 입력 칸 자신을 돌려줘서(같은 스택 객체) 1개짜리 칸만 비고 2개 칸은 그대로다 — Paper 바이트코드 그대로
-            assertEquals(2, result.getResultingMatrix()[0].getAmount());
-            assertTrue(result.getResultingMatrix()[2].getType().isAir());
-            assertTrue(result.getResultingMatrix()[5].getType().isAir(), "빈 칸은 null 이 아니라 공기");
-            assertEquals(2, matrix[0].getAmount(), "입력 배열은 건드리지 않는다");
+            assertEquals(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3), result);
+            // Paper 1.20.1: 넘긴 배열에는 남는 아이템만 적는다 — 나머지 칸은 개수·레시피와 상관없이 null
+            assertNull(matrix[0]);
+            assertNull(matrix[2]);
+            assertEquals(new org.bukkit.inventory.ItemStack(Material.BUCKET), matrix[4]);
+            assertNull(matrix[5]);
 
             RecorderPlugin.ACTIONS.put("PrepareItemCraftEvent", e -> { });
-            var none = org.bukkit.Bukkit.craftItemResult(matrix, world, (org.bukkit.entity.Player) player);
-            assertTrue(none.getResult().getType().isAir());
-            assertEquals(2, none.getResultingMatrix()[0].getAmount());
+            assertTrue(org.bukkit.Bukkit.craftItem(matrix, world, (org.bukkit.entity.Player) player).getType().isAir());
         });
     }
 
@@ -196,12 +194,12 @@ class InventoryResultEventsTest {
             List<String> log = new CopyOnWriteArrayList<>();
             RecorderPlugin.ACTIONS.put("PrepareAnvilEvent", e -> {
                 var a = (org.bukkit.event.inventory.PrepareAnvilEvent) e;
-                var v = a.getView();
-                log.add(a.getResult().getType() + "," + v.getRenameText() + "," + v.getRepairCost() + "," + v.getMaximumRepairCost() + ","
-                        + a.getInventory().getFirstItem().getType() + "," + (v.getTopInventory() == a.getInventory()));
+                var inv = a.getInventory();
+                log.add(a.getResult().getType() + "," + inv.getRenameText() + "," + inv.getRepairCost() + "," + inv.getMaximumRepairCost() + ","
+                        + inv.getFirstItem().getType() + "," + (a.getView().getTopInventory() == inv));
                 a.setResult(null);
-                v.setRepairCost(7);
-                v.setMaximumRepairCost(99);
+                inv.setRepairCost(7);
+                inv.setMaximumRepairCost(99);
             });
             var snap = window("minecraft:anvil", 3, Map.of(0, item("minecraft:iron_sword", 1), 2, item("minecraft:iron_sword", 1)));
             var f = new org.domi.furnace.api.event.inventory.PrepareAnvilEvent(p, snap, item("minecraft:iron_sword", 1), 3, 40, "Blade");
@@ -242,15 +240,14 @@ class InventoryResultEventsTest {
                 var pe = (org.bukkit.event.enchantment.PrepareItemEnchantEvent) e;
                 var o = pe.getOffers();
                 log.add(o[0].getEnchantment().getKey() + ":" + o[0].getEnchantmentLevel() + ":" + o[0].getCost() + "," + o[1] + "," + o[2] + ","
-                        + pe.getEnchantmentBonus() + "," + Arrays.toString(pe.getExpLevelCostsOffered()) + "," + (pe.getView().getOffers() == o) + ","
-                        + pe.getEnchantBlock().getX() + "," + pe.getItem().getType());
-                o[2] = new EnchantmentOffer(Enchantment.UNBREAKING, 2, 9);
+                        + pe.getEnchantmentBonus() + "," + Arrays.toString(pe.getExpLevelCostsOffered()) + "," + pe.getEnchantBlock().getX() + "," + pe.getItem().getType());
+                o[2] = new EnchantmentOffer(Enchantment.DURABILITY, 2, 9);
             });
             var offers = new ArrayList<>(Arrays.asList(new org.domi.furnace.api.inventory.EnchantmentOffer("minecraft:sharpness", 1, 5),
                     new org.domi.furnace.api.inventory.EnchantmentOffer(null, 0, 8), null));
             var prep = new org.domi.furnace.api.event.inventory.PrepareItemEnchantEvent(p, snap, bp, item("minecraft:diamond_sword", 1), 15, offers);
             server.api().events().call(prep);
-            assertEquals(List.of("minecraft:sharpness:1:5,null,null,15,[5, 0, 0],true,3,DIAMOND_SWORD"), log);
+            assertEquals(List.of("minecraft:sharpness:1:5,null,null,15,[5, 0, 0],3,DIAMOND_SWORD"), log);
             assertEquals(new org.domi.furnace.api.inventory.EnchantmentOffer("minecraft:sharpness", 1, 5), prep.offers().get(0));
             assertEquals(new org.domi.furnace.api.inventory.EnchantmentOffer(null, 0, 8), prep.offers().get(1), "Bukkit 이 null 로 본 단서 없는 제안은 바꾸지 않는다");
             assertEquals(new org.domi.furnace.api.inventory.EnchantmentOffer("minecraft:unbreaking", 2, 9), prep.offers().get(2));
@@ -265,7 +262,7 @@ class InventoryResultEventsTest {
                 } catch (IllegalArgumentException ex) {
                     log.add(ex.getMessage());
                 }
-                ee.getEnchantsToAdd().put(Enchantment.UNBREAKING, 3);
+                ee.getEnchantsToAdd().put(Enchantment.DURABILITY, 3);
                 ee.setExpLevelCost(2);
             });
             Map<String, Integer> map = new LinkedHashMap<>();
@@ -273,7 +270,7 @@ class InventoryResultEventsTest {
             map.put("custom:zap", 2);
             var ench = new org.domi.furnace.api.event.inventory.EnchantItemEvent(p, snap, bp, item("minecraft:diamond_sword", 1), 0, 1, map, "minecraft:sharpness", 1);
             server.api().events().call(ench);
-            assertEquals(List.of("minecraft:sharpness:1,{Enchantment[minecraft:sharpness]=1},0,1,Dana", "The cost must be greater than 0!"), log);
+            assertEquals(List.of("minecraft:sharpness:1,{Enchantment[minecraft:sharpness, DAMAGE_ALL]=1},0,1,Dana", "The cost must be greater than 0!"), log);
             assertEquals(Map.of("minecraft:sharpness", 1, "custom:zap", 2, "minecraft:unbreaking", 3), ench.enchants(), "Bukkit 이 모르는 마법 부여는 남는다");
             assertEquals(2, ench.expLevelCost());
         });

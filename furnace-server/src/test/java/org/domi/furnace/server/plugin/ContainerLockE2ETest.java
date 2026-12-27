@@ -29,6 +29,7 @@ import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.ConnectionHandler;
 import org.domi.furnace.server.net.ServerLoginContextAccess;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.protocol.play.OpenScreen;
 import org.domi.furnace.server.net.protocol.play.SoundPacket;
@@ -110,11 +111,8 @@ class ContainerLockE2ETest {
         var login = ServerLoginContextAccess.offline("t").core(core);
         handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         long deadline = System.nanoTime() + 20_000_000_000L;
         while (!(boolean) field("spawnChunksDelivered")) {
             ch.runPendingTasks();
@@ -122,7 +120,7 @@ class ContainerLockE2ETest {
             assertTrue(System.nanoTime() < deadline, "스폰 청크 전달이 끝나지 않음");
             Thread.sleep(20);
         }
-        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 1)));
         ch.runPendingTasks();
         p = (Player) field("player");
         assertNotNull(p);
@@ -160,7 +158,7 @@ class ContainerLockE2ETest {
     }
 
     private void useItemOn(Pos pos, int seq) {
-        ch.writeInbound(frame(0x38, b -> {
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             Types.writeBlockPos(b, pos.x(), pos.y(), pos.z());
             Types.writeVarInt(b, 1);
@@ -185,7 +183,7 @@ class ContainerLockE2ETest {
 
     private void hold(String name) {
         var stack = org.domi.furnace.server.block.B.stack("minecraft:stick", 1);
-        if (name != null) stack = ItemTools.with(stack, "minecraft:custom_name", name);
+        if (name != null) stack = ItemTools.withCustomName(stack, name);
         p.inventory().set(36 + p.inventory().selected(), stack);
     }
 
@@ -311,15 +309,16 @@ class ContainerLockE2ETest {
         int cid = p.containerMenu().containerId;
         int contentId = org.domi.furnace.server.net.protocol.play.ContainerSetContent.ID;
         out.clear();
-        ch.writeInbound(frame(0x0E, b -> {   // container_click: 0번 칸 PICKUP, 바뀐 칸 없음, 든 것 없음
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {   // container_click: 0번 칸 PICKUP, 바뀐 칸 없음, 든 것 없음
             Types.writeVarInt(b, cid); Types.writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
-            Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
+            Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, org.domi.furnace.server.entity.ItemStack.EMPTY);
         }));
         settle();
         assertEquals(5, (int) at(r -> be.items[0].count()), "관전자는 꺼내지 못한다");
         assertTrue(p.containerMenu().getCarried().isEmpty(), "커서에 들린 것이 없다");
         assertTrue(sent(contentId), "sendAllDataToRemote 로 전체 내용 재전송");
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
         settle();
         assertEquals(0, be.openCount, "닫아도 여는 수가 음수로 가지 않는다");
     }
@@ -360,7 +359,7 @@ class ContainerLockE2ETest {
         if (count(OpenScreen.ID) == 0) return "none";
         var menu = p.containerMenu();
         int cid = menu.containerId;
-        ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
         settle();
         return menu.getClass().getSimpleName();
     }
@@ -390,7 +389,6 @@ class ContainerLockE2ETest {
         expect.put("dispenser", "DispenserMenu");
         expect.put("dropper", "DispenserMenu");
         expect.put("brewing_stand", "BrewingStandMenu");
-        expect.put("crafter", "CrafterMenu");
         expect.put("shulker_box", "ShulkerBoxMenu");
         expect.put("trapped_chest", "ChestMenu");
         expect.put("chest", "ChestMenu");
@@ -539,10 +537,10 @@ class ContainerLockE2ETest {
         assertEquals(4, Types.readVarInt(bb), "blocks");
     }
 
-    /** 다른 용기 종류(화로·깔때기·셜커 상자·제작기)도 막힌다. */
+    /** 다른 용기 종류(화로·깔때기·셜커 상자·발사기)도 막힌다. */
     @Test
     void otherContainersBlocked() throws Exception {
-        for (String block : new String[] {"minecraft:furnace", "minecraft:hopper", "minecraft:shulker_box", "minecraft:dispenser", "minecraft:brewing_stand", "minecraft:crafter"}) {
+        for (String block : new String[] {"minecraft:furnace", "minecraft:hopper", "minecraft:shulker_box", "minecraft:dispenser", "minecraft:brewing_stand"}) {
             at(r -> {
                 r.level().setBlock(spot, B.defaultState("minecraft:air"), 3);
                 r.level().setBlock(spot, B.defaultState(block), 3);
@@ -569,17 +567,17 @@ class ContainerLockE2ETest {
         int fails = 0;
         for (int i = 0; i < 10; i++) {
             p.inventory().setSelected(0);
-            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""));
+            p.inventory().set(36, ItemTools.withCustomName(B.stack("minecraft:stick", 1), "\"key\""));
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
-                ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+                ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
                 settle();
             }
             out.clear();
             int seq = 10 + i;
             useItemOn(spot, seq);
-            ch.writeInbound(frame(0x2F, b -> b.writeShort(1)));   // 바로 다음 칸
+            ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));   // 바로 다음 칸
             settle();
             if (count(OpenScreen.ID) != 1) fails++;
         }
@@ -633,7 +631,7 @@ class ContainerLockE2ETest {
         var e = seen.get(0);
         assertEquals(new org.domi.furnace.api.world.BlockPos(spot.x(), spot.y(), spot.z()), e.pos());
         assertEquals("key", e.lock());
-        assertTrue(e.heldItem().components().get("minecraft:custom_name").contains("wrong"), "누를 때 든 것");
+        assertTrue(e.heldItem().tag().snbt().contains("wrong"), "누를 때 든 것");
         assertFalse(e.isUsingCustomKeyItem());
     }
 
@@ -681,7 +679,7 @@ class ContainerLockE2ETest {
     @Test
     void lockCheckCustomKeyItem() throws Exception {
         lockedBarrel("key");
-        var key = ApiConvert.item(ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""), core.world().itemRegistry());
+        var key = ApiConvert.item(ItemTools.withCustomName(B.stack("minecraft:stick", 1), "\"key\""), core.world().itemRegistry());
         boolean[] defaultMessage = {false};
         on(org.domi.furnace.api.event.block.BlockLockCheckEvent.class, e -> {
             defaultMessage[0] = e.lockedMessage() != null && "container.isLocked".equals(e.lockedMessage().translationKey())
@@ -828,20 +826,20 @@ class ContainerLockE2ETest {
     void review398HeldItemIsHandAtClick() throws Exception {
         lockedBarrel("key");
         List<String> held = new java.util.concurrent.CopyOnWriteArrayList<>();
-        on(LCE, e -> held.add(String.valueOf(e.heldItem().components().get("minecraft:custom_name"))));
+        on(LCE, e -> held.add(e.heldItem().tag().snbt()));
         int fails = 0;
         for (int i = 0; i < 5; i++) {
             p.inventory().setSelected(0);
-            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""));
+            p.inventory().set(36, ItemTools.withCustomName(B.stack("minecraft:stick", 1), "\"key\""));
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
-                ch.writeInbound(frame(0x0F, b -> Types.writeVarInt(b, cid)));
+                ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, cid)));
                 settle();
             }
             out.clear();
             useItemOn(spot, 20 + i);
-            ch.writeInbound(frame(0x2F, b -> b.writeShort(1)));   // 바로 다음 칸(빈 손)
+            ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));   // 바로 다음 칸(빈 손)
             settle();
             if (count(OpenScreen.ID) != 1) fails++;
         }
@@ -856,7 +854,7 @@ class ContainerLockE2ETest {
         assertTrue(ContainerBlockEntity.unlocksWith("", null));
         var plain = org.domi.furnace.server.block.B.stack("minecraft:stick", 1);
         assertFalse(ContainerBlockEntity.unlocksWith("key", plain), "이름 없는 아이템");
-        assertTrue(ContainerBlockEntity.unlocksWith("key", ItemTools.with(plain, "minecraft:custom_name", "{\"text\":\"key\",\"color\":\"red\"}")), "글자만 본다");
-        assertFalse(ContainerBlockEntity.unlocksWith("key", ItemTools.with(plain, "minecraft:custom_name", "\"Key\"")), "대소문자는 다르다");
+        assertTrue(ContainerBlockEntity.unlocksWith("key", ItemTools.withCustomName(plain, "{\"text\":\"key\",\"color\":\"red\"}")), "글자만 본다");
+        assertFalse(ContainerBlockEntity.unlocksWith("key", ItemTools.withCustomName(plain, "\"Key\"")), "대소문자는 다르다");
     }
 }

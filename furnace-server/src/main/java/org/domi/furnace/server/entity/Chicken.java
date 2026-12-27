@@ -5,7 +5,7 @@ import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.item.ItemTags;
+import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Chicken")
@@ -13,7 +13,10 @@ public class Chicken extends Animal {
     private boolean chickenJockey;
     private int eggTime = random.nextInt(6000) + 6000;
 
-    public Chicken(ChunkLevel level, int id) { super(EntityType.CHICKEN, level, id); }
+    public Chicken(ChunkLevel level, int id) {
+        super(EntityType.CHICKEN, level, id);
+        setPathfindingMalus(PathType.WATER, 0.0F);
+    }
 
     @Override
     protected void createAttributes(AttributeMap map) {
@@ -26,7 +29,7 @@ public class Chicken extends Animal {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new PanicGoal(this, 1.4));
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.0, s -> ItemTags.is(s, "minecraft:chicken_food"), false));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.0, s -> MobItems.is(s, "minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:pumpkin_seeds", "minecraft:beetroot_seeds", "minecraft:torchflower_seeds", "minecraft:pitcher_pod"), false));
         goalSelector.addGoal(4, new FollowParentGoal(this, 1.1));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, 6.0F));
@@ -74,15 +77,17 @@ public class Chicken extends Animal {
     @Override
     public boolean removeWhenFarAway(double distSqr) { return chickenJockey; }
 
-    /** Chicken.positionRider: 승객의 몸 방향을 내 몸 방향으로. */
+    /** Chicken.positionRider: 몸 가운데 높이에서 0.1 뒤, 승객의 몸을 내 몸 방향으로. */
     @Override
     protected void placeRider(Rider r) {
-        super.placeRider(r);
+        float sin = org.domi.furnace.server.entity.ai.control.Mth.sin(yBodyRot * (float) (Math.PI / 180.0));
+        float cos = org.domi.furnace.server.entity.ai.control.Mth.cos(yBodyRot * (float) (Math.PI / 180.0));
+        r.setRidingPos(x() + 0.1F * sin, getY(0.5) + r.getMyRidingOffset() + 0.0, z() - 0.1F * cos);
         if (r instanceof LivingEntity le) le.yBodyRot = yBodyRot;
     }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:chicken_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:pumpkin_seeds", "minecraft:beetroot_seeds", "minecraft:torchflower_seeds", "minecraft:pitcher_pod"); }
 
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Chicken(level, level.nextEntityId()); }
@@ -113,4 +118,8 @@ public class Chicken extends Animal {
     /** Chicken.playStepSound: chicken.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.chicken.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? d.height() * 0.85F : d.height() * 0.92F; }
 }

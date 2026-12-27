@@ -1,6 +1,6 @@
 // 팩 저장소(바닐라 PackRepository + ServerPacksSource + FolderRepositorySource).
 //  - vanilla: 첫 실행 때 풀어 둔 바닐라 데이터(내장 메타데이터: 설명 dataPack.vanilla.description, 형식 48, 기능 vanilla), 아래쪽.
-//  - 기능 팩: 바닐라 데이터의 data/minecraft/datapacks/<이름>(bundle·trade_rebalance), id = 이름, 위쪽, 새로 보여도 자동으로 켜지지 않음.
+//  - 기능 팩: 바닐라 데이터의 data/minecraft/datapacks/<이름>(1.20.1 은 bundle 하나), id = 이름, 위쪽, 새로 보여도 자동으로 켜지지 않음.
 //  - 월드 팩: <월드>/datapacks/ 의 폴더(pack.mcmeta 있음)·.zip, id = "file/<파일 이름>", 위쪽.
 //  - 플러그인 팩(Furnace): 플러그인이 데이터 팩 찾기 훅으로 알린 jar 안 폴더, id = "plugin/<namespace>/<id>", 위쪽, 월드 팩처럼 자동으로 켜짐.
 package org.domi.furnace.server.data;
@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.zip.ZipFile;
 import org.domi.furnace.api.text.Text;
 import org.slf4j.Logger;
@@ -29,7 +30,7 @@ public final class PackRepository {
 
     private static final Logger log = LoggerFactory.getLogger("Furnace");
 
-    /** 1.21.1 데이터 팩 형식(version.json pack_version.data). */
+    /** 이 판의 데이터 팩 형식(version.json pack_version.data). */
     public static final int DATA_PACK_FORMAT = GameVersion.PACK_FORMAT_DATA;
     public static final String VANILLA = "vanilla";
 
@@ -123,8 +124,6 @@ public final class PackRepository {
 
     private Map<String, Pack> discover() {
         Map<String, Pack> out = new TreeMap<>();
-        Pack paper = paperPack();
-        if (paper != null) out.put(paper.id(), paper);
         if (vanillaRoot != null) {
             Pack v = vanillaPack();
             if (v != null) out.put(v.id(), v);
@@ -142,63 +141,40 @@ public final class PackRepository {
         var plugins = pluginPacks;
         if (plugins != null) {
             for (JarPack jp : plugins.get()) {
-                Pack pack = create(jp.id(), jp.title(), Pack.Source.PLUGIN, overlays -> openZip(jp.id(), jp.jar(), jp.prefix(), overlays));
+                Pack pack = create(jp.id(), jp.title(), Pack.Source.PLUGIN, () -> openZip(jp.id(), jp.jar(), jp.prefix()));
                 if (pack != null && out.putIfAbsent(jp.id(), pack) != null) log.warn("Duplicate pack id {}, ignoring", jp.id());
             }
         }
         return out;
     }
 
-    /** Paper 내장 데이터 팩 id. */
-    public static final String PAPER = "paper";
-
     /**
-     * Paper 내장 데이터 팩(Paper ServerPacksSource.createBuiltinPack "paper"): 늘 켜지고(required) 맨 위에 고정, 제목은 글자 그대로 "paper".
-     * 내용은 채팅 타입 paper:raw 하나 — 플러그인이 채팅 렌더러를 바꾼 채팅을 Paper 처럼 서명 채팅으로 보낼 때 쓴다(내용만, "%s").
+     * Paper 서버 jar 가 바닐라 팩에 함께 싣는 파일(1.20.1 ServerPacksSource 는 "paper" 이름공간도 바닐라 팩에서 내보인다):
+     * 채팅 타입 paper:raw — 플러그인이 채팅 렌더러를 바꾼 채팅을 Paper 처럼 서명 채팅으로 보낼 때 쓴다(내용만, "%s").
      */
-    private static Pack paperPack() {
-        java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
-        Map<String, byte[]> files = Map.of(
-                "pack.mcmeta", """
-                        {
-                            "pack": {
-                                "description": "Built-in Paper Datapack",
-                                "pack_format": 41
-                            }
-                        }""".getBytes(utf8),
-                "data/paper/chat_type/raw.json", """
-                        {
-                            "chat": {
-                                "parameters": [
-                                    "content"
-                                ],
-                                "translation_key": "%s"
-                            },
-                            "narration": {
-                                "parameters": [
-                                    "content"
-                                ],
-                                "translation_key": "%s"
-                            }
-                        }""".getBytes(utf8));
-        Function<List<String>, PackResources> opener = overlays -> new PackResources.MemoryPack(PAPER, files);
-        try (PackResources r = opener.apply(List.of())) {
-            PackMetadata meta = PackMetadata.read(r.getRootResource("pack.mcmeta"));
-            if (meta == null) return null;
-            Pack.Compatibility compat = Pack.Compatibility.of(meta.declaredRange(PAPER, log), DATA_PACK_FORMAT);
-            return new Pack(PAPER, Text.text(PAPER), Pack.Source.BUILT_IN, meta, compat, true, Pack.Position.TOP, true, opener);
-        } catch (Exception e) {
-            log.warn("Failed to read pack {} metadata", PAPER, e);
-            return null;
-        }
-    }
+    private static final Map<String, byte[]> PAPER_FILES = Map.of("data/paper/chat_type/raw.json", """
+            {
+                "chat": {
+                    "parameters": [
+                        "content"
+                    ],
+                    "translation_key": "%s"
+                },
+                "narration": {
+                    "parameters": [
+                        "content"
+                    ],
+                    "translation_key": "%s"
+                }
+            }""".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     private Pack vanillaPack() {
         PackMetadata meta = new PackMetadata(Text.translatable("dataPack.vanilla.description"), DATA_PACK_FORMAT,
-            java.util.Optional.empty(), Set.of(FeatureFlags.VANILLA), List.of(), List.of());
+            Set.of(FeatureFlags.VANILLA), List.of());
         Path root = vanillaRoot;
         return new Pack(VANILLA, Text.translatable("dataPack.vanilla.name"), Pack.Source.BUILT_IN, meta,
-            Pack.Compatibility.COMPATIBLE, false, Pack.Position.BOTTOM, false, overlays -> new PackResources.PathPack(VANILLA, root));
+            Pack.Compatibility.COMPATIBLE, false, Pack.Position.BOTTOM, false, 
+            () -> new PackResources.Overlay(new PackResources.PathPack(VANILLA, root), new PackResources.MemoryPack(VANILLA, PAPER_FILES)));
     }
 
     /** 폴더 안의 팩들(바닐라 FolderRepositorySource.discoverPacks). */
@@ -207,13 +183,13 @@ public final class PackRepository {
         try (DirectoryStream<Path> s = Files.newDirectoryStream(dir)) {
             for (Path p : s) {
                 String fileName = p.getFileName().toString();
-                Function<List<String>, PackResources> opener;
+                Supplier<PackResources> opener;
                 if (Files.isDirectory(p) && Files.isRegularFile(p.resolve("pack.mcmeta"))) {
                     String id = idOf.apply(fileName);
-                    opener = overlays -> openFolder(id, p, overlays);
+                    opener = () -> new PackResources.PathPack(id, p);
                 } else if (Files.isRegularFile(p) && fileName.endsWith(".zip")) {
                     String id = idOf.apply(fileName);
-                    opener = overlays -> openZip(id, p, "", overlays);
+                    opener = () -> openZip(id, p, "");
                 } else {
                     log.info("Found non-pack entry '{}', ignoring", p);
                     continue;
@@ -228,37 +204,23 @@ public final class PackRepository {
         }
     }
 
-    private static PackResources openFolder(String id, Path root, List<String> overlays) {
-        PackResources main = new PackResources.PathPack(id, root);
-        if (overlays.isEmpty()) return main;
-        List<PackResources> o = new ArrayList<>();
-        for (String d : overlays) o.add(new PackResources.PathPack(id, root.resolve(d)));
-        return new PackResources.Composite(main, o);
-    }
-
-    private static PackResources openZip(String id, Path file, String prefix, List<String> overlays) {
+    private static PackResources openZip(String id, Path file, String prefix) {
         try {
-            ZipFile zip = new ZipFile(file.toFile());
-            PackResources main = new PackResources.ZipPack(id, zip, prefix);
-            if (overlays.isEmpty()) return main;
-            List<PackResources> o = new ArrayList<>();
-            for (String d : overlays) o.add(new PackResources.ZipPack(id, zip, prefix + d + "/"));
-            return new PackResources.Composite(main, o);
+            return new PackResources.ZipPack(id, new ZipFile(file.toFile()), prefix);
         } catch (IOException e) {
             throw new java.io.UncheckedIOException("pack " + id + " cannot be opened", e);
         }
     }
 
     /** 바닐라 Pack.readPackMetadata — 메타데이터가 없거나 읽지 못하면 null(경고). */
-    private static Pack create(String id, Text title, Pack.Source source, Function<List<String>, PackResources> opener) {
-        try (PackResources r = opener.apply(List.of())) {
+    private static Pack create(String id, Text title, Pack.Source source, Supplier<PackResources> opener) {
+        try (PackResources r = opener.get()) {
             PackMetadata meta = PackMetadata.read(r.getRootResource("pack.mcmeta"));
             if (meta == null) {
                 log.warn("Missing metadata in pack {}", id);
                 return null;
             }
-            PackMetadata.FormatRange range = meta.declaredRange(id, log);
-            Pack.Compatibility compat = Pack.Compatibility.of(range, DATA_PACK_FORMAT);
+            Pack.Compatibility compat = Pack.Compatibility.of(meta.packFormat(), DATA_PACK_FORMAT);
             return new Pack(id, title, source, meta, compat, false, Pack.Position.TOP, false, opener);
         } catch (Exception e) {
             log.warn("Failed to read pack {} metadata", id, e);

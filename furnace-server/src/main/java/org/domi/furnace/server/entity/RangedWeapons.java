@@ -1,23 +1,18 @@
-// 플레이어의 활·쇠뇌(바닐라 BowItem·CrossbowItem·ProjectileWeaponItem·ArrowItem): 오래 쓰기 시작, 사용 중 틱(쇠뇌 장전 소리), 놓을 때 발사·장전.
-// 마법은 데이터 주도 효과 대신 관련된 것만 직접: 힘·밀어내기·화염(화살 쪽), 무한(ammo_use), 다중 발사(개수·퍼짐), 빠른 장전, 관통.
+// 플레이어의 활·쇠뇌(바닐라 BowItem·CrossbowItem·ArrowItem): 오래 쓰기 시작, 사용 중 틱(쇠뇌 장전 소리), 놓을 때 발사·장전. 쇠뇌의 공통 몫은 Crossbow.
 package org.domi.furnace.server.entity;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBreaking;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
 
 public final class RangedWeapons {
     private RangedWeapons() {}
 
     public static final int BOW_USE_TICKS = 72000;
-    private static final String CHARGED = "minecraft:charged_projectiles", INTANGIBLE = "minecraft:intangible_projectile";
 
     public static boolean isBow(ItemStack s) { return ItemTools.itemName(s).equals("minecraft:bow"); }
 
@@ -74,54 +69,6 @@ public final class RangedWeapons {
 
     private static ItemStack stack(String item) { return new ItemStack(ItemContext.id("minecraft:item", item), 1); }
 
-    // ------------------------------------------------------------------ 마법 값
-
-    /** processProjectileCount: 다중 발사 +2 × 레벨. */
-    static int projectileCount(ItemStack weapon) {
-        int m = ItemTools.enchantmentLevel(weapon, "minecraft:multishot");
-        return Math.max(0, 1 + (m > 0 ? 2 * m : 0));
-    }
-
-    /** processProjectileSpread: 다중 발사 +10° × 레벨. */
-    static float projectileSpread(ItemStack weapon) {
-        int m = ItemTools.enchantmentLevel(weapon, "minecraft:multishot");
-        return Math.max(0.0F, m > 0 ? 10.0F * m : 0.0F);
-    }
-
-    /** processAmmoUse: 무한은 탄약이 minecraft:arrow 일 때 0. */
-    static int ammoUse(ItemStack weapon, ItemStack ammo) {
-        int n = 1;
-        if (ItemTools.enchantmentLevel(weapon, "minecraft:infinity") > 0 && ItemTools.itemName(ammo).equals("minecraft:arrow")) n = 0;
-        return Math.max(0, n);
-    }
-
-    // ------------------------------------------------------------------ ProjectileWeaponItem.draw / useAmmo
-
-    /** draw(weapon, ammo, shooter): 개수만큼 — 첫 발은 진짜 탄약에서, 나머지는 사본(줍기 불가 표시). 진짜 탄약은 그 칸에서 줄인다. */
-    static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo) { return draw(p, actor, weapon, ammo, true); }
-
-    /** consume 이 거짓이면(플러그인) 탄약을 줄이지 않고 줍지 못하는 사본으로. */
-    private static List<ItemStack> draw(Player p, BlockActor actor, ItemStack weapon, Ammo ammo, boolean consume) {
-        if (ammo.stack().isEmpty()) return List.of();
-        int n = projectileCount(weapon);
-        List<ItemStack> list = new ArrayList<>(n);
-        ItemStack copy = ammo.stack();
-        for (int i = 0; i < n; i++) {
-            ItemStack s = useAmmo(p, actor, weapon, i == 0 ? ammo : new Ammo(-1, copy), i > 0 || !consume);
-            if (!s.isEmpty()) list.add(s);
-        }
-        return list;
-    }
-
-    private static ItemStack useAmmo(Player p, BlockActor actor, ItemStack weapon, Ammo ammo, boolean isCopy) {
-        ItemStack a = ammo.stack();
-        int use = !isCopy && !p.hasInfiniteMaterials() ? ammoUse(weapon, a) : 0;
-        if (use > a.count()) return ItemStack.EMPTY;
-        if (use == 0) return ItemTools.with(a.withCount(1), INTANGIBLE, Map.of());
-        setSlot(p, actor, ammo.windowSlot(), a.withCount(a.count() - use));
-        return a.withCount(use);
-    }
-
     // ------------------------------------------------------------------ 사용 시작(Item.use)
 
     /** 활·쇠뇌(그리고 낚싯대·삼지창) use: 처리했으면 true(시작·발사·실패 모두). 해당 아이템이 아니면 false. */
@@ -145,9 +92,8 @@ public final class RangedWeapons {
             return "CONSUME";
         }
         if (!isCrossbow(weapon)) return null;
-        List<?> charged = chargedRaw(weapon);
-        if (!charged.isEmpty()) {   // CrossbowItem#use: 장전돼 있으면 쏘고 consume(플러그인이 모두 취소해도 consume)
-            performShooting(level, actor, p, hand, containsFirework(charged) ? 1.6F : 3.15F, 1.0F);
+        if (isCharged(weapon)) {   // CrossbowItem#use: 장전돼 있으면 쏘고 consume(플러그인이 모두 취소해도 consume)
+            performShooting(level, actor, p, hand, Crossbow.containsFirework(weapon) ? 1.6F : 3.15F, 1.0F);
             return "CONSUME";
         }
         if (projectile(p, actor, weapon).stack().isEmpty()) return "FAIL";
@@ -173,18 +119,18 @@ public final class RangedWeapons {
     static void onUseTick(Player p, ChunkLevel level, ItemStack stack, int remaining) {
         if (!isCrossbow(stack) || level == null) return;
         String[] sounds = chargingSounds(stack);
-        float progress = (float) (crossbowUseDuration(stack) - remaining) / chargeDuration(stack);
+        float progress = (float) (crossbowUseDuration(stack) - remaining) / Crossbow.chargeDuration(stack);
         if (progress < 0.2F) {
             p.crossbowStartSound = false;
             p.crossbowMidSound = false;
         }
         if (progress >= 0.2F && !p.crossbowStartSound) {
             p.crossbowStartSound = true;
-            if (sounds[0] != null) level.playSound(null, p.x(), p.y(), p.z(), sounds[0], "players", 0.5F, 1.0F);
+            level.playSound(null, p.x(), p.y(), p.z(), sounds[0], "players", 0.5F, 1.0F);
         }
-        if (progress >= 0.5F && !p.crossbowMidSound) {
+        if (progress >= 0.5F && sounds[1] != null && !p.crossbowMidSound) {
             p.crossbowMidSound = true;
-            if (sounds[1] != null) level.playSound(null, p.x(), p.y(), p.z(), sounds[1], "players", 0.5F, 1.0F);
+            level.playSound(null, p.x(), p.y(), p.z(), sounds[1], "players", 0.5F, 1.0F);
         }
     }
 
@@ -213,211 +159,140 @@ public final class RangedWeapons {
         return f;
     }
 
-    /** BowItem.releaseUsing: 탄약 → 충전 → 0.1 미만이면 아무 일 없음 → draw → 발사(속도 힘×3, 흩어짐 1, 힘 1 이면 치명타) → 소리 → 통계. */
+    /**
+     * BowItem.releaseUsing(Paper): 화살을 만들어 쏘고 힘·밀어내기·화염을 화살에 싣는다 → EntityShootBowEvent → 내구도 1 → 월드에 넣고 소리 →
+     * 무한·창조가 아니면 화살을 하나 줄인다 → 통계. 취소하거나 월드에 못 넣으면 거기서 끝난다(화살은 줄지 않는다).
+     */
     static void bowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
-        ItemStack weapon = actor.itemInHand(hand);
-        Ammo ammo = projectile(p, actor, weapon);
-        if (ammo.stack().isEmpty()) return;
-        int ticks = BOW_USE_TICKS - remaining;
-        float power = bowPower(ticks);
+        ItemStack bow = actor.itemInHand(hand);
+        boolean instabuild = p.hasInfiniteMaterials();
+        boolean free = instabuild || ItemTools.enchantmentLevel(bow, "minecraft:infinity") > 0;
+        Ammo found = projectile(p, actor, bow);
+        float power = bowPower(BOW_USE_TICKS - remaining);
+        if (found.stack().isEmpty() && !free) return;
+        ItemStack ammo = found.stack().isEmpty() ? stack("arrow") : found.stack();
         if (power < 0.1) return;
-        List<ItemStack> list = draw(p, actor, weapon, ammo);
-        if (!list.isEmpty() && shoot(level, actor, p, hand, weapon, list, power * 3.0F, 1.0F, power == 1.0F) == 0) {
-            // 플러그인이 발사를 모두 취소: 뽑은 탄약을 돌려놓고, 클라이언트가 먼저 줄인 칸을 되돌린다(소리·통계 없음)
-            setSlot(p, actor, ammo.windowSlot(), ammo.stack());
+        String name = ItemTools.itemName(ammo);
+        boolean keep = free && name.equals("minecraft:arrow");
+        AbstractArrow arrow = createArrow(level, p, ammo);
+        arrow.shootFromRotation(p.pitch(), p.yaw(), 0.0F, power * 3.0F, 1.0F, p.motion().velocity(), p.onGround());
+        if (power == 1.0F) arrow.setCritArrow(true);
+        int powerLevel = ItemTools.enchantmentLevel(bow, "minecraft:power"), punch = ItemTools.enchantmentLevel(bow, "minecraft:punch");
+        if (powerLevel > 0) arrow.setBaseDamage(arrow.getBaseDamage() + powerLevel * 0.5 + 0.5);
+        if (punch > 0) arrow.setKnockback(punch);
+        if (ItemTools.enchantmentLevel(bow, "minecraft:flame") > 0) arrow.igniteForSeconds(100.0F);
+        var shot = level.gameEvents().entityShootBow(p, bow, ammo, arrow, hand, power, !keep);
+        if (shot.cancelled()) {
+            org.domi.furnace.server.plugin.ClientResync.inventory(p);   // 클라이언트는 화살을 이미 줄여 놓았다
+            return;
+        }
+        keep = !shot.consume();
+        BlockBreaking.hurtAndBreak(level, actor, hand, bow, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
+        if (keep || instabuild && (name.equals("minecraft:spectral_arrow") || name.equals("minecraft:tipped_arrow"))) arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        if (!level.addFreshEntity(arrow)) {
             org.domi.furnace.server.plugin.ClientResync.inventory(p);
             return;
         }
         level.playSound(null, p.x(), p.y(), p.z(), "entity.arrow.shoot", "players", 1.0F,
                 1.0F / (level.random().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
+        if (!keep && !instabuild) setSlot(p, actor, found.windowSlot(), ammo.withCount(ammo.count() - 1));
         p.awardStat("minecraft:used:minecraft:bow", 1);
     }
 
     // ------------------------------------------------------------------ 쇠뇌
 
-    /** CrossbowItem.getChargeDuration: floor((1.25 − 0.25 × 빠른 장전) × 20), 0 아래로는 안 내려감. */
-    public static int chargeDuration(ItemStack crossbow) {
-        int q = ItemTools.enchantmentLevel(crossbow, "minecraft:quick_charge");
-        float seconds = Math.max(0.0F, 1.25F + (q > 0 ? -0.25F * q : 0.0F));
-        float t = seconds * 20.0F;
-        int i = (int) t;
-        return t < i ? i - 1 : i;
-    }
-
     /** CrossbowItem.getUseDuration: 장전 시간 + 3. */
-    public static int crossbowUseDuration(ItemStack crossbow) { return chargeDuration(crossbow) + 3; }
+    public static int crossbowUseDuration(ItemStack crossbow) { return Crossbow.chargeDuration(crossbow) + 3; }
 
-    /** crossbow_charging_sounds: 빠른 장전이면 레벨별 시작 소리(중간 없음), 아니면 기본 시작·중간·끝. */
+    /** {시작 소리, 중간 소리}: 빠른 장전 1~3 은 단계별 시작 소리, 중간 소리는 빠른 장전이 없을 때만. */
     private static String[] chargingSounds(ItemStack crossbow) {
         int q = ItemTools.enchantmentLevel(crossbow, "minecraft:quick_charge");
-        if (q > 0) return new String[] {"item.crossbow.quick_charge_" + Math.min(q, 3), null, "item.crossbow.loading_end"};
-        return new String[] {"item.crossbow.loading_start", "item.crossbow.loading_middle", "item.crossbow.loading_end"};
+        return new String[] {q >= 1 && q <= 3 ? "item.crossbow.quick_charge_" + q : "item.crossbow.loading_start", q == 0 ? "item.crossbow.loading_middle" : null};
     }
 
-    static List<?> chargedRaw(ItemStack crossbow) {
-        return ItemTools.component(crossbow, CHARGED) instanceof List<?> l ? l : List.of();
-    }
-
-    public static boolean isCharged(ItemStack crossbow) { return !chargedRaw(crossbow).isEmpty(); }
-
-    @SuppressWarnings("unchecked")
-    static List<ItemStack> chargedProjectiles(ItemStack crossbow) {
-        List<ItemStack> out = new ArrayList<>();
-        for (Object o : chargedRaw(crossbow)) if (o instanceof Map<?, ?> m) out.add(ItemStackCodecs.fromCanonical((Map<String, Object>) m));
-        return out;
-    }
-
-    private static boolean containsFirework(List<?> raw) {
-        for (Object o : raw) if (o instanceof Map<?, ?> m && "minecraft:firework_rocket".equals(m.get("id"))) return true;
-        return false;
-    }
+    public static boolean isCharged(ItemStack crossbow) { return Crossbow.isCharged(crossbow); }
 
     /** CrossbowItem.releaseUsing: 다 당겼고 비었으면 장전하고 끝 소리. */
     static void crossbowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
         ItemStack weapon = actor.itemInHand(hand);
         int ticks = crossbowUseDuration(weapon) - remaining;
-        float power = Math.min(1.0F, (float) ticks / chargeDuration(weapon));
+        float power = Math.min(1.0F, (float) ticks / Crossbow.chargeDuration(weapon));
         if (power >= 1.0F && !isCharged(weapon)) {
             int load = level.gameEvents().loadCrossbow(p, weapon, hand);   // Paper EntityLoadCrossbowEvent
-            boolean loaded = load >= 0 && tryLoad(actor, p, hand, load == 1);
-            if (!loaded || load == 0) {   // Paper: 화살을 쓰지 않으면 소리도 없다. 클라이언트가 먼저 장전한 것을 되돌린다
+            if (load < 0 || !tryLoad(actor, p, hand, load == 1)) {   // 클라이언트가 먼저 장전한 것을 되돌린다
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return;
             }
-            String end = chargingSounds(weapon)[2];
-            level.playSound(null, p.x(), p.y(), p.z(), end, "players", 1.0F, 1.0F / (level.random().nextFloat() * 0.5F + 1.0F) + 0.2F);
+            level.playSound(null, p.x(), p.y(), p.z(), "item.crossbow.loading_end", "players", 1.0F, 1.0F / (level.random().nextFloat() * 0.5F + 1.0F) + 0.2F);
         }
     }
 
-    /** CrossbowItem.tryLoadProjectiles: draw 한 것을 charged_projectiles 로. */
+    /** CrossbowItem.tryLoadProjectiles 와 setCharged: 탄약을 쇠뇌에 담고 장전 표시를 켠다. consume 이 거짓이면(플러그인) 창조 모드처럼 줄이지 않는다. */
     private static boolean tryLoad(BlockActor actor, Player p, int hand, boolean consume) {
-        ItemStack weapon = actor.itemInHand(hand);
-        List<ItemStack> list = draw(p, actor, weapon, projectile(p, actor, weapon), consume);
-        if (list.isEmpty()) return false;
-        List<Object> raw = new ArrayList<>(list.size());
-        for (ItemStack s : list) raw.add(ItemStackCodecs.toCanonical(s));
-        actor.setItemInHand(hand, ItemTools.with(actor.itemInHand(hand), CHARGED, raw));
+        Ammo ammo = projectile(p, actor, actor.itemInHand(hand));
+        boolean creative = !consume || p.hasInfiniteMaterials();
+        ItemStack stack = ammo.stack().isEmpty() && creative ? stack("arrow") : ammo.stack();
+        if (stack.isEmpty()) return false;
+        if (!creative) setSlot(p, actor, ammo.windowSlot(), stack.withCount(stack.count() - 1));
+        actor.setItemInHand(hand, Crossbow.load(actor.itemInHand(hand), stack, creative));
         return true;
     }
 
-    /** CrossbowItem.performShooting: 장전을 비우고, 장전돼 있던 것을 쏜 뒤 사용 통계. */
-    static void performShooting(ChunkLevel level, BlockActor actor, Player p, int hand, float speed, float inaccuracy) {
-        ItemStack weapon = actor.itemInHand(hand);
-        List<ItemStack> list = chargedProjectiles(weapon);
-        if (list.isEmpty()) return;
-        ItemStack loaded = weapon;
-        weapon = ItemTools.with(weapon, CHARGED, List.of());
-        actor.setItemInHand(hand, weapon);
-        if (shoot(level, actor, p, hand, weapon, list, speed, inaccuracy, true) == 0) {   // 플러그인이 발사를 모두 취소: 장전된 채로
-            actor.setItemInHand(hand, loaded);
-            org.domi.furnace.server.plugin.ClientResync.inventory(p);
-            return;
-        }
-        ItemStack after = actor.itemInHand(hand);   // 바닐라는 같은 스택 객체(쏘면서 깎인 뒤) — 부서졌으면 쏘기 전 스택
-        var shotItem = org.domi.furnace.server.ServerCore.lootStackOf(after.isEmpty() ? weapon : after);
-        p.triggerAdvancement(a -> a.triggerItem("minecraft:shot_crossbow", shotItem));
-        p.awardStat("minecraft:used:minecraft:crossbow", 1);
-    }
-
-    // ------------------------------------------------------------------ ProjectileWeaponItem.shoot
-
     /**
-     * shoot: 퍼짐 각을 개수로 나눠 가운데·왼쪽·오른쪽 순으로(0, −d, +d, …) 발사체를 만들고 쏜 뒤 월드에 넣고, 발마다 무기 내구도
-     * (폭죽 3, 화살 1). 무기가 부서지면 멈춘다.
+     * CrossbowItem.performShooting(Paper): 소리 높이를 먼저 뽑고 가운데·왼쪽 10도·오른쪽 10도로 쏜다. 발마다 EntityShootBowEvent → 내구도(폭죽 3, 화살 1) →
+     * 월드에 넣기 → 소리이고, 취소되거나 못 넣으면 그 발만 빠진다. 끝나면 shot_crossbow·사용 통계를 올리고 장전을 비운다.
      */
-    /** shoot 이 EntityShootBowEvent 취소로 멈췄다(발사체는 버려지고 탄약은 소비된 채 — 돌려놓지 않는다). */
-    static final int SHOT_CANCELLED = -1;
-
-    static int shoot(ChunkLevel level, BlockActor actor, Player p, int hand, ItemStack weapon, List<ItemStack> list, float speed,
-            float inaccuracy, boolean crit) {
-        int launched = 0;
-        float spread = projectileSpread(weapon);
-        float step = list.size() == 1 ? 0.0F : 2.0F * spread / (list.size() - 1);
-        float offset = (list.size() - 1) % 2 * step / 2.0F;
-        float sign = 1.0F;
-        boolean crossbow = isCrossbow(weapon);
-        for (int i = 0; i < list.size(); i++) {
+    static void performShooting(ChunkLevel level, BlockActor actor, Player p, int hand, float speed, float inaccuracy) {
+        List<ItemStack> list = Crossbow.chargedProjectiles(actor.itemInHand(hand));
+        float[] pitches = Crossbow.shotPitches(p.random());
+        for (int i = 0; i < list.size() && i < Crossbow.ANGLES.length; i++) {
             ItemStack ammo = list.get(i);
             if (ammo.isEmpty()) continue;
-            float angle = offset + sign * ((i + 1) / 2) * step;
-            sign = -sign;
-            Projectile proj = createProjectile(level, p, weapon, ammo, crit, crossbow);
-            if (crossbow) crossbowShootProjectile(level, p, proj, i, speed, inaccuracy, angle);
-            else proj.shootFromRotation(p.pitch(), p.yaw() + angle, 0.0F, speed, inaccuracy, p.knownMovement(), p.onGround());
-            // Paper ProjectileWeaponItem.shoot: 발사체를 쏜 뒤 EntityShootBowEvent(활·쇠뇌), 취소면 발사체를 버리고 끝낸다(탄약은 이미 소비된 채)
-            if (!level.gameEvents().entityShootBow(p, weapon, ammo, proj, hand, speed)) return SHOT_CANCELLED;
-            if (!level.addFreshEntity(proj)) continue;   // 플러그인이 발사를 취소: 이 발은 내구도도 쓰지 않는다
-            launched++;
-            BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), crossbow && isFirework(ammo) ? 3 : 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
-            if (actor.itemInHand(hand).isEmpty()) break;
+            float angle = Crossbow.ANGLES[i];
+            Projectile proj = Crossbow.projectile(level, p, actor.itemInHand(hand), ammo, p.hasInfiniteMaterials() || angle != 0.0F);
+            float[] up = viewVector(p.pitch() - 90.0F, p.yaw());
+            float[] d = rotate(viewVector(p.pitch(), p.yaw()), angle * (float) (Math.PI / 180.0), up);
+            proj.shoot(d[0], d[1], d[2], speed, inaccuracy);
+            if (level.gameEvents().entityShootBow(p, actor.itemInHand(hand), ammo, proj, hand, pitches[i], true).cancelled()) continue;
+            BlockBreaking.hurtAndBreak(level, actor, hand, actor.itemInHand(hand), Crossbow.isFirework(ammo) ? 3 : 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
+            if (!level.addFreshEntity(proj)) {
+                org.domi.furnace.server.plugin.ClientResync.inventory(p);
+                continue;
+            }
+            level.playSound(null, p.x(), p.y(), p.z(), "item.crossbow.shoot", "players", 1.0F, pitches[i]);
         }
-        return launched;
+        ItemStack after = actor.itemInHand(hand);   // 부서졌으면 빈 스택(바닐라도 줄어든 같은 스택을 본다)
+        var shotItem = org.domi.furnace.server.ServerCore.lootStackOf(after);
+        p.triggerAdvancement(a -> a.triggerItem("minecraft:shot_crossbow", shotItem));
+        p.awardStat("minecraft:used:" + ItemTools.itemName(after), 1);
+        if (!after.isEmpty()) actor.setItemInHand(hand, Crossbow.setCharged(Crossbow.clearChargedProjectiles(after), false));
     }
 
-    /** createProjectile: 쇠뇌의 폭죽은 로켓(눈 − 0.15, 비스듬히), 나머지는 ArrowItem.createArrow(+ 치명타, 쇠뇌면 맞는 소리 바꿈). */
-    private static Projectile createProjectile(ChunkLevel level, Player p, ItemStack weapon, ItemStack ammo, boolean crit, boolean crossbow) {
-        if (crossbow && isFirework(ammo)) {
-            var rocket = new FireworkRocketEntity(level, level.nextEntityId(), p.x(), p.eyeY() - 0.15F, p.z(), ammo);
-            rocket.setOwner(p);
-            rocket.spawnedBy(p.uuid());
-            rocket.setShotAtAngle(true);
-            return rocket;
-        }
-        AbstractArrow arrow = createArrow(level, p, ammo, weapon);
-        if (crit) arrow.setCritArrow(true);
-        if (crossbow) arrow.setSoundEvent("item.crossbow.hit");
-        return arrow;
-    }
+    // ------------------------------------------------------------------ 화살 만들기
 
-    /** ArrowItem/TippedArrowItem/SpectralArrowItem.createArrow: 눈 − 0.1 에서, 줍는 아이템은 탄약 1개. 화살이 아닌 것은 일반 화살로. */
-    static AbstractArrow createArrow(ChunkLevel level, Player p, ItemStack ammo, ItemStack weapon) {
-        return createArrow(level, p, p.x(), p.eyeY() - 0.1F, p.z(), ammo, weapon);
-    }
-
-    /** 몹도 같은 화살을 만든다(Crossbow). owner 의 눈 − 0.1 에서 시작. */
-    static AbstractArrow createArrow(ChunkLevel level, Targetable owner, double x, double y, double z, ItemStack ammo, ItemStack weapon) {
-        String n = ItemTools.itemName(ammo);
-        AbstractArrow arrow;
-        if (n.equals("minecraft:spectral_arrow")) {
-            arrow = new SpectralArrow(level, level.nextEntityId());
-        } else {
-            Arrow a = new Arrow(level, level.nextEntityId());
-            if (n.equals("minecraft:tipped_arrow")) a.setPotionFromItem(ammo);
-            arrow = a;
+    /** ArrowItem·SpectralArrowItem.createArrow: 쏜 쪽 눈 − 0.1 에서 시작. 화살이 아닌 것은 보통 화살로, 물약 화살은 효과를 싣는다. */
+    static AbstractArrow createArrow(ChunkLevel level, Targetable owner, ItemStack ammo) {
+        if (ItemTools.itemName(ammo).equals("minecraft:spectral_arrow")) {
+            SpectralArrow spectral = new SpectralArrow(level, level.nextEntityId());
+            spectral.startAt(owner);
+            return spectral;
         }
-        arrow.setPos(x, y, z);
-        arrow.initFromItem(owner, ammo.withCount(1), weapon);
+        Arrow arrow = new Arrow(level, level.nextEntityId());
+        arrow.startAt(owner);
+        arrow.setEffectsFromItem(ammo);
         return arrow;
     }
 
     /**
-     * ProjectileUtil.getMobArrow(mob, mob.getProjectile(활), power, 활): 다른 손에 든 화살(없으면 일반 화살)로 만들고, 활의 인챈트(힘·밀어내기·화염)는 화살이
-     * 무기로 지닌다. 몹은 든 화살을 쓰지 않는다. 피해량은 난이도와 power 로 다시 정한다.
+     * ProjectileUtil.getMobArrow(mob, mob.getProjectile(활), power, 활): 다른 손에 든 화살(없으면 보통 화살)로 만들고, 피해량은 난이도와 power 로 정한 뒤
+     * 몹 장비의 힘·밀어내기·화염을 더한다. 몹은 든 화살을 쓰지 않는다.
      */
-    static AbstractArrow mobBowArrow(Mob mob, int hand, float power) {
+    static AbstractArrow mobBowArrow(Mob mob, float power) {
         ItemStack main = mob.getItemBySlot(EquipmentSlot.MAINHAND), off = mob.getItemBySlot(EquipmentSlot.OFFHAND);
-        ItemStack bow = hand == 0 ? main : off;
         ItemStack ammo = isArrow(off) ? off : isArrow(main) ? main : new ItemStack(ItemContext.id("minecraft:item", "arrow"), 1);
-        AbstractArrow arrow = createArrow(mob.level(), mob, mob.x(), mob.eyeY() - 0.1F, mob.z(), ammo, bow.isEmpty() ? null : bow);
-        arrow.setEnchantmentEffectsFromEntity(power);
+        AbstractArrow arrow = createArrow(mob.level(), mob, ammo);
+        arrow.setEnchantmentEffectsFromEntity(mob, power);
         return arrow;
-    }
-
-    /** CrossbowItem.shootProjectile(대상 없음): 시선 벡터를 위쪽 벡터 축으로 각도만큼 돌려 shoot, 쏘는 소리(발 순서별 음높이). */
-    private static void crossbowShootProjectile(ChunkLevel level, Player p, Projectile proj, int index, float speed, float inaccuracy, float angle) {
-        float[] up = viewVector(p.pitch() - 90.0F, p.yaw());
-        float[] view = viewVector(p.pitch(), p.yaw());
-        float[] d = rotate(view, angle * (float) (Math.PI / 180.0), up);
-        proj.shoot(d[0], d[1], d[2], speed, inaccuracy);
-        float pitch = shotPitch(p.random(), index);
-        level.playSound(null, p.x(), p.y(), p.z(), "item.crossbow.shoot", "players", 1.0F, pitch);
-    }
-
-    /** CrossbowItem.getShotPitch: 첫 발 1.0, 홀수 번째 1/(r×0.5+1.8)+0.63, 짝수 번째 +0.43. */
-    static float shotPitch(org.domi.furnace.server.block.RandomSource r, int index) {
-        if (index == 0) return 1.0F;
-        float base = (index & 1) == 1 ? 0.63F : 0.43F;
-        return 1.0F / (r.nextFloat() * 0.5F + 1.8F) + base;
     }
 
     /** Entity.calculateViewVector(xRot, yRot) — float 성분. */

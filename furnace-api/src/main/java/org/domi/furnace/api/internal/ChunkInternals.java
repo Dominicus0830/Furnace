@@ -27,6 +27,14 @@ public interface ChunkInternals {
     /** 그 차원의 높이(블록 수, 바닐라 getHeight). 아무 스레드. */
     int height(World world);
 
+    /**
+     * 블록 상태를 뒤집고 돌린 상태(바닐라 {@code state.mirror(mirror).rotate(rotation)}). 월드를 보지 않는다. 아무 스레드.
+     *
+     * @param mirror 바닐라 Mirror 순번(0 없음, 1 LEFT_RIGHT, 2 FRONT_BACK)
+     * @param rotation 바닐라 Rotation 순번(0 없음, 1 시계 90도, 2 180도, 3 반시계 90도)
+     */
+    int transformState(int state, int mirror, int rotation);
+
     /** 지금 로드돼 있는가(최근 값). 아무 스레드. */
     boolean isLoaded(World world, int chunkX, int chunkZ);
 
@@ -305,6 +313,30 @@ public interface ChunkInternals {
      * 쓴다(바닐라와 같다). 난수는 부른 쪽의 것. 그 칸의 주인 region 스레드에서만. 로드돼 있지 않으면 false.
      */
     boolean blockTickNow(World world, int x, int y, int z, int stateId, java.util.random.RandomGenerator random);
+
+    /**
+     * 그 칸의 발사기·공급기를 지금 한 번 작동한다(바닐라 {@code dispenseFrom}). 그 칸의 주인 region 스레드에서만. 로드돼 있지 않거나 그 블록이 아니면 false.
+     */
+    default boolean dispenseNow(World world, int x, int y, int z) { throw new UnsupportedOperationException("dispenseNow"); }
+
+    /**
+     * 바닐라 {@code SculkShriekerBlockEntity#tryShriek}: player 가 원인인 비명(player 가 null 이면 바닐라처럼 아무 일도 없다). 주인 스레드에서만.
+     * 로드돼 있지 않거나 비명체가 아니면 false.
+     */
+    default boolean tryShriekNow(World world, int x, int y, int z, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("tryShriekNow"); }
+
+    /**
+     * 그 칸의 스컬크 촉매를 피어나게 하고(바닐라 {@code bloom}) 칸 (cx, cy, cz) 에 charge 만큼 번짐 덩어리를 넣는다(SculkBloomEvent). 주인 스레드에서만.
+     * 로드돼 있지 않거나 촉매가 아니면 false.
+     */
+    default boolean bloomNow(World world, int x, int y, int z, int cx, int cy, int cz, int charge) { throw new UnsupportedOperationException("bloomNow"); }
+
+    /**
+     * 월드를 건드리지 않고 그 월드의 바닐라 생성기로 청크 하나를 새로 만든다(Paper {@code createVanillaChunkData}). 저장된 청크와 상관없고 아무 스레드.
+     *
+     * @return 최저 높이부터 YZX 순(길이 높이 × 256), 공기는 null
+     */
+    default org.domi.furnace.api.world.BlockData[] vanillaChunkBlocks(World world, int chunkX, int chunkZ) { throw new UnsupportedOperationException("vanillaChunkBlocks"); }
 
     /** 바닐라 {@code ItemStack.OPTIONAL_STREAM_CODEC} 의 바이트(빈 스택은 VarInt 0 하나). 아무 스레드. 알 수 없는 아이템·컴포넌트면 IllegalArgumentException. */
     byte[] itemStackWireBytes(org.domi.furnace.api.item.ItemStack stack);
@@ -749,19 +781,6 @@ public interface ChunkInternals {
      */
     default Object blockEntityCommandBlockNow(org.domi.furnace.api.world.World world, Object blockEntity, EntityEdit.OnCommandBlock op) {
         throw new UnsupportedOperationException("blockEntityCommandBlockNow");
-    }
-
-    /**
-     * 주인 스레드: 블록 엔티티가 아이템에서 받아 둔(그 종류가 읽지 않은) 컴포넌트 — 이름 → SNBT(바닐라 BlockEntity.components). 해석한 서버 블록
-     * 엔티티가 아니면 IllegalArgumentException.
-     */
-    default java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
-        throw new UnsupportedOperationException("blockEntityComponentsNow");
-    }
-
-    /** {@link #blockEntityComponentsNow} 의 쓰기 — 바닐라 setComponents 처럼 통째로 바꾼다(저장 표시·패킷 없음). 알 수 없는 컴포넌트·잘못된 값이면 IllegalArgumentException. */
-    default void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
-        throw new UnsupportedOperationException("blockEntitySetComponentsNow");
     }
 
     /** {@link #blockEntityNamedFieldNow} 의 쓰기 — 바닐라 필드 대입처럼 값만 바꾼다(저장 표시·패킷 없음). final 필드·형이 다른 값은 IllegalArgumentException. */
@@ -1285,7 +1304,7 @@ public interface ChunkInternals {
 
     /**
      * Paper {@code internalTeleport(x, y, z, yaw, pitch, Set<RelativeMovement>)}: 이벤트 없이 보정 텔레포트. relative 는 {@code Entity.TP_RELATIVE_*} 비트 —
-     * 그 축의 값은 지금 값에 더하는 변위이고 클라이언트에도 그 축의 상대 깃발과 변위 그대로 간다.
+     * 값은 모두 목적지이고, 그 축은 클라이언트에 지금 값과의 차이가 상대 깃발과 함께 간다.
      */
     default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative) { throw new UnsupportedOperationException("playerCorrectNow"); }
 
@@ -1460,14 +1479,13 @@ public interface ChunkInternals {
     default void ackBlockChanges(org.domi.furnace.api.entity.Player player, int sequence) { throw new UnsupportedOperationException("ackBlockChanges"); }
 
     /** {@link #placeStepNow} 종류. */
-    int PLACE_CUSTOM_DATA = 0, PLACE_APPLY_COMPONENTS = 1, PLACE_SET_PLACED_BY = 2;
+    int PLACE_CUSTOM_DATA = 0, PLACE_SET_PLACED_BY = 1;
 
     /**
      * 바닐라 BlockItem.place 의 뒷일 조각 하나를 그 칸 주인 스레드에서 서버의 같은 코드로 한다(NMS shim 5d — Axiom 블록 놓기). 청크가 로드돼 있지 않으면 -1.
      * <ul>
-     *   <li>CUSTOM_DATA: BlockItem.updateCustomBlockEntityTag — 아이템의 block_entity_data 를 그 칸 블록 엔티티에 싣는다. 관리자만 쓸 수 있는 종류는
+     *   <li>CUSTOM_DATA: BlockItem.updateCustomBlockEntityTag — 아이템의 BlockEntityTag 를 그 칸 블록 엔티티에 싣는다. 관리자만 쓸 수 있는 종류는
      *       opData 가 참일 때만(부르는 쪽이 Paper 규칙으로 정한다). 실었으면 1, 아니면 0</li>
-     *   <li>APPLY_COMPONENTS: BlockEntity.applyComponentsFromItemStack — 그 칸 블록 엔티티(있으면)가 아이템 컴포넌트를 받는다. 0</li>
      *   <li>SET_PLACED_BY(state): Block.setPlacedBy(level, pos, state, placer, item) — placer 는 null 이거나 플레이어(월드에 없는 플레이어 포함). 0</li>
      * </ul>
      */
@@ -1558,6 +1576,13 @@ public interface ChunkInternals {
          */
         record ChangeDimension(String dimension, double x, double y, double z, float yRot, double vx, double vy, double vz, Runnable arrived) implements EntityEdit {}
 
+        /**
+         * 이벤트까지 끝난 지옥문 이동(플레이어 포함): 그 월드의 (x, y, z) 둘레에서 지옥문을 찾거나(canCreate 면 만들어) 그리로 떠난다. 목적지 청크는 비동기로 올라오므로
+         * 떠나는 것은 다음 틱 뒤이고, 지옥문이 없으면 그 자리에 남는다. entry 는 들어온 지옥문 칸. cause 는 텔레포트 원인 이름(플레이어만). 돌려줌: 떠나기 시작했는가({@code Boolean}).
+         */
+        record NetherTravel(String dimension, double x, double y, double z, int searchRadius, boolean canCreate, int creationRadius,
+                            int entryX, int entryY, int entryZ, String cause) implements EntityEdit {}
+
         /** 바닐라 {@code setYHeadRot}(살아 있는 엔티티만 값이 있다). 돌려줌: null. */
         record SetYHeadRot(float yHeadRot) implements EntityEdit {}
 
@@ -1644,10 +1669,9 @@ public interface ChunkInternals {
         }
 
         /**
-         * 발사체 주인 정하기: {@code Projectile#setOwner(entity)}(arrow 거짓) 와 {@code AbstractArrow#setOwner(entity, resetPickup)}(arrow 참 — 주인이 플레이어이고
-         * resetPickup 이면 줍기 금지를 허용으로). 발사체가 아니거나 arrow 인데 화살이 아니면 IllegalArgumentException. 주인을 못 찾으면 UUID 만 적는다. 돌려줌: null.
+         * 발사체 주인 정하기: {@code Projectile#setOwner(entity)}(화살은 주인이 플레이어면 줍기도 허용된다). 발사체가 아니면 IllegalArgumentException. 주인을 못 찾으면 UUID 만 적는다. 돌려줌: null.
          */
-        record OwnerCall(java.util.UUID owner, boolean arrow, boolean resetPickup) implements EntityEdit, EntityOp {
+        record OwnerCall(java.util.UUID owner) implements EntityEdit, EntityOp {
             public OwnerCall { java.util.Objects.requireNonNull(owner, "owner"); }
         }
 
@@ -1730,7 +1754,7 @@ public interface ChunkInternals {
 
         /**
          * 명령 블록·명령 블록 수레의 {@code BaseCommandBlock}(NMS {@code getCommandBlock()} 의 묶인 보기) 필드 하나. key 는 바닐라 필드 이름 — {@code command}(String)·
-         * {@code customName}(Text, 없으면 null)·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
+         * {@code name}(Text, 기본 "@")·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
          * {@code updateLastExecution}(Boolean)·{@code lastExecution}(Long), 수레만 {@code sync}(쓰기, 칸 데이터를 지금 값으로 맞춤 — 바닐라 {@code MinecartCommandBase.onUpdated}). write 가 거짓이면 읽어 돌려주고, 참이면 value 를 바닐라 필드 대입처럼 그대로 넣는다
          * (명령을 바꿔도 성공 횟수는 그대로 — 바닐라 {@code setCommand} 가 아니라 필드 대입이다, null). 명령 블록이 아니거나 모르는 key 면 IllegalArgumentException.
          */
@@ -2293,8 +2317,6 @@ public interface ChunkInternals {
         HAND_DROP_CHANCES(float[].class),
         /** Paper {@code Mob.armorDropChances}(public final float[]): 서버 배열 그대로. */
         ARMOR_DROP_CHANCES(float[].class),
-        /** Paper {@code Mob.bodyArmorDropChance}(protected float): 동물 갑옷 칸의 드롭 확률(몹만). */
-        BODY_ARMOR_DROP_CHANCE(Float.class),
         /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */
@@ -2327,10 +2349,8 @@ public interface ChunkInternals {
         TRADING_PLAYER(java.util.UUID.class),
         /** {@code Animal.breedItem}: 사랑 모드로 만든 먹이({@code org.domi.furnace.api.item.ItemStack}, 없으면 null). 읽고 쓸 수 있다(Paper 의 공개 필드). */
         BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
-        /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
-        PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class),
-        /** {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 빈 스택 — SetField 는 null 을 못 받아 빈 스택이 "무기 없음"; 서버도 빈 무기와 없는 무기를 같게 다룬다). 읽고 쓸 수 있다. */
-        FIRED_FROM_WEAPON(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code ThrownTrident.tridentItem}: 던진 삼지창(읽고 쓸 수 있다). */
+        TRIDENT_ITEM(org.domi.furnace.api.item.ItemStack.class),
         /** {@code FishingHook.hookedIn}: 걸린 엔티티의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 낚시찌와 같은 월드의 엔티티만. 필드만 바꾼다. */
         HOOKED_IN(java.util.UUID.class),
         /** {@code FireworkRocketEntity.attachedToEntity}: 붙은 생물의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 로켓과 같은 region 이 보는 생물만. 필드만 바꾼다. */
@@ -2411,13 +2431,6 @@ public interface ChunkInternals {
      * (플러그인 코드 — {@link GoalItems} 와 같은 예외·꺼짐 처리). 판정을 여러 몹이 나눠 쓰면 서로 다른 region 스레드가 동시에 부를 수 있다.
      */
     record GoalEntities(java.util.function.Predicate<org.domi.furnace.api.entity.Entity> test, String owner, java.util.function.BooleanSupplier alive) {}
-
-    /**
-     * 바닐라 PanicGoal 의 피해 종류 태그 매개변수(몹 목표 M2b-2). {@code dynamic} 이 null 이면 고정 태그 {@code tag}(null 이면 어느 피해도 맞지 않음 —
-     * 다른 레지스트리의 태그), 아니면 판정 때마다 부르는 함수(플러그인 코드 — null 을 돌려주면 안 된다, 같은 예외·꺼짐 처리). 함수는 그 몹의 주인
-     * 스레드에서 불리지만, 같은 함수 객체를 여러 몹에 쓰면 서로 다른 region 스레드가 동시에 부를 수 있다.
-     */
-    record GoalDamageTag(String tag, java.util.function.Supplier<String> dynamic, String owner, java.util.function.BooleanSupplier alive) {}
 
     /** 바닐라 목표의 클래스 목록 매개변수(예 HurtByTargetGoal 무시 클래스). 하나라도 맞으면 맞다 — 여기서는 플레이어와 종류가 함께여도 된다. */
     record GoalClassList(java.util.List<GoalTargets> any) {}
@@ -2968,7 +2981,7 @@ public interface ChunkInternals {
     record LootRollParams(double[] origin, org.domi.furnace.api.item.ItemStack tool, org.domi.furnace.api.entity.Entity thisEntity,
                           org.domi.furnace.api.entity.Entity lastDamagePlayer, org.domi.furnace.api.entity.Entity attackingEntity,
                           org.domi.furnace.api.entity.Entity directAttackingEntity, Integer blockState, Float explosionRadius,
-                          Integer enchantmentLevel, Boolean enchantmentActive, float luck,
+                          Integer lootingModifier, float luck,
                           String damageType, org.domi.furnace.api.entity.Entity damageEntity, org.domi.furnace.api.entity.Entity damageDirectEntity,
                           Integer blockEntityStateId, org.domi.furnace.api.nbt.NbtCompound blockEntity,
                           java.util.Map<String, java.util.function.Consumer<java.util.function.Consumer<org.domi.furnace.api.item.ItemStack>>> dynamicDrops) {}
@@ -2990,11 +3003,29 @@ public interface ChunkInternals {
     default boolean lootTableExists(String tableId) { throw new UnsupportedOperationException("lootTableExists"); }
 
     /**
-     * Paper UnsafeValues#modifyItemStack: arguments 를 명령 아이템 문법("아이템[컴포넌트=값,!컴포넌트]")으로 읽어 그 컴포넌트만 stack 에 덧붙인
-     * 새 스택(바닐라 ItemStack.applyComponents — 아이템 종류는 바꾸지 않는다). 읽을 수 없으면 IllegalArgumentException(명령 오류 문구). 아무 스레드.
+     * Paper UnsafeValues#modifyItemStack: arguments 를 명령 아이템 문법("아이템{태그}")으로 읽어 그 태그로 stack 의 태그를 바꾼
+     * 새 스택(바닐라 ItemStack.setTag — 아이템 종류는 바꾸지 않는다). 읽을 수 없으면 IllegalArgumentException(명령 오류 문구). 아무 스레드.
      */
     default org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
         throw new UnsupportedOperationException("applyItemArguments");
+    }
+
+    /** 명령 아이템 문법("아이템{태그}")으로 읽은 한 개짜리 스택(Paper ItemFactory#createItemStack). 읽을 수 없으면 IllegalArgumentException. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack parseItem(String input) { throw new UnsupportedOperationException("parseItem"); }
+
+    /**
+     * Paper ItemFactory#enchantWithLevels: 있던 마법부여를 지우고 마법부여대처럼 골라 붙인 새 스택(책이면 마법 부여된 책). 난수는 random 에서만 뽑는다. 아무 스레드.
+     */
+    default org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, java.util.Random random) {
+        throw new UnsupportedOperationException("enchantWithLevels");
+    }
+
+    /**
+     * 월드에 놓지 않은 type 종류 블록 엔티티가 tag 를 읽고(null 이면 갓 만든 그대로) 바닐라 {@code saveWithFullMetadata} 로 적은 NBT(기본값 칸과 id·x·y·z 가
+     * 다 있고 모르는 칸은 빠진다). 서버가 모르는 종류면 tag 에 id·x·y·z 만 붙인다. 아무 스레드.
+     */
+    default org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        throw new UnsupportedOperationException("blockEntityFullNbt");
     }
 
     /**
@@ -3004,23 +3035,26 @@ public interface ChunkInternals {
     default void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                               java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) { throw new UnsupportedOperationException("addPotionMix"); }
 
-    /** 바닐라 {@code ItemStack.save}: {id, count, components} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
+    /** 바닐라 {@code PotionBrewing.isIngredient}(플러그인이 더한 재료도). 아무 스레드. */
+    default boolean brewingIngredient(org.domi.furnace.api.item.ItemStack ingredient) { throw new UnsupportedOperationException("brewingIngredient"); }
+
+    /** 바닐라 {@code PotionBrewing.hasMix}(플러그인이 더한 것도). 아무 스레드. */
+    default boolean hasPotionMix(org.domi.furnace.api.item.ItemStack bottle, org.domi.furnace.api.item.ItemStack ingredient) { throw new UnsupportedOperationException("hasPotionMix"); }
+
+    /** 바닐라 {@code PotionBrewing.mix}: 바뀐 병, 바뀌지 않으면 null. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack brew(org.domi.furnace.api.item.ItemStack ingredient, org.domi.furnace.api.item.ItemStack bottle) { throw new UnsupportedOperationException("brew"); }
+
+    /** 바닐라 {@code ItemStack.save}: {id, Count, tag} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
     default org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToNbt"); }
 
-    /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·count 없음)면 null. 아무 스레드. */
+    /** 바닐라 {@code ItemStack.parse}: {@link #itemToNbt} 의 반대. 읽을 수 없는 태그(모르는 아이템·Count 없음)면 null. 아무 스레드. */
     default org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) { throw new UnsupportedOperationException("itemFromNbt"); }
-
-    /**
-     * 바닐라 {@code ItemStack.CODEC} + JsonOps(Paper serializeItemAsJson): {id, count, components?} 를 Map·List·String·Boolean·수 나무로.
-     * CustomData 류는 Paper 처럼 SNBT 문자열. 빈 스택이면 IllegalArgumentException. DataVersion 은 붙이지 않는다. 아무 스레드.
-     */
-    default java.util.Map<String, Object> itemToJson(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToJson"); }
-
-    /** {@link #itemToJson} 의 반대. dataVersion 이 옛것이면 데이터 픽서를 거친다. 읽을 수 없으면 IllegalArgumentException(코덱 오류 문구). 아무 스레드. */
-    default org.domi.furnace.api.item.ItemStack itemFromJson(java.util.Map<String, Object> json, int dataVersion) { throw new UnsupportedOperationException("itemFromJson"); }
 
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
+
+    /** 바닐라 RecordItem 의 {비교기 출력, 길이(틱)}. 음반 아이템이 아니면 null. */
+    default int[] recordItem(String item) { throw new UnsupportedOperationException("recordItem"); }
 
     /** Paper PaperPotionBrewer#resetPotionMixes: 플러그인 양조 레시피를 모두 지운다. */
     default void resetPotionMixes() { throw new UnsupportedOperationException("resetPotionMixes"); }

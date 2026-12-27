@@ -1,4 +1,4 @@
-// S→C 전투 시작(0x3B): 본문 없음. 바닐라 CombatTracker.recordDamage 첫 피해.
+// S→C 전투 시작(0x37): 본문 없음. 바닐라 CombatTracker.recordDamage 첫 피해.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

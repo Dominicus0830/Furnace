@@ -59,28 +59,29 @@ class ChiseledBookShelfTest {
         assertNotNull(be);
         var a = new BlockPlacementTest.Actor();
         a.hands[0] = item("book", 3);
-        assertEquals(ItemInteractionResult.CONSUME, block.useItemOn(a.hands[0], st, level, POS, a, 0, hitSlot(4)));
+        assertEquals(InteractionResult.CONSUME, block.use(st, level, POS, a, 0, hitSlot(4)));
         assertEquals(2, a.hands[0].count());
         int now = level.getBlockState(POS);
         assertTrue(B.prop("slot_4_occupied").is(now));
         assertFalse(B.prop("slot_0_occupied").is(now));
         assertEquals(5, block.getAnalogOutputSignal(now, level, POS));
         assertEquals("minecraft:block.chiseled_bookshelf.insert", level.sounds.get(0));
-        // 찬 칸에는 기본 상호작용으로, 책이 아니면 기본 상호작용으로, 옆면은 SKIP
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], now, level, POS, a, 0, hitSlot(4)));
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(item("stone", 1), now, level, POS, a, 0, hitSlot(1)));
+        // 책이 아닌 것으로 빈 칸을 누르면 CONSUME, 옆면은 PASS
+        a.hands[0] = item("stone", 1);
+        assertEquals(InteractionResult.CONSUME, block.use(now, level, POS, a, 0, hitSlot(1)));
         Hit side = new Hit(POS, Dir.EAST, POS.x() + 1, POS.y() + 0.5, POS.z() + 0.5, false);
-        assertEquals(ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], now, level, POS, a, 0, side));
+        assertEquals(InteractionResult.PASS, block.use(now, level, POS, a, 0, side));
         // 빈 칸을 손으로 누르면 CONSUME(아무것도 안 함)
-        assertEquals(InteractionResult.CONSUME, block.useWithoutItem(now, level, POS, a, hitSlot(0)));
+        a.hands[0] = org.domi.furnace.server.entity.ItemStack.EMPTY;
+        assertEquals(InteractionResult.CONSUME, block.use(now, level, POS, a, 0, hitSlot(0)));
         // 마법 책을 0 에
         a.hands[0] = item("enchanted_book", 1);
-        block.useItemOn(a.hands[0], now, level, POS, a, 0, hitSlot(0));
+        block.use(now, level, POS, a, 0, hitSlot(0));
         now = level.getBlockState(POS);
         assertEquals(1, block.getAnalogOutputSignal(now, level, POS));
         assertEquals("minecraft:block.chiseled_bookshelf.insert.enchanted", level.sounds.get(1));
         // 4 를 빼면 비교기 5, 상태 해제
-        assertEquals(InteractionResult.CONSUME, block.useWithoutItem(now, level, POS, a, hitSlot(4)));
+        assertEquals(InteractionResult.CONSUME, block.use(now, level, POS, a, 0, hitSlot(4)));
         now = level.getBlockState(POS);
         assertFalse(B.prop("slot_4_occupied").is(now));
         assertEquals(5, block.getAnalogOutputSignal(now, level, POS));
@@ -107,6 +108,21 @@ class ChiseledBookShelfTest {
         assertEquals(2, back.lastInteractedSlot());
     }
 
+    /** Paper 1.20.1 setItem: 빈 스택을 넣으면 칸이 비고 블록 모양도 따라간다(바닐라는 무시한다). 책이 아닌 것은 무시한다. */
+    @Test
+    void settingAnEmptyStackClearsTheSlot() {
+        Lvl level = new Lvl();
+        level.setBlock(POS, northState(), 3);
+        var be = (ChiseledBookShelfBlockEntity) level.getBlockEntity(POS);
+        be.setItem(2, item("book", 1), level);
+        be.setItem(2, item("stone", 1), level);
+        assertEquals("minecraft:book", ItemTools.itemName(be.getItem(2)));
+        assertTrue(B.prop("slot_2_occupied").is(level.getBlockState(POS)));
+        be.setItem(2, ItemStack.EMPTY, level);
+        assertTrue(be.getItem(2).isEmpty());
+        assertFalse(B.prop("slot_2_occupied").is(level.getBlockState(POS)));
+    }
+
     @Test
     void hopperRulesForBookshelf() {
         Lvl level = new Lvl();
@@ -114,9 +130,9 @@ class ChiseledBookShelfTest {
         var inv = HopperBlockEntity.getContainerAt(level, POS);
         assertNotNull(inv);
         assertEquals(6, inv.size());
-        // 책만, 빈 칸에 한 권만
+        // 책만, 빈 칸에(1.20.1 은 넣으려는 수를 보지 않는다)
         assertTrue(inv.canPlaceItem(0, item("book", 1)));
-        assertFalse(inv.canPlaceItem(0, item("book", 2)));
+        assertTrue(inv.canPlaceItem(0, item("book", 2)));
         assertFalse(inv.canPlaceItem(0, item("stone", 1)));
         ItemStack rest = HopperBlockEntity.addItem(null, inv, item("book", 1), Dir.UP);
         assertTrue(rest.isEmpty());
@@ -197,7 +213,7 @@ class ChiseledBookShelfTest {
         assertTrue(org.domi.furnace.server.block.types.ShulkerBoxBlock.canOpen(up, level, POS, be));
         // 열리는 중이면 막혀도 참
         level.setBlock(POS.above(), B.defaultState("minecraft:stone"), 3);
-        be.triggerEvent(1, 1);
+        be.triggerEvent(level, 1, 1);
         assertTrue(org.domi.furnace.server.block.types.ShulkerBoxBlock.canOpen(up, level, POS, be));
     }
 }

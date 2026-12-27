@@ -221,7 +221,10 @@ public final class PlayerInventory {
      * Inventory.add(stack): 손상된 아이템은 빈 칸에만, 아니면 같은 아이템이 덜 찬 칸(든 칸 → 왼손 → 0..35) 다음 빈 칸(0..35)에 나눠 넣는다.
      * 무한 재료(크리에이티브)면 못 넣은 것도 다 넣은 셈. 남은 스택(다 넣었으면 EMPTY)을 돌려준다.
      */
-    public ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged) {
+    public ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged) { return add(stack, infinite, maxStack, damaged, null); }
+
+    /** {@code filled} 에 넣은 칸(인벤토리 번호)을 채운 순서대로 담는다. */
+    public ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged, java.util.List<Integer> filled) {
         acquire();
         try {
             if (stack.isEmpty()) return stack;
@@ -230,6 +233,7 @@ public final class PlayerInventory {
                 if (free >= 0) {
                     slots[windowSlot(free)] = stack;
                     stored(windowSlot(free));
+                    if (filled != null) filled.add(free);
                     return ItemStack.EMPTY;
                 }
                 return infinite ? ItemStack.EMPTY : stack;
@@ -245,11 +249,12 @@ public final class PlayerInventory {
                 int ws = windowSlot(slot);
                 ItemStack cur = slots[ws];
                 int have = cur.isEmpty() ? 0 : cur.count();
-                int room = Math.min(maxStack, 99) - have;
+                int room = Math.min(maxStack, 64) - have;
                 int put = Math.min(left, room);
                 if (put <= 0) break;
-                slots[ws] = new ItemStack(stack.itemId(), have + put, stack.patch());
+                slots[ws] = stack.withCount(have + put);
                 stored(ws);
+                if (filled != null) filled.add(slot);
                 left -= put;
             } while (left > 0 && left < prev);
             if (left == start && infinite) return ItemStack.EMPTY;
@@ -270,11 +275,11 @@ public final class PlayerInventory {
             for (int i = 0; i < 36; i++) {
                 ItemStack cur = slots[windowSlot(i)];
                 if (cur.isEmpty()) return stack.count();
-                if (hasRemainingSpace(cur, stack, maxStack)) remains -= Math.min(maxStack, 99) - cur.count();
+                if (hasRemainingSpace(cur, stack, maxStack)) remains -= Math.min(maxStack, 64) - cur.count();
                 if (remains <= 0) return stack.count();
             }
             ItemStack off = slots[45];
-            if (hasRemainingSpace(off, stack, maxStack)) remains -= Math.min(maxStack, 99) - off.count();
+            if (hasRemainingSpace(off, stack, maxStack)) remains -= Math.min(maxStack, 64) - off.count();
             return remains <= 0 ? stack.count() : stack.count() - remains;
         } finally {
             lock.unlock();
@@ -295,8 +300,8 @@ public final class PlayerInventory {
     }
 
     private static boolean hasRemainingSpace(ItemStack dest, ItemStack stack, int maxStack) {
-        return !dest.isEmpty() && dest.itemId() == stack.itemId() && dest.patch().equals(stack.patch()) && maxStack > 1
-                && dest.count() < Math.min(maxStack, 99);
+        return !dest.isEmpty() && dest.sameItemSameTags(stack) && maxStack > 1
+                && dest.count() < Math.min(maxStack, 64);
     }
 
     private int freeSlot() {
@@ -304,13 +309,13 @@ public final class PlayerInventory {
         return -1;
     }
 
-    /** Inventory.contains(stack): 같은 아이템·컴포넌트가 어느 칸에든 있는가. */
+    /** Inventory.contains(stack): 같은 아이템·태그가 어느 칸에든 있는가. */
     public boolean contains(ItemStack stack) {
         acquire();
         try {
             for (int ws = 5; ws < SIZE; ws++) {
                 ItemStack cur = slots[ws];
-                if (!cur.isEmpty() && cur.itemId() == stack.itemId() && cur.patch().equals(stack.patch())) return true;
+                if (!cur.isEmpty() && cur.sameItemSameTags(stack)) return true;
             }
             return false;
         } finally {

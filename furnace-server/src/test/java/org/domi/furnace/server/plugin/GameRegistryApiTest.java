@@ -79,24 +79,16 @@ class GameRegistryApiTest {
         RegistrySet regs = RegistrySet.current();
         assertSame(packs.dynamicRegistries().registries(), regs, "읽은 레지스트리가 접속자에게 보낼 것으로 걸린다");
 
-        // 늑대 변종: 경로 순서(moon 은 chestnut 과 pale 사이) — 바닐라 변종 번호가 뒤로 밀린다
-        List<String> wolves = regs.entries("minecraft:wolf_variant");
-        assertEquals(List.of("minecraft:ashen", "minecraft:black", "minecraft:chestnut", "game:moon", "minecraft:pale",
-                "minecraft:rusty", "minecraft:snowy", "minecraft:spotted", "minecraft:striped", "minecraft:woods"), wolves);
-        assertNull(regs.data("minecraft:wolf_variant", "minecraft:pale"), "바닐라 항목은 데이터 없이");
-        var moon = regs.data("minecraft:wolf_variant", "game:moon");
+        // 갑옷 장식 재료: 경로 순서(moon 은 lapis 와 netherite 사이) — 바닐라 번호가 뒤로 밀린다
+        List<String> materials = regs.entries("minecraft:trim_material");
+        assertEquals(List.of("minecraft:amethyst", "minecraft:copper", "minecraft:diamond", "minecraft:emerald", "minecraft:gold", "minecraft:iron",
+                "minecraft:lapis", "game:moon", "minecraft:netherite", "minecraft:quartz", "minecraft:redstone"), materials);
+        assertNull(regs.data("minecraft:trim_material", "minecraft:quartz"), "바닐라 항목은 데이터 없이");
+        var moon = regs.data("minecraft:trim_material", "game:moon");
         assertNotNull(moon, "플러그인 항목은 데이터째");
-        assertEquals("game:entity/wolf/moon", moon.getString("wild_texture"));
-        assertTrue(moon.tags().get("biomes") instanceof org.domi.furnace.server.net.io.nbt.NbtList);
-
-        assertTrue(regs.entries("minecraft:painting_variant").contains("game:big"));
-        assertEquals(4, regs.data("minecraft:painting_variant", "game:big").tags().get("width"));
-        var zap = regs.data("minecraft:enchantment", "game:zap");
-        assertEquals("#minecraft:enchantable/sword", zap.getString("supported_items"));
-        Object desc = zap.tags().get("description");   // 글자만 있는 Text 는 JSON 문자열 꼴
-        assertTrue("Zap".equals(desc) || (desc instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c && "Zap".equals(c.getString("text"))), String.valueOf(desc));
-        assertTrue(regs.entries("minecraft:banner_pattern").contains("game:stripe"));
-        assertEquals("plugin:Game", packs.dynamicRegistries().source("minecraft:enchantment", "game:zap"));
+        assertEquals("moon", moon.getString("asset_name"));
+        assertEquals(0.15F, moon.tags().get("item_model_index"));
+        assertEquals("plugin:Game", packs.dynamicRegistries().source("minecraft:trim_material", "game:moon"));
 
         // 같은 훅의 바이옴(W2)은 바닐라 뒤에 붙은 채 데이터 팩 레지스트리 세트에도 남는다
         List<String> biomes = regs.entries("minecraft:worldgen/biome");
@@ -105,50 +97,45 @@ class GameRegistryApiTest {
 
         // 남의 namespace 키는 거절
         assertNotNull(TestGameBoots.badKey);
-        assertFalse(wolves.contains("other:wolf"));
+        assertFalse(materials.contains("other:moon"));
+        assertNotNull(TestGameBoots.builtin, "1.20.1 의 마법부여는 게임에 박혀 있어 더할 수 없다");
 
         // 태그 더하기: 데이터 팩 태그 끝에 붙는다
-        int zapId = regs.indexOf("minecraft:enchantment", "game:zap");
-        int[] table = packs.tags().ids("minecraft:enchantment", "minecraft:in_enchanting_table");
-        assertNotNull(table);
-        assertEquals(zapId, table[table.length - 1]);
-        int bigId = regs.indexOf("minecraft:painting_variant", "game:big");
-        assertTrue(java.util.Arrays.stream(packs.tags().ids("minecraft:painting_variant", "minecraft:placeable")).anyMatch(i -> i == bigId));
+        int[] discs = packs.tags().ids("minecraft:item", "minecraft:music_discs");
+        assertNotNull(discs);
+        assertEquals("minecraft:stick", org.domi.furnace.server.item.ItemContext.name("minecraft:item", discs[discs.length - 1]));
+        assertEquals(1, packs.tags().ids("minecraft:enchantment", "game:swords").length);
 
-        // 자연 스폰 변종: plains 는 이제 game:moon(레지스트리 순서상 pale 보다 앞, pale 의 바이옴은 taiga)
-        assertEquals(wolves.indexOf("game:moon"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:plains"));
-        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:taiga"));
-        assertEquals(wolves.indexOf("minecraft:woods"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:forest"));
-        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.paleIndex());
-
-        // 정의 보기(NMS 호환용): 플러그인 정의는 낸 값 그대로, 바닐라 항목은 바닐라 wolf_variant·painting_variant 와 같은 값
+        // 정의 보기(NMS 호환용)
         var api = new GameRegistriesImpl();
-        assertEquals(new org.domi.furnace.api.registry.WolfVariant("game:entity/wolf/moon", "game:entity/wolf/moon_tame",
-                "game:entity/wolf/moon_angry", List.of("minecraft:plains")), api.wolfVariant("game:moon").orElseThrow());
-        assertEquals(new org.domi.furnace.api.registry.WolfVariant("minecraft:entity/wolf/wolf", "minecraft:entity/wolf/wolf_tame",
-                "minecraft:entity/wolf/wolf_angry", List.of("minecraft:taiga")), api.wolfVariant("pale").orElseThrow());
-        assertEquals(List.of("#minecraft:is_savanna"), api.wolfVariant("minecraft:spotted").orElseThrow().biomes());
-        assertEquals("minecraft:entity/wolf/wolf_spotted_tame", api.wolfVariant("minecraft:spotted").orElseThrow().tameTexture());
-        assertTrue(api.wolfVariant("other:wolf").isEmpty());
-        assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 3, "game:big"), api.paintingVariant("game:big").orElseThrow());
         assertEquals(new org.domi.furnace.api.registry.PaintingVariant(4, 2, "minecraft:fighters"), api.paintingVariant("minecraft:fighters").orElseThrow());
         assertTrue(api.paintingVariant("minecraft:nope").isEmpty());
-        // 마법부여 정의: 플러그인 정의를 JSON 으로 낸 것을 다시 읽으면 같은 값(효과 빼고). 이 시험엔 바닐라 팩이 없어 바닐라 항목은 정의가 없다
-        assertEquals(org.domi.furnace.api.registry.EnchantmentDefinition.builder(org.domi.furnace.api.text.Text.text("Zap"))
-                .supportedItems("#minecraft:enchantable/sword").weight(5).maxLevel(3)
-                .minCost(5, 8).maxCost(55, 8).anvilCost(2).slots("mainhand").build(), api.enchantment("game:zap").orElseThrow());
-        assertTrue(api.enchantment("minecraft:nope").isEmpty());
-        assertEquals("#minecraft:enchantable/sword", com.google.gson.JsonParser.parseString(api.definitionJson("enchantment", "game:zap").orElseThrow())
-                .getAsJsonObject().get("supported_items").getAsString());
-        assertTrue(api.definitionJson("minecraft:enchantment", "minecraft:nope").isEmpty());
-        for (String id : regs.entries("minecraft:wolf_variant")) assertTrue(api.wolfVariant(id).isPresent(), id);
-        for (String id : regs.entries("minecraft:painting_variant")) assertTrue(api.paintingVariant(id).isPresent(), id);
+        for (String id : regs.entries("minecraft:trim_material")) {
+            if (id.startsWith("game:")) assertTrue(api.definitionJson("trim_material", id).orElseThrow().contains("moon"));
+        }
 
         packs.close();
         packs = null;
-        assertEquals(List.of("minecraft:ashen", "minecraft:black", "minecraft:chestnut", "minecraft:pale", "minecraft:rusty",
-                "minecraft:snowy", "minecraft:spotted", "minecraft:striped", "minecraft:woods"),
-                RegistrySet.current().entries("minecraft:wolf_variant"), "닫으면 내장 목록으로 돌아간다");
+        assertFalse(RegistrySet.current().entries("minecraft:trim_material").contains("game:moon"), "닫으면 내장 목록으로 돌아간다");
+    }
+
+    /** 마법부여 정의는 게임에 박힌 1.20.1 값(바닐라 SharpnessEnchantment: DamageEnchantment, 희귀도 COMMON, 비용 1+11(단계-1), 최대 +20). */
+    @Test
+    void enchantmentDefinitionsComeFromTheBuiltInList() {
+        org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
+                RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        var api = new GameRegistriesImpl();
+        var sharp = api.enchantment("sharpness").orElseThrow();
+        assertEquals(5, sharp.maxLevel());
+        assertEquals(10, sharp.weight());
+        assertEquals(1, sharp.anvilCost());
+        assertEquals(1 + 11 * 4, sharp.minCost().at(5));
+        assertEquals(1 + 11 * 4 + 20, sharp.maxCost().at(5));
+        assertEquals(java.util.Set.of("minecraft:smite", "minecraft:bane_of_arthropods"), java.util.Set.copyOf(sharp.exclusiveSet()));
+        assertTrue(sharp.primaryItems().contains("minecraft:iron_sword") && !sharp.primaryItems().contains("minecraft:iron_axe"), "부여대는 검만");
+        assertTrue(sharp.supportedItems().contains("minecraft:iron_axe"), "모루는 도끼도");
+        for (String id : org.domi.furnace.server.loot.Enchantment.VANILLA.keySet()) assertTrue(api.enchantment(id).isPresent(), id);
+        assertTrue(api.enchantment("minecraft:density").isEmpty(), "1.21 부터");
     }
 
     @Test
@@ -171,7 +158,7 @@ class GameRegistryApiTest {
         assertEquals(7, core.gameRules().getInt("game:lives"));
         assertTrue(host.gameRules().names().contains("game:lives"));
         assertEquals(3, host.gameRules().defaultValue(TestGameBoots.lives), "등록 때 정한 기본값");
-        assertEquals(2, host.gameRules().defaultValue(org.domi.furnace.api.world.GameRule.integer("spawnChunkRadius")));
+        assertEquals(10, host.gameRules().defaultValue(org.domi.furnace.api.world.GameRule.integer("spawnRadius")));
         assertThrows(IllegalArgumentException.class, () -> host.gameRules().defaultValue(org.domi.furnace.api.world.GameRule.bool("nope")));
         assertThrows(IllegalArgumentException.class, () -> host.gameRules().registerBoolean(game, "other:x", false), "남의 namespace");
         assertThrows(IllegalArgumentException.class, () -> host.gameRules().registerBoolean(game, "pvpArena", false), "같은 이름 두 번");
@@ -183,7 +170,7 @@ class GameRegistryApiTest {
         assertEquals(Difficulty.HARD, core.levelData().difficulty, "클라에는 base 가 보인다");
         assertEquals(2.0F, DifficultyModifiers.playerDamage());
         assertEquals(1.5F, DifficultyModifiers.local());
-        assertEquals(1, boot.tagAdditions().size() / 2, "태그 더하기 두 건");
+        assertEquals(2, boot.tagAdditions().size(), "태그 더하기 두 건");
 
         host.pluginsImpl().disable(game);
         assertNull(gamerule.getChild("game:pvpArena"), "꺼지면 /gamerule 에서 빠진다");

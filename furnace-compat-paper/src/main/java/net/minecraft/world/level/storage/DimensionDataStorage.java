@@ -15,7 +15,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -27,12 +26,12 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  * 자동 저장·/save-all·월드 저장·내리기·종료). 서버가 쓰는 이름(습격·지도·idcounts·점수판·명령 저장소·난수열·강제 청크·furnace_*)은 서버 객체가
  * 주인이라 여기서 읽거나 쓰지 않는다 — 같은 파일을 두 곳이 쓰지 않게 거절한다.
  * <p>
- * 읽기: 지금 판(3955) 이상으로 쓴 파일은 바닐라와 같은 값이다(자료 고침은 같은 판이면 아무 일도 안 한다). 옛 판 파일은 호환 계층에 고침 표가 없어
+ * 읽기: 지금 판 이상으로 쓴 파일은 바닐라와 같은 값이다(자료 고침은 같은 판이면 아무 일도 안 한다). 옛 판 파일은 호환 계층에 고침 표가 없어
  * 읽지 않고 그 이름을 막는다(새로 만들어 덮어쓰지 않게 파일은 그대로 남는다).
  * <p>
  * 따로 떨어진 레벨(FAWE 임시 레벨)은 폴더가 없다 — 캐시만 있고 파일을 읽거나 쓰지 않는다.
  */
-public class DimensionDataStorage implements java.io.Closeable {
+public class DimensionDataStorage {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(DimensionDataStorage.class);
 
@@ -41,9 +40,8 @@ public class DimensionDataStorage implements java.io.Closeable {
 
     /** 바닐라 이름 → 저장 데이터 캐시(읽어 봤는데 파일이 없으면 null 값 — 바닐라와 같다). */
     public final Map<String, SavedData> cache = Collections.synchronizedMap(new HashMap<>());
-    private final HolderLookup.Provider registries;
     private final File dataFolder;
-    protected final ExecutorService ioExecutor;
+    private final com.mojang.datafixers.DataFixer fixerUpper;
     /** 옛 판으로 쓰여 읽지 못한 이름 — 새로 만들거나 덮어쓰지 않는다. */
     private final Set<String> unreadable = ConcurrentHashMap.newKeySet();
 
@@ -51,16 +49,9 @@ public class DimensionDataStorage implements java.io.Closeable {
      * 바닐라 생성자. 서버 월드는 그 차원의 data 폴더, 따로 떨어진 레벨은 null(호환 모듈). 자료 고침기는 쓰지 않는다 — 호환 계층에 저장 데이터 고침 표가 없어
      * 옛 판 파일은 읽지 않는다(위 설명).
      */
-    public DimensionDataStorage(File dataFolder, com.mojang.datafixers.DataFixer fixerUpper, HolderLookup.Provider registries) {
+    public DimensionDataStorage(File dataFolder, com.mojang.datafixers.DataFixer fixerUpper) {
+        this.fixerUpper = fixerUpper;
         this.dataFolder = dataFolder;
-        this.registries = registries;
-        String name = (dataFolder == null ? "scratch" : String.valueOf(dataFolder.getParent())) + "-IOWorker-%d";
-        java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
-        this.ioExecutor = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, String.format(name, n.getAndIncrement()));
-            t.setDaemon(true);
-            return t;
-        });
     }
 
     /** 서버가 주인인 이름인가. */
@@ -81,14 +72,14 @@ public class DimensionDataStorage implements java.io.Closeable {
     }
 
     /** 바닐라 computeIfAbsent: 있으면(캐시·파일) 그것, 없으면 새로 만들어 캐시에 둔다(다음 저장 때 쓴다). */
-    public <T extends SavedData> T computeIfAbsent(SavedData.Factory<T> type, String id) {
+    public <T extends SavedData> T computeIfAbsent(java.util.function.Function<CompoundTag, T> reader, java.util.function.Supplier<T> maker, String id) {
         synchronized (cache) {
-            T t = get(type, id);
+            T t = get(reader, id);
             if (t != null) return t;
             if (unreadable.contains(id)) {
                 throw new UnsupportedNmsCall("DimensionDataStorage " + id, "the saved data file was written by an older version and cannot be upgraded here");
             }
-            T created = type.constructor().get();
+            T created = maker.get();
             set(id, created);
             return created;
         }
@@ -96,25 +87,25 @@ public class DimensionDataStorage implements java.io.Closeable {
 
     /** 바닐라 get: 캐시, 없으면 파일에서 한 번 읽는다(파일이 없거나 못 읽으면 null). */
     @SuppressWarnings("unchecked")
-    public <T extends SavedData> T get(SavedData.Factory<T> type, String id) {
+    public <T extends SavedData> T get(java.util.function.Function<CompoundTag, T> reader, String id) {
         refuseServerOwned(id);
         synchronized (cache) {
             SavedData data = cache.get(id);
             if (data == null && !cache.containsKey(id)) {
-                data = readSavedData(type.deserializer(), type.type(), id);
+                data = readSavedData(reader, id);
                 cache.put(id, data);
             }
             return (T) data;
         }
     }
 
-    private <T extends SavedData> T readSavedData(java.util.function.BiFunction<CompoundTag, HolderLookup.Provider, T> reader, DataFixTypes fixTypes, String id) {
+    private <T extends SavedData> T readSavedData(java.util.function.Function<CompoundTag, T> reader, String id) {
         if (dataFolder == null) return null;
         try {
             File file = getDataFile(id);
             if (file.exists()) {
-                CompoundTag tag = readTagFromDisk(id, fixTypes, net.minecraft.SharedConstants.WORLD_VERSION);
-                return reader.apply(tag.getCompound("data"), registries);
+                CompoundTag tag = readTagFromDisk(id, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+                return reader.apply(tag.getCompound("data"));
             }
         } catch (Exception e) {
             LOGGER.error("Error loading saved data: {}", id, e);
@@ -134,13 +125,13 @@ public class DimensionDataStorage implements java.io.Closeable {
     /**
      * 바닐라 readTagFromDisk: gzip 이든 아니든 읽는다. 쓴 판이 목표 판보다 옛것이면 고침 표가 없어 읽지 않는다(그 이름을 막는다 — 위 설명).
      */
-    public CompoundTag readTagFromDisk(String id, DataFixTypes dataFixTypes, int currentSaveVersion) throws IOException {
+    public CompoundTag readTagFromDisk(String id, int currentSaveVersion) throws IOException {
         refuseServerOwned(id);
         File file = getDataFile(id);
         CompoundTag tag;
         try (InputStream in = new FileInputStream(file); PushbackInputStream push = new PushbackInputStream(new java.io.BufferedInputStream(in), 2)) {
             if (isGzip(push)) {
-                tag = NbtIo.readCompressed(push, NbtAccounter.unlimitedHeap());
+                tag = NbtIo.readCompressed(push);
             } else {
                 try (DataInputStream data = new DataInputStream(push)) {
                     tag = NbtIo.read(data);
@@ -168,53 +159,18 @@ public class DimensionDataStorage implements java.io.Closeable {
     public void furnaceSaveNow() {
         if (dataFolder == null) return;
         dataFolder.mkdirs();
-        save(false);
+        save();
     }
 
-    /** 바닐라 save: 바뀐 저장 데이터를 쓴다(async 가 아니면 다 쓸 때까지 기다린다). */
-    public void save(boolean async) {
+    /** 바닐라 save: 바뀐 저장 데이터를 그 자리에서 쓴다. */
+    public void save() {
         if (dataFolder == null) return;
         java.util.List<java.util.Map.Entry<String, SavedData>> entries;
         synchronized (cache) {
             entries = new java.util.ArrayList<>(cache.entrySet());
         }
         for (var e : entries) {
-            SavedData data = e.getValue();
-            if (data == null) continue;
-            java.util.concurrent.CompletableFuture<?> written;
-            try {
-                written = (java.util.concurrent.CompletableFuture<?>) Lib.SAVE.invoke(data, getDataFile(e.getKey()), registries, ioExecutor);
-            } catch (RuntimeException | Error t) {
-                throw t;
-            } catch (Throwable t) {
-                throw new IllegalStateException(t);
-            }
-            if (!async) written.join();
+            if (e.getValue() != null) e.getValue().save(getDataFile(e.getKey()));
         }
-    }
-
-    /**
-     * 바닐라 SavedData.save(File, Provider, ExecutorService) — 몸통은 전체 껍데기가 Paper 것으로 합친다(손 shim 에는 없다). 껍데기 없는 축소 빌드면
-     * 처음 쓸 때 거절한다.
-     */
-    private static final class Lib {
-        private Lib() {}
-
-        static final java.lang.invoke.MethodHandle SAVE = find();
-
-        private static java.lang.invoke.MethodHandle find() {
-            try {
-                return java.lang.invoke.MethodHandles.publicLookup().findVirtual(SavedData.class, "save", java.lang.invoke.MethodType.methodType(
-                        java.util.concurrent.CompletableFuture.class, File.class, HolderLookup.Provider.class, ExecutorService.class));
-            } catch (ReflectiveOperationException e) {
-                throw new UnsupportedNmsCall("SavedData#save", "saved data bodies come from the full shell jar");
-            }
-        }
-    }
-
-    @Override
-    public void close() throws IOException {
-        save(false);
-        ioExecutor.shutdown();
     }
 }

@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -78,14 +77,9 @@ public final class ShimEntityLevelValuesProbe {
     @SuppressWarnings("unchecked")
     private static void tables(List<String> out) throws Exception {
         var sounds = (Map<EntityType<?>, SoundEvent>) constant(Class.forName("net.minecraft.world.entity.animal.Parrot"), "MOB_SOUND_MAP");
-        check(out, "sounds", 36, sounds.size());
+        check(out, "sounds", 34, sounds.size());
         check(out, "no unknown sound", false, sounds.containsValue(null) || sounds.containsKey(null));
         check(out, "cave spider", "minecraft:entity.parrot.imitate.spider", sounds.get(EntityType.CAVE_SPIDER).getLocation().toString());
-
-        var style = net.minecraft.world.entity.ai.attributes.Attribute.class.getMethod("getStyle", boolean.class);   // 몸통은 전체 껍데기에만 있다
-        check(out, "good", ChatFormatting.BLUE, style.invoke(Attributes.MAX_HEALTH.value(), true));
-        check(out, "bad", ChatFormatting.RED, style.invoke(Attributes.BURNING_TIME.value(), true));
-        check(out, "neither", ChatFormatting.GRAY, style.invoke(Attributes.SCALE.value(), false));
 
         Class<?> grass = Class.forName("net.minecraft.world.level.GrassColor");
         check(out, "no colour picture on a server", 0, grass.getMethod("get", double.class, double.class).invoke(null, 0.5, 0.5));

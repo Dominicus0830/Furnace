@@ -35,13 +35,8 @@ final class BoundCalls {
             "net/minecraft/world/level/block/entity/BeehiveBlockEntity$BeeData",
             "net/minecraft/world/level/block/entity/ContainerOpenersCounter",
             "net/minecraft/world/level/block/entity/ChestLidController",
-            "net/minecraft/world/item/JukeboxSongPlayer",
-            "net/minecraft/world/level/block/entity/vault/VaultServerData",
-            "net/minecraft/world/level/block/entity/vault/VaultSharedData",
             "net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data",
             "net/minecraft/world/level/gameevent/vibrations/VibrationSelector",
-            "net/minecraft/world/level/block/entity/trialspawner/TrialSpawner",
-            "net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData",
             "net/minecraft/world/level/biome/MultiNoiseBiomeSource",
             "net/minecraft/world/level/block/SculkSpreader",
             "net/minecraft/world/level/dimension/end/EndDragonFight",
@@ -55,10 +50,17 @@ final class BoundCalls {
             if (b == null) throw new IllegalStateException("bound slot class not in the shell jar: " + n);
             ClassReader cr = new ClassReader(b);
             ClassWriter cw = new ClassWriter(cr, 0);
+            boolean[] has = {false};   // 손으로 쓴 클래스는 칸을 스스로 갖고 있기도 하다
             cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
                 @Override
+                public org.objectweb.asm.FieldVisitor visitField(int access, String name, String desc, String sig, Object value) {
+                    if (name.equals("furnace$bound")) has[0] = true;
+                    return super.visitField(access, name, desc, sig, value);
+                }
+
+                @Override
                 public void visitEnd() {
-                    super.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_TRANSIENT, "furnace$bound", "Ljava/lang/Object;", null, null).visitEnd();
+                    if (!has[0]) super.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_TRANSIENT, "furnace$bound", "Ljava/lang/Object;", null, null).visitEnd();
                     super.visitEnd();
                 }
             }, 0);

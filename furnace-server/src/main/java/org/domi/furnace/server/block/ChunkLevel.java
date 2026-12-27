@@ -38,6 +38,11 @@ public abstract class ChunkLevel implements BlockLevel {
     private final RandomSource soundRandom;
     private final BlockTicks blockTicks = new BlockTicks();
     private final BlockTicks fluidTicks = new BlockTicks();
+    /** 새로 만든 청크의 후처리 유체 칸(LevelChunk.postProcessGeneration) — 그 청크가 처음 틱 범위에 들 때 어느 예약보다 먼저, 그 자리에서 한 번 흘린다. */
+    private final BlockTicks postFluids = new BlockTicks();
+    private long postFluidOrder;
+    /** 후처리 유체 칸을 fluid_ticks 에 적을 때의 t — 바닐라가 읽어도 가장 먼저 도는, 진짜 예약에는 나오지 않는 값. */
+    public static final int POST_PROCESS_T = -2_000_000_000;
     private long subTickCount;
     /** Level.randValue — 무작위 칸 고르기 LCG(getBlockRandomPos). 바닐라처럼 처음 값은 임의. */
     private int randValue;
@@ -165,15 +170,10 @@ public abstract class ChunkLevel implements BlockLevel {
     public org.domi.furnace.server.plugin.GameEvents gameEvents() { return services().gameEvents(); }
 
     /**
-     * LevelChunk.setBlockState 의 블록 엔티티 부분: 있던 것이 이 상태에 맞지 않으면 지우고, 없으면 블록이 새로 만들고(newBlockEntity),
-     * 있으면 상태만 바꾼다.
+     * LevelChunk.setBlockState 의 블록 엔티티 부분: 없으면 블록이 새로 만들고(newBlockEntity), 있으면 종류를 보지 않고 상태만 바꾼다.
      */
     protected void createBlockEntity(ChunkColumn col, Pos pos, int state) {
         BlockEntity be = col.blockEntityAt(pos.x(), pos.y(), pos.z());
-        if (be != null && !be.isValid(state)) {
-            removeBlockEntity(col, pos);
-            be = null;
-        }
         if (be == null) {
             be = BlockBehaviors.of(state).newBlockEntity(pos, state);
             if (be != null) addBlockEntity(col, be);
@@ -303,7 +303,7 @@ public abstract class ChunkLevel implements BlockLevel {
             // LevelChunk.isTicking 의 보더 판정(WorldBorder.isWithinBounds(BlockPos)). 보더는 틱 사이에만 움직이므로 이 호출 처음 값으로 본다
             // (보더 객체 잠금을 블록 엔티티마다 잡지 않게).
             if (border == null) border = borderBounds();
-            if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+            if (p.x() + 1 <= border[0] || p.x() >= border[2] || p.z() + 1 <= border[1] || p.z() >= border[3]) continue;
             int s = getBlockState(p);
             if (!be.isValid(s)) continue;
             try {
@@ -332,7 +332,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 }
                 Pos p = t.pos();
                 if (!ticking.test((long) (p.x() >> 4) << 32 | (p.z() >> 4) & 0xFFFFFFFFL)) continue;
-                if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+                if (p.x() + 1 <= border[0] || p.x() >= border[2] || p.z() + 1 <= border[1] || p.z() >= border[3]) continue;
                 t.tick();
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 gone.add(t);
@@ -429,7 +429,6 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean load = stored != null && be instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity;
         if (load) {
             be.loadWithBukkitValues(stored);
-            be.loadComponents(stored);
         }
         entry.cell().attach(be, load);
         addBlockEntity(col, be);
@@ -806,7 +805,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public java.util.List<ItemStack> lootDrops(String lootTable, int state, Pos pos, BlockActor entity, ItemStack tool, Float explosionRadius,
-                                            java.util.Map<String, Object> blockEntity) {
+                                            org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         return services().blockDrops(lootTable, state, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tool,
                 entity == null ? null : entity.handle(), explosionRadius, blockEntity);
     }
@@ -935,7 +934,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 그 청크에 예약이 있는가. */
     public boolean hasChunkTicks(int chunkX, int chunkZ) {
-        return blockTicks.hasChunkTicks(chunkX, chunkZ) || fluidTicks.hasChunkTicks(chunkX, chunkZ);
+        return blockTicks.hasChunkTicks(chunkX, chunkZ) || fluidTicks.hasChunkTicks(chunkX, chunkZ) || postFluids.hasChunkTicks(chunkX, chunkZ);
     }
 
     /**
@@ -945,6 +944,13 @@ public abstract class ChunkLevel implements BlockLevel {
     public void saveChunkTicks(int chunkX, int chunkZ, org.domi.furnace.server.net.io.nbt.NbtCompound root, boolean remove) {
         var bt = remove ? blockTicks.removeChunk(chunkX, chunkZ) : blockTicks.chunkTicks(chunkX, chunkZ);
         var ft = remove ? fluidTicks.removeChunk(chunkX, chunkZ) : fluidTicks.chunkTicks(chunkX, chunkZ);
+        var post = remove ? postFluids.removeChunk(chunkX, chunkZ) : postFluids.chunkTicks(chunkX, chunkZ);
+        if (!post.isEmpty()) {
+            var all = new java.util.ArrayList<BlockTicks.Scheduled>(post.size() + ft.size());
+            for (var s : post) all.add(new BlockTicks.Scheduled(s.pos(), s.type(), levelTime + POST_PROCESS_T, 0, s.subTickOrder()));
+            all.addAll(ft);
+            ft = all;
+        }
         root.putList("block_ticks", tickList(bt, false));
         root.putList("fluid_ticks", tickList(ft, true));
     }
@@ -991,6 +997,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 if (type < 0) continue;
                 Pos p = new Pos(e.getIntOr0("x"), e.getIntOr0("y"), e.getIntOr0("z"));
                 if (p.x() >> 4 != chunkX || p.z() >> 4 != chunkZ) continue;
+                if (fluid && e.getIntOr0("t") == POST_PROCESS_T) {
+                    postFluids.schedule(p, type, 0, 0, postFluidOrder++);
+                    continue;
+                }
                 read.add(new Object[] {p, type, e.getIntOr0("t"), Math.max(-3, Math.min(3, e.getIntOr0("p")))});
             }
             long order = -read.size();
@@ -1035,6 +1045,12 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     public void runScheduledTicks(java.util.function.LongPredicate chunkTicking) {
         long now = ++levelTime;
+        BlockTicks.Ticker flow = (pos, type) -> {
+            int f = getFluidState(pos);
+            if (Fluids.type(f) == type) FluidTicker.tick(this, pos, f);
+        };
+        // 바닐라는 청크가 틱을 받기 직전에 후처리를 끝낸다 — 받침 모래·자갈이 떨어지기 전에 흘러야 무한 수원이 같은 자리에 생긴다
+        if (postFluids.size() != 0) postFluids.tick(0L, Integer.MAX_VALUE, chunkTicking, flow);
         handlingTick = true;
         blockTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int s = getBlockState(pos);
@@ -1043,10 +1059,7 @@ public abstract class ChunkLevel implements BlockLevel {
             var hook = VanillaBlockHooks.of(b, s);   // 플러그인 BlockHooks(등록이 없으면 null)
             if (hook == null || !hook.scheduledTick(this, pos, s)) b.tick(s, this, pos, random);
         });
-        fluidTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
-            int f = getFluidState(pos);
-            if (Fluids.type(f) == type) FluidTicker.tick(this, pos, f);
-        });
+        fluidTicks.tick(now, 65536, chunkTicking, flow);
         handlingTick = false;
     }
 
@@ -1090,10 +1103,10 @@ public abstract class ChunkLevel implements BlockLevel {
         Pos top = new Pos(pos.x(), getMotionBlockingHeight(pos.x(), pos.z()), pos.z());
         Pos rod = findLightningRodAt(top);
         if (rod != null) return rod;
-        org.domi.furnace.server.entity.AABB box = new org.domi.furnace.server.entity.AABB(top.x(), top.y(), top.z(), top.x() + 1, maxBuildHeight() + 1, top.z() + 1).inflate(3.0);
+        org.domi.furnace.server.entity.AABB box = new org.domi.furnace.server.entity.AABB(top.x(), Math.min(top.y(), maxBuildHeight()), top.z(), top.x(), Math.max(top.y(), maxBuildHeight()), top.z()).inflate(3.0);
         var list = new java.util.ArrayList<Pos>();
         for (var e : getEntitiesOfClass(org.domi.furnace.server.entity.LivingEntity.class, box, t -> t.isAlive() && canSeeSky(t.blockPosition()))) list.add(e.blockPosition());
-        forEachPlayerIn(box, p -> { if (p.isAlive() && canSeeSky(p.blockPosition())) list.add(p.blockPosition()); });
+        forEachPlayerIn(box, p -> { if (p.isAlive() && !p.vitals().isSpectator() && canSeeSky(p.blockPosition())) list.add(p.blockPosition()); });
         if (!list.isEmpty()) return list.get(random.nextInt(list.size()));
         if (noFallback) return null;
         if (top.y() == minBuildHeight() - 1) top = top.above(2);
@@ -1108,7 +1121,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /**
-     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
+     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(1/16 로 강수 칸 하나) →
      * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
      */
     public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
@@ -1135,9 +1148,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
-        for (int l = 0; l < randomTickSpeed; l++) {
-            if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
-        }
+        if (random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
         if (col.hasCustomBlocks()) {   // 사용자 블록 무작위 틱: 레벨 난수를 쓰지 않는 따로 된 길(바닐라 난수 차례는 그대로)
@@ -1240,6 +1251,8 @@ public abstract class ChunkLevel implements BlockLevel {
         long offset = levelTime - other.levelTime;
         other.blockTicks.moveTo(blockTicks, k -> true, offset);
         other.fluidTicks.moveTo(fluidTicks, k -> true, offset);
+        other.postFluids.moveTo(postFluids, k -> true, 0);
+        postFluidOrder = Math.max(postFluidOrder, other.postFluidOrder);
         subTickCount = Math.max(subTickCount, other.subTickCount);
         for (var e : other.changed.entrySet()) changed.computeIfAbsent(e.getKey(), k -> new SectionChanges()).addAll(e.getValue());
         other.changed.clear();
@@ -1283,6 +1296,8 @@ public abstract class ChunkLevel implements BlockLevel {
         java.util.function.LongPredicate byChunk = key -> inTarget.test((int) (key >> 32), (int) key);   // ChunkPredicateMemo.chunkKey
         blockTicks.moveTo(target.blockTicks, byChunk, 0);
         fluidTicks.moveTo(target.fluidTicks, byChunk, 0);
+        postFluids.moveTo(target.postFluids, byChunk, 0);
+        target.postFluidOrder = postFluidOrder;
         lastChanged = null;
         var it = changed.entrySet().iterator();
         while (it.hasNext()) {
@@ -1788,10 +1803,10 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 보더 {minX, minZ, maxX, maxZ}. */
     public double[] borderBounds() { return services().borderBounds(); }
 
-    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX − 1), y, clamp(z, minZ, maxZ − 1)). */
+    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX), y, clamp(z, minZ, maxZ)). */
     public Pos clampToBorder(double x, double y, double z) {
         double[] b = borderBounds();
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2])), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3])));
     }
 
     public Pos clampToBorder(Pos p) { return clampToBorder(p.x(), p.y(), p.z()); }
@@ -1799,7 +1814,7 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 다른 차원 레벨 보더의 clampToBounds(지옥문: 목적 레벨 보더로 출구를 자른다). 그 차원이 이 레벨이면 clampToBorder 와 같다. */
     public Pos clampToBorderOf(String dimension, double x, double y, double z) {
         double[] b = dimension.equals(dimension()) ? borderBounds() : services().borderBoundsOf(dimension);
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2])), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3])));
     }
 
     /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
@@ -1858,6 +1873,9 @@ public abstract class ChunkLevel implements BlockLevel {
         if (hasChunkAt(pos)) markChanged(pos);
     }
 
+    /** CraftBukkit Level.getGlobalPlayerByUUID: 다른 월드에 있는 플레이어도 찾는다. */
+    public Player globalPlayer(java.util.UUID uuid) { return uuid == null ? null : services().globalPlayer(uuid); }
+
     @Override
     public Player playerByUuid(java.util.UUID uuid) {
         Player[] found = new Player[1];
@@ -1876,6 +1894,11 @@ public abstract class ChunkLevel implements BlockLevel {
     @Override
     public void resolveLecternBook(Pos pos, ItemStack book, java.util.function.BiConsumer<BlockLevel, ItemStack> apply) {
         services().resolveLecternBook(this, pos.x(), pos.y(), pos.z(), book, apply);
+    }
+
+    /** TextDisplay.readAdditionalSaveData 의 updateForEntity({@link LevelServices#resolveEntityText}). */
+    public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+        services().resolveEntityText(e, text, apply);
     }
 
     @Override
@@ -2040,8 +2063,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 엔티티 사망 전리품 평가(services 위임). */
     public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-            String damageType, Player attacker, Player lastPlayer, long seed) {
-        return services().entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+            org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+        return services().entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
     }
 
     /** 낚시 전리품 평가(services 위임). */
@@ -2282,7 +2305,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     @Override
-    public void spawnGolem(boolean iron, Pos bottom) {
+    public boolean spawnGolem(boolean iron, Pos bottom, Runnable clear) {
         org.domi.furnace.server.entity.Entity golem;
         if (iron) {
             var g = new org.domi.furnace.server.entity.IronGolem(this, nextEntityId());
@@ -2292,8 +2315,10 @@ public abstract class ChunkLevel implements BlockLevel {
             golem = new org.domi.furnace.server.entity.SnowGolem(this, nextEntityId());
         }
         golem.moveTo(bottom.x() + 0.5, bottom.y() + 0.05, bottom.z() + 0.5, 0.0F, 0.0F);
-        addFreshEntity(golem.spawnReason(iron ? "BUILD_IRONGOLEM" : "BUILD_SNOWMAN"));
+        if (!addFreshEntity(golem.spawnReason(iron ? "BUILD_IRONGOLEM" : "BUILD_SNOWMAN"))) return false;
+        clear.run();
         org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, golem, 5.0);   // 바닐라: 골렘 상자 5칸 안 플레이어에게 summoned_entity
+        return true;
     }
 
     @Override
@@ -2342,14 +2367,16 @@ public abstract class ChunkLevel implements BlockLevel {
     public Object spawnFallingBlock(Pos pos, int state) { return org.domi.furnace.server.entity.FallingBlockEntity.fall(this, pos, state); }
 
     @Override
-    public void spawnWither(Pos bottomCenter, boolean axisX) {
+    public boolean spawnWither(Pos bottomCenter, boolean axisX, Runnable clear) {
         var wither = new org.domi.furnace.server.entity.WitherBoss(this, nextEntityId());
         float yaw = axisX ? 0.0F : 90.0F;
         wither.moveTo(bottomCenter.x() + 0.5, bottomCenter.y() + 0.55, bottomCenter.z() + 0.5, yaw, 0.0F);
         wither.setYBodyRot(yaw);
         wither.makeInvulnerable();
-        org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, wither, 50.0);   // 바닐라: 소환 전에 상자 50칸 안 플레이어에게 summoned_entity
-        addFreshEntity(wither.spawnReason("BUILD_WITHER"));
+        if (!addFreshEntity(wither.spawnReason("BUILD_WITHER"))) return false;
+        clear.run();
+        org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, wither, 50.0);   // 상자 50칸 안 플레이어에게 summoned_entity
+        return true;
     }
 
     /** TntBlock.explode: 점화된 TNT 엔티티를 칸 가운데 윗부분에 만든다(owner 는 점화한 생물). */
@@ -2402,15 +2429,7 @@ public abstract class ChunkLevel implements BlockLevel {
         return e;
     }
 
-    /** 계산기·입자·소리를 지정한 폭발(윈드 차지). */
-    public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, int small, int large, String sound) {
-        Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound);
-        e.explode();
-        e.finalizeExplosion(true);
-        return e;
-    }
-
-    /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, TRIGGER. */
+    /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, STANDARD(그 밖은 블록을 두지 않음). */
     public Explosion.BlockInteraction destroyType(String kind) { return destroyType(kind, this::gameRule); }
 
     /** {@link #destroyType(String)} 의 몸통: gameRule 은 참거짓 게임 규칙 읽기(NMS Level#explode 다리가 서버 규칙으로 부른다). */
@@ -2423,7 +2442,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     : Explosion.BlockInteraction.KEEP;
             case "STANDARD" -> Explosion.BlockInteraction.DESTROY;
             case "TNT" -> gameRule.test("tntExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
-            default -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+            default -> Explosion.BlockInteraction.KEEP;
         };
     }
 
@@ -2459,6 +2478,12 @@ public abstract class ChunkLevel implements BlockLevel {
         });
         return to;
     }
+
+    /**
+     * 엔드 관문이 플레이어를 출구로 보낸다(TheEndGatewayBlockEntity.teleportEntity 의 플레이어 쪽). 연결과 region 이 있는 서버 레벨만 한다.
+     * since 는 관문의 지금 나이, inGateway 는 관문에 든 본인인가(거짓이면 진주 주인 — 다른 곳에 있다).
+     */
+    public void sendPlayerThroughGateway(Player p, Pos gateway, long since, boolean inGateway) {}
 
     /** 상자와 겹치는 플레이어들(Level.getEntitiesOfClass(Player.class, box) 의 플레이어 쪽). */
     @Override
@@ -2544,8 +2569,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * EntityType.spawn(level, stack, player, pos, reason, snapToGround, extendDown): create → 바닥에 맞춤 → moveTo(무작위 방향) → (몹이면) 머리·몸통 방향·finalizeSpawn →
-     * (몹이면) 주변 소리 → 아이템 설정(이름·entity_data, createDefaultStackConfig) → 추가. stack 이 없으면 몹만 만든다(몹이 아니면 null).
-     * 알의 entity_data 가 몹이 아닌 종류(배·수레 등)를 가리키면 그것도 만든다.
+     * (몹이면) 주변 소리 → 아이템 설정(이름·EntityTag, createDefaultStackConfig) → 추가. stack 이 없으면 몹만 만든다(몹이 아니면 null).
+     * 알의 EntityTag 가 몹이 아닌 종류(배·수레 등)를 가리키면 그것도 만든다.
      */
     public Entity spawnEntityFromStack(String entityType, Pos pos, boolean snapToGround, boolean extendDown,
             org.domi.furnace.server.entity.spawn.SpawnReason reason, String pluginReason, ItemStack stack, BlockActor player) {
@@ -2563,7 +2588,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (mob instanceof org.domi.furnace.server.entity.Raider r) r.setFinalizeReason(reason);   // 알·발사기 마녀도 습격에 참여
             mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null);   // 무리 데이터 경로(AgeableMob·말 능력치)
         }
-        if (mob != null) mob.makeSound(mob.ambientSoundForSpawn());   // 바닐라 create: finalizeSpawn → 주변 소리 → 이름·entity_data
+        if (mob != null) mob.makeSound(mob.ambientSoundForSpawn());   // 바닐라 create: finalizeSpawn → 주변 소리 → 이름·EntityTag
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, stack, player, e);
         addFreshEntityWithPassengers(mob != null ? mob.spawnReason(pluginReason) : e);
         return e;
@@ -2571,8 +2596,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * MobBucketItem.spawn → EntityType.spawn(level, 양동이, null, pos, BUCKET, true, false): create → 칸 위에서 바닥에 맞춰 내림 → moveTo(무작위 방향) →
-     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(custom_name) → 추가 → loadFromBucketTag → setFromBucket(true).
-     * 이름과 entity_data 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
+     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(display.Name) → 추가 → loadFromBucketTag → setFromBucket(true).
+     * 이름과 EntityTag 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
      */
     public org.domi.furnace.server.entity.Mob spawnMobFromBucket(String entityType, ItemStack bucket, Pos pos) {
         if (gameEvents().preCreatureSpawn(dimension(), pos.x(), pos.y(), pos.z(), entityType, "SPAWNER_EGG") != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) return null;
@@ -2584,6 +2609,7 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.moveTo(pos.x() + 0.5, pos.y() + d0, pos.z() + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(random.nextFloat() * 360.0F), 0.0F);
         mob.setYHeadRot(mob.yRot());
         mob.setYBodyRot(mob.yRot());
+        if (mob instanceof org.domi.furnace.server.entity.TropicalFish f) f.setBucketTag(org.domi.furnace.server.entity.Bucketable.bucketTag(bucket));
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
         mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
@@ -3299,13 +3325,8 @@ public abstract class ChunkLevel implements BlockLevel {
     /** ChunkMap.getPlayerViewDistance: clamp(요청 시야, 2, 서버 시야). */
     protected int viewDistanceFor(Player p) { return Math.max(2, p.viewDistance()); }
 
-    /** ChunkMap.isChunkTracked: 그 플레이어가 그 청크를 받았는가. */
-    protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return true; }
-
     private final EntityTracker.Viewers viewers = new EntityTracker.Viewers() {
         public int viewDistance(Player p) { return viewDistanceFor(p); }
-
-        public boolean chunkTracked(Player p, int cx, int cz) { return chunkTrackedBy(p, cx, cz); }
 
         @Override
         public void startedSeeing(Player p, Entity e) { noteSeen(p, e); }
@@ -3658,8 +3679,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);
                 e.setOldPosAndRot();
                 e.tickCount++;
-                if (active) e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-                else e.inactiveTick();
+                if (active) {
+                    e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                    e.postTick();
+                } else e.inactiveTick();
                 if (e.isVehicle()) for (var r : e.passengers()) tickPassenger(e, r);
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", e), ex);
@@ -3691,7 +3714,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 이 레벨(region)이 그 플레이어를 갖고 있는가 — 넘어오는 중인 승객을 다른 스레드에서 만지지 않게. 기본은 참(시험용 레벨). */
-    protected boolean hasPlayer(Player p) { return true; }
+    public boolean hasPlayer(Player p) { return true; }
 
     /** ServerLevel.tickPassenger: 지워졌거나 다른 것에 탔으면 내리고, 아니면 rideTick 뒤 그 승객의 승객. 플레이어는 자기 틱 대신 탑승 처리만. */
     private void tickPassenger(org.domi.furnace.server.entity.Rider vehicle, org.domi.furnace.server.entity.Rider r) {
@@ -3712,8 +3735,10 @@ public abstract class ChunkLevel implements BlockLevel {
             boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);   // Paper EAR(승객은 따로)
             e.setOldPosAndRot();
             e.tickCount++;
-            if (active) e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-            else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
+            if (active) {
+                e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                e.postTick();
+            } else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
                 e.setDeltaMovement(0.0, 0.0, 0.0);
                 e.inactiveTick();
                 vehicle.positionRider(e);
@@ -3863,22 +3888,9 @@ public abstract class ChunkLevel implements BlockLevel {
         int outside = candN;
         passSections.clear();
         entities.forEachSectionInColumns(cx0, cx1, cz0, cz1, new java.util.function.Consumer<>() {
-            private int cx, cz;
-            private byte tracked;   // 이 열의 청크를 받았는가: 0 아직 안 물음, 1 예, 2 아니오
-
-            private boolean chunkTracked() {
-                if (tracked == 0) tracked = (byte) (chunkTrackedBy(p, cx, cz) ? 1 : 2);
-                return tracked == 1;
-            }
-
             @Override
             public void accept(org.domi.furnace.server.entity.EntityStore.Section s) {
-                if (s.cx() != cx || s.cz() != cz) {
-                    cx = s.cx();
-                    cz = s.cz();
-                    tracked = 0;
-                }
-                if (s.unchangedFor(slot, px, pz, vd * 16, this::chunkTracked)) return;
+                if (s.unchangedFor(slot, px, pz, vd * 16)) return;
                 s.beginPass();
                 passSections.add(s);
                 s.forEach(candidateSink);
@@ -4153,7 +4165,7 @@ public abstract class ChunkLevel implements BlockLevel {
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         java.util.List<Entity> in = entities.inChunk(cx, cz);
         for (Entity e : in) {
-            var tag = e.savedWithChunk() ? e.save() : null;   // 플레이어 하나만 태운 탈것은 그 플레이어 데이터에(RootVehicle)
+            var tag = e.savedWithChunk() ? e.save() : null;   // 플레이어를 태운 탈것은 그 플레이어 데이터에(RootVehicle)
             if (tag != null) list.add(tag);
         }
         for (var tag : col.foreignEntities()) list.add(tag);
@@ -4550,7 +4562,7 @@ public abstract class ChunkLevel implements BlockLevel {
         double[] b = borderBounds();
         double d = Math.max(Math.max(Math.abs(box.getXsize()), Math.abs(box.getZsize())), 1.0);
         double dist = Math.min(Math.min(Math.min(sx - b[0], b[2] - sx), sz - b[1]), b[3] - sz);
-        if (!(dist < d * 2.0) || !(sx >= b[0] - d && sx < b[2] + d && sz >= b[1] - d && sz < b[3] + d)) return null;
+        if (!(dist < d * 2.0) || !(sx > b[0] - d && sx < b[2] + d && sz > b[1] - d && sz < b[3] + d)) return null;
         double x0 = Math.floor(b[0]), z0 = Math.floor(b[1]), x1 = Math.ceil(b[2]), z1 = Math.ceil(b[3]);
         BorderShapeMemo m = borderShapeMemo;
         // -0.0 과 0.0 을 가른다(Math.ceil(-0.3) = -0.0 이 모양 좌표에 그대로 남아 collide 결과의 부호가 된다).

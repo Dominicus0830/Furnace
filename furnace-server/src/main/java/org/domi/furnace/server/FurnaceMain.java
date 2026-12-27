@@ -155,6 +155,8 @@ public final class FurnaceMain {
         }
         if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.ZSTD) {
             log.warn(Lang.t("config.zstd"));
+        } else if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.LZ4) {
+            log.warn(Lang.t("config.lz4"));   // 바닐라 1.20.1 은 압축 종류 1~3 만 읽는다
         }
         if (!props.textFilteringConfig.isEmpty()) {
             log.warn(Lang.t("config.text-filtering-ignored"));
@@ -169,7 +171,7 @@ public final class FurnaceMain {
         LevelStorage storage;
         try {
             storage = LevelStorage.open(worldDir);
-        } catch (DirectoryLock.LockException e) {
+        } catch (DirectoryLock.LockException | org.domi.furnace.server.world.storage.SymlinkCheck.ForbiddenSymlinksException e) {
             log.error("Failed to start the minecraft server", e);
             return;
         }
@@ -185,7 +187,7 @@ public final class FurnaceMain {
             log.info("No existing world data, creating new world");
             levelData = LevelData.create(props.levelName, props.levelSeed.orElseGet(() -> new java.util.Random().nextLong()),
                     props.generateStructures, false, props.gameMode, props.hardcore, props.difficulty,
-                    props.initialEnabledPacks, List.of("bundle", "trade_rebalance"));
+                    props.initialEnabledPacks, List.of("bundle"));
             applyLevelType(levelData, props);
         }
         // Paper MinecraftServer.loadWorld0: 기본 게임 모드는 켤 때마다 server.properties 의 gamemode 다(level.dat 값·/defaultgamemode 를 덮는다).
@@ -208,7 +210,7 @@ public final class FurnaceMain {
                 if (!imported.root(key).equals(worldDir)) dimensionDats.add(org.domi.furnace.server.world.storage.DimensionLevelDat.open(imported.root(key),
                         org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, key), key));
             }
-        } catch (DirectoryLock.LockException e) {
+        } catch (DirectoryLock.LockException | org.domi.furnace.server.world.storage.SymlinkCheck.ForbiddenSymlinksException e) {
             log.error("Failed to start the minecraft server", e);
             closeLevelFiles(dimensionDats, storage);
             return;
@@ -747,7 +749,7 @@ public final class FurnaceMain {
         // System.exit)도 여기서 단계를 돈다(/stop 이 이미 돌고 있으면 그 끝을 기다린다) — Paper ServerShutdownThread 와 같은 자리.
         Runtime.getRuntime().addShutdownHook(ShutdownSequence.jvmHook(stop, shutdown::countDown));
 
-        // 바닐라 prepareLevels → overworld.setDefaultSpawnPos: 게임 규칙 spawnChunkRadius 의 START 티켓 — 플레이어가 없어도 스폰 청크가 올라와 돈다
+        // 바닐라 prepareLevels → overworld.setDefaultSpawnPos: START 티켓(거리 11) — 플레이어가 없어도 스폰 청크가 올라와 돈다
         // Paper 순서: 월드 전 플러그인(load: STARTUP) 켜기 → 기본 월드 생성기 고르기 → WorldInitEvent → 스폰 → 스폰 청크 → WorldLoadEvent → 나머지 플러그인
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableBeforeWorlds());   // 위 loadAll 과 같은 까닭으로 전역 스레드에서
         org.domi.furnace.server.world.SpawnPoint startSpawn = defaultSpawn;

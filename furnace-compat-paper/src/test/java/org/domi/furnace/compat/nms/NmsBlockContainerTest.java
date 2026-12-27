@@ -73,7 +73,6 @@ class NmsBlockContainerTest {
         assertEquals(9, place(Blocks.DISPENSER).getContainerSize());
         assertEquals(3, place(Blocks.FURNACE).getContainerSize());
         assertEquals(5, place(Blocks.BREWING_STAND).getContainerSize());
-        assertEquals(9, place(Blocks.CRAFTER).getContainerSize());
     }
 
     @Test
@@ -133,7 +132,7 @@ class NmsBlockContainerTest {
         });
         t.start();
         for (int i = 0; i < 200 && t.isAlive(); i++) { server.tick(1); t.join(50); }
-        assertEquals("7 minecraft:apple", result.get());
+        assertEquals("7 apple", result.get());
     }
 
     @Test
@@ -150,36 +149,17 @@ class NmsBlockContainerTest {
     }
 
     @Test
-    void decoratedPotHasOneSlot() {
-        BlockPos pos = new BlockPos(at.x(), at.y(), at.z());
-        server.onRegion(at, () -> {
-            level.setBlock(pos, Blocks.DECORATED_POT.defaultBlockState(), 3);
-            Container c = (Container) level.getBlockEntity(pos);
-            assertEquals(1, c.getContainerSize());
-            assertTrue(c.isEmpty());
-            assertTrue(c.getItem(1).isEmpty());   // 바닐라: 다른 번호는 빈 스택
-            c.setItem(0, new ItemStack(Items.BRICK, 3));
-            c.setItem(1, new ItemStack(Items.STONE));   // 무시
-            assertEquals(3, c.getItem(0).getCount());
-            assertEquals(1, c.removeItem(0, 1).getCount());
-            assertEquals(2, c.removeItemNoUpdate(0).getCount());
-            assertTrue(c.isEmpty());
-            return null;
-        });
-    }
-
-    @Test
     void unopenedLootTableIsUnpackedBeforeTheFirstRead() {
         BlockPos pos = new BlockPos(at.x(), at.y(), at.z());
         server.onRegion(at, () -> {
             level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
             BlockEntity be = level.getBlockEntity(pos);
-            var tag = be.saveWithId(net.minecraft.server.MinecraftServer.getServer().registryAccess());
+            var tag = be.saveWithId();
             tag.putString("LootTable", "minecraft:chests/simple_dungeon");
-            be.loadWithComponents(tag, net.minecraft.server.MinecraftServer.getServer().registryAccess());
-            assertTrue(be.saveWithoutMetadata(null).contains("LootTable"));
+            be.load(tag);
+            assertTrue(be.saveWithoutMetadata().contains("LootTable"));
             ((Container) be).getItem(0);   // 바닐라 getItem 이 먼저 표를 푼다
-            assertTrue(!be.saveWithoutMetadata(null).contains("LootTable"));
+            assertTrue(!be.saveWithoutMetadata().contains("LootTable"));
             return null;
         });
     }

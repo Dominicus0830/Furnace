@@ -53,7 +53,7 @@ class BukkitBlockStateKindsTest {
     void stateClassesMatchPaperObservation() throws Exception {
         java.util.List<String> wrong = new java.util.ArrayList<>();
         int matched = 0;
-        try (var in = BukkitBlockStateKindsTest.class.getResourceAsStream("/craft-identity-paper-1.21.1.tsv")) {
+        try (var in = BukkitBlockStateKindsTest.class.getResourceAsStream("/craft-identity-paper-1.20.1.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (!line.startsWith("blockstate.")) continue;
                 String[] t = line.split("\t");
@@ -150,11 +150,6 @@ class BukkitBlockStateKindsTest {
     @Test
     void hopperAndLecternMembersFollowPaper() {
         org.bukkit.block.Hopper hopper = (org.bukkit.block.Hopper) Material.HOPPER.createBlockData().createBlockState();
-        assertEquals(-1, hopper.getTransferCooldown());
-        hopper.setTransferCooldown(7);
-        assertEquals(7, hopper.getTransferCooldown());
-        var e = assertThrows(IllegalArgumentException.class, () -> hopper.setTransferCooldown(-2));
-        assertEquals("Hooper transfer cooldown cannot be negative (-2)", e.getMessage());
 
         org.bukkit.block.Lectern lectern = (org.bukkit.block.Lectern) Material.LECTERN.createBlockData().createBlockState();
         assertEquals(0, lectern.getPage());

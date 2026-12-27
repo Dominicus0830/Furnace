@@ -38,15 +38,15 @@ class RegionTickBench {
         double speed = Double.parseDouble(System.getProperty("furnace.bench.speed", "0"));
         final int skip = Integer.getInteger("furnace.bench.skip", ticks / 4);   // 앞 구간(청크 로드·예열)은 통계에서 뺀다
         if (!Regionizer.STATS) System.out.println("RBENCH 경고: -Dfurnace.tickstats 가 꺼져 단계별 시간(phases)은 0 으로 나온다(:furnace-server:bench 작업은 켠다)");
-        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.1.txt")));
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.20.1.txt")));
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.20.1.txt");
         var ioPool = Executors.newSingleThreadExecutor();
         boolean noise = Boolean.getBoolean("furnace.bench.noise");
         org.domi.furnace.server.world.gen.WorldSource src;
         double sx = 8.5, sy = -60, sz = 8.5;
         if (noise) {   // 실제 서버처럼 노이즈 지형(물·풀·잎 — 무작위 틱·조명이 많다)
-            var ns = org.domi.furnace.server.world.gen.NoiseWorldSource.overworld(12345L, reg, RegistrySet.load("registries/1.21.1.txt"));
+            var ns = org.domi.furnace.server.world.gen.NoiseWorldSource.overworld(12345L, reg, RegistrySet.load("registries/1.20.1.txt"));
             var sp = ns.defaultSpawn();
             sx = sp.x() + 0.5; sy = sp.y(); sz = sp.z() + 0.5;
             src = ns;
@@ -54,10 +54,10 @@ class RegionTickBench {
         var genPool = Executors.newFixedThreadPool(4);
         World w = new World(src, new ChunkWorkerPool(2),
                 sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
-        w.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/1.21.1.txt"));
+        w.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/1.20.1.txt"));
         // 서버(ServerCore)처럼 바이옴을 실제로 답한다 — 없으면(null) 자연 스폰이 바이옴 표를 못 찾아 전혀 돌지 않는다.
         // biomeIs 는 바닐라 태그(데이터 팩)가 없어 비슷한 크기의 목록(전체 바이옴 이름)을 훑는 것으로 비용만 흉내 낸다.
-        var biomeNames = RegistrySet.load("registries/1.21.1.txt").entries("minecraft:worldgen/biome");
+        var biomeNames = RegistrySet.load("registries/1.20.1.txt").entries("minecraft:worldgen/biome");
         long zoomSeed = org.domi.furnace.server.net.protocol.play.LoginPlay.obfuscateSeed(12345L);
         java.util.function.IntFunction<String> nameOf = id -> id >= 0 && id < biomeNames.size() ? biomeNames.get(id) : null;
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {

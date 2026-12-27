@@ -93,14 +93,6 @@ public final class ShimChunkSystemProbe {
             tickers(server, level, pos, out);
             persistentData(server, level, at, pos, out);
 
-            server.onRegion(at, () -> {
-                var chunk = level.getChunkAt(pos);
-                var section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
-                int before = section.moonrise$getSpecialCollidingBlocks();
-                level.setBlock(pos, Blocks.OAK_FENCE.defaultBlockState(), 2);
-                check(out, "a fence is a special colliding block", before + 1, section.moonrise$getSpecialCollidingBlocks());
-                return null;
-            });
 
             server.tick(2);
             tp.sync();
@@ -205,10 +197,8 @@ public final class ShimChunkSystemProbe {
         static net.minecraft.world.level.chunk.ChunkAccess read(ServerLevel level, net.minecraft.world.level.ChunkPos pos, CompoundTag tag) {
             try {
                 for (var m : Class.forName("net.minecraft.world.level.chunk.storage.ChunkSerializer").getMethods()) {
-                    if (!m.getName().equals("read") || m.getParameterCount() != 5) continue;
-                    Object storage = m.getParameterTypes()[2].getConstructor(String.class, net.minecraft.resources.ResourceKey.class, String.class)
-                            .newInstance("probe", level.dimension(), "chunk");
-                    return (net.minecraft.world.level.chunk.ChunkAccess) m.invoke(null, level, level.getPoiManager(), storage, pos, tag);
+                    if (!m.getName().equals("read") || m.getParameterCount() != 4) continue;
+                    return (net.minecraft.world.level.chunk.ChunkAccess) m.invoke(null, level, level.getPoiManager(), pos, tag);
                 }
                 throw new IllegalStateException("no ChunkSerializer.read");
             } catch (ReflectiveOperationException e) {
@@ -230,11 +220,8 @@ public final class ShimChunkSystemProbe {
         for (org.bukkit.GameEvent e : org.bukkit.GameEvent.values()) {
             var nms = org.bukkit.craftbukkit.CraftGameEvent.bukkitToMinecraft(e);
             check(out, "game event " + e.getKey(), e, org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(nms));
-            check(out, "radius of " + e.getKey(), e.getRange(), nms.notificationRadius());
         }
         check(out, "wire handler per level", true, level.furnaceWireHandler() == NmsLevelFields.wireHandler(level));
-        long tick = level.getLagCompensationTick();
-        check(out, "wall clock tick", true, tick >= 0 && level.getLagCompensationTick() >= tick);
     }
 
     private static void border(ServerLevel level, List<String> out) {

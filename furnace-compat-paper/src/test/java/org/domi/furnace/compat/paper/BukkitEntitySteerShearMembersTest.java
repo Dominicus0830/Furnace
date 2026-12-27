@@ -102,14 +102,7 @@ class BukkitEntitySteerShearMembersTest {
 
     @Test
     void boggedAndSnowman() {
-        with(EntityType.BOGGED, (Bogged b) -> {
-            assertFalse(b.isSheared());
-            assertTrue(b.readyToBeSheared());
-            b.shear();
-            assertTrue(b.isSheared());
-            assertFalse(b.readyToBeSheared());
-        });
-        with(EntityType.SNOW_GOLEM, (Snowman s) -> {
+        with(EntityType.SNOWMAN, (Snowman s) -> {
             assertTrue(s.readyToBeSheared());
             s.shear(net.kyori.adventure.sound.Sound.Source.NEUTRAL);
             assertFalse(s.readyToBeSheared());

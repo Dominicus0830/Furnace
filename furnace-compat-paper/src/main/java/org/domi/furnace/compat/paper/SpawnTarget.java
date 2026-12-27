@@ -12,7 +12,7 @@ public record SpawnTarget(org.bukkit.entity.EntityType type, java.util.function.
     private static java.util.Map<Class<?>, org.bukkit.entity.EntityType> spawnTypes() {
         java.util.Map<Class<?>, org.bukkit.entity.EntityType> out = new java.util.HashMap<>();
         for (var t : org.bukkit.entity.EntityType.values()) {
-            if (t.getEntityClass() != null && t != org.bukkit.entity.EntityType.PLAYER && t != org.bukkit.entity.EntityType.FISHING_BOBBER) out.put(t.getEntityClass(), t);
+            if (t.getEntityClass() != null && t != org.bukkit.entity.EntityType.PLAYER && t != org.bukkit.entity.EntityType.FISHING_HOOK) out.put(t.getEntityClass(), t);
         }
         return out;
     }
@@ -31,7 +31,7 @@ public record SpawnTarget(org.bukkit.entity.EntityType type, java.util.function.
         else if (clazz == org.bukkit.entity.SplashPotion.class) target = org.bukkit.entity.ThrownPotion.class;
         else if (clazz == org.bukkit.entity.TippedArrow.class) {
             target = org.bukkit.entity.Arrow.class;
-            prepare = e -> ((org.bukkit.entity.Arrow) e).setBasePotionType(org.bukkit.potion.PotionType.WATER);
+            prepare = e -> ((org.bukkit.entity.Arrow) e).setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER));
         }
         org.bukkit.entity.EntityType type = SPAWN_TYPES.get(target);
         if (type == null) {

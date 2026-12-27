@@ -26,7 +26,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
-import org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent;
 import org.bukkit.event.player.PlayerRecipeDiscoverEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -95,32 +94,24 @@ class NmsSpawnRecipeEventFactoryTest {
     }
 
     @Test
-    void shearEventMapsHandAndDrops() {
+    void shearEventMapsHandAndItem() {
         listen(PlayerShearEntityEvent.getHandlerList());
         var shears = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHEARS, 1);
-        var drops = List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHITE_WOOL, 2));
-        var event = CraftEventFactory.handlePlayerShearEntityEvent(player, player, shears, InteractionHand.OFF_HAND, drops);
-        assertEquals(List.of(event), seen);
+        assertTrue(CraftEventFactory.handlePlayerShearEntityEvent(player, player, shears, InteractionHand.OFF_HAND));
+        assertEquals(1, seen.size());
+        var event = (PlayerShearEntityEvent) seen.get(0);
         assertEquals(EquipmentSlot.OFF_HAND, event.getHand());
         assertEquals(Material.SHEARS, event.getItem().getType());
-        assertEquals(Material.WHITE_WOOL, event.getDrops().get(0).getType());
-        assertEquals(2, event.getDrops().get(0).getAmount());
     }
 
     @Test
-    void recipeBookSettingsAndDiscover() {
-        listen(PlayerRecipeBookSettingsChangeEvent.getHandlerList());
+    void recipeDiscover() {
         listen(PlayerRecipeDiscoverEvent.getHandlerList());
-        CraftEventFactory.callRecipeBookSettingsEvent(player, net.minecraft.world.inventory.RecipeBookType.SMOKER, true, false);
-        var settings = (PlayerRecipeBookSettingsChangeEvent) seen.get(0);
-        assertEquals(PlayerRecipeBookSettingsChangeEvent.RecipeBookType.SMOKER, settings.getRecipeBookType());
-        assertTrue(settings.isOpen());
-        assertFalse(settings.isFiltering());
 
-        assertTrue(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, ResourceLocation.withDefaultNamespace("stick")));
-        assertEquals("minecraft:stick", ((PlayerRecipeDiscoverEvent) seen.get(1)).getRecipe().toString());
+        assertTrue(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, new ResourceLocation("stick")));
+        assertEquals("minecraft:stick", ((PlayerRecipeDiscoverEvent) seen.get(0)).getRecipe().toString());
         cancel = true;
-        assertFalse(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, ResourceLocation.withDefaultNamespace("stick")), "막으면 false");
+        assertFalse(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, new ResourceLocation("stick")), "막으면 false");
     }
 
     @Test

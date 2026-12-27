@@ -34,7 +34,7 @@ import org.objectweb.asm.Type;
  * <ul>
  *   <li>역할 표 {@code craft-roles.tsv}(껍데기 jar 안 — 이름 들어감, 커밋 안 함)의 모양과, b 칸(핸들 다리)·c 칸(변환 가족, P4) 멤버가 모두 실제로
  *       {@code @CraftBridge} 진짜 몸통인지.</li>
- *   <li>안전 조건: 엔티티 종류마다(관측표 {@code entity.<종류>} 128개) 종류 표가 만드는 바닐라 클래스 shim 이 그 Craft 클래스의 Paper
+ *   <li>안전 조건: 엔티티 종류마다(관측표 {@code entity.<종류>} 122개) 종류 표가 만드는 바닐라 클래스 shim 이 그 Craft 클래스의 Paper
  *       {@code getHandle()} 반환형에 대입 가능하고, 그 메서드가 던지는 껍데기가 아닌지.</li>
  *   <li>던지는 {@code getHandle()} 이 남은 손 Craft 클래스(상위에 손 접근자가 없는 뿌리 — 영역 10·P4 몫)가 아래 목록에서 늘지 않는지(줄면 목록을 줄인다).</li>
  * </ul>
@@ -47,18 +47,12 @@ class CraftBridgeTest {
 
     /** 던지는 getHandle() 을 스스로 선언한 Craft 클래스(뿌리 접근자 — 손 상위 접근자가 없어 다리가 없다). 줄어들기만 한다. */
     static final Set<String> THROWING_ROOTS = Set.of(
-            "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/damage/CraftDamageEffect", "org/bukkit/craftbukkit/damage/CraftDamageSource", "org/bukkit/craftbukkit/damage/CraftDamageType",
-            "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
-            "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
+            "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
+            "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
             "org/bukkit/craftbukkit/generator/CraftChunkData",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
             "org/bukkit/craftbukkit/tag/CraftTag",
-            // food·tool 값 객체(Paper 는 FoodProperties·Tool 핸들을 들고 다닌다 — Furnace 값 객체엔 NMS 핸들이 없다)
-            "org/bukkit/craftbukkit/inventory/components/CraftFoodComponent",
-            "org/bukkit/craftbukkit/inventory/components/CraftFoodComponent$CraftFoodEffect",
-            "org/bukkit/craftbukkit/inventory/components/CraftToolComponent",
-            "org/bukkit/craftbukkit/inventory/components/CraftToolComponent$CraftToolRule",
             // 데이터 팩 보기(Paper 는 NMS Pack·PackRepository 핸들 — Furnace 는 Furnace.dataPacks() 의 값 사본이라 핸들이 없다)
             "org/bukkit/craftbukkit/packs/CraftDataPack", "org/bukkit/craftbukkit/packs/CraftDataPackManager");
     /**
@@ -92,7 +86,7 @@ class CraftBridgeTest {
                     if (f[1].equals("getHandle") && f[2].startsWith("()")) handleDesc.put(f[0], f[2]);
                 }
             }
-            assertTrue(roles.getOrDefault("a", 0) > 1000 && roles.getOrDefault("d", 0) > 1000 && bRows.size() > 100 && cRows.size() > 50, "역할 수 " + roles);
+            assertTrue(roles.getOrDefault("a", 0) > 1000 && roles.getOrDefault("d", 0) > 1000 && bRows.size() > 100 && cRows.size() == 2, "역할 수 " + roles);
             for (List<String[]> rows : List.of(bRows, cRows)) {
                 for (String[] f : rows) {
                     Set<String> marks = marks(cl, f[0], f[1] + f[2]);
@@ -119,7 +113,7 @@ class CraftBridgeTest {
             }
             List<String> bad = new ArrayList<>();
             int checked = 0;
-            for (String line : Files.readString(Path.of("src/test/resources/craft-identity-paper-1.21.1.tsv"), StandardCharsets.UTF_8).split("\n")) {
+            for (String line : Files.readString(Path.of("src/test/resources/craft-identity-paper-1.20.1.tsv"), StandardCharsets.UTF_8).split("\n")) {
                 if (!line.startsWith("entity.")) continue;
                 String[] f = line.split("\t");
                 String kind = f[0].substring("entity.".length());
@@ -146,7 +140,7 @@ class CraftBridgeTest {
                 checked++;
             }
             assertEquals(List.of(), bad);
-            assertEquals(128, checked, "관측표 엔티티 종류 수");
+            assertEquals(122, checked, "관측표 엔티티 종류 수");
 
             // 3) 던지는 getHandle() 이 남은 Craft 클래스
             Set<String> merged = new HashSet<>();

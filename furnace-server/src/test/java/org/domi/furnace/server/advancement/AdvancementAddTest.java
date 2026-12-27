@@ -18,7 +18,7 @@ class AdvancementAddTest {
 
     private static final String CHILD = """
             {"parent":"minecraft:story/root","criteria":{"never":{"trigger":"minecraft:impossible"}},
-             "display":{"icon":{"id":"minecraft:stick"},"title":"Extra","description":"Added by a plugin"}}""";
+             "display":{"icon":{"item":"minecraft:stick"},"title":"Extra","description":"Added by a plugin"}}""";
 
     @Test
     void addedAdvancementJoinsTheTreeAndOldManagerIsUntouched() throws Exception {
@@ -54,6 +54,6 @@ class AdvancementAddTest {
         assertNull(added.node(id));
         assertEquals(m.treeSize(), added.treeSize());
         RuntimeException e = assertThrows(RuntimeException.class, () -> m.parse(id, JsonParser.parseString("{}")));
-        assertEquals("No key criteria in MapLike[{}]", e.getMessage());
+        assertEquals("Missing criteria, expected to find a JsonObject", e.getMessage());
     }
 }

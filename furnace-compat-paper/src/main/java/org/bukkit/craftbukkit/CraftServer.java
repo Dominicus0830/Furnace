@@ -83,6 +83,10 @@ public final class CraftServer implements Server {
 
     private CraftServer() {}
 
+    static {
+        io.papermc.paper.brigadier.PaperBrigadierProviderImpl.install();
+    }
+
     /** NMS 서버 shim(Paper·CraftBukkit 의 {@code getServer()} 처럼 DedicatedServer). 늘 같은 객체다. */
     public DedicatedServer getServer() { return DedicatedServer.INSTANCE; }
 
@@ -261,13 +265,6 @@ public final class CraftServer implements Server {
     @Override
     public org.bukkit.WorldBorder createWorldBorder() {
         return new org.bukkit.craftbukkit.CraftWorldBorder(new net.minecraft.world.level.border.WorldBorder());
-    }
-
-    @Override
-    public org.bukkit.block.data.BlockData createBlockData(org.bukkit.Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) {
-        org.bukkit.block.data.BlockData data = createBlockData(material);
-        if (consumer != null) consumer.accept(data);
-        return data;
     }
 
     @Override
@@ -607,6 +604,16 @@ public final class CraftServer implements Server {
         return out;
     }
 
+    /**
+     * 호환 모듈 전용: 서버의 주 월드(level-name 의 오버월드). Paper 는 월드를 만들기 전(플러그인 onLoad)에도 level.dat 과 월드 폴더를 알므로,
+     * {@link #getWorlds()} 가 아직 감추는 단계에도 준다.
+     */
+    public CraftWorld furnaceMainWorld() {
+        var worlds = f().worlds();
+        if (worlds.isEmpty()) throw new IllegalStateException("no world is loaded yet");
+        return (CraftWorld) Compat.world(worlds.iterator().next());
+    }
+
     @Override
     public World getWorld(String name) { return name == null ? null : Compat.worldNamed(name); }
 
@@ -699,18 +706,16 @@ public final class CraftServer implements Server {
         return spec.isEmpty() ? null : org.domi.furnace.compat.paper.BukkitDefaultWorlds.biomeProvider(world, spec);
     }
 
-    /** 공급자의 WorldInfo 를 생긴 월드에 묶는다(CraftBukkit 은 CustomWorldChunkManager 에 그 CraftWorld 를 넘긴다). */
-    /** Paper: keepSpawnLoaded 가 FALSE 면 새로 만들든 다시 열든 그 월드의 spawnChunkRadius 를 이벤트 없이 0 으로. */
+    /**
+     * Paper: 새로 만들든 다시 열든 그 월드의 keepSpawnInMemory 를 keepSpawnLoaded 로 정하고(NOT_SET 이면 지금 값), 켜져 있으면 스폰 둘레를 올려 둔다
+     * (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사).
+     */
     private static org.domi.furnace.api.world.World keepSpawn(org.bukkit.WorldCreator creator, org.domi.furnace.api.world.World w) {
-        if (creator.keepSpawnLoaded() == net.kyori.adventure.util.TriState.FALSE) {
-            w.setGameRule(org.domi.furnace.api.world.GameRule.integer("spawnChunkRadius"), 0);
-        }
-        // Paper CraftServer.createWorld → prepareLevels: 만든(다시 연) 월드도 spawnChunkRadius 만큼 스폰 둘레를 올려 둔다
-        // (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사)
-        w.enableSpawnChunks();
+        w.keepSpawnInMemory(creator.keepSpawnLoaded().toBooleanOrElse(w.keepsSpawnInMemory()));
         return w;
     }
 
+    /** 공급자의 WorldInfo 를 생긴 월드에 묶는다(CraftBukkit 은 CustomWorldChunkManager 에 그 CraftWorld 를 넘긴다). */
     private static World bound(World w, org.bukkit.craftbukkit.generator.CraftWorldInfo info) {
         if (info != null && w != null) org.domi.furnace.compat.paper.BukkitBiomeProviders.bind(info, w);
         return w;
@@ -986,13 +991,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public boolean isLoggingIPs() { return settings().logIps(); }
-
-    @Override
     public boolean isEnforcingSecureProfiles() { return settings().enforceSecureProfile(); }
-
-    @Override
-    public boolean isAcceptingTransfers() { return settings().acceptsTransfers(); }
 
     @Override
     public boolean getHideOnlinePlayers() { return settings().hideOnlinePlayers(); }
@@ -1081,9 +1080,6 @@ public final class CraftServer implements Server {
     public long[] getTickTimes() { return f().tickControl().tickTimesNanos(); }
 
     @Override
-    public org.bukkit.ServerTickManager getServerTickManager() { return CraftServerTickManager.INSTANCE; }
-
-    @Override
     public net.kyori.adventure.text.Component motd() { return org.domi.furnace.compat.paper.AdventureBridge.component(f().motd()); }
 
     /** Paper: messages.no-permission 을 &amp; 서식으로. */
@@ -1129,13 +1125,6 @@ public final class CraftServer implements Server {
     public <T extends org.bukkit.BanList<?>> T getBanList(org.bukkit.BanList.Type type) {
         com.google.common.base.Preconditions.checkArgument(type != null, "BanList.Type cannot be null");
         return (T) (type == org.bukkit.BanList.Type.IP ? ipBanList : profileBanList);
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public <B extends org.bukkit.BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type) {
-        com.google.common.base.Preconditions.checkArgument(type != null, "BanListType cannot be null");
-        return (B) (type == io.papermc.paper.ban.BanListType.IP ? ipBanList : profileBanList);
     }
 
     @Override
@@ -1202,17 +1191,6 @@ public final class CraftServer implements Server {
 
     @Override
     public java.io.File getUpdateFolderFile() { return new java.io.File(getPluginsFolder(), getUpdateFolder()); }
-
-    @Override
-    public org.bukkit.packs.ResourcePack getServerResourcePack() {
-        var p = settings().resourcePack();
-        if (p == null || p.url() == null || p.url().isEmpty()) return null;
-        // 바닐라 DedicatedServer.getServerResourcePack: 번호는 주소의 이름 기반 UUID
-        var info = new net.minecraft.server.MinecraftServer.ServerResourcePackInfo(
-                java.util.UUID.nameUUIDFromBytes(p.url().getBytes(java.nio.charset.StandardCharsets.UTF_8)), p.url(), p.hash(), p.required(),
-                p.prompt() == null ? null : org.bukkit.craftbukkit.util.CraftChatMessage.fromJSONOrNull(p.prompt()));
-        return new org.bukkit.craftbukkit.packs.CraftResourcePack(info);
-    }
 
     @Override
     public org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) {
@@ -1324,18 +1302,15 @@ public final class CraftServer implements Server {
         return org.domi.furnace.compat.paper.CompatSelectors.select(sender, selector);
     }
 
-    private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer = new io.papermc.paper.potion.PaperPotionBrewer();
+    private final org.bukkit.craftbukkit.potion.CraftPotionBrewer potionBrewer = new org.bukkit.craftbukkit.potion.CraftPotionBrewer();
 
     @Override
-    public io.papermc.paper.potion.PaperPotionBrewer getPotionBrewer() { return potionBrewer; }
+    public org.bukkit.craftbukkit.potion.CraftPotionBrewer getPotionBrewer() { return potionBrewer; }
 
     private com.destroystokyo.paper.entity.ai.MobGoals mobGoals = new com.destroystokyo.paper.entity.ai.PaperMobGoals();
 
     @Override
     public com.destroystokyo.paper.entity.ai.MobGoals getMobGoals() { return mobGoals; }
-
-    @Override
-    public org.bukkit.craftbukkit.entity.CraftEntityFactory getEntityFactory() { return org.bukkit.craftbukkit.entity.CraftEntityFactory.instance(); }
 
     @Override
     public String getShutdownMessage() { return "Server closed"; }
@@ -1409,13 +1384,6 @@ public final class CraftServer implements Server {
 
     // ---- 이름 키로 월드 찾기·지역 소유
 
-    /** Paper: 그 차원 키의 레벨이 없으면 null. */
-    @Override
-    public World getWorld(net.kyori.adventure.key.Key worldKey) {
-        var w = f().world(worldKey.asString());
-        return w == null || !Compat.worldVisible(w.dimension()) ? null : Compat.world(w);
-    }
-
     /** Folia TickThread.isTickThreadFor(레벨, 청크, 반경): 반경 안 청크를 모두 이 스레드가 가졌는가. */
     private static boolean owns(World world, int chunkX, int chunkZ, int radius) {
         var w = ((CraftWorld) world).furnaceHandle();
@@ -1453,11 +1421,6 @@ public final class CraftServer implements Server {
     public boolean isOwnedByCurrentRegion(org.bukkit.entity.Entity entity) {
         return ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle().isOwnedByCurrentThread();
     }
-
-    private final CraftServerLinks serverLinks = new CraftServerLinks();
-
-    @Override
-    public org.bukkit.ServerLinks getServerLinks() { return serverLinks; }
 
     @Override
     public org.bukkit.advancement.Advancement getAdvancement(org.bukkit.NamespacedKey key) {
@@ -1523,7 +1486,7 @@ public final class CraftServer implements Server {
     /** MapItem.create(NORMAL 배율, 위치·무제한 추적) → 바이옴 미리보기 → "+" 표식. */
     private static org.bukkit.inventory.ItemStack explorerMap(org.bukkit.World world, org.bukkit.Location at, org.bukkit.map.MapCursor.Type icon) {
         var stack = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().createExplorerMapNow(at.getBlockX(), at.getBlockZ(),
-                org.bukkit.map.MapView.Scale.NORMAL.getValue(), icon.getKey().getKey());
+                org.bukkit.map.MapView.Scale.NORMAL.getValue(), org.domi.furnace.compat.paper.MapCursors.NAMES.get(icon.getValue()));
         return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
     }
 
@@ -1598,16 +1561,6 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) {
-        return craftItemResult(craftingMatrix, world, player).getResult();
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) {
-        return craftItemResult(craftingMatrix, world).getResult();
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) {
         com.google.common.base.Preconditions.checkArgument(world != null, "world cannot be null");
         com.google.common.base.Preconditions.checkArgument(player != null, "player cannot be null");
         org.bukkit.craftbukkit.entity.CraftPlayer cp = (org.bukkit.craftbukkit.entity.CraftPlayer) player;
@@ -1620,57 +1573,13 @@ public final class CraftServer implements Server {
         var inventory = (org.bukkit.craftbukkit.inventory.CraftInventoryCrafting) view.getTopInventory();
         getPluginManager().callEvent(new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, view,
                 found.isPresent() && "minecraft:repair_item".equals(found.get().key())));
-        return createItemCraftResult(org.domi.furnace.compat.paper.CompatItems.copyOf(inventory.readSlot(0)), craftingMatrix, found);
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemCraftResult craftItemResult(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) {
-        com.google.common.base.Preconditions.checkArgument(world != null, "world must not be null");
-        var found = recipes().findCrafting(matrix(craftingMatrix, world));
-        return createItemCraftResult(org.domi.furnace.compat.paper.CompatItems.copyOf(found.map(m -> m.result()).orElse(org.domi.furnace.api.item.ItemStack.EMPTY)),
-                craftingMatrix, found);
-    }
-
-    private static boolean emptyStack(org.bukkit.inventory.ItemStack s) { return s == null || s.getType().isAir() || s.getAmount() <= 0; }
-
-    /**
-     * Paper createItemCraftResult: 칸마다 하나씩 쓰고(removeItem 1), 남는 아이템(getRemainingItemsFor, 맞춘 입력의 칸 순서 그대로 칸 번호에 쓴다)을
-     * 빈 칸이면 그 자리에, 같은 아이템이면 겹쳐서, 아니면 넘침으로 둔다. 맞는 레시피가 없으면 바닐라 getRemainingItemsFor 가 입력 칸 자신을 돌려주므로
-     * 같은 스택 객체가 남는 아이템이 된다(그 동작도 그대로).
-     */
-    private static org.bukkit.inventory.ItemCraftResult createItemCraftResult(org.bukkit.inventory.ItemStack result, org.bukkit.inventory.ItemStack[] craftingMatrix,
-            java.util.Optional<org.domi.furnace.api.recipe.RecipeRegistry.CraftMatch> found) {
-        var out = new org.bukkit.craftbukkit.inventory.CraftItemCraftResult(result);
-        org.bukkit.inventory.ItemStack[] slots = new org.bukkit.inventory.ItemStack[9];
-        for (int i = 0; i < 9; i++) slots[i] = emptyStack(craftingMatrix[i]) ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : craftingMatrix[i].clone();
-        List<org.bukkit.inventory.ItemStack> remaining = new ArrayList<>();
-        if (found.isPresent()) {
-            for (var r : found.get().remaining()) remaining.add(org.domi.furnace.compat.paper.CompatItems.copyOf(r));
-        } else {
-            // 맞춘 입력: 앞뒤 빈 줄·열을 자른 칸들(같은 스택 객체)
-            int minX = 3, maxX = -1, minY = 3, maxY = -1;
-            for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) {
-                if (emptyStack(slots[x + y * 3])) continue;
-                minX = Math.min(minX, x);
-                maxX = Math.max(maxX, x);
-                minY = Math.min(minY, y);
-                maxY = Math.max(maxY, y);
-            }
-            for (int y = minY; y <= maxY; y++) for (int x = minX; x <= maxX; x++) remaining.add(slots[x + y * 3]);
+        org.bukkit.inventory.ItemStack result = org.domi.furnace.compat.paper.CompatItems.copyOf(inventory.readSlot(0));
+        // 1.20.1: 넘긴 배열에 남는 아이템(물 양동이 → 양동이)만 적는다. 나머지 칸은 개수·레시피와 상관없이 null 이 된다
+        for (int i = 0; i < craftingMatrix.length; i++) {
+            org.bukkit.Material left = org.domi.furnace.compat.paper.CompatItems.copyOf(grid.get(i)).getType().getCraftingRemainingItem();
+            craftingMatrix[i] = left == null ? null : new org.bukkit.inventory.ItemStack(left);
         }
-        for (int i = 0; i < remaining.size(); i++) {
-            org.bukkit.inventory.ItemStack item = slots[i];
-            org.bukkit.inventory.ItemStack rest = remaining.get(i);
-            if (!emptyStack(item)) item.setAmount(item.getAmount() - 1);
-            if (emptyStack(rest)) continue;
-            if (emptyStack(item)) slots[i] = rest;
-            else if (item.isSimilar(rest)) {
-                rest.setAmount(rest.getAmount() + item.getAmount());
-                slots[i] = rest;
-            } else out.getOverflowItems().add(rest.clone());
-        }
-        for (int i = 0; i < 9; i++) out.setResultMatrix(i, emptyStack(slots[i]) ? null : slots[i].clone());
-        return out;
+        return result;
     }
 
     @Override
@@ -1689,5 +1598,35 @@ public final class CraftServer implements Server {
     public boolean removeRecipe(org.bukkit.NamespacedKey key, boolean resendRecipes) {
         com.google.common.base.Preconditions.checkArgument(key != null, "recipeKey cannot be null");
         return recipes().remove(key.toString());
+    }
+
+    // ---- 1.20.1
+
+    @Override
+    public World getWorld(org.bukkit.NamespacedKey worldKey) {
+        for (World w : getWorlds()) if (w.getKey().equals(worldKey)) return w;
+        return null;
+    }
+
+    @Override
+    public org.bukkit.block.data.BlockData createBlockData(org.bukkit.Material material, java.util.function.Consumer<org.bukkit.block.data.BlockData> consumer) {
+        org.bukkit.block.data.BlockData data = createBlockData(material);
+        if (consumer != null) consumer.accept(data);
+        return data;
+    }
+
+    /** Paper 처럼 월드 밖에서 바닐라 생성 단계를 돌린 청크를 옛 ChunkData 에 담는다(플러그인 populator 는 돌지 않는다). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public org.bukkit.generator.ChunkGenerator.ChunkData createVanillaChunkData(World world, int x, int z) {
+        java.util.Objects.requireNonNull(world, "World cannot be null");
+        var blocks = org.domi.furnace.compat.CompatInternals.get().chunks()
+                .vanillaChunkBlocks(((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle(), x, z);
+        var data = createChunkData(world);
+        int minY = data.getMinHeight();
+        for (int i = 0; i < blocks.length; i++) {
+            if (blocks[i] != null) data.setBlock(i & 15, minY + (i >> 8), (i >> 4) & 15, org.domi.furnace.compat.paper.CompatBlockData.of(blocks[i]));
+        }
+        return data;
     }
 }

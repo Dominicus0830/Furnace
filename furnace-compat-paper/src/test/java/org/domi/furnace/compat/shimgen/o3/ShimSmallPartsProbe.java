@@ -13,7 +13,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.TagTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -88,7 +87,7 @@ public final class ShimSmallPartsProbe {
         return out;
     }
 
-    /** Paper 가 모양에 더한 계산이 바닐라 격자와 같은 답을 내는가. */
+    /** 모양 합치기·옮기기가 바닐라 격자와 같은 답을 내는가. */
     private static void shapes(List<String> out) throws Exception {
         Class<?>[] six = {double.class, double.class, double.class, double.class, double.class, double.class};
         VoxelShape slab = (VoxelShape) call(null, Shapes.class, "box", six, 0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
@@ -96,20 +95,11 @@ public final class ShimSmallPartsProbe {
         Class<?>[] two = {VoxelShape.class, VoxelShape.class};
         VoxelShape both = (VoxelShape) call(null, Shapes.class, "or", two, slab, post);
         Class<?>[] none = {};
-        // Paper: 격자가 한 칸(1×1×1)일 때만 상자 하나로 적어 둔다 — 반블록은 두 칸 격자라 아니다
-        check(out, "block single box", new AABB(0, 0, 0, 1, 1, 1), call(Shapes.block(), VoxelShape.class, "moonrise$getSingleAABBRepresentation", none));
-        check(out, "slab has no single box", null, call(slab, VoxelShape.class, "moonrise$getSingleAABBRepresentation", none));
-        check(out, "two boxes have no single box", null, call(both, VoxelShape.class, "moonrise$getSingleAABBRepresentation", none));
-        check(out, "block is full", true, call(Shapes.block(), VoxelShape.class, "moonrise$isFullBlock", none));
-        check(out, "slab is not full", false, call(slab, VoxelShape.class, "moonrise$isFullBlock", none));
-        check(out, "block occludes", true, call(Shapes.block(), VoxelShape.class, "moonrise$occludesFullBlock", none));
+        check(out, "block is full", true, net.minecraft.world.level.block.Block.isShapeFullBlock(Shapes.block()));
+        check(out, "slab is not full", false, net.minecraft.world.level.block.Block.isShapeFullBlock(slab));
         check(out, "boxes of the joined shape", List.of(new AABB(0, 0, 0, 1, 0.5, 1), new AABB(0.25, 0.5, 0.25, 0.75, 1, 0.75)).size(),
                 ((List<?>) call(both, VoxelShape.class, "toAabbs", none)).size());
-        VoxelShape or = (VoxelShape) call(slab, VoxelShape.class, "moonrise$orUnoptimized", new Class<?>[] {VoxelShape.class}, post);
-        check(out, "cached or is the same object", true, or == call(slab, VoxelShape.class, "moonrise$orUnoptimized", new Class<?>[] {VoxelShape.class}, post));
         VoxelShape moved = (VoxelShape) call(slab, VoxelShape.class, "move", new Class<?>[] {double.class, double.class, double.class}, 3.0, 4.0, 5.0);
-        check(out, "moved offset", List.of(3.0, 4.0, 5.0), List.of(call(moved, VoxelShape.class, "moonrise$offsetX", none),
-                call(moved, VoxelShape.class, "moonrise$offsetY", none), call(moved, VoxelShape.class, "moonrise$offsetZ", none)));
         check(out, "moved bounds", new AABB(3, 4, 5, 4, 4.5, 6), call(moved, VoxelShape.class, "bounds", none));
         check(out, "empty joined with empty", true, ((VoxelShape) call(null, Shapes.class, "or", two, Shapes.empty(), Shapes.empty())).isEmpty());
     }
@@ -138,7 +128,7 @@ public final class ShimSmallPartsProbe {
         for (String k : keys) skipOne(out, k, c.get(k));
         skipOne(out, "compound", c);
         var in = new DataInputStream(new ByteArrayInputStream(new byte[24]));
-        TagTypes.getType(net.minecraft.nbt.Tag.TAG_LONG).skip(in, 3, NbtAccounter.unlimitedHeap());
+        TagTypes.getType(net.minecraft.nbt.Tag.TAG_LONG).skip(in, 3);
         check(out, "three longs skipped", 0, in.available());
     }
 
@@ -148,7 +138,7 @@ public final class ShimSmallPartsProbe {
         tag.write(data);
         data.writeInt(0x5AFE);
         var in = new DataInputStream(new ByteArrayInputStream(bytes.toByteArray()));
-        TagTypes.getType(tag.getId()).skip(in, NbtAccounter.unlimitedHeap());
+        TagTypes.getType(tag.getId()).skip(in);
         check(out, "skip " + what, 0x5AFE, in.readInt());
     }
 
@@ -213,15 +203,15 @@ public final class ShimSmallPartsProbe {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void pools(List<String> out, ServerLevel level) throws Exception {
         net.minecraft.core.Registry<Object> pools = (net.minecraft.core.Registry) level.registryAccess().registryOrThrow((net.minecraft.resources.ResourceKey)
-                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/template_pool")));
+                net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("worldgen/template_pool")));
         check(out, "pool names", org.domi.furnace.api.Furnace.server().gameRegistries().worldgen("minecraft:worldgen/template_pool").keySet(),
                 pools.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
         Class<?> type = Class.forName("net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool");
         for (Object pool : pools) {
             Holder<?> next = (Holder<?>) call(pool, type, "getFallback", new Class<?>[0]);
-            check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.getHolder(next.unwrapKey().get().location()).get() == next);
+            check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.getHolder(net.minecraft.resources.ResourceKey.create(pools.key(), next.unwrapKey().get().location())).get() == next);
         }
-        Object empty = pools.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
+        Object empty = pools.get(new net.minecraft.resources.ResourceLocation("empty"));
         check(out, "empty pool leads to itself", empty, ((Holder<?>) call(empty, type, "getFallback", new Class<?>[0])).value());
         check(out, "empty pool size", 0, call(empty, type, "size", new Class<?>[0]));
         check(out, "listed among the registries", 1L, level.registryAccess().registries().filter(e -> e.key().location().getPath().equals("worldgen/template_pool")).count());

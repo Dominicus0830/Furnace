@@ -181,7 +181,7 @@ class PotionEffectEventTest {
     }
 
     @Test
-    void mobDeathFiresClearedWithDeathCause() throws Exception {
+    void mobDeathKeepsEffectsWithoutEvent() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(e -> {
             if (e.action() == Action.ADDED) return;
@@ -194,8 +194,8 @@ class PotionEffectEventTest {
             c.remove(org.domi.furnace.server.entity.Entity.RemovalReason.KILLED);
             return c.hasEffect(MobEffect.SPEED);
         });
-        assertEquals(List.of("DEATH:CLEARED:minecraft:speed:0>-:true"), log);
-        assertFalse(left);
+        assertEquals(List.of(), log, "1.20.1 은 플레이어가 죽을 때만 효과를 지운다");
+        assertTrue(left);
     }
 
     private Player player() {

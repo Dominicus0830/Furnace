@@ -33,18 +33,17 @@ public final class NmsShapes {
         }
     }
 
-    /** 충돌 연산 — CollisionUtil 의 모양 판정·Shapes.join. 껍데기가 없으면 null 칸. */
+    /** 충돌 연산 — CollisionUtil 의 상자 풀기·Shapes.join. 껍데기가 없으면 null 칸. */
     private static final class Collide {
-        static final MethodHandle INTERSECTS, JOIN, BOX;
+        static final MethodHandle ADD_BOXES, JOIN, BOX;
         static final Object ONLY_FIRST;
 
         static {
-            MethodHandle intersects = null, join = null, box = null;
+            MethodHandle addBoxes = null, join = null, box = null;
             Object onlyFirst = null;
             try {
                 var lk = MethodHandles.publicLookup();
-                intersects = lk.findStatic(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.class, "voxelShapeIntersectNoEmpty",
-                        MethodType.methodType(boolean.class, VoxelShape.class, AABB.class));
+                addBoxes = lk.findStatic(io.papermc.paper.util.CollisionUtil.class, "addBoxesTo", MethodType.methodType(void.class, VoxelShape.class, List.class));
                 Class<?> op = Class.forName("net.minecraft.world.phys.shapes.BooleanOp", true, VoxelShape.class.getClassLoader());
                 join = lk.findStatic(Shapes.class, "join", MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, op))
                         .asType(MethodType.methodType(VoxelShape.class, VoxelShape.class, VoxelShape.class, Object.class));
@@ -54,19 +53,22 @@ public final class NmsShapes {
             } catch (Throwable e) {
                 // 껍데기 없음(축소 빌드) — 격자 연산 없음
             }
-            INTERSECTS = intersects;
+            ADD_BOXES = addBoxes;
             JOIN = join;
             BOX = box;
             ONLY_FIRST = onlyFirst;
         }
     }
 
-    /** Paper {@code CollisionUtil.voxelShapeIntersectNoEmpty}: 비지 않은 모양의 채운 칸이 상자와 세 축 모두 1e-7 넘게 겹치는가(격자 모양만). */
-    public static boolean intersects(VoxelShape shape, AABB box) {
-        if (shape.isEmpty()) return false;
-        if (Collide.INTERSECTS == null || shape.shape == null) throw new UnsupportedNmsCall("CollisionUtil#voxelShapeIntersectNoEmpty", "needs the full shells (vanilla shape grid)");
+    /** Paper {@code CollisionUtil.addBoxesTo}: 모양의 비지 않은 상자를 모두 목록에 넣는다. 껍데기가 없으면 상자 목록 그대로. */
+    public static void addBoxes(VoxelShape shape, List<AABB> into) {
+        if (Collide.ADD_BOXES == null) {
+            double[] b = shape.furnaceBoxes();
+            for (int i = 0; i < b.length; i += 6) into.add(new AABB(b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]));
+            return;
+        }
         try {
-            return (boolean) Collide.INTERSECTS.invokeExact(shape, box);
+            Collide.ADD_BOXES.invokeExact(shape, into);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {

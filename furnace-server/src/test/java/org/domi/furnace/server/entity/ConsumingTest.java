@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.netty.channel.embedded.EmbeddedChannel;
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import java.util.UUID;
 import org.domi.furnace.server.effect.MobEffect;
@@ -47,10 +48,8 @@ class ConsumingTest {
     @Test
     void potionAppliesInstantEffectsAfterLastingLikePaper() {
         v.setHealth(18.0F);
-        ItemStack potion = org.domi.furnace.server.item.ItemTools.with(TestRecipes.item("potion", 1), "minecraft:potion_contents",
-                java.util.Map.of("custom_effects", java.util.List.of(
-                        java.util.Map.of("id", "minecraft:instant_health", "amplifier", 1, "duration", 1),
-                        java.util.Map.of("id", "minecraft:health_boost", "amplifier", 1, "duration", 600))));
+        ItemStack potion = org.domi.furnace.server.item.TagItems.with(TestRecipes.item("potion", 1),
+                "{CustomPotionEffects:[{Id:6,Amplifier:1b,Duration:1},{Id:21,Amplifier:1b,Duration:600}]}");
         hold(potion);
         assertTrue(Consuming.tryStart(player, 0, player.inventory().get(player.inventory().heldWindowSlot())));
         run(32);
@@ -59,8 +58,26 @@ class ConsumingTest {
         assertEquals("minecraft:glass_bottle", org.domi.furnace.server.item.ItemTools.itemName(player.inventory().get(player.inventory().heldWindowSlot())));
     }
 
+    /** 바닐라 PotionItem: 마신 고통의 물약은 indirectMagic(플레이어, 플레이어) — 때린 쪽이 자기라서 pvp 가 꺼진 월드에서는 안 맞는다. */
+    @Test
+    void drunkHarmingIsCausedByTheDrinker() {
+        for (int i = 0; i < 61; i++) v.tick(PlayerVitals.Surroundings.NONE);   // 접속 직후 무적(60틱)이 지나게
+        for (boolean pvp : new boolean[] {false, true}) {
+            env.pvp = pvp;
+            v.setHealth(20.0F);
+            ItemStack s = potion("minecraft:harming", 1);
+            hold(s);
+            Consuming.finishPotion(player, null, player.inventory(), player.inventory().heldWindowSlot(), s);
+            assertEquals(pvp ? 14.0F : 20.0F, v.health(), 1.0E-4F);
+            if (pvp) {
+                assertEquals("minecraft:indirect_magic", v.lastDamage().source().type().key());
+                assertSame(player, v.lastDamage().source().causing());
+            }
+        }
+    }
+
     private static ItemStack potion(String id, int n) {
-        return org.domi.furnace.server.item.ItemTools.with(TestRecipes.item("potion", n), "minecraft:potion_contents", java.util.Map.of("potion", id));
+        return PotionItems.withPotion(TestRecipes.item("potion", n), id);
     }
 
     private static String name(ItemStack s) { return s.isEmpty() ? "minecraft:air" : org.domi.furnace.server.item.ItemTools.itemName(s); }
@@ -140,8 +157,7 @@ class ConsumingTest {
     @Test
     void drinkingSaturationIsInstantAndLeavesNoEffect() {
         v.setFoodLevel(10);
-        ItemStack potion = org.domi.furnace.server.item.ItemTools.with(TestRecipes.item("potion", 1), "minecraft:potion_contents",
-                java.util.Map.of("custom_effects", java.util.List.of(java.util.Map.of("id", "minecraft:saturation", "amplifier", 1, "duration", 200))));
+        ItemStack potion = org.domi.furnace.server.item.TagItems.with(TestRecipes.item("potion", 1), "{CustomPotionEffects:[{Id:23,Amplifier:1b,Duration:200}]}");
         hold(potion);
         assertTrue(Consuming.tryStart(player, 0, player.inventory().get(player.inventory().heldWindowSlot())));
         run(40);
@@ -208,35 +224,6 @@ class ConsumingTest {
     }
 
     @Test
-    void ominousBottleGivesBadOmenWithComponentAmplifierAndLeavesNoBottle() {
-        ItemStack bottle = org.domi.furnace.server.item.ItemTools.with(TestRecipes.item("ominous_bottle", 2), "minecraft:ominous_bottle_amplifier", 3);
-        hold(bottle);
-        assertTrue(Consuming.tryStart(player, 0, bottle), "배고픔과 무관하게 마실 수 있다");
-        run(31);
-        assertFalse(v.hasEffect(MobEffect.BAD_OMEN), "32틱이 지나야 한다");
-        run(1);
-        MobEffectInstance bad = v.getEffect(MobEffect.BAD_OMEN);
-        assertNotNull(bad);
-        assertEquals(120000, bad.duration());
-        assertEquals(3, bad.amplifier());
-        assertFalse(bad.visible(), "입자는 없다");
-        assertTrue(bad.showIcon(), "아이콘은 있다");
-        assertFalse(bad.ambient());
-        assertEquals(1, player.inventory().get(player.inventory().heldWindowSlot()).count(), "병은 하나 줄고 빈 병은 남지 않는다");
-    }
-
-    @Test
-    void ominousBottleWithoutComponentIsAmplifierZeroAndCreativeKeepsIt() {
-        v.setGameMode(GameMode.CREATIVE);
-        ItemStack bottle = TestRecipes.item("ominous_bottle", 1);
-        hold(bottle);
-        assertTrue(Consuming.tryStart(player, 0, bottle));
-        run(32);
-        assertEquals(0, v.getEffect(MobEffect.BAD_OMEN).amplifier());
-        assertEquals(1, player.inventory().get(player.inventory().heldWindowSlot()).count(), "창작 모드는 소비하지 않는다");
-    }
-
-    @Test
     void spyglassStartsUsingFor1200TicksAndCountsUse() {
         ItemStack glass = TestRecipes.item("spyglass", 1);
         hold(glass);
@@ -270,5 +257,14 @@ class ConsumingTest {
         hold(TestRecipes.item("stone", 1));
         run(1);
         assertEquals(-1, player.usingHand, "다른 아이템으로 바뀌면 끝");
+    }
+
+    /** shouldTriggerItemUseEffects: 보통 음식은 쓴 지 7틱 뒤부터 4틱마다, 빨리 먹는 말린 켈프는 처음부터. 꿀은 먹는 소리도 마시는 소리다. */
+    @Test
+    void useEffectsShowEveryFourTicks() {
+        java.util.function.Function<ItemStack, java.util.List<Integer>> shown = s -> java.util.stream.IntStream.rangeClosed(1, MobItemUse.duration(s)).filter(t -> MobItemUse.shouldTriggerUseEffects(s, t)).boxed().toList();
+        assertEquals(java.util.List.of(4, 8, 12, 16, 20, 24), shown.apply(TestRecipes.item("golden_apple", 1)));
+        assertEquals(java.util.List.of(4, 8, 12, 16), shown.apply(TestRecipes.item("dried_kelp", 1)));
+        assertEquals("minecraft:item.honey_bottle.drink", MobItemUse.eatingSound(TestRecipes.item("honey_bottle", 1)));
     }
 }

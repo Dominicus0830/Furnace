@@ -24,6 +24,7 @@ public class VehicleBlockCollisionEvent extends VehicleCollisionEvent {
         this.velocity = velocity;
     }
 
+    // Paper start
     /**
      * Gets velocity at which the vehicle collided with the block
      *
@@ -31,7 +32,7 @@ public class VehicleBlockCollisionEvent extends VehicleCollisionEvent {
      */
     @NotNull
     public org.bukkit.util.Vector getVelocity() {
-        return velocity.clone();
+        return velocity;
     }
     // Paper end
 

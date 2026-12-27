@@ -80,7 +80,7 @@ class A11HazardTest {
         var mod = cow.attributes().get(Attribute.MOVEMENT_SPEED).getModifier(LivingEntity.POWDER_SNOW_SPEED_MODIFIER);
         assertNotNull(mod, "tryAddFrost: 얼음 속도 수정자");
         assertEquals((double) (-0.05F * (100.0F / 140.0F)), mod.amount(), 0.0);
-        assertFalse(tag.toString().contains(LivingEntity.POWDER_SNOW_SPEED_MODIFIER), "얼음 수정자는 transient — 저장하지 않는다");
+        assertFalse(tag.toString().contains("Powder snow slow"), "얼음 수정자는 transient — 저장하지 않는다");
     }
 
     /** A11-01: 완전히 언(140) 몹은 40틱마다 freeze 1 피해. #freeze_hurts_extra_types(블레이즈 등)는 5배. 가루눈을 나오면 틱마다 −2. */
@@ -141,6 +141,21 @@ class A11HazardTest {
         assertEquals(0, p.vitals().ticksFrozen(), "밖에서는 틱마다 −2");
         p.syncAttributes();
         assertNull(p.attributes().get(Attribute.MOVEMENT_SPEED).getModifier(LivingEntity.POWDER_SNOW_SPEED_MODIFIER), "얼음이 다 풀리면 수정자를 뗀다");
+
+        // ServerPlayer.die: setTicksFrozen(0). 죽은 뒤에도 자세 크기는 그대로이고(DYING 은 클라이언트만) 허기 셈은 0 으로 돌아간다
+        for (int i = 0; i < 50; i++) p.vitals().tick(IN_SNOW);
+        p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("generic_kill"), 1000.0F);
+        assertTrue(p.vitals().isDeadOrDying());
+        assertEquals(0, p.vitals().ticksFrozen());
+        assertEquals(1.62F, p.eyeHeight());
+        assertEquals(1.8F, p.bbHeight());
+        assertEquals(0.6F, p.bbWidth());
+        p.setFallFlying(true);
+        assertEquals(0.4F, p.eyeHeight(), "활강하다 죽으면 그 눈높이에서 떨군다");
+        p.vitals().tick(DRY);
+        var after = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        p.vitals().save(after);
+        assertEquals(0, after.getIntOr0("foodTickTimer"));
 
         var q = survivalPlayer();
         q.inventory().set(8, Mob.stackOf("minecraft:leather_boots"));

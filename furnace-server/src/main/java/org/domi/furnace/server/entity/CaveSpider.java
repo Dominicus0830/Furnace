@@ -24,7 +24,7 @@ public class CaveSpider extends Spider {
         int seconds = level.difficulty() == 2 ? 7 : level.difficulty() == 3 ? 15 : 0;
         if (seconds > 0) {
             if (t instanceof LivingEntity le) le.addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-            else if (t instanceof Player p) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            else if (t instanceof Player p) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), this, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
         return true;
     }
@@ -38,6 +38,7 @@ public class CaveSpider extends Spider {
     @Override
     public Object finalizeSpawnGroup(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, Object group) { return group; }
 
+    /** getStandingEyeHeight(1.20.1). */
     @Override
-    protected double riderAttachY() { return 0.21875; }
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.45F; }
 }

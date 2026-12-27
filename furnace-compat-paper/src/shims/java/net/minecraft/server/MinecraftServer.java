@@ -20,7 +20,7 @@ class MinecraftServer {
     public CraftServer server = CraftServer.INSTANCE;
 
     /** 바닐라 MinecraftServer.ServerResourcePackInfo: 서버 리소스 팩 설정 한 건(Paper CraftResourcePack 이 감싼다). */
-    public record ServerResourcePackInfo(java.util.UUID id, String url, String hash, boolean isRequired, net.minecraft.network.chat.Component prompt) {}
+    public record ServerResourcePackInfo(String url, String hash, boolean isRequired, net.minecraft.network.chat.Component prompt) {}
 
     /**
      * Paper: 서버 인스턴스(생성자가 넣는다). 리플렉션으로 바로 읽는 플러그인이 있다(packetevents·GrimAC, 2026-12-21 실측) —
@@ -36,9 +36,6 @@ class MinecraftServer {
     public final TickTimes tickTimes5s = new TickTimes(100);
     public final TickTimes tickTimes10s = new TickTimes(200);
     public final TickTimes tickTimes60s = new TickTimes(1200);
-
-    /** Paper: 최근 100 틱 소요 시간(나노초). */
-    public long[] getTickTimesNanos() { return tickTimes5s.getTimes(); }
 
     /** Paper MinecraftServer.TickTimes: 틱 수로 칸을 고르는 고리 — 서버가 돌면 서버 표본(TickControl#tickTimesNanos(int))을 읽는다. */
     public static class TickTimes {
@@ -67,11 +64,6 @@ class MinecraftServer {
         super("Server");
         SERVER = this;
     }
-
-    private final ServerTickRateManager tickRateManager = new ServerTickRateManager(this);
-
-    /** 바닐라 MinecraftServer#tickRateManager: 틱 속도·정지·step·sprint 를 다루는 관리자(서버 안에 하나). */
-    public ServerTickRateManager tickRateManager() { return tickRateManager; }
 
     /**
      * CraftBukkit: 주 월드(오버월드)의 저장 손잡이 — 컨테이너·레벨 이름·경로({@link net.minecraft.world.level.storage.LevelStorageSource#furnaceAccess}).
@@ -272,16 +264,6 @@ class MinecraftServer {
     @Override
     public abstract boolean shouldInformAdmins();
 
-    @Override
-    public void reportChunkLoadFailure(Throwable error, net.minecraft.world.level.chunk.storage.RegionStorageInfo info, net.minecraft.world.level.ChunkPos pos) {
-        CHUNK_IO_LOG.log(System.Logger.Level.WARNING, "Failed to load chunk " + pos + " in " + info.level() + "/" + info.type(), error);
-    }
-
-    @Override
-    public void reportChunkSaveFailure(Throwable error, net.minecraft.world.level.chunk.storage.RegionStorageInfo info, net.minecraft.world.level.ChunkPos pos) {
-        CHUNK_IO_LOG.log(System.Logger.Level.WARNING, "Failed to save chunk " + pos + " in " + info.level() + "/" + info.type(), error);
-    }
-
     /** 바닐라 CommandSource: 콘솔에 한 줄(서버 콘솔 보내는 곳으로 — 색·번역은 콘솔과 같다). */
     @Override
     public void sendSystemMessage(net.minecraft.network.chat.Component message) {
@@ -335,14 +317,11 @@ class MinecraftServer {
     /** 바닐라: 층으로 쌓은 서버 레지스트리({@code compositeAccess()} 가 {@link #registryAccess()} 와 같은 묶음). */
     public net.minecraft.core.LayeredRegistryAccess<RegistryLayer> registries() { return LAYERED; }
 
-    private static volatile net.minecraft.server.ReloadableServerRegistries.Holder reloadable;   // 처음 부를 때(축소 빌드의 틀 생성자는 던지므로 클래스 초기화에 두지 않는다)
+    /** 바닐라: 발전 과제 표({@code resources} 가 든 것과 같은 객체). */
+    public net.minecraft.server.ServerAdvancementManager getAdvancements() { return org.domi.furnace.compat.nms.NmsServerResources.advancements(this); }
 
-    /** 바닐라: 리로드 결과의 전리품 층 손잡이. 서버 묶음이 데이터 팩 리로드를 따라가므로({@code NmsLootRegistries}) 손잡이 하나로 늘 지금 값을 본다. */
-    public net.minecraft.server.ReloadableServerRegistries.Holder reloadableRegistries() {
-        var h = reloadable;
-        if (h == null) reloadable = h = new net.minecraft.server.ReloadableServerRegistries.Holder(net.minecraft.core.RegistryAccess.SERVER);
-        return h;
-    }
+    /** 바닐라: 전리품 표·조건·아이템 수정자 관리자. 데이터 팩을 다시 읽으면 같은 객체가 새 내용을 본다({@link org.domi.furnace.compat.nms.NmsLootData}). */
+    public net.minecraft.world.level.storage.loot.LootDataManager getLootData() { return org.domi.furnace.compat.nms.NmsLootData.shared(); }
 
     /**
      * 바닐라 getCommands: 서버 명령 관리자. 디스패처는 서버 명령 트리를 비추는 거울이라 {@code getDispatcher().register(…)} 한 명령이 실제로 실행·자동완성된다
@@ -357,12 +336,10 @@ class MinecraftServer {
 
     /**
      * 바닐라 getWorldPath: 서버 월드 폴더(기본 월드의 폴더 — Bukkit {@code level-name}) 안의 자원 경로. {@code ROOT} 는 폴더 자신("." 을 붙인 경로, 바닐라와 같다).
-     * 아직 월드가 없으면 IllegalStateException.
+     * 플러그인 onLoad 때도 된다(Paper 는 월드보다 먼저 폴더를 연다).
      */
     public java.nio.file.Path getWorldPath(net.minecraft.world.level.storage.LevelResource resource) {
-        var worlds = CraftServer.INSTANCE.getWorlds();
-        if (worlds.isEmpty()) throw new IllegalStateException("no world is loaded yet");
-        return worlds.get(0).getWorldFolder().toPath().resolve(resource.getId());
+        return CraftServer.INSTANCE.furnaceMainWorld().getWorldFolder().toPath().resolve(resource.getId());
     }
 
     public int getPlayerCount() { return CraftServer.INSTANCE.getOnlinePlayers().size(); }
@@ -427,14 +404,11 @@ class MinecraftServer {
 
     public void cancelRecordingMetrics() { org.domi.furnace.compat.CompatInternals.get().cancelRecordingMetrics(); }
 
-    /** 바닐라 onTickRateChanged: 자동 저장까지 남은 틱이 새 간격보다 크면 줄인다. Paper 처럼 이 수는 저장 시각을 정하지 않는다. */
-    public void onTickRateChanged() { org.domi.furnace.compat.nms.NmsServerFields.onTickRateChanged(this); }
-
     /** 바닐라 isRecordingMetrics: /perf start 기록이 진행 중인가. */
     public boolean isRecordingMetrics() { return org.domi.furnace.compat.CompatInternals.get().recordingMetrics(); }
 
     /** Moonrise: 틱 사이에 청크 일을 조금 돌본다. 이 서버의 청크 일은 제 스레드들이 쉬지 않고 하므로 여기서 할 것이 없다. */
-    public final void moonrise$executeMidTickTasks() {}
+    public final void executeMidTickTasks() {}
 
     /** 그 차원 키의 월드(없으면 null). */
     public net.minecraft.server.level.ServerLevel getLevel(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {
@@ -444,12 +418,10 @@ class MinecraftServer {
 
     /**
      * 바닐라 getWorldData: 서버의 월드 데이터(level.dat 윗면). 서버 월드의 것은 기본 월드에서 그때그때 읽는 {@link net.minecraft.world.level.storage.PrimaryLevelData} —
-     * 서버 월드가 아직 없으면 IllegalStateException.
+     * Paper 는 월드를 만들기 전에 level.dat 을 읽어 두므로 플러그인 onLoad 때도 된다(CommandAPI 가 그때 명령 문맥을 만든다).
      */
     public net.minecraft.world.level.storage.WorldData getWorldData() {
-        var worlds = CraftServer.INSTANCE.getWorlds();
-        if (worlds.isEmpty()) throw new IllegalStateException("no world is loaded yet");
-        return ((CraftWorld) worlds.get(0)).getHandle().serverLevelData;
+        return CraftServer.INSTANCE.furnaceMainWorld().getHandle().serverLevelData;
     }
 
     /** 오버월드. */

@@ -13,7 +13,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.ChatDecorator;
@@ -84,7 +83,6 @@ public final class ShimServerToolsProbe {
             part("chat decorator", () -> decorator(player));
             part("remote slots", () -> remoteSlots(server, alice, bukkit, player));
             part("tag loader", ShimServerToolsProbe::tags);
-            part("registry loader", ShimServerToolsProbe::registries);
             part("metrics", ShimServerToolsProbe::metrics);
             part("event loop", ShimServerToolsProbe::eventLoop);
             part("connection", () -> connection(player));
@@ -106,7 +104,6 @@ public final class ShimServerToolsProbe {
         MinecraftServer mc = MinecraftServer.getServer();
         ChatDecorator d = (ChatDecorator) call(mc.getClass(), mc, "getChatDecorator");
         source = (net.minecraft.commands.CommandSourceStack) call(mc.getClass(), mc, "createCommandSourceStack");   // 명령에서 왔다는 표시일 뿐이다
-        check("one decorator", true, d == call(mc.getClass(), mc, "getChatDecorator"));
         check("untouched", "hi", decorate(d, player, "hi", false));
         var owner = (org.bukkit.plugin.Plugin) java.lang.reflect.Proxy.newProxyInstance(ShimServerToolsProbe.class.getClassLoader(), new Class<?>[] {org.bukkit.plugin.Plugin.class},
                 (self, m, a) -> m.getName().equals("isEnabled") ? (Object) true : m.getName().equals("getName") ? "Probe" : m.getName().equals("hashCode") ? (Object) 1 : null);
@@ -129,8 +126,10 @@ public final class ShimServerToolsProbe {
     private static net.minecraft.commands.CommandSourceStack source;
 
     private static String decorate(ChatDecorator d, ServerPlayer player, String text, boolean command) throws Exception {
-        CompletableFuture<Component> f = command ? d.decorate(player, source, Component.literal(text)) : d.decorate(player, Component.literal(text));
-        return f.get(10, TimeUnit.SECONDS).getString();
+        // Paper 몸통(전체 껍데기)에만 있는 decorate 라 반사로 부른다. 명령 쪽은 옛 색 글자인지까지 든 결과(Result)를 준다
+        Object done = ((CompletableFuture<?>) (command ? ShimBlockComponentsProbe.call(d, "decorate", player, source, Component.literal(text))
+                : ShimBlockComponentsProbe.call(d, "decorate", player, Component.literal(text)))).get(10, TimeUnit.SECONDS);
+        return ((Component) (command ? ShimBlockComponentsProbe.call(done, "component") : done)).getString();
     }
 
     // ---- 창이 기억하는 칸
@@ -171,8 +170,7 @@ public final class ShimServerToolsProbe {
     // ---- 데이터 팩을 따로 읽기
 
     private static Object folderManager(Path root) throws Exception {
-        var location = new net.minecraft.server.packs.PackLocationInfo("probe", Component.literal("probe"), net.minecraft.server.packs.repository.PackSource.DEFAULT, Optional.empty());
-        Object pack = Class.forName("net.minecraft.server.packs.PathPackResources").getConstructor(net.minecraft.server.packs.PackLocationInfo.class, Path.class).newInstance(location, root);
+        Object pack = Class.forName("net.minecraft.server.packs.PathPackResources").getConstructor(String.class, Path.class, boolean.class).newInstance("probe", root, false);
         return Class.forName("net.minecraft.server.packs.resources.MultiPackResourceManager").getConstructor(net.minecraft.server.packs.PackType.class, List.class)
                 .newInstance(net.minecraft.server.packs.PackType.SERVER_DATA, List.of(pack));
     }
@@ -185,28 +183,15 @@ public final class ShimServerToolsProbe {
 
     private static void tags() throws Exception {
         Path root = Files.createTempDirectory("furnace-tags");
-        write(root, "data/probe/tags/item/gems.json", "{\"values\":[\"minecraft:diamond\",\"minecraft:emerald\"]}");
-        write(root, "data/probe/tags/item/shiny.json", "{\"values\":[\"#probe:gems\",\"minecraft:gold_ingot\"]}");
+        write(root, "data/probe/tags/items/gems.json", "{\"values\":[\"minecraft:diamond\",\"minecraft:emerald\"]}");
+        write(root, "data/probe/tags/items/shiny.json", "{\"values\":[\"#probe:gems\",\"minecraft:gold_ingot\"]}");
         Function<ResourceLocation, Optional<String>> find = id -> Optional.of(id.toString());
         Class<?> type = Class.forName("net.minecraft.tags.TagLoader");
-        Object loader = type.getConstructor(Function.class, String.class).newInstance(find, "tags/item");
-        Map<?, ?> built = (Map<?, ?>) call(type, loader, "loadAndBuild", folderManager(root), null);
+        Object loader = type.getConstructor(Function.class, String.class).newInstance(find, "tags/items");
+        Map<?, ?> built = (Map<?, ?>) call(type, loader, "loadAndBuild", folderManager(root));
         Map<String, TreeSet<String>> seen = new TreeMap<>();
         built.forEach((k, v) -> { TreeSet<String> s = new TreeSet<>(); ((Collection<?>) v).forEach(x -> s.add(x.toString())); seen.put(k.toString(), s); });
         check("tags", "{probe:gems=[minecraft:diamond, minecraft:emerald], probe:shiny=[minecraft:diamond, minecraft:emerald, minecraft:gold_ingot]}", seen.toString());
-    }
-
-    /** 플러그인이 만든 등록표에 처리기 없이 넣기: Paper 등록표 이벤트 관리자가 값을 그대로 넣는다. */
-    private static void registries() throws Exception {
-        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<String>> key = net.minecraft.resources.ResourceKey.createRegistryKey(ResourceLocation.parse("probe:words"));
-        @SuppressWarnings("unchecked") net.minecraft.core.Registry<String> registry = (net.minecraft.core.Registry<String>) Class.forName("net.minecraft.core.MappedRegistry")
-                .getConstructor(net.minecraft.resources.ResourceKey.class, com.mojang.serialization.Lifecycle.class).newInstance(key, com.mojang.serialization.Lifecycle.stable());
-        var manager = io.papermc.paper.registry.PaperRegistryListenerManager.INSTANCE;
-        check("the value comes back", "one", manager.registerWithListeners(registry, "first", "one"));
-        check("the holder comes back", "probe:second", manager.registerForHolderWithListeners(registry, ResourceLocation.parse("probe:second"), "two").key().location().toString());
-        manager.runFreezeListeners(key, null);
-        registry.freeze();
-        check("registered", "one two", registry.get(ResourceLocation.parse("minecraft:first")) + " " + registry.get(ResourceLocation.parse("probe:second")));
     }
 
     // ---- 서버·연결의 작은 것들
@@ -238,10 +223,6 @@ public final class ShimServerToolsProbe {
 
     private static void connection(ServerPlayer player) throws Exception {
         Connection c = player.connection.connection;
-        List<Object> ran = new ArrayList<>();
-        Consumer<Object> action = ran::add;
-        call(Connection.class, c, "runOnceConnected", action);
-        check("runs now on a live connection", List.of(c), ran);
         check("nothing queued", true, call(Connection.class, c, "processQueue"));
         call(Connection.class, c, "clearPacketQueue");
     }

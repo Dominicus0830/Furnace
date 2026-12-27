@@ -58,7 +58,6 @@ import net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement;
 import net.minecraft.world.level.levelgen.placement.CountOnEveryLayerPlacement;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement;
-import net.minecraft.world.level.levelgen.placement.FixedPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
@@ -114,22 +113,20 @@ final class NmsWorldgenJson {
                     o.has("min_inclusive") ? o.get("min_inclusive").getAsInt() : Integer.MIN_VALUE,
                     o.has("max_inclusive") ? o.get("max_inclusive").getAsInt() : Integer.MAX_VALUE);
             case "minecraft:carving_mask" -> CarvingMaskPlacement.forStep(carving(o.get("step").getAsString()));
-            case "minecraft:fixed_placement" -> {
-                JsonArray ps = o.getAsJsonArray("positions");
-                BlockPos[] positions = new BlockPos[ps.size()];
-                for (int i = 0; i < positions.length; i++) { Vec3i v = vec(ps.get(i)); positions[i] = new BlockPos(v.getX(), v.getY(), v.getZ()); }
-                yield FixedPlacement.of(positions);
-            }
             default -> throw new IllegalArgumentException("unknown placement modifier type " + type(o));
         };
     }
 
     // ------------------------------------------------------------------ 값 공급자
 
+    /** 1.20.1 의 정수·실수 공급자는 값을 {@code "value"} 안에 한 겹 더 적는다(weighted_list 만 종류 옆에 바로). 상수는 수 하나를 바로 적어도 된다. */
+    private static JsonObject values(JsonObject o) { return o.get("value") instanceof JsonObject v ? v : o; }
+
     static IntProvider intProvider(JsonElement e) {
         if (e.isJsonPrimitive()) return ConstantInt.of(e.getAsInt());
-        JsonObject o = e.getAsJsonObject();
-        return switch (type(o)) {
+        String type = type(e.getAsJsonObject());
+        JsonObject o = values(e.getAsJsonObject());
+        return switch (type) {
             case "minecraft:constant" -> ConstantInt.of(o.get("value").getAsInt());
             case "minecraft:uniform" -> UniformInt.of(o.get("min_inclusive").getAsInt(), o.get("max_inclusive").getAsInt());
             case "minecraft:biased_to_bottom" -> BiasedToBottomInt.of(o.get("min_inclusive").getAsInt(), o.get("max_inclusive").getAsInt());
@@ -144,20 +141,21 @@ final class NmsWorldgenJson {
                 }
                 yield new WeightedListInt(b.build());
             }
-            default -> throw new IllegalArgumentException("unknown int provider type " + type(o));
+            default -> throw new IllegalArgumentException("unknown int provider type " + type);
         };
     }
 
     static FloatProvider floatProvider(JsonElement e) {
         if (e.isJsonPrimitive()) return ConstantFloat.of(e.getAsFloat());
-        JsonObject o = e.getAsJsonObject();
-        return switch (type(o)) {
+        String type = type(e.getAsJsonObject());
+        JsonObject o = values(e.getAsJsonObject());
+        return switch (type) {
             case "minecraft:constant" -> ConstantFloat.of(o.get("value").getAsFloat());
             case "minecraft:uniform" -> UniformFloat.of(o.get("min_inclusive").getAsFloat(), o.get("max_exclusive").getAsFloat());
             case "minecraft:clamped_normal" -> ClampedNormalFloat.of(o.get("mean").getAsFloat(), o.get("deviation").getAsFloat(),
                     o.get("min").getAsFloat(), o.get("max").getAsFloat());
             case "minecraft:trapezoid" -> TrapezoidFloat.of(o.get("min").getAsFloat(), o.get("max").getAsFloat(), o.get("plateau").getAsFloat());
-            default -> throw new IllegalArgumentException("unknown float provider type " + type(o));
+            default -> throw new IllegalArgumentException("unknown float provider type " + type);
         };
     }
 
@@ -201,7 +199,7 @@ final class NmsWorldgenJson {
         return switch (type(o)) {
             case "minecraft:matching_blocks" -> BlockPredicate.matchesBlocks(offset(o), entries(o.get("blocks"), BuiltInRegistries.BLOCK, "blocks"));
             case "minecraft:matching_block_tag" -> BlockPredicate.matchesTag(offset(o),
-                    TagKey.create(Registries.BLOCK, ResourceLocation.parse(o.get("tag").getAsString())));
+                    TagKey.create(Registries.BLOCK, new ResourceLocation(o.get("tag").getAsString())));
             case "minecraft:matching_fluids" -> BlockPredicate.matchesFluids(offset(o), entries(o.get("fluids"), BuiltInRegistries.FLUID, "fluids"));
             case "minecraft:solid" -> BlockPredicate.solid(offset(o));
             case "minecraft:replaceable" -> BlockPredicate.replaceable(offset(o));
@@ -212,7 +210,6 @@ final class NmsWorldgenJson {
             case "minecraft:any_of" -> BlockPredicate.anyOf(predicates(o));
             case "minecraft:not" -> BlockPredicate.not(predicate(o.get("predicate")));
             case "minecraft:true" -> BlockPredicate.alwaysTrue();
-            case "minecraft:unobstructed" -> BlockPredicate.unobstructed(offset(o));
             default -> throw new IllegalArgumentException("unknown block predicate type " + type(o));
         };
     }
@@ -239,7 +236,7 @@ final class NmsWorldgenJson {
         List<T> out = new ArrayList<>(names.size());
         for (String n : names) {
             if (n.startsWith("#")) throw new IllegalArgumentException("tag form of " + field + " is not supported: " + n);
-            T value = registry.getOptional(ResourceLocation.parse(n)).orElseThrow(() -> new IllegalArgumentException("unknown " + field + " entry " + n));
+            T value = registry.getOptional(new ResourceLocation(n)).orElseThrow(() -> new IllegalArgumentException("unknown " + field + " entry " + n));
             out.add(value);
         }
         return out;
@@ -248,7 +245,7 @@ final class NmsWorldgenJson {
     /** 바닐라 RegistryCodecs.homogeneousList: 태그("#…")면 이름 있는 묶음, 아니면 바로 적은 묶음. */
     static HolderSet<Block> blockSet(JsonElement e) {
         if (e.isJsonPrimitive() && e.getAsString().startsWith("#")) {
-            return BuiltInRegistries.BLOCK.getOrCreateTag(TagKey.create(Registries.BLOCK, ResourceLocation.parse(e.getAsString().substring(1))));
+            return BuiltInRegistries.BLOCK.getOrCreateTag(TagKey.create(Registries.BLOCK, new ResourceLocation(e.getAsString().substring(1))));
         }
         return HolderSet.direct(Block::builtInRegistryHolder, entries(e, BuiltInRegistries.BLOCK, "blocks"));
     }
@@ -258,7 +255,7 @@ final class NmsWorldgenJson {
     static BlockState state(JsonElement e) {
         JsonObject o = e.getAsJsonObject();
         String name = o.get("Name").getAsString();
-        Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name))
+        Block block = BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(name))
                 .orElseThrow(() -> new IllegalArgumentException("unknown block " + name));
         BlockState s = block.defaultBlockState();
         JsonObject props = o.has("Properties") && o.get("Properties").isJsonObject() ? o.getAsJsonObject("Properties") : null;

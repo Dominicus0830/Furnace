@@ -30,8 +30,8 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
     public ShulkerBullet(ChunkLevel level, int id, Targetable owner, Targetable target, int axis) {
         this(level, id);
         setOwner(owner);
-        AABB b = owner.boundingBox();
-        moveTo((b.minX() + b.maxX()) / 2.0, (b.minY() + b.maxY()) / 2.0, (b.minZ() + b.maxZ()) / 2.0, yRot(), xRot());
+        Pos at = owner.blockPosition();
+        moveTo(at.x() + 0.5, at.y() + 0.5, at.z() + 0.5, yRot(), xRot());
         finalTarget = target;
         targetId = NeutralMob.uuidOf(target);
         currentMoveDirection = Dir.UP;
@@ -164,13 +164,13 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
             setDeltaMovement(vx() + (targetDeltaX - vx()) * 0.2, vy() + (targetDeltaY - vy()) * 0.2, vz() + (targetDeltaZ - vz()) * 0.2);
         }
         Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-        if (hit != null) hitTargetOrDeflectSelf(hit);
+        if (hit != null) preOnHit(hit);
         if (isRemoved()) return;
         checkInsideBlocks();
         double nx = x() + vx(), ny = y() + vy(), nz = z() + vz();
         setPos(nx, ny, nz);
         rotateTowardsMovement(0.5F);
-        if (finalTarget != null && finalTarget.isAlive()) {
+        if (finalTarget != null && !removed(finalTarget)) {
             if (flightSteps > 0) {
                 flightSteps--;
                 if (flightSteps == 0) selectNextMoveDirection(currentMoveDirection < 0 ? -1 : Dir.axis(currentMoveDirection));
@@ -202,15 +202,17 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         if (EntityTarget.unwrap(target) instanceof Entity le) ok = le.hurtByVia(dmg, 4.0F, owner, this);
         else ok = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 4.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (ok) {
+            if (owner instanceof LivingEntity || owner instanceof Player) enchantDamageEffects(owner, target);
             MobEffectInstance lev = new MobEffectInstance(MobEffect.LEVITATION, 200);
             if (target instanceof LivingEntity le) le.addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-            else if (target instanceof Player p) p.vitals().addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            else if (target instanceof Player p) p.vitals().addEffect(lev, effectSource(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
     }
 
     @Override
     protected void onHitBlock(Hit hit) {
         super.onHitBlock(hit);   // 바닐라는 먼저 맞은 블록의 onProjectileHit
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y(), z(), 2, 0.2, 0.2, 0.2, 0.0);
         playSound("entity.shulker_bullet.hit", 1.0F, 1.0F);
     }
 
@@ -226,6 +228,7 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (nonLivingDamageCancelled(source, amount, attacker, false, false)) return false;   // Paper 피해 이벤트(취소면 남는다)
         playSound("entity.shulker_bullet.hurt", 1.0F, 1.0F);
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("crit"), x(), y(), z(), 15, 0.2, 0.2, 0.2, 0.0);
         destroy(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         return true;
     }
@@ -236,4 +239,10 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         if (level != null) level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, new Vec3(x(), y(), z()),
                 org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
     }
+
+    /** ShulkerBullet.checkDespawn: 평화로움이면 사라진다. */
+    @Override
+    public void checkDespawn() { if (level.difficulty() == 0) discard(); }
+
+    @Override public boolean isOnFire() { return false; }
 }

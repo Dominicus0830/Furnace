@@ -19,7 +19,13 @@ import org.junit.jupiter.api.Test;
 class HopperTransferTest {
 
     @BeforeAll
-    static void install() { ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"))); }
+    static void install() {
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+    }
+
+    /** 음반 판정은 태그 music_discs 를 본다. */
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
 
     private static ItemStack stack(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), n); }
 
@@ -107,6 +113,73 @@ class HopperTransferTest {
         assertTrue(other[0].items[0].count() > 0);
     }
 
+    private static PoiManagerTest.Lvl moving(java.util.function.UnaryOperator<ItemStack> handler, int[] calls) {
+        return new PoiManagerTest.Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public ItemStack inventoryMove(String d, HopperBlockEntity.Inv from, double sx, double sy, double sz, HopperBlockEntity.Inv to,
+                            double dx, double dy, double dz, ItemStack item, boolean fromStarts) {
+                        calls[0]++;
+                        return handler.apply(item);
+                    }
+                };
+            }
+        };
+    }
+
+    private static int total(ItemStack[] items, ItemStack like) {
+        int n = 0;
+        for (ItemStack s : items) if (s != null && !s.isEmpty() && s.itemId() == like.itemId()) n += s.count();
+        return n;
+    }
+
+    /** 이벤트가 스택을 늘렸는데 일부만 들어가면 들어간 만큼만 줄인다 — 아이템이 늘거나 사라지지 않는다. */
+    @Test
+    void grownStackThatFitsPartlyNeitherDuplicatesNorLoses() {
+        for (boolean push : new boolean[] {true, false}) {
+            var l = moving(s -> s.withCount(5), new int[1]);
+            Pos hp = new Pos(0, -50, 0), bp = push ? hp.below() : hp.above(1);
+            l.setBlock(bp, B.defaultState("barrel"), 3);
+            var barrel = (BarrelBlockEntity) l.getBlockEntity(bp);
+            var h = placeHopper(l, hp, "down");
+            ItemStack[] from = push ? h.items : barrel.items, to = push ? barrel.items : h.items;
+            java.util.Arrays.fill(to, stack("dirt", 64));
+            to[1] = stack("stone", 62);
+            from[0] = stack("stone", 10);
+            h.tick(l);
+            assertEquals(64, to[1].count(), "push=" + push);
+            assertEquals(8, from[0].count(), "push=" + push);
+            assertEquals(72, total(from, stack("stone", 1)) + total(to, stack("stone", 1)));
+        }
+    }
+
+    /** 빨아들이기가 취소되면 그 칸은 그대로이고 다음 칸은 묻지 않으며 깔때기가 쉰다. */
+    @Test
+    void cancelledPullStopsAtTheFirstSlot() {
+        int[] calls = {0};
+        var l = moving(s -> null, calls);
+        Pos hp = new Pos(0, -50, 0), bp = hp.above(1);
+        l.setBlock(bp, B.defaultState("barrel"), 3);
+        var barrel = (BarrelBlockEntity) l.getBlockEntity(bp);
+        var h = placeHopper(l, hp, "down");
+        barrel.items[0] = stack("stone", 3);
+        barrel.items[1] = stack("dirt", 4);
+        h.tick(l);
+        assertEquals(1, calls[0]);
+        assertEquals(3, barrel.items[0].count());
+        assertEquals(4, barrel.items[1].count());
+        assertEquals(8, h.cooldownTime);
+        for (ItemStack s : h.items) assertTrue(s == null || s.isEmpty());
+    }
+
+    @Test
+    void suctionBoxesAreTheSuckShape() {
+        // INSIDE(2..14, 11..16) ∪ ABOVE(0..16, 16..32): 바닐라 toAabbs 가 내는 다섯 상자
+        double volume = 0;
+        for (var b : HopperBlockEntity.SUCK_BOXES) volume += (b.maxX() - b.minX()) * (b.maxY() - b.minY()) * (b.maxZ() - b.minZ()) * 4096;
+        assertEquals(12 * 5 * 12 + 16 * 16 * 16, volume, 1e-9);
+    }
+
     @Test
     void disabledHopperDoesNothing() {
         var l = new PoiManagerTest.Lvl();
@@ -173,8 +246,7 @@ class HopperTransferTest {
     @Test
     void hopperBelowJukeboxIsLockedWhileSongPlaysThenTakesDisc() {
         // 바닐라: 재생 시작·정지 때 notifyChange(updateNeighborsAt) — 재생 중 주크박스는 신호 15 라 아래 깔때기가 잠겨(enabled=false) 음반을 못 뺀다.
-        // 노래가 끝나 정지(1011)하면 깔때기가 풀리고 다음 틱에 음반을 가져간다(이미 멈춘 뒤라 1011 은 다시 나가지 않는다).
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178.0F, 1);
+        // 노래가 끝나 정지(1011)하면 깔때기가 풀리고 다음 틱에 음반을 가져간다(1.20.1 은 빼낼 때 정지 이벤트 1011 을 한 번 더 보낸다).
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -185,8 +257,7 @@ class HopperTransferTest {
         assertNotNull(jb);
         var h = placeHopper(l, hp, "down");
         ItemStack disc = stack("music_disc_13", 1);
-        org.junit.jupiter.api.Assumptions.assumeTrue(org.domi.furnace.server.item.JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
-        jb.insert(disc, null, l);
+        jb.setItem(0, disc, l);
         assertTrue(jb.isPlaying());
         assertFalse(B.prop("enabled").is(l.getBlockState(hp)), "재생 중 신호 15 로 깔때기가 잠긴다");
         h.tick(l);
@@ -200,14 +271,14 @@ class HopperTransferTest {
         h.tick(l);
         assertTrue(jb.theItem().isEmpty(), "풀린 깔때기가 음반을 가져간다");
         assertFalse(B.prop("has_record").is(l.getBlockState(jp)));
-        assertEquals(n, events.size(), "이미 멈춘 노래라 1011 이 다시 나가지 않는다");
+        assertEquals(n + 1, events.size(), "removeItem 은 멈춘 노래라도 stopPlaying 을 부른다");
+        assertEquals(1011, events.get(n)[0]);
         assertFalse(h.items[0].isEmpty());
     }
 
     @Test
     void jukeboxIsVanillaSingleItemContainer() {
-        // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 최대 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178.0F, 1);
+        // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -216,13 +287,11 @@ class HopperTransferTest {
         l.setBlock(jp, B.defaultState("minecraft:jukebox"), 3);
         var jb = (org.domi.furnace.server.block.entity.JukeboxBlockEntity) l.getBlockEntity(jp);
         ItemStack disc = stack("music_disc_13", 1);
-        org.junit.jupiter.api.Assumptions.assumeTrue(org.domi.furnace.server.item.JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
         var c = HopperBlockEntity.containerOf(l, jb);
         assertNotNull(c, "/item·execute if items block 이 쓰는 containerOf 에 주크박스가 잡힌다");
         assertSame(jb, c.blockEntity());
         assertEquals(1, c.size());
-        assertEquals(1, c.maxStackSize());
-        assertEquals(1, c.maxStackSize(stack("stone", 64)));
+        assertEquals(64, c.maxStackSize(), "Paper 는 1 이 아니라 64(찬 칸에는 canPlaceItem 이 막는다)");
         assertFalse(c.canPlaceItem(0, stack("stone", 1)), "음반이 아니면 못 넣는다");
         assertTrue(c.canPlaceItem(0, disc));
         c.setItem(0, disc);
@@ -248,7 +317,6 @@ class HopperTransferTest {
 
     @Test
     void hopperAboveJukeboxInsertsDiscAndStartsSong() {
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178.0F, 1);
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -258,7 +326,6 @@ class HopperTransferTest {
         var jb = (org.domi.furnace.server.block.entity.JukeboxBlockEntity) l.getBlockEntity(jp);
         var h = placeHopper(l, hp, "down");
         ItemStack disc = stack("music_disc_13", 1);
-        org.junit.jupiter.api.Assumptions.assumeTrue(org.domi.furnace.server.item.JukeboxSongs.of(disc) != null, "아이템 기본 컴포넌트 없음");
         h.items[0] = stack("stone", 1);
         h.items[1] = disc;
         h.tick(l);

@@ -23,15 +23,15 @@ public final class EntityKinds {
 
     /** 1.21.1 에서 LivingEntity 가 아닌 엔티티 종류. */
     static final Set<String> NON_LIVING_TYPES = Set.of(
-            "minecraft:area_effect_cloud", "minecraft:arrow", "minecraft:block_display", "minecraft:boat", "minecraft:breeze_wind_charge",
+            "minecraft:area_effect_cloud", "minecraft:arrow", "minecraft:block_display", "minecraft:boat",
             "minecraft:chest_boat", "minecraft:chest_minecart", "minecraft:command_block_minecart", "minecraft:dragon_fireball", "minecraft:egg",
             "minecraft:end_crystal", "minecraft:ender_pearl", "minecraft:evoker_fangs", "minecraft:experience_bottle", "minecraft:experience_orb",
             "minecraft:eye_of_ender", "minecraft:falling_block", "minecraft:firework_rocket", "minecraft:furnace_minecart", "minecraft:glow_item_frame",
             "minecraft:hopper_minecart", "minecraft:interaction", "minecraft:item", "minecraft:item_display", "minecraft:item_frame",
-            "minecraft:ominous_item_spawner", "minecraft:fireball", "minecraft:leash_knot", "minecraft:lightning_bolt", "minecraft:llama_spit",
+            "minecraft:fireball", "minecraft:leash_knot", "minecraft:lightning_bolt", "minecraft:llama_spit",
             "minecraft:marker", "minecraft:minecart", "minecraft:painting", "minecraft:potion", "minecraft:shulker_bullet", "minecraft:small_fireball",
             "minecraft:snowball", "minecraft:spawner_minecart", "minecraft:spectral_arrow", "minecraft:text_display", "minecraft:tnt",
-            "minecraft:tnt_minecart", "minecraft:trident", "minecraft:wind_charge", "minecraft:wither_skull", "minecraft:fishing_bobber");
+            "minecraft:tnt_minecart", "minecraft:trident", "minecraft:wither_skull", "minecraft:fishing_bobber");
 
     public static int kindOf(String typeName) {
         if ("minecraft:player".equals(typeName)) return PLAYER;

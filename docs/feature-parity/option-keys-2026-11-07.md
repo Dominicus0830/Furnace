@@ -63,7 +63,6 @@
 | `item-merge.always-into-ticking` | ON/OFF | **true** | true\|false | 아이템을 합칠 때 늘 틱을 도는 쪽으로 모은다(T-122, Spigot·Paper 고정 변경 `if (true \|\| …)`). **기본 켬 — 규칙 1 의 예외(T122-1, 2026-11-15 위임 결정)**. false = 바닐라(적은 쪽을 많은 쪽에) | 켜져 있으면 시작 때 경고 |
 | `collisions.skip-unpushable` | ON/OFF | **true** | true\|false | 밀 수 없는 생물(사다리·덩굴에 매달림·관전자 등)은 남을 밀지 않고 cramming 피해도 없음(T-122, Paper "Don't run entity collision code if not needed"). **기본 켬 — 규칙 1 의 예외(T122-1)**. false = 바닐라 | 켜져 있으면 시작 때 경고 |
 | `collisions.allow-player-cramming-damage` | ON/OFF | **false** | true\|false | 플레이어가 maxEntityCramming 피해를 받는가(T-122 검토 N1, Paper "Don't apply cramming damage to players", 1/4 굴림은 그대로). **기본 false = Paper — 규칙 1 의 예외**. true = 바닐라 | false 면 시작 때 경고 |
-| `damage.invulnerable-window-heal` | ON/OFF | **false** | true\|false | 몹 무적 시간 중 더 센 공격에서 (방어 뒤 최종 피해 - 앞 피해)가 음수일 때 체력이 차는가. true = Paper 1.21.1 버그 그대로, **기본 false = 0 으로 잘라 체력이 늘지 않음**(도미니코 결정 2026-12-19). 바닐라는 방어 앞에서 빼서 음수가 없다 | true 면 시작 때 경고 |
 | `lootables.auto-replenish` | ON/OFF | false | true\|false | 전리품 상자 다시 채우기(Paper `lootables.auto-replenish`). 켜면 처음 열어도 표를 남기고 refresh-min~max 뒤 다른 플레이어가 열 때 다시 채운다. false = 바닐라 | 켜져 있으면 시작 때 안내 |
 | `lootables.restrict-player-reloot` | ON/OFF | true | true\|false | 털어 간 플레이어는 다시 채운 용기를 또 털지 못한다(Paper) | — |
 | `lootables.restrict-player-reloot-time` | 글 | disabled | 시간(12h·2d…)\|disabled | 위 제한이 풀리는 시간. disabled = 영영(Paper 기본) | — |
@@ -85,14 +84,14 @@
 | `bungeecord` | ON/OFF | false | true|false | BungeeCord 레거시 IP 포워딩. velocity-secret 과 함께 쓸 수 없다 | online-mode 조합 경고 |
 | `proxy-required-message` | 글 | (빈 값) | 아무 글 | 프록시를 거치지 않은 접속에 보이는 안내문. 비우면 Paper·Spigot 문구 | |
 | `hide-hashed-seed` | ON/OFF | false | true\|false | 클라이언트에 보내는 hashed seed 를 섞는다. 바닐라와 달리 바이옴 경계 색이 조금 다를 수 있다 | |
-| `chat.strict-order` | ON/OFF | true | true|false | true(바닐라): 순서가 어긋난 채팅이면 서명 체인을 끊는다. false: 그 메시지만 버린다 |  |
+| `chat.strict-order` | ON/OFF | true | true|false | true(바닐라): 순서가 어긋난 채팅이면 접속을 끊는다. false: 그 메시지만 버린다 |  |
 | `chat.unsigned-as-system` | ON/OFF | false | true|false | 채팅을 서명 없는 시스템 메시지로 보낸다(채팅 신고 불가) | true 면 경고 |
 | `server-brand` | 글자 | Furnace | - | F3 서버 브랜드와 level.dat ServerBrands |  |
 | `announce-sleep-status` | ON/OFF | true | true|false | 자는 사람 수·밤 건너뛰기 액션바 |  |
 | `world.tick-when-empty` | auto\|vanilla\|always | auto | auto\|vanilla\|always | 플레이어도 /forceload 도 없는 차원의 몹·블록 엔티티. vanilla=15초 뒤 쉼, always=CraftBukkit·Paper 기본(늘 돎), auto=Bukkit 플러그인이 있으면 always |  |
 | `commands.send-namespaced` | ON/OFF | true | true|false | 바닐라 명령의 minecraft:이름 별칭을 접속자 명령 트리·자동완성에 보낸다(Paper 와 같다). false 면 안 보여도 입력하면 실행된다 |  |
 | `commands.region-drain` | ON/OFF | true | true|false | 명령 큐가 도는 동안 region 에 보낸 급한 작업을 다음 틱을 기다리지 않고 곧바로 돌린다(전역 틱당 명령 블록 예산 20ms 공유, 넘으면 다음 틱). false 면 region 접근 한 줄이 한 틱씩 걸린다 |  |
-| `gravity-block-portal-dupe` | ON/OFF | true | true|false | 엔드 포털로 넘어간 중력 블록(모래·자갈 등)이 제자리에도 놓이는 바닐라 복제 현상. false 면 복제되지 않는다(바닐라와 달라짐) |  |
+| `gravity-block-portal-dupe` | ON/OFF | false | true|false | 엔드 포털로 넘어간 중력 블록(모래·자갈 등)이 제자리에도 놓이는 바닐라 복제 현상. 기본 false 는 Paper 1.20.1 과 같다. true 면 바닐라처럼 복제된다 |  |
 | `motd-format` | plain|legacy|markup | plain | plain|legacy|markup | server.properties motd 해석 방식(plain=바닐라) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
 | `confirm-interrupt-seconds` | 수 | 5 | 1~60 | 두 번째 Ctrl+C 를 기다리는 초 |  |

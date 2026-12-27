@@ -89,10 +89,14 @@ public class Phantom extends FlyingMob implements Enemy {
     }
 
     private void updateAttributes() {
-        float s = 1.0F + 0.15F * getPhantomSize();
-        EntityType t = type();
-        setDimensions(t.width() * s, t.height() * s, t.eyeHeight() * s);
+        refreshDimensions();
         attributes().get(Attribute.ATTACK_DAMAGE).setBaseValue(6 + getPhantomSize());
+    }
+
+    @Override
+    public EntityDimensions getDimensions(int pose) {
+        EntityDimensions d = super.getDimensions(pose);
+        return d.scale((d.width() + 0.2F * (float) getPhantomSize()) / d.width());
     }
 
     public int getPhantomSize() { return (Integer) entityData.get(DATA_ID_SIZE); }
@@ -358,7 +362,7 @@ public class Phantom extends FlyingMob implements Enemy {
         private void selectNext() {
             if (anchorPoint.x() == 0 && anchorPoint.y() == 0 && anchorPoint.z() == 0) anchorPoint = blockPosition();
             angle += clockwise * 15.0F * (float) (Math.PI / 180.0);
-            moveTargetPoint = new double[] {anchorPoint.x() + distance * Mth.cos(angle), anchorPoint.y() + (-4.0F + height), anchorPoint.z() + distance * Mth.sin(angle)};
+            moveTargetPoint = new double[] {(double) anchorPoint.x() + distance * Mth.cos(angle), (double) anchorPoint.y() + (-4.0F + height), (double) anchorPoint.z() + distance * Mth.sin(angle)};   // Vec3.add 는 double 덧셈(정수 + float 로 더하면 float 로 깎인다)
         }
     }
 
@@ -399,4 +403,15 @@ public class Phantom extends FlyingMob implements Enemy {
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return (id() * 3 + tickCount) % 25 == 0; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.35F; }
+
+    @Override
+    public double getPassengersRidingOffset() { return eyeHeight(); }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    @Override public boolean canAttackType(Targetable t) { return true; }
 }

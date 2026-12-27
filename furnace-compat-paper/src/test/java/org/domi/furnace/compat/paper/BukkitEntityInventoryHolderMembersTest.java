@@ -67,8 +67,8 @@ class BukkitEntityInventoryHolderMembersTest {
 
     @Test
     void holders() {
-        check(EntityType.CHEST_MINECART, 27, org.bukkit.event.inventory.InventoryType.CHEST);
-        check(EntityType.HOPPER_MINECART, 5, org.bukkit.event.inventory.InventoryType.HOPPER);
+        check(EntityType.MINECART_CHEST, 27, org.bukkit.event.inventory.InventoryType.CHEST);
+        check(EntityType.MINECART_HOPPER, 5, org.bukkit.event.inventory.InventoryType.HOPPER);
         check(EntityType.CHEST_BOAT, 27, org.bukkit.event.inventory.InventoryType.CHEST);
         check(EntityType.PILLAGER, 5, org.bukkit.event.inventory.InventoryType.CHEST);
     }

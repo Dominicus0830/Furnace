@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.api.text.Content;
 import org.domi.furnace.api.text.Text;
+import org.domi.furnace.server.entity.ItemStack;
 import org.junit.jupiter.api.Test;
 
 class DamageTypeTest {
@@ -24,9 +25,9 @@ class DamageTypeTest {
     }
 
     @Test
-    void allFortySevenTypesLoadedInRegistryOrder() throws Exception {
+    void allFortyFourTypesLoadedInRegistryOrder() throws Exception {
         List<String> reg = registryIds();
-        assertEquals(47, reg.size());
+        assertEquals(44, reg.size());
         List<String> loaded = new ArrayList<>();
         for (DamageType t : DamageType.all()) loaded.add(t.key());
         assertEquals(reg, loaded);
@@ -77,8 +78,6 @@ class DamageTypeTest {
         assertTrue(DamageType.DROWN.isDrowning());
         assertTrue(DamageType.byKey("stalagmite").isFall());
         assertTrue(DamageType.OUT_OF_WORLD.alwaysMostSignificantFall());
-        assertTrue(DamageType.MAGIC.noKnockback());
-        assertFalse(DamageType.byKey("thorns").noKnockback());
         assertTrue(DamageType.byKey("sonic_boom").bypassesEnchantments());
         assertTrue(DamageType.STARVE.bypassesEffects());
         assertTrue(DamageType.byKey("fireworks").isExplosion());
@@ -118,6 +117,32 @@ class DamageTypeTest {
         CombatTracker direct = new CombatTracker();
         direct.recordDamage(DamageType.ARROW, 1, null, 0, 0, true, null, Text.text("Arrow"));
         assertEquals(List.of(victim, Text.text("Arrow")), args(direct.getDeathMessage(victim)));
+    }
+
+    /** getLocalizedDeathMessage·getMessageForAssistedFall: 원인이 이름 붙은 아이템을 들었으면 .item 변형(메시지를 만드는 순간의 손). */
+    @Test
+    void namedWeaponVariants() {
+        Text victim = Text.text("Steve"), a = Text.text("A"), b = Text.text("B");
+        ItemStack plain = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_sword"), 1);
+        ItemStack named = org.domi.furnace.server.item.ItemTools.withCustomName(plain, "{\"text\":\"Slayer\"}");
+        Object shown = org.domi.furnace.server.item.ItemNames.displayName(named);
+        ItemStack[] hand = {plain};
+        CombatTracker hit = new CombatTracker();
+        hit.recordDamage(DamageType.PLAYER_ATTACK, 5, null, 0, 0, true, a, a, () -> hand[0]);
+        assertEquals("death.attack.player", hit.getDeathMessage(victim).translationKey());
+        hand[0] = named;
+        assertEquals("death.attack.player.item", hit.getDeathMessage(victim).translationKey());
+        assertEquals(List.of(victim, a, shown), args(hit.getDeathMessage(victim)));
+        // 떨어뜨린 A 의 손(assist)과 마무리한 A 의 손(finish)
+        CombatTracker assist = new CombatTracker();
+        assist.recordDamage(DamageType.MOB_ATTACK, 2, null, 0, 0, true, a, a, () -> named);
+        assist.recordDamage(DamageType.FALL, 7, null, 10, 1, true, b, b, () -> plain);
+        assertEquals("death.fell.assist.item", assist.getDeathMessage(victim).translationKey());
+        assertEquals(List.of(victim, a, shown), args(assist.getDeathMessage(victim)));
+        CombatTracker finish = new CombatTracker();
+        finish.recordDamage(DamageType.MOB_ATTACK, 2, null, 0, 0, true, a, a, () -> plain);
+        finish.recordDamage(DamageType.FALL, 7, null, 10, 1, true, a, a, () -> named);
+        assertEquals("death.fell.finish.item", finish.getDeathMessage(victim).translationKey());
     }
 
     @Test

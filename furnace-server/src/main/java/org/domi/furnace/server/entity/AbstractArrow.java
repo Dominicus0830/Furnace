@@ -3,6 +3,7 @@
 // TODO: 광산 수레 외 Targetable 이 아닌 엔티티(배·액자·그림·Interaction)는 아직 투사체에 맞지 않는다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockInfo;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -14,17 +15,14 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.AbstractArrow")
 public abstract class AbstractArrow extends Projectile {
 
-    /**
-     * Paper AbstractArrow.preHitTargetOrDeflectSelf: 지난 적중을 플러그인이 취소했고 관통 화살이면 이번 대상 엔티티를 관통 제외에 넣고 묻는다
-     * (취소된 엔티티를 한 번 더 묻고 다음 엔티티로 넘어간다 — 같은 엔티티를 끝없이 다시 찾지 않는다).
-     */
+    /** Paper AbstractArrow.preOnHit: 플러그인이 취소한 엔티티는 관통 화살이 다시 찾지 않게 관통 제외에 넣는다. */
     @Override
-    protected boolean hitTargetOrDeflectSelf(Hit hit) {
+    protected void preOnHit(Hit hit) {
+        super.preOnHit(hit);
         if (hit.isEntity() && hitCancelled && getPierceLevel() > 0) {
             if (piercedEntities == null) piercedEntities = new java.util.HashSet<>(5);
             piercedEntities.add(hit.target().id());
         }
-        return super.hitTargetOrDeflectSelf(hit);
     }
 
     /** 바닐라 AbstractArrow.canHitEntity: 이번에 이미 꿰뚫은 엔티티(piercingIgnoreEntityIds)는 다시 맞히지 않는다. */
@@ -55,9 +53,8 @@ public abstract class AbstractArrow extends Projectile {
     public java.util.List<Rider> piercedAndKilled() { return piercedAndKilled == null ? null : new java.util.ArrayList<>(piercedAndKilled); }
 
     public void piercedAndKilled(java.util.List<Rider> killed) { piercedAndKilled = killed == null ? null : new java.util.ArrayList<>(killed); }
-    protected ItemStack pickupItem = ItemStack.EMPTY;
-    /** 쏜 무기(firedFromWeapon) — 힘·밀어내기 계산용. 무기 없이 생긴 화살은 null. */
-    private ItemStack firedFromWeapon;
+    /** 밀어내기 마법 단계(setKnockback). */
+    private int knockback;
 
     protected AbstractArrow(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
 
@@ -68,19 +65,11 @@ public abstract class AbstractArrow extends Projectile {
         entityData.define(DATA_PIERCE_LEVEL, SetEntityData.SERIALIZER_BYTE, (byte) 0);
     }
 
-    /**
-     * Paper AbstractArrow.setOwner(entity, resetPickup)(javap 확인): 주인을 바꾸고, resetPickup 이면 플레이어 주인이고 줍기가 DISALLOWED 일 때만 ALLOWED 로
-     * 바꾼다(그 밖에는 그대로). resetPickup 이 거짓이면 줍기 규칙을 건드리지 않는다.
-     */
-    public void setOwner(Targetable o, boolean resetPickup) {
-        super.setOwner(o);
-        if (resetPickup && o instanceof Player && pickup == Pickup.DISALLOWED) pickup = Pickup.ALLOWED;
-    }
-
+    /** Paper AbstractArrow.setOwner: 주인이 플레이어면 줍기 규칙이 창조 모드는 CREATIVE_ONLY, 아니면 ALLOWED 로 바뀐다. */
     @Override
     public void setOwner(Targetable o) {
         super.setOwner(o);
-        if (o instanceof Player && pickup == Pickup.DISALLOWED) pickup = Pickup.ALLOWED;
+        if (o instanceof Player p) pickup = p.hasInfiniteMaterials() ? Pickup.CREATIVE_ONLY : Pickup.ALLOWED;
     }
 
     public boolean isCritArrow() { return ((Byte) entityData.get(DATA_ID_FLAGS) & 1) != 0; }
@@ -112,76 +101,53 @@ public abstract class AbstractArrow extends Projectile {
     public void setSoundEvent(String s) { soundEvent = s; }
 
     @Override
-    protected double defaultGravity() { return 0.05; }
+    protected double defaultGravity() { return 0.05F; }
 
-    public ItemStack getWeaponItem() { return firedFromWeapon; }
+    public void setKnockback(int level) { knockback = level; }
 
-    /** Paper CraftAbstractArrow 가 쓰는 칸: 사라짐 시계(life)·소리 이름·쏜 무기·박힘 여부. */
+    public int getKnockback() { return knockback; }
+
+    /** Paper CraftAbstractArrow 가 쓰는 칸: 사라짐 시계(life)·소리 이름·박힘 여부. */
     public int life() { return life; }
 
     public void setLife(int v) { life = v; }
 
     public String soundEvent() { return soundEvent; }
 
-    public void setFiredFromWeapon(ItemStack w) { firedFromWeapon = w; }
-
     public boolean inGround() { return inGround; }
 
-    /** 쇠뇌로 쏜 화살인가(바닐라 shotFromCrossbow 플래그 — 쇠뇌가 만든 발사체에만 켜진다). */
-    public boolean isShotFromCrossbow() {
-        return firedFromWeapon != null && "minecraft:crossbow".equals(org.domi.furnace.server.item.ItemTools.itemName(firedFromWeapon));
+    /** 쇠뇌로 쏜 화살인가(깃발 4 — 쇠뇌가 만들 때 켜고 블록에 박히면 꺼진다). */
+    public boolean isShotFromCrossbow() { return ((Byte) entityData.get(DATA_ID_FLAGS) & 4) != 0; }
+
+    public void setShotFromCrossbow(boolean v) { setFlag(4, v); }
+
+    /** AbstractArrow.shoot: 쏘면 사라짐 시계가 처음부터다. */
+    @Override
+    public void shoot(double dx, double dy, double dz, float speed, float inaccuracy) {
+        super.shoot(dx, dy, dz, speed, inaccuracy);
+        life = 0;
     }
 
-    /**
-     * AbstractArrow(type, owner, level, pickupItem, firedFromWeapon) 생성자의 나머지: 줍는 아이템(intangible_projectile 이면 창조 전용),
-     * 무기 사본, 관통 수(projectile_piercing), 발사체 생성 효과(화염: 100초 불), 마지막에 소유자(플레이어면 줍기 허용).
-     */
-    public void initFromItem(Targetable owner, ItemStack pickup, ItemStack weapon) {
-        pickupItem = pickup;
-        EntityStackConfig.applyName(pickup, this);
-        if (pickup.patch().entries().get("minecraft:intangible_projectile") != null) this.pickup = Pickup.CREATIVE_ONLY;
-        if (weapon != null) {
-            firedFromWeapon = weapon;
-            int pierce = Math.max(0, org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:piercing"));
-            if (pierce > 0) setPierceLevel((byte) pierce);
-            // 화염(projectile_spawned → ignite 100초): Paper Ignite 는 주인이 있으면 EntityCombustByEntityEvent(쏜 쪽, 화살)
-            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(weapon, "minecraft:flame") > 0) Combust.byEntity(level, this, owner instanceof Rider r ? r : null, 100.0F);
-        }
-        setOwner(owner);
+    /** onHitEntity 의 밀어내기: 단계 × 0.6 × (1 − 넉백 저항)만큼 수평 속도 방향으로, 위로 0.1. */
+    private void punch(Targetable target) {
+        if (knockback <= 0) return;
+        var key = org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE;
+        double resist = Math.max(0.0, 1.0 - (target instanceof Player p ? p.attributes().value(key) : ((LivingEntity) target).attributeValue(key)));
+        double hx = vx(), hz = vz();
+        double len = Math.sqrt(hx * hx + hz * hz);
+        if (len < 1.0E-4) return;
+        double scale = knockback * 0.6 * resist;
+        double sx = hx / len * scale, sz = hz / len * scale;
+        if (sx * sx + sz * sz > 0.0) target.pushBy(sx, 0.1, sz, this);
     }
 
-    /** EnchantmentHelper.modifyDamage(무기): 힘 — 직접 공격자가 #arrows 면 +0.5 × 레벨. */
-    double modifyDamage(double d) {
-        if (firedFromWeapon == null || !(this instanceof Arrow || this instanceof SpectralArrow)) return d;
-        int power = org.domi.furnace.server.item.ItemTools.enchantmentLevel(firedFromWeapon, "minecraft:power");
-        float f = (float) d;
-        if (power > 0) f += 0.5F * power;
-        return Math.max(0.0F, f);
-    }
-
-    /** AbstractArrow.doKnockback: 밀어내기 레벨(#arrows) × 0.6 × (1 − 넉백 저항)만큼 수평 속도 방향으로, 위로 0.1. */
-    protected void doKnockback(Targetable target) {
-        double kb = 0.0;
-        if (firedFromWeapon != null && (this instanceof Arrow || this instanceof SpectralArrow)) {
-            int punch = org.domi.furnace.server.item.ItemTools.enchantmentLevel(firedFromWeapon, "minecraft:punch");
-            if (punch > 0) kb = (float) punch;
-        }
-        if (kb > 0.0) {
-            var key = org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE;
-            double resist = Math.max(0.0, 1.0 - (target instanceof Player p ? p.attributes().value(key) : ((LivingEntity) target).attributeValue(key)));
-            double hx = vx(), hz = vz();
-            double len = Math.sqrt(hx * hx + hz * hz);
-            if (len < 1.0E-5F) return;
-            double sx = hx / len * (kb * 0.6 * resist), sz = hz / len * (kb * 0.6 * resist);
-            if (sx * sx + sz * sz > 0.0) {
-                target.pushBy(sx, 0.1, sz, this);
-            }
-        }
-    }
-
-    /** AbstractArrow.setEnchantmentEffectsFromEntity: 피해량 = 힘 × 2 + 난이도별 무작위(난이도 × 0.11, 0.57425 사이). */
-    public void setEnchantmentEffectsFromEntity(float power) {
+    /** AbstractArrow.setEnchantmentEffectsFromEntity: 피해량 = 세기 × 2 + 난이도별 무작위에 쏜 쪽 장비의 힘·밀어내기·화염을 더한다. */
+    public void setEnchantmentEffectsFromEntity(LivingEntity shooter, float power) {
+        int powerLevel = Enchants.level("power", shooter), punchLevel = Enchants.level("punch", shooter);
         setBaseDamage(power * 2.0F + random.triangle(level.difficulty() * 0.11, 0.57425));
+        if (powerLevel > 0) setBaseDamage(getBaseDamage() + powerLevel * 0.5 + 0.5);
+        if (punchLevel > 0) setKnockback(punchLevel);
+        if (Enchants.level("flame", shooter) > 0) igniteForSeconds(100.0F);
     }
 
     @Override
@@ -211,13 +177,14 @@ public abstract class AbstractArrow extends Projectile {
             }
         }
         if (shakeTime > 0) shakeTime--;
-        if (isInWaterRainOrBubble() || isInPowderSnow()) clearFire();
+        if (isInWaterOrRain() || B.is(state, "powder_snow")) clearFire();
         if (inGround && !noPhysics) {
             if (lastState != state && shouldFall()) startFalling();
             else tickDespawn();
             inGroundTime++;
             return;
         }
+        if (tickCount > 200) tickDespawn();   // Paper: 오래 나는 화살도 사라짐 시계를 센다
         inGroundTime = 0;
         double sx = x(), sy = y(), sz = z();
         double ex = sx + dmx, ey = sy + dmy, ez = sz + dmz;
@@ -239,9 +206,8 @@ public abstract class AbstractArrow extends Projectile {
                 }
             }
             if (hit != null && !noPhysics) {
-                boolean deflected = hitTargetOrDeflectSelf(hit);
+                preOnHit(hit);
                 hasImpulse = true;
-                if (deflected) break;   // 바닐라: 튕겨 나갈 때만 멈추고, 관통 화살은 꿰뚫은 엔티티를 빼고 다음 엔티티를 찾는다
             }
             if (eh == null || getPierceLevel() <= 0) break;
             hit = null;
@@ -300,8 +266,7 @@ public abstract class AbstractArrow extends Projectile {
         Targetable target = hit.target();
         double speed = Math.sqrt(vx() * vx() + vy() * vy() + vz() * vz());
         float fspeed = (float) speed;
-        double base = modifyDamage(baseDamage);
-        int damage = (int) Math.ceil(Math.clamp(fspeed * base, 0.0, 2.147483647E9));
+        int damage = (int) Math.ceil(Math.clamp(fspeed * baseDamage, 0.0, 2.147483647E9));
         if (getPierceLevel() > 0) {
             if (piercedEntities == null) piercedEntities = new java.util.HashSet<>(5);
             if (piercedAndKilled == null) piercedAndKilled = new java.util.ArrayList<>(5);
@@ -328,7 +293,7 @@ public abstract class AbstractArrow extends Projectile {
         Player burnPlayer = target instanceof Player pl ? pl : null;
         int oldPlayerFire = burnPlayer != null ? burnPlayer.remainingFireTicks() : 0;
         if (isOnFire() && burnPlayer != null) Combust.byEntity(level, burnPlayer, this, 5.0F);
-        Entity.Damage dmg = new Entity.Damage(owner instanceof Player ? "arrow" : "arrow", false, false, false);
+        Entity.Damage dmg = new Entity.Damage("arrow", false, false, false);
         Mob attacker = owner instanceof Mob m ? m : null;
         float amount = (float) damage;
         // Paper: 치명타 화살이면 damageSource.critical()(플러그인 EntityDamageByEntityEvent.isCritical), 직접 엔티티는 이 화살
@@ -346,10 +311,10 @@ public abstract class AbstractArrow extends Projectile {
         } else {
             if (burnTarget != null) burnTarget.setRemainingFireTicks(oldFire);
             if (burnPlayer != null) burnPlayer.runOnOwner(() -> burnPlayer.setRemainingFireTicks(oldPlayerFire));
-            // 막히거나 무적이면 deflect(REVERSE) 후 속도 × 0.2. 거의 멈췄으면 (줍기 가능 시 아이템을 떨구고) 사라진다
-            deflectReverse();
-            setOwner(getOwner());
-            setDeltaMovement(vx() * 0.2, vy() * 0.2, vz() * 0.2);
+            // 막히거나 무적이면 속도 × -0.1, 방향 180도. 거의 멈췄으면 (줍기 가능 시 아이템을 떨구고) 사라진다
+            setDeltaMovement(vx() * -0.1, vy() * -0.1, vz() * -0.1);
+            setYRot(yRot() + 180.0F);
+            yRotO += 180.0F;
             if (vx() * vx() + vy() * vy() + vz() * vz() < 1.0E-7) {
                 if (pickup == Pickup.ALLOWED) {
                     ItemStack stack = getPickupItem();
@@ -364,17 +329,8 @@ public abstract class AbstractArrow extends Projectile {
         }
     }
 
-    /** ProjectileDeflection.REVERSE: 회전 170 + nextFloat*20 (엔티티 난수 1회), 속도 × -0.5, hasImpulse. */
-    void deflectReverse() {
-        float rot = 170.0F + random.nextFloat() * 20.0F;
-        setDeltaMovement(vx() * -0.5, vy() * -0.5, vz() * -0.5);
-        setYRot(yRot() + rot);
-        yRotO += rot;
-        hasImpulse = true;
-    }
-
     /**
-     * 바닐라 onHitEntity 의 살아 있는 대상 갈래(몹·플레이어 같은 순서): 박힌 화살 수 → 밀어내기 → 화살 효과 → 맞힌 플레이어에게 소리 → 관통으로 죽인 목록 →
+     * 바닐라 onHitEntity 의 살아 있는 대상 갈래(몹·플레이어 같은 순서): 박힌 화살 수 → 밀어내기 → 가시·맞은 뒤 마법(쏜 쪽이 생물일 때) → 화살 효과 → 맞힌 플레이어에게 소리 → 관통으로 죽인 목록 →
      * 쇠뇌로 죽였으면 killed_by_crossbow(관통이면 지금까지 죽인 목록, 아니면 이번 대상).
      */
     private void hitLiving(Targetable target, Targetable owner) {
@@ -382,7 +338,8 @@ public abstract class AbstractArrow extends Projectile {
             if (target instanceof LivingEntity le) le.changeArrowCount(le.getArrowCount() + 1);
             else if (target instanceof Player pl) pl.runOnOwner(() -> pl.changeArrowCount(pl.arrowCount() + 1, false));   // 다른 region 의 플레이어일 수 있다
         }
-        doKnockback(target);
+        punch(target);
+        enchantDamageEffects(owner, target);
         doPostHurtEffects(target);
         if (owner instanceof Player op && target instanceof Player && target != owner && !isSilent()) {
             op.send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.ARROW_HIT_PLAYER, 0.0F));
@@ -399,7 +356,7 @@ public abstract class AbstractArrow extends Projectile {
     protected final void doPostHurtEffects(Targetable target) {
         for (var e : hitEffects()) {
             if (target instanceof LivingEntity le) le.addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
-            else if (target instanceof Player p) p.vitals().addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
+            else if (target instanceof Player p) p.vitals().addEffect(e, effectSource(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ARROW);
         }
     }
 
@@ -422,52 +379,36 @@ public abstract class AbstractArrow extends Projectile {
         setCritArrow(false);
         setPierceLevel((byte) 0);
         setSoundEvent("entity.arrow.hit");   // 삼지창도 한 번 박히면 화살 소리로 바뀐다
+        setShotFromCrossbow(false);
         piercedEntities = null;
         if (piercedAndKilled != null) piercedAndKilled.clear();
     }
 
-    /** AbstractArrow.playerTouch: 땅에 박혔고 흔들림이 끝나면 줍기 규칙에 따라 인벤토리로. */
+    /** AbstractArrow.playerTouch: 땅에 박혔고 흔들림이 끝나면 줍기 규칙에 따라 인벤토리로. Paper: 들어갈 자리가 있으면 PlayerPickupArrowEvent 가 아이템을 바꿀 수 있다. */
     @Override
     public void playerTouch(Player player) {
-        if ((inGround || isNoPhysics()) && shakeTime <= 0) {
-            ItemStack picked = null;
-            if (pickup == Pickup.ALLOWED && level.gameEvents().listensPickupArrow()) {   // Paper: 들어갈 자리가 있을 때만 PlayerPickupArrowEvent
-                ItemStack stack = getPickupItem();
-                if (!stack.isEmpty() && player.inventory().canHold(stack, 64) > 0) {
-                    var item = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
-                    if (!level.gameEvents().playerPickupArrow(player, item, this)) return;
-                    picked = item.getItem();
-                }
-            }
-            if (picked != null ? player.inventory().add(picked, false, 64, false).isEmpty() : tryPickup(player)) {
-                player.take(this, 1);
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
-            }
+        if (!(inGround || isNoPhysics()) || shakeTime > 0) return;
+        ItemStack stack = getPickupItem();
+        if (pickup == Pickup.ALLOWED && !stack.isEmpty() && level.gameEvents().listensPickupArrow() && player.inventory().canHold(stack, 64) > 0) {
+            var item = new ItemEntity(level, level.nextEntityId(), x(), y(), z(), stack);
+            if (!level.gameEvents().playerPickupArrow(player, item, this)) return;
+            stack = item.getItem();
+        }
+        if (pickup == Pickup.ALLOWED && player.inventory().add(stack, false, 64, false).isEmpty() || pickup == Pickup.CREATIVE_ONLY && player.hasInfiniteMaterials()) {
+            player.take(this, 1);
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
         }
     }
 
-    /** AbstractArrow.tryPickup: 줍기 규칙. */
-    protected boolean tryPickup(Player player) {
-        return switch (pickup) {
-            case DISALLOWED -> false;
-            case ALLOWED -> player.inventory().add(getPickupItem(), false, 64, false).isEmpty();
-            case CREATIVE_ONLY -> player.hasInfiniteMaterials();
-        };
+    /** AbstractArrow(type, owner, level) 생성자: 쏜 쪽 눈높이 − 0.1 에서 시작하고, 플레이어가 쏘면 (창조 모드여도) 주울 수 있다. */
+    public void startAt(Targetable owner) {
+        setPos(owner.x(), owner.eyeY() - 0.1F, owner.z());
+        setOwner(owner);
+        if (owner instanceof Player) pickup = Pickup.ALLOWED;
     }
 
-    protected abstract ItemStack getDefaultPickupItem();
-
-    /** /item replace entity ... contents(0) 의 읽기: 바닐라 getPickupItem. */
-    public ItemStack pickupItemStack() { return getPickupItem(); }
-
-    /** 저장된 줍는 아이템 그대로(Paper 의 공개 필드 pickupItemStack — getPickupItem 처럼 빈 값을 기본으로 바꾸지 않는다). */
-    public ItemStack pickupItemRaw() { return pickupItem; }
-
-    /** 바닐라 setPickupItemStack(/item 칸 0 의 쓰기): 빈 스택이면 기본 줍는 아이템으로 되돌린다(getPickupItem 이 빈 값을 기본으로 읽는다). */
-    public void setPickupItemStack(ItemStack stack) { pickupItem = stack; }
-
-    /** 바닐라는 pickupItemStack.copy(). ItemStack 이 불변 record(ComponentPatch 도 불변)라 그대로 돌려줘도 같다. */
-    protected ItemStack getPickupItem() { return pickupItem.isEmpty() ? getDefaultPickupItem() : pickupItem; }
+    /** 줍는 아이템(종류마다 화살·물약 화살·분광 화살·던진 삼지창). */
+    public abstract ItemStack getPickupItem();
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
@@ -481,8 +422,7 @@ public abstract class AbstractArrow extends Projectile {
         tag.putBoolean("crit", isCritArrow());
         tag.putByte("PierceLevel", getPierceLevel());
         tag.putString("SoundEvent", soundEvent.indexOf(':') < 0 ? "minecraft:" + soundEvent : soundEvent);
-        tag.putCompound("item", ItemStackNbt.write(getPickupItem()));
-        if (firedFromWeapon != null && !firedFromWeapon.isEmpty()) tag.putCompound("weapon", ItemStackNbt.write(firedFromWeapon));
+        tag.putBoolean("ShotFromCrossbow", isShotFromCrossbow());
     }
 
     @Override
@@ -498,18 +438,11 @@ public abstract class AbstractArrow extends Projectile {
         setPierceLevel((byte) tag.getIntOr0("PierceLevel"));
         if (tag.tags().get("SoundEvent") instanceof String s) soundEvent = s.replace("minecraft:", "");
         if (tag.tags().get("inBlockState") instanceof NbtCompound c) lastState = org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c);
-        if (tag.tags().get("item") instanceof NbtCompound c) {   // 옛 파일에는 없다 — 기본 줍는 아이템
-            ItemStack s = ItemStackNbt.read(c);
-            if (!s.isEmpty()) setPickupItemStack(s);   // 화살은 potion_contents 로 효과·색을 다시 정한다
-        }
-        if (tag.tags().get("weapon") instanceof NbtCompound c) {
-            ItemStack s = ItemStackNbt.read(c);
-            if (!s.isEmpty()) firedFromWeapon = s;
-        }
+        setShotFromCrossbow(tag.getBoolean("ShotFromCrossbow"));
     }
 
-    @Override public boolean isPickable() { return !inGround; }
+    @Override public boolean isAttackable() { return false; }
 
-    /** AbstractArrow.isAttackable: redirectable_projectile 태그일 때만(화살은 아니다). */
-    @Override public boolean isAttackable() { return isRedirectable(); }
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return 0.13F; }
 }

@@ -1,4 +1,4 @@
-// 아주 작은 JSON 읽기(패키지 내부)다. 텍스트 JSON 해석에만 쓴다. 객체는 LinkedHashMap, 배열은 ArrayList, 숫자는 Integer/Long/Double 로 읽는다.
+// 아주 작은 JSON 읽기(패키지 내부)다. 텍스트 JSON 해석에만 쓴다. 객체는 LinkedHashMap, 배열은 ArrayList, 숫자는 적힌 글자를 간직한 Number 로 읽는다.
 package org.domi.furnace.api.text.serializer;
 
 import java.util.ArrayList;
@@ -169,33 +169,58 @@ final class MiniJson {
 
     private Number number() {
         int start = pos;
-        boolean frac = false;
-        if (s.charAt(pos) == '-') pos++;
-        while (pos < s.length()) {
-            char c = s.charAt(pos);
-            if (c >= '0' && c <= '9') {
-                pos++;
-            } else if (c == '.' || c == 'e' || c == 'E' || c == '+' || c == '-') {
-                frac = true;
-                pos++;
-            } else {
-                break;
-            }
-        }
+        while (pos < s.length() && "+-.eE0123456789".indexOf(s.charAt(pos)) >= 0) pos++;
         String t = s.substring(start, pos);
         try {
-            if (!frac) {
-                long l = Long.parseLong(t);
-                return l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE ? (Number) (int) l : (Number) l;
-            }
-            return Double.parseDouble(t);
+            Double.parseDouble(t);
         } catch (NumberFormatException e) {
+            throw error("not a number: " + t);
+        }
+        return new Num(t);
+    }
+
+    /** 숫자. 글로 쓰일 때 적힌 글자 그대로여야 해서("1.50") Gson 처럼 글자로 들고 있는다. */
+    private static final class Num extends Number {
+        private final String text;
+
+        Num(String text) { this.text = text; }
+
+        @Override
+        public int intValue() {
             try {
-                return Double.parseDouble(t);
-            } catch (NumberFormatException e2) {
-                throw error("not a number: " + t);
+                return Integer.parseInt(text);
+            } catch (NumberFormatException e) {
+                return new java.math.BigDecimal(text).intValue();
             }
         }
+
+        @Override
+        public long longValue() { return new java.math.BigDecimal(text).longValue(); }
+
+        @Override
+        public float floatValue() { return Float.parseFloat(text); }
+
+        @Override
+        public double doubleValue() { return Double.parseDouble(text); }
+
+        @Override
+        public String toString() { return text; }
+    }
+
+    /** 읽은 값을 빈칸 없는 JSON 으로(오류 문장용). */
+    static String write(Object o) {
+        if (o instanceof String s) return '"' + s.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
+        if (o instanceof List<?> l) {
+            StringBuilder sb = new StringBuilder("[");
+            for (Object e : l) sb.append(sb.length() > 1 ? "," : "").append(write(e));
+            return sb.append(']').toString();
+        }
+        if (o instanceof Map<?, ?> m) {
+            StringBuilder sb = new StringBuilder("{");
+            for (Map.Entry<?, ?> e : m.entrySet()) sb.append(sb.length() > 1 ? "," : "").append(write(e.getKey())).append(':').append(write(e.getValue()));
+            return sb.append('}').toString();
+        }
+        return String.valueOf(o);
     }
 
     /** Gson lenient 의 따옴표 없는 값: 구분 글자 앞까지. true/false/null/숫자면 그 값으로 읽는다. */
@@ -213,14 +238,10 @@ final class MiniJson {
         char c = t.charAt(0);
         if (c == '-' || c >= '0' && c <= '9') {
             try {
-                long l = Long.parseLong(t);
-                return l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE ? (Number) (int) l : (Number) l;
+                Double.parseDouble(t);
+                return new Num(t);
             } catch (NumberFormatException e) {
-                try {
-                    return Double.parseDouble(t);
-                } catch (NumberFormatException e2) {
-                    return t;
-                }
+                return t;
             }
         }
         return t;

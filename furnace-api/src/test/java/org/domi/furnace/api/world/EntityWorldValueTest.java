@@ -11,6 +11,7 @@ import org.domi.furnace.api.event.inventory.InventoryClickEvent;
 import org.domi.furnace.api.event.player.PlayerMoveEvent;
 import org.domi.furnace.api.inventory.InventorySnapshot;
 import org.domi.furnace.api.item.ItemStack;
+import org.domi.furnace.api.item.ItemTag;
 import org.junit.jupiter.api.Test;
 
 class EntityWorldValueTest {
@@ -34,19 +35,20 @@ class EntityWorldValueTest {
     void itemStackIsImmutableValue() {
         ItemStack s = new ItemStack("diamond_sword", 1);
         assertEquals("minecraft:diamond_sword", s.type());
-        ItemStack damaged = s.withComponent("damage", "7");
+        ItemStack damaged = s.withTag("{Damage:7}");
         assertEquals(0, s.damage(), "원본은 그대로");
         assertEquals(7, damaged.damage());
-        assertEquals(Map.of("minecraft:damage", "7"), damaged.components());
+        assertEquals(ItemTag.parse("{Damage:7}"), damaged.tag());
         assertTrue(s.isSimilar(s.withAmount(5)));
         assertFalse(s.isSimilar(damaged));
         assertTrue(s.withAmount(0).isEmpty());
         assertTrue(ItemStack.EMPTY.isEmpty());
-        ItemStack removed = damaged.withoutComponent("minecraft:damage");
-        assertTrue(removed.components().isEmpty());
-        assertEquals(java.util.Set.of("minecraft:damage"), removed.removedComponents());
+        ItemStack removed = damaged.withTag(ItemTag.NONE);
+        assertFalse(removed.tag().present());
+        assertEquals(s, removed);
         assertThrows(IllegalArgumentException.class, () -> new ItemStack("stone", -1));
-        assertThrows(UnsupportedOperationException.class, () -> damaged.components().put("a", "b"));
+        damaged.tag().nbt().putInt("Damage", 9);
+        assertEquals(7, damaged.damage(), "꺼낸 태그는 사본");
     }
 
     @Test

@@ -28,8 +28,9 @@ public interface PlayerLifecycle {
      * @param keepAll 참이면 체력·효과·인벤토리를 그대로 지닌다(크레딧 뒤처럼), 거짓이면 처음 상태로(죽은 뒤처럼)
      * @param removal 옛 월드에서 빠지는 까닭(바닐라 {@code Entity.RemovalReason} 이름)
      * @param at      갈 자리 — 있으면 침대·정박기를 찾지 않고 {@link PlayerRespawnEvent} 도 없다. null 이면 바닐라대로 찾는다
+     * @param raise   {@code at} 이 막혀 있으면 막히지 않을 때까지 한 칸씩 올린다(Paper avoidSuffocation). {@code at} 이 null 이면 늘 올린다
      */
-    boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at);
+    boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at, boolean raise);
 
     /** Paper {@code ServerPlayer#reset}: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로. 자리는 그대로다. 플레이어의 주인 스레드에서 한다. */
     void reset(Player player);
@@ -70,18 +71,6 @@ public interface PlayerLifecycle {
         void knockback(double strength, double dx, double dz, org.domi.furnace.api.entity.Entity attacker, String cause);
     }
 
-    /**
-     * 설정 단계로 되돌리기(Paper {@code switchToConfig}): 퇴장 처리(PlayerQuitEvent·저장·알림)를 하고 접속은 남긴 채 설정 단계로 보낸다.
-     * 이미 나갔거나 접속이 없으면 거짓. 클라이언트가 설정 단계로 넘어오면 {@code inConfiguration} 을 그 접속의 네트워크 스레드에서 부른다.
-     */
-    boolean switchToConfig(Player player, Runnable inConfiguration);
-
-    /** 설정 단계에 붙들어 둔 접속을 다시 월드로 보낸다(PlayerJoinEvent 가 다시 난다). 그런 접속이 없으면 거짓. */
-    boolean returnToWorld(java.util.UUID uuid);
-
-    /** 로그인·구성 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
+    /** 로그인 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
     boolean isEntering(Player player);
-
-    /** 설정 단계에 잡아 둔 접속인가({@link #returnToWorld} 가 되돌릴 수 있다). */
-    boolean isHeld(java.util.UUID uuid);
 }

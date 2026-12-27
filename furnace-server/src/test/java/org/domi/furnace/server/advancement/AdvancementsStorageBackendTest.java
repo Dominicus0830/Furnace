@@ -54,7 +54,7 @@ class AdvancementsStorageBackendTest {
             a.save();
             String json = new String(mem.read(PlayerStorage.Kind.ADVANCEMENTS, id), StandardCharsets.UTF_8);
             assertTrue(json.contains("\"minecraft:story/root\": {\n    \"criteria\": {\n      \"crafting_table\": "), json);
-            assertTrue(json.endsWith("\"DataVersion\": 3955\n}"), "바닐라 파일과 같은 JSON: " + json);
+            assertTrue(json.endsWith("\"DataVersion\": " + org.domi.furnace.api.GameVersion.DATA_VERSION + "\n}"), "바닐라 파일과 같은 JSON: " + json);
             assertFalse(Files.exists(dir.resolve("advancements")));
             assertTrue(new PlayerAdvancements(dir, id, m, host).getOrStartProgress(story).isDone());
 

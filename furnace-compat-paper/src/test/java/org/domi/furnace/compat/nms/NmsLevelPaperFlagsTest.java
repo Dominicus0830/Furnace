@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup;
+import io.papermc.paper.chunk.system.entity.EntityLookup;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -183,7 +183,7 @@ class NmsLevelPaperFlagsTest {
         });
         try {
             AABB box = new AABB(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 4, at.getY() + 2, at.getZ() + 2);
-            EntityLookup lookup = level.moonrise$getEntityLookup();
+            EntityLookup lookup = level.getEntityLookup();
             owner(() -> {
                 Set<UUID> server = new HashSet<>();
                 for (var e : level.getWorld().furnaceHandle().entitiesInBoxNow(new org.domi.furnace.api.world.Aabb(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ))) {
@@ -205,10 +205,6 @@ class NmsLevelPaperFlagsTest {
                 List<Entity> cows = new ArrayList<>();
                 lookup.getEntities(net.minecraft.world.entity.LivingEntity.class, null, box, cows, (Entity e) -> e.getType() == EntityType.byString("minecraft:cow").orElseThrow());
                 assertEquals(1, cows.size(), "클래스 + 술어");
-
-                List<Entity> one = new ArrayList<>();
-                lookup.getEntities((Entity) null, box, one, null, 1);
-                assertEquals(1, one.size(), "개수 제한에 닿으면 멈춘다");
                 return null;
             });
         } finally {

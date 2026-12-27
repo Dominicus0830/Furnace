@@ -77,7 +77,7 @@ class PaperDamageSourceTest {
         Pos fire = new Pos(3, -60, 3);
         int cf = Blocks.get().defaultState("minecraft:campfire");
         B.behavior(cf).entityInside(cf, level, fire, z);
-        assertEquals(List.of("cactus", "hot_floor", "campfire"), level.seen.causes, "모닥불은 몹에게도 campfire 피해(바닐라·Paper)");
+        assertEquals(List.of("cactus", "hot_floor", "in_fire"), level.seen.causes, "1.20.1 모닥불은 in_fire 피해");
         assertEquals(cactus, level.seen.get(0).block());
         assertEquals(magma, level.seen.get(1).block());
         assertEquals(fire, level.seen.get(2).block());

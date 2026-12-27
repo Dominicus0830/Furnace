@@ -26,7 +26,7 @@ public final class FurnaceStructureType implements StructureType<Structure> {
         net.minecraft.core.Registry<StructureType<?>> r = paperRegistry();
         if (r == null) return null;
         try {
-            return r.get(net.minecraft.resources.ResourceLocation.parse(key));
+            return r.get(new net.minecraft.resources.ResourceLocation(key));
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
@@ -43,7 +43,7 @@ public final class FurnaceStructureType implements StructureType<Structure> {
     }
 
     @Override
-    public com.mojang.serialization.MapCodec<Structure> codec() { throw new IllegalStateException("structure type " + key + " is not registered"); }
+    public com.mojang.serialization.Codec<Structure> codec() { throw new IllegalStateException("structure type " + key + " is not registered"); }
 
     @Override
     public String furnaceKey() { return key; }

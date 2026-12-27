@@ -1,4 +1,4 @@
-// 바닐라 ServerGamePacketListenerImpl.handleMovePlayer(1.21.1)의 서버 검증: 너무 빠른 이동(moved too quickly), 충돌로 어긋난 이동(moved wrongly),
+// 바닐라 ServerGamePacketListenerImpl.handleMovePlayer의 서버 검증: 너무 빠른 이동(moved too quickly), 충돌로 어긋난 이동(moved wrongly),
 // 이동 후 블록·단단한 엔티티에 끼는 위치 되돌리기(isPlayerCollidingWithAnythingNew), 떠 있는 틱 세기와 비행 킥(tick 의 clientIsFloating).
 // 플레이어를 가진 region 스레드에서만 부른다. 연결(IO) 스레드는 패킷을 Player 의 검증 대기열에 넣기만 한다.
 // 바닐라와 다른 점은 docs/feature-parity/context-notes.md 2026-10-31 항목.
@@ -65,7 +65,7 @@ public final class PlayerMoveValidator {
         return Double.isNaN(c.x()) || Double.isNaN(c.y()) || Double.isNaN(c.z()) || !Float.isFinite(c.pitch()) || !Float.isFinite(c.yaw());
     }
 
-    /** 서버 쪽 deltaMovement 의 제곱 길이 근사: 겉날개 비행 중엔 굴리는 속도, 아니면 마지막으로 받아들인 변위(가정). */
+    /** 서버 쪽 deltaMovement 의 제곱 길이. */
     private static double deltaMovementLengthSqr(Player p) {
         double[] v = p.serverMovement();
         return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
@@ -85,7 +85,7 @@ public final class PlayerMoveValidator {
         s.started = true;
         s.knownMovePacketCount = s.receivedMovePacketCount;
         if (s.clientIsFloating && !p.isSleeping() && p.vehicle() == null && !p.vitals().isDeadOrDying()) {
-            if (++s.aboveGroundTickCount > maximumFlyingTicks(p)) {
+            if (++s.aboveGroundTickCount > MAX_FLYING_TICKS) {
                 log.warn("{} was kicked for floating too long!", p.name());
                 p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(Text.translatable("multiplayer.disconnect.flying")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_PLAYER);
             }
@@ -95,17 +95,8 @@ public final class PlayerMoveValidator {
         }
     }
 
-    /** getMaximumFlyingTicks: 중력 속성이 0.08 보다 작을수록 길다. 0 에 가까우면 끝없이. */
-    static int maximumFlyingTicks(Player p) { return p.vitals().noGravity() ? Integer.MAX_VALUE : maximumFlyingTicks(PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.GRAVITY)); }
-
-    /** getMaximumFlyingTicks(entity): 그 엔티티의 중력(getGravity)으로. 탈것은 {@link VehicleMoves#gravityOf}. */
-    static int maximumFlyingTicks(double g) {
-        if (g < 1.0E-5F) return Integer.MAX_VALUE;
-        double e = 0.08 / g;
-        double d = 80.0 * Math.max(e, 1.0);
-        int i = (int) d;
-        return d > i ? i + 1 : i;
-    }
+    /** 떠 있을 수 있는 틱(플레이어·탈것). */
+    static final int MAX_FLYING_TICKS = 80;
 
     /** 서버가 위치를 정했을 때(스폰·텔레포트·리스폰): 기준점을 그 자리로(연결 쪽 확인 응답이 lastGood 을 정하는 것과 같다). */
     public static void teleported(Player p, double x, double y, double z) {
@@ -274,7 +265,7 @@ public final class PlayerMoveValidator {
         double px = p.x(), py = p.y(), pz = p.z();
         if (noPhysics) return new double[] {px + dx, py + dy, pz + dz, 0.0, dx, dy, dz, dx, dy, dz};
         AABB box = box(p);
-        float step = (float) p.attributes().value(org.domi.furnace.server.attribute.Attribute.STEP_HEIGHT);   // maxUpStep = generic.step_height(기본 0.6, /attribute·수정자가 바꾼다)
+        float step = p.maxUpStep;
         boolean onGround = p.onGround();
         double[] back = maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
         dx = back[0];
@@ -292,41 +283,23 @@ public final class PlayerMoveValidator {
 
     /** Player.maybeBackOffFromEdge. */
     static double[] maybeBackOffFromEdge(ChunkLevel level, Player p, AABB box, boolean onGround, float step, double mx, double my, double mz) {
-        if (!p.vitals().isFlying() && !(my > 0.0) && p.sneaking() && isAboveGround(level, p, box, onGround, step)) {
-            double d = mx, e = mz;
-            double h = Math.signum(d) * 0.05;
-            double i = Math.signum(e) * 0.05;
-            while (d != 0.0 && canFallAtLeast(level, p, box, d, 0.0, step)) {
-                if (Math.abs(d) <= 0.05) {
-                    d = 0.0;
-                    break;
-                }
-                d -= h;
-            }
-            while (e != 0.0 && canFallAtLeast(level, p, box, 0.0, e, step)) {
-                if (Math.abs(e) <= 0.05) {
-                    e = 0.0;
-                    break;
-                }
-                e -= i;
-            }
-            while (d != 0.0 && e != 0.0 && canFallAtLeast(level, p, box, d, e, step)) {
-                d = Math.abs(d) <= 0.05 ? 0.0 : d - h;
-                e = Math.abs(e) <= 0.05 ? 0.0 : e - i;
-            }
-            return new double[] {d, my, e};
+        if (p.vitals().isFlying() || my > 0.0 || !p.sneaking() || !isAboveGround(level, p, box, onGround, step)) return new double[] {mx, my, mz};
+        double d = mx, e = mz;
+        while (d != 0.0 && level.noCollision(p, box.move(d, -step, 0.0))) d = towardsZero(d);
+        while (e != 0.0 && level.noCollision(p, box.move(0.0, -step, e))) e = towardsZero(e);
+        while (d != 0.0 && e != 0.0 && level.noCollision(p, box.move(d, -step, e))) {
+            d = towardsZero(d);
+            e = towardsZero(e);
         }
-        return new double[] {mx, my, mz};
+        return new double[] {d, my, e};
     }
 
-    /** isAboveGround(maxDownStep): 땅 위이거나, 떨어진 거리가 걸어 오르기 높이보다 짧고 그 아래(높이 − 떨어진 거리)에 받침이 있다. */
+    /** 0 쪽으로 0.05. 이미 [-0.05, 0.05) 안이면 0. */
+    private static double towardsZero(double v) { return v < 0.05 && v >= -0.05 ? 0.0 : v > 0.0 ? v - 0.05 : v + 0.05; }
+
+    /** isAboveGround: 땅 위이거나, 떨어진 거리가 걸어 오르기 높이보다 짧고 몸 상자를 (떨어진 거리 − 높이)만큼 내리면 무엇에 닿는다. */
     private static boolean isAboveGround(ChunkLevel level, Player p, AABB box, boolean onGround, float step) {
         float fall = p.vitals().fallDistance();
-        return onGround || fall < step && !canFallAtLeast(level, p, box, 0.0, 0.0, step - fall);
-    }
-
-    /** canFallAtLeast(dx, dz, distance): 발밑 얇은 상자(아래로 distance + 1e-5)에 충돌(noCollision(player, …) — 배·셜커·보더 포함)이 없다. */
-    private static boolean canFallAtLeast(ChunkLevel level, Player p, AABB b, double x, double z, double distance) {
-        return level.noCollision(p, new AABB(b.minX() + x, b.minY() - distance - 1.0E-5F, b.minZ() + z, b.maxX() + x, b.minY(), b.maxZ() + z));
+        return onGround || fall < step && !level.noCollision(p, box.move(0.0, fall - step, 0.0));
     }
 }

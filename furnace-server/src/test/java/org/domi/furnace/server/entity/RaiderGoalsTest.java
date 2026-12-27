@@ -118,7 +118,6 @@ class RaiderGoalsTest {
         p.pickUpItem(banner);
         assertSame(p, raid.getLeader(p.getWave()));
         assertTrue(p.isPatrolLeader());
-        assertTrue(p.isCaptain(), "머리에 불길한 깃발을 쓴 순찰 지도자");
     }
 
     @Test

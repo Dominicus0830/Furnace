@@ -13,7 +13,7 @@ class OffsetBlockShapeDataTest {
 
     /** 블록 → 단일 상자 {minX,minY,minZ,maxX,maxY,maxZ}. 모든 상태가 같은 모양이다(모양을 가르는 속성이 없는 블록). */
     private static final Map<String, double[]> VANILLA = Map.ofEntries(
-            Map.entry("minecraft:short_grass", new double[] {0.125, 0, 0.125, 0.875, 0.8125, 0.875}),   // box(2,0,2,14,13,14)
+            Map.entry("minecraft:grass", new double[] {0.125, 0, 0.125, 0.875, 0.8125, 0.875}),   // box(2,0,2,14,13,14)
             Map.entry("minecraft:fern", new double[] {0.125, 0, 0.125, 0.875, 0.8125, 0.875}),
             Map.entry("minecraft:tall_seagrass", new double[] {0.125, 0, 0.125, 0.875, 1, 0.875}),   // box(2,0,2,14,16,14)
             Map.entry("minecraft:warped_roots", new double[] {0.125, 0, 0.125, 0.875, 0.8125, 0.875}),

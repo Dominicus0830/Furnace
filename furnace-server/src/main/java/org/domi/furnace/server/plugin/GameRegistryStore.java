@@ -144,15 +144,6 @@ public final class GameRegistryStore {
         }
 
         @Override
-        public void wolfVariant(String key, org.domi.furnace.api.registry.WolfVariant variant) { data().wolfVariant(key, variant); }
-
-        @Override
-        public void paintingVariant(String key, org.domi.furnace.api.registry.PaintingVariant variant) { data().paintingVariant(key, variant); }
-
-        @Override
-        public void enchantment(String key, org.domi.furnace.api.registry.EnchantmentDefinition definition) { data().enchantment(key, definition); }
-
-        @Override
         public void json(String registry, String key, String json) { data().json(registry, key, json); }
 
         @Override

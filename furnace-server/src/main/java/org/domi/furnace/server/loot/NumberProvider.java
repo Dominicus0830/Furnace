@@ -1,4 +1,4 @@
-// 바닐라 NumberProvider — 상수·균등·이항·점수·저장소·인챈트 레벨. getInt 기본은 Math.round(getFloat).
+// 바닐라 NumberProvider — 상수·균등·이항·점수. getInt 기본은 Math.round(getFloat).
 package org.domi.furnace.server.loot;
 
 import com.google.gson.JsonElement;
@@ -40,7 +40,7 @@ public interface NumberProvider {
         public float getFloat(LootContext ctx) { return getInt(ctx); }
     }
 
-    /** 점수판 값 — 점수판이 아직 없어 대상·목표가 없을 때의 바닐라 결과(0)를 낸다. */
+    /** 점수판 값 — 대상·목표·점수가 없으면 0. */
     record Score(String target, String score, float scale) implements NumberProvider {
         public float getFloat(LootContext ctx) {
             Integer v = ctx.world().score(ctx, target, score);
@@ -48,29 +48,8 @@ public interface NumberProvider {
         }
     }
 
-    /** 명령 저장소 값 — 경로를 못 찾으면 0. */
-    record Storage(String storage, String path) implements NumberProvider {
-        public float getFloat(LootContext ctx) {
-            Number n = ctx.world().storageNumber(storage, path);
-            return n == null ? 0.0f : n.floatValue();
-        }
-
-        public int getInt(LootContext ctx) {
-            Number n = ctx.world().storageNumber(storage, path);
-            return n == null ? 0 : n.intValue();
-        }
-    }
-
-    record EnchantmentLevel(LevelBasedValue amount) implements NumberProvider {
-        public float getFloat(LootContext ctx) {
-            Integer level = ctx.param(LootParams.ENCHANTMENT_LEVEL);
-            if (level == null) throw new IllegalStateException("missing enchantment_level parameter");
-            return amount.calculate(level);
-        }
-    }
-
     static NumberProvider parse(JsonElement e) {
-        if (e.isJsonPrimitive()) return new Constant(e.getAsFloat());
+        if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) return new Constant(e.getAsFloat());
         if (!e.isJsonObject()) throw new LootParseException("not a number provider: " + e);
         JsonObject o = e.getAsJsonObject();
         if (!o.has("type")) {
@@ -83,13 +62,19 @@ public interface NumberProvider {
             case "minecraft:binomial" -> new Binomial(parse(LootJson.req(o, "n")), parse(LootJson.req(o, "p")));
             case "minecraft:score" -> {
                 JsonElement t = LootJson.req(o, "target");
-                String target = t.isJsonPrimitive() ? t.getAsString()
-                        : LootJson.id(t.getAsJsonObject(), "type").equals("minecraft:fixed") ? "fixed:" + t.getAsJsonObject().get("name").getAsString()
-                        : t.getAsJsonObject().get("target").getAsString();
+                String target;
+                if (t.isJsonPrimitive()) target = t.getAsString();
+                else {
+                    JsonObject p = t.getAsJsonObject();
+                    target = switch (LootJson.id(p, "type")) {
+                        case "minecraft:fixed" -> "fixed:" + LootJson.req(p, "name").getAsString();
+                        case "minecraft:context" -> LootJson.req(p, "target").getAsString();
+                        default -> throw new LootParseException("unknown score holder provider: " + p.get("type"));
+                    };
+                }
+                if (!target.startsWith("fixed:")) LootCondition.entityTarget(target);
                 yield new Score(target, LootJson.req(o, "score").getAsString(), o.has("scale") ? o.get("scale").getAsFloat() : 1.0f);
             }
-            case "minecraft:storage" -> new Storage(LootJson.req(o, "storage").getAsString(), LootJson.req(o, "path").getAsString());
-            case "minecraft:enchantment_level" -> new EnchantmentLevel(LevelBasedValue.parse(LootJson.req(o, "amount")));
             default -> throw new LootParseException("unknown number provider: " + o.get("type"));
         };
     }

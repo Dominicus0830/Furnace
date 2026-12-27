@@ -97,17 +97,54 @@ public final class NmsServerState {
     /** {@code MinecraftServer.tickTimesNanos}: 최근 틱 시간 100칸(나노초) — Bukkit {@code getTickTimes} 와 같은 표본의 사본. */
     public static long[] tickTimesNanos(MinecraftServer self) { return org.domi.furnace.api.Furnace.server().tickControl().tickTimesNanos(); }
 
-    /** {@code MinecraftServer.aggregatedTickTimesNanos}: 그 100칸의 합(바닐라는 칸을 갈 때마다 빼고 더한다). */
-    public static long aggregatedTickTimesNanos(MinecraftServer self) {
-        long sum = 0L;
-        for (long n : tickTimesNanos(self)) sum += n;
-        return sum;
-    }
-
-    /** {@code MinecraftServer.smoothedTickTimeMillis}: 틱 시간의 지수 평균(바닐라 0.8/0.2) 밀리초. */
-    public static float smoothedTickTimeMillis(MinecraftServer self) {
+    /** {@code MinecraftServer.averageTickTime}: 틱 시간의 지수 평균(바닐라 0.8/0.2) 밀리초. */
+    public static float averageTickTime(MinecraftServer self) {
         return (float) org.domi.furnace.api.Furnace.server().tickControl().averageTickNanos() / 1_000_000.0F;
     }
+
+    /** {@code MinecraftServer.mayHaveDelayedTasks}: Furnace 는 다음 틱 전에 미뤄 둔 일을 몰아 하지 않는다. */
+    public static boolean mayHaveDelayedTasks(MinecraftServer self) { return false; }
+
+    private static volatile boolean forceTicks;
+
+    /** {@code MinecraftServer.forceTicks}(CraftBukkit): 플러그인이 넣은 값. Furnace 틱은 남은 때를 보고 일을 멈추지 않으므로 이 값과 관계없이 늘 다 한다. */
+    public static boolean forceTicks(MinecraftServer self) { return forceTicks; }
+
+    public static void forceTicks(MinecraftServer self, boolean value) { forceTicks = value; }
+
+    private static net.minecraft.util.FrameTimer frameTimer;
+    private static long[] seenFrames = new long[100];
+
+    /** {@code MinecraftServer.frameTimer}: 틱마다 걸린 시간을 적는 고리(서버에 하나). 물을 때 그사이의 틱을 서버 표본에서 옮겨 적는다. */
+    public static net.minecraft.util.FrameTimer frameTimer(MinecraftServer self) {
+        synchronized (NmsServerState.class) {
+            if (frameTimer == null) frameTimer = new net.minecraft.util.FrameTimer();
+            var server = org.domi.furnace.api.Furnace.server();
+            long[] times = server.tickControl().tickTimesNanos();
+            // 표본 고리는 region 틱마다 한 칸씩 돌아 어디까지 적었는지 틱 번호로 알 수 없다 — 앞서 본 고리와 달라진 칸만 순서대로 옮긴다
+            for (int i = 0; i < times.length; i++) if (times[i] != seenFrames[i]) frameTimer.logFrameDuration(times[i]);
+            seenFrames = times;
+            return frameTimer;
+        }
+    }
+
+    /** Paper {@code MinecraftServer.chatExecutor}: 채팅을 꾸미는 일꾼. Furnace 는 서버 비동기 실행기에 맡긴다. */
+    public static java.util.concurrent.ExecutorService chatExecutor(MinecraftServer self) { return CHAT_EXECUTOR; }
+
+    private static final java.util.concurrent.ExecutorService CHAT_EXECUTOR = new java.util.concurrent.AbstractExecutorService() {
+        @Override public void execute(Runnable task) { org.domi.furnace.api.Furnace.server().asyncExecutor().execute(task); }
+
+        // 서버의 실행기라 플러그인이 닫을 수 없다
+        @Override public void shutdown() { throw new UnsupportedOperationException("the server owns this executor"); }
+
+        @Override public java.util.List<Runnable> shutdownNow() { throw new UnsupportedOperationException("the server owns this executor"); }
+
+        @Override public boolean isShutdown() { return false; }
+
+        @Override public boolean isTerminated() { return false; }
+
+        @Override public boolean awaitTermination(long timeout, java.util.concurrent.TimeUnit unit) { return false; }
+    };
 
     /** {@code MinecraftServer.allowFlight}: {@code allow-flight}(바닐라 {@code DedicatedServerProperties#allowFlight}). */
     public static boolean allowFlight(MinecraftServer self) { return CraftServer.INSTANCE.getAllowFlight(); }
@@ -142,18 +179,6 @@ public final class NmsServerState {
     /** {@code MinecraftServer.commandStorage}: 서버 명령 저장소에 잇는 저장소({@link NmsCommandStorage}). */
     public static net.minecraft.world.level.storage.CommandStorage commandStorage(MinecraftServer self) { return NmsCommandStorage.get(); }
 
-    private static volatile net.minecraft.network.chat.ChatDecorator chatDecorator;
-
-    /** {@code MinecraftServer.improvedChatDecorator}: 플러그인이 직접 채팅을 꾸밀 때 쓰는 객체(서버에 하나). */
-    public static net.minecraft.network.chat.ChatDecorator improvedChatDecorator(MinecraftServer self) {
-        var c = chatDecorator;
-        if (c != null) return c;
-        synchronized (NmsServerState.class) {
-            if (chatDecorator == null) chatDecorator = new io.papermc.paper.adventure.ImprovedChatDecorator(self);
-            return chatDecorator;
-        }
-    }
-
     /** {@code MinecraftServer.stopLock}: hasStopped 를 읽고 쓸 때 잡는 잠금(서버에 하나). */
     public static Object stopLock(MinecraftServer self) { return STOP_LOCK; }
 
@@ -162,8 +187,14 @@ public final class NmsServerState {
     /** {@code MinecraftServer.serverThread}: 서버 틱을 도는 스레드(Furnace 전역 틱 스레드). */
     public static Thread serverThread(MinecraftServer self) { return CompatInternals.get().serverThread(); }
 
-    /** {@code MinecraftServer.nextTickTimeNanos}: 다음 서버 틱 마감({@code System.nanoTime} 기준). */
-    public static long nextTickTimeNanos(MinecraftServer self) { return CompatInternals.get().nextTickNanos(); }
+    /** {@code MinecraftServer.nextTickTime}: 다음 서버 틱 마감({@code Util.getMillis} 기준 밀리초). */
+    public static long nextTickTime(MinecraftServer self) { return CompatInternals.get().nextTickNanos() / 1_000_000L; }
+
+    /**
+     * {@code nextTickTime} 쓰기. 플러그인은 오래 걸리는 일을 하면서 "멈춘 것이 아니다"라고 감시자(max-tick-time)에게 알리려고 지금 시각을 적는다 — 서버
+     * 감시자에 그렇게 전한다. 틱 일정은 스레드마다 서버가 정하므로 바뀌지 않는다.
+     */
+    public static void nextTickTime(MinecraftServer self, long value) { CompatInternals.get().tickProgress(value * 1_000_000L); }
 
     /** Paper {@code MinecraftServer.lastTick}: 마지막 서버 틱이 시작한 시각({@code System.nanoTime}). */
     public static long lastTick(MinecraftServer self) { return CompatInternals.get().lastTickStartNanos(); }
@@ -197,17 +228,6 @@ public final class NmsServerState {
             throw new UnsupportedNmsCall("MinecraftServer#levels", "the level table follows the worlds the server runs - load or unload a world with Bukkit#createWorld or"
                     + " Bukkit#unloadWorld");
         }
-    }
-
-    /** {@code DedicatedServer.serverLinks}: 서버 링크 목록(Bukkit {@code getServerLinks} 와 같은 값의 사본). */
-    public static net.minecraft.server.ServerLinks serverLinks(net.minecraft.server.dedicated.DedicatedServer self) {
-        var known = net.minecraft.server.ServerLinks.KnownLinkType.values();
-        var out = new java.util.ArrayList<net.minecraft.server.ServerLinks.Entry>();
-        for (var l : org.domi.furnace.compat.paper.Compat.furnace().serverLinks().links()) {
-            out.add(l.type() != null ? net.minecraft.server.ServerLinks.Entry.knownType(known[l.type().ordinal()], l.url())
-                    : net.minecraft.server.ServerLinks.Entry.custom(net.minecraft.network.chat.Component.fromFurnace(l.label()), l.url()));
-        }
-        return new net.minecraft.server.ServerLinks(out);
     }
 
     /** {@code DedicatedServer.textFilterClient}: 바깥 글 거르기 서버(Realms 용) 연결 — Furnace 에는 없다. */

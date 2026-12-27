@@ -37,7 +37,7 @@ class FireworkRocketMembersTest {
 
     @Test
     void lifeCountersAndDetonation() {
-        Firework fw = (Firework) on(() -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK_ROCKET));
+        Firework fw = (Firework) on(() -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK));
         assertTrue(on(() -> fw.getMaxLife()) > 0);
         assertFalse(on(fw::isDetonated));
         assertTrue(on(() -> fw.setMaxLife(40)));
@@ -57,7 +57,7 @@ class FireworkRocketMembersTest {
 
     @Test
     void attachToPlayerAndItem() {
-        Firework fw = (Firework) on(() -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK_ROCKET));
+        Firework fw = (Firework) on(() -> w.spawnEntity(new Location(w, at.x() + 0.5, at.y(), at.z() + 0.5), EntityType.FIREWORK));
         assertNull(on(fw::getAttachedTo));
         assertTrue(on(() -> fw.setAttachedTo(p)));
         assertEquals(p.getUniqueId(), on(() -> fw.getAttachedTo().getUniqueId()));

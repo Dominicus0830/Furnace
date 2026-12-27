@@ -33,10 +33,8 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
-import org.bukkit.persistence.PersistentDataType;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.compat.nms.NmsWorldgen;
 import org.domi.furnace.server.world.gen.NoiseWorldSource;
@@ -84,7 +82,7 @@ public final class ShimPluginWorldgenProbe {
             ServerLevel level = created.getHandle();
             noiseGenerator(level);
             flatGenerator(level);
-            structures(created, level);
+            structures(server, created, level);
             placements(level);
             cellRules(server);
             level.clearBlockEvents(new net.minecraft.world.level.levelgen.structure.BoundingBox(-40, 0, -40, 40, 100, 40));   // 청크마다 나눠 넘긴다(서버 쪽은 DeferredBlockTicksTest)
@@ -120,7 +118,7 @@ public final class ShimPluginWorldgenProbe {
     private static void placements(ServerLevel level) throws Exception {
         var engine = NoiseWorldSource.of(((org.domi.furnace.server.plugin.WorldHandle) level.getWorld().furnaceHandle()).handle().worldSource()).structureEngine();
         net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> key =
-                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+                net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("worldgen/structure_set"));
         var sets = level.registryAccess().registryOrThrow(key);
         check("structure sets", engine.registry().sets().keySet(), sets.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
         Object state = go(level.getChunkSource(), "getGeneratorState");
@@ -182,9 +180,9 @@ public final class ShimPluginWorldgenProbe {
 
         for (ChunkPos pos : List.of(new ChunkPos(40, -30), new ChunkPos(-200, 75))) {
             ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, biomes, null);
-            CompletableFuture<ChunkAccess> f = go(made, "createBiomes", random, noBlending(), structureManager, chunk);
+            CompletableFuture<ChunkAccess> f = go(made, "createBiomes", (java.util.concurrent.Executor) Runnable::run, random, noBlending(), structureManager, chunk);
             check("biome step returns the chunk", chunk, f.get(60, TimeUnit.SECONDS));
-            check("noise step returns the chunk", chunk, made.fillFromNoise(noBlending(), random, structureManager, chunk).get(60, TimeUnit.SECONDS));
+            check("noise step returns the chunk", chunk, made.fillFromNoise(Runnable::run, noBlending(), random, structureManager, chunk).get(60, TimeUnit.SECONDS));
             Object context = make(Class.forName("net.minecraft.world.level.levelgen.WorldGenerationContext"), made, level);
             go(made, "buildSurface", chunk, context, random, structureManager, level.getBiomeManager(), biomes, noBlending());
             var expected = source.generateWorldChunk(pos.x, pos.z);
@@ -210,7 +208,7 @@ public final class ShimPluginWorldgenProbe {
         var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
         Class<?> settingsType = Class.forName("net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings");
         Class<?> layerType = Class.forName("net.minecraft.world.level.levelgen.flat.FlatLayerInfo");
-        var plains = biomes.getHolder(ResourceLocation.parse("minecraft:plains")).orElseThrow();
+        var plains = biomes.getHolder(net.minecraft.resources.ResourceKey.create(biomes.key(), new ResourceLocation("minecraft:plains"))).orElseThrow();
         Object settings = make(settingsType, Optional.empty(), plains, List.of());
         List<Object> layers = go(settings, "getLayersInfo");
         layers.add(make(layerType, 1, Blocks.BEDROCK));
@@ -221,15 +219,15 @@ public final class ShimPluginWorldgenProbe {
         check("flat settings", settings, go(flat, "settings"));
         ChunkPos pos = new ChunkPos(5, 6);
         ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, biomes, null);
-        flat.fillFromNoise(noBlending(), level.getChunkSource().randomState(), level.structureManager(), chunk).get(60, TimeUnit.SECONDS);
+        flat.fillFromNoise(Runnable::run, noBlending(), level.getChunkSource().randomState(), level.structureManager(), chunk).get(60, TimeUnit.SECONDS);
         Block[] want = {Blocks.BEDROCK, Blocks.DIRT, Blocks.DIRT, Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.AIR};
         for (int i = 0; i < want.length; i++) check("flat layer " + i, want[i].defaultBlockState(), chunk.getBlockState(new BlockPos(87, -64 + i, 100)));
         check("flat base height", -59, flat.getBaseHeight(0, 0, Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()));
     }
 
-    private static Structure structure(String id) { return NmsWorldgen.structures().get(ResourceLocation.parse(id)); }
+    private static Structure structure(String id) { return NmsWorldgen.structures().get(new ResourceLocation(id)); }
 
-    private static void structures(CraftWorld w, ServerLevel level) throws Exception {
+    private static void structures(FurnaceTestServer server, CraftWorld w, ServerLevel level) throws Exception {
         Structure treasure = structure("minecraft:buried_treasure"), village = structure("minecraft:village_plains"), outpost = structure("minecraft:pillager_outpost");
         check("village adaptation", "BEARD_THIN", village.terrainAdaptation().name());
         check("treasure adaptation", "NONE", treasure.terrainAdaptation().name());
@@ -246,18 +244,20 @@ public final class ShimPluginWorldgenProbe {
         int cx = found.getLocation().getBlockX() >> 4, cz = found.getLocation().getBlockZ() >> 4;
         ChunkPos pos = new ChunkPos(cx, cz);
         w.setChunkForceLoaded(cx, cz, true);
-        w.getStructures(cx, cz);   // 만들어질 때까지 기다린다
-        for (int i = 0; i < 300 && !w.isChunkLoaded(cx, cz); i++) Thread.sleep(20);
+        for (long end = System.nanoTime() + 90_000_000_000L; !w.isChunkLoaded(cx, cz) && System.nanoTime() < end; ) {
+            server.tick(1);
+            Thread.sleep(20);
+        }
         check("treasure chunk is loaded", true, w.isChunkLoaded(cx, cz));
         var sm = level.structureManager();
         check("generates structures", true, go(sm, "shouldGenerateStructures"));
         check("same registry access", level.registryAccess(), go(sm, "registryAccess"));
-        check("presence", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, null, false).toString());
-        check("absence", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, village, null, false).toString());
+        check("presence", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, false).toString());
+        check("absence", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, village, false).toString());
 
         String errors = w.furnaceHandle().scheduler(new org.domi.furnace.api.world.BlockPos(cx << 4, 64, cz << 4)).submit(() -> {
             try {
-                startsOnOwner(w, level, treasure, pos);
+                startsOnOwner(level, treasure, pos);
                 return "";
             } catch (Throwable t) {
                 var sw = new java.io.StringWriter();
@@ -270,30 +270,19 @@ public final class ShimPluginWorldgenProbe {
         // 가리킨 것으로 적으면 건너뛰는 찾기에서는 없다
         StructureStart start = level.getChunk(cx, cz).getStartForStructure(treasure);
         go(sm, "addReference", start);
-        check("referenced start is skipped", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, treasure, null, true).toString());
-        check("referenced start is present", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, null, false).toString());
+        check("referenced start is skipped", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, treasure, true).toString());
+        check("referenced start is present", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, false).toString());
     }
 
-    private static void startsOnOwner(CraftWorld w, ServerLevel level, Structure treasure, ChunkPos pos) throws Exception {
+    private static void startsOnOwner(ServerLevel level, Structure treasure, ChunkPos pos) throws Exception {
         StructureStart start = level.getChunk(pos.x, pos.z).getStartForStructure(treasure);
-        var bukkit = w.getStructures(pos.x, pos.z).stream().filter(g -> g.getStructure() == org.bukkit.generator.structure.Structure.BURIED_TREASURE).findFirst().orElseThrow();
-        check("piece count", bukkit.getPieces().size(), start.getPieces().size());
+        check("has pieces", false, start.getPieces().isEmpty());
         var piece = start.getPieces().get(0);
-        var box = bukkit.getPieces().iterator().next().getBoundingBox();
-        check("piece box", (int) box.getMinX() + "," + (int) box.getMinY() + "," + (int) box.getMinZ(),
-                piece.getBoundingBox().minX() + "," + piece.getBoundingBox().minY() + "," + piece.getBoundingBox().minZ());
-
-        NamespacedKey key = new NamespacedKey("furnace", "probe");
-        check("no data yet", true, start.persistentDataContainer.isEmpty());
-        start.persistentDataContainer.set(key, PersistentDataType.INTEGER, 42);
-        check("data is dirty", true, start.persistentDataContainer.dirty());
-        check("data reaches the server", 42, bukkit.getPersistentDataContainer().get(key, PersistentDataType.INTEGER));
 
         var server = net.minecraft.server.MinecraftServer.getServer();
         var context = new StructurePieceSerializationContext(new org.domi.furnace.compat.nms.NmsCurrentResources(), server.registryAccess(), server.getStructureManager());
         CompoundTag tag = start.createTag(context, pos);
         check("tag id", "minecraft:buried_treasure", tag.getString("id"));
-        check("tag data", 42, tag.getCompound("StructureBukkitValues").getInt("furnace:probe"));
         check("tag pieces", start.getPieces().size(), tag.getList("Children", 10).size());
 
         // 저장 꼴로 플러그인이 다시 만든 시작
@@ -301,7 +290,7 @@ public final class ShimPluginWorldgenProbe {
                 .invoke(null, context, tag, level.getSeed());
         check("made start is valid", true, made.isValid());
         check("made start structure", treasure, made.getStructure());
-        check("made start tag without data", withoutData(tag), withoutData(made.createTag(context, pos)));
+        check("made start tag", tag, made.createTag(context, pos));
         check("made start piece box", piece.getBoundingBox(), made.getPieces().get(0).getBoundingBox());
         check("made start box", piece.getBoundingBox(), made.getBoundingBox());
         BlockPos chest = new BlockPos(piece.getBoundingBox().minX(), piece.getBoundingBox().minY(), piece.getBoundingBox().minZ());
@@ -318,18 +307,12 @@ public final class ShimPluginWorldgenProbe {
         check("invalid start pieces", List.of(), StructureStart.INVALID_START.getPieces());
     }
 
-    private static CompoundTag withoutData(CompoundTag tag) {
-        CompoundTag c = tag.copy();
-        c.remove("StructureBukkitValues");
-        return c;
-    }
 
-    /** 구조물 상자 방향·나무 자리 판정: 서버 레벨에서도, 플러그인이 감싼 레벨에서도 Paper 몸통이 그 레벨을 읽는다. */
+    /** 구조물 상자 방향·나무 자리 판정: Paper 몸통이 서버 레벨을 읽는다. */
     private static void cellRules(FurnaceTestServer server) throws Exception {
         ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         server.loadChunk(0, 0);
-        Object wrapped = make(Class.forName("org.bukkit.craftbukkit.util.TransformerGeneratorAccess"));
-        go(wrapped, "setHandle", level);
+        // 1.20.1 의 CraftBukkit 에는 감싼 레벨(TransformerGeneratorAccess)이 없어 서버 레벨만 본다
         var reorient = net.minecraft.world.level.levelgen.structure.StructurePiece.class.getMethod("reorient", net.minecraft.world.level.BlockGetter.class, BlockPos.class,
                 net.minecraft.world.level.block.state.BlockState.class);
         Class<?> tree = Class.forName("net.minecraft.world.level.levelgen.feature.TreeFeature");
@@ -346,17 +329,17 @@ public final class ShimPluginWorldgenProbe {
                         Block b = switch (k[0].charAt(d)) { case 's' -> Blocks.STONE; case 'c' -> Blocks.CHEST; default -> Blocks.AIR; };
                         level.setBlock(around[d], b.defaultBlockState(), 2);
                     }
-                    for (Object on : new Object[]{level, wrapped}) {
+                    for (Object on : new Object[]{level}) {
                         var got = (net.minecraft.world.level.block.state.BlockState) reorient.invoke(null, on, c, Blocks.CHEST.defaultBlockState());
                         check("chest facing with neighbours " + k[0] + " on " + on.getClass().getSimpleName(), k[1],
                                 org.domi.furnace.server.block.B.prop("facing").valueName(got.furnaceStateId()));
                     }
                 }
-                Object[][] cells = {{Blocks.AIR, true, true}, {Blocks.OAK_LEAVES, true, true}, {Blocks.SHORT_GRASS, false, true}, {Blocks.STONE, false, false},
+                Object[][] cells = {{Blocks.AIR, true, true}, {Blocks.OAK_LEAVES, true, true}, {Blocks.GRASS, false, true}, {Blocks.STONE, false, false},
                         {Blocks.WATER, false, true}, {Blocks.VINE, false, true}};
                 for (Object[] k : cells) {
                     level.setBlock(c, ((Block) k[0]).defaultBlockState(), 2);
-                    for (Object on : new Object[]{level, wrapped}) {
+                    for (Object on : new Object[]{level}) {
                         check("isAirOrLeaves " + k[0], k[1], airOrLeaves.invoke(null, on, c));
                         check("validTreePos " + k[0], k[2], validTreePos.invoke(null, on, c));
                     }

@@ -235,19 +235,17 @@ class Inventory {
         sync();
         for (int i = 0; i < SIZE; i++) {
             ItemStack s = store.get(i);
-            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, stack)) return true;
+            if (!s.isEmpty() && ItemStack.isSameItemSameTags(s, stack)) return true;
         }
         return false;
     }
 
-    public boolean contains(Predicate<ItemStack> test) {
-        sync();
-        for (int i = 0; i < SIZE; i++) if (test.test(store.get(i))) return true;
-        return false;
-    }
-
     public boolean contains(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
-        return contains(s -> !s.isEmpty() && s.is(tag));
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack s = getItem(i);
+            if (!s.isEmpty() && s.is(tag)) return true;
+        }
+        return false;
     }
 
     /** 바닐라: 같은 종류·컴포넌트 스택이 있는 첫 칸(없으면 -1). */
@@ -255,7 +253,7 @@ class Inventory {
         sync();
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             ItemStack s = store.get(i);
-            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(stack, s)) return i;
+            if (!s.isEmpty() && ItemStack.isSameItemSameTags(stack, s)) return i;
         }
         return -1;
     }
@@ -370,7 +368,7 @@ class Inventory {
             for (int idx : order) {
                 if (rest.isEmpty()) break;
                 ItemStack cur = slots[idx];
-                if (cur.isEmpty() || !ItemStack.isSameItemSameComponents(cur, rest) || max <= 1 || cur.getCount() >= max) continue;
+                if (cur.isEmpty() || !ItemStack.isSameItemSameTags(cur, rest) || max <= 1 || cur.getCount() >= max) continue;
                 int put = Math.min(rest.getCount(), max - cur.getCount());
                 cur.grow(put);
                 rest.shrink(put);
@@ -399,7 +397,7 @@ class Inventory {
     }
 
     @Override
-    public int getMaxStackSize() { return 99; }
+    public int getMaxStackSize() { return 64; }
 
     @Override
     public void setMaxStackSize(int size) { throw bukkitSide("setMaxStackSize"); }

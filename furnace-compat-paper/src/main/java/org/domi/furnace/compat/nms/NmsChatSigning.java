@@ -19,6 +19,7 @@ import net.minecraft.network.chat.SignedMessageChain;
 import net.minecraft.network.chat.SignedMessageLink;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.FutureChain;
+import net.minecraft.util.TaskChainer;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import org.bukkit.event.player.PlayerKickEvent;
 import org.domi.furnace.api.internal.ChatInternals;
@@ -92,12 +93,12 @@ public final class NmsChatSigning {
             this.decoder = (signature, body) -> {
                 if (org.bukkit.Bukkit.getServer().isEnforcingSecureProfiles()) {
                     throw Decoder.sneaky(new SignedMessageChain.DecodeException(
-                            net.minecraft.network.chat.Component.translatable("chat.disabled.missingProfileKey"),
+                            net.minecraft.network.chat.Component.translatable("chat.disabled.missingProfileKey"), false,
                             org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN));
                 }
                 // Paper PlayerChatMessage.unsigned(sender, content)
                 return new PlayerChatMessage(new SignedMessageLink(0, sender, new java.util.UUID(0L, 0L)), null,
-                        new SignedMessageBody(body.content(), java.time.Instant.now(), 0L, new LastSeenMessages(List.of())), null, FilterMask.PASS_THROUGH);
+                        new SignedMessageBody(body.content(), java.time.Instant.now(), 0L, new LastSeenMessages(List.of())), null, FilterMask.PASS_THROUGH, null);
             };
         }
     }
@@ -131,7 +132,7 @@ public final class NmsChatSigning {
     public static void send(ServerGamePacketListenerImpl self, PlayerChatMessage message, ChatType.Bound type) {
         String key = ChatValues.chatTypeKey(type, "ServerGamePacketListenerImpl#sendPlayerChatMessage params");
         self.furnaceChat().server.send(server(message), partial(message.filterMask()), key, Component.furnace(type.name()),
-                type.targetName().map(Component::furnace).orElse(null));
+                type.targetName() == null ? null : Component.furnace(type.targetName()));
     }
 
     // ------------------------------------------------------------------ 값 바꾸기
@@ -174,7 +175,7 @@ public final class NmsChatSigning {
         var b = m.body();
         return new PlayerChatMessage(new SignedMessageLink(m.index(), m.sender(), m.sessionId()), signature(m.signature()),
                 new SignedMessageBody(b.content(), b.timestamp(), b.salt(), seen(b.lastSeen())),
-                m.unsignedContent() == null ? null : Component.fromFurnace(m.unsignedContent()), m.fullyFiltered() ? FilterMask.FULLY_FILTERED : FilterMask.PASS_THROUGH);
+                m.unsignedContent() == null ? null : Component.fromFurnace(m.unsignedContent()), m.fullyFiltered() ? FilterMask.FULLY_FILTERED : FilterMask.PASS_THROUGH, null);
     }
 
     /** 일부만 가린 마스크의 글자 자리, 그 밖에는 null. */
@@ -202,12 +203,9 @@ public final class NmsChatSigning {
             try {
                 return nms(server.unpack(bytes(signature), body(body)));
             } catch (ChatSigning.DecodeFailure e) {
-                throw sneaky(new SignedMessageChain.DecodeException(Component.fromFurnace(e.reason()), kickCause(e.reason())));
+                throw sneaky(new SignedMessageChain.DecodeException(Component.fromFurnace(e.reason()), e.disconnect(), kickCause(e.reason())));
             }
         }
-
-        @Override
-        public void setChainBroken() { server.breakChain(); }
 
         /** 컴파일용 틀에는 throws 절이 없다 — 실행 때의 Paper 인터페이스는 이 예외를 선언한다. */
         @SuppressWarnings("unchecked")
@@ -217,7 +215,7 @@ public final class NmsChatSigning {
         private static PlayerKickEvent.Cause kickCause(Text reason) {
             String json = reason.toJson();
             if (json.contains("chat.disabled.expiredProfileKey")) return PlayerKickEvent.Cause.EXPIRED_PROFILE_PUBLIC_KEY;
-            if (json.contains("chat.disabled.out_of_order_chat")) return PlayerKickEvent.Cause.OUT_OF_ORDER_CHAT;
+            if (json.contains("multiplayer.disconnect.unsigned_chat")) return PlayerKickEvent.Cause.UNSIGNED_CHAT;
             return PlayerKickEvent.Cause.UNKNOWN;
         }
     }
@@ -260,7 +258,7 @@ public final class NmsChatSigning {
         public MessageSignature unpack(int id) { return signature(server.unpackSignature(id)); }
 
         @Override
-        public void push(SignedMessageBody body, MessageSignature signature) { server.remember(body(body), bytes(signature)); }
+        public void push(PlayerChatMessage message) { server.remember(body(message.signedBody()), bytes(message.signature())); }
     }
 
     private static final class Chain extends FutureChain {
@@ -272,7 +270,19 @@ public final class NmsChatSigning {
         }
 
         @Override
-        public <T> void append(CompletableFuture<T> future, Consumer<T> then) { server.append(future, then); }
+        public void append(TaskChainer.DelayedTask task) {
+            // 앞 일이 끝난 뒤 시작하고, 뒤 일은 이 일이 끝나기를 기다린다
+            CompletableFuture<Object> done = new CompletableFuture<>();
+            server.append(CompletableFuture.completedFuture(task), t -> {
+                try {
+                    t.submit(Runnable::run).whenComplete((r, e) -> done.complete(null));
+                } catch (Throwable e) {
+                    done.complete(null);
+                    throw e;
+                }
+            });
+            server.append(done, r -> { });
+        }
 
         @Override
         public void close() { server.close(); }
@@ -286,7 +296,7 @@ public final class NmsChatSigning {
         boolean same = content instanceof io.papermc.paper.adventure.AdventureComponent a
                 ? self.signedContent().equals(plain(a.adventure$component()))
                 : content.equals(Component.literal(self.signedContent()));
-        return new PlayerChatMessage(self.link(), self.signature(), self.signedBody(), same ? null : content, self.filterMask());
+        return new PlayerChatMessage(self.link(), self.signature(), self.signedBody(), same ? null : content, self.filterMask(), self.result());
     }
 
     /** Paper AdventureCodecs#tryCollapseToString: 자식도 꾸밈도 없는 글이면 그 글자, 아니면 null. */

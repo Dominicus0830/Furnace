@@ -207,11 +207,13 @@ class MobLeftoversM14Test {
         Zombie b = put(l, new Zombie(l, l.nextEntityId()), 6.5, 0.5);
         assertTrue(b.startRiding(c));
         assertTrue(a.startRiding(c));
+        c.positionRider(b);   // startRiding 은 자리를 옮기지 않는다(다음 rideTick 이 옮긴다)
+        c.positionRider(a);
         // 앞(0번 좀비) z 0.5, 뒤(1번 소, 동물이라 +0.2) z -0.5. 몸 방향 0 이라 z 그대로.
-        assertEquals(0.5, c.getPassengerAttachmentPoint(b, 1.0F).z(), 1e-6);
-        assertEquals(-0.5, c.getPassengerAttachmentPoint(a, 1.0F).z(), 1e-6);
-        // 선 자세 높이: 2.375 - 0.375
-        assertEquals(2.375F - 0.375F, c.getPassengerAttachmentPoint(b, 1.0F).y(), 1e-6);
+        assertEquals(0.5, b.z() - c.z(), 1e-6);
+        assertEquals(-0.5, a.z() - c.z(), 1e-6);
+        // 선 자세 높이: 2.375 - 0.6 + 좀비의 getMyRidingOffset(-0.45)
+        assertEquals(2.375F - 0.6F - 0.45, b.y() - c.y(), 1e-6);
     }
 
     @Test
@@ -229,7 +231,7 @@ class MobLeftoversM14Test {
         Lvl l = new Lvl();
         Camel c = put(l, new Camel(l, l.nextEntityId()), 0.5, 0.5);
         assertFalse(c.canJump());   // 안장 없음
-        c.equipSaddle(new ItemStack(ItemContext.id("minecraft:item", "saddle"), 1));
+        c.equipSaddle();
         assertTrue(c.canJump());
         c.sitDown();
         assertFalse(c.canJump());   // 앉아 있으면 refuseToMove

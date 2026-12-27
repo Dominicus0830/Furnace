@@ -51,9 +51,9 @@ class CartographyMenuTest {
         menu.getSlot(1).set(it("paper", 2));
         ItemStack out = menu.getSlot(CartographyMenu.RESULT_SLOT).getItem();
         assertEquals("minecraft:filled_map", ItemTools.itemName(out));
-        assertEquals("scale", ItemTools.component(out, "minecraft:map_post_processing"));
+        assertEquals("{map_scale_direction:1}", org.domi.furnace.server.item.Snbt.write(out.tag().nbt()));
         menu.getSlot(1).set(it("glass_pane", 1));
-        assertEquals("lock", ItemTools.component(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem(), "minecraft:map_post_processing"));
+        assertEquals("{map_to_lock:1b}", org.domi.furnace.server.item.Snbt.write(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().tag().nbt()));
         menu.getSlot(1).set(it("map", 1));
         assertEquals(2, menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().count());
         menu.clicked(CartographyMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
@@ -71,6 +71,21 @@ class CartographyMenuTest {
         info = new BlockAccess.MapInfo(true, 0);
         menu.getSlot(1).set(it("glass_pane", 1));
         assertTrue(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty());
+    }
+
+    /** 지도나 재료를 도로 빼면 결과도 사라진다(남으면 재료 없이 지도를 확대·복사할 수 있다). */
+    @Test
+    void takingAnInputBackClearsTheResult() {
+        info = new BlockAccess.MapInfo(false, 1);
+        for (String aux : new String[] {"paper", "map", "glass_pane"}) {
+            for (int slot = 0; slot < 2; slot++) {
+                menu.getSlot(0).set(it("filled_map", 1));
+                menu.getSlot(1).set(it(aux, 1));
+                assertFalse(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty(), aux);
+                menu.getSlot(slot).set(ItemStack.EMPTY);
+                assertTrue(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty(), aux + " 칸 " + slot);
+            }
+        }
     }
 
     @Test
@@ -97,7 +112,7 @@ class CartographyMenuTest {
             menu.getSlot(1).set(it("paper", 1));
             menu.clicked(CartographyMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
             ItemStack scaled = menu.getCarried();
-            assertNull(ItemTools.component(scaled, "minecraft:map_post_processing"));
+            assertFalse(scaled.tag().nbt().contains("map_scale_direction"));
             assertNotEquals(baseId, org.domi.furnace.server.map.MapItems.mapId(scaled));
             assertEquals(2, org.domi.furnace.server.map.MapStore.of(scaled).scale());
             // 유리판: 잠금 — 같은 색을 가진 잠긴 새 번호

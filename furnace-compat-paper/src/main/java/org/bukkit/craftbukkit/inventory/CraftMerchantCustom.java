@@ -1,90 +1,96 @@
 // Bukkit.createMerchant 가 돌려주는 상인(Paper CraftMerchantCustom): 제목과 거래 목록만 있다. 거래 목록은 서버가 쥐고 쓰면 곧바로 반영된다.
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.ArrayList;
-import java.util.List;
-import org.bukkit.entity.HumanEntity;
-import org.bukkit.inventory.MerchantRecipe;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.trading.MerchantOffers;
 import org.domi.furnace.api.entity.CustomMerchant;
+import org.domi.furnace.compat.nms.NmsLinkedOffers;
 import org.domi.furnace.compat.paper.AdventureBridge;
 import org.domi.furnace.compat.paper.Compat;
-import org.domi.furnace.compat.paper.LiveMerchantRecipe;
 
-public class CraftMerchantCustom implements CraftMerchant {
+public class CraftMerchantCustom extends CraftMerchant {
 
-    private final CustomMerchant handle;
+    public CraftMerchantCustom(String title) { this(new MinecraftMerchant(title)); }
 
-    public CraftMerchantCustom(String title) {
-        this(Compat.furnace().createMerchant(title == null ? org.domi.furnace.api.text.Text.empty() : Compat.text(title)));
-    }
+    public CraftMerchantCustom(net.kyori.adventure.text.Component title) { this(new MinecraftMerchant(title)); }
 
-    public CraftMerchantCustom(net.kyori.adventure.text.Component title) {
-        this(Compat.furnace().createMerchant(AdventureBridge.textOrEmpty(title)));
-    }
-
-    private CraftMerchantCustom(CustomMerchant handle) {
-        this.handle = handle;
-        handle.attach(this);
+    private CraftMerchantCustom(MinecraftMerchant merchant) {
+        super(merchant);
+        merchant.craftMerchant = this;
+        furnaceHandle().attach(this);
     }
 
     /** 서버 쪽 상인에 붙은 이 객체(같은 상인은 늘 같은 객체). */
     public static CraftMerchantCustom of(CustomMerchant handle) {
-        return handle.attachment() instanceof CraftMerchantCustom c ? c : new CraftMerchantCustom(handle);
-    }
-
-    public CustomMerchant furnaceHandle() { return handle; }
-
-    private org.domi.furnace.compat.nms.NmsLinkedOffers offers;
-
-    /** NMS {@code MerchantMenu#getOffers} 의 목록(상인마다 하나). */
-    public synchronized org.domi.furnace.compat.nms.NmsLinkedOffers furnaceOffers() {
-        if (offers == null) offers = new org.domi.furnace.compat.nms.NmsLinkedOffers(handle);
-        return offers;
+        return handle.attachment() instanceof CraftMerchantCustom c ? c : new CraftMerchantCustom(new MinecraftMerchant(handle));
     }
 
     @Override
-    public List<MerchantRecipe> getRecipes() {
-        List<MerchantRecipe> out = new ArrayList<>();
-        int n = handle.trades().size();
-        for (int i = 0; i < n; i++) out.add(live(i));
-        return java.util.Collections.unmodifiableList(out);
-    }
-
-    @Override
-    public void setRecipes(List<MerchantRecipe> recipes) {
-        List<org.domi.furnace.api.entity.MerchantRecipe> list = new ArrayList<>();
-        for (MerchantRecipe r : recipes) list.add(LiveMerchantRecipe.toFurnace(r));
-        handle.setTrades(list);
-    }
-
-    @Override
-    public MerchantRecipe getRecipe(int i) throws IndexOutOfBoundsException { return live(i); }
-
-    @Override
-    public void setRecipe(int i, MerchantRecipe recipe) throws IndexOutOfBoundsException {
-        var list = new ArrayList<>(handle.trades());
-        list.set(i, LiveMerchantRecipe.toFurnace(recipe));
-        handle.setTrades(list);
-    }
-
-    @Override
-    public int getRecipeCount() { return handle.trades().size(); }
-
-    @Override
-    public boolean isTrading() { return getTrader() != null; }
-
-    @Override
-    public HumanEntity getTrader() {
-        java.util.UUID id = handle.tradingPlayer();
-        return id == null ? null : org.bukkit.Bukkit.getPlayer(id);
-    }
-
-    private MerchantRecipe live(int i) {
-        var list = handle.trades();
-        if (i < 0 || i >= list.size()) throw new IndexOutOfBoundsException("Index: " + i + ", Size: " + list.size());
-        return new LiveMerchantRecipe(r -> setRecipe(i, r), list.get(i));
-    }
+    public MinecraftMerchant getMerchant() { return (MinecraftMerchant) super.getMerchant(); }
 
     @Override
     public String toString() { return "CraftMerchantCustom"; }
+
+    /** Paper: 플러그인이 만든 상인의 NMS 쪽. 거래 목록과 거래 중인 플레이어는 서버의 것이고, 나머지 메서드의 몸통은 Paper 그대로다(전체 껍데기가 채운다). */
+    public static class MinecraftMerchant implements net.minecraft.world.item.trading.Merchant {
+
+        private final CustomMerchant handle;
+        private final Component title;
+        private NmsLinkedOffers offers;
+        private Player tradingPlayer;
+        /** {@link #tradingPlayer} 가 플러그인이 넣은 값이 아니라 서버에서 읽은 값인가. */
+        private boolean fromServer;
+        protected CraftMerchant craftMerchant;
+
+        public MinecraftMerchant(String title) {
+            this(Compat.furnace().createMerchant(Compat.text(requireTitle(title))));
+        }
+
+        public MinecraftMerchant(net.kyori.adventure.text.Component title) {
+            this(Compat.furnace().createMerchant(AdventureBridge.textOrEmpty(requireTitle(title))));
+        }
+
+        private MinecraftMerchant(CustomMerchant handle) {
+            this.handle = handle;
+            this.title = Component.fromFurnace(handle.title());
+        }
+
+        private static <T> T requireTitle(T title) {
+            if (title == null) throw new IllegalArgumentException("Title cannot be null");
+            return title;
+        }
+
+        /** 호환 모듈 전용: 서버 쪽 상인. */
+        public CustomMerchant furnaceHandle() { return handle; }
+
+        @Override
+        public CraftMerchant getCraftMerchant() { return craftMerchant; }
+
+        @Override
+        public synchronized void setTradingPlayer(Player customer) {
+            tradingPlayer = customer;
+            fromServer = false;
+        }
+
+        @Override
+        public synchronized Player getTradingPlayer() {
+            java.util.UUID id = handle.tradingPlayer();
+            var live = id == null ? null : org.bukkit.Bukkit.getPlayer(id);
+            if (live != null || fromServer) {
+                tradingPlayer = live == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) live).getHandle();
+                fromServer = live != null;
+            }
+            return tradingPlayer;
+        }
+
+        /** 상인마다 같은 목록이고, 고치면 서버의 거래가 바뀐다. */
+        @Override
+        public synchronized MerchantOffers getOffers() {
+            if (offers == null) offers = new NmsLinkedOffers(handle);
+            return offers.view();
+        }
+
+        public Component getScoreboardDisplayName() { return title; }
+    }
 }

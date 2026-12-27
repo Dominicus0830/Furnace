@@ -9,7 +9,7 @@ import org.domi.furnace.api.packet.PacketTypes;
 
 public record ClientboundSetDisplayObjectivePacket(Slot slot, String objectiveName) implements ClientboundPacket, FieldBacked {
 
-    /** 바닐라 DisplaySlot 상수 이름(와이어 번호 = 서수). TEAM_* 는 그 색 팀 선수에게만 보이는 사이드바. */
+    /** 보일 자리(와이어 번호 = 서수, 바닐라 Scoreboard.getDisplaySlotByName 순서). TEAM_* 는 그 색 팀 선수에게만 보이는 사이드바. */
     public enum Slot {
         LIST, SIDEBAR, BELOW_NAME, TEAM_BLACK, TEAM_DARK_BLUE, TEAM_DARK_GREEN, TEAM_DARK_AQUA, TEAM_DARK_RED, TEAM_DARK_PURPLE, TEAM_GOLD,
         TEAM_GRAY, TEAM_DARK_GRAY, TEAM_BLUE, TEAM_GREEN, TEAM_AQUA, TEAM_RED, TEAM_LIGHT_PURPLE, TEAM_YELLOW, TEAM_WHITE
@@ -19,9 +19,9 @@ public record ClientboundSetDisplayObjectivePacket(Slot slot, String objectiveNa
     public PacketType<ClientboundSetDisplayObjectivePacket> type() { return PacketTypes.Clientbound.SET_DISPLAY_OBJECTIVE; }
 
     @Override
-    public PacketStruct fields() { return PacketStruct.of().with("slot", slot.name()).with("objective_name", objectiveName); }
+    public PacketStruct fields() { return PacketStruct.of().with("slot", slot.ordinal()).with("objective_name", objectiveName); }
 
     public static ClientboundSetDisplayObjectivePacket of(PacketStruct f) {
-        return new ClientboundSetDisplayObjectivePacket(Slot.valueOf((String) f.get("slot")), (String) f.get("objective_name"));
+        return new ClientboundSetDisplayObjectivePacket(ScoreFormats.method(Slot.values(), (Integer) f.get("slot")), (String) f.get("objective_name"));
     }
 }

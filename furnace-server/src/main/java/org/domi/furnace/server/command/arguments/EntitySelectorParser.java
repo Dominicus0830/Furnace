@@ -125,7 +125,6 @@ public final class EntitySelectorParser {
             case 'r' -> { maxResults = 1; includesEntities = false; order = EntitySelector.Order.RANDOM; typeLimited = true; onlyType = "minecraft:player"; }
             case 's' -> { maxResults = 1; includesEntities = true; currentEntity = true; }
             case 'e' -> { maxResults = Integer.MAX_VALUE; includesEntities = true; }
-            case 'n' -> { maxResults = 1; includesEntities = true; order = EntitySelector.Order.NEAREST; }
             default -> {
                 reader.setCursor(start);
                 throw ERROR_UNKNOWN_SELECTOR_TYPE.createWithContext(reader, "@" + c);
@@ -229,7 +228,6 @@ public final class EntitySelectorParser {
         b.suggest("@r", Text.translatable("argument.entity.selector.randomPlayer"));
         b.suggest("@s", Text.translatable("argument.entity.selector.self"));
         b.suggest("@e", Text.translatable("argument.entity.selector.allEntities"));
-        b.suggest("@n", Text.translatable("argument.entity.selector.nearestEntity"));
     }
 
     /** 바닐라 EntitySelectorOptions.suggestNames: 지금 쓸 수 있고 입력으로 시작하는 옵션. */
@@ -541,7 +539,7 @@ public final class EntitySelectorParser {
                     var w = server.world(p.dimensionKey());
                     if (cond == null || w == null) return false;
                     var params = new org.domi.furnace.server.loot.LootParams()
-                            .with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, lootEntity(p))
+                            .with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, org.domi.furnace.server.entity.LootEntities.of(p))
                             .with(org.domi.furnace.server.loot.LootParams.ORIGIN, new double[]{p.x(), p.y(), p.z()});
                     return invert ^ server.commandCondition(w, cond, params);
                 });
@@ -561,18 +559,5 @@ public final class EntitySelectorParser {
 
     private static boolean isResourceChar(char c) {
         return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c == '_' || c == ':' || c == '/' || c == '.' || c == '-';
-    }
-
-    private static org.domi.furnace.server.loot.LootEntity lootEntity(Rider r) {
-        if (r instanceof Player p) return org.domi.furnace.server.ServerCore.playerLootEntity(p);
-        if (r instanceof org.domi.furnace.server.entity.LivingEntity l) return l.lootEntity();
-        // 비생명체: 소유 스레드에서 불린다 — 종류·불·땅·위치만(장비·종류별 값은 없다)
-        var e = (org.domi.furnace.server.entity.Entity) r;
-        return new org.domi.furnace.server.loot.LootEntity() {
-            public String type() { return e.typeName(); }
-            public boolean isOnFire() { return e.isOnFire(); }
-            public boolean onGround() { return e.onGround(); }
-            public double[] position() { return new double[]{e.x(), e.y(), e.z()}; }
-        };
     }
 }

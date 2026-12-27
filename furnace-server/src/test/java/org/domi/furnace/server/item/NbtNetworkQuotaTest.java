@@ -32,6 +32,7 @@ class NbtNetworkQuotaTest {
     private static ByteBuf payload(boolean negativeList, byte arrayType, int claim) {
         ByteBuf b = Unpooled.buffer();
         b.writeByte(NbtIo.TAG_COMPOUND);
+        utf(b, "");
         if (negativeList) {
             b.writeByte(NbtIo.TAG_LIST); utf(b, "a");
             b.writeByte(NbtIo.TAG_END);
@@ -73,6 +74,7 @@ class NbtNetworkQuotaTest {
     void negativeListWithElementTypeIsRejected() {
         ByteBuf b = Unpooled.buffer();
         b.writeByte(NbtIo.TAG_LIST);
+        utf(b, "");
         b.writeByte(NbtIo.TAG_INT);
         b.writeInt(-1);
         assertThrows(CodecException.class, () -> NbtVals.readNetwork(b));
@@ -83,6 +85,7 @@ class NbtNetworkQuotaTest {
         for (byte t : new byte[] {NbtIo.TAG_BYTE_ARRAY, NbtIo.TAG_INT_ARRAY, NbtIo.TAG_LONG_ARRAY}) {
             ByteBuf b = Unpooled.buffer();
             b.writeByte(t);
+            utf(b, "");
             b.writeInt(-5);
             CodecException e = assertThrows(CodecException.class, () -> NbtVals.readNetwork(b), "type " + t);
             assertTrue(e.getMessage().contains("negative length"), e.getMessage());
@@ -105,14 +108,12 @@ class NbtNetworkQuotaTest {
 
     @Test
     void rejectedFromClientItemSlot() {
-        // 컨테이너 클릭(0x0E)·창작 칸(0x32)의 readSlot → ItemStackCodecs.readStack → custom_data(PCodec.COMPOUND) → NbtVals.readNetwork
+        // 컨테이너 클릭·창작 칸의 아이템: 있음(boolean) + 아이템 번호 + 개수(byte) + 태그(이름 있는 뿌리)
         int stone = ItemContext.id("minecraft:item", "minecraft:stone");
         ByteBuf b = Unpooled.buffer();
-        Types.writeVarInt(b, 1);
+        b.writeBoolean(true);
         Types.writeVarInt(b, stone);
-        Types.writeVarInt(b, 1);
-        Types.writeVarInt(b, 0);
-        Types.writeVarInt(b, DataComponents.networkId(DataComponents.CUSTOM_DATA));
+        b.writeByte(1);
         b.writeBytes(payload(true, NbtIo.TAG_INT_ARRAY, 1_000_000));
         Throwable t = assertThrows(Throwable.class, () -> ItemStackCodecs.readStack(b));
         assertInstanceOf(CodecException.class, t, "아이템 칸 디코드에서 한도가 풀렸다: " + t);

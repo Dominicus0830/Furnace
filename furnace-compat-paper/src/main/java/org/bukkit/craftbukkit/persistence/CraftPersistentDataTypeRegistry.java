@@ -3,7 +3,6 @@ package org.bukkit.craftbukkit.persistence;
 import java.util.List;
 import net.minecraft.nbt.Tag;
 import org.bukkit.NamespacedKey;
-import org.bukkit.persistence.ListPersistentDataType;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
@@ -17,20 +16,20 @@ public final class CraftPersistentDataTypeRegistry {
     public CraftPersistentDataTypeRegistry() {}
 
     /** 기본 값을 태그로. 저장할 수 없는 종류는 IllegalArgumentException. */
-    public <T> Tag wrap(PersistentDataType<T, ?> type, T value) {
+    public <T> Tag wrap(Class<T> type, T value) {
         CraftPersistentDataContainer one = new CraftPersistentDataContainer(this);
         one.set(SLOT, primitive(type), value);
         return one.getTag(SLOT.toString());
     }
 
     /** 그 태그가 이 종류의 값인가. */
-    public <T> boolean isInstanceOf(PersistentDataType<T, ?> type, Tag tag) { return holding(tag).has(SLOT, primitive(type)); }
+    public <T> boolean isInstanceOf(Class<T> type, Tag tag) { return holding(tag).has(SLOT, primitive(type)); }
 
     /** 태그에서 기본 값을 꺼낸다. 종류가 다르면 IllegalArgumentException. */
-    public <T> T extract(PersistentDataType<T, ?> type, Tag tag) throws ClassCastException, IllegalArgumentException {
+    public <T> T extract(Class<T> type, Tag tag) throws ClassCastException, IllegalArgumentException {
         CraftPersistentDataContainer one = holding(tag);
         if (!one.has(SLOT, primitive(type))) {
-            throw new IllegalArgumentException("The found tag instance (" + tag.getClass().getSimpleName() + ") cannot store " + type.getPrimitiveType().getSimpleName());
+            throw new IllegalArgumentException("The found tag instance (" + tag.getClass().getSimpleName() + ") cannot store " + type.getSimpleName());
         }
         return one.get(SLOT, primitive(type));
     }
@@ -41,13 +40,9 @@ public final class CraftPersistentDataTypeRegistry {
         return one;
     }
 
-    /** 사용자 변환을 뺀 같은 기본 종류(목록은 원소의 기본 종류의 목록). */
-    @SuppressWarnings("unchecked")
-    private static <T> PersistentDataType<T, T> primitive(PersistentDataType<T, ?> type) {
-        if (type instanceof ListPersistentDataType<?, ?> l) {
-            return (PersistentDataType<T, T>) (PersistentDataType<?, ?>) PersistentDataType.LIST.listTypeFrom(primitive(l.elementType()));
-        }
-        if (List.class.isAssignableFrom(type.getPrimitiveType())) throw new IllegalArgumentException("list types must be created with PersistentDataType.LIST: " + type);
-        return new org.domi.furnace.compat.nms.NmsSameDataType<>(type.getPrimitiveType());
+    /** 그 기본 종류 그대로인 자료형. */
+    private static <T> PersistentDataType<T, T> primitive(Class<T> type) {
+        if (List.class.isAssignableFrom(type)) throw new IllegalArgumentException("list types are not supported: " + type);
+        return new org.domi.furnace.compat.nms.NmsSameDataType<>(type);
     }
 }

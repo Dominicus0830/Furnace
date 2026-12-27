@@ -169,8 +169,8 @@ public class Creeper extends Monster {
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         dropSkullIfCharged(this, damageSourceEntity(), "creeper_head");
     }
 
@@ -185,9 +185,8 @@ public class Creeper extends Monster {
         }
         dead = true;
         level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("MOB"));
-        spawnLingeringCloud();
-        triggerOnDeathMobEffects(RemovalReason.KILLED);
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
+        spawnLingeringCloud();
     }
 
     /** Creeper.spawnLingeringCloud: 걸린 효과가 있으면 반경 2.5 효과 구름을 남긴다(사용마다 -0.5, 대기 10, 지속은 기본의 절반). */
@@ -196,6 +195,7 @@ public class Creeper extends Monster {
         if (effects.isEmpty()) return;
         AreaEffectCloud cloud = new AreaEffectCloud(level, level.nextEntityId());
         cloud.moveTo(x(), y(), z(), 0.0F, 0.0F);
+        cloud.setOwner(this);
         cloud.setRadius(2.5F);
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
@@ -205,21 +205,6 @@ public class Creeper extends Monster {
         for (var e : effects) list.add(new org.domi.furnace.server.effect.MobEffectInstance(e));
         cloud.setEffects(list);
         level.addFreshEntity(cloud);
-    }
-
-    /** PotionContents.getColor(effects): 보이는 효과 색을 (증폭 + 1) 비중으로 평균한다. 보이는 것이 없으면 기본 -13083194. 늘 불투명(알파 255)이다. */
-    static int effectsColor(java.util.List<org.domi.furnace.server.effect.MobEffectInstance> list) {
-        int r = 0, g = 0, b = 0, count = 0;
-        for (var e : list) {
-            if (!e.visible()) continue;
-            int c = e.effect().color(), amp = e.amplifier() + 1;
-            r += amp * (c >> 16 & 255);
-            g += amp * (c >> 8 & 255);
-            b += amp * (c & 255);
-            count += amp;
-        }
-        if (count == 0) return -13083194;
-        return 0xFF000000 | r / count << 16 | g / count << 8 | b / count;
     }
 
     /** Creeper.setTarget: 염소는 대상으로 삼지 않는다. */
@@ -246,4 +231,7 @@ public class Creeper extends Monster {
         Boolean v = level == null ? Boolean.valueOf(ignited) : level.gameEvents().creeperIgnite(this, ignited);
         if (v != null) entityData.set(DATA_IS_IGNITED, v);
     }
+
+    /** Creeper.getMaxFallDistance: 대상이 있으면 체력만큼 더 뛰어내린다. */
+    @Override public int getMaxFallDistance() { return !hasTarget() ? 3 : 3 + (int) (health() - 1.0F); }
 }

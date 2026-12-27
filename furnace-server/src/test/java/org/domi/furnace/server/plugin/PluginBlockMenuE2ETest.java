@@ -29,6 +29,7 @@ import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.ConnectionHandler;
 import org.domi.furnace.server.net.ServerLoginContextAccess;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.protocol.play.OpenScreen;
 import org.domi.furnace.server.net.protocol.play.SoundPacket;
@@ -110,11 +111,8 @@ class PluginBlockMenuE2ETest {
         var login = ServerLoginContextAccess.offline("t").core(core);
         handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         long deadline = System.nanoTime() + 20_000_000_000L;
         while (!(boolean) field("spawnChunksDelivered")) {
             ch.runPendingTasks();
@@ -122,7 +120,7 @@ class PluginBlockMenuE2ETest {
             assertTrue(System.nanoTime() < deadline, "스폰 청크 전달이 끝나지 않음");
             Thread.sleep(20);
         }
-        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 1)));
         ch.runPendingTasks();
         p = (Player) field("player");
         assertNotNull(p);
@@ -199,14 +197,13 @@ class PluginBlockMenuE2ETest {
         }
     }
 
-    /** Paper MenuType#create 의 블록 없는 창: 화로·양조대·신호기·책 선반·제작기가 안 놓인 블록 엔티티로 열리고, 준 제목으로 열린다. */
+    /** Paper MenuType#create 의 블록 없는 창: 화로·양조대·신호기·책 선반이 안 놓인 블록 엔티티로 열리고, 준 제목으로 열린다. */
     @Test
     void detachedKindsOpenWithoutABlock() throws Exception {
         var K = org.domi.furnace.api.menu.BlockMenu.class;
         Object[][] cases = {{org.domi.furnace.api.menu.BlockMenu.FURNACE, "minecraft:furnace"}, {org.domi.furnace.api.menu.BlockMenu.BLAST_FURNACE, "minecraft:blast_furnace"},
                 {org.domi.furnace.api.menu.BlockMenu.SMOKER, "minecraft:smoker"}, {org.domi.furnace.api.menu.BlockMenu.BREWING_STAND, "minecraft:brewing_stand"},
-                {org.domi.furnace.api.menu.BlockMenu.BEACON, "minecraft:beacon"}, {org.domi.furnace.api.menu.BlockMenu.LECTERN, "minecraft:lectern"},
-                {org.domi.furnace.api.menu.BlockMenu.CRAFTER, "minecraft:crafter_3x3"}};
+                {org.domi.furnace.api.menu.BlockMenu.BEACON, "minecraft:beacon"}, {org.domi.furnace.api.menu.BlockMenu.LECTERN, "minecraft:lectern"}};
         int x = (int) Math.floor(p.x()), y = (int) Math.floor(p.y()), z = (int) Math.floor(p.z());
         for (Object[] c : cases) {
             out.clear();

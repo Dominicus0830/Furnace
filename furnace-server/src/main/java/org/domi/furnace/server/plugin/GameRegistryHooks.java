@@ -1,8 +1,7 @@
-// 게임 레지스트리 훅(LifecycleEvents.GAME_REGISTRIES)의 데이터 주도 몫(GameRegistryStore.Registrar 가 넘긴다): 타입 있는 정의를 데이터 팩 JSON 꼴로 바꿔
+// 게임 레지스트리 훅(LifecycleEvents.GAME_REGISTRIES)의 데이터 주도 몫(GameRegistryStore.Registrar 가 넘긴다): 데이터 팩 JSON 을
 // DynamicRegistries 에 넘긴다. 태그 더하기는 플러그인별로 들고 있다가 데이터를 읽을 때마다(시작·/reload) 넘기고, 플러그인이 꺼지면 뺀다.
 package org.domi.furnace.server.plugin;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -10,9 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.domi.furnace.api.plugin.PluginDescription;
-import org.domi.furnace.api.registry.EnchantmentDefinition;
-import org.domi.furnace.api.registry.PaintingVariant;
-import org.domi.furnace.api.registry.WolfVariant;
 import org.domi.furnace.server.data.DataPackManager;
 import org.domi.furnace.server.data.DynamicRegistries;
 import org.domi.furnace.server.data.ResourceId;
@@ -59,27 +55,6 @@ final class GameRegistryHooks {
             out.add(new DynamicRegistries.Contribution(d.name(), registry, k, json));
         }
 
-        public void wolfVariant(String key, WolfVariant v) {
-            JsonObject o = new JsonObject();
-            o.addProperty("wild_texture", id(v.wildTexture()));
-            o.addProperty("tame_texture", id(v.tameTexture()));
-            o.addProperty("angry_texture", id(v.angryTexture()));
-            o.add("biomes", holderSet(v.biomes()));
-            add("minecraft:wolf_variant", key, o);
-        }
-
-        public void paintingVariant(String key, PaintingVariant v) {
-            JsonObject o = new JsonObject();
-            o.addProperty("asset_id", id(v.assetId()));
-            o.addProperty("height", v.height());
-            o.addProperty("width", v.width());
-            add("minecraft:painting_variant", key, o);
-        }
-
-        public void enchantment(String key, EnchantmentDefinition e) {
-            add("minecraft:enchantment", key, enchantmentJson(e));
-        }
-
         public void json(String registry, String key, String json) {
             String reg = ResourceId.parse(registry).toString();
             if (!DynamicRegistries.DATA_DRIVEN.contains(reg)) throw new IllegalArgumentException("this registry does not accept entries: " + registry);
@@ -111,17 +86,4 @@ final class GameRegistryHooks {
         if (id == null) throw new IllegalArgumentException("invalid id: " + s);
         return id.toString();
     }
-
-    /** 바닐라 HolderSet 꼴: 태그 하나면 "#tag" 문자열, 아니면 id 목록. */
-    static JsonElement holderSet(List<String> set) {
-        if (set.size() == 1 && set.get(0).startsWith("#")) return new com.google.gson.JsonPrimitive("#" + id(set.get(0).substring(1)));
-        JsonArray a = new JsonArray();
-        for (String s : set) a.add(id(s));
-        return a;
-    }
-
-    static JsonObject enchantmentJson(EnchantmentDefinition e) { return org.domi.furnace.server.data.EnchantmentCodec.json(e); }
-
-    /** {@link #enchantmentJson} 의 반대: 데이터 팩·플러그인 정의 JSON(효과는 버림) → 정의. 묶음은 적힌 꼴 그대로(태그면 "#…" 하나). */
-    static EnchantmentDefinition enchantmentDefinition(JsonObject o) { return org.domi.furnace.server.data.EnchantmentCodec.definition(o); }
 }

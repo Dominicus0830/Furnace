@@ -18,7 +18,7 @@ public final class ProjectileLaunching {
         float yaw = p != null ? p.yaw() : living.yRot();
         float pitch = p != null ? p.pitch() : living.xRot();
         float headYaw = p != null ? p.headYaw() : living.yHeadRot();
-        double[] moved = p != null ? p.knownMovement() : new double[] {living.vx(), living.vy(), living.vz()};
+        double[] moved = p != null ? p.motion().velocity() : new double[] {living.vx(), living.vy(), living.vz()};
         boolean ground = p != null ? p.onGround() : living.onGround();
 
         switch (kind) {
@@ -48,8 +48,7 @@ public final class ProjectileLaunching {
                 if (kind.equals("trident")) {
                     a = new ThrownTrident(level, level.nextEntityId(), shooter, PaperSpawnEntities.stack("trident"));
                 } else {
-                    a = RangedWeapons.createArrow(level, shooter, shooter.x(), shooter.eyeY() - 0.1F, shooter.z(),
-                            PaperSpawnEntities.stack(kind.equals("spectral_arrow") ? "spectral_arrow" : "arrow"), null);
+                    a = RangedWeapons.createArrow(level, shooter, PaperSpawnEntities.stack(kind.equals("spectral_arrow") ? "spectral_arrow" : "arrow"));
                     if (kind.equals("tipped_arrow")) ((Arrow) a).setPotionContents("minecraft:water", java.util.List.of(), null);
                 }
                 a.shootFromRotation(pitch, yaw, 0.0F, kind.equals("trident") ? 2.5F : 3.0F, 1.0F, moved, ground);
@@ -65,21 +64,14 @@ public final class ProjectileLaunching {
         double x = shooter.x(), y = shooter.eyeY(), z = shooter.z();
         double[] dir = direction(headYaw, pitch);
         switch (kind) {
-            case "fireball", "small_fireball", "wither_skull", "dragon_fireball", "wind_charge", "breeze_wind_charge" -> {
+            case "fireball", "small_fireball", "wither_skull", "dragon_fireball" -> {
                 AbstractHurtingProjectile h = switch (kind) {
                     case "small_fireball" -> new SmallFireball(level, level.nextEntityId());
                     case "wither_skull" -> new WitherSkull(level, level.nextEntityId());
                     case "dragon_fireball" -> new DragonFireball(level, level.nextEntityId());
-                    case "wind_charge" -> new WindCharge(level, level.nextEntityId());
-                    case "breeze_wind_charge" -> new BreezeWindCharge(level, level.nextEntityId());
                     default -> new LargeFireball(level, level.nextEntityId());
                 };
-                h.setOwner(shooter);
-                if (h instanceof AbstractWindCharge) {
-                    h.shootFromRotation(pitch, yaw, 0.0F, 1.5F, 1.0F, moved, ground);
-                } else {
-                    h.assignDirectionalMovement(dir[0] * 10, dir[1] * 10, dir[2] * 10, 0.1);
-                }
+                h.launchFrom(shooter, dir[0], dir[1], dir[2]);
                 h.moveTo(x, y, z, headYaw, pitch);
                 return h;
             }
@@ -96,10 +88,10 @@ public final class ProjectileLaunching {
                 return b;
             }
             case "firework_rocket" -> {
-                var rocket = new FireworkRocketEntity(level, level.nextEntityId(), shooter, x, y - 0.15F, z, PaperSpawnEntities.stack("firework_rocket"));
+                // Paper 1.20.1: 아이템 없이 눈 위치에 놓기만 하고 쏘지 않는다(속도는 부르는 쪽이 준다)
+                var rocket = new FireworkRocketEntity(level, level.nextEntityId(), shooter, x, y, z, ItemStack.EMPTY);
                 rocket.setShotAtAngle(true);
-                float[] view = RangedWeapons.viewVector(pitch, headYaw);   // 바닐라 getViewVector 는 머리 방향
-                rocket.shoot(view[0], view[1], view[2], 1.6F, 1.0F);
+                rocket.moveTo(x, y, z, headYaw, pitch);
                 return rocket;
             }
             default -> {

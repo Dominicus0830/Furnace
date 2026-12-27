@@ -1,5 +1,12 @@
 package org.bukkit.command;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableList;
+import org.bukkit.ChatColor;
+import org.bukkit.plugin.PluginDescriptionFile;
+import org.bukkit.util.StringUtil;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
@@ -30,6 +37,10 @@ public abstract class Command {
     protected String usageMessage;
     private String permission;
     private String permissionMessage;
+
+    /** Paper: 등록할 때 채우는 시간 측정기(측정이 꺼져 있어 아무것도 재지 않는다). */
+    @Deprecated
+    public co.aikar.timings.Timing timings = co.aikar.timings.NullTimingHandler.NULL;
 
     protected Command(String name) { this(name, "", "/" + name, new ArrayList<>()); }
 
@@ -248,7 +259,5 @@ public abstract class Command {
         }
     }
 
-    // Paper start
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public boolean canBeOverriden() { return false; }
+
 }

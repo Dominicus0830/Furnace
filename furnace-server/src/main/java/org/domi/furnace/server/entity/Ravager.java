@@ -1,5 +1,4 @@
 // 바닐라 Ravager: 덩치 큰 습격자 짐승. 달리다 막히면 나뭇잎을 부수고, 방패에 막히면 기절했다가 포효(주변 6 피해 + 강한 밀치기)한다.
-// TODO(탑승): 일러저 기수 태우기와 기수에 따른 목표 플래그(updateControlFlags)는 탑승 시스템이 생기면.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -18,6 +17,7 @@ public class Ravager extends Raider {
 
     public Ravager(ChunkLevel level, int id) {
         super(EntityType.RAVAGER, level, id);
+        setMaxUpStep(1.0F);
         xpReward = 20;
         setPathfindingMalus(PathType.LEAVES, 0.0F);
     }
@@ -26,14 +26,14 @@ public class Ravager extends Raider {
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.MAX_HEALTH, 100.0).add(Attribute.MOVEMENT_SPEED, 0.3).add(Attribute.KNOCKBACK_RESISTANCE, 0.75).add(Attribute.ATTACK_DAMAGE, 12.0)
-                .add(Attribute.ATTACK_KNOCKBACK, 1.5).add(Attribute.FOLLOW_RANGE, 32.0).add(Attribute.STEP_HEIGHT, 1.0);
+                .add(Attribute.ATTACK_KNOCKBACK, 1.5).add(Attribute.FOLLOW_RANGE, 32.0);
     }
 
     @Override
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(4, new RavagerMeleeAttackGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.4));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, 6.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 8.0F, 0.02F));
@@ -179,7 +179,7 @@ public class Ravager extends Raider {
             random.nextGaussian();
             random.nextGaussian();
         }
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ROAR);
     }
 
     @Override
@@ -188,6 +188,17 @@ public class Ravager extends Raider {
         broadcastEntityEvent((byte) 4);
         playSound("entity.ravager.attack", 1.0F, 1.0F);
         return super.doHurtTarget(t);
+    }
+
+    /** RavagerMeleeAttackGoal: 닿는 거리² = (너비 - 0.1)² × 4 + 대상 너비. */
+    private final class RavagerMeleeAttackGoal extends MeleeAttackGoal {
+        RavagerMeleeAttackGoal() { super(Ravager.this, 1.0, true); }
+
+        @Override
+        protected double getAttackReachSqr(Targetable t) {
+            float f = Ravager.this.bbWidth() - 0.1F;
+            return f * 2.0F * (f * 2.0F) + t.bbWidth();
+        }
     }
 
     public void setAttackTick(int t) { attackTick = t; }
@@ -221,4 +232,26 @@ public class Ravager extends Raider {
     /** Ravager.playStepSound: ravager.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.ravager.step", 0.15F, 1.0F); }
+
+    @Override
+    public double getPassengersRidingOffset() { return 2.1; }
+
+    /** Ravager.updateControlFlags: 습격대가 몰면 스스로 움직이고 대상도 고른다. */
+    @Override
+    protected void updateControlFlags() {
+        Rider c = getControllingPassenger();
+        boolean free = !(c instanceof Mob m) || m.typeInTag("minecraft:raiders");
+        boolean notInBoat = !(vehicle() instanceof Boat);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE, free);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.JUMP, free && notInBoat);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.LOOK, free);
+        goalSelector.setControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.TARGET, free);
+    }
+
+    /** Ravager.getControllingPassenger: 살아 있는 첫 승객(플레이어 포함). */
+    @Override
+    public Rider getControllingPassenger() {
+        Rider r = firstPassenger();
+        return !isNoAi() && (r instanceof LivingEntity || r instanceof Player) ? r : null;
+    }
 }

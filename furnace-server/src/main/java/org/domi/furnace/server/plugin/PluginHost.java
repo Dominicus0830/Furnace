@@ -416,8 +416,10 @@ public final class PluginHost implements Furnace {
     public AccessListsImpl access() { return access; }
 
     private final org.domi.furnace.api.net.ServerLinks serverLinksApi = new org.domi.furnace.api.net.ServerLinks() {
-        @Override public java.util.List<Link> links() { return core().serverLinks(); }
-        @Override public void set(java.util.List<Link> links) { core().serverLinks(links); }
+        @Override public java.util.List<Link> links() { return java.util.List.of(); }   // 1.20.1 클라이언트에는 서버 링크가 없다
+        @Override public void set(java.util.List<Link> links) {
+            throw new UnsupportedOperationException("server links are not available in Minecraft " + org.domi.furnace.api.GameVersion.MINECRAFT);
+        }
     };
 
     @Override
@@ -627,12 +629,12 @@ public final class PluginHost implements Furnace {
         java.util.Set<String> all = pluginChannels();
         if (all.isEmpty()) return;
         p.send(new org.domi.furnace.server.net.protocol.play.CustomPayloadPacket(org.domi.furnace.server.net.PluginChannels.REGISTER,
-                org.domi.furnace.server.net.PluginChannels.encode(all), true));
+                org.domi.furnace.server.net.PluginChannels.encode(all)));
     }
 
     private void broadcastChannels(String which, java.util.Collection<String> names) {
         byte[] body = org.domi.furnace.server.net.PluginChannels.encode(names);
-        for (Player p : core.players()) p.send(new org.domi.furnace.server.net.protocol.play.CustomPayloadPacket(which, body, true));
+        for (Player p : core.players()) p.send(new org.domi.furnace.server.net.protocol.play.CustomPayloadPacket(which, body));
     }
 
     /** 플러그인이 꺼질 때 그 플러그인이 남긴 권한 첨부를 모두 뗀다. */

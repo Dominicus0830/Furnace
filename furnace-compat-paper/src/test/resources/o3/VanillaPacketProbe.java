@@ -16,15 +16,16 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.resources.ResourceKey;
@@ -34,33 +35,45 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * 패킷 바이트 정답기의 바닐라 쪽: 진짜 바닐라 1.21.1 게임 단계 코덱. 표본은 무작위 조각을 바닐라가 읽어 낸 것만 고르고, 바닐라가 다시 쓴 바이트(정본)를 돌려준다.
+ * 패킷 바이트 정답기의 바닐라 쪽: 진짜 바닐라 1.20.1 게임 단계 패킷 표({@code ConnectionProtocol.PLAY}). 표본은 무작위 조각을 바닐라가 읽어 낸 것만 고르고, 바닐라가 다시 쓴 바이트(정본)를 돌려준다.
  * 그래서 모든 종류의 표본이 "바닐라가 실제로 만드는 바이트"다. PacketCodecShellTest 가 바닐라 jar 로 컴파일해 격리 로더에서 부른다.
  */
 public final class VanillaPacketProbe {
-    static StreamCodec<ByteBuf, Object> clientbound, serverbound;
-    static RegistryAccess access;
     static final Map<String, Integer> CB = new HashMap<>(), SB = new HashMap<>();
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void init() {
-        access = registryAccess();
-        clientbound = (StreamCodec) GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(access)).codec();
-        serverbound = (StreamCodec) GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(access)).codec();
-        GameProtocols.CLIENTBOUND_TEMPLATE.listPackets((t, id) -> CB.put(t.id().getPath(), id));
-        GameProtocols.SERVERBOUND_TEMPLATE.listPackets((t, id) -> SB.put(t.id().getPath(), id));
+        for (boolean cb : new boolean[] {true, false}) ConnectionProtocol.PLAY.getPacketsByIds(flow(cb)).forEach((id, c) -> kinds(cb).put(kind(c.getName()), id));
+    }
+
+    private static PacketFlow flow(boolean cb) { return cb ? PacketFlow.CLIENTBOUND : PacketFlow.SERVERBOUND; }
+
+    /** 클래스 이름 → 종류 이름(1.20.1 패킷에는 이름표가 없다). PacketCodecProbe 와 같은 규칙: {@code ClientboundMoveEntityPacket$PosRot} → {@code move_entity_pos_rot}. */
+    static String kind(String type) {
+        return type.substring(type.lastIndexOf('.') + 1).replaceFirst("^(Client|Server)bound", "").replace("Packet", "").replace("$", "")
+                .replaceAll("(?<!^)([A-Z])", "_$1").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static Packet<?> decode(boolean cb, ByteBuf in) {
+        FriendlyByteBuf b = new FriendlyByteBuf(in);
+        return ConnectionProtocol.PLAY.createPacket(flow(cb), b.readVarInt(), b);
+    }
+
+    static void encode(boolean cb, ByteBuf out, Packet<?> packet) {
+        FriendlyByteBuf b = new FriendlyByteBuf(out);
+        b.writeVarInt(ConnectionProtocol.PLAY.getPacketId(flow(cb), packet));
+        packet.write(b);
     }
 
     /** 종류 이름 → 와이어 번호. */
     public static Map<String, Integer> kinds(boolean cb) { return cb ? CB : SB; }
 
     private static final String[] NAMES = {"minecraft:stone", "minecraft:overworld", "a:b", "minecraft:generic.armor", "minecraft:crafting_shapeless", "minecraft:pig",
-        "aligned", "rollable", "minecraft:recipe/x", "hi", "", "0123456789abcdef"};
+        "aligned", "rollable", "minecraft:recipe/x", "hi", "", "0123456789abcdef", "{\"text\":\"hi\"}", "{\"text\":\"\"}"};
 
-    /** 무작위 조각 줄: 작은 수·한 바이트·이름·글 컴포넌트·빈 복합 태그. 코덱이 필요한 만큼만 읽는다. */
+    /** 무작위 조각 줄: 작은 수·한 바이트·이름·글(JSON)·빈 복합 태그. 패킷이 필요한 만큼만 읽는다. */
     private static ByteBuf noise(Random r, int id) {
-        ByteBuf b = Unpooled.buffer();
-        net.minecraft.network.VarInt.write(b, id);
+        FriendlyByteBuf b = new FriendlyByteBuf(Unpooled.buffer());
+        b.writeVarInt(id);
         int mode = r.nextInt(4);   // 종류마다 잘 읽히는 섞임이 달라 네 가지로
         for (int i = 0; i < 160; i++) {
             int k = r.nextInt(mode == 0 ? 3 : mode == 1 ? 6 : 10);
@@ -71,9 +84,9 @@ public final class VanillaPacketProbe {
                 case 3 -> b.writeByte(r.nextInt(128));
                 case 4 -> b.writeByte(r.nextInt(256));
                 case 5 -> b.writeShort(r.nextInt(4) * 0x4000 + r.nextInt(300));
-                case 6, 7 -> net.minecraft.network.Utf8String.write(b, NAMES[r.nextInt(NAMES.length)], 256);
-                case 8 -> { b.writeByte(8); b.writeShort(2); b.writeByte('h'); b.writeByte('a' + r.nextInt(26)); }
-                default -> { b.writeByte(10); b.writeByte(0); }
+                case 6, 7 -> b.writeUtf(NAMES[r.nextInt(NAMES.length)], 256);
+                case 8 -> b.writeUtf("{\"text\":\"h" + (char) ('a' + r.nextInt(26)) + "\"}");
+                default -> b.writeNbt(new CompoundTag());
             }
         }
         return b;
@@ -86,21 +99,28 @@ public final class VanillaPacketProbe {
      * 한 번만 나도 시험 JVM 을 끈다). 남은 바이트보다 긴 길이는 어차피 끝까지 못 읽으므로 자리를 잡기 전에 거절한다. 길이가 아닌 큰 수는 그대로 둔다.
      */
     private static final class Frame extends io.netty.buffer.UnpooledHeapByteBuf {
+        private static final int SMALL = 1 << 16;   // 이만큼은 자리를 잡아도 괜찮다 — 정수 배열의 값도 여기서 읽히므로 작은 수는 거르지 않는다
         private int highBits;   // 잇달아 읽은 이어짐 비트(VarInt) 수
 
         Frame(byte[] bytes) { super(io.netty.buffer.UnpooledByteBufAllocator.DEFAULT, bytes, bytes.length); }
 
         @Override public int readInt() {
             int v = super.readInt();
-            if (v > readableBytes() && calledBy(f -> f.getClassName().startsWith("net.minecraft.nbt.") && f.getClassName().contains("Tag"))) throw new io.netty.handler.codec.DecoderException("length " + v);
+            if (v > SMALL && v > readableBytes() && tagLength()) throw new io.netty.handler.codec.DecoderException("length " + v);
             return v;
         }
 
         @Override public byte readByte() {
             byte b = super.readByte();
             highBits = b < 0 ? highBits + 1 : 0;
-            if (highBits >= 3 && calledBy(f -> COUNT_READERS.contains(f.getMethodName()))) throw new io.netty.handler.codec.DecoderException("count");
+            if (highBits >= 3 && calledBy(f -> f.getMethodName().equals("readVarInt")) && calledBy(f -> COUNT_READERS.contains(f.getMethodName()))) throw new io.netty.handler.codec.DecoderException("count");
             return b;
+        }
+
+        /** 목록·배열 태그가 길이를 읽는 중인가(정수·실수 태그의 값은 길이가 아니다). */
+        private static boolean tagLength() {
+            return StackWalker.getInstance().walk(st -> st.skip(2).limit(9).map(StackWalker.StackFrame::getClassName)
+                    .filter(c -> c.startsWith("net.minecraft.nbt.") && c.contains("Tag")).findFirst()).filter(c -> c.contains("ListTag") || c.contains("ArrayTag")).isPresent();
         }
 
         /** 부른 쪽 가까이(버퍼·스트림 감싸개를 지나)에 그 자리가 있나. */
@@ -111,10 +131,9 @@ public final class VanillaPacketProbe {
 
     /** 바닐라가 읽어 다시 쓴 바이트(번호 포함). 못 읽거나 두 번째에 달라지면 null. */
     public static byte[] canon(boolean cb, byte[] frame) {
-        StreamCodec<ByteBuf, Object> c = cb ? clientbound : serverbound;
         try {
             ByteBuf out = Unpooled.buffer();
-            c.encode(out, c.decode(new Frame(frame)));
+            encode(cb, out, decode(cb, new Frame(frame)));
             return ByteBufUtil.getBytes(out);
         } catch (Throwable t) {
             return null;
@@ -125,7 +144,7 @@ public final class VanillaPacketProbe {
     public static int left(boolean cb, byte[] frame) {
         try {
             ByteBuf in = new Frame(frame);
-            (cb ? clientbound : serverbound).decode(in);
+            decode(cb, in);
             return in.readableBytes();
         } catch (Throwable t) {
             return -1;
@@ -196,8 +215,7 @@ public final class VanillaPacketProbe {
         }
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.setDamageValue(5);
-        sword.set(DataComponents.CUSTOM_NAME, tr);
-        sword.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(hi)));
+        sword.setHoverName(tr);
         ItemStack stones = new ItemStack(Items.STONE, 64);
         for (ItemStack s : List.of(sword, stones, ItemStack.EMPTY)) {
             send(out, true, "container_set_slot", new ClientboundContainerSetSlotPacket(1, 2, 3, s));
@@ -226,9 +244,16 @@ public final class VanillaPacketProbe {
         data(out, EntityDataSerializers.VILLAGER_DATA, new net.minecraft.world.entity.npc.VillagerData(net.minecraft.world.entity.npc.VillagerType.PLAINS, net.minecraft.world.entity.npc.VillagerProfession.FARMER, 2));
         for (ParticleOptions p : particles(stones)) {
             data(out, EntityDataSerializers.PARTICLE, p);
-            data(out, EntityDataSerializers.PARTICLES, List.of(p, ParticleTypes.FLAME));
             send(out, true, "level_particles", new ClientboundLevelParticlesPacket(p, true, 1, 2, 3, 0.1F, 0.2F, 0.3F, 0.5F, 7));
-            send(out, true, "explode", new ClientboundExplodePacket(1, 2, 3, 4, List.of(new BlockPos(1, 2, 3)), null, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY, p, ParticleTypes.EXPLOSION, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE));
+        }
+        for (var push : new net.minecraft.world.phys.Vec3[] {null, new net.minecraft.world.phys.Vec3(0.5, -1, 2)}) {
+            send(out, true, "explode", new ClientboundExplodePacket(1, 2, 3, 4, List.of(new BlockPos(1, 2, 3), new BlockPos(0, 1, 2)), push));
+        }
+        var world = net.minecraft.world.level.Level.OVERWORLD;
+        for (boolean died : new boolean[] {false, true}) {
+            send(out, true, "login", new ClientboundLoginPacket(7, died, net.minecraft.world.level.GameType.SURVIVAL, died ? net.minecraft.world.level.GameType.CREATIVE : null,
+                    Set.of(world), registryAccess(), net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD, world, 42L, 20, 10, 8, false, true, false, died,
+                    died ? java.util.Optional.of(net.minecraft.core.GlobalPos.of(world, new BlockPos(1, 2, 3))) : java.util.Optional.empty(), 3));
         }
         var bar = new net.minecraft.server.level.ServerBossEvent(tr, net.minecraft.world.BossEvent.BossBarColor.GREEN, net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
         bar.setDarkenScreen(true);
@@ -247,7 +272,7 @@ public final class VanillaPacketProbe {
         return List.of(ParticleTypes.FLAME, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
                 new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1, 0.5F, 0), 2), new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, item),
                 new net.minecraft.core.particles.DustColorTransitionOptions(new org.joml.Vector3f(1, 0, 0), new org.joml.Vector3f(0, 0, 1), 1),
-                net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0x80FF0000), new net.minecraft.core.particles.SculkChargeParticleOptions(0.5F),
+                new net.minecraft.core.particles.SculkChargeParticleOptions(0.5F),
                 new net.minecraft.core.particles.ShriekParticleOption(4),
                 new net.minecraft.core.particles.VibrationParticleOption(new net.minecraft.world.level.gameevent.BlockPositionSource(new BlockPos(1, 2, 3)), 20));
     }
@@ -256,16 +281,16 @@ public final class VanillaPacketProbe {
         send(out, true, "set_entity_data", new ClientboundSetEntityDataPacket(5, List.of(new net.minecraft.network.syncher.SynchedEntityData.DataValue<>(4, kind, value))));
     }
 
-    private static void text(RegistryFriendlyByteBuf b, Component c) { net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC.encode(b, c); }
+    private static void text(FriendlyByteBuf b, Component c) { b.writeComponent(c); }
 
-    private static void send(Map<String, List<byte[]>> out, boolean cb, String name, Object packet) {
+    private static void send(Map<String, List<byte[]>> out, boolean cb, String name, Packet<?> packet) {
         ByteBuf b = Unpooled.buffer();
-        (cb ? clientbound : serverbound).encode(b, packet);
+        encode(cb, b, packet);
         add(out, cb, name, ByteBufUtil.getBytes(b));
     }
 
-    private static void raw(Map<String, List<byte[]>> out, boolean cb, String name, java.util.function.Consumer<RegistryFriendlyByteBuf> body) {
-        RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
+    private static void raw(Map<String, List<byte[]>> out, boolean cb, String name, java.util.function.Consumer<FriendlyByteBuf> body) {
+        FriendlyByteBuf b = new FriendlyByteBuf(Unpooled.buffer());
         b.writeVarInt((cb ? CB : SB).get(name));
         body.accept(b);
         add(out, cb, name, ByteBufUtil.getBytes(b));
@@ -273,27 +298,30 @@ public final class VanillaPacketProbe {
 
     private static void add(Map<String, List<byte[]>> out, boolean cb, String name, byte[] frame) {
         byte[] c = canon(cb, frame);
-        if (c == null || !java.util.Arrays.equals(c, frame)) throw new IllegalStateException("vanilla does not write this " + name + " frame back: " + ByteBufUtil.hexDump(frame));
+        // 아이템 태그는 HashMap 이라 같은 통에 든 이름 둘은 읽고 쓸 때마다 앞뒤가 바뀐다 — 그 조각도 바닐라가 쓴 그대로다
+        if (c == null || !java.util.Arrays.equals(sorted(c), sorted(frame))) throw new IllegalStateException("vanilla does not write this " + name + " frame back: " + ByteBufUtil.hexDump(frame) + " but " + (c == null ? "cannot read it" : ByteBufUtil.hexDump(c)));
         out.computeIfAbsent(name, k -> new ArrayList<>()).add(frame);
     }
 
-    /** VanillaEntityProbe 와 같다: 코드에 박힌 레지스트리 + 데이터 팩 레지스트리(바닐라 데이터 생성 값). */
+    private static byte[] sorted(byte[] b) {
+        byte[] c = b.clone();
+        java.util.Arrays.sort(c);
+        return c;
+    }
+
+    /** 접속 패킷에 실리는 레지스트리(바닐라 데이터 생성 값). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static RegistryAccess registryAccess() {
+    static RegistryAccess.Frozen registryAccess() {
         var lookup = VanillaRegistries.createLookup();
-        Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
-        lookup.listRegistries().forEach(k -> {
-            ResourceKey key = k;
-            if (BuiltInRegistries.REGISTRY.containsKey(key.location())) return;
+        List<Registry<?>> all = new ArrayList<>();
+        for (ResourceKey key : List.of(Registries.BIOME, Registries.CHAT_TYPE, Registries.TRIM_PATTERN, Registries.TRIM_MATERIAL, Registries.DIMENSION_TYPE, Registries.DAMAGE_TYPE)) {
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);
             MappedRegistry r = new MappedRegistry(key, com.mojang.serialization.Lifecycle.stable());
             // 실제 서버는 데이터 팩에서 이름 순으로 올린다 — 번호가 그 순서다
             rl.listElements().sorted(java.util.Comparator.comparing((Object ref) -> ((Holder.Reference<?>) ref).key().location()))
                     .forEach(ref -> Registry.register(r, ((Holder.Reference) ref).key(), ((Holder.Reference) ref).value()));
-            data.put(key, r.freeze());
-        });
-        List<Registry<?>> all = new ArrayList<>(data.values());
-        for (Registry<?> r : BuiltInRegistries.REGISTRY) if (!data.containsKey(r.key())) all.add(r);
+            all.add(r.freeze());
+        }
         return new RegistryAccess.ImmutableRegistryAccess(all).freeze();
     }
 }

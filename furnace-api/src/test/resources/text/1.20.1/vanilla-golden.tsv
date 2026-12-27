@@ -1,0 +1,21 @@
+{"text":"hello"}
+{"text":""}
+{"color":"red","text":"red"}
+{"bold":true,"italic":true,"color":"#123456","text":"hex"}
+{"color":"yellow","translate":"multiplayer.player.joined","with":[{"text":"Steve"}]}
+{"translate":"commands.list.players","with":["1","20",{"text":"Steve"}]}
+{"translate":"k","with":["1.5","true","7","s",{"color":"red","text":"x"}]}
+{"translate":"my.key","fallback":"Fallback %s","with":["a"]}
+{"extra":[{"text":"a"},{"color":"green","text":"b"}],"text":""}
+{"extra":[{"text":"b"},{"text":"c"}],"text":"a"}
+{"insertion":"ins","clickEvent":{"action":"run_command","value":"/say hi"},"hoverEvent":{"action":"show_text","contents":{"color":"gray","text":"tip"}},"text":"click"}
+{"hoverEvent":{"action":"show_entity","contents":{"type":"minecraft:pig","id":"01234567-89ab-cdef-fedc-ba9876543210","name":{"text":"Pig"}}},"text":"e"}
+{"underlined":false,"strikethrough":true,"obfuscated":true,"font":"minecraft:uniform","text":"f"}
+{"keybind":"key.jump"}
+{"score":{"name":"@p","objective":"obj"}}
+{"selector":"@a","separator":{"text":", "}}
+{"nbt":"Pos","interpret":true,"entity":"@s"}
+{"text":"esc \" \\ \n \t \u0001 <>&='\u2028 한글"}
+{"italic":true,"color":"gray","translate":"chat.type.admin","with":[{"text":"Server"},{"translate":"commands.time.set","with":["1000"]}]}
+{"bold":true,"italic":true,"underlined":true,"strikethrough":true,"obfuscated":true,"color":"red","insertion":"i","clickEvent":{"action":"run_command","value":"/x"},"hoverEvent":{"action":"show_text","contents":{"text":"h"}},"font":"minecraft:default","extra":[{"text":"e"}],"translate":"k","fallback":"f","with":["a"]}
+{"hoverEvent":{"action":"show_item","contents":{"id":"minecraft:diamond_sword","tag":"{Damage:5,display:{Name:\"a\"}}"}},"text":"x"}

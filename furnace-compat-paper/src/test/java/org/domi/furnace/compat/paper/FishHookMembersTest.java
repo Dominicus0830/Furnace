@@ -66,7 +66,6 @@ class FishHookMembersTest {
         assertThrows(IllegalArgumentException.class, () -> on(() -> { hook.setMaxWaitTime(49); return null; }));
         assertThrows(IllegalArgumentException.class, () -> on(() -> { hook.setLureAngle(5F, 1F); return null; }));
         assertThrows(IllegalArgumentException.class, () -> on(() -> { hook.setBiteChance(1.5); return null; }));
-        assertThrows(IllegalArgumentException.class, () -> on(() -> { hook.setTimeUntilBite(0); return null; }));
         on(() -> { hook.setBiteChance(0.5); hook.setSkyInfluenced(false); hook.setRainInfluenced(false); hook.setApplyLure(false); return null; });
         assertEquals(0.5, on(hook::getBiteChance), 1e-12);
         assertFalse(on(hook::isSkyInfluenced));
@@ -77,12 +76,10 @@ class FishHookMembersTest {
 
     @Test
     void waitAndBiteTimers() {
-        on(() -> { hook.setWaitTime(70, 70); hook.resetFishingState(); return null; });
-        assertEquals(70, on(hook::getWaitTime), "applyLure 켜짐, 낚시 속도 0 → 기다림 범위 값 그대로");
-        assertEquals(0, on(hook::getTimeUntilBite));
-        on(() -> { hook.setTimeUntilBite(10); return null; });
-        assertEquals(10, on(hook::getTimeUntilBite));
-        assertEquals(0, on(hook::getWaitTime), "끌리는 중이 아니었으므로 끌림을 끝낸다");
+        on(() -> { hook.setWaitTime(70); return null; });
+        assertEquals(70, on(hook::getWaitTime));
+        on(() -> { hook.setWaitTime(0); return null; });
+        assertEquals(0, on(hook::getWaitTime));
         on(() -> { hook.setWaitTime(100, 600); return null; });
     }
 

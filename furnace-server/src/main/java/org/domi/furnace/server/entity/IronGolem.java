@@ -24,7 +24,10 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     private int remainingPersistentAngerTime;
     private UUID persistentAngerTarget;
 
-    public IronGolem(ChunkLevel level, int id) { super(EntityType.IRON_GOLEM, level, id); }
+    public IronGolem(ChunkLevel level, int id) {
+        super(EntityType.IRON_GOLEM, level, id);
+        setMaxUpStep(1.0F);
+    }
 
     /** IronGolem.checkSpawnObstruction: 아래 칸에 설 수 있고, 위 두 칸과 제자리(유체 무시)가 빈 스폰 칸이며 다른 엔티티와 겹치지 않는다. */
     @Override
@@ -46,7 +49,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.MAX_HEALTH, 100.0).add(Attribute.MOVEMENT_SPEED, 0.25).add(Attribute.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attribute.ATTACK_DAMAGE, 15.0).add(Attribute.STEP_HEIGHT, 1.0);
+                .add(Attribute.ATTACK_DAMAGE, 15.0);
     }
 
     @Override
@@ -134,6 +137,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
             double kbRes = HoglinBase.knockbackResistance(t);
             double d1 = Math.max(0.0, 1.0 - kbRes);
             t.addDeltaMovement(0.0, 0.4F * d1, 0.0);
+            enchantDamageEffects(t);
         }
         playSound("entity.iron_golem.attack", 1.0F, 1.0F);
         return hurt;
@@ -249,14 +253,14 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
                     v -> v.type() == EntityType.VILLAGER && v.wantsToSpawnGolem(level.gameTime()));
             if (list.isEmpty()) return null;
             Villager v = list.get(level.random().nextInt(list.size()));
-            return LandRandomPos.getPosTowards(mob, 10, 7, new double[] {v.x(), v.y(), v.z()}, (float) (Math.PI / 2));
+            return LandRandomPos.getPosTowards(mob, 10, 7, new double[] {v.x(), v.y(), v.z()});
         }
 
         private double[] getPositionTowardsPoi() {
             int[] section = getRandomVillageSection();
             if (section == null) return null;
             Pos poi = getRandomPoiWithinSection(section);
-            return poi == null ? null : LandRandomPos.getPosTowards(mob, 10, 7, new double[] {poi.x() + 0.5, poi.y(), poi.z() + 0.5}, (float) (Math.PI / 2));
+            return poi == null ? null : LandRandomPos.getPosTowards(mob, 10, 7, new double[] {poi.x() + 0.5, poi.y(), poi.z() + 0.5});
         }
 
         /** SectionPos.cube(골렘 섹션, 2) 중 마을 거리 0 인 섹션(x → y → z 순) 하나를 무작위로. */
@@ -339,4 +343,8 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     /** IronGolem.playStepSound: iron_golem.step 크기 1(0.15 를 곱하지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.iron_golem.step", 1.0F, 1.0F); }
+
+    /** IronGolem.canSpawnSprintParticle: 움직이는 동안 다섯 번에 한 번(파티클은 클라이언트가 그리지만 난수는 서버도 쓴다). */
+    @Override
+    public boolean canSpawnSprintParticle() { return vx() * vx() + vz() * vz() > 2.5000003E-7F && random.nextInt(5) == 0; }
 }

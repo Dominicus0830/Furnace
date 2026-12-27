@@ -55,18 +55,16 @@ class NmsCompatReportReadTest {
     }
 
     @Test
-    void paperPluginWithoutNamespaceIsMojangNamed() throws Exception {
-        // Paper PluginRemapper: 속성이 없어도 paper-plugin.yml 이 있으면 다시 매기지 않는다(그렇지 않으면 Mojang 의 Registry 를 Spigot 의 Registry(=IdMap)로 잘못 바꾼다)
-        var r = NmsCompatReport.read(paperPluginJar("p.jar", "net/minecraft/core/registries/BuiltInRegistries"));
-        assertFalse(r.needsSpigotMappings());
-        assertEquals("Mojang", r.namespace());
+    void paperPluginIsSpigotNamedToo() throws Exception {
+        // Paper 1.20.1 에는 이름 바꾸기가 없다: paper-plugin.yml 플러그인도 실행 때 이름(Spigot)으로 NMS 를 부른다
+        assertTrue(NmsCompatReport.read(paperPluginJar("p.jar", "net/minecraft/core/registries/BuiltInRegistries")).needsSpigotMappings());
     }
 
     @Test
     void needsLooksAtTheManifestAndNmsReferences() throws Exception {
         assertTrue(NmsCompatReport.read(jar("a.jar", null, "net/minecraft/server/level/EntityPlayer")).needsSpigotMappings());
         assertTrue(NmsCompatReport.read(jar("b.jar", "spigot", "net.minecraft.server.level.EntityPlayer")).needsSpigotMappings(), "리터럴·리플렉션 문자열(점 형식)도 센다");
-        assertFalse(NmsCompatReport.read(jar("c.jar", "mojang", "net/minecraft/server/level/ServerPlayer")).needsSpigotMappings(), "Mojang 이름이라고 밝힌 jar");
+        assertTrue(NmsCompatReport.read(jar("c.jar", "mojang", "net/minecraft/server/level/ServerPlayer")).needsSpigotMappings(), "새 판을 위해 mojang 이라고 적은 jar 도 1.20.1 모듈은 Spigot 이름이다");
         assertFalse(NmsCompatReport.read(jar("d.jar", null, "org/bukkit/entity/Player")).needsSpigotMappings(), "NMS 를 가리키지 않는 jar");
         assertFalse(NmsCompatReport.read(jar("e.jar", null, "org/bukkit/craftbukkit/CraftServer")).needsSpigotMappings(), "CraftBukkit 만 가리키면 net.minecraft 대응표는 필요 없다");
     }
@@ -84,17 +82,13 @@ class NmsCompatReportReadTest {
             asked.incrementAndGet();
             return null;
         });
-        NmsClassTransformer.forJar("C", jar("c.jar", "mojang", "net/minecraft/server/level/ServerPlayer"), NmsClassTransformer.Options.DEFAULT, () -> {
-            asked.incrementAndGet();
-            return null;
-        });
-        assertEquals(1, asked.get(), "NMS 를 안 쓰는 jar·Mojang 이름 jar 는 묻지 않는다(서버가 받기를 시도하지도 않는다)");
+        assertEquals(1, asked.get(), "NMS 를 안 쓰는 jar 는 묻지 않는다(서버가 받기를 시도하지도 않는다)");
     }
 
     @Test
     void adapterEntryPointAsksTheServerForMappingFilesOnlyForNmsJars() throws Exception {
         var format = new org.domi.furnace.compat.paper.CompatFormat();
-        var desc = format.readDescriptor("plugin.yml", "name: Nms\nversion: '1'\nmain: x.A\napi-version: '1.21'\n");
+        var desc = format.readDescriptor("plugin.yml", "name: Nms\nversion: '1'\nmain: x.A\napi-version: '1.20'\n");
         AtomicInteger asked = new AtomicInteger();
         // 서버가 줄 파일이 없으면(null) 바꾸지 않고 그대로 올린다
         assertTrue(format.transformer(desc, jar("n.jar", null, "net/minecraft/server/level/EntityPlayer"), java.util.Map.of(), () -> {

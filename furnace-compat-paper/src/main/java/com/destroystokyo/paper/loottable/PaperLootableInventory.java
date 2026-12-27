@@ -3,10 +3,18 @@ package com.destroystokyo.paper.loottable;
 import java.util.UUID;
 import org.domi.furnace.compat.paper.CompatLoot;
 
-/** Paper PaperLootableInventory: LootableInventory 몸통. 기록은 {@link #furnaceLootData()}(Paper lootableDataForAPI), 설정은 서버 lootables.*. */
-public interface PaperLootableInventory extends PaperLootable, LootableInventory {
+/** Paper PaperLootableInventory: LootableInventory 몸통. 기록은 {@link #furnaceLootData()}(Paper getLootableData), 설정은 서버 lootables.*. */
+public interface PaperLootableInventory extends LootableInventory, org.bukkit.loot.Lootable {
 
-    /** Paper lootableDataForAPI 자리: 이 용기의 다시 채우기 기록. */
+    PaperLootableInventoryData getLootableData();
+
+    LootableInventory getAPILootableInventory();
+
+    net.minecraft.world.level.Level getNMSWorld();
+
+    default org.bukkit.World getBukkitWorld() { return this.getNMSWorld().getWorld(); }
+
+    /** 이 용기의 다시 채우기 기록(서버 값). */
     CompatLoot.Data furnaceLootData();
 
     @Override

@@ -2,7 +2,7 @@ package net.minecraft.util;
 
 /**
  * 수학 도우미(Mojang 이름 shim, 2026-11-17 NMS shim 점검, 등급 A). 순수 함수라 서버 상태에 닿지 않는다.
- * 식은 바닐라 1.21.1 서버 jar 를 {@code javap -c} 로 읽어 맞췄다(난독화 {@code ayo}) — 특히 {@code floor}·{@code ceil} 의 음수 처리,
+ * 식은 바닐라 서버 jar 를 {@code javap -c} 로 읽어 맞췄다 — 특히 {@code floor}·{@code ceil} 의 음수 처리,
  * 정수 {@code clamp} 의 {@code Math.min(Math.max(..))} 순서, {@code sin}/{@code cos} 의 65536 칸 표({@code (float)Math.sin(i·2π/65536)})와 10430.378 배율.
  *
  * <p>2026-11-24(영역 9): 난수 도우미·길이·보간·{@code atan2}·{@code fastInvSqrt} 계열·색·해시 등 순수 계산을 바닐라 {@code javap -c} 로 읽어 더했다.
@@ -18,11 +18,6 @@ public final class Mth {
     public static final float RAD_TO_DEG = 57.295776F;
     public static final float EPSILON = 1.0E-5F;
     public static final float SQRT_OF_TWO = sqrt(2.0F);
-
-    /** JOML 은 서버 jar 에 늘 실린다(PR 597) — 이 필드가 초기화에서 JOML 형식에 닿아도 Mth 가 죽지 않는다. */
-    public static final org.joml.Vector3f Y_AXIS = new org.joml.Vector3f(0.0F, 1.0F, 0.0F);
-    public static final org.joml.Vector3f X_AXIS = new org.joml.Vector3f(1.0F, 0.0F, 0.0F);
-    public static final org.joml.Vector3f Z_AXIS = new org.joml.Vector3f(0.0F, 0.0F, 1.0F);
 
     private static final float TRIG_SCALE = 10430.378F;
     private static final float[] TRIG_TABLE = new float[65536];
@@ -78,8 +73,6 @@ public final class Mth {
     }
 
     public static int clamp(int value, int min, int max) { return Math.min(Math.max(value, min), max); }
-
-    public static long clamp(long value, long min, long max) { return Math.min(Math.max(value, min), max); }
 
     public static float clamp(float value, float min, float max) { return value < min ? min : Math.min(value, max); }
 
@@ -209,8 +202,6 @@ public final class Mth {
 
     public static double lengthSquared(double x, double y, double z) { return x * x + y * y + z * z; }
 
-    public static float lengthSquared(float x, float y, float z) { return x * x + y * y + z * z; }
-
     public static double length(double x, double y) { return Math.sqrt(lengthSquared(x, y)); }
 
     public static double length(double x, double y, double z) { return Math.sqrt(lengthSquared(x, y, z)); }
@@ -222,11 +213,6 @@ public final class Mth {
     public static int roundToward(int input, int multiple) { return positiveCeilDiv(input, multiple) * multiple; }
 
     public static int lerpInt(float delta, int start, int end) { return start + floor(delta * (float) (end - start)); }
-
-    public static int lerpDiscrete(float delta, int start, int end) {
-        int span = end - start;
-        return start + floor(delta * (float) (span - 1)) + (delta > 0.0F ? 1 : 0);
-    }
 
     public static float approach(float value, float limit, float stepSize) {
         stepSize = abs(stepSize);
@@ -241,8 +227,6 @@ public final class Mth {
     public static float degreesDifferenceAbs(float from, float to) { return abs(degreesDifference(from, to)); }
 
     public static float rotLerp(float delta, float start, float end) { return start + delta * wrapDegrees(end - start); }
-
-    public static double rotLerp(double delta, double start, double end) { return start + delta * wrapDegrees(end - start); }
 
     public static float rotateIfNecessary(float rotating, float target, float maxDifference) {
         float diff = degreesDifference(rotating, target);
@@ -354,9 +338,7 @@ public final class Mth {
 
     public static int color(float r, float g, float b) { return argb(0, floor(r * 255.0F), floor(g * 255.0F), floor(b * 255.0F)); }
 
-    public static int hsvToRgb(float hue, float saturation, float value) { return hsvToArgb(hue, saturation, value, 0); }
-
-    public static int hsvToArgb(float hue, float saturation, float value, int alpha) {
+    public static int hsvToRgb(float hue, float saturation, float value) {
         int sector = (int) (hue * 6.0F) % 6;
         float fraction = hue * 6.0F - (float) sector;
         float low = value * (1.0F - saturation);
@@ -374,7 +356,7 @@ public final class Mth {
             case 5 -> { red = value; green = low; blue = falling; }
             default -> throw new RuntimeException("hsv sector out of range for " + hue + ", " + saturation + ", " + value);
         }
-        return argb(alpha, clamp((int) (red * 255.0F), 0, 255), clamp((int) (green * 255.0F), 0, 255), clamp((int) (blue * 255.0F), 0, 255));
+        return argb(0, clamp((int) (red * 255.0F), 0, 255), clamp((int) (green * 255.0F), 0, 255), clamp((int) (blue * 255.0F), 0, 255));
     }
 
     /** 바닐라 {@code FastColor.ARGB32.color(a, r, g, b)}. */
@@ -443,9 +425,4 @@ public final class Mth {
         });
     }
 
-    /** 축 방향 회전 성분만 남긴 단위 쿼터니언(JOML 형식은 이 메서드가 불릴 때만 닿는다). */
-    public static org.joml.Quaternionf rotationAroundAxis(org.joml.Vector3f axis, org.joml.Quaternionf source, org.joml.Quaternionf result) {
-        float f = axis.dot(source.x, source.y, source.z);
-        return result.set(axis.x * f, axis.y * f, axis.z * f, source.w).normalize();
-    }
 }

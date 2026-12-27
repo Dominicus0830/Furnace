@@ -18,31 +18,6 @@ public class CraftFallingBlock extends org.bukkit.craftbukkit.entity.CraftEntity
         return org.domi.furnace.compat.paper.CompatBlockData.of(EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::fallingBlock, null, "FallingBlock#getBlockData"));
     }
 
-    @Override
-    public void setBlockData(org.bukkit.block.data.BlockData blockData) {
-        Preconditions.checkArgument(blockData != null, "blockData");
-        org.domi.furnace.api.world.BlockData d = ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace();
-        EntityStates.write(furnaceHandle(), O, s -> s.setFallingBlock(d), "FallingBlock#setBlockData");
-    }
-
-    @Override
-    public org.bukkit.block.BlockState getBlockState() {
-        org.bukkit.block.BlockState state = getBlockData().createBlockState();
-        org.domi.furnace.api.nbt.NbtCompound tile = EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::fallingTileData, null, "FallingBlock#getBlockState");
-        if (tile != null && state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState be) be.furnaceLoadNbt(tile);
-        return state;
-    }
-
-    @Override
-    public void setBlockState(org.bukkit.block.BlockState blockState) {
-        Preconditions.checkArgument(blockState != null, "blockState");
-        setBlockData(blockState.getBlockData());
-        if (blockState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState be) {
-            org.domi.furnace.api.nbt.NbtCompound tile = be.furnaceSnapshotCopy();
-            EntityStates.write(furnaceHandle(), O, s -> s.setFallingTileData(tile), "FallingBlock#setBlockState");
-        }
-    }
-
     @Override public boolean getDropItem() { return EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::fallingDropItem, true, "FallingBlock#getDropItem"); }
 
     @Override public void setDropItem(boolean drop) { EntityStates.write(furnaceHandle(), O, s -> s.setFallingDropItem(drop), "FallingBlock#setDropItem"); }

@@ -38,7 +38,7 @@ public class ExportItemBlocks {
     /** ItemNameBlockItem 은 1.21.3 에서 없어졌다(그 뒤 판의 씨앗류는 그냥 BlockItem). */
     static {
         try {
-            KIND.put(Class.forName("net.minecraft.world.item.ItemNameBlockItem"), "item_name");
+            KIND.put(Class.forName("net.minecraft.world.item.ItemNameBlockItem", false, ExportItemBlocks.class.getClassLoader()), "item_name");
         } catch (ClassNotFoundException gone) {
             System.out.println("ItemNameBlockItem 없음(1.21.3+)");
         }

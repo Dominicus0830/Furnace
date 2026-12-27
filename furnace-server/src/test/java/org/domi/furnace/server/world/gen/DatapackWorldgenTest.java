@@ -53,7 +53,7 @@ class DatapackWorldgenTest {
         if (pack == null) {
             pack = tmp.resolve("datapacks/land");
             Files.createDirectories(pack);
-            Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
+            Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
         }
         Path p = pack.resolve("data/" + path + ".json");
         Files.createDirectories(p.getParent());
@@ -195,7 +195,7 @@ class DatapackWorldgenTest {
     void biomeFilterRunsWhereItIsWritten() throws Exception {
         // 청크 (0,0)=meadow, (1,0)=plains, (1,1)=desert
         slab("{\"type\":\"checkerboard\",\"scale\":0,\"biomes\":[\"land:meadow\",\"minecraft:plains\",\"minecraft:desert\"]}");
-        String start = "{\"type\":\"fixed_placement\",\"positions\":[[8,5,8]]}", move = "{\"type\":\"random_offset\",\"xz_spread\":16,\"y_spread\":%d}", biome = "{\"type\":\"biome\"}";
+        String start = "{\"type\":\"random_offset\",\"xz_spread\":8,\"y_spread\":0},{\"type\":\"height_range\",\"height\":{\"type\":\"constant\",\"value\":{\"absolute\":5}}}", move = "{\"type\":\"random_offset\",\"xz_spread\":16,\"y_spread\":%d}", biome = "{\"type\":\"biome\"}";
         String block = "{\"feature\":{\"type\":\"replace_single_block\",\"config\":{\"targets\":[{\"target\":{\"predicate_type\":\"always_true\"},\"state\":{\"Name\":\"%s\"}}]}},\"placement\":[%s]}";
         put("land/worldgen/biome/meadow", biome("{}", "[" + String.format(block, "gold_block", start + "," + biome + "," + String.format(move, 0)) + ","
                 + String.format(block, "diamond_block", start + "," + String.format(move, 1) + "," + biome) + "," + String.format(block, "coal_block", start + "," + String.format(move, 2)) + "]"));

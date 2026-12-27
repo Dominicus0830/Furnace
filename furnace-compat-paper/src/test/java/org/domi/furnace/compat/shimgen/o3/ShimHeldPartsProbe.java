@@ -245,8 +245,8 @@ public final class ShimHeldPartsProbe {
         Entity donkey = spawn(EntityType.DONKEY, 0.5, 0.5);
         on(() -> {
             call(donkey, "setBaby", true);
-            var d = (net.minecraft.world.entity.EntityDimensions) call(donkey, "getDefaultDimensions", net.minecraft.world.entity.Pose.STANDING);
-            check(out, "baby donkey height", 0.75F, d.height());
+            var d = (net.minecraft.world.entity.EntityDimensions) call(donkey, "getDimensions", net.minecraft.world.entity.Pose.STANDING);
+            check(out, "baby donkey height", 0.75F, d.height);
             donkey.discard();
             return null;
         });
@@ -296,7 +296,7 @@ public final class ShimHeldPartsProbe {
         Class<?> cart = net.minecraft.world.entity.vehicle.AbstractMinecart.class;
         for (var type : net.minecraft.world.entity.vehicle.AbstractMinecart.Type.values()) {
             on(() -> {
-                var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type, new ItemStack(Items.MINECART), null);
+                var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type);
                 check(out, type + " cart type", type, call(made, "getMinecartType"));
                 if (type == net.minecraft.world.entity.vehicle.AbstractMinecart.Type.SPAWNER) {
                     Object spawner = call(made, "getSpawner");

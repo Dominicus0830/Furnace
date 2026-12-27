@@ -29,7 +29,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private static final int[] TARGET_IDS = {DATA_TARGET_A, DATA_TARGET_B, DATA_TARGET_C};
     private static final int INVULNERABLE_TICKS = 220;
     private static final java.util.function.Predicate<Targetable> LIVING_SELECTOR =
-            t -> !(t instanceof Entity e && e.type().is("minecraft:wither_friends")) && t.canBeSeenAsEnemy();
+            t -> !(t instanceof LivingEntity e && (e.getMobType() == MobType.UNDEAD || e instanceof ArmorStand)) && t.canBeSeenAsEnemy();   // ArmorStand.attackable 은 거짓
     private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forCombat().range(20.0).selector(LIVING_SELECTOR);
 
     private final int[] nextHeadUpdate = new int[2];
@@ -106,7 +106,9 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     public void setCanTravelThroughPortals(boolean v) { canPortal = v; }
 
-    @Override public boolean canUsePortal(boolean allowPassengers) { return canPortal; }
+    @Override public boolean canUsePortal(boolean allowPassengers) { return super.canUsePortal(allowPassengers) && canPortal; }
+
+    public boolean canTravelThroughPortals() { return canPortal; }
 
     public int getInvulnerableTicks() { return (Integer) entityData.get(DATA_ID_INV); }
 
@@ -173,18 +175,15 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private double headX(int i) {
         if (i <= 0) return x();
         float a = (yBodyRot + 180 * (i - 1)) * (float) (Math.PI / 180.0);
-        return x() + org.domi.furnace.server.entity.ai.control.Mth.cos(a) * 1.3 * scale();
+        return x() + org.domi.furnace.server.entity.ai.control.Mth.cos(a) * 1.3;
     }
 
-    private double headY(int i) { return y() + (i <= 0 ? 3.0F : 2.2F) * scale(); }
-
-    /** 바닐라 getScale: 크기 속성(머리 자리가 함께 커진다). */
-    private float scale() { return (float) attributeValue(Attribute.SCALE); }
+    private double headY(int i) { return y() + (i <= 0 ? 3.0 : 2.2); }
 
     private double headZ(int i) {
         if (i <= 0) return z();
         float a = (yBodyRot + 180 * (i - 1)) * (float) (Math.PI / 180.0);
-        return z() + org.domi.furnace.server.entity.ai.control.Mth.sin(a) * 1.3 * scale();
+        return z() + org.domi.furnace.server.entity.ai.control.Mth.sin(a) * 1.3;
     }
 
     @Override
@@ -206,7 +205,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
             }
         }
         setDeltaMovement(mx, my, mz);
-        if (mx * mx + my * my + mz * mz > 0.05) setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (180.0F / (float) Math.PI)) - 90.0F);
+        if (mx * mx + mz * mz > 0.05) setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (180.0F / (float) Math.PI)) - 90.0F);
         super.aiStep();
         turnHeads();
         // 머리 위치 입자는 클라이언트 몫이지만 엔티티 난수는 같은 수만큼 쓴다(가우시안 3 + 조건부)
@@ -249,7 +248,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                     nextHeadUpdate[i - 1] = tickCount + 10 + random.nextInt(10);
                     int diff = level.difficulty();
                     if ((diff == 2 || diff == 3) && idleHeadUpdates[i - 1]++ > 15) {
-                        double tx = x() - 10.0 + random.nextDouble() * 20.0, ty = y() - 5.0 + random.nextDouble() * 10.0, tz = z() - 10.0 + random.nextDouble() * 20.0;
+                        double tx = nextDouble(x() - 10.0, x() + 10.0), ty = nextDouble(y() - 5.0, y() + 5.0), tz = nextDouble(z() - 10.0, z() + 10.0);
                         performRangedAttack(i + 1, tx, ty, tz, true);
                         idleHeadUpdates[i - 1] = 0;
                     }
@@ -280,11 +279,10 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                 destroyBlocksTick--;
                 if (destroyBlocksTick == 0 && level.gameRule("mobGriefing")) {
                     boolean any = false;
-                    int j = (int) Math.floor(bbWidth() / 2.0F + 1.0F), k = (int) Math.floor(bbHeight());
                     int bx = (int) Math.floor(x()), by = (int) Math.floor(y()), bz = (int) Math.floor(z());
-                    for (int px = bx - j; px <= bx + j; px++) {
-                        for (int py = by; py <= by + k; py++) {
-                            for (int pz = bz - j; pz <= bz + j; pz++) {
+                    for (int px = bx - 1; px <= bx + 1; px++) {
+                        for (int pz = bz - 1; pz <= bz + 1; pz++) {
+                            for (int py = by; py <= by + 3; py++) {
                                 Pos pos = new Pos(px, py, pz);
                                 int s = level.getBlockState(pos);
                                 // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막은 칸은 건너뛴다
@@ -322,8 +320,11 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     @Override
     public void performRangedAttack(Targetable target, float power) { performRangedAttack(0, target); }
 
+    /** Mth.nextDouble(random, min, max). */
+    private double nextDouble(double min, double max) { return random.nextDouble() * (max - min) + min; }
+
     private void performRangedAttack(int head, Targetable target) {
-        performRangedAttack(head, target.x(), target.y() + target.bbHeight() * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
+        performRangedAttack(head, target.x(), target.y() + EntityTarget.eyeHeight(target) * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
     }
 
     private void performRangedAttack(int head, double tx, double ty, double tz, boolean dangerous) {
@@ -341,22 +342,22 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if (source.type().equals("drown") || attacker instanceof WitherBoss) return false;
         if (getInvulnerableTicks() > 0 && !source.bypassesInvulnerability()) return false;
         if (isPowered()) {
             Entity direct = directCause();
-            if (direct != null && (direct.type().is("minecraft:arrows") || direct instanceof WitherSkull)) return false;
+            if (direct instanceof AbstractArrow) return false;
         }
-        if (attacker instanceof Entity e && e.type().is("minecraft:wither_friends")) return false;
+        if (attacker instanceof LivingEntity e && e.getMobType() == getMobType()) return false;
         if (destroyBlocksTick <= 0) destroyBlocksTick = 20;
         for (int i = 0; i < idleHeadUpdates.length; i++) idleHeadUpdates[i] += 3;
         return super.hurtByBody(source, amount, attacker);
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         ItemEntity star = spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:nether_star"), 1));
         if (star != null) star.setExtendedLifetime();
     }
@@ -368,8 +369,6 @@ public class WitherBoss extends Monster implements RangedAttackMob {
         else noActionTime = 0;
     }
 
-    @Override public boolean removeWhenFarAway(double distSqr) { return false; }
-
     @Override
     public boolean canBeAffected(MobEffectInstance i) { return i.effect() != MobEffect.WITHER && super.canBeAffected(i); }
 
@@ -380,4 +379,14 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
         @Override public boolean canUse() { return getInvulnerableTicks() > 0; }
     }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
+
+    /** 효과를 받지 않는다. */
+    @Override
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) { return false; }
+
+    @Override public void makeStuckInBlock(double mx, double my, double mz) {}
 }

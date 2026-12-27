@@ -32,7 +32,6 @@ import org.slf4j.LoggerFactory;
  * 리플렉션 문자열로만 닿는 이름은 세지 않는다(실행 때 다리가 경고한다).
  *
  * @param plugin    플러그인 이름
- * @param namespace 이름 체계 판정(매니페스트 {@code paperweight-mappings-namespace})
  * @param symbols   센 심볼 수(서로 다른 것)
  * @param present   shim 에 있는 것
  * @param gradeC    등급 C(만들 수 없는 표면)
@@ -43,44 +42,51 @@ import org.slf4j.LoggerFactory;
  * @param otherVersionClasses 다른 버전용 모듈이나 이 서버에서 안 타는 어댑터로 보이는 클래스 수 — 세지 않았다({@link #otherVersion(String)},
  *                  {@link #unusedAdapters(Set)})
  * @param otherVersionSymbols 다른 버전 이름({@code org.bukkit.craftbukkit.v1_20_R3}, {@code net.minecraft.server.v1_8_R3})을 가리킨 심볼 수 — 세지 않았다
- * @param spigotNamed 매니페스트로 보아 Spigot 이름 jar 인가(속성이 없거나 {@code spigot}) — Paper 와 같은 판정
  * @param spigotMapped Spigot 이름 대응표(H7d)로 바꾼 뒤의 이름으로 셌다(대응표가 있고 Spigot 이름 jar 일 때)
  * @param gaps      없는 심볼의 "종류<TAB>대상"(정렬, 말투와 무관한 고정 이름 — {@link NmsGaps} 가 compat gaps 표로 낸다). 종류는 class·method·field·extends
  */
-public record NmsCompatReport(String plugin, String namespace, int symbols, int present, int gradeC, int unknown,
+public record NmsCompatReport(String plugin, int symbols, int present, int gradeC, int unknown,
                               int obfuscatedLooking, List<String> missing, Set<String> ownClasses,
-                              int otherVersionClasses, int otherVersionSymbols, boolean spigotNamed, boolean spigotMapped, List<String> gaps) {
+                              int otherVersionClasses, int otherVersionSymbols, boolean spigotMapped, List<String> gaps) {
 
     private static final Logger LOG = LoggerFactory.getLogger("Furnace");
 
-    /** 매니페스트에 paperweight-mappings-namespace 가 없어 Spigot 이름으로 가정한 경우의 값(문장으로 보일 때는 번역한다). */
-    public static final String NAMESPACE_ASSUMED = "Spigot(assumed)";
+    /** 이 서버 판의 부 버전·고침 버전과 CraftBukkit 꾸러미 번호(1.20.1 = 20, 1, R1). */
+    private static final int MINOR, PATCH, REVISION;
+
+    static {
+        String[] mc = org.domi.furnace.api.GameVersion.MINECRAFT.split("\\.");
+        MINOR = Integer.parseInt(mc[1]);
+        PATCH = mc.length > 2 ? Integer.parseInt(mc[2]) : 0;
+        String craft = org.domi.furnace.api.GameVersion.CRAFT_PACKAGE_SUFFIX;
+        REVISION = Integer.parseInt(craft.substring(craft.lastIndexOf('R') + 1));
+    }
 
     /**
-     * 클래스 이름에 다른 Minecraft 버전 표지가 있는가(여러 버전을 싣는 라이브러리의 버전 모듈: {@code nms/v1_20_1}, {@code NMS_1_20_R3},
-     * {@code Wrapper1_8_R3}, {@code v1_21_2_3}). 그런 모듈은 서버 버전을 보고 고르므로 1.21.1 에서는 올리지 않는다 — 보고·strict 에서 뺀다.
-     * 1.21.1 표지({@code 1_21_R1}, {@code 1_21_1}, 범위 {@code 1_21_0_1})나 부 버전 없는 {@code 1_21} 은 다른 버전이 아니다.
+     * 클래스 이름에 다른 Minecraft 버전 표지가 있는가(여러 버전을 싣는 라이브러리의 버전 모듈: {@code nms/v1_19_4}, {@code NMS_1_20_R3},
+     * {@code Wrapper1_8_R3}, {@code v1_21_2_3}). 그런 모듈은 서버 버전을 보고 고르므로 1.20.1 에서는 올리지 않는다 — 보고·strict 에서 뺀다.
+     * 이 서버의 표지({@code 1_20_R1}, {@code 1_20_1}, 범위 {@code 1_20_0_1})나 부 버전 없는 {@code 1_20} 은 다른 버전이 아니다.
      */
     static boolean otherVersion(String internalName) {
-        if (YEAR_VERSION_TOKEN.matcher(internalName).find()) return true;   // 연도식 새 버전(26.1 = v26_1) — 1.21.1 보다 새롭다
+        if (YEAR_VERSION_TOKEN.matcher(internalName).find()) return true;   // 연도식 새 버전(26.1 = v26_1)
         java.util.regex.Matcher m = VERSION_TOKEN.matcher(internalName);
         boolean other = false;
         while (m.find()) {
             int minor = Integer.parseInt(m.group(1));
-            if (minor != 21) {
+            if (minor != MINOR) {
                 other = true;
                 continue;
             }
-            if (m.group(2) != null) {                      // _R<n>: 1.21/1.21.1 은 R1
-                if (!m.group(2).equals("1")) other = true;
+            if (m.group(2) != null) {                      // _R<n>: CraftBukkit 꾸러미 번호
+                if (Integer.parseInt(m.group(2)) != REVISION) other = true;
                 else return false;
                 continue;
             }
-            if (m.group(3) == null) return false;           // 1_21 — 부 버전 없음(현재로 친다)
+            if (m.group(3) == null) return false;           // 1_20 — 부 버전 없음(현재로 친다)
             String[] parts = m.group(3).substring(1).split("_");
             int lo = Integer.parseInt(parts[0]);
             int hi = Integer.parseInt(parts[parts.length - 1]);
-            if (lo <= 1 && 1 <= hi) return false;
+            if (lo <= PATCH && PATCH <= hi) return false;
             other = true;
         }
         return other;
@@ -90,15 +96,15 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
     private static final java.util.regex.Pattern PROTOCOL_SEGMENT = java.util.regex.Pattern.compile("v(\\d{3,4})");
 
     /**
-     * jar 의 클래스 이름 전체를 보고 이 서버(Mojang 이름 1.21.1, 프로토콜 {@link org.domi.furnace.api.GameVersion#PROTOCOL})에서 고르지 않을 어댑터
+     * jar 의 클래스 이름 전체를 보고 이 서버(Spigot 이름 1.20.1, 프로토콜 {@link org.domi.furnace.api.GameVersion#PROTOCOL})에서 고르지 않을 어댑터
      * 패키지(끝이 {@code /})를 낸다. 여러 판을 한 jar 에 담는 플러그인의 흔한 관례를 읽는 일반 규칙이다 — 맞지 않는 jar 는 빈 집합(전부 센다).
      * <ul>
      *   <li>같은 부모 아래 프로토콜 번호 패키지가 둘 이상이면({@code v766}·{@code v768}·{@code v774}) 이 서버 프로토콜 이하에서 가장 큰 것만 탄다.</li>
-     *   <li>같은 판 이름에 {@code _mojang} 짝이 있으면({@code v1_21_R1} 과 {@code v1_21_R1_mojang}) 짝이 없는 쪽은 Spigot 이름 어댑터다.</li>
-     *   <li>같은 부모 아래 {@code spigot} 과 {@code paper}(또는 {@code mojang}) 가 함께 있고 둘 다 판 이름 패키지를 가지면 {@code spigot} 의 판 이름
- *       패키지는 Spigot 이름 어댑터다({@code spigot} 바로 아래 클래스와 판 이름이 없는 플랫폼 모듈은 센다).</li>
+     *   <li>같은 판 이름에 {@code _mojang} 짝이 있으면({@code v1_20_R1} 과 {@code v1_20_R1_mojang}) {@code _mojang} 쪽은 Mojang 이름 서버용이다.</li>
+     *   <li>같은 부모 아래 {@code spigot} 과 {@code paper}(또는 {@code mojang}) 가 함께 있고 둘 다 판 이름 패키지를 가지면 {@code paper}·{@code mojang} 의
+     *       판 이름 패키지는 Mojang 이름 어댑터다(바로 아래 클래스와 판 이름이 없는 플랫폼 모듈은 센다).</li>
      * </ul>
-     * Mojang 이름 서버는 Spigot 이름 코드를 고르지 않는다(Paper 1.20.5+ 와 같다).
+     * Paper 1.20.1 은 실행 때 이름이 Spigot 이라 Mojang 이름 서버용(Paper 1.20.5 부터) 코드를 고르지 않는다.
      */
     static Set<String> unusedAdapters(Set<String> own) {
         Map<String, Set<String>> kids = new HashMap<>();
@@ -116,25 +122,26 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
             for (String seg : segs) {
                 java.util.regex.Matcher m = PROTOCOL_SEGMENT.matcher(seg);
                 if (m.matches()) protocols.add(Integer.parseInt(m.group(1)));
-                if (segs.contains(seg + "_mojang")) out.add(parent + seg + "/");
+                if (segs.contains(seg + "_mojang")) out.add(parent + seg + "_mojang/");
             }
             if (protocols.size() >= 2) {
                 int chosen = protocols.stream().filter(v -> v <= protocol).max(Integer::compare).orElse(-1);
                 for (int v : protocols) if (v != chosen) out.add(parent + "v" + v + "/");
             }
-            // 판별 어댑터 묶음만: spigot 과 paper(mojang) 갈래가 둘 다 판 이름 패키지를 가질 때 spigot 의 판 이름 패키지만 뺀다. 플랫폼 모듈 관례
+            // 판별 어댑터 묶음만: spigot 과 paper(mojang) 갈래가 둘 다 판 이름 패키지를 가질 때 paper(mojang) 의 판 이름 패키지만 뺀다. 플랫폼 모듈 관례
             // (platform/spigot·platform/paper — paper 가 spigot 을 함께 쓴다)와 spigot 바로 아래 클래스(고르는 쪽 코드)는 그대로 센다(검토 C1)
             if (segs.contains("spigot") && (segs.contains("paper") || segs.contains("mojang"))) {
-                Set<String> spigot = versionNamed(kids.get(parent + "spigot/"));
-                if (!spigot.isEmpty() && (!versionNamed(kids.get(parent + "paper/")).isEmpty() || !versionNamed(kids.get(parent + "mojang/")).isEmpty())) {
-                    for (String v : spigot) out.add(parent + "spigot/" + v + "/");
+                if (!versionNamed(kids.get(parent + "spigot/")).isEmpty()) {
+                    for (String branch : List.of("paper", "mojang")) {
+                        for (String v : versionNamed(kids.get(parent + branch + "/"))) out.add(parent + branch + "/" + v + "/");
+                    }
                 }
             }
         });
         return out;
     }
 
-    /** 판 이름 패키지 조각({@code v1_21_R1}·{@code v1_20_5}·{@code v766}, {@code _mojang} 꼬리 허용). */
+    /** 판 이름 패키지 조각({@code v1_20_R1}·{@code v1_20_5}·{@code v766}, {@code _mojang} 꼬리 허용). */
     private static final java.util.regex.Pattern VERSION_SEGMENT = java.util.regex.Pattern.compile("v(?:1_\\d{1,2}(?:_R\\d|_\\d{1,2})*|\\d{3,4})(?:_mojang)?");
 
     private static Set<String> versionNamed(Set<String> segs) {
@@ -195,20 +202,13 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
      *
      * @param nmsReference 어느 클래스든 {@code net/minecraft/} 나 {@code net.minecraft.}(리터럴·리플렉션 문자열) 를 담았다
      */
-    public record Read(String namespace, boolean spigotNamed, Set<String> own, List<byte[]> candidates, boolean nmsReference, boolean paperPlugin) {
+    public record Read(Set<String> own, List<byte[]> candidates, boolean nmsReference) {
         /**
-         * 이 jar 에 Spigot → Mojang 이름 대응표가 필요한가: 매니페스트에 {@code paperweight-mappings-namespace: mojang} 이 없고(Paper 와 같은 판정 —
-         * 속성이 없으면 Spigot 이름으로 본다. 단 루트에 paper-plugin.yml 이 있으면 Mojang 이름) NMS 이름을 담은 클래스가 하나라도 있다.
+         * 이 jar 에 Spigot → Mojang 이름 대응표가 필요한가: NMS 이름을 담은 클래스가 하나라도 있다. Paper 1.20.1 은 실행 때 이름이 Spigot 이라
+         * 플러그인 jar 를 고치지 않고 올린다 — 매니페스트의 {@code paperweight-mappings-namespace} 나 paper-plugin.yml 이 무엇이든 Spigot 이름으로 읽는다
+         * (여러 판을 담은 jar 는 새 판을 위해 mojang 이라고 적고도 1.20.1 모듈은 Spigot 이름이다). 표에 없는 이름은 그대로 둔다.
          */
-        public boolean needsSpigotMappings() { return spigotNamed && nmsReference; }
-
-        /**
-         * 클래스·멤버 이름은 건드리지 않아도(루트에 paper-plugin.yml 만 있고 이름 공간이 없는 jar) 문자열 리플렉션 조회에는 대응표가 필요한가.
-         * Paper 는 이런 jar 의 이름 바꾸기는 건너뛰지만(PluginRemapper) 클래스 로더의 ReflectionRemapper(PaperClassloaderBytecodeModifier)는 모든 플러그인 클래스에 걸어
-         * Class#getDeclaredMethod 등이 받은 이름이 난독화 이름이면 Mojang 이름으로 바꿔 찾고 아니면 그대로 둔다(PaperReflection#findMappedMethodName 의 getOrDefault).
-         * 그래서 nightcore 처럼 Mojang 이름과 Spigot 이름을 차례로 시도하는 코드가 켜진다.
-         */
-        public boolean needsReflectMappings() { return paperPlugin && nmsReference; }
+        public boolean needsSpigotMappings() { return nmsReference; }
     }
 
     private static final int SLASHED = 1, DOTTED = 2, CRAFT = 4;
@@ -260,18 +260,8 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
     public static Read read(Path jar) throws IOException {
         Set<String> own = new HashSet<>();
         List<byte[]> candidates = new ArrayList<>();
-        String namespace;
-        boolean spigotNamed;
         boolean nmsReference = false;
-        boolean paperPluginJar;
         try (JarFile jf = new JarFile(jar.toFile(), false, java.util.zip.ZipFile.OPEN_READ, Runtime.version())) {
-            var man = jf.getManifest();
-            String ns = man == null ? null : man.getMainAttributes().getValue("paperweight-mappings-namespace");
-            // Paper PluginRemapper: 속성이 없어도 루트에 paper-plugin.yml 이 있으면 Mojang 이름으로 보고 다시 매기지 않는다
-            boolean paperPlugin = ns == null && jf.getEntry("paper-plugin.yml") != null;
-            paperPluginJar = paperPlugin;
-            spigotNamed = !paperPlugin && (ns == null || ns.equalsIgnoreCase("spigot"));
-            namespace = paperPlugin ? "Mojang" : ns == null ? NAMESPACE_ASSUMED : ns.equalsIgnoreCase("mojang") ? "Mojang" : ns.equalsIgnoreCase("spigot") ? "Spigot" : ns;
             Enumeration<JarEntry> en = jf.entries();
             while (en.hasMoreElements()) {
                 JarEntry e = en.nextElement();
@@ -292,7 +282,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
                 }
             }
         }
-        return new Read(namespace, spigotNamed, own, candidates, nmsReference, paperPluginJar);
+        return new Read(own, candidates, nmsReference);
     }
 
     /** jar 를 훑는다(Spigot 이름 대응표 있으면 먼저 이름을 바꾼 뒤 센다). {@link #read} + {@link #analyze}. */
@@ -315,13 +305,11 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
         Set<String> own = read.own();
         Set<String> unused = unusedAdapters(own);
         List<byte[]> candidates = read.candidates();
-        String namespace = read.namespace();
-        boolean spigotNamed = read.spigotNamed();
         Set<String> seen = new HashSet<>();
         TreeSet<String> missing = new TreeSet<>();
         TreeSet<String> gaps = new TreeSet<>();
         int[] counts = new int[6];   // present, gradeC, unknown, obf, 다른 버전 클래스, 다른 버전 심볼
-        SpigotRemapper sp = spigot != null && spigotNamed ? new SpigotRemapper(spigot, index, own) : null;
+        SpigotRemapper sp = spigot != null ? new SpigotRemapper(spigot, index, own) : null;
         Remapper suffix = sp == null ? new Remapper() {
             @Override
             public String map(String internalName) { return CraftNames.canonicalInternal(internalName); }
@@ -349,8 +337,8 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
             }
         }
         int total = counts[0] + counts[1] + counts[2];
-        return new NmsCompatReport(plugin, namespace, total, counts[0], counts[1], counts[2], counts[3], List.copyOf(missing), Set.copyOf(own),
-                counts[4], counts[5], spigotNamed, sp != null, List.copyOf(gaps));
+        return new NmsCompatReport(plugin, total, counts[0], counts[1], counts[2], counts[3], List.copyOf(missing), Set.copyOf(own),
+                counts[4], counts[5], sp != null, List.copyOf(gaps));
     }
 
     /** 로드 로그. NMS 에 닿지 않는 jar 는 아무것도 남기지 않는다. */
@@ -359,7 +347,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
         String hint = spigotMapped
                 ? " " + CompatLang.t("compat.nms-hint-spigot-mapped") + (obfuscatedLooking > 0
                         ? " " + CompatLang.t("compat.nms-hint-unresolved-obfuscated", obfuscatedLooking) : "")
-                : spigotNamed && missing.stream().anyMatch(n -> n.startsWith("net.minecraft."))
+                : missing.stream().anyMatch(n -> n.startsWith("net.minecraft."))
                 ? " " + CompatLang.t(obfuscatedLooking > 0 ? "compat.nms-hint-spigot-jar-obfuscated" : "compat.nms-hint-spigot-jar", obfuscatedLooking)
                 : obfuscatedLooking > 0
                 ? " " + CompatLang.t("compat.nms-hint-obfuscated", obfuscatedLooking)
@@ -368,8 +356,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
                 ? " " + CompatLang.t("compat.nms-other-version", otherVersionClasses, otherVersionSymbols)
                 : "";
         NmsGaps.referenced(plugin, gaps);
-        LOG.info(CompatLang.t("compat.nms-summary", plugin, symbols, present, gradeC, unknown,
-                NAMESPACE_ASSUMED.equals(namespace) ? CompatLang.t("compat.nms-namespace-assumed") : namespace, hint, other));
+        LOG.info(CompatLang.t("compat.nms-summary", plugin, symbols, present, gradeC, unknown, hint, other));
         if (!missing.isEmpty()) {
             List<String> head = missing.subList(0, Math.min(20, missing.size()));
             LOG.warn(CompatLang.t("compat.nms-unsupported-symbols", plugin, missing.size(), head.size(), head));
@@ -406,7 +393,7 @@ public record NmsCompatReport(String plugin, String namespace, int symbols, int 
             if (skip) return false;
             String e = NmsSymbols.element(owner);
             if (e == null || !NmsSymbols.isNms(e) || own.contains(e)) return false;
-            if (otherVersion(e)) {   // 다른 버전 접미사 이름(v1_21_R1 은 CraftNames 가 이미 풀었다)
+            if (otherVersion(e)) {   // 다른 버전 접미사 이름(v1_20_R1 은 CraftNames 가 이미 풀었다)
                 if (seen.add("V " + e)) counts[5]++;
                 return false;
             }

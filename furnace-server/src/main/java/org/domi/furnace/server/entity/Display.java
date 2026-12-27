@@ -14,7 +14,9 @@ public abstract class Display extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
-    public static final int DATA_START_DELTA = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DATA_INTERPOLATION = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, DATA_TELEPORT = EntityDataIds.Display_DATA_POS_ROT_INTERPOLATION_DURATION_ID, DATA_TRANSLATION = EntityDataIds.Display_DATA_TRANSLATION_ID, DATA_SCALE = EntityDataIds.Display_DATA_SCALE_ID, DATA_LEFT_ROT = EntityDataIds.Display_DATA_LEFT_ROTATION_ID, DATA_RIGHT_ROT = EntityDataIds.Display_DATA_RIGHT_ROTATION_ID,
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+
+    public static final int DATA_START_DELTA = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DATA_INTERPOLATION = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, DATA_TRANSLATION = EntityDataIds.Display_DATA_TRANSLATION_ID, DATA_SCALE = EntityDataIds.Display_DATA_SCALE_ID, DATA_LEFT_ROT = EntityDataIds.Display_DATA_LEFT_ROTATION_ID, DATA_RIGHT_ROT = EntityDataIds.Display_DATA_RIGHT_ROTATION_ID,
             DATA_BILLBOARD = EntityDataIds.Display_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID, DATA_BRIGHTNESS = EntityDataIds.Display_DATA_BRIGHTNESS_OVERRIDE_ID, DATA_VIEW_RANGE = EntityDataIds.Display_DATA_VIEW_RANGE_ID, DATA_SHADOW_RADIUS = EntityDataIds.Display_DATA_SHADOW_RADIUS_ID, DATA_SHADOW_STRENGTH = EntityDataIds.Display_DATA_SHADOW_STRENGTH_ID, DATA_WIDTH = EntityDataIds.Display_DATA_WIDTH_ID, DATA_HEIGHT = EntityDataIds.Display_DATA_HEIGHT_ID, DATA_GLOW = EntityDataIds.Display_DATA_GLOW_COLOR_OVERRIDE_ID;
     private static final String[] BILLBOARDS = {"fixed", "vertical", "horizontal", "center"};
 
@@ -27,7 +29,6 @@ public abstract class Display extends Entity {
     protected void defineSynchedData() {
         entityData.define(DATA_START_DELTA, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_INTERPOLATION, SetEntityData.SERIALIZER_INT, 0);
-        entityData.define(DATA_TELEPORT, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_TRANSLATION, SetEntityData.SERIALIZER_VECTOR3, new float[] {0, 0, 0});
         entityData.define(DATA_SCALE, SetEntityData.SERIALIZER_VECTOR3, new float[] {1, 1, 1});
         entityData.define(DATA_LEFT_ROT, SetEntityData.SERIALIZER_QUATERNION, new float[] {0, 0, 0, 1});
@@ -42,7 +43,10 @@ public abstract class Display extends Entity {
         entityData.define(DATA_GLOW, SetEntityData.SERIALIZER_INT, -1);
     }
 
-    @Override public void tick() {}
+    @Override
+    public void tick() {
+        if (vehicle() != null && vehicle().isRemoved()) stopRiding();
+    }
 
     @Override public boolean broadcastToPlayer(Player p) { return true; }
 
@@ -93,15 +97,11 @@ public abstract class Display extends Entity {
 
     public int displayStartDelta() { return (Integer) entityData.get(DATA_START_DELTA); }
 
-    public void setDisplayStartDelta(int v) { entityData.set(DATA_START_DELTA, v); }
+    public void setDisplayStartDelta(int v) { entityData.set(DATA_START_DELTA, v, true); }
 
     public int displayInterpolationDuration() { return (Integer) entityData.get(DATA_INTERPOLATION); }
 
     public void setDisplayInterpolationDuration(int v) { entityData.set(DATA_INTERPOLATION, v); }
-
-    public int displayTeleportDuration() { return (Integer) entityData.get(DATA_TELEPORT); }
-
-    public void setDisplayTeleportDuration(int v) { entityData.set(DATA_TELEPORT, v); }
 
     public void setTransformation(float[] translation, float[] leftRot, float[] scale, float[] rightRot) {
         entityData.set(DATA_TRANSLATION, translation);
@@ -132,7 +132,6 @@ public abstract class Display extends Entity {
         tag.putCompound("transformation", t);
         tag.putString("billboard", BILLBOARDS[((Number) entityData.get(DATA_BILLBOARD)).intValue() & 3]);
         tag.putInt("interpolation_duration", (Integer) entityData.get(DATA_INTERPOLATION));
-        tag.putInt("teleport_duration", (Integer) entityData.get(DATA_TELEPORT));
         tag.putFloat("view_range", (Float) entityData.get(DATA_VIEW_RANGE));
         tag.putFloat("shadow_radius", (Float) entityData.get(DATA_SHADOW_RADIUS));
         tag.putFloat("shadow_strength", (Float) entityData.get(DATA_SHADOW_STRENGTH));
@@ -159,8 +158,7 @@ public abstract class Display extends Entity {
             for (int i = 0; i < BILLBOARDS.length; i++) if (BILLBOARDS[i].equals(s)) setBillboard(i);
         }
         if (tag.containsNumber("interpolation_duration")) entityData.set(DATA_INTERPOLATION, tag.getIntOr0("interpolation_duration"));
-        if (tag.containsNumber("start_interpolation")) entityData.set(DATA_START_DELTA, tag.getIntOr0("start_interpolation"));
-        if (tag.containsNumber("teleport_duration")) entityData.set(DATA_TELEPORT, Math.max(0, Math.min(59, tag.getIntOr0("teleport_duration"))));
+        if (tag.containsNumber("start_interpolation")) entityData.set(DATA_START_DELTA, tag.getIntOr0("start_interpolation"), true);   // 같은 값이라도 다시 보낸다(보간을 새로 시작)
         if (tag.containsNumber("view_range")) entityData.set(DATA_VIEW_RANGE, tag.getFloat("view_range"));
         if (tag.containsNumber("shadow_radius")) entityData.set(DATA_SHADOW_RADIUS, tag.getFloat("shadow_radius"));
         if (tag.containsNumber("shadow_strength")) entityData.set(DATA_SHADOW_STRENGTH, tag.getFloat("shadow_strength"));
@@ -169,8 +167,12 @@ public abstract class Display extends Entity {
             setSize(tag.containsNumber("width") ? tag.getFloat("width") : (Float) entityData.get(DATA_WIDTH),
                     tag.containsNumber("height") ? tag.getFloat("height") : (Float) entityData.get(DATA_HEIGHT));
         }
-        if (tag.tags().get("brightness") instanceof NbtCompound b) entityData.set(DATA_BRIGHTNESS, b.getIntOr0("block") << 4 | b.getIntOr0("sky") << 20);
-        else entityData.set(DATA_BRIGHTNESS, -1);
+        if (tag.tags().get("brightness") instanceof NbtCompound b) {   // Brightness.CODEC: 두 값 다 있고 0~15 여야 한다, 아니면 지금 것 그대로
+            int block = b.getIntOr0("block"), sky = b.getIntOr0("sky");
+            if (b.containsNumber("block") && b.containsNumber("sky") && block >= 0 && block <= 15 && sky >= 0 && sky <= 15) entityData.set(DATA_BRIGHTNESS, block << 4 | sky << 20);
+        } else {
+            entityData.set(DATA_BRIGHTNESS, -1);
+        }
     }
 
     /** 블록 표시. */
@@ -198,7 +200,8 @@ public abstract class Display extends Entity {
         @Override
         protected void readAdditionalSaveData(NbtCompound tag) {
             super.readAdditionalSaveData(tag);
-            if (tag.tags().get("block_state") instanceof NbtCompound c) setBlockState(org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c));
+            setBlockState(tag.tags().get("block_state") instanceof NbtCompound c ? org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c)
+                    : org.domi.furnace.server.block.B.defaultState("air"));
         }
     }
 
@@ -229,7 +232,12 @@ public abstract class Display extends Entity {
         protected void addAdditionalSaveData(NbtCompound tag) {
             super.addAdditionalSaveData(tag);
             ItemStack s = (ItemStack) entityData.get(DATA_ITEM);
-            if (!s.isEmpty()) tag.putCompound("item", ItemStackNbt.write(s));
+            NbtCompound item = ItemStackNbt.write(s);
+            if (s.isEmpty()) {   // 바닐라 ItemStack.save 는 빈 스택도 쓴다
+                item.putString("id", "minecraft:air");
+                item.putByte("Count", (byte) 0);
+            }
+            tag.putCompound("item", item);
             tag.putString("item_display", MODES[((Number) entityData.get(DATA_ITEM_DISPLAY)).intValue() % MODES.length]);
         }
 
@@ -245,8 +253,7 @@ public abstract class Display extends Entity {
 
     /**
      * 글자 표시. 플래그(DATA_FLAGS): 1 그림자, 2 투과, 4 기본 배경, 8 왼쪽 정렬, 16 오른쪽 정렬(둘 다 아니면 가운데).
-     * NBT text 는 JSON 컴포넌트 문자열. TODO(선택자): 바닐라는 읽을 때 ComponentUtils.updateForEntity 로 선택자·점수를 풀지만
-     * 엔티티가 서버 코어에 닿는 길이 없어 풀지 않고 그대로 둔다.
+     * NBT text 는 JSON 컴포넌트 문자열. 읽을 때 ComponentUtils.updateForEntity(이 엔티티 소스, 권한 2)로 선택자·점수·NBT 를 값으로 푼다.
      */
     public static class TextDisplay extends Display {
         public static final int DATA_TEXT = EntityDataIds.Display_TextDisplay_DATA_TEXT_ID, DATA_LINE_WIDTH = EntityDataIds.Display_TextDisplay_DATA_LINE_WIDTH_ID, DATA_BACKGROUND = EntityDataIds.Display_TextDisplay_DATA_BACKGROUND_COLOR_ID, DATA_TEXT_OPACITY = EntityDataIds.Display_TextDisplay_DATA_TEXT_OPACITY_ID, DATA_FLAGS = EntityDataIds.Display_TextDisplay_DATA_STYLE_FLAGS_ID;
@@ -332,7 +339,8 @@ public abstract class Display extends Entity {
                     failed = true;
                     LOG.warn("Failed to parse display entity text {}", json);
                 }
-                if (!failed) setText(parsed != null ? parsed : org.domi.furnace.api.text.Text.empty());
+                if (parsed != null && org.domi.furnace.server.command.ComponentUtils.isDynamic(parsed)) level.resolveEntityText(this, parsed, this::setText);
+                else if (!failed) setText(parsed != null ? parsed : org.domi.furnace.api.text.Text.empty());
             }
         }
     }

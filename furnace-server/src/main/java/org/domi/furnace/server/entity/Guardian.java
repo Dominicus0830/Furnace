@@ -180,7 +180,7 @@ public class Guardian extends Monster {
                 double cos = Math.cos(guardian.yRot() * (float) (Math.PI / 180.0));
                 double sin = Math.sin(guardian.yRot() * (float) (Math.PI / 180.0));
                 double b = Math.sin((guardian.tickCount + guardian.id()) * 0.75) * 0.05;
-                guardian.setDeltaMovement(guardian.vx() + a * cos, guardian.vy() + b * (sin + cos) * 0.25 + s * ny * 0.1, guardian.vz() + a * sin);
+                guardian.setDeltaMovement(guardian.vx() + a * cos, guardian.vy() + (b * (sin + cos) * 0.25 + s * ny * 0.1), guardian.vz() + a * sin);
                 var look = guardian.getLookControl();
                 double lx = guardian.x() + nx * 2.0, ly = guardian.eyeY() + ny / len, lz = guardian.z() + nz * 2.0;
                 double cx = look.getWantedX(), cy = look.getWantedY(), cz = look.getWantedZ();
@@ -261,7 +261,7 @@ public class Guardian extends Monster {
                     if (guardian.level().difficulty() == 3) dmg += 2.0F;
                     if (elder) dmg += 2.0F;
                     t.hurtByMob(new Damage("indirect_magic", false, false, false), dmg, guardian);
-                    guardian.doHurtTarget(t);
+                    t.hurtByMob(guardian.mobAttack(), (float) guardian.attributeValue(Attribute.ATTACK_DAMAGE), guardian);
                     guardian.setTarget(null);
                 }
             }
@@ -274,4 +274,12 @@ public class Guardian extends Monster {
     /** getMovementEmission = EVENTS: 게임 이벤트만 내고 걸음·헤엄 소리는 이동으로 내지 않는다. */
     @Override
     protected MovementEmission getMovementEmission() { return MovementEmission.EVENTS; }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

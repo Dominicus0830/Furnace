@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ProtocolLib 다리 2b-3(T-180): 클라이언트가 보낸 패킷(serverbound) ↔ shim. 타입 레코드 12종과 범용 종류가 같은 값으로 돌아오고(왕복),
+ * ProtocolLib 다리 2b-3(T-180): 클라이언트가 보낸 패킷(serverbound) ↔ shim. 타입 레코드 13종과 범용 종류가 같은 값으로 돌아오고(왕복),
  * shim 값은 바닐라 모양이다(패킷 라이브러리가 필드로 읽는다). 바꿀 수 없는 종류는 까닭을 밝힌다.
  */
 class ServerboundBridgeTest {
@@ -48,7 +48,7 @@ class ServerboundBridgeTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("sb.jar"), "name: Sb\nversion: '1'\nmain: sb.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("sb.jar"), "name: Sb\nversion: '1'\nmain: sb.P\napi-version: '1.20'\n",
                 Map.of("sb.P", "package sb; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -59,7 +59,7 @@ class ServerboundBridgeTest {
         return b;
     }
 
-    /** 표본: 타입 레코드 12종(이동은 넷 모두, 상호작용은 셋 모두). */
+    /** 표본: 타입 레코드 13종(이동은 넷 모두, 상호작용은 셋 모두). */
     static List<ServerboundPacket> typedSamples() {
         return List.of(
                 new ServerboundChatCommandPacket("give @p diamond 3"),
@@ -68,6 +68,7 @@ class ServerboundBridgeTest {
                 new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN),
                 new ServerboundClientInformationPacket("ko_kr", 12, ServerboundClientInformationPacket.ChatVisibility.SYSTEM, false, 0x7F,
                         ServerboundClientInformationPacket.MainArm.LEFT, true, false),
+                new org.domi.furnace.api.packet.serverbound.ServerboundCustomPayloadPacket("test:in", new byte[] {1, 0, -1}),
                 ServerboundInteractPacket.attack(17, true),
                 ServerboundInteractPacket.interact(18, Hand.OFF_HAND, false),
                 new ServerboundInteractPacket(19, ServerboundInteractPacket.Action.INTERACT_AT, Hand.MAIN_HAND, 0.25f, 1.375f, -0.3f, true),
@@ -83,7 +84,7 @@ class ServerboundBridgeTest {
                 // 칸 안 위치는 float 로 오간다 — 0.1f 같은 값도 바닐라처럼 double 로 더하고 float 로 빼면 같다
                 new ServerboundUseItemOnPacket(Hand.MAIN_HAND, new BlockPos(1000, 64, -2000), BlockFace.UP, 0.1f, 1.0f, 0.9999f, false, 12),
                 new ServerboundUseItemOnPacket(Hand.OFF_HAND, new BlockPos(-29_999_999, -64, 29_999_999), BlockFace.NORTH, 0.5f, 0.3f, 0f, true, 13),
-                new ServerboundUseItemPacket(Hand.OFF_HAND, 14, 45.5f, -30f));
+                new ServerboundUseItemPacket(Hand.OFF_HAND, 14));
     }
 
     @Test
@@ -112,9 +113,9 @@ class ServerboundBridgeTest {
                     new ServerboundChatPacket("x", Instant.EPOCH, 1L, signature(), 2, 0b101));
             assertEquals(256, chat.signature().bytes().length);
             assertEquals(java.util.BitSet.valueOf(new long[] {0b101}), chat.lastSeenMessages().acknowledged());
-            var info = (net.minecraft.network.protocol.common.ServerboundClientInformationPacket) ServerboundBridge.fromFurnace(typedSamples().get(4));
-            assertEquals(net.minecraft.world.entity.HumanoidArm.LEFT, info.information().mainHand());
-            assertEquals(net.minecraft.world.entity.player.ChatVisiblity.SYSTEM, info.information().chatVisibility());
+            var info = (net.minecraft.network.protocol.game.ServerboundClientInformationPacket) ServerboundBridge.fromFurnace(typedSamples().get(4));
+            assertEquals(net.minecraft.world.entity.HumanoidArm.LEFT, info.mainHand());
+            assertEquals(net.minecraft.world.entity.player.ChatVisiblity.SYSTEM, info.chatVisibility());
         }
     }
 
@@ -140,7 +141,7 @@ class ServerboundBridgeTest {
             var rsa = java.security.KeyPairGenerator.getInstance("RSA");
             rsa.initialize(1024);
             List<net.minecraft.network.protocol.Packet<?>> shims = List.of(
-                    new net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket("me 서명", Instant.ofEpochMilli(1_700_000_000_000L), 42L,
+                    new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("me 서명", Instant.ofEpochMilli(1_700_000_000_000L), 42L,
                             new net.minecraft.commands.arguments.ArgumentSignatures(List.of(
                                     new net.minecraft.commands.arguments.ArgumentSignatures.Entry("action", new net.minecraft.network.chat.MessageSignature(sig)))),
                             new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet())),
@@ -151,7 +152,7 @@ class ServerboundBridgeTest {
                     new net.minecraft.network.protocol.game.ServerboundPlayerInputPacket(0.98f, -0.5f, true, false),
                     new net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket(
                             net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket.Action.OPENED_TAB,
-                            net.minecraft.resources.ResourceLocation.parse("minecraft:story/root")),
+                            new net.minecraft.resources.ResourceLocation("minecraft:story/root")),
                     new net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket(
                             net.minecraft.network.protocol.game.ServerboundSeenAdvancementsPacket.Action.CLOSED_SCREEN, null),
                     new net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket(new net.minecraft.core.BlockPos(1, 2, 3),
@@ -164,11 +165,11 @@ class ServerboundBridgeTest {
                     new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(0, 5, 36, 1, net.minecraft.world.inventory.ClickType.PICKUP, item,
                             new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(Map.of(36, item, 7, net.minecraft.world.item.ItemStack.EMPTY))),
                     new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(5, "/give @p "),
-                    new net.minecraft.network.protocol.common.ServerboundKeepAlivePacket(987654321L),
+                    new net.minecraft.network.protocol.game.ServerboundKeepAlivePacket(987654321L),
                     new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(4),
                     new net.minecraft.network.protocol.game.ServerboundPickItemPacket(7),
-                    new net.minecraft.network.protocol.common.ServerboundResourcePackPacket(java.util.UUID.randomUUID(),
-                            net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action.DECLINED));
+                    new net.minecraft.network.protocol.game.ServerboundResourcePackPacket(
+                            net.minecraft.network.protocol.game.ServerboundResourcePackPacket.Action.DECLINED));
             Map<String, String> failures = new TreeMap<>();
             Set<String> checked = new TreeSet<>();
             for (var shim : shims) {
@@ -180,7 +181,7 @@ class ServerboundBridgeTest {
                     else checked.add(f.type().name());
                     // 서버 코덱이 쓸 수 있는 값인가(쓸 수 없으면 여기서 던진다)
                     // (번호가 맞아야 하는 확인 패킷은 서버 상태를 건드리므로 넣지 않는다)
-                    if (!(shim instanceof net.minecraft.network.protocol.common.ServerboundKeepAlivePacket
+                    if (!(shim instanceof net.minecraft.network.protocol.game.ServerboundKeepAlivePacket
                             || shim instanceof net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
                             || shim instanceof net.minecraft.network.protocol.game.ServerboundContainerClickPacket)) {
                         Furnace.server().packets().receiveSilently(tp.player(), f);
@@ -207,8 +208,7 @@ class ServerboundBridgeTest {
                 String r = ServerboundBridge.refusal(t);
                 if (r != null) why.put(t.name().substring("minecraft:".length()), r);
             }
-            assertEquals(Set.of("custom_payload"), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
-            assertTrue(ServerboundBridge.refusal(PacketTypes.Serverbound.CUSTOM_PAYLOAD).contains("registerIncomingPluginChannel"));
+            assertEquals(Set.of(), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
             // play 연결 밖·clientbound shim 은 받을 수 없다고 밝힌다
             var e = assertThrows(UnsupportedNmsCall.class, () -> ServerboundBridge.toFurnace(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 2, 3f)));
             assertTrue(e.getMessage().contains("PacketService.receive"), e.getMessage());

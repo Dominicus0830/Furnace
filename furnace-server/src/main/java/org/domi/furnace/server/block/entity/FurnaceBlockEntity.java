@@ -42,6 +42,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     /** 불러오기(load)로 배율이 바뀐 화로 — 다음 굽기까지 진행 > 총 시간도 완료로 본다(배율을 1.0 으로 되돌린 화로가 멈추지 않게). 저장하지 않는다. */
     private boolean multiplierChanged;
     private final String recipeType;
+    private ResourceId lastRecipe;   // 바닐라 quickCheck(저장하지 않는다)
     private final String blockName;
     private final String titleKey;
 
@@ -77,14 +78,13 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     @Override
     public void load(NbtCompound tag) {
         super.load(tag);
-        litTime = tag.getIntOr0("BurnTime");
-        cookingProgress = tag.getIntOr0("CookTime");
-        cookingTotalTime = tag.getIntOr0("CookTimeTotal");
+        litTime = tag.getShort("BurnTime");
+        cookingProgress = tag.getShort("CookTime");
+        cookingTotalTime = tag.getShort("CookTimeTotal");
         double loaded = tag.contains("Paper.CookSpeedMultiplier") ? tag.getDouble("Paper.CookSpeedMultiplier") : 1.0;
         if (loaded != cookSpeedMultiplier) multiplierChanged = true;
         cookSpeedMultiplier = loaded;
         litDuration = burnDuration(items[1]);
-        recipesUsed.clear();
         if (tag.contains("RecipesUsed")) {
             NbtCompound used = tag.getCompound("RecipesUsed");
             for (String k : used.tags().keySet()) recipesUsed.put(ResourceId.parse(k), used.getIntOr0(k));
@@ -111,7 +111,12 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
 
     private RecipeManager recipes(BlockLevel level) { return level.recipes() instanceof RecipeManager rm ? rm : null; }
 
-    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack input) { return rm == null ? null : rm.findCooking(recipeType, input); }
+    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack input) {
+        if (rm == null) return null;
+        var e = rm.findCooking(recipeType, input, lastRecipe);
+        if (e != null) lastRecipe = e.id();
+        return e;
+    }
 
     private static boolean canBurn(RecipeManager.CookingEntry recipe, ItemStack[] items, int maxStack, RecipeManager rm) {
         if (items[0].isEmpty() || recipe == null) return false;
@@ -119,7 +124,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = items[2];
         if (out.isEmpty()) return true;
-        if (!Stacks.isSameItemSameComponents(out, result)) return false;
+        if (out.itemId() != result.itemId()) return false;   // 1.20.1 canBurn 은 태그를 보지 않는다(isSameItem)
         return out.count() < maxStack && out.count() < Stacks.maxStack(out) ? true : out.count() < Stacks.maxStack(result);
     }
 
@@ -132,7 +137,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (made.isEmpty()) {
             // 아무것도 나오지 않는다
         } else if (out.isEmpty()) items[2] = made;
-        else if (Stacks.isSameItemSameComponents(out, made)) items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 grow(1)
+        else if (Stacks.isSameItemSameTags(out, made)) items[2] = out.withCount(out.count() + made.count());   // CraftBukkit: 늘 태그까지 같아야 합친다(바닐라는 종류만 본다)
         else return false;
         if ("minecraft:wet_sponge".equals(ItemTools.itemName(input)) && !items[1].isEmpty() && "minecraft:bucket".equals(ItemTools.itemName(items[1]))) {
             Integer water = ItemContext.id("minecraft:item", "minecraft:water_bucket");
@@ -158,7 +163,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         boolean hasInput = !input.isEmpty(), hasFuel = !fuel.isEmpty();
         if (isLit() || hasFuel && hasInput) {
             var recipe = hasInput ? find(rm, input) : null;
-            int maxStack = 99;
+            int maxStack = 64;
             boolean burnable = rm != null && canBurn(recipe, items, maxStack, rm);
             if (!isLit() && burnable) {
                 // 플러그인 FurnaceBurnEvent: 취소면 불을 켜지 않는다(연료도 그대로)
@@ -208,7 +213,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     /** 바닐라 setItem 부수 효과: 재료 칸이 다른 아이템으로 바뀌면 굽는 시간을 새로 정하고 진행을 0 으로. */
     @Override
     public void onItemSet(int index, ItemStack old, ItemStack now, BlockLevel level) {
-        boolean same = !now.isEmpty() && Stacks.isSameItemSameComponents(old, now);
+        boolean same = !now.isEmpty() && Stacks.isSameItemSameTags(old, now);
         if (index == 0 && !same) {
             cookingTotalTime = cookTime(recipes(level));
             cookingProgress = 0;

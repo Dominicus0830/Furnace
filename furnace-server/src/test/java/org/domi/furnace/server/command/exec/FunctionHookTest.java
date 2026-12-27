@@ -40,19 +40,18 @@ class FunctionHookTest {
         core = TestServers.core(tmp, sched);
         plugin.setEnabled(true);
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         fn("outer", "scoreboard players add #a o 1", "function t:inner", "scoreboard players add #a o 10");
         fn("inner", "scoreboard players add #i o 1");
         fn("ticker", "scoreboard players add #tick o 1");
         fn("loader", "scoreboard players add #load o 1");
-        fn("macro", "$scoreboard players add #m o $(v)");
-        Path tags = tmp.resolve("datapacks/mine/data/minecraft/tags/function");
+        Path tags = tmp.resolve("datapacks/mine/data/minecraft/tags/functions");
         Files.createDirectories(tags);
         Files.writeString(tags.resolve("tick.json"), "{\"values\":[\"t:ticker\"]}");
         Files.writeString(tags.resolve("load.json"), "{\"values\":[\"t:loader\"]}");
@@ -111,13 +110,12 @@ class FunctionHookTest {
     }
 
     @Test
-    void cancelledCallReportsFailureToStoreAndIfFunction() {
+    void cancelledCallReportsZeroToStore() {
         on(FunctionExecuteEvent.class, e -> { if (e.function().equals("t:inner")) e.setCancelled(true); });
         run("scoreboard players set #s o 5");
-        run("execute store success score #s o run function t:inner");
-        assertEquals(0, score("#s"), "취소된 호출은 실패 콜백을 받는다");
-        run("execute if function t:inner run scoreboard players set #if o 1");
-        assertNull(score("#if"));
+        run("execute store result score #s o run function t:inner");
+        assertEquals(0, score("#s"), "취소된 호출은 아무 줄도 돌지 않아 결과 0");
+        assertNull(score("#i"));
     }
 
     @Test
@@ -152,13 +150,6 @@ class FunctionHookTest {
         assertEquals(List.of("1:scoreboard players add #a o 1", "1:function t:inner", "2:scoreboard players add #i o 1", "1:scoreboard players add #a o 10"), log);
         assertEquals(1, score("#a"), "취소한 줄(+10)만 빠진다");
         assertEquals(1, score("#i"));
-    }
-
-    @Test
-    void macroLinesAreReportedWithValuesFilledIn() {
-        on(FunctionCommandEvent.class, e -> log.add(e.command()));
-        run("function t:macro {v:5}");
-        assertEquals(List.of("scoreboard players add #m o 5"), log);
     }
 
     @Test

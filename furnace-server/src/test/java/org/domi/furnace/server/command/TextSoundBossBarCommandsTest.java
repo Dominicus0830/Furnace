@@ -18,10 +18,10 @@ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.play.BossEvent;
 import org.domi.furnace.server.net.protocol.play.StopSound;
-import org.domi.furnace.server.net.protocol.play.Transfer;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.sound.SoundSource;
@@ -101,16 +101,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(2, Types.readVarInt(b));
         assertEquals("minecraft:a.b", Types.readString(b, 32767));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x6A, StopSound.ID);
-    }
-
-    @Test
-    void transferPacketBytes() {
-        ByteBuf b = Unpooled.wrappedBuffer(bytes(new Transfer("example.org", 25566)));
-        assertEquals("example.org", Types.readString(b, 32767));
-        assertEquals(25566, Types.readVarInt(b));
-        assertEquals(0, b.readableBytes());
-        assertEquals(0x73, Transfer.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_STOP_SOUND, StopSound.ID);
     }
 
     @Test
@@ -129,12 +120,6 @@ class TextSoundBossBarCommandsTest {
     }
 
     // ------------------------------------------------------------------ 메시지 키 분기
-
-    @Test
-    void transferNeedsPlayerWhenNoTargetGiven() {
-        assertEquals(List.of("A player is required to run this command here"), run("transfer example.org"));
-        assertEquals(List.of("No player was found"), run("transfer example.org 25565 @a"));
-    }
 
     @Test
     void stopsoundWithoutTargetsSaysNotFound() {
@@ -190,7 +175,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(0, tag.getByte("Visible"));
         assertEquals(1, tag.getByte("DarkenScreen"));
         assertEquals(0, tag.getByte("PlayBossMusic"));
-        assertEquals("{\"text\":\"Boss\",\"color\":\"gold\"}", tag.getString("Name"));
+        assertEquals("{\"color\":\"gold\",\"text\":\"Boss\"}", tag.getString("Name"));
         assertArrayEquals(CustomBossEvents.uuidToInts(u), (int[]) tag.getList("Players").get(0));
 
         CustomBossEvents b = new CustomBossEvents(x -> null);

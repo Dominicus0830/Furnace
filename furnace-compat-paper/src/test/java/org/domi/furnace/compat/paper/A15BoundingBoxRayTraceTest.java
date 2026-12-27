@@ -212,7 +212,7 @@ class A15BoundingBoxRayTraceTest {
         assertNull(owner(() -> world.rayTraceEntities(off, east, 20, 0.0)));
         assertSameEntity(zombie, owner(() -> world.rayTraceEntities(off, east, 20, 0.6)).getHitEntity());
         // Position 판
-        assertSameEntity(zombie, owner(() -> world.rayTraceEntities((io.papermc.paper.math.Position) start, east, 20, 0.0, null)).getHitEntity());
+        assertSameEntity(zombie, owner(() -> world.rayTraceEntities(start, east, 20, 0.0, null)).getHitEntity());
         owner(() -> { zombie.remove(); pig.remove(); return null; });
     }
 
@@ -262,12 +262,12 @@ class A15BoundingBoxRayTraceTest {
     @Test
     void ignorePassableSkipsBlocksWithoutCollision() {
         clearBlocks();
-        setBlock(2, 0, 0, Material.SHORT_GRASS);
+        setBlock(2, 0, 0, Material.GRASS);
         setBlock(5, 0, 0, Material.STONE);
         Location start = at(0, 0.3, 0);
         Vector east = new Vector(1, 0, 0);
         RayTraceResult outline = owner(() -> world.rayTraceBlocks(start, east, 20, FluidCollisionMode.NEVER, false));
-        assertEquals(Material.SHORT_GRASS, typeOf(outline.getHitBlock()), "윤곽 모양은 풀도 맞는다");
+        assertEquals(Material.GRASS, typeOf(outline.getHitBlock()), "윤곽 모양은 풀도 맞는다");
         RayTraceResult collider = owner(() -> world.rayTraceBlocks(start, east, 20, FluidCollisionMode.NEVER, true));
         assertEquals(Material.STONE, typeOf(collider.getHitBlock()), "ignorePassableBlocks 면 충돌 모양이라 풀을 지나간다");
         clearBlocks();
@@ -297,13 +297,8 @@ class A15BoundingBoxRayTraceTest {
         setBlock(3, 0, 0, Material.STONE);
         setBlock(6, 0, 0, Material.DIRT);
         Location start = at(0, 0.5, 0);
-        List<Material> asked = new ArrayList<>();
-        RayTraceResult hit = owner(() -> world.rayTraceBlocks((io.papermc.paper.math.Position) start, new Vector(1, 0, 0), 20, FluidCollisionMode.NEVER, false, b -> {
-            asked.add(b.getType());
-            return b.getType() != Material.STONE;
-        }));
-        assertEquals(Material.DIRT, typeOf(hit.getHitBlock()));
-        assertEquals(List.of(Material.STONE, Material.DIRT), asked, "공기 칸은 묻지 않는다(Paper 도 isAir 면 건너뛴다)");
+        RayTraceResult hit = owner(() -> world.rayTraceBlocks(start, new Vector(1, 0, 0), 20, FluidCollisionMode.NEVER, false));
+        assertEquals(Material.STONE, typeOf(hit.getHitBlock()));
         clearBlocks();
     }
 

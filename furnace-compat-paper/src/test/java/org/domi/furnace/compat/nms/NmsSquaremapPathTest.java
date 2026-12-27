@@ -27,13 +27,12 @@ import net.minecraft.world.level.block.StainedGlassBlock;
 import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.bukkit.Bukkit;
@@ -75,11 +74,11 @@ class NmsSquaremapPathTest {
     void stop() { server.close(); }
 
     private static <T> ResourceKey<T> key(ResourceKey<? extends net.minecraft.core.Registry<T>> registry, String name) {
-        return ResourceKey.create(registry, ResourceLocation.parse(name));
+        return ResourceKey.create(registry, new ResourceLocation(name));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static ResourceKey<LevelStem> stemKey(String name) { return (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(name)); }
+    private static ResourceKey<LevelStem> stemKey(String name) { return (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, new ResourceLocation(name)); }
 
     @Test
     void storageFoldersFollowTheVanillaLayout() {
@@ -107,7 +106,7 @@ class NmsSquaremapPathTest {
         assertEquals(8, net.minecraft.util.Mth.log2(384));
     }
 
-    private Biome biome(String name) { return NmsBiomes.registry().get(ResourceLocation.parse(name)); }
+    private Biome biome(String name) { return NmsBiomes.registry().get(new ResourceLocation(name)); }
 
     @Test
     void biomeClimateAndColorsComeFromServerData() {
@@ -167,9 +166,9 @@ class NmsSquaremapPathTest {
 
     @Test
     void chunkKinds() {
-        assertSame(ChunkStatus.FULL, BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.parse("minecraft:full")));
-        assertEquals(ResourceLocation.parse("minecraft:spawn"), BuiltInRegistries.CHUNK_STATUS.getKey(ChunkStatus.SPAWN));
-        assertSame(ChunkStatus.EMPTY, BuiltInRegistries.CHUNK_STATUS.get(ResourceLocation.parse("minecraft:nope")), "모르는 이름은 기본값 empty");
+        assertSame(ChunkStatus.FULL, BuiltInRegistries.CHUNK_STATUS.get(new ResourceLocation("minecraft:full")));
+        assertEquals(new ResourceLocation("minecraft:spawn"), BuiltInRegistries.CHUNK_STATUS.getKey(ChunkStatus.SPAWN));
+        assertSame(ChunkStatus.EMPTY, BuiltInRegistries.CHUNK_STATUS.get(new ResourceLocation("minecraft:nope")), "모르는 이름은 기본값 empty");
         var pos = player.blockPosition();
         var chunk = level.getChunkAt(pos);
         assertNull(chunk.getBelowZeroRetrogen());
@@ -181,7 +180,7 @@ class NmsSquaremapPathTest {
         assertFalse(asObject instanceof ImposterProtoChunk);
         var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(chunk.getPos().toLong());
         assertNotNull(holder);
-        ChunkAccess latest = holder.getLatestChunk();
+        ChunkAccess latest = holder.getLastAvailable();
         assertSame(chunk.getPos().x, latest.getPos().x);
         var retro = BelowZeroRetrogen.furnaceCreate(ChunkStatus.SPAWN, Optional.of(java.util.BitSet.valueOf(new long[] {1L})));   // 바닐라: 칸 표가 비어 있지 않아야 구멍이 있다
         assertSame(ChunkStatus.SPAWN, retro.targetStatus());
@@ -198,9 +197,9 @@ class NmsSquaremapPathTest {
         assertEquals(5.9999968E7, border.getSize());
         var spawn = level.getWorld().getSpawnLocation();
         assertEquals(new BlockPos(spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()), level.getSharedSpawnPos());
-        assertNull(level.getMapData(new MapId(4242)));
+        assertNull(level.getMapData("map_4242"));
         org.domi.furnace.server.map.MapStore.put(4242, org.domi.furnace.server.map.MapData.createFresh(300.0, -500.0, (byte) 2, false, false, "minecraft:the_nether"));
-        var data = level.getMapData(new MapId(4242));
+        var data = level.getMapData("map_4242");
         assertNotNull(data);
         assertEquals(192, data.centerX, "바닐라 createFresh: x=300·배율 2 → 192");
         assertEquals(-320, data.centerZ, "z=-500 → -320");
@@ -215,16 +214,16 @@ class NmsSquaremapPathTest {
 
     @Test
     void setMapDataSharesTheColorArrayWithTheServerMap() {
-        int first = level.getFreeMapId().id();
-        assertEquals(first + 1, level.getFreeMapId().id(), "번호는 하나씩 올라간다");
-        var id = new MapId(first + 1000);   // 시험 서버의 다른 지도와 겹치지 않는 번호
+        int first = level.getFreeMapId();
+        assertEquals(first + 1, level.getFreeMapId(), "번호는 하나씩 올라간다");
+        var id = "map_" + (first + 1000);   // 시험 서버의 다른 지도와 겹치지 않는 번호
         var fresh = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(300.0, -500.0, (byte) 2, true, false, Level.NETHER);
         assertEquals(192, fresh.centerX, "바닐라 createFresh 와 같은 격자");
         assertEquals(-320, fresh.centerZ);
         assertEquals(16384, fresh.colors.length);
         fresh.colors[5 + 7 * 128] = 42;
         level.setMapData(id, fresh);
-        var stored = org.domi.furnace.server.map.MapStore.get(id.id());
+        var stored = org.domi.furnace.server.map.MapStore.get(first + 1000);
         assertNotNull(stored);
         assertSame(fresh.colors, stored.colors(), "색 배열은 복사하지 않고 서버 지도의 배열이 된다");
         assertEquals(42, stored.color(5, 7));
@@ -247,30 +246,19 @@ class NmsSquaremapPathTest {
         var replacement = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(0, 0, (byte) 0, false, false, Level.OVERWORLD);
         level.setMapData(id, replacement);   // 같은 번호에 새 지도를 두면 새 객체가 돌아온다
         assertSame(replacement, level.getMapData(id));
-        assertNotSame(fresh.colors, org.domi.furnace.server.map.MapStore.get(id.id()).colors());
+        assertNotSame(fresh.colors, org.domi.furnace.server.map.MapStore.get(first + 1000).colors());
         assertThrows(IllegalArgumentException.class, () -> {
             var bad = net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(0, 0, (byte) 0, false, false, Level.OVERWORLD);
             bad.colors = new byte[10];
-            level.setMapData(new MapId(first + 2000), bad);
+            level.setMapData("map_" + (first + 2000), bad);
         });
-    }
-
-    @Test
-    void componentCodecRoundTripsThroughNbt() {
-        var text = net.minecraft.network.chat.Component.literal("hello").withStyle(net.minecraft.ChatFormatting.BOLD);
-        var encoded = net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, text).getOrThrow();
-        var back = net.minecraft.network.chat.ComponentSerialization.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, encoded).getOrThrow();
-        assertEquals("hello", back.getString());
-        assertTrue(back.getStyle().isBold());
-        com.mojang.brigadier.Message message = () -> "bad input";
-        assertEquals("bad input", net.minecraft.network.chat.ComponentUtils.fromMessage(message).getString());
     }
 
     @Test
     void dimensionArgumentReadsAResourceName() throws Exception {
         assertSame(net.minecraft.commands.arguments.DimensionArgument.dimension(), net.minecraft.commands.arguments.DimensionArgument.dimension());
         var reader = new com.mojang.brigadier.StringReader("the_nether rest");
-        assertEquals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("the_nether"), net.minecraft.commands.arguments.DimensionArgument.dimension().parse(reader));
+        assertEquals(new net.minecraft.resources.ResourceLocation("the_nether"), net.minecraft.commands.arguments.DimensionArgument.dimension().parse(reader));
         assertEquals(10, reader.getCursor());
     }
 

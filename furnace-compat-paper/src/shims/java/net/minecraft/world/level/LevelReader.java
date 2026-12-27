@@ -2,7 +2,7 @@ package net.minecraft.world.level;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** 월드 읽기(Mojang 이름, N2a). 바닐라 기본 메서드 중 청크·높이·바이옴(T-211 3단계)·기능 플래그 쪽만. */

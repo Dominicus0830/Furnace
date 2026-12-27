@@ -7,7 +7,6 @@ import java.util.Iterator;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
-import org.bukkit.ServerTickManager;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarFlag;
 import org.bukkit.boss.BarStyle;
@@ -15,41 +14,8 @@ import org.bukkit.boss.KeyedBossBar;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.Test;
 
-/** Paper Server.getServerTickManager·getTickTimes·getAverageTickTime 와 이름 붙은(저장되는) 보스바 API. */
+/** Paper Server.getTickTimes·getAverageTickTime 와 이름 붙은(저장되는) 보스바 API. 1.20.1 에는 /tick 명령과 ServerTickManager 가 없다. */
 class BukkitServerTickBossBarTest {
-
-    @Test
-    void tickManagerFollowsTickCommandState() throws Exception {
-        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
-            Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
-            ServerTickManager tm = Bukkit.getServerTickManager();
-            assertEquals(20.0F, tm.getTickRate());
-            assertTrue(tm.isRunningNormally());
-            assertFalse(tm.isFrozen());
-            assertFalse(tm.isSprinting());
-            assertFalse(tm.isStepping());
-            assertThrows(IllegalArgumentException.class, () -> tm.setTickRate(0.5F));
-            tm.setTickRate(40.0F);
-            assertEquals(40.0F, tm.getTickRate());
-            assertEquals(40.0F, server.internals().tickState().rate());
-            tm.setTickRate(20.0F);
-
-            assertFalse(tm.stepGameIfFrozen(3), "정지 중이 아니면 걸음을 받지 않는다");
-            tm.setFrozen(true);
-            assertTrue(tm.isFrozen());
-            assertTrue(server.internals().tickState().frozen());
-            assertFalse(tm.isRunningNormally());
-            assertTrue(tm.stepGameIfFrozen(5));
-            assertTrue(tm.isStepping());
-            assertEquals(5, tm.getFrozenTicksToRun());
-            assertTrue(tm.stopStepping());
-            assertFalse(tm.stopStepping());
-            assertFalse(tm.isStepping());
-            tm.setFrozen(false);
-            assertFalse(tm.isFrozen());
-            assertFalse(tm.stopSprinting());
-        }
-    }
 
     @Test
     void tickTimesAreTheSampleWindow() throws Exception {

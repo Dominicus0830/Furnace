@@ -57,11 +57,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
 
     @Override
     @Deprecated
-    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
-
-    /** Paper: 저장 파일의 SpawnX·Y·Z(모두 있어야), 월드는 SpawnDimension 의 월드(없으면 옛 SpawnWorld 이름), yaw 는 SpawnAngle. */
-    @Override
-    public org.bukkit.Location getRespawnLocation() {
+    public org.bukkit.Location getBedSpawnLocation() {
         var s = furnace().savedRespawnNow();
         if (s == null) return null;
         org.bukkit.World w = s.worldName() == null ? null : org.bukkit.Bukkit.getWorld(s.worldName());
@@ -141,9 +137,6 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     }
 
     @Override
-    public org.bukkit.Location getLocation() { return at(furnace().savedLocationNow()); }
-
-    @Override
     public org.bukkit.Location getLastDeathLocation() { return at(furnace().savedLastDeathLocationNow()); }
 
     @Override
@@ -155,11 +148,6 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
         if (value == isOp()) return;
         furnace().setOpLevel(value ? 4 : 0);
     }
-
-    private final io.papermc.paper.persistence.PersistentDataContainerView pdcView = org.domi.furnace.compat.paper.PdcViews.live(() -> furnace().persistentDataNow());
-
-    @Override
-    public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer() { return pdcView; }
 
     /** 설정에 쓸 값: {@code UUID} 하나(Paper 와 같다). */
     @Override

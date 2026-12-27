@@ -211,8 +211,7 @@ public final class ShimEntityDeathProbe {
             check(out, type + " codec base", new net.minecraft.world.phys.Vec3(at.x() + 3.0, at.y() + 1.0, at.z() + 3.0),
                     field(call(copy, "getPositionCodec"), "base"));
         }
-        var npc = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"),
-                net.minecraft.server.level.ClientInformation.createDefault());
+        var npc = new ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Npc"));
         npc.setId(1_900_000_002);
         check(out, "fake player number", 1_900_000_002, npc.getId());
         check(out, "fake player Bukkit number", 1_900_000_002, npc.getBukkitEntity().getEntityId());

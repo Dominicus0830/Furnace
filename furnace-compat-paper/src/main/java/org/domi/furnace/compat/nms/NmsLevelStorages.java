@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionFileStorage;
-import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.api.world.World;
 
@@ -57,20 +56,19 @@ public final class NmsLevelStorages {
     /** 디스크에 저장된 그 청크의 데이터(없으면 빈 것). 읽을 때까지 기다린다(Paper RegionFileIOThread.loadData 와 같은 규칙). */
     public static net.minecraft.nbt.CompoundTag storedChunkTag(ServerLevel level, ChunkPos pos) {
         try {
-            var tag = ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
+            var tag = io.papermc.paper.chunk.system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
+                    io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
+                    io.papermc.paper.chunk.system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
             return tag == null ? new net.minecraft.nbt.CompoundTag() : tag;
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
     }
 
-    /** 저장소가 무엇의 것인지(바닐라: 저장 손잡이의 레벨 이름·차원 키·종류). */
-    public static RegionStorageInfo info(ServerLevel level, String type) {
-        var access = level.convertable;
-        String name = access == null ? null : orNull(() -> access.levelDirectory.directoryName());
-        return new RegionStorageInfo(name != null ? name : level.getWorld().getName(), level.dimension(), type);
+    /** Paper {@code ChunkStorage#flushWorker}: 지금까지 넣은 지역 파일 읽기·쓰기가 끝날 때까지 기다린다(모든 월드). */
+    @org.domi.furnace.compat.nms.link.LinkTarget(check = "api", mutates = true)
+    public static void flushWorker(Object self) {
+        io.papermc.paper.chunk.system.io.RegionFileIOThread.flush();
     }
 
     /** server.properties sync-chunk-writes. 서버 없는 시험이면 거짓. */
@@ -140,7 +138,6 @@ public final class NmsLevelStorages {
         Object call(String method, Object[] a) throws IOException {
             return switch (method) {
                 case "getRegionFile" -> file(((ChunkPos) a[0]).x, ((ChunkPos) a[0]).z, (Boolean) a[1]);
-                case "moonrise$getRegionFileIfExists" -> file((Integer) a[0], (Integer) a[1], true);
                 case "flush" -> flush();
                 default -> throw new UnsupportedOperationException("RegionFileStorage#" + method);
             };
@@ -153,9 +150,33 @@ public final class NmsLevelStorages {
             if (existingOnly && !Files.exists(path) && !NmsChunks.bridge().hasStored(world, kind, chunkX, chunkZ)) return null;
             return files.computeIfAbsent(ChunkPos.asLong(chunkX >> 5, chunkZ >> 5), k -> {
                 RegionFile f = (RegionFile) NmsBoundBehaviors.allocate(RegionFile.class);
+                // 생성자 없이 만든 보기라 Paper 몸통이 그냥 읽는 공개 칸 둘을 묶기 전에 채운다(파일 경로, 파일마다의 자물쇠)
+                fill(f, "regionFile", path);
+                fill(f, "fileLock", new java.util.concurrent.locks.ReentrantLock(true));
                 NmsBoundCalls.bind(f, new FileView(world, kind, path));
                 return f;
             });
+        }
+    }
+
+    /** 생성자를 거치지 않은 {@link RegionFile} 의 final 칸 채우기. */
+    private static void fill(RegionFile file, String field, Object value) {
+        try {
+            var f = RegionFile.class.getField(field);
+            f.setAccessible(true);
+            f.set(file, value);
+        } catch (ReflectiveOperationException e) {
+            throw new UnsupportedNmsCall("RegionFile#" + field, "the full shell RegionFile is not loaded");
+        }
+    }
+
+    /** Paper {@code RegionFile.fileLock} 을 잡는다. 서버에 묶인 지역 파일은 만들 때 넣어 둔 자물쇠({@link Storage})라 이름으로 읽는다. */
+    public static void lock(RegionFile file) {
+        try {
+            var f = RegionFile.class.getField("fileLock");
+            ((java.util.concurrent.locks.ReentrantLock) f.get(file)).lock();
+        } catch (ReflectiveOperationException e) {
+            throw new UnsupportedNmsCall("RegionFile#fileLock", "the full shell RegionFile is not loaded");
         }
     }
 
@@ -172,7 +193,6 @@ public final class NmsLevelStorages {
         Object call(String method, Object[] a) throws IOException {
             ChunkInternals br = NmsChunks.bridge();
             return switch (method) {
-                case "getPath" -> path;
                 case "hasChunk", "doesChunkExist" -> br.hasStored(world, kind, ((ChunkPos) a[0]).x, ((ChunkPos) a[0]).z);
                 case "getChunkDataInputStream" -> {
                     byte[] data = await(br.storedBytes(world, kind, ((ChunkPos) a[0]).x, ((ChunkPos) a[0]).z));
@@ -183,7 +203,7 @@ public final class NmsLevelStorages {
                 case "flush", "close" -> flush();
                 // Paper 의 옛 넘친 청크 곁 파일(.oversized.nbt)은 서버가 만들지 않는다. 머리 다시 세우기도 서버가 파일을 열 때 한다
                 case "isOversized", "recalculateHeader" -> false;
-                case "setOversized", "getOversizedData" -> null;
+                case "setOversized", "getOversizedData", "getStatusIfCached", "setStatus" -> null;
                 default -> throw new UnsupportedOperationException("RegionFile#" + method);
             };
         }
@@ -209,8 +229,8 @@ public final class NmsLevelStorages {
     public static RegionFileStorage own(ServerLevel level, int kind) {
         if (!level.furnaceScratch()) return null;
         return switch (kind) {
-            case ChunkInternals.STORED_CHUNK -> level.getChunkSource().chunkMap.moonrise$getRegionStorage();
-            case ChunkInternals.STORED_POI -> level.getPoiManager().moonrise$getRegionStorage();
+            case ChunkInternals.STORED_CHUNK -> level.getChunkSource().chunkMap.regionFileCache;
+            case ChunkInternals.STORED_POI -> level.getPoiManager();
             default -> null;
         };
     }

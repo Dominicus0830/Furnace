@@ -53,7 +53,7 @@ public final class ProtocolLibBridge {
     /** ProtocolLib 플러그인의 주 클래스. */
     static final String MAIN_CLASS = "com.comphenix.protocol.ProtocolLib";
 
-    private static final Set<String> PLAY_STATES = Set.of("game", "common", "cookie", "ping");
+    private static final Set<String> PLAY_STATES = Set.of("game");
 
     /** 표지를 버리는 나이(리스너에 닿지 못한 것 — 앞선 Furnace 리스너가 취소·교체한 패킷). */
     private static final long MARK_TTL_NANOS = 10_000_000_000L;

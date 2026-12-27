@@ -17,7 +17,6 @@ import org.domi.furnace.api.event.inventory.InventoryCloseEvent;
 import org.domi.furnace.api.event.inventory.InventoryOpenEvent;
 import org.domi.furnace.api.event.player.PlayerChannelEvent;
 import org.domi.furnace.api.event.player.PlayerCommandSendEvent;
-import org.domi.furnace.api.event.player.PlayerLinksSendEvent;
 import org.domi.furnace.api.event.player.PlayerLocaleChangeEvent;
 import org.domi.furnace.api.event.player.PlayerQuitEvent;
 import org.domi.furnace.api.event.player.PlayerResourcePackStatusEvent;
@@ -43,8 +42,6 @@ import org.junit.jupiter.api.io.TempDir;
 @Timeout(60)
 class PlayEventThreadTest {
 
-    private static final int PONG = org.domi.furnace.server.net.protocol.play.PlayPongResponse.ID;
-
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;
     private ServerCore core;
@@ -60,7 +57,8 @@ class PlayEventThreadTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "pet", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        TestClient.answerEchoes(core, plugin);
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -159,6 +157,26 @@ class PlayEventThreadTest {
                 "InventoryOpenEvent region", "InventoryCloseEvent region"), log);
     }
 
+    /** 닫기를 부르고 바로 엔더 상자를 열면(EssentialsX /enderchest) 부른 순서대로 — 늦게 돈 닫기가 새 창을 닫지 않는다. */
+    @Test
+    void closingThenOpeningTheEnderChestKeepsTheNewWindow() throws Exception {
+        on(InventoryOpenEvent.class, e -> { });
+        on(InventoryCloseEvent.class, e -> { });
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            var api = core.plugins().player(p);
+            sched.global().submit(() -> {
+                api.closeContainer();
+                api.openEnderChest(api);
+                return null;
+            }).get(15, TimeUnit.SECONDS);
+            until(p::hasOpenContainer, "엔더 상자가 열린다");
+            Thread.sleep(300);
+            assertTrue(p.hasOpenContainer(), "앞서 부른 닫기가 새 창을 닫지 않는다");
+        }
+        assertEquals("InventoryOpenEvent region", log.get(0));
+    }
+
     /** 틱 스레드(전역·region)에서 창 열기 결과를 기다려도 서지 않는다 — 앞서 부른 닫기도 뒤로 밀리지 않는다. */
     @Test
     void openingAWindowAndWaitingOnATickThreadDoesNotStall() throws Exception {
@@ -195,6 +213,29 @@ class PlayEventThreadTest {
         return p;
     }
 
+    /** ChunkMap.addEntity(플레이어): 접속하거나 되살아나면 움직이지 않아도 둘레의 엔티티가 보인다. 죽고 20틱 뒤에는 보지 않는다. */
+    @Test
+    void entitiesAreTrackedAgainAfterRespawnWithoutMoving() throws Exception {
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            var pig = new java.util.concurrent.CompletableFuture<org.domi.furnace.server.entity.Entity>();
+            var spawn = core.world().defaultSpawn();
+            core.world().runAt(p.x(), p.z(), r -> {
+                var e = org.domi.furnace.server.entity.Entities.create(r.level(), "minecraft:pig");
+                ((org.domi.furnace.server.entity.Mob) e).setNoAi(true);
+                e.setPos(spawn.playerX() + 2, spawn.playerY(), spawn.playerZ() + 2);
+                r.level().addFreshEntity(e);
+                pig.complete(e);
+            });
+            var e = pig.get(10, TimeUnit.SECONDS);
+            until(() -> e.tracker.viewersAnyThread().contains(p), "놓은 엔티티가 보인다");
+            core.world().runAt(p.x(), p.z(), r -> p.vitals().kill());
+            until(() -> p.chunkUntracked() && e.tracker.viewersAnyThread().isEmpty(), "죽고 20틱 뒤 추적에서 빠진다");
+            respawn(c);
+            until(() -> p.vitals().health() > 0 && e.tracker.viewersAnyThread().contains(p), "되살아나면 다시 보인다");
+        }
+    }
+
     /** 리스폰 처리기는 region 틱 스레드에서 돌아 블록을 바로 읽고, 바꾼 자리로 되살아난다. 막힌 동안에도 다른 접속의 응답은 온다. */
     @Test
     void respawnEventRunsOnARegionAndDoesNotStallOtherConnections() throws Exception {
@@ -219,13 +260,13 @@ class PlayEventThreadTest {
             Player p = dead(c);
             respawn(c);
             assertTrue(entered.await(15, TimeUnit.SECONDS));
-            for (TestClient o : others) o.write(PacketIds.PLAY_SERVERBOUND_PING_REQUEST, b -> b.writeLong(7));
-            for (TestClient o : others) assertEquals(7, o.await(PONG).readLong());
-            c.write(PacketIds.PLAY_SERVERBOUND_PING_REQUEST, b -> b.writeLong(9));   // 맡긴 동안 온 패킷은 리스폰 뒤에
+            for (TestClient o : others) o.echo(7);
+            for (TestClient o : others) assertEquals(7, o.awaitEcho());
+            c.echo(9);   // 맡긴 동안 온 패킷은 리스폰 뒤에
             assertEquals(1, gate.getCount());
             gate.countDown();
             c.await(org.domi.furnace.server.net.protocol.play.Respawn.ID);
-            assertEquals(9, c.await(PONG).readLong());
+            assertEquals(9, c.awaitEcho());
             until(() -> p.vitals().health() > 0 && Math.abs(p.x() - to.x()) < 0.01, "바꾼 자리로 되살아난다");
         } finally {
             gate.countDown();
@@ -282,10 +323,9 @@ class PlayEventThreadTest {
         assertEquals(List.of("PlayerRespawnEvent region", "PlayerQuitEvent global"), log);
     }
 
-    /** 구성 단계의 서버 링크 이벤트와 명령 트리 이벤트는 전역 스레드. 접속은 그대로 끝까지 간다. */
+    /** 명령 트리 이벤트는 전역 스레드. 접속은 그대로 끝까지 간다. */
     @Test
-    void configurationAndCommandTreeEventsRunOnTheGlobalThread() throws Exception {
-        on(PlayerLinksSendEvent.class, e -> { });
+    void commandTreeEventsRunOnTheGlobalThread() throws Exception {
         on(PlayerCommandSendEvent.class, e -> { });
         try (TestClient c = TestClient.join(port, "Alex")) {
             Player p = online(c);
@@ -294,7 +334,6 @@ class PlayEventThreadTest {
             core.sendPlayerPermissionLevel(p);   // 틱 스레드 밖(차원 이동·비동기 updateCommands 꼴)
             until(() -> log.size() > before, "다시 보낸다");
         }
-        assertEquals("PlayerLinksSendEvent global", log.get(0));
         assertTrue(log.stream().allMatch(l -> l.endsWith(" global")), log.toString());
     }
 

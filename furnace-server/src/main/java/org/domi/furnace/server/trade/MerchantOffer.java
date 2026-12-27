@@ -54,6 +54,7 @@ public final class MerchantOffer {
 
     /** 수요·특가를 반영한 값 A 개수(바닐라 calculateCost): count + max(0, floor(count * demand * multiplier)) + special, 1..최대 스택. */
     public int costACount() {
+        if (baseCostA.stack().isEmpty()) return 0;
         int c = baseCostA.count();
         int bump = Math.max(0, (int) Math.floor(c * demand * priceMultiplier));
         return Math.clamp((long) c + bump + specialPriceDiff, 1, baseCostA.maxStack());

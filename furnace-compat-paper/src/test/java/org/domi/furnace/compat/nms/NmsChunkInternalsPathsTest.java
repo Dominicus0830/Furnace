@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup;
+import io.papermc.paper.chunk.system.entity.EntityLookup;
 import java.lang.reflect.Field;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -88,7 +88,7 @@ class NmsChunkInternalsPathsTest {
         Level asLevel = level;
         var getter = asLevel.getEntities();
         assertInstanceOf(EntityLookup.class, getter, "Paper 의 Level#getEntities() 는 EntityLookup");
-        assertSame(level.moonrise$getEntityLookup(), getter);
+        assertSame(level.getEntityLookup(), getter);
         UUID id = UUID.randomUUID();
         var e = on(() -> {
             var n = EntityType.byString("minecraft:pig").orElseThrow().create(level);

@@ -2,6 +2,7 @@ package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,25 +29,24 @@ import org.bukkit.inventory.meta.AxolotlBucketMeta;
 import org.bukkit.inventory.meta.BlockDataMeta;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.BundleMeta;
-import org.bukkit.inventory.meta.ShieldMeta;
 import org.bukkit.inventory.meta.CompassMeta;
 import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.MusicInstrumentMeta;
-import org.bukkit.inventory.meta.OminousBottleMeta;
 import org.bukkit.inventory.meta.SpawnEggMeta;
 import org.bukkit.inventory.meta.SuspiciousStewMeta;
 import org.bukkit.inventory.meta.TropicalFishBucketMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** 마법 책·꾸러미·생성 알·스튜·나침반 등 종류별 메타(Paper 1.21.1 CraftMeta*): 아이템에 넣고 다시 읽기, 설정 파일 왕복. */
+/** 마법 책·꾸러미·생성 알·스튜·나침반 등 종류별 메타(Paper 1.20.1 CraftMeta*): 아이템에 넣고 다시 읽기, 설정 파일 왕복. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ItemMetaMoreKindsTest {
 
@@ -79,20 +79,22 @@ class ItemMetaMoreKindsTest {
     private static <T extends ItemMeta> T meta(Material m) { return (T) new ItemStack(m).getItemMeta(); }
 
     @Test
-    void enchantedBook() throws Exception {   // 수준 제한·충돌은 서버의 마법 정의가 필요해 여기서는 제한 무시로만 본다
+    void enchantedBook() throws Exception {
         EnchantmentStorageMeta m = meta(Material.ENCHANTED_BOOK);
         assertFalse(m.hasStoredEnchants());
-        assertTrue(m.addStoredEnchant(Enchantment.SHARPNESS, 9, true));
-        assertFalse(m.addStoredEnchant(Enchantment.SHARPNESS, 9, true));
-        assertTrue(m.addStoredEnchant(Enchantment.UNBREAKING, 3, true));
-        m.addItemFlags(ItemFlag.HIDE_STORED_ENCHANTS);
+        assertTrue(m.addStoredEnchant(Enchantment.DAMAGE_ALL, 9, true));
+        assertFalse(m.addStoredEnchant(Enchantment.DAMAGE_ALL, 9, true));
+        assertTrue(m.addStoredEnchant(Enchantment.DURABILITY, 3, true));
+        assertFalse(m.addStoredEnchant(Enchantment.DAMAGE_ALL, 6, false), "최대 수준을 넘으면 제한 무시일 때만 들어간다");
+        assertTrue(m.hasConflictingStoredEnchant(Enchantment.DAMAGE_UNDEAD));
+        m.addItemFlags(ItemFlag.HIDE_POTION_EFFECTS);
         EnchantmentStorageMeta back = roundTrip(Material.ENCHANTED_BOOK, m);
-        assertEquals(9, back.getStoredEnchantLevel(Enchantment.SHARPNESS));
+        assertEquals(9, back.getStoredEnchantLevel(Enchantment.DAMAGE_ALL));
         assertEquals(2, back.getStoredEnchants().size());
-        assertTrue(back.hasItemFlag(ItemFlag.HIDE_STORED_ENCHANTS));
+        assertTrue(back.hasItemFlag(ItemFlag.HIDE_POTION_EFFECTS));
         assertFalse(back.hasEnchants());
-        assertTrue(back.removeStoredEnchant(Enchantment.SHARPNESS));
-        assertFalse(back.hasStoredEnchant(Enchantment.SHARPNESS));
+        assertTrue(back.removeStoredEnchant(Enchantment.DAMAGE_ALL));
+        assertFalse(back.hasStoredEnchant(Enchantment.DAMAGE_ALL));
     }
 
     @Test
@@ -116,18 +118,17 @@ class ItemMetaMoreKindsTest {
     @Test
     void compass() throws Exception {
         CompassMeta m = meta(Material.COMPASS);
-        assertFalse(m.isLodestoneCompass());
         assertNull(m.getLodestone());
         org.bukkit.World world = Bukkit.getWorlds().get(0);
         m.setLodestone(new org.bukkit.Location(world, 10, 64, -3));
-        assertTrue(m.isLodestoneTracked());
-        m.setLodestoneTracked(false);
+        assertFalse(m.isLodestoneTracked(), "1.20.1 은 따로 켜야 한다");
+        m.setLodestoneTracked(true);
         CompassMeta back = roundTrip(Material.COMPASS, m);
         assertTrue(back.hasLodestone());
-        assertFalse(back.isLodestoneTracked());
+        assertTrue(back.isLodestoneTracked());
         assertEquals(new org.bukkit.Location(world, 10, 64, -3), back.getLodestone());
-        back.clearLodestone();
-        assertFalse(back.isLodestoneCompass());
+        back.setLodestone(null);
+        assertFalse(back.hasLodestone());
     }
 
     @Test
@@ -146,9 +147,6 @@ class ItemMetaMoreKindsTest {
     @Test
     void spawnEggAndBuckets() throws Exception {
         SpawnEggMeta egg = meta(Material.PIG_SPAWN_EGG);
-        assertNull(egg.getCustomSpawnedType());
-        egg.setCustomSpawnedType(EntityType.COW);
-        assertEquals(EntityType.COW, roundTrip(Material.PIG_SPAWN_EGG, egg).getCustomSpawnedType());
         assertThrows(UnsupportedOperationException.class, egg::getSpawnedType);
 
         TropicalFishBucketMeta fish = meta(Material.TROPICAL_FISH_BUCKET);
@@ -180,24 +178,24 @@ class ItemMetaMoreKindsTest {
         assertNull(read.getSnapshotInventory().getItem(0));
         Chest chest = (Chest) ((BlockStateMeta) meta(Material.CHEST)).getBlockState();
         assertThrows(IllegalArgumentException.class, () -> back.setBlockState(chest));
-        back.clearBlockState();
-        assertFalse(back.hasBlockState());
+        assertThrows(IllegalArgumentException.class, () -> back.setBlockState(null));
     }
 
+    /** 1.20.1 에는 방패 전용 메타가 없다: 바탕색과 무늬는 현수막 블록 상태로 다룬다. */
     @Test
     void shieldKeepsBaseColorAndPatterns() throws Exception {
-        ShieldMeta m = meta(Material.SHIELD);
-        assertNull(m.getBaseColor());
-        m.setBaseColor(DyeColor.LIGHT_BLUE);
-        m.addPattern(new Pattern(DyeColor.RED, PatternType.CROSS));
-        ShieldMeta back = roundTrip(Material.SHIELD, m);
+        BlockStateMeta m = meta(Material.SHIELD);
+        assertFalse(m.hasBlockState());
+        Banner banner = (Banner) m.getBlockState();
+        banner.setBaseColor(DyeColor.LIGHT_BLUE);
+        banner.addPattern(new Pattern(DyeColor.RED, PatternType.CROSS));
+        m.setBlockState(banner);
+        ItemStack shield = new ItemStack(Material.SHIELD);
+        shield.setItemMeta(m);
+        assertEquals(ItemTag.parse("{BlockEntityTag:{Base:3,Patterns:[{Color:14,Pattern:\"cr\"}],id:\"minecraft:banner\",x:0,y:0,z:0}}"), shield.asFurnace().tag());
+        Banner back = (Banner) roundTrip(Material.SHIELD, m).getBlockState();
         assertEquals(DyeColor.LIGHT_BLUE, back.getBaseColor());
-        assertEquals(m.getPatterns(), back.getPatterns());
-        Banner banner = (Banner) ((BlockStateMeta) back).getBlockState();
-        assertEquals(DyeColor.LIGHT_BLUE, banner.getBaseColor());
-        assertEquals(1, banner.numberOfPatterns());
-        ((BlockStateMeta) back).clearBlockState();
-        assertFalse(((BlockStateMeta) back).hasBlockState());
+        assertEquals(banner.getPatterns(), back.getPatterns());
     }
 
     @Test
@@ -207,22 +205,23 @@ class ItemMetaMoreKindsTest {
         Stairs stairs = (Stairs) Material.OAK_STAIRS.createBlockData();
         stairs.setShape(Stairs.Shape.OUTER_LEFT);
         m.setBlockData(stairs);
-        BlockDataMeta back = roundTrip(Material.OAK_STAIRS, m);
+        ItemStack stack = new ItemStack(Material.OAK_STAIRS);
+        stack.setItemMeta(m);
+        assertEquals(ItemTag.parse("{BlockStateTag:{facing:\"north\",half:\"bottom\",shape:\"outer_left\",waterlogged:\"false\"}}"), stack.asFurnace().tag());
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("i", stack);
+        YamlConfiguration read = new YamlConfiguration();
+        read.loadFromString(y.saveToString());
+        // Paper 1.20.1 은 설정 파일에서 읽을 때 "false" 를 byte 0 으로 바꾼다: 스택은 달라지지만 블록 데이터는 같다
+        assertNotEquals(stack, read.getItemStack("i"));
+        BlockDataMeta back = (BlockDataMeta) read.getItemStack("i").getItemMeta();
         assertEquals(Stairs.Shape.OUTER_LEFT, ((Stairs) back.getBlockData(Material.OAK_STAIRS)).getShape());
-        back.setBlockData(null);
-        assertFalse(back.hasBlockData());
     }
 
     @Test
-    void ominousBottleAndGoatHorn() throws Exception {
-        OminousBottleMeta o = meta(Material.OMINOUS_BOTTLE);
-        assertFalse(o.hasAmplifier());
-        assertThrows(IllegalArgumentException.class, () -> o.setAmplifier(5));
-        o.setAmplifier(3);
-        assertEquals(3, roundTrip(Material.OMINOUS_BOTTLE, o).getAmplifier());
-
+    void goatHorn() throws Exception {
         MusicInstrumentMeta horn = meta(Material.GOAT_HORN);
-        horn.setInstrument(MusicInstrument.SING_GOAT_HORN);
-        assertEquals(MusicInstrument.SING_GOAT_HORN, roundTrip(Material.GOAT_HORN, horn).getInstrument());
+        horn.setInstrument(MusicInstrument.SING);
+        assertEquals(MusicInstrument.SING, roundTrip(Material.GOAT_HORN, horn).getInstrument());
     }
 }

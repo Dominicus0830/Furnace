@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.core.HolderLookup;
 
 /**
  * 채팅 글(Mojang 이름 shim, H7b, 등급 B). 값은 Furnace {@link org.domi.furnace.api.text.Text} 와 같은 모양(내용·스타일·자식)이고,
@@ -40,12 +39,6 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
             return Optional.empty();
         });
         return sb.toString();
-    }
-
-    /** 내용이 글자 그대로이고 자식·스타일이 없으면 그 글자, 아니면 null. */
-    default String tryCollapseToString() {
-        if (getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents p && getSiblings().isEmpty() && getStyle().isEmpty()) return p.text();
-        return null;
     }
 
     /** 내용만(스타일·자식 없이) 사본. */
@@ -105,22 +98,13 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
 
     static MutableComponent literal(String text) { return MutableComponent.create(new org.domi.furnace.api.text.Content.Literal(text)); }
 
-    static MutableComponent empty() { return literal(""); }
+    static MutableComponent empty() { return MutableComponent.create(ComponentContents.EMPTY); }
 
     static Component nullToEmpty(String s) { return s != null ? literal(s) : CommonComponents.EMPTY; }
 
     static MutableComponent translatable(String key) { return translatable(key, new Object[0]); }
 
     static MutableComponent translatable(String key, Object... args) { return MutableComponent.translatable(key, null, args); }
-
-    /** 바닐라: 수·참거짓·글·문자 덩어리가 아닌 인자는 글자로 바꿔 넣는다(인자 배열을 그 자리에서 고친다). */
-    static MutableComponent translatableEscape(String key, Object... args) {
-        for (int i = 0; i < args.length; i++) {
-            Object o = args[i];
-            if (!(o instanceof Number || o instanceof Boolean || o instanceof String || o instanceof Component)) args[i] = String.valueOf(o);
-        }
-        return translatable(key, args);
-    }
 
     static MutableComponent translatableWithFallback(String key, String fallback) { return MutableComponent.translatable(key, fallback, new Object[0]); }
 
@@ -135,28 +119,53 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
     static org.domi.furnace.api.text.Text furnace(Component c) { return MutableComponent.toFurnace(c); }
 
     /**
-     * JSON 직렬화(바닐라 Component.Serializer, 1.21 서명 — 레지스트리 인자는 받기만 한다). 글 규칙은 Furnace
-     * {@link org.domi.furnace.api.text.TextJson}(바닐라 ComponentSerialization 과 같은 모양).
+     * JSON 직렬화(바닐라 Component.Serializer). 글 규칙은 Furnace
+     * {@link org.domi.furnace.api.text.TextJson}(바닐라와 같은 모양).
      */
-    final class Serializer {
+    class Serializer implements com.google.gson.JsonDeserializer<MutableComponent>, com.google.gson.JsonSerializer<Component> {
 
-        private Serializer() {}
+        public Serializer() {}
 
-        /** Gson 관대 읽기가 따옴표 없이 한 낱말로 받아들이는 글(공백·구분 문자 없음). */
-        private static final java.util.regex.Pattern BARE_WORD = java.util.regex.Pattern.compile("[^\\s{}\\[\\],:;#=/\\\\\"']+");
-
-        public static String toJson(Component c, HolderLookup.Provider registries) { return furnace(c).toJson(); }
-
-        /** 빈 글·null JSON 은 null(바닐라와 같다). 틀린 JSON 은 IllegalArgumentException 계열. */
-        public static MutableComponent fromJson(String json, HolderLookup.Provider registries) {
-            if (json == null) return null;
-            String t = json.strip();
-            if (t.isEmpty() || t.equals("null")) return null;
-            // 바닐라는 관대 읽기(JsonParser.parseString)라 따옴표 없는 한 낱말("plain")도 글자 그대로의 글이 된다
-            if (BARE_WORD.matcher(t).matches() && !t.equals("true") && !t.equals("false")) return literal(t);
-            return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
+        /** 플러그인이 자기 Gson 에 이 변환기를 등록했을 때 Gson 이 부른다. */
+        @Override
+        public MutableComponent deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type type, com.google.gson.JsonDeserializationContext context) {
+            return fromJson(json);
         }
 
-        public static MutableComponent fromJsonLenient(String json, HolderLookup.Provider registries) { return fromJson(json, registries); }
+        @Override
+        public com.google.gson.JsonElement serialize(Component c, java.lang.reflect.Type type, com.google.gson.JsonSerializationContext context) { return toJsonTree(c); }
+
+        public static String toJson(Component c) { return furnace(c).toJson(); }
+
+        /** 바닐라 toStableJson: 키를 차례로 늘어놓은 JSON. */
+        public static String toStableJson(Component c) { return net.minecraft.util.GsonHelper.toStableString(toJsonTree(c)); }
+
+        public static com.google.gson.JsonElement toJsonTree(Component c) { return com.google.gson.JsonParser.parseString(toJson(c)); }
+
+        /**
+         * 1.20.1 은 엄격하게 읽는다: 따옴표 없는 낱말("plain")은 틀린 JSON 이고, 수·참거짓은 그 글자의 글이 된다. 첫 값 뒤에 남은 글자는 보지 않는다.
+         * 빈 글·null·빈 배열은 null, 틀린 JSON 은 JsonParseException 계열이다.
+         */
+        public static MutableComponent fromJson(String json) { return read(json, false); }
+
+        private static MutableComponent read(String json, boolean lenient) {
+            if (json == null || json.isBlank()) return null;
+            com.google.gson.stream.JsonReader reader = new com.google.gson.stream.JsonReader(new java.io.StringReader(json));
+            reader.setLenient(lenient);
+            return fromJson(com.google.gson.internal.Streams.parse(reader));
+        }
+
+        public static MutableComponent fromJsonLenient(String json) { return read(json, true); }
+
+        public static MutableComponent fromJson(com.google.gson.JsonElement json) {
+            if (json == null || json.isJsonNull() || json.isJsonArray() && json.getAsJsonArray().isEmpty()) return null;
+            if (json.isJsonPrimitive()) return literal(json.getAsString());
+            try {
+                return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json.toString()));
+            } catch (IllegalArgumentException e) {   // 플러그인이 잡는 형(Gson)으로
+                String message = String.valueOf(e.getMessage());
+                throw message.startsWith("Expected ") || message.startsWith("Missing ") || message.startsWith("Invalid ") ? new com.google.gson.JsonSyntaxException(message) : new com.google.gson.JsonParseException(message);
+            }
+        }
     }
 }

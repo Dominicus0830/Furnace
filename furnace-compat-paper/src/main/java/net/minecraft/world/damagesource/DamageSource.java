@@ -9,9 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 피해의 출처(Paper 1.21.1 DamageSource 와 같은 필드·규칙). 형식 손잡이 + 원인 엔티티(causing, 책임자) + 직접 엔티티(direct, 실제로 맞힌 것) + 명시 위치,
+ * 피해의 출처(Paper 1.20.1 DamageSource 와 같은 필드·규칙). 형식 손잡이 + 원인 엔티티(causing, 책임자) + 직접 엔티티(direct, 실제로 맞힌 것) + 명시 위치,
  * 그리고 Paper 가 더한 이벤트용 표시(sweep·melting·poison·critical, 직접 블록, 이벤트 가해자). 값 객체라 아무 스레드에서 만들고 읽어도 된다.
- * 엔티티·아이템 쪽을 읽는 {@code getWeaponItem}·{@code getLocalizedDeathMessage} 는 아직 손 구현이 없다(껍데기가 던진다).
+ * 엔티티·아이템 쪽을 읽는 {@code getLocalizedDeathMessage} 는 아직 손 구현이 없다(껍데기가 던진다).
  */
 public class DamageSource {
 
@@ -21,7 +21,7 @@ public class DamageSource {
     private final Vec3 damageSourcePosition;
     // Paper 이벤트용 표시
     private org.bukkit.block.Block directBlock;
-    private org.bukkit.block.BlockState directBlockState;
+    public org.bukkit.block.BlockState explodedBlockState;   // Paper: 터진 침대·정박기의 상태
     private boolean sweep = false;
     private boolean melting = false;
     private boolean poison = false;
@@ -30,11 +30,16 @@ public class DamageSource {
     // Furnace: 서버 피해 걸개가 만든 출처의 원래 서버 값(T-237 — 같은 출처로 super.hurt 하면 그대로 쓴다)
     private Object furnaceOrigin;
 
-    public DamageSource(Holder<DamageType> type, Entity directEntity, Entity causingEntity, Vec3 position) {
+    private DamageSource(Holder<DamageType> type, Entity directEntity, Entity causingEntity, Vec3 position) {
         this.type = type;
         this.causingEntity = causingEntity;
         this.directEntity = directEntity;
         this.damageSourcePosition = position;
+    }
+
+    /** 호환 모듈 전용: 엔티티와 명시 위치를 함께 든 서버 출처. */
+    public static DamageSource furnaceOf(Holder<DamageType> type, Entity directEntity, Entity causingEntity, Vec3 position) {
+        return new DamageSource(type, directEntity, causingEntity, position);
     }
 
     public DamageSource(Holder<DamageType> type, Entity directEntity, Entity causingEntity) {
@@ -74,43 +79,38 @@ public class DamageSource {
 
     public boolean isPoison() { return poison; }
 
-    public Entity getCustomEventDamager() { return customEventDamager != null ? customEventDamager : directEntity; }
+    /**
+     * 호환 모듈 전용: 이벤트에 때린 것으로 적을 엔티티. 1.20.1 의 Paper 는 출처가 아니라 {@code CraftEventFactory.entityDamage} 로 넘기므로, 출처에 없으면
+     * 플러그인이 그 칸에 넣은 것을 본다.
+     */
+    public Entity furnaceEventDamager() {
+        if (customEventDamager != null) return customEventDamager;
+        return directEntity != null ? directEntity : org.bukkit.craftbukkit.event.CraftEventFactory.entityDamage;
+    }
 
-    public DamageSource customEventDamager(Entity entity) {
-        if (directEntity != null) throw new IllegalStateException("Cannot set custom event damager when direct entity is already set (report a bug to Paper)");
+    /** 호환 모듈 전용: 서버가 아는 때린 엔티티를 실은 사본(직접 엔티티가 있는 출처에는 못 싣는다). */
+    public DamageSource furnaceWithEventDamager(Entity entity) {
+        if (directEntity != null) throw new IllegalStateException("the source already has a direct entity");
         DamageSource copy = cloneInstance();
         copy.customEventDamager = entity;
         return copy;
     }
 
-    public org.bukkit.block.Block getDirectBlock() { return directBlock; }
+    /** 호환 모듈 전용: 피해를 준 블록. 출처에 없으면 플러그인이 {@code CraftEventFactory.blockDamage} 에 넣은 것. */
+    public org.bukkit.block.Block furnaceDirectBlock() { return directBlock != null ? directBlock : org.bukkit.craftbukkit.event.CraftEventFactory.blockDamage; }
 
-    public DamageSource directBlock(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
-        if (pos == null || level == null) return this;
-        return directBlock(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos));
-    }
-
-    public DamageSource directBlock(org.bukkit.block.Block block) {
+    public DamageSource furnaceWithDirectBlock(org.bukkit.block.Block block) {
         if (block == null) return this;
         DamageSource copy = cloneInstance();
         copy.directBlock = block;
         return copy;
     }
 
-    public org.bukkit.block.BlockState getDirectBlockState() { return directBlockState; }
-
-    public DamageSource directBlockState(org.bukkit.block.BlockState state) {
-        if (state == null) return this;
-        DamageSource copy = cloneInstance();
-        copy.directBlockState = state;
-        return copy;
-    }
-
     /** Paper: 형식·엔티티·위치와 직접 블록·sweep·poison·melting 만 옮긴다(critical·이벤트 가해자는 옮기지 않는다). */
     private DamageSource cloneInstance() {
         DamageSource copy = new DamageSource(type, directEntity, causingEntity, damageSourcePosition);
-        copy.directBlock = getDirectBlock();
-        copy.directBlockState = getDirectBlockState();
+        copy.directBlock = directBlock;
+        copy.explodedBlockState = explodedBlockState;
         copy.sweep = isSweep();
         copy.poison = isPoison();
         copy.melting = isMelting();
@@ -122,7 +122,7 @@ public class DamageSource {
 
     public float getFoodExhaustion() { return type().exhaustion(); }
 
-    public boolean isDirect() { return causingEntity == directEntity; }
+    public boolean isIndirect() { return causingEntity != directEntity; }
 
     public Entity getDirectEntity() { return directEntity; }
 

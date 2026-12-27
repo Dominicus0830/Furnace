@@ -114,7 +114,7 @@ public final class MapCursorCollection {
      */
     @Deprecated
     @NotNull
-    public MapCursor addCursor(int x, int y, byte direction, byte type, boolean visible, String caption) {
+    public MapCursor addCursor(int x, int y, byte direction, byte type, boolean visible, @Nullable String caption) {
         return addCursor(new MapCursor((byte) x, (byte) y, direction, type, visible, caption));
     }
     // Paper start
@@ -131,7 +131,7 @@ public final class MapCursorCollection {
      * @deprecated Magic value
      */
     @Deprecated
-    public @NotNull MapCursor addCursor(int x, int y, byte direction, byte type, boolean visible, net.kyori.adventure.text.Component caption) {
+    public @NotNull MapCursor addCursor(int x, int y, byte direction, byte type, boolean visible, net.kyori.adventure.text.@Nullable Component caption) {
         return addCursor(new MapCursor((byte) x, (byte) y, direction, type, visible, caption));
     }
     // Paper end

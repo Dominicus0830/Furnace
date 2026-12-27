@@ -57,7 +57,7 @@ class NmsProjectileOwnerTest {
             Entity n = EntityType.ARROW.create(level);
             n.absMoveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
             ((AbstractArrow) n).setOwner(owner.getHandle());
-            assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
+            assertTrue(level.getEntityLookup().addNewEntity(n));
             return n;
         });
         ProjectileSource shooter = on(() -> ((org.bukkit.entity.Arrow) arrow.getBukkitEntity()).getShooter());
@@ -70,12 +70,12 @@ class NmsProjectileOwnerTest {
         Entity arrow = on(() -> {
             Entity n = EntityType.ARROW.create(level);
             n.absMoveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
-            assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
+            assertTrue(level.getEntityLookup().addNewEntity(n));
             return n;
         });
         on(() -> { ((AbstractArrow) arrow).setOwner(null); return null; });
         assertNull(on(() -> ((org.bukkit.entity.Arrow) arrow.getBukkitEntity()).getShooter()));
-        on(() -> { ((AbstractArrow) arrow).setOwner(owner.getHandle(), false); return null; });
+        on(() -> { ((AbstractArrow) arrow).setOwner(owner.getHandle()); return null; });
         assertEquals(owner, on(() -> ((org.bukkit.entity.Arrow) arrow.getBukkitEntity()).getShooter()));
         on(() -> { arrow.getBukkitEntity().remove(); return null; });
     }

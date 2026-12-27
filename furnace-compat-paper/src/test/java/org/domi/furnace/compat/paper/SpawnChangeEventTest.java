@@ -17,13 +17,13 @@ class SpawnChangeEventTest {
     Path tmp;
 
     @Test
-    void changingWorldSpawnFiresOnceWithPreviousLocation() throws Exception {
+    void changingWorldSpawnFiresEveryTimeWithPreviousLocation() throws Exception {
         RecorderPlugin.reset();
         Path jar = Jars.bukkit(tmp.resolve("recorder.jar"), """
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             server.join("Dana");
@@ -31,10 +31,10 @@ class SpawnChangeEventTest {
             var before = server.overworld().spawnLocation();
             RecorderPlugin.SEEN.clear();
             assertTrue(server.overworld().setSpawnLocation(123, 70, -45, 0f));
-            assertTrue(server.overworld().setSpawnLocation(123, 70, -45, 0f));   // 같은 자리: 부르지 않는다
+            assertTrue(server.overworld().setSpawnLocation(123, 70, -45, 0f));   // 1.20.1 은 같은 자리여도 다시 부른다
             var seen = RecorderPlugin.SEEN.stream().filter(e -> e instanceof org.bukkit.event.world.SpawnChangeEvent)
                     .map(e -> (org.bukkit.event.world.SpawnChangeEvent) e).toList();
-            assertEquals(1, seen.size(), RecorderPlugin.SEEN.toString());
+            assertEquals(2, seen.size(), RecorderPlugin.SEEN.toString());
             assertEquals(before.x(), seen.get(0).getPreviousLocation().getX(), 1e-9);
             assertEquals(before.z(), seen.get(0).getPreviousLocation().getZ(), 1e-9);
             assertEquals("world", seen.get(0).getWorld().getName());

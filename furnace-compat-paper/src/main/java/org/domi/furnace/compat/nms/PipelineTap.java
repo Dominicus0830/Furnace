@@ -186,12 +186,6 @@ public final class PipelineTap implements ConnectionInternals.Tap {
         final ConnectionInternals.BundleItem item;
 
         Opaque(ConnectionInternals.BundleItem item) { this.item = item; }
-
-        /** 바닐라 {@code Packet#type()}(손 인터페이스에는 없다) — 처리기가 종류를 물으면 답한다. 종류도 모르는 자리는 furnace:opaque. */
-        public net.minecraft.network.protocol.PacketType<Opaque> type() {
-            var id = item.packet() == null ? "furnace:opaque" : item.packet().type().name();
-            return new net.minecraft.network.protocol.PacketType<>(net.minecraft.network.protocol.PacketFlow.CLIENTBOUND, net.minecraft.resources.ResourceLocation.parse(id));
-        }
     }
 
     @Override
@@ -199,7 +193,7 @@ public final class PipelineTap implements ConnectionInternals.Tap {
     public List<?> outboundBundle(List<ConnectionInternals.BundleItem> items) {
         if (!connection.compatHandlersSeeOutbound()) return items;
         tick();
-        List<Packet<? super ClientGamePacketListener>> shims = new ArrayList<>(items.size());
+        List<Packet<ClientGamePacketListener>> shims = new ArrayList<>(items.size());
         Map<Packet<?>, ConnectionInternals.BundleItem> origin = new IdentityHashMap<>();
         Map<Packet<?>, Object[]> shown = new IdentityHashMap<>();
         boolean opaque = false;
@@ -209,7 +203,7 @@ public final class PipelineTap implements ConnectionInternals.Tap {
                 opaque = true;
                 shim = new Opaque(i);
             }
-            shims.add((Packet<? super ClientGamePacketListener>) shim);
+            shims.add((Packet<ClientGamePacketListener>) shim);
             origin.put(shim, i);
             Object[] plain = plainValues(shim);
             if (plain != null) shown.put(shim, plain);

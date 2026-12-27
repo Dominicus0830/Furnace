@@ -31,6 +31,8 @@ public final class ServerCore {
     private final PlayerLists lists;
     private final GameProfileCache profileCache;
     private final org.domi.furnace.server.item.ProfileFill.Service profileFill;
+    /** 옛 저장이 이름으로 적은 몹 주인을 찾는 곳(OldUsersConverter). */
+    private final java.util.function.Function<String, java.util.Optional<org.domi.furnace.server.players.GameProfile>> mobOwnerLookup;
     private final World world;
     private final LevelData levelData;
     private final FurnaceScheduler scheduler;
@@ -60,6 +62,8 @@ public final class ServerCore {
         this.settings = settings;
         this.lists = lists;
         this.profileCache = profileCache;
+        this.mobOwnerLookup = n -> profileCache.get(n);
+        if (profileCache != null) org.domi.furnace.server.players.MobOwners.install(mobOwnerLookup);
         // 이름·UUID 만 있는 머리의 스킨 확인(PlayerHeadItem.verifyComponentsAfterLoad) — 접속자·사용자 캐시·Mojang 이름 조회와 세션 서버. 서버가 멈출 때 closeProfileFill 이 뗀다.
         this.profileFill = org.domi.furnace.server.item.ProfileFill.install(new org.domi.furnace.server.players.HeadProfileBackend(
                 n -> java.util.Optional.ofNullable(playerByName(n)).map(ServerCore::profileOf), profileCache,
@@ -184,7 +188,7 @@ public final class ServerCore {
     }
 
     private void sendTags(org.domi.furnace.server.net.registry.TagSet tags) {
-        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(tags);
+        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTags(tags);
         for (Player p : players()) p.send(packet);
     }
 
@@ -299,6 +303,8 @@ public final class ServerCore {
             return id >= 0 && id < names.size() ? names.get(id) : null;
         }
 
+        public boolean isLoaded(int x, int z) { return world.regionizer().ownerOf(x >> 4, z >> 4) != null; }
+
         /** 그 칸 청크를 지금 스레드가 가진 region 에서만 읽는다(아니면 null — 위치 조건은 거짓). */
         public org.domi.furnace.server.loot.LootBlockState blockAt(int x, int y, int z) {
             int cx = x >> 4, cz = z >> 4;
@@ -365,6 +371,22 @@ public final class ServerCore {
 
         public org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return ServerCore.this.world.commandStorage().get(storage); }
 
+        @Override
+        public Integer score(org.domi.furnace.server.loot.LootContext ctx, String target, String objective) {
+            var scores = ServerCore.this.scoreboard();
+            var o = scores.getObjective(objective);
+            if (o == null) return null;
+            String name;
+            if (target.startsWith("fixed:")) name = target.substring("fixed:".length());
+            else {
+                var e = ctx.param(org.domi.furnace.server.loot.LootCondition.entityTarget(target));
+                if (e == null || !(e.source() instanceof org.domi.furnace.server.entity.Rider r)) return null;
+                name = org.domi.furnace.server.scores.ScoreHolder.nameOf(r);
+            }
+            var score = scores.getPlayerScoreInfo(org.domi.furnace.server.scores.ScoreHolder.forNameOnly(name), o);
+            return score == null ? null : score.value();
+        }
+
         /**
          * 바닐라 ExplorationMapFunction.run 의 ServerLevel.findNearestMapStructure(태그, BlockPos.containing(origin), 반경, skip):
          * 구조물 생성이 꺼졌거나 태그가 없으면 null. 그 월드 생성기로 찾는다(탐험 지도 거래와 같은 경로).
@@ -386,6 +408,18 @@ public final class ServerCore {
             var type = org.domi.furnace.server.map.MapDecorationType.byName(decoration);
             if (type == null) return null;
             return lootStack(org.domi.furnace.server.map.ExplorerMaps.createAt(b, x, z, (byte) zoom, type));
+        }
+
+        public org.domi.furnace.api.text.Text resolveText(Object entity, org.domi.furnace.api.text.Text text) {
+            if (!(entity instanceof org.domi.furnace.server.entity.Rider r)) return text;
+            var source = r instanceof Player p ? org.domi.furnace.server.command.CommandSource.player(ServerCore.this, p)
+                    : org.domi.furnace.server.command.CommandSource.console(ServerCore.this).withEntity(r).withLevel(world).withPosition(r.x(), r.y(), r.z());
+            try {
+                return org.domi.furnace.server.command.ComponentUtils.resolveNow(source.withPermission(2), text, r);
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | RuntimeException e) {
+                log.warn("Failed to resolve text component", e);
+                return text;
+            }
         }
 
         public String dimension() { return world.dimension(); }
@@ -799,12 +833,6 @@ public final class ServerCore {
     /** 전역 틱(scheduledTick) 소요 시간 분포 — /furnace 관측용. */
     private final org.domi.furnace.server.sched.TickTimeRing globalTickRing = new org.domi.furnace.server.sched.TickTimeRing(512);
 
-    /** F3 틱 시간 그래프 구독(OP 전용) — 전역 박동이 끝날 때마다 표본을 보낸다. */
-    private final org.domi.furnace.server.net.DebugSampleSubscribers debugSamples =
-            new org.domi.furnace.server.net.DebugSampleSubscribers(p -> lists().isOp(profileOf(p)));
-
-    public org.domi.furnace.server.net.DebugSampleSubscribers debugSamples() { return debugSamples; }
-
     public org.domi.furnace.server.sched.TickTimeRing.Stats globalTickTimes() { return globalTickRing.stats(); }
 
     /** 최근 전역 박동 n 개의 소요(ns)를 박동 번호 % n 자리에 담은 사본(JMX tickTimes). */
@@ -909,12 +937,27 @@ public final class ServerCore {
         return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.queueLength() : 0;
     }
 
+    /** 플러그인이 "아직 일하는 중"이라고 마지막으로 알린 시각(nanoTime). 0 이면 없음. */
+    private volatile long tickProgressAt;
+
+    /** 바닐라 {@code nextTickTime} 쓰기의 뜻: 감시자가 멈춘 시간을 이 시각부터 센다(바닐라처럼 서버 전체에 하나). 앞으로의 시각은 지금으로 본다. 아무 스레드. */
+    public void tickProgress(long nanos) {
+        long now = System.nanoTime();
+        tickProgressAt = nanos - now > 0 ? now : nanos;
+    }
+
+    /** 멈춘 시간에서 플러그인이 알린 시각 앞의 것을 뺀다. */
+    private long sinceProgress(long stalled, long now) {
+        long at = tickProgressAt;
+        return at == 0 ? stalled : Math.min(stalled, now - at);
+    }
+
     /** 워치독이 볼 곳들: 전역 틱 + 차원마다 region 틱. 잠금 없이 휘발성 값만 읽는다. */
     public List<ServerWatchdog.Probe> watchdogProbes() {
         List<ServerWatchdog.Probe> out = new ArrayList<>();
         out.add(new ServerWatchdog.Probe() {
             @Override public String name() { return "global tick"; }
-            @Override public long stalledNanos(long now) { long b = globalBeat; return b == 0 ? 0 : now - b; }
+            @Override public long stalledNanos(long now) { long b = globalBeat; return b == 0 ? 0 : sinceProgress(now - b, now); }
             @Override public Thread thread() { return globalTickThread; }
         });
         for (World w : worlds()) {
@@ -922,7 +965,7 @@ public final class ServerCore {
             if (rz == null) continue;
             out.add(new ServerWatchdog.Probe() {
                 @Override public String name() { return "region tick " + rz.dimension(); }
-                @Override public long stalledNanos(long now) { return rz.stalledNanos(now); }
+                @Override public long stalledNanos(long now) { return sinceProgress(rz.stalledNanos(now), now); }
                 @Override public Thread thread() { return rz.longestRunningThread(System.nanoTime()); }
             });
         }
@@ -980,11 +1023,6 @@ public final class ServerCore {
 
     /** 플러그인이 접속 통로에 끼어들 때만 거는 걸개(없으면 null). */
     private volatile org.domi.furnace.server.net.ChannelHooks channelHooks;
-
-    /** 설정 단계에 붙들어 둔 접속(UUID → 다시 월드로 보내기). 아무 스레드. */
-    private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Runnable> heldConnections = new java.util.concurrent.ConcurrentHashMap<>();
-
-    public java.util.concurrent.ConcurrentHashMap<java.util.UUID, Runnable> heldConnections() { return heldConnections; }
 
     public void channelHooks(org.domi.furnace.server.net.ChannelHooks hooks) { this.channelHooks = hooks; }
 
@@ -1094,35 +1132,6 @@ public final class ServerCore {
     }
 
     public PlayerLists lists() { return lists; }
-
-    private volatile java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks;
-
-    /**
-     * 서버 링크 목록(바닐라 DedicatedServer.serverLinks). 처음에는 bug-report-link 가 유효한 URI 일 때만 report_bug 하나이고
-     * (파싱 실패는 경고 뒤 빈 목록), 플러그인이 {@link #serverLinks(java.util.List)} 로 바꾼다.
-     */
-    public java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks() {
-        var l = serverLinks;
-        if (l != null) return l;
-        synchronized (this) {
-            if (serverLinks == null) serverLinks = initialServerLinks();
-            return serverLinks;
-        }
-    }
-
-    public void serverLinks(java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) { this.serverLinks = java.util.List.copyOf(links); }
-
-    private java.util.List<org.domi.furnace.api.net.ServerLinks.Link> initialServerLinks() {
-        String link = settings().get().bugReportLink;
-        if (link == null || link.isEmpty()) return java.util.List.of();
-        try {
-            return java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(
-                    org.domi.furnace.api.net.ServerLinks.KnownType.REPORT_BUG, new java.net.URI(link)));
-        } catch (Exception e) {
-            log.warn("Failed to parse bug link {}", link, e);
-            return java.util.List.of();
-        }
-    }
 
     public GameProfileCache profileCache() { return profileCache; }
 
@@ -1302,7 +1311,6 @@ public final class ServerCore {
      * 전역 틱 반복(50ms 마다)이 부르는 진입점. /tick rate 는 한 번에 rate/20 틱씩 낸다(20 미만이면 몇 번 걸러서), /tick freeze 중에는
      * 시간·날씨·보더를 멈추고 /tick step 으로 요청한 만큼만 낸다.
      */
-    private long prevTickStart;   // 전역 스레드만(debug_sample 의 틱 간격)
 
     /** 전역 박동의 다음 마감(바닐라 nextTickTimeNanos, System.nanoTime 기준) — 박동이 없으면(시험) 0. */
     private volatile java.util.function.LongSupplier tickDeadline = () -> 0L;
@@ -1343,9 +1351,6 @@ public final class ServerCore {
             }
             globalTickRing.record(took);
             globalTickWindows.record(t0, took);
-            long full = prevTickStart == 0 ? 50_000_000L : t0 - prevTickStart;
-            prevTickStart = t0;
-            try { debugSamples.tick(full, took); } catch (RuntimeException e) { log.debug("debug_sample 전송 실패", e); }
         }
     }
 
@@ -1429,7 +1434,6 @@ public final class ServerCore {
             schedulerTicks(n);   // Paper: 정지 중에도 tickServer 와 스케줄러 heartbeat 는 rate 대로 돈다
             if (ts.takeGlobalStep()) {
                 tick();
-                if (ts.globalStepsLeft() == 0) broadcastTickStep(0);
             } else {
                 beginServerTick();   // 바닐라는 정지 중에도 서버 틱 번호가 간다
                 for (int i = 0; i < n; i++) tickEmptyTimes();   // 레벨 tick 은 정지 중에도 /tick rate 대로 불려 emptyTime 이 는다
@@ -1478,8 +1482,8 @@ public final class ServerCore {
     }
 
     /**
-     * 바닐라 ServerTickRateManager.finishTickSprint: 보고(commands.tick.sprint.report — 초당 틱, 틱당 밀리초)를 서버 명령 소스로 알리고
-     * 정지 상태를 되돌린다. sprint 중이 아니었으면 거짓. 시간은 바닐라의 틱 작업 시간 합 대신 시작부터 끝까지의 벽시계 시간이다.
+     * sprint 를 끝낸다: 보고(초당 틱, 틱당 밀리초)를 서버 명령 소스로 알리고 정지 상태를 되돌린다(1.20.1 에는 /tick 문구가 없어
+     * Furnace 문구를 쓴다). sprint 중이 아니었으면 거짓. 시간은 바닐라의 틱 작업 시간 합 대신 시작부터 끝까지의 벽시계 시간이다.
      */
     public boolean finishSprint() {
         var ts = tickState();
@@ -1490,32 +1494,26 @@ public final class ServerCore {
         int tps = (int) (1000L * ticks / ms);
         String mspt = String.format(java.util.Locale.ROOT, "%.2f", ticks == 0L ? (double) ((float) ts.nanosPerTick() / 1_000_000.0F) : ms / ticks);
         org.domi.furnace.server.command.CommandSource.console(this)
-                .sendSuccess(() -> org.domi.furnace.api.text.Text.translatable("commands.tick.sprint.report", tps, mspt), true);
-        broadcastTickState();
+                .sendSuccess(() -> org.domi.furnace.api.text.Text.text(Lang.t("cmd.tick.sprint-report", tps, mspt)), true);
         return true;
     }
 
     /** 바닐라 requestGameToSprint: 정지를 풀고 ticks 만큼 sprint. 이미 sprint 중이었으면 참. */
     public boolean startSprint(int ticks) {
-        boolean was = tickState().startSprint(ticks, System.nanoTime());
-        broadcastTickState();
-        return was;
+        return tickState().startSprint(ticks, System.nanoTime());
     }
 
-    /** 바닐라 ServerTickRateManager.setTickRate(명령·플러그인 공통): 속도를 바꾸고 모든 region 의 틱 주기와 접속자에게 알린다. */
+    /** 바닐라 ServerTickRateManager.setTickRate(명령·플러그인 공통): 속도를 바꾸고 모든 region 의 틱 주기에 알린다(1.20.1 클라이언트에는 알릴 패킷이 없다). */
     public void setTickRate(float rate) {
         var ts = tickState();
         ts.setRate(rate);
         for (World w : worlds()) w.setTickNanos(ts.nanosPerTick());
-        broadcastTickState();
     }
 
-    /** 바닐라 ServerTickRateManager.setFrozen: 정지 전에 sprint 를 멈추고(보고 포함) 접속자에게 정지·남은 step 0 을 알린다. */
+    /** 바닐라 ServerTickRateManager.setFrozen: 정지 전에 sprint 를 멈춘다(보고 포함). */
     public void setTickFrozen(boolean frozen) {
         if (frozen && tickState().sprinting()) finishSprint();
         tickState().setFrozen(frozen);
-        broadcastTickState();
-        broadcastTickStep(0);
     }
 
     /** 바닐라 stepGameIfPaused: 정지 중이 아니면 거짓. */
@@ -1523,30 +1521,12 @@ public final class ServerCore {
         var ts = tickState();
         if (!ts.frozen()) return false;
         ts.startStep(ticks);
-        broadcastTickStep(ticks);
         return true;
     }
 
     /** 바닐라 stopStepping: 진행 중인 step 이 있었으면 참. */
     public boolean stopStepping() {
-        if (!tickState().cancelSteps()) return false;
-        broadcastTickStep(0);
-        return true;
-    }
-
-    /** 모든 접속자에게 틱 속도·정지 상태(ClientboundTickingStatePacket)를 알린다. */
-    public void broadcastTickState() {
-        var ts = tickState();
-        for (Player p : players()) {
-            World w = world(p.dimension());   // 월드마다 속도가 다를 수 있다
-            p.send(new org.domi.furnace.server.net.protocol.play.TickingState(w == null ? ts.rate() : w.effectiveTickRate(), ts.frozen()));
-        }
-    }
-
-    /** 정지 중 남은 진행 틱 수(ClientboundTickingStepPacket). */
-    public void broadcastTickStep(int steps) {
-        var pkt = new org.domi.furnace.server.net.protocol.play.TickingStep(steps);
-        for (Player p : players()) p.send(pkt);
+        return tickState().cancelSteps();
     }
 
     /** 전역 틱(20TPS): 보더 보간 진행, 시간·날씨 진행과 주기적 시간 동기화. */
@@ -1698,13 +1678,8 @@ public final class ServerCore {
         java.util.function.Predicate<World> where = w -> rulesOf(w).reads(source, rule.name());
         switch (rule.name()) {
             case "reducedDebugInfo" -> forPlayers(where, p -> p.send(new EntityEvent(p.entityId(), (byte) (value != 0 ? 22 : 23))));
-            case "doLimitedCrafting" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
-                    org.domi.furnace.server.net.protocol.play.GameEvent.LIMITED_CRAFTING, value != 0 ? 1f : 0f)));
             case "doImmediateRespawn" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                     org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f)));
-            case "spawnChunkRadius" -> {   // 바닐라 규칙 콜백: 그 레벨의 setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로
-                for (World w : worlds()) if (where.test(w)) w.refreshSpawnTicket();
-            }
             default -> { }
         }
     }
@@ -1862,10 +1837,9 @@ public final class ServerCore {
                 new org.domi.furnace.api.world.Location(dimension, previous.x(), previous.y(), previous.z(), previous.yaw(), 0f)));
     }
 
-    /** 바닐라 ServerLevel.setDefaultSpawnPos: 바뀌었으면 level.dat 에 남기고 모두에게 알린다. */
+    /** 바닐라 1.20.1 ServerLevel.setDefaultSpawnPos: level.dat 에 남기고, 같은 자리여도 모두에게 알린다. */
     public void setWorldSpawn(int x, int y, int z, float angle) {
         var old = world.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
         var spawn = new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle);
         synchronized (levelData) {   // level.dat 옮기기·쓰기(synchronized(level))와 엇갈려 네 칸이 찢어지지 않게 — 플러그인은 아무 스레드에서 부른다
             levelData.spawnX = x;
@@ -1886,7 +1860,6 @@ public final class ServerCore {
             return;
         }
         var old = w.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
         w.ownSpawn(new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle));
         spawnChanged(w, old);
     }
@@ -2017,6 +1990,9 @@ public final class ServerCore {
                                      java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
             ServerCore.this.resolveSignLines(world, level, x, y, z, lines, apply);
         }
+        public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+            ServerCore.this.resolveEntityText(world, e, text, apply);
+        }
         public void resolveLecternBook(org.domi.furnace.server.block.BlockLevel level, int x, int y, int z, ItemStack book,
                                        java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, ItemStack> apply) {
             ServerCore.this.resolveLecternBook(world, level, x, y, z, book, apply);
@@ -2044,6 +2020,9 @@ public final class ServerCore {
         public boolean ultraWarm() { return false; }
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
+
+        @Override
+        public Player globalPlayer(UUID id) { return playerByUuid(id); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
         public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return world.playerIndex(); }
         public boolean biomeIs(int x, int y, int z, String tag) {
@@ -2052,12 +2031,12 @@ public final class ServerCore {
             return b != null && dp != null && dp.loot() != null && dp.loot().registries().tag("minecraft:worldgen/biome", tag).contains(b);
         }
         public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-                String damageType, Player attacker, Player lastPlayer, long seed) {
-            return ServerCore.this.entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+                org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+            return ServerCore.this.entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
         }
 
         public java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity,
-                                                    Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                                    Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             return ServerCore.this.blockDrops(lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         public java.util.List<ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y, double z, ItemStack tool, float luck) {
@@ -2342,6 +2321,9 @@ public final class ServerCore {
                                                java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
             ServerCore.this.resolveSignLines(w, level, x, y, z, lines, apply);
         }
+        @Override public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+            ServerCore.this.resolveEntityText(w, e, text, apply);
+        }
         @Override public void resolveLecternBook(org.domi.furnace.server.block.BlockLevel level, int x, int y, int z, ItemStack book,
                                                  java.util.function.BiConsumer<org.domi.furnace.server.block.BlockLevel, ItemStack> apply) {
             ServerCore.this.resolveLecternBook(w, level, x, y, z, book, apply);
@@ -2371,6 +2353,7 @@ public final class ServerCore {
         @Override public float thunderLevel(float delta) { return sky() ? w.clock().thunderLevel(delta) : 0f; }
         @Override public float thunderLevel() { return sky() ? w.clock().thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }
+        @Override public Player globalPlayer(UUID id) { return playerByUuid(id); }
         @Override public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { w.forEachConnectedPlayerHere(c); }
         @Override public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return w.playerIndex(); }
         @Override public org.domi.furnace.server.block.LevelServices.DimensionTravel dimensionTravel() { return w.travelService(); }
@@ -2381,12 +2364,12 @@ public final class ServerCore {
             return b != null && dp != null && dp.loot() != null && dp.loot().registries().tag("minecraft:worldgen/biome", tag).contains(b);
         }
         @Override public java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity,
-                                                              Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                                              Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             return ServerCore.this.blockDrops(lw, lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         @Override public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-                String damageType, Player attacker, Player lastPlayer, long seed) {
-            return ServerCore.this.entityDrops(lw, lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+                org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+            return ServerCore.this.entityDrops(lw, lootTable, self, x, y, z, source, lastPlayer, seed);
         }
         @Override public java.util.List<ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y, double z, ItemStack tool,
                                                                float luck) {
@@ -2463,6 +2446,24 @@ public final class ServerCore {
         all.whenComplete((v, e) -> w.runAtChunk(new org.domi.furnace.server.world.ChunkPos(x >> 4, z >> 4), r -> apply.accept(r.level(), out.get())));
     }
 
+    /** 글자 표시의 글 풀기: 그 엔티티 소스(권한 2)로 updateForEntity(…, 그 엔티티). 실패하면 경고만 남기고 글을 바꾸지 않는다. */
+    void resolveEntityText(World w, org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text,
+                           java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+        var source = org.domi.furnace.server.command.CommandSource.entity(this, w, e, 2);
+        java.util.concurrent.CompletableFuture<org.domi.furnace.api.text.Text> f;
+        try {
+            f = org.domi.furnace.server.command.ComponentUtils.resolve(source, text, e);
+        } catch (RuntimeException x) {
+            f = java.util.concurrent.CompletableFuture.failedFuture(x);
+        }
+        boolean now = f.isDone();
+        f.whenComplete((out, x) -> {
+            if (x != null) org.slf4j.LoggerFactory.getLogger(org.domi.furnace.server.entity.Display.class).warn("Failed to parse display entity text {}", text.toJson(), x);
+            else if (now) apply.accept(out);
+            else w.runAtChunk(new org.domi.furnace.server.world.ChunkPos((int) Math.floor(e.x()) >> 4, (int) Math.floor(e.z()) >> 4), r -> apply.accept(out));
+        });
+    }
+
     /**
      * LecternBlockEntity.resolveBook: 독서대 소스(플레이어 없음·"Lectern"·권한 2·칸 가운데)로 서명된 책 쪽의 글을 푼다. 푼 책은 apply 로(끝난 쪽이
      * 다른 region 의 엔티티를 읽었으면 그 칸의 주인 region 에서).
@@ -2486,12 +2487,12 @@ public final class ServerCore {
 
     /** 바닐라 BlockBehaviour.getDrops: 표가 비었으면 빈 목록, 아니면 random_sequence 난수로 평가하고 최대 스택으로 나눈다. */
     java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity, Float explosionRadius,
-                                         java.util.Map<String, Object> blockEntity) {
+                                         org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         return blockDrops(lootWorld, lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
     }
 
     java.util.List<ItemStack> blockDrops(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, int state, double x, double y, double z,
-                                         ItemStack tool, Object entity, Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                         ItemStack tool, Object entity, Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null || lootTable == null || lootTable.equals("minecraft:empty")) return java.util.List.of();
         var loot = dp.loot();
@@ -2503,8 +2504,9 @@ public final class ServerCore {
                 .with(org.domi.furnace.server.loot.LootParams.EXPLOSION_RADIUS, explosionRadius);
         if (entity instanceof Player p) params.with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, lootEntity(p));
         if (blockEntity != null) {
-            params.with(org.domi.furnace.server.loot.LootParams.BLOCK_ENTITY, blockEntity);   // collectComponents(region 스레드에서 모은 것)
+            params.with(org.domi.furnace.server.loot.LootParams.BLOCK_ENTITY, blockEntity);   // 저장 꼴(region 스레드에서 만든 것)
             if (org.domi.furnace.server.block.B.is(state, "decorated_pot")) params.sherds(blockEntity);   // DecoratedPotBlock.getDrops: 동적 드롭 minecraft:sherds
+            if (org.domi.furnace.server.block.B.isTag(state, "minecraft:shulker_boxes")) params.shulkerContents(blockEntity);   // ShulkerBoxBlock.getDrops: minecraft:contents
         }
         var ctx = table.context(loot, lootWorld, params, 0L);
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
@@ -2516,29 +2518,23 @@ public final class ServerCore {
     }
 
     /** 바닐라 LivingEntity.dropFromLootTable: 엔티티 표 평가(시드 0 이면 random_sequence/월드 난수). */
-    java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, String damageType,
-            Player attacker, Player lastPlayer, long seed) {
-        return entityDrops(lootWorld, lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+    java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
+            org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+        return entityDrops(lootWorld, lootTable, self, x, y, z, source, lastPlayer, seed);
     }
 
     java.util.List<ItemStack> entityDrops(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, org.domi.furnace.server.loot.LootEntity self,
-            double x, double y, double z, String damageType, Player attacker, Player lastPlayer, long seed) {
+            double x, double y, double z, org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null || lootTable == null) return java.util.List.of();
         var loot = dp.loot();
         var table = loot.table(lootTable);
-        var attackerEntity = attacker == null ? null : lootEntity(attacker);
         var params = new org.domi.furnace.server.loot.LootParams()
                 .with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, self)
                 .with(org.domi.furnace.server.loot.LootParams.ORIGIN, new double[]{x, y, z})
-                .with(org.domi.furnace.server.loot.LootParams.DAMAGE_SOURCE, new org.domi.furnace.server.loot.LootDamageSource() {
-                    public String type() { return damageType; }
-                    public boolean is(String tag) { return damageType != null && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, tag); }   // damage_type 태그(is_fire·is_explosion …)
-                    public org.domi.furnace.server.loot.LootEntity entity() { return attackerEntity; }
-                    public org.domi.furnace.server.loot.LootEntity directEntity() { return attackerEntity; }
-                })
-                .with(org.domi.furnace.server.loot.LootParams.ATTACKING_ENTITY, attackerEntity)
-                .with(org.domi.furnace.server.loot.LootParams.DIRECT_ATTACKING_ENTITY, attackerEntity);
+                .with(org.domi.furnace.server.loot.LootParams.DAMAGE_SOURCE, source)
+                .with(org.domi.furnace.server.loot.LootParams.ATTACKING_ENTITY, source.entity())
+                .with(org.domi.furnace.server.loot.LootParams.DIRECT_ATTACKING_ENTITY, source.directEntity());
         if (lastPlayer != null) {   // 바닐라 LivingEntity.dropFromLootTable: killedByPlayer 면 withLuck(lastHurtByPlayer.getLuck())
             var lastEntity = lootEntity(lastPlayer);
             params.with(org.domi.furnace.server.loot.LootParams.LAST_DAMAGE_PLAYER, lastEntity).luck(lastEntity.luck());
@@ -2653,12 +2649,9 @@ public final class ServerCore {
     /** 서버 아이템 → 전리품 스택(공개판 — 발전 과제 사건용). */
     public static org.domi.furnace.server.loot.LootStack lootStackOf(ItemStack s) { return lootStack(s); }
 
-    /** 서버 아이템 → 전리품 스택(컴포넌트 패치까지). */
+    /** 서버 아이템 → 전리품 스택(태그까지). */
     private static org.domi.furnace.server.loot.LootStack lootStack(ItemStack s) {
-        if (s == null || s.isEmpty()) return org.domi.furnace.server.loot.LootStack.empty();
-        String name = org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId());
-        return name == null ? org.domi.furnace.server.loot.LootStack.empty()
-                : org.domi.furnace.server.loot.LootStack.of(name, s.count(), s.patch().entries());
+        return org.domi.furnace.server.loot.NetworkComponents.toLootStack(s);
     }
 
     /** 플레이어 생존 상태가 쓰는 서버 쪽 정보·브로드캐스트. */
@@ -2712,8 +2705,11 @@ public final class ServerCore {
     /** Paper World#save: 그 월드만 저장을 시작한다(플레이어는 저장하지 않는다). 기다림은 저장 스레드에서. */
     public java.util.concurrent.CompletableFuture<Void> saveWorldAsync(World world) { return saveWorld.save(world); }
 
-    /** 서버가 멈출 때: 머리 스킨 확인 서비스(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
-    public void closeProfileFill() { org.domi.furnace.server.item.ProfileFill.uninstall(profileFill); }
+    /** 서버가 멈출 때: 머리 스킨 확인·몹 주인 이름 조회(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
+    public void closeProfileFill() {
+        org.domi.furnace.server.item.ProfileFill.uninstall(profileFill);
+        org.domi.furnace.server.players.MobOwners.uninstall(mobOwnerLookup);
+    }
 
     /**
      * /stop — 새 "Server Shutdown Thread" 에서 종료 단계(플러그인 끄기·저장)를 다 돈 뒤 JVM 을 끝낸다. Paper 처럼 onDisable 이 JVM 종료 훅보다
@@ -2957,17 +2953,18 @@ public final class ServerCore {
         kickOnGlobal(p, reason, cause, null);
     }
 
-    /** {@link #kickOnGlobal(Player, Text, org.domi.furnace.api.event.player.PlayerKickEvent.Cause)} + 플러그인이 취소했을 때 부를 처리(null 가능). */
-    public void kickOnGlobal(Player p, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause, Runnable onCancelled) {
+    /** {@link #kickOnGlobal(Player, Text, org.domi.furnace.api.event.player.PlayerKickEvent.Cause)} + 플러그인이 취소했을 때 부를 처리(null 가능). 끊을지 정해지면 끝나는 future 를 돌려준다. */
+    public java.util.concurrent.CompletableFuture<?> kickOnGlobal(Player p, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
+                                                                  Runnable onCancelled) {
         var global = scheduler().global();
         if (global instanceof org.domi.furnace.api.concurrent.ThreadOwner o && o.isOwnerThread()) {
             if (!p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(reason), cause) && onCancelled != null) onCancelled.run();
-            return;
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
         io.netty.channel.Channel ch = p.channel();
         if (ch != null) ch.config().setAutoRead(false);
         try {
-            global.execute(() -> {
+            return global.execute(() -> {
                 if (!p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(reason), cause) && ch != null && !p.isDisconnected()) {
                     ch.config().setAutoRead(true);   // 취소됐다 — Paper 처럼 다시 읽는다
                 }
@@ -2975,6 +2972,7 @@ public final class ServerCore {
             });
         } catch (java.util.concurrent.RejectedExecutionException closing) {   // 서버가 닫히는 중 — 이벤트 없이 끊는다
             p.kickForced(new org.domi.furnace.server.net.protocol.play.Disconnect(reason));
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
     }
 

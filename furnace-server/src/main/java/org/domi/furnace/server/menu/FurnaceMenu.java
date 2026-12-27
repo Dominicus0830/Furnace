@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.FuelRegistry;
-import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.recipe.Recipe;
 import org.domi.furnace.server.recipe.RecipeManager.CraftingEntry;
@@ -59,17 +58,17 @@ public class FurnaceMenu extends ContainerBackedMenu implements RecipeBookMenu {
 
             @Override protected void checkTakeAchievements(ItemStack stack) {
                 if (removeCount > 0) owner.onItemCrafted(stack, removeCount);
-                // 바닐라 awardUsedRecipesAndPopExperience: 쓴 레시피를 알려 주고 쌓인 경험치를 준다 (경험치는 플레이어 쪽 awardExperience 가 구슬로 낸다)
+                // 바닐라 awardUsedRecipesAndPopExperience: 쌓인 경험치를 주고 쓴 레시피를 배우게 한 뒤 recipe_crafted (경험치는 플레이어 쪽 awardExperience 가 구슬로 낸다)
                 List<ResourceId> used = new ArrayList<>();
                 List<Integer> xp = be.takeExperience(owner.recipes(), used);
-                if (!used.isEmpty()) {
-                    List<ItemStack> grid = List.of(container.get(0), container.get(1), container.get(2));
-                    for (ResourceId id : used) owner.triggerRecipeCrafted(id, grid);
-                    owner.awardRecipes(used);
-                }
                 for (int amount : xp) {
                     int give = removeCount > 0 ? owner.furnaceExtract(stack, removeCount, amount, blockPos) : amount;
                     if (give > 0) owner.awardExperience(give);
+                }
+                if (!used.isEmpty()) {
+                    owner.awardRecipes(used);
+                    List<ItemStack> grid = List.of(container.get(0), container.get(1), container.get(2));
+                    for (ResourceId id : used) owner.triggerRecipeCrafted(id, grid);
                 }
                 removeCount = 0;
             }
@@ -98,7 +97,7 @@ public class FurnaceMenu extends ContainerBackedMenu implements RecipeBookMenu {
     @Override public void fillCraftSlotsStackedContents(StackedContents sc) {
         for (int i = 0; i < SLOT_COUNT; i++) {
             ItemStack s = slot(i).getItem();
-            if (!s.isEmpty()) sc.accountStack(s, ItemStackCodecs.maxStackSize(s));
+            if (!s.isEmpty()) sc.accountStack(s);
         }
     }
 
@@ -159,17 +158,17 @@ public class FurnaceMenu extends ContainerBackedMenu implements RecipeBookMenu {
     /** 바닐라 {@code AbstractFurnaceMenu#isLit}: 태우는 시간(데이터 0)이 남았다. */
     public boolean isLit() { return dataValue(0) > 0; }
 
-    /** 바닐라 {@code AbstractFurnaceMenu#getBurnProgress}: 굽는 진행(데이터 2) / 굽는 시간(데이터 3), 0..1. */
-    public float getBurnProgress() {
+    /** 바닐라 {@code AbstractFurnaceMenu#getBurnProgress}: 화살표 길이(0..24) = 굽는 진행(데이터 2) × 24 / 굽는 시간(데이터 3). */
+    public int getBurnProgress() {
         int progress = dataValue(2);
         int total = dataValue(3);
-        return total != 0 && progress != 0 ? Math.max(0.0F, Math.min(1.0F, (float) progress / (float) total)) : 0.0F;
+        return total != 0 && progress != 0 ? progress * 24 / total : 0;
     }
 
-    /** 바닐라 {@code AbstractFurnaceMenu#getLitProgress}: 태우는 시간(데이터 0) / 연료 총 틱(데이터 1, 0 이면 200), 0..1. */
-    public float getLitProgress() {
+    /** 바닐라 {@code AbstractFurnaceMenu#getLitProgress}: 불꽃 높이 = 태우는 시간(데이터 0) × 13 / 연료 총 틱(데이터 1, 0 이면 200). */
+    public int getLitProgress() {
         int duration = dataValue(1);
         if (duration == 0) duration = 200;
-        return Math.max(0.0F, Math.min(1.0F, (float) dataValue(0) / (float) duration));
+        return dataValue(0) * 13 / duration;
     }
 }

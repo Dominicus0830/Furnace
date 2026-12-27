@@ -8,7 +8,7 @@ import org.domi.furnace.api.event.entity.DamagePreview;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bukkit EntityDamageEvent 단계 값이 Paper 1.21.1(LivingEntity.handleEntityDamage·CraftEventFactory.handleLivingEntityDamageEvent)과 같게 만들어지는가.
+ * Bukkit EntityDamageEvent 단계 값이 Paper 1.20.1(LivingEntity.handleEntityDamage·CraftEventFactory.handleLivingEntityDamageEvent)과 같게 만들어지는가.
  * 서버 식은 가짜 preview(방어력 40% 감소·저항 I·보호 16% 감소·흡수 2)로 둔다.
  */
 class DamageModifiersTest {
@@ -17,10 +17,8 @@ class DamageModifiersTest {
         boolean human = true, blocked, helmetType, wearsHelmet, freezeType, freezeExtra, resistance = true;
         float absorption = 2.0F;
 
-        @Override public boolean freezeType() { return freezeType; }
         @Override public boolean helmetType() { return helmetType; }
         @Override public boolean human() { return human; }
-        @Override public boolean freezeExtra() { return freezeExtra; }
         @Override public boolean wearsHelmet() { return wearsHelmet; }
         @Override public boolean blocked() { return blocked; }
         @Override public float afterArmor(float amount) { return amount * 0.6F; }
@@ -32,7 +30,7 @@ class DamageModifiersTest {
 
     private static EntityDamageEvent event(DamagePreview p, float raw) {
         var m = DamageModifiers.living(p, p.initial(raw));
-        return new EntityDamageEvent(null, EntityDamageEvent.DamageCause.FALL, null, m.values, m.functions);
+        return new EntityDamageEvent(null, EntityDamageEvent.DamageCause.FALL, m.values, m.functions);
     }
 
     /** 바닐라 float 순서: 방어력 → 저항(×20/25) → 보호 → 흡수. */
@@ -68,7 +66,6 @@ class DamageModifiersTest {
     void applicableModifiersMatchPaper() {
         var human = event(new Fake(), 4.0F);
         assertTrue(human.isApplicable(DamageModifier.BLOCKING), "플레이어만 BLOCKING");
-        assertFalse(human.isApplicable(DamageModifier.FREEZING), "minecraft:freeze 피해만 FREEZING");
         assertFalse(human.isApplicable(DamageModifier.HARD_HAT), "#damages_helmet 피해만 HARD_HAT");
         for (var m : new DamageModifier[] {DamageModifier.BASE, DamageModifier.ARMOR, DamageModifier.RESISTANCE, DamageModifier.MAGIC, DamageModifier.ABSORPTION})
             assertTrue(human.isApplicable(m), m.name());
@@ -79,11 +76,10 @@ class DamageModifiersTest {
         mobPreview.freezeExtra = true;
         mobPreview.helmetType = true;
         mobPreview.wearsHelmet = true;
-        var mob = event(mobPreview, 4.0F);
+        var mob = event(mobPreview, 20.0F);   // 얼음 피해의 5배는 서버가 단계 식 앞에서 곱한다(1.20.1 은 FREEZING 단계가 없다)
         assertFalse(mob.isApplicable(DamageModifier.BLOCKING));
         assertThrows(UnsupportedOperationException.class, () -> mob.setDamage(DamageModifier.BLOCKING, -1.0));
-        assertEquals(16.0, mob.getDamage(DamageModifier.FREEZING), "얼음 5배: -(4 - 20)");
-        assertEquals(-5.0, mob.getDamage(DamageModifier.HARD_HAT), "투구: (4 + 16) × 0.25 만큼 감소");
+        assertEquals(-5.0, mob.getDamage(DamageModifier.HARD_HAT), "투구: 4 × 5 = 20 의 0.25 만큼 감소");
     }
 
     @Test
@@ -119,13 +115,10 @@ class DamageModifiersTest {
         assertEquals(e.getFinalDamage(), sum, "서버로 가는 값의 합 = getFinalDamage");
         assertEquals(0.0, o[DamagePreview.ARMOR]);
         assertEquals(10.0, o[DamagePreview.BASE]);
-        assertEquals(0.0, o[DamagePreview.FREEZING], "붙지 않은 단계는 0");
         assertEquals(e.getOriginalDamage(DamageModifier.ARMOR), -4.0, 1e-6, "처음 값은 그대로");
         o[DamagePreview.MAGIC] = -1.0;
-        o[DamagePreview.FREEZING] = 5.0;
         e.furnaceSetModifiers(o);
         assertEquals(-1.0, e.getDamage(DamageModifier.MAGIC));
-        assertFalse(e.isApplicable(DamageModifier.FREEZING), "붙지 않은 단계는 옮겨도 생기지 않는다");
     }
 
     @Test
@@ -147,13 +140,12 @@ class DamageModifiersTest {
         assertEquals(EntityDamageEvent.DamageCause.WORLD_BORDER, v[1]);
         assertEquals(EntityDamageEvent.DamageCause.CONTACT, v[2]);
         assertEquals(EntityDamageEvent.DamageCause.SONIC_BOOM, v[v.length - 1]);
-        assertEquals(33, v.length);
+        assertEquals(32, v.length);
     }
 
     @Test
     void modifierEnumOrderMatchesTheServerSlots() {
         assertEquals(DamagePreview.BASE, DamageModifier.BASE.ordinal());
-        assertEquals(DamagePreview.FREEZING, DamageModifier.FREEZING.ordinal());
         assertEquals(DamagePreview.HARD_HAT, DamageModifier.HARD_HAT.ordinal());
         assertEquals(DamagePreview.BLOCKING, DamageModifier.BLOCKING.ordinal());
         assertEquals(DamagePreview.ARMOR, DamageModifier.ARMOR.ordinal());

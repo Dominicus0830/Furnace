@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsDetachedSchedulerTest {
 
-    private static final String YML = "name: SchedDet\nversion: '1'\nmain: sched.SchedPlugin\napi-version: '1.21'\nauthors: [Ann]\n";
+    private static final String YML = "name: SchedDet\nversion: '1'\nmain: sched.SchedPlugin\napi-version: '1.20'\nauthors: [Ann]\n";
     private static final String SRC = """
             package sched;
             import org.bukkit.plugin.java.JavaPlugin;

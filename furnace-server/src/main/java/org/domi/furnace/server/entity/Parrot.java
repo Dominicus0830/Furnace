@@ -16,8 +16,7 @@ import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
-import org.domi.furnace.server.item.ItemTags;
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -33,11 +32,12 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     @Override
     protected void checkFallDamage(double dy, boolean ground, int state, org.domi.furnace.server.block.Pos pos) {}
     public static final int DATA_VARIANT_ID = EntityDataIds.Parrot_DATA_VARIANT_ID;
+    private static final String[] TAME_FOOD = {"minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:pumpkin_seeds", "minecraft:beetroot_seeds", "minecraft:torchflower_seeds", "minecraft:pitcher_pod"};
     /** 흉내 낼 수 있는 몹 → 소리(cave_spider 는 거미 소리). */
     private static final java.util.Map<String, String> IMITATIONS = new java.util.LinkedHashMap<>();
 
     static {
-        for (String n : new String[] {"blaze", "bogged", "breeze", "creeper", "drowned", "elder_guardian", "ender_dragon", "endermite", "evoker", "ghast", "guardian",
+        for (String n : new String[] {"blaze", "creeper", "drowned", "elder_guardian", "ender_dragon", "endermite", "evoker", "ghast", "guardian",
                 "hoglin", "husk", "illusioner", "magma_cube", "phantom", "piglin", "piglin_brute", "pillager", "ravager", "shulker", "silverfish", "skeleton", "slime",
                 "spider", "stray", "vex", "vindicator", "warden", "witch", "wither", "wither_skeleton", "zoglin", "zombie", "zombie_villager"}) {
             IMITATIONS.put("minecraft:" + n, "entity.parrot.imitate." + n);
@@ -121,16 +121,16 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 6.0).add(Attribute.FLYING_SPEED, 0.4F).add(Attribute.MOVEMENT_SPEED, 0.2F).add(Attribute.ATTACK_DAMAGE, 3.0);
+        map.add(Attribute.MAX_HEALTH, 6.0).add(Attribute.FLYING_SPEED, 0.4F).add(Attribute.MOVEMENT_SPEED, 0.2F);
     }
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new TamablePanicGoal(this, 1.25));
+        goalSelector.addGoal(0, new PanicGoal(this, 1.25));
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new LookAtPlayerGoal(this, 8.0F));
         goalSelector.addGoal(2, new SitWhenOrderedToDoGoal(this));
-        goalSelector.addGoal(2, new FollowOwnerGoal(this, 1.0, 5.0F, 1.0F));
+        goalSelector.addGoal(2, new FollowOwnerGoal(this, 1.0, 5.0F, 1.0F, true));
         goalSelector.addGoal(2, new ParrotWanderGoal(this, 1.0));
         goalSelector.addGoal(3, new LandOnOwnersShoulderGoal(this));
         goalSelector.addGoal(3, new FollowMobGoal(this, 1.0, 3.0F, 7.0F));
@@ -151,7 +151,8 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_INT, 0);
     }
 
-    public int getVariant() { return Math.floorMod((Integer) entityData.get(DATA_VARIANT_ID), 5); }
+    /** Parrot.Variant.byId: 목록 밖의 번호는 가까운 끝 값. */
+    public int getVariant() { return Math.clamp((Integer) entityData.get(DATA_VARIANT_ID), 0, 4); }
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
 
@@ -164,7 +165,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        setVariant(Math.floorMod(tag.getIntOr0("Variant"), 5));
+        setVariant(Math.clamp(tag.getIntOr0("Variant"), 0, 4));
     }
 
     /** 바닐라 Parrot.jukebox·partyParrot: 서버는 setRecordPlayingNearby 를 부르지 않는다(클라이언트가 부른다) — 그래서 서버에선 늘 false. */
@@ -235,7 +236,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
-        if (!isTame() && ItemTags.is(held, "minecraft:parrot_food")) {
+        if (!isTame() && MobItems.is(held, TAME_FOOD)) {
             usePlayerItem(p, hand, held);
             playSound("entity.parrot.eat", 1.0F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.2F);
             if (random.nextInt(10) == 0 && tameAllowed(p)) {
@@ -246,7 +247,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
             }
             return true;
         }
-        if (ItemTags.is(held, "minecraft:parrot_poisonous_food")) {
+        if (MobItems.is(held, "minecraft:cookie")) {
             usePlayerItem(p, hand, held);
             addEffect(new MobEffectInstance(MobEffect.POISON, 900), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.FOOD);
             if (p.vitals().isCreative() || !isInvulnerable()) hurtBy(Damage.playerAttack(p), Float.MAX_VALUE, p);
@@ -270,11 +271,14 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return null; }
 
     @Override
+    public boolean doHurtTarget(Targetable t) { return t.hurtByMob(mobAttack(), 3.0F, this); }
+
+    @Override
     public boolean causeFallDamage(float distance, float multiplier, Damage source) { return false; }
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         setOrderedToSit(false);
         setInSittingPose(false);
         return super.hurtByBody(source, amount, attacker);
@@ -284,7 +288,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     public float getVoicePitch() { return getPitch(random); }
 
     @Override
-    public String getAmbientSound() { return getAmbient(level, random); }
+    public String getAmbientSound() { return getAmbient(level, level.random()); }
 
     /** Parrot.getAmbient(level, random): 난이도가 평화가 아니면 1/1000 로 흉내 소리. */
     static String getAmbient(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.block.RandomSource random) {
@@ -306,7 +310,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         @Override
         protected double[] getPosition() {
             double[] v = null;
-            if (mob.isInWater()) v = DefaultRandomPos.getPos(mob, 15, 15);
+            if (mob.isInWater()) v = LandRandomPos.getPos(mob, 15, 15);
             if (mob.random().nextFloat() >= probability) v = treePos();
             return v == null ? super.getPosition() : v;
         }
@@ -335,4 +339,13 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     /** Parrot.playStepSound: parrot.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.parrot.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.6F; }
+
+    @Override public boolean isPushable() { return true; }
+
+    /** Parrot.doPush: 플레이어는 밀지 않는다. */
+    @Override protected void doPush(Player p) {}
 }

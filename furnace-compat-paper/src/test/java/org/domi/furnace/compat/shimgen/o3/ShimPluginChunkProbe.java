@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray;
+import ca.spottedleaf.starlight.common.light.SWMRNibbleArray;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -26,8 +26,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
-import net.minecraft.world.level.chunk.status.ChunkPyramid;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -109,7 +108,7 @@ public final class ShimPluginChunkProbe {
         ProtoChunk c = new ProtoChunk(pos, UpgradeData.EMPTY, height, biomes, null);
 
         check("pos", pos, c.getPos());
-        check("status", ChunkStatus.EMPTY, c.getPersistedStatus());
+        check("status", ChunkStatus.EMPTY, c.getStatus());
         check("sections", 24, c.getSections().length);
         check("upgrade data", UpgradeData.EMPTY, call(c, A, "getUpgradeData", NONE));
         blocks(c);
@@ -126,10 +125,10 @@ public final class ShimPluginChunkProbe {
         server.loadChunk(3, -5);
         LevelChunk real = level.getChunk(3, -5);
         check("world untouched", Blocks.AIR.defaultBlockState(), real.getBlockState(new BlockPos(48 + 1, 200, -80 + 1)));
-        check("server light is a copy", 26, real.starlight$getSkyNibbles().length);
+        check("server light is a copy", 26, real.getSkyNibbles().length);
         boolean refused = false;
         try {
-            real.starlight$setSkyNibbles(c.starlight$getSkyNibbles());
+            real.setSkyNibbles(c.getSkyNibbles());
         } catch (UnsupportedOperationException e) {
             refused = true;
         }
@@ -148,8 +147,8 @@ public final class ShimPluginChunkProbe {
         // 바닐라: 단계가 적은 하이트맵만 채워진다
         check("worldgen heightmap", 203, c.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 1, 1));
         check("final heightmap is not primed yet", false, c.hasPrimedHeightmap(Heightmap.Types.MOTION_BLOCKING));
-        call(c, P, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
-        check("new status", ChunkStatus.FEATURES, c.getPersistedStatus());
+        call(c, P, "setStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
+        check("new status", ChunkStatus.FEATURES, c.getStatus());
         go(c, "setBlockState", low, stone, false);
         check("motion blocking", 203, c.getHeight(Heightmap.Types.MOTION_BLOCKING, 1, 1));
         check("without leaves", 200, c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 1, 1));
@@ -225,15 +224,15 @@ public final class ShimPluginChunkProbe {
     }
 
     private static void light(ProtoChunk c) throws Exception {
-        SWMRNibbleArray[] sky = c.starlight$getSkyNibbles();
+        SWMRNibbleArray[] sky = c.getSkyNibbles();
         check("light sections", 26, sky.length);
         check("no light yet", true, call(sky[3], SWMRNibbleArray.class, "isNullNibbleVisible", NONE));
         SWMRNibbleArray[] mine = sky.clone();
-        c.starlight$setSkyNibbles(mine);
-        check("kept", true, mine == c.starlight$getSkyNibbles());
+        c.setSkyNibbles(mine);
+        check("kept", true, mine == c.getSkyNibbles());
         boolean[] empty = new boolean[24];
-        c.starlight$setBlockEmptinessMap(empty);
-        check("emptiness", true, empty == c.starlight$getBlockEmptinessMap());
+        c.setBlockEmptinessMap(empty);
+        check("emptiness", true, empty == c.getBlockEmptinessMap());
         c.setLightCorrect(true);
         check("light correct", true, c.isLightCorrect());
     }
@@ -260,15 +259,6 @@ public final class ShimPluginChunkProbe {
         Class<?> s = ChunkStatus.class;
         check("worldgen heightmaps", EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG), call(ChunkStatus.SURFACE, s, "heightmapsAfter", NONE));
         check("final heightmaps", 4, ((EnumSet<?>) call(ChunkStatus.CARVERS, s, "heightmapsAfter", NONE)).size());
-        check("next", ChunkStatus.NOISE, call(ChunkStatus.BIOMES, s, "moonrise$getNextStatus", NONE));
-        check("last", ChunkStatus.FULL, call(ChunkStatus.FULL, s, "moonrise$getNextStatus", NONE));
         check("type", "LEVELCHUNK", String.valueOf((Object) call(ChunkStatus.FULL, s, "getChunkType", NONE)));
-        var features = ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES);
-        Class<?> k = features.getClass();
-        List<String> around = new ArrayList<>();
-        for (int r = 0; r <= 9; r++) around.add(call(features, k, "moonrise$getRequiredStatusAtRadius", new Class<?>[] {int.class}, r).toString().substring(10));
-        check("required around", List.of("carvers", "carvers", "biomes", "structure_starts", "structure_starts", "structure_starts", "structure_starts", "structure_starts",
-                "structure_starts", "structure_starts"), around);
-        check("steps", 12, ChunkPyramid.LOADING_PYRAMID.steps().size());
     }
 }

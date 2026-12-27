@@ -5,6 +5,7 @@ package org.domi.furnace.server.block.entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
@@ -47,6 +48,15 @@ public class BeaconBlockEntity extends BlockEntity {
 
     /** 유효한 효과만 받는다(바닐라 filterEffect). */
     public static String filterEffect(String effect) { return effect != null && VALID_EFFECTS.contains(effect) ? effect : null; }
+
+    /** MobEffect.getIdFromNullable: 효과 레지스트리 번호(1부터), 없으면 -1. */
+    public static int effectId(String effect) {
+        Integer id = effect == null ? null : ItemContext.id("minecraft:mob_effect", effect);
+        return id == null ? -1 : id;
+    }
+
+    /** CraftBukkit 의 읽기: 신호기 효과가 아니어도 그대로 받는다(플러그인이 정한 효과가 다시 켠 뒤에도 남는다). */
+    private static String effectById(int id) { return id <= 0 ? null : ItemContext.name("minecraft:mob_effect", id); }
 
     /** 마지막으로 올라간 레벨(제거 때 이벤트·소리에 쓴다). 디스크에서 읽은 비콘은 첫 틱 전에는 없다. */
     private volatile BlockLevel level;
@@ -143,7 +153,7 @@ public class BeaconBlockEntity extends BlockEntity {
                 level.playSound(null, pos, "minecraft:block.beacon.activate", "blocks", 1.0F, 1.0F);
                 // 바닐라: AABB(x, y, z, x, y-4, z).inflate(10, 5, 10) 안 플레이어에게 construct_beacon(단수)
                 int lv = levels;
-                level.forEachPlayerIn(AABB.of(pos.x(), pos.y() - 4, pos.z(), pos.x(), pos.y(), pos.z()).inflate(10.0, 5.0, 10.0),
+                org.domi.furnace.server.entity.AdvTriggers.playersIn(level, AABB.of(pos.x(), pos.y() - 4, pos.z(), pos.x(), pos.y(), pos.z()).inflate(10.0, 5.0, 10.0),
                         pl -> pl.triggerAdvancement(a -> a.triggerConstructBeacon(lv)));
             } else if (wasActive && !active) {
                 level.playSound(null, pos, "minecraft:block.beacon.deactivate", "blocks", 1.0F, 1.0F);
@@ -214,9 +224,10 @@ public class BeaconBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        primaryPower = tag.tags().get("primary_effect") instanceof String s ? filterEffect(s) : null;
-        secondaryPower = tag.tags().get("secondary_effect") instanceof String s ? filterEffect(s) : null;
-        customName = tag.tags().get("CustomName") instanceof String s ? s : null;
+        primaryPower = effectById(tag.getInt("Primary"));
+        secondaryPower = effectById(tag.getInt("Secondary"));
+        levels = tag.getInt("Levels");   // CraftBukkit: 저장된 단 수를 쓴다 — 청크를 다시 읽을 때 켜지는 소리·이벤트가 없다
+        if (tag.tags().get("CustomName") instanceof String s) customName = s;
         lock = tag.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
         effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;
     }
@@ -225,21 +236,9 @@ public class BeaconBlockEntity extends BlockEntity {
     public String lock;
 
     @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
-        lock = in.get("minecraft:lock") instanceof String l && !l.isEmpty() ? l : null;
-    }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        out.put("minecraft:custom_name", customName);
-        if (lock != null) out.put("minecraft:lock", lock);
-    }
-
-    @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (primaryPower != null) tag.putString("primary_effect", primaryPower);
-        if (secondaryPower != null) tag.putString("secondary_effect", secondaryPower);
+        tag.putInt("Primary", effectId(primaryPower));
+        tag.putInt("Secondary", effectId(secondaryPower));
         tag.putInt("Levels", levels);
         if (customName != null) tag.putString("CustomName", customName);
         if (lock != null) tag.putString("Lock", lock);
@@ -253,4 +252,8 @@ public class BeaconBlockEntity extends BlockEntity {
 
     /** 바닐라 getUpdatePacket: ClientboundBlockEntityDataPacket.create(this). */
     @Override public boolean hasUpdatePacket() { return true; }
+
+    /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
+    @Override
+    public void setPlacedName(String json) { customName = json; }
 }

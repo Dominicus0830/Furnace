@@ -152,6 +152,42 @@ public final class PlayerMotion implements MotionBody {
 
     public void setHasImpulse(boolean v) { hasImpulse = v; publish(); }
 
+    // ServerEntity 의 tickCount·ap(보는 사람에게 마지막으로 보낸 속도)
+    private static final int UPDATE_INTERVAL = 2;   // EntityType.PLAYER.updateInterval
+    private int trackerTicks;
+    private double sentVx, sentVy, sentVz;
+
+    /**
+     * ServerEntity.sendChanges 의 속도 부분: 플레이어는 평소에 속도를 보내지 않고, 튕겼거나(hasImpulse) 겉날개로 나는 동안에만 보는 사람에게 보낸다
+     * (본인에게는 안 보낸다). 보낼 것이 없으면 null. 주인 스레드.
+     */
+    org.domi.furnace.server.net.protocol.play.SetEntityMotion takeTrackedVelocity() {
+        int t = trackerTicks++;
+        if (t % UPDATE_INTERVAL != 0 && !hasImpulse) return null;
+        boolean send = (hasImpulse || p.isFallFlying()) && t > 0 && p.vehicle() == null;
+        if (hasImpulse) setHasImpulse(false);
+        if (!send) return null;
+        double mx = vx - sentVx, my = vy - sentVy, mz = vz - sentVz;
+        double d = mx * mx + my * my + mz * mz;
+        if (!(d > 1.0E-7 || d > 0.0 && vx * vx + vy * vy + vz * vz == 0.0)) return null;
+        velocityShown();
+        return new org.domi.furnace.server.net.protocol.play.SetEntityMotion(p.entityId(), vx, vy, vz);
+    }
+
+    /** sendPairingData: 누가 새로 보기 시작하면 지금 속도를 보낸 것으로 친다. */
+    public void velocityShown() {
+        sentVx = vx;
+        sentVy = vy;
+        sentVz = vz;
+    }
+
+    /** 되살아난 플레이어는 새 엔티티다. */
+    void resetTracker() {
+        trackerTicks = 0;
+        sentVx = sentVy = sentVz = 0.0;
+        setHasImpulse(false);
+    }
+
     public void setOnGroundNoBlocks(boolean v) { onGroundNoBlocks = v; }
 
     /** 이번 틱 서버 move 의 소리 시점 속도(주인 스레드, tick 뒤에 읽는다). */
@@ -212,7 +248,7 @@ public final class PlayerMotion implements MotionBody {
         publish();
     }
 
-    /** getJumpPower: 점프 속성 × 블록 점프 계수 + 점프 강화(0.1 × (레벨+1)). */
+    /** getJumpPower: 0.42 × 블록 점프 계수 + 점프 강화(0.1 × (레벨+1)). */
     private float jumpPower(ChunkLevel lvl, double x, double y, double z) {
         float factor = BlockInfo.get().jumpFactor(B.block(lvl.getBlockState(new Pos(Entity.floor(x), Entity.floor(y), Entity.floor(z)))));
         if ((double) factor == 1.0) {
@@ -221,7 +257,7 @@ public final class PlayerMotion implements MotionBody {
         }
         MobEffectInstance boost = p.vitals().getEffect(MobEffect.JUMP_BOOST);
         float boostPower = boost == null ? 0.0F : 0.1F * (boost.amplifier() + 1.0F);
-        return (float) p.attributes().value(Attribute.JUMP_STRENGTH) * 1.0F * factor + boostPower;
+        return 0.42F * factor + boostPower;
     }
 
     // ------------------------------------------------------------------ 클라이언트 이동의 서버 move (handleMovePlayer ②)
@@ -250,26 +286,33 @@ public final class PlayerMotion implements MotionBody {
         oldZ = p.z();
         oldYaw = p.yaw();
         oldPitch = p.pitch();
+        p.movementEmission.walkDistO = p.movementEmission.walkDist;
         shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
         honeySlidePos = null;
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
+                onGround = false;
                 return;
             }
             if (p.isFallFlying()) {
-                if (p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 이동 패킷 변위로 이어 간다(ElytraFlight.tick 이 flyV 에 옮겨 둠)
-                    vx = p.flyVx;
-                    vy = p.flyVy;
-                    vz = p.flyVz;
-                    return;
-                }
                 level = lvl;
                 if (lvl == null) return;
                 sx = p.x();
                 sy = p.y();
                 sz = p.z();
-                elytraBody();
+                vx = p.flyVx;
+                vy = p.flyVy;
+                vz = p.flyVz;
+                baseTickFluids();
+                if ((wasTouchingWater || lavaHeight > 0.0) && !p.vitals().isFlying()) {   // travel: 물·용암 갈래가 겉날개 갈래보다 앞이다
+                    aiStepAndTravel();
+                    p.flyVx = vx;
+                    p.flyVy = vy;
+                    p.flyVz = vz;
+                } else {
+                    elytraBody();
+                }
                 return;
             }
             level = lvl;
@@ -283,6 +326,7 @@ public final class PlayerMotion implements MotionBody {
             aiStepAndTravel();
         } finally {
             level = null;   // 월드를 내릴 때 붙잡지 않는다
+            p.serverOnGround(onGround);
             publish();
         }
     }
@@ -487,7 +531,7 @@ public final class PlayerMotion implements MotionBody {
             vx = vy = vz = 0.0;
         }
         var box = box();
-        float step = (float) p.attributes().value(Attribute.STEP_HEIGHT);
+        float step = p.maxUpStep;
         if (backOff) {
             double[] back = PlayerMoveValidator.maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
             dx = back[0];
@@ -564,8 +608,7 @@ public final class PlayerMotion implements MotionBody {
             int st = level.getBlockState(pos);
             var beh = B.behavior(st);
             if (beh instanceof WebBlock) {
-                if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
-                else makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
+                makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
             } else if (beh instanceof SweetBerryBushBlock) {
                 makeStuckInBlock(SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
             } else if (beh instanceof PowderSnowBlock) {
@@ -575,7 +618,7 @@ public final class PlayerMotion implements MotionBody {
                 boolean drag = BubbleColumnBlock.isDrag(st);
                 if (B.isAir(level.getBlockState(pos.above()))) {
                     vy = BubbleColumnBlock.aboveVy(drag, vy);
-                    BubbleColumnBlock.aboveParticleDraws(level);
+                    BubbleColumnBlock.aboveParticles(level, pos);
                 } else {
                     vy = BubbleColumnBlock.insideVy(drag, vy);
                 }
@@ -677,7 +720,7 @@ public final class PlayerMotion implements MotionBody {
     @Override public double fluidHeight(boolean water) { return water ? waterHeight : lavaHeight; }
     @Override public double getFluidJumpThreshold() { return p.eyeHeight() < 0.4 ? 0.0 : 0.4; }
     @Override public float getWaterSlowDown() { return 0.8F; }
-    @Override public double attributeValue(Attribute a) { return p.attributes().value(a); }
+    @Override public int depthStrider() { return Enchants.level("minecraft:depth_strider", p); }
     @Override public boolean hasEffect(MobEffect e) { return p.vitals().hasEffect(e); }
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
@@ -695,7 +738,6 @@ public final class PlayerMotion implements MotionBody {
         return B.is(level.getBlockState(new Pos(Entity.floor(sx), Entity.floor(sy), Entity.floor(sz))), POWDER_SNOW)
                 && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(p);
     }
-    @Override public boolean isFlyingAnimal() { return false; }
 
     @Override public void resetFallDistance() {}
 

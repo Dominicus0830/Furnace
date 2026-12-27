@@ -13,7 +13,8 @@ ref net.minecraft.world.phys.shapes.DiscreteVoxelShape
   isEmpty
   isFull(III)Z
 
-# 손 VoxelShape 가 쥐는 Paper 의 캐시 필드 형식
-ref ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData
-ref ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs
-ref ca.spottedleaf.moonrise.patches.collisions.shape.MergedORCache
+# 월드가 아닌 읽기(청크 생성 구역·길 찾기 구역)의 블록 충돌: CollisionUtil 이 바닐라 반복자를 그대로 쓴다
+ref net.minecraft.world.level.BlockCollisions
+  computeNext
+  <init>
+class net.minecraft.world.level.CollisionGetter

@@ -1,9 +1,9 @@
-// 바닐라 Entity.getSlot(int) → SlotAccess(/item·/loot replace entity). 번호는 SlotRanges 와 같다.
-// 플레이어(Player.getSlot): 499 커서, 500..503 2x2 제작 칸, 0..35 인벤토리, 200..226 엔더 상자, 그 밖은 장비(LivingEntity.getSlot).
-// 생물(LivingEntity.getSlot): 98 주손, 99 보조손, 100..103 방어구, 105 몸. 마을 주민·방랑 상인(AbstractVillager.getSlot): 300..307 가방.
+// 바닐라 1.20.1 Entity.getSlot(int) → SlotAccess(/item·/loot replace entity). 번호는 SlotArgument 와 같다.
+// 플레이어(Player.getSlot): 0..35 인벤토리, 200..226 엔더 상자, 그 밖은 장비(LivingEntity.getSlot).
+// 생물(LivingEntity.getSlot): 98 주손, 99 보조손, 100..103 방어구. 마을 주민·방랑 상인(AbstractVillager.getSlot): 300..307 가방.
 // 용기 엔티티(상자 배·상자/깔때기 수레, ContainerEntity.getChestVehicleSlot): 0..칸 수-1 — 읽고 쓸 때 열지 않은 전리품 표를 먼저 푼다.
 // 말(AbstractHorse.getSlot): 400 안장(빈 것·안장만), 500.. 인벤토리 1.., 상자 단 말(AbstractChestedHorse): 499 상자. 그 밖은 장비.
-// 약탈자 가방 300..304, 아이템 엔티티·액자·디스플레이·화살·던진 아이템은 contents(0) 한 칸.
+// 약탈자 가방 300..304, 아이템 액자·아이템 디스플레이는 0 번 한 칸.
 // 스레드: 플레이어 칸은 menuLock 안에서, 생물 칸은 그 엔티티를 가진 region 스레드에서 쓴다.
 package org.domi.furnace.server.command;
 
@@ -56,13 +56,10 @@ public final class ItemSlots {
                 };
             }
         }
-        // 아이템 엔티티·아이템 액자·아이템 디스플레이·화살·던진 아이템: 칸 0(contents)만 SlotAccess.of(getItem, setItem)
+        // 아이템 액자·아이템 디스플레이: 칸 0 만 SlotAccess.of(getItem, setItem)
         if (slot == 0) {
-            if (r instanceof org.domi.furnace.server.entity.ItemEntity e) return item(e::getItem, e::setItem);
             if (r instanceof org.domi.furnace.server.entity.ItemFrame f) return item(f::getItem, f::setItem);
             if (r instanceof org.domi.furnace.server.entity.Display.ItemDisplay d) return item(d::getItem, d::setItem);
-            if (r instanceof org.domi.furnace.server.entity.AbstractArrow a) return item(a::pickupItemStack, a::setPickupItemStack);
-            if (r instanceof org.domi.furnace.server.entity.ThrowableProjectile t) return item(t::getItem, t::setItem);
         }
         if (r instanceof org.domi.furnace.server.entity.ContainerEntity ce) {
             var c = new org.domi.furnace.server.world.EntityContainer(ce);
@@ -87,6 +84,7 @@ public final class ItemSlots {
                 public ItemStack get() { return le.getItemBySlot(es); }
 
                 public boolean set(ItemStack s) {
+                    if (!fits(es, s)) return false;
                     le.setItemSlot(es, s);
                     return true;
                 }
@@ -107,7 +105,7 @@ public final class ItemSlots {
         };
     }
 
-    /** AbstractHorse·AbstractChestedHorse.getSlot: 400 안장, 499 상자(상자 단 말만), 500+i 인벤토리 i+1. 아니면 null(장비로 넘어간다). */
+    /** AbstractHorse·AbstractChestedHorse.getSlot: 400 안장, 401 갑옷(못 입는 말이면 SlotAccess.NULL), 499 상자(상자 단 말만), 500+i 인벤토리 i+2. 아니면 null(장비로 넘어간다). */
     private static SlotAccess horse(org.domi.furnace.server.entity.AbstractHorse h, int slot) {
         if (slot == 400) {
             return new SlotAccess() {
@@ -116,6 +114,17 @@ public final class ItemSlots {
                 public boolean set(ItemStack s) {
                     if (!s.isEmpty() && !h.isSaddleItem(s)) return false;
                     h.inventoryContainer().set(0, s);   // setItem → containerChanged(안장 상태·소리)
+                    return true;
+                }
+            };
+        }
+        if (slot == 401) {
+            return new SlotAccess() {
+                public ItemStack get() { return h.canWearArmor() ? h.containerSlot(1) : ItemStack.EMPTY; }
+
+                public boolean set(ItemStack s) {
+                    if (!h.canWearArmor() || !s.isEmpty() && !h.isArmor(s)) return false;
+                    h.setArmorItem(s);
                     return true;
                 }
             };
@@ -129,15 +138,15 @@ public final class ItemSlots {
                 public boolean set(ItemStack s) { return ch.setChestFromSlot(s); }
             };
         }
-        int i = slot - 500 + 1;
-        if (i >= 1 && i < h.getInventorySize()) {
+        int i = slot - 500 + 2;
+        if (i >= 2 && i < h.getInventorySize()) {
             return new SlotAccess() {   // SlotAccess.forContainer(inventory, i) — 지금 인벤토리 배열을 그때그때 본다
                 public ItemStack get() { return h.inventoryContainer().get(i); }
 
                 public boolean set(ItemStack s) {
                     var c = h.inventoryContainer();
-                    int max = Math.min(c.maxStackSize(), org.domi.furnace.server.menu.Stacks.maxStack(s));
-                    c.set(i, !s.isEmpty() && s.count() > max ? s.withCount(max) : s);   // SimpleContainer.setItem: limitSize 뒤 setChanged
+                    int max = c.maxStackSize();   // SimpleContainer.setItem: 용기의 최대 개수로만 자른다(아이템의 최대 개수는 안 본다)
+                    c.set(i, !s.isEmpty() && s.count() > max ? s.withCount(max) : s);
                     return true;
                 }
             };
@@ -154,8 +163,15 @@ public final class ItemSlots {
             case 101 -> EquipmentSlot.LEGS;
             case 102 -> EquipmentSlot.CHEST;
             case 103 -> EquipmentSlot.HEAD;
-            case 105 -> EquipmentSlot.BODY;
             default -> null;
+        };
+    }
+
+    /** LivingEntity.createEquipmentSlotAccess: 가슴·다리·발은 그 칸에 입는 아이템(또는 빈 것)만, 머리와 두 손은 무엇이든. */
+    private static boolean fits(EquipmentSlot slot, ItemStack s) {
+        return switch (slot) {
+            case CHEST, LEGS, FEET -> s.isEmpty() || org.domi.furnace.server.entity.Mob.equipmentSlotFor(s) == slot;
+            default -> true;
         };
     }
 
@@ -171,38 +187,6 @@ public final class ItemSlots {
     }
 
     private static SlotAccess player(Player p, int slot) {
-        if (slot == 499) {
-            return new SlotAccess() {
-                private org.domi.furnace.server.menu.AbstractContainerMenu menu() {
-                    var m = p.containerMenu();
-                    return m != null ? m : p.inventoryMenu();
-                }
-
-                public ItemStack get() {
-                    var m = menu();
-                    return m == null ? ItemStack.EMPTY : m.getCarried();
-                }
-
-                public boolean set(ItemStack s) {
-                    var m = menu();
-                    if (m != null) m.setCarried(s);
-                    return true;
-                }
-            };
-        }
-        int craft = slot - 500;
-        if (craft >= 0 && craft < 4) {
-            return new SlotAccess() {
-                public ItemStack get() { return p.inventory().get(1 + craft); }
-
-                public boolean set(ItemStack s) {
-                    p.inventory().set(1 + craft, s);
-                    var im = p.inventoryMenu();
-                    if (im != null) im.slotsChanged(im.craftSlots());
-                    return true;
-                }
-            };
-        }
         if (slot >= 0 && slot < 36) return window(p, PlayerData.vanillaToWindowSlot(slot));
         int ender = slot - 200;
         if (ender >= 0 && ender < org.domi.furnace.server.entity.EnderChestInventory.SIZE) {
@@ -227,11 +211,6 @@ public final class ItemSlots {
                 }
             };
             case OFFHAND -> equipping(p, es, window(p, 45));
-            case BODY -> new SlotAccess() {   // Player.getItemBySlot(BODY) 는 빈 칸, setItemSlot 은 아무것도 하지 않는다
-                public ItemStack get() { return ItemStack.EMPTY; }
-
-                public boolean set(ItemStack s) { return true; }
-            };
             default -> equipping(p, es, window(p, PlayerData.vanillaToWindowSlot(slot)));
         };
     }
@@ -242,6 +221,7 @@ public final class ItemSlots {
             public ItemStack get() { return inner.get(); }
 
             public boolean set(ItemStack s) {
+                if (!fits(es, s)) return false;
                 ItemStack old = inner.get();
                 if (!inner.set(s)) return false;
                 p.onEquipItem(es, old, s);

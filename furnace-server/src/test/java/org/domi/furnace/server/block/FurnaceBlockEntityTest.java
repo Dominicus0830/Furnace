@@ -183,11 +183,11 @@ class FurnaceBlockEntityTest {
     @Test
     void campfireStartSetsTheSlotsCookingTime(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
         // 합성 레시피 표엔 모닥불 레시피가 없어 먼저 하나 놓는다
-        java.nio.file.Path dir = tmp.resolve("data/minecraft/recipe");
+        java.nio.file.Path dir = tmp.resolve("data/minecraft/recipes");
         java.nio.file.Files.createDirectories(dir);
         java.nio.file.Files.writeString(dir.resolve("iron_ingot_from_campfire_cooking_raw_iron.json"),
                 "{\"type\":\"minecraft:campfire_cooking\",\"category\":\"food\",\"cookingtime\":600,\"experience\":0.7,"
-                + "\"ingredient\":{\"item\":\"minecraft:raw_iron\"},\"result\":{\"id\":\"minecraft:iron_ingot\"}}");
+                + "\"ingredient\":{\"item\":\"minecraft:raw_iron\"},\"result\":\"minecraft:iron_ingot\"}");
         RecipeManager rm = org.domi.furnace.server.recipe.SyntheticRecipes.manager(tmp);
         java.util.List<String> asked = new java.util.ArrayList<>();
         var level = levelWith(rm, new org.domi.furnace.server.plugin.GameEvents() {

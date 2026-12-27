@@ -1,0 +1,181 @@
+#furnace-packet-layout 1 763
+# 바닐라 1.20.1 서버 jar 의 패킷 코덱 바이트코드에서 기계로 뽑은 와이어 모양(tools/vanilla-extract -Pmode=packet-layout). 손으로 고치지 않는다.
+# 열(탭): 상태, 방향(C 클라이언트로·S 서버로), 와이어 이름, 방식(composite·codec·unit·expr·multi·write·none), 손으로 남는 이유 종류(없으면 -), 와이어 토큰(필드)
+# 토큰: 스키마 와이어 이름(varint·i32·string·uuid·identifier·block_pos·nbt…), list<x>·optional<x>·map<k,v>, ref#해시(Mojang 이름이 든 안쪽 값 코덱의 이름 지문), ?(못 푼 것).
+# 손으로 남는 이유가 있는 줄의 토큰은 분기 전까지의 일부일 수 있다(대조 시험은 이런 줄의 순서·개수를 믿지 않는다).
+game	C	add_entity	write	-	varint@id uuid@uuid registry_id@type f64@x f64@y f64@z i8@xRot i8@yRot i8@yHeadRot varint@data i16@xa i16@ya i16@za
+game	C	add_experience_orb	write	-	varint@id f64@x f64@y f64@z i16@value
+game	C	add_player	write	-	varint@entityId uuid@playerId f64@x f64@y f64@z i8@yRot i8@xRot
+game	C	animate	write	-	varint@id i8@action
+game	C	award_stats	write	-	map<ref#27597314,varint>@stats
+game	C	block_changed_ack	write	-	varint@sequence
+game	C	block_destruction	write	-	varint@id block_pos@pos i8@progress
+game	C	block_entity_data	write	-	block_pos@pos registry_id@type nbt_opt@tag
+game	C	block_event	write	-	block_pos@pos i8@b0 i8@b1 registry_id@block
+game	C	block_update	write	-	block_pos@pos registry_id@blockState
+game	C	boss_event	write	-	uuid@id varint@operation ref#d900590c@operation
+game	C	bundle	none	no-body	-
+game	C	bundle_delimiter	none	no-body	-
+game	C	change_difficulty	write	-	i8@difficulty bool@locked
+game	C	chunks_biomes	write	-	list<ref#9542dcad>@chunkBiomeData
+game	C	clear_titles	write	-	bool@resetTimes
+game	C	command_suggestions	write	-	varint@id varint varint list<struct(string,optional<component>)>@suggestions
+game	C	commands	write	-	list<ref#b84ac4a9>@entries varint@rootIndex
+game	C	container_close	write	-	i8@containerId
+game	C	container_set_content	write	-	i8@containerId varint@stateId list<item_stack>@items item_stack@carriedItem
+game	C	container_set_data	write	-	i8@containerId i16@id i16@value
+game	C	container_set_slot	write	-	i8@containerId varint@stateId i16@slot item_stack@itemStack
+game	C	cooldown	write	-	registry_id@item varint@duration
+game	C	custom_chat_completions	write	-	varint@action list<string>@entries
+game	C	custom_payload	write	-	identifier@identifier raw_bytes@data
+game	C	damage_event	write	-	varint@entityId varint@sourceTypeId ref#1ce60b59 ref#1ce60b59 optional<struct(f64,f64,f64)>@sourcePosition
+game	C	delete_chat	write	-	ref#78bffddd
+game	C	disconnect	write	-	component@reason
+game	C	disguised_chat	write	-	component@message ref#6be13b8b@chatType
+game	C	entity_event	write	-	i32@entityId i8@eventId
+game	C	explode	write	-	f64@x f64@y f64@z f32@power list<struct(i8,i8,i8)>@toBlow f32@knockbackX f32@knockbackY f32@knockbackZ
+game	C	forget_level_chunk	write	-	i32@x i32@z
+game	C	game_event	write	-	i8@id f32@param
+game	C	horse_screen_open	write	-	i8@containerId varint@size i32@entityId
+game	C	hurt_animation	write	-	varint@id f32@yaw
+game	C	initialize_border	write	-	f64@newCenterX f64@newCenterZ f64@oldSize f64@newSize varlong@lerpTime varint@newAbsoluteMaxSize varint@warningBlocks varint@warningTime
+game	C	keep_alive	write	-	i64@id
+game	C	level_chunk_with_light	write	-	i32@x i32@z ref#165e040c@chunkData ref#9bd22833@lightData
+game	C	level_event	write	-	i32@type block_pos@pos i32@data bool@globalEvent
+game	C	level_particles	write	-	registry_id@particle bool@overrideLimiter f64@x f64@y f64@z f32@xDist f32@yDist f32@zDist f32@maxSpeed i32@count ref#5ab7099d@particle
+game	C	light_update	write	-	varint@x varint@z ref#9bd22833@lightData
+game	C	login	write	-	i32@playerId bool@hardcore i8@gameType i8@previousGameType list<identifier>@levels codec_nbt identifier@dimensionType identifier@dimension i64@seed varint@maxPlayers varint@chunkRadius varint@simulationDistance bool@reducedDebugInfo bool@showDeathScreen bool@isDebug bool@isFlat optional<global_pos>@lastDeathLocation varint@portalCooldown
+game	C	map_item_data	write	branch	varint@mapId i8@scale bool@locked optional<list<struct(varint,i8,i8,i8,optional<component>)>>@decorations i8@width i8@height i8@startX i8@startY bytes@mapColors i8
+game	C	merchant_offers	write	-	varint@containerId ref#fab3cb0e@offers varint@villagerLevel varint@villagerXp bool@showProgress bool@canRestock
+game	C	move_entity_pos	write	-	varint@entityId i16@xa i16@ya i16@za bool@onGround
+game	C	move_entity_pos_rot	write	-	varint@entityId i16@xa i16@ya i16@za i8@yRot i8@xRot bool@onGround
+game	C	move_entity_rot	write	-	varint@entityId i8@yRot i8@xRot bool@onGround
+game	C	move_vehicle	write	-	f64@x f64@y f64@z f32@yRot f32@xRot
+game	C	open_book	write	-	varint@hand
+game	C	open_screen	write	-	varint@containerId registry_id@type component@title
+game	C	open_sign_editor	write	-	block_pos@pos bool@isFrontText
+game	C	ping	write	-	i32@id
+game	C	place_ghost_recipe	write	-	i8@containerId identifier@recipe
+game	C	player_abilities	write	branch	i8 f32@flyingSpeed f32@walkingSpeed
+game	C	player_chat	write	-	uuid@sender varint@index optional<ref#35d19471>@signature ref#e5d6c689@body optional<component>@unsignedContent ref#8fe299ab ref#6be13b8b@chatType
+game	C	player_combat_end	write	-	varint@duration
+game	C	player_combat_enter	unit	-	-
+game	C	player_combat_kill	write	-	varint@playerId component@message
+game	C	player_info_remove	write	-	list<uuid>@profileIds
+game	C	player_info_update	write	unresolved	enum_set@actions list<?>@entries
+game	C	player_look_at	write	branch	varint@fromAnchor f64@x f64@y f64@z bool@atEntity varint@entity varint@toAnchor
+game	C	player_position	write	-	f64@x f64@y f64@z f32@yRot f32@xRot i8@relativeArguments varint@id
+game	C	recipe	write	branch	varint@state ref#2d1d8aa2@bookSettings list<identifier>@recipes list<identifier>@toHighlight
+game	C	remove_entities	write	-	int_id_list@entityIds
+game	C	remove_mob_effect	write	-	varint@entityId registry_id@effect
+game	C	resource_pack	write	-	string@url string@hash bool@required optional<component>@prompt
+game	C	respawn	write	-	identifier@dimensionType identifier@dimension i64@seed i8@playerGameType i8@previousPlayerGameType bool@isDebug bool@isFlat i8@dataToKeep optional<global_pos>@lastDeathLocation varint@portalCooldown
+game	C	rotate_head	write	-	varint@entityId i8@yHeadRot
+game	C	section_blocks_update	write	branch	i64@sectionPos varint varlong
+game	C	select_advancements_tab	write	-	optional<identifier>@tab
+game	C	server_data	write	-	component@motd optional<bytes>@iconBytes bool@enforcesSecureChat
+game	C	set_action_bar_text	write	-	component@text
+game	C	set_border_center	write	-	f64@newCenterX f64@newCenterZ
+game	C	set_border_lerp_size	write	-	f64@oldSize f64@newSize varlong@lerpTime
+game	C	set_border_size	write	-	f64@size
+game	C	set_border_warning_delay	write	-	varint@warningDelay
+game	C	set_border_warning_distance	write	-	varint@warningBlocks
+game	C	set_camera	write	-	varint@cameraId
+game	C	set_carried_item	write	-	i8@slot
+game	C	set_chunk_cache_center	write	-	varint@x varint@z
+game	C	set_chunk_cache_radius	write	-	varint@radius
+game	C	set_default_spawn_position	write	-	block_pos@pos f32@angle
+game	C	set_display_objective	write	-	i8@slot string@objectiveName
+game	C	set_entity_data	write	-	varint@id ref#1144e546@packedItems
+game	C	set_entity_link	write	-	i32@sourceId i32@destId
+game	C	set_entity_motion	write	-	varint@id i16@xa i16@ya i16@za
+game	C	set_equipment	write	branch	varint@entity item_stack
+game	C	set_experience	write	-	f32@experienceProgress varint@experienceLevel varint@totalExperience
+game	C	set_health	write	-	f32@health varint@food f32@saturation
+game	C	set_objective	write	branch	string@objectiveName i8@method component@displayName varint@renderType
+game	C	set_passengers	write	-	varint@vehicle varints@passengers
+game	C	set_player_team	write	branch	string@name i8@method ref#94e8e08c list<string>@players
+game	C	set_score	write	branch	string@owner varint@method varint@score
+game	C	set_simulation_distance	write	-	varint@simulationDistance
+game	C	set_subtitle_text	write	-	component@text
+game	C	set_time	write	-	i64@gameTime i64@dayTime
+game	C	set_title_text	write	-	component@text
+game	C	set_titles_animation	write	-	i32@fadeIn i32@stay i32@fadeOut
+game	C	sound	write	-	holder<ref#3ddc23e6>@sound varint@source i32@x i32@y i32@z f32@volume f32@pitch i64@seed
+game	C	sound_entity	write	-	holder<ref#3ddc23e6>@sound varint@source varint@id f32@volume f32@pitch i64@seed
+game	C	stop_sound	write	branch	i8 varint@source identifier@name i8 varint@source i8 identifier@name i8
+game	C	system_chat	write	-	component@content bool@overlay
+game	C	tab_list	write	-	component@header component@footer
+game	C	tag_query	write	-	varint@transactionId nbt_opt@tag
+game	C	take_item_entity	write	-	varint@itemId varint@playerId varint@amount
+game	C	teleport_entity	write	-	varint@id f64@x f64@y f64@z i8@yRot i8@xRot bool@onGround
+game	C	update_advancements	write	-	bool@reset map<identifier,ref#b7c67680>@added list<identifier>@removed map<identifier,ref#30bf1a20>@progress
+game	C	update_attributes	write	-	varint@entityId list<struct(identifier,f64,list<struct(uuid,f64,i8)>)>@attributes
+game	C	update_enabled_features	write	-	list<identifier>@features
+game	C	update_mob_effect	write	-	varint@entityId registry_id@effect i8@effectAmplifier varint@effectDurationTicks i8@flags optional<codec_nbt>@factorData
+game	C	update_recipes	write	-	list<ref#3e443ee1>@recipes
+game	C	update_tags	write	-	map<identifier,ref#bea5f629>@tags
+game	S	accept_teleportation	write	-	varint@id
+game	S	block_entity_tag_query	write	-	varint@transactionId block_pos@pos
+game	S	change_difficulty	write	-	i8@difficulty
+game	S	chat	write	-	string@message instant@timeStamp i64@salt optional<ref#35d19471>@signature ref#1d48c7ca@lastSeenMessages
+game	S	chat_ack	write	-	varint@offset
+game	S	chat_command	write	-	string@command instant@timeStamp i64@salt ref#55b67c48@argumentSignatures ref#1d48c7ca@lastSeenMessages
+game	S	chat_session_update	write	-	ref#4bd4c465
+game	S	client_command	write	-	varint@action
+game	S	client_information	write	-	string@language i8@viewDistance varint@chatVisibility bool@chatColors i8@modelCustomisation varint@mainHand bool@textFilteringEnabled bool@allowsListing
+game	S	command_suggestion	write	-	varint@id string@command
+game	S	container_button_click	write	-	i8@containerId i8@buttonId
+game	S	container_click	write	-	i8@containerId varint@stateId i16@slotNum i8@buttonNum varint@clickType map<i16,item_stack>@changedSlots item_stack@carriedItem
+game	S	container_close	write	-	i8@containerId
+game	S	custom_payload	write	-	identifier@identifier raw_bytes@data
+game	S	edit_book	write	-	varint@slot list<string>@pages optional<string>@title
+game	S	entity_tag_query	write	-	varint@transactionId varint@entityId
+game	S	interact	write	-	varint@entityId varint@action ref#e7bf2c41@action bool@usingSecondaryAction
+game	S	jigsaw_generate	write	-	block_pos@pos varint@levels bool@keepJigsaws
+game	S	keep_alive	write	-	i64@id
+game	S	lock_difficulty	write	-	bool@locked
+game	S	move_player_pos	write	branch	f64@x f64@y f64@z
+game	S	move_player_pos_rot	write	branch	f64@x f64@y f64@z f32@yRot f32@xRot
+game	S	move_player_rot	write	branch	f32@yRot f32@xRot
+game	S	move_player_status_only	write	branch	-
+game	S	move_vehicle	write	-	f64@x f64@y f64@z f32@yRot f32@xRot
+game	S	paddle_boat	write	-	bool@left bool@right
+game	S	pick_item	write	-	varint@slot
+game	S	place_recipe	write	-	i8@containerId identifier@recipe bool@shiftDown
+game	S	player_abilities	write	branch	i8
+game	S	player_action	write	-	varint@action block_pos@pos i8@direction varint@sequence
+game	S	player_command	write	-	varint@id varint@action varint@data
+game	S	player_input	write	branch	f32@xxa f32@zza i8
+game	S	pong	write	-	i32@id
+game	S	recipe_book_change_settings	write	-	varint@bookType bool@isOpen bool@isFiltering
+game	S	recipe_book_seen_recipe	write	-	identifier@recipe
+game	S	rename_item	write	-	string@name
+game	S	resource_pack	write	-	varint@action
+game	S	seen_advancements	write	branch	varint@action identifier@tab
+game	S	select_trade	write	-	varint@item
+game	S	set_beacon	write	-	optional<registry_id>@primary optional<registry_id>@secondary
+game	S	set_carried_item	write	-	i16@slot
+game	S	set_command_block	write	branch	block_pos@pos string@command varint@mode i8
+game	S	set_command_minecart	write	-	varint@entity string@command bool@trackOutput
+game	S	set_creative_mode_slot	write	-	i16@slotNum item_stack@itemStack
+game	S	set_jigsaw_block	write	-	block_pos@pos identifier@name identifier@target identifier@pool string@finalState string@joint
+game	S	set_structure_block	write	branch	block_pos@pos varint@updateType varint@mode string@name i8@offset i8@offset i8@offset i8@size i8@size i8@size varint@mirror varint@rotation string@data f32@integrity varlong@seed i8
+game	S	sign_update	write	branch	block_pos@pos bool@isFrontText string
+game	S	swing	write	-	varint@hand
+game	S	teleport_to_entity	write	-	uuid@uuid
+game	S	use_item	write	-	varint@hand varint@sequence
+game	S	use_item_on	write	-	varint@hand block_hit@blockHit varint@sequence
+handshake	S	intention	write	-	varint@protocolVersion string@hostName i16@port varint@intention
+login	C	custom_query	write	-	varint@transactionId identifier@identifier raw_bytes@data
+login	C	game_profile	write	-	game_profile@gameProfile
+login	C	hello	write	-	string@serverId bytes@publicKey bytes@challenge
+login	C	login_compression	write	-	varint@compressionThreshold
+login	C	login_disconnect	write	-	component@reason
+login	S	custom_query_answer	write	-	varint@transactionId optional<raw_bytes>@data
+login	S	hello	write	-	string@name optional<uuid>@profileId
+login	S	key	write	-	bytes@keybytes bytes@encryptedChallenge
+status	C	pong_response	write	-	i64@time
+status	C	status_response	write	-	json
+status	S	ping_request	write	-	i64@time
+status	S	status_request	unit	-	-

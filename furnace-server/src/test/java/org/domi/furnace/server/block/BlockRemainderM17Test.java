@@ -2,6 +2,7 @@
 // TNT 부싯돌·화염구와 호박 가위의 내구도·통계, 낙하 블록 TileEntityData, 가루눈 충돌 모양(엔티티별).
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -158,7 +159,7 @@ class BlockRemainderM17Test {
     // ------------------------------------------------------------------ 꾸며진 항아리 섬세한 손길
 
     private static ItemStack enchanted(String item, String ench) {
-        return ItemTools.with(stack(item, 1), "minecraft:enchantments", Map.of("levels", Map.of(ench, 1)));
+        return EnchantTools.enchant(stack(item, 1), ench, 1);
     }
 
     @Test
@@ -174,7 +175,6 @@ class BlockRemainderM17Test {
 
         level.setBlock(pos, pot, 3);
         actor.hands[0] = enchanted("iron_pickaxe", "minecraft:silk_touch");
-        assumeTrue(ItemTools.hasEnchantmentTag(actor.hands[0], "minecraft:prevents_decorated_pot_shattering"), "시험 레지스트리에 인챈트 태그가 없음");
         B.behavior(pot).playerWillDestroy(level, pos, pot, actor);
         assertFalse(B.prop("cracked").is(level.getBlockState(pos)), "섬세한 손길이면 금이 가지 않는다");
     }
@@ -231,8 +231,8 @@ class BlockRemainderM17Test {
         level.setBlock(pos, tnt, 3);
         var actor = new Actor();
         actor.hands[0] = stack("flint_and_steel", 1);
-        var r = B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
-        assertEquals(ItemInteractionResult.CONSUME, r);
+        var r = B.behavior(tnt).use(tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
+        assertEquals(InteractionResult.CONSUME, r);
         assertEquals(1, ItemTools.damage(actor.hands[0]));
         assertEquals(List.of("minecraft:used:minecraft:flint_and_steel"), actor.stats);
         assertTrue(B.isAir(level.getBlockState(pos)));
@@ -246,13 +246,13 @@ class BlockRemainderM17Test {
         var actor = new Actor();
         level.setBlock(pos, tnt, 3);
         actor.hands[0] = stack("fire_charge", 3);
-        B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
+        B.behavior(tnt).use(tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
         assertEquals(2, actor.hands[0].count());
         assertEquals(List.of("minecraft:used:minecraft:fire_charge"), actor.stats);
 
         level.setBlock(pos, tnt, 3);
         actor.creative = true;
-        B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
+        B.behavior(tnt).use(tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
         assertEquals(2, actor.hands[0].count(), "크리에이티브는 소모하지 않는다");
     }
 
@@ -264,8 +264,8 @@ class BlockRemainderM17Test {
         level.setBlock(pos, pumpkin, 3);
         var actor = new Actor();
         actor.hands[0] = stack("shears", 1);
-        var r = B.behavior(pumpkin).useItemOn(actor.hands[0], pumpkin, level, pos, actor, 0, new Hit(pos, Dir.NORTH, 5.5, -59.5, 5.0, false));
-        assertEquals(ItemInteractionResult.CONSUME, r);
+        var r = B.behavior(pumpkin).use(pumpkin, level, pos, actor, 0, new Hit(pos, Dir.NORTH, 5.5, -59.5, 5.0, false));
+        assertEquals(InteractionResult.CONSUME, r);
         assertEquals(1, ItemTools.damage(actor.hands[0]));
         assertEquals(List.of("minecraft:used:minecraft:shears"), actor.stats);
         assertTrue(B.is(level.getBlockState(pos), "carved_pumpkin"));
@@ -291,7 +291,7 @@ class BlockRemainderM17Test {
         NbtCompound it = new NbtCompound();
         it.putByte("Slot", (byte) 0);
         it.putString("id", "minecraft:dirt");
-        it.putInt("count", 3);
+        it.putByte("Count", (byte) 3);
         items.add(it);
         data.put("Items", items);
         tag.putCompound("TileEntityData", data);

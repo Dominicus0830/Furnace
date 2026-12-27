@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.api.text.Text;
@@ -198,14 +199,16 @@ class PlayerVitalsTest {
         tag.putInt("foodLevel", 10);
         tag.putFloat("foodSaturationLevel", 0f);
         v.load(tag);
+        var food = new org.domi.furnace.server.item.ItemProps.Food(4, 0.25F, false, false, false, java.util.List.of());
         cancel[0] = true;
-        v.eatFood(4, 2.0f, null);
+        v.eatFood(food, null);
         assertEquals(14, last[0], "허기 10 + 영양 4");
         assertEquals(10, v.foodLevel(), "취소하면 그대로");
         cancel[0] = false;
         force[0] = 12;
-        v.eatFood(4, 2.0f, null);
+        v.eatFood(food, null);
         assertEquals(12, v.foodLevel(), "바꾼 수치가 쓰인다");
+        assertEquals(1.0f, v.saturation(), 1e-6, "포화도는 실제로 오른 허기 2 × 0.25 × 2");
         force[0] = -1;
         tag.putInt("foodLevel", 3);
         v.load(tag);
@@ -434,7 +437,7 @@ class PlayerVitalsTest {
         v.giveExperienceLevels(2);
         v.tick(DRY);
         channel.runPendingTasks();
-        assertTrue(drain().contains(0x5C), "경험치가 바뀌면 SetExperience");
+        assertTrue(drain().contains(PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE), "경험치가 바뀌면 SetExperience");
     }
 
     private List<Integer> drain() {

@@ -49,15 +49,6 @@ public final class NmsEntityFields {
 
     public static net.minecraft.world.entity.ai.navigation.GroundPathNavigation drownedGroundNavigation(net.minecraft.world.entity.monster.Drowned self) { return NmsLinkedNavigation.ground(self); }
 
-    /** {@code AbstractChestedHorse.babyDimensions}(final): 종류의 몸 크기에서 탈 자리만 키 - 0.15625 로 바꾸고 반으로 줄인 것(바닐라 생성자의 계산). */
-    public static net.minecraft.world.entity.EntityDimensions babyDimensions(net.minecraft.world.entity.animal.horse.AbstractChestedHorse self) {
-        return self.furnacePaperValue("babyDimensions", () -> {
-            var d = NmsEntityTypeFields.dimensions(self.getType());
-            return d.withAttachments(net.minecraft.world.entity.EntityAttachments.builder().attach(net.minecraft.world.entity.EntityAttachment.PASSENGER,
-                    new net.minecraft.world.phys.Vec3(0.0, d.height() - 0.15625F, 0.0))).scale(0.5F, 0.5F);
-        });
-    }
-
     /** 워든 자세 애니메이션 하나: Paper 서버는 자세가 바뀔 때 {@code start(tickCount)} 만 한다. 서버의 새 시작 틱을 보면 그때 시작시킨다. */
     private static final class PoseAnimation {
         final net.minecraft.world.entity.AnimationState state = new net.minecraft.world.entity.AnimationState();
@@ -262,18 +253,6 @@ public final class NmsEntityFields {
     /** Paper {@code Mob.armorItems}(final): 방어구 4칸(발·다리·가슴·머리) — 서버 몹의 장비 칸에 묶인 목록. */
     public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(1); }
 
-    /** Paper {@code Mob.bodyArmorDropChance}(protected float): 서버 몹의 동물 갑옷 드롭 확률. */
-    public static float bodyArmorDropChance(net.minecraft.world.entity.Mob self) { return (Float) self.furnaceField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE); }
-
-    /** {@code bodyArmorDropChance} 쓰기: 서버 몹의 값만 바꾼다. */
-    public static void bodyArmorDropChance(net.minecraft.world.entity.Mob self, float value) { self.furnaceSetField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE, value); }
-
-    /** Paper {@code Mob.bodyArmorItem}(private): 동물 갑옷 칸 — 서버 몹의 body 칸에 묶인 스택. */
-    public static net.minecraft.world.item.ItemStack bodyArmorItem(net.minecraft.world.entity.Mob self) { return self.furnaceBodyArmorRead(); }
-
-    /** {@code bodyArmorItem} 쓰기: 서버 몹의 body 칸을 소리 없이 바꾼다. */
-    public static void bodyArmorItem(net.minecraft.world.entity.Mob self, net.minecraft.world.item.ItemStack value) { self.furnaceBodyArmorWrite(value); }
-
     /** Paper {@code LivingEntity.walkAnimation}(public final): 걷기 애니메이션 상태 — 서버 생물의 상태에 묶인 보기(생물마다 같은 객체). */
     public static net.minecraft.world.entity.WalkAnimationState walkAnimation(net.minecraft.world.entity.LivingEntity self) { return self.furnaceWalkField(); }
 
@@ -282,11 +261,6 @@ public final class NmsEntityFields {
 
     /** Paper {@code Villager.gossips}(private final): 소문 표 — 서버 주민의 표에 묶인 보기(주민마다 같은 객체). */
     public static net.minecraft.world.entity.ai.gossip.GossipContainer gossips(net.minecraft.world.entity.npc.Villager self) { return NmsLinkedGossipContainer.of(self); }
-
-    /** Paper {@code Entity.portalProcess}: 머무는 포털의 처리 상태 — 서버 처리기에 묶인 보기(없으면 null, 플레이어 포함). */
-    public static net.minecraft.world.entity.PortalProcessor portalProcess(net.minecraft.world.entity.Entity self) { return NmsLinkedPortalProcessor.read(self); }
-
-    public static void portalProcess(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.PortalProcessor value) { NmsLinkedPortalProcessor.write(self, value); }
 
     /** Paper {@code Pig.steering}(public final): 막대 가속 상태 — 서버 돼지의 ItemBasedSteering 에 묶인 보기(돼지마다 같은 객체). */
     public static net.minecraft.world.entity.ItemBasedSteering steering(net.minecraft.world.entity.animal.Pig self) { return self.furnaceSteeringField(); }
@@ -335,27 +309,15 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("AbstractHorse#inventory", "the inventory follows the server horse and cannot be replaced");
     }
 
-    /** Paper {@code AbstractArrow.pickupItemStack}: 줍는 아이템(서버가 저장한 값 그대로 — 읽을 때마다 새 스택 객체). */
-    public static net.minecraft.world.item.ItemStack pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self) {
-        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM);
+    /** Paper {@code ThrownTrident.tridentItem}: 던진 삼지창(서버가 저장한 값 그대로 — 읽을 때마다 새 스택 객체). */
+    public static net.minecraft.world.item.ItemStack tridentItem(net.minecraft.world.entity.projectile.ThrownTrident self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("ThrownTrident#tridentItem", EntityField.TRIDENT_ITEM);
         return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
     }
 
-    /** {@code pickupItemStack} 쓰기: 서버 화살의 줍는 아이템으로 기억한다(null 은 NullPointerException — 바닐라 필드는 널 아님). */
-    public static void pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
-        self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
-    }
-
-    /** Paper {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 null — 서버 값, 읽을 때마다 새 스택 객체). 화살 생성자·쏘기 몸통이 쓴다. */
-    public static net.minecraft.world.item.ItemStack firedFromWeapon(net.minecraft.world.entity.projectile.AbstractArrow self) {
-        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#firedFromWeapon", EntityField.FIRED_FROM_WEAPON);
-        return v.isEmpty() ? null : net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
-    }
-
-    /** {@code firedFromWeapon} 쓰기: 서버 화살의 무기로 기억한다(null·빈 스택은 무기 없음 — 서버 계산에서 둘은 같다). */
-    public static void firedFromWeapon(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
-        self.furnaceSetField("AbstractArrow#firedFromWeapon", EntityField.FIRED_FROM_WEAPON,
-                value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
+    /** {@code tridentItem} 쓰기: 서버 삼지창의 아이템으로 기억한다(null 은 NullPointerException — 바닐라 필드는 널 아님). */
+    public static void tridentItem(net.minecraft.world.entity.projectile.ThrownTrident self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("ThrownTrident#tridentItem", EntityField.TRIDENT_ITEM, java.util.Objects.requireNonNull(value, "tridentItem").furnaceValue());
     }
 
     /** Paper {@code Bee.hivePos}: 벌집 자리(없으면 null — 서버 값). */
@@ -434,43 +396,40 @@ public final class NmsEntityFields {
     }
 
     /**
-     * 바닐라 {@code Player.STANDING_DIMENSIONS}(서 있는 몸: 너비 0.6·키 1.8·눈 1.62·탈것 붙임 자리 0,0.6,0) — 바닐라 클래스 초기화 식 그대로.
+     * 바닐라 {@code Player.STANDING_DIMENSIONS}(서 있는 몸: 너비 0.6·키 1.8) — 바닐라 클래스 초기화 식 그대로.
      * 몸통 복사가 없는 껍데기(시험·EntityDimensions 가 던지는 빌드)에서는 {@code Player} 초기화가 깨지지 않게 null 로 둔다 — 값을 쓰는 코드는
      * 어차피 같은 {@code EntityDimensions} 몸통이 필요하다.
      */
     public static net.minecraft.world.entity.EntityDimensions standingDimensions() {
         try {
-            return net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.8F).withEyeHeight(1.62F).withAttachments(
-                    net.minecraft.world.entity.EntityAttachments.builder().attach(net.minecraft.world.entity.EntityAttachment.VEHICLE,
-                            new net.minecraft.world.phys.Vec3(0.0, 0.6, 0.0)));
+            return net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 1.8F);
         } catch (UnsupportedNmsCall noBody) {
             return null;
         }
     }
 
     /**
-     * 바닐라 {@code Entity.dimensions}: 지금 몸 크기. 종류 기본 크기와 같으면 그 객체(붙는 점 포함), 아기처럼 비율만 다르면 바닐라 getDimensions 처럼
-     * 종류 크기의 scale, 그 밖(자세별 크기)은 바닐라 POSES 표처럼 눈높이만 붙인 새 크기(붙는 점은 기본값).
+     * 바닐라 {@code Entity.dimensions}: 지금 몸 크기. 종류 기본 크기와 같으면 그 객체, 아기처럼 비율만 다르면 바닐라 getDimensions 처럼
+     * 종류 크기의 scale, 그 밖(자세별 크기)은 새 크기.
      * 차이: 바닐라는 refreshDimensions 가 정한 같은 객체를 쥐지만 여기서는 읽을 때마다 서버 값으로 맞춰 만든다.
      */
     public static net.minecraft.world.entity.EntityDimensions dimensions(net.minecraft.world.entity.Entity self) {
         float[] d = self.furnaceDimsField();
         net.minecraft.world.entity.EntityDimensions base = NmsEntityTypeFields.dimensions(self.getType());
-        if (d[0] == base.width() && d[1] == base.height() && d[2] == base.eyeHeight()) return base;
-        if (base.width() > 0.0F && base.height() > 0.0F) {
-            net.minecraft.world.entity.EntityDimensions s = base.scale(d[0] / base.width(), d[1] / base.height());
-            if (s.width() == d[0] && s.height() == d[1] && s.eyeHeight() == d[2]) return s;
+        if (d[0] == base.width && d[1] == base.height) return base;
+        if (base.width > 0.0F && base.height > 0.0F) {
+            net.minecraft.world.entity.EntityDimensions s = base.scale(d[0] / base.width, d[1] / base.height);
+            if (s.width == d[0] && s.height == d[1]) return s;
         }
-        net.minecraft.world.entity.EntityDimensions n = base.fixed()
+        return base.fixed
                 ? net.minecraft.world.entity.EntityDimensions.fixed(d[0], d[1])
                 : net.minecraft.world.entity.EntityDimensions.scalable(d[0], d[1]);
-        return n.withEyeHeight(d[2]);
     }
 
     /** {@code dimensions} 쓰기: 몸 크기는 서버가 정하는 값이라 지금 값과 같은 크기만 받는다(다른 값은 UnsupportedNmsCall — 크기는 자세·크기 칸으로). */
     public static void dimensions(net.minecraft.world.entity.Entity self, net.minecraft.world.entity.EntityDimensions value) {
         float[] d = self.furnaceDimsField();
-        if (value != null && value.width() == d[0] && value.height() == d[1] && value.eyeHeight() == d[2]) return;
+        if (value != null && value.width == d[0] && value.height == d[1]) return;
         throw new UnsupportedNmsCall("Entity#dimensions", "the body size follows the server entity and cannot be assigned - change pose or size instead");
     }
 
@@ -589,16 +548,16 @@ public final class NmsEntityFields {
         if (value) throw new UnsupportedNmsCall("Entity#collisionLoadChunks", "loading chunks on collision is not supported");
     }
 
-    /** 바닐라 {@code BlockAttachedEntity.pos}: 걸이 엔티티(액자·그림)가 걸린 블록 칸. 서버 값(월드 밖은 불러온 태그를 재생한 값). */
-    public static net.minecraft.core.BlockPos attachedPos(net.minecraft.world.entity.decoration.BlockAttachedEntity self) {
+    /** 바닐라 {@code HangingEntity.pos}: 걸이 엔티티(액자·그림)가 걸린 블록 칸. 서버 값(월드 밖은 불러온 태그를 재생한 값). */
+    public static net.minecraft.core.BlockPos attachedPos(net.minecraft.world.entity.decoration.HangingEntity self) {
         int[] p = (int[]) self.furnaceField("BlockAttachedEntity#pos", EntityField.ATTACHED_POS);
         return new net.minecraft.core.BlockPos(p[0], p[1], p[2]);
     }
 
     /** {@code pos} 쓰기: 걸린 칸은 서버가 정하는 값이라 같은 칸만 받는다(다른 값은 UnsupportedNmsCall). */
-    public static void attachedPos(net.minecraft.world.entity.decoration.BlockAttachedEntity self, net.minecraft.core.BlockPos value) {
+    public static void attachedPos(net.minecraft.world.entity.decoration.HangingEntity self, net.minecraft.core.BlockPos value) {
         if (value != null && value.equals(attachedPos(self))) return;
-        throw new UnsupportedNmsCall("BlockAttachedEntity#pos", "the attached block follows the server entity and cannot be assigned");
+        throw new UnsupportedNmsCall("HangingEntity#pos", "the attached block follows the server entity and cannot be assigned");
     }
 
     /** 바닐라 {@code LivingEntity.swingingArm}: 마지막으로 휘두른 손(서버 값). */
@@ -879,20 +838,6 @@ public final class NmsEntityFields {
         self.furnaceSetNamedField("AbstractHorse#owner", "AbstractHorse#ownerUUID", v);
     }
 
-    /** 몸통 갑옷 한 칸짜리 용기 — Paper 의 익명 클래스 그대로(말의 getBodyArmorItem·setBodyArmorItem 을 부른다). 말마다 하나. */
-    public static net.minecraft.world.Container abstractHorseBodyArmorAccess(net.minecraft.world.entity.animal.horse.AbstractHorse self) {
-        return self.furnacePaperValue("AbstractHorse#bodyArmorAccess", () -> {
-            try {
-                var c = Class.forName("net.minecraft.world.entity.animal.horse.AbstractHorse$1", true, net.minecraft.world.entity.Entity.class.getClassLoader())
-                        .getDeclaredConstructor(net.minecraft.world.entity.animal.horse.AbstractHorse.class);
-                c.setAccessible(true);
-                return (net.minecraft.world.Container) c.newInstance(self);
-            } catch (ReflectiveOperationException e) {
-                throw new UnsupportedNmsCall("AbstractHorse#bodyArmorAccess", "the Paper container class is not available: " + e);
-            }
-        });
-    }
-
     /** 배의 두 노가 돌아간 각도(서버 배열). */
     public static float[] boatPaddlePositions(net.minecraft.world.entity.vehicle.Boat self) { return (float[]) self.furnaceArrayField("Boat#paddlePositions", "Boat#paddlePositions"); }
 
@@ -949,11 +894,6 @@ public final class NmsEntityFields {
 
     public static void witchUsingTime(net.minecraft.world.entity.monster.Witch self, int value) { setNamed(self, "Witch#usingTime", value); }
 
-    /** Paper {@code Entity.pluginRemoved}: 플러그인이 {@code Entity#remove} 로 지웠는가. */
-    public static boolean pluginRemoved(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#pluginRemoved"); }
-
-    public static void pluginRemoved(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#pluginRemoved", value); }
-
     public static boolean entityPersist(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#persist"); }
 
     public static void entityPersist(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#persist", value); }
@@ -961,6 +901,16 @@ public final class NmsEntityFields {
     public static long entityActivatedTick(net.minecraft.world.entity.Entity self) { return (Long) named(self, "Entity#activatedTick"); }
 
     public static void entityActivatedTick(net.minecraft.world.entity.Entity self, long value) { setNamed(self, "Entity#activatedTick", value); }
+
+    /** Paper: 비활성이지만 이번 틱만 잠깐 도는 중인가. */
+    public static boolean entityTemporarilyActive(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#isTemporarilyActive"); }
+
+    public static void entityTemporarilyActive(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#isTemporarilyActive", value); }
+
+    /** Spigot {@code defaultActivationState}: 거리와 상관없이 늘 활성인 종류인가. */
+    public static boolean entityDefaultActivationState(net.minecraft.world.entity.Entity self) {
+        return org.spigotmc.ActivationRange.initializeEntityActivationState(self, self.level().spigotConfig);
+    }
 
     public static boolean livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self) { return (Boolean) named(self, "LivingEntity#discardFriction"); }
 

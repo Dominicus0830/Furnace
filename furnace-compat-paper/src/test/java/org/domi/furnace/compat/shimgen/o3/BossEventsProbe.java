@@ -38,7 +38,7 @@ public final class BossEventsProbe {
             MinecraftServer ms = MinecraftServer.getServer();
             var events = (CustomBossEvents) MethodHandles.publicLookup()
                     .findVirtual(ms.getClass(), "getCustomBossEvents", MethodType.methodType(CustomBossEvents.class)).bindTo(ms).invoke();
-            ResourceLocation id = ResourceLocation.parse("probe:bar");
+            ResourceLocation id = new ResourceLocation("probe:bar");
             NamespacedKey key = new NamespacedKey("probe", "bar");
 
             var bar = (org.domi.furnace.compat.nms.NmsCustomBossEvent) events.create(id, Component.literal("Boss"));
@@ -73,7 +73,7 @@ public final class BossEventsProbe {
             check(out, "bukkit players", 1, bukkit.getPlayers().size());
             events.onPlayerDisconnect(sp);
             check(out, "disconnect hides", 0, bar.getPlayers().size());
-            CompoundTag saved = events.save(null);
+            CompoundTag saved = events.save();
             CompoundTag own = saved.getCompound("probe:bar");
             check(out, "saved value", 30, own.getInt("Value"));
             check(out, "saved max", 60, own.getInt("Max"));
@@ -89,7 +89,7 @@ public final class BossEventsProbe {
             bar.removeAllPlayers();
             check(out, "removeAllPlayers", 0, bar.getPlayers().size());
 
-            events.load(saved, null);
+            events.load(saved);
             var loaded = (org.domi.furnace.compat.nms.NmsCustomBossEvent) events.get(id);
             check(out, "load brings it back", 30, loaded == null ? null : loaded.getValue());
             check(out, "load name", "Two", loaded == null ? null : loaded.getName().getString());

@@ -24,7 +24,6 @@ import org.domi.furnace.server.entity.ZombieVillager;
  * 서버가 같은 이름·같은 꼴의 필드로 들지 않는 엔티티 값(12-22): {@link NamedEntityFields} 가 반사로 풀기 전에 이 표를 먼저 본다.
  * 꼴 — 경계 상자 {@code double[6]}, 처음 자리 {@code double[3]}(모르면 null), 물약 내용은 바닐라 저장 꼴 SNBT, 마지막으로 알린 장비는 칸마다 한 줄.
  * 번호·UUID 여럿은 쉼표로 이은 글, 거래는 {@code List<MerchantRecipe>}, 소문은 저장 꼴 SNBT 이고 없으면 모두 null.
- * {@code LivingEntity#effectsDirty} 는 서버가 효과를 바꿀 때마다 곧바로 갱신해 늘 거짓이다 — 참을 쓰면 그 갱신(투명·발광·입자)을 지금 한 번 한다.
  */
 final class CommonNamedFields {
 
@@ -70,15 +69,10 @@ final class CommonNamedFields {
             e.spawnOrigin(d);
         });
         put("LivingEntity#health", LivingEntity.class, LivingEntity::health, (e, v) -> e.setHealth((Float) v));   // 바닐라 setHealth: 값만(0 이어도 죽음 처리는 없다)
-        put("LivingEntity#effectsDirty", LivingEntity.class, e -> false, (e, v) -> {
-            if ((Boolean) v) e.updateEffectStatus();
-        });
         for (EquipmentSlot s : EquipmentSlot.values()) {
             put("LivingEntity#lastEquipment/" + s.name(), LivingEntity.class, e -> ApiConvert.item(e.lastEquipment(s)),
                     (e, v) -> e.lastEquipment(s, ApiConvert.item((org.domi.furnace.api.item.ItemStack) v)));
         }
-        put("AreaEffectCloud#potionContents", AreaEffectCloud.class, e -> ApiNbt.toApi(e.potionContentsTag()).toString(),
-                (e, v) -> e.potionContentsTag(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) org.domi.furnace.api.nbt.Snbt.parse((String) v))));
     }
 
     static {
@@ -87,9 +81,7 @@ final class CommonNamedFields {
         put("Leashable#leashPending", Entity.class, e -> leashable(e).leashPending() instanceof org.domi.furnace.server.block.Pos p ? BrainValues.toApi(p) : leashable(e).leashPending(),
                 (e, v) -> leashable(e).leashData(leashable(e).getLeashHolder(), v instanceof org.domi.furnace.api.world.BlockPos p ? new org.domi.furnace.server.block.Pos(p.x(), p.y(), p.z()) : (java.util.UUID) v));
         put("LivingEntity#attributesToSync", LivingEntity.class, e -> names(e.attributes().pendingSync()), (e, v) -> e.attributes().pendingSync(attributes(v)));
-        put("LivingEntity#attributesToUpdate", LivingEntity.class, e -> names(e.attributes().pendingUpdate()), (e, v) -> e.attributes().pendingUpdate(attributes(v)));
         put("LivingEntity#dirtyAttribute", LivingEntity.class, e -> null, (e, v) -> attributes(v).forEach(e.attributes()::markDirty));
-        put("LivingEntity#activeLocationEffects", LivingEntity.class, e -> join(e.activeLocationEffects()), null);   // "minecraft:soul_speed 3" 들
         put("LivingEntity#forcedEffect", LivingEntity.class, e -> null, (e, v) -> {   // [종류, 지속, 세기, 주변, 입자, 그림]
             var f = (java.util.List<?>) v;
             e.forceAddEffect(EntityStateImpl.Living.toServer(new org.domi.furnace.api.entity.MobEffect((String) f.get(0), (Integer) f.get(1), (Integer) f.get(2),
@@ -111,7 +103,6 @@ final class CommonNamedFields {
         put("AbstractArrow#piercedAndKilledEntities", AbstractArrow.class, a -> a.piercedAndKilled() == null ? null : uuids(a.piercedAndKilled()),
                 (a, v) -> a.piercedAndKilled(v == null ? null : split((String) v, id -> rider(a, id))));
         put("LightningBolt#hitEntities", LightningBolt.class, b -> uuids(b.hitEntities()), null);
-        put("Creeper#entityIgniter", Creeper.class, Creeper::igniterUuid, (c, v) -> c.entityIgniter = v == null ? null : rider(c, v.toString()));
         put("Interaction#attack", Interaction.class, i -> action(i.lastAttackPlayer(), i.lastAttackTime()), (i, v) -> action((String) v, i::lastAttack));
         put("Interaction#interaction", Interaction.class, i -> action(i.lastInteractionPlayer(), i.lastInteractionTime()), (i, v) -> action((String) v, i::lastInteraction));
         put("Panda#rollDelta", Panda.class, Panda::rollDelta, (p, v) -> p.rollDelta(((double[]) v)[0], ((double[]) v)[2]));
@@ -133,6 +124,8 @@ final class CommonNamedFields {
             return ApiNbt.toApi(box).toString();
         }, (z, v) -> z.setGossips(v == null ? null
                 : ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) org.domi.furnace.api.nbt.Snbt.parse((String) v)).getList("v")));
+        put("AreaEffectCloud#effects", AreaEffectCloud.class, c -> effects(c.customEffects()), (c, v) -> c.customEffects(effects(v)));
+        put("Arrow#effects", org.domi.furnace.server.entity.Arrow.class, a -> effects(a.customEffects()), (a, v) -> a.customEffects(effects(v)));
         put("MushroomCow#stewEffects", Mooshroom.class, m -> m.stewEffectEntries() == null ? null
                 : join(m.stewEffectEntries().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()),
                 (m, v) -> m.setStewEffectEntries(v == null ? null : split((String) v, e -> {
@@ -144,6 +137,21 @@ final class CommonNamedFields {
     /** 거래 아이템 이름표(처음 쓸 때 한 번 읽는다). */
     private static final class Items {
         static final org.domi.furnace.server.world.ItemRegistry ALL = org.domi.furnace.server.world.ItemRegistry.load("items/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt");
+    }
+
+    /** 상태 효과 목록 ↔ 저장 꼴 태그 목록. */
+    private static java.util.List<org.domi.furnace.api.nbt.NbtCompound> effects(java.util.List<org.domi.furnace.server.effect.MobEffectInstance> list) {
+        return list.stream().map(e -> ApiNbt.toApi(e.save())).toList();
+    }
+
+    private static java.util.List<org.domi.furnace.server.effect.MobEffectInstance> effects(Object tags) {
+        var out = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>();
+        for (Object t : (java.util.List<?>) tags) {
+            var e = org.domi.furnace.server.effect.MobEffectInstance.load(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) t));
+            if (e == null) throw new IllegalArgumentException("not an effect: " + t);
+            out.add(e);
+        }
+        return out;
     }
 
     static String join(java.util.Collection<?> values) {

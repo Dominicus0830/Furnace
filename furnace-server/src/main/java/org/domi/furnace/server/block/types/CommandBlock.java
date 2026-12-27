@@ -138,17 +138,17 @@ public class CommandBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(BlockLevel level, Pos pos, int state, BlockActor placer, org.domi.furnace.server.entity.ItemStack stack) {
         if (level.getBlockEntity(pos) instanceof CommandBlockEntity be) {
-            if (org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:block_entity_data") == null) {
+            if (org.domi.furnace.server.item.ItemTools.blockEntityTag(stack) == null) {
                 be.logic().setTrackOutput(level.gameRule("sendCommandFeedback"));
                 be.setAutomatic(automatic, level);
             }
-            be.setPowered(level.hasNeighborSignal(pos));
+            if (be.mode() == CommandBlockEntity.Mode.SEQUENCE) be.setPowered(level.hasNeighborSignal(pos));
         }
     }
 
-    /** useWithoutItem: 크리에이티브 + 권한 2 면 편집 화면(블록 엔티티 데이터 전송), 아니면 넘긴다. */
+    /** use: 크리에이티브 + 권한 2 면 편집 화면(블록 엔티티 데이터 전송), 아니면 넘긴다. */
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (level.getBlockEntity(pos) instanceof CommandBlockEntity be && player.canUseGameMasterBlocks()) {
             player.openCommandBlock(pos, be.typeId(), be.screenTag());
             return InteractionResult.CONSUME;

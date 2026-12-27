@@ -150,7 +150,7 @@ class PluginBlockHandleTest {
     @Test
     void blockStateIdsRoundTrip() {
         var types = host.blockTypes();
-        assertEquals(26684, types.stateCount(), "1.21.1 상태 수");
+        assertEquals(24135, types.stateCount(), "1.20.1 상태 수");
         assertEquals(0, types.stateId(BlockData.AIR));
         assertEquals(1, types.stateId(BlockData.of("stone")));
         assertEquals(BlockData.of("minecraft:stone"), types.byStateId(1).orElseThrow());

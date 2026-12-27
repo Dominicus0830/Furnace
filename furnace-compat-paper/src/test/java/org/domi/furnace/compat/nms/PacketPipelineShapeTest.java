@@ -87,7 +87,7 @@ class PacketPipelineShapeTest {
             name: PipeUser
             version: '1'
             main: pipe.PipePlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """
