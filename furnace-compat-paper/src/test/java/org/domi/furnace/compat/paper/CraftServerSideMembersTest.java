@@ -52,6 +52,25 @@ class CraftServerSideMembersTest {
             assertTrue(craftView.isInTop(8));
             assertFalse(craftView.isInTop(9));
 
+            // 옛 재료·첫 덜 찬 칸·완성
+            assertEquals(org.bukkit.Material.STONE, org.bukkit.craftbukkit.util.CraftLegacy.fromLegacy(org.bukkit.Material.STONE));
+            assertEquals(org.bukkit.Material.STONE, org.bukkit.craftbukkit.util.CraftLegacy.fromLegacy(org.bukkit.Material.LEGACY_STONE));
+            assertEquals(org.bukkit.craftbukkit.util.CraftMagicNumbers.getItem(org.bukkit.Material.STONE),
+                    org.bukkit.craftbukkit.util.CraftMagicNumbers.getItem(org.bukkit.Material.STONE, (short) 0));
+            var chest = (org.bukkit.craftbukkit.inventory.CraftInventory) org.bukkit.Bukkit.createInventory(null, 9);
+            chest.setItem(2, new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE, 3));
+            assertEquals(2, chest.firstPartial(org.bukkit.Material.STONE));
+            assertEquals(-1, chest.firstPartial(org.bukkit.Material.DIRT));
+            assertEquals(java.util.List.of("Iris"), craft.tabCompleteChat(p, "ir"));
+            assertTrue(craft.tabComplete(org.bukkit.Bukkit.getConsoleSender(), "/he", null, null, true).isEmpty());
+
+            var config = org.bukkit.Bukkit.spigot().getBukkitConfig();
+            assertSame(config, org.bukkit.Bukkit.spigot().getBukkitConfig());
+            assertEquals(craft.getMonsterSpawnLimit(), config.getInt("spawn-limits.monsters"));
+            assertEquals(400, config.getInt("ticks-per.animal-spawns"));
+            assertEquals("permissions.yml", config.getString("settings.permissions-file"));
+            assertFalse(config.contains("chunk-gc.period-in-ticks"));
+
             var offline = craft.getOfflinePlayer(UUID.randomUUID());
             assertSame(craft, call(offline, "getServer"));
             assertNull(call(offline, "getData"));   // 저장 파일이 없는 플레이어
