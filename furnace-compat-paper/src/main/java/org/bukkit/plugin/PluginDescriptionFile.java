@@ -26,6 +26,9 @@ public final class PluginDescriptionFile implements io.papermc.paper.plugin.conf
     private String website;
     private String prefix;
     private String apiVersion;
+    private String rawName;
+    private String classLoaderOf;
+    private java.util.Set<PluginAwareness> awareness = java.util.Set.of();
     private PluginLoadOrder order = PluginLoadOrder.POSTWORLD;
     private List<String> authors = List.of();
     private List<String> contributors = List.of();
@@ -59,6 +62,7 @@ public final class PluginDescriptionFile implements io.papermc.paper.plugin.conf
     }
 
     public PluginDescriptionFile(String pluginName, String pluginVersion, String mainClass) {
+        this.rawName = pluginName;
         this.name = pluginName.replace(' ', '_');
         this.version = pluginVersion;
         this.main = mainClass;
@@ -71,7 +75,7 @@ public final class PluginDescriptionFile implements io.papermc.paper.plugin.conf
     }
 
     private void load(Map<?, ?> map) throws InvalidDescriptionException {
-        String rawName = str(map, "name");
+        rawName = str(map, "name");
         if (rawName == null) throw new InvalidDescriptionException("name is not defined");
         if (!VALID_NAME.matcher(rawName).matches()) throw new InvalidDescriptionException("name '" + rawName + "' contains invalid characters.");
         name = rawName.replace(' ', '_');
@@ -96,6 +100,9 @@ public final class PluginDescriptionFile implements io.papermc.paper.plugin.conf
         website = str(map, "website");
         prefix = str(map, "prefix");
         apiVersion = str(map, "api-version");
+        classLoaderOf = str(map, "class-loader-of");
+        awareness = list(map.get("awareness")).stream().filter("UTF8"::equals)
+                .map(v -> (PluginAwareness) PluginAwareness.Flags.UTF8).collect(java.util.stream.Collectors.toUnmodifiableSet());
         List<String> a = new ArrayList<>();
         String author = str(map, "author");
         if (author != null) a.add(author);
@@ -206,4 +213,71 @@ public final class PluginDescriptionFile implements io.papermc.paper.plugin.conf
 
     /** Paper: plugin.yml default-permission(기본 OP, 모르는 값이면 null). */
     public org.bukkit.permissions.PermissionDefault getPermissionDefault() { return defaultPerm; }
+
+    // ---- Paper 내부용 공개 멤버
+
+    /** 읽지 않고 값으로 만든다(Paper 내부 생성자). */
+    public PluginDescriptionFile(String rawName, String name, List<String> provides, String main, String classLoaderOf, List<String> depend,
+            List<String> softDepend, List<String> loadBefore, String version, Map<String, Map<String, Object>> commands, String description,
+            List<String> authors, List<String> contributors, String website, String prefix, PluginLoadOrder order,
+            List<org.bukkit.permissions.Permission> permissions, org.bukkit.permissions.PermissionDefault defaultPerm,
+            java.util.Set<PluginAwareness> awareness, String apiVersion, List<String> libraries) {
+        this.rawName = rawName;
+        this.name = name;
+        this.provides = provides;
+        this.main = main;
+        this.classLoaderOf = classLoaderOf;
+        this.depend = depend;
+        this.softDepend = softDepend;
+        this.loadBefore = loadBefore;
+        this.version = version;
+        this.commands = commands;
+        this.description = description;
+        this.authors = authors;
+        this.contributors = contributors;
+        this.website = website;
+        this.prefix = prefix;
+        this.order = order;
+        this.permissions = permissions;
+        this.defaultPerm = defaultPerm;
+        this.awareness = awareness;
+        this.apiVersion = apiVersion;
+        this.libraries = libraries;
+    }
+
+    public java.util.Set<PluginAwareness> getAwareness() { return awareness; }
+
+    public String getClassLoaderOf() { return classLoaderOf; }
+
+    @Deprecated
+    public String getRawName() { return rawName; }
+
+    /** plugin.yml 꼴로 쓴다(Paper saveMap 과 같은 키). */
+    public void save(java.io.Writer writer) {
+        Map<String, Object> map = new java.util.HashMap<>();
+        map.put("name", name);
+        if (provides != null) map.put("provides", provides);
+        map.put("main", main);
+        map.put("version", version);
+        map.put("order", order.toString());
+        map.put("default-permission", String.valueOf(defaultPerm));
+        if (commands != null) map.put("command", commands);
+        if (depend != null) map.put("depend", depend);
+        if (softDepend != null) map.put("softdepend", softDepend);
+        if (website != null) map.put("website", website);
+        if (description != null) map.put("description", description);
+        if (authors.size() == 1) map.put("author", authors.get(0));
+        else if (authors.size() > 1) map.put("authors", authors);
+        if (contributors != null) map.put("contributors", contributors);
+        if (apiVersion != null) map.put("api-version", apiVersion);
+        if (libraries != null) map.put("libraries", libraries);
+        if (classLoaderOf != null) map.put("class-loader-of", classLoaderOf);
+        if (prefix != null) map.put("prefix", prefix);
+        try {
+            writer.write(new org.yaml.snakeyaml.Yaml().dump(map));
+            writer.flush();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 }

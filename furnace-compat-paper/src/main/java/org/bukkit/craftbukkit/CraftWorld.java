@@ -1518,4 +1518,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
                 step, 64, java.util.Set.of(biome.getKey().toString()));
         return found.map(f -> new org.bukkit.Location(this, f.x(), f.y(), f.z())).orElse(null);
     }
+
+    private final org.bukkit.World.Spigot spigot = new org.bukkit.World.Spigot() {
+        @Override
+        public org.bukkit.entity.LightningStrike strikeLightning(org.bukkit.Location loc, boolean isSilent) { return silent(CraftWorld.this.strikeLightning(loc), isSilent); }
+
+        @Override
+        public org.bukkit.entity.LightningStrike strikeLightningEffect(org.bukkit.Location loc, boolean isSilent) { return silent(CraftWorld.this.strikeLightningEffect(loc), isSilent); }
+
+        private org.bukkit.entity.LightningStrike silent(org.bukkit.entity.LightningStrike strike, boolean isSilent) {
+            if (isSilent && strike != null) strike.setSilent(true);
+            return strike;
+        }
+    };
+
+    @Override
+    public org.bukkit.World.Spigot spigot() { return spigot; }
 }

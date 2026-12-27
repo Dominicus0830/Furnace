@@ -25,7 +25,7 @@ class DispenserShooterTest {
             server.tick(3);
             var loc = tp.player().location();
             BlockPos at = new BlockPos((int) Math.floor(loc.x()) + 2, -20, (int) Math.floor(loc.z()));
-            server.loadChunk(at.chunkX(), at.chunkZ());
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) server.loadChunk(at.chunkX() + dx, at.chunkZ() + dz);   // 화살이 옆 청크로 날아가도 보이게
             var world = Compat.world(server.overworld());
             Supplier<Void> place = () -> {
                 var block = world.getBlockAt(at.x(), at.y(), at.z());

@@ -8,16 +8,16 @@
 import org.domi.furnace.compat.nms.NmsEntityOps
 import org.domi.furnace.compat.nms.NmsEntityFields
 class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
+  DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
+  # <<< 엔티티 데이터 칸 상수
   # 상자 수레·상자 보트의 Paper 전리품 기록(1.20.1 은 Entity 의 칸, 그 밖의 엔티티는 null)
   lootableData => org.domi.furnace.compat.nms.NmsLootables.entity read=any write
   maxUpStep:F => server read=owner write
   hardCollides:Z => org.domi.furnace.compat.nms.NmsEntitySections.isHardColliding read=any
   isLegacyTrackingEntity:Z => client
   addedToWorldStack:Ljava/lang/Throwable; => client
-  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
-  DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
-  DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
-  # <<< 엔티티 데이터 칸 상수
   # 렌더 거리 배율(static, 서버는 읽지 않는다 — 바닐라 clinit 의 1.0)
   viewScale = 1.0D
   # 건축 막기 표지(서버 엔티티는 아직 읽지 않는다 — 껍데기 자기 칸, 수레 생성자가 쓴다, 2026-12-21)
@@ -218,13 +218,13 @@ ref net.minecraft.world.damagesource.CombatTracker
   getCombatDuration
   recheckStatus
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  # 1.20.1 은 이 칸이 LivingEntity 에 있다
-  forceDrops:Z => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
   DATA_LIVING_ENTITY_FLAGS = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_LIVING_ENTITY_FLAGS")
   # <<< 엔티티 데이터 칸 상수
+  # 1.20.1 은 이 칸이 LivingEntity 에 있다
+  forceDrops:Z => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
   lastClimbablePos => org.domi.furnace.compat.nms.NmsEntityFields.lastClimbablePos read=owner write
   activeEffects:Ljava/util/Map; => org.domi.furnace.compat.nms.NmsMobEffectOps.activeEffects read=any   # 걸린 효과의 읽기 전용 보기(2026-12-23, GSit)
   frictionState => org.domi.furnace.compat.nms.NmsEntityFields.frictionState read=owner write

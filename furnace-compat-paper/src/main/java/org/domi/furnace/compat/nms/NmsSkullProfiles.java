@@ -54,7 +54,8 @@ public final class NmsSkullProfiles {
         return server.profileLookups() ? server.fetchProfile(id).thenApply(NmsSkullProfiles::profile) : CompletableFuture.completedFuture(Optional.empty());
     }
 
-    /** Paper {@code profileCache}: 서버 사용자 캐시. 서버가 켜지기 전이면 Paper 처럼 null(채우는 것은 {@code setup}). */
+    /** Paper {@code profileCache}: 서버 사용자 캐시. 서버가 켜지기 전이면 Paper 처럼 null(채우는 것은 {@code setup}).
+     * Paper 몸통 없이 얇은 껍데기로 도는 서버(첫 기동 준비를 못 한 경우)도 null 이다 — 이 칸 때문에 머리 블록 전체가 막히지 않게. */
     public static net.minecraft.server.players.GameProfileCache profileCache() {
         var server = net.minecraft.server.MinecraftServer.getServer();
         if (server == null) return null;
