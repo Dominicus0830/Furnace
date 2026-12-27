@@ -71,6 +71,9 @@ class CraftServerSideMembersTest {
             assertEquals("permissions.yml", config.getString("settings.permissions-file"));
             assertFalse(config.contains("chunk-gc.period-in-ticks"));
 
+            assertEquals("doFireTick", org.bukkit.craftbukkit.CraftWorld.getGameRulesNMS().get("doFireTick").getId());
+            assertNotNull(org.bukkit.craftbukkit.CraftWorld.getGameRuleDefinitions().get("randomTickSpeed"));
+
             var offline = craft.getOfflinePlayer(UUID.randomUUID());
             assertSame(craft, call(offline, "getServer"));
             assertNull(call(offline, "getData"));   // 저장 파일이 없는 플레이어

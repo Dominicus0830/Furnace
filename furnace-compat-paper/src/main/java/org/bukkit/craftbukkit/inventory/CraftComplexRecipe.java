@@ -17,6 +17,12 @@ public class CraftComplexRecipe implements CraftRecipe, ComplexRecipe {
 
     public CraftComplexRecipe(NamespacedKey key, ItemStack result, net.minecraft.world.item.crafting.CustomRecipe recipe) { this(key, result); }
 
+    /** Paper 생성자({@code CustomRecipe#toBukkitRecipe}). */
+    public CraftComplexRecipe(net.minecraft.world.item.crafting.CustomRecipe recipe) {
+        this(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe.getId()),
+                org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(recipe.getResultItem(net.minecraft.server.MinecraftServer.getServer().registryAccess())));
+    }
+
     @Override
     public NamespacedKey getKey() { return key; }
 

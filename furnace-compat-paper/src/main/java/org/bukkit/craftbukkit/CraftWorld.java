@@ -32,20 +32,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** Paper {@code getBlockMetadata}: 블록 메타데이터 저장소({@code CraftBlock} 이 쓰는 것과 같은 객체). */
     public org.bukkit.craftbukkit.metadata.BlockMetadataStore getBlockMetadata() { return Compat.blockMetadata(); }
 
-    /** 이 월드의 플레이어 모두에게 보낸다(Paper 와 같이 검사 뒤 {@code Player#sendPluginMessage}). */
-    @Override
-    public void sendPluginMessage(org.bukkit.plugin.Plugin source, String channel, byte[] message) {
-        org.bukkit.plugin.messaging.StandardMessenger.validatePluginMessage(Compat.messenger(), source, channel, message);
-        for (org.bukkit.entity.Player player : getPlayers()) player.sendPluginMessage(source, channel, message);
-    }
+    /** Paper {@code getGameRulesNMS}: 이름 → 바닐라 규칙 열쇠. */
+    public static java.util.Map<String, net.minecraft.world.level.GameRules.Key<?>> getGameRulesNMS() { return org.domi.furnace.compat.paper.GameRuleMaps.keys(); }
 
-    /** 이 월드 플레이어들이 알린 채널의 합. */
-    @Override
-    public java.util.Set<String> getListeningPluginChannels() {
-        java.util.Set<String> result = new java.util.HashSet<>();
-        for (org.bukkit.entity.Player player : getPlayers()) result.addAll(player.getListeningPluginChannels());
-        return result;
-    }
+    /** Paper {@code getGameRuleDefinitions}: 이름 → 바닐라 규칙 종류. */
+    public static java.util.Map<String, net.minecraft.world.level.GameRules.Type<?>> getGameRuleDefinitions() { return org.domi.furnace.compat.paper.GameRuleMaps.types(); }
 
     private volatile org.bukkit.persistence.PersistentDataContainer pdc;
 
@@ -864,6 +855,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
+    /** Paper CraftWorld: 이 월드의 플레이어에게 보낸다. */
+    @Override
+    public void sendPluginMessage(org.bukkit.plugin.Plugin source, String channel, byte[] message) {
+        org.bukkit.plugin.messaging.StandardMessenger.validatePluginMessage(org.bukkit.Bukkit.getMessenger(), source, channel, message);
+        for (Player player : getPlayers()) player.sendPluginMessage(source, channel, message);
+    }
+
+    @Override
+    public java.util.Set<String> getListeningPluginChannels() {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        for (Player player : getPlayers()) result.addAll(player.getListeningPluginChannels());
+        return result;
+    }
+
     // ---- 시간·날씨·스폰·폴더(T-141) — Paper CraftWorld 와 같은 계산. 쓰기는 이 월드에만 듣는다.
 
     private static final java.util.Set<String> WARNED_DISTANCE = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -877,7 +882,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public int getViewDistance() { return Compat.furnace().viewDistance(); }
 
     @Override
-    public int getSimulationDistance() { return Math.min(Compat.furnace().simulationDistance(), Compat.furnace().viewDistance() + 1); }
+    public int getSimulationDistance() { return Compat.furnace().simulationDistance(); }
 
     @Override
     public int getSendViewDistance() { return Compat.furnace().viewDistance(); }

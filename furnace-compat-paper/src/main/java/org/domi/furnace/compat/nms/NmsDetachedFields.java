@@ -100,6 +100,7 @@ public final class NmsDetachedFields {
             Map.entry("BrewingStandBlockEntity#brewTime", tag("BrewTime", 0)),
             Map.entry("BrewingStandBlockEntity#fuel", tag("Fuel", 0)),
             Map.entry("BrewingStandBlockEntity#recipeBrewTime", unsaved(400)),
+            Map.entry("BrewingStandBlockEntity#tickedGameTime", unsaved(-1L)),
             Map.entry("OpenersBlockEntity#openCount", unsaved(0)),
             Map.entry("OpenersBlockEntity#apiOpened", unsaved(false)),
             Map.entry("OpenersBlockEntity#lidOpen", unsaved(false)),

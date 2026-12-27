@@ -14,7 +14,7 @@
     <appender name="File" class="org.domi.furnace.server.log.LatestLogAppender">
         <file>logs/latest.log</file>
         <encoder>
-            <pattern>[%d{HH:mm:ss}] [%thread/%level]: %msg%n</pattern>
+            <pattern>[%d{HH:mm:ss}] [%thread/%level]: %fprefix%msg%n</pattern>
         </encoder>
     </appender>
     <!-- 모든 로그가 지나는 곳: 플러그인이 log4j-core 를 쓰면 log4j 루트의 필터·어펜더를 거친다(Paper 와 같다, LogHub) -->

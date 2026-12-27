@@ -987,6 +987,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ------------------------------------------------------------------ 플러그인(EntityScheduler·영속 데이터)
 
+    /** 바닐라 망토 자리(x·y·z)와 앞 틱의 값 — 몸을 늦게 따라온다. 클라이언트에는 보내지 않고 플러그인만 읽는다. */
+    public double xCloak, yCloak, zCloak, xCloakO, yCloakO, zCloakO;
+
+    /** 바닐라 Player.moveCloak: 틱마다 거리의 1/4 만큼 따라가고, 한 축이 10칸 넘게 벌어지면 그 축은 몸 자리로 옮긴다. */
+    public void moveCloak() {
+        xCloakO = xCloak;
+        yCloakO = yCloak;
+        zCloakO = zCloak;
+        double dx = x() - xCloak, dy = y() - yCloak, dz = z() - zCloak;
+        if (Math.abs(dx) > 10.0) xCloakO = xCloak = x();
+        if (Math.abs(dy) > 10.0) yCloakO = yCloak = y();
+        if (Math.abs(dz) > 10.0) zCloakO = zCloak = z();
+        xCloak += dx * 0.25;
+        yCloak += dy * 0.25;
+        zCloak += dz * 0.25;
+    }
+
     private final EntityTasks apiTasks = new EntityTasks(this);
     /** 플러그인 영속 데이터(BukkitValues). 저장 스냅샷은 연결 스레드가 뜨므로 이 객체의 모니터로 보호한다. */
     private final org.domi.furnace.server.net.io.nbt.NbtCompound persistentData = new org.domi.furnace.server.net.io.nbt.NbtCompound();
@@ -1049,6 +1066,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 접속 탭을 아직 보내지 않았나(Paper {@code !sentListPacket}). */
     public boolean tabListingHeld() { return tabListingHeld; }
     public boolean isDisconnected() { return disconnected; }
+
+    /** 퇴장 저장이 인벤토리를 떴는가. */
+    private volatile boolean itemsSealed;
+
+    /** 퇴장 저장이 인벤토리를 뜨기 직전에 부른다 — 그 뒤의 플러그인 쓰기는 어디에도 남지 않으므로 거절한다. */
+    public void sealItems() { itemsSealed = true; }
+
+    /**
+     * 플러그인의 인벤토리 쓰기를 거절할 때인가: 월드에 없는 플레이어이거나, 끊겨서 퇴장 저장까지 떴다. 끊겼어도 저장 전이면 받는다(Paper 는
+     * 이벤트 처리기가 도는 동안 끊김 처리가 끼지 않는다).
+     */
+    public boolean refusesItemWrites() { return detached || itemsSealed; }
     /** 실제 보내는 거리 = max(2, min(바탕 거리, 플러그인 상한)) — 읽을 때 계산해 두 값을 따로 쓰는 스레드끼리 갱신이 사라지지 않는다. */
     public int viewDistance() { return Math.max(Config.MIN_VIEW_DISTANCE, Math.min(baseViewDistance, sendCap)); }
 
@@ -3108,8 +3137,33 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 미뤄 둔 작업을 넣은 순서대로 지금 돌린다(주인 스레드 — 또는 그 region 을 빌린 스레드). */
     public void runOwnerTasks() {
-        Runnable t;
-        while ((t = ownerTasks.poll()) != null) t.run();
+        boolean outer = !drainingTasks;
+        drainingTasks = true;
+        try {
+            Runnable t;
+            while ((t = ownerTasks.poll()) != null) t.run();
+        } finally {
+            if (outer) drainingTasks = false;
+        }
+    }
+
+    /** {@link #runOwnerTasks} 안인가(주인 스레드만 읽고 쓴다). */
+    private boolean drainingTasks;
+
+    /** 주인 스레드면 미뤄 둔 작업을 지금 끝낸다 — 앞서 부른 쓰기보다 나중 일(죽음·새 쓰기)이 먼저 되지 않게. 그 작업들을 도는 중이면 그대로 둔다. */
+    public void settleOwnerTasks() {
+        if (!drainingTasks && !ownerTasks.isEmpty() && isOnOwnerThread()) runOwnerTasks();
+    }
+
+    /**
+     * {@link #runOnOwner} 와 같되 부른 자리에서 적용하려고 애쓴다: 명령·동기 작업(전역 스레드)과 다른 region 의 처리기는 이 플레이어의 region 을 빌린다.
+     * Paper 처럼 명령이 바꾼 칸이 돌아오기 전에 적용되어, 뒤이은 일이 바뀐 칸을 본다.
+     * 메뉴 잠금을 쥔 채로는 빌리지 않는다(그 region 이 그 잠금을 기다릴 수 있다).
+     */
+    public void runOnOwnerNow(Runnable task) {
+        if (!org.domi.furnace.server.menu.MenuLock.anyHeldByCurrentThread()) org.domi.furnace.server.world.RegionBorrow.claim(() -> ownerRegion);
+        settleOwnerTasks();
+        runOnOwner(task);
     }
 
     /** 주인 region 이 플레이어 틱마다 부른다. */

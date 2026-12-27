@@ -21,6 +21,11 @@ class FluidState {
     /** 호환 모듈 전용 — 유체 종류가 상태 표를 만들 때만 쓴다. */
     FluidState(Fluid owner, Map<Property<?>, Comparable<?>> values) { super(owner, values); }
 
+    /** Paper 생성자(플러그인이 새로 만든 유체 상태). */
+    public FluidState(Fluid owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values, com.mojang.serialization.MapCodec<FluidState> propertiesCodec) {
+        super(owner, values, propertiesCodec);
+    }
+
     @Override
     protected FluidState withValue(Property<?> property, Comparable<?> value) { return owner.furnaceStateWith(this, property, value); }
 

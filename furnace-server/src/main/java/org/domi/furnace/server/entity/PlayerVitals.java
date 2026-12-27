@@ -1166,6 +1166,7 @@ public class PlayerVitals {
 
     /** silentDeath: 무적 창 안의 피해로 죽었으면 죽는 소리를 내지 않는다(Paper LivingEntity.silentDeath). */
     void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing, boolean silentDeath) {
+        player.settleOwnerTasks();   // 죽기 전에 부른 칸 쓰기부터 — 떨어뜨릴 목록은 그 뒤의 칸으로 뜬다
         // 주인 스레드가 아니면 밀린 작업(entity_die·구슬)이 다음 주인 틱에 돌므로, 죽은 순간의 위치·레벨·경험치량·피해 정보는 지금 떠서 넘긴다(그 사이 리스폰해도 안전).
         final Death death = new Death(type.key(), causing, direct, baseExperienceReward(), player.currentLevel, player.x(), player.y(), player.z());
         boolean showMessages = env.gameRule(player.dimension(), "showDeathMessages");
@@ -1449,8 +1450,7 @@ public class PlayerVitals {
             fallDamageType = DamageType.FALL;
             landed = false;
             if (wasOnGround && !onGround && dy > 0.0) {   // jumpFromGround: jump 통계 → 허기 소모
-                queueStat("minecraft:jump", 1);
-                causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
+                jumped(sprinting);
             }
             if (waterOnPath && fallDistance != 0.0f && dx * dx + dy * dy + dz * dz >= 1.0) zeroFallDistance();
             if (landingBlock != null) fallDamage = checkFallDamage(dy, onGround, inWaterNow, landingBlock, sneaking);
@@ -1495,6 +1495,12 @@ public class PlayerVitals {
     private final java.util.ArrayList<Object[]> pendingStats = new java.util.ArrayList<>(2);
 
     /** 잠금 안에서 올릴 통계를 모은다(awardStat 은 점수판까지 건드리므로 잠금 밖에서 올린다). */
+    /** 플러그인이 부른 Player.jumpFromGround 의 뒷부분: jump 통계 → 허기 소모. */
+    public synchronized void jumped(boolean sprinting) {
+        queueStat("minecraft:jump", 1);
+        causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
+    }
+
     private void queueStat(String stat, int amount) { pendingStats.add(new Object[] {stat, amount}); }
 
     /** 모은 통계를 순서대로 올린다(잠금 밖). */

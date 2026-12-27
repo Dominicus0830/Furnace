@@ -52,28 +52,30 @@ class BukkitViewDistanceTest {
             Player p = Bukkit.getPlayer("Dana");
             var h = handle(p);
             assertEquals(8, p.getSendViewDistance());
-            assertEquals(7, p.getViewDistance(), "Paper 1.21.1 그대로: 불러오는 거리(9) − 2");
+            assertEquals(8, p.getViewDistance(), "Paper 1.20.1: 불러오는 거리(9) − 1");
             assertEquals(6, p.getSimulationDistance());
 
-            p.setViewDistance(4);   // load 5 → tick min(6,5)=5 → load max(6,5)=6 → 보내기 ≤ 5
-            assertEquals(4, p.getViewDistance());
-            assertEquals(5, p.getSendViewDistance());
-            awaitTracked(server, h, 5);
-            assertEquals(5, h.trackedViewDistance(), "region 이 다음 틱에 추적 범위를 다시 잡는다");
+            p.setViewDistance(4);   // load 5, tick 6 → load max(7,5)=7 → 보내기 ≤ 6
+            assertEquals(6, p.getViewDistance());
+            assertEquals(6, p.getSendViewDistance());
+            awaitTracked(server, h, 6);
+            assertEquals(6, h.trackedViewDistance(), "region 이 다음 틱에 추적 범위를 다시 잡는다");
 
             p.setSendViewDistance(3);
             assertEquals(3, p.getSendViewDistance());
             awaitTracked(server, h, 3);
             assertEquals(3, h.trackedViewDistance());
 
-            server.api().setViewDistance(6);   // 서버 값이 바뀌어도 플레이어 값은 남는다
+            server.api().setViewDistance(7);   // 서버 값이 바뀌어도 플레이어 값은 남는다
             assertEquals(3, p.getSendViewDistance());
             p.setSendViewDistance(-1);
-            assertEquals(5, p.getSendViewDistance());
-            p.setViewDistance(-2);   // Paper: 불러오는 거리 −1 = 정하지 않음
-            assertEquals(6, p.getSendViewDistance(), "모두 풀면 서버 값");
-            awaitTracked(server, h, 6);
-            assertEquals(6, h.trackedViewDistance());
+            assertEquals(6, p.getSendViewDistance());
+            assertThrows(IllegalArgumentException.class, () -> p.setViewDistance(-2));
+            assertThrows(IllegalArgumentException.class, () -> p.setViewDistance(33));
+            p.setViewDistance(-1);   // Paper: 정하지 않음
+            assertEquals(7, p.getSendViewDistance(), "모두 풀면 서버 값");
+            awaitTracked(server, h, 7);
+            assertEquals(7, h.trackedViewDistance());
             assertEquals(Integer.MAX_VALUE, h.sendCap());
             tp.close();
         }
@@ -87,12 +89,12 @@ class BukkitViewDistanceTest {
             Player p = Bukkit.getPlayer("Dana");
             p.setViewDistance(20);
             assertEquals(8, p.getSendViewDistance(), "서버 시야보다 크게는 아직 못 한다");
-            assertEquals(7, p.getViewDistance(), "서버가 불러오는 거리(9)까지");
-            p.setViewDistance(-2);
+            assertEquals(8, p.getViewDistance(), "서버가 불러오는 거리(9)까지");
+            p.setViewDistance(-1);
             p.setSimulationDistance(2);   // tick 2 → load max(3, 9) = 9 → 보내기 그대로
             assertEquals(8, p.getSendViewDistance());
             assertEquals(6, p.getSimulationDistance(), "서버 틱 범위는 아직 서버 값");
-            p.setSimulationDistance(-1);
+            assertThrows(IllegalArgumentException.class, () -> p.setSimulationDistance(-1), "Paper 1.20.1 은 2~32 만 받는다");
             assertEquals(32, p.getClientViewDistance(), "client_information 을 아직 안 보낸 시험 접속자 — 32(Furnace 기본)");
         }
     }

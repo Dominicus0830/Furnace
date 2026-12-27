@@ -391,8 +391,8 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     default int clientViewDistance() { throw new UnsupportedOperationException("clientViewDistance"); }
 
     /**
-     * 이 플레이어의 시야 거리. Paper 1.21.1 Player#getViewDistance 와 같은 값으로, 불러오는 거리 − 2 다.
-     * Paper 와 같으므로 기본은 서버 시야 거리 − 1 이다.
+     * 이 플레이어의 시야 거리. Paper 1.20.1 Player#getViewDistance 와 같은 값으로, 불러오는 거리 − 1 이다.
+     * 기본은 서버 시야 거리다.
      *
      * <p>플러그인 값이 없으면 서버 값에서 나온다. 거리 규칙은 docs/api/view-distance.md.
      */

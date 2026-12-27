@@ -498,7 +498,7 @@ class NmsLinkerTest {
         // setPos(DDD) 는 final 아님), Entity#getBbWidth·getBbHeight·getEyeHeight()(몸 크기 — 잠금 17), LivingEntity#addEffect(MobEffectInstance)(바닐라 jar javap 에서 final — Paper 표는 이 환경에 없어 가정, user-todo 에 적음)
         Set<String> vanillaFinal = Set.of("UseOnContext#getHitResult", "ServerLevel#getEntityLookup", "ServerLevel#loadChunksAsync", "ServerLevel#getNearestPlayer", "Level#getNearestPlayer", "Level#getNearbyPlayers", "Level#moonrise$getEntityLookup", "Level#getChunkIfLoadedImmediately",
                 "Entity#getBlockX", "Entity#getBlockY", "Entity#getBlockZ", "Level#getChunkIfLoaded", "Entity#discard", "Entity#setRemoved", "Entity#setPosRaw",
-                "Entity#getX", "Entity#getY", "Entity#getZ", "Entity#isRemoved", "Entity#setPos", "Entity#setGlowingTag", "Entity#getBbWidth", "Entity#getBbHeight", "Entity#getEyeHeight", "LivingEntity#addEffect");
+                "Entity#getX", "Entity#getY", "Entity#getZ", "Entity#isRemoved", "Entity#setPos", "Entity#setGlowingTag", "Entity#getBbWidth", "Entity#getBbHeight", "Entity#getEyeHeight", "Entity#retireScheduler", "LivingEntity#addEffect");
         for (Class<?> c : List.of(net.minecraft.world.item.context.UseOnContext.class, net.minecraft.world.item.context.BlockPlaceContext.class,
                 net.minecraft.server.level.ServerLevel.class, net.minecraft.server.level.ServerPlayer.class,
                 // T-237: 엔티티 종류 클래스와 그 상위 사슬(GSit 좌석·상자, LagFixer 배)

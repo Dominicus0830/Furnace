@@ -36,6 +36,10 @@ class PrimaryLevelData {
     protected net.minecraft.nbt.Tag pdc;
     /** 읽은 레벨 데이터에만 있는 값(플러그인이 만든 것). */
     private CompoundTag scratchPlayer;
+    /** 바닐라: 그 플레이어 태그의 옛 데이터 버전과 고침 도구 — 처음 읽을 때 한 번 올린다. */
+    private com.mojang.datafixers.DataFixer fixerUpper;
+    private int playerDataVersion;
+    private boolean upgradedPlayerTag;
     private int scratchVersion = ANVIL_VERSION_ID;
     private boolean scratchModded;
     private Set<String> scratchBrands = new java.util.LinkedHashSet<>(), scratchRemovedFeatures = new java.util.HashSet<>();
@@ -66,16 +70,18 @@ class PrimaryLevelData {
     }
 
     /** Paper 의 비공개 생성자({@link #parse} 가 읽은 값 전부). */
-    private PrimaryLevelData(CompoundTag playerData, boolean modded, BlockPos spawnPos, float spawnAngle, long time, long timeOfDay, int version, int clearWeatherTime,
+    private PrimaryLevelData(com.mojang.datafixers.DataFixer dataFixer, int dataVersion, CompoundTag playerData, boolean modded, int spawnX, int spawnY, int spawnZ, float spawnAngle, long time, long timeOfDay, int version, int clearWeatherTime,
                              int rainTime, boolean raining, int thunderTime, boolean thundering, boolean initialized, boolean difficultyLocked,
                              net.minecraft.world.level.border.WorldBorder.Settings worldBorder, int wanderingTraderSpawnDelay, int wanderingTraderSpawnChance, UUID wanderingTraderId,
                              Set<String> serverBrands, Set<String> removedFeatures, net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduledEvents,
                              CompoundTag customBossEvents, net.minecraft.world.level.dimension.end.EndDragonFight.Data dragonFight, LevelSettings levelInfo, WorldOptions generatorOptions,
                              SpecialWorldProperty specialProperty, Lifecycle lifecycle) {
         this(levelInfo, generatorOptions, specialProperty, lifecycle);
+        this.fixerUpper = dataFixer;
+        this.playerDataVersion = dataVersion;
         this.scratchPlayer = playerData;
         this.scratchModded = modded;
-        this.scratchSpawn = spawnPos;
+        this.scratchSpawn = new BlockPos(spawnX, spawnY, spawnZ);
         this.scratchSpawnAngle = spawnAngle;
         this.scratchGameTime = time;
         this.scratchDayTime = timeOfDay;
@@ -102,7 +108,7 @@ class PrimaryLevelData {
     public static <T> PrimaryLevelData parse(com.mojang.serialization.Dynamic<T> dynamic, com.mojang.datafixers.DataFixer dataFixer, int dataVersion, CompoundTag playerData,
                                              LevelSettings info, LevelVersion levelVersion, SpecialWorldProperty specialProperty, WorldOptions generatorOptions, Lifecycle lifecycle) {
         var d = org.domi.furnace.compat.nms.NmsLevelCodecs.levelDat(dynamic);
-        return new PrimaryLevelData(org.domi.furnace.compat.nms.NmsLevelCodecs.playerTag(dataFixer, dataVersion, playerData), d.modded(), d.spawn(), d.spawnAngle(), d.gameTime(), d.dayTime(), levelVersion.levelDataVersion(), d.clearTime(), d.rainTime(), d.raining(),
+        return new PrimaryLevelData(dataFixer, dataVersion, playerData, d.modded(), d.spawn().getX(), d.spawn().getY(), d.spawn().getZ(), d.spawnAngle(), d.gameTime(), d.dayTime(), levelVersion.levelDataVersion(), d.clearTime(), d.rainTime(), d.raining(),
                 d.thunderTime(), d.thundering(), d.initialized(), d.difficultyLocked(), d.border(), d.traderDelay(), d.traderChance(), d.traderId(), d.brands(),
                 d.removedFeatures(), d.events(), d.bossEvents(), d.dragonFight(), info, generatorOptions, specialProperty, lifecycle);
     }
@@ -518,7 +524,19 @@ class PrimaryLevelData {
     }
 
     @Override
-    public CompoundTag getLoadedPlayerTag() { return scratchPlayer; }
+    public CompoundTag getLoadedPlayerTag() {
+        updatePlayerTag();
+        return scratchPlayer;
+    }
+
+    private void updatePlayerTag() {
+        if (upgradedPlayerTag || scratchPlayer == null) return;
+        if (playerDataVersion < net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
+            if (fixerUpper == null) throw new NullPointerException("Fixer Upper not set inside LevelData, and the player tag is not upgraded.");
+            scratchPlayer = org.domi.furnace.compat.nms.NmsLevelCodecs.playerTag(fixerUpper, playerDataVersion, scratchPlayer);
+        }
+        upgradedPlayerTag = true;
+    }
 
     @Override
     public CompoundTag getCustomBossEvents() { return scratchBossEvents; }

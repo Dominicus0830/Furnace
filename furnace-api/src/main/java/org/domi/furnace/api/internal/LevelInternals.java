@@ -81,6 +81,24 @@ public interface LevelInternals {
     /** 플레이어 없는 월드가 엔티티 틱을 쉬기까지 세는 수를 0 으로. */
     void resetEmptyTime(World world);
 
+    /** 이 월드 시계의 날씨를 한 틱 진행하고 접속자에게 알린다(서버 틱의 날씨 단계). 하늘빛이 없거나 오버월드의 시계를 함께 쓰는 월드면 아무 일도 하지 않는다. */
+    void advanceWeather(World world);
+
+    /**
+     * 이 월드의 시간을 한 틱 진행한다(gameTime + 1 → 예약된 함수 → doDaylightCycle 이면 dayTime + 1). 오버월드의 시계를 함께 쓰는 월드면 아무 일도
+     * 하지 않는다. 예약된 함수는 명령 차례에서 돈다.
+     */
+    void advanceTime(World world);
+
+    /** 이 차원의 특수 스포너(팬텀·순찰·고양이·포위·상인)를 한 틱 돌린다. 스포너가 없는 차원이면 아무 일도 하지 않는다. */
+    void tickDimensionSpawners(World world, boolean spawnMonsters, boolean spawnAnimals);
+
+    /** 기다리는 블록 이벤트를 처리한다. 부른 스레드가 가진 region 은 그 자리에서, 나머지는 그 region 의 다음 차례에. */
+    void runBlockEvents(World world);
+
+    /** 부른 스레드가 지금 이 월드의 틱을 돌고 있는가. */
+    boolean tickingHere(World world);
+
     /**
      * 그 월드의 region 을 모두 이 스레드가 갖게 한다(빌림 — 바쁜 region 은 틱이 끝나기를 기다린다). 월드 전체를 더해 바로 돌려주는 Bukkit 읽기용.
      * 비동기 스레드처럼 region 을 가질 수 없는 곳이면 거짓(그 스레드는 Future 를 기다릴 수 있다).

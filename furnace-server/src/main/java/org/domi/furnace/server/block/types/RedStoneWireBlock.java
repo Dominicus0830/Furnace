@@ -170,16 +170,20 @@ public class RedStoneWireBlock extends BlockBehavior {
         return out;
     }
 
-    public int calculateTargetStrength(BlockLevel level, Pos pos) {
+    /** 이 칸이 받는 가장 센 신호 — 가루가 내는 것은 뺀다. */
+    public static int signalWithoutWires(BlockLevel level, Pos pos) {
         boolean[] flag = NO_SIGNAL.get();
         boolean was = flag[0];
         flag[0] = true;
-        int best;
         try {
-            best = level.getBestNeighborSignal(pos, block);
+            return level.getBestNeighborSignal(pos, WIRE);
         } finally {
             flag[0] = was;
         }
+    }
+
+    public int calculateTargetStrength(BlockLevel level, Pos pos) {
+        int best = signalWithoutWires(level, pos);
         int wire = 0;
         if (best < 15) {
             BlockInfo info = BlockInfo.get();

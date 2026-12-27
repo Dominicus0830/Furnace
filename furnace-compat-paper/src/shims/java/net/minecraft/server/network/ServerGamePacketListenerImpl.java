@@ -429,6 +429,11 @@ class ServerGamePacketListenerImpl {
     /** 바닐라: 보낸 것으로 치고 서명을 기억한다. 확인 안 된 것이 너무 많으면 끊는다. */
     public void addPendingMessage(net.minecraft.network.chat.PlayerChatMessage message) { org.domi.furnace.compat.nms.NmsChatSigning.track(this, message); }
 
+    /** 바닐라: 마지막 채팅의 시각. 진짜 접속은 서버가 가진 값을 {@link #updateChatOrder} 때마다 옮겨 적는다. */
+    private final java.util.concurrent.atomic.AtomicReference<java.time.Instant> lastChatTimeStamp = new java.util.concurrent.atomic.AtomicReference<>(java.time.Instant.EPOCH);
+
+    private boolean updateChatOrder(java.time.Instant timestamp) { return org.domi.furnace.compat.nms.NmsChatSigning.updateChatOrder(this, timestamp, lastChatTimeStamp); }
+
     private void detectRateSpam(String message) { org.domi.furnace.compat.nms.NmsChatSigning.detectSpam(this, message); }
 
     private void resetPlayerChatState(net.minecraft.network.chat.RemoteChatSession session) { org.domi.furnace.compat.nms.NmsChatSigning.reset(this, session); }

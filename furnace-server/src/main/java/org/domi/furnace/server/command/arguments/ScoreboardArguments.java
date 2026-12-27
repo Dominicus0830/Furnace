@@ -76,7 +76,7 @@ public final class ScoreboardArguments {
             var c = ObjectiveCriteria.byName(s);
             if (c.isEmpty()) {
                 r.setCursor(start);
-                throw ERROR_INVALID.createWithContext(r, s);
+                throw ERROR_INVALID.create(s);   // 바닐라: 자리 표시 없음
             }
             return c.get();
         }

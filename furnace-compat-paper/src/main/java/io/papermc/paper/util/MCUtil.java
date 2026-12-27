@@ -29,7 +29,7 @@ public final class MCUtil {
     private MCUtil() {}
 
     public static final Executor MAIN_EXECUTOR = task -> {
-        if (!isMainThread()) org.domi.furnace.api.Furnace.server().scheduler().global().execute(task);
+        if (!isMainThread()) org.domi.furnace.api.Furnace.server().scheduler().global().execute(PrimaryThread.marked(task));
         else task.run();
     };
 
@@ -45,6 +45,42 @@ public final class MCUtil {
             });
 
     /** Paper 와 같은 나선(바이트코드 그대로): 가운데 칸 먼저, 반지름 r 마다 (−r,r) 에서 시작해 한 칸씩 돌며 맞은편 칸과 쌍으로 넣는다. */
+    /** 정리 일을 차례로 돌리는 스레드 하나(처음 쓸 때 생긴다). */
+    private static final ThreadPoolExecutor cleanerExecutor = new ThreadPoolExecutor(1, 1, 0L, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<>(), run -> {
+                Thread t = new Thread(run, "Paper Object Cleaner");
+                t.setDaemon(true);
+                return t;
+            });
+
+    private static final class CleanerHolder {
+        private static final java.lang.ref.Cleaner CLEANER = java.lang.ref.Cleaner.create();
+    }
+
+    /** 몇 번을 불러도 한 번만, 정리 스레드에서 돈다. */
+    private static Runnable makeCleanerCallback(Runnable run) {
+        java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean();
+        return () -> {
+            if (ran.compareAndSet(false, true)) cleanerExecutor.execute(run);
+        };
+    }
+
+    /** obj 를 아무도 쥐지 않게 되면 run 을 한 번 돌린다. 돌려준 것을 직접 불러 미리 돌릴 수도 있다. */
+    public static Runnable registerCleaner(Object obj, Runnable run) {
+        Runnable cleaner = makeCleanerCallback(run);
+        CleanerHolder.CLEANER.register(obj, cleaner);
+        return cleaner;
+    }
+
+    public static <T> Runnable registerListCleaner(Object obj, List<T> list, Consumer<T> cleaner) {
+        return registerCleaner(obj, () -> {
+            list.forEach(cleaner);
+            list.clear();
+        });
+    }
+
+    public static <T> Runnable registerCleaner(Object obj, T resource, Consumer<T> cleaner) { return registerCleaner(obj, () -> cleaner.accept(resource)); }
+
     public static List<ChunkPos> getSpiralOutChunks(BlockPos blockposition, int radius) {
         List<ChunkPos> list = new ArrayList<>();
         list.add(new ChunkPos(blockposition.getX() >> 4, blockposition.getZ() >> 4));
@@ -91,7 +127,7 @@ public final class MCUtil {
             if (reason != null) {
                 org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn("Asynchronous " + reason + "!", new IllegalStateException());
             }
-            org.domi.furnace.api.Furnace.server().scheduler().global().execute(run);
+            org.domi.furnace.api.Furnace.server().scheduler().global().execute(PrimaryThread.marked(run));
             return;
         }
         run.run();
@@ -108,14 +144,14 @@ public final class MCUtil {
                 org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn("Asynchronous " + reason + "!", new IllegalStateException());
             }
             CompletableFuture<T> waitable = new CompletableFuture<>();
-            org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
+            org.domi.furnace.api.Furnace.server().scheduler().global().execute(PrimaryThread.marked(() -> {
                 try {
                     waitable.complete(run.get());
                 } catch (Throwable t) {
                     waitable.completeExceptionally(t);
                 }
-            });
-            try {
+            }));
+            try (var waiting = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
                 return waitable.get();
             } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
                 org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn("Encountered exception", e);

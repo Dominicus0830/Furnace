@@ -115,6 +115,20 @@ public final class NmsBlockEntityValues {
 
     public static void brewingBrewTime(BlockEntity be, int v) { write(be, "BrewingStandBlockEntity#brewTime", v); }
 
+    /** CraftBukkit {@code BrewingStandBlockEntity.lastTick}: 마지막으로 돈 서버 틱. 서버는 게임 시각으로 적으므로 지금 틱에서 지난 만큼 뺀다. */
+    public static int brewingLastTick(BlockEntity be) {
+        long last = (Long) read(be, "BrewingStandBlockEntity#tickedGameTime");
+        int now = net.minecraft.server.MinecraftServer.currentTick;
+        return last < 0 ? now : now - (int) (brewingNow(be) - last);
+    }
+
+    public static void brewingLastTick(BlockEntity be, int v) {
+        write(be, "BrewingStandBlockEntity#tickedGameTime", brewingNow(be) - (net.minecraft.server.MinecraftServer.currentTick - v));
+    }
+
+    /** 월드 밖 양조기는 서버 틱을 그대로 쓴다. */
+    private static long brewingNow(BlockEntity be) { return be.getLevel() == null ? net.minecraft.server.MinecraftServer.currentTick : ((net.minecraft.server.level.ServerLevel) be.getLevel()).serverLevelData.getGameTime(); }
+
     public static int brewingFuel(BlockEntity be) { return (Integer) read(be, "BrewingStandBlockEntity#fuel"); }
 
     public static void brewingFuel(BlockEntity be, int v) { write(be, "BrewingStandBlockEntity#fuel", v); }
