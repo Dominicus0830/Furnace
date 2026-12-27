@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftMinecartRideable extends org.bukkit.craftbukkit.entity.CraftMinecart implements org.bukkit.entity.minecart.RideableMinecart {
 
     public CraftMinecartRideable(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftMinecartRideable(server, entity)}. */
+    public CraftMinecartRideable(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.AbstractMinecart entity) { super(server, entity); }
 }

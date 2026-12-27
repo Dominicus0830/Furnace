@@ -15,9 +15,15 @@ public class PaperPathfinder implements Pathfinder {
 
     private static final Class<MobState> M = MobState.class;
 
-    private final org.bukkit.craftbukkit.entity.CraftMob entity;
+    private org.bukkit.craftbukkit.entity.CraftMob entity;
 
     public PaperPathfinder(org.bukkit.craftbukkit.entity.CraftMob entity) { this.entity = entity; }
+
+    /** Paper {@code PaperPathfinder(Mob)}: 플러그인이 NMS 몹으로 직접 만든다. */
+    public PaperPathfinder(net.minecraft.world.entity.Mob entity) { this.entity = (org.bukkit.craftbukkit.entity.CraftMob) entity.furnaceCraft(); }
+
+    /** Paper {@code setHandle}: 다른 몹의 길찾기를 보게 한다. */
+    public void setHandle(net.minecraft.world.entity.Mob entity) { this.entity = (org.bukkit.craftbukkit.entity.CraftMob) entity.furnaceCraft(); }
 
     private org.domi.furnace.api.entity.Entity handle() { return entity.furnaceHandle(); }
 

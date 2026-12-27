@@ -5,6 +5,9 @@ public class CraftHorse extends org.bukkit.craftbukkit.entity.CraftAbstractHorse
 
     public CraftHorse(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftHorse(server, entity)}. */
+    public CraftHorse(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.Horse entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public org.bukkit.entity.Horse.Color getColor() { return org.bukkit.entity.Horse.Color.values()[org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::horseColor, 0, "Horse#getColor")]; }

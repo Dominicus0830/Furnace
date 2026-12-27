@@ -5,6 +5,9 @@ public class CraftSizedFireball extends org.bukkit.craftbukkit.entity.CraftFireb
 
     public CraftSizedFireball(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftSizedFireball(server, entity)}. */
+    public CraftSizedFireball(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.Fireball entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     @Override

@@ -5,6 +5,9 @@ public class CraftComplexPart extends org.bukkit.craftbukkit.entity.CraftEntity 
 
     public CraftComplexPart(org.domi.furnace.compat.paper.DragonPartHandle handle) { super(handle); }
 
+    /** Paper {@code CraftComplexPart(server, entity)}. */
+    public CraftComplexPart(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.boss.EnderDragonPart entity) { super(server, entity); }
+
     @Override public org.bukkit.entity.ComplexLivingEntity getParent() {
         return (org.bukkit.entity.ComplexLivingEntity) org.domi.furnace.compat.paper.Compat.entity(((org.domi.furnace.compat.paper.DragonPartHandle) furnaceHandle()).parent());
     }

@@ -17,6 +17,12 @@ public class CraftItem extends CraftEntity implements Item {
         this(((CraftEntity) entity.getBukkitEntity()).furnaceHandle());
     }
 
+    /** Paper {@code CraftItem(server, entity, item)}: NMS 엔티티는 {@code entity}, 아이템 읽기·쓰기는 {@code item} 것. */
+    public CraftItem(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.item.ItemEntity item) {
+        super(server, (net.minecraft.world.entity.Entity) item);
+        furnaceShim(entity);
+    }
+
     @Override
     public org.bukkit.inventory.ItemStack getItemStack() {
         if (!EntityStates.live(furnaceHandle())) {   // 소유 스레드가 아니면 핸들을 만든 순간의 스냅숏(옛 동작 그대로 — 이벤트 처리 스레드가 읽는다)

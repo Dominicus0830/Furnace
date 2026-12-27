@@ -8,6 +8,9 @@ public class CraftSnowman extends org.bukkit.craftbukkit.entity.CraftGolem imple
 
     public CraftSnowman(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftSnowman(server, entity)}. */
+    public CraftSnowman(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.SnowGolem entity) { super(server, entity); }
+
     @Override public boolean isDerp() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::snowGolemDerp, false, "Snowman#isDerp"); }
 
     @Override public void setDerp(boolean derpMode) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setSnowGolemDerp(derpMode), "Snowman#setDerp"); }
