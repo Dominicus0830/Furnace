@@ -33,7 +33,7 @@ class BlockBehaviour {
         private final boolean liquid;
         { liquid = false; }
         /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockFields.stateOffsetFunction, 블록 속성의 어긋남 함수). */
-        private final BlockBehaviour.OffsetFunction offsetFunction;
+        private final java.util.Optional<BlockBehaviour.OffsetFunction> offsetFunction;   // 1.20.1 은 Optional
         { offsetFunction = null; }
         private boolean isRandomlyTicking;
         private byte randomlyTicking;   // 0 = 아직 모름, 1 = 아니오, 2 = 예(경합해도 결과가 같다)
@@ -51,8 +51,10 @@ class BlockBehaviour {
         private final boolean spawnParticlesOnBreak;
         { spawnParticlesOnBreak = false; }
         protected boolean shapeExceedsCube;
-        private boolean isConditionallyFullOpaque;
-        private int opacityIfCached;
+        /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockStateFields.isConditionallyFullOpaque·opacityIfCached). */
+        protected final boolean conditionallyFullOpaque;
+        { conditionallyFullOpaque = false; }
+        protected int opacityIfCached;
         private boolean emptyCollisionShape;
 
         /** Paper: createCraftBlockData 가 처음 부를 때 채우는 BlockData 캐시(진짜 필드 — Paper 몸통이 그대로 읽고 쓴다). */

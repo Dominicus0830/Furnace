@@ -34,9 +34,9 @@ class WorldExplosionTest {
         }
     }
 
-    /** Paper Explosion.explode: 플레이어 밀림도 (1 − 폭발 밀림 저항) 을 곱한다(LivingEntity) — 폭발 패킷의 밀림 벡터로 본다. */
+    /** 플레이어는 폭발 중심에서 밀려난다(폭발 패킷의 밀림 벡터). 1.20.1 에는 폭발 밀림 저항 속성이 없다(1.21 부터). */
     @Test
-    void playerKnockbackUsesExplosionKnockbackResistance() throws Exception {
+    void playerIsPushedAwayFromTheExplosion() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().start()) {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
             var tp = server.join("Dana");
@@ -49,15 +49,6 @@ class WorldExplosionTest {
             assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
             var first = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
             assertTrue(first.knockbackX() < 0f, "pushed away from the center: " + first);
-
-            server.execute("attribute Dana minecraft:generic.explosion_knockback_resistance base set 1");
-            server.tick(2);
-            tp.clearReceived();
-            assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
-            var resisted = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
-            assertEquals(0f, resisted.knockbackX(), 0f);
-            assertEquals(0f, resisted.knockbackY(), 0f);
-            assertEquals(0f, resisted.knockbackZ(), 0f);
         }
     }
 }

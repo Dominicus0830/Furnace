@@ -129,9 +129,9 @@ class Item {
 
     public boolean canBeDepleted() { return getMaxDamage() > 0; }
 
-    /** 바닐라와 같다: 등록 이름(minecraft:stone). */
+    /** 1.20.1 바닐라와 같다: 등록 이름의 경로만(stone). */
     @Override
-    public String toString() { return key; }
+    public String toString() { return key.substring(key.indexOf(':') + 1); }
 
     /**
      * 바닐라 {@code Item#use(level, player, hand)}(T-212): 그 손의 스택을 서버가 바닐라 그대로 쓴다. 지금은 바닐라 생성자로 만든 월드에 없는 플레이어만

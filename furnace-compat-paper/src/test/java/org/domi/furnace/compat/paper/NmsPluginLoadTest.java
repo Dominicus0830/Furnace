@@ -170,7 +170,7 @@ class NmsPluginLoadTest {
             assertEquals("org.bukkit.craftbukkit.v1_20_R3.CraftServer", NmsProbe.get("forName.otherVersion"),
                     "다른 버전 접미사는 풀지 않는다 — 버전 모듈을 고르는 라이브러리가 엉뚱한 모듈을 고르지 않게");
             assertEquals("org.bukkit.craftbukkit.v1_20_R1.Nope", NmsProbe.get("forName.missing"), "없는 이름은 원래 이름으로 ClassNotFoundException");
-            assertEquals("2 minecraft:apple", NmsProbe.get("reflect.asNMSCopy"));
+            assertEquals("2 apple", NmsProbe.get("reflect.asNMSCopy"));
         }
     }
 
@@ -197,7 +197,7 @@ class NmsPluginLoadTest {
             });
             assertSame(((CraftPlayer) p).getHandle(), NmsProbe.get("direct.handle"));
             assertEquals(p.getUniqueId(), NmsProbe.get("direct.uuid"));
-            assertEquals("3 minecraft:stone", NmsProbe.get("direct.nms"));
+            assertEquals("3 stone", NmsProbe.get("direct.nms"));
             assertTrue(NmsProbe.get("direct.mirror") instanceof org.bukkit.craftbukkit.inventory.CraftItemStack);
             assertEquals(Boolean.TRUE, NmsProbe.get("direct.instanceof"));
             // 플러그인 jar 의 클래스는 자기 jar 를 코드 출처로 가진다(변환 경로도 URLClassLoader 와 같다)

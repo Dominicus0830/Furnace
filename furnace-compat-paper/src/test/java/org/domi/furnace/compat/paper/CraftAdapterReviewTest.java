@@ -160,11 +160,11 @@ class CraftAdapterReviewTest {
         h.setAccessible(true);
         assertSame(stack, h.get(m));
         stack.setCount(1);
-        assertEquals("minecraft:dirt", stack.getItem().toString());
+        assertEquals("dirt", stack.getItem().toString());
         // 붙은 스택의 종류 바꾸기도 같은 NMS 스택에서
         m.setType(Material.COBBLESTONE);
         assertSame(stack, h.get(m));
-        assertEquals("minecraft:cobblestone", stack.getItem().toString());
+        assertEquals("cobblestone", stack.getItem().toString());
         // 공기는 떨어진다
         m.setType(Material.AIR);
         assertNull(h.get(m));

@@ -132,7 +132,7 @@ class NmsBlockContainerTest {
         });
         t.start();
         for (int i = 0; i < 200 && t.isAlive(); i++) { server.tick(1); t.join(50); }
-        assertEquals("7 minecraft:apple", result.get());
+        assertEquals("7 apple", result.get());
     }
 
     @Test
