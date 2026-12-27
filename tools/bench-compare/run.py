@@ -535,27 +535,28 @@ def make_pregen_master(args, name, want):
     봇이 처음 들어오는 스폰 가장자리에 Paper 가 한 줄을 더 만들어 새 청크로 세어졌다)."""
     want = set(want) | {(x, z) for x in range(-32, 33) for z in range(-32, 33)}
     rundir = make_run(args, 'paper-tuned', name + '-gen', world='master')
-    srv = Server(args, 'paper-tuned', rundir)
-    srv.start()
-    try:
-        common_rules(srv)
-        rows = sorted(want, key=lambda p: (p[1], p[0]))
-        runs, i = [], 0
-        while i < len(rows):                     # 같은 줄에서 이어진 청크를 한 번의 forceload 로
-            j = i
-            while j + 1 < len(rows) and rows[j + 1][1] == rows[i][1] and rows[j + 1][0] == rows[j][0] + 1 and j + 1 - i < 200:
-                j += 1
-            runs.append((rows[i][0], rows[j][0], rows[i][1])); i = j + 1
-        for k in range(0, len(runs), 40):
-            for x0, x1, cz in runs[k:k + 40]:
-                srv.send(f'forceload add {x0 * 16} {cz * 16} {x1 * 16 + 15} {cz * 16 + 15}')
-            srv.sync(900)
-            srv.send('forceload remove all')
-            if k % 400 == 0:
-                log(f'{name}: {k}/{len(runs)}')
-        srv.run('save-all flush', r'Saved the game', 900)
-    finally:
-        srv.stop()
+    rows = sorted(want, key=lambda p: (p[1], p[0]))
+    runs, i = [], 0
+    while i < len(rows):                         # 같은 줄에서 이어진 청크를 한 번의 forceload 로
+        j = i
+        while j + 1 < len(rows) and rows[j + 1][1] == rows[i][1] and rows[j + 1][0] == rows[j][0] + 1 and j + 1 - i < 200:
+            j += 1
+        runs.append((rows[i][0], rows[j][0], rows[i][1])); i = j + 1
+    # forceload 를 풀어도 Paper 는 청크를 늦게 내려 7만 청크쯤에서 힙 8G 가 찼다(2026-12-27) — 300줄마다 서버를 껐다 켠다
+    for part in range(0, len(runs), 300):
+        srv = Server(args, 'paper-tuned', rundir)
+        srv.start()
+        try:
+            common_rules(srv)
+            for k in range(part, min(part + 300, len(runs)), 40):
+                for x0, x1, cz in runs[k:min(k + 40, part + 300)]:
+                    srv.send(f'forceload add {x0 * 16} {cz * 16} {x1 * 16 + 15} {cz * 16 + 15}')
+                srv.sync(900)
+                srv.send('forceload remove all')
+            srv.run('save-all flush', r'Saved the game', 900)
+        finally:
+            srv.stop()
+        log(f'{name}: {min(part + 300, len(runs))}/{len(runs)}')
     shutil.rmtree(args.work / name, ignore_errors=True)
     for w in WORLDS:
         if (rundir / w).exists():
