@@ -1673,6 +1673,14 @@ public final class World {
 
     public WorldToggles toggles() { return toggles; }
 
+    private volatile org.domi.furnace.server.config.game.GameSettings.Holder gameHolder = org.domi.furnace.server.config.game.GameSettings.NONE;
+
+    /** 이 월드의 furnace.yml 값(미리 푼 불변 한 벌). 아무 스레드에서나 읽는다. */
+    public org.domi.furnace.server.config.game.GameValues game() { return gameHolder.get(); }
+
+    /** 월드를 붙일 때 이름에 맞는 칸을 단다. */
+    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) { gameHolder = h; }
+
     /** 아무 스레드: volatile 칸 읽기(이식 다리 check=any 줄의 받는 쪽 찾기). */
     @org.domi.furnace.server.port.PortAnyThread
     public org.domi.furnace.server.block.LevelServices levelServices() { return levelServices; }
