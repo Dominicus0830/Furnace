@@ -44,6 +44,7 @@ srv/stop.sh $D
 - `m1/m1.js` M1 입자·소리·알(착지 블록 입자·영혼 가속 입자/소리·스폰 알 물에 쓰기) 5항목 — 바닐라 데이터 폴더만 있으면 된다.
 - `m2/m2.js` M2 플레이어 사망 → 스컬크 촉매 흡수·경험치 구슬 5항목 — 바닐라 데이터 폴더만 있으면 된다.
 - `m15/m15.js` M15 걸음 소리(플레이어 → 다른 플레이어, 조합 블록·자수정, 소) 6항목 — 봇 둘(Tester·Walker), 바닐라 데이터 폴더만 있으면 된다.
+- `viewdistance/viewdistance.js` 월드별·플레이어별 거리 15장면을 Paper 와 Furnace 실서버에서 함께 돌려 받은 청크·틱 범위를 견준다(시험 플러그인 `viewdistance/probe` 는 Bukkit API 로 컴파일해 두 서버에 같이 넣는다).
 - `probe-plugin`: `javac -cp furnace-api.jar -d out probe/ProbePlugin.java && cp furnace-plugin.yml out/ && (cd out && jar cf ../probe.jar .)`
 
 ## 한계

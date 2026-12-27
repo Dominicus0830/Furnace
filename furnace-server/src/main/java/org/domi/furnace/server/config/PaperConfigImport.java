@@ -706,7 +706,7 @@ public final class PaperConfigImport {
             if (container != null) {
                 manual(BUKKIT, "settings.world-container", container, Lang.t("paperimport.settings-world-container"), Lang.t("paperimport.settings-world-container-2"));
             }
-            // spigot world-settings 의 시야 거리: 월드별 값은 지원하지 않는다
+            // spigot world-settings 의 시야·시뮬레이션 거리 → 같은 이름의 월드별 키(default 는 따로 정하지 않은 모든 월드). 시야는 Spigot 처럼 3~32 로 자른다
             ConfigSection ws = docs.get(SPIGOT) == null ? null : docs.get(SPIGOT).getSection("world-settings");
             if (ws != null) {
                 for (String world : ws.keys(false)) {
@@ -714,8 +714,8 @@ public final class PaperConfigImport {
                         String path = "world-settings." + world + "." + k;
                         Object v = val(SPIGOT, path);
                         if (v != null && asLong(v) != null) {
-                            manual(SPIGOT, path, v, "server.properties " + k + "=" + asLong(v),
-                                    Lang.t("paperimport.server-properties"));
+                            long chunks = Math.clamp(asLong(v), k.equals("view-distance") ? 3 : 2, 32);
+                            imp(SPIGOT, path, v, k + "." + world, Long.toString(chunks), Lang.t("paperimport.world-distance"));
                         } else if (v != null) {
                             ignored(SPIGOT, path, v, Lang.t("paperimport.defers-to-server-properties"));
                         }

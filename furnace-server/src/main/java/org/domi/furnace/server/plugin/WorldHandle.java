@@ -59,6 +59,24 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public String dimension() { return world.dimension(); }
 
     @Override
+    public int viewDistance() { return world.viewDistance(); }
+
+    @Override
+    public void setViewDistance(int chunks) { core().setViewDistance(world, chunks); }
+
+    @Override
+    public int simulationDistance() { return world.simulationDistance(); }
+
+    @Override
+    public void setSimulationDistance(int chunks) { core().setSimulationDistance(world, chunks); }
+
+    @Override
+    public int sendViewDistance() { return world.sendViewDistance(); }
+
+    @Override
+    public void setSendViewDistance(int chunks) { core().setSendViewDistance(world, chunks); }
+
+    @Override
     public long seed() { return core().seedOf(world); }
 
     @Override

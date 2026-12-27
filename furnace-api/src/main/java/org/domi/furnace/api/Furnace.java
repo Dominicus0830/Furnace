@@ -280,16 +280,16 @@ public interface Furnace {
 
     PluginManager plugins();
 
-    /** 서버 시야 거리(청크). */
+    /** 서버 기본 시야 거리(청크). 월드마다 따로 정한 값은 World#viewDistance. */
     int viewDistance();
 
-    /** 시야 거리를 바꾼다(2~32 로 자름, 모든 차원). 접속자에게 set_chunk_cache_radius 를 보내고 청크 전송 범위를 다시 잡는다. */
+    /** 시야 거리를 바꾼다(2~32 로 자름, 모든 월드 — 월드별로 정한 값도 덮는다). 접속자에게 set_chunk_cache_radius 를 보내고 청크 전송 범위를 다시 잡는다. */
     void setViewDistance(int chunks);
 
-    /** 시뮬레이션 거리(청크). */
+    /** 서버 기본 시뮬레이션 거리(청크). 월드마다 따로 정한 값은 World#simulationDistance. */
     int simulationDistance();
 
-    /** 시뮬레이션 거리를 바꾼다(2~32 로 자름). 접속자에게 set_simulation_distance 를 보낸다. */
+    /** 시뮬레이션 거리를 바꾼다(2~32 로 자름, 모든 월드 — 월드별로 정한 값도 덮는다). 접속자에게 set_simulation_distance 를 보낸다. */
     void setSimulationDistance(int chunks);
 
     /**

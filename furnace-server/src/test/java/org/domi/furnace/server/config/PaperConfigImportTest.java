@@ -202,6 +202,7 @@ class PaperConfigImportTest {
         assertEquals("6", r.toWrite().get("io-threads"));
         assertEquals("12000", r.toWrite().get("autosave-ticks"), "paper 는 default 라 bukkit.yml ticks-per.autosave 를 따른다");
         assertEquals("600", r.toWrite().get("chunk-eviction-grace-ticks"), "30s = 600틱");
+        assertEquals("6", r.toWrite().get("view-distance.default"), "spigot.yml world-settings.default.view-distance(simulation-distance 는 default 라 안 쓴다)");
         assertEquals("4000", r.toWrite().get("limits.item.display-name"));
         assertEquals("150", r.toWrite().get("limits.use-window-ms"));
         // Paper 기본값과 같은 것은 옮기지 않고 DEFAULT 로만 남긴다
@@ -212,7 +213,7 @@ class PaperConfigImportTest {
         assertTrue(has(r, Kind.DEFAULT, "paper-global.yml", "item-validation.lore-line"));
         assertTrue(has(r, Kind.DEFAULT, "paper-global.yml", "item-validation.book.page"));
         // 옮기지 않는 키는 쓰지 않는다
-        assertEquals(List.of("autosave-ticks", "bungeecord", "chunk-eviction-grace-ticks", "io-threads", "limits.item.display-name", "limits.use-window-ms", "proxy-protocol"),
+        assertEquals(List.of("autosave-ticks", "bungeecord", "chunk-eviction-grace-ticks", "io-threads", "limits.item.display-name", "limits.use-window-ms", "proxy-protocol", "view-distance.default"),
                 r.toWrite().keySet().stream().sorted().toList());
     }
 
@@ -486,7 +487,7 @@ class PaperConfigImportTest {
         assertTrue(r.entries().stream().anyMatch(e -> e.key().equals("settings.timeout-time") && e.target().contains("max-tick-time=90000")));
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "logging.log-player-ip-addresses"));
         assertTrue(r.entries().stream().anyMatch(e -> e.key().equals("chunk-loading-basic.player-max-chunk-send-rate") && e.target().equals("chunks-per-tick=3")));
-        assertTrue(has(r, Kind.MANUAL, "spigot.yml", "world-settings.default.view-distance"));
+        assertTrue(r.entries().stream().anyMatch(e -> e.kind() == Kind.IMPORTED && e.key().equals("world-settings.default.view-distance") && e.target().equals("view-distance.default=6")));
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "proxies.bungee-cord.online-mode"));
         assertTrue(of(r, Kind.MANUAL).stream().anyMatch(e -> e.key().startsWith("packet-limiter")));
         // 대응 없음

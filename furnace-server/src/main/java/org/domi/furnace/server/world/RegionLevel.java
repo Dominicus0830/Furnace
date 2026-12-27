@@ -270,7 +270,10 @@ public final class RegionLevel extends ChunkLevel {
     protected Iterable<Player> trackingPlayers() { return region.players().values(); }
 
     @Override
-    protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, Math.max(2, world.viewDistance())); }
+    protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, world.ticketView(p)); }
+
+    @Override
+    protected int simulationDistance() { return world.simulationDistance(); }
 
     @Override
     protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return world.chunkReady(new ChunkPos(chunkX, chunkZ), p); }

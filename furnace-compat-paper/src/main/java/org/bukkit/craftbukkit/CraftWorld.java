@@ -970,27 +970,21 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     // ---- 시간·날씨·스폰·폴더(T-141) — Paper CraftWorld 와 같은 계산. 쓰기는 이 월드에만 듣는다.
 
-    private static final java.util.Set<String> WARNED_DISTANCE = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /** 시야·시뮬레이션 거리는 서버에 하나 — 주 오버월드에서 바꾼 것만 듣는다. */
-    private boolean mainOverworld() { return "minecraft:overworld".equals(handle.dimension()); }
-
-    // ---- 거리(T-141 E4c): Paper RegionizedPlayerChunkLoader 의 월드 값(tick = 시뮬레이션 거리, load = 시야 거리 + 1)
+    // ---- 거리(T-141 E4c): Paper RegionizedPlayerChunkLoader 의 월드 값(tick = 시뮬레이션 거리, load = 시야 거리 + 1). 이 월드에만 듣는다
 
     @Override
-    public int getViewDistance() { return Compat.furnace().viewDistance(); }
+    public int getViewDistance() { return handle.viewDistance(); }
 
     @Override
-    public int getSimulationDistance() { return Math.min(Compat.furnace().simulationDistance(), Compat.furnace().viewDistance() + 1); }
+    public int getSimulationDistance() { return Math.min(handle.simulationDistance(), handle.viewDistance() + 1); }
 
     @Override
-    public int getSendViewDistance() { return Compat.furnace().viewDistance(); }
+    public int getSendViewDistance() { return handle.sendViewDistance(); }
 
     @Override
     public void setViewDistance(int viewDistance) {
         if (viewDistance < 2 || viewDistance > 32) throw new IllegalArgumentException("View distance " + viewDistance + " is out of range of [2, 32]");
-        if (mainOverworld()) Compat.furnace().setViewDistance(viewDistance);
-        else serverWideWrite("setViewDistance");
+        handle.setViewDistance(viewDistance);
     }
 
     @Override
@@ -998,22 +992,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         if (simulationDistance < 2 || simulationDistance > 32) {
             throw new IllegalArgumentException("Simulation distance " + simulationDistance + " is out of range of [2, 32]");
         }
-        if (mainOverworld()) Compat.furnace().setSimulationDistance(simulationDistance);
-        else serverWideWrite("setSimulationDistance");
+        handle.setSimulationDistance(simulationDistance);
     }
 
-    /** Paper 는 월드별 보내는 거리를 둔다. Furnace 는 아직 없다(플레이어별 Player#setSendViewDistance 는 있다) — 경고 한 번 뒤 무시. */
     @Override
-    public void setSendViewDistance(int viewDistance) {
-        if (WARNED_DISTANCE.add(handle.dimension() + "|setSendViewDistance")) {
-            System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.send-distance-ignored", getName()));
-        }
-    }
-
-    private void serverWideWrite(String what) {
-        if (!WARNED_DISTANCE.add(handle.dimension() + "|" + what)) return;
-        System.getLogger("FurnaceCompat").log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.distance-shared", what, getName()));
-    }
+    public void setSendViewDistance(int viewDistance) { handle.setSendViewDistance(viewDistance); }
 
     @Override
     public long getTime() {

@@ -3305,6 +3305,9 @@ public abstract class ChunkLevel implements BlockLevel {
     /** ChunkMap.isChunkTracked: 그 플레이어가 그 청크를 받았는가. */
     protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return true; }
 
+    /** 이 레벨의 시뮬레이션 거리(월드별로 정한 값이 있으면 그것). */
+    protected int simulationDistance() { return services().simulationDistance(); }
+
     private final EntityTracker.Viewers viewers = new EntityTracker.Viewers() {
         public int viewDistance(Player p) { return viewDistanceFor(p); }
 
@@ -3616,7 +3619,7 @@ public abstract class ChunkLevel implements BlockLevel {
      * 표시하고, 이번 tickEntities 가 범위 밖 엔티티에 inactiveTick 을 돌리게 한다. 꺼져 있으면 엔티티 틱은 바닐라 그대로다.
      */
     public void activateEntities(Iterable<org.domi.furnace.server.entity.Player> players) {
-        org.domi.furnace.server.entity.EntityActivation.activate(this, activation, players, services().simulationDistance());
+        org.domi.furnace.server.entity.EntityActivation.activate(this, activation, players, simulationDistance());
     }
 
     /**
