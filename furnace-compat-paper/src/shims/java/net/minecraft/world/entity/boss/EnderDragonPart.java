@@ -29,6 +29,15 @@ class EnderDragonPart {
         this.size = net.minecraft.world.entity.EntityDimensions.scalable(FURNACE_SIZES[i][0], FURNACE_SIZES[i][1]);
     }
 
+    /** 바닐라 생성자(플러그인이 만든 드래곤의 부위): 본체와 같은 종류·레벨의 월드 밖 엔티티. 서버에 넣을 수 없는 것은 Paper 와 같다(저장도 안 된다). */
+    public EnderDragonPart(net.minecraft.world.entity.boss.enderdragon.EnderDragon owner, String name, float width, float height) {
+        super(owner.getType(), owner.level());
+        this.size = net.minecraft.world.entity.EntityDimensions.scalable(width, height);
+        this.parentMob = owner;
+        this.name = name;
+        org.domi.furnace.compat.nms.NmsMenuCalls.call(this, "refreshDimensions");
+    }
+
     // Paper 몸통과 같은 일(부위 필드를 읽는 몸통은 감싸는 손 shim 이라 합쳐지지 않는다)
 
     public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) { return size; }

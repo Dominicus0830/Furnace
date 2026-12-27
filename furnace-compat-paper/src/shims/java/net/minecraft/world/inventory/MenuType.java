@@ -4,7 +4,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 창 종류(Mojang 이름 shim). 서버가 연 창의 종류 이름(minecraft:generic_9x3 …)을 이 객체로 비춘다 — 같은 이름이면 같은 객체.
- * 바닐라의 종류 상수는 등록 이름의 객체, {@code MenuSupplier} 필드는 없다(부르면 링크 덫).
+ * 바닐라의 종류 상수는 등록 이름의 객체다.
  */
 class MenuType {
 
@@ -41,11 +41,35 @@ class MenuType {
 
     private final String key;
 
-    private MenuType(String key) { this.key = key; }
+    private MenuType(String key) {
+        this.key = key;
+        this.constructor = (id, inventory) -> furnaceCreate(key, id, inventory);
+    }
+
+    /** 바닐라 생성자. 바닐라에서도 등록은 서버가 뜨기 전에만 되므로, 만든 종류는 레지스트리에 없다(등록하면 얼린 레지스트리 예외). */
+    private MenuType(MenuSupplier<T> factory, net.minecraft.world.flag.FeatureFlagSet requiredFeatures) {
+        this.key = null;
+        this.constructor = factory;
+        this.requiredFeatures = requiredFeatures;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <M extends AbstractContainerMenu> M furnaceCreate(String key, int id, net.minecraft.world.entity.player.Inventory inventory) {
+        return (M) org.domi.furnace.compat.nms.NmsMenuFactories.create(key, id, inventory);
+    }
+
+    /** 바닐라 {@code MenuSupplier}: 그 종류의 새 창. */
+    interface MenuSupplier<T extends AbstractContainerMenu> {
+        T create(int containerId, net.minecraft.world.entity.player.Inventory inventory);
+    }
+
+    private final MenuSupplier<T> constructor;
+    /** 1.20.1 의 종류는 모두 기본 기능 플래그다. */
+    private net.minecraft.world.flag.FeatureFlagSet requiredFeatures = net.minecraft.world.flag.FeatureFlags.VANILLA_SET;
 
     /** 바닐라 MenuType#create: 그 종류의 새 창(플러그인이 만드는 창). */
     public AbstractContainerMenu create(int containerId, net.minecraft.world.entity.player.Inventory inventory) {
-        return org.domi.furnace.compat.nms.NmsMenuFactories.create(key, containerId, inventory);
+        return constructor.create(containerId, inventory);
     }
 
     /** 호환 모듈 전용 — 그 이름의 창 종류(없으면 만든다). */

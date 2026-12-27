@@ -40,6 +40,9 @@ class ChunkHolder {
     /** 호환 모듈 전용({@link NewChunkHolder} 가 자기 짝으로 만든다). */
     public static ChunkHolder furnaceFor(ServerLevel level, ChunkPos pos, NewChunkHolder newChunkHolder) { return new ChunkHolder(level, pos, newChunkHolder); }
 
+    /** 호환 모듈 전용: 이 자리가 속한 청크 지도. */
+    public ChunkMap furnaceChunkMap() { return level.getChunkSource().chunkMap; }
+
     // ------------------------------------------------------------------ 이 청크를 받는 플레이어(서버의 접속마다 보낸 청크 목록)
 
     /** Paper: 이 청크를 받은 플레이어. onlyOnWatchDistanceEdge 면 옆 청크 가운데 아직 안 받은 것이 있는 플레이어만. */

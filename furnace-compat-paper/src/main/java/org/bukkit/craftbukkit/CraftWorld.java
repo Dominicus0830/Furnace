@@ -873,7 +873,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public int getViewDistance() { return Compat.furnace().viewDistance(); }
 
     @Override
-    public int getSimulationDistance() { return Math.min(Compat.furnace().simulationDistance(), Compat.furnace().viewDistance() + 1); }
+    public int getSimulationDistance() { return Compat.furnace().simulationDistance(); }
 
     @Override
     public int getSendViewDistance() { return Compat.furnace().viewDistance(); }

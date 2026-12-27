@@ -134,6 +134,12 @@ final class ChatSigningImpl implements ChatSigning {
     public void announceSession(Internals.ChatSession session) { chat.announce(session == null ? null : session(session)); }
 
     @Override
+    public boolean updateChatOrder(java.time.Instant timeStamp) { return chat.updateChatOrder(timeStamp); }
+
+    @Override
+    public java.time.Instant lastChatTime() { return chat.lastChatTime(); }
+
+    @Override
     public void detectSpam(String message) { core.detectRateSpam(p, message); }
 
     @Override

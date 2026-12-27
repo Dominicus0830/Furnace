@@ -33,12 +33,60 @@ public final class EntityLookup implements net.minecraft.world.level.entity.Leve
         return out;
     }
 
+    /** Paper: 이 월드의 엔티티 전부(사본). */
+    public Entity[] getAllCopy() {
+        java.util.List<Entity> out = new java.util.ArrayList<>();
+        for (Entity e : getAll()) out.add(e);
+        return out.toArray(new Entity[0]);
+    }
+
+    /** Paper: 그 종류의 엔티티를 하나씩 넘긴다(받는 쪽이 그만두라고 할 때까지). */
+    public <U extends Entity> void get(net.minecraft.world.level.entity.EntityTypeTest<Entity, U> test, net.minecraft.util.AbortableIterationConsumer<U> consumer) {
+        for (Entity e : getAll()) {
+            U cast = tryCast(test, e);
+            if (cast != null && consumer.accept(cast).shouldAbort()) return;
+        }
+    }
+
+    /** {@code EntityTypeTest#tryCast} — 생성 틀에는 없는 추상 메서드라(전체 껍데기에만 있다) 이름으로 부른다. */
+    private static final class TryCast {
+        static final java.lang.invoke.MethodHandle CALL;
+
+        static {
+            try {
+                CALL = java.lang.invoke.MethodHandles.publicLookup().findVirtual(net.minecraft.world.level.entity.EntityTypeTest.class, "tryCast",
+                        java.lang.invoke.MethodType.methodType(Object.class, Object.class));
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <U extends Entity> U tryCast(net.minecraft.world.level.entity.EntityTypeTest<Entity, U> test, Entity e) {
+        try {
+            return (U) TryCast.CALL.invoke(test, e);
+        } catch (RuntimeException | Error x) {
+            throw x;
+        } catch (Throwable x) {
+            throw new IllegalStateException(x);
+        }
+    }
+
+    /** Paper: 색인을 고치는 중인 엔티티가 아니면 참. 서버는 한 번에 옮기므로 플러그인 코드에서는 늘 참이다. */
+    public boolean canRemoveEntity(Entity entity) { return true; }
+
     /** Paper: 그 UUID 의 엔티티가 있는가. */
     public boolean hasEntity(java.util.UUID uuid) { return get(uuid) != null; }
 
     /** 그 청크가 로드돼 있으면 그 청크의 엔티티 묶음, 아니면 null(Paper: 엔티티 묶음이 없으면 null). */
     public ChunkEntitySlices getChunk(int chunkX, int chunkZ) {
         return world.getChunkSource().hasChunk(chunkX, chunkZ) ? ChunkEntitySlices.furnaceOf(world, chunkX, chunkZ) : null;
+    }
+
+    /** 올라와 있는 청크의 묶음. 서버는 엔티티 묶음만 따로 만들지 않으므로 청크가 없으면 거절한다. */
+    public ChunkEntitySlices getOrCreateChunk(int chunkX, int chunkZ) {
+        return world.chunkTaskScheduler.chunkHolderManager.getOrCreateEntityChunk(chunkX, chunkZ, false);
     }
 
     /**

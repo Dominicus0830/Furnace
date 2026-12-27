@@ -160,6 +160,10 @@ public final class NmsEntityServerFields {
 
     public static void striderTemptGoal(net.minecraft.world.entity.monster.Strider self, net.minecraft.world.entity.ai.goal.TemptGoal value) { NmsEntityFields.setNamedGoal(self, "Strider#temptGoal", value); }
 
+    public static net.minecraft.world.entity.ai.goal.PanicGoal striderPanicGoal(net.minecraft.world.entity.monster.Strider self) { return NmsEntityFields.namedGoal(self, "Strider#panicGoal", net.minecraft.world.entity.ai.goal.PanicGoal.class); }
+
+    public static void striderPanicGoal(net.minecraft.world.entity.monster.Strider self, net.minecraft.world.entity.ai.goal.PanicGoal value) { NmsEntityFields.setNamedGoal(self, "Strider#panicGoal", value); }
+
     // Parrot
     public static net.minecraft.core.BlockPos parrotJukebox(net.minecraft.world.entity.animal.Parrot self) { return NmsEntityFields.namedBlockPos(self, "Parrot#jukebox"); }
 
