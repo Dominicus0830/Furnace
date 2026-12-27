@@ -2126,14 +2126,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             public Text leave(Text message, Text why, boolean broadcast) { return leaveForPlugin(ctx, p, message, why, broadcast); }
 
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
-                onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
+                onConnection(() -> afterDeath(ctx, () -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;
                     double[] at = savedPosition(p);
                     writePlayerSnapshot(p, w, at[0], at[1], at[2], iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
                     var dir = w.worldDir();
                     p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
-                }, written);
+                }), written);
             }
 
             public void readData(java.util.concurrent.CompletableFuture<org.domi.furnace.server.entity.PlayerData.Snapshot> read) {
@@ -2202,8 +2202,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         });
         var vitals = p.vitals();
         if (coreJ != null) vitals.env(coreJ.vitalsEnv());
-        vitals.deathListener((keepInventory, drops, originals, keep) -> onLoop(ctx, () -> onPlayerRegion(ctx, p,
-                () -> onPlayerDied(keepInventory, drops, originals, keep), org.domi.furnace.api.event.inventory.InventoryCloseEvent.class)));
+        vitals.deathListener((keepInventory, drops, originals, keep) -> onDeath(p, region -> onPlayerDied(region, keepInventory, drops, originals, keep)));
         if (saved != null && saved.root() != null) {
             p.loadAttributes(saved.root());   // 바닐라 순서: attributes → active_effects → Health
             vitals.load(saved.root());
@@ -2522,14 +2521,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.saveRequest(() -> {   // save-all·백업: 이벤트 루프에서 스냅샷 → 플레이어 데이터 실행기(넣은 뒤 완료)
             java.util.concurrent.CompletableFuture<Void> f = new java.util.concurrent.CompletableFuture<>();
             try {
-                onLoop(saveCtx, () -> {
+                onLoop(saveCtx, () -> afterDeath(saveCtx, () -> {
                     try {
                         if (saveCtx.channel().isActive()) savePlayerSnapshot();
                         f.complete(null);
                     } catch (Throwable t) {
                         f.completeExceptionally(t);
                     }
-                });
+                }));
             } catch (java.util.concurrent.RejectedExecutionException e) {
                 f.complete(null);   // 이벤트 루프가 닫혔다(끊기는 중) — 퇴장 저장이 맡는다
             }
@@ -4517,8 +4516,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         @Override public void placeItemBackInInventory(ItemStack stack, boolean send) {
             if (stack.isEmpty()) return;
             var filled = new java.util.ArrayList<Integer>(2);
-            ItemStack left = inv.add(stack, false, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack),
-                    org.domi.furnace.server.item.ItemTools.damage(stack) > 0, filled);
+            // 바닐라는 칸마다 최대 개수만큼 나눠 넣는다 — 닳은 아이템의 과적 스택도 통째로 한 칸에 두지 않는다
+            ItemStack left = inv.placeBack(stack, filled);
             // 창 -2 는 창 번호와 상관없이 인벤토리 칸을 바로 바꾼다
             if (send) for (int i : filled) out(new ContainerSetSlot(-2, 0, i, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i))));
             if (!left.isEmpty()) spawnDrop(left, false, false);
@@ -4799,56 +4798,120 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /** 아직 돌지 않은 죽음 뒷일(창 닫기·떨구기·비우기). 넣기와 {@link #quitSaved} 는 이 객체의 잠금 안에서. */
+    private final java.util.ArrayDeque<java.util.function.Consumer<org.domi.furnace.server.world.Region>> deaths = new java.util.ArrayDeque<>();
+    /** 죽음 뒷일이 남아 있으면 그 끝을 알리는 것, 없으면 null. */
+    private volatile java.util.concurrent.CompletableFuture<Void> deathSettled;
+    /** 죽음 뒷일은 한 스레드만 — 저장이 반쯤 비운 인벤토리를 뜨지 않게 끝을 기다린다. */
+    private final java.util.concurrent.locks.ReentrantLock settling = new java.util.concurrent.locks.ReentrantLock();
+    /** 퇴장 저장이 인벤토리를 떴다 — 그 뒤의 죽음은 아이템을 떨어뜨리지 않는다(저장에 이미 있다). */
+    private boolean quitSaved;
+
     /**
-     * 죽었을 때(소유 연결 이벤트 루프): 열린 창을 닫고, 떨어뜨릴 목록(PlayerDeathEvent 가 바꿀 수 있다 — 바닐라 기본은 인벤토리 전부)을 던지고,
+     * 죽음(아무 스레드): 바닐라는 die 안에서 바로 떨구고 비우지만, 여기서는 그 피해를 부른 코드가 손에 쥔 스택을 마저 쓴 뒤(무기 내구도 등) 플레이어
+     * region 의 다음 작업으로 한다. 저장·되살리기는 이것이 끝난 상태만 본다({@link #settleDeath}·{@link #afterDeath}).
+     */
+    private void onDeath(Player p, java.util.function.Consumer<org.domi.furnace.server.world.Region> work) {
+        synchronized (deaths) {
+            if (quitSaved) return;
+            deaths.add(work);
+            if (deathSettled == null) deathSettled = new java.util.concurrent.CompletableFuture<>();
+        }
+        try {
+            world.runAt(p.x(), p.z(), this::settleDeath);
+        } catch (java.util.concurrent.RejectedExecutionException e) {   // 내린 월드 — 옮겨지거나 나갈 때 되살리기·저장이 마저 한다
+            log.debug("내린 월드라 죽음 뒷일을 미룬다: {}", p.name());
+        }
+    }
+
+    /** 남은 죽음 뒷일을 지금 끝낸다. region 은 플레이어가 선 region(그 스레드에서 부를 때), 모르면 null. */
+    private void settleDeath(org.domi.furnace.server.world.Region region) {
+        if (deathSettled == null) return;
+        java.util.concurrent.CompletableFuture<Void> f = null;
+        settling.lock();
+        try {
+            while (f == null) {
+                java.util.function.Consumer<org.domi.furnace.server.world.Region> work;
+                synchronized (deaths) {
+                    work = deaths.poll();
+                    if (work == null) {
+                        f = deathSettled;
+                        deathSettled = null;
+                        if (f == null) return;
+                        continue;
+                    }
+                }
+                try {
+                    work.accept(region);
+                } catch (Throwable t) {
+                    log.warn(Lang.t("net.inventory-row-failed", playerName), t);
+                }
+            }
+        } finally {
+            settling.unlock();
+        }
+        f.complete(null);
+    }
+
+    /** 이벤트 루프에서: 죽음 뒷일이 남아 있으면 그 뒤에(다시 이벤트 루프에서), 없으면 바로. */
+    private void afterDeath(ChannelHandlerContext c, Runnable next) {
+        var f = deathSettled;
+        if (f == null) next.run();
+        else f.whenComplete((v, e) -> onLoop(c, next));
+    }
+
+    /**
+     * 죽었을 때(플레이어 region 스레드, {@link #settleDeath}): 열린 창을 닫고, 떨어뜨릴 목록(PlayerDeathEvent 가 바꿀 수 있다 — 바닐라 기본은 인벤토리 전부)을 던지고,
      * keepInventory 가 아니면 인벤토리를 비운다. 목록과 keepInventory 는 독립이다(CraftBukkit/Paper 와 같다 — keepInventory 여도 목록에 남은 아이템은 떨어진다).
      * 비울 때 itemsToKeep(Paper getItemsToKeep)와 같은 값의 칸은 남기고, 맞는 칸이 없던 남은 아이템은 Bukkit addItem 처럼 새로 넣는다(Paper processKeep).
      * 던지는 순서·방식은 Inventory.dropAll 과 같고(아무 쪽으로, 던진 이의 소유권 없음) Paper 처럼 PlayerDropItemEvent 는 부르지 않는다.
      */
-    private void onPlayerDied(boolean keepInventory, java.util.List<ItemStack> drops, java.util.List<ItemStack> originals,
+    private void onPlayerDied(org.domi.furnace.server.world.Region at, boolean keepInventory, java.util.List<ItemStack> drops, java.util.List<ItemStack> originals,
                               java.util.List<ItemStack> itemsToKeep) {
         Player p = player;
         if (p == null) return;
+        java.util.List<ItemStack> toDrop = new java.util.ArrayList<>();
         try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.DEATH);
-        }
-        // 버리기·창 클릭은 인벤토리 줄(region)에서 죽음을 확인하고 돌므로 죽은 뒤에는 인벤토리를 바꾸지 않는다. 죽는 순간 뜬 목록과 맞춰 그 사이 일어난 일을 바로잡는다.
-        java.util.Set<ItemStack> original = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        if (originals != null) original.addAll(originals);
-        java.util.Set<ItemStack> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (int i = 0; i <= 40; i++) {
-            ItemStack cur = inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i));
-            if (!cur.isEmpty()) present.add(cur);
-        }
-        java.util.List<ItemStack> toDrop = new java.util.ArrayList<>();
-        if (drops != null) {
-            // 원래 스택인데 그 사이 인벤토리에서 나갔으면(이미 바닥·상자로 갔다) 다시 던지지 않는다
-            for (ItemStack d : drops) if (!original.contains(d) || present.contains(d)) toDrop.add(d);
-        }
-        if (!keepInventory) {
-            // Paper processKeep: 칸마다(주 인벤토리 → 갑옷 → 왼손) 소멸 저주·남길 목록이 빔·빈 칸이면 비우고, 아니면 남길 목록의 같은 값을 하나 지우고 남긴다.
-            java.util.List<ItemStack> keep = new java.util.ArrayList<>(itemsToKeep == null ? java.util.List.of() : itemsToKeep);
+            // 버리기·창 클릭은 인벤토리 줄(region)에서 죽음을 확인하고 돌므로 죽은 뒤에는 인벤토리를 바꾸지 않는다. 죽는 순간 뜬 목록과 맞춰 그 사이 일어난 일을 바로잡는다.
+            java.util.Set<ItemStack> original = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            if (originals != null) original.addAll(originals);
+            java.util.Set<ItemStack> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (int i = 0; i <= 40; i++) {
-                int ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(i);
-                ItemStack cur = inv.get(ws);
-                if (cur.isEmpty()) continue;
-                boolean vanishing = org.domi.furnace.server.item.ItemTools.enchantmentLevel(cur, "minecraft:vanishing_curse") > 0;
-                if (!vanishing && !keep.isEmpty() && keep.remove(cur)) continue;   // 값(종류·개수·컴포넌트)이 같은 첫 항목 — Bukkit ItemStack.equals
-                // 그 사이 버리기로 쪼개져 남은 아이템(죽는 순간 목록에 없던 새 스택)은 비우면 사라지므로 함께 던진다
-                if (!vanishing && !original.contains(cur)) toDrop.add(cur);
-                inv.set(ws, ItemStack.EMPTY);
+                ItemStack cur = inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i));
+                if (!cur.isEmpty()) present.add(cur);
             }
-            for (ItemStack k : keep) addLikeBukkit(k);   // 맞는 칸이 없던 남길 아이템(플러그인이 새로 준 것 등)
+            if (drops != null) {
+                // 원래 스택인데 그 사이 인벤토리에서 나갔으면(이미 바닥·상자로 갔다) 다시 던지지 않는다
+                for (ItemStack d : drops) if (!original.contains(d) || present.contains(d)) toDrop.add(d);
+            }
+            if (!keepInventory) {
+                // Paper processKeep: 칸마다(주 인벤토리 → 갑옷 → 왼손) 소멸 저주·남길 목록이 빔·빈 칸이면 비우고, 아니면 남길 목록의 같은 값을 하나 지우고 남긴다.
+                java.util.List<ItemStack> keep = new java.util.ArrayList<>(itemsToKeep == null ? java.util.List.of() : itemsToKeep);
+                for (int i = 0; i <= 40; i++) {
+                    int ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(i);
+                    ItemStack cur = inv.get(ws);
+                    if (cur.isEmpty()) continue;
+                    boolean vanishing = org.domi.furnace.server.item.ItemTools.enchantmentLevel(cur, "minecraft:vanishing_curse") > 0;
+                    if (!vanishing && !keep.isEmpty() && keep.remove(cur)) continue;   // 값(종류·개수·컴포넌트)이 같은 첫 항목 — Bukkit ItemStack.equals
+                    // 그 사이 버리기로 쪼개져 남은 아이템(죽는 순간 목록에 없던 새 스택)은 비우면 사라지므로 함께 던진다
+                    if (!vanishing && !original.contains(cur)) toDrop.add(cur);
+                    inv.set(ws, ItemStack.EMPTY);
+                }
+                for (ItemStack k : keep) addLikeBukkit(k);   // 맞는 칸이 없던 남길 아이템(플러그인이 새로 준 것 등)
+            }
         }
         if (!toDrop.isEmpty()) {
-            world.runAt(p.x(), p.z(), region -> {
+            java.util.function.Consumer<org.domi.furnace.server.world.Region> drop = region -> {
                 java.util.List<org.domi.furnace.server.entity.ItemEntity> spawned = new java.util.ArrayList<>(toDrop.size());
                 for (ItemStack s : toDrop) {
                     var item = region.playerDrop(p, s, true, false, false);
                     if (item != null && region.level().entities().get(item.uuid()) == item) spawned.add(item);   // ItemSpawnEvent 취소분 제외
                 }
                 region.level().gameEvents().deathDrops(p, spawned);
-            });
+            };
+            if (at != null && at.ownsPlayer(p)) drop.accept(at);
+            else world.runAt(p.x(), p.z(), drop);
         }
     }
 
@@ -5109,14 +5172,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         void start() {
             respawnPending = true;
             p.wonGame = false;
-            leaving(this::find);
+            settled(() -> leaving(this::find));
+        }
+
+        /** 죽음 뒷일(떨구기·비우기)이 끝난 뒤에 — 되살아난 자리에 떨어지거나 되살아난 뒤 비워지지 않게. */
+        private void settled(Runnable next) {
+            if (here) {
+                settleDeath(p.ownerRegion);
+                next.run();
+            } else {
+                afterDeath(ctx, next);
+            }
         }
 
         /** 정한 자리로(이벤트 없음). raise 면 Paper avoidSuffocation 처럼 막히지 않을 때까지 올린다. */
         void startAt(World target, org.domi.furnace.api.world.Location l, boolean raise) {
             respawnPending = true;
             p.wonGame = false;
-            leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
+            settled(() -> leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
                     lvl -> {
                         var pos = new org.domi.furnace.server.entity.Vec3(l.x(), l.y(), l.z());
                         if (raise) pos = org.domi.furnace.server.block.SpawnLocation.raise(lvl, pos);
@@ -5124,7 +5197,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     }), here, (lvl, t) -> loop(() -> {
                         if (gone()) return;
                         move(() -> arriveAt(target, t != null ? t : new DimensionTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
-                    })));
+                    }))));
         }
 
         /** 연결 스레드에서 이어서. */
@@ -5154,11 +5227,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         /** 떠나는 자리에서 하는 일(그 region 의 스레드): 살아 있으면 탈것·침대에서 내리고, 죽거나 버려지는 까닭이면 효과가 발동한다(돌풍·거미줄·슬라임). */
         private void leaving(Runnable next) {
-            if (p.ownerRegion == null || wasDead) {
+            boolean menuItems = p.inventoryMenu() != null && p.inventoryMenu().holdsLooseItems();
+            if (p.ownerRegion == null || wasDead && !menuItems) {
                 next.run();
                 return;
             }
-            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> p.leaveSeatsForTeleport();
+            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> {
+                if (!wasDead) p.leaveSeatsForTeleport();
+                // 바닐라 removePlayerImmediately → Player.remove: 인벤토리 창의 커서·제작 격자는 죽었으면 떠나는 자리에 떨어지고 살았으면 인벤토리로 간다
+                if (menuItems) try (var held = p.menuLock().hold()) { p.inventoryMenu().removed(menus); }
+            };
             if (here) {
                 leave.accept(p.ownerRegion);
                 next.run();
@@ -5195,6 +5273,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         /** 자리가 정해졌다: PlayerRespawnEvent 를 떠나온 자리에서 부르고(플레이어는 아직 옛 월드·옛 자리로 보인다) 그 결과로 간다. */
         private void ask(org.domi.furnace.server.world.RespawnFinder.Outcome o, World target, double x, double y, double z, float yaw) {
+            if (!here && deathSettled != null) {   // 죽음 이벤트 안에서 부른 되살리기 — 시작할 때는 뒷일이 아직 없었다
+                afterDeath(ctx, () -> { if (!gone()) ask(o, target, x, y, z, yaw); });
+                return;
+            }
             if (wasDead && !keepAll && !p.vitals().isDeadOrDying()) {   // 찾는 사이 플러그인이 살렸다
                 respawnPending = false;
                 return;
@@ -6515,6 +6597,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable save = () -> {
             if (!done.compareAndSet(false, true)) return;
             try {
+                synchronized (deaths) { quitSaved = true; }   // 이 뒤의 죽음은 떨구지 않는다
+                settleDeath(null);   // 앞선 죽음은 떨구고 비운 뒤에 뜬다
                 writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, seq);
             } finally {
                 quitSave.release();
@@ -6621,7 +6705,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
         autosaveTimer = c.executor().schedule(() -> {
             if (!c.channel().isActive()) return;
-            savePlayerSnapshot();
+            afterDeath(c, this::savePlayerSnapshot);
             Player p = player;   // 탈것(RootVehicle)은 주인 region 이 떠서 덧쓴다
             if (p != null) {
                 var io = world.playerIo();

@@ -1,0 +1,291 @@
+package org.domi.furnace.server.plugin;
+
+import org.domi.furnace.api.GameVersion;
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.lang.reflect.Field;
+import java.nio.file.Path;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import org.domi.furnace.api.event.player.PlayerQuitEvent;
+import org.domi.furnace.server.ConcurrentEmbeddedChannel;
+import org.domi.furnace.server.ServerCore;
+import org.domi.furnace.server.TestServers;
+import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.entity.AABB;
+import org.domi.furnace.server.entity.ItemEntity;
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.entity.PlayerData;
+import org.domi.furnace.server.entity.damage.DamageType;
+import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.net.ConnectionHandler;
+import org.domi.furnace.server.net.ServerLoginContextAccess;
+import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
+import org.domi.furnace.server.net.registry.RegistrySet;
+import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
+import org.domi.furnace.server.world.ChunkPos;
+import org.domi.furnace.server.world.GameMode;
+import org.domi.furnace.server.world.Region;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * 죽음과 접속 끊김·되살리기가 겹칠 때 아이템이 늘지도 줄지도 않는다(1.20.1 복사 버그 점검).
+ * 바닐라는 한 스레드라 죽음(떨구고 비우기)·퇴장 저장·되살리기가 겹치지 않는다. region 은 스스로 틱하지 않고, 이벤트 루프는 시험 스레드다.
+ */
+class DeathQuitItemTest {
+
+    private static final ChunkPos C00 = new ChunkPos(0, 0);
+    private static final int HOT0 = 36;
+
+    @TempDir Path tmp;
+    private FurnaceSchedulerImpl sched;
+    private ServerCore core;
+    private PluginHost host;
+    private final TestPlugins.Gamma plugin = new TestPlugins.Gamma();
+    private EmbeddedChannel ch;
+    private ConnectionHandler handler;
+    private Player p;
+
+    @BeforeAll
+    static void install() {
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        core = TestServers.core(tmp, sched);
+        host = core.plugins();
+        core.world().setRegistries(org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt"), org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
+        plugin.setEnabled(true);
+        core.world().submitAtChunk(C00, r -> r.chunkAtBlocking(C00)).get(30, TimeUnit.SECONDS);
+        join();
+        p.vitals().setGameMode(GameMode.SURVIVAL);
+        drain();
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        host.eventsImpl().unregisterAll(plugin);
+        if (ch != null) ch.close();
+        host.close();
+        sched.close();
+        TestServers.drainIoPools();
+    }
+
+    // ------------------------------------------------------------------ 도우미
+
+    private static ByteBuf frame(int id, Consumer<ByteBuf> body) {
+        ByteBuf b = Unpooled.buffer();
+        Types.writeVarInt(b, id);
+        if (body != null) body.accept(b);
+        return b;
+    }
+
+    private Object field(String name) throws Exception {
+        Field f = ConnectionHandler.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(handler);
+    }
+
+    private void join() throws Exception {
+        var login = ServerLoginContextAccess.offline("t").core(core);
+        handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
+        ch = new ConcurrentEmbeddedChannel(handler);
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (!(boolean) field("spawnChunksDelivered")) {
+            ch.runPendingTasks();
+            assertTrue(System.nanoTime() < deadline, "스폰 청크 전달이 끝나지 않음");
+            Thread.sleep(20);
+        }
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 1)));
+        ch.runPendingTasks();
+        p = (Player) field("player");
+        assertNotNull(p);
+        double sx = (double) field("ix"), sz = (double) field("iz");
+        var rp = new org.domi.furnace.api.sched.RegionPos(Math.floorDiv((int) Math.floor(sx), 16), Math.floorDiv((int) Math.floor(sz), 16));
+        sched.region(rp).execute(() -> { }).get();
+        p.drainPending();
+    }
+
+    private void tick(int n) throws Exception {
+        for (int i = 0; i < n; i++) core.world().submitAtChunk(p.chunkPos(), r -> { r.tick(); return null; }).get(30, TimeUnit.SECONDS);
+    }
+
+    private void drain() {
+        ch.runPendingTasks();
+        Object o;
+        while ((o = ch.readOutbound()) != null) ((ByteBuf) o).release();
+    }
+
+    private void send(ByteBuf f) { ch.writeInbound(f); }
+
+    private <T> T at(java.util.function.Function<Region, T> f) throws Exception {
+        return core.world().submitAtChunk(C00, f).get(30, TimeUnit.SECONDS);
+    }
+
+    /** 플레이어 region 스레드를 잡아 둔다 — 그 사이 보낸 패킷의 region 작업은 큐에서 기다리고, 이벤트 루프 일은 바로 돈다. */
+    private CountDownLatch holdRegion() throws Exception {
+        CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+        core.world().submitAtChunk(p.chunkPos(), r -> {
+            entered.countDown();
+            try { release.await(30, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            return null;
+        });
+        assertTrue(entered.await(10, TimeUnit.SECONDS));
+        return release;
+    }
+
+    private PlayerData.Snapshot savedSnapshot() throws Exception {
+        long dl = System.nanoTime() + 5_000_000_000L;
+        PlayerData.Snapshot s = null;
+        while (System.nanoTime() < dl && (s = PlayerData.load(core.world().worldDir(), p.uuid())) == null) Thread.sleep(20);
+        assertNotNull(s, "퇴장 저장이 없다");
+        return s;
+    }
+
+    /** 플레이어 근처 바닥의 아이템 엔티티 개수 합. */
+    private int floorCount(String item) throws Exception {
+        int id = B.stack(item, 1).itemId();
+        return at(r -> {
+            int n = 0;
+            var box = new AABB(p.x() - 16, p.y() - 16, p.z() - 16, p.x() + 16, p.y() + 16, p.z() + 16);
+            for (var e : r.level().getEntities(null, box, x -> x instanceof ItemEntity)) {
+                var s = ((ItemEntity) e).getItem();
+                if (s.itemId() == id && !e.isRemoved()) n += s.count();
+            }
+            return n;
+        });
+    }
+
+    private int invCount(String item) {
+        int id = B.stack(item, 1).itemId(), n = 0;
+        for (ItemStack s : p.inventory().snapshot()) if (!s.isEmpty() && s.itemId() == id) n += s.count();
+        return n;
+    }
+
+    private int saved(String item) throws Exception {
+        int id = B.stack(item, 1).itemId(), n = 0;
+        for (ItemStack s : savedSnapshot().slots()) if (s != null && !s.isEmpty() && s.itemId() == id) n += s.count();
+        return n;
+    }
+
+    /** region 작업과 이벤트 루프 일을 번갈아 다 돌린다. */
+    private void settle() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            at(r -> null);
+            ch.runPendingTasks();
+            tick(1);
+        }
+    }
+
+    // ------------------------------------------------------------------ 죽음 + 끊김
+
+    /** 바닥에 있거나 저장에 있거나 — 둘 가운데 하나다. */
+    @Test
+    void killedInQuitEventDropsOnceAndSavesEmpty() throws Exception {
+        host.eventsImpl().subscribe(plugin, PlayerQuitEvent.class, e -> p.vitals().setHealth(0));
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        CountDownLatch release = holdRegion();
+        ch.close();
+        release.countDown();
+        settle();
+        assertEquals(0, saved("minecraft:diamond"), "저장");
+        assertEquals(64, floorCount("minecraft:diamond"), "바닥");
+    }
+
+    /** region 에서 죽는 것이 먼저, 퇴장 저장이 그 바로 뒤: 저장은 떨구고 비운 뒤의 인벤토리다. */
+    @Test
+    void deathRightBeforeQuitSaveDropsOnce() throws Exception {
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        CountDownLatch release = holdRegion();
+        core.world().runAtChunk(p.chunkPos(), r -> p.vitals().setHealth(0));
+        ch.close();
+        release.countDown();
+        settle();
+        assertEquals(0, saved("minecraft:diamond"), "저장");
+        assertEquals(64, floorCount("minecraft:diamond"), "바닥");
+    }
+
+    /** 퇴장 저장 뒤, region 이 플레이어를 빼기 전: 맞지 않고, 플러그인이 죽여도 떨어뜨리지 않는다(저장에 이미 있다). */
+    @Test
+    void deathAfterQuitSaveDropsNothing() throws Exception {
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        CountDownLatch release = holdRegion();
+        ch.close();
+        boolean[] hurt = {true};
+        core.world().runAtChunk(p.chunkPos(), r -> {
+            hurt[0] = p.vitals().hurt(DamageType.byKey("generic_kill"), 1000.0F);
+            p.vitals().setHealth(0);
+        });
+        release.countDown();
+        settle();
+        assertFalse(hurt[0], "끊긴 플레이어는 맞지 않는다");
+        assertEquals(64, saved("minecraft:diamond"), "저장");
+        assertEquals(0, floorCount("minecraft:diamond"), "바닥");
+    }
+
+    // ------------------------------------------------------------------ 죽는 순간의 다른 쓰기
+
+    /** 때리다 가시에 죽는 것처럼, 죽은 뒤에도 그 일이 손의 스택을 마저 고쳐 쓴다 — 고친 것 하나만 떨어진다. */
+    @Test
+    void writeAfterDeathInSameTaskDoesNotReviveTheStack() throws Exception {
+        p.inventory().set(HOT0, B.stack("minecraft:diamond_sword", 1));
+        at(r -> {
+            ItemStack held = p.inventory().get(HOT0);
+            p.vitals().setHealth(0);
+            p.inventory().set(HOT0, org.domi.furnace.server.item.ItemTools.withDamage(held, 5));
+            return null;
+        });
+        settle();
+        assertEquals(0, invCount("minecraft:diamond_sword"), "인벤토리");
+        assertEquals(1, floorCount("minecraft:diamond_sword"), "바닥");
+    }
+
+    // ------------------------------------------------------------------ 되살리기
+
+    /** 바닐라 Player.remove: 커서와 인벤토리 창의 제작 격자는 되살아날 때 떨어진다 — 죽음을 넘겨 지니지 못한다. */
+    @Test
+    void cursorAndGridDropOnRespawn() throws Exception {
+        p.inventory().set(1, B.stack("minecraft:diamond", 3));
+        p.inventoryMenu().setCarried(B.stack("minecraft:diamond", 4));
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 5));
+        at(r -> { p.vitals().setHealth(0); return null; });
+        settle();
+        assertEquals(5, floorCount("minecraft:diamond"), "죽을 때는 인벤토리만");
+        send(frame(PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 0)));
+        settle();
+        assertFalse(p.vitals().isDeadOrDying(), "되살아났다");
+        assertEquals(0, invCount("minecraft:diamond"), "인벤토리");
+        assertTrue(p.inventoryMenu().getCarried().isEmpty(), "커서");
+        assertEquals(12, floorCount("minecraft:diamond"), "바닥");
+    }
+
+    /** 죽자마자(떨구기가 아직 region 큐에 있을 때) 온 되살리기 요청: 떨군 뒤에 되살아나고 인벤토리는 빈다. */
+    @Test
+    void respawnWaitsForDrops() throws Exception {
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        p.vitals().setHealth(0);
+        CountDownLatch release = holdRegion();
+        send(frame(PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 0)));
+        release.countDown();
+        settle();
+        assertFalse(p.vitals().isDeadOrDying(), "되살아났다");
+        assertEquals(0, invCount("minecraft:diamond"), "인벤토리");
+        assertEquals(64, floorCount("minecraft:diamond"), "바닥");
+    }
+}

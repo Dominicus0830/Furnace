@@ -225,6 +225,17 @@ public final class PlayerInventory {
 
     /** {@code filled} 에 넣은 칸(인벤토리 번호)을 채운 순서대로 담는다. */
     public ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged, java.util.List<Integer> filled) {
+        // 바닐라 addResource 는 빈 칸의 한도를 그 칸에 둔 0개짜리 스택(= 공기, 64)에 물어, 플러그인이 겹친 스택은 빈 칸에 64개까지 한꺼번에 들어간다
+        return add(stack, infinite, maxStack, 64, damaged, filled);
+    }
+
+    /** Inventory.placeItemBackInInventory: 닳은 것도 빈 칸도 가리지 않고 칸마다 그 아이템의 최대 개수까지만 넣는다. 남은 스택을 돌려준다. */
+    public ItemStack placeBack(ItemStack stack, java.util.List<Integer> filled) { return add(stack, false, 64, 1, false, filled); }
+
+    /** freeSlotMax: 빈 칸 하나에 넣는 한도(그 아이템의 최대 개수가 더 크면 그 값). */
+    private ItemStack add(ItemStack stack, boolean infinite, int maxStack, int freeSlotMax, boolean damaged, java.util.List<Integer> filled) {
+        // 부르는 쪽이 64 를 그대로 넘겨도 아이템의 최대 개수를 넘지 않는다
+        maxStack = Math.min(maxStack, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack));
         acquire();
         try {
             if (stack.isEmpty()) return stack;
@@ -249,10 +260,11 @@ public final class PlayerInventory {
                 int ws = windowSlot(slot);
                 ItemStack cur = slots[ws];
                 int have = cur.isEmpty() ? 0 : cur.count();
-                int room = Math.min(maxStack, 64) - have;
+                int room = Math.min(cur.isEmpty() ? Math.max(maxStack, freeSlotMax) : maxStack, 64) - have;
                 int put = Math.min(left, room);
                 if (put <= 0) break;
-                slots[ws] = stack.withCount(have + put);
+                ItemStack now = stack.withCount(have + put);
+                slots[ws] = now.tag().present() && !now.tag().hasTag() ? now.withTag(null) : now;   // 바닐라는 새 스택을 만들며 빈 태그({})를 옮기지 않는다
                 stored(ws);
                 if (filled != null) filled.add(slot);
                 left -= put;

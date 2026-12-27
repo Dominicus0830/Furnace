@@ -30,7 +30,7 @@ public final class EnderChestContainer extends OpenableContainer {
 
     @Override public ItemStack get(int i) { return storage.get(i); }
 
-    @Override public void set(int i, ItemStack s) { storage.set(i, s); }
+    @Override public void set(int i, ItemStack s) { storage.set(i, s == null ? null : clamp(s)); }
 
     @Override public ItemStack remove(int i, int amount) {
         ItemStack cur = storage.get(i);

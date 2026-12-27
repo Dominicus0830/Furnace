@@ -836,6 +836,7 @@ public class PlayerVitals {
 
     /** 무적·스폰 보호·pvp·능력·사망: 하나라도 걸리면 맞지 않는다. synchronized(this) 안에서. */
     private boolean canBeHurt(DamageType type, Targetable attacker, Rider causing) {
+        if (player.isDisconnected()) return false;   // 바닐라는 끊기는 즉시 월드에서 빠져 맞지 않는다(여기서는 region 이 다음 틱에 뺀다)
         if (isInvulnerableTo(type, causing)) return false;
         boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
         if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return false;

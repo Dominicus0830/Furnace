@@ -328,7 +328,7 @@ public abstract class AbstractHorse extends Animal {
         @Override public ItemStack get(int i) { return i >= 0 && i < items.length ? items[i] : ItemStack.EMPTY; }
 
         @Override public void set(int i, ItemStack s) {
-            items[i] = s == null ? ItemStack.EMPTY : s;
+            items[i] = s == null ? ItemStack.EMPTY : clamp(s);
             setChanged();
         }
 
