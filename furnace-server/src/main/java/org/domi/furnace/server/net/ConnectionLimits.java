@@ -183,8 +183,8 @@ public final class ConnectionLimits {
         c.bookPageLength = intKey(p, "limits.item.book-page", 0, 0, 1_000_000);
         c.bookAuthorLength = intKey(p, "limits.item.book-author", 0, 0, 1_000_000);
         c.bytesPerSecond = intKey(p, "connection.bytes-per-second", c.bytesPerSecond, 0, Integer.MAX_VALUE);
-        // 패킷 하나(2 MiB)보다 작으면 바닐라가 받는 패킷도 막힌다
-        c.bytesBurst = intKey(p, "connection.bytes-burst", c.bytesBurst, HARD_FRAME_MAX, Integer.MAX_VALUE);
+        // 압축을 푼 패킷 하나(8 MiB)보다 작으면 바닐라가 받는 패킷도 막힌다
+        c.bytesBurst = intKey(p, "connection.bytes-burst", c.bytesBurst, org.domi.furnace.server.net.io.CompressionDecoder.MAX, Integer.MAX_VALUE);
         c.tabSpam = intKey(p, "limits.tab-spam", c.tabSpam, 0, 1_000_000);
         c.recipeSpam = intKey(p, "limits.recipe-spam", c.recipeSpam, 0, 1_000_000);
         c.bookPageBytes = intKey(p, "limits.book.page-bytes", c.bookPageBytes, 0, 1_000_000);

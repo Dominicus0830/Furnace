@@ -124,13 +124,13 @@ class InputLimitPacketTest {
 
     @Test
     void bytesPerSecondAreLimitedPerConnection() throws Exception {
-        start("connection.bytes-per-second", "1000", "connection.bytes-burst", "2097152");
+        start("connection.bytes-per-second", "1000", "connection.bytes-burst", "8388608");
         Send payload = c -> c.write(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, b -> {
             Types.writeString(b, "test:big");
             b.writeBytes(new byte[30_000]);
         });
         check(false, payload);
-        check(true, c -> { for (int i = 0; i < 80; i++) payload.to(c); });
+        check(true, c -> { for (int i = 0; i < 320; i++) payload.to(c); });
     }
 
     @Test

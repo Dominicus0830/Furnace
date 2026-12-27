@@ -157,6 +157,37 @@ class MovementParityTest {
         assertEquals(8.5, (double) out[3], 1e-9);
     }
 
+    /** 탈것을 몰 때도 PlayerMoveEvent 가 불리고(CraftBukkit handleMoveVehicle), 취소하면 탈것이 제자리로 돌아온다. */
+    @Test
+    void drivingAVehicleFiresMoveEventAndCancelPutsTheVehicleBack() throws Exception {
+        List<double[]> seen = new ArrayList<>();
+        boolean[] cancel = {false};
+        host.eventsImpl().subscribe(plugin, PlayerMoveEvent.class, e -> {
+            seen.add(new double[] {e.from().x(), e.to().x()});
+            e.setCancelled(cancel[0]);
+        });
+        Player p = player(new ArrayList<>());
+        double[] at = core.world().submitAtChunk(C00, r -> {
+            r.adopt(p);
+            r.tick();
+            Boat boat = new Boat(r.level(), r.level().nextEntityId());
+            boat.moveTo(8.5, -60, 8.5, 0, 0);
+            r.level().addFreshEntity(boat);
+            p.startRiding(boat, true);
+            p.tickRiding();
+            seen.clear();
+            r.vehicleMove(p, 9.0, -60, 8.5, 0, 0);
+            double a = boat.x();
+            cancel[0] = true;
+            r.vehicleMove(p, 9.5, -60, 8.5, 0, 0);
+            return new double[] {a, boat.x()};
+        }).get(30, TimeUnit.SECONDS);
+        assertEquals(2, seen.size());
+        assertEquals(9.0, seen.get(0)[1], 1e-9);
+        assertArrayEquals(new double[] {9.0, 9.5}, seen.get(1), 1e-9, "from 은 앞에서 알린 자리");
+        assertArrayEquals(new double[] {9.0, 9.0}, at, 1e-9, "취소하면 옮기기 전 자리");
+    }
+
     @Test
     void afterATeleportTheNextPacketRebasesInsteadOfFiringForTheJump() throws Exception {
         List<Double> froms = new ArrayList<>();

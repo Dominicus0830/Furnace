@@ -104,7 +104,7 @@
 | `limits.book.page-bytes` | 수 | 2560 | 0~1000000 | 고친 책의 크기를 재는 한 쪽 바이트(Paper `item-validation.book-size.page-max`, 0 = 바닐라) |  |
 | `limits.book.total-percent` | 수 | 98 | 30~100 | 쪽마다 더 허용하는 비율(Paper `item-validation.book-size.total-multiplier` 0.98) |  |
 | `connection.bytes-per-second` | 수 | 8388608 | 0 이상 | 접속 하나가 1초에 보낼 수 있는 바이트, 압축을 푼 뒤(0 = 바닐라, 제한 없음) |  |
-| `connection.bytes-burst` | 수 | 33554432 | 2097152 이상 | 접속 하나가 한꺼번에 보낼 수 있는 바이트, 압축을 푼 뒤 |  |
+| `connection.bytes-burst` | 수 | 33554432 | 8388608 이상 | 접속 하나가 한꺼번에 보낼 수 있는 바이트, 압축을 푼 뒤 |  |
 | `limits.item.display-name` | 수 | 0 | 0~1000000 | 아이템 표시 이름 글자 수 상한(0 = 바닐라, 상한 없음) |  |
 | `limits.item.item-name` | 수 | 0 | 0~1000000 | 아이템 기본 이름 글자 수 상한(0 = 상한 없음) |  |
 | `limits.item.lore-line` | 수 | 0 | 0~1000000 | 아이템 설명 한 줄 글자 수 상한(0 = 상한 없음) |  |

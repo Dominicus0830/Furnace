@@ -2942,7 +2942,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (org.domi.furnace.server.entity.VehicleMoves.invalid(x, y, z, yRot, xRot)) {
                     kickWithCause(ctx, Text.translatable("multiplayer.disconnect.invalid_vehicle_movement"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_VEHICLE_MOVEMENT);
                 } else if (pendingTeleportId == -1 && correctionTpId == -1) {
-                    world.runAt(p.x(), p.z(), region -> org.domi.furnace.server.entity.VehicleMoves.handle(p, x, y, z, yRot, xRot));
+                    world.runAt(p.x(), p.z(), region -> region.vehicleMove(p, x, y, z, yRot, xRot));
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_PADDLE_BOAT -> { // paddle_boat: Boolean 왼쪽, Boolean 오른쪽 — 조종 중인 배의 노 상태
