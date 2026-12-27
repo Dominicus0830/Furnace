@@ -5,6 +5,9 @@ public abstract class CraftThrowableProjectile extends org.bukkit.craftbukkit.en
 
     protected CraftThrowableProjectile(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftThrowableProjectile(server, entity)}. */
+    public CraftThrowableProjectile(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.ThrowableItemProjectile entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     @Override

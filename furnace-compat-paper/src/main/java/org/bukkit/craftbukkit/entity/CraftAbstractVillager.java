@@ -15,6 +15,9 @@ public class CraftAbstractVillager extends org.bukkit.craftbukkit.entity.CraftAg
 
     public CraftAbstractVillager(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAbstractVillager(server, entity)}. */
+    public CraftAbstractVillager(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.npc.AbstractVillager entity) { super(server, entity); }
+
     private List<org.domi.furnace.api.entity.MerchantRecipe> raw() {
         return EntityStates.read(furnaceHandle(), M, MobState::merchantRecipes, List.<org.domi.furnace.api.entity.MerchantRecipe>of(), "AbstractVillager#getRecipes");
     }

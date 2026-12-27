@@ -32,8 +32,15 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
      * Bukkit 쪽을 플러그인 하위 클래스로 만든다. 상태는 그 객체와 같은 것을 본다.
      */
     public CraftHumanEntity(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.player.Player entity) {
-        this((org.domi.furnace.api.entity.LivingEntity) entity.furnaceBukkitRaw().furnaceHandle());
-        this.entity = entity;
+        super(server, entity);
+        this.perm = new PermissibleBase(this);
+    }
+
+    /** Paper CraftHumanEntity.setHandle: NMS 플레이어를 바꾸면 인벤토리도 그 객체 것을 본다. */
+    public void setHandle(net.minecraft.world.entity.player.Player entity) {
+        furnaceShim(entity);
+        nmsInventory = null;
+        nmsEnderChest = null;
     }
 
     /** 이 객체의 NMS 플레이어가 어느 월드에도 없는, 플러그인이 만든 객체인가 — 칸·창이 서버가 아니라 그 객체에 있다. */

@@ -9,6 +9,9 @@ public class CraftSkeleton extends org.bukkit.craftbukkit.entity.CraftAbstractSk
 
     public CraftSkeleton(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftSkeleton(server, entity)}. */
+    public CraftSkeleton(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Skeleton entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public org.bukkit.entity.Skeleton.SkeletonType getSkeletonType() { return org.bukkit.entity.Skeleton.SkeletonType.NORMAL; }

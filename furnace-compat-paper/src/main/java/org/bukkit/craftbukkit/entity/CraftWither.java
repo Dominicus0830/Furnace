@@ -11,6 +11,11 @@ public class CraftWither extends org.bukkit.craftbukkit.entity.CraftMonster impl
         bossBar = new org.domi.furnace.compat.paper.WitherBossBar(handle);
     }
 
+    public CraftWither(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.boss.wither.WitherBoss entity) {
+        super(server, entity);
+        bossBar = furnaceRoot() instanceof CraftWither w && w != this ? w.bossBar : new org.domi.furnace.compat.paper.WitherBossBar(furnaceHandle());
+    }
+
     /** Paper Boss#getBossBar(위더): 위더의 보스바 — 이름·색·깃발·보는 사람을 바꾸면 그 위더 막대가 바뀐다. */
     @Override
     public org.bukkit.boss.BossBar getBossBar() { return bossBar; }

@@ -38,6 +38,38 @@ public class CraftEntity implements Entity {
         this.server = org.bukkit.Bukkit.getServer() instanceof org.bukkit.craftbukkit.CraftServer s ? s : null;
     }
 
+    /**
+     * Paper {@code CraftEntity(server, entity)}: 플러그인이 NMS 엔티티의 Bukkit 객체를 새로 만든다. 이 객체는 {@code entity} 를 NMS 엔티티로 들고,
+     * 상태는 그 엔티티의 원래 Bukkit 객체와 같은 핸들을 본다(새 스냅샷·저장 값·스케줄러도 같이 쓴다). 플러그인이 재정의한 {@code getBukkitEntity} 는 거치지 않는다.
+     */
+    public CraftEntity(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Entity entity) {
+        CraftEntity source = entity.furnaceCraft();
+        CraftEntity root = source.twinOf == null ? source : source.twinOf;
+        this.handle = root.furnaceHandle();
+        this.server = server;
+        this.entity = entity;
+        root.addTwin(this);
+    }
+
+    /** 같은 엔티티의 원래 Bukkit 객체(플러그인이 생성자로 만든 객체만). */
+    private volatile CraftEntity twinOf;
+    private java.util.List<java.lang.ref.WeakReference<CraftEntity>> twins;
+
+    private void addTwin(CraftEntity twin) {
+        synchronized (this) {
+            twin.twinOf = this;
+            if (twins == null) twins = new java.util.ArrayList<>(1);
+            twins.removeIf(r -> r.get() == null);
+            twins.add(new java.lang.ref.WeakReference<>(twin));
+        }
+    }
+
+    /** 호환 모듈 전용 — 원래 객체와의 연결을 끊는다(이 객체가 그 엔티티의 CraftPlayer 자리를 대신할 때). */
+    protected final void furnaceUntwin() { twinOf = null; }
+
+    /** 원래 객체(생성자로 만든 것이 아니면 자신). */
+    protected final CraftEntity furnaceRoot() { CraftEntity r = twinOf; return r == null ? this : r; }
+
     /** 호환 모듈 전용 — 지금 들고 있는 Furnace 핸들. */
     public org.domi.furnace.api.entity.Entity furnaceHandle() { return handle; }
 
@@ -69,6 +101,12 @@ public class CraftEntity implements Entity {
         long f = fresh.snapshotStamp(), c = cur.snapshotStamp();
         if (f != 0 && c != 0 && f < c) return;
         handle = fresh;
+        if (twins != null) {
+            for (var ref : twins) {
+                CraftEntity twin = ref.get();
+                if (twin != null && twin.twinOf == this) twin.furnaceHandle(fresh);
+            }
+        }
     }
 
     /** 호환 모듈 전용 — 이미 만든 NMS 엔티티 shim(없으면 null, 만들지 않는다). */
@@ -174,11 +212,16 @@ public class CraftEntity implements Entity {
      */
     private volatile org.bukkit.event.entity.EntityDamageEvent lastDamageCause;
 
-    @Override
-    public org.bukkit.event.entity.EntityDamageEvent getLastDamageCause() { return lastDamageCause; }
+    /** Paper CraftEntity.getEntity: NMS 엔티티의 Bukkit 객체(플러그인이 재정의한 {@code getBukkitEntity} 는 거치지 않는다). */
+    public static CraftEntity getEntity(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Entity entity) {
+        return entity.furnaceCraft();
+    }
 
     @Override
-    public void setLastDamageCause(org.bukkit.event.entity.EntityDamageEvent event) { lastDamageCause = event; }
+    public org.bukkit.event.entity.EntityDamageEvent getLastDamageCause() { return furnaceRoot().lastDamageCause; }
+
+    @Override
+    public void setLastDamageCause(org.bukkit.event.entity.EntityDamageEvent event) { furnaceRoot().lastDamageCause = event; }
 
     /**
      * 지금 위치. 소유 스레드(이벤트 처리기·entityScheduler 작업·옛 동기 작업의 빌림 구간)면 엔티티의 지금 값을 읽는다 — CraftBukkit 의 NMS 엔티티는
@@ -347,6 +390,7 @@ public class CraftEntity implements Entity {
 
     @Override
     public io.papermc.paper.threadedregions.scheduler.EntityScheduler getScheduler() {
+        if (twinOf != null) return twinOf.getScheduler();
         io.papermc.paper.threadedregions.scheduler.EntityScheduler s = scheduler;
         if (s == null) scheduler = s = org.domi.furnace.compat.paper.CompatPaperSchedulers.entity(this);   // Paper CraftEntity.apiScheduler 처럼 엔티티당 하나
         return s;
@@ -945,6 +989,7 @@ public class CraftEntity implements Entity {
     /** Paper CraftEntity.persistentDataContainer 처럼 엔티티당 하나 — 부를 때마다 같은 객체. */
     @Override
     public org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer getPersistentDataContainer() {   // Paper 와 같은 좁은 반환형
+        if (twinOf != null) return twinOf.getPersistentDataContainer();
         org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer c = pdc;
         if (c == null) {
             synchronized (this) {
