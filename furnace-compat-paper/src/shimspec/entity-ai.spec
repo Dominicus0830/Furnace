@@ -13,6 +13,7 @@ class net.minecraft.world.entity.ai.village.poi.PoiManager
   add -> @hand read=any
   remove -> @hand read=any
   getCountInRange -> @hand read=any
+  getOrLoad -> @hand read=any
   existsAtPosition -> @hand read=any
   getInSquare -> @hand read=any
   getInRange -> @hand read=any

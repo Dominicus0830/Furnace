@@ -273,9 +273,22 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean setBlockNow(org.domi.furnace.api.world.World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth) {
         Region fast = handle(world).ownedLoadedFast(x >> 4, z >> 4);
         if (fast != null) return fast.level().setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
+        org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), x >> 4, z >> 4);   // Paper: 주 스레드의 setBlock 은 안 올라온 청크를 올린다
         Region r = ownedLoaded(world, x >> 4, z >> 4, "Level#setBlock");
         RegionLevel lv = r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
+    }
+
+    /** 플러그인이 보내는 지옥문 이동의 계획(이벤트는 이미 끝났다). 갈 수 없는 월드면 null. */
+    private static org.domi.furnace.server.entity.PortalTravel netherPlan(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Traveler t, EntityEdit.NetherTravel n) {
+        var travel = level.dimensionTravel();
+        if (travel == null || !travel.isLevelEnabled(n.dimension())
+                || !(org.domi.furnace.server.block.B.behavior(org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("nether_portal")))
+                        instanceof org.domi.furnace.server.block.types.NetherPortalBlock portal)) return null;
+        var plan = portal.prepareTravel(level, t, new Pos(n.entryX(), n.entryY(), n.entryZ()), n.dimension());
+        if (plan == null) return null;
+        return plan.redirect().apply(new org.domi.furnace.server.entity.PortalTravel.Exit(n.dimension(), n.x(), n.y(), n.z(), plan.exit().yaw(), plan.exit().pitch(),
+                n.searchRadius(), n.canCreate(), n.creationRadius()));
     }
 
     /** 충돌 다리의 문맥 엔티티(서버 Entity·Player). null 이면 null(빈 문맥). */
@@ -516,6 +529,65 @@ final class ChunkInternalsImpl implements ChunkInternals {
         public boolean nextBoolean() { return r.nextBoolean(); }
 
         public double nextGaussian() { return r.nextGaussian(); }
+    }
+
+    @Override
+    public boolean dispenseNow(org.domi.furnace.api.world.World world, int x, int y, int z) {
+        RegionLevel lv = ownedLevel(world, x, z, "Dispenser#dispense");
+        if (lv == null) return false;
+        Pos pos = new Pos(x, y, z);
+        int state = lv.getBlockState(pos);
+        if (!(org.domi.furnace.server.block.BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.DispenserBlock dispenser)) return false;
+        dispenser.dispenseFrom(lv, state, pos);
+        return true;
+    }
+
+    @Override
+    public boolean tryShriekNow(org.domi.furnace.api.world.World world, int x, int y, int z, org.domi.furnace.api.entity.Player player) {
+        RegionLevel lv = ownedLevel(world, x, z, "SculkShrieker#tryShriek");
+        if (lv == null || !(lv.getBlockEntity(new Pos(x, y, z)) instanceof org.domi.furnace.server.block.entity.SculkShriekerBlockEntity shrieker)) return false;
+        if (player != null) shrieker.tryShriek(lv, (org.domi.furnace.server.entity.Player) ((PlayerHandle) player).handle());
+        return true;
+    }
+
+    @Override
+    public boolean bloomNow(org.domi.furnace.api.world.World world, int x, int y, int z, int cx, int cy, int cz, int charge) {
+        RegionLevel lv = ownedLevel(world, x, z, "SculkCatalyst#bloom");
+        Pos pos = new Pos(x, y, z);
+        if (lv == null || !(lv.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkCatalystBlockEntity catalyst)) return false;
+        org.domi.furnace.server.block.entity.SculkCatalystBlockEntity.bloom(lv, pos, lv.getBlockState(pos), lv.random());
+        catalyst.getSculkSpreader().addCursors(lv, new Pos(cx, cy, cz), charge);
+        return true;
+    }
+
+    /** 월드 생성기마다 훅 없는 바닐라 사본 하나(만드는 값이 커서 다시 쓴다). */
+    private final java.util.Map<org.domi.furnace.server.world.gen.NoiseWorldSource, org.domi.furnace.server.world.gen.NoiseWorldSource> vanillaCopies =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    @Override
+    public org.domi.furnace.api.world.BlockData[] vanillaChunkBlocks(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        WorldHandle h = handle(world);
+        var src = h.handle().worldSource();
+        if (src instanceof org.domi.furnace.server.world.gen.AnvilWorldSource a) src = a.base();
+        if (src instanceof org.domi.furnace.server.world.gen.ScratchWorldSource t) src = t.base();
+        var col = src instanceof org.domi.furnace.server.world.gen.NoiseWorldSource noise
+                ? vanillaCopies.computeIfAbsent(noise, n -> {
+                    var copy = n.freshCopy(n.seed());
+                    copy.generationHooks(null);
+                    return copy;
+                }).generateDetached(chunkX, chunkZ)
+                : src.generate(chunkX, chunkZ);
+        int minY = minY(world), height = height(world);
+        var out = new org.domi.furnace.api.world.BlockData[height * 256];
+        var blocks = h.handle().blockRegistry();
+        int top = Math.min(minY + height, col.maxY() + 1);
+        for (int y = Math.max(minY, col.minY()); y < top; y++) {
+            for (int i = 0; i < 256; i++) {
+                int state = col.getBlock(i & 15, y, i >> 4);
+                if (state != 0) out[(y - minY) << 8 | i] = ApiConvert.block(state, blocks);
+            }
+        }
+        return out;
     }
 
     @Override
@@ -1477,6 +1549,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else org.domi.furnace.server.entity.Entity.ejectPassengers(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
                 return null;
             }
+            if (edit instanceof EntityEdit.NetherTravel n) {
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (sp.currentLevel == null) return false;
+                var plan = netherPlan(sp.currentLevel, org.domi.furnace.server.entity.Traveler.of(sp), n);
+                if (plan != null) sp.pluginPortal(plan, n.cause());
+                return plan != null;
+            }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
                 var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var w = ph.serverWorldNow();
@@ -1580,6 +1659,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 };
                 Boolean moved = h.changeDimension(e, new GameEvents.Arrival(t.dimension(), t.x(), t.y(), t.z(), t.yRot(), e.xRot(), t.vx(), t.vy(), t.vz()), done);
                 return moved != null && moved;
+            }
+            case EntityEdit.NetherTravel n -> {
+                if (!e.isAlive() || e.level() == null) return false;
+                var plan = netherPlan(e.level(), org.domi.furnace.server.entity.Traveler.of(e), n);
+                return plan != null && e.travelForPlugin(plan);
             }
             case EntityEdit.SetYHeadRot h -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());
@@ -2972,8 +3056,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 b.setCommand((String) v);
                 b.setSuccessCount(count);
             }
-            case "customName" -> {
-                if (!op.write()) return b.customName();
+            case "name" -> {
+                if (!op.write()) return b.name();
                 b.setCustomName((org.domi.furnace.api.text.Text) v);
             }
             case "lastOutput" -> {
@@ -4578,6 +4662,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public boolean removePotionMix(String key) { return org.domi.furnace.server.item.PotionBrewing.removeCustomMix(key); }
+
+    @Override
+    public int[] recordItem(String item) {
+        var d = org.domi.furnace.server.item.RecordItems.of(item);
+        return d == null ? null : new int[] {d.analogOutput(), d.lengthInTicks()};
+    }
 
     @Override
     public void resetPotionMixes() { org.domi.furnace.server.item.PotionBrewing.resetCustomMixes(); }

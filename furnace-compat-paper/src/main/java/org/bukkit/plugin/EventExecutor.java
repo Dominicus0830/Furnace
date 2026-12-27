@@ -12,6 +12,9 @@ public interface EventExecutor {
 
     void execute(@NotNull Listener listener, @NotNull Event event) throws EventException;
 
+    /** Paper 가 ASM 으로 만든 실행기 클래스를 담는 곳. 여기서는 클래스를 만들지 않아 비어 있다. */
+    java.util.concurrent.ConcurrentMap<Method, Class<? extends EventExecutor>> eventExecutorMap = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * Paper 의 EventExecutor#create — 정적 메서드는 정적 핸들, 그 밖은 핸들 호출. Paper 는 공개 메서드에 ASM 으로 만든 클래스를 쓰지만 부르는 결과·글(toString)은 같다.
      */

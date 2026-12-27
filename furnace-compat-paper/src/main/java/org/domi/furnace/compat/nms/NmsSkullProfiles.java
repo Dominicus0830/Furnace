@@ -54,6 +54,21 @@ public final class NmsSkullProfiles {
         return server.profileLookups() ? server.fetchProfile(id).thenApply(NmsSkullProfiles::profile) : CompletableFuture.completedFuture(Optional.empty());
     }
 
+    /** Paper {@code profileCache}: 서버 사용자 캐시. 서버가 켜지기 전이면 Paper 처럼 null(채우는 것은 {@code setup}).
+     * Paper 몸통 없이 얇은 껍데기로 도는 서버(첫 기동 준비를 못 한 경우)도 null 이다 — 이 칸 때문에 머리 블록 전체가 막히지 않게. */
+    public static net.minecraft.server.players.GameProfileCache profileCache() {
+        var server = net.minecraft.server.MinecraftServer.getServer();
+        if (server == null) return null;
+        try {
+            return server.getProfileCache();
+        } catch (UnsupportedNmsCall noShells) {
+            return null;   // 전체 껍데기 없이 뜬 서버(시험): 캐시 클래스의 몸통이 없다. 머리 클래스 초기화까지 막지 않는다
+        }
+    }
+
+    /** Paper {@code sessionService}. authlib 을 참조하는 플러그인이 없으면(라이브러리가 안 실렸으면) null — Paper 도 채우기 전에는 찾기를 건너뛴다. */
+    public static com.mojang.authlib.minecraft.MinecraftSessionService sessionService() { return Profiles.available() ? NmsServices.session() : null; }
+
     /**
      * Paper 1.20.1 {@code SkullBlockEntity.updateGameprofile}: 이름은 있는데 UUID 나 스킨이 없으면 이름으로 찾아 주 스레드에서 넘기고,
      * 아니면(조회가 꺼진 오프라인 서버 포함) 받은 것을 바로 넘긴다.

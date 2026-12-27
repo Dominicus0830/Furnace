@@ -61,14 +61,42 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** Paper: 패킷 한도 검사에서 면제인가. */
     public boolean queueImmunity;
 
-    /** Paper: 접속자가 핸드셰이크에서 보낸 서버 주소. 이 shim 은 핸드셰이크를 거치지 않아 null. */
-    public java.lang.String hostname;
+    /** Paper: 접속자가 핸드셰이크에서 보낸 서버 주소. 이 shim 은 핸드셰이크를 거치지 않아 Paper 의 처음 값. */
+    public java.lang.String hostname = "";
 
     /** Paper: 접속자 클라이언트의 프로토콜 번호(핸드셰이크 값). */
     public int protocolVersion;
 
     /** Paper: 핸드셰이크의 가상 호스트. */
     public java.net.InetSocketAddress virtualHost;
+
+    // Paper 의 보내기 줄: 준비 안 된 패킷이 있으면 뒤의 것까지 세운다. Furnace 의 보내기는 서버가 차례를 지키므로 줄에 세우는 일이 없어 늘 비어 있고, 줄을 보는
+    // Paper 몸통(execute·processQueue·clearPacketQueue …)은 "기다리는 것이 없다"로 돈다.
+    private final java.util.Queue<PacketHolder> queue = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final java.util.Queue<Runnable> pendingTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Paper: {@code disableAutomaticFlush} 부터 {@code enableAutomaticFlush} 까지 거짓. 실제 내보내기는 서버가 정한다(받기만 한다). */
+    volatile boolean canFlush = true;
+    private final java.util.concurrent.atomic.AtomicInteger packetWrites = new java.util.concurrent.atomic.AtomicInteger();
+    private int flushPacketsStart;
+    private final Object flushLock = new Object();
+    /** Paper: 패킷 한도를 넘겨 끊는 중인가. 한도 검사는 서버가 한다. */
+    private boolean stopReadingPackets;
+
+    /** Paper: 줄에 선 패킷 하나. */
+    static class PacketHolder {
+        final Packet<?> packet;
+        final PacketSendListener listener;
+        private final java.util.concurrent.atomic.AtomicBoolean isConsumed = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+        public PacketHolder(Packet<?> packet, PacketSendListener listener) {
+            this.packet = packet;
+            this.listener = listener;
+        }
+
+        public boolean tryMarkConsumed() { return isConsumed.compareAndSet(false, true); }
+
+        public boolean isConsumed() { return isConsumed.get(); }
+    }
 
     /** 이 연결을 쓰는 서버 쪽 처리자. 접속이 열릴 때 만든 연결은 게임에 들어가기 전까지 null. */
     private volatile PacketListener packetListener;
@@ -736,6 +764,12 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         submit(packet, listener);
     }
+
+    /** 바닐라: 줄을 거치지 않고 바로 보내기. Furnace 는 줄에 세우지 않으므로 {@link #send(Packet, PacketSendListener)} 와 같다. */
+    private void sendPacket(Packet<?> packet, PacketSendListener listener) { send(packet, listener); }
+
+    /** Paper: {@code flush} 는 바로 내보낼지에 대한 귀띔 — 서버가 정한다. */
+    private void sendPacket(Packet<?> packet, PacketSendListener listener, Boolean flush) { send(packet, listener); }
 
     /** 이 패킷을 이 연결에서 실제로 내보내는 작업. 패킷 라이브러리가 필드를 읽고 바꿀 수 있게 이름 있는 클래스·비 final 필드다. */
     private static final class Send implements Runnable {

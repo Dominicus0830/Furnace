@@ -227,7 +227,9 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#changeDimension");
         if (getBukkitEntity().isSleeping()) return this;
         if (isRemoved()) return null;
-        var t = org.domi.furnace.compat.nms.NmsEntityOps.entryPoint(this, destination);
+        var exit = org.domi.furnace.compat.nms.NmsEntityOps.exit(this, destination, cause.name());
+        if (exit.leaving()) return this;
+        var t = exit.info();
         if (t == null) return null;
         var to = new org.bukkit.Location((t.world != null ? t.world : destination).getWorld(), t.pos.x, t.pos.y, t.pos.z, t.yRot, t.xRot);
         boolean here = to.getWorld().equals(getBukkitEntity().getWorld());
@@ -728,5 +730,17 @@ class ServerPlayer {
     public void restoreFrom(ServerPlayer old, boolean alive) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#restoreFrom");
         org.domi.furnace.compat.nms.NmsPlayerRestore.restore(this, old, alive);
+    }
+
+    private volatile com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> furnaceSingleSet;
+
+    /** Paper {@code cachedSingleHashSet} 필드(명세 {@code =>} 줄): 이 플레이어 하나만 든 묶음. */
+    public com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> furnaceSingleSet() {
+        var set = furnaceSingleSet;
+        if (set != null) return set;
+        synchronized (this) {
+            if (furnaceSingleSet == null) furnaceSingleSet = new com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<>(this);
+            return furnaceSingleSet;
+        }
     }
 }

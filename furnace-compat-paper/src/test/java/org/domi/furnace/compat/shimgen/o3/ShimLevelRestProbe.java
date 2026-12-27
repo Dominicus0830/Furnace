@@ -531,10 +531,14 @@ public final class ShimLevelRestProbe {
         }
         for (int x = 56; x <= 57; x++) for (int y = 111; y <= 113; y++) world.getBlockAt(x, y, 56).setType(Material.NETHER_PORTAL, false);
         Object forcer = level.getPortalForcer();
-        Method find = null;
-        for (Method m : forcer.getClass().getMethods()) if (m.getName().equals("findClosestPortalPosition") && m.getParameterCount() == 3 && m.getParameterTypes()[2] == int.class) find = m;
-        Optional<?> found = (Optional<?>) find.invoke(forcer, new BlockPos(57, 111, 50), level.getWorldBorder(), 16);
-        check("portal", new BlockPos(57, 111, 56), found.orElse(null));
+        // 1.20.1 은 찾은 칸이 아니라 그 칸이 드는 포털 상자를 준다
+        Method find = forcer.getClass().getMethod("findPortalAround", BlockPos.class, net.minecraft.world.level.border.WorldBorder.class, int.class);
+        Object found = ((Optional<?>) find.invoke(forcer, new BlockPos(57, 111, 50), level.getWorldBorder(), 16)).orElse(null);
+        check("portal found", true, found != null);
+        if (found == null) return;
+        check("portal corner", new BlockPos(56, 111, 56), found.getClass().getField("minCorner").get(found));
+        check("portal width", 2, found.getClass().getField("axis1Size").get(found));
+        check("portal height", 3, found.getClass().getField("axis2Size").get(found));
     }
 
     /** 1.20.1: GameEvent#getName. */

@@ -1,4 +1,4 @@
-package org.bukkit.craftbukkit.util;
+package org.domi.furnace.compat.paper;
 
 import java.io.Serializable;
 import java.util.HashMap;

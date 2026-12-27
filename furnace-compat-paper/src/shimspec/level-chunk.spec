@@ -59,7 +59,9 @@ class net.minecraft.world.level.chunk.DataLayer
 class net.minecraft.world.level.chunk.GlobalPalette
 class net.minecraft.world.level.chunk.HashMapPalette
 class net.minecraft.world.level.chunk.LevelChunk
+  isPostProcessingDone:Z => org.domi.furnace.compat.nms.NmsLevelChunkFields.isPostProcessingDone port write
 class net.minecraft.world.level.chunk.LevelChunkSection
+  tickingList:Lcom/destroystokyo/paper/util/maplist/IBlockDataList; => org.domi.furnace.compat.nms.NmsLevelChunkFields.tickingList port
 class net.minecraft.world.level.chunk.LinearPalette
 class net.minecraft.world.level.chunk.MissingPaletteEntryException
 class net.minecraft.world.level.chunk.Palette
@@ -132,6 +134,7 @@ ref net.minecraft.world.level.storage.LevelStorageSource$LevelDirectory
 class net.minecraft.world.level.storage.PrimaryLevelData
 class net.minecraft.world.level.storage.ServerLevelData
 class net.minecraft.world.level.storage.WorldData
+  createTag                                                # 바닐라가 추상 — 추상 선언(LevelStorageAccess#saveDataTag 가 부른다)
 class net.minecraft.world.level.storage.WritableLevelData
 class net.minecraft.world.level.LightLayer
   SKY

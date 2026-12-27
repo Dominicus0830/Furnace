@@ -3513,6 +3513,19 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public boolean chunkUntracked() { return chunkUntracked; }
 
+    /** 레벨에 새로 들어갔다(접속·부활·차원·region 이동): 다음 틱에 둘레 엔티티의 보임을 정한다. */
+    private volatile boolean retrack;
+
+    /** ChunkMap.addEntity(플레이어): 움직이지 않아도 모든 추적 엔티티가 이 플레이어를 다시 본다. */
+    public void retrackEntities() { retrack = true; }
+
+    /** region 틱: 다시 정하라는 표시가 있었으면 지우고 참. */
+    public boolean takeRetrack() {
+        if (!retrack) return false;
+        retrack = false;
+        return true;
+    }
+
     /** PlayerRoster 전용. */
     public void levelRemoval(boolean removed, boolean untracked) {
         this.removedFromLevel = removed;
@@ -4009,6 +4022,19 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     public PortalProcessor portalProcess() { return portalProcess; }
+
+    /** 플러그인이 changeDimension 으로 맡긴 지옥문 이동(이벤트는 끝났다) — 이 플레이어의 다음 틱에 region 이 떠나보낸다. */
+    public record PluginPortal(PortalTravel plan, String cause) {}
+
+    private PluginPortal pluginPortal;
+
+    public void pluginPortal(PortalTravel plan, String cause) { this.pluginPortal = new PluginPortal(plan, cause); }
+
+    public PluginPortal takePluginPortal() {
+        PluginPortal p = pluginPortal;
+        pluginPortal = null;
+        return p;
+    }
 
     public void portalProcess(PortalProcessor p) { this.portalProcess = p; }
 

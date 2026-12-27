@@ -89,6 +89,24 @@ public abstract class JavaPlugin extends PluginBase {
         this.configFile = new File(init.dataFolder(), "config.yml");
     }
 
+    /** Paper 내부용: 값을 직접 넣어 초기화한다. */
+    public final void init(org.bukkit.plugin.PluginLoader loader, org.bukkit.Server server, PluginDescriptionFile description, File dataFolder, File file, ClassLoader classLoader) {
+        init(server, description, dataFolder, file, classLoader, description, java.util.logging.Logger.getLogger(description.getName()));
+        this.loader = loader;
+    }
+
+    public final void init(org.bukkit.Server server, PluginDescriptionFile description, File dataFolder, File file, ClassLoader classLoader,
+            io.papermc.paper.plugin.configuration.PluginMeta configuration, java.util.logging.Logger logger) {
+        this.server = server;
+        this.file = file;
+        this.description = description;
+        this.dataFolder = dataFolder;
+        this.classLoader = classLoader;
+        this.configFile = new File(dataFolder, "config.yml");
+        this.pluginMeta = configuration;
+        this.logger = logger;
+    }
+
     @Override
     public final File getDataFolder() { return dataFolder; }
 

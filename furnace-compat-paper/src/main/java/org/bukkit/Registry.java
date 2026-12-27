@@ -36,7 +36,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
 /**
- * 키로 찾는 값 목록(1.21.1 Bukkit·Paper 의 Registry). 이 호환 계층에 값 타입이 있는 레지스트리만 상수로 둔다 — 없는 것(구조물·변종 등)은
+ * 키로 찾는 값 목록(1.20.1 Bukkit·Paper 의 Registry). 이 호환 계층에 값 타입이 있는 레지스트리만 상수로 둔다 — 없는 것(구조물·변종 등)은
  * 상수 자체가 없어 그 필드를 읽는 플러그인은 NoSuchFieldError 로 그 자리에서 멈춘다(엉뚱한 빈 목록을 주지 않는다).
  */
 public interface Registry<T extends Keyed> extends Iterable<T> {
@@ -55,25 +55,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 바닐라 바이옴(CUSTOM 은 없다). */
     Registry<Biome> BIOME = new SimpleRegistry<>(Biome.class, b -> b != Biome.CUSTOM);
 
-    /** 마법부여. */
-    Registry<Enchantment> ENCHANTMENT = new Registry<Enchantment>() {
-        @Override
-        public Enchantment get(NamespacedKey key) { return Enchantment.getByKey(key); }
-
-        @Override
-        public Stream<Enchantment> stream() { return StreamSupport.stream(spliterator(), false); }
-
-        @Override
-        public Iterator<Enchantment> iterator() { return java.util.Arrays.asList(Enchantment.values()).iterator(); }
-    };
-    /** 엔티티 종류(UNKNOWN 은 없다). */
-    Registry<EntityType> ENTITY_TYPE = new SimpleRegistry<>(EntityType.class, t -> t != EntityType.UNKNOWN);
-    /** 재료(블록·아이템). */
-    Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class, m -> !m.isLegacy());
-    /** 주민 직업(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = new SimpleRegistry<>(org.bukkit.entity.Villager.Profession.class);
-    /** 주민 종류(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = new SimpleRegistry<>(org.bukkit.entity.Villager.Type.class);
     /** 서버 발전 과제(Paper 와 같이 Bukkit 호출을 그대로 부르는 이름 없는 구현 — Paper 는 Registry$1). */
     Registry<org.bukkit.advancement.Advancement> ADVANCEMENT = new Registry<org.bukkit.advancement.Advancement>() {
         @Override
@@ -96,7 +77,26 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         @Override
         public Iterator<org.bukkit.boss.KeyedBossBar> iterator() { return Bukkit.getBossBars(); }
     };
-    /** 몹 기억 종류(Paper 의 원시 형식·이름 없는 구현 그대로 — Registry$3). */
+    /** 마법부여(Paper 는 Registry$3). */
+    Registry<Enchantment> ENCHANTMENT = new Registry<Enchantment>() {
+        @Override
+        public Enchantment get(NamespacedKey key) { return Enchantment.getByKey(key); }
+
+        @Override
+        public Stream<Enchantment> stream() { return StreamSupport.stream(spliterator(), false); }
+
+        @Override
+        public Iterator<Enchantment> iterator() { return java.util.Arrays.asList(Enchantment.values()).iterator(); }
+    };
+    /** 엔티티 종류(UNKNOWN 은 없다). */
+    Registry<EntityType> ENTITY_TYPE = new SimpleRegistry<>(EntityType.class, t -> t != EntityType.UNKNOWN);
+    /** 재료(블록·아이템). */
+    Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class, m -> !m.isLegacy());
+    /** 주민 직업(바닐라 고정 목록). */
+    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = new SimpleRegistry<>(org.bukkit.entity.Villager.Profession.class);
+    /** 주민 종류(바닐라 고정 목록). */
+    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = new SimpleRegistry<>(org.bukkit.entity.Villager.Type.class);
+    /** 몹 기억 종류(Paper 의 원시 형식·이름 없는 구현 그대로 — Registry$4). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     Registry<org.bukkit.entity.memory.MemoryKey> MEMORY_MODULE_TYPE = new Registry<org.bukkit.entity.memory.MemoryKey>() {
         @Override
@@ -112,16 +112,16 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 개구리 변종(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = new SimpleRegistry<>(org.bukkit.entity.Frog.Variant.class);
 
-    /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
-    Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
+    /** 게임 이벤트. */
+    Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
     /** 유체. */
     Registry<Fluid> FLUID = new SimpleRegistry<>(Fluid.class);
 
-    /** 구조물(바닐라 1.21.1 worldgen/structure). */
+    /** 구조물(바닐라 worldgen/structure). */
     Registry<org.bukkit.generator.structure.Structure> STRUCTURE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.generator.structure.Structure.class, org.domi.furnace.compat.paper.StructureNames.STRUCTURES, null,
             k -> new org.bukkit.craftbukkit.generator.structure.CraftStructure(k, null)));
-    /** 구조물 종류(바닐라 1.21.1 structure_type). */
+    /** 구조물 종류(바닐라 structure_type). */
     Registry<org.bukkit.generator.structure.StructureType> STRUCTURE_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.generator.structure.StructureType.class, org.domi.furnace.compat.paper.StructureNames.TYPE_NAMES, null,
             k -> new org.bukkit.craftbukkit.generator.structure.CraftStructureType(k, null)));

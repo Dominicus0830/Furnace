@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.core.Holder;
 import org.bukkit.NamespacedKey;
-import org.bukkit.craftbukkit.util.Handleable;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.enchantments.EnchantmentTarget;
 import org.bukkit.entity.EntityCategory;
@@ -12,75 +11,23 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.domi.furnace.api.registry.EnchantmentDefinition;
 import org.domi.furnace.api.registry.GameRegistries;
+import org.domi.furnace.compat.paper.VanillaEnchantment;
 
 import io.papermc.paper.enchantments.EnchantmentRarity;
 
 /** CraftBukkit CraftEnchantment: 바닐라 마법 부여 값의 실제 클래스. 정의(최대 레벨·붙는 아이템·충돌)는 서버에서 그때그때 읽는다. */
-public class CraftEnchantment extends Enchantment implements Handleable<net.minecraft.world.item.enchantment.Enchantment> {
+public class CraftEnchantment extends Enchantment {
 
-    /** 바닐라 1.20.1 Enchantments 의 등록 순서·희귀도·대상 분류. */
-    private enum Vanilla {
-        protection(EnchantmentRarity.COMMON, EnchantmentTarget.ARMOR, "PROTECTION_ENVIRONMENTAL"),
-        fire_protection(EnchantmentRarity.UNCOMMON, EnchantmentTarget.ARMOR, "PROTECTION_FIRE"),
-        feather_falling(EnchantmentRarity.UNCOMMON, EnchantmentTarget.ARMOR_FEET, "PROTECTION_FALL"),
-        blast_protection(EnchantmentRarity.RARE, EnchantmentTarget.ARMOR, "PROTECTION_EXPLOSIONS"),
-        projectile_protection(EnchantmentRarity.UNCOMMON, EnchantmentTarget.ARMOR, "PROTECTION_PROJECTILE"),
-        respiration(EnchantmentRarity.RARE, EnchantmentTarget.ARMOR_HEAD, "OXYGEN"),
-        aqua_affinity(EnchantmentRarity.RARE, EnchantmentTarget.ARMOR_HEAD, "WATER_WORKER"),
-        thorns(EnchantmentRarity.VERY_RARE, EnchantmentTarget.ARMOR_TORSO, "THORNS"),
-        depth_strider(EnchantmentRarity.RARE, EnchantmentTarget.ARMOR_FEET, "DEPTH_STRIDER"),
-        frost_walker(EnchantmentRarity.RARE, EnchantmentTarget.ARMOR_FEET, "FROST_WALKER"),
-        binding_curse(EnchantmentRarity.VERY_RARE, EnchantmentTarget.WEARABLE, "BINDING_CURSE"),
-        soul_speed(EnchantmentRarity.VERY_RARE, EnchantmentTarget.ARMOR_FEET, "SOUL_SPEED"),
-        swift_sneak(EnchantmentRarity.VERY_RARE, EnchantmentTarget.ARMOR_LEGS, "SWIFT_SNEAK"),
-        sharpness(EnchantmentRarity.COMMON, EnchantmentTarget.WEAPON, "DAMAGE_ALL"),
-        smite(EnchantmentRarity.UNCOMMON, EnchantmentTarget.WEAPON, "DAMAGE_UNDEAD"),
-        bane_of_arthropods(EnchantmentRarity.UNCOMMON, EnchantmentTarget.WEAPON, "DAMAGE_ARTHROPODS"),
-        knockback(EnchantmentRarity.UNCOMMON, EnchantmentTarget.WEAPON, "KNOCKBACK"),
-        fire_aspect(EnchantmentRarity.RARE, EnchantmentTarget.WEAPON, "FIRE_ASPECT"),
-        looting(EnchantmentRarity.RARE, EnchantmentTarget.WEAPON, "LOOT_BONUS_MOBS"),
-        sweeping(EnchantmentRarity.RARE, EnchantmentTarget.WEAPON, "SWEEPING_EDGE"),
-        efficiency(EnchantmentRarity.COMMON, EnchantmentTarget.TOOL, "DIG_SPEED"),
-        silk_touch(EnchantmentRarity.VERY_RARE, EnchantmentTarget.TOOL, "SILK_TOUCH"),
-        unbreaking(EnchantmentRarity.UNCOMMON, EnchantmentTarget.BREAKABLE, "DURABILITY"),
-        fortune(EnchantmentRarity.RARE, EnchantmentTarget.TOOL, "LOOT_BONUS_BLOCKS"),
-        power(EnchantmentRarity.COMMON, EnchantmentTarget.BOW, "ARROW_DAMAGE"),
-        punch(EnchantmentRarity.RARE, EnchantmentTarget.BOW, "ARROW_KNOCKBACK"),
-        flame(EnchantmentRarity.RARE, EnchantmentTarget.BOW, "ARROW_FIRE"),
-        infinity(EnchantmentRarity.VERY_RARE, EnchantmentTarget.BOW, "ARROW_INFINITE"),
-        luck_of_the_sea(EnchantmentRarity.RARE, EnchantmentTarget.FISHING_ROD, "LUCK"),
-        lure(EnchantmentRarity.RARE, EnchantmentTarget.FISHING_ROD, "LURE"),
-        loyalty(EnchantmentRarity.UNCOMMON, EnchantmentTarget.TRIDENT, "LOYALTY"),
-        impaling(EnchantmentRarity.RARE, EnchantmentTarget.TRIDENT, "IMPALING"),
-        riptide(EnchantmentRarity.RARE, EnchantmentTarget.TRIDENT, "RIPTIDE"),
-        channeling(EnchantmentRarity.VERY_RARE, EnchantmentTarget.TRIDENT, "CHANNELING"),
-        multishot(EnchantmentRarity.RARE, EnchantmentTarget.CROSSBOW, "MULTISHOT"),
-        quick_charge(EnchantmentRarity.UNCOMMON, EnchantmentTarget.CROSSBOW, "QUICK_CHARGE"),
-        piercing(EnchantmentRarity.COMMON, EnchantmentTarget.CROSSBOW, "PIERCING"),
-        mending(EnchantmentRarity.RARE, EnchantmentTarget.BREAKABLE, "MENDING"),
-        vanishing_curse(EnchantmentRarity.VERY_RARE, EnchantmentTarget.VANISHABLE, "VANISHING_CURSE");
+    private final VanillaEnchantment vanilla;
 
-        final EnchantmentRarity rarity;
-        final EnchantmentTarget target;
-        final String bukkitName;
-
-        Vanilla(EnchantmentRarity rarity, EnchantmentTarget target, String bukkitName) {
-            this.rarity = rarity;
-            this.target = target;
-            this.bukkitName = bukkitName;
-        }
-    }
-
-    private final Vanilla vanilla;
-
-    private CraftEnchantment(Vanilla vanilla) {
+    private CraftEnchantment(VanillaEnchantment vanilla) {
         super(NamespacedKey.minecraft(vanilla.name()));
         this.vanilla = vanilla;
     }
 
     /** Enchantment 의 정적 초기화가 한 번 부른다. */
     public static void registerVanilla() {
-        for (Vanilla v : Vanilla.values()) Enchantment.registerEnchantment(new CraftEnchantment(v));
+        for (VanillaEnchantment v : VanillaEnchantment.values()) Enchantment.registerEnchantment(new CraftEnchantment(v));
     }
 
     private static GameRegistries registries() { return org.domi.furnace.compat.paper.Compat.furnace().gameRegistries(); }
@@ -116,7 +63,7 @@ public class CraftEnchantment extends Enchantment implements Handleable<net.mine
     }
 
     @Override
-    public boolean isCursed() { return vanilla == Vanilla.binding_curse || vanilla == Vanilla.vanishing_curse; }
+    public boolean isCursed() { return vanilla == VanillaEnchantment.binding_curse || vanilla == VanillaEnchantment.vanishing_curse; }
 
     @Override
     public boolean canEnchantItem(ItemStack item) {
@@ -148,10 +95,10 @@ public class CraftEnchantment extends Enchantment implements Handleable<net.mine
 
     /** 바닐라 isTradeable 을 false 로 바꾼 것은 영혼 가속·신속한 잠행뿐이다. */
     @Override
-    public boolean isTradeable() { return vanilla != Vanilla.soul_speed && vanilla != Vanilla.swift_sneak; }
+    public boolean isTradeable() { return vanilla != VanillaEnchantment.soul_speed && vanilla != VanillaEnchantment.swift_sneak; }
 
     @Override
-    public boolean isDiscoverable() { return vanilla != Vanilla.soul_speed && vanilla != Vanilla.swift_sneak; }
+    public boolean isDiscoverable() { return vanilla != VanillaEnchantment.soul_speed && vanilla != VanillaEnchantment.swift_sneak; }
 
     @Override
     public EnchantmentRarity getRarity() { return vanilla.rarity; }
@@ -180,7 +127,6 @@ public class CraftEnchantment extends Enchantment implements Handleable<net.mine
         };
     }
 
-    @Override
     public net.minecraft.world.item.enchantment.Enchantment getHandle() { return bukkitToMinecraft(this); }
 
     public static net.minecraft.world.item.enchantment.Enchantment bukkitToMinecraft(Enchantment bukkit) {

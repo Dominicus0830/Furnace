@@ -34,9 +34,9 @@ class WorldExplosionTest {
         }
     }
 
-    /** 플레이어는 폭발 중심에서 밀려난다(폭발 패킷의 밀림 벡터). 1.20.1 에는 폭발 밀림 저항 속성이 없다(1.21 부터). */
+    /** Paper Explosion.explode: 플레이어 밀림도 폭발 보호 단계마다 15% 씩 줄인다(ProtectionEnchantment.getExplosionKnockbackAfterDampener) — 폭발 패킷의 밀림 벡터로 본다. */
     @Test
-    void playerIsPushedAwayFromTheExplosion() throws Exception {
+    void playerKnockbackIsDampenedByBlastProtection() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().start()) {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
             var tp = server.join("Dana");
@@ -49,6 +49,15 @@ class WorldExplosionTest {
             assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
             var first = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
             assertTrue(first.knockbackX() < 0f, "pushed away from the center: " + first);
+
+            assertTrue(server.execute("item replace entity Dana armor.chest with minecraft:diamond_chestplate{Enchantments:[{id:\"minecraft:blast_protection\",lvl:7s}]}").success());
+            server.tick(2);
+            tp.clearReceived();
+            assertTrue(server.onRegion(pos, () -> w.createExplosion(at, 2f, false, false)));
+            var resisted = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, p -> true);
+            assertEquals(0f, resisted.knockbackX(), 0f);
+            assertEquals(0f, resisted.knockbackY(), 0f);
+            assertEquals(0f, resisted.knockbackZ(), 0f);
         }
     }
 }

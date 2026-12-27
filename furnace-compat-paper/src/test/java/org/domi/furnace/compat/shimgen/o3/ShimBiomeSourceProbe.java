@@ -107,8 +107,8 @@ public final class ShimBiomeSourceProbe {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registries(List<String> out) throws Exception {
         var access = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle().registryAccess();
-        int[] sizes = {60, 35, 7, 2, 6, 9, 7, 3};
-        String[] names = {"noise", "density_function", "noise_settings", "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset", "enchantment_provider", "dimension"};
+        int[] sizes = {60, 35, 7, 2, 6, 9, 3};
+        String[] names = {"noise", "density_function", "noise_settings", "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset", "dimension"};
         for (int i = 0; i < names.length; i++) {
             Registry<Object> r = (Registry) access.registryOrThrow((ResourceKey) ResourceKey.createRegistryKey(new ResourceLocation(i < 6 ? "worldgen/" + names[i] : names[i])));
             check(out, names[i] + " size", sizes[i], r.keySet().size());

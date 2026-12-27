@@ -42,6 +42,9 @@ public class SimpleCommandMap implements CommandMap {
 
     public SimpleCommandMap(Server server) { this.server = server; }
 
+    /** Paper: help 명령을 bukkit 이름표에 다시 올린다. */
+    public void setFallbackCommands() { register("bukkit", new org.bukkit.command.defaults.HelpCommand()); }
+
     @Override
     public void registerAll(String fallbackPrefix, List<Command> commands) {
         if (commands != null) for (Command c : commands) register(fallbackPrefix, c);

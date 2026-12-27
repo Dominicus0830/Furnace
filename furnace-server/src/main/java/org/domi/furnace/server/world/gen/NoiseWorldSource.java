@@ -1148,6 +1148,36 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         else applyCarvers(g.col(), cx, cz, new NoiseChunk(cx, cz, router, settings, reg), null, g.biomeIds());
     }
 
+    /**
+     * 어느 월드에도 속하지 않는 바닐라 청크 하나(Paper createVanillaChunkData 의 단계: 구조물 시작·바이옴·노이즈·표면·카버·장식을 가운데
+     * 청크에만 돌리고 이웃은 평원 바이옴의 빈 청크). 플러그인 훅이 없는 {@link #freshCopy} 사본에서 부른다.
+     */
+    public ChunkColumn generateDetached(int cx, int cz) {
+        var starts = applyStructureStarts(cx, cz);
+        Generated g;
+        if (flatLayers != null) {
+            g = generateFlat(cx, cz);
+        } else {
+            var adapting = starts.stream().filter(s -> !"none".equals(s.terrainAdaptation())).toList();
+            g = generateWithBiomes(cx, cz, adapting.isEmpty() ? null : org.domi.furnace.server.world.gen.structure.Beardifier.forChunk(adapting, cx, cz));
+        }
+        ChunkColumn col = g.col();
+        NoiseChunk nc = g.noiseChunk() != null ? g.noiseChunk() : new NoiseChunk(cx, cz, router, settings, reg);
+        if (flatLayers == null) applyCarvers(col, cx, cz, nc);
+        if (featurePlacer != null) {
+            int[] biomeIds = g.biomeIds();
+            Set<String> biomes = new HashSet<>();
+            biomes.add("minecraft:plains");
+            for (int id : biomeIds) if (id >= 0 && id < registryBiomeNames.length) biomes.add(registryBiomeNames[id]);
+            FeatureWorldView view = new FeatureWorldView(col, cx, cz, biomeIds, seed);
+            view.skyLight(dimension == Dimension.OVERWORLD);
+            featurePlacer.decorate(view, biomes, cx, cz, starts, null);
+            col.compactSections();
+            col.clearDirty();
+        }
+        return col;
+    }
+
     /** 디버그: quart 좌표(월드 quart x, 월드 quart y=블록y/4, 월드 quart z)의 기후 타깃 6개(온도·습도·대륙성·침식·깊이·기이함). */
     public long[] climateTarget(int quartX, int quartY, int quartZ) {
         org.domi.furnace.server.world.gen.df.DensityFunction.SinglePointContext ctx =

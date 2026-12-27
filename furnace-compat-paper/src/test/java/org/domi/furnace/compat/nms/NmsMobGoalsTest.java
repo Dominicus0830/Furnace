@@ -50,6 +50,7 @@ class NmsMobGoalsTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Goals");
         server.tick(3);
+        server.awaitPlayersTicking();   // 느린 기계에서는 아직 월드에 안 붙었을 수 있다
         var loc = tp.player().location();
         at = new BlockPos((int) Math.floor(loc.x()) + 3, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 3);
         level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();

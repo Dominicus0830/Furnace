@@ -15,6 +15,7 @@ K io/papermc/paper/entity/PaperShearable 601 java/lang/Object io/papermc/paper/e
 K io/papermc/paper/threadedregions/scheduler/FallbackRegionScheduler 31 java/lang/Object io/papermc/paper/threadedregions/scheduler/RegionScheduler paper-impl
 K io/papermc/paper/threadedregions/scheduler/FoliaAsyncScheduler 31 java/lang/Object io/papermc/paper/threadedregions/scheduler/AsyncScheduler paper-impl
 K io/papermc/paper/threadedregions/scheduler/FoliaGlobalRegionScheduler 21 java/lang/Object io/papermc/paper/threadedregions/scheduler/GlobalRegionScheduler paper-impl
+K io/papermc/paper/world/structure/PaperConfiguredStructure$LegacyRegistry 19 org/bukkit/craftbukkit/CraftRegistry - paper-impl
 K org/bukkit/craftbukkit/CraftArt 21 java/lang/Object - static
 K org/bukkit/craftbukkit/CraftChunk 21 java/lang/Object org/bukkit/Chunk impl
 K org/bukkit/craftbukkit/CraftChunkSnapshot 21 java/lang/Object org/bukkit/ChunkSnapshot impl

@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit.generator;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
@@ -75,5 +76,24 @@ public final class CraftChunkData implements ChunkGenerator.ChunkData {
     public BlockData getBlockData(int x, int y, int z) {
         if (outside(x, y, z)) return CompatBlockData.of(org.domi.furnace.api.world.BlockData.AIR);
         return CompatBlockData.of(handle().block(x, y, z));
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public org.bukkit.material.MaterialData getTypeAndData(int x, int y, int z) {
+        Material type = getType(x, y, z);
+        return org.domi.furnace.compat.paper.LegacyMaterials.toLegacyData(type);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlock(int x, int y, int z, org.bukkit.material.MaterialData material) {
+        setBlock(x, y, z, Bukkit.getUnsafe().fromLegacy(material));
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setRegion(int xMin, int yMin, int zMin, int xMax, int yMax, int zMax, org.bukkit.material.MaterialData material) {
+        setRegion(xMin, yMin, zMin, xMax, yMax, zMax, Bukkit.getUnsafe().fromLegacy(material));
     }
 }

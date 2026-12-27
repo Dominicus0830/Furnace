@@ -1734,6 +1734,7 @@ public final class Region {
     public void adopt(Player p) {
         world.assertOwns(this);
         players.put(p.entityId(), p);
+        p.retrackEntities();
         observedPlayers = players.size();
         world.playerAdopted(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함
         p.takeLeftBehind().forEach(p::send);   // 부활 패킷 없이 같은 레벨로 돌아왔다(엔드 관문·되돌림) — 클라이언트에 남은 떠난 자리의 엔티티
@@ -2043,7 +2044,7 @@ public final class Region {
             double tickX = p.x(), tickZ = p.z();   // 바닐라 xOld·zOld(틱 머리 setOldPosAndRot)
             p.resetInPowderSnowTick();   // baseTick: isInPowderSnow = false — 아래 서버 move 의 checkInsideBlocks 가 다시 켠다
             boolean moved = processMoves(p);
-            if ((moved || p.vehicle() != null) && level != null) level.playerMoved(p);
+            if (level != null && (p.takeRetrack() | moved || p.vehicle() != null)) level.playerMoved(p);
             if (moved) {   // 클라이언트 move 순회(handleMovePlayer 의 player.move) — 실제 자리. 서버 travel 의 move 순회는 아래 motion.tick 뒤
                 checkInsideBlocksPlayer(p, p.x(), p.y(), p.z(), p.onGround(), p.serverMovement()[1], p.x() - tickX, p.z() - tickZ, null, false);
                 org.domi.furnace.server.entity.PlayerFire.afterMove(p, level, p.wasTouchingWater, p.x(), p.y(), p.z());   // Entity.move 의 끝: 불·용암이 없으면 면역 틱, 비·물에서 꺼짐
@@ -3563,7 +3564,7 @@ public final class Region {
         p.waterStateKnown = s.chunkLoaded();
         p.wasTouchingWater = s.inWater();
         p.onClimbable = s.climbable() != null;
-        if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조·습격 징조(효과 틱 직전)
+        if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조(효과 틱 직전)
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
@@ -3725,6 +3726,11 @@ public final class Region {
 
     /** Entity.handleNetherPortal(플레이어): 지옥문 → 재사용 대기 1 줄이기 → 엔드 차원문(Paper tickEndPortal). 떠났으면 참(이 region 에서 빠졌다). */
     private boolean handlePlayerPortal(Player p) {
+        var asked = p.takePluginPortal();
+        if (asked != null && !p.changingDimension && !p.vitals().isDeadOrDying()) {
+            sendAcross(p, asked.plan(), asked.cause());
+            return true;
+        }
         if (handleNetherPortal(p)) return true;
         if (p.portalCooldown > 0 && !p.changingDimension) p.portalCooldown--;   // ServerPlayer.processPortalCooldown
         return tickEndPortal(p);

@@ -141,6 +141,10 @@ class ChunkMap {
         level.getWorld().setViewDistance(d);
     }
 
+    public void setTickViewDistance(int distance) { level.setTickViewDistance(distance); }
+
+    public void setSendViewDistance(int distance) { level.setSendViewDistance(distance); }
+
     // ------------------------------------------------------------------ 플레이어 자리(서버가 스스로 따라간다)
 
     /**
@@ -196,6 +200,9 @@ class ChunkMap {
     /** 바닐라 randomState: 이 월드 생성기의 난수 상태. */
     protected net.minecraft.world.level.levelgen.RandomState randomState() { return level.getChunkSource().randomState(); }
 
+    /** Furnace: {@code playerMobDistanceMap} 자리에 마지막으로 만들어 준 표({@link org.domi.furnace.compat.nms.NmsPlayerAreaMaps}). */
+    public volatile java.lang.ref.WeakReference<org.domi.furnace.compat.nms.NmsPlayerAreaMaps.Built> furnaceMobDistance = new java.lang.ref.WeakReference<>(null);
+
     /**
      * Paper: 몹 하나를 틱 거리 안에 둔 플레이어마다 그 종류의 몹 수를 하나 올린다. Paper 는 거리 표(playerMobDistanceMap — 틱 거리의 정사각형)로 찾고
      * 여기서는 같은 정사각형을 그 자리에서 견준다.
@@ -238,6 +245,13 @@ class ChunkMap {
     public java.util.concurrent.CompletableFuture<java.util.Optional<net.minecraft.nbt.CompoundTag>> read(ChunkPos pos) {
         return org.domi.furnace.compat.nms.NmsStorage.read(level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK, pos.x, pos.z, "ChunkMap#read")
                 .thenApply(java.util.Optional::ofNullable);
+    }
+
+    /** Paper: 저장된 그 청크의 NBT(없으면 null)를 부른 스레드에서 기다려 읽는다. 아무 스레드. */
+    public net.minecraft.nbt.CompoundTag readSync(ChunkPos pos) throws java.io.IOException {
+        return io.papermc.paper.chunk.system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
     }
 
     /** Paper: 저장된 그 청크의 NBT 를 바꾼다(null 이면 지운다) — 서버의 IO 차례에 넣고 기다리지 않는다. 아무 스레드. */

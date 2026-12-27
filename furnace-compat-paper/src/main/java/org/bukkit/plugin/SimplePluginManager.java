@@ -403,11 +403,36 @@ public final class SimplePluginManager implements PluginManager {
 
     // ------------------------------------------------------------------ 권한
 
+    /** 플러그인이 넘겨 놓은 권한 관리자(없으면 null). */
+    private volatile io.papermc.paper.plugin.PermissionManager override;
+
+    /** Paper 의 새 플러그인 관리자 자리. 여기서는 자기 자신이다. */
+    public PluginManager paperPluginManager = this;
+
     @Override
-    public Permission getPermission(String name) { return permissions.get(name.toLowerCase(Locale.ROOT)); }
+    public void overridePermissionManager(Plugin plugin, io.papermc.paper.plugin.PermissionManager permissionManager) {
+        override = permissionManager;
+    }
+
+    @Override
+    public void registerInterface(Class<? extends PluginLoader> loader) {
+        throw new UnsupportedFeature("PluginManager#registerInterface", "Furnace loads plugin jars itself and takes no other plugin loader");
+    }
+
+    public void addPermission(Permission perm, boolean dirty) { addPermission(perm); }
+
+    public void dirtyPermissibles() {
+        for (org.bukkit.entity.Player p : server.getOnlinePlayers()) p.recalculatePermissions();
+    }
+
+    public Plugin[] loadPlugins(File directory, List<File> extraPluginJars) { return loadPlugins(directory); }
+
+    @Override
+    public Permission getPermission(String name) { if (override != null) return override.getPermission(name); return permissions.get(name.toLowerCase(Locale.ROOT)); }
 
     @Override
     public void addPermission(Permission perm) {
+        if (override != null) { override.addPermission(perm); return; }
         String name = perm.getName().toLowerCase(Locale.ROOT);
         synchronized (this) {
             if (permissions.containsKey(name)) throw new IllegalArgumentException("The permission " + name + " is already defined!");
@@ -422,13 +447,13 @@ public final class SimplePluginManager implements PluginManager {
     }
 
     @Override
-    public Set<Permission> getDefaultPermissions(boolean op) { return Collections.unmodifiableSet(new LinkedHashSet<>(defaultPerms.get(op))); }
+    public Set<Permission> getDefaultPermissions(boolean op) { if (override != null) return override.getDefaultPermissions(op); return Collections.unmodifiableSet(new LinkedHashSet<>(defaultPerms.get(op))); }
 
     @Override
     public void removePermission(Permission perm) { removePermission(perm.getName()); }
 
     @Override
-    public void removePermission(String name) { permissions.remove(name.toLowerCase(Locale.ROOT)); }
+    public void removePermission(String name) { if (override != null) { override.removePermission(name); return; } permissions.remove(name.toLowerCase(Locale.ROOT)); }
 
     /**
      * Bukkit 에서는 기본값 묶음을 다시 계산한다. 여기서는 그 객체가 이 노드를 보이는 객체일 때 고친 기본값·자식·설명을 Furnace 등록소에 옮긴다

@@ -4,7 +4,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest;
 
 /** Paper CraftChest: 상자·덫 상자. 큰 상자의 getInventory 는 두 칸을 합친 DoubleChestInventory(CraftInventoryDoubleChest). */
-public class CraftChest extends CraftLootable implements org.bukkit.block.Chest {
+public class CraftChest extends CraftLootable implements org.bukkit.block.Chest, com.destroystokyo.paper.loottable.PaperLootableBlockInventory {
 
     public CraftChest(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);

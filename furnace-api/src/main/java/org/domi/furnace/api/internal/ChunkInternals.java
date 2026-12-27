@@ -314,6 +314,30 @@ public interface ChunkInternals {
      */
     boolean blockTickNow(World world, int x, int y, int z, int stateId, java.util.random.RandomGenerator random);
 
+    /**
+     * 그 칸의 발사기·공급기를 지금 한 번 작동한다(바닐라 {@code dispenseFrom}). 그 칸의 주인 region 스레드에서만. 로드돼 있지 않거나 그 블록이 아니면 false.
+     */
+    default boolean dispenseNow(World world, int x, int y, int z) { throw new UnsupportedOperationException("dispenseNow"); }
+
+    /**
+     * 바닐라 {@code SculkShriekerBlockEntity#tryShriek}: player 가 원인인 비명(player 가 null 이면 바닐라처럼 아무 일도 없다). 주인 스레드에서만.
+     * 로드돼 있지 않거나 비명체가 아니면 false.
+     */
+    default boolean tryShriekNow(World world, int x, int y, int z, org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("tryShriekNow"); }
+
+    /**
+     * 그 칸의 스컬크 촉매를 피어나게 하고(바닐라 {@code bloom}) 칸 (cx, cy, cz) 에 charge 만큼 번짐 덩어리를 넣는다(SculkBloomEvent). 주인 스레드에서만.
+     * 로드돼 있지 않거나 촉매가 아니면 false.
+     */
+    default boolean bloomNow(World world, int x, int y, int z, int cx, int cy, int cz, int charge) { throw new UnsupportedOperationException("bloomNow"); }
+
+    /**
+     * 월드를 건드리지 않고 그 월드의 바닐라 생성기로 청크 하나를 새로 만든다(Paper {@code createVanillaChunkData}). 저장된 청크와 상관없고 아무 스레드.
+     *
+     * @return 최저 높이부터 YZX 순(길이 높이 × 256), 공기는 null
+     */
+    default org.domi.furnace.api.world.BlockData[] vanillaChunkBlocks(World world, int chunkX, int chunkZ) { throw new UnsupportedOperationException("vanillaChunkBlocks"); }
+
     /** 바닐라 {@code ItemStack.OPTIONAL_STREAM_CODEC} 의 바이트(빈 스택은 VarInt 0 하나). 아무 스레드. 알 수 없는 아이템·컴포넌트면 IllegalArgumentException. */
     byte[] itemStackWireBytes(org.domi.furnace.api.item.ItemStack stack);
 
@@ -1552,6 +1576,13 @@ public interface ChunkInternals {
          */
         record ChangeDimension(String dimension, double x, double y, double z, float yRot, double vx, double vy, double vz, Runnable arrived) implements EntityEdit {}
 
+        /**
+         * 이벤트까지 끝난 지옥문 이동(플레이어 포함): 그 월드의 (x, y, z) 둘레에서 지옥문을 찾거나(canCreate 면 만들어) 그리로 떠난다. 목적지 청크는 비동기로 올라오므로
+         * 떠나는 것은 다음 틱 뒤이고, 지옥문이 없으면 그 자리에 남는다. entry 는 들어온 지옥문 칸. cause 는 텔레포트 원인 이름(플레이어만). 돌려줌: 떠나기 시작했는가({@code Boolean}).
+         */
+        record NetherTravel(String dimension, double x, double y, double z, int searchRadius, boolean canCreate, int creationRadius,
+                            int entryX, int entryY, int entryZ, String cause) implements EntityEdit {}
+
         /** 바닐라 {@code setYHeadRot}(살아 있는 엔티티만 값이 있다). 돌려줌: null. */
         record SetYHeadRot(float yHeadRot) implements EntityEdit {}
 
@@ -1723,7 +1754,7 @@ public interface ChunkInternals {
 
         /**
          * 명령 블록·명령 블록 수레의 {@code BaseCommandBlock}(NMS {@code getCommandBlock()} 의 묶인 보기) 필드 하나. key 는 바닐라 필드 이름 — {@code command}(String)·
-         * {@code customName}(Text, 없으면 null)·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
+         * {@code name}(Text, 기본 "@")·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
          * {@code updateLastExecution}(Boolean)·{@code lastExecution}(Long), 수레만 {@code sync}(쓰기, 칸 데이터를 지금 값으로 맞춤 — 바닐라 {@code MinecartCommandBase.onUpdated}). write 가 거짓이면 읽어 돌려주고, 참이면 value 를 바닐라 필드 대입처럼 그대로 넣는다
          * (명령을 바꿔도 성공 횟수는 그대로 — 바닐라 {@code setCommand} 가 아니라 필드 대입이다, null). 명령 블록이 아니거나 모르는 key 면 IllegalArgumentException.
          */
@@ -3021,6 +3052,9 @@ public interface ChunkInternals {
 
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
+
+    /** 바닐라 RecordItem 의 {비교기 출력, 길이(틱)}. 음반 아이템이 아니면 null. */
+    default int[] recordItem(String item) { throw new UnsupportedOperationException("recordItem"); }
 
     /** Paper PaperPotionBrewer#resetPotionMixes: 플러그인 양조 레시피를 모두 지운다. */
     default void resetPotionMixes() { throw new UnsupportedOperationException("resetPotionMixes"); }

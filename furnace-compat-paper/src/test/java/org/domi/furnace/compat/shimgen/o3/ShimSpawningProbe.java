@@ -137,13 +137,21 @@ public final class ShimSpawningProbe {
         }
         LevelChunk mine = level.getChunk(here.x, here.z);
         check("player's chunk ticks entities", true, ShimBlockComponentsProbe.call(entities, "contains", mine));
-        check("finished after generation", true, LevelChunk.class.getField("isPostProcessingDone").get(mine));
+        check("finished after generation", true, org.domi.furnace.compat.nms.gen.FieldRedirects.get$LevelChunk$isPostProcessingDone(mine));
     }
 
     private static void nearbyPlayers(ServerLevel level, ChunkPos here) throws Exception {
         var map = level.getChunkSource().chunkMap;
         check("close enough to spawn", true, map.anyPlayerCloseEnoughForSpawning(here));
         check("too far to spawn", false, map.anyPlayerCloseEnoughForSpawning(new ChunkPos(here.x + 9, here.z)));
+        Class<?> conditions = net.minecraft.world.entity.ai.targeting.TargetingConditions.class;
+        net.minecraft.world.entity.ai.targeting.TargetingConditions anyone = call(null, conditions, "forNonCombat", new Class<?>[0]);
+        call(anyone, conditions, "range", new Class<?>[] {double.class}, 64.0);
+        call(anyone, conditions, "ignoreLineOfSight", new Class<?>[0]);
+        var one = level.players().get(0);
+        check("nearest player for a goal", one, level.getNearestPlayer(anyone, null, one.getX() + 3, one.getY(), one.getZ()));
+        check("no player in range for a goal", null, level.getNearestPlayer(anyone, null, one.getX() + 2000, one.getY(), one.getZ()));
+        check("players in a box for a goal", List.of(one), level.getNearbyPlayers(anyone, null, new net.minecraft.world.phys.AABB(one.getX() - 4, one.getY() - 4, one.getZ() - 4, one.getX() + 4, one.getY() + 4, one.getZ() + 4)));
         check("close enough in reduced range", true, call(map, map.getClass(), "anyPlayerCloseEnoughForSpawning", new Class<?>[] {ChunkPos.class, boolean.class}, here, true));
     }
 
@@ -167,6 +175,12 @@ public final class ShimSpawningProbe {
             check("monster limit", level.getWorld().getSpawnLimit(SpawnCategory.MONSTER) * state.getSpawnableChunkCount() / 289,
                     call(null, NaturalSpawner.class, "globalLimitForCategory", new Class<?>[] {ServerLevel.class, MobCategory.class, int.class}, level, MobCategory.MONSTER, state.getSpawnableChunkCount()));
             check("no limit for misc", -1, level.getWorld().getSpawnLimitUnsafe(SpawnCategory.MISC));
+            var near = org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobDistance(level.getChunkSource().chunkMap);
+            check("player area map is kept while nobody moves", true, near == org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobDistance(level.getChunkSource().chunkMap));
+            int far = player.getBukkitEntity().getSimulationDistance() + 1;
+            Object in = call(near, near.getClass().getSuperclass(), "getObjectsInRange", new Class<?>[] {int.class, int.class}, here.x + far - 1, here.z);
+            check("player is in range", true, call(in, in.getClass(), "contains", new Class<?>[] {Object.class}, player));
+            check("nobody beyond the range", null, call(near, near.getClass().getSuperclass(), "getObjectsInRange", new Class<?>[] {int.class, int.class}, here.x + far, here.z));
             // 플러그인이 스스로 한 번 돌려도 Paper 코드가 끝까지 간다(무엇이 나올지는 난수라 세지 않는다)
             call(null, NaturalSpawner.class, "spawnForChunk", new Class<?>[] {ServerLevel.class, LevelChunk.class, NaturalSpawner.SpawnState.class, boolean.class, boolean.class, boolean.class},
                     level, level.getChunk(here.x, here.z), state, true, true, true);

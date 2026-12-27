@@ -2,7 +2,7 @@ package net.minecraft.util;
 
 /**
  * 수학 도우미(Mojang 이름 shim, 2026-11-17 NMS shim 점검, 등급 A). 순수 함수라 서버 상태에 닿지 않는다.
- * 식은 바닐라 1.21.1 서버 jar 를 {@code javap -c} 로 읽어 맞췄다(난독화 {@code ayo}) — 특히 {@code floor}·{@code ceil} 의 음수 처리,
+ * 식은 바닐라 서버 jar 를 {@code javap -c} 로 읽어 맞췄다 — 특히 {@code floor}·{@code ceil} 의 음수 처리,
  * 정수 {@code clamp} 의 {@code Math.min(Math.max(..))} 순서, {@code sin}/{@code cos} 의 65536 칸 표({@code (float)Math.sin(i·2π/65536)})와 10430.378 배율.
  *
  * <p>2026-11-24(영역 9): 난수 도우미·길이·보간·{@code atan2}·{@code fastInvSqrt} 계열·색·해시 등 순수 계산을 바닐라 {@code javap -c} 로 읽어 더했다.

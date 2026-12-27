@@ -26,6 +26,16 @@ class ServerLevel {
     public io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
 
     /**
+     * Paper: 네모 안의 청크를 그 단계까지 모두 불러온 뒤 onLoad 를 한 번 부른다(못 만든 청크는 목록에서 빠진다). 그때까지 청크마다 티켓으로 붙잡고, 끝나면 1틱 티켓을 남긴다.
+     * Paper 는 청크마다 주 스레드에서 세지만 Furnace 는 청크의 주인 스레드마다 끝나므로 목록을 잠가 모은다. onLoad 는 마지막 청크가 끝난 스레드에서 부른다.
+     */
+    public final void loadChunksAsync(int minChunkX, int maxChunkX, int minChunkZ, int maxChunkZ, net.minecraft.world.level.chunk.ChunkStatus chunkStatus,
+                                      ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority,
+                                      java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+        org.domi.furnace.compat.nms.NmsChunkLoads.loadAll(this, minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad);
+    }
+
+    /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
      * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
      */
@@ -205,11 +215,10 @@ class ServerLevel {
      * 저장 폴더 배치({@code LevelStorageSource#getStorageFolder})가 이 키로 갈린다.
      */
     public net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
-        return switch (getWorld().furnaceHandle().environment()) {
-            case NETHER -> net.minecraft.world.level.dimension.LevelStem.NETHER;
-            case THE_END -> net.minecraft.world.level.dimension.LevelStem.END;
-            default -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
-        };
+        // switch 를 쓰면 컴파일러가 만드는 ServerLevel$1 이 Paper 의 같은 이름 클래스(지역 파일 자료 관리)와 겹친다
+        var environment = getWorld().furnaceHandle().environment();
+        if (environment == org.domi.furnace.api.world.WorldEnvironment.NETHER) return net.minecraft.world.level.dimension.LevelStem.NETHER;
+        return environment == org.domi.furnace.api.world.WorldEnvironment.THE_END ? net.minecraft.world.level.dimension.LevelStem.END : net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
     }
 
     private volatile org.domi.furnace.compat.nms.NmsSleepStatus furnaceSleepStatus;
@@ -536,6 +545,51 @@ class ServerLevel {
         for (ServerPlayer p : players()) if (p.getUUID().equals(uuid)) return p;
         return null;
     }
+
+    // ------------------------------------------------------------------ 몹 AI 가 묻는 가까운 플레이어(1.20.1 Paper: 그 구역 둘레 40청크 안의 플레이어만 본다)
+
+    private List<ServerPlayer> furnacePlayersAround(double x, double z) {
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.around(this, net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4);
+    }
+
+    public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+            double centerX, double centerY, double centerZ) {
+        double best = Double.MAX_VALUE;
+        ServerPlayer closest = null;
+        for (ServerPlayer p : furnacePlayersAround(centerX, centerZ)) {
+            double d = furnaceDistanceSqr(p, centerX, centerY, centerZ);
+            if (d < best && condition.test(source, p)) {
+                closest = p;
+                best = d;
+            }
+        }
+        return closest;
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source) {
+        return getNearestPlayer(condition, source, source.getX(), source.getY(), source.getZ());
+    }
+
+    public net.minecraft.world.entity.player.Player getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, double x, double y, double z) {
+        return getNearestPlayer(condition, null, x, y, z);
+    }
+
+    public List<net.minecraft.world.entity.player.Player> getNearbyPlayers(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+            net.minecraft.world.phys.AABB box) {
+        List<net.minecraft.world.entity.player.Player> out = new ArrayList<>();
+        for (ServerPlayer p : furnacePlayersAround((box.maxX + box.minX) * 0.5, (box.maxZ + box.minZ) * 0.5)) {
+            double x = p.getX(), y = p.getY(), z = p.getZ();
+            if (x >= box.minX && x < box.maxX && y >= box.minY && y < box.maxY && z >= box.minZ && z < box.maxZ && condition.test(source, p)) out.add(p);
+        }
+        return out;
+    }
+
+    /** Paper: 이 월드의 틱 거리·불러오는 거리(시야 + 1)·보내는 거리. {@code World} 의 같은 메서드와 같다(범위 밖이면 예외, -1 은 서버 값 그대로). */
+    public void setTickViewDistance(int distance) { getWorld().setSimulationDistance(distance); }
+
+    public void setLoadViewDistance(int distance) { if (distance != -1) getWorld().setViewDistance(distance - 1); }
+
+    public void setSendViewDistance(int distance) { if (distance != -1) getWorld().setSendViewDistance(distance); }
 
     /**
      * 바닐라·Paper ServerLevel#explode: 레벨 몸통과 같은 폭발에 더해 64칸 안 플레이어에게 폭발 패킷을 보내고, 블록을 건드리지 않는 폭발이면 끝난 뒤 목록을 비운다

@@ -530,4 +530,15 @@ public final class Bukkit {
     public static ChunkGenerator.ChunkData createVanillaChunkData(@NotNull World world, int x, int z) {
         return server.createVanillaChunkData(world, x, z);
     }
+
+    @Deprecated
+    public static void broadcast(net.md_5.bungee.api.chat.BaseComponent component) { s().broadcast(component); }
+
+    @Deprecated
+    public static void broadcast(net.md_5.bungee.api.chat.BaseComponent... components) { s().broadcast(components); }
+
+    /** Paper: "This server is running 이름 version 판 (Implementing API version API판)". */
+    public static String getVersionMessage() {
+        return "This server is running " + getName() + " version " + getVersion() + " (Implementing API version " + getBukkitVersion() + ")";
+    }
 }

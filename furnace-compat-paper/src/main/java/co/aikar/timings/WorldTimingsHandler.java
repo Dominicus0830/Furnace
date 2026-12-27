@@ -9,6 +9,15 @@ import net.minecraft.world.level.Level;
  */
 public class WorldTimingsHandler {
 
+    public final Timing poiUnload = NullTimingHandler.NULL;
+    public final Timing chunkUnload = NullTimingHandler.NULL;
+    public final Timing poiSaveDataSerialization = NullTimingHandler.NULL;
+    public final Timing chunkSave = NullTimingHandler.NULL;
+    public final Timing chunkSaveDataSerialization = NullTimingHandler.NULL;
+    public final Timing chunkSaveIOWait = NullTimingHandler.NULL;
+    public final Timing chunkUnloadPrepareSave = NullTimingHandler.NULL;
+    public final Timing chunkUnloadPOISerialization = NullTimingHandler.NULL;
+    public final Timing chunkUnloadDataSave = NullTimingHandler.NULL;
     public final Timing mobSpawn = NullTimingHandler.NULL;
     public final Timing doChunkUnload = NullTimingHandler.NULL;
     public final Timing doPortalForcer = NullTimingHandler.NULL;

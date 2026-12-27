@@ -496,7 +496,7 @@ class NmsLinkerTest {
         // Paper 1.21.1 에서 final: Level#getChunkIfLoadedImmediately(T-211 3단계), Entity#getBlockX·Y·Z·Level#getChunkIfLoaded(BlockPos)(5번 묶음, jar 대조),
         // Entity#discard()·setRemoved(RemovalReason)·setPosRaw(DDD)·getX·Y·Z·isRemoved(T-232 — 잠금 파일 접근 17), Entity#setPos(Vec3)·setGlowingTag(엔티티 공통 설정 — 잠금 17,
         // setPos(DDD) 는 final 아님), Entity#getBbWidth·getBbHeight·getEyeHeight()(몸 크기 — 잠금 17), LivingEntity#addEffect(MobEffectInstance)(바닐라 jar javap 에서 final — Paper 표는 이 환경에 없어 가정, user-todo 에 적음)
-        Set<String> vanillaFinal = Set.of("UseOnContext#getHitResult", "ServerLevel#getEntityLookup", "Level#moonrise$getEntityLookup", "Level#getChunkIfLoadedImmediately",
+        Set<String> vanillaFinal = Set.of("UseOnContext#getHitResult", "ServerLevel#getEntityLookup", "ServerLevel#loadChunksAsync", "ServerLevel#getNearestPlayer", "Level#getNearestPlayer", "Level#getNearbyPlayers", "Level#moonrise$getEntityLookup", "Level#getChunkIfLoadedImmediately",
                 "Entity#getBlockX", "Entity#getBlockY", "Entity#getBlockZ", "Level#getChunkIfLoaded", "Entity#discard", "Entity#setRemoved", "Entity#setPosRaw",
                 "Entity#getX", "Entity#getY", "Entity#getZ", "Entity#isRemoved", "Entity#setPos", "Entity#setGlowingTag", "Entity#getBbWidth", "Entity#getBbHeight", "Entity#getEyeHeight", "LivingEntity#addEffect");
         for (Class<?> c : List.of(net.minecraft.world.item.context.UseOnContext.class, net.minecraft.world.item.context.BlockPlaceContext.class,
@@ -520,43 +520,43 @@ class NmsLinkerTest {
     @Test
     void otherVersionModulesAreLeftOutOfTheReport() {
         // 실제 표본 jar 의 버전 모듈 이름(IF·commandapi·signgui)과 접미사 이름
-        for (String n : List.of("com/x/nms/v1_20_1/Inv", "dev/jorel/commandapi/nms/NMS_1_20_R3", "de/rapha149/signgui/version/Wrapper1_8_R3",
-                "com/x/nms/v1_21_2_3/Inv", "com/x/nms/v1_21_0/Inv", "com/x/nms/v1_21_11/Inv", "org/bukkit/craftbukkit/v1_20_R3/CraftServer",
+        for (String n : List.of("com/x/nms/v1_21_1/Inv", "dev/jorel/commandapi/nms/NMS_1_20_R3", "de/rapha149/signgui/version/Wrapper1_8_R3",
+                "com/x/nms/v1_20_2_3/Inv", "com/x/nms/v1_20_0/Inv", "com/x/nms/v1_20_11/Inv", "com/x/nms/v1_21/Inv", "org/bukkit/craftbukkit/v1_20_R3/CraftServer",
                 "net/minecraft/server/v1_16_R3/World",
                 // 연도식 새 버전(FAWE 2.16 의 v26_1·v26_3 어댑터 모듈)
                 "com/sk89q/worldedit/bukkit/adapter/impl/fawe/v26_1/PaperweightLevelProxy", "com/x/nms/v26_2_1/Inv")) {
             assertTrue(NmsCompatReport.otherVersion(n), n);
         }
-        for (String n : List.of("com/x/nms/v1_21_1/Inv", "dev/jorel/commandapi/nms/NMS_1_21_R1", "com/x/nms/v1_21_0_1/Inv", "com/x/nms/v1_21/Inv",
-                "net/minecraft/server/level/ServerLevel", "com/x/Base64_1", "com/x/nms/v1_21_R1/Inv",
+        for (String n : List.of("com/x/nms/v1_20_1/Inv", "dev/jorel/commandapi/nms/NMS_1_20_R1", "com/x/nms/v1_20_0_1/Inv", "com/x/nms/v1_20/Inv",
+                "net/minecraft/server/level/ServerLevel", "com/x/Base64_1", "com/x/nms/v1_20_R1/Inv",
                 "com/x/Rev26_1/Inv", "com/x/nms/v2_6/Inv")) {
             assertFalse(NmsCompatReport.otherVersion(n), n);
         }
     }
 
-    /** T-247: 여러 판을 담은 jar 에서 이 서버가 고르지 않을 어댑터(Spigot 이름 짝·다른 프로토콜)는 세지 않는다. */
+    /** T-247: 여러 판을 담은 jar 에서 이 서버가 고르지 않을 어댑터(Mojang 이름 짝·다른 프로토콜)는 세지 않는다. */
     @Test
     void unusedAdaptersAreReadFromTheJarLayout() {
         Set<String> own = Set.of(
                 // Orebfuscator 꼴: 같은 판의 Spigot 이름 어댑터와 _mojang 어댑터
                 "net/imprex/ore/nms/v1_20_R1/NmsManager", "net/imprex/ore/nms/v1_20_R1_mojang/NmsManager", "net/imprex/ore/nms/v1_20_R2/NmsManager",
-                // Geyser 꼴: 프로토콜 번호 어댑터(763 이하 최대 = 763)와 spigot·paper 갈래
+                // Geyser 꼴: 프로토콜 번호 어댑터(paper 갈래, Mojang 이름 서버용)와 spigot 갈래
                 "org/geyser/adapters/paper/v763/Adapter", "org/geyser/adapters/paper/v765/Adapter", "org/geyser/adapters/paper/v774/Adapter",
                 "org/geyser/adapters/spigot/v1_20_R1/Adapter", "org/geyser/adapters/spigot/SpigotAdapters", "org/geyser/adapters/AdapterLoader",
                 // 짝이 없는 것은 그대로
                 "com/x/nms/v1_20_R1/Inv", "com/y/api/v100/Thing", "com/z/spigot/Util");
-        assertEquals(Set.of("net/imprex/ore/nms/v1_20_R1/", "org/geyser/adapters/paper/v765/", "org/geyser/adapters/paper/v774/",
-                "org/geyser/adapters/spigot/v1_20_R1/"), NmsCompatReport.unusedAdapters(own));
+        assertEquals(Set.of("net/imprex/ore/nms/v1_20_R1_mojang/", "org/geyser/adapters/paper/v763/", "org/geyser/adapters/paper/v765/",
+                "org/geyser/adapters/paper/v774/"), NmsCompatReport.unusedAdapters(own));
         Set<String> unused = NmsCompatReport.unusedAdapters(own);
-        assertTrue(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/v1_20_R1/Adapter"));
-        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "net/imprex/ore/nms/v1_20_R1_mojang/NmsManager"));
-        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/paper/v763/Adapter"));
+        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/v1_20_R1/Adapter"));
+        assertTrue(NmsCompatReport.inUnusedAdapter(unused, "net/imprex/ore/nms/v1_20_R1_mojang/NmsManager"));
+        assertTrue(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/paper/v763/Adapter"));
         assertEquals(Set.of(), NmsCompatReport.unusedAdapters(Set.of("com/x/nms/v1_20_R1/Inv", "com/x/Main")), "관례가 안 보이면 전부 센다");
-        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/SpigotAdapters"), "spigot 바로 아래(고르는 쪽 코드)는 센다");
+        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/SpigotAdapters"), "갈래 바로 아래(고르는 쪽 코드)는 센다");
         // 플랫폼 모듈 관례: paper 모듈이 spigot 모듈을 함께 쓴다 — 판 이름 패키지가 없으면 빼지 않는다(검토 C1)
         assertEquals(Set.of(), NmsCompatReport.unusedAdapters(Set.of("com/p/platform/spigot/SpigotHooks", "com/p/platform/paper/PaperHooks")));
-        assertEquals(Set.of(), NmsCompatReport.unusedAdapters(Set.of("com/p/platform/spigot/v1_20_R1/Hooks", "com/p/platform/paper/PaperHooks")),
-                "paper 쪽에 판 이름 패키지가 없으면 판별 어댑터 묶음이 아니다");
+        assertEquals(Set.of(), NmsCompatReport.unusedAdapters(Set.of("com/p/platform/spigot/SpigotHooks", "com/p/platform/paper/v1_20_R1/Hooks")),
+                "spigot 쪽에 판 이름 패키지가 없으면 판별 어댑터 묶음이 아니다");
     }
 
     @Test
@@ -564,23 +564,23 @@ class NmsLinkerTest {
         String body = "{ public static Object f() { return new net.minecraft.world.level.chunk.LinkerTestMissing(0, 0); } }";
         Path jar = JarCompiler.jar(tmp.resolve("adapters.jar"), "name: A\nversion: '1'\nmain: ada.Main\n",
                 Map.of("ada.Main", "package ada; public class Main {}",
-                        "ada.nms.v1_21_R1.Gap", "package ada.nms.v1_21_R1; public class Gap " + body,
-                        "ada.nms.v1_21_R1_mojang.Ok", "package ada.nms.v1_21_R1_mojang; public class Ok { public static Object f() { return net.minecraft.world.item.ItemStack.EMPTY; } }",
+                        "ada.nms.v1_20_R1_mojang.Gap", "package ada.nms.v1_20_R1_mojang; public class Gap " + body,
+                        "ada.nms.v1_20_R1.Ok", "package ada.nms.v1_20_R1; public class Ok { public static Object f() { return net.minecraft.world.item.ItemStack.EMPTY; } }",
                         "net.minecraft.world.level.chunk.LinkerTestMissing", STUBS.get("net.minecraft.world.level.chunk.LinkerTestMissing"),
                         "net.minecraft.world.item.ItemStack", STUBS.get("net.minecraft.world.item.ItemStack")),
                 Set.of("net.minecraft."));
         NmsCompatReport r = NmsCompatReport.scan("A", jar, NmsSymbols.RUNTIME);
-        assertEquals(List.of(), r.missing(), "Spigot 이름 짝 어댑터의 LinkerTestMissing 는 이 서버에서 안 탄다");
+        assertEquals(List.of(), r.missing(), "Mojang 이름 짝 어댑터의 LinkerTestMissing 는 이 서버에서 안 탄다");
         assertEquals(1, r.otherVersionClasses());
-        assertTrue(r.present() >= 1, "_mojang 어댑터는 센다: " + r.present());
+        assertTrue(r.present() >= 1, "Spigot 이름 어댑터는 센다: " + r.present());
     }
 
-    /** 다른 버전 모듈 안의 호출 위치는 경고 대신 DEBUG — 같은 대상의 1.21.1 몫 경고는 남는다. */
+    /** 다른 버전 모듈 안의 호출 위치는 경고 대신 DEBUG — 같은 대상의 이 서버 몫 경고는 남는다. */
     @Test
     void otherVersionCallSitesAreRecognised() {
         assertTrue(NmsTrap.otherVersionSite("com.sk89q.worldedit.bukkit.adapter.impl.fawe.v1_21_9.PaperweightFaweAdapter#<clinit>:149"));
         assertTrue(NmsTrap.otherVersionSite("com.sk89q.worldedit.bukkit.adapter.impl.fawe.v26_1.PaperweightFaweAdapter#<clinit>:10"));
-        assertFalse(NmsTrap.otherVersionSite("com.sk89q.worldedit.bukkit.adapter.impl.fawe.v1_21_R1.PaperweightFaweAdapter#<clinit>:148"));
+        assertFalse(NmsTrap.otherVersionSite("com.sk89q.worldedit.bukkit.adapter.impl.fawe.v1_20_R1.PaperweightFaweAdapter#<clinit>:148"));
         assertFalse(NmsTrap.otherVersionSite(null));
     }
 }

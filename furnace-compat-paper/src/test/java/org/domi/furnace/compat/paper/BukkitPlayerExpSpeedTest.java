@@ -22,6 +22,7 @@ class BukkitPlayerExpSpeedTest {
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         tp = server.join("Exp");
         server.tick(3);
+        server.awaitPlayersTicking();   // region 에 붙기 전에는 쓰기가 미뤄진다
     }
 
     @AfterAll

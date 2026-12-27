@@ -125,9 +125,9 @@ class FillParityTest {
         assertTrue(recordChecks > 110, "record checks: " + recordChecks);
         assertTrue(noVanilla < 20, "classes without a vanilla counterpart: " + noVanilla);
         // 짧은 값 몸통(T-263 G0, 2026-11-27 측정 1,395·동일성 37 의 절반 안팎)
-        // 하한은 실제 수(1.20.1, 2026-12-26: 1,225)의 약 95% — 대조가 조용히 줄면 잡는다
+        // 하한은 실제 수(1.20.1, 2026-12-26: 1,225·동일성 28)의 약 95% — 대조가 조용히 줄면 잡는다
         assertTrue(valueBodies >= 1160, "value bodies compared: " + valueBodies);
-        assertTrue(valueIdentity >= 35, "value bodies compared by identity (argument or this): " + valueIdentity);
+        assertTrue(valueIdentity >= 27, "value bodies compared by identity (argument or this): " + valueIdentity);
         assertEquals(List.of(), failures.stream().limit(30).toList(), "filled members must match the vanilla values");
     }
 

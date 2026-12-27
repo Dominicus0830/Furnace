@@ -40,6 +40,16 @@ public final class PluginClassLoader extends PluginJarLoader implements Configur
         this.classLoaderGroup = PaperClassLoaderStorage.instance().registerSpigotGroup(this);
     }
 
+    /** Paper 의 생성자 꼴. 라이브러리 로더와 열린 jar 는 쓰지 않고 파일에서 다시 읽는다. */
+    public PluginClassLoader(ClassLoader parent, PluginDescriptionFile description, File dataFolder, File file, ClassLoader libraryLoader,
+            java.util.jar.JarFile jar, DependencyContext dependencyContext) throws IOException {
+        this(new Spec(file.toPath(), false, java.util.List.of(), null, parent, true, null), description, dataFolder, file);
+        this.dependencyContext = dependencyContext;
+    }
+
+    @Override
+    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException { return super.loadClass(name, resolve); }
+
     @Override
     public Class<?> loadClass(String name, boolean resolve, boolean checkGlobal, boolean checkLibraries) throws ClassNotFoundException {
         if (checkGlobal) return loadClass(name, resolve);

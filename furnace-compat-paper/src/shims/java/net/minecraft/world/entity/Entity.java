@@ -585,6 +585,7 @@ class Entity {
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.EjectPassengers
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal
+                || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.NetherTravel
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnCooldowns
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.Die
                 || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag
@@ -1066,7 +1067,7 @@ class Entity {
 
     /**
      * 바닐라 {@code Entity#changeDimension(레벨)}: 닿을 자리는 Paper 몸통의 {@code findDimensionEntryPoint} 가 정하고(없으면 null), 이벤트를 내며 승객째 그 레벨로
-     * 옮긴다. 닿는 것은 목적지 region 이 받을 때다. Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간 엔티티를 그대로 가리킨다. 플레이어는 ServerPlayer 가 덮는다.
+     * 옮긴다. 닿는 것은 목적지 region 이 받을 때다(region 스레드에서 지옥문이 안 올라온 청크에 있으면 그 청크를 비동기로 올린 뒤). Paper 는 새 객체를 주지만 여기서는 이 객체가 건너간 엔티티를 그대로 가리킨다. 플레이어는 ServerPlayer 가 덮는다.
      */
     public Entity changeDimension(net.minecraft.server.level.ServerLevel destination) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#changeDimension");
@@ -1079,12 +1080,19 @@ class Entity {
             System.getLogger("Entity").log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + destination, new Throwable());
             return null;
         }
-        var t = org.domi.furnace.compat.nms.NmsEntityOps.entryPoint(this, destination);
+        var exit = org.domi.furnace.compat.nms.NmsEntityOps.exit(this, destination, "NETHER_PORTAL");
+        if (exit.leaving()) return this;
+        var t = exit.info();
         if (t == null) return null;
         var to = t.world != null ? t.world : destination;   // 이벤트가 바꾼 목적지
         boolean moved = (Boolean) furnaceEdit("Entity#changeDimension", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ChangeDimension(
                 to.getWorld().furnaceHandle().dimension(), t.pos.x, t.pos.y, t.pos.z, t.yRot, t.speed.x, t.speed.y, t.speed.z, () -> {}));
         return moved ? this : null;
+    }
+
+    /** 호환 모듈 전용: 이벤트가 끝난 지옥문 이동을 서버의 비동기 길에 맡긴다. 떠나기 시작했으면 참. */
+    public boolean furnaceNetherTravel(org.domi.furnace.api.internal.ChunkInternals.EntityEdit.NetherTravel travel) {
+        return (Boolean) furnaceEdit("Entity#changeDimension", travel);
     }
 
     /** 바닐라 {@code Entity#setRemoved(이유)}: 하위 종류의 {@code remove} 재정의(보관함 쏟기 등)를 거치지 않고 지운다.
