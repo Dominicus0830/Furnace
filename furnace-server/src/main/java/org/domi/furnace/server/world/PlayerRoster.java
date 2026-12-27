@@ -23,8 +23,10 @@ import org.domi.furnace.server.entity.Player;
  * <p>쓰기(접속·퇴장·차원 이동·칸 바뀜)는 {@link #map} 모니터 아래, 읽기는 잠금 없이 불변 스냅샷 하나를 읽는다.
  */
 public final class PlayerRoster {
-    /** 격자 칸 한 변(블록) = 2^CELL_SHIFT. 128: 반경 128 조회가 3×3 칸 안팎, 몸 상자 조회가 1~4 칸. */
+    /** 넓은 격자 칸 한 변(블록) = 2^CELL_SHIFT. 128: 반경 128 조회가 3×3 칸 안팎, 몸 상자 조회가 1~4 칸. */
     public static final int CELL_SHIFT = 7;
+    /** 촘촘한 격자 칸 한 변(블록) = 2^FINE_SHIFT. 128 블록 안에 수백 명이 몰린 곳의 좁은 조회(몸 상자·가까운 상대 찾기)용. {@code Player.gridCell} 은 이 칸이다. */
+    static final int FINE_SHIFT = 4;
     /** 거리 제한 없는 "가장 가까운 플레이어" 조회의 1단계 반경(바닐라 사라짐 거리 128). 이 안에 아무도 없으면 전체를 훑는다. */
     public static final double NEAREST_FIRST_RADIUS = 128.0;
     /**
@@ -236,38 +238,28 @@ public final class PlayerRoster {
                 for (Player p : ps) c.accept(p);
                 return;
             }
-            int cx0 = cellCoord(x0), cx1 = cellCoord(x1), cz0 = cellCoord(z0), cz1 = cellCoord(z1);
+            Grid far = s.far;
+            int cx0 = cellCoord(x0, CELL_SHIFT), cx1 = cellCoord(x1, CELL_SHIFT), cz0 = cellCoord(z0, CELL_SHIFT), cz1 = cellCoord(z1, CELL_SHIFT);
             long cells = ((long) cx1 - cx0 + 1) * ((long) cz1 - cz0 + 1);
-            if (cells > s.cellCount || cells > 64) {   // 볼 칸이 플레이어 있는 칸보다 많으면(몰린 서버의 넓은 조회) 그냥 전부가 싸다
+            long[] acc = null;   // null 이면 모두가 후보
+            int found = ps.length;
+            if (cells <= far.cellCount && cells <= 64) {   // 볼 칸이 플레이어 있는 칸보다 많으면(몰린 서버의 넓은 조회) 그냥 전부가 싸다
+                acc = far.gather(cx0, cx1, cz0, cz1);
+                if (acc == null) return;
+                found = 0;
+                for (long bits : acc) found += Long.bitCount(bits);
+            }
+            // 넓은 칸으로 덜 걸러졌으면(한곳에 몰림) 촘촘한 칸으로 — 칸을 찾는 값이 플레이어를 하나씩 보는 값보다 쌀 때만
+            int fx0 = cellCoord(x0, FINE_SHIFT), fx1 = cellCoord(x1, FINE_SHIFT), fz0 = cellCoord(z0, FINE_SHIFT), fz1 = cellCoord(z1, FINE_SHIFT);
+            if (((long) fx1 - fx0 + 1) * ((long) fz1 - fz0 + 1) < found) {
+                acc = s.near.gather(fx0, fx1, fz0, fz1);
+                if (acc == null) return;
+            }
+            if (acc == null) {
                 for (Player p : ps) c.accept(p);
                 return;
             }
-            int w = s.words;
-            if (w == 1) {   // 64명 이하: 칸 비트를 OR 해 낮은 번호부터 = 목록 순서
-                long acc = 0;
-                for (int cx = cx0; cx <= cx1; cx++) {
-                    for (int cz = cz0; cz <= cz1; cz++) {
-                        long[] v = s.get(key(cx, cz));
-                        if (v != null) acc |= v[0];
-                    }
-                }
-                while (acc != 0) {
-                    c.accept(ps[Long.numberOfTrailingZeros(acc)]);
-                    acc &= acc - 1;
-                }
-                return;
-            }
-            long[] acc = null;
-            for (int cx = cx0; cx <= cx1; cx++) {
-                for (int cz = cz0; cz <= cz1; cz++) {
-                    long[] v = s.get(key(cx, cz));
-                    if (v == null) continue;
-                    if (acc == null) acc = new long[w];
-                    for (int k = 0; k < w; k++) acc[k] |= v[k];
-                }
-            }
-            if (acc == null) return;
-            for (int k = 0; k < w; k++) {
+            for (int k = 0; k < acc.length; k++) {   // 낮은 번호부터 = 목록 순서
                 long bits = acc[k];
                 while (bits != 0) {
                     c.accept(ps[(k << 6) + Long.numberOfTrailingZeros(bits)]);
@@ -277,13 +269,13 @@ public final class PlayerRoster {
         }
 
         /**
-         * 플레이어 위치를 쓴 직후(쓴 스레드에서): 격자 칸이 바뀌었으면 스냅샷을 다시 만든다.
+         * 플레이어 위치를 쓴 직후(쓴 스레드에서): 격자 칸이 바뀌었으면 스냅샷을 고친다.
          *
          * <p>잠금 없는 빠른 길(칸이 같으면 돌아감)의 정확성은 {@code Player.x/z} 와 {@code gridCell} 이 <b>volatile</b> 인 데 기댄다(Dekker 꼴):
          * 쓴 쪽은 x/z 쓰기 → gridCell 읽기, 잠금 쪽은 gridCell 을 "모름"으로 쓰기 → x/z 읽기라 둘 중 하나는 반드시 상대를 본다.
          * 그 volatile 을 떼면 칸이 낡은 채 남을 수 있다(PlayerRosterRaceTest).
          *
-         * <p>비용: 칸을 넘는 쓰기 한 번 = 스냅샷 전체 재생성(검토 실측 32명 0.56µs, 100명 1.7µs, 300명 7.0µs; 같은 칸 쓰기는 수십 ns).
+         * <p>비용: 칸을 넘는 쓰기 한 번 = 바뀐 두 칸만 고친 새 스냅샷({@link Grid#moved}, 해시 배열 얕은 복사). 같은 칸 쓰기는 수십 ns.
          * 잠금은 모든 차원이 같이 쓰는 {@code roster.map} 이다.
          */
         public void moved(Player p, double x, double z) {
@@ -294,7 +286,7 @@ public final class PlayerRoster {
                 p.gridCell = Snapshot.EMPTY_KEY;        // attach 와 같은 이유(다른 스레드가 동시에 위치를 쓰면 그쪽도 잠금으로 온다)
                 long c = cellOf(p.x(), p.z());          // 잠금 안에서 최신 위치로
                 p.gridCell = c;
-                if (c != before) publish(snap.players);
+                if (c != before) snap = snap.moved(p, before, c);
             }
         }
 
@@ -303,73 +295,148 @@ public final class PlayerRoster {
             snap = Snapshot.build(players);
         }
 
-        static int cellCoord(double v) {
-            return Math.floorDiv((int) Math.max(Math.min(Math.floor(v), 1.0E9), -1.0E9), 1 << CELL_SHIFT);
+        static int cellCoord(double v, int shift) {
+            return (int) Math.max(Math.min(Math.floor(v), 1.0E9), -1.0E9) >> shift;
         }
 
-        static long cellOf(double x, double z) { return key(cellCoord(x), cellCoord(z)); }
+        static long cellOf(double x, double z) { return key(cellCoord(x, FINE_SHIFT), cellCoord(z, FINE_SHIFT)); }
+
+        /** 촘촘한 칸이 든 넓은 칸. */
+        static long farCell(long fine) {
+            int d = CELL_SHIFT - FINE_SHIFT;
+            return key((int) (fine >> 32) >> d, (int) fine >> d);
+        }
 
         static long key(int cx, int cz) { return ((long) cx << 32) | (cz & 0xffffffffL); }
     }
 
-    /** 불변: 목록 + 칸 → 그 칸 플레이어의 목록 번호 비트 집합(words 개 long). 열린 주소 해시. */
+    /** 불변: 목록 + 넓은 격자와 촘촘한 격자. */
     static final class Snapshot {
-        static final long EMPTY_KEY = Long.MIN_VALUE;   // cellCoord 범위(±1e9/128)에서 나올 수 없는 값
-        static final Snapshot EMPTY = new Snapshot(new Player[0], new long[] {EMPTY_KEY}, new long[1][], 0, 1, 0);
+        static final long EMPTY_KEY = Long.MIN_VALUE;   // cellCoord 범위(±1e9/16)에서 나올 수 없는 값
+        static final Snapshot EMPTY = new Snapshot(new Player[0], Grid.EMPTY, Grid.EMPTY);
 
         final Player[] players;
-        private final long[] keys;
-        private final long[][] vals;
-        private final int mask;
-        final int words;
-        /** 플레이어가 있는 칸 수. */
-        final int cellCount;
+        final Grid far, near;
 
-        private Snapshot(Player[] players, long[] keys, long[][] vals, int mask, int words, int cellCount) {
+        private Snapshot(Player[] players, Grid far, Grid near) {
             this.players = players;
-            this.keys = keys;
-            this.vals = vals;
-            this.mask = mask;
-            this.words = words;
-            this.cellCount = cellCount;
+            this.far = far;
+            this.near = near;
         }
 
         static Snapshot build(Player[] players) {
             int n = players.length;
             if (n == 0) return EMPTY;
-            int words = (n + 63) >>> 6;
+            long[] fine = new long[n], wide = new long[n];
+            for (int i = 0; i < n; i++) {
+                fine[i] = players[i].gridCell;
+                wide[i] = Level.farCell(fine[i]);
+            }
+            return new Snapshot(players, Grid.build(wide), Grid.build(fine));
+        }
+
+        /** p 의 칸만 from → to 로 바뀐 스냅샷({@link #build} 를 다시 한 것과 같은 내용). */
+        Snapshot moved(Player p, long from, long to) {
+            int i = 0;
+            while (i < players.length && players[i] != p) i++;
+            if (i == players.length || from == EMPTY_KEY) return build(players);
+            long wideFrom = Level.farCell(from), wideTo = Level.farCell(to);
+            Grid f = wideFrom == wideTo ? far : far.moved(i, wideFrom, wideTo), g = near.moved(i, from, to);
+            return f == null || g == null ? build(players) : new Snapshot(players, f, g);
+        }
+    }
+
+    /** 불변: 칸 → 그 칸 플레이어의 목록 번호 비트 집합. 열린 주소 해시. */
+    static final class Grid {
+        static final Grid EMPTY = new Grid(new long[] {Snapshot.EMPTY_KEY}, new long[1][], 0, 0);
+
+        private final long[] keys;
+        /** 다 떠난 칸은 열쇠만 남고 null 이다. */
+        private final long[][] vals;
+        /** 쓴 열쇠 자리 수(다 떠난 칸 포함). */
+        private final int used;
+        /** 플레이어가 있는 칸 수. */
+        final int cellCount;
+
+        private Grid(long[] keys, long[][] vals, int used, int cellCount) {
+            this.keys = keys;
+            this.vals = vals;
+            this.used = used;
+            this.cellCount = cellCount;
+        }
+
+        static Grid build(long[] cells) {
+            int n = cells.length, words = (n + 63) >>> 6;
             int cap = Integer.highestOneBit(Math.max(4, n * 4 - 1)) << 1;
             long[] keys = new long[cap];
-            Arrays.fill(keys, EMPTY_KEY);
+            Arrays.fill(keys, Snapshot.EMPTY_KEY);
             long[][] vals = new long[cap][];
-            int mask = cap - 1, cells = 0;
+            int count = 0;
             for (int i = 0; i < n; i++) {
-                long k = players[i].gridCell;
-                int s = slot(k, mask);
-                while (keys[s] != EMPTY_KEY && keys[s] != k) s = (s + 1) & mask;
-                if (keys[s] == EMPTY_KEY) {
-                    keys[s] = k;
+                int s = find(keys, cells[i]);
+                if (vals[s] == null) {
+                    keys[s] = cells[i];
                     vals[s] = new long[words];
-                    cells++;
+                    count++;
                 }
                 vals[s][i >>> 6] |= 1L << i;
             }
-            return new Snapshot(players, keys, vals, mask, words, cells);
+            return new Grid(keys, vals, count, count);
         }
 
-        long[] get(long k) {
-            int s = slot(k, mask);
-            while (true) {
-                long kk = keys[s];
-                if (kk == k) return vals[s];
-                if (kk == EMPTY_KEY) return null;
-                s = (s + 1) & mask;
+        /** i 번 플레이어를 from 칸에서 to 칸으로 옮긴 격자. 빈 자리가 모자라면 null(처음부터 다시 만들어야 한다). */
+        Grid moved(int i, long from, long to) {
+            int a = find(keys, from), b = find(keys, to);
+            boolean fresh = keys[b] == Snapshot.EMPTY_KEY;
+            if (vals[a] == null || fresh && used * 2 >= keys.length) return null;
+            long[][] v = vals.clone();
+            long[] k = keys;
+            if (fresh) {
+                k = keys.clone();
+                k[b] = to;
             }
+            long[] left = v[a].clone(), joined = v[b] == null ? new long[left.length] : v[b].clone();
+            left[i >>> 6] &= ~(1L << i);
+            joined[i >>> 6] |= 1L << i;
+            long any = 0;
+            for (long bits : left) any |= bits;
+            int count = cellCount + (v[b] == null ? 1 : 0) - (any == 0 ? 1 : 0);
+            v[a] = any == 0 ? null : left;
+            v[b] = joined;
+            return new Grid(k, v, fresh ? used + 1 : used, count);
         }
 
-        private static int slot(long k, int mask) {
+        /** 칸 [cx0,cx1]×[cz0,cz1] 에 있는 플레이어 번호 비트(고치지 말 것), 아무도 없으면 null. */
+        long[] gather(int cx0, int cx1, int cz0, int cz1) {
+            long[] acc = null;
+            boolean own = false;
+            for (int cx = cx0; cx <= cx1; cx++) {
+                for (int cz = cz0; cz <= cz1; cz++) {
+                    long[] v = get(Level.key(cx, cz));
+                    if (v == null) continue;
+                    if (acc == null) {
+                        acc = v;
+                        continue;
+                    }
+                    if (!own) {
+                        acc = acc.clone();
+                        own = true;
+                    }
+                    for (int k = 0; k < acc.length; k++) acc[k] |= v[k];
+                }
+            }
+            return acc;
+        }
+
+        long[] get(long k) { return vals[find(keys, k)]; }
+
+        /** k 가 있는 자리, 없으면 들어갈 빈 자리. */
+        private static int find(long[] keys, long k) {
+            int mask = keys.length - 1;
             long h = k * 0x9E3779B97F4A7C15L;
-            return (int) (h ^ (h >>> 32)) & mask;
+            int s = (int) (h ^ (h >>> 32)) & mask;
+            while (keys[s] != k && keys[s] != Snapshot.EMPTY_KEY) s = (s + 1) & mask;
+            return s;
         }
     }
 }
