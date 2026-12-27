@@ -324,7 +324,7 @@ public final class Region {
             int n = UNSAVED_IMPORT_WARNINGS.incrementAndGet();
             if (n <= 20 || n % 1000 == 0) {
                 String nth = n > 20 ? " " + Lang.t("nms.nth-warning", n) : "";
-                if (level != null && level.hasChunkTicks(cx, cz)) {
+                if (level != null && level.hasUnsavedTicks(cx, cz)) {
                     // 예약 틱이 남은 청크는 저장 표시가 없어도 저장한다(아래 writeChunkTicks) — 그 변경도 함께 저장된다(PR #396 검토 R5, Paper 와 다를 수 있다)
                     LOG.warn(Lang.t("nms.unsaved-section-kept", cx, cz, world.dimension(), nth));
                 } else {
@@ -937,7 +937,7 @@ public final class Region {
         level().antiXrayChunkArrived(cp.x(), cp.z(), false);
         // 저장돼 있던 예약 틱을 다시 건다(남은 틱 기준). 바닐라는 청크 컨테이너가 생길 때부터 저장 예약(pendingTicks)이 (칸, 종류) 집합에
         // 들어 있어 그 뒤 같은 (칸, 종류) 새 예약을 버린다 — 그래서 블록 엔티티·엔티티를 올리기 전, 청크를 넣자마자 건다.
-        if (col.extraNbt() != null && (col.extraNbt().contains("block_ticks") || col.extraNbt().contains("fluid_ticks"))) {
+        if (org.domi.furnace.server.block.ChunkLevel.hasStoredTicks(col.extraNbt())) {
             level().loadChunkTicks(col.extraNbt(), cp.x(), cp.z());
         }
         long t1 = Regionizer.STATS ? System.nanoTime() : 0L;
@@ -1007,8 +1007,7 @@ public final class Region {
         // 플러그인 영속 데이터(ChunkBukkitValues)·모르는 최상위 키·머문 시간은 지형이 아니라 이어 간다
         if (old.extraNbt() != null) {
             var keep = old.extraNbt().copy();
-            keep.tags().remove("block_ticks");
-            keep.tags().remove("fluid_ticks");
+            org.domi.furnace.server.block.ChunkLevel.dropStoredTicks(keep);
             keep.tags().remove("blending_data");         // 옛 청크 표시 — 바닐라가 이웃 새 청크의 지형 섞기를 바꾼다
             keep.tags().remove("below_zero_retrogen");
             if (fresh.extraNbt() != null) keep.tags().putAll(fresh.extraNbt().tags());
@@ -1024,7 +1023,7 @@ public final class Region {
         installed(cx, cz, fresh);
         if (old.readView() != null) publishReadViewNow(cx, cz);   // 지켜보기 대상에 넣는다(판은 위에서 낸 것 그대로)
         lv.chunkUnloaded(cx, cz);   // 청크 조회 캐시가 옛 객체를 들고 있지 않게
-        if (fresh.extraNbt() != null && (fresh.extraNbt().contains("block_ticks") || fresh.extraNbt().contains("fluid_ticks"))) {
+        if (org.domi.furnace.server.block.ChunkLevel.hasStoredTicks(fresh.extraNbt())) {
             lv.loadChunkTicks(fresh.extraNbt(), cx, cz);   // 청크를 넣자마자(위 설치 경로와 같은 이유)
         }
         // 남긴 엔티티의 진동 리스너(워든·알레이)는 옛 청크의 구역에 걸려 있다 — 새 청크에 다시 건다
@@ -1910,8 +1909,7 @@ public final class Region {
         // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
         var extra = col.extraNbt();
         if (level != null && extra != null) {
-            extra.tags().remove("block_ticks");
-            extra.tags().remove("fluid_ticks");
+            org.domi.furnace.server.block.ChunkLevel.dropStoredTicks(extra);
             if (extra.tags().isEmpty()) col.extraNbt(null);
         }
     }
@@ -1921,14 +1919,13 @@ public final class Region {
         return ChunkSnapshot.forSave(cx, cz, col);
     }
 
-    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. 예약이 있었는가. */
+    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks·PostProcessing)에 쓴다. 바뀐 것이 없어도 저장해야 하는 예약이 있는가. */
     private boolean writeChunkTicks(int cx, int cz, ChunkColumn col) {
         if (level == null) return false;
-        boolean had = level.hasChunkTicks(cx, cz);
-        if (!had && col.extraNbt() == null) return false;
+        if (col.extraNbt() == null && !level.hasChunkTicks(cx, cz)) return false;
         if (col.extraNbt() == null) col.extraNbt(new org.domi.furnace.server.net.io.nbt.NbtCompound());
         level.saveChunkTicks(cx, cz, col.extraNbt(), false);
-        return had;
+        return level.hasUnsavedTicks(cx, cz);
     }
 
     /** 저장이 끝내 실패했다 — 그 청크가 아직 이 region 에 그대로 있으면 다시 dirty 로(다음 저장에 다시 싣는다). */

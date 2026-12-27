@@ -1,4 +1,4 @@
-// 후처리에서 흘릴 유체 칸(바닐라 ChunkAccess.postProcessing 가운데 유체 몫). 새 땅은 청크마다 천 개 안팎이고 청크가 BLOCK_TICKING 단계에 오를 때까지
+// 후처리할 칸(바닐라 ChunkAccess.postProcessing). Furnace 가 만든 땅은 유체 칸만 종류와 함께, 바닐라·Paper 가 저장한 땅은 표시를 그대로(RAW) 담는다. 새 땅은 청크마다 천 개 안팎이고 청크가 BLOCK_TICKING 단계에 오를 때까지
 // 남으므로 예약 틱 객체가 아니라 칸마다 정수 하나로 담는다. 한 청크의 칸은 넣은 순서로, 청크끼리는 먼저 넣은 청크부터 한 번씩만 흘린다.
 package org.domi.furnace.server.block;
 
@@ -6,9 +6,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.LongPredicate;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 
 /** 주인 region 스레드에서만. */
 final class PostFluidCells {
+
+    /** 종류 자리의 0: 저장본 PostProcessing 의 표시. 무엇을 할지는 돌릴 때 그 칸의 블록이 정한다. */
+    static final int RAW = 0;
 
     private static final class Cells {
         final long key;
@@ -56,12 +61,38 @@ final class PostFluidCells {
         return c == null ? 0 : c.size;
     }
 
-    /** 그 청크의 칸을 넣은 순서로. trigger 는 저장본에 적을 시각이다. */
+    /** RAW 가 아닌 칸이 있는가 — RAW 는 디스크에서 온 것이라 돌리기 전에는 저장본에 그대로 있다. */
+    boolean hasUnsaved(long key) {
+        Cells c = chunks.get(key);
+        if (c != null) for (int i = 0; i < c.size; i++) if (c.type(i) != RAW) return true;
+        return false;
+    }
+
+    /** 그 청크의 유체 칸을 넣은 순서로(RAW 는 빼고 — {@link #rawMarks}). trigger 는 저장본에 적을 시각이다. */
     List<BlockTicks.Scheduled> cells(int chunkX, int chunkZ, long trigger) {
         Cells c = chunks.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
         if (c == null) return List.of();
         List<BlockTicks.Scheduled> out = new ArrayList<>(c.size);
-        for (int i = 0; i < c.size; i++) out.add(new BlockTicks.Scheduled(c.pos(i).asLong(), c.type(i), trigger, 0, i));
+        for (int i = 0; i < c.size; i++) if (c.type(i) != RAW) out.add(new BlockTicks.Scheduled(c.pos(i).asLong(), c.type(i), trigger, 0, i));
+        return out;
+    }
+
+    /** 그 청크에 남은 RAW 표시를 바닐라 PostProcessing 모양(구역마다 x | y << 4 | z << 8 의 목록)으로. 없으면 null. */
+    NbtList rawMarks(int chunkX, int chunkZ, int minSection, int sections) {
+        Cells c = chunks.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
+        if (c == null) return null;
+        NbtList[] lists = new NbtList[sections];
+        boolean any = false;
+        for (int i = 0; i < c.size; i++) {
+            if (c.type(i) != RAW) continue;
+            int cell = c.cells[i], y = cell >> 11, s = (y >> 4) - minSection;
+            if (lists[s] == null) lists[s] = new NbtList(NbtIo.TAG_SHORT);
+            lists[s].add((short) (cell & 15 | (y & 15) << 4 | (cell >> 4 & 15) << 8));
+            any = true;
+        }
+        if (!any) return null;
+        NbtList out = new NbtList(NbtIo.TAG_LIST);
+        for (NbtList l : lists) out.add(l == null ? new NbtList(NbtIo.TAG_END) : l);
         return out;
     }
 

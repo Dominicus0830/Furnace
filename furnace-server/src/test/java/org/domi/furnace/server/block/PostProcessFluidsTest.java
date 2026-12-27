@@ -93,4 +93,56 @@ class PostProcessFluidsTest {
         d.runScheduledTicks();
         assertEquals(B.defaultState("water"), d.getBlockState(MID));
     }
+
+    private static NbtCompound marks(Pos... cells) {
+        var sections = new NbtList(NbtIo.TAG_LIST);
+        for (int i = 0; i < 24; i++) sections.add(new NbtList(NbtIo.TAG_SHORT));
+        for (Pos p : cells) ((NbtList) sections.items().get((p.y() + 64) >> 4)).add((short) (p.x() & 15 | (p.y() & 15) << 4 | (p.z() & 15) << 8));
+        var root = new NbtCompound();
+        root.putList("PostProcessing", sections);
+        return root;
+    }
+
+    private static java.util.List<Integer> shorts(NbtCompound root) {
+        var out = new java.util.ArrayList<Integer>();
+        var sections = root.getList("PostProcessing").items();
+        for (int i = 0; i < sections.size(); i++) for (Object o : ((NbtList) sections.get(i)).items()) out.add(i << 12 | (Short) o);
+        return out;
+    }
+
+    /** 바닐라·Paper 저장본의 PostProcessing: 유체는 흘리고, 울타리처럼 유체가 아닌 블록은 이웃에 맞춰 모양을 고친다. 한 번만. */
+    @Test
+    void vanillaMarksFlowAndReshape() {
+        var l = scene();
+        Pos fence = new Pos(10, -50, 10);
+        l.setBlock(fence, B.defaultState("oak_fence"), 18);
+        l.setBlock(fence.relative(Dir.EAST), B.defaultState("stone"), 18);
+        assertEquals("false", B.prop("east").valueName(l.getBlockState(fence)));
+        var root = marks(MID.relative(Dir.WEST), MID.relative(Dir.EAST), fence);
+        l.loadChunkTicks(root, 0, 0);
+        assertFalse(root.contains("PostProcessing"), "읽은 목록은 메모리에 남기지 않는다");
+        l.runScheduledTicks();
+        assertEquals(B.defaultState("water"), l.getBlockState(MID));
+        assertEquals("true", B.prop("east").valueName(l.getBlockState(fence)));
+        var after = new NbtCompound();
+        l.saveChunkTicks(0, 0, after, false);
+        assertFalse(after.contains("PostProcessing"));
+    }
+
+    /** 아직 돌리지 않은 표시는 읽은 그대로 다시 저장하고, 그것만으로는 청크를 다시 저장하지 않는다. */
+    @Test
+    void pendingVanillaMarksAreWrittenBack() {
+        var l = scene();
+        Pos low = new Pos(15, -64, 15), high = new Pos(0, 319, 9);
+        l.loadChunkTicks(marks(low, MID, high, MID.above()), 0, 0);
+        l.runScheduledTicks(k -> false);
+        assertTrue(l.hasChunkTicks(0, 0));
+        assertFalse(l.hasUnsavedTicks(0, 0));
+        var saved = new NbtCompound();
+        l.saveChunkTicks(0, 0, saved, true);
+        assertEquals(24, saved.getList("PostProcessing").size());
+        assertEquals(shorts(marks(low, MID, high, MID.above())), shorts(saved));
+        assertEquals(0, saved.getList("fluid_ticks").size());
+        assertFalse(l.hasChunkTicks(0, 0));
+    }
 }
