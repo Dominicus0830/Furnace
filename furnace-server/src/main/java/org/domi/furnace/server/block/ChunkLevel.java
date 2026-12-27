@@ -1069,23 +1069,26 @@ public abstract class ChunkLevel implements BlockLevel {
      * chunkTicking(청크 키 (x << 32 | z), null 이면 모두)이 참인 청크의 예약만 돌린다 — 바닐라 LevelTicks 의 술어
      * ServerLevel.isPositionTickingWithEntitiesLoaded. 범위 밖 청크의 예약은 남아 있다가 범위에 들면 돈다.
      */
-    public void runScheduledTicks(java.util.function.LongPredicate chunkTicking) {
+    public void runScheduledTicks(java.util.function.LongPredicate chunkTicking) { runScheduledTicks(chunkTicking, BlockTicks.NO_EPOCH); }
+
+    /** rangeEpoch: chunkTicking 의 세대({@link BlockTicks#tick(long, int, java.util.function.LongPredicate, long, BlockTicks.Ticker)}). */
+    protected void runScheduledTicks(java.util.function.LongPredicate chunkTicking, long rangeEpoch) {
         long now = ++levelTime;
         BlockTicks.Ticker flow = (pos, type) -> {
             int f = getFluidState(pos);
             if (Fluids.type(f) == type) FluidTicker.tick(this, pos, f);
         };
         // 바닐라는 청크가 틱을 받기 직전에 후처리를 끝낸다 — 받침 모래·자갈이 떨어지기 전에 흘러야 무한 수원이 같은 자리에 생긴다
-        if (!postFluids.isEmpty()) postFluids.run(chunkTicking == null ? null : postProcessRange(chunkTicking), flow);
+        if (!postFluids.isEmpty()) postFluids.run(chunkTicking == null ? null : postProcessRange(chunkTicking), rangeEpoch, flow);
         handlingTick = true;
-        blockTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
+        blockTicks.tick(now, 65536, chunkTicking, rangeEpoch, (pos, type) -> {
             int s = getBlockState(pos);
             if (blocks.blockOf(s) != type) return;
             BlockBehavior b = BlockBehaviors.at(this, pos, s);
             var hook = VanillaBlockHooks.of(b, s);   // 플러그인 BlockHooks(등록이 없으면 null)
             if (hook == null || !hook.scheduledTick(this, pos, s)) b.tick(s, this, pos, random);
         });
-        fluidTicks.tick(now, 65536, chunkTicking, flow);
+        fluidTicks.tick(now, 65536, chunkTicking, rangeEpoch, flow);
         handlingTick = false;
     }
 
@@ -1197,7 +1200,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * tickChunk 의 구역 무작위 틱: 무작위 틱 받는 구역마다 randomTickSpeed 칸. 컬럼 마스크(T-053)로 꺼진 구역(센 값 0 — 원래도
-     * isRandomlyTicking 이 거짓)을 건너뛴다. 마스크는 구역마다 새로 읽어 앞 구역의 틱이 켠 뒤 구역도 같은 틱에 돈다(옛 루프와 같음).
+     * isRandomlyTicking 이 거짓)을 건너뛰고, 구역 안에서는 덩어리 비트(ChunkColumn.randomTickCells)로 틱 받을 칸이 없는 자리를 블록을 읽지 않고 넘긴다. 마스크는 구역마다 새로 읽어 앞 구역의 틱이 켠 뒤 구역도 같은 틱에 돈다(옛 루프와 같음).
      */
     void randomTickSections(ChunkColumn col, int x0, int z0, int randomTickSpeed) {
         ChunkSection[] sections = col.sections();
@@ -1205,11 +1208,17 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean scaled = RandomTickRates.scaled(game);
         assert col.randomTickMaskCovers() : "무작위 틱 구역 마스크가 무작위 틱 받는 구역을 놓침";
         for (int si = col.nextRandomTickingSection(0); si < sections.length; si = col.nextRandomTickingSection(si + 1)) {
-            ChunkSection sec = sections[si];
-            if (sec == null || !sec.isRandomlyTicking()) continue;
+            if (!col.randomTickCellsKnown(si) && (sections[si] == null || !sections[si].isRandomlyTicking())) continue;   // 아는 구역은 마스크 비트가 곧 답이다
             int y0 = col.minY() + (si << 4);
             for (int n = 0; n < randomTickSpeed; n++) {
-                Pos p = blockRandomPos(x0, y0, z0);
+                randValue = randValue * 3 + 1013904223;   // blockRandomPos 와 같은 칸 — 칸을 만들기 전에 거른다
+                int i = randValue >> 2;
+                // 앞 칸의 틱이 이 구역에 블록을 놓을 수 있어 칸마다 다시 읽는다
+                if ((col.randomTickCells(si) >>> ((i >> 18 & 3) << 4 | (i >> 10 & 3) << 2 | i >> 2 & 3) & 1) == 0) {
+                    assert !ticksRandomly(col, sections[si], new Pos(x0 + (i & 15), y0 + (i >> 16 & 15), z0 + (i >> 8 & 15))) : "덩어리 비트가 무작위 틱 받는 칸을 놓침";
+                    continue;
+                }
+                Pos p = new Pos(x0 + (i & 15), y0 + (i >> 16 & 15), z0 + (i >> 8 & 15));
                 // 칸마다 다시 읽는다: 빛 작업 모드(T-064)에서 앞 칸의 randomTick 이 얼린 구역에 쓰면 컬럼은 복사본으로 갈아 끼운다 — 옛 객체는 낡았다
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
@@ -1228,6 +1237,13 @@ public abstract class ChunkLevel implements BlockLevel {
                 }
             }
         }
+    }
+
+    /** 단언용: 그 칸이 무작위 틱(블록 또는 용암)을 받는가. */
+    private boolean ticksRandomly(ChunkColumn col, ChunkSection sec, Pos p) {
+        int st = sec.getBlock(p.x() & 15, p.y() - col.minY() & 15, p.z() & 15);
+        BlockBehavior b = BlockBehaviors.at(this, p, st);
+        return b.isRandomlyTicking(st) || Fluids.isLava(b.getFluidState(st));
     }
 
     private void randomTickCell(Pos p, int st, BlockBehavior b) {
@@ -2315,8 +2331,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * "가장 가까운 플레이어"(엄격한 &lt; 로 먼저 찾은 쪽) 훑기를 전체 훑기와 같은 결과로 줄인다. scan 은 bestD 보다 가까울 때만 고른다.
-     * 거리 제한이 있으면 그 반경 상자 후보만. 없으면(음수) 먼저 반경 128 상자 후보만 보고, 그 안(≤ 128²)에서 찾았으면 그것이 전체의
-     * 답이다 — 상자 밖 플레이어는 모두 128² 보다 멀어 이길 수도 비길 수도 없다. 못 찾았으면 전체를 다시 훑는다.
+     * 거리 제한이 있으면 그 반경 상자 후보만. 없으면(음수) 먼저 반경 128, 다음 256 상자 후보만 보고, 그 안(≤ 반경²)에서 찾았으면 그것이 전체의
+     * 답이다 — 상자 밖 플레이어는 모두 반경² 보다 멀어 이길 수도 비길 수도 없다. 못 찾았으면 전체를 다시 훑는다.
      */
     private void nearestScan(double x, double z, double dist, Player[] best, double[] bestD, java.util.function.Consumer<Player> scan) {
         if (!(dist < 0.0)) {   // NaN 도 여기(옛 코드처럼 bestD = NaN 이라 아무도 못 고른다 — 상자도 NaN 이라 전부 훑는다)
@@ -2328,12 +2344,14 @@ public abstract class ChunkLevel implements BlockLevel {
         bestD[0] = Double.MAX_VALUE;
         var idx = services().playerIndex();
         if (idx != null && idx.gridActive()) {
-            double r0 = org.domi.furnace.server.world.PlayerRoster.NEAREST_FIRST_RADIUS;
-            double r = r0 + NEAR_MARGIN;
-            forEachPlayerNear(x - r, z - r, x + r, z + r, scan);
-            if (best[0] != null && bestD[0] <= r0 * r0) return;
-            best[0] = null;
-            bestD[0] = Double.MAX_VALUE;
+            // 128 안에 없으면 256 으로 한 번 더 — 흩어진 서버에서 시뮬레이션 거리 끝의 몹이 접속자 전부를 훑지 않게
+            for (double r0 = org.domi.furnace.server.world.PlayerRoster.NEAREST_FIRST_RADIUS, end = r0 * 2; r0 <= end; r0 *= 2) {
+                double r = r0 + NEAR_MARGIN;
+                forEachPlayerNear(x - r, z - r, x + r, z + r, scan);
+                if (best[0] != null && bestD[0] <= r0 * r0) return;
+                best[0] = null;
+                bestD[0] = Double.MAX_VALUE;
+            }
         }
         services().forEachPlayer(scan);
     }

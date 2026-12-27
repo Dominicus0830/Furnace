@@ -37,6 +37,8 @@ final class PostFluidCells {
 
     private final BlockTicks.LongMap<Cells> chunks = new BlockTicks.LongMap<>();
     private long nextOrder;
+    /** 이 세대에서는 흘릴 청크가 없었다 — 새 칸이 오거나 세대가 바뀔 때까지 다시 묻지 않는다. */
+    private long idleEpoch = BlockTicks.NO_EPOCH;
 
     /** 칸이 남은 청크가 없는가. */
     boolean isEmpty() { return chunks.size() == 0; }
@@ -46,6 +48,7 @@ final class PostFluidCells {
         Cells c = chunks.get(key);
         if (c == null) chunks.put(key, c = new Cells(key, nextOrder++));
         c.add(p.x(), p.y(), p.z(), type);
+        idleEpoch = BlockTicks.NO_EPOCH;
     }
 
     int count(long key) {
@@ -64,12 +67,17 @@ final class PostFluidCells {
 
     void removeChunk(int chunkX, int chunkZ) { chunks.remove(ChunkPredicateMemo.chunkKey(chunkX, chunkZ)); }
 
-    /** range(청크 키, null 이면 모두)가 참인 청크의 칸을 모두 흘린다. 먼저 넣은 청크부터 묻는다. */
-    void run(LongPredicate range, BlockTicks.Ticker ticker) {
+    /**
+     * range(청크 키, null 이면 모두)가 참인 청크의 칸을 모두 흘린다. 먼저 넣은 청크부터 묻는다. rangeEpoch 은 range 의 세대
+     * ({@link BlockTicks#tick(long, int, LongPredicate, long, BlockTicks.Ticker)}).
+     */
+    void run(LongPredicate range, long rangeEpoch, BlockTicks.Ticker ticker) {
+        if (rangeEpoch != BlockTicks.NO_EPOCH && rangeEpoch == idleEpoch) return;
         List<Cells> todo = new ArrayList<>(chunks.size());
         chunks.forEachValue(todo::add);
         todo.sort((a, b) -> a.order != b.order ? Long.compare(a.order, b.order) : Long.compare(a.key, b.key));
         if (range != null) todo.removeIf(c -> !range.test(c.key));
+        idleEpoch = todo.isEmpty() ? rangeEpoch : BlockTicks.NO_EPOCH;   // 나눠 흘리는 중이면 다음 틱에 이어서
         for (Cells c : todo) {
             chunks.remove(c.key);
             for (int i = 0; i < c.size; i++) ticker.tick(c.pos(i), c.type(i));
@@ -89,6 +97,7 @@ final class PostFluidCells {
                 existing.add(p.x(), p.y(), p.z(), c.type(i));
             }
         }
+        target.idleEpoch = BlockTicks.NO_EPOCH;
         target.nextOrder = Math.max(target.nextOrder, nextOrder);
     }
 }
