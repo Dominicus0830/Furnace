@@ -1,0 +1,5 @@
+{"name": "voxelmap", "plugins": ["voxelmap-updated"], "steps": [
+  {"register": ["voxelmap:settings", "voxelmap:world_id"]},
+  {"wait": 3000, "console": "list"},
+  {"join": "Guest", "wait": 3000}
+]}

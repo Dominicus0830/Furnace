@@ -1,0 +1,14 @@
+{"name": "essentials-spawnchat", "plugins": ["vault", "essentialsx", "essentialsxspawn", "essentialsxchat"], "steps": [
+  {"console": "tp Tester 10.5 -60 10.5"},
+  {"chat": "/setspawn", "wait": 3000},
+  {"console": "tp Tester 30.5 -60 30.5"},
+  {"chat": "/spawn", "wait": 5000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "hi from guest", "wait": 3000, "bot": "Guest"},
+  {"chat": "&acolored", "wait": 3000},
+  {"console": "kill Tester", "wait": 5000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/spawn", "wait": 5000},
+  {"chat": "!shout", "wait": 3000},
+  {"chat": "/me test", "wait": 3000}
+]}

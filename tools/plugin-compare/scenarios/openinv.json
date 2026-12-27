@@ -1,0 +1,15 @@
+{"name": "openinv", "plugins": ["open-inventory"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "give Victim diamond 3"},
+  {"chat": "/openinv Victim", "wait": 3000},
+  {"click": {"slot": 27, "mode": 1}, "wait": 2000},
+  {"close": true},
+  {"chat": "/openender Victim", "wait": 3000},
+  {"close": true},
+  {"quit": "Victim", "wait": 2000},
+  {"chat": "/openinv Victim", "wait": 3500},
+  {"close": true},
+  {"chat": "/searchinv diamond", "wait": 3000},
+  {"chat": "/silentcontainer", "wait": 2500},
+  {"chat": "/anycontainer", "wait": 2500}
+]}

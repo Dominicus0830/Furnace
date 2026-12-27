@@ -1,0 +1,16 @@
+{"name": "auctionhouseplus", "plugins": ["vault", "essentialsx", "auctionhouseplus"], "steps": [
+  {"console": "eco give Tester 1000"},
+  {"console": "give Tester diamond 2"},
+  {"hold": 0},
+  {"chat": "/ah sell 100", "wait": 3000},
+  {"chat": "/ah", "wait": 3000},
+  {"click": 0, "wait": 3000},
+  {"close": true},
+  {"join": "Guest", "wait": 3000},
+  {"console": "eco give Guest 1000"},
+  {"chat": "/ah", "wait": 3000, "bot": "Guest"},
+  {"click": 0, "bot": "Guest", "wait": 3000},
+  {"click": 11, "bot": "Guest", "wait": 3000},
+  {"chat": "/balance", "wait": 2500},
+  {"chat": "/balance", "wait": 2500, "bot": "Guest"}
+]}

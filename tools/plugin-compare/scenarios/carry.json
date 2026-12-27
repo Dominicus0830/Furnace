@@ -1,0 +1,10 @@
+{"name": "carry", "plugins": ["carry"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"chat": "/carry", "wait": 2500},
+  {"useEntity": "Victim", "wait": 3000},
+  {"chat": "/uncarry", "wait": 3000},
+  {"sneak": true},
+  {"useEntity": "Victim", "wait": 3000},
+  {"sneak": false}
+]}

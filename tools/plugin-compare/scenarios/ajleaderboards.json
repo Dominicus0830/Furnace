@@ -1,0 +1,12 @@
+{"name": "ajleaderboards", "plugins": ["placeholderapi", "ajleaderboards"], "steps": [
+  {"chat": "/ajlb help", "wait": 3000},
+  {"chat": "/ajlb add %player_x%", "wait": 5000},
+  {"chat": "/ajlb list", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/ajlb update", "wait": 5000},
+  {"chat": "/ajlb signs", "wait": 3000},
+  {"chat": "/ajlb reload", "wait": 5000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/ajlb list", "wait": 3000},
+  {"chat": "/ajlb remove %player_x%", "wait": 5000}
+]}

@@ -45,6 +45,9 @@ class Side:
         (run / 'plugins' / 'bStats' / 'config.yml').write_text('enabled: false\nserverUuid: 00000000-0000-0000-0000-000000000000\n')
         for d in ('cache', 'libraries', 'versions'):
             (run / d).symlink_to(self.shared / d)
+        if self.name == 'furnace':   # 호환 라이브러리를 플러그인마다 새로 받지 않는다(저장소 요청 제한에 걸리면 거짓 실패)
+            (self.shared / 'plugin-libraries').mkdir(exist_ok=True)
+            (run / 'plugins' / '.libraries').symlink_to(self.shared / 'plugin-libraries')
         (run / 'eula.txt').write_text('eula=true\n')
         (run / 'server.properties').write_text(f'server-port={port}\nonline-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nmax-tick-time=-1\n')
         for jar in plugins:

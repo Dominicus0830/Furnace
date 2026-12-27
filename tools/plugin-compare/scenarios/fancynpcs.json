@@ -1,0 +1,16 @@
+{"name": "fancynpcs", "plugins": ["fancynpcs"], "steps": [
+  {"console": "tp Tester 3.5 -60 0.5"},
+  {"chat": "/npc create bob", "wait": 3000},
+  {"console": "tp Tester 0.5 -60 0.5 -90 0", "wait": 3000},
+  {"chat": "/npc displayName bob <red>Bobby", "wait": 3000},
+  {"chat": "/npc glowing bob true", "wait": 3000},
+  {"chat": "/npc action bob RIGHT_CLICK add message hi there", "wait": 3000},
+  {"useEntity": "player", "wait": 2500},
+  {"chat": "/npc list", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"quit": "Guest", "wait": 2000},
+  {"restart": true, "wait": 2000},
+  {"console": "tp Tester 0.5 -60 0.5 -90 0", "wait": 5000},
+  {"chat": "/npc list", "wait": 3000},
+  {"chat": "/npc remove bob", "wait": 3000}
+]}

@@ -1,0 +1,10 @@
+{"name": "simple-combatlog", "plugins": ["simple-combatlog"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"console": "give Victim diamond 5"},
+  {"useEntity": "Victim", "attack": true, "wait": 2000},
+  {"quit": "Victim", "wait": 2000},
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"useEntity": "Victim", "attack": true, "wait": 12000}
+]}

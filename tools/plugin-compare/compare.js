@@ -218,7 +218,21 @@ async function connect (server, name, record, version = MC) {
 
 async function act (step, ctx) {
   const bot = ctx.bots[step.bot || ctx.first]
-  if (step.console !== undefined) ctx.server.console(step.console)
+  if (step.restart) {
+    // 저장 뒤 다시 켠 모습을 본다: 봇이 나가고, 서버를 끄고, 다시 켜고, 같은 이름으로 들어온다
+    const names = Object.keys(ctx.bots)
+    for (const name of names) { ctx.bots[name].leaving = true; ctx.bots[name].quit(); delete ctx.bots[name] }
+    await sleep(1000)
+    await ctx.server.stop()
+    await ctx.server.start()
+    for (const name of names) ctx.bots[name] = await connect(ctx.server, name, ctx.record, ctx.version)
+    await sleep(3000)
+  } else if (step.ping) {
+    // 서버 목록에 보이는 것(MOTD·인원·판)
+    const protocol = require(require.resolve('minecraft-protocol', { paths: [process.env.BOT_MODULES || __dirname] }))
+    const r = await protocol.ping({ host: '127.0.0.1', port: ctx.server.port, version: ctx.version || MC })
+    ctx.record.push('chat', `[핑] motd=${text(r.description, bot)} players=${r.players && r.players.online}/${r.players && r.players.max} protocol=${r.version && r.version.protocol}`)
+  } else if (step.console !== undefined) ctx.server.console(step.console)
   else if (step.chat !== undefined) bot.chat(step.chat)
   else if (step.register) bot._client.write('custom_payload', { channel: 'minecraft:register', data: Buffer.from(step.register.join('\0')) })
   else if (step.payload) bot._client.write('custom_payload', { channel: step.payload.channel, data: Buffer.from(step.payload.hex || '', 'hex') })
@@ -259,7 +273,7 @@ async function runSide (side, jar, scenario, opts, port) {
   const dir = path.join(opts.out, scenario.name, side)
   const server = new Server(side, jar, dir, port, record)
   const first = 'Tester'
-  const ctx = { server, record, bots: {}, first }
+  const ctx = { server, record, bots: {}, first, version: scenario.version }
   try {
     server.prepare(scenario, opts.plugins, opts.cache)
     await server.start()
@@ -275,7 +289,8 @@ async function runSide (side, jar, scenario, opts, port) {
     for (const step of scenario.steps) {
       record.open(step.label || JSON.stringify(step))
       try {
-        await Promise.race([act(step, ctx), sleep(15000).then(() => { throw new Error('15초 안에 끝나지 않음') })])
+        const limit = step.restart ? 320000 : 15000
+        await Promise.race([act(step, ctx), sleep(limit).then(() => { throw new Error(limit / 1000 + '초 안에 끝나지 않음') })])
       } catch (error) { record.push('error', String(error.message)) }
       await sleep(step.wait || 1500)
       const bot = ctx.bots[step.bot || first]

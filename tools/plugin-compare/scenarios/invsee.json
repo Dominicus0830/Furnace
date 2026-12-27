@@ -1,0 +1,13 @@
+{"name": "invsee", "plugins": ["invsee-plus-plus"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "give Victim diamond 3"},
+  {"chat": "/invsee Victim", "wait": 3500},
+  {"click": {"slot": 0, "mode": 1}, "wait": 2000},
+  {"close": true},
+  {"chat": "/endersee Victim", "wait": 3500},
+  {"close": true},
+  {"quit": "Victim", "wait": 2000},
+  {"chat": "/invsee Victim", "wait": 4000},
+  {"close": true},
+  {"join": "Victim", "wait": 3000}
+]}

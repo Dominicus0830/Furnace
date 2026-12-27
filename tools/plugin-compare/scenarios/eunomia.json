@@ -1,0 +1,6 @@
+{"name": "eunomia", "plugins": ["eunomia"], "steps": [
+  {"chat": "/eunomia", "wait": 3000},
+  {"chat": "/eunomia help", "wait": 3000},
+  {"chat": "/eunomia reload", "wait": 4000},
+  {"join": "Guest", "wait": 3000}
+]}

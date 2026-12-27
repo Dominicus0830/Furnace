@@ -1,0 +1,11 @@
+{"name": "setspawn", "plugins": ["setspawn"], "steps": [
+  {"console": "tp Tester 10.5 -60 10.5"},
+  {"chat": "/setspawn", "wait": 2500},
+  {"console": "tp Tester 30.5 -60 30.5"},
+  {"chat": "/spawn", "wait": 4000},
+  {"join": "Guest", "wait": 3000},
+  {"restart": true, "wait": 2000},
+  {"console": "tp Tester 30.5 -60 30.5"},
+  {"chat": "/spawn", "wait": 4000},
+  {"console": "kill Tester", "wait": 4000}
+]}

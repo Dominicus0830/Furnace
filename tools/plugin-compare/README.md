@@ -32,6 +32,8 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
 - 도는 중에 Furnace jar 를 다시 만들지 않는다. 시나리오를 동시에 두 개 돌리지 않는다(포트가 겹친다).
 - 기동 로그의 "moved too quickly"(Paper 만)와 worldgen 설정 오류 줄은 봇·시험 설정 때문이라 결함이 아니다.
 - `register` 단계: 그 채널들을 `minecraft:register` 로 알린다(클라이언트 모드 짝 플러그인). `payload` 단계: `{"channel": "ns:name", "hex": "…"}` 를 보낸다. 받은 플러그인 메시지는 `payload` 칸에 남는다.
+- `restart` 단계: `{"restart": true}` — 봇이 나가고 서버를 끈 뒤 다시 켜고 같은 이름으로 다시 접속한다(저장·불러오기 확인).
+- `ping` 단계: `{"ping": true}` — 서버 목록 핑의 MOTD·인원·프로토콜을 남긴다.
 - `move` 단계: `{"move": "forward", "ms": 1000}` — 봇이 그 키(이름이나 목록)를 `ms` 동안 누른다.
 
 ## 다른 버전 접속
