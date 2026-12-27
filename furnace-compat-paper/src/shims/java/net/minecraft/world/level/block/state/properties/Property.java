@@ -59,6 +59,15 @@ class Property {
 
     public int generateHashCode() { return 31 * clazz.hashCode() + name.hashCode(); }
 
+    private com.mojang.serialization.Codec<Value<T>> valueCodec;
+
+    /** 바닐라: 값 이름과 {@link Value} 를 오가는 코덱. DataFixerUpper 가 없는 서버도 속성을 만들 수 있게 처음 물을 때 만든다. */
+    public com.mojang.serialization.Codec<Value<T>> valueCodec() {
+        var c = valueCodec;
+        if (c == null) valueCodec = c = org.domi.furnace.compat.nms.NmsStateCodec.value(this);
+        return c;
+    }
+
     /** 속성과 값 한 쌍. */
     public record Value<T extends Comparable<T>>(Property<T> property, T value) {
 

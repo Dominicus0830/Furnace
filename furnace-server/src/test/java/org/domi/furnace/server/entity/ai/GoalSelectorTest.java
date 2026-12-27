@@ -49,6 +49,19 @@ class GoalSelectorTest {
         assertEquals(List.of("stop low", "start high", "tick high"), log);
     }
 
+    /** 활성 범위 밖 몹은 처음에는 3번에 한 번, 플러그인이 정하면 그만큼에 한 번 돈다. */
+    @Test
+    void inactiveRateFollowsThePluginValue() {
+        var sel = new GoalSelector();
+        List<Boolean> ran = new ArrayList<>();
+        for (int i = 0; i < 6; i++) ran.add(sel.inactiveTick());
+        assertEquals(List.of(false, false, true, false, false, true), ran);
+        sel.setNewGoalRate(2);
+        ran.clear();
+        for (int i = 0; i < 4; i++) ran.add(sel.inactiveTick());
+        assertEquals(List.of(false, true, false, true), ran);
+    }
+
     @Test
     void differentFlagsRunTogetherAndStopWhenUnusable() {
         List<String> log = new ArrayList<>();

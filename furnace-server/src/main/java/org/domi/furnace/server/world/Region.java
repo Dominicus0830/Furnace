@@ -1480,6 +1480,7 @@ public final class Region {
             if (col != null && col.dirty()) {
                 saveLoadedChunk(cp.x(), cp.z(), col);
             }
+            if (col != null) col.idleUndo(null);   // 미리 저장한 것도 이 저장에 든 셈이다
             dirtyChunks.remove(cp);
         }
         return 0;
@@ -1544,6 +1545,7 @@ public final class Region {
             if (col != null && col.dirty()) {
                 saveLoadedChunk(cp.x(), cp.z(), col);
             }
+            if (col != null) col.idleUndo(null);   // 미리 저장한 것도 이 저장에 든 셈이다
             dirtyChunks.remove(cp);
             if (System.nanoTime() > deadline) return;
         }
@@ -1629,7 +1631,7 @@ public final class Region {
         long deadline = saveDeadline;
         for (long key : drop) {
             if (System.nanoTime() > deadline || world.ioBackedUp()) break;   // 내리지 않고 다음 틱에(레인 역압 포함)
-            evictChunk(key);
+            if (!unloadEventsKeep(key)) evictChunk(key);   // 앞 청크의 처리기가 이 청크를 붙잡았으면 둔다
         }
     }
 
@@ -1642,8 +1644,7 @@ public final class Region {
      * 이번 틱에 못 하면(예산·레인) false — 다음 틱에 다시 온다.
      */
     private boolean saveIdleChunk(long key) {
-        // 내릴 때 저장을 막는 플러그인(setSaveChunk(false))이 있을 수 있으면 미리 쓰지 않는다
-        if (!world.autosaveEnabled() || world.levelServices().gameEvents().wantsChunkUnload()) return true;
+        if (!world.autosaveEnabled()) return true;
         if (System.nanoTime() > saveDeadline || world.ioBackedUp()) return false;
         int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
         ChunkColumn col = ownedChunk(cx, cz);
@@ -1652,14 +1653,45 @@ public final class Region {
             var root = level.chunkEntitiesForSave(col, cx, cz, false);
             if (root != null) world.saveEntitiesAsync(cx, cz, root);
         }
-        savePoi(cx, cz, col);
+        // 내릴 때 플러그인이 저장을 막을 수 있으면(setSaveChunk(false)) 덮은 저장본을 들고 있다가 되돌린다. POI 는 되돌리지 않으므로 내릴 때만 쓴다
+        boolean mayVeto = world.levelServices().gameEvents().wantsChunkUnload();
+        if (!mayVeto) savePoi(cx, cz, col);
         if (col.mirror() != null) syncMirror(col, true);
         if (col.dirty()) {
             if (level != null && !level.asyncLight()) level.runLightUpdates();
-            saveLoadedChunk(cx, cz, col);
-            dirtyChunks.remove(new ChunkPos(cx, cz));
+            if (mayVeto && col.idleUndo() == null) col.idleUndo(new World.IdleSaveUndo());
+            saveLoadedChunk(cx, cz, col, col.idleUndo());
+            // 되돌릴 것이 있는 동안은 목록에 남긴다 — 자동 저장·save-all 이 지나가면 그것을 버린다
+            if (!mayVeto) dirtyChunks.remove(new ChunkPos(cx, cz));
         }
         return true;
+    }
+
+    /** 내림 이벤트를 부르는 중인 청크(처리기 안의 unloadChunk 가 다시 들어오지 않게). */
+    private final java.util.Set<Long> unloading = new java.util.HashSet<>();
+
+    /**
+     * EntitiesUnloadEvent 다음 ChunkUnloadEvent. Paper LevelChunk.unloadCallback 처럼 청크와 엔티티가 아직 올라와 있을 때 부르고 저장은 그 뒤라,
+     * 처리기가 바꾼 것도 저장된다. 돌려주는 값은 청크를 저장하는가(setSaveChunk).
+     */
+    private boolean fireUnloadEvents(long key, int cx, int cz, ChunkColumn col) {
+        var events = world.levelServices().gameEvents();
+        boolean entities = level != null && col.entitiesLoaded() && events.wantsEntitiesUnload();
+        if (!entities && !events.wantsChunkUnload()) return true;
+        unloading.add(key);
+        try {
+            if (entities) events.entitiesUnload(world.dimension(), cx, cz, new java.util.ArrayList<>(level.entities().inChunk(cx, cz)));
+            return events.chunkUnload(world.dimension(), cx, cz);
+        } finally {
+            unloading.remove(key);
+            if (level != null && !level.asyncLight()) level.runLightUpdates();   // 처리기가 바꾼 블록의 빛
+        }
+    }
+
+    /** 내림 이벤트 처리기가 이 청크를 붙잡았는가. */
+    private boolean unloadEventsKeep(long key) {
+        var events = world.levelServices().gameEvents();
+        return (events.wantsChunkUnload() || events.wantsEntitiesUnload()) && heldFromEviction(key, null);
     }
 
     /** 청크 하나를 저장하고 내린다. 유휴 정리·플러그인 unloadChunk 가 같이 쓴다. */
@@ -1668,29 +1700,31 @@ public final class Region {
         ChunkPos cp = new ChunkPos(cx, cz);
         ChunkColumn col = world.loadedChunk(cx, cz);
         if (col != null) {
-            var unloadEvents = world.levelServices().gameEvents();
-            if (level != null && col.entitiesLoaded() && unloadEvents.wantsEntitiesUnload()) {   // Paper LevelChunk.unload: 엔티티를 저장·내리기 앞, ChunkUnloadEvent 앞
-                unloadEvents.entitiesUnload(world.dimension(), cx, cz, new java.util.ArrayList<>(level.entities().inChunk(cx, cz)));
+            boolean save = fireUnloadEvents(key, cx, cz, col);
+            if (world.loadedChunk(cx, cz) != col || !present.contains(key)) return;   // 처리기가 그사이 바꿨다
+            if (unloadEventsKeep(key)) {   // 처리기가 붙잡았다(티켓). Paper 는 내림을 마치지 않고 다시 올리며 ChunkLoadEvent 를 부른다
+                evictGrace.remove(key);
+                world.levelServices().gameEvents().chunkLoad(world.dimension(), cx, cz, false);
+                if (col.entitiesLoaded()) fireEntitiesLoad(cp);
+                return;
             }
-            if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK)
+            if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK). 플러그인이 청크 저장을 막아도 저장한다(Paper unloadStage2)
                 var root = level.chunkEntitiesForSave(col, cx, cz, true);
                 if (root != null) world.saveEntitiesAsync(cx, cz, root);
             }
-            savePoi(cx, cz, col);
+            if (save) savePoi(cx, cz, col);
             unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
             for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
             // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
-            ChunkSnapshot saveSnap = null;   // 저장은 ChunkUnloadEvent 뒤에(처리기가 setSaveChunk(false) 하면 건너뛴다, Paper mustNotSave)
-            if (writeChunkTicks(cx, cz, col, true) || col.dirty()) {
+            boolean changed = writeChunkTicks(cx, cz, col, true) || col.dirty();
+            if (save && changed) {
                 if (level != null) level.settleLightForSave(cx, cz);
-                saveSnap = ChunkSnapshot.forSave(cx, cz, col);
-                col.clearDirty();
+                world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
+            } else if (!save && col.idleUndo() != null) {
+                world.undoIdleSave(cx, cz, col.idleUndo());   // 플러그인이 저장을 막았다 — 미리 저장한 것도 되돌린다
             }
+            col.clearDirty();
             world.removeChunk(cx, cz);
-            // 이벤트 처리기 안의 조회·예약(scheduleTick 의 청크 있음 검사)이 내린 청크를 캐시로 보지 않게 먼저 비운다
-            if (level != null) level.chunkUnloaded(cx, cz);
-            boolean save = world.levelServices().gameEvents().chunkUnload(world.dimension(), cx, cz);   // 플러그인 ChunkUnloadEvent
-            if (saveSnap != null && save) world.saveChunkAsync(saveSnap, col);
         }
         if (level != null) level.raids().park(cx, cz);   // 중심 청크가 내려간 습격은 저장소로
         if (level != null) level.chunkUnloaded(cx, cz);
@@ -1705,19 +1739,21 @@ public final class Region {
      */
     public boolean unloadChunkNow(int cx, int cz) {
         long key = Regionizer.chunkKey(cx, cz);
-        if (!present.contains(key)) return true;
+        if (!present.contains(key) || unloading.contains(key)) return true;
         ChunkPos cp = new ChunkPos(cx, cz);
         if (!world.subscribers(cp).isEmpty() || world.loadingChunk(key) != null || world.ticketed(key) || heldByPlayerTicket(cp)) return false;
         if (level != null && !level.asyncLight()) level.runLightUpdates();
         evictChunk(key);
-        return true;
+        return !present.contains(key);
     }
 
     /** 올라와 있는 dirty 청크 하나의 저장본을 떠 IO 레인에 넣고 dirty 를 지운다. */
-    private void saveLoadedChunk(int cx, int cz, ChunkColumn col) {
+    private void saveLoadedChunk(int cx, int cz, ChunkColumn col) { saveLoadedChunk(cx, cz, col, null); }
+
+    private void saveLoadedChunk(int cx, int cz, ChunkColumn col, World.IdleSaveUndo undo) {
         writeChunkTicks(cx, cz, col, false);
         if (level != null) level.settleLightForSave(cx, cz);   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
-        world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
+        world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col, undo);
         col.clearDirty();
         // 저장본에 실은 예약 틱 목록을 청크에 남겨 두지 않는다 — 진짜 예약은 레벨에 있고 저장할 때마다 새로 쓴다. 남겨 두면 예약마다
         // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
@@ -2824,6 +2860,12 @@ public final class Region {
         return new int[] {chunks, blockEntities};
     }
 
+    /** 바닐라 runBlockEvents 를 틱 밖에서 한 번(플러그인). 이 region 스레드에서만. */
+    public void runBlockEventsNow() {
+        world.assertOwns(this);
+        level.runDueBlockEvents(this::blockEventTicking);
+    }
+
     /** 이 region 구역에 로드된 청크마다 {x, z, {@link #fullChunkStatus}} 를 이어 붙인 배열. 이 region 스레드에서만. */
     public int[] chunkStages() {
         world.assertOwns(this);
@@ -3566,12 +3608,20 @@ public final class Region {
             case "doTick" -> {
                 org.domi.furnace.server.entity.PlayerSleeping.tick(p, owned);
                 vitalsStep(p, surroundings(p), PlayerVitals.TickParts.FOOD);
+                p.moveCloak();
                 awardTimeStats(p);
                 p.tickAttackStrength();
                 p.tickCooldowns();
                 if (world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, owned, world.probe(), blocks);
                 p.tickBodyRotation(0.0, 0.0);
             }
+            case "jumpFromGround" -> {
+                p.motion().jumpFromGround(owned);
+                p.vitals().jumped(p.sprinting());
+            }
+            case "moveCloak" -> p.moveCloak();
+            case "tickEndPortal" -> tickEndPortal(p);
+            case "retireScheduler" -> p.apiTasks().retire();
             default -> throw new IllegalArgumentException("unknown tick method " + method);
         }
     }
@@ -3624,6 +3674,7 @@ public final class Region {
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
+        p.moveCloak();
         awardTimeStats(p);
         var adv = p.advancements();
         if (adv != null) {

@@ -23,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
  * 아이템 스택. 직접 만든 것은 값을 스스로 들고 있고, 인벤토리에서 꺼낸 것은 그 칸을 비추는 "거울"이라
  * 바꾸면 칸에 곧바로 반영된다(Bukkit 과 같다). Paper 는 메타 객체를 들지만 여기서는 아이템 태그를 들고 있다가 물을 때 메타로 푼다 —
  * 읽고 되쓰지 않은 태그는 그대로 남는다.
- * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 UnsupportedFeature 다.
+ * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 Paper 처럼 AIR 다(값은 그대로 남는다).
  */
 public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable,
         net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable {
@@ -151,7 +151,11 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     }
 
     /** 이 종류가 한 칸에 쌓이는 최대 개수. */
-    public int getMaxStackSize() { return getType().getMaxStackSize(); }
+    public int getMaxStackSize() {
+        // 목록에 없는 아이템은 실제 한도를 몰라, 더 합쳐지지 않게 지금 개수를 한도로 본다
+        if (legacy == null && !isEmpty() && CompatItems.unlisted(slot.get().type())) return getAmount();
+        return getType().getMaxStackSize();
+    }
 
     /** 한 개짜리 사본(Paper). */
     public ItemStack asOne() { return asQuantity(1); }

@@ -35,6 +35,8 @@ class net.minecraft.world.inventory.RecipeBookMenu
   shouldMoveToInventory
 # 위 메서드의 서술자에 나오는 형식(선언만)
 ref net.minecraft.world.item.crafting.CustomRecipe
+  getId
+  getResultItem
 ref net.minecraft.world.entity.player.StackedContents
   <init>()V
   accountStack(Lnet/minecraft/world/item/ItemStack;I)V
@@ -96,22 +98,12 @@ class net.minecraft.world.item.trading.Merchant
 # 레드스톤 가루 우클릭·쇠뇌 장전 소리가 읽는 Paper 필드(12-23)
 class net.minecraft.world.level.block.RedStoneWireBlock
   crossState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsRedstoneCross.crossState pure
+ref com.destroystokyo.paper.util.RedstoneWireTurbo
+  <init>(Lnet/minecraft/world/level/block/RedStoneWireBlock;)V
+  updateNeighborShapes
 ref net.minecraft.world.level.block.PressurePlateBlock$Sensitivity
   EVERYTHING
   MOBS
 class net.minecraft.world.item.CrossbowItem
   startSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.startSoundPlayed port write
   midLoadSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.midLoadSoundPlayed port write
-# 결과 칸이 있는 창의 결과 컨테이너(CraftResultInventory#getResultInventory, 2026-12-27): 껍데기의 Paper 몸통 위에 칸만 창의 칸으로 잇는다
-ref net.minecraft.world.inventory.ResultContainer
-  <init>()V
-  getContainerSize
-  isEmpty
-  getItem
-  removeItem
-  removeItemNoUpdate
-  setItem
-  clearContent
-  getContents
-  setRecipeUsed
-  getRecipeUsed

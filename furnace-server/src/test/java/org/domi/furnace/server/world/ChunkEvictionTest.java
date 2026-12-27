@@ -66,50 +66,145 @@ class ChunkEvictionTest {
         sched.close();
     }
 
+    /** 청크 (1, 0) 을 편집하고 아무도 안 보게 둔 월드. 처음 블록은 (16, -61, 0) 의 슈퍼플랫 블록이다. */
+    private static final class Idle implements AutoCloseable {
+        final BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        final ChunkPos cp = new ChunkPos(1, 0);
+        final Path dir;
+        final RegionFileStore store;
+        final FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        final java.util.concurrent.ExecutorService io = Executors.newFixedThreadPool(2);
+        final World w;
+
+        /** onUnload 가 null 이면 듣는 플러그인이 없다. 돌려주는 값은 저장하는가. */
+        Idle(Path dir, java.util.function.Predicate<Region> onUnload) {
+            this.dir = dir;
+            store = new RegionFileStore(dir);
+            w = new World(new AnvilWorldSource(dir, store, new AnvilChunkCodec(reg, 0), new SuperflatWorldSource(reg, 0)),
+                    new ChunkWorkerPool(1), sched, 1, 16, 2, 2, reg.directBits(), 7, io);
+            w.configurePersistence(1_000_000, 100);
+            var events = new org.domi.furnace.server.plugin.GameEvents() {
+                @Override public boolean wantsChunkUnload() { return onUnload != null; }
+                @Override public boolean chunkUnload(String dimension, int cx, int cz) { return onUnload == null || onUnload.test(w.regionAt(R00)); }
+            };
+            w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
+                @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
+            });
+        }
+
+        /** region 스레드에서 돌리고, 그때까지 낸 저장이 끝나길 기다린다. */
+        void run(java.util.function.Consumer<Region> job) throws Exception {
+            sched.region(R00).execute(() -> job.accept(w.regionAt(R00))).get();
+            w.ioBarrier().get(30, java.util.concurrent.TimeUnit.SECONDS);
+        }
+
+        void editAndIdle(int y, int ticks) throws Exception {
+            run(r -> {
+                r.chunkAtBlocking(cp);
+                r.breakBlock(16, y, 0);
+                for (int i = 0; i < ticks; i++) r.tick();
+            });
+        }
+
+        /** 디스크의 그 칸이 공기인가. 청크가 디스크에 없으면 null. */
+        Boolean airOnDisk(int y) throws Exception {
+            RegionFileStore check = new RegionFileStore(dir);
+            try {
+                if (check.readChunk(1, 0) == null) return null;
+                return new AnvilWorldSource(dir, check, new AnvilChunkCodec(reg, 0), new SuperflatWorldSource(reg, 0)).generate(1, 0).getBlock(0, y, 0) == ChunkSection.AIR;
+            } finally {
+                check.closeAll();
+            }
+        }
+
+        @Override public void close() throws Exception {
+            io.shutdown();
+            assertTrue(io.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS), "IO 풀 미종료");
+            store.closeAll();
+            sched.close();
+        }
+    }
+
+    private static final int EARLY = 3 * Region.IDLE_SAVE_TICKS, GONE = 120;   // 유예(100틱) 안 / 지난 뒤
+
     /** 아무도 안 보게 된 청크는 유예가 끝나기 전에 한 번 저장된다(강제로 꺼져도 플레이어 저장과 덜 어긋난다). 청크는 메모리에 남는다. */
     @Test
     void idleChunk_isSavedBeforeItsGraceEnds(@TempDir Path dir) throws Exception {
-        assertTrue(savedWhileIdle(dir.resolve("a"), true, false), "유예 중에 저장된다");
-        assertFalse(savedWhileIdle(dir.resolve("b"), false, false), "save-off 면 미리 쓰지 않는다");
-        assertFalse(savedWhileIdle(dir.resolve("c"), true, true), "내릴 때 저장을 막을 수 있는 플러그인이 있으면 미리 쓰지 않는다");
+        for (boolean listener : new boolean[]{false, true}) {
+            try (Idle t = new Idle(dir.resolve("" + listener), listener ? r -> true : null)) {
+                t.editAndIdle(-61, EARLY);
+                t.run(r -> assertTrue(r.chunkLoaded(t.cp), "유예 중이라 아직 메모리에 있다"));
+                assertEquals(true, t.airOnDisk(-61), "편집까지 저장됐다, 듣는 플러그인 " + listener);
+            }
+        }
+        try (Idle t = new Idle(dir.resolve("off"), null)) {
+            t.w.autosaveEnabled(false);
+            t.editAndIdle(-61, EARLY);
+            assertNull(t.airOnDisk(-61), "save-off 면 미리 쓰지 않는다");
+        }
     }
 
-    /** 편집한 청크를 유예(100틱)보다 짧게 두었을 때 디스크에 있는가. */
-    private static boolean savedWhileIdle(Path dir, boolean autosave, boolean unloadListener) throws Exception {
-        BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
-        RegionFileStore store = new RegionFileStore(dir);
-        AnvilWorldSource src = new AnvilWorldSource(dir, store, new AnvilChunkCodec(reg, 0), new SuperflatWorldSource(reg, 0));
-        FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        var io = Executors.newFixedThreadPool(2);
-        World w = new World(src, new ChunkWorkerPool(1), sched, 1, 16, 2, 2, reg.directBits(), 7, io);
-        w.configurePersistence(1_000_000, 100);
-        w.autosaveEnabled(autosave);
-        var events = new org.domi.furnace.server.plugin.GameEvents() {
-            @Override public boolean wantsChunkUnload() { return unloadListener; }
-        };
-        w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
-            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
-        });
-        boolean[] loaded = new boolean[1];
-        sched.region(R00).execute(() -> {
-            Region r = w.regionAt(R00);
-            r.chunkAtBlocking(new ChunkPos(1, 0));
-            r.breakBlock(16, -61, 0);
-            for (int i = 0; i < 3 * Region.IDLE_SAVE_TICKS; i++) r.tick();
-            loaded[0] = r.chunkLoaded(new ChunkPos(1, 0));
-        }).get();
-        io.shutdown();
-        assertTrue(io.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS), "IO 풀 미종료");
-        assertTrue(loaded[0], "유예 중이라 아직 메모리에 있다");
-        RegionFileStore check = new RegionFileStore(dir);
-        boolean saved = check.readChunk(1, 0) != null;
-        if (saved) {
-            var again = new AnvilWorldSource(dir, check, new AnvilChunkCodec(reg, 0), new SuperflatWorldSource(reg, 0));
-            assertEquals(ChunkSection.AIR, again.generate(1, 0).getBlock(0, -61, 0), "편집까지 저장됐다");
+    /** 플러그인이 내릴 때 저장을 막으면(setSaveChunk(false)) 미리 저장한 것도 남지 않는다. */
+    @Test
+    void vetoedUnload_putsBackWhatWasOnDisk(@TempDir Path dir) throws Exception {
+        boolean[] save = {false};
+        try (Idle t = new Idle(dir, r -> save[0])) {
+            t.editAndIdle(-61, EARLY);
+            assertEquals(true, t.airOnDisk(-61));
+            t.run(r -> { for (int i = 0; i < GONE; i++) r.tick(); assertFalse(r.chunkLoaded(t.cp)); });
+            assertNull(t.airOnDisk(-61), "디스크에 없던 청크는 다시 없다");
+
+            save[0] = true;
+            t.editAndIdle(-61, GONE);
+            assertEquals(true, t.airOnDisk(-61));
+            save[0] = false;
+            t.editAndIdle(-62, EARLY);
+            assertEquals(true, t.airOnDisk(-62));
+            t.editAndIdle(-63, EARLY);   // 유예 중에 다시 바뀌어 또 저장돼도 처음 것으로 되돌린다
+            t.run(r -> { for (int i = 0; i < GONE; i++) r.tick(); assertFalse(r.chunkLoaded(t.cp)); });
+            assertEquals(true, t.airOnDisk(-61), "앞서 저장된 편집은 남는다");
+            assertEquals(false, t.airOnDisk(-62), "막은 편집은 없다");
+            assertEquals(false, t.airOnDisk(-63), "막은 편집은 없다");
         }
-        check.closeAll();
-        store.closeAll();
-        sched.close();
-        return saved;
+    }
+
+    /** 미리 저장한 뒤 save-all 이 지나갔으면 그 내용은 저장된 것이다 — 나중에 막아도 되돌리지 않는다. */
+    @Test
+    void vetoedUnload_keepsWhatSaveAllWrote(@TempDir Path dir) throws Exception {
+        try (Idle t = new Idle(dir, r -> false)) {
+            t.editAndIdle(-61, EARLY);
+            t.run(Region::saveDirtyChunks);
+            t.run(r -> { for (int i = 0; i < GONE; i++) r.tick(); assertFalse(r.chunkLoaded(t.cp)); });
+            assertEquals(true, t.airOnDisk(-61));
+        }
+    }
+
+    /** Paper 처럼 청크가 아직 올라와 있을 때 부르고 저장은 그 뒤라, 처리기가 바꾼 것도 저장된다. */
+    @Test
+    void unloadListener_seesTheLoadedChunkAndItsEditsAreSaved(@TempDir Path dir) throws Exception {
+        int[] calls = {0};
+        try (Idle t = new Idle(dir, r -> {
+            calls[0]++;
+            assertTrue(r.chunkLoaded(new ChunkPos(1, 0)));
+            assertTrue(r.unloadChunkNow(1, 0), "처리기 안에서 또 내려도 이벤트가 되풀이되지 않는다");
+            r.breakBlock(16, -62, 0);
+            return true;
+        })) {
+            t.editAndIdle(-61, GONE);
+            assertEquals(1, calls[0]);
+            t.run(r -> assertFalse(r.chunkLoaded(t.cp)));
+            assertEquals(true, t.airOnDisk(-61));
+            assertEquals(true, t.airOnDisk(-62), "처리기의 편집");
+        }
+    }
+
+    /** 처리기가 청크를 붙잡으면(티켓) 내리지 않는다. 놓으면 다음에 내린다. */
+    @Test
+    void unloadListener_mayKeepTheChunk(@TempDir Path dir) throws Exception {
+        boolean[] keep = {true};
+        try (Idle t = new Idle(dir, r -> { if (keep[0]) r.world().addTicket(1, 0, 0, 1L << 40); return true; })) {
+            t.editAndIdle(-61, GONE);
+            t.run(r -> assertTrue(r.chunkLoaded(t.cp), "붙잡힌 청크"));
+        }
     }
 }

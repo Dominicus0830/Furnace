@@ -57,12 +57,17 @@ public final class DimensionSpawners {
     public void tick() {
         LevelServices s = world.levelServices();
         if (!s.gameRule("doMobSpawning")) return;
-        boolean spawnMonsters = s.spawnMonsters() && s.difficulty() != 0;
+        tick(s.spawnMonsters() && s.difficulty() != 0, s.spawnAnimals());
+    }
+
+    /** 바닐라 ServerLevel.tickCustomSpawners(spawnEnemies, spawnFriendlies). */
+    public void tick(boolean spawnMonsters, boolean spawnAnimals) {
+        LevelServices s = world.levelServices();
         List<Player> players = players();
         Host host = new Host(s, players);
         phantom.tick(host, spawnMonsters, null);
         patrol.tick(host, spawnMonsters, null);
-        cat.tick(host, s.spawnAnimals(), null);
+        cat.tick(host, spawnAnimals, null);
         siege.tick(host, spawnMonsters);
         WanderingTraderState st = world.wanderingTraderState();
         trader.attach(st != null ? st : ownTraderState);

@@ -36,6 +36,13 @@ public final class NmsStateCodec<S> extends MapCodec<S> {
     /** 호환 모듈 전용: 맵 단계에서 바로 읽고 쓰는 쪽({@link NmsCodecs#blockState}). */
     static <S> NmsStateCodec<S> direct(StateHolder<?, ?> holder) { return new NmsStateCodec<>(holder); }
 
+    /** {@code Property#valueCodec}: 값의 이름(문자열) ↔ 속성·값 쌍. */
+    public static <T extends Comparable<T>> com.mojang.serialization.Codec<Property.Value<T>> value(Property<T> property) {
+        return com.mojang.serialization.Codec.STRING.comapFlatMap(name -> property.getValue(name).map(DataResult::success)
+                .orElseGet(() -> DataResult.error(() -> "Unable to read property: " + property + " with value: " + name)), property::getName)
+                .xmap(property::value, Property.Value::value);
+    }
+
     private List<Property<?>> properties() {
         List<Property<?>> p = properties;
         if (p == null) {

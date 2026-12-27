@@ -363,6 +363,8 @@ class net.minecraft.world.level.block.FrogspawnBlock = block.types.FrogspawnBloc
   static setHatchDelay(II)V -> setHatchDelay check=pure
   static setDefaultHatchDelay()V -> setDefaultHatchDelay check=pure
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
+class net.minecraft.world.level.block.EndPortalBlock = block.types.EndPortalBlock kind=block
+  entityInside(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)V -> entityInside check=pos
 class net.minecraft.world.level.block.HopperBlock = block.types.HopperBlock kind=block
   entityInside(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)V -> entityInside check=pos
 class net.minecraft.world.level.block.NoteBlock = block.types.NoteBlock kind=block

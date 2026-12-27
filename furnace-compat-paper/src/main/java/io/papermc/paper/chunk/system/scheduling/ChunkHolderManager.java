@@ -41,6 +41,12 @@ public final class ChunkHolderManager {
         return world.getChunkSource().hasChunk(chunkX, chunkZ) ? new NewChunkHolder(world, chunkX, chunkZ, taskScheduler) : null;
     }
 
+    /** 호환 모듈 전용 — 그 청크의 지금 단계(안 올라와 있으면 INACCESSIBLE). */
+    public net.minecraft.server.level.FullChunkStatus furnaceStatus(int chunkX, int chunkZ) {
+        NewChunkHolder h = getChunkHolder(chunkX, chunkZ);
+        return h == null ? net.minecraft.server.level.FullChunkStatus.INACCESSIBLE : h.getChunkStatus();
+    }
+
     public NewChunkHolder getChunkHolder(long position) { return getChunkHolder(ChunkPos.getX(position), ChunkPos.getZ(position)); }
 
     public List<NewChunkHolder> getChunkHolders() {
@@ -122,6 +128,30 @@ public final class ChunkHolderManager {
 
     /** 티켓은 걸 때 바로 서버로 간다 — 미뤄 둔 변경이 없어 늘 거짓. */
     public boolean processTicketUpdates() { return false; }
+
+    /** 위와 같다(그 청크 둘레만). */
+    public boolean processTicketUpdates(int chunkX, int chunkZ) { return false; }
+
+    /** 올라와 있는 청크의 엔티티 묶음. 서버는 엔티티만 따로 올리지 않으므로 청크가 없으면 거절한다. */
+    public io.papermc.paper.world.ChunkEntitySlices getOrCreateEntityChunk(int chunkX, int chunkZ, boolean transientChunk) {
+        io.papermc.paper.world.ChunkEntitySlices slices = world.getEntityLookup().getChunk(chunkX, chunkZ);
+        if (slices != null) return slices;
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ChunkHolderManager#getOrCreateEntityChunk",
+                "chunk " + chunkX + ", " + chunkZ + " is not loaded and the server only loads entities together with their chunk (load the chunk first)");
+    }
+
+    /** Paper {@code /paper debug chunks} 의 월드 하나. */
+    public com.google.gson.JsonObject getDebugJson() {
+        com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+        out.addProperty("current_tick", org.bukkit.Bukkit.getCurrentTick());
+        out.add("unload_queue", new com.google.gson.JsonArray());
+        com.google.gson.JsonArray holders = new com.google.gson.JsonArray();
+        out.add("chunkholders", holders);
+        for (NewChunkHolder h : getChunkHolders()) holders.add(h.getDebugJson());
+        return out;
+    }
+
+    public com.google.gson.JsonObject getDebugJsonForWatchdog() { return getDebugJson(); }
 
     public Boolean blockTicketUpdates() { return Boolean.FALSE; }
 
