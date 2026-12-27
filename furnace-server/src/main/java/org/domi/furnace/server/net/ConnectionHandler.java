@@ -5145,7 +5145,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         private int transitTries;
 
         /**
-         * 플레이어가 region 을 옮기는 중이다: 새 region 이 받은 뒤에 차례를 잇는다(scheduled 는 참으로 둔다). 편입은 보통 바로 뒤에 줄 서 있거나 떠나는
+         * 플레이어가 region 을 옮기는 중이거나 아직 첫 region 에 들어가지 않았다: 새 region 이 받은 뒤에 차례를 잇는다(scheduled 는 참으로 둔다). 편입은 보통 바로 뒤에 줄 서 있거나 떠나는
          * region 의 이번 틱 끝에 온다.
          */
         private void awaitArrival() {
@@ -5164,7 +5164,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 log.warn(Lang.t("net.inventory-row-failed", p.name()), e);
             }
             for (int n = 0; n < LINE_BATCH; n++) {
-                if (p != null && p.inTransitFrom(region) && transitTries < LINE_TRANSIT_TRIES) {
+                if (p != null && p.inTransitFrom(region) && transitTries < (p.hasEntered() ? LINE_TRANSIT_TRIES : LINE_JOIN_TRIES)) {
                     awaitArrival();
                     return;
                 }
@@ -5189,6 +5189,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** region 을 옮기는 플레이어를 기다리는 간격과 횟수(2초) — 넘으면 갇힌 것으로 보고 그 자리의 region 에서 돌린다. */
     private static final long LINE_TRANSIT_WAIT_MS = 5L;
     private static final int LINE_TRANSIT_TRIES = 400;
+    /** 접속한 플레이어가 첫 region 에 들어가기를 기다리는 횟수(30초 — 스폰 청크를 만드는 동안). */
+    private static final int LINE_JOIN_TRIES = 6_000;
 
     /** 인벤토리 줄 한 차례에 돌리는 작업 수 상한(넘으면 다음 차례로 — region 의 다른 작업을 굶기지 않게). */
     private static final int LINE_BATCH = 256;

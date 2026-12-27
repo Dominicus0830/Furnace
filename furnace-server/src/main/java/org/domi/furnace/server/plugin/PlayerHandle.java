@@ -1152,6 +1152,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public org.domi.furnace.api.item.ItemStack cursorItem() {
+        p.claimForItemRead();
         try (var held = p.menuLock().hold()) {
             return ApiConvert.item(p.containerMenu().getCarried(), host.core().world().itemRegistry());
         }
@@ -1160,6 +1161,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public void setCursorItem(org.domi.furnace.api.item.ItemStack item) {
         var stack = item == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(item);
+        p.claimForItemRead();
         try (var held = p.menuLock().hold()) {
             var menu = p.containerMenu();
             menu.setCarried(stack);
@@ -1624,7 +1626,10 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public int heldSlot() { return p.inventory().selected(); }
+    public int heldSlot() {
+        p.claimForItemRead();
+        return p.inventory().selected();
+    }
 
     /** 선택은 소유 스레드에서 바꾸고(그 스레드면 곧바로) 클라이언트에 SetHeldSlot 을 보낸다. */
     @Override

@@ -622,11 +622,22 @@ class A04InventoryLineTest {
      * 클릭이 먼저 돌면 옛 칸에서 꺼낸 뒤 미뤄 둔 쓰기가 그 칸을 다시 채운다(64개가 127개).
      */
     @Test
-    void clickWaitsForPlayerInTransitBetweenRegions() throws Exception {
+    void clickWaitsForPlayerInTransitBetweenRegions() throws Exception { clickWaitsUntilAdopted(false); }
+
+    /** 접속해서 첫 region 에 들어가기 전에 받은 클릭도 같다. */
+    @Test
+    void clickWaitsForFirstRegionAfterJoin() throws Exception { clickWaitsUntilAdopted(true); }
+
+    private void clickWaitsUntilAdopted(boolean joining) throws Exception {
         tick(1);
         p.inventory().set(HOT0, B.stack("minecraft:stone", 64));
         var handle = host.player(p);
         at(r -> { r.removeForDimensionChange(p); return null; });
+        if (joining) {
+            var entered = p.getClass().getDeclaredField("entered");
+            entered.setAccessible(true);
+            entered.setBoolean(p, false);
+        }
         var write = handle.inventory().update(0, s -> s.withAmount(63));   // 상점이 하나를 가져간다
         assertFalse(write.isDone(), "받아 줄 region 이 없으니 미뤄진다");
         click(HOT0, 0, 0);

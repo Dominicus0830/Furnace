@@ -312,6 +312,35 @@ class DeathQuitItemTest {
         assertEquals(64, invCount("minecraft:diamond"));
     }
 
+    /** 명령이 칸을 읽고 나서 쓸 때까지 그 플레이어의 창 클릭은 기다린다 — 끼어들면 읽어 둔 옛 값이 클릭의 결과를 덮어 64개가 늘어난다. */
+    @Test
+    void clickWaitsWhileCommandHoldsWhatItRead() throws Exception {
+        tick(1);
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        var inv = host.player(p).inventory();
+        var done = new java.util.concurrent.CompletableFuture<Void>();
+        sched.global().execute(() -> {
+            try (var borrow = org.domi.furnace.server.world.RegionBorrow.open()) {
+                var hand = inv.get(0).join();
+                // 읽은 뒤에 클릭이 온다: 그 칸을 통째로 커서로
+                var clicked = core.world().submitAtChunk(new org.domi.furnace.server.world.ChunkPos((int) Math.floor(p.x()) >> 4, (int) Math.floor(p.z()) >> 4), r -> {
+                    try (var held = p.menuLock().hold()) { p.inventoryMenu().setCarried(p.inventory().get(HOT0)); }
+                    p.inventory().set(HOT0, org.domi.furnace.server.entity.ItemStack.EMPTY);
+                    return null;
+                });
+                try { clicked.get(300, TimeUnit.MILLISECONDS); } catch (java.util.concurrent.TimeoutException wait) { }
+                inv.set(39, hand).join();
+                inv.set(0, org.domi.furnace.api.item.ItemStack.EMPTY).join();
+                done.complete(null);
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        });
+        done.get(10, TimeUnit.SECONDS);
+        settle();
+        assertEquals(64, invCount("minecraft:diamond") + p.inventoryMenu().getCarried().count(), "늘었다");
+    }
+
     // ------------------------------------------------------------------ 되살리기
 
     /** 바닐라 Player.remove: 커서와 인벤토리 창의 제작 격자는 되살아날 때 떨어진다 — 죽음을 넘겨 지니지 못한다. */
