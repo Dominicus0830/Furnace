@@ -71,6 +71,13 @@ class ScratchWorldTest {
         }).join();
     }
 
+    private static int columnHash(NoiseWorldSource source) {
+        ChunkColumn col = source.generateDetached(0, 0);
+        int h = 1;
+        for (int y = col.minY(); y <= col.maxY(); y++) for (int i = 0; i < 256; i++) h = h * 31 + col.getBlock(i & 15, y, i >> 4);
+        return h;
+    }
+
     private int stone() { return reg.defaultStateId("minecraft:stone"); }
 
     @Test
@@ -108,7 +115,7 @@ class ScratchWorldTest {
     @Test
     void scratchUsesTheOriginalsWorldGenerationSettings() throws Exception {
         World a = create(WorldCreator.named("set").seed(77L).build());
-        a.gameHolder(org.domi.furnace.server.config.game.GameFixtures.holder("world-generation:\n  flat-bedrock: true\nseeds:\n  village: 12345\n"));
+        a.gameHolder(org.domi.furnace.server.config.game.GameFixtures.holder("world-generation:\n  flat-bedrock: true\nseeds:\n  village: 12345\n  features: \"ore_dirt=9\"\n"));
         World s = manager.createScratch(a, 77L, "set");
         try {
             var sets = NoiseWorldSource.of(s.worldSource()).structureEngine().registry().sets();
@@ -123,6 +130,10 @@ class ScratchWorldTest {
                 return n;
             }).join(), "맨 아래 한 층만");
             assertEquals(chunkHash(a, 0, 0), chunkHash(s, 0, 0));
+            NoiseWorldSource copy = NoiseWorldSource.of(a.worldSource()).freshCopy(77L);
+            int withSeed = columnHash(copy);
+            copy.featureSeeds("");
+            assertNotEquals(withSeed, columnHash(copy), "생성기 사본도 장식 시드를 따른다");
         } finally {
             manager.closeScratch(s);
         }

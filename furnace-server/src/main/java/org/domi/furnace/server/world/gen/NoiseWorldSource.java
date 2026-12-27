@@ -470,6 +470,7 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         n.structureEngine().templateManager(structureEngine.templateManager());
         n.structureEngine().seedsOf(structureEngine);
         n.surfaceSystem().flatBedrockOf(surfaceSystem);
+        if (featurePlacer != null && n.featurePlacer != null) n.featurePlacer.featureSeedsOf(featurePlacer);
         GenHooks h = genHooks;
         if (h != null) n.generationHooks(h.reseeded(newSeed));
         return n;

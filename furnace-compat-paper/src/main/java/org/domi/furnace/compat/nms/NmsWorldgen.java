@@ -73,6 +73,17 @@ public final class NmsWorldgen {
 
     public static Registry<PlacedFeature> placedFeatures() { return built().placed; }
 
+    /** furnace.yml {@code seeds.features} 를 Paper 월드 설정의 표(설정된 지형지물 손잡이 → 씨앗)에 채운다. 잘못 적은 토막은 서버가 켤 때 알렸다. */
+    public static void featureSeeds(org.domi.furnace.api.world.WorldSettings settings, it.unimi.dsi.fastutil.objects.Reference2LongMap<Object> into) {
+        var seeds = org.domi.furnace.api.internal.FeatureSeeds.parse((String) settings.get("seeds.features"), bad -> { });
+        if (seeds.isEmpty()) return;
+        var registry = (NmsMappedRegistry<ConfiguredFeature<?, ?>>) configuredFeatures();
+        seeds.forEach((name, seed) -> {
+            ResourceLocation id = ResourceLocation.tryParse(name);
+            if (id != null) registry.furnaceHolder(id).ifPresent(h -> into.put(h, seed.longValue()));
+        });
+    }
+
     /**
      * 구조물 레지스트리. 전체 껍데기가 있으면 서버의 구조물 JSON 을 Paper 코덱으로 풀어 바닐라와 같은 클래스(JigsawStructure 등)의 객체로 만든다. 생성은 전과
      * 같이 서버가 한다({@link NmsStructures#generate} 는 레지스트리 이름으로 찾는다). 코덱이 없거나 서버만 아는 꼴이면 종류 이름만 아는 {@link FurnaceStructure}.

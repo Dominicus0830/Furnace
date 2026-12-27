@@ -67,7 +67,13 @@ public final class ShimRegenProbe {
         OUT.clear();
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).multiWorld(true).start()) {
             Bukkit.setServer(CraftServer.INSTANCE);
+            // 장식 시드는 월드를 열 때 적용된다 — 정한 뒤 다시 연다
+            var first = (CraftWorld) Bukkit.createWorld(new org.bukkit.WorldCreator("regenprobe").seed(5L));
+            first.furnaceHandle().settings().set(server.plugin(CompatTestPlugin.class), "seeds.features",
+                    "ore_dirt=11,ore_gravel=12,ore_granite=13,ore_diorite=14,ore_andesite=15,ore_tuff=16");
+            check("the world can be opened again", true, Bukkit.unloadWorld(first, false));
             ServerLevel level = ((CraftWorld) Bukkit.createWorld(new org.bukkit.WorldCreator("regenprobe").seed(5L))).getHandle();
+            check("feature seeds in the world's Paper settings", 6, level.paperConfig().featureSeeds.features.size());
             structures(level);
             mobs(level);
             level.getWorld().furnaceHandle().settings().set(server.plugin(CompatTestPlugin.class), "world-generation.flat-bedrock", true);

@@ -68,20 +68,12 @@ public final class FeaturePlacer {
     private volatile java.util.Map<String, Long> featureSeeds = java.util.Map.of();
 
     public void featureSeeds(String text) {
-        java.util.Map<String, Long> out = new java.util.HashMap<>();
-        for (String part : text.split(",")) {
-            if (part.isBlank()) continue;
-            int eq = part.lastIndexOf('=');
-            try {
-                String name = part.substring(0, Math.max(eq, 0)).strip();
-                if (name.isEmpty()) throw new NumberFormatException();
-                out.put(name.indexOf(':') < 0 ? "minecraft:" + name : name, Long.parseLong(part.substring(eq + 1).strip()));
-            } catch (NumberFormatException bad) {
-                org.slf4j.LoggerFactory.getLogger(FeaturePlacer.class).warn(org.domi.furnace.server.i18n.Lang.t("worldgen.feature-seed-invalid", part.strip()));
-            }
-        }
-        featureSeeds = java.util.Map.copyOf(out);
+        featureSeeds = org.domi.furnace.api.internal.FeatureSeeds.parse(text, bad ->
+                org.slf4j.LoggerFactory.getLogger(FeaturePlacer.class).warn(org.domi.furnace.server.i18n.Lang.t("worldgen.feature-seed-invalid", bad)));
     }
+
+    /** 다른 생성기의 지형지물 씨앗을 그대로 쓴다(같은 월드의 사본). */
+    public void featureSeedsOf(FeaturePlacer from) { featureSeeds = from.featureSeeds; }
 
     public void decorate(FeatureWorldView view, Set<String> biomeSet, int cx, int cz, List<StructureStart> starts) {
         decorate(view, biomeSet, cx, cz, starts, null);

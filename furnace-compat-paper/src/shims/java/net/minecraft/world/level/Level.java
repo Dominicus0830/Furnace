@@ -47,7 +47,7 @@ class Level {
     private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
 
     /**
-     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 furnace.yml 에 있는 엑스레이 막기와 평평한 기반암 말고는 모든 값이 Paper 기본값이다
+     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 furnace.yml 에 있는 엑스레이 막기·평평한 기반암·장식 시드 말고는 모든 값이 Paper 기본값이다
      * ({@link io.papermc.paper.configuration.WorldConfiguration}). 아무 스레드.
      */
     public io.papermc.paper.configuration.WorldConfiguration paperConfig() {
@@ -58,7 +58,10 @@ class Level {
                 var made = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults(spigotConfig, dimension().location());
                 org.domi.furnace.compat.nms.AntiXrayView.fill(made.anticheat.antiXray, world.furnaceHandle());
                 var settings = world.furnaceHandle().settings();
-                if (settings != null) made.environment.generateFlatBedrock = settings.getBoolean("world-generation.flat-bedrock");
+                if (settings != null) {
+                    made.environment.generateFlatBedrock = settings.getBoolean("world-generation.flat-bedrock");
+                    org.domi.furnace.compat.nms.NmsWorldgen.featureSeeds(settings, made.featureSeeds.features);
+                }
                 furnacePaperConfig = made;
             }
             return furnacePaperConfig;

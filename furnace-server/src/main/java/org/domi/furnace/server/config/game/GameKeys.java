@@ -207,8 +207,8 @@ public final class GameKeys {
     public static final GameKey SEED_MINESHAFT = seed("mineshaft");
     public static final GameKey SEED_STRONGHOLD = seed("stronghold");
     public static final GameKey SEED_SLIME = seed("slime");
-    /** 지형 장식 시드(Paper feature-seeds): "minecraft:ore_diamond=123,…". 비면 바닐라. */
-    public static final GameKey FEATURE_SEEDS = text(SEEDS, "features", "").add();
+    /** 지형 장식 시드(Paper feature-seeds): "minecraft:ore_diamond=123,…". 비면 바닐라. 새로 만드는 청크에만 보이므로 다시 켜야 적용된다. */
+    public static final GameKey FEATURE_SEEDS = text(SEEDS, "features", "").restart().add();
 
     /** 새로 만드는 청크에만 보이므로 다시 켜야 적용된다. */
     private static GameKey seed(String name) { return integer(SEEDS, name, -1).atLeast(-1).restart().add(); }
