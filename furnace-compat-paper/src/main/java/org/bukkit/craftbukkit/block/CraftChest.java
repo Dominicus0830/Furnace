@@ -10,6 +10,11 @@ public class CraftChest extends CraftLootable implements org.bukkit.block.Chest,
         super(dimension, pos, data);
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftChest(org.bukkit.World world, net.minecraft.world.level.block.entity.ChestBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     /** 이 칸(반쪽)의 인벤토리 — Paper getBlockInventory(놓이지 않았으면 사본). */
     @Override
     public Inventory getBlockInventory() { return super.getInventory(); }

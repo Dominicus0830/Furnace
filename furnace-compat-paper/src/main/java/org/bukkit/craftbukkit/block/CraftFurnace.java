@@ -26,6 +26,11 @@ public abstract class CraftFurnace extends CraftContainer implements org.bukkit.
         cookSpeedMultiplier = n.contains("Paper.CookSpeedMultiplier") ? n.getDouble("Paper.CookSpeedMultiplier") : 1.0;
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftFurnace(org.bukkit.World world, net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     protected void applyToSnapshot() {
         super.applyToSnapshot();

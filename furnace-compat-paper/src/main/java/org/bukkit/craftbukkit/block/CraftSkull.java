@@ -38,6 +38,11 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         if (n.get("note_block_sound") instanceof String s) noteBlockSound = NamespacedKey.fromString(s);
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftSkull(org.bukkit.World world, net.minecraft.world.level.block.entity.SkullBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     // ------------------------------------------------------------------ 소유자
 
     @Override

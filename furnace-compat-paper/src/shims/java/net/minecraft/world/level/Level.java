@@ -163,6 +163,11 @@ class Level {
         return h;
     }
 
+    /** 바닐라 dimensionTypeId: 이 월드의 차원 타입 이름. */
+    public net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.DimensionType> dimensionTypeId() {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION_TYPE, new net.minecraft.resources.ResourceLocation(furnace().dimensionType()));
+    }
+
     /** 바닐라 Level#dimensionType: {@code dimensionTypeRegistration().value()}. */
     public net.minecraft.world.level.dimension.DimensionType dimensionType() { return dimensionTypeRegistration().value(); }
 

@@ -103,11 +103,14 @@ class FullShellsTest {
             "E\tnet/minecraft/zz/Mode\tA,B",
             "C\t1537\tnet/minecraft/zz/Named\tjava/lang/Object\t-\t-\t-",
             "M\t1025\tnet/minecraft/zz/Named\tlabel\t()Ljava/lang/String;\t-",
-            // NMS 밖 범위의 값 없는 정적 필드: 연결기 덫이 안 보므로 클래스 초기화가 던져야 한다
+            // Paper 내부의 값 없는 정적 필드: 연결기·리플렉션 다리가 멤버마다 본다(클래스는 초기화된다)
             "C\t33\tio/papermc/paper/zz/Holder\tjava/lang/Object\t-\t-\t-",
             "F\t25\tio/papermc/paper/zz/Holder\tINSTANCE\tLio/papermc/paper/zz/Holder;\t-",
             "F\t25\tio/papermc/paper/zz/Holder\tSIZE\tI\t-",
             "K\tio/papermc/paper/zz/Holder\tSIZE\tI\t3",
+            // API 범위의 값 없는 정적 필드: 연결기가 안 보므로 클래스 초기화가 던져야 한다
+            "C\t33\tco/aikar/zz/Held\tjava/lang/Object\t-\t-\t-",
+            "F\t25\tco/aikar/zz/Held\tINSTANCE\tLco/aikar/zz/Held;\t-",
             "");
 
     static final String VANILLA = "#furnace-sig-table\t2\tvanilla-test\n";
@@ -116,6 +119,8 @@ class FullShellsTest {
             "#furnace-sig-table\t2\tpaper-api-test",
             "C\t1537\tio/papermc/paper/zz/ApiThing\tjava/lang/Object\t-\t-\t-",
             "M\t1025\tio/papermc/paper/zz/ApiThing\tname\t()Ljava/lang/String;\t-",
+            "C\t33\tco/aikar/zz/Held\tjava/lang/Object\t-\t-\t-",
+            "F\t25\tco/aikar/zz/Held\tINSTANCE\tLco/aikar/zz/Held;\t-",
             "");
 
     static SigTable table(String text) throws Exception {
@@ -329,19 +334,19 @@ class FullShellsTest {
     }
 
     @Test
-    void nonNmsShellWithValuelessFieldsFailsClassInit() throws Exception {
+    void apiShellWithValuelessFieldsFailsClassInit() throws Exception {
         Path ex = existing();
         FullShells g = generator(ex);
         ClassLoader cl = load(ex, g.generate());
         // 올리기(초기화 없이)와 instanceof 용 클래스 객체는 된다
-        Class<?> holder = Class.forName("io.papermc.paper.zz.Holder", false, cl);
+        Class<?> holder = Class.forName("co.aikar.zz.Held", false, cl);
         // 값 없는 정적 필드를 읽으면 null 대신 첫 번부터 NoClassDefFoundError(예전 "클래스 없음"과 같은 종류) + 계측
         NoClassDefFoundError e = assertThrows(NoClassDefFoundError.class, () -> holder.getField("INSTANCE").get(null));
         assertInstanceOf(org.domi.furnace.compat.nms.UnsupportedNmsLink.class, e);
-        assertTrue(e.getMessage().contains("io.papermc.paper.zz.Holder"), e.getMessage());
+        assertTrue(e.getMessage().contains("co.aikar.zz.Held"), e.getMessage());
         assertThrows(NoClassDefFoundError.class, () -> holder.getField("INSTANCE").get(null));
-        // 값 없는 필드가 없는 NMS 밖 껍데기는 그대로 초기화된다
-        Class.forName("io.papermc.paper.zz.Internal", true, cl);
+        // Paper 내부는 멤버마다 막으므로(연결기 NmsSymbols#linkJudged, 리플렉션 NmsReflect) 값 없는 필드가 있어도 초기화되고 값 있는 멤버를 쓸 수 있다
+        assertEquals(3, Class.forName("io.papermc.paper.zz.Holder", true, cl).getField("SIZE").get(null));
         assertEquals(1, g.initTrapped);
     }
 
