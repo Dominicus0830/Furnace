@@ -613,6 +613,7 @@ public final class FurnaceMain {
                 log.error(Lang.t("world.autoload-failed", name), cause);
             }
         }
+        core.followGameSettings();
         for (String w : org.domi.furnace.server.config.game.GameSettings.current().unknownWorlds(core.worlds().stream().map(core::worldName).toList())) log.warn(Lang.t("game.warn.unknown-world", w));
         // 바닐라에 없는 명령 — 바닐라 트리 대조 대상(BuiltinCommands)과 따로 등록한다
         org.domi.furnace.server.command.builtin.FurnaceCommands.register(core.commands().getDispatcher(), core.plugins());

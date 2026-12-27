@@ -1679,7 +1679,13 @@ public final class World {
     public org.domi.furnace.server.config.game.GameValues game() { return gameHolder.get(); }
 
     /** 월드를 붙일 때 이름에 맞는 칸을 단다. */
-    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) { gameHolder = h; }
+    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) {
+        gameHolder = h;
+        gameChanged();
+    }
+
+    /** furnace.yml 값이 바뀌었다(다시 읽기·명령·플러그인): 풀어서 들고 있는 것을 새로 만든다. 아무 스레드. */
+    public void gameChanged() { antiXray(AntiXraySettings.of(game())); }
 
     /** 아무 스레드: volatile 칸 읽기(이식 다리 check=any 줄의 받는 쪽 찾기). */
     @org.domi.furnace.server.port.PortAnyThread

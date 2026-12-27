@@ -468,6 +468,41 @@ class AntiXrayTest {
         check(C00, body(C00, false), on, false);
     }
 
+    /** furnace.yml: 월드별 값이 이기고, 도는 중에 바꾸면 바로 적용된다. */
+    @Test
+    void settingsComeFromTheGameFile(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        assertEquals(AntiXraySettings.DEFAULT, AntiXraySettings.of(org.domi.furnace.server.config.game.GameValues.DEFAULT));
+        java.nio.file.Path file = dir.resolve("furnace.yml");
+        java.nio.file.Files.writeString(file, """
+                anti-xray:
+                  engine-mode: 2
+                  hidden-blocks: [gold_ore]
+                worlds:
+                  mine:
+                    anti-xray:
+                      enabled: true
+                      max-block-height: 32
+                """);
+        var game = org.domi.furnace.server.config.game.GameSettings.load(file, new java.util.Properties(), m -> {}, m -> {});
+        assertNull(settings(game, "other"));
+        AntiXraySettings mine = settings(game, "mine");
+        assertEquals(new AntiXraySettings(true, 2, 32, 2, false, false, List.of("gold_ore"), List.of("stone", "oak_planks", "deepslate")), mine);
+
+        world();
+        w.gameHolder(game.holder("mine"));
+        assertEquals(mine, w.antiXraySettings());
+        game.onChange(c -> { if (c.world().equals("mine")) w.gameChanged(); });
+        game.set("anti-xray.engine-mode", "mine", null, "3");
+        assertEquals(3, w.antiXraySettings().engineMode());
+        game.set("anti-xray.enabled", "mine", null, "false");
+        assertNull(w.antiXraySettings());
+    }
+
+    private static AntiXraySettings settings(org.domi.furnace.server.config.game.GameSettings game, String world) {
+        AntiXraySettings s = AntiXraySettings.of(game.holder(world).get());
+        return s.enabled() ? s : null;
+    }
+
     @Test
     void unknownNamesAreSkipped_andNetherUsesNetherrack() {
         Set<String> unknown = new HashSet<>();

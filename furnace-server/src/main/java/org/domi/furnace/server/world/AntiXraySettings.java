@@ -2,6 +2,8 @@
 package org.domi.furnace.server.world;
 
 import java.util.List;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 
 /**
  * @param enabled           켜짐(기본 꺼짐)
@@ -29,6 +31,13 @@ public record AntiXraySettings(boolean enabled, int engineMode, int maxBlockHeig
         if (engineMode < HIDE || engineMode > OBFUSCATE_LAYER) throw new IllegalArgumentException("engine-mode must be 1, 2 or 3: " + engineMode);
         hiddenBlocks = List.copyOf(hiddenBlocks);
         replacementBlocks = List.copyOf(replacementBlocks);
+    }
+
+    /** furnace.yml 의 anti-xray 묶음에서(월드별로 푼 값). */
+    public static AntiXraySettings of(GameValues g) {
+        return new AntiXraySettings(g.bool(GameKeys.ANTI_XRAY_ENABLED), g.i(GameKeys.ANTI_XRAY_ENGINE_MODE), g.i(GameKeys.ANTI_XRAY_MAX_HEIGHT),
+                g.i(GameKeys.ANTI_XRAY_UPDATE_RADIUS), g.bool(GameKeys.ANTI_XRAY_LAVA), g.bool(GameKeys.ANTI_XRAY_PERMISSION),
+                g.list(GameKeys.ANTI_XRAY_HIDDEN), g.list(GameKeys.ANTI_XRAY_REPLACEMENT));
     }
 
     public AntiXraySettings withEnabled(boolean on) {

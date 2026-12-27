@@ -2138,6 +2138,13 @@ public final class ServerCore {
         return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelData.levelName, w.dimension());
     }
 
+    /** 도는 중에 furnace.yml 값이 바뀌면 그 월드에 알린다(기동 때 한 번 건다). */
+    public void followGameSettings() {
+        org.domi.furnace.server.config.game.GameSettings.current().onChange(c -> {
+            for (World w : worlds()) if (worldName(w).equals(c.world())) w.gameChanged();
+        });
+    }
+
     /** 오버월드가 아닌 월드에 그 차원의 레벨 서비스와 공용 /tick 상태를 단다(시작 때 기본 차원, 실행 중 추가 월드). */
     public void attachWorld(World w) {
         w.gameHolder(org.domi.furnace.server.config.game.GameSettings.current().holder(worldName(w)));
