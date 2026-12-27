@@ -237,7 +237,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public org.bukkit.util.CachedServerIcon getServerIcon() {
+    public org.bukkit.craftbukkit.util.CraftIconCache getServerIcon() {
         byte[] png = CompatInternals.get().serverIconPng();
         return png == null ? null : new org.bukkit.craftbukkit.util.CraftIconCache(png);
     }
