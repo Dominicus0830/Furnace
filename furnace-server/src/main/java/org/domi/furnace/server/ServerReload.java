@@ -1,6 +1,7 @@
 // 서버 다시 읽기를 조각으로 나눈 것 — /reload 와 Bukkit Server.reload() 가 쓴다.
 //   config     server.properties 를 다시 읽어 바로 적용되는 키는 적용하고, 다시 시작해야 하는 키는 알린다. furnace.properties 는 바뀐 키를 알린다
 //              (plugins.log-level.* 만 바로 적용 — 나머지는 기동 때 구조를 만드는 값이라 다시 시작해야 한다).
+//              furnace.yml(게임 설정)은 다시 켜야 하는 키만 빼고 모두 바로 적용한다. 틀린 값은 이유를 알리고 옛 값을 지킨다.
 //   datapacks  바닐라 /reload 와 같다(데이터 팩 다시 찾기 + 읽기).
 //   plugins    PluginManager.reloadAll — 모두 끄고 plugins/ 를 다시 훑어 켠다.
 //   all        Paper CraftServer.reload 순서: 설정 → 데이터 팩 → 플러그인 → ServerLoadEvent(다시 읽기).
@@ -31,8 +32,8 @@ public final class ServerReload {
             "spawn-npcs", "spawn-protection", "op-permission-level", "function-permission-level", "force-gamemode", "enable-command-block",
             "broadcast-rcon-to-ops", "player-idle-timeout", "enforce-whitelist", "entity-broadcast-range-percentage", "max-chained-neighbor-updates");
 
-    /** 설정 다시 읽기 결과: 바로 적용한 키, 다시 시작해야 적용되는 키(파일 이름:키). */
-    public record ConfigResult(List<String> applied, List<String> needRestart) {}
+    /** 설정 다시 읽기 결과: 바로 적용한 키, 다시 시작해야 적용되는 키(파일 이름:키), 틀려서 옛 값을 지킨 것·경고. */
+    public record ConfigResult(List<String> applied, List<String> needRestart, List<String> problems) {}
 
     /** /reload config — 전역 스레드에서 부른다. */
     public static ConfigResult config(ServerCore core, Path furnaceProps) {
@@ -74,7 +75,12 @@ public final class ServerReload {
                 restart.add("furnace.properties:" + key);
             }
         }
-        return new ConfigResult(applied, restart);
+        var game = org.domi.furnace.server.config.game.GameSettings.current().reload();
+        for (String slot : game.applied()) applied.add("furnace.yml:" + slot);
+        for (String slot : game.needRestart()) restart.add("furnace.yml:" + slot);
+        List<String> problems = new ArrayList<>(game.problems());
+        problems.addAll(game.warnings());
+        return new ConfigResult(applied, restart, problems);
     }
 
     /** 두 Properties 에서 값이 다르거나 한쪽에만 있는 키(이름 순). */

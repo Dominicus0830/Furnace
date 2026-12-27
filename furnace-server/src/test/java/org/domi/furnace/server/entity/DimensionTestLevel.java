@@ -53,6 +53,11 @@ public class DimensionTestLevel extends ChunkLevel {
 
     @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() { return events; }
 
+    /** furnace.yml 값(기본은 아무것도 안 정함). */
+    public org.domi.furnace.server.config.game.GameValues game = org.domi.furnace.server.config.game.GameValues.DEFAULT;
+
+    @Override public org.domi.furnace.server.config.game.GameValues game() { return game; }
+
     /** resetEmptyTime 이 불린 횟수(빈 차원 규칙 시험용). */
     int emptyResets;
 
