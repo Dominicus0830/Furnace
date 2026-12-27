@@ -5,6 +5,9 @@ public class PaperSchoolableFish extends org.bukkit.craftbukkit.entity.CraftFish
 
     public PaperSchoolableFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code PaperSchoolableFish(server, entity)}. */
+    public PaperSchoolableFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.AbstractSchoolingFish entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> S = org.domi.furnace.api.entity.MobState.class;
 
     /** Paper: null 이면 IllegalArgumentException. */

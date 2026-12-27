@@ -144,7 +144,7 @@ class InventoryResultEventsTest {
             });
             var f = new org.domi.furnace.api.event.inventory.PrepareItemCraftEvent(p, snap, "minecraft:oak_planks", item("minecraft:oak_planks", 4));
             server.api().events().call(f);
-            assertEquals(List.of("minecraft:oak_planks,false,CRAFTING,OAK_PLANKS,4", "after=DIAMOND", "matrix=unsupported"), log);
+            assertEquals(List.of("minecraft:oak_planks,false,CRAFTING,OAK_PLANKS,4", "after=DIAMOND", "matrix=written"), log);
             assertEquals(item("minecraft:diamond", 3), f.result(), "처리기가 둔 결과 칸이 Furnace 결과가 된다");
 
             log.clear();

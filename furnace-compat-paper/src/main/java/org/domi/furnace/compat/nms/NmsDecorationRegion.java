@@ -139,4 +139,52 @@ public final class NmsDecorationRegion implements DecorationRegion {
             }
         }
     }
+
+    @Override
+    public String computedBiome(int x, int y, int z) {
+        return level.getBiome(new BlockPos(x, y, z)).unwrapKey().map(k -> k.location().toString()).orElse(null);
+    }
+
+    @Override
+    public boolean setBiome(int x, int y, int z, String biome) {
+        var holder = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, new ResourceLocation(biome)));
+        level.getChunk(x >> 4, z >> 4).setBiome(x >> 2, y >> 2, z >> 2, holder);
+        return true;
+    }
+
+    @Override
+    public NbtCompound blockEntity(int x, int y, int z) {
+        var be = level.getBlockEntity(new BlockPos(x, y, z));
+        return be == null ? null : be.saveWithFullMetadata().furnace();
+    }
+
+    @Override
+    public boolean setBlockEntity(int x, int y, int z, NbtCompound nbt) {
+        var be = level.getBlockEntity(new BlockPos(x, y, z));
+        if (be == null) return false;
+        be.load(CompoundTag.fromFurnace(nbt));
+        return true;
+    }
+
+    @Override
+    public java.util.List<org.domi.furnace.api.world.BlockPos> blockEntityPositions() {
+        return level.getChunk(center.x, center.z).getBlockEntitiesPos().stream()
+                .map(p -> new org.domi.furnace.api.world.BlockPos(p.getX(), p.getY(), p.getZ())).toList();
+    }
+
+    /** 이 레벨의 엔티티는 이미 월드에 있다 — 꺼내 갈 생성 청크가 없다. */
+    @Override
+    public java.util.List<NbtCompound> takeEntities() { return new java.util.ArrayList<>(); }
+
+    @Override
+    public boolean lineOfSight(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
+        var world = level.getLevel().getWorld();
+        return world.lineOfSightExists(new org.bukkit.Location(world, fromX, fromY, fromZ), new org.bukkit.Location(world, toX, toY, toZ));
+    }
+
+    @Override
+    public boolean collides(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        return level.getLevel().getWorld().hasCollisionsIn(new org.bukkit.util.BoundingBox(minX, minY, minZ, maxX, maxY, maxZ));
+    }
 }

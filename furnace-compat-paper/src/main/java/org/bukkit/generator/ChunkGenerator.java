@@ -137,11 +137,9 @@ public abstract class ChunkGenerator {
 
         BlockData getBlockData(int x, int y, int z);
 
-        /** 옛 데이터 값 — 이 호환 계층에는 옛 데이터 값 표가 없다. */
+        /** 그 칸 블록의 옛 데이터 값(Paper CraftLegacy.toLegacyData). */
         @Deprecated
-        default byte getData(int x, int y, int z) {
-            throw new org.domi.furnace.compat.paper.UnsupportedFeature("ChunkData#getData", "legacy data values are not available in this compatibility layer");
-        }
+        default byte getData(int x, int y, int z) { return org.domi.furnace.compat.paper.LegacyBlockData.of(getBlockData(x, y, z).getAsString()); }
     }
 
     // Paper start

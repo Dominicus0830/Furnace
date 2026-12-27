@@ -13,6 +13,9 @@ final class CraftMinecartMobSpawner extends org.bukkit.craftbukkit.entity.CraftM
 
     public CraftMinecartMobSpawner(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecartMobSpawner(server, entity)}. */
+    public CraftMinecartMobSpawner(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.MinecartSpawner entity) { super(server, entity); }
+
     private int get(String key, int fallback) { return EntityStates.read(furnaceHandle(), V, s -> s.minecartSpawnerInt(key), fallback, "SpawnerMinecart#get" + key); }
 
     private void set(String key, int v) { EntityStates.write(furnaceHandle(), V, s -> s.setMinecartSpawnerInt(key, v), "SpawnerMinecart#set" + key); }

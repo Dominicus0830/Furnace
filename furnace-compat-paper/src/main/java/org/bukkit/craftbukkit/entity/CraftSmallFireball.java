@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftSmallFireball extends org.bukkit.craftbukkit.entity.CraftSizedFireball implements org.bukkit.entity.SmallFireball {
 
     public CraftSmallFireball(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftSmallFireball(server, entity)}. */
+    public CraftSmallFireball(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.SmallFireball entity) { super(server, entity); }
 }
