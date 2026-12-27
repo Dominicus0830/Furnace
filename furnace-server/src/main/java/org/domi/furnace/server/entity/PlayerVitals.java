@@ -836,6 +836,7 @@ public class PlayerVitals {
 
     /** 무적·스폰 보호·pvp·능력·사망: 하나라도 걸리면 맞지 않는다. synchronized(this) 안에서. */
     private boolean canBeHurt(DamageType type, Targetable attacker, Rider causing) {
+        if (player.isDisconnected()) return false;   // 바닐라는 끊기는 즉시 월드에서 빠져 맞지 않는다(여기서는 region 이 다음 틱에 뺀다)
         if (isInvulnerableTo(type, causing)) return false;
         boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
         if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return false;
@@ -1105,7 +1106,7 @@ public class PlayerVitals {
         boolean proceed = lvl != null ? lvl.gameEvents().playerResurrect(player, used == null ? -1 : usedWs == 45 ? 1 : 0) : used != null;
         if (!proceed) return false;
         if (used != null) {
-            inv.set(usedWs, used.withCount(used.count() - 1));
+            inv.update(usedWs, used, used.withCount(used.count() - 1));
             player.awardStat("minecraft:used:minecraft:totem_of_undying", 1);
             var adv = player.advancements();
             if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));

@@ -355,7 +355,7 @@ public final class PiglinAi {
             if (!player.vitals().isCreative()) {
                 var inv = player.inventory();
                 int ws = hand == 0 ? inv.heldWindowSlot() : 45;
-                inv.set(ws, held.withCount(held.count() - 1));
+                inv.update(ws, held, held.withCount(held.count() - 1));
             }
             holdInOffhand(piglin, one);
             admireGoldItem(piglin);

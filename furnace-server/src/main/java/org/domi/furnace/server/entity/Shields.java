@@ -118,10 +118,10 @@ public final class Shields {
         ItemStack damaged = ItemTools.withDamage(stack, nd);
         if (nd >= ItemTools.maxDamage(stack)) {
             ItemDamage.broken(p.gameEvents(), p, damaged);   // Paper PlayerItemBreakEvent
-            p.inventory().set(ws, damaged.withCount(damaged.count() - 1));
+            p.inventory().update(ws, stack, damaged.withCount(damaged.count() - 1));
             return true;
         }
-        p.inventory().set(ws, damaged);
+        p.inventory().update(ws, stack, damaged);
         return false;
     }
 

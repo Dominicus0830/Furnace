@@ -99,7 +99,7 @@ public class ZombieVillager extends Zombie {
             if (hasEffect(MobEffect.WEAKNESS)) {
                 if (!p.vitals().isCreative()) {
                     var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+                    inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
                 }
                 startConverting(p.uuid(), random.nextInt(2401) + 3600);
                 p.swing(hand, true);   // SUCCESS

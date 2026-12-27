@@ -61,6 +61,24 @@ class HopperTransferTest {
         assertEquals(5, h.cooldownTime, "17번째 틱에 8, 그 뒤 세 틱");
     }
 
+    /** 한 칸 한도를 넘게 겹친 스택(플러그인이 만든 것): 빈 칸에는 한도만큼 들어가고 나머지는 다음 칸으로, 남으면 돌려준다(Paper). */
+    @Test
+    void overstackedItemsAreSplitNotTruncated() {
+        var l = new PoiManagerTest.Lvl();
+        Pos p = new Pos(0, -50, 0);
+        for (String block : new String[] {"barrel", "hopper"}) {
+            l.setBlock(p, B.defaultState("air"), 3);
+            l.setBlock(p, B.defaultState(block), 3);
+            var be = (org.domi.furnace.server.block.entity.ContainerBlockEntity) l.getBlockEntity(p);
+            assertTrue(HopperBlockEntity.addItem(null, HopperBlockEntity.containerOf(l, be), stack("stone", 100), -1).isEmpty());
+            assertEquals(64, be.items[0].count(), block);
+            assertEquals(36, be.items[1].count(), block);
+            for (int i = 0; i < be.items.length; i++) be.items[i] = stack("dirt", 64);
+            be.items[0] = ItemStack.EMPTY;
+            assertEquals(36, HopperBlockEntity.addItem(null, HopperBlockEntity.containerOf(l, be), stack("stone", 100), -1).count(), block);
+        }
+    }
+
     @Test
     void hopperToHopperCooldownDependsOnTickOrder() {
         // A(동쪽으로) → B(아래는 공기). B 가 먼저 돌았으면 B 쿨다운 7, 나중에 돌면 8(곧 자기 틱에 7).

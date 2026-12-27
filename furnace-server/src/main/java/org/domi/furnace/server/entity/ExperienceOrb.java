@@ -226,7 +226,7 @@ public final class ExperienceOrb extends Entity {
         int fixed = Math.min(orb.value * 2, ItemTools.damage(s));
         fixed = orb.level.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, fixed / 2);
         if (fixed < 0) return amount;   // 취소
-        inv.set(ws, ItemTools.withDamage(s, ItemTools.damage(s) - fixed));
+        inv.update(ws, s, ItemTools.withDamage(s, ItemTools.damage(s) - fixed));
         int left = amount - fixed / 2;
         orb.value = left;   // Paper: 구슬 값도 남은 양으로 바꾼다(합쳐진 구슬이면 다음에 줍는 것도 이 값이다)
         if (fixed == 0) return left;
@@ -253,7 +253,7 @@ public final class ExperienceOrb extends Entity {
         int repair = player.currentLevel.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, fixed / 2);
         orb.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         if (repair < 0) return amount;   // 취소
-        inv.set(pick[0], ItemTools.withDamage(s, ItemTools.damage(s) - repair));
+        inv.update(pick[0], s, ItemTools.withDamage(s, ItemTools.damage(s) - repair));
         return amount - repair / 2;
     }
 

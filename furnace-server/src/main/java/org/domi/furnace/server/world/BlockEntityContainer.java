@@ -3,6 +3,7 @@
 // (바닐라의 단일 스레드 가정을 region 모델로 옮긴 것).
 package org.domi.furnace.server.world;
 
+import org.domi.furnace.server.block.entity.BrewingStandBlockEntity;
 import org.domi.furnace.server.block.entity.ContainerBlockEntity;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -38,7 +39,7 @@ public class BlockEntityContainer extends OpenableContainer {
     /** setItem: 칸을 바꾸고 변경을 알린다(저장 대상 표시·비교기). */
     @Override public void set(int index, ItemStack stack) {
         ItemStack old = be.items[index];
-        be.items[index] = stack == null ? ItemStack.EMPTY : stack;
+        be.items[index] = stack == null ? ItemStack.EMPTY : be instanceof BrewingStandBlockEntity ? stack : clamp(stack);   // 양조대의 setItem 만 자르지 않는다
         be.onItemSet(index, old == null ? ItemStack.EMPTY : old, be.items[index], writer().level());
         setChanged();
         if (org.domi.furnace.server.item.ProfileFill.needsFill(be.items[index])) be.startProfileFill(writer().level());   // 확인 중인 머리를 옮겨 넣었다

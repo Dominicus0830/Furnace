@@ -327,7 +327,7 @@ public class ArmorStand extends LivingEntity {
         }
         if (!cur.isEmpty()) return false;
         setItemSlot(slot, held.withCount(1));
-        inv.set(windowSlot, held.withCount(held.count() - 1));
+        inv.update(windowSlot, held, held.withCount(held.count() - 1));
         return true;
     }
 

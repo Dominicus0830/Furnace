@@ -74,7 +74,7 @@ public interface Leashable {
             }
             setLeashedTo(p, true);
             var inv = p.inventory();
-            inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+            inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             return org.domi.furnace.server.block.InteractionResult.SUCCESS;
         }
         return org.domi.furnace.server.block.InteractionResult.PASS;

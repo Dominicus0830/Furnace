@@ -48,6 +48,8 @@ public class CartographyMenu extends AbstractContainerMenu {
             /** 바닐라 onTake 의 onCraftedBy: 꺼낸 스택의 map_post_processing 을 처리(불변 스택이라 꺼내는 곳에서). */
             @Override public ItemStack remove(int amount) { return org.domi.furnace.server.map.MapItems.postProcess(super.remove(amount)); }
 
+            @Override protected ItemStack swapTaken(ItemStack stack) { return org.domi.furnace.server.map.MapItems.postProcess(stack); }
+
             @Override public void onTake(MenuPlayer player, ItemStack stack) {
                 slots.get(0).remove(1);
                 slots.get(1).remove(1);
