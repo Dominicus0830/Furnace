@@ -96,6 +96,25 @@ class InteractAndBlockEventsTest {
         }
     }
 
+    /** Paper: {@code getItem()} 은 손의 아이템 그 자체다 — 처리기가 고치면 인벤토리가 바뀐다(AxShulkers 가 셜커에 표시를 쓴다). */
+    @Test
+    void eventItemIsTheLiveHandItem() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(recorderJar()).start()) {
+            Player p = server.join("Dana").player();
+            server.tick(2);
+            var bukkit = org.bukkit.Bukkit.getPlayerExact("Dana");
+            server.onGlobal(() -> {
+                bukkit.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STICK, 3));
+                return null;
+            });
+            server.tick();
+            RecorderPlugin.ACTIONS.put("PlayerInteractEvent", e -> ((org.bukkit.event.player.PlayerInteractEvent) e).getItem().setAmount(2));
+            server.api().events().call(click(p, PlayerInteractEvent.Action.RIGHT_CLICK_AIR, ItemStack.of("stick").withAmount(3)));
+            server.tick();
+            assertEquals(2, server.onGlobal(() -> bukkit.getInventory().getItemInMainHand().getAmount()));
+        }
+    }
+
     /** region 스레드의 동기 이벤트 처리기는 Paper 처럼 주 스레드로 보인다(Skript 가 callSync 로 넘기고 기다리면 서로 기다린다). */
     @Test
     void regionThreadListenersSeeThePrimaryThread() throws Exception {

@@ -67,7 +67,14 @@ public class YamlConfiguration extends FileConfiguration {
         dump.setProcessComments(o.parseComments());
         YamlRepresenter representer = new YamlRepresenter(dump);
         LoaderOptions load = new LoaderOptions();
-        Yaml yaml = new Yaml(new YamlConstructor(load), representer, dump, load);   // 이때 representer 에 글자 꼴 등이 채워진다 — 노드보다 먼저
+        // Yaml 생성자는 indicatorIndent >= indent 를 거절하는데 Paper 는 Yaml 을 처음 한 번만 만들어, 플러그인이 뒤에 둘을 같게 바꿔도 저장된다
+        Yaml yaml;
+        synchronized (dump) {
+            int indicator = dump.getIndicatorIndent();
+            dump.setIndicatorIndent(0);
+            yaml = new Yaml(new YamlConstructor(load), representer, dump, load);   // 이때 representer 에 글자 꼴 등이 채워진다 — 노드보다 먼저
+            dump.setIndicatorIndent(indicator);
+        }
 
         MappingNode node = toNode(this, representer);
         List<String> header = new ArrayList<>(o.getHeader());
