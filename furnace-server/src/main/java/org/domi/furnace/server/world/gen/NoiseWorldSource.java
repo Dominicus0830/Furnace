@@ -468,6 +468,8 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         NoiseWorldSource n = create(dimension, noiseSettingsId, newSeed, reg, registries, p != null ? null : fixedBiomeName, flatSpec, pipeline, p, levelSpec, new LevelHeight(levelMinY, levelSections));
         n.structureEngine().setStructuresEnabled(structureEngine.structuresEnabled());
         n.structureEngine().templateManager(structureEngine.templateManager());
+        n.structureEngine().seedsOf(structureEngine);
+        n.surfaceSystem().flatBedrockOf(surfaceSystem);
         GenHooks h = genHooks;
         if (h != null) n.generationHooks(h.reseeded(newSeed));
         return n;

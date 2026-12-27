@@ -70,6 +70,7 @@ public final class ShimRegenProbe {
             ServerLevel level = ((CraftWorld) Bukkit.createWorld(new org.bukkit.WorldCreator("regenprobe").seed(5L))).getHandle();
             structures(level);
             mobs(level);
+            level.getWorld().furnaceHandle().settings().set(server.plugin(CompatTestPlugin.class), "world-generation.flat-bedrock", true);
             pipeline(level);
         } catch (Throwable t) {
             OUT.add("threw: " + trace(t));
@@ -223,6 +224,11 @@ public final class ShimRegenProbe {
                 if ((i & 3) == 0 && (i >> 4 & 3) == 0 && (y & 3) == 0
                         && !mine.getNoiseBiome(at.getX() >> 2, y >> 2, at.getZ() >> 2).equals(real.getNoiseBiome(at.getX() >> 2, y >> 2, at.getZ() >> 2))) cells++;
             }
+            int bedrock = 0;
+            for (int y = -64; y < -58; y++) for (int i = 0; i < 256; i++) {
+                if (mine.getBlockState(at.set(center.getMinBlockX() + (i & 15), y, center.getMinBlockZ() + (i >> 4))).is(Blocks.BEDROCK)) bedrock++;
+            }
+            check("flat bedrock from the world's settings", 256, bedrock);
             check("biome cells unlike the server's", 0, cells);
             check("land in the chunk", true, solid > 20_000);
             check("blocks unlike the server's (" + blocks + ")", true, blocks < 500);

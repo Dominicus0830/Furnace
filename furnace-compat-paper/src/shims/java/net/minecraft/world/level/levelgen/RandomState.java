@@ -44,4 +44,15 @@ class RandomState {
 
     /** 호환 모듈 전용 — {@link org.domi.furnace.compat.nms.NmsRandomStates} 가 Paper 생성자로 만든 상태에 월드를 묶는다. */
     public void furnaceBindWorld(org.domi.furnace.api.world.World world) { this.world = world; }
+
+    /** 이름 있는 자리 난수. 평평한 기반암을 켠 월드의 기반암 층만 고정한 값이고 나머지는 Paper 몸통 그대로다. 아무 스레드. */
+    public PositionalRandomFactory getOrCreateRandomFactory(net.minecraft.resources.ResourceLocation name) {
+        PositionalRandomFactory flat = org.domi.furnace.compat.nms.FlatBedrock.of(world, name);
+        return flat != null ? flat : furnacePaperRandomFactory(name);
+    }
+
+    @org.domi.furnace.compat.nms.NmsPaperBody("getOrCreateRandomFactory")
+    private PositionalRandomFactory furnacePaperRandomFactory(net.minecraft.resources.ResourceLocation name) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("RandomState#getOrCreateRandomFactory", "the body is not in the shells");
+    }
 }

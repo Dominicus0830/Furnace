@@ -1679,6 +1679,17 @@ public final class World {
     /** 이 월드의 furnace.yml 값(미리 푼 불변 한 벌). 아무 스레드에서나 읽는다. */
     public org.domi.furnace.server.config.game.GameValues game() { return gameHolder.get(); }
 
+    private volatile String settingsWorld;
+
+    /** 플러그인이 이 월드의 게임 설정을 물을 때 볼 월드 이름(임시 월드는 원래 월드). null 이면 자기 이름. */
+    public String settingsWorld() { return settingsWorld; }
+
+    /** 임시 월드: 원래 월드의 게임 설정(구조물 시드·평평한 기반암 등)을 그대로 쓴다. 만들 때 한 번. */
+    void settingsOf(World original) { gameHolder(original.gameHolder); }
+
+    /** {@link #settingsWorld()} 를 정한다. 만들 때 한 번. */
+    public void settingsWorld(String name) { settingsWorld = name; }
+
     /** 월드를 붙일 때 이름에 맞는 칸을 단다. */
     public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) {
         gameHolder = h;
