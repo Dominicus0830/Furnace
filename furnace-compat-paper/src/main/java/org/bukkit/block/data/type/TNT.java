@@ -6,10 +6,10 @@ import org.bukkit.block.data.BlockData;
 public interface TNT extends BlockData {
 
     default boolean isUnstable() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("unstable");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("unstable");
     }
 
     default void setUnstable(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("unstable", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("unstable", value);
     }
 }

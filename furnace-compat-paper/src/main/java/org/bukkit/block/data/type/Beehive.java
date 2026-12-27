@@ -6,14 +6,14 @@ import org.bukkit.block.data.Directional;
 public interface Beehive extends Directional {
 
     default int getHoneyLevel() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("honey_level");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("honey_level");
     }
 
     default void setHoneyLevel(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("honey_level", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("honey_level", value);
     }
 
     default int getMaximumHoneyLevel() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("honey_level");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("honey_level");
     }
 }

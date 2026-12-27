@@ -10,12 +10,12 @@ public interface PointedDripstone extends Waterlogged {
     enum Thickness { TIP_MERGE, TIP, FRUSTUM, MIDDLE, BASE }
 
     default BlockFace getVerticalDirection() {
-        return BlockFace.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("vertical_direction").toUpperCase(java.util.Locale.ROOT));
+        return BlockFace.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("vertical_direction").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setVerticalDirection(BlockFace value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("vertical_direction", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("vertical_direction", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     default Set<BlockFace> getVerticalDirections() {
@@ -23,11 +23,11 @@ public interface PointedDripstone extends Waterlogged {
     }
 
     default PointedDripstone.Thickness getThickness() {
-        return PointedDripstone.Thickness.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("thickness").toUpperCase(java.util.Locale.ROOT));
+        return PointedDripstone.Thickness.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("thickness").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setThickness(PointedDripstone.Thickness value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("thickness", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("thickness", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

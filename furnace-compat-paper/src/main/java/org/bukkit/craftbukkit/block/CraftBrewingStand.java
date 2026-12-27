@@ -18,6 +18,11 @@ public class CraftBrewingStand extends CraftContainer implements org.bukkit.bloc
         this.fuel = snapshotNbt().getByte("Fuel");
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftBrewingStand(org.bukkit.World world, net.minecraft.world.level.block.entity.BrewingStandBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     protected void applyToSnapshot() {
         super.applyToSnapshot();

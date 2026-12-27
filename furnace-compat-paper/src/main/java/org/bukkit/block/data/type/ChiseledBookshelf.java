@@ -7,11 +7,11 @@ import org.bukkit.block.data.Directional;
 public interface ChiseledBookshelf extends Directional {
 
     default boolean isSlotOccupied(int index) {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("slot_" + index + "_occupied");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("slot_" + index + "_occupied");
     }
 
     default void setSlotOccupied(int index,  boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("slot_" + index + "_occupied", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("slot_" + index + "_occupied", value);
     }
 
     default Set<Integer> getOccupiedSlots() {

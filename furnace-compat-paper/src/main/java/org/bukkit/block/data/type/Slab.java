@@ -7,11 +7,11 @@ public interface Slab extends Waterlogged {
     enum Type { TOP, BOTTOM, DOUBLE }
 
     default Type getType() {
-        return Type.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("type").toUpperCase(java.util.Locale.ROOT));
+        return Type.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("type").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setType(Type type) {
         java.util.Objects.requireNonNull(type, "type");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("type", type.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("type", type.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

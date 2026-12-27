@@ -6,10 +6,10 @@ import org.bukkit.block.data.BlockData;
 public interface SculkCatalyst extends BlockData {
 
     default boolean isBloom() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("bloom");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("bloom");
     }
 
     default void setBloom(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("bloom", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("bloom", value);
     }
 }

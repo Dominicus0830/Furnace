@@ -624,7 +624,7 @@ final class NmsLinker extends ClassVisitor {
 
     private boolean judged(String owner) {
         String e = NmsSymbols.element(owner);
-        return e != null && NmsSymbols.isNms(e) && !own.contains(e);
+        return e != null && !own.contains(e) && symbols.linkJudged(e);
     }
 
     private boolean missingClass(String internalName) {
