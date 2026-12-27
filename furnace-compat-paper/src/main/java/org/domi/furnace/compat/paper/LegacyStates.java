@@ -26,7 +26,7 @@ public final class LegacyStates {
 
     public static BlockState blockState(Material material, byte data) {
         Map<String, String> t = states;
-        if (t == null) states = t = read("from-legacy-state.tsv", false);
+        if (t == null) states = t = read("legacy-from.tsv", false);
         String found = find(t, material.name(), Integer.toString(data & 255));
         return state(found == null ? "minecraft:air" : found);
     }

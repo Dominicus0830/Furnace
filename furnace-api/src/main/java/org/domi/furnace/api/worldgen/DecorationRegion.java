@@ -72,6 +72,50 @@ public interface DecorationRegion {
      */
     default boolean addEntity(org.domi.furnace.api.nbt.NbtCompound entity) { throw new UnsupportedOperationException("addEntity"); }
 
-    /** 둘레 3×3 청크에 이미 담긴 생성 엔티티 NBT 를 꺼낸다(청크에서는 빠진다 — 남길 것은 {@link #addEntity} 로 다시 담는다). */
+    // ---- 아래는 Paper LimitedRegion 이 하는 나머지 일(바이옴 바꾸기·블록 엔티티·예약 틱·feature·충돌)
+
+    /** 바닐라 BiomeManager#getBiome 처럼 확대 지터를 거친 바이옴 키. 읽을 수 없으면 null. */
+    default String computedBiome(int x, int y, int z) { throw new UnsupportedOperationException("computedBiome"); }
+
+    /** 그 칸이 든 바이옴 칸(4×4×4)을 바꾼다. 쓸 수 없는 칸이면 false. */
+    default boolean setBiome(int x, int y, int z, String biome) { throw new UnsupportedOperationException("setBiome"); }
+
+    /** 생성 중에 남긴 그 칸 블록 엔티티 NBT(상자 loot table 등). 남긴 것이 없으면 null. */
+    default org.domi.furnace.api.nbt.NbtCompound blockEntity(int x, int y, int z) { throw new UnsupportedOperationException("blockEntity"); }
+
+    /** 그 칸 블록 엔티티 내용을 남긴다(청크가 올라올 때 블록 엔티티가 된다). 쓸 수 없는 칸이면 false. */
+    default boolean setBlockEntity(int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound nbt) { throw new UnsupportedOperationException("setBlockEntity"); }
+
+    /** 중심 청크에서 블록 엔티티가 있는 칸. */
+    default java.util.List<org.domi.furnace.api.world.BlockPos> blockEntityPositions() { throw new UnsupportedOperationException("blockEntityPositions"); }
+
+    /** 그 칸 블록의 예약 틱(청크가 올라온 뒤 돈다). 쓸 수 없는 칸이면 false. */
+    default boolean scheduleBlockTick(int x, int y, int z) { throw new UnsupportedOperationException("scheduleBlockTick"); }
+
+    /** 그 칸 유체의 예약 틱(유체가 없으면 아무것도 안 한다). 쓸 수 없는 칸이면 false. */
+    default boolean scheduleFluidTick(int x, int y, int z) { throw new UnsupportedOperationException("scheduleFluidTick"); }
+
+    /** 쓰기 영역 청크에 담아 둔 엔티티 NBT 를 꺼내 간다(돌려받은 쪽이 {@link #addEntity} 로 다시 넣어야 남는다). */
     default java.util.List<org.domi.furnace.api.nbt.NbtCompound> takeEntities() { throw new UnsupportedOperationException("takeEntities"); }
+
+    /**
+     * configured feature 를 이 영역에서 놓는다(쓰기 범위 그대로). {@code minecraft:chorus_plant} 는 바닐라 후렴 꽃의 지형 생성이다.
+     *
+     * @param dryRun 참이면 영역은 바꾸지 않고 쓸 블록만 돌려준다
+     * @return 쓴(쓸) 칸과 마지막 블록(쓴 순서). 놓지 못했으면 null
+     * @throws IllegalArgumentException 모르는 feature
+     */
+    default java.util.Map<org.domi.furnace.api.world.BlockPos, BlockData> placeFeature(String feature, java.util.Random random, int x, int y, int z, boolean dryRun) {
+        throw new UnsupportedOperationException("placeFeature");
+    }
+
+    /** 두 점 사이를 충돌 모양이 막지 않는가(바닐라 ClipContext COLLIDER·NONE). */
+    default boolean lineOfSight(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
+        throw new UnsupportedOperationException("lineOfSight");
+    }
+
+    /** 상자가 블록 충돌 모양과 겹치는가. */
+    default boolean collides(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        throw new UnsupportedOperationException("collides");
+    }
 }

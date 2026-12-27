@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftSnowball extends org.bukkit.craftbukkit.entity.CraftThrowableProjectile implements org.bukkit.entity.Snowball {
 
     public CraftSnowball(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftSnowball(server, entity)}. */
+    public CraftSnowball(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.Snowball entity) { super(server, entity); }
 }

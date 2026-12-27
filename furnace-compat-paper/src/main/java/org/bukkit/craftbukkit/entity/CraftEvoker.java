@@ -7,6 +7,9 @@ public class CraftEvoker extends org.bukkit.craftbukkit.entity.CraftSpellcaster 
 
     public CraftEvoker(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftEvoker(server, entity)}. */
+    public CraftEvoker(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Evoker entity) { super(server, entity); }
+
     @Override
     public org.bukkit.entity.Evoker.Spell getCurrentSpell() {
         return org.bukkit.entity.Evoker.Spell.values()[org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::spellcasterSpell, 0, "Evoker#getCurrentSpell")];

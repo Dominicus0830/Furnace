@@ -5,6 +5,9 @@ public class CraftTippedArrow extends org.bukkit.craftbukkit.entity.CraftArrow i
 
     public CraftTippedArrow(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftTippedArrow(server, entity)}. */
+    public CraftTippedArrow(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.Arrow entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     private java.util.List<org.domi.furnace.api.entity.MobEffect> customEffects() {

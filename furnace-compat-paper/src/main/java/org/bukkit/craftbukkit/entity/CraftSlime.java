@@ -9,6 +9,9 @@ public class CraftSlime extends org.bukkit.craftbukkit.entity.CraftMob implement
 
     public CraftSlime(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftSlime(server, entity)}. */
+    public CraftSlime(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Slime entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public int getSize() { return EntityStates.read(furnaceHandle(), M, MobState::slimeSize, 1, "Slime#getSize"); }

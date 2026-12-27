@@ -9,8 +9,7 @@ import org.bukkit.RegionAccessor;
  */
 public abstract class CraftRegionAccessor implements RegionAccessor {
 
-    /** Paper {@code makeEntity(location, clazz)}: 만들기만 하고 월드에 넣지 않는다(NMS 몸통이 부른다 — 달걀이 부화시킬 때). 생성 중 영역에는 아직 길이 없다. */
-    public net.minecraft.world.entity.Entity makeEntity(org.bukkit.Location location, Class<? extends org.bukkit.entity.Entity> clazz) throws IllegalArgumentException {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("CraftRegionAccessor#makeEntity", "entities in a region being generated are not available yet (T-218)");
-    }
+    /** Paper {@code makeEntity(location, clazz)}: 만들기만 하고 월드에 넣지 않는다(NMS 몸통이 부른다 — 달걀이 부화시킬 때). */
+    public abstract net.minecraft.world.entity.Entity makeEntity(org.bukkit.Location location, Class<? extends org.bukkit.entity.Entity> clazz)
+            throws IllegalArgumentException;
 }

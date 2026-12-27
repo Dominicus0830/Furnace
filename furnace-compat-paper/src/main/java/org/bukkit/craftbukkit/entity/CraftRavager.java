@@ -9,6 +9,9 @@ public class CraftRavager extends org.bukkit.craftbukkit.entity.CraftRaider impl
 
     public CraftRavager(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftRavager(server, entity)}. */
+    public CraftRavager(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Ravager entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public int getAttackTicks() { return EntityStates.read(furnaceHandle(), M, MobState::ravagerAttackTicks, 0, "Ravager#getAttackTicks"); }

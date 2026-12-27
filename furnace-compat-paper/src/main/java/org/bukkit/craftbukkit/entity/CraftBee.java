@@ -11,6 +11,9 @@ public class CraftBee extends org.bukkit.craftbukkit.entity.CraftAnimals impleme
 
     public CraftBee(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftBee(server, entity)}. */
+    public CraftBee(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Bee entity) { super(server, entity); }
+
     private org.bukkit.Location at(org.domi.furnace.api.world.BlockPos p) { return p == null ? null : new org.bukkit.Location(getWorld(), p.x(), p.y(), p.z()); }
 
     private static org.domi.furnace.api.world.BlockPos pos(org.bukkit.Location l) {

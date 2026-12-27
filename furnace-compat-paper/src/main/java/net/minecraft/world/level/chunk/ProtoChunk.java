@@ -126,7 +126,4 @@ public class ProtoChunk extends ChunkAccess {
         LevelChunkSection s = getSection(getSectionIndex(y));
         return s.hasOnlyAir() ? Fluids.EMPTY.defaultFluidState() : s.getFluidState(pos.getX() & 15, y & 15, pos.getZ() & 15);
     }
-
-    /** Paper getEntities: 생성 중 담아 둔 엔티티 NBT. */
-    public java.util.List<net.minecraft.nbt.CompoundTag> getEntities() { return entities; }
 }

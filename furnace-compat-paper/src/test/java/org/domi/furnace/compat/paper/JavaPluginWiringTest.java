@@ -291,13 +291,24 @@ class JavaPluginWiringTest {
             assertFalse(echo.isRegistered());
             assertSame(plugin(), Bukkit.getPluginCommand("wire").getPlugin(), "PluginCommand 는 그대로");
 
-            // 플러그인 jar 의 클래스도, PluginIdentifiableCommand 도 아니면 주인을 알 수 없다
+            // 플러그인 jar 의 클래스도, PluginIdentifiableCommand 도 아니면 서버 주인으로 받는다(Paper 는 누구의 명령이든 받는다)
             Command foreign = new Command("foreign") {
                 @Override
                 public boolean execute(CommandSender sender, String commandLabel, String[] args) { return true; }
             };
-            var e = assertThrows(UnsupportedFeature.class, () -> map.register("x", foreign));
-            assertTrue(e.getMessage().contains("owning plugin"), e.getMessage());
+            assertTrue(map.register("x", foreign));
+            assertTrue(server.execute("foreign").success());
+            map.getKnownCommands().put("other:fz", foreign);   // 다른 접두어의 키도 그대로 붙는다
+            assertSame(foreign, map.getCommand("other:fz"));
+            assertTrue(server.execute("other:fz").success());
+
+            var pm = (org.bukkit.plugin.SimplePluginManager) Bukkit.getPluginManager();
+            assertThrows(IllegalArgumentException.class, () -> pm.registerInterface(org.bukkit.plugin.PluginLoader.class));
+            server.onGlobal(() -> {
+                pm.clearPlugins();
+                return null;
+            });
+            assertEquals(0, pm.getPlugins().length, "모두 끄고 목록에서 뺀다");
         }
     }
 

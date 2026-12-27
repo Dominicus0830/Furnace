@@ -56,6 +56,7 @@ public final class GenHooks {
         List<String> biomes = registries.entries("minecraft:worldgen/biome");
         if (gen instanceof NoiseWorldSource n) {
             GenHooks h = new GenHooks(key, lookup, world, n.seed(), blocks, biomes, n.seaLevel());
+            h.features = () -> n.featurePlacer() == null ? org.domi.furnace.server.world.LiveFeatures.fallbackData() : n.featurePlacer().biomeData();
             n.generationHooks(h);
             return h;
         }
@@ -89,8 +90,13 @@ public final class GenHooks {
     GenHooks reseeded(long newSeed) {
         GenHooks h = new GenHooks(key, lookup, world, newSeed, blocks, biomeNames, seaLevel);
         h.object = object;
+        h.features = features;
         return h;
     }
+
+    /** 장식 영역의 placeFeature 가 쓰는 feature 자료(그 월드 생성기의 것, 없으면 바닐라). */
+    private java.util.function.Supplier<org.domi.furnace.server.world.gen.feature.BiomeFeatureData> features =
+            org.domi.furnace.server.world.LiveFeatures::fallbackData;
 
     public String key() { return key; }
 
@@ -505,9 +511,151 @@ public final class GenHooks {
         }
 
         @Override
+        public String computedBiome(int x, int y, int z) {
+            open();
+            if (!canRead(x, view.minY(), z)) return null;
+            return biomeName(view.getBlendedBiomeId(x, Math.clamp(y, view.minY(), view.maxY()), z));
+        }
+
+        @Override
+        public boolean setBiome(int x, int y, int z, String biome) {
+            open();
+            int id = biomeId(biome);
+            return canWrite(x, y, z) && view.setBiome(x, y, z, id);
+        }
+
+        @Override
+        public org.domi.furnace.api.nbt.NbtCompound blockEntity(int x, int y, int z) {
+            open();
+            if (!canRead(x, y, z)) return null;
+            var tag = view.generatedBlockEntity(x, y, z);
+            return tag == null ? null : org.domi.furnace.server.plugin.ApiNbt.toApi(tag);
+        }
+
+        @Override
+        public boolean setBlockEntity(int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound nbt) {
+            open();
+            if (!canWrite(x, y, z)) return false;
+            var tag = org.domi.furnace.server.plugin.ApiNbt.toServer(nbt);
+            tag.putInt("x", x);
+            tag.putInt("y", y);
+            tag.putInt("z", z);
+            view.putGeneratedBlockEntity(x, y, z, tag);
+            return true;
+        }
+
+        @Override
+        public java.util.List<org.domi.furnace.api.world.BlockPos> blockEntityPositions() {
+            open();
+            var out = new java.util.ArrayList<org.domi.furnace.api.world.BlockPos>();
+            if (!view.hasCell(ox, oz)) return out;
+            for (int y = view.minY(); y <= view.maxY(); y++) {
+                for (int z = oz << 4; z < (oz << 4) + 16; z++) {
+                    for (int x = ox << 4; x < (ox << 4) + 16; x++) {
+                        if (org.domi.furnace.server.world.ChunkColumn.stateHasBlockEntity(view.getBlock(x, y, z))) {
+                            out.add(new org.domi.furnace.api.world.BlockPos(x, y, z));
+                        }
+                    }
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public boolean scheduleBlockTick(int x, int y, int z) {
+            open();
+            return canWrite(x, y, z) && view.scheduleBlockTick(x, y, z);
+        }
+
+        @Override
+        public boolean scheduleFluidTick(int x, int y, int z) {
+            open();
+            if (!canWrite(x, y, z)) return false;
+            view.scheduleFluidTickIfFluid(x, y, z, 0);
+            return true;
+        }
+
+        @Override
         public java.util.List<org.domi.furnace.api.nbt.NbtCompound> takeEntities() {
             open();
-            return view.takeEntityNbt().stream().map(org.domi.furnace.server.plugin.ApiNbt::toApi).toList();
+            return view.takeGeneratedEntities().stream().map(org.domi.furnace.server.plugin.ApiNbt::toApi).toList();
+        }
+
+        @Override
+        public java.util.Map<org.domi.furnace.api.world.BlockPos, BlockData> placeFeature(String feature, java.util.Random random,
+                int x, int y, int z, boolean dryRun) {
+            open();
+            var data = features.get();
+            var configured = data.configuredFeatureById(feature);
+            if (configured == null) throw new IllegalArgumentException("unknown configured feature: " + feature);
+            var writes = new java.util.ArrayList<long[]>();
+            FeatureWorldView target = dryRun ? view.dryRun(seed, writes) : view;
+            var rng = new org.domi.furnace.server.world.JavaRandomWorldgen(random);
+            boolean placed;
+            if (configured instanceof org.domi.furnace.server.world.gen.feature.ChorusPlantFeature chorus) {
+                chorus.generatePlant(target, x, y, z, rng, 8);
+                placed = true;
+            } else {
+                placed = configured.place(target, rng, x, y, z);
+            }
+            if (!placed) return null;
+            var out = new java.util.LinkedHashMap<org.domi.furnace.api.world.BlockPos, BlockData>();
+            for (long[] w : writes) {
+                int wx = (int) w[0], wy = (int) w[1], wz = (int) w[2];
+                out.put(new org.domi.furnace.api.world.BlockPos(wx, wy, wz), ApiConvert.block(target.getBlock(wx, wy, wz), blocks));
+            }
+            return out;
+        }
+
+        @Override
+        public boolean lineOfSight(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
+            open();
+            return org.domi.furnace.server.block.Clip.clipCollider(level(), org.domi.furnace.server.block.CollisionContext.EMPTY,
+                    fromX, fromY, fromZ, toX, toY, toZ).miss();
+        }
+
+        @Override
+        public boolean collides(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+            open();
+            var level = level();
+            // 울타리처럼 칸보다 높은 충돌 모양이 있어 아래 한 칸을 더 본다
+            for (int x = (int) Math.floor(minX) - 1; x <= (int) Math.floor(maxX) + 1; x++) {
+                for (int y = (int) Math.floor(minY) - 1; y <= (int) Math.floor(maxY) + 1; y++) {
+                    for (int z = (int) Math.floor(minZ) - 1; z <= (int) Math.floor(maxZ) + 1; z++) {
+                        var pos = new org.domi.furnace.server.block.Pos(x, y, z);
+                        int state = level.getBlockState(pos);
+                        var shape = org.domi.furnace.server.block.BlockBehaviors.of(state)
+                                .getCollisionShape(state, level, pos, org.domi.furnace.server.block.CollisionContext.EMPTY);
+                        if (shape.intersects(minX - x, minY - y, minZ - z, maxX - x, maxY - y, maxZ - z)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /** 충돌·시야 계산이 읽는 이 영역의 블록(읽을 수 없는 칸은 공기). */
+        private org.domi.furnace.server.block.ReadOnlyLevel level() {
+            return new org.domi.furnace.server.block.ReadOnlyLevel() {
+                @Override
+                protected RuntimeException no(String what) { return new UnsupportedOperationException(what); }
+
+                @Override
+                public int getFluidState(org.domi.furnace.server.block.Pos pos) {
+                    int s = getBlockState(pos);
+                    return org.domi.furnace.server.block.BlockBehaviors.of(s).getFluidState(s);
+                }
+
+                @Override
+                public int minBuildHeight() { return view.minY(); }
+
+                @Override
+                public int maxBuildHeight() { return view.maxY() + 1; }
+
+                @Override
+                public int getBlockState(org.domi.furnace.server.block.Pos pos) {
+                    return canRead(pos.x(), pos.y(), pos.z()) ? view.getBlock(pos.x(), pos.y(), pos.z()) : ChunkSection.AIR;
+                }
+            };
         }
 
         @Override

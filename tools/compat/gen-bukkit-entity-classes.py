@@ -28,6 +28,39 @@ MIXINS = {
         '    public boolean isTamed() { return org.domi.furnace.compat.paper.EntityReads.tamed(furnaceHandle()); }',
     ],
 }
+# 생성 클래스의 Paper 생성자 (server, entity) 가 받는 NMS 형
+PAPER_CTOR = {
+    'CraftAmbient': 'net.minecraft.world.entity.ambient.AmbientCreature',
+    'CraftBlaze': 'net.minecraft.world.entity.monster.Blaze',
+    'CraftCaveSpider': 'net.minecraft.world.entity.monster.CaveSpider',
+    'CraftCod': 'net.minecraft.world.entity.animal.Cod',
+    'CraftCow': 'net.minecraft.world.entity.animal.Cow',
+    'CraftDragonFireball': 'net.minecraft.world.entity.projectile.DragonFireball',
+    'CraftEgg': 'net.minecraft.world.entity.projectile.ThrownEgg',
+    'CraftEnderPearl': 'net.minecraft.world.entity.projectile.ThrownEnderpearl',
+    'CraftFlying': 'net.minecraft.world.entity.FlyingMob',
+    'CraftGiant': 'net.minecraft.world.entity.monster.Giant',
+    'CraftGlowItemFrame': 'net.minecraft.world.entity.decoration.GlowItemFrame',
+    'CraftGolem': 'net.minecraft.world.entity.animal.AbstractGolem',
+    'CraftHusk': 'net.minecraft.world.entity.monster.Husk',
+    'CraftIllager': 'net.minecraft.world.entity.monster.AbstractIllager',
+    'CraftLlamaSpit': 'net.minecraft.world.entity.projectile.LlamaSpit',
+    'CraftMagmaCube': 'net.minecraft.world.entity.monster.MagmaCube',
+    'CraftMarker': 'net.minecraft.world.entity.Marker',
+    'CraftMinecartRideable': 'net.minecraft.world.entity.vehicle.AbstractMinecart',
+    'CraftMonster': 'net.minecraft.world.entity.monster.Monster',
+    'CraftPiglinBrute': 'net.minecraft.world.entity.monster.piglin.PiglinBrute',
+    'CraftSalmon': 'net.minecraft.world.entity.animal.Salmon',
+    'CraftSilverfish': 'net.minecraft.world.entity.monster.Silverfish',
+    'CraftSmallFireball': 'net.minecraft.world.entity.projectile.SmallFireball',
+    'CraftSnowball': 'net.minecraft.world.entity.projectile.Snowball',
+    'CraftSpider': 'net.minecraft.world.entity.monster.Spider',
+    'CraftSquid': 'net.minecraft.world.entity.animal.Squid',
+    'CraftThrownExpBottle': 'net.minecraft.world.entity.projectile.ThrownExperienceBottle',
+    'CraftVehicle': 'net.minecraft.world.entity.Entity',
+    'CraftWaterMob': 'net.minecraft.world.entity.animal.WaterAnimal',
+}
+
 # 손으로 만든 종류(생성하지 않고 지금 길을 그대로 쓴다)
 SKIP_TYPES = {'PLAYER', 'DROPPED_ITEM', 'ARMOR_STAND', 'PIG', 'UNKNOWN'}
 
@@ -226,7 +259,10 @@ def main():
             body = (f'{HEADER}\npackage {pkg};\n\n'
                     f'/** {doc}. */\n'
                     f'{mods}class {simple} extends {sup}{" implements " + ", ".join(itfs) if itfs else ""} {{\n\n'
-                    f'    {ctor_mod} {simple}({htype} handle) {{ super(handle); }}\n{extra}}}\n')
+                    f'    {ctor_mod} {simple}({htype} handle) {{ super(handle); }}\n'
+                    + (f'\n    /** Paper {{@code {simple}(server, entity)}}. */\n    public {simple}(org.bukkit.craftbukkit.CraftServer server, {PAPER_CTOR[simple]} entity) {{ super(server, entity); }}\n'
+                       if simple in PAPER_CTOR else '')
+                    + f'{extra}}}\n')
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8') as f:
             f.write(body)
