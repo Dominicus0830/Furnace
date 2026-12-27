@@ -16,6 +16,8 @@ import org.domi.furnace.server.entity.ai.brain.Sensor;
 public class SecondaryPoiSensor extends Sensor<Villager> {
     public SecondaryPoiSensor() { super(40); }
 
+    @Override protected int scanRate(Villager v) { return v.level().game().i(org.domi.furnace.server.config.game.GameKeys.VILLAGER_WORK_BLOCKS); }
+
     @Override
     protected void doTick(ChunkLevel level, Villager v) {
         Set<String> blocks = Villager.secondaryPoi(v.profession());

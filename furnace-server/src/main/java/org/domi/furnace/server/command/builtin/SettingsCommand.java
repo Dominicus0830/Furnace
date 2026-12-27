@@ -111,7 +111,7 @@ final class SettingsCommand {
         line(s, Lang.t("cmd.settings.header"), NamedTextColor.GOLD);
         for (GameGroup group : GameKeys.groups()) {
             int changed = 0;
-            for (GameKey k : group.keys()) if (!g.written(k).isEmpty()) changed++;
+            for (GameKey k : group.keys()) if (g.changed(k)) changed++;
             boolean on = group.feature() ? (Boolean) g.explain(group.name() + "." + GameGroup.SWITCH, null, null).value() : g.on(group, null);
             line(s, Lang.t("cmd.settings.group", group.name(), Lang.t(group.helpKey()), Lang.t(on ? "cmd.settings.on" : "cmd.settings.off"), changed, group.keys().size()),
                     on ? NamedTextColor.WHITE : NamedTextColor.GRAY);

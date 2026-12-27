@@ -87,7 +87,7 @@ public class BubbleColumnBlock extends BlockBehavior {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        level.scheduleFluidTick(pos, Fluids.T_WATER, 5);
+        level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(level, true));
         if (!canSurvive(state, level, pos) || dir == Dir.DOWN
                 || dir == Dir.UP && !B.is(neighborState, BUBBLE_COLUMN) && canExistIn(neighborState)) {
             level.scheduleTick(pos, block, 5);

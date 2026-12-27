@@ -99,7 +99,6 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     public PortalTravel prepareTravel(ChunkLevel level, Traveler t, Pos pos, String key) {
         DimensionType to = level.dimensionTypeOf(key);
         if (to == null) return null;
-        boolean toNether = to.sameLevel(DimensionType.NETHER);
         double scale = DimensionType.teleportationScale(level.dimensionType(), to);
         Pos exit = level.clampToBorderOf(key, t.x() * scale, t.y(), t.z() * scale);   // 목적 레벨의 보더(getPortalDestination)
         // 원천 포털: getDimensionTransitionFromExit 의 entity.level().getBlockState(entryPos)
@@ -119,8 +118,9 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         int createAxis = isPortal(entry) ? axis(entry) : Dir.AXIS_X;
         // Paper: 이벤트의 도착 자리는 보더 안으로 자른 칸(플레이어는 자기 회전, 엔티티는 0). 새로 만드는 것은 플레이어뿐이다(ServerPlayer.getExitPortal)
         boolean player = t.isPlayer();
+        var game = level.gameOf(key);
         return plan(level, t, new PortalTravel.Exit(key, exit.x(), exit.y(), exit.z(), player ? t.yRot() : 0.0F, player ? t.xRot() : 0.0F,
-                PortalForcer.searchRadius(toNether), player, player ? PortalForcer.defaultCreationRadius() : 0), exit, srcAxis, rel, createAxis);
+                PortalForcer.searchRadius(game, to), player, player ? PortalForcer.creationRadius(game) : 0), exit, srcAxis, rel, createAxis);
     }
 
     /** 도착 자리 at(찾기·만들기의 가운데 칸 exit)로 가는 계획. 이벤트가 값을 바꾸면 새 월드의 보더로 다시 잘라 만든다(Paper getPortalDestination). */

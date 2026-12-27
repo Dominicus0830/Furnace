@@ -403,9 +403,14 @@ public final class ServerCore {
          */
         public int[] findNearestMapStructure(String structureTag, double[] origin, int radius, boolean skipExisting) {
             var b = explorerMapBackend(world);
-            if (b == null) return null;
-            return b.findNearestMapStructure(structureTag, (int) Math.floor(origin[0]), (int) Math.floor(origin[1]), (int) Math.floor(origin[2]), radius,
-                    skipExisting);
+            var game = world.game();
+            if (b == null || !game.bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_MAPS)) return null;
+            boolean skip = switch (game.text(org.domi.furnace.server.config.game.GameKeys.TREASURE_LOOT_FOUND)) {
+                case "allow" -> false;
+                case "skip" -> true;
+                default -> skipExisting;
+            };
+            return b.findNearestMapStructure(structureTag, (int) Math.floor(origin[0]), (int) Math.floor(origin[1]), (int) Math.floor(origin[2]), radius, skip);
         }
 
         /**
@@ -622,6 +627,10 @@ public final class ServerCore {
             }
 
             public String dimension() { return dim; }
+
+            public boolean tradesMaps() { return w.game().bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_MAPS); }
+
+            public boolean tradeSkipsFound() { return !w.game().bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_TRADE_FOUND); }
         };
         var prev = explorerBackends.putIfAbsent(w, b);
         return prev != null ? prev : b;
@@ -1946,6 +1955,10 @@ public final class ServerCore {
         public boolean gameRule(String dimension, String name) { return rulesOf(dimension).getBoolean(name); }
         public org.domi.furnace.server.config.game.GameValues game(String dimension) { return (dimension == null ? world : world(dimension)).game(); }
         public boolean pvp() { return settings.get().pvp; }
+        public boolean inNetherRoof(String dimension, double y) {
+            World w = dimension == null ? world : world(dimension);
+            return w.dimensionType().hasCeiling() && org.domi.furnace.server.entity.Entity.aboveRoof(w.game(), y);
+        }
         public org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return (dimension == null ? world : world(dimension)).toggles(); }
         public boolean pvp(String dimension) { return (dimension == null ? world : world(dimension)).toggles().pvp(settings.get().pvp); }
         public void broadcastSystemMessage(Text message) { ServerCore.this.broadcastSystemMessage(message, false); }
@@ -2052,6 +2065,10 @@ public final class ServerCore {
         public boolean withinBorder(int x, int z) { return border.isWithinBounds(x, z); }
         public double[] borderBounds() { return bounds(border); }
         public double[] borderBoundsOf(String dimension) { return bounds(borderOf(dimension)); }
+        public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) {
+            var w = world.otherWorld(dimension);
+            return w != null ? w.game() : game();
+        }
         public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
             var w = world.otherWorld(dimension);
             return w != null ? w.dimensionType() : org.domi.furnace.server.world.DimensionType.byLevelKey(dimension);

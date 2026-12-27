@@ -15,6 +15,8 @@ import org.domi.furnace.server.config.PaperConfigImport.Result;
 import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.config.game.GameSettings;
 import org.domi.furnace.server.config.game.GameValues;
+import org.domi.furnace.server.config.game.TypeScope;
+import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.spawn.MobCategory;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.ConnectionLimits;
@@ -636,6 +638,74 @@ class PaperConfigImportTest {
         String yml = Files.readString(dir.resolve("furnace.yml"));
         assertTrue(yml.contains("minecraft:wheat") || yml.contains("wheat"), yml);
         assertTrue(of(r, Kind.IGNORED).stream().noneMatch(e -> e.target().startsWith("furnace.yml")), () -> of(r, Kind.IGNORED).toString());
+    }
+
+    @Test
+    void paperWorldTimersAndEnvironmentGoToFurnaceYml(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                max-growth-height:
+                  cactus: 5
+                  reeds: 3
+                  bamboo: {max: 20, min: 11}
+                entities:
+                  spawning:
+                    monster-spawn-max-light-level: 99
+                tick-rates:
+                  mob-spawner: -1
+                  container-update: 1
+                  grass-spread: 4
+                  sensor:
+                    villager: {secondarypoisensor: 80}
+                  behavior:
+                    villager: {validatenearbypoi: -1}
+                fishing-time-range: {minimum: 50, maximum: 600}
+                chunks:
+                  entity-per-chunk-save-limit: {arrow: 16, snowball: -1}
+                environment:
+                  portal-search-radius: 300
+                  portal-create-radius: 16
+                  portal-search-vanilla-dimension-scaling: false
+                  frosted-ice:
+                    enabled: false
+                    delay: {min: 20, max: 80}
+                  treasure-maps:
+                    enabled: true
+                    find-already-discovered: {loot-tables: false, villager-trade: true}
+                  water-over-lava-flow-speed: 5
+                  disable-explosion-knockback: true
+                  nether-ceiling-void-damage-height: disabled
+                  generate-flat-bedrock: true
+                """);
+        Result r = PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
+        GameValues world = s.holder("world").get();
+        assertEquals(5, world.i(GameKeys.CACTUS_HEIGHT));
+        assertEquals(20, world.i(GameKeys.BAMBOO_MAX_HEIGHT));
+        assertTrue(has(r, Kind.DEFAULT, "paper-world-defaults.yml", "max-growth-height.reeds"));
+        int zombie = EntityType.registryId("minecraft:zombie"), arrow = EntityType.registryId("minecraft:arrow");
+        int player = EntityType.registryId("minecraft:player");
+        assertEquals(15, world.i(GameKeys.MONSTER_BLOCK_LIGHT, zombie), "15 를 넘는 밝기는 15");
+        assertEquals(0, world.i(GameKeys.SPAWNER_TICKS), "Paper 의 -1(멈춤)은 0");
+        assertEquals(25.0, world.d(GameKeys.CHANGE_SPEED, TypeScope.CHANGING.idOf("minecraft:grass_block")));
+        assertEquals(80, world.i(GameKeys.VILLAGER_WORK_BLOCKS));
+        assertTrue(has(r, Kind.DEFAULT, "paper-world-defaults.yml", "tick-rates.behavior.villager.validatenearbypoi"));
+        assertEquals(50, world.i(GameKeys.FISHING_MIN_WAIT));
+        assertEquals(16, world.i(GameKeys.ENTITY_SAVE_LIMIT, arrow));
+        assertEquals(-1, world.i(GameKeys.ENTITY_SAVE_LIMIT, zombie));
+        assertEquals(128, world.i(GameKeys.PORTAL_SEARCH));
+        assertFalse(world.bool(GameKeys.PORTAL_SCALE));
+        assertFalse(world.bool(GameKeys.FROSTED_ICE_MELTS));
+        assertEquals(80, world.i(GameKeys.FROSTED_ICE_MAX));
+        assertEquals("skip", world.text(GameKeys.TREASURE_LOOT_FOUND));
+        assertTrue(world.bool(GameKeys.TREASURE_TRADE_FOUND));
+        assertEquals(-1, world.i(GameKeys.WATER_BY_LAVA_TICKS), "Paper 기본 5 는 적지 않는다");
+        assertEquals(0.0, world.d(GameKeys.EXPLOSION_KNOCKBACK, player));
+        assertEquals(100.0, world.d(GameKeys.EXPLOSION_KNOCKBACK, zombie));
+        assertEquals(-1, world.i(GameKeys.NETHER_ROOF_DAMAGE));
+        assertTrue(world.bool(GameKeys.FLAT_BEDROCK));
+        assertTrue(of(r, Kind.IGNORED).isEmpty(), () -> of(r, Kind.IGNORED).toString());
+        assertTrue(of(r, Kind.UNSUPPORTED).isEmpty(), () -> of(r, Kind.UNSUPPORTED).toString());
     }
 
     @Test

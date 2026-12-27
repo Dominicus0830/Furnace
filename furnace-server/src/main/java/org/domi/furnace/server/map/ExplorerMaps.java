@@ -31,6 +31,12 @@ public final class ExplorerMaps {
         boolean waterOnMapOutlines(int blockX, int blockZ);
 
         String dimension();
+
+        /** 주민이 탐험 지도를 파는가. */
+        default boolean tradesMaps() { return true; }
+
+        /** 주민의 지도가 이미 지도로 나간 구조물을 건너뛰는가(바닐라 TreasureMapForEmeralds 는 건너뛴다). */
+        default boolean tradeSkipsFound() { return true; }
     }
 
     /**
@@ -38,7 +44,7 @@ public final class ExplorerMaps {
      * 서 있는 곳(x, y, z)에서 반경 100(청크 격자 단위)으로 찾는다.
      */
     public static ItemStack create(Backend backend, int x, int y, int z, String structureTag, MapDecorationType type, String nameKey) {
-        int[] found = backend.findNearestMapStructure(structureTag, x, y, z, 100, true);   // TreasureMapForEmeralds: skipKnownStructures=true
+        int[] found = backend.findNearestMapStructure(structureTag, x, y, z, 100, backend.tradeSkipsFound());
         if (found == null) return null;
         ItemStack map = createAt(backend, found[0], found[1], (byte) 2, type);
         return ItemTools.withCustomName(map, "{\"translate\":\"" + nameKey + "\"}");

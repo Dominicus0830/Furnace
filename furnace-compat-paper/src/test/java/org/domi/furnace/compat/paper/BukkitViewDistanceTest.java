@@ -48,7 +48,8 @@ class BukkitViewDistanceTest {
     private static void move(FurnaceTestServer server, Player p, World to) throws Exception {
         String dimension = ((org.bukkit.craftbukkit.CraftWorld) to).furnaceHandle().dimension();
         var moved = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().teleport(new org.domi.furnace.api.world.Location(dimension, 0.5, -60, 0.5, 0f, 0f));
-        for (int i = 0; i < 600 && !moved.isDone(); i++) { server.tick(1); Thread.sleep(5); }
+        long deadline = System.nanoTime() + 60_000_000_000L;   // 새 월드의 청크는 벽시계로 만들어진다 — 느린 기계에서 틱 수로 세면 모자란다
+        while (!moved.isDone() && System.nanoTime() < deadline) { server.tick(1); Thread.sleep(5); }
         assertTrue(moved.getNow(false), "world change");
         assertEquals(dimension, handle(p).dimension());
     }

@@ -54,7 +54,7 @@ public class CandleBlock extends AbstractCandleBlock {
         int s = WATERLOGGED.with(state, true);
         if (LIT.is(state)) extinguish(null, s, level, pos);
         else level.setBlock(pos, s, 3);
-        level.scheduleFluidTick(pos, org.domi.furnace.server.block.Fluids.T_WATER, org.domi.furnace.server.block.Fluids.tickDelay(fluidState, level.ultraWarm()));
+        level.scheduleFluidTick(pos, org.domi.furnace.server.block.Fluids.T_WATER, org.domi.furnace.server.block.Fluids.tickDelay(fluidState, level));
         return true;
     }
 

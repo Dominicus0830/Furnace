@@ -12,6 +12,7 @@ import org.domi.furnace.server.config.PaperConfigImport.Kind;
 import org.domi.furnace.server.config.game.GameKey;
 import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.config.game.GameSettings;
+import org.domi.furnace.server.block.types.PortalForcer;
 import org.domi.furnace.server.entity.spawn.MobCategory;
 import org.domi.furnace.server.i18n.Lang;
 
@@ -265,6 +266,101 @@ final class PaperGameImport {
         for (String[] m : new String[][] {{"player", "players"}, {"animal", "animals"}, {"monster", "monsters"}, {"misc", "misc"},
                 {"display", "display"}, {"other", "other"}}) same("entities.tracking-range-y." + m[0], "entity-tracking-range.y-" + m[1]);
         altItems();
+        growthAndTimers();
+        saveLimits();
+        environment();
+    }
+
+    /** 자라는 키·몹 스폰 밝기·tick-rates·낚시. */
+    private void growthAndTimers() {
+        paper("max-growth-height.cactus", GameKeys.CACTUS_HEIGHT, 3);
+        paper("max-growth-height.reeds", GameKeys.CANE_HEIGHT, 3);
+        paper("max-growth-height.bamboo.max", GameKeys.BAMBOO_MAX_HEIGHT, 16);
+        paper("max-growth-height.bamboo.min", GameKeys.BAMBOO_MIN_HEIGHT, 11);
+        clamped(SPAWNING + "monster-spawn-max-light-level", GameKeys.MONSTER_BLOCK_LIGHT, -1, 15);
+
+        Object spawner = a.val(PAPER, "tick-rates.mob-spawner");
+        if (spawner != null) {   // Paper 의 -1 은 멈춤, furnace.yml 은 0
+            Long n = Analyzer.asLong(spawner);
+            put(PAPER, "tick-rates.mob-spawner", spawner, GameKeys.SPAWNER_TICKS, null, null, n != null && n < 0 ? (Object) 0 : spawner, 1, null);
+        }
+        paper("tick-rates.container-update", GameKeys.CONTAINER_UPDATE, 1);
+        Object grass = a.val(PAPER, "tick-rates.grass-spread");
+        if (grass != null) {   // N 틱마다 한 번 = 100/N %, 1 미만은 번지지 않는다
+            Long n = Analyzer.asLong(grass);
+            if (n == null) a.ignored(PAPER, "tick-rates.grass-spread", grass, Lang.t("paperimport.not-number"));
+            else put(PAPER, "tick-rates.grass-spread", grass, GameKeys.CHANGE_SPEED, null, "grass_block", n < 1 ? 0 : 100.0 / n, 100, null);
+        }
+        unlessNegative("tick-rates.sensor.villager.secondarypoisensor", GameKeys.VILLAGER_WORK_BLOCKS, 40);
+        unlessNegative("tick-rates.behavior.villager.validatenearbypoi", GameKeys.VILLAGER_POI_CHECK, 1);
+
+        paper("fishing-time-range.minimum", GameKeys.FISHING_MIN_WAIT, 100);
+        paper("fishing-time-range.maximum", GameKeys.FISHING_MAX_WAIT, 600);
+    }
+
+    /** -1 은 "바닐라 주기". */
+    private void unlessNegative(String path, GameKey k, int def) {
+        Object v = a.val(PAPER, path);
+        if (v == null) return;
+        Long n = Analyzer.asLong(v);
+        if (n != null && n < 0) a.keptDefault(PAPER, path, v, "furnace.yml " + k.path(), String.valueOf(def), Lang.t("paperimport.game-default"));
+        else put(PAPER, path, v, k, null, null, v, def, null);
+    }
+
+    private void saveLimits() {
+        String base = "chunks.entity-per-chunk-save-limit";
+        ConfigSection d = a.docs.get(PAPER);
+        ConfigSection types = d == null ? null : d.getSection(base);
+        if (types == null) return;
+        for (String type : types.keys(false)) {
+            String path = base + "." + type;
+            Object v = a.val(PAPER, path);
+            if (v != null) put(PAPER, path, v, GameKeys.ENTITY_SAVE_LIMIT, null, type, v, -1, null);
+        }
+    }
+
+    /** environment.* 의 차원문·살얼음·보물 지도·용암 옆 물·폭발 밀림·네더 천장·기반암. */
+    private void environment() {
+        String e = "environment.";
+        clamped(e + "portal-search-radius", GameKeys.PORTAL_SEARCH, 128, PortalForcer.MAX_SEARCH);
+        clamped(e + "portal-create-radius", GameKeys.PORTAL_CREATE, 16, 64);
+        paper(e + "portal-search-vanilla-dimension-scaling", GameKeys.PORTAL_SCALE, true);
+        paper(e + "frosted-ice.enabled", GameKeys.FROSTED_ICE_MELTS, true);
+        paper(e + "frosted-ice.delay.min", GameKeys.FROSTED_ICE_MIN, 20);
+        paper(e + "frosted-ice.delay.max", GameKeys.FROSTED_ICE_MAX, 40);
+        paper(e + "treasure-maps.enabled", GameKeys.TREASURE_MAPS, true);
+        paper(e + "treasure-maps.find-already-discovered.villager-trade", GameKeys.TREASURE_TRADE_FOUND, false);
+        String loot = e + "treasure-maps.find-already-discovered.loot-tables";
+        Object found = a.val(PAPER, loot);
+        if (found != null) {
+            Boolean b = Analyzer.asBool(found);
+            Object v = b != null ? (b ? "allow" : "skip") : isDefaultWord(found) ? "loot-table" : found;
+            put(PAPER, loot, found, GameKeys.TREASURE_LOOT_FOUND, null, null, v, "loot-table", null);
+        }
+        paper(e + "water-over-lava-flow-speed", GameKeys.WATER_BY_LAVA_TICKS, 5);
+        String knock = e + "disable-explosion-knockback";
+        Object off = a.val(PAPER, knock);
+        if (off != null) {
+            if (Boolean.TRUE.equals(Analyzer.asBool(off))) put(PAPER, knock, off, GameKeys.EXPLOSION_KNOCKBACK, null, "player", 0, null, null);
+            else a.keptDefault(PAPER, knock, off, "furnace.yml " + GameKeys.EXPLOSION_KNOCKBACK.path(), "100", Lang.t("paperimport.game-default"));
+        }
+        String roof = e + "nether-ceiling-void-damage-height";
+        Object height = a.val(PAPER, roof);
+        if (height != null) {   // "disabled"(옛 설정은 0) = 끔
+            Long n = Analyzer.asLong(height);
+            boolean disabled = height instanceof String s && s.strip().equalsIgnoreCase("disabled") || n != null && n <= 0;
+            put(PAPER, roof, height, GameKeys.NETHER_ROOF_DAMAGE, null, null, disabled ? (Object) (-1) : height, -1, null);
+        }
+        paper(e + "generate-flat-bedrock", GameKeys.FLAT_BEDROCK, false);
+    }
+
+    /** max 를 넘는 값은 max 로 줄여 옮기고 그렇게 했다고 적는다. */
+    private void clamped(String path, GameKey k, int def, int max) {
+        Object v = a.val(PAPER, path);
+        if (v == null) return;
+        Long n = Analyzer.asLong(v);
+        if (n != null && n > max) put(PAPER, path, v, k, null, null, max, def, null, Lang.t("paperimport.clamped", max));
+        else put(PAPER, path, v, k, null, null, v, def, null);
     }
 
     /** Paper 월드 값 하나를 같은 뜻의 furnace.yml 키에. "disabled"·"default" 는 끔(높이 2048, 추적 -1). */
@@ -310,6 +406,10 @@ final class PaperGameImport {
      * def 가 null 이면 늘 적는다.
      */
     private void put(String file, String path, Object raw, GameKey k, String world, String type, Object value, Object def, Object up) {
+        put(file, path, raw, k, world, type, value, def, up, Lang.t("paperimport.game"));
+    }
+
+    private void put(String file, String path, Object raw, GameKey k, String world, String type, Object value, Object def, Object up, String note) {
         Object v, same;
         try {
             v = k.parse(value);
@@ -331,7 +431,7 @@ final class PaperGameImport {
             a.add(Kind.KEPT, file, path, raw, target, Lang.t("paperimport.kept-earlier", k.path() + where));
         } else {
             a.game.add(new PaperConfigImport.GameImport(a.entries.size(), new GameSettings.Edit(k.path(), world, type, v)));
-            a.add(Kind.IMPORTED, file, path, raw, target, Lang.t("paperimport.game"));
+            a.add(Kind.IMPORTED, file, path, raw, target, note);
         }
     }
 
