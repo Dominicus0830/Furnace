@@ -6,18 +6,18 @@ import org.bukkit.block.data.Waterlogged;
 public interface SculkShrieker extends Waterlogged {
 
     default boolean isCanSummon() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("can_summon");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("can_summon");
     }
 
     default void setCanSummon(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("can_summon", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("can_summon", value);
     }
 
     default boolean isShrieking() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("shrieking");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("shrieking");
     }
 
     default void setShrieking(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("shrieking", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("shrieking", value);
     }
 }

@@ -63,7 +63,7 @@ final class WorldChangeMappings {
                         org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.valueOf(f.reason()),
                         BlockStateSnapshots.of(f.world(), f.pos(), f.newData())),
                 (f, b) -> {
-                    var nd = ((CompatBlockData) b.getNewState().getBlockData()).furnace();
+                    var nd = ((org.bukkit.craftbukkit.block.data.CraftBlockData) b.getNewState().getBlockData()).furnace();
                     if (!nd.equals(f.newData())) f.setNewData(nd);
                 });
         // Paper BlockDestroyEvent(T-224): NMS Level#destroyBlock 자리. 효과 블록·효과 끄기·떨굼·경험치·취소가 오간다.

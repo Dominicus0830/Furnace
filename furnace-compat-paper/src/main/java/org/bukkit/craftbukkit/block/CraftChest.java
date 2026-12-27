@@ -42,7 +42,7 @@ public class CraftChest extends CraftLootable implements org.bukkit.block.Chest,
             throw ex;
         }
         if (other == null) return mine;   // 짝 칸에 상자 블록 엔티티가 없다 — Paper 도 그때는 반쪽(CompoundContainer 를 못 만든다)
-        boolean selfFirst = "right".equals(((org.domi.furnace.compat.paper.CompatBlockData) getBlockData()).furnace().properties().get("type"));
+        boolean selfFirst = "right".equals(((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace().properties().get("type"));
         return selfFirst ? org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest.of(mine, other)
                 : org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest.of(other, mine);
     }
@@ -52,7 +52,7 @@ public class CraftChest extends CraftLootable implements org.bukkit.block.Chest,
      * 짝 없는 반쪽(붙여넣기 등)은 null(Paper 처럼 단일 27칸).
      */
     private org.domi.furnace.api.world.BlockPos partner() {
-        var me = ((org.domi.furnace.compat.paper.CompatBlockData) getBlockData()).furnace();
+        var me = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace();
         String t = me.properties().get("type");
         if (!"left".equals(t) && !"right".equals(t)) return null;
         String facing = me.properties().get("facing");

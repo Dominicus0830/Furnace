@@ -58,7 +58,7 @@ public abstract class CraftFurnace extends CraftContainer implements org.bukkit.
     @Override
     public void setBurnTime(short burnTime) {
         litTime = burnTime;
-        var d = ((CompatBlockData) getBlockData()).furnace();
+        var d = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace();
         if (d.properties().containsKey("lit")) {
             Map<String, String> props = new HashMap<>(d.properties());
             props.put("lit", Boolean.toString(burnTime > 0));
@@ -115,7 +115,7 @@ public abstract class CraftFurnace extends CraftContainer implements org.bukkit.
     }
 
     private org.domi.furnace.api.recipe.Recipe.CookingKind recipeKind() {
-        return switch (((CompatBlockData) getBlockData()).furnace().type()) {
+        return switch (((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace().type()) {
             case "minecraft:furnace" -> org.domi.furnace.api.recipe.Recipe.CookingKind.SMELTING;
             case "minecraft:blast_furnace" -> org.domi.furnace.api.recipe.Recipe.CookingKind.BLASTING;
             case "minecraft:smoker" -> org.domi.furnace.api.recipe.Recipe.CookingKind.SMOKING;

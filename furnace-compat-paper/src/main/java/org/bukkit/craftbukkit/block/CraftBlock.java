@@ -314,7 +314,7 @@ public class CraftBlock implements Block {
     @Override
     public boolean canPlace(BlockData data) {
         if (data == null) throw new IllegalArgumentException("BlockData cannot be null");
-        return furnaceWorld().canSurviveNow(pos, ((CompatBlockData) data).furnace());
+        return furnaceWorld().canSurviveNow(pos, ((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace());
     }
 
     /** Paper: BlockState.getDestroyProgress(player, level, pos). */
@@ -373,7 +373,7 @@ public class CraftBlock implements Block {
         return power > 0;
     }
 
-    private static int wirePower(BlockData data) { return wirePower(((CompatBlockData) data).furnace()); }
+    private static int wirePower(BlockData data) { return wirePower(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace()); }
 
     /** 레드스톤 가루의 power 속성(적지 않았으면 상태 번호로 채운 값). */
     private static int wirePower(org.domi.furnace.api.world.BlockData data) {
@@ -422,7 +422,7 @@ public class CraftBlock implements Block {
     @Override
     public void setBlockData(BlockData data, boolean applyPhysics) {
         Objects.requireNonNull(data, "BlockData cannot be null");
-        if (!(data instanceof CompatBlockData d)) throw new IllegalArgumentException("not a BlockData created by Furnace: " + data.getClass().getName());
+        if (!(data instanceof org.bukkit.craftbukkit.block.data.CraftBlockData d)) throw new IllegalArgumentException("not a BlockData created by Furnace: " + data.getClass().getName());
         if (!applyPhysics) {
             setWithoutPhysics(d);
             return;
@@ -440,7 +440,7 @@ public class CraftBlock implements Block {
     }
 
     /** Paper {@code CraftBlock.setTypeAndData(applyPhysics=false)}: 플래그 2(알림) | 16(모양 갱신 없음) | 1024(onPlace 없음). */
-    private void setWithoutPhysics(CompatBlockData d) {
+    private void setWithoutPhysics(org.bukkit.craftbukkit.block.data.CraftBlockData d) {
         int state = Compat.furnace().blockTypes().stateId(d.furnace());
         var world = furnaceWorld();
         try {

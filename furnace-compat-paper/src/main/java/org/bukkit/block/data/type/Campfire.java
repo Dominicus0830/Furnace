@@ -8,10 +8,10 @@ import org.bukkit.block.data.Waterlogged;
 public interface Campfire extends Directional, Lightable, Waterlogged {
 
     default boolean isSignalFire() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("signal_fire");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("signal_fire");
     }
 
     default void setSignalFire(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("signal_fire", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("signal_fire", value);
     }
 }

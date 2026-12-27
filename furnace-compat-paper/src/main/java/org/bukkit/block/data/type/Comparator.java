@@ -9,11 +9,11 @@ public interface Comparator extends Directional, Powerable {
     enum Mode { COMPARE, SUBTRACT }
 
     default Comparator.Mode getMode() {
-        return Comparator.Mode.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("mode").toUpperCase(java.util.Locale.ROOT));
+        return Comparator.Mode.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("mode").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setMode(Comparator.Mode value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("mode", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("mode", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

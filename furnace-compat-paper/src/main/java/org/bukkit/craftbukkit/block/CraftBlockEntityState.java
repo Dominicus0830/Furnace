@@ -22,7 +22,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         ADOPTED.remove();
         NbtCompound n = tileEntity != null ? tileEntity.furnaceSaveForLoot() : dimension == null || given != null ? null : Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
         if (n == null) {
-            String id = Compat.furnace().gameRegistries().blockEntityType(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace().type());
+            String id = Compat.furnace().gameRegistries().blockEntityType(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace().type());
             // Paper createTileEntity·loadStatic 자리: update 때 새로 생긴 같은 종류 블록 엔티티에 실린다
             n = id == null ? new NbtCompound() : fullNbt(id, data, pos, given == null || given.isEmpty() ? null : given);
         }
@@ -146,7 +146,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
 
     /** 놓이지 않은 id 종류 블록 엔티티가 tag 를 읽고(null 이면 갓 만든 그대로) 다시 적은 NBT. Paper 가 늘 적는 자기 칸은 서버가 기본값이면 빼므로 여기서 채운다. */
     private static NbtCompound fullNbt(String id, org.bukkit.block.data.BlockData data, BlockPos pos, NbtCompound tag) {
-        int state = Compat.furnace().blockTypes().stateId(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace());
+        int state = Compat.furnace().blockTypes().stateId(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace());
         NbtCompound full = org.domi.furnace.compat.nms.NmsChunks.bridge().blockEntityFullNbt(id, state, pos.x(), pos.y(), pos.z(), tag);
         if (id.equals("minecraft:furnace") || id.equals("minecraft:blast_furnace") || id.equals("minecraft:smoker")) {
             if (!full.contains("Paper.CookSpeedMultiplier")) full.putDouble("Paper.CookSpeedMultiplier", 1.0);
@@ -199,7 +199,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     public final void makeLive() {
         if (!isPlaced()) return;
         live = true;
-        liveType = ((org.domi.furnace.compat.paper.CompatBlockData) getBlockData()).furnace().type();
+        liveType = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace().type();
     }
 
     /** 살아 있는 상태를 만들 때 그 칸의 블록 종류(그 칸이 다른 블록으로 바뀌면 영속 데이터가 떨어져 나간 것으로 본다). */

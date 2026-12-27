@@ -723,7 +723,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     /** 그 재료의 기본 상태에 담긴 속성 가운데 그 블록이 받는 것만 입힌다(바닐라 BlockItem.getBlockState). */
     @Override
     public BlockData getBlockData(Material material) {
-        CompatBlockData data = (CompatBlockData) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null);
+        org.bukkit.craftbukkit.block.data.CraftBlockData data = (org.bukkit.craftbukkit.block.data.CraftBlockData) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null);
         if (hasBlockData()) {
             for (String name : blockData.getAllKeys()) {
                 String value = blockData.get(name).getAsString();
@@ -740,7 +740,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
             return;
         }
         CompoundTag tag = new CompoundTag();
-        ((CompatBlockData) blockData).furnace().properties().forEach(tag::putString);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) blockData).furnace().properties().forEach(tag::putString);
         this.blockData = tag;
     }
 
