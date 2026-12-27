@@ -59,7 +59,6 @@ import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.CompatPluginManager;
 import org.domi.furnace.compat.paper.EventBridge;
 import org.domi.furnace.compat.paper.ListenerFallback;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /**
  * Bukkit 의 PluginManager 구현(Paper 1.21.1 처럼 {@code @Deprecated(forRemoval = true)} 이지만 그대로 있다). 서버(Furnace 인스턴스)마다 하나이고
@@ -183,7 +182,11 @@ public final class SimplePluginManager implements PluginManager {
 
     @Override
     public void clearPlugins() {
-        throw new UnsupportedFeature("PluginManager#clearPlugins", "Furnace has no way to clear the plugin list like /reload - disablePlugins can turn them off");
+        furnace().plugins().unloadAll();   // Paper: 모두 끄고 목록에서 뺀다
+        synchronized (this) {
+            plugins.clear();
+            lookupNames.clear();
+        }
     }
 
     /** 꺼진 플러그인을 켠다(Bukkit 처럼 plugin.yml 명령을 다시 올리고 onEnable·PluginEnableEvent). 켜져 있으면 아무 일도 없다. */
@@ -403,6 +406,8 @@ public final class SimplePluginManager implements PluginManager {
 
     // ------------------------------------------------------------------ 권한
 
+    private final Map<Class<?>, PluginLoader> interfaces = new ConcurrentHashMap<>();
+
     /** 플러그인이 넘겨 놓은 권한 관리자(없으면 null). */
     private volatile io.papermc.paper.plugin.PermissionManager override;
 
@@ -416,7 +421,20 @@ public final class SimplePluginManager implements PluginManager {
 
     @Override
     public void registerInterface(Class<? extends PluginLoader> loader) {
-        throw new UnsupportedFeature("PluginManager#registerInterface", "Furnace loads plugin jars itself and takes no other plugin loader");
+        // Paper 1.20.1: 로더를 (Server) 생성자로 만들어 두기만 한다 — 불러오기는 늘 Paper(여기서는 Furnace) 플러그인 관리자가 한다
+        com.google.common.base.Preconditions.checkArgument(loader != null, "Loader cannot be null");
+        if (!PluginLoader.class.isAssignableFrom(loader)) {
+            throw new IllegalArgumentException(String.format("Class %s does not implement interface PluginLoader", loader.getName()));
+        }
+        PluginLoader instance;
+        try {
+            instance = loader.getConstructor(Server.class).newInstance(server);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalArgumentException(String.format("Class %s does not have a public %s(Server) constructor", loader.getName(), loader.getName()), e);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException(String.format("Unexpected exception %s while attempting to construct a new instance of %s", e.getClass().getName(), loader.getName()), e);
+        }
+        interfaces.put(loader, instance);
     }
 
     public void addPermission(Permission perm, boolean dirty) { addPermission(perm); }

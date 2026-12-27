@@ -99,12 +99,13 @@ class PacketValueShimsTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().start()) {
             var stone = CraftMagicNumbers.getBlock(Material.STONE, (byte) 3);
             assertNotNull(stone);
-            assertSame(CraftMagicNumbers.getBlock(Material.STONE).defaultBlockState(), stone, "평탄화 이후 데이터는 무시");
-            assertEquals(0, CraftMagicNumbers.toLegacyData(stone));
+            assertSame(net.minecraft.world.level.block.Blocks.DIORITE.defaultBlockState(), stone, "Paper 처럼 옛 재료(돌)의 데이터 3 은 섬록암");
+            assertSame(CraftMagicNumbers.getBlock(Material.STONE).defaultBlockState(), CraftMagicNumbers.getBlock(Material.STONE, (byte) 0));
+            assertEquals(0, CraftMagicNumbers.toLegacyData(CraftMagicNumbers.getBlock(Material.STONE, (byte) 0)));
             assertSame(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), CraftMagicNumbers.getBlock(Material.DIAMOND, (byte) 0), "블록이 아닌 재료는 Paper 처럼 공기");
             // 패킷 라이브러리의 FuzzyReflection 이 찾는 모양: BlockState 의 0 인자 getBlock, Block 의 0 인자 defaultBlockState
             Method getBlock = stone.getClass().getMethod("getBlock");
-            assertSame(CraftMagicNumbers.getBlock(Material.STONE), getBlock.invoke(stone));
+            assertSame(CraftMagicNumbers.getBlock(Material.DIORITE), getBlock.invoke(stone));
             assertTrue(Modifier.isStatic(CraftMagicNumbers.class.getMethod("toLegacyData", net.minecraft.world.level.block.state.BlockState.class).getModifiers()));
         }
     }

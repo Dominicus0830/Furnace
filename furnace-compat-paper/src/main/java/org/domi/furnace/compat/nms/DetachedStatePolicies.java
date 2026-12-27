@@ -84,7 +84,7 @@ final class DetachedStatePolicies {
                 setShulkerBulletTarget setShulkerBulletTargetDelta setSpectralArrowGlowingTicks setThrowableItem setTridentDealtDamage setTridentFoil setTridentItem
                 setTridentLoyalty setWitherSkullCharged""");
         put(out, "ProjectileState", Policy.WORLD, """
-                hookPullHookedEntity setFireworkAttachedTo setHookHookedEntity thrownPotionSplash""");
+                hitEntity hookPullHookedEntity setFireworkAttachedTo setHookHookedEntity thrownPotionSplash""");
         put(out, "VehicleState", Policy.READ, """
                 boatDropItem boatMaxSpeed boatOccupiedDeceleration boatStatus boatType boatUnoccupiedDeceleration boatWorkOnLand lootLastFill
                 lootLastLooted lootNextRefill lootSeed lootTable minecartCommand minecartCommandName minecartDamage minecartDerailedMod
