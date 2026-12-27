@@ -235,11 +235,13 @@ class GeneratedChunkSaveTest {
     /** 저장 없는 틱 40번의 region 스레드 CPU 시간 중앙값 — 한 번의 튐(GC·JIT)에 흔들리지 않는 기준. */
     private static long baselineTickCpu(Region r, java.lang.management.ThreadMXBean mx) {
         long[] each = new long[40];
+        r.world().autosaveEnabled(false);   // 떠난 청크를 미리 저장하는 것(Region.saveIdleChunk)도 저장이다 — 재는 동안은 끈다
         for (int i = 0; i < each.length; i++) {
             long t0 = mx.getCurrentThreadCpuTime();
             r.tick();
             each[i] = mx.getCurrentThreadCpuTime() - t0;
         }
+        r.world().autosaveEnabled(true);
         java.util.Arrays.sort(each);
         return each[each.length / 2];
     }

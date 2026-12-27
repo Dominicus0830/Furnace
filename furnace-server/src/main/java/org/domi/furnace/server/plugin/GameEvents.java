@@ -363,6 +363,9 @@ public interface GameEvents {
     /** 청크를 내린 뒤 불린다. 청크 데이터를 저장해야 하면 true(처리기가 saveChunk 를 끄면 false). */
     default boolean chunkUnload(String dimension, int cx, int cz) { return true; }
 
+    /** 청크 내림을 듣는(그래서 저장을 막을 수도 있는) 플러그인이 있는가. */
+    default boolean wantsChunkUnload() { return false; }
+
     // ------------------------------------------------------------------ 3단계: 플레이어
 
     /** 이 종류(또는 상위 타입) 플러그인 이벤트를 받는 쪽이 있는가 — 발화 전에 스레드를 옮길지 정할 때. */
