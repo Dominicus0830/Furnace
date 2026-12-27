@@ -527,6 +527,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
     private GameValues despawnRules;
     private double despawnFarSqr, despawnNearSqr;
     private int despawnIdle;
+    /** 이 거리 안에 한 사람이라도 있으면 사라질 일이 없다(바닐라 32). 즉시 사라지는 거리가 더 짧으면 그쪽. */
+    private double despawnGuardDist;
 
     private void applyDespawnRules(GameValues g) {
         despawnRules = g;
@@ -536,8 +538,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
         // -1: 가끔 사라지는 것만 끈다. 가까우면 무행동 시계를 되돌리는 거리(배회 AI 가 본다)는 바닐라 그대로 둔다.
         double n = near < 0 ? org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE : near;
         despawnNearSqr = n * n;
+        despawnGuardDist = far < 0 ? n : Math.min(n, far);
         despawnIdle = near < 0 ? Integer.MAX_VALUE : g.i(GameKeys.DESPAWN_IDLE, id);
     }
+
+    /** 지난번 checkDespawn 에서 가까이(despawnNearSqr) 있던 플레이어 — 아직 despawnGuardDist 안에 있으면 가장 가까운 사람을 찾지 않아도 결과가 같다. */
+    private Player despawnGuard;
 
     /** Mob.checkDespawn: 평화로움이면 적대 몹 제거, 아니면 가장 가까운 플레이어와의 거리로 사라질지 정한다(128 넘으면 즉시, 32 넘고 600틱 무행동이면 1/800). */
     @Override
@@ -545,18 +551,29 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (level.difficulty() == 0 && shouldDespawnInPeaceful()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (!isPersistenceRequired() && !requiresCustomPersistence()) {
+            GameValues g = level.game();
+            if (g != despawnRules) applyDespawnRules(g);
+            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, despawnGuardDist)) {
+                // 가장 가까운 플레이어는 이보다도 가깝다 — 아래를 그대로 밟아도 난수 한 번과 noActionTime 만 남는다
+                if (noActionTime > despawnIdle) random.nextInt(800);
+                noActionTime = 0;
+                return;
+            }
             Player nearest = level.getNearestPlayerAffectingSpawning(this, -1.0);
+            despawnGuard = null;
             if (nearest != null) {
                 double dx = nearest.x() - x(), dy = nearest.y() - y(), dz = nearest.z() - z();
                 double d = dx * dx + dy * dy + dz * dz;
-                GameValues g = level.game();
-                if (g != despawnRules) applyDespawnRules(g);
                 if (d > despawnFarSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                 if (noActionTime > despawnIdle && random.nextInt(800) == 0 && d > despawnNearSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                else if (d < despawnNearSqr) noActionTime = 0;
+                else if (d < despawnNearSqr) {
+                    noActionTime = 0;
+                    despawnGuard = nearest;
+                }
             }
         } else {
             noActionTime = 0;
+            despawnGuard = null;
         }
     }
 

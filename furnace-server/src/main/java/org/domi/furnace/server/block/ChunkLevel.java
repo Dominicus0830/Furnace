@@ -2183,6 +2183,15 @@ public abstract class ChunkLevel implements BlockLevel {
         return getNearestPlayer(from, dist, true);
     }
 
+    /** p 가 이 레벨의 {@link #getNearestPlayerAffectingSpawning} 후보이고 from 에서 dist 보다 가까운가. 근접 색인이 없는 레벨은 늘 거짓. */
+    public boolean affectsSpawningWithin(Player p, Entity from, double dist) {
+        var idx = services().playerIndex();
+        if (idx == null || p.rosterLevel() != idx || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR || p.isDisconnected()) return false;
+        if (!p.isAlive() || !p.affectsSpawning()) return false;
+        double dx = p.x() - from.x(), dy = p.y() - from.y(), dz = p.z() - from.z();
+        return dx * dx + dy * dy + dz * dz < dist * dist;
+    }
+
     private Player getNearestPlayer(Entity from, double dist, boolean affectsSpawningOnly) {
         Player[] best = new Player[1];
         double[] bestD = new double[1];
