@@ -202,6 +202,7 @@ public final class CompatInventories {
         return switch (t) {
             case DISPENSER -> InventoryType.DISPENSER;
             case HOPPER -> InventoryType.HOPPER;
+            case SHULKER_BOX -> InventoryType.SHULKER_BOX;
             default -> InventoryType.CHEST;
         };
     }

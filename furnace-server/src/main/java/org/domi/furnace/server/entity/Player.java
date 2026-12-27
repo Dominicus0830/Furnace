@@ -3519,6 +3519,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** ChunkMap.addEntity(플레이어): 움직이지 않아도 모든 추적 엔티티가 이 플레이어를 다시 본다. */
     public void retrackEntities() { retrack = true; }
 
+    /** 되살아남: 바닐라는 옛 플레이어를 청크 추적에서 빼고 새 플레이어를 넣어 시야 전체를 다시 보낸다. 죽고 20틱 전에 되살아나도 같다. */
+    private volatile boolean chunkResend;
+
+    public void resendAllChunks() { chunkResend = true; }
+
+    /** region 틱: 다시 보내라는 표시가 있었으면 지우고 참. */
+    public boolean takeChunkResend() {
+        if (!chunkResend) return false;
+        chunkResend = false;
+        return true;
+    }
+
     /** region 틱: 다시 정하라는 표시가 있었으면 지우고 참. */
     public boolean takeRetrack() {
         if (!retrack) return false;

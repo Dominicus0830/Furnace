@@ -27,6 +27,9 @@ import org.slf4j.LoggerFactory;
  */
 class CommandParityTest {
 
+    /** spigot.yml messages.unknown-command 기본값. Paper 1.20.1 의 dispatchCommand 는 없는 이름에 이 문구를 보낸다. */
+    private static final String UNKNOWN = "Unknown command. Type \"/help\" for help.";
+
     private static final String YML = """
             name: Parity
             version: '1'
@@ -118,8 +121,8 @@ class CommandParityTest {
             assertFalse(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "no-such-command x")), "없는 명령");
             server.tick();
             var after = server.consoleMessages().subList(from, server.consoleMessages().size());
-            assertTrue(after.stream().anyMatch(t -> t.plainText().contains("Unknown or incomplete command")),
-                    "보낸 사람에게는 바닐라 오류 문장이 간다: " + after);
+            assertTrue(after.stream().anyMatch(t -> t.plainText().contains(UNKNOWN)),
+                    "보낸 사람에게는 Paper 1.20.1 처럼 spigot.yml 의 없는 명령 문구가 간다: " + after);
 
             // 다른 스레드(시험 스레드)에서 불러도 같다 — 이름 검사는 스레드와 상관없다
             assertTrue(Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "say again"));
@@ -134,7 +137,7 @@ class CommandParityTest {
             assertFalse(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "/say hi")), "Paper: '/say' 라는 이름은 없다");
             server.tick();
             var after = server.consoleMessages().subList(from, server.consoleMessages().size());
-            assertTrue(after.stream().anyMatch(t -> t.plainText().contains("Unknown or incomplete command")), after.toString());
+            assertTrue(after.stream().anyMatch(t -> t.plainText().contains(UNKNOWN)), after.toString());
             assertFalse(after.stream().anyMatch(t -> t.plainText().startsWith("[Server]")), "say 는 돌지 않았다: " + after);
             // 플러그인이 "/wand"(WorldEdit 의 //wand) 로 등록한 명령은 돈다
             assertTrue(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "/wand a")));
@@ -153,7 +156,7 @@ class CommandParityTest {
             assertTrue(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "time  query   daytime")));
             server.tick(2);
             var after = server.consoleMessages().subList(from, server.consoleMessages().size()).stream().map(t -> t.plainText()).toList();
-            assertTrue(after.stream().noneMatch(s -> s.contains("Unknown or incomplete") || s.contains("Incorrect argument")), "오류 없이 돌았다: " + after);
+            assertTrue(after.stream().noneMatch(s -> s.contains("Unknown or incomplete") || s.contains(UNKNOWN) || s.contains("Incorrect argument")), "오류 없이 돌았다: " + after);
             assertTrue(after.stream().anyMatch(s -> s.endsWith("upper")), after.toString());
             assertTrue(after.stream().anyMatch(s -> s.endsWith("a b")), "빈 칸이 하나로: " + after);
             assertEquals(2, after.stream().filter(s -> s.startsWith("The time is")).count(), after.toString());
@@ -176,13 +179,13 @@ class CommandParityTest {
             assertTrue(after.stream().anyMatch(s -> s.endsWith("a b")), after.toString());
             assertTrue(after.stream().anyMatch(s -> s.startsWith("The time is")), after.toString());
 
-            // 모르는 접두는 없는 이름이라 false + 바닐라 오류 문장, 플러그인 접두("parity:echo")는 옛 명령 길로 돈다
+            // 모르는 접두는 없는 이름이라 false + 없는 명령 문구, 플러그인 접두("parity:echo")는 옛 명령 길로 돈다
             int mark = server.consoleMessages().size();
             assertFalse(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "minecraft:no-such x")));
             assertFalse(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "bukkit:say x")));
             server.tick();
             assertTrue(server.consoleMessages().subList(mark, server.consoleMessages().size()).stream()
-                    .anyMatch(t -> t.plainText().contains("Unknown or incomplete command")));
+                    .anyMatch(t -> t.plainText().contains(UNKNOWN)));
             assertTrue(server.onGlobal(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "parity:echo  1  2")));
             assertTrue(CommandProbe.LOG.stream().anyMatch(l -> l.startsWith("echo:") && l.endsWith("|1|2|n=2")), CommandProbe.LOG.toString());
         }

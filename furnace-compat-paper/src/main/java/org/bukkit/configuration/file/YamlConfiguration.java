@@ -46,7 +46,14 @@ public class YamlConfiguration extends FileConfiguration {
     @Deprecated
     protected static final String BLANK_CONFIG = "{}\n";
 
-    public YamlConfiguration() {}
+    // Paper 와 같은 이름의 필드: 플러그인(RoseGarden 등)이 리플렉션으로 꺼내 줄 접기·들여쓰기를 바꾼 뒤 저장한다
+    private final DumperOptions yamlDumperOptions = new DumperOptions();
+    private final LoaderOptions yamlLoaderOptions = new LoaderOptions();
+
+    public YamlConfiguration() {
+        yamlDumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        yamlLoaderOptions.setMaxAliasesForCollections(Integer.MAX_VALUE);
+    }
 
     // ------------------------------------------------------------------ 쓰기
 
@@ -54,8 +61,7 @@ public class YamlConfiguration extends FileConfiguration {
     @Override
     public String saveToString() {
         YamlConfigurationOptions o = options();
-        DumperOptions dump = new DumperOptions();
-        dump.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        DumperOptions dump = yamlDumperOptions;   // 들여쓰기·폭·주석은 options() 가 덮고, 나머지는 플러그인이 바꾼 값이 남는다(Paper)
         dump.setIndent(o.indent());
         dump.setWidth(o.width());
         dump.setProcessComments(o.parseComments());
@@ -109,8 +115,7 @@ public class YamlConfiguration extends FileConfiguration {
     public void loadFromString(@NotNull String contents) throws InvalidConfigurationException {
         Preconditions.checkArgument(contents != null, "Contents cannot be null");
         YamlConfigurationOptions o = options();
-        LoaderOptions load = new LoaderOptions();
-        load.setMaxAliasesForCollections(Integer.MAX_VALUE);
+        LoaderOptions load = yamlLoaderOptions;
         load.setProcessComments(o.parseComments());
         load.setCodePointLimit(o.codePointLimit());
         Reading reading = new Reading(load);

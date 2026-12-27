@@ -94,11 +94,12 @@ public class CraftInventoryCustom extends CraftInventory {
 
     private static MenuType menuType(InventoryType type) {
         return switch (type) {
-            case CHEST, ENDER_CHEST, BARREL, SHULKER_BOX -> MenuType.CHEST_3;
+            case CHEST, ENDER_CHEST, BARREL -> MenuType.CHEST_3;
+            case SHULKER_BOX -> MenuType.SHULKER_BOX;
             case DISPENSER, DROPPER -> MenuType.DISPENSER;
             case HOPPER -> MenuType.HOPPER;
             default -> throw new UnsupportedFeature("Bukkit.createInventory(" + type + ")",
-                    "the Furnace menu framework does not have that screen shape yet (only chest, dispenser and hopper shapes work)");
+                    "the Furnace menu framework does not have that screen shape yet (only chest, shulker box, dispenser and hopper shapes work)");
         };
     }
 

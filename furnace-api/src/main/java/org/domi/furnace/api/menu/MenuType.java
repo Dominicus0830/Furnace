@@ -7,7 +7,9 @@ public enum MenuType {
     /** 3×3 (발사기 모양). */
     DISPENSER("minecraft:generic_3x3", 9),
     /** 가로 5칸 깔때기 모양. */
-    HOPPER("minecraft:hopper", 5);
+    HOPPER("minecraft:hopper", 5),
+    /** 셜커 상자 모양(27칸). 셜커 상자 아이템은 넣을 수 없다. */
+    SHULKER_BOX("minecraft:shulker_box", 27);
 
     private final String key;
     private final int size;

@@ -66,17 +66,20 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
 
     @Override
     public void setArmorContents(ItemStack[] items) {
-        Objects.requireNonNull(items, "items");
+        if (items == null) items = new ItemStack[4];   // Paper: null 이면 그 칸들을 비운다(setExtraContents·setStorageContents 도)
         if (items.length > 4) throw new IllegalArgumentException("Invalid inventory size (" + items.length + "); expected 4 or less");
         for (int i = 0; i < 4; i++) setItem(BOOTS + i, i < items.length ? items[i] : null);
     }
+
+    @Override
+    public void setStorageContents(ItemStack[] items) { super.setStorageContents(items == null ? new ItemStack[36] : items); }
 
     @Override
     public ItemStack[] getExtraContents() { return new ItemStack[] {getItem(OFF_HAND)}; }
 
     @Override
     public void setExtraContents(ItemStack[] items) {
-        Objects.requireNonNull(items, "items");
+        if (items == null) items = new ItemStack[1];
         if (items.length > 1) throw new IllegalArgumentException("Invalid inventory size (" + items.length + "); expected 1 or less");
         setItem(OFF_HAND, items.length == 0 ? null : items[0]);
     }

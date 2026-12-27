@@ -131,6 +131,7 @@ public final class MenuSession implements Menu.Listener {
         AbstractContainerMenu m = switch (api.type()) {
             case DISPENSER -> new DispenserMenu(containerId, playerInventory, container, null, opener);
             case HOPPER -> new HopperMenu(containerId, playerInventory, container, null, opener);
+            case SHULKER_BOX -> new org.domi.furnace.server.menu.ShulkerBoxMenu(containerId, playerInventory, container, null, opener);
             default -> new ChestMenu(api.type().key(), containerId, playerInventory, container, api.type().rows(), null, opener);
         };
         m.pluginOwner(this);
