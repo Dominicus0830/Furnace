@@ -169,8 +169,12 @@ public final class ItemTag {
     }
 
     /** FriendlyByteBuf.readNbt. */
-    public static ItemTag read(ByteBuf buf) {
-        Object v = NbtVals.readNetwork(buf);
+    public static ItemTag read(ByteBuf buf) { return read(NbtVals.readNetwork(buf)); }
+
+    /** 클라이언트가 보낸 아이템의 태그({@link NbtVals#CLIENT_ITEM_DEPTH}). */
+    public static ItemTag readFromClient(ByteBuf buf) { return read(NbtVals.readNetwork(buf, NbtVals.CLIENT_ITEM_DEPTH)); }
+
+    private static ItemTag read(Object v) {
         if (v == null) return NONE;
         if (!(v instanceof NbtCompound c)) throw new CodecException("Root tag must be a named compound tag");
         return of(c);

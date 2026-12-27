@@ -75,6 +75,12 @@ class OptionKeysTest {
         assertEquals(Integer.toString(d.chatLength()), t.get("limits.chat-length").def());
         assertEquals(Integer.toString(d.commandLength()), t.get("limits.command-length").def());
         assertEquals(Integer.toString(d.useWindowMs()), t.get("limits.use-window-ms").def());
+        assertEquals(Integer.toString(d.tabSpam()), t.get("limits.tab-spam").def());
+        assertEquals(Integer.toString(d.recipeSpam()), t.get("limits.recipe-spam").def());
+        assertEquals(Integer.toString(d.bookPageBytes()), t.get("limits.book.page-bytes").def());
+        assertEquals(Integer.toString(d.bookTotalPercent()), t.get("limits.book.total-percent").def());
+        assertEquals(Integer.toString(d.bytesPerSecond()), t.get("connection.bytes-per-second").def());
+        assertEquals(Integer.toString(d.bytesBurst()), t.get("connection.bytes-burst").def());
         assertEquals(Integer.toString(d.displayNameLength()), t.get("limits.item.display-name").def());
         assertEquals(Integer.toString(d.bookAuthorLength()), t.get("limits.item.book-author").def());
         assertEquals(Boolean.toString(d.proxyProtocol()), t.get("proxy-protocol").def());

@@ -141,4 +141,28 @@ class NbtNetworkQuotaTest {
         for (Thread t : ts) t.join();
         assertEquals(java.util.List.of("CodecException", "CodecException", "CodecException", "CodecException"), results);
     }
+
+    /** 클라이언트가 보낸 아이템은 저장 한도(512)보다 얕아야 한다 — 상자·인벤토리에 담겨 저장돼도 다시 읽힌다. */
+    @Test
+    void clientItemsMustStayShallowerThanTheSaveLimit() {
+        assertNotNull(NbtVals.readNetwork(nested(NbtVals.CLIENT_ITEM_DEPTH), NbtVals.CLIENT_ITEM_DEPTH));
+        CodecException e = assertThrows(CodecException.class, () -> NbtVals.readNetwork(nested(NbtVals.CLIENT_ITEM_DEPTH + 1), NbtVals.CLIENT_ITEM_DEPTH));
+        assertTrue(e.getMessage().contains("too high complexity"), e.getMessage());
+        assertNotNull(NbtVals.readNetwork(nested(NbtVals.CLIENT_ITEM_DEPTH + 1)), "서버 쪽 읽기는 바닐라 한도 그대로");
+        assertNotNull(NbtVals.readNetwork(nested(512)));
+        assertThrows(CodecException.class, () -> NbtVals.readNetwork(nested(513)));
+    }
+
+    /** 루트 아래로 compound 를 {@code depth} 번 더 겹친 태그. */
+    private static ByteBuf nested(int depth) {
+        ByteBuf b = Unpooled.buffer();
+        b.writeByte(NbtIo.TAG_COMPOUND);
+        utf(b, "");
+        for (int i = 0; i < depth; i++) {
+            b.writeByte(NbtIo.TAG_COMPOUND);
+            utf(b, "a");
+        }
+        for (int i = 0; i <= depth; i++) b.writeByte(NbtIo.TAG_END);
+        return b;
+    }
 }
