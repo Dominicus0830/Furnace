@@ -2842,6 +2842,27 @@ final class BodyCopies {
         return out;
     }
 
+    /**
+     * 합치기가 낸 좁힘 다리(ShellMerge, 예: CraftCreeper.getHandle()Creeper)의 서술자. 상위의 넓은 메서드를 가상 호출로 부르므로, 그 넓은 서술자의 다리를 여기서
+     * 또 옮기면 둘이 서로를 끝없이 부른다. 필요한 넓힘 다리는 합치기가 이미 냈다.
+     */
+    private static Set<String> narrowingBridges(ClassReader cr) {
+        Set<String> out = new HashSet<>();
+        cr.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public AnnotationVisitor visitAnnotation(String d, boolean visible) {
+                        if (d.equals(ShellMerge.CRAFT_BRIDGE)) out.add(name + desc);
+                        return null;
+                    }
+                };
+            }
+        }, ClassReader.SKIP_CODE);
+        return out;
+    }
+
     private void rewrite() {
         writeNests();
         for (var e : copied.entrySet()) {
@@ -2866,6 +2887,7 @@ final class BodyCopies {
             Set<String> present = new HashSet<>();
             boolean inheritableGoal = ownGoal(n) && e.getValue().stream().anyMatch(k -> k.name().equals("<init>"));
             ClassReader cr = new ClassReader(out.get(n));
+            Set<String> narrowed = narrowingBridges(cr);
             ClassWriter cw = new ClassWriter(cr, 0);
             cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
                 @Override
@@ -2919,6 +2941,7 @@ final class BodyCopies {
                     // 던지는 껍데기든) 다리도 옮긴다 — 없으면 상위 형(Guava·JDK·DFU)으로 부르는 곳이 껍데기 오류 대신 AbstractMethodError
                     Set<String> targets = new HashSet<>(present);
                     targets.addAll(want.keySet());
+                    targets.removeAll(narrowed);
                     for (MethodNode b : bridgesTo(n, targets)) {
                         if (!present.add(b.name + b.desc)) continue;
                         b.accept(cv);
@@ -3135,10 +3158,25 @@ final class BodyCopies {
         return r;
     }
 
+    /**
+     * 플러그인이 쓸 때만 받는 라이브러리(ServerLibraries 의 Configurate)의 예외를 던지는 자리: 검증기가 "던질 수 있는 형인가"를 보려고 그 예외 클래스를 읽어,
+     * 라이브러리가 없으면 그 메서드를 부르지 않아도 클래스 전체(예: WorldConfiguration$Entities$Spawning)가 NoClassDefFoundError 로 못 뜬다. 던지기 바로 앞에서
+     * Throwable 로 맞추면 읽지 않는다(던지는 객체는 같다).
+     */
+    private static void widenLibraryThrows(MethodNode copy) {
+        boolean lib = false;
+        for (AbstractInsnNode in : copy.instructions) lib |= in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW && t.desc.startsWith("org/spongepowered/configurate/");
+        if (!lib) return;
+        for (AbstractInsnNode in : copy.instructions.toArray()) {
+            if (in.getOpcode() == Opcodes.ATHROW) copy.instructions.insertBefore(in, new TypeInsnNode(Opcodes.CHECKCAST, "java/lang/Throwable"));
+        }
+    }
+
     /** Paper 몸통을 그대로(프레임 포함, 디버그 정보 없이) 쓴다. 같은 클래스의 합성 람다 이름만 바꾼다. */
     private static void emit(MethodVisitor mv, String owner, MethodNode mn, Map<String, String[]> acc) {
         MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
         mn.accept(renamer(owner, copy, acc));
+        widenLibraryThrows(copy);
         mv.visitCode();
         copy.instructions.accept(mv);
         for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);
