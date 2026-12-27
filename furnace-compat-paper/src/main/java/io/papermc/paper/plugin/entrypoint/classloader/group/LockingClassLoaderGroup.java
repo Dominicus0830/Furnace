@@ -5,15 +5,14 @@ import io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader;
 import io.papermc.paper.plugin.provider.classloader.PluginClassLoaderGroup;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /** Paper: 같은 이름의 클래스를 두 스레드가 함께 찾지 않게 이름마다 잠그는 묶음. */
 public class LockingClassLoaderGroup implements PluginClassLoaderGroup {
 
-    private static final class ClassLockEntry {
-        final ReentrantLock lock = new ReentrantLock();
-        int count;
-    }
+    /** Paper 와 같은 모양(이름마다 잠금 하나와 기다리는 수). */
+    private record ClassLockEntry(AtomicInteger count, ReentrantReadWriteLock reentrantReadWriteLock) {}
 
     private final PluginClassLoaderGroup parent;
     private final Map<String, ClassLockEntry> classLoadLock = new HashMap<>();
@@ -24,16 +23,16 @@ public class LockingClassLoaderGroup implements PluginClassLoaderGroup {
     public Class<?> getClassByName(String name, boolean resolve, ConfiguredPluginClassLoader requester) {
         ClassLockEntry entry;
         synchronized (classLoadLock) {
-            entry = classLoadLock.computeIfAbsent(name, k -> new ClassLockEntry());
-            entry.count++;
+            entry = classLoadLock.computeIfAbsent(name, k -> new ClassLockEntry(new AtomicInteger(), new ReentrantReadWriteLock()));
+            entry.count().incrementAndGet();
         }
-        entry.lock.lock();
+        entry.reentrantReadWriteLock().writeLock().lock();
         try {
             return parent.getClassByName(name, resolve, requester);
         } finally {
-            entry.lock.unlock();
+            entry.reentrantReadWriteLock().writeLock().unlock();
             synchronized (classLoadLock) {
-                if (--entry.count == 0) classLoadLock.remove(name);
+                if (entry.count().decrementAndGet() == 0) classLoadLock.remove(name);
             }
         }
     }

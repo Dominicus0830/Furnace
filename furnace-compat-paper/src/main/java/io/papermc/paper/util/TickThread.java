@@ -27,6 +27,11 @@ public class TickThread extends Thread {
         if (!isTickThread()) fail(reason);
     }
 
+    /** Paper: {@code -Dpaper.strict-thread-checks} 를 켠 서버에서만 확인한다. */
+    public static void softEnsureTickThread(final String reason) {
+        if (Boolean.getBoolean("paper.strict-thread-checks")) ensureTickThread(reason);
+    }
+
     public static void ensureTickThread(final ServerLevel world, final BlockPos pos, final String reason) {
         if (!isTickThreadFor(world, pos)) fail(reason);
     }
