@@ -100,6 +100,14 @@ public final class EntityTracker {
 
     public boolean isSeenBy(Player p) { return seenBy.containsKey(p); }
 
+    /** 저장소에 줄이 있는 보는 사람마다 bits[줄 × words + w] 에 bit 를 켠다(구역의 보임 거울). */
+    void markViewers(EntityStore store, long[] bits, int w, int words, long bit) {
+        for (Player p : seenBy.keySet()) {
+            int slot = store.slotOf(p);
+            if (slot >= 0) bits[slot * words + w] |= bit;
+        }
+    }
+
     public int seenByCount() { return seenBy.size(); }
 
     /** 추적 거리(블록, 방송 비율 적용). */
@@ -217,7 +225,7 @@ public final class EntityTracker {
     /** 보는 사람 사본(바닐라 seenBy) — 아무 스레드. 주인 스레드의 마지막 변경까지 보인다. */
     public List<Player> viewersAnyThread() { return viewers; }
 
-    /** seenBy 가 바뀌었다(p 하나, 여럿이면 null) — 사본을 다시 만들고 구역의 보임 기억에서 뺀다. */
+    /** seenBy 가 바뀌었다(p 하나, 여럿이면 null) — 사본을 다시 만들고 구역의 보임 거울을 맞춘다. */
     private void publish(Player p) {
         viewers = List.copyOf(seenBy.keySet());
         EntityStore.viewChanged(entity, p);

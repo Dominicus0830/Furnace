@@ -46,14 +46,20 @@ public final class EntityStore {
         private final int sy;
         /** 이 구역이 든 열({@link #byColumn}). */
         private Column home;
-        /** 플레이어 칸({@link #trackSlot})마다 "이 구역의 추적 엔티티를 그 플레이어가" 모두 봄·하나도 안 봄·섞임. 0 은 모름(다시 봐야 한다). */
-        private byte[] seen = EMPTY_SEEN;
-        /** 마지막 전체 판정 때 든 추적기 거리의 최소·최대. */
-        private int minRange, maxRange;
-        /** 판정 한 번 동안의 집계. */
-        private int passSeen, passUnseen, passMin, passMax;
+        private final EntityStore store;
+        /**
+         * 플레이어별 보임 거울: 플레이어 칸({@link #trackSlot}) s 의 줄(words 낱말)에서 비트 i 는 "자리 i 엔티티의 추적기 seenBy 에 그 플레이어가 있다".
+         * seenBy 가 바뀔 때마다({@link #viewChanged}) 같이 고쳐 늘 같다. stale 은 "그 뒤로 판정한 적이 없다"(보이기 규칙이 바뀌었거나 구역에 새로 듦) —
+         * 거리는 그대로여도 다시 판정한다. tracked 는 추적기가 있는 자리, ranges 는 그 추적 거리다.
+         */
+        private long[] seen = NO_BITS, stale = NO_BITS, tracked = NO_BITS;
+        private int[] ranges = new int[8];
+        private int rows, words;
+        /** 든 추적기 거리의 최솟값 이하·최댓값 이상(빼도 줄이지 않는다). */
+        private int minRange = Integer.MAX_VALUE, maxRange;
 
-        Section(long key) {
+        Section(EntityStore store, long key) {
+            this.store = store;
             cx = (int) (key >> 42);
             cz = (int) (key << 22 >> 42);
             sy = (int) (key << 44 >> 44);
@@ -79,7 +85,7 @@ public final class EntityStore {
             if (size == all.length) makeRoom();
             put(size++, e);
             live++;
-            forgetSeen();
+            mirror(size - 1);
             if (e instanceof EnderDragon) dragons++;
             for (int i = 0; i < classes.length; i++) if (classes[i].isInstance(e)) lists[i].add(e);
         }
@@ -97,6 +103,7 @@ public final class EntityStore {
         /** 빈 자리를 당겨 채우고, 그래도 절반 넘게 차 있으면 두 배로. */
         private void makeRoom() {
             Entity[] old = all;
+            int[] from = new int[live];
             int n = size, cap = live * 2 > old.length ? old.length * 2 : old.length;
             if (cap != old.length) {
                 all = new Entity[cap];
@@ -124,8 +131,10 @@ public final class EntityStore {
                 x1[m] = x1[i];
                 y1[m] = y1[i];
                 z1[m] = z1[i];
+                from[m] = i;
                 e.sectionSlot = m++;
             }
+            if (rows > 0) moveMirror(from, m);
             if (all == old) java.util.Arrays.fill(all, m, n, null);
             size = m;
             indexed = false;   // 자리 번호가 바뀌었다
@@ -143,10 +152,12 @@ public final class EntityStore {
             xs[i] = Double.NaN;
             x0[i] = Double.NaN;
             live--;
-            forgetSeen();
+            unmirror(i);
             if (indexed) unlink(i);
             if (live == 0) {
                 size = 0;
+                minRange = Integer.MAX_VALUE;
+                maxRange = 0;
                 indexed = false;
             }
             if (e instanceof EnderDragon) dragons--;
@@ -170,56 +181,147 @@ public final class EntityStore {
 
         // ---- 플레이어별 보임 기억(ChunkLevel.playerMovedCandidates)
 
-        private void forgetSeen() { if (seen.length != 0) java.util.Arrays.fill(seen, (byte) 0); }
+        /** 줄 수와 줄 너비를 지금 플레이어 칸 수와 배열 크기에 맞춘다. */
+        private void fitMirror() {
+            int r = store.slotRows, w = all.length + 63 >>> 6;
+            if (r == rows && w == words) return;
+            long[] s2 = new long[r * w], d2 = new long[r * w];
+            int copy = Math.min(w, words);
+            for (int k = 0; k < Math.min(r, rows); k++) {
+                System.arraycopy(seen, k * words, s2, k * w, copy);
+                System.arraycopy(stale, k * words, d2, k * w, copy);
+            }
+            seen = s2;
+            stale = d2;
+            tracked = java.util.Arrays.copyOf(tracked, w);
+            rows = r;
+            words = w;
+        }
 
-        private void forgetSeen(int slot) { if (slot < seen.length) seen[slot] = 0; }
+        /** 자리 i 의 거울 줄을 추적기에서 다시 읽는다(넣기, 추적 시작, 추적 거리 바뀜, 보는 사람 여럿이 바뀜). */
+        private void mirror(int i) {
+            if (store.slotRows == 0) return;
+            fitMirror();
+            int w = i >>> 6;
+            long bit = 1L << i;
+            EntityTracker t = all[i].tracker;
+            for (int k = w, end = rows * words; k < end; k += words) {
+                seen[k] &= ~bit;
+                stale[k] |= bit;
+            }
+            if (t == null) {
+                tracked[w] &= ~bit;
+                return;
+            }
+            tracked[w] |= bit;
+            if (ranges.length < all.length) ranges = java.util.Arrays.copyOf(ranges, all.length);
+            ranges[i] = t.range();
+            minRange = Math.min(minRange, t.range());
+            maxRange = Math.max(maxRange, t.range());
+            t.markViewers(store, seen, w, words, bit);
+        }
+
+        private void unmirror(int i) {
+            if (rows == 0) return;
+            int w = i >>> 6;
+            long keep = ~(1L << i);
+            for (int k = w, end = rows * words; k < end; k += words) seen[k] &= keep;
+            tracked[w] &= keep;
+        }
+
+        /** 자리 from[m] 이 m 으로 당겨졌다(모두 앞으로만 간다). */
+        private void moveMirror(int[] from, int n) {
+            int oldWords = words;
+            long[] s = seen, d = stale, t = tracked;
+            words = all.length + 63 >>> 6;
+            seen = new long[rows * words];
+            stale = new long[rows * words];
+            tracked = new long[words];
+            if (ranges.length < all.length) ranges = java.util.Arrays.copyOf(ranges, all.length);
+            for (int m = 0; m < n; m++) {
+                int o = from[m];
+                ranges[m] = ranges[o];
+                tracked[m >>> 6] |= (t[o >>> 6] >>> o & 1L) << m;
+            }
+            for (int r = 0; r < rows; r++) {
+                int a = r * oldWords, b = r * words;
+                for (int m = 0; m < n; m++) {
+                    int o = from[m];
+                    seen[b + (m >>> 6)] |= (s[a + (o >>> 6)] >>> o & 1L) << m;
+                    stale[b + (m >>> 6)] |= (d[a + (o >>> 6)] >>> o & 1L) << m;
+                }
+            }
+        }
+
+        /** 플레이어 칸 하나를 처음 채운다. */
+        private void mirrorRow(int slot, Player p) {
+            fitMirror();
+            java.util.Arrays.fill(tracked, 0L);
+            java.util.Arrays.fill(seen, slot * words, (slot + 1) * words, 0L);
+            java.util.Arrays.fill(stale, slot * words, (slot + 1) * words, -1L);
+            if (ranges.length < all.length) ranges = java.util.Arrays.copyOf(ranges, all.length);
+            for (int i = 0; i < size; i++) {
+                EntityTracker t = all[i] == null ? null : all[i].tracker;
+                if (t == null) continue;
+                tracked[i >>> 6] |= 1L << i;
+                ranges[i] = t.range();
+                minRange = Math.min(minRange, t.range());
+                maxRange = Math.max(maxRange, t.range());
+                if (t.isSeenBy(p)) seen[slot * words + (i >>> 6)] |= 1L << i;
+            }
+        }
+
+        private void sees(int slot, int i, boolean sees) {
+            int k = slot * words + (i >>> 6);
+            if (sees) seen[k] |= 1L << i;
+            else seen[k] &= ~(1L << i);
+        }
 
         /**
-         * 이 플레이어에 대해 구역 안 모든 엔티티의 updatePlayer 가 아무것도 바꾸지 않는 것이 확실한가. 지난 판정에서 모두 보였고 구역 네 귀퉁이가
-         * 여전히 추적 거리 안이면(청크도 받아 둔 채면) 모두 그대로 보이고, 하나도 안 보였고 가장 가까운 점이 거리 밖이면 모두 그대로 안 보인다.
-         * 엔티티가 들고 나거나 구역을 넘거나 추적 거리·보이기 규칙·보는 사람이 바뀌면 기억이 지워지므로 이 셋만 보면 된다.
+         * 이 플레이어에 대해 {@link EntityTracker#updatePlayer} 가 무엇이든 바꿀 수 있는 엔티티만 out 에 낸다(순서 없음). 추적 거리 안(updatePlayer 와 같은 식)인데
+         * 안 보고 있거나, 밖인데 보고 있거나, 보고 있지만 판정한 적이 없는 것이다. 나머지는 updatePlayer 를 불러도 그대로다.
+         * 구역 상자가 통째로 거리 안이거나 밖이면 자리마다 재지 않는다. blind 는 "아무것도 볼 수 없는 플레이어"(추적에서 빠짐).
+         * 이 구역의 청크를 아직 안 받은 플레이어({@link ChunkTracked})에게는 거리 안의 것도 밖과 같다 — 거리 안에 든 것이 있을 때만 묻는다.
          */
-        public boolean unchangedFor(int slot, double px, double pz, int viewBlocks, java.util.function.BooleanSupplier chunkTracked) {
-            byte s = slot < seen.length ? seen[slot] : 0;
-            if (s == ALL_SEEN) {
-                double dx = Math.max(Math.abs(px - (cx << 4)), Math.abs(px - ((cx << 4) + 16)));
-                double dz = Math.max(Math.abs(pz - (cz << 4)), Math.abs(pz - ((cz << 4) + 16)));
-                double r = Math.min(minRange, viewBlocks);
-                return dx * dx + dz * dz <= r * r && chunkTracked.getAsBoolean();
+        public void changesFor(int slot, double px, double pz, int viewBlocks, boolean blind, ChunkTracked chunk, Consumer<Entity> out) {
+            double x0 = cx << 4, z0 = cz << 4;
+            double farX = Math.max(Math.abs(px - x0), Math.abs(px - (x0 + 16))), farZ = Math.max(Math.abs(pz - z0), Math.abs(pz - (z0 + 16)));
+            double nearX = Math.max(0.0, Math.max(x0 - px, px - (x0 + 16))), nearZ = Math.max(0.0, Math.max(z0 - pz, pz - (z0 + 16)));
+            double rMin = Math.min(minRange, viewBlocks), rMax = Math.min(maxRange, viewBlocks);
+            boolean none = blind || nearX * nearX + nearZ * nearZ > rMax * rMax;
+            boolean every = !none && farX * farX + farZ * farZ <= rMin * rMin;
+            boolean asked = false;
+            int base = slot * words;
+            for (int w = 0, n = size + 63 >>> 6; w < n; w++) {
+                long in = none ? 0L : every ? tracked[w] : within(w, px, pz, viewBlocks);
+                if (in != 0L && !asked) {
+                    asked = true;
+                    if (!chunk.test(cx, cz)) {
+                        none = true;
+                        in = 0L;
+                    }
+                }
+                long s = seen[base + w];
+                for (long d = (s ^ in) | s & stale[base + w]; d != 0; d &= d - 1) out.accept(all[(w << 6) + Long.numberOfTrailingZeros(d)]);
             }
-            if (s == NONE_SEEN) {
-                double dx = Math.max(0.0, Math.max((cx << 4) - px, px - ((cx << 4) + 16)));
-                double dz = Math.max(0.0, Math.max((cz << 4) - pz, pz - ((cz << 4) + 16)));
-                double r = Math.min(maxRange, viewBlocks);
-                return dx * dx + dz * dz > r * r;
+        }
+
+        /** 판정하는 플레이어가 그 청크를 받았는가({@link EntityTracker.Viewers#chunkTracked}). */
+        public interface ChunkTracked { boolean test(int cx, int cz); }
+
+        private long within(int w, double px, double pz, int viewBlocks) {
+            long in = 0L;
+            for (long t = tracked[w]; t != 0; t &= t - 1) {
+                int i = (w << 6) + Long.numberOfTrailingZeros(t);
+                double dx = px - xs[i], dz = pz - zs[i], r = Math.min(ranges[i], viewBlocks);
+                if (dx * dx + dz * dz <= r * r) in |= t & -t;
             }
-            return false;
+            return in;
         }
 
         public int cx() { return cx; }
 
         public int cz() { return cz; }
-
-        public void beginPass() {
-            passSeen = passUnseen = passMax = 0;
-            passMin = Integer.MAX_VALUE;
-        }
-
-        /** 이 구역의 추적 엔티티 하나를 판정한 결과. */
-        public void passed(boolean sees, int range) {
-            if (sees) passSeen++;
-            else passUnseen++;
-            passMin = Math.min(passMin, range);
-            passMax = Math.max(passMax, range);
-        }
-
-        /** 이 구역의 추적 엔티티를 모두 판정했다 — 결과를 기억한다. */
-        public void endPass(int slot) {
-            minRange = passMin;
-            maxRange = passMax;
-            if (slot >= seen.length) seen = java.util.Arrays.copyOf(seen, Math.max(slot + 1, seen.length * 2));
-            seen[slot] = passUnseen == 0 ? ALL_SEEN : passSeen == 0 ? NONE_SEEN : MIXED;
-        }
 
         // ---- 기둥 색인(붐비는 구역만, 처음 조회할 때 만든다)
 
@@ -473,7 +575,7 @@ public final class EntityStore {
     private Section sectionOrNew(long key) {
         Section s = bySection.get(key);
         if (s == null) {
-            s = new Section(key);
+            s = new Section(this, key);
             bySection.put(key, s);
             sections.put(key, s);
             addToColumn(s);
@@ -496,58 +598,73 @@ public final class EntityStore {
 
     // ------------------------------------------------------------------ 플레이어별 보임 기억
 
-    private static final byte[] EMPTY_SEEN = new byte[0];
-    private static final byte ALL_SEEN = 1, NONE_SEEN = 2, MIXED = 3;
-    /** 이 저장소에서 움직임을 판정한 플레이어 → 구역의 seen 배열 칸. 떠난 플레이어의 칸은 {@link #pruneTrackSlots} 가 비워 다시 쓴다. */
+    private static final long[] NO_BITS = new long[0];
+    /** 이 저장소에서 움직임을 판정한 플레이어 → 구역 거울의 줄. 떠난 플레이어의 줄은 {@link #pruneTrackSlots} 가 놓아 다시 쓴다. */
     private final java.util.IdentityHashMap<Player, Integer> trackSlots = new java.util.IdentityHashMap<>();
     private final java.util.BitSet usedSlots = new java.util.BitSet();
-    private int viewChanges;
+    /** 구역 거울이 갖출 줄 수. 0 이면 거울을 두지 않는다(판정한 플레이어가 없는 저장소). */
+    private int slotRows;
 
+    /** p 의 줄. 처음이면 모든 구역에 만든다. */
     public int trackSlot(Player p) {
         Integer s = trackSlots.get(p);
         if (s == null) {
             s = usedSlots.nextClearBit(0);
             usedSlots.set(s);
             trackSlots.put(p, s);
+            if (s >= slotRows) slotRows = Math.max(4, s * 2);
+            for (int i = 0; i < columnCount; i++) for (int k = 0; k < columns[i].count; k++) columns[i].sections[k].mirrorRow(s, p);
         }
         return s;
     }
 
-    /** present 가 아닌 플레이어의 기억을 지운다(돌아오면 처음부터 다시 본다). */
+    /** present 가 아닌 플레이어의 줄을 놓는다(돌아오면 처음부터 다시 본다). */
     public void pruneTrackSlots(Predicate<Player> present) {
         for (var it = trackSlots.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
             if (present.test(en.getKey())) continue;
-            int slot = en.getValue();
-            for (Section s : sections.values()) s.forgetSeen(slot);
-            usedSlots.clear(slot);
+            usedSlots.clear(en.getValue());
             it.remove();
         }
     }
 
-    /** 모든 구역의 기억을 지운다(보이기 규칙이 바뀜). */
-    public void forgetAllSeen() { for (Section s : sections.values()) s.forgetSeen(); }
-
-    /** 보는 사람·추적 거리가 바뀐 횟수 — 판정 도중 처리기가 다른 쌍을 바꿨는지 안다. */
-    public int viewChanges() { return viewChanges; }
+    /** 보이기 규칙이 바뀌었다 — 모든 쌍을 한 번씩 다시 판정하게 한다. */
+    public void forgetAllSeen() {
+        for (Section s : sections.values()) java.util.Arrays.fill(s.stale, -1L);
+    }
 
     /** p 가 e 를 보기 시작했거나 그만 본다(p 가 null 이면 여럿 또는 추적 거리가 바뀜). */
     static void viewChanged(Entity e, Player p) {
         EntityStore st = e.store;
         Section s = e.section;
-        if (st == null || s == null) return;   // 저장소 밖 — 넣을 때 구역이 기억을 지운다
+        if (st == null || s == null || s.store != st) return;   // 저장소 밖 — 넣을 때 구역이 다시 읽는다
         if (p == null) {
-            st.viewChanges += 2;   // 판정 중이면 언제나 "다른 것이 바뀜"
-            s.forgetSeen();
+            s.mirror(e.sectionSlot);
         } else {
-            st.viewChanges++;
             Integer slot = st.trackSlots.get(p);
-            if (slot != null) s.forgetSeen(slot);
+            if (slot != null) s.sees(slot, e.sectionSlot, e.tracker != null && e.tracker.isSeenBy(p));
         }
     }
 
-    /** 판정 결과를 엔티티의 구역에 센다(범위 밖 후보의 구역도 세지만 쓰지 않는다). */
-    public void passed(Entity e, boolean sees) { if (e.section != null) e.section.passed(sees, e.tracker.range()); }
+    /** 플레이어 줄 slot 에 대해 e 를 판정했다. */
+    public void judged(Entity e, int slot) {
+        Section s = e.section;
+        if (e.store == this && s != null && s.store == this) s.stale[slot * s.words + (e.sectionSlot >>> 6)] &= ~(1L << e.sectionSlot);
+    }
+
+    /** 플레이어 p 의 줄(없으면 -1). */
+    int slotOf(Player p) {
+        Integer s = trackSlots.get(p);
+        return s == null ? -1 : s;
+    }
+
+    /** 비지 않은 구역이 있는 청크 열 수. */
+    public int columnCount() { return columnCount; }
+
+    /** 비지 않은 구역 모두(순서 없음). 콜백이 저장소를 바꾸면 안 된다. */
+    public void forEachSection(Consumer<Section> out) {
+        for (int i = 0; i < columnCount; i++) for (int k = 0; k < columns[i].count; k++) out.accept(columns[i].sections[k]);
+    }
 
     /** 추적기를 새로 달았거나 거리를 바꿨다. */
     public void trackingChanged(Entity e) { viewChanged(e, null); }
