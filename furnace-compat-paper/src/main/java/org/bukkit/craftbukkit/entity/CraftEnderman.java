@@ -19,7 +19,7 @@ public class CraftEnderman extends org.bukkit.craftbukkit.entity.CraftMonster im
 
     @Override
     public void setCarriedBlock(org.bukkit.block.data.BlockData blockData) {
-        org.domi.furnace.api.world.BlockData d = blockData == null ? null : ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace();
+        org.domi.furnace.api.world.BlockData d = blockData == null ? null : ((org.bukkit.craftbukkit.block.data.CraftBlockData) blockData).furnace();
         EntityStates.write(furnaceHandle(), M, s -> s.setEndermanCarried(d), "Enderman#setCarriedBlock");
     }
 

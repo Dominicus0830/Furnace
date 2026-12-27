@@ -7,26 +7,26 @@ import org.bukkit.block.data.Powerable;
 public interface Repeater extends Directional, Powerable {
 
     default int getDelay() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("delay");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("delay");
     }
 
     default void setDelay(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("delay", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("delay", value);
     }
 
     default int getMinimumDelay() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("delay");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).minProp("delay");
     }
 
     default int getMaximumDelay() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("delay");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("delay");
     }
 
     default boolean isLocked() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("locked");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("locked");
     }
 
     default void setLocked(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("locked", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("locked", value);
     }
 }

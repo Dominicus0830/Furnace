@@ -1,12 +1,12 @@
 # 결과 동일 금 파일 — scene-compat-asm-prefilter. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
 edge needles 17 cases 255 hits 129
 edge-decisions c6f2f9e958420047
-jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=759 refused=0 c1eb0c250eb2f48f
-jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=759 refused=0 c1eb0c250eb2f48f
+jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=758 refused=0 e5b321d953f4ec83
+jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=758 refused=0 e5b321d953f4ec83
 jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=37 changed=61 refused=0 6d38388e972030f7
 jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=37 changed=61 refused=0 6d38388e972030f7
-jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=22 changed=11 refused=0 35c1855663c165e2
-jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=22 changed=11 refused=0 35c1855663c165e2
+jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=23 changed=11 refused=0 becf37040410eba3
+jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=23 changed=11 refused=0 becf37040410eba3
 jar boosted-yaml-1.3.8.jar versioned classes=292 prefilter-hit=1 changed=8 refused=0 6157849962b5455c
 jar boosted-yaml-1.3.8.jar versioned classes=292 prefilter-hit=1 changed=8 refused=0 6157849962b5455c
 jar bstats-base-3.2.1.jar versioned classes=13 prefilter-hit=0 changed=1 refused=0 a522ffeffe0770b7
@@ -15,16 +15,16 @@ jar bstats-bukkit-3.2.1.jar versioned classes=1 prefilter-hit=1 changed=1 refuse
 jar bstats-bukkit-3.2.1.jar versioned classes=1 prefilter-hit=1 changed=1 refused=0 26ac3bf21dd9a49e
 jar cloud-bukkit-2.0.1.jar versioned classes=111 prefilter-hit=7 changed=14 refused=0 3551f6b68af1fd12
 jar cloud-bukkit-2.0.1.jar versioned classes=111 prefilter-hit=7 changed=14 refused=0 3551f6b68af1fd12
-jar cloud-paper-2.0.1.jar versioned classes=38 prefilter-hit=3 changed=1 refused=0 a05fbe896050d938
-jar cloud-paper-2.0.1.jar versioned classes=38 prefilter-hit=3 changed=1 refused=0 a05fbe896050d938
+jar cloud-paper-2.0.1.jar versioned classes=38 prefilter-hit=27 changed=1 refused=0 b4c20ccd6a4fa9dc
+jar cloud-paper-2.0.1.jar versioned classes=38 prefilter-hit=27 changed=1 refused=0 b4c20ccd6a4fa9dc
 jar commandapi-bukkit-core-12.1.0.jar versioned classes=155 prefilter-hit=6 changed=2 refused=0 fff7b41ef6d9b39f
 jar commandapi-bukkit-core-12.1.0.jar versioned classes=155 prefilter-hit=6 changed=2 refused=0 fff7b41ef6d9b39f
-jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=36 changed=43 refused=0 509aade6d8a9c093
-jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=36 changed=43 refused=0 509aade6d8a9c093
+jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=38 changed=43 refused=0 59d15fa6163c1211
+jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=38 changed=43 refused=0 59d15fa6163c1211
 jar commodore-2.2.jar versioned classes=12 prefilter-hit=3 changed=5 refused=0 7795c2c6c9ebcc9a
 jar commodore-2.2.jar versioned classes=12 prefilter-hit=3 changed=5 refused=0 7795c2c6c9ebcc9a
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 e1dea0df2466dc39
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 e1dea0df2466dc39
 jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=29 changed=49 refused=0 24380ca74e056419
 jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=29 changed=49 refused=0 24380ca74e056419
-TOTAL a220f0fffb69d18b lines=28
+TOTAL 3fdf357f323777cd lines=28

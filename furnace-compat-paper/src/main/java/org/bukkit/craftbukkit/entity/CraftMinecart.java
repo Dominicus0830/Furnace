@@ -56,7 +56,7 @@ public abstract class CraftMinecart extends org.bukkit.craftbukkit.entity.CraftV
 
     @Override
     public void setDisplayBlockData(org.bukkit.block.data.BlockData blockData) {
-        org.domi.furnace.api.world.BlockData d = blockData == null ? null : ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace();
+        org.domi.furnace.api.world.BlockData d = blockData == null ? null : ((org.bukkit.craftbukkit.block.data.CraftBlockData) blockData).furnace();
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.setMinecartDisplayBlock(d), "Minecart#setDisplayBlockData");
     }
 

@@ -57,7 +57,7 @@ final class BlockWorldMappings {
                     var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
                     for (var st : b.getBlocks()) {
                         now.add(new org.domi.furnace.api.world.BlockSnapshot(f.world(),
-                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((CompatBlockData) st.getBlockData()).furnace()));
+                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((org.bukkit.craftbukkit.block.data.CraftBlockData) st.getBlockData()).furnace()));
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
@@ -178,7 +178,7 @@ final class BlockWorldMappings {
                     var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
                     for (var st : b.getBlocks()) {
                         now.add(new org.domi.furnace.api.world.BlockSnapshot(f.world(),
-                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((CompatBlockData) st.getBlockData()).furnace()));
+                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((org.bukkit.craftbukkit.block.data.CraftBlockData) st.getBlockData()).furnace()));
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
@@ -193,7 +193,7 @@ final class BlockWorldMappings {
                     var now = new java.util.ArrayList<org.domi.furnace.api.world.BlockSnapshot>();
                     for (var st : b.getBlocks()) {
                         now.add(new org.domi.furnace.api.world.BlockSnapshot(f.world(),
-                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((CompatBlockData) st.getBlockData()).furnace()));
+                                new org.domi.furnace.api.world.BlockPos(st.getX(), st.getY(), st.getZ()), ((org.bukkit.craftbukkit.block.data.CraftBlockData) st.getBlockData()).furnace()));
                     }
                     if (!now.equals(f.blocks())) f.setBlocks(now);
                 });
@@ -261,7 +261,7 @@ final class BlockWorldMappings {
         EventBridge.reg(org.domi.furnace.api.event.block.FluidLevelChangeEvent.class, org.bukkit.event.block.FluidLevelChangeEvent.class,
                 f -> new org.bukkit.event.block.FluidLevelChangeEvent(Compat.block(f.world(), f.pos()), CompatBlockData.of(f.newData())),
                 (f, b) -> {
-                    var data = ((CompatBlockData) b.getNewData()).furnace();
+                    var data = ((org.bukkit.craftbukkit.block.data.CraftBlockData) b.getNewData()).furnace();
                     if (!data.equals(f.newData())) f.setNewData(data);
                 });
     }

@@ -49,6 +49,24 @@ public final class Profiles {
         return p;
     }
 
+    /** 플러그인이 authlib 프로필을 꼭 받아야 하는 자리(Paper buildGameProfile). */
+    public static GameProfile of(org.domi.furnace.compat.paper.ProfileValue value) {
+        if (!available()) throw new UnsupportedNmsCall("CraftPlayerProfile", missing());
+        GameProfile p = new GameProfile(value.id(), value.name());
+        for (var q : value.properties()) p.getProperties().put(q.getName(), authlib(q));
+        return p;
+    }
+
+    /** Paper 속성 → authlib 속성(null 이면 null). */
+    public static Property authlib(com.destroystokyo.paper.profile.ProfileProperty p) {
+        return p == null ? null : new Property(p.getName(), p.getValue(), p.getSignature());
+    }
+
+    /** authlib 속성 → Paper 속성(null 이면 null). */
+    public static com.destroystokyo.paper.profile.ProfileProperty paper(Property p) {
+        return p == null ? null : new com.destroystokyo.paper.profile.ProfileProperty(p.getName(), p.getValue(), p.getSignature());
+    }
+
     /** 접속한 플레이어의 프로필(authlib 이 없으면 null). */
     public static GameProfile of(org.domi.furnace.api.entity.Player player) {
         if (!available()) return null;

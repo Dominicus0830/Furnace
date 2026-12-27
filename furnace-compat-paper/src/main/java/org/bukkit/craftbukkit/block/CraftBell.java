@@ -19,6 +19,11 @@ public class CraftBell extends CraftBlockEntityState implements org.bukkit.block
         this.resonating = v != null && v[2] != 0;
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftBell(org.bukkit.World world, net.minecraft.world.level.block.entity.BellBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     public boolean ring(Entity entity, BlockFace direction) {
         if (direction != null && !direction.isCartesian()) throw new IllegalArgumentException("direction must be cartesian, given " + direction);

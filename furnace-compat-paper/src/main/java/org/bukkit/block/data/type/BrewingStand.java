@@ -7,15 +7,15 @@ import org.bukkit.block.data.BlockData;
 public interface BrewingStand extends BlockData {
 
     default boolean hasBottle(int index) {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("has_bottle_" + index);
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("has_bottle_" + index);
     }
 
     default void setBottle(int index,  boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("has_bottle_" + index, value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("has_bottle_" + index, value);
     }
 
     default Set<Integer> getBottles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).trueIndexes("has_bottle_", getMaximumBottles());
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).trueIndexes("has_bottle_", getMaximumBottles());
     }
 
     default int getMaximumBottles() {

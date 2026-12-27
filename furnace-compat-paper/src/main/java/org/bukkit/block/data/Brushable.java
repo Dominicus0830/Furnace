@@ -4,14 +4,14 @@ package org.bukkit.block.data;
 public interface Brushable extends BlockData {
 
     default int getDusted() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("dusted");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("dusted");
     }
 
     default void setDusted(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("dusted", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("dusted", value);
     }
 
     default int getMaximumDusted() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("dusted");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("dusted");
     }
 }

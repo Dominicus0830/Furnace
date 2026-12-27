@@ -8,10 +8,10 @@ import org.bukkit.block.data.Powerable;
 public interface Gate extends Directional, Openable, Powerable {
 
     default boolean isInWall() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("in_wall");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("in_wall");
     }
 
     default void setInWall(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("in_wall", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("in_wall", value);
     }
 }

@@ -347,7 +347,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public org.bukkit.entity.FallingBlock spawnFallingBlock(org.bukkit.Location location, org.bukkit.block.data.BlockData data) throws IllegalArgumentException {
         com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
         com.google.common.base.Preconditions.checkArgument(data != null, "BlockData cannot be null");
-        org.domi.furnace.api.entity.Entity e = handle.spawnFallingBlockNow(Compat.location(location), ((org.domi.furnace.compat.paper.CompatBlockData) data).furnace());
+        org.domi.furnace.api.entity.Entity e = handle.spawnFallingBlockNow(Compat.location(location), ((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace());
         return (org.bukkit.entity.FallingBlock) Compat.entity(e);
     }
 
