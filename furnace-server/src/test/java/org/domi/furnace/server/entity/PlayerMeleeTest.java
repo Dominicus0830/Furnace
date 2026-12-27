@@ -249,7 +249,7 @@ class PlayerMeleeTest {
         var ref = new org.domi.furnace.server.block.LegacyRandomSource(12345L);
         int duration = Math.max(20 + ref.nextInt(30), 20 + ref.nextInt(30));
         a.random().setSeed(12345L);
-        EnchantEffects.doPostDamage(level, a, spider);
+        EnchantEffects.doPostDamage(a, spider);
         var slow = spider.getEffect(org.domi.furnace.server.effect.MobEffect.SLOWNESS);
         assertNotNull(slow, "거미는 살충 대상");
         assertEquals(3, slow.amplifier());

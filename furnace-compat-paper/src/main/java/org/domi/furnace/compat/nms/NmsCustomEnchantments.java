@@ -7,7 +7,6 @@ import net.minecraft.world.entity.MobType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.domi.furnace.api.internal.CustomEnchantment;
-import org.domi.furnace.api.internal.CustomEnchantments;
 import org.domi.furnace.api.internal.EntityOverrides;
 import org.domi.furnace.api.text.Text;
 import org.slf4j.Logger;
@@ -30,7 +29,7 @@ final class NmsCustomEnchantments implements CustomEnchantment {
         this.value = value;
     }
 
-    static void publish(ResourceLocation id, Enchantment value) { CustomEnchantments.add(new NmsCustomEnchantments(id.toString(), value)); }
+    static void publish(ResourceLocation id, Enchantment value) { NmsBiomeDefs.bridge().addEnchantment(new NmsCustomEnchantments(id.toString(), value)); }
 
     private <T> T ask(java.util.function.Supplier<T> call, T otherwise) {
         try {

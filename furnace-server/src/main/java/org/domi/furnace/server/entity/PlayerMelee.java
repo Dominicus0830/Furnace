@@ -157,7 +157,7 @@ public final class PlayerMelee {
         if (g > 0.0F) animate(p, target, 5);   // magicCrit
         p.setLastHurtMob(target instanceof Raw ? null : target);   // 바닐라 LivingEntity.setLastHurtMob: LivingEntity 가 아니면 null
         EnchantEffects.doPostHurt(level, target, p);
-        EnchantEffects.doPostDamage(level, p, target);
+        EnchantEffects.doPostDamage(p, target);
         // 맞힌 것이 EnderDragonPart 면 hurtEnemy 는 부모 드래곤(LivingEntity) 기준이다. 공격 뒤 마법 부여 효과만 맞힌 파트 자신에게 간다.
         Targetable entity = target instanceof EnderDragonPart part ? part.parent : target;
         int cost = isLiving(entity) ? weaponDurabilityCost(weapon) : 0;   // hurtEnemy

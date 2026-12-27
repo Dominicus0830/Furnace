@@ -7,14 +7,12 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.domi.furnace.api.internal.CustomEnchantment;
-import org.domi.furnace.api.internal.CustomEnchantments;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.BlockPlacementTest;
-import org.domi.furnace.server.block.LevelServices;
 import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.plugin.GameEvents;
+import org.domi.furnace.server.loot.PluginEnchantment;
+import org.domi.furnace.server.loot.PluginEnchantments;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,34 +26,9 @@ class PluginEnchantmentCombatTest {
 
     private static final int[] PROTECTION = {0};
 
-    private static final GameEvents RECORDING = new GameEvents() {
-        @Override
-        public int enchantProtection(CustomEnchantment e, int level, String type, Rider causing, Rider direct) {
-            CALLS.add("protection " + type + ":" + level);
-            return PROTECTION[0];
-        }
+    private static String who(Targetable t) { return t instanceof Zombie ? "zombie" : "player"; }
 
-        @Override
-        public void enchantPostHurt(CustomEnchantment e, int level, Targetable user, Targetable attacker) {
-            CALLS.add("hurt " + (user instanceof Zombie ? "zombie" : "player") + ":" + level);
-        }
-
-        @Override
-        public void enchantPostAttack(CustomEnchantment e, int level, Targetable user, Targetable target) {
-            CALLS.add("attack " + (user instanceof Zombie ? "zombie" : "player") + ":" + level);
-        }
-    };
-
-    private static final class Level extends BlockPlacementTest.TestLevel {
-        @Override
-        protected LevelServices services() {
-            return new LevelServices.Delegating(LevelServices.DEFAULT) {
-                @Override public GameEvents gameEvents() { return RECORDING; }
-            };
-        }
-    }
-
-    private record Spark() implements CustomEnchantment {
+    private record Spark() implements PluginEnchantment {
         @Override public String id() { return ID; }
         @Override public int rarity() { return 0; }
         @Override public int minLevel() { return 1; }
@@ -70,12 +43,22 @@ class PluginEnchantmentCombatTest {
         @Override public boolean isPrimaryItem(String item) { return true; }
         @Override public boolean compatibleWith(String other) { return true; }
         @Override public Text fullName(int level) { return Text.text("Spark"); }
-        @Override public float damageBonus(int level, int mobType) { return mobType == MobType.UNDEAD.ordinal() ? level * 4.0F : 0.0F; }
+        @Override public float damageBonus(int level, MobType type) { return type == MobType.UNDEAD ? level * 4.0F : 0.0F; }
+
+        @Override
+        public int damageProtection(int level, String type, Rider causing, Rider direct) {
+            CALLS.add("protection " + type + ":" + level);
+            return PROTECTION[0];
+        }
+
+        @Override public void postHurt(Targetable user, Targetable attacker, int level) { CALLS.add("hurt " + who(user) + ":" + level); }
+
+        @Override public void postAttack(Targetable user, Targetable target, int level) { CALLS.add("attack " + who(user) + ":" + level); }
     }
 
     @AfterEach
     void clear() {
-        CustomEnchantments.clear();
+        PluginEnchantments.clear();
         CALLS.clear();
         PROTECTION[0] = 0;
     }
@@ -97,7 +80,7 @@ class PluginEnchantmentCombatTest {
         return p;
     }
 
-    private static Zombie zombie(Level level) {
+    private static Zombie zombie(BlockPlacementTest.TestLevel level) {
         var z = new Zombie(level, level.nextEntityId());
         z.moveTo(2.0, -60, 0.5, 0, 0);
         return z;
@@ -110,15 +93,15 @@ class PluginEnchantmentCombatTest {
             m.put(ID, 3);
         });
         assertEquals(5.0F, Enchants.damageBonus(sword, MobType.UNDEAD), "등록이 없으면 바닐라만");
-        CustomEnchantments.add(new Spark());
+        PluginEnchantments.add(new Spark());
         assertEquals(17.0F, Enchants.damageBonus(sword, MobType.UNDEAD));
         assertEquals(0.0F, Enchants.damageBonus(sword, MobType.UNDEFINED));
     }
 
     @Test
     void meleeCallsHooksAsVanillaDoes() {
-        CustomEnchantments.add(new Spark());
-        var level = new Level();
+        PluginEnchantments.add(new Spark());
+        var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level);
         z.setItemSlot(EquipmentSlot.CHEST, item("minecraft:iron_chestplate", 2));
         var a = player(item("minecraft:iron_sword", 3));
@@ -131,8 +114,8 @@ class PluginEnchantmentCombatTest {
 
     @Test
     void pluginProtectionReducesDamage() {
-        CustomEnchantments.add(new Spark());
-        var level = new Level();
+        PluginEnchantments.add(new Spark());
+        var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level);
         var other = zombie(level);
         z.setItemSlot(EquipmentSlot.CHEST, item("minecraft:iron_chestplate", 2));
@@ -150,20 +133,20 @@ class PluginEnchantmentCombatTest {
 
     @Test
     void mobAttackCallsHooks() {
-        CustomEnchantments.add(new Spark());
-        var level = new Level();
+        PluginEnchantments.add(new Spark());
+        var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level);
         z.setItemSlot(EquipmentSlot.MAINHAND, item("minecraft:iron_sword", 1));
         var v = player(ItemStack.EMPTY);
         v.inventory().set(6, item("minecraft:iron_chestplate", 2));
         for (int i = 0; i < 100; i++) v.vitals().tick(new PlayerVitals.Surroundings(true, false, false, false, null, false, -64));
         z.doHurtTarget(v);
-        assertEquals(List.of("hurt player:2", "attack zombie:1"), CALLS);
+        assertEquals(List.of("protection minecraft:mob_attack:2", "hurt player:2", "attack zombie:1"), CALLS);
     }
 
     @Test
     void nothingIsAskedWithoutRegisteredEnchantments() {
-        var level = new Level();
+        var level = new BlockPlacementTest.TestLevel();
         var z = zombie(level);
         z.setItemSlot(EquipmentSlot.CHEST, item("minecraft:iron_chestplate", 2));
         var a = player(item("minecraft:iron_sword", 3));
@@ -171,7 +154,7 @@ class PluginEnchantmentCombatTest {
         assertEquals(List.of(), CALLS);
     }
 
-    private static PlayerMelee.World world(Level level, Player a) {
+    private static PlayerMelee.World world(BlockPlacementTest.TestLevel level, Player a) {
         return new PlayerMelee.World() {
             @Override public org.domi.furnace.server.block.ChunkLevel level() { return level; }
             @Override public Iterable<Player> players() { return List.of(a); }

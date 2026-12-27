@@ -9,8 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.api.GameVersion;
-import org.domi.furnace.api.internal.CustomEnchantment;
-import org.domi.furnace.api.internal.CustomEnchantments;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.item.EnchantTools;
@@ -35,10 +33,10 @@ class PluginEnchantmentTest {
     }
 
     @AfterEach
-    void clear() { CustomEnchantments.clear(); }
+    void clear() { PluginEnchantments.clear(); }
 
     /** 검에만 붙는 보물 아닌 것. 비용은 늘 걸리게, 날카로움과는 함께 못 붙는다. */
-    private record Fake(String id, boolean treasure) implements CustomEnchantment {
+    private record Fake(String id, boolean treasure) implements PluginEnchantment {
         @Override public int rarity() { return 0; }
         @Override public int minLevel() { return 2; }
         @Override public int maxLevel() { return 3; }
@@ -69,16 +67,16 @@ class PluginEnchantmentTest {
     void vanillaDrawsAreUnchangedWithoutPluginEnchantments() {
         assertSame(Enchantment.VANILLA, Enchantment.all());
         List<String> before = draws();
-        CustomEnchantments.add(new Fake("test:edge", false));
+        PluginEnchantments.add(new Fake("test:edge", false));
         assertNotEquals(before, draws(), "넣으면 뽑기에 들어온다");
-        CustomEnchantments.clear();
+        PluginEnchantments.clear();
         assertEquals(before, draws());
     }
 
     @Test
     void addedAfterVanillaAndFollowsItsRules() {
-        CustomEnchantments.add(new Fake("test:edge", false));
-        CustomEnchantments.add(new Fake("test:relic", true));
+        PluginEnchantments.add(new Fake("test:edge", false));
+        PluginEnchantments.add(new Fake("test:relic", true));
         List<String> table = Enchantments.candidates(false, regs).stream().map(Enchantment::id).toList();
         assertEquals("test:edge", table.get(table.size() - 1), "바닐라 뒤에");
         assertFalse(table.contains("test:relic"), "보물은 부여대에 안 나온다");

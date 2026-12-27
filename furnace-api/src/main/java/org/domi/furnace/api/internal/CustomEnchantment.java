@@ -3,8 +3,8 @@ package org.domi.furnace.api.internal;
 import org.domi.furnace.api.text.Text;
 
 /**
- * 플러그인이 NMS 마법 부여 레지스트리에 새로 넣은 마법 부여의 규칙. 서버가 마법 부여대·모루·전리품·주민 거래·/enchant 에서 바닐라 것처럼 묻는다.
- * 아무 region 스레드에서나 불린다(Paper 도 서버 스레드에서 플러그인 메서드를 부른다).
+ * 플러그인이 NMS 마법 부여 레지스트리에 새로 넣은 마법 부여(호환 계층이 구현, {@link RegistryInternals#addEnchantment} 로 넘긴다). 서버가 마법 부여대·
+ * 모루·전리품·주민 거래·/enchant·전투에서 바닐라 것처럼 묻는다. 아무 region 스레드에서나 불린다(Paper 도 서버 스레드에서 플러그인 메서드를 부른다).
  */
 public interface CustomEnchantment {
 

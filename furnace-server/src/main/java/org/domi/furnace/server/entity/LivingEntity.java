@@ -1238,8 +1238,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         ItemStack head = getItemBySlot(EquipmentSlot.HEAD), chest = getItemBySlot(EquipmentSlot.CHEST), legs = getItemBySlot(EquipmentSlot.LEGS),
                 feet = getItemBySlot(EquipmentSlot.FEET);
         int sum = org.domi.furnace.server.entity.damage.CombatRules.damageProtection(source.type(), head, chest, legs, feet);
-        if (level != null && !org.domi.furnace.api.internal.CustomEnchantments.all().isEmpty()) {
-            sum += EnchantEffects.pluginProtection(level.gameEvents(), source.type(), causing, direct, head, chest, legs, feet);
+        if (!org.domi.furnace.server.loot.PluginEnchantments.all().isEmpty()) {
+            sum += EnchantEffects.pluginProtection(source.type(), causing, direct, head, chest, legs, feet);
         }
         return sum;
     }

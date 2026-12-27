@@ -1,7 +1,7 @@
 // 바닐라 EnchantmentHelper 의 생물별 계산: 입고 든 것에서 가장 높은 단계, 공격 피해 보너스, 불·폭발 밀림 줄이기.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.api.internal.CustomEnchantments;
+import org.domi.furnace.server.loot.PluginEnchantments;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.item.ItemTools;
 
@@ -36,7 +36,7 @@ public final class Enchants {
     /** getDamageBonus: 날카로움 1 + (단계-1)×0.5, 강타(언데드)·살충(절지동물)·꿰뚫기(물에 사는 것) 단계×2.5. */
     public static float damageBonus(ItemStack weapon, MobType type) {
         if (weapon.isEmpty()) return 0.0F;
-        if (!CustomEnchantments.all().isEmpty()) return orderedDamageBonus(weapon, type);
+        if (!PluginEnchantments.all().isEmpty()) return orderedDamageBonus(weapon, type);
         float sum = 0.0F;
         var enchantments = weapon.tag().enchantments();
         for (int i = 0; i < enchantments.size(); i++) {
@@ -62,8 +62,8 @@ public final class Enchants {
                 case "minecraft:bane_of_arthropods" -> { if (type == MobType.ARTHROPOD) sum += level * 2.5F; }
                 case "minecraft:impaling" -> { if (type == MobType.WATER) sum += level * 2.5F; }
                 default -> {
-                    var plugin = CustomEnchantments.get(id);
-                    if (plugin != null) sum += plugin.damageBonus(level, type.ordinal());
+                    var plugin = PluginEnchantments.get(id);
+                    if (plugin != null) sum += plugin.damageBonus(level, type);
                 }
             }
         }

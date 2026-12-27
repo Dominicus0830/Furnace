@@ -6,15 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntUnaryOperator;
-import org.domi.furnace.api.internal.CustomEnchantment;
-import org.domi.furnace.api.internal.CustomEnchantments;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort({"net.minecraft.world.item.enchantment.Enchantment", "net.minecraft.world.item.enchantment.Enchantments",
         "net.minecraft.world.item.enchantment.EnchantmentCategory"})
 public record Enchantment(String id, Rarity rarity, int maxLevel, Category category, List<String> slots,
                           boolean treasure, boolean curse, boolean tradeable, boolean discoverable,
-                          IntUnaryOperator minCostByLevel, IntUnaryOperator maxCostByLevel, CustomEnchantment custom) {
+                          IntUnaryOperator minCostByLevel, IntUnaryOperator maxCostByLevel, PluginEnchantment custom) {
 
     public enum Rarity {
         COMMON(10, 1), UNCOMMON(5, 2), RARE(2, 4), VERY_RARE(1, 8);
@@ -146,7 +144,7 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
     }
 
     /** 플러그인 목록에서 만든 사본(목록이 바뀔 때만 다시 만든다). */
-    private record Merged(List<CustomEnchantment> from, Map<String, Enchantment> all) {}
+    private record Merged(List<PluginEnchantment> from, Map<String, Enchantment> all) {}
 
     private static volatile Merged merged;
 
@@ -154,12 +152,12 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
      * 지금의 마법 부여 전부(레지스트리 순서). 플러그인이 넣은 것이 없으면 {@link #VANILLA} 그대로라 뽑기 순서·난수가 바닐라와 같다.
      */
     public static Map<String, Enchantment> all() {
-        List<CustomEnchantment> custom = CustomEnchantments.all();
+        List<PluginEnchantment> custom = PluginEnchantments.all();
         if (custom.isEmpty()) return VANILLA;
         Merged m = merged;
         if (m == null || m.from() != custom) {
             Map<String, Enchantment> all = new LinkedHashMap<>(VANILLA);
-            for (CustomEnchantment c : custom) {
+            for (PluginEnchantment c : custom) {
                 Rarity[] rarities = Rarity.values();
                 all.putIfAbsent(c.id(), new Enchantment(c.id(), rarities[Math.max(0, Math.min(c.rarity(), rarities.length - 1))], c.maxLevel(),
                         null, List.of(), c.treasure(), c.curse(), c.tradeable(), c.discoverable(), c::minCost, c::maxCost, c));

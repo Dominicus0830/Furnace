@@ -44,8 +44,8 @@ public final class EnchantTools {
     }
 
     /** 플러그인이 넣은 마법 부여. 바닐라 것이거나 없으면 null. */
-    private static org.domi.furnace.api.internal.CustomEnchantment custom(String enchantment) {
-        if (org.domi.furnace.api.internal.CustomEnchantments.all().isEmpty()) return null;
+    private static org.domi.furnace.server.loot.PluginEnchantment custom(String enchantment) {
+        if (org.domi.furnace.server.loot.PluginEnchantments.all().isEmpty()) return null;
         var e = org.domi.furnace.server.loot.Enchantment.byId(enchantment);
         return e == null ? null : e.custom();
     }

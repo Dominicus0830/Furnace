@@ -1092,8 +1092,8 @@ public class PlayerVitals {
         private int protection() {
             PlayerInventory inv = player.inventory();
             int sum = CombatRules.damageProtection(type.key(), inv.get(5), inv.get(6), inv.get(7), inv.get(8));
-            if (!org.domi.furnace.api.internal.CustomEnchantments.all().isEmpty()) {
-                sum += EnchantEffects.pluginProtection(player.gameEvents(), type.key(), causing, direct, inv.get(5), inv.get(6), inv.get(7), inv.get(8));
+            if (!org.domi.furnace.server.loot.PluginEnchantments.all().isEmpty()) {
+                sum += EnchantEffects.pluginProtection(type.key(), causing, direct, inv.get(5), inv.get(6), inv.get(7), inv.get(8));
             }
             return sum;
         }

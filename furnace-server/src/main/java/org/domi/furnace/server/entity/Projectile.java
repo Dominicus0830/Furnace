@@ -310,7 +310,7 @@ public abstract class Projectile extends Entity {
     protected final void enchantDamageEffects(Targetable owner, Targetable target) {
         if (!(owner instanceof LivingEntity || owner instanceof Player) || !(target instanceof LivingEntity || target instanceof Player)) return;
         EnchantEffects.doPostHurt(level, target, owner);
-        EnchantEffects.doPostDamage(level, owner, target);
+        EnchantEffects.doPostDamage(owner, target);
     }
 
     /** Projectile.getEffectSource: 주인, 없으면 자신. */

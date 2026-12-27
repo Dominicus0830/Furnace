@@ -816,7 +816,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** doEnchantDamageEffects(this, target): 맞은 쪽 장비의 가시, 이어서 내 무기의 살충 감속. */
     protected final void enchantDamageEffects(Targetable t) {
         EnchantEffects.doPostHurt(level, t, this);
-        EnchantEffects.doPostDamage(level, this, t);
+        EnchantEffects.doPostDamage(this, t);
     }
 
     /** Mob.getMaxFallDistance: 대상이 없으면 3, 있으면 체력과 난이도에 따라. */

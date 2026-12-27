@@ -2,7 +2,7 @@
 // 소유권: 때리는 쪽·맞는 쪽을 가진 region 스레드에서만 부른다.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.api.internal.CustomEnchantments;
+import org.domi.furnace.server.loot.PluginEnchantments;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.damage.DamageSource;
 import org.domi.furnace.server.entity.damage.DamageType;
@@ -135,9 +135,9 @@ public final class EnchantEffects {
         for (int i = 0; i < enchantments.size(); i++) {
             if ("minecraft:thorns".equals(enchantments.ids()[i])) {
                 if (enchantments.levels()[i] > 0) thorns(level, victim, attacker, enchantments.levels()[i]);
-            } else if (!CustomEnchantments.all().isEmpty()) {
-                var plugin = CustomEnchantments.get(enchantments.ids()[i]);
-                if (plugin != null) level.gameEvents().enchantPostHurt(plugin, enchantments.levels()[i], victim, attacker);
+            } else if (!PluginEnchantments.all().isEmpty()) {
+                var plugin = PluginEnchantments.get(enchantments.ids()[i]);
+                if (plugin != null) plugin.postHurt(victim, attacker, enchantments.levels()[i]);
             }
         }
     }
@@ -159,21 +159,21 @@ public final class EnchantEffects {
      * doPostDamageEffects(때린 쪽, 맞은 쪽): 때린 쪽이 든 것·입은 것의 살충마다 절지동물에게 느림 IV 를 20 + (0 ~ 10×단계-1) 틱 건다.
      * 때린 쪽이 플레이어면 주 손을 한 번 더 본다. 난수는 때린 쪽 것.
      */
-    public static void doPostDamage(ChunkLevel level, Targetable attacker, Targetable victim) {
+    public static void doPostDamage(Targetable attacker, Targetable victim) {
         if (!(attacker instanceof LivingEntity || attacker instanceof Player)) return;
-        for (EquipmentSlot slot : SLOTS) bane(level, attacker, victim, stackIn(attacker, slot));
-        if (attacker instanceof Player) bane(level, attacker, victim, stackIn(attacker, EquipmentSlot.MAINHAND));
+        for (EquipmentSlot slot : SLOTS) bane(attacker, victim, stackIn(attacker, slot));
+        if (attacker instanceof Player) bane(attacker, victim, stackIn(attacker, EquipmentSlot.MAINHAND));
     }
 
-    private static void bane(ChunkLevel level, Targetable attacker, Targetable victim, ItemStack weapon) {
+    private static void bane(Targetable attacker, Targetable victim, ItemStack weapon) {
         LivingEntity le = victim instanceof LivingEntity living && living.getMobType() == MobType.ARTHROPOD ? living : null;
-        boolean plugins = level != null && !CustomEnchantments.all().isEmpty();
+        boolean plugins = !PluginEnchantments.all().isEmpty();
         if (le == null && !plugins) return;
         var enchantments = weapon.tag().enchantments();
         for (int i = 0; i < enchantments.size(); i++) {
             if (!"minecraft:bane_of_arthropods".equals(enchantments.ids()[i])) {
-                var plugin = plugins ? CustomEnchantments.get(enchantments.ids()[i]) : null;
-                if (plugin != null) level.gameEvents().enchantPostAttack(plugin, enchantments.levels()[i], attacker, victim);
+                var plugin = plugins ? PluginEnchantments.get(enchantments.ids()[i]) : null;
+                if (plugin != null) plugin.postAttack(attacker, victim, enchantments.levels()[i]);
                 continue;
             }
             if (le == null || enchantments.levels()[i] <= 0) continue;
@@ -187,14 +187,14 @@ public final class EnchantEffects {
      * 플러그인 마법 부여의 getDamageProtection 합. armor 는 머리·가슴·다리·발 순으로 받고 바닐라 getArmorSlots 순(발부터)으로 묻는다.
      * bypasses_effects·bypasses_enchantments 는 부르는 쪽이 이미 거른다(바닐라와 같은 자리).
      */
-    static int pluginProtection(org.domi.furnace.server.plugin.GameEvents events, String damageType, Rider causing, Rider direct, ItemStack... armor) {
+    static int pluginProtection(String damageType, Rider causing, Rider direct, ItemStack... armor) {
         int sum = 0;
         for (int s = armor.length - 1; s >= 0; s--) {
             if (armor[s] == null || armor[s].isEmpty()) continue;
             var enchantments = armor[s].tag().enchantments();
             for (int i = 0; i < enchantments.size(); i++) {
-                var plugin = CustomEnchantments.get(enchantments.ids()[i]);
-                if (plugin != null) sum += events.enchantProtection(plugin, enchantments.levels()[i], damageType, causing, direct);
+                var plugin = PluginEnchantments.get(enchantments.ids()[i]);
+                if (plugin != null) sum += plugin.damageProtection(enchantments.levels()[i], damageType, causing, direct);
             }
         }
         return sum;
