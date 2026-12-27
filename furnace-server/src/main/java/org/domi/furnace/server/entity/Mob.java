@@ -808,7 +808,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         ItemStack weapon = getItemBySlot(EquipmentSlot.MAINHAND);
         float damage = (float) attributeValue(Attribute.ATTACK_DAMAGE);
         float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + Enchants.level("minecraft:knockback", this);
-        damage += PlayerMelee.enchantDamageBonus(weapon, t);
+        if (PlayerMelee.isLiving(t)) damage += PlayerMelee.enchantDamageBonus(weapon, t);   // 바닐라: 생물이 아니면 묻지 않는다
         int fire = Enchants.level("minecraft:fire_aspect", this);
         if (fire > 0) PlayerMelee.ignite(level, this, t, 4.0F * fire);
         boolean hurt = t.hurtByMob(mobAttack(), damage, this);

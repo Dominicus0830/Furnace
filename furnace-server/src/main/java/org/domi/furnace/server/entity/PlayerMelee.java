@@ -77,7 +77,7 @@ public final class PlayerMelee {
         return 0.0F;
     }
 
-    private static boolean isLiving(Targetable t) { return t instanceof LivingEntity || t instanceof Player; }
+    static boolean isLiving(Targetable t) { return t instanceof LivingEntity || t instanceof Player; }
 
     private static final org.domi.furnace.server.entity.damage.DamageContext.Extras SWEEP = org.domi.furnace.server.entity.damage.DamageContext.Extras.flags(org.domi.furnace.server.entity.damage.DamageContext.SWEEP);
 
