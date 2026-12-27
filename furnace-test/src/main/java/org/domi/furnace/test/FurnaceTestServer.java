@@ -215,10 +215,12 @@ public final class FurnaceTestServer implements AutoCloseable {
                 level.spawnAngle = sp.yaw();
             }
             w.startTicking();
-            w.enableSpawnChunks();   // 운영 서버와 같이 게임 규칙 spawnChunkRadius 의 START 티켓(바닐라 prepareLevels)
+            var spawnLoads = w.enableSpawnChunks();   // 운영 서버와 같이 START 티켓(바닐라 prepareLevels)
             // 스폰 청크를 미리 올린다(접속·블록 시험이 곧바로 쓰게)
             for (int dz = -b.spawnChunkRadius; dz <= b.spawnChunkRadius; dz++)
                 for (int dx = -b.spawnChunkRadius; dx <= b.spawnChunkRadius; dx++) loadChunkBlocking(dx, dz);
+            // FurnaceMain 처럼 스폰 청크를 다 올린 뒤 플러그인을 켠다
+            if (!host.pluginsImpl().plugins().isEmpty()) await(CompletableFuture.allOf(spawnLoads.toArray(CompletableFuture[]::new)), 300_000L);
             if (b.pluginGenerated()) host.pluginsImpl().enableAfterWorlds();
             else host.pluginsImpl().enableAll();
             core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent());
@@ -316,16 +318,18 @@ public final class FurnaceTestServer implements AutoCloseable {
      * future 가 끝날 때까지 기다린다(틱은 진행하지 않는다). 서버 스레드에 보낸 일은 틱 사이에도 처리된다.
      * 예외로 끝나면 그 원인을 던진다.
      */
-    public <T> T await(CompletableFuture<T> future) {
+    public <T> T await(CompletableFuture<T> future) { return await(future, options.timeoutMillis); }
+
+    private static <T> T await(CompletableFuture<T> future, long timeoutMillis) {
         try {
-            return future.get(options.timeoutMillis, TimeUnit.MILLISECONDS);
+            return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
         } catch (ExecutionException e) {
             Throwable c = e.getCause();
             if (c instanceof RuntimeException re) throw re;
             if (c instanceof Error er) throw er;
             throw new IllegalStateException(c);
         } catch (TimeoutException e) {
-            throw new IllegalStateException("did not finish within " + options.timeoutMillis + "ms", e);
+            throw new IllegalStateException("did not finish within " + timeoutMillis + "ms", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
