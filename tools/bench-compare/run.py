@@ -157,6 +157,8 @@ class Window:
                 n += 1
                 if n % 5 == 0:
                     self.srv.send('mspt')
+                if n % 10 == 3 and jar_kind(self.srv.server) == 'furnace' and not getattr(self.srv, 'own_regions', False):
+                    self.srv.send('tps regions 100')     # 구역별 실제 TPS(Furnace 의 /mspt 는 모든 region 틱을 모은 평균이라 TPS 가 아니다)
             except (OSError, ValueError):
                 return
 
@@ -180,7 +182,20 @@ class Window:
             m = re.search(r'(?:◴|minecraft:overworld region:)\s*([0-9.]+)/([0-9.]+)/([0-9.]+)', line)
             if m:
                 avg.append(float(m.group(1))); mx.append(float(m.group(3)))
-        return {'seconds': round(self.seconds, 1), 'cpu_s': None if self.cpu is None else round(self.cpu, 1),
+        samples, cur = [], None          # /tps regions 의 표본마다 region TPS 들
+        for line in lines:
+            if 'region TPS' in line:
+                cur = []; samples.append(cur); continue
+            m = re.search(r'region #\d+: ([0-9.]+) -', line)
+            if m and cur is not None:
+                cur.append(float(m.group(1)))
+        samples = [x for x in samples if x]
+        region = {}
+        if samples:
+            region = {'region_tps_min': round(min(min(x) for x in samples), 1),
+                      'region_tps_median': round(sorted(sorted(x)[len(x) // 2] for x in samples)[len(samples) // 2], 1),
+                      'region_samples': len(samples)}
+        return {**region, 'seconds': round(self.seconds, 1), 'cpu_s': None if self.cpu is None else round(self.cpu, 1),
                 'cpu_pct': None if self.cpu is None else round(100 * self.cpu / self.seconds, 1),
                 'rss_peak_mb': round(max(self.rss), 0) if self.rss else None,
                 'mspt_avg': round(sum(avg) / len(avg), 2) if avg else None, 'mspt_max': max(mx) if mx else None}
@@ -609,6 +624,7 @@ def scene_towns(c, view=10):
     for x, z in centers:
         lines += town_lines(x, z)
     srv = c.start(world='towns', view=view, datapack={'towns': lines}); common_rules(srv)
+    srv.own_regions = True      # 이 장면은 스스로 /tps regions 를 보낸다
     for rule in ('doMobSpawning false', 'commandModificationBlockLimit 4000000', 'maxCommandChainLength 1000000'):
         srv.send('gamerule ' + rule)
     for x, z in centers:
@@ -981,6 +997,7 @@ def scene_planet(c, view, tuned=False):
     if tuned:       # 실서버에 맞춘 Furnace 세팅(Paper 와의 비교에는 쓰지 않는다). 보이는 범위를 줄이는 엔티티 방송 범위는 기본값 그대로
         fprops = {'region-section-shift': '2', 'region-merge-radius': '1', 'light.async': 'true'}
     srv = c.start(world='planet', view=view, extra=extra, furnace_props=fprops, datapack={'planet': lines}); common_rules(srv)
+    srv.own_regions = True      # 이 장면은 스스로 /tps regions 를 보낸다
     for rule in ('doMobSpawning false', 'commandModificationBlockLimit 4000000', 'maxCommandChainLength 1000000'):
         srv.send('gamerule ' + rule)
     for x, z, _ in layout:
@@ -1068,6 +1085,7 @@ def scene_city(c, k=1):
                   f'setblock {x + 1} -61 {z} minecraft:observer[facing=east]', f'setblock {x + 2} -61 {z} minecraft:observer[facing=west]']
     n = c.n(100 * k)
     srv, b = flat_stage(c, n, pos=(0, -59, 0), datapack={'city': lines}, mode='town', walkAll=True, roam=30, joinMs=50)
+    srv.own_regions = True      # 이 장면은 스스로 /tps regions 를 보낸다
     for side in ('-48 -60 -48 47 -58 -48', '-48 -60 47 47 -58 47', '-48 -60 -48 -48 -58 47', '47 -60 -48 47 -58 47'):
         srv.run(f'fill {side} minecraft:glass', FILLED)
     srv.run('function bench:city', r'Executed|Running', 900); srv.sync()
