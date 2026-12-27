@@ -35,6 +35,9 @@ public interface LevelServices {
     /** 그 차원 레벨의 보더 {minX, minZ, maxX, maxZ}(바닐라 server.getLevel(key).getWorldBorder()). 모르는 차원·서버 없는 레벨은 이 레벨 것. */
     default double[] borderBoundsOf(String dimension) { return borderBounds(); }
 
+    /** 그 차원 레벨의 furnace.yml 값. 모르는 차원·서버 없는 레벨은 이 레벨 것. */
+    default org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return game(); }
+
     /** 그 차원 레벨의 차원 타입. 기본 차원이 아닌데 모르는 이름이면 null. */
     default org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) { return org.domi.furnace.server.world.DimensionType.byLevelKey(dimension); }
 
@@ -350,6 +353,7 @@ public interface LevelServices {
         public boolean pvp() { return d.pvp(); }
         public org.domi.furnace.server.world.WorldToggles toggles() { return d.toggles(); }
         public org.domi.furnace.server.config.game.GameValues game() { return d.game(); }
+        public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return d.gameOf(dimension); }
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return d.gameEvents(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return d.scoreboard(); }
         public boolean worldAdventure() { return d.worldAdventure(); }

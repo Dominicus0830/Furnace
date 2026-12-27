@@ -1845,6 +1845,9 @@ public abstract class ChunkLevel implements BlockLevel {
         return new Pos(Entity.floor(Math.clamp(x, b[0], b[2])), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3])));
     }
 
+    /** 다른 차원 레벨의 furnace.yml 값. */
+    public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return dimension.equals(dimension()) ? game() : services().gameOf(dimension); }
+
     /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
     public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
         return dimension.equals(dimension()) ? dimensionType() : services().dimensionTypeOf(dimension);
@@ -4201,11 +4204,12 @@ public abstract class ChunkLevel implements BlockLevel {
         col.entitiesLoaded(true);
         if (root == null || !(root.tags().get("Entities") instanceof org.domi.furnace.server.net.io.nbt.NbtList list) || list.size() == 0) return;
         col.entitiesOnDisk(true);
+        var limit = EntitySaveLimit.of(game());
         for (Object o : list.items()) {
             if (!(o instanceof org.domi.furnace.server.net.io.nbt.NbtCompound tag)) continue;
             Entity e = org.domi.furnace.server.entity.Entities.load(this, tag);
             if (e == null) col.foreignEntities().add(tag);
-            else addFreshEntityWithPassengers(e);
+            else if (limit == null || limit.take(e)) addFreshEntityWithPassengers(e);
         }
     }
 
@@ -4229,7 +4233,9 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         java.util.List<Entity> in = entities.inChunk(cx, cz);
+        var limit = EntitySaveLimit.of(game());
         for (Entity e : in) {
+            if (limit != null && e.savedWithChunk() && !limit.take(e)) continue;
             var tag = e.savedWithChunk() ? e.save() : null;   // 플레이어를 태운 탈것은 그 플레이어 데이터에(RootVehicle)
             if (tag != null) list.add(tag);
         }

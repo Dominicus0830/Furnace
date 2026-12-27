@@ -29,7 +29,7 @@ worlds:
 | 묶음 | 정하는 것 | 종류별 |
 |---|---|---|
 | `items` | 떨어진 아이템이 사라지는 시간 | 아이템 |
-| `mob-spawning` | 몹 묶음 상한·플레이어 둘레 상한·주기, 플레이어와의 최소 거리, 스폰 범위, 몹마다 확률·상한 | 몹 묶음, 몹 |
+| `mob-spawning` | 몹 묶음 상한·플레이어 둘레 상한·주기, 플레이어와의 최소 거리, 스폰 범위, 몬스터가 스폰하는 밝기, 몹마다 확률·상한 | 몹 묶음, 몹 |
 | `chunk-mob-limit` | 한 청크에 모이는 몹 수(전체·같은 종류) | 몹 |
 | `mob-despawn` | 바로 사라지는 거리, 가끔 사라지는 거리와 기다리는 시간 | 몹 |
 | `projectiles` | 화살(크리에이티브·사람이 쏘지 않은 것 따로)·삼지창이 사라지는 시간 | |
@@ -40,6 +40,19 @@ worlds:
 | `view` | 월드별 시야·시뮬레이션·보내는 거리(`-1` = `server.properties`). 자세한 규칙은 `docs/api/view-distance.md` | |
 | `growth` | 식물이 자라는 속도(%) | 자라는 블록 |
 | `block-changes` | 풀 번짐·구리 녹슮·얼음 녹음 같은 변화 속도(%) | 바뀌는 블록 |
+| `growth-height` | 선인장·사탕수수·대나무가 저절로 자라는 키 | |
+| `tick-rates` | 스포너·창 갱신·주민의 일감 찾기와 침대 확인 주기, 몹이 둘레를 살피는 간격 | 몹(`sensor-interval-percent`) |
+| `fishing` | 물고기가 나타나고 찌까지 오는 시간 | |
+| `liquids` | 물·용암이 흐르는 속도, 용암 옆의 물 | |
+| `explosions` | 폭발에 밀려나는 세기(%) | 맞는 쪽(플레이어는 `player`) |
+| `portals` | 네더 차원문을 찾고 만드는 거리. 도착하는 월드의 값을 쓴다 | |
+| `nether-roof` | 네더 천장 위에서 허공 피해를 주는 높이 | |
+| `frosted-ice`, `treasure-maps` | 살얼음이 녹는 시간, 보물·탐험 지도를 줄지와 같은 곳을 또 가리켜도 되는지 | |
+| `entity-save-limit` | 한 청크에 저장하는 수. 넘친 것은 사라지므로 종류를 하나씩 적을 때만 듣는다 | 엔티티 |
+| `world-generation` | 평평한 기반암(새로 만드는 청크만) | |
+
+Paper 설정과 이름이 다른 것: `tick-rates.grass-spread: N` 은 `block-changes.by-block.grass_block.speed-percent` 에 100/N 을 적는다. `disable-explosion-knockback` 은 `explosions.by-mob.player.knockback-percent: 0`,
+`entity-per-chunk-save-limit` 은 `entity-save-limit.by-mob.<종류>.max-per-chunk`, `max-growth-height.reeds` 는 `growth-height.sugar-cane` 이다. 차원문을 찾는 거리는 128 보다 늘릴 수 없다(다른 region 의 차원문을 못 볼 수 있다).
 
 ## 언어
 설명 주석과 콘솔 문구는 서버 언어를 따른다. `furnace.properties` 의 `language` 에 적은 언어가 먼저고, 없으면 시스템 언어, 번역이 없는 언어면 영어다.

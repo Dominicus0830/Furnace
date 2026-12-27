@@ -3,6 +3,7 @@
 package org.domi.furnace.server.block;
 
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.config.game.GameKeys;
 
 @VanillaPort("net.minecraft.world.level.material.FluidState")
 public final class Fluids {
@@ -62,8 +63,10 @@ public final class Fluids {
     private static final Prop LEVEL = Blocks.get().prop("level");
 
     /** 물 블록 틱 지연(Fluids.WATER.getTickDelay) = 5, 용암 = 30(울트라웜 차원 10). */
-    public static int tickDelay(int f, boolean ultraWarm) {
-        if (isWater(f)) return 5;
-        return ultraWarm ? 10 : 30;
+    public static int tickDelay(int f, BlockLevel level) { return tickDelay(level, isWater(f)); }
+
+    /** 위와 같되 furnace.yml liquids 로 바꿀 수 있다. */
+    public static int tickDelay(BlockLevel level, boolean water) {
+        return level.game().i(water ? GameKeys.WATER_TICKS : level.ultraWarm() ? GameKeys.LAVA_NETHER_TICKS : GameKeys.LAVA_TICKS);
     }
 }

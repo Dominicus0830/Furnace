@@ -14,6 +14,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.block.Shape;
+import org.domi.furnace.server.config.game.GameKeys;
 
 @VanillaPort("net.minecraft.world.level.block.LiquidBlock")
 public class LiquidBlock extends BlockBehavior {
@@ -60,24 +61,31 @@ public class LiquidBlock extends BlockBehavior {
         org.domi.furnace.server.block.FluidTicker.randomTick(level, pos, getFluidState(state), random);
     }
 
-    private int tickDelay(BlockLevel level) { return Fluids.tickDelay(water ? Fluids.WATER_SOURCE : Fluids.LAVA_SOURCE, level.ultraWarm()); }
+    /** 옆에 용암이 있는 물은 따로 정한 값(Paper water-over-lava-flow-speed). */
+    private int tickDelay(BlockLevel level, Pos pos) {
+        if (water) {
+            int n = level.game().i(GameKeys.WATER_BY_LAVA_TICKS);
+            if (n >= 0) for (int d : Dir.HORIZONTAL) if (Fluids.isLava(level.getFluidState(pos.relative(d)))) return n;
+        }
+        return Fluids.tickDelay(level, water);
+    }
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        if (shouldSpreadLiquid(level, pos, state)) level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level));
+        if (shouldSpreadLiquid(level, pos, state)) level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level, pos));
     }
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         if (Fluids.isSource(getFluidState(state)) || Fluids.isSource(B.fluid(neighborState))) {
-            level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level));
+            level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level, pos));
         }
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 
     @Override
     public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
-        if (shouldSpreadLiquid(level, pos, state)) level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level));
+        if (shouldSpreadLiquid(level, pos, state)) level.scheduleFluidTick(pos, Fluids.type(getFluidState(state)), tickDelay(level, pos));
     }
 
     /** shouldSpreadLiquid: 용암이 물을 만나면 흑요석(원천)·조약돌, 영혼 흙 위에서 푸른 얼음을 만나면 현무암. */

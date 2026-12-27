@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.block.types.PortalForcer;
 import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.config.EntityActivationSettings;
 import org.domi.furnace.server.config.EntityHandleSettings;
@@ -61,6 +62,9 @@ public final class GameKeys {
     public static final GameKey SPAWN_CHANCE = number(MOB_SPAWNING, "chance-percent", 100).range(0, 100).onlyBy(TypeScope.MOB).add();
     /** 그 몹만의 상한(청크 289 칸당), -1 이면 묶음 상한만. */
     public static final GameKey SPAWN_MOB_LIMIT = integer(MOB_SPAWNING, "mob-limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.MOB).add();
+
+    /** 몬스터가 스폰할 수 있는 가장 밝은 블록 빛, -1 = 차원이 정한 값(1.18 부터 오버월드 0). 15 면 1.18 앞처럼 블록 빛을 따로 보지 않는다. */
+    public static final GameKey MONSTER_BLOCK_LIGHT = integer(MOB_SPAWNING, "monster-max-block-light", -1).range(-1, 15).by(TypeScope.MOB).add();
 
     // ------------------------------------------------------------------ chunk-mob-limit: 한 청크에 모이는 몹
 
@@ -123,6 +127,106 @@ public final class GameKeys {
 
     /** 식물이 아닌 블록이 저절로 바뀌는 속도(%). */
     public static final GameKey CHANGE_SPEED = number(BLOCK_CHANGES, "speed-percent", 100).range(0, 10_000).by(TypeScope.CHANGING).add();
+
+    // ------------------------------------------------------------------ growth-height: 저절로 자라는 키(칸)
+
+    private static final GameGroup GROWTH_HEIGHT = group("growth-height");
+
+    public static final GameKey CACTUS_HEIGHT = integer(GROWTH_HEIGHT, "cactus", 3).range(1, 512).add();
+    public static final GameKey CANE_HEIGHT = integer(GROWTH_HEIGHT, "sugar-cane", 3).range(1, 512).add();
+    /** 대나무는 min 부터 네 번에 한 번꼴로 멈추고 max 에서 꼭 멈춘다. */
+    public static final GameKey BAMBOO_MAX_HEIGHT = integer(GROWTH_HEIGHT, "bamboo-max", 16).range(1, 512).add();
+    public static final GameKey BAMBOO_MIN_HEIGHT = integer(GROWTH_HEIGHT, "bamboo-min", 11).range(1, 512).add();
+
+    // ------------------------------------------------------------------ frosted-ice: 차가운 걸음이 만든 살얼음
+
+    private static final GameGroup FROSTED_ICE = group("frosted-ice");
+
+    public static final GameKey FROSTED_ICE_MELTS = bool(FROSTED_ICE, "melts", true).add();
+    /** 한 단계 녹기까지의 틱(이 사이에서 무작위). */
+    public static final GameKey FROSTED_ICE_MIN = ticks(FROSTED_ICE, "min-ticks", 20).atLeast(1).add();
+    public static final GameKey FROSTED_ICE_MAX = ticks(FROSTED_ICE, "max-ticks", 40).atLeast(1).add();
+
+    // ------------------------------------------------------------------ tick-rates: 일을 얼마나 자주 하는가
+
+    private static final GameGroup TICK_RATES = group("tick-rates");
+
+    /** 스포너를 이 틱마다 한 번 돌린다(스폰 빈도는 그대로), 0 = 멈춤. */
+    public static final GameKey SPAWNER_TICKS = ticks(TICK_RATES, "mob-spawner", 1).atLeast(0).add();
+    /** 열린 창과 인벤토리의 바뀐 칸을 보내는 주기. */
+    public static final GameKey CONTAINER_UPDATE = ticks(TICK_RATES, "container-update", 1).atLeast(1).add();
+    /** 주민이 둘레의 일감 블록(농부의 경작지 등)을 찾는 주기. */
+    public static final GameKey VILLAGER_WORK_BLOCKS = ticks(TICK_RATES, "villager-work-blocks", 40).atLeast(1).add();
+    /** 주민이 침대·작업대·종이 아직 있는지 보는 주기. */
+    public static final GameKey VILLAGER_POI_CHECK = ticks(TICK_RATES, "villager-poi-check", 1).atLeast(1).add();
+    /** 뇌로 움직이는 몹(주민·피글린·워든·개구리 등)이 둘레를 훑는 간격의 배율(%). */
+    public static final GameKey SENSOR_INTERVAL = number(TICK_RATES, "sensor-interval-percent", 100).range(1, 10_000).by(TypeScope.MOB).add();
+
+    // ------------------------------------------------------------------ fishing: 낚시
+
+    private static final GameGroup FISHING = group("fishing");
+
+    /** 물고기가 나타나기까지(이 사이에서 무작위, 비·미끼 마법이 줄인다). */
+    public static final GameKey FISHING_MIN_WAIT = ticks(FISHING, "min-wait-ticks", 100).atLeast(1).add();
+    public static final GameKey FISHING_MAX_WAIT = ticks(FISHING, "max-wait-ticks", 600).atLeast(1).add();
+    /** 나타난 물고기가 찌까지 오는 틱. */
+    public static final GameKey FISHING_MIN_APPROACH = ticks(FISHING, "min-approach-ticks", 20).atLeast(1).add();
+    public static final GameKey FISHING_MAX_APPROACH = ticks(FISHING, "max-approach-ticks", 80).atLeast(1).add();
+
+    // ------------------------------------------------------------------ entity-save-limit: 청크 파일에 저장하는 엔티티 수(EntitySaveLimit)
+
+    private static final GameGroup SAVE_LIMIT = group("entity-save-limit");
+
+    /** 한 청크에 저장하고 불러오는 그 종류의 수, -1 = 제한 없음. 넘친 것은 사라지므로 종류를 하나씩 적을 때만 듣는다. */
+    public static final GameKey ENTITY_SAVE_LIMIT = integer(SAVE_LIMIT, "max-per-chunk", -1).atLeast(-1).onlyBy(TypeScope.MOB).add();
+
+    // ------------------------------------------------------------------ portals: 네더 차원문(도착하는 월드의 값을 쓴다)
+
+    private static final GameGroup PORTALS = group("portals");
+
+    /** 이 칸 안의 차원문을 찾아 잇는다. 128 을 넘으면 다른 region 의 것을 못 보므로 더 늘리지 못한다(RegionBandRadiusTest). */
+    public static final GameKey PORTAL_SEARCH = integer(PORTALS, "search-radius", PortalForcer.MAX_SEARCH).range(1, PortalForcer.MAX_SEARCH).add();
+    /** 네더에서 찾을 때 반경을 좌표 비(8)로 나누는가. */
+    public static final GameKey PORTAL_SCALE = bool(PORTALS, "scale-search-in-nether", true).add();
+    /** 새 차원문 자리를 찾는 반경. */
+    public static final GameKey PORTAL_CREATE = integer(PORTALS, "create-radius", 16).range(0, 64).add();
+
+    // ------------------------------------------------------------------ treasure-maps: 보물·탐험 지도
+
+    private static final GameGroup TREASURE = group("treasure-maps");
+
+    public static final GameKey TREASURE_MAPS = bool(TREASURE, "make-maps", true).add();
+    /** 전리품 상자의 지도가 이미 지도로 나간 곳을 다시 가리켜도 되는가: loot-table = 전리품 표가 정한 대로. */
+    public static final GameKey TREASURE_LOOT_FOUND = choice(TREASURE, "found-places-in-loot", "loot-table", "loot-table", "allow", "skip").add();
+    public static final GameKey TREASURE_TRADE_FOUND = bool(TREASURE, "found-places-in-trades", false).add();
+
+    // ------------------------------------------------------------------ liquids: 물·용암이 흐르는 속도
+
+    private static final GameGroup LIQUIDS = group("liquids");
+
+    /** 한 칸 흐르는 데 걸리는 틱. */
+    public static final GameKey WATER_TICKS = ticks(LIQUIDS, "water-ticks", 5).atLeast(1).add();
+    public static final GameKey LAVA_TICKS = ticks(LIQUIDS, "lava-ticks", 30).atLeast(1).add();
+    public static final GameKey LAVA_NETHER_TICKS = ticks(LIQUIDS, "lava-in-nether-ticks", 10).atLeast(1).add();
+    /** 옆에 용암이 있는 물, -1 = water-ticks 와 같다. */
+    public static final GameKey WATER_BY_LAVA_TICKS = ticks(LIQUIDS, "water-next-to-lava-ticks", -1).atLeast(-1).add();
+
+    // ------------------------------------------------------------------ explosions·nether-roof·world-generation
+
+    private static final GameGroup EXPLOSIONS = group("explosions");
+
+    /** 폭발에 밀리는 세기(%), 맞는 쪽의 종류별. */
+    public static final GameKey EXPLOSION_KNOCKBACK = number(EXPLOSIONS, "knockback-percent", 100).range(0, 10_000).by(TypeScope.MOB).add();
+
+    private static final GameGroup NETHER_ROOF = group("nether-roof");
+
+    /** 천장 있는 월드에서 이 높이부터 허공 피해를 준다(몹이 아닌 것은 사라진다), -1 = 안 준다. */
+    public static final GameKey NETHER_ROOF_DAMAGE = integer(NETHER_ROOF, "damage-from-height", -1).atLeast(-1).add();
+
+    private static final GameGroup WORLD_GENERATION = group("world-generation");
+
+    /** 새로 만드는 청크의 기반암을 한 층으로. */
+    public static final GameKey FLAT_BEDROCK = bool(WORLD_GENERATION, "flat-bedrock", false).add();
 
     // ------------------------------------------------------------------ 엔티티 활성 범위·추적 거리·합치기·밀기: furnace.properties 의 같은 키를 월드별로
     // 푸는 코드는 GameValues.activation()·handles() 하나뿐이다. 이름은 옛 키의 점을 - 로 바꾼 것.

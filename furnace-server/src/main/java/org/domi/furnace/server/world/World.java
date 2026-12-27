@@ -1680,7 +1680,11 @@ public final class World {
     public org.domi.furnace.server.config.game.GameValues game() { return gameHolder.get(); }
 
     /** 월드를 붙일 때 이름에 맞는 칸을 단다. */
-    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) { gameHolder = h; }
+    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) {
+        gameHolder = h;
+        var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
+        if (gen != null) gen.surfaceSystem().flatBedrock(() -> h.get().bool(org.domi.furnace.server.config.game.GameKeys.FLAT_BEDROCK));
+    }
 
     /** 아무 스레드: volatile 칸 읽기(이식 다리 check=any 줄의 받는 쪽 찾기). */
     @org.domi.furnace.server.port.PortAnyThread

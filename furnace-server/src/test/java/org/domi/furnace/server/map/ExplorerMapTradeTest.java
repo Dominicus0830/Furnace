@@ -49,6 +49,12 @@ class ExplorerMapTradeTest {
         public boolean waterOnMapOutlines(int bx, int bz) { return bx < 1000; }
 
         public String dimension() { return MapData.OVERWORLD; }
+
+        boolean trades = true, skipFound = true;
+
+        @Override public boolean tradesMaps() { return trades; }
+
+        @Override public boolean tradeSkipsFound() { return skipFound; }
     }
 
     @Test
@@ -107,5 +113,20 @@ class ExplorerMapTradeTest {
         assertNull(VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1)));
         // 탐험 지도 지원이 없으면(월드 생성기 없음) 거래가 없다
         assertNull(VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(new TradeContext("plains", null), new LegacyRandomSource(1)));
+    }
+
+    /** furnace.yml treasure-maps: 팔지 않기, 이미 나간 곳을 또 가리키기. */
+    @Test
+    void tradesFollowTheMapSettings() {
+        var listing = VillagerTrades.TRADES.get("cartographer")[1][1];
+        FakeBackend backend = new FakeBackend();
+        var ctx = new TradeContext("plains", null, 10, 70, -20, backend);
+        assertNotNull(listing.getOffer(ctx, new LegacyRandomSource(1)));
+        assertTrue(backend.skip, "바닐라는 이미 나간 곳을 건너뛴다");
+        backend.skipFound = false;
+        assertNotNull(listing.getOffer(ctx, new LegacyRandomSource(1)));
+        assertFalse(backend.skip);
+        backend.trades = false;
+        assertNull(listing.getOffer(ctx, new LegacyRandomSource(1)));
     }
 }
