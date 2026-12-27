@@ -100,7 +100,8 @@ public final class PlayerMelee {
             knockback++;
         }
         boolean crit = strong && p.vitals().fallDistance() > 0.0F && !p.onGround() && !p.onClimbable && !p.wasTouchingWater
-                && !p.vitals().hasEffect(MobEffect.BLINDNESS) && p.vehicle() == null && isLiving(target) && !p.sprinting();
+                && !p.vitals().hasEffect(MobEffect.BLINDNESS) && p.vehicle() == null && isLiving(target) && !p.sprinting()
+                && (level == null || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.NO_CRITS));
         float critical = level != null && isLiving(target) ? level.gameEvents().criticalHit(p, target, crit) : crit ? 1.5F : Float.NaN;
         crit = !Float.isNaN(critical);   // 플러그인 PlayerCriticalHitEvent 가 켜고 끌 수 있다
         if (crit) f *= critical;
@@ -126,7 +127,7 @@ public final class PlayerMelee {
             if (isLiving(target)) target.knockback(knockback * 0.5F, sin, -cos, p, "ENTITY_ATTACK");
             else target.pushBy(-sin * knockback * 0.5F, 0.1, cos * knockback * 0.5F, p);   // push
             p.scaleVelocityAfterAttack();   // 바닐라: 때린 쪽 속도 × (0.6, 1, 0.6)
-            p.sprinting(false);
+            if (level == null || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.KEEP_SPRINT_ON_ATTACK)) p.sprinting(false);
         }
         if (sweep) {
             float swept = 1.0F + Enchants.sweepingDamageRatio(p) * total;
@@ -174,7 +175,7 @@ public final class PlayerMelee {
             level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("damage_indicator"),
                     target.x(), target.y() + target.bbHeight() * 0.5, target.z(), (int) (dealt * 0.5), 0.1, 0.0, 0.1, 0.2);
         }
-        p.vitals().causeFoodExhaustion(0.1F, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.ATTACK);
+        p.vitals().combatExhaustion();
         return new Result(true, cost);
     }
 

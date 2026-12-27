@@ -211,11 +211,18 @@ public final class ItemEntity extends Entity {
         if (!isMergable()) return;
         double r = level.game().handles().itemMerge();
         for (ItemEntity other : level.getEntitiesOfClass(ItemEntity.class, sortedInflate(boundingBox(), r, r - 0.5, r), e -> e != this && e.isMergable())) {
-            if (other.isMergable()) {
+            if (other.isMergable() && !wallBetween(other)) {
                 tryToMerge(other);
                 if (isRemoved()) break;
             }
         }
+    }
+
+    /** Paper fixes.fix-items-merging-through-walls: 둘 사이가 블록에 막혔으면 합치지 않는다. */
+    private boolean wallBetween(ItemEntity other) {
+        return level.game().bool(org.domi.furnace.server.config.game.GameKeys.ITEM_WALL_MERGE_FIX)
+                && !org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this),
+                        x(), y(), z(), other.x(), other.y(), other.z(), org.domi.furnace.server.block.Clip.FluidMode.NONE).miss();
     }
 
     /** 바닐라 ItemEntity.changeDimension: 건너간 아이템이 닿자마자 둘레 아이템과 합친다. */

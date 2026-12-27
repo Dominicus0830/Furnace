@@ -250,11 +250,13 @@ public final class EndDragonFight {
         spawnExitPortal(true);
         spawnNewGateway();
         // Paper: 이미 잡은 적이 있으면 취소된 채 DragonEggFormEvent 를 부른다(처리기가 풀면 놓는다) — 처리기가 없으면 바닐라처럼 아무것도 안 한다
-        if (!previouslyKilled || level.gameEvents().wantsDragonEggForm()) {
-            if (podiumChunksLoaded()) placeEgg(previouslyKilled);
+        boolean always = level.game().bool(org.domi.furnace.server.config.game.GameKeys.ALWAYS_DRAGON_EGG);
+        if (always || !previouslyKilled || level.gameEvents().wantsDragonEggForm()) {
+            boolean cancelled = previouslyKilled && !always;
+            if (podiumChunksLoaded()) placeEgg(cancelled);
             else {
                 pendingEgg = true;
-                pendingEggPre = previouslyKilled;
+                pendingEggPre = cancelled;
             }
         }
         previouslyKilled = true;

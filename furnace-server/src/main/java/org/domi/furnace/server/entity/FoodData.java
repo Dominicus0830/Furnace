@@ -22,6 +22,8 @@ public final class FoodData {
         default int foodLevelChange(int newLevel) { return newLevel; }
         /** Paper: 자연 회복의 소모도 Player.causeFoodExhaustion(REGEN)을 거친다(무적 능력이면 쌓지 않는다). */
         void exhaustRegen(float amount);
+        /** 느린 자연 회복 한 번의 소모(Spigot regen-exhaustion). */
+        default float regenExhaustion() { return 6.0f; }
     }
 
     private int foodLevel = 20;
@@ -67,7 +69,7 @@ public final class FoodData {
         } else if (regen && foodLevel >= 18 && p.isHurt()) {
             if (++tickTimer >= unsaturatedRegenRate) {
                 p.heal(1.0f, false);
-                p.exhaustRegen(6.0f);
+                p.exhaustRegen(p.regenExhaustion());
                 tickTimer = 0;
             }
         } else if (foodLevel <= 0) {

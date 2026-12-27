@@ -3,6 +3,8 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.config.EntityHandleSettings;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 
 public final class EntityTrackingRange {
 
@@ -28,5 +30,22 @@ public final class EntityTrackingRange {
         if (e instanceof ItemFrame || e instanceof Painting || e instanceof ItemEntity || e instanceof ExperienceOrb) return s.trackMisc();
         if (e instanceof Display) return s.trackDisplay();
         return s.trackOther();
+    }
+
+    /** Paper entities.tracking-range-y: 그 종류의 높이 추적 거리(블록), -1 = 따지지 않음. 종류 나눔은 {@link #of} 와 같다. */
+    public static int verticalOf(Entity e, GameValues g) {
+        if (!g.bool(GameKeys.TRACKING_Y)) return -1;
+        switch (e.activationType) {
+            case EntityActivation.RAIDER, EntityActivation.MONSTER, EntityActivation.FLYING_MONSTER -> {
+                return g.i(GameKeys.TRACKING_Y_MONSTERS);
+            }
+            case EntityActivation.WATER, EntityActivation.VILLAGER, EntityActivation.ANIMAL -> {
+                return g.i(GameKeys.TRACKING_Y_ANIMALS);
+            }
+            default -> { }
+        }
+        if (e instanceof ItemFrame || e instanceof Painting || e instanceof ItemEntity || e instanceof ExperienceOrb) return g.i(GameKeys.TRACKING_Y_MISC);
+        if (e instanceof Display) return g.i(GameKeys.TRACKING_Y_DISPLAY);
+        return g.i(GameKeys.TRACKING_Y_OTHER);
     }
 }

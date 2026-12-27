@@ -47,7 +47,17 @@ final class PaperConfigBinding implements Runnable {
         add("moved-too-quickly-multiplier", () -> SpigotConfig.movedTooQuicklyMultiplier,
                 v -> SpigotConfig.movedTooQuicklyMultiplier = Double.parseDouble(v));
         add("moved-wrongly-threshold", () -> SpigotConfig.movedWronglyThreshold, v -> SpigotConfig.movedWronglyThreshold = Double.parseDouble(v));
+        flag("commands.log", () -> SpigotConfig.logCommands, v -> SpigotConfig.logCommands = v);
+        flag("commands.silent-commandblock-console", () -> SpigotConfig.silentCommandBlocks, v -> SpigotConfig.silentCommandBlocks = v);
+        flag("players.disable-saving", () -> SpigotConfig.disablePlayerDataSaving, v -> SpigotConfig.disablePlayerDataSaving = v);
+        flag("stats.disable-saving", () -> SpigotConfig.disableStatSaving, v -> SpigotConfig.disableStatSaving = v);
+        flag("advancements.disable-saving", () -> SpigotConfig.disableAdvancementSaving, v -> SpigotConfig.disableAdvancementSaving = v);
+        flag("log-villager-deaths", () -> SpigotConfig.logVillagerDeaths, v -> SpigotConfig.logVillagerDeaths = v);
+        flag("log-named-deaths", () -> SpigotConfig.logNamedDeaths, v -> SpigotConfig.logNamedDeaths = v);
+        add("sample-count", () -> SpigotConfig.playerSample, v -> SpigotConfig.playerSample = Integer.parseInt(v));
+        add("commands.spam-exclusions", () -> String.join(",", SpigotConfig.spamExclusions), v -> SpigotConfig.spamExclusions = list(v));
         GlobalConfiguration g = GlobalConfiguration.get();
+        add("misc.max-joins-per-tick", () -> g.misc.maxJoinsPerTick, v -> g.misc.maxJoinsPerTick = Integer.parseInt(v));
         add("unsupported-settings.allow-piston-duplication", () -> g.unsupportedSettings.allowPistonDuplication,
                 v -> g.unsupportedSettings.allowPistonDuplication = Boolean.parseBoolean(v));
         add("item-validation.resolve-selectors-in-books", () -> g.itemValidation.resolveSelectorsInBooks,
@@ -62,6 +72,15 @@ final class PaperConfigBinding implements Runnable {
                 v -> g.blockUpdates.disableMushroomBlockUpdates = Boolean.parseBoolean(v));
         seen = fields.stream().map(f -> f.get.get()).toArray();
         server = bridge.paperSettings();
+    }
+
+    /** 쉼표 목록 글 → 플러그인이 보는 목록. */
+    private static List<String> list(String text) {
+        return new ArrayList<>(java.util.Arrays.stream(text.split(",")).map(String::strip).filter(s -> !s.isEmpty()).toList());
+    }
+
+    private void flag(String key, Supplier<Object> get, Consumer<Boolean> set) {
+        add(key, get, v -> set.accept(Boolean.parseBoolean(v)));
     }
 
     private void add(String key, Supplier<Object> get, Consumer<String> set) { fields.add(new Field(key, get, set)); }

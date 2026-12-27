@@ -30,7 +30,6 @@ public final class ServerLoginContext {
     private static final Logger log = LoggerFactory.getLogger(ServerLoginContext.class);
     /** 상태 응답 sample 에서 목록 공개를 거부한 플레이어 대신 쓰는 익명 프로필(바닐라 MinecraftServer.ANONYMOUS_PLAYER_PROFILE). */
     static final GameProfile ANONYMOUS = new GameProfile(new UUID(0L, 0L), "Anonymous Player");
-    private static final int MAX_SAMPLE = 12;
 
     /** 정품 확인·프록시 막기·로그인 열쇠 — 서버를 켠 뒤에도 플러그인이 바꾼다(바닐라 MinecraftServer 의 세터). 바꾼 뒤 시작하는 로그인부터 쓰인다. */
     volatile boolean onlineMode;
@@ -203,7 +202,7 @@ public final class ServerLoginContext {
 
     /**
      * 바닐라 ServerStatus JSON — description, players{max, online, sample?}, version, favicon?, enforcesSecureChat.
-     * sample: 접속자 중 임의 시작점부터 최대 12명, 목록 공개를 끈 사람은 익명, 섞어서. hide-online-players 면 생략.
+     * sample: 접속자 중 임의 시작점부터 최대 sample-count 명(기본 12), 목록 공개를 끈 사람은 익명, 섞어서. hide-online-players 면 생략.
      */
     String statusJson(List<GameProfile> online, List<Boolean> allowsListing) {
         return statusJson(online, allowsListing, org.domi.furnace.server.plugin.GameEvents.NONE, (java.net.InetAddress) null);
@@ -220,7 +219,7 @@ public final class ServerLoginContext {
         // 바닐라·Paper 처럼 sample 을 먼저 만들고(난수 순서 그대로) 이벤트가 고칠 수 있게 한다
         List<GameProfile> sample = new ArrayList<>();
         if (!online.isEmpty()) {
-            int n = Math.min(online.size(), MAX_SAMPLE);
+            int n = Math.min(online.size(), org.domi.furnace.server.config.PaperSettings.current().sampleCount());
             int start = online.size() - n == 0 ? 0 : random.nextInt(online.size() - n + 1);
             for (int i = 0; i < n; i++) sample.add(allowsListing.get(start + i) ? online.get(start + i) : ANONYMOUS);
             Collections.shuffle(sample, random);

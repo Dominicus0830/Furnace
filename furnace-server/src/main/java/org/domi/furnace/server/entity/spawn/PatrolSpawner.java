@@ -42,13 +42,17 @@ public final class PatrolSpawner {
     public void tick(CustomSpawnerHost host, boolean spawnEnemies, java.util.function.IntConsumer done) {
         if (!spawnEnemies) return;
         if (!host.gameRule("doPatrolSpawning")) return;
+        var values = host.game();
+        if (values.bool(org.domi.furnace.server.config.game.GameKeys.NO_PATROLS)) return;
         RandomSource random = host.random();
         nextTick--;
         if (nextTick > 0) return;
-        nextTick += 12000 + random.nextInt(1200);
+        nextTick += values.i(org.domi.furnace.server.config.game.GameKeys.PATROL_DELAY) + random.nextInt(1200);
         long day = host.dayTime() / 24000L;
-        if (day < 5L || !host.isDay()) return;
-        if (random.nextInt(5) != 0) return;
+        if (day < values.i(org.domi.furnace.server.config.game.GameKeys.PATROL_START_DAY) || !host.isDay()) return;
+        double chance = values.d(org.domi.furnace.server.config.game.GameKeys.PATROL_CHANCE);
+        // 바닐라 값(0.2)이면 바닐라와 같은 난수(nextInt(5))
+        if (chance == 0.2 ? random.nextInt(5) != 0 : random.nextDouble() >= chance) return;
         List<Player> players = host.players();
         int n = players.size();
         if (n < 1) return;

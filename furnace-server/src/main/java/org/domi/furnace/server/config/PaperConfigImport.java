@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.domi.furnace.api.config.ConfigSection;
+import org.domi.furnace.server.config.game.GameSettings;
 import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,10 +76,14 @@ public final class PaperConfigImport {
     /** value 는 원본 값(비밀은 가림), target 은 Furnace 쪽 키=값(또는 안내), note 는 이유. */
     public record Entry(Kind kind, String file, String key, String value, String target, String note) {}
 
-    public record Result(List<String> filesRead, Map<String, String> filesFailed, List<Entry> entries, Map<String, String> toWrite) {
+    public record Result(List<String> filesRead, Map<String, String> filesFailed, List<Entry> entries, Map<String, String> toWrite,
+                         List<GameImport> game) {
 
         public long count(Kind k) { return entries.stream().filter(e -> e.kind == k).count(); }
     }
+
+    /** furnace.yml 로 옮길 값 하나와 그 보고 줄의 자리. */
+    record GameImport(int entry, GameSettings.Edit edit) {}
 
     private PaperConfigImport() {}
 
@@ -116,8 +121,23 @@ public final class PaperConfigImport {
         }
         // furnace.properties 먼저, 보고서는 나중 — 쓰기에 실패하면 보고서가 없어 다음 기동 때 다시 시도한다.
         if (!r.toWrite().isEmpty()) appendProperties(furnaceProps, r, found.keySet());
+        if (!r.game().isEmpty()) writeGame(serverDir.resolve("furnace.yml"), r);
         Files.writeString(report, render(r, extra), StandardCharsets.UTF_8);
         return r;
+    }
+
+    /** 게임 값을 furnace.yml 에 쓰고, 못 적은 줄은 보고서에 그렇게 남긴다. */
+    private static void writeGame(Path file, Result r) throws IOException {
+        List<GameSettings.Edit> edits = new ArrayList<>();
+        for (GameImport g : r.game()) edits.add(g.edit());
+        GameSettings.Imported done = GameSettings.importInto(file, edits);
+        for (GameImport g : r.game()) {
+            Entry e = r.entries().get(g.entry());
+            String refused = done.refused().get(g.edit());
+            if (refused != null) r.entries().set(g.entry(), new Entry(Kind.IGNORED, e.file(), e.key(), e.value(), e.target(), refused));
+            else if (done.kept().contains(g.edit()))
+                r.entries().set(g.entry(), new Entry(Kind.KEPT, e.file(), e.key(), e.value(), e.target(), Lang.t("paperimport.game-kept")));
+        }
     }
 
     /** server.properties 의 level-name(없거나 못 읽으면 바닐라 기본 world). */
@@ -176,7 +196,7 @@ public final class PaperConfigImport {
         return a.result();
     }
 
-    private static final class Analyzer {
+    static final class Analyzer {
         final Properties existing;
         String levelName = "world";
         final Map<String, ConfigSection> docs = new LinkedHashMap<>();
@@ -185,6 +205,7 @@ public final class PaperConfigImport {
         final List<Entry> entries = new ArrayList<>();
         final Map<String, String> toWrite = new LinkedHashMap<>();
         final Map<String, Set<String>> covered = new LinkedHashMap<>();
+        final List<GameImport> game = new ArrayList<>();
 
         Analyzer(Properties existing) { this.existing = existing; }
 
@@ -200,7 +221,7 @@ public final class PaperConfigImport {
             }
         }
 
-        Result result() { return new Result(filesRead, filesFailed, entries, toWrite); }
+        Result result() { return new Result(filesRead, filesFailed, entries, toWrite, game); }
 
         // ---- 값 읽기 도우미
 
@@ -312,6 +333,7 @@ public final class PaperConfigImport {
             ioThreads();
             itemValidation();
             permissions();
+            PaperGameImport.rules(this);
             activationRange();
             entityHandles();
             worldGenerators();
@@ -712,12 +734,30 @@ public final class PaperConfigImport {
             number(PAPER_WORLD, PaperSettings.INSOMNIA_TICKS, PaperSettings.INSOMNIA_TICKS, d.insomniaStartTicks(), 0, Integer.MAX_VALUE);
             number(SPIGOT, "settings.moved-too-quickly-multiplier", PaperSettings.MOVED_TOO_QUICKLY, d.movedTooQuicklyMultiplier(), 0, 1.0e9);
             number(SPIGOT, "settings.moved-wrongly-threshold", PaperSettings.MOVED_WRONGLY, d.movedWronglyThreshold(), 0, 1.0e9);
+            flag(SPIGOT, "players.disable-saving", PaperSettings.PLAYER_SAVING, d.disablePlayerSaving());
+            flag(SPIGOT, "stats.disable-saving", PaperSettings.STAT_SAVING, d.disableStatSaving());
+            flag(SPIGOT, "advancements.disable-saving", PaperSettings.ADVANCEMENT_SAVING, d.disableAdvancementSaving());
+            number(PAPER_GLOBAL, "misc.max-joins-per-tick", PaperSettings.MAX_JOINS, d.maxJoinsPerTick(), 0, 1.0e9);
+            number(SPIGOT, "settings.sample-count", PaperSettings.SAMPLE_COUNT, d.sampleCount(), 0, 1.0e9);
+            flag(SPIGOT, "commands.log", PaperSettings.LOG_COMMANDS, d.logCommands());
+            commaList(SPIGOT, "commands.spam-exclusions", PaperSettings.SPAM_EXCLUSIONS, d.spamExclusions());
+            flag(SPIGOT, "commands.silent-commandblock-console", PaperSettings.SILENT_COMMAND_BLOCKS, d.silentCommandBlockConsole());
+            flag(SPIGOT, "settings.log-villager-deaths", PaperSettings.LOG_VILLAGER_DEATHS, d.logVillagerDeaths());
+            flag(SPIGOT, "settings.log-named-deaths", PaperSettings.LOG_NAMED_DEATHS, d.logNamedDeaths());
         }
 
         private void text(String file, String key, String furnaceKey, String def) {
             Object raw = val(file, key);
             if (raw == null) return;
             String v = String.valueOf(raw).replace("\n", "\\n");   // 줄바꿈은 글자 \n 으로 적는다(PaperSettings.message 가 되돌린다)
+            if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
+        private void commaList(String file, String key, String furnaceKey, String def) {
+            Object raw = val(file, key);
+            if (!(raw instanceof java.util.List<?> list)) return;
+            String v = list.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
             if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
             else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
         }

@@ -2,6 +2,7 @@
 // 청크를 어디서 얻는지(소유 region 의 로드된 청크)와 변경 방송·저장 표시는 하위 클래스가 정한다.
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.world.StateIds;
 import org.domi.furnace.server.i18n.Lang;
@@ -1147,7 +1148,9 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col == null) return;
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         boolean raining = isRaining();
-        if (raining && isThundering() && random.nextInt(100000) == 0) {
+        var values = game();
+        int thunder = values.bool(GameKeys.DISABLE_THUNDER) ? 0 : values.i(GameKeys.THUNDER_CHANCE);
+        if (raining && isThundering() && thunder > 0 && random.nextInt(thunder) == 0) {
             Pos strike = findLightningTargetAround(blockRandomPos(x0, 0, z0));
             if (isRainingAt(strike)) {
                 var diff = getCurrentDifficultyAt(strike);
@@ -1166,7 +1169,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
-        if (random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
+        if (!values.bool(GameKeys.DISABLE_ICE_AND_SNOW) && random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
         if (col.hasCustomBlocks()) {   // 사용자 블록 무작위 틱: 레벨 난수를 쓰지 않는 따로 된 길(바닐라 난수 차례는 그대로)
@@ -2447,6 +2450,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void angerNearbyPiglins(BlockActor player, boolean requireLineOfSight) {
+        if (requireLineOfSight && !game().bool(GameKeys.PIGLINS_GUARD_CHESTS)) return;   // 용기를 열 때(블록을 캘 때는 태그대로)
         if (player != null && player.handle() instanceof org.domi.furnace.server.entity.Player p) {
             org.domi.furnace.server.entity.PiglinAi.angerNearbyPiglins(this, p, requireLineOfSight);
         }
@@ -3609,6 +3613,7 @@ public abstract class ChunkLevel implements BlockLevel {
         int range = effectiveTrackingRange(e);
         if (range == 0) return;
         e.tracker = new EntityTracker(e, range);
+        e.tracker.setVerticalRange(org.domi.furnace.server.entity.EntityTrackingRange.verticalOf(e, game()));
         entities.trackingChanged(e);
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.updatePlayers(trackingPlayers(), viewers);
@@ -3635,6 +3640,7 @@ public abstract class ChunkLevel implements BlockLevel {
         for (Entity e : entities.tickSnapshot()) {
             if (e.isRemoved() || e.pluginUntracked) continue;
             int range = effectiveTrackingRange(e);
+            if (e.tracker != null) e.tracker.setVerticalRange(org.domi.furnace.server.entity.EntityTrackingRange.verticalOf(e, g));
             if (range != (e.tracker == null ? 0 : e.tracker.range())) setTrackingRange(e, e.pluginTrackingRange);
         }
     }
@@ -3942,7 +3948,8 @@ public abstract class ChunkLevel implements BlockLevel {
     public void playerMoved(Player p) {
         if (VERIFY_TRACK_CANDIDATES && !seenIndexCovers(p)) throw new AssertionError("tracking reverse index is missing an entity: " + p);
         int n = entities.size();
-        if (n < CANDIDATE_MIN_ENTITIES || !playerMovedCandidates(p)) playerMovedFullScan(p);
+        // 높이 추적 거리가 켜지면 위아래 이동만으로 보임이 바뀌어 후보 계산(가로 거리)이 놓친다 — 다 돈다
+        if (n < CANDIDATE_MIN_ENTITIES || game().bool(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y) || !playerMovedCandidates(p)) playerMovedFullScan(p);
     }
 
     /**
@@ -4761,6 +4768,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public boolean isCatSittingAbove(Pos pos) {
+        if (game().bool(GameKeys.NO_CHEST_CATS)) return false;
         var l = entities.getEntitiesOfClass(org.domi.furnace.server.entity.Cat.class,
                 new AABB(pos.x(), pos.y() + 1, pos.z(), pos.x() + 1, pos.y() + 2, pos.z() + 1), c -> c.isInSittingPose());
         return !l.isEmpty();

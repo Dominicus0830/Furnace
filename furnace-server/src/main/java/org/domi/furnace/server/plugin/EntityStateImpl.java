@@ -612,7 +612,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override public void setFrictionState(int state) { if (writable()) le.frictionState = state; }
 
         @Override
-        public int shieldBlockingDelay() { check(); return le.shieldBlockingDelay; }
+        public int shieldBlockingDelay() { check(); return le.shieldDelay(); }
 
         @Override
         public void setShieldBlockingDelay(int ticks) { if (writable()) le.shieldBlockingDelay = ticks; }

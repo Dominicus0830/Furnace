@@ -105,6 +105,7 @@ public final class DimensionSpawners {
         @Override public RandomSource random() { return random; }
         @Override public RandomSource levelRandom() { return random; }
         @Override public boolean gameRule(String name) { return s.gameRule(name); }
+        @Override public org.domi.furnace.server.config.game.GameValues game() { return s.game(); }
         @Override public List<Player> players() { return players; }
         @Override public Player candidate(VillageSiege v) { return v.reportedCandidate(players, s.gameTime()); }
         @Override public RandomSource workRandom(RandomSource spawner) { return RandomSource.create(spawner.nextLong()); }

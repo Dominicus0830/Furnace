@@ -219,6 +219,7 @@ public abstract class Projectile extends Entity {
         float f1 = -org.domi.furnace.server.entity.ai.control.Mth.sin((xRot + zOffset) * rad);
         float f2 = org.domi.furnace.server.entity.ai.control.Mth.cos(yRot * rad) * org.domi.furnace.server.entity.ai.control.Mth.cos(xRot * rad);
         shoot(f, f1, f2, power, inaccuracy);
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.ABSOLUTE_PROJECTILE_VELOCITY)) return;   // Paper misc.disable-relative-projectile-velocity
         setDeltaMovement(vx() + shooterMovement[0], vy() + (shooterOnGround ? 0.0 : shooterMovement[1]), vz() + shooterMovement[2]);
     }
 

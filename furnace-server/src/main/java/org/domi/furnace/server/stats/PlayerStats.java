@@ -219,6 +219,7 @@ public final class PlayerStats {
     }
 
     public synchronized void save() {
+        if (org.domi.furnace.server.config.PaperSettings.current().disableStatSaving()) return;
         Map<String, JsonObject> byType = new LinkedHashMap<>();
         for (var e : values.entrySet()) {
             byType.computeIfAbsent(e.getKey().type(), k -> new JsonObject()).addProperty(e.getKey().value(), e.getValue());

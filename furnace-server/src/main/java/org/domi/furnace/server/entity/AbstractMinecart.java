@@ -509,6 +509,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     @Override
     public void push(Entity en) {
         if (en.noPhysics || noPhysics) return;
+        if (!level.game().bool(org.domi.furnace.server.config.game.GameKeys.VEHICLE_COLLISIONS)
+                && level.game().bool(org.domi.furnace.server.config.game.GameKeys.ONLY_PLAYERS_COLLIDE)) return;   // Paper 처럼 둘 다일 때만
         if (hasPassenger(en) || !collides(en)) return;
         double dx = en.x() - x(), dz = en.z() - z();
         double dd = dx * dx + dz * dz;

@@ -39,6 +39,22 @@ public enum FrequencyReductionMethod {
             random.setLargeFeatureSeed(levelSeed, chunkX, chunkZ);
             return random.nextDouble() < probability;
         }
+    },
+    /** Spigot seed-buriedtreasure: LEGACY_TYPE_2 의 고정 솔트 대신 배치의 솔트. */
+    SALTED_LEGACY_TYPE_2 {
+        @Override
+        public boolean shouldGenerate(long levelSeed, int salt, int chunkX, int chunkZ, float probability) {
+            return DEFAULT.shouldGenerate(levelSeed, salt, chunkX, chunkZ, probability);
+        }
+    },
+    /** Spigot seed-mineshaft: LEGACY_TYPE_3 의 씨에 배치의 솔트를 섞는다. */
+    SALTED_LEGACY_TYPE_3 {
+        @Override
+        public boolean shouldGenerate(long levelSeed, int salt, int chunkX, int chunkZ, float probability) {
+            WorldgenRandom random = new WorldgenRandom();
+            random.setLargeFeatureWithSalt(levelSeed, chunkX, chunkZ, salt);
+            return random.nextDouble() < probability;
+        }
     };
 
     public abstract boolean shouldGenerate(long levelSeed, int salt, int chunkX, int chunkZ, float probability);

@@ -20,7 +20,6 @@ import org.domi.furnace.server.entity.WanderingTrader;
 public final class WanderingTraderSpawner {
     public static final int DEFAULT_TICK_DELAY = 1200;
     public static final int DEFAULT_SPAWN_DELAY = 24000;
-    private static final int MIN_SPAWN_CHANCE = 25, MAX_SPAWN_CHANCE = 75, SPAWN_CHANCE_STEP = 25;
     private static final int NUMBER_OF_SPAWN_ATTEMPTS = 10;
     private static final int TRADER_TYPE_RANGE = 48;
     private static final String TRADER = "minecraft:wandering_trader", LLAMA = "minecraft:trader_llama";
@@ -28,7 +27,7 @@ public final class WanderingTraderSpawner {
     private final RandomSource random;
     private int tickDelay = DEFAULT_TICK_DELAY;
     private int spawnDelay = DEFAULT_SPAWN_DELAY;
-    private int spawnChance = MIN_SPAWN_CHANCE;
+    private int spawnChance = 25;
 
     public WanderingTraderSpawner() { this(0L); }
 
@@ -63,6 +62,9 @@ public final class WanderingTraderSpawner {
     public interface Host {
         boolean gameRule(String name);
 
+        /** 그 차원 월드의 furnace.yml 값. */
+        default org.domi.furnace.server.config.game.GameValues game() { return org.domi.furnace.server.config.game.GameValues.DEFAULT; }
+
         long gameTime();
 
         /** ServerLevel.getRandomPlayer 의 레벨 난수. */
@@ -79,6 +81,7 @@ public final class WanderingTraderSpawner {
         static Host of(ChunkLevel level, java.util.List<Player> players) {
             return new Host() {
                 @Override public boolean gameRule(String name) { return level.gameRule(name); }
+                @Override public org.domi.furnace.server.config.game.GameValues game() { return level.game(); }
                 @Override public long gameTime() { return level.gameTime(); }
                 @Override public RandomSource levelRandom() { return level.random(); }
                 @Override public java.util.List<Player> players() { return players; }
@@ -114,16 +117,18 @@ public final class WanderingTraderSpawner {
 
     private int tickTimer(Host host, org.domi.furnace.server.world.WanderingTraderState st) {
         if (--tickDelay > 0) return 0;
-        tickDelay = DEFAULT_TICK_DELAY;
-        spawnDelay -= DEFAULT_TICK_DELAY;
+        var values = host.game();
+        tickDelay = values.i(org.domi.furnace.server.config.game.GameKeys.TRADER_MINUTE);
+        spawnDelay -= tickDelay;
         if (spawnDelay > 0) return 0;
-        spawnDelay = DEFAULT_SPAWN_DELAY;
+        spawnDelay = values.i(org.domi.furnace.server.config.game.GameKeys.TRADER_DAY);
         if (!host.gameRule("doMobSpawning")) return 0;
         int chance = spawnChance;
-        spawnChance = Math.max(MIN_SPAWN_CHANCE, Math.min(MAX_SPAWN_CHANCE, spawnChance + SPAWN_CHANCE_STEP));
+        spawnChance = Math.max(values.i(org.domi.furnace.server.config.game.GameKeys.TRADER_CHANCE_MIN),
+                Math.min(values.i(org.domi.furnace.server.config.game.GameKeys.TRADER_CHANCE_MAX), spawnChance + values.i(org.domi.furnace.server.config.game.GameKeys.TRADER_CHANCE_STEP)));
         if (random.nextInt(100) > chance) return 0;
         if (spawn(host, st)) {
-            spawnChance = MIN_SPAWN_CHANCE;
+            spawnChance = values.i(org.domi.furnace.server.config.game.GameKeys.TRADER_CHANCE_MIN);
             return 1;
         }
         return 0;
@@ -136,11 +141,12 @@ public final class WanderingTraderSpawner {
         if (random.nextInt(10) != 0) return false;
         RandomSource rnd = host.workRandom(random);
         boolean[] returned = {false}, inline = {false};
+        int min = host.game().i(org.domi.furnace.server.config.game.GameKeys.TRADER_CHANCE_MIN);
         host.onPlayer(player, level -> {
             boolean ok = level != null && spawnNear(level, player, rnd, st);
             if (!returned[0]) inline[0] = ok;
             else if (ok && st != null) {
-                synchronized (st.lock()) { st.setSpawnChance(MIN_SPAWN_CHANCE); }
+                synchronized (st.lock()) { st.setSpawnChance(min); }
             }
         });
         returned[0] = true;

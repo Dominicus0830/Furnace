@@ -265,6 +265,8 @@ public final class ServerCore {
 
         public org.domi.furnace.server.world.gen.noise.NoiseRandom randomSequence(org.domi.furnace.server.data.ResourceId id) { return randomSequences.get(id); }
 
+        public boolean splitOverstackedLoot() { return world.game().bool(org.domi.furnace.server.config.game.GameKeys.SPLIT_OVERSTACKED_LOOT); }
+
         public long dayTime() { return world.clock().dayTime(); }
 
         public org.domi.furnace.server.loot.LootStack smeltingResult(org.domi.furnace.server.loot.LootStack item) {
@@ -1951,6 +1953,7 @@ public final class ServerCore {
         public org.domi.furnace.server.world.Difficulty difficulty(String dimension) { return ServerCore.this.difficulty(dimension); }
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public boolean gameRule(String dimension, String name) { return rulesOf(dimension).getBoolean(name); }
+        public org.domi.furnace.server.config.game.GameValues game(String dimension) { return (dimension == null ? world : world(dimension)).game(); }
         public boolean pvp() { return settings.get().pvp; }
         public boolean inNetherRoof(String dimension, double y) {
             World w = dimension == null ? world : world(dimension);
@@ -2517,7 +2520,9 @@ public final class ServerCore {
     boolean signCommand(World w, Player player, int x, int y, int z, boolean front, String command) {
         String message = command.startsWith("/") ? command : "/" + command;
         if (player != null) {
-            log.info("{} issued server command: {}", player.name(), message);
+            if (org.domi.furnace.server.config.PaperSettings.current().logCommands()) {
+                log.info("{} issued server command: {}", player.name(), message);
+            }
             var events = pluginHost == null ? null : events();
             if (events != null && events.hasSubscribers(org.domi.furnace.api.event.player.PlayerSignCommandPreprocessEvent.class)) {
                 var ev = events.call(new org.domi.furnace.api.event.player.PlayerSignCommandPreprocessEvent(pluginHost.player(player), message,
@@ -3050,8 +3055,9 @@ public final class ServerCore {
         kickOnGlobal(receiver, Text.translatable("multiplayer.disconnect.too_many_pending_chats"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TOO_MANY_PENDING_CHATS);
     }
 
-    /** 도배 셈에서 빼는 글머리. 기본은 Spigot 의 commands.spam-exclusions 기본값, 호환 계층이 있으면 SpigotConfig.spamExclusions 의 지금 값. */
-    private volatile java.util.function.Supplier<java.util.List<String>> spamExclusions = () -> java.util.List.of("/skill");
+    /** 도배 셈에서 빼는 글머리. 기본은 설정 commands.spam-exclusions, 호환 계층이 있으면 SpigotConfig.spamExclusions 의 지금 값. */
+    private volatile java.util.function.Supplier<java.util.List<String>> spamExclusions =
+            () -> org.domi.furnace.server.config.PaperSettings.current().spamExclusionList();
 
     public void spamExclusions(java.util.function.Supplier<java.util.List<String>> prefixes) { this.spamExclusions = prefixes; }
 

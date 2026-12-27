@@ -199,6 +199,7 @@ public abstract class BaseSpawner {
                 if (onlyId) mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
             }
             e.spawnedViaMobSpawner = true;
+            if (e instanceof Mob m && level.game().bool(org.domi.furnace.server.config.game.GameKeys.NERF_SPAWNER_MOBS)) m.aware = false;
             e.spawnReason("SPAWNER");
             spawned = true;   // Paper: 이벤트를 취소해도 스폰한 것처럼 다음 주기를 기다린다
             if (!level.gameEvents().spawnerSpawn(e, level.dimension(), level.getBlockEntity(pos) instanceof SpawnerBlockEntity ? pos : null)) continue;
