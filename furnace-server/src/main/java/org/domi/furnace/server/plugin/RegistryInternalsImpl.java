@@ -105,4 +105,61 @@ final class RegistryInternalsImpl implements RegistryInternals {
         }
         return java.util.Collections.unmodifiableMap(out);
     }
+
+    @Override
+    public void addEnchantment(org.domi.furnace.api.internal.CustomEnchantment enchantment) {
+        org.domi.furnace.server.loot.PluginEnchantments.add(new BridgedEnchantment(host, enchantment));
+    }
+
+    /** 호환 계층의 마법 부여를 서버 형식으로. 전투 효과의 서버 객체는 손잡이·바닐라 모양 값으로 바꿔 넘긴다. */
+    private record BridgedEnchantment(Supplier<PluginHost> host, org.domi.furnace.api.internal.CustomEnchantment e)
+            implements org.domi.furnace.server.loot.PluginEnchantment {
+
+        @Override public String id() { return e.id(); }
+        @Override public int rarity() { return e.rarity(); }
+        @Override public int minLevel() { return e.minLevel(); }
+        @Override public int maxLevel() { return e.maxLevel(); }
+        @Override public int minCost(int level) { return e.minCost(level); }
+        @Override public int maxCost(int level) { return e.maxCost(level); }
+        @Override public boolean treasure() { return e.treasure(); }
+        @Override public boolean curse() { return e.curse(); }
+        @Override public boolean tradeable() { return e.tradeable(); }
+        @Override public boolean discoverable() { return e.discoverable(); }
+        @Override public boolean canEnchant(String item) { return e.canEnchant(item); }
+        @Override public boolean isPrimaryItem(String item) { return e.isPrimaryItem(item); }
+        @Override public boolean compatibleWith(String other) { return e.compatibleWith(other); }
+        @Override public org.domi.furnace.api.text.Text fullName(int level) { return e.fullName(level); }
+
+        @Override
+        public float damageBonus(int level, org.domi.furnace.server.entity.MobType type) { return e.damageBonus(level, type.ordinal()); }
+
+        @Override
+        public int damageProtection(int level, String damageType, org.domi.furnace.server.entity.Rider causing, org.domi.furnace.server.entity.Rider direct) {
+            String type = damageType.indexOf(':') < 0 ? "minecraft:" + damageType : damageType;
+            return e.damageProtection(level, new org.domi.furnace.api.internal.EntityOverrides.Hurt(type, 0.0F, handle(causing), handle(direct), null, null));
+        }
+
+        @Override
+        public void postAttack(org.domi.furnace.server.entity.Targetable user, org.domi.furnace.server.entity.Targetable target, int level) {
+            var u = handle(user);
+            var t = handle(target);
+            if (u != null && t != null) e.postAttack(u, t, level);
+        }
+
+        @Override
+        public void postHurt(org.domi.furnace.server.entity.Targetable user, org.domi.furnace.server.entity.Targetable attacker, int level) {
+            var u = handle(user);
+            var a = handle(attacker);
+            if (u != null && a != null) e.postHurt(u, a, level);
+        }
+
+        /** 근접 공격의 감싼 대상(생물이 아닌 것)은 그 엔티티. 드래곤 몸 조각은 손잡이가 없어 null. */
+        private org.domi.furnace.api.entity.Entity handle(Object t) {
+            if (t instanceof org.domi.furnace.server.entity.Player p) return host.get().player(p);
+            if (t instanceof org.domi.furnace.server.entity.Entity x) return EntityHandle.of(host.get(), x);
+            if (t instanceof org.domi.furnace.server.entity.PlayerMelee.Raw r) return EntityHandle.of(host.get(), r.entity());
+            if (t instanceof org.domi.furnace.server.entity.EntityTarget w) return EntityHandle.of(host.get(), w.entity());
+            return null;
+        }
+    }
 }

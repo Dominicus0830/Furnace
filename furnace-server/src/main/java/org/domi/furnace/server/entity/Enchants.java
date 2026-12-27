@@ -1,6 +1,7 @@
 // 바닐라 EnchantmentHelper 의 생물별 계산: 입고 든 것에서 가장 높은 단계, 공격 피해 보너스, 불·폭발 밀림 줄이기.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.loot.PluginEnchantments;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.item.ItemTools;
 
@@ -35,6 +36,7 @@ public final class Enchants {
     /** getDamageBonus: 날카로움 1 + (단계-1)×0.5, 강타(언데드)·살충(절지동물)·꿰뚫기(물에 사는 것) 단계×2.5. */
     public static float damageBonus(ItemStack weapon, MobType type) {
         if (weapon.isEmpty()) return 0.0F;
+        if (!PluginEnchantments.all().isEmpty()) return orderedDamageBonus(weapon, type);
         float sum = 0.0F;
         var enchantments = weapon.tag().enchantments();
         for (int i = 0; i < enchantments.size(); i++) {
@@ -43,6 +45,28 @@ public final class Enchants {
         if (type == MobType.UNDEAD) sum += ItemTools.enchantmentLevelSum(weapon, "minecraft:smite") * 2.5F;
         if (type == MobType.ARTHROPOD) sum += ItemTools.enchantmentLevelSum(weapon, "minecraft:bane_of_arthropods") * 2.5F;
         if (type == MobType.WATER) sum += ItemTools.enchantmentLevelSum(weapon, "minecraft:impaling") * 2.5F;
+        return sum;
+    }
+
+    /** 플러그인 마법 부여가 있을 때: 바닐라처럼 태그 순서로 한 항목씩 더한다(float 합의 순서가 같게). */
+    private static float orderedDamageBonus(ItemStack weapon, MobType type) {
+        float sum = 0.0F;
+        var enchantments = weapon.tag().enchantments();
+        for (int i = 0; i < enchantments.size(); i++) {
+            String id = enchantments.ids()[i];
+            if (id == null) continue;
+            int level = enchantments.levels()[i];
+            switch (id) {
+                case "minecraft:sharpness" -> sum += 1.0F + Math.max(0, level - 1) * 0.5F;
+                case "minecraft:smite" -> { if (type == MobType.UNDEAD) sum += level * 2.5F; }
+                case "minecraft:bane_of_arthropods" -> { if (type == MobType.ARTHROPOD) sum += level * 2.5F; }
+                case "minecraft:impaling" -> { if (type == MobType.WATER) sum += level * 2.5F; }
+                default -> {
+                    var plugin = PluginEnchantments.get(id);
+                    if (plugin != null) sum += plugin.damageBonus(level, type);
+                }
+            }
+        }
         return sum;
     }
 

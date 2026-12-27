@@ -2,6 +2,7 @@
 // 소유권: 때리는 쪽·맞는 쪽을 가진 region 스레드에서만 부른다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.loot.PluginEnchantments;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.damage.DamageSource;
 import org.domi.furnace.server.entity.damage.DamageType;
@@ -132,7 +133,12 @@ public final class EnchantEffects {
     private static void thorns(ChunkLevel level, Targetable victim, Targetable attacker, ItemStack carrier) {
         var enchantments = carrier.tag().enchantments();
         for (int i = 0; i < enchantments.size(); i++) {
-            if ("minecraft:thorns".equals(enchantments.ids()[i]) && enchantments.levels()[i] > 0) thorns(level, victim, attacker, enchantments.levels()[i]);
+            if ("minecraft:thorns".equals(enchantments.ids()[i])) {
+                if (enchantments.levels()[i] > 0) thorns(level, victim, attacker, enchantments.levels()[i]);
+            } else if (!PluginEnchantments.all().isEmpty()) {
+                var plugin = PluginEnchantments.get(enchantments.ids()[i]);
+                if (plugin != null) plugin.postHurt(victim, attacker, enchantments.levels()[i]);
+            }
         }
     }
 
@@ -160,14 +166,38 @@ public final class EnchantEffects {
     }
 
     private static void bane(Targetable attacker, Targetable victim, ItemStack weapon) {
-        if (!(victim instanceof LivingEntity le) || le.getMobType() != MobType.ARTHROPOD) return;
+        LivingEntity le = victim instanceof LivingEntity living && living.getMobType() == MobType.ARTHROPOD ? living : null;
+        boolean plugins = !PluginEnchantments.all().isEmpty();
+        if (le == null && !plugins) return;
         var enchantments = weapon.tag().enchantments();
         for (int i = 0; i < enchantments.size(); i++) {
-            if (!"minecraft:bane_of_arthropods".equals(enchantments.ids()[i]) || enchantments.levels()[i] <= 0) continue;
+            if (!"minecraft:bane_of_arthropods".equals(enchantments.ids()[i])) {
+                var plugin = plugins ? PluginEnchantments.get(enchantments.ids()[i]) : null;
+                if (plugin != null) plugin.postAttack(attacker, victim, enchantments.levels()[i]);
+                continue;
+            }
+            if (le == null || enchantments.levels()[i] <= 0) continue;
             int ticks = 20 + randomOf(attacker).nextInt(10 * enchantments.levels()[i]);
             le.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOWNESS, ticks, 3),
                     org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
+    }
+
+    /**
+     * 플러그인 마법 부여의 getDamageProtection 합. armor 는 머리·가슴·다리·발 순으로 받고 바닐라 getArmorSlots 순(발부터)으로 묻는다.
+     * bypasses_effects·bypasses_enchantments 는 부르는 쪽이 이미 거른다(바닐라와 같은 자리).
+     */
+    static int pluginProtection(String damageType, Rider causing, Rider direct, ItemStack... armor) {
+        int sum = 0;
+        for (int s = armor.length - 1; s >= 0; s--) {
+            if (armor[s] == null || armor[s].isEmpty()) continue;
+            var enchantments = armor[s].tag().enchantments();
+            for (int i = 0; i < enchantments.size(); i++) {
+                var plugin = PluginEnchantments.get(enchantments.ids()[i]);
+                if (plugin != null) sum += plugin.damageProtection(enchantments.levels()[i], damageType, causing, direct);
+            }
+        }
+        return sum;
     }
 
     private static org.domi.furnace.server.block.RandomSource randomOf(Targetable t) {

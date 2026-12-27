@@ -26,6 +26,7 @@ public class ThrownEgg extends ThrowableProjectile {
         var hatch = level.gameEvents().eggHatch(this, getOwner() instanceof Player p ? p : null,
                 new org.domi.furnace.server.plugin.GameEvents.EggHatch(hatching, hatching ? count : 0, "minecraft:chicken"));
         for (int i = 0; hatch.hatching() && i < hatch.count(); i++) {
+            if (!org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoom(level, hatch.type(), x(), z())) break;
             Entity born = PaperSpawnEntities.create(level, hatch.type(), x(), y(), z(), yRot(), 0.0F, true);
             if (born == null) continue;
             if (born instanceof Zombie zombie) zombie.setBaby(true);

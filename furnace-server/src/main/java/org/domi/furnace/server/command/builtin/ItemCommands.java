@@ -295,6 +295,7 @@ public final class ItemCommands {
 
     /** 바닐라 1.20.1 Enchantment.getFullname: 번역 키(저주는 빨강, 아니면 회색) + 레벨(최대 레벨이 1 인 레벨 1 은 생략). */
     public static Text fullName(Enchantment e, int level) {
+        if (e.custom() != null) return e.custom().fullName(level);
         String[] ns = e.id().split(":", 2);
         Text t = Text.translatable("enchantment." + ns[0] + "." + ns[1]);
         t = t.colorIfAbsent(EnchantTools.isCurse(e.id()) ? NamedTextColor.RED : NamedTextColor.GRAY);

@@ -102,7 +102,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
                     List<Enchantments.TableEnchant> list = getEnchantmentList(item, i, costs[i]);
                     if (!list.isEmpty()) {
                         var pick = list.get(random.nextInt(list.size()));
-                        Integer id = ItemContext.id("minecraft:enchantment", pick.id());
+                        Integer id = enchantmentNumber(pick.id());
                         enchantClue[i] = id == null ? -1 : id;
                         levelClue[i] = pick.level();
                         clueName[i] = pick.id();
@@ -114,6 +114,14 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         } else {
             for (int i = 0; i < 3; i++) { costs[i] = 0; enchantClue[i] = -1; levelClue[i] = -1; }
         }
+    }
+
+    /** 클라이언트에 보내는 마법 부여 번호. 플러그인이 넣은 것은 바닐라 뒤 번호(클라이언트는 모르는 번호라 단서를 안 그린다 — Paper 와 같다). */
+    private static Integer enchantmentNumber(String id) {
+        Integer n = ItemContext.id("minecraft:enchantment", id);
+        if (n != null) return n;
+        int custom = org.domi.furnace.server.loot.Enchantment.numericId(id);
+        return custom < 0 ? null : custom;
     }
 
     /** 플러그인 PrepareItemEnchantEvent(CraftBukkit 처럼 단서가 있는 칸만 제안): 취소면 세 칸을 비우고 false. */
@@ -137,7 +145,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             } else {
                 costs[i] = o.cost();
                 clueName[i] = o.enchantment();
-                Integer id = o.enchantment() == null ? null : ItemContext.id("minecraft:enchantment", o.enchantment());
+                Integer id = o.enchantment() == null ? null : enchantmentNumber(o.enchantment());
                 enchantClue[i] = id == null ? -1 : id;
                 levelClue[i] = id == null ? -1 : o.level();
             }

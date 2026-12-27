@@ -12,6 +12,8 @@ package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.config.EntityActivationSettings;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 import org.domi.furnace.server.entity.ai.brain.Activity;
 
 public final class EntityActivation {
@@ -30,6 +32,10 @@ public final class EntityActivation {
         boolean on;
         long now;
         EntityActivationSettings settings = EntityActivationSettings.OFF;
+        /** furnace.yml by-mob 의 종류별 활성 범위(-1 = 묶음 값), 정한 것이 없으면 null. game 이 바뀔 때만 다시 푼다. */
+        private GameValues game;
+        private int[] rangeByType;
+        private int maxRangeByType = -1;
         int wakeAnimals, wakeVillagers, wakeMonsters, wakeFlying;
         // 종류별 상자(플레이어마다 다시 쓴다 — Paper ActivationType.boundingBox)
         private final double[][] box = new double[TYPES][6];
@@ -96,13 +102,19 @@ public final class EntityActivation {
      * 엔티티 틱 바로 앞(드래곤 전투 뒤)에서 부른다. 설정이 꺼져 있으면 state 를 끄기만 한다.
      */
     public static void activate(ChunkLevel level, LevelState st, Iterable<Player> players, int simulationDistance) {
-        EntityActivationSettings s = EntityActivationSettings.current();
+        GameValues g = level.game();
+        EntityActivationSettings s = g.activation();
         if (!s.enabled()) {
             st.on = false;
             return;
         }
         st.on = true;
         st.settings = s;
+        if (st.game != g) {
+            st.game = g;
+            st.rangeByType = g.byType(GameKeys.ACTIVATION_RANGE);
+            st.maxRangeByType = st.rangeByType == null ? -1 : java.util.Arrays.stream(st.rangeByType).max().orElse(-1);
+        }
         long now = level.gameTime();
         st.now = now;
         st.wakeAnimals = Math.min(st.wakeAnimals + 1, s.wakeAnimalsMax());
@@ -112,6 +124,7 @@ public final class EntityActivation {
         var zones = st.zones;
         int maxRange = Math.max(s.monsters(), s.animals());
         if (zones != null) maxRange = Math.max(maxRange, zones.maxActivationRange());
+        maxRange = Math.max(maxRange, st.maxRangeByType);
         maxRange = Math.max(maxRange, s.raiders());
         maxRange = Math.max(maxRange, s.misc());
         maxRange = Math.max(maxRange, s.flyingMonsters());
@@ -119,6 +132,7 @@ public final class EntityActivation {
         maxRange = Math.max(maxRange, s.villagers());
         maxRange = Math.min((simulationDistance << 4) - 8, maxRange);
         int height = level.maxBuildHeight() - level.minBuildHeight();
+        level.entities().beginPending();
         for (Player p : players) {
             if (p.removedFromLevel()) continue;   // Spigot 은 level.players() 를 돈다 — 제거된(죽고 20틱 뒤·크레딧) 플레이어는 없다
             if (s.ignoreSpectators() && p.isSpectator()) continue;
@@ -131,32 +145,36 @@ public final class EntityActivation {
                 b[3] = pb.maxX() + r; b[4] = pb.maxY() + height; b[5] = pb.maxZ() + r;
             }
             AABB maxBB = pb.inflate(maxRange, height, maxRange);
-            level.entities().forEachInTallBox(maxBB, e -> activateEntity(e, st, s, now, pb, height));
+            level.entities().forEachPending(maxBB, e -> activateEntity(e, st, s, now, pb, height));
         }
     }
 
-    /** 그 엔티티가 선 청크의 틱 구역 활성 범위, 없으면 -1. */
-    private static int zoneRange(Entity e, LevelState st) {
+    /** 묶음 값 대신 쓸 범위: 그 엔티티가 선 청크의 틱 구역, 그다음 종류별 설정(by-mob). 없으면 -1. */
+    private static int ownRange(Entity e, LevelState st) {
         var zones = st.zones;
-        return zones == null ? -1 : zones.activationRangeAt(e.chunkX(), e.chunkZ());
+        int r = zones == null ? -1 : zones.activationRangeAt(e.chunkX(), e.chunkZ());
+        if (r >= 0 || st.rangeByType == null) return r;
+        int id = e.type() == null ? -1 : e.type().id();
+        return id >= 0 && id < st.rangeByType.length ? st.rangeByType[id] : -1;
     }
 
-    /** Paper activateEntity. */
-    private static void activateEntity(Entity e, LevelState st, EntityActivationSettings s, long now, AABB player, int height) {
+    /** Paper activateEntity. 이번 틱에 활성이면(다른 플레이어를 볼 것도 없으면) 참. */
+    private static boolean activateEntity(Entity e, LevelState st, EntityActivationSettings s, long now, AABB player, int height) {
         if (now > e.activatedTick) {
-            int zoneRange = zoneRange(e, st);
-            if (zoneRange >= 0 && !e.alwaysActiveKind && !e.pluginAlwaysActive) {   // 틱 구역이 정한 범위(0 = 늘)
-                if (zoneRange == 0 || e.boundingBox().intersects(player.inflate(zoneRange, height, zoneRange))) e.activatedTick = now;
-                return;
+            int own = ownRange(e, st);
+            if (own >= 0 && !e.alwaysActiveKind && !e.pluginAlwaysActive) {   // 틱 구역·종류별 설정이 정한 범위(0 = 늘)
+                if (own == 0 || e.boundingBox().intersects(player.inflate(own, height, own))) e.activatedTick = now;
+                return now <= e.activatedTick;
             }
             if (alwaysActive(e, s)) {
                 e.activatedTick = now;
-                return;
+                return true;
             }
             double[] b = st.box[e.activationType];
             AABB eb = e.boundingBox();
             if (eb.intersects(b[0], b[1], b[2], b[3], b[4], b[5])) e.activatedTick = now;
         }
+        return now <= e.activatedTick;
     }
 
     /** Paper checkInactiveWakeup: 오래 비활성이고 몫이 남았으면 깨울 틱 수, 아니면 -1(몫을 하나 쓴다). */
@@ -247,8 +265,8 @@ public final class EntityActivation {
         EntityActivationSettings s = st.settings;
         if (e instanceof FireworkRocketEntity || e instanceof ItemEntity && itemGravityTick(e)) return true;
         // 늘 활성: 늘 도는 종류, 새로 생긴 지 10초 안, 죽음, 포털 안·포털 대기
-        int zoneRange = zoneRange(e, st);
-        if (zoneRange == 0 || (zoneRange < 0 ? alwaysActive(e, s) : e.alwaysActiveKind || e.pluginAlwaysActive) || e.tickCount < 20 * 10 || !e.isAlive() || e.portalProcess != null && !e.portalProcess.hasExpired() || e.portalCooldown > 0) {
+        int own = ownRange(e, st);
+        if (own == 0 || (own < 0 ? alwaysActive(e, s) : e.alwaysActiveKind || e.pluginAlwaysActive) || e.tickCount < 20 * 10 || !e.isAlive() || e.portalProcess != null && !e.portalProcess.hasExpired() || e.portalCooldown > 0) {
             return true;
         }
         if (e instanceof Mob mob && mob.getLeashHolder() instanceof Player) return true;   // 플레이어가 묶은 몹

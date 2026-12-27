@@ -273,7 +273,10 @@ public final class RegionLevel extends ChunkLevel {
     protected Iterable<Player> trackingPlayers() { return region.players().values(); }
 
     @Override
-    protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, Math.max(2, world.viewDistance())); }
+    protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, world.ticketView(p)); }
+
+    @Override
+    protected int simulationDistance() { return world.simulationDistance(); }
 
     @Override
     protected void appendEntitiesToDisk(int cx, int cz, java.util.List<org.domi.furnace.server.net.io.nbt.NbtCompound> tags) {
@@ -372,7 +375,7 @@ public final class RegionLevel extends ChunkLevel {
 
     /** 엔티티 활성 범위(설정이 켜져 있을 때만 일한다): 이 region 의 플레이어 둘레(Folia 처럼 region 단위). */
     private void activateRange(Iterable<Player> regionPlayers) {
-        if (!org.domi.furnace.server.config.EntityActivationSettings.current().enabled()) {
+        if (!game().activation().enabled()) {
             activation().off();
             return;
         }
@@ -433,7 +436,8 @@ public final class RegionLevel extends ChunkLevel {
                 spawnState = org.domi.furnace.server.entity.spawn.NaturalSpawner.createState(capChunkCount, entities().tickSnapshot(), this, world.spawnPolicy());
             }
             boolean spawnPassives = gameTime() % 400L == 0L;
-            java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() ? null : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance());
+            java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() && game().i(org.domi.furnace.server.config.game.GameKeys.SPAWN_RANGE) >= 8 ? null
+                    : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance(), game().i(org.domi.furnace.server.config.game.GameKeys.SPAWN_RANGE));
             for (int i = 0; i < count; i++) {
                 long k = tickingChunks[i];
                 int cx = Regionizer.chunkX(k), cz = Regionizer.chunkZ(k);
@@ -453,6 +457,7 @@ public final class RegionLevel extends ChunkLevel {
         // 엔티티 판정은 이 region 이 가진 로드된 청크만
         java.util.function.LongPredicate entityTick = k -> chunk((int) (k >> 32), (int) k) != null && entityTicking.test(k);
         java.util.function.LongPredicate entitySection = k -> chunk((int) (k >> 32), (int) k) != null && entitySectionTicking.test(k);
+        followTrackingSettings();
         trackEntities(entityTick, inRegion);   // 바닐라 ChunkMap.tick — 청크 틱 끝 방송 뒤
         if (!frozen) runDueBlockEvents(blockEventTicking);
         runEntityTasks();   // 플러그인 EntityScheduler — /tick freeze 중에도 돈다(플러그인 논리는 게임 틱 정지와 무관)
@@ -466,17 +471,17 @@ public final class RegionLevel extends ChunkLevel {
 
     /**
      * Paper ServerChunkCache.tickChunks: 플레이어마다 PlayerNaturallySpawnCreaturesEvent 를 부르고, 청크 가운데가 그 반경 안인 플레이어가 있을 때만
-     * 스폰한다. 아무도 바꾸지 않았으면 null(늘 하던 128 블록 판정 그대로).
+     * 스폰한다. 아무도 바꾸지 않았으면 null(늘 하던 128 블록 판정 그대로). range 는 furnace.yml mob-spawning.range-chunks(8 이면 바닐라).
      */
-    static java.util.function.LongPredicate naturalSpawnNear(org.domi.furnace.server.plugin.GameEvents events, Iterable<Player> players, int viewDistance) {
-        int radius = Math.min(8, viewDistance);
+    static java.util.function.LongPredicate naturalSpawnNear(org.domi.furnace.server.plugin.GameEvents events, Iterable<Player> players, int viewDistance, int range) {
+        int radius = Math.min(range, viewDistance);
         java.util.List<double[]> near = new java.util.ArrayList<>();
-        boolean changed = false;
+        boolean changed = range < 8;
         for (Player p : players) {
             int r = events.naturalSpawnRadius(p, radius);
             changed |= r != radius;
             if (r < 0 || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) continue;
-            double blocks = r == radius ? 128.0 : r * 16.0;
+            double blocks = r == radius && range >= 8 ? 128.0 : r * 16.0;
             near.add(new double[] {p.x(), p.z(), blocks * blocks});
         }
         if (!changed) return null;

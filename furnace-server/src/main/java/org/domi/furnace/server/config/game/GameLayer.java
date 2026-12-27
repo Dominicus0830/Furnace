@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.function.Consumer;
 import org.domi.furnace.api.config.ConfigSection;
+import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.config.OptionKeys;
 import org.domi.furnace.server.i18n.Lang;
 
@@ -102,8 +103,8 @@ final class GameLayer {
         for (String k : s.keys(false)) {
             Object kv = s.getAt(List.of(k));
             GameFile.Node kn = child(n, k);
-            TypeScope scope = TypeScope.bySection(k);
-            if (scope != null && g.scopes().contains(scope)) {
+            TypeScope scope = g.scope(k);
+            if (scope != null) {
                 if (kv == null) continue;
                 if (kv instanceof ConfigSection types) readTypes(world, g, scope, shown + "." + k, types, kn, problems, warn);
                 else warn.accept(Lang.t("game.warn.not-section", shown + "." + k + at(kn)));
@@ -180,17 +181,15 @@ final class GameLayer {
 
     // ------------------------------------------------------------------ furnace.properties
 
-    static GameLayer properties(Properties p, List<Problem> problems) {
+    static GameLayer properties(Properties p, List<Problem> problems, Consumer<String> warn) {
         GameLayer out = new GameLayer();
         for (GameKey k : GameKeys.all()) {
-            if (k.legacy != null) {
-                out.property(p, k.legacy, new Slot(null, k.group, k, null), problems);
-                if (k.legacyWorlds) {
-                    for (String name : new java.util.TreeSet<>(p.stringPropertyNames())) {
-                        if (!name.startsWith(k.legacy + ".") || name.length() == k.legacy.length() + 1) continue;
-                        String w = name.substring(k.legacy.length() + 1);
-                        out.property(p, name, new Slot(w.equals("default") ? "*" : w, k.group, k, null), problems);
-                    }
+            if (k.legacy != null) out.property(p, k.legacy, new Slot(null, k.group, k, null), problems);
+            if (k.legacyWorlds != null) {
+                for (String name : new java.util.TreeSet<>(p.stringPropertyNames())) {
+                    if (!name.startsWith(k.legacyWorlds) || name.length() == k.legacyWorlds.length() || p.getProperty(name).isBlank()) continue;
+                    String w = name.substring(k.legacyWorlds.length());
+                    out.distance(name, p.getProperty(name).strip(), new Slot(w.equals("default") ? "*" : w, k.group, k, null), warn);
                 }
             }
             if (k.legacyTyped != null) {
@@ -198,6 +197,20 @@ final class GameLayer {
             }
         }
         return out;
+    }
+
+    /** 월드별 거리(view-distance.<월드>): 숫자가 아니면 버리고 2~32 밖이면 자른다 — 서버를 못 켜게 하지 않고 알리기만 한다. */
+    private void distance(String name, String v, Slot slot, Consumer<String> warn) {
+        int n;
+        try {
+            n = Integer.parseInt(v);
+        } catch (NumberFormatException e) {
+            warn.accept(Lang.t("world.distance-not-number", name, v));
+            return;
+        }
+        int clamped = Math.clamp(n, Config.MIN_VIEW_DISTANCE, Config.MAX_VIEW_DISTANCE);
+        if (clamped != n) warn.accept(Lang.t("world.distance-clamped", name, n, clamped));
+        put(slot, clamped, Lang.t("game.where.properties", name));
     }
 
     private void property(Properties p, String name, Slot slot, List<Problem> problems) {

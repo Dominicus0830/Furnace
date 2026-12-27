@@ -1166,6 +1166,8 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     void randomTickSections(ChunkColumn col, int x0, int z0, int randomTickSpeed) {
         ChunkSection[] sections = col.sections();
+        var game = game();
+        boolean scaled = RandomTickRates.scaled(game);
         assert col.randomTickMaskCovers() : "무작위 틱 구역 마스크가 무작위 틱 받는 구역을 놓침";
         for (int si = col.nextRandomTickingSection(0); si < sections.length; si = col.nextRandomTickingSection(si + 1)) {
             ChunkSection sec = sections[si];
@@ -1177,14 +1179,29 @@ public abstract class ChunkLevel implements BlockLevel {
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
                 BlockBehavior b = BlockBehaviors.at(this, p, st);   // 사용자 블록(바탕 상태가 무작위 틱 받는 블록이어도)은 바닐라 무작위 틱을 받지 않는다
-                if (b.isRandomlyTicking(st)) {
-                    var hook = VanillaBlockHooks.of(b, st);
-                    if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+                if (!scaled) {
+                    randomTickCell(p, st, b);
+                    continue;
                 }
-                int f = b.getFluidState(st);
-                if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
+                if (!b.isRandomlyTicking(st) && !Fluids.isLava(b.getFluidState(st))) continue;
+                for (int left = RandomTickRates.runs(game, st, random), block = B.block(st); left > 0; left--) {
+                    randomTickCell(p, st, b);
+                    if (left == 1) break;
+                    st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);   // 자란 만큼 상태가 바뀐다. 다른 블록이 됐으면 그만
+                    if (B.block(st) != block) break;
+                    b = BlockBehaviors.at(this, p, st);
+                }
             }
         }
+    }
+
+    private void randomTickCell(Pos p, int st, BlockBehavior b) {
+        if (b.isRandomlyTicking(st)) {
+            var hook = VanillaBlockHooks.of(b, st);
+            if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+        }
+        int f = b.getFluidState(st);
+        if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
     }
 
     /**
@@ -2164,6 +2181,15 @@ public abstract class ChunkLevel implements BlockLevel {
     /** Level.findNearbyPlayer(entity, 거리, EntitySelector.PLAYER_AFFECTS_SPAWNING)(Paper): 산·관전자 아닌·affectsSpawning 인 가장 가까운 플레이어. */
     public Player getNearestPlayerAffectingSpawning(Entity from, double dist) {
         return getNearestPlayer(from, dist, true);
+    }
+
+    /** p 가 이 레벨의 {@link #getNearestPlayerAffectingSpawning} 후보이고 from 에서 dist 보다 가까운가. 근접 색인이 없는 레벨은 늘 거짓. */
+    public boolean affectsSpawningWithin(Player p, Entity from, double dist) {
+        var idx = services().playerIndex();
+        if (idx == null || p.rosterLevel() != idx || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR || p.isDisconnected()) return false;
+        if (!p.isAlive() || !p.affectsSpawning()) return false;
+        double dx = p.x() - from.x(), dy = p.y() - from.y(), dz = p.z() - from.z();
+        return dx * dx + dy * dy + dz * dz < dist * dist;
     }
 
     private Player getNearestPlayer(Entity from, double dist, boolean affectsSpawningOnly) {
@@ -3336,6 +3362,9 @@ public abstract class ChunkLevel implements BlockLevel {
     /** ChunkMap.getPlayerViewDistance: clamp(요청 시야, 2, 서버 시야). */
     protected int viewDistanceFor(Player p) { return Math.max(2, p.viewDistance()); }
 
+    /** 이 레벨의 시뮬레이션 거리(월드별로 정한 값이 있으면 그것). */
+    protected int simulationDistance() { return services().simulationDistance(); }
+
     private final EntityTracker.Viewers viewers = new EntityTracker.Viewers() {
         public int viewDistance(Player p) { return viewDistanceFor(p); }
 
@@ -3436,7 +3465,7 @@ public abstract class ChunkLevel implements BlockLevel {
         // 처리기가 옮겼으면 구역 목록을 맞춘다 — 추적기가 없는 동안에는 setPosRaw 가 구역 이동을 알리지 않는다(Paper 도 이벤트 뒤 위치로 넣는다)
         if (e.sectionKey() != addedKey) entities.moved(e);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb orb) {   // Spigot·Paper merge-radius.exp(T-122, 기본 끔 = 바닐라)
-            double r = org.domi.furnace.server.config.EntityHandleSettings.current().expMerge();
+            double r = game().handles().expMerge();
             if (r > 0) orb.absorbNearbyOnSpawn(this, r);
         }
         // 번호 색인이 추적 시작(=보는 플레이어에게 스폰 묶음 보내기)보다 먼저다 — 바닐라·Paper 도 visibleEntityStorage(EntityLookup)에 넣은 뒤
@@ -3527,9 +3556,27 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 플러그인 값(있으면) 또는 종류·설정의 추적 거리에 방송 거리 비율을 적용한 것. */
     private int effectiveTrackingRange(Entity e) {
-        int range = e.pluginTrackingRange >= 0 ? e.pluginTrackingRange : org.domi.furnace.server.entity.EntityTrackingRange.of(e,
-                e.type().clientTrackingRange() * 16, org.domi.furnace.server.config.EntityHandleSettings.current());
+        var g = game();
+        int vanilla = e.type().clientTrackingRange() * 16;
+        int range = e.pluginTrackingRange;
+        if (range < 0 && vanilla > 0) range = g.i(org.domi.furnace.server.config.game.GameKeys.TRACKING_RANGE, e.type().id());   // 바닐라가 추적하지 않는 종류는 켜지 않는다
+        if (range < 0) range = org.domi.furnace.server.entity.EntityTrackingRange.of(e, vanilla, g.handles());
         return services().entityBroadcastRangePercentage() * range / 100;
+    }
+
+    /** 추적 거리를 마지막으로 맞춘 설정 한 벌. */
+    private org.domi.furnace.server.config.game.GameValues trackedGame;
+
+    /** 설정이 바뀌었으면(다시 읽기·명령·플러그인) 이미 있는 엔티티의 추적 거리도 맞춘다. 거리가 그대로인 엔티티는 건드리지 않는다. 틱마다 한 번, 주인 region 스레드. */
+    public void followTrackingSettings() {
+        var g = game();
+        if (g == trackedGame) return;
+        trackedGame = g;
+        for (Entity e : entities.tickSnapshot()) {
+            if (e.isRemoved() || e.pluginUntracked) continue;
+            int range = effectiveTrackingRange(e);
+            if (range != (e.tracker == null ? 0 : e.tracker.range())) setTrackingRange(e, e.pluginTrackingRange);
+        }
     }
 
     /** 플러그인의 엔티티별 추적 거리(-1 = 기본): 이 레벨에 들어 있으면 곧바로 보임을 다시 정하고, 아니면 넣을 때 쓴다. 주인 region 스레드. */
@@ -3663,7 +3710,7 @@ public abstract class ChunkLevel implements BlockLevel {
      * 표시하고, 이번 tickEntities 가 범위 밖 엔티티에 inactiveTick 을 돌리게 한다. 꺼져 있으면 엔티티 틱은 바닐라 그대로다.
      */
     public void activateEntities(Iterable<org.domi.furnace.server.entity.Player> players) {
-        org.domi.furnace.server.entity.EntityActivation.activate(this, activation, players, services().simulationDistance());
+        org.domi.furnace.server.entity.EntityActivation.activate(this, activation, players, simulationDistance());
     }
 
     /**

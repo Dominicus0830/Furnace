@@ -22,8 +22,7 @@ public final class GameKey {
     final TypeScope scope;
     final IntFunction<Object> typeDefault;
     final boolean typedOnly, live;
-    final String legacy, legacyTyped;
-    final boolean legacyWorlds;
+    final String legacy, legacyTyped, legacyWorlds, help;
 
     GameKey(int index, Builder b) {
         this.index = index;
@@ -41,6 +40,7 @@ public final class GameKey {
         this.legacy = b.legacy;
         this.legacyTyped = b.legacyTyped;
         this.legacyWorlds = b.legacyWorlds;
+        this.help = b.help;
     }
 
     /** "묶음.이름" — 명령·플러그인 API·오류 문구가 쓰는 이름. */
@@ -69,14 +69,14 @@ public final class GameKey {
     public Object defaultFor(int typeId) { return typeDefault == null ? def : typeDefault.apply(typeId); }
 
     /** 설명 문구 키(furnace-lang). */
-    public String helpKey() { return "game.help." + path(); }
+    public String helpKey() { return help != null ? help : "game.help." + path(); }
 
     /** 범위를 사람에게 보일 글(글자·목록이면 빈 글). */
     public String range(String lang) {
         return switch (kind) {
             case BOOL -> "true, false";
             case CHOICE -> String.join(", ", choices);
-            case INT, TICKS, DOUBLE -> max >= (kind == Kind.DOUBLE ? Double.MAX_VALUE : Integer.MAX_VALUE)
+            case INT, TICKS, DOUBLE -> min <= Integer.MIN_VALUE ? "" : max >= (kind == Kind.DOUBLE ? Double.MAX_VALUE : Integer.MAX_VALUE)
                     ? Lang.in(lang, "game.range.min", show(num(min))) : Lang.in(lang, "game.range.between", show(num(min)), show(num(max)));
             case TEXT, LIST -> "";
         };
@@ -162,8 +162,8 @@ public final class GameKey {
         List<String> choices = List.of();
         TypeScope scope;
         IntFunction<Object> typeDefault;
-        boolean typedOnly, legacyWorlds, live = true;
-        String legacy, legacyTyped;
+        boolean typedOnly, live = true;
+        String legacy, legacyTyped, legacyWorlds, help;
 
         Builder(GameGroup group, String name, Kind kind, Object def) {
             this.group = group;
@@ -194,11 +194,14 @@ public final class GameKey {
         /** furnace.properties 의 같은 뜻 키(계속 읽는다). */
         Builder legacy(String key) { legacy = key; return this; }
 
-        /** 그 키를 "<키>.<월드 이름>"(default = 나머지 월드)으로도 읽는다. */
-        Builder legacyWorlds() { legacyWorlds = true; return this; }
+        /** furnace.properties 의 "<접두><월드 이름>"(default = 나머지 월드) 키. 시야·시뮬레이션 거리에만 — 2~32 밖은 알리고 잘라 읽는다. */
+        Builder legacyWorlds(String prefix) { legacyWorlds = prefix; return this; }
 
         /** furnace.properties 의 "<접두><종류>" 키. */
         Builder legacyTyped(String prefix) { legacyTyped = prefix; return this; }
+
+        /** 설명 문구가 이미 있으면 그 키(furnace.properties 에서 온 설정). */
+        Builder help(String langKey) { help = langKey; return this; }
 
         GameKey add() { return GameKeys.add(this); }
     }

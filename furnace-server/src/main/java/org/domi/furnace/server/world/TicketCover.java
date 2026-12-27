@@ -14,35 +14,38 @@ final class TicketCover {
 
     void reset() { n = 0; }
 
-    /** 티켓을 다는 플레이어의 청크. */
-    void add(int cx, int cz) {
-        if (n + 2 > at.length) at = java.util.Arrays.copyOf(at, n * 2);
+    /** 티켓을 다는 플레이어의 청크와 그 티켓이 덮는 체비셰프 거리(플레이어마다 다를 수 있다). */
+    void add(int cx, int cz, int range) {
+        if (n + 3 > at.length) at = java.util.Arrays.copyOf(at, at.length * 2);
         at[n++] = cx;
         at[n++] = cz;
+        at[n++] = range;
     }
 
-    /** 넣은 플레이어마다 체비셰프 range 안을 칠한다. 너무 넓으면 false — {@link #covers} 를 쓰면 안 된다. */
-    boolean paint(int range) {
+    /** 넣은 플레이어마다 자기 거리 안을 칠한다. 너무 넓으면 false — {@link #covers} 를 쓰면 안 된다. */
+    boolean paint() {
         width = height = 0;
         if (n == 0) return true;
         long x0 = Long.MAX_VALUE, x1 = Long.MIN_VALUE, z0 = Long.MAX_VALUE, z1 = Long.MIN_VALUE;
-        for (int i = 0; i < n; i += 2) {
-            x0 = Math.min(x0, at[i]);
-            x1 = Math.max(x1, at[i]);
-            z0 = Math.min(z0, at[i + 1]);
-            z1 = Math.max(z1, at[i + 1]);
+        for (int i = 0; i < n; i += 3) {
+            int range = at[i + 2];
+            x0 = Math.min(x0, (long) at[i] - range);
+            x1 = Math.max(x1, (long) at[i] + range);
+            z0 = Math.min(z0, (long) at[i + 1] - range);
+            z1 = Math.max(z1, (long) at[i + 1] + range);
         }
-        long w = x1 - x0 + 2L * range + 1, h = z1 - z0 + 2L * range + 1;
+        long w = x1 - x0 + 1, h = z1 - z0 + 1;
         if (w > MAX_CELLS || h > MAX_CELLS || (w + 63 >> 6 << 6) * h > MAX_CELLS) return false;
-        minX = (int) x0 - range;
-        minZ = (int) z0 - range;
+        minX = (int) x0;
+        minZ = (int) z0;
         width = (int) w;
         height = (int) h;
         stride = width + 63 >> 6;
         int words = stride * height;
         if (bits.length < words) bits = new long[words];
         else java.util.Arrays.fill(bits, 0, words, 0L);
-        for (int i = 0; i < n; i += 2) {
+        for (int i = 0; i < n; i += 3) {
+            int range = at[i + 2];
             int from = at[i] - range - minX, to = from + 2 * range;   // 양 끝 포함
             int a = from >> 6, b = to >> 6;
             long head = -1L << from, tail = -1L >>> 63 - (to & 63);

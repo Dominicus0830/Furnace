@@ -150,7 +150,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
                 pos == null ? null : new double[] {pos.x, pos.y, pos.z}, source.furnaceOrigin());
     }
 
-    private static net.minecraft.world.entity.Entity nms(org.domi.furnace.api.entity.Entity e) {
+    static net.minecraft.world.entity.Entity nms(org.domi.furnace.api.entity.Entity e) {
         if (e == null) return null;
         if (e instanceof org.domi.furnace.api.entity.Player p) return ((org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(p)).getHandle();
         return ((org.bukkit.craftbukkit.entity.CraftEntity) org.domi.furnace.compat.paper.Compat.entity(e)).getHandle();

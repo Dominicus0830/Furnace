@@ -38,7 +38,7 @@ public final class EntityTracker {
     /** 보는 플레이어 → 이 region 에 없는 채로 지난 틱 수(넘겨진 플레이어를 잠시 기다린다). */
     private final Map<Player, Integer> seenBy = new LinkedHashMap<>();
     /** seenBy 의 보는 사람 사본 — 바뀔 때만 다시 만든다. 다른 스레드가 읽는다(호환 계층의 NMS 추적 방송). */
-    private volatile List<Player> viewers = List.of();
+    private volatile Player[] viewers = {};
     public long lastSectionKey;
     // ServerEntity
     private double baseX, baseY, baseZ;
@@ -218,11 +218,25 @@ public final class EntityTracker {
     public List<Player> viewersSnapshot() { return new ArrayList<>(seenBy.keySet()); }
 
     /** 보는 사람 사본(바닐라 seenBy) — 아무 스레드. 주인 스레드의 마지막 변경까지 보인다. */
-    public List<Player> viewersAnyThread() { return viewers; }
+    public List<Player> viewersAnyThread() { return List.of(viewers); }
 
-    /** seenBy 가 바뀌었다(p 하나, 여럿이면 null) — 사본을 다시 만들고 구역의 보임 거울을 맞춘다. */
+    /** seenBy 가 바뀌었다(p 하나 — 끝에 붙었거나 빠졌다, 여럿이면 null) — 사본과 구역의 보임 거울을 맞춘다. */
     private void publish(Player p) {
-        viewers = List.copyOf(seenBy.keySet());
+        Player[] cur = viewers, next;
+        boolean added = p != null && seenBy.containsKey(p);
+        if (p == null || seenBy.size() != cur.length + (added ? 1 : -1)) {   // 여럿이 바뀌는 도중에 처리기가 하나를 더 바꾼 때도 통째로
+            next = seenBy.keySet().toArray(new Player[0]);
+        } else if (added) {
+            next = java.util.Arrays.copyOf(cur, cur.length + 1);
+            next[cur.length] = p;
+        } else {
+            next = new Player[cur.length - 1];
+            int i = 0;
+            while (cur[i] != p) i++;
+            System.arraycopy(cur, 0, next, 0, i);
+            System.arraycopy(cur, i + 1, next, i, next.length - i);
+        }
+        viewers = next;
         EntityStore.viewChanged(entity, p);
     }
 
@@ -305,7 +319,7 @@ public final class EntityTracker {
 
     /** 보는 사람 모두에게(broadcast). */
     public void broadcast(Packet pkt) {
-        for (Player p : seenBy.keySet()) p.send(pkt);
+        for (Player p : viewers) p.send(pkt);   // seenBy 와 같은 사람·같은 순서 — 엔티티마다 사람 수만큼 도는 길이라 연결 목록을 따라가지 않는다
     }
 
     // ------------------------------------------------------------------ 변화(ServerEntity.sendChanges)
