@@ -227,7 +227,7 @@ public class BeaconBlockEntity extends BlockEntity {
         primaryPower = effectById(tag.getInt("Primary"));
         secondaryPower = effectById(tag.getInt("Secondary"));
         levels = tag.getInt("Levels");   // CraftBukkit: 저장된 단 수를 쓴다 — 청크를 다시 읽을 때 켜지는 소리·이벤트가 없다
-        if (tag.tags().get("CustomName") instanceof String s) customName = s;
+        if (tag.tags().get("CustomName") instanceof String s) customName = org.domi.furnace.server.item.FlatText.reserialized(s);
         lock = tag.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
         effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;
     }
@@ -255,5 +255,5 @@ public class BeaconBlockEntity extends BlockEntity {
 
     /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
     @Override
-    public void setPlacedName(String json) { customName = json; }
+    public void setPlacedName(String json) { customName = json == null ? null : org.domi.furnace.server.item.FlatText.reserialized(json); }
 }

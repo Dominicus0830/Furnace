@@ -526,6 +526,25 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         this.yaw = yaw; this.pitch = pitch; this.onGround = onGround;
     }
 
+    /**
+     * 행동 패킷(쓰기·버리기·놓기)을 그 패킷이 온 순간까지 받은 시선으로 돌린다 — 이동 패킷은 region 틱 머리에서 한꺼번에 검증하므로,
+     * 그냥 돌리면 1.20.1 클라이언트가 use_item 바로 앞에 보낸 고개가 아직 안 보인다. seq 는 그 순간의 {@link #movesPushed()}.
+     * 이미 그 뒤 이동까지 꺼냈으면 행동이 끝난 뒤 지금 시선으로 되돌린다.
+     */
+    public void withPacketLook(float packetYaw, float packetPitch, int seq, Runnable action) {
+        int behind = seq - movesTaken;
+        if (behind == 0 || moveRejectHold || isSleeping()) {
+            action.run();
+            return;
+        }
+        float oldYaw = yaw, oldPitch = pitch;
+        float y = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(packetYaw);
+        float x = Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(packetPitch), -90.0F, 90.0F);
+        applyRotation(y, x, onGround);
+        action.run();
+        if (behind < 0 && yaw == y && pitch == x) applyRotation(oldYaw, oldPitch, onGround);
+    }
+
     public ChunkPos chunkPos() {
         return ChunkPos.ofBlock(x, z);
     }
@@ -2268,8 +2287,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** Entity.DATA_SHARED_FLAGS(0): 불(1)·웅크림(2)·질주(8)·수영(0x10)·투명(0x20)·발광(0x40)·겉날개 비행(0x80). */
     public byte sharedFlags() {
         Boolean fire = nmsFireFlag;
+        var look = vitals.shownEffects();
         return (byte) (((fire != null ? fire : isOnFire() || vitals.visualFire()) ? 1 : 0) | (sneaking ? 2 : 0) | (sprinting ? 8 : 0) | (swimming ? 0x10 : 0)
-                | (isInvisible() ? 0x20 : 0) | (isCurrentlyGlowing() ? 0x40 : 0) | (fallFlying ? 0x80 : 0));
+                | (look.invisible() || vitals.persistentInvisibility() ? 0x20 : 0) | (look.glowing() || glowingTag ? 0x40 : 0) | (fallFlying ? 0x80 : 0));
     }
 
     /** Player.updatePlayerPose: 겉날개 비행 FALL_FLYING(1), 잠 2, 수영 3, 회전 공격 SPIN_ATTACK(4), 웅크림 CROUCHING(5), 아니면 STANDING(0). 수영·기어가기·끼임 검사는 {@link PlayerPose}. */
@@ -2495,7 +2515,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         nmsPose = nmsLivingFlags = -1;
         boolean silent = vitals.silent(), noGravity = vitals.noGravity(), nameVisible = vitals.customNameVisible();
         int score = vitals.score();
+        int epoch = vitals.respawnEpoch();   // 되살리기가 끼면 낡은 체력 0 이 Respawn 뒤에 가지 않게 버린다
         var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(3);
+        items.addAll(vitals.takeDirtyData());
         if (shared != sentSharedFlags || sharedFlagsForce) items.add(flagItem(0, shared));
         sharedFlagsForce = false;
         if (nameVisible != sentCustomNameVisible) items.add(booleanItem(3, nameVisible));
@@ -2506,8 +2528,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         int frozen = vitals.ticksFrozen();
         if (frozen != sentTicksFrozen) items.add(ticksFrozenItem(frozen));
         if (f != sentLivingFlags) items.add(flagItem(8, f));
-        int ec = vitals.effectColor();   // 효과 색: 클라이언트가 이 색을 보고 몸 주위에 뿌린다
-        boolean amb = vitals.effectsAmbient();
+        var look = vitals.shownEffects();
+        int ec = look.color();   // 효과 색: 클라이언트가 이 색을 보고 몸 주위에 뿌린다
+        boolean amb = look.ambient();
         if (ec != sentEffectColor) items.add(effectColorItem(ec));
         if (amb != sentEffectAmbient) items.add(effectAmbientItem(amb));
         int arrows = arrowCount;
@@ -2545,7 +2568,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         sentShoulderRight = sr;
         pairingDataSnap = buildPairingData();
         var pkt = new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, items);
-        send(pkt);
+        send(pkt, () -> vitals.respawnEpoch() == epoch);
         vitals.broadcastToTrackers(pkt);
     }
 
@@ -2934,7 +2957,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     public org.domi.furnace.server.net.protocol.play.SetEntityData allEntityData() {
         var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(21);
-        boolean amb = vitals.effectsAmbient();
+        var look = vitals.shownEffects();
+        boolean amb = look.ambient();
         items.add(flagItem(0, sharedFlags()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, vitals.air()));
@@ -2947,7 +2971,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, livingFlags()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, vitals.health()));
-        items.add(effectColorItem(vitals.effectColor()));
+        items.add(effectColorItem(look.color()));
         items.add(effectAmbientItem(amb));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrowCount));
@@ -3288,19 +3312,31 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private final java.util.concurrent.ConcurrentLinkedQueue<MoveSample> moves = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
+    // 지금까지 넣은 이동 수와 꺼낸(버린) 이동 수 — 행동 패킷과의 앞뒤를 가린다. moves 를 잠그고 함께 고친다.
+    private volatile int movesPushed, movesTaken;
+
+    public int movesPushed() { return movesPushed; }
+
     public void pushMove(double x, double y, double z, boolean onGround) {
-        if (moves.size() < 256) moves.add(new MoveSample(x, y, z, onGround, false));
+        if (moves.size() < 256) enqueue(new MoveSample(x, y, z, onGround, false));
+    }
+
+    private void enqueue(MoveSample m) {
+        synchronized (moves) {   // 텔레포트는 다른 스레드에서도 넣는다
+            moves.add(m);
+            movesPushed++;
+        }
     }
 
     /** 검증 대기 이동 패킷(연결이 넣고 소유 region 이 순서대로 검증한다). */
     public void pushCheckedMove(PlayerMoveValidator.Check c, boolean onGround) {
-        if (moves.size() < 256) moves.add(new MoveSample(c.x(), c.y(), c.z(), onGround, false, c));
+        if (moves.size() < 256) enqueue(new MoveSample(c.x(), c.y(), c.z(), onGround, false, c));
     }
 
     public void pushTeleport(double x, double y, double z) {
         var m = new MoveSample(x, y, z, false, true);
         unappliedTeleport.set(m);
-        moves.add(m);
+        enqueue(m);
     }
 
     /** 연결이 넣었지만 region 이 아직 서버 위치에 쓰지 않은 마지막 텔레포트(꺼내서 쓰는 중인 것도 남는다). */
@@ -3318,7 +3354,13 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void moveAnchor(MoveSample m) { moveAnchor = m; }
 
-    public MoveSample pollMove() { return moves.poll(); }
+    public MoveSample pollMove() {
+        synchronized (moves) {
+            MoveSample m = moves.poll();
+            if (m != null) movesTaken++;
+            return m;
+        }
+    }
 
     /**
      * 연결이 넣었지만 region 이 아직 처리하지 않은 서버 텔레포트 가운데 마지막 것(없으면 null). 어느 스레드에서나 — 클라이언트가 이미
@@ -3335,7 +3377,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 이동 대기열을 비운다. 서버가 위치를 정하는 텔레포트의 첫 단계라, 검증이 정한 되돌림 대기(moveRejectHold)도 여기서 푼다. */
     public void clearMoves() {
-        moves.clear();
+        synchronized (moves) {
+            while (moves.poll() != null) movesTaken++;
+        }
         unappliedTeleport.set(null);
         moveRejectHold = false;
     }

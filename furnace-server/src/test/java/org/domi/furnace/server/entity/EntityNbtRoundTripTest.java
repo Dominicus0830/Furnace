@@ -129,6 +129,17 @@ class EntityNbtRoundTripTest {
         new SetEntityData(e.id(), e.entityData.nonDefaultValues()).write(io.netty.buffer.Unpooled.buffer());
     }
 
+    /** 바닐라는 이름을 읽어 Component 로 바꾼 뒤 다시 적는다: 따옴표만 있는 이름도 {"text":…} 가 되고, 못 읽는 이름은 없어진다. */
+    @Test
+    void customNameIsRewrittenLikeComponentJson() {
+        var level = new BlockPlacementTest.TestLevel();
+        var cow = vanillaCow();
+        cow.putString("CustomName", "\"Stand\"");
+        assertEquals("{\"text\":\"Stand\"}", Entities.load(level, cow).save().tags().get("CustomName"));
+        cow.putString("CustomName", "{broken");
+        assertFalse(Entities.load(level, cow).save().contains("CustomName"));
+    }
+
     @Test
     void clearingNameRemovesIt() {
         var level = new BlockPlacementTest.TestLevel();
@@ -226,7 +237,7 @@ class EntityNbtRoundTripTest {
     @Test
     void summonSnbtThenDataGetKeepsKeys() throws Exception {
         NbtCompound in = (NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.command.arguments.TagParser.parseTag(
-                "{id:\"minecraft:zombie\",Pos:[0.5d,-60.0d,0.5d],CustomName:'\"Z\"',CustomNameVisible:1b,Glowing:1b,HasVisualFire:1b,Silent:1b,"
+                "{id:\"minecraft:zombie\",Pos:[0.5d,-60.0d,0.5d],CustomName:'{\"text\":\"Z\"}',CustomNameVisible:1b,Glowing:1b,HasVisualFire:1b,Silent:1b,"
                 + "AbsorptionAmount:3.0f,Health:12.0f,Tags:[\"a\"],DeathLootTable:\"minecraft:entities/sheep\",DeathLootTableSeed:5L,"
                 + "ActiveEffects:[{Id:1,Amplifier:1b,Duration:600,Ambient:0b,ShowParticles:1b,ShowIcon:1b}],"
                 + "HandItems:[{id:\"minecraft:iron_sword\",Count:1b,tag:{Damage:0}},{}],HandDropChances:[1.0f,0.5f],ArmorDropChances:[0.0f,0.0f,0.0f,0.0f],"

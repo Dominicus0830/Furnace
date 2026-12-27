@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """장면 대조: 같은 각본을 바닐라와 Furnace 에서 틱 단위로 돌려 저장본(블록·엔티티·플레이어·데이터)과 클라이언트가 받은 패킷을 견준다.
 
-  python3 run.py run     --work DIR [--furnace-jar <jar>] [--scenes a,b] [--vanilla-runs 2] [--furnace-runs 1]
+  python3 run.py run     --work DIR [--furnace-jar <jar>] [--scenes a,b] [--vanilla-runs 2] [--furnace-runs 1] [--late-runs 0]
   python3 run.py compare --work DIR [--scenes a,b]          # 저장해 둔 관측만 다시 견준다
   python3 run.py fourway --old DIR1 --new DIR2 [--mc-old 1.21.1] [--mc-new 1.21.4]
 
@@ -233,8 +233,8 @@ class Server:
 
 
 class Bot:
-    def __init__(self, rundir):
-        self.proc = subprocess.Popen(['node', str(HERE / 'bot.js')], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    def __init__(self, rundir, reply_delay=0):
+        self.proc = subprocess.Popen(['node', str(HERE / 'bot.js'), str(reply_delay)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=open(rundir / 'bot.log', 'ab'))
         self.lines = Lines(self.proc.stdout, rundir / 'bot.out')
 
@@ -281,7 +281,7 @@ def scene_files(names):
     return [f for f in files if f.stem in wanted]
 
 
-def prepare(server, bot_box, scene, args):
+def prepare(server, bot_box, scene, args, reply_delay=0):
     server.command('tick freeze')
     time.sleep(1)
     now = server.game_time()
@@ -304,7 +304,7 @@ def prepare(server, bot_box, scene, args):
                 time.sleep(0.2)
     player = scene.get('player')
     if player:
-        bot = bot_box[0] = Bot(server.dir)
+        bot = bot_box[0] = Bot(server.dir, reply_delay)
         bot.call('join', port=server.port, name=PLAYER, version=args.mc)
         x, y, z = player['pos']
         server.command(f"gamemode {player.get('gamemode', 'creative')} {PLAYER}")
@@ -339,11 +339,12 @@ def observe(server, bot, scene):
     return out
 
 
-def run_scene(scene, server, args):
+def run_scene(scene, server, args, pace=(0, 0)):
+    wait, reply_delay = pace
     bot_box, checkpoints, asks = [None], {}, []
     try:
         server.start()
-        prepare(server, bot_box, scene, args)
+        prepare(server, bot_box, scene, args, reply_delay)
         bot = bot_box[0]
         def run_command(command):
             reply = server.command(command)
@@ -357,6 +358,7 @@ def run_scene(scene, server, args):
         if bot and not scene.get('compare_join'):
             bot.call('take')       # 여기부터의 패킷만 견준다(compare_join 이면 접속 때 받은 것부터)
         for index, item in enumerate(scene['steps']):
+            time.sleep(wait)
             if 'cmd' in item:
                 run_command(item['cmd'])
             elif 'ask' in item:
@@ -390,18 +392,24 @@ def result_path(work, mc, scene, side, index):
     return Path(work) / 'results' / mc / scene / f'{side}-{index}.json'
 
 
+# 늦춘 바닐라: (단계마다 더 쉬는 초, 봇이 순간이동에 답하기까지의 밀리초). 세상은 얼어 있어도 플레이어·추적기는 실제 시간대로 돈다.
+LATE_PACES = ((0.21, 60), (0.55, 0), (0.08, 120))
+
+
 def run_side(args, scene, side, index, vanilla):
+    pace = LATE_PACES[(index - 1) % len(LATE_PACES)] if side == 'late' else (0, 0)
     path = result_path(args.work, args.mc, scene['name'], side, index)
     jar = Path(args.furnace_jar).resolve() if side == 'furnace' else None
     key = {'scene': scene['hash'], 'mc': args.mc, 'jar': sha1(jar) if jar else sha1(vanilla)}
-    if side == 'vanilla' and not args.fresh and path.is_file() and json.loads(path.read_text())['key'] == key:
+    if side != 'furnace' and not args.fresh and path.is_file() and json.loads(path.read_text())['key'] == key:
         log(f"  {side}-{index}: 저장해 둔 관측을 쓴다")
         return
     log(f"  {side}-{index} 실행")
     path.unlink(missing_ok=True)
-    server = Server(side, jar, vanilla, Path(args.work) / 'runs' / f"{scene['name']}-{side}-{index}",
-                    Path(args.work) / 'shared' / args.mc / side, args.port, scene.get('properties', {}))
-    checkpoints = run_scene(scene, server, args)
+    kind = 'furnace' if side == 'furnace' else 'vanilla'
+    server = Server(kind, jar, vanilla, Path(args.work) / 'runs' / f"{scene['name']}-{side}-{index}",
+                    Path(args.work) / 'shared' / args.mc / kind, args.port, scene.get('properties', {}))
+    checkpoints = run_scene(scene, server, args, pace)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({'key': key, 'checkpoints': checkpoints}, ensure_ascii=False, indent=1), encoding='utf-8')
 
@@ -437,6 +445,19 @@ def evaluate(work, mc, scene):
     return found, compared, masked, flaky, Counter(why for why, _, _ in set(skipped))
 
 
+def late_marks(work, mc, scene, found):
+    """차이마다 늦춘 바닐라가 말해 주는 것. {(점검, 열쇠): 표시}. 늘 같은 값이면 표시하지 않는다(시간 때문이 아니다)."""
+    late = [{label: compare.normalize(obs) for label, obs in run.items()} for run in load_runs(work, mc, scene['name'], 'late')]
+    marks = {}
+    for (label, key), (want, got, _) in found.items():
+        values = {run.get(label, {}).get(key, compare.ABSENT) for run in late}
+        if got in values:
+            marks[label, key] = '늦춘 바닐라와 같음'
+        elif values - {want}:
+            marks[label, key] = '늦춘 바닐라도 다름'
+    return marks
+
+
 def report(work, mc, scenes, errors):
     vanilla_only = all(not load_runs(work, mc, s['name'], 'furnace') for s in scenes)
     lines = [f'# 장면 대조 — 바닐라 {mc} 대 Furnace', '',
@@ -463,24 +484,27 @@ def report(work, mc, scenes, errors):
             continue
         failed |= bool(found) or compared == 0
         verdict = '다름' if found else ('견준 것 없음' if compared == 0 else '같음')
-        lines.append(f'| {name} | {verdict} | {len(found)} | {compared} | {masked} |')
+        marks = late_marks(work, mc, scene, found)
+        late = f' (시간 때문 {len(marks)})' if marks else ''
+        lines.append(f'| {name} | {verdict} | {len(found)}{late} | {compared} | {masked} |')
         if not found:
             continue
         tsv = Path(work) / 'results' / mc / name / 'diff.tsv'
         with open(tsv, 'w', encoding='utf-8') as out:
-            out.write('점검\t열쇠\t바닐라\tFurnace\tFurnace 실행\n')
+            out.write('점검\t열쇠\t바닐라\tFurnace\tFurnace 실행\t늦춘 바닐라\n')
             for (label, key), (want, got, runs) in found.items():
-                out.write(f'{label}\t{key}\t{want}\t{got}\t{",".join(map(str, runs))}\n')
+                out.write(f'{label}\t{key}\t{want}\t{got}\t{",".join(map(str, runs))}\t{marks.get((label, key), "")}\n')
         details += ['', f'## {name}', '', f'전체 목록: `{tsv}`', '', '```']
         groups = Counter((label, key.split('/', 1)[0]) for label, key in found)
         details += [f'[{label}] {kind}: {n}개' for (label, kind), n in sorted(groups.items())]
         details.append('')
         shown = Counter()
-        for (label, key), (want, got, runs) in found.items():
+        for (label, key), (want, got, runs) in sorted(found.items(), key=lambda row: row[0] in marks):   # 시간 때문이 아닌 것부터
             group = (label, key.split('/', 1)[0])
             shown[group] += 1
             if shown[group] <= 8:
                 mark = ' (Furnace 실행마다 다름)' if (label, key) in flaky else ''
+                mark += f' ({marks[label, key]})' if (label, key) in marks else ''
                 details.append(f'[{label}] {short(key)}{mark}\n    바닐라  {short(want)}\n    Furnace {short(got)}')
         details.append('```')
     if ignored:
@@ -500,6 +524,8 @@ def cmd_run(args):
         try:
             for i in range(1, args.vanilla_runs + 1):
                 run_side(args, scene, 'vanilla', i, vanilla)
+            for i in range(1, args.late_runs + 1):
+                run_side(args, scene, 'late', i, vanilla)
             for old in (Path(args.work) / 'results' / args.mc / scene['name']).glob('furnace-*.json'):
                 old.unlink()
             for i in range(1, args.furnace_runs + 1):
@@ -562,6 +588,7 @@ def main(argv=None):
             p.add_argument('--vanilla-jar')
             p.add_argument('--vanilla-runs', type=int, default=2)
             p.add_argument('--furnace-runs', type=int, default=1)
+            p.add_argument('--late-runs', type=int, default=0, help='늦춘 바닐라를 더 돌려, 다른 값이 시간 때문인지 보고서에 적는다')
             p.add_argument('--port', type=int, default=25610)
             p.add_argument('--fresh', action='store_true', help='저장해 둔 바닐라 관측을 쓰지 않는다')
     p = sub.add_parser('fourway')

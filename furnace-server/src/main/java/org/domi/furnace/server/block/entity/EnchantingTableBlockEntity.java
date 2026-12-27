@@ -19,7 +19,7 @@ public class EnchantingTableBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        if (tag.tags().get("CustomName") instanceof String s) customName = s;   // 없으면 옛 값 그대로(바닐라)
+        if (tag.tags().get("CustomName") instanceof String s) customName = org.domi.furnace.server.item.FlatText.reserialized(s);   // 없으면 옛 값 그대로(바닐라)
     }
 
     @Override
@@ -29,5 +29,5 @@ public class EnchantingTableBlockEntity extends BlockEntity {
 
     /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
     @Override
-    public void setPlacedName(String json) { customName = json; }
+    public void setPlacedName(String json) { customName = json == null ? null : org.domi.furnace.server.item.FlatText.reserialized(json); }
 }
