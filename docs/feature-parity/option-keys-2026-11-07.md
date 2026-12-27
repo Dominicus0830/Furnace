@@ -96,6 +96,7 @@
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
 | `confirm-interrupt-seconds` | 수 | 5 | 1~60 | 두 번째 Ctrl+C 를 기다리는 초 |  |
 | `connection.read-timeout-seconds` | 수 | 30 | 1~3600 | 읽기 무응답 제한(초) |  |
+| `connection.throttle-millis` | 수 | 4000 | -1~86400000 | 같은 IP 재접속 제한(Paper `bukkit.yml` `settings.connection-throttle`). 0·-1 끔, 127.0.0.1 과 Velocity·BungeeCord 뒤는 제한 없음 |  |
 | `limits.chat-length` | 수 | 256 | 1~256 | 채팅 최대 글자 수(바닐라 256) |  |
 | `limits.command-length` | 수 | 256 | 1~256 | 명령 최대 글자 수(바닐라 256) |  |
 | `limits.use-window-ms` | 수 | 300 | 0~60000 | 이 밀리초 안에 온 우클릭 요청이 9개를 넘으면 버림(Paper `spam-limiter.incoming-packet-threshold`, 0 = 바닐라, 제한 없음) |  |
@@ -160,6 +161,7 @@
 | `plugins.chunk-tickets.max-per-plugin` | 수 | 16384 | 1~100000000 | 플러그인 하나가 청크 티켓으로 붙잡을 수 있는 청크 수 상한(겹침 포함) |  |
 | `plugins.compat.config.paper-default-separator` | ON/OFF | false | true\|false | 플러그인이 `options().pathSeparator` 를 바꿨을 때 `addDefault` 기본값 트리를 Paper 처럼 언제나 '.' 로 쪼갠다(끄면 플러그인이 정한 구분자) | 잘못된 값은 기동 거부 |
 | `plugins.compat.permissions-file` | 텍스트 | permissions.yml | 파일 경로 | Bukkit 플러그인 호환: 서버 권한 파일(Paper `bukkit.yml` `settings.permissions-file`). 서버 폴더 기준, 없으면 빈 파일을 만든다. `Server#reloadPermissions` 도 이 파일을 다시 읽는다 | 빈 값은 기본 |
+| `plugins.update-folder` | 텍스트 | update | 폴더 이름 | `plugins/` 아래 업데이트 폴더. 시작할 때 같은 이름 플러그인 jar 를 바꾼다(Paper `settings.update-folder`) | 빈 값은 끔 |
 | `plugins.compat.permissions-before-plugins` | ON/OFF | true | true\|false | 서버 권한 파일을 플러그인 권한보다 먼저 올린다(Paper `paper-global.yml` `misc.load-permissions-yml-before-plugins`). 끄면 플러그인을 다 켠 뒤 읽는다 | 잘못된 값은 기동 거부 |
 | `plugins.async-threads` | 글자 | platform | platform\|virtual | Furnace 플러그인 비동기 실행기(`asyncExecutor`·`PluginTasks.async`)의 스레드. platform: 이름 붙은 플랫폼 스레드 풀 `Furnace Async Thread - N`(Paper 비동기 스케줄러 모양), virtual: 가상 스레드(JDK 21 pinning 위험). 접속 전·구성 이벤트는 이 값과 상관없이 `User Authenticator #N` (T-034, 결정 D1) | 잘못된 값은 기동 거부 |
 | `plugins.compat.scheduler.async-threads` | 글자 | platform | platform\|virtual | Bukkit 비동기 작업을 도는 스레드. platform: 이름 붙은 플랫폼 스레드 풀(Paper 모양), virtual: 가상 스레드 | 잘못된 값은 기동 거부 |

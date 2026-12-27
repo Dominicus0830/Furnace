@@ -81,6 +81,7 @@ public final class OptionKeys {
             new Option("confirm-interrupt-seconds", "number", "5"),
             // 접속 방어(N2)
             new Option("connection.read-timeout-seconds", "number", "30"),
+            new Option("connection.throttle-millis", "number", "4000"),
             new Option("limits.chat-length", "number", "256"),
             new Option("limits.command-length", "number", "256"),
             new Option("limits.use-window-ms", "number", "300"),
@@ -148,6 +149,7 @@ public final class OptionKeys {
             new Option("plugins.chunk-tickets.max-per-plugin", "number", "16384"),
             new Option("plugins.compat.config.paper-default-separator", "ON/OFF", "false"),
             new Option("plugins.compat.permissions-file", "text", "permissions.yml"),
+            new Option("plugins.update-folder", "text", "update"),
             new Option("plugins.compat.permissions-before-plugins", "ON/OFF", "true"),
             new Option("plugins.async-threads", "text", "platform"),
             new Option("plugins.compat.scheduler.async-threads", "text", "platform"),

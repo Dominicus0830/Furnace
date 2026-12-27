@@ -724,6 +724,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private void beginLogin(ChannelHandlerContext ctx, Handshake hs) {
         state = ConnectionState.LOGIN;
+        // Paper: 버전·포워딩 검사보다 먼저. 프록시(Velocity·BungeeCord) 뒤에서는 모두 같은 주소라 제한하지 않는다(CraftServer#getConnectionThrottle = -1)
+        if (!login.bungeecord && login.velocity == null && clientAddress(ctx) instanceof java.net.InetSocketAddress isa
+                && login.throttle.tooSoon(isa.getAddress(), System.currentTimeMillis(), login.limits().reconnectThrottle())) {
+            disconnect(ctx, Text.text(ReconnectThrottle.KICK));
+            return;
+        }
         int protocolVersion = hs.protocolVersion();
         if (protocolVersion != PROTOCOL_VERSION) {
             String key = protocolVersion < 754 ? "multiplayer.disconnect.outdated_client" : "multiplayer.disconnect.incompatible";
