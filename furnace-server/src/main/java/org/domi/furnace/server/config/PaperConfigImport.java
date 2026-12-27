@@ -1041,6 +1041,8 @@ public final class PaperConfigImport {
             unsupported(PAPER_WORLD, "misc", Lang.t("paperimport.misc-3"));
             unsupported(PAPER_WORLD, "fixes", Lang.t("paperimport.fixes"));
             unsupported(PAPER_WORLD, "feature-seeds", Lang.t("paperimport.feature-seeds"));
+            unsupported(PAPER_WORLD, "scoreboards", Lang.t("paperimport.scoreboards"));
+            unsupported(PAPER_WORLD, "spawn.keep-spawn-loaded-range", Lang.t("paperimport.spawn-range"));
         }
 
         private void versionMarkers() {
