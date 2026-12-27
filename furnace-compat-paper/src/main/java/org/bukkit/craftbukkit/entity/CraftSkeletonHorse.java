@@ -5,6 +5,9 @@ public class CraftSkeletonHorse extends org.bukkit.craftbukkit.entity.CraftAbstr
 
     public CraftSkeletonHorse(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftSkeletonHorse(server, entity)}. */
+    public CraftSkeletonHorse(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.SkeletonHorse entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public boolean isTrap() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::skeletonHorseTrap, false, "SkeletonHorse#isTrap"); }

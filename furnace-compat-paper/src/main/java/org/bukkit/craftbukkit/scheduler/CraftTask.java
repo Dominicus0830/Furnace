@@ -40,6 +40,18 @@ public class CraftTask implements BukkitTask, Runnable {
     @Override
     public String toString() { return "BukkitTask#" + task.taskId(); }
 
+    // ---- Paper CraftTask 의 패키지 전용 메서드(반사로 부르는 플러그인용)
+
+    long getCreatedAt() { return task.createdAtNanos(); }
+
+    long getPeriod() { return task.periodTicks(); }
+
+    void setPeriod(long period) { task.periodTicks(period); }
+
+    long getNextRun() { return task.nextRunTick(); }
+
+    public Class<?> getTaskClass() { return task.body().getClass(); }
+
     /** 일하는 비동기 작업 하나(Paper 처럼 이름 없는 BukkitWorker). */
     static BukkitWorker worker(LegacyScheduler.Worker w) {
         return new BukkitWorker() {

@@ -31,6 +31,11 @@ public final class CraftRaid implements Raid {
     /** Paper CraftRaid(Raid): NMS 습격 보기가 비추는 서버 습격(같은 습격이면 같은 값을 읽는다). */
     public CraftRaid(net.minecraft.world.entity.raid.Raid handle) { this.ref = handle.furnaceRef(); }
 
+    /** Paper getHandle: 그 차원의 습격 목록에 든 NMS 습격. */
+    public net.minecraft.world.entity.raid.Raid getHandle() {
+        return ((CraftWorld) Compat.world(ref.dimension())).getHandle().furnaceRaids().furnaceViewOf(ref.info());
+    }
+
     /** 호환 모듈 전용: 서버 습격 번호. */
     public int furnaceId() { return ref.info().id(); }
 

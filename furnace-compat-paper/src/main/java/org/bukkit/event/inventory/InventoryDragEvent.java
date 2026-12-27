@@ -44,10 +44,16 @@ public class InventoryDragEvent extends InventoryInteractEvent {
     /** 놓은 뒤 커서에 남을 아이템(없으면 null). */
     public ItemStack getCursor() { return newCursor; }
 
-    /** 남을 커서 바꾸기 — Furnace 는 아직 그 값을 서버에 되돌려 쓰지 못한다(UnsupportedFeature). */
+    /** 남을 커서 바꾸기(Paper: 취소하지 않으면 칸을 놓은 뒤 커서가 이 값이 된다). */
     public void setCursor(ItemStack newCursor) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("InventoryDragEvent#setCursor", "there is no Furnace API to change the cursor item after a drag - cancel the event and place it again");
+        this.newCursor = newCursor;
+        this.cursorChanged = true;
     }
+
+    private boolean cursorChanged;
+
+    /** 호환 모듈 전용: 처리기가 {@link #setCursor} 를 불렀는가. */
+    public boolean furnaceCursorChanged() { return cursorChanged; }
 
     public ItemStack getOldCursor() { return oldCursor.clone(); }
 

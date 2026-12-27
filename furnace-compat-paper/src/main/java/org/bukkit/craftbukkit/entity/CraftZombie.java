@@ -9,6 +9,9 @@ public class CraftZombie extends org.bukkit.craftbukkit.entity.CraftMonster impl
 
     public CraftZombie(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftZombie(server, entity)}. */
+    public CraftZombie(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Zombie entity) { super(server, entity); }
+
     // Bukkit Ageable: 아기 깃발만 있는 몹(Paper 와 같은 몸통 — BabyFlagAge).
     @Override public int getAge() { return org.domi.furnace.compat.paper.BabyFlagAge.age(furnaceHandle()); }
 

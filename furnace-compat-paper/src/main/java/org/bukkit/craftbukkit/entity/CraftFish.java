@@ -4,4 +4,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftFish extends org.bukkit.craftbukkit.entity.CraftWaterMob implements org.bukkit.entity.Fish, io.papermc.paper.entity.PaperBucketable {
 
     public CraftFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftFish(server, entity)}. */
+    public CraftFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.AbstractFish entity) { super(server, entity); }
 }

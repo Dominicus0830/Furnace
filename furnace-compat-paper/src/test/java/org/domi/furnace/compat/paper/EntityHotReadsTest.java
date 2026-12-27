@@ -104,9 +104,9 @@ class EntityHotReadsTest {
     }
 
     @Test
-    void unknownKindKeepsThrowingEveryCall() {
+    void unknownKindIsUnknownEveryCall() {
         CraftEntity e = fake("somemod:thing");
-        for (int i = 0; i < 3; i++) assertThrows(UnsupportedFeature.class, e::getType);
+        for (int i = 0; i < 3; i++) assertEquals(org.bukkit.entity.EntityType.UNKNOWN, e.getType(), "Paper 처럼 모르는 종류는 UNKNOWN");
         assertEquals("Thing", e.getName());
     }
 

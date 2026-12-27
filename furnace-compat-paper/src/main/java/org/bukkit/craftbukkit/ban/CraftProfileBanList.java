@@ -47,6 +47,33 @@ public class CraftProfileBanList implements ProfileBanList {
         return target.getId();
     }
 
+    // ---- Paper 의 GameProfile·SharedPlayerProfile 겹침(반사·NMS 로 부르는 플러그인용)
+
+    private PlayerProfile fromGameProfile(com.mojang.authlib.GameProfile profile) {
+        com.google.common.base.Preconditions.checkArgument(profile != null, "Target cannot be null");
+        return org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(profile.getId(), profile.getName());
+    }
+
+    public BanEntry<PlayerProfile> getBanEntry(com.mojang.authlib.GameProfile target) { return getBanEntry(fromGameProfile(target)); }
+
+    public BanEntry<PlayerProfile> addBan(com.mojang.authlib.GameProfile target, String reason, Date expires, String source) {
+        return addBan(fromGameProfile(target), reason, expires, source);
+    }
+
+    private boolean isBanned(com.mojang.authlib.GameProfile target) { return isBanned(fromGameProfile(target)); }
+
+    private void pardon(com.mojang.authlib.GameProfile target) { pardon(fromGameProfile(target)); }
+
+    private boolean isBanned(com.destroystokyo.paper.profile.SharedPlayerProfile target) {
+        com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
+        return isBanned(org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(target.getUniqueId(), target.getName()));
+    }
+
+    private void pardon(com.destroystokyo.paper.profile.SharedPlayerProfile target) {
+        com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
+        pardon(org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(target.getUniqueId(), target.getName()));
+    }
+
     @Override
     public BanEntry<PlayerProfile> getBanEntry(PlayerProfile target) {
         UUID id = idOf(target);

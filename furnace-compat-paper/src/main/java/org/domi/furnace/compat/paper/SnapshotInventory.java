@@ -28,6 +28,16 @@ public final class SnapshotInventory {
         return new Slots(key, contents, size, writable);
     }
 
+    /**
+     * 이벤트의 창 칸: 읽기는 이벤트 순간의 사본, 사본에 쓸 수 없는 칸은 live(지금 서버 창의 같은 칸, 없으면 null)에 쓰고 사본도 맞춘다(Paper 는 창에 바로 쓴다).
+     */
+    static org.domi.furnace.api.inventory.Inventory slots(String key, List<org.domi.furnace.api.item.ItemStack> contents, int size, IntPredicate writable,
+                                                          java.util.function.Supplier<org.domi.furnace.api.inventory.Inventory> live) {
+        Slots s = new Slots(key, contents, size, writable);
+        s.live = live;
+        return s;
+    }
+
     /** 종류별 클래스가 없는 창의 위쪽 칸 — Paper 처럼 CraftInventory 그대로. */
     static CraftInventory of(InventoryType type, List<org.domi.furnace.api.item.ItemStack> contents, int size, String key) {
         return new CraftInventory(slots(key, contents, size), type, () -> null);
@@ -55,6 +65,8 @@ public final class SnapshotInventory {
         private final boolean known;
         private final int size;
         private final IntPredicate writable;
+        /** 사본에 못 쓰는 칸을 대신 쓸 지금 서버 창(없으면 null). */
+        private java.util.function.Supplier<org.domi.furnace.api.inventory.Inventory> live;
 
         Slots(String type, List<org.domi.furnace.api.item.ItemStack> contents, int size, IntPredicate writable) {
             this.type = type;
@@ -103,8 +115,23 @@ public final class SnapshotInventory {
                 }
                 return CompletableFuture.completedFuture(null);
             }
+            var window = window(slot);
+            if (window != null) return window.set(slot, item).thenRun(() -> remember(slot, item));
             return CompletableFuture.failedFuture(new UnsupportedFeature("Inventory#setItem(" + type + ")",
-                    "the Furnace inventory event does not expose the block or entity of that window, so this slot cannot be written - cancel the event or write with the Furnace block API"));
+                    "that window is not open at this point of the event, so this slot cannot be written - write after the event (entity scheduler) or with the Furnace block API"));
+        }
+
+        /** 사본에 못 쓰는 칸의 지금 서버 창. */
+        private org.domi.furnace.api.inventory.Inventory window(int slot) {
+            if (!known || live == null || slot < 0 || slot >= size) return null;
+            var window = live.get();
+            return window != null && slot < window.size() ? window : null;
+        }
+
+        private synchronized void remember(int slot, org.domi.furnace.api.item.ItemStack item) {
+            var w = writableItems();
+            while (w.size() <= slot) w.add(org.domi.furnace.api.item.ItemStack.EMPTY);
+            w.set(slot, item);
         }
 
         @Override
@@ -125,8 +152,13 @@ public final class SnapshotInventory {
                     return CompletableFuture.failedFuture(e);
                 }
             }
+            var window = window(slot);
+            if (window != null) return window.update(slot, fn).thenApply(changed -> {
+                if (changed) remember(slot, window.get(slot).join());
+                return changed;
+            });
             return CompletableFuture.failedFuture(new UnsupportedFeature("Inventory#setItem(" + type + ")",
-                    "the Furnace inventory event does not expose the block or entity of that window, so this slot cannot be written - cancel the event or write with the Furnace block API"));
+                    "that window is not open at this point of the event, so this slot cannot be written - write after the event (entity scheduler) or with the Furnace block API"));
         }
 
         @Override

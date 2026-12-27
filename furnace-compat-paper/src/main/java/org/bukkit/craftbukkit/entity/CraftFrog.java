@@ -10,6 +10,9 @@ public class CraftFrog extends org.bukkit.craftbukkit.entity.CraftAnimals implem
 
     public CraftFrog(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftFrog(server, entity)}. */
+    public CraftFrog(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.frog.Frog entity) { super(server, entity); }
+
     @Override
     public org.bukkit.entity.Entity getTongueTarget() {
         java.util.UUID id = EntityStates.read(furnaceHandle(), M, MobState::frogTongueTarget, null, "Frog#getTongueTarget");

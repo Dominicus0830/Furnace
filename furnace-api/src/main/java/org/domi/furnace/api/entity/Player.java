@@ -104,6 +104,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 처음 들어온 때. 저장 데이터에 기록이 없으면 이번에 들어온 때. */
     default long firstPlayed() { throw new UnsupportedOperationException("firstPlayed"); }
 
+    /** 처음 접속한 시각을 정한다(Paper CraftPlayer#setFirstPlayed). 플레이어 파일의 firstPlayed 로 저장된다. */
+    default void setFirstPlayed(long firstPlayed) { throw new UnsupportedOperationException("setFirstPlayed"); }
+
     /** 지난번 저장 때 적힌 마지막 접속 시각(이번 접속 동안은 바뀌지 않는다). 기록이 없으면 0. */
     default long lastPlayed() { throw new UnsupportedOperationException("lastPlayed"); }
 
@@ -720,6 +723,24 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      * 뚜껑·소리·거리 검사는 없다. 어느 스레드에서든.
      */
     default void openEnderChest(Player owner) { throw new UnsupportedOperationException("openEnderChest"); }
+
+    /**
+     * 이 월드 (x,y,z) 칸 용기의 창을 플러그인이 연다(Bukkit openInventory(상자 인벤토리)). 잠금·막힘·거리를 보지 않고, 용기가 사라지거나
+     * 청크가 내려가면 닫힌다. 큰 상자는 두 칸을 합쳐 연다. 어느 스레드에서든.
+     */
+    default void openStorage(int x, int y, int z) { throw new UnsupportedOperationException("openStorage"); }
+
+    /**
+     * target 의 주 인벤토리 36칸(첫 줄 핫바)을 상자 창으로 연다(Bukkit openInventory(target.getInventory())). 두 사람이 같은 칸을 만지며, target 이
+     * 나가면 더 만질 수 없다. 어느 스레드에서든.
+     */
+    default void openInventoryOf(Player target) { throw new UnsupportedOperationException("openInventoryOf"); }
+
+    /**
+     * 칸을 가진 엔티티(상자·깔때기 수레, 상자 배, 말·라마)의 창을 연다. 칸이 없는 엔티티면 false. 그 엔티티를 가진 스레드에서 부른다.
+     * 멀어지면 닫힌다.
+     */
+    default boolean openStorage(Entity container) { return false; }
 
     /** 마지막으로 연(여는 중인) 엔더 상자 창의 인벤토리 주인. 엔더 상자 창을 연 적이 없으면 null. */
     default Player enderChestViewOwner() { return null; }

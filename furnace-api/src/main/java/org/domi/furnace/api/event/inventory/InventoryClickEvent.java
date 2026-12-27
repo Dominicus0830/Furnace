@@ -45,6 +45,13 @@ public class InventoryClickEvent extends InventoryEvent implements Cancellable {
     /** 커서에 든 아이템. */
     public ItemStack cursor() { return cursor; }
 
+    private ItemStack cursorAfter;
+
+    /** 클릭을 적용한 뒤 커서에 둘 아이템. 정하지 않으면 null(바닐라 결과 그대로). 취소한 클릭에는 쓰이지 않는다. */
+    public ItemStack cursorAfter() { return cursorAfter; }
+
+    public void cursorAfter(ItemStack item) { this.cursorAfter = item; }
+
     /** 클릭한 칸의 아이템(창 밖이면 EMPTY). */
     public ItemStack current() { return inventory().get(slot); }
 }

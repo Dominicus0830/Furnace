@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftSquid extends org.bukkit.craftbukkit.entity.CraftWaterMob implements org.bukkit.entity.Squid {
 
     public CraftSquid(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftSquid(server, entity)}. */
+    public CraftSquid(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Squid entity) { super(server, entity); }
 }

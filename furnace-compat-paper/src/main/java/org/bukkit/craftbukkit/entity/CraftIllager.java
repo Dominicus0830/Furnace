@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftIllager extends org.bukkit.craftbukkit.entity.CraftRaider implements org.bukkit.entity.Illager {
 
     public CraftIllager(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftIllager(server, entity)}. */
+    public CraftIllager(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.AbstractIllager entity) { super(server, entity); }
 }

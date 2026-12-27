@@ -5,6 +5,9 @@ public class CraftWarden extends org.bukkit.craftbukkit.entity.CraftMonster impl
 
     public CraftWarden(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftWarden(server, entity)}. */
+    public CraftWarden(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.warden.Warden entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public int getAnger() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::wardenTargetAnger, 0, "Warden#getAnger"); }

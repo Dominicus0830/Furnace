@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftLlamaSpit extends org.bukkit.craftbukkit.entity.AbstractProjectile implements org.bukkit.entity.LlamaSpit {
 
     public CraftLlamaSpit(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftLlamaSpit(server, entity)}. */
+    public CraftLlamaSpit(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.LlamaSpit entity) { super(server, entity); }
 }
