@@ -48,7 +48,7 @@ class BukkitViewDistanceTest {
     private static void move(FurnaceTestServer server, Player p, World to) throws Exception {
         String dimension = ((org.bukkit.craftbukkit.CraftWorld) to).furnaceHandle().dimension();
         var moved = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().teleport(new org.domi.furnace.api.world.Location(dimension, 0.5, -60, 0.5, 0f, 0f));
-        for (int i = 0; i < 600 && !moved.isDone(); i++) { server.tick(1); Thread.sleep(5); }
+        server.tickUntil(moved::isDone, "world change");
         assertTrue(moved.getNow(false), "world change");
         assertEquals(dimension, handle(p).dimension());
     }
@@ -121,7 +121,8 @@ class BukkitViewDistanceTest {
     @Test
     void worldDistancesAreForOneWorld() throws Exception {
         try (FurnaceTestServer server = start()) {
-            World w = Bukkit.getWorlds().get(0), side = Bukkit.createWorld(new org.bukkit.WorldCreator("side"));
+            // 평지로 — 보통 지형은 스폰 둘레를 만드는 동안 도착할 청크가 밀려 수십 초까지 걸린다
+            World w = Bukkit.getWorlds().get(0), side = Bukkit.createWorld(new org.bukkit.WorldCreator("side").type(org.bukkit.WorldType.FLAT));
             assertEquals(8, w.getViewDistance());
             assertEquals(6, w.getSimulationDistance());
             assertEquals(8, w.getSendViewDistance());
