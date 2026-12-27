@@ -8,7 +8,8 @@ import org.bukkit.entity.Player;
  * Paper 의 플레이어 청크 불러오기를 레벨마다 하나씩 보는 것(2026-12-27). 플레이어 둘레의 청크를 올리고 보내는 일은 서버가 스스로 매 틱 하므로 Paper 가 틱마다
  * 부르는 {@link #tick}·{@link #updatePlayer} 는 할 일이 없다. 거리와 "보냈는가"는 서버 값으로 답한다.
  *
- * <p>불러오기에서 플레이어를 빼거나 넣는 일({@code addPlayer}·{@code removePlayer})과 그 속 상태({@code PlayerChunkLoaderData})는 서버에 대응하는 것이 없다.
+ * <p>불러오기에서 플레이어를 빼거나 넣는 일({@code addPlayer}·{@code removePlayer})은 플러그인이 만든 플레이어(인형)만 받는다 — 서버가 나갈 때 스스로
+ * 놓으므로 할 일이 없다. 사람 플레이어에는, 또 그 속 상태({@code PlayerChunkLoaderData})는 서버에 대응하는 것이 없다.
  */
 public class RegionizedPlayerChunkLoader {
 
@@ -71,6 +72,19 @@ public class RegionizedPlayerChunkLoader {
             for (int dz = -1; dz <= 1; dz++) if (!handle.hasSentChunk(chunkX + dx, chunkZ + dz)) return true;
         }
         return false;
+    }
+
+    // ------------------------------------------------------------------ 넣기·빼기(플러그인이 만든 플레이어만)
+
+    public void addPlayer(ServerPlayer player) { furnacePluginMadeOnly(player, "addPlayer"); }
+
+    public void removePlayer(ServerPlayer player) { furnacePluginMadeOnly(player, "removePlayer"); }
+
+    private static void furnacePluginMadeOnly(ServerPlayer player, String method) {
+        if (!player.furnacePluginMade()) {
+            throw org.domi.furnace.compat.nms.NmsShell.unsupported("io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader#" + method
+                    + "(Lnet/minecraft/server/level/ServerPlayer;)V");
+        }
     }
 
     // ------------------------------------------------------------------ 서버가 매 틱 스스로 하는 일

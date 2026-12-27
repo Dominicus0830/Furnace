@@ -928,6 +928,9 @@ public final class NmsEntityFields {
     public static void armorStandNoTickPoseDirty(net.minecraft.world.entity.decoration.ArmorStand self, boolean value) {}
 
     // 자세 필드 6개: 바닐라는 필드와 동기화 칸을 늘 함께 바꾸고 틱에서 칸 → 필드로 맞춘다 — 동기화 칸을 그대로 읽고 쓴다
+    /** 바닐라 {@code Entity.entityData}(protected final) — 플러그인 하위 클래스(인형 플레이어)가 읽는다. */
+    public static net.minecraft.network.syncher.SynchedEntityData entityData(net.minecraft.world.entity.Entity self) { return self.getEntityData(); }
+
     public static net.minecraft.core.Rotations armorStandHeadPose(net.minecraft.world.entity.decoration.ArmorStand self) { return self.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_HEAD_POSE); }
 
     public static void armorStandHeadPose(net.minecraft.world.entity.decoration.ArmorStand self, net.minecraft.core.Rotations value) { self.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_HEAD_POSE, java.util.Objects.requireNonNull(value, "value")); }
