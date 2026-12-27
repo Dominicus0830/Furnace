@@ -150,7 +150,7 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     @Override
     public void tick() {
         checkBelowWorld();
-        if (checkInterval++ == 100) {
+        if (checkInterval++ >= level.game().i(org.domi.furnace.server.config.game.GameKeys.HANGING_TICKS)) {
             checkInterval = 0;
             if (!isRemoved() && !survives()) {
                 // Paper: 자리가 막혔으면(공기가 아니면) OBSTRUCTION, 받침이 사라졌으면 PHYSICS

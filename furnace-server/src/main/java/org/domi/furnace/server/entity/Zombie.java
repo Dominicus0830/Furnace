@@ -220,7 +220,8 @@ public class Zombie extends Monster {
 
     /** Zombie.DOOR_BREAKING_PREDICATE: 어려움(3)에서만. */
     private final org.domi.furnace.server.entity.ai.goal.BreakDoorGoal breakDoorGoal =
-            new org.domi.furnace.server.entity.ai.goal.BreakDoorGoal(this, difficulty -> difficulty == 3);
+            new org.domi.furnace.server.entity.ai.goal.BreakDoorGoal(this,
+                    difficulty -> org.domi.furnace.server.entity.ai.goal.BreakDoorGoal.allows(Zombie.this, difficulty, difficulty == 3));
 
     /** Zombie.setCanBreakDoors: 땅 길찾기일 때만, 문을 열 수 있게 하고 문 부수기 목표(우선순위 1)를 붙이거나 뗀다. */
     public void setCanBreakDoors(boolean v) {
@@ -314,7 +315,7 @@ public class Zombie extends Monster {
     public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
         super.finalizeSpawn(r, difficulty);
         float special = difficulty.specialMultiplier();
-        setCanPickUpLoot(r.nextFloat() < 0.55F * special);
+        setCanPickUpLoot(level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_ALWAYS_LOOT) || r.nextFloat() < 0.55F * special);
         // 바닐라 1.21.1(ckw.finalizeSpawn): spawnData == null 이면 new ZombieGroupData(getSpawnAsBabyOdds(r), true) — 두 번째 값은 상수 true 라
         // 난수를 쓰지 않는다(예전 nextBoolean 은 모든 좀비 스폰의 난수를 한 번 더 소비하던 오류).
         boolean baby = getSpawnAsBabyOdds(r);
@@ -331,7 +332,7 @@ public class Zombie extends Monster {
     public void finalizeSpawnWithGroup(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, boolean baby, boolean canSpawnJockey) {
         super.finalizeSpawn(r, difficulty);
         float special = difficulty.specialMultiplier();
-        setCanPickUpLoot(r.nextFloat() < 0.55F * special);
+        setCanPickUpLoot(level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_ALWAYS_LOOT) || r.nextFloat() < 0.55F * special);
         finishFinalizeSpawn(r, difficulty, baby, canSpawnJockey);
     }
 

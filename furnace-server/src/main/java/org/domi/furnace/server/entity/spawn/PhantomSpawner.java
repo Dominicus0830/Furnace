@@ -34,7 +34,10 @@ public final class PhantomSpawner {
         var random = host.random();
         nextTick--;
         if (nextTick > 0) return;
-        nextTick += (60 + random.nextInt(60)) * 20;
+        var values = host.game();   // 기본 60·119 초 = 바닐라 60 + nextInt(60)
+        int min = values.i(org.domi.furnace.server.config.game.GameKeys.PHANTOM_ATTEMPT_MIN);
+        int max = Math.max(min, values.i(org.domi.furnace.server.config.game.GameKeys.PHANTOM_ATTEMPT_MAX));
+        nextTick += (min + random.nextInt(max - min + 1)) * 20;
         if (host.skyDarken() < 5 && host.hasSkyLight()) return;
         for (Player player : host.players()) {
             host.atPlayer(player, (level, r) -> {

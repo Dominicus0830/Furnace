@@ -220,11 +220,13 @@ public final class NaturalSpawner {
         List<Player> players = new ArrayList<>();
         level.forEachPlayer(players::add);
         SpawnState state = new SpawnState(spawnableChunkCount, players, policy, level.game());
+        boolean countAll = level.game().bool(GameKeys.COUNT_ALL_MOBS);
         for (Entity e : entities) {
             if (!(e instanceof Mob mob) || mob.isRemoved()) continue;
             if (mob.isPersistentForCaps()) continue;
             MobCategory cat = EntityMeta.category(e.type().name());
             if (cat == MobCategory.MISC) continue;
+            if (!countAll && !(e.spawnReason().equals("NATURAL") || e.spawnReason().equals("CHUNK_GEN"))) continue;
             Pos pos = e.blockPosition();
             String type = e.type().name();
             BiomeSpawns.SpawnCost cost = BiomeSpawns.mayHaveCost(type) ? BiomeSpawns.cost(roughBiomeName(level, pos), type) : null;

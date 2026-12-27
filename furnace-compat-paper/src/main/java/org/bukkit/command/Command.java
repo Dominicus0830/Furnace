@@ -98,7 +98,7 @@ public abstract class Command {
     public boolean testPermission(CommandSender target) {
         if (testPermissionSilent(target)) return true;
         if (permissionMessage == null) {
-            target.sendMessage("§cI'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.");
+            target.sendMessage(org.domi.furnace.compat.CompatSettings.noPermission("§cI'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error."));
         } else if (!permissionMessage.isEmpty()) {
             for (String line : permissionMessage.replace("<permission>", permission).split("\n")) target.sendMessage(line);
         }

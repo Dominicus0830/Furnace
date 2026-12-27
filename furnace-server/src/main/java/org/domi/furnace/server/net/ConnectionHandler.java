@@ -458,7 +458,25 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (packetBucket == null || packetBucket.tryAcquire(1)) return true;
         log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
         dropInput = handedOver;
-        kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        kick(ctx, org.domi.furnace.server.config.PaperSettings.message(
+                org.domi.furnace.server.config.PaperSettings.current().tooManyPacketsMessage(), Text.text("Too many packets")), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        return false;
+    }
+
+    private java.util.Map<Integer, TokenBucket> ruleBuckets;
+
+    /** limits.packet-overrides 의 그 패킷 제한. 넘었으면 거짓(kick 규칙이면 끊기까지 한다). */
+    private boolean allowedByRule(ChannelHandlerContext ctx, int packetId, ConnectionLimits.PacketRule rule) {
+        if (rule == null) return true;
+        if (ruleBuckets == null) ruleBuckets = new java.util.HashMap<>();
+        var bucket = ruleBuckets.computeIfAbsent(packetId, id -> new TokenBucket(Math.max(1, rule.rate() * rule.interval()), rule.rate()));
+        if (bucket.tryAcquire(1)) return true;
+        if (rule.kick()) {
+            log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
+            dropInput = handedOver;
+            kick(ctx, org.domi.furnace.server.config.PaperSettings.message(
+                org.domi.furnace.server.config.PaperSettings.current().tooManyPacketsMessage(), Text.text("Too many packets")), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        }
         return false;
     }
 
@@ -475,7 +493,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (byteBucket.tryAcquire(bytes)) return true;
         log.warn(Lang.t("net.bytes-exceeded", loggableAddress(ctx), state));
         dropInput = handedOver;
-        kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        kick(ctx, org.domi.furnace.server.config.PaperSettings.message(
+                org.domi.furnace.server.config.PaperSettings.current().tooManyPacketsMessage(), Text.text("Too many packets")), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
         return false;
     }
 
@@ -571,6 +590,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** play 패킷: 플러그인 패킷 리스너(붙어 있으면)를 거친 뒤 처리한다 — 취소면 버리고, 바뀌었으면 바뀐 프레임을 처리한다. */
     private void dispatchPlay(ChannelHandlerContext ctx, int packetId, ByteBuf frame, boolean fromPlugin) {
+        var rules = limits().packetRules();
+        if (!fromPlugin && !rules.isEmpty() && !allowedByRule(ctx, packetId, rules.get(packetId))) return;
         PacketTap tap = ctx.channel().attr(PacketTap.KEY).get();
         if (tap == null) {
             handlePlay(ctx, packetId, frame);
@@ -729,7 +750,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // Paper: 버전·포워딩 검사보다 먼저. 프록시(Velocity·BungeeCord) 뒤에서는 모두 같은 주소라 제한하지 않는다(CraftServer#getConnectionThrottle = -1)
         if (!login.bungeecord && login.velocity == null && clientAddress(ctx) instanceof java.net.InetSocketAddress isa
                 && login.throttle.tooSoon(isa.getAddress(), System.currentTimeMillis(), login.limits().reconnectThrottle())) {
-            disconnect(ctx, Text.text(ReconnectThrottle.KICK));
+            disconnect(ctx, org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().throttleMessage(), Text.text(ReconnectThrottle.KICK)));
             return;
         }
         int protocolVersion = hs.protocolVersion();
@@ -796,7 +817,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.LOGIN_SERVERBOUND_HELLO -> { // Login Start(Hello)
                 if (loginPhase != LoginPhase.HELLO) { protocolError(ctx, "Unexpected hello packet"); return; }
                 LoginStart start = LoginStart.read(frame);
-                if (!isValidPlayerName(start.name())) { protocolError(ctx, "Invalid characters in username"); return; }
+                if (org.domi.furnace.server.config.PaperSettings.current().usernameValidation() && !isValidPlayerName(start.name())) { protocolError(ctx, "Invalid characters in username"); return; }
                 this.playerName = start.name();
                 info.name = start.name();
                 if (login.velocity != null) {
@@ -1292,7 +1313,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         login.sessions.hasJoinedServer(name, serverIdHash, ip).whenComplete((profile, err) -> ctx.executor().execute(() -> {
             if (!ctx.channel().isActive()) return;
             if (err != null) {
-                disconnect(ctx, Text.translatable("multiplayer.disconnect.authservers_down"));
+                disconnect(ctx, org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().authServersDownMessage(), Text.translatable("multiplayer.disconnect.authservers_down")));
                 log.error("Couldn't verify username because servers are unavailable");
             } else if (profile.isEmpty()) {
                 disconnect(ctx, Text.translatable("multiplayer.disconnect.unverified_username"));
@@ -2879,7 +2900,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> {
                 int transaction = Types.readVarInt(frame);
                 String text = Types.readString(frame, 32500);
-                if (allowSuggestion(ctx, text)) handleCommandSuggestion(transaction, text);
+                if (allowSuggestion(ctx, text) && org.domi.furnace.server.config.PaperSettings.current().tabComplete()) handleCommandSuggestion(transaction, text);
             }
             case PacketIds.PLAY_SERVERBOUND_EDIT_BOOK -> { // edit_book: 칸(VarInt), 쪽 목록(최대 200, 각 8192자), 제목(Optional, 128자) — 바닐라는 쪽을 앞의 100개만 쓴다
                 int slot = Types.readVarInt(frame);
@@ -3086,7 +3107,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) {
                     switch (action) {
-                        case 0 -> { shiftKey = true; shiftSeq++; toggle(p, 0, true, () -> p.sneaking(true)); }      // PRESS_SHIFT_KEY
+                        case 0 -> {   // PRESS_SHIFT_KEY
+                            shiftKey = true; shiftSeq++; toggle(p, 0, true, () -> p.sneaking(true));
+                            var at = p.currentLevel;
+                            if (at != null && at.game().bool(org.domi.furnace.server.config.game.GameKeys.PARROTS_STAY))
+                                world.runAt(p.x(), p.z(), region -> { if (region.hasPlayer(p)) p.removeEntitiesOnShoulder(); });
+                        }
                         case 1 -> { shiftKey = false; shiftSeq++; toggle(p, 0, false, () -> p.sneaking(false)); }   // RELEASE_SHIFT_KEY
                         case 2 -> world.runAt(p.x(), p.z(), region -> {   // STOP_SLEEPING: 침대에서 나가기 버튼
                             if (p.isSleeping()) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, region.level(), false, true);
@@ -6264,6 +6290,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             double d2 = dx * dx + dy * dy + dz * dz;
             ok = d2 <= MAX_STEP * MAX_STEP && moveBucket.tryAcquire(Math.sqrt(d2));
         }
+        // furnace.yml misc.prevent-moving-into-unloaded-chunks: 아직 안 올라온 청크로 가는 이동은 되돌린다(기본 끔)
+        Player who = player;
+        var at = who == null ? null : who.currentLevel;
+        if (ok && at != null && at.game().bool(org.domi.furnace.server.config.game.GameKeys.NO_UNLOADED_MOVE))
+            ok = world.isChunkLoaded((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
         if (!ok) {
             correctionTpId = ++teleportId;
             // 회전도 IO 전용 iyaw/ipitch로 — Player.yaw()/pitch()는 region이 아직 drain 안 한 옛 값(비volatile, 다른 스레드 소유)이다.
@@ -6527,7 +6558,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             int maxY = level.maxBuildHeight();
             if (bp[1] < maxY) {
                 org.domi.furnace.server.ServerCore c = login.core;
-                boolean may = c == null || c.mayInteract(actor, bp[0], bp[2]);
+                boolean may = c == null || c.mayInteract(actor, bp[0], bp[2])   // Paper spawn.allow-using-signs-inside-spawn-protection
+                        || level.game().bool(org.domi.furnace.server.config.game.GameKeys.SPAWN_PROTECTION_SIGNS)
+                        && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity;
                 if (may && !interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) cancelled[0] = true;   // 플러그인 PlayerInteractEvent
                 else if (may) {
                     var r = org.domi.furnace.server.block.BlockPlacement.useItemOn(level, pa, hand, hit);
@@ -6784,7 +6817,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (core != null) {
             msg = plugin != null && plugin.message != null ? plugin.message : p.hasKickLeaveMessage() ? p.kickLeaveMessage()   // 플러그인 PlayerKickEvent#leaveMessage
-                    : Text.translatable("multiplayer.player.left", p.displayName()).color(org.domi.furnace.api.text.NamedTextColor.YELLOW);
+                    : Text.translatable("multiplayer.player.left", org.domi.furnace.server.config.PaperSettings.current().displayNameInQuit() ? p.displayName() : Text.text(p.name())).color(org.domi.furnace.api.text.NamedTextColor.YELLOW);
             if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerQuitEvent.class)) {
                 quitEventRunning = true;
                 try {
@@ -6980,8 +7013,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 자동저장 주기(autosave-ticks)마다 접속 중인 플레이어를 저장한다. 연결이 닫히면 멈춘다. */
     private void scheduleAutosave(ChannelHandlerContext c) {
-        long periodMs = Math.max(50L, (long) Math.min(world.autosaveTicks(), Integer.MAX_VALUE / 100) * 50L);
-        if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
+        int rate = org.domi.furnace.server.config.PaperSettings.current().playerSaveRate();   // -1 = 청크 자동 저장 주기를 따른다
+        int every = rate > 0 ? rate : world.autosaveTicks();
+        long periodMs = Math.max(50L, (long) Math.min(every, Integer.MAX_VALUE / 100) * 50L);
+        if (every == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
         autosaveTimer = c.executor().schedule(() -> {
             if (!c.channel().isActive()) return;
             afterDeath(c, this::savePlayerSnapshot);

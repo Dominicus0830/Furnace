@@ -33,7 +33,9 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     @Override
     public boolean checkSpawnObstruction(ChunkLevel level) {
         org.domi.furnace.server.block.Pos p = blockPosition(), below = p.below();
-        if (!org.domi.furnace.server.block.B.entityCanStandOn(level.getBlockState(below), level, below, this)) return false;   // entityCanStandOn(골렘 문맥)
+        // 골렘 문맥의 entityCanStandOn. furnace.yml iron-golems-can-spawn-in-air 를 켜면 발밑을 안 본다
+        if (!level.game().bool(org.domi.furnace.server.config.game.GameKeys.GOLEMS_IN_AIR)
+                && !org.domi.furnace.server.block.B.entityCanStandOn(level.getBlockState(below), level, below, this)) return false;
         for (int i = 1; i < 3; i++) {
             org.domi.furnace.server.block.Pos q = p.above(i);
             if (!org.domi.furnace.server.entity.spawn.SpawnPlacements.isValidEmptySpawnBlock(level, q, type().name())) return false;

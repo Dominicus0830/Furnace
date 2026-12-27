@@ -714,7 +714,7 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     private void updateNavigations(Pos pos, int old, int now) {
         var mobs = entities.mobs();
-        if (mobs.isEmpty()) return;
+        if (mobs.isEmpty() || !game().bool(org.domi.furnace.server.config.game.GameKeys.PATHFIND_ON_BLOCK_UPDATE)) return;   // Paper misc(기본 켬)
         Shape before = BlockBehaviors.of(old).getCollisionShape(old, this, pos, CollisionContext.EMPTY);
         Shape after = BlockBehaviors.of(now).getCollisionShape(now, this, pos, CollisionContext.EMPTY);
         if (!Shape.differs(before, after) || !entities.mayRecomputePath(pos)) return;
@@ -1154,7 +1154,8 @@ public abstract class ChunkLevel implements BlockLevel {
             Pos strike = findLightningTargetAround(blockRandomPos(x0, 0, z0));
             if (isRainingAt(strike)) {
                 var diff = getCurrentDifficultyAt(strike);
-                boolean trap = gameRule("doMobSpawning") && random.nextDouble() < diff.effectiveDifficulty() * 0.01
+                double horseChance = game().d(org.domi.furnace.server.config.game.GameKeys.SKELETON_HORSE_CHANCE);   // -1 = 바닐라 0.01
+                boolean trap = gameRule("doMobSpawning") && random.nextDouble() < diff.effectiveDifficulty() * (horseChance < 0 ? 0.01 : horseChance)
                         && !B.is(getBlockState(strike.below()), "lightning_rod");
                 if (trap) {
                     var horse = new org.domi.furnace.server.entity.SkeletonHorse(this, nextEntityId());
@@ -1685,7 +1686,19 @@ public abstract class ChunkLevel implements BlockLevel {
             return;
         }
         LevelEventPacket pkt = new LevelEventPacket(type, pos.x(), pos.y(), pos.z(), data, true);
-        services().forEachConnectedPlayer(p -> p.send(pkt));
+        int radius = switch (type) {   // Spigot *-sound-radius(0 = 온 월드, 바닐라)
+            case 1023 -> game().i(org.domi.furnace.server.config.game.GameKeys.WITHER_SOUND_RADIUS);
+            case 1038 -> game().i(org.domi.furnace.server.config.game.GameKeys.PORTAL_SOUND_RADIUS);
+            case 1028 -> game().i(org.domi.furnace.server.config.game.GameKeys.DRAGON_SOUND_RADIUS);
+            default -> 0;
+        };
+        services().forEachConnectedPlayer(p -> {
+            if (radius > 0) {   // 켠 때만: 같은 차원에서 가로 거리가 반경 안인 사람
+                double dx = pos.x() - p.x(), dz = pos.z() - p.z();
+                if (!dimension().equals(p.dimension()) || dx * dx + dz * dz > (double) radius * radius) return;
+            }
+            p.send(pkt);
+        });
     }
 
     @Override
@@ -3364,10 +3377,26 @@ public abstract class ChunkLevel implements BlockLevel {
         ChunkColumn col = chunk(pos.x() >> 4, pos.z() >> 4);
         if (col != null) {
             moon = MOON_BRIGHTNESS_PER_PHASE[(int) (dayTime() / 24000L % 8L + 8L) % 8];
-            inhabited = col.inhabitedTime();
+            int fixed = game().i(org.domi.furnace.server.config.game.GameKeys.FIXED_INHABITED_TIME);
+            inhabited = fixed < 0 ? col.inhabitedTime() : fixed;
         }
         return new org.domi.furnace.server.entity.DifficultyInstance(difficulty(), dayTime(), inhabited, moon,
                 org.domi.furnace.server.world.DifficultyModifiers.local());
+    }
+
+    private long tntBudgetTick = Long.MIN_VALUE;
+    private int tntBudgetUsed;
+
+    /** Spigot max-tnt-per-tick(0 이하 = 제한 없음): 이번 틱에 점화된 TNT 하나를 더 움직여도 되는가. 수는 region 마다 센다. */
+    public boolean takeTntTick() {
+        int max = game().i(org.domi.furnace.server.config.game.GameKeys.MAX_TNT_PER_TICK);
+        if (max <= 0) return true;
+        long now = gameTime();
+        if (now != tntBudgetTick) {
+            tntBudgetTick = now;
+            tntBudgetUsed = 0;
+        }
+        return ++tntBudgetUsed <= max;
     }
 
     /** 새 엔티티 id(서버 전역 — 플레이어와 같은 발급기). 기본은 테스트용 따로 센 값. */
@@ -4705,6 +4734,14 @@ public abstract class ChunkLevel implements BlockLevel {
             borderShapeMemo = m = new BorderShapeMemo(x0, z0, x1, z1, Shape.outsideBorder(x0, z0, x1, z1));
         }
         return m.shape;
+    }
+
+    /** Paper collidingWithWorldBorder: 상자가 보더 선에 걸쳐(또는 닿아) 있는가. */
+    public boolean touchesBorderEdge(AABB box) {
+        double[] b = borderBounds();
+        double x0 = Math.floor(b[0]) + 1.0E-7, z0 = Math.floor(b[1]) + 1.0E-7, x1 = Math.ceil(b[2]) - 1.0E-7, z1 = Math.ceil(b[3]) - 1.0E-7;
+        boolean inside = box.minX() > x0 && box.maxX() < x1 && box.minZ() > z0 && box.maxZ() < z1;
+        return !inside && box.maxX() >= x0 - 2.0E-7 && box.minX() <= x1 + 2.0E-7 && box.maxZ() >= z0 - 2.0E-7 && box.minZ() <= z1 + 2.0E-7;
     }
 
     private static boolean same(double a, double b) { return Double.doubleToRawLongBits(a) == Double.doubleToRawLongBits(b); }
