@@ -67,6 +67,16 @@ public final class BuiltInRegistries {
     // 서버에 값이 없으므로 값을 가진 클래스의 초기화가 등록하고, 처음 읽을 때 부트스트랩이 그 초기화를 일으킨다(NmsBootstrapRegistry).
     // 끼워 넣는 손잡이(WithIntrusiveHolders)를 쓰는 것 가운데 블록·아이템·엔티티·유체는 위의 서버 값이고 게임 이벤트만 이 길로 만든다.
 
+    /**
+     * 바닐라: 레지스트리마다 내용을 채우는 일. 서버는 켜질 때 끝냈으므로 {@link #bootStrap()} 을 다시 부르면 Paper 에서도 잠긴 레지스트리에 새로 등록하는
+     * 첫 일(그림 종류)에서 {@link IllegalStateException} 이다 — 그 앞의 일들은 이미 만든 값을 읽기만 한다. 그래서 그 일만 담는다.
+     */
+    private static final java.util.Map<ResourceLocation, java.util.function.Supplier<?>> LOADERS = new java.util.LinkedHashMap<>();
+
+    static {
+        LOADERS.put(new ResourceLocation("painting_variant"), () -> net.minecraft.world.entity.decoration.PaintingVariants.bootstrap(PAINTING_VARIANT));
+    }
+
     /** 바닐라 {@code BuiltInRegistries.RegistryBootstrap}. */
     interface RegistryBootstrap<T> {
         T run(Registry<T> registry);

@@ -2241,6 +2241,34 @@ public final class Region {
         a.holdTrack(eid, true, playerHoldKey(eid));
     }
 
+    /**
+     * 플러그인이 플레이어를 추적 표에서 뺀다(바닐라 {@code ChunkMap.removeEntity}, 주인 스레드): 보던 플레이어 모두에게 지우고, 그 플레이어가 보던
+     * 엔티티·플레이어도 지우고, 청크 구독을 푼다. {@link #attachPlayerTracking} 이나 리스폰·차원 이동까지 그대로다.
+     */
+    public void detachPlayerTracking(Player p) {
+        if (!ownsPlayer(p) || p.pluginUntracked()) return;
+        p.pluginUntracked(true);
+        dropPlayerPairings(p);
+        dropChunkTracking(p);
+        if (level != null) level.playerUntracked(p);
+    }
+
+    /** {@link #detachPlayerTracking} 으로 뺀 플레이어를 다시 넣는다(바닐라 {@code ChunkMap.addEntity}): 새로 든 플레이어처럼 둘레를 처음부터 받는다. */
+    public void attachPlayerTracking(Player p) {
+        if (!ownsPlayer(p) || !p.pluginUntracked()) return;
+        p.pluginUntracked(false);
+        p.retrackEntities();
+    }
+
+    /** p 를 보던 플레이어와 p 가 보던 플레이어를 서로 지운다(붙잡지 않는다 — 다시 볼 수 있으면 다음 틱에 스폰한다). */
+    private void dropPlayerPairings(Player p) {
+        for (Player other : players.values()) {
+            if (other == p) continue;
+            if (stopTracking(other, p.entityId())) other.send(new RemoveEntities(java.util.List.of(p.entityId())));
+            if (stopTracking(p, other.entityId())) p.send(new RemoveEntities(java.util.List.of(other.entityId())));
+        }
+    }
+
     /** 플레이어 대상 eid 의 청크 주변 플레이어 표지(이 region 의 플레이어 기준). 대상이 이 region 에 없으면 그 사실 자체가 표지다. */
     private long playerHoldKey(int eid) {
         Player b = players.get(eid);

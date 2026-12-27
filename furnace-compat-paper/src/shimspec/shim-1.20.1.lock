@@ -605,6 +605,9 @@ C	net/minecraft/server/level/ChunkHolder	33	java/lang/Object	-	-	-	paper-server-
 F	net/minecraft/server/level/ChunkHolder	playerProvider	Lnet/minecraft/server/level/ChunkHolder$PlayerProvider;	17	-
 F	net/minecraft/server/level/ChunkHolder	playersInChunkTickRange	Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet;	0	Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet<Lnet/minecraft/server/level/ServerPlayer;>;
 F	net/minecraft/server/level/ChunkHolder	playersInMobSpawnRange	Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet;	0	Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet<Lnet/minecraft/server/level/ServerPlayer;>;
+C	net/minecraft/server/level/ChunkHolder$LevelChangeListener	1537	java/lang/Object	-	-	1545	paper-server-1.20.1
+Q	net/minecraft/server/level/ChunkHolder$LevelChangeListener
+A	net/minecraft/server/level/ChunkHolder$LevelChangeListener	Ljava/lang/FunctionalInterface;
 C	net/minecraft/server/level/ChunkHolder$PlayerProvider	1537	java/lang/Object	-	-	1545	paper-server-1.20.1
 M	net/minecraft/server/level/ChunkHolder$PlayerProvider	getPlayers	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List;	1025	(Lnet/minecraft/world/level/ChunkPos;Z)Ljava/util/List<Lnet/minecraft/server/level/ServerPlayer;>;
 C	net/minecraft/server/level/ChunkLevel	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -621,6 +624,11 @@ F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/Play
 F	net/minecraft/server/level/ChunkMap	playerMobDistanceMap	Lcom/destroystokyo/paper/util/misc/PlayerAreaMap;	17	-
 F	net/minecraft/server/level/ChunkMap	playerMobSpawnMap	Lcom/destroystokyo/paper/util/misc/PlayerAreaMap;	17	-
 C	net/minecraft/server/level/ChunkMap$ChunkDistanceManager	32	net/minecraft/server/level/DistanceManager	-	-	2	paper-server-1.20.1
+C	net/minecraft/server/level/ChunkTaskPriorityQueueSorter	33	java/lang/Object	net/minecraft/server/level/ChunkHolder$LevelChangeListener,java/lang/AutoCloseable	-	-	paper-server-1.20.1
+Q	net/minecraft/server/level/ChunkTaskPriorityQueueSorter
+M	net/minecraft/server/level/ChunkTaskPriorityQueueSorter	close	()V	1	-
+C	net/minecraft/server/level/ChunkTaskPriorityQueueSorter$Message	49	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	25	paper-server-1.20.1
+Q	net/minecraft/server/level/ChunkTaskPriorityQueueSorter$Message
 C	net/minecraft/server/level/DistanceManager	1057	java/lang/Object	-	-	-	paper-server-1.20.1
 F	net/minecraft/server/level/DistanceManager	playersPerChunk	Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;	16	Lit/unimi/dsi/fastutil/longs/Long2ObjectMap<Lit/unimi/dsi/fastutil/objects/ObjectSet<Lnet/minecraft/server/level/ServerPlayer;>;>;
 C	net/minecraft/server/level/FullChunkStatus	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/server/level/FullChunkStatus;>;	-	paper-server-1.20.1
@@ -1040,6 +1048,11 @@ M	net/minecraft/util/random/WeightedRandomList	create	(Ljava/util/List;)Lnet/min
 M	net/minecraft/util/random/WeightedRandomList	unwrap	()Ljava/util/List;	1	()Ljava/util/List<TE;>;
 C	net/minecraft/util/thread/BlockableEventLoop	1057	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/util/concurrent/Executor	<R::Ljava/lang/Runnable;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TR;>;Ljava/util/concurrent/Executor;	-	paper-server-1.20.1
 C	net/minecraft/util/thread/ProcessorHandle	1537	java/lang/Object	java/lang/AutoCloseable	<Msg:Ljava/lang/Object;>Ljava/lang/Object;Ljava/lang/AutoCloseable;	-	paper-server-1.20.1
+C	net/minecraft/util/thread/ProcessorMailbox	33	java/lang/Object	net/minecraft/util/profiling/metrics/ProfilerMeasured,net/minecraft/util/thread/ProcessorHandle,java/lang/AutoCloseable,java/lang/Runnable	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/util/profiling/metrics/ProfilerMeasured;Lnet/minecraft/util/thread/ProcessorHandle<TT;>;Ljava/lang/AutoCloseable;Ljava/lang/Runnable;	-	paper-server-1.20.1
+Q	net/minecraft/util/thread/ProcessorMailbox
+M	net/minecraft/util/thread/ProcessorMailbox	close	()V	1	-
+M	net/minecraft/util/thread/ProcessorMailbox	run	()V	1	-
+M	net/minecraft/util/thread/ProcessorMailbox	tell	(Ljava/lang/Object;)V	1	(TT;)V
 C	net/minecraft/util/thread/ReentrantBlockableEventLoop	1057	net/minecraft/util/thread/BlockableEventLoop	-	<R::Ljava/lang/Runnable;>Lnet/minecraft/util/thread/BlockableEventLoop<TR;>;	-	paper-server-1.20.1
 C	net/minecraft/util/valueproviders/BiasedToBottomInt	33	net/minecraft/util/valueproviders/IntProvider	-	-	-	paper-server-1.20.1
 Q	net/minecraft/util/valueproviders/BiasedToBottomInt
@@ -3187,6 +3200,9 @@ M	net/minecraft/world/entity/decoration/LeashFenceKnotEntity	<init>	(Lnet/minecr
 C	net/minecraft/world/entity/decoration/Painting	33	net/minecraft/world/entity/decoration/HangingEntity	net/minecraft/world/entity/VariantHolder	Lnet/minecraft/world/entity/decoration/HangingEntity;Lnet/minecraft/world/entity/VariantHolder<Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/decoration/PaintingVariant;>;>;	-	paper-server-1.20.1
 M	net/minecraft/world/entity/decoration/Painting	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/Painting;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/decoration/PaintingVariant	33	java/lang/Object	-	-	-	paper-server-1.20.1
+C	net/minecraft/world/entity/decoration/PaintingVariants	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/entity/decoration/PaintingVariants
+M	net/minecraft/world/entity/decoration/PaintingVariants	bootstrap	(Lnet/minecraft/core/Registry;)Lnet/minecraft/world/entity/decoration/PaintingVariant;	9	(Lnet/minecraft/core/Registry<Lnet/minecraft/world/entity/decoration/PaintingVariant;>;)Lnet/minecraft/world/entity/decoration/PaintingVariant;
 C	net/minecraft/world/entity/item/FallingBlockEntity	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/item/FallingBlockEntity	DATA_START_POS	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/core/BlockPos;>;
 F	net/minecraft/world/entity/item/FallingBlockEntity	blockState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
@@ -6280,6 +6296,10 @@ Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$
 M	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$Palette	blocks	()Ljava/util/List;	1	-
 C	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo	33	java/lang/Object	-	-	9	paper-server-1.20.1
 Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo
+C	net/minecraft/world/level/lighting/BlockLightEngine	49	net/minecraft/world/level/lighting/LightEngine	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/level/lighting/BlockLightEngine
+M	net/minecraft/world/level/lighting/BlockLightEngine	<init>	(Lnet/minecraft/world/level/chunk/LightChunkGetter;)V	1	-
+M	net/minecraft/world/level/lighting/BlockLightEngine	propagateLightSources	(Lnet/minecraft/world/level/ChunkPos;)V	1	-
 C	net/minecraft/world/level/lighting/ChunkSkyLightSources	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/lighting/ChunkSkyLightSources
 M	net/minecraft/world/level/lighting/ChunkSkyLightSources	<init>	(Lnet/minecraft/world/level/LevelHeightAccessor;)V	1	-
@@ -6292,6 +6312,10 @@ Q	net/minecraft/world/level/lighting/LayerLightSectionStorage
 C	net/minecraft/world/level/lighting/LevelLightEngine	33	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/lighting/LightEngine	1057	java/lang/Object	net/minecraft/world/level/lighting/LayerLightEventListener	<M:Lnet/minecraft/world/level/lighting/DataLayerStorageMap<TM;>;S:Lnet/minecraft/world/level/lighting/LayerLightSectionStorage<TM;>;>Ljava/lang/Object;Lnet/minecraft/world/level/lighting/LayerLightEventListener;	-	paper-server-1.20.1
 C	net/minecraft/world/level/lighting/LightEventListener	1537	java/lang/Object	-	-	-	paper-server-1.20.1
+C	net/minecraft/world/level/lighting/SkyLightEngine	49	net/minecraft/world/level/lighting/LightEngine	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/level/lighting/SkyLightEngine
+M	net/minecraft/world/level/lighting/SkyLightEngine	<init>	(Lnet/minecraft/world/level/chunk/LightChunkGetter;)V	1	-
+M	net/minecraft/world/level/lighting/SkyLightEngine	propagateLightSources	(Lnet/minecraft/world/level/ChunkPos;)V	1	-
 C	net/minecraft/world/level/material/EmptyFluid	33	net/minecraft/world/level/material/Fluid	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/material/FlowingFluid	1057	net/minecraft/world/level/material/Fluid	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/material/Fluid	1057	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -6666,8 +6690,6 @@ H	net/minecraft/server/ServerInterface	getServerName	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	getServerPort	()I	1025	-
 H	net/minecraft/server/ServerInterface	getServerVersion	()Ljava/lang/String;	1025	-
 H	net/minecraft/server/ServerInterface	runCommand	(Ljava/lang/String;)Ljava/lang/String;	1025	-
-H	net/minecraft/server/network/ServerPlayerConnection	getPlayer	()Lnet/minecraft/server/level/ServerPlayer;	1025	-
-H	net/minecraft/server/network/ServerPlayerConnection	send	(Lnet/minecraft/network/protocol/Packet;)V	1025	(Lnet/minecraft/network/protocol/Packet<*>;)V
 H	net/minecraft/util/OptionEnum	getId	()I	1025	-
 H	net/minecraft/util/OptionEnum	getKey	()Ljava/lang/String;	1025	-
 H	net/minecraft/util/RandomSource	fork	()Lnet/minecraft/util/RandomSource;	1025	-
@@ -6790,8 +6812,6 @@ H	net/minecraft/world/level/block/entity/Hopper	getLevelZ	()D	1025	-
 H	net/minecraft/world/level/block/entity/LidBlockEntity	getOpenNess	(F)F	1025	-
 H	net/minecraft/world/level/chunk/LightChunk	findBlockLightSources	(Ljava/util/function/BiConsumer;)V	1025	(Ljava/util/function/BiConsumer<Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;>;)V
 H	net/minecraft/world/level/chunk/LightChunk	getSkyLightSources	()Lnet/minecraft/world/level/lighting/ChunkSkyLightSources;	1025	-
-H	net/minecraft/world/level/chunk/LightChunkGetter	getChunkForLighting	(II)Lnet/minecraft/world/level/chunk/LightChunk;	1025	-
-H	net/minecraft/world/level/chunk/LightChunkGetter	getLevel	()Lnet/minecraft/world/level/BlockGetter;	1025	-
 H	net/minecraft/world/level/chunk/StructureAccess	addReferenceForStructure	(Lnet/minecraft/world/level/levelgen/structure/Structure;J)V	1025	-
 H	net/minecraft/world/level/chunk/StructureAccess	getAllReferences	()Ljava/util/Map;	1025	()Ljava/util/Map<Lnet/minecraft/world/level/levelgen/structure/Structure;Lit/unimi/dsi/fastutil/longs/LongSet;>;
 H	net/minecraft/world/level/chunk/StructureAccess	getReferencesForStructure	(Lnet/minecraft/world/level/levelgen/structure/Structure;)Lit/unimi/dsi/fastutil/longs/LongSet;	1025	-

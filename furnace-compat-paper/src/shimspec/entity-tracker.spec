@@ -6,3 +6,4 @@ ref net.minecraft.server.level.ServerEntity
   removePairing
   addPairing
   sendPairingData
+class net.minecraft.server.network.ServerPlayerConnection

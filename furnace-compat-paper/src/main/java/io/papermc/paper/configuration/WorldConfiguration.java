@@ -503,14 +503,15 @@ public class WorldConfiguration extends ConfigurationPart {
         public TickRates() {}
     }
 
-    public class FeatureSeeds extends ConfigurationPart {
+    public class FeatureSeeds extends ConfigurationPart.Post {
         public boolean generateRandomSeedsForAll = false;
         public Reference2LongMap<Object> features = new Reference2LongOpenHashMap<>();
 
-        public FeatureSeeds() {
-            // Paper postProcess(설정 읽기 뒤): 없는 지형지물은 -1(시드 따로 안 씀).
-            features.defaultReturnValue(-1L);
-        }
+        public FeatureSeeds() { postProcess(); }
+
+        /** Paper(설정 읽기 뒤): 없는 지형지물은 -1(시드 따로 안 씀). */
+        @Override
+        public void postProcess() { features.defaultReturnValue(-1L); }
     }
 
     public class Misc extends ConfigurationPart {

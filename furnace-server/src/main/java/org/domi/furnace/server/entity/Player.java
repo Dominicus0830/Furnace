@@ -3574,7 +3574,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public boolean removedFromLevel() { return removedFromLevel; }
 
-    public boolean chunkUntracked() { return chunkUntracked; }
+    public boolean chunkUntracked() { return chunkUntracked || pluginUntracked; }
+
+    /**
+     * 플러그인이 추적 표에서 뺀 플레이어(바닐라 {@code ChunkMap.removeEntity}): 다시 넣거나(addEntity) 리스폰·차원 이동으로 레벨에 새로 들 때까지
+     * 아무에게도 보이지 않고, 자기도 엔티티·청크를 받지 않는다. 주인 스레드가 쓴다.
+     */
+    private volatile boolean pluginUntracked;
+
+    public boolean pluginUntracked() { return pluginUntracked; }
+
+    /** {@link org.domi.furnace.server.world.Region#detachPlayerTracking}·{@code attachPlayerTracking} 전용. */
+    public void pluginUntracked(boolean untracked) { this.pluginUntracked = untracked; }
 
     /** 레벨에 새로 들어갔다(접속·부활·차원·region 이동): 다음 틱에 둘레 엔티티의 보임을 정한다. */
     private volatile boolean retrack;
@@ -3593,6 +3604,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void levelRemoval(boolean removed, boolean untracked) {
         this.removedFromLevel = removed;
         this.chunkUntracked = untracked;
+        if (!removed) this.pluginUntracked = false;   // 바닐라: 레벨에 새로 들 때 addEntity 를 다시 부른다
     }
 
     /** 위치를 쓴 직후: 격자 칸이 바뀌었으면 색인을 맞춘다(같은 스레드의 다음 조회가 새 칸으로 찾게). */
