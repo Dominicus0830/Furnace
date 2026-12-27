@@ -43,9 +43,33 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     public static final List<String> LOG = new CopyOnWriteArrayList<>();
-    public static final List<Event> SEEN = new CopyOnWriteArrayList<>();
+    public static final List<Event> SEEN = new Seen();
     /** 이벤트 클래스 단순 이름 → 처리기가 하는 일. */
     public static final Map<String, Consumer<Event>> ACTIONS = new ConcurrentHashMap<>();
+
+    /**
+     * 본 이벤트 목록: 여러 region 이 함께 적고, 훑기는 그 순간의 사본으로 한다. CopyOnWriteArrayList 는 적을 때마다 통째로 베껴서, 숲이 빽빽한 새 월드(한 틱에 이웃 갱신 이벤트
+     * 수만 개)에서는 한 틱이 십수 초 걸려 시험이 시간 제한을 넘겼다.
+     */
+    private static final class Seen extends java.util.AbstractList<Event> {
+        private final List<Event> list = new java.util.ArrayList<>();
+
+        private synchronized List<Event> copy() { return new java.util.ArrayList<>(list); }
+
+        @Override public synchronized boolean add(Event e) { return list.add(e); }
+
+        @Override public synchronized Event get(int i) { return list.get(i); }
+
+        @Override public synchronized int size() { return list.size(); }
+
+        @Override public synchronized void clear() { list.clear(); }
+
+        @Override public synchronized boolean contains(Object o) { return list.contains(o); }
+
+        @Override public java.util.Iterator<Event> iterator() { return copy().iterator(); }
+
+        @Override public java.util.Spliterator<Event> spliterator() { return copy().spliterator(); }
+    }
 
     public static void reset() {
         LOG.clear();
