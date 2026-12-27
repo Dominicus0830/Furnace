@@ -88,6 +88,7 @@ class A04InventoryLineTest {
     void tearDown() throws Exception {
         host.eventsImpl().unregisterAll(plugin);
         if (ch != null) ch.close();
+        org.domi.furnace.server.entity.PlayerData.awaitPendingSaves(10, TimeUnit.SECONDS);   // region 이 닫히기 전에 — 닫힌 뒤에는 5초 한도를 기다린다
         host.close();
         sched.close();
         TestServers.drainIoPools();
@@ -612,6 +613,58 @@ class A04InventoryLineTest {
         int saved = 0;
         for (ItemStack s : snap.slots()) if (s != null && !s.isEmpty() && s.itemId() == B.stack("minecraft:stone", 1).itemId()) saved += s.count();
         assertEquals(64, saved + floorCount("minecraft:stone"), "저장 " + saved + " + 바닥");
+    }
+
+    // ------------------------------------------------------------------ region 을 옮기는 사이(먼 순간이동 직후)
+
+    /**
+     * 떠난 region 에서 빠지고 새 region 이 아직 받지 않은 사이: 플러그인의 칸 쓰기는 받은 뒤로 미뤄지므로, 뒤에 받은 창 클릭도 기다려야 한다.
+     * 클릭이 먼저 돌면 옛 칸에서 꺼낸 뒤 미뤄 둔 쓰기가 그 칸을 다시 채운다(64개가 127개).
+     */
+    @Test
+    void clickWaitsForPlayerInTransitBetweenRegions() throws Exception { clickWaitsUntilAdopted(false); }
+
+    /** 접속해서 첫 region 에 들어가기 전에 받은 클릭도 같다. */
+    @Test
+    void clickWaitsForFirstRegionAfterJoin() throws Exception { clickWaitsUntilAdopted(true); }
+
+    private void clickWaitsUntilAdopted(boolean joining) throws Exception {
+        tick(1);
+        p.inventory().set(HOT0, B.stack("minecraft:stone", 64));
+        var handle = host.player(p);
+        at(r -> { r.removeForDimensionChange(p); return null; });
+        if (joining) {
+            var entered = p.getClass().getDeclaredField("entered");
+            entered.setAccessible(true);
+            entered.setBoolean(p, false);
+        }
+        var write = handle.inventory().update(0, s -> s.withAmount(63));   // 상점이 하나를 가져간다
+        assertFalse(write.isDone(), "받아 줄 region 이 없으니 미뤄진다");
+        click(HOT0, 0, 0);
+        for (int i = 0; i < 5; i++) { at(r -> null); Thread.sleep(10); }
+        assertTrue(p.inventoryMenu().getCarried().isEmpty(), "옮기는 사이에 클릭이 돌았다");
+        at(r -> { r.adopt(p); return null; });
+        long dl = System.nanoTime() + 5_000_000_000L;
+        while (System.nanoTime() < dl && p.inventoryMenu().getCarried().isEmpty()) { tick(1); Thread.sleep(5); }
+        assertEquals(63, p.inventoryMenu().getCarried().count());
+        assertEquals(0, invCount("minecraft:stone"), "커서로 옮긴 것이 칸에도 남았다");
+    }
+
+    /** 새 region 이 받으면 다음 틱을 기다리지 않고 그 region 이 주인이다 — 그 사이의 플러그인 쓰기가 뒤 클릭보다 늦게 적용되지 않는다. */
+    @Test
+    void newRegionOwnsPlayerAsSoonAsItAdopts() throws Exception {
+        tick(1);
+        makeFarRegion();
+        Region home = p.ownerRegion;
+        at(r -> { r.removeForDimensionChange(p); return null; });
+        boolean now = core.world().submitAtChunk(FAR, r -> {
+            r.adopt(p);
+            boolean own = p.isOnOwnerThread() && p.ownerRegion != home;
+            boolean[] ran = new boolean[1];
+            p.runOnOwnerNow(() -> ran[0] = true);
+            return own && ran[0];
+        }).get(30, TimeUnit.SECONDS);
+        assertTrue(now, "받은 region 에서 부른 쓰기가 미뤄졌다");
     }
 
     // ------------------------------------------------------------------ 왼쪽 클릭 처리기(상점 표지판 등)와 퇴장

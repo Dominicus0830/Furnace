@@ -81,6 +81,11 @@ class PacketApiFlowTest {
             Thread.sleep(20);
         }
         Player p = (Player) field("player");
+        while (p.ownerRegion == null) {   // 인벤토리 줄은 첫 region 에 들어간 뒤에 돈다
+            ch.runPendingTasks();
+            assertTrue(System.nanoTime() < deadline, "region 에 들어가지 않음");
+            Thread.sleep(5);
+        }
         host.packetsImpl().attach(p);   // 서버 핸들 없는 시험 연결 — 직접 붙인다(실서버는 onEnterPlay 가 붙인다)
         org.domi.furnace.server.entity.PlayerInventory inv = (org.domi.furnace.server.entity.PlayerInventory) field("inv");
         TestPluginsAccess plugin = new TestPluginsAccess();
