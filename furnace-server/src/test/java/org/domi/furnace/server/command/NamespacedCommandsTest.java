@@ -186,7 +186,12 @@ class NamespacedCommandsTest {
     @Test
     void unknownCommandMessageIsNotWrappedInRedAgain() {
         List<org.domi.furnace.api.text.Text> out = new java.util.ArrayList<>();
-        core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("messages.unknown-command", "");   // 비우면 바닐라 문구 모양
+        try {
+            core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+        } finally {
+            org.domi.furnace.server.config.PaperSettings.install(null);
+        }
         assertEquals(1, out.size());
         assertEquals(3, out.get(0).children().size(), "사유, 줄바꿈, 문맥: " + out);
     }
