@@ -273,9 +273,22 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean setBlockNow(org.domi.furnace.api.world.World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth) {
         Region fast = handle(world).ownedLoadedFast(x >> 4, z >> 4);
         if (fast != null) return fast.level().setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
+        org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), x >> 4, z >> 4);   // Paper: 주 스레드의 setBlock 은 안 올라온 청크를 올린다
         Region r = ownedLoaded(world, x >> 4, z >> 4, "Level#setBlock");
         RegionLevel lv = r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
+    }
+
+    /** 플러그인이 보내는 지옥문 이동의 계획(이벤트는 이미 끝났다). 갈 수 없는 월드면 null. */
+    private static org.domi.furnace.server.entity.PortalTravel netherPlan(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.entity.Traveler t, EntityEdit.NetherTravel n) {
+        var travel = level.dimensionTravel();
+        if (travel == null || !travel.isLevelEnabled(n.dimension())
+                || !(org.domi.furnace.server.block.B.behavior(org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("nether_portal")))
+                        instanceof org.domi.furnace.server.block.types.NetherPortalBlock portal)) return null;
+        var plan = portal.prepareTravel(level, t, new Pos(n.entryX(), n.entryY(), n.entryZ()), n.dimension());
+        if (plan == null) return null;
+        return plan.redirect().apply(new org.domi.furnace.server.entity.PortalTravel.Exit(n.dimension(), n.x(), n.y(), n.z(), plan.exit().yaw(), plan.exit().pitch(),
+                n.searchRadius(), n.canCreate(), n.creationRadius()));
     }
 
     /** 충돌 다리의 문맥 엔티티(서버 Entity·Player). null 이면 null(빈 문맥). */
@@ -1536,6 +1549,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 else org.domi.furnace.server.entity.Entity.ejectPassengers(sp, org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
                 return null;
             }
+            if (edit instanceof EntityEdit.NetherTravel n) {
+                var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
+                if (sp.currentLevel == null) return false;
+                var plan = netherPlan(sp.currentLevel, org.domi.furnace.server.entity.Traveler.of(sp), n);
+                if (plan != null) sp.pluginPortal(plan, n.cause());
+                return plan != null;
+            }
             if (edit instanceof EntityEdit.OnCooldowns cd) {   // 아이템 재사용 대기 표(ItemCooldowns 보기)
                 var sp = PluginHost.currentInternals().entityNow(entity, org.domi.furnace.server.entity.Player.class);
                 var w = ph.serverWorldNow();
@@ -1639,6 +1659,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 };
                 Boolean moved = h.changeDimension(e, new GameEvents.Arrival(t.dimension(), t.x(), t.y(), t.z(), t.yRot(), e.xRot(), t.vx(), t.vy(), t.vz()), done);
                 return moved != null && moved;
+            }
+            case EntityEdit.NetherTravel n -> {
+                if (!e.isAlive() || e.level() == null) return false;
+                var plan = netherPlan(e.level(), org.domi.furnace.server.entity.Traveler.of(e), n);
+                return plan != null && e.travelForPlugin(plan);
             }
             case EntityEdit.SetYHeadRot h -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());

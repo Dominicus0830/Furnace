@@ -853,6 +853,14 @@ public abstract non-sealed class Entity implements Rider {
         travelAcross(go, travel);
     }
 
+    /** 플러그인의 changeDimension: 이벤트가 끝난 지옥문 계획대로 떠난다(찾으면 다음 틱, 없으면 남는다). 이미 떠나는 중이면 거짓. */
+    public final boolean travelForPlugin(PortalTravel plan) {
+        var travel = level.dimensionTravel();
+        if (travel == null || askingArrival) return false;
+        travelAcross(plan, travel);
+        return true;
+    }
+
     /**
      * 다른 스레드 소유 차원으로(바닐라 changeDimension 의 create + restoreFrom + addDuringTeleport): 승객을 내리고(함께 건너가지 않는다) 저장 데이터를
      * 떠서 이쪽은 CHANGED_DIMENSION 으로 뺀 뒤, 목적 region 스레드에서 같은 종류를 새로 만들어 넣는다. 지옥문은 못 찾을 수 있어(엔티티는 새로 만들지

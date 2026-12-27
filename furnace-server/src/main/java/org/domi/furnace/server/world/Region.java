@@ -3726,6 +3726,11 @@ public final class Region {
 
     /** Entity.handleNetherPortal(플레이어): 지옥문 → 재사용 대기 1 줄이기 → 엔드 차원문(Paper tickEndPortal). 떠났으면 참(이 region 에서 빠졌다). */
     private boolean handlePlayerPortal(Player p) {
+        var asked = p.takePluginPortal();
+        if (asked != null && !p.changingDimension && !p.vitals().isDeadOrDying()) {
+            sendAcross(p, asked.plan(), asked.cause());
+            return true;
+        }
         if (handleNetherPortal(p)) return true;
         if (p.portalCooldown > 0 && !p.changingDimension) p.portalCooldown--;   // ServerPlayer.processPortalCooldown
         return tickEndPortal(p);
