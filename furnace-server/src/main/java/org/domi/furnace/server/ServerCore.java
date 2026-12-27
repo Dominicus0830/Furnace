@@ -2278,6 +2278,17 @@ public final class ServerCore {
 
     public boolean bungeeCordForwarding() { return bungeeCordForwarding; }
 
+    private volatile String pluginUpdateFolder = "update";
+
+    public void pluginUpdateFolder(String folder) { this.pluginUpdateFolder = folder; }
+
+    public String pluginUpdateFolder() { return pluginUpdateFolder; }
+
+    public long connectionThrottleMillis() {
+        if (bungeeCordForwarding || !velocitySecret.isEmpty()) return -1;
+        return connectionLimits.reconnectThrottle();
+    }
+
     /** furnace.properties velocity-secret(빈 값이면 꺼짐) — 플러그인 호환 계층의 Paper 전역 설정이 비춘다. 기동 때 한 번 정한다. */
     private volatile String velocitySecret = "";
     /** furnace.properties 접속 방어·길이 제한 — 위와 같다. */
