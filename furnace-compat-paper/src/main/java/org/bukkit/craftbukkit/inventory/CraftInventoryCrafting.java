@@ -18,6 +18,18 @@ public class CraftInventoryCrafting extends CraftInventory implements org.bukkit
         this(new org.domi.furnace.compat.nms.NmsContainerInventory(result, matrix),
                 matrix.getContainerSize() >= 9 ? org.bukkit.event.inventory.InventoryType.WORKBENCH : org.bukkit.event.inventory.InventoryType.CRAFTING,
                 org.domi.furnace.compat.nms.NmsContainerInventory.currentRecipe(matrix));
+        this.resultContainer = result;
+    }
+
+    private net.minecraft.world.Container resultContainer;
+
+    /** Paper: 결과 칸 컨테이너(플러그인이 만든 창이면 그 컨테이너, 아니면 이 창의 칸 0). */
+    public net.minecraft.world.Container getResultInventory() {
+        if (resultContainer == null) {
+            resultContainer = org.domi.furnace.compat.nms.NmsHandleResultContainer.of(
+                    new org.domi.furnace.compat.nms.NmsHandleContainer(this, 0, 1), () -> recipe);
+        }
+        return resultContainer;
     }
 
     private org.domi.furnace.compat.nms.NmsHandleCraftingContainer matrix;
