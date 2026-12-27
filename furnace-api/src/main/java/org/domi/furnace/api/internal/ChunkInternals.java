@@ -340,6 +340,9 @@ public interface ChunkInternals {
      */
     default boolean bloomNow(World world, int x, int y, int z, int cx, int cy, int cz, int charge) { throw new UnsupportedOperationException("bloomNow"); }
 
+    /** 이 월드의 생성기가 장식에 쓰는 씨앗(furnace.yml seeds.features): configured feature 이름 → 씨앗. 정하지 않았으면 빈 표. 아무 스레드. */
+    default java.util.Map<String, Long> featureSeeds(World world) { return java.util.Map.of(); }
+
     /**
      * 월드를 건드리지 않고 그 월드의 바닐라 생성기로 청크 하나를 새로 만든다(Paper {@code createVanillaChunkData}). 저장된 청크와 상관없고 아무 스레드.
      *

@@ -1360,6 +1360,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         if (featurePlacer != null) featurePlacer.featureSeeds(text);
     }
 
+    /** 장식에 쓰고 있는 씨앗(configured feature 이름 → 씨앗). 없으면 빈 표. */
+    public java.util.Map<String, Long> featureSeeds() { return featurePlacer == null ? java.util.Map.of() : featurePlacer.featureSeeds(); }
+
     public org.domi.furnace.server.world.gen.structure.StructureEngine structureEngine() {
         return structureEngine;
     }

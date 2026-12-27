@@ -60,7 +60,7 @@ class Level {
                 var settings = world.furnaceHandle().settings();
                 if (settings != null) {
                     made.environment.generateFlatBedrock = settings.getBoolean("world-generation.flat-bedrock");
-                    org.domi.furnace.compat.nms.NmsWorldgen.featureSeeds(settings, made.featureSeeds.features);
+                    org.domi.furnace.compat.nms.NmsWorldgen.featureSeeds(world.furnaceHandle(), made.featureSeeds.features);
                 }
                 furnacePaperConfig = made;
             }

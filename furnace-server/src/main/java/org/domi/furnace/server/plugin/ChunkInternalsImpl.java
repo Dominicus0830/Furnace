@@ -594,6 +594,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     @Override
+    public java.util.Map<String, Long> featureSeeds(org.domi.furnace.api.world.World world) {
+        var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(handle(world).handle().worldSource());
+        return noise == null ? java.util.Map.of() : noise.featureSeeds();
+    }
+
+    @Override
     public org.domi.furnace.api.world.BlockData[] vanillaChunkBlocks(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         WorldHandle h = handle(world);
         var src = h.handle().worldSource();

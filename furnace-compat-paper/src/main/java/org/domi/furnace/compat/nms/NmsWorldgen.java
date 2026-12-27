@@ -73,9 +73,9 @@ public final class NmsWorldgen {
 
     public static Registry<PlacedFeature> placedFeatures() { return built().placed; }
 
-    /** furnace.yml {@code seeds.features} 를 Paper 월드 설정의 표(설정된 지형지물 손잡이 → 씨앗)에 채운다. 잘못 적은 토막은 서버가 켤 때 알렸다. */
-    public static void featureSeeds(org.domi.furnace.api.world.WorldSettings settings, it.unimi.dsi.fastutil.objects.Reference2LongMap<Object> into) {
-        var seeds = org.domi.furnace.api.internal.FeatureSeeds.parse((String) settings.get("seeds.features"), bad -> { });
+    /** 그 월드의 생성기가 쓰는 장식 씨앗(furnace.yml {@code seeds.features})을 Paper 월드 설정의 표(설정된 지형지물 손잡이 → 씨앗)에 채운다. */
+    public static void featureSeeds(org.domi.furnace.api.world.World world, it.unimi.dsi.fastutil.objects.Reference2LongMap<Object> into) {
+        var seeds = NmsChunks.bridge().featureSeeds(world);
         if (seeds.isEmpty()) return;
         var registry = (NmsMappedRegistry<ConfiguredFeature<?, ?>>) configuredFeatures();
         seeds.forEach((name, seed) -> {
