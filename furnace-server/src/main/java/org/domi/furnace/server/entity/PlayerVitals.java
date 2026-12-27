@@ -667,7 +667,12 @@ public class PlayerVitals {
         if (vy > -0.5 && fallDistance > 1.0f) fallDistance = 1.0f;
     }
 
-    private void setHealthRaw(float h) { health = Math.clamp(h, 0.0f, maxHealthLocked()); }
+    private void setHealthRaw(float h) {
+        float v = Math.clamp(h, 0.0f, maxHealthLocked());
+        if (v == health) return;
+        health = v;
+        lastDataHealth = Float.NaN;
+    }
 
     // 최대 체력 속성의 입력: 기본값과 효과 밖 수정자(장비·/attribute)는 Player.syncAttributes 가 넘기고, 효과 수정자는 지금 효과에서 바로 합성한다
     // (바닐라는 효과를 걸자마자 수정자를 단다 — 체력 강화로 최대 체력이 곧바로 오른다).
@@ -711,7 +716,12 @@ public class PlayerVitals {
     /** setAbsorptionAmount: 음수와 NaN 은 0. 위 한도는 없다. */
     public synchronized void setAbsorption(float amount) { setAbsorptionLocked(amount); }
 
-    private void setAbsorptionLocked(float a) { absorption = nonNegative(a); }
+    private void setAbsorptionLocked(float a) {
+        float v = nonNegative(a);
+        if (v == absorption) return;
+        absorption = v;
+        lastDataAbsorption = Float.NaN;   // 틱 안에서 바뀌었다가 같은 값으로 돌아와도 보낸다(SynchedEntityData 의 더러움 표시)
+    }
 
     public synchronized float absorption() { return absorption; }
 
@@ -1683,7 +1693,13 @@ public class PlayerVitals {
         if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
     }
 
-    public void tick(Surroundings s, TickParts parts) {
+    public void tick(Surroundings s, TickParts parts) { tick(s, parts, null); }
+
+    /**
+     * useItem 은 LivingEntity.tick 의 updatingUsingItem 자리(효과 틱 뒤, aiStep·허기 앞)에서 부른다. 서버 틱만 넘기며, 그때는 바뀐 엔티티 데이터를
+     * 바로 보내지 않고 {@link Player#syncLivingFlags} 가 {@link #takeDirtyData} 로 가져가 다른 칸과 한 패킷에 싣는다(체력·경험치 패킷 뒤).
+     */
+    public void tick(Surroundings s, TickParts parts, Runnable useItem) {
         if (parts.clock()) player.combatTick();
         java.util.List<Runnable> after = new java.util.ArrayList<>(2);
         final boolean alive;
@@ -1775,6 +1791,8 @@ public class PlayerVitals {
         }
         runPendingEffectHurts();
         if (parts.base() && effectColor() > 0) LivingEntity.drawEffectParticle(player.random(), player.isInvisible(), effectsAmbient());
+        if (parts.base()) synchronized (this) { shown = effectLook(); }
+        if (useItem != null) useItem.run();
         synchronized (this) { freezeHurt = tickAiLocked(s, parts, freezeImmuneWear, toSelf, toTrackers); }
         flushFallReset();
         if (freezeHurt) hurt(DamageType.byKey("freeze"), 1.0f);
@@ -1786,7 +1804,8 @@ public class PlayerVitals {
         final int epoch;
         int levelFrom = -1, levelTo = -1;
         synchronized (this) {
-            collectChanges(toSelf, toTrackers);
+            if (useItem == null) collectData(toSelf, toTrackers);
+            collectStatus(toSelf);
             epoch = respawnEpoch;
             // 플러그인 PlayerLevelChangeEvent: CraftBukkit 처럼 틱마다 지난번 레벨과 비교(처음 틱은 기준만 잡는다)
             if (levelEventLast == -1) levelEventLast = xpLevel;
@@ -1961,9 +1980,8 @@ public class PlayerVitals {
         return true;
     }
 
-    /** 엔티티 데이터(체력·공기) 동기화, 그다음 바닐라 doTick 끝: 체력·허기·포화 0 여부가 바뀌면 SetHealth, 총 경험치가 바뀌면 SetExperience. */
-    private void collectChanges(java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
-        // 바닐라 틱 순서: 엔티티 데이터(레벨 틱의 엔티티 추적) → 체력·경험치(플레이어 doTick)
+    /** 지난번 보낸 뒤 바뀐 엔티티 데이터(공기·체력·흡수) — 보낸 것으로 적는다. */
+    synchronized java.util.List<SetEntityData.Item> takeDirtyData() {
         java.util.List<SetEntityData.Item> data = new java.util.ArrayList<>(2);
         if (air != lastDataAir) {
             lastDataAir = air;
@@ -1977,11 +1995,20 @@ public class PlayerVitals {
             lastDataAbsorption = absorption;
             data.add(new SetEntityData.Item(SetEntityData.PLAYER_ABSORPTION, SetEntityData.SERIALIZER_FLOAT, absorption));
         }
+        return data;
+    }
+
+    private void collectData(java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
+        java.util.List<SetEntityData.Item> data = takeDirtyData();
         if (!data.isEmpty()) {
             SetEntityData pkt = new SetEntityData(player.entityId(), java.util.List.copyOf(data));
             toSelf.add(pkt);
             toTrackers.add(pkt);
         }
+    }
+
+    /** 바닐라 doTick 끝: 체력·허기·포화 0 여부가 바뀌면 SetHealth, 총 경험치가 바뀌면 SetExperience. */
+    private void collectStatus(java.util.List<Packet> toSelf) {
         boolean saturationZero = food.saturationLevel() == 0.0f;
         if (health != lastSentHealth || lastSentFood != food.foodLevel() || saturationZero != lastFoodSaturationZero) {
             toSelf.add(new SetHealth(health, food.foodLevel(), food.saturationLevel()));
@@ -2345,6 +2372,7 @@ public class PlayerVitals {
         lastDataHealth = 1.0f;
         lastDataAir = MAX_AIR;
         lastDataAbsorption = 0.0f;
+        shown = null;
     }
 
     /** 리스폰 세대: respawn() 마다 올라간다. tick 이 모은 패킷이 리스폰을 넘어 낡은 채로 나가는 걸 막는 데 쓴다. */
@@ -2353,7 +2381,8 @@ public class PlayerVitals {
     /** 접속 때 바로 보낼 체력·허기·경험치·엔티티 데이터(바닐라는 첫 doTick 에서 같은 값을 보낸다 — 이후 틱은 바뀔 때만). */
     public synchronized java.util.List<Packet> joinPackets() {
         java.util.List<Packet> out = new java.util.ArrayList<>(3);
-        collectChanges(out, new java.util.ArrayList<>());
+        collectData(out, new java.util.ArrayList<>());
+        collectStatus(out);
         return out;
     }
 
@@ -2367,6 +2396,12 @@ public class PlayerVitals {
 
     /** 리스폰·접속 직후 클라이언트에 맞출 경험치 패킷. */
     public synchronized SetExperience experiencePacket() { return new SetExperience(xpProgress, xpLevel, xpTotal); }
+
+    /** 지금 경험치 패킷 — 보낸 것으로 적는다(ServerPlayer.doTick 의 경험치 갈래). */
+    public synchronized SetExperience sentExperiencePacket() {
+        lastSentExp = xpTotal;
+        return experiencePacket();
+    }
 
     // ------------------------------------------------------------------ 상태 효과(LivingEntity.activeEffects)
 
@@ -2423,6 +2458,22 @@ public class PlayerVitals {
     }
 
     /** 바닐라 updateInvisibilityStatus 의 효과 색(효과가 없으면 0). */
+    /** 효과에서 나온 겉모습(색·주변 효과·투명·발광) — 바닐라처럼 효과 틱 끝에서만 갈아 끼운다(effectsDirty). null 이면 아직 틱 전. */
+    record EffectLook(int color, boolean ambient, boolean invisible, boolean glowing) {}
+    private volatile EffectLook shown;
+
+    private EffectLook effectLook() {
+        return new EffectLook(effectColor(), effectsAmbient(), effects.containsKey(MobEffect.INVISIBILITY), effects.containsKey(MobEffect.GLOWING));
+    }
+
+    synchronized EffectLook shownEffects() {
+        EffectLook l = shown;
+        return l != null ? l : effectLook();
+    }
+
+    /** 이 순간의 리스폰 세대로만 나가는 본인 패킷. */
+    int respawnEpoch() { return respawnEpoch; }
+
     public synchronized int effectColor() {
         return MobEffectInstance.particleColor(effects.values());
     }

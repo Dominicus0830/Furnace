@@ -153,6 +153,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     // 스폰 텔레포트 게이트 ID(-1=해제). 설정 중엔 클라 이동 무시(vanilla awaitingPositionFromClient식) — 청크 로드 갭 중 떨어진 위치 수용 방지.
     // confirm이 아니라 스폰 청크 도착 후(타이머)에 해제 + 위치 재확정.
     private volatile int pendingTeleportId = -1;
+    /** 스폰 게이트가 닫힌 동안 클라이언트가 스폰 자리에서 벗어났는가(벗어났으면 풀 때 되돌린다). 이벤트 루프 전용. */
+    private boolean spawnGateMoved;
     // 스폰 게이트 해제 조건: confirm 왕복과 스폰 청크 배치 전송 완료 둘 다 필요(둘 다 채널 이벤트루프에서만 갱신 — 레이스 없음).
     private boolean spawnConfirmReceived = false;
     private boolean spawnChunksDelivered = false;
@@ -2533,7 +2535,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             advancements.trigger("minecraft:tick", null);
             advancements.flushDirty();
         }
-        for (; ft < firstTick.size(); ft++) p.send(firstTick.get(ft));
+        for (; ft < firstTick.size(); ft++) {
+            // tick 트리거로 받은 발전 과제(제작대 조합법)가 lastSentExp 를 되돌리므로 경험치는 지금 값으로 — 다음 틱에 한 번 더 나가지 않는다
+            p.send(firstTick.get(ft) instanceof SetExperience ? vitals.sentExperiencePacket() : firstTick.get(ft));
+        }
 
         // 스폰 청크를 join 버스트에 동기 전송 — 클라가 발밑 청크 있는 채로 스폰(낙하 방지, M2 방식).
         // adopt 전이라 p.loadedChunks는 이 스레드 전용(레이스 없음). region streamLoads는 이미 로드된 중앙을 건너뜀.
@@ -2719,6 +2724,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /** 게이트가 닫힌 동안 온 이동 패킷: 자리는 받지 않고 벗어났는지만 적고, 고개는 받는다(바닐라는 확인 뒤부터 모두 받는다). */
+    private void gatedMove(double x, double y, double z, float yaw, float pitch, boolean ground) {
+        if (!spawnConfirmReceived || teleportId != SPAWN_TELEPORT_ID) return;
+        if (x != ix || y != iy || z != iz) spawnGateMoved = true;
+        iyaw = yaw;
+        ipitch = pitch;
+        ig = ground;
+    }
+
     /** 순수 게이트 판정 — confirm 왕복과 스폰 청크 배치 전송이 둘 다 끝났을 때만 해제. */
     static boolean shouldReleaseSpawnGate(boolean confirmReceived, boolean chunksDelivered) {
         return confirmReceived && chunksDelivered;
@@ -2739,6 +2753,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 게이트 동안 서버가 다시 옮겼으면(조인 이벤트·접속 직후 플러그인 텔레포트 등) 그 텔레포트가 최종 위치다 — 재고정하지 않는다.
         // Paper 에는 게이트가 없어 그 텔레포트가 남는다. 클라 이동은 그 텔레포트 확인(correctionTpId) 뒤부터 받는다.
         if (teleportId != SPAWN_TELEPORT_ID) return;
+        if (spawnConfirmReceived && !spawnGateMoved) {   // 막는 동안 제자리였다 — 바닐라처럼 위치를 더 보내지 않고, 돌린 고개만 받는다
+            Player still = player;
+            if (still != null) {
+                still.pushTeleport(ix, iy, iz);
+                publishInput(still);
+            }
+            return;
+        }
         // 스폰 좌표로 위치 재확정(클라가 갭 중 떨어졌으면 끌어올림) 후 클라 이동 수용 시작.
         send(ctx, new SyncPlayerPosition(spawnX, spawnY, spawnZ, spawnYaw, spawnPitch, ++teleportId));
         ix = spawnX; iy = spawnY; iz = spawnZ; iyaw = spawnYaw; ipitch = spawnPitch; ig = true;   // 클라가 스폰으로 되돌아간다
@@ -2879,11 +2901,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = frame.readBoolean();
                 if (invalidMovement(ctx, x, y, z, 0f, 0f)) return;
                 Player p = player;
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && pendingTeleportId != -1) {
+                    gatedMove(x, y, z, iyaw, ipitch, g);
+                } else if (p != null && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, iyaw, ipitch);
-                } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
+                } else if (p != null && p.vehicle() != null) {
                     acceptRiding(p, iyaw, ipitch, g);
-                } else if (p != null && pendingTeleportId == -1 && acceptPosition(ctx, x, y, z)) {
+                } else if (p != null && acceptPosition(ctx, x, y, z)) {
                     ig = g;
                     acceptMove(p, true, false);
                 }
@@ -2894,11 +2918,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = frame.readBoolean();
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
                 Player p = player;
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && pendingTeleportId != -1) {
+                    gatedMove(x, y, z, yaw, pitch, g);
+                } else if (p != null && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, yaw, pitch);
-                } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
+                } else if (p != null && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
-                } else if (p != null && pendingTeleportId == -1 && acceptPosition(ctx, x, y, z)) {
+                } else if (p != null && acceptPosition(ctx, x, y, z)) {
                     iyaw = yaw;
                     ipitch = pitch;
                     ig = g;
@@ -2910,11 +2936,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = frame.readBoolean();
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
                 Player p = player;
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && pendingTeleportId != -1) {
+                    gatedMove(ix, iy, iz, yaw, pitch, g);
+                } else if (p != null && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), yaw, pitch);
-                } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
+                } else if (p != null && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
-                } else if (p != null && pendingTeleportId == -1 && correctionTpId == -1) {
+                } else if (p != null && correctionTpId == -1) {
                     iyaw = yaw;
                     ipitch = pitch;
                     ig = g;
@@ -2924,11 +2952,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_STATUS_ONLY -> { // move_player_status_only: Boolean onGround — 위치·회전 없이 땅 위 여부만(바닐라 StatusOnly)
                 boolean g = frame.readBoolean();
                 Player p = player;
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && pendingTeleportId != -1) {
+                    gatedMove(ix, iy, iz, iyaw, ipitch, g);
+                } else if (p != null && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), iyaw, ipitch);
-                } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
+                } else if (p != null && p.vehicle() != null) {
                     acceptRiding(p, iyaw, ipitch, g);
-                } else if (p != null && pendingTeleportId == -1 && correctionTpId == -1) {
+                } else if (p != null && correctionTpId == -1) {
                     ig = g;
                     acceptMove(p, false, false);
                 }
@@ -5097,8 +5127,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 인벤토리 줄에 넣는다(InventoryLine). 끊긴 뒤 꺼낸 작업은 버린다(바닐라 PacketUtils: 연결이 닫히면 남은 패킷을 처리하지 않는다). */
     private void onLine(Player p, java.util.function.Consumer<org.domi.furnace.server.world.Region> task) {
+        final float yaw = iyaw, pitch = ipitch;
+        final int seq = p.movesPushed();
         inventoryLine.submit(p, region -> {
-            if (!p.isDisconnected()) task.accept(region);
+            if (!p.isDisconnected()) p.withPacketLook(yaw, pitch, seq, () -> task.accept(region));
             return null;
         });
     }
@@ -6369,12 +6401,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         };
         // 인벤토리 줄에서(A04-01): 클릭한 칸의 주인이 지금 region 이거나 없으면(플레이어 칸 region 이 "로드 안 된 칸"으로 본다) 바로,
         // 다른 region 이면 그쪽으로 넘기고 끝날 때까지 줄을 멈춘다 — 뒤에 받은 버리기·창 클릭이 이 설치를 앞지르지 않게.
+        final float yaw = iyaw, pitch = ipitch;
+        final int moveSeq = actor.movesPushed();
         inventoryLine.submit(actor, here -> {
             if (actor.isDisconnected()) return null;
             World w = world;
             var owner = w.regionizer().ownerOf(bp[0] >> 4, bp[2] >> 4);
             if (owner == null || owner == here) {
-                use.accept(here);
+                actor.withPacketLook(yaw, pitch, moveSeq, () -> use.accept(here));
                 return null;
             }
             return forwardToBlockRegion(bp[0], bp[2], use);
@@ -7383,7 +7417,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             } catch (RuntimeException e) {
                 title = Text.translatable("container.beacon");
             }
-            if (!canUnlock(p, held, level.world().dimension(), pos, beacon.lock, title)) return null;   // BeaconBlockEntity.createMenu
+            if (!canUnlock(p, held, level.world().dimension(), pos, beacon.lock, title)) return noMenu(p);   // BeaconBlockEntity.createMenu
             return new OpenSpec(null, null, null, title, null, beacon);
         }
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.LecternBlockEntity lectern) {
@@ -7406,13 +7440,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         // BaseContainerBlockEntity.canOpen(잠금) — 큰 상자는 첫째부터(DoubleInventory.createMenu 의 &&), 막히면 전리품도 풀지 않는다
-        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return null;
-        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return null;
+        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return noMenu(p);
+        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return noMenu(p);
         // RandomizableContainerBlockEntity.canOpen: 전리품 표가 남은 용기는 관전자가 못 연다(풀지도 않는다) →
         // ServerPlayer.openMenu 가 메뉴 없음 + 관전자면 빨간 container.spectatorCantOpen 액션 바
         if (p.isSpectator() && (first.lootTable != null || second != null && second.lootTable != null)) {
             p.sendSystemMessage(Text.translatable("container.spectatorCantOpen").color(org.domi.furnace.api.text.NamedTextColor.RED), true);
-            return null;
+            return noMenu(p);
         }
         var core = login.core;
         for (var c : second == null ? java.util.List.of(first) : java.util.List.of(first, second)) {
@@ -7422,6 +7456,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         return new OpenSpec(first, second, null, containerTitle(first, second), null, null);
+    }
+
+    /** ServerPlayer.openMenu: 창 번호는 createMenu 보다 먼저 오른다 — 잠금·관전자 때문에 메뉴가 없어도 번호 하나를 쓴다. */
+    private static OpenSpec noMenu(Player p) {
+        try (var menuHeld = p.menuLock().hold()) { p.nextContainerCounter(); }
+        return null;
     }
 
     /** 바닐라 잠금 알림 소리(SoundEvents.CHEST_LOCKED, BLOCKS, 1, 1). */

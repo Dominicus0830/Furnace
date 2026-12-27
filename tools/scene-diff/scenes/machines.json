@@ -20,7 +20,7 @@
     {"cmd": "item replace block 4 -59 0 container.0 with minecraft:raw_iron 5"},
     {"cmd": "item replace block 8 -60 0 container.0 with minecraft:raw_gold 3"},
     {"cmd": "item replace block 8 -60 0 container.1 with minecraft:lava_bucket"},
-    {"cmd": "item replace block 12 -60 0 container.0 with minecraft:potion[potion_contents={potion:\"minecraft:water\"}]"},
+    {"cmd": "item replace block 12 -60 0 container.0 with minecraft:potion{Potion:\"minecraft:water\"}"},
     {"cmd": "item replace block 12 -60 0 container.3 with minecraft:nether_wart"},
     {"cmd": "item replace block 12 -60 0 container.4 with minecraft:blaze_powder"},
     {"cmd": "item replace block 16 -60 0 container.4 with minecraft:stone 3"},

@@ -33,7 +33,7 @@ public class BannerBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        if (tag.tags().get("CustomName") instanceof String s) customName = s;
+        if (tag.tags().get("CustomName") instanceof String s) customName = org.domi.furnace.server.item.FlatText.reserialized(s);
         patterns = tag.getList("Patterns", NbtIo.TAG_COMPOUND).copy();
         while (patterns.items().size() > MAX_LOADED_PATTERNS) patterns.items().remove(MAX_LOADED_PATTERNS);
     }
@@ -53,5 +53,5 @@ public class BannerBlockEntity extends BlockEntity {
 
     /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
     @Override
-    public void setPlacedName(String json) { customName = json; }
+    public void setPlacedName(String json) { customName = json == null ? null : org.domi.furnace.server.item.FlatText.reserialized(json); }
 }

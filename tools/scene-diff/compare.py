@@ -12,11 +12,12 @@ ABSENT = '<없음>'
 # 늘 빼는 열쇠. 까닭 없이 늘리지 않는다 — 여기 적힌 것은 차이가 아니라 Paper 가 더한 칸이거나 재는 방법의 흔들림이다.
 DEFAULT_IGNORE = (
     {'key': r'/(ent|player)/.*?(Paper\.|Paper/|bukkit/|Spigot\.)', 'why': 'Paper·Bukkit 이 저장본에 더하는 칸(Furnace 는 Paper 처럼 저장한다)'},
-    {'key': r'/player/active_effects/.*/duration$', 'why': '플레이어는 세상이 얼어 있어도 실제 시간대로 틱이 돌아 남은 시간이 흔들린다'},
+    {'key': r'/player/warden_spawn_tracker/ticks_since_last_warning$', 'why': '플레이어 틱마다 오르는 셈이라 같은 까닭으로 흔들린다(1.20.1 바닐라 두 대가 314·316)'},
+    {'key': r'/player/(active_effects/.*/duration|ActiveEffects/.*/Duration)$', 'why': '플레이어는 세상이 얼어 있어도 실제 시간대로 틱이 돌아 남은 시간이 흔들린다'},
 )
 
 # 순서에 뜻이 없는 목록(바닐라는 해시 순서로 적는다): 번호 대신 이 칸의 값으로 이름 붙인다
-_KEYED_LISTS = {'attributes': ('id',), 'active_effects': ('id',), 'PlayerScores': ('Name', 'Objective'),
+_KEYED_LISTS = {'attributes': ('id',), 'active_effects': ('id',), 'Attributes': ('Name',), 'ActiveEffects': ('Id',), 'PlayerScores': ('Name', 'Objective'),
                 'Objectives': ('Name',), 'Teams': ('Name',)}
 _STRING_SETS = re.compile(r'^(data/scoreboard/Teams/[^/]+/Players|player/recipeBook/(recipes|toBeDisplayed))/\d+$')
 
@@ -48,10 +49,23 @@ def _canonical_packet(name, content):
     if name == 'multi_block_change':
         data['records'] = sorted(data['records'], key=json.dumps)
     elif name == 'entity_update_attributes':
-        data['properties'] = sorted(data['properties'], key=lambda p: str(p.get('key')))
+        data['properties'] = sorted(data['properties'], key=lambda p: str(p.get('key', p.get('name'))))
+    elif name == 'entity_metadata':
+        data['metadata'] = sorted(data['metadata'], key=lambda m: m['key'])   # 바뀐 칸은 해시 순서로 적힌다
     else:
         return content
     return json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+
+
+def _unwritten_ticks(obs):
+    """청크를 다시 쓰지 않아 예약 틱이 빠졌을 수 있는 청크(world.py 의 stale/<차원>/<cx,cz>)."""
+    return {key[len('stale/'):] for key in obs if key.startswith('stale/')}
+
+
+def _tick_chunk(key):
+    """tick/<차원>/<갈래>/<x,y,z>/<이름> 이 든 청크 <차원>/<cx,cz>."""
+    m = re.match(r'tick/(.+)/(?:block|fluid)/(-?\d+),-?\d+,(-?\d+)/', key)
+    return m and f'{m[1]}/{int(m[2]) >> 4},{int(m[3]) >> 4}'
 
 
 def _still_move(name, content):
@@ -104,10 +118,11 @@ class Baseline:
     def __init__(self, runs):
         if not runs:
             raise ValueError('바닐라 실행이 하나도 없다')
-        self.stable, self.unstable, self.loose_groups = {}, {}, {}
+        self.stable, self.unstable, self.loose_groups, self.unwritten = {}, {}, {}, {}
         runs = [{label: normalize(obs) for label, obs in run.items()} for run in runs]
         for label in _labels(runs):
             points = [r.get(label, {}) for r in runs]
+            self.unwritten[label] = set().union(*map(_unwritten_ticks, points))
             keys = set().union(*points)
             stable, unstable, groups = {}, set(), set()
             for key in keys:
@@ -161,13 +176,16 @@ def diff(baseline, run, ignore=(), skipped=None):
     out = []
     for label in _labels([dict.fromkeys(baseline.stable), run]):
         observed = normalize(run.get(label, {}))
+        want_old, got_old = baseline.unwritten.get(label, set()), _unwritten_ticks(observed)
         for key in sorted(baseline.keys(label) | set(observed), key=_natural):
             if not baseline.comparable(label, key):
                 continue
             want, got = baseline.value(label, key), observed.get(key, ABSENT)
-            if want == got:
+            if want == got or key.startswith('stale/'):
                 continue
             why = _ignored(rules, label, key)
+            if want == ABSENT and _tick_chunk(key) in want_old or got == ABSENT and _tick_chunk(key) in got_old:
+                why = '바꾼 것이 없는 청크는 다시 쓰지 않아 그 뒤에 걸린 예약 틱이 저장본에 없다'
             if why is None:
                 out.append((label, key, want, got))
             elif skipped is not None:
