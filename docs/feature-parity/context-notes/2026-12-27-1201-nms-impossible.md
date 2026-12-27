@@ -1,6 +1,6 @@
 # 1.20.1 에서 채울 수 없는 내부 메서드 (2026-12-27)
 
-플러그인이 이 메서드를 부르면 **늘 `UnsupportedNmsCall` 예외**가 나고 이름이 콘솔에 남는다. 빈 값이나 거짓 값을 조용히 돌려주는 곳은 없다. 최신 수는 `tools/compat/throwing/run.sh` 로 센다.
+플러그인이 이 메서드를 부르면 **늘 `UnsupportedNmsCall` 예외**가 나고 이름이 콘솔에 남는다. 갈래(하면 안 되는 것·안 해도 되는 것)별 개수와 전체 분류는 `2026-12-27-1201-throwing-recheck.md` 에 있다. 빈 값이나 거짓 값을 조용히 돌려주는 곳은 없다. 최신 수는 `tools/compat/throwing/run.sh` 로 센다.
 
 ## 1. Paper 청크 엔진의 안쪽 (가장 많음)
 Furnace 는 청크를 읽고 만들고 내리는 일을 구역마다 따로 하는 자기 엔진으로 한다. Paper 엔진의 상태(청크마다 하나인 관리 객체, 작업 줄, 단계 올리기)가 아예 없으므로 그 상태를 바꾸는 메서드는 줄 답이 없다. 억지로 흉내 내면 같은 청크를 두 엔진이 관리해 저장이 겹친다.
@@ -25,7 +25,7 @@ Furnace 는 청크를 읽고 만들고 내리는 일을 구역마다 따로 하�
 - 몸통이 없는 메서드(`Feature.place`, `BiomeSource.codec`, `EntityTypeTest.tryCast`, `Structure.findGenerationPoint`): 이어받은 클래스가 답한다. 이어받은 클래스 쪽은 된다.
 
 ## 4. Paper 1.20.1 에서도 안 되는 것
-`TickingTracker` 의 티켓 메서드, `DistanceManager$ChunkTicketTracker`·`$PlayerTicketTracker`, `ChunkTaskPriorityQueueSorter.message`, `ChunkMap$DistanceManager`. Paper 가 엔진을 바꾸면서 자기도 예외를 던지게 해 둔 것이라 그대로 둔다.
+`TickingTracker` 의 티켓 메서드, `DistanceManager$ChunkTicketTracker`·`$PlayerTicketTracker`. Paper 가 엔진을 바꾸면서 쓰지 않게 된 것이라 그대로 둔다. (다시 가름: `ChunkTaskPriorityQueueSorter.message`·`ChunkMap$DistanceManager` 는 Paper 에 몸통이 있고 청크 관리 객체를 다루므로 1번이다.)
 
 ## 5. 플러그인이 `Level` 을 직접 이어받았을 때만 생기는 빈 곳
 서버 월드에서는 모두 된다. 플러그인이 만든 다른 `Level` 에서 비·천둥 세기, 엔드 포털에 닿기, 레드스톤 횃불이 타 버리는 계산을 부르면 예외가 난다. Paper 몸통이 읽는 필드의 값이 Furnace 에서는 서버 쪽에 있어서, 필드를 그냥 만들어 두면 서버 월드에서 거짓 값을 읽게 된다.

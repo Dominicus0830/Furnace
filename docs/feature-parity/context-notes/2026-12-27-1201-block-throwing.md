@@ -3,6 +3,8 @@
 `craftbukkit/{block,legacy,generator,structure,tag,metadata}`(data·impl 제외) 75개 중 68개를 채웠다.
 
 ## 남긴 7개
+> 다시 가른 뒤(12-27) `applyBiomeDecoration` 까지 모두 풀렸다. `2026-12-27-1201-throwing-recheck.md`.
+
 | 멤버 | 까닭 |
 |---|---|
 | `CraftStructure(StructureTemplate)`, `CraftStructure#getHandle`, `CraftPalette(Palette)` | NMS `StructureTemplate` 이 빈 껍데기다(Furnace 는 API `Template` 을 쓴다). 바닐라 내부 쪽에서 NMS 템플릿이 생겨야 한다 |
