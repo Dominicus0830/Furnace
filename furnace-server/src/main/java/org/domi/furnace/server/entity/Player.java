@@ -1097,34 +1097,46 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 이벤트 처리기가 도는 동안 끊김 처리가 끼지 않는다).
      */
     public boolean refusesItemWrites() { return detached || itemsSealed; }
-    /** 실제 보내는 거리 = max(2, min(바탕 거리, 플러그인 상한)) — 읽을 때 계산해 두 값을 따로 쓰는 스레드끼리 갱신이 사라지지 않는다. */
+    /** 실제 보내는 거리 = max(2, min(바탕 거리, 서버 쪽 상한)) — 읽을 때 계산해 두 값을 따로 쓰는 스레드끼리 갱신이 사라지지 않는다. */
     public int viewDistance() { return Math.max(Config.MIN_VIEW_DISTANCE, Math.min(baseViewDistance, sendCap)); }
 
-    /** 서버 시야 거리와 클라이언트 렌더 거리로 정한 바탕 거리. 실제 거리는 플러그인 상한({@link #sendCap})과의 최솟값. */
+    /** 클라이언트 렌더 거리에서 온 바탕 거리. 실제 거리는 서버 쪽 상한({@link #sendCap})과의 최솟값. */
     public void viewDistance(int vd) {
         this.baseViewDistance = Math.max(Config.MIN_VIEW_DISTANCE, vd);
     }
 
-    // Paper Moonrise ViewDistanceHolder: 플러그인이 정한 이 플레이어의 거리(-1 = 월드 값). 서버는 ServerCore.applyPlayerDistances 로
-    // 공식(RegionizedPlayerChunkLoader)을 풀어 보내는 거리의 상한(sendCap)만 쓴다 — 월드 값보다 크게는 아직 못 한다.
+    // Paper Moonrise ViewDistanceHolder: 플러그인이 정한 이 플레이어의 거리(-1 = 월드 값). 월드 값과 합쳐 푸는 식은 World.ticketView·tickDistance·
+    // sendLimit 이고, 보내는 거리의 상한(sendCap)은 값이 바뀔 때 ServerCore.applyPlayerDistances 가 다시 쓴다.
     private volatile int baseViewDistance = 10;
 
     /** 플러그인 거리 값(apiDistances·sendCap)을 함께 고칠 때 쥐는 잠금(ServerCore.applyPlayerDistances·PlayerHandle) — 이 객체 모니터와 나누지 않게 따로. */
     public final Object distanceLock = new Object();
     private volatile int sendCap = Integer.MAX_VALUE;
-    private volatile int apiTickDistance = -1, apiLoadDistance = -1, apiSendDistance = -1;
 
-    public int apiTickDistance() { return apiTickDistance; }
-    public int apiLoadDistance() { return apiLoadDistance; }
-    public int apiSendDistance() { return apiSendDistance; }
+    /** 플러그인이 이 플레이어에게 정한 거리 셋(음수 = 정하지 않음). load 는 시야 거리 + 1. */
+    public record OwnDistances(int tick, int load, int send) {}
 
+    private volatile OwnDistances ownDistances;
+
+    /** 이 플레이어만의 거리. 하나도 정하지 않았으면 null — region 이 매 틱 청크마다 묻는 판정이 월드 값 하나로 끝난다. */
+    public OwnDistances ownDistances() { return ownDistances; }
+
+    public int apiTickDistance() { var o = ownDistances; return o == null ? -1 : o.tick(); }
+    public int apiLoadDistance() { var o = ownDistances; return o == null ? -1 : o.load(); }
+    public int apiSendDistance() { var o = ownDistances; return o == null ? -1 : o.send(); }
+
+    /** 세 값을 함께 바꾼다({@link #distanceLock} 을 쥐고). */
     public void apiDistances(int tick, int load, int send) {
-        this.apiTickDistance = tick;
-        this.apiLoadDistance = load;
-        this.apiSendDistance = send;
+        this.ownDistances = tick < 0 && load < 0 && send < 0 ? null : new OwnDistances(tick, load, send);
     }
 
-    /** 플러그인 거리에서 나온 보내는 거리 상한(없으면 Integer.MAX_VALUE). */
+    private volatile int sentTickDistance = -1;
+
+    /** 클라이언트에 마지막으로 알린 시뮬레이션 거리(login·set_simulation_distance). */
+    public int sentTickDistance() { return sentTickDistance; }
+    public void sentTickDistance(int chunks) { this.sentTickDistance = chunks; }
+
+    /** 서버 쪽 보내는 거리 상한(World.sendLimit — 월드 시야와 플러그인 값). 아직 정하지 않았으면 Integer.MAX_VALUE. */
     public int sendCap() { return sendCap; }
 
     public void sendCap(int cap) {
@@ -1136,7 +1148,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 클라이언트가 client_information 으로 알린 렌더 거리(서버 시야 거리가 바뀔 때 다시 min 을 잡는 데 쓴다). */
     public int clientViewDistance() { return clientViewDistance; }
 
-    public void clientViewDistance(int vd) { this.clientViewDistance = vd; }
+    public void clientViewDistance(int vd) {
+        this.clientViewDistance = vd;
+        viewDistance(vd);
+    }
 
     /** 이 플레이어의 네트워크 채널. */
     public Channel channel() { return channel; }
@@ -4449,6 +4464,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 바닐라 ChunkTrackingView.Positioned.viewDistance — 지금 추적 범위가 쓰는 거리. */
     public int trackedViewDistance() { return trackedViewDistance; }
     public void trackedViewDistance(int vd) { this.trackedViewDistance = vd; }
+
+    private int trackedTicketView = -1;          // 모서리 목록을 마지막으로 모을 때 쓴 불러오는 시야(World.ticketView). region 스레드 전용
+    public int trackedTicketView() { return trackedTicketView; }
+    public void trackedTicketView(int view) { this.trackedTicketView = view; }
     public Set<ChunkPos> loadedChunks() { return loadedChunks; }
     public Set<ChunkPos> pendingChunks() { return pendingChunks; }
 
