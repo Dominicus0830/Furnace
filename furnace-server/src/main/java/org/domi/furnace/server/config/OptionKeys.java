@@ -133,6 +133,7 @@ public final class OptionKeys {
             new Option(PaperSettings.MINIMUM_API, "text", "none"),
             new Option(PaperSettings.TAB_COMPLETE, "ON/OFF", "true"),
             new Option(PaperSettings.DISABLED_ADVANCEMENTS, "text", ""),
+            new Option(PaperSettings.TOO_MANY_PACKETS, "text", ""),
             new Option("confirm-interrupt", "ON/OFF", "false"),
             new Option("confirm-interrupt-seconds", "number", "5"),
             // 접속 방어(N2)

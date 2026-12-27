@@ -55,7 +55,8 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                             boolean alternativeLuck,
                             String minimumApi,
                             boolean tabComplete,
-                            String disabledAdvancements) {
+                            String disabledAdvancements,
+                            String tooManyPacketsMessage) {
 
     public static final String WHITELIST = "messages.whitelist", SERVER_FULL = "messages.server-full",
             UNKNOWN_COMMAND = "messages.unknown-command", OUTDATED_CLIENT = "messages.outdated-client",
@@ -97,7 +98,8 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             ALT_LUCK = "misc.use-alternative-luck-formula",
             MINIMUM_API = "minimum-api",
             TAB_COMPLETE = "commands.tab-complete",
-            DISABLED_ADVANCEMENTS = "advancements.disabled";
+            DISABLED_ADVANCEMENTS = "advancements.disabled",
+            TOO_MANY_PACKETS = "messages.kick.too-many-packets";
 
     /** 숫자 값(속성 상한·이동 검사)으로 받는 가장 큰 값. */
     private static final double LIMIT = 1.0e9;
@@ -108,7 +110,8 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             false, true, true, true, 72000, false, 10.0, 0.0625,
             false, false, false, 5, 12, true, "/skill", false, true, true,
             "", "", "", "", "", true, false, true, true, -1, 0, true, true, -1, false, 1000, false, "", false, "none",
-            true, "");
+            true, "",
+            "");
 
     private static volatile PaperSettings current = DEFAULT;
 
@@ -224,6 +227,7 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
         m.put(MINIMUM_API, minimumApi);
         m.put(TAB_COMPLETE, String.valueOf(tabComplete));
         m.put(DISABLED_ADVANCEMENTS, disabledAdvancements);
+        m.put(TOO_MANY_PACKETS, tooManyPacketsMessage);
         return java.util.Collections.unmodifiableMap(m);
     }
 
@@ -287,7 +291,8 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                 OptionKeys.strictBool(p, ALT_LUCK, d.alternativeLuck),
                 text(p, MINIMUM_API, d.minimumApi),
                 OptionKeys.strictBool(p, TAB_COMPLETE, d.tabComplete),
-                text(p, DISABLED_ADVANCEMENTS, d.disabledAdvancements));
+                text(p, DISABLED_ADVANCEMENTS, d.disabledAdvancements),
+                text(p, TOO_MANY_PACKETS, d.tooManyPacketsMessage));
     }
 
     private static String text(Properties p, String key, String def) {

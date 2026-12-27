@@ -751,6 +751,8 @@ public final class PaperConfigImport {
             miniMessage("messages.kick.flying-vehicle", PaperSettings.FLYING_RIDE, "<lang:multiplayer.disconnect.flying>");
             miniMessage("messages.no-permission", PaperSettings.NO_PERMISSION,
                     "<red>I'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.");
+            Object overLimit = val(PAPER_GLOBAL, "packet-limiter.kick-message");
+            if (overLimit != null) miniMessage("packet-limiter.kick-message", PaperSettings.TOO_MANY_PACKETS, "<red><lang:disconnect.exceeded_packet_rate>");
             flag(PAPER_GLOBAL, PaperSettings.QUIT_DISPLAY_NAME, PaperSettings.QUIT_DISPLAY_NAME, d.displayNameInQuit());
             flag(PAPER_GLOBAL, PaperSettings.TIME_ALL_WORLDS, PaperSettings.TIME_ALL_WORLDS, d.timeAllWorlds());
             flag(PAPER_GLOBAL, PaperSettings.SUGGEST_NAMES, PaperSettings.SUGGEST_NAMES, d.suggestPlayersOnNull());
@@ -775,6 +777,7 @@ public final class PaperConfigImport {
             number(SPIGOT, "settings.user-cache-size", PaperSettings.USER_CACHE_SIZE, d.userCacheSize(), 0, Integer.MAX_VALUE);
             flag(SPIGOT, "settings.save-user-cache-on-stop-only", PaperSettings.USER_CACHE_ON_STOP, d.userCacheOnStopOnly());
             forcedStats();
+            lootables();
             flag(SPIGOT, "commands.send-namespaced", "commands.send-namespaced", true);
             Object tab = val(SPIGOT, "commands.tab-complete");
             if (tab instanceof Number n) {
@@ -783,6 +786,18 @@ public final class PaperConfigImport {
             }
             commaList(SPIGOT, "advancements.disabled", PaperSettings.DISABLED_ADVANCEMENTS, d.disabledAdvancements());
             flag(PAPER_GLOBAL, PaperSettings.ALT_LUCK, PaperSettings.ALT_LUCK, d.alternativeLuck());
+        }
+
+        /** paper-world-defaults lootables.*(전리품 상자 다시 채우기) → 같은 이름의 furnace.properties 키. */
+        private void lootables() {
+            for (String[] row : LootableSettings.KEYS) {
+                String key = LootableSettings.PREFIX + row[0];
+                switch (row[1]) {
+                    case "ON/OFF" -> flag(PAPER_WORLD, key, key, Boolean.parseBoolean(row[2]));
+                    case "number" -> number(PAPER_WORLD, key, key, Double.parseDouble(row[2]), -1, Integer.MAX_VALUE);
+                    default -> text(PAPER_WORLD, key, key, row[2]);
+                }
+            }
         }
 
         /** Paper 의 MiniMessage 문구: 기본값이면 그대로, 색·꾸밈 태그만 있으면 & 코드로 바꾸고, 그 밖의 태그는 직접 확인. */

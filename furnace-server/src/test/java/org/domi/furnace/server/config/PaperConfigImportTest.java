@@ -726,6 +726,33 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void paperLootablesSpawnAndObfuscationAreImported(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                lootables: {auto-replenish: true, max-refills: 3, refresh-min: 1h, refresh-max: 2d, restrict-player-reloot: true}
+                spawn: {keep-spawn-loaded: false, allow-using-signs-inside-spawn-protection: true}
+                anticheat:
+                  obfuscation:
+                    items: {hide-durability: true, hide-itemmeta: false}
+                """);
+        write(dir, "config/paper-global.yml", """
+                packet-limiter: {kick-message: "<red>slow down"}
+                """);
+        Result r = PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+        var w = r.toWrite();
+        assertEquals("true", w.get("lootables.auto-replenish"));
+        assertEquals("3", w.get("lootables.max-refills"));
+        assertEquals("1h", w.get("lootables.refresh-min"));
+        assertFalse(w.containsKey("lootables.refresh-max"));
+        assertEquals("&cslow down", w.get("messages.kick.too-many-packets"));
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, x -> fail(x));
+        GameValues world = s.holder("world").get();
+        assertFalse(world.bool(GameKeys.KEEP_SPAWN_LOADED));
+        assertTrue(world.bool(GameKeys.SPAWN_PROTECTION_SIGNS));
+        assertTrue(world.bool(GameKeys.OBFUSCATE_DURABILITY));
+        assertFalse(world.bool(GameKeys.OBFUSCATE_META));
+    }
+
+    @Test
     void paperMobAndSpawnBehavioursGoToFurnaceYml(@TempDir Path dir) throws Exception {
         write(dir, "config/paper-world-defaults.yml", """
                 entities:
@@ -871,7 +898,7 @@ class PaperConfigImportTest {
         assertTrue(r.entries().stream().anyMatch(e -> e.key().equals("chunk-loading-basic.player-max-chunk-send-rate") && e.target().equals("chunks-per-tick=3")));
         assertTrue(r.entries().stream().anyMatch(e -> e.kind() == Kind.IMPORTED && e.key().equals("world-settings.default.view-distance") && e.target().equals("view-distance.default=6")));
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "proxies.bungee-cord.online-mode"));
-        assertTrue(of(r, Kind.MANUAL).stream().anyMatch(e -> e.key().startsWith("packet-limiter")));
+        assertTrue(has(r, Kind.DEFAULT, "paper-global.yml", "packet-limiter.kick-message"), "Paper 기본 문구는 옮기지 않는다");
         // 대응 없음
         assertTrue(has(r, Kind.DEFAULT, "bukkit.yml", "spawn-limits.monsters"), "바닐라와 같은 상한은 적지 않는다");
         assertTrue(has(r, Kind.UNSUPPORTED, "spigot.yml", "messages.restart"));

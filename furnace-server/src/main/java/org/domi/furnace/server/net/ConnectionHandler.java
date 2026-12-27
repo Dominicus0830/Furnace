@@ -458,7 +458,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (packetBucket == null || packetBucket.tryAcquire(1)) return true;
         log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
         dropInput = handedOver;
-        kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        kick(ctx, org.domi.furnace.server.config.PaperSettings.message(
+                org.domi.furnace.server.config.PaperSettings.current().tooManyPacketsMessage(), Text.text("Too many packets")), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
         return false;
     }
 
@@ -473,7 +474,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (rule.kick()) {
             log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
             dropInput = handedOver;
-            kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+            kick(ctx, org.domi.furnace.server.config.PaperSettings.message(
+                org.domi.furnace.server.config.PaperSettings.current().tooManyPacketsMessage(), Text.text("Too many packets")), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
         }
         return false;
     }
@@ -491,7 +493,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (byteBucket.tryAcquire(bytes)) return true;
         log.warn(Lang.t("net.bytes-exceeded", loggableAddress(ctx), state));
         dropInput = handedOver;
-        kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        kick(ctx, org.domi.furnace.server.config.PaperSettings.message(
+                org.domi.furnace.server.config.PaperSettings.current().tooManyPacketsMessage(), Text.text("Too many packets")), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
         return false;
     }
 
@@ -6555,7 +6558,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             int maxY = level.maxBuildHeight();
             if (bp[1] < maxY) {
                 org.domi.furnace.server.ServerCore c = login.core;
-                boolean may = c == null || c.mayInteract(actor, bp[0], bp[2]);
+                boolean may = c == null || c.mayInteract(actor, bp[0], bp[2])   // Paper spawn.allow-using-signs-inside-spawn-protection
+                        || level.game().bool(org.domi.furnace.server.config.game.GameKeys.SPAWN_PROTECTION_SIGNS)
+                        && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity;
                 if (may && !interactAllowed(c, actor, hand, bp, face, before, handSlot, level, pos)) cancelled[0] = true;   // 플러그인 PlayerInteractEvent
                 else if (may) {
                     var r = org.domi.furnace.server.block.BlockPlacement.useItemOn(level, pa, hand, hit);

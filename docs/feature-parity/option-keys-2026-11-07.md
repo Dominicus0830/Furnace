@@ -145,6 +145,7 @@
 | `minimum-api` | 글 | none | 글자 | 이보다 낮은 api-version 플러그인은 켜지 않는다(예: 1.13). none = 모두 켠다 |  |
 | `commands.tab-complete` | ON/OFF | true | true\|false | 명령 목록·자동완성을 접속자에게 보낸다(Spigot `commands.tab-complete`, 음수 = 끔) |  |
 | `advancements.disabled` | 글 | (빈 값) | 글자 | 읽지 않을 발전 과제: 이름·네임스페이스·`*`, 쉼표(Spigot `advancements.disabled`) |  |
+| `messages.kick.too-many-packets` | 글 | (빈 값) | 글자 | 패킷을 너무 많이 보내 끊을 때의 문구(Paper `packet-limiter.kick-message`) |  |
 | `log-villager-deaths` | ON/OFF | true | true\|false | 주민 죽음 기록(spigot.yml) |  |
 | `log-named-deaths` | ON/OFF | true | true\|false | 이름 붙은 개체 죽음 기록(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |

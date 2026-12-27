@@ -172,6 +172,17 @@ public final class GameKeys {
     /** 불이 다음에 움직이기까지의 틱(여기에 0~9 가 더해진다). */
     public static final GameKey FIRE_TICK_DELAY = ticks(ENVIRONMENT, "fire-tick-delay", 30).atLeast(1).add();
 
+    // ------------------------------------------------------------------ item-obfuscation: 남에게 보이는 장비의 정보 가리기(Paper anticheat.obfuscation.items)
+
+    private static final GameGroup OBFUSCATION = group("item-obfuscation");
+
+    /** 남의 장비 내구도를 새것처럼 보낸다. */
+    public static final GameKey OBFUSCATE_DURABILITY = bool(OBFUSCATION, "hide-durability", false).add();
+    /** 남의 장비에서 이름·설명·인챈트·책 내용·개수를 지운다. */
+    public static final GameKey OBFUSCATE_META = bool(OBFUSCATION, "hide-itemmeta", false).add();
+    /** 남의 나침반이 가리키는 자석석 위치를 지운다. */
+    public static final GameKey OBFUSCATE_VISUAL_META = bool(OBFUSCATION, "hide-itemmeta-with-visual-effects", false).add();
+
     // ------------------------------------------------------------------ seeds: 구조물·슬라임 청크 시드(Spigot seed-*). -1 = 바닐라(데이터 팩) 값
 
     private static final GameGroup SEEDS = group("seeds");
@@ -463,6 +474,11 @@ public final class GameKeys {
     // ------------------------------------------------------------------ misc: Paper misc.*
 
     private static final GameGroup MISC = group("misc");
+
+    /** 거짓이면 스폰 둘레 청크를 붙들어 두지 않는다(Paper spawn.keep-spawn-loaded). 다시 켜야 적용. */
+    public static final GameKey KEEP_SPAWN_LOADED = bool(MISC, "keep-spawn-loaded", true).add();
+    /** 스폰 보호 안에서도 표지판은 누를 수 있다(Paper spawn.allow-using-signs-inside-spawn-protection). */
+    public static final GameKey SPAWN_PROTECTION_SIGNS = bool(MISC, "allow-using-signs-inside-spawn-protection", false).add();
 
     public static final GameKey DISABLE_END_CREDITS = bool(MISC, "disable-end-credits", false).add();
     public static final GameKey MAX_LEASH_DISTANCE = number(MISC, "max-leash-distance", 10).range(0, 1024).add();

@@ -2626,6 +2626,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         return out;
     }
 
+    private java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> obfuscated(
+            java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> slots) {
+        var chunkLevel = levelNow();
+        return org.domi.furnace.server.item.ItemObfuscation.equipment(slots, chunkLevel == null ? null : chunkLevel.game());
+    }
+
     /** 바뀐 장비를 보는 사람에게(본인 제외 — 바닐라 ChunkMap.broadcast). */
     public void syncEquipment() {
         var lasts = new java.util.ArrayList<ItemStack>(2);
@@ -2633,7 +2639,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (changes != null) {
             pairingEquipmentSnap = buildPairingEquipment();
             if (LivingEntity.takeHandSwap(changes, lasts)) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, LivingEntity.HAND_SWAP_EVENT));
-            if (!changes.isEmpty()) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, changes));
+            if (!changes.isEmpty()) vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, obfuscated(changes)));
         }
         syncAttributes();
     }
@@ -2879,7 +2885,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             ItemStack st = lastEquipment[slot.ordinal()];
             if (!st.isEmpty()) eq.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, st));
         }
-        return eq.isEmpty() ? null : new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, java.util.List.copyOf(eq));
+        return eq.isEmpty() ? null : new org.domi.furnace.server.net.protocol.play.SetEquipment(entityId, java.util.List.copyOf(obfuscated(eq)));
     }
 
     /** ServerEntity.sendPairingData 의 기본값이 아닌 엔티티 데이터(새로 보게 된 사람에게, 불변 스냅샷). 없으면 null. */

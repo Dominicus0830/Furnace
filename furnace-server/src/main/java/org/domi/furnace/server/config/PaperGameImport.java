@@ -263,6 +263,16 @@ final class PaperGameImport {
         paper("environment.disable-thunder", GameKeys.DISABLE_THUNDER, false);
         paper("environment.disable-ice-and-snow", GameKeys.DISABLE_ICE_AND_SNOW, false);
         paper("environment.fire-tick-delay", GameKeys.FIRE_TICK_DELAY, 30);
+        paper("spawn.keep-spawn-loaded", GameKeys.KEEP_SPAWN_LOADED, true);
+        paper("spawn.allow-using-signs-inside-spawn-protection", GameKeys.SPAWN_PROTECTION_SIGNS, false);
+        for (GameKey k : GameKeys.all()) {   // 남의 장비 정보 가리기
+            if (!k.path().startsWith("item-obfuscation.")) continue;
+            String path = "anticheat.obfuscation.items." + k.path().substring("item-obfuscation.".length());
+            Object v = a.val(PAPER, path);
+            if (v == null) continue;
+            if (Boolean.TRUE.equals(v)) put(PAPER, path, v, k, null, null, true, null, null);
+            else a.keptDefault(PAPER, path, v, "furnace.yml " + k.path(), "false", Lang.t("paperimport.game-default"));
+        }
         for (GameKey k : GameKeys.all()) {   // 엑스레이 막기: 이름이 Paper anticheat.anti-xray 와 같다
             if (!k.path().startsWith("anti-xray.")) continue;
             String path = "anticheat." + k.path();

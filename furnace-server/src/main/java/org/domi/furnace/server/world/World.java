@@ -1684,6 +1684,7 @@ public final class World {
         gameHolder = h;
         var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
         if (gen != null) gen.surfaceSystem().flatBedrock(() -> h.get().bool(org.domi.furnace.server.config.game.GameKeys.FLAT_BEDROCK));
+        if (!h.get().bool(org.domi.furnace.server.config.game.GameKeys.KEEP_SPAWN_LOADED)) keepSpawnInMemory(false);
         gameChanged();
         var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
         if (noise != null) {   // 시드는 재시작 뒤 적용(켤 때 한 번)

@@ -197,7 +197,8 @@ public final class FurnacePropertiesFile {
                 opt(PaperSettings.ALT_LUCK, ps.alternativeLuck(), "cfg.help.misc.use-alternative-luck-formula"),
                 opt(PaperSettings.MINIMUM_API, ps.minimumApi(), "cfg.help.minimum-api"),
                 opt(PaperSettings.TAB_COMPLETE, ps.tabComplete(), "cfg.help.commands.tab-complete"),
-                opt(PaperSettings.DISABLED_ADVANCEMENTS, ps.disabledAdvancements(), "cfg.help.advancements.disabled")
+                opt(PaperSettings.DISABLED_ADVANCEMENTS, ps.disabledAdvancements(), "cfg.help.advancements.disabled"),
+                opt(PaperSettings.TOO_MANY_PACKETS, ps.tooManyPacketsMessage(), "cfg.help.messages.kick.too-many-packets")
         )));
         s.add(new Section(text("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),
