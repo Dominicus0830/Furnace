@@ -87,14 +87,14 @@ class EntityActivationTest {
     void rangeBoxMarksNearOnly() {
         EntityActivationSettings.install(EntityActivationSettings.DEFAULT);
         Entity near = spawn("minecraft:cow", 30.5, 0.5), far = spawn("minecraft:cow", 34.5, 0.5);   // 동물 32 + 상자 반폭
-        Entity zombieFar = spawn("minecraft:zombie", 0.5, 31.5), raider = spawn("minecraft:pillager", 60.5, 0.5);
+        Entity zombieFar = spawn("minecraft:zombie", 0.5, 31.5), raider = spawn("minecraft:pillager", 44.5, 0.5);
         level.gameTime = 1000;
         level.activateEntities(level.players);
         assertTrue(level.activation().on());
         assertTrue(EntityActivation.isMarkedActive(near));
         assertFalse(EntityActivation.isMarkedActive(far));
         assertTrue(EntityActivation.isMarkedActive(zombieFar));
-        assertTrue(EntityActivation.isMarkedActive(raider), "습격 몹은 64");
+        assertTrue(EntityActivation.isMarkedActive(raider), "습격 몹은 48(Paper 1.20.1)");
     }
 
     @Test

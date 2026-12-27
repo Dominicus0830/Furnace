@@ -569,7 +569,7 @@ public final class PaperConfigImport {
         /**
          * 엔티티 손잡이(T-122): spigot.yml merge-radius.*·entity-tracking-range.*, paper-world-defaults.yml collisions.max-entity-collisions·allow-player-cramming-damage
          * (없으면 옛 spigot.yml max-entity-collisions — Paper MaxEntityCollisionsInitializer 와 같은 순서) → furnace.properties 같은 이름.
-         * Furnace 기본(= Paper 1.21.1 기본)과 같은 값은 옮기지 않는다. 다른 월드의 값은 월드별 키가 없어 수동 안내만.
+         * Furnace 기본(= Paper 1.20.1 기본)과 같은 값은 옮기지 않는다. 다른 월드의 값은 월드별 키가 없어 수동 안내만.
          */
         private void entityHandles() {
             String base = "world-settings.default.";
@@ -578,9 +578,9 @@ public final class PaperConfigImport {
                 if (v == null) continue;
                 Double d = asDouble(v);
                 double def = k.equals(EntityHandleSettings.ITEM_MERGE) ? EntityHandleSettings.DEFAULT.itemMerge() : EntityHandleSettings.DEFAULT.expMerge();
-                String defText = k.equals(EntityHandleSettings.ITEM_MERGE) ? "0.5" : "-1";
+                String defText = fmtNum(def);
                 if (d == null || (k.equals(EntityHandleSettings.ITEM_MERGE) && d < 0)) ignored(SPIGOT, base + k, v, Lang.t("paperimport.merge-bad-value"));
-                else if (d == def || (k.equals(EntityHandleSettings.EXP_MERGE) && d <= 0)) keptDefault(SPIGOT, base + k, v, k, defText, Lang.t("paperimport.merge-same-default"));
+                else if (d == def) keptDefault(SPIGOT, base + k, v, k, defText, Lang.t("paperimport.merge-same-default"));
                 else imp(SPIGOT, base + k, v, k, fmtNum(d), Lang.t("paperimport.merge-label"));
             }
             String col = EntityHandleSettings.MAX_COLLISIONS;

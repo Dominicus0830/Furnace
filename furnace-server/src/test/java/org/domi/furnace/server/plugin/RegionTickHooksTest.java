@@ -147,7 +147,7 @@ class RegionTickHooksTest {
                 r.chunkAtBlocking(cp);
                 core.world().subscribeChunk(cp, p);
             }
-            Mob plain = zombie(r, 8.5 + 60), pinned = zombie(r, 8.5 + 60);
+            Mob plain = zombie(r, 8.5 + 40), pinned = zombie(r, 8.5 + 40);
             var handle = (org.domi.furnace.api.entity.Entity) EntityHandle.of(host, pinned);
             var state = handle.stateNow().orElseThrow();
             state.setAlwaysTickActive(true);
@@ -156,8 +156,8 @@ class RegionTickHooksTest {
             return new boolean[] {read, EntityActivation.isMarkedActive(plain), EntityActivation.isMarkedActive(pinned), pinned.pluginAlwaysActive};
         });
         assertTrue(out[0]);
-        assertFalse(out[1], "표시 안 한 60칸 좀비는 비활성");
-        assertTrue(out[2], "표시한 60칸 좀비는 활성");
+        assertFalse(out[1], "표시 안 한 40칸 좀비는 비활성");
+        assertTrue(out[2], "표시한 40칸 좀비는 활성");
         assertTrue(out[3]);
     }
 
