@@ -156,7 +156,12 @@ public final class ServerCore {
     /** furnace.properties 의 월드 설정(시드·훅·이름별 생성기 — T-222). 서버 본체가 시작 때 건다. */
     public org.domi.furnace.server.world.WorldSettings worldSettings() { return worldSettings; }
 
-    public void worldSettings(org.domi.furnace.server.world.WorldSettings s) { this.worldSettings = java.util.Objects.requireNonNull(s); }
+    /** 접속을 받기 전에 한 번 — 이미 붙은 월드에 월드별 거리를 단다. 나중에 붙는 월드는 {@link #attachWorld} 가. */
+    public void worldSettings(org.domi.furnace.server.world.WorldSettings s) {
+        this.worldSettings = java.util.Objects.requireNonNull(s);
+        serverViewDistance = viewDistance();
+        for (World w : worlds()) configuredDistances(w);
+    }
 
     private volatile org.domi.furnace.server.net.registry.RegistrySet registries;
 
@@ -2148,6 +2153,7 @@ public final class ServerCore {
         else if (w.borderFollow() == null) w.borderFollow(border.attachFollower(w.border()));
         w.levelServices(new DimensionServices(w));
         w.tickState(world.tickState());   // /tick 상태는 차원 공용
+        if (w.isExtraWorld()) configuredDistances(w);   // 기본 차원은 worldSettings 가 단다
     }
 
     /** 규칙·시계를 서버에 잇는다: 추가 월드는 WorldManager 가 단 자기 것, 네더·엔드는 오버월드 것을 따르되 저장된 갈라진 상태를 되살린다. */
@@ -2229,73 +2235,86 @@ public final class ServerCore {
         return o >= 0 ? o : settings.get().simulationDistance;
     }
 
-    /** 지금 시야 거리(오버월드 기준 — 모든 차원이 같은 값을 쓴다). */
-    public int viewDistance() { return worlds().get(0).viewDistance(); }
+    /** 서버 기본 시야 거리(server.properties 또는 {@link #setViewDistance}). -1 이면 오버월드 값(서버 본체 없이 만든 시험). */
+    private volatile int serverViewDistance = -1;
+
+    /** 지금 서버 기본 시야 거리 — 월드별로 따로 정한 값은 {@link World#viewDistance()}. */
+    public int viewDistance() {
+        int v = serverViewDistance;
+        return v >= 0 ? v : worlds().get(0).viewDistance();
+    }
 
     /**
-     * 바닐라 PlayerList.setViewDistance: 모든 플레이어에게 set_chunk_cache_radius 를 보내고 모든 차원의 시야 거리를 바꾼다.
-     * 플레이어별 전송 거리는 min(새 값, 클라이언트 렌더 거리)로 다시 잡는다(클라이언트가 설정을 바꿨을 때와 같은 길 — 다음 틱부터 청크를 더 보내거나 내린다).
+     * 바닐라 PlayerList.setViewDistance: 모든 플레이어에게 set_chunk_cache_radius 를 보내고 모든 차원의 시야 거리를 바꾼다(월드별로 정한 값도 덮는다 — Paper 와 같다).
+     * 플레이어가 받는 거리는 새 값과 클라이언트 렌더 거리의 최솟값으로 다시 잡힌다(다음 틱부터 청크를 더 보내거나 내린다).
      * 값은 2~32 로 자른다(ChunkMap.setServerViewDistance). 어느 스레드에서 불러도 된다(호출끼리는 직렬화).
      */
     public synchronized void setViewDistance(int vd) {   // 동시 호출이 섞이면 월드 값과 클라이언트에 보낸 값이 어긋난다 — 한 번에 하나
-        int v = Math.clamp(vd, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE);
+        int v = clampDistance(vd);
+        serverViewDistance = v;
         for (World w : worlds()) w.viewDistance(v);
-        for (Player p : players()) {
-            p.viewDistance(Math.min(v, p.clientViewDistance()));
-            applyPlayerDistances(p, true);   // 잠금 안에서 상한을 다시 풀고 반경을 보낸다(플러그인 값이 없으면 서버 값 v)
-        }
+        for (Player p : players()) applyPlayerDistances(p, true, false);
     }
 
-    /** Paper RegionizedPlayerChunkLoader 의 세 거리(플러그인 값이 없으면 -1 대신 월드 값). load 는 바닐라 시야 거리 + 1. */
-    public record PlayerDistances(int tick, int load, int send) {}
-
-    /**
-     * Paper PlayerChunkLoaderData.getTickDistance·getLoadViewDistance·getSendViewDistance 를 그대로 푼다(월드 쪽: tick = 시뮬레이션 거리,
-     * load = 시야 거리 + 1, send = 정하지 않음). send 의 클라이언트 몫은 바닐라처럼 렌더 거리 그대로다(Paper 기본 auto-config 의 +1 은 쓰지 않는다 —
-     * 원래 Furnace 가 바닐라 값을 보낸다).
-     */
-    public PlayerDistances playerDistances(Player p) {
-        int worldTick = simulationDistance(), worldLoad = viewDistance() + 1;
-        int pTick = p.apiTickDistance(), pLoad = p.apiLoadDistance(), pSend = p.apiSendDistance();
-        int tick = pTick < 0 ? worldTick : pTick;
-        int load = Math.max(tick + 1, pLoad < 0 ? worldLoad : pLoad);
-        int client = p.clientViewDistance();
-        int send = Math.min(load - 1, pSend < 0 ? (client < 0 ? load - 1 : client) : pSend);
-        return new PlayerDistances(tick, load, send);
-    }
-
-    /**
-     * 플러그인이 플레이어 거리를 바꾼 뒤(또는 월드 값이 바뀐 뒤) 보내는 거리 상한을 다시 잡는다. 실제 보내는 거리가 바뀌었거나 force 면
-     * set_chunk_cache_radius(Paper 처럼 보내는 거리)를 보낸다. region 은 다음 틱에 추적 범위를 다시 잡는다. 아무 스레드.
-     */
-    public void applyPlayerDistances(Player p, boolean force) {
-        synchronized (p.distanceLock) {
-            boolean none = p.apiTickDistance() < 0 && p.apiLoadDistance() < 0 && p.apiSendDistance() < 0;
-            int before = p.viewDistance();
-            int cap;
-            if (none) {
-                cap = Integer.MAX_VALUE;
-            } else {
-                var d = playerDistances(p);
-                cap = Math.min(d.load() - 1, p.apiSendDistance() < 0 ? Integer.MAX_VALUE : p.apiSendDistance());
-            }
-            boolean had = p.sendCap() != Integer.MAX_VALUE;
-            p.sendCap(cap);
-            if (force || p.viewDistance() != before || had == none) {
-                int radius = none ? viewDistance() : Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(viewDistance(), cap));
-                p.send(new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(radius));
-            }
-        }
-    }
-
-    /** 바닐라 PlayerList.setSimulationDistance: 모든 플레이어에게 set_simulation_distance 를 보낸다. region 은 다음 틱부터 새 값을 쓴다. 2~32 로 자른다. */
+    /** 바닐라 PlayerList.setSimulationDistance: 모든 플레이어에게 set_simulation_distance 를 보낸다. region 은 다음 틱부터 새 값을 쓴다. 2~32 로 자른다. 월드별 값도 덮는다. */
     public synchronized void setSimulationDistance(int sd) {
-        int v = Math.clamp(sd, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE);
-        simulationDistanceOverride = v;
-        var pkt = new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(v);
-        for (Player p : players()) {
-            p.send(pkt);
-            if (p.sendCap() != Integer.MAX_VALUE) applyPlayerDistances(p, false);   // 틱 거리가 load 몫을 바꿀 수 있다
+        simulationDistanceOverride = clampDistance(sd);
+        for (World w : worlds()) w.simulationDistance(-1);
+        for (Player p : players()) applyPlayerDistances(p, false, true);
+    }
+
+    /** Paper World#setViewDistance: 이 월드에만(2~32 로 자른다). 이 월드에 있는 플레이어에게 바뀐 반경을 알린다. 아무 스레드. */
+    public synchronized void setViewDistance(World w, int vd) {
+        w.viewDistance(vd);
+        applyWorldDistances(w);
+    }
+
+    /** Paper World#setSimulationDistance: 이 월드에만(2~32 로 자른다, 음수면 서버 값을 따른다). 아무 스레드. */
+    public synchronized void setSimulationDistance(World w, int sd) {
+        w.simulationDistance(sd);
+        applyWorldDistances(w);
+    }
+
+    /** Paper World#setSendViewDistance: 이 월드에서 청크를 보내는 거리의 상한(음수면 정하지 않음 = 시야 거리만큼). 아무 스레드. */
+    public synchronized void setSendViewDistance(World w, int vd) {
+        w.sendViewDistance(vd);
+        applyWorldDistances(w);
+    }
+
+    private void applyWorldDistances(World w) {
+        for (Player p : players()) if (playerWorld(p) == w) applyPlayerDistances(p, false, false);
+    }
+
+    private static int clampDistance(int chunks) {
+        return Math.clamp(chunks, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE);
+    }
+
+    /** 플레이어가 있는 월드(그 사이 내렸으면 오버월드). */
+    public World playerWorld(Player p) {
+        World w = world(p.dimension());
+        return w == null ? world : w;
+    }
+
+    /** 설정 파일의 월드별 거리(view-distance.&lt;월드 이름&gt; 등)를 그 월드에 단다 — 정하지 않은 월드는 서버 값. 접속을 받기 전이나 월드를 붙일 때. */
+    private void configuredDistances(World w) {
+        String name = w.levelName() != null ? w.levelName() : org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelData.levelName, w.dimension());
+        w.viewDistance(worldSettings.viewDistance(name).orElse(viewDistance()));
+        w.simulationDistance(worldSettings.simulationDistance(name).orElse(-1));
+    }
+
+    /**
+     * 플레이어·월드·서버 거리가 바뀐 뒤 보내는 거리 상한({@link World#sendLimit})과 시뮬레이션 거리({@link World#tickDistance})를 다시 잡고, 바뀐 것만
+     * (force 면 늘) set_chunk_cache_radius·set_simulation_distance 로 알린다. region 은 다음 틱에 추적 범위를 다시 잡는다. 아무 스레드.
+     */
+    public void applyPlayerDistances(Player p, boolean forceRadius, boolean forceSimulation) {
+        synchronized (p.distanceLock) {   // 월드를 옮기는 쪽(ConnectionHandler.enterDistances)도 같은 잠금 안에서 차원과 상한을 함께 바꾼다
+            World w = playerWorld(p);
+            int limit = w.sendLimit(p), tick = w.tickDistance(p);
+            boolean radius = forceRadius || limit != p.sendCap(), simulation = forceSimulation || tick != p.sentTickDistance();
+            p.sendCap(limit);
+            p.sentTickDistance(tick);
+            if (radius) p.send(new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(limit));
+            if (simulation) p.send(new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(tick));
         }
     }
 
