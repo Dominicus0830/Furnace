@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit.inventory;
 
+import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.compat.paper.EventInventories;
 
 /**
@@ -29,36 +30,60 @@ public class CraftInventoryAnvil extends CraftResultInventory implements org.buk
         return state;
     }
 
-    @Override
-    public String getRenameText() { return state("AnvilInventory#getRenameText").renameText; }
+    /** 열려 있는 서버 모루 창의 값(그런 창이 없으면 예외). */
+    private int live(String what, int field) {
+        Integer value = window == null ? null : org.domi.furnace.compat.nms.NmsChunks.bridge().anvilValueNow(window, field);
+        if (value == null) throw EventInventories.anvilUnknown(what);
+        return value;
+    }
+
+    private void liveSet(String what, int field, int value) {
+        if (window == null || !org.domi.furnace.compat.nms.NmsChunks.bridge().anvilSetNow(window, field, value)) throw EventInventories.anvilUnknown(what);
+    }
 
     @Override
-    public int getRepairCostAmount() { throw EventInventories.anvilUnknown("AnvilInventory#getRepairCostAmount"); }
+    public String getRenameText() {
+        if (state != null) return state.renameText;
+        live("AnvilInventory#getRenameText", ChunkInternals.ANVIL_COST);
+        return org.domi.furnace.compat.nms.NmsChunks.bridge().anvilNameNow(window);
+    }
 
     @Override
-    public void setRepairCostAmount(int amount) { throw EventInventories.anvilFixed("AnvilInventory#setRepairCostAmount"); }
+    public int getRepairCostAmount() { return live("AnvilInventory#getRepairCostAmount", ChunkInternals.ANVIL_MATERIAL_COUNT); }
 
     @Override
-    public int getRepairCost() { return state("AnvilInventory#getRepairCost").repairCost; }
+    public void setRepairCostAmount(int amount) { liveSet("AnvilInventory#setRepairCostAmount", ChunkInternals.ANVIL_MATERIAL_COUNT, amount); }
 
     @Override
-    public void setRepairCost(int levels) { state("AnvilInventory#setRepairCost").repairCost = levels; }
+    public int getRepairCost() { return state != null ? state.repairCost : live("AnvilInventory#getRepairCost", ChunkInternals.ANVIL_COST); }
 
     @Override
-    public int getMaximumRepairCost() { return state == null ? EventInventories.AnvilState.MAX_REPAIR_COST : state.maximumRepairCost; }
+    public void setRepairCost(int levels) {
+        if (state != null) state.repairCost = levels;
+        else liveSet("AnvilInventory#setRepairCost", ChunkInternals.ANVIL_COST, levels);
+    }
+
+    @Override
+    public int getMaximumRepairCost() {
+        if (state != null) return state.maximumRepairCost;
+        return window == null ? EventInventories.AnvilState.MAX_REPAIR_COST : live("AnvilInventory#getMaximumRepairCost", ChunkInternals.ANVIL_MAXIMUM_COST);
+    }
 
     @Override
     public void setMaximumRepairCost(int levels) {
         if (levels < 0) throw new IllegalArgumentException("Maximum repair cost must be positive (or 0)");
         if (state != null) state.maximumRepairCost = levels;
-        else if (levels != EventInventories.AnvilState.MAX_REPAIR_COST) throw EventInventories.anvilUnknown("AnvilInventory#setMaximumRepairCost");
+        else liveSet("AnvilInventory#setMaximumRepairCost", ChunkInternals.ANVIL_MAXIMUM_COST, levels);
     }
 
-    /** Paper AnvilView#bypassesEnchantmentLevelRestriction(이벤트 모루는 늘 거짓 — 우회는 플러그인 모루만). */
-    public boolean furnaceBypassesEnchantmentLevelRestriction() { return false; }
+    /** Paper AnvilView#bypassesEnchantmentLevelRestriction. 열린 서버 모루 창이 없으면 거짓. */
+    public boolean furnaceBypassesEnchantmentLevelRestriction() {
+        Integer value = window == null ? null : org.domi.furnace.compat.nms.NmsChunks.bridge().anvilValueNow(window, ChunkInternals.ANVIL_BYPASS);
+        return value != null && value != 0;
+    }
 
     public void furnaceBypassEnchantmentLevelRestriction(boolean bypass) {
-        if (bypass) throw EventInventories.anvilFixed("AnvilView#bypassEnchantmentLevelRestriction");
+        liveSet("AnvilView#bypassEnchantmentLevelRestriction", ChunkInternals.ANVIL_BYPASS, bypass ? 1 : 0);
     }
 
     /** 다리가 이벤트 뒤에 바뀐 비용을 읽는다(모르면 null). */

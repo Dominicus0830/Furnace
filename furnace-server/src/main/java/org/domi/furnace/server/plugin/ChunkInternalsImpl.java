@@ -4177,6 +4177,34 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public Object menuTokenNow(org.domi.furnace.api.entity.Player player) { return serverPlayer0(player).containerMenu(); }
 
     @Override
+    public Integer anvilValueNow(Object menuToken, int field) {
+        if (!(menuToken instanceof org.domi.furnace.server.menu.AnvilMenu anvil)) return null;
+        return switch (field) {
+            case ANVIL_COST -> anvil.cost();
+            case ANVIL_MATERIAL_COUNT -> anvil.repairItemCountCost();
+            case ANVIL_MAXIMUM_COST -> anvil.maximumRepairCost();
+            case ANVIL_BYPASS -> anvil.bypassEnchantmentLevelRestriction ? 1 : 0;
+            default -> throw new IllegalArgumentException("anvil field " + field);
+        };
+    }
+
+    @Override
+    public boolean anvilSetNow(Object menuToken, int field, int value) {
+        if (!(menuToken instanceof org.domi.furnace.server.menu.AnvilMenu anvil)) return false;
+        switch (field) {
+            case ANVIL_COST -> anvil.setCost(value);
+            case ANVIL_MATERIAL_COUNT -> anvil.setRepairItemCountCost(value);
+            case ANVIL_MAXIMUM_COST -> anvil.setMaximumRepairCost(value);
+            case ANVIL_BYPASS -> anvil.bypassEnchantmentLevelRestriction = value != 0;
+            default -> throw new IllegalArgumentException("anvil field " + field);
+        }
+        return true;
+    }
+
+    @Override
+    public String anvilNameNow(Object menuToken) { return menuToken instanceof org.domi.furnace.server.menu.AnvilMenu anvil ? anvil.itemName() : null; }
+
+    @Override
     public int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) {
         var p = serverPlayer0(player);
         try (var held = p.menuLock().hold()) {

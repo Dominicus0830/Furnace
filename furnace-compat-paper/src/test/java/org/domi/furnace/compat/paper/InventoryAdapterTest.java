@@ -593,6 +593,22 @@ class InventoryAdapterTest {
     }
 
     @Test
+    void anvilWindowValuesOutsideTheEvent() {
+        owner(() -> { player.openAnvil(player.getLocation(), true); });
+        awaitTicks(() -> "minecraft:anvil".equals(owner(() -> tp.player().openContainerType())), "모루 창");
+        owner(() -> {
+            var anvil = (org.bukkit.inventory.AnvilInventory) player.getOpenInventory().getTopInventory();
+            assertEquals(0, anvil.getRepairCost());
+            assertEquals(40, anvil.getMaximumRepairCost());
+            anvil.setMaximumRepairCost(50);
+            assertEquals(50, anvil.getMaximumRepairCost());
+            anvil.setRepairCostAmount(2);
+            assertEquals(2, anvil.getRepairCostAmount());
+            player.closeInventory();
+        });
+    }
+
+    @Test
     void playerSideEffectsOfUpdateInventoryAreNone() {
         player.updateInventory();
         assertArrayEquals(new ItemStack[36], owner(() -> player.getInventory().getStorageContents()));

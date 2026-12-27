@@ -1293,6 +1293,18 @@ public interface ChunkInternals {
      */
     default Object menuTokenNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("menuTokenNow"); }
 
+    /** 모루 창의 지금 값. 칸: 0 레벨 비용, 1 재료 소모 개수, 2 비용 한계, 3 마법 부여 레벨 제한 우회(0·1). */
+    int ANVIL_COST = 0, ANVIL_MATERIAL_COUNT = 1, ANVIL_MAXIMUM_COST = 2, ANVIL_BYPASS = 3;
+
+    /** {@code menuTokenNow} 의 창이 모루면 그 값, 아니면 null. */
+    default Integer anvilValueNow(Object menuToken, int field) { return null; }
+
+    /** 위의 쓰기. 모루 창이 아니면 false. */
+    default boolean anvilSetNow(Object menuToken, int field, int value) { return false; }
+
+    /** 모루 창의 이름 칸(모루 창이 아니거나 아직 없으면 null). */
+    default String anvilNameNow(Object menuToken) { return null; }
+
     /** 바닐라 {@code ServerPlayer.nextContainerCounter}: 서버가 창을 열 때 쓰는 그 번호표를 하나 올려 준다(1..100 순환). 메뉴 잠금 안에서. */
     default int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("nextContainerCounterNow"); }
 
