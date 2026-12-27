@@ -57,6 +57,7 @@ class DeathQuitItemTest {
     private EmbeddedChannel ch;
     private ConnectionHandler handler;
     private Player p;
+    private double[] home;
 
     @BeforeAll
     static void install() {
@@ -73,6 +74,7 @@ class DeathQuitItemTest {
         core.world().submitAtChunk(C00, r -> r.chunkAtBlocking(C00)).get(30, TimeUnit.SECONDS);
         join();
         p.vitals().setGameMode(GameMode.SURVIVAL);
+        home = new double[] {p.x(), p.y(), p.z()};
         drain();
     }
 
@@ -158,12 +160,12 @@ class DeathQuitItemTest {
         return s;
     }
 
-    /** 플레이어 근처 바닥의 아이템 엔티티 개수 합. */
+    /** 처음 선 자리(되살아나면 다른 데 선다) 근처 바닥의 아이템 엔티티 개수 합. */
     private int floorCount(String item) throws Exception {
         int id = B.stack(item, 1).itemId();
         return at(r -> {
             int n = 0;
-            var box = new AABB(p.x() - 16, p.y() - 16, p.z() - 16, p.x() + 16, p.y() + 16, p.z() + 16);
+            var box = new AABB(home[0] - 16, home[1] - 16, home[2] - 16, home[0] + 16, home[1] + 16, home[2] + 16);
             for (var e : r.level().getEntities(null, box, x -> x instanceof ItemEntity)) {
                 var s = ((ItemEntity) e).getItem();
                 if (s.itemId() == id && !e.isRemoved()) n += s.count();
@@ -254,6 +256,20 @@ class DeathQuitItemTest {
         settle();
         assertEquals(0, invCount("minecraft:diamond_sword"), "인벤토리");
         assertEquals(1, floorCount("minecraft:diamond_sword"), "바닥");
+    }
+
+    /** 처리기가 닳는 아이템을 다른 칸으로 옮기면(Paper 에서는 옮긴 것이 사본이고 옛 객체만 닳는다) 원래 칸에 되살아나지 않는다. */
+    @Test
+    void itemMovedByDamageEventIsNotWrittenBack() throws Exception {
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerItemDamageEvent.class, e -> {
+            p.inventory().set(9, p.inventory().get(6));
+            p.inventory().set(6, ItemStack.EMPTY);
+        });
+        tick(61);   // 접속 직후의 무적
+        p.inventory().set(6, B.stack("minecraft:diamond_chestplate", 1));
+        assertEquals(true, at(r -> (Boolean) p.vitals().hurt(DamageType.byKey("mob_attack"), 8.0F)));
+        assertEquals(1, invCount("minecraft:diamond_chestplate"));
+        assertTrue(p.inventory().get(6).isEmpty(), "옮긴 칸은 비어 있다");
     }
 
     // ------------------------------------------------------------------ 되살리기

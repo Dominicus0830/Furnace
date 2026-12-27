@@ -3581,7 +3581,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var menu = p.containerMenu();
         if (menu == null || menu.containerId != containerId) return null;   // 바닐라: 열린 창과 다르면 무시
         if (p.vitals().isDeadOrDying()) return null;   // 죽은 플레이어의 창 클릭은 무시(Paper isImmobile) — 사망 드롭 목록을 떠 간 뒤 아이템이 빠져나가지 않게
-        Runnable body = () -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried);
+        Runnable body = () -> {
+            if (!menu.runClick(() -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried)) && p.containerMenu() == menu) menu.sendAllDataToRemote();
+        };
         int[] bp = menu.containerBlockPos();
         if (bp == null) {   // 블록 없는 창(인벤토리 창·플러그인 창·거래 등): 인벤토리 줄(지금 스레드)에서 바로
             menu.runWhole(() -> {
@@ -4994,6 +4996,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         /** 한 차례: 지금 region 에서 차례로 돌린다. 다른 region 으로 넘긴 작업이 있으면 그 끝까지 멈췄다가 다음 차례를 보낸다. */
         private void drain(org.domi.furnace.server.world.Region region) {
+            Player p = owner;
+            if (p != null && region.ownsPlayer(p)) try {
+                p.runOwnerTasks();   // 이 패킷들보다 먼저 미뤄 둔 플러그인 쓰기부터 — 창 클릭이 그 앞을 지나 옛 칸을 옮기지 않게
+            } catch (Throwable e) {
+                log.warn(Lang.t("net.inventory-row-failed", p.name()), e);
+            }
             for (int n = 0; n < LINE_BATCH; n++) {
                 LineTask t = queue.poll();
                 if (t == null) break;
@@ -6594,29 +6602,29 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
-        Runnable save = () -> {
+        java.util.function.Consumer<org.domi.furnace.server.world.Region> save = r -> {
             if (!done.compareAndSet(false, true)) return;
             try {
                 synchronized (deaths) { quitSaved = true; }   // 이 뒤의 죽음은 떨구지 않는다
-                settleDeath(null);   // 앞선 죽음은 떨구고 비운 뒤에 뜬다
+                settleDeath(r);   // 앞선 죽음은 떨구고 비운 뒤에 뜬다
                 writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, seq);
             } finally {
                 quitSave.release();
             }
         };
-        quitSave.arm(save);
+        quitSave.arm(() -> save.accept(null));
         if (w.isUnloaded() || w.regionizer().isClosed()) {   // 내린 월드·멈춘 region — 줄이 없다
-            save.run();
+            save.accept(null);
             return;
         }
         inventoryLine.submit(p, r -> {   // 줄 끝: 앞서 넣은 작업이 다 돈 뒤(끊긴 뒤 꺼낸 것은 버려진다)
-            save.run();
+            save.accept(r);
             return null;
         });
         java.util.concurrent.CompletableFuture.delayedExecutor(QUIT_SAVE_LINE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> {
             if (done.get()) return;
             log.warn(Lang.t("net.quit-save-timeout", QUIT_SAVE_LINE_TIMEOUT_MS, p.name()));
-            save.run();
+            save.accept(null);
         });
     }
 

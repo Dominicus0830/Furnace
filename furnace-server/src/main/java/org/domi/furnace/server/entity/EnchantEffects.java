@@ -93,14 +93,14 @@ public final class EnchantEffects {
         ItemStack result = hurtStack(level, owner, stack, amount, broke, cause, other);
         if (owner instanceof Player p) {
             int ws = windowSlot(p, slot);
-            p.inventory().set(ws, result);
+            p.inventory().update(ws, stack, result);
             if (broke[0]) {
                 var ev = new EntityEvent(p.id(), breakEvent(slot));
                 p.send(ev);
                 p.vitals().broadcastToTrackers(ev);
             }
         } else if (owner instanceof LivingEntity le) {
-            le.updateItemSlot(slot, result);   // hurtAndBreak: 제자리
+            if (le.getItemBySlot(slot).equals(stack)) le.updateItemSlot(slot, result);   // hurtAndBreak: 제자리(이벤트가 칸을 바꿨으면 그대로)
             if (broke[0]) le.broadcastEntityEvent(breakEvent(slot));
         }
     }

@@ -1106,7 +1106,7 @@ public class PlayerVitals {
         boolean proceed = lvl != null ? lvl.gameEvents().playerResurrect(player, used == null ? -1 : usedWs == 45 ? 1 : 0) : used != null;
         if (!proceed) return false;
         if (used != null) {
-            inv.set(usedWs, used.withCount(used.count() - 1));
+            inv.update(usedWs, used, used.withCount(used.count() - 1));
             player.awardStat("minecraft:used:minecraft:totem_of_undying", 1);
             var adv = player.advancements();
             if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));

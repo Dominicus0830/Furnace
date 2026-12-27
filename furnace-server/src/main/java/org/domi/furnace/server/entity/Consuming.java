@@ -199,7 +199,7 @@ public final class Consuming {
             // BowlFoodItem·SuspiciousStewItem 은 남은 개수와 상관없이 그릇 하나를, MilkBucketItem 은 다 비웠을 때만 빈 양동이를 손에 남긴다
             ItemStack rest = "minecraft:bowl".equals(leftover) ? ItemStack.EMPTY : s.withCount(s.count() - 1);
             if (n.equals("minecraft:milk_bucket") && !rest.isEmpty()) leftover = null;
-            inv.set(ws, rest);
+            inv.update(ws, s, rest);
             if (leftover != null) {
                 ItemStack lo = new ItemStack(ItemContext.id("minecraft:item", leftover.replace("minecraft:", "")), 1);
                 if (rest.isEmpty()) inv.set(ws, lo);
@@ -238,7 +238,7 @@ public final class Consuming {
         }
         boolean creative = v.instabuild();
         ItemStack rest = creative ? s : s.withCount(s.count() - 1);
-        if (!creative) inv.set(ws, rest);
+        if (!creative) inv.update(ws, s, rest);
         for (MobEffectInstance i : instant) ThrownPotion.applyInstant(p, i, 1.0, null, p);   // 직접·주인이 모두 마신 플레이어(indirectMagic) — pvp 가 꺼져 있으면 안 맞는다
         if (!creative) {
             ItemStack bottle = new ItemStack(ItemContext.id("minecraft:item", "glass_bottle"), 1);

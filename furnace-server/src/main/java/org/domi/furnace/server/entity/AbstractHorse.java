@@ -535,7 +535,7 @@ public abstract class AbstractHorse extends Animal {
         if (!held.isEmpty()) {
             if (isSaddleItem(held) && !isSaddled() && isSaddleable()) {
                 var inv = p.inventory();
-                inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+                inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
                 equipSaddle();
                 level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, new Vec3(x(), y(), z()),
                         org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // SaddleItem.interactLivingEntity

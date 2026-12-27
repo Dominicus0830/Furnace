@@ -84,6 +84,20 @@ public final class PlayerInventory {
         }
     }
 
+    /**
+     * was 를 줄이거나 닳게 한 now 를 그 칸에 놓는다 — 칸에 아직 그 스택이 있을 때만. 바닐라는 읽어 둔 스택 객체를 그 자리에서 고치므로, 그 사이 플러그인이
+     * 이벤트에서 칸을 비우거나 다른 스택으로 바꿨으면 칸은 그대로다. 되돌려 쓰면 플러그인이 옮긴 스택이 둘이 된다.
+     */
+    public boolean update(int windowSlot, ItemStack was, ItemStack now) {
+        acquire();
+        try {
+            ItemStack cur = get(windowSlot);
+            return (cur == was || cur.equals(was)) && replace(windowSlot, cur, now);
+        } finally {
+            lock.unlock();
+        }
+    }
+
     /** 그 칸이 아직 expect 이면 now 로 바꾼다. */
     public boolean replace(int windowSlot, ItemStack expect, ItemStack now) {
         acquire();

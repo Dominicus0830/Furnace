@@ -60,11 +60,11 @@ public final class RangedWeapons {
         return p.inventory().get(ws);
     }
 
-    private static void setSlot(Player p, BlockActor actor, int ws, ItemStack s) {
+    private static void setSlot(Player p, BlockActor actor, int ws, ItemStack was, ItemStack s) {
         if (ws < 0) return;
         if (ws == 45) actor.setItemInHand(BlockActor.OFF_HAND, s);
         else if (ws == p.inventory().heldWindowSlot()) actor.setItemInHand(BlockActor.MAIN_HAND, s);
-        else p.inventory().set(ws, s);
+        else p.inventory().update(ws, was, s);
     }
 
     private static ItemStack stack(String item) { return new ItemStack(ItemContext.id("minecraft:item", item), 1); }
@@ -195,7 +195,7 @@ public final class RangedWeapons {
         }
         level.playSound(null, p.x(), p.y(), p.z(), "entity.arrow.shoot", "players", 1.0F,
                 1.0F / (level.random().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
-        if (!keep && !instabuild) setSlot(p, actor, found.windowSlot(), ammo.withCount(ammo.count() - 1));
+        if (!keep && !instabuild) setSlot(p, actor, found.windowSlot(), ammo, ammo.withCount(ammo.count() - 1));
         p.awardStat("minecraft:used:minecraft:bow", 1);
     }
 
@@ -233,7 +233,7 @@ public final class RangedWeapons {
         boolean creative = !consume || p.hasInfiniteMaterials();
         ItemStack stack = ammo.stack().isEmpty() && creative ? stack("arrow") : ammo.stack();
         if (stack.isEmpty()) return false;
-        if (!creative) setSlot(p, actor, ammo.windowSlot(), stack.withCount(stack.count() - 1));
+        if (!creative) setSlot(p, actor, ammo.windowSlot(), stack, stack.withCount(stack.count() - 1));
         actor.setItemInHand(hand, Crossbow.load(actor.itemInHand(hand), stack, creative));
         return true;
     }

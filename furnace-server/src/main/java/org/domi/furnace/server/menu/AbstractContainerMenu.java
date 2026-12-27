@@ -626,6 +626,15 @@ public abstract class AbstractContainerMenu {
         return true;
     }
 
+    /**
+     * 메뉴 잠금(과 블록 region) 안에서 클릭 하나를 돌린다. 메뉴 잠금만으로 지켜지지 않는 칸(엔더 상자)은 그 칸들의 다른 쓰기와 겹치지 않게 돌린다.
+     * @return 돌렸는가. 거짓이면 아무것도 바뀌지 않았다 — 부른 쪽이 전체 내용을 다시 보낸다
+     */
+    public boolean runClick(Runnable body) {
+        body.run();
+        return true;
+    }
+
     /** 이 창을 닫는 일(닫기 이벤트·removed)을 돌린다. 플러그인이 만든 창은 다른 플러그인 창의 클릭과 겹치지 않게({@link PluginWindowGate#beside}). */
     public void runClosing(Runnable body) { body.run(); }
 

@@ -294,8 +294,10 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             boolean moved = false;
             boolean wasEmpty = dest.isEmpty();
             if (cur.isEmpty()) {
-                dest.setItem(slot, stack);
-                stack = ItemStack.EMPTY;
+                // Spigot SPIGOT-6693·Paper: 용기 한 칸 한도를 넘는 스택은 한도만큼만 넣고 나머지는 남긴다(setItem 은 넘는 몫을 버린다)
+                int put = Math.min(stack.count(), dest.maxStackSize());
+                dest.setItem(slot, stack.withCount(put));
+                stack = stack.withCount(stack.count() - put);
                 moved = true;
             } else if (canMergeItems(cur, stack)) {
                 int room = ItemStackCodecs.maxStackSize(stack) - cur.count();
@@ -757,12 +759,14 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override public int size() { return items.length; }
 
+        @Override public int maxStackSize() { return entity.maxStackSize(); }
+
         @Override public ItemStack get(int i) {
             ItemStack s = touch()[i];
             return s == null ? ItemStack.EMPTY : s;
         }
 
-        @Override public void setItem(int i, ItemStack s) { touch()[i] = s; }
+        @Override public void setItem(int i, ItemStack s) { touch()[i] = s.count() > maxStackSize() ? s.withCount(maxStackSize()) : s; }
 
         @Override public void put(int i, ItemStack s) { touch()[i] = s; }
 

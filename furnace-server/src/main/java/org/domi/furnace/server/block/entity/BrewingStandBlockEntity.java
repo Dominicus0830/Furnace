@@ -81,7 +81,7 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
             var burn = level.gameEvents().brewingFuel(level.dimension(), pos, fuelStack, 20);   // 플러그인 BrewingStandFuelEvent
             if (burn == null) return;
             fuel = burn.fuelPower();
-            if (fuel > 0 && burn.consuming()) items[4] = fuelStack.withCount(fuelStack.count() - 1);
+            if (fuel > 0 && burn.consuming()) FurnaceBlockEntity.putBack(items, 4, fuelStack, fuelStack.withCount(fuelStack.count() - 1));
             setChanged(level);
         }
         boolean brewable = isBrewable();

@@ -1873,7 +1873,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
             if (result == stack) continue;
-            inventory.set(ws, result);
+            inventory.update(ws, stack, result);
             if (broke[0]) {
                 var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, (byte) (49 + i));
                 send(ev);
