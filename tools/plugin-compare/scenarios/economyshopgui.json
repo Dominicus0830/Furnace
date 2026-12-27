@@ -1,0 +1,14 @@
+{"name": "economyshopgui", "plugins": ["vault", "essentialsx", "economyshopgui"], "steps": [
+  {"console": "eco give Tester 10000"},
+  {"chat": "/shop", "wait": 3000},
+  {"click": 11, "wait": 3000},
+  {"click": 0, "wait": 3000},
+  {"click": 22, "wait": 3000},
+  {"close": true},
+  {"chat": "/balance", "wait": 2500},
+  {"console": "give Tester cobblestone 64"},
+  {"chat": "/sellall inventory", "wait": 3500},
+  {"chat": "/balance", "wait": 2500},
+  {"chat": "/sellgui", "wait": 3000},
+  {"close": true}
+]}

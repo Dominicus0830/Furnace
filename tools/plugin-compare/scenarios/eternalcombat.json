@@ -1,0 +1,13 @@
+{"name": "eternalcombat", "plugins": ["packetevents", "eternalcombat"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"useEntity": "Victim", "attack": true, "wait": 2500},
+  {"chat": "/seed", "wait": 2500},
+  {"chat": "/spawn", "wait": 2500},
+  {"quit": "Victim", "wait": 2000},
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/combatlog status", "wait": 3000},
+  {"chat": "/combatlog tag Tester Victim", "wait": 3000},
+  {"chat": "/combatlog untag Tester", "wait": 3000},
+  {"wait": 1000, "console": "list"}
+]}

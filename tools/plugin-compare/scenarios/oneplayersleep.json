@@ -1,0 +1,9 @@
+{"name": "oneplayersleep", "plugins": ["oneplayersleepgg"], "setup": ["op Tester", "gamerule playersSleepingPercentage 100"], "steps": [
+  {"console": "setblock 2 -60 0 red_bed[part=foot,facing=east]"},
+  {"console": "setblock 3 -60 0 red_bed[part=head,facing=east]"},
+  {"join": "Guest", "wait": 3000},
+  {"console": "time set night", "wait": 2000},
+  {"useBlock": [2, -60, 0], "wait": 9000},
+  {"chat": "/time query daytime", "wait": 2000},
+  {"chat": "/oneplayersleep", "wait": 2500}
+]}

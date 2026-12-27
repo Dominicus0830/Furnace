@@ -39,6 +39,14 @@ public final class TrimRegistry<T extends Keyed> implements Registry<T> {
         }
     }
 
+    /** 그 키의 NMS 값(데이터 팩 레지스트리). 레지스트리를 만들 수 없는 환경(얇은 shim·바닐라 데이터 없음)이나 없는 키면 {@code UnsupportedNmsCall}. */
+    public static Object nms(String registry, NamespacedKey key, String what) {
+        Object value = org.domi.furnace.compat.nms.NmsDataDrivenRegistries.registry(registry)
+                .map(r -> r.get(new net.minecraft.resources.ResourceLocation(key.toString()))).orElse(null);
+        if (value == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the server has no " + registry + " definition for " + key);
+        return value;
+    }
+
     public static TrimRegistry<org.bukkit.inventory.meta.trim.TrimMaterial> materials() {
         return new TrimRegistry<>(org.domi.furnace.api.registry.GameRegistries.TRIM_MATERIAL, "TrimMaterial", VANILLA_MATERIALS,
                 org.bukkit.craftbukkit.inventory.trim.CraftTrimMaterial::new);

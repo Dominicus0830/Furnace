@@ -1,0 +1,12 @@
+{"name": "carbon", "plugins": ["luckperms", "carbon"], "steps": [
+  {"join": "Guest", "wait": 3000},
+  {"chat": "hello <red>world", "wait": 3000},
+  {"chat": "/msg Guest hi", "wait": 3000},
+  {"chat": "/r back", "wait": 3000, "bot": "Guest"},
+  {"chat": "/channel", "wait": 3000},
+  {"chat": "/nickname Boss", "wait": 3000},
+  {"chat": "after nick", "wait": 3000},
+  {"chat": "/ignore Guest", "wait": 3000},
+  {"chat": "ignored?", "wait": 3000, "bot": "Guest"},
+  {"chat": "/carbon reload", "wait": 5000}
+]}

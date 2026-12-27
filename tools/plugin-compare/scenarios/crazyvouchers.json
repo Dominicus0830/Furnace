@@ -1,0 +1,12 @@
+{"name": "crazyvouchers", "plugins": ["crazyvouchers"], "steps": [
+  {"chat": "/vouchers list", "wait": 3000},
+  {"chat": "/vouchers types", "wait": 3000},
+  {"chat": "/vouchers give PlayerHead 1 Tester", "wait": 3000},
+  {"chat": "/vouchers give Example 1 Tester", "wait": 3000},
+  {"chat": "/vouchers open", "wait": 3000},
+  {"close": true},
+  {"hold": 0},
+  {"useItem": true, "wait": 3000},
+  {"useItem": true, "wait": 3000},
+  {"chat": "/vouchers reload", "wait": 4000}
+]}

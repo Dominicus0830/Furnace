@@ -1,0 +1,9 @@
+{"name": "customnpcs", "plugins": ["customnpcs"], "steps": [
+  {"chat": "/npc", "wait": 3000},
+  {"close": true},
+  {"chat": "/npc create", "wait": 3000},
+  {"close": true},
+  {"chat": "/npc list", "wait": 3000},
+  {"close": true},
+  {"chat": "/npc help", "wait": 3000}
+]}

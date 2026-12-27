@@ -1,0 +1,14 @@
+{"name": "ultimateshop", "plugins": ["vault", "essentialsx", "ultimateshop"], "steps": [
+  {"console": "eco give Tester 10000"},
+  {"chat": "/shop", "wait": 3000},
+  {"click": 0, "wait": 2500},
+  {"click": 0, "wait": 2500},
+  {"click": {"slot": 0, "button": 1}, "wait": 2500},
+  {"close": true},
+  {"chat": "/shop menu example", "wait": 3000},
+  {"close": true},
+  {"chat": "/ultimateshop", "wait": 3000},
+  {"chat": "/balance", "wait": 2500},
+  {"chat": "/sellall", "wait": 3000},
+  {"close": true}
+]}

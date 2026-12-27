@@ -1,0 +1,12 @@
+{"name": "keepinventory", "plugins": ["better-keep-inventory"], "steps": [
+  {"console": "give Tester diamond 5"},
+  {"console": "give Tester iron_sword"},
+  {"console": "give Tester cobblestone 40"},
+  {"console": "xp add Tester 10 levels"},
+  {"console": "kill Tester", "wait": 5000},
+  {"chat": "/betterkeepinventory", "wait": 3000},
+  {"console": "damage Tester 100 minecraft:lava", "wait": 5000},
+  {"join": "Guest", "wait": 3000},
+  {"console": "give Guest diamond 2"},
+  {"console": "kill Guest", "wait": 5000}
+]}

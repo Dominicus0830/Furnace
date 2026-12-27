@@ -725,7 +725,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public int getPing() { return handle.ping(); }
 
     @Override
-    public String getLocale() { return handle.locale() == null ? "en_us" : handle.locale().toString().toLowerCase(Locale.ROOT); }
+    public String getLocale() { return handle.locale() == null ? "en_us" : handle.clientLanguage(); }   // Paper: 클라이언트가 보낸 글자 그대로
 
     @Override
     public int getClientViewDistance() { return handle.clientViewDistance(); }

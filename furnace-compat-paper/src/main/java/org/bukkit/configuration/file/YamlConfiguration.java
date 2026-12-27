@@ -46,7 +46,14 @@ public class YamlConfiguration extends FileConfiguration {
     @Deprecated
     protected static final String BLANK_CONFIG = "{}\n";
 
-    public YamlConfiguration() {}
+    // Paper 와 같은 이름의 필드: 플러그인(RoseGarden 등)이 리플렉션으로 꺼내 줄 접기·들여쓰기를 바꾼 뒤 저장한다
+    private final DumperOptions yamlDumperOptions = new DumperOptions();
+    private final LoaderOptions yamlLoaderOptions = new LoaderOptions();
+
+    public YamlConfiguration() {
+        yamlDumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        yamlLoaderOptions.setMaxAliasesForCollections(Integer.MAX_VALUE);
+    }
 
     // ------------------------------------------------------------------ 쓰기
 
@@ -54,14 +61,20 @@ public class YamlConfiguration extends FileConfiguration {
     @Override
     public String saveToString() {
         YamlConfigurationOptions o = options();
-        DumperOptions dump = new DumperOptions();
-        dump.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        DumperOptions dump = yamlDumperOptions;   // 들여쓰기·폭·주석은 options() 가 덮고, 나머지는 플러그인이 바꾼 값이 남는다(Paper)
         dump.setIndent(o.indent());
         dump.setWidth(o.width());
         dump.setProcessComments(o.parseComments());
         YamlRepresenter representer = new YamlRepresenter(dump);
         LoaderOptions load = new LoaderOptions();
-        Yaml yaml = new Yaml(new YamlConstructor(load), representer, dump, load);   // 이때 representer 에 글자 꼴 등이 채워진다 — 노드보다 먼저
+        // Yaml 생성자는 indicatorIndent >= indent 를 거절하는데 Paper 는 Yaml 을 처음 한 번만 만들어, 플러그인이 뒤에 둘을 같게 바꿔도 저장된다
+        Yaml yaml;
+        synchronized (dump) {
+            int indicator = dump.getIndicatorIndent();
+            dump.setIndicatorIndent(0);
+            yaml = new Yaml(new YamlConstructor(load), representer, dump, load);   // 이때 representer 에 글자 꼴 등이 채워진다 — 노드보다 먼저
+            dump.setIndicatorIndent(indicator);
+        }
 
         MappingNode node = toNode(this, representer);
         List<String> header = new ArrayList<>(o.getHeader());
@@ -109,8 +122,7 @@ public class YamlConfiguration extends FileConfiguration {
     public void loadFromString(@NotNull String contents) throws InvalidConfigurationException {
         Preconditions.checkArgument(contents != null, "Contents cannot be null");
         YamlConfigurationOptions o = options();
-        LoaderOptions load = new LoaderOptions();
-        load.setMaxAliasesForCollections(Integer.MAX_VALUE);
+        LoaderOptions load = yamlLoaderOptions;
         load.setProcessComments(o.parseComments());
         load.setCodePointLimit(o.codePointLimit());
         Reading reading = new Reading(load);

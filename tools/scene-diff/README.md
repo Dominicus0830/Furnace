@@ -6,6 +6,8 @@
 ## 준비
 - JDK 21, node, 파이썬 3. `tools/bot-test` 에서 `npm install`(다른 곳에 깔았으면 `BOT_MODULES=<node_modules>`).
 - Furnace jar: `./gradlew -PskipOracle=true :furnace-server:fatJar`
+- 1.20.1 에는 바닐라 `/tick` 이 없어, 바닐라 쪽은 Fabric + Carpet 1.4.112 의 `tick freeze`·`tick step N` 으로 돌린다(도구가 받아 해시를 확인한다). Furnace 쪽은 `-Dfurnace.tickCommand=true` 로 켠다(이 때만 `/tick` 이 등록된다).
+- `--furnace-jar` 를 빼면 바닐라 쪽만 미리 잰다. 나중에 같은 `--work` 로 jar 를 주면 저장해 둔 바닐라 관측을 쓴다.
 - 바닐라 jar 는 `--vanilla-jar` 로 주거나, 없으면 캐시 또는 Mojang 에서 받는다. jar·작업 폴더는 커밋하지 않는다.
 
 ## 실행
@@ -29,7 +31,7 @@ python3 test_scene_diff.py                            # 도구 자체 시험(서
 ## 네 갈래 비교
 두 판(또는 두 Furnace jar)을 각각 `run` 한 작업 폴더로 견준다. 각본이 같아야 한다.
 ```bash
-python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.21.1 --mc-new 1.21.4
+python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.20.1 --mc-new 1.20.1
 ```
 | 옛 바닐라 → 새 바닐라 | 새 Furnace | 갈래 |
 |---|---|---|
@@ -38,7 +40,7 @@ python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.21.1
 | 달라짐 | 바꿨지만 새 바닐라와 다름 | 틀리게 옮김 |
 | 같음 | 옛 Furnace 와 같은 차이 | 원래부터 다름 |
 
-결과는 `<새 작업 폴더>/fourway.md`. Furnace 가 스스로 흔들리는 값(난수 씨앗·플레이어 틱 시점)을 "이식 실수"로 읽지 않게 두 쪽 다 `run --furnace-runs 2` 로 돌린다. 1.21.1 안에서는 옛·새 jar 를 따로 돌려 "내 변경이 결과를 바꿨나"를 볼 때 쓴다.
+결과는 `<새 작업 폴더>/fourway.md`. Furnace 가 스스로 흔들리는 값(난수 씨앗·플레이어 틱 시점)을 "이식 실수"로 읽지 않게 두 쪽 다 `run --furnace-runs 2` 로 돌린다. 한 판 안에서는 옛·새 jar 를 따로 돌려 "내 변경이 결과를 바꿨나"를 볼 때 쓴다.
 
 ## 장면 (`scenes/*.json`)
 ```json
@@ -47,7 +49,7 @@ python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.21.1
   "setup": ["명령"], "steps": [ ... ], "ignore": [{"key": "정규식", "why": "까닭"}] }
 ```
 - 단계: `{"cmd": "명령"}`, `{"step": 틱}`, `{"check": "이름"}`, `{"ask": "명령"}`(답 줄을 견준다), `{"bot": 동작, …}`.
-- 봇 동작: `held`(slot) `look`(yaw,pitch) `use_on`(pos,face,hand,cursor) `use_item` `dig`(pos,face,finish) `swing` `sneak`(on) `command`(command) `use_entity`(type,mouse) `click`(slot,button,mode) `close` `move`(by [dx,dy,dz], on) `vehicle`(pos,yaw,pitch: 모는 탈것을 옮긴다) `input`(keys, 1.21.3 부터) `action`(name: 활강 시작 같은 동작) `release`(쓰기 놓기) `select_bundle`(1.21.3 꾸러미 고르기). 봇 이름은 `Scene` 이고 시킨 패킷만 보낸다. 아이템은 `item replace entity Scene …` 으로 쥐여 준다.
+- 봇 동작: `held`(slot) `look`(yaw,pitch) `use_on`(pos,face,hand,cursor) `use_item` `dig`(pos,face,finish) `swing` `sneak`(on) `command`(command) `use_entity`(type,mouse) `click`(slot,button,mode) `close` `move`(by [dx,dy,dz], on) `vehicle`(pos,yaw,pitch: 모는 탈것을 옮긴다) `input`(keys: 탄 채 누르는 키) `action`(name: 활강 시작 같은 동작) `release`(쓰기 놓기) 봇 이름은 `Scene` 이고 시킨 패킷만 보낸다. 아이템은 `item replace entity Scene …` 으로 쥐여 준다.
 - 평지 윗면은 y=-61, 블록을 놓는 높이는 y=-60. `watch` 밖의 블록·엔티티는 보지 않는다.
 - `ignore` 는 까닭(`why`)이 있어야 하고, **고칠 차이를 가리는 데 쓰지 않는다.**
 
@@ -56,5 +58,6 @@ python3 run.py fourway --old /tmp/scene-old --new /tmp/scene-new --mc-old 1.21.1
 - 패킷은 순서를 보지 않는다(점검 사이에 받은 것의 모음). 청크·빛 패킷은 뺐고 블록은 저장본으로 본다.
 - 바닐라 두 번이 우연히 같게 나온 무작위 값은 거짓 차이가 될 수 있다. `--vanilla-runs 3` 으로 확인한다.
 - `vehicles`·`projectiles` 에 남는 차이(고치지 않는다): 삼지창 피해 8.0 과 갑옷 거치대가 탈것에서 내릴 때 속도 0(Paper 동작), 빈 상자 뗏목의 빈 `Items` 목록(Paper), 예약 틱 delay 1 차이(저장 시각).
-- 봇 패킷(`bot.js`)과 장면 명령은 1.21.1 과 1.21.3 에서 확인했다. 새 판에서는 봇 패킷·게임 규칙 이름(`run.py` 의 `RULES`)·장면 명령을 맞춰야 할 수 있다(1.21.11 은 게임 규칙 이름이 바뀐다 — 가정, 확인 안 함).
-- 1.21.3 에서 `items`·`item_storage` 에 남는 차이(2026-12-25, 고치지 않고 보이게 둠): 자기 엔티티 메타데이터가 한 틱 안팎으로 묶이는 자리, 같은 효과를 다시 걸 때 바닐라가 한 번 더 보내는 최대 흡수 속성, 얼어 있는 세상에서 상자를 닫을 때 0명 알림이 두 번 가는 것, 통을 열 때 되돌려 보내는 블록이 열기 전 상태인 것.
+- 봇 패킷(`bot.js`)과 장면 명령은 1.20.1 것이다. 바닐라가 알아듣지 못한 장면 명령이 있으면 그 장면은 실행 실패로 끝난다.
+- 1.20.1 에 없는 것(돌풍구, `/rotate`, 꾸러미, 컴포넌트 아이템, 배 종류별 엔티티)은 장면에서 빼거나 1.20.1 문법으로 바꿨다.
+- Furnace 쪽은 아직 1.20.1 jar 로 돌려 보지 않았다. `.fabric`·Carpet 은 바닐라 쪽에만 들어간다.

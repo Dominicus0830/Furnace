@@ -1,0 +1,15 @@
+{"name": "advanced-portals", "plugins": ["advanced-portals"], "setup": ["op Tester", "gamemode creative Tester"], "steps": [
+  {"chat": "/portal wand", "wait": 2500},
+  {"hold": 0},
+  {"console": "tp Tester 0.5 -60 0.5 0 40", "wait": 1500},
+  {"dig": [2, -61, 2], "wait": 1500},
+  {"useBlock": [3, -61, 2], "wait": 1500},
+  {"chat": "/destination create there", "wait": 2500},
+  {"chat": "/portal create name:p1 destination:there triggerblock:nether_portal", "wait": 3000},
+  {"chat": "/portal list", "wait": 2500},
+  {"chat": "/portal create name:p2 destination:there command:say_hi", "wait": 3000},
+  {"chat": "/destination list", "wait": 2500},
+  {"restart": true, "wait": 2000},
+  {"chat": "/portal list", "wait": 3000},
+  {"chat": "/destination list", "wait": 2500}
+]}

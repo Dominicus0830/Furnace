@@ -1,0 +1,8 @@
+{"name": "voidgen", "plugins": ["multiverse-core", "voidgen"], "setup": ["op Tester", "gamemode creative Tester"], "steps": [
+  {"chat": "/mv create vw normal -g VoidGen", "wait": 9000},
+  {"chat": "/mv tp vw", "wait": 6000},
+  {"chat": "/mv list", "wait": 3000},
+  {"console": "tp Tester 0.5 70 0.5", "wait": 3000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/mv list", "wait": 3000}
+]}

@@ -152,6 +152,8 @@ public record PluginSettings(boolean failFast, Path dataRoot, Map<String, Level>
         }
         // A15-05(R6 "둘 다 지원"): addDefault 기본값 트리의 구분자 — 켠 것만 남는다
         if (org.domi.furnace.server.config.OptionKeys.strictBool(p, PAPER_DEFAULT_SEPARATOR_KEY, false)) out.put(PAPER_DEFAULT_SEPARATOR_KEY, "true");
+        String update = p.getProperty(UPDATE_FOLDER_KEY);
+        if (update != null && !update.strip().equals("update")) out.put(UPDATE_FOLDER_KEY, update.strip());
         // Paper 서버 권한 파일(bukkit.yml settings.permissions-file · paper-global misc.load-permissions-yml-before-plugins) — 기본과 다른 것만
         String permFile = p.getProperty(PERMISSIONS_FILE_KEY);
         if (permFile != null && !permFile.strip().isEmpty() && !permFile.strip().equals("permissions.yml")) out.put(PERMISSIONS_FILE_KEY, permFile.strip());
@@ -194,6 +196,10 @@ public record PluginSettings(boolean failFast, Path dataRoot, Map<String, Level>
 
     /** 호환 계층 서버 권한 파일 이름(Paper bukkit.yml settings.permissions-file, 기본 permissions.yml). */
     public static final String PERMISSIONS_FILE_KEY = "plugins.compat.permissions-file";
+    public static final String UPDATE_FOLDER_KEY = "plugins.update-folder";
+
+    /** 업데이트 폴더 이름(plugins/ 아래, Paper bukkit.yml settings.update-folder). 빈 값이면 끔. */
+    public String updateFolder() { return compatOptions.getOrDefault(UPDATE_FOLDER_KEY, "update"); }
     /** permissions.yml 을 플러그인 권한보다 먼저 올리는가(Paper paper-global misc.load-permissions-yml-before-plugins, 기본 true). */
     public static final String PERMISSIONS_BEFORE_PLUGINS_KEY = "plugins.compat.permissions-before-plugins";
 

@@ -224,7 +224,11 @@ public final class EventBridge {
      * Bukkit 퇴장 처리기들이 모두 본 뒤에 돌도록 {@link #requeueQuitWatch} 가 처리기가 이어질 때마다 맨 뒤로 옮긴다.
      */
     static synchronized void watchQuit(BukkitPluginAdapter owner) {
-        if (!QUIT_WATCH.containsKey(owner)) QUIT_WATCH.put(owner, subscribeQuitWatch(owner));
+        if (!QUIT_WATCH.containsKey(owner)) {
+            QUIT_WATCH.put(owner, subscribeQuitWatch(owner));
+            Furnace.server().events().subscribe(owner, org.domi.furnace.api.event.server.UnknownCommandEvent.class,
+                    org.domi.furnace.api.event.EventPriority.LOWEST, false, UnknownCommandText::apply);
+        }
     }
 
     /** 플러그인별 마지막 피해 기록 구독(Entity#getLastDamageCause 용 — 피해 이벤트를 듣는 처리기가 없어도 Paper 처럼 남는다). */
