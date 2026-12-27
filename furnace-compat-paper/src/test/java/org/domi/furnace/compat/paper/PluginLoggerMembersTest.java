@@ -10,7 +10,7 @@ import org.domi.furnace.compat.paper.fixtures.RecorderPlugin;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** Plugin.getSLF4JLogger·getComponentLogger 는 Bukkit 로거 이름을 쓴다. */
+/** Plugin.getSLF4JLogger·getComponentLogger 의 로거 이름은 Paper 처럼 플러그인 이름이다(콘솔 줄 앞 [이름]). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PluginLoggerMembersTest {
 
@@ -37,7 +37,7 @@ class PluginLoggerMembersTest {
     void loggersUseTheBukkitLoggerName() {
         var pl = Bukkit.getPluginManager().getPlugin("Recorder");
         assertNotNull(pl);
-        assertEquals(pl.getLogger().getName(), pl.getSLF4JLogger().getName());
+        assertEquals(pl.getName(), pl.getSLF4JLogger().getName());
         assertNotNull(pl.getComponentLogger());
     }
 }

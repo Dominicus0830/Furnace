@@ -80,8 +80,7 @@ public final class ChunkSystem {
 
     public static int getSendViewDistance(final ServerPlayer player) { return player.getBukkitEntity().getSendViewDistance(); }
 
-    /** Paper: {@code Player#getViewDistance} 가 이 값 - 1 이다. */
-    public static int getLoadViewDistance(final ServerPlayer player) { return player.getBukkitEntity().getViewDistance() + 1; }
+    public static int getLoadViewDistance(final ServerPlayer player) { return player.getBukkitEntity().getViewDistance(); }
 
     public static int getTickViewDistance(final ServerPlayer player) { return player.getBukkitEntity().getSimulationDistance(); }
 }

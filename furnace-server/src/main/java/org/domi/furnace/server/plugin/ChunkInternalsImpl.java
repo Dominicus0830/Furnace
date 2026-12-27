@@ -568,6 +568,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public int signalWithoutWiresNow(org.domi.furnace.api.world.World world, int x, int y, int z) {
+        RegionLevel lv = ownedLevel(world, x, z, "Level#getBestNeighborSignal");
+        return lv == null ? 0 : org.domi.furnace.server.block.types.RedStoneWireBlock.signalWithoutWires(lv, new Pos(x, y, z));
+    }
+
+    @Override
     public boolean bloomNow(org.domi.furnace.api.world.World world, int x, int y, int z, int cx, int cy, int cz, int charge) {
         RegionLevel lv = ownedLevel(world, x, z, "SculkCatalyst#bloom");
         Pos pos = new Pos(x, y, z);
@@ -2235,6 +2241,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
         @Override
         public void setControlFlag(boolean targets, int control, boolean enabled) { selector(targets).setControlFlag(FLAGS[control], enabled); }
+
+        @Override
+        public void setNewGoalRate(boolean targets, int rate) { selector(targets).setNewGoalRate(rate); }
 
         @Override
         public boolean inactiveTick(boolean targets) { return selector(targets).inactiveTick(); }

@@ -62,7 +62,7 @@ public final class ItemTranslationKeys {
     /** Bukkit 스택의 번역 키(Paper CraftMagicNumbers#getTranslationKey(ItemStack) = Item.getDescriptionId(stack)). */
     public static String of(org.domi.furnace.api.item.ItemStack s) {
         String type = s.isEmpty() ? "minecraft:air" : s.type();
-        String base = CompatItems.material(type).getItemTranslationKey();
+        String base = CompatItems.unlisted(type) ? "item." + type.replace(':', '.') : CompatItems.material(type).getItemTranslationKey();
         if (base == null) base = Material.AIR.getItemTranslationKey();   // 아이템이 아닌 종류는 NMS 복사에서 공기가 된다
         ItemTag tag = s.tag();
         return forStack(type, base, tag.present() ? ItemTags.read(tag) : null);

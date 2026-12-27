@@ -502,17 +502,17 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public int clientViewDistance() { return p.clientViewDistance(); }
 
-    /** Paper CraftPlayer#getViewDistance = ChunkSystem.getLoadViewDistance(player) − 1 = (불러오는 거리 − 1) − 1. Furnace 는 서버 시야 거리 + 1 보다 멀리 불러오지 않는다. */
+    /** Paper CraftPlayer#getViewDistance = 불러오는 거리 − 1. Furnace 는 서버 시야 거리 + 1 보다 멀리 불러오지 않는다. */
     @Override
     public int viewDistance() {
         var d = core().playerDistances(p);
-        return Math.min(d.load(), core().viewDistance() + 1) - 2;
+        return Math.min(d.load(), core().viewDistance() + 1) - 1;
     }
 
     @Override
     public void setViewDistance(int chunks) {
         synchronized (p.distanceLock) {
-            p.apiDistances(p.apiTickDistance(), chunks + 1, p.apiSendDistance());
+            p.apiDistances(p.apiTickDistance(), chunks < 0 ? -1 : chunks + 1, p.apiSendDistance());
         }
         warnAbove("view", chunks, core().viewDistance(), Lang.t("player.setting-view-distance"));
         core().applyPlayerDistances(p, false);
@@ -540,7 +540,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public int simulationDistance() { return Math.min(core().simulationDistance(), core().viewDistance() + 1); }   // Paper lastTickDistance(플레이어 값 없음) = World#getSimulationDistance
+    public int simulationDistance() { return core().simulationDistance(); }   // Paper lastTickDistance(플레이어 값 없음) = World#getSimulationDistance
 
     @Override
     public void setSimulationDistance(int chunks) {

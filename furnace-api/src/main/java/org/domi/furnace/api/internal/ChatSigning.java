@@ -80,6 +80,12 @@ public interface ChatSigning {
     /** 탭 목록에 알리는 세션(바닐라 ServerPlayer.chatSession)만 바꾼다. 이미 보낸 탭 목록은 그대로다. null 이면 서명 채팅을 안 쓰는 것으로 보인다. */
     void announceSession(Internals.ChatSession session);
 
+    /** 바닐라 updateChatOrder: 이 채팅의 시각이 앞의 것보다 이르면 거짓, 아니면 기준 시각을 이것으로 옮긴다. */
+    boolean updateChatOrder(java.time.Instant timeStamp);
+
+    /** 마지막으로 받은 채팅·명령의 시각(없으면 {@code Instant.EPOCH}). */
+    java.time.Instant lastChatTime();
+
     /** 바닐라 detectRateSpam: 도배 셈을 올리고 넘쳤으면 끊는다(운영자·빼는 글머리는 세지 않는다). */
     void detectSpam(String message);
 

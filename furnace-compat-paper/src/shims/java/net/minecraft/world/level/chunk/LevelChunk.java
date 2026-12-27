@@ -105,6 +105,36 @@ class LevelChunk {
 
     public Level getLevel() { return level; }
 
+    private io.papermc.paper.chunk.system.scheduling.NewChunkHolder chunkHolder;
+
+    /** Paper: 이 청크의 자리. 플러그인이 적어 준 것이 없으면 서버 청크의 자리(안 올라와 있으면 null). */
+    public io.papermc.paper.chunk.system.scheduling.NewChunkHolder getChunkHolder() {
+        return chunkHolder != null || level == null ? chunkHolder : level.chunkTaskScheduler.chunkHolderManager.getChunkHolder(chunkPos.x, chunkPos.z);
+    }
+
+    public void setChunkHolder(io.papermc.paper.chunk.system.scheduling.NewChunkHolder holder) { chunkHolder = holder; }
+
+    private com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<net.minecraft.server.level.ServerPlayer> playerGeneralAreaCache;
+    private boolean playerGeneralAreaCacheSet;
+
+    /** Paper: 둘레 40청크 안의 플레이어(없으면 null). 플러그인이 적어 두지 않았으면 부를 때마다 지금 값을 센다. */
+    public com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<net.minecraft.server.level.ServerPlayer> getPlayerGeneralAreaCache() {
+        return playerGeneralAreaCacheSet ? playerGeneralAreaCache : org.domi.furnace.compat.nms.NmsPlayerAreaMaps.general(level.getChunkSource().chunkMap).getObjectsInRange(chunkPos);
+    }
+
+    /** 늘 지금 값을 주므로 적어 둔 것을 지우는 것과 같다. */
+    public void updateGeneralAreaCache() { removeGeneralAreaCache(); }
+
+    public void updateGeneralAreaCache(com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<net.minecraft.server.level.ServerPlayer> players) {
+        playerGeneralAreaCacheSet = true;
+        playerGeneralAreaCache = players;
+    }
+
+    public void removeGeneralAreaCache() {
+        playerGeneralAreaCacheSet = false;
+        playerGeneralAreaCache = null;
+    }
+
     // ------------------------------------------------------------------ 이웃 청크(Paper: 둘레 3청크까지 적어 둔 표 — Furnace 는 물을 때 서버에서 본다)
 
     private static void furnaceNeighbour(int relativeX, int relativeZ) {

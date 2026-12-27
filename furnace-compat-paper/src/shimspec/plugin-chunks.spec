@@ -32,3 +32,27 @@ ref net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry$OnEmp
   apply
 ref net.minecraft.world.level.chunk.ChunkAccess$TicksToSave
   <init>
+
+# 청크 IO 스레드(RegionFileIOThread)의 상위와 그 줄 — 몸통은 Paper 것(청크 작업 자체는 서버가 한다)
+ref ca.spottedleaf.concurrentutil.executor.standard.PrioritisedQueueExecutorThread
+  <init>(Lca/spottedleaf/concurrentutil/executor/standard/PrioritisedExecutor;)V
+ref ca.spottedleaf.concurrentutil.executor.standard.PrioritisedThreadedTaskQueue
+  <init>
+
+# 청크 엔티티 묶음의 저장 꼴(ChunkEntitySlices#save) — 몸통은 Paper 것
+ref net.minecraft.world.level.chunk.storage.EntityStorage
+  saveEntityChunk(Ljava/util/List;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/nbt/CompoundTag;
+  close()V
+
+# 청크 자리(NewChunkHolder)가 돌려주는 종류 — 서버에는 따로 도는 불러오기 일이 없어 늘 null
+ref io.papermc.paper.chunk.system.scheduling.ChunkLoadTask$EntityDataLoadTask
+ref io.papermc.paper.chunk.system.scheduling.ChunkLoadTask$PoiDataLoadTask
+ref io.papermc.paper.chunk.system.scheduling.ChunkLoadTask$CallbackDataLoadTask
+ref io.papermc.paper.chunk.system.scheduling.GenericDataLoadTask
+ref io.papermc.paper.chunk.system.scheduling.ChunkProgressionTask
+
+# 엔티티 하나씩 넘기기(EntityLookup#get)
+ref net.minecraft.util.AbortableIterationConsumer
+  accept(Ljava/lang/Object;)Lnet/minecraft/util/AbortableIterationConsumer$Continuation;
+ref net.minecraft.util.AbortableIterationConsumer$Continuation
+  shouldAbort()Z

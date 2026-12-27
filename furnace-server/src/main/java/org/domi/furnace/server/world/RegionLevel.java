@@ -379,6 +379,11 @@ public final class RegionLevel extends ChunkLevel {
         activateEntities(regionPlayers);   // 순서는 상관없다(표시만 한다)
     }
 
+    /** 블록 이벤트를 처리한다. 틱 범위 밖 청크의 것은 다음 틱으로 미룬다. */
+    void runDueBlockEvents(java.util.function.LongPredicate blockEventTicking) {
+        runBlockEvents(k -> chunk((int) (k >> 32), (int) k) == null || blockEventTicking.test(k));
+    }
+
     /**
      * @param spawnCount 앞쪽 몇 청크가 자연 스폰 대상(플레이어 근처)인가. 나머지(count 까지)는 /forceload 청크라 무작위 틱만 받는다.
      * @param capChunkCount 전역 상한의 청크 수(바닐라 getNaturalSpawnChunkCount — Region.naturalSpawnChunkCount)
@@ -449,7 +454,7 @@ public final class RegionLevel extends ChunkLevel {
         java.util.function.LongPredicate entityTick = k -> chunk((int) (k >> 32), (int) k) != null && entityTicking.test(k);
         java.util.function.LongPredicate entitySection = k -> chunk((int) (k >> 32), (int) k) != null && entitySectionTicking.test(k);
         trackEntities(entityTick, inRegion);   // 바닐라 ChunkMap.tick — 청크 틱 끝 방송 뒤
-        if (!frozen) runBlockEvents(k -> chunk((int) (k >> 32), (int) k) == null || blockEventTicking.test(k));
+        if (!frozen) runDueBlockEvents(blockEventTicking);
         runEntityTasks();   // 플러그인 EntityScheduler — /tick freeze 중에도 돈다(플러그인 논리는 게임 틱 정지와 무관)
         if (frozen) return;   // 정지 중에는 엔티티·블록 엔티티·드래곤 전투를 틱하지 않는다
         if (world.emptyIdle()) return;   // 바닐라 emptyTime: 플레이어·/forceload 없이 300 틱이 지난 차원은 이 셋을 쉰다(위 예약 틱·블록 이벤트는 돈다)

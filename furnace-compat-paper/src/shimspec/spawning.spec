@@ -22,6 +22,7 @@ ref io.papermc.paper.util.math.ThreadUnsafeRandom
   <init>(J)V
 # 청크마다 가까운 플레이어 표(NmsPlayerAreaMaps)
 ref com.destroystokyo.paper.util.misc.AreaMap
+  getObjectsInRange(Lnet/minecraft/world/level/ChunkPos;)Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet;
   add(Ljava/lang/Object;III)Z
 ref com.destroystokyo.paper.util.misc.PlayerAreaMap
   <init>(Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets;)V

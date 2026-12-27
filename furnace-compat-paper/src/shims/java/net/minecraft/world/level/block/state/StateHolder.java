@@ -37,6 +37,29 @@ class StateHolder {
     protected StateHolder(O owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values,
             com.mojang.serialization.MapCodec<S> propertiesCodec) {
         this(owner, (Map<Property<?>, Comparable<?>>) values);
+        this.furnaceOwn = true;
+    }
+
+    /** 플러그인이 Paper 생성자로 만든 상태인가. 서버의 상태는 이웃 표가 처음부터 다 차 있는 것과 같다. */
+    private boolean furnaceOwn;
+    /** {@link #populateNeighbours} 가 채운 이웃(속성 → 값 → 상태). 서버의 상태와 아직 안 채운 상태는 null. */
+    private Map<Property<?>, Map<Comparable<?>, S>> furnaceNeighbours;
+
+    /** 바닐라: 같은 상태 표의 이웃(속성 하나만 다른 상태)을 한 번 채운다. 이미 찼으면(서버의 상태는 늘) IllegalStateException. */
+    public void populateNeighbours(Map<Map<Property<?>, Comparable<?>>, S> states) {
+        if (!furnaceOwn || furnaceNeighbours != null) throw new IllegalStateException();
+        Map<Property<?>, Map<Comparable<?>, S>> table = new java.util.HashMap<>();
+        for (var e : values.entrySet()) {
+            Map<Comparable<?>, S> row = new java.util.HashMap<>();
+            for (Comparable<?> value : e.getKey().getPossibleValues()) {
+                if (value.equals(e.getValue())) continue;
+                Map<Property<?>, Comparable<?>> other = new java.util.HashMap<>(values);
+                other.put(e.getKey(), value);
+                row.put(value, states.get(other));
+            }
+            table.put(e.getKey(), row);
+        }
+        furnaceNeighbours = table;
     }
 
     /** DFU 가 보일 때만 코덱을 만든다(DFU 타입은 이 클래스를 로드할 때가 아니라 여기서 처음 쓰인다). */
@@ -106,7 +129,7 @@ class StateHolder {
         if (!property.getPossibleValues().contains(value)) {
             throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + owner + ", it is not an allowed value");
         }
-        return withValue(property, value);
+        return furnaceNeighbours != null ? furnaceNeighbours.get(property).get(value) : withValue(property, value);
     }
 
     @SuppressWarnings("unchecked")

@@ -85,6 +85,7 @@ class net.minecraft.world.level.block.entity.BrewingStandBlockEntity
   lastPotionCount:[Z => org.domi.furnace.compat.nms.NmsBlockEntityParts.lastPotionCount port write
   dataAccess:Lnet/minecraft/world/inventory/ContainerData; => org.domi.furnace.compat.nms.NmsBlockEntityParts.brewingData port
   brewTime:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingBrewTime port write
+  lastTick:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingLastTick port write
   fuel:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.brewingFuel port write
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
 class net.minecraft.world.level.block.entity.BrushableBlockEntity

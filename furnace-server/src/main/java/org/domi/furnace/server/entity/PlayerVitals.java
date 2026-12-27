@@ -1460,8 +1460,7 @@ public class PlayerVitals {
             fallDamageType = DamageType.FALL;
             landed = false;
             if (wasOnGround && !onGround && dy > 0.0) {   // jumpFromGround: jump 통계 → 허기 소모
-                queueStat("minecraft:jump", 1);
-                causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
+                jumped(sprinting);
             }
             if (waterOnPath && fallDistance != 0.0f && dx * dx + dy * dy + dz * dz >= 1.0) zeroFallDistance();
             if (landingBlock != null) fallDamage = checkFallDamage(dy, onGround, inWaterNow, landingBlock, sneaking);
@@ -1506,6 +1505,12 @@ public class PlayerVitals {
     private final java.util.ArrayList<Object[]> pendingStats = new java.util.ArrayList<>(2);
 
     /** 잠금 안에서 올릴 통계를 모은다(awardStat 은 점수판까지 건드리므로 잠금 밖에서 올린다). */
+    /** 플러그인이 부른 Player.jumpFromGround 의 뒷부분: jump 통계 → 허기 소모. */
+    public synchronized void jumped(boolean sprinting) {
+        queueStat("minecraft:jump", 1);
+        causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
+    }
+
     private void queueStat(String stat, int amount) { pendingStats.add(new Object[] {stat, amount}); }
 
     /** 모은 통계를 순서대로 올린다(잠금 밖). */

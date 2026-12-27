@@ -52,6 +52,14 @@ public final class PlayerNamedFields {
         put("Entity#xo", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));
         put("Entity#yo", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
         put("Entity#zo", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
+        // Paper moveStart: 마지막 이동 패킷 앞의 자리 = 틱 시작 자리
+        put("Entity#moveStartX", p -> p.motion().oldX(), null);
+        put("Entity#moveStartY", p -> p.motion().oldY(), null);
+        put("Entity#moveStartZ", p -> p.motion().oldZ(), null);
+        put("Entity#moveVector", p -> null, null);   // 이동 패킷 처리 밖에서는 늘 null
+        for (String n : new String[] {"xCloak", "yCloak", "zCloak", "xCloakO", "yCloakO", "zCloakO"}) own("Player#" + n, p -> p, Player.class, n);
+        // Paper viewDistances: 플러그인이 정한 틱·불러오기·보내기 거리(정하지 않음 = -1)
+        put("ServerPlayer#viewDistances", p -> new int[] {p.apiTickDistance(), p.apiLoadDistance(), p.apiSendDistance()}, null);
         put("Entity#maxUpStep", p -> p.maxUpStep, (p, v) -> p.maxUpStep = (Float) v);
         put("Entity#firstTick", p -> p.vitals().tickCount() == 0, null);
         put("Entity#hasImpulse", p -> p.motion().hasImpulse(), (p, v) -> p.motion().setHasImpulse((Boolean) v));

@@ -610,6 +610,12 @@ public final class World {
         return regionizer.forEachRegion(task);
     }
 
+    /** 부른 스레드가 이 월드의 region 틱을 돌고 있는가. */
+    public boolean tickingHere() {
+        for (Region r : regionizer.regionsSnapshot()) if (r.ticking && r.isOwnerThread()) return true;
+        return false;
+    }
+
     /** {@link #forEachRegion} 과 같되 이 스레드가 이미 가진 region 은 그 자리에서 돌린다(부른 쪽이 기다려야 하는 읽기). */
     public List<CompletableFuture<Void>> forEachRegionOwnedNow(java.util.function.Consumer<Region> task) {
         return regionizer.forEachRegionOwnedNow(task);

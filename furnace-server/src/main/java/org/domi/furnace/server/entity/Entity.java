@@ -646,7 +646,7 @@ public abstract non-sealed class Entity implements Rider {
                 if (args.size() != 4) throw new IllegalArgumentException("move takes a mover and dx, dy, dz: " + args);
                 int mover = (Integer) args.get(0);
                 if (mover < MOVER_SELF || mover > MOVER_SHULKER) throw new IllegalArgumentException("mover " + mover);
-                moveBody(mover, (Double) args.get(1), (Double) args.get(2), (Double) args.get(3));
+                moveNow(mover, (Double) args.get(1), (Double) args.get(2), (Double) args.get(3));
                 return null;
             }
             default -> throw new IllegalArgumentException("hook " + hook + " is not a hook of " + type.name());
@@ -655,8 +655,12 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 호환 계층({@code EntityEdit.VirtualCall}): 인자 없는 바닐라 가상 메서드 한 번. 소유 region 스레드에서만. */
     public void virtualCall(String method) {
-        if (method.equals("baseTick")) baseTick();
-        else throw new IllegalArgumentException(type.name() + " has no " + method + "()");
+        switch (method) {
+            case "baseTick" -> baseTick();
+            case "tickEndPortal" -> tickEndPortal();
+            case "retireScheduler" -> apiTasks().retire();
+            default -> throw new IllegalArgumentException(type.name() + " has no " + method + "()");
+        }
     }
 
     /** 호환 계층({@code EntityEdit.SaveAdditional}): 종류가 적는 저장 키만(바닐라 {@code addAdditionalSaveData}). */
@@ -1759,8 +1763,30 @@ public abstract non-sealed class Entity implements Rider {
     public final void move(int mover, double dx, double dy, double dz) {
         var o = overrides;
         if (o != null && o.has(EntityHooks.MOVE)) o.move(mover, dx, dy, dz);
-        else moveBody(mover, dx, dy, dz);
+        else moveNow(mover, dx, dy, dz);
     }
+
+    /** Paper moveStartX·Y·Z: 마지막 move 를 시작한 자리. */
+    private double moveStartX, moveStartY, moveStartZ;
+    /** Paper moveVector: 지금 도는 move 의 이동 값(도는 중이 아니면 moving 이 거짓). */
+    private double moveVectorX, moveVectorY, moveVectorZ;
+    private boolean moving;
+
+    /** 재정의를 거치지 않은 move 한 번: Paper 처럼 시작 자리와 이동 값을 적어 두고 몸통을 돈다. */
+    public final void moveNow(int mover, double dx, double dy, double dz) {
+        moveStartX = x;
+        moveStartY = y;
+        moveStartZ = z;
+        moveVectorX = dx;
+        moveVectorY = dy;
+        moveVectorZ = dz;
+        moving = true;
+        moveBody(mover, dx, dy, dz);
+        moving = false;
+    }
+
+    /** Paper {@code getMoveVector}: 지금 도는 move 의 이동 값, 도는 중이 아니면 null. */
+    public final double[] moveVector() { return moving ? new double[] {moveVectorX, moveVectorY, moveVectorZ} : null; }
 
     /** 바닐라 wasOnFire: 마지막 move 가 시작할 때 불타고 있었는가. */
     public boolean wasOnFire;

@@ -155,8 +155,13 @@ public class GoalSelector {
     /** Paper GoalSelector.inactiveTick. */
     public boolean inactiveTick() {
         curRate++;
-        return curRate % 3 == 0;
+        return curRate % newGoalRate == 0;
     }
+
+    /** Paper GoalSelector.setNewGoalRate: 활성 범위 밖에서 몇 번에 한 번 돌지(처음 값 3). */
+    private int newGoalRate = 3;
+
+    public void setNewGoalRate(int rate) { newGoalRate = rate; }
 
     /** Paper GoalSelector.hasTasks: 돌고 있는 목표가 있는가. */
     public boolean hasTasks() {

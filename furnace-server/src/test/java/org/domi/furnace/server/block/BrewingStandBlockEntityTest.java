@@ -48,6 +48,26 @@ class BrewingStandBlockEntityTest {
         assertEquals(18, be.fuel);
     }
 
+    /** 플러그인이 마지막으로 돈 시각을 앞당겨 적으면 그 사이만큼 한꺼번에 줄고, 그다음 틱부터는 다시 1씩 준다. */
+    @Test
+    void aTickTimeSetByAPluginSkipsAhead() throws Exception {
+        assumeTrue(TestRecipes.manager() != null, "로컬 바닐라 데이터 없음");
+        var level = new BlockPlacementTest.TestLevel();
+        Pos pos = new Pos(1, -60, 1);
+        BrewingStandBlockEntity be = new BrewingStandBlockEntity(pos, B.defaultState("minecraft:brewing_stand"));
+        be.items[0] = potion("potion", "water");
+        be.items[3] = item("nether_wart", 1);
+        be.fuel = 5;
+        be.tick(level);
+        assertEquals(400, be.brewTime);
+        assertEquals(level.gameTime(), be.tickedGameTime());
+        be.tickedGameTime(level.gameTime() - 100);
+        be.tick(level);
+        assertEquals(300, be.brewTime);
+        be.tick(level);
+        assertEquals(299, be.brewTime);
+    }
+
     @Test
     void wrongIngredientDoesNotStart() throws Exception {
         assumeTrue(TestRecipes.manager() != null, "로컬 바닐라 데이터 없음");

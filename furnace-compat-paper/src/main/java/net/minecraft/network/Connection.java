@@ -693,8 +693,59 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 바닐라: 같은 프로세스 안(메모리) 연결인가 — 이 연결은 늘 아니다. */
     public boolean isMemoryConnection() { return false; }
 
-    /** 바닐라: 암호화됐는가. 가상 채널은 바이트를 만들지 않아 아니다. */
-    public boolean isEncrypted() { return false; }
+    /** 바닐라: 암호화됐는가. 진짜 접속은 서버가 켠 암호, 플러그인이 만든 연결은 {@link #setupEncryption} 을 불렀는가. */
+    public boolean isEncrypted() {
+        var server = furnaceWire();
+        return server != null ? server.encrypted() : encrypted;
+    }
+
+    private boolean encrypted;
+
+    /** 이 연결의 서버 쪽(진짜 접속). 플러그인이 만들어 아무 데도 안 이어진 연결이면 null. */
+    private org.domi.furnace.api.internal.WireInternals furnaceWire() {
+        if (wire != null) return wire.server();
+        return packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l && !l.compatOwn()
+                ? CompatInternals.get().wire(CompatInternals.get().connection(l.furnacePlayer()).channel()) : null;
+    }
+
+    /**
+     * 바닐라 setupEncryption: 이 접속의 바이트를 암호로 바꾼다(FastLogin 처럼 로그인을 스스로 처리하는 플러그인). 진짜 접속은 서버 채널에,
+     * 플러그인이 만든 연결은 자기 채널의 {@code "splitter"}·{@code "prepender"} 앞에 건다. 두 번째부터는 아무것도 하지 않는다(Paper).
+     */
+    public void setupEncryption(javax.crypto.SecretKey key) throws net.minecraft.util.CryptException {
+        try {
+            var server = furnaceWire();
+            if (server != null) {
+                server.encrypt(key);
+            } else if (!encrypted) {
+                encrypted = true;
+                org.domi.furnace.compat.nms.NmsCiphers.install(channel.pipeline(), key);
+            }
+        } catch (java.security.GeneralSecurityException e) {
+            throw new net.minecraft.util.CryptException(e);
+        }
+    }
+
+    private int tickCount, sentPackets, receivedPackets;
+    private float averageSentPackets, averageReceivedPackets;
+
+    /**
+     * 바닐라 tick: 처리자를 한 번 돌리고, 끊긴 연결이면 끊김을 마무리한다. 플러그인이 만든 연결을 스스로 돌릴 때 부른다 — 진짜 접속은 서버가 돌리므로
+     * 처리자의 tick 이 할 일이 없다. 보낼 줄과 모아 내보내기는 서버 몫이라 여기서 하지 않는다. 로그인 처리자는 서버가 이미 돌린다.
+     */
+    public void tick() {
+        if (packetListener instanceof TickablePacketListener l && !(l instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl)) l.tick();
+        if (!isConnected()) handleDisconnection();
+        if (tickCount++ % 20 == 0) tickSecond();
+    }
+
+    /** 바닐라: 초당 평균을 옮긴다. */
+    protected void tickSecond() {
+        averageSentPackets = net.minecraft.util.Mth.lerp(0.75F, (float) sentPackets, averageSentPackets);
+        averageReceivedPackets = net.minecraft.util.Mth.lerp(0.75F, (float) receivedPackets, averageReceivedPackets);
+        sentPackets = 0;
+        receivedPackets = 0;
+    }
 
     /** 바닐라: 채널이 열려 있는가. */
     public boolean isConnected() { return channel != null && channel.isOpen(); }
@@ -703,10 +754,10 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public boolean isConnecting() { return channel == null; }
 
     /** 바닐라: 초당 받은 패킷 평균. 가상 채널은 패킷 수를 세지 않아 0. */
-    public float getAverageReceivedPackets() { return 0.0F; }
+    public float getAverageReceivedPackets() { return averageReceivedPackets; }
 
     /** 바닐라: 초당 보낸 패킷 평균. 가상 채널은 패킷 수를 세지 않아 0. */
-    public float getAverageSentPackets() { return 0.0F; }
+    public float getAverageSentPackets() { return averageSentPackets; }
 
     /** 바닐라: 이 연결의 패킷 처리자. */
     public PacketListener getPacketListener() { return packetListener; }

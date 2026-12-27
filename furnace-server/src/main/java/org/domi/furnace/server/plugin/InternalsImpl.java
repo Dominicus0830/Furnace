@@ -1009,6 +1009,12 @@ public final class InternalsImpl implements Internals {
             }
 
             @Override
+            public boolean encrypted() { return access.encrypted(); }
+
+            @Override
+            public void encrypt(javax.crypto.SecretKey secret) throws java.security.GeneralSecurityException { access.encrypt(secret); }
+
+            @Override
             public void dropped() { access.dropped(); }
         };
     }

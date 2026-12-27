@@ -90,6 +90,14 @@ public final class NmsLevelStorages {
         }
     }
 
+    /** 그 레벨의 엔티티 저장소({@code ServerLevel.entityStorage}). 저장하지 않는 월드와 껍데기 없는 실행에서는 null. */
+    public static <T extends RegionFileStorage> T entityStorage(ServerLevel level, java.util.function.BiFunction<Path, Boolean, T> make) {
+        Path folder = folder(level, org.domi.furnace.api.internal.ChunkInternals.STORED_ENTITIES);
+        T storage = orNull(folder, () -> make.apply(folder, sync()));
+        bind(storage, level, org.domi.furnace.api.internal.ChunkInternals.STORED_ENTITIES);
+        return storage;
+    }
+
     /** 서버가 저장하는 월드의 저장소면 서버 저장에 묶는다. */
     public static void bind(RegionFileStorage storage, ServerLevel level, int kind) {
         if (storage == null || level.furnaceScratch() || serverFile(level, kind, 0, 0) == null) return;

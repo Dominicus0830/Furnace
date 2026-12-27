@@ -21,6 +21,17 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
     public int brewTime, fuel;
     /** Paper recipeBrewTime: 저장하지 않는다. */
     public int recipeBrewTime = 400;
+    /** 마지막으로 돈 게임 시각(CraftBukkit lastTick 자리, 아직 안 돌았으면 -1). */
+    private long tickedGameTime = -1;
+    /** 플러그인이 "이 시각까지 돌렸다"고 적은 때만 다음 틱에 그 뒤로 지난 만큼 줄인다. 평소에는 바닐라처럼 1씩 줄인다. */
+    private boolean tickedByPlugin;
+
+    public long tickedGameTime() { return tickedGameTime; }
+
+    public void tickedGameTime(long time) {
+        tickedGameTime = time;
+        tickedByPlugin = true;
+    }
     private boolean[] lastPotionCount;
     private int ingredientItem = -1;
 
@@ -84,12 +95,15 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
             if (fuel > 0 && burn.consuming()) FurnaceBlockEntity.putBack(items, 4, fuelStack, fuelStack.withCount(fuelStack.count() - 1));
             setChanged(level);
         }
+        int elapsed = tickedByPlugin ? (int) (level.gameTime() - tickedGameTime) : 1;
+        tickedByPlugin = false;
+        tickedGameTime = level.gameTime();
         boolean brewable = isBrewable();
         boolean brewing = brewTime > 0;
         ItemStack ing = items[3];
         if (brewing) {
-            brewTime--;
-            boolean done = brewTime == 0;
+            brewTime -= elapsed;
+            boolean done = brewTime <= 0;
             if (done && brewable) {
                 doBrew(level);
                 setChanged(level);

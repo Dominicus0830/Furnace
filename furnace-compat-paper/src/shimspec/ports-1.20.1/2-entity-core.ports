@@ -7,6 +7,7 @@ class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
   canBeSeenAsEnemy()Z -> canBeSeenAsEnemy check=entity players
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   hasRestriction()Z -> hasRestriction check=entity
+  checkDespawn()V -> checkDespawn check=entity
   clearRestriction()V -> clearRestriction check=entity
   setLeftHanded(Z)V -> setLeftHanded check=entity
   setSpeed(F)V -> setSpeed check=entity

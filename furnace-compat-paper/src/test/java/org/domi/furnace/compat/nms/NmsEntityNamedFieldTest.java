@@ -247,6 +247,7 @@ class NmsEntityNamedFieldTest {
                     }
                     String rest = t.substring(a + "=> server".length());
                     String sc = rest.startsWith("=") ? rest.substring(1).split("\\s+")[0] : cls;   // server=<서버 단순 이름> 별칭
+                    if (org.domi.furnace.server.plugin.PlayerNamedFields.has(sc + "#" + name) && sc.equals("Player")) continue;   // 서버 플레이어는 자기 표로 읽는다
                     try {
                         NamedEntityFields.resolvable(sc + "#" + name);
                     } catch (IllegalArgumentException e) {

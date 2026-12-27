@@ -493,6 +493,13 @@ class ServerPlayer {
         furnaceEditOf("ServerPlayer#" + method, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PlayerTick(method));
     }
 
+    /** 상위(LivingEntity·Entity)의 인자 없는 메서드: 접속한 플레이어는 서버 region 이 같은 일을 한다(jumpFromGround·moveCloak·tickEndPortal·retireScheduler). */
+    @Override
+    protected void furnaceVirtualCall(String method) {
+        if (furnaceDetached) super.furnaceVirtualCall(method);
+        else furnacePlayerTick(method);
+    }
+
     private void outsideOnly(String what) {
         if (!furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the server manages the world and the saved data of a connected player");
     }
@@ -742,5 +749,39 @@ class ServerPlayer {
             if (furnaceSingleSet == null) furnaceSingleSet = new com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<>(this);
             return furnaceSingleSet;
         }
+    }
+
+    /** Paper: 이 플레이어에게 플러그인이 정한 틱·불러오기·보내기 거리(정하지 않은 것은 -1 — 월드 값을 쓴다). */
+    public io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances getViewDistances() {
+        int[] d = (int[]) org.domi.furnace.compat.nms.NmsEntityFields.named(this, "ServerPlayer#viewDistances");
+        return new io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances(d[0], d[1], d[2]);
+    }
+
+    /** Paper: 거리 셋을 읽어 바꾼 값을 쓴다. 바뀐 것만 서버에 정한다. */
+    private void updateViewDistance(java.util.function.Function<io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances,
+            io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances> update) {
+        var now = getViewDistances();
+        var next = update.apply(now);
+        if (next.tickViewDistance() != now.tickViewDistance()) setTickViewDistance(next.tickViewDistance());
+        if (next.loadViewDistance() != now.loadViewDistance()) setLoadViewDistance(next.loadViewDistance());
+        if (next.sendViewDistance() != now.sendViewDistance()) setSendViewDistance(next.sendViewDistance());
+    }
+
+    /** Paper: 2~32. */
+    public void setTickViewDistance(int distance) {
+        if (distance < 2 || distance > 32) throw new IllegalArgumentException("Tick view distance must be a number between 2 and 32, got: " + distance);
+        getBukkitEntity().furnaceHandle().setSimulationDistance(distance);
+    }
+
+    /** Paper: 2~33(보는 거리 + 1) 또는 -1(월드 값). */
+    public void setLoadViewDistance(int distance) {
+        if (distance != -1 && (distance < 2 || distance > 33)) throw new IllegalArgumentException("Load view distance must be a number between 2 and 33 or -1, got: " + distance);
+        getBukkitEntity().furnaceHandle().setViewDistance(distance < 0 ? -1 : distance - 1);
+    }
+
+    /** Paper: 2~33 또는 -1(불러오기 거리와 클라이언트 설정을 따른다). */
+    public void setSendViewDistance(int distance) {
+        if (distance != -1 && (distance < 2 || distance > 33)) throw new IllegalArgumentException("Send view distance must be a number between 2 and 33 or -1, got: " + distance);
+        getBukkitEntity().furnaceHandle().setSendViewDistance(distance);
     }
 }

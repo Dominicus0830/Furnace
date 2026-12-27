@@ -59,6 +59,7 @@ public final class NamedEntityFields {
         var common = CommonNamedFields.of(key);
         if (common != null) return common.get(e, key);
         if (key.equals(STUCK)) return e.stuckSpeedMultiplier();
+        if (key.equals("Entity#moveVector")) return e.moveVector();
         if (key.equals(ITEMS)) {
             var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
             for (var s : container(e, key).chestVehicleItems()) out.add(ApiConvert.item(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s));
