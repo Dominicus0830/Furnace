@@ -1333,7 +1333,31 @@ public final class ChunkColumn {
         touch();
     }
     /** 청크 패킷 본문 캐시. 만들 때의 모양 세대가 지금과 다르면 없는 것으로 본다(사용자 블록·바닐라 블록의 보이는 상태가 달라짐). */
+    /** 지난번 훑은 뒤 본문을 읽거나 넣었다. */
+    private boolean bodyUsed;
+
+    /** 지난번 부른 뒤 아무도 읽지 않은 패킷 본문을 놓는다(주인 스레드). */
+    void ageBody() {
+        if (!bodyUsed) {
+            cachedSerializedBody = null;
+            cachedSnapshot = null;
+        }
+        bodyUsed = false;
+        if (antiXray != null) antiXray.agePlain();
+    }
+
+    /** 다시 만들 수 있는 패킷 본문을 지금 놓는다(주인 스레드 — 메모리 부족). 진행 중인 직렬화는 그대로다. */
+    void dropBody() {
+        cachedSerializedBody = null;
+        cachedSnapshot = null;
+        cachedMotionBlockingHeightmap = null;
+        cachedWorldSurfaceHeightmap = null;
+        bodyUsed = false;
+        if (antiXray != null) antiXray.dropPlainBody();
+    }
+
     public byte[] cachedSerializedBody() {
+        bodyUsed = true;
         byte[] b = cachedSerializedBody;
         if (b != null && cachedBodyLooks != org.domi.furnace.server.block.CustomBlockHooks.epoch()) return null;
         return b;
@@ -1342,6 +1366,7 @@ public final class ChunkColumn {
     /** looks: 본문 스냅샷을 뜰 때의 {@link org.domi.furnace.server.block.CustomBlockHooks#epoch()}. */
     public void cachedSerializedBody(byte[] body, int looks) {
         this.cachedSerializedBody = body;
+        bodyUsed = true;
         this.cachedBodyLooks = looks;
     }
     public java.util.concurrent.CompletableFuture<byte[]> inflightSerializedBody() { return inflightSerializedBody; }

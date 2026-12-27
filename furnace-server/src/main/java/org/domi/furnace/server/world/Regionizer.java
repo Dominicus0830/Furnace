@@ -19,10 +19,15 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.domi.furnace.server.SafeLog;
 
 public final class Regionizer {
 
     private static final Logger log = LoggerFactory.getLogger(Regionizer.class);
+
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw SafeLog.probe(); } catch (Throwable ignored) { }
+    }
 
     /** 죽은 구역이 있으면 이 틱마다 한 번 나누기를 다시 계산한다. */
     private static final int RECALC_INTERVAL_TICKS = 20;
@@ -576,7 +581,7 @@ public final class Regionizer {
         try {
             r.runUrgentDrain();
         } catch (Throwable t) {
-            log.error(Lang.t("world.urgent-failed", r.id), t);
+            SafeLog.error(log, "world.urgent-failed", r.id, t);
         }
         if (!hadScope) RegionBorrow.endTick();
         lock.lock();
@@ -594,7 +599,8 @@ public final class Regionizer {
             // 과 drain 중이라 urgentArrived 가 건너뛴 다른 스레드의 작업)은 다음 틱까지 미루지 않는다(틱 뒤와 같다, T-150)
             if (r.alive && !r.yielded && r.drainWanted()) urgentArrived(r, true);
         } catch (Throwable t) {
-            log.error(Lang.t("world.drain-cleanup-failed", r.id), t);
+            schedule(r);
+            SafeLog.error(log, "world.drain-cleanup-failed", r.id, t);
         } finally {
             releaseSlot();   // helpDrainAny 로 남의 스레드가 돌렸으면 다시 고를 워커가 없다 — 상한 때문에 자던 워커를 깨운다
             if (borrowWaiters > 0) borrowable.signalAll();
@@ -685,6 +691,10 @@ public final class Regionizer {
 
     /** region 단위 작업: 청크 주인을 따지지 않고 받은 region 에서 돈다. 나누기 때 조각마다 복제된다. */
     static final class RegionWide implements java.util.function.Consumer<Region> {
+        static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+            try { throw SafeLog.probe(); } catch (Throwable ignored) { }
+        }
+
         final java.util.function.Consumer<Region> task;
         final java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
         private final java.util.concurrent.atomic.AtomicInteger left = new java.util.concurrent.atomic.AtomicInteger(1);
@@ -802,13 +812,18 @@ public final class Regionizer {
                     publishHead();
                     return null;
                 }
+                try {
+                    running.put(head, now);
+                } catch (Throwable t) {   // 메모리 부족 — 꺼내기 전이라 region 은 큐에 그대로 있다. 잡은 자리만 돌려준다
+                    pool.busy.decrementAndGet();
+                    throw t;
+                }
                 queue.poll();
                 head.queued = false;
                 head.ticking = true;
                 // 수동 시계: 이번 차례가 시험 틱인지 잠금 안에서 정한다 — 병합 판정(resolveMerges)이 틱 중인 상대의 수를 +1 로 본다
                 head.manualPass = manualClock && head.manualDone < manualTarget;
                 head.tickThread = Thread.currentThread();
-                running.put(head, now);
                 noteTaken(head, late);
                 publishHead();
                 // 새 머리가 자는 워커의 깰 시각보다 이르면 하나 깨운다(지금까지의 signalAll 과 같은 효과 — 같은 마감 region 을 다른 워커가 받는다)
@@ -843,11 +858,22 @@ public final class Regionizer {
                 noteTickTime(r, tickStart, took);
             }
         } catch (Throwable t) {
-            log.error(Lang.t("world.region-tick-failed", r.id), t);
+            World.outOfMemory(t);
+            SafeLog.error(log, "world.region-tick-failed", r.id, t);
         }
-        if (STATS) recordTick(r, t0, System.nanoTime());
-        if (!hadScope) RegionBorrow.endTick();   // 이 틱에서 빌리거나 빌려 받은 region 을 돌려준다(없으면 volatile 읽기 하나)
-        finishTick(r);
+        try {
+            if (STATS) recordTick(r, t0, System.nanoTime());
+            if (!hadScope) RegionBorrow.endTick();   // 이 틱에서 빌리거나 빌려 받은 region 을 돌려준다(없으면 volatile 읽기 하나)
+        } finally {
+            finishTick(r);   // 앞에서 무엇이 던져도 부른다 — 안 부르면 이 region 은 "도는 중"인 채 다시 돌지 않는다
+        }
+    }
+
+    /** 이 스레드가 틱 도중 밖으로 던져져 쥔 채 남은 region 을 끝낸다({@link SharedScheduler} 워커의 바깥 프레임에서). */
+    void releaseAbandoned() {
+        Thread me = Thread.currentThread();
+        for (Region r : running.keySet()) if (r.tickThread == me && r.ticking) finishTick(r);
+        while (lock.isHeldByCurrentThread()) lock.unlock();
     }
 
     /** 틱 소요 시간을 관측용으로 남긴다(잠금 없음). */
@@ -873,7 +899,9 @@ public final class Regionizer {
             // 틱 중에 들어온 급한 작업(다른 region 의 명령 블록이 기다린다)은 다음 틱까지 미루지 않는다
             if (r.alive && r.drainWanted()) urgentArrived(r, true);
         } catch (Throwable t) {
-            log.error(Lang.t("world.post-tick-cleanup-failed", r.id), t);
+            r.nextTickNanos = System.nanoTime() + tickNanos;
+            schedule(r);   // 정리하다 실패해도 다음 틱은 돈다
+            SafeLog.error(log, "world.post-tick-cleanup-failed", r.id, t);
         } finally {
             // 끝낸 워커는 곧바로 다시 고르지만 자리가 둘 열릴 수도 있다(차원별 상한 + 서버 전체 몫) — 상한 때문에 자던 워커 하나를 깨운다
             releaseSlot();
@@ -1004,8 +1032,8 @@ public final class Regionizer {
 
     private void schedule(Region r) {
         if (closed || r.queued || !r.alive || r.yielded) return;
+        queue.add(r);   // 표시보다 먼저 — 던지면 큐에 없는데 있다고 남아 다시 넣지 않는다
         r.queued = true;
-        queue.add(r);
         long prev = headDue;
         publishHead();
         if (SharedScheduler.earlier(headDue, prev)) pool.wake(headDue);   // 머리가 앞당겨졌다 — 늦게 깰 워커 하나를 깨운다(잠금 없음)
@@ -1556,7 +1584,7 @@ public final class Regionizer {
             if (r.alive && !r.yielded) schedule(r);
             if (r.alive && r.drainWanted()) urgentArrived(r, true);
         } catch (Throwable t) {
-            log.error(Lang.t("world.borrow-return-failed", r.id), t);
+            SafeLog.error(log, "world.borrow-return-failed", r.id, t);
         } finally {
             if (borrowWaiters > 0) borrowable.signalAll();
             lock.unlock();
