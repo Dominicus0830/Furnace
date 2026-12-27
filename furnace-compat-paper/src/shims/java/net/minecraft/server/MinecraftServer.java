@@ -99,7 +99,8 @@ class MinecraftServer {
     }
 
     /** 바닐라: 주 스레드에 맡기는 실행기 — Furnace 는 전역 스레드(N2b-6). */
-    public final java.util.concurrent.Executor executor = task -> org.domi.furnace.api.Furnace.server().scheduler().global().execute(task);
+    public final java.util.concurrent.Executor executor = task ->
+            org.domi.furnace.api.Furnace.server().scheduler().global().execute(org.domi.furnace.compat.thread.PrimaryThread.marked(task));
 
     /** 바닐라 BlockableEventLoop#execute: 주 스레드에 맡긴다 — Furnace 는 전역 스레드에서 돈다(Bukkit 주 스레드 작업과 같은 곳, N2b-6). */
     public void execute(Runnable task) { executor.execute(task); }
@@ -143,7 +144,8 @@ class MinecraftServer {
             task.run();
             return;
         }
-        try {
+        // 기다리는 동안 GlobalWait 표시 — region 스레드가 부르면 전역이 그 region 을 빌리려 기다리지 않고 곧바로 포기한다
+        try (var waiting = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
             submit(task).get(10, java.util.concurrent.TimeUnit.SECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
             throw new IllegalStateException("MinecraftServer#executeBlocking: the global thread did not run the task within 10 s", e);
@@ -166,7 +168,7 @@ class MinecraftServer {
     /** 바닐라 addTickable: 서버가 도는 동안 틱마다 전역 스레드에서 부른다(빼는 길은 바닐라에도 없다). */
     public void addTickable(Runnable tickable) {
         java.util.Objects.requireNonNull(tickable, "tickable");
-        org.domi.furnace.api.Furnace.server().scheduler().global().runAtFixedRate(tickable, 1, 1);
+        org.domi.furnace.api.Furnace.server().scheduler().global().runAtFixedRate(org.domi.furnace.compat.thread.PrimaryThread.marked(tickable), 1, 1);
     }
 
     /** 바닐라 전용 서버가 넘기는 값: 나가는 접속에 프록시를 쓰지 않는다. */
