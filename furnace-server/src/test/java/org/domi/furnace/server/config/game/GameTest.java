@@ -1,0 +1,14 @@
+// 시험용: furnace.yml 글자에서 월드 하나의 값 한 벌을 만든다.
+package org.domi.furnace.server.config.game;
+
+import java.util.Properties;
+
+public final class GameTest {
+
+    private GameTest() {}
+
+    public static GameValues values(String yaml) { return GameSettings.ofText(yaml, new Properties()).holder("world").get(); }
+
+    /** 파일이 있는 설정을 서버 설정으로 건다. 끝나면 {@code GameSettings.install(null)}. */
+    public static void install(java.nio.file.Path file) { GameSettings.install(GameSettings.load(file, new Properties(), x -> {}, x -> {})); }
+}

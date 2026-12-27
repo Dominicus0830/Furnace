@@ -103,7 +103,7 @@ class LagSceneBench {
         RegionPos rp = new RegionPos(0, 0);
         List<ConcurrentEmbeddedChannel> channels = new ArrayList<>();
         List<Player> players = new ArrayList<>();
-        boolean many = List.of("players", "frames", "maps", "crowd", "pickup", "natural").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
+        boolean many = List.of("players", "frames", "maps", "crowd", "pickup", "natural", "city").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
         boolean sky = Boolean.getBoolean("furnace.bench.sky") || List.of("natural", "spawner", "raid", "zvillage").contains(f[0]);   // 하늘 밝기를 서버처럼 갱신한다(몹이 어두울 때만 생긴다). 나머지 장면은 예전 값과 견주려고 낮 밝기 그대로
         int nPlayers = many ? Integer.parseInt(f[1]) : 1;
         java.util.Random pr = new java.util.Random(7);
@@ -124,7 +124,7 @@ class LagSceneBench {
             channels.add(ch);
             Player p = new Player(w.entityIds().next(), new UUID(1, i), "P" + i, ch);
             p.inventory(new PlayerInventory());
-            p.vitals().loadGameTypes(null, f[0].equals("chase") ? GameMode.SURVIVAL : GameMode.CREATIVE, false);
+            p.vitals().loadGameTypes(null, f[0].equals("chase") || f[0].equals("city") ? GameMode.SURVIVAL : GameMode.CREATIVE, false);
             double x = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : f[0].equals("chase") ? 0.5 : 24.5, z = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : 0.5;
             if (f[0].equals("maps")) p.inventory().set(36, map(0));   // 모두 같은 지도를 손에
             if (f[0].equals("pickup")) for (int k = 0; k < 36; k++) p.inventory().set(PlayerInventory.windowSlot(k), item("dirt", 64));   // 꽉 찬 인벤토리
@@ -305,6 +305,97 @@ class LagSceneBench {
             int s = pool[q.nextInt(q.nextInt(16) == 0 ? 16 : 14)];
             l.setBlock(new Pos(x0 + x, y0 + y, z0 + z), s, 2);
         }
+    }
+
+    /**
+     * city:<사람 수>:<너비>[:<배수>] — 붐비는 도시 한 region. 길을 걷는 사람들, 집과 주민(자유 72·거래소 80), 가축 우리 넷(240), 어두운 상자 속 좀비 80,
+     * 상자에서 상자로 옮기는 깔때기 2,000, 비교기, 관찰자 시계 40, 주기 8 로 움직이는 가루·피스톤·램프, 일하는 화로 100, 갑옷 거치대·액자·바닥 아이템.
+     * 배수는 주민·가축·좀비·깔때기 수에 곱한다.
+     */
+    private static Action city(RegionLevel l, java.util.Random rnd, int span, int mul) {
+        int stone = st("stone"), cobble = st("cobblestone"), air = st("air"), glass = st("glass"), rb = st("redstone_block");
+        int head = with("red_bed", "part", "head", "facing", "north"), foot = with("red_bed", "part", "foot", "facing", "north");
+        String[] jobs = {"composter", "blast_furnace", "smoker", "barrel", "lectern", "cartography_table", "fletching_table", "grindstone", "smithing_table", "stonecutter", "loom", "brewing_stand"};
+        int k = 0;
+        for (int hx = -48; hx < 48; hx += 16) for (int hz = -48; hz < 48; hz += 16, k++) {   // 집 36채: 문 자리가 뚫린 7×7
+            box(l, hx + 4, Y, hz + 4, hx + 10, Y + 3, hz + 10, cobble, 2);
+            box(l, hx + 5, Y, hz + 5, hx + 9, Y + 2, hz + 9, air, 2);
+            box(l, hx + 7, Y, hz + 4, hx + 7, Y + 1, hz + 4, air, 2);
+            l.setBlock(new Pos(hx + 5, Y, hz + 9), foot, 2);
+            l.setBlock(new Pos(hx + 5, Y, hz + 8), head, 3);
+            l.setBlock(new Pos(hx + 9, Y, hz + 9), foot, 2);
+            l.setBlock(new Pos(hx + 9, Y, hz + 8), head, 3);
+            l.setBlock(new Pos(hx + 9, Y, hz + 5), st(jobs[k % jobs.length]), 3);
+            l.setBlock(new Pos(hx + 7, Y + 2, hz + 7), st("torch"), 2);
+            for (int i = 0; i < 2 * mul; i++) put(l, "villager", hx + 6.5 + i % 3, Y, hz + 6.5, rnd);
+            put(l, "armor_stand", hx + 12.5, Y, hz + 5.5, rnd);
+            put(l, "armor_stand", hx + 12.5, Y, hz + 7.5, rnd);
+            for (int i = 0; i < 2; i++) {
+                var e = new org.domi.furnace.server.entity.ItemFrame(l, l.nextEntityId(), new Pos(hx + 5 + i * 4, Y + 1, hz + 3), org.domi.furnace.server.block.Dir.NORTH, false);
+                e.setItem(item("diamond_sword", 1), false, false);
+                l.addFreshEntity(e);
+            }
+        }
+        l.setBlock(new Pos(1, Y, 1), st("bell"), 3);
+        for (int i = 0; i < 80 * mul; i++) {   // 거래소: 한 칸 방
+            int x = -60 + i % 40 * 3, z = -72 + i / 40 * 3;
+            box(l, x - 1, Y, z - 1, x + 1, Y + 2, z + 1, glass, 2);
+            box(l, x, Y, z, x, Y + 1, z, air, 2);
+            l.setBlock(new Pos(x + 1, Y, z), st("lectern"), 3);
+            put(l, "villager", x + 0.5, Y, z + 0.5, rnd);
+        }
+        String[] stock = {"cow", "sheep", "pig", "chicken"};
+        for (int i = 0; i < 4; i++) {   // 가축 우리 12×12
+            int x0 = 56, z0 = -40 + i * 20;
+            for (int q = 0; q <= 13; q++) for (int[] c : new int[][] {{x0 + q, z0}, {x0 + q, z0 + 13}, {x0, z0 + q}, {x0 + 13, z0 + q}}) l.setBlock(new Pos(c[0], Y, c[1]), st("oak_fence"), 3);
+            for (int j = 0; j < 60 * mul; j++) put(l, stock[i], x0 + 1.5 + rnd.nextDouble() * 11, Y, z0 + 1.5 + rnd.nextDouble() * 11, rnd);
+        }
+        box(l, -76, Y, -10, -60, Y + 4, 6, stone, 2);   // 몹 농장: 빛이 없는 방
+        box(l, -75, Y, -9, -61, Y + 3, 5, air, 2);
+        for (int i = 0; i < 80 * mul; i++) put(l, "zombie", -74.5 + rnd.nextDouble() * 13, Y, -8.5 + rnd.nextDouble() * 13, rnd);
+        int east = with("hopper", "facing", "east");
+        for (int i = 0; i < 2000 * mul; i++) {   // 창고: 10칸 깔때기 줄, 머리에 상자, 끝에 통
+            int x = -55 + i % 100 + i % 100 / 10, z = 56 + i / 100 % 10 * 2, y = Y + 1 + i / 1000 * 4;
+            l.setBlock(new Pos(x, y, z), east, 2);
+            if (i % 10 == 0) fill(l, new Pos(x, y + 1, z), "chest");
+            if (i % 10 == 9) l.setBlock(new Pos(x + 1, y, z), st("barrel"), 2);
+            if (i % 10 == 5) l.setBlock(new Pos(x, y, z + 1), with("comparator", "facing", "north"), 3);
+        }
+        int up = with("observer", "facing", "east"), dn = with("observer", "facing", "west");
+        for (int i = 0; i < 40; i++) {
+            l.setBlock(new Pos(-76 + i % 5 * 3, Y + 1, 20 + i / 5 * 2), up, 3);
+            l.setBlock(new Pos(-75 + i % 5 * 3, Y + 1, 20 + i / 5 * 2), dn, 3);
+        }
+        for (int i = 0; i < 100; i++) {
+            Pos p = new Pos(-78 + i % 10, Y, -50 + i / 10 * 2);
+            l.setBlock(p, st("furnace"), 2);
+            if (l.getBlockEntity(p) instanceof ContainerBlockEntity c) {
+                c.items[0] = item("raw_iron", 64);
+                c.items[1] = item("coal", 64);
+            }
+        }
+        for (int i = 0; i < 300; i++) l.addFreshEntity(new ItemEntity(l, l.nextEntityId(), -span / 2.0 + rnd.nextDouble() * span, Y + 1, -span / 2.0 + rnd.nextDouble() * span, item("diamond_sword", 1)));
+        int dust = st("redstone_wire"), lamp = st("redstone_lamp"), piston = with("sticky_piston", "facing", "up");
+        for (int i = 0; i < 20; i++) {   // 전원 하나가 가루 12칸으로 램프와 피스톤을 켠다
+            int x = -78, z = 38 + i * 2;
+            for (int q = 1; q <= 12; q++) l.setBlock(new Pos(x + q, Y, z), dust, 3);
+            l.setBlock(new Pos(x + 13, Y, z), i % 2 == 0 ? lamp : piston, 3);
+            if (i % 2 == 1) l.setBlock(new Pos(x + 13, Y + 1, z), stone, 3);
+        }
+        return (lv, t) -> {
+            if (t % 8 == 0) for (int i = 0; i < 20; i++) lv.setBlock(new Pos(-78, Y, 38 + i * 2), t / 8 % 2 == 0 ? rb : stone, 3);
+        };
+    }
+
+    private static void put(RegionLevel l, String mob, double x, double y, double z, java.util.Random rnd) {
+        Entity e = Entities.create(l, "minecraft:" + mob);
+        e.moveTo(x, y, z, rnd.nextFloat() * 360, 0);
+        l.addFreshEntity(e);
+    }
+
+    private static void fill(RegionLevel l, Pos p, String chest) {
+        l.setBlock(p, st(chest), 2);
+        if (l.getBlockEntity(p) instanceof ContainerBlockEntity c) for (int i = 0; i < c.items.length; i++) c.items[i] = item("cobblestone", 64);
     }
 
     private static Action build(RegionLevel l, String[] f) {
@@ -733,6 +824,7 @@ class LagSceneBench {
                 }
                 return null;
             }
+            case "city" -> { return city(l, rnd, Integer.parseInt(f[2]), f.length > 3 ? Integer.parseInt(f[3]) : 1); }
             case "boom" -> {   // boom:<creeper|end_crystal|tnt_minecart>:<수>:<너비> — 한꺼번에 점화
                 int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
                 box(l, -30, Y, -30, 29, Y + 3, 29, st("stone"), 2);

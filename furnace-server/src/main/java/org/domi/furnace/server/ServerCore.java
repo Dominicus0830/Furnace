@@ -123,6 +123,7 @@ public final class ServerCore {
         this.functions = new org.domi.furnace.server.function.FunctionManager(this,
                 (org.domi.furnace.api.concurrent.ThreadOwner) scheduler.global(), org.domi.furnace.server.function.FunctionLibrary.EMPTY);
         world.levelServices(levelServices);
+        world.gameHolder(org.domi.furnace.server.config.game.GameSettings.current().holder(worldName(world)));   // 차원 없이 오버월드만 띄울 때도
         this.pluginHost = new org.domi.furnace.server.plugin.PluginHost(this, java.nio.file.Path.of("plugins"));
         if (lists != null) lists.listener(new org.domi.furnace.server.plugin.PlayerListEvents(events()));
         org.domi.furnace.server.map.MapStore.initializeListener(id -> events().call(new org.domi.furnace.api.event.server.MapInitializeEvent(id)));
@@ -2009,6 +2010,7 @@ public final class ServerCore {
         public int difficulty() { return overworldDifficulty().get().id(); }
         public boolean pvp() { return world.toggles().pvp(settings.get().pvp); }
         public org.domi.furnace.server.world.WorldToggles toggles() { return world.toggles(); }
+        public org.domi.furnace.server.config.game.GameValues game() { return world.game(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return scoreboard; }
         public boolean worldAdventure() { return levelData.gameType == org.domi.furnace.server.world.GameMode.ADVENTURE; }
         public boolean runSignCommand(Player player, int x, int y, int z, boolean front, String command) {
@@ -2129,8 +2131,16 @@ public final class ServerCore {
         for (World w : d.all()) attachWorld(w);
     }
 
+    /** Bukkit 식 월드 이름: 추가 월드는 폴더 이름, 기본 차원은 level-name·_nether·_the_end, 이름 없이 만든 월드는 차원 키. */
+    public String worldName(World w) {
+        if (w.levelName() != null) return w.levelName();
+        if (!w.dimensionType().packLevel() && org.domi.furnace.server.world.DimensionType.byLevelKey(w.dimension()) == null) return w.dimension();
+        return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelData.levelName, w.dimension());
+    }
+
     /** 오버월드가 아닌 월드에 그 차원의 레벨 서비스와 공용 /tick 상태를 단다(시작 때 기본 차원, 실행 중 추가 월드). */
     public void attachWorld(World w) {
+        w.gameHolder(org.domi.furnace.server.config.game.GameSettings.current().holder(worldName(w)));
         bindBorderEvents(w);
         difficultyOf(w);   // 난이도 칸: 오버월드·추가 월드(WorldManager 가 단 것)는 자기 level.dat, 주 월드의 다른 차원은 주 level.dat 의 차원 표
         if (w == world) return;
@@ -2348,6 +2358,7 @@ public final class ServerCore {
 
         @Override public boolean pvp() { return w.toggles().pvp(settings.get().pvp); }
         @Override public org.domi.furnace.server.world.WorldToggles toggles() { return w.toggles(); }
+        @Override public org.domi.furnace.server.config.game.GameValues game() { return w.game(); }
         @Override public boolean spawnMonsters() { return w.toggles().spawnMonsters(settings.get().spawnMonsters); }
         @Override public boolean spawnAnimals() { return w.toggles().spawnAnimals(settings.get().spawnAnimals); }
 

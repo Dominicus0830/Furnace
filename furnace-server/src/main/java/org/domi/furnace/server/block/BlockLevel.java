@@ -416,6 +416,9 @@ public interface BlockLevel {
     /** 플러그인 이벤트 입구(서버 레벨만 실제 구현, 나머지는 모두 허용). */
     default org.domi.furnace.server.plugin.GameEvents gameEvents() { return org.domi.furnace.server.plugin.GameEvents.NONE; }
 
+    /** 이 월드의 furnace.yml 값(미리 푼 한 벌 — 배열 읽기). 서버 밖 레벨은 기본값. */
+    default org.domi.furnace.server.config.game.GameValues game() { return org.domi.furnace.server.config.game.GameValues.DEFAULT; }
+
     boolean ultraWarm();
 
     /** dimensionType().hasSkyLight(). */

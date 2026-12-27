@@ -1,0 +1,36 @@
+# 게임 설정 furnace.yml
+
+서버 폴더의 `furnace.yml` 은 몹·아이템·호퍼 같은 게임 규칙을 정한다. 처음 켤 때 모든 키와 설명이 든 파일이 만들어지고, 아무것도 안 고치면 기본 동작 그대로다.
+포트·스레드 같은 서버 구조 값은 계속 `furnace.properties` 에 있다.
+
+## 모양
+```yaml
+items:
+  enabled: true            # false 면 이 묶음에 적은 값을 무시하고 기본 동작
+  despawn-ticks: default   # default = 안 적은 것과 같다. 틱은 30s, 5m, 1h 로도 적는다
+  by-item:
+    cobblestone:
+      despawn-ticks: 1m
+    "*_shulker_box":
+      despawn-ticks: -1
+worlds:
+  world_nether:
+    items:
+      despawn-ticks: 3000
+```
+
+- 이기는 순서: 종류별 > 월드별 > 전체. 종류별끼리는 월드 안에 적은 것, 정확한 이름, 별표, `#묶음` 순이다.
+- 같은 자리면 플러그인 > `furnace.yml` > `furnace.properties` 다. 두 파일에 다르게 적었으면 켤 때 알린다.
+- `##` 줄은 Furnace 가 서버 언어로 단 설명이다. 언어를 바꾸면 이 줄만 바뀐다. `#` 주석과 값은 건드리지 않는다. `##` 줄을 지우면 다시 달지 않는다.
+- 값이 틀리면 켤 때는 줄 번호와 이유를 모두 알리고 멈추고, 다시 읽을 때는 그 값만 옛 값을 지킨다.
+
+## 끄지 않고 바꾸기 (권한 3)
+- `/furnace settings` 묶음 목록, `/furnace settings get <묶음이나 키> [in <월드>] [for <종류>]` 값과 그 값을 정한 곳
+- `/furnace settings set <키> <값> [in <월드>] [for <종류>]`, `/furnace settings reset <키> …`
+- 파일을 직접 고쳤으면 `/furnace settings reload`(`/reload config` 도 함께 읽는다)
+
+플러그인은 `World#settings()`(`WorldSettings`)로 같은 값을 읽고 바꾼다. 플러그인이 정한 값은 파일에 남지 않고 플러그인이 꺼지면 사라진다.
+
+## 새 키 넣기 (개발)
+`server/config/game/GameKeys.java` 머리말 순서대로 한 줄과 `furnace-lang` 설명 두 줄을 넣으면 파일·주석·월드별·명령·다시 읽기·API 가 따라온다.
+기본값은 아무것도 안 적은 서버의 지금 동작이어야 하고, 품질을 낮추는 값은 기본으로 켜지 않는다. 쓰는 곳은 `level.game().i(GameKeys.키)` 로 읽는다.
