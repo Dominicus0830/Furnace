@@ -138,6 +138,34 @@ public final class GameKeys {
     /** 식물이 아닌 블록이 저절로 바뀌는 속도(%). */
     public static final GameKey CHANGE_SPEED = number(BLOCK_CHANGES, "speed-percent", 100).range(0, 10_000).by(TypeScope.CHANGING).add();
 
+    // ------------------------------------------------------------------ hunger: 허기 소모(Spigot hunger.*). 기본은 바닐라 값
+
+    private static final GameGroup HUNGER = group("hunger");
+
+    public static final GameKey JUMP_EXHAUSTION = number(HUNGER, "jump-walk-exhaustion", 0.05).range(0, 40).add();
+    public static final GameKey SPRINT_JUMP_EXHAUSTION = number(HUNGER, "jump-sprint-exhaustion", 0.2).range(0, 40).add();
+    public static final GameKey COMBAT_EXHAUSTION = number(HUNGER, "combat-exhaustion", 0.1).range(0, 40).add();
+    /** 배고픔 칸 18 이상에서 체력 1 을 채울 때 드는 소모(포화로 빨리 채우는 쪽은 바닐라 그대로). */
+    public static final GameKey REGEN_EXHAUSTION = number(HUNGER, "regen-exhaustion", 6.0).range(0, 40).add();
+    /** 헤엄·물속 걷기 1m 당. */
+    public static final GameKey SWIM_EXHAUSTION = number(HUNGER, "swim-multiplier", 0.01).range(0, 40).add();
+    /** 달리기 1m 당. */
+    public static final GameKey SPRINT_EXHAUSTION = number(HUNGER, "sprint-multiplier", 0.1).range(0, 40).add();
+    /** 걷기·웅크려 걷기 1m 당. */
+    public static final GameKey WALK_EXHAUSTION = number(HUNGER, "other-multiplier", 0.0).range(0, 40).add();
+
+    // ------------------------------------------------------------------ environment: 날씨·불
+
+    private static final GameGroup ENVIRONMENT = group("environment");
+
+    /** 천둥 치는 동안 청크마다 틱당 1/이 값으로 번개가 친다. 0 이면 치지 않는다. */
+    public static final GameKey THUNDER_CHANCE = integer(ENVIRONMENT, "thunder-chance", 100_000).atLeast(0).add();
+    public static final GameKey DISABLE_THUNDER = bool(ENVIRONMENT, "disable-thunder", false).add();
+    /** 물이 얼고 눈이 쌓이고 가마솥에 빗물·눈이 담기는 것을 끈다. */
+    public static final GameKey DISABLE_ICE_AND_SNOW = bool(ENVIRONMENT, "disable-ice-and-snow", false).add();
+    /** 불이 다음에 움직이기까지의 틱(여기에 0~9 가 더해진다). */
+    public static final GameKey FIRE_TICK_DELAY = ticks(ENVIRONMENT, "fire-tick-delay", 30).atLeast(1).add();
+
     // ------------------------------------------------------------------ 엔티티 활성 범위·추적 거리·합치기·밀기: furnace.properties 의 같은 키를 월드별로
     // 푸는 코드는 GameValues.activation()·handles() 하나뿐이다. 이름은 옛 키의 점을 - 로 바꾼 것.
 

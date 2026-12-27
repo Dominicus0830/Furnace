@@ -174,7 +174,7 @@ public final class PlayerMelee {
             level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("damage_indicator"),
                     target.x(), target.y() + target.bbHeight() * 0.5, target.z(), (int) (dealt * 0.5), 0.1, 0.0, 0.1, 0.2);
         }
-        p.vitals().causeFoodExhaustion(0.1F, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.ATTACK);
+        p.vitals().combatExhaustion();
         return new Result(true, cost);
     }
 

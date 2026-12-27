@@ -1942,6 +1942,7 @@ public final class ServerCore {
         public org.domi.furnace.server.world.Difficulty difficulty(String dimension) { return ServerCore.this.difficulty(dimension); }
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public boolean gameRule(String dimension, String name) { return rulesOf(dimension).getBoolean(name); }
+        public org.domi.furnace.server.config.game.GameValues game(String dimension) { return (dimension == null ? world : world(dimension)).game(); }
         public boolean pvp() { return settings.get().pvp; }
         public org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return (dimension == null ? world : world(dimension)).toggles(); }
         public boolean pvp(String dimension) { return (dimension == null ? world : world(dimension)).toggles().pvp(settings.get().pvp); }

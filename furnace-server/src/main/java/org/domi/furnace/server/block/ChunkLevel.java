@@ -2,6 +2,7 @@
 // 청크를 어디서 얻는지(소유 region 의 로드된 청크)와 변경 방송·저장 표시는 하위 클래스가 정한다.
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.world.StateIds;
 import org.domi.furnace.server.i18n.Lang;
@@ -1134,7 +1135,9 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col == null) return;
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         boolean raining = isRaining();
-        if (raining && isThundering() && random.nextInt(100000) == 0) {
+        var values = game();
+        int thunder = values.bool(GameKeys.DISABLE_THUNDER) ? 0 : values.i(GameKeys.THUNDER_CHANCE);
+        if (raining && isThundering() && thunder > 0 && random.nextInt(thunder) == 0) {
             Pos strike = findLightningTargetAround(blockRandomPos(x0, 0, z0));
             if (isRainingAt(strike)) {
                 var diff = getCurrentDifficultyAt(strike);
@@ -1153,7 +1156,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
-        if (random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
+        if (!values.bool(GameKeys.DISABLE_ICE_AND_SNOW) && random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
         if (col.hasCustomBlocks()) {   // 사용자 블록 무작위 틱: 레벨 난수를 쓰지 않는 따로 된 길(바닐라 난수 차례는 그대로)

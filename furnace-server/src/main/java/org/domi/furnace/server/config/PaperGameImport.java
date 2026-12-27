@@ -40,6 +40,10 @@ final class PaperGameImport {
             {"sweetberry", "sweet_berry_bush"}, {"kelp", "kelp"}, {"twistingvines", "twisting_vines"}, {"weepingvines", "weeping_vines"},
             {"cavevines", "cave_vines"}, {"pitcherplant", "pitcher_crop"}};
 
+    /** spigot.yml hunger.* 이름(furnace.yml 도 같다). */
+    private static final String[] HUNGER = {"jump-walk-exhaustion", "jump-sprint-exhaustion", "combat-exhaustion", "regen-exhaustion",
+            "swim-multiplier", "sprint-multiplier", "other-multiplier"};
+
     private final Analyzer a;
     /** 이미 옮기기로 한 자리(키·종류·월드) — 앞선 규칙이 이긴다. */
     private final Set<String> taken = new HashSet<>();
@@ -136,6 +140,11 @@ final class PaperGameImport {
             Object up = inherited(key, world);
             for (int i = 1; i < row.length; i++) put(SPIGOT, base + key, v, GameKeys.GROWTH_SPEED, world, row[i], v, 100, up);
         }
+        for (String k : HUNGER) {
+            GameKey key = GameKeys.byPath("hunger." + k);
+            spigot(base, "hunger." + k, key, world, null, key.defaultValue());
+        }
+        spigot(base, "thunder-chance", GameKeys.THUNDER_CHANCE, world, null, 100_000);
         if (world != null) worldRanges(base, world);
     }
 
@@ -187,7 +196,15 @@ final class PaperGameImport {
         }
         Object occluding = a.val(PAPER, "hopper.ignore-occluding-blocks");
         if (occluding != null) put(PAPER, "hopper.ignore-occluding-blocks", occluding, GameKeys.HOPPER_IGNORE_OCCLUDED, null, null, occluding, false, null);
+        paper("environment.disable-thunder", GameKeys.DISABLE_THUNDER, false);
+        paper("environment.disable-ice-and-snow", GameKeys.DISABLE_ICE_AND_SNOW, false);
+        paper("environment.fire-tick-delay", GameKeys.FIRE_TICK_DELAY, 30);
         altItems();
+    }
+
+    private void paper(String path, GameKey k, Object def) {
+        Object v = a.val(PAPER, path);
+        if (v != null) put(PAPER, path, v, k, null, null, v, def, null);
     }
 
     /** 아이템별 사라지는 시간. Paper 처럼 월드 값보다 앞선다(furnace.yml 도 종류별 값이 월드 값보다 앞선다). */

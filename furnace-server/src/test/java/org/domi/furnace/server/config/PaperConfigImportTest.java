@@ -526,6 +526,10 @@ class PaperConfigImportTest {
                     item-despawn-rate: 3000
                     arrow-despawn-rate: 600
                     hopper-amount: 1
+                    thunder-chance: 5000
+                    hunger:
+                      combat-exhaustion: 0.0
+                      swim-multiplier: 0.01
                     ticks-per:
                       hopper-transfer: 16
                     mob-spawn-range: 12
@@ -557,6 +561,9 @@ class PaperConfigImportTest {
                     alt-item-despawn-rate:
                       enabled: true
                       items: {cobblestone: 300}
+                environment:
+                  fire-tick-delay: 60
+                  disable-thunder: false
                 hopper:
                   disable-move-event: true
                   ignore-occluding-blocks: false
@@ -585,6 +592,10 @@ class PaperConfigImportTest {
         assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.world_nether.entity-activation-range.animals"));
         assertTrue(has(r, Kind.IMPORTED, "spigot.yml", "world-settings.world_nether.entity-activation-range.monsters"));
         assertTrue(has(r, Kind.IMPORTED, "spigot.yml", "world-settings.world_nether.merge-radius.item"));
+        assertEquals(0.0, world.d(GameKeys.COMBAT_EXHAUSTION));
+        assertEquals(0.01, world.d(GameKeys.SWIM_EXHAUSTION));
+        assertEquals(5000, nether.i(GameKeys.THUNDER_CHANCE));
+        assertEquals(60, world.i(GameKeys.FIRE_TICK_DELAY));
         String yml = Files.readString(dir.resolve("furnace.yml"));
         assertTrue(yml.contains("minecraft:wheat") || yml.contains("wheat"), yml);
         assertTrue(of(r, Kind.IGNORED).stream().noneMatch(e -> e.target().startsWith("furnace.yml")), () -> of(r, Kind.IGNORED).toString());

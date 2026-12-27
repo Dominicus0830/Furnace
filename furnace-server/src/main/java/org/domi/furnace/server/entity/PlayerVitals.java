@@ -4,6 +4,9 @@
 // 블록을 봐야 하는 판정(물·사다리·착지 블록)은 소유 region 이 계산해 인자로 넘긴다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.game.GameValues;
+import org.domi.furnace.server.config.game.GameKey;
+import org.domi.furnace.server.config.game.GameKeys;
 import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause;
@@ -44,6 +47,9 @@ public class PlayerVitals {
 
         /** 그 차원 월드의 게임 규칙(월드마다 — Paper ServerLevel.getGameRules). */
         default boolean gameRule(String dimension, String name) { return gameRule(name); }
+
+        /** 그 차원 월드의 furnace.yml 값. */
+        default GameValues game(String dimension) { return GameValues.DEFAULT; }
 
         /** 서버 설정 pvp(전용 서버에서 스폰 무적이 낙하 피해를 막지 않는 조건). */
         boolean pvp();
@@ -1515,10 +1521,18 @@ public class PlayerVitals {
     private final java.util.ArrayList<Object[]> pendingStats = new java.util.ArrayList<>(2);
 
     /** 잠금 안에서 올릴 통계를 모은다(awardStat 은 점수판까지 건드리므로 잠금 밖에서 올린다). */
+    /** furnace.yml hunger.* (그 플레이어가 있는 월드). */
+    private float exhaustion(GameKey key) { return (float) env.game(player.dimension()).d(key); }
+
+    /** 공격 한 번의 허기 소모. */
+    public synchronized void combatExhaustion() {
+        causeFoodExhaustion(exhaustion(GameKeys.COMBAT_EXHAUSTION), org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.ATTACK);
+    }
+
     /** 플러그인이 부른 Player.jumpFromGround 의 뒷부분: jump 통계 → 허기 소모. */
     public synchronized void jumped(boolean sprinting) {
         queueStat("minecraft:jump", 1);
-        causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
+        causeFoodExhaustion(exhaustion(sprinting ? GameKeys.SPRINT_JUMP_EXHAUSTION : GameKeys.JUMP_EXHAUSTION), sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
     }
 
     private void queueStat(String stat, int amount) { pendingStats.add(new Object[] {stat, amount}); }
@@ -1553,17 +1567,17 @@ public class PlayerVitals {
         if (player.swimming) {
             if (cm3 > 0) {
                 queueStat("minecraft:swim_one_cm", cm3);
-                causeFoodExhaustion(0.01f * cm3 * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.SWIM);
+                causeFoodExhaustion(exhaustion(GameKeys.SWIM_EXHAUSTION) * cm3 * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.SWIM);
             }
         } else if (eyeInWater) {
             if (cm3 > 0) {
                 queueStat("minecraft:walk_under_water_one_cm", cm3);
-                causeFoodExhaustion(0.01f * cm3 * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK_UNDERWATER);
+                causeFoodExhaustion(exhaustion(GameKeys.SWIM_EXHAUSTION) * cm3 * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK_UNDERWATER);
             }
         } else if (inWaterNow) {
             if (cmH > 0) {
                 queueStat("minecraft:walk_on_water_one_cm", cmH);
-                causeFoodExhaustion(0.01f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK_ON_WATER);
+                causeFoodExhaustion(exhaustion(GameKeys.SWIM_EXHAUSTION) * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK_ON_WATER);
             }
         } else if (climbable != null) {
             if (dy > 0.0) queueStat("minecraft:climb_one_cm", (int) Math.round(dy * 100.0));   // 오르기: 위로만, 소모 없음
@@ -1571,13 +1585,13 @@ public class PlayerVitals {
             if (cmH > 0) {
                 if (sprinting) {
                     queueStat("minecraft:sprint_one_cm", cmH);
-                    causeFoodExhaustion(0.1f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.SPRINT);
+                    causeFoodExhaustion(exhaustion(GameKeys.SPRINT_EXHAUSTION) * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.SPRINT);
                 } else if (isCrouching(sneaking)) {
                     queueStat("minecraft:crouch_one_cm", cmH);
-                    causeFoodExhaustion(0.0f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.CROUCH);
+                    causeFoodExhaustion(exhaustion(GameKeys.WALK_EXHAUSTION) * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.CROUCH);
                 } else {
                     queueStat("minecraft:walk_one_cm", cmH);
-                    causeFoodExhaustion(0.0f * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK);
+                    causeFoodExhaustion(exhaustion(GameKeys.WALK_EXHAUSTION) * cmH * 0.01f, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.WALK);
                 }
             }
         } else if (player.isFallFlying()) {
@@ -2077,6 +2091,7 @@ public class PlayerVitals {
         public void starve() { pendingStarve = true; }
         public int foodLevelChange(int newLevel) { return env.gameEvents().foodLevelChange(player, newLevel, null); }
         public void exhaustRegen(float amount) { causeFoodExhaustion(amount, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.REGEN); }
+        public float regenExhaustion() { return exhaustion(GameKeys.REGEN_EXHAUSTION); }
     };
     private boolean pendingStarve;
 
