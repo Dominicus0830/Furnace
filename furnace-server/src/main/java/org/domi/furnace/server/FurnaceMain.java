@@ -118,7 +118,7 @@ public final class FurnaceMain {
         java.util.Properties consoleProps = org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties"));
         // 서버 메시지 언어(language): 이 줄부터 그 언어로 찍는다. 이전 줄은 실행 환경 언어를 따른다.
         String unknownLanguage = Lang.select(consoleProps.getProperty(Lang.KEY));
-        if (unknownLanguage != null) log.warn(Lang.t("config.language-unknown", unknownLanguage, String.join(", ", Lang.SUPPORTED)));
+        if (unknownLanguage != null) log.warn(Lang.t("config.language-unknown", unknownLanguage, String.join(", ", Lang.available())));
         ConsoleInput console = ConsoleInput.startEarly(   // 월드를 불러오기 전에 연다 — stop 은 바로, 나머지는 서버가 준비된 뒤 실행
                 org.domi.furnace.server.config.OptionKeys.strictBool(consoleProps, "console.jline", true),
                 org.domi.furnace.server.config.OptionKeys.strictInt(consoleProps, "console.history-size", ConsoleInput.DEFAULT_HISTORY_SIZE, 0, 100_000));
@@ -140,6 +140,7 @@ public final class FurnaceMain {
             var r = org.domi.furnace.server.config.FurnacePropertiesFile.ensure(Path.of("furnace.properties"));
             if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.CREATED) log.info(Lang.t("config.created"));
             else if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.APPENDED) log.info(Lang.t("config.appended"));
+            else if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.TRANSLATED) log.info(Lang.t("config.translated"));
         } catch (java.io.IOException e) {
             log.warn(Lang.t("config.write-failed", e.toString()));
         }
@@ -149,7 +150,7 @@ public final class FurnaceMain {
                 org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), org.domi.furnace.server.config.JvmCheck.KEY, true)) {
             org.domi.furnace.server.config.JvmCheck.run(log::warn);
         }
-        org.domi.furnace.server.entity.spawn.SpawnConfig.install(org.domi.furnace.server.entity.spawn.SpawnConfig.load(Path.of("furnace.properties"), log::warn));   // spawn.limit.* / spawn.player-limit.*
+        org.domi.furnace.server.entity.spawn.SpawnConfig.check(org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), log::warn);   // spawn.limit.* / spawn.player-limit.*
         if (!org.domi.furnace.server.world.anvil.Compression.configure(props.regionFileCompression)) {
             log.error("Invalid `region-file-compression` value `{}` in server.properties. Please use one of: deflate, gzip, lz4, none, zstd",
                     props.regionFileCompression);
@@ -577,6 +578,7 @@ public final class FurnaceMain {
         core.hideHashedSeed(ConfigLoader.hideHashedSeed(furnaceProps));
         core.pluginUpdateFolder(pluginSettings.updateFolder());
         core.worldSettings(worldSettings);   // 이름별 생성기 설정(T-222) — 플러그인 호환 계층의 createWorld 가 묻는다
+        core.followGameSettings();
         // 클라에 보내는 세트: 데이터 팩을 읽었으면 데이터 주도 레지스트리(변종·마법부여 등)를 다시 만든 것, 아니면 플러그인 바이옴·차원 타입까지
         core.registries(registries);
         if (dataPacks != null) core.dataPacks(dataPacks);
@@ -613,7 +615,6 @@ public final class FurnaceMain {
                 log.error(Lang.t("world.autoload-failed", name), cause);
             }
         }
-        core.followGameSettings();
         for (String w : org.domi.furnace.server.config.game.GameSettings.current().unknownWorlds(core.worlds().stream().map(core::worldName).toList())) log.warn(Lang.t("game.warn.unknown-world", w));
         // 바닐라에 없는 명령 — 바닐라 트리 대조 대상(BuiltinCommands)과 따로 등록한다
         org.domi.furnace.server.command.builtin.FurnaceCommands.register(core.commands().getDispatcher(), core.plugins());

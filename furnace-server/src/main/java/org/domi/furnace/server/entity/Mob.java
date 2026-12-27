@@ -1,6 +1,8 @@
 // 바닐라 Mob: 몹 플래그(NoAI·왼손잡이·공격 중)와 영속(PersistenceRequired). AI·길찾기는 아직 없다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 import org.domi.furnace.api.event.entity.UnleashReason;
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.item.ItemTools;
@@ -521,19 +523,39 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Mob.shouldDespawnInPeaceful: 기본 거짓. Monster·Ghast·Phantom·Slime 이 참으로, Piglin 이 다시 거짓으로 덮는다. */
     protected boolean shouldDespawnInPeaceful() { return false; }
 
-    /** 지난번 checkDespawn 에서 32 블록 안에 있던 플레이어 — 아직 그 안에 있으면 가장 가까운 사람을 찾지 않아도 결과가 같다. */
+    /** furnace.yml mob-despawn 을 이 몹에 맞게 풀어 둔 값(거리의 제곱). 설정 한 벌이 바뀌면(다시 읽기·다른 월드) 다시 푼다. */
+    private GameValues despawnRules;
+    private double despawnFarSqr, despawnNearSqr;
+    private int despawnIdle;
+    /** 이 거리 안에 한 사람이라도 있으면 사라질 일이 없다(바닐라 32). 즉시 사라지는 거리가 더 짧으면 그쪽. */
+    private double despawnGuardDist;
+
+    private void applyDespawnRules(GameValues g) {
+        despawnRules = g;
+        int id = EntityType.registryId(type.name());
+        int far = g.i(GameKeys.DESPAWN_HARD, id), near = g.i(GameKeys.DESPAWN_SOFT, id);
+        despawnFarSqr = far < 0 ? Double.POSITIVE_INFINITY : (double) far * far;
+        // -1: 가끔 사라지는 것만 끈다. 가까우면 무행동 시계를 되돌리는 거리(배회 AI 가 본다)는 바닐라 그대로 둔다.
+        double n = near < 0 ? org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE : near;
+        despawnNearSqr = n * n;
+        despawnGuardDist = far < 0 ? n : Math.min(n, far);
+        despawnIdle = near < 0 ? Integer.MAX_VALUE : g.i(GameKeys.DESPAWN_IDLE, id);
+    }
+
+    /** 지난번 checkDespawn 에서 가까이(despawnNearSqr) 있던 플레이어 — 아직 despawnGuardDist 안에 있으면 가장 가까운 사람을 찾지 않아도 결과가 같다. */
     private Player despawnGuard;
 
     /** Mob.checkDespawn: 평화로움이면 적대 몹 제거, 아니면 가장 가까운 플레이어와의 거리로 사라질지 정한다(128 넘으면 즉시, 32 넘고 600틱 무행동이면 1/800). */
     @Override
     public void checkDespawn() {
-        int near = org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE;
         if (level.difficulty() == 0 && shouldDespawnInPeaceful()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (!isPersistenceRequired() && !requiresCustomPersistence()) {
-            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, near)) {
+            GameValues g = level.game();
+            if (g != despawnRules) applyDespawnRules(g);
+            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, despawnGuardDist)) {
                 // 가장 가까운 플레이어는 이보다도 가깝다 — 아래를 그대로 밟아도 난수 한 번과 noActionTime 만 남는다
-                if (noActionTime > 600) random.nextInt(800);
+                if (noActionTime > despawnIdle) random.nextInt(800);
                 noActionTime = 0;
                 return;
             }
@@ -542,10 +564,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
             if (nearest != null) {
                 double dx = nearest.x() - x(), dy = nearest.y() - y(), dz = nearest.z() - z();
                 double d = dx * dx + dy * dy + dz * dz;
-                int far = org.domi.furnace.server.entity.spawn.EntityMeta.category(type.name()).despawnDistance();
-                if (d > (double) far * far && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                if (noActionTime > 600 && random.nextInt(800) == 0 && d > (double) near * near && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                else if (d < (double) near * near) {
+                if (d > despawnFarSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                if (noActionTime > despawnIdle && random.nextInt(800) == 0 && d > despawnNearSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                else if (d < despawnNearSqr) {
                     noActionTime = 0;
                     despawnGuard = nearest;
                 }

@@ -16,7 +16,13 @@ final class SpawnPolicyImpl implements SpawnPolicy {
 
     private final WorldSpawnPolicy policy;
 
-    SpawnPolicyImpl(WorldSpawnPolicy policy) { this.policy = policy; }
+    /** 그 월드의 furnace.yml 값(스폰 상한 바탕). */
+    private final java.util.function.Supplier<org.domi.furnace.server.config.game.GameValues> game;
+
+    SpawnPolicyImpl(WorldSpawnPolicy policy, java.util.function.Supplier<org.domi.furnace.server.config.game.GameValues> game) {
+        this.policy = policy;
+        this.game = game;
+    }
 
     private static MobCategory server(SpawnCategory c) {
         if (c == null) throw new NullPointerException("category");
@@ -38,13 +44,13 @@ final class SpawnPolicyImpl implements SpawnPolicy {
     public int vanillaCap(SpawnCategory category) { return spawning(category).max(); }
 
     @Override
-    public int categoryCap(SpawnCategory category) { return policy.state().cap(spawning(category)); }
+    public int categoryCap(SpawnCategory category) { return policy.state().cap(spawning(category), game.get()); }
 
     @Override
     public boolean hasCategoryCap(SpawnCategory category) { return policy.hasWorldCap(spawning(category)); }
 
     @Override
-    public int serverCap(SpawnCategory category) { return org.domi.furnace.server.entity.spawn.SpawnConfig.current().cap(spawning(category)); }
+    public int serverCap(SpawnCategory category) { return SpawnPolicyState.configured(org.domi.furnace.server.config.game.GameKeys.SPAWN_LIMIT, spawning(category), game.get()); }
 
     @Override
     public void setCategoryCap(SpawnCategory category, int cap) { policy.setCap(spawning(category), cap); }
@@ -53,7 +59,7 @@ final class SpawnPolicyImpl implements SpawnPolicy {
     public void resetCategoryCap(SpawnCategory category) { policy.resetCap(spawning(category)); }
 
     @Override
-    public int playerCap(SpawnCategory category) { return policy.state().playerCap(spawning(category)); }
+    public int playerCap(SpawnCategory category) { return policy.state().playerCap(spawning(category), game.get()); }
 
     @Override
     public void setPlayerCap(SpawnCategory category, int cap) { policy.setPlayerCap(spawning(category), cap); }
@@ -64,7 +70,7 @@ final class SpawnPolicyImpl implements SpawnPolicy {
     @Override
     public int playerCap(UUID player, SpawnCategory category) {
         if (player == null) throw new NullPointerException("player");
-        return policy.state().playerCap(player, spawning(category));
+        return policy.state().playerCap(player, spawning(category), game.get());
     }
 
     @Override

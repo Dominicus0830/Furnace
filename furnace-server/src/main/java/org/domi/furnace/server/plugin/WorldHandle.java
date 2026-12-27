@@ -37,7 +37,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     WorldHandle(PluginHost host, World world) {
         this.host = host;
         this.world = world;
-        this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy());
+        this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy(), world::game);
     }
 
     PluginHost host() { return host; }

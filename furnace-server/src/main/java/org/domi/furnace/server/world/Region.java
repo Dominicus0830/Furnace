@@ -5003,7 +5003,7 @@ public final class Region {
 
     /** 바닐라 TrackedEntity.updatePlayer: min(플레이어 추적 거리 × 방송 비율, 시야 × 16). 플레이어 추적 거리는 바닐라 512, Paper 기본 128(T-122). */
     private double playerTrackRange(Player viewer) {
-        int playerRange = org.domi.furnace.server.config.EntityHandleSettings.current().playerRange() * world.levelServices().entityBroadcastRangePercentage() / 100;
+        int playerRange = world.game().handles().playerRange() * world.levelServices().entityBroadcastRangePercentage() / 100;
         return Math.min(world.effectiveEntityChunks(viewer) * 16.0, playerRange);
     }
 

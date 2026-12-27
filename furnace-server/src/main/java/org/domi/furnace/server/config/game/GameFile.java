@@ -9,7 +9,6 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -429,7 +428,7 @@ public final class GameFile {
         }
         int i = chain.size() - 1;
         while (i > 1 && chain.get(i - 1).children.size() == 1 && !hasOwnComment(lines, chain.get(i - 1))
-                && TypeScope.bySection(chain.get(i - 1).key) == null) i--;
+                && !TypeScope.isSection(chain.get(i - 1).key)) i--;
         lines.subList(chain.get(i).line, chain.get(i).end).clear();
         return String.join("\n", lines);
     }
@@ -457,14 +456,7 @@ public final class GameFile {
     /** 다른 값이 바뀌지 않았을 때만 갈아 끼운다(임시 파일에 다 쓴 뒤 바꾸므로 중간에 꺼져도 반쪽 파일이 남지 않는다). 원래 줄 끝 모양을 지킨다. */
     static void write(Path file, String text) throws IOException {
         boolean crlf = Files.exists(file) && new String(Files.readAllBytes(file), StandardCharsets.UTF_8).contains("\r\n");
-        Path real = Files.exists(file) ? file.toRealPath() : file.toAbsolutePath();
-        Path tmp = real.resolveSibling(real.getFileName() + ".tmp");
-        Files.writeString(tmp, crlf ? text.replace("\n", "\r\n") : text, StandardCharsets.UTF_8);
-        try {
-            Files.move(tmp, real, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-            Files.move(tmp, real, StandardCopyOption.REPLACE_EXISTING);
-        }
+        org.domi.furnace.server.config.SafeWrite.replace(file, crlf ? text.replace("\n", "\r\n") : text);
     }
 
     public enum Result { CREATED, UPDATED, UNCHANGED }

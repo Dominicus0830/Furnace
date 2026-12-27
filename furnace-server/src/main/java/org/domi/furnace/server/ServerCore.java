@@ -9,6 +9,8 @@ import java.util.UUID;
 import org.domi.furnace.api.sched.FurnaceScheduler;
 import org.domi.furnace.server.command.Commands;
 import org.domi.furnace.server.config.ServerPropertiesFile;
+import org.domi.furnace.server.config.game.GameKey;
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.api.text.Text;
@@ -156,7 +158,7 @@ public final class ServerCore {
     /** furnace.properties 의 월드 설정(시드·훅·이름별 생성기 — T-222). 서버 본체가 시작 때 건다. */
     public org.domi.furnace.server.world.WorldSettings worldSettings() { return worldSettings; }
 
-    /** 접속을 받기 전에 한 번 — 이미 붙은 월드에 월드별 거리를 단다. 나중에 붙는 월드는 {@link #attachWorld} 가. */
+    /** 접속을 받기 전에 한 번 — 이미 붙은 월드에 월드별 거리(furnace.yml)를 단다. 나중에 붙는 월드는 {@link #attachWorld} 가. */
     public void worldSettings(org.domi.furnace.server.world.WorldSettings s) {
         this.worldSettings = java.util.Objects.requireNonNull(s);
         serverViewDistance = viewDistance();
@@ -2143,13 +2145,6 @@ public final class ServerCore {
         return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelData.levelName, w.dimension());
     }
 
-    /** 도는 중에 furnace.yml 값이 바뀌면 그 월드에 알린다(기동 때 한 번 건다). */
-    public void followGameSettings() {
-        org.domi.furnace.server.config.game.GameSettings.current().onChange(c -> {
-            for (World w : worlds()) if (worldName(w).equals(c.world())) w.gameChanged();
-        });
-    }
-
     /** 오버월드가 아닌 월드에 그 차원의 레벨 서비스와 공용 /tick 상태를 단다(시작 때 기본 차원, 실행 중 추가 월드). */
     public void attachWorld(World w) {
         w.gameHolder(org.domi.furnace.server.config.game.GameSettings.current().holder(worldName(w)));
@@ -2305,11 +2300,29 @@ public final class ServerCore {
         return w == null ? world : w;
     }
 
-    /** 설정 파일의 월드별 거리(view-distance.&lt;월드 이름&gt; 등)를 그 월드에 단다 — 정하지 않은 월드는 서버 값. 접속을 받기 전이나 월드를 붙일 때. */
-    private void configuredDistances(World w) {
-        String name = w.levelName() != null ? w.levelName() : org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelData.levelName, w.dimension());
-        w.viewDistance(worldSettings.viewDistance(name).orElse(viewDistance()));
-        w.simulationDistance(worldSettings.simulationDistance(name).orElse(-1));
+    /** furnace.yml view 묶음(furnace.properties 의 view-distance.&lt;월드 이름&gt; 등을 이어받는다)의 거리를 그 월드에 단다 — 정하지 않은 월드는 서버 값. */
+    private void configuredDistances(World w) { configuredDistances(w, java.util.Set.copyOf(GameKeys.all())); }
+
+    private synchronized void configuredDistances(World w, java.util.Set<GameKey> changed) {
+        var g = w.game();
+        if (changed.contains(GameKeys.VIEW_DISTANCE)) {
+            int v = g.i(GameKeys.VIEW_DISTANCE);
+            w.viewDistance(v < 0 ? viewDistance() : v);
+        }
+        if (changed.contains(GameKeys.SIMULATION_DISTANCE)) w.simulationDistance(g.i(GameKeys.SIMULATION_DISTANCE));
+        if (changed.contains(GameKeys.SEND_VIEW_DISTANCE)) w.sendViewDistance(g.i(GameKeys.SEND_VIEW_DISTANCE));
+    }
+
+    /** 도는 중에 furnace.yml 값이 바뀌면 그 월드에 옮긴다(기동 때 한 번 건다). 바뀐 키만 — 플러그인이 월드에 직접 정한 다른 거리는 남는다. */
+    public void followGameSettings() {
+        org.domi.furnace.server.config.game.GameSettings.current().onChange(c -> {
+            for (World w : worlds()) {
+                if (!worldName(w).equals(c.world())) continue;
+                configuredDistances(w, c.keys());
+                applyWorldDistances(w);
+                w.gameChanged();
+            }
+        });
     }
 
     /**
