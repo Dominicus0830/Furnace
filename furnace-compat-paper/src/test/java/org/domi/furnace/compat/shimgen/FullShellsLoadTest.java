@@ -38,8 +38,16 @@ class FullShellsLoadTest {
     private static final java.util.Set<String> NEEDS_REGISTRIES = java.util.Set.of(
             "ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry", "ca.spottedleaf.dataconverter.minecraft.versions.V704");
 
+    /**
+     * Paper 몸통을 통째로 싣는 클래스 가운데 정적 초기화가 {@code Bukkit.getServer()} 를 쓰는 것({@code /paper} 명령을 만들며 권한을 등록한다). Paper 도 서버를 켠 뒤에만 읽는다.
+     * 서버가 있을 때 초기화되는지는 {@code FilledMembersShellTest} 가 본다.
+     */
+    private static final java.util.Set<String> NEEDS_BUKKIT_SERVER = java.util.Set.of("io.papermc.paper.command.PaperCommands");
+
     private static boolean waitsForRegistries(String name, Throwable root) {
-        return NEEDS_REGISTRIES.contains(name) && String.valueOf(root.getMessage()).contains("the server is not ready yet");
+        String message = String.valueOf(root.getMessage());
+        return NEEDS_REGISTRIES.contains(name) && message.contains("the server is not ready yet")
+                || NEEDS_BUKKIT_SERVER.contains(name) && root instanceof NullPointerException && message.contains("\"org.bukkit.Bukkit.getServer()\" is null");
     }
 
     @Test

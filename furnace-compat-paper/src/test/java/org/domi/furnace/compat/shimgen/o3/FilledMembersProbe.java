@@ -239,11 +239,13 @@ public final class FilledMembersProbe {
     }
 
     private static void paperCommands() throws Throwable {
-        Class<?> type = Class.forName("io.papermc.paper.command.PaperCommand");
-        var command = (org.bukkit.command.Command) type.getConstructor(String.class).newInstance("paper");
-        var completions = command.tabComplete(Bukkit.getConsoleSender(), "paper", new String[] {""}, null);
-        has("subcommands", "heap", completions.toString());
-        has("subcommands", "dumplisteners", completions.toString());
+        // 명령 객체는 하나만 만들 수 있다(Paper 도 생성자에서 권한을 등록해 두 번째는 거절된다)
+        Class.forName("io.papermc.paper.command.PaperCommands").getMethod("registerCommands", MinecraftServer.class).invoke(null, MinecraftServer.getServer());
+        var command = CraftServer.INSTANCE.getCommandMap().getCommand("paper");
+        check("registered /paper", "io.papermc.paper.command.PaperCommand", command == null ? null : command.getClass().getName());
+        String completions = command.tabComplete(Bukkit.getConsoleSender(), "paper", new String[] {""}, null).toString();
+        has("subcommands", "heap", completions);
+        has("subcommands", "dumplisteners", completions);
     }
 
     private static void configValues() throws Throwable {
