@@ -1,0 +1,6 @@
+{"name": "advancedserverlist", "plugins": ["advancedserverlist"], "files": {"plugins/AdvancedServerList/profiles/default.yml": ["priority: 1", "motd:", "  - \"<red>Furnace test\"", "  - \"online ${server playersOnline}/${server playersMax}\""]}, "steps": [
+  {"ping": true},
+  {"chat": "/asl help", "wait": 2500},
+  {"chat": "/asl reload", "wait": 3000},
+  {"ping": true}
+]}

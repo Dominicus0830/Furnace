@@ -26,8 +26,8 @@ function parseArgs (argv) {
     else if (a === '--serial') opts.parallel = false
     else opts.scenarios.push(path.resolve(a))
   }
-  if (!opts.paper || !opts.furnace || !opts.plugins || !opts.scenarios.length) {
-    console.error('사용: node compare.js <각본.json...> --paper paper.jar --furnace furnace.jar --plugins <폴더> [--out out] [--port 25701] [--serial]')
+  if (!opts.paper || !opts.plugins || !opts.scenarios.length) {
+    console.error('사용: node compare.js <각본.json...> --paper paper.jar [--furnace furnace.jar] --plugins <폴더> [--out out] [--port 25701] [--serial]')
     process.exit(2)
   }
   return opts
@@ -136,13 +136,11 @@ function text (component, bot) {
 function itemText (item, bot) {
   if (!item) return null
   const parts = [`${item.name}x${item.count}`]
-  const comps = item.components || []
-  const data = c => c && c.data
-  const name = comps.find(c => c.type === 'custom_name') || comps.find(c => c.type === 'item_name')
-  if (name) parts.push('이름=' + text(data(name), bot))
-  const lore = comps.find(c => c.type === 'lore')
-  if (lore) parts.push('설명=' + [].concat(data(lore) || []).map(l => text(l, bot)).join(' / '))
-  const others = comps.map(c => c.type).filter(t => !['custom_name', 'item_name', 'lore'].includes(t)).sort()
+  const tag = item.nbt ? require(require.resolve('prismarine-nbt', { paths: [process.env.BOT_MODULES || __dirname] })).simplify(item.nbt) : {}
+  const display = tag.display || {}
+  if (display.Name) parts.push('이름=' + text(display.Name, bot))
+  if (display.Lore) parts.push('설명=' + display.Lore.map(l => text(l, bot)).join(' / '))
+  const others = [...Object.keys(tag).filter(k => k !== 'display'), ...Object.keys(display).filter(k => k !== 'Name' && k !== 'Lore').map(k => 'display.' + k)].sort()
   if (others.length) parts.push('속성=' + others.join(','))
   return parts.join(' ')
 }
@@ -158,8 +156,8 @@ function snapshot (bot) {
     const extra = []
     meta.forEach((v, i) => {
       if (i === 2 && v) extra.push('name=' + text(v, bot))
-      if (i === 23 && e.name === 'text_display' && v) extra.push('text=' + JSON.stringify(text(v, bot)))
-      if (i === 23 && e.name === 'item_display' && v && v.itemCount) extra.push('item=' + (bot.registry.items[v.itemId] || {}).name)
+      if (i === 22 && e.name === 'text_display' && v) extra.push('text=' + JSON.stringify(text(v, bot)))
+      if (i === 22 && e.name === 'item_display' && v && v.itemCount) extra.push('item=' + (bot.registry.items[v.itemId] || {}).name)
       if (i === 8 && e.name === 'item' && v && v.itemCount) extra.push('item=' + (bot.registry.items[v.itemId] || {}).name + 'x' + v.itemCount)
     })
     if (meta[0]) extra.push('flags=' + meta[0])
@@ -220,7 +218,21 @@ async function connect (server, name, record, version = MC) {
 
 async function act (step, ctx) {
   const bot = ctx.bots[step.bot || ctx.first]
-  if (step.console !== undefined) ctx.server.console(step.console)
+  if (step.restart) {
+    // 저장 뒤 다시 켠 모습을 본다: 봇이 나가고, 서버를 끄고, 다시 켜고, 같은 이름으로 들어온다
+    const names = Object.keys(ctx.bots)
+    for (const name of names) { ctx.bots[name].leaving = true; ctx.bots[name].quit(); delete ctx.bots[name] }
+    await sleep(1000)
+    await ctx.server.stop()
+    await ctx.server.start()
+    for (const name of names) ctx.bots[name] = await connect(ctx.server, name, ctx.record, ctx.version)
+    await sleep(3000)
+  } else if (step.ping) {
+    // 서버 목록에 보이는 것(MOTD·인원·판)
+    const protocol = require(require.resolve('minecraft-protocol', { paths: [process.env.BOT_MODULES || __dirname] }))
+    const r = await protocol.ping({ host: '127.0.0.1', port: ctx.server.port, version: ctx.version || MC })
+    ctx.record.push('chat', `[핑] motd=${text(r.description, bot)} players=${r.players && r.players.online}/${r.players && r.players.max} protocol=${r.version && r.version.protocol}`)
+  } else if (step.console !== undefined) ctx.server.console(step.console)
   else if (step.chat !== undefined) bot.chat(step.chat)
   else if (step.register) bot._client.write('custom_payload', { channel: 'minecraft:register', data: Buffer.from(step.register.join('\0')) })
   else if (step.payload) bot._client.write('custom_payload', { channel: step.payload.channel, data: Buffer.from(step.payload.hex || '', 'hex') })
@@ -261,7 +273,7 @@ async function runSide (side, jar, scenario, opts, port) {
   const dir = path.join(opts.out, scenario.name, side)
   const server = new Server(side, jar, dir, port, record)
   const first = 'Tester'
-  const ctx = { server, record, bots: {}, first }
+  const ctx = { server, record, bots: {}, first, version: scenario.version }
   try {
     server.prepare(scenario, opts.plugins, opts.cache)
     await server.start()
@@ -277,7 +289,8 @@ async function runSide (side, jar, scenario, opts, port) {
     for (const step of scenario.steps) {
       record.open(step.label || JSON.stringify(step))
       try {
-        await Promise.race([act(step, ctx), sleep(15000).then(() => { throw new Error('15초 안에 끝나지 않음') })])
+        const limit = step.restart ? 320000 : 15000
+        await Promise.race([act(step, ctx), sleep(limit).then(() => { throw new Error(limit / 1000 + '초 안에 끝나지 않음') })])
       } catch (error) { record.push('error', String(error.message)) }
       await sleep(step.wait || 1500)
       const bot = ctx.bots[step.bot || first]
@@ -325,6 +338,11 @@ async function main () {
     fs.mkdirSync(path.join(opts.out, scenario.name), { recursive: true })
     const port = opts.port + 2 * index++
     const run = (side, jar, p) => runSide(side, jar, scenario, opts, p)
+    if (!opts.furnace) {   // Paper 쪽만 미리 돌려 각본이 이 판에서 도는지 본다
+      const paper = await run('paper', opts.paper, port)
+      console.log(`${scenario.name}: Paper 만 돌림, 오류 ${paper.steps.flatMap(st => st.error).length}개 → ${path.join(opts.out, scenario.name, 'paper.json')}`)
+      continue
+    }
     let paper, furnace
     if (opts.parallel) [paper, furnace] = await Promise.all([run('paper', opts.paper, port), run('furnace', opts.furnace, port + 1)])
     else { paper = await run('paper', opts.paper, port); furnace = await run('furnace', opts.furnace, port + 1) }

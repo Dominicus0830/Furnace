@@ -1,0 +1,8 @@
+{"name": "freedomchat", "plugins": ["freedomchat"], "steps": [
+  {"join": "Guest", "wait": 3000},
+  {"chat": "hello <red>&aworld"},
+  {"chat": "second line", "bot": "Guest"},
+  {"chat": "/msg Guest hi"},
+  {"chat": "/me waves"},
+  {"chat": "/say done"}
+]}

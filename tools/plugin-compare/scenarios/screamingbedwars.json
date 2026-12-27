@@ -1,0 +1,12 @@
+{"name": "screamingbedwars", "plugins": ["screamingbedwars"], "steps": [
+  {"chat": "/bw", "wait": 3000},
+  {"chat": "/bw list", "wait": 3000},
+  {"close": true},
+  {"chat": "/bw join", "wait": 3000},
+  {"close": true},
+  {"chat": "/bw stats", "wait": 3000},
+  {"chat": "/bw leaderboard", "wait": 3000},
+  {"chat": "/bw admin arena1 add", "wait": 4000},
+  {"chat": "/bw admin arena1 lobby", "wait": 3000},
+  {"chat": "/bw reload", "wait": 9000}
+]}

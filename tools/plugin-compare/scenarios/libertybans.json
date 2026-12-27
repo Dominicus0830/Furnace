@@ -1,0 +1,19 @@
+{"name": "libertybans", "plugins": ["libertybans"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/mute Victim quiet", "wait": 5000},
+  {"chat": "hello?", "wait": 3000, "bot": "Victim"},
+  {"chat": "/mutelist", "wait": 3000},
+  {"chat": "/unmute Victim", "wait": 4000},
+  {"chat": "hello again", "wait": 3000, "bot": "Victim"},
+  {"chat": "/warn Victim careful", "wait": 4000},
+  {"chat": "/history Victim", "wait": 3000},
+  {"chat": "/kick Victim bye", "wait": 4000},
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/ban Victim cheating", "wait": 5000},
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/banlist", "wait": 3000},
+  {"restart": true, "wait": 2000},
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/unban Victim", "wait": 5000},
+  {"join": "Victim", "wait": 3000}
+]}

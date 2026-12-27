@@ -5,7 +5,7 @@
   "steps": [
     {"cmd": "fill 0 -60 0 4 -58 4 minecraft:stone hollow"},
     {"cmd": "fill 0 -60 6 4 -58 10 minecraft:glass outline"},
-    {"cmd": "setblock 1 -59 1 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:dirt\",count:7}]}"},
+    {"cmd": "setblock 1 -59 1 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:dirt\",Count:7b}]}"},
     {"cmd": "clone 0 -60 0 4 -58 4 8 -60 0"},
     {"cmd": "clone 8 -60 0 12 -58 4 16 -60 0 filtered minecraft:stone"},
     {"cmd": "setblock 20 -60 0 minecraft:oak_fence"},
@@ -22,7 +22,7 @@
     {"cmd": "execute store result score blocks s run fill 0 -54 0 2 -54 2 minecraft:stone"},
     {"cmd": "data modify storage t:t list set value [1,2,3]"},
     {"cmd": "data modify storage t:t list append from entity @e[tag=a,limit=1] Pos[0]"},
-    {"cmd": "item replace entity Scene hotbar.0 with minecraft:diamond_sword[damage=3,custom_name='\"Blade\"']"},
+    {"cmd": "item replace entity Scene hotbar.0 with minecraft:diamond_sword{Damage:3,display:{Name:'\"Blade\"'}}"},
     {"cmd": "give Scene minecraft:stone 70"},
     {"cmd": "effect give Scene minecraft:speed 30 1"},
     {"cmd": "title Scene title {\"text\":\"hi\",\"color\":\"red\"}"},

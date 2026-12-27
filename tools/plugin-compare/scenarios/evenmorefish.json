@@ -1,0 +1,16 @@
+{"name": "evenmorefish", "plugins": ["evenmorefish"], "steps": [
+  {"chat": "/emf help", "wait": 3000},
+  {"chat": "/emf top", "wait": 3000},
+  {"chat": "/emf shop", "wait": 3000},
+  {"close": true},
+  {"chat": "/emf toggle", "wait": 3000},
+  {"chat": "/emf admin version", "wait": 3000},
+  {"chat": "/emf applybaits", "wait": 3000},
+  {"chat": "/emf admin list fish Common", "wait": 3000},
+  {"console": "fill 2 -61 -2 6 -61 2 water", "wait": 2000},
+  {"console": "give Tester fishing_rod"},
+  {"hold": 0},
+  {"console": "tp Tester 0.5 -60 0.5 -90 30", "wait": 1500},
+  {"useItem": true, "wait": 30000},
+  {"useItem": true, "wait": 4000}
+]}
