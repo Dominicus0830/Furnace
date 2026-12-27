@@ -162,4 +162,27 @@ class FurnacePropertiesFileTest {
         }
         assertArrayEquals(bytes, Files.readAllBytes(f));
     }
+
+    /** 비밀 값이 있을 수 있는 파일이라 다시 쓸 때 권한과 바로 가기를 지키고 임시 파일을 남기지 않는다. 형식 버전 설명도 언어를 따른다. */
+    @Test
+    void rewritingKeepsPermissionsAndLinks(@TempDir Path dir) throws Exception {
+        Path real = dir.resolve("real.properties"), link = dir.resolve("furnace.properties");
+        Files.writeString(real, "language=ko\n");
+        Files.setPosixFilePermissions(real, java.nio.file.attribute.PosixFilePermissions.fromString("rw-r-----"));
+        Files.createSymbolicLink(link, real);
+        ConfigMigration.run(link, w -> {});
+        FurnacePropertiesFile.ensure(link);
+        try {
+            org.domi.furnace.server.i18n.Lang.forceForTest("ko");
+            assertEquals(FurnacePropertiesFile.Result.TRANSLATED, FurnacePropertiesFile.ensure(link));
+            assertTrue(Files.readString(link).startsWith("# " + org.domi.furnace.server.i18n.Lang.t(ConfigMigration.VERSION_COMMENT) + "\n"), Files.readString(link).substring(0, 80));
+        } finally {
+            org.domi.furnace.server.i18n.Lang.forceForTest("en");
+        }
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals("rw-r-----", java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(real)));
+        try (var l = Files.list(dir)) {
+            assertTrue(l.noneMatch(f -> f.toString().endsWith(".tmp")));
+        }
+    }
 }

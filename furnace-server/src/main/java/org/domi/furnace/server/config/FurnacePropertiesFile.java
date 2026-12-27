@@ -329,6 +329,7 @@ public final class FurnacePropertiesFile {
         List<Section> sections = sections();
         for (String other : Lang.available()) {
             if (other.equals(lang)) continue;
+            fixed.put("# " + text(ConfigMigration.VERSION_COMMENT).in(other), "# " + text(ConfigMigration.VERSION_COMMENT).in(lang));
             for (String k : HEADER) fixed.put("# " + text(k).in(other), "# " + text(k).in(lang));
             for (Section s : sections) {
                 for (Text t : List.of(s.title(), autoAdded(s.title()))) fixed.put(titleLine(t, other), titleLine(t, lang));
