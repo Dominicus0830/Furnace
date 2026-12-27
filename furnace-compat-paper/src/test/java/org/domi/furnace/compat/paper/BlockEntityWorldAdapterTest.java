@@ -224,8 +224,8 @@ class BlockEntityWorldAdapterTest {
             assertFalse(pdc.has(num));
             return null;
         });
-        // 소유 스레드가 아니면 읽기는 거절, 쓰기는 예약
-        assertThrows(ThreadOwnershipException.class, () -> pdc.get(key, org.bukkit.persistence.PersistentDataType.STRING));
+        // 플러그인 스레드(이 시험 스레드처럼 틱 스레드가 아닌 곳)의 읽기는 소유 스레드에 맡겨 읽고(OwnerReads), 쓰기는 예약
+        assertEquals("marked", pdc.get(key, org.bukkit.persistence.PersistentDataType.STRING));
         pdc.set(num, org.bukkit.persistence.PersistentDataType.INTEGER, 11);
         for (int i = 0; i < 10 && !owner(() -> pdc.has(num)); i++) server.tick(1);
         assertEquals(11, owner(() -> pdc.get(num, org.bukkit.persistence.PersistentDataType.INTEGER)));

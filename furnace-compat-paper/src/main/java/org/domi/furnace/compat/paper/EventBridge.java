@@ -334,6 +334,7 @@ public final class EventBridge {
         B b = m.bukkitFor(f);
         if (b == null) return;
         if (!b.getHandlers().isRegistered(rl)) return;   // 그 사이 해제된 처리기(HandlerList.unregister·플러그인 끄기 직전)
+        if (!rl.getPlugin().isEnabled()) return;   // Paper: 끄는 중(onDisable)인 플러그인의 처리기는 부르지 않는다
         m.pull.accept(f, b);
         org.domi.furnace.api.event.Cancellable fc = f instanceof org.domi.furnace.api.event.Cancellable c ? c : null;
         org.bukkit.event.Cancellable bc = b instanceof org.bukkit.event.Cancellable c ? c : null;

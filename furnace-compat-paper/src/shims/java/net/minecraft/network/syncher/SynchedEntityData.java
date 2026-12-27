@@ -17,6 +17,8 @@ class SynchedEntityData {
     private final net.minecraft.world.entity.Entity entity;
     private final Int2ObjectMap<DataItem<?>> itemsById = new Int2ObjectOpenHashMap<>();
     private boolean isDirty;
+    /** 호환 모듈이 서버 칸으로 채운 객체인가. 플러그인이 직접 만들어 define 한 객체(이름표 패킷용 사본 등)는 거짓 — 쓰기가 엔티티에 닿지 않는 바닐라 그대로. */
+    private boolean furnaceBacked;
     /** Paper: 번호로 바로 찾는 배열(itemsById 와 같은 객체를 가리킨다). */
     private DataItem<?>[] itemsArray = new DataItem<?>[10];
     /** CraftBukkit: 엔티티를 다 만든 뒤의 define 을 막는다. */
@@ -28,6 +30,7 @@ class SynchedEntityData {
     public final SynchedEntityData furnaceDefine(DataItem<?>[] items) {
         for (DataItem<?> item : items) if (item != null) put(item);
         registrationLocked = true;
+        furnaceBacked = true;
         return this;
     }
 
@@ -59,9 +62,10 @@ class SynchedEntityData {
         DataItem<T> item = item(accessor);
         if (force || !java.util.Objects.equals(value, item.value)) {
             // 바닐라 순서: 값 → onSyncedDataUpdated → 더러움. shim 엔티티는 쓰기를 기록하고 서버 재생으로 칸을 다시 채운다
-            if (entity != null) entity.furnaceBeforeDataSet();
+            boolean backed = entity != null && furnaceBacked;
+            if (backed) entity.furnaceBeforeDataSet();
             item.value = value;
-            if (entity != null) entity.furnaceDataWritten(accessor, value);
+            if (backed) entity.furnaceDataWritten(accessor, value);
             item.dirty = true;
             isDirty = true;
         }

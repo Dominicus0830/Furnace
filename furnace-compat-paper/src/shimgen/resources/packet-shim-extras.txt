@@ -212,6 +212,59 @@ public static final int METHOD_ADD = 0;
 public static final int METHOD_REMOVE = 1;
 public static final int METHOD_CHANGE = 2;
 
+public ClientboundSetObjectivePacket(net.minecraft.world.scores.Objective objective, int method) {
+    this(objective.getName(), objective.getDisplayName(), objective.getRenderType(), method);
+}
+
+@@ net.minecraft.network.protocol.game.ClientboundSetDisplayObjectivePacket
+public ClientboundSetDisplayObjectivePacket(int slot, net.minecraft.world.scores.Objective objective) {
+    this(slot, objective == null ? "" : objective.getName());
+}
+
+@@ net.minecraft.network.protocol.game.ClientboundSetScorePacket
+public ClientboundSetScorePacket(net.minecraft.server.ServerScoreboard.Method method, java.lang.String objectiveName, java.lang.String owner, int score) {
+    this(owner, checkedObjective(method, objectiveName), score, method);
+}
+
+private static java.lang.String checkedObjective(net.minecraft.server.ServerScoreboard.Method method, java.lang.String objectiveName) {
+    if (method != net.minecraft.server.ServerScoreboard.Method.REMOVE && objectiveName == null) throw new IllegalArgumentException("Need an objective name");
+    return objectiveName;
+}
+
+@@ net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket
+public static ClientboundSetPlayerTeamPacket createAddOrModifyPacket(net.minecraft.world.scores.PlayerTeam team, boolean updatePlayers) {
+    return new ClientboundSetPlayerTeamPacket(updatePlayers ? 0 : 2, team.getName(),
+            updatePlayers ? team.getPlayers() : java.util.List.<java.lang.String>of(), java.util.Optional.of(parameters(team)));
+}
+
+public static ClientboundSetPlayerTeamPacket createRemovePacket(net.minecraft.world.scores.PlayerTeam team) {
+    return new ClientboundSetPlayerTeamPacket(1, team.getName(), java.util.List.<java.lang.String>of(), java.util.Optional.empty());
+}
+
+public static ClientboundSetPlayerTeamPacket createPlayerPacket(net.minecraft.world.scores.PlayerTeam team, java.lang.String player, Action action) {
+    return new ClientboundSetPlayerTeamPacket(action == Action.ADD ? 3 : 4, team.getName(), java.util.List.of(player), java.util.Optional.empty());
+}
+
+private static Parameters parameters(net.minecraft.world.scores.PlayerTeam team) {
+    return new Parameters(team.getDisplayName(), team.getPlayerPrefix(), team.getPlayerSuffix(),
+            ruleName(team.getNameTagVisibility()), ruleName(team.getCollisionRule()), team.getColor(), team.packOptions());
+}
+
+/** 바닐라 Team.Visibility·CollisionRule 의 name 필드 값(상수 이름의 camelCase — HIDE_FOR_OTHER_TEAMS 는 hideForOtherTeams). */
+private static java.lang.String ruleName(java.lang.Enum<?> rule) {
+    var out = new java.lang.StringBuilder();
+    boolean upper = false;
+    for (char c : rule.name().toCharArray()) {
+        if (c == '_') {
+            upper = true;
+            continue;
+        }
+        out.append(upper ? c : java.lang.Character.toLowerCase(c));
+        upper = false;
+    }
+    return out.toString();
+}
+
 @@ net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
 public ClientboundSoundEntityPacket(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, net.minecraft.sounds.SoundSource source,
         net.minecraft.world.entity.Entity entity, float volume, float pitch, long seed) {

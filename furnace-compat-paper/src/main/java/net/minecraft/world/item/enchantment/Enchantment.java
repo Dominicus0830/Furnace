@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
  * 마법 부여 종류(Mojang 이름 shim). 1.20.1 의 마법 부여는 데이터가 아니라 코드라, 종류마다 이 클래스를 잇는 바닐라 하위 클래스가 값을 정한다. 하위
  * 클래스와 {@code Enchantments} 는 껍데기의 Paper 몸통이고, 번호와 이름은 {@link org.domi.furnace.compat.nms.NmsEnchantments} 가 서버 목록과 맞춘다.
  */
+@org.domi.furnace.compat.nms.NmsInheritable   // 플러그인이 새 마법 부여를 만든다(magnetic) — 등록하지 않으면 서버는 부르지 않는다(Paper 와 같다)
 public abstract class Enchantment {
 
     public final EquipmentSlot[] slots;

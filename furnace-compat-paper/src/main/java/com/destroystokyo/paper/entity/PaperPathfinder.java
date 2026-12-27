@@ -59,7 +59,7 @@ public class PaperPathfinder implements Pathfinder {
     public boolean moveTo(PathResult path, double speed) {
         if (path == null) throw new IllegalArgumentException("PathResult can not be null");
         MobPath p = ((PaperPathResult) path).path;
-        return read(s -> s.followPath(p, speed), false, "Pathfinder#moveTo");
+        return EntityStates.change(handle(), M, s -> s.followPath(p, speed), false, "Pathfinder#moveTo");
     }
 
     private boolean option(int o) { return read(s -> s.pathOption(o), false, "Pathfinder#option"); }
