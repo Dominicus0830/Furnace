@@ -80,10 +80,9 @@ public class Zombie extends Monster {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));
         targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers(ZombifiedPiglin.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, AbstractVillager.class, false, Villager::isAbstractVillager) {
-            @Override
-            public boolean canUse() { return level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_TARGET_VILLAGERS) && super.canUse(); }
-        });
+        if (level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_TARGET_VILLAGERS)) {   // Spigot: 끄면 목표를 달지 않는다(생길 때 한 번)
+            targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, AbstractVillager.class, false, Villager::isAbstractVillager));
+        }
         targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, IronGolem.class, true));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
     }
