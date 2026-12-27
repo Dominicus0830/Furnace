@@ -47,7 +47,7 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock {
     private void toggle(int state, BlockLevel level, Pos pos, BlockActor player) {
         int s = OPEN.cycle(state);
         level.setBlock(pos, s, 2);
-        if (WATERLOGGED.is(s)) level.scheduleFluidTick(pos, Fluids.T_WATER, 5);
+        if (WATERLOGGED.is(s)) level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(level, true));
         playSound(player, level, pos, OPEN.is(s));
     }
 
@@ -65,7 +65,7 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock {
                 playSound(null, level, pos, signal);
             }
             level.setBlock(pos, POWERED.with(state, signal), 2);
-            if (WATERLOGGED.is(state)) level.scheduleFluidTick(pos, Fluids.T_WATER, 5);
+            if (WATERLOGGED.is(state)) level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(level, true));
         }
     }
 

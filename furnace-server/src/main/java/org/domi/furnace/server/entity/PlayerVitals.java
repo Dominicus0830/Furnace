@@ -52,6 +52,9 @@ public class PlayerVitals {
         default boolean pvp(String dimension) { return pvp(); }
 
         /** 그 차원 월드의 플러그인 켬·끔 값(허공 피해). */
+        /** 천장 있는 월드에서 그 높이가 허공 피해를 받는 곳인가(furnace.yml nether-roof). */
+        default boolean inNetherRoof(String dimension, double y) { return false; }
+
         default org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return org.domi.furnace.server.world.WorldToggles.NONE; }
 
         /** 접속자 전원에게 시스템 메시지(콘솔 기록 포함) — 바닐라 PlayerList.broadcastSystemMessage. */
@@ -456,6 +459,8 @@ public class PlayerVitals {
     public synchronized boolean abilityInvulnerable() { return abilities.invulnerable; }
 
     public synchronized boolean isFlying() { return abilities.flying; }
+    /** Paper 이동 검사에 쓰는 속도: 날면 비행 속도×20, 아니면 걷기 속도×10(기본 1). */
+    public synchronized double moveCheckSpeed() { return abilities.flying ? abilities.flyingSpeed * 20.0F : abilities.walkingSpeed * 10.0F; }
 
     /** Abilities.mayfly. */
     public synchronized boolean mayfly() { return abilities.mayfly; }
@@ -1746,7 +1751,8 @@ public class PlayerVitals {
                     if (s.stuckInBlock()) zeroFallDistance();   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
                 }
                 var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
-                if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
+                if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()
+                        || !abilities.invulnerable && env.inNetherRoof(player.dimension(), player.y())) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
                 if (alive) {
                     // btn.aw: 질식 블록 속이면 in_wall 1, 아니면(플레이어만) 월드 보더 밖 피해 — 둘은 같은 틱에 겹치지 않는다
                     if (s.inWall() && gameMode != GameMode.SPECTATOR) {

@@ -615,7 +615,7 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     /**
      * Paper {@code Server.Spigot}: 설정 파일 읽기, 구성요소 방송, 재시작.
-     * Furnace 에는 bukkit.yml·spigot.yml·paper-global.yml 파일이 없다 — 여기 기본은 빈 설정이고, {@code getBukkitConfig} 만 서버 구현이 실제 값을 담아 준다.
+     * Furnace 에는 bukkit.yml·spigot.yml·paper-global.yml 파일이 없다 — 여기 기본은 빈 설정이고, 서버 구현이 실제 값을 담아 준다.
      */
     class Spigot {
         private final org.bukkit.configuration.file.YamlConfiguration empty = new org.bukkit.configuration.file.YamlConfiguration();

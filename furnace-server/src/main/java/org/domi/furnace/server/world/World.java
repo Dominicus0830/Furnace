@@ -1680,7 +1680,15 @@ public final class World {
     public org.domi.furnace.server.config.game.GameValues game() { return gameHolder.get(); }
 
     /** 월드를 붙일 때 이름에 맞는 칸을 단다. */
-    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) { gameHolder = h; }
+    public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) {
+        gameHolder = h;
+        var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
+        if (gen != null) gen.surfaceSystem().flatBedrock(() -> h.get().bool(org.domi.furnace.server.config.game.GameKeys.FLAT_BEDROCK));
+        gameChanged();
+    }
+
+    /** furnace.yml 값이 바뀌었다(다시 읽기·명령·플러그인): 풀어서 들고 있는 것을 새로 만든다. 아무 스레드. */
+    public void gameChanged() { antiXray(AntiXraySettings.of(game())); }
 
     /** 아무 스레드: volatile 칸 읽기(이식 다리 check=any 줄의 받는 쪽 찾기). */
     @org.domi.furnace.server.port.PortAnyThread
@@ -1953,6 +1961,112 @@ public final class World {
     /** 본문 직렬화용 스냅샷을 뜬 횟수(테스트가 "스냅샷이 떠졌다"를 기다리는 신호). */
     final java.util.concurrent.atomic.AtomicInteger bodySnapshots = new java.util.concurrent.atomic.AtomicInteger();
 
+    // ------------------------------------------------------------------ 엑스레이 막기
+
+    /** 켜져 있을 때만 있다(null = 꺼짐). 도는 중에 통째로 바꿔 끼운다. */
+    private volatile AntiXray antiXray;
+
+    AntiXray antiXray() { return antiXray; }
+
+    /** 지금 켜져 있는 설정, 꺼져 있으면 null. 아무 스레드. */
+    public AntiXraySettings antiXraySettings() {
+        AntiXray x = antiXray;
+        return x == null ? null : x.settings();
+    }
+
+    /**
+     * 이 월드의 엑스레이 막기 설정을 끼운다(아무 스레드). 이미 만든 본문은 설정이 달라진 것으로 보고 다시 만들고, 청크를 받은 플레이어에게는
+     * 틱마다 조금씩 다시 보낸다(끄면 가짜로 남은 블록이 진짜로 바뀐다). 돌려주는 값은 다시 보내기가 끝난 때.
+     */
+    public CompletableFuture<Void> antiXray(AntiXraySettings settings) {
+        AntiXray was = antiXray;
+        if (was == null ? !settings.enabled() : was.settings().equals(settings)) return CompletableFuture.completedFuture(null);
+        java.util.Set<String> unknown = new java.util.LinkedHashSet<>();
+        BlockRegistry blocks = blockRegistry != null ? blockRegistry
+                : BlockRegistry.load("blocks/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt");
+        antiXray = AntiXray.create(settings, blocks, dimensionType, unknown);
+        if (!unknown.isEmpty()) {
+            org.slf4j.LoggerFactory.getLogger(World.class).warn(Lang.t("world.anti-xray-unknown-blocks", dimension(), String.join(", ", unknown)));
+        }
+        java.util.Iterator<ChunkPos> it = List.copyOf(chunkSubscribers.keySet()).iterator();
+        if (!it.hasNext()) return CompletableFuture.completedFuture(null);
+        CompletableFuture<?>[] lanes = new CompletableFuture<?>[ANTI_XRAY_RESEND_LANES];
+        for (int i = 0; i < lanes.length; i++) lanes[i] = resendNext(it);
+        return CompletableFuture.allOf(lanes);
+    }
+
+    /** 설정이 바뀐 뒤 한 번에 다시 보내는 청크 수(차례마다 그 청크 region 의 작업 큐를 한 번 거친다). */
+    private static final int ANTI_XRAY_RESEND_LANES = 8;
+
+    private CompletableFuture<Void> resendNext(java.util.Iterator<ChunkPos> it) {
+        ChunkPos cp;
+        synchronized (it) {
+            if (unloaded || !it.hasNext()) return CompletableFuture.completedFuture(null);
+            cp = it.next();
+        }
+        return submitAtChunk(cp, r -> {
+            if (r.chunkLoaded(cp)) r.resendChunk(cp);
+            return null;
+        }).handle((v, ex) -> null).thenComposeAsync(v -> resendNext(it));
+    }
+
+    /** 이 플레이어에게는 가리지 않은 청크를 보내는가(use-permission 이 켜졌고 우회 권한이 있다). */
+    public boolean seesThroughAntiXray(Player p) {
+        AntiXray x = antiXray;
+        return x != null && x.settings().usePermission() && levelServices.antiXrayBypass(p);
+    }
+
+    /** 네 이웃의 맞닿은 면(주인 region 스레드). */
+    private long[][] antiXrayFaces(AntiXray x, ChunkPos cp) {
+        long[][] out = new long[4][];
+        for (int d = 0; d < 4; d++) {
+            int nx = cp.x() + AntiXray.DX[d], nz = cp.z() + AntiXray.DZ[d];
+            ChunkColumn n = loadedChunk(nx, nz);
+            out[d] = n == null ? AntiXray.FACE_SOLID
+                    : !ownsChunkOnCurrentThread(nx, nz) ? AntiXray.FACE_OPEN
+                    : n.antiXrayOrCreate().face(x, n, d ^ 1);
+        }
+        return out;
+    }
+
+    /** 그 설정·그 이웃 면으로 만든 본문을 지금 보내도 되는가. 이웃 청크의 맞닿은 칸이 바뀌었으면 아니다. */
+    private boolean antiXrayCurrent(ChunkPos cp, AntiXray madeFor, long[][] madeFaces) {
+        AntiXray x = antiXray;
+        if (madeFor != x) return false;
+        return x == null || AntiXray.sameFaces(madeFaces, antiXrayFaces(x, cp));
+    }
+
+    /** 지금 보내도 되는 본문 캐시, 없으면 null. plain = 우회 권한이 있는 플레이어 몫. */
+    private byte[] cachedBody(ChunkPos cp, ChunkColumn col, boolean plain) {
+        AntiXrayColumn a = col.antiXray();
+        if (plain) return a == null ? null : a.plainBody();
+        byte[] body = col.cachedSerializedBody();
+        if (body == null) return null;
+        return antiXrayCurrent(cp, a == null ? null : a.bodyFor, a == null ? null : a.bodyFaces) ? body : null;
+    }
+
+    /** 지금 내용으로 진행 중인 직렬화, 없으면 null. */
+    private CompletableFuture<byte[]> inflightBody(ChunkPos cp, ChunkColumn col, boolean plain) {
+        if (plain) return col.antiXray() == null ? null : col.antiXray().plainInflight;
+        CompletableFuture<byte[]> f = col.inflightSerializedBody();
+        return f instanceof BodyJob job && !antiXrayCurrent(cp, job.antiXray, job.faces) ? null : f;
+    }
+
+    private void cacheBody(ChunkColumn col, byte[] body, int looks, AntiXray x, long[][] faces) {
+        col.cachedSerializedBody(body, looks);
+        AntiXrayColumn a = x != null ? col.antiXrayOrCreate() : col.antiXray();
+        if (a == null) return;
+        a.bodyFor = x;
+        a.bodyFaces = faces;
+    }
+
+    /** 가려 보낼 본문을 만들 면. 아직 없는 이웃은 막힌 것으로 치고, 올라오면 고쳐 보내도록 적어 둔다. */
+    private long[][] antiXrayFacesForBody(AntiXray x, ChunkPos cp, ChunkColumn col) {
+        long[][] faces = antiXrayFaces(x, cp);
+        for (int d = 0; d < 4; d++) if (faces[d] == AntiXray.FACE_SOLID) col.antiXrayOrCreate().assumed |= 1 << d;
+        return faces;
+    }
+
     public CompletableFuture<byte[]> serializedChunkBody(ChunkPos cp) {
         return serializedChunkBody(cp, false);
     }
@@ -1962,36 +2076,48 @@ public final class World {
      * 이미 로드된 청크의 본문이 같은 틱에 나간다(auto 전송). 다른 스레드에서 부르면 예전처럼 주인 region 에 넣는다.
      */
     public CompletableFuture<byte[]> serializedChunkBody(ChunkPos cp, boolean inlineOnOwner) {
-        return serializedChunkBody(cp, inlineOnOwner, false);
+        return serializedChunkBody(cp, inlineOnOwner, false, false);
+    }
+
+    /** 받을 플레이어를 아는 판: plain 은 {@link #seesThroughAntiXray}. */
+    public CompletableFuture<byte[]> serializedChunkBodyFor(ChunkPos cp, boolean inlineOnOwner, boolean plain) {
+        return serializedChunkBody(cp, inlineOnOwner, false, plain);
     }
 
     /** prefetchPath: 미리 직렬화가 주인 스레드가 아닌 길로 걸린 것(speculative 가 아니지만 요청도 아니다) — chunktrace 분류 전용. */
-    private CompletableFuture<byte[]> serializedChunkBody(ChunkPos cp, boolean inlineOnOwner, boolean prefetchPath) {
+    private CompletableFuture<byte[]> serializedChunkBody(ChunkPos cp, boolean inlineOnOwner, boolean prefetchPath, boolean plain) {
         return atChunk(cp, inlineOnOwner, r -> r.loadChunk(cp))
                 .thenCompose(f -> f)
                 // 컬럼 접근(dirty/캐시/스냅샷)은 항상 주인 region 스레드서 — 로드 완료 스레드(IO 풀 등)서 돌지 않게 한다.
                 .thenCompose(col -> atChunk(cp, inlineOnOwner, r -> {
                     // 캐시는 청크가 바뀔 때마다(ChunkColumn.touch) 비워진다 — 새로 생성돼 아직 저장 전(dirty)인 청크도 캐시한다.
-                    byte[] cached = col.cachedSerializedBody();
+                    byte[] cached = cachedBody(cp, col, plain);
                     if (cached != null) return CompletableFuture.<byte[]>completedFuture(cached);
                     // 같은 버전이 이미 직렬화 중이면 그 결과를 같이 받는다. 필드 읽기·쓰기·touch 가 모두 주인 region 스레드
                     // 태스크라, 남아 있으면 지금 modCount 와 같은 버전이고 아직 끝나지 않은 것이다.
-                    CompletableFuture<byte[]> inflight = col.inflightSerializedBody();
+                    CompletableFuture<byte[]> inflight = inflightBody(cp, col, plain);
                     if (inflight != null) {
                         // 미리 직렬화로 걸린 일에 실제로 기다리는 요청이 붙었다 — 이제 낡아도 건너뛰지 않는다(예전처럼 그 결과를 받는다).
                         // 진행 표시를 내리기(touch) 전에 이 쓰기가 일어나므로 풀은 "진행 표시가 바뀜"을 본 뒤 이 값을 보면 반드시 본다.
                         if (inflight instanceof BodyJob job) job.speculative = false;
                         return inflight;
                     }
-                    return startBodySerialization(cp, col, false, prefetchPath);
+                    return startBodySerialization(cp, col, false, prefetchPath, plain);
                 }).thenCompose(f -> f));
     }
 
     /** 본문 직렬화 진행 표시. speculative = auto 전송의 미리 직렬화가 건 일이라 결과를 기다리는 요청이 아직 없다(T-011). */
     static final class BodyJob extends CompletableFuture<byte[]> {
         volatile boolean speculative;
+        /** 이 본문을 만든 엑스레이 막기 설정(null = 가리지 않음)과 이웃 면. */
+        final AntiXray antiXray;
+        final long[][] faces;
 
-        BodyJob(boolean speculative) { this.speculative = speculative; }
+        BodyJob(boolean speculative, AntiXray antiXray, long[][] faces) {
+            this.speculative = speculative;
+            this.antiXray = antiXray;
+            this.faces = faces;
+        }
     }
 
     /** 미리 직렬화 일이 풀에서 시작하기 전에 낡아(청크가 바뀌어) 건너뛴 수 — 결과를 쓸 곳이 없던 일(측정·시험 신호, T-011). */
@@ -2005,7 +2131,7 @@ public final class World {
      * speculative(미리 직렬화, 기다리는 요청 없음)인 일은 풀에서 시작할 때 이미 낡았으면 직렬화하지 않는다 — 그 결과는 어차피 캐시에 들어가지 않고
      * 받을 곳도 없다(T-011: 이웃이 올라올 때마다 비워진 본문을 풀이 계속 다시 만들던 낭비).
      */
-    private CompletableFuture<byte[]> startBodySerialization(ChunkPos cp, ChunkColumn col, boolean speculative, boolean prefetchPath) {
+    private CompletableFuture<byte[]> startBodySerialization(ChunkPos cp, ChunkColumn col, boolean speculative, boolean prefetchPath, boolean plain) {
         // 스냅샷(약 390KB)은 본문 직렬화에만 쓰므로 컬럼에 붙들어 두지 않는다 — 본문 캐시가 그 뒤를 대신한다.
         ChunkSnapshot snapshot = ChunkSnapshot.forClient(cp.x(), cp.z(), col);
         bodySnapshots.incrementAndGet();
@@ -2013,21 +2139,25 @@ public final class World {
         // 카운터가 달라져 낡은 본문을 캐시에 넣지 않는다. 사용자 블록 모양 세대도 같이(등록이 바뀌면 넣지 않는다).
         long version = col.modCount();
         int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
-        BodyJob f = new BodyJob(speculative);
-        col.inflightSerializedBody(f);
+        AntiXray x = plain ? null : antiXray;
+        long[][] faces = x == null ? null : antiXrayFacesForBody(x, cp, col);
+        BodyJob f = new BodyJob(speculative, x, faces);
+        AntiXrayColumn plainSlot = plain ? col.antiXrayOrCreate() : null;   // 우회 플레이어 몫의 진행 표시·캐시 자리
+        if (plain) plainSlot.plainInflight = f;
+        else col.inflightSerializedBody(f);
         // 결과(성공·실패)는 주인 스레드 태스크 안에서 진행 표시를 내린 뒤 완료한다 — 그 뒤 요청이 끝난(실패한)
         // future 를 물려받지 않는다. 캐시 쓰기도 같은 태스크라 내림과 캐시 사이에 틈이 없다.
         final long[] traceSer = ChunkTrace.ON ? new long[2] : null;
         if (ChunkTrace.ON) { traceSer[0] = System.nanoTime(); ChunkTrace.value("batch.serpool.depth", chunkPool.queueDepth()); }
         chunkPool.submit(() -> {
             // 읽는 순서가 중요하다: 진행 표시 먼저, speculative 나중(BodyJob 주석). 진행 표시가 그대로면 청크가 안 바뀌었다.
-            if (col.inflightSerializedBody() != f && f.speculative) {
+            if ((plain ? plainSlot.plainInflight : col.inflightSerializedBody()) != f && f.speculative) {
                 staleBodySkips.incrementAndGet();
                 if (ChunkTrace.ON) ChunkTrace.value("batch.ser.staleskip", 1);
                 return null;
             }
             long ts = ChunkTrace.ON ? System.nanoTime() : 0L;
-            byte[] out = serializeChunkBody(snapshot);
+            byte[] out = serializeChunkBody(snapshot, x, faces);
             if (ChunkTrace.ON) { traceSer[1] = System.nanoTime(); ChunkTrace.nanos("ser", traceSer[1] - ts); traceSerPoolWait(f, prefetchPath, ts - traceSer[0]); }
             return out;
         }).handle((body, ex) -> {
@@ -2037,8 +2167,15 @@ public final class World {
             }
             return submitAtChunk(cp, r2 -> {
                 if (ChunkTrace.ON && traceSer[1] != 0L) ChunkTrace.nanos("hop.ser", System.nanoTime() - traceSer[1]);
-                if (col.inflightSerializedBody() == f) col.inflightSerializedBody(null);
-                if (ex == null && col.modCount() == version && org.domi.furnace.server.block.CustomBlockHooks.epoch() == looks) col.cachedSerializedBody(body, looks);
+                if (plain) {
+                    if (plainSlot.plainInflight == f) plainSlot.plainInflight = null;
+                } else if (col.inflightSerializedBody() == f) {
+                    col.inflightSerializedBody(null);
+                }
+                if (ex == null && col.modCount() == version && org.domi.furnace.server.block.CustomBlockHooks.epoch() == looks) {
+                    if (plain) plainSlot.plainBody(body, looks);
+                    else if (antiXrayCurrent(cp, x, faces)) cacheBody(col, body, looks, x, faces);
+                }
                 return body;
             }).whenComplete((body2, ex2) -> {
                 if (ex != null) f.completeExceptionally(ex);
@@ -2082,20 +2219,24 @@ public final class World {
 
     /** upcoming: 이 플레이어가 곧 받을(아직 안 올라온 것은 곧 올릴) 청크 — 그 안의 이웃이 아직 없으면 올라오는 중과 같이 본다(T-011). */
     public int chunkBodyReadyOrPrefetch(ChunkPos cp, boolean sendingNow, boolean allowSync, java.util.Set<ChunkPos> upcoming) {
-        return chunkBodyReadyOrPrefetch(cp, sendingNow, allowSync, upcoming, NO_TICK);
+        return chunkBodyReadyOrPrefetch(cp, sendingNow, allowSync, upcoming, NO_TICK, false);
     }
 
     /** tick 을 모를 때(시험·도구): 이웃 기다림을 부를 때마다 센다. */
     static final long NO_TICK = Long.MIN_VALUE;
 
+    int chunkBodyReadyOrPrefetch(ChunkPos cp, boolean sendingNow, boolean allowSync, java.util.Set<ChunkPos> upcoming, long tick) {
+        return chunkBodyReadyOrPrefetch(cp, sendingNow, allowSync, upcoming, tick, false);
+    }
+
     /**
      * tick: 부르는 region 의 틱 번호. 이웃 기다림(lightWaits)은 틱당 한 번만 세고, 앞 틱에 세지 않았으면(대기열에서 빠졌다 돌아옴 등)
      * 1 부터 다시 센다 — 상한 MAX_LIGHT_WAITS 는 "연속으로 보내려다 미룬 틱 수"다.
      */
-    int chunkBodyReadyOrPrefetch(ChunkPos cp, boolean sendingNow, boolean allowSync, java.util.Set<ChunkPos> upcoming, long tick) {
+    int chunkBodyReadyOrPrefetch(ChunkPos cp, boolean sendingNow, boolean allowSync, java.util.Set<ChunkPos> upcoming, long tick, boolean plain) {
         ChunkColumn col = loadedChunk(cp.x(), cp.z());
         if (col == null) return BODY_READY;
-        if (col.cachedSerializedBody() != null) {
+        if (cachedBody(cp, col, plain) != null) {
             if (sendingNow) {
                 col.bodyWaits(0);
                 col.lightWaits(0);
@@ -2121,7 +2262,11 @@ public final class World {
             try {
                 bodySnapshots.incrementAndGet();
                 int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
-                col.cachedSerializedBody(serializeChunkBody(ChunkSnapshot.forClient(cp.x(), cp.z(), col)), looks);
+                AntiXray x = plain ? null : antiXray;
+                long[][] faces = x == null ? null : antiXrayFacesForBody(x, cp, col);
+                byte[] body = serializeChunkBody(ChunkSnapshot.forClient(cp.x(), cp.z(), col), x, faces);
+                if (plain) col.antiXrayOrCreate().plainBody(body, looks);
+                else cacheBody(col, body, looks, x, faces);
             } catch (RuntimeException e) {
                 // 실패하면 캐시 없이 보낸다 — 배치 안의 예전 경로(serializedChunkBody)가 다시 해 보고 실패를 기록한다
                 org.slf4j.LoggerFactory.getLogger(World.class).warn(Lang.t("world.chunk-body-serialize-failed", cp), e);
@@ -2129,11 +2274,11 @@ public final class World {
             return BODY_SYNC;
         }
         if (sendingNow && col.bodyWaits() < MAX_BODY_WAITS) col.bodyWaits(col.bodyWaits() + 1);
-        if (col.inflightSerializedBody() == null) {
+        if (inflightBody(cp, col, plain) == null) {
             Region owner = regionizer.ownerOf(cp.x(), cp.z());
             // 미리 직렬화: 결과는 캐시로만 받는다(배치는 다음 틱에 캐시를 본다). 기다리는 요청이 없으니 낡으면 풀이 건너뛴다.
-            if (owner != null && owner.isOwnerThread()) startBodySerialization(cp, col, true, false);
-            else serializedChunkBody(cp, true, true);
+            if (owner != null && owner.isOwnerThread()) startBodySerialization(cp, col, true, false, plain);
+            else serializedChunkBody(cp, true, true, plain);
         }
         return BODY_PENDING;
     }
@@ -2190,12 +2335,13 @@ public final class World {
     /** 시험 전용: 청크 본문을 플레이어에게 보내기 직전에 (좌표, 본문)으로 불린다(본문이 준비돼 있으면 주인 region 스레드에서). 운영에서는 null. */
     volatile java.util.function.BiConsumer<ChunkPos, byte[]> chunkSendTap;
 
-    private byte[] serializeChunkBody(ChunkSnapshot snap) {
+    private byte[] serializeChunkBody(ChunkSnapshot snap, AntiXray x, long[][] faces) {
         Runnable hook = serializeFaultHook;
         if (hook != null) hook.run();
+        DimensionType t = dimensionType;
+        if (x != null) snap = x.apply(snap, t.minY(), faces);
         ByteBuf body = Unpooled.buffer();
         try {
-            DimensionType t = dimensionType;
             ChunkSerializer.serialize(body, snap, blockDirectBits, biomeDirectBits(), t.minY(), t.hasSkyLight());
             byte[] out = new byte[body.readableBytes()];
             body.getBytes(0, out);

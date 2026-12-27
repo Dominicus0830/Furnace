@@ -213,9 +213,21 @@ public final class Commands {
         // Paper 와 같게 한 문구(사유 + 줄바꿈 + 문맥)로 보낸다. 이벤트는 구독자가 있을 때만 만든다
         Text message = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage());
         if (context != null) message = message.append(Text.text("\n")).append(context);
-        Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
-                ? server.gameEvents().unknownCommand(source, command, message) : message;
+        boolean subscribed = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class);
+        Text out = subscribed ? server.gameEvents().unknownCommand(source, command, message) : message;
+        // Paper messages.unknown-command: 모르는 명령은 문법 오류 대신 설정 문구. 구독자(호환 계층 포함)가 바꾸지 않았을 때만
+        if (out == message && unknownName(source, e, command)) {
+            out = org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().unknownCommandMessage(), message);
+        }
         if (out != null) source.sendFailure(out, false);
+    }
+
+    /** 없는(또는 이 발신자에게 안 보이는) 명령 이름인가. 아는 명령이 덜 끝난 것은 바닐라 문구를 둔다. */
+    private boolean unknownName(CommandSource source, CommandSyntaxException e, String command) {
+        if (!(e.getRawMessage().content() instanceof org.domi.furnace.api.text.Content.Translatable t) || !t.key().equals("command.unknown.command")) return false;
+        int space = command.indexOf(' ');
+        var node = dispatcher.getRoot().getChild(space < 0 ? command : command.substring(0, space));
+        return node == null || !node.canUse(source);
     }
 
     /**

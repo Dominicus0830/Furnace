@@ -89,6 +89,21 @@ class VillagerGossipTest {
     }
 
     @Test
+    void curingAgainDoesNotStackByDefault() {
+        var v = new Villager(new BlockPlacementTest.TestLevel(), 1);
+        Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
+        for (int i = 0; i < 3; i++) v.onReputationEvent(Villager.ReputationEvent.ZOMBIE_VILLAGER_CURED, p);
+        assertEquals(20 * 5 + 25, v.getPlayerReputation(p));
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("fixes.fix-curing-zombie-villager-discount-exploit", "false");
+        try {
+            v.onReputationEvent(Villager.ReputationEvent.ZOMBIE_VILLAGER_CURED, p);
+            assertEquals(2 * (20 * 5 + 25), v.getPlayerReputation(p), "바닐라: 치료 평판이 쌓인다");
+        } finally {
+            org.domi.furnace.server.config.PaperSettings.install(null);
+        }
+    }
+
+    @Test
     void reputationEventsAndSpecialPrice() {
         var level = new BlockPlacementTest.TestLevel();
         var v = new Villager(level, level.nextEntityId());

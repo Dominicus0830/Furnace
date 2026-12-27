@@ -31,7 +31,7 @@ public class SeagrassBlock extends BushBlock implements BonemealableBlock {
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         int s = super.updateShape(state, dir, neighborState, level, pos, neighborPos);
-        if (!B.isAir(s)) level.scheduleFluidTick(pos, Fluids.T_WATER, 5);
+        if (!B.isAir(s)) level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(level, true));
         return s;
     }
 

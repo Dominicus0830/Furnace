@@ -216,7 +216,7 @@ public class BlockBehavior {
     public boolean placeLiquid(BlockLevel level, Pos pos, int state, int fluidState) {
         if (WATERLOGGED.has(state) && !WATERLOGGED.is(state) && Fluids.type(fluidState) == Fluids.T_WATER) {
             level.setBlock(pos, WATERLOGGED.with(state, true), 3);
-            level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(fluidState, level.ultraWarm()));
+            level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(fluidState, level));
             return true;
         }
         return false;

@@ -401,9 +401,14 @@ public final class ServerCore {
          */
         public int[] findNearestMapStructure(String structureTag, double[] origin, int radius, boolean skipExisting) {
             var b = explorerMapBackend(world);
-            if (b == null) return null;
-            return b.findNearestMapStructure(structureTag, (int) Math.floor(origin[0]), (int) Math.floor(origin[1]), (int) Math.floor(origin[2]), radius,
-                    skipExisting);
+            var game = world.game();
+            if (b == null || !game.bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_MAPS)) return null;
+            boolean skip = switch (game.text(org.domi.furnace.server.config.game.GameKeys.TREASURE_LOOT_FOUND)) {
+                case "allow" -> false;
+                case "skip" -> true;
+                default -> skipExisting;
+            };
+            return b.findNearestMapStructure(structureTag, (int) Math.floor(origin[0]), (int) Math.floor(origin[1]), (int) Math.floor(origin[2]), radius, skip);
         }
 
         /**
@@ -620,6 +625,10 @@ public final class ServerCore {
             }
 
             public String dimension() { return dim; }
+
+            public boolean tradesMaps() { return w.game().bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_MAPS); }
+
+            public boolean tradeSkipsFound() { return !w.game().bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_TRADE_FOUND); }
         };
         var prev = explorerBackends.putIfAbsent(w, b);
         return prev != null ? prev : b;
@@ -1352,6 +1361,11 @@ public final class ServerCore {
         return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.thread() : null;
     }
 
+    private final java.util.List<Runnable> globalTickTasks = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** 전역 틱마다 부를 일(호환 계층의 설정 값 맞추기). */
+    public void onGlobalTick(Runnable task) { globalTickTasks.add(task); }
+
     public void scheduledTick() {
         long t0 = System.nanoTime();
         globalBeat = t0;   // 워치독이 보는 전역 틱 박동
@@ -1361,6 +1375,9 @@ public final class ServerCore {
         try {
             sampleActiveTps(t0);
             if (events().hasSubscribers(org.domi.furnace.api.event.server.ServerTickStartEvent.class)) events().call(new org.domi.furnace.api.event.server.ServerTickStartEvent(tickNo));
+            for (Runnable task : globalTickTasks) {
+                try { task.run(); } catch (RuntimeException e) { log.debug("전역 틱 작업 오류", e); }
+            }
             scheduledTick0();
         } finally {
             long took = System.nanoTime() - t0;
@@ -1935,6 +1952,10 @@ public final class ServerCore {
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public boolean gameRule(String dimension, String name) { return rulesOf(dimension).getBoolean(name); }
         public boolean pvp() { return settings.get().pvp; }
+        public boolean inNetherRoof(String dimension, double y) {
+            World w = dimension == null ? world : world(dimension);
+            return w.dimensionType().hasCeiling() && org.domi.furnace.server.entity.Entity.aboveRoof(w.game(), y);
+        }
         public org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return (dimension == null ? world : world(dimension)).toggles(); }
         public boolean pvp(String dimension) { return (dimension == null ? world : world(dimension)).toggles().pvp(settings.get().pvp); }
         public void broadcastSystemMessage(Text message) { ServerCore.this.broadcastSystemMessage(message, false); }
@@ -2041,6 +2062,10 @@ public final class ServerCore {
         public boolean withinBorder(int x, int z) { return border.isWithinBounds(x, z); }
         public double[] borderBounds() { return bounds(border); }
         public double[] borderBoundsOf(String dimension) { return bounds(borderOf(dimension)); }
+        public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) {
+            var w = world.otherWorld(dimension);
+            return w != null ? w.game() : game();
+        }
         public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
             var w = world.otherWorld(dimension);
             return w != null ? w.dimensionType() : org.domi.furnace.server.world.DimensionType.byLevelKey(dimension);
@@ -2062,6 +2087,9 @@ public final class ServerCore {
         @Override
         public Player globalPlayer(UUID id) { return playerByUuid(id); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
+
+        @Override
+        public boolean antiXrayBypass(Player p) { return pluginHost != null && pluginHost.player(p).hasPermission("paper.antixray.bypass"); }
         public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return world.playerIndex(); }
         public boolean biomeIs(int x, int y, int z, String tag) {
             String b = lootWorld.biomeAt(x, y, z);
@@ -2317,6 +2345,7 @@ public final class ServerCore {
                 if (!worldName(w).equals(c.world())) continue;
                 configuredDistances(w, c.keys());
                 applyWorldDistances(w);
+                w.gameChanged();
             }
         });
     }

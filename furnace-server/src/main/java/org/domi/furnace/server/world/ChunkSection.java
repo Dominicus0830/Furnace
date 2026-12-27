@@ -369,6 +369,13 @@ public final class ChunkSection {
         return scratch != null ? scratch[idx] : blocks.get(idx);
     }
 
+    /** 엑스레이 막기의 한 면 비트(PaletteStorage.face). scratch 가 열려 있으면 거짓(부른 쪽이 칸마다 읽는다). */
+    boolean face(boolean[] solid, int side, long[] out, int at) {
+        if (scratch != null) return false;
+        blocks.face(solid, side, out, at);
+        return true;
+    }
+
     /** 모든 칸이 한 값이면 그 값, 아니면(또는 scratch 가 열려 있으면) -1. */
     int uniformBlock() {
         return scratch != null ? -1 : blocks.singleValueOr(-1);

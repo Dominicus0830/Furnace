@@ -14,10 +14,19 @@ import org.domi.furnace.server.block.entity.LecternBlockEntity;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.config.PaperSettingsFixtures;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LecternBookResolveTest {
+    @BeforeEach
+    void resolveSelectors() { PaperSettingsFixtures.install("item-validation.resolve-selectors-in-books", "true"); }
+
+    @AfterEach
+    void restoreSettings() { org.domi.furnace.server.config.PaperSettings.install(null); }
+
     static final class Lvl extends BlockPlacementTest.TestLevel {
         CompletableFuture<Text> pending;   // 설정하면 풀기가 끝나지 않는다(다른 region 의 엔티티를 찾는 선택자)
         Pos lastPos;

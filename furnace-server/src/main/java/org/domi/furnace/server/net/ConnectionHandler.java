@@ -734,8 +734,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         int protocolVersion = hs.protocolVersion();
         if (protocolVersion != PROTOCOL_VERSION) {
-            String key = protocolVersion < 754 ? "multiplayer.disconnect.outdated_client" : "multiplayer.disconnect.incompatible";
-            disconnect(ctx, Text.translatable(key, VERSION_NAME));
+            disconnect(ctx, org.domi.furnace.server.config.PaperSettings.current().outdatedText(protocolVersion, PROTOCOL_VERSION, VERSION_NAME));
             return;
         }
         // Spigot ServerHandshakePacketListenerImpl.beginLogin: 버전 검사 뒤 주소 칸의 레거시 포워딩을 읽는다.
@@ -1326,7 +1325,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     });
                 });
             } catch (java.util.concurrent.RejectedExecutionException closed) {
-                disconnect(ctx, Text.translatable("multiplayer.disconnect.server_shutdown"));   // 서버 종료 중(실행기가 닫혔다)
+                disconnect(ctx, org.domi.furnace.server.config.PaperSettings.current().shutdownText());   // 서버 종료 중(실행기가 닫혔다)
             }
             return;
         }
@@ -2593,8 +2592,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // (예전엔 청크를 보낸 뒤 구독해, 스냅샷과 구독 사이의 편집이 아예 전달되지 않았다.)
         java.util.Map<ChunkPos, World.Subscription> subs = new java.util.HashMap<>();
         for (ChunkPos cp : spawnChunks) subs.put(cp, world.subscribeChunk(cp, p));
+        boolean plain = world.seesThroughAntiXray(p);
         java.util.List<java.util.concurrent.CompletableFuture<byte[]>> futs =
-                spawnChunks.stream().map(world::serializedChunkBody).toList();
+                spawnChunks.stream().map(cp -> world.serializedChunkBodyFor(cp, false, plain)).toList();
         sendSpawnChunkBatchAsync(ctx, p, spawnChunks, subs, futs, cx, cz);
         if (!driven) scheduleKeepAlive();
         scheduleAutosave(ctx);
@@ -7101,7 +7101,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     void kickForShutdown() {
         ChannelHandlerContext c = this.ctx;
         if (c == null) return;
-        onLoop(c, () -> kick(c, Text.translatable("multiplayer.disconnect.server_shutdown"),
+        onLoop(c, () -> kick(c, org.domi.furnace.server.config.PaperSettings.current().shutdownText(),
                 org.domi.furnace.api.net.QuitReason.SERVER_SHUTDOWN));
     }
 
@@ -7383,7 +7383,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         try {
             global.execute(kickAll);
         } catch (java.util.concurrent.RejectedExecutionException closing) {
-            disconnect(ctx, Text.translatable("multiplayer.disconnect.server_shutdown"));
+            disconnect(ctx, org.domi.furnace.server.config.PaperSettings.current().shutdownText());
         }
     }
 

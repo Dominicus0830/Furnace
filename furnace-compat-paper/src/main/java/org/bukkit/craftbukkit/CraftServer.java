@@ -1028,7 +1028,7 @@ public final class CraftServer implements Server {
     public int getMaxWorldSize() { return settings().maxWorldSize(); }
 
     @Override
-    public boolean getAllowEnd() { return true; }
+    public boolean getAllowEnd() { return f().allowEnd(); }
 
     @Override
     public boolean getAllowNether() { return settings().allowNether(); }
@@ -1402,7 +1402,7 @@ public final class CraftServer implements Server {
     public com.destroystokyo.paper.entity.ai.MobGoals getMobGoals() { return mobGoals; }
 
     @Override
-    public String getShutdownMessage() { return "Server closed"; }
+    public String getShutdownMessage() { return org.bukkit.ChatColor.translateAlternateColorCodes('&', f().serverMessages().shutdown()); }
 
     @Override
     public net.kyori.adventure.text.Component shutdownMessage() {

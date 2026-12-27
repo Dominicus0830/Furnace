@@ -8,6 +8,7 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.config.game.GameKeys;
 
 @VanillaPort("net.minecraft.world.level.block.FrostedIceBlock")
 public class FrostedIceBlock extends IceBlock {
@@ -25,6 +26,9 @@ public class FrostedIceBlock extends IceBlock {
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
+        var game = level.game();
+        if (!game.bool(GameKeys.FROSTED_ICE_MELTS)) return;
+        int min = game.i(GameKeys.FROSTED_ICE_MIN), max = game.i(GameKeys.FROSTED_ICE_MAX);
         // (random.nextInt(3) == 0 || 이웃 4 미만) && getMaxLocalRawBrightness(pos) > 11 - age - lightBlock && slightlyMelt
         //   → 녹았으면 이웃 얼음도 녹여 보고(안 녹으면 다시 예약). 아니면 20~40틱 뒤 다시.
         if ((random.nextInt(3) == 0 || fewerNeighboursThan(level, pos, 4))
@@ -33,10 +37,10 @@ public class FrostedIceBlock extends IceBlock {
             for (int d : Dir.ALL) {
                 Pos n = pos.relative(d);
                 int ns = level.getBlockState(n);
-                if (B.is(ns, block) && !slightlyMelt(ns, level, n)) level.scheduleTick(n, block, nextInt(random, 20, 40));
+                if (B.is(ns, block) && !slightlyMelt(ns, level, n)) level.scheduleTick(n, block, nextInt(random, min, max));
             }
         } else {
-            level.scheduleTick(pos, block, nextInt(random, 20, 40));
+            level.scheduleTick(pos, block, nextInt(random, min, max));
         }
     }
 
