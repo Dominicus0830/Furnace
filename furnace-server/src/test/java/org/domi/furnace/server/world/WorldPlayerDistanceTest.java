@@ -13,6 +13,9 @@ import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameSettings;
+import org.domi.furnace.server.config.game.GameTest;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerInventory;
@@ -49,6 +52,7 @@ class WorldPlayerDistanceTest {
 
     @AfterEach
     void tearDown() throws Exception {
+        GameSettings.install(null);
         core.plugins().close();
         sched.close();
         TestServers.drainIoPools();
@@ -210,18 +214,56 @@ class WorldPlayerDistanceTest {
         f.setProperty("simulation-distance.my world", "99");
         f.setProperty("simulation-distance.world_nether", "abc");
         f.setProperty("simulation-distance.world_the_end", " ");
-        WorldSettings s = WorldSettings.from(f);
-        assertEquals(12, s.viewDistance("world").getAsInt());
-        assertEquals(7, s.viewDistance("world_nether").getAsInt());
-        assertEquals(32, s.simulationDistance("my world").getAsInt());
-        assertTrue(s.simulationDistance("world_nether").isEmpty());
-        assertTrue(s.simulationDistance("world_the_end").isEmpty());
+        var warnings = new java.util.ArrayList<String>();
+        GameSettings g = GameTest.settings(tmp.resolve("furnace.yml"), f, warnings::add);
+        assertEquals(2, warnings.size(), warnings::toString);   // 32 로 자른 것, 숫자가 아닌 것
+        assertEquals(12, g.holder("world").get().i(GameKeys.VIEW_DISTANCE));
+        assertEquals(7, g.holder("world_nether").get().i(GameKeys.VIEW_DISTANCE));
+        assertEquals(32, g.holder("my world").get().i(GameKeys.SIMULATION_DISTANCE));
+        assertEquals(-1, g.holder("world_nether").get().i(GameKeys.SIMULATION_DISTANCE));
+        assertEquals(-1, g.holder("world_the_end").get().i(GameKeys.SIMULATION_DISTANCE));
 
-        core.worldSettings(s);
+        install(g);
         assertEquals(12, world.viewDistance());
         assertEquals(8, core.viewDistance(), "서버 기본값은 server.properties 그대로");
         assertEquals(6, world.simulationDistance());
         core.setViewDistance(9);
         assertEquals(9, world.viewDistance(), "서버 전체 설정은 월드별 값을 덮는다(Paper PlayerList.setViewDistance)");
+    }
+
+    private void install(GameSettings g) {
+        GameSettings.install(g);
+        world.gameHolder(g.holder(core.worldName(world)));
+        core.worldSettings(WorldSettings.DEFAULT);
+        core.followGameSettings();
+    }
+
+    /** furnace.yml 의 view 를 도는 중에 바꾸면 그 월드와 그 안의 플레이어에게 바로 듣고, 바꾸지 않은 거리는 플러그인이 정한 대로 남는다. */
+    @Test
+    void changedWhileRunning() throws Exception {
+        GameSettings g = GameTest.settings(tmp.resolve("furnace.yml"), new Properties(), w -> {});
+        install(g);
+        String name = core.worldName(world);
+        assertEquals(8, world.viewDistance());
+        core.setSimulationDistance(world, 3);   // 플러그인
+
+        g.set("view.view-distance", name, null, "12");
+        assertEquals(12, world.viewDistance());
+        assertEquals(3, world.simulationDistance(), "안 바꾼 거리는 그대로");
+        g.set("view.send-view-distance", null, null, "5");
+        assertEquals(5, world.sendViewDistance());
+        g.set("view.view-distance", null, null, "4");
+        assertEquals(12, world.viewDistance(), "월드별이 전체를 이긴다");
+        g.set("view.simulation-distance", name, null, "5");
+        assertEquals(5, world.simulationDistance());
+
+        g.set("view.enabled", null, null, "false");
+        assertEquals(8, world.viewDistance(), "묶음을 끄면 서버 값");
+        assertEquals(6, world.simulationDistance());
+        assertEquals(8, world.sendViewDistance());
+        g.set("view.enabled", null, null, "true");
+        assertEquals(12, world.viewDistance());
+        assertThrows(IllegalArgumentException.class, () -> g.set("view.view-distance", name, null, "33"));
+        assertEquals(12, world.viewDistance());
     }
 }

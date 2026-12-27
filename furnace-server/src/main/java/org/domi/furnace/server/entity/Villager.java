@@ -942,7 +942,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override
     public void inactiveTick() {
         if (getUnhappyCounter() > 0) setUnhappyCounter(getUnhappyCounter() - 1);
-        if (isEffectiveAi()) customServerAiStep(!org.domi.furnace.server.config.EntityActivationSettings.current().tickInactiveVillagers());
+        if (isEffectiveAi()) customServerAiStep(!level.game().activation().tickInactiveVillagers());
         maybeDecayGossip();
         super.inactiveTick();
     }

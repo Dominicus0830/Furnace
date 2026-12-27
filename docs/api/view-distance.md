@@ -12,7 +12,19 @@ view-distance=8
 simulation-distance=5
 ```
 
-`furnace.properties` — 월드별(다시 켜면 적용). 뒤에 월드 이름을 붙인다:
+`furnace.yml` — 월드별. `/furnace settings` 로 바꾸거나 파일을 고치고 다시 읽으면 서버를 끄지 않아도 바로 듣는다:
+
+```yaml
+view:
+  view-distance: 8        # 따로 정하지 않은 모든 월드. -1 이면 server.properties 값
+worlds:
+  world_nether:
+    view:
+      view-distance: 6
+      simulation-distance: 4
+```
+
+`furnace.properties` 에 적어 둔 월드별 키도 계속 읽는다(다시 켜면 적용, 같은 월드가 양쪽에 있으면 `furnace.yml` 이 이긴다). 뒤에 월드 이름을 붙인다:
 
 ```properties
 view-distance.world=10

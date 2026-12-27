@@ -20,6 +20,8 @@ import java.util.function.Consumer;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.block.LevelServices;
+import org.domi.furnace.server.config.game.GameTest;
+import org.domi.furnace.server.config.game.GameValues;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
 import org.domi.furnace.server.identity.Differential;
@@ -211,7 +213,9 @@ class PlayerRosterIdentityTest {
             };
 
             @Override protected LevelServices services() { return services; }
+            @Override public GameValues game() { return game; }
         };
+        GameValues game = GameValues.DEFAULT;
         final Map<Integer, Player> online = new HashMap<>();
 
         public void join(Player p) {

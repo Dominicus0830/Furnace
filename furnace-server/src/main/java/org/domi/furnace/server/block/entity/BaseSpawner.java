@@ -151,6 +151,10 @@ public abstract class BaseSpawner {
                     org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER, at, level.random())) {
                 continue;
             }
+            if (!org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoom(level, id, x, z)) {   // 찬 청크: 스폰한 것처럼 다음 주기를 기다린다
+                spawned = true;
+                continue;
+            }
             var pre = level.gameEvents().preSpawnerSpawn(level.dimension(), x, y, z, id, pos);
             if (pre != org.domi.furnace.server.plugin.GameEvents.PreSpawn.GO) {   // Paper: 스폰한 것처럼 다음 주기를 기다린다
                 spawned = true;

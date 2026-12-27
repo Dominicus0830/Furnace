@@ -15,6 +15,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.ContainerEntity;
 import org.domi.furnace.server.entity.Entity;
@@ -27,6 +28,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @VanillaPort("net.minecraft.world.level.block.entity.HopperBlockEntity")
 public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
+    /** 바닐라 쉬는 틱(furnace.yml hoppers.transfer-ticks 의 기본값). */
     public static final int MOVE_ITEM_SPEED = 8;
     public static final int HOPPER_CONTAINER_SIZE = 5;
     /** Hopper.SUCK_AABB = Block.box(0, 11, 0, 16, 32, 16). */
@@ -84,7 +86,11 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
     private boolean isOnCooldown() { return cooldownTime > 0; }
 
-    private boolean isOnCustomCooldown() { return cooldownTime > 8; }
+    private boolean isOnCustomCooldown(int transfer) { return cooldownTime > transfer; }
+
+    private static int transferTicks(BlockLevel level) { return level.game().i(GameKeys.HOPPER_TRANSFER); }
+
+    private static int amount(BlockLevel level) { return level.game().i(GameKeys.HOPPER_AMOUNT); }
 
     // ------------------------------------------------------------------ 틱
 
@@ -111,7 +117,10 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         if (!isOnCooldown()) {
             setCooldown(0);
             Inv self = hopperInv(level);
-            tryMoveItems(level, self, null);
+            if (!tryMoveItems(level, self, null) && !isOnCooldown()) {
+                int check = level.game().i(GameKeys.HOPPER_CHECK);   // Spigot hopper-check: 옮길 것이 없었으면 이만큼 쉰다(1 이면 매 틱)
+                if (check > 1) setCooldown(check);
+            }
         }
     }
 
@@ -123,7 +132,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             if (!self.isEmpty()) moved = ejectItems(level, state, self);
             if (!inventoryFull()) moved |= suckThis != null ? addItem(self, suckThis, levelX(), levelY(), levelZ()) : suckInItems(level, this);
             if (moved) {
-                setCooldown(MOVE_ITEM_SPEED);
+                setCooldown(transferTicks(level));
                 setChanged(level);
                 return true;
             }
@@ -144,16 +153,17 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         if (target == null) return false;
         int dir = Dir.opposite(facing);
         if (isFullContainer(target, dir)) return false;
+        int amount = amount(level);
         for (int i = 0; i < self.size(); i++) {
             ItemStack s = self.get(i);
             if (s.isEmpty()) continue;
             int count = s.count();
-            ItemStack moving = level.gameEvents().inventoryMove(level.dimension(), self, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5,
-                    target, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, self.removeItem(i, 1), true);   // 플러그인 InventoryMoveItemEvent
+            ItemStack moving = moveEvent(level, self, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5,
+                    target, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, self.removeItem(i, amount), true);
             if (moving == null) {   // 취소: 되돌리고 쉰다(CraftBukkit 처럼 다른 칸은 보지 않는다)
                 self.put(i, s.withCount(count));
                 if (count == 1) self.setItem(i, s);
-                setCooldown(MOVE_ITEM_SPEED);
+                setCooldown(transferTicks(level));
                 return false;
             }
             ItemStack rest = addItem(self, target, moving, dir);
@@ -162,10 +172,21 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving);
                 return true;
             }
+            int put = moving.count() - rest.count();
+            if (put > 0) {   // hoppers.transfer-amount 로 여러 개를 옮기다 일부만 들어갔다(Paper): 들어간 만큼만 뺀다
+                self.setItem(i, s.withCount(Math.max(count - put, 0)));
+                level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving.withCount(put));
+                return true;
+            }
             self.put(i, s.withCount(count));   // 바닐라: 같은 스택의 수를 되돌린다
             if (count == 1) self.setItem(i, s);
         }
         return false;
+    }
+
+    /** 플러그인 InventoryMoveItemEvent. hoppers.move-event 를 끄면(Paper hopper.disable-move-event) 부르지 않는다. */
+    private static ItemStack moveEvent(BlockLevel level, Inv from, double fx, double fy, double fz, Inv to, double tx, double ty, double tz, ItemStack moving, boolean push) {
+        return level.game().bool(GameKeys.HOPPER_MOVE_EVENT) ? level.gameEvents().inventoryMove(level.dimension(), from, fx, fy, fz, to, tx, ty, tz, moving, push) : moving;
     }
 
     private static int[] getSlots(Inv c, int dir) {
@@ -224,12 +245,12 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         ItemStack s = source.get(slot);
         if (!s.isEmpty() && canTakeItemFromContainer(hopper, source, s, slot, dir)) {
             int count = s.count();
-            ItemStack moving = level.gameEvents().inventoryMove(level.dimension(), source, sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
-                    hopper, h.levelX(), h.levelY(), h.levelZ(), source.removeItem(slot, 1), false);
+            ItemStack moving = moveEvent(level, source, sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
+                    hopper, h.levelX(), h.levelY(), h.levelZ(), source.removeItem(slot, amount(level)), false);
             if (moving == null) {
                 source.put(slot, s.withCount(count));
                 if (count == 1) source.setItem(slot, s);
-                if (h instanceof HopperBlockEntity hb) hb.setCooldown(MOVE_ITEM_SPEED);
+                if (h instanceof HopperBlockEntity hb) hb.setCooldown(transferTicks(level));
                 return false;
             }
             ItemStack rest = addItem(source, hopper, moving, -1);
@@ -237,6 +258,13 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 source.setChanged();
                 level.gameEvents().inventoryMoved(level.dimension(), sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
                         h.levelX(), h.levelY(), h.levelZ(), moving);
+                return true;
+            }
+            int put = moving.count() - rest.count();
+            if (put > 0) {   // hoppers.transfer-amount 로 여러 개를 옮기다 일부만 들어갔다(Paper): 들어간 만큼만 뺀다
+                source.setItem(slot, s.withCount(Math.max(count - put, 0)));
+                level.gameEvents().inventoryMoved(level.dimension(), sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
+                        h.levelX(), h.levelY(), h.levelZ(), moving.withCount(put));
                 return true;
             }
             source.put(slot, s.withCount(count));
@@ -292,8 +320,14 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             boolean moved = false;
             boolean wasEmpty = dest.isEmpty();
             if (cur.isEmpty()) {
-                dest.setItem(slot, stack);
-                stack = ItemStack.EMPTY;
+                int limit = dest.placeLimit(slot, stack);
+                if (limit < 64 && stack.count() > limit) {   // 조각된 책장·양조기 병·화로 연료 양동이: hoppers.transfer-amount 가 커도 바닐라처럼 한도만큼만
+                    dest.setItem(slot, stack.withCount(limit));
+                    stack = stack.withCount(stack.count() - limit);
+                } else {
+                    dest.setItem(slot, stack);
+                    stack = ItemStack.EMPTY;
+                }
                 moved = true;
             } else if (canMergeItems(cur, stack)) {
                 int room = ItemStackCodecs.maxStackSize(stack) - cur.count();
@@ -305,10 +339,11 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 moved = j > 0;
             }
             if (moved) {
-                if (wasEmpty && dest.hopper() instanceof HopperBlockEntity h && !h.isOnCustomCooldown()) {
+                int transfer;
+                if (wasEmpty && dest.hopper() instanceof HopperBlockEntity h && !h.isOnCustomCooldown(transfer = transferTicks(dest.level()))) {
                     int k = 0;
                     if (source != null && source.hopper() instanceof HopperBlockEntity s && h.tickedGameTime >= s.tickedGameTime) k = 1;
-                    h.setCooldown(MOVE_ITEM_SPEED - k);
+                    h.setCooldown(transfer - k);
                 }
                 dest.setChanged();
             }
@@ -345,8 +380,10 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
     private static Inv getContainerAt(BlockLevel level, Pos p, int state, double x, double y, double z) {
         Inv c = getBlockContainer(level, p, state);
-        if (c == null) c = getEntityContainer(level, x, y, z);
-        return c;
+        if (c != null) return c;
+        // Paper hopper.ignore-occluding-blocks: 꽉 찬 블록 속의 수레는 찾지 않는다
+        if (level.game().bool(GameKeys.HOPPER_IGNORE_OCCLUDED) && B.behavior(state).isRedstoneConductor(state, level, p)) return null;
+        return getEntityContainer(level, x, y, z);
     }
 
     private static Inv getBlockContainer(BlockLevel level, Pos p, int state) {
@@ -413,6 +450,12 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         /** Container.getMaxStackSize(stack) = min(용기 한도, 아이템 최대 수량). */
         default int maxStackSize(ItemStack s) { return Math.min(maxStackSize(), ItemStackCodecs.maxStackSize(s)); }
+
+        /** 빈 칸에 한 번에 넣을 수 있는 수. 바닐라 깔때기는 하나씩만 넣어 저절로 1 개가 되는 칸(양조기 병, 화로 연료 칸의 양동이)은 1 이다. */
+        default int placeLimit(int slot, ItemStack s) { return maxStackSize(); }
+
+        /** 깔때기 블록 엔티티 용기의 레벨({@link #hopper()} 가 null 이 아닐 때만 묻는다). */
+        default BlockLevel level() { return null; }
 
         /** 블록 엔티티 용기면 그 블록 엔티티(없으면 null). */
         default Object blockEntity() { return null; }
@@ -501,6 +544,14 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         @Override public Object hopper() { return be instanceof HopperBlockEntity ? be : null; }
 
         @Override public int maxStackSize() { return be instanceof ChiseledBookShelfBlockEntity ? 1 : 99; }
+
+        @Override
+        public int placeLimit(int slot, ItemStack s) {
+            if (be instanceof BrewingStandBlockEntity && slot < 3 || be instanceof FurnaceBlockEntity && slot == 1 && isItem(s, "minecraft:bucket")) return 1;
+            return maxStackSize();
+        }
+
+        @Override public BlockLevel level() { return level; }
 
         @Override public Object blockEntity() { return be; }
 

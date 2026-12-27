@@ -207,7 +207,7 @@ public final class ItemEntity extends Entity {
      */
     void mergeWithNeighbours() {
         if (!isMergable()) return;
-        double r = org.domi.furnace.server.config.EntityHandleSettings.current().itemMerge();
+        double r = level.game().handles().itemMerge();
         for (ItemEntity other : level.getEntitiesOfClass(ItemEntity.class, sortedInflate(boundingBox(), r, r - 0.5, r), e -> e != this && e.isMergable())) {
             if (other.isMergable()) {
                 tryToMerge(other);
@@ -233,7 +233,7 @@ public final class ItemEntity extends Entity {
         ItemStack mine = getItem(), theirs = other.getItem();
         if (java.util.Objects.equals(target, other.target) && areMergable(mine, theirs)) {
             // Spigot·Paper 는 늘 이쪽으로 모은다(item-merge.always-into-ticking, 기본 켬 — T122-1). 끄면 바닐라
-            if (org.domi.furnace.server.config.EntityHandleSettings.current().itemMergeIntoTicking() || theirs.count() < mine.count()) merge(this, mine, other, theirs);
+            if (level.game().handles().itemMergeIntoTicking() || theirs.count() < mine.count()) merge(this, mine, other, theirs);
             else merge(other, theirs, this, mine);
         }
     }

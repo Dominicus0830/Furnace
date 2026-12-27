@@ -5,6 +5,10 @@ package org.domi.furnace.server.config.game;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Properties;
+import java.util.Set;
+import org.domi.furnace.server.config.EntityActivationSettings;
+import org.domi.furnace.server.config.EntityHandleSettings;
 
 public final class GameValues {
 
@@ -17,6 +21,10 @@ public final class GameValues {
 
     /** 아무것도 정하지 않은 값(월드가 없는 레벨·시험). */
     public static final GameValues DEFAULT = defaults();
+
+    /** furnace.yml·플러그인이 정한 것이 있을 때만. 없으면 null 이고 furnace.properties 로 켠 서버 값을 그대로 쓴다. */
+    private EntityActivationSettings activation;
+    private EntityHandleSettings handles;
 
     private GameValues(int n) {
         ints = new int[n];
@@ -51,6 +59,34 @@ public final class GameValues {
         }
         return v;
     }
+
+    /** 정한 묶음의 값을 옛 설정 모양으로 풀어 둔다. 아직 내보내지 않은 새 한 벌에만 부른다. */
+    GameValues withEntitySettings(boolean activationSet, boolean handlesSet) {
+        activation = activationSet ? EntityActivationSettings.fromProperties(asProperties(GameKeys.ACTIVATION_GROUPS), null) : null;
+        handles = handlesSet ? EntityHandleSettings.fromProperties(asProperties(GameKeys.HANDLE_GROUPS), null) : null;
+        return this;
+    }
+
+    private Properties asProperties(Set<GameGroup> groups) {
+        Properties p = new Properties();
+        for (GameGroup g : groups) for (GameKey k : g.keys) if (k.legacy != null) p.setProperty(k.legacy, GameKey.show(value(k, -1)));
+        return p;
+    }
+
+    /** 이 월드의 엔티티 활성 범위. */
+    public EntityActivationSettings activation() {
+        EntityActivationSettings s = activation;
+        return s != null ? s : EntityActivationSettings.current();
+    }
+
+    /** 이 월드의 추적 거리·합치기·밀기. */
+    public EntityHandleSettings handles() {
+        EntityHandleSettings s = handles;
+        return s != null ? s : EntityHandleSettings.current();
+    }
+
+    /** 종류 번호별 값 배열, 종류별로 정한 것이 없으면 null. 고치지 말 것. */
+    public int[] byType(GameKey k) { return typedInts[k.index]; }
 
     private static GameValues defaults() {
         Object[] base = new Object[GameKeys.count()];

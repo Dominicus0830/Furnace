@@ -39,7 +39,8 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
             Pos p = pos;
             while (B.is(level.getBlockState(p), block)) p = p.below();
             if (level instanceof ChunkLevel cl
-                    && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")) {
+                    && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")
+                    && org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoom(cl, "minecraft:zombified_piglin", p.x(), p.z())) {
                 // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹에만(1.21.1 바이트코드)
                 Mob mob = cl.spawnMob("minecraft:zombified_piglin", p.above(), false, false, SpawnReason.STRUCTURE, "NETHER_PORTAL");
                 if (mob != null) {

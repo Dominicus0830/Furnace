@@ -79,6 +79,14 @@ final class GameResolver {
         return null;
     }
 
+    /** 이 월드에 닿는 줄이 furnace.properties 말고도 있는가. */
+    private boolean set(java.util.Set<GameGroup> groups, String world) {
+        for (GameLayer l : new GameLayer[] {file, plugin}) {
+            for (GameLayer.Entry e : l.entries.values()) if (groups.contains(e.slot().group()) && inWorld(e, world)) return true;
+        }
+        return false;
+    }
+
     GameValues resolve(String world) {
         Object[] base = new Object[GameKeys.count()];
         Object[][] typed = new Object[base.length][];
@@ -107,6 +115,6 @@ final class GameResolver {
             }
             typed[k.index] = t;
         }
-        return GameValues.of(base, typed);
+        return GameValues.of(base, typed).withEntitySettings(set(GameKeys.ACTIVATION_GROUPS, world), set(GameKeys.HANDLE_GROUPS, world));
     }
 }
