@@ -10,7 +10,7 @@ org/bukkit/craftbukkit/CraftOfflinePlayer 45 968e54d1de732ed2
 org/bukkit/craftbukkit/CraftRaid 12 62329f067ecd5383
 org/bukkit/craftbukkit/CraftRegionAccessor 34 36304eb50ba60a5a
 org/bukkit/craftbukkit/CraftRegistry 3 3b09b5766c0c0b68
-org/bukkit/craftbukkit/CraftServer 203 66bd3ffbbed298a2
+org/bukkit/craftbukkit/CraftServer 204 3b5c37d21d6bcd28
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftSoundGroup 7 7c4c6bfa0a421b8c
 org/bukkit/craftbukkit/CraftWorld 332 3b912272208101cc
