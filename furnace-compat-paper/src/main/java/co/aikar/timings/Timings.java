@@ -8,6 +8,9 @@ import org.bukkit.plugin.Plugin;
 public final class Timings {
 
     public static final Timing NULL_HANDLER = NullTimingHandler.NULL;
+    /** 늘 꺼져 있다(Paper 의 {@code timings.enabled=false}). */
+    static boolean timingsEnabled = false;
+    static boolean verboseEnabled = false;
 
     private Timings() {}
 
@@ -19,11 +22,11 @@ public final class Timings {
 
     public static Timing ofStart(Plugin plugin, String name, Timing groupHandler) { return NULL_HANDLER; }
 
-    public static boolean isTimingsEnabled() { return false; }
+    public static boolean isTimingsEnabled() { return timingsEnabled; }
 
     public static void setTimingsEnabled(boolean enabled) {}
 
-    public static boolean isVerboseTimingsEnabled() { return false; }
+    public static boolean isVerboseTimingsEnabled() { return verboseEnabled; }
 
     public static void setVerboseTimingsEnabled(boolean enabled) {}
 
@@ -68,5 +71,21 @@ public final class Timings {
 
     public static void generateReport(TimingsReportListener sender) {
         com.google.common.base.Preconditions.checkNotNull(sender);
+    }
+
+    static TimingHandler ofSafe(String name) { return ofSafe(null, name, null); }
+
+    static Timing ofSafe(Plugin plugin, String name) {
+        Timing pluginHandler = null;
+        if (plugin != null) {
+            pluginHandler = ofSafe(plugin.getName(), "Combined Total", TimingsManager.PLUGIN_GROUP_HANDLER);
+        }
+        return ofSafe(plugin != null ? plugin.getName() : "Minecraft - Invalid Plugin", name, pluginHandler);
+    }
+
+    static TimingHandler ofSafe(String name, Timing groupHandler) { return ofSafe(null, name, groupHandler); }
+
+    static TimingHandler ofSafe(String groupName, String name, Timing groupHandler) {
+        return TimingsManager.getHandler(groupName, name, groupHandler);
     }
 }

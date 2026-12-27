@@ -25,6 +25,15 @@ public class RegionFileStorage implements AutoCloseable {
     @SuppressWarnings("unused")
     private transient Object furnace$bound;
 
+    /** Paper: 청크 하나가 이보다 크면 큰 엔티티를 따로 떼어 저장하던 옛 문턱. 1.20.1 Paper 에도 읽는 곳이 {@link #isOverzealous} 뿐이다. */
+    private static int SIZE_THRESHOLD;
+
+    static { resetFilterThresholds(); }
+
+    private static void resetFilterThresholds() { SIZE_THRESHOLD = Math.max(1024 * 4, Integer.getInteger("Paper.FilterThreshhold", 1024 * 8)); }
+
+    static boolean isOverzealous() { return SIZE_THRESHOLD == 1024; }
+
     protected RegionFileStorage(Path folder, boolean sync) { this(folder, sync, false); }
 
     RegionFileStorage(Path folder, boolean sync, boolean isChunkData) {

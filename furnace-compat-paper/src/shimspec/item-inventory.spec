@@ -15,7 +15,6 @@ class net.minecraft.world.food.FoodData
   entityhuman => org.domi.furnace.compat.nms.NmsFoodFields.entityhuman port
 class net.minecraft.world.inventory.Slot
 class net.minecraft.world.inventory.MenuType
-  requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsItemFields.requiredFeatures pure
 
 # 패킷 생성기의 빈 채움 shim 은 Object 를 상속해 Paper 와 상속 사슬이 달랐다(몸통 복사가 그 형식을 쓰는 몸통 전부를 버림, 12-05).
 # 명세 줄로 옮겨 Paper 머리(상위 클래스·제네릭)를 받는다.

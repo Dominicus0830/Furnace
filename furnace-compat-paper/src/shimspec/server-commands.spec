@@ -85,7 +85,15 @@ class net.minecraft.server.level.FullChunkStatus
   BLOCK_TICKING
   ENTITY_TICKING
 class net.minecraft.server.level.ServerChunkCache
+# 틱을 나눈 조각(2026-12-27): 이 레벨에서 틱을 받는 엔티티 목록(NmsEntityTickList)과 엔티티 저장소
+ref net.minecraft.world.level.entity.EntityTickList
+  <init>
+  add
+  remove
+  contains
+  forEach
 class net.minecraft.server.level.ServerLevel
+  getViewDistances -> @hand read=any
   wireHandler:Lalternate/current/wire/WireHandler; => org.domi.furnace.compat.nms.NmsLevelFields.wireHandler pure
   structureCheck:Lnet/minecraft/world/level/levelgen/structure/StructureCheck; => org.domi.furnace.compat.nms.NmsLevelFields.structureCheck pure
   chunkTickMutablePosition:Lnet/minecraft/core/BlockPos$MutableBlockPos; => org.domi.furnace.compat.nms.NmsLevelFields.chunkTickPosition port   # tickChunk 가 쓰는 임시 자리
@@ -124,6 +132,12 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   isChangingDimension => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerIsChangingDimension read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
   # Paper 는 순찰대를 플레이어마다 세는 설정(기본 꺼짐)일 때만 쓴다. 그 설정이 없어 늘 처음 값이다(12-23)
   patrolSpawnDelay:I => client
+  lastEntitySpawnRadiusSquared:D => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.spawnRadiusSquared read=any
+  # 플레이어별 거리(2026-12-27): 서버 플레이어의 불러오기·틱·보내기 거리
+  getViewDistances -> @hand read=any
+  setTickViewDistance -> @hand read=any
+  setLoadViewDistance -> @hand read=any
+  setSendViewDistance -> @hand read=any
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
   locale:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
   latency:I => org.domi.furnace.compat.nms.NmsServerFields.playerLatency read=any write
@@ -153,6 +167,7 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   respawnAngle:F => org.domi.furnace.compat.nms.NmsPlayerState.respawnAngle read=any
   respawnForced:Z => org.domi.furnace.compat.nms.NmsPlayerState.respawnForced read=any
 class net.minecraft.server.level.ServerPlayerGameMode
+  setLevel -> @hand read=any
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
   # 게임 모드·블록 캐기 상태(2026-12-22): 서버 BlockBreaking·PlayerVitals 의 값
   gameModeForPlayer:Lnet/minecraft/world/level/GameType; => org.domi.furnace.compat.nms.NmsGameModes.gameModeForPlayer port write
@@ -218,9 +233,11 @@ class net.minecraft.server.level.ChunkMap$ChunkDistanceManager
 ref net.minecraft.server.level.Ticket
   <init>
   compareTo(Lnet/minecraft/server/level/Ticket;)I
+  getTicketLevel()I
 ref net.minecraft.server.level.ChunkLevel
   byStatus(Lnet/minecraft/server/level/FullChunkStatus;)I
   byStatus(Lnet/minecraft/world/level/chunk/ChunkStatus;)I
+  generationStatus(I)Lnet/minecraft/world/level/chunk/ChunkStatus;
 # 관심 지점 묶음(2026-12-22): 올라온 청크·저장된 청크의 관심 지점을 Paper PoiChunk 로(NmsPoiChunks)
 ref net.minecraft.util.SortedArraySet
   create(I)Lnet/minecraft/util/SortedArraySet;
@@ -230,7 +247,15 @@ ref net.minecraft.util.SortedArraySet
 class net.minecraft.server.level.ChunkMap
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
   playerMobDistanceMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobDistance read=any
+  # 거리마다의 플레이어 표(2026-12-27): 서버가 유지하므로 읽을 때 지금 자리로 만든다
+  playerChunkTickRangeMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.chunkTick read=any
+  playerGeneralAreaMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.general read=any
+  playerMobSpawnMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobSpawn read=any
+  playerEntityTrackerTrackMaps:[Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.trackers read=any
+  entityTrackerTrackRanges:[I => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.trackerRanges read=any
 class net.minecraft.server.level.ChunkHolder
+  playersInMobSpawnRange:Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.inMobSpawnRange read=any
+  playersInChunkTickRange:Lcom/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.inChunkTickRange read=any
   playerProvider = @hand
 class net.minecraft.server.level.ChunkHolder$PlayerProvider
   getPlayers

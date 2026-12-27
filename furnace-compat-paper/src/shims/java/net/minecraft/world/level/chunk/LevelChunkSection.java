@@ -412,4 +412,31 @@ class LevelChunkSection {
         ChunkAccess c = furnaceChunk;
         return c != null ? "LevelChunkSection[" + c.getPos() + ", " + furnaceIndex + "]" : super.toString();
     }
+
+    // ---- Paper 충돌 표(칸마다 2비트: 충돌이 비었나·꽉 찼나·그 밖). 서버는 이 표를 두지 않으므로 물을 때 그 칸의 블록에서 바로 만든다 —
+    // 그래서 표를 고치는 메서드는 할 일이 없다(블록이 바뀌면 답도 바뀐다).
+
+    /** Paper: 그 칸(y&lt;&lt;8|z&lt;&lt;4|x) 블록의 충돌 종류. 빈 섹션은 0. */
+    public final long getKnownBlockInfo(int blockIndex) { return hasOnlyAir() ? 0L : org.domi.furnace.compat.nms.NmsBlockStateFields.blockCollisionBehavior(states.get(blockIndex)); }
+
+    /** Paper: 그 줄이 든 32칸(두 줄)의 충돌 종류를 한 값으로. */
+    public final long getKnownBlockInfoHorizontalRaw(int y, int z) { return hasOnlyAir() ? 0L : furnaceKnownBlocks((z << 4 | y << 8) >>> 5); }
+
+    private long furnaceKnownBlocks(int word) {
+        long bits = 0L;
+        for (int i = 0; i < 32; i++) bits |= org.domi.furnace.compat.nms.NmsBlockStateFields.blockCollisionBehavior(states.get(word << 5 | i)) << (i << 1);
+        return bits;
+    }
+
+    private long[] initKnownDataField() {
+        long[] data = new long[4096 / 32];
+        for (int i = 0; i < data.length; i++) data[i] = furnaceKnownBlocks(i);
+        return data;
+    }
+
+    private void initBlockCollisionData() {}
+
+    private void setKnownBlockInfo(int blockIndex, BlockState blockState) {}
+
+    public void updateKnownBlockInfo(int blockIndex, BlockState prevState, BlockState newState) {}
 }

@@ -1558,14 +1558,8 @@ public final class ServerCore {
         long gameTimeNow = clock.advanceGameTime();
         scheduledEvents.tick(gameTimeNow, () -> !commands.queue().isClosed(), functions::runScheduled);
         for (World w : clocks) {
-            var c = w.clock();
-            if (w != world) c.advanceGameTime();
-            var rules = rulesOf(w);
-            // Paper MinecraftServer.tickChildren: 플레이어 시간(setPlayerTime)이 월드 시간과 다르면 그 플레이어에게는 자기 시간을 보낸다
-            c.advanceDayTime(rules, packet -> forPlayers(o -> o.clock() == c, p -> {
-                long mine = p.playerTime(c.dayTime());
-                p.send(mine == c.dayTime() ? packet : org.domi.furnace.server.net.protocol.play.SetTime.of(c.gameTime(), mine, rules.getBoolean("doDaylightCycle")));
-            }));
+            if (w != world) w.clock().advanceGameTime();
+            advanceDayTime(w);
         }
         // 바닐라 ServerLevel.tick: 시간 진행 뒤 청크 틱의 특수 스포너 — 차원에 하나뿐인 포위·상인은 여기서 게임 틱마다 한 번
         var spawners = world.dimensionSpawners();
@@ -1577,6 +1571,30 @@ public final class ServerCore {
             }
         }
         tickEmptyTimes();
+    }
+
+    /** 바닐라 advanceWeatherCycle 을 따로 한 번(플러그인): 하늘빛 있는 차원의 자기 시계만. */
+    public void advanceWeather(World w) {
+        if ((w == world || w.hasOwnClock()) && w.dimensionType().hasSkyLight()) tickWeather(w);
+    }
+
+    /** 바닐라 tickTime 을 따로 한 번(플러그인): gameTime+1 → 예약된 함수(주 월드) → dayTime+1. */
+    public void advanceTime(World w) {
+        if (w != world && !w.hasOwnClock()) return;
+        long now = w.clock().advanceGameTime();
+        if (w == world) scheduledEvents.tick(now, () -> !commands.queue().isClosed(), functions::runScheduled);
+        advanceDayTime(w);
+    }
+
+    /** 그 월드 시계의 dayTime 한 틱과 20틱마다의 알림. */
+    private void advanceDayTime(World w) {
+        var c = w.clock();
+        var rules = rulesOf(w);
+        // Paper MinecraftServer.tickChildren: 플레이어 시간(setPlayerTime)이 월드 시간과 다르면 그 플레이어에게는 자기 시간을 보낸다
+        c.advanceDayTime(rules, packet -> forPlayers(o -> o.clock() == c, p -> {
+            long mine = p.playerTime(c.dayTime());
+            p.send(mine == c.dayTime() ? packet : org.domi.furnace.server.net.protocol.play.SetTime.of(c.gameTime(), mine, rules.getBoolean("doDaylightCycle")));
+        }));
     }
 
     /** 그 월드 시계의 날씨 한 틱과 알림. 세기 변화는 그 월드 접속자에게만, 비 시작·끝은 그 시계를 쓰는 월드의 접속자 모두에게. */

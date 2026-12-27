@@ -18,6 +18,7 @@ public final class NmsLooseGoals {
     private final EnumMap<Goal.Flag, WrappedGoal> locked = new EnumMap<>(Goal.Flag.class);
     private final EnumSet<Goal.Flag> disabled = EnumSet.noneOf(Goal.Flag.class);
     private int rate;
+    private int newGoalRate = 3;
 
     public Set<WrappedGoal> goals() { return goals; }
 
@@ -68,7 +69,9 @@ public final class NmsLooseGoals {
         else disabled.add(flag);
     }
 
-    public boolean inactiveTick() { return ++rate % 3 == 0; }
+    public boolean inactiveTick() { return ++rate % newGoalRate == 0; }
+
+    public void newGoalRate(int value) { newGoalRate = value; }
 
     public boolean hasTasks() {
         for (WrappedGoal w : goals) if (w.isRunning()) return true;

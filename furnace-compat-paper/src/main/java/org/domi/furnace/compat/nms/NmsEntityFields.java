@@ -1358,4 +1358,17 @@ public final class NmsEntityFields {
     public static void refreshVillagerBrain(Object self, net.minecraft.server.level.ServerLevel level) {
         ((net.minecraft.world.entity.Entity) self).furnaceMobCall("Villager#refreshBrain", "refreshBrain", 0, false, false);
     }
+
+    /** Paper {@code Entity.moveVector}: 지금 도는 move 의 이동 값(도는 중이 아니면 null). */
+    public static net.minecraft.world.phys.Vec3 moveVector(net.minecraft.world.entity.Entity self) { return namedVec3(self, "Entity#moveVector"); }
+
+    /** Paper {@code Entity.collidingWithWorldBorder}: 몸통이 월드 경계선에 걸쳐 있는가(Paper 는 움직일 때마다 같은 식으로 다시 센다). */
+    public static boolean collidingWithWorldBorder(net.minecraft.world.entity.Entity self) {
+        var b = self.level().getWorldBorder();
+        var bb = self.getBoundingBox();
+        return bb.minX < b.getMinX() + 1.0E-7 || bb.maxX > b.getMaxX() - 1.0E-7 || bb.minZ < b.getMinZ() + 1.0E-7 || bb.maxZ > b.getMaxZ() - 1.0E-7;
+    }
+
+    /** 다음에 읽을 때 다시 세므로 적어 둘 것이 없다(Paper 도 다음 이동에서 덮는다). */
+    public static void collidingWithWorldBorder(net.minecraft.world.entity.Entity self, boolean value) {}
 }

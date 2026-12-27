@@ -4,7 +4,7 @@ package ca.spottedleaf.concurrentutil.executor.standard;
  * Paper(concurrentutil) PrioritisedExecutor 의 모양(NMS shim 5e — voxy 가 디스크 읽기에 우선순위를 준다). Furnace 는 우선순위 실행기를 내주지 않아
  * 우선순위 열거만 있다(Paper jar 를 javap 로 대조한 값·판정).
  */
-public interface PrioritisedExecutor {
+public interface PrioritisedExecutor extends ca.spottedleaf.concurrentutil.executor.BaseExecutor {
 
     /** 우선순위: 숫자가 작을수록 높다. COMPLETING(-1)은 끝나 가는 일에만 쓰는 값이라 고를 수 없다. */
     enum Priority {
@@ -55,5 +55,21 @@ public interface PrioritisedExecutor {
         public static boolean isLowerPriority(int priority, int than) { return priority > than; }
 
         public static Priority getPriority(int priority) { return PRIORITIES[priority + 1]; }
+    }
+
+    PrioritisedTask queueRunnable(Runnable task, Priority priority);
+
+    PrioritisedTask createTask(Runnable task, Priority priority);
+
+    /** 우선순위가 있는 일 하나. 끝났거나 취소됐으면 우선순위가 COMPLETING 이고 바꿀 수 없다. */
+    interface PrioritisedTask extends ca.spottedleaf.concurrentutil.executor.BaseExecutor.BaseTask {
+
+        Priority getPriority();
+
+        boolean setPriority(Priority priority);
+
+        boolean raisePriority(Priority priority);
+
+        boolean lowerPriority(Priority priority);
     }
 }

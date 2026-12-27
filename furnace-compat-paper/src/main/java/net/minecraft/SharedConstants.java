@@ -11,10 +11,10 @@ public class SharedConstants {
     public static final String SERIES = "main";
     public static final String VERSION_STRING = org.domi.furnace.api.GameVersion.MINECRAFT;
     public static final int RELEASE_NETWORK_PROTOCOL_VERSION = org.domi.furnace.api.GameVersion.PROTOCOL;
-    public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 204;
-    public static final int SNBT_NAG_VERSION = 3937;
-    public static final int RESOURCE_PACK_FORMAT = 34;
-    public static final int DATA_PACK_FORMAT = 48;
+    public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 142;
+    public static final int SNBT_NAG_VERSION = 3437;
+    public static final int RESOURCE_PACK_FORMAT = 15;
+    public static final int DATA_PACK_FORMAT = 15;
     public static final int LANGUAGE_FORMAT = 1;
     public static final int REPORT_FORMAT_VERSION = 1;
     public static final String DATA_VERSION_TAG = "DataVersion";
@@ -30,9 +30,12 @@ public class SharedConstants {
 
     private static volatile WorldVersion CURRENT_VERSION = DetectedVersion.BUILT_IN;
 
+    /** 바닐라: 미리 최적화할 저장 형식들(처음엔 없음 — {@link #enableDataFixerOptimizations} 가 채운다). */
+    public static java.util.Set<com.mojang.datafixers.DSL.TypeReference> DATA_FIX_TYPES_TO_OPTIMIZE = java.util.Set.of();
+
     public SharedConstants() {}
 
-    /** 바닐라는 서버 시작 때 정한다 — 여기서는 처음부터 1.21.1 이고, 플러그인이 바꾸면 그 값을 돌려준다(바닐라 그대로). */
+    /** 바닐라는 서버 시작 때 정한다 — 여기서는 처음부터 이 서버의 판이고, 플러그인이 바꾸면 그 값을 돌려준다(바닐라 그대로). */
     public static void setVersion(WorldVersion version) { CURRENT_VERSION = version; }
 
     public static void tryDetectVersion() {}

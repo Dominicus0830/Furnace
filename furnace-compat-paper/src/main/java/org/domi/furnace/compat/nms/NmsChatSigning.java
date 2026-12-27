@@ -122,6 +122,19 @@ public final class NmsChatSigning {
     /** {@code resetPlayerChatState}. */
     public static void reset(ServerGamePacketListenerImpl self, RemoteChatSession session) { self.furnaceChat().server.resetSession(session(session)); }
 
+    /** {@code updateChatOrder}: 순서의 기준 시각은 서버가 가진다. seen 에는 비교에 쓴 시각을 남긴다(Paper 몸통이 경고에 적는다). */
+    public static boolean updateChatOrder(ServerGamePacketListenerImpl self, java.time.Instant time, java.util.concurrent.atomic.AtomicReference<java.time.Instant> seen) {
+        if (self.compatOwn()) return !time.isBefore(seen.get()) && set(seen, time);   // 떨어진 처리기: 서버에 물을 접속이 없다
+        boolean ok = self.furnaceChat().server.updateChatOrder(time);
+        seen.set(self.furnaceChat().server.lastChatTime());
+        return ok;
+    }
+
+    private static boolean set(java.util.concurrent.atomic.AtomicReference<java.time.Instant> ref, java.time.Instant value) {
+        ref.set(value);
+        return true;
+    }
+
     /** {@code detectRateSpam}. */
     public static void detectSpam(ServerGamePacketListenerImpl self, String message) { self.furnaceChat().server.detectSpam(message); }
 

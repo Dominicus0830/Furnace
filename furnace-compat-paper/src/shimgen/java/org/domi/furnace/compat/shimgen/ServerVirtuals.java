@@ -20,16 +20,7 @@ final class ServerVirtuals {
             "addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", "furnaceAddAdditional",
             "readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", "furnaceReadAdditional");
 
-    /**
-     * 손 맨 위 몸통({@code LivingEntity#aiStep} …)이 접속한 플레이어에게는 던지는 메서드의 플레이어 재선언. 서버 플레이어의 틱은 이 단위로 나뉘지 않는다. 재선언을 빼거나
-     * Paper 몸통을 복사하면 "있음"으로 세지므로 던지는 껍데기로 남긴다.
-     */
-    private static final Map<String, Set<String>> PLAYER_SHELLS = Map.of("net/minecraft/world/entity/player/Player", Set.of("aiStep()V", "jumpFromGround()V"));
-
     private ServerVirtuals() {}
-
-    /** 늘 던지는 껍데기로 남기는 재선언인가. */
-    static boolean staysShell(String owner, String key) { return PLAYER_SHELLS.getOrDefault(owner, Set.of()).contains(key); }
 
     /** owner 가 엔티티이고 key 가 서버로 보내는 메서드인가. superOf: 내부 이름 → 상위 내부 이름(없으면 null). */
     static boolean is(String owner, String key, UnaryOperator<String> superOf) {

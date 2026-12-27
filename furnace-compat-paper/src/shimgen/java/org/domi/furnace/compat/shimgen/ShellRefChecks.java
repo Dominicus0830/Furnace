@@ -210,7 +210,7 @@ final class ShellRefChecks {
             Shape tpl = read(g.existing.refBytes(r));
             // InternalInterfaces 가 되돌린 Paper 내부 인터페이스는 틀에 없다(ShimLock 이 뺀다) — 컴파일에 쓰이지 않으므로 뺀 뒤 견준다
             Set<String> shellItfs = new TreeSet<>(shell.interfaces());
-            shellItfs.removeAll(g.internalInterfaces.getOrDefault(r, List.of()));
+            for (String i : g.internalInterfaces.getOrDefault(r, List.of())) if (!tpl.interfaces().contains(i)) shellItfs.remove(i);   // 손으로 쓴 인터페이스면 틀에도 있다
             if (!java.util.Objects.equals(tpl.superName(), shell.superName()) || !new TreeSet<>(tpl.interfaces()).equals(shellItfs)) {
                 problems.add("ref " + r + ": template supertypes " + tpl.superName() + " " + tpl.interfaces() + " differ from the full shell " + shell.superName() + " "
                         + shell.interfaces() + " - stale shim lock, rerun :furnace-compat-paper:shimLock");

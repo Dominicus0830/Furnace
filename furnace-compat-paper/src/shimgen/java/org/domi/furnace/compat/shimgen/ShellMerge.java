@@ -302,7 +302,7 @@ final class ShellMerge {
                 continue;
             }
             if (!isCtor && (methodInherited(own, key, (m.access() & Opcodes.ACC_ABSTRACT) == 0) || methodInherited(own, key) && handSubtypesImplement(n, key) && !(n.startsWith("net/minecraft/") && copiedSubtypeNeeds(n, key)))
-                    && !ServerVirtuals.staysShell(n, key) && !packetBody(n, key, m.access())) {
+                    && !packetBody(n, key, m.access())) {
                 skip("method already resolves through a supertype", what);
                 continue;
             }

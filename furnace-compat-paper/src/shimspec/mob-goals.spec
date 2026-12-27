@@ -55,6 +55,7 @@ class net.minecraft.world.entity.ai.goal.GoalSelector
   enableControlFlag -> @hand read=any
   setControlFlag -> @hand read=any
   inactiveTick -> @hand read=any
+  setNewGoalRate -> @hand read=any
   hasTasks -> @hand read=any
   <init> -> @hand
 class net.minecraft.world.entity.ai.goal.AvoidEntityGoal

@@ -36,6 +36,14 @@ class ChunkStatus {
     public static final ChunkStatus SPAWN = register("spawn", LIGHT, 0, false, POST_FEATURES, ChunkType.PROTOCHUNK);
     public static final ChunkStatus FULL = register("full", SPAWN, 0, false, POST_FEATURES, ChunkType.LEVELCHUNK);
 
+    static {
+        // Paper 는 청크 작업 스케줄러가 처음 쓰일 때 적는다(켜진 서버에서는 늘 적혀 있다)
+        for (ChunkStatus s : statuses) s.writeRadius = 0;
+        FEATURES.writeRadius = 1;
+        LIGHT.writeRadius = 2;
+        for (ChunkStatus s : statuses) s.isParallelCapable = s != FEATURES && s != LIGHT && s != SPAWN && s != FULL;
+    }
+
     private final int index;
     private final ChunkStatus parent;
     private final ChunkType chunkType;

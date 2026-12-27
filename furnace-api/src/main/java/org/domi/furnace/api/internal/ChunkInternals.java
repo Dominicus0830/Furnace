@@ -2539,6 +2539,9 @@ public interface ChunkInternals {
         /** 바닐라 {@code setControlFlag}(깃발 하나 — {@code GoalControl} 순서 번호). */
         void setControlFlag(boolean targets, int control, boolean enabled);
 
+        /** Paper {@code setNewGoalRate}: 활성 범위 밖에서 몇 번에 한 번 돌지. */
+        void setNewGoalRate(boolean targets, int rate);
+
         /** Paper {@code inactiveTick}. */
         boolean inactiveTick(boolean targets);
 
@@ -3449,4 +3452,7 @@ public interface ChunkInternals {
     default org.domi.furnace.api.item.ItemStack dispenseNow(World world, org.domi.furnace.api.world.BlockPos pos, int slot, org.domi.furnace.api.item.ItemStack stack) {
         throw new UnsupportedOperationException("dispenseNow");
     }
+
+    /** 그 칸이 받는 가장 센 레드스톤 신호에서 레드스톤 가루가 내는 것만 뺀 값(0..15). 그 칸의 소유 스레드에서만. */
+    default int signalWithoutWiresNow(World world, int x, int y, int z) { throw new UnsupportedOperationException("signalWithoutWiresNow"); }
 }

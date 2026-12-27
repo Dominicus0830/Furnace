@@ -978,6 +978,23 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     // ------------------------------------------------------------------ 플러그인(EntityScheduler·영속 데이터)
 
+    /** 바닐라 망토 자리(x·y·z)와 앞 틱의 값 — 몸을 늦게 따라온다. 클라이언트에는 보내지 않고 플러그인만 읽는다. */
+    public double xCloak, yCloak, zCloak, xCloakO, yCloakO, zCloakO;
+
+    /** 바닐라 Player.moveCloak: 틱마다 거리의 1/4 만큼 따라가고, 한 축이 10칸 넘게 벌어지면 그 축은 몸 자리로 옮긴다. */
+    public void moveCloak() {
+        xCloakO = xCloak;
+        yCloakO = yCloak;
+        zCloakO = zCloak;
+        double dx = x() - xCloak, dy = y() - yCloak, dz = z() - zCloak;
+        if (Math.abs(dx) > 10.0) xCloakO = xCloak = x();
+        if (Math.abs(dy) > 10.0) yCloakO = yCloak = y();
+        if (Math.abs(dz) > 10.0) zCloakO = zCloak = z();
+        xCloak += dx * 0.25;
+        yCloak += dy * 0.25;
+        zCloak += dz * 0.25;
+    }
+
     private final EntityTasks apiTasks = new EntityTasks(this);
     /** 플러그인 영속 데이터(BukkitValues). 저장 스냅샷은 연결 스레드가 뜨므로 이 객체의 모니터로 보호한다. */
     private final org.domi.furnace.server.net.io.nbt.NbtCompound persistentData = new org.domi.furnace.server.net.io.nbt.NbtCompound();

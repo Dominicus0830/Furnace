@@ -11,14 +11,124 @@ import org.domi.furnace.compat.nms.NmsStorage;
  * Paper(moonrise) 지역 파일 IO 스레드의 정적 읽기 길(NMS shim 5e — voxy 가 먼 거리 지형을 디스크에서 읽는다). Furnace 는 서버의 IO 차례(그 파일의 앞선 저장 뒤)에서
  * 읽는다 — 저장 대기분을 돌려주는 Paper 와 끝 상태가 같다. 우선순위는 받기만 한다(Furnace IO 차례는 들어온 순서). 저장도 그 차례에 넣는다.
  */
-public final class RegionFileIOThread {
+public final class RegionFileIOThread extends ca.spottedleaf.concurrentutil.executor.standard.PrioritisedQueueExecutorThread {
 
-    private RegionFileIOThread() {}
+    /** 서버의 IO 차례를 대신 나타내는 자리 하나. 켜지 않는다 — 일은 서버 IO 차례가 한다. */
+    private static final RegionFileIOThread[] threads = {new RegionFileIOThread(0)};
+
+    /** 여기로 넣은 읽기·쓰기 수와 끝난 수. */
+    private static final java.util.concurrent.atomic.AtomicLong SCHEDULED = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong EXECUTED = new java.util.concurrent.atomic.AtomicLong();
+
+    /** 아직 끝나지 않은 일(월드·청크·종류마다 마지막 것). */
+    private static final java.util.concurrent.ConcurrentHashMap<Place, Pending> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record Place(ServerLevel world, int chunkX, int chunkZ, RegionFileType type) {}
+
+    private static final class Pending {
+        final boolean write;
+        final CompoundTag data;
+        volatile PrioritisedExecutor.Priority priority;
+
+        Pending(boolean write, CompoundTag data, PrioritisedExecutor.Priority priority) {
+            this.write = write;
+            this.data = data;
+            this.priority = priority;
+        }
+    }
+
+    private RegionFileIOThread(int threadNumber) {
+        super((PrioritisedExecutor) new ca.spottedleaf.concurrentutil.executor.standard.PrioritisedThreadedTaskQueue());
+        setName("RegionFile I/O Thread #" + threadNumber);
+    }
+
+    /** 일을 시작했다고 적고, 끝나면 지운다. 기다리는 쓰기 위에 겹친 읽기는 그 쓰기를 가리지 않는다. */
+    private static void track(Place at, Pending p, java.util.concurrent.CompletableFuture<?> work) {
+        SCHEDULED.incrementAndGet();
+        PENDING.compute(at, (k, old) -> old != null && old.write && !p.write ? old : p);
+        work.whenComplete((r, e) -> {
+            PENDING.remove(at, p);
+            EXECUTED.incrementAndGet();
+        });
+    }
+
+    /** Paper: 서버가 켜질 때 이미 켰으므로 다시 부르면 언제나 이 예외다. */
+    public static void init(int threads) { throw new IllegalStateException("Already initialised threads"); }
+
+    /** 서버의 저장까지 멈추는 일이라 받지 않는다. 모두 쓰일 때까지 기다리려면 {@link #flush} 를 쓴다. */
+    public static void close(boolean wait) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("RegionFileIOThread#close",
+                "the server owns its region file IO and closes it when it stops (use flush() to wait for pending writes)");
+    }
+
+    public static long[] getExecutedTasks() { return new long[] {EXECUTED.get()}; }
+
+    public static long[] getTasksScheduled() { return new long[] {SCHEDULED.get()}; }
+
+    /** 여기로 넣어 아직 안 쓰인 저장 값(없거나 지우는 것이면 null). 서버가 스스로 하는 저장은 {@link #loadData} 가 그 뒤의 값을 준다. */
+    public static CompoundTag getPendingWrite(ServerLevel world, int chunkX, int chunkZ, RegionFileType type) {
+        Pending p = PENDING.get(new Place(world, chunkX, chunkZ, type));
+        return p == null || !p.write ? null : p.data;
+    }
+
+    CompoundTag getPendingWriteInternal(ServerLevel world, int chunkX, int chunkZ, RegionFileType type) { return getPendingWrite(world, chunkX, chunkZ, type); }
+
+    /** 걸려 있는 일의 우선순위(없으면 Paper 처럼 COMPLETING). */
+    public static PrioritisedExecutor.Priority getPriority(ServerLevel world, int chunkX, int chunkZ, RegionFileType type) {
+        Pending p = PENDING.get(new Place(world, chunkX, chunkZ, type));
+        return p == null ? PrioritisedExecutor.Priority.COMPLETING : p.priority;
+    }
+
+    PrioritisedExecutor.Priority getPriorityInternal(ServerLevel world, int chunkX, int chunkZ, RegionFileType type) { return getPriority(world, chunkX, chunkZ, type); }
+
+    private static void priority(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority to,
+                                 java.util.function.BinaryOperator<PrioritisedExecutor.Priority> pick) {
+        Pending p = PENDING.get(new Place(world, chunkX, chunkZ, type));
+        if (p == null) return;
+        if (!PrioritisedExecutor.Priority.isValidPriority(to)) throw new IllegalArgumentException("Invalid priority " + to);
+        p.priority = pick.apply(p.priority, to);
+    }
+
+    /** 걸려 있는 일의 우선순위를 바꾼다. 서버 IO 차례는 들어온 순서라 {@link #getPriority} 로 보이는 값만 바뀐다. */
+    public static void setPriority(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        priority(world, chunkX, chunkZ, type, priority, (now, to) -> to);
+    }
+
+    public static void raisePriority(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        priority(world, chunkX, chunkZ, type, priority, PrioritisedExecutor.Priority::max);
+    }
+
+    public static void lowerPriority(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        priority(world, chunkX, chunkZ, type, priority, PrioritisedExecutor.Priority::min);
+    }
+
+    void setPriorityInternal(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        setPriority(world, chunkX, chunkZ, type, priority);
+    }
+
+    void raisePriorityInternal(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        raisePriority(world, chunkX, chunkZ, type, priority);
+    }
+
+    void lowerPriorityInternal(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        lowerPriority(world, chunkX, chunkZ, type, priority);
+    }
+
+    void scheduleSaveInternal(ServerLevel world, int chunkX, int chunkZ, CompoundTag data, RegionFileType type, PrioritisedExecutor.Priority priority) {
+        scheduleSave(world, chunkX, chunkZ, data, type, priority);
+    }
+
+    Cancellable loadDataAsyncInternal(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, BiConsumer<CompoundTag, Throwable> onComplete, boolean intendingToBlock,
+                                      PrioritisedExecutor.Priority priority) {
+        return loadDataAsync(world, chunkX, chunkZ, type, onComplete, intendingToBlock, priority);
+    }
 
     /** Paper 와 같은 차례: region/·poi/·entities/. */
     public enum RegionFileType {
         CHUNK_DATA, POI_DATA, ENTITY_DATA
     }
+
+    static final RegionFileType[] CACHED_REGIONFILE_TYPES = RegionFileType.values();
 
     /** 지금 스레드가 지역 파일 IO 스레드인가. Furnace 는 읽은 결과·콜백을 서버 비동기 일꾼에서 내고 IO 차례에서 플러그인 코드를 돌리지 않으므로 늘 거짓. */
     public static boolean isRegionFileThread() { return false; }
@@ -37,7 +147,9 @@ public final class RegionFileIOThread {
                                            boolean intendingToBlock, PrioritisedExecutor.Priority priority) {
         if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority: " + priority);
         java.util.concurrent.atomic.AtomicBoolean claimed = new java.util.concurrent.atomic.AtomicBoolean();
-        NmsStorage.read(world, type.ordinal(), chunkX, chunkZ, "RegionFileIOThread#loadDataAsync").whenComplete((tag, err) -> {
+        var read = NmsStorage.read(world, type.ordinal(), chunkX, chunkZ, "RegionFileIOThread#loadDataAsync");
+        track(new Place(world, chunkX, chunkZ, type), new Pending(false, null, priority), read);
+        read.whenComplete((tag, err) -> {
             if (claimed.compareAndSet(false, true)) onComplete.accept(err == null ? tag : null, err == null ? null : NmsStorage.unwrap(err));
         });
         return () -> claimed.compareAndSet(false, true);
@@ -73,7 +185,9 @@ public final class RegionFileIOThread {
     /** {@link #scheduleSave(ServerLevel, int, int, CompoundTag, RegionFileType)} 와 같다(우선순위는 받기만 한다). */
     public static void scheduleSave(ServerLevel world, int chunkX, int chunkZ, CompoundTag data, RegionFileType type, PrioritisedExecutor.Priority priority) {
         if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority: " + priority);
-        NmsStorage.write(world, type.ordinal(), chunkX, chunkZ, data, "RegionFileIOThread#scheduleSave").whenComplete((ok, err) -> {
+        var write = NmsStorage.write(world, type.ordinal(), chunkX, chunkZ, data, "RegionFileIOThread#scheduleSave");
+        track(new Place(world, chunkX, chunkZ, type), new Pending(true, data, priority), write);
+        write.whenComplete((ok, err) -> {
             if (err == null) return;
             org.slf4j.LoggerFactory.getLogger(RegionFileIOThread.class).error(org.domi.furnace.compat.i18n.CompatLang.t("compat.region-write-failed",
                     type, chunkX, chunkZ, world.getWorld().getName()), NmsStorage.unwrap(err));

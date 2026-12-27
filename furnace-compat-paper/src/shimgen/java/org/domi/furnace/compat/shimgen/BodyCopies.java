@@ -273,7 +273,7 @@ final class BodyCopies {
                 if ((acc & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
                 int p = k.indexOf('(');
                 String name = k.substring(0, p);
-                if (name.equals("<clinit>") || ServerVirtuals.staysShell(n, k)) continue;
+                if (name.equals("<clinit>")) continue;
                 Key key = new Key(n, name, k.substring(p));
                 // 열거형 생성자는 상수 만들기 전용(FullShells.enumSupport) — 상수 조각을 다 옮길 수 있는 열거형만 Paper 몸통으로
                 if (isEnum && name.equals("<init>") && !enumCtors.contains(key) && !handEnumCtor(m, key)) continue;
@@ -1567,7 +1567,9 @@ final class BodyCopies {
             "net/minecraft/world/level/GrassColor.pixels", "net/minecraft/world/level/FoliageColor.pixels",
             // 옛 청크 고침 표: 안쪽 열거형(BlockFixers)의 생성자가 처음 쓰일 때 채운다. 속성 번호는 이 객체들끼리만 견준다
             "net/minecraft/world/level/chunk/UpgradeData.MAP", "net/minecraft/world/level/chunk/UpgradeData.CHUNKY_FIXERS",
-            "net/minecraft/world/level/block/state/properties/Property.ID_GENERATOR");
+            "net/minecraft/world/level/block/state/properties/Property.ID_GENERATOR",
+            // 플러그인·개발 도구만 갈아 끼우는 손잡이(Paper 의 처음 값은 아무것도 안 하는 것), 초기화 안에서만 채우는 공식 표
+            "net/minecraft/server/packs/VanillaPackResourcesBuilder.developmentConfig", "net/minecraft/world/level/storage/loot/functions/ApplyBonusCount.FORMULAS");
 
     static final Set<String> MUTABLE = Set.of(
             "java/util/Map", "java/util/HashMap", "java/util/LinkedHashMap", "java/util/TreeMap", "java/util/IdentityHashMap", "java/util/WeakHashMap", "java/util/EnumMap",
@@ -1689,6 +1691,8 @@ final class BodyCopies {
 
     /** boot: 레지스트리 부트스트랩({@code static bootstrap(Registry)}) 안 — 거기서의 등록은 shim 이 처음 읽을 때 부트스트랩 문맥으로 받는다. */
     private String effects(String owner, String name, String desc, boolean boot) {
+        // 캐시 풀은 만들 때 스레드가 없고, 쓰고 나면 60초 뒤 스스로 비운다(HttpUtil.DOWNLOAD_EXECUTOR)
+        if (owner.equals("java/util/concurrent/Executors") && name.equals("newCachedThreadPool")) return null;
         if (INIT_DENIED.contains(owner + "#" + name) || INIT_DENIED.contains(owner + "#*")) return "starts threads or executors at class initialization";
         if (!copyScope(owner)) return null;
         if (liveInShim(owner, name + desc)) return null;   // shim 에 몸통이 있다(손·채움·연결) — 실행 때 도는 것은 그 몸통이지 Paper 몸통이 아니다
@@ -2028,6 +2032,7 @@ final class BodyCopies {
                 return;
             }
         }
+        if (signaturePolymorphic(owner, name)) return;   // 부르는 자리의 서술자로 어떤 모양이든 받는다(JVM 명세 2.9.3)
         Found f = resolveMethod(owner, name, desc, op == Opcodes.INVOKESPECIAL && !name.equals("<init>") ? false : op != Opcodes.INVOKESPECIAL);
         if (f == null) {
             d.dead("calls a member missing from the shim world", owner + "#" + name + desc);
@@ -2045,6 +2050,18 @@ final class BodyCopies {
             return;
         }
         live(d, f, name, desc);
+    }
+
+    /** {@code MethodHandle}·{@code VarHandle} 의 서명 다형 메서드인가 — 선언은 {@code native Object… 하나}뿐이라 부르는 자리의 서술자로는 찾을 수 없다. */
+    static boolean signaturePolymorphic(String owner, String name) {
+        Class<?> c = owner.equals("java/lang/invoke/VarHandle") ? java.lang.invoke.VarHandle.class
+                : owner.equals("java/lang/invoke/MethodHandle") ? java.lang.invoke.MethodHandle.class : null;
+        if (c == null) return false;
+        for (var m : c.getDeclaredMethods()) {
+            if (m.getName().equals(name) && m.isVarArgs() && java.lang.reflect.Modifier.isNative(m.getModifiers())
+                    && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Object[].class) return true;
+        }
+        return false;
     }
 
     private void live(Deps d, Found f, String name, String desc) {

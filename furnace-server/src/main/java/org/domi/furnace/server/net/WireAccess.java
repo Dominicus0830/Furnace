@@ -17,9 +17,28 @@ public final class WireAccess {
     /** 플러그인이 만든 채널(프로세스 안 연결)의 클라이언트 주소 — 그 채널의 주소 칸은 쓸 수 없다. */
     static final AttributeKey<java.util.function.Supplier<java.net.SocketAddress>> ADOPTED_REMOTE = AttributeKey.valueOf("furnace:adopted_remote");
 
+    private final Channel channel;
     private final Attribute<ConnectionHandler> handler;
 
-    public WireAccess(Channel channel) { this.handler = channel.attr(HANDLER); }
+    public WireAccess(Channel channel) {
+        this.channel = channel;
+        this.handler = channel.attr(HANDLER);
+    }
+
+    public boolean encrypted() { return channel.pipeline().get("decrypt") != null; }
+
+    /** 이 접속의 암호를 켠다(로그인을 스스로 처리하는 플러그인). 이미 켜져 있으면 그대로 둔다. */
+    public void encrypt(javax.crypto.SecretKey secret) throws java.security.GeneralSecurityException {
+        if (!encrypted()) encrypt(channel, secret);
+    }
+
+    /** 바닐라 Connection.setupEncryption. 암호는 가장 바깥: 수신은 프레임 분리 전에 풀고, 송신은 프레임(·압축) 뒤에 감싼다. */
+    static void encrypt(Channel channel, javax.crypto.SecretKey secret) throws java.security.GeneralSecurityException {
+        var decrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.DECRYPT_MODE, secret);
+        var encrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.ENCRYPT_MODE, secret);
+        channel.pipeline().addBefore("frameDecoder", "decrypt", new org.domi.furnace.server.net.auth.CipherDecoder(decrypt));
+        channel.pipeline().addBefore("frameDecoder", "encrypt", new org.domi.furnace.server.net.auth.CipherEncoder(encrypt));
+    }
 
     public ConnectionState stage() {
         ConnectionHandler h = handler.get();
