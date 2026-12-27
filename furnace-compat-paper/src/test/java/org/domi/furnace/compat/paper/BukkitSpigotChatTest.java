@@ -191,6 +191,6 @@ class BukkitSpigotChatTest {
         assertNull(player.getWorld().getBiomeProvider());
         org.bukkit.generator.WorldInfo info = player.getWorld();
         assertEquals(player.getWorld().getName(), info.getName());
-        assertThrows(UnsupportedFeature.class, info::vanillaBiomeProvider);
+        assertNotNull(info.vanillaBiomeProvider(), "Paper 처럼 바닐라 바이옴 원천");
     }
 }

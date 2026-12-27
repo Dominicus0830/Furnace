@@ -64,6 +64,12 @@ public abstract class Projectile extends Entity {
         if (!hit.isEntity() || !hitCancelled) onHit(hit);
     }
 
+    /** 플러그인 Projectile#hitEntity: 그 대상을 그 자리에서 맞힌 것처럼(주인 스레드). */
+    public void hitBy(Targetable target, double x, double y, double z) { preOnHit(new Hit(target, null, 0, x, y, z)); }
+
+    /** 생물이 아닌 대상도 적중 대상으로 감싼다. */
+    public static Targetable asTarget(Rider r) { return r instanceof Targetable t ? t : new EntityTarget((Entity) r); }
+
     /** Paper Projectile.hitCancelled: 마지막 적중을 플러그인이 취소했는가(관통 화살이 다음 적중 때 본다). */
     protected boolean hitCancelled;
 

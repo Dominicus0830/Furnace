@@ -83,6 +83,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return handle(world).handle().worldSource().noiseBiome(quartX, quartY, quartZ);
     }
 
+    private org.domi.furnace.server.world.gen.WorldSource vanillaSource(org.domi.furnace.api.world.World world) {
+        var source = handle(world).handle().worldSource();
+        return source instanceof org.domi.furnace.server.world.gen.NoiseWorldSource n ? n.vanillaBiomeSource() : source;
+    }
+
+    @Override
+    public int vanillaNoiseBiome(org.domi.furnace.api.world.World world, int quartX, int quartY, int quartZ) {
+        return vanillaSource(world).noiseBiome(quartX, quartY, quartZ);
+    }
+
+    @Override
+    public java.util.Set<Integer> vanillaBiomeIds(org.domi.furnace.api.world.World world) {
+        var source = vanillaSource(world);
+        if (source instanceof org.domi.furnace.server.world.gen.NoiseWorldSource n) return n.possibleBiomeIds();
+        return java.util.Set.of(source.noiseBiome(0, 0, 0));   // 평지·디버그: 바이옴 하나
+    }
+
     @Override
     public int minY(org.domi.furnace.api.world.World world) { return handle(world).handle().dimensionType().minY(); }
 
@@ -4175,6 +4192,34 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public Object menuTokenNow(org.domi.furnace.api.entity.Player player) { return serverPlayer0(player).containerMenu(); }
+
+    @Override
+    public Integer anvilValueNow(Object menuToken, int field) {
+        if (!(menuToken instanceof org.domi.furnace.server.menu.AnvilMenu anvil)) return null;
+        return switch (field) {
+            case ANVIL_COST -> anvil.cost();
+            case ANVIL_MATERIAL_COUNT -> anvil.repairItemCountCost();
+            case ANVIL_MAXIMUM_COST -> anvil.maximumRepairCost();
+            case ANVIL_BYPASS -> anvil.bypassEnchantmentLevelRestriction ? 1 : 0;
+            default -> throw new IllegalArgumentException("anvil field " + field);
+        };
+    }
+
+    @Override
+    public boolean anvilSetNow(Object menuToken, int field, int value) {
+        if (!(menuToken instanceof org.domi.furnace.server.menu.AnvilMenu anvil)) return false;
+        switch (field) {
+            case ANVIL_COST -> anvil.setCost(value);
+            case ANVIL_MATERIAL_COUNT -> anvil.setRepairItemCountCost(value);
+            case ANVIL_MAXIMUM_COST -> anvil.setMaximumRepairCost(value);
+            case ANVIL_BYPASS -> anvil.bypassEnchantmentLevelRestriction = value != 0;
+            default -> throw new IllegalArgumentException("anvil field " + field);
+        }
+        return true;
+    }
+
+    @Override
+    public String anvilNameNow(Object menuToken) { return menuToken instanceof org.domi.furnace.server.menu.AnvilMenu anvil ? anvil.itemName() : null; }
 
     @Override
     public int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) {

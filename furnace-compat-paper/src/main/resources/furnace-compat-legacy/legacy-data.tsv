@@ -258,7 +258,7 @@ minecraft:sticky_piston	[extended=false,facing=east]	5
 minecraft:sticky_piston	[extended=false,facing=south]	3
 minecraft:sticky_piston	[extended=false,facing=west]	4
 minecraft:sticky_piston	[extended=false,facing=up]	1
-minecraft:short_grass		1
+minecraft:grass		1
 minecraft:fern		2
 minecraft:piston	[extended=true,facing=north]	10
 minecraft:piston	[extended=true,facing=east]	13
