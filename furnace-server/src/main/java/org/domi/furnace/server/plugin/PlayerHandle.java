@@ -107,6 +107,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public long firstPlayed() { return p.firstPlayed; }
+    @Override
+    public void setFirstPlayed(long firstPlayed) { p.firstPlayed = firstPlayed; }
 
     @Override
     public long lastPlayed() { return p.lastPlayed; }
@@ -1178,6 +1180,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         java.util.Objects.requireNonNull(title, "title");
         MenuSession s = liveSession();
         if (s != null) s.setViewerTitle(title);
+        else if (p.inventoryHost() != null) p.inventoryHost().retitleOpenContainer(title);
     }
 
     @Override
@@ -1574,6 +1577,31 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void openStorage(int x, int y, int z) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openStorageAt(x, y, z);
+    }
+
+    @Override
+    public boolean openStorage(org.domi.furnace.api.entity.Entity container) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null || !(container instanceof EntityHandle h)
+                || !(h.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) return false;
+        if (e instanceof org.domi.furnace.server.entity.ContainerEntity holder) ih.openEntityContainer(holder);
+        else if (e instanceof org.domi.furnace.server.entity.AbstractHorse horse) ih.openHorseInventory(horse, horse.inventoryContainer());
+        else return false;
+        return true;
+    }
+
+    @Override
+    public void openInventoryOf(org.domi.furnace.api.entity.Player target) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openPlayerView(((PlayerHandle) target).p);
+    }
+
+    @Override
     public org.domi.furnace.api.entity.Player enderChestViewOwner() {
         var owner = p.enderChestViewOwner();
         return owner == null ? null : host.player(owner);
@@ -1928,6 +1956,10 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void setAir(int ticks) { p.vitals().changeAir(ticks); }
+
+    /** Paper 처럼 점프 표시만 남긴다. 플레이어의 움직임은 클라이언트가 정한다. */
+    @Override
+    public void setJumping(boolean jumping) { onOwner(() -> { p.setJumping(jumping); return null; }); }
 
     @Override
     public void knockback(double strength, double x, double z) { onOwner(() -> { p.knockback(strength, x, z); return null; }); }

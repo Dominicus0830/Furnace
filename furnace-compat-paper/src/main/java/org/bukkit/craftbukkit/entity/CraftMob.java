@@ -12,6 +12,12 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
         paperPathfinder = new com.destroystokyo.paper.entity.PaperPathfinder(this);
     }
 
+    /** Paper {@code CraftMob(server, entity)}. */
+    public CraftMob(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Mob entity) {
+        super(server, entity);
+        paperPathfinder = new com.destroystokyo.paper.entity.PaperPathfinder(this);
+    }
+
     /** Paper: 만들 때 한 번(같은 객체를 돌려준다). */
     private final com.destroystokyo.paper.entity.PaperPathfinder paperPathfinder;
 

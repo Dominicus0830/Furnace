@@ -5,6 +5,9 @@ public class CraftPiglin extends org.bukkit.craftbukkit.entity.CraftPiglinAbstra
 
     public CraftPiglin(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftPiglin(server, entity)}. */
+    public CraftPiglin(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.piglin.Piglin entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle()); }

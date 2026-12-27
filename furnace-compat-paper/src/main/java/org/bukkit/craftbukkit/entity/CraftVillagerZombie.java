@@ -11,6 +11,9 @@ public class CraftVillagerZombie extends org.bukkit.craftbukkit.entity.CraftZomb
 
     public CraftVillagerZombie(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftVillagerZombie(server, entity)}. */
+    public CraftVillagerZombie(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.ZombieVillager entity) { super(server, entity); }
+
     @Override public boolean isConverting() { return EntityStates.read(furnaceHandle(), M, MobState::villagerCureConverting, false, "ZombieVillager#isConverting"); }
 
     @Override

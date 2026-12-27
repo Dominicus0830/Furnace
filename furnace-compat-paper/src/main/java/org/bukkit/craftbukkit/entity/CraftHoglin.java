@@ -9,6 +9,9 @@ public class CraftHoglin extends org.bukkit.craftbukkit.entity.CraftAnimals impl
 
     public CraftHoglin(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftHoglin(server, entity)}. */
+    public CraftHoglin(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.hoglin.Hoglin entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public boolean isImmuneToZombification() { return EntityStates.read(furnaceHandle(), M, MobState::hoglinImmune, false, "Hoglin#isImmuneToZombification"); }

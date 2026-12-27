@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftAmbient extends org.bukkit.craftbukkit.entity.CraftMob implements org.bukkit.entity.Ambient {
 
     public CraftAmbient(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftAmbient(server, entity)}. */
+    public CraftAmbient(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.ambient.AmbientCreature entity) { super(server, entity); }
 }

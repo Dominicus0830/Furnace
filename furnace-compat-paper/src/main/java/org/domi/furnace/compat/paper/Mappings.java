@@ -747,10 +747,12 @@ final class Mappings {
                     for (var e : r.placed().entrySet()) placed.put(e.getKey(), CompatItems.copyOf(e.getValue()));
                     return new org.bukkit.event.inventory.InventoryDragEvent(view, r.newCursor().isEmpty() ? null : CompatItems.copyOf(r.newCursor()),
                             CompatItems.copyOf(r.oldCursor()), r.kind() == 1, placed);
-                }, (f, b) -> {});
+                }, (f, b) -> {
+                    if (b.furnaceCursorChanged()) f.cursorAfter(b.getCursor() == null ? org.domi.furnace.api.item.ItemStack.EMPTY : CompatItems.toFurnace(b.getCursor()));
+                });
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, org.bukkit.event.inventory.InventoryOpenEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(),
-                        org.domi.furnace.api.item.ItemStack.EMPTY))),
+                        org.domi.furnace.api.item.ItemStack.EMPTY, CompatInventories.Extras.opening(f.openingTop())))),
                 (f, b) -> f.titleOverride(b.titleOverride() == null ? null : AdventureBridge.text(b.titleOverride())));   // Paper 제목 덮개
         EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
                 f -> new org.bukkit.event.inventory.TradeSelectEvent(CompatInventories.view(f.player(), f.inventory(), null,

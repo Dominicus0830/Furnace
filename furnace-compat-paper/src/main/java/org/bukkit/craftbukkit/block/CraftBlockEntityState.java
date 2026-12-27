@@ -285,16 +285,17 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
 
     /**
      * TileStateInventoryHolder#getInventory 의 몸(용기 형만 그 인터페이스를 단다). Paper: 놓인 상태면 그 칸 블록 엔티티의 살아 있는 인벤토리,
-     * 놓이지 않았으면 스냅숏 인벤토리. 스냅숏 인벤토리(NBT Items ↔ 아이템)는 아직 없어 UnsupportedFeature.
+     * 놓이지 않았으면(또는 블록 엔티티가 없어졌으면) 스냅숏 인벤토리.
      */
     public org.bukkit.inventory.Inventory getInventory() {
+        if (region() != null) {   // 생성 중 영역: 사본 인벤토리를 주고, populate 가 끝날 때 영역에 싣는다
+            org.bukkit.inventory.Inventory held = getSnapshotInventory();
+            region().furnaceHold(this);
+            return held;
+        }
         if (!isPlaced()) return getSnapshotInventory();
         org.bukkit.inventory.Inventory live = org.domi.furnace.compat.paper.BlockInventories.live(dimension(), position());
-        if (live == null) {
-            throw new org.domi.furnace.compat.paper.UnsupportedFeature(getClass().getSimpleName() + "#getInventory",
-                    "Furnace does not treat this block entity as a container yet (or the block entity is gone)");
-        }
-        return live;
+        return live != null ? live : getSnapshotInventory();   // 칸의 블록 엔티티가 없어졌으면 Paper 처럼 이 상태의 것
     }
 
     /** 사본 NBT 의 Items 로 칸을 들고 있는 블록 엔티티 종류(Paper getSnapshotInventory 가 있는 것). */
@@ -331,6 +332,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
         boolean result = super.update(force, applyPhysics);
+        if (region() != null) return result;
         if (result && isPlaced() && !(getWorldHandle() instanceof net.minecraft.world.level.Level)) return true;   // updateInto 가 블록 엔티티까지 썼다
         if (result && isPlaced()) {
             applyAll();

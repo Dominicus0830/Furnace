@@ -5,6 +5,9 @@ public abstract class CraftChestedHorse extends org.bukkit.craftbukkit.entity.Cr
 
     protected CraftChestedHorse(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftChestedHorse(server, entity)}. */
+    public CraftChestedHorse(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.AbstractChestedHorse entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public boolean isCarryingChest() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::chestedHorseChest, false, "ChestedHorse#isCarryingChest"); }

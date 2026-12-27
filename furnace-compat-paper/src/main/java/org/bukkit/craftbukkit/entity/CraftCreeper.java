@@ -11,6 +11,9 @@ public class CraftCreeper extends org.bukkit.craftbukkit.entity.CraftMonster imp
 
     public CraftCreeper(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftCreeper(server, entity)}. */
+    public CraftCreeper(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Creeper entity) { super(server, entity); }
+
     @Override public boolean isPowered() { return EntityStates.read(furnaceHandle(), M, MobState::creeperPowered, false, "Creeper#isPowered"); }
 
     /** Paper: 구조물 생성 중이 아니면 CreeperPowerEvent(SET_ON·SET_OFF) — 값이 같아도 낸다. */

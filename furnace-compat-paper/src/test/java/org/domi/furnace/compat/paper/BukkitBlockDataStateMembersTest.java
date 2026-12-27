@@ -56,7 +56,11 @@ class BukkitBlockDataStateMembersTest {
         assertEquals(Material.STONE, s.getType(), "사본을 고쳐도 원본은 그대로");
         assertEquals(Material.STONE, s.getData().getItemType());
         assertEquals(0, s.getRawData());
-        s.setRawData((byte) 0);
+        s.setRawData((byte) 1);
+        assertEquals("minecraft:granite", s.getBlockData().getAsString(), "옛 값 1 인 돌은 화강암(Paper CraftLegacy 표)");
+        assertEquals(Material.RED_WOOL, Bukkit.getUnsafe().fromLegacy(Material.LEGACY_WOOL, (byte) 14).getMaterial());
+        assertEquals(Material.RED_WOOL, Bukkit.getUnsafe().fromLegacy(Material.WHITE_WOOL, (byte) 14).getMaterial());
+        s.setType(Material.STONE);
         assertThrows(IllegalStateException.class, s::getLightLevel, "놓이지 않은 상태는 블록을 물을 수 없다");
         assertTrue(s.isCollidable());
     }

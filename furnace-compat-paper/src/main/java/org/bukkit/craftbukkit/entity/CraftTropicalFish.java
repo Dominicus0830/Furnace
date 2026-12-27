@@ -5,6 +5,9 @@ public class CraftTropicalFish extends io.papermc.paper.entity.PaperSchoolableFi
 
     public CraftTropicalFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftTropicalFish(server, entity)}. */
+    public CraftTropicalFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.TropicalFish entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     /** Paper CraftPattern 의 데이터 값(Bukkit Pattern 순서 그대로). */

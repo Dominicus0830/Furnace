@@ -4,4 +4,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftZombieHorse extends org.bukkit.craftbukkit.entity.CraftAbstractHorse implements org.bukkit.entity.ZombieHorse {
 
     public CraftZombieHorse(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftZombieHorse(server, entity)}. */
+    public CraftZombieHorse(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.ZombieHorse entity) { super(server, entity); }
 }

@@ -14,6 +14,9 @@ public class CraftFishHook extends org.bukkit.craftbukkit.entity.CraftProjectile
 
     public CraftFishHook(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftFishHook(server, entity)}. */
+    public CraftFishHook(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.FishingHook entity) { super(server, entity); }
+
     @Override
     public String toString() { return "CraftFishingHook"; }
 

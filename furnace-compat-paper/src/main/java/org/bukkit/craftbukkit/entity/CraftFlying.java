@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftFlying extends org.bukkit.craftbukkit.entity.CraftMob implements org.bukkit.entity.Flying {
 
     public CraftFlying(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftFlying(server, entity)}. */
+    public CraftFlying(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.FlyingMob entity) { super(server, entity); }
 }

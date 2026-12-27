@@ -1,5 +1,6 @@
-// Paper 1.21.1 CraftLegacy.toLegacyData 표 — 블록 상태 → 옛 데이터 값(0..15).
-// 표(legacy-data.tsv: 블록, 속성 문자열, 값)는 Paper 1.21.1 빌드 133 을 띄워 상태마다 뽑은 것 중 0 이 아닌 2,336줄이다. 표에 없는 상태는 0(Paper 도 같다).
+// Paper 1.20.1 CraftLegacy 의 옛 데이터 표 — 블록 상태 → 옛 데이터 값(0..15)과 그 거꾸로.
+// legacy-data.tsv(블록, 속성 문자열, 값): Paper 1.20.1 의 CraftLegacy.toLegacyData 를 상태마다 부른 것 중 0 이 아닌 줄. 표에 없는 상태는 0(Paper 도 같다).
+// legacy-from.tsv(옛 상수, 값, 상태): CraftLegacy.fromLegacyData(상수, 0..15) 중 공기가 아닌 줄. 표에 없으면 공기(Paper 도 같다).
 package org.domi.furnace.compat.paper;
 
 import java.io.BufferedReader;
@@ -61,5 +62,31 @@ public final class LegacyBlockData {
             }
             return table = m;
         }
+    }
+
+    private static volatile Map<String, String> states;
+
+    /** Paper CraftLegacy.fromLegacyData(옛 상수 이름, 값) 의 블록 상태 문자열. */
+    public static String state(String legacyName, byte data) {
+        Map<String, String> t = states;
+        if (t == null) {
+            synchronized (LegacyBlockData.class) {
+                if (states == null) {
+                    Map<String, String> m = new HashMap<>();
+                    try (InputStream in = LegacyBlockData.class.getResourceAsStream("/furnace-compat-legacy/legacy-from.tsv");
+                         BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                        for (String line; (line = r.readLine()) != null; ) {
+                            String[] f = line.split("\t", -1);
+                            m.put(f[0] + "\t" + f[1], f[2]);
+                        }
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                    states = m;
+                }
+                t = states;
+            }
+        }
+        return t.getOrDefault(legacyName + "\t" + data, "minecraft:air");
     }
 }

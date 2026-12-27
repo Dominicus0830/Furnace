@@ -82,6 +82,14 @@ public interface CommandRegistry {
     /** 이 플러그인이 등록한 명령 하나(이름 또는 "플러그인:이름")를 빼고 접속자들의 트리를 다시 보낸다. 없으면 false. */
     boolean unregister(FurnacePlugin plugin, String name);
 
+    /**
+     * key 그대로의 이름 하나만 트리에 붙인다("접두어:이름" 의 접두어가 이 플러그인이 아니어도 된다 — Bukkit knownCommands.put). 이미 있는 이름이면 빈 목록.
+     * {@link #unregister} 로 뺀다.
+     */
+    default Collection<String> registerExact(FurnacePlugin plugin, String key, BasicCommand command) {
+        throw new UnsupportedOperationException("registerExact");
+    }
+
     /** 한 발신자의 명령 트리를 다시 보낸다(권한이 바뀐 뒤 등). 콘솔이면 아무 일도 없다. */
     void updateCommands(CommandSender sender);
 

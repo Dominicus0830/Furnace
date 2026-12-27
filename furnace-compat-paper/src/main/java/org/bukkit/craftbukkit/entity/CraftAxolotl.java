@@ -9,6 +9,9 @@ public class CraftAxolotl extends org.bukkit.craftbukkit.entity.CraftAnimals imp
 
     public CraftAxolotl(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAxolotl(server, entity)}. */
+    public CraftAxolotl(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.axolotl.Axolotl entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public boolean isPlayingDead() { return EntityStates.read(furnaceHandle(), M, MobState::axolotlPlayingDead, false, "Axolotl#isPlayingDead"); }
