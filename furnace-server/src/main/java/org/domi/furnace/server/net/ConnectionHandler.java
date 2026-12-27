@@ -2118,6 +2118,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 });
             }
 
+            public void openPlayerView(Player target) {
+                queueMenuTask(ctx, p, () -> ConnectionHandler.this.openPlayerView(p, target));
+            }
+
             public void openStorageAt(int x, int y, int z) {
                 queueMenuTask(ctx, p, () -> ConnectionHandler.this.openContainer(x, y, z, null, true));
             }
@@ -3669,6 +3673,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable body = () -> {
             if (!menu.runClick(() -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried)) && p.containerMenu() == menu) menu.sendAllDataToRemote();
         };
+        if (menu instanceof org.domi.furnace.server.menu.PlayerViewMenu view) return clickPlayerView(p, view, body);
         int[] bp = menu.containerBlockPos();
         if (bp == null) {   // 블록 없는 창(인벤토리 창·플러그인 창·거래 등): 인벤토리 줄(지금 스레드)에서 바로
             menu.runWhole(() -> {
@@ -3754,6 +3759,57 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * ServerPlayer.openMenu(엔티티 용기): 열린 창을 닫고 → 번호를 올리고 → 메뉴(상자 수레·상자 배는 9×3, 깔때기 수레는 깔때기) → open_screen.
      * 관전자가 전리품 표 있는 것을 열려 하면 메뉴가 없다(container.spectatorCantOpen 를 액션 바로).
      */
+    private void openPlayerView(Player p, Player target) {
+        if (player != p || p.isDisconnected() || target.isDisconnected()) return;
+        try (var menuHeld = p.menuLock().hold()) {
+            if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
+            int containerId = p.nextContainerCounter();
+            var menu = new org.domi.furnace.server.menu.PlayerViewMenu(containerId, p, target, menus);
+            Text shown = Text.text("Player");
+            if (login.core != null && (shown = login.core.gameEvents().inventoryOpen(p, menu, shown)) == null) {
+                menu.removed(menus);
+                return;
+            }
+            menus.out(new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
+            menu.addSlotListener(menus);
+            p.setContainerMenu(menu);
+            menu.setSynchronizer(menus);
+        }
+    }
+
+    /** 다른 플레이어 인벤토리 창의 클릭: 대상의 region 스레드에서(그쪽에서 일어나는 줍기·사망과 겹치지 않게). 대상이 없으면 적용하지 않고 창을 닫는다. */
+    private java.util.concurrent.CompletableFuture<?> clickPlayerView(Player p, org.domi.furnace.server.menu.PlayerViewMenu view, Runnable body) {
+        var target = view.target();
+        var level = target.currentLevel;
+        if (target.isDisconnected() || !(level instanceof org.domi.furnace.server.world.RegionLevel targetLevel)) {
+            try (var menuHeld = p.menuLock().hold()) {
+                if (p.containerMenu() == view) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.CANT_USE);
+            }
+            return null;
+        }
+        Runnable locked = () -> {
+            boolean ran = view.runWhole(() -> {
+                try (var menuHeld = p.menuLock().hold()) {
+                    if (p.containerMenu() == view) body.run();
+                }
+            });
+            if (!ran) try (var menuHeld = p.menuLock().hold()) { view.sendAllDataToRemote(); }
+        };
+        java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
+        try {
+            targetLevel.world().runAt((int) Math.floor(target.x()), (int) Math.floor(target.z()), region -> {
+                try {
+                    locked.run();
+                } finally {
+                    done.complete(null);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return null;
+        }
+        return done;
+    }
+
     private void openEntityContainer(Player p, org.domi.furnace.server.entity.ContainerEntity entity, boolean blocked, Text title, boolean hopper) {
         if (player != p || p.isDisconnected()) return;
         try (var menuHeld = p.menuLock().hold()) {

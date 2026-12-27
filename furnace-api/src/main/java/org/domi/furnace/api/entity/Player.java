@@ -728,6 +728,12 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     default void openStorage(int x, int y, int z) { throw new UnsupportedOperationException("openStorage"); }
 
     /**
+     * target 의 주 인벤토리 36칸(첫 줄 핫바)을 상자 창으로 연다(Bukkit openInventory(target.getInventory())). 두 사람이 같은 칸을 만지며, target 이
+     * 나가면 더 만질 수 없다. 어느 스레드에서든.
+     */
+    default void openInventoryOf(Player target) { throw new UnsupportedOperationException("openInventoryOf"); }
+
+    /**
      * 칸을 가진 엔티티(상자·깔때기 수레, 상자 배, 말·라마)의 창을 연다. 칸이 없는 엔티티면 false. 그 엔티티를 가진 스레드에서 부른다.
      * 멀어지면 닫힌다.
      */

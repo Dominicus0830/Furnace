@@ -146,7 +146,7 @@ public class CraftInventoryCustom extends CraftInventory {
                 return new CraftInventoryView(p, storage, storage.getType(), storage.getType().getDefaultTitle());
             }
             throw new UnsupportedFeature("HumanEntity#openInventory(" + inventory.getType() + ")",
-                    "Furnace can open plugin inventories, containers in the player's world and entity storage - not another player's inventory or an unplaced block's");
+                    "Furnace can open plugin inventories, containers in the player's world, entity storage and player inventories - not an unplaced block's");
         }
         p.furnaceHandle().openMenu(own.menu);
         return new CraftInventoryView(p, own, own.getType(), own.title);
@@ -160,6 +160,10 @@ public class CraftInventoryCustom extends CraftInventory {
         if (at != null) {
             if (!java.util.Objects.equals(at.getWorld(), p.getWorld())) return false;
             p.furnaceHandle().openStorage(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+            return true;
+        }
+        if (inventory instanceof org.bukkit.inventory.PlayerInventory && holder instanceof org.bukkit.craftbukkit.entity.CraftPlayer owner) {
+            p.furnaceHandle().openInventoryOf(owner.furnaceHandle());
             return true;
         }
         return holder instanceof org.bukkit.craftbukkit.entity.CraftEntity entity && p.furnaceHandle().openStorage(entity.furnaceHandle());

@@ -1590,6 +1590,13 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void openInventoryOf(org.domi.furnace.api.entity.Player target) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openPlayerView(((PlayerHandle) target).p);
+    }
+
+    @Override
     public org.domi.furnace.api.entity.Player enderChestViewOwner() {
         var owner = p.enderChestViewOwner();
         return owner == null ? null : host.player(owner);
