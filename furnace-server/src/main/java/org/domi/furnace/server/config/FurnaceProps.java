@@ -69,6 +69,9 @@ public final class FurnaceProps {
         return out;
     }
 
+    /** 값 하나의 ${...} 를 환경 변수로 푼다(furnace.yml). 풀 수 없으면 IllegalArgumentException. */
+    public static String expandEnv(String key, String value) { return expand(key, value, env, true, null); }
+
     static String expand(String key, String value, Function<String, String> lookup, boolean strict, Consumer<String> warn) {
         if (value.indexOf("${") < 0) return value;
         StringBuilder sb = new StringBuilder();
