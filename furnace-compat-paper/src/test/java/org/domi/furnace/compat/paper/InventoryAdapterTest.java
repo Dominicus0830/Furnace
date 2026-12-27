@@ -551,7 +551,22 @@ class InventoryAdapterTest {
         assertThrows(IllegalArgumentException.class, () -> Bukkit.createInventory(null, InventoryType.CRAFTING), "만들 수 없는 종류");
         assertEquals(3, Bukkit.createInventory(null, InventoryType.ANVIL).getSize());
         assertEquals(10, Bukkit.createInventory(null, InventoryType.WORKBENCH).getSize());
-        assertThrows(UnsupportedFeature.class, () -> Bukkit.createInventory(null, InventoryType.PLAYER), "Furnace 메뉴 모양이 아직 없는 종류");
+        assertEquals(41, Bukkit.createInventory(null, InventoryType.PLAYER).getSize());
+        assertEquals(1, Bukkit.createInventory(null, InventoryType.LECTERN).getSize());
+    }
+
+    @Test
+    void opensPlayerAndLecternShapes() {
+        var bag = Bukkit.createInventory(null, InventoryType.PLAYER);
+        bag.setItem(3, new ItemStack(Material.DIAMOND, 2));
+        owner(() -> { player.openInventory(bag); });
+        awaitTicks(() -> bag.getViewers().size() == 1 && owner(() -> tp.player().openContainerType()) != null, "플레이어 모양 창");
+        owner(() -> player.closeInventory());
+        var book = Bukkit.createInventory(null, InventoryType.LECTERN);
+        book.setItem(0, new ItemStack(Material.WRITTEN_BOOK));
+        owner(() -> { player.openInventory(book); });
+        awaitTicks(() -> "minecraft:lectern".equals(owner(() -> tp.player().openContainerType())), "독서대 모양 창");
+        owner(() -> player.closeInventory());
     }
 
     /** 창을 여는 일은 연결 스레드와 region 을 거치니 몇 틱 안에 조건이 서야 한다. */

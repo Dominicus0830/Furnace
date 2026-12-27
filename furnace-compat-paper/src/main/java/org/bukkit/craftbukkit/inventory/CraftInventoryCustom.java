@@ -110,8 +110,9 @@ public class CraftInventoryCustom extends CraftInventory {
             case CARTOGRAPHY -> MenuType.CARTOGRAPHY;
             case GRINDSTONE -> MenuType.GRINDSTONE;
             case STONECUTTER -> MenuType.STONECUTTER;
-            default -> throw new UnsupportedFeature("Bukkit.createInventory(" + type + ")",
-                    "the Furnace menu framework does not have that screen shape yet (player and lectern shapes are not supported)");
+            case PLAYER -> MenuType.PLAYER;
+            case LECTERN -> MenuType.LECTERN;
+            default -> throw new IllegalArgumentException("Inventory Type '" + type + "' is not creatable");
         };
     }
 

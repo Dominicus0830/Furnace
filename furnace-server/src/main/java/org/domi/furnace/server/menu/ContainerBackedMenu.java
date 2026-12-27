@@ -32,6 +32,9 @@ public abstract class ContainerBackedMenu extends AbstractContainerMenu {
         return container instanceof org.domi.furnace.server.world.EntityContainer ec ? reasonForEntity(ec.entity().asEntity()) : super.invalidCloseReason();
     }
 
+    /** 위쪽 칸 수(보통 용기 크기). */
+    protected int topSlots() { return container.size(); }
+
     /** 바닐라 DispenserMenu 만 이동 뒤 onTake 를 부르고 개수가 그대로면 EMPTY 를 돌려준다. */
     protected boolean notifiesTake() { return false; }
 
@@ -42,7 +45,7 @@ public abstract class ContainerBackedMenu extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack;
-            int n = container.size();
+            int n = topSlots();
             Moved moved = index < n ? moveItemStackTo(stack, n, slots.size(), true) : moveItemStackTo(stack, 0, n, false);
             if (!moved.changed()) return ItemStack.EMPTY;
             if (moved.remaining().isEmpty()) slot.setByPlayer(ItemStack.EMPTY);

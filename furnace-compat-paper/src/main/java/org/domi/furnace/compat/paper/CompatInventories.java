@@ -139,7 +139,9 @@ public final class CompatInventories {
         if (own != null) return new CraftInventoryView(p, own, own.getType(), own.titleText());
         if (menu != null) {
             InventoryType t = menuType(menu.type());
-            return new CraftInventoryView(p, SnapshotInventory.of(t, null, menu.size(), menu.type().key()), t, Compat.legacy(menu.title()));
+            var cells = liveTop(p, menu.type().key());   // Furnace 플러그인의 메뉴: 서버 창의 지금 칸(아직 안 열렸으면 내용을 모른다)
+            var top = cells != null ? new org.bukkit.craftbukkit.inventory.CraftInventory(cells, t, () -> null) : SnapshotInventory.of(t, null, menu.size(), menu.type().key());
+            return new CraftInventoryView(p, top, t, Compat.legacy(menu.title()));
         }
         String key = fp.openContainerType();
         if (key == null) key = "minecraft:player";

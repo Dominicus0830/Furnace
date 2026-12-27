@@ -4,10 +4,16 @@ package org.domi.furnace.server.menu;
 
 public final class ShapedMenu extends ContainerBackedMenu {
 
+    private final int top;
+
+    @Override protected int topSlots() { return top; }
+
     public ShapedMenu(String menuType, int containerId, Container playerInventory, Container container, MenuPlayer opener) {
         super(menuType, containerId, container, null);
         container.startOpen(opener);
-        for (int i = 0; i < container.size(); i++) addSlot(new Slot(container, i));
-        addPlayerSlots(playerInventory);
+        boolean player = menuType.equals("minecraft:generic_9x4");   // 41칸 보관함 가운데 36칸만 보인다
+        top = player ? 36 : container.size();
+        for (int i = 0; i < top; i++) addSlot(new Slot(container, i));
+        if (!menuType.equals("minecraft:lectern")) addPlayerSlots(playerInventory);
     }
 }
