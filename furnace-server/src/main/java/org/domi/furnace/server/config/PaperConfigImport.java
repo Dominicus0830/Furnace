@@ -315,6 +315,7 @@ public final class PaperConfigImport {
             activationRange();
             entityHandles();
             worldGenerators();
+            paperSettings();
             manualAndUnsupported();
             versionMarkers();
             unknown();
@@ -686,6 +687,54 @@ public final class PaperConfigImport {
             }
         }
 
+        /** spigot.yml messages·settings.attribute, bukkit.yml settings.shutdown-message·allow-end, paper-global block-updates → 같은 뜻 키(PaperSettings). */
+        private void paperSettings() {
+            PaperSettings d = PaperSettings.DEFAULT;
+            text(SPIGOT, "messages.whitelist", PaperSettings.WHITELIST, d.whitelistMessage());
+            text(SPIGOT, "messages.server-full", PaperSettings.SERVER_FULL, d.serverFullMessage());
+            text(SPIGOT, "messages.unknown-command", PaperSettings.UNKNOWN_COMMAND, d.unknownCommandMessage());
+            text(SPIGOT, "messages.outdated-client", PaperSettings.OUTDATED_CLIENT, d.outdatedClientMessage());
+            text(SPIGOT, "messages.outdated-server", PaperSettings.OUTDATED_SERVER, d.outdatedServerMessage());
+            text(BUKKIT, "settings.shutdown-message", PaperSettings.SHUTDOWN, d.shutdownMessage());
+            flag(BUKKIT, "settings.allow-end", PaperSettings.ALLOW_END, d.allowEnd());
+            attributeLimit("settings.attribute.maxHealth.max", PaperSettings.MAX_HEALTH, d.maxHealth());
+            attributeLimit("settings.attribute.movementSpeed.max", PaperSettings.MAX_MOVEMENT_SPEED, d.maxMovementSpeed());
+            attributeLimit("settings.attribute.attackDamage.max", PaperSettings.MAX_ATTACK_DAMAGE, d.maxAttackDamage());
+            flag(PAPER_GLOBAL, PaperSettings.NOTEBLOCK, PaperSettings.NOTEBLOCK, d.disableNoteblockUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.TRIPWIRE, PaperSettings.TRIPWIRE, d.disableTripwireUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.CHORUS, PaperSettings.CHORUS, d.disableChorusPlantUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.MUSHROOM, PaperSettings.MUSHROOM, d.disableMushroomBlockUpdates());
+        }
+
+        private void text(String file, String key, String furnaceKey, String def) {
+            Object raw = val(file, key);
+            if (raw == null) return;
+            String v = String.valueOf(raw).replace("\n", "\\n");   // 줄바꿈은 글자 \n 으로 적는다(PaperSettings.message 가 되돌린다)
+            if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
+        private void flag(String file, String key, String furnaceKey, boolean def) {
+            Object raw = val(file, key);
+            if (raw == null) return;
+            Boolean b = asBool(raw);
+            if (b == null) manual(file, key, raw, furnaceKey, Lang.t("paperimport.not-a-bool"));
+            else if (b == def) keptDefault(file, key, raw, furnaceKey, Boolean.toString(b), Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, Boolean.toString(b), Lang.t("paperimport.same-meaning"));
+        }
+
+        private void attributeLimit(String key, String furnaceKey, double def) {
+            Object raw = val(SPIGOT, key);
+            if (raw == null) return;
+            if (!(raw instanceof Number n) || !(n.doubleValue() >= 1 && n.doubleValue() <= 1.0e9)) {
+                manual(SPIGOT, key, raw, furnaceKey, Lang.t("paperimport.not-a-number"));
+                return;
+            }
+            String v = fmtNum(n.doubleValue());
+            if (n.doubleValue() == def) keptDefault(SPIGOT, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(SPIGOT, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
         private void manualAndUnsupported() {
             // ---- 직접 확인: 비슷한 기능이 있다
             Object ip = val(PAPER_GLOBAL, "logging.log-player-ip-addresses");
@@ -756,7 +805,6 @@ public final class PaperConfigImport {
                 if (ms == 4000) keptDefault(BUKKIT, "settings.connection-throttle", n, "connection.throttle-millis", "4000", Lang.t("paperimport.settings-connection-throttle"));
                 else imp(BUKKIT, "settings.connection-throttle", n, "connection.throttle-millis", Long.toString(ms), Lang.t("paperimport.settings-connection-throttle"));
             }
-            unsupported(BUKKIT, "settings.allow-end", Lang.t("paperimport.settings-allow-end"));
             unsupported(BUKKIT, "settings", Lang.t("paperimport.settings"));
             unsupported(BUKKIT, "spawn-limits", Lang.t("paperimport.spawn-limits"));
             unsupported(BUKKIT, "ticks-per", Lang.t("paperimport.ticks-per"));
@@ -768,7 +816,6 @@ public final class PaperConfigImport {
             unsupported(SPIGOT, "settings.restart-on-crash", Lang.t("paperimport.settings-restart-on-crash"));
             unsupported(SPIGOT, "settings.restart-script", Lang.t("paperimport.settings-restart-script"));
             unsupported(SPIGOT, "settings.player-shuffle", Lang.t("paperimport.settings-player-shuffle"));
-            unsupported(SPIGOT, "settings.attribute", Lang.t("paperimport.settings-attribute"));
             unsupported(SPIGOT, "settings", Lang.t("paperimport.settings-2"));
             unsupported(SPIGOT, "messages", Lang.t("paperimport.messages"));
             unsupported(SPIGOT, "commands", Lang.t("paperimport.commands"));

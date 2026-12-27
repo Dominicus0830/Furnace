@@ -471,6 +471,29 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void importsMessagesLimitsAndBlockUpdates(@TempDir Path dir) throws Exception {
+        write(dir, "spigot.yml", """
+                messages:
+                  whitelist: '&c화이트리스트'
+                  server-full: The server is full!
+                settings:
+                  attribute:
+                    maxHealth:
+                      max: 100000.0
+                """);
+        write(dir, "bukkit.yml", "settings:\n  allow-end: false\n  shutdown-message: \"Bye\\nnow\"\n");
+        write(dir, "config/paper-global.yml", "block-updates:\n  disable-noteblock-updates: true\n  disable-tripwire-updates: false\n");
+        Result r = run(dir, new Properties());
+        assertEquals("&c화이트리스트", r.toWrite().get("messages.whitelist"));
+        assertEquals("100000", r.toWrite().get("attribute.max-health.max"));
+        assertEquals("false", r.toWrite().get("allow-end"));
+        assertEquals("Bye\\nnow", r.toWrite().get("shutdown-message"));
+        assertEquals("true", r.toWrite().get("block-updates.disable-noteblock-updates"));
+        assertFalse(r.toWrite().containsKey("messages.server-full"), "기본과 같은 값은 옮기지 않는다");
+        assertFalse(r.toWrite().containsKey("block-updates.disable-tripwire-updates"));
+    }
+
+    @Test
     void levelNameComesFromServerProperties(@TempDir Path dir) throws Exception {
         assertEquals("world", PaperConfigImport.levelName(dir));
         write(dir, "server.properties", "level-name=survival\n");
@@ -491,9 +514,8 @@ class PaperConfigImportTest {
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "proxies.bungee-cord.online-mode"));
         assertTrue(of(r, Kind.MANUAL).stream().anyMatch(e -> e.key().startsWith("packet-limiter")));
         // 대응 없음
-        assertTrue(has(r, Kind.UNSUPPORTED, "bukkit.yml", "settings.allow-end"));
         assertTrue(has(r, Kind.UNSUPPORTED, "bukkit.yml", "spawn-limits.*"));
-        assertTrue(has(r, Kind.UNSUPPORTED, "spigot.yml", "messages.*"));
+        assertTrue(has(r, Kind.UNSUPPORTED, "spigot.yml", "messages.restart"));
         assertTrue(has(r, Kind.UNSUPPORTED, "paper-global.yml", "unsupported-settings.*"));
         assertTrue(has(r, Kind.UNSUPPORTED, "paper-world-defaults.yml", "anti-xray.enabled"));
         // 버전 표지는 무시

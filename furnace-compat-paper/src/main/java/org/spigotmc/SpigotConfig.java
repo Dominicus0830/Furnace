@@ -49,6 +49,9 @@ public class SpigotConfig {
     /** messages.whitelist */
     public static String whitelistMessage = "You are not whitelisted on this server!";
     public static String serverFullMessage = "The server is full!";
+    /** messages.outdated-client·outdated-server({0} = 서버 버전) */
+    public static String outdatedClientMessage = "Outdated client! Please use {0}";
+    public static String outdatedServerMessage = "Outdated server! I'm still on {0}";
     /** settings.user-cache-size */
     public static int userCacheCap = 1000;
     /** advancements.disabled */
@@ -60,6 +63,14 @@ public class SpigotConfig {
         org.domi.furnace.api.Furnace f = org.domi.furnace.api.Furnace.serverOrNull();
         bungee = f != null && f.bungeeCordForwarding();
         sendNamespaced = f == null || f.sendNamespacedCommands();
+        if (f != null) {   // 서버가 실제로 쓰는 문구(furnace.properties). & 색 코드는 Spigot 처럼 § 로 바꿔 둔다
+            var m = f.serverMessages();
+            whitelistMessage = org.bukkit.ChatColor.translateAlternateColorCodes('&', m.whitelist());
+            serverFullMessage = org.bukkit.ChatColor.translateAlternateColorCodes('&', m.serverFull());
+            unknownCommandMessage = org.bukkit.ChatColor.translateAlternateColorCodes('&', m.unknownCommand());
+            outdatedClientMessage = org.bukkit.ChatColor.translateAlternateColorCodes('&', m.outdatedClient());
+            outdatedServerMessage = org.bukkit.ChatColor.translateAlternateColorCodes('&', m.outdatedServer());
+        }
         config = new YamlConfiguration();
         config.set("settings.bungeecord", bungee);
     }

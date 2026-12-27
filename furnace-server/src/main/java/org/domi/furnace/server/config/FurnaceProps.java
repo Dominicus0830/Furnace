@@ -7,7 +7,9 @@ package org.domi.furnace.server.config;
 
 import org.domi.furnace.server.i18n.Lang;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -37,12 +39,22 @@ public final class FurnaceProps {
     public static Properties readRaw(Path file) {
         Properties p = new Properties();
         if (!Files.exists(file)) return p;
-        try (InputStream in = Files.newInputStream(file)) {
-            p.load(in);
+        try {
+            byte[] bytes = Files.readAllBytes(file);
+            p.load(new java.io.StringReader(decode(bytes)));
         } catch (IOException e) {
             throw new RuntimeException(Lang.t("cfg.load-failed", file), e);
         }
         return p;
+    }
+
+    /** 바닐라 server.properties 처럼 UTF-8 로 읽고, UTF-8 이 아니면 ISO-8859-1 로 읽는다(안내 문구에 한글을 그대로 적을 수 있게). */
+    private static String decode(byte[] bytes) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            return new String(bytes, StandardCharsets.ISO_8859_1);
+        }
     }
 
     /**

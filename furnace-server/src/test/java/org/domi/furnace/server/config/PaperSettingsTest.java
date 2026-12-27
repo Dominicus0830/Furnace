@@ -1,0 +1,67 @@
+package org.domi.furnace.server.config;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Properties;
+import org.domi.furnace.api.text.Text;
+import org.domi.furnace.api.text.serializer.LegacyTextSerializer;
+import org.domi.furnace.api.text.serializer.PlainTextSerializer;
+import org.domi.furnace.server.attribute.Attribute;
+import org.junit.jupiter.api.Test;
+
+class PaperSettingsTest {
+
+    private static Properties props(String... kv) {
+        Properties p = new Properties();
+        for (int i = 0; i < kv.length; i += 2) p.setProperty(kv[i], kv[i + 1]);
+        return p;
+    }
+
+    @Test
+    void emptyFileIsPaperDefault() {
+        assertEquals(PaperSettings.DEFAULT, PaperSettings.from(new Properties()));
+        assertEquals("You are not whitelisted on this server!", PlainTextSerializer.plain().serialize(PaperSettings.DEFAULT.whitelistText()));
+        assertEquals("Outdated client! Please use 1.20.1",
+                PlainTextSerializer.plain().serialize(PaperSettings.DEFAULT.outdatedText(47, 763, "1.20.1")));
+        assertEquals("Outdated server! I'm still on 1.20.1",
+                PlainTextSerializer.plain().serialize(PaperSettings.DEFAULT.outdatedText(800, 763, "1.20.1")));
+    }
+
+    @Test
+    void colorCodesNewLineAndEmpty() {
+        PaperSettings s = PaperSettings.from(props("messages.whitelist", "&cClosed\\nSee you", "messages.server-full", "", "shutdown-message", "a & b"));
+        assertEquals("§cClosed\nSee you", LegacyTextSerializer.section().serialize(s.whitelistText()));
+        assertEquals(Text.translatable("multiplayer.disconnect.server_full"), s.serverFullText(), "비우면 바닐라 번역 문구");
+        assertEquals("a & b", PlainTextSerializer.plain().serialize(s.shutdownText()), "코드가 아닌 & 는 그대로");
+    }
+
+    @Test
+    void badValuesAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("allow-end", "yes")));
+        assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("attribute.max-health.max", "much")));
+        assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("attribute.max-health.max", "0")));
+    }
+
+    @Test
+    void readsKoreanWrittenAsUtf8(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path f = dir.resolve("furnace.properties");
+        java.nio.file.Files.writeString(f, "messages.server-full=꽉 찼습니다\n");
+        assertEquals("꽉 찼습니다", PaperSettings.load(f).serverFullMessage());
+    }
+
+    @Test
+    void installSetsAttributeLimits() {
+        try {
+            PaperSettings.install(PaperSettings.from(props("attribute.max-health.max", "5000")));
+            assertEquals(5000, Attribute.MAX_HEALTH.max());
+            assertEquals(2048, Attribute.MOVEMENT_SPEED.max());
+            Attribute.MAX_HEALTH.raiseMax(100);
+            assertEquals(5000, Attribute.MAX_HEALTH.max(), "플러그인이 낮게 올려도 설정 상한은 남는다");
+        } finally {
+            PaperSettings.install(PaperSettings.DEFAULT);
+            Attribute.MAX_HEALTH.configureMax(0);
+            Attribute.MOVEMENT_SPEED.configureMax(0);
+            Attribute.ATTACK_DAMAGE.configureMax(0);
+        }
+    }
+}

@@ -93,6 +93,20 @@
 | `commands.region-drain` | ON/OFF | true | true|false | 명령 큐가 도는 동안 region 에 보낸 급한 작업을 다음 틱을 기다리지 않고 곧바로 돌린다(전역 틱당 명령 블록 예산 20ms 공유, 넘으면 다음 틱). false 면 region 접근 한 줄이 한 틱씩 걸린다 |  |
 | `gravity-block-portal-dupe` | ON/OFF | false | true|false | 엔드 포털로 넘어간 중력 블록(모래·자갈 등)이 제자리에도 놓이는 바닐라 복제 현상. 기본 false 는 Paper 1.20.1 과 같다. true 면 바닐라처럼 복제된다 |  |
 | `motd-format` | plain|legacy|markup | plain | plain|legacy|markup | server.properties motd 해석 방식(plain=바닐라) |  |
+| `messages.whitelist` | text | You are not whitelisted on this server! | 글(& 색 코드, \n 줄바꿈) | 화이트리스트 거절 문구(spigot.yml). 비우면 바닐라 번역 문구 |  |
+| `messages.server-full` | text | The server is full! | 글 | 서버가 꽉 찼을 때 문구(spigot.yml). 비우면 바닐라 |  |
+| `messages.unknown-command` | text | Unknown command. Type "/help" for help. | 글 | 없는 명령 이름에 보내는 문구(spigot.yml). 비우면 바닐라 오류 |  |
+| `messages.outdated-client` | text | Outdated client! Please use {0} | 글({0}=서버 버전) | 옛 버전 접속 거절 문구(spigot.yml). 비우면 바닐라 |  |
+| `messages.outdated-server` | text | Outdated server! I'm still on {0} | 글({0}=서버 버전) | 새 버전 접속 거절 문구(spigot.yml). 비우면 바닐라 |  |
+| `shutdown-message` | text | Server closed | 글 | 서버를 끌 때 내보내는 문구(bukkit.yml). 비우면 바닐라 |  |
+| `allow-end` | ON/OFF | true | true\|false | false 면 엔드 포털이 작동하지 않는다(bukkit.yml settings.allow-end) |  |
+| `attribute.max-health.max` | number | 2048 | 1 이상 | 최대 체력 상한(spigot.yml, 바닐라 1024) |  |
+| `attribute.movement-speed.max` | number | 2048 | 1 이상 | 이동 속도 상한(spigot.yml, 바닐라 1024) |  |
+| `attribute.attack-damage.max` | number | 2048 | 1 이상 | 공격력 상한(spigot.yml, 바닐라 2048) |  |
+| `block-updates.disable-noteblock-updates` | ON/OFF | false | true\|false | 소리 블록이 이웃·신호에 반응하지 않는다(paper-global.yml) |  |
+| `block-updates.disable-tripwire-updates` | ON/OFF | false | true\|false | 덫줄이 이어지거나 켜지지 않는다(paper-global.yml) |  |
+| `block-updates.disable-chorus-plant-updates` | ON/OFF | false | true\|false | 후렴 식물이 모양을 바꾸거나 부서지지 않는다(paper-global.yml) |  |
+| `block-updates.disable-mushroom-block-updates` | ON/OFF | false | true\|false | 버섯 블록이 모양을 바꾸지 않는다(paper-global.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
 | `confirm-interrupt-seconds` | 수 | 5 | 1~60 | 두 번째 Ctrl+C 를 기다리는 초 |  |
 | `connection.read-timeout-seconds` | 수 | 30 | 1~3600 | 읽기 무응답 제한(초) |  |
