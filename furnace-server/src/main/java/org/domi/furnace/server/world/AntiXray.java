@@ -142,11 +142,7 @@ public final class AntiXray {
         boolean looks = looksActive() && (org.domi.furnace.server.block.CustomBlockHooks.vanillaLooks() != null || col.hasCustomBlocks());
         for (int si = 0; si <= top; si++) {
             ChunkSection s = col.sectionForRead(si);
-            int uniform = looks ? -1 : s.uniformBlock();
-            if (uniform >= 0) {
-                if (solid[uniform]) Arrays.fill(out, si * 4, si * 4 + 4, -1L);
-                continue;
-            }
+            if (!looks && s.face(solid, side, out, si * 4)) continue;
             for (int i = 0; i < 256; i++) {
                 int y = i >> 4, k = i & 15;
                 int x = side == WEST ? 0 : side == EAST ? 15 : k, z = side == NORTH ? 0 : side == SOUTH ? 15 : k;
@@ -177,7 +173,9 @@ public final class AntiXray {
 
     private static final class Scratch {
         long[] below = new long[64], here = new long[64], above = new long[64];
-        final long[] hide = new long[64];
+        long[] hide = new long[64], aboveHide = new long[64];
+        /** hide·aboveHide 에 가릴 것이 있는가. */
+        boolean any, aboveAny;
         final byte[] codes = new byte[256];
     }
 
@@ -190,29 +188,32 @@ public final class AntiXray {
         Scratch t = SCRATCH.get();
         ChunkSnapshot.Section[] out = null;
         long[][] replaced = null;
-        int ready = -2;   // t.here 에 막힘 비트가 들어 있는 섹션 번호
+        int ready = -2;   // t.here 에 비트가 들어 있는 섹션 번호(t.above 는 그 위 섹션)
         for (int si = 0; si <= top; si++) {
             ChunkSnapshot.Section s = secs[si];
             if (s.uniform() || !s.mayHaveBlock(hidden)) continue;
-            // 앞 섹션 것을 이어 쓴다(바로 이어지지 않으면 다시 센다)
+            // 앞 섹션을 볼 때 센 것을 이어 쓴다(바로 이어지지 않으면 다시 센다)
             if (ready == si - 1) {
-                long[] b = t.below;
+                long[] b = t.below, h = t.hide;
                 t.below = t.here;
                 t.here = t.above;
                 t.above = b;
+                t.hide = t.aboveHide;
+                t.aboveHide = h;
+                t.any = t.aboveAny;
             } else {
-                if (si > 0) bits(secs[si - 1], t.below, null, t.codes);
+                if (si > 0) bits(secs[si - 1], t.below, t.hide, t.codes);
+                t.any = bits(s, t.here, t.hide, t.codes);
             }
-            boolean any = bits(s, t.here, t.hide, t.codes);
-            if (si + 1 < secs.length) bits(secs[si + 1], t.above, null, t.codes);
+            if (si + 1 < secs.length) t.aboveAny = bits(secs[si + 1], t.above, t.aboveHide, t.codes);
             ready = si;
-            if (!any) continue;
+            if (!t.any) continue;
             // 맨 아래 섹션의 바닥 층·맨 위 섹션의 천장 층은 가리지 않는다
             if (si == 0) Arrays.fill(t.below, 0L);
             if (si == secs.length - 1) Arrays.fill(t.above, 0L);
             long[] mask = enclosed(t, faces, si);
             if (mask == null) continue;
-            int[] blocks = s.blocks().clone();
+            int[] blocks = s.packed() != null ? s.packed().unpack() : s.blocks().clone();
             fill(blocks, mask, snap.chunkX(), snap.chunkZ(), (minY >> 4) + si);
             if (out == null) {
                 out = secs.clone();
@@ -271,10 +272,10 @@ public final class AntiXray {
     /** 면의 y 한 줄(16칸). */
     private static long row(long[] face, int si, int y) { return faceWord(face, si, y >> 2) >>> (y & 3) * 16 & 0xFFFFL; }
 
-    /** 섹션의 막힘 비트(solidOut)와 가릴 것 비트(hideOut, null 이면 세지 않음). 가릴 것이 있으면 true. */
+    /** 섹션의 막힘 비트(solidOut)와 가릴 것 비트(hideOut). 가릴 것이 있으면 true. */
     private boolean bits(ChunkSnapshot.Section s, long[] solidOut, long[] hideOut, byte[] codes) {
         PaletteStorage src = s.packed();
-        if (src != null) return src.classify(solid, hideOut == null ? null : hide, codes, solidOut, hideOut);
+        if (src != null) return src.classify(solid, hide, codes, solidOut, hideOut);
         int[] blocks = s.blocks();
         long any = 0;
         for (int w = 0; w < 64; w++) {
@@ -285,7 +286,7 @@ public final class AntiXray {
                 if (hide[st]) hi |= 1L << b;
             }
             solidOut[w] = so;
-            if (hideOut != null) hideOut[w] = hi;
+            hideOut[w] = hi;
             any |= hi;
         }
         return any != 0;

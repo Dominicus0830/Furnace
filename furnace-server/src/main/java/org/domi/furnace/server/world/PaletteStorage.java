@@ -171,16 +171,16 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
 
     /**
      * 엑스레이 막기: 상태별 표 solid·hide 를 칸별 비트(칸 번호 i → long i/64 의 비트 i%64)로 편다. 팔레트 항목만 표에서 찾고 칸은 번호로 훑는다.
-     * hide 가 null 이면 hideOut 은 건드리지 않는다. hide 인 칸이 있으면 true. codes 는 작업 배열(256). 블록 섹션(4096칸) 전용, 읽기만 한다.
+     * hide 인 칸이 있으면 true. codes 는 작업 배열(256). 블록 섹션(4096칸) 전용, 읽기만 한다.
      */
     boolean classify(boolean[] solid, boolean[] hide, byte[] codes, long[] solidOut, long[] hideOut) {
         int all = -1;   // 모든 칸이 같은 답이면 그 답
         if (bits == 0) {
-            all = (solid[singleValue] ? 1 : 0) | (hide != null && hide[singleValue] ? 2 : 0);
+            all = (solid[singleValue] ? 1 : 0) | (hide[singleValue] ? 2 : 0);
         } else if (palette != null) {
             int or = 0, and = 3;
             for (int i = 0; i < paletteSize; i++) {
-                int c = (solid[palette[i]] ? 1 : 0) | (hide != null && hide[palette[i]] ? 2 : 0);
+                int c = (solid[palette[i]] ? 1 : 0) | (hide[palette[i]] ? 2 : 0);
                 codes[i] = (byte) c;
                 or |= c;
                 and &= c;
@@ -189,7 +189,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         }
         if (all >= 0) {
             Arrays.fill(solidOut, (all & 1) != 0 ? -1L : 0L);
-            if (hide != null) Arrays.fill(hideOut, (all & 2) != 0 ? -1L : 0L);
+            Arrays.fill(hideOut, (all & 2) != 0 ? -1L : 0L);
             return (all & 2) != 0;
         }
         long[] data = storage.data();
@@ -206,15 +206,45 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
                 int raw = (int) (word & mask);
                 word >>>= bits;
                 left--;
-                int c = palette != null ? codes[raw] : (solid[raw] ? 1 : 0) | (hide != null && hide[raw] ? 2 : 0);
+                int c = palette != null ? codes[raw] : (solid[raw] ? 1 : 0) | (hide[raw] ? 2 : 0);
                 so |= (long) (c & 1) << b;
                 hi |= (long) (c >> 1) << b;
             }
             solidOut[w] = so;
-            if (hide != null) hideOut[w] = hi;
+            hideOut[w] = hi;
             any |= hi;
         }
         return any != 0;
+    }
+
+    /**
+     * 엑스레이 막기: 맨 바깥 겹 한 면(AntiXray 의 면 번호)의 막힘 비트를 out[at..at+4) 에 쓴다 — 칸 번호는 y*16 + (서·동 면은 z, 북·남 면은 x).
+     * 블록 섹션 전용, 읽기만 한다.
+     */
+    void face(boolean[] solid, int side, long[] out, int at) {
+        long solidIds = 0;   // 팔레트 번호별 막힘(64 넘는 팔레트는 표에서 바로)
+        boolean table = palette == null || paletteSize > 64;
+        if (bits == 0) {
+            if (solid[singleValue]) Arrays.fill(out, at, at + 4, -1L);
+            return;
+        }
+        if (!table) {
+            for (int i = 0; i < paletteSize; i++) if (solid[palette[i]]) solidIds |= 1L << i;
+            if (solidIds == 0) return;
+            if (solidIds == (paletteSize == 64 ? -1L : (1L << paletteSize) - 1)) {
+                Arrays.fill(out, at, at + 4, -1L);
+                return;
+            }
+        }
+        int step = side < AntiXray.NORTH ? 16 : 1, start = side == AntiXray.EAST ? 15 : side == AntiXray.SOUTH ? 240 : 0;
+        for (int q = 0; q < 4; q++) {
+            long word = 0;
+            for (int b = 0; b < 64; b++) {
+                int raw = storage.get((q << 2 | b >> 4) << 8 | start + (b & 15) * step);
+                word |= (table ? solid[palette == null ? raw : palette[raw]] ? 1L : 0L : solidIds >>> raw & 1L) << b;
+            }
+            out[at + q] = word;
+        }
     }
 
     private int idFor(int value) {
