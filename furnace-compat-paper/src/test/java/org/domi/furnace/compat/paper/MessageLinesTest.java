@@ -1,6 +1,7 @@
 package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.domi.furnace.api.text.NamedTextColor;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,13 @@ class MessageLinesTest {
         var parts = Compat.messageLines("§6Website: §fhttps://example.org").get(0).children();
         assertEquals("", parts.get(parts.size() - 1).literal());
         assertEquals(NamedTextColor.WHITE, parts.get(parts.size() - 1).color());
+    }
+
+    @Test
+    void hexEqualToNamedColorIsSentByName() {
+        var parts = Compat.messageLines("§x§0§0§a§a§a§aa§x§1§2§3§4§5§6b").get(0).children();
+        assertEquals("dark_aqua", parts.get(0).color().name());
+        assertNull(parts.get(1).color().name());
     }
 
     @Test

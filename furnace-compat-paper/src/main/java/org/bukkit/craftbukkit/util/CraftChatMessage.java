@@ -55,7 +55,15 @@ public final class CraftChatMessage {
     }
 
     /** 플레이어에게 보내는 문자열 메시지(sendMessage)를 Paper 가 보내는 줄과 같은 모양의 Furnace 글로. */
-    public static List<Text> textLines(String message) { return lines(message, false, false); }
+    public static List<Text> textLines(String message) { return lines(message, false, false).stream().map(CraftChatMessage::named).toList(); }
+
+    /** Paper 가 보내는 줄에서는 16색과 값이 같은 16진 색이 이름으로 나간다(§x§0§0§a§a§a§a → dark_aqua, 실서버 확인). */
+    private static Text named(Text text) {
+        TextColor color = text.color();
+        Style style = color == null || color.isNamed() ? text.style() : text.style().color(TextColor.color(color.value()));
+        // 색 비교는 값만 봐서 style(…) 은 이름만 바뀐 것을 버린다 — 새로 만든다
+        return Text.of(text.content(), style, text.children().stream().map(CraftChatMessage::named).toList());
+    }
 
     private static List<Text> lines(String message, boolean keepNewlines, boolean plain) {
         if (message == null || message.isEmpty()) return List.of(Text.empty());
