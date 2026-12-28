@@ -175,6 +175,14 @@ class LagSceneBench {
                 long[] before = r.phaseSum.clone();
                 long t0 = System.nanoTime();
                 if (act[0] != null) act[0].tick(r.level(), tt);
+                if (Boolean.getBoolean("furnace.bench.freeze")) {   // 틱마다 모든 청크를 압축해 두고 돈다 — 해시가 안 켠 판과 같아야 한다
+                    for (int x = -13; x <= 13; x++) for (int z = -13; z <= 13; z++) {
+                        ChunkColumn c = r.level().chunkCached(x, z);
+                        if (c == null) continue;
+                        c.freezeSections();
+                        if (c.light() != null) c.light().freeze();
+                    }
+                }
                 long t1 = System.nanoTime();
                 r.tick();
                 long t2 = System.nanoTime();

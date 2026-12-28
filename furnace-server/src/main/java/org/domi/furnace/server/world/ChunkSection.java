@@ -528,6 +528,13 @@ public final class ChunkSection {
         return biomes.readCopy();
     }
 
+    /** 블록 칸을 압축해 둔다(읽으면 다시 풀린다). 주인 스레드. 내용이 안 바뀌므로 version 은 그대로고, 빛 작업이 읽는 중이어도 된다. */
+    void freeze() { if (scratch == null) blocks.freeze(); }
+
+    void dropPacked() { blocks.dropPacked(); }
+
+    public boolean frozen() { return blocks.frozen(); }
+
     int[] openScratch() {
         assert lightFrozen == 0 : "빛 작업이 읽는 구역을 그 자리에서 고침";
         version++;

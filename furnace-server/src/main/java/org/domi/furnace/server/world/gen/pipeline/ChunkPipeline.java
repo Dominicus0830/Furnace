@@ -744,6 +744,7 @@ public final class ChunkPipeline {
             for (int i = 0; i < n; i++) park(parkable.get(i));
         }
         for (Proto p : store.values()) if (p.lastUse <= recent) pack(p);   // 남은 것 가운데 식은 청크
+        if (org.domi.furnace.server.maintenance.MemoryWatch.filling()) for (Proto p : parked.values()) p.col.freezeSections();   // 힙이 차기 전에 보관한 것
         if (store.size() > SHARED_HARD_CAP) {
             // 최근 것까지 꽉 찼다(아주 넓은 시야·여러 플레이어) — 오래된 것부터 보관함으로
             List<Proto> rest = new ArrayList<>(store.values());
@@ -814,10 +815,12 @@ public final class ChunkPipeline {
         parked.put(k, p);
     }
 
-    /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. */
+    /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. 힙이 많이 찼으면 팔레트까지 압축한다. */
     private static void pack(Proto p) {
         p.packBiomes();
         packSections(p);
+        p.col.compactMarks();
+        if (org.domi.furnace.server.maintenance.MemoryWatch.filling()) p.col.freezeSections();
     }
 
     private static void packSections(Proto p) {
@@ -857,6 +860,15 @@ public final class ChunkPipeline {
             int n = 0;
             for (Proto p : store.values()) if (p.col.anyScratchOpen() || p.biomeIds != null) n++;
             for (Proto p : parked.values()) if (p.col.anyScratchOpen() || p.biomeIds != null) n++;
+            return n;
+        }, lane).join();
+    }
+
+    /** 시험용: 저장소에서 팔레트까지 압축된 섹션 수(장식 레인에서 센다). */
+    int frozenSections() {
+        return CompletableFuture.supplyAsync(() -> {
+            int n = 0;
+            for (Proto p : store.values()) for (var s : p.col.sections()) if (s.frozen()) n++;
             return n;
         }, lane).join();
     }
