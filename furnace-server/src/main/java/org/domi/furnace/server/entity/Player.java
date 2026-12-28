@@ -1253,9 +1253,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * (취소되면 짝이 어긋나 클라이언트가 멈춘다). 안의 패킷이 모두 취소되면 아무것도 보내지 않는다.
      */
     public void sendBundle(java.util.List<? extends Packet> packets) {
-        if (packets.isEmpty()) return;
-        java.util.List<Packet> copy = java.util.List.copyOf(packets);
+        if (!packets.isEmpty()) sendBundle(new org.domi.furnace.server.net.io.PacketBundle(packets));
+    }
+
+    /** {@link #sendBundle(java.util.List)} 와 같다. 같은 묶음을 여러 사람에게 보내면 프레임 바이트를 나눠 쓴다. */
+    public void sendBundle(org.domi.furnace.server.net.io.PacketBundle bundle) {
+        java.util.List<Packet> copy = bundle.packets();
+        if (copy.isEmpty()) return;
         runOnLoop(() -> {
+            if (copy.size() <= BUNDLE_MAX && writeWhole(bundle)) {
+                scheduleFlush();
+                return;
+            }
             // 플러그인의 netty 처리기가 달린 접속은 Paper 처럼 번들을 통째로 본다 — 변장까지 끝낸 목록을 한 번에 넘긴다
             boolean whole = org.domi.furnace.server.net.PacketTaps.tapsBundles(channel);
             java.util.List<Packet> list = whole ? org.domi.furnace.server.net.PacketTaps.outboundBundle(channel, viewed(copy)) : copy;
@@ -1294,6 +1303,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             scheduleFlush();
         });
     }
+
+    /** 이벤트 루프에서: 이 사람에게만 다르게 보일 것도, 볼 리스너도 없으면 번들을 통째로 잇는다. 거짓이면 아무것도 쓰지 않았다. */
+    private boolean writeWhole(org.domi.furnace.server.net.io.PacketBundle bundle) {
+        if (!viewRewriter.passesEntities(this)) return false;
+        for (Packet p : bundle.packets()) {   // 버퍼를 쥔 청크 패킷·차원을 알리는 패킷은 하나씩 지나야 한다
+            if (p instanceof org.domi.furnace.server.net.protocol.play.LevelChunkWithLight || p instanceof org.domi.furnace.server.net.protocol.play.Respawn
+                    || p instanceof org.domi.furnace.server.net.protocol.play.LoginPlay) return false;
+        }
+        try (org.domi.furnace.server.net.io.PacketRun run = org.domi.furnace.server.net.io.PacketRun.open(channel)) {
+            return run != null && run.addBundle(bundle);
+        }
+    }
+
+    /** 다른 사람에게 이 플레이어를 보일 때의 번들. 모습이 그대로면 같은 것을 나눠 쓴다(Region.pairingBundle). */
+    public volatile org.domi.furnace.server.net.io.PacketBundle pairingBundle;
 
     /** 변장을 거친 목록(늘거나 줄 수 있다). */
     private java.util.List<Packet> viewed(java.util.List<Packet> packets) {

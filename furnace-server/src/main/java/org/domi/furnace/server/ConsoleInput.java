@@ -128,6 +128,6 @@ public final class ConsoleInput {
     }
 
     private static void run(ServerCore core, String command) {
-        core.scheduler().global().execute(() -> core.runConsoleCommand(command));
+        core.commands().inbox().execute(() -> core.runConsoleCommand(command));
     }
 }

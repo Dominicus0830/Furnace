@@ -43,6 +43,7 @@ public final class Commands {
     private final ServerCore server;
     private final CommandDispatcher<CommandSource> dispatcher = new CommandDispatcher<>();
     private final CommandQueue queue;
+    private final org.domi.furnace.server.command.exec.CommandInbox inbox;
 
     public Commands(ServerCore server) {
         this.server = server;
@@ -51,6 +52,7 @@ public final class Commands {
         this.queue = new CommandQueue(global, (ThreadOwner) global,
                 () -> server.gameRules().getInt("maxCommandChainLength"),
                 CommandQueue.DEFAULT_DEFERRED_TIMEOUT);
+        this.inbox = new org.domi.furnace.server.command.exec.CommandInbox(global);
         // 종료 순서: 명령 큐를 전역 스레드보다 먼저 닫는다(스케줄러 close 훅은 global.close() 전에 돈다)
         if (server.scheduler() instanceof org.domi.furnace.server.sched.FurnaceSchedulerImpl impl) impl.addCloseHook(queue::close);
     }
@@ -67,6 +69,9 @@ public final class Commands {
 
     /** 최상위 명령 큐(전역 스레드). */
     public CommandQueue queue() { return queue; }
+
+    /** 다른 스레드에서 온 명령이 전역 스레드로 들어가는 문(줄 선 명령을 한 묶음으로 잇는다). */
+    public org.domi.furnace.server.command.exec.CommandInbox inbox() { return inbox; }
 
     private ThreadOwner globalOwner() { return (ThreadOwner) server.scheduler().global(); }
 
@@ -109,7 +114,7 @@ public final class Commands {
     public void performCommand(ParseResults<CommandSource> parse, String command) {
         if (!globalOwner().isOwnerThread()) {
             try {
-                server.scheduler().global().execute(() -> performCommand(parse, command));
+                inbox.execute(() -> performCommand(parse, command));
             } catch (java.util.concurrent.RejectedExecutionException ignored) {
                 // 종료 중: 명령을 버린다(설계 §5 I6)
             }
@@ -140,7 +145,7 @@ public final class Commands {
         if (globalOwner().isOwnerThread()) task.run();
         else {
             try {
-                server.scheduler().global().execute(task);
+                inbox.execute(task);
             } catch (java.util.concurrent.RejectedExecutionException e) {
                 out.complete(CommandResult.NONE);   // 종료 중: 실행하지 않고 끝낸다
             }

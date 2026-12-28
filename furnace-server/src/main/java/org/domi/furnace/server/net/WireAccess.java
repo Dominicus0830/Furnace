@@ -36,6 +36,7 @@ public final class WireAccess {
     static void encrypt(Channel channel, javax.crypto.SecretKey secret) throws java.security.GeneralSecurityException {
         var decrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.DECRYPT_MODE, secret);
         var encrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.ENCRYPT_MODE, secret);
+        org.domi.furnace.server.net.io.FrameEncoder.writePending(channel);
         channel.pipeline().addBefore("frameDecoder", "decrypt", new org.domi.furnace.server.net.auth.CipherDecoder(decrypt));
         channel.pipeline().addBefore("frameDecoder", "encrypt", new org.domi.furnace.server.net.auth.CipherEncoder(encrypt));
     }

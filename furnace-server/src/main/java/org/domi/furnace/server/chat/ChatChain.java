@@ -90,10 +90,13 @@ public final class ChatChain {
     }
 
     /** 전역 단계: 전역 스레드에서 돌리고, 그 람다가 돌아온 뒤 다음 단계를 잇는다. */
-    public boolean appendGlobal(GlobalScheduler global, Runnable task) {
+    public boolean appendGlobal(GlobalScheduler global, Runnable task) { return appendVia(r -> global.execute(r), task); }
+
+    /** {@link #appendGlobal(GlobalScheduler, Runnable)} 과 같되 전역 스레드로 넘기는 길을 고른다(명령은 CommandInbox). */
+    public boolean appendVia(java.util.function.Function<Runnable, CompletableFuture<Void>> global, Runnable task) {
         return enqueue(() -> {
             try {
-                return global.execute(task);
+                return global.apply(task);
             } catch (java.util.concurrent.RejectedExecutionException e) {   // 서버가 닫히는 중 — 전역에 못 넘긴 단계는 버린다
                 return null;
             }
