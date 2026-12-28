@@ -2203,6 +2203,26 @@ public final class Region {
 
     int sprintLeft() { return sprintLeft; }
 
+    /**
+     * 틱 머리: 플레이어마다 바뀐 속도·데이터를 보는 사람에게 보낸다. 붐비면 서로 밀려 거의 모두가 매 틱 속도를 내므로 (사람 × 보는 사람) 개가 된다 —
+     * 받는 사람마다 모아 이벤트 루프 작업 하나로 넘긴다(받는 순서는 같다).
+     */
+    private void sendPlayerChanges() {
+        Player[] all = players.values().toArray(new Player[0]);
+        for (Player p : all) p.beginGather();
+        try {
+            for (Player sp : all) {
+                if (players.get(sp.entityId()) != sp) continue;   // 속도 이벤트가 앞 사람 차례에 다른 region 으로 옮겼다
+                sp.sendTrackedVelocity();
+                // 바닐라 sendChanges 의 sendDirtyEntityData: 지난 틱 뒤로 바뀐 데이터를 몹·플레이어 틱보다 앞에서 보낸다(덤 틱 플레이어는 자기 몸통 뒤에)
+                if (!(sp instanceof org.domi.furnace.server.entity.DrivenPlayer d && d.body() != null)) sp.syncLivingFlags();
+                sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
+            }
+        } finally {
+            for (Player p : all) p.endGather();
+        }
+    }
+
     /** 틱 구역 step 표마다 이 region 에 남은 틱(구역이 없으면 null). 이 region 스레드만. */
     private java.util.Map<TickZoneSet.Step, Integer> zoneStepsLeft;
 
@@ -2236,12 +2256,7 @@ public final class Region {
             tickHookStart = System.nanoTime();
             tickHook = gameEvents.regionTickStart(this, !frozen);
         }
-        for (Player sp : players.values()) {
-            sp.sendTrackedVelocity();
-            // 바닐라 sendChanges 의 sendDirtyEntityData: 지난 틱 뒤로 바뀐 데이터를 몹·플레이어 틱보다 앞에서 보낸다(덤 틱 플레이어는 자기 몸통 뒤에)
-            if (!(sp instanceof org.domi.furnace.server.entity.DrivenPlayer d && d.body() != null)) sp.syncLivingFlags();
-            sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
-        }
+        sendPlayerChanges();
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
             level.pollLight();   // 빛 작업 모드: 끝난 빛 묶음을 이 틱이 보기 전에 건다(끄면 할 일 없음)
             TickZoneSet zones = world.tickZones();   // 플러그인 틱 구역 — 없으면 EMPTY 라 아래는 예전 길 그대로
