@@ -1,5 +1,6 @@
 package org.domi.furnace.server.net;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,5 +39,16 @@ class ReconnectThrottleTest {
         assertTrue(ConnectionLimits.fromProperties(p, m -> {}).reconnectThrottle() == 4000);
         p.setProperty("connection.throttle-millis", "-1");
         assertTrue(ConnectionLimits.fromProperties(p, m -> {}).reconnectThrottle() == -1);
+    }
+
+    /** 기동 때는 server.properties rate-limit 을 넣은 사본을 쓴다 — 사본에서도 설정한 값이 남아야 한다. */
+    @Test
+    void copyKeepsThrottle() {
+        var p = new Properties();
+        for (String v : new String[] {"-1", "0", "10000"}) {
+            p.setProperty("connection.throttle-millis", v);
+            var copy = ConnectionLimits.fromProperties(p, m -> {}).withVanillaRateLimit(0);
+            assertEquals(Integer.parseInt(v), copy.reconnectThrottle());
+        }
     }
 }
