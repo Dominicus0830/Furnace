@@ -8,6 +8,7 @@ import io.netty.handler.codec.MessageToByteEncoder;
 import java.nio.ByteBuffer;
 import java.util.zip.Deflater;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.compress.NativeDeflate;
 
 @VanillaPort("net.minecraft.network.CompressionEncoder")
 public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
@@ -27,7 +28,7 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
 
     private final int threshold;
     private final int level;
-    private final Deflater deflater;
+    private Deflater deflater;   // 네이티브 압축({@link NativeDeflate})이 못 한 것만. 처음 쓸 때 만든다(하나가 네이티브 메모리 약 270KB)
     private byte[] inputScratch = new byte[0]; // 연속 nio 버퍼가 아닐 때만 쓰는 채널당 재사용 배열
 
     public CompressionEncoder(int threshold) {
@@ -37,7 +38,6 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
     public CompressionEncoder(int threshold, int level) {
         this.threshold = threshold;
         this.level = level(level);
-        this.deflater = new Deflater(level);
     }
 
     /** furnace.properties misc.compression-level(-1 = -Dfurnace.network.compressionLevel 또는 zlib 기본). */
@@ -74,6 +74,11 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
             return;
         }
         Types.writeVarInt(out, dataLen); // 압축 해제 후 크기
+        if (NativeDeflate.deflate(msg, out, level)) {
+            msg.skipBytes(dataLen);
+            return;
+        }
+        Deflater deflater = deflater();
         if (msg.nioBufferCount() == 1) {
             deflater.setInput(msg.nioBuffer(msg.readerIndex(), dataLen));
         } else {
@@ -83,6 +88,11 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
         }
         msg.skipBytes(dataLen);
         deflateTo(out);
+    }
+
+    private Deflater deflater() {
+        if (deflater == null) deflater = new Deflater(level);
+        return deflater;
     }
 
     private void deflateTo(ByteBuf out) {
@@ -101,7 +111,7 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
 
     /**
      * encode() 가 같은 패킷에 대해 내보낼 바이트와 똑같은 payload 를 만든다(공유 청크 프레임용).
-     * 이 인코더의 Deflater 를 쓰므로 인코더마다 한 스레드에서만 부른다(채널 이벤트 루프, 또는 파이프라인에 붙지 않은 미리 압축용 스레드별 인코더).
+     * 이 인코더의 Deflater 를 쓸 수 있으므로 인코더마다 한 스레드에서만 부른다(채널 이벤트 루프, 또는 파이프라인에 붙지 않은 미리 압축용 스레드별 인코더).
      */
     public byte[] encodeToBytes(byte[] packet) {
         ByteBuf out = io.netty.buffer.Unpooled.buffer(packet.length < threshold ? packet.length + 5 : (packet.length >>> 2) + 64);
@@ -111,8 +121,10 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
                 out.writeBytes(packet);
             } else {
                 Types.writeVarInt(out, packet.length);
-                deflater.setInput(packet);
-                deflateTo(out);
+                if (!NativeDeflate.deflate(io.netty.buffer.Unpooled.wrappedBuffer(packet), out, level)) {
+                    deflater().setInput(packet);
+                    deflateTo(out);
+                }
             }
             byte[] r = new byte[out.readableBytes()];
             out.getBytes(out.readerIndex(), r);
@@ -127,7 +139,7 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
         try {
             super.handlerRemoved(ctx);
         } finally {
-            deflater.end();   // 네이티브 zlib 상태를 GC 를 기다리지 않고 바로 돌려준다
+            if (deflater != null) deflater.end();   // 네이티브 zlib 상태를 GC 를 기다리지 않고 바로 돌려준다
         }
     }
 }
