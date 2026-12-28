@@ -171,6 +171,16 @@ public final class ChunkLight {
         return forHeight(minY, maxY).take(skyLayers, blockLayers);
     }
 
+    private boolean foreign;
+
+    /**
+     * 다른 빛 엔진(Paper)이 쓴 층인가. 발광 블록 옆 칸이 드물게 바닐라보다 어둡게 저장돼 있어(용암 옆 발광 이끼 14 → 12) 올릴 때 발광 블록을 한 번
+     * 다시 민다({@link LevelLight#respreadEmitters}).
+     */
+    public boolean foreign() { return foreign; }
+
+    public void foreign(boolean v) { foreign = v; }
+
     private ChunkLight take(byte[][] skyLayers, byte[][] blockLayers) {
         ChunkLight l = this;
         for (int i = 0; i < sections; i++) {
@@ -204,6 +214,9 @@ public final class ChunkLight {
 
     /** 모두 15 가 확실한가(공유 FULL). */
     public static boolean isKnownFull(byte[] layer) { return layer == FULL; }
+
+    /** 모두 15 인 공유 층(고치지 말 것) — 저장된 층을 {@link #fromLayers} 로 넘길 때 쓴다. */
+    public static byte[] fullLayer() { return FULL; }
 
     /** 읽기용 하늘빛 층(공유 상수일 수 있다 — 고치지 말 것). */
     public byte[] sky(int section) {

@@ -20,6 +20,8 @@ final class PostFluidCells {
         long order;
         int[] cells = new int[16];
         int size;
+        /** 저장본에 없는 칸이 있는가. */
+        boolean unsaved;
 
         Cells(long key, long order) {
             this.key = key;
@@ -53,6 +55,7 @@ final class PostFluidCells {
         Cells c = chunks.get(key);
         if (c == null) chunks.put(key, c = new Cells(key, nextOrder++));
         c.add(p.x(), p.y(), p.z(), type);
+        if (type != RAW) c.unsaved = true;
         idleEpoch = BlockTicks.NO_EPOCH;
     }
 
@@ -61,11 +64,16 @@ final class PostFluidCells {
         return c == null ? 0 : c.size;
     }
 
-    /** RAW 가 아닌 칸이 있는가 — RAW 는 디스크에서 온 것이라 돌리기 전에는 저장본에 그대로 있다. */
+    /** 마지막으로 저장하거나 불러온 뒤 넣은 칸이 있는가 — RAW 는 디스크에서 온 것이라 돌리기 전에는 저장본에 그대로 있다. */
     boolean hasUnsaved(long key) {
         Cells c = chunks.get(key);
-        if (c != null) for (int i = 0; i < c.size; i++) if (c.type(i) != RAW) return true;
-        return false;
+        return c != null && c.unsaved;
+    }
+
+    /** 그 청크의 칸이 지금 저장본에 모두 있다. */
+    void markStored(long key) {
+        Cells c = chunks.get(key);
+        if (c != null) c.unsaved = false;
     }
 
     /** 그 청크의 유체 칸을 넣은 순서로(RAW 는 빼고 — {@link #rawMarks}). trigger 는 저장본에 적을 시각이다. */

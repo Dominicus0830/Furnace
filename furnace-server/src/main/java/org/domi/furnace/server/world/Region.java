@@ -1873,8 +1873,9 @@ public final class Region {
             // 저장본을 먼저 다 뜨고 그다음에 떼어 낸다 — 뜨다가 메모리가 모자라면 청크가 온전히 남아 다음 틱에 다시 내린다(예전엔 엔티티를 뺀 채
             // 실패해, 다시 내릴 때 빈 묶음이 저장된 엔티티를 덮었다)
             unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
-            // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
-            boolean changed = writeChunkTicks(cx, cz, col) || col.dirty();
+            // 저장본에 없는 예약 틱이 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
+            boolean changed = col.dirty() || level != null && level.hasUnsavedTicks(cx, cz);
+            if (changed) writeChunkTicks(cx, cz, col);
             ChunkSnapshot snap = save && changed ? snapshotForSave(cx, cz, col) : null;
             if (save) savePoi(cx, cz, col);
             boolean wasDirty = col.dirty();
@@ -1934,6 +1935,7 @@ public final class Region {
         writeChunkTicks(cx, cz, col);
         world.saveChunkAsync(snapshotForSave(cx, cz, col), col, undo);
         col.clearDirty();
+        if (level != null) level.markTicksStored(cx, cz);
         // 저장본에 실은 예약 틱 목록을 청크에 남겨 두지 않는다 — 진짜 예약은 레벨에 있고 저장할 때마다 새로 쓴다. 남겨 두면 예약마다
         // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
         var extra = col.extraNbt();
@@ -1948,13 +1950,12 @@ public final class Region {
         return ChunkSnapshot.forSave(cx, cz, col);
     }
 
-    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks·PostProcessing)에 쓴다. 바뀐 것이 없어도 저장해야 하는 예약이 있는가. */
-    private boolean writeChunkTicks(int cx, int cz, ChunkColumn col) {
-        if (level == null) return false;
-        if (col.extraNbt() == null && !level.hasChunkTicks(cx, cz)) return false;
+    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks·PostProcessing)에 쓴다. */
+    private void writeChunkTicks(int cx, int cz, ChunkColumn col) {
+        if (level == null) return;
+        if (col.extraNbt() == null && !level.hasChunkTicks(cx, cz)) return;
         if (col.extraNbt() == null) col.extraNbt(new org.domi.furnace.server.net.io.nbt.NbtCompound());
         level.saveChunkTicks(cx, cz, col.extraNbt(), false);
-        return level.hasUnsavedTicks(cx, cz);
     }
 
     /** 저장이 끝내 실패했다 — 그 청크가 아직 이 region 에 그대로 있으면 다시 dirty 로(다음 저장에 다시 싣는다). */
