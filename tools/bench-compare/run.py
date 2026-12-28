@@ -1058,7 +1058,31 @@ def scene_planet(c, view, tuned=False, bots=None):
                 time.sleep(10)
 
     out, _ = measured(c, srv, b, 60, during=during)
-    srv.run('save-all flush', r'Saved the game', 600)
+    stop, mark = threading.Event(), srv.mark()
+
+    def save_sampler():          # 저장하는 동안의 구역별 TPS(Furnace): 10초마다 /tps regions
+        while not stop.wait(10):
+            if c.server == 'furnace':
+                srv.send('tps regions 100')
+    th = threading.Thread(target=save_sampler, daemon=True); th.start()
+    try:
+        took, _ = srv.run('save-all flush', r'Saved the game', 600)
+    finally:
+        stop.set(); th.join()
+    out['save_flush_s'] = round(took, 1)
+    with srv.cond:
+        lines = [l for _, l in srv.lines[mark:]]
+    samp, cur = [], None
+    for line in lines:
+        if 'region TPS' in line:
+            cur = []; samp.append(cur); continue
+        m = re.search(r'region #\d+: ([0-9.]+) -', line)
+        if m and cur is not None:
+            cur.append(float(m.group(1)))
+    samp = [x for x in samp if x]
+    if samp:
+        out['save_region_tps_min'] = round(min(min(x) for x in samp), 1)
+        out['save_region_tps_median'] = round(sorted(sorted(x)[len(x) // 2] for x in samp)[len(samp) // 2], 1)
     out['new_chunks'] = new_chunks(c, srv, 'master-planet')
     r = c.cut_report or b.report()
     out.update(view=view, simulation=8, groups=len(layout), bots=n,
