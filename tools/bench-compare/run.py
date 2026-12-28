@@ -564,6 +564,18 @@ def make_pregen_master(args, name, want):
     log(f'{name}: 더한 청크 {len(want)}개, 월드 청크 {count_chunks(args.work / name / "world")}개')
 
 
+def check_built(srv, marks):
+    """함수가 놓은 블록이 정말 있는지 본다(marks: (x, y, z, 블록)). 덜 지어진 채로 재면 그 서버만 일이 가벼워진다 — 2026-12-28 까지의
+    Furnace 는 /forceload 가 청크를 기다리지 않아 마을 여러 곳의 바닥·옵저버 시계가 빠졌다."""
+    missing = []
+    for x, y, z, block in marks:
+        _, m = srv.run(f'execute if block {x} {y} {z} minecraft:{block}', r'Test passed|Test failed|not loaded', 60)
+        if m.group(0) != 'Test passed':
+            missing.append(f'{block}@{x},{y},{z}')
+    if missing:
+        raise RuntimeError(f'장면이 덜 지어졌다({len(missing)}/{len(marks)}): ' + ' '.join(missing[:8]))
+
+
 def town_count(args):
     return max(2, int(round(25 * min(1.0, args.scale))))   # 마을 수는 인원과 상관없이(--town-bots 를 줄여도 같은 기준 월드)
 
@@ -612,6 +624,7 @@ def scene_towns(c, view=10):
         srv.run(f'forceload add {x - 24} {z - 24} {x + 23} {z + 23}', r'Marked|force loaded', 900)
     srv.sync(900)
     srv.run('function bench:towns', r'Executed|Running', 900); srv.sync()
+    check_built(srv, [m for x, z in centers for m in ((x - 22, 119, z - 22, 'stone'), (x + 21, 119, z + 21, 'stone'), (x + 9, 120, z - 20, 'observer'), (x + 9, 120, z - 14, 'observer'))])
     b = c.join(n, mode='town', joinMs=50, viewDistance=view)
     srv.send('gamemode creative @a')
     time.sleep(3)
@@ -984,6 +997,7 @@ def scene_planet(c, view, tuned=False):
         srv.run(f'forceload add {x - 16} {z - 16} {x + 15} {z + 15}', r'Marked|force loaded', 900)
     srv.sync(900)
     srv.run('function bench:planet', r'Executed|Running', 900); srv.sync()
+    check_built(srv, [m for x, z, _ in layout for m in ((x - 14, 119, z - 14, 'stone'), (x + 13, 119, z + 13, 'stone'))])
     b = c.join(n, mode='town', joinMs=50, viewDistance=view, roam=10)
     srv.send('gamemode creative @a')
     time.sleep(3)
@@ -1136,7 +1150,7 @@ SCENES = {
 
 
 # 재는 법이 바뀐 장면의 판 번호. 예전 판의 결과는 건너뛰지 않고 다시 재며 보고서에서도 뺀다.
-SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2, 'sand': 2}
+SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2, 'sand': 2, 'towns': 2}
 # 잠깐 몰리는 장면. /mspt 는 최근 100틱(5초) 창이라 앞뒤의 한가한 틱이 섞이므로 평균은 싣지 않는다(최악·걸린 시간·클릭 반응을 본다).
 # gametime 도 Furnace 는 region 틱과 따로 가므로 '걸린 틱'은 서버끼리 견줄 수 없다.
 BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
@@ -1144,8 +1158,12 @@ BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
 BOT_LAG_LIMIT = 500
 
 
+def scene_version(scene):
+    return 2 if scene.startswith('planet-') else SCENE_VERSION.get(scene, 1)   # planet·towns 2: 마을이 다 지어졌는지 확인한 판
+
+
 def current(rec):
-    return rec.get('v', 1) == SCENE_VERSION.get(rec['scene'], 1)
+    return rec.get('v', 1) == scene_version(rec['scene'])
 
 
 # ------------------------------------------------------------------ 명령
@@ -1271,7 +1289,7 @@ def cmd_bench(args):
                 busy = wait_idle(args.max_busy)
                 c = Ctx(args, server, f'{scene}-{server}-{rep}')
                 log(f'[{rep + 1}/{args.reps}] {title} — {server} (시작 전 CPU {busy}%)')
-                rec = {'scene': scene, 'v': SCENE_VERSION.get(scene, 1), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+                rec = {'scene': scene, 'v': scene_version(scene), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
                 t0 = time.monotonic()
                 try:
                     rec.update(ok=True, metrics=fn(c))
