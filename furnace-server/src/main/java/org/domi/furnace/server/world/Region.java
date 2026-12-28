@@ -1599,6 +1599,35 @@ public final class Region {
         }
     }
 
+    /** 힙이 많이 찬 동안 이만큼의 틱에 한 번씩 올라온 청크를 모두 훑는다. */
+    static final int FREEZE_SCAN_TICKS = 40;
+    /** 한 틱에 압축에 쓰는 시간 — 힙이 거의 찼으면 더 쓴다(그때는 GC 가 멈추는 시간이 훨씬 길다). */
+    private static final long FREEZE_NANOS = 500_000L, FREEZE_TIGHT_NANOS = 5_000_000L;
+    private long[] freezeScan = {};
+    private int freezeScanAt;
+
+    /**
+     * 힙이 많이 차면 틱하지 않는 청크(시야 안이지만 시뮬레이션 거리 밖)의 블록·빛 배열을 압축해 둔다. 시야 16·시뮬레이션 8 이면 청크의 3분의 2 가
+     * 여기 든다. 두 번 볼 동안 바뀌지 않은 청크만 — 읽거나 쓰면 그 섹션만 다시 풀리므로 게임·저장·패킷은 그대로다.
+     */
+    private void freezeColdChunks() {
+        if (!org.domi.furnace.server.maintenance.MemoryWatch.filling()) return;
+        if (freezeScanAt >= freezeScan.length) {
+            freezeScan = present.snapshot();
+            freezeScanAt = 0;
+        }
+        long deadline = System.nanoTime() + (org.domi.furnace.server.maintenance.MemoryWatch.tight() ? FREEZE_TIGHT_NANOS : FREEZE_NANOS);
+        int end = Math.min(freezeScan.length, freezeScanAt + freezeScan.length / FREEZE_SCAN_TICKS + 1);
+        while (freezeScanAt < end) {
+            long key = freezeScan[freezeScanAt++];
+            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+            ChunkColumn col = ownedChunk(cx, cz);
+            if (col == null) continue;
+            if (blockInRange(cx, cz, false)) col.dropPacked();
+            else if (col.freezeIfIdle() && System.nanoTime() > deadline) return;
+        }
+    }
+
     /** 이 region 이 마지막으로 본 메모리 부족 신호. */
     private int pressureSeen = World.memoryPressure();
 
@@ -2377,6 +2406,7 @@ public final class Region {
         if (level != null) level.flushAcks();   // 바닐라: 연결 틱 첫머리의 블록 변경 ack — 이 틱의 방송 뒤
         handOffEntities();
         dropIdleBodies();
+        freezeColdChunks();
         saveDeadline = System.nanoTime() + AUTOSAVE_BUDGET_NANOS;
         evictIdleChunks();
         if (++autosaveCounter >= world.autosaveTicks() && world.autosaveEnabled()) {

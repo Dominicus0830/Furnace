@@ -298,8 +298,8 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         int n = l.sections;
         byte[][] sky = new byte[n][], block = new byte[n][];
         for (int i = 0; i < n; i++) {
-            sky[i] = copyLayer(l.sky(i));
-            block[i] = copyLayer(l.block(i));
+            sky[i] = l.skyFrozen(i) ? l.skyCopy(i) : copyLayer(l.sky(i));
+            block[i] = l.blockFrozen(i) ? l.blockCopy(i) : copyLayer(l.block(i));
         }
         return new Light(sky, block);
     }
