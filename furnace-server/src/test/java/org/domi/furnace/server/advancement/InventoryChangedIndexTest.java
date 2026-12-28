@@ -173,15 +173,16 @@ class InventoryChangedIndexTest {
     }
 
     @SuppressWarnings("unchecked")
-    static LinkedHashSet<Object> listenerSet(PlayerAdvancements p, String trigger) throws Exception {
+    static LinkedHashSet<PlayerAdvancements.Listener> listenerSet(PlayerAdvancements p, String trigger) throws Exception {
         Field f = PlayerAdvancements.class.getDeclaredField("listeners");
         f.setAccessible(true);
-        return ((Map<String, LinkedHashSet<Object>>) f.get(p)).get(trigger);
+        PlayerAdvancements.Waiting w = ((Map<String, PlayerAdvancements.Waiting>) f.get(p)).get(trigger);
+        return w == null ? null : w.set;
     }
 
     /** 기준 경로: 대기 표를 표 순서대로 전부 훑어 옛 방식으로 판정하고, 맞은 것을 그 순서로 달성. */
     static void referenceTrigger(PlayerAdvancements p, AdvancementManager m, LootRegistries regs, Criterion.InventoryEvent ev) throws Exception {
-        LinkedHashSet<Object> set = listenerSet(p, "minecraft:inventory_changed");
+        LinkedHashSet<PlayerAdvancements.Listener> set = listenerSet(p, "minecraft:inventory_changed");
         if (set == null || set.isEmpty()) return;
         List<PlayerAdvancements.Listener> hits = new ArrayList<>();
         for (Object o : set) {
@@ -290,7 +291,7 @@ class InventoryChangedIndexTest {
 
     /** 옛 전부 훑기: 표 순서로 매처 → player 조건, 맞은 것을 차례로 달성. */
     static void referenceWithPlayer(PlayerAdvancements p, AdvancementManager m, RandomHost h, Object ev) throws Exception {
-        LinkedHashSet<Object> set = listenerSet(p, "minecraft:inventory_changed");
+        LinkedHashSet<PlayerAdvancements.Listener> set = listenerSet(p, "minecraft:inventory_changed");
         if (set == null || set.isEmpty()) return;
         LootContext ctx = null;
         List<PlayerAdvancements.Listener> hits = new ArrayList<>();

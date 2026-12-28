@@ -89,7 +89,7 @@ public final class PlayerAdvancements {
     private final Map<String, Waiting> listeners = new HashMap<>();
 
     /** 한 트리거를 기다리는 조건들(붙은 순서). enter_block·tick 처럼 틱마다 오는 트리거가 조건을 이름으로 다시 찾지 않게 배열로도 들고 있다. */
-    private static final class Waiting {
+    static final class Waiting {
         final LinkedHashSet<Listener> set = new LinkedHashSet<>();
         /** set 을 순서대로 옮긴 것과 그 조건(발전 과제나 조건이 없으면 null). 집합이 바뀌면 버린다. */
         private Listener[] order;
