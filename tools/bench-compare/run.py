@@ -43,6 +43,17 @@ def log(msg):
 
 # ------------------------------------------------------------------ 서버
 
+# --best: 서버마다 성능만 바꾸는 가장 좋은 설정(게임이 달라지는 값 — 시야·시뮬레이션 거리·몹 수·엔티티 범위·레드스톤 구현 — 은 건드리지 않는다)
+# Paper: Paper 가 권하는 Aikar G1 옵션, 청크 일꾼 = 서버 코어 수, netty-threads = 코어 수×2. Furnace: start.sh 가 붙이는 GC 옵션,
+# region-section-shift=2·region-merge-radius=1·light.async=true(2026-12-27 planet 시야 10·14 에서 기본보다 조금 나았다). Netty 는 기본(코어×2).
+AIKAR = ['-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200', '-XX:+UnlockExperimentalVMOptions', '-XX:+DisableExplicitGC', '-XX:+AlwaysPreTouch',
+         '-XX:G1NewSizePercent=30', '-XX:G1MaxNewSizePercent=40', '-XX:G1HeapRegionSize=8M', '-XX:G1ReservePercent=20', '-XX:G1HeapWastePercent=5',
+         '-XX:G1MixedGCCountTarget=4', '-XX:InitiatingHeapOccupancyPercent=15', '-XX:G1MixedGCLiveThresholdPercent=90',
+         '-XX:G1RSetUpdatingPauseTimePercent=5', '-XX:SurvivorRatio=32', '-XX:+PerfDisableSharedMem', '-XX:MaxTenuringThreshold=1']
+BEST_JVM = {'paper': AIKAR, 'purpur': AIKAR, 'furnace': ['-XX:MaxTenuringThreshold=1', '-XX:MaxGCPauseMillis=50']}
+BEST_FURNACE_PROPS = {'region-section-shift': '2', 'region-merge-radius': '1', 'light.async': 'true'}
+
+
 class Server:
     def __init__(self, args, server, rundir):
         self.args, self.server, self.dir = args, server, rundir
@@ -51,7 +62,8 @@ class Server:
 
     def start(self, timeout=600):
         a = self.args
-        cmd = ['taskset', '-c', a.server_cpus, 'java', f'-Xms{a.heap}', f'-Xmx{a.heap}', '-XX:+UseG1GC', '-Duser.language=en', '-Duser.country=US',
+        jvm = BEST_JVM.get(jar_kind(self.server), []) if getattr(a, 'best', False) else []
+        cmd = ['taskset', '-c', a.server_cpus, 'java', f'-Xms{a.heap}', f'-Xmx{a.heap}', '-XX:+UseG1GC', *jvm, '-Duser.language=en', '-Duser.country=US',
                '-Dfile.encoding=UTF-8', '-Dterminal.ansi=false', '-Dterminal.jline=false', '-Xlog:gc:file=gc.log', '-jar', 'server.jar', '--nogui']
         self.started = time.monotonic()
         self.proc = subprocess.Popen(cmd, cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -311,8 +323,10 @@ def align_configs(server, rundir, args):
     patch(g, r'(player-max-chunk-send-rate:).*$', r'\1 -1.0')
     if re.search(r'^spark:', g.read_text(), re.M):   # 1.20.1 빌드에는 spark 가 안 실려 있다
         patch(g, r'(spark:\n\s+enable-immediately: false\n\s+enabled:) true', r'\1 false')
-    if server == 'paper-tuned':
+    if server == 'paper-tuned' or getattr(args, 'best', False):
         patch(g, r'(^\s+worker-threads:).*$', r'\1 ' + str(len(cpu_list(args.server_cpus))))
+    if getattr(args, 'best', False):
+        patch(rundir / 'spigot.yml', r'(netty-threads:).*$', r'\1 ' + str(2 * len(cpu_list(args.server_cpus))))
         # Furnace 는 Netty 기본값(코어 수의 2배)으로 네트워크 스레드를 쓴다 — 조절한 Paper 만 같은 수로 맞춰 그 차이가 얼마나 섞이는지 본다
         patch(rundir / 'spigot.yml', r'(netty-threads:).*$', r'\1 ' + str(2 * len(cpu_list(args.server_cpus))))
     patch(rundir / 'spigot.yml', r'(max-tnt-per-tick:).*$', r'\1 0')
@@ -342,6 +356,8 @@ def make_run(args, server, name, world='new', view=10, datapack=None, extra=None
     (rundir / 'eula.txt').write_text('eula=true\n')
     (rundir / 'server.properties').write_text(server_properties(server, world, view, extra))
     align_configs(server, rundir, args)
+    if getattr(args, 'best', False) and jar_kind(server) == 'furnace':
+        furnace_props = {**BEST_FURNACE_PROPS, **(furnace_props or {})}
     if furnace_props and jar_kind(server) == 'furnace':     # Furnace 맞춤 세팅: furnace.properties 의 키를 바꾸거나 더한다
         fp = rundir / 'furnace.properties'
         text = fp.read_text() if fp.exists() else ''
@@ -1308,7 +1324,7 @@ def environment(args):
     return {'cpu': cpu, 'cores': os.cpu_count(), 'mem_gb': round(int(mem) / 1048576, 1), 'os': platform.platform(),
             'java': out(['java', '-version']).splitlines()[-1], 'node': out(['node', '-v']), 'heap': args.heap,
             'server_cpus': args.server_cpus, 'bot_cpus': args.bot_cpus, 'scale': args.scale,
-            'furnace_commit': args.furnace_commit or out(['git', '-C', str(HERE), 'rev-parse', '--short', 'HEAD'])}
+            'furnace_commit': args.furnace_commit or out(['git', '-C', str(HERE), 'rev-parse', '--short', 'HEAD']), 'profile': 'best' if getattr(args, 'best', False) else 'default'}
 
 
 def cpu_busy(seconds=3):
@@ -1493,6 +1509,7 @@ def main():
     ap.add_argument('--town-bots', type=int, default=300, help='towns 장면 인원(봇 몫 코어가 모자랄 때 줄인다)')
     ap.add_argument('--scale', type=float, default=1.0, help='인원·개수·시간을 줄여 동작만 확인(결과로 쓰지 않는다)')
     ap.add_argument('--heap', default='8G')
+    ap.add_argument('--best', action='store_true', help='서버마다 성능만 바꾸는 가장 좋은 설정(BEST_JVM·BEST_FURNACE_PROPS)')
     ap.add_argument('--server-cpus', default='0-3')
     ap.add_argument('--bot-cpus', default='4-5')
     ap.add_argument('--max-busy', type=float, default=10, help='기계 전체 CPU 사용률(%%)이 이 아래로 내려갈 때까지(최대 5분) 기다렸다가 판을 시작')
