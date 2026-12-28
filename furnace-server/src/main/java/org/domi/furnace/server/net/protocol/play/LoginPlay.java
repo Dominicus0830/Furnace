@@ -41,6 +41,22 @@ public record LoginPlay(int entityId, boolean hardcore, int gameMode, int previo
         return ID;
     }
 
+    private record CodecBytes(NbtCompound codec, byte[] bytes) {}
+
+    /** 마지막으로 쓴 레지스트리 NBT 의 바이트. 접속하는 모두에게 같은 객체를 보내므로(RegistrySet.networkCodec, 만든 뒤 바뀌지 않는다) 한 번만 만든다. */
+    private static volatile CodecBytes lastCodec;
+
+    private static byte[] codecBytes(NbtCompound codec) {
+        CodecBytes last = lastCodec;
+        if (last != null && last.codec == codec) return last.bytes;
+        ByteBuf out = io.netty.buffer.Unpooled.buffer(64 * 1024);
+        new NbtWriter(out).writeCompound(codec);
+        byte[] bytes = new byte[out.readableBytes()];
+        out.readBytes(bytes);
+        lastCodec = new CodecBytes(codec, bytes);
+        return bytes;
+    }
+
     @Override
     public void write(ByteBuf buf) {
         buf.writeInt(entityId);
@@ -49,7 +65,7 @@ public record LoginPlay(int entityId, boolean hardcore, int gameMode, int previo
         buf.writeByte(previousGameMode);
         Types.writeVarInt(buf, levels.size());
         for (String l : levels) Types.writeString(buf, l);
-        new NbtWriter(buf).writeCompound(registryCodec);
+        buf.writeBytes(codecBytes(registryCodec));
         Types.writeString(buf, dimensionType);
         Types.writeString(buf, dimensionName);
         buf.writeLong(hashedSeed);

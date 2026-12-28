@@ -147,6 +147,64 @@ class CommandHoldTest {
         assertFalse(sched.global().submit(RegionBorrow::active).get(10, TimeUnit.SECONDS), "쥔 region 을 다 돌려주었다");
     }
 
+    /** 밀린 명령은 바쁜 region 의 틱을 하나씩 기다리지 않는다 — 바닐라는 밀린 콘솔 줄을 한 틱 안에서 이어 돌린다. */
+    @Test
+    void queuedCommandsDoNotWaitForOneBusyTickEach() throws Exception {
+        load(NEAR, 40);
+        run("setblock 0 -60 0 stone");
+        long before = region(NEAR).tickCount();
+        List<CompletableFuture<CommandResult>> all = new ArrayList<>();
+        List<Integer> order = java.util.Collections.synchronizedList(new ArrayList<>());
+        long start = System.nanoTime();
+        for (int i = 0; i < 300; i++) {
+            int n = i;
+            var f = core.commands().performPrefixedCommandAsync(CommandSource.console(core), "setblock " + i % 16 + " " + (-50 + i / 256) + " " + i / 16 % 16 + " " + (i % 2 == 0 ? "stone" : "gold_block"));
+            all.add(f);
+            f.whenComplete((r, ex) -> order.add(n));
+        }
+        for (var f : all) assertTrue(f.get(30, TimeUnit.SECONDS).success());
+        long took = System.nanoTime() - start;
+        for (int i = 0; i < 300; i++) assertEquals(i, order.get(i), "들어온 순서대로");
+        assertTrue(region(NEAR).tickCount() - before < 60, "명령마다 틱 하나씩 기다렸다: " + (region(NEAR).tickCount() - before) + "틱, " + took / 1_000_000L + "ms");
+        assertFalse(sched.global().submit(RegionBorrow::active).get(10, TimeUnit.SECONDS), "쥔 region 을 다 돌려주었다");
+    }
+
+    /** 묶음 가운데 청크를 기다리는 명령이 끼어도 순서가 그대로이고, 기다리는 동안 region 을 쥐지 않는다. */
+    @Test
+    void commandWaitingInsideABatchKeepsOrder() throws Exception {
+        load(NEAR, 10);
+        run("summon cow 3 -59 3");
+        List<CompletableFuture<CommandResult>> all = new ArrayList<>();
+        sched.global().execute(() -> { });
+        for (String c : List.of("setblock 1 -60 9 stone", "spreadplayers 9000 9000 0 40 false @e[type=cow,limit=1]", "execute if block 1 -60 9 stone run setblock 2 -60 9 stone",
+                "execute if entity @e[type=cow,x=8900,y=-64,z=8900,dx=200,dy=384,dz=200] run setblock 3 -60 9 stone")) {
+            all.add(core.commands().performPrefixedCommandAsync(CommandSource.console(core), c));
+        }
+        for (var f : all) assertTrue(f.get(30, TimeUnit.SECONDS).success());
+        assertEquals(new CommandResult(true, 1, 1), run("execute if block 2 -60 9 stone if block 3 -60 9 stone"));
+        assertFalse(sched.global().submit(RegionBorrow::active).get(10, TimeUnit.SECONDS), "쥔 region 을 다 돌려주었다");
+    }
+
+    /** 묶음 안의 하나가 던져도 나머지는 돌고, 그 하나의 결과만 실패한다. */
+    @Test
+    void failureInABatchStaysWithItsOwnCommand() throws Exception {
+        var gate = new java.util.concurrent.CountDownLatch(1);
+        sched.global().execute(() -> {
+            try { gate.await(); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+        });
+        List<String> ran = java.util.Collections.synchronizedList(new ArrayList<>());
+        var inbox = core.commands().inbox();
+        var a = inbox.execute(() -> ran.add("a"));
+        var b = inbox.execute(() -> { throw new IllegalStateException("시험"); });
+        var c = inbox.execute(() -> ran.add("c"));
+        gate.countDown();
+        a.get(10, TimeUnit.SECONDS);
+        c.get(10, TimeUnit.SECONDS);
+        assertThrows(java.util.concurrent.ExecutionException.class, () -> b.get(10, TimeUnit.SECONDS));
+        inbox.execute(() -> ran.add("d")).get(10, TimeUnit.SECONDS);
+        assertEquals(List.of("a", "c", "d"), ran);
+    }
+
     /** 명령 블록 하나를 놓고 그 틱을 직접 부른다. 돌아온 때 함수가 끝까지 돌았는지(마지막 칸)를 준다. */
     private CompletableFuture<Boolean> commandBlock(ChunkPos cp, String command, Pos last, String block) {
         return core.world().submitAtChunk(cp, r -> {
