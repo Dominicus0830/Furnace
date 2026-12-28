@@ -616,11 +616,16 @@ def town_lines(x, z):
     return L
 
 
-def scene_towns(c, view=10, bots=None):
+def scene_towns(c, view=10, bots=None, groups=None):
     import math
     g = town_count(c.args)
     n = max(g, int(round((bots or c.args.town_bots) * min(1.0, c.args.scale))))
     centers, lines = town_centers(g), []
+    sizes = None
+    if groups:          # 정한 인원의 무리 몇 곳(towns 기준 월드의 마을 자리 가운데 서로 가장 먼 곳들)
+        pick = [round(i * (g - 1) / max(1, len(groups) - 1)) for i in range(len(groups))]
+        centers = [centers[i] for i in pick]; g = len(centers)
+        sizes = [max(1, int(round(k * min(1.0, c.args.scale)))) for k in groups]; n = sum(sizes)
     for x, z in centers:
         lines += town_lines(x, z)
     srv = c.start(world='towns', view=view, datapack={'towns': lines}); common_rules(srv)
@@ -634,10 +639,11 @@ def scene_towns(c, view=10, bots=None):
     b = c.join(n, mode='town', joinMs=50, viewDistance=view)
     srv.send('gamemode creative @a')
     time.sleep(3)
-    for i in range(n):                           # 무리마다 n/g 명, 바닥 가운데 둘레에
-        x, z = centers[i % g]
-        a = 2 * math.pi * (i // g) / max(1, n // g)
-        srv.send(f'tp b{i} {x + 6 * math.cos(a):.1f} 120 {z + 6 * math.sin(a):.1f}')
+    place = [(t, j, k) for t, k in enumerate(sizes) for j in range(k)] if sizes else [(i % g, i // g, max(1, n // g)) for i in range(n)]
+    for i, (t, j, k) in enumerate(place):         # 무리마다 바닥 가운데 둘레에(큰 무리는 반지름을 키운다)
+        x, z = centers[t]
+        a, rad = 2 * math.pi * j / k, 6 if k <= 20 else 6 + (j % 4) * 4
+        srv.send(f'tp b{i} {x + rad * math.cos(a):.1f} 120 {z + rad * math.sin(a):.1f}')
     srv.sync()
     time.sleep(3)
     b.send('reset')
@@ -1144,6 +1150,7 @@ SCENES = {
     'planet-v16': ('실서버 분포 188명(무리 96곳) 시야 16, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_planet(c, 16)),
     'city': ('붐비는 도시 하나: 걷는 100명·주민 300·동물 100·호퍼 256·옵저버 시계 64(한 region)', ['furnace', 'paper'], scene_city),
     'city2': ('city 를 모두 두 배로(봇 200명은 봇 몫 코어 2개의 한계를 넘는다 — 봇 지연을 함께 본다)', ['furnace', 'paper'], lambda c: scene_city(c, 2)),
+    'regions5': ('멀리 떨어진 다섯 지역에 200·200·100·100·50명(모두 650명, towns 마을 바닥·생물 그대로)', ['furnace', 'paper'], lambda c: scene_towns(c, groups=[200, 200, 100, 100, 50])),
     'towns350': ('towns 를 350명으로(마을 25곳에 14명씩)', ['furnace', 'paper'], lambda c: scene_towns(c, bots=350)),
     'planet350-v8': ('planet 분포(무리 96곳)를 350명으로, 시야 8', ['furnace', 'paper'], lambda c: scene_planet(c, 8, bots=350)),
     'planet350-v10': ('planet 분포(무리 96곳)를 350명으로, 시야 10', ['furnace', 'paper'], lambda c: scene_planet(c, 10, bots=350)),
