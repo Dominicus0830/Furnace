@@ -57,6 +57,8 @@ public final class FurnacePropertiesFile {
                         "cfg.help.chunks-per-tick"),
                 opt("spawn-chunk-radius", d.spawnChunkRadius(), "cfg.help.spawn-chunk-radius"),
                 opt("io-threads", d.ioThreads(), "cfg.help.io-threads"),
+                opt("gen-threads", 0, "cfg.help.gen-threads"),
+                opt("chunk-threads", 0, "cfg.help.chunk-threads"),
                 opt("autosave-ticks", d.autosaveTicks(), "cfg.help.autosave-ticks"),
                 opt("chunk-eviction-grace-ticks", d.chunkEvictionGraceTicks(), "cfg.help.chunk-eviction-grace-ticks"),
                 commented("entity-view-distance", "", "cfg.help.entity-view-distance"),

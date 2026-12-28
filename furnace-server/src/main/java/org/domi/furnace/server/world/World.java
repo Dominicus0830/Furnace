@@ -3572,7 +3572,7 @@ public final class World {
     /** 빛 미리 계산 전용 풀(T-170a): 생성 대기열(genPool, FIFO) 뒤에 다시 줄서지 않게 분리. 모든 차원이 공유하는 작은 데몬 풀. */
     private static final class LightPre {
         static final ExecutorService POOL = java.util.concurrent.Executors.newFixedThreadPool(
-                Math.max(1, Runtime.getRuntime().availableProcessors() / 2), new java.util.concurrent.ThreadFactory() {
+                org.domi.furnace.server.sched.ThreadPlan.current().lightAhead(), new java.util.concurrent.ThreadFactory() {
                     private final java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
                     @Override public Thread newThread(Runnable r) {
                         Thread t = new Thread(org.domi.furnace.server.sched.BackgroundPriority.lowered(r), "furnace-light-pre-" + n.incrementAndGet());
@@ -3603,7 +3603,7 @@ public final class World {
 
     private int maxChunkSendsInFlight = defaultMaxChunkSendsInFlight();
 
-    public static int defaultMaxChunkSendsInFlight() { return Math.max(16, 2 * Runtime.getRuntime().availableProcessors()); }
+    public static int defaultMaxChunkSendsInFlight() { return Math.max(16, 2 * org.domi.furnace.server.sched.ThreadPlan.current().cores()); }
 
     /** 살아 있는 region 수(테스트·모니터링용). */
     public int regionCount() { return regionizer.regionCount(); }

@@ -60,6 +60,8 @@ public final class OptionKeys {
             new Option("region-pool-dim-cap", "number", "0"),
             new Option("region-pool-starve-ticks", "number", "2"),
             new Option("io-threads", "number", "4"),
+            new Option("gen-threads", "number", "0"),
+            new Option("chunk-threads", "number", "0"),
             new Option("autosave-ticks", "number", "6000"),
             new Option("chunk-eviction-grace-ticks", "number", "100"),
             new Option("spawn-chunk-radius", "number", "2"),
