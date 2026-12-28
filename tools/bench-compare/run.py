@@ -616,10 +616,10 @@ def town_lines(x, z):
     return L
 
 
-def scene_towns(c, view=10):
+def scene_towns(c, view=10, bots=None):
     import math
     g = town_count(c.args)
-    n = max(g, int(round(c.args.town_bots * min(1.0, c.args.scale))))
+    n = max(g, int(round((bots or c.args.town_bots) * min(1.0, c.args.scale))))
     centers, lines = town_centers(g), []
     for x, z in centers:
         lines += town_lines(x, z)
@@ -927,9 +927,9 @@ def scene_items(c):
     return out
 
 
-def scene_crowd(c):
+def scene_crowd(c, bots=200):
     srv = c.start(world='master'); common_rules(srv)
-    n = c.n(200)
+    n = c.n(bots)
     b = c.join(n, joinMs=50)
     srv.send('gamemode creative @a')
     r = c.all_full(n, 600)
@@ -946,8 +946,17 @@ def scene_crowd(c):
 PLANET_GROUPS = [11, 8, 7, 6, 5, 5, 4, 4, 4, 4, 4] + [3] * 7 + [2] * 27 + [1] * 51
 
 
-def planet_layout(scale):
-    """무리마다 (가운데 x, z, 인원). 0.1배처럼 줄이면 앞에서부터 인원이 찰 때까지만."""
+def planet_layout(scale, total=None):
+    """무리마다 (가운데 x, z, 인원). 0.1배처럼 줄이면 앞에서부터 인원이 찰 때까지만.
+    total 을 주면(예: 350명) 무리 자리·수는 그대로 두고 무리마다 인원을 같은 비율로 늘린다(남는 사람은 큰 무리부터 한 명씩)."""
+    if total:
+        base = planet_layout(scale)
+        f = total * min(1.0, scale) / sum(k for _, _, k in base)
+        sizes = [max(1, int(k * f)) for _, _, k in base]
+        i = 0
+        while sum(sizes) < round(total * min(1.0, scale)):
+            sizes[i % len(sizes)] += 1; i += 1
+        return [(x, z, k) for (x, z, _), k in zip(base, sizes)]
     want = max(2, int(round(sum(PLANET_GROUPS) * min(1.0, scale))))
     rnd, out, got = random.Random(1201), [], 0
     for size in PLANET_GROUPS:
@@ -975,14 +984,14 @@ def make_planet_master(args):
 PLANET_STOP = {}      # 서버 → 더 큰 시야를 재지 않는 까닭(앞 시야에서 서버·봇·메모리가 못 버텼을 때)
 
 
-def scene_planet(c, view, tuned=False):
+def scene_planet(c, view, tuned=False, bots=None):
     """실서버 분포를 흉내 낸 배치: 무리마다 32x32 돌 바닥(y=119, 유리 울타리)과 주민 2·소 2, 무리 안에서 짝수는 걷고 홀수는 선다.
     시야를 8→16 차례로 재다가 앞 단계가 못 버티면(봇이 끊김·봇 지연 p99 200ms 넘음·서버 실패) 그 서버의 더 큰 시야는 건너뛰고 까닭을 남긴다."""
     import math
-    key = c.server + ('-tuned' if tuned else '')
+    key = c.server + ('-tuned' if tuned else '') + (f'-{bots}' if bots else '')
     if key in PLANET_STOP:
         return {'skipped': PLANET_STOP[key], 'view': view}
-    layout = planet_layout(c.args.scale)
+    layout = planet_layout(c.args.scale, bots)
     n = sum(k for _, _, k in layout)
     lines = []
     for x, z, k in layout:
@@ -1068,7 +1077,7 @@ def scene_planet(c, view, tuned=False):
     return out
 
 
-def scene_city(c, k=1):
+def scene_city(c, k=1, bots=None):
     """붐비는 도시 하나(한 region 에 다 들어가게 96x96 평지): 걷는 봇 100·주민 300·동물 100·호퍼 256(고리 64)·옵저버 시계 64. k=2 는 모두 두 배."""
     rnd, lines = random.Random(1201 + k), []
     for kind, count in (('villager', 300 * k), ('cow', 50 * k), ('sheep', 50 * k)):
@@ -1083,7 +1092,7 @@ def scene_city(c, k=1):
         x, z = (-46 if (i // 22) % 2 == 0 else 41), -44 + (i % 22) * 4 + ((i // 44) * 2)
         lines += [f'setblock {x} -61 {z} minecraft:redstone_lamp', f'setblock {x + 3} -61 {z} minecraft:redstone_lamp',
                   f'setblock {x + 1} -61 {z} minecraft:observer[facing=east]', f'setblock {x + 2} -61 {z} minecraft:observer[facing=west]']
-    n = c.n(100 * k)
+    n = c.n(bots or 100 * k)
     srv, b = flat_stage(c, n, pos=(0, -59, 0), datapack={'city': lines}, mode='town', walkAll=True, roam=30, joinMs=50)
     srv.own_regions = True      # 이 장면은 스스로 /tps regions 를 보낸다
     for side in ('-48 -60 -48 47 -58 -48', '-48 -60 47 47 -58 47', '-48 -60 -48 -48 -58 47', '47 -60 -48 47 -58 47'):
@@ -1135,6 +1144,11 @@ SCENES = {
     'planet-v16': ('실서버 분포 188명(무리 96곳) 시야 16, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_planet(c, 16)),
     'city': ('붐비는 도시 하나: 걷는 100명·주민 300·동물 100·호퍼 256·옵저버 시계 64(한 region)', ['furnace', 'paper'], scene_city),
     'city2': ('city 를 모두 두 배로(봇 200명은 봇 몫 코어 2개의 한계를 넘는다 — 봇 지연을 함께 본다)', ['furnace', 'paper'], lambda c: scene_city(c, 2)),
+    'towns350': ('towns 를 350명으로(마을 25곳에 14명씩)', ['furnace', 'paper'], lambda c: scene_towns(c, bots=350)),
+    'planet350-v8': ('planet 분포(무리 96곳)를 350명으로, 시야 8', ['furnace', 'paper'], lambda c: scene_planet(c, 8, bots=350)),
+    'planet350-v10': ('planet 분포(무리 96곳)를 350명으로, 시야 10', ['furnace', 'paper'], lambda c: scene_planet(c, 10, bots=350)),
+    'city350': ('city 를 걷는 350명으로(주민·동물·호퍼·시계는 city 그대로)', ['furnace', 'paper'], lambda c: scene_city(c, 1, bots=350)),
+    'crowd350': ('350명 접속해 서 있기', ['furnace', 'paper'], lambda c: scene_crowd(c, 350)),
     'planet-v10-ft': ('planet-v10 을 Furnace 맞춤 세팅으로(section-shift 2, merge 1, 빛 비동기)', ['furnace'], lambda c: scene_planet(c, 10, tuned=True)),
     'planet-v14-ft': ('planet-v14 를 Furnace 맞춤 세팅으로', ['furnace'], lambda c: scene_planet(c, 14, tuned=True)),
     'spread60pre': ('60명이 멀리 흩어져 만든 땅 이동(spread60 과 같은 자리)', CHUNKY, lambda c: scene_explore(c, 'spread', 60, spread=True)),
