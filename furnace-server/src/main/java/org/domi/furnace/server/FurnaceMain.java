@@ -96,6 +96,7 @@ public final class FurnaceMain {
             log.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
             return;
         }
+        org.domi.furnace.server.mem.HugePages.start();   // 힙을 많이 쓰기 전에
         // 구조물·데이터 팩 기본값·영어 언어 파일은 jar 에 없고 Mojang 서버 jar 에서 푼다 — 무엇이든 읽기 전에(EULA 동의 뒤).
         try {
             org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
