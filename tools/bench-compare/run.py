@@ -981,7 +981,7 @@ def make_planet_master(args):
     make_pregen_master(args, 'master-planet', want)
 
 
-PLANET_STOP = {}      # 서버 → 더 큰 시야를 재지 않는 까닭(앞 시야에서 서버·봇·메모리가 못 버텼을 때)
+PLANET_STOP = {}      # 서버(-tuned·-인원) → (못 버틴 시야, 까닭). 그보다 큰 시야만 건너뛴다(작은 시야는 다음 회차에도 잰다)
 
 
 def scene_planet(c, view, tuned=False, bots=None):
@@ -989,8 +989,8 @@ def scene_planet(c, view, tuned=False, bots=None):
     시야를 8→16 차례로 재다가 앞 단계가 못 버티면(봇이 끊김·봇 지연 p99 200ms 넘음·서버 실패) 그 서버의 더 큰 시야는 건너뛰고 까닭을 남긴다."""
     import math
     key = c.server + ('-tuned' if tuned else '') + (f'-{bots}' if bots else '')
-    if key in PLANET_STOP:
-        return {'skipped': PLANET_STOP[key], 'view': view}
+    if key in PLANET_STOP and view > PLANET_STOP[key][0]:
+        return {'skipped': PLANET_STOP[key][1], 'view': view}
     layout = planet_layout(c.args.scale, bots)
     n = sum(k for _, _, k in layout)
     lines = []
@@ -1071,7 +1071,7 @@ def scene_planet(c, view, tuned=False, bots=None):
                             (f"봇 지연 p99 {out.get('bot_lag_p99')}ms(봇 코어 부족)", (out.get('bot_lag_p99') or 0) > 200),
                             (f"서버 틱 평균 {out.get('mspt_avg')}ms(20 TPS 못 지킴)", (out.get('mspt_avg') or 0) > 100)) if bad]
     if why:
-        PLANET_STOP[key] = f'시야 {view} 에서: ' + ', '.join(why)
+        PLANET_STOP[key] = (min(view, PLANET_STOP.get(key, (99,))[0]), f'시야 {view} 에서: ' + ', '.join(why))
     if regions:
         c.files['regions.json'] = regions
     return out
@@ -1313,7 +1313,10 @@ def cmd_bench(args):
                 except Exception as e:      # 한 판이 실패해도 다음 판을 잰다. 실패도 결과에 남긴다.
                     rec.update(ok=False, error=f'{type(e).__name__}: {e}')
                     if scene.startswith('planet-'):      # 이 서버는 더 큰 시야를 억지로 돌리지 않는다
-                        PLANET_STOP.setdefault(server + ('-tuned' if scene.endswith('-ft') else ''), f'{scene} 실패: {type(e).__name__}: {e}'[:300])
+                        v = int(re.search(r'-v(\d+)', scene).group(1))
+                        k = server + ('-tuned' if scene.endswith('-ft') else '') + ('-350' if scene.startswith('planet350') else '')
+                        if v < PLANET_STOP.get(k, (99,))[0]:
+                            PLANET_STOP[k] = (v, f'{scene} 실패: {type(e).__name__}: {e}'[:300])
                     traceback.print_exc()
                 finally:
                     c.close()
