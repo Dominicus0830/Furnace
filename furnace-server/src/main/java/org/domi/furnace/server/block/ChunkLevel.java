@@ -3925,7 +3925,9 @@ public abstract class ChunkLevel implements BlockLevel {
     public void tickEntities(java.util.function.LongPredicate sectionTicking, java.util.function.LongPredicate ticking,
                              java.util.function.LongPredicate zoneFrozen) {
         if (entities.isEmpty()) return;
+        int turn = 0;
         for (Entity e : entities.tickSnapshot()) {
+            if ((++turn & 15) == 0) org.domi.furnace.server.net.LoopWakes.poll();
             if (e.isRemoved()) continue;
             long key = (long) e.chunkX() << 32 | e.chunkZ() & 0xFFFFFFFFL;
             if (!sectionTicking.test(key)) continue;
