@@ -946,7 +946,7 @@ public final class InternalsImpl implements Internals {
             return core.commands().performForResult(commandSource(where, permission, silent), cmd);
         }
         try {
-            core.scheduler().global().execute(() -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd));
+            core.commands().inbox().execute(() -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd));
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 종료 중: 명령을 버린다(서버 Commands 와 같다)
         }

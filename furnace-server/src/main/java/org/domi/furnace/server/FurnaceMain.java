@@ -763,7 +763,7 @@ public final class FurnaceMain {
                 })
                 .on(ShutdownSequence.Step.CLOSE_PLUGINS, () -> {
                     core.closeProfileFill();
-                    if (org.domi.furnace.server.config.PaperSettings.current().userCacheOnStopOnly()) profileCache.save();
+                    profileCache.saveOnStop();
                     core.plugins().pluginsImpl().closeAll();
                     core.plugins().close();
                 });

@@ -5360,6 +5360,29 @@ public final class Region {
     }
 
     /**
+     * {@link #playerPairing} 을 번들로. 바로 앞에 만든 것과 내용이 같으면 그것을 그대로 준다 — 한곳에 몰려 접속하면 모두가 모두에게 이 묶음을 보내므로
+     * 바이트를 받는 사람마다 새로 만들지 않는다.
+     */
+    private static org.domi.furnace.server.net.io.PacketBundle pairingBundle(World world, EntityView b, Player shown) {
+        var now = playerPairing(world, b);
+        if (shown == null) return new org.domi.furnace.server.net.io.PacketBundle(now);
+        var last = shown.pairingBundle;
+        if (last != null && samePackets(last.packets(), now)) return last;
+        return shown.pairingBundle = new org.domi.furnace.server.net.io.PacketBundle(now);
+    }
+
+    private static boolean samePackets(java.util.List<org.domi.furnace.server.net.protocol.Packet> a, java.util.List<org.domi.furnace.server.net.protocol.Packet> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            var x = a.get(i);
+            var y = b.get(i);
+            // 데이터·속성·장비는 바뀔 때마다 새로 만드는 공개 사본이라 같은 객체일 때만 같다. 자리와 머리 방향은 매번 새로 만드니 값으로 본다
+            if (x != y && !((x instanceof AddPlayer || x instanceof SetHeadRotation) && x.equals(y))) return false;
+        }
+        return true;
+    }
+
+    /**
      * 플러그인 ServerEntity.sendChanges(플레이어 대상, 대상의 주인 스레드): 이 region 에서 b 를 추적하는 관찰자마다 지금 바뀐 이동·회전을 보낸다
      * (매 틱 하는 broadcastMove 를 한 번 더 — 바닐라도 부르면 그만큼 더 보낸다).
      */
@@ -5380,7 +5403,7 @@ public final class Region {
     private void spawnPlayerFor(Player a, EntityView b, PlayerTrack.Pose pose) {
         Player shown = world.onlinePlayer(b.entityId());
         // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 추적은 하되 스폰 묶음을 보내지 않는다
-        if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(playerPairing(world, b));
+        if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(pairingBundle(world, b, shown));
         startTracking(a, b.entityId(), new PlayerTrack(pose, b.generation(), org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())));
         if (shown != null && shown.ownerRegion == this) shown.motion().velocityShown();
     }

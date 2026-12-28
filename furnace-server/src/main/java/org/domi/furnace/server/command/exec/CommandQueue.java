@@ -110,14 +110,17 @@ public final class CommandQueue {
             ctx.abort();
         } finally {
             org.domi.furnace.server.world.CommandDrainGate.exitScope();
-            if (hold != null) hold.close();
             driving = prevDriving;
-            if (!handled) ctx.abort();   // Error: 컨텍스트를 끝내고 그대로 던진다(큐가 막히지 않게)
-            if (ctx.isFinished() && current == ctx) {
-                current = null;
-                currentEntry = null;
-                p.done().complete(null);
-                pump();
+            try {
+                if (!handled) ctx.abort();   // Error: 컨텍스트를 끝내고 그대로 던진다(큐가 막히지 않게)
+                if (ctx.isFinished() && current == ctx) {
+                    current = null;
+                    currentEntry = null;
+                    p.done().complete(null);
+                    pump();   // 뒤에 줄 선 명령도 쥔 region 을 이어받는다 — 명령마다 바쁜 region 의 틱을 다시 기다리지 않게
+                }
+            } finally {
+                if (hold != null) hold.close();
             }
         }
     }

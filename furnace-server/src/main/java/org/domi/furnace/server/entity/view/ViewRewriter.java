@@ -53,6 +53,11 @@ public final class ViewRewriter {
     /** 시험용: 지금 묶인 엔티티 수. */
     public int appliedCount() { return applied.size(); }
 
+    /** 지금은 어떤 엔티티 패킷도 {@link #rewrite} 가 그대로 돌려주는가(층·변장·체력 비율이 하나도 없다). 이벤트 루프에서만. */
+    public boolean passesEntities(Player viewer) {
+        return applied.isEmpty() && !EntityViewRules.active() && !viewer.viewLayers().active() && !viewer.healthScaled();
+    }
+
     /**
      * 보낼 것: 같은 패킷(그대로), null(보내지 않음), 또는 Packet[](차례대로 보냄). 이벤트 루프에서만 부른다.
      */
