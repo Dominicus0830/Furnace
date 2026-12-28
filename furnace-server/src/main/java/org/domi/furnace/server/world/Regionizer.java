@@ -890,6 +890,15 @@ public final class Regionizer {
 
     /** 틱 하나(워커, 잠금 밖): 본문 → /tick 표본 → 계측 → 끝내기. 순서는 예전 workerLoop 와 같다. */
     void runOne(Region r) {
+        org.domi.furnace.server.net.LoopWakes.begin();
+        try {
+            runTurn(r);
+        } finally {
+            org.domi.furnace.server.net.LoopWakes.end();
+        }
+    }
+
+    private void runTurn(Region r) {
         if (r.drainPass) {
             runDrainPass(r, true);
             return;
@@ -1487,6 +1496,7 @@ public final class Regionizer {
                     why[0] = Lang.t(other == null ? "watchdog.tick-timeout" : "watchdog.tick-timeout-at", waitNanos / 1_000_000L, other == null ? "" : other.getName(), other == null ? "" : topFrame(other));
                     break;
                 }
+                org.domi.furnace.server.net.LoopWakes.beforeWait();
                 me.park(cur);
                 try {
                     borrowable.awaitNanos(Math.min(left, 1_000_000L));

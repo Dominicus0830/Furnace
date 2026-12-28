@@ -2097,6 +2097,7 @@ public final class Region {
     private long lapT;
 
     private void lap(int i) {
+        org.domi.furnace.server.net.LoopWakes.poll();
         if (!Regionizer.STATS) return;
         long n = System.nanoTime();
         long d = n - lapT;
@@ -2267,6 +2268,7 @@ public final class Region {
         // 복사본을 돈다 — 플레이어 틱 안의 플러그인 이벤트가 다른 플레이어를 이 region 으로·밖으로 옮길 수 있다(gatherRiders)
         for (Player p : players.values().toArray(new Player[0])) {
             if (players.get(p.entityId()) != p) continue;
+            org.domi.furnace.server.net.LoopWakes.poll();
             if (p.isDisconnected()) {
                 // ServerPlayer.disconnect: 자고 있었으면 깨운다(목록 갱신은 빠진 뒤 — onTrackingEnd)
                 if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, false);
