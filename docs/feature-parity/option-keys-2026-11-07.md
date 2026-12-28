@@ -133,7 +133,7 @@
 | `commands.suggest-player-names-when-null-tab-completions` | ON/OFF | true | true\|false | 플러그인 자동완성이 아무것도 안 주면 접속자 이름을 보여 준다 |  |
 | `unsupported-settings.perform-username-validation` | ON/OFF | true | true\|false | 접속 이름의 글자·길이 검사(바닐라). false 는 위험하다 |  |
 | `misc.compression-level` | 수 | -1 | -1~9 | 패킷 압축 세기 1~9(-1 = 기본 6, 0 = 압축 안 함) |  |
-| `netty-threads` | 수 | 0 | 0~1024 | 네트워크 입출력 스레드 수(0 = 자동). 다시 켜야 적용 |  |
+| `netty-threads` | 수 | 0 | 0~1024 | 네트워크 입출력 스레드 수(0 = 자동: 코어 수의 두 배, 많아도 8). 다시 켜야 적용 |  |
 | `warn-on-overload` | ON/OFF | true | true\|false | 서버가 밀리면 "Can't keep up" 경고를 남긴다 |  |
 | `query.plugins` | ON/OFF | true | true\|false | GS4 조회 답에 플러그인 목록을 싣는다 |  |
 | `player-auto-save.rate` | 수 | -1 | -1 이상 | 플레이어 저장 주기(틱). -1 이면 autosave-ticks 를 따른다 |  |

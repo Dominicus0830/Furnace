@@ -38,6 +38,15 @@ class LoopWakesTest {
     }
 
     @Test
+    void autoThreadCountStopsGrowingWithCores() {
+        assertEquals(2, NetworkServer.ioThreads(0, 1));
+        assertEquals(8, NetworkServer.ioThreads(0, 4));
+        assertEquals(8, NetworkServer.ioThreads(0, 32));
+        assertEquals(64, NetworkServer.ioThreads(64, 32));   // 적어 둔 값은 그대로
+        assertEquals(1, NetworkServer.ioThreads(1, 32));
+    }
+
+    @Test
     void outsideTurnWakesEveryTime() throws Exception {
         for (int i = 0; i < 10; i++) LoopWakes.execute(loop, () -> {});
         assertEquals(10, loop.wakes.get());
