@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# libdeflate + JNI 껍데기를 여섯 대상(리눅스·macOS·Windows × x86_64·aarch64)으로 빌드해 서버 리소스에 넣는다.
+# libdeflate + JNI 껍데기(와 힙 큰 페이지용 madvise)를 여섯 대상(리눅스·macOS·Windows × x86_64·aarch64)으로 빌드해 서버 리소스에 넣는다.
 # 한 기계에서 zig 로 모두 만든다. 같은 zig 판이면 결과 바이트가 같다(README.md). 필요: JDK 21(jni.h), zig 0.17.1 (pip install ziglang==0.17.1)
 #   ZIG="python3 -m ziglang" tools/native-compress/build.sh [나갈 폴더]
 set -euo pipefail
@@ -10,7 +10,7 @@ JDK=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
 [ "$($ZIG version)" = 0.17.1 ] || { echo "zig 0.17.1 이 필요하다 (지금: $($ZIG version))" >&2; exit 1; }
 mkdir -p "$OUT"
 L=libdeflate-1.25
-SRC="jni/furnace_deflate.c $L/lib/utils.c $L/lib/adler32.c $L/lib/deflate_compress.c $L/lib/deflate_decompress.c
+SRC="jni/furnace_deflate.c jni/furnace_memory.c $L/lib/utils.c $L/lib/adler32.c $L/lib/deflate_compress.c $L/lib/deflate_decompress.c
  $L/lib/zlib_compress.c $L/lib/zlib_decompress.c"
 build() {   # zig 대상, CPU 기능 확인 소스, 파일 이름
     local tmp; tmp=$(mktemp -d)
