@@ -59,6 +59,24 @@ class ForceLoadCommandTest {
         assertEquals(0, d.execute("forceload query", src), "없으면 실패 메시지를 보내고 0");
     }
 
+    private org.domi.furnace.server.command.exec.CommandResult run(String cmd) {
+        return core.commands().performPrefixedCommandAsync(src, cmd).orTimeout(60, java.util.concurrent.TimeUnit.SECONDS).join();
+    }
+
+    /** 바닐라 setChunkForced 는 새 청크를 그 자리에서 올린다 — 바로 다음 명령이 청크 여러 장에 걸친 상자를 채우고 칸을 놓을 수 있다. */
+    @Test
+    void nextCommandSeesTheForcedChunks() {
+        for (int i = 0; i < 4; i++) {
+            int x = 1600 * (i + 1);
+            assertEquals(16, run("forceload add " + (x - 24) + " -24 " + (x + 23) + " 23").result());
+            for (int cx = x - 24 >> 4; cx <= x + 23 >> 4; cx++) {
+                for (int cz = -2; cz <= 1; cz++) assertTrue(core.world().isChunkLoaded(cx, cz), "안 올라온 청크 " + cx + "," + cz);
+            }
+            assertEquals(48 * 48, run("fill " + (x - 24) + " 119 -24 " + (x + 23) + " 119 23 minecraft:stone").result());
+            assertTrue(run("setblock " + (x + 9) + " 120 -20 minecraft:observer").success());
+        }
+    }
+
     @Test
     void limitsAndBounds() {
         assertEquals("commands.forceload.toobig", err("forceload add 0 0 300 300"));

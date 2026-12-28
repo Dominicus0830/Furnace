@@ -8,8 +8,10 @@ package org.domi.furnace.server.command.builtin;
 import static org.domi.furnace.server.command.Commands.argument;
 import static org.domi.furnace.server.command.Commands.literal;
 
+import java.util.concurrent.CompletableFuture;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.command.CommandSource;
+import org.domi.furnace.server.command.EntityOps;
 import org.domi.furnace.server.command.arguments.BlockPosArgument;
 import org.domi.furnace.server.command.arguments.ColumnPosArgument;
 import org.domi.furnace.server.command.arguments.ColumnPosArgument.ColumnPos;
@@ -106,14 +108,31 @@ public final class ForceLoadCommand {
             }
         }
         if (changed == 0) throw (add ? ERROR_ALL_ADDED : ERROR_NONE_REMOVED).create();
-        String key = "commands.forceload." + (add ? "added" : "removed");
         int n = changed, fx = firstX, fz = firstZ;
+        // 바닐라 setChunkForced 는 새로 붙잡은 청크를 그 자리에서 올린다(getChunk) — 바로 다음 줄의 /fill·/setblock 이 그 청크에 닿게 여기서 기다린다.
+        // 실행 컨텍스트 밖(직접 dispatcher.execute)에서는 기다릴 수 없어 예전처럼 바로 끝낸다.
+        CompletableFuture<Void> loaded = add && source.executionContext() != null ? world.whenAreaTogether(cx0, cz0, cx1, cz1) : null;
+        if (loaded == null || loaded.isDone()) {
+            report(source, world, add, n, fx, fz, cx0, cz0, cx1, cz1);
+            return n;
+        }
+        source.defer(EntityOps.awaitAsync(source, loaded, v -> {
+            report(source, world, true, n, fx, fz, cx0, cz0, cx1, cz1);
+            return CompletableFuture.completedFuture(n);
+        }), LOAD_TIMEOUT);
+        return n;
+    }
+
+    /** 새 땅 256 청크를 만드는 동안도 기다린다(바닐라는 서버를 세우고 기다린다). */
+    private static final java.time.Duration LOAD_TIMEOUT = java.time.Duration.ofMinutes(10);
+
+    private static void report(CommandSource source, World world, boolean add, int n, int fx, int fz, int cx0, int cz0, int cx1, int cz1) {
+        String key = "commands.forceload." + (add ? "added" : "removed");
         if (n == 1) {
             source.sendSuccess(() -> Text.translatable(key + ".single", chunkText(fx, fz), world.dimension()), true);
         } else {
             // 바닐라 1.20.1 은 첫 %s(개수 자리)에 처음 바뀐 청크 좌표를 넣는다
             source.sendSuccess(() -> Text.translatable(key + ".multiple", chunkText(fx, fz), world.dimension(), chunkText(cx0, cz0), chunkText(cx1, cz1)), true);
         }
-        return n;
     }
 }

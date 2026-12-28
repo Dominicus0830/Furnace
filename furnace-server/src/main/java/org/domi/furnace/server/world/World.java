@@ -2884,7 +2884,8 @@ public final class World {
 
     /**
      * 바닐라 ServerLevel.setChunkForced: 붙잡거나(add) 놓는다. 바뀌었으면 참. 붙잡은 청크는 구독자가 없어도 내리지 않고, 붙잡는 즉시
-     * 올려 둔다(주인 region 이 불러온다).
+     * 불러오기를 건다(주인 region 이 불러온다). 바닐라는 다 올라올 때까지 서버를 세운다 — 여기서는 부른 쪽이 기다린다
+     * (/forceload 는 {@link #whenAreaTogether}, Bukkit setChunkForceLoaded 는 loadChunk).
      */
     public boolean setChunkForced(int cx, int cz, boolean forced) {
         boolean changed = forcedChunks().set(cx, cz, forced);
@@ -2981,6 +2982,31 @@ public final class World {
             else gatherArea(minCx, minCz, maxCx, maxCz, task, out, 0);
         });
         return out.whenComplete((v, t) -> removePluginTicket(minCx, minCz, maxCx, maxCz, false));
+    }
+
+    /**
+     * 직사각형(청크 좌표, 양 끝 포함)이 모두 올라와 한 region 것이 되면 끝난다 — 티켓은 부른 쪽이 이미 걸어 두었다(/forceload). 못 올린 청크가 있거나
+     * 끝내 모이지 않아도 예외 없이 끝난다(그 뒤의 명령이 저마다 "로드되지 않음"으로 답한다).
+     */
+    public CompletableFuture<Void> whenAreaTogether(int minCx, int minCz, int maxCx, int maxCz) {
+        List<CompletableFuture<?>> loads = new ArrayList<>();
+        for (int cz = minCz; cz <= maxCz; cz++) {
+            for (int cx = minCx; cx <= maxCx; cx++) {
+                if (loadedChunk(cx, cz) != null) continue;
+                ChunkPos cp = new ChunkPos(cx, cz);
+                try {
+                    loads.add(submitAtChunk(cp, r -> r.loadChunk(cp)).thenCompose(f -> f));
+                } catch (RuntimeException e) {   // 월드가 그새 내려갔다 등
+                    return CompletableFuture.completedFuture(null);
+                }
+            }
+        }
+        CompletableFuture<Void> out = new CompletableFuture<>();
+        CompletableFuture.allOf(loads.toArray(new CompletableFuture[0])).whenComplete((v, t) -> {
+            if (t != null) out.completeExceptionally(t);
+            else gatherArea(minCx, minCz, maxCx, maxCz, r -> null, out, 0);
+        });
+        return out.exceptionally(t -> null);
     }
 
     private <T> void gatherArea(int minCx, int minCz, int maxCx, int maxCz, java.util.function.Function<Region, T> task, CompletableFuture<T> out,
