@@ -80,7 +80,9 @@ class ChunkFieldCensusTest {
         e("structures", Kind.UNRELATED), e("foreignEntities", Kind.UNRELATED), e("entitiesOnDisk", Kind.UNRELATED),
         e("entitiesLoaded", Kind.UNRELATED), e("pendingEntityLoad", Kind.UNRELATED), e("loadToken", Kind.UNRELATED),
         // 사용자 블록 표시(저장 대상, 블록에서 파생 안 됨) — 칸 상태가 바뀌면 setBlock·원시 쓰기·들여오기가 그 칸 표시를 지운다
-        e("customBlocks", Kind.UNRELATED)));
+        e("customBlocks", Kind.UNRELATED),
+        // 메모리가 모자랄 때 "지난번 본 뒤 안 바뀌었는가" 를 재는 수정 카운터 사본 — 들여오기가 modCount 를 올리면 저절로 다시 기다린다
+        e("idleMod", Kind.UNRELATED)));
 
     private static final Map<String, Kind> SECTION = new TreeMap<>(Map.ofEntries(
         e("AIR", Kind.FIXED), e("DEFAULT_DIRECT_BITS", Kind.FIXED),
@@ -112,6 +114,8 @@ class ChunkFieldCensusTest {
         e("lightEnabled", Kind.UNRELATED),
         // 빛 작업 쓰기 사본 관리(T-064)
         e("base", Kind.UNRELATED), e("OWN_SKY", Kind.FIXED), e("OWN_BLOCK", Kind.FIXED), e("VIEW_SKY", Kind.FIXED), e("VIEW_BLOCK", Kind.FIXED),
+        // 압축된 층을 풀어 끼우는 원자 접근 손잡이(압축본은 sky·block 칸에 든다 — 들여오기가 층을 통째로 갈면 함께 사라진다)
+        e("LAYER", Kind.FIXED),
         // 층마다의 표시: 사본이 바꿔 가진 층, 공개 스냅샷과 나눠 쓰는 층(T-205) — 쓸 때 사본을 뜨게 할 뿐, adoptLayersFrom 이 뒤쪽을 지운다
         e("marks", Kind.UNRELATED)));
 

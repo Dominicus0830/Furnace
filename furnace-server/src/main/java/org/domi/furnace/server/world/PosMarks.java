@@ -7,7 +7,7 @@ final class PosMarks {
 
     private int[] cells = new int[16];
     private int size;
-    /** 열린 주소 표: cells 의 번호 + 1, 0 이면 빈자리. 길이는 cells 의 두 배(2의 거듭제곱). */
+    /** 열린 주소 표: cells 의 번호 + 1, 0 이면 빈자리. 길이는 size 의 두 배 이상(2의 거듭제곱). {@link #compact} 뒤로 다음 add 까지는 null. */
     private int[] table = new int[32];
 
     PosMarks() { }
@@ -15,18 +15,29 @@ final class PosMarks {
     PosMarks(PosMarks o) {
         cells = o.cells.clone();
         size = o.size;
-        table = o.table.clone();
+        table = o.table == null ? null : o.table.clone();
+    }
+
+    /** 담긴 칸만 남기고 줄인다 — 다음에 넣을 때 표를 다시 만든다. */
+    void compact() {
+        table = null;
+        if (cells.length != size) cells = Arrays.copyOf(cells, size);
+    }
+
+    private void grow(int capacity) {
+        cells = Arrays.copyOf(cells, capacity);
+        table = new int[capacity * 2];
+        for (int k = 0; k < size; k++) table[find(cells[k])] = k + 1;
     }
 
     /** lx·lz 는 0..15, y 는 부호 있는 24비트 안. */
     void add(int lx, int y, int lz) {
         int c = y << 8 | lz << 4 | lx;
+        if (table == null) grow(Math.max(16, Integer.highestOneBit(size) * 2));
         int i = find(c);
         if (table[i] != 0) return;
         if (size == cells.length) {
-            cells = Arrays.copyOf(cells, size * 2);
-            table = new int[size * 4];
-            for (int k = 0; k < size; k++) table[find(cells[k])] = k + 1;
+            grow(size * 2);
             i = find(c);
         }
         cells[size++] = c;
