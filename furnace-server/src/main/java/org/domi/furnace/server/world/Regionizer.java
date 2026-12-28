@@ -64,6 +64,17 @@ public final class Regionizer {
     private final boolean ownsPool;
     /** 큐 머리의 마감(비면 Long.MAX_VALUE). 쓰기는 잠금 안(publishHead), 읽기는 어디서나 — 힌트일 뿐 결정은 tryTake 가 다시 한다. */
     private volatile long headDue = Long.MAX_VALUE;
+    /** 큐 머리를 마지막에 돌린 워커(힌트, publishHead 가 함께 쓴다) — 깨울 때 이 워커를 먼저 고른다. */
+    private volatile Thread headHome;
+    /**
+     * 틱을 끝내는 워커가 잠금을 쥐고 정리하는 중(잠금 안에서만). 이 워커는 잠금을 놓자마자 스스로 다시 고르므로 그동안 새 머리를 다른 워커에게
+     * 알리지 않는다 — 알리면 깨어난 워커와 다투다 region 이 틱마다 다른 코어로 옮겨 다닌다. 다른 region 을 꺼내면 tryTake 가 남은 머리를 알린다.
+     */
+    private boolean finishing;
+    /** 머리보다 이만큼(ns)까지 늦은 마감이면 자기가 돌리던 region 을 먼저 꺼낸다 — 같은 때 마감인 region 들을 저마다 돌리던 워커가 맡게. */
+    static final long HOME_SLACK = 1_000_000L;
+    /** 자기 region 을 찾아볼 큐 항목 수 상한(잠금 안에서 훑는다). */
+    private static final int HOME_SCAN = 64;
     /** close 뒤 참: tryTake 는 null, schedule 은 넣지 않는다. */
     private volatile boolean closed;
 
@@ -144,6 +155,8 @@ public final class Regionizer {
     /** 큐 머리 마감(잠금 없음, 힌트). */
     long headDue() { return headDue; }
 
+    Thread headHome() { return headHome; }
+
     /** 지금 이 차원에서 틱 중인 region 수(잠금 없음). */
     int activeTicks() { return activeTicks.get(); }
 
@@ -194,7 +207,7 @@ public final class Regionizer {
                 queue.add(r);
             }
             publishHead();
-            pool.wake(headDue);
+            pool.wake(headDue, headHome);
             return target;
         } finally {
             lock.unlock();
@@ -525,7 +538,7 @@ public final class Regionizer {
             queue.add(r);
             long prev = headDue;
             publishHead();
-            if (SharedScheduler.earlier(headDue, prev)) pool.wake(headDue);
+            if (!finishing && SharedScheduler.earlier(headDue, prev)) pool.wake(headDue, headHome);
         } finally {
             lock.unlock();
         }
@@ -545,7 +558,7 @@ public final class Regionizer {
         for (Regionizer rz : LIVE) {
             Region r = rz.takeDrain();
             if (r != null) {
-                rz.runDrainPass(r);
+                rz.runDrainPass(r, false);
                 return true;
             }
         }
@@ -576,7 +589,7 @@ public final class Regionizer {
     }
 
     /** drain 차례(워커, 잠금 밖): 급한 작업만 돌리고 원래 다음 틱 시각으로 돌려 놓는다. 틱 수·계측·나누기는 건드리지 않는다. */
-    private void runDrainPass(Region r) {
+    private void runDrainPass(Region r, boolean picksNext) {
         boolean hadScope = RegionBorrow.active();   // helpDrainAny 로 남의 틱 안에서 돌면 그 틱의 구간이 있다 — 그때는 바깥 틱 끝에 닫는다
         try {
             r.runUrgentDrain();
@@ -585,6 +598,7 @@ public final class Regionizer {
         }
         if (!hadScope) RegionBorrow.endTick();
         lock.lock();
+        finishing = picksNext && pool.finisherPicksNext();
         try {
             r.ticking = false;
             r.tickThread = null;
@@ -602,6 +616,7 @@ public final class Regionizer {
             schedule(r);
             SafeLog.error(log, "world.drain-cleanup-failed", r.id, t);
         } finally {
+            finishing = false;
             releaseSlot();   // helpDrainAny 로 남의 스레드가 돌렸으면 다시 고를 워커가 없다 — 상한 때문에 자던 워커를 깨운다
             if (borrowWaiters > 0) borrowable.signalAll();
             lock.unlock();
@@ -743,6 +758,8 @@ public final class Regionizer {
             java.util.Arrays.sort(gap);
             java.util.Arrays.sort(dur);
             log.info(Lang.t("world.tickstats-region", world.dimension(), r.id, gap[n / 2] / 1_000_000, gap[n * 95 / 100] / 1_000_000, gap[n - 1] / 1_000_000, dur[n / 2] / 1_000_000, dur[n * 95 / 100] / 1_000_000, dur[n - 1] / 1_000_000));
+            log.info(Lang.t("world.tickstats-moves", r.homeMoves));
+            r.homeMoves = 0;   // 틱 중(이 region 이 RUNNING)이라 꺼내는 쪽과 겹치지 않는다
             st[1] = 0;
             String[] names = {Lang.t("world.phase.block-tick"), Lang.t("world.phase.light"), Lang.t("world.phase.players"), Lang.t("world.phase.visible"), Lang.t("world.phase.cleanup-save")};
             StringBuilder b = new StringBuilder();
@@ -788,57 +805,93 @@ public final class Regionizer {
      * globalMax: 풀 전체 도는 틱 수 상한(A03-04 — 쉬는 차원 몫의 워커를 남긴다). 풀 카운터를 원자적으로 잡는다.
      */
     Region tryTake(long now, int maxRunning, int globalMax) {
+        Region taken;
         lock.lock();
         try {
-            if (closed) return null;
-            while (true) {
-                Region head = queue.peek();
-                if (head == null) {
-                    publishHead();
-                    return null;
-                }
-                // 빌리려고 기다리는 region 도 꺼내지 않는다(빌린 스레드가 쥐거나, 그만두면 unwant 가 다시 넣는다)
-                if (!head.alive || head.yielded || head.ticking || !head.queued || head.borrowWanted > 0) {
-                    queue.poll();
-                    head.queued = false;
-                    continue;
-                }
-                long late = now - head.nextTickNanos;
-                if (late < 0) {
-                    publishHead();
-                    return null;
-                }
-                if (activeTicks.get() >= maxRunning || !pool.reserveSlot(globalMax)) {   // 상한: 다른 차원 몫으로 남긴다
-                    publishHead();
-                    return null;
-                }
-                try {
-                    running.put(head, now);
-                } catch (Throwable t) {   // 메모리 부족 — 꺼내기 전이라 region 은 큐에 그대로 있다. 잡은 자리만 돌려준다
-                    pool.busy.decrementAndGet();
-                    throw t;
-                }
-                queue.poll();
-                head.queued = false;
-                head.ticking = true;
-                // 수동 시계: 이번 차례가 시험 틱인지 잠금 안에서 정한다 — 병합 판정(resolveMerges)이 틱 중인 상대의 수를 +1 로 본다
-                head.manualPass = manualClock && head.manualDone < manualTarget;
-                head.tickThread = Thread.currentThread();
-                noteTaken(head, late);
-                publishHead();
-                // 새 머리가 자는 워커의 깰 시각보다 이르면 하나 깨운다(지금까지의 signalAll 과 같은 효과 — 같은 마감 region 을 다른 워커가 받는다)
-                pool.wake(headDue);
-                return head;
-            }
+            taken = takeLocked(now, maxRunning, globalMax);
         } finally {
             lock.unlock();
+        }
+        // 이 워커는 이제 틱 동안 고르지 못한다 — 남은 머리(다른 차원 것도)를 맡을 워커가 없으면 하나 깨운다. 잠금을 놓은 뒤라 깨어난 워커가 막히지 않는다
+        if (taken != null) {
+            try {
+                pool.wakeForNext();
+            } catch (OutOfMemoryError e) {
+                // 여기서 던지면 꺼낸 region 이 "도는 중"인 채 남는다. 못 알린 머리는 자는 워커가 상한(PARK_MAX) 뒤에 본다
+            }
+        }
+        return taken;
+    }
+
+    /** 이 워커가 돌리던 region 이 머리와 거의 같은 때 마감이면 그것을, 아니면 머리를(잠금 안). 머리가 1ms 넘게 급하면 늘 머리다(공정성 그대로). */
+    private Region preferOwn(Region head, long now) {
+        Thread me = Thread.currentThread();
+        if (head.home == me || queue.size() == 1) return head;
+        int left = HOME_SCAN;
+        for (Region r : queue) {
+            if (r.home == me && r.alive && r.queued && !r.ticking && !r.yielded && r.borrowWanted == 0
+                    && now - r.nextTickNanos >= 0 && r.nextTickNanos - head.nextTickNanos <= HOME_SLACK) return r;
+            if (--left == 0) break;
+        }
+        return head;
+    }
+
+    private Region takeLocked(long now, int maxRunning, int globalMax) {
+        if (closed) return null;
+        while (true) {
+            Region head = queue.peek();
+            if (head == null) {
+                publishHead();
+                return null;
+            }
+            // 빌리려고 기다리는 region 도 꺼내지 않는다(빌린 스레드가 쥐거나, 그만두면 unwant 가 다시 넣는다)
+            if (!head.alive || head.yielded || head.ticking || !head.queued || head.borrowWanted > 0) {
+                queue.poll();
+                head.queued = false;
+                continue;
+            }
+            long late = now - head.nextTickNanos;
+            if (late < 0) {
+                publishHead();
+                return null;
+            }
+            if (activeTicks.get() >= maxRunning || !pool.reserveSlot(globalMax)) {   // 상한: 다른 차원 몫으로 남긴다
+                publishHead();
+                return null;
+            }
+            Region first = head;
+            try {
+                head = preferOwn(first, now);
+                running.put(head, now);
+            } catch (Throwable t) {   // 메모리 부족 — 꺼내기 전이라 region 은 큐에 그대로 있다. 잡은 자리만 돌려준다
+                pool.busy.decrementAndGet();
+                throw t;
+            }
+            if (head == first) {
+                queue.poll();
+            } else {
+                queue.remove(head);
+                late = now - head.nextTickNanos;
+            }
+            head.queued = false;
+            head.ticking = true;
+            // 수동 시계: 이번 차례가 시험 틱인지 잠금 안에서 정한다 — 병합 판정(resolveMerges)이 틱 중인 상대의 수를 +1 로 본다
+            head.manualPass = manualClock && head.manualDone < manualTarget;
+            head.tickThread = Thread.currentThread();
+            if (head.home != head.tickThread) {
+                head.home = head.tickThread;
+                head.homeMoves++;
+            }
+            noteTaken(head, late);
+            publishHead();
+            return head;
         }
     }
 
     /** 틱 하나(워커, 잠금 밖): 본문 → /tick 표본 → 계측 → 끝내기. 순서는 예전 workerLoop 와 같다. */
     void runOne(Region r) {
         if (r.drainPass) {
-            runDrainPass(r);
+            runDrainPass(r, true);
             return;
         }
         long t0 = STATS ? System.nanoTime() : 0L;
@@ -890,6 +943,7 @@ public final class Regionizer {
     /** 끝내기(워커, 잠금 안): RUNNING → IDLE/QUEUED. */
     void finishTick(Region r) {
         lock.lock();
+        finishing = WORKER.get() && pool.finisherPicksNext();
         try {
             r.ticking = false;
             r.tickThread = null;
@@ -903,6 +957,7 @@ public final class Regionizer {
             schedule(r);   // 정리하다 실패해도 다음 틱은 돈다
             SafeLog.error(log, "world.post-tick-cleanup-failed", r.id, t);
         } finally {
+            finishing = false;
             // 끝낸 워커는 곧바로 다시 고르지만 자리가 둘 열릴 수도 있다(차원별 상한 + 서버 전체 몫) — 상한 때문에 자던 워커 하나를 깨운다
             releaseSlot();
             if (borrowWaiters > 0) borrowable.signalAll();
@@ -926,6 +981,7 @@ public final class Regionizer {
     /** 큐 머리 마감을 발행한다(잠금 안, 큐가 바뀐 자리 끝). 낡은 머리를 발행해도 앞당길 뿐 늦추지 않는다. */
     private void publishHead() {
         Region h = queue.peek();
+        headHome = h == null ? null : h.home;   // 마감보다 먼저 — 새 마감을 본 쪽은 이 값도 본다
         headDue = h == null ? Long.MAX_VALUE : h.nextTickNanos;
     }
 
@@ -1036,7 +1092,7 @@ public final class Regionizer {
         r.queued = true;
         long prev = headDue;
         publishHead();
-        if (SharedScheduler.earlier(headDue, prev)) pool.wake(headDue);   // 머리가 앞당겨졌다 — 늦게 깰 워커 하나를 깨운다(잠금 없음)
+        if (!finishing && SharedScheduler.earlier(headDue, prev)) pool.wake(headDue, headHome);   // 머리가 앞당겨졌다 — 늦게 깰 워커 하나를 깨운다(잠금 없음)
     }
 
     /** 합칠 대상이 쉬면 흡수, 틱 중이면 양보(다음 틱을 잡지 않고 상대가 끝날 때 흡수된다). */

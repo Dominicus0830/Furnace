@@ -65,6 +65,10 @@ public final class Region {
     volatile Region mergedInto;
     volatile boolean ticking;
     volatile Thread tickThread;
+    /** 마지막으로 이 region 을 꺼낸 워커. 다음 틱도 그 워커(= 자료가 아직 캐시에 있는 코어)가 맡게 한다 — 힌트일 뿐 바쁘면 아무나 맡는다. 쓰기는 잠금 안. */
+    volatile Thread home;
+    /** 계측(-Dfurnace.tickstats): 앞 차례와 다른 워커가 꺼낸 횟수(잠금 안에서 쓴다). */
+    int homeMoves;
     boolean yielded;
     boolean queued;
     long nextTickNanos;
