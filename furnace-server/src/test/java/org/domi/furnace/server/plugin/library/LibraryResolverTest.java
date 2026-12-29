@@ -484,6 +484,34 @@ class LibraryResolverTest {
         }
     }
 
+    /** 연결이 몇 초 끊겨도(여기서는 서버가 늦게 열린다) 다섯·여섯 번째 시도까지 간다. 지연 200ms: 시도는 0·0.2·0.6·1.4·3.0·6.2초. */
+    @Test
+    void httpFetcherKeepsTryingWhenTheConnectionDrops() throws Exception {
+        int port;
+        try (java.net.ServerSocket probe = new java.net.ServerSocket(0)) {
+            port = probe.getLocalPort();
+        }
+        HttpServer srv = HttpServer.create();
+        srv.createContext("/x", ex -> reply(ex, 200, "late".getBytes(StandardCharsets.UTF_8)));
+        Thread late = new Thread(() -> {
+            try {
+                Thread.sleep(2200);
+                srv.bind(new InetSocketAddress("127.0.0.1", port), 0);
+                srv.start();
+            } catch (IOException | InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        late.start();
+        try {
+            LibraryResolver.HttpFetcher f = new LibraryResolver.HttpFetcher(5, 200);
+            assertEquals("late", new String(f.get(URI.create("http://127.0.0.1:" + port + "/x"), 100), StandardCharsets.UTF_8));
+        } finally {
+            late.join();
+            srv.stop(0);
+        }
+    }
+
     private static void reply(com.sun.net.httpserver.HttpExchange ex, int code, byte[] body) throws IOException {
         ex.sendResponseHeaders(code, body.length == 0 ? -1 : body.length);
         if (body.length > 0) ex.getResponseBody().write(body);

@@ -120,8 +120,8 @@ public final class RuntimeShells {
     private static void download(Path to) throws IOException, InterruptedException {
         HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build();
         IOException last = null;
-        for (int attempt = 0; attempt < 4; attempt++) {
-            if (attempt > 0) Thread.sleep(2000L << (attempt - 1));
+        for (int attempt = 0; attempt < 6; attempt++) {
+            if (attempt > 0) Thread.sleep(Math.min(30_000L, 2000L << (attempt - 1)));   // 2·4·8·16·30초
             try {
                 HttpResponse<Path> r = http.send(HttpRequest.newBuilder(URI.create(PAPERCLIP_URL)).header("User-Agent", "furnace").build(),
                         HttpResponse.BodyHandlers.ofFile(to));
