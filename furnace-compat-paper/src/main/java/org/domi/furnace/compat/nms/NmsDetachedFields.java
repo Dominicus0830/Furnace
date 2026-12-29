@@ -72,6 +72,11 @@ public final class NmsDetachedFields {
     private static final String[] ROTATIONS = {"NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90"};
 
     private static final Map<String, Row> ROWS = Map.ofEntries(
+            Map.entry("BeehiveBlockEntity#savedFlowerPos", new Row(n -> n.get("FlowerPos") instanceof NbtCompound p
+                    ? new int[] {p.getInt("X"), p.getInt("Y"), p.getInt("Z")} : null, (n, v) -> {
+                if (v == null) n.remove("FlowerPos");
+                else n.put("FlowerPos", new NbtCompound().putInt("X", ((int[]) v)[0]).putInt("Y", ((int[]) v)[1]).putInt("Z", ((int[]) v)[2]));
+            }, null)),
             Map.entry("BrushableBlockEntity#lootTableSeed", tag("LootTableSeed", 0L)),
             Map.entry("BrushableBlockEntity#hitDirection", tag("hit_direction", -1)),
             Map.entry("BrushableBlockEntity#brushCount", unsaved(0)),
@@ -139,11 +144,20 @@ public final class NmsDetachedFields {
     }
 
     public static Object read(BlockEntity be, String key) {
+        if (key.equals("BeehiveBlockEntity#stored")) return NmsBeehive.detachedStored(be);
         Row r = row(be, key);
         return r.saved == null ? be.furnaceOwn(key, () -> r.first) : r.saved.apply(be.furnaceDetachedSave());
     }
 
     public static void write(BlockEntity be, String key, Object v) {
+        if (key.equals("BeehiveBlockEntity#stored")) {
+            NmsBeehive.detachedStore(be, (List<?>) v);
+            return;
+        }
+        if (key.startsWith("BeeData#")) {
+            NmsBeehive.detachedBee(be, key, v);
+            return;
+        }
         Row r = row(be, key);
         if (r.saved == null) {
             be.furnaceSetOwn(key, v);
