@@ -127,6 +127,19 @@ class CompatJarsTest {
     }
 
     @Test
+    void shellsNeedMojangLoggingEvenWithoutAMarker() throws Exception {
+        ClassLoader src = serverJar("compat.jar\nfurnace-compat-shells.jar\n", PluginFormatsLazyTest.CountingFormat.class.getName() + "\n");
+        Path shells = Path.of(source.getResource("META-INF/furnace/compat/index.txt").toURI()).resolveSibling("furnace-compat-shells.jar");
+        new JarOutputStream(Files.newOutputStream(shells), new java.util.jar.Manifest()).close();
+        Path dir = tmp.resolve("plugins");
+        PluginSystemTest.jar(dir.resolve(PluginBootstrapper.BUKKIT_FOLDER).resolve("b.jar"), "fake.cfg",
+                "name=Beta\nmain=org.domi.furnace.server.plugin.TestPlugins$Beta\n", TestPlugins.Beta.class);
+        var libs = org.domi.furnace.server.plugin.library.LibrarySettings.DEFAULT.withOffline(true).withCache(tmp.resolve("libcache"));
+        boot = PluginBootstrapper.bootstrap(dir, PluginSettings.DEFAULT.withLibraries(libs), src);
+        assertEquals(java.util.Set.of("mojang-logging"), boot.compatCoreGroups());
+    }
+
+    @Test
     void bothPathsAtOnceRefuseToStart() throws Exception {
         Path res = tmp.resolve("both");
         Files.createDirectories(res.resolve("META-INF/services"));
