@@ -201,7 +201,10 @@ public abstract class ChunkLevel implements BlockLevel {
 
     protected void removeBlockEntity(ChunkColumn col, Pos pos) {
         BlockEntity old = col.blockEntityAt(pos.x(), pos.y(), pos.z());
-        if (old != null) removeGameEventListener(col, old);
+        if (old != null) {
+            removeGameEventListener(col, old);
+            saveSoon(pos.x() >> 4, pos.z() >> 4);
+        }
         col.removeBlockEntityAt(pos.x(), pos.y(), pos.z());
     }
 
@@ -2121,7 +2124,14 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col == null) return;
         col.markDirty();   // 바닐라 LevelChunk.setUnsaved(true): 청크 자체를 저장 대상으로(저장 목록에만 올리면 dirty 가 아닌 청크는 건너뛴다)
         markDirty(pos.x() >> 4, pos.z() >> 4);
+        saveSoon(pos.x() >> 4, pos.z() >> 4);
     }
+
+    /**
+     * 블록 엔티티 내용이 바뀌었거나 빠진 청크는 자동 저장을 기다리지 않고 곧 저장한다(바닐라는 바뀐 청크를 10초 안에 쓴다). 아이템이 청크를 건너
+     * 흐를 때 한쪽만 새로 저장되면 서버가 강제로 꺼진 뒤 개수가 어긋나므로, 플레이어가 만지지 않은 쪽도 같이 쓴다.
+     */
+    protected void saveSoon(int chunkX, int chunkZ) { }
 
     /**
      * 바닐라 Level.getBlockEntity(pos) = LevelChunk.getBlockEntity(pos, IMMEDIATE): 없고 그 칸 블록이 블록 엔티티를 가지는 종류면 블록이 새로 만들어

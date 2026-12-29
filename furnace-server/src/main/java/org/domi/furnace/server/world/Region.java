@@ -1826,6 +1826,9 @@ public final class Region {
         }
     }
 
+    /** 블록 엔티티 내용이 바뀐 청크({@link ChunkLevel#saveSoon}) — 만진 청크와 같은 길로 곧 저장한다. */
+    void saveSoon(ChunkPos cp) { touchedChunks.add(cp); }
+
     private void saveTouchedChunks() {
         if (!world.autosaveEnabled()) {
             touchedChunks.clear();   // save-off — 켠 뒤에는 자동 저장이 쓴다
