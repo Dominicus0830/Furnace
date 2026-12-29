@@ -144,6 +144,32 @@ class ChunkEvictionTest {
         }
     }
 
+    /** 플레이어가 만진 청크는 누가 보고 있어도 곧 저장되고, 같은 청크는 10초 안에 다시 쓰지 않는다. */
+    @Test
+    void touchedChunk_isSavedWhileStillWatched(@TempDir Path dir) throws Exception {
+        try (Idle t = new Idle(dir, null)) {
+            Player p = new Player(2, UUID.randomUUID(), "W", new ConcurrentEmbeddedChannel());
+            t.w.subscribeChunk(t.cp, p);   // 계속 본다 — 퇴출 경로로는 안 써진다
+            t.run(r -> {
+                r.chunkAtBlocking(t.cp);
+                r.breakBlock(16, -61, 0);
+                r.tick();
+            });
+            assertNull(t.airOnDisk(-61), "만지지 않은 편집은 자동 저장 몫");
+            t.run(r -> {
+                r.touchedByPlayer(17, 1);
+                r.tick();
+            });
+            t.run(r -> r.breakBlock(16, -62, 0));
+            t.run(r -> {
+                r.touchedByPlayer(17, 1);
+                r.tick();
+            });
+            assertEquals(true, t.airOnDisk(-61), "만진 청크는 곧 써진다");
+            assertEquals(false, t.airOnDisk(-62), "10초 안의 다음 편집은 아직");
+        }
+    }
+
     /** 플러그인이 내릴 때 저장을 막으면(setSaveChunk(false)) 미리 저장한 것도 남지 않는다. */
     @Test
     void vetoedUnload_putsBackWhatWasOnDisk(@TempDir Path dir) throws Exception {

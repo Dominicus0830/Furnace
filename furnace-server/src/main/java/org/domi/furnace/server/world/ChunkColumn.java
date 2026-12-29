@@ -796,6 +796,8 @@ public final class ChunkColumn {
 
     // 떠난 청크를 미리 저장하며(Region.saveIdleChunk) 덮은 앞의 저장본. 내릴 때 플러그인이 저장을 막으면 되돌린다. 보통 저장이 지나가면 버린다.
     private World.IdleSaveUndo idleUndo;
+    /** 플레이어가 만진 청크를 다시 미리 저장할 수 있는 때(System.nanoTime, 0 = 아직 없음 — Region.saveTouchedChunks). */
+    long touchSaveAfter;
 
     World.IdleSaveUndo idleUndo() { return idleUndo; }
 
