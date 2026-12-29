@@ -622,7 +622,7 @@ public final class LibraryResolver {
 
     // ------------------------------------------------------------------ HTTP
 
-    /** java.net.http 로 가져온다. https 만(리다이렉트도 https→http 는 따르지 않는다), 429/5xx 는 몇 번 다시 시도한다. */
+    /** java.net.http 로 가져온다. https 만(리다이렉트도 https→http 는 따르지 않는다), 429/5xx 와 연결 실패는 몇 번 다시 시도한다(인터넷이 잠깐 끊긴 것). */
     static final class HttpFetcher implements Fetcher {
         private final HttpClient client;
         private final int timeoutSeconds;
@@ -663,6 +663,10 @@ public final class LibraryResolver {
                         if (data.length > maxBytes) throw new HttpStatusException(Lang.t("lib.too-big", maxBytes, uri));
                         return data;
                     }
+                } catch (HttpStatusException e) {
+                    throw e;
+                } catch (IOException e) {
+                    last = e;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IOException("interrupted");

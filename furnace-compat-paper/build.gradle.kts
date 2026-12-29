@@ -259,6 +259,7 @@ dependencies {
     compileOnly("org.yaml:snakeyaml:2.0")
     testImplementation("org.yaml:snakeyaml:2.0")
     compileOnly("com.google.guava:guava:31.1-jre")
+    compileOnly("org.apache.maven.resolver:maven-resolver-api:1.7.3")   // Paper 플러그인 로더 API 의 타입(ServerLibraries 와 같은 판)
     testImplementation("com.google.guava:guava:31.1-jre")
     compileOnly("it.unimi.dsi:fastutil:8.5.9")
     testImplementation("it.unimi.dsi:fastutil:8.5.9")

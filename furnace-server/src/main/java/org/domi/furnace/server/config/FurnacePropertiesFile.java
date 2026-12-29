@@ -269,7 +269,7 @@ public final class FurnacePropertiesFile {
                 opt("plugins.compat.permissions-before-plugins", true, "cfg.help.plugins.compat.permissions-before-plugins"),
                 opt("plugins.async-threads", "platform", "cfg.help.plugins.async-threads"),
                 opt("plugins.compat.scheduler.async-threads", "platform", "cfg.help.plugins.compat.scheduler.async-threads"),
-                opt("plugins.compat.libraries", "needed", "cfg.help.plugins.compat.libraries"),
+                opt("plugins.compat.libraries", "all", "cfg.help.plugins.compat.libraries"),
                 opt("plugins.compat.libraries.mojang", true, "cfg.help.plugins.compat.libraries.mojang"),
                 opt("plugins.compat.libraries.declared", true, "cfg.help.plugins.compat.libraries.declared"),
                 opt("plugins.libraries.enabled", false, "cfg.help.plugins.libraries.enabled"),
