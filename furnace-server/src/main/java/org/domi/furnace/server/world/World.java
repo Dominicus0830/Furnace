@@ -2658,10 +2658,28 @@ public final class World {
             sub.ready = true;
             for (Packet u : sub.pending) p.send(u);
             sub.pending.clear();
+            dropDeliveredBody(cp);
             if (sub.received) return;
             sub.received = true;
             levelServices().gameEvents().playerChunkLoad(p, dimension(), cp.x(), cp.z());
         });
+    }
+
+    /** 구독자가 이보다 많은 청크의 본문은 다 받았어도 곧바로 놓지 않는다 — 붐비는 곳은 다음 사람이 곧 또 받고, 그런 청크는 몇 개 안 된다. */
+    static final int SHARED_BODY_VIEWERS = 8;
+
+    /**
+     * 힙이 많이 찼으면({@link org.domi.furnace.server.maintenance.MemoryWatch#filling}) 구독자가 모두 받은 청크의 패킷 본문을 바로 놓는다(주인 region 스레드).
+     * 훑어서 놓을 때까지(10~20초, {@link Region#BODY_SCAN_TICKS}) 두면 여럿이 넓게 흩어져 시야를 채우는 동안 다 쓴 본문이 GC 의 오래된 영역으로 넘어가
+     * 치우는 것보다 빨리 쌓이고, 힙이 다 차 서버가 통째로 멈췄다. 다시 필요하면 지금 내용으로 또 만든다(바이트까지 같다).
+     */
+    private void dropDeliveredBody(ChunkPos cp) {
+        if (!org.domi.furnace.server.maintenance.MemoryWatch.filling()) return;
+        ConcurrentHashMap<Player, Subscription> s = chunkSubscribers.get(cp);
+        if (s == null || s.size() > SHARED_BODY_VIEWERS) return;
+        for (Subscription o : s.values()) if (!o.ready) return;   // 아직 받을 사람이 있다
+        ChunkColumn col = loadedChunk(cp.x(), cp.z());
+        if (col != null) col.dropBody();
     }
 
     /** 그 플레이어가 그 청크를 받았는가({@link #chunkDelivered} 까지 끝났는가). 아무 스레드. */
