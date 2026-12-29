@@ -145,7 +145,7 @@ public final class OptionKeys {
             new Option("plugins.compat.permissions-before-plugins", "ON/OFF", "true"),
             new Option("plugins.async-threads", "text", "platform"),
             new Option("plugins.compat.scheduler.async-threads", "text", "platform"),
-            new Option("plugins.compat.libraries", "text", "needed"),
+            new Option("plugins.compat.libraries", "text", "all"),
             new Option("plugins.compat.libraries.mojang", "ON/OFF", "true"),
             new Option("plugins.compat.libraries.declared", "ON/OFF", "true"),
             new Option("plugins.libraries.enabled", "ON/OFF", "false"),

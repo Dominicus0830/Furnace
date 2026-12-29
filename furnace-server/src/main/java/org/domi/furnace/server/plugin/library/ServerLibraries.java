@@ -187,7 +187,58 @@ public final class ServerLibraries {
                     List.of("com/mojang/logging/"), List.of()),
             new Group("datafixerupper", "Mojang DataFixerUpper (Codec, DynamicOps)", List.of(
                     new Artifact("com.mojang:datafixerupper:8.0.16", "ffc138bc2596c291781b0d5e211ccac51f0f2345f27fc2742f335cedf7e2870d", M)),
-                    List.of("com/mojang/serialization/", "com/mojang/datafixers/"), List.of("guava", "fastutil"))));
+                    List.of("com/mojang/serialization/", "com/mojang/datafixers/"), List.of("guava", "fastutil")),
+            // commons-logging API 는 Paper 처럼 jcl-over-slf4j 로(HttpClient 가 쓴다)
+            new Group("httpclient", "Apache HttpClient (shipped by Paper)", List.of(
+                    new Artifact("org.apache.httpcomponents:httpclient:4.5.14", "c8bc7e1c51a6d4ce72f40d2ebbabf1c4b68bfe76e732104b04381b493478e9d6", C),
+                    new Artifact("org.apache.httpcomponents:httpcore:4.4.16", "6c9b3dd142a09dc468e23ad39aad6f75a0f2b85125104469f026e52a474e464f", C),
+                    new Artifact("org.slf4j:jcl-over-slf4j:1.7.36", "ab57ca8fd223772c17365d121f59e94ecbf0ae59d08c03a3cb5b81071c019195", C)),
+                    List.of("org/apache/http/", "org/apache/commons/logging/"), List.of("commons-codec")),
+            // Paper 가 싣는 나머지(쓰는 플러그인은 드물지만 Paper 에서는 늘 보인다)
+            new Group("protobuf", "Protocol Buffers (shipped by Paper)", List.of(
+                    new Artifact("com.google.protobuf:protobuf-java:3.25.1", "48a8e58a1a8f82eff141a7a388d38dfe77d7a48d5e57c9066ee37f19147e20df", C)),
+                    List.of("com/google/protobuf/"), List.of()),
+            // 로그 큐
+            new Group("disruptor", "LMAX Disruptor (shipped by Paper)", List.of(
+                    new Artifact("com.lmax:disruptor:3.4.4", "1524ed31f13bcabee1b6146e67be30c6317cb94fcd0c7c2f7c7a1f3e82087c51", C)),
+                    List.of("com/lmax/disruptor/"), List.of()),
+            // 주석·표준 인터페이스
+            new Group("annotations", "Annotation libraries (shipped by Paper)", List.of(
+                    new Artifact("com.google.code.findbugs:jsr305:3.0.2", "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7", C),
+                    new Artifact("org.checkerframework:checker-qual:3.33.0", "e316255bbfcd9fe50d165314b85abb2b33cb2a66a93c491db648e498a82c2de1", C),
+                    new Artifact("org.jspecify:jspecify:1.0.0", "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab", C),
+                    new Artifact("javax.inject:javax.inject:1", "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff", C)),
+                    List.of("javax/annotation/", "org/checkerframework/", "org/jspecify/", "javax/inject/"), List.of()),
+            // 콘솔 색
+            new Group("jansi", "Jansi (shipped by Paper)", List.of(
+                    new Artifact("org.fusesource.jansi:jansi:2.4.0", "6cd91991323dd7b2fb28ca93d7ac12af5a86a2f53279e2b35827b30313fd0b9f", C),
+                    new Artifact("org.jline:jline-terminal-jansi:3.21.0", "dc7a0b2f1577623048c514615ca14dd81e3220fc97ff1ea44b7d230ad830beec", C)),
+                    List.of("org/fusesource/jansi/", "org/jline/terminal/impl/jansi/"), List.of()),
+            // 명령줄 인자
+            new Group("jopt-simple", "JOpt Simple (shipped by Paper)", List.of(
+                    new Artifact("net.sf.jopt-simple:jopt-simple:6.0-alpha-3", "d440ceb839d6adb5cfa81aa321813d60255e68a3e9ca564c91126599310abde5", C)),
+                    List.of("joptsimple/"), List.of()),
+            // 콘솔 어펜더
+            new Group("terminalconsoleappender", "TerminalConsoleAppender (shipped by Paper)", List.of(
+                    new Artifact("net.minecrell:terminalconsoleappender:1.3.0", "1afea1bca095068f7f4483f061feed94753be34233ddb0df9ec380fc14d5a985", C)),
+                    List.of("net/minecrell/terminalconsole/"), List.of("log4j")),
+            // Paper 플러그인 로더의 MavenLibraryResolver 가 받는 타입(호환 계층의 서명에 있다)과 Paper 가 싣는 해석기 전체
+            new Group("maven-resolver", "Apache Maven Resolver (shipped by Paper)", List.of(
+                    new Artifact("org.apache.maven.resolver:maven-resolver-api:1.9.18", "ebfb9e1dfeea3c2017905184581e007874b4eaac9d28bfffcfe5133d70ac6339", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-spi:1.9.18", "d364fce9a17b0e0b073c26efa92af95b29c00c42943dced4a1168a7923fd3fe1", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-util:1.9.18", "2eb0ea667bc489384478231dda7516407d4b5b22a138077229871de9362a7ae2", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-impl:1.9.18", "6bb9c90d007098004749c867da2eaf5785fc1139907718749c1097bdb2929bf8", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-named-locks:1.9.18", "098de7bbc5b0b26c3eff74ac30ffba6680fdab9bf4aebab95c3f5e2fe9eaeea8", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-connector-basic:1.9.18", "f88d97d0f18571a675e73b45d6a9384b00322c9fae514ad6761d65b729a4e82a", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-transport-http:1.9.18", "1fa02272da7a604718f22e2bc9775f14350487548ffc30a2ffaae1c2d1d1a58a", C),
+                    new Artifact("org.apache.maven:maven-resolver-provider:3.9.6", "73b00b244b7b9e285654a45e765892bf5d369da77d42b5b4b5429122ed198a33", C),
+                    new Artifact("org.apache.maven:maven-model:3.9.6", "4f8f07fdb6b8701fa89a23a2edf830808fd65892d90cce40c0e6df7c8f2fcb62", C),
+                    new Artifact("org.apache.maven:maven-model-builder:3.9.6", "5f96dafbc411ee4b1e8426368d0d31d05ab5a4dace69808143142a0017598721", C),
+                    new Artifact("org.apache.maven:maven-builder-support:3.9.6", "e1f4d2784459ce8a34b9dae1829a1999b569e483e21ee9faa7368691e729296e", C),
+                    new Artifact("org.apache.maven:maven-repository-metadata:3.9.6", "e047a67b204c434994253e2ab5bdff5fe8cb7ada9316ac3e754c39f900ea847b", C),
+                    new Artifact("org.codehaus.plexus:plexus-interpolation:1.26", "b3b5412ce17889103ea564bcdfcf9fb3dfa540344ffeac6b538a73c9d7182662", C),
+                    new Artifact("org.eclipse.sisu:org.eclipse.sisu.inject:0.9.0.M2", "9b62bcfc352a2ec87da8b01e37c952a54d358bbb1af3f212648aeafe7ab2dbb5", C)),
+                    List.of("org/eclipse/aether/", "org/apache/maven/model/", "org/apache/maven/repository/", "org/eclipse/sisu/", "org/codehaus/plexus/interpolation/"), List.of("maven-artifact", "httpclient"))));
 
     private final Map<String, Group> groups = new LinkedHashMap<>();
 
