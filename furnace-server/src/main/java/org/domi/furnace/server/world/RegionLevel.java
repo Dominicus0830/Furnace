@@ -173,6 +173,12 @@ public final class RegionLevel extends ChunkLevel {
     private ChunkPos lastDirty = new ChunkPos(0, 0);
 
     @Override
+    protected void saveSoon(int chunkX, int chunkZ) {
+        ChunkPos cp = lastDirty;
+        region.saveSoon(cp.x() == chunkX && cp.z() == chunkZ ? cp : new ChunkPos(chunkX, chunkZ));
+    }
+
+    @Override
     protected LightStaleChunks lightStale() { return world.lightStale(); }
 
     @Override
