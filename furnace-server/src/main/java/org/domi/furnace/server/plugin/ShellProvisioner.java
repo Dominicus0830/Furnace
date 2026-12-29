@@ -9,10 +9,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -31,6 +33,9 @@ final class ShellProvisioner {
     /** 실린 생성기 파일 목록(한 줄에 하나). 이 자원이 있으면 껍데기 jar 를 만들 수 있다. */
     static final String DIR = "META-INF/furnace/shellgen/";
     static final String INDEX = DIR + "index.txt";
+
+    /** 같은 JVM 안에서 겹치지 않게(파일 잠금은 프로세스 사이만 막는다). */
+    private static final Object GENERATING = new Object();
 
     private final ClassLoader source;
     private final Path serverDir;
@@ -56,6 +61,20 @@ final class ShellProvisioner {
         Path out = dir.resolve("furnace-compat-shells-" + HexFormat.of().formatHex(md.digest()).substring(0, 16) + ".jar");
         if (Files.isRegularFile(out)) return out;
 
+        // 라이브러리 캐시를 같이 쓰는 서버들이 처음 함께 켜지면 작업 폴더가 겹친다: 하나가 만들고 나머지는 기다렸다 그 결과를 쓴다
+        synchronized (GENERATING) {
+            try (FileChannel channel = FileChannel.open(dir.resolve("shellgen.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                if (channel.tryLock() == null) {
+                    log.info(Lang.t("plugin.shells-wait", dir.toAbsolutePath()));
+                    channel.lock();   // 채널이 닫힐 때 풀린다
+                }
+                if (!Files.isRegularFile(out)) generate(dir, compatModule, names, out);
+                return out;
+            }
+        }
+    }
+
+    private void generate(Path dir, Path compatModule, List<String> names, Path out) throws IOException {
         log.info(Lang.t("plugin.shells-start"));
         long start = System.nanoTime();
         Path work = dir.resolve("shellgen-work");
@@ -100,7 +119,6 @@ final class ShellProvisioner {
         }
         removeOldVersions(dir, out);
         log.info(Lang.t("plugin.shells-done", String.valueOf((System.nanoTime() - start) / 1_000_000_000L)));
-        return out;
     }
 
     /** jar 의 Main-Class, 없으면 null. */
