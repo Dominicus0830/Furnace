@@ -815,6 +815,9 @@ public final class PluginBootstrapper {
                     // 껍데기 jar 는 훑지 않는다: 껍데기 서명이 닿는 라이브러리(yaml·log4j 등)를 모든 서버가 늘 준비하게 되고, 껍데기는 플러그인이 그 클래스를 쓸 때만 올라간다
                     if (!CompatJars.SHELLS.equals(compatJars.names().get(i))) core.addAll(serverLibraries.scan(j, Set.of()));
                 }
+                // 훑지 않는 껍데기 중에도 Paper 처럼 정적 로거(LogUtils)를 만드는 것이 있다. 플러그인은 이름만으로 그 클래스를 열어 보므로(dynmap 의
+                // PrioritisedQueueExecutorThread) 플러그인 jar 에 표지가 없어도 있어야 한다
+                if (compatJars.names().contains(CompatJars.SHELLS)) core.add("mojang-logging");
             } catch (IOException | RuntimeException e) {
                 closeQuietly(loader);
                 compatFailure = new IllegalStateException("could not extract the Bukkit/Paper compat module jar", e);
