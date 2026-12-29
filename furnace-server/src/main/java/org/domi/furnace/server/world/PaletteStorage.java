@@ -94,6 +94,9 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         if (packed != null) packed = null;
     }
 
+    /** 모든 칸을 이 값으로 — 배열 없이 한 값만 든다. */
+    void fill(int value) { initSingle(value); }
+
     void load(int[] src, int offset) {
         int[] cell = CELL.get(), dv = DISTINCT.get();
         int distinct = indexCells(src, offset, cell, dv);

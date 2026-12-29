@@ -17,11 +17,18 @@ public final class ChunkColumn {
     private final int heightmapBits;
     private final ChunkSection[] sections;
     // 높이맵 값은 바닥에서 센 칸 수(차원 높이는 4064 까지)라 short 에 든다
-    private final short[] surface = new short[256]; // heightmap 값(0 = 바닥 아래 없음) — WORLD_SURFACE(!isAir, 항상 라이브)
-    private final short[] surfaceWg = new short[256]; // WORLD_SURFACE_WG 미러 — carve 완료 시 얼어붙음(wgOceanFloor와 동일 패턴)
-    private final short[] oceanFloor = new short[256];
-    private final short[] wgOceanFloor = new short[256];
-    private final short[] motionBlocking = new short[256]; // vanilla MOTION_BLOCKING(blocksMotion || fluid) 전용, 항상 라이브
+    // 높이맵 다섯(칸마다 256개, 값 = 첫 빈 y - minY, 0 = 바닥 아래 없음)을 배열 하나에 이어 둔다 — 청크마다 드는 배열 머리를 아낀다. {@link #heights()} 로만 읽고 쓴다.
+    /** WORLD_SURFACE(!isAir, 항상 라이브). */
+    private static final int SURFACE = 0;
+    /** WORLD_SURFACE_WG 미러 — carve 완료 시 얼어붙음(WG_OCEAN_FLOOR 와 동일 패턴). */
+    private static final int SURFACE_WG = 256;
+    private static final int OCEAN_FLOOR = 512, WG_OCEAN_FLOOR = 768;
+    /** vanilla MOTION_BLOCKING(blocksMotion || fluid) 전용, 항상 라이브. */
+    private static final int MOTION_BLOCKING = 1024;
+    private static final int HEIGHTS = 1280;
+    /** 높이맵 값. null 이면 {@link #packedHeights} 에 압축돼 있다. */
+    private short[] heights = new short[HEIGHTS];
+    private byte[] packedHeights;
     private final java.util.Map<Long, org.domi.furnace.server.block.entity.BlockEntity> blockEntities = new java.util.HashMap<>();
     /** 월드젠(구조물 템플릿)이 만든 블록 엔티티 NBT — 키 = blockEntityKey(로컬 x,y,z). 저장/복원 연동 전 단계의 보관소. */
     private java.util.Map<Long, org.domi.furnace.server.net.io.nbt.NbtCompound> generatedBlockEntities;
@@ -386,9 +393,9 @@ public final class ChunkColumn {
             sections[i].attach(this, i);
             sections[i].fillBiome(biomeId);
         }
-        java.util.Arrays.fill(oceanFloor, UNSET_HEIGHT);
-        java.util.Arrays.fill(wgOceanFloor, UNSET_HEIGHT);
-        java.util.Arrays.fill(motionBlocking, UNSET_HEIGHT);
+        unsetHeights(OCEAN_FLOOR);
+        unsetHeights(WG_OCEAN_FLOOR);
+        unsetHeights(MOTION_BLOCKING);
     }
 
     public ChunkColumn(int biomeId, int directBits, int biomeDirectBits) {
@@ -402,9 +409,9 @@ public final class ChunkColumn {
             sections[i].attach(this, i);
             sections[i].fillBiome(biomeId);
         }
-        java.util.Arrays.fill(oceanFloor, UNSET_HEIGHT);
-        java.util.Arrays.fill(wgOceanFloor, UNSET_HEIGHT);
-        java.util.Arrays.fill(motionBlocking, UNSET_HEIGHT);
+        unsetHeights(OCEAN_FLOOR);
+        unsetHeights(WG_OCEAN_FLOOR);
+        unsetHeights(MOTION_BLOCKING);
     }
 
     private ChunkColumn(int minY, int sectionCount) {
@@ -434,11 +441,7 @@ public final class ChunkColumn {
         for (int i = 0; i < sectionCount; i++) (c.sections[i] = sections[i].copy()).attach(c, i);
         System.arraycopy(tickCells, 0, c.tickCells, 0, tickCells.length);
         c.tickCellsKnown = tickCellsKnown;
-        System.arraycopy(surface, 0, c.surface, 0, surface.length);
-        System.arraycopy(surfaceWg, 0, c.surfaceWg, 0, surfaceWg.length);
-        System.arraycopy(oceanFloor, 0, c.oceanFloor, 0, oceanFloor.length);
-        System.arraycopy(wgOceanFloor, 0, c.wgOceanFloor, 0, wgOceanFloor.length);
-        System.arraycopy(motionBlocking, 0, c.motionBlocking, 0, motionBlocking.length);
+        copyHeightsTo(c);
         copyBlockEntitiesTo(c);
         c.dirty = dirty;
         c.wgHeightmapsFrozen = wgHeightmapsFrozen;
@@ -456,11 +459,7 @@ public final class ChunkColumn {
         c.sharedSections = new boolean[sectionCount];
         java.util.Arrays.fill(c.sharedSections, true);
         c.randomTickMask = allSectionsMask(sectionCount);   // 공유 구역의 주인은 원본 컬럼이라 이쪽 비트는 켜 둔다(켜진 비트는 훑어 볼 뿐 결과가 같다). 복사해 가지면 그때 맞춘다
-        System.arraycopy(surface, 0, c.surface, 0, surface.length);
-        System.arraycopy(surfaceWg, 0, c.surfaceWg, 0, surfaceWg.length);
-        System.arraycopy(oceanFloor, 0, c.oceanFloor, 0, oceanFloor.length);
-        System.arraycopy(wgOceanFloor, 0, c.wgOceanFloor, 0, wgOceanFloor.length);
-        System.arraycopy(motionBlocking, 0, c.motionBlocking, 0, motionBlocking.length);
+        copyHeightsTo(c);
         copyBlockEntitiesTo(c);
         c.dirty = dirty;
         c.wgHeightmapsFrozen = wgHeightmapsFrozen;
@@ -1229,8 +1228,8 @@ public final class ChunkColumn {
         int old = ownSection(local >> 4).setBlockAt(cellIndex(x, local & 15, z), stateId, true);
         if (customBlocks != null && old != stateId) removeCustomBlock((local << 8) | (z << 4) | x);   // 상태가 바뀌면 사용자 블록 표시도 빠진다
         if (fixedHeights != null && old != stateId) fixedUpdateAll(x, worldY, z, stateId);
-        oceanFloor[z * 16 + x] = UNSET_HEIGHT;
-        motionBlocking[z * 16 + x] = UNSET_HEIGHT;
+        heights()[OCEAN_FLOOR + z * 16 + x] = UNSET_HEIGHT;
+        heights()[MOTION_BLOCKING + z * 16 + x] = UNSET_HEIGHT;
         updateWgOceanFloor(x, worldY, z, stateId);
         updateSurface(x, worldY, z, stateId);
         updateSurfaceWg(x, worldY, z, stateId);
@@ -1242,8 +1241,8 @@ public final class ChunkColumn {
         int local = worldY - minY;
         int old = ownSection(local >> 4).setBlockAt(cellIndex(x, local & 15, z), stateId, true);
         if (fixedHeights != null && old != stateId) fixedUpdateAll(x, worldY, z, stateId);
-        oceanFloor[z * 16 + x] = UNSET_HEIGHT;
-        motionBlocking[z * 16 + x] = UNSET_HEIGHT;
+        heights()[OCEAN_FLOOR + z * 16 + x] = UNSET_HEIGHT;
+        heights()[MOTION_BLOCKING + z * 16 + x] = UNSET_HEIGHT;
         touch();
     }
 
@@ -1345,6 +1344,8 @@ public final class ChunkColumn {
         if (!bodyUsed) {
             cachedSerializedBody = null;
             cachedSnapshot = null;
+            cachedMotionBlockingHeightmap = null;   // 본문·저장본을 만들 때만 쓴다
+            cachedWorldSurfaceHeightmap = null;
         }
         bodyUsed = false;
         if (antiXray != null) antiXray.agePlain();
@@ -1385,8 +1386,68 @@ public final class ChunkColumn {
             s.freeze();
             any |= s.frozen();
         }
-        return any;
+        return any | freezeHeights();
     }
+
+    private void unsetHeights(int kind) { java.util.Arrays.fill(heights(), kind, kind + 256, UNSET_HEIGHT); }
+
+    private short[] heights() {
+        short[] h = heights;
+        return h != null ? h : openHeights();
+    }
+
+    /** 여럿이 함께 풀어도 하나만 끼운다(PaletteStorage.unfreeze 와 같은 까닭). */
+    private synchronized short[] openHeights() {
+        short[] h = heights;
+        if (h != null) return h;
+        h = unpackHeights(packedHeights);
+        java.lang.invoke.VarHandle.storeStoreFence();   // 다른 스레드가 덜 채워진 배열을 보지 않게
+        heights = h;
+        packedHeights = null;
+        return h;
+    }
+
+    private static short[] unpackHeights(byte[] packed) {
+        byte[] raw = ColdPack.unpackBytes(packed, HEIGHTS * 2);
+        short[] h = new short[HEIGHTS];
+        short at = 0;
+        for (int i = 0; i < HEIGHTS; i++) {
+            int z = raw[i] & 0xFF | (raw[HEIGHTS + i] & 0xFF) << 8;
+            h[i] = at += (short) (z >>> 1 ^ -(z & 1));
+        }
+        return h;
+    }
+
+    /** 읽기만 할 높이맵. 압축돼 있으면 압축된 채 두고 사본만 푼다 — 저장·전송 스냅샷이 청크를 다시 부풀리지 않게. */
+    private synchronized short[] peekHeights() { return heights != null ? heights : unpackHeights(packedHeights); }
+
+    /** 높이맵을 압축해 둔다(주인 스레드). 이웃 칸과의 차이를 아래·위 바이트로 나눠 적으면 대부분 0 이라 잘 줄고, 월드젠용 사본은 거의 공짜가 된다. */
+    private synchronized boolean freezeHeights() {
+        short[] h = heights;
+        if (h == null) return false;
+        byte[] raw = new byte[HEIGHTS * 2];
+        short at = 0;
+        for (int i = 0; i < HEIGHTS; i++) {
+            short d = (short) (h[i] - at);
+            at = h[i];
+            int z = (d << 1 ^ d >> 15) & 0xFFFF;
+            raw[i] = (byte) z;
+            raw[HEIGHTS + i] = (byte) (z >>> 8);
+        }
+        byte[] p = ColdPack.pack(raw);
+        if (ColdPack.incompressible(p)) return false;
+        packedHeights = p;
+        heights = null;
+        return true;
+    }
+
+    private synchronized void copyHeightsTo(ChunkColumn c) {
+        c.heights = heights == null ? null : heights.clone();
+        c.packedHeights = packedHeights;   // 고치지 않는 배열
+    }
+
+    /** 높이맵이 압축돼 있는가(시험용). */
+    boolean heightsFrozen() { return heights == null; }
 
     /** 다시 쓰이는 청크: 풀린 배열의 압축본을 놓는다. 주인 스레드. */
     void dropPacked() { for (ChunkSection s : sections) s.dropPacked(); }
@@ -1447,8 +1508,8 @@ public final class ChunkColumn {
         ownSection(sectionIdx).replaceBlocks(blocks, 0);
         for (int i = 0; i < 4096; i++) {
             if (blocks[i] != ChunkSection.AIR) {
-                java.util.Arrays.fill(oceanFloor, UNSET_HEIGHT);
-                java.util.Arrays.fill(motionBlocking, UNSET_HEIGHT);
+                unsetHeights(OCEAN_FLOOR);
+                unsetHeights(MOTION_BLOCKING);
                 dirty = true;
                 break;
             }
@@ -1461,8 +1522,8 @@ public final class ChunkColumn {
         ChunkSection section = ownSection(sectionIdx);
         section.replaceBlocksIndexed(paletteVals, indices);
         if (section.nonAirCount() > 0 || hasNonAirZero(paletteVals, indices)) {
-            java.util.Arrays.fill(oceanFloor, UNSET_HEIGHT);
-            java.util.Arrays.fill(motionBlocking, UNSET_HEIGHT);
+            unsetHeights(OCEAN_FLOOR);
+            unsetHeights(MOTION_BLOCKING);
             dirty = true;
         }
         touch();
@@ -1483,9 +1544,10 @@ public final class ChunkColumn {
             sections[i].replaceBiomes(biomeIds, i * 64);
         }
         rebuildSurface(blockIds);
-        System.arraycopy(oceanFloor, 0, wgOceanFloor, 0, oceanFloor.length);
-        System.arraycopy(surface, 0, surfaceWg, 0, surface.length);
-        java.util.Arrays.fill(motionBlocking, UNSET_HEIGHT);
+        short[] h = heights();
+        System.arraycopy(h, OCEAN_FLOOR, h, WG_OCEAN_FLOOR, 256);
+        System.arraycopy(h, SURFACE, h, SURFACE_WG, 256);
+        unsetHeights(MOTION_BLOCKING);
         dirty = false;
         touch();
     }
@@ -1514,13 +1576,14 @@ public final class ChunkColumn {
                     }
                 }
                 int index = lz * 16 + lx;
-                surface[index] = (short) surfaceValue;
-                oceanFloor[index] = (short) oceanFloorValue;
+                heights()[SURFACE + index] = (short) surfaceValue;
+                heights()[OCEAN_FLOOR + index] = (short) oceanFloorValue;
             }
         }
-        System.arraycopy(oceanFloor, 0, wgOceanFloor, 0, oceanFloor.length);
-        System.arraycopy(surface, 0, surfaceWg, 0, surface.length);
-        java.util.Arrays.fill(motionBlocking, UNSET_HEIGHT);
+        short[] h = heights();
+        System.arraycopy(h, OCEAN_FLOOR, h, WG_OCEAN_FLOOR, 256);
+        System.arraycopy(h, SURFACE, h, SURFACE_WG, 256);
+        unsetHeights(MOTION_BLOCKING);
         touch();
     }
 
@@ -1543,36 +1606,36 @@ public final class ChunkColumn {
                     }
                 }
                 int index = lz * 16 + lx;
-                surface[index] = (short) surfaceValue;
-                oceanFloor[index] = (short) oceanFloorValue;
+                heights()[SURFACE + index] = (short) surfaceValue;
+                heights()[OCEAN_FLOOR + index] = (short) oceanFloorValue;
             }
         }
     }
 
     /** (x,z) heightmap 값(= surfaceWorldY − minY + 1). */
     public void setSurface(int x, int z, int value) {
-        surface[z * 16 + x] = (short) value;
+        heights()[SURFACE + z * 16 + x] = (short) value;
         touch();
     }
 
     public int surfaceBlockY(int x, int z) {
         int[][] f = fixedHeights;
-        return minY + (f != null ? f[WS][z * 16 + x] : surface[z * 16 + x]) - 1;
+        return minY + (f != null ? f[WS][z * 16 + x] : heights()[SURFACE + z * 16 + x]) - 1;
     }
 
     /** WORLD_SURFACE_WG 전용 조회 — carve 완료 이후 값이 얼어붙는다(oceanFloorBlockY의 WG류와 대응). */
     public int worldSurfaceWgBlockY(int x, int z) {
-        return minY + surfaceWg[z * 16 + x] - 1;
+        return minY + heights()[SURFACE_WG + z * 16 + x] - 1;
     }
 
     public int oceanFloorBlockY(int x, int z) {
         int index = z * 16 + x;
         int[][] f = fixedHeights;
         if (f != null) return minY + f[OF][index] - 1;
-        int value = oceanFloor[index];
+        int value = heights()[OCEAN_FLOOR + index];
         if (value == UNSET_HEIGHT) {
             value = recomputeOceanFloorHeight(x, z);
-            oceanFloor[index] = (short) value;
+            heights()[OCEAN_FLOOR + index] = (short) value;
         }
         return minY + value - 1;
     }
@@ -1590,20 +1653,20 @@ public final class ChunkColumn {
     private void updateWgOceanFloor(int x, int worldY, int z, int stateId) {
         if (wgHeightmapsFrozen) return;
         int index = z * 16 + x;
-        int first = wgOceanFloor[index]; // firstAvailable - minY
+        int first = heights()[WG_OCEAN_FLOOR + index]; // firstAvailable - minY
         if (first == UNSET_HEIGHT) return; // loadGenerated 이전 — 미프라임 상태는 갱신 대상 아님
         int y = worldY - minY;
         if (y <= first - 2) return;
         if (isOceanFloorBlock(stateId)) {
-            if (y >= first) wgOceanFloor[index] = (short) (y + 1);
+            if (y >= first) heights()[WG_OCEAN_FLOOR + index] = (short) (y + 1);
         } else if (first - 1 == y) {
             for (int i = y - 1; i >= 0; i--) {
                 if (isOceanFloorBlock(getBlock(x, minY + i, z))) {
-                    wgOceanFloor[index] = (short) (i + 1);
+                    heights()[WG_OCEAN_FLOOR + index] = (short) (i + 1);
                     return;
                 }
             }
-            wgOceanFloor[index] = 0;
+            heights()[WG_OCEAN_FLOOR + index] = 0;
         }
     }
 
@@ -1616,22 +1679,22 @@ public final class ChunkColumn {
      */
     private void updateSurface(int x, int worldY, int z, int stateId) {
         int index = z * 16 + x;
-        int first = surface[index];
+        int first = heights()[SURFACE + index];
         // first==0 은 "열 전체가 공기"다 — 바닐라 Heightmap.update 처럼 그대로 갱신한다(공허·스카이블록·파낸 열). 미프라임 열은 이후 rebuild 가 덮어쓴다.
         int y = worldY - minY;
         if (y <= first - 2) return;
         boolean isAir = stateId == ChunkSection.AIR || stateId == StateIds.VOID_AIR || stateId == StateIds.CAVE_AIR;
         if (!isAir) {
-            if (y >= first) surface[index] = (short) (y + 1);
+            if (y >= first) heights()[SURFACE + index] = (short) (y + 1);
         } else if (first - 1 == y) {
             for (int i = y - 1; i >= 0; i--) {
                 int below = getBlock(x, minY + i, z);
                 if (below != ChunkSection.AIR && below != StateIds.VOID_AIR && below != StateIds.CAVE_AIR) {
-                    surface[index] = (short) (i + 1);
+                    heights()[SURFACE + index] = (short) (i + 1);
                     return;
                 }
             }
-            surface[index] = 0;
+            heights()[SURFACE + index] = 0;
         }
     }
 
@@ -1639,27 +1702,27 @@ public final class ChunkColumn {
     private void updateSurfaceWg(int x, int worldY, int z, int stateId) {
         if (wgHeightmapsFrozen) return;
         int index = z * 16 + x;
-        int first = surfaceWg[index];
+        int first = heights()[SURFACE_WG + index];
         // first==0 은 "열 전체가 공기"다 — 바닐라 Heightmap.update 처럼 그대로 갱신한다(공허·스카이블록·파낸 열). 미프라임 열은 이후 rebuild 가 덮어쓴다.
         int y = worldY - minY;
         if (y <= first - 2) return;
         boolean isAir = stateId == ChunkSection.AIR || stateId == StateIds.VOID_AIR || stateId == StateIds.CAVE_AIR;
         if (!isAir) {
-            if (y >= first) surfaceWg[index] = (short) (y + 1);
+            if (y >= first) heights()[SURFACE_WG + index] = (short) (y + 1);
         } else if (first - 1 == y) {
             for (int i = y - 1; i >= 0; i--) {
                 int below = getBlock(x, minY + i, z);
                 if (below != ChunkSection.AIR && below != StateIds.VOID_AIR && below != StateIds.CAVE_AIR) {
-                    surfaceWg[index] = (short) (i + 1);
+                    heights()[SURFACE_WG + index] = (short) (i + 1);
                     return;
                 }
             }
-            surfaceWg[index] = 0;
+            heights()[SURFACE_WG + index] = 0;
         }
     }
 
     public int wgOceanFloorHeight(int x, int z) {
-        int value = wgOceanFloor[z * 16 + x];
+        int value = heights()[WG_OCEAN_FLOOR + z * 16 + x];
         if (value == UNSET_HEIGHT || value == 0) {
             return minY;
         }
@@ -1674,26 +1737,59 @@ public final class ChunkColumn {
      */
     /** 저장용 OCEAN_FLOOR(blocksMotion) 높이맵 — 호출마다 계산. */
     public long[] oceanFloorHeightmap() {
-        BitStorage bs = new BitStorage(heightmapBits, 256);
-        for (int i = 0; i < 256; i++) {
-            int x = i & 15, z = i >> 4;
-            bs.set(i, oceanFloorBlockY(x, z) - minY + 1);
-        }
-        return bs.data();
+        return packHeights(fixedHeights != null ? fixedHeights[OF] : knownHeights(OCEAN_FLOOR, TOP_OCEAN_FLOOR, new PaletteStorage[sectionCount]));
     }
 
     /** 저장용 MOTION_BLOCKING_NO_LEAVES 높이맵 — 호출마다 계산. */
     public long[] motionBlockingNoLeavesHeightmap() {
+        if (fixedHeights != null) return packHeights(fixedHeights[MBNL]);
+        PaletteStorage[] peek = new PaletteStorage[sectionCount];
+        int[] h = knownHeights(MOTION_BLOCKING, TOP_MB, peek);
+        for (int i = 0; i < 256; i++) h[i] = mbnlLocalY(h[i], i & 15, i >> 4, peek) + 1;
+        return packHeights(h);
+    }
+
+    private long[] packHeights(int[] values) {
         BitStorage bs = new BitStorage(heightmapBits, 256);
-        for (int i = 0; i < 256; i++) bs.set(i, motionBlockingNoLeavesBlockY(i & 15, i >> 4) - minY + 1);
+        for (int i = 0; i < 256; i++) bs.set(i, values[i]);
         return bs.data();
+    }
+
+    /**
+     * 한 높이맵의 256칸 사본. 모르는 칸은 블록에서 세어 적어 둔다. 압축해 둔 청크는 압축된 채 두고 읽는다 — 자동 저장이 멀리 있는 청크를
+     * 한 바퀴 돌며 모두 다시 풀어 놓으면 그만큼이 한꺼번에 오래된 영역으로 넘어간다.
+     */
+    private int[] knownHeights(int kind, int top, PaletteStorage[] peek) {
+        short[] h = peekHeights();
+        int[] out = new int[256];
+        boolean found = false;
+        for (int i = 0; i < 256; i++) {
+            int v = h[kind + i];
+            if (v == UNSET_HEIGHT) {
+                v = topLocalY(i & 15, i >> 4, top, peek) + 1;
+                found = true;
+            }
+            out[i] = v;
+        }
+        if (found) {
+            h = heights();
+            for (int i = 0; i < 256; i++) h[kind + i] = (short) out[i];
+        }
+        return out;
+    }
+
+    /** 섹션 로컬 칸의 블록. peek 이 있으면 압축된 섹션은 사본만 풀어 거기서 읽는다. */
+    private int blockAt(int sec, int idx, PaletteStorage[] peek) {
+        if (peek != null) {
+            if (peek[sec] == null && sections[sec].frozen()) peek[sec] = sections[sec].blocksReadCopy();
+            if (peek[sec] != null) return peek[sec].get(idx);
+        }
+        return sections[sec].blockAt(idx);
     }
 
     public long[] motionBlockingHeightmap() {
         if (cachedMotionBlockingHeightmap != null) return cachedMotionBlockingHeightmap;
-        BitStorage bs = new BitStorage(heightmapBits, 256);
-        for (int i = 0; i < 256; i++) bs.set(i, motionBlockingHeightValue(i & 15, i >> 4));
-        cachedMotionBlockingHeightmap = bs.data();
+        cachedMotionBlockingHeightmap = packHeights(fixedHeights != null ? fixedHeights[MB] : knownHeights(MOTION_BLOCKING, TOP_MB, new PaletteStorage[sectionCount]));
         return cachedMotionBlockingHeightmap;
     }
 
@@ -1701,7 +1797,7 @@ public final class ChunkColumn {
     public int motionBlockingNoLeavesBlockY(int x, int z) {
         int[][] f = fixedHeights;
         if (f != null) return minY + f[MBNL][z * 16 + x] - 1;
-        return minY + mbnlLocalY(x, z);
+        return minY + mbnlLocalY(motionBlockingHeightValue(x, z), x, z, null);
     }
 
     /**
@@ -1709,15 +1805,14 @@ public final class ChunkColumn {
      * 답이 없다 — MB 꼭대기가 잎이 아니면 그 칸이 답이고, 잎이면 그 아래부터만 훑는다. MB 캐시가 낡았을 수 있는 길(구역 직접 쓰기)에 대비해
      * MB 꼭대기 칸이 정말 MB 인지 확인하고 아니면 처음부터 훑는다(예전과 같은 답).
      */
-    private int mbnlLocalY(int x, int z) {
-        int mb = motionBlockingHeightValue(x, z);   // 첫 빈 칸 - minY
-        if (mb <= 0) return topLocalY(x, z, TOP_MB_NO_LEAVES);
+    private int mbnlLocalY(int mb, int x, int z, PaletteStorage[] peek) {   // mb: MOTION_BLOCKING 의 첫 빈 칸 - minY
+        if (mb <= 0) return topLocalY(x, z, TOP_MB_NO_LEAVES, peek);
         int top = mb - 1;
-        int st = sections[top >> 4].blockAt(cellIndex(x, top & 15, z));
-        if (!isMotionBlockingBlock(st)) return topLocalY(x, z, TOP_MB_NO_LEAVES);
+        int st = blockAt(top >> 4, cellIndex(x, top & 15, z), peek);
+        if (!isMotionBlockingBlock(st)) return topLocalY(x, z, TOP_MB_NO_LEAVES, peek);
         if (!isLeaves(st)) return top;
         for (int y = top - 1; y >= 0; y--) {
-            int v = sections[y >> 4].blockAt(cellIndex(x, y & 15, z));
+            int v = blockAt(y >> 4, cellIndex(x, y & 15, z), peek);
             if (isMotionBlockingBlock(v) && !isLeaves(v)) return y;
         }
         return -1;
@@ -1739,7 +1834,9 @@ public final class ChunkColumn {
      * 섹션 단위로 읽는다 — 한 값뿐인 섹션(대부분 하늘 공기)은 값 하나로 판정하고 건너뛴다. scratch 는 열지 않는다.
      * 저장 스냅샷(region 스레드)이 기둥 256개 × 표면 위 수백 칸을 getBlock 으로 훑던 비용이 컸다.
      */
-    private int topLocalY(int x, int z, int kind) {
+    private int topLocalY(int x, int z, int kind) { return topLocalY(x, z, kind, null); }
+
+    private int topLocalY(int x, int z, int kind, PaletteStorage[] peek) {
         int column = z * 16 + x;
         for (int sec = sectionCount - 1; sec >= 0; sec--) {
             ChunkSection section = sections[sec];
@@ -1749,7 +1846,7 @@ public final class ChunkColumn {
                 continue;
             }
             for (int ly = 15; ly >= 0; ly--) {
-                if (topMatch(kind, section.blockAt(ly * 256 + column))) return sec * 16 + ly;
+                if (topMatch(kind, blockAt(sec, ly * 256 + column, peek))) return sec * 16 + ly;
             }
         }
         return -1;
@@ -1781,10 +1878,10 @@ public final class ChunkColumn {
         int index = z * 16 + x;
         int[][] f = fixedHeights;
         if (f != null) return f[MB][index];
-        int value = motionBlocking[index];
+        int value = heights()[MOTION_BLOCKING + index];
         if (value == UNSET_HEIGHT) {
             value = recomputeMotionBlockingHeight(x, z);
-            motionBlocking[index] = (short) value;
+            heights()[MOTION_BLOCKING + index] = (short) value;
         }
         return value;
     }
@@ -1801,7 +1898,8 @@ public final class ChunkColumn {
         if (cachedWorldSurfaceHeightmap != null) return cachedWorldSurfaceHeightmap;
         BitStorage bs = new BitStorage(heightmapBits, 256);
         int[][] f = fixedHeights;
-        for (int i = 0; i < 256; i++) bs.set(i, f != null ? f[WS][i] : surface[i]);
+        short[] h = f != null ? null : peekHeights();
+        for (int i = 0; i < 256; i++) bs.set(i, f != null ? f[WS][i] : h[SURFACE + i]);
         cachedWorldSurfaceHeightmap = bs.data();
         return cachedWorldSurfaceHeightmap;
     }
@@ -1848,10 +1946,10 @@ public final class ChunkColumn {
         int[][] h = new int[4][256];
         for (int i = 0; i < 256; i++) {
             int x = i & 15, z = i >> 4;
-            h[WS][i] = surface[i];
+            h[WS][i] = heights()[SURFACE + i];
             h[OF][i] = oceanFloorBlockY(x, z) - minY + 1;
             h[MB][i] = motionBlockingHeightValue(x, z);
-            h[MBNL][i] = mbnlLocalY(x, z) + 1;
+            h[MBNL][i] = mbnlLocalY(h[MB][i], x, z, null) + 1;
         }
         return h;
     }

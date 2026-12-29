@@ -667,7 +667,7 @@ public final class AnvilChunkCodec {
             return;
         }
         BitStorage store = BitStorage.wrap(ceillog2(ids.length), 64, bs.getLongArray("data"));
-        for (int i = 0; i < 64; i++) section.setBiome(i & 3, i >> 4, (i >> 2) & 3, ids[store.get(i)]);
+        section.replaceBiomesIndexed(ids, store);
     }
 
     private void applyBlockStates(ChunkColumn col, int sectionIdx, NbtCompound bs, boolean bulk) {

@@ -18,6 +18,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.light.ChunkLight;
 import org.domi.furnace.server.maintenance.MemoryWatch;
 import org.domi.furnace.server.net.ChunkWorkerPool;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -139,10 +140,13 @@ class ColdChunkTest {
             MemoryWatch.filling(false);
             w.submitAtChunk(cp, r -> {
                 ChunkColumn col = w.loadedChunk(0, 0);
-                int layers = col.light().frozenLayers();
+                int layers = col.light().frozenLayers(), sections = frozenSections(col);
+                assertTrue(col.heightsFrozen());
                 assertTrue(layers > 0);
                 assertArrayEquals(before, bytes(codec, w));
                 assertEquals(layers, col.light().frozenLayers(), "저장본을 떠도 빛은 압축된 채다");
+                assertEquals(sections, frozenSections(col), "저장본을 떠도 블록은 압축된 채다");
+                assertTrue(col.heightsFrozen(), "저장본을 떠도 높이맵은 압축된 채다");
                 r.level().setBlock(new Pos(3, -59, 3), B.defaultState("gold_block"), 2);
                 assertEquals(B.defaultState("gold_block"), codec.fromNbt(codec.toNbt(ChunkSnapshot.forSave(0, 0, col))).getBlock(3, -59, 3));
                 return null;
@@ -154,6 +158,80 @@ class ColdChunkTest {
             store.closeAll();
             sched.close();
         }
+    }
+
+    private static int frozenSections(ChunkColumn col) {
+        int n = 0;
+        for (ChunkSection s : col.sections()) if (s.frozen()) n++;
+        return n;
+    }
+
+    /** 아무 때나 압축해도 높이맵 여섯이 한 번도 압축하지 않은 청크와 같고, 저장용으로 읽어도 압축이 풀리지 않는다. */
+    @Test
+    void heightmapsMatchUnderRandomFreezes() {
+        int[] states = {B.defaultState("stone"), B.defaultState("oak_leaves"), B.defaultState("water"), B.defaultState("glass"), B.defaultState("torch"), ChunkSection.AIR};
+        for (int seed = 0; seed < 4; seed++) {
+            Random r = new Random(seed);
+            ChunkColumn cold = new ChunkColumn(PLAINS), plain = new ChunkColumn(PLAINS);
+            int froze = 0;
+            for (int step = 0; step < 80; step++) {
+                for (int n = r.nextInt(40); n > 0; n--) {
+                    int x = r.nextInt(16), z = r.nextInt(16), y = -64 + r.nextInt(step < 40 ? 60 : 380), v = states[r.nextInt(states.length)];
+                    cold.setBlock(x, y, z, v);
+                    plain.setBlock(x, y, z, v);
+                }
+                if (r.nextInt(3) > 0) {
+                    cold.freezeSections();
+                    if (cold.heightsFrozen()) froze++;
+                }
+                String at = "seed " + seed + " step " + step;
+                ChunkColumn c = r.nextInt(4) == 0 ? cold.copy() : cold;
+                boolean known = r.nextBoolean();   // 모르는 칸이 남은 채 읽는 길과 다 아는 채 읽는 길
+                if (known) {
+                    c.oceanFloorHeightmap();
+                    c.motionBlockingHeightmap();
+                    c.freezeSections();
+                }
+                boolean heights = c.heightsFrozen();
+                int sections = frozenSections(c);
+                assertArrayEquals(plain.motionBlockingNoLeavesHeightmap(), c.motionBlockingNoLeavesHeightmap(), at);
+                assertArrayEquals(plain.oceanFloorHeightmap(), c.oceanFloorHeightmap(), at);
+                assertArrayEquals(plain.motionBlockingHeightmap(), c.motionBlockingHeightmap(), at);
+                assertArrayEquals(plain.worldSurfaceHeightmap(), c.worldSurfaceHeightmap(), at);
+                assertEquals(sections, frozenSections(c), at);
+                if (known) assertEquals(heights, c.heightsFrozen(), at);
+                for (int i = 0; i < 256; i += 1 + r.nextInt(40)) {
+                    int x = i & 15, z = i >> 4;
+                    assertEquals(plain.surfaceBlockY(x, z), c.surfaceBlockY(x, z), at);
+                    assertEquals(plain.oceanFloorBlockY(x, z), c.oceanFloorBlockY(x, z), at);
+                    assertEquals(plain.motionBlockingBlockY(x, z), c.motionBlockingBlockY(x, z), at);
+                    assertEquals(plain.motionBlockingNoLeavesBlockY(x, z), c.motionBlockingNoLeavesBlockY(x, z), at);
+                }
+            }
+            assertTrue(froze > 20, "압축된 적이 거의 없다: " + froze);
+        }
+    }
+
+    /** 한 바이옴뿐인 섹션은 배열을 들지 않고, 여러 바이옴이 섞인 섹션도 불러온 그대로 저장된다. */
+    @Test
+    void uniformBiomesTakeNoStorage() throws IOException {
+        var names = RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt").entries("minecraft:worldgen/biome");
+        var codec = new AnvilChunkCodec(REG, null, names, PLAINS, ChunkColumn.MIN_Y, ChunkColumn.SECTION_COUNT);
+        ChunkColumn col = new ChunkColumn(PLAINS);
+        col.sections()[2].fillBiome(PLAINS + 3);
+        for (int i = 0; i < 64; i++) col.sections()[5].setBiome(i & 3, i >> 4, i >> 2 & 3, i % 7);
+        ChunkColumn back = codec.fromNbt(codec.toNbt(ChunkSnapshot.forSave(0, 0, col)));
+        for (int s = 0; s < col.sections().length; s++) {
+            assertArrayEquals(col.sections()[s].biomes(), back.sections()[s].biomes(), "섹션 " + s);
+            if (s != 5) assertTrue(back.sections()[s].biomesReadCopy().singleValueOr(-1) >= 0, "섹션 " + s);
+        }
+        assertArrayEquals(sectionBytes(codec, col), sectionBytes(codec, back));
+    }
+
+    private static byte[] sectionBytes(AnvilChunkCodec codec, ChunkColumn col) throws IOException {
+        NbtCompound only = new NbtCompound();
+        only.putList("sections", codec.toNbt(ChunkSnapshot.forSave(0, 0, col)).getList("sections"));
+        return NbtIo.toBytes(only, "");
     }
 
     /** 빛 작업과 이웃 갱신이 끝나 저장본이 1초 동안 그대로일 때까지 기다린다. */
