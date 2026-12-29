@@ -22,10 +22,10 @@ public final class ChunkColumn {
     private static final int SURFACE = 0;
     /** WORLD_SURFACE_WG 미러 — carve 완료 시 얼어붙음(WG_OCEAN_FLOOR 와 동일 패턴). */
     private static final int SURFACE_WG = 256;
-    private static final int OCEAN_FLOOR = 512, WG_OCEAN_FLOOR = 768;
+    private static final int OCEAN_FLOOR = 2 * 256, WG_OCEAN_FLOOR = 3 * 256;
     /** vanilla MOTION_BLOCKING(blocksMotion || fluid) 전용, 항상 라이브. */
-    private static final int MOTION_BLOCKING = 1024;
-    private static final int HEIGHTS = 1280;
+    private static final int MOTION_BLOCKING = 4 * 256;
+    private static final int HEIGHTS = 5 * 256;
     /** 높이맵 값. null 이면 {@link #packedHeights} 에 압축돼 있다. */
     private short[] heights = new short[HEIGHTS];
     private byte[] packedHeights;
