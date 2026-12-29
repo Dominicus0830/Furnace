@@ -1123,6 +1123,10 @@ def scene_planet(c, view, tuned=False, bots=None):
                 time.sleep(10)
 
     out, _ = measured(c, srv, b, 60, during=during)
+    for _ in range(int(getattr(c.args, 'pre_save_wait', 0) // 10)):    # 측정 뒤 save-all 전에 더 기다린다(자동 저장이 끝까지 돌게): 10초마다 구역별 TPS
+        if c.server == 'furnace':
+            srv.send('tps regions 100')
+        time.sleep(10)
     stop, mark = threading.Event(), srv.mark()
 
     def save_sampler():          # 저장하는 동안의 구역별 TPS(Furnace): 10초마다 /tps regions
@@ -1551,6 +1555,7 @@ def main():
     ap.add_argument('--bot-dir', default='/work/bench-bots', help='--bot-ssh 기계에서 bots.js 와 node_modules 가 있는 폴더')
     ap.add_argument('--bot-procs', type=int, default=0, help='--bot-ssh 일 때 봇 프로세스 최대 수(보통 그 기계의 코어 수)')
     ap.add_argument('--paper-rate', default='unlimited', choices=('unlimited', 'default'), help='Paper 청크 보내기·읽기 속도 제한: unlimited(-1) 또는 Paper 기본값')
+    ap.add_argument('--pre-save-wait', type=int, default=0, help='planet 장면: 측정 창 뒤 save-all 전에 더 기다릴 초(10의 배수)')
     ap.add_argument('--expect-sha', default='', help='실제로 뜰 jar 의 sha256 앞자리(종류=앞자리,…), 다르면 시작하지 않음. 예: furnace=bee15179,paper=234a9b32')
     ap.add_argument('--furnace-set', default='', help='Furnace furnace.properties 덧쓰기(키=값,…)')
     ap.add_argument('--paper-netty', default='double', choices=('double', 'default'), help='--best 일 때 Paper netty-threads: 코어×2 또는 기본(4)')
