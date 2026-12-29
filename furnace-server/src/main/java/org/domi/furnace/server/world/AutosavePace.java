@@ -27,9 +27,9 @@ final class AutosavePace {
     AutosavePace(long now) { next = new AtomicLong(now); }
 
     /** 청크 하나를 지금 저장해도 되는가. 된다면 한 자리를 쓴다. 여러 region 스레드가 함께 부른다. */
-    boolean take(long now, int loadedChunks, int autosaveTicks, int queuedWrites) {
+    boolean take(long now, int loadedChunks, int autosaveTicks, int queuedWrites, boolean heapFilling) {
         boolean full = queuedWrites >= QUEUE;
-        long step = stepNanos(loadedChunks, autosaveTicks);
+        long step = stepNanos(loadedChunks, autosaveTicks, heapFilling);
         while (true) {
             long at = next.get();
             if (at - now > (full ? -TRICKLE_NANOS : 0)) return false;
@@ -38,9 +38,14 @@ final class AutosavePace {
         }
     }
 
-    /** 청크 하나당 간격(나노초). */
-    static long stepNanos(int loadedChunks, int autosaveTicks) {
-        long spread = Math.min(SPREAD_NANOS, Math.max(1, autosaveTicks) * 50_000_000L / 4);
+    /**
+     * 청크 하나당 간격(나노초). 힙이 많이 찼으면({@link org.domi.furnace.server.maintenance.MemoryWatch#filling}) 60초로 서두르지 않고 간격의 3/4 에
+     * 펴 저장한다 — 저장본이 초당 수십 MB 씩 오래된 영역으로 넘어가 G1 의 표시 한 바퀴가 끝나기 전에 힙이 찬다. 기본 간격에 청크 13만 개면
+     * 초당 약 600개다(Paper 는 많아야 480개).
+     */
+    static long stepNanos(int loadedChunks, int autosaveTicks, boolean heapFilling) {
+        long interval = Math.max(1, autosaveTicks) * 50_000_000L;
+        long spread = heapFilling ? interval / 4 * 3 : Math.min(SPREAD_NANOS, interval / 4);
         return Math.max(1, Math.min(1_000_000_000L / MIN_PER_SECOND, spread / Math.max(1, loadedChunks)));
     }
 }
