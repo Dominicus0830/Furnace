@@ -1048,7 +1048,7 @@ public final class World {
 
     /** 자동 저장이 청크 하나를 지금 저장해도 되는가(월드 전체가 함께 쓰는 속도). 월드를 내리는 동안·백업 기준점 저장 중은 막지 않는다. */
     boolean autosaveTurn() {
-        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks);
+        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks, ioLanes == null ? 0 : ioLanes.queuedWrites());
     }
 
     // ------------------------------------------------------------------ 틱 붙잡기(백업 기준점·빈 서버 일시정지)

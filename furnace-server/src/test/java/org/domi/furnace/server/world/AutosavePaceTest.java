@@ -14,7 +14,7 @@ class AutosavePaceTest {
         int n = 0;
         for (int t = 0; t < ticks; t++)
             for (int region = 0; region < 60; region++)
-                while (pace.take(start + t * TICK, loaded, autosaveTicks)) n++;
+                while (pace.take(start + t * TICK, loaded, autosaveTicks, 0)) n++;
         return n;
     }
 
@@ -41,7 +41,21 @@ class AutosavePaceTest {
         AutosavePace pace = new AutosavePace(now);
         now += 600_000_000_000L;            // 10분 쉰 뒤
         int n = 0;
-        while (pace.take(now, 100, 6000)) n++;
+        while (pace.take(now, 100, 6000, 0)) n++;
         assertEquals(AutosavePace.MIN_PER_SECOND / 10 + 1, n);   // 2틱 치와 지금 것 하나
+    }
+
+    @Test
+    void waitsWhileTheWriteQueueIsLongButNeverStops() {
+        AutosavePace pace = new AutosavePace(0);
+        int full = 0, open = 0;
+        for (int t = 0; t < 200; t++)   // 10초: 저장 줄이 줄지 않는다
+            for (int region = 0; region < 60; region++)
+                while (pace.take(t * TICK, 130_000, 6000, AutosavePace.QUEUE)) full++;
+        assertTrue(full >= 90 && full <= 200, "10초에 " + full);
+        for (int t = 200; t < 220; t++)   // 1초: 줄이 비면 곧바로 제 속도로
+            for (int region = 0; region < 60; region++)
+                while (pace.take(t * TICK, 130_000, 6000, AutosavePace.QUEUE - 1)) open++;
+        assertTrue(open >= 2_000, "1초에 " + open);
     }
 }

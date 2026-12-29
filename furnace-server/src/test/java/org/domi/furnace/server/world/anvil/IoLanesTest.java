@@ -80,6 +80,18 @@ class IoLanesTest {
         assertEquals(List.of(1, 2), seen);
     }
 
+    @Test
+    void queuedWrites_countsWaitingSavesButNotReads() {
+        List<Runnable> held = new ArrayList<>();
+        IoLanes lanes = new IoLanes(held::add, 4);
+        for (int i = 0; i < 5; i++) lanes.writeLane(i * 32, 0).execute(() -> { });
+        lanes.readLane(7, 7).execute(() -> { });
+        assertEquals(5, lanes.queuedWrites());
+        assertEquals(6, lanes.totalBacklog());
+        while (!held.isEmpty()) held.removeLast().run();
+        assertEquals(0, lanes.queuedWrites());
+    }
+
     /** 청크 읽기는 다른 청크의 밀린 저장을 앞지르고, 그 청크의 저장(도는 중이어도)·기준점은 앞지르지 않는다. */
     @Test
     void read_passesOtherSaves_butNotItsOwnChunk() throws Exception {
