@@ -125,6 +125,10 @@ public final class Region {
     private final LongTable<int[]> evictGrace = new LongTable<>();
     private final TicketCover ticketCover = new TicketCover();
     private final Set<ChunkPos> dirtyChunks = new HashSet<>();
+    /** 플레이어가 만져 곧 저장할 청크({@link #saveTouchedChunks}). */
+    private final Set<ChunkPos> touchedChunks = new java.util.LinkedHashSet<>();
+    /** 만진 청크를 다시 저장하기까지의 간격(바닐라 ChunkMap.saveChunkIfNeeded 와 같은 10초). */
+    static final long TOUCH_SAVE_COOLDOWN_NANOS = 10_000_000_000L;
     private int autosaveCounter;
     private RegionLevel level;
 
@@ -570,6 +574,8 @@ public final class Region {
         o.observedPlayers = 0;
         dirtyChunks.addAll(o.dirtyChunks);
         o.dirtyChunks.clear();
+        touchedChunks.addAll(o.touchedChunks);
+        o.touchedChunks.clear();
         autosaveEntityQueue = joinQueues(autosaveEntityQueue, o.autosaveEntityQueue);
         autosaveChunkQueue = joinQueues(autosaveChunkQueue, o.autosaveChunkQueue);
         o.autosaveEntityQueue = null;
@@ -641,6 +647,14 @@ public final class Region {
             }
         }
         observedPlayers = players.size();
+        for (var it = touchedChunks.iterator(); it.hasNext(); ) {
+            ChunkPos c = it.next();
+            Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
+            if (t != null) {
+                t.touchedChunks.add(c);
+                it.remove();
+            }
+        }
         for (var it = dirtyChunks.iterator(); it.hasNext(); ) {
             ChunkPos c = it.next();
             Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
@@ -1813,6 +1827,40 @@ public final class Region {
         }
     }
 
+    /**
+     * 플레이어가 이 블록을 만졌다(상자 클릭·부수기·놓기·표지판). 플레이어 파일은 나갈 때 바로 쓰이므로, 만진 청크가 다음 자동 저장까지
+     * 메모리에만 있으면 서버가 강제로 꺼졌을 때 둘이 어긋난다. 바닐라는 바뀐 청크를 10초 안에 쓴다. 여기서는 플레이어가 만진 곳만 써서 비용을
+     * 줄인다(Paper 1.20.1 은 이것도 하지 않는다). 경계의 큰 상자 때문에 둘레 1칸이 걸친 청크도 함께. 이 region 스레드에서.
+     */
+    public void touchedByPlayer(int bx, int bz) {
+        for (int cx = (bx - 1) >> 4; cx <= (bx + 1) >> 4; cx++) {
+            for (int cz = (bz - 1) >> 4; cz <= (bz + 1) >> 4; cz++) touchedChunks.add(new ChunkPos(cx, cz));
+        }
+    }
+
+    private void saveTouchedChunks() {
+        if (!world.autosaveEnabled()) {
+            touchedChunks.clear();   // save-off — 켠 뒤에는 자동 저장이 쓴다
+            return;
+        }
+        long now = System.nanoTime();
+        for (var it = touchedChunks.iterator(); it.hasNext(); ) {
+            ChunkPos cp = it.next();
+            ChunkColumn col = ownedChunk(cp.x(), cp.z());
+            if (col == null || !col.dirty()) {
+                it.remove();
+                continue;
+            }
+            if (col.touchSaveAfter != 0 && now - col.touchSaveAfter < 0) continue;
+            if (System.nanoTime() > saveDeadline || world.ioBackedUp()) return;   // 다음 틱에
+            if (col.mirror() != null) syncMirror(col, true);
+            if (level != null && !level.asyncLight()) level.runLightUpdates();
+            saveDirtyChunk(cp);
+            col.touchSaveAfter = System.nanoTime() + TOUCH_SAVE_COOLDOWN_NANOS;
+            it.remove();
+        }
+    }
+
     /** 아무도 안 보게 된 청크를 이 틱 뒤에 한 번 저장한다(내리는 것은 유예가 끝난 뒤). */
     static final int IDLE_SAVE_TICKS = 20;
 
@@ -2442,6 +2490,7 @@ public final class Region {
         freezeColdChunks();
         saveDeadline = System.nanoTime() + AUTOSAVE_BUDGET_NANOS;
         evictIdleChunks();
+        if (!touchedChunks.isEmpty()) saveTouchedChunks();
         if (++autosaveCounter >= world.autosaveTicks() && world.autosaveEnabled()) {
             autosaveCounter = 0;
             beginAutosave();
