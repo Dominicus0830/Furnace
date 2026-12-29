@@ -1049,9 +1049,13 @@ public final class World {
 
     private final AutosavePace autosavePace = new AutosavePace(System.nanoTime());
 
-    /** 자동 저장이 청크 하나를 지금 저장해도 되는가(월드 전체가 함께 쓰는 속도). 월드를 내리는 동안·백업 기준점 저장 중은 막지 않는다. */
-    boolean autosaveTurn() {
-        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks, queuedWrites(), org.domi.furnace.server.maintenance.MemoryWatch.filling());
+    /**
+     * 자동 저장이 청크 하나를 지금 저장해도 되는가(월드 전체가 함께 쓰는 속도). 월드를 내리는 동안·백업 기준점 저장 중은 막지 않는다.
+     * blockEntities: 상자 같은 것이 있는 청크 — 힙이 찼어도 늦추지 않는다(강제로 꺼질 때 아이템이 어긋나는 틈을 넓히지 않게).
+     */
+    boolean autosaveTurn(boolean blockEntities) {
+        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks, queuedWrites(),
+                !blockEntities && org.domi.furnace.server.maintenance.MemoryWatch.filling());
     }
 
     // ------------------------------------------------------------------ 틱 붙잡기(백업 기준점·빈 서버 일시정지)

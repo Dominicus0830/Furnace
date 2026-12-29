@@ -111,16 +111,22 @@ class AutosaveKilledWhileWaitingTest {
         afterKill(dir, tmp.resolve("kill1"), all).forEach((cp, s) -> assertEquals(OLD, s, cp + " 은 아직 안 썼다"));
 
         // 레인 일부만 쓰고 꺼지면: 앞 것 아니면 이번 것, 기다리던 청크는 앞 것
-        Runnable lane = io.held.poll();
-        assertNotNull(lane);
-        lane.run();
-        Map<ChunkPos, Integer> partly = afterKill(dir, tmp.resolve("kill2"), all);
-        assertTrue(partly.containsValue(NEW), "쓴 청크가 있다");
+        // 맨 앞의 일은 지도·습격 파일이거나 청크가 아직 안 든 레인일 수 있다 — 청크가 하나라도 써질 때까지 하나씩 돌린다
+        Map<ChunkPos, Integer> partly = Map.of();
+        int ran = 0;
+        for (; !partly.containsValue(NEW); ran++) {
+            Runnable lane = io.held.poll();
+            assertNotNull(lane, "쓴 청크가 없다");
+            lane.run();
+            partly = afterKill(dir, tmp.resolve("killed" + ran), all);
+        }
+        Map<ChunkPos, Integer> written = partly;
+        assertTrue(written.containsValue(OLD), "아직 안 쓴 청크가 있다");
         partly.forEach((cp, s) -> assertTrue(s == OLD || s == NEW, cp + " 에 다른 내용"));
         for (ChunkPos cp : waiting) assertEquals(OLD, partly.get(cp), cp + " 은 기다리는 중이었다");
 
         // 꺼지지 않으면: 줄에 선 청크와 기다리던 청크를 또 고쳐도 마지막 내용으로 끝난다(앞 저장본이 나중 것을 덮지 않는다)
-        ChunkPos queued = all.stream().filter(cp -> !waiting.contains(cp) && partly.get(cp) == OLD).findFirst().orElse(all.get(0));
+        ChunkPos queued = all.stream().filter(cp -> !waiting.contains(cp) && written.get(cp) == OLD).findFirst().orElse(all.get(0));
         ChunkPos late = waiting.get(waiting.size() - 1);
         onRegion(r -> { put(r, queued, LAST); put(r, late, LAST); return null; });
         io.release();
@@ -133,6 +139,50 @@ class AutosaveKilledWhileWaitingTest {
         afterKill(dir, tmp.resolve("done"), all).forEach((cp, s) ->
                 assertEquals(cp.equals(queued) || cp.equals(late) ? LAST : NEW, s, cp.toString()));
 
+        io.shutdown();
+        assertTrue(io.awaitTermination(30, TimeUnit.SECONDS));
+        store.closeAll();
+        sched.close();
+    }
+
+    /** 힙이 많이 차 자동 저장을 천천히 할 때도 상자가 있는 청크는 먼저, 제 속도로 저장된다. */
+    @Test
+    void chunksWithContainersAreSavedFirst(@TempDir Path dir) throws Exception {
+        RegionFileStore store = new RegionFileStore(dir);
+        var io = new HeldIo();
+        var sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        w = new World(new AnvilWorldSource(dir, store, new AnvilChunkCodec(REG, 0), new SuperflatWorldSource(REG, 0)),
+                new ChunkWorkerPool(1), sched, 1, 16, 2, 2, REG.directBits(), 7, io);
+        w.configurePersistence(1_000_000, 1_000_000);
+        List<ChunkPos> all = new ArrayList<>(), chests = new ArrayList<>();
+        for (int x = -6; x < 6; x++) for (int z = -6; z < 6; z++) all.add(new ChunkPos(x, z));
+        for (ChunkPos cp : all) w.awaitChunk(cp);
+        for (int i = 0; i < all.size(); i += 12) chests.add(all.get(i));
+        onRegion(r -> {
+            for (ChunkPos cp : all) put(r, cp, NEW);
+            for (ChunkPos cp : chests) {
+                r.level().setBlock(new Pos(cp.x() * 16 + 3, Y + 1, cp.z() * 16 + 3), B.defaultState("chest"), 2);
+            }
+            return null;
+        });
+        org.domi.furnace.server.maintenance.MemoryWatch.filling(true);
+        try {
+            w.configurePersistence(3, 1_000_000);
+            boolean done = false;
+            for (int i = 0; i < 2000 && !done; i++) {
+                done = onRegion(r -> {
+                    r.tick();
+                    boolean chestLeft = chests.stream().anyMatch(cp -> w.loadedChunk(cp.x(), cp.z()).dirty());
+                    long other = all.stream().filter(cp -> !chests.contains(cp) && !w.loadedChunk(cp.x(), cp.z()).dirty()).count();
+                    if (chestLeft) assertEquals(0, other, "상자 청크가 남았는데 다른 청크를 저장했다");
+                    return !chestLeft;
+                });
+            }
+            assertTrue(done, "상자 청크가 저장되지 않는다");
+        } finally {
+            org.domi.furnace.server.maintenance.MemoryWatch.filling(false);
+        }
+        w.ioBarrier().get(60, TimeUnit.SECONDS);
         io.shutdown();
         assertTrue(io.awaitTermination(30, TimeUnit.SECONDS));
         store.closeAll();
