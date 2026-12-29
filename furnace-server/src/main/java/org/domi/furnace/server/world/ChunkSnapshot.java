@@ -250,7 +250,15 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         col.forEachGeneratedBlockEntity((lx, y, lz, nbt) -> generated.add(new BlockEntitySnapshot(lx, y, lz, -1, nbt.copy())));
         List<NbtCompound> entities = new ArrayList<>();
         for (NbtCompound e : col.generatedEntities()) entities.add(e.copy());
-        NbtCompound extra = col.extraNbt() == null ? null : col.extraNbt().copy();
+        NbtCompound extra = null;
+        if (col.extraNbt() != null) {
+            extra = new NbtCompound();
+            // 예약 목록은 저장할 때마다 새로 만들어 넣고 고치지 않으므로(ChunkLevel.saveChunkTicks) 베끼지 않는다 — 예약 100개면 NBT 객체가 수백 개다
+            for (var e : col.extraNbt().tags().entrySet()) {
+                extra.tags().put(e.getKey(), org.domi.furnace.server.block.ChunkLevel.isTickList(e.getKey()) ? e.getValue()
+                        : org.domi.furnace.server.net.io.nbt.NbtList.copyValue(e.getValue()));
+            }
+        }
         var customBlocks = col.customBlocksNbt(chunkX, chunkZ);
         if (customBlocks != null) {   // 사용자 블록 표시는 청크 영속 데이터의 한 키로(Paper 도 ChunkBukkitValues 를 그대로 보존한다)
             if (extra == null) extra = new NbtCompound();

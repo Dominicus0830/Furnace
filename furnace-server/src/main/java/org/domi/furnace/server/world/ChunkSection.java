@@ -436,7 +436,13 @@ public final class ChunkSection {
 
     public void fillBiome(int biomeId) {
         version++;
-        for (int i = 0; i < 64; i++) biomes.set(i, biomeId);
+        biomes.fill(biomeId);
+    }
+
+    /** 바이옴 64칸을 팔레트 값 + 칸별 인덱스(디스크 꼴, y*16+z*4+x)에서 한 번에. */
+    public void replaceBiomesIndexed(int[] paletteVals, BitStorage indices) {
+        version++;
+        biomes.loadIndexed(paletteVals, indices);
     }
 
     public int getBiome(int x, int y, int z) {

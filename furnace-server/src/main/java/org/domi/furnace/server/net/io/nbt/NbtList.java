@@ -78,7 +78,7 @@ public final class NbtList {
     /** 바닐라 getString(i): 그 자리가 글자가 아니면 그 값의 글자 꼴 대신 빈 글자(글자 목록에서만 쓴다). */
     public String getString(int i) { return i >= 0 && i < items.size() && items.get(i) instanceof String s ? s : ""; }
 
-    static Object copyValue(Object v) {
+    public static Object copyValue(Object v) {
         if (v instanceof NbtCompound c) return c.copy();
         if (v instanceof NbtList l) return l.copy();
         if (v instanceof byte[] a) return a.clone();

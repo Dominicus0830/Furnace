@@ -263,4 +263,35 @@ class SaveSweepTest {
         }), "아무도 읽지 않으면 놓는다");
         assertArrayEquals(before, w.serializedChunkBody(cp).get(60, TimeUnit.SECONDS));
     }
+
+    /** 힙이 많이 찼으면 받을 사람이 다 받은 본문을 곧바로 놓는다. 아직 기다리는 사람이 있거나, 여럿이 보는 청크거나, 힙이 넉넉하면 둔다. */
+    @Test
+    void deliveredBodyIsDroppedAtOnceWhileTheHeapIsFilling() throws Exception {
+        ChunkPos cp = new ChunkPos(2, 2);
+        var a = player(1);
+        var b = player(2);
+        var subA = w.subscribeChunk(cp, a);
+        var subB = w.subscribeChunk(cp, b);
+        byte[] body = w.serializedChunkBody(cp).get(60, TimeUnit.SECONDS);
+        try {
+            assertSame(body, deliver(cp, a, subA, true), "한 사람이 아직 못 받았다");
+            assertSame(body, deliver(cp, b, subB, false), "힙이 넉넉하면 한동안 다시 쓴다");
+            assertNull(deliver(cp, b, subB, true), "다 받았으면 놓는다");
+            assertArrayEquals(body, w.serializedChunkBody(cp).get(60, TimeUnit.SECONDS));
+            for (int i = 0; i < World.SHARED_BODY_VIEWERS; i++) w.subscribeChunk(cp, player(10 + i)).ready = true;
+            assertNotNull(deliver(cp, a, subA, true), "여럿이 보는 청크는 다음 사람이 곧 받는다");
+        } finally {
+            org.domi.furnace.server.maintenance.MemoryWatch.filling(false);
+        }
+    }
+
+    private static org.domi.furnace.server.entity.Player player(int eid) {
+        return new org.domi.furnace.server.entity.Player(eid, java.util.UUID.randomUUID(), "P" + eid, new io.netty.channel.embedded.EmbeddedChannel());
+    }
+
+    private byte[] deliver(ChunkPos cp, org.domi.furnace.server.entity.Player p, World.Subscription sub, boolean filling) throws Exception {
+        org.domi.furnace.server.maintenance.MemoryWatch.filling(filling);
+        w.chunkDelivered(cp, p, sub);
+        return onRegion(r -> w.loadedChunk(cp.x(), cp.z()).cachedSerializedBody());
+    }
 }

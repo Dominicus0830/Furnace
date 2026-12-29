@@ -64,11 +64,20 @@ public final class BlockTicks {
 
     private static final long NONE = Long.MAX_VALUE;   // nextTickForContainer 에 항목이 없음(바닐라 기본 반환값과 같은 값)
 
-    /** 바닐라 LevelChunkTicks: 청크 하나의 예약 — 실행 순서 큐와 (칸, 종류) 집합(ticksPerPosition). */
+    /**
+     * 바닐라 LevelChunkTicks: 청크 하나의 예약 — 실행 순서 큐와 (칸, 종류) 집합(ticksPerPosition). 틱 범위 밖에서 기다리는 동안은 {@link #pack}
+     * 으로 접어 둔다(옮겨 온 땅은 청크마다 유체 예약이 100개 안팎이라, 시야가 넓으면 기다리기만 하는 예약이 힙 1GB 를 썼다). 머리 시각·개수·저장본은
+     * 접은 채로 알 수 있고, 그 밖에는 {@link #queue()}·{@link #keys()} 가 접기 전과 똑같은 큐(배열 순서까지)로 편다.
+     */
     static final class Container {
         final long key;
-        final PriorityQueue<Tick> queue = new PriorityQueue<>(DRAIN_ORDER);
-        final PosTypeSet keys = new PosTypeSet();
+        private PriorityQueue<Tick> queue = new PriorityQueue<>(DRAIN_ORDER);   // 접혀 있으면 null
+        private PosTypeSet keys = new PosTypeSet();
+        private byte[] packed;
+        private int packedCount;
+        /** 접힌 예약의 시각에 더할 값 — region 합치기가 시계를 맞춘다. */
+        private long packedShift;
+        private long packedHead;
         BlockTicks owner;
         /** nextTickForContainer 값(NONE 이면 항목 없음). */
         long next = NONE;
@@ -87,12 +96,60 @@ public final class BlockTicks {
             this.owner = owner;
         }
 
-        Tick peek() { return queue.peek(); }
+        PriorityQueue<Tick> queue() {
+            if (packed != null) unpack();
+            return queue;
+        }
+
+        PosTypeSet keys() {
+            if (packed != null) unpack();
+            return keys;
+        }
+
+        int count() { return packed != null ? packedCount : queue.size(); }
+
+        /** 머리의 실행 시각, 비었으면 NONE. */
+        long headTrigger() {
+            if (packed != null) return packedHead + packedShift;
+            Tick t = queue.peek();
+            return t == null ? NONE : t.trigger;
+        }
+
+        /** 모든 예약의 시각을 같은 만큼 민다 — 큐 순서가 그대로다. */
+        void shift(long offset) {
+            if (packed != null) packedShift += offset;
+            else for (Tick t : queue) t.trigger += offset;
+        }
+
+        void pack() {
+            if (packed != null || queue.isEmpty()) return;
+            packedCount = queue.size();
+            packedHead = queue.peek().trigger;
+            packedShift = 0;
+            packed = PackedTicks.write(queue);
+            queue = null;
+            keys = null;
+        }
+
+        private void unpack() {
+            // 힙 배열을 앞에서부터 넣으면 아무것도 자리를 바꾸지 않는다 — 배열 순서(= 저장 순서)가 접기 전과 같다
+            PriorityQueue<Tick> q = new PriorityQueue<>(packedCount, DRAIN_ORDER);
+            PosTypeSet k = new PosTypeSet();
+            PackedTicks.read(packed, packedCount, packedShift, key, (pos, type, trigger, priority, sub) -> {
+                q.add(new Tick(pos, type, trigger, priority, sub));
+                k.add(pos, type);
+            });
+            queue = q;
+            keys = k;
+            packed = null;
+        }
+
+        Tick peek() { return queue().peek(); }
 
         Tick poll() {
-            Tick t = queue.poll();
+            Tick t = queue().poll();
             if (t != null) {
-                keys.remove(t.pos, t.type);
+                keys().remove(t.pos, t.type);
                 unsaved = true;
             }
             return t;
@@ -100,8 +157,9 @@ public final class BlockTicks {
 
         /** 바닐라 LevelChunkTicks.save 순서 — 큐를 배열 순서(힙 순서)로 훑는다. 실행 순서로 정렬하지 않는다. */
         List<Scheduled> savedViews() {
-            List<Scheduled> out = new ArrayList<>(queue.size());
-            for (Tick t : queue) out.add(t.view());
+            List<Scheduled> out = new ArrayList<>(count());
+            if (packed != null) PackedTicks.read(packed, packedCount, packedShift, key, (pos, type, trigger, priority, sub) -> out.add(new Scheduled(pos, type, trigger, priority, sub)));
+            else for (Tick t : queue) out.add(t.view());
             return out;
         }
     }
@@ -155,8 +213,8 @@ public final class BlockTicks {
 
     /** 바닐라 LevelChunkTicks.schedule + onTickAdded(새 예약이 머리가 되면 컨테이너의 다음 시각을 바꾼다). */
     private boolean add(Container c, Tick t) {
-        if (!c.keys.add(t.pos, t.type)) return false;
-        c.queue.add(t);
+        if (!c.keys().add(t.pos, t.type)) return false;
+        c.queue().add(t);
         c.unsaved = true;
         size++;
         if (c.peek() == t) setNext(c, t.trigger);
@@ -172,7 +230,7 @@ public final class BlockTicks {
     public boolean hasScheduledTick(Pos pos, int type) {
         long p = pos.asLong();
         Container c = containers.get(chunkKeyOfPos(p));
-        return c != null && c.keys.contains(p, type);
+        return c != null && c.keys().contains(p, type);
     }
 
     /** 바닐라 willTickThisTick: 이번 틱에 꺼냈고 아직 돌지 않은 예약인가. */
@@ -188,13 +246,13 @@ public final class BlockTicks {
     /** 그 청크에 예약이 있는가. */
     public boolean hasChunkTicks(int chunkX, int chunkZ) {
         Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
-        return c != null && !c.queue.isEmpty();
+        return c != null && c.count() != 0;
     }
 
     /** 그 청크에 예약이 있고, 마지막으로 저장하거나 불러온 뒤({@link #markStored}) 예약을 넣거나 꺼냈는가. */
     public boolean hasUnsavedTicks(int chunkX, int chunkZ) {
         Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
-        return c != null && c.unsaved && !c.queue.isEmpty();
+        return c != null && c.unsaved && c.count() != 0;
     }
 
     /** 그 청크의 예약이 지금 저장본에 있는 그대로다(불러온 직후, 저장본을 뜬 직후). */
@@ -232,7 +290,7 @@ public final class BlockTicks {
         alreadyRunThisTick.clear();
         for (Container c : drainedThisTick) {
             c.drained = false;
-            if (c.owner == this && c.queue.isEmpty() && !c.listed) discard(c);   // 빈 컨테이너는 내려 놓는다(다시 예약하면 새로 만든다)
+            if (c.owner == this && c.count() == 0 && !c.listed) discard(c);   // 빈 컨테이너는 내려 놓는다(다시 예약하면 새로 만든다)
         }
         drainedThisTick.clear();
     }
@@ -251,17 +309,18 @@ public final class BlockTicks {
             Container c = waiting.get(i);
             boolean keep = c.owner == this && c.next != NONE;
             if (keep && c.next <= gameTime) {
-                Tick t = c.peek();
-                if (t == null) {
+                long head = c.headTrigger();
+                if (head == NONE) {
                     c.next = NONE;
                     keep = false;
-                } else if (t.trigger > gameTime) {
-                    c.next = t.trigger;
+                } else if (head > gameTime) {
+                    c.next = head;
                 } else if (ticking == null || ticking.test(c.key)) {
                     c.next = NONE;
                     keep = false;
                     containersToTick.add(c);
                 } else if (stalledEpoch != NO_EPOCH) {
+                    c.pack();
                     stalled.add(c);   // listed 그대로 — 새 예약이 와도 waiting 에 또 넣지 않는다
                     continue;
                 }
@@ -304,13 +363,13 @@ public final class BlockTicks {
         long total = 0;
         for (Container c : containersToTick) {
             if (c.peek().trigger != gameTime) return false;
-            total += c.queue.size();
+            total += c.count();
         }
         if (total > maxAllowed - toRunThisTick.size()) return false;
         // 꺼내기 전에 이번 시각 예약을 모아(큐 배열 순회) 정렬하고 겹침을 본다 — 겹치면 아무것도 건드리지 않고 병합 길로
         for (Container c : containersToTick) {
             Tick last = null;
-            for (Tick t : c.queue) {
+            for (Tick t : c.queue()) {
                 if (t.trigger != gameTime) continue;
                 batch.add(t);
                 if (last == null || INTRA_TICK.compare(t, last) > 0) last = t;
@@ -390,21 +449,21 @@ public final class BlockTicks {
         if (moving.isEmpty()) return;
         for (Container c : moving) {
             containers.remove(c.key);
-            size -= c.queue.size();
+            size -= c.count();
             c.owner = null;
             c.next = NONE;
-            if (timeOffset != 0) for (Tick t : c.queue) t.trigger += timeOffset;   // 모두 같은 만큼 — 큐 순서가 그대로다
+            if (timeOffset != 0) c.shift(timeOffset);
             Container existing = target.containers.get(c.key);
             if (existing == null) {
                 c.owner = target;
                 c.listed = false;
                 c.drained = false;
                 target.containers.put(c.key, c);
-                target.size += c.queue.size();
-                Tick head = c.peek();
-                if (head != null) target.setNext(c, head.trigger);   // 바닐라 addContainer
+                target.size += c.count();
+                long head = c.headTrigger();
+                if (head != NONE) target.setNext(c, head);   // 바닐라 addContainer
             } else {
-                for (Tick t : c.queue) target.add(existing, t);
+                for (Tick t : c.queue()) target.add(existing, t);
             }
         }
         waiting.removeIf(c -> c.owner != this);
@@ -424,11 +483,11 @@ public final class BlockTicks {
         Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
         if (c == null) return 0;
         int n = 0;
-        for (var it = c.queue.iterator(); it.hasNext(); ) {
+        for (var it = c.queue().iterator(); it.hasNext(); ) {
             Tick t = it.next();
             if (!remove.test(t.view())) continue;
             it.remove();
-            c.keys.remove(t.pos, t.type);
+            c.keys().remove(t.pos, t.type);
             n++;
         }
         size -= n;
@@ -441,7 +500,7 @@ public final class BlockTicks {
         Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
         if (c == null) return new ArrayList<>();
         List<Scheduled> out = c.savedViews();
-        size -= c.queue.size();
+        size -= c.count();
         discard(c);
         return out;
     }
@@ -460,7 +519,7 @@ public final class BlockTicks {
             for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
                 Container c = src.containers.get(ChunkPredicateMemo.chunkKey(cx, cz));
                 if (c == null) continue;
-                for (Tick t : c.queue) if (inside(t.pos, minX, minY, minZ, maxX, maxY, maxZ)) list.add(t);
+                for (Tick t : c.queue()) if (inside(t.pos, minX, minY, minZ, maxX, maxY, maxZ)) list.add(t);
             }
         }
         if (list.isEmpty()) return;

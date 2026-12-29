@@ -85,6 +85,13 @@ public final class IoLanes {
         return n;
     }
 
+    /** 모든 레인에서 순서를 기다리는 저장 등의 수(앞지르는 읽기는 뺀다) — 저장본이 그만큼 메모리에 살아 있다. */
+    public int queuedWrites() {
+        int n = 0;
+        for (Lane l : lanes) n += l.queued;
+        return n;
+    }
+
     /** 지금까지 끝낸 작업 수 — 저장을 기다리는 쪽이 레인이 나아가고 있는지 본다. */
     public long finished() {
         long n = 0;
@@ -130,6 +137,7 @@ public final class IoLanes {
         private final HashMap<Long, Integer> writing = new HashMap<>();
         private int unknown;
         private volatile int pending;          // 대기열 길이(다른 스레드가 잠금 없이 읽는다)
+        private volatile int queued;           // 그중 앞지르는 읽기를 뺀 길이
         private volatile long finished;       // 끝낸 작업 수(쓰는 것은 도는 drain 하나)
         private int peakPending;
         private long peakWaitNanos;
@@ -150,6 +158,7 @@ public final class IoLanes {
                     else if (!read) writing.merge(key, 1, Integer::sum);
                     queue.add(t);
                 }
+                queued = queue.size();
                 pending = queue.size() + reads.size();
                 if (pending > peakPending) peakPending = pending;
                 if (active) return;
@@ -195,6 +204,7 @@ public final class IoLanes {
                     if (t == null) { active = draining = false; return; }
                     long wait = System.nanoTime() - t.enqueuedAt;
                     if (wait > peakWaitNanos) peakWaitNanos = wait;
+                    queued = queue.size();
                     pending = queue.size() + reads.size();
                 }
                 done = t;

@@ -44,12 +44,15 @@ class ChunkFieldCensusTest {
         e("minY", Kind.FIXED), e("sectionCount", Kind.FIXED), e("heightmapBits", Kind.FIXED),
         // 내용
         e("sections", Kind.CONTENT),
-        // 하이트맵(surface·motionBlocking 는 라이브, oceanFloor·motionBlocking 은 칸별 UNSET 지연 — 고정 모드 대상)
-        e("surface", Kind.HEIGHTMAP), e("oceanFloor", Kind.HEIGHTMAP), e("motionBlocking", Kind.HEIGHTMAP),
+        // 하이트맵 다섯을 이어 둔 배열과 그 압축본(SURFACE·MOTION_BLOCKING 는 라이브, OCEAN_FLOOR·MOTION_BLOCKING 은 칸별 UNSET 지연 — 고정 모드 대상,
+        // SURFACE_WG·WG_OCEAN_FLOOR 는 월드젠 뒤 안 바뀜)
+        e("heights", Kind.HEIGHTMAP), e("packedHeights", Kind.HEIGHTMAP),
+        e("SURFACE", Kind.FIXED), e("SURFACE_WG", Kind.FIXED), e("OCEAN_FLOOR", Kind.FIXED), e("WG_OCEAN_FLOOR", Kind.FIXED),
+        e("MOTION_BLOCKING", Kind.FIXED), e("HEIGHTS", Kind.FIXED),
         // 고정 하이트맵(N2b-2): 원시 쓰기·setRawData 뒤 바닐라처럼 낡은 값을 든다 — 들여오기도 블록에서 다시 만들지 않는다
         e("fixedHeights", Kind.HEIGHTMAP),
         // 월드젠 하이트맵(얼린 뒤엔 바뀌지 않음 — 바닐라 WG 하이트맵도 생성 뒤 갱신 안 함)
-        e("surfaceWg", Kind.UNRELATED), e("wgOceanFloor", Kind.UNRELATED), e("wgHeightmapsFrozen", Kind.UNRELATED),
+        e("wgHeightmapsFrozen", Kind.UNRELATED),
         // Furnace 전용 캐시 — touch() 가 버리는 것들과 섹션 공유·무작위 틱 마스크
         e("modCount", Kind.FURNACE_CACHE), e("cachedSerializedBody", Kind.FURNACE_CACHE), e("cachedBodyLooks", Kind.FURNACE_CACHE),
         e("bodyUsed", Kind.FURNACE_CACHE),

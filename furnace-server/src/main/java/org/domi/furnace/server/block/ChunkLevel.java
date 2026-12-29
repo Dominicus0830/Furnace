@@ -1002,6 +1002,9 @@ public abstract class ChunkLevel implements BlockLevel {
         return root != null && (root.contains("block_ticks") || root.contains("fluid_ticks") || root.contains(POST_PROCESSING));
     }
 
+    /** 청크 NBT 의 예약·후처리 표시 자리인가. */
+    public static boolean isTickList(String key) { return key.equals("block_ticks") || key.equals("fluid_ticks") || key.equals(POST_PROCESSING); }
+
     /** 청크 NBT 에서 예약·후처리 표시를 뺀다. */
     public static void dropStoredTicks(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
         root.tags().remove("block_ticks");
