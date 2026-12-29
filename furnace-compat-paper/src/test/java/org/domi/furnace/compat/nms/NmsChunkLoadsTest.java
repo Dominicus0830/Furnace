@@ -107,6 +107,30 @@ class NmsChunkLoadsTest {
         return this.<ChunkAccess>call(cb -> ChunkSystem.scheduleChunkLoad(level, cx, cz, gen, status, addTicket, Priority.NORMAL, cb)).get(60, TimeUnit.SECONDS).chunk();
     }
 
+    /** 지도 플러그인은 올라온 청크를 잡아 두고 다른 스레드에서 직렬화한다 — 그 사이 내려가도 Paper 의 LevelChunk 처럼 그 내용이 읽혀야 한다. */
+    @Test
+    void heldChunkStaysReadableAfterUnload() throws Exception {
+        int cx = 33, cz = 12;
+        BlockPos chest = new BlockPos((cx << 4) + 6, 70, (cz << 4) + 9);
+        assertTrue(fw().loadChunkAsync(cx, cz, true).get(60, TimeUnit.SECONDS));
+        LevelChunk held = onOwner(cx, cz, () -> {
+            world.getBlockAt(chest.getX(), 70, chest.getZ()).setType(Material.CHEST);
+            return level.getChunk(cx, cz);
+        });
+        storeAndUnload(cx, cz);
+        assertFalse(level.getChunkSource().hasChunk(cx, cz));
+        assertSame(Blocks.CHEST, held.getBlockState(chest).getBlock());
+        assertTrue(held.getBlockEntitiesPos().contains(chest));
+        assertTrue(held.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity);
+        assertTrue(held.getAllStarts().isEmpty());
+        assertTrue(held.getAllReferences().isEmpty());
+        assertFalse(held.hasAnyStructureReferences());
+        assertEquals(70, held.getHeight(Heightmap.Types.WORLD_SURFACE, 4, 9));
+        assertTrue(held.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING).getRawData().length > 0);
+        assertTrue(held.getNoiseBiome(1, 17, 2) != null);
+        assertFalse(held.isUnsaved());
+    }
+
     @Test
     void emptyStageReadsAStoredChunkWithoutLoadingIt() throws Exception {
         int cx = 20, cz = -7;

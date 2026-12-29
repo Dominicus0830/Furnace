@@ -541,7 +541,14 @@ final class FurnaceChunkMirror implements ChunkInternals.ChunkMirror {
     @Override
     public void unloaded() {
         if (!owner()) return;
-        if (!dead) bindViews();   // 내린 뒤에도 보기가 그 객체의 내용을 저장하게(검토 R2 — FAWE 게으른 타일 저장)
+        if (!dead) {
+            bindViews();   // 내린 뒤에도 보기가 그 객체의 내용을 저장하게(검토 R2 — FAWE 게으른 타일 저장)
+            try {
+                chunk.furnaceRetire();
+            } catch (RuntimeException e) {
+                warnOnce("retire:" + e.getClass().getName(), CompatLang.t("compat.mirror.bind-failed", e));
+            }
+        }
         synchronized (lock) {
             dead = true;   // 잠금 안에서 — 그 뒤 일지 쓰기는 버려진다
             journal = new ArrayList<>();

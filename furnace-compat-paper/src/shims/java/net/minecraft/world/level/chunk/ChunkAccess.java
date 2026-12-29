@@ -346,8 +346,9 @@ class ChunkAccess {
         if (!NmsChunks.bridge().markUnsavedNow(furnaceWorld, pos.x, pos.z)) throw notLoaded("ChunkAccess#setUnsaved");
     }
 
-    /** 바닐라 isUnsaved: 저장할 변경이 있는가. 서버 청크는 서버 값(주인 스레드에서). */
+    /** 바닐라 isUnsaved: 저장할 변경이 있는가. 서버 청크는 서버 값(주인 스레드에서). 내린 청크는 저장이 끝난 것으로 본다. */
     public boolean isUnsaved() {
+        if (furnaceRetiredView != null) return false;
         return furnaceLoose() ? furnaceUnsaved : org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.ChunkAccess$isUnsaved(this);
     }
 
@@ -534,6 +535,8 @@ class ChunkAccess {
      * 시작점 객체도 부를 때마다 새로 만든다(Paper 는 청크가 든 같은 객체). 로드돼 있지 않으면 IllegalStateException.
      */
     private org.domi.furnace.api.internal.ChunkInternals.ChunkStructures furnaceStructures(String what) {
+        var kept = furnaceRetiredStructures;
+        if (kept != null) return kept;
         var s = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(),
                 what, () -> NmsChunks.bridge().chunkStructuresNow(furnaceWorld, pos.x, pos.z));
         if (s == null) throw notLoaded(what);
@@ -630,6 +633,8 @@ class ChunkAccess {
     public long getInhabitedTime() {
         if (furnaceLoose()) return furnaceInhabited;
         if (furnaceFixedView != null) return furnaceFixedView.inhabitedTime();
+        var retired = furnaceRetiredView;
+        if (retired != null) return retired.inhabitedTime();
         long t = org.domi.furnace.compat.nms.NmsOwner.call(furnaceWorld, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(),
                 "ChunkAccess#getInhabitedTime", () -> NmsChunks.bridge().inhabitedTimeNow(furnaceWorld, pos.x, pos.z));
         return Math.max(0L, t);
@@ -663,6 +668,7 @@ class ChunkAccess {
             return nv;
         }
         if (o instanceof net.minecraft.world.level.block.entity.BlockEntity be) return be;
+        if (furnaceRetiredView != null) return furnaceBlockEntityViews.get(k);   // 내릴 때 만들어 둔 것(지움 표시가 있어도 준다)
         if (o == null && furnacePublishedPositions(v).contains(k)) {
             var cur = furnaceBlockEntityViews.get(k);
             if (cur != null && !cur.isRemoved()) return cur;
@@ -1010,6 +1016,8 @@ class ChunkAccess {
 
     private org.domi.furnace.api.internal.ChunkInternals.ChunkView furnaceForeignView0(String what) {
         if (furnaceFixedView != null) return furnaceFixedView;
+        var retired = furnaceRetiredView;
+        if (retired != null) return retired;
         var b = NmsChunks.bridge();
         if (b.ownsChunk(furnaceWorld, pos.x, pos.z)) return null;
         var v = b.chunkView(furnaceWorld, pos.x, pos.z);
@@ -1027,6 +1035,22 @@ class ChunkAccess {
         throw new org.domi.furnace.api.concurrent.ThreadOwnershipException(what + ": chunk " + pos.x + ", " + pos.z + " (" + furnaceWorld.dimension()
                 + ") has no published snapshot yet - a thread that is not the owning region reads the copy the owner publishes at the end of its tick. Publishing was requested, so it can be read from the next tick"
                 + " (current thread: " + Thread.currentThread().getName() + ")");
+    }
+
+    /** 내린 청크의 읽기: 내리는 순간의 내용과 구조물. Paper 는 죽은 LevelChunk 가 자기 내용을 계속 들고 있다(지도 플러그인이 잡아 두고 나중에 읽는다). */
+    private volatile org.domi.furnace.api.internal.ChunkInternals.ChunkView furnaceRetiredView;
+    private volatile org.domi.furnace.api.internal.ChunkInternals.ChunkStructures furnaceRetiredStructures;
+
+    /** 호환 모듈 전용(거울, 내리는 주인 스레드): 내용을 떠 둔다. 블록 엔티티 보기는 서버 객체가 살아 있는 지금 만들어 묶는다. */
+    public void furnaceRetire() {
+        if (furnaceLoose() || furnaceFixedView != null || furnaceRetiredView != null) return;
+        var b = NmsChunks.bridge();
+        var structures = b.chunkStructuresNow(furnaceWorld, pos.x, pos.z);
+        var cells = b.chunkCellsNow(furnaceWorld, pos.x, pos.z);
+        if (cells == null) return;
+        for (long p : cells.view().blockEntityPositions()) furnaceBlockEntity(BlockPos.of(p), false);
+        furnaceRetiredStructures = structures;
+        furnaceRetiredView = cells.view();
     }
 
     /** 지금 스레드가 이 청크의 주인 region 스레드(전역 빌림 구간 포함)인가. */
