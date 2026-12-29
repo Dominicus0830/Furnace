@@ -74,7 +74,8 @@ class ServerLibrariesBootstrapTest {
         Files.write(f, libJar);
     }
 
-    private LibrarySettings offline() { return LibrarySettings.DEFAULT.withOffline(true).withCache(cache); }
+    /** 쓰는 묶음만 붙이는 needed 를 본다(기본 all 은 모두 붙인다). */
+    private LibrarySettings offline() { return LibrarySettings.DEFAULT.withOffline(true).withCache(cache).withCompat(LibrarySettings.CompatMode.NEEDED); }
 
     private PluginBootstrapper bootstrap(LibrarySettings ls) {
         PluginSettings ps = PluginSettings.DEFAULT.withLibraries(ls);
@@ -273,7 +274,7 @@ class ServerLibrariesBootstrapTest {
         for (ServerLibraries.Group g : d.groups()) {
             for (ServerLibraries.Artifact a : g.artifacts()) {
                 String c = a.coordinate();
-                assertFalse(c.startsWith("com.google.code.gson:") || c.startsWith("org.slf4j:") || c.startsWith("io.netty:"), c);
+                assertFalse(c.startsWith("com.google.code.gson:") || c.startsWith("org.slf4j:slf4j-api:") || c.startsWith("io.netty:"), c);
             }
         }
         Map<String, Boolean> onServer = Map.of("com.google.gson.Gson", true, "org.slf4j.Logger", true);

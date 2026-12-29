@@ -96,15 +96,19 @@ public final class PluginBootstrapper {
 
     /** source: 호환 모듈 자원(통째로 실린 jar 색인 또는 ServiceLoader 자원)을 찾는 로더 — 시험이 바꿔 넣는다. */
     static PluginBootstrapper bootstrap(Path dir, PluginSettings settings, ClassLoader source) {
-        if (!settings.compat()) return bootstrap(dir, settings, PluginFormats.none(), ServerLibraries.DEFAULT);
+        return bootstrap(dir, settings, source, ServerLibraries.DEFAULT);
+    }
+
+    static PluginBootstrapper bootstrap(Path dir, PluginSettings settings, ClassLoader source, ServerLibraries libraries) {
+        if (!settings.compat()) return bootstrap(dir, settings, PluginFormats.none(), libraries);
         CompatJars embedded = CompatJars.find(source);
         PluginFormats onClasspath = PluginFormats.discover(source);
-        if (embedded == null) return bootstrap(dir, settings, onClasspath, ServerLibraries.DEFAULT);
+        if (embedded == null) return bootstrap(dir, settings, onClasspath, libraries);
         if (onClasspath.available()) {
             // 같은 호환 클래스가 서버 로더와 공유 로더에 둘 다 정의되는 일을 구조로 막는다
             throw new IllegalStateException("the compat module is both on the server classpath and bundled whole in the server jar - only one of them may exist");
         }
-        PluginBootstrapper b = new PluginBootstrapper(dir, settings, null, ServerLibraries.DEFAULT);
+        PluginBootstrapper b = new PluginBootstrapper(dir, settings, null, libraries);
         b.compatJars = embedded;
         b.formats = PluginFormats.embedded(b::sharedLoaderForAdapter);
         b.run();
@@ -425,6 +429,39 @@ public final class PluginBootstrapper {
         }
         for (Candidate c : scanOrdered()) prepare(c);
         runFormatBootstraps();
+        prefetchCompat();
+    }
+
+    /**
+     * Paper 는 자기 라이브러리를 늘 갖고 있다: 플러그인이 아직 없어도 첫 시작에 호환 클래스를 만들고 라이브러리를 모두 받아 둔다(그 뒤로는 인터넷 없이 켜진다).
+     * 못 받은 것이 있어도 서버는 켜지고 다음 시작에 다시 받는다. 플러그인이 있으면 {@link #prepareShared} 가 같은 일을 이미 했다.
+     */
+    private synchronized void prefetchCompat() {
+        LibrarySettings ls = settings.libraries();
+        if (compatJars == null || ls.compat() != LibrarySettings.CompatMode.ALL || ls.offline() || sharedLoader != null) return;
+        try {
+            compatJars.extract(cacheDir().resolve("compat"), new ShellProvisioner(PluginHost.class.getClassLoader(), Path.of(".")));
+        } catch (IOException | RuntimeException e) {
+            log.warn(Lang.t("plugin.prefetch-compat-failed", e.getMessage()));
+        }
+        List<String> missing = new ArrayList<>();
+        for (ServerLibraries.Group g : serverLibraries.groups()) {
+            if (g.mojang() && !ls.compatMojang()) continue;
+            for (ServerLibraries.Artifact a : g.artifacts()) {
+                try {
+                    resolver().ensurePinned(a);
+                } catch (LibraryResolver.LibraryException e) {
+                    missing.add(g.id());
+                    break;
+                }
+            }
+        }
+        if (!missing.isEmpty()) log.warn(Lang.t("plugin.libs-missing", missing));
+    }
+
+    private Path cacheDir() {
+        LibrarySettings ls = settings.libraries();
+        return ls.cache() != null ? ls.cache() : dir.resolve(LibrarySettings.DEFAULT_CACHE_DIR);
     }
 
     /** plugins/ 의 jar 를 모두 읽어 켜는 순서로 늘어놓는다(시작·전체 다시 읽기). 읽을 수 없는 jar·같은 이름·빠진 의존은 로그를 남기고 뺀다. */
@@ -787,7 +824,7 @@ public final class PluginBootstrapper {
                 r = libraryResolver;
                 if (r == null) {
                     LibrarySettings ls = settings.libraries();
-                    r = new LibraryResolver(ls, ls.cache() != null ? ls.cache() : dir.resolve(LibrarySettings.DEFAULT_CACHE_DIR), log);
+                    r = new LibraryResolver(ls, cacheDir(), log);
                     libraryResolver = r;
                 }
             }
@@ -822,8 +859,7 @@ public final class PluginBootstrapper {
             Set<String> core = new java.util.TreeSet<>();
             try {
                 LibrarySettings ls = settings.libraries();
-                Path cache = ls.cache() != null ? ls.cache() : dir.resolve(LibrarySettings.DEFAULT_CACHE_DIR);
-                files = compatJars.extract(cache.resolve("compat"), new ShellProvisioner(PluginHost.class.getClassLoader(), Path.of(".")));
+                files = compatJars.extract(cacheDir().resolve("compat"), new ShellProvisioner(PluginHost.class.getClassLoader(), Path.of(".")));
                 for (int i = 0; i < files.size(); i++) {
                     Path j = files.get(i);
                     loader.add(j);
@@ -966,6 +1002,9 @@ public final class PluginBootstrapper {
         if (!unreachable.isEmpty()) {
             log.warn(Lang.t("plugin.libs-unreachable", unreachable, resolver().cacheRoot()));
         }
+        List<String> missing = new ArrayList<>();
+        for (ServerLibraries.Group g : todo) if (!sharedReady.contains(g.id()) && !(g.mojang() && !ls.compatMojang())) missing.add(g.id());
+        if (!missing.isEmpty()) log.warn(Lang.t("plugin.libs-missing", missing));
         return sharedLoader;
     }
 

@@ -51,6 +51,7 @@ class BukkitPlayerSpectatorApiTest {
             log.clear();
             pa.setSpectatorTarget(pb);
             server.tick(5);
+            server.tickUntil(() -> log.contains("tp SPECTATE"), "보정 텔레포트 이벤트");   // 연결 쪽에서 불려 정해진 틱 수로는 모자랄 때가 있다
             assertEquals(pb.getUniqueId(), pa.getSpectatorTarget().getUniqueId());
             assertEquals(java.util.List.of("start Rhea Rhea->Sol", "tp SPECTATE"), log);
 
