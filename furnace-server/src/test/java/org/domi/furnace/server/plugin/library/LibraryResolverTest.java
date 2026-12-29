@@ -653,6 +653,20 @@ class LibraryResolverTest {
     }
 
     @Test
+    void serverLibrariesFallBackToTheCentralMirror() throws Exception {
+        byte[] good = jarBytes("good");
+        String pin = hex("SHA-256", good);
+        LibraryResolver r = new LibraryResolver(LibrarySettings.DEFAULT, cache, LibraryResolver.CENTRAL, (uri, max) -> {
+            requests.add(uri.toString());
+            if (uri.toString().startsWith(LibraryResolver.CENTRAL.toString())) throw new LibraryResolver.RetriesExhausted("HTTP 429");
+            return good;
+        }, LOG);
+        assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:a:1.0", pin, ServerLibraries.Repo.CENTRAL)));
+        assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:b:1.0", pin, ServerLibraries.Repo.CENTRAL)));
+        assertEquals(1, requests.stream().filter(u -> u.startsWith(LibraryResolver.CENTRAL.toString())).count(), "한 번 거절하면 그 뒤로는 거울부터");
+    }
+
+    @Test
     void anHttpErrorDoesNotMarkTheHostDown() throws Exception {
         byte[] good = jarBytes("good");
         String pin = hex("SHA-256", good);
