@@ -65,12 +65,42 @@ public final class ShimBeehiveProbe {
         return out;
     }
 
+    /** 월드 밖 벌집(FAWE //regen 의 임시 월드가 나무의 벌집을 만드는 길). */
+    @SuppressWarnings("unchecked")
+    static void detached(List<String> out, ServerLevel level) throws Exception {
+        BlockPos pos = new BlockPos(3, 121, 3);
+        Object be = new net.minecraft.world.level.block.entity.BeehiveBlockEntity(pos, net.minecraft.world.level.block.Blocks.BEE_NEST.defaultBlockState());
+        net.minecraft.nbt.CompoundTag beeTag = new net.minecraft.nbt.CompoundTag();
+        beeTag.putString("id", "minecraft:bee");
+        call(be, "storeBee", beeTag, 100, false);
+        call(be, "storeBee", beeTag, 200, true);
+        check(out, "detached count", 2, call(be, "getOccupantCount"));
+        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata");
+        check(out, "detached saved bees", 2, saved.getList("Bees", 10).size());
+        check(out, "detached saved ticks", 200, saved.getList("Bees", 10).getCompound(1).getInt("TicksInHive"));
+        check(out, "detached saved occupation", 2400, saved.getList("Bees", 10).getCompound(1).getInt("MinOccupationTicks"));
+
+        Class<?> nms = Class.forName("org.domi.furnace.compat.nms.NmsBeehive");
+        List<Object> stored = (List<Object>) call(nms, "stored", be);
+        check(out, "detached same bee object", true, stored.get(0) == stored.get(0));
+        check(out, "detached no flower", false, call(be, "hasSavedFlowerPos"));
+        call(nms, "savedFlowerPos", be, new BlockPos(5, 64, 6));
+        check(out, "detached flower", new BlockPos(5, 64, 6), call(nms, "savedFlowerPos", be));
+        stored.remove(0);
+        check(out, "detached removed", 1, call(be, "getOccupantCount"));
+        check(out, "detached kept", 200, ((net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata")).getList("Bees", 10).getCompound(0).getInt("TicksInHive"));
+        call(be, "load", saved);
+        check(out, "detached loaded", 2, call(be, "getOccupantCount"));
+        check(out, "detached loaded saves", 2, ((net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata")).getList("Bees", 10).size());
+    }
+
     /** 그 칸의 region 스레드에서. */
     @SuppressWarnings("unchecked")
     static void inRegion(List<String> out, World w) throws Exception {
         org.bukkit.block.Block b = w.getBlockAt(3, 120, 3);
         b.setType(Material.BEEHIVE);
         ServerLevel level = ((CraftWorld) w).getHandle();
+        detached(out, level);
         BlockPos pos = new BlockPos(3, 120, 3);
         Object be = level.getBlockEntity(pos);
         check(out, "empty", true, call(be, "isEmpty"));
