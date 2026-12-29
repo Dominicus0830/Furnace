@@ -37,6 +37,28 @@ def jar_kind(server):
     return 'paper' if server == 'paper-tuned' else server
 
 
+_SHA = {}
+
+
+def sha16(path):
+    path = Path(path).resolve(); st = path.stat(); key = (str(path), st.st_size, st.st_mtime)
+    if key not in _SHA:
+        _SHA[key] = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    return _SHA[key]
+
+
+def jar_check(args, server):
+    """판을 띄우기 전에: 실제로 뜰 jar(templates/<종류>/server.jar)가 jars/<종류>.jar 와 같고, --expect-sha 의 앞자리와 맞는지. 다르면 시작하지 않는다."""
+    kind = jar_kind(server); run_jar = args.work / 'templates' / kind / 'server.jar'; want = args.work / 'jars' / f'{kind}.jar'
+    got = sha16(run_jar)
+    if want.exists() and sha16(want) != got:
+        raise SystemExit(f'{kind}: 실제로 뜰 jar({run_jar}, {got})가 {want}({sha16(want)})와 다르다 — setup 을 다시 하라')
+    exp = dict(kv.split('=', 1) for kv in args.expect_sha.split(',') if kv) if args.expect_sha else {}
+    if kind in exp and not got.startswith(exp[kind]):
+        raise SystemExit(f'{kind}: jar sha256 {got} 가 기대한 {exp[kind]} 로 시작하지 않는다 — 시작하지 않음')
+    return got
+
+
 def log(msg):
     print(time.strftime('%H:%M:%S ') + msg, flush=True)
 
@@ -217,14 +239,22 @@ class Window:
 
 class Bots:
     def __init__(self, args, rundir, count, **cfg):
-        procs = max(1, min(len(cpu_list(args.bot_cpus)), (count + 29) // 30))
+        remote = getattr(args, 'bot_ssh', '')      # 봇을 다른 기계에서(ssh, 그 기계의 --bot-dir 에 bots.js 와 node_modules)
+        cores = args.bot_procs if remote and args.bot_procs else len(cpu_list(args.bot_cpus))
+        procs = max(1, min(cores, (count + 29) // 30))
         self.parts, offset = [], 0
         for i in range(procs):
             n = count // procs + (1 if i < count % procs else 0)
             conf = dict(cfg, version=MC, port=PORT, count=n, offset=offset, total=count, joinMs=cfg.get('joinMs', 100) * procs)
+            if remote:
+                conf['host'] = args.bot_host
             offset += n
             errlog = open(rundir / f'bots-{i}.log', 'wb')
-            p = subprocess.Popen(['taskset', '-c', args.bot_cpus, 'node', str(HERE / 'bots.js'), json.dumps(conf)], stdin=subprocess.PIPE,
+            cmd = ['taskset', '-c', args.bot_cpus, 'node', str(HERE / 'bots.js'), json.dumps(conf)]
+            if remote:
+                import shlex
+                cmd = ['ssh', '-o', 'BatchMode=yes', remote, f"cd {shlex.quote(args.bot_dir)} && BOT_MODULES=$PWD/node_modules exec node bots.js {shlex.quote(json.dumps(conf))}"]
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE,
                                  stdout=subprocess.PIPE, stderr=errlog, env=dict(os.environ, BOT_MODULES=str(BOT_DIR / 'node_modules')))
             q = queue.Queue()
             threading.Thread(target=lambda p=p, q=q: [q.put(l.decode('utf-8', 'replace')) for l in p.stdout], daemon=True).start()
@@ -319,13 +349,16 @@ def align_configs(server, rundir, args):
     if jar_kind(server) == 'furnace':
         return
     g = rundir / 'config' / 'paper-global.yml'
-    patch(g, r'(player-max-chunk-load-rate:).*$', r'\1 -1.0')
-    patch(g, r'(player-max-chunk-send-rate:).*$', r'\1 -1.0')
+    if getattr(args, 'paper_rate', 'unlimited') == 'unlimited':     # 'default' 면 Paper 기본값(보내기 75·읽기 100)을 둔다
+        patch(g, r'(player-max-chunk-load-rate:).*$', r'\1 -1.0')
+        patch(g, r'(player-max-chunk-send-rate:).*$', r'\1 -1.0')
+    if getattr(args, 'best', False):       # Timings 는 재기만 하는 것이라 최고 설정에서는 끈다(500명 프로파일에서 주 스레드의 6.5%)
+        patch(g, r'(^timings:\n\s+enabled:) true', r'\1 false')
     if re.search(r'^spark:', g.read_text(), re.M):   # 1.20.1 빌드에는 spark 가 안 실려 있다
         patch(g, r'(spark:\n\s+enable-immediately: false\n\s+enabled:) true', r'\1 false')
-    if server == 'paper-tuned' or getattr(args, 'best', False):
+    if server == 'paper-tuned' or (getattr(args, 'best', False) and getattr(args, 'paper_workers', 'cores') == 'cores'):
         patch(g, r'(^\s+worker-threads:).*$', r'\1 ' + str(len(cpu_list(args.server_cpus))))
-    if getattr(args, 'best', False):
+    if getattr(args, 'best', False) and getattr(args, 'paper_netty', 'double') == 'double':   # 'default' 면 Paper 기본 4
         patch(rundir / 'spigot.yml', r'(netty-threads:).*$', r'\1 ' + str(2 * len(cpu_list(args.server_cpus))))
         # Furnace 는 Netty 기본값(코어 수의 2배)으로 네트워크 스레드를 쓴다 — 조절한 Paper 만 같은 수로 맞춰 그 차이가 얼마나 섞이는지 본다
         patch(rundir / 'spigot.yml', r'(netty-threads:).*$', r'\1 ' + str(2 * len(cpu_list(args.server_cpus))))
@@ -358,6 +391,8 @@ def make_run(args, server, name, world='new', view=10, datapack=None, extra=None
     align_configs(server, rundir, args)
     if getattr(args, 'best', False) and jar_kind(server) == 'furnace':
         furnace_props = {**BEST_FURNACE_PROPS, **(furnace_props or {})}
+    if getattr(args, 'furnace_set', '') and jar_kind(server) == 'furnace':      # 원인 가르기용 덧쓰기, 예: netty-threads=8
+        furnace_props = {**(furnace_props or {}), **dict(kv.split('=', 1) for kv in args.furnace_set.split(','))}
     if furnace_props and jar_kind(server) == 'furnace':     # Furnace 맞춤 세팅: furnace.properties 의 키를 바꾸거나 더한다
         fp = rundir / 'furnace.properties'
         text = fp.read_text() if fp.exists() else ''
@@ -1264,7 +1299,7 @@ def cmd_setup(args):
                 raise SystemExit(f'{name} 체크섬 불일치')
     if args.furnace_jar:
         shutil.copy2(args.furnace_jar, work / 'jars' / 'furnace.jar')
-    if not (BOT_DIR / 'node_modules').exists():
+    if not getattr(args, 'bot_ssh', '') and not (BOT_DIR / 'node_modules').exists():   # 봇을 다른 기계에서 띄우면 여기엔 node 가 없어도 된다
         subprocess.run(['npm', 'install', '--no-audit', '--no-fund'], cwd=BOT_DIR, check=True)
     for kind in ('furnace', 'paper', 'purpur'):     # 첫 기동: 바닐라 jar 내려받기·변환·설정 파일 만들기
         if not (work / 'jars' / f'{kind}.jar').exists():   # --furnace-jar 없이 준비하면 Paper·Purpur 만
@@ -1322,7 +1357,7 @@ def environment(args):
     cpu = next((l.split(':', 1)[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name')), '?')
     mem = next((l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemTotal')), '0')
     return {'cpu': cpu, 'cores': os.cpu_count(), 'mem_gb': round(int(mem) / 1048576, 1), 'os': platform.platform(),
-            'java': out(['java', '-version']).splitlines()[-1], 'node': out(['node', '-v']), 'heap': args.heap,
+            'java': out(['java', '-version']).splitlines()[-1], 'node': out(['ssh', '-o', 'BatchMode=yes', args.bot_ssh, 'node -v']) if getattr(args, 'bot_ssh', '') else out(['node', '-v']), 'heap': args.heap,
             'server_cpus': args.server_cpus, 'bot_cpus': args.bot_cpus, 'scale': args.scale,
             'furnace_commit': args.furnace_commit or out(['git', '-C', str(HERE), 'rev-parse', '--short', 'HEAD']), 'profile': 'best' if getattr(args, 'best', False) else 'default'}
 
@@ -1368,10 +1403,12 @@ def cmd_bench(args):
             for pos, server in enumerate(order):
                 if (scene, server, rep) in done:
                     continue
+                jar_sha = jar_check(args, server)
                 busy = wait_idle(args.max_busy)
                 c = Ctx(args, server, f'{scene}-{server}-{rep}')
                 log(f'[{rep + 1}/{args.reps}] {title} — {server} (시작 전 CPU {busy}%)')
-                rec = {'scene': scene, 'v': scene_version(scene), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+                rec = {'scene': scene, 'v': scene_version(scene), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'jar_sha': jar_sha, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+                log(f'jar sha256 {jar_sha}')
                 t0 = time.monotonic()
                 try:
                     rec.update(ok=True, metrics=fn(c))
@@ -1509,6 +1546,15 @@ def main():
     ap.add_argument('--town-bots', type=int, default=300, help='towns 장면 인원(봇 몫 코어가 모자랄 때 줄인다)')
     ap.add_argument('--scale', type=float, default=1.0, help='인원·개수·시간을 줄여 동작만 확인(결과로 쓰지 않는다)')
     ap.add_argument('--heap', default='8G')
+    ap.add_argument('--bot-ssh', default='', help='봇을 띄울 다른 기계(ssh 대상, 예: root@10.34.96.4)')
+    ap.add_argument('--bot-host', default='127.0.0.1', help='--bot-ssh 일 때 봇이 붙을 서버 주소')
+    ap.add_argument('--bot-dir', default='/work/bench-bots', help='--bot-ssh 기계에서 bots.js 와 node_modules 가 있는 폴더')
+    ap.add_argument('--bot-procs', type=int, default=0, help='--bot-ssh 일 때 봇 프로세스 최대 수(보통 그 기계의 코어 수)')
+    ap.add_argument('--paper-rate', default='unlimited', choices=('unlimited', 'default'), help='Paper 청크 보내기·읽기 속도 제한: unlimited(-1) 또는 Paper 기본값')
+    ap.add_argument('--expect-sha', default='', help='실제로 뜰 jar 의 sha256 앞자리(종류=앞자리,…), 다르면 시작하지 않음. 예: furnace=bee15179,paper=234a9b32')
+    ap.add_argument('--furnace-set', default='', help='Furnace furnace.properties 덧쓰기(키=값,…)')
+    ap.add_argument('--paper-netty', default='double', choices=('double', 'default'), help='--best 일 때 Paper netty-threads: 코어×2 또는 기본(4)')
+    ap.add_argument('--paper-workers', default='cores', choices=('cores', 'default'), help='--best 일 때 Paper 청크 일꾼: 코어 수 또는 기본(-1)')
     ap.add_argument('--best', action='store_true', help='서버마다 성능만 바꾸는 가장 좋은 설정(BEST_JVM·BEST_FURNACE_PROPS)')
     ap.add_argument('--server-cpus', default='0-3')
     ap.add_argument('--bot-cpus', default='4-5')

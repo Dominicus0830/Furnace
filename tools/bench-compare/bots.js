@@ -10,7 +10,7 @@ const MODULES = process.env.BOT_MODULES || path.join(__dirname, '..', 'bot-test'
 const mc = require(path.join(MODULES, 'minecraft-protocol'));
 
 const cfg = JSON.parse(process.argv[2]);
-const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', light = false, joinMs = 100, version = '1.21.1', roam = 14, walkAll = false } = cfg;
+const { host = '127.0.0.1', port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', light = false, joinMs = 100, version = '1.21.1', roam = 14, walkAll = false } = cfg;
 // 패킷 번호는 판마다 다르다
 const IDS = Object.fromEntries(Object.entries(require(path.join(MODULES, 'minecraft-data'))(version).protocol.play.toClient.types.packet[1][0].type[1].mappings).map(e => [e[1], Number(e[0])]));
 const MAP_CHUNK = IDS.map_chunk;
@@ -69,7 +69,7 @@ function fill(st) {
 function makeBot(i) {
   const g = offset + i, name = 'b' + g;
   const st = { name, g, have: new Set(), x: null, y: 0, z: null, joinAt: now(), fullAt: null, firstChunkAt: null, chunks: 0, seq: 0, sent: new Map(), acks: [], corr: 0, stall: 0, walk: 0, fillSamples: [], kicked: null };
-  const c = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline' });
+  const c = mc.createClient({ host, port, username: name, version, auth: 'offline' });
   st.c = c;
   const ack = seq => { const t = now(); for (const [q, at] of st.sent) if (q <= seq) { if (measuring) st.acks.push(t - at); st.sent.delete(q); } };
   st.lighten = () => lighten(c, ack);
@@ -202,7 +202,7 @@ function report() {
     if (cmd === 'measure') {
       measuring = true; measureAt = now(); lastTick = now(); cpu0 = process.cpuUsage(); blockUpdates = 0; chunkBytes = 0; lag.length = 0;
       if (light) for (const s of bots) if (s.logged && !s.ended) s.lighten();
-      for (const s of bots) { s.acks = []; s.sent.clear(); s.chunks = 0; s.corr = 0; s.x0 = s.x; s.z0 = s.z; s.read0 = s.c.socket ? s.c.socket.bytesRead : 0; s.stall = 0; s.walk = 0; s.fillSamples = []; try { s.c.write('abilities', { flags: 2 }); } catch (e) { /* 끊긴 봇 */ } }
+      for (const s of bots) { s.acks = []; s.sent.clear(); s.chunks = 0; s.corr = 0; s.x0 = s.x; s.z0 = s.z; s.read0 = s.c.socket ? s.c.socket.bytesRead : 0; s.stall = 0; s.walk = 0; s.fillSamples = []; if (s.logged && !s.ended && s.c.state === 'play') try { s.c.write('abilities', { flags: 2 }); } catch (e) { /* 끊긴 봇 */ } }
       // 봇마다 0.53초에 한 번, 시각을 흩어서(Furnace 의 limits.use-window-ms=300 보다 드물게). 50ms 의 배수로 보내면 클릭이 늘 틱의 같은 때에
       // 닿아 한가한 장면의 중앙값이 판마다 0~50ms 사이 아무 값이나 된다.
       let k = 0;
