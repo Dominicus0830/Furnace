@@ -64,6 +64,8 @@ class ChunkFieldCensusTest {
         e("viewIdle", Kind.UNRELATED), e("viewVersion", Kind.UNRELATED), e("VIEW_HOLDER", Kind.FIXED), e("VIEW_REQUESTED", Kind.FIXED),
         // 미리 저장하며 덮은 앞의 저장본(디스크 내용) — 저장이 지나가면 버린다. 지금 블록에서 파생되지 않는다
         e("idleUndo", Kind.UNRELATED),
+        // 만진 청크를 다시 미리 저장할 수 있는 때(시각) — 블록에서 파생되지 않는다
+        e("touchSaveAfter", Kind.UNRELATED),
         // 거울 대기 상태(N2b-4) — 블록에서 파생되지 않는다. importedUnsaved 는 D3 경고 표시(저장하면 내린다)
         e("mirrorPending", Kind.UNRELATED), e("mirrorHeld", Kind.UNRELATED), e("mirrorSyncing", Kind.UNRELATED),
         e("importedUnsaved", Kind.UNRELATED), e("MIRROR_PENDING", Kind.FIXED), e("mirrorOps", Kind.FIXED),   // mirrorOps: 다리가 꽂는 거울 훅(3단계)
