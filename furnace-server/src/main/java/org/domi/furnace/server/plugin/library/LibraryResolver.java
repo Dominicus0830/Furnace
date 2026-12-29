@@ -654,7 +654,11 @@ public final class LibraryResolver {
         @Override
         public byte[] get(URI uri, long maxBytes) throws IOException {
             IOException last = null;
-            for (int attempt = 0; attempt < 4; attempt++) {
+            long start = System.nanoTime();
+            // 429·5xx 는 4번(거울이 있으면 넘어간다). 연결이 잠깐 끊긴 것은 두 번 더(1·2·4·8·16초) — 첫 실행에 받는 것이 많아 한 번은 겪는다.
+            // 응답 없는 네트워크에서 제한 시간이 쌓이지 않게, 그 두 번은 여기까지 30초(기본 지연에서)를 넘지 않았을 때만.
+            for (int attempt = 0; attempt < 4 || attempt < 6 && !(last instanceof HttpStatusException)
+                    && System.nanoTime() - start < retryDelayMillis * 30_000_000L; attempt++) {
                 if (attempt > 0) {
                     try {
                         Thread.sleep(retryDelayMillis << (attempt - 1));
