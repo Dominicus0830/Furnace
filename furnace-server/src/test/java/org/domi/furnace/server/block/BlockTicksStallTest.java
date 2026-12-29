@@ -96,4 +96,34 @@ class BlockTicksStallTest {
         t.tick(10, 10, k -> { asked[0]++; return in[0]; }, 2, (p, y) -> ran[0]++);
         assertEquals(1, ran[0]);
     }
+
+    /** 접었다 편 예약은 순서·값이 똑같고, 기다리는 동안 저장본을 떠도 접힌 채다. */
+    @Test
+    void packedTicksRoundTrip() {
+        SplittableRandom r = new SplittableRandom(3);
+        for (int round = 0; round < 300; round++) {
+            int cx = r.nextInt(-200_000, 200_000), cz = r.nextInt(-200_000, 200_000), n = r.nextInt(1, 200);
+            boolean wild = r.nextInt(3) == 0;
+            List<BlockTicks.Tick> in = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                long pos = new Pos((cx << 4) + r.nextInt(16), r.nextInt(-2048, 2048), (cz << 4) + r.nextInt(16)).asLong();
+                in.add(wild ? new BlockTicks.Tick(pos, r.nextInt(), r.nextLong(), r.nextInt(), r.nextLong())
+                        : new BlockTicks.Tick(pos, r.nextInt(2) + 1, 1_000_000 + r.nextInt(3), r.nextInt(-3, 4), i - n));
+            }
+            List<BlockTicks.Scheduled> want = new ArrayList<>(), got = new ArrayList<>();
+            for (BlockTicks.Tick t : in) want.add(new BlockTicks.Scheduled(t.pos, t.type, t.trigger + 5, t.priority, t.sub));
+            PackedTicks.read(PackedTicks.write(in), n, 5, ChunkPredicateMemo.chunkKey(cx, cz), (p, t, w, pr, sub) -> got.add(new BlockTicks.Scheduled(p, t, w, pr, sub)));
+            assertEquals(want, got);
+        }
+    }
+
+    /** 불러온 땅처럼 청크마다 유체 예약이 많을 때 한 예약이 10바이트를 넘지 않는다. */
+    @Test
+    void waitingTicksAreSmall() {
+        SplittableRandom r = new SplittableRandom(4);
+        List<BlockTicks.Tick> in = new ArrayList<>();
+        for (int i = 0; i < 100; i++) in.add(new BlockTicks.Tick(new Pos(r.nextInt(16), r.nextInt(-64, 63), r.nextInt(16)).asLong(), 1 + r.nextInt(2), 500, 0, i - 100));
+        int bytes = PackedTicks.write(in).length;
+        assertTrue(bytes < 1000, "예약 100개가 " + bytes + "바이트");
+    }
 }

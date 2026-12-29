@@ -92,7 +92,8 @@ public final class AnvilChunkCodec {
     public NbtCompound toNbt(ChunkSnapshot snap) {
         ChunkSnapshot.SaveData save = snap.save();
         int colMinY = save != null ? save.minY() : minY;
-        NbtCompound root = save != null && save.extraNbt() != null ? save.extraNbt().copy() : new NbtCompound();
+        NbtCompound root = new NbtCompound();
+        if (save != null && save.extraNbt() != null) root.tags().putAll(save.extraNbt().tags());   // 맨 위만 더한다 — 속은 고치지 않으므로 저장본과 나눠 쓴다
         root.putInt("DataVersion", DATA_VERSION);
         root.putInt("xPos", snap.chunkX());
         root.putInt("zPos", snap.chunkZ());
