@@ -58,24 +58,6 @@ C	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray	49	java/lang/O
 Q	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray
 M	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray	<init>	([B)V	1	-
 M	ca/spottedleaf/moonrise/patches/starlight/light/SWMRNibbleArray	<init>	([BZ)V	1	-
-C	co/aikar/timings/Timing	132609	java/lang/Object	java/lang/AutoCloseable	-	-	paper-api-1.21.1
-Q	co/aikar/timings/Timing
-M	co/aikar/timings/Timing	abort	()V	132097	-
-M	co/aikar/timings/Timing	close	()V	1025	-
-M	co/aikar/timings/Timing	getTimingHandler	()Lco/aikar/timings/TimingHandler;	1025	-
-M	co/aikar/timings/Timing	startTiming	()Lco/aikar/timings/Timing;	1025	-
-M	co/aikar/timings/Timing	startTimingIfSync	()Lco/aikar/timings/Timing;	1025	-
-M	co/aikar/timings/Timing	stopTiming	()V	1025	-
-M	co/aikar/timings/Timing	stopTimingIfSync	()V	1025	-
-C	co/aikar/timings/TimingHandler	32	java/lang/Object	co/aikar/timings/Timing	-	-	paper-api-1.21.1
-Q	co/aikar/timings/TimingHandler
-M	co/aikar/timings/TimingHandler	abort	()V	17	-
-M	co/aikar/timings/TimingHandler	close	()V	1	-
-M	co/aikar/timings/TimingHandler	getTimingHandler	()Lco/aikar/timings/TimingHandler;	1	-
-M	co/aikar/timings/TimingHandler	startTiming	()Lco/aikar/timings/Timing;	1	-
-M	co/aikar/timings/TimingHandler	startTimingIfSync	()Lco/aikar/timings/Timing;	1	-
-M	co/aikar/timings/TimingHandler	stopTiming	()V	1	-
-M	co/aikar/timings/TimingHandler	stopTimingIfSync	()V	1	-
 C	com/destroystokyo/paper/loottable/PaperLootableInventoryData	33	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	com/destroystokyo/paper/loottable/PaperLootableInventoryData
 F	com/destroystokyo/paper/loottable/PaperLootableInventoryData	lastFill	J	2	-
