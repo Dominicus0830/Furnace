@@ -410,6 +410,7 @@ public final class ChunkColumn {
         this.heightmapBits = 32 - Integer.numberOfLeadingZeros(sectionCount * 16);   // ceil(log2(height + 1))
         this.sections = new ChunkSection[sectionCount];
         this.randomTickMask = allSectionsMask(sectionCount);
+        this.tickCells = new long[Math.min(sectionCount, 64)];
     }
 
     public int minY() { return minY; }
@@ -428,6 +429,8 @@ public final class ChunkColumn {
     public ChunkColumn copy() {
         ChunkColumn c = new ChunkColumn(minY, sectionCount);
         for (int i = 0; i < sectionCount; i++) (c.sections[i] = sections[i].copy()).attach(c, i);
+        System.arraycopy(tickCells, 0, c.tickCells, 0, tickCells.length);
+        c.tickCellsKnown = tickCellsKnown;
         System.arraycopy(surface, 0, c.surface, 0, surface.length);
         System.arraycopy(surfaceWg, 0, c.surfaceWg, 0, surfaceWg.length);
         System.arraycopy(oceanFloor, 0, c.oceanFloor, 0, oceanFloor.length);
@@ -484,11 +487,13 @@ public final class ChunkColumn {
         return sections[i];
     }
 
-    /** 자리 i 의 구역 객체를 갈아 끼운다(무작위 틱 마스크 주인도 옮긴다, T-053). */
+    /** 자리 i 의 구역 객체를 그 사본 fresh 로 갈아 끼운다(무작위 틱 마스크 주인도 옮긴다, T-053). 블록이 같으므로 덩어리 비트는 그대로 쓴다. */
     private void replaceSection(int i, ChunkSection fresh) {
+        long cells = tickCellsKnown;
         sections[i].detach(this);
         sections[i] = fresh;
         fresh.attach(this, i);
+        tickCellsKnown = cells;
     }
 
     // ------------------------------------------------------------------ 무작위 틱 구역 마스크(T-053)
@@ -521,6 +526,38 @@ public final class ChunkColumn {
             from = 64;
         }
         return Math.min(from, sectionCount);
+    }
+
+    /**
+     * 구역마다 4×4×4 덩어리 64개의 비트: 꺼져 있으면 그 덩어리에 무작위 틱 받는 칸(용암 포함)이 없다. 무작위 틱은 구역마다 아무 칸이나 뽑아 보는데
+     * 거의 모두 틱 받지 않는 칸이라, 그 칸을 읽으러 가는 것(청크마다 다른 메모리)이 흩어진 region 틱에서 가장 큰 몫이었다.
+     * {@link #tickCellsKnown} 비트가 켜진 구역만 맞다 — 구역을 통째로 바꾸면 모름이 되고, 칸 쓰기는 비트를 켜기만 한다(지운 자리는 켜진 채 = 읽어 볼 뿐).
+     * 아는 구역은 센 값도 정해져 있다(둘 다 countsUnknown·attach 가 버리고 recount 가 정한다). 주인 스레드 전용.
+     */
+    private final long[] tickCells;
+    private long tickCellsKnown;
+
+    void sectionTickCells(int i, long cells) {
+        if (i >= tickCells.length) return;
+        tickCells[i] = cells;
+        tickCellsKnown |= 1L << i;
+    }
+
+    void sectionTickCell(int i, long cell) { if (i < tickCells.length) tickCells[i] |= cell; }
+
+    void sectionTickCellsUnknown(int i) { if (i < tickCells.length) tickCellsKnown &= ~(1L << i); }
+
+    /** 구역 i 의 덩어리 비트를 아는가 — 알면 {@link #randomTickMask} 비트가 켜진 구역은 무작위 틱 대상이다(구역에 물을 것 없다). */
+    public boolean randomTickCellsKnown(int i) { return i < tickCells.length && (tickCellsKnown & 1L << i) != 0; }
+
+    /** 구역 i 의 무작위 틱 받는 칸이 있을 수 있는 4×4×4 덩어리 비트(y, z, x 순으로 두 비트씩). 모르면 구역을 훑어 정하고, 정할 수 없으면 모두 켠 값. */
+    public long randomTickCells(int i) {
+        if (randomTickCellsKnown(i)) return tickCells[i];
+        if (i >= tickCells.length) return -1L;
+        Long cells = sections[i].tickCells(this);
+        if (cells == null) return -1L;
+        sectionTickCells(i, cells);
+        return cells;
     }
 
     /** 단언용(-ea): 꺼진 비트의 구역은 모두 이 컬럼이 주인이고 센 값이 0 이다(마스크를 구역 센 값에서 다시 만든 것과 어긋나지 않음). */
