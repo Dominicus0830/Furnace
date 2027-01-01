@@ -235,6 +235,7 @@ class ContainerLockE2ETest {
         useItemOn(spot, 2);
         settle();
         assertTrue(sent(OpenScreen.ID), "열쇠 이름을 든 아이템이면 열린다");
+        assertEquals(2, p.containerMenu().containerId, "막힌 열기도 창 번호를 하나 쓴다(ServerPlayer.openMenu)");
         assertFalse(lockedNotice());
     }
 

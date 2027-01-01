@@ -1395,7 +1395,8 @@ public class PlayerVitals {
             if (death.level != null) death.level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE,
                     new Vec3(death.x, death.y, death.z), org.domi.furnace.server.world.gameevent.GameEventContext.of(player));
         });
-        onOwnerThread(player::clearFire);   // Player.die / ServerPlayer.die: clearFire + 불 플래그 끔
+        // ServerPlayer.die: clearFire + 불 플래그 끔. 죽은 뒤 첫 이동에서 안 타는 값(-20)이 된다
+        onOwnerThread(() -> player.setRemainingFireTicks(-20));
         death.experience = outcome.dropExperience() ? outcome.droppedExp() : 0;   // 플러그인이 바꾼 경험치량(바닐라 expToDrop), shouldDropExperience=false 면 없음
         synchronized (this) {
             ticksFrozen = 0;   // ServerPlayer.die: setTicksFrozen(0)
@@ -2672,7 +2673,7 @@ public class PlayerVitals {
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, true));
+                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, false));   // onEffectUpdated: 섞기 없음
                 changed = true;
             } else {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
