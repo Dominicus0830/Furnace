@@ -345,7 +345,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public void setChunkForceLoaded(int x, int z, boolean forced) {
         warnUnsafeChunk("forceloading a faraway chunk", x, z);
-        handle.setChunkForced(x, z, forced);
+        // 바닐라 setChunkForced 는 새로 붙잡은 청크를 그 자리에서 올린다. 주 스레드 구간에서만 기다린다 — region 스레드는 자기 region 의 로드를 기다리면 스스로 막는다
+        if (handle.setChunkForced(x, z, forced) && forced) org.domi.furnace.compat.nms.NmsChunks.bridge().loadChunkForPrimary(handle, x, z);
     }
 
     @Override

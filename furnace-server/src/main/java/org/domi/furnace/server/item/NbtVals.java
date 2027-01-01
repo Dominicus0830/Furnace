@@ -193,7 +193,7 @@ public final class NbtVals {
             case NbtIo.TAG_FLOAT -> buf.writeFloat((Float) v);
             case NbtIo.TAG_DOUBLE -> buf.writeDouble((Double) v);
             case NbtIo.TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; buf.writeInt(a.length); buf.writeBytes(a); }
-            case NbtIo.TAG_STRING -> writeUtf(buf, (String) v);
+            case NbtIo.TAG_STRING -> writeUtf(buf, NbtIo.writable((String) v));
             case NbtIo.TAG_LIST -> {
                 NbtList l = (NbtList) v;
                 buf.writeByte(l.size() == 0 ? NbtIo.TAG_END : l.elementType());
@@ -219,12 +219,8 @@ public final class NbtVals {
     }
 
     /** DataOutput.writeUTF 와 같은 수정 UTF-8. */
-    static void writeUtf(ByteBuf buf, String s) {
-        int len = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            len += c >= 1 && c <= 0x7f ? 1 : c <= 0x7ff ? 2 : 3;
-        }
+    public static void writeUtf(ByteBuf buf, String s) {
+        int len = NbtIo.utfLength(s);
         if (len > 65535) throw new CodecException("NBT string too long: " + len);
         buf.writeShort(len);
         for (int i = 0; i < s.length(); i++) {
