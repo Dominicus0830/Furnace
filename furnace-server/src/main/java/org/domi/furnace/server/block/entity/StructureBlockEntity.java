@@ -419,8 +419,9 @@ public class StructureBlockEntity extends BlockEntity {
      */
     public boolean detectSize(BlockLevel level) {
         if (mode != Mode.SAVE || !(level instanceof RegionLevel rl)) return false;
-        int minX = pos.x(), minY = pos.y(), minZ = pos.z(), maxX = minX, maxY = minY, maxZ = minZ;
-        boolean any = false;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        int corners = 0;
         int x0 = pos.x() - SCAN_RANGE, x1 = pos.x() + SCAN_RANGE, z0 = pos.z() - SCAN_RANGE, z1 = pos.z() + SCAN_RANGE;
         int y0 = rl.minBuildHeight(), y1 = rl.maxBuildHeight() - 1;
         for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
@@ -432,13 +433,17 @@ public class StructureBlockEntity extends BlockEntity {
                     if (p.x() < x0 || p.x() > x1 || p.z() < z0 || p.z() > z1 || p.y() < y0 || p.y() > y1) continue;
                     if (!(be instanceof StructureBlockEntity other) || other == this || B.block(rl.getBlockState(p)) != STRUCTURE_BLOCK) continue;
                     if (!other.isRelatedTo(this)) continue;
-                    any = true;
+                    corners++;
                     minX = Math.min(minX, p.x()); minY = Math.min(minY, p.y()); minZ = Math.min(minZ, p.z());
                     maxX = Math.max(maxX, p.x()); maxY = Math.max(maxY, p.y()); maxZ = Math.max(maxZ, p.z());
                 }
             }
         }
-        if (!any) return false;
+        if (corners == 0) return false;
+        if (corners == 1) {   // 바닐라 calculateEnclosingBoundingBox: 모서리가 하나일 때만 이 블록까지 감싼다
+            minX = Math.min(minX, pos.x()); minY = Math.min(minY, pos.y()); minZ = Math.min(minZ, pos.z());
+            maxX = Math.max(maxX, pos.x()); maxY = Math.max(maxY, pos.y()); maxZ = Math.max(maxZ, pos.z());
+        }
         int dx = maxX - minX, dy = maxY - minY, dz = maxZ - minZ;
         if (dx > 1 && dy > 1 && dz > 1) {
             structurePos = new int[] {minX - pos.x() + 1, minY - pos.y() + 1, minZ - pos.z() + 1};

@@ -44,7 +44,7 @@ public class Bogged extends AbstractSkeleton {
             int ws = hand == 0 ? inv.heldWindowSlot() : 45;
             var actor = new org.domi.furnace.server.block.PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
             org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 1);
-            if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+            if (actor.handChanged(hand)) inv.update(ws, held, actor.itemInHand(hand));
             return true;
         }
         return super.interact(p, hand, held, region);

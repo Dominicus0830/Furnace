@@ -281,6 +281,24 @@ class PluginUiApiTest {
         assertTrue(plain.item(0).type().endsWith("stone"), "보관함이 아닌 메뉴의 칸은 그대로: " + plain.item(0));
     }
 
+    /** 플러그인이 최대 개수를 넘겨 쌓아 둔 스택(Bukkit setMaxStackSize)이 64 로 잘리지 않는다 — 창 밖의 넘는 몫이 사라지지 않게. */
+    @Test
+    void storageMenuKeepsOverstackedItems() {
+        useFakeHost();
+        Menu menu = Menu.chest(Text.text("큰 보관함"), 1).storage(true).onClick(c -> c.allow());
+        menu.set(0, ItemStack.of("stone").withAmount(99));
+        handle.openMenu(menu);
+        var open = p.containerMenu();
+        assertEquals(99, open.getSlot(0).getItem().count());
+        ((MenuSession) open.pluginOwner()).runStorageClick(() -> {
+            var stone = open.getSlot(0).getItem();
+            open.getSlot(0).set(org.domi.furnace.server.entity.ItemStack.EMPTY);
+            open.getSlot(2).set(stone);
+        });
+        assertEquals(99, menu.item(2).amount());
+        assertTrue(menu.item(0).isEmpty());
+    }
+
     @Test
     void menuChangesReachTheOpenScreenAndThrowingHandlerCancels() {
         useFakeHost();

@@ -156,6 +156,37 @@ class FurnaceBlockEntityTest {
         assertTrue(be.items[2].isEmpty(), "취소하면 결과가 나오지 않는다");
     }
 
+    /** 처리기가 이벤트에서 칸을 비우고 가져간 스택은 칸에 되살아나지 않는다(바닐라는 가져간 옛 객체만 고친다). */
+    @Test
+    void stacksTakenByHandlersDoNotComeBack(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        RecipeManager rm = org.domi.furnace.server.recipe.SyntheticRecipes.manager(tmp);
+        Pos pos = new Pos(1, -60, 1);
+        FurnaceBlockEntity be = FurnaceBlockEntity.furnace(pos, B.defaultState("minecraft:furnace"));
+        int[] taken = new int[3];
+        var level = levelWith(rm, new org.domi.furnace.server.plugin.GameEvents() {
+            private void take(int slot) {
+                taken[slot] += be.items[slot].count();
+                be.items[slot] = ItemStack.EMPTY;
+            }
+            @Override public FurnaceBurn furnaceBurn(String dimension, Pos p, int state, ItemStack fuel, int burnTime) {
+                take(1);
+                return new FurnaceBurn(burnTime, true);
+            }
+            @Override public ItemStack furnaceSmelt(String dimension, Pos p, int state, ItemStack source, ItemStack result) {
+                take(0);
+                take(2);
+                return result;
+            }
+        });
+        be.items[0] = org.domi.furnace.server.recipe.SyntheticRecipes.item("raw_iron", 20);
+        be.items[1] = org.domi.furnace.server.recipe.SyntheticRecipes.item("coal", 30);
+        be.items[2] = org.domi.furnace.server.recipe.SyntheticRecipes.item("iron_ingot", 40);
+        be.cookingTotalTime = 200;
+        for (int i = 0; i < 205; i++) be.tick(level);
+        assertArrayEquals(new int[] {20, 30, 40}, taken);
+        for (int i = 0; i < 3; i++) assertTrue(be.items[i].isEmpty(), "칸 " + i);
+    }
+
     /** FurnaceStartSmeltEvent: 진행 0 에서 굽기를 시작하는 첫 틱에 한 번 불리고, 처리기가 정한 총 시간이 쓰인다. */
     @Test
     void furnaceStartSmeltSetsTotalCookTimeOnceAtProgressZero(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {

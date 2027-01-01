@@ -871,7 +871,6 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         if (tag.contains("AssignProfessionWhenSpawned")) assignProfessionWhenSpawned = tag.getBoolean("AssignProfessionWhenSpawned");
         readInventoryFromSave(tag);
         refreshBrain(level);
-        offers = null;
         if (tag.tags().get("Offers") instanceof NbtCompound w) {   // 1.21.4: Recipes 가 없으면 빈 거래 목록
             offers = new MerchantOffers();
             if (w.tags().get("Recipes") instanceof NbtList list) for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {

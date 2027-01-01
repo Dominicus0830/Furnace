@@ -180,7 +180,7 @@ public class ItemFrame extends HangingEntity {
             if (placed == null) return false;   // Paper: InteractionResult.FAIL
             setItem(placed);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_CHANGE, p);
-            if (p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) inv.set(ws, held.withCount(held.count() - 1));
+            if (p.gameMode() != org.domi.furnace.server.world.GameMode.CREATIVE) inv.update(ws, held, held.withCount(held.count() - 1));
         } else {
             ItemStack kept = level.gameEvents().itemFrameChange(p, this, getItem(), org.domi.furnace.api.event.player.PlayerItemFrameChangeEvent.Action.ROTATE);
             if (kept == null) return false;   // Paper: InteractionResult.FAIL

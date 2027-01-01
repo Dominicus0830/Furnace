@@ -284,6 +284,14 @@ class StructureBlockTest {
             // 상자 (3..12, 66..75, 3..12) 안쪽: 오프셋 = min - pos + 1, 크기 = (끝-시작) - 1
             assertArrayEquals(new int[] {3 - 8 + 1, 66 - 70 + 1, 3 - 8 + 1}, save.structurePos());
             assertArrayEquals(new int[] {8, 8, 8}, save.structureSize());
+            // 모서리가 둘 이상이면 저장 블록 자리는 상자에 넣지 않는다(바닐라)
+            Pos outside = new Pos(1, 64, 1);
+            lvl.setBlock(outside, B.defaultState(B.id("structure_block")), 3);
+            var far = (StructureBlockEntity) lvl.getBlockEntity(outside);
+            far.applyEdit(StructureBlockEntity.Mode.SAVE, "test:scan", new int[] {0, 1, 0}, new int[] {0, 0, 0}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            assertTrue(far.detectSize(lvl));
+            assertArrayEquals(new int[] {3, 3, 3}, far.structurePos());
+            assertArrayEquals(new int[] {8, 8, 8}, far.structureSize());
             return null;
         });
     }

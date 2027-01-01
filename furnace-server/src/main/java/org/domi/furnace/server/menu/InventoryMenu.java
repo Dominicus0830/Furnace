@@ -82,6 +82,13 @@ public class InventoryMenu extends AbstractContainerMenu implements RecipeBookMe
     @Override
     public boolean stillValid(MenuPlayer player) { return true; }
 
+    /** 커서나 제작 격자에 아이템이 있는가(되살아나거나 떠날 때 치울 것). */
+    public boolean holdsLooseItems() {
+        if (!getCarried().isEmpty()) return true;
+        for (int i = 0; i < craftSlots.size(); i++) if (!craftSlots.get(i).isEmpty()) return true;
+        return false;
+    }
+
     @Override
     public void removed(MenuPlayer player) {
         super.removed(player);

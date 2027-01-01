@@ -71,7 +71,7 @@ public class Mooshroom extends Cow {
             if (stewEffects != null) return true;   // 이미 가지고 있으면 연기 입자만
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
-                inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+                inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
             stewEffects = fx;
             playSound("entity.mooshroom.eat", 2.0F, 1.0F);
@@ -88,7 +88,7 @@ public class Mooshroom extends Cow {
         if (rest.isEmpty()) {
             inv.set(ws, out);
         } else {
-            inv.set(ws, rest);
+            inv.update(ws, held, rest);
             ItemStack left = inv.add(out, false, 64, false);
             if (!left.isEmpty()) region.playerDrop(p, left, false, true);
         }
@@ -104,7 +104,7 @@ public class Mooshroom extends Cow {
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
         var actor = new org.domi.furnace.server.block.PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
         org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 1);
-        if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+        if (actor.handChanged(hand)) inv.update(ws, held, actor.itemInHand(hand));
         return true;
     }
 
