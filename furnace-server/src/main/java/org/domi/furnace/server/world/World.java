@@ -39,6 +39,11 @@ public final class World {
     private final int biomeDirectBits;
     private final ExecutorService ioPool;
     private final ExecutorService genPool;
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (Throwable ignored) { }
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (OutOfMemoryError ignored) { }
+    }
+
     // 같은 region 파일의 save/load 를 FIFO 로(ioPool 다중 스레드에서 저장 전에 읽어 옛 내용을 되살리던 것)
     private static final int IO_LANES = 16;
     private final org.domi.furnace.server.world.anvil.IoLanes ioLanes;
@@ -652,24 +657,24 @@ public final class World {
     }
 
     /** 저장·종료용: 모든 region 의 dirty 청크 저장(각 region 스레드에서). 플레이어 저장은 각 연결의 channelInactive 가 한다. */
-    public List<CompletableFuture<Void>> flushAll() { return flushAll(null); }
+    public List<CompletableFuture<Void>> flushAll() { return flushAll((SaveSweep) null); }
 
     /** 이 차원의 저장 데이터를 쓸 때 함께 부르는 일(호환 계층의 플러그인 저장 데이터 — 바닐라 DimensionDataStorage.save). */
     private final java.util.concurrent.CopyOnWriteArrayList<Runnable> savedDataHooks = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public void addSavedDataHook(Runnable save) { savedDataHooks.add(java.util.Objects.requireNonNull(save, "save")); }
 
-    /** deferred 가 있으면 레인이 밀려 이번에 넣지 못한(자동 저장으로 넘긴) 청크 수를 더한다. */
-    private List<CompletableFuture<Void>> flushAll(java.util.concurrent.atomic.AtomicInteger deferred) {
+    /** sweep 이 있으면 첫 회차: 한 가지가 실패해도 나머지를 하고, 못 넣은 청크는 sweep 에 남긴다. */
+    private List<CompletableFuture<Void>> flushAll(SaveSweep sweep) {
         org.domi.furnace.server.map.MapStore.saveDirty();   // 바뀐 지도 데이터·idcounts
         List<CompletableFuture<Void>> fs = new ArrayList<>(forEachRegion(r -> {
-            r.releaseDisconnectedMounts();
-            r.saveOnlinePlayerVehicles();   // 바닐라 saveAll 의 플레이어 저장 중 탈것 몫(본체는 Player.requestSave)
-            int left = r.saveDirtyChunks();
-            if (deferred != null) deferred.addAndGet(left);
-            r.publishRaids();
+            step(sweep, r::releaseDisconnectedMounts);
+            step(sweep, r::saveOnlinePlayerVehicles);   // 바닐라 saveAll 의 플레이어 저장 중 탈것 몫(본체는 Player.requestSave)
+            if (sweep == null) r.saveDirtyChunks();
+            else r.sweepSave(sweep, true);
+            step(sweep, r::publishRaids);
             var saver = dragonFightSaver;
-            if (saver != null) snapshotDragonFight(r, saver);
+            if (saver != null) step(sweep, () -> snapshotDragonFight(r, saver));
         }));
         // 모든 region 이 습격 스냅샷을 올린 뒤 raids.dat 하나로 쓴다
         fs.add(CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).handle((v, t) -> {
@@ -694,31 +699,189 @@ public final class World {
         return fs;
     }
 
-    /**
-     * 종료·save-all 용: {@link #flushAll} 이 레인 역압으로 청크를 다 넣지 못했으면 IO 레인이 빈 뒤 다시 부르기를 되풀이한다(역압은 그대로
-     * 지켜 저장 스냅샷이 한꺼번에 쌓이지 않는다). flushAll 한 번은 레인이 밀리면 남은 청크를 다음 틱의 자동 저장으로 넘기는데, 종료 때는
-     * 다음 틱이 없어 그 청크가 저장되지 않고 사라졌다(여럿이 새 땅을 돌아 생성 청크가 많을 때 — M12). 한 번이라도 밀리지 않고 다 넣으면
-     * 끝난다(그 사이 새로 dirty 가 된 청크는 기다리지 않는다 — 틱이 도는 save-all 이 끝없이 돌지 않게). 마감을 넘기면 남은 수를,
-     * region 이 마감 안에 답하지 않아 남은 수를 모르면 -1 을 돌려준다.
-     */
-    public int flushAllDrained(long timeoutNanos) throws InterruptedException {
-        long deadline = System.nanoTime() + timeoutNanos;
-        int left = 0;
-        for (int round = 0; ; round++) {
-            java.util.concurrent.atomic.AtomicInteger deferred = new java.util.concurrent.atomic.AtomicInteger();
-            // 첫 회차는 전부(엔티티·지도·습격 포함), 다음 회차는 레인을 비운 뒤 미룬 청크만 — 적어도 하나는 넣어 회차마다 진행한다
-            boolean done = round == 0
-                    ? awaitQuietly(flushAll(deferred), deadline, Lang.t("world.what-save"))
-                    : awaitQuietly(forEachRegion(r -> deferred.addAndGet(r.saveDirtyChunks(false, true))), deadline, Lang.t("world.what-save"));
-            left = deferred.get();
-            if (!done) return -1;   // 마감 안에 region 이 답하지 않았다 — 남은 수를 모른다
-            if (left == 0 || System.nanoTime() >= deadline) break;
-            if (round > 0 && round % 10 == 0) {
-                org.slf4j.LoggerFactory.getLogger(World.class).info(Lang.t("world.save-split", dimension(), left));
-            }
-            awaitQuietly(java.util.List.of(ioBarrier()), deadline, Lang.t("world.what-io-drain"));
+    private static void step(SaveSweep sweep, Runnable task) {
+        if (sweep == null) {
+            task.run();
+            return;
         }
-        return left;
+        try {
+            task.run();
+        } catch (Throwable t) {
+            sweep.stepFailed(t);
+        }
+    }
+
+    /** 마감 하나로 도는 {@link #flushAllDrained(long, long)}. */
+    public int flushAllDrained(long timeoutNanos) throws InterruptedException { return flushAllDrained(timeoutNanos, timeoutNanos); }
+
+    /**
+     * 종료·save-all 용: 지금 dirty 인 청크를 모두 IO 레인에 넣을 때까지 되풀이한다. 레인이 밀리면 조금 빠지기를 기다렸다 이어 넣어 저장본이 한꺼번에
+     * 쌓이지 않는다. 첫 회차에 정한 청크만 쫓으므로(그 사이 새로 dirty 가 된 것은 자동 저장 몫) 틱이 도는 save-all 도 끝난다. 저장본을 뜨다 실패한
+     * 청크는 dirty 인 채 남아 다시 시도한다. stallNanos 동안 하나도 나아가지 않거나 totalNanos 를 넘기면 그만두고 못 넣은 수를, region 이 답하지
+     * 않아 남은 수를 모르면 -1 을 돌려준다.
+     */
+    public int flushAllDrained(long stallNanos, long totalNanos) throws InterruptedException {
+        SaveClock clock = new SaveClock(stallNanos, totalNanos);
+        SaveSweep sweep = new SaveSweep();
+        clock.sweep = sweep;
+        long pause = Math.min(200, stallNanos / 1_000_000L);
+        List<CompletableFuture<Void>> round = null;
+        while (round == null) {
+            try {
+                round = flushAll(sweep);
+            } catch (OutOfMemoryError e) {   // 다시 해도 된다 — 이미 저장한 청크는 dirty 가 아니다
+                releaseCaches();
+                if (clock.expired()) return -1;
+                Thread.sleep(pause);
+            }
+        }
+        if (!awaitRound(round, clock, sweep)) return -1;   // region 이 답하지 않았다 — 남은 수를 모른다
+        long nextLog = System.nanoTime() + SAVE_PROGRESS_NANOS;
+        for (long before = -1; ; ) {
+            try {
+                sweep.prune(this);
+                if (sweep.remaining() == 0 || clock.expired()) break;
+                if (System.nanoTime() - nextLog >= 0) {
+                    nextLog += SAVE_PROGRESS_NANOS;
+                    org.slf4j.LoggerFactory.getLogger(World.class).info(Lang.t("world.save-split", dimension(), sweep.remaining()));
+                }
+                if (sweep.saved() == before) Thread.sleep(pause);   // 하나도 못 넣었다(메모리 부족) — 자리가 나길 기다린다
+                before = sweep.saved();
+                while (ioLanes != null && ioLanes.totalBacklog() > ioBacklogLimit && !clock.expired()) Thread.sleep(2);
+                if (!awaitRound(forEachRegion(r -> r.sweepSave(sweep, false)), clock, sweep)) break;
+            } catch (OutOfMemoryError e) {
+                releaseCaches();
+                if (clock.expired()) break;
+                Thread.sleep(pause);
+            }
+        }
+        return sweep.unsaved();
+    }
+
+    private static final long SAVE_PROGRESS_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+
+    /** 저장 하나의 마감: 저장이 나아가는 동안은 stall 만큼씩 늦춰지되 total 을 넘지 않는다. */
+    private final class SaveClock {
+        private final long stall, hard;
+        private long until, seen;
+        SaveSweep sweep;
+
+        SaveClock(long stall, long total) {
+            long now = System.nanoTime();
+            this.stall = Math.max(1, stall);
+            this.hard = now + Math.max(1, total);
+            this.until = now + this.stall;
+        }
+
+        boolean expired() {
+            long now = System.nanoTime();
+            long p = (sweep == null ? 0 : sweep.saved()) + (ioLanes == null ? 0 : ioLanes.finished());
+            if (p != seen) {
+                seen = p;
+                until = now + stall;
+            }
+            return now - until >= 0 || now - hard >= 0;
+        }
+
+        /** f 가 끝날 때까지 기다린다. 마감이면 TimeoutException. */
+        void await(CompletableFuture<?> f) throws InterruptedException, java.util.concurrent.ExecutionException, java.util.concurrent.TimeoutException {
+            while (true) {
+                try {
+                    long left = Math.min(until, hard) - System.nanoTime();
+                    f.get(Math.max(1, Math.min(left, 1_000_000_000L)), java.util.concurrent.TimeUnit.NANOSECONDS);
+                    return;
+                } catch (java.util.concurrent.TimeoutException e) {
+                    if (expired()) throw e;
+                }
+            }
+        }
+    }
+
+    /** region 의 답을 모두 받았으면 true. 실패한 답은 sweep 에 실패로 적는다. */
+    private static boolean awaitRound(List<CompletableFuture<Void>> fs, SaveClock clock, SaveSweep sweep) throws InterruptedException {
+        boolean all = true;
+        for (var f : fs) {
+            try {
+                clock.await(f);
+            } catch (java.util.concurrent.TimeoutException e) {
+                if (all) org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.save-deadline", Lang.t("world.what-save")), e);
+                all = false;
+            } catch (java.util.concurrent.ExecutionException e) {
+                sweep.stepFailed(e.getCause() == null ? e : e.getCause());
+            }
+        }
+        return all;
+    }
+
+    /**
+     * 종료 저장: {@link #flushAllDrained(long, long)} 뒤 IO 레인이 다 쓸 때까지 기다리고, 쓰다 실패해 dirty 로 되돌아온 청크가 있으면 한 번 더 한다.
+     * 못 쓴 청크 수(모르면 -1).
+     */
+    public int flushForShutdown(long stallNanos, long totalNanos) throws InterruptedException {
+        long hard = System.nanoTime() + totalNanos;
+        for (int pass = 0; ; pass++) {
+            long failures = saveFailures.get();
+            int left = flushAllDrained(stallNanos, Math.max(1, hard - System.nanoTime()));
+            try {
+                new SaveClock(stallNanos, Math.max(1, hard - System.nanoTime())).await(ioBarrier());
+            } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) {
+                org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.save-deadline", Lang.t("world.what-io-drain")), e);
+                return left == 0 ? -1 : left;
+            }
+            if (pass > 0 || saveFailures.get() == failures) return left;
+        }
+    }
+
+    // ------------------------------------------------------------------ 메모리 부족
+
+    /** 오르면 region 이 다시 만들 수 있는 것(패킷 본문)을 놓는다. */
+    private static final java.util.concurrent.atomic.AtomicInteger memoryPressure = new java.util.concurrent.atomic.AtomicInteger();
+    private static volatile long lastPressure = System.nanoTime() - 60_000_000_000L;
+
+    static int memoryPressure() { return memoryPressure.get(); }
+
+    /** 다시 만들 수 있는 것을 모두 놓게 한다(많아야 1초에 한 번). 아무 스레드. */
+    public static void releaseCaches() {
+        long now = System.nanoTime();
+        if (now - lastPressure < 1_000_000_000L) return;
+        lastPressure = now;
+        memoryPressure.incrementAndGet();
+    }
+
+    /** 메모리 부족으로 난 실패인가 — 그러면 놓을 수 있는 것을 놓게 한다. */
+    static boolean outOfMemory(Throwable t) {
+        for (Throwable c = t; c != null; c = c.getCause()) {
+            if (!(c instanceof OutOfMemoryError)) continue;
+            releaseCaches();
+            return true;
+        }
+        return false;
+    }
+
+    /** 메모리 부족으로 실패한 저장을 다시 하기까지의 틈(ms)과 횟수. 기다리는 레인이 밀려 새 저장·퇴출이 멈추므로 자리가 난다. */
+    static long memoryRetryMs = 1000;
+    static final int MEMORY_RETRIES = 60;
+
+    private static void warnNoMemory(String what) {
+        try {
+            org.slf4j.LoggerFactory.getLogger(World.class).warn(Lang.t("world.save-no-memory", what, memoryRetryMs));
+        } catch (OutOfMemoryError ignored) {
+            // 적을 메모리도 없다
+        }
+    }
+
+    /** 메모리 부족이면 자리가 날 때까지 되풀이한다 — 내린 청크의 저장본은 이 스레드가 마지막으로 들고 있어 여기서 놓으면 사라진다. */
+    static <T> T awaitMemory(java.util.concurrent.Callable<T> action, String what) throws Exception {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return action.call();
+            } catch (OutOfMemoryError e) {
+                releaseCaches();
+                if (attempt > MEMORY_RETRIES) throw e;
+                if (attempt == 1) warnNoMemory(what);
+                Thread.sleep(memoryRetryMs);
+            }
+        }
     }
 
     /** 모두 마감 안에 끝났으면 true(실패해도 끝난 것으로 본다 — 로그만). */
@@ -775,20 +938,22 @@ public final class World {
         }
         final long staleSeqF = staleSeq;
         ioWriteLane(cx, cz).execute(() -> {
-            boolean ok;
+            boolean ok = false;
+            Throwable failure = null;
             try {
-                byte[] bytes = NbtIo.toBytes(anvil.codec().toNbt(snapF), "");
+                byte[] bytes = awaitMemory(() -> NbtIo.toBytes(anvil.codec().toNbt(snapF), ""), Lang.t("world.what-chunk-save", cx, cz));
                 if (undo != null) {
                     if (!undo.taken) undo.before = anvil.store().readPayload(cx, cz);   // 두 번째부터는 처음 것을 지킨다
                     undo.lightStale |= staleSeqF != 0;
                     undo.taken = true;
                 }
                 ok = runWithRetry(() -> anvil.store().writeChunk(cx, cz, bytes), Lang.t("world.what-chunk-save", cx, cz), e -> reportSaveError("chunk", cx, cz, e));
-            } catch (Exception e) {
-                org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.chunk-serialize-failed", cx, cz), e);
-                ok = false;
+            } catch (Throwable e) {
+                failure = e;   // 기록은 되돌린 뒤에 — 기록하다 또 메모리가 모자라면 되돌리지 못한다
             }
-            if (!ok) onChunkSaveFailed(new ChunkPos(cx, cz), col);
+            if (!ok) onChunkSaveFailed(cx, cz, col);
+            if (failure != null) org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.chunk-serialize-failed", cx, cz), failure);
+            else if (!ok) return;
             else if (staleSeqF != 0) lightStale().clearIfSeq(cx, cz, staleSeqF);
         });
     }
@@ -813,13 +978,21 @@ public final class World {
         });
     }
 
-    private void onChunkSaveFailed(ChunkPos cp, ChunkColumn col) {
+    private void onChunkSaveFailed(int cx, int cz, ChunkColumn col) {
         saveFailures.incrementAndGet();
         if (col == null) return;
-        try {
-            runAtChunk(cp, r -> r.restoreDirtyAfterFailedSave(cp, col));
-        } catch (RuntimeException e) {
-            org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.chunk-save-lost-no-region", cp), e);
+        for (int attempt = 0; ; attempt++) {
+            try {
+                ChunkPos cp = new ChunkPos(cx, cz);
+                runAtChunk(cp, r -> r.restoreDirtyAfterFailedSave(cp, col));
+                return;
+            } catch (OutOfMemoryError e) {
+                if (attempt >= MEMORY_RETRIES) throw e;
+                java.util.concurrent.locks.LockSupport.parkNanos(memoryRetryMs * 1_000_000L);
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.chunk-save-lost-no-region", new ChunkPos(cx, cz)), e);
+                return;
+            }
         }
     }
 
@@ -840,6 +1013,16 @@ public final class World {
 
     /** 가장 긴 IO 레인 대기열 길이. */
     public int ioBacklog() { return ioLanes == null ? 0 : ioLanes.maxBacklog(); }
+
+    /**
+     * save-all·종료 저장의 역압. 그 청크의 레인만 본다 — 가장 긴 레인을 보면 한 파일에 몰린 청크가 다른 파일 저장까지 막는다. 모든 레인의 합에도
+     * 한도({@link #sweepFull})가 있어 저장본이 쌓이지 않는다.
+     */
+    boolean sweepLaneFull(int cx, int cz) {
+        return !forceSave && snapshotSaves.get() == 0 && ioLanes != null && ioLanes.backlog(cx, cz) >= ioBacklogLimit;
+    }
+
+    boolean sweepFull() { return !forceSave && snapshotSaves.get() == 0 && ioLanes != null && ioLanes.totalBacklog() >= 4L * ioBacklogLimit; }
 
     /** 저장 역압: 레인이 밀려 있으면 이번 틱 저장 제출을 멈춘다. 월드를 내리며 저장하는 동안(forceSave)·백업 기준점 저장 중은 미루지 않는다. */
     public boolean ioBackedUp() { return !forceSave && snapshotSaves.get() == 0 && ioBacklog() >= ioBacklogLimit; }
@@ -897,6 +1080,7 @@ public final class World {
             w.holdTicks(true);
             w.freezeTravel();
         }
+        releaseCaches();   // 더 보낼 곳이 없는 패킷 본문을 놓아 저장이 쓸 자리를 만든다
         List<CompletableFuture<Void>> quiet = new ArrayList<>();
         if (quiesceGlobal != null) quiet.add(quiesceGlobal.get());
         for (World w : worlds) quiet.add(w.quiesce());
@@ -1021,11 +1205,12 @@ public final class World {
         long[] backoff = saveRetryBackoffMs;
         for (int attempt = 0; ; attempt++) {
             try {
-                action.run();
+                awaitMemory(() -> { action.run(); return null; }, what);
                 return true;
-            } catch (Exception e) {
+            } catch (Throwable t) {
+                Exception e = t instanceof Exception x ? x : new RuntimeException(t);
                 var log = org.slf4j.LoggerFactory.getLogger(World.class);
-                if (attempt >= backoff.length) {
+                if (attempt >= backoff.length || t instanceof OutOfMemoryError) {   // 메모리 부족은 awaitMemory 가 이미 오래 기다렸다
                     log.error(Lang.t("world.save-gave-up", what, attempt + 1), e);
                     if (gaveUp != null) gaveUp.accept(e);
                     return false;
@@ -1245,11 +1430,16 @@ public final class World {
         if (!(worldSource instanceof AnvilWorldSource anvil) || anvil.entityStore() == null) return;
         ioWriteLane(chunkX, chunkZ).execute(() -> {
             synchronized (anvil.entityLock(chunkX, chunkZ)) {
+                String what = Lang.t("world.what-entity-save", chunkX, chunkZ);
+                boolean ok = false;
                 try {
-                    anvil.appendEntities(chunkX, chunkZ, tags);
-                } catch (Exception e) {
+                    // 덧붙인 저장본은 한 번만 만든다 — 쓰기를 다시 할 때 디스크를 또 읽으면 두 번 붙을 수 있다
+                    byte[] bytes = awaitMemory(() -> anvil.appendedEntities(chunkX, chunkZ, tags), what);
+                    ok = runWithRetry(() -> anvil.entityStore().writeChunk(chunkX, chunkZ, bytes), what);
+                } catch (Throwable e) {
                     org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.entity-append-failed", chunkX, chunkZ), e);
                 }
+                if (!ok) saveFailures.incrementAndGet();
             }
         });
     }
@@ -1943,6 +2133,11 @@ public final class World {
         BodyJob(boolean speculative) { this.speculative = speculative; }
     }
 
+    /** 만들고 있거나 region 이 아직 받지 않은 본문 수. */
+    private final java.util.concurrent.atomic.AtomicInteger bodiesInFlight = new java.util.concurrent.atomic.AtomicInteger();
+    /** 메모리가 빠듯할 때 미리 만들어 둘 본문 수(한 개 약 32KB). */
+    private static final int TIGHT_BODIES = 64;
+
     /** 미리 직렬화 일이 풀에서 시작하기 전에 낡아(청크가 바뀌어) 건너뛴 수 — 결과를 쓸 곳이 없던 일(측정·시험 신호, T-011). */
     final java.util.concurrent.atomic.AtomicInteger staleBodySkips = new java.util.concurrent.atomic.AtomicInteger();
     /** auto 전송이 이웃 청크가 올라오는 중이라 본문 직렬화를 미룬 수(측정·시험 신호, T-011). */
@@ -1963,6 +2158,8 @@ public final class World {
         long version = col.modCount();
         int looks = org.domi.furnace.server.block.CustomBlockHooks.epoch();
         BodyJob f = new BodyJob(speculative);
+        bodiesInFlight.incrementAndGet();
+        f.whenComplete((b, e) -> bodiesInFlight.decrementAndGet());
         col.inflightSerializedBody(f);
         // 결과(성공·실패)는 주인 스레드 태스크 안에서 진행 표시를 내린 뒤 완료한다 — 그 뒤 요청이 끝난(실패한)
         // future 를 물려받지 않는다. 캐시 쓰기도 같은 태스크라 내림과 캐시 사이에 틈이 없다.
@@ -2078,6 +2275,9 @@ public final class World {
             return BODY_SYNC;
         }
         if (sendingNow && col.bodyWaits() < MAX_BODY_WAITS) col.bodyWaits(col.bodyWaits() + 1);
+        // 메모리가 빠듯하면 받을 region 보다 앞서 본문을 쌓지 않는다. 오래 기다린 청크는 그대로 만든다.
+        if (bodiesInFlight.get() >= TIGHT_BODIES && org.domi.furnace.server.maintenance.MemoryWatch.tight()
+                && !(sendingNow && col.bodyWaits() >= MAX_BODY_WAITS)) return BODY_PENDING;
         if (col.inflightSerializedBody() == null) {
             Region owner = regionizer.ownerOf(cp.x(), cp.z());
             // 미리 직렬화: 결과는 캐시로만 받는다(배치는 다음 틱에 캐시를 본다). 기다리는 요청이 없으니 낡으면 풀이 건너뛴다.

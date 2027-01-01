@@ -658,6 +658,7 @@ public final class FurnaceMain {
 
         // 종료 순서 계약(ShutdownSequence.Step 순서, docs/api/lifecycle.md): 종료 이벤트 → 플러그인 끄기(접속자·region 살아 있음)
         // → 원격 서비스 → 네트워크 → region 저장 → 저장소 → 스케줄러 → 플러그인 클래스로더. region 정지는 onDisable 이 다 끝난 뒤다.
+        var chunksLost = new java.util.concurrent.atomic.AtomicBoolean();   // 종료 저장이 못 쓴 청크가 있다
         ShutdownSequence stop = new ShutdownSequence()
                 .on(ShutdownSequence.Step.SHUTDOWN_EVENT, () -> {
                     log.info("Stopping server");
@@ -688,8 +689,9 @@ public final class FurnaceMain {
                     }
                     // 각 region 스레드서 dirty 청크 + 접속 플레이어 flush(scheduler 살아있을 때). 레인이 밀려도 남은 청크를 다음 틱으로
                     // 넘기지 않고 비울 때까지 되풀이한다(종료 때는 다음 틱이 없다 — 예전엔 그 청크가 사라졌다).
-                    // region 스레드가 멈춰 있어도 종료가 영원히 안 끝나지 않게 마감을 둔다. 하나가 실패/지연돼도 나머지 정리는 계속한다.
-                    long flushDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(60);
+                    // region 스레드가 멈춰 있어도 종료가 영원히 안 끝나지 않게 마감을 둔다: 1분 동안 하나도 저장하지 못하거나 모두 합쳐 10분을
+                    // 넘기면 그만둔다(나아가는 동안은 끊지 않는다 — 청크가 많거나 메모리가 빠듯하면 1분을 넘긴다). 하나가 실패/지연돼도 나머지 정리는 계속한다.
+                    long flushDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(10);
                     // 저장 기준점(A03-01): 틱을 붙잡고 날아가는 차원 이동을 다 도착시킨 뒤 저장한다 — 차원마다 차례로 저장하는 사이에 엔티티가
                     // 건너가 복제(먼저 저장된 차원에서 나감)되거나 소실(나중 차원에서 들어옴)되지 않게. 백업 기준점과 같다. 종료라 놓지 않는다.
                     try {
@@ -704,9 +706,16 @@ public final class FurnaceMain {
                     for (World w : dimensions.all()) w.relight().shutdown();   // 빛 다시 계산의 붙잡기를 풀어 저장 전 빛 계산이 마저 하게(T-197 검토 R1)
                     for (World w : dimensions.all()) {
                         try {
-                            int left = w.flushAllDrained(Math.max(1, flushDeadline - System.nanoTime()));
-                            if (left != 0) log.error(Lang.t("stop.flush-deadline", w.dimension(), left));
+                            int left = w.flushForShutdown(java.util.concurrent.TimeUnit.SECONDS.toNanos(60), Math.max(1, flushDeadline - System.nanoTime()));
+                            if (left != 0) {
+                                chunksLost.set(true);
+                                log.error(Lang.t("stop.flush-deadline", w.dimension(), left));
+                            }
+                        } catch (OutOfMemoryError e) {
+                            chunksLost.set(true);
+                            log.error(Lang.t("stop.flush-deadline", w.dimension(), -1), e);
                         } catch (InterruptedException e) {
+                            chunksLost.set(true);
                             log.error(Lang.t("stop.flush-interrupted"), e);   // 인터럽트 표시는 다시 세우지 않는다 — 뒤 단계(저장소 닫기)가 대기를 건너뛰지 않게
                         }
                     }
@@ -738,7 +747,7 @@ public final class FurnaceMain {
                         saveLevelData.run();
                         closeLevelFiles(dimensionDats, storage);
                         org.domi.furnace.server.entity.PlayerStorages.closeAndUnbind();   // 플레이어 저장이 다 끝난 뒤(위 PLAYER 단계)
-                        if (failed == 0) log.info("All dimensions are saved");   // 저장소를 다 닫은 뒤(Paper 도 저장이 끝난 뒤에 찍는다)
+                        if (failed == 0 && !chunksLost.get()) log.info("All dimensions are saved");   // 저장소를 다 닫은 뒤(Paper 도 저장이 끝난 뒤에 찍는다)
                     } catch (Exception e) {
                         log.error(Lang.t("stop.flush-failed"), e);
                     }
@@ -823,6 +832,7 @@ public final class FurnaceMain {
         console.attach(core);
         InterruptConfirm.installIfEnabled(org.domi.furnace.server.config.OperatorOptions.current());
         // 전역 틱: 시간·날씨(바닐라 ServerLevel.tick 의 전역 부분). 고정 박자 — /tps 의 전역 값이 이 박동이다.
+        org.domi.furnace.server.maintenance.MemoryWatch.start(World::releaseCaches);
         var beat = new FixedRateBeat(scheduler, core::scheduledTick, 50_000_000L);
         core.tickDeadline(() -> beat.next);   // 바닐라 nextTickTimeNanos(호환 MinecraftServer 필드)
         beat.start();
@@ -1041,6 +1051,11 @@ public final class FurnaceMain {
      * 과부하: 바닐라처럼 1초 + 20틱 넘게 밀렸고 지난 경고 뒤 10초 + 100틱이 지났으면 "Can't keep up!" 을 찍고 밀린 틱을 건너뛴다.
      */
     static final class FixedRateBeat implements Runnable {
+        static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+            try { throw SafeLog.probe(); } catch (Throwable ignored) { }
+            try { throw SafeLog.probe(); } catch (OutOfMemoryError ignored) { }
+        }
+
         /** 바닐라 OVERLOADED_THRESHOLD_NANOS(1초)·OVERLOADED_TICKS_THRESHOLD(20)·OVERLOADED_WARNING_INTERVAL_NANOS(10초)·…_TICKS(100). */
         static final long OVERLOADED_THRESHOLD_NANOS = 1_000_000_000L;
         static final long OVERLOADED_WARNING_INTERVAL_NANOS = 10_000_000_000L;
@@ -1073,9 +1088,20 @@ public final class FurnaceMain {
                 next += period;
                 task.run();
             } catch (Throwable t) {
-                errors.report(Lang.t("error.label.global-tick"), t);   // 예전엔 future 에 담겨 사라졌다
+                try {
+                    errors.report(Lang.t("error.label.global-tick"), t);   // 예전엔 future 에 담겨 사라졌다
+                } catch (OutOfMemoryError ignored) {
+                    // 적을 메모리도 없다
+                }
             } finally {
-                schedule();
+                while (true) {
+                    try {
+                        schedule();
+                        break;
+                    } catch (OutOfMemoryError e) {   // 다음 박동을 못 걸면 서버가 멈춘다 — 자리가 날 때까지
+                        java.util.concurrent.locks.LockSupport.parkNanos(10_000_000L);
+                    }
+                }
             }
         }
 

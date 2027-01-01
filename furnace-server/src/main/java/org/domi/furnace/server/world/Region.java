@@ -188,6 +188,7 @@ public final class Region {
      */
     void runTick(boolean gameTick, boolean manualHold) {
         lastRunTicked = false;
+        dropBodiesUnderPressure();
         // /tick sprint lockstep: 전역을 앞서면 이번 차례는 작업 큐만 비우고 틱(지연 작업 시계·월드·플레이어 처리)은 하지 않는다
         sprintHeld = !manualHold && gameTick && sprintHoldsNow();
         boolean hold = sprintHeld || manualHold;
@@ -289,6 +290,10 @@ public final class Region {
     }
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Region.class);
+
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (Throwable ignored) { }
+    }
     private static final java.util.concurrent.atomic.AtomicInteger MIRROR_FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     /** 거울 맞추기가 예외를 냈다 — 처음 몇 번만 쌓임까지 남긴다(그 뒤로는 100번마다 한 줄). */
@@ -1465,36 +1470,149 @@ public final class Region {
 
     /**
      * 로드된 dirty 청크 전부 저장(스냅샷→IO write), dirty clear. 레인이 밀려 다 넣지 못하면 남은 수를 돌려준다(그 청크들은 자동 저장
-     * 큐로 넘어간다 — 틱이 계속 돌 때만 저장된다. 종료·save-all 은 {@link World#flushAllDrained} 로 다시 부른다).
+     * 큐로 넘어간다 — 틱이 계속 돌 때만 저장된다. 종료·save-all 은 {@link World#flushAllDrained(long, long)}).
      */
-    public int saveDirtyChunks() { return saveDirtyChunks(true, false); }
-
-    /**
-     * withEntities 면 엔티티 묶음·POI 도 저장한다(역압 없이 모두). drain 의 다음 회차는 청크만 — 엔티티 쓰기를 회차마다 다시 넣으면 그것만으로
-     * 레인이 다시 차 청크가 하나도 못 들어간다. atLeastOne 이면 역압이 있어도 첫 청크 하나는 넣는다(레인을 비운 뒤라 회차마다 진행을 보장).
-     */
-    int saveDirtyChunks(boolean withEntities, boolean atLeastOne) {
+    public int saveDirtyChunks() {
         autosaveEntityQueue = null;
         autosaveChunkQueue = null;
-        if (withEntities) saveEntities();
+        saveEntities();
+        settleForSave();
+        for (ChunkPos cp : new ArrayList<>(dirtyChunks)) {
+            // 레인이 밀렸다 — 남은 dirty 청크(cp 포함, 아직 지우지 않았다)를 자동 저장 큐로 넘겨 다음 틱부터 나눠 저장
+            if (world.ioBackedUp()) { autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks); return dirtyChunks.size(); }
+            saveDirtyChunk(cp);
+        }
+        return 0;
+    }
+
+    private void settleForSave() {
         syncAllMirrors();   // 플러그인이 고친 거울을 먼저 들여온다(N2b-4 — 그 사이 setUnsaved 일지가 저장 대상에 넣는다)
         // 마지막 틱의 편집으로 남은 빛 검사를 마저 돈다 — 안 그러면 새 블록 + 옛 빛이 저장되고, 다시 올릴 때 그 저장 빛을 믿는다(PR #304 검토 R2).
         // 빛이 바뀐 청크는 dirty 가 돼 아래에서 같이 저장된다. 방송은 다음 틱 그대로.
         if (level != null) level.runLightUpdates();
-        if (dirtyChunks.isEmpty()) return 0;
-        boolean first = true;
-        for (ChunkPos cp : new ArrayList<>(dirtyChunks)) {
-            ChunkColumn col = ownedChunk(cp.x(), cp.z());
-            // 레인이 밀렸다 — 남은 dirty 청크(cp 포함, 아직 지우지 않았다)를 자동 저장 큐로 넘겨 다음 틱부터 나눠 저장
-            if (!(atLeastOne && first) && world.ioBackedUp()) { autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks); return dirtyChunks.size(); }
-            first = false;
-            if (col != null && col.dirty()) {
-                saveLoadedChunk(cp.x(), cp.z(), col);
-            }
-            if (col != null) col.idleUndo(null);   // 미리 저장한 것도 이 저장에 든 셈이다
-            dirtyChunks.remove(cp);
+    }
+
+    private void saveDirtyChunk(ChunkPos cp) {
+        ChunkColumn col = ownedChunk(cp.x(), cp.z());
+        if (col != null && col.dirty()) saveLoadedChunk(cp.x(), cp.z(), col);
+        if (col != null) col.idleUndo(null);   // 미리 저장한 것도 이 저장에 든 셈이다
+        dirtyChunks.remove(cp);
+    }
+
+    /**
+     * save-all·종료 저장의 한 회차(이 region 몫). 첫 회차는 엔티티·POI 를 역압 없이 한 번에 저장하고(회차로 나누면 청크를 건너간 엔티티가 두 번
+     * 저장되거나 빠진다) 지금 dirty 인 청크를 sweep 에 적은 뒤 넣는다. 다음 회차는 sweep 에 남은 것만 — 적어도 하나는 넣어 회차마다 나아간다.
+     * 청크 하나가 실패해도 나머지를 하고, 메모리가 모자라면 그 회차를 접는다. 실패한 청크는 dirty 인 채 sweep 에 남는다.
+     */
+    void sweepSave(SaveSweep s, boolean first) {
+        dropBodiesUnderPressure();
+        if (first) {
+            autosaveEntityQueue = null;
+            autosaveChunkQueue = null;
+            for (long key : present.snapshot()) sweepEntities(s, key);
+        } else {
+            for (long key : s.entityKeys()) if (present.contains(key)) sweepEntities(s, key);
         }
-        return 0;
+        try {
+            settleForSave();
+        } catch (Throwable t) {
+            if (first || !World.outOfMemory(t)) s.stepFailed(t);
+        }
+        boolean one = !first;
+        List<ChunkPos> todo = sweepChunks(s, first);
+        long deadline = System.nanoTime() + (first ? FIRST_SWEEP_NANOS : SWEEP_BUDGET_NANOS);
+        for (ChunkPos cp : todo) {
+            if (!one && (world.sweepFull() || System.nanoTime() - deadline >= 0)) break;   // 틱이 돌 틈을 준다 — 나머지는 다음 회차에
+            if (!one && world.sweepLaneFull(cp.x(), cp.z())) continue;
+            one = false;
+            long key = Regionizer.chunkKey(cp.x(), cp.z());
+            try {
+                saveDirtyChunk(cp);
+                s.chunkSaved(key);
+            } catch (Throwable t) {
+                s.chunkFailed(key, t);
+                if (World.outOfMemory(t)) break;
+            }
+        }
+        // 못 넣은 것은 자동 저장도 함께 나눠 저장한다(이 저장이 마감에 걸려도 남지 않게)
+        if (autosaveChunkQueue == null && !dirtyChunks.isEmpty()) {
+            for (ChunkPos cp : todo) {
+                if (!s.hasChunk(Regionizer.chunkKey(cp.x(), cp.z()))) continue;
+                autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks);
+                break;
+            }
+        }
+    }
+
+    /** 첫 회차가 청크에 쓰는 시간 — 블록 엔티티가 있는 청크가 되도록 많이 플레이어·엔티티와 같은 때에 들어가게 길게 둔다. */
+    private static final long FIRST_SWEEP_NANOS = 50_000_000L;
+    /** 그다음 회차마다 region 을 붙잡는 시간. */
+    private static final long SWEEP_BUDGET_NANOS = 20_000_000L;
+
+    /** 이번 회차에 넣을 청크. 첫 회차는 sweep 에 적고, 블록 엔티티(상자 등)가 있는 청크를 앞에 둔다 — 플레이어·엔티티와 같은 때의 아이템이 저장되게. */
+    private List<ChunkPos> sweepChunks(SaveSweep s, boolean first) {
+        List<ChunkPos> todo = new ArrayList<>(), rest = new ArrayList<>();
+        for (ChunkPos cp : new ArrayList<>(dirtyChunks)) {
+            long key = Regionizer.chunkKey(cp.x(), cp.z());
+            if (!first) {
+                if (s.hasChunk(key)) todo.add(cp);
+                continue;
+            }
+            ChunkColumn col = ownedChunk(cp.x(), cp.z());
+            if (col == null || !col.dirty()) {
+                saveDirtyChunk(cp);   // 저장할 것은 없고 목록에서만 뺀다
+                continue;
+            }
+            s.addChunk(key);
+            (col.blockEntities().isEmpty() ? rest : todo).add(cp);
+        }
+        todo.addAll(rest);
+        return todo;
+    }
+
+    private void sweepEntities(SaveSweep s, long key) {
+        try {
+            saveEntities(key);
+            s.entitiesSaved(key);
+        } catch (Throwable t) {
+            s.entitiesFailed(key, t);
+        }
+    }
+
+    /** 이만큼의 틱에 한 번씩 올라온 청크를 모두 훑어, 그 사이 아무도 받아 가지 않은 패킷 본문을 놓는다. */
+    static final int BODY_SCAN_TICKS = 200;
+    private long[] bodyScan = {};
+    private int bodyScanAt;
+
+    /**
+     * 패킷 본문(압축 전 약 30KB)을 청크마다 끝없이 들고 있지 않는다 — 다 받은 청크의 본문은 쓸 일이 없는데 청크 메모리의 3분의 1이 넘었다.
+     * 틱마다 200분의 1씩 보고, 두 번 볼 동안(10~20초) 아무도 읽지 않은 것을 놓는다. 다시 필요하면 지금 내용으로 또 만든다(바이트까지 같다).
+     */
+    private void dropIdleBodies() {
+        if (bodyScanAt >= bodyScan.length) {
+            bodyScan = present.snapshot();
+            bodyScanAt = 0;
+        }
+        int end = Math.min(bodyScan.length, bodyScanAt + bodyScan.length / BODY_SCAN_TICKS + 1);
+        for (; bodyScanAt < end; bodyScanAt++) {
+            long key = bodyScan[bodyScanAt];
+            ChunkColumn col = ownedChunk(Regionizer.chunkX(key), Regionizer.chunkZ(key));
+            if (col != null) col.ageBody();
+        }
+    }
+
+    /** 이 region 이 마지막으로 본 메모리 부족 신호. */
+    private int pressureSeen = World.memoryPressure();
+
+    /** 메모리가 모자라다는 신호가 새로 왔으면 다시 만들 수 있는 패킷 본문을 모두 놓는다. */
+    private void dropBodiesUnderPressure() {
+        int now = World.memoryPressure();
+        if (now == pressureSeen) return;
+        pressureSeen = now;
+        for (long key : present) {
+            ChunkColumn col = ownedChunk(Regionizer.chunkX(key), Regionizer.chunkZ(key));
+            if (col != null) col.dropBody();
+        }
     }
 
     // 자동 저장은 한 틱에 몰아 하지 않고 틱마다 시간 예산(AUTOSAVE_BUDGET_NANOS) 안에서 나눠 한다 — 청크가 많이 바뀐 서버에서 5분마다 틱이 튀던 것.
@@ -1537,13 +1655,7 @@ public final class Region {
         Long key;
         while (autosaveEntityQueue != null && (key = autosaveEntityQueue.poll()) != null) {
             if (world.ioBackedUp()) { autosaveEntityQueue.addFirst(key); return; }
-            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
-            ChunkColumn col = level == null ? null : ownedChunk(cx, cz);
-            if (col != null) {
-                var root = level.chunkEntitiesForSave(col, cx, cz, false);
-                if (root != null) world.saveEntitiesAsync(cx, cz, root);
-                savePoi(cx, cz, col);
-            }
+            saveEntities(key.longValue());
             if (System.nanoTime() > deadline) return;
         }
         ChunkPos cp;
@@ -1566,15 +1678,16 @@ public final class Region {
 
     /** 로드된 청크의 엔티티를 저장한다(엔티티가 있거나 디스크에 있던 청크 — 바닐라 자동 저장의 storeChunkSections). */
     private void saveEntities() {
-        if (level == null) return;
-        for (long key : present) {
-            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
-            ChunkColumn col = ownedChunk(cx, cz);
-            if (col == null) continue;
-            var root = level.chunkEntitiesForSave(col, cx, cz, false);
-            if (root != null) world.saveEntitiesAsync(cx, cz, root);
-            savePoi(cx, cz, col);
-        }
+        if (level != null) for (long key : present) saveEntities(key);
+    }
+
+    private void saveEntities(long key) {
+        int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+        ChunkColumn col = level == null ? null : ownedChunk(cx, cz);
+        if (col == null) return;
+        var root = level.chunkEntitiesForSave(col, cx, cz, false);
+        if (root != null) world.saveEntitiesAsync(cx, cz, root);
+        savePoi(cx, cz, col);
     }
 
     /** POI 가 바뀌었으면 poi/ 에 쓴다(바닐라 SectionStorage.saveDirty — 자동 저장과 내릴 때). */
@@ -1582,8 +1695,8 @@ public final class Region {
         var poi = col.poi();
         if (poi == null || !poi.dirty() || !world.chunkSaving(cx, cz)) return;   // 저장 안 함이면 dirty 를 남겨 둔다
         var root = poi.save(org.domi.furnace.server.world.anvil.AnvilChunkCodec.DATA_VERSION);
-        poi.clearDirty();
         if (root != null) world.savePoiAsync(cx, cz, root);
+        poi.clearDirty();   // 넣은 뒤에 — 도중에 실패하면 다음에 다시 저장한다
     }
 
     /**
@@ -1729,21 +1842,39 @@ public final class Region {
                 if (col.entitiesLoaded()) fireEntitiesLoad(cp);
                 return;
             }
-            if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK). 플러그인이 청크 저장을 막아도 저장한다(Paper unloadStage2)
-                var root = level.chunkEntitiesForSave(col, cx, cz, true);
-                if (root != null) world.saveEntitiesAsync(cx, cz, root);
-            }
-            if (save) savePoi(cx, cz, col);
+            // 저장본을 먼저 다 뜨고 그다음에 떼어 낸다 — 뜨다가 메모리가 모자라면 청크가 온전히 남아 다음 틱에 다시 내린다(예전엔 엔티티를 뺀 채
+            // 실패해, 다시 내릴 때 빈 묶음이 저장된 엔티티를 덮었다)
             unloadMirror(cx, cz, col);   // 거울을 맞추고 떼어 낸 뒤 저장 판단(N2b-4, D3 경고)
-            for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
             // 예약 틱이 남아 있으면 바뀐 게 없어도 저장한다(내리면 사라지므로)
-            boolean changed = writeChunkTicks(cx, cz, col, true) || col.dirty();
-            if (save && changed) {
-                if (level != null) level.settleLightForSave(cx, cz);
-                world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col);
-            } else if (!save && col.idleUndo() != null) {
-                world.undoIdleSave(cx, cz, col.idleUndo());   // 플러그인이 저장을 막았다 — 미리 저장한 것도 되돌린다
+            boolean changed = writeChunkTicks(cx, cz, col) || col.dirty();
+            ChunkSnapshot snap = save && changed ? snapshotForSave(cx, cz, col) : null;
+            if (save) savePoi(cx, cz, col);
+            boolean wasDirty = col.dirty();
+            col.clearDirty();
+            if (level != null) {   // 엔티티는 저장한 뒤 내린다(UNLOADED_TO_CHUNK). 플러그인이 청크 저장을 막아도 저장한다(Paper unloadStage2)
+                org.domi.furnace.server.net.io.nbt.NbtCompound root;
+                try {
+                    root = level.chunkEntitiesForSave(col, cx, cz, true);
+                } catch (Throwable t) {
+                    if (wasDirty) col.markDirty();
+                    throw t;
+                }
+                if (root != null) world.saveEntitiesAsync(cx, cz, root);
+                col.entitiesLoaded(false);   // 이 아래에서 실패해 다시 내리더라도 빈 묶음으로 덮지 않게
             }
+            if (save) savePoi(cx, cz, col);   // 빼는 동안 바뀐 것만
+            for (var be : col.blockEntities().values()) be.setRemoved();   // 틱 목록에서 빠진다(다시 불러오면 새로 만든다)
+            if (save && col.dirty()) {   // 빼는 동안 부른 이벤트의 처리기가 청크를 바꿨다 — 다시 뜬다
+                try {
+                    writeChunkTicks(cx, cz, col);
+                    snap = snapshotForSave(cx, cz, col);
+                } catch (OutOfMemoryError e) {
+                    if (snap == null) throw e;   // 있으면 앞에 뜬 것이라도 저장한다
+                }
+            }
+            if (snap != null) world.saveChunkAsync(snap, col);
+            else if (!save && col.idleUndo() != null) world.undoIdleSave(cx, cz, col.idleUndo());   // 플러그인이 저장을 막았다 — 미리 저장한 것도 되돌린다
+            if (level != null) level.dropChunkTicks(cx, cz);
             col.clearDirty();
             world.removeChunk(cx, cz);
             uninstalled(cx, cz);
@@ -1773,9 +1904,8 @@ public final class Region {
     private void saveLoadedChunk(int cx, int cz, ChunkColumn col) { saveLoadedChunk(cx, cz, col, null); }
 
     private void saveLoadedChunk(int cx, int cz, ChunkColumn col, World.IdleSaveUndo undo) {
-        writeChunkTicks(cx, cz, col, false);
-        if (level != null) level.settleLightForSave(cx, cz);   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
-        world.saveChunkAsync(ChunkSnapshot.forSave(cx, cz, col), col, undo);
+        writeChunkTicks(cx, cz, col);
+        world.saveChunkAsync(snapshotForSave(cx, cz, col), col, undo);
         col.clearDirty();
         // 저장본에 실은 예약 틱 목록을 청크에 남겨 두지 않는다 — 진짜 예약은 레벨에 있고 저장할 때마다 새로 쓴다. 남겨 두면 예약마다
         // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
@@ -1787,13 +1917,18 @@ public final class Region {
         }
     }
 
-    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. 예약이 있었는가. remove 면 레벨에서 꺼낸다. */
-    private boolean writeChunkTicks(int cx, int cz, ChunkColumn col, boolean remove) {
+    private ChunkSnapshot snapshotForSave(int cx, int cz, ChunkColumn col) {
+        if (level != null) level.settleLightForSave(cx, cz);   // 빛 작업 모드: 밀린 빛을 끝낸 뒤 저장(끄면 아무것도 안 함)
+        return ChunkSnapshot.forSave(cx, cz, col);
+    }
+
+    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. 예약이 있었는가. */
+    private boolean writeChunkTicks(int cx, int cz, ChunkColumn col) {
         if (level == null) return false;
         boolean had = level.hasChunkTicks(cx, cz);
         if (!had && col.extraNbt() == null) return false;
         if (col.extraNbt() == null) col.extraNbt(new org.domi.furnace.server.net.io.nbt.NbtCompound());
-        level.saveChunkTicks(cx, cz, col.extraNbt(), remove);
+        level.saveChunkTicks(cx, cz, col.extraNbt(), false);
         return had;
     }
 
@@ -2254,6 +2389,7 @@ public final class Region {
         }
         if (level != null) level.flushAcks();   // 바닐라: 연결 틱 첫머리의 블록 변경 ack — 이 틱의 방송 뒤
         handOffEntities();
+        dropIdleBodies();
         saveDeadline = System.nanoTime() + AUTOSAVE_BUDGET_NANOS;
         evictIdleChunks();
         if (++autosaveCounter >= world.autosaveTicks() && world.autosaveEnabled()) {

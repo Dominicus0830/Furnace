@@ -75,6 +75,23 @@ public final class IoLanes {
         return m;
     }
 
+    /** 그 청크 파일 레인의 대기열 길이. */
+    public int backlog(int chunkX, int chunkZ) { return lanes[index(chunkX >> 5, chunkZ >> 5)].pending; }
+
+    /** 모든 레인의 대기열 길이 합. */
+    public int totalBacklog() {
+        int n = 0;
+        for (Lane l : lanes) n += l.pending;
+        return n;
+    }
+
+    /** 지금까지 끝낸 작업 수 — 저장을 기다리는 쪽이 레인이 나아가고 있는지 본다. */
+    public long finished() {
+        long n = 0;
+        for (Lane l : lanes) n += l.finished;
+        return n;
+    }
+
     /** 지금까지 본 레인 대기열 최대 길이·작업 최대 대기 시간(ns). 읽으면 0 으로 되돌린다(주기 로그용). */
     public long[] drainStats() {
         long q = 0, w = 0;
@@ -101,6 +118,11 @@ public final class IoLanes {
     private record Task(Runnable run, Long key, boolean write, long enqueuedAt) {}
 
     private final class Lane implements Executor, Runnable {
+        static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+            try { throw org.domi.furnace.server.SafeLog.probe(); } catch (RejectedExecutionException | OutOfMemoryError ignored) { }
+            try { throw org.domi.furnace.server.SafeLog.probe(); } catch (Throwable ignored) { }
+        }
+
         private final ArrayDeque<Task> queue = new ArrayDeque<>();
         /** 앞지르는 읽기(먼저 돈다). */
         private final ArrayDeque<Task> reads = new ArrayDeque<>();
@@ -108,9 +130,11 @@ public final class IoLanes {
         private final HashMap<Long, Integer> writing = new HashMap<>();
         private int unknown;
         private volatile int pending;          // 대기열 길이(다른 스레드가 잠금 없이 읽는다)
+        private volatile long finished;       // 끝낸 작업 수(쓰는 것은 도는 drain 하나)
         private int peakPending;
         private long peakWaitNanos;
         private boolean active;   // drain 이 바탕 풀에 올라가 있거나 도는 중
+        private boolean draining; // drain 이 도는 중(풀에 올린 뒤 메모리 부족으로 던졌으면 같은 레인이 두 번 불릴 수 있다)
 
         @Override
         public void execute(Runnable task) { submit(task, null, false); }
@@ -121,9 +145,10 @@ public final class IoLanes {
                 if (read && unknown == 0 && !writing.containsKey(key)) {
                     reads.add(t);
                 } else {
-                    queue.add(t);
+                    // 표시를 먼저 — 메모리가 모자라 도중에 던지면 표시만 남는다(그 청크 읽기가 앞지르지 않을 뿐). 거꾸로면 표시 없는 저장을 읽기가 앞지른다
                     if (key == null) unknown++;
                     else if (!read) writing.merge(key, 1, Integer::sum);
+                    queue.add(t);
                 }
                 pending = queue.size() + reads.size();
                 if (pending > peakPending) peakPending = pending;
@@ -132,25 +157,42 @@ public final class IoLanes {
             }
             try {
                 backing.execute(this);
-            } catch (RejectedExecutionException e) {
-                // 바탕 풀이 닫힌 뒤(종료 중) — 호출 스레드에서 그대로 비운다. 순서는 여전히 FIFO.
+            } catch (RejectedExecutionException | OutOfMemoryError e) {
+                // 바탕 풀이 닫힌 뒤(종료 중)이거나 풀에 올릴 메모리도 없다 — 호출 스레드에서 그대로 비운다(active 인 채 두면 레인이 영영 멈춘다).
+                // 순서는 여전히 FIFO.
                 run();
             }
         }
 
         @Override
         public void run() {
+            synchronized (this) {
+                if (draining) return;
+                draining = true;
+            }
+            while (true) {
+                try {
+                    drain();
+                    return;
+                } catch (Throwable e) {
+                    // 메모리가 모자라 drain 이 밖으로 던졌다 — 그냥 나가면 레인이 도는 중으로 남아 다시는 돌지 않는다
+                }
+            }
+        }
+
+        private void drain() {
             Task done = null;
             while (true) {
                 Task t;
                 synchronized (this) {
                     if (done != null) {
+                        finished++;
                         if (done.key == null) unknown--;
-                        else if (done.write) writing.compute(done.key, (k, n) -> n == 1 ? null : n - 1);
+                        else if (done.write) writing.compute(done.key, (k, n) -> n == null || n == 1 ? null : n - 1);
                     }
                     t = reads.poll();
                     if (t == null) t = queue.poll();
-                    if (t == null) { active = false; return; }
+                    if (t == null) { active = draining = false; return; }
                     long wait = System.nanoTime() - t.enqueuedAt;
                     if (wait > peakWaitNanos) peakWaitNanos = wait;
                     pending = queue.size() + reads.size();
@@ -159,7 +201,11 @@ public final class IoLanes {
                 try {
                     t.run.run();
                 } catch (Throwable e) {
-                    org.slf4j.LoggerFactory.getLogger(IoLanes.class).error(Lang.t("io.lane-task-failed"), e);
+                    try {
+                        org.slf4j.LoggerFactory.getLogger(IoLanes.class).error(Lang.t("io.lane-task-failed"), e);
+                    } catch (Throwable ignored) {
+                        // 기록할 메모리도 없다 — 여기서 나가면 레인이 멈춘다
+                    }
                 }
             }
         }

@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import org.domi.furnace.server.sched.PreciseWait;
 import java.util.concurrent.locks.LockSupport;
-import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,6 +24,11 @@ public final class SharedScheduler implements AutoCloseable {
     private final CopyOnWriteArrayList<Regionizer> dims = new CopyOnWriteArrayList<>();
     /** 등록·해제(표 + 선택기 배열)를 한 덩어리로 묶는 잠금. */
     private final Object dimsLock = new Object();
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (Throwable ignored) { }
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (OutOfMemoryError ignored) { }
+    }
+
     private final Thread[] workers;
     private volatile boolean running = true;
     /** 자는 워커. until 은 갱신될 수 있다(N2). */
@@ -124,7 +128,7 @@ public final class SharedScheduler implements AutoCloseable {
         this.perDimCap = workers.length <= 1 || cap <= 0 ? Integer.MAX_VALUE : cap;
         this.starveTicks = Math.max(1, starveTicks);
         for (int i = 0; i < workers.length; i++) {
-            Thread t = new Thread(this::workerLoop, name + i);
+            Thread t = new Thread(this::work, name + i);
             t.setDaemon(true);
             t.setPriority(Thread.MAX_PRIORITY - 1);   // 틱 스레드는 백그라운드 생성·저장보다 먼저 CPU 를 받는다
             workers[i] = t;
@@ -481,8 +485,29 @@ public final class SharedScheduler implements AutoCloseable {
         return until;
     }
 
-    private void workerLoop() {
+    /**
+     * 워커 스레드의 몸통. 메모리가 모자라면 JIT 이 컴파일한 workerLoop 의 catch·finally 를 건너뛰고 던져질 수 있다(역최적화 때 없앤 객체를 다시
+     * 만들지 못한 경우 — 실제로 봄). 그러면 스레드가 죽어 region 이 돌지 않으므로, 바깥 프레임에서 잡아 쥐고 있던 region 을 놓고 다시 돈다.
+     */
+    private void work() {
         Regionizer.markWorkerThread();
+        Throwable failed = null;
+        while (running) {
+            try {
+                if (failed != null) {
+                    World.outOfMemory(failed);
+                    org.domi.furnace.server.SafeLog.error(log, "tick.worker-loop-error", failed);
+                    for (Regionizer z : snapshot) z.releaseAbandoned();
+                    failed = null;
+                }
+                workerLoop();
+            } catch (Throwable t) {
+                failed = t;   // 여기서는 아무것도 부르지 않는다 — 글자 상수를 처음 읽는 것도 메모리를 잡아 던질 수 있다
+            }
+        }
+    }
+
+    private void workerLoop() {
         Region mine = null;   // 마지막에 돌린 region
         while (running) {
             try {
@@ -523,7 +548,8 @@ public final class SharedScheduler implements AutoCloseable {
                 mine = r;
                 best.runOne(r);
             } catch (Throwable t) {
-                log.error(Lang.t("tick.worker-loop-error"), t);
+                World.outOfMemory(t);
+                org.domi.furnace.server.SafeLog.error(log, "tick.worker-loop-error", t);
             }
         }
     }
