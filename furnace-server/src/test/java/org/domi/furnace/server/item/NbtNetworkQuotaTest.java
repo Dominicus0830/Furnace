@@ -9,6 +9,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import org.domi.furnace.server.data.TagRegistries;
+import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
@@ -140,4 +141,48 @@ class NbtNetworkQuotaTest {
         for (Thread t : ts) t.join();
         assertEquals(java.util.List.of("CodecException", "CodecException", "CodecException", "CodecException"), results);
     }
+
+    /** 클라이언트가 보낸 아이템은 저장 한도(512)보다 얕아야 한다 — 상자·인벤토리에 담겨 저장돼도 다시 읽힌다. */
+    @Test
+    void clientItemsMustStayShallowerThanTheSaveLimit() {
+        int max = NbtVals.CLIENT_ITEM_DEPTH - 3;   // 아이템·components·custom_data 세 겹
+        for (int depth : new int[] {1, max, max + 1}) {
+            NbtCompound data = new NbtCompound();
+            for (int i = 0; i < depth; i++) {
+                NbtCompound outer = new NbtCompound();
+                outer.putCompound("a", data);
+                data = outer;
+            }
+            ByteBuf b = Unpooled.buffer();
+            ItemStackCodecs.writeStack(b, withComponent("minecraft:stone", "minecraft:custom_data", data));
+            assertFalse(ItemStackCodecs.readStack(b.duplicate()).isEmpty(), "서버 쪽 읽기는 바닐라 한도 그대로");
+            if (depth <= max) assertFalse(ItemStackCodecs.readFromClient(b.duplicate()).isEmpty());
+            else assertThrows(CodecException.class, () -> ItemStackCodecs.readFromClient(b.duplicate()));
+        }
+    }
+
+    /**
+     * 보통 플레이에서 나오는 가장 무거운 아이템: 한글로 가득 쓴 책(100쪽, 쪽마다 12글자 14줄) 27권이 든 상자. 바닐라 한도 안에서 읽히고,
+     * 그런 상자 둘을 맞바꾸는 창 클릭(바뀐 칸 하나와 든 아이템)이 압축 해제 상한 안에 든다.
+     */
+    @Test
+    void shulkerFullOfWrittenBooksFitsTheLimits() {
+        java.util.List<Object> pages = new java.util.ArrayList<>();
+        for (int p = 0; p < 100; p++) pages.add("\"" + "가".repeat(12 * 14) + "\"");
+        ItemStack book = withComponent("minecraft:written_book", "minecraft:written_book_content", java.util.Map.of("pages", pages, "title", "책", "author", "A"));
+        ItemStack[] items = new ItemStack[27];
+        java.util.Arrays.fill(items, book);
+        ByteBuf b = Unpooled.buffer();
+        ItemStackCodecs.writeStack(b, withComponent("minecraft:shulker_box", "minecraft:container",
+                org.domi.furnace.server.block.entity.ContainerBlockEntity.containerOf(items)));
+        int size = b.readableBytes();
+        assertFalse(ItemStackCodecs.readFromClient(b).isEmpty());
+        assertTrue(2 * size > 2 * 1024 * 1024, "두 개면 2 MiB 를 넘는다: " + size);
+        assertTrue(2 * size + 64 < org.domi.furnace.server.net.io.CompressionDecoder.MAX, "크기 " + size);
+    }
+
+    private static ItemStack withComponent(String item, String component, Object value) {
+        return new ItemStack(ItemContext.id("minecraft:item", item), 1, ComponentPatch.of(java.util.Map.of(component, value)));
+    }
+
 }

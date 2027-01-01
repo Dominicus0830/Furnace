@@ -90,6 +90,27 @@ public final class NbtVals {
     public static final long NETWORK_QUOTA = 2_097_152L;
     private static final int MAX_DEPTH = 512;
 
+    /**
+     * 클라이언트가 보낸 아이템의 깊이 한도. 그런 아이템은 인벤토리나 상자에 담겨 저장되면 512 를 넘어 그 플레이어·청크를 다시 읽지 못할 수 있다.
+     * 담기며 늘어나는 몫을 비워 둔다(보통 아이템은 스무 겹도 안 된다).
+     */
+    public static final int CLIENT_ITEM_DEPTH = MAX_DEPTH - 64;
+
+    /** 정규 값(맵·목록·태그)이 limit 겹보다 깊은가. 저장 태그의 겹 수와 같다. */
+    public static boolean deeperThan(Object v, int limit) {
+        Iterable<?> inner = switch (v) {
+            case NbtCompound c -> c.tags().values();
+            case NbtList l -> l.items();
+            case java.util.Map<?, ?> m -> m.values();
+            case Iterable<?> l -> l;
+            case null, default -> null;
+        };
+        if (inner == null) return false;
+        if (limit <= 0) return true;
+        for (Object o : inner) if (deeperThan(o, limit - 1)) return true;
+        return false;
+    }
+
     /** 이름 없는 루트 태그 읽기(종류 바이트 + 내용). TAG_END 면 null. */
     public static Object readNetwork(ByteBuf buf) {
         byte type = buf.readByte();

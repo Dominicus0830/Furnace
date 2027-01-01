@@ -62,7 +62,7 @@ class CompressionTest {
     void rejects_declaredSizeAboveMaximum() {
         EmbeddedChannel dec = new ConcurrentEmbeddedChannel(new CompressionDecoder(256));
         ByteBuf buf = Unpooled.buffer();
-        Types.writeVarInt(buf, 2 * 1024 * 1024 + 1);   // 압축 해제 상한 초과(본문 없이 선언만)
+        Types.writeVarInt(buf, CompressionDecoder.MAX + 1);   // 압축 해제 상한 초과(본문 없이 선언만)
         buf.writeByte(0x78);
         assertThrows(Exception.class, () -> dec.writeInbound(buf));
         try { dec.finishAndReleaseAll(); } catch (Exception ignored) { }   // 이미 던진 예외를 다시 던진다
@@ -241,7 +241,7 @@ class CompressionTest {
         EmbeddedChannel enc = new ConcurrentEmbeddedChannel(new CompressionEncoder(threshold));
         EmbeddedChannel dec = new ConcurrentEmbeddedChannel(new CompressionDecoder(threshold));
 
-        int[] sizes = {0, 1, 63, 64, 65, 100, 8192, 8193, 1_000_000, 2 * 1024 * 1024, 1, 0, 500_000};
+        int[] sizes = {0, 1, 63, 64, 65, 100, 8192, 8193, 1_000_000, 2 * 1024 * 1024, CompressionDecoder.MAX, 1, 0, 500_000};
         for (int size : sizes) {
             int fill = (size % 251) + 1; // 0 회피(가변 패턴)
             enc.writeOutbound(bytes(size, fill));

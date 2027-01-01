@@ -131,7 +131,8 @@ public final class InternalsImpl implements Internals {
     public ServerGlobals serverGlobals() {
         var core = host.core();
         var l = core.connectionLimits();
-        return new ServerGlobals(core.velocitySecret(), l.proxyProtocol(), l.displayNameLength(), l.loreLineLength(), l.bookPageLength(), l.bookAuthorLength());
+        return new ServerGlobals(core.velocitySecret(), l.proxyProtocol(), l.displayNameLength(), l.loreLineLength(), l.bookPageLength(), l.bookAuthorLength(),
+                l.bookPageBytes(), l.bookTotalPercent(), l.tabSpam(), l.recipeSpam());
     }
 
     @Override

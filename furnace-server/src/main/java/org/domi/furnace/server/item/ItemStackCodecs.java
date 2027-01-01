@@ -115,13 +115,34 @@ public final class ItemStackCodecs {
         }
     };
 
+    /** 아이템 안에 아이템이 이보다 깊게 들면 받지 않는다 — 저장할 수 없는 깊이(512)에 먼저 닿는다. */
+    private static final int MAX_NESTING = 160;
+    private static final io.netty.util.concurrent.FastThreadLocal<int[]> NESTING = new io.netty.util.concurrent.FastThreadLocal<>() {
+        @Override protected int[] initialValue() { return new int[1]; }
+    };
+
+    /** 클라이언트가 보낸 아이템 — 깊이 한도가 저장 한도보다 낮다({@link NbtVals#CLIENT_ITEM_DEPTH}). */
+    public static ItemStack readFromClient(ByteBuf buf) {
+        ItemStack s = readStack(buf);
+        if (!s.patch().isEmpty() && NbtVals.deeperThan(s.patch().entries(), NbtVals.CLIENT_ITEM_DEPTH - 1)) throw new CodecException("Item is nested too deeply");
+        return s;
+    }
+
     public static ItemStack readStack(ByteBuf buf) {
         int count = Types.readVarInt(buf);
         if (count <= 0) return ItemStack.EMPTY;
         int itemId = Types.readVarInt(buf);
         String name = ItemContext.name("minecraft:item", itemId);
         if (name == null) throw new CodecException("Unknown item id: " + itemId);
-        ComponentPatch patch = ComponentPatch.read(buf).normalizedFor(name);
+        int[] nesting = NESTING.get();
+        if (nesting[0] >= MAX_NESTING) throw new CodecException("Item is nested too deeply");
+        ComponentPatch patch;
+        nesting[0]++;
+        try {
+            patch = ComponentPatch.read(buf).normalizedFor(name);
+        } finally {
+            nesting[0]--;
+        }
         return new ItemStack(itemId, count, patch);
     }
 

@@ -2269,6 +2269,31 @@ public final class Region {
         return false;
     }
 
+    /**
+     * 조종하는 탈것의 위치 패킷(move_vehicle): 검증(VehicleMoves)을 지나면 걸을 때와 같은 문턱으로 PlayerMoveEvent 를 부른다(CraftBukkit
+     * handleMoveVehicle — from 은 마지막으로 알린 자리, to 는 패킷의 자리·시선). 취소하면 탈것을 옮기기 전 자리로 되돌린다.
+     */
+    public void vehicleMove(Player p, double x, double y, double z, float yRot, float xRot) {
+        if (!(p.rootVehicle() instanceof org.domi.furnace.server.entity.Entity v)) return;
+        double ox = v.x(), oy = v.y(), oz = v.z();
+        float oyRot = v.yRot(), oxRot = v.xRot();
+        if (org.domi.furnace.server.entity.VehicleMoves.handle(p, x, y, z, yRot, xRot) != org.domi.furnace.server.entity.VehicleMoves.Result.ACCEPTED) return;
+        if (!p.moveEventBaseSet()) p.moveEventBase(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+        double fx = p.moveEventX(), fy = p.moveEventY(), fz = p.moveEventZ();
+        float fyaw = p.moveEventYaw(), fpitch = p.moveEventPitch();
+        double dx = fx - x, dy = fy - y, dz = fz - z;
+        if (!(dx * dx + dy * dy + dz * dz > MOVE_EVENT_DISTANCE_SQR || Math.abs(fyaw - yRot) + Math.abs(fpitch - xRot) > MOVE_EVENT_ROTATION)) return;
+        p.moveEventBase(x, y, z, yRot, xRot);
+        var res = world.levelServices().gameEvents().playerMoveResult(p, fx, fy, fz, fyaw, fpitch, x, y, z, yRot, xRot);
+        if (res.cancelled()) {
+            p.moveEventBase(fx, fy, fz, fyaw, fpitch);
+            if (!v.isRemoved() && p.rootVehicle() == v) org.domi.furnace.server.entity.VehicleMoves.undo(p, v, ox, oy, oz, oyRot, oxRot);
+        } else if (res.to() != null) {
+            var t = res.to();
+            p.pluginTeleport(t.x(), t.y(), t.z(), t.yaw(), t.pitch(), "UNKNOWN", 0, world::otherWorld);
+        }
+    }
+
     private boolean processMoves(Player p) {
         PlayerProbe probe = world.probe();
         Player.MoveSample m;
