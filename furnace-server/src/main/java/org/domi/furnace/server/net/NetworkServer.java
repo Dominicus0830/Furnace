@@ -182,6 +182,18 @@ public final class NetworkServer {
         if (hook != null) hook.opened(ch);   // 플러그인이 접속 통로에 끼어들 때만 — 핸드셰이크를 읽기 전
     }
 
+    /** 자동일 때 네트워크 스레드의 상한. */
+    static final int AUTO_IO_THREADS_MAX = 8;
+
+    /**
+     * 네트워크 스레드 수. 적은 값이 있으면 그대로, 0(자동)이면 코어 × 2(Netty 기본)이되 {@link #AUTO_IO_THREADS_MAX} 까지만.
+     * 500명이 모여도 네트워크 스레드가 쓰는 시간은 모두 합쳐 코어 하나쯤이라(32코어에서 잼) 더 늘려도 할 일이 없고, 많을수록 자주 자고 있어
+     * region 스레드가 깨우는 값만 는다({@link LoopWakes}).
+     */
+    static int ioThreads(int configured, int cores) {
+        return configured > 0 ? configured : Math.min(Math.max(1, cores) * 2, AUTO_IO_THREADS_MAX);
+    }
+
     /** 서버 기동. 실제 바인딩된 포트 반환(port=0이면 OS 배정 포트). */
     public int start() {
         org.domi.furnace.server.net.io.SharedChunkFrames.precompressThreshold(compressionThreshold);   // 청크 풀에서 본문을 미리 압축(M12)
@@ -191,23 +203,24 @@ public final class NetworkServer {
             uring = ioUringAvailable();
             if (!uring) log.warn(Lang.t("net.io-uring-unavailable", ioUringUnavailableReason()));
         }
+        int ioThreads = ioThreads(0, Runtime.getRuntime().availableProcessors());
         boolean epoll = !uring && useNativeTransport && io.netty.channel.epoll.Epoll.isAvailable();
         Class<? extends io.netty.channel.ServerChannel> channelType;
         if (uring) {
             bossGroup = new io.netty.incubator.channel.uring.IOUringEventLoopGroup(1);
-            workerGroup = new io.netty.incubator.channel.uring.IOUringEventLoopGroup();
+            workerGroup = new io.netty.incubator.channel.uring.IOUringEventLoopGroup(ioThreads);
             channelType = io.netty.incubator.channel.uring.IOUringServerSocketChannel.class;
             transportName = "io_uring";
             log.info("Using io_uring channel type");
         } else if (epoll) {
             bossGroup = new io.netty.channel.epoll.EpollEventLoopGroup(1);
-            workerGroup = new io.netty.channel.epoll.EpollEventLoopGroup();
+            workerGroup = new io.netty.channel.epoll.EpollEventLoopGroup(ioThreads);
             channelType = io.netty.channel.epoll.EpollServerSocketChannel.class;
             transportName = "epoll";
             log.info("Using epoll channel type");
         } else {
             bossGroup = new NioEventLoopGroup(1);
-            workerGroup = new NioEventLoopGroup();
+            workerGroup = new NioEventLoopGroup(ioThreads);
             channelType = NioServerSocketChannel.class;
             transportName = "nio";
             log.info("Using default channel type");

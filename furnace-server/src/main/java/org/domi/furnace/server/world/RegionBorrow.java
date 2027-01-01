@@ -100,6 +100,7 @@ public final class RegionBorrow {
      * 서 있는 동안 모니터를 쥐지 않은 것으로 재였으면(또는 clean 이면) 참.
      */
     static boolean parkLending(Object blocker, long nanos, boolean clean) {
+        org.domi.furnace.server.net.LoopWakes.beforeWait();
         Scope s = scope();
         if (s == null) {
             java.util.concurrent.locks.LockSupport.parkNanos(blocker, nanos);
@@ -245,6 +246,7 @@ public final class RegionBorrow {
                 org.slf4j.LoggerFactory.getLogger(RegionBorrow.class).warn(Lang.t("borrow.sync-load-timeout", cx, cz, w.dimension(), SYNC_LOAD_NANOS / 1_000_000L));
                 return false;
             }
+            org.domi.furnace.server.net.LoopWakes.beforeWait();
             java.util.concurrent.locks.LockSupport.parkNanos(RegionBorrow.class, 200_000L);
         }
         return done.getNow(false) && w.isChunkLoaded(cx, cz);

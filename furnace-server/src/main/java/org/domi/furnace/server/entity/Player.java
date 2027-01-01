@@ -1302,7 +1302,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         flushGathered();   // 먼저 모은 것이 앞에 나간다
         if (!entering && org.domi.furnace.server.net.PacketTaps.deferInsideListener(channel, task)) return;   // 리스너 안에서 보냄 — 지금 패킷 앞에
         try {
-            channel.eventLoop().execute(holdSends ? () -> holdOrRun(task) : task);
+            org.domi.furnace.server.net.LoopWakes.execute(channel.eventLoop(), holdSends ? () -> holdOrRun(task) : task);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 닫힌 루프 — 패킷을 버린다
         }
