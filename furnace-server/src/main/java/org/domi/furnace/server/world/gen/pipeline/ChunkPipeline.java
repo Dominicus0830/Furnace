@@ -100,7 +100,7 @@ public final class ChunkPipeline {
     }
 
     /**
-     * poolFrom 이 있으면 그 파이프라인의 생성 풀을 같이 쓴다(T-203 임시 월드 — 원래 월드와 같은 코어 몫 안에서 돌고, 닫을 것이 없다).
+     * poolFrom 이 있으면 그 파이프라인의 생성 풀을 쓴다(T-203 임시 월드). 없으면 서버가 함께 쓰는 풀이다.
      * 장식 레인과 저장소는 늘 새것이다.
      */
     public ChunkPipeline(NoiseWorldSource source, ChunkPipeline poolFrom) {
@@ -109,10 +109,8 @@ public final class ChunkPipeline {
             this.genPool = poolFrom.genPool;
             return;
         }
-        // 생성이 모든 코어를 먹으면 틱 스레드가 밀려 틱이 튄다 — 코어 하나는 남기고, 생성 스레드는 낮은 우선순위로 돈다(리눅스는 BackgroundPriority 가 나이스 값으로).
-        int cores = Runtime.getRuntime().availableProcessors();
-        this.genPool = new ForkJoinPool(Math.max(1, cores > 2 ? cores - 1 : cores),
-                org.domi.furnace.server.sched.BackgroundPriority.forkJoinFactory(), null, false);
+        // 생성이 모든 코어를 먹으면 틱 스레드가 밀려 틱이 튄다 — 낮은 우선순위로 돌고(리눅스는 BackgroundPriority 가 나이스 값으로), 수는 ThreadPlan 이 정한다.
+        this.genPool = org.domi.furnace.server.sched.ThreadPlan.generatePool();
     }
 
     /** 생성 풀(임시 월드 생성기와 같이 쓴다 — 시험용). */
