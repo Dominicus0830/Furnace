@@ -328,7 +328,7 @@ public final class ItemEntity extends Entity {
         ItemStack left = player.inventory().add(s, player.hasInfiniteMaterials(), ItemStackCodecs.maxStackSize(s), ItemTools.damage(s) > 0);
         // Inventory.add 는 마지막 시도에서 다 넣었을 때만 참이다 — 일부만 들어가면 스택만 줄고 줍기 처리는 하지 않는다
         if (!left.isEmpty()) {
-            if (left.count() != count) shrinkInPlace(left);
+            if (left.count() != s.count()) shrinkInPlace(left);
             return;
         }
         if (fly) player.take(this, count);

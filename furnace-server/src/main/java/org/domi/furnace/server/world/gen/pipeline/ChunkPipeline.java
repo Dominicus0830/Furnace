@@ -287,6 +287,7 @@ public final class ChunkPipeline {
             viewBiomeGrid[i] = grid[i].biomeIds;
         }
         FeatureWorldView view = new FeatureWorldView(viewGrid, viewBiomeGrid, cx, cz, cx, cz, GRID_RADIUS, true, source.seed()).generating();
+        view.skyLight(source.dimension() == NoiseWorldSource.Dimension.OVERWORLD);
         List<int[]> fluidTicks = postProcessMarks(view, marks, cx, cz);
         center.col.clearPostProcessMarks();
         return fluidTicks;
@@ -308,7 +309,7 @@ public final class ChunkPipeline {
             if (name.equals("minecraft:water") || name.equals("minecraft:lava")) continue;
             int s2 = org.domi.furnace.server.world.block.ShapeUpdater.updateFromNeighbourShapes(view, e.shapes(), state, x, y, z);
             if ((s2 == StateIds.BROWN_MUSHROOM || s2 == StateIds.RED_MUSHROOM) && !e.shapes().growsMushrooms(view.getBlock(x, y - 1, z))
-                && org.domi.furnace.server.world.gen.feature.WorldgenLight.blockLightAtLeast(view, x, y, z, 13)) s2 = StateIds.AIR;
+                && org.domi.furnace.server.world.gen.feature.WorldgenLight.brightnessAtLeast(view, x, y, z, 13)) s2 = StateIds.AIR;
             if (s2 != state && !view.keepsShape(x, y, z)) view.setBlock(x, y, z, s2);
             // MagmaBlock.updateShape: 위가 물이면 20 틱 뒤 거품 기둥을 세운다
             if (state == StateIds.MAGMA_BLOCK && isWaterBlock(view.getBlock(x, y + 1, z))) fluidTicks.add(new int[] {x, y, z, MAGMA_TICK});
@@ -659,6 +660,7 @@ public final class ChunkPipeline {
             }
         }
         referenced.sort(java.util.Comparator.comparingInt(StructureStart::chunkX).thenComparingInt(StructureStart::chunkZ));
+        view.lightKnown(lightKnownAround(ox, oz));
         source.decorateOrigin(view, neighborBiomes, ox, oz, referenced);
         decorations++;
         o.decorated = true;
@@ -666,6 +668,16 @@ public final class ChunkPipeline {
         for (int sdz = -1; sdz <= 1; sdz++)
             for (int sdx = -1; sdx <= 1; sdx++)
                 grid[gridIndex(sdx, sdz)].spilled = true;
+    }
+
+    private boolean[] lightKnownAround(int ox, int oz) {
+        boolean[] known = new boolean[9];
+        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) {
+            if (!decoratedKeys.contains(chunkKey(ox + dx, oz + dz))) continue;
+            for (int z = Math.max(-1, dz - 1); z <= Math.min(1, dz + 1); z++)
+                for (int x = Math.max(-1, dx - 1); x <= Math.min(1, dx + 1); x++) known[(z + 1) * 3 + x + 1] = true;
+        }
+        return known;
     }
 
     private List<int[]> postProcessShared(Proto c) {
@@ -677,6 +689,7 @@ public final class ChunkPipeline {
         int[][] biomes = new int[grid.length][];
         for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomes(); }
         FeatureWorldView view = new FeatureWorldView(cols, biomes, c.cx, c.cz, c.cx, c.cz, GRID_RADIUS, true, source.seed()).generating();
+        view.skyLight(source.dimension() == NoiseWorldSource.Dimension.OVERWORLD);
         List<int[]> fluidTicks = postProcessMarks(view, marks, c.cx, c.cz);
         c.col.clearPostProcessMarks();
         return fluidTicks;

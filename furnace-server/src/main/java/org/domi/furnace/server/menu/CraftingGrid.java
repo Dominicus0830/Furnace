@@ -28,6 +28,9 @@ public final class CraftingGrid implements Container {
 
     @Override public int size() { return width * height; }
 
+    /** 바닐라 TransientCraftingContainer.setItem 은 개수를 자르지 않는다. */
+    @Override public ItemStack clamp(ItemStack stack) { return stack; }
+
     @Override public ItemStack get(int index) { return index >= size() ? ItemStack.EMPTY : storage.get(index); }
 
     @Override public void set(int index, ItemStack stack) {

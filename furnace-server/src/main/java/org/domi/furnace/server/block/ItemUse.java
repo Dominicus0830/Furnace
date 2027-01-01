@@ -1391,7 +1391,7 @@ public final class ItemUse {
         Pos pos = hit.pos();
         if (!B.is(level.getBlockState(pos), LODESTONE)) return InteractionResult.PASS;
         level.playSound(null, pos, "minecraft:item.lodestone_compass.lock", "players", 1.0F, 1.0F);
-        Map<String, Object> tracker = Map.of("target", Map.of("dimension", "minecraft:overworld", "pos", new int[] {pos.x(), pos.y(), pos.z()}));
+        Map<String, Object> tracker = Map.of("target", Map.of("dimension", level.dimension(), "pos", new int[] {pos.x(), pos.y(), pos.z()}));
         boolean single = !player.instabuild() && stack.count() == 1;
         if (single) {
             player.setItemInHand(hand, withComponent(stack, "minecraft:lodestone_tracker", tracker));

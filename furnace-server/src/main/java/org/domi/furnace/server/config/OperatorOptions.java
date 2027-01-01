@@ -24,13 +24,23 @@ import java.util.function.Consumer;
  * confirmInterrupt: true 면 콘솔 Ctrl+C(SIGINT) 를 한 번 누르면 안내만 하고, interruptConfirmSeconds 안에 한 번 더 눌러야 종료한다. 기본 false(바로 저장 후 종료).
  * tickWhenEmpty: 플레이어도 /forceload 청크도 없는 차원의 엔티티·블록 엔티티(바닐라 ServerLevel.emptyTime). vanilla 면 300 틱 뒤 쉬고(바닐라),
  *   always 면 늘 돈다(CraftBukkit·Paper 기본 — flag1 = true || …). auto(기본)면 Bukkit 형식 플러그인이 올라와 있을 때만 always, 아니면 vanilla.
+ * paperExplosionRules: true(기본, Paper)면 반경 0.1 미만 폭발은 없는 것으로 하고, 터진 움직이는 피스톤 머리의 받침도 함께 부수고,
+ *   엔더 드래곤은 본체 기준 피해를 파트에 한 번만 준다. false 면 셋 다 바닐라(vanilla 프리셋).
  */
 public record OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSystem, String serverBrand,
                               boolean announceSleepStatus, boolean confirmInterrupt, int interruptConfirmSeconds,
                               String motdFormat, boolean gravityBlockPortalDupe, boolean sendNamespacedCommands, boolean commandRegionDrain,
-                              String tickWhenEmpty) {
+                              String tickWhenEmpty, boolean paperExplosionRules) {
 
     public static final String TICK_WHEN_EMPTY_AUTO = "auto", TICK_WHEN_EMPTY_VANILLA = "vanilla", TICK_WHEN_EMPTY_ALWAYS = "always";
+
+    /** paperExplosionRules 를 기본(true)으로 두는 생성자. */
+    public OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSystem, String serverBrand, boolean announceSleepStatus,
+                           boolean confirmInterrupt, int interruptConfirmSeconds, String motdFormat, boolean gravityBlockPortalDupe,
+                           boolean sendNamespacedCommands, boolean commandRegionDrain, String tickWhenEmpty) {
+        this(strictChatOrder, unsignedChatAsSystem, serverBrand, announceSleepStatus, confirmInterrupt, interruptConfirmSeconds, motdFormat,
+                gravityBlockPortalDupe, sendNamespacedCommands, commandRegionDrain, tickWhenEmpty, true);
+    }
 
     /** tickWhenEmpty 를 기본(auto)으로 두는 생성자. */
     public OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSystem, String serverBrand, boolean announceSleepStatus,
@@ -105,8 +115,10 @@ public record OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSys
         if (!tickWhenEmpty.equals(TICK_WHEN_EMPTY_AUTO) && !tickWhenEmpty.equals(TICK_WHEN_EMPTY_VANILLA) && !tickWhenEmpty.equals(TICK_WHEN_EMPTY_ALWAYS)) {
             throw new IllegalArgumentException(Lang.t("cfg.invalid-choice", "world.tick-when-empty", tickWhenEmpty, "auto, vanilla, always"));
         }
+        boolean paperExplosions = bool(props, "explosion.paper-rules", DEFAULT.paperExplosionRules);
         if (asSystem) warn.accept(Lang.t("cfg.unsigned-as-system"));
-        return new OperatorOptions(strict, asSystem, brand, announce, confirm, seconds, motdFormat, gravityDupe, sendNamespaced, regionDrain, tickWhenEmpty);
+        return new OperatorOptions(strict, asSystem, brand, announce, confirm, seconds, motdFormat, gravityDupe, sendNamespaced, regionDrain, tickWhenEmpty,
+                paperExplosions);
     }
 
     private static boolean bool(Properties props, String key, boolean def) {

@@ -236,7 +236,7 @@ public final class ExperienceOrb extends Entity {
         int consumed = fixed > 0 ? fixed * amount / ratio : 0;
         fixed = orb.level.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, consumed);
         if (fixed < 0) return amount;   // 취소
-        inv.set(ws, ItemTools.withDamage(s, ItemTools.damage(s) - fixed));
+        inv.update(ws, s, ItemTools.withDamage(s, ItemTools.damage(s) - fixed));
         if (fixed > 0) {
             int left = amount - fixed * amount / ratio;
             if (left > 0) return repairItems(player, left, orb);
@@ -266,7 +266,7 @@ public final class ExperienceOrb extends Entity {
         int repair = player.currentLevel.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, consumed);
         orb.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         if (repair < 0) return amount;   // 취소
-        inv.set(pick[0], ItemTools.withDamage(s, ItemTools.damage(s) - repair));
+        inv.update(pick[0], s, ItemTools.withDamage(s, ItemTools.damage(s) - repair));
         return amount - consumed;
     }
 

@@ -18,6 +18,9 @@ public final class EnderChestContainer extends OpenableContainer {
         this.chest = chest;
     }
 
+    /** 이 상자를 보는 창의 클릭 하나({@link EnderChestInventory#click}). */
+    public boolean click(Runnable body) { return storage.click(body); }
+
     @Override public OpenersBlockEntity opener() { return chest; }
 
     @Override public void startOpen(org.domi.furnace.server.menu.MenuPlayer player) { if (chest != null) super.startOpen(player); }
@@ -30,7 +33,7 @@ public final class EnderChestContainer extends OpenableContainer {
 
     @Override public ItemStack get(int i) { return storage.get(i); }
 
-    @Override public void set(int i, ItemStack s) { storage.set(i, s); }
+    @Override public void set(int i, ItemStack s) { storage.set(i, s == null ? null : clamp(s)); }
 
     @Override public ItemStack remove(int i, int amount) {
         ItemStack cur = storage.get(i);

@@ -334,7 +334,7 @@ public abstract class AbstractHorse extends Animal {
         @Override public ItemStack get(int i) { return i >= 0 && i < items.length ? items[i] : ItemStack.EMPTY; }
 
         @Override public void set(int i, ItemStack s) {
-            items[i] = s == null ? ItemStack.EMPTY : s;
+            items[i] = s == null ? ItemStack.EMPTY : clamp(s);
             setChanged();
         }
 
@@ -576,7 +576,7 @@ public abstract class AbstractHorse extends Animal {
         if (!held.isEmpty()) {
             if (isSaddleItem(held) && !isSaddled() && isSaddleable()) {
                 var inv = p.inventory();
-                inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+                inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
                 equipSaddle(held.withCount(1));
                 level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, new Vec3(x(), y(), z()),
                         org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // SaddleItem.interactLivingEntity

@@ -95,6 +95,7 @@
 | `commands.send-namespaced` | ON/OFF | true | true|false | 바닐라 명령의 minecraft:이름 별칭을 접속자 명령 트리·자동완성에 보낸다(Paper 와 같다). false 면 안 보여도 입력하면 실행된다 |  |
 | `commands.region-drain` | ON/OFF | true | true|false | 명령 큐가 도는 동안 region 에 보낸 급한 작업을 다음 틱을 기다리지 않고 곧바로 돌린다(전역 틱당 명령 블록 예산 20ms 공유, 넘으면 다음 틱). false 면 region 접근 한 줄이 한 틱씩 걸린다 |  |
 | `gravity-block-portal-dupe` | ON/OFF | true | true|false | 엔드 포털로 넘어간 중력 블록(모래·자갈 등)이 제자리에도 놓이는 바닐라 복제 현상. false 면 복제되지 않는다(바닐라와 달라짐) |  |
+| `explosion.paper-rules` | ON/OFF | true | true\|false | Paper 만의 폭발 규칙: 반경 0.1 미만 무시, 터진 피스톤 머리의 받침도 파괴, 엔더 드래곤은 본체 기준 피해. false 면 바닐라(vanilla 프리셋) |  |
 | `motd-format` | plain|legacy|markup | plain | plain|legacy|markup | server.properties motd 해석 방식(plain=바닐라) |  |
 | `messages.whitelist` | text | You are not whitelisted on this server! | 글(& 색 코드, \n 줄바꿈) | 화이트리스트 거절 문구(spigot.yml). 비우면 바닐라 번역 문구 |  |
 | `messages.server-full` | text | The server is full! | 글 | 서버가 꽉 찼을 때 문구(spigot.yml). 비우면 바닐라 |  |

@@ -41,26 +41,31 @@ public abstract class OpenersBlockEntity extends BlockEntity {
     protected void openerCountChanged(BlockLevel level, Pos pos, int state, int old, int now) {}
 
     /** 플레이어가 이 용기를 열었다 — 그 블록의 region 스레드에서. (바닐라 startOpen → ContainerOpenersCounter.incrementOpeners) */
-    public final void startOpen(BlockLevel level) {
+    public final void startOpen(BlockLevel level) { startOpen(level, null); }
+
+    /** who: 연 플레이어(게임 이벤트의 출처 — 스컬크 감지기·워든이 누가 열었는지 안다). */
+    public final void startOpen(BlockLevel level, Object who) {
         if (!usesOpenersCounter()) return;
         int state = level.getBlockState(pos);
         int old = openCount++;
         if (old == 0) {
             onOpen(level, pos, state);
-            level.gameEvent("minecraft:container_open", pos, null, state);   // TODO(엔티티): 연 플레이어를 source 로
+            level.gameEventFrom("minecraft:container_open", pos, who, -1);
             if (rechecksOpeners()) scheduleRecheck(level, pos, state);
         }
         openerCountChanged(level, pos, state, old, openCount);
     }
 
     /** 플레이어가 이 용기를 닫았다. (decrementOpeners) */
-    public final void stopOpen(BlockLevel level) {
+    public final void stopOpen(BlockLevel level) { stopOpen(level, null); }
+
+    public final void stopOpen(BlockLevel level, Object who) {
         if (!usesOpenersCounter()) return;
         int state = level.getBlockState(pos);
         int old = openCount--;
         if (openCount == 0) {
             onClose(level, pos, state);
-            level.gameEvent("minecraft:container_close", pos, null, state);
+            level.gameEventFrom("minecraft:container_close", pos, who, -1);
         }
         openerCountChanged(level, pos, state, old, openCount);
     }
@@ -75,10 +80,10 @@ public abstract class OpenersBlockEntity extends BlockEntity {
             boolean now = count != 0, was = old != 0;
             if (now && !was) {
                 onOpen(level, pos, state);
-                level.gameEvent("minecraft:container_open", pos, null, state);
+                level.gameEvent("minecraft:container_open", pos, null, -1);
             } else if (!now) {
                 onClose(level, pos, state);
-                level.gameEvent("minecraft:container_close", pos, null, state);
+                level.gameEvent("minecraft:container_close", pos, null, -1);
             }
             openCount = count;
         }
