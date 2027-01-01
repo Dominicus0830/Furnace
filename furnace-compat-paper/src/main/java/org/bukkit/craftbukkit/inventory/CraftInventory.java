@@ -49,6 +49,10 @@ public class CraftInventory implements Inventory {
     /** Paper {@code getInventory()}: 감싼 NMS 컨테이너(컨테이너를 감싼 것은 같은 객체, 서버 인벤토리는 살아 있는 보기). */
     public net.minecraft.world.Container getInventory() {
         if (handle instanceof org.domi.furnace.compat.nms.NmsContainerInventory c) return c.container();
+        // 접속한 플레이어의 엔더 상자: Paper 처럼 PlayerEnderChestContainer 로 준다(InvSee 등이 그 형으로 바꾼다)
+        if (type == InventoryType.ENDER_CHEST && getHolder() instanceof org.bukkit.craftbukkit.entity.CraftPlayer p && p.getEnderChest() == this) {
+            return p.getHandle().getEnderChestInventory();
+        }
         net.minecraft.world.Container view = nmsView;
         if (view == null) nmsView = view = new org.domi.furnace.compat.nms.NmsHandleContainer(this);
         return view;

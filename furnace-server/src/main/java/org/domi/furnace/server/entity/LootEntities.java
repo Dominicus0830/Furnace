@@ -25,6 +25,17 @@ public final class LootEntities {
         return new EntityView((Entity) r);
     }
 
+    /** 전리품 표가 보는 피해 원인 — 지금 값을 그대로 읽는다(같은 스레드에서 바로 쓸 때. 떠 두려면 KillCredit.source). */
+    public static org.domi.furnace.server.loot.LootDamageSource source(String type, Rider causing, Rider direct) {
+        LootEntity c = of(causing), d = direct == causing ? c : of(direct);
+        return new org.domi.furnace.server.loot.LootDamageSource() {
+            public String type() { return type; }
+            public boolean is(String tag) { return type != null && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(type, tag); }
+            public LootEntity entity() { return c; }
+            public LootEntity directEntity() { return d; }
+        };
+    }
+
     /** 엔더 드래곤의 파트: 바닐라에서는 종류가 ender_dragon 인 별개 엔티티라 부모 값에 파트의 위치를 얹는다. */
     static LootEntity ofPart(EnderDragonPart part) {
         return new EntityView(part.parent) {

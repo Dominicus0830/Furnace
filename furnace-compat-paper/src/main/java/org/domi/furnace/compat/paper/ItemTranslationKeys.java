@@ -11,8 +11,7 @@ public final class ItemTranslationKeys {
 
     public static String of(org.domi.furnace.api.item.ItemStack s) {
         String type = s.isEmpty() ? "minecraft:air" : s.type();
-        Material m = CompatItems.material(type);
-        String base = m.getItemTranslationKey();
+        String base = CompatItems.unlisted(type) ? "item." + type.replace(':', '.') : CompatItems.material(type).getItemTranslationKey();
         return base == null ? Material.AIR.getItemTranslationKey() : base;   // 아이템이 아닌 종류는 NMS 복사에서 공기가 된다
     }
 }

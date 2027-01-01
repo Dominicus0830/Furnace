@@ -226,7 +226,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
     public Allay duplicateAllay() {
         Allay copy = new Allay(level, level.nextEntityId());
-        copy.moveTo(x(), y(), z(), 0.0F, 0.0F);
+        copy.moveTo(x(), y(), z(), copy.yRot(), copy.xRot());
         copy.persistenceRequired = true;
         copy.resetDuplicationCooldown();
         resetDuplicationCooldown();
@@ -365,4 +365,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return !onGround(); }
+
+    @Override protected boolean shouldStayCloseToLeashHolder() { return false; }
 }

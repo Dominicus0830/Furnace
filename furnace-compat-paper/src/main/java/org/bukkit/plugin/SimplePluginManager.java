@@ -39,7 +39,6 @@ import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.CompatPluginManager;
 import org.domi.furnace.compat.paper.EventBridge;
 import org.domi.furnace.compat.paper.ListenerFallback;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /**
  * Bukkit 의 PluginManager 구현(Paper 1.21.1 처럼 {@code @Deprecated(forRemoval = true)} 이지만 그대로 있다). 서버(Furnace 인스턴스)마다 하나이고
@@ -168,7 +167,11 @@ public final class SimplePluginManager implements PluginManager {
 
     @Override
     public void clearPlugins() {
-        throw new UnsupportedFeature("PluginManager#clearPlugins", "Furnace has no way to clear the plugin list like /reload - disablePlugins can turn them off");
+        furnace().plugins().unloadAll();   // Paper: 모두 끄고 목록에서 뺀다
+        synchronized (this) {
+            plugins.clear();
+            lookupNames.clear();
+        }
     }
 
     /** 꺼진 플러그인을 켠다(Bukkit 처럼 plugin.yml 명령을 다시 올리고 onEnable·PluginEnableEvent). 켜져 있으면 아무 일도 없다. */

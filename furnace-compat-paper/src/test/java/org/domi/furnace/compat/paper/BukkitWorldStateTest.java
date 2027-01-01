@@ -292,7 +292,7 @@ class BukkitWorldStateTest {
                     owner(() -> ra.getHighestBlockYAt(x, z, org.bukkit.HeightMap.OCEAN_FLOOR_WG)));
             assertEquals(y, owner(() -> ra.getHighestBlockYAt(x, z, org.bukkit.HeightMap.OCEAN_FLOOR_WG)), "돌은 움직임을 막는 재질");
             int ux = origin.x() + 16 * 400;
-            assertThrows(UnsupportedFeature.class, () -> owner(() -> ra.getHighestBlockYAt(ux, z)), "로드 안 된 청크는 동기 로드하지 않는다");
+            assertThrows(UnsupportedFeature.class, () -> owner(() -> ra.getHighestBlockYAt(ux, z)), "region 스레드는 청크를 기다릴 수 없다");
         } finally {
             owner(() -> { ra.setType(x, y, z, Material.AIR); return null; });
         }

@@ -517,7 +517,10 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
     // ------------------------------------------------------------------ 영속 데이터·칸
 
     @Override
-    public PersistentDataView persistentData() { return persistentData; }
+    public PersistentDataView persistentData() {
+        var last = tasks.lastData();   // 지운 엔티티: 지울 때의 값(핸들을 만든 뒤 쓴 것까지)
+        return last != null ? NbtPersistentData.snapshot(last) : persistentData;
+    }
 
     @Override
     public CompletableFuture<Boolean> editPersistentData(Consumer<PersistentDataContainer> edit) {

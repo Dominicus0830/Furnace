@@ -43,14 +43,17 @@ public final class CompatItems {
         org.domi.furnace.api.item.ItemStack f = s.asFurnace();
         if (f.isEmpty() || s.getAmount() <= 0) return org.domi.furnace.api.item.ItemStack.EMPTY;
         Material m = Material.matchMaterial(f.type());
-        if (m == null || !m.isItem()) return org.domi.furnace.api.item.ItemStack.EMPTY;
+        // 목록에 없는 아이템은 읽은 값을 도로 넣을 때 그대로 둔다(Paper 는 NMS 스택을 그대로 복사한다)
+        if (m != null && !m.isItem()) return org.domi.furnace.api.item.ItemStack.EMPTY;
         return f;
     }
 
-    /** Furnace 종류 키 → Material. */
+    /** Furnace 종류 키 → Material. Bukkit 목록에 없는 아이템은 Paper 처럼 AIR 로 읽힌다(값 자체는 그대로 남는다). */
     public static Material material(String itemType) {
         Material m = Material.matchMaterial(itemType);
-        if (m == null) throw new UnsupportedFeature("Material " + itemType, "item is not in the Bukkit Material enum (data pack or plugin item)");
-        return m;
+        return m == null ? Material.AIR : m;
     }
+
+    /** Bukkit Material 로 나타낼 수 없는 아이템 종류인가. */
+    public static boolean unlisted(String itemType) { return Material.matchMaterial(itemType) == null; }
 }

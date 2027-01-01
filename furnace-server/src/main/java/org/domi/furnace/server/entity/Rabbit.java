@@ -412,4 +412,6 @@ public class Rabbit extends Animal {
             return false;
         }
     }
+
+    @Override public boolean canSpawnSprintParticle() { return false; }
 }

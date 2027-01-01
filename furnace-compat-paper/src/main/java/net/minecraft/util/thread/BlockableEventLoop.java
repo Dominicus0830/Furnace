@@ -43,7 +43,7 @@ public abstract class BlockableEventLoop<R extends Runnable> implements net.mine
     @Override
     public void execute(Runnable task) {
         pendingRunnables.add(java.util.Objects.requireNonNull(task, "task"));
-        org.domi.furnace.api.Furnace.server().scheduler().global().execute(this::pollTask);
+        org.domi.furnace.api.Furnace.server().scheduler().global().execute(org.domi.furnace.compat.thread.PrimaryThread.marked(this::pollTask));
     }
 
     public int getPendingTasksCount() { return pendingRunnables.size(); }

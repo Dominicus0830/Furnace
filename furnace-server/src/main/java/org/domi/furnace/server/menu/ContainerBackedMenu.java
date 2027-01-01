@@ -25,11 +25,14 @@ public abstract class ContainerBackedMenu extends AbstractContainerMenu {
     /** 블록 좌표, 없으면 용기 자신의 좌표(엔티티 용기는 움직인다). */
     @Override public int[] containerBlockPos() { return blockPos != null ? blockPos : container.containerPos(); }
 
-    @Override public boolean stillValid(MenuPlayer player) { return container.stillValid(player); }
+    @Override public boolean stillValid(MenuPlayer player) { return checkReachable ? container.stillValid(player) : container.stillPresent(player); }
 
     @Override public org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason invalidCloseReason() {
         return container instanceof org.domi.furnace.server.world.EntityContainer ec ? reasonForEntity(ec.entity().asEntity()) : super.invalidCloseReason();
     }
+
+    /** 위쪽 칸 수(보통 용기 크기). */
+    protected int topSlots() { return container.size(); }
 
     /** 바닐라 DispenserMenu 만 이동 뒤 onTake 를 부르고 개수가 그대로면 EMPTY 를 돌려준다. */
     protected boolean notifiesTake() { return false; }
@@ -41,7 +44,7 @@ public abstract class ContainerBackedMenu extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack;
-            int n = container.size();
+            int n = topSlots();
             Moved moved = index < n ? moveItemStackTo(stack, n, slots.size(), true) : moveItemStackTo(stack, 0, n, false);
             if (!moved.changed()) return ItemStack.EMPTY;
             if (moved.remaining().isEmpty()) slot.setByPlayer(ItemStack.EMPTY);

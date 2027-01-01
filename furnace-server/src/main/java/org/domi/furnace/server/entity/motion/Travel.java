@@ -120,10 +120,11 @@ public final class Travel {
 
     /** Entity.moveRelative(speed, input): 입력을 바라보는 방향으로 돌려 속도에 더한다(길이가 1을 넘으면 정규화). */
     public static void moveRelative(MotionBody b, float speed, float ix, float iy, float iz) {
-        double len = ix * ix + iy * iy + iz * iz;
+        double x = ix, y = iy, z = iz;   // 바닐라 입력은 Vec3(double) — 길이도 double 로 잰다
+        double len = x * x + y * y + z * z;
         if (len < 1.0E-7) return;
-        double scale = len > 1.0 ? 1.0 / Math.sqrt(len) : 1.0;
-        double ex = ix * scale * speed, ey = iy * scale * speed, ez = iz * scale * speed;
+        double norm = len > 1.0 ? Math.sqrt(len) : 1.0;
+        double ex = x / norm * speed, ey = y / norm * speed, ez = z / norm * speed;
         float sin = Mth.sin(b.yRot() * (float) (Math.PI / 180.0)), cos = Mth.cos(b.yRot() * (float) (Math.PI / 180.0));
         b.addDeltaMovement(ex * cos - ez * sin, ey, ez * cos + ex * sin);
     }

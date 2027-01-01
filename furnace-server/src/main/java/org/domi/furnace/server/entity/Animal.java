@@ -46,7 +46,11 @@ public abstract class Animal extends AgeableMob {
         if (getAge() != 0) inLove = 0;
         if (inLove > 0) {
             inLove--;
-            if (inLove % 10 == 0) broadcastEntityEvent((byte) 18);   // 하트 입자는 클라이언트가 난수로 그린다
+            if (inLove % 10 == 0) {
+                // addParticle(HEART)은 서버에서 아무것도 안 보내지만 인자(엔티티 난수)는 평가된다. 하트는 setInLove 의 이벤트 18 한 번뿐이다
+                for (int i = 0; i < 3; i++) random.nextGaussian();
+                for (int i = 0; i < 3; i++) random.nextDouble();
+            }
         }
     }
 
@@ -133,6 +137,14 @@ public abstract class Animal extends AgeableMob {
     public boolean isInLove() { return inLove > 0; }
 
     public void resetLove() { inLove = 0; }
+
+    /** Animal.actuallyHurt(Paper): 피해가 들어가면 사랑 상태가 풀린다. */
+    @Override
+    protected boolean actuallyHurt(Damage source, float amount) {
+        if (!super.actuallyHurt(source, amount)) return false;
+        resetLove();
+        return true;
+    }
 
     public boolean canMate(Animal o) {
         if (o == this) return false;

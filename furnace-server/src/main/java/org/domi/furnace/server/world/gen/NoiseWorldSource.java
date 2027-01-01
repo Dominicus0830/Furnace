@@ -473,6 +473,21 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         return n;
     }
 
+    private volatile NoiseWorldSource vanillaBiomes;
+
+    /** 플러그인 공급자·바꿔 낀 생성기가 없을 때의 바닐라 바이옴 원천(Paper World#vanillaBiomeProvider). 바꾼 것이 없으면 자기 자신. */
+    public NoiseWorldSource vanillaBiomeSource() {
+        if (biomeProvider == null && override == null) return this;
+        NoiseWorldSource v = vanillaBiomes;
+        if (v == null) {
+            synchronized (this) {
+                v = vanillaBiomes;
+                if (v == null) vanillaBiomes = v = create(dimension, noiseSettingsId, seed, reg, registries, null, flatSpec, pipeline, null, levelSpec, new LevelHeight(levelMinY, levelSections));
+            }
+        }
+        return v;
+    }
+
     // 최근 만든 청크의 바이옴 배열(sampleChunk 결과 사본) — 이웃 청크 표면 규칙이 바닐라처럼 "이웃 청크에 저장된 바이옴"을 읽을 때 쓴다.
     // 순수 함수 결과라 언제 비워도 되고, 없으면 그 quart 만 다시 검색한다(SurfaceSystem.storedBiome).
     private static final int CHUNK_BIOME_CACHE_SIZE = 512;

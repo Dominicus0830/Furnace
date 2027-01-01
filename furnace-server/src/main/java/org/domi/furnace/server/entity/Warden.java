@@ -15,6 +15,10 @@ import org.domi.furnace.server.entity.ai.brain.Brain;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.SensorType;
 import org.domi.furnace.server.entity.ai.brain.Unit;
+import org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation;
+import org.domi.furnace.server.entity.ai.navigation.Node;
+import org.domi.furnace.server.entity.ai.navigation.PathFinder;
+import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -70,6 +74,20 @@ public class Warden extends Monster implements VibrationSystem {
         setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
         setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
         brain = makeBrain();
+    }
+
+    /** 길의 비용을 가로 거리로 잰다. */
+    @Override
+    protected PathNavigation createNavigation(ChunkLevel level) {
+        return new GroundPathNavigation(this, level) {
+            @Override
+            protected PathFinder createPathFinder(int maxVisitedNodes) {
+                super.createPathFinder(maxVisitedNodes);
+                return new PathFinder(nodeEvaluator, maxVisitedNodes) {
+                    @Override protected float distance(Node a, Node b) { return a.distanceToXZ(b); }
+                };
+            }
+        };
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -193,7 +211,7 @@ public class Warden extends Monster implements VibrationSystem {
             increaseAngerAt(attacker, AngerManagement.AngerLevel.ANGRY.minimumAnger + ON_HURT_ANGER_BOOST, false);
             Entity direct = directCause();
             boolean isDirect = direct == null || direct == attacker;
-            if (getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && canTargetEntity(attacker) && (isDirect || closerThan(this, attacker, 5.0))) {
+            if (getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && (isDirect || closerThan(this, attacker, 5.0))) {
                 setAttackTarget(attacker);
             }
         }
@@ -448,4 +466,6 @@ public class Warden extends Monster implements VibrationSystem {
             if (d != null) vibrationData = d;
         }
     }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
 }

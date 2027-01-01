@@ -1,6 +1,7 @@
 // 바닐라 WaterAvoidingRandomStrollGoal: 물 속이면 DefaultRandomPos(15, 7)로, 아니면, 아니면 확률(0.001 미만)로 기본 위치 선택 대신 (10, 7) DefaultRandomPos.
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 
@@ -19,9 +20,9 @@ public class WaterAvoidingRandomStrollGoal extends RandomStrollGoal {
     @Override
     protected double[] getPosition() {
         if (mob.isInWaterOrBubble()) {
-            double[] p = DefaultRandomPos.getPos(mob, 15, 7);
+            double[] p = LandRandomPos.getPos(mob, 15, 7);
             return p == null ? super.getPosition() : p;
         }
-        return mob.random().nextFloat() >= probability ? DefaultRandomPos.getPos(mob, 10, 7) : super.getPosition();
+        return mob.random().nextFloat() >= probability ? LandRandomPos.getPos(mob, 10, 7) : super.getPosition();
     }
 }
