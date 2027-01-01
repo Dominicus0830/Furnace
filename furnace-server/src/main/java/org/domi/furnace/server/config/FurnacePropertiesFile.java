@@ -127,6 +127,7 @@ public final class FurnacePropertiesFile {
                 opt("announce-sleep-status", o.announceSleepStatus(), "cfg.help.announce-sleep-status"),
                 opt("world.tick-when-empty", o.tickWhenEmpty(), "cfg.help.world.tick-when-empty"),
                 opt("gravity-block-portal-dupe", o.gravityBlockPortalDupe(), "cfg.help.gravity-block-portal-dupe"),
+                opt("explosion.paper-rules", o.paperExplosionRules(), "cfg.help.explosion.paper-rules"),
                 opt("motd-format", o.motdFormat(), "cfg.help.motd-format"),
                 opt("confirm-interrupt", o.confirmInterrupt(), "cfg.help.confirm-interrupt"),
                 opt("confirm-interrupt-seconds", o.interruptConfirmSeconds(), "cfg.help.confirm-interrupt-seconds")

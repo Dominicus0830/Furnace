@@ -27,6 +27,7 @@ public final class ConfigPresets {
         vanilla.put("chat.strict-order", "true");
         vanilla.put("chat.unsigned-as-system", "false");
         vanilla.put("gravity-block-portal-dupe", "true");
+        vanilla.put("explosion.paper-rules", "false");   // 기본은 Paper(작은 폭발·머리 없는 피스톤·드래곤 피해)
         vanilla.put("limits.chat-length", "256");
         vanilla.put("limits.command-length", "256");
         vanilla.put("limits.use-window-ms", "0");   // 기본은 Paper 값(300) — 바닐라에는 우클릭 제한이 없다
