@@ -702,7 +702,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public CompletableFuture<Boolean> loadChunkAsync(int chunkX, int chunkZ, boolean generate) {
         ChunkPos cp = new ChunkPos(chunkX, chunkZ);
         // 그 청크의 region 스레드에서 이미 올라와 있으면 곧바로(Paper: 주 스레드에서 올라와 있으면 완료된 Future)
-        if (((ThreadOwner) world.chunkScheduler(chunkX, chunkZ)).isOwnerThread()) {
+        // (올라와 있는지를 먼저 본다 — isOwnerThread 가 옆 청크의 region 을 빌리면 그 region 에 보낸 로드를 기다리는 주 스레드가 스스로 막는다)
+        if (world.isChunkLoaded(chunkX, chunkZ) && ((ThreadOwner) world.chunkScheduler(chunkX, chunkZ)).isOwnerThread()) {
             Region here = world.regionizer().ownerOf(chunkX, chunkZ);
             if (here != null && here.chunkLoaded(cp)) {
                 world.addTicket(chunkX, chunkZ, 0, PLUGIN_TICKET_TICKS);

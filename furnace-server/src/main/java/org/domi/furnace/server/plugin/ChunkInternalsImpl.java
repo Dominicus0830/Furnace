@@ -282,6 +282,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean setBlockNow(org.domi.furnace.api.world.World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth) {
         Region fast = handle(world).ownedLoadedFast(x >> 4, z >> 4);
         if (fast != null) return fast.level().setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
+        org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), x >> 4, z >> 4);   // Paper: 주 스레드의 setBlock 은 안 올라온 청크를 올린다
         Region r = ownedLoaded(world, x >> 4, z >> 4, "Level#setBlock");
         RegionLevel lv = r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
