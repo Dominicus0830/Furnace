@@ -162,7 +162,13 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving);
                 return true;
             }
-            self.put(i, s.withCount(count));   // 바닐라: 같은 스택의 수를 되돌린다
+            int put = moving.count() - rest.count();   // 처리기가 늘린 스택이 일부만 들어갔으면 그만큼 뺀다(Spigot)
+            self.put(i, s.withCount(Math.max(count - put, 0)));   // 바닐라: 같은 스택의 수를 되돌린다
+            if (put > 0) {
+                target.setChanged();
+                level.gameEvents().inventoryMoved(level.dimension(), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, moving.withCount(put));
+                return true;
+            }
             if (count == 1) self.setItem(i, s);
         }
         return false;
@@ -239,7 +245,14 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                         h.levelX(), h.levelY(), h.levelZ(), moving);
                 return true;
             }
-            source.put(slot, s.withCount(count));
+            int put = moving.count() - rest.count();
+            source.put(slot, s.withCount(Math.max(count - put, 0)));
+            if (put > 0) {
+                source.setChanged();
+                level.gameEvents().inventoryMoved(level.dimension(), sourcePos.x() + 0.5, sourcePos.y() + 0.5, sourcePos.z() + 0.5,
+                        h.levelX(), h.levelY(), h.levelZ(), moving.withCount(put));
+                return true;
+            }
             if (count == 1) source.setItem(slot, s);
         }
         return false;
@@ -292,8 +305,10 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             boolean moved = false;
             boolean wasEmpty = dest.isEmpty();
             if (cur.isEmpty()) {
-                dest.setItem(slot, stack);
-                stack = ItemStack.EMPTY;
+                // Spigot SPIGOT-6693: 한 칸 한도를 넘는 스택은 한도만큼만 넣고 나머지는 남긴다. Paper 는 용기 한도(99)만 봐서 아이템 최대 개수를 넘는 몫이 setItem 에서 사라진다
+                int put = Math.min(stack.count(), dest.maxStackSize(stack));
+                dest.setItem(slot, stack.withCount(put));
+                stack = stack.withCount(stack.count() - put);
                 moved = true;
             } else if (canMergeItems(cur, stack)) {
                 int room = ItemStackCodecs.maxStackSize(stack) - cur.count();
@@ -753,12 +768,14 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override public int size() { return items.length; }
 
+        @Override public int maxStackSize() { return entity.maxStackSize(); }
+
         @Override public ItemStack get(int i) {
             ItemStack s = touch()[i];
             return s == null ? ItemStack.EMPTY : s;
         }
 
-        @Override public void setItem(int i, ItemStack s) { touch()[i] = s; }
+        @Override public void setItem(int i, ItemStack s) { touch()[i] = s.count() > maxStackSize(s) ? s.withCount(maxStackSize(s)) : s; }
 
         @Override public void put(int i, ItemStack s) { touch()[i] = s; }
 

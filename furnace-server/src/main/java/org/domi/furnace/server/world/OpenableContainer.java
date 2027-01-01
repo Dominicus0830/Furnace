@@ -33,9 +33,12 @@ public abstract class OpenableContainer implements Container {
     }
 
     /** 바닐라 상자·통·셜커 상자·엔더 상자의 startOpen/stopOpen: 관전자는 여는 수에 들지 않는다(뚜껑·소리·게임 이벤트 없음, 그 순간의 게임 모드로 판단). */
-    @Override public void startOpen(MenuPlayer player) { if (player == null || !player.isSpectator()) withRegion(r -> opener().startOpen(r.level())); }
+    @Override public void startOpen(MenuPlayer player) { if (player == null || !player.isSpectator()) withRegion(r -> opener().startOpen(r.level(), who(player))); }
 
-    @Override public void stopOpen(MenuPlayer player) { if (player == null || !player.isSpectator()) withRegion(r -> opener().stopOpen(r.level())); }
+    @Override public void stopOpen(MenuPlayer player) { if (player == null || !player.isSpectator()) withRegion(r -> opener().stopOpen(r.level(), who(player))); }
+
+    /** 게임 이벤트의 출처가 될 플레이어(스컬크 감지기·워든이 누가 열었는지 안다). */
+    private static Object who(MenuPlayer player) { return player == null ? null : player.entityPlayer(); }
 
     @Override public boolean stillPresent(MenuPlayer player) { return !opener().isRemoved(); }
 

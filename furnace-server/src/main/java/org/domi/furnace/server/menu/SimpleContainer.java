@@ -20,7 +20,7 @@ public class SimpleContainer implements Container {
     @Override public ItemStack get(int index) { return index >= 0 && index < items.length ? items[index] : ItemStack.EMPTY; }
 
     @Override public void set(int index, ItemStack stack) {
-        items[index] = stack == null ? ItemStack.EMPTY : stack;
+        items[index] = stack == null ? ItemStack.EMPTY : clamp(stack);
         setChanged();
     }
 

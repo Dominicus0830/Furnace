@@ -283,7 +283,7 @@ public interface BlockLevel {
     default void angerNearbyPiglins(BlockActor player, boolean requireLineOfSight) {}
 
     /** 호박 머리로 완성된 골렘을 만든다(눈 골렘 또는 플레이어가 만든 철 골렘). bottom 은 모양의 맨 아래 가운데 칸. */
-    default void spawnGolem(boolean iron, Pos bottom) {}
+    default boolean spawnGolem(boolean iron, Pos bottom, Runnable clear) { return false; }
 
     /**
      * 점화된 TNT 엔티티를 만든다(fuse < 0 이면 기본 80틱). 엔티티가 없는 레벨은 아무것도 안 한다.
@@ -298,7 +298,7 @@ public interface BlockLevel {
     default Object spawnFallingBlock(Pos pos, int state) { return null; }
 
     /** WitherSkullBlock.checkSpawn 성공: 위더를 (bottomCenter 칸 가운데, 높이 +0.55)에 무적 상태로 만든다. 줄이 x 축이면 axisX. */
-    default void spawnWither(Pos bottomCenter, boolean axisX) {}
+    default boolean spawnWither(Pos bottomCenter, boolean axisX, Runnable clear) { return false; }
 
     /** 스폰 알: 그 종류 몹을 만든다(EntityType.spawn). 만들었으면 true. 몹이 없는 레벨은 false. */
     default boolean spawnMobFromEgg(String entityType, Pos pos, boolean snapToGround, boolean extendDown) { return false; }

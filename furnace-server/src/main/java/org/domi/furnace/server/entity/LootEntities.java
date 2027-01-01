@@ -100,6 +100,7 @@ public final class LootEntities {
         PlayerView(Player p) { this.p = p; }
 
         public String type() { return "minecraft:player"; }
+        public boolean isOnFire() { return p.isOnFire(); }
         public double[] position() { return new double[] {p.x(), p.y(), p.z()}; }
         public boolean isCrouching() { return p.sneaking(); }
         public boolean isFlying() { return p.isFallFlying() || p.vitals().isFlying(); }

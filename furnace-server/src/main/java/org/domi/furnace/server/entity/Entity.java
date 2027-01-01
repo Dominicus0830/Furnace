@@ -1643,6 +1643,11 @@ public abstract non-sealed class Entity implements Rider {
         if (removalReason == RemovalReason.CHANGED_DIMENSION) removeAfterChangingDimensions();
         if (removalReason.shouldDestroy()) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.REMOVED);
         if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r, org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED);
+        // 바닐라 onDestroyed → Scoreboard.entityRemoved: 죽거나 지워지면 점수와 팀에서 뺀다(차원 이동·언로드는 아님, 플레이어는 Entity 가 아니다)
+        if (level != null && worldKnown && removalReason.shouldDestroy()) {
+            var board = level.scoreboard();
+            if (board != null) board.entityRemoved(uuid.toString());
+        }
         if (level != null) level.entityRemoved(this);
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);
@@ -2918,10 +2923,10 @@ public abstract non-sealed class Entity implements Rider {
     public void setShiftKeyDown(boolean v) { setSharedFlag(FLAG_SHIFT_KEY_DOWN, v); }
 
     /**
-     * Entity.shouldBeSaved 의 탈것 부분: 승객이 아니고, 플레이어 하나만 태운 탈것이 아니다
-     * (그런 탈것은 그 플레이어 데이터의 RootVehicle 로 저장된다).
+     * Entity.shouldBeSaved 의 탈것 부분(Paper): 승객이 아니고, 플레이어를 태운 탈것이 아니다 — 하나만 태운 탈것은 그 플레이어 데이터의
+     * RootVehicle 로 저장되고, 둘 이상이면 마지막 하나가 나갈 때 그렇게 된다.
      */
-    public final boolean savedWithChunk() { return vehicle == null && !hasExactlyOnePlayerPassenger(); }
+    public final boolean savedWithChunk() { return vehicle == null && !carriesPlayer(); }
 
     /** startRiding(vehicle) = startRiding(vehicle, false). */
     public boolean startRiding(Rider v) { return startRiding(v, false); }

@@ -65,11 +65,11 @@ public final class RangedWeapons {
         return p.inventory().get(ws);
     }
 
-    private static void setSlot(Player p, BlockActor actor, int ws, ItemStack s) {
+    private static void setSlot(Player p, BlockActor actor, int ws, ItemStack was, ItemStack s) {
         if (ws < 0) return;
         if (ws == 45) actor.setItemInHand(BlockActor.OFF_HAND, s);
         else if (ws == p.inventory().heldWindowSlot()) actor.setItemInHand(BlockActor.MAIN_HAND, s);
-        else p.inventory().set(ws, s);
+        else p.inventory().update(ws, was, s);
     }
 
     private static ItemStack stack(String item) { return new ItemStack(ItemContext.id("minecraft:item", item), 1); }
@@ -118,7 +118,7 @@ public final class RangedWeapons {
         int use = !isCopy && !p.hasInfiniteMaterials() ? ammoUse(weapon, a) : 0;
         if (use > a.count()) return ItemStack.EMPTY;
         if (use == 0) return ItemTools.with(a.withCount(1), INTANGIBLE, Map.of());
-        setSlot(p, actor, ammo.windowSlot(), a.withCount(a.count() - use));
+        setSlot(p, actor, ammo.windowSlot(), a, a.withCount(a.count() - use));
         return a.withCount(use);
     }
 
@@ -224,7 +224,8 @@ public final class RangedWeapons {
         List<ItemStack> list = draw(p, actor, weapon, ammo);
         if (!list.isEmpty() && shoot(level, actor, p, hand, weapon, list, power * 3.0F, 1.0F, power == 1.0F) == 0) {
             // 플러그인이 발사를 모두 취소: 뽑은 탄약을 돌려놓고, 클라이언트가 먼저 줄인 칸을 되돌린다(소리·통계 없음)
-            setSlot(p, actor, ammo.windowSlot(), ammo.stack());
+            ItemStack a = ammo.stack();
+            setSlot(p, actor, ammo.windowSlot(), a.withCount(a.count() - (p.hasInfiniteMaterials() ? 0 : ammoUse(weapon, a))), a);
             org.domi.furnace.server.plugin.ClientResync.inventory(p);
             return;
         }
