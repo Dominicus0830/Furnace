@@ -952,6 +952,21 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /**
+     * 바뀐 것이 없어도 저장해야 하는 예약이 있는가. 읽거나 저장한 뒤로 넣지도 돌지도 않은 예약은 저장본에 이미 있다. 그런 예약의 남은 틱은
+     * 저장본에 적힌 값으로 돌아간다 — 바닐라도 예약만 남은 청크는 저장하지 않고(ChunkMap.save 의 isUnsaved), 틱 범위에 든 적 없는 청크의 남은 틱은
+     * 줄지 않는다(LevelChunkTicks.pendingTicks).
+     */
+    public boolean hasUnsavedTicks(int chunkX, int chunkZ) {
+        return blockTicks.hasUnsavedTicks(chunkX, chunkZ) || fluidTicks.hasUnsavedTicks(chunkX, chunkZ);
+    }
+
+    /** 그 청크의 예약이 지금 저장본에 있는 그대로다 — 저장본을 떠 넘긴 직후에 부른다(저장이 실패하면 청크가 다시 dirty 가 된다). */
+    public void markTicksStored(int chunkX, int chunkZ) {
+        blockTicks.markStored(chunkX, chunkZ);
+        fluidTicks.markStored(chunkX, chunkZ);
+    }
+
+    /**
      * 그 청크의 예약을 NBT 목록 둘(block_ticks, fluid_ticks)로 쓴다 — 칸마다 {i: 종류 id, x, y, z, t: 남은 틱, p: 우선순위}.
      * remove 면 예약을 꺼낸다(청크를 내릴 때).
      */
@@ -1018,6 +1033,7 @@ public abstract class ChunkLevel implements BlockLevel {
             }
             root.tags().remove(key);
         }
+        markTicksStored(chunkX, chunkZ);   // 새로 만든 청크는 그 자체가 저장 대상이다
     }
 
     @Override
@@ -2897,6 +2913,10 @@ public abstract class ChunkLevel implements BlockLevel {
             // 디스크에서 읽은 빛(T-012): 고립 계산은 건너뛰고 하늘빛 원천만 센다(바닐라 initializeLightSources). 가장자리는 올릴 때 맞춘다
             if (col.lightStored() && !col.lightPrecomputed()) {
                 org.domi.furnace.server.light.LevelLight.computeStoredSources(col.light(), cx, cz, reader, col.minY(), col.maxY() + 1, hasSkyLight);
+                if (col.light().foreign()) {   // Paper 가 쓴 빛
+                    org.domi.furnace.server.light.LevelLight.respreadEmitters(col.light(), cx, cz, reader, bedrockState, col.minY(), col.maxY() + 1);
+                    col.light().foreign(false);
+                }
                 col.lightPrecomputed(true);
             }
             return;

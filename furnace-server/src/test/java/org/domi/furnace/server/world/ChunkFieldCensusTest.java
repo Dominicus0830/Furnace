@@ -117,7 +117,9 @@ class ChunkFieldCensusTest {
         // 압축된 층을 풀어 끼우는 원자 접근 손잡이(압축본은 sky·block 칸에 든다 — 들여오기가 층을 통째로 갈면 함께 사라진다)
         e("LAYER", Kind.FIXED),
         // 층마다의 표시: 사본이 바꿔 가진 층, 공개 스냅샷과 나눠 쓰는 층(T-205) — 쓸 때 사본을 뜨게 할 뿐, adoptLayersFrom 이 뒤쪽을 지운다
-        e("marks", Kind.UNRELATED)));
+        e("marks", Kind.UNRELATED),
+        // 디스크에서 읽고 올리기 전까지만 켜져 있는 표시(Paper 가 쓴 빛)
+        e("foreign", Kind.UNRELATED)));
 
     private static Map.Entry<String, Kind> e(String k, Kind v) { return Map.entry(k, v); }
 

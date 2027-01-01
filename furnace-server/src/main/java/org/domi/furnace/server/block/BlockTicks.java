@@ -77,6 +77,8 @@ public final class BlockTicks {
         /** waiting 에 들어간 차례(순번) — {@link #stalled} 에서 돌아올 때 있던 자리로. */
         long order;
         Tick fastLast;   // 빠른 길: 이 컨테이너의 이번 시각 예약 중 마지막((우선순위, 순번) 최대)
+        /** 저장본과 다른가 — 예약을 넣거나 꺼내면 참. 기다리기만 한 예약은 저장본 그대로라 청크를 내릴 때 다시 저장할 것이 없다. */
+        boolean unsaved;
         /** 이번 틱에 꺼냈다 — 실행이 끝난 뒤 비었으면 내려 놓는다. */
         boolean drained;
 
@@ -89,7 +91,10 @@ public final class BlockTicks {
 
         Tick poll() {
             Tick t = queue.poll();
-            if (t != null) keys.remove(t.pos, t.type);
+            if (t != null) {
+                keys.remove(t.pos, t.type);
+                unsaved = true;
+            }
             return t;
         }
 
@@ -152,6 +157,7 @@ public final class BlockTicks {
     private boolean add(Container c, Tick t) {
         if (!c.keys.add(t.pos, t.type)) return false;
         c.queue.add(t);
+        c.unsaved = true;
         size++;
         if (c.peek() == t) setNext(c, t.trigger);
         return true;
@@ -183,6 +189,18 @@ public final class BlockTicks {
     public boolean hasChunkTicks(int chunkX, int chunkZ) {
         Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
         return c != null && !c.queue.isEmpty();
+    }
+
+    /** 그 청크에 예약이 있고, 마지막으로 저장하거나 불러온 뒤({@link #markStored}) 예약을 넣거나 꺼냈는가. */
+    public boolean hasUnsavedTicks(int chunkX, int chunkZ) {
+        Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
+        return c != null && c.unsaved && !c.queue.isEmpty();
+    }
+
+    /** 그 청크의 예약이 지금 저장본에 있는 그대로다(불러온 직후, 저장본을 뜬 직후). */
+    public void markStored(int chunkX, int chunkZ) {
+        Container c = containers.get(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
+        if (c != null) c.unsaved = false;
     }
 
     /** gameTime 이하인 예약을 순서대로 실행(최대 maxAllowed). 실행 중 새로 예약된 것은 다음 틱 이후로. */
@@ -414,6 +432,7 @@ public final class BlockTicks {
             n++;
         }
         size -= n;
+        if (n > 0) c.unsaved = true;
         return n;
     }
 

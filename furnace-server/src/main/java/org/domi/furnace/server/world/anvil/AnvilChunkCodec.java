@@ -4,7 +4,7 @@
 // - 모르는 최상위 키(structures·틱 목록·다른 서버 확장 등)는 읽은 값을 그대로 되돌려 쓴다
 // - 완성되지 않은(Status ≠ full) 청크는 읽지 않고 null — 호출 측이 새로 생성한다
 // 빛: 있으면 isLightOn=1 과 섹션 SkyLight·BlockLight(모두 0 인 층은 뺀다)와 furnace:light_version 을 쓴다. 읽을 때는 이 표시가 맞는
-// (Furnace 가 쓴) 빛만 믿고, 바닐라·다른 서버 청크의 빛은 버리고 다시 계산한다(T-012).
+// (Furnace 가 쓴) 빛과 Paper 가 자기 표시(starlight.light_version)를 달아 쓴 빛만 믿고, 나머지 청크의 빛은 버리고 다시 계산한다(T-012).
 package org.domi.furnace.server.world.anvil;
 
 import org.domi.furnace.api.GameVersion;
@@ -39,13 +39,20 @@ public final class AnvilChunkCodec {
     /** 서버가 직접 해석·재작성하는 최상위 키. 나머지는 extraNbt 로 보존된다. */
     private static final Set<String> KNOWN_KEYS = Set.of("DataVersion", "xPos", "zPos", "yPos", "Status", "LastUpdate",
             "sections", "Heightmaps", "block_entities", "entities", "isLightOn", "InhabitedTime", "PostProcessing", "structures",
-            AnvilChunkCodec.LIGHT_VERSION_KEY);
+            AnvilChunkCodec.LIGHT_VERSION_KEY, AnvilChunkCodec.STARLIGHT_VERSION_KEY);
     /**
      * Furnace 가 쓴 빛 표시(T-012): 이 판의 빛 엔진으로 계산해 쓴 빛이면 읽을 때 다시 계산하지 않고 그대로 쓴다. 표시가 없거나 다르면
-     * (바닐라·Paper·옛 Furnace 가 쓴 청크, 빛 엔진이 바뀐 뒤) 지금처럼 다시 계산한다. **빛 엔진의 결과가 바뀌는 수정을 하면 올린다**(light-batch-scene 빛 줄 bless — docs/testing/identitykit.md).
+     * (바닐라·옛 Furnace 가 쓴 청크, 빛 엔진이 바뀐 뒤) 지금처럼 다시 계산한다. **빛 엔진의 결과가 바뀌는 수정을 하면 올린다**(light-batch-scene 빛 줄 bless — docs/testing/identitykit.md).
      */
     public static final String LIGHT_VERSION_KEY = "furnace:light_version";
     public static final int LIGHT_VERSION = 1;
+    /**
+     * Paper 가 쓴 빛 표시. 되돌려 쓰지 않는다 — 섹션의 상태 표시({@code starlight.*_state}) 없이 이것만 남으면 Paper 가 우리가 쓴 층을
+     * "없는 층"으로 읽는다(표시가 없으면 다시 계산한다).
+     */
+    static final String STARLIGHT_VERSION_KEY = "starlight.light_version";
+    static final int STARLIGHT_VERSION = 9;
+    static final String STARLIGHT_BLOCK_STATE = "starlight.blocklight_state", STARLIGHT_SKY_STATE = "starlight.skylight_state";
 
     private final BlockRegistry registry;
     private final ItemRegistry items; // null 이면 상자를 초기 Furnace 형식으로 쓴다(바닐라 문자열 id 를 모름)
@@ -501,16 +508,20 @@ public final class AnvilChunkCodec {
 
     /**
      * Furnace 가 이 판의 빛 엔진으로 쓴 빛이면 읽어 col 에 둔다(col.lightStored). 바닐라 ChunkSerializer.read 처럼 isLightOn 이면 섹션의
-     * SkyLight·BlockLight 를 쓴다 — 없는 층은 0(우리 쓰기는 모두 0 인 블록빛 층과 하늘 없는 열의 하늘빛 층을 뺀다). 표시·판·높이가 하나라도 안 맞으면 읽지 않는다(다시 계산).
+     * SkyLight·BlockLight 를 쓴다 — 없는 층은 0(우리 쓰기는 모두 0 인 블록빛 층과 하늘 없는 열의 하늘빛 층을 뺀다). 표시·판·높이가 하나라도 안 맞으면
+     * Paper 가 쓴 빛인지 보고({@link #readStarlight}), 그것도 아니면 읽지 않는다(다시 계산).
      */
     private void readStoredLight(NbtCompound root, NbtList sections, ChunkColumn col, int minSection) {
-        if (!(root.tags().get(LIGHT_VERSION_KEY) instanceof Integer v) || v != LIGHT_VERSION) return;
-        if (!(root.tags().get("isLightOn") instanceof Byte on) || on != 1) return;
+        if (!(root.tags().get("isLightOn") instanceof Byte on)) return;
+        boolean own = root.tags().get(LIGHT_VERSION_KEY) instanceof Integer v && v == LIGHT_VERSION && on == 1;
+        if (!own && !(root.tags().get(STARLIGHT_VERSION_KEY) instanceof Integer sv && sv == STARLIGHT_VERSION)) return;
         if (!(root.tags().get("DataVersion") instanceof Integer dv) || dv != DATA_VERSION) return;
         if (!sameHeight(root, sections, minSection)) return;
         int minY = minSection * 16, maxY = minY + sectionCount * 16;
         int first = org.domi.furnace.server.light.ChunkLight.frameMinSection(minY, maxY), n = org.domi.furnace.server.light.ChunkLight.frameSections(minY, maxY);
         byte[][] sky = new byte[n][], block = new byte[n][];
+        boolean[] skyKnown = own ? null : new boolean[n];
+        boolean anyBlockState = false;
         for (Object o : sections.items()) {
             NbtCompound s = (NbtCompound) o;
             int y = s.getByte("Y");
@@ -525,9 +536,58 @@ public final class AnvilChunkCodec {
                 if (a.length != org.domi.furnace.server.light.ChunkLight.LAYER_BYTES) return;
                 block[idx] = a;
             }
+            if (!own) {
+                int skyState = starlightState(s, STARLIGHT_SKY_STATE, sky[idx]);
+                int blockState = starlightState(s, STARLIGHT_BLOCK_STATE, block[idx]);
+                if (skyState < 0 || blockState < 0) return;
+                anyBlockState |= blockState != 0;
+                skyKnown[idx] = skyState != 0;
+            }
         }
+        // 상태가 하나도 없으면 빛 없이 쓴 청크에 표시만 남은 것(옛 Furnace 가 되돌려 쓴 것)일 수 있다
+        if (!own && !(anyBlockState && fillStarlightSky(sky, skyKnown, col, minSection, first))) return;
         col.light(org.domi.furnace.server.light.ChunkLight.fromLayers(minY, maxY, sky, block));
+        col.light().foreign(!own);
         col.lightStored(true);
+    }
+
+    /**
+     * Paper 가 섹션마다 쓰는 층 상태(SaveUtil·SWMRNibbleArray): 0(표시 없음) 층이 없음, 1 모두 0, 2 배열 있음. 배열과 상태가 어긋나거나 그 밖의
+     * 값(3 = 숨긴 층)이면 -1 — 그 청크는 다시 계산한다.
+     */
+    private static int starlightState(NbtCompound s, String key, byte[] layer) {
+        Object v = s.tags().get(key);
+        int state = v == null ? 0 : v instanceof Integer i ? i : -1;
+        return (state == 2) == (layer != null) && state >= 0 && state <= 2 ? state : -1;
+    }
+
+    /**
+     * Paper 가 층을 안 쓴 하늘빛 섹션을 Paper 가 읽는 값으로 채운다(StarLightInterface.getSkyLightValue): 블록이 있는 가장 높은 섹션보다 위는 15,
+     * 그 아래는 위쪽 첫 층의 맨 아래 줄을 내려 쓰고, 위에 층이 없으면 15. 블록이 있는 섹션 둘레에는 늘 층을 만들므로, 블록이 있는데 하늘빛 층이
+     * 하나도 없으면 하늘 없는 차원이다(모두 0). 블록이 없는 청크는 하늘이 있는지 알 수 없어 거짓을 돌려준다(다시 계산).
+     */
+    private boolean fillStarlightSky(byte[][] sky, boolean[] known, ChunkColumn col, int minSection, int first) {
+        int top = sectionCount - 1;
+        while (top >= 0 && col.sectionOnlyAirExact(top)) top--;
+        if (top < 0) return false;
+        int from = minSection - 1 - first, to = minSection + sectionCount - first;   // 이 차원의 빛 섹션(위·아래 한 칸 포함)
+        boolean any = false;
+        for (int i = from; i <= to; i++) any |= known[i];
+        if (!any) return true;
+        byte[] above = null;   // 바로 위쪽의 저장된 층(모두 0 인 층은 ZERO)
+        boolean seen = false;
+        for (int i = to; i >= from; i--) {
+            if (known[i]) {
+                above = sky[i];
+                seen = true;
+            } else if (!seen || i + first > minSection + top) {
+                sky[i] = org.domi.furnace.server.light.ChunkLight.fullLayer();
+            } else if (above != null) {
+                byte[] l = sky[i] = new byte[org.domi.furnace.server.light.ChunkLight.LAYER_BYTES];
+                for (int y = 0; y < 16; y++) System.arraycopy(above, 0, l, y << 7, 128);   // y<<8 칸 = 128바이트 한 줄
+            }
+        }
+        return true;
     }
 
     /** 바닐라 1.21 상자: Items[{Slot:byte, id:"minecraft:..", count:int, components?}]. components 는 바닐라 코덱으로 읽는다. */
