@@ -1339,7 +1339,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     private final AttributeApi.Owner attrOwner = new AttributeApi.Owner() {
         @Override
         public <T> java.util.concurrent.CompletableFuture<T> run(java.util.function.Function<org.domi.furnace.server.attribute.AttributeMap, T> task) {
-            if (p.isDetached()) {   // 월드에 없는 플레이어(T-212): 어느 region 에도 없어 부른 스레드가 바로 쓴다(moveDetachedPlayer 와 같다)
+            // 월드에 없는 플레이어(T-212)는 어느 region 에도 없어 부른 스레드가 바로 쓴다. 주인 스레드도 바로 쓴다 — 다른 스레드가 맡긴 작업이
+            // 밀려 있다고 뒤에 줄 서면 방금 쓴 값을 읽지 못한다(바닐라는 그 자리에서 읽고 쓴다)
+            if (p.isDetached() || p.isOnOwnerThread()) {
                 try {
                     return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(task.apply(p.attributes())));
                 } catch (Throwable t) {
