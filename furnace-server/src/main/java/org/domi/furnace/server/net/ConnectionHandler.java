@@ -5019,9 +5019,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
 
         @Override public org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] prepareEnchant(org.domi.furnace.server.menu.AbstractContainerMenu menu, int[] table,
-                ItemStack item, int bookshelves, org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] offers) {
+                ItemStack item, int bookshelves, org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] offers, boolean cancelled) {
             var c = login.core;
-            return c == null ? offers : c.gameEvents().prepareEnchant(p, menu, table, item, bookshelves, offers);   // 플러그인 PrepareItemEnchantEvent
+            return c == null ? offers : c.gameEvents().prepareEnchant(p, menu, table, item, bookshelves, offers, cancelled);   // 플러그인 PrepareItemEnchantEvent
         }
 
         @Override public org.domi.furnace.server.plugin.GameEvents.EnchantApply enchantItem(org.domi.furnace.server.menu.AbstractContainerMenu menu, int[] table,

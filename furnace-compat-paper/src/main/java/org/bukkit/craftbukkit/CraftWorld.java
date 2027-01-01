@@ -673,7 +673,13 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public boolean loadChunk(int x, int z, boolean generate) {
         warnUnsafeChunk("loading a faraway chunk", x, z);
-        return isChunkLoaded(x, z) || awaitFor(handle.loadChunkAsync(x, z, generate), 60);
+        if (isChunkLoaded(x, z)) return true;
+        // 주 스레드(동기 작업·onEnable)는 이 자리에서 올린다 — 이미 빌린 region 의 청크를 비동기로 기다리면 그 region 이 쉬어 끝나지 않는다
+        if (org.domi.furnace.compat.thread.PrimaryThread.isPrimary()) {
+            if (!generate && !isChunkGenerated(x, z)) return false;
+            if (org.domi.furnace.compat.nms.NmsChunks.bridge().loadChunkForPrimary(handle, x, z)) return true;
+        }
+        return awaitFor(handle.loadChunkAsync(x, z, generate), 60);
     }
 
     @Override

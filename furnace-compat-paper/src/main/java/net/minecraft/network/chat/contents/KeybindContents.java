@@ -7,7 +7,7 @@ import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 
-/** 키 바인딩 내용(Mojang 이름 shim). 서버의 기본 해석은 키 이름을 번역 키로 본다(en_us 의 key.jump → "Jump"). */
+/** 키 바인딩 내용(Mojang 이름 shim). 서버의 기본 해석은 키 이름 글자 그대로다("key.jump" — 번역은 클라이언트만 한다). */
 public class KeybindContents implements ComponentContents {
 
     private final String name;
@@ -16,7 +16,7 @@ public class KeybindContents implements ComponentContents {
 
     public String getName() { return name; }
 
-    private Component getNestedComponent() { return Component.translatable(name); }
+    private Component getNestedComponent() { return Component.literal(name); }
 
     @Override
     public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style style) { return getNestedComponent().visit(consumer, style); }

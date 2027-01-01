@@ -282,6 +282,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean setBlockNow(org.domi.furnace.api.world.World world, int x, int y, int z, int stateId, int flags, int maxUpdateDepth) {
         Region fast = handle(world).ownedLoadedFast(x >> 4, z >> 4);
         if (fast != null) return fast.level().setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
+        org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), x >> 4, z >> 4);   // Paper: 주 스레드의 setBlock 은 안 올라온 청크를 올린다
         Region r = ownedLoaded(world, x >> 4, z >> 4, "Level#setBlock");
         RegionLevel lv = r == null || !r.chunkLoaded(new ChunkPos(x >> 4, z >> 4)) ? null : r.level();
         return lv != null && lv.setBlock(new Pos(x, y, z), stateId, flags, maxUpdateDepth);
@@ -4580,6 +4581,34 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         var s = ApiConvert.item(stack);
         return s.isEmpty() ? stack : apiItem(org.domi.furnace.server.item.ItemTools.applyComponents(s, in.components()));
+    }
+
+    @Override
+    public org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        var server = ApiNbt.toServer(tag);
+        server.putString("id", type);
+        var be = org.domi.furnace.server.block.entity.BlockEntities.loadStatic(new Pos(x, y, z), stateId, server);
+        if (be != null) return ApiNbt.toApi(be.saveWithFullMetadata());
+        var out = tag.copy();
+        out.putString("id", type);
+        out.putInt("x", x);
+        out.putInt("y", y);
+        out.putInt("z", z);
+        return out;
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, boolean clear,
+                                                                 java.util.Random random) {
+        var dp = host.core().dataPacks();
+        if (dp == null || dp.loot() == null) throw new IllegalStateException("data packs are not loaded yet");
+        LootStack bare = org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(stack));
+        if (clear) bare.patch().remove(org.domi.furnace.server.loot.Enchantments.ENCHANTMENTS);   // 패치에서 빼면 기본값(마법 부여 없음)
+        var noise = new JavaRandomSource(random);
+        var out = org.domi.furnace.server.loot.Enchantments.enchantItemFromTag(noise, bare, levels,
+                treasure ? null : "minecraft:in_enchanting_table", dp.loot().registries());
+        var made = dp.network().toItemStack(out);
+        return made == null ? stack : ApiConvert.item(made);
     }
 
     @Override

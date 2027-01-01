@@ -9,7 +9,6 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.List;
 import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.MemoryConfiguration;
@@ -35,17 +34,17 @@ public abstract class FileConfiguration extends MemoryConfiguration {
     public void load(File file) throws FileNotFoundException, IOException, InvalidConfigurationException {
         if (file == null) throw new IllegalArgumentException("File is null");
         if (!file.exists()) throw new FileNotFoundException(file.getPath());
-        loadFromString(Files.readString(file.toPath(), StandardCharsets.UTF_8));
+        load(new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8));
     }
 
     public void load(String file) throws FileNotFoundException, IOException, InvalidConfigurationException { load(new File(file)); }
 
     public void load(Reader reader) throws IOException, InvalidConfigurationException {
+        // Paper 처럼 줄 단위로 읽어 \n 으로 잇는다(CRLF 파일의 \r 은 버려진다)
         StringBuilder sb = new StringBuilder();
         try (BufferedReader in = reader instanceof BufferedReader b ? b : new BufferedReader(reader)) {
-            char[] buf = new char[4096];
-            int n;
-            while ((n = in.read(buf)) >= 0) sb.append(buf, 0, n);
+            String line;
+            while ((line = in.readLine()) != null) sb.append(line).append('\n');
         }
         loadFromString(sb.toString());
     }
@@ -55,14 +54,6 @@ public abstract class FileConfiguration extends MemoryConfiguration {
 
     @Override
     public abstract FileConfigurationOptions options();
-
-    abstract List<String> getHeaderLines();
-
-    abstract void setHeaderLines(List<String> lines);
-
-    abstract List<String> getFooterLines();
-
-    abstract void setFooterLines(List<String> lines);
 
     static Reader utf8(InputStream in) { return new InputStreamReader(in, StandardCharsets.UTF_8); }
 }
