@@ -17,6 +17,7 @@ const ENTITY_FIELDS = new Set(['entityId', 'entityIds', 'passengers', 'vehicleId
   'collectedEntityId', 'collectorEntityId', 'cameraId'])
 const VOLATILE = { sound_effect: ['seed'], entity_sound_effect: ['seed'], window_items: ['stateId'], set_slot: ['stateId'], position: ['teleportId'] }
 const FACES = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 }
+const replyDelay = Number(process.argv[2] || 0)   // 순간이동에 답하기까지 기다리는 밀리초(run.py --late-runs)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 let client = null
@@ -73,8 +74,9 @@ function onPacket (params, meta) {
   if (name === 'position') {
     const f = typeof params.flags === 'number' ? params.flags : 0
     self.pos = { x: (f & 1 ? self.pos.x : 0) + params.x, y: (f & 2 ? self.pos.y : 0) + params.y, z: (f & 4 ? self.pos.z : 0) + params.z }
-    client.write('teleport_confirm', { teleportId: params.teleportId })
-    client.write('position_look', { ...self.pos, yaw: params.yaw, pitch: params.pitch, onGround: false })
+    const at = { ...self.pos, yaw: params.yaw, pitch: params.pitch, onGround: false }
+    const answer = () => { client.write('teleport_confirm', { teleportId: params.teleportId }); client.write('position_look', at) }
+    if (replyDelay) setTimeout(answer, replyDelay); else answer()
   }
   if (name === 'chunk_batch_finished') client.write('chunk_batch_received', { chunksPerTick: 64 })
   if (NOISE.has(name)) return
@@ -151,8 +153,20 @@ const OPS = {
   // 죽은 뒤 되살아나기 단추
   async respawn () { client.write('client_command', { actionId: 0 }); return {} },
 
-  // 누른 키 패킷은 1.21.3 부터다(1.21.1 에서는 아무것도 보내지 않는다)
-  async input () { return {} },
+  // 탄 채 누른 키(forward backward left right jump sneak)
+  async input ({ keys = [] }) {
+    const axis = (plus, minus) => (keys.includes(plus) ? 0.98 : 0) - (keys.includes(minus) ? 0.98 : 0)
+    client.write('steer_vehicle', { sideways: axis('left', 'right'), forward: axis('forward', 'backward'), jump: (keys.includes('jump') ? 1 : 0) | (keys.includes('sneak') ? 2 : 0) })
+    return {}
+  },
+  // 조종하는 탈것을 (x, y, z) 로 옮긴다
+  async vehicle ({ pos, yaw = 0, pitch = 0 }) {
+    self.pos = xyz(pos)
+    client.write('vehicle_move', { ...self.pos, yaw, pitch })
+    return {}
+  },
+  // 쓰던 아이템을 놓는다(활·방패·먹다 말기)
+  async release () { client.write('block_dig', { status: 5, location: xyz([0, 0, 0]), face: 0, sequence: 0 }); return {} },
   async action ({ name }) { client.write('entity_action', { entityId: self.id, actionId: name, jumpBoost: 0 }); return {} },
 
   async sneak ({ on }) {

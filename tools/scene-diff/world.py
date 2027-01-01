@@ -185,8 +185,14 @@ def section_states(section):
     return [palette[((data[i // per] & 0xFFFFFFFFFFFFFFFF) >> (bits * (i % per))) & mask] for i in range(4096)]
 
 
+def _game_time(server_dir):
+    path = Path(server_dir) / 'world' / 'level.dat'
+    return parse_nbt(path.read_bytes()).value['Data'].value['Time'].value if path.is_file() else None
+
+
 def observe_blocks(server_dir, dim, boxes, out):
     """블록(공기 빼고)·블록 엔티티·예약 틱."""
+    now = _game_time(server_dir)
     for cx, cz, chunk in chunks(server_dir, dim, 'region', boxes):
         root = chunk.value
         for section in root['sections'].value if 'sections' in root else []:
@@ -209,12 +215,19 @@ def observe_blocks(server_dir, dim, boxes, out):
             x, y, z = (be.value[k].value for k in 'xyz')
             if any(inside(b, x, y, z) for b in boxes):
                 flatten(be, f'be/{dim}/{x},{y},{z}', out)
+        # 예약 틱의 남은 시간은 청크를 쓴 때(LastUpdate)부터 센 값이다. 바닐라는 아무것도 바꾸지 않은 틱 뒤에는 청크를 다시 쓰지 않으므로
+        # 지금(level.dat 의 Time)부터로 바꿔 적고, 그 사이 이미 돈 것은 뺀다. 그 뒤 새로 걸린 예약은 파일에 없으므로 stale 로 알린다(compare.py).
+        stale = max(0, now - root['LastUpdate'].value) if now is not None and 'LastUpdate' in root else 0
+        if stale:
+            out[f'stale/{dim}/{cx},{cz}'] = '1'
         for key, label in (('block_ticks', 'block'), ('fluid_ticks', 'fluid')):
             for tick in root[key].value if key in root else []:
                 t = plain(tick)
+                if stale and t['t'] <= stale:
+                    continue
                 if any(inside(b, t['x'], t['y'], t['z']) for b in boxes):
                     at = f"tick/{dim}/{label}/{t['x']},{t['y']},{t['z']}/{t['i']}"
-                    out[at] = f"delay={t['t']},priority={t['p']}"
+                    out[at] = f"delay={t['t'] - stale},priority={t['p']}"
 
 
 def _entity_sort_key(entity):
