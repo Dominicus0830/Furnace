@@ -642,7 +642,7 @@ class PaperConfigImportTest {
         write(dir, "config/paper-global.yml", """
                 messages:
                   no-permission: "<red>권한이 <bold>없다</bold>"
-                  use-display-name-in-quit-message: false
+                  use-display-name-in-quit-message: true
                   kick:
                     connection-throttle: Connection throttled! Please wait before reconnecting.
                     flying-player: "<hover:show_text:x>fly"
@@ -672,7 +672,7 @@ class PaperConfigImportTest {
         Result r = run(dir, new Properties());
         var w = r.toWrite();
         assertEquals("&c권한이 &l없다&r", w.get("messages.no-permission"));
-        assertEquals("false", w.get("messages.use-display-name-in-quit-message"));
+        assertEquals("true", w.get("messages.use-display-name-in-quit-message"));
         assertEquals("true", w.get("commands.time-command-affects-all-worlds"));
         assertEquals("true", w.get("misc.use-alternative-luck-formula"));
         assertEquals("6000", w.get("player-auto-save.rate"));
