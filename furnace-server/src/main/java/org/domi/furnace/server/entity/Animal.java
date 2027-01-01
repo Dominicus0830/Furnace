@@ -116,6 +116,14 @@ public abstract class Animal extends AgeableMob {
 
     public void resetLove() { inLove = 0; }
 
+    /** Animal.actuallyHurt(Paper): 피해가 들어가면 사랑 상태가 풀린다. */
+    @Override
+    protected boolean actuallyHurt(Damage source, float amount) {
+        if (!super.actuallyHurt(source, amount)) return false;
+        resetLove();
+        return true;
+    }
+
     public boolean canMate(Animal o) {
         if (o == this) return false;
         return o.getClass() == getClass() && isInLove() && o.isInLove();

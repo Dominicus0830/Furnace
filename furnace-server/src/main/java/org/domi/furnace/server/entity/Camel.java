@@ -1,6 +1,5 @@
 // 바닐라 Camel: 브레인으로 움직이는 말과 동물. 앉았다 일어나는 자세 전환(마지막 자세 바뀐 틱)과 선인장 먹이로 번식한다.
 // 두 명까지 탄다(앞·뒤 자리, 동물 승객은 0.2 앞으로). 앉은 자세는 몸 높이 -1.43(눈 0.845). 웅크려 우클릭하면 안장 칸 창.
-// 머리 회전 고정(clampHeadRotationToBody)은 클라이언트 표시용이라 생략.
 package org.domi.furnace.server.entity;
 
 import java.util.Optional;
@@ -37,6 +36,25 @@ public class Camel extends AbstractHorse {
             g.setCanWalkOverFences(true);
         }
         brain = makeBrain();
+        // CamelBodyRotationControl·CamelLookControl: 앉아 있으면 몸을 돌리지 않고, 타고 조종하는 쪽이 있으면 시선을 건드리지 않는다
+        bodyRotationControl = new org.domi.furnace.server.entity.ai.control.BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                if (!refuseToMove()) super.clientTick();
+            }
+        };
+        lookControl = new org.domi.furnace.server.entity.ai.control.LookControl(this) {
+            @Override
+            public void tick() {
+                if (getControllingPassenger() == null) super.tick();
+            }
+        };
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (refuseToMove()) clampHeadRotationToBody();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -108,8 +126,6 @@ public class Camel extends AbstractHorse {
         if (!firstTick && index == DATA_DASH) dashCooldown = dashCooldown == 0 ? DASH_COOLDOWN_TICKS : dashCooldown;
         super.onSyncedDataUpdated(index);
     }
-
-    @Override protected boolean canEatGrass() { return false; }
 
     @Override public boolean isTamed() { return true; }
 

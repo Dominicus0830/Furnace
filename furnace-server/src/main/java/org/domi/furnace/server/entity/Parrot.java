@@ -274,7 +274,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         setOrderedToSit(false);
         setInSittingPose(false);
         return super.hurtByBody(source, amount, attacker);
@@ -284,7 +284,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     public float getVoicePitch() { return getPitch(random); }
 
     @Override
-    public String getAmbientSound() { return getAmbient(level, random); }
+    public String getAmbientSound() { return getAmbient(level, level.random()); }
 
     /** Parrot.getAmbient(level, random): 난이도가 평화가 아니면 1/1000 로 흉내 소리. */
     static String getAmbient(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.block.RandomSource random) {

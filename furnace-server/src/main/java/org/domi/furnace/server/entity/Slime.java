@@ -118,6 +118,8 @@ public class Slime extends Mob implements Enemy {
     public void tick() {
         super.tick();
         if (onGround() && !wasOnGround) {
+            float size = bbWidth() * 2.0F;
+            for (int i = 0; (float) i < size * 16.0F; i++) { random.nextFloat(); random.nextFloat(); }   // 착지 입자 자리 인자
             playSound(getSquishSound(), getSoundVolume(), ((random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F) / 0.8F);
         }
         wasOnGround = onGround();

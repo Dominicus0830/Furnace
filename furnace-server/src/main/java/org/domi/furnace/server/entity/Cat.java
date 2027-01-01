@@ -217,6 +217,7 @@ public class Cat extends TamableAnimal {
                             if (color < 0) return false;
                             setCollarColor(DyeColor.byId(color));
                             usePlayerItem(p, hand, held);
+                            persistenceRequired = true;
                             return true;
                         }
                     }

@@ -3188,8 +3188,12 @@ public abstract class ChunkLevel implements BlockLevel {
                 org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z()));
     }
 
-    /** LevelReader.canSeeSky(pos): 그 칸 위로 움직임을 막는 블록이 없다. */
-    public boolean canSeeSky(Pos pos) { return getMotionBlockingHeight(pos.x(), pos.z()) <= pos.y(); }
+    /** BlockAndTintGetter.canSeeSky(pos): 하늘빛이 15 다(유리 밑은 참, 하늘 없는 차원은 거짓). 빛 자료가 없는 칸은 높이로 본다. */
+    public boolean canSeeSky(Pos pos) {
+        ChunkColumn col = chunkAt(pos);
+        if (col == null || col.light() == null) return hasSkyLight() && getMotionBlockingHeight(pos.x(), pos.z()) <= pos.y();
+        return getSkyLight(pos) >= 15;
+    }
 
     /**
      * LevelReader.canSeeSkyFromBelowWater(pos)(Paper 1.21.1 소스): 바다 높이 위면 canSeeSky, 아래면 바다 높이 칸에서 하늘이 보이고 그 사이 칸마다

@@ -292,6 +292,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
     }
 
+    /** 하위 클래스의 hurt 앞 거르기: 원인이 창조 모드 플레이어면(투사체 포함) 무적을 뚫는 표시를 붙여 본다. */
+    protected boolean isInvulnerableTo(Damage source, Targetable attacker) {
+        if (attacker instanceof Player cp && cp.vitals().instabuild()) source = source.withCreativeSource(true);
+        return isInvulnerableTo(source);
+    }
+
     /** 때린 쪽이 있을 때(밀려나는 방향·damage_event 의 원인·마지막으로 맞은 기록). */
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {

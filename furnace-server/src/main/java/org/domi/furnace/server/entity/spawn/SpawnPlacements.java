@@ -224,7 +224,7 @@ public final class SpawnPlacements {
                 return B.isAir(l.getBlockState(q));
             };
             case "turtle" -> (t, l, r, p, rnd) -> p.y() < l.seaLevel() + 4 && belowIsTag(l, p, "minecraft:sand") && bright(l, p);
-            case "guardian" -> (t, l, r, p, rnd) -> (rnd.nextInt(20) == 0 || !l.canSeeSky(p)) && l.difficulty() != 0
+            case "guardian" -> (t, l, r, p, rnd) -> (rnd.nextInt(20) == 0 || !l.canSeeSkyFromBelowWater(p)) && l.difficulty() != 0
                     && (r.isSpawner() || Fluids.isWater(l.getFluidState(p))) && Fluids.isWater(l.getFluidState(p.below()));
             case "drowned" -> (t, l, r, p, rnd) -> {
                 if (!Fluids.isWater(l.getFluidState(p.below())) && !r.isSpawner()) return false;

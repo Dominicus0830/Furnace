@@ -91,7 +91,8 @@ public class Tadpole extends AbstractFish {
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         if (ItemTags.is(held, "minecraft:frog_food")) {
             usePlayerItem(p, hand, held);
-            ageUp(getTicksLeftUntilAdult());
+            ageUp(Animal.getSpeedUpSecondsWhenFeeding(getTicksLeftUntilAdult()));   // ageUp 은 초를 받는다
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
             return true;
         }
         return Bucketable.bucketMobPickup(p, hand, held, this, region);

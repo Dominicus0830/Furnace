@@ -141,7 +141,7 @@ public class Bat extends PathfinderMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if (isResting() && toggles(true)) setResting(false);
         return super.hurtByBody(source, amount, attacker);
     }

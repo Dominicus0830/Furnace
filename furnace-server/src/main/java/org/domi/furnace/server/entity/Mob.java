@@ -937,6 +937,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     public LookControl getLookControl() { return lookControl; }
 
+    /** Mob.clampHeadRotationToBody: 머리를 몸에서 getMaxHeadYRot 안으로 당긴다. */
+    protected void clampHeadRotationToBody() {
+        float max = getMaxHeadYRot(), head = yHeadRot();
+        float diff = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yBodyRot() - head);
+        yHeadRotField(head + diff - Math.clamp(diff, -max, max));
+    }
+
     public MoveControl getMoveControl() { return getControlledVehicle() instanceof Mob m ? m.getMoveControl() : moveControl; }
 
     public JumpControl getJumpControl() { return jumpControl; }

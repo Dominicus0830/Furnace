@@ -184,9 +184,6 @@ public abstract class TamableAnimal extends Animal {
 
     protected boolean canFlyToOwner() { return false; }
 
-    public final boolean unableToMove() { return isInSittingPose() || isPassenger() || getOwner() != null && getOwner().vitals().isSpectator(); }
-
-
     /** TamableAnimal.TamableAnimalPanicGoal: 놀라 달리다가도 주인이 너무 멀면(앉아 있지 않을 때) 곁으로 순간이동한다. */
     public static class TamablePanicGoal extends org.domi.furnace.server.entity.ai.goal.PanicGoal {
         private final TamableAnimal tamable;
