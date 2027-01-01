@@ -13,6 +13,7 @@ import org.domi.furnace.compat.paper.ItemMetaBridge;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.ItemMetaSerialization;
 import org.domi.furnace.compat.paper.ItemSlot;
+import org.domi.furnace.compat.paper.LegacyMaterials;
 import org.domi.furnace.compat.paper.PlainSlot;
 
 /**
@@ -43,7 +44,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
      * 그 종류·개수의 스택. Paper 1.21.1 은 아이템이 아닌 종류와 0 이하 개수를 IllegalArgumentException 으로 거절하지만(of 경유),
      * Spigot·옛 Bukkit 은 받아들이고 인벤토리에 넣을 때 빈 칸으로 본다 — 플러그인이 실패하지 않도록 옛 쪽을 따른다(of 는 Paper 그대로 거절).
      */
-    public ItemStack(Material type, int amount) { this(CompatItems.plainSlot(type, amount)); }
+    public ItemStack(Material type, int amount) { this(type, amount, (short) 0, null); }
 
     /** 내구도(손상 값)까지 정한 스택(옛 API). 0 이 아니면 {@link #setDurability} 한다. */
     @Deprecated
@@ -55,9 +56,20 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
      */
     @Deprecated
     public ItemStack(Material type, int amount, short damage, Byte data) {
-        this(checkType(type), amount);
+        this(legacySlot(checkType(type), amount, damage, data));
         if (damage != 0) setDurability(damage);
         if (data != null) throw new IllegalArgumentException("Cannot get new data of Modern Material");
+    }
+
+    /**
+     * Paper: 옛 상수는 만들 때 지금 종류로 바꾼다(UnsafeValues#fromLegacy, 아이템 우선). 내구도가 있는 종류는 데이터 값(byte)으로, 없는 종류는
+     * data 가 없으면 damage 를 데이터 값으로 본다. 대응이 없으면 빈 스택.
+     */
+    private static ItemSlot legacySlot(Material type, int amount, short damage, Byte data) {
+        if (!type.isLegacy()) return CompatItems.plainSlot(type, amount);
+        int value = data != null ? data : type.getMaxDurability() > 0 ? 0 : (byte) damage;
+        Material now = LegacyMaterials.fromLegacy(type, value, true);
+        return CompatItems.plainSlot(now, now == Material.AIR ? 0 : amount);
     }
 
     private static Material checkType(Material type) {
@@ -96,6 +108,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     public void setType(Material type) {
         Objects.requireNonNull(type, "Material cannot be null");
+        type = LegacyMaterials.fromLegacy(type);   // Paper CraftItemStack#setType: 옛 상수는 지금 종류로
         var cur = slot.get();
         int amount = slot.amount();
         // 목록에 없는 아이템은 AIR 로 읽히므로 setType(getType()) 이 지우지 않게 한다(Paper: 지금 종류와 같으면 그대로)
