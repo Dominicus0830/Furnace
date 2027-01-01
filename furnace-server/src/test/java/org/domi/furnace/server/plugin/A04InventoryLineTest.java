@@ -510,6 +510,38 @@ class A04InventoryLineTest {
         assertEquals(5, saved);
     }
 
+    /**
+     * 접속 해제를 표시하면 접속자 찾기는 "없다"고 답한다. 그 뒤의 파일 읽기는 저장 일이 아직 안 들어왔어도 기다려야 한다.
+     * 엔티티 스케줄러의 retired 콜백이 그 사이(표시 뒤·저장 뜨기 전)에 퇴장 스레드에서 불려 틈을 결정적으로 만든다.
+     */
+    @Test
+    void fileReadAfterDisconnectWaitsForTheQuitSave() throws Exception {
+        p.inventory().set(HOT0, B.stack("minecraft:stone", 5));
+        var dir = core.world().worldDir();
+        var reader = java.util.concurrent.Executors.newSingleThreadExecutor();
+        var read = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<Boolean>>();
+        var onLeaver = new java.util.concurrent.atomic.AtomicReference<Boolean>();
+        p.apiTasks().schedule(() -> { }, () -> {
+            onLeaver.set(p.isDisconnected() && PlayerData.awaitQuitSave(dir, p.uuid(), 5_000));   // 퇴장 스레드 자신은 기다리지 않는다
+            read.set(reader.submit(() -> PlayerData.awaitQuitSave(dir, p.uuid(), 10_000)
+                    && java.util.concurrent.CompletableFuture.supplyAsync(() -> PlayerData.load(dir, p.uuid()) != null, PlayerData.io()).get(10, TimeUnit.SECONDS)));
+            try {
+                read.get().get(300, TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException waiting) {
+                // 저장을 기다리는 중
+            } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+                throw new AssertionError(e);
+            }
+        }, 1_000_000, 0);
+        try {
+            ch.close();
+            assertEquals(Boolean.TRUE, onLeaver.get(), "퇴장 스레드가 제 저장을 기다렸다");
+            assertTrue(read.get().get(15, TimeUnit.SECONDS), "저장 전에 읽었다 — 파일이 없다");
+        } finally {
+            reader.shutdownNow();
+        }
+    }
+
     private void click(int slot, int button, int type) {
         send(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);
