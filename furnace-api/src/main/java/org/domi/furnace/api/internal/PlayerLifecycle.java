@@ -84,4 +84,7 @@ public interface PlayerLifecycle {
 
     /** 설정 단계에 잡아 둔 접속인가({@link #returnToWorld} 가 되돌릴 수 있다). */
     boolean isHeld(java.util.UUID uuid);
+
+    /** Paper CraftPlayer#onEntityRemove: viewer 에게 이 엔티티를 숨기거나 보여 준 기록을 모두 잊는다(숨김·보임 이벤트 없음, 기본 숨김은 그대로). */
+    void forgetVisibility(Player viewer, java.util.UUID target);
 }

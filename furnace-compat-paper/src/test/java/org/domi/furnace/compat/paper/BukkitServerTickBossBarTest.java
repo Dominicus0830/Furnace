@@ -151,7 +151,7 @@ class BukkitServerTickBossBarTest {
             assertEquals("§cHi", Bukkit.getMotd());
             assertThrows(IllegalArgumentException.class, () -> Bukkit.setMotd(null));
 
-            assertNull(Bukkit.getServerIcon());
+            assertNull(Bukkit.getServerIcon().getData());   // Paper: 아이콘 파일이 없으면 빈 CraftIconCache(null 아님)
             java.awt.image.BufferedImage ok = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
             org.bukkit.util.CachedServerIcon icon = Bukkit.loadServerIcon(ok);
             assertTrue(icon.getData().startsWith("data:image/png;base64,"));

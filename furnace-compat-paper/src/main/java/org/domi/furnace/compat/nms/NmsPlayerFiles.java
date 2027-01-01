@@ -146,6 +146,21 @@ public final class NmsPlayerFiles {
 
     // ------------------------------------------------------------------ PlayerDataStorage
 
+    /** CraftBukkit {@code getPlayerData(uuid)}: 파일의 태그(없거나 못 읽으면 null). */
+    public static CompoundTag read(String uuid) {
+        UUID id;
+        try {
+            id = UUID.fromString(uuid);
+        } catch (IllegalArgumentException notUuid) {   // Paper 는 그 이름의 파일을 찾는다 — 있을 수 없다
+            return null;
+        }
+        arm();
+        return editing(id, () -> {
+            var root = port().read(id);
+            return root == null ? null : CompoundTag.fromFurnace(root);
+        });
+    }
+
     /** Paper {@code load(name, uuid)}: 파일의 태그(없거나 못 읽으면 빈 값). 온라인 모드에서 파일이 없으면 그 이름의 오프라인 UUID 파일을 본다. */
     public static Optional<CompoundTag> load(String name, String uuid) {
         UUID id;

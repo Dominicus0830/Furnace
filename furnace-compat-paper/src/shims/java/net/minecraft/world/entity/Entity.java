@@ -88,7 +88,10 @@ class Entity {
      * 월드 밖 엔티티의 상태 손잡이({@link org.domi.furnace.compat.nms.DetachedEntityHandle})를 감싸고, 쓰기는 기록해 두었다가 넣을 때 서버가 재생한다.
      * 넣은 뒤에도 같은 객체다(넣기 전에 UUID 로 예약해 스폰 이벤트의 getEntity() 도 이 객체).
      */
-    public CraftEntity getBukkitEntity() {
+    public CraftEntity getBukkitEntity() { return furnaceCraft(); }
+
+    /** 호환 모듈 전용 — 플러그인이 재정의한 {@link #getBukkitEntity} 를 거치지 않는 Furnace 의 Bukkit 객체(CraftEntity 생성자가 쓴다). */
+    public CraftEntity furnaceCraft() {
         CraftEntity b = bukkitEntity;
         if (b != null) return b;
         Detached d = detached;

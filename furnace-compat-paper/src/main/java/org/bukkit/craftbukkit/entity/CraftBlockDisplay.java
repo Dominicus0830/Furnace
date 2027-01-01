@@ -9,6 +9,9 @@ public class CraftBlockDisplay extends org.bukkit.craftbukkit.entity.CraftDispla
 
     public CraftBlockDisplay(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftBlockDisplay(server, entity)}. */
+    public CraftBlockDisplay(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Display.BlockDisplay entity) { super(server, entity); }
+
     @Override
     public String toString() { return "CraftBlockDisplay"; }
 
@@ -20,7 +23,7 @@ public class CraftBlockDisplay extends org.bukkit.craftbukkit.entity.CraftDispla
     @Override
     public void setBlock(org.bukkit.block.data.BlockData block) {
         Preconditions.checkArgument(block != null, "Block cannot be null");
-        org.domi.furnace.api.world.BlockData d = ((org.domi.furnace.compat.paper.CompatBlockData) block).furnace();
+        org.domi.furnace.api.world.BlockData d = ((org.bukkit.craftbukkit.block.data.CraftBlockData) block).furnace();
         EntityStates.write(furnaceHandle(), S, s -> s.setBlockDisplayBlock(d), "BlockDisplay#setBlock");
     }
 }

@@ -10,7 +10,7 @@ public final class CompatBlockStates {
     private CompatBlockStates() {}
 
     public static org.bukkit.craftbukkit.block.CraftBlockState create(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
-        String be = Compat.furnace().gameRegistries().blockEntityType(((CompatBlockData) data).furnace().type());
+        String be = Compat.furnace().gameRegistries().blockEntityType(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace().type());
         if (be == null) return new org.bukkit.craftbukkit.block.CraftBlockState(dimension, pos, data);
         return switch (be) {
             case "minecraft:sign" -> new org.bukkit.craftbukkit.block.CraftSign(dimension, pos, data);

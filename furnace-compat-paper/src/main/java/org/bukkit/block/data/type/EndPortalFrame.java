@@ -6,10 +6,10 @@ import org.bukkit.block.data.Directional;
 public interface EndPortalFrame extends Directional {
 
     default boolean hasEye() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("eye");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("eye");
     }
 
     default void setEye(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("eye", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("eye", value);
     }
 }

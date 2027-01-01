@@ -6,10 +6,10 @@ import org.bukkit.block.data.Directional;
 public interface CommandBlock extends Directional {
 
     default boolean isConditional() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("conditional");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("conditional");
     }
 
     default void setConditional(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("conditional", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("conditional", value);
     }
 }

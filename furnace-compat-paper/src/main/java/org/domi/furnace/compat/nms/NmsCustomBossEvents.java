@@ -43,6 +43,9 @@ public final class NmsCustomBossEvents extends CustomBossEvents {
         }
     }
 
+    /** 서버 보스바의 보기면 그 서버 보스바. 플러그인이 만든 것은 같은 이름의 서버 보스바가 있어도 따로 산다(Paper 처럼) — null. */
+    public static ServerBossBars.Entry entryOf(CustomBossEvent event) { return event instanceof NmsCustomBossEvent own ? own.entry() : null; }
+
     private static ServerBossBars bars() { return Compat.furnace().serverBossBars(); }
 
     private NmsCustomBossEvent view(ServerBossBars.Entry e) {

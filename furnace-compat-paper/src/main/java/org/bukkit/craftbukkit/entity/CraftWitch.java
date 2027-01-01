@@ -9,6 +9,9 @@ public class CraftWitch extends org.bukkit.craftbukkit.entity.CraftRaider implem
 
     public CraftWitch(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftWitch(server, entity)}. */
+    public CraftWitch(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Witch entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public boolean isDrinkingPotion() { return EntityStates.read(furnaceHandle(), M, MobState::witchDrinking, false, "Witch#isDrinkingPotion"); }

@@ -5,6 +5,11 @@ public class CraftBrushableBlock extends org.bukkit.craftbukkit.block.CraftBlock
 
     public CraftBrushableBlock(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftBrushableBlock(org.bukkit.World world, net.minecraft.world.level.block.entity.BrushableBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override public org.bukkit.loot.LootTable getLootTable() { return org.domi.furnace.compat.paper.CompatLoot.blockTable(this); }
 
     @Override public void setLootTable(org.bukkit.loot.LootTable table) { org.domi.furnace.compat.paper.CompatLoot.setBlockTable(this, table, org.domi.furnace.compat.paper.CompatLoot.blockSeed(this)); }

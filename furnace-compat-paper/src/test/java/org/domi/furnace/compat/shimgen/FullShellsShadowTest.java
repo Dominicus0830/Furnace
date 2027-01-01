@@ -29,7 +29,7 @@ import org.objectweb.asm.Opcodes;
 @Tag("full-shells")
 class FullShellsShadowTest {
 
-    private record Type(int access, String superName, List<String> interfaces, Map<String, Integer> methods, Set<String> throwing) {
+    private record Type(int access, String superName, List<String> interfaces, Map<String, Integer> methods, Set<String> throwing, Map<String, String> bridges) {
         boolean concrete() { return (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) == 0; }
     }
 
@@ -55,6 +55,41 @@ class FullShellsShadowTest {
         });
         assertEquals(Set.of(), shadowed);
     }
+
+    /**
+     * 덧붙인 던지는 몸통(과 그것만 부르는 다리)이 손 상위 클래스의 도는 몸통을 가리지 않는다. 반환형을 좁혀 다시 선언한 CraftInventoryCrafting.getItem 이 던지는 채
+     * 다리까지 옮겨져, 상위의 getItem 으로 잘 돌던 인벤토리 클릭 처리기(WorldGuard)가 끊긴 일이 있다(2026-12-27).
+     */
+    @Test
+    void mergedThrowingBodiesDoNotHideLiveSuperclassMethods() throws IOException {
+        Map<String, Type> hand = read(Path.of(System.getProperty("furnace.fullShells.compatJar")));
+        Map<String, Type> shells = read(Path.of(System.getProperty("furnace.fullShells.jar")));
+        Set<String> hidden = new TreeSet<>();
+        shells.forEach((name, shell) -> {
+            Type original = hand.get(name);
+            if (original == null || SERVER_OWNED.contains(name)) return;
+            Set<String> keys = new TreeSet<>(shell.throwing());
+            shell.bridges().forEach((bridge, target) -> { if (shell.throwing().contains(target)) keys.add(bridge); });
+            for (String key : keys) {
+                if (key.startsWith("<") || original.methods().containsKey(key)) continue;
+                for (Type t = hand.get(original.superName()); t != null; t = hand.get(t.superName())) {
+                    Integer a = t.methods().get(key);
+                    if (a == null || (a & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC)) != 0) continue;
+                    if ((a & Opcodes.ACC_ABSTRACT) == 0 && !t.throwing().contains(key)) hidden.add(name + "#" + key);
+                    break;
+                }
+            }
+        });
+        hidden.removeAll(DELIBERATE_SHELLS);
+        assertEquals(Set.of(), hidden);
+    }
+
+    /** 일부러 남긴 던지는 껍데기({@code ServerVirtuals.PLAYER_SHELLS}): 접속한 플레이어의 틱은 이 단위로 나뉘지 않는다. */
+    private static final Set<String> DELIBERATE_SHELLS = Set.of("net/minecraft/world/entity/player/Player#aiStep()V",
+            "net/minecraft/world/entity/player/Player#jumpFromGround()V");
+
+    /** 서버가 이 종류의 객체를 만들지 않는 것: 전용 서버 몸통과 Paper 설정 읽기(Furnace 는 자기 서버와 설정 읽기를 쓴다). */
+    private static final Set<String> SERVER_OWNED = Set.of("net/minecraft/server/dedicated/DedicatedServer", "io/papermc/paper/configuration/PaperConfigurations");
 
     /** 위쪽 어딘가에 추상 선언이 있고 몸통은 없다. */
     private static boolean inheritsAbstract(Map<String, Type> hand, Type from, String key) {
@@ -114,6 +149,7 @@ class FullShellsShadowTest {
                 ClassReader reader = new ClassReader(file.getInputStream(entry).readAllBytes());
                 Map<String, Integer> methods = new HashMap<>();
                 Set<String> throwing = new HashSet<>();
+                Map<String, String> bridges = new HashMap<>();
                 int[] access = {0};
                 String[] superName = {null};
                 List<String> interfaces = new ArrayList<>();
@@ -142,6 +178,8 @@ class FullShellsShadowTest {
                             public void visitMethodInsn(int opcode, String owner, String method, String desc, boolean isInterface) {
                                 if (seen == 1 && owner.endsWith("/NmsShell") && method.equals("unsupported")) throwing.add(key);
                                 seen = -1;
+                                if (owner.equals(reader.getClassName()) && method.equals(name) && !desc.equals(descriptor)
+                                        && desc.startsWith(descriptor.substring(0, descriptor.indexOf(')') + 1))) bridges.put(key, method + desc);
                             }
 
                             @Override
@@ -166,7 +204,7 @@ class FullShellsShadowTest {
                         };
                     }
                 }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                out.put(reader.getClassName(), new Type(access[0], superName[0], interfaces, methods, throwing));
+                out.put(reader.getClassName(), new Type(access[0], superName[0], interfaces, methods, throwing, bridges));
             }
         }
         return out;

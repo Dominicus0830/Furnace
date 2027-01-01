@@ -36,6 +36,12 @@ public class CraftChunkSnapshot implements ChunkSnapshot {
 
     @Override public String getWorldName() { return world; }
 
+    /** Paper 의 비공개 메서드: 그 높이가 든 16칸 토막 번호. */
+    private int getSectionIndex(int py) { return py - cap.minY() >> 4; }
+
+    /** Paper 의 비공개 메서드: 좌표 범위 검사. */
+    private void validateChunkCoordinates(int px, int py, int pz) { validate(px, py, pz); }
+
     private void validate(int px, int py, int pz) {
         if (px < 0 || px > 15) throw new IllegalArgumentException(String.format("x out of range (expected 0-15, got %s)", px));
         int min = cap.minY(), max = cap.minY() + cap.height() - 1;

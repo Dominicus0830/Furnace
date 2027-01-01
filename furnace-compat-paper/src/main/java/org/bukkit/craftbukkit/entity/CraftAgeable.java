@@ -9,6 +9,9 @@ public abstract class CraftAgeable extends CraftCreature implements org.bukkit.e
     /** 하위 종류가 부른다. */
     protected CraftAgeable(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAgeable(server, entity)}. */
+    public CraftAgeable(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.AgeableMob entity) { super(server, entity); }
+
     @Override public int getAge() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::age, 0, "Ageable#getAge"); }
 
     @Override public void setAge(int age) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setAge(age), "Ageable#setAge"); }

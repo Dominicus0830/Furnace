@@ -6,10 +6,10 @@ import org.bukkit.block.data.BlockData;
 public interface CaveVinesPlant extends BlockData {
 
     default boolean isBerries() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("berries");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("berries");
     }
 
     default void setBerries(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("berries", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("berries", value);
     }
 }

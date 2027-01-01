@@ -10,6 +10,9 @@ public class CraftWolf extends org.bukkit.craftbukkit.entity.CraftTameableAnimal
 
     public CraftWolf(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftWolf(server, entity)}. */
+    public CraftWolf(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Wolf entity) { super(server, entity); }
+
     @Override
     public boolean isAngry() { return EntityStates.read(furnaceHandle(), M, MobState::angerTime, 0, "Wolf#isAngry") > 0; }
 

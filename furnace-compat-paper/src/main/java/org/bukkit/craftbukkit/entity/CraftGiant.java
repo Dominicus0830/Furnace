@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftGiant extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Giant {
 
     public CraftGiant(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftGiant(server, entity)}. */
+    public CraftGiant(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Giant entity) { super(server, entity); }
 }
