@@ -217,6 +217,29 @@ class VillagerParityTest {
         return ItemStackNbt.read(tag);
     }
 
+    /** Offers 가 빈 목록이면 빈 채로, 태그가 없으면 있던 것을 그대로 둔다(AbstractVillager·ZombieVillager 의 읽고 쓰기). */
+    @Test
+    void emptyOffersStayEmpty() {
+        var level = new BlockPlacementTest.TestLevel();
+        var empty = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        empty.putList("Recipes", new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10));
+        var v = villager(level, "librarian");
+        assertFalse(v.offers().isEmpty());
+        var tag = v.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        tag.putCompound("Offers", empty);
+        v.load(tag);
+        assertTrue(v.offers().isEmpty());
+        v.load(v.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+        assertTrue(v.offers().isEmpty());
+
+        var zv = new ZombieVillager(level, level.nextEntityId());
+        zv.setVillagerData("plains", "librarian", 3);
+        var zt = zv.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        zt.putCompound("Offers", empty);
+        zv.load(zt);
+        assertTrue(zv.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()).contains("Offers"));
+    }
+
     @Test
     void cureKeepsBindingCurseGearInInventoryAndDropsOnlyOverOneChance() {
         var level = new BlockPlacementTest.TestLevel();

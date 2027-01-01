@@ -126,7 +126,7 @@ public final class Consuming {
         if (n.equals("minecraft:ominous_bottle")) {   // OminousBottleItem.finishUsingItem: super(음식)를 부르지 않는다
             consumeTrigger(p, s);   // 사용 통계(used)도 여기서 오른다
             ItemEffects.ominousBottleDrunk(p, region == null ? null : region.level(), s);
-            if (!v.isCreative()) inv.set(ws, s.withCount(s.count() - 1));
+            if (!v.isCreative()) inv.update(ws, s, s.withCount(s.count() - 1));
             return;
         }
         if (n.equals("minecraft:potion")) {
@@ -165,7 +165,7 @@ public final class Consuming {
         boolean creative = v.isCreative();
         if (!creative) {
             ItemStack rest = s.withCount(s.count() - 1);
-            inv.set(ws, rest);
+            inv.update(ws, s, rest);
             if (leftover != null) {
                 ItemStack lo = new ItemStack(ItemContext.id("minecraft:item", leftover.replace("minecraft:", "")), 1);
                 if (rest.isEmpty()) inv.set(ws, lo);
@@ -225,7 +225,7 @@ public final class Consuming {
         }
         boolean creative = v.isCreative();
         ItemStack rest = creative ? s : s.withCount(s.count() - 1);
-        if (!creative) inv.set(ws, rest);
+        if (!creative) inv.update(ws, s, rest);
         for (MobEffectInstance i : instant) v.applyInstantaneousEffect(i.effect(), i.amplifier(), 1.0);
         if (!creative) {
             ItemStack bottle = new ItemStack(ItemContext.id("minecraft:item", "glass_bottle"), 1);

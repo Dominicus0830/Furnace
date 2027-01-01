@@ -122,14 +122,14 @@ public final class EnchantEffects {
                 int nd = ItemTools.damage(result);
                 AdvTriggers.durability(p, stack, broke[0] ? Math.max(nd, ItemTools.maxDamage(stack)) : nd);
             }
-            p.inventory().set(ws, result);
+            p.inventory().update(ws, stack, result);
             if (broke[0]) {
                 var ev = new EntityEvent(p.id(), breakEvent(slot));
                 p.send(ev);
                 p.vitals().broadcastToTrackers(ev);
             }
         } else if (owner instanceof LivingEntity le) {
-            le.updateItemSlot(slot, result);   // hurtAndBreak: 제자리
+            if (le.getItemBySlot(slot).equals(stack)) le.updateItemSlot(slot, result);   // hurtAndBreak: 제자리(이벤트가 칸을 바꿨으면 그대로)
             if (broke[0]) le.broadcastEntityEvent(breakEvent(slot));
         }
     }

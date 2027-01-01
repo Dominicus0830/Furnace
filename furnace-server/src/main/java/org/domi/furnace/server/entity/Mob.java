@@ -268,7 +268,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
         var actor = new org.domi.furnace.server.block.PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
         org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, amount);
-        if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+        if (actor.handChanged(hand)) inv.update(ws, held, actor.itemInHand(hand));
     }
 
     /** stack.hurtAndBreak(amount, mob, slot): 몹이 든 도구의 내구도를 깎는다(내구성은 레벨 난수, 다 닳으면 하나 줄고 부서짐). */
@@ -298,7 +298,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (p.vitals().isCreative()) return;
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
-        inv.set(ws, held.withCount(held.count() - 1));
+        inv.update(ws, held, held.withCount(held.count() - 1));
     }
 
     /** Entity.getFluidJumpThreshold: 눈높이가 0.4 미만이면 0, 아니면 0.4. */

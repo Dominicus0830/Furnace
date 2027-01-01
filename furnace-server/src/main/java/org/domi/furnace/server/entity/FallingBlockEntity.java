@@ -278,7 +278,8 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         }
         if (tag.containsNumber("DropItem")) dropItem = tag.getBoolean("DropItem");
         cancelDrop = tag.getBoolean("CancelDrop");
-        if (tag.tags().get("TileEntityData") instanceof NbtCompound c) blockData = c.copy();
+        // Paper filter-bad-tile-entity-nbt-from-falling-blocks(기본 켬): 명령·구조물·직소 블록의 데이터는 받지 않는다
+        if (tag.tags().get("TileEntityData") instanceof NbtCompound c && !org.domi.furnace.server.block.BlockBreaking.isGameMasterBlock(blockState)) blockData = c.copy();
         if (B.isAir(blockState)) blockState = B.defaultState("sand");
     }
 }

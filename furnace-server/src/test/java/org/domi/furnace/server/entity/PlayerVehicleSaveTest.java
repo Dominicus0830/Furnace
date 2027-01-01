@@ -114,12 +114,13 @@ class PlayerVehicleSaveTest {
         assertTrue(a.startRiding(b, true));
         assertTrue(o.startRiding(b, true));
         assertFalse(b.hasExactlyOnePlayerPassenger());
-        assertTrue(b.savedWithChunk());
+        assertFalse(b.savedWithChunk(), "플레이어를 태운 탈것은 몇 명이든 청크에 저장하지 않는다(Paper)");
         assertNull(PlayerVehicleSave.rootVehicleTag(a));
         PlayerVehicleSave.onDisconnect(a, Runnable::run, dir);
         assertNull(a.vehicle());
         assertFalse(b.isRemoved(), "다른 플레이어도 탄 탈것은 남는다");
         assertEquals(List.of(o), b.passengers());
+        assertNotNull(PlayerVehicleSave.rootVehicleTag(o), "혼자 남으면 그 플레이어와 함께 저장한다");
         assertFalse(java.nio.file.Files.exists(dir.resolve("playerdata")), "쓸 것이 없으면 파일을 만들지 않는다");
     }
 }

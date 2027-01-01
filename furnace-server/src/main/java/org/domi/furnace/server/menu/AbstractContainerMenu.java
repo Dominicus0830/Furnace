@@ -405,6 +405,7 @@ public abstract class AbstractContainerMenu {
                             taken.ifPresent(s -> {
                                 setCarried(s);
                                 slot.onTake(player, s);
+                                if (slot.takeVoided() && getCarried() == s) setCarried(ItemStack.EMPTY);
                             });
                         } else if (slot.mayPlace(held)) {
                             if (Stacks.isSameItemSameComponents(slotItem, held)) {
@@ -417,8 +418,10 @@ public abstract class AbstractContainerMenu {
                         } else if (Stacks.isSameItemSameComponents(slotItem, held)) {
                             Optional<ItemStack> taken = slot.tryRemove(slotItem.count(), Stacks.maxStack(held) - held.count(), player);
                             taken.ifPresent(s -> {
-                                setCarried(held.withCount(held.count() + s.count()));
+                                ItemStack grown = held.withCount(held.count() + s.count());
+                                setCarried(grown);
                                 slot.onTake(player, s);
+                                if (slot.takeVoided() && getCarried() == grown) setCarried(held);
                             });
                         }
                     }
@@ -432,10 +435,12 @@ public abstract class AbstractContainerMenu {
             if (!invItem.isEmpty() || !slotItem.isEmpty()) {
                 if (invItem.isEmpty()) {
                     if (slot.mayPickup(player)) {
+                        slotItem = slot.swapTaken(slotItem);
                         player.setInventoryItem(button, slotItem);
                         slot.onSwapCraft(slotItem.count());
                         slot.setByPlayer(ItemStack.EMPTY);
                         slot.onTake(player, slotItem);
+                        if (slot.takeVoided() && player.inventoryItem(button) == slotItem) player.setInventoryItem(button, ItemStack.EMPTY);
                     }
                 } else if (slotItem.isEmpty()) {
                     if (slot.mayPlace(invItem)) {
@@ -452,9 +457,11 @@ public abstract class AbstractContainerMenu {
                     int max = slot.getMaxStackSize(invItem);
                     if (invItem.count() > max) {
                         player.setInventoryItem(button, invItem.withCount(invItem.count() - max));
+                        // 누른 칸이 그 번호의 칸 자신이면 바닐라에서는 둘이 같은 객체라 나눈 만큼 이미 줄어 있다 — 그래서 줄인 뒤에 다시 읽는다
+                        ItemStack out = slot.getItem();
                         slot.setByPlayer(invItem.withCount(max));
-                        slot.onTake(player, slotItem);
-                        ItemStack left = player.addToInventory(slotItem);
+                        slot.onTake(player, out);
+                        ItemStack left = player.addToInventory(out);
                         if (!left.isEmpty()) player.drop(left, true);
                     } else {
                         player.setInventoryItem(button, slotItem);
@@ -600,6 +607,17 @@ public abstract class AbstractContainerMenu {
         return new Moved(changed, stack);
     }
 
+    /** moveItemStackTo 가 하나라도 옮길 수 있는가(칸은 그대로 둔다 — Paper 의 isCheck). */
+    protected boolean hasRoomFor(ItemStack stack, int start, int end) {
+        for (int i = start; i < end; i++) {
+            Slot s = slots.get(i);
+            ItemStack target = s.getItem();
+            if (target.isEmpty() ? s.mayPlace(stack)
+                    : Stacks.isStackable(stack) && Stacks.isSameItemSameComponents(stack, target) && target.count() < Stacks.maxStack(stack)) return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ 열기·닫기
 
     /** 바닐라 clickMenuButton — container_button_click 을 처리했는가(서버가 상태를 바꿨으면 true → broadcastChanges). */
@@ -611,6 +629,15 @@ public abstract class AbstractContainerMenu {
      * @return 돌렸는가. 거짓이면 아무것도 바뀌지 않았고 다음 틱에 전체 내용을 다시 보낸다
      */
     public boolean runWhole(Runnable body) {
+        body.run();
+        return true;
+    }
+
+    /**
+     * 메뉴 잠금(과 블록 region) 안에서 클릭 하나를 돌린다. 메뉴 잠금만으로 지켜지지 않는 칸(엔더 상자)은 그 칸들의 다른 쓰기와 겹치지 않게 돌린다.
+     * @return 돌렸는가. 거짓이면 아무것도 바뀌지 않았다 — 부른 쪽이 전체 내용을 다시 보낸다
+     */
+    public boolean runClick(Runnable body) {
         body.run();
         return true;
     }

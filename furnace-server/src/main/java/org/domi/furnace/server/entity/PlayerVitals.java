@@ -998,6 +998,7 @@ public class PlayerVitals {
 
     /** 피해 이벤트 앞의 순수 확인(상태를 바꾸지 않는다): 본문의 early return 과 같은 조건 + 쿨다운(Paper handleEntityDamage 앞). synchronized(this) 안에서. */
     private Gate passesEventGates(DamageType type, float amount, Targetable attacker, Rider causing) {
+        if (player.isDisconnected()) return null;   // 바닐라는 끊기는 즉시 월드에서 빠져 맞지 않는다(여기서는 region 이 다음 틱에 뺀다)
         if (isInvulnerableTo(type, causing)) return null;
         boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
         if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return null;
@@ -1064,7 +1065,7 @@ public class PlayerVitals {
         float amountAfter;
         float shieldBase = -1.0f, shieldF = 0.0f;   // Paper actuallyHurt: 사람이 방패로 다 막았으면(f ≤ 0) 발전 과제를 (BASE, f, true) 로 한 번 더
         synchronized (this) {
-            if (isInvulnerableTo(type, causing)) return false;
+            if (player.isDisconnected() || isInvulnerableTo(type, causing)) return false;
             boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
             if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return false;
             // ServerPlayer.hurt: 때린 쪽(화살이면 주인)이 플레이어인데 canHarmPlayer 가 거짓(pvp 꺼짐·같은 팀이고 아군 피해 꺼짐)이면 무시
@@ -1155,7 +1156,7 @@ public class PlayerVitals {
      * synchronized(this) 안에서. 방패 갈래에 들어갔으면 true.
      */
     private boolean actuallyHurt(DamageType type, float f, double[] m, Rider causing, Rider direct, Shields.Source shield) {
-        if (isInvulnerableTo(type, causing)) return false;
+        if (player.isDisconnected() || isInvulnerableTo(type, causing)) return false;
         float resisted = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE];
         if (m[org.domi.furnace.api.event.entity.DamagePreview.RESISTANCE] < 0.0) queueDamageStat("minecraft:damage_resisted", resisted);
         if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
@@ -1295,7 +1296,7 @@ public class PlayerVitals {
             env.broadcastToTrackers(player.entityId(), ev0);
             return true;
         }
-        inv.set(usedWs, used.withCount(used.count() - 1));
+        inv.update(usedWs, used, used.withCount(used.count() - 1));
         player.awardStat("minecraft:used:minecraft:totem_of_undying", 1);
         var adv = player.advancements();
         if (adv != null) adv.trigger("minecraft:used_totem", org.domi.furnace.server.ServerCore.lootStackOf(used));
@@ -1357,6 +1358,7 @@ public class PlayerVitals {
 
     /** silentDeath: 무적 창 안의 피해로 죽었으면 죽는 소리를 내지 않는다(Paper LivingEntity.silentDeath). */
     void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing, boolean silentDeath) {
+        player.settleOwnerTasks();   // 죽기 전에 부른 칸 쓰기부터 — 떨어뜨릴 목록은 그 뒤의 칸으로 뜬다
         // 주인 스레드가 아니면 밀린 작업(entity_die·구슬)이 다음 주인 틱에 돌므로, 죽은 순간의 위치·레벨·경험치량·피해 정보는 지금 떠서 넘긴다(그 사이 리스폰해도 안전).
         final Death death = new Death(type.key(), causing, direct, baseExperienceReward(), player.currentLevel, player.x(), player.y(), player.z());
         boolean showMessages = env.gameRule(player.dimension(), "showDeathMessages");
