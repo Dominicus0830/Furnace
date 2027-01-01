@@ -28,6 +28,8 @@ public final class TestServers {
     public static void drainIoPools() throws InterruptedException {
         // 플레이어 데이터 저장은 전용 직렬 실행기(PlayerData.io)에서 돈다
         if (!org.domi.furnace.server.entity.PlayerData.awaitIo(30, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("플레이어 데이터 IO 가 30초 안에 끝나지 않았다");
+        // 접속한 사람의 usercache.json 저장(GameProfileCache.saveSoon)
+        if (!java.util.concurrent.ForkJoinPool.commonPool().awaitQuiescence(30, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("뒤에서 도는 저장이 30초 안에 끝나지 않았다");
         java.util.concurrent.ExecutorService e;
         while ((e = IO_POOLS.poll()) != null) {
             e.shutdown();

@@ -104,4 +104,17 @@ class StoredUserListTest {
         c.setUsesAuthentication(true);
         assertTrue(c.get("Unknown_Name").isEmpty(), "온라인 모드는 오프라인 프로필을 만들지 않는다");
     }
+
+    @Test
+    void profileCache_savesInTheBackgroundAndFinishesOnStop(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("usercache.json");
+        GameProfileCache c = new GameProfileCache(ProfileLookup.NONE, f);
+        c.add(ALEX);
+        for (int i = 0; i < 500 && !Files.exists(f); i++) Thread.sleep(10);
+        assertTrue(Files.readString(f).contains("Alex"), "부탁한 저장이 곧 쓰인다");
+        for (int i = 0; i < 200; i++) c.add(new GameProfile(new java.util.UUID(9, i), "p" + i));
+        c.saveOnStop();
+        String json = Files.readString(f);
+        assertTrue(json.contains("Alex") && json.contains("p0") && json.contains("p199"), "끌 때는 마지막에 더한 것까지 파일에 있다");
+    }
 }

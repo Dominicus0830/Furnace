@@ -744,6 +744,7 @@ public final class FurnaceMain {
                 })
                 .on(ShutdownSequence.Step.CLOSE_PLUGINS, () -> {
                     core.closeProfileFill();
+                    profileCache.saveOnStop();
                     core.plugins().pluginsImpl().closeAll();
                     core.plugins().close();
                 });
