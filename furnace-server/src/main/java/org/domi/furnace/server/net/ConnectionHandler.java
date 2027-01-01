@@ -6791,6 +6791,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             if (mine) p.runOwnerTasks();   // 끊기기 전에 미뤄 둔 쓰기부터(넣은 순서) — 처리기의 쓰기가 그 뒤에서 바로 적용된다
             left = true;
+            quitSave.leaving();
             msg = leaveEvents(p, quit, plugin);
             saving = true;
             saveOnLine(p, quitSave);
