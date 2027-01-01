@@ -48,9 +48,9 @@ jobs:
           R=../furnace-server/src
           S=$([ "$RUNNER_OS" = Windows ] && echo ';' || echo ':')
           javac -encoding UTF-8 -cp "common.jar${S}buffer.jar" -d out $R/main/java/org/domi/furnace/server/compress/NativeDeflate.java ../tools/native-compress/LoadCheck.java
-          java -cp "common.jar${S}buffer.jar${S}out${S}$R/main/resources" LoadCheck $R/test/resources/storage/1.21.3/vanilla-chunk--25.-4.nbt.gz
+          java -cp "common.jar${S}buffer.jar${S}out${S}$R/main/resources" LoadCheck $R/test/resources/storage/1.21.4/vanilla-chunk--25.-4.nbt.gz
       - name: Alpine(musl)에서 읽어 보기
         if: matrix.os == 'ubuntu-latest'
         run: |
           docker run --rm -v "$PWD:/r" -w /r/nc eclipse-temurin:21-alpine \
-            java -cp common.jar:buffer.jar:out:../furnace-server/src/main/resources LoadCheck ../furnace-server/src/test/resources/storage/1.21.3/vanilla-chunk--25.-4.nbt.gz
+            java -cp common.jar:buffer.jar:out:../furnace-server/src/main/resources LoadCheck ../furnace-server/src/test/resources/storage/1.21.4/vanilla-chunk--25.-4.nbt.gz
