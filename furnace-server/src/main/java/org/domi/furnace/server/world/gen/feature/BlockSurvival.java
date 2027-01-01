@@ -199,9 +199,8 @@ public final class BlockSurvival implements BlockPredicate.Survival {
                     && fluids.of(view.getBlock(x, y, z)) == FluidKind.EMPTY;
             case MUSHROOM:
                 // MushroomBlock.canSurvive: mushroom_grow_block 위면 항상, 아니면 (광량<13 && 아래가 풀 불투명 큐브).
-                // 지형 생성 중 광량은 하늘 개방 여부로 근사(기존 측정 동작 유지).
                 if (mushroomGrow.contains(below)) return true;
-                return !view.isOpenToSky(x, y, z) && attrs.isSolidRender(below);
+                return !view.brightWhileGenerating(x, y, z) && attrs.isSolidRender(below);
             case ROOTS:
                 return nylium.contains(below) || soulSoil.contains(below) || bushMayPlaceOn(below);
             case FUNGUS:
@@ -249,6 +248,6 @@ public final class BlockSurvival implements BlockPredicate.Survival {
 
         @Override public int minBuildHeight() { return view.minBuildHeight(); }
         @Override public int maxBuildHeight() { return view.maxBuildHeight(); }
-        @Override public int getRawBrightness(Pos p, int skyDarken) { return view.isOpenToSky(p.x(), p.y(), p.z()) ? 15 - skyDarken : 0; }
+        @Override public int getRawBrightness(Pos p, int skyDarken) { return view.brightWhileGenerating(p.x(), p.y(), p.z()) ? 15 - skyDarken : 0; }
     }
 }
