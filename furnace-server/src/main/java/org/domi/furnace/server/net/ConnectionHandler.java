@@ -493,6 +493,46 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return false;
     }
 
+    // 이벤트 루프 전용. 한도는 접속 설정에서 온다(0 = 끔)
+    private TokenBucket byteBucket, tabBucket, recipeBucket;
+    private boolean bookEdited;
+    private long lastBookEdit;
+
+    /** 압축을 푼 패킷의 바이트를 센다. 패킷 수만 세면 작게 압축한 큰 패킷이 이벤트 루프와 보관 줄을 채운다. 넘었으면 끊고 거짓. */
+    private boolean countBytes(ChannelHandlerContext ctx, int bytes) {
+        int rate = limits().bytesPerSecond();
+        if (rate <= 0) return true;
+        if (byteBucket == null) byteBucket = new TokenBucket(limits().bytesBurst(), rate);
+        if (byteBucket.tryAcquire(bytes)) return true;
+        log.warn(Lang.t("net.bytes-exceeded", loggableAddress(ctx), state));
+        dropInput = handedOver;
+        kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        return false;
+    }
+
+    /** Paper 의 요청 도배 제한: {@code limit} 개까지 모아 받고 틱마다 하나씩 준다. 넘었으면 disconnect.spam 으로 끊는다. */
+    private void kickSpam(ChannelHandlerContext ctx) {
+        kickWithCause(ctx, Text.translatable("disconnect.spam"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.SPAM);
+    }
+
+    /** Paper handleCustomCommandSuggestions 의 앞 검사: 관리자가 아닌데 요청이 너무 잦거나, 첫 낱말이 64자를 넘으면 끊는다. */
+    private boolean allowSuggestion(ChannelHandlerContext ctx, String text) {
+        int limit = limits().tabSpam();
+        if (limit <= 0) return true;
+        if (tabBucket == null) tabBucket = new TokenBucket(limit, 20);
+        if (!tabBucket.tryAcquire(1) && (player == null || !hasPermission(player, 1)) || firstWordTooLong(text)) {
+            kickSpam(ctx);
+            return false;
+        }
+        return true;
+    }
+
+    static boolean firstWordTooLong(String text) {
+        if (text.length() <= 64) return false;
+        int space = text.indexOf(' ');
+        return space < 0 || space >= 64;
+    }
+
     /** 플러그인이 통로에 끼어든 접속 — 받은 패킷은 플러그인에 보이기 전에 {@link #admit} 이 센다(이벤트 루프 전용). */
     private boolean countedBefore;
 
@@ -528,7 +568,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.ctx = ctx;
         if (closing || dropInput) return;   // 바닐라 setReadOnly: 끊기로 한 뒤 들어온 패킷은 처리하지 않는다
         int packetId = Types.readVarInt(frame);
-        if (!countedBefore && !countReceived(ctx)) return;
+        if (!countedBefore && !countReceived(ctx) || !countBytes(ctx, frame.readableBytes())) return;
         if (state == ConnectionState.PLAY && player == null && pendingPlayFrames == null && kickReason != null) return;   // 생성 거부로 닫는 중 — 플레이어 없는 플레이 패킷은 버린다
         if (pendingPlayFrames != null) {   // 플레이어 데이터 읽는 중 — 들어온 순서대로 보관
             pendingPlayFrames.add(new Object[]{packetId, frame.retain()});
@@ -1077,7 +1117,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable noSpam = () -> {};
         if (message.startsWith("/")) {
             String raw = message.substring(1);
-            p.chat().chain().appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, raw, noSpam));
+            p.chat().chain().appendVia(core.commands().inbox()::execute, () -> runChatCommand(core, p, raw, noSpam));
         } else if (visibility != org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM) {
             java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> step =
                     () -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam);
@@ -1103,7 +1143,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var lastSeen = unpackAndApplyLastSeen(update);
         if (lastSeen.isEmpty()) return;
         Runnable spam = detectRateSpam("/" + command);
-        tryHandleChat(command, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
+        tryHandleChat(command, chain -> chain.appendVia(core.commands().inbox()::execute, () -> {
             if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
             log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
             String changed = preprocessCommand(core, p, command);
@@ -1189,7 +1229,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     var out = core.commands().fireSendSuggestions(p, true, text, eventSuggestions(text, ev.completions()));
                     if (out != null) p.send(new org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse(transactionId, out));
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | StackOverflowError e) {
                 log.warn(Lang.t("net.tab-complete-failed", e.toString()));
             }
         });
@@ -1314,6 +1354,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             serverIdHash = org.domi.furnace.server.net.auth.Crypt.serverIdHash("", keys.getPublic(), secret);
             loginPhase = LoginPhase.AUTHENTICATING;
             // 암호는 가장 바깥: 수신은 프레임 분리 전에 풀고, 송신은 프레임(·압축) 뒤에 감싼다.
+            org.domi.furnace.server.net.io.FrameEncoder.writePending(ctx.channel());
             ctx.pipeline().addBefore("frameDecoder", "decrypt", new org.domi.furnace.server.net.auth.CipherDecoder(decrypt));
             ctx.pipeline().addBefore("frameDecoder", "encrypt", new org.domi.furnace.server.net.auth.CipherEncoder(encrypt));
         } catch (java.security.GeneralSecurityException | RuntimeException e) {
@@ -2961,7 +3002,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND_SIGNED -> handleSignedChatCommand(frame);                            // chat_command_signed
             case PacketIds.PLAY_SERVERBOUND_CHAT -> handleChat(frame);                                         // chat
             case PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE -> handleChatSessionUpdate(org.domi.furnace.server.chat.RemoteChatSession.Data.read(frame)); // chat_session_update
-            case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> handleCommandSuggestion(Types.readVarInt(frame), Types.readString(frame, 32500));
+            case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> {
+                int transaction = Types.readVarInt(frame);
+                String text = Types.readString(frame, 32500);
+                if (allowSuggestion(ctx, text)) handleCommandSuggestion(transaction, text);
+            }
             case PacketIds.PLAY_SERVERBOUND_EDIT_BOOK -> { // edit_book: 칸(VarInt), 쪽 목록(최대 200, 각 8192자), 제목(Optional, 128자) — 바닐라는 쪽을 앞의 100개만 쓴다
                 int slot = Types.readVarInt(frame);
                 int count = Types.readVarInt(frame);
@@ -2970,6 +3015,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int pageMax = limits().bookPageLength() > 0 ? Math.min(8192, limits().bookPageLength()) : 8192;   // limits.item.book-page
                 for (int i = 0; i < count; i++) pages.add(Types.readString(frame, pageMax));
                 String title = frame.readBoolean() ? Types.readString(frame, 128) : null;
+                if (limits().bookPageBytes() > 0) {   // Paper handleEditBook 의 앞 검사
+                    if (BookLimits.tooLarge(pages, limits().bookPageBytes(), limits().bookTotalPercent())) {
+                        log.warn(Lang.t("net.book-too-large", playerName));
+                        kickWithCause(ctx, Text.text("Book too large!"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.ILLEGAL_ACTION);
+                        return;
+                    }
+                    long now = System.nanoTime();
+                    if (bookEdited && now - lastBookEdit < BookLimits.EDIT_INTERVAL_NANOS) {
+                        kickWithCause(ctx, Text.text("Book edited too quickly!"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.ILLEGAL_ACTION);
+                        return;
+                    }
+                    bookEdited = true;
+                    lastBookEdit = now;
+                }
                 Player actor = player;
                 if (actor != null) onLine(actor, r -> handleEditBook(actor, slot, pages, title));   // 손의 책을 바꾼다 — 인벤토리 줄(A04)
             }
@@ -2982,6 +3041,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (action == 2) { hitX = frame.readFloat(); hitY = frame.readFloat(); hitZ = frame.readFloat(); }
                 if (action != 1) hand = Types.readVarInt(frame);
                 boolean secondary = frame.readBoolean();
+                if (action < 0 || action > 2 || hand < 0 || hand > 1) {   // 바닐라 readEnum — 디코드 실패
+                    protocolError(ctx, "Interact", new IllegalArgumentException("bad enum"));
+                    break;
+                }
                 Player actor = player;
                 int h = hand;
                 float hx = hitX, hy = hitY, hz = hitZ;
@@ -3085,7 +3148,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (org.domi.furnace.server.entity.VehicleMoves.invalid(x, y, z, yRot, xRot)) {
                     kickWithCause(ctx, Text.translatable("multiplayer.disconnect.invalid_vehicle_movement"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_VEHICLE_MOVEMENT);
                 } else if (pendingTeleportId == -1 && correctionTpId == -1) {
-                    world.runAt(p.x(), p.z(), region -> org.domi.furnace.server.entity.VehicleMoves.handle(p, x, y, z, yRot, xRot));
+                    world.runAt(p.x(), p.z(), region -> region.vehicleMove(p, x, y, z, yRot, xRot));
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_PADDLE_BOAT -> { // paddle_boat: Boolean 왼쪽, Boolean 오른쪽 — 조종 중인 배의 노 상태
@@ -3115,6 +3178,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int containerId = frame.readByte();
                 String recipe = Types.readString(frame, 32767);
                 boolean shift = frame.readBoolean();
+                if (limits().recipeSpam() > 0) {
+                    if (recipeBucket == null) recipeBucket = new TokenBucket(limits().recipeSpam(), 20);
+                    if (!recipeBucket.tryAcquire(1)) {
+                        kickSpam(ctx);
+                        return;
+                    }
+                }
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> handlePlaceRecipe(r, p, containerId, recipe, shift));   // 열린 창은 인벤토리 줄에서 확인한다(A04)
             }
@@ -3409,7 +3479,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int[] bp = Types.readBlockPos(frame);
                 boolean front = frame.readBoolean();
                 java.util.List<String> lines = new java.util.ArrayList<>(4);
-                for (int i = 0; i < 4; i++) lines.add(stripFormatting(Types.readString(frame, 384)));
+                for (int i = 0; i < 4; i++) lines.add(stripFormatting(signLine(Types.readString(frame, 384))));
                 Player actor = player;
                 if (actor != null) handleSignUpdate(actor, bp, front, lines);
             }
@@ -3744,9 +3814,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 sendEntityTag(p, tx, p);
                 return;
             }
-            double[] at = p.tracked().get(eid);
-            if (at == null) return;   // 추적하지 않는 엔티티는 클라이언트가 알 수 없다
-            world.runAt(at[0], at[2], region -> {
+            var seen = p.tracked().get(eid);
+            if (seen == null) return;   // 추적하지 않는 엔티티는 클라이언트가 알 수 없다
+            world.runAt(seen.sent.x, seen.sent.z, region -> {
                 Player target = region.players().get(eid);
                 if (target != null) {
                     if (!target.isDisconnected()) sendEntityTag(p, tx, target);
@@ -6187,6 +6257,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private static final java.util.regex.Pattern FORMATTING_CODE = java.util.regex.Pattern.compile("(?i)\u00A7[0-9A-FK-OR]");
 
+    /** Paper -DPaper.maxSignLength(기본 80): 표지판 한 줄의 글자(코드 포인트) 수. 0 이하면 끔(바닐라). */
+    private static final int MAX_SIGN_LINE = Integer.getInteger("Paper.maxSignLength", 80);
+
+    /** 표지판 한 줄을 {@link #MAX_SIGN_LINE} 글자로 자른다(이모지를 반으로 가르지 않는다). */
+    static String signLine(String s) {
+        return MAX_SIGN_LINE <= 0 || s.codePointCount(0, s.length()) <= MAX_SIGN_LINE ? s : s.substring(0, s.offsetByCodePoints(0, MAX_SIGN_LINE));
+    }
+
     /** ChatFormatting.stripFormatting. */
     static String stripFormatting(String s) { return FORMATTING_CODE.matcher(s).replaceAll(""); }
 
@@ -7024,7 +7102,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * 다음 판정을 잡는다. 타이밍은 global 스케줄러로(설계 결정), 실제 전송/검사는 채널 eventLoop로 되돌림.
+     * 다음 판정을 채널 이벤트 루프의 시계로 잡는다 — 전역 스레드가 오래 막혀도(무거운 명령 묶음·플러그인) keep-alive 는 제때 나가, 클라이언트가 30초 동안
+     * 아무것도 못 받았다며 스스로 끊지 않는다. 시험의 수동 시계·이벤트 루프가 스스로 돌지 않는 시험 채널은 전역 스케줄러로 센다.
      * 바닐라 keepConnectionAlive 는 Util.getMillis() 로 잰다(벽시계) — /tick rate 가 낮아도 클라이언트가 시간 초과로 끊기지 않게.
      * Paper 는 틱마다 보지만 여기서는 식이 참이 되는 시각에 한 번 본다 — 플러그인이 값을 바꾸면 다시 잡으므로 결과가 같다.
      */
@@ -7034,10 +7113,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long delay = Math.max(minDelayMs, keepAlive.delayToNextCheck(KeepAliveState.millis()));
         // 약한 참조: 열린 연결은 파이프라인이 이 처리기를 붙들고, 끊긴 연결은 최대 15초 남는 이 예약이 플레이어를 붙들지 않는다
         var self = new java.lang.ref.WeakReference<>(this);
-        org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), () -> {
+        Runnable due = () -> {
             ConnectionHandler h = self.get();
             if (h != null) h.keepAliveDue(gen);
-        }, delay);
+        };
+        ChannelHandlerContext c = ctx;
+        if (c != null && !(c.channel() instanceof io.netty.channel.embedded.EmbeddedChannel)
+                && scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g && !g.manualClock()) {
+            try {
+                c.channel().eventLoop().schedule(due, delay, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                // 이벤트 루프가 닫혔다 — 연결도 끝났다
+            }
+        } else {
+            org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), due, delay);
+        }
     }
 
     private void keepAliveDue(int gen) {
@@ -7605,7 +7695,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 아이템 스택(바닐라 ItemStack.OPTIONAL_STREAM_CODEC) — 컴포넌트 패치까지 정확히 읽는다. */
     private ItemStack readSlot(ByteBuf frame) {
-        ItemStack s = org.domi.furnace.server.item.ItemStackCodecs.readStack(frame);
+        ItemStack s = org.domi.furnace.server.item.ItemStackCodecs.readFromClient(frame);
         ItemValidation.check(s, limits());   // item-validation 상한(기본 꺼짐 = 바닐라)
         return s;
     }
@@ -7734,7 +7824,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             } catch (RuntimeException e) {
                 title = Text.translatable("container.beacon");
             }
-            if (!canUnlock(p, held, level.world().dimension(), pos, beacon.lock, title)) return null;   // BeaconBlockEntity.createMenu
+            if (!canUnlock(p, held, level.world().dimension(), pos, beacon.lock, title)) return noMenu(p);   // BeaconBlockEntity.createMenu
             return new OpenSpec(null, null, null, title, null, beacon);
         }
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.LecternBlockEntity lectern) {
@@ -7757,13 +7847,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         // BaseContainerBlockEntity.canOpen(잠금) — 큰 상자는 첫째부터(DoubleInventory.createMenu 의 &&), 막히면 전리품도 풀지 않는다
-        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return null;
-        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return null;
+        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return noMenu(p);
+        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return noMenu(p);
         // RandomizableContainerBlockEntity.canOpen: 전리품 표가 남은 용기는 관전자가 못 연다(풀지도 않는다) →
         // ServerPlayer.openMenu 가 메뉴 없음 + 관전자면 빨간 container.spectatorCantOpen 액션 바
         if (p.isSpectator() && (first.lootTable != null || second != null && second.lootTable != null)) {
             p.sendSystemMessage(Text.translatable("container.spectatorCantOpen").color(org.domi.furnace.api.text.NamedTextColor.RED), true);
-            return null;
+            return noMenu(p);
         }
         var core = login.core;
         for (var c : second == null ? java.util.List.of(first) : java.util.List.of(first, second)) {
@@ -7773,6 +7863,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         return new OpenSpec(first, second, null, containerTitle(first, second), null, null);
+    }
+
+    /** ServerPlayer.openMenu: createMenu 가 null 이어도(잠김·관전자 전리품) 창 번호는 이미 올랐다. */
+    private static OpenSpec noMenu(Player p) {
+        try (var menuHeld = p.menuLock().hold()) { p.nextContainerCounter(); }
+        return null;
     }
 
     /** 바닐라 잠금 알림 소리(SoundEvents.CHEST_LOCKED, BLOCKS, 1, 1). */

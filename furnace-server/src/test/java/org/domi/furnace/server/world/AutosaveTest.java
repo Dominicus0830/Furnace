@@ -133,4 +133,46 @@ class AutosaveTest {
         assertEquals("minecraft:stone", ((org.domi.furnace.server.net.io.nbt.NbtCompound) ticks.items().get(0)).getString("i"));
         io.shutdown(); store.closeAll(); sched.close();
     }
+
+    /** 저장본에 이미 있는 예약만 남은 청크는 내릴 때 다시 저장하지 않는다. 저장한 뒤에 넣은 예약이 있으면 바뀐 블록이 없어도 저장한다. */
+    @Test
+    void unloadingChunk_writesPendingTicks_onlyWhenTheyChangedSinceTheLastSave(@TempDir Path dir) throws Exception {
+        BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        RegionFileStore store = new RegionFileStore(dir);
+        AnvilWorldSource src = new AnvilWorldSource(dir, store, new AnvilChunkCodec(reg, 0), new SuperflatWorldSource(reg, 0));
+        var io = Executors.newFixedThreadPool(2);
+        FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 2);
+        World w = new World(src, new ChunkWorkerPool(1), sched, sched.regionThreadCount(),
+                16, 5, 5, reg.directBits(), 7, io);
+        RegionPos rp = new RegionPos(0, 0);
+        int stone = org.domi.furnace.server.block.Blocks.get().block("minecraft:stone");
+        for (boolean added : new boolean[]{false, true}) {
+            sched.region(rp).execute(() -> {
+                Region region = w.regionAt(rp);
+                region.breakBlock(0, added ? -62 : -61, 0);
+                region.level().scheduleTick(new org.domi.furnace.server.block.Pos(3, -61, 4), stone, 4000);
+                assertEquals(0, region.saveDirtyChunks());
+                assertFalse(region.level().hasUnsavedTicks(0, 0));
+            }).get();
+            w.ioBarrier().get(5, java.util.concurrent.TimeUnit.SECONDS);
+            store.clearChunk(0, 0);   // 이 뒤에 쓰면 다시 생긴다
+            sched.region(rp).execute(() -> {
+                Region region = w.regionAt(rp);
+                ChunkColumn col = w.loadedChunk(0, 0);
+                if (added) region.level().scheduleTick(new org.domi.furnace.server.block.Pos(5, -61, 4), stone, 4000);
+                col.clearDirty();
+                assertEquals(added, region.level().hasUnsavedTicks(0, 0));
+                assertTrue(region.unloadChunkNow(0, 0));
+            }).get();
+            w.ioBarrier().get(5, java.util.concurrent.TimeUnit.SECONDS);
+            byte[] written = store.readChunk(0, 0);
+            if (!added) {
+                assertNull(written, "바뀐 것이 없다");
+            } else {
+                var root = org.domi.furnace.server.net.io.nbt.NbtIo.read(written);
+                assertEquals(2, ((org.domi.furnace.server.net.io.nbt.NbtList) root.tags().get("block_ticks")).items().size());
+            }
+        }
+        io.shutdown(); store.closeAll(); sched.close();
+    }
 }

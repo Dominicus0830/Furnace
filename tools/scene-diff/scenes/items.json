@@ -1,0 +1,36 @@
+{
+  "about": "아이템 쓰기: 먹기·마시기·남는 그릇·재사용 대기·우클릭 장착·방패·뿔·죽음 막기",
+  "watch": [[-6, -61, -6, 8, -55, 8]],
+  "player": {"pos": [0.5, -60, 0.5], "yaw": 0, "pitch": -20, "gamemode": "survival"},
+  "setup": [
+    "gamerule naturalRegeneration false",
+    "item replace entity Scene hotbar.0 with minecraft:golden_apple 3",
+    "item replace entity Scene hotbar.1 with minecraft:honey_bottle 2",
+    "item replace entity Scene hotbar.2 with minecraft:potion[potion_contents={potion:\"minecraft:strength\",custom_effects:[{id:\"minecraft:luck\",duration:20000}]}]",
+    "item replace entity Scene hotbar.3 with minecraft:milk_bucket",
+    "item replace entity Scene hotbar.4 with minecraft:elytra",
+    "item replace entity Scene hotbar.5 with minecraft:diamond_chestplate[enchantments={levels:{\"minecraft:protection\":2}}]",
+    "item replace entity Scene hotbar.6 with minecraft:suspicious_stew[suspicious_stew_effects=[{id:\"minecraft:night_vision\",duration:20000}]]",
+    "item replace entity Scene hotbar.7 with minecraft:goat_horn[instrument=\"minecraft:ponder_goat_horn\"]",
+    "item replace entity Scene hotbar.8 with minecraft:ender_pearl 3",
+    "item replace entity Scene weapon.offhand with minecraft:shield"
+  ],
+  "steps": [
+    {"check": "준비"},
+    {"bot": "held", "slot": 0}, {"bot": "use_item"}, {"step": 45}, {"check": "황금 사과"}, {"bot": "use_item", "yaw": 30, "pitch": 10}, {"step": 45}, {"check": "흡수가 남은 채 또 먹기"}, {"cmd": "effect clear Scene"},
+    {"bot": "held", "slot": 1}, {"bot": "use_item"}, {"step": 55}, {"check": "꿀"}, {"cmd": "effect clear Scene"},
+    {"bot": "held", "slot": 2}, {"bot": "use_item"}, {"step": 45}, {"check": "물약"},
+    {"bot": "held", "slot": 3}, {"bot": "use_item"}, {"step": 45}, {"check": "우유로 효과 지우기"},
+    {"bot": "held", "slot": 6}, {"bot": "use_item"}, {"step": 45}, {"check": "수상한 스튜"}, {"cmd": "effect clear Scene"},
+    {"bot": "held", "slot": 4}, {"bot": "use_item"}, {"step": 2}, {"check": "겉날개 입기"},
+    {"bot": "held", "slot": 5}, {"bot": "use_item"}, {"step": 2}, {"check": "흉갑으로 바꾸기"},
+    {"bot": "use_item", "hand": 1}, {"step": 10}, {"check": "방패 들기"},
+    {"bot": "release"}, {"step": 2}, {"check": "방패 내리기"},
+    {"bot": "held", "slot": 7}, {"bot": "use_item"}, {"step": 10}, {"check": "염소 뿔"},
+    {"bot": "held", "slot": 8}, {"bot": "use_item", "yaw": 0, "pitch": -20}, {"step": 2}, {"check": "진주 재사용 대기"},
+    {"bot": "use_item", "yaw": 0, "pitch": -20}, {"step": 2}, {"check": "대기 중에는 못 던진다"},
+    {"step": 100},
+    {"cmd": "item replace entity Scene weapon.offhand with minecraft:totem_of_undying"},
+    {"cmd": "damage Scene 100 minecraft:generic"}, {"step": 2}, {"check": "토템으로 죽음 막기"}
+  ]
+}

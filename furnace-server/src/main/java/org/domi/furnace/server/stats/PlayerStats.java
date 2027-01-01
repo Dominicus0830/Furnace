@@ -43,7 +43,16 @@ public final class PlayerStats {
         };
     }
 
-    private final Map<Stat, Integer> values = new LinkedHashMap<>();
+    /** 통계 하나의 값. 표에 들어 있다는 것은 레지스트리에 있는 통계임을 이미 확인했다는 뜻이다 — 플레이어마다 틱에 여러 번 늘어서 그때마다 다시 확인하지 않는다. */
+    private static final class Count {
+        int value;
+        /** {@link #dirty} 에 이미 있다. */
+        boolean dirty;
+
+        Count(int value) { this.value = value; }
+    }
+
+    private final Map<Stat, Count> values = new LinkedHashMap<>();
     private final Set<Stat> dirty = new LinkedHashSet<>();
     private final Path file;
     /** 플러그인 저장 백엔드(점검 묶음 마 2부). null 이면 바닐라 파일. */
@@ -100,23 +109,40 @@ public final class PlayerStats {
         return reg != null && ItemContext.installed() && ItemContext.id(reg, s.value()) != null;
     }
 
-    public synchronized int get(Stat s) { return values.getOrDefault(s, 0); }
+    private Count put(Stat s, int value) {
+        Count c = values.get(s);
+        if (c == null) values.put(s, c = new Count(value));
+        else c.value = value;
+        return c;
+    }
+
+    private void touched(Stat s, Count c) {
+        if (c.dirty) return;
+        c.dirty = true;
+        dirty.add(s);
+    }
+
+    public synchronized int get(Stat s) {
+        Count c = values.get(s);
+        return c == null ? 0 : c.value;
+    }
 
     public synchronized int get(String name) { return get(parse(name)); }
 
     /** 바닐라 increment: 포화 덧셈(int 최댓값). 모르는 통계는 무시한다. */
     public synchronized void increment(String name, int amount) {
         Stat s = parse(name);
-        if (!valid(s)) return;
-        values.put(s, (int) Math.min((long) get(s) + amount, Integer.MAX_VALUE));
-        dirty.add(s);
+        Count c = values.get(s);
+        if (c == null && !valid(s)) return;
+        if (c == null) c = put(s, 0);
+        c.value = (int) Math.min((long) c.value + amount, Integer.MAX_VALUE);
+        touched(s, c);
     }
 
     public synchronized void set(String name, int value) {
         Stat s = parse(name);
         if (!valid(s)) return;
-        values.put(s, value);
-        dirty.add(s);
+        touched(s, put(s, value));
     }
 
     /** 값이 있는 통계 전부(서버 안쪽 이름 → 값, 들어간 순서). */
@@ -124,7 +150,7 @@ public final class PlayerStats {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (var e : values.entrySet()) {
             Stat s = e.getKey();
-            out.put(nameOf(s), e.getValue());
+            out.put(nameOf(s), e.getValue().value);
         }
         return out;
     }
@@ -145,16 +171,22 @@ public final class PlayerStats {
     }
 
     /** 바닐라 {@code dirty.clear}. */
-    public synchronized void clearDirty() { dirty.clear(); }
+    public synchronized void clearDirty() {
+        for (Stat s : dirty) {
+            Count c = values.get(s);
+            if (c != null) c.dirty = false;
+        }
+        dirty.clear();
+    }
 
     /** 바닐라 markAllDirty(접속할 때). */
-    public synchronized void markAllDirty() { dirty.addAll(values.keySet()); }
+    public synchronized void markAllDirty() { values.forEach(this::touched); }
 
     /** 바닐라 sendStats: 바뀐 것만 모아 award_stats 패킷으로(비웠으면 빈 패킷도 보낸다). */
     public synchronized AwardStats takeDirtyPacket() {
         Map<Stat, Integer> m = new LinkedHashMap<>();
         for (Stat s : dirty) m.put(s, get(s));
-        dirty.clear();
+        clearDirty();
         return new AwardStats(m);
     }
 
@@ -197,7 +229,7 @@ public final class PlayerStats {
                         log.warn("Invalid statistic in {}: Don't know what {} is", file, v.getKey());
                         continue;
                     }
-                    if (v.getValue().isJsonPrimitive() && v.getValue().getAsJsonPrimitive().isNumber()) values.put(s, v.getValue().getAsInt());
+                    if (v.getValue().isJsonPrimitive() && v.getValue().getAsJsonPrimitive().isNumber()) put(s, v.getValue().getAsInt());
                 }
             }
         } catch (UnsupportedDataVersionException e) {
@@ -211,7 +243,7 @@ public final class PlayerStats {
     public synchronized void save() {
         Map<String, JsonObject> byType = new LinkedHashMap<>();
         for (var e : values.entrySet()) {
-            byType.computeIfAbsent(e.getKey().type(), k -> new JsonObject()).addProperty(e.getKey().value(), e.getValue());
+            byType.computeIfAbsent(e.getKey().type(), k -> new JsonObject()).addProperty(e.getKey().value(), e.getValue().value);
         }
         JsonObject stats = new JsonObject();
         for (var e : byType.entrySet()) stats.add(e.getKey(), e.getValue());

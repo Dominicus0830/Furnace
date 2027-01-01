@@ -41,6 +41,8 @@ public final class LibraryResolver {
 
     /** 라이브러리를 받아 오는 유일한 저장소. */
     public static final URI CENTRAL = URI.create("https://repo.maven.apache.org/maven2/");
+    /** Google 의 Maven Central 거울(Paper 도 쓴다). 고정 sha256 이 있는 서버 제공 라이브러리만 Central 이 거절하면 여기서 받는다. */
+    public static final URI CENTRAL_MIRROR = URI.create("https://maven-central.storage-download.googleapis.com/maven2/");
     public static final String LOCK_FILE = "libraries.lock";
     private static final int MAX_POM_DEPTH = 10;
     private static final long MAX_POM_BYTES = 4L * 1024 * 1024;
@@ -82,6 +84,8 @@ public final class LibraryResolver {
     private final LibrarySettings settings;
     private final Path cache;
     private final URI repo;
+    /** Central 이 한 번 안 되면 그 뒤로는 거울부터 — 묶음마다 다시 시도하는 시간을 들이지 않는다. */
+    private volatile boolean mirrorFirst;
     /** Mojang 라이브러리 저장소(서버 제공 라이브러리 중 Brigadier·authlib·DataFixerUpper 만 쓴다). */
     private final URI mojangRepo;
     private final Fetcher fetcher;
@@ -212,14 +216,27 @@ public final class LibraryResolver {
         }
         if (settings.offline()) throw new LibraryException(Lang.t("lib.offline-not-cached"));
         URI base = a.repo() == ServerLibraries.Repo.MOJANG ? mojangRepo : repo;
-        URI uri = base.resolve(relative(lib, "jar"));
-        log.info(Lang.t("lib.server-lib-download", coord, a.repo().label));
-        byte[] body = fetch(uri, settings.maxSizeMb() * 1024L * 1024L, coord);
-        if (body == null) throw new NotFound(Lang.t("lib.not-found-in", a.repo().label, uri));
-        String got = sha256(body);
-        if (!pin.equals(got)) throw new LibraryException(Lang.t("lib.sha256-mismatch-pinned", pin, got, uri));
-        store(file, body);
-        return file;
+        List<URI> bases = List.of(base);
+        if (a.repo() != ServerLibraries.Repo.MOJANG && base.equals(CENTRAL)) {
+            bases = mirrorFirst ? List.of(CENTRAL_MIRROR, CENTRAL) : List.of(CENTRAL, CENTRAL_MIRROR);
+        }
+        LibraryException first = null;
+        for (URI from : bases) {
+            URI uri = from.resolve(relative(lib, "jar"));
+            log.info(Lang.t("lib.server-lib-download", coord, from.equals(CENTRAL_MIRROR) ? from.getHost() : a.repo().label));
+            try {
+                byte[] body = fetch(uri, settings.maxSizeMb() * 1024L * 1024L, coord);
+                if (body == null) throw new NotFound(Lang.t("lib.not-found-in", a.repo().label, uri));
+                String got = sha256(body);
+                if (!pin.equals(got)) throw new LibraryException(Lang.t("lib.sha256-mismatch-pinned", pin, got, uri));
+                store(file, body);
+                return file;
+            } catch (LibraryException e) {
+                if (first == null) first = e;
+                if (from.equals(CENTRAL) && bases.size() > 1) mirrorFirst = true;
+            }
+        }
+        throw first;
     }
 
     /** 서버 jar 에 실린 jar 의 바이트(없으면 null). 읽다 실패하면 경고하고 null — 내려받기로 넘어간다. */
@@ -622,7 +639,7 @@ public final class LibraryResolver {
 
     // ------------------------------------------------------------------ HTTP
 
-    /** java.net.http 로 가져온다. https 만(리다이렉트도 https→http 는 따르지 않는다), 429/5xx 는 몇 번 다시 시도한다. */
+    /** java.net.http 로 가져온다. https 만(리다이렉트도 https→http 는 따르지 않는다), 429/5xx 와 연결 실패는 몇 번 다시 시도한다(인터넷이 잠깐 끊긴 것). */
     static final class HttpFetcher implements Fetcher {
         private final HttpClient client;
         private final int timeoutSeconds;
@@ -637,7 +654,11 @@ public final class LibraryResolver {
         @Override
         public byte[] get(URI uri, long maxBytes) throws IOException {
             IOException last = null;
-            for (int attempt = 0; attempt < 4; attempt++) {
+            long start = System.nanoTime();
+            // 429·5xx 는 4번(거울이 있으면 넘어간다). 연결이 잠깐 끊긴 것은 두 번 더(1·2·4·8·16초) — 첫 실행에 받는 것이 많아 한 번은 겪는다.
+            // 응답 없는 네트워크에서 제한 시간이 쌓이지 않게, 그 두 번은 여기까지 30초(기본 지연에서)를 넘지 않았을 때만.
+            for (int attempt = 0; attempt < 4 || attempt < 6 && !(last instanceof HttpStatusException)
+                    && System.nanoTime() - start < retryDelayMillis * 30_000_000L; attempt++) {
                 if (attempt > 0) {
                     try {
                         Thread.sleep(retryDelayMillis << (attempt - 1));
@@ -663,6 +684,10 @@ public final class LibraryResolver {
                         if (data.length > maxBytes) throw new HttpStatusException(Lang.t("lib.too-big", maxBytes, uri));
                         return data;
                     }
+                } catch (HttpStatusException e) {
+                    throw e;
+                } catch (IOException e) {
+                    last = e;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IOException("interrupted");

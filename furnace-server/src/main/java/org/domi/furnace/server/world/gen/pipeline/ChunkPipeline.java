@@ -100,7 +100,7 @@ public final class ChunkPipeline {
     }
 
     /**
-     * poolFrom 이 있으면 그 파이프라인의 생성 풀을 같이 쓴다(T-203 임시 월드 — 원래 월드와 같은 코어 몫 안에서 돌고, 닫을 것이 없다).
+     * poolFrom 이 있으면 그 파이프라인의 생성 풀을 쓴다(T-203 임시 월드). 없으면 서버가 함께 쓰는 풀이다.
      * 장식 레인과 저장소는 늘 새것이다.
      */
     public ChunkPipeline(NoiseWorldSource source, ChunkPipeline poolFrom) {
@@ -109,10 +109,8 @@ public final class ChunkPipeline {
             this.genPool = poolFrom.genPool;
             return;
         }
-        // 생성이 모든 코어를 먹으면 틱 스레드가 밀려 틱이 튄다 — 코어 하나는 남기고, 생성 스레드는 낮은 우선순위로 돈다(리눅스는 BackgroundPriority 가 나이스 값으로).
-        int cores = Runtime.getRuntime().availableProcessors();
-        this.genPool = new ForkJoinPool(Math.max(1, cores > 2 ? cores - 1 : cores),
-                org.domi.furnace.server.sched.BackgroundPriority.forkJoinFactory(), null, false);
+        // 생성이 모든 코어를 먹으면 틱 스레드가 밀려 틱이 튄다 — 낮은 우선순위로 돌고(리눅스는 BackgroundPriority 가 나이스 값으로), 수는 ThreadPlan 이 정한다.
+        this.genPool = org.domi.furnace.server.sched.ThreadPlan.generatePool();
     }
 
     /** 생성 풀(임시 월드 생성기와 같이 쓴다 — 시험용). */
@@ -730,6 +728,7 @@ public final class ChunkPipeline {
             for (int i = 0; i < n; i++) park(parkable.get(i));
         }
         for (Proto p : store.values()) if (p.lastUse <= recent) pack(p);   // 남은 것 가운데 식은 청크
+        if (org.domi.furnace.server.maintenance.MemoryWatch.filling()) for (Proto p : parked.values()) p.col.freezeSections();   // 힙이 차기 전에 보관한 것
         if (store.size() > SHARED_HARD_CAP) {
             // 최근 것까지 꽉 찼다(아주 넓은 시야·여러 플레이어) — 오래된 것부터 보관함으로
             List<Proto> rest = new ArrayList<>(store.values());
@@ -800,10 +799,11 @@ public final class ChunkPipeline {
         parked.put(k, p);
     }
 
-    /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. */
+    /** 펼친 섹션을 팔레트로 압축한다(청크당 약 180KB → 25KB). 블록은 그대로라 장식 결과가 같다. 힙이 많이 찼으면 팔레트까지 압축한다. */
     private static void pack(Proto p) {
         p.packBiomes();
         packSections(p);
+        if (org.domi.furnace.server.maintenance.MemoryWatch.filling()) p.col.freezeSections();
     }
 
     private static void packSections(Proto p) {
@@ -843,6 +843,15 @@ public final class ChunkPipeline {
             int n = 0;
             for (Proto p : store.values()) if (p.col.anyScratchOpen() || p.biomeIds != null) n++;
             for (Proto p : parked.values()) if (p.col.anyScratchOpen() || p.biomeIds != null) n++;
+            return n;
+        }, lane).join();
+    }
+
+    /** 시험용: 저장소에서 팔레트까지 압축된 섹션 수(장식 레인에서 센다). */
+    int frozenSections() {
+        return CompletableFuture.supplyAsync(() -> {
+            int n = 0;
+            for (Proto p : store.values()) for (var s : p.col.sections()) if (s.frozen()) n++;
             return n;
         }, lane).join();
     }

@@ -1,7 +1,8 @@
 // desert_well — 바닐라 DesertWellFeature 포팅. 우물 안쪽 수정(suspicious_sand) 두 곳을 고르는 RNG(nextInt(5)×2)까지 1:1.
-// suspicious_sand의 고고학 loot table은 블록 엔티티 값이라 블록만 놓는다.
+// suspicious_sand 의 고고학 전리품 표(시드는 칸 좌표)는 블록 엔티티로 남긴다.
 package org.domi.furnace.server.world.gen.feature;
 
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ChunkColumn;
@@ -99,11 +100,14 @@ public final class DesertWellFeature implements ConfiguredFeature {
 
     private static final java.util.Set<String> BRUSHABLE = java.util.Set.of("minecraft:brushable_block");
 
-    /**
-     * 바닐라 placeSusSand 의 {@code getBlockEntity(pos, BRUSHABLE_BLOCK).ifPresent(setLootTable)} 자리(난수 없음). 전리품 표는 블록 엔티티 값이라 아직 놓지
-     * 않는다(머리 주석) — 여기서는 플러그인 레벨 통로(T-211)에서 그 레벨의 블록 엔티티를 고쳐야 하는 경우를 알리기만 한다.
-     */
+    /** 바닐라 placeSusSand 의 {@code getBlockEntity(pos, BRUSHABLE_BLOCK).ifPresent(setLootTable(표, pos.asLong()))} 자리(난수 없음). */
     private static void brushable(FeatureWorldView view, int x, int y, int z) {
-        view.blockEntityPresent(x, y, z, BRUSHABLE);
+        if (!view.blockEntityPresent(x, y, z, BRUSHABLE)) return;
+        NbtCompound nbt = new NbtCompound();
+        nbt.putString("id", "minecraft:brushable_block");
+        nbt.putInt("x", x); nbt.putInt("y", y); nbt.putInt("z", z);
+        nbt.putString("LootTable", "minecraft:archaeology/desert_well");
+        nbt.putLong("LootTableSeed", ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFFL));   // BlockPos.asLong
+        view.putGeneratedBlockEntity(x, y, z, nbt);
     }
 }

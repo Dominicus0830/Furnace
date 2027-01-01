@@ -60,7 +60,7 @@ public final class NbtList {
         elementType = NbtIo.TAG_END;
     }
 
-    static Object copyValue(Object v) {
+    public static Object copyValue(Object v) {
         if (v instanceof NbtCompound c) return c.copy();
         if (v instanceof NbtList l) return l.copy();
         if (v instanceof byte[] a) return a.clone();

@@ -65,7 +65,7 @@ public final class EntityOps {
         world.runAt(p.x(), p.z(), region -> {
             if (region.players().get(p.entityId()) == p) {
                 task.accept(region);
-            } else if (!p.isDisconnected() && tries > 0) {
+            } else if (!p.isDisconnected() && !p.wonGame && tries > 0) {   // 엔딩 화면을 보는 중이면 되살아날 때까지 어느 region 에도 없다 — 기다리면 뒤 명령이 2초씩 밀린다
                 // 막 접속해 스폰 청크를 기다리는 중이면 바로 들어가게 재촉하고, 들어갈 때까지는 횟수를 세지 않는다(청크 생성은 몇 초 걸릴 수 있다)
                 int left = p.hurryJoin() ? PLAYER_OWNER_RETRY_TICKS : tries - 1;
                 // 넘기기 대기·차원 이동 중일 수 있다 — 한 틱(50ms) 뒤 지금 위치·차원으로 다시

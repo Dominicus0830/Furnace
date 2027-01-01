@@ -18,6 +18,11 @@ public final class ConsoleInput {
 
     private static final Logger log = LoggerFactory.getLogger(ConsoleInput.class);
 
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw SafeLog.probe(); } catch (Throwable ignored) { }
+        try { throw SafeLog.probe(); } catch (OutOfMemoryError ignored) { }
+    }
+
     private final List<String> pending = new ArrayList<>();
     private final IntConsumer exit;
     private ServerCore core;
@@ -51,8 +56,7 @@ public final class ConsoleInput {
     private void jlineThread(ConsoleTerminal term) {
         Thread t = new Thread(() -> {
             try {
-                String line;
-                while ((line = term.readLine(InterruptConfirm::onConsoleInterrupt)) != null) line(line);
+                readAll(() -> term.readLine(InterruptConfirm::onConsoleInterrupt));
             } catch (Exception e) {
                 log.error("Exception handling console input", e);
             } finally {
@@ -69,14 +73,26 @@ public final class ConsoleInput {
     private void thread(BufferedReader reader) {
         Thread t = new Thread(() -> {
             try {
-                String line;
-                while ((line = reader.readLine()) != null) line(line);
+                readAll(reader::readLine);
             } catch (Exception e) {
                 log.error("Exception handling console input", e);
             }
         }, "Server console handler");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** 입력이 끝날 때까지 한 줄씩 돌린다. 메모리가 모자라 실패한 줄은 버리고 콘솔은 살려 둔다(stop 을 칠 수 있어야 한다). */
+    private void readAll(java.util.concurrent.Callable<String> next) throws Exception {
+        while (true) {
+            try {
+                String line = next.call();
+                if (line == null) return;
+                line(line);
+            } catch (OutOfMemoryError e) {
+                SafeLog.error(log, "console.line-no-memory", e);
+            }
+        }
     }
 
     /** 서버가 준비됐다 — 기다리던 줄을 순서대로 실행하고 이후 줄은 바로 실행한다. */
@@ -112,6 +128,6 @@ public final class ConsoleInput {
     }
 
     private static void run(ServerCore core, String command) {
-        core.scheduler().global().execute(() -> core.runConsoleCommand(command));
+        core.commands().inbox().execute(() -> core.runConsoleCommand(command));
     }
 }

@@ -134,8 +134,8 @@ class LightSurfaceTest {
                             "빛 = 보통 쓰기 세계 " + cx + "," + cz);
                 }
             }
-            assertArrayEquals(oracle.<int[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()),
-                    env.<int[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()), "하늘빛 원천 = 보통 쓰기 세계");
+            assertArrayEquals(oracle.<short[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()),
+                    env.<short[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()), "하늘빛 원천 = 보통 쓰기 세계");
             assertTrue(env.<Boolean>call(r -> r.ownedChunk(CX, CZ).dirty()), "바뀐 빛은 저장 대상");
         }
     }

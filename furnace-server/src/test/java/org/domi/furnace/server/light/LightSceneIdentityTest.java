@@ -271,7 +271,9 @@ class LightSceneIdentityTest {
                 h.add(l.skyAt(x, wy, z) | l.blockAt(x, wy, z) << 4);
             }
         }
-        h.add(l.lowestSource);
+        int[] sources = new int[l.lowestSource.length];
+        for (int i = 0; i < sources.length; i++) sources[i] = l.lowestSource[i];
+        h.add(sources);
     }
 
     /**
