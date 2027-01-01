@@ -6,10 +6,10 @@ import org.bukkit.block.data.Directional;
 public interface Dispenser extends Directional {
 
     default boolean isTriggered() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("triggered");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("triggered");
     }
 
     default void setTriggered(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("triggered", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("triggered", value);
     }
 }

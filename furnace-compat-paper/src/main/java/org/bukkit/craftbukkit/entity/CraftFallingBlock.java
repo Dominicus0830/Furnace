@@ -21,7 +21,7 @@ public class CraftFallingBlock extends org.bukkit.craftbukkit.entity.CraftEntity
     @Override
     public void setBlockData(org.bukkit.block.data.BlockData blockData) {
         Preconditions.checkArgument(blockData != null, "blockData");
-        org.domi.furnace.api.world.BlockData d = ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace();
+        org.domi.furnace.api.world.BlockData d = ((org.bukkit.craftbukkit.block.data.CraftBlockData) blockData).furnace();
         EntityStates.write(furnaceHandle(), O, s -> s.setFallingBlock(d), "FallingBlock#setBlockData");
     }
 

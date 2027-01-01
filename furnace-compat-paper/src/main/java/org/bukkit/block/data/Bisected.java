@@ -4,14 +4,14 @@ package org.bukkit.block.data;
 public interface Bisected extends BlockData {
     enum Half { TOP, BOTTOM }
     default Half getHalf() {
-        String v = ((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("half");
+        String v = ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("half");
         return (v.equals("top") || v.equals("upper")) ? Half.TOP : Half.BOTTOM;
     }
     default void setHalf(Half half) {
         java.util.Objects.requireNonNull(half, "half");
-        java.util.List<String> allowed = ((org.domi.furnace.compat.paper.CompatBlockData) this).propValues("half");
+        java.util.List<String> allowed = ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).propValues("half");
         String want = half == Half.TOP ? "top" : "bottom";
         if (!allowed.contains(want)) want = half == Half.TOP ? "upper" : "lower";
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("half", want);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("half", want);
     }
 }

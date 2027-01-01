@@ -23,7 +23,7 @@ public class CraftBanner extends CraftBlockEntityState implements org.bukkit.blo
 
     public CraftBanner(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
-        base = colorOfBlock(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace().type());
+        base = colorOfBlock(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace().type());
         patterns = org.domi.furnace.compat.paper.BannerLayers.read(snapshotNbt().getList("patterns"), Integer.MAX_VALUE);
     }
 

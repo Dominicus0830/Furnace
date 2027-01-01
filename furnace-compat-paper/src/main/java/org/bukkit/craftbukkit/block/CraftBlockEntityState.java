@@ -20,7 +20,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         NbtCompound n = dimension == null || FRESH.get()[0] ? null : Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
         if (n == null) {
             n = new NbtCompound();
-            String id = Compat.furnace().gameRegistries().blockEntityType(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace().type());
+            String id = Compat.furnace().gameRegistries().blockEntityType(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace().type());
             if (id != null) n.putString("id", id);   // Paper createTileEntity 자리: update 때 새로 생긴 같은 종류 블록 엔티티에 실린다
         }
         this.snapshot = n;
@@ -131,7 +131,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     public final void makeLive() {
         if (!isPlaced()) return;
         live = true;
-        liveType = ((org.domi.furnace.compat.paper.CompatBlockData) getBlockData()).furnace().type();
+        liveType = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace().type();
     }
 
     /** 살아 있는 상태를 만들 때 그 칸의 블록 종류(그 칸이 다른 블록으로 바뀌면 영속 데이터가 떨어져 나간 것으로 본다). */
