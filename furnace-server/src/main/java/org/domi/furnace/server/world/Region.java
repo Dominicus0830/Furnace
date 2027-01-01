@@ -2452,7 +2452,7 @@ public final class Region {
         if (players.isEmpty()) return 0;
         org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
         int n = 0;
-        int near = collectSpawnCenters();
+        var near = spawnCenters();
         for (long key : spawnCandidates()) {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
             if (!closeToSpawnCenter(cx, cz, near)) continue;
@@ -2916,30 +2916,25 @@ public final class Region {
         return spawnCandidates = java.util.Arrays.copyOf(out, n);
     }
 
-    /** 자연 스폰 범위의 가운데가 되는 플레이어들의 x·z(번갈아). 있는 청크마다 모든 플레이어를 견주므로 틱에 한 번 모아 둔다. */
-    private double[] spawnCenters = new double[16];
-
-    /** 돌려주는 값: 가운데 수. */
-    private int collectSpawnCenters() {
-        if (spawnCenters.length < players.size() * 2) spawnCenters = new double[players.size() * 4];
+    /** 자연 스폰 범위의 가운데가 되는 플레이어들. 있는 청크마다 견주므로 틱에 한 번 모아 둔다. */
+    private org.domi.furnace.server.entity.spawn.PlayersByX spawnCenters() {
+        int[] index = new int[players.size()];
+        double[] x = new double[index.length], z = new double[index.length];
         int n = 0;
         for (Player p : players.values()) {
             if (p.chunkUntracked() || p.gameMode() == GameMode.SPECTATOR) continue;   // anyPlayerCloseEnoughForSpawning 은 playerMap(추적 중인 플레이어)만 본다
-            spawnCenters[2 * n] = p.x();
-            spawnCenters[2 * n++ + 1] = p.z();
+            x[n] = p.x();
+            z[n] = p.z();
+            index[n] = n++;
         }
-        return n;
+        return new org.domi.furnace.server.entity.spawn.PlayersByX(index, n, x, z);
     }
 
     /** 모아 둔 플레이어 하나가 체비셰프 {@link #NATURAL_SPAWN_RANGE} 청크 안이고 청크 중심에서 128 블록 안인가. */
-    private boolean closeToSpawnCenter(int cx, int cz, int centers) {
-        double[] c = spawnCenters;
+    private static boolean closeToSpawnCenter(int cx, int cz, org.domi.furnace.server.entity.spawn.PlayersByX centers) {
         double mx = cx * 16 + 8, mz = cz * 16 + 8;
-        for (int i = 0; i < centers; i++) {
-            double px = c[2 * i], pz = c[2 * i + 1], dx = mx - px, dz = mz - pz;
-            if (!(dx * dx + dz * dz < 16384.0)) continue;
-            int pcx = (int) Math.floor(px) >> 4, pcz = (int) Math.floor(pz) >> 4;
-            if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) <= NATURAL_SPAWN_RANGE) return true;
+        for (int k = centers.from(mx, 128.0); centers.until(k, mx, 128.0); k++) {
+            if (centers.within(k, mx, mz, 128.0) && Math.max(Math.abs(centers.chunkX(k) - cx), Math.abs(centers.chunkZ(k) - cz)) <= NATURAL_SPAWN_RANGE) return true;
         }
         return false;
     }

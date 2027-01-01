@@ -612,37 +612,57 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** 지난번 checkDespawn 에서 32 블록 안에 있던 플레이어 — 아직 그 안에 있으면 가장 가까운 사람을 찾지 않아도 결과가 같다. */
     private Player despawnGuard;
+    private static final int DESPAWN_NEAR = org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE;
+    /** 지난번에 즉시 사라지는 거리 안에 있던 플레이어. 둘레에 가까운 사람이 없어도 이 사람이 아직 그 안이면 가장 가까운 사람까지의 거리는 난수가 맞은 틱에만 필요하다. */
+    private Player despawnFarGuard;
 
     /** Mob.checkDespawn: 평화로움이면 적대 몹 제거, 아니면 가장 가까운 플레이어와의 거리로 사라질지 정한다(128 넘으면 즉시, 32 넘고 600틱 무행동이면 1/800). */
     @Override
     public void checkDespawn() {
-        int near = org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE;
         if (level.difficulty() == 0 && shouldDespawnInPeaceful()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (!isPersistenceRequired() && !requiresCustomPersistence()) {
-            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, near)) {
+            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, DESPAWN_NEAR)) {
                 // 가장 가까운 플레이어는 이보다도 가깝다 — 아래를 그대로 밟아도 난수 한 번과 noActionTime 만 남는다
                 if (noActionTime > 600) random.nextInt(800);
                 noActionTime = 0;
                 return;
             }
-            Player nearest = level.getNearestPlayerAffectingSpawning(this, -1.0);
             despawnGuard = null;
+            int far = org.domi.furnace.server.entity.spawn.EntityMeta.category(type).despawnDistance();   // 어느 갈래나 DESPAWN_NEAR 이상
+            Player nearest = null;
+            if (despawnFarGuard != null && level.affectsSpawningWithin(despawnFarGuard, this, far)) {
+                nearest = level.getNearestPlayerAffectingSpawning(this, DESPAWN_NEAR);   // 좁은 둘레만 — 사람이 많으면 128 블록 안을 다 보는 값이 크다
+                if (nearest == null) {   // 가장 가까운 사람은 두 거리 사이에 있다
+                    if (noActionTime > 600 && random.nextInt(800) == 0) {
+                        nearest = level.getNearestPlayerAffectingSpawning(this, -1.0);
+                        double d = nearest == null ? 0.0 : distSqr(nearest);
+                        if (d > (double) DESPAWN_NEAR * DESPAWN_NEAR && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                    }
+                    return;
+                }
+            }
+            if (nearest == null) nearest = level.getNearestPlayerAffectingSpawning(this, -1.0);
+            despawnFarGuard = null;
             if (nearest != null) {
-                double dx = nearest.x() - x(), dy = nearest.y() - y(), dz = nearest.z() - z();
-                double d = dx * dx + dy * dy + dz * dz;
-                int far = org.domi.furnace.server.entity.spawn.EntityMeta.category(type.name()).despawnDistance();
+                double d = distSqr(nearest);
+                if (d <= (double) far * far) despawnFarGuard = nearest;
                 if (d > (double) far * far && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                if (noActionTime > 600 && random.nextInt(800) == 0 && d > (double) near * near && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                else if (d < (double) near * near) {
+                if (noActionTime > 600 && random.nextInt(800) == 0 && d > (double) DESPAWN_NEAR * DESPAWN_NEAR && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                else if (d < (double) DESPAWN_NEAR * DESPAWN_NEAR) {
                     noActionTime = 0;
                     despawnGuard = nearest;
                 }
             }
         } else {
             noActionTime = 0;
-            despawnGuard = null;
+            despawnGuard = despawnFarGuard = null;
         }
+    }
+
+    private double distSqr(Player p) {
+        double dx = p.x() - x(), dy = p.y() - y(), dz = p.z() - z();
+        return dx * dx + dy * dy + dz * dz;
     }
 
     @Override

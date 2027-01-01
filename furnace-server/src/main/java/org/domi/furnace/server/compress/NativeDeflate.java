@@ -21,8 +21,9 @@ public final class NativeDeflate {
     private static final int MIN_BUFFER = 256 << 10;
     private static final int INSUFFICIENT_SPACE = -3;   // libdeflate_result
 
-    private static final String FAILURE;
     private static final String PLATFORM = PlatformDependent.normalizedOs() + "_" + PlatformDependent.normalizedArch();
+    private static boolean loaded;
+    private static final String FAILURE;
 
     static {
         String failure = null;
@@ -30,7 +31,7 @@ public final class NativeDeflate {
             failure = "-Dfurnace.nativeCompression=false";
         } else {
             try {
-                NativeLibraryLoader.load("furnace_deflate_" + PLATFORM, NativeDeflate.class.getClassLoader());
+                loadLibrary();
                 selfTest();
             } catch (Throwable t) {   // 파일 없음·noexec 임시 폴더·모르는 운영체제 — 어느 것이든 java.util.zip 으로 돌면 된다
                 String m = t.getMessage();
@@ -38,6 +39,13 @@ public final class NativeDeflate {
             }
         }
         FAILURE = failure;
+    }
+
+    /** 네이티브 파일을 읽는다(한 번만). 압축 말고 다른 것({@code mem.HugePages})도 같은 파일에 들어 있다. 못 읽으면 예외. */
+    public static synchronized void loadLibrary() {
+        if (loaded) return;
+        NativeLibraryLoader.load("furnace_deflate_" + PLATFORM, NativeDeflate.class.getClassLoader());
+        loaded = true;
     }
 
     public static boolean available() { return FAILURE == null; }
