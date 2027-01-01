@@ -129,6 +129,23 @@ class RegionFileTest {
         }
     }
 
+    /** 바닐라·Paper 는 마지막 섹터를 닫을 때만 채운다 — 강제 종료된 파일의 마지막 청크도 본문이 다 있으면 읽는다. */
+    @Test
+    void lastChunkWithoutSectorPadding_isRead(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("r.0.0.mca");
+        byte[] body = new byte[6000];
+        new java.util.Random(1).nextBytes(body);
+        int end;
+        try (RegionFile rf = new RegionFile(f)) {
+            rf.writeChunk(0, 0, body);
+            end = (rf.location(0) >>> 8) * 4096 + 5 + rf.readPayload(0, 0).data().length;
+        }
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f.toFile(), "rw")) { raf.setLength(end); }
+        try (RegionFile rf = new RegionFile(f)) { assertArrayEquals(body, rf.readChunk(0, 0)); }
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f.toFile(), "rw")) { raf.setLength(end - 1); }
+        try (RegionFile rf = new RegionFile(f)) { assertNull(rf.readChunk(0, 0), "본문이 잘렸으면 없는 청크"); }
+    }
+
     // 입력 검증: 깨진 헤더(파일 밖 오프셋, 0섹터, 과대 길이)는 예외·과대 할당 없이 없는 청크로
     @Test
     void corruptHeader_treatedAsMissing(@TempDir Path dir) throws Exception {

@@ -1120,7 +1120,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             String raw = message.substring(1);
             p.chat().chain().appendVia(core.commands().inbox()::execute, () -> runChatCommand(core, p, raw, noSpam));
         } else if (visibility != org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM) {
-            p.chat().chain().appendThen(() -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam));
+            java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> step =
+                    () -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam);
+            // 퇴장 이벤트 처리기가 부른 채팅은 사슬이 닫힌 뒤에도 나간다(Paper 는 이 길에서 사슬을 쓰지 않는다)
+            if (p.chat().chain().isClosed()) org.domi.furnace.server.chat.ChatChain.executor().execute(step::get);
+            else p.chat().chain().appendThen(step);
         }
     }
 
@@ -3463,15 +3467,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     onLine(cp, r -> {   // 인벤토리 줄(A04)
                         if (cp.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 죽었다 — 사망 드롭 목록 뒤에 아이템이 생기지 않게
                         var core = login.core;
+                        ItemStack item = withServerBlockData(r, core, cp, stack);
                         boolean changes = true;
                         if (inSlot) {
                             try (var menuHeld = cp.menuLock().hold()) {
                                 var now = cp.inventoryMenu().getSlot(slot).getItem();
-                                changes = !org.domi.furnace.server.menu.Stacks.matches(now, stack);
+                                changes = !org.domi.furnace.server.menu.Stacks.matches(now, item);
                             }
                         }
-                        var set = core == null || !changes ? new org.domi.furnace.server.plugin.GameEvents.CreativeSet(stack, false)
-                                : core.gameEvents().creativeSlot(cp, inSlot ? slot : -1, stack);
+                        var set = core == null || !changes ? new org.domi.furnace.server.plugin.GameEvents.CreativeSet(item, false)
+                                : core.gameEvents().creativeSlot(cp, inSlot ? slot : -1, item);
                         try (var menuHeld = cp.menuLock().hold()) {
                             var im = cp.inventoryMenu();
                             if (set == null) {   // 취소: 클라이언트가 놓은 것을 서버 값으로 되돌린다
@@ -7932,6 +7937,23 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void protocolError(ChannelHandlerContext ctx, String packet, RuntimeException e) {
         log.warn(Lang.t("net.packet-decode-failed", packet, e.toString()));
         internalException(ctx, e);
+    }
+
+    /**
+     * 바닐라 handleSetCreativeModeSlot: 자리(x·y·z)가 든 block_entity_data 를 실은 아이템(컨트롤+가운데 클릭)에는 그 칸 블록 엔티티의 서버 값을 싣는다.
+     * 클라이언트는 상자 속처럼 서버만 아는 값을 모른다. 이 region 에 없는 칸이면 보낸 그대로 둔다(집은 블록은 손이 닿는 곳이라 같은 region 이다).
+     */
+    private static ItemStack withServerBlockData(org.domi.furnace.server.world.Region region, org.domi.furnace.server.ServerCore core, Player p, ItemStack sent) {
+        if (!(org.domi.furnace.server.item.ItemTools.component(sent, "minecraft:block_entity_data") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound data)
+                || !data.contains("x") || !data.contains("y") || !data.contains("z")) return sent;
+        if (core != null) {   // Paper: 권한 플러그인이 minecraft.nbt.copy 를 뺏은 플레이어는 보낸 그대로
+            var handle = core.plugins().player(p);
+            if (handle.isPermissionSet("minecraft.nbt.copy") && !handle.hasPermission("minecraft.nbt.copy")) return sent;
+        }
+        var pos = new org.domi.furnace.server.block.Pos(data.getInt("x"), data.getInt("y"), data.getInt("z"));
+        double dx = p.x() - pos.x(), dy = p.y() - pos.y(), dz = p.z() - pos.z();
+        if (dx * dx + dy * dy + dz * dz >= 1024.0 || !region.level().hasChunkAt(pos)) return sent;
+        return region.level().getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be ? be.saveToItem(sent) : sent;
     }
 
     /** 용기를 열 때 region 스레드에서 정한 것: 주 블록 엔티티·(더블 상자의) 둘째·제목. */

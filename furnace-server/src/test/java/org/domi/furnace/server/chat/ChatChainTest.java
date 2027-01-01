@@ -129,4 +129,29 @@ class ChatChainTest {
             exec.shutdownNow();
         }
     }
+
+    @Test
+    void closingDropsTheStepsThatHaveNotRunYet() throws Exception {
+        ExecutorService exec = Executors.newSingleThreadExecutor();
+        try {
+            ChatChain chain = new ChatChain(exec);
+            List<String> seen = new CopyOnWriteArrayList<>();
+            CompletableFuture<Void> kick = new CompletableFuture<>();
+            CountDownLatch first = new CountDownLatch(1);
+            chain.appendThen(() -> {
+                seen.add("실패한 채팅");
+                first.countDown();
+                return kick;
+            });
+            chain.append(() -> seen.add("줄에 있던 채팅"));
+            assertTrue(first.await(10, TimeUnit.SECONDS));
+            chain.close();
+            kick.complete(null);
+            assertTrue(chain.append(() -> seen.add("뒤에 온 채팅")), "닫힌 것은 넘침이 아니다");
+            chain.barrier().get(10, TimeUnit.SECONDS);
+            assertEquals(List.of("실패한 채팅"), seen);
+        } finally {
+            exec.shutdownNow();
+        }
+    }
 }

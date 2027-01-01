@@ -929,6 +929,37 @@ class ConnectionInputTest {
         assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");
     }
 
+    /** 컨트롤+가운데 클릭으로 집은 상자: 클라이언트가 보낸 block_entity_data 의 자리(x·y·z)를 보고 서버가 아는 상자 속을 싣는다. */
+    @Test
+    void creativeSlotFillsBlockDataFromTheServerBlockEntity() throws Exception {
+        join(new SpawnPoint(0, -60, 0, 0f));
+        BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
+        world.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
+        RegionPos rp = new RegionPos(0, 0);
+        int diamond = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:diamond");
+        sched.region(rp).execute(() -> {
+            var r = world.regionAt(rp);
+            r.placeBlock(2, -60, 2, reg.stateIdOrAir("minecraft:chest", Map.of("facing", "north", "type", "single", "waterlogged", "false")));
+            var chest = (org.domi.furnace.server.block.entity.ContainerBlockEntity) r.level().getBlockEntity(new org.domi.furnace.server.block.Pos(2, -60, 2));
+            chest.items[4] = new ItemStack(diamond, 7);
+        }).get();
+        var data = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        data.putString("id", "minecraft:chest");
+        data.putInt("x", 2);
+        data.putInt("y", -60);
+        data.putInt("z", 2);
+        ItemStack picked = org.domi.furnace.server.item.ItemTools.with(
+                new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:chest"), 1), "minecraft:block_entity_data", data);
+        ch.writeInbound(frame(0x32, b -> {
+            b.writeShort(36);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, picked);
+        }));
+        settle();
+        var got = slotsOf()[36];
+        assertNull(org.domi.furnace.server.item.ItemTools.component(got, "minecraft:block_entity_data"), "자리는 남지 않는다");
+        assertTrue(String.valueOf(got.patch().entries().get("minecraft:container")).length() > 2, "상자 속을 싣는다: " + got.patch().entries());
+    }
+
     /** limits.item.display-name: 켜면 상한을 넘는 이름의 아이템은 디코드 실패처럼 연결을 끊고, 기본(꺼짐)에서는 그대로 받는다. */
     @Test
     void itemValidation_longCustomName_kicksOnlyWhenEnabled() throws Exception {
