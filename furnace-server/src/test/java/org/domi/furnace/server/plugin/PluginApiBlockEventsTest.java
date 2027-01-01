@@ -412,6 +412,38 @@ class PluginApiBlockEventsTest {
         assertEquals(HopperBlockEntity.MOVE_ITEM_SPEED, after[2], "취소된 깔때기는 쉰다");
     }
 
+    /** Paper DropperBlock: 앞 용기에 넣을 때도 이벤트를 부른다. 취소면 그대로 두고, 아이템을 바꾸면 바꾼 것이 들어가고 칸은 줄지 않는다. */
+    @Test
+    void dropperMoveFiresTheEvent() throws Exception {
+        List<String> log = new CopyOnWriteArrayList<>();
+        on(InventoryMoveItemEvent.class, e -> {
+            log.add(e.source().type() + ">" + e.destination().type() + ":" + e.item().type() + "x" + e.item().amount() + ":" + e.initiatorIsSource());
+            if (log.size() == 2) e.setCancelled(true);
+            if (log.size() == 3) e.setItem(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 1));
+        });
+        String[] res = at(r -> {
+            var l = r.level();
+            Pos d = new Pos(8, -50, 8);
+            int up = B.prop("facing").with(B.defaultState("minecraft:dropper"), "up");
+            l.setBlock(d, up, 3);
+            l.setBlock(d.above(), B.defaultState("minecraft:chest"), 3);
+            var dropper = (org.domi.furnace.server.block.entity.ContainerBlockEntity) l.getBlockEntity(d);
+            var chest = (org.domi.furnace.server.block.entity.ContainerBlockEntity) l.getBlockEntity(d.above());
+            dropper.items[0] = B.stack("minecraft:stick", 5);
+            var block = (org.domi.furnace.server.block.types.DropperBlock) B.behavior(up);
+            String[] out = new String[3];
+            for (int i = 0; i < 3; i++) {
+                block.dispenseFrom(l, up, d);
+                out[i] = dropper.items[0].count() + "/" + chest.items[0].count() + "/" + (chest.items[1].isEmpty() ? "-" : org.domi.furnace.server.item.ItemTools.itemName(chest.items[1]));
+            }
+            return out;
+        });
+        assertEquals("minecraft:dropper>minecraft:chest:minecraft:stickx1:true", log.get(0));
+        assertEquals("4/1/-", res[0], "그대로면 하나 옮긴다");
+        assertEquals("4/1/-", res[1], "취소하면 옮기지 않는다");
+        assertEquals("4/1/minecraft:diamond", res[2], "바꾼 아이템이 들어가고 칸은 그대로(Paper)");
+    }
+
     /**
      * T-033: 깔때기 이벤트의 용기 스냅샷은 칸 참조만 잡고 칸을 처음 읽을 때 변환한다. 처리기가 칸을 읽지 않으면 변환하지 않고,
      * 이벤트가 끝나 용기가 바뀐 뒤에 읽어도 이벤트 시점의 내용(옛 즉시 변환과 같은 값)이다.
