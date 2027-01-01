@@ -19,7 +19,7 @@ class EnchantmentMenuTest {
     static final class P extends CraftingMenuTest.Player {
         int level = 40, seed = 12345;
         LootRegistries regs;
-        boolean cancelPrepare, cancelApply;
+        boolean cancelPrepare, cancelApply, cancelledSeen;
         int prepared, applied;
         P(PlayerInventory inv, org.domi.furnace.server.recipe.RecipeManager rm) { super(inv, rm); }
         @Override public int experienceLevel() { return level; }
@@ -27,8 +27,9 @@ class EnchantmentMenuTest {
         @Override public void onEnchantmentPerformed(int l) { level -= l; seed = seed * 31 + 7; }
         @Override public LootRegistries lootRegistries() { return regs; }
         @Override public org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] prepareEnchant(AbstractContainerMenu menu, int[] table, ItemStack item, int bookshelves,
-                                                                                               org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] offers) {
+                                                                                               org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] offers, boolean cancelled) {
             prepared++;
+            cancelledSeen = cancelled;
             return cancelPrepare ? null : offers;
         }
         @Override public org.domi.furnace.server.plugin.GameEvents.EnchantApply enchantItem(AbstractContainerMenu menu, int[] table, ItemStack item, int button, int cost,
@@ -128,6 +129,19 @@ class EnchantmentMenuTest {
         for (int i = 0; i < 3; i++) assertEquals(0, menu.costs[i], "취소했으면 " + i + "번 칸에 제안이 없다");
         assertEquals("minecraft:diamond_sword", ItemTools.itemName(menu.getSlot(0).getItem()));
         assertEquals(5, menu.getSlot(1).getItem().count());
+    }
+
+    /** Paper: 마법을 걸 수 없는 아이템도 준비 이벤트는 취소된 채로 불리고, 플러그인이 풀지 않으면 제안이 없다. */
+    @Test
+    void unenchantableItemStillFiresPrepareAsCancelled() {
+        menu.getSlot(0).set(it("stick", 1));
+        assertTrue(player.prepared >= 1, "이벤트는 불렸다");
+        assertTrue(player.cancelledSeen, "취소된 채로");
+        for (int i = 0; i < 3; i++) assertEquals(0, menu.costs[i]);
+        player.prepared = 0;
+        menu.getSlot(0).set(it("diamond_sword", 1));
+        assertTrue(player.prepared >= 1);
+        assertFalse(player.cancelledSeen);
     }
 
     /** 이벤트 취소 계약: EnchantItemEvent 를 취소하면 아이템·청금석·레벨·시드가 그대로다. */

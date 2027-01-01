@@ -107,6 +107,28 @@ class LegacySyncRegionAccessTest {
     }
 
     @Test
+    void syncTaskLoadsChunksOfARegionItAlreadyBorrowed() {
+        // 빌린 region 은 돌려줄 때까지 쉬므로 그 region 에 로드를 맡기고 기다리면 끝나지 않는다(예전에는 60초 멈췄다)
+        int cx = origin.chunkX() + 90, cz = origin.chunkZ() + 90;
+        List<Object> seen = new CopyOnWriteArrayList<>();
+        p.legacy.runTask(p, () -> {
+            try {
+                seen.add(world.loadChunk(cx, cz, true));
+                seen.add(world.getBlockAt(cx << 4, -64, cz << 4).getType());
+                seen.add(world.loadChunk(cx, cz + 1, true));
+                seen.add(world.loadChunk(cx + 40, cz, false));   // 저장된 적 없는 청크는 만들지 않는다
+                Block far = world.getBlockAt((cx + 2) << 4, 100, cz << 4);
+                far.setType(Material.STONE, false);   // 안 올라온 청크에 주변 갱신 없이
+                seen.add(far.getType());
+            } catch (Throwable t) {
+                seen.add(t);
+            }
+        });
+        server.tick();
+        assertEquals(List.of(true, Material.BEDROCK, true, false, Material.STONE), seen);
+    }
+
+    @Test
     void tasksOfOneBeatShareOneBorrow_andTheRegionTicksAgainAfterwards() {
         Block a = block(2, 0, 0), c = block(3, 0, 0);
         long before = RegionBorrow.stats()[0];

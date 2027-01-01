@@ -3445,4 +3445,21 @@ public interface ChunkInternals {
     default org.domi.furnace.api.item.ItemStack dispenseNow(World world, org.domi.furnace.api.world.BlockPos pos, int slot, org.domi.furnace.api.item.ItemStack stack) {
         throw new UnsupportedOperationException("dispenseNow");
     }
+    /**
+     * 놓이지 않은 type 종류 블록 엔티티가 tag 를 읽고 다시 적은 NBT(바닐라 saveWithFullMetadata: id·x·y·z·종류별 칸·components). 블록 엔티티가 모르는
+     * 칸은 빠진다. 만들 수 없는 종류면 tag 에 id·좌표만 채운 것. 아무 스레드.
+     */
+    default org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        throw new UnsupportedOperationException("blockEntityFullNbt");
+    }
+
+    /**
+     * Paper ItemFactory#enchantWithLevels·enchantItem: 마법부여대처럼 골라 붙인 새 스택(책이면 마법 부여된 책). treasure 가 거짓이면 마법부여대에 나오는
+     * 것만 고른다. clear 면 있던 마법 부여를 먼저 지운다. 난수는 random 에서만 뽑는다. 아무 스레드.
+     */
+    default org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, boolean clear,
+                                                                  java.util.Random random) {
+        throw new UnsupportedOperationException("enchantWithLevels");
+    }
+
 }
