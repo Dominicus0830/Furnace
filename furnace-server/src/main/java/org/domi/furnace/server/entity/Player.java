@@ -1585,8 +1585,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private boolean isCrouchPose() { return sneaking || forcedCrouch; }
 
-    /** 바닐라 getEyeHeight(Player.POSES 의 눈높이, float): 죽는 중(DYING) 1.62, 겉날개·수영·회전 공격 0.4, 잠 0.2, 웅크림 1.27, 서기 1.62. */
-    public float eyeHeight() { return vitals.isDeadOrDying() ? 1.62F : sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F) * scale; }
+    /** 바닐라 getEyeHeight(Player.POSES 의 눈높이, float): 겉날개·수영·회전 공격 0.4, 잠 0.2, 웅크림 1.27, 서기 1.62. */
+    public float eyeHeight() { return sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F) * scale; }
 
     /** 키 0.6·눈 0.4 인 자세(겉날개·수영·기어가기·회전 공격). */
     private boolean isLowPose() { return fallFlying || isSwimPose() || autoSpinAttackTicks > 0; }
@@ -1596,10 +1596,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public float scale() { return scale; }
 
-    @Override public float bbWidth() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : 0.6F * scale; }
+    @Override public float bbWidth() { return sleepingPos != null && !fallFlying ? 0.2F : 0.6F * scale; }
 
-    /** 자세 크기(Player.POSES): 죽는 중(DYING, 바닐라 die 가 자세를 바꿈)과 잠은 0.2×0.2 고정, 겉날개·수영 0.6×0.6, 웅크림 1.5, 서기 1.8 은 크기 속성을 곱한다. */
-    @Override public float bbHeight() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F) * scale; }
+    /** 자세 크기(Player.POSES): 잠은 0.2×0.2 고정(ServerPlayer.die 는 super.die 를 부르지 않아 서버에서는 죽어도 DYING 이 되지 않는다), 겉날개·수영 0.6×0.6, 웅크림 1.5, 서기 1.8 은 크기 속성을 곱한다. */
+    @Override public float bbHeight() { return sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F) * scale; }
 
     @Override
     public AABB boundingBox() {
@@ -1881,19 +1881,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(불 저항 아이템).
+     * fire: #is_fire 피해면 불에 견디는(fire_resistant) 방어구는 안 깎는다(ItemStack.canBeHurtBy).
      */
     public void hurtArmor(float amount) { hurtArmor(amount, null); }
 
-    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
+    public void hurtArmor(float amount, Object attacker) { hurtArmor(amount, attacker, false); }
+
+    public void hurtArmor(float amount, Object attacker, boolean fire) { hurtEquipment(amount, 0, 3, attacker, fire); }
 
     /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
     public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
 
-    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
+    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker, false); }
 
     /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last, Object attacker) {
+    private void hurtEquipment(float amount, int first, int last, Object attacker, boolean fire) {
         if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
         amount /= 4.0F;
         if (amount < 1.0F) amount = 1.0F;
@@ -1904,6 +1906,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
             boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
             if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            if (fire && org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:fire_resistant") != null) continue;
             // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);

@@ -2688,10 +2688,26 @@ public final class Region {
     private void touchEntities(Player p) {
         if (level == null || level.entities().isEmpty()) return;
         if (p.vitals().health() <= 0.0F || p.gameMode() == GameMode.SPECTATOR) return;
-        var box = p.boundingBox().inflate(1.0, 0.5, 1.0);
-        for (var e : level.getEntities(null, box, null)) {
-            if (!e.isRemoved()) e.playerTouch(p);
+        var box = p.boundingBox();
+        var vehicle = p.vehicle();
+        if (vehicle != null && !vehicle.isRemoved()) {   // 타고 있으면 탈것 상자까지 합쳐 옆으로만 넓힌다
+            var v = vehicle.boundingBox();
+            box = org.domi.furnace.server.entity.AABB.of(Math.min(box.minX(), v.minX()), Math.min(box.minY(), v.minY()), Math.min(box.minZ(), v.minZ()),
+                    Math.max(box.maxX(), v.maxX()), Math.max(box.maxY(), v.maxY()), Math.max(box.maxZ(), v.maxZ())).inflate(1.0, 0.0, 1.0);
+        } else {
+            box = box.inflate(1.0, 0.5, 1.0);
         }
+        // 경험치 구슬은 모아서 틱마다 하나만 골라 줍는다(플레이어 난수)
+        java.util.List<org.domi.furnace.server.entity.Entity> orbs = null;
+        for (var e : level.getEntities(null, box, null)) {
+            if (e instanceof org.domi.furnace.server.entity.ExperienceOrb) {
+                if (orbs == null) orbs = new java.util.ArrayList<>();
+                orbs.add(e);
+            } else if (!e.isRemoved()) {
+                e.playerTouch(p);
+            }
+        }
+        if (orbs != null) orbs.get(p.random().nextInt(orbs.size())).playerTouch(p);
     }
 
     /** 다른 region 의 청크로 들어간 엔티티를 그 주인에게 넘긴다(추적 상태는 그대로 — 그쪽에 없는 보는 사람은 grace 뒤 빠진다). */
@@ -3306,6 +3322,9 @@ public final class Region {
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
         if (actor.itemInHand(hand).isEmpty() || !org.domi.furnace.server.data.FeatureFlags.stackEnabled(actor.itemInHand(hand))) return;
+        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
+        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo: 아이템을 쓰기 전에 패킷의 보는 방향
+        actor = breakerActor(p);
         if (p.itemHold != null) return;   // 플러그인 동작으로 오래 쓰는 중: 사용 중 표시가 클라이언트에 닿기 전에 되풀이해 보낸 클릭
         if (p.followsBehaviorUse(hand, true)) {   // 플러그인 동작이 받아들인 클릭에 딸려 온 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
@@ -3318,8 +3337,6 @@ public final class Region {
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
                 && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
-            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
@@ -3329,8 +3346,6 @@ public final class Region {
             }
         }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
-        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
         actor = breakerActor(p);
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
@@ -4596,6 +4611,7 @@ public final class Region {
         if (level != null) level.afterDimensionTransition(t);
         if (fromDimension != null) triggerDimensionChange(p, fromDimension, world.dimension());
         if (changedFrom != null && !changedFrom.equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, changedFrom);
+        if (p.isBlocking()) p.stopUsingItem();   // ServerPlayer.changeDimension 끝: 방패를 내린다
         // 탈것째 포털을 건넌 승객이면 건너간 새 탈것에 다시 탄다 — 바닐라는 승객의 changeDimension(발전 과제 포함)이 끝난 뒤 탈것 쪽이 태운다
         remountCarried(p, p.takeCarriedVehicle());
     }

@@ -207,7 +207,7 @@ public class PlayerVitals {
     /** 호환 계층(바닐라 CombatTracker.recordDamage — 피해 없이 기록만). */
     public synchronized void recordCombat(DamageSource s, float amount) {
         combat.recordDamage(s.type(), amount, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(s.causing()), DamageSource.nameOf(s.direct()),
-                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+                DamageSource.mainHandOf(s.causing()));
     }
 
     /** 바닐라 CombatTracker.getDeathMessage. */
@@ -1161,7 +1161,7 @@ public class PlayerVitals {
         if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
         if (!type.bypassesArmor()) {
             player.hurtArmor((float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
-                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing);
+                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing, type.isInTag("is_fire"));
         }
         double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
         if (blocking < 0.0 && shield != null) {
@@ -1180,7 +1180,7 @@ public class PlayerVitals {
         causeFoodExhaustion(type.exhaustion(), org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.DAMAGED);
         if (f < 3.4028235E37F) queueStat("minecraft:damage_taken", Math.round(f * 10.0f));
         combat.recordDamage(type, f, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
-                causing instanceof Player || causing instanceof LivingEntity);
+                DamageSource.mainHandOf(causing));
         setHealthRaw(health - f);
         var lv = player.currentLevel;   // Paper actuallyHurt 끝의 gameEvent(ENTITY_DAMAGE)
         if (lv != null) lv.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE,
@@ -1398,6 +1398,7 @@ public class PlayerVitals {
         onOwnerThread(player::clearFire);   // Player.die / ServerPlayer.die: clearFire + 불 플래그 끔
         death.experience = outcome.dropExperience() ? outcome.droppedExp() : 0;   // 플러그인이 바꾼 경험치량(바닐라 expToDrop), shouldDropExperience=false 면 없음
         synchronized (this) {
+            ticksFrozen = 0;   // ServerPlayer.die: setTicksFrozen(0)
             combat.recheckStatus(tickCount, false);
             lastDeathDimension = player.dimension();
             lastDeathPos = new int[]{(int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())};
@@ -2520,7 +2521,7 @@ public class PlayerVitals {
         if (!resetState()) score = 0;
         // death 기록은 지우지 않는다: 주인 스레드로 밀린 entity_die·구슬 작업이 리스폰 뒤에 돌 수 있다. 다음 사망이 새 기록으로 덮는다.
         // 효과는 부르는 쪽이 먼저 removeAllEffects(DEATH) 로 지운다(Paper reset — 플러그인이 취소한 효과는 남는다)
-        health = MAX_HEALTH;
+        health = (float) org.domi.furnace.server.attribute.Attribute.MAX_HEALTH.sanitize(maxHealthBase);   // Paper reset: 최대 체력(기본값)까지
         absorption = 0;
         ticksFrozen = 0;
         frostModifier = null;
