@@ -51,9 +51,9 @@ class LibrarySettingsTest {
     }
 
     @Test
-    void compatKeysDefaultToNeededAndAreRead() throws Exception {
+    void compatKeysDefaultToAllAndAreRead() throws Exception {
         LibrarySettings d = read("");
-        assertEquals(LibrarySettings.CompatMode.NEEDED, d.compat());
+        assertEquals(LibrarySettings.CompatMode.ALL, d.compat());
         assertTrue(d.compatMojang());
         assertTrue(d.compatDeclared());
         LibrarySettings s = read("plugins.compat.libraries=ALL\nplugins.compat.libraries.mojang=false\nplugins.compat.libraries.declared=false\n");
@@ -61,7 +61,8 @@ class LibrarySettingsTest {
         assertFalse(s.compatMojang());
         assertFalse(s.compatDeclared());
         assertEquals(LibrarySettings.CompatMode.OFF, read("plugins.compat.libraries=off\n").compat());
-        assertEquals(LibrarySettings.CompatMode.NEEDED, read("plugins.compat.libraries=sometimes\n").compat(), "모르는 값은 기본값");
+        assertEquals(LibrarySettings.CompatMode.NEEDED, read("plugins.compat.libraries=needed\n").compat());
+        assertEquals(LibrarySettings.CompatMode.ALL, read("plugins.compat.libraries=sometimes\n").compat(), "모르는 값은 기본값");
         assertTrue(d.anyDownload());
         assertFalse(d.withCompat(LibrarySettings.CompatMode.OFF).withCompatDeclared(false).anyDownload());
     }
