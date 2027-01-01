@@ -4584,6 +4584,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.nbt.NbtCompound blockEntityFullNbt(String type, int stateId, int x, int y, int z, org.domi.furnace.api.nbt.NbtCompound tag) {
+        var server = ApiNbt.toServer(tag);
+        server.putString("id", type);
+        var be = org.domi.furnace.server.block.entity.BlockEntities.loadStatic(new Pos(x, y, z), stateId, server);
+        if (be != null) return ApiNbt.toApi(be.saveWithFullMetadata());
+        var out = tag.copy();
+        out.putString("id", type);
+        out.putInt("x", x);
+        out.putInt("y", y);
+        out.putInt("z", z);
+        return out;
+    }
+
+    @Override
     public org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, boolean clear,
                                                                  java.util.Random random) {
         var dp = host.core().dataPacks();
