@@ -1027,11 +1027,18 @@ public final class World {
     /** 저장 역압: 레인이 밀려 있으면 이번 틱 저장 제출을 멈춘다. 월드를 내리며 저장하는 동안(forceSave)·백업 기준점 저장 중은 미루지 않는다. */
     public boolean ioBackedUp() { return !forceSave && snapshotSaves.get() == 0 && ioBacklog() >= ioBacklogLimit; }
 
+    /** 레인에서 순서를 기다리는 저장 수({@link org.domi.furnace.server.world.anvil.IoLanes#queuedWrites}). */
+    int queuedWrites() { return ioLanes == null ? 0 : ioLanes.queuedWrites(); }
+
     private final AutosavePace autosavePace = new AutosavePace(System.nanoTime());
 
-    /** 자동 저장이 청크 하나를 지금 저장해도 되는가(월드 전체가 함께 쓰는 속도). 월드를 내리는 동안·백업 기준점 저장 중은 막지 않는다. */
-    boolean autosaveTurn() {
-        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks);
+    /**
+     * 자동 저장이 청크 하나를 지금 저장해도 되는가(월드 전체가 함께 쓰는 속도). 월드를 내리는 동안·백업 기준점 저장 중은 막지 않는다.
+     * blockEntities: 상자 같은 것이 있는 청크 — 힙이 찼어도 늦추지 않는다(강제로 꺼질 때 아이템이 어긋나는 틈을 넓히지 않게).
+     */
+    boolean autosaveTurn(boolean blockEntities) {
+        return forceSave || snapshotSaves.get() != 0 || autosavePace.take(System.nanoTime(), loadedChunkCount(), autosaveTicks, queuedWrites(),
+                !blockEntities && org.domi.furnace.server.maintenance.MemoryWatch.filling());
     }
 
     // ------------------------------------------------------------------ 틱 붙잡기(백업 기준점·빈 서버 일시정지)
@@ -2449,10 +2456,28 @@ public final class World {
             sub.ready = true;
             for (Packet u : sub.pending) p.send(u);
             sub.pending.clear();
+            dropDeliveredBody(cp);
             if (sub.received) return;
             sub.received = true;
             levelServices().gameEvents().playerChunkLoad(p, dimension(), cp.x(), cp.z());
         });
+    }
+
+    /** 구독자가 이보다 많은 청크의 본문은 다 받았어도 곧바로 놓지 않는다 — 붐비는 곳은 다음 사람이 곧 또 받고, 그런 청크는 몇 개 안 된다. */
+    static final int SHARED_BODY_VIEWERS = 8;
+
+    /**
+     * 힙이 많이 찼으면({@link org.domi.furnace.server.maintenance.MemoryWatch#filling}) 구독자가 모두 받은 청크의 패킷 본문을 바로 놓는다(주인 region 스레드).
+     * 훑어서 놓을 때까지(10~20초, {@link Region#BODY_SCAN_TICKS}) 두면 여럿이 넓게 흩어져 시야를 채우는 동안 다 쓴 본문이 GC 의 오래된 영역으로 넘어가
+     * 치우는 것보다 빨리 쌓이고, 힙이 다 차 서버가 통째로 멈췄다. 다시 필요하면 지금 내용으로 또 만든다(바이트까지 같다).
+     */
+    private void dropDeliveredBody(ChunkPos cp) {
+        if (!org.domi.furnace.server.maintenance.MemoryWatch.filling()) return;
+        ConcurrentHashMap<Player, Subscription> s = chunkSubscribers.get(cp);
+        if (s == null || s.size() > SHARED_BODY_VIEWERS) return;
+        for (Subscription o : s.values()) if (!o.ready) return;   // 아직 받을 사람이 있다
+        ChunkColumn col = loadedChunk(cp.x(), cp.z());
+        if (col != null) col.dropBody();
     }
 
     /** 그 플레이어가 그 청크를 받았는가({@link #chunkDelivered} 까지 끝났는가). 아무 스레드. */

@@ -1479,7 +1479,7 @@ public final class Region {
         settleForSave();
         for (ChunkPos cp : new ArrayList<>(dirtyChunks)) {
             // 레인이 밀렸다 — 남은 dirty 청크(cp 포함, 아직 지우지 않았다)를 자동 저장 큐로 넘겨 다음 틱부터 나눠 저장
-            if (world.ioBackedUp()) { autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks); return dirtyChunks.size(); }
+            if (world.ioBackedUp()) { autosaveChunkQueue = autosaveOrder(); return dirtyChunks.size(); }
             saveDirtyChunk(cp);
         }
         return 0;
@@ -1538,7 +1538,7 @@ public final class Region {
         if (autosaveChunkQueue == null && !dirtyChunks.isEmpty()) {
             for (ChunkPos cp : todo) {
                 if (!s.hasChunk(Regionizer.chunkKey(cp.x(), cp.z()))) continue;
-                autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks);
+                autosaveChunkQueue = autosaveOrder();
                 break;
             }
         }
@@ -1665,8 +1665,20 @@ public final class Region {
         if (io != null) io.execute(stale::saveIfDirty);   // 저장 빛을 믿지 않을 청크 표시(충돌해도 남게 — PR #304 검토 R3)
         world.logStorageOnce();
         autosaveEntityQueue = new java.util.ArrayDeque<>(present);
-        autosaveChunkQueue = new java.util.ArrayDeque<>(dirtyChunks);
+        autosaveChunkQueue = autosaveOrder();
     }
+
+    /** 저장할 청크들. 상자·깔때기가 있는 것부터 — 서로 아이템을 주고받는 청크들의 저장 시각이 벌어지지 않게. */
+    private java.util.ArrayDeque<ChunkPos> autosaveOrder() {
+        var q = new java.util.ArrayDeque<ChunkPos>(dirtyChunks.size());
+        for (ChunkPos cp : dirtyChunks) {
+            if (hasBlockEntities(ownedChunk(cp.x(), cp.z()))) q.addFirst(cp);
+            else q.addLast(cp);
+        }
+        return q;
+    }
+
+    private static boolean hasBlockEntities(ChunkColumn col) { return col != null && !col.blockEntities().isEmpty(); }
 
     private static <T> java.util.ArrayDeque<T> joinQueues(java.util.ArrayDeque<T> a, java.util.ArrayDeque<T> b) {
         if (a == null) return b;
@@ -1692,7 +1704,7 @@ public final class Region {
             ChunkColumn col = ownedChunk(cp.x(), cp.z());
             boolean save = col != null && (col.dirty() || col.mirror() != null);
             // 레인이 밀렸거나 월드 전체의 저장 속도(AutosavePace)를 채웠다 — 다음 틱에
-            if (world.ioBackedUp() || save && !world.autosaveTurn()) { autosaveChunkQueue.addFirst(cp); return; }
+            if (world.ioBackedUp() || save && !world.autosaveTurn(hasBlockEntities(col))) { autosaveChunkQueue.addFirst(cp); return; }
             if (col != null && col.mirror() != null) syncMirror(col, true);   // 저장 직전 맞춤 지점(N2b-4 — 플러그인이 섹션 배열에 넣은 것도 이 저장에)
             if (col != null && col.dirty()) {
                 saveLoadedChunk(cp.x(), cp.z(), col);

@@ -977,6 +977,9 @@ public abstract class ChunkLevel implements BlockLevel {
         root.putList("fluid_ticks", tickList(ft, true));
     }
 
+    /** 청크 NBT 의 예약 자리인가. */
+    public static boolean isTickList(String key) { return key.equals("block_ticks") || key.equals("fluid_ticks"); }
+
     /** 저장본에 이미 실은 그 청크의 예약을 버린다(청크를 내릴 때). */
     public void dropChunkTicks(int chunkX, int chunkZ) {
         blockTicks.removeChunk(chunkX, chunkZ);
