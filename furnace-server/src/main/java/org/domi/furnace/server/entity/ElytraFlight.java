@@ -66,6 +66,7 @@ public final class ElytraFlight {
         p.setFallFlying(false);
         p.fallFlyTicks = 0;
         p.flyVx = p.flyVy = p.flyVz = 0.0;
+        p.motion().resetTracker();
     }
 
     /** handlePlayerCommand START_FALL_FLYING. */

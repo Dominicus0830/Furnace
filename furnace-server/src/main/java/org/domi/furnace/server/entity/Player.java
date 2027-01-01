@@ -974,6 +974,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void markDisconnected() {
         this.disconnected = true;
+        chat().chain().close();
         bumpRoster();
         org.domi.furnace.server.entity.view.EntityViewRules.playerGone(this);   // 이 접속으로 건 보이기·변장 규칙
         apiTasks.retire();   // 플러그인 EntityScheduler: 접속 종료 = 엔티티가 사라짐
@@ -1429,6 +1430,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void kickForced(Packet packet) {
         if (packet instanceof org.domi.furnace.server.net.protocol.play.Disconnect d) {
             kickReason = d.reason();
+            chat().chain().close();   // Paper onDisconnect: 내보내기로 정해지면 줄에 남은 채팅·명령은 버린다
             org.domi.furnace.api.text.Text r = localize(d.reason());
             if (r != d.reason()) packet = new org.domi.furnace.server.net.protocol.play.Disconnect(r);
         }
@@ -1844,7 +1846,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!peekHurtMarked()) return;
         if (!velocityEventAllows()) return;
         clearHurtMarked();
-        sendCurrentVelocity();
+        sendCurrentVelocity();   // broadcastAndSend: 본인과 보는 사람 모두
+        double[] v = motion.velocity();
+        vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+    }
+
+    /** ServerEntity.sendChanges 가운데 플레이어의 속도: 보는 사람에게만(주인 스레드, 몹 틱 앞). */
+    public void sendTrackedVelocity() {
+        var pkt = motion.takeTrackedVelocity();
+        if (pkt != null) vitals.broadcastToTrackers(pkt);
     }
 
     /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
@@ -1896,7 +1906,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
             double[] n = LivingEntity.knockedBack(gameEvents(), this, attacker, cause, str, v, motion.knockedBack(str, nx, nz));
-            if (n != null) motion.setVelocity(n[0], n[1], n[2]);
+            if (n == null) return;
+            motion.setVelocity(n[0], n[1], n[2]);
+            motion.setHasImpulse(true);
         });
     }
 

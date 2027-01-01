@@ -19,6 +19,20 @@ public final class Dimensions {
         if (!ordered.isEmpty()) w.shareServerState(ordered.get(0));
         ordered.add(w);
         w.dimensions(this);
+        if (starting) w.holdTicks(true);
+    }
+
+    /** 서버가 켜지는 중인가 — 그동안 올린 월드도 게임 틱을 붙잡는다. */
+    private boolean starting;
+
+    /**
+     * 플러그인을 다 켤 때까지 모든 월드의 게임 틱을 붙잡는다(on) / 놓는다. 바닐라·Paper 는 서버 루프가 플러그인을 켠 뒤에 돌기 시작한다 —
+     * 그 전에 틱이 돌면 보호 플러그인이 듣기 전에 불·피스톤·유체가 움직인다. 붙잡힌 동안에도 청크 올리기와 region 작업은 돈다.
+     */
+    public synchronized void holdForStartup(boolean on) {
+        if (starting == on) return;
+        starting = on;
+        for (World w : ordered) w.holdTicks(on);
     }
 
     /** 월드를 목록에서 뗀다(추가 월드 내리기). 첫 월드(오버월드)는 뗄 수 없다. 떼었으면 true. */
