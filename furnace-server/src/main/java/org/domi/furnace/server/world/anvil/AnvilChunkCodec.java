@@ -173,9 +173,11 @@ public final class AnvilChunkCodec {
         }
         if (!root.contains("block_ticks")) root.putList("block_ticks", new NbtList(NbtIo.TAG_END));
         if (!root.contains("fluid_ticks")) root.putList("fluid_ticks", new NbtList(NbtIo.TAG_END));
-        NbtList postProcessing = new NbtList(NbtIo.TAG_LIST);
-        for (int i = 0; i < secs.length; i++) postProcessing.add(new NbtList(NbtIo.TAG_END));
-        root.putList("PostProcessing", postProcessing);
+        if (!root.contains("PostProcessing")) {   // 남은 표시가 있으면 레벨이 extraNbt 에 실어 둔 것(ChunkLevel.saveChunkTicks)
+            NbtList postProcessing = new NbtList(NbtIo.TAG_LIST);
+            for (int i = 0; i < secs.length; i++) postProcessing.add(new NbtList(NbtIo.TAG_END));
+            root.putList("PostProcessing", postProcessing);
+        }
         return root;
     }
 
@@ -405,6 +407,11 @@ public final class AnvilChunkCodec {
         return !(root.tags().get("Status") instanceof String status) || status.equals("minecraft:full") || status.equals("full");
     }
 
+    private static boolean anyMark(NbtList sections) {
+        for (Object o : sections.items()) if (o instanceof NbtList l && !l.items().isEmpty()) return true;
+        return false;
+    }
+
     /** 완성되지 않은 청크(Status ≠ full)는 null — 호출 측이 새로 생성한다. */
     public ChunkColumn fromNbt(NbtCompound root) {
         if (!isFull(root)) {
@@ -487,6 +494,8 @@ public final class AnvilChunkCodec {
         }
         NbtCompound extra = new NbtCompound();
         for (var e : root.tags().entrySet()) if (!KNOWN_KEYS.contains(e.getKey())) extra.put(e.getKey(), e.getValue());
+        // 바닐라·Paper 가 아직 돌리지 않은 후처리 표시 — 청크를 넣을 때 레벨이 가져간다(ChunkLevel.loadChunkTicks). 대부분은 빈 목록이라 들고 있지 않는다
+        if (root.tags().get("PostProcessing") instanceof NbtList marks && anyMark(marks)) extra.put("PostProcessing", marks);
         if (extraStructures != null) extra.put("structures", extraStructures);
         org.domi.furnace.server.world.ChunkSnapshot.takeCustomBlocks(extra, col);   // 사용자 블록 표시는 컬럼이 따로 든다
         if (!extra.tags().isEmpty()) col.extraNbt(extra);

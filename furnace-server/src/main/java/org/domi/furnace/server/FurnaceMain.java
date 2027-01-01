@@ -570,7 +570,9 @@ public final class FurnaceMain {
         dimensions.levelEnabled(k -> k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) ? props.allowNether
                 : allowEnd || !k.equals(org.domi.furnace.server.world.DimensionType.END.levelKey()));
         // 생성기 플러그인을 기다리는 차원은 붙인 뒤에 틱을 켠다(강제 로드 청크가 바닐라 생성기로 만들어지지 않게)
-        for (World w : dimensions.all()) if (!pluginGenerated.contains(w.dimension())) w.startTicking();
+        dimensions.holdForStartup(true);   // 게임 틱은 플러그인을 다 켠 뒤부터(아래 ServerLoadEvent 뒤에 놓는다)
+        java.util.List<java.util.concurrent.CompletableFuture<?>> startLoads = new java.util.ArrayList<>();   // 플러그인을 켜기 전에 다 올릴 청크
+        for (World w : dimensions.all()) if (!pluginGenerated.contains(w.dimension())) startLoads.addAll(w.startTicking());
         // 종료 훅은 등록 순: 월드들(자기 큐 분리) → 공유 풀 → fallback → global
         if (regionPool != null) scheduler.addCloseHook(regionPool::close);
         log.info(Lang.t("sched.threads", threadPlan.cores(), threadPlan.region(),
@@ -822,16 +824,17 @@ public final class FurnaceMain {
             }
             for (String key : pluginGenerated) {
                 World w = dimensions.get(key);
-                if (w != null) w.startTicking();
+                if (w != null) startLoads.addAll(w.startTicking());
             }
         }
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().initWorlds());   // 생성기 월드가 없으면 여기서(한 번만) — 스폰 청크보다 앞
-        world.enableSpawnChunks();
-        prepareSpawnArea(world, startSpawn, config.spawnChunkRadius());
+        startLoads.addAll(world.enableSpawnChunks());
+        prepareSpawnArea(world, startSpawn, config.spawnChunkRadius(), startLoads);
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableAfterWorlds());
         core.plugins().pluginsImpl().startWatcher();   // plugins.dev-mode.auto-reload 일 때만
         core.loadFunctions();   // 플러그인(onLoad·onEnable)·Furnace 명령이 모두 등록된 뒤 함수를 파싱한다 — 그 명령을 쓰는 함수가 시작 때 빠지지 않게
         core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent());   // Paper loadWorld0 끝: 플러그인을 다 켠 뒤, 접속을 받기 전, 첫 서버 틱 전
+        dimensions.holdForStartup(false);
         network.start();
 
         // 바닐라 자동 저장 주기마다 level.dat 도 저장한다(/save-off 면 건너뜀).
@@ -1152,12 +1155,15 @@ public final class FurnaceMain {
     /**
      * 바닐라 MinecraftServer.prepareLevels — "Done" 전에 스폰 청크를 만들어 둔다. 첫 접속자가 빈 하늘에서 생성을 기다리지 않고,
      * 생성기 캐시(구조물 시작점·지형)도 미리 데워진다. 진행률 로그는 바닐라 LoggerChunkProgressListener 처럼 0.5초마다.
+     * loads(스폰 티켓·강제 로드 청크)도 다 기다린다 — 플러그인이 켜지는 동안 청크가 올라오면, 켜질 때 getLoadedChunks 를 훑고 그 뒤로
+     * ChunkLoadEvent 를 듣는 플러그인이 그 사이에 올라온 청크를 놓친다. Paper 는 이 사이에 청크를 올리지 않는다.
      */
-    private static void prepareSpawnArea(World world, org.domi.furnace.server.world.SpawnPoint spawn, int radius) {
+    private static void prepareSpawnArea(World world, org.domi.furnace.server.world.SpawnPoint spawn, int radius,
+                                         java.util.List<java.util.concurrent.CompletableFuture<?>> loads) {
         log.info("Preparing start region for dimension minecraft:overworld");
         long t0 = System.nanoTime();
         org.domi.furnace.server.world.ChunkPos c = org.domi.furnace.server.world.ChunkPos.ofBlock(spawn.x(), spawn.z());
-        java.util.List<java.util.concurrent.CompletableFuture<byte[]>> fs = new java.util.ArrayList<>();
+        java.util.List<java.util.concurrent.CompletableFuture<?>> fs = new java.util.ArrayList<>(loads);
         for (int dz = -radius; dz <= radius; dz++)
             for (int dx = -radius; dx <= radius; dx++)
                 fs.add(world.serializedChunkBody(new org.domi.furnace.server.world.ChunkPos(c.x() + dx, c.z() + dz)));

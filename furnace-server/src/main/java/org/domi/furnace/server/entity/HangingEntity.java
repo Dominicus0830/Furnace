@@ -137,6 +137,13 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override public int spawnData() { return direction; }
 
+    /** 스폰 패킷은 가운데가 아니라 붙은 블록 자리를 싣는다(클라이언트가 그 칸과 방향으로 다시 놓는다). */
+    @Override public double spawnX(double base) { return blockPos == null ? base : blockPos.x(); }
+
+    @Override public double spawnY(double base) { return blockPos == null ? base : blockPos.y(); }
+
+    @Override public double spawnZ(double base) { return blockPos == null ? base : blockPos.z(); }
+
     @Override public boolean isPickable() { return true; }
 
     @Override

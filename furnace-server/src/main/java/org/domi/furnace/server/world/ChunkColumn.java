@@ -657,23 +657,26 @@ public final class ChunkColumn {
     }
 
     // 바닐라 ChunkAccess.markPosForPostprocessing — 청크가 FULL이 될 때 neighbour shape 갱신을 받을 칸(로컬 x,z + 월드 y).
-    private java.util.Set<Long> postProcessMarks;
+    private PosMarks postProcessMarks;
 
     public void markPosForPostprocessing(int lx, int y, int lz) {
-        if (postProcessMarks == null) postProcessMarks = new java.util.LinkedHashSet<>();
-        postProcessMarks.add(((long) lx << 40) | ((long) lz << 32) | (y & 0xFFFFFFFFL));
+        if (postProcessMarks == null) postProcessMarks = new PosMarks();
+        postProcessMarks.add(lx, y, lz);
     }
 
     /** 표시된 칸 {lx, y, lz} 목록(표시 순서). */
     public java.util.List<int[]> postProcessMarks() {
         java.util.List<int[]> out = new java.util.ArrayList<>();
         if (postProcessMarks != null) {
-            for (long k : postProcessMarks) out.add(new int[]{(int) (k >> 40) & 0xFF, (int) k, (int) (k >> 32) & 0xFF});
+            for (int i = 0; i < postProcessMarks.size(); i++) out.add(postProcessMarks.get(i));
         }
         return out;
     }
 
     public void clearPostProcessMarks() { postProcessMarks = null; }
+
+    /** 한동안 안 쓸 생성 중 청크: 후처리 표시의 찾기 표를 놓는다. */
+    public void compactMarks() { if (postProcessMarks != null) postProcessMarks.compact(); }
 
     // 바닐라 ProtoChunk 의 유체 예약 틱(ProtoChunkTicks — 칸·종류로 중복 없이, 예약 순서). 생성 중에는 지연을 0 으로 저장한다
     // (ProtoChunkTicks.schedule 이 SavedTick(…, 0, 우선순위) 로 바꾼다). /place 같은 실제 월드 격자에서는 지연을 그대로 둔다.
@@ -722,7 +725,7 @@ public final class ChunkColumn {
 
     /** 복사본에 후처리 표시·생성 유체 틱을 함께 넘긴다(노이즈·카버 단계 표시가 pristine 복사에서 빠지지 않게). */
     private void copyGenerationMarksTo(ChunkColumn c) {
-        if (postProcessMarks != null) c.postProcessMarks = new java.util.LinkedHashSet<>(postProcessMarks);
+        if (postProcessMarks != null) c.postProcessMarks = new PosMarks(postProcessMarks);
         if (generatedFluidTicks != null) c.generatedFluidTicks = new java.util.LinkedHashMap<>(generatedFluidTicks);
         if (generatedBlockTicks != null) c.generatedBlockTicks = new java.util.LinkedHashMap<>(generatedBlockTicks);
     }

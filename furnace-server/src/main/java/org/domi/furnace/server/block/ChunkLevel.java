@@ -39,6 +39,10 @@ public abstract class ChunkLevel implements BlockLevel {
     private final RandomSource soundRandom;
     private final BlockTicks blockTicks = new BlockTicks();
     private final BlockTicks fluidTicks = new BlockTicks();
+    /** 후처리할 칸(LevelChunk.postProcessGeneration): 새로 만든 청크의 유체 칸과 바닐라·Paper 저장본의 PostProcessing 표시 — 그 청크가 처음 틱 범위에 들 때 어느 예약보다 먼저, 그 자리에서 한 번 흘린다. */
+    private final PostFluidCells postFluids = new PostFluidCells();
+    /** 후처리 유체 칸을 fluid_ticks 에 적을 때의 t — 바닐라가 읽어도 가장 먼저 도는, 진짜 예약에는 나오지 않는 값. */
+    public static final int POST_PROCESS_T = -2_000_000_000;
     private long subTickCount;
     /** Level.randValue — 무작위 칸 고르기 LCG(getBlockRandomPos). 바닐라처럼 처음 값은 임의. */
     private int randValue;
@@ -957,42 +961,71 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 그 청크에 예약이 있는가. */
     public boolean hasChunkTicks(int chunkX, int chunkZ) {
-        return blockTicks.hasChunkTicks(chunkX, chunkZ) || fluidTicks.hasChunkTicks(chunkX, chunkZ);
+        return blockTicks.hasChunkTicks(chunkX, chunkZ) || fluidTicks.hasChunkTicks(chunkX, chunkZ) || postFluids.count(ChunkPredicateMemo.chunkKey(chunkX, chunkZ)) > 0;
     }
 
     /**
      * 바뀐 것이 없어도 저장해야 하는 예약이 있는가. 읽거나 저장한 뒤로 넣지도 돌지도 않은 예약은 저장본에 이미 있다. 그런 예약의 남은 틱은
      * 저장본에 적힌 값으로 돌아간다 — 바닐라도 예약만 남은 청크는 저장하지 않고(ChunkMap.save 의 isUnsaved), 틱 범위에 든 적 없는 청크의 남은 틱은
-     * 줄지 않는다(LevelChunkTicks.pendingTicks).
+     * 줄지 않는다(LevelChunkTicks.pendingTicks). 읽은 채로 남은 후처리 표시도 저장본에 이미 있다.
      */
     public boolean hasUnsavedTicks(int chunkX, int chunkZ) {
-        return blockTicks.hasUnsavedTicks(chunkX, chunkZ) || fluidTicks.hasUnsavedTicks(chunkX, chunkZ);
+        return blockTicks.hasUnsavedTicks(chunkX, chunkZ) || fluidTicks.hasUnsavedTicks(chunkX, chunkZ) || postFluids.hasUnsaved(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
     }
 
     /** 그 청크의 예약이 지금 저장본에 있는 그대로다 — 저장본을 떠 넘긴 직후에 부른다(저장이 실패하면 청크가 다시 dirty 가 된다). */
     public void markTicksStored(int chunkX, int chunkZ) {
         blockTicks.markStored(chunkX, chunkZ);
         fluidTicks.markStored(chunkX, chunkZ);
+        postFluids.markStored(ChunkPredicateMemo.chunkKey(chunkX, chunkZ));
     }
 
     /**
      * 그 청크의 예약을 NBT 목록 둘(block_ticks, fluid_ticks)로 쓴다 — 칸마다 {i: 종류 id, x, y, z, t: 남은 틱, p: 우선순위}.
+     * 아직 돌리지 않은 바닐라 후처리 표시는 읽은 모양 그대로 PostProcessing 에 쓴다.
      * remove 면 예약을 꺼낸다(청크를 내릴 때).
      */
     public void saveChunkTicks(int chunkX, int chunkZ, org.domi.furnace.server.net.io.nbt.NbtCompound root, boolean remove) {
         var bt = remove ? blockTicks.removeChunk(chunkX, chunkZ) : blockTicks.chunkTicks(chunkX, chunkZ);
         var ft = remove ? fluidTicks.removeChunk(chunkX, chunkZ) : fluidTicks.chunkTicks(chunkX, chunkZ);
+        var post = postFluids.cells(chunkX, chunkZ, levelTime + POST_PROCESS_T);
+        var marks = postFluids.rawMarks(chunkX, chunkZ, minBuildHeight() >> 4, maxBuildHeight() - minBuildHeight() >> 4);
+        if (remove) postFluids.removeChunk(chunkX, chunkZ);
+        if (!post.isEmpty()) {
+            var all = new java.util.ArrayList<BlockTicks.Scheduled>(post.size() + ft.size());
+            all.addAll(post);
+            all.addAll(ft);
+            ft = all;
+        }
         root.putList("block_ticks", tickList(bt, false));
         root.putList("fluid_ticks", tickList(ft, true));
+        if (marks != null) root.putList(POST_PROCESSING, marks);
+        else root.tags().remove(POST_PROCESSING);
+    }
+
+    /** 청크 NBT 의 후처리 표시. 표시가 남은 청크에만 있다(빈 목록은 저장할 때 코덱이 채운다). */
+    public static final String POST_PROCESSING = "PostProcessing";
+
+    /** 그 청크 NBT 에 레벨로 옮길 예약·후처리 표시가 있는가. */
+    public static boolean hasStoredTicks(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
+        return root != null && (root.contains("block_ticks") || root.contains("fluid_ticks") || root.contains(POST_PROCESSING));
+    }
+
+    /** 청크 NBT 에서 예약·후처리 표시를 뺀다. */
+    public static void dropStoredTicks(org.domi.furnace.server.net.io.nbt.NbtCompound root) {
+        root.tags().remove("block_ticks");
+        root.tags().remove("fluid_ticks");
+        root.tags().remove(POST_PROCESSING);
     }
 
     /** 청크 NBT 의 예약 자리인가. */
-    public static boolean isTickList(String key) { return key.equals("block_ticks") || key.equals("fluid_ticks"); }
+    public static boolean isTickList(String key) { return key.equals("block_ticks") || key.equals("fluid_ticks") || key.equals(POST_PROCESSING); }
 
     /** 저장본에 이미 실은 그 청크의 예약을 버린다(청크를 내릴 때). */
     public void dropChunkTicks(int chunkX, int chunkZ) {
         blockTicks.removeChunk(chunkX, chunkZ);
         fluidTicks.removeChunk(chunkX, chunkZ);
+        postFluids.removeChunk(chunkX, chunkZ);
     }
 
     private org.domi.furnace.server.net.io.nbt.NbtList tickList(java.util.List<BlockTicks.Scheduled> ticks, boolean fluid) {
@@ -1037,6 +1070,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 if (type < 0) continue;
                 Pos p = new Pos(e.getIntOr0("x"), e.getIntOr0("y"), e.getIntOr0("z"));
                 if (p.x() >> 4 != chunkX || p.z() >> 4 != chunkZ) continue;
+                if (fluid && e.getIntOr0("t") == POST_PROCESS_T) {
+                    postFluids.add(p, type);
+                    continue;
+                }
                 read.add(new Object[] {p, type, e.getIntOr0("t"), Math.max(-3, Math.min(3, e.getIntOr0("p")))});
             }
             long order = -read.size();
@@ -1045,7 +1082,33 @@ public abstract class ChunkLevel implements BlockLevel {
             }
             root.tags().remove(key);
         }
+        if (root.tags().remove(POST_PROCESSING) instanceof org.domi.furnace.server.net.io.nbt.NbtList sections) loadPostProcessing(sections, chunkX, chunkZ);
         markTicksStored(chunkX, chunkZ);   // 새로 만든 청크는 그 자체가 저장 대상이다
+    }
+
+    /** ChunkSerializer.read 의 PostProcessing: i 번째 목록이 아래에서 i 번째 구역, 값은 x | y << 4 | z << 8 (ProtoChunk.unpackOffsetCoordinates). */
+    private void loadPostProcessing(org.domi.furnace.server.net.io.nbt.NbtList sections, int chunkX, int chunkZ) {
+        int y0 = minBuildHeight(), n = Math.min(sections.size(), maxBuildHeight() - y0 >> 4);
+        for (int i = 0; i < n; i++) {
+            if (!(sections.items().get(i) instanceof org.domi.furnace.server.net.io.nbt.NbtList marks)) continue;
+            for (Object o : marks.items()) {
+                if (!(o instanceof Short s)) continue;
+                postFluids.add(new Pos((chunkX << 4) + (s & 15), y0 + (i << 4) + (s >> 4 & 15), (chunkZ << 4) + (s >> 8 & 15)), PostFluidCells.RAW);
+            }
+        }
+    }
+
+    /**
+     * LevelChunk.postProcessGeneration 의 한 칸: 유체가 있으면 흘리고, 유체 블록이 아니면 이웃에 맞춰 모양을 고친다(깃발 20).
+     * 바닐라는 이 일을 마친 청크만 클라이언트에 보내지만 여기서는 이미 보냈을 수 있어, 바뀐 칸은 변경 방송에 넣는다.
+     */
+    private void postProcessMark(Pos pos) {
+        int s = getBlockState(pos), f = getFluidState(pos);
+        if (Fluids.type(f) != 0) FluidTicker.tick(this, pos, f);
+        if (B.behavior(s) instanceof org.domi.furnace.server.block.types.LiquidBlock) return;
+        int shaped = B.updateFromNeighbourShapes(s, this, pos), before = getBlockState(pos);
+        setBlock(pos, shaped, UPDATE_KNOWN_SHAPE | UPDATE_INVISIBLE);
+        if (getBlockState(pos) != before) markChanged(pos);
     }
 
     @Override
@@ -1089,6 +1152,11 @@ public abstract class ChunkLevel implements BlockLevel {
             int f = getFluidState(pos);
             if (Fluids.type(f) == type) FluidTicker.tick(this, pos, f);
         };
+        // 바닐라는 청크가 틱을 받기 직전에 후처리를 끝낸다 — 받침 모래·자갈이 떨어지기 전에 흘러야 무한 수원이 같은 자리에 생긴다
+        if (!postFluids.isEmpty()) postFluids.run(chunkTicking == null ? null : postProcessRange(chunkTicking), rangeEpoch, (pos, type) -> {
+            if (type == PostFluidCells.RAW) postProcessMark(pos);
+            else flow.tick(pos, type);
+        });
         handlingTick = true;
         blockTicks.tick(now, 65536, chunkTicking, rangeEpoch, (pos, type) -> {
             int s = getBlockState(pos);
@@ -1102,6 +1170,15 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     public BlockTicks blockTicks() { return blockTicks; }
+
+    /**
+     * 후처리할 칸을 돌릴 청크. 바닐라는 청크가 BLOCK_TICKING 단계에 오를 때 흘리고, 그 단계는 시야가 정한다(시뮬레이션 거리와 무관) — 레벨이
+     * 범위를 아는 {@link org.domi.furnace.server.world.RegionLevel} 이 바꾼다.
+     */
+    protected java.util.function.LongPredicate postProcessRange(java.util.function.LongPredicate chunkTicking) { return chunkTicking; }
+
+    /** 그 청크(키 x << 32 | z)에 남은 후처리 칸 수. */
+    protected int postFluidCount(long chunkKey) { return postFluids.count(chunkKey); }
 
     // ------------------------------------------------------------------ 무작위 틱·날씨(바닐라 ServerLevel.tickChunk)
 
@@ -1326,6 +1403,7 @@ public abstract class ChunkLevel implements BlockLevel {
         long offset = levelTime - other.levelTime;
         other.blockTicks.moveTo(blockTicks, k -> true, offset);
         other.fluidTicks.moveTo(fluidTicks, k -> true, offset);
+        other.postFluids.moveTo(postFluids, k -> true);
         subTickCount = Math.max(subTickCount, other.subTickCount);
         for (var e : other.changed.entrySet()) changed.computeIfAbsent(e.getKey(), k -> new SectionChanges()).addAll(e.getValue());
         other.changed.clear();
@@ -1369,6 +1447,7 @@ public abstract class ChunkLevel implements BlockLevel {
         java.util.function.LongPredicate byChunk = key -> inTarget.test((int) (key >> 32), (int) key);   // ChunkPredicateMemo.chunkKey
         blockTicks.moveTo(target.blockTicks, byChunk, 0);
         fluidTicks.moveTo(target.fluidTicks, byChunk, 0);
+        postFluids.moveTo(target.postFluids, byChunk);
         lastChanged = null;
         var it = changed.entrySet().iterator();
         while (it.hasNext()) {
