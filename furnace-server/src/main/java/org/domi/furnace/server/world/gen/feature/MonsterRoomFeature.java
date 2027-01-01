@@ -1,10 +1,10 @@
 // monster_room — 바닐라 MonsterRoomFeature(던전) 포팅. RNG 소비 순서까지 1:1.
-// 방 모양·벽(이끼 조약돌/조약돌)·상자 2개·스포너를 놓는다. 상자 loot와 스포너 몹은 월드젠 시점에 블록 엔티티로만 남는 값이라
-// 블록은 상자/스포너 자리만 만들고, 바닐라가 그 값을 뽑느라 쓰는 RNG(loot seed nextLong, 몹 nextInt(4))는 그대로 소비한다.
+// 방 모양·벽(이끼 조약돌/조약돌)·상자 2개·스포너를 놓고, 상자의 전리품 표(시드 nextLong)와 스포너의 몹(nextInt(4))을 블록 엔티티로 남긴다.
 package org.domi.furnace.server.world.gen.feature;
 
 import java.util.Map;
 import java.util.Set;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ChunkColumn;
@@ -109,16 +109,40 @@ public final class MonsterRoomFeature implements ConfiguredFeature {
                 if (solidNeighbors == 1) {
                     safeSet(view, cx, cy, cz, reorientChest(view, cx, cy, cz));
                     // RandomizableContainer.setBlockEntityLootTable: 그 칸 블록 엔티티가 있을 때만 loot table seed
-                    if (view.blockEntityPresent(cx, cy, cz, FeatureSupport.RANDOMIZABLE_CONTAINERS)) random.nextLong();
+                    if (view.blockEntityPresent(cx, cy, cz, FeatureSupport.RANDOMIZABLE_CONTAINERS)) {
+                        NbtCompound nbt = blockEntity("minecraft:chest", cx, cy, cz);
+                        nbt.putString("LootTable", LOOT_TABLE);
+                        nbt.putLong("LootTableSeed", random.nextLong());
+                        view.putGeneratedBlockEntity(cx, cy, cz, nbt);
+                    }
                     break;
                 }
             }
         }
 
         safeSet(view, x, y, z, spawner);
-        // getBlockEntity(origin) instanceof SpawnerBlockEntity 일 때만 스포너 몹 종류(Util.getRandom(MOBS))
-        if (view.blockEntityPresent(x, y, z, SPAWNER)) random.nextInt(4);
+        // getBlockEntity(origin) instanceof SpawnerBlockEntity 일 때만 스포너 몹 종류(Util.getRandom(MOBS)) — 겹친 던전의 상자가 있던 칸이면 스포너가 아니다
+        if (view.blockEntityPresent(x, y, z, SPAWNER) && view.getBlock(x, y, z) == spawner) {
+            NbtCompound entity = new NbtCompound();
+            entity.putString("id", MOBS[random.nextInt(MOBS.length)]);
+            NbtCompound spawnData = new NbtCompound();
+            spawnData.putCompound("entity", entity);
+            NbtCompound nbt = blockEntity("minecraft:mob_spawner", x, y, z);
+            nbt.putCompound("SpawnData", spawnData);
+            view.putGeneratedBlockEntity(x, y, z, nbt);
+        }
         return true;
+    }
+
+    private static final String LOOT_TABLE = "minecraft:chests/simple_dungeon";
+    /** 바닐라 MOBS(순서·겹침 그대로 — 좀비가 두 번). */
+    private static final String[] MOBS = {"minecraft:skeleton", "minecraft:zombie", "minecraft:zombie", "minecraft:spider"};
+
+    private static NbtCompound blockEntity(String id, int x, int y, int z) {
+        NbtCompound nbt = new NbtCompound();
+        nbt.putString("id", id);
+        nbt.putInt("x", x); nbt.putInt("y", y); nbt.putInt("z", z);
+        return nbt;
     }
 
     private static final java.util.Set<String> SPAWNER = java.util.Set.of("minecraft:mob_spawner");
