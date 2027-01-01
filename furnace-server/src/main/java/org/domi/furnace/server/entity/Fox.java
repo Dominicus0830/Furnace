@@ -132,7 +132,7 @@ public class Fox extends Animal {
 
     public void setPouncing(boolean v) { setFlag(FLAG_POUNCING, v); }
 
-    public boolean isCrouching() { return flag(FLAG_CROUCHING); }
+    @Override public boolean isCrouching() { return flag(FLAG_CROUCHING); }
 
     public void setIsCrouching(boolean v) { setFlag(FLAG_CROUCHING, v); }
 
@@ -1023,5 +1023,16 @@ public class Fox extends Animal {
             wakeUp();
             super.start();
         }
+    }
+
+    /** Fox.dropAllDeathLoot: 물고 있던 것을 먼저 떨군다. */
+    @Override
+    protected void dropAllDeathLoot(Damage source) {
+        ItemStack held = getItemBySlot(EquipmentSlot.MAINHAND);
+        if (!held.isEmpty()) {
+            spawnAtLocation(held);
+            setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        }
+        super.dropAllDeathLoot(source);
     }
 }

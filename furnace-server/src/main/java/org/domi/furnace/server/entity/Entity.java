@@ -693,6 +693,7 @@ public abstract non-sealed class Entity implements Rider {
         xRotO = xRot;
         yRotO = yRot;
         handlePortalEntry();
+        if (canSpawnSprintParticle()) spawnSprintParticle();
         wasInPowderSnow = isInPowderSnow;
         isInPowderSnow = false;
         updateInWaterStateAndDoFluidPushing();
@@ -1278,6 +1279,9 @@ public abstract non-sealed class Entity implements Rider {
             POSE_EMERGING = 13, POSE_DIGGING = 14, POSE_SLIDING = 15, POSE_SHOOTING = 16, POSE_INHALING = 17;
 
     public int getPose() { return (Integer) entityData.get(DATA_POSE); }
+
+    /** Entity.isCrouching: 자세가 웅크리기다(여우는 제 표지). */
+    public boolean isCrouching() { return getPose() == POSE_CROUCHING; }
 
     /**
      * Paper {@code Entity.fixedPose}: 참이면 {@link #setPose} 가 자세를 바꾸지 않는다(플러그인 setPose(pose, true) — AI·서버도 못 바꾼다). 저장하지 않는다.
@@ -2181,6 +2185,17 @@ public abstract non-sealed class Entity implements Rider {
         } else {
             onGroundNoBlocks = false;
             supportingBlock = null;
+        }
+    }
+
+    /** Entity.canSpawnSprintParticle: 달리는 중이고 물·용암 밖이며 웅크리지 않은 산 것. */
+    public boolean canSpawnSprintParticle() { return isSprinting() && !isInWater() && !isSpectator() && !isCrouching() && !isInLava() && isAlive(); }
+
+    /** Entity.spawnSprintParticle: 서버에서는 보내는 것 없이 엔티티 난수 두 번만 쓴다(발밑이 보이는 블록일 때). */
+    protected void spawnSprintParticle() {
+        if (SprintParticles.visible(level.getBlockState(getOnPosLegacy()))) {
+            random.nextDouble();
+            random.nextDouble();
         }
     }
 

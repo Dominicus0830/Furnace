@@ -779,4 +779,6 @@ public abstract class AbstractHorse extends Animal {
     protected void playGallopSound(org.domi.furnace.server.block.BlockSounds.SoundType type) {
         playSound("minecraft:entity.horse.gallop", type.volume() * 0.15F, type.pitch());
     }
+
+    @Override public boolean onClimbable() { return false; }
 }

@@ -383,4 +383,12 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
         @Override public boolean canUse() { return getInvulnerableTicks() > 0; }
     }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
+
+    /** 효과를 받지 않는다. */
+    @Override
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) { return false; }
+
+    @Override public void makeStuckInBlock(double mx, double my, double mz) {}
 }

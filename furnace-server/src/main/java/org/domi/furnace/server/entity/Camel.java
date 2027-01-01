@@ -387,4 +387,6 @@ public class Camel extends AbstractHorse {
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) {
         playSound(org.domi.furnace.server.block.B.isTag(state, "minecraft:camel_sand_step_sound_blocks") ? "minecraft:entity.camel.step_sand" : "minecraft:entity.camel.step", 1.0F, 1.0F);
     }
+
+    @Override protected boolean canPerformRearing() { return false; }
 }

@@ -445,4 +445,6 @@ public class Warden extends Monster implements VibrationSystem {
             if (d != null) vibrationData = d;
         }
     }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
 }

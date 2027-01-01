@@ -339,4 +339,8 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     /** IronGolem.playStepSound: iron_golem.step 크기 1(0.15 를 곱하지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.iron_golem.step", 1.0F, 1.0F); }
+
+    /** IronGolem.canSpawnSprintParticle: 움직이는 동안 다섯 번에 한 번(파티클은 클라이언트가 그리지만 난수는 서버도 쓴다). */
+    @Override
+    public boolean canSpawnSprintParticle() { return vx() * vx() + vz() * vz() > 2.5000003E-7F && random.nextInt(5) == 0; }
 }

@@ -502,4 +502,8 @@ public class Cat extends TamableAnimal {
 
     /** Cat.hiss: 하악질 소리(팬텀이 가까이 있을 때). */
     public void hiss() { playSound("entity.cat.hiss", getSoundVolume(), getVoicePitch()); }
+
+    @Override public int getAmbientSoundInterval() { return 120; }
+
+    @Override public boolean isSteppingCarefully() { return isCrouching() || super.isSteppingCarefully(); }
 }

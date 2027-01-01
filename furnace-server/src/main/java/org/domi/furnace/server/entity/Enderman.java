@@ -156,7 +156,7 @@ public class Enderman extends Monster implements NeutralMob {
     @Override
     protected void aiStep() {
         jumping = false;
-        updatePersistentAnger(level.gameRule("universalAnger"));
+        updatePersistentAnger(true);
         super.aiStep();
     }
 
