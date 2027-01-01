@@ -685,6 +685,28 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void ridingPlayerPicksUpItemsWithinVehicleBox() throws Exception {
+        Player p = player(8.5, -60, 8.5);
+        boolean[] taken = at(r -> {
+            r.adopt(p);
+            var level = r.level();
+            var item = new org.domi.furnace.server.entity.ItemEntity(level, level.nextEntityId(), 10.1, -60, 8.5,
+                    new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:stone"), 1), 0, 0, 0);
+            item.setNoPickUpDelay();
+            level.addFreshEntity(item);
+            r.tick();
+            boolean walking = item.isRemoved();   // 걸어서는 상자 밖
+            var boat = new org.domi.furnace.server.entity.Boat(level, level.nextEntityId());
+            boat.setPos(8.5, -60, 8.5);
+            level.addFreshEntity(boat);
+            p.startRiding(boat, true);
+            r.tick();
+            return new boolean[] {walking, item.isRemoved()};
+        });
+        assertArrayEquals(new boolean[] {false, true}, taken);
+    }
+
+    @Test
     void expOrbAmountCanBeChanged() throws Exception {
         on(PlayerExpChangeEvent.class, e -> e.setAmount(e.amount() * 10));
         Player p = player(8.5, -60, 8.5);

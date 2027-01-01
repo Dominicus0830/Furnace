@@ -2378,10 +2378,26 @@ public final class Region {
     private void touchEntities(Player p) {
         if (level == null || level.entities().isEmpty()) return;
         if (p.vitals().health() <= 0.0F || p.gameMode() == GameMode.SPECTATOR) return;
-        var box = p.boundingBox().inflate(1.0, 0.5, 1.0);
-        for (var e : level.getEntities(null, box, null)) {
-            if (!e.isRemoved()) e.playerTouch(p);
+        var box = p.boundingBox();
+        var vehicle = p.vehicle();
+        if (vehicle != null && !vehicle.isRemoved()) {   // 타고 있으면 탈것 상자까지 합쳐 옆으로만 넓힌다
+            var v = vehicle.boundingBox();
+            box = org.domi.furnace.server.entity.AABB.of(Math.min(box.minX(), v.minX()), Math.min(box.minY(), v.minY()), Math.min(box.minZ(), v.minZ()),
+                    Math.max(box.maxX(), v.maxX()), Math.max(box.maxY(), v.maxY()), Math.max(box.maxZ(), v.maxZ())).inflate(1.0, 0.0, 1.0);
+        } else {
+            box = box.inflate(1.0, 0.5, 1.0);
         }
+        // 경험치 구슬은 모아서 틱마다 하나만 골라 줍는다(플레이어 난수)
+        java.util.List<org.domi.furnace.server.entity.Entity> orbs = null;
+        for (var e : level.getEntities(null, box, null)) {
+            if (e instanceof org.domi.furnace.server.entity.ExperienceOrb) {
+                if (orbs == null) orbs = new java.util.ArrayList<>();
+                orbs.add(e);
+            } else if (!e.isRemoved()) {
+                e.playerTouch(p);
+            }
+        }
+        if (orbs != null) orbs.get(p.random().nextInt(orbs.size())).playerTouch(p);
     }
 
     /** 다른 region 의 청크로 들어간 엔티티를 그 주인에게 넘긴다(추적 상태는 그대로 — 그쪽에 없는 보는 사람은 grace 뒤 빠진다). */
