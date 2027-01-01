@@ -309,8 +309,12 @@ public final class Explosion {
         return source != null ? source.blockExplosionResistance(level, pos, state, r) : r;
     }
 
+    /** Paper 만의 폭발 규칙(explosion.paper-rules, vanilla 프리셋은 끔): 0.1 미만 폭발, 머리 없는 피스톤 막기, 드래곤 피해. */
+    private final boolean paperRules = org.domi.furnace.server.config.OperatorOptions.current().paperExplosionRules();
+
     /** Explosion.explode(): 부서질 칸과 엔티티 피해·밀림. */
     public void explode() {
+        if (paperRules && radius < 0.1F) return;   // Paper: 아주 작은 폭발은 게임 이벤트·피해·블록 모두 없다
         ExplosionGrid g = null;
         if (radius >= 0.0F && radius <= MAX_GRID_RADIUS && Math.abs(x) < 2.9E7 && Math.abs(z) < 2.9E7 && Math.abs(y) < 1.0E6 && level.readsChunkBlocks()) {
             g = level.takeExplosionGrid(radius > SMALL_GRID_RADIUS);
@@ -349,7 +353,8 @@ public final class Explosion {
             }
             affectEntity(e, f2, g);
             // 바닐라 Level.getEntities: 드래곤 바로 뒤에 그 파트들(상자 검사 없이). 파트마다 자기 위치·상자·눈높이로 피해, 밀림은 효과가 없어 생략
-            if (e instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
+            // (Paper 규칙에서는 파트를 따로 세지 않는다 — hurtBody)
+            if (!paperRules && e instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
                 for (var part : dragon.subEntities) affect(part.x(), part.y(), part.eyeY(), part.z(), part.boundingBox(), f2, part, g);
             }
             if (g != null) g.refresh(level);
@@ -561,7 +566,11 @@ public final class Explosion {
                 }
                 if ((visited[row] & bit) == 0) {
                     visited[row] |= bit;
-                    if (!spare || !spared(g, row, cx)) set.add(new VanillaPos(new Pos(cx + ox, cy + oy, cz + oz)));
+                    if (!spare || !spared(g, row, cx)) {
+                        Pos pos = new Pos(cx + ox, cy + oy, cz + oz);
+                        set.add(new VanillaPos(pos));
+                        if ((rows[row] & bit) != 0) addPistonBase(set, pos, level.getBlockState(pos));
+                    }
                 }
                 px += sx;
                 py += sy;
@@ -606,6 +615,14 @@ public final class Explosion {
         return g.resistance[cell] = blockResistance(pos, level.getBlockState(pos), level.getFluidState(pos));
     }
 
+    /** Paper(allow-headless-pistons=false): 움직이는 피스톤 머리가 터지면 받침도 함께 터진다(머리 없는 피스톤 방지). */
+    private void addPistonBase(Set<VanillaPos> set, Pos pos, int state) {
+        if (!paperRules || !(BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.MovingPistonBlock)) return;
+        if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.PistonMovingBlockEntity be && be.isSourcePiston()) {
+            set.add(new VanillaPos(pos.relative(Dir.opposite(be.getDirection()))));
+        }
+    }
+
     /** 바닐라 그대로 칸마다 묻는 광선(계산기·큰 폭발). */
     private void castRays() {
         // 바닐라는 Sets.newHashSet() 에 BlockPos 를 모은 뒤 그 반복 순서대로 toBlow 에 넣는다 — 섞기(Util.shuffle) 전 순서가 곧
@@ -633,6 +650,7 @@ public final class Explosion {
                             if (!Float.isNaN(res)) f -= (res + 0.3F) * 0.3F;
                             if (f > 0.0F && shouldBlockExplode(pos, state, f)) {
                                 set.add(new VanillaPos(pos));
+                                addPistonBase(set, pos, state);
                             }
                             px += d0 * 0.3F;
                             py += d1 * 0.3F;
@@ -713,10 +731,10 @@ public final class Explosion {
             // 플러그인 계산기(바닐라·Paper 몸통): 플레이어도 같은 판정, 피해량도 계산기가 정한다
             if (calculator.shouldDamageTarget(dmgTarget)) {
                 int part = target instanceof org.domi.furnace.server.entity.EnderDragonPart p ? p.id() - p.parent.id() - 1 : -1;
-                hurtTarget(target, calculator.damageAmount(dmgTarget, part, damage));
+                hurtBody(target, calculator.damageAmount(dmgTarget, part, damage));
             }
         } else if (calculator == null || !(dmgTarget instanceof Entity te) || calculator.shouldDamageEntity(te)) {
-            if (!(calculator != null && target instanceof Player)) hurtTarget(target, damage);
+            if (!(calculator != null && target instanceof Player)) hurtBody(target, damage);
         }
         if (dmgTarget instanceof Player p ? p.lastDamageCancelled : dmgTarget instanceof Entity e && e.lastDamageCancelled) return null;
         return new double[] {dx, dy, dz, d10};
@@ -725,6 +743,15 @@ public final class Explosion {
     protected boolean shouldBlockExplode(Pos pos, int state, float power) {
         if (calculator != null && calculator.full()) return calculator.shouldBlockExplode(pos, state, power);
         return calculator != null || source == null || source.shouldBlockExplode(level, pos, state, power);
+    }
+
+    /** Paper: 엔더 드래곤은 본체 기준으로 센 피해를 파트마다 주고 본체에는 따로 주지 않는다. */
+    private void hurtBody(Object t, float damage) {
+        if (paperRules && t instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
+            for (var part : dragon.subEntities) hurtTarget(part, damage);
+        } else {
+            hurtTarget(t, damage);
+        }
     }
 
     private void hurtTarget(Object t, float damage) {
