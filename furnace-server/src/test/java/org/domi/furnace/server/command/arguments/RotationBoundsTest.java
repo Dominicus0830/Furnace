@@ -27,8 +27,16 @@ class RotationBoundsTest {
         assertTrue(b("-10..10").matchesDegrees(350));
         assertTrue(b("350..370").matchesDegrees(-5));
         assertTrue(b("45").matchesDegrees(405));
-        assertTrue(b("..30.5").matchesDegrees(-170));
-        assertFalse(b("30..").matchesDegrees(-170));
+    }
+
+    /** 바닐라 createRotationPredicate: 빈 끝은 0 과 359(접으면 -1). */
+    @Test
+    void openEndsAreZeroAndThreeFiftyNine() throws Exception {
+        assertTrue(b("30..").matchesDegrees(-170));
+        assertTrue(b("30..").matchesDegrees(-1));
+        assertFalse(b("30..").matchesDegrees(10));
+        assertTrue(b("..30.5").matchesDegrees(10));
+        assertFalse(b("..30.5").matchesDegrees(-170));
     }
 
     @Test
