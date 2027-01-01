@@ -4,6 +4,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   # 필드 리다이렉트: 서버 고정 블록 속성 표(12-05)
   hasCollision:Z => NmsBlockFields.hasCollision pure
   speedFactor:F => NmsBlockFields.speedFactor pure
+  explosionResistance:F => NmsBlockFields.explosionResistance port write-final   # 플러그인이 블록 폭발 저항을 바꾼다(BedWars TNT 저항 유리)
   jumpFactor:F => NmsBlockFields.jumpFactor pure
   dynamicShape:Z => NmsBlockFields.dynamicShape pure
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure

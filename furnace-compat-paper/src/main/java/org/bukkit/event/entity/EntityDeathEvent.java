@@ -42,17 +42,14 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
     public LivingEntity getEntity() { return (LivingEntity) entity; }
 
     public int getDroppedExp() {
-        if (drops == null) throw unknown("getDroppedExp");
         return dropExp;
     }
 
     public void setDroppedExp(int exp) {
-        if (drops == null) throw unknown("setDroppedExp");
         this.dropExp = exp;
     }
 
     public List<ItemStack> getDrops() {
-        if (drops == null) throw unknown("getDrops");
         return drops;
     }
 
@@ -99,13 +96,7 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
 
     @Override
     public void setCancelled(boolean cancel) {
-        if (cancel && drops == null) throw unknown("setCancelled");
         this.cancelled = cancel;
-    }
-
-    /** Furnace 가 그 값을 알리지 않는 이벤트(드롭 목록 null)에서 쓴다. */
-    static org.domi.furnace.compat.paper.UnsupportedFeature unknown(String what) {
-        return new org.domi.furnace.compat.paper.UnsupportedFeature("EntityDeathEvent#" + what, "the Furnace death event does not expose dropped items, experience or cancelling");
     }
 
     @Override

@@ -145,19 +145,46 @@ public final class NmsChunks {
      * 같은 객체, 붙이기는 CAS 라 먼저 붙은 쪽이 이긴다). 섹션·컨테이너·하이트맵 보기가 청크 shim 을 강하게 쥐므로 플러그인이 섹션 하나만 쥐어도 같은
      * 섹션 배열이 유지된다(설계 3.2, R14). 전역 잠금·약한 맵이 없다(N2b-3, PR #365 검토 R7).
      * <p>주인 스레드가 아니면(비동기 작업·다른 region, 결정 D4) 공개 스냅샷이 있을 때만 준다 — 다른 스레드가 받은 shim 은 늘 읽힌다(설계 R16).
-     * 공개본이 아직 없으면 null 을 주고 주인에게 공개를 부탁한다(다음 틱부터 보인다 — Paper getChunkAtIfLoadedImmediately 가 경쟁 중에 null 을 주는 것과 같은 꼴).
+     * 공개본이 아직 없으면 주인에게 공개를 부탁한다. 플러그인 스레드(틱·네트워크 스레드가 아닌 곳)는 로드된 청크면 {@link #PUBLISH_WAIT_NANOS} 까지만 기다린다
+     * (Paper 는 곧바로 준다 — dynmap 렌더 스레드). 그래도 없거나 틱 스레드면 null(다음 틱부터 보인다).
      */
     public static net.minecraft.world.level.chunk.LevelChunk loadedChunk(net.minecraft.world.level.Level level, int chunkX, int chunkZ) {
         World w = level.getWorld().furnaceHandle();
         ChunkInternals b = bridge();
         if (b.ownedChunkShim(w, chunkX, chunkZ) instanceof net.minecraft.world.level.chunk.LevelChunk mine) return mine;   // 주인 스레드: 청크 표를 한 번만
         boolean owner = b.ownsChunk(w, chunkX, chunkZ);
-        if (!owner && b.chunkView(w, chunkX, chunkZ) == null) return null;   // 로드 안 됨, 또는 공개본 없음(부탁해 둠)
+        if (!owner && b.chunkView(w, chunkX, chunkZ) == null && !waitPublished(b, w, chunkX, chunkZ)) return null;   // 로드 안 됨, 또는 공개본 없음(부탁해 둠)
         if (b.chunkShim(w, chunkX, chunkZ) instanceof net.minecraft.world.level.chunk.LevelChunk c) return c;
         var made = net.minecraft.world.level.chunk.LevelChunk.furnaceView(level, chunkX, chunkZ);
         if (!(b.attachChunkShim(w, chunkX, chunkZ, made, made.furnaceMirror()) instanceof net.minecraft.world.level.chunk.LevelChunk c)) return null;
         // 붙는 사이 주인이 오래 안 읽힌 공개본을 내렸을 수 있다 — 이제 shim 이 붙어 있으니 주인이 다시 낸다(그때까지는 없는 것으로)
         return owner || b.chunkView(w, chunkX, chunkZ) != null ? c : null;
+    }
+
+    /** 플러그인 스레드가 공개를 기다리는 상한. 상한이 있어 region 이 그 스레드의 잠금을 기다려도 멈추지 않는다. */
+    private static final long PUBLISH_WAIT_NANOS = 100_000_000L;
+    /** 상한까지 기다리고도 못 받은 스레드는 이 시간 동안 다시 기다리지 않는다 — 막힌 region 앞에서 청크마다 상한이 쌓이지 않게. */
+    private static final long QUIET_NANOS = 1_000_000_000L;
+    private static final ThreadLocal<Long> QUIET_UNTIL = new ThreadLocal<>();
+
+    private static boolean waitPublished(ChunkInternals b, World w, int chunkX, int chunkZ) {
+        if (Thread.currentThread() instanceof io.netty.util.concurrent.FastThreadLocalThread   // 패킷 리스너: 네트워크 스레드는 세우지 않는다
+                || org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.api.Furnace.server().scheduler().isTickThread()
+                || !w.isChunkLoaded(chunkX, chunkZ)) return false;
+        Long quiet = QUIET_UNTIL.get();
+        if (quiet != null && System.nanoTime() - quiet < 0) return false;
+        try {
+            // 기다리는 왕복(submitAwaited): 주인이 쉬고 있으면 다음 틱을 기다리지 않는다
+            return b.submitAwaited(w, chunkX << 4, 0, chunkZ << 4, () -> b.awaitChunkView(w, chunkX, chunkZ))
+                    .get(PUBLISH_WAIT_NANOS, java.util.concurrent.TimeUnit.NANOSECONDS) != null;
+        } catch (java.util.concurrent.TimeoutException e) {
+            QUIET_UNTIL.set(System.nanoTime() + QUIET_NANOS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException e) {
+            // 그 사이 주인이 바뀌었거나 내려갔다 — 부탁해 둔 공개본이 다음 틱에 보인다
+        }
+        return false;
     }
 
     /**

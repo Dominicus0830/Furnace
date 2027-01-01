@@ -1,6 +1,7 @@
 // 바닐라 AnimalPanic: 공황 원인 피해를 받으면(또는 이미 공황이면) 도망갈 점으로 걸어간다.
 package org.domi.furnace.server.entity.ai.behavior;
 
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -11,7 +12,6 @@ import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.MemoryStatus;
 import org.domi.furnace.server.entity.ai.brain.WalkTarget;
-import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.world.gen.feature.BlockPosIter;
 
@@ -63,7 +63,7 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
             Optional<Pos> water = lookForWater(level, mob);
             if (water.isPresent()) return new double[] {water.get().x() + 0.5, water.get().y(), water.get().z() + 0.5};
         }
-        return DefaultRandomPos.getPos(mob, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
+        return LandRandomPos.getPos(mob, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
     }
 
     private Optional<Pos> lookForWater(ChunkLevel level, PathfinderMob mob) {

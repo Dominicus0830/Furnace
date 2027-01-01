@@ -1476,6 +1476,7 @@ F	net/minecraft/world/entity/Entity	collisionLoadChunks	Z	1	-
 F	net/minecraft/world/entity/Entity	commandSource	Lnet/minecraft/commands/CommandSource;	18	-
 F	net/minecraft/world/entity/Entity	crystalSoundIntensity	F	2	-
 F	net/minecraft/world/entity/Entity	dimensions	Lnet/minecraft/world/entity/EntityDimensions;	2	-
+F	net/minecraft/world/entity/Entity	entityData	Lnet/minecraft/network/syncher/SynchedEntityData;	20	-
 F	net/minecraft/world/entity/Entity	eyeHeight	F	2	-
 F	net/minecraft/world/entity/Entity	fallDistance	F	1	-
 F	net/minecraft/world/entity/Entity	firstTick	Z	4	-
@@ -5912,6 +5913,7 @@ F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	progressO	F	2	-
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.21.3
 F	net/minecraft/world/level/block/state/BlockBehaviour	drops	Ljava/util/Optional;	20	Ljava/util/Optional<Lnet/minecraft/resources/ResourceKey<Lnet/minecraft/world/level/storage/loot/LootTable;>;>;
 F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	explosionResistance	F	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	jumpFactor	F	20	-

@@ -2,13 +2,13 @@
 village tick 0 entities 127d39f7c48315ab
 village tick 0 random 702d3386b3a432cf
 village tick 0 villagers=16 employed=0
-village tick 100 entities 89c541bef1fdae29
-village tick 100 random 2e2224f3f3f9a58b
-village tick 100 villagers=16 employed=13
-village tick 200 entities d8dab4130cbfcfd1
-village tick 200 random 1590cbf300f289a7
+village tick 100 entities a7144704fe90fc42
+village tick 100 random c0ac315bd5e37968
+village tick 100 villagers=16 employed=12
+village tick 200 entities e238cabbe5bcabcf
+village tick 200 random 83c1b258097ebc9f
 village tick 200 villagers=16 employed=16
-village tick 300 entities 4e8532a59d196a82
-village tick 300 random 434fa24dafa64518
+village tick 300 entities 6ba331fe2b133ed6
+village tick 300 random 76ea626cd52aacf5
 village tick 300 villagers=16 employed=16
-TOTAL 3f020b447da23383 lines=12
+TOTAL 44e15bb4e606e704 lines=12

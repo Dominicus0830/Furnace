@@ -13,6 +13,14 @@ class SynchedEntityData {
     private final SyncedDataHolder entity;
     private final DataItem<?>[] itemsById;
     private boolean isDirty;
+    /** 호환 모듈이 서버 칸으로 채운 객체인가. 플러그인이 직접 만든 객체(이름표 패킷용 사본 등)는 거짓 — 쓰기가 엔티티에 닿지 않는 바닐라 그대로. */
+    private boolean furnaceBacked;
+
+    /** 호환 모듈 전용: 서버 칸으로 채운 객체라고 표시한다(쓰기가 서버에 닿는다). */
+    public final SynchedEntityData furnaceBacked() {
+        furnaceBacked = true;
+        return this;
+    }
 
     public SynchedEntityData(SyncedDataHolder entity, DataItem<?>[] itemsById) {
         this.entity = entity;
@@ -32,7 +40,7 @@ class SynchedEntityData {
         DataItem<T> item = item(accessor);
         if (force || !java.util.Objects.equals(value, item.value)) {
             // 바닐라 순서: 값 → onSyncedDataUpdated → 더러움. shim 엔티티는 쓰기를 기록하고 서버 재생으로 칸을 다시 채운다
-            net.minecraft.world.entity.Entity shim = entity instanceof net.minecraft.world.entity.Entity e ? e : null;
+            net.minecraft.world.entity.Entity shim = furnaceBacked && entity instanceof net.minecraft.world.entity.Entity e ? e : null;
             if (shim != null) shim.furnaceBeforeDataSet();
             item.value = value;
             if (shim != null) shim.furnaceDataWritten(accessor, value);

@@ -155,13 +155,13 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
         Preconditions.checkArgument(amount > 0, "Level earned must be positive");
         int level = getVillagerLevel() + amount;
         Preconditions.checkArgument(1 <= level && level <= 5, "Final level reached after the donation (%d) must be between [%d, %d]".formatted(level, 1, 5));
-        return EntityStates.read(furnaceHandle(), M, s -> s.villagerIncreaseLevel(amount), false, "Villager#increaseLevel");
+        return EntityStates.change(furnaceHandle(), M, s -> s.villagerIncreaseLevel(amount), false, "Villager#increaseLevel");
     }
 
     @Override
     public boolean addTrades(int amount) {
         Preconditions.checkArgument(amount > 0, "Number of trades unlocked must be positive");
-        return EntityStates.read(furnaceHandle(), M, s -> s.villagerAddTrades(amount), false, "Villager#addTrades");
+        return EntityStates.change(furnaceHandle(), M, s -> s.villagerAddTrades(amount), false, "Villager#addTrades");
     }
 
     @Override
@@ -176,7 +176,7 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
         Preconditions.checkArgument(location.getWorld() != null, "Location needs to be in a world");
         Preconditions.checkArgument(location.getWorld().equals(getWorld()), "Cannot sleep across worlds");
         int x = location.getBlockX(), y = location.getBlockY(), z = location.getBlockZ();
-        return EntityStates.read(furnaceHandle(), M, s -> s.villagerSleep(x, y, z), false, "Villager#sleep");
+        return EntityStates.change(furnaceHandle(), M, s -> s.villagerSleep(x, y, z), false, "Villager#sleep");
     }
 
     @Override
@@ -190,7 +190,7 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
 
     @Override
     public org.bukkit.entity.ZombieVillager zombify() {
-        java.util.UUID id = EntityStates.read(furnaceHandle(), M, MobState::villagerZombify, null, "Villager#zombify");
+        java.util.UUID id = EntityStates.change(furnaceHandle(), M, MobState::villagerZombify, null, "Villager#zombify");
         return id == null ? null : (org.bukkit.entity.ZombieVillager) org.bukkit.Bukkit.getEntity(id);
     }
 

@@ -61,17 +61,20 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
 
     Logger getLogger();
 
-    /** Paper: 로거 이름은 {@link #getLogger()} 와 같다. */
+    /** Paper: SLF4J·log4j 로거 이름은 plugin.yml 의 prefix, 없으면 플러그인 이름(줄 앞 [이름]). */
     default net.kyori.adventure.text.logger.slf4j.ComponentLogger getComponentLogger() {
-        return net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger(getLogger().getName());
+        return net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger(getSLF4JLogger().getName());
     }
 
-    default org.slf4j.Logger getSLF4JLogger() { return org.slf4j.LoggerFactory.getLogger(getLogger().getName()); }
+    default org.slf4j.Logger getSLF4JLogger() {
+        String prefix = getDescription().getPrefix();
+        return org.slf4j.LoggerFactory.getLogger(prefix != null ? prefix : getName());
+    }
 
     /** Paper: log4j 로거(오래된 API, getSLF4JLogger 를 쓰라는 표시). */
     @Deprecated
     default org.apache.logging.log4j.Logger getLog4JLogger() {
-        return org.apache.logging.log4j.LogManager.getLogger(getLogger().getName());
+        return org.apache.logging.log4j.LogManager.getLogger(getSLF4JLogger().getName());
     }
 
     String getName();

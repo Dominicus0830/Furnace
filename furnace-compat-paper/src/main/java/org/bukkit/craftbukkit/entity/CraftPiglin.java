@@ -18,13 +18,13 @@ public class CraftPiglin extends org.bukkit.craftbukkit.entity.CraftPiglinAbstra
         return material.getKey().toString();
     }
 
-    @Override public boolean addBarterMaterial(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, s -> s.piglinAddBarterItem(k), false, "Piglin#addBarterMaterial"); }
+    @Override public boolean addBarterMaterial(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), M, s -> s.piglinAddBarterItem(k), false, "Piglin#addBarterMaterial"); }
 
-    @Override public boolean removeBarterMaterial(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, s -> s.piglinRemoveBarterItem(k), false, "Piglin#removeBarterMaterial"); }
+    @Override public boolean removeBarterMaterial(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), M, s -> s.piglinRemoveBarterItem(k), false, "Piglin#removeBarterMaterial"); }
 
-    @Override public boolean addMaterialOfInterest(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, s -> s.piglinAddInterestItem(k), false, "Piglin#addMaterialOfInterest"); }
+    @Override public boolean addMaterialOfInterest(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), M, s -> s.piglinAddInterestItem(k), false, "Piglin#addMaterialOfInterest"); }
 
-    @Override public boolean removeMaterialOfInterest(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, s -> s.piglinRemoveInterestItem(k), false, "Piglin#removeMaterialOfInterest"); }
+    @Override public boolean removeMaterialOfInterest(org.bukkit.Material material) { String k = key(material); return org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), M, s -> s.piglinRemoveInterestItem(k), false, "Piglin#removeMaterialOfInterest"); }
 
     private static java.util.Set<org.bukkit.Material> materials(java.util.Set<String> keys) {
         java.util.Set<org.bukkit.Material> out = new java.util.HashSet<>();

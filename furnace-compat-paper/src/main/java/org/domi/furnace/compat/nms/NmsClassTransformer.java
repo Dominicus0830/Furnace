@@ -216,7 +216,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         String missingCtor = null;
         if (craftSuper != null) {
             pre = new org.objectweb.asm.tree.ClassNode();
-            reader.accept(new ClassRemapper(pre, remapper), 0);
+            reader.accept(SpigotShadowedSupers.wrap(reader, new ClassRemapper(pre, remapper), sp), 0);
             missingCtor = NmsLinker.missingCraftSuperConstructor(pre, craftSuper, symbols);
         }
         // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
@@ -225,7 +225,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         if (!reflectionOnly) chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         chain = new OldConsumer(chain, changed);   // NmsLinker 가 없는 메서드로 보기 전에
         if (pre != null) pre.accept(chain);
-        else reader.accept(new ClassRemapper(chain, remapper), 0);
+        else reader.accept(SpigotShadowedSupers.wrap(reader, new ClassRemapper(chain, remapper), sp), 0);
         if (!changed[0] && !changed[1] && !changed[2] && !changed[3]) return null;
         if (changed[0] && announced.compareAndSet(false, true)) {
             LOG.info(CompatLang.t("compat.nms-version-suffix", plugin, CraftNames.VERSION));
@@ -494,7 +494,9 @@ public final class NmsClassTransformer implements ClassTransformer {
         /** 이름 힌트 없는 클래스에도 다는 Lookup 리다이렉트(이름 + 서술자). */
         static final Set<String> LOOKUP_REDIRECT_FINDS = Set.of(
                 "findGetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
-                "findSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;");
+                "findSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
+                "findStaticGetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
+                "findStaticSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;");
         static final Set<String> LOOKUP_REDIRECT_HANDLES = Set.of(
                 "unreflectGetter(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;",
                 "unreflectSetter(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;",
@@ -703,8 +705,8 @@ public final class NmsClassTransformer implements ClassTransformer {
                             return;
                         }
                         if (redirect && LOOKUP_REDIRECT_FINDS.contains(mname + desc)) {
-                            // NMS 이름 힌트가 없는 클래스(범용 리플렉션 도우미): 리다이렉트만
-                            bridge(REFLECT, mname.equals("findGetter") ? "redirectFindGetter" : "redirectFindSetter",
+                            // NMS 이름 힌트가 없는 클래스(범용 리플렉션 도우미): 리다이렉트와 Spigot 이름 되돌리기만
+                            bridge(REFLECT, mname.equals("findGetter") ? "redirectFindGetter" : mname.equals("findSetter") ? "redirectFindSetter" : mname,
                                     "(" + lk + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
                             return;
                         }

@@ -639,7 +639,7 @@ public final class VillagerTrades {
     /** TippedArrowForItemsAndEmeralds: 에메랄드 + 화살 → 무작위 물약 화살(효과 있는 물약, 레지스트리 순서에서 nextInt). */
     static ItemListing tippedArrowForItemsAndEmeralds(String buy, int buyCount, String result, int resultCount, int emeralds, int maxUses, int xp) {
         return (ctx, r) -> {
-            List<String> potions = Potions.names().stream().filter(p -> !Potions.effectsOf(p).isEmpty()).toList();
+            List<String> potions = Potions.names().stream().filter(p -> !Potions.effectsOf(p).isEmpty() && !p.equals("minecraft:luck")).toList();   // luck 은 양조 결과가 아니다(isBrewablePotion)
             String potion = potions.get(r.nextInt(potions.size()));
             Map<String, Object> contents = new java.util.LinkedHashMap<>();
             contents.put("potion", potion);

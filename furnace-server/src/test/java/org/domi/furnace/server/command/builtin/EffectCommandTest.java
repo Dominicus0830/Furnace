@@ -96,6 +96,7 @@ class EffectCommandTest {
         }
         assertTrue(sent(ch, "commands.effect.give.success.multiple"));
         // 입자: 효과 색의 entity_effect(불투명)
+        tickOnce(a, b);
         assertEquals(List.of(new ParticleOptions.Color(0xFF000000 | MobEffect.SPEED.color())), particles(a));
         assertEquals(false, a.entityData().get(LivingEntity.DATA_EFFECT_AMBIENT));
 
@@ -110,6 +111,7 @@ class EffectCommandTest {
         assertTrue(sent(ch, "commands.effect.clear.everything.success.multiple"));
         assertNull(a.getEffect(MobEffect.SPEED));
         assertNull(b.getEffect(MobEffect.SPEED));
+        tickOnce(a, b);
         assertEquals(List.of(), particles(a));
         assertEquals(List.of(), particles(b));
         // 아무것도 없으면 실패
@@ -181,6 +183,15 @@ class EffectCommandTest {
         assertEquals(0, run(src, "effect give @e[type=item] minecraft:speed"));
     }
 
+    /** 효과 입자·표시는 바닐라처럼 다음 틱에 바뀐다. 몹이 속한 region 에서 한 틱 돌린다. */
+    private void tickOnce(LivingEntity... entities) throws InterruptedException {
+        for (LivingEntity e : entities) {
+            var done = new CountDownLatch(1);
+            core.world().runAt(e.x(), e.z(), r -> { e.tick(); done.countDown(); });
+            assertTrue(done.await(10, TimeUnit.SECONDS));
+        }
+    }
+
     /** 시험 서버는 스스로 틱을 돌리지 않으므로, 몹이 속한 region 에서 한 틱 돌린 뒤 체력을 확인한다. */
     private void tickAndExpectHealth(LivingEntity e, float expected) throws InterruptedException {
         var done = new CountDownLatch(1);
@@ -213,6 +224,7 @@ class EffectCommandTest {
             done.countDown();
         });
         assertTrue(done.await(10, TimeUnit.SECONDS));
+        tickOnce(c);
         assertEquals(List.of(new ParticleOptions.Color(MobEffect.AMBIENT_PARTICLE_ALPHA << 24 | MobEffect.HASTE.color())), particles(c));
         assertEquals(true, c.entityData().get(LivingEntity.DATA_EFFECT_AMBIENT));
     }

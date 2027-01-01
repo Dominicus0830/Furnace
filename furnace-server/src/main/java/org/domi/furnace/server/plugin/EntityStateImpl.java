@@ -921,6 +921,14 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return r != null && p.canHitEntity(r);
         }
 
+        @Override
+        public void hitEntity(org.domi.furnace.api.entity.Entity target, double x, double y, double z) {
+            check();
+            Rider r = rider(host, target);
+            if (r == null) throw new IllegalStateException("the target entity is gone");
+            p.hitBy(org.domi.furnace.server.entity.Projectile.asTarget(r), x, y, z);
+        }
+
         private org.domi.furnace.server.entity.WitherSkull skull() {
             if (!(p instanceof org.domi.furnace.server.entity.WitherSkull x)) throw new IllegalStateException(p.type().name() + " is not a WitherSkull");
             return x;

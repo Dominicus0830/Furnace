@@ -60,7 +60,7 @@ public final class CompatPaperSchedulers {
         return pt;
     }
 
-    private static final class PaperTask implements ScheduledTask {
+    public static final class PaperTask implements ScheduledTask {
         private final Plugin plugin;
         private volatile CompatTask inner;
 
@@ -85,7 +85,7 @@ public final class CompatPaperSchedulers {
 
     // ---- 비동기
 
-    private static final class AsyncImpl implements AsyncScheduler {
+    public static final class AsyncImpl implements AsyncScheduler {
         @Override
         public ScheduledTask runNow(Plugin plugin, Consumer<ScheduledTask> task) {
             return schedule(plugin, task, c -> core().async().runNow(owner(plugin), c));
@@ -107,7 +107,7 @@ public final class CompatPaperSchedulers {
 
     // ---- 전역
 
-    private static final class GlobalImpl implements GlobalRegionScheduler {
+    public static final class GlobalImpl implements GlobalRegionScheduler {
         @Override
         public void execute(Plugin plugin, Runnable run) {
             if (run == null) throw new IllegalArgumentException("Task may not be null");
@@ -145,7 +145,7 @@ public final class CompatPaperSchedulers {
         return f;
     }
 
-    private static final class RegionImpl implements RegionScheduler {
+    public static final class RegionImpl implements RegionScheduler {
         @Override
         public void execute(Plugin plugin, World world, int chunkX, int chunkZ, Runnable run) {
             if (run == null) throw new IllegalArgumentException("Task may not be null");
@@ -198,7 +198,7 @@ public final class CompatPaperSchedulers {
 
     // ---- 엔티티
 
-    private static final class EntityImpl implements EntityScheduler {
+    public static final class EntityImpl implements EntityScheduler {
         private final org.bukkit.craftbukkit.entity.CraftEntity entity;
 
         EntityImpl(org.bukkit.craftbukkit.entity.CraftEntity entity) { this.entity = entity; }

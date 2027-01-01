@@ -202,10 +202,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     @Override protected void setBabyForConversion(boolean baby) { setBaby(baby); }
 
     @Override
-    protected int getExperienceReward() {
-        if (isBaby()) xpReward = (int) (xpReward * 2.5);
-        return super.getExperienceReward();
-    }
+    protected int getExperienceReward() { return xpReward; }   // 새끼 배수도 장비 몫도 없다
 
     @Override protected boolean canHunt() { return !cannotHunt; }
 
@@ -216,6 +213,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
     @Override
     protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
         boolean candLoved = PiglinAi.isLovedItem(candidate) || isCrossbow(candidate);
         boolean existLoved = PiglinAi.isLovedItem(existing) || isCrossbow(existing);
         if (candLoved && !existLoved) return true;
@@ -293,4 +291,13 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     /** Piglin.playStepSound: piglin.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.piglin.step", 0.15F, 1.0F); }
+
+    /** Piglin.startRiding: 아기가 호글린에 탈 때는 이미 탄 아기 위로(셋까지) 올라탄다. */
+    @Override
+    public boolean startRiding(Rider v, boolean force) {
+        if (isBaby() && v instanceof Hoglin) {
+            for (int i = 3; i != 1 && v.firstPassenger() != null; i--) v = v.firstPassenger();
+        }
+        return super.startRiding(v, force);
+    }
 }

@@ -231,9 +231,10 @@ public final class ShimEntityVirtualsProbe {
         check(out, "removeVehicle unlinks", null, on(hen::getVehicle));
         check(out, "removeVehicle does not move", y, on(hen::getY));
         on(() -> hen.startRiding(pig, true));
+        double x = on(hen::getX), z = on(hen::getZ);
         on(() -> { hen.stopRiding(true); return null; });
         check(out, "stopRiding(true) unlinks", null, on(hen::getVehicle));
-        check(out, "stopRiding moves to the dismount spot", true, !Objects.equals(y, on(hen::getY)));
+        check(out, "stopRiding moves to the dismount spot", true, x != on(hen::getX) || z != on(hen::getZ));   // 돼지는 옆 칸에 내려 준다
         on(() -> { FieldRedirects.set$Entity$stuckSpeedMultiplier(hen, new Vec3(0.25, 0.05, 0.25)); return null; });
         check(out, "stuckSpeedMultiplier", new Vec3(0.25, 0.05, 0.25), on(() -> FieldRedirects.get$Entity$stuckSpeedMultiplier(hen)));
         var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 7);

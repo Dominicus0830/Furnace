@@ -62,4 +62,27 @@ class FieldOrderTest {
         FieldOrder.apply(classes, "");
         assertEquals(List.of("players", "version", "favicon", "CODEC"), order(classes.get("a/Status")));
     }
+
+    private static byte[] holder(String... members) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "a/Team", null, "java/lang/Object", null);
+        for (String m : members) cw.visitInnerClass("a/Team$" + m, "a/Team", m, Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    @Test
+    void memberClassesFollowThePaperOrder() throws Exception {
+        Path jar = tmp.resolve("paper.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            z.putNextEntry(new ZipEntry("a/Team.class"));
+            z.write(holder("Parameters", "Action"));
+            z.closeEntry();
+        }
+        Map<String, byte[]> classes = new TreeMap<>(Map.of("a/Team", holder("Action", "Own", "Parameters")));
+        FieldOrder.apply(classes, jar.toString());
+        ClassNode cn = new ClassNode();
+        new ClassReader(classes.get("a/Team")).accept(cn, 0);
+        assertEquals(List.of("a/Team$Parameters", "a/Team$Action", "a/Team$Own"), cn.innerClasses.stream().map(c -> c.name).toList());
+    }
 }

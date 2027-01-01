@@ -409,9 +409,9 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
         return id == null ? null : (org.bukkit.entity.FishHook) org.bukkit.Bukkit.getEntity(id);
     }
 
+    /** 레시피 책은 플레이어만 있다. 아니면 null(Paper: 플레이어가 아닌 HumanEntity 는 0·거짓·빈 목록). */
     private org.domi.furnace.api.entity.Player recipePlayer() {
-        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player p) return p;
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("HumanEntity#recipes", "only players have a recipe book in Furnace");
+        return furnaceHandle() instanceof org.domi.furnace.api.entity.Player p ? p : null;
     }
 
     /** Paper 는 같은 스레드에서 곧바로 센다. Furnace 는 소유 스레드면 곧바로, 아니면 소유 스레드로 넘겨 결과를 기다린다(최대 10초). */
@@ -513,24 +513,32 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
     public boolean discoverRecipe(org.bukkit.NamespacedKey recipe) { return discoverRecipes(java.util.Arrays.asList(recipe)) != 0; }
 
     @Override
-    public int discoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes) { return await(recipePlayer().discoverRecipes(recipeKeys(recipes))); }
+    public int discoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes) {
+        var p = recipePlayer();
+        return p == null ? 0 : await(p.discoverRecipes(recipeKeys(recipes)));
+    }
 
     @Override
     public boolean undiscoverRecipe(org.bukkit.NamespacedKey recipe) { return undiscoverRecipes(java.util.Arrays.asList(recipe)) != 0; }
 
     @Override
-    public int undiscoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes) { return await(recipePlayer().undiscoverRecipes(recipeKeys(recipes))); }
+    public int undiscoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes) {
+        var p = recipePlayer();
+        return p == null ? 0 : await(p.undiscoverRecipes(recipeKeys(recipes)));
+    }
 
     @Override
     public boolean hasDiscoveredRecipe(org.bukkit.NamespacedKey recipe) {
         if (recipe == null) throw new IllegalArgumentException("recipe cannot be null");
-        return recipePlayer().hasDiscoveredRecipe(recipe.toString());
+        var p = recipePlayer();
+        return p != null && p.hasDiscoveredRecipe(recipe.toString());
     }
 
     @Override
     public java.util.Set<org.bukkit.NamespacedKey> getDiscoveredRecipes() {
         java.util.Set<org.bukkit.NamespacedKey> out = new java.util.LinkedHashSet<>();
-        for (String k : recipePlayer().discoveredRecipes()) out.add(org.bukkit.NamespacedKey.fromString(k));
+        var p = recipePlayer();
+        if (p != null) for (String k : p.discoveredRecipes()) out.add(org.bukkit.NamespacedKey.fromString(k));
         return java.util.Collections.unmodifiableSet(out);
     }
 
