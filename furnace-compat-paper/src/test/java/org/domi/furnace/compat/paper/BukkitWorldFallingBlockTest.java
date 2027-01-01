@@ -69,6 +69,20 @@ class BukkitWorldFallingBlockTest {
         assertTrue(found.contains(fb));
     }
 
+    /** 바닐라 setChunkForced 처럼 주 스레드에서는 돌아올 때 청크가 올라와 있다. */
+    @Test
+    void forceLoadOnPrimaryThreadLoadsAtOnce() {
+        int cx = origin.chunkX() + 300, cz = origin.chunkZ();
+        assertFalse(world.isChunkLoaded(cx, cz));
+        assertTrue(server.onGlobal(() -> {
+            try (var s = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+                world.setChunkForceLoaded(cx, cz, true);
+                return world.isChunkLoaded(cx, cz);
+            }
+        }));
+        world.setChunkForceLoaded(cx, cz, false);
+    }
+
     @Test
     void forceLoadAndExplosionOverloads() {
         int cx = origin.chunkX(), cz = origin.chunkZ();
