@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftArmadillo extends org.bukkit.craftbukkit.entity.CraftAnimals implements org.bukkit.entity.Armadillo {
 
     public CraftArmadillo(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftArmadillo(server, entity)}. */
+    public CraftArmadillo(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.armadillo.Armadillo entity) { super(server, entity); }
 }

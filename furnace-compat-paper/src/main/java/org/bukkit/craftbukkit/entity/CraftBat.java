@@ -9,6 +9,9 @@ public class CraftBat extends org.bukkit.craftbukkit.entity.CraftAmbient impleme
 
     public CraftBat(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftBat(server, entity)}. */
+    public CraftBat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.ambient.Bat entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public boolean isAwake() { return EntityStates.read(furnaceHandle(), M, MobState::batAwake, true, "Bat#isAwake"); }

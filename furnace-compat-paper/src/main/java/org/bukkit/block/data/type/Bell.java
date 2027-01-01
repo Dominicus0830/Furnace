@@ -9,11 +9,11 @@ public interface Bell extends Directional, Powerable {
     enum Attachment { FLOOR, CEILING, SINGLE_WALL, DOUBLE_WALL }
 
     default Bell.Attachment getAttachment() {
-        return Bell.Attachment.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("attachment").toUpperCase(java.util.Locale.ROOT));
+        return Bell.Attachment.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("attachment").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setAttachment(Bell.Attachment value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("attachment", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("attachment", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

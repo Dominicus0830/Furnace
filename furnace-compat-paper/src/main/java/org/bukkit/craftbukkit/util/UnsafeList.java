@@ -46,6 +46,21 @@ public class UnsafeList<E> extends AbstractList<E> implements List<E>, RandomAcc
         this(32);
     }
 
+    /** Paper: 길이만 바꾼다(반복자가 지우기 전 크기를 쓰는 용도). */
+    protected transient int maxSize;
+
+    public void setSize(int size) { this.size = size; }
+
+    public void completeReset() {
+        if (data != null) java.util.Arrays.fill(data, 0, Math.max(size, maxSize), null);
+        size = 0;
+        maxSize = 0;
+        if (iterPool.length > 1) {
+            iterPool = new Iterator[1];
+            iterPool[0] = new Itr();
+        }
+    }
+
     @Override
     public E get(int index) {
         rangeCheck(index);

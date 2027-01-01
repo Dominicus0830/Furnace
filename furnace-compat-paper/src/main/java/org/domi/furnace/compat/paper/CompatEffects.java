@@ -76,7 +76,7 @@ public final class CompatEffects {
     }
 
     private static org.domi.furnace.api.world.BlockData blockData(org.bukkit.block.data.BlockData b) {
-        if (b instanceof CompatBlockData c) return c.furnace();
+        if (b instanceof org.bukkit.craftbukkit.block.data.CraftBlockData c) return c.furnace();
         return org.domi.furnace.api.world.BlockData.parse(b.getAsString());
     }
 

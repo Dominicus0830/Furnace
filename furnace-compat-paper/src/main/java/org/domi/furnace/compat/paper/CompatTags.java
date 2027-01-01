@@ -45,6 +45,9 @@ public final class CompatTags {
         return Collections.unmodifiableList(out);
     }
 
+    /** Paper 모양 게임 이벤트 태그 생성자가 쓰는 종류. */
+    public static Kind gameEvents() { return GAME_EVENTS; }
+
     public static GameRegistries registries() { return Furnace.server().gameRegistries(); }
 
     /** 레지스트리 하나의 값 ↔ 항목 id 변환. */
@@ -62,6 +65,14 @@ public final class CompatTags {
         if (kind == ENTITY_TYPES) return new org.bukkit.craftbukkit.tag.CraftEntityTag(kind, key);
         if (kind == DAMAGE_TYPES) return new org.bukkit.craftbukkit.tag.CraftDamageTag(kind, key);
         return new io.papermc.paper.CraftGameEventTag(kind, key);
+    }
+
+    /** NMS 레지스트리 id("minecraft:block" 등)의 종류 — Paper CraftTag 생성자용. */
+    public static Kind kindOfRegistry(String vanillaRegistry) {
+        for (Kind k : new Kind[] {BLOCKS, ITEMS, FLUIDS, ENTITY_TYPES, GAME_EVENTS}) {
+            if (k.vanillaRegistry.equals(vanillaRegistry)) return k;
+        }
+        throw new IllegalArgumentException("No Bukkit tag registry for " + vanillaRegistry);
     }
 
     private static Kind kind(String registry, Class<?> clazz) {

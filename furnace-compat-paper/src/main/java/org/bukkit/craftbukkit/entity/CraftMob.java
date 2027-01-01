@@ -12,11 +12,21 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
         paperPathfinder = new com.destroystokyo.paper.entity.PaperPathfinder(this);
     }
 
+    /** Paper {@code CraftMob(server, entity)}. */
+    public CraftMob(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Mob entity) {
+        super(server, entity);
+        paperPathfinder = new com.destroystokyo.paper.entity.PaperPathfinder(this);
+    }
+
     /** Paper: 만들 때 한 번(같은 객체를 돌려준다). */
     private final com.destroystokyo.paper.entity.PaperPathfinder paperPathfinder;
 
     @Override
     public com.destroystokyo.paper.entity.Pathfinder getPathfinder() { return paperPathfinder; }
+
+    /** Paper 는 길찾기 객체에도 새 엔티티를 알린다 — 여기 길찾기 객체는 늘 이 객체의 손잡이를 읽으므로 상위 것으로 끝난다. */
+    @Override
+    public void setHandle(net.minecraft.world.entity.Entity entity) { super.setHandle(entity); }
 
     // Paper CraftMob: 몹의 전리품 표(DeathLootTable) — 정해 두지 않았으면 종류 기본 표.
     @Override public org.bukkit.loot.LootTable getLootTable() { return org.domi.furnace.compat.paper.CompatLoot.table(EntityStates.read(furnaceHandle(), M, MobState::lootTable, null, "Mob#getLootTable")); }

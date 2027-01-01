@@ -7,6 +7,9 @@ public abstract class CraftMinecartContainer extends org.bukkit.craftbukkit.enti
 
     protected CraftMinecartContainer(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecartContainer(server, entity)}. */
+    public CraftMinecartContainer(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.AbstractMinecart entity) { super(server, entity); }
+
     // Paper CraftMinecartContainer/CraftChestBoat: 열지 않은 전리품 표(LootTable·LootTableSeed).
     public org.bukkit.loot.LootTable getLootTable() { return org.domi.furnace.compat.paper.CompatLoot.table(EntityStates.read(furnaceHandle(), VS, org.domi.furnace.api.entity.VehicleState::lootTable, null, "CraftMinecartContainer#getLootTable")); }
 

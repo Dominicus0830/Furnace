@@ -31,6 +31,11 @@ public class CraftCampfire extends CraftBlockEntityState implements org.bukkit.b
         for (int i = 0; i < Math.min(stop.length, SLOTS); i++) stopCooking[i] = stop[i] == 1;
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftCampfire(org.bukkit.World world, net.minecraft.world.level.block.entity.CampfireBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     private static void copy(int[] from, int[] to) { System.arraycopy(from, 0, to, 0, Math.min(from.length, to.length)); }
 
     @Override

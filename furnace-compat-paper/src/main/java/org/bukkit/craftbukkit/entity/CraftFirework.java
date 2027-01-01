@@ -11,6 +11,9 @@ public class CraftFirework extends org.bukkit.craftbukkit.entity.CraftProjectile
 
     public CraftFirework(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftFirework(server, entity)}. */
+    public CraftFirework(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.FireworkRocketEntity entity) { super(server, entity); }
+
     @Override
     public String toString() { return "CraftFirework"; }
 

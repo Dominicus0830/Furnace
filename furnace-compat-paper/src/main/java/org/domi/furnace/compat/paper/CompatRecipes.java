@@ -80,6 +80,27 @@ public final class CompatRecipes {
         return null;
     }
 
+    /** 대장장이 작업대의 형판·바탕·재료에 맞는 서버 레시피(없으면 null). 빈 칸은 재료를 정하지 않은 자리에만 맞는다(바닐라 Ingredient.EMPTY). */
+    public static Recipe smithing(ItemStack template, ItemStack base, ItemStack addition) {
+        var registry = Compat.furnace().recipes();
+        for (String key : registry.keys()) {
+            var r = registry.get(key).orElse(null);
+            boolean fits = switch (r) {
+                case org.domi.furnace.api.recipe.Recipe.SmithingTransform s -> fits(s.template(), template) && fits(s.base(), base) && fits(s.addition(), addition);
+                case org.domi.furnace.api.recipe.Recipe.SmithingTrim s -> fits(s.template(), template) && fits(s.base(), base) && fits(s.addition(), addition);
+                case null, default -> false;
+            };
+            if (fits) return toBukkit(key, r);
+        }
+        return null;
+    }
+
+    private static boolean fits(org.domi.furnace.api.recipe.RecipeChoice want, ItemStack has) {
+        RecipeChoice c = choice(want);
+        boolean empty = has == null || has.getType().isAir();
+        return c == null ? empty : !empty && c.test(has);
+    }
+
     private static org.domi.furnace.api.recipe.RecipeChoice choice(RecipeChoice c) {
         if (c == null || c == RecipeChoice.empty()) return org.domi.furnace.api.recipe.RecipeChoice.NONE;
         if (c instanceof RecipeChoice.MaterialChoice m) {

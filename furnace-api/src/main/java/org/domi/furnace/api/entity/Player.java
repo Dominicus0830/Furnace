@@ -104,6 +104,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 처음 들어온 때. 저장 데이터에 기록이 없으면 이번에 들어온 때. */
     default long firstPlayed() { throw new UnsupportedOperationException("firstPlayed"); }
 
+    /** 처음 접속한 시각을 정한다(Paper CraftPlayer#setFirstPlayed). 플레이어 파일의 firstPlayed 로 저장된다. */
+    default void setFirstPlayed(long firstPlayed) { throw new UnsupportedOperationException("setFirstPlayed"); }
+
     /** 지난번 저장 때 적힌 마지막 접속 시각(이번 접속 동안은 바뀌지 않는다). 기록이 없으면 0. */
     default long lastPlayed() { throw new UnsupportedOperationException("lastPlayed"); }
 

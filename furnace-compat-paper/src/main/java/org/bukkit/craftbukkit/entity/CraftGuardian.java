@@ -5,6 +5,9 @@ public class CraftGuardian extends org.bukkit.craftbukkit.entity.CraftMonster im
 
     public CraftGuardian(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftGuardian(server, entity)}. */
+    public CraftGuardian(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Guardian entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override

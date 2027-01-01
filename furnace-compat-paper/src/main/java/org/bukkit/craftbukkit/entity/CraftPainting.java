@@ -9,6 +9,9 @@ public class CraftPainting extends org.bukkit.craftbukkit.entity.CraftHanging im
 
     public CraftPainting(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftPainting(server, entity)}. */
+    public CraftPainting(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.Painting entity) { super(server, entity); }
+
     @Override
     public Art getArt() {
         String v = EntityStates.read(furnaceHandle(), O, ObjectState::paintingVariant, "minecraft:kebab", "Painting#getArt");

@@ -10,6 +10,9 @@ public class CraftArmorStand extends CraftLivingEntity implements ArmorStand {
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
     public CraftArmorStand(org.domi.furnace.api.entity.LivingEntity handle) { super(handle); }
 
+    /** Paper {@code CraftArmorStand(server, entity)}. */
+    public CraftArmorStand(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.ArmorStand entity) { super(server, entity); }
+
     @Override
     public boolean hasBasePlate() { return EntityStates.read(furnaceHandle(), ArmorStandState.class, ArmorStandState::hasBasePlate, true, "ArmorStand#hasBasePlate"); }
 

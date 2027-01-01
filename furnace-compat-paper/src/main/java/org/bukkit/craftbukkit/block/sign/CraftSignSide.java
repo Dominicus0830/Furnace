@@ -24,6 +24,28 @@ public final class CraftSignSide implements SignSide {
     private final String key;
     private List<Text> lines;
     private List<Text> originalLines;
+    /** 감싼 NMS 면(Paper 생성자). 서버 표지판의 면이면 null. owner 는 그 면의 저장 꼴 사본이고 sent 는 그 사본이 signText 와 같을 때의 모습. */
+    private net.minecraft.world.level.block.entity.SignText signText;
+    private NbtCompound sent;
+
+    /** Paper 생성자: NMS 면(바뀌지 않는 값)을 감싼다. 고친 것은 {@link #applyLegacyStringToSignSide} 가 새 면으로 준다. */
+    public CraftSignSide(net.minecraft.world.level.block.entity.SignText signText) {
+        this(new NbtCompound(), "front_text");
+        this.signText = signText;
+        owner.putCompound(key, org.domi.furnace.compat.nms.NmsSignTexts.tag(signText));
+        this.sent = owner.getCompound(key).copy();
+    }
+
+    /** Paper: 바뀐 줄·색·빛을 실은 NMS 면. 바뀐 것이 없으면 앞의 면 그대로다. */
+    public net.minecraft.world.level.block.entity.SignText applyLegacyStringToSignSide() {
+        applyTo();
+        NbtCompound now = text();
+        if (signText == null || !now.equals(sent)) {
+            signText = org.domi.furnace.compat.nms.NmsSignTexts.sign(now);
+            sent = now.copy();
+        }
+        return signText;
+    }
 
     /** owner: 블록 엔티티 NBT 사본, key: "front_text" 또는 "back_text". */
     public CraftSignSide(NbtCompound owner, String key) {

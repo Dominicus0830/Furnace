@@ -12,6 +12,9 @@ public class CraftItemFrame extends org.bukkit.craftbukkit.entity.CraftHanging i
 
     public CraftItemFrame(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftItemFrame(server, entity)}. */
+    public CraftItemFrame(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.ItemFrame entity) { super(server, entity); }
+
     @Override
     public void setItem(org.bukkit.inventory.ItemStack item) { setItem(item, true); }
 

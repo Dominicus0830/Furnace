@@ -6,18 +6,18 @@ import org.bukkit.block.data.BlockData;
 public interface Snow extends BlockData {
 
     default int getLayers() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("layers");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("layers");
     }
 
     default void setLayers(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("layers", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("layers", value);
     }
 
     default int getMinimumLayers() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("layers");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).minProp("layers");
     }
 
     default int getMaximumLayers() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("layers");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("layers");
     }
 }

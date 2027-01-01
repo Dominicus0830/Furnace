@@ -57,6 +57,22 @@ class ServerWatchdogTest {
     }
 
     @Test
+    void aPluginCanChangeOrEndTheLimit() {
+        FakeProbe a = new FakeProbe("global");
+        AtomicLong clock = new AtomicLong(0);
+        var wd = new ServerWatchdog(1000, clock::get, () -> List.of(a), s -> {});
+        clock.addAndGet(TimeUnit.HOURS.toNanos(1));
+        a.stalled = TimeUnit.MILLISECONDS.toNanos(1500);
+        assertNotNull(wd.check());
+        wd.limit(2000);
+        assertNull(wd.check());
+        a.stalled = TimeUnit.MILLISECONDS.toNanos(2500);
+        assertNotNull(wd.check());
+        wd.limit(0);   // 감시 끝
+        assertNull(wd.check());
+    }
+
+    @Test
     void watchdogThreadFiresOnceWhenAProbeStalls() throws Exception {
         FakeProbe p = new FakeProbe("global tick");
         CountDownLatch fired = new CountDownLatch(1);

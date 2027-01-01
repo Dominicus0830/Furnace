@@ -71,6 +71,53 @@ public final class NmsPackRepository extends PackRepository {
 
     private static DataPacks api() { return Compat.furnace().dataPacks(); }
 
+    /** 서버 저장소(또는 그 보기)인가. */
+    public static boolean isServer(PackRepository repository) { return repository instanceof NmsPackRepository; }
+
+    /** 플러그인이 만든 팩의 요구 기능 이름(Paper CraftDataPack#getRequestedFeatures). */
+    public static java.util.Set<String> featureNames(Pack pack) {
+        var set = pack.getRequestedFeatures();
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.VANILLA)) out.add("minecraft:vanilla");
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.TRADE_REBALANCE)) out.add("minecraft:trade_rebalance");
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.REDSTONE_EXPERIMENTS)) out.add("minecraft:redstone_experiments");
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.MINECART_IMPROVEMENTS)) out.add("minecraft:minecart_improvements");
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.WINTER_DROP)) out.add("minecraft:winter_drop");
+        return out;
+    }
+
+    public static org.bukkit.packs.DataPack.Compatibility compatibility(Pack pack) {
+        return switch (pack.getCompatibility()) {
+            case COMPATIBLE -> org.bukkit.packs.DataPack.Compatibility.COMPATIBLE;
+            case TOO_NEW -> org.bukkit.packs.DataPack.Compatibility.NEW;
+            case TOO_OLD -> org.bukkit.packs.DataPack.Compatibility.OLD;
+        };
+    }
+
+    public static org.bukkit.packs.DataPack.Source source(Pack pack) {
+        PackSource s = pack.getPackSource();
+        if (s == PackSource.BUILT_IN) return org.bukkit.packs.DataPack.Source.BUILT_IN;
+        if (s == PackSource.FEATURE) return org.bukkit.packs.DataPack.Source.FEATURE;
+        if (s == PackSource.WORLD) return org.bukkit.packs.DataPack.Source.WORLD;
+        return s == PackSource.SERVER ? org.bukkit.packs.DataPack.Source.SERVER : org.bukkit.packs.DataPack.Source.DEFAULT;
+    }
+
+    /** pack.mcmeta 의 pack 절을 팩을 열어 읽는다(Paper CraftDataPack 생성자와 같은 값): {형식, 지원 최소, 지원 최대}. */
+    public static int[] formats(Pack pack) {
+        try (PackResources resources = pack.open(); InputStream in = resources.getRootResource("pack.mcmeta").get()) {
+            JsonObject section = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("pack");
+            int format = section.get("pack_format").getAsInt();
+            var supported = section.get("supported_formats");
+            if (supported == null) return new int[] {format, format, format};
+            if (supported.isJsonPrimitive()) return new int[] {format, supported.getAsInt(), supported.getAsInt()};
+            if (supported.isJsonArray()) return new int[] {format, supported.getAsJsonArray().get(0).getAsInt(), supported.getAsJsonArray().get(1).getAsInt()};
+            var range = supported.getAsJsonObject();
+            return new int[] {format, range.get("min_inclusive").getAsInt(), range.get("max_inclusive").getAsInt()};
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /** 바닐라 level.dat 의 데이터 구성: 켜진 팩(순서대로)·꺼진 팩과 서버에 켜진 기능. */
     public static net.minecraft.world.level.WorldDataConfiguration dataConfiguration() {
         List<String> enabled = api().enabled().stream().map(DataPacks.Pack::id).toList();

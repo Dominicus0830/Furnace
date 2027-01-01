@@ -6,6 +6,9 @@ public class CraftOminousItemSpawner extends org.bukkit.craftbukkit.entity.Craft
 
     public CraftOminousItemSpawner(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftOminousItemSpawner(server, entity)}. */
+    public CraftOminousItemSpawner(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.OminousItemSpawner entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ObjectState> O = org.domi.furnace.api.entity.ObjectState.class;
 
     @Override

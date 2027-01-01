@@ -186,4 +186,9 @@ public final class CraftChunk implements Chunk {
 
     @Override
     public LoadLevel getLoadLevel() { return LoadLevel.valueOf(furnace().chunkLoadLevelNow(x, z).name()); }
+
+    /** Paper {@code getEmptyChunkSnapshot}: {@code World#getEmptyChunkSnapshot} 과 같다. */
+    public static org.bukkit.ChunkSnapshot getEmptyChunkSnapshot(int x, int z, CraftWorld world, boolean includeBiome, boolean includeBiomeTempRain) {
+        return world.getEmptyChunkSnapshot(x, z, includeBiome, includeBiomeTempRain);
+    }
 }

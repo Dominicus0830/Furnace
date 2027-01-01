@@ -6,11 +6,11 @@ public interface FaceAttachable extends BlockData {
     enum AttachedFace { FLOOR, WALL, CEILING }
 
     default FaceAttachable.AttachedFace getAttachedFace() {
-        return FaceAttachable.AttachedFace.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("face").toUpperCase(java.util.Locale.ROOT));
+        return FaceAttachable.AttachedFace.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("face").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setAttachedFace(FaceAttachable.AttachedFace value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("face", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("face", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

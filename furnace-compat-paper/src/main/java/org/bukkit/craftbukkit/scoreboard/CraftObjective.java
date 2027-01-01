@@ -18,6 +18,10 @@ final class CraftObjective extends CraftScoreboardComponent implements Objective
     private final ScoreboardInternals.Objective objective;
     private final CraftCriteria criteria;
 
+    CraftObjective(CraftScoreboard scoreboard, net.minecraft.world.scores.Objective objective) {
+        this(scoreboard, org.domi.furnace.compat.nms.NmsLinkedScoreboard.handleOf(objective));
+    }
+
     CraftObjective(CraftScoreboard scoreboard, ScoreboardInternals.Objective objective) {
         super(scoreboard);
         this.objective = objective;

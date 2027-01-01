@@ -68,6 +68,7 @@ ref net.minecraft.world.item.trading.MerchantOffer
   xp
   ignoreDiscounts
   getSpecialPriceDiff
+  asBukkit
   <init>(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V
   getItemCostA
   getItemCostB
