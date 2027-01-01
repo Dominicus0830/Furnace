@@ -4201,6 +4201,7 @@ public final class Region {
         if (level != null) level.afterDimensionTransition(t);
         if (fromDimension != null) triggerDimensionChange(p, fromDimension, world.dimension());
         if (changedFrom != null && !changedFrom.equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, changedFrom);
+        if (p.isBlocking()) p.stopUsingItem();   // ServerPlayer.changeDimension 끝: 방패를 내린다
         // 탈것째 포털을 건넌 승객이면 건너간 새 탈것에 다시 탄다 — 바닐라는 승객의 changeDimension(발전 과제 포함)이 끝난 뒤 탈것 쪽이 태운다
         remountCarried(p, p.takeCarriedVehicle());
     }

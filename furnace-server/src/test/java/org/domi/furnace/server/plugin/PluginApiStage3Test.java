@@ -707,6 +707,21 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void arrivingFromAnotherDimensionLowersShield() throws Exception {
+        Player p = player(8.5, -60, 8.5);
+        boolean[] blocking = at(r -> {
+            p.inventory().set(p.inventory().heldWindowSlot(), new org.domi.furnace.server.entity.ItemStack(
+                    org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:shield"), 1, null));
+            assertTrue(org.domi.furnace.server.entity.Shields.tryStart(p, 0, p.inventory().get(p.inventory().heldWindowSlot())));
+            p.usingTicks -= 5;
+            boolean before = p.isBlocking();
+            r.adoptAfterDimensionChange(p, new org.domi.furnace.server.entity.DimensionTransition(r.level(), 8.5, -60, 8.5, 0, 0, 0, 0, 0, false, null, false), null);
+            return new boolean[] {before, p.isBlocking()};
+        });
+        assertArrayEquals(new boolean[] {true, false}, blocking);
+    }
+
+    @Test
     void expOrbAmountCanBeChanged() throws Exception {
         on(PlayerExpChangeEvent.class, e -> e.setAmount(e.amount() * 10));
         Player p = player(8.5, -60, 8.5);
