@@ -15,7 +15,10 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     private int[] palette;
     private int paletteSize;
     private int singleValue;
+    /** 칸 저장소. 간접·직접 저장인데 null 이면 {@link #packed} 에 압축돼 있다 — {@link #cells} 로 읽는다. */
     private BitStorage storage;
+    /** 지금 칸과 같은 내용의 압축본(ColdPack), 없으면 null. 칸이 바뀌면 버린다. */
+    private byte[] packed;
     // 값→팔레트 인덱스 역맵(열린 주소법, 큰 팔레트에서만). lookupVals 는 (인덱스+1), 0 은 빈칸. 팔레트 순서(첫 등장 순)는 그대로다.
     private static final int LINEAR_MAX = 16;
     private int[] lookupKeys;
@@ -30,9 +33,38 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         this.singleValue = initialValue;
     }
 
+    /** 칸 저장소(압축돼 있으면 푼다). 아무 스레드. */
+    private BitStorage cells() {
+        BitStorage s = storage;
+        return s != null ? s : unfreeze();
+    }
+
+    /** 여럿이 함께 풀어도 하나만 끼운다 — 늦게 푼 사본이 주인이 이미 고친 저장소를 덮지 않게. */
+    private synchronized BitStorage unfreeze() {
+        BitStorage s = storage;
+        if (s == null) storage = s = BitStorage.wrap(bits, size, ColdPack.unpackLongs(packed, BitStorage.longs(bits, size)));
+        return s;
+    }
+
+    /**
+     * 칸 저장소를 압축본만 남기고 놓는다(주인 스레드 — 쓰는 중이 아닐 때). 읽거나 쓰면 다시 풀린다. 앞서 푼 뒤로 안 바뀌었으면 압축을 다시 하지 않는다.
+     */
+    synchronized void freeze() {
+        BitStorage s = storage;
+        if (s == null) return;
+        if (packed == null) packed = ColdPack.pack(s.data());
+        if (!ColdPack.incompressible(packed)) storage = null;
+    }
+
+    /** 풀려 있으면 압축본을 놓는다 — 쓰이는 청크가 둘 다 들고 있지 않게. 주인 스레드. */
+    synchronized void dropPacked() { if (storage != null) packed = null; }
+
+    /** 압축돼 있는가(시험·측정용). */
+    boolean frozen() { return bits != 0 && storage == null; }
+
     int get(int index) {
         if (bits == 0) return singleValue;
-        int raw = storage.get(index);
+        int raw = cells().get(index);
         return palette == null ? raw : palette[raw];
     }
 
@@ -58,7 +90,8 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
             growFromSingle();
         }
         int id = idFor(value);   // idFor가 resize 시 this.storage를 교체하므로 id 먼저 계산 후 set
-        storage.set(index, id);
+        cells().set(index, id);
+        if (packed != null) packed = null;
     }
 
     void load(int[] src, int offset) {
@@ -82,6 +115,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         singleValue = value;
         palette = null;
         storage = null;
+        packed = null;
         paletteSize = 0;
         lookupKeys = null;
         lookupVals = null;
@@ -148,9 +182,11 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         if (bits == 0) {
             Arrays.fill(out, singleValue);
         } else if (palette == null) {
-            for (int i = 0; i < size; i++) out[i] = storage.get(i);
+            BitStorage s = cells();
+            for (int i = 0; i < size; i++) out[i] = s.get(i);
         } else {
-            for (int i = 0; i < size; i++) out[i] = palette[storage.get(i)];
+            BitStorage s = cells();
+            for (int i = 0; i < size; i++) out[i] = palette[s.get(i)];
         }
         return out;
     }
@@ -165,7 +201,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
             return true;
         }
         if (palette == null) return false;
-        out.indirect(palette, storage.data(), bits, size);
+        out.indirect(palette, cells().data(), bits, size);
         return true;
     }
 
@@ -201,7 +237,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     private void growTo(int newBits) {
         int[] oldPalette = palette;
         int oldPaletteSize = paletteSize;
-        BitStorage old = storage;
+        BitStorage old = cells();
         initIndirect(newBits);
         for (int i = 0; i < oldPaletteSize; i++) idFor(oldPalette[i]);
         for (int i = 0; i < size; i++) storage.set(i, old.get(i));
@@ -218,14 +254,14 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         int oldDirect = directBits;
         fitDirect(value);
         if (directBits == oldDirect) return;
-        BitStorage old = storage;
+        BitStorage old = cells();
         initDirect();
         for (int i = 0; i < size; i++) storage.set(i, old.get(i));
     }
 
     private void growToDirect() {
         int[] oldPalette = palette;
-        BitStorage old = storage;
+        BitStorage old = cells();
         int max = 0;
         for (int i = 0; i < paletteSize; i++) max |= oldPalette[i];
         fitDirect(max);
@@ -238,6 +274,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         this.palette = new int[1 << newBits];
         this.paletteSize = 0;
         this.storage = new BitStorage(newBits, size);
+        this.packed = null;
         if (palette.length > LINEAR_MAX) {
             lookupKeys = new int[palette.length * 2];
             lookupVals = new int[palette.length * 2];
@@ -274,8 +311,18 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         this.palette = null;
         this.paletteSize = 0;
         this.storage = new BitStorage(directBits, size);
+        this.packed = null;
         this.lookupKeys = null;
         this.lookupVals = null;
+    }
+
+    /** 압축돼 있으면 압축본(고치지 않는 배열)을 함께 가리킨다 — 사본이 읽거나 쓸 때 자기 몫을 푼다. */
+    private void copyCellsTo(PaletteStorage c) {
+        byte[] p = packed;
+        BitStorage s = storage;
+        if (bits == 0) return;
+        if (s == null && p != null) c.packed = p;
+        else c.storage = cells().copy();
     }
 
     /** 독립된 backing 배열을 가진 깊은 복사본(pristine 청크 캐시용, ChunkPipeline 참조). */
@@ -284,7 +331,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         c.bits = bits;
         c.palette = palette == null ? null : palette.clone();
         c.paletteSize = paletteSize;
-        c.storage = storage == null ? null : storage.copy();
+        copyCellsTo(c);
         c.lookupKeys = lookupKeys == null ? null : lookupKeys.clone();
         c.lookupVals = lookupVals == null ? null : lookupVals.clone();
         return c;
@@ -299,7 +346,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
         c.bits = bits;
         c.palette = palette == null ? null : palette.clone();
         c.paletteSize = paletteSize;
-        c.storage = storage == null ? null : storage.copy();
+        copyCellsTo(c);
         return c;
     }
 
@@ -318,7 +365,7 @@ final class PaletteStorage implements org.domi.furnace.api.internal.ChunkInterna
     }
 
     @Override
-    public long[] rawCopy() { return bits == 0 ? new long[0] : storage.data().clone(); }
+    public long[] rawCopy() { return bits == 0 ? new long[0] : cells().data().clone(); }
 
     /**
      * 서로 다른 값을 첫 등장 순으로 dv 에, 칸마다의 번호를 cell 에 적는다. 돌려주는 값은 서로 다른 값 수, 간접 팔레트에 다 안 들어가면 0.

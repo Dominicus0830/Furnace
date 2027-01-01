@@ -76,7 +76,7 @@ public final class SkyLightEngine extends LightEngine {
                     }
                     above = here;
                 }
-                cl.lowestSource[lx + lz * 16] = Math.max(result, noBlocker);
+                cl.lowestSource[lx + lz * 16] = (short) Math.max(result, noBlocker);
             }
         }
     }
@@ -97,11 +97,11 @@ public final class SkyLightEngine extends LightEngine {
     private boolean updateStep(ChunkLight cl, int idx, int lowest, int aboveY, int sAbove, int sBelow, int x, int belowY, int z) {
         if (blocks(sAbove, sBelow)) {
             if (aboveY > lowest) {
-                cl.lowestSource[idx] = aboveY;
+                cl.lowestSource[idx] = (short) aboveY;
                 return true;
             }
         } else if (aboveY == lowest) {
-            cl.lowestSource[idx] = scanDown(x, belowY, z, sBelow);
+            cl.lowestSource[idx] = (short) scanDown(x, belowY, z, sBelow);
             return true;
         }
         return false;

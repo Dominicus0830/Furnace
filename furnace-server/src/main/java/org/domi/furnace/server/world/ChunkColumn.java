@@ -9,18 +9,19 @@ public final class ChunkColumn {
     public static final int MIN_Y = -64;
     public static final int MAX_Y = MIN_Y + SECTION_COUNT * 16 - 1; // 319 — 블록 좌표 상한(포함)
     public static final int DEFAULT_BIOME_DIRECT_BITS = 7;
-    private static final int UNSET_HEIGHT = Integer.MIN_VALUE;
+    private static final short UNSET_HEIGHT = Short.MIN_VALUE;
 
     /** 차원의 최저 블록 y 와 섹션 수(오버월드 -64/24, 네더·엔드 0/16). */
     private final int minY;
     private final int sectionCount;
     private final int heightmapBits;
     private final ChunkSection[] sections;
-    private final int[] surface = new int[256]; // heightmap 값(0 = 바닥 아래 없음) — WORLD_SURFACE(!isAir, 항상 라이브)
-    private final int[] surfaceWg = new int[256]; // WORLD_SURFACE_WG 미러 — carve 완료 시 얼어붙음(wgOceanFloor와 동일 패턴)
-    private final int[] oceanFloor = new int[256];
-    private final int[] wgOceanFloor = new int[256];
-    private final int[] motionBlocking = new int[256]; // vanilla MOTION_BLOCKING(blocksMotion || fluid) 전용, 항상 라이브
+    // 높이맵 값은 바닥에서 센 칸 수(차원 높이는 4064 까지)라 short 에 든다
+    private final short[] surface = new short[256]; // heightmap 값(0 = 바닥 아래 없음) — WORLD_SURFACE(!isAir, 항상 라이브)
+    private final short[] surfaceWg = new short[256]; // WORLD_SURFACE_WG 미러 — carve 완료 시 얼어붙음(wgOceanFloor와 동일 패턴)
+    private final short[] oceanFloor = new short[256];
+    private final short[] wgOceanFloor = new short[256];
+    private final short[] motionBlocking = new short[256]; // vanilla MOTION_BLOCKING(blocksMotion || fluid) 전용, 항상 라이브
     private final java.util.Map<Long, org.domi.furnace.server.block.entity.BlockEntity> blockEntities = new java.util.HashMap<>();
     /** 월드젠(구조물 템플릿)이 만든 블록 엔티티 NBT — 키 = blockEntityKey(로컬 x,y,z). 저장/복원 연동 전 단계의 보관소. */
     private java.util.Map<Long, org.domi.furnace.server.net.io.nbt.NbtCompound> generatedBlockEntities;
@@ -1338,6 +1339,37 @@ public final class ChunkColumn {
         bodyUsed = false;
     }
 
+    /** 지난번 {@link #freezeIfIdle} 때의 수정 카운터. */
+    private long idleMod = -1;
+
+    /**
+     * 메모리가 모자랄 때: 지난번 본 뒤 바뀌지 않은 청크의 블록·빛 배열을 압축해 둔다(읽으면 그 부분만 다시 풀린다 — 내용·저장·패킷은 그대로).
+     * 주인 스레드. 이번에 새로 압축한 것이 있으면 true.
+     */
+    boolean freezeIfIdle() {
+        if (idleMod != modCount) {
+            idleMod = modCount;
+            return false;
+        }
+        boolean any = freezeSections();
+        var l = light;
+        return l != null && l.freeze() | any;
+    }
+
+    /** 블록 팔레트를 압축해 둔다. 이 청크를 고치는 스레드에서만. 새로 압축한 것이 있으면 true. */
+    public boolean freezeSections() {
+        boolean any = false;
+        for (ChunkSection s : sections) {
+            if (s.frozen()) continue;
+            s.freeze();
+            any |= s.frozen();
+        }
+        return any;
+    }
+
+    /** 다시 쓰이는 청크: 풀린 배열의 압축본을 놓는다. 주인 스레드. */
+    void dropPacked() { for (ChunkSection s : sections) s.dropPacked(); }
+
     public byte[] cachedSerializedBody() {
         bodyUsed = true;
         byte[] b = cachedSerializedBody;
@@ -1461,8 +1493,8 @@ public final class ChunkColumn {
                     }
                 }
                 int index = lz * 16 + lx;
-                surface[index] = surfaceValue;
-                oceanFloor[index] = oceanFloorValue;
+                surface[index] = (short) surfaceValue;
+                oceanFloor[index] = (short) oceanFloorValue;
             }
         }
         System.arraycopy(oceanFloor, 0, wgOceanFloor, 0, oceanFloor.length);
@@ -1490,15 +1522,15 @@ public final class ChunkColumn {
                     }
                 }
                 int index = lz * 16 + lx;
-                surface[index] = surfaceValue;
-                oceanFloor[index] = oceanFloorValue;
+                surface[index] = (short) surfaceValue;
+                oceanFloor[index] = (short) oceanFloorValue;
             }
         }
     }
 
     /** (x,z) heightmap 값(= surfaceWorldY − minY + 1). */
     public void setSurface(int x, int z, int value) {
-        surface[z * 16 + x] = value;
+        surface[z * 16 + x] = (short) value;
         touch();
     }
 
@@ -1519,7 +1551,7 @@ public final class ChunkColumn {
         int value = oceanFloor[index];
         if (value == UNSET_HEIGHT) {
             value = recomputeOceanFloorHeight(x, z);
-            oceanFloor[index] = value;
+            oceanFloor[index] = (short) value;
         }
         return minY + value - 1;
     }
@@ -1542,11 +1574,11 @@ public final class ChunkColumn {
         int y = worldY - minY;
         if (y <= first - 2) return;
         if (isOceanFloorBlock(stateId)) {
-            if (y >= first) wgOceanFloor[index] = y + 1;
+            if (y >= first) wgOceanFloor[index] = (short) (y + 1);
         } else if (first - 1 == y) {
             for (int i = y - 1; i >= 0; i--) {
                 if (isOceanFloorBlock(getBlock(x, minY + i, z))) {
-                    wgOceanFloor[index] = i + 1;
+                    wgOceanFloor[index] = (short) (i + 1);
                     return;
                 }
             }
@@ -1569,12 +1601,12 @@ public final class ChunkColumn {
         if (y <= first - 2) return;
         boolean isAir = stateId == ChunkSection.AIR || stateId == StateIds.VOID_AIR || stateId == StateIds.CAVE_AIR;
         if (!isAir) {
-            if (y >= first) surface[index] = y + 1;
+            if (y >= first) surface[index] = (short) (y + 1);
         } else if (first - 1 == y) {
             for (int i = y - 1; i >= 0; i--) {
                 int below = getBlock(x, minY + i, z);
                 if (below != ChunkSection.AIR && below != StateIds.VOID_AIR && below != StateIds.CAVE_AIR) {
-                    surface[index] = i + 1;
+                    surface[index] = (short) (i + 1);
                     return;
                 }
             }
@@ -1592,12 +1624,12 @@ public final class ChunkColumn {
         if (y <= first - 2) return;
         boolean isAir = stateId == ChunkSection.AIR || stateId == StateIds.VOID_AIR || stateId == StateIds.CAVE_AIR;
         if (!isAir) {
-            if (y >= first) surfaceWg[index] = y + 1;
+            if (y >= first) surfaceWg[index] = (short) (y + 1);
         } else if (first - 1 == y) {
             for (int i = y - 1; i >= 0; i--) {
                 int below = getBlock(x, minY + i, z);
                 if (below != ChunkSection.AIR && below != StateIds.VOID_AIR && below != StateIds.CAVE_AIR) {
-                    surfaceWg[index] = i + 1;
+                    surfaceWg[index] = (short) (i + 1);
                     return;
                 }
             }
@@ -1731,7 +1763,7 @@ public final class ChunkColumn {
         int value = motionBlocking[index];
         if (value == UNSET_HEIGHT) {
             value = recomputeMotionBlockingHeight(x, z);
-            motionBlocking[index] = value;
+            motionBlocking[index] = (short) value;
         }
         return value;
     }
@@ -1748,8 +1780,7 @@ public final class ChunkColumn {
         if (cachedWorldSurfaceHeightmap != null) return cachedWorldSurfaceHeightmap;
         BitStorage bs = new BitStorage(heightmapBits, 256);
         int[][] f = fixedHeights;
-        int[] ws = f != null ? f[WS] : surface;
-        for (int i = 0; i < 256; i++) bs.set(i, ws[i]);
+        for (int i = 0; i < 256; i++) bs.set(i, f != null ? f[WS][i] : surface[i]);
         cachedWorldSurfaceHeightmap = bs.data();
         return cachedWorldSurfaceHeightmap;
     }
