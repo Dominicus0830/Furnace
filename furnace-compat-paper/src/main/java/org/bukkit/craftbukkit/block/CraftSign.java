@@ -80,4 +80,9 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
         }
         return out;
     }
+
+    /** Paper applyTo(SignBlockEntity): 이 상태의 글·색·왁스를 블록 엔티티에 싣는다(월드에 반영은 부른 쪽). */
+    public void applyTo(net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+        sign.loadWithComponents(getSnapshotNBT(), null);
+    }
 }
