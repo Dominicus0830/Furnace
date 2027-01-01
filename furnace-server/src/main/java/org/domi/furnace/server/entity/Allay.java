@@ -227,7 +227,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
     public Allay duplicateAllay() {
         Allay copy = new Allay(level, level.nextEntityId());
-        copy.moveTo(x(), y(), z(), 0.0F, 0.0F);
+        copy.moveTo(x(), y(), z(), copy.yRot(), copy.xRot());
         copy.persistenceRequired = true;
         copy.resetDuplicationCooldown();
         resetDuplicationCooldown();

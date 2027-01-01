@@ -636,6 +636,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return elapsed > threshold && useItemRemaining % 4 == 0;
     }
 
+    /** LivingEntity.getDrinkingSound: 방랑 상인만 제 소리로 바꾼다. */
+    protected String getDrinkingSound(ItemStack s) { return MobItemUse.drinkingSound(s); }
+
     /**
      * LivingEntity.triggerItemUseEffects(stack, count): 마시기면 소리(레벨 난수, 0.5, 0.9 + 0.1x), 먹기면 입자(서버에서는 보이지 않지만 엔티티 난수를 입자마다
      * 셋 쓴다) 뒤 소리(엔티티 난수: 0.5 + 0.5 × nextInt(2), 1 + (a − b) × 0.2).
@@ -643,7 +646,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void triggerItemUseEffects(ItemStack s, int count) {
         if (s.isEmpty() || !isUsingItem()) return;
         MobItemUse.Anim anim = MobItemUse.anim(s);
-        if (anim == MobItemUse.Anim.DRINK) playSound(MobItemUse.drinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+        if (anim == MobItemUse.Anim.DRINK) playSound(getDrinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
         if (anim == MobItemUse.Anim.EAT) {
             for (int i = 0; i < count; i++) {   // spawnItemParticles: ServerLevel.addParticle 는 아무것도 하지 않는다 — 난수만 같게
                 random.nextFloat();

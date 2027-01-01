@@ -624,6 +624,7 @@ public abstract class AbstractHorse extends Animal {
             used = true;
         }
         if (isBaby() && age > 0) {
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
             ageUp(age);
             used = true;
         }
@@ -684,9 +685,8 @@ public abstract class AbstractHorse extends Animal {
         setTemper(tag.getIntOr0("Temper"));
         setTamed(tag.getBoolean("Tame"));
         if (tag.tags().get("Bukkit.MaxDomestication") instanceof Number n) maxDomestication = n.intValue();
-        if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
-            ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        }
+        UUID owner = org.domi.furnace.server.players.MobOwners.read(tag.tags().get("Owner"));
+        if (owner != null) ownerUUID = owner;
         if (tag.tags().get("SaddleItem") instanceof NbtCompound c) {
             ItemStack s = ItemStackNbt.read(c);
             if (isSaddleItem(s)) inventory[0] = s;

@@ -202,10 +202,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     @Override protected void setBabyForConversion(boolean baby) { setBaby(baby); }
 
     @Override
-    protected int getExperienceReward() {
-        if (isBaby()) xpReward = (int) (xpReward * 2.5);
-        return super.getExperienceReward();
-    }
+    protected int getExperienceReward() { return xpReward; }   // 새끼 배수도 장비 몫도 없다
 
     @Override protected boolean canHunt() { return !cannotHunt; }
 
@@ -216,6 +213,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
     @Override
     protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing) {
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
         boolean candLoved = PiglinAi.isLovedItem(candidate) || isCrossbow(candidate);
         boolean existLoved = PiglinAi.isLovedItem(existing) || isCrossbow(existing);
         if (candLoved && !existLoved) return true;

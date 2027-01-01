@@ -94,15 +94,10 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        java.util.Arrays.fill(inventory, ItemStack.EMPTY);
-        if (tag.tags().get("Inventory") instanceof NbtList l) {
-            int n = 0;
-            for (int i = 0; i < l.size() && n < inventory.length; i++) {
-                if (l.get(i) instanceof NbtCompound c) {
-                    ItemStack s = ItemStackNbt.read(c);
-                    if (!s.isEmpty()) inventory[n++] = s;
-                }
-            }
+        if (tag.tags().get("Inventory") instanceof NbtList l) {   // SimpleContainer.fromTag: 비우고 하나씩 addItem(같은 아이템은 합친다)
+            var bag = new MobInventory(inventory.length);
+            bag.fromTag(l);
+            for (int i = 0; i < inventory.length; i++) inventory[i] = bag.get(i);
         }
         setCanPickUpLoot(true);
     }
