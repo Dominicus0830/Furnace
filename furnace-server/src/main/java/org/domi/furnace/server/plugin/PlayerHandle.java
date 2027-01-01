@@ -492,6 +492,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public Locale locale() { return p.javaLocale(); }
 
+    @Override
+    public String clientLanguage() { return p.locale(); }
+
     // ------------------------------------------------------------------ 플레이어별 거리(T-141 E4c, Paper Moonrise ViewDistanceHolder)
 
     @Override
@@ -1158,6 +1161,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         java.util.Objects.requireNonNull(title, "title");
         MenuSession s = liveSession();
         if (s != null) s.setViewerTitle(title);
+        else if (p.inventoryHost() != null) p.inventoryHost().retitleOpenContainer(title);
     }
 
     @Override
@@ -1554,6 +1558,31 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
+    public void openStorage(int x, int y, int z) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openStorageAt(x, y, z);
+    }
+
+    @Override
+    public boolean openStorage(org.domi.furnace.api.entity.Entity container) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null || !(container instanceof EntityHandle h)
+                || !(h.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) return false;
+        if (e instanceof org.domi.furnace.server.entity.ContainerEntity holder) ih.openEntityContainer(holder);
+        else if (e instanceof org.domi.furnace.server.entity.AbstractHorse horse) ih.openHorseInventory(horse, horse.inventoryContainer());
+        else return false;
+        return true;
+    }
+
+    @Override
+    public void openInventoryOf(org.domi.furnace.api.entity.Player target) {
+        var ih = p.inventoryHost();
+        if (p.isDisconnected() || ih == null) return;
+        ih.openPlayerView(((PlayerHandle) target).p);
+    }
+
+    @Override
     public org.domi.furnace.api.entity.Player enderChestViewOwner() {
         var owner = p.enderChestViewOwner();
         return owner == null ? null : host.player(owner);
@@ -1616,7 +1645,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (rm == null || p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(0));
         var ids = recipeIds(keys);
         RegionFuture<Integer> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        onOwnerNow(() -> {
             try {
                 f.complete(p.awardRecipes(ids, rm));
             } catch (Throwable t) {
@@ -1624,6 +1653,15 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
             }
         });
         return f;
+    }
+
+    /**
+     * 주인 region 이 없거나(접속 중) 지금 빌릴 수 있으면 바로, 아니면 주인 스레드에서. Paper 는 부른 자리에서 바꾸고 플러그인은 그 수를 바로 받는다
+     * (접속 이벤트에서 조합법을 알려 주는 플러그인이 끝나지 않은 결과를 기다리다 실패하지 않게).
+     */
+    private void onOwnerNow(Runnable work) {
+        if (p.ownerRegion != null) org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);
+        p.runOnOwnerOrNow(work);
     }
 
     @Override public boolean recipeBookOpen(int type) { return type >= 0 && type < org.domi.furnace.server.recipe.RecipeBook.TYPES && p.recipeBook().isOpen(type); }
@@ -1664,7 +1702,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(0));
         var ids = recipeIds(keys);
         RegionFuture<Integer> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        onOwnerNow(() -> {
             try {
                 f.complete(p.resetRecipes(ids));
             } catch (Throwable t) {
@@ -1902,6 +1940,10 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void setAir(int ticks) { p.vitals().changeAir(ticks); }
+
+    /** Paper 처럼 점프 표시만 남긴다. 플레이어의 움직임은 클라이언트가 정한다. */
+    @Override
+    public void setJumping(boolean jumping) { onOwner(() -> { p.setJumping(jumping); return null; }); }
 
     @Override
     public void knockback(double strength, double x, double z) { onOwner(() -> { p.knockback(strength, x, z); return null; }); }

@@ -752,10 +752,12 @@ final class Mappings {
                     for (var e : r.placed().entrySet()) placed.put(e.getKey(), CompatItems.copyOf(e.getValue()));
                     return new org.bukkit.event.inventory.InventoryDragEvent(view, r.newCursor().isEmpty() ? null : CompatItems.copyOf(r.newCursor()),
                             CompatItems.copyOf(r.oldCursor()), r.kind() == 1, placed);
-                }, (f, b) -> {});
+                }, (f, b) -> {
+                    if (b.furnaceCursorChanged()) f.cursorAfter(b.getCursor() == null ? org.domi.furnace.api.item.ItemStack.EMPTY : CompatItems.toFurnace(b.getCursor()));
+                });
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, org.bukkit.event.inventory.InventoryOpenEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(),
-                        org.domi.furnace.api.item.ItemStack.EMPTY))),
+                        org.domi.furnace.api.item.ItemStack.EMPTY, CompatInventories.Extras.opening(f.openingTop())))),
                 (f, b) -> f.titleOverride(b.titleOverride() == null ? null : AdventureBridge.text(b.titleOverride())));   // Paper 제목 덮개
         EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
                 f -> new org.bukkit.event.inventory.TradeSelectEvent((org.bukkit.inventory.view.MerchantView) CompatInventories.view(f.player(), f.inventory(), null,
@@ -1149,11 +1151,17 @@ final class Mappings {
         if (!Objects.equals(f.lockedSound(), b.getLockedSound() == null ? null : AdventureBridge.sound(b.getLockedSound()))) b.setLockedSound(AdventureBridge.sound(f.lockedSound()));
     }
 
+    /** Paper 는 상호작용 이벤트에 손에 든 아이템의 살아 있는 보기를 넘긴다(플러그인이 {@code getItem()} 을 고치면 손의 아이템이 바뀐다). */
+    private static org.bukkit.inventory.ItemStack handItem(org.bukkit.entity.Player player, boolean main, org.domi.furnace.api.item.ItemStack used) {
+        var held = main ? player.getInventory().getItemInMainHand() : player.getInventory().getItemInOffHand();
+        return held != null && !held.getType().isAir() && used.equals(CompatItems.toFurnace(held)) ? held : CompatItems.copyOf(used);
+    }
+
     private static void registerInteractAndBlocks() {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerInteractEvent.class, org.bukkit.event.player.PlayerInteractEvent.class,
                 f -> {
                     var action = org.bukkit.event.block.Action.valueOf(f.action().name());
-                    var item = f.item() == null || f.item().isEmpty() ? null : CompatItems.copyOf(f.item());   // CraftBukkit: 빈 손이면 null
+                    var item = f.item() == null || f.item().isEmpty() ? null : handItem(p(f.player()), f.isMainHand(), f.item());   // CraftBukkit: 빈 손이면 null
                     var clicked = f.clickedBlock();
                     org.bukkit.block.Block block = clicked == null ? null : Compat.block(clicked.world(), clicked.pos());
                     boolean physical = f.action() == org.domi.furnace.api.event.player.PlayerInteractEvent.Action.PHYSICAL;

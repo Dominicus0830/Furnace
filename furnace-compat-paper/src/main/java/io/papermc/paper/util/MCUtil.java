@@ -29,7 +29,7 @@ public final class MCUtil {
     private MCUtil() {}
 
     public static final Executor MAIN_EXECUTOR = task -> {
-        if (!isMainThread()) org.domi.furnace.api.Furnace.server().scheduler().global().execute(task);
+        if (!isMainThread()) org.domi.furnace.api.Furnace.server().scheduler().global().execute(PrimaryThread.marked(task));
         else task.run();
     };
 
@@ -91,7 +91,7 @@ public final class MCUtil {
             if (reason != null) {
                 org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn("Asynchronous " + reason + "!", new IllegalStateException());
             }
-            org.domi.furnace.api.Furnace.server().scheduler().global().execute(run);
+            org.domi.furnace.api.Furnace.server().scheduler().global().execute(PrimaryThread.marked(run));
             return;
         }
         run.run();
@@ -108,14 +108,14 @@ public final class MCUtil {
                 org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn("Asynchronous " + reason + "!", new IllegalStateException());
             }
             CompletableFuture<T> waitable = new CompletableFuture<>();
-            org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
+            org.domi.furnace.api.Furnace.server().scheduler().global().execute(PrimaryThread.marked(() -> {
                 try {
                     waitable.complete(run.get());
                 } catch (Throwable t) {
                     waitable.completeExceptionally(t);
                 }
-            });
-            try {
+            }));
+            try (var waiting = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
                 return waitable.get();
             } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
                 org.slf4j.LoggerFactory.getLogger("MinecraftServer").warn("Encountered exception", e);

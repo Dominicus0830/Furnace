@@ -231,7 +231,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
             opened = handle.openMerchant(m, force);
             link = new org.domi.furnace.api.inventory.MerchantLink(m, null, () -> liveSelected(false), () -> liveSelected(true));
         } else {
-            throw new org.domi.furnace.compat.paper.UnsupportedFeature("HumanEntity#openMerchant(" + merchant.getClass().getSimpleName() + ")", "only villagers, wandering traders and Bukkit.createMerchant merchants can trade");
+            throw new IllegalArgumentException("Can't open merchant " + merchant);   // Paper: 주민·createMerchant 것만
         }
         if (!opened) return null;
         return org.domi.furnace.compat.paper.CompatInventories.merchantView(this, org.domi.furnace.compat.paper.SnapshotInventory.slots("minecraft:merchant", null, 3),
@@ -742,7 +742,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public int getPing() { return handle.ping(); }
 
     @Override
-    public String getLocale() { return handle.locale() == null ? "en_us" : handle.locale().toString().toLowerCase(Locale.ROOT); }
+    public String getLocale() { return handle.locale() == null ? "en_us" : handle.clientLanguage(); }   // Paper: 클라이언트가 보낸 글자 그대로
 
     @Override
     public int getClientViewDistance() { return handle.clientViewDistance(); }

@@ -81,7 +81,14 @@ public final class CraftServer implements Server {
         }
     }
 
+    // Paper 와 같은 이름의 필드: 플러그인이 형으로 찾거나(TinyProtocol 의 MinecraftServer 필드) 이름으로 읽는다(lamp 의 warningState)
+    protected DedicatedServer console;
+    private org.bukkit.Warning.WarningState warningState = org.bukkit.Warning.WarningState.value(System.getProperty("furnace.compat.deprecated-verbose"));
+
     private CraftServer() {}
+
+    /** NMS 서버 객체의 정적 초기화가 {@link #INSTANCE} 를 읽으므로 생성자가 아니라 첫 플러그인을 만들 때 채운다. */
+    public void furnaceBindConsole() { console = DedicatedServer.INSTANCE; }
 
     /** NMS 서버 shim(Paper·CraftBukkit 의 {@code getServer()} 처럼 DedicatedServer). 늘 같은 객체다. */
     public DedicatedServer getServer() { return DedicatedServer.INSTANCE; }
@@ -870,7 +877,7 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.Warning.WarningState getWarningState() {
-        return org.bukkit.Warning.WarningState.value(System.getProperty("furnace.compat.deprecated-verbose"));
+        return warningState;
     }
 
     @Override

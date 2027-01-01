@@ -17,7 +17,8 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
 
     protected CraftBlockEntityState(String dimension, BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
-        NbtCompound n = dimension == null || FRESH.get()[0] ? null : Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
+        NbtCompound n = GIVEN.get()[0];
+        if (n == null && dimension != null && !FRESH.get()[0]) n = Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
         if (n == null) {
             n = new NbtCompound();
             String id = Compat.furnace().gameRegistries().blockEntityType(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace().type());
@@ -41,6 +42,24 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
             return make.get();
         } finally {
             f[0] = was;
+        }
+    }
+
+    /** {@link #furnaceWith} 안에서 만드는 상태가 시작할 NBT(없으면 null). */
+    private static final ThreadLocal<NbtCompound[]> GIVEN = ThreadLocal.withInitial(() -> new NbtCompound[1]);
+
+    /**
+     * 호환 모듈 전용: 월드를 읽지 않고 블록 엔티티 NBT tag 로 시작하는 상태를 만든다(Paper CraftBlockStates.getBlockState(…, tag) 의 BlockEntity.loadStatic).
+     * 하위 클래스는 생성자에서 사본을 읽으므로 만든 뒤에 싣지 않고 여기서 넘긴다.
+     */
+    public static <T> T furnaceWith(NbtCompound tag, java.util.function.Supplier<T> make) {
+        NbtCompound[] g = GIVEN.get();
+        NbtCompound was = g[0];
+        g[0] = tag;
+        try {
+            return make.get();
+        } finally {
+            g[0] = was;
         }
     }
 
@@ -217,16 +236,17 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
 
     /**
      * TileStateInventoryHolder#getInventory 의 몸(용기 형만 그 인터페이스를 단다). Paper: 놓인 상태면 그 칸 블록 엔티티의 살아 있는 인벤토리,
-     * 놓이지 않았으면 스냅숏 인벤토리. 스냅숏 인벤토리(NBT Items ↔ 아이템)는 아직 없어 UnsupportedFeature.
+     * 놓이지 않았으면(또는 블록 엔티티가 없어졌으면) 스냅숏 인벤토리.
      */
     public org.bukkit.inventory.Inventory getInventory() {
+        if (region() != null) {   // 생성 중 영역: 사본 인벤토리를 주고, populate 가 끝날 때 영역에 싣는다
+            org.bukkit.inventory.Inventory held = getSnapshotInventory();
+            region().furnaceHold(this);
+            return held;
+        }
         if (!isPlaced()) return getSnapshotInventory();
         org.bukkit.inventory.Inventory live = org.domi.furnace.compat.paper.BlockInventories.live(dimension(), position());
-        if (live == null) {
-            throw new org.domi.furnace.compat.paper.UnsupportedFeature(getClass().getSimpleName() + "#getInventory",
-                    "Furnace does not treat this block entity as a container yet (or the block entity is gone)");
-        }
-        return live;
+        return live != null ? live : getSnapshotInventory();   // 칸의 블록 엔티티가 없어졌으면 Paper 처럼 이 상태의 것
     }
 
     /** 사본 NBT 의 Items 로 칸을 들고 있는 블록 엔티티 종류(Paper getSnapshotInventory 가 있는 것). */
@@ -266,6 +286,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
         boolean result = super.update(force, applyPhysics);
+        if (region() != null) return result;
         if (result && isPlaced() && !(getWorldHandle() instanceof net.minecraft.world.level.Level)) return true;   // updateInto 가 블록 엔티티까지 썼다
         if (result && isPlaced()) {
             applyAll();

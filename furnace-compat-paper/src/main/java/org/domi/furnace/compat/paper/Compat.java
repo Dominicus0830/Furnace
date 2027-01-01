@@ -466,13 +466,13 @@ public final class Compat {
         return m;
     }
 
-    /** minecraft:stone → STONE. 모르는 종류(플러그인 블록)는 AIR 가 아니라 null 이 아닌 값을 줄 수 없어 UnsupportedFeature. */
+    /** minecraft:stone → STONE. Bukkit 목록에 없는 종류(데이터 팩·플러그인 블록)는 Paper 처럼 null. */
     public static Material material(String blockType) {
         if (blockType == null) throw new UnsupportedFeature("Material null", "no block type");   // 옛 길(matchMaterial(null) == null)과 같은 예외
         Material m = MATERIALS.get(blockType);
         if (m != null) return m;
         m = Material.matchMaterial(blockType);
-        if (m == null) throw new UnsupportedFeature("Material " + blockType, "block is not in the Bukkit Material enum (data pack or plugin block)");
+        if (m == null) return null;
         // 정식 키(minecraft:stone)로 찾은 것만 담는다 — 없는 종류는 지금처럼 부를 때마다 예외이고, matchMaterial 이 받아주는 다른 철자("STONE" 등)는 담지 않아
         // 플러그인이 만든 임의 문자열로 표가 자라지 않는다. 서버가 상태 번호별로 같은 BlockData(같은 type 문자열)를 주므로 키 해시가 이미 계산돼 있다.
         if (blockType.equals(m.getKey().toString())) MATERIALS.putIfAbsent(blockType, m);
@@ -963,18 +963,8 @@ public final class Compat {
     public static Text message(String legacy) { return legacy == null ? null : LEGACY_LINKS.deserialize(legacy); }
 
     /**
-     * 플레이어에게 보내는 문자열 메시지의 줄 나누기. Paper(CraftChatMessage.fromString)는 줄바꿈마다 따로 보내고,
-     * 서식은 다음 줄로 이어지며 빈 줄은 버린다(첫 줄은 남는다).
+     * 플레이어에게 보내는 문자열 메시지의 줄. Paper 는 CraftChatMessage.fromString 결과를 줄마다 보낸다 — 줄바꿈 뒤로 색이 이어지고 빈 줄은
+     * 빠지며(첫 줄은 남는다), 끝의 색 코드는 빈 조각으로 남는다.
      */
-    public static java.util.List<Text> messageLines(String legacy) {
-        if (legacy.indexOf('\n') < 0) return java.util.List.of(message(legacy));
-        java.util.List<Text> out = new java.util.ArrayList<>();
-        String[] lines = legacy.split("\n", -1);
-        String carried = "";
-        for (int i = 0; i < lines.length; i++) {
-            if (i == 0 || !lines[i].isEmpty()) out.add(message(carried + lines[i]));
-            carried = org.bukkit.ChatColor.getLastColors(carried + lines[i]);
-        }
-        return out;
-    }
+    public static java.util.List<Text> messageLines(String legacy) { return org.bukkit.craftbukkit.util.CraftChatMessage.textLines(legacy); }
 }

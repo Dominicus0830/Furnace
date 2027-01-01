@@ -9,6 +9,12 @@ public final class InventoryOpenEvent extends InventoryEvent implements Cancella
 
     private boolean cancelled;
     private org.domi.furnace.api.text.Text titleOverride;
+    private org.domi.furnace.api.inventory.Inventory opening;
+
+    /** 열리려는 창의 위쪽 칸(읽고 쓸 수 있다, 이벤트가 도는 동안 그 스레드에서만). 없으면 null. */
+    public org.domi.furnace.api.inventory.Inventory openingTop() { return opening; }
+
+    public void openingTop(org.domi.furnace.api.inventory.Inventory opening) { this.opening = opening; }
 
     @Override
     public boolean isCancelled() { return cancelled; }

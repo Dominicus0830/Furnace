@@ -146,7 +146,9 @@ class PacketShimVanillaBehaviorTest {
                 () -> ClientboundLevelChunkPacketData.class.getConstructor(net.minecraft.nbt.CompoundTag.class, byte[].class, List.class));
         // 손으로 쓴 shim(T-182): 바닐라처럼 바이트 읽기 생성자만 공개(바닐라의 LevelLightEngine 생성자는 아직 없다)
         assertEquals(1, ClientboundLightUpdatePacketData.class.getConstructors().length);
-        assertEquals(0, ClientboundSetPlayerTeamPacket.Parameters.class.getConstructors().length);
+        // 바닐라의 public 생성자 둘 가운데 팀을 받는 것만 있다(점수판 라이브러리). 바이트 읽기 생성자는 아직 없다
+        assertEquals(1, ClientboundSetPlayerTeamPacket.Parameters.class.getConstructors().length);
+        ClientboundSetPlayerTeamPacket.Parameters.class.getConstructor(net.minecraft.world.scores.PlayerTeam.class);
         // 바닐라에 public 이 있는 것은 그대로
         assertTrue(Modifier.isPublic(ClientboundGameEventPacket.Type.class.getDeclaredConstructor(int.class).getModifiers()));
     }

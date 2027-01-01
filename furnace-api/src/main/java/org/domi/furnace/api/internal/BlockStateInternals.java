@@ -73,6 +73,12 @@ public interface BlockStateInternals {
     /** 바닐라 BlockBehaviour.speedFactor(블록 속성). 모르는 번호면 1. */
     float blockSpeedFactor(int stateId);
 
+    /** 바닐라 BlockBehaviour.explosionResistance(그 상태가 속한 블록의 지금 값). 모르는 번호면 0. */
+    float blockExplosionResistance(int stateId);
+
+    /** 플러그인이 바닐라 필드를 리플렉션으로 바꿀 때(BedWars 의 TNT 저항 유리): 그 블록의 폭발 저항을 바꾼다. 모르는 번호면 아무것도 안 한다. */
+    void setBlockExplosionResistance(int stateId, float value);
+
     /** 바닐라 BlockBehaviour.jumpFactor(블록 속성). 모르는 번호면 1. */
     float blockJumpFactor(int stateId);
 

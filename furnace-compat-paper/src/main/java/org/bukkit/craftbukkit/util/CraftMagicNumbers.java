@@ -50,19 +50,14 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return Item.byKey(material.getKey().toString());
     }
 
-    /** 옛 데이터 값: Furnace 는 옛 평탄화 표를 갖지 않아 늘 0 이다(지금 상태의 속성은 옛 값으로 바꾸지 않는다). */
-    public static byte toLegacyData(net.minecraft.world.level.block.state.BlockState state) { return 0; }
+    /** Paper CraftLegacy.toLegacyData(state). */
+    public static byte toLegacyData(net.minecraft.world.level.block.state.BlockState state) {
+        return org.domi.furnace.compat.paper.LegacyBlockData.of(org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state).getAsString());
+    }
 
-    /**
-     * 옛 (재료, 데이터) → 상태. Paper 처럼 블록이 아닌 재료는 공기의 기본 상태다. 옛 데이터 값은 지원하지 않아 무시하고 기본 상태를 돌려준다 —
-     * 데이터가 0 이 아니면 부른 플러그인마다 한 번 알린다(조용히 다른 블록이 나오지 않게).
-     */
+    /** 옛 (재료, 데이터) → 상태(Paper: CraftLegacy.fromLegacyData(toLegacy(재료), 데이터)). 표에 없으면 공기. */
     public static net.minecraft.world.level.block.state.BlockState getBlock(Material material, byte data) {
-        if (data != 0) {
-            org.domi.furnace.compat.nms.NmsCaller.warnOnce("legacy-block-data", "compat.legacy-block-data");
-        }
-        Block b = getBlock(material);
-        return (b == null ? net.minecraft.world.level.block.Blocks.AIR : b).defaultBlockState();
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) org.domi.furnace.compat.paper.CompatBlockData.fromLegacy(material, data)).getState();
     }
 
     /** Bukkit Material 열거형에 없는 블록(데이터 팩·플러그인 블록)이면 null. */
@@ -97,11 +92,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) { return fromLegacy(material.getItemType()); }
 
-    /** Paper: CraftBlockData.fromData(CraftMagicNumbers.getBlock(material, data)) — 옛 데이터 값은 지원하지 않아 0 이 아니면 한 번 알리고 기본 상태. */
+    /** Paper: CraftBlockData.fromData(CraftMagicNumbers.getBlock(material, data)). */
     @Override
     public org.bukkit.block.data.BlockData fromLegacy(Material material, byte data) {
-        if (data != 0) org.domi.furnace.compat.nms.NmsCaller.warnOnce("legacy-block-data", "compat.legacy-block-data");
-        return org.domi.furnace.compat.paper.CompatBlockData.create(material);
+        return org.domi.furnace.compat.paper.CompatBlockData.fromLegacy(material, data);
     }
 
     @Override

@@ -81,7 +81,9 @@ public final class CompatEffects {
             var l = b.getLocation();
             return ParticleEffect.Vibration.toBlock(new BlockPos(l.getBlockX(), l.getBlockY(), l.getBlockZ()), v.getArrivalTime());
         }
-        // 엔티티로 가는 진동은 엔티티 네트워크 번호·눈높이가 필요한데 Furnace API 가 아직 내주지 않는다
-        throw new UnsupportedFeature("Vibration.Destination.EntityDestination", "there is no vibration particle towards an entity yet - use BlockDestination");
+        var target = ((Vibration.Destination.EntityDestination) v.getDestination()).getEntity();
+        // 눈높이: 생물은 제 값, 나머지는 바닐라 기본(키의 0.85)
+        float eye = target instanceof org.bukkit.entity.LivingEntity living ? (float) living.getEyeHeight() : (float) (target.getHeight() * 0.85);
+        return ParticleEffect.Vibration.toEntity(target.getEntityId(), eye, v.getArrivalTime());
     }
 }
