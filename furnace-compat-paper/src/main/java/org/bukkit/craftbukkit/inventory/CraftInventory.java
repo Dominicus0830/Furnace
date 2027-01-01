@@ -41,9 +41,24 @@ public class CraftInventory implements Inventory {
 
     private static InventoryType typeOf(net.minecraft.world.Container c) {
         if (c instanceof net.minecraft.world.entity.player.Inventory) return InventoryType.PLAYER;
+        if (c instanceof org.domi.furnace.compat.nms.NmsHandleContainer view) return view.furnaceType();
         if (c instanceof net.minecraft.world.inventory.PlayerEnderChestContainer) return InventoryType.ENDER_CHEST;
-        if (!(c instanceof net.minecraft.world.inventory.CraftingContainer)) return InventoryType.CHEST;
-        return c.getContainerSize() >= 9 ? InventoryType.WORKBENCH : InventoryType.CRAFTING;
+        if (c instanceof net.minecraft.world.inventory.MerchantContainer) return InventoryType.MERCHANT;
+        if (c instanceof net.minecraft.world.inventory.CraftingContainer) return c.getContainerSize() >= 9 ? InventoryType.WORKBENCH : InventoryType.CRAFTING;
+        return switch (c) {   // 블록 엔티티(하위 종류가 먼저)
+            case net.minecraft.world.level.block.entity.DropperBlockEntity b -> InventoryType.DROPPER;
+            case net.minecraft.world.level.block.entity.DispenserBlockEntity b -> InventoryType.DISPENSER;
+            case net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity b -> InventoryType.BLAST_FURNACE;
+            case net.minecraft.world.level.block.entity.SmokerBlockEntity b -> InventoryType.SMOKER;
+            case net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity b -> InventoryType.FURNACE;
+            case net.minecraft.world.level.block.entity.BrewingStandBlockEntity b -> InventoryType.BREWING;
+            case net.minecraft.world.level.block.entity.Hopper b -> InventoryType.HOPPER;
+            case net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity b -> InventoryType.SHULKER_BOX;
+            case net.minecraft.world.level.block.entity.BarrelBlockEntity b -> InventoryType.BARREL;
+            case net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity b -> InventoryType.CHISELED_BOOKSHELF;
+            case net.minecraft.world.level.block.entity.JukeboxBlockEntity b -> InventoryType.JUKEBOX;
+            default -> InventoryType.CHEST;
+        };
     }
 
     /** Paper {@code getInventory()}: 감싼 NMS 컨테이너(컨테이너를 감싼 것은 같은 객체, 서버 인벤토리는 살아 있는 보기). */
@@ -222,6 +237,18 @@ public class CraftInventory implements Inventory {
     }
 
     /** 저장 칸에서 합칠 수 있는 첫 칸(같은 종류이고 가득 차지 않은 칸), 없으면 -1. */
+    /** Paper {@code firstPartial(Material)}: 그 종류의 덜 찬 첫 칸(없으면 -1). */
+    public int firstPartial(org.bukkit.Material material) {
+        com.google.common.base.Preconditions.checkArgument(material != null, "Material cannot be null");
+        org.bukkit.Material modern = org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(material);
+        ItemStack[] contents = getStorageContents();
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack item = contents[i];
+            if (item != null && item.getType() == modern && item.getAmount() < item.getMaxStackSize()) return i;
+        }
+        return -1;
+    }
+
     private int firstPartial(ItemStack item) {
         ItemStack[] inv = getStorageContents();
         ItemStack filter = item;

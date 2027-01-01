@@ -239,10 +239,46 @@ public final class CraftServer implements Server {
         return new org.bukkit.craftbukkit.util.CraftIconCache(out.toByteArray());
     }
 
+    /** Paper 처럼 아이콘이 없어도 빈 CraftIconCache(null 아님). */
     @Override
-    public org.bukkit.util.CachedServerIcon getServerIcon() {
-        byte[] png = CompatInternals.get().serverIconPng();
-        return png == null ? null : new org.bukkit.craftbukkit.util.CraftIconCache(png);
+    public org.bukkit.craftbukkit.util.CraftIconCache getServerIcon() {
+        return new org.bukkit.craftbukkit.util.CraftIconCache(CompatInternals.get().serverIconPng());
+    }
+
+    @Override
+    public io.papermc.paper.datapack.PaperDatapackManager getDatapackManager() { return org.domi.furnace.compat.paper.CompatDatapacks.INSTANCE; }
+
+    // ---- CraftServer 의 Bukkit API 밖 메서드(Paper 와 같은 이름·반환형)
+
+    public org.bukkit.craftbukkit.metadata.EntityMetadataStore getEntityMetadata() { return Compat.entityMetadata(); }
+
+    public org.bukkit.craftbukkit.metadata.PlayerMetadataStore getPlayerMetadata() { return Compat.playerMetadata(); }
+
+    public org.bukkit.craftbukkit.metadata.WorldMetadataStore getWorldMetadata() { return Compat.worldMetadata(); }
+
+    /** bukkit.yml 이 없어 settings.spawn-radius 는 없는 값(-1: server.properties 를 따른다). */
+    public int getBukkitSpawnRadius() { return -1; }
+
+    /** bukkit.yml settings.warn-on-overload 의 기본값. */
+    public boolean getWarnOnOverload() { return true; }
+
+    /** commands.yml command-block-overrides("*" 은 전부). */
+    public boolean getCommandBlockOverride(String command) {
+        var overrides = commandsConfiguration().getStringList("command-block-overrides");
+        return overrides.contains("*") || overrides.contains(command);
+    }
+
+    /** bukkit.yml 자리(Furnace 는 만들지 않는다 — Paper 의 기본 경로). */
+    public java.io.File getConfigFile() { return new java.io.File("bukkit.yml"); }
+
+    public void disablePlugins() { getPluginManager().disablePlugins(); }
+
+    public void enablePlugin(org.bukkit.plugin.Plugin plugin) { getPluginManager().enablePlugin(plugin); }
+
+    public void enablePlugins(org.bukkit.plugin.PluginLoadOrder type) {
+        for (org.bukkit.plugin.Plugin p : getPluginManager().getPlugins()) {
+            if (!p.isEnabled() && p.getDescription().getLoad() == type) enablePlugin(p);
+        }
     }
 
     @Override
@@ -465,7 +501,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public Collection<? extends Player> getOnlinePlayers() { return onlineView; }
+    public java.util.List<Player> getOnlinePlayers() { return onlineView; }
 
     @Override
     public int getMaxPlayers() { return f().maxPlayers(); }
@@ -843,8 +879,54 @@ public final class CraftServer implements Server {
     @Override
     public io.papermc.paper.threadedregions.scheduler.AsyncScheduler getAsyncScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.ASYNC; }
 
+    /** Paper {@code tabComplete}(5개): 플레이어만. 명령 줄이면 명령 완성, 아니면 채팅 이름 완성 뒤 {@code TabCompleteEvent}. */
+    public java.util.List<String> tabComplete(org.bukkit.command.CommandSender sender, String message, net.minecraft.server.level.ServerLevel world,
+            net.minecraft.world.phys.Vec3 pos, boolean forCommand) {
+        if (!(sender instanceof org.bukkit.entity.Player player)) return com.google.common.collect.ImmutableList.of();
+        boolean command = message.startsWith("/") || forCommand;
+        java.util.List<String> offers = command ? commandCompletions(player, message, pos) : tabCompleteChat(player, message);
+        var event = new org.bukkit.event.server.TabCompleteEvent(player, message, offers, command,
+                pos == null ? null : new org.bukkit.Location(player.getWorld(), Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z)));
+        getPluginManager().callEvent(event);
+        return event.isCancelled() ? java.util.Collections.emptyList() : event.getCompletions();
+    }
+
+    private java.util.List<String> commandCompletions(org.bukkit.entity.Player player, String message, net.minecraft.world.phys.Vec3 pos) {
+        int limit = org.spigotmc.SpigotConfig.tabComplete;
+        if (limit >= 0 && message.length() <= limit && !message.contains(" ")) return com.google.common.collect.ImmutableList.of();
+        String line = message.startsWith("/") ? message.substring(1) : message;
+        java.util.List<String> found = null;
+        try {
+            found = pos == null ? getCommandMap().tabComplete(player, line)
+                    : getCommandMap().tabComplete(player, line, new org.bukkit.Location(player.getWorld(), pos.x, pos.y, pos.z));
+        } catch (org.bukkit.command.CommandException ex) {
+            player.sendMessage(org.bukkit.ChatColor.RED + "An internal error occurred while attempting to tab-complete this command");
+            getLogger().log(java.util.logging.Level.SEVERE, "Exception when " + player.getName() + " attempted to tab complete " + line, ex);
+        }
+        return found == null ? com.google.common.collect.ImmutableList.of() : found;
+    }
+
+    /** Paper {@code tabCompleteChat}: 마지막 낱말로 시작하는 (보이는) 접속자 이름, {@code PlayerChatTabCompleteEvent} 가 고칠 수 있다. */
+    @SuppressWarnings("deprecation")
+    public java.util.List<String> tabCompleteChat(org.bukkit.entity.Player player, String message) {
+        java.util.List<String> completions = new java.util.ArrayList<>();
+        var event = new org.bukkit.event.player.PlayerChatTabCompleteEvent(player, message, completions);
+        String token = event.getLastToken();
+        for (org.bukkit.entity.Player other : getOnlinePlayers()) {
+            if (player.canSee(other) && org.bukkit.util.StringUtil.startsWithIgnoreCase(other.getName(), token)) completions.add(other.getName());
+        }
+        getPluginManager().callEvent(event);
+        java.util.Iterator<?> it = completions.iterator();
+        while (it.hasNext()) if (!(it.next() instanceof String)) it.remove();
+        completions.sort(String.CASE_INSENSITIVE_ORDER);
+        return completions;
+    }
+
+    /** Paper: bukkit.yml 의 spawn-radius 설정을 지운다. Furnace 에는 그 설정이 없어 지울 것이 없다({@link #getBukkitSpawnRadius} 는 늘 -1). */
+    public void removeBukkitSpawnRadius() {}
+
     @Override
-    public io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler getGlobalRegionScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.GLOBAL; }
+    public io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler getGlobalRegionScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.GLOBAL; }
 
     @Override
     public io.papermc.paper.threadedregions.scheduler.RegionScheduler getRegionScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.REGION; }
@@ -855,7 +937,7 @@ public final class CraftServer implements Server {
     @Override
     public org.bukkit.plugin.messaging.Messenger getMessenger() { return Compat.messenger(); }
 
-    private final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = new org.bukkit.craftbukkit.help.SimpleHelpMap();
+    private final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = new org.bukkit.craftbukkit.help.SimpleHelpMap(this);
 
     @Override
     public org.bukkit.help.HelpMap getHelpMap() { return helpMap; }

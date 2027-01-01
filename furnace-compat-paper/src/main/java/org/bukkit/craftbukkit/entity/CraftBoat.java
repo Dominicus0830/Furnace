@@ -9,6 +9,9 @@ public class CraftBoat extends org.bukkit.craftbukkit.entity.CraftVehicle implem
 
     public CraftBoat(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftBoat(server, entity)}. */
+    public CraftBoat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.Boat entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
 
     private static org.bukkit.entity.Boat.Type typeOf(int ordinal) {
@@ -16,34 +19,11 @@ public class CraftBoat extends org.bukkit.craftbukkit.entity.CraftVehicle implem
         return ordinal >= 0 && ordinal < all.length ? all[ordinal] : org.bukkit.entity.Boat.Type.OAK;
     }
 
-    /** Paper getTreeSpecies: 가문비·자작·정글·아카시아·짙은 참나무만 따로, 나머지는 GENERIC. */
-    private static org.bukkit.TreeSpecies speciesOf(org.bukkit.entity.Boat.Type type) {
-        return switch (type) {
-            case SPRUCE -> org.bukkit.TreeSpecies.REDWOOD;
-            case BIRCH -> org.bukkit.TreeSpecies.BIRCH;
-            case JUNGLE -> org.bukkit.TreeSpecies.JUNGLE;
-            case ACACIA -> org.bukkit.TreeSpecies.ACACIA;
-            case DARK_OAK -> org.bukkit.TreeSpecies.DARK_OAK;
-            default -> org.bukkit.TreeSpecies.GENERIC;
-        };
-    }
-
-    private static org.bukkit.entity.Boat.Type typeOf(org.bukkit.TreeSpecies species) {
-        return switch (species) {
-            case REDWOOD -> org.bukkit.entity.Boat.Type.SPRUCE;
-            case BIRCH -> org.bukkit.entity.Boat.Type.BIRCH;
-            case JUNGLE -> org.bukkit.entity.Boat.Type.JUNGLE;
-            case ACACIA -> org.bukkit.entity.Boat.Type.ACACIA;
-            case DARK_OAK -> org.bukkit.entity.Boat.Type.DARK_OAK;
-            default -> org.bukkit.entity.Boat.Type.OAK;
-        };
-    }
+    @Override
+    public org.bukkit.TreeSpecies getWoodType() { return org.domi.furnace.compat.paper.BoatWood.species(getBoatType()); }
 
     @Override
-    public org.bukkit.TreeSpecies getWoodType() { return speciesOf(getBoatType()); }
-
-    @Override
-    public void setWoodType(org.bukkit.TreeSpecies species) { setBoatType(typeOf(species)); }
+    public void setWoodType(org.bukkit.TreeSpecies species) { setBoatType(org.domi.furnace.compat.paper.BoatWood.type(species)); }
 
     @Override
     public org.bukkit.entity.Boat.Type getBoatType() { return typeOf(org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), V, org.domi.furnace.api.entity.VehicleState::boatType, 0, "Boat#getBoatType")); }

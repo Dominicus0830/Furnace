@@ -10,6 +10,9 @@ public class CraftCat extends org.bukkit.craftbukkit.entity.CraftTameableAnimal 
 
     public CraftCat(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftCat(server, entity)}. */
+    public CraftCat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Cat entity) { super(server, entity); }
+
     @Override
     public Type getCatType() {
         return org.bukkit.Registry.CAT_VARIANT.getOrThrow(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::catVariant, "minecraft:tabby", "Cat#getCatType")));

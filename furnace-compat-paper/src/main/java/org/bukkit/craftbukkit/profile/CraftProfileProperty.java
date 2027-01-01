@@ -114,6 +114,12 @@ public final class CraftProfileProperty {
         }
     }
 
+    /** Paper CraftProfileProperty: authlib 속성의 서명 확인. */
+    public static boolean hasValidSignature(com.mojang.authlib.properties.Property property) {
+        return property.signature() != null
+                && org.domi.furnace.compat.paper.Compat.furnace().verifyProfileProperty(property.name(), property.value(), property.signature());
+    }
+
     /** 이 속성이 Mojang 서명을 가졌고 맞는가(서버의 공개키로 확인, 키를 아직 모르면 거짓). */
     public static boolean hasValidSignature(ProfileProperty property) {
         return property.isSigned() && org.domi.furnace.compat.paper.Compat.furnace().verifyProfileProperty(property.getName(), property.getValue(), property.getSignature());

@@ -6,14 +6,14 @@ import org.bukkit.block.data.BlockData;
 public interface RespawnAnchor extends BlockData {
 
     default int getCharges() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("charges");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("charges");
     }
 
     default void setCharges(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("charges", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("charges", value);
     }
 
     default int getMaximumCharges() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("charges");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("charges");
     }
 }

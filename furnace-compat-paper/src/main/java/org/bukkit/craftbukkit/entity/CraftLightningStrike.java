@@ -5,6 +5,9 @@ public class CraftLightningStrike extends org.bukkit.craftbukkit.entity.CraftEnt
 
     public CraftLightningStrike(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftLightningStrike(server, entity)}. */
+    public CraftLightningStrike(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.LightningBolt entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.LightningState> L = org.domi.furnace.api.entity.LightningState.class;
 
     private final org.bukkit.entity.LightningStrike.Spigot spigot = new org.bukkit.entity.LightningStrike.Spigot() {

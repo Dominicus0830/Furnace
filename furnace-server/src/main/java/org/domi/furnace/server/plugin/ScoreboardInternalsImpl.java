@@ -52,6 +52,9 @@ final class ScoreboardInternalsImpl {
         }
 
         @Override
+        public void forgetPlayerBoard(java.util.UUID player) { host.core().scoreboards().playerLeft(player); }
+
+        @Override
         public Criteria criteria(String name) {
             if (name == null) return null;
             return ObjectiveCriteria.byName(name).map(ScoreboardInternalsImpl::criteriaOf).orElse(null);

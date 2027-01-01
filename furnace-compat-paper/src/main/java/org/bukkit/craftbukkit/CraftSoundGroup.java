@@ -33,13 +33,20 @@ public class CraftSoundGroup implements SoundGroup {
 
     private static Sound sound(String key) { return Sound.byKey(NamespacedKey.fromString(key)); }
 
+    /** Paper CraftSoundGroup(SoundType). */
+    private CraftSoundGroup(net.minecraft.world.level.block.SoundType soundType) { this(row(soundType)); }
+
+    private static String row(net.minecraft.world.level.block.SoundType soundType) {
+        return soundType.getVolume() + " " + soundType.getPitch() + " " + soundType.getBreakSound().getLocation() + " " + soundType.getStepSound().getLocation() + " "
+                + soundType.getPlaceSound().getLocation() + " " + soundType.getHitSound().getLocation() + " " + soundType.getFallSound().getLocation();
+    }
+
     /** 서버 블록 소리 표 한 줄(BlockStateInternals.blockSoundType)의 묶음. */
     public static SoundGroup of(String row) { return SOUND_GROUPS.computeIfAbsent(row, CraftSoundGroup::new); }
 
     /** Paper 꼴: 바닐라 SoundType 상수 하나에 묶음 하나. */
     public static SoundGroup getSoundGroup(net.minecraft.world.level.block.SoundType soundType) {
-        return of(soundType.getVolume() + " " + soundType.getPitch() + " " + soundType.getBreakSound().getLocation() + " " + soundType.getStepSound().getLocation() + " "
-                + soundType.getPlaceSound().getLocation() + " " + soundType.getHitSound().getLocation() + " " + soundType.getFallSound().getLocation());
+        return of(row(soundType));
     }
 
     /** 같은 꼴의 바닐라 SoundType 상수. */

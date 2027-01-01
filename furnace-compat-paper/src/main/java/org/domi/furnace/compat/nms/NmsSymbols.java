@@ -37,6 +37,18 @@ public final class NmsSymbols {
         return n != null && (n.startsWith("net/minecraft/") || n.startsWith("org/bukkit/craftbukkit/"));
     }
 
+    /** Paper 서버 전용 내부 클래스가 있는 이름공간(paper-api 와 섞여 있어, 쓰는 쪽이 껍데기 표지까지 본다). */
+    static final String[] PAPER_INTERNAL = {"io/papermc/paper/", "com/destroystokyo/paper/", "ca/spottedleaf/"};
+
+    /** 플러그인 코드의 참조를 판정할 이름인가: NMS·CraftBukkit 전부와, Paper 내부 이름공간에서 껍데기이거나 껍데기 멤버가 섞인 손 클래스(paper-api 와 다 채운 손 클래스는 아니다). */
+    boolean linkJudged(String internalName) {
+        String n = element(internalName);
+        if (n == null) return false;
+        if (isNms(n)) return true;
+        for (String p : PAPER_INTERNAL) if (n.startsWith(p)) return isShellClass(n) || !info(n).shell.isEmpty();
+        return false;
+    }
+
     /** 배열 서술자({@code [[Lfoo/Bar;})면 원소 클래스 내부 이름, 기본형 배열이면 null, 아니면 그대로. */
     static String element(String internalName) {
         if (internalName == null || internalName.isEmpty() || internalName.charAt(0) != '[') return internalName;

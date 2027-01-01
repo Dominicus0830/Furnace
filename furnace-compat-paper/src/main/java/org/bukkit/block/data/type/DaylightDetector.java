@@ -6,10 +6,10 @@ import org.bukkit.block.data.AnaloguePowerable;
 public interface DaylightDetector extends AnaloguePowerable {
 
     default boolean isInverted() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("inverted");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("inverted");
     }
 
     default void setInverted(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("inverted", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("inverted", value);
     }
 }

@@ -173,6 +173,12 @@ public final class EntityViewsImpl implements EntityViews {
         return a == null ? Optional.empty() : Optional.of((Disguise) a.source());
     }
 
+    /** PlayerLifecycle#forgetVisibility. */
+    public void forget(Player viewer, UUID target) {
+        var v = viewer(viewer);
+        refresh(EntityViewRules.forget(v, target), v, false);
+    }
+
     /** 플러그인이 꺼질 때: 그 플러그인이 건 규칙을 거두고 보던 사람에게 다시 맞춘다. */
     public void removeAll(FurnacePlugin plugin) {
         for (Change c : EntityViewRules.removeOwner(plugin)) refresh(c, null, true);

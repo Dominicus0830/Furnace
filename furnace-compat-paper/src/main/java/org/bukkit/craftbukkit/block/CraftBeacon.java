@@ -20,6 +20,11 @@ public class CraftBeacon extends CraftBlockEntityState implements org.bukkit.blo
 
     public CraftBeacon(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftBeacon(org.bukkit.World world, net.minecraft.world.level.block.entity.BeaconBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     /** Paper getEntitiesInRange: 월드의 신호기 값(단·범위)으로 범위 안 플레이어를 센다. 신호기가 아니면 빈 목록. */
     @Override
     public Collection<LivingEntity> getEntitiesInRange() {

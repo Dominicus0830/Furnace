@@ -89,6 +89,11 @@ public final class NmsSignTexts {
     }
 
     /** 바닐라 SignText 코덱 읽기: messages 4줄(JSON), filtered_messages(없으면 messages), color(없거나 모르면 검정), has_glowing_text. */
+    public static SignText sign(NbtCompound tag) { return fromTag(tag); }
+
+    /** 호환 모듈 전용: 면의 저장 꼴. */
+    public static NbtCompound tag(SignText t) { return toTag(t); }
+
     static SignText fromTag(NbtCompound tag) {
         Component[] m = lines(tag, "messages");
         if (m == null) throw new IllegalStateException("sign text without four messages: " + tag);

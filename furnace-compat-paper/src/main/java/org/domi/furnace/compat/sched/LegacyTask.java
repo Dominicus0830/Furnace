@@ -10,6 +10,26 @@ public interface LegacyTask {
 
     FurnacePlugin owner();
 
+    // ---- Paper CraftTask 의 비공개 값(반사로 읽고 고치는 플러그인용)
+
+    /** 반복 간격(틱). 반복이 아니면 -1. */
+    long periodTicks();
+
+    /** 반복 간격을 바꾼다(Paper CraftTask#setPeriod — 다음 차례부터). */
+    void periodTicks(long period);
+
+    /** 다음에 돌 스케줄러 틱. */
+    long nextRunTick();
+
+    /** 다음에 돌 틱을 바꾼다(Paper CraftTask#setNextRun). 대기 중이면 새 차례로 다시 선다. */
+    void nextRunTick(long tick);
+
+    /** 만든 때({@link System#nanoTime}). */
+    long createdAtNanos();
+
+    /** 맡긴 몸통. */
+    Runnable body();
+
     /** 전역(주) 스레드에서 도는 작업이면 true, 비동기 실행기에서 도는 작업이면 false. */
     boolean isSync();
 

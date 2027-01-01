@@ -82,11 +82,19 @@ class ChunkAccess {
      */
     final org.domi.furnace.api.internal.ChunkInternals.ChunkView furnaceFixedView;
 
+    /** 바닐라 ChunkAccess#biomeRegistry(플러그인·생성기 몸통이 읽는다). */
+    public final net.minecraft.core.Registry<Biome> biomeRegistry;
+
+    private static net.minecraft.core.Registry<Biome> furnaceBiomes() {
+        return net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+    }
+
     protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ) { this(furnaceWorld, chunkX, chunkZ, null); }
 
     /** 호환 모듈 전용: fixed 가 있으면 월드에 올라오지 않은 청크의 내용(위 {@link #furnaceFixedView}). */
     ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, org.domi.furnace.api.internal.ChunkInternals.ChunkView fixed) {
         this.furnaceFixedView = fixed;
+        this.biomeRegistry = furnaceBiomes();
         this.persistentDataContainer = fixed == null ? org.domi.furnace.compat.paper.PdcViews.craftDirty(
                 new org.domi.furnace.compat.paper.ChunkPdc(furnaceWorld.dimension(), chunkX, chunkZ)) : org.domi.furnace.compat.paper.PdcViews.looseDirty();
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
@@ -115,6 +123,7 @@ class ChunkAccess {
      */
     protected ChunkAccess(World furnaceWorld, int chunkX, int chunkZ, boolean generating) {
         this.furnaceFixedView = null;
+        this.biomeRegistry = furnaceBiomes();
         this.persistentDataContainer = org.domi.furnace.compat.paper.PdcViews.looseDirty();
         this.furnaceWorld = java.util.Objects.requireNonNull(furnaceWorld, "world");
         this.pos = new ChunkPos(chunkX, chunkZ);
@@ -143,6 +152,7 @@ class ChunkAccess {
         this.persistentDataContainer = org.domi.furnace.compat.paper.PdcViews.looseDirty();
         this.furnaceWorld = null;
         this.furnaceMirror = null;
+        this.biomeRegistry = biomeRegistry;
         this.pos = pos;
         this.chunkPos = pos;
         this.locX = pos.x;
@@ -170,6 +180,7 @@ class ChunkAccess {
     /** 호환 모듈 전용: 다 만든 청크를 감싸는 덮개({@link ImposterProtoChunk}) — 섹션·표·거울까지 감싼 청크의 것을 그대로 쓴다. */
     ChunkAccess(ChunkAccess wrapped) {
         this.furnaceFixedView = wrapped.furnaceFixedView;
+        this.biomeRegistry = wrapped.biomeRegistry;
         this.persistentDataContainer = wrapped.persistentDataContainer;
         this.furnaceWorld = wrapped.furnaceWorld;
         this.furnaceMirror = wrapped.furnaceMirror;

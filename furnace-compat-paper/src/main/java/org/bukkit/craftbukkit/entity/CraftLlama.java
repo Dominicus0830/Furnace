@@ -5,6 +5,9 @@ public class CraftLlama extends org.bukkit.craftbukkit.entity.CraftChestedHorse 
 
     public CraftLlama(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftLlama(server, entity)}. */
+    public CraftLlama(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.Llama entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public org.bukkit.entity.Llama.Color getColor() { return org.bukkit.entity.Llama.Color.values()[org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::llamaColor, 0, "Llama#getColor")]; }

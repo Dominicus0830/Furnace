@@ -9,6 +9,9 @@ public class CraftPanda extends org.bukkit.craftbukkit.entity.CraftAnimals imple
 
     public CraftPanda(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftPanda(server, entity)}. */
+    public CraftPanda(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Panda entity) { super(server, entity); }
+
     @Override
     public boolean isSitting() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.MobState::sitting, false, "Panda#isSitting"); }
 

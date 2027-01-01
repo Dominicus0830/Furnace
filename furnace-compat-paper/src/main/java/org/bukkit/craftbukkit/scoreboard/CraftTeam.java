@@ -26,6 +26,16 @@ final class CraftTeam extends CraftScoreboardComponent implements Team {
 
     private final ScoreboardInternals.Team team;
 
+    public static net.minecraft.world.scores.Team.Visibility bukkitToNotch(NameTagVisibility visibility) {
+        return net.minecraft.world.scores.Team.Visibility.values()[visibility.ordinal()];
+    }
+
+    public static NameTagVisibility notchToBukkit(net.minecraft.world.scores.Team.Visibility visibility) { return NameTagVisibility.values()[visibility.ordinal()]; }
+
+    CraftTeam(CraftScoreboard scoreboard, net.minecraft.world.scores.PlayerTeam team) {
+        this(scoreboard, org.domi.furnace.compat.nms.NmsLinkedScoreboard.handleOf(team));
+    }
+
     CraftTeam(CraftScoreboard scoreboard, ScoreboardInternals.Team team) {
         super(scoreboard);
         this.team = team;

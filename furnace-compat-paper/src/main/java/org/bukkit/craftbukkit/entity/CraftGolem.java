@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftGolem extends org.bukkit.craftbukkit.entity.CraftCreature implements org.bukkit.entity.Golem {
 
     public CraftGolem(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftGolem(server, entity)}. */
+    public CraftGolem(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.AbstractGolem entity) { super(server, entity); }
 }

@@ -6,26 +6,26 @@ import org.bukkit.block.data.Waterlogged;
 public interface Leaves extends Waterlogged {
 
     default boolean isPersistent() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("persistent");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("persistent");
     }
 
     default void setPersistent(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("persistent", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("persistent", value);
     }
 
     default int getDistance() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("distance");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("distance");
     }
 
     default void setDistance(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("distance", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("distance", value);
     }
 
     default int getMaximumDistance() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("distance");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("distance");
     }
 
     default int getMinimumDistance() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("distance");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).minProp("distance");
     }
 }

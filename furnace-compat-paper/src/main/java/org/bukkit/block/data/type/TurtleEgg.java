@@ -6,18 +6,18 @@ import org.bukkit.block.data.Hatchable;
 public interface TurtleEgg extends Hatchable {
 
     default int getEggs() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("eggs");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("eggs");
     }
 
     default void setEggs(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("eggs", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("eggs", value);
     }
 
     default int getMinimumEggs() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("eggs");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).minProp("eggs");
     }
 
     default int getMaximumEggs() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("eggs");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("eggs");
     }
 }

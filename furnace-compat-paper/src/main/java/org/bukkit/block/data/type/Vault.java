@@ -8,19 +8,19 @@ public interface Vault extends Directional {
     enum State { INACTIVE, ACTIVE, UNLOCKING, EJECTING }
 
     default Vault.State getTrialSpawnerState() {
-        return Vault.State.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("vault_state").toUpperCase(java.util.Locale.ROOT));
+        return Vault.State.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("vault_state").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setTrialSpawnerState(Vault.State value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("vault_state", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("vault_state", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     default boolean isOminous() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("ominous");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("ominous");
     }
 
     default void setOminous(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("ominous", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("ominous", value);
     }
 }

@@ -173,6 +173,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         return h;
     }
 
+    /** 바닐라 dimensionTypeId: 이 월드의 차원 타입 이름. */
+    public net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.DimensionType> dimensionTypeId() {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION_TYPE, net.minecraft.resources.ResourceLocation.parse(furnace().dimensionType()));
+    }
+
     /** 바닐라 Level#dimensionType: {@code dimensionTypeRegistration().value()}. */
     public net.minecraft.world.level.dimension.DimensionType dimensionType() { return dimensionTypeRegistration().value(); }
 

@@ -27,10 +27,26 @@ import org.objectweb.asm.Opcodes;
 final class WholeClasses {
     private WholeClasses() {}
 
-    /** 통째로 옮기는 꾸러미. 여기 더할 때는 NMS 상태를 읽지 않는지(값·NBT·글자 계산뿐인지) 확인한다. */
+    /** 통째로 옮기는 꾸러미(이름 앞부분). 손으로 쓴 클래스가 있으면 그쪽이 먼저다. 여기 더할 때는 NMS 상태를 읽지 않는지(값·NBT·글자 계산뿐인지) 확인한다. */
     static final List<String> PACKAGES = List.of(
             // 옛 저장 꼴(NBT·JSON)을 지금 판 꼴로 바꾸는 변환기: 표는 자기 초기화 안에서만 찬다
-            "ca/spottedleaf/dataconverter/");
+            "ca/spottedleaf/dataconverter/",
+            // 서버에 닿지 않는 동시성 모음·잠금·작업 줄(2026-12-27, 1.20.1): 플러그인이 만들어 쓰는 자료 구조뿐이고, 스레드는 만든 쪽이 시작한다
+            "ca/spottedleaf/concurrentutil/",
+            // 값 묶음·거리 퍼뜨리기 같은 자료 구조(만든 쪽만 쓴다)
+            "com/destroystokyo/paper/util/PooledHashSets", "com/destroystokyo/paper/util/concurrent/", "com/destroystokyo/paper/util/map/",
+            "com/destroystokyo/paper/util/maplist/", "io/papermc/paper/util/IntervalledCounter",
+            "io/papermc/paper/util/misc/", "io/papermc/paper/util/table/", "io/papermc/paper/chunk/SingleThreadChunkRegionManager",
+            "com/destroystokyo/paper/antixray/BitStorage",
+            // 로그 한 줄에 클래스 정보를 덧붙인 것, 플러그인 의존 고리 찾기(그래프 계산)
+            "io/papermc/paper/logging/DelegateLogEvent", "io/papermc/paper/logging/ExtraClassInfoLogEvent",
+            "io/papermc/paper/plugin/entrypoint/strategy/JohnsonSimpleCycles", "io/papermc/paper/plugin/entrypoint/strategy/PluginGraphCycleException",
+            // /paper 명령(2026-12-27, 1.20.1): 하위 명령 표와 이벤트 이름 손잡이가 정적 초기화에서만 찬다. 서버는 이 명령을 스스로 등록하지 않는다
+            "io/papermc/paper/command/PaperCommand", "io/papermc/paper/command/subcommands/DumpListenersCommand",
+            // Paper 설정 파일의 값 형식(글자 ↔ 값)
+            "io/papermc/paper/configuration/type/Duration", "io/papermc/paper/configuration/type/fallback/FallbackValueSerializer",
+            // 예외의 줄 이름을 Mojang 이름으로 되돌리는 로그 정책(되돌리개는 StacktraceDeobfuscator)
+            "io/papermc/paper/logging/StacktraceDeobfuscatingRewritePolicy");
 
     static boolean whole(String n) {
         for (String p : PACKAGES) if (n.startsWith(p)) return true;

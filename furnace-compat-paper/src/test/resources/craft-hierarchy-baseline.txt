@@ -4,7 +4,6 @@ access org/bukkit/craftbukkit/CraftChunk paper=1 furnace=11
 access org/bukkit/craftbukkit/CraftEffect paper=1 furnace=11
 access org/bukkit/craftbukkit/CraftOfflinePlayer paper=1 furnace=11
 access org/bukkit/craftbukkit/block/banner/CraftPatternType paper=1 furnace=11
-access org/bukkit/craftbukkit/block/data/CraftBlockData paper=1 furnace=401
 access org/bukkit/craftbukkit/block/sign/CraftSignSide paper=1 furnace=11
 access org/bukkit/craftbukkit/entity/CraftAgeable paper=1 furnace=401
 access org/bukkit/craftbukkit/entity/CraftAnimals paper=1 furnace=401

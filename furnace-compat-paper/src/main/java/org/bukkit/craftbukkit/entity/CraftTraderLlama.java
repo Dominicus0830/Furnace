@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftTraderLlama extends org.bukkit.craftbukkit.entity.CraftLlama implements org.bukkit.entity.TraderLlama {
 
     public CraftTraderLlama(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftTraderLlama(server, entity)}. */
+    public CraftTraderLlama(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.TraderLlama entity) { super(server, entity); }
 }

@@ -60,6 +60,18 @@ public final class CraftPlayerTextures implements PlayerTextures {
 
     public CraftPlayerTextures(SharedPlayerProfile profile) { this.profile = profile; }
 
+    /** Paper 의 비공개 메서드: textures 속성 값을 푼 JSON(속성이 없거나 못 풀면 null). */
+    private com.google.gson.JsonObject getData() {
+        ProfileProperty property = getProperty();
+        if (property == null) return null;
+        try {
+            String json = new String(java.util.Base64.getDecoder().decode(property.getValue()), java.nio.charset.StandardCharsets.UTF_8);
+            return com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
     public void copyFrom(PlayerTextures other) {
         if (other == this) return;
         if (!(other instanceof CraftPlayerTextures otherTextures)) {
@@ -67,7 +79,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
         }
         clear();
         ProfileProperty texturesProperty = otherTextures.getProperty();
-        profile.setProperty(PROPERTY_NAME, texturesProperty);
+        profile.furnaceProperty(PROPERTY_NAME, texturesProperty);
         if (texturesProperty != null && (!Objects.equals(profile.getUniqueId(), otherTextures.profile.getUniqueId())
                 || !Objects.equals(profile.getName(), otherTextures.profile.getName()))) {
             // 다른 프로필의 속성이면 이 프로필용으로 새로 만든다
@@ -198,7 +210,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
 
     ProfileProperty getProperty() {
         rebuildPropertyIfDirty();
-        return profile.getProperty(PROPERTY_NAME);
+        return profile.furnaceProperty(PROPERTY_NAME);
     }
 
     public void rebuildPropertyIfDirty() {
@@ -224,7 +236,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
         }
         json.append("}}");
         data = CraftProfileProperty.decodePropertyValue(CraftProfileProperty.encodeJson(json.toString()));
-        profile.setProperty(PROPERTY_NAME, new ProfileProperty(PROPERTY_NAME, CraftProfileProperty.encodeJson(json.toString())));
+        profile.furnaceProperty(PROPERTY_NAME, new ProfileProperty(PROPERTY_NAME, CraftProfileProperty.encodeJson(json.toString())));
     }
 
     @Override

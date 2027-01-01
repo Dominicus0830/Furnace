@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftMagmaCube extends org.bukkit.craftbukkit.entity.CraftSlime implements org.bukkit.entity.MagmaCube {
 
     public CraftMagmaCube(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftMagmaCube(server, entity)}. */
+    public CraftMagmaCube(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.MagmaCube entity) { super(server, entity); }
 }

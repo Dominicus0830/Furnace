@@ -29,6 +29,7 @@ public final class BossBar {
     }
 
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final java.util.UUID uuid = java.util.UUID.randomUUID();
     private volatile Text name;
     private volatile float progress;
     private volatile Color color;
@@ -56,6 +57,9 @@ public final class BossBar {
         if (Float.isNaN(p)) throw new IllegalArgumentException("progress is NaN");
         return p < 0f ? 0f : Math.min(p, 1f);
     }
+
+    /** 클라이언트가 아는 막대 번호(boss_event 패킷의 UUID — 보는 사람 모두 같다). */
+    public java.util.UUID uuid() { return uuid; }
 
     public Text name() { return name; }
 

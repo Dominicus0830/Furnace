@@ -118,6 +118,9 @@ public final class CompatInventories {
             case CARTOGRAPHY -> {
                 return new CraftInventoryView(p, new org.bukkit.craftbukkit.inventory.CraftInventoryCartography(cells), type, title, cursor);
             }
+            case SMITHING -> {
+                return new CraftInventoryView(p, new org.bukkit.craftbukkit.inventory.CraftInventorySmithing(cells), type, title, cursor);
+            }
             default -> {
                 return new CraftInventoryView(p, plain, type, title, cursor);
             }

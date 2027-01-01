@@ -4,14 +4,14 @@ package org.bukkit.block.data;
 public interface AnaloguePowerable extends BlockData {
 
     default int getPower() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("power");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("power");
     }
 
     default void setPower(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("power", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("power", value);
     }
 
     default int getMaximumPower() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("power");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("power");
     }
 }

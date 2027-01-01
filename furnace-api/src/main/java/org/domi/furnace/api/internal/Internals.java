@@ -125,6 +125,12 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 다음 서버 틱 마감(nanoTime, 바닐라 {@code MinecraftServer.nextTickTimeNanos}). 박동이 없으면 0. 불안정. */
     default long nextTickNanos() { return 0L; }
 
+    /** <b>호환 어댑터 전용</b>: 오래 걸리는 일이 이 시각(nanoTime)까지 나아갔다 — 감시자(max-tick-time)가 멈춘 시간을 그 뒤부터 센다. 아무 스레드. 불안정. */
+    default void tickProgress(long nanos) {}
+
+    /** 멈춘 틱 감시의 한도(ms)를 바꾼다. 0 이하면 감시를 끝낸다. 운영자가 감시를 꺼 두었으면(max-tick-time) 아무것도 켜지 않는다. */
+    default void watchdogLimit(long millis) { throw new UnsupportedOperationException("watchdogLimit"); }
+
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
      */
@@ -701,6 +707,11 @@ public interface Internals {
      */
     default java.util.concurrent.CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
         throw new UnsupportedOperationException("reloadDataPacks");
+    }
+
+    /** {@link #reloadDataPacks} 와 같고 다시 읽기 이벤트만 부르지 않는다(플러그인이 바닐라 다시 읽기 틀을 직접 돌린 때 — Paper 도 부르지 않는다). */
+    default java.util.concurrent.CompletableFuture<Void> reloadDataPacksQuietly(java.util.Collection<String> ids) {
+        throw new UnsupportedOperationException("reloadDataPacksQuietly");
     }
 
     // ------------------------------------------------------------------ 다시 읽히는 데이터 원문(2026-12-20, NMS MinecraftServer.resources 다리)
