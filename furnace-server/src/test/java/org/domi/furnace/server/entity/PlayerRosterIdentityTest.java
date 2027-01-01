@@ -56,6 +56,7 @@ class PlayerRosterIdentityTest {
     }
 
     static double coord(SplittableRandom r, double[] centers) {
+        if (centers.length == 1) return r.nextInt(3) == 0 ? Math.round(centers[0] + r.nextDouble(-48, 48)) : centers[0] + r.nextDouble(-48, 48);   // 붐비는 도시
         return switch (r.nextInt(4)) {
             case 0 -> r.nextDouble(-1500, 1500);                                       // 흩어짐
             case 1 -> centers[r.nextInt(centers.length)] + r.nextDouble(-40, 40);     // 무리
@@ -66,7 +67,15 @@ class PlayerRosterIdentityTest {
 
     static Scene scene(SplittableRandom r) {
         int n = r.nextInt(5) == 0 ? r.nextInt(60, 221) : r.nextInt(1, 90);   // 1/5 은 큰 서버(비트 long 2개 이상 경로)
-        double[] cx = {r.nextDouble(-500, 500), r.nextDouble(-500, 500), 0.0}, cz = {r.nextDouble(-500, 500), r.nextDouble(-500, 500), 0.0};
+        return scene(r, n, false);
+    }
+
+    /** 너비 96 블록 안에 100~260명(칸 경계에 걸치게) — 촘촘한 격자와 짧은 반경부터 찾는 길. */
+    static Scene crowdScene(SplittableRandom r) { return scene(r, r.nextInt(100, 260), true); }
+
+    static Scene scene(SplittableRandom r, int n, boolean crowd) {
+        double[] cx = crowd ? new double[] {r.nextInt(-200, 200)} : new double[] {r.nextDouble(-500, 500), r.nextDouble(-500, 500), 0.0};
+        double[] cz = crowd ? new double[] {r.nextInt(-200, 200)} : new double[] {r.nextDouble(-500, 500), r.nextDouble(-500, 500), 0.0};
         int[] dim = new int[n], mode = new int[n];
         boolean[] dead = new boolean[n];
         double[][] pos = new double[n][];
@@ -341,10 +350,84 @@ class PlayerRosterIdentityTest {
         differential().check(s -> run(s, new OracleSide(false)), s -> run(s, new RosterSide()));
     }
 
+    @Test
+    void sameQueriesInACrowdedCity() {
+        Differential.<Scene, List<String>>of("city-player-roster", PlayerRosterIdentityTest::crowdScene)
+                .seed(0xC17FL).iterations(250).describe(Scene::summary).compare(PlayerRosterIdentityTest::firstDifference)
+                .check(s -> run(s, new OracleSide(false)), s -> run(s, new RosterSide()));
+    }
+
     /** 변이 점검: 옛 순서(eid 순 — 예전 ConcurrentHashMap 값 순서 흉내)로 돌리면 이 차분이 잡는다(순서가 결과에 드러난다). */
     @Test
     void detectsOldEidOrder() {
         differential().iterations(100).assertDetects(s -> run(s, new OracleSide(false)), s -> run(s, new OracleSide(true)));
+    }
+
+    /** 예전 Mob.checkDespawn(기억 없이 매번 가장 가까운 사람을 찾는다): 사라져야 하면 참. */
+    static boolean legacyCheckDespawn(Mob m, List<Player> here) {
+        Player nearest = null;
+        double best = Double.MAX_VALUE;
+        for (Player p : here) {
+            if (p.isSpectator() || p.isDisconnected() || !p.isAlive() || !p.affectsSpawning()) continue;
+            double dx = p.x() - m.x(), dy = p.y() - m.y(), dz = p.z() - m.z(), d = dx * dx + dy * dy + dz * dz;
+            if (d < best) {
+                best = d;
+                nearest = p;
+            }
+        }
+        if (nearest == null) return false;
+        boolean gone = best > 128.0 * 128.0;
+        if (m.noActionTime > 600 && m.random.nextInt(800) == 0 && best > 1024.0) gone = true;
+        else if (best < 1024.0) m.noActionTime = 0;
+        return gone;
+    }
+
+    /** 몹의 사라짐 검사: 지난번 가까이 있던 사람을 먼저 보는 길이 매번 찾는 것과 같은 결과·같은 난수를 낸다(사람이 걷고 뛰고, 관전자가 되고, 죽고, 나가고, 다시 온다). */
+    @Test
+    void despawnCheckSameAsSearchingEveryTime() {
+        SplittableRandom r = new SplittableRandom(0xDE5);
+        int kept = 0, gone = 0;
+        for (int round = 0; round < 60; round++) {
+            RosterSide side = new RosterSide();
+            Scene sc = scene(r, r.nextInt(1, 40), true);
+            Player[] ps = new Player[sc.n];
+            for (int i = 0; i < sc.n; i++) side.join(ps[i] = newPlayer(sc, i));
+            double cx = ps[0].x(), cz = ps[0].z();
+            Zombie got = null, want = null;
+            for (int t = 0; t < 400; t++) {
+                if (got == null || got.isRemoved()) {
+                    got = new Zombie(side.level(), side.level().nextEntityId());
+                    want = new Zombie(side.level(), side.level().nextEntityId());
+                    long seed = r.nextLong();
+                    for (Zombie z : List.of(got, want)) {
+                        z.moveTo(cx, 30, cz, 0, 0);
+                        ((org.domi.furnace.server.block.LegacyRandomSource) z.random).setSeed(seed);
+                    }
+                }
+                Player p = ps[r.nextInt(sc.n)];
+                switch (r.nextInt(12)) {
+                    case 0 -> p.setPosRaw(cx + r.nextDouble(-200, 200), 30, cz + r.nextDouble(-200, 200));
+                    case 1 -> p.setPosRaw(cx + r.nextDouble(-34, 34), 30, cz + r.nextDouble(-34, 34));
+                    case 2 -> p.vitals().loadGameTypes(null, MODES[r.nextInt(MODES.length)], false);
+                    case 3 -> p.affectsSpawning(r.nextBoolean());
+                    case 4 -> p.vitals().setHealth(r.nextInt(3) == 0 ? 0f : 20f);
+                    case 5 -> side.leave(p);
+                    case 6 -> side.join(p);
+                    case 7 -> side.changeDim(p, DIMS[r.nextInt(2)]);
+                    default -> p.applyMove(p.x() + r.nextDouble(-2, 2), p.y(), p.z() + r.nextDouble(-2, 2), 0, 0, true);
+                }
+                int idle = r.nextInt(4) == 0 ? 601 + r.nextInt(50) : got.noActionTime + 1;
+                got.noActionTime = want.noActionTime = idle;
+                boolean remove = legacyCheckDespawn(want, side.list(DIMS[0]));
+                got.checkDespawn();
+                assertEquals(remove, got.isRemoved(), "사라짐");
+                assertEquals(want.noActionTime, got.noActionTime, "noActionTime");
+                assertEquals(want.random.nextLong(), got.random.nextLong(), "난수");
+                if (remove) gone++;
+                else if (want.noActionTime == 0) kept++;
+            }
+        }
+        assertTrue(kept > 5000 && gone > 300, "가까운 회차 " + kept + ", 사라진 회차 " + gone);
     }
 
     /** 격자 후보는 상자 안 플레이어를 모두 담고 목록 순서를 지킨다(같은 스레드에서 위치를 바꾼 직후에도). */

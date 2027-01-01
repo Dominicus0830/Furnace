@@ -56,6 +56,17 @@ class ShieldTest {
     private static int shieldDamage(Player p) { return ItemTools.damage(p.inventory().get(p.inventory().heldWindowSlot())); }
 
     @Test
+    void fireResistantArmorKeepsDurabilityAgainstFire() {
+        var level = new ZombieCombatTest.ArenaLevel();
+        var p = player(level, GameMode.SURVIVAL);
+        p.inventory().set(6, item("minecraft:netherite_chestplate"));
+        p.hurtArmor(20.0F, null, true);
+        assertEquals(0, ItemTools.damage(p.inventory().get(6)), "불 피해는 불에 견디는 갑옷을 안 깎는다");
+        p.hurtArmor(20.0F, null, false);
+        assertTrue(ItemTools.damage(p.inventory().get(6)) > 0);
+    }
+
+    @Test
     void frontBlockedBackNot() {
         var level = new ZombieCombatTest.ArenaLevel();
         var p = player(level, GameMode.SURVIVAL);

@@ -30,6 +30,9 @@ public final class ConfigPresets {
         vanilla.put("limits.chat-length", "256");
         vanilla.put("limits.command-length", "256");
         vanilla.put("limits.use-window-ms", "0");   // 기본은 Paper 값(300) — 바닐라에는 우클릭 제한이 없다
+        vanilla.put("limits.tab-spam", "0");        // 아래 셋도 Paper 에만 있는 제한이다
+        vanilla.put("limits.recipe-spam", "0");
+        vanilla.put("limits.book.page-bytes", "0");
         for (String k : new String[]{"display-name", "item-name", "lore-line", "book-page", "book-author"}) vanilla.put("limits.item." + k, "0");
         vanilla.put("plugins.dev-mode", "false");
         vanilla.put("idle-pause.empty-seconds", "0");

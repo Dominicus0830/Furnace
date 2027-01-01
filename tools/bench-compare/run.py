@@ -303,7 +303,7 @@ def align_configs(server, rundir, args):
 WORLDS = ('world', 'world_nether', 'world_the_end')
 
 
-def make_run(args, server, name, world='new', view=10, datapack=None, extra=None):
+def make_run(args, server, name, world='new', view=10, datapack=None, extra=None, furnace_props=None):
     """실행 폴더 하나: 첫 기동을 마친 서버 틀을 베끼고(내려받은 것은 연결), 설정과 월드를 놓는다."""
     work = args.work
     tmpl, rundir = work / 'templates' / jar_kind(server), work / 'runs' / name
@@ -322,10 +322,21 @@ def make_run(args, server, name, world='new', view=10, datapack=None, extra=None
     (rundir / 'eula.txt').write_text('eula=true\n')
     (rundir / 'server.properties').write_text(server_properties(server, world, view, extra))
     align_configs(server, rundir, args)
-    if world == 'master':
+    if furnace_props and jar_kind(server) == 'furnace':     # Furnace 맞춤 세팅: furnace.properties 의 키를 바꾸거나 더한다
+        fp = rundir / 'furnace.properties'
+        text = fp.read_text() if fp.exists() else ''
+        for k, v in furnace_props.items():
+            text, hit = re.subn(rf'^\s*#?\s*{re.escape(k)}\s*=.*$', f'{k}={v}', text, count=1, flags=re.M)
+            if not hit:
+                text += f'\n{k}={v}\n'
+        fp.write_text(text)
+    if world in ('master', 'spread', 'towns', 'far188'):
+        src = work / {'master': 'master', 'spread': 'master-spread', 'towns': 'master-towns', 'far188': 'master-far188'}[world]
+        if not src.exists():          # 미리 만든 월드가 없으면 새 땅을 만들며 재게 되므로 멈춘다
+            raise RuntimeError(f'{src.name} 이 없다 — python3 run.py {src.name} --work … 로 먼저 만든다')
         for w in WORLDS:
-            if (work / 'master' / w).exists():
-                shutil.copytree(work / 'master' / w, rundir / w, ignore=shutil.ignore_patterns('session.lock', 'uid.dat'))
+            if (src / w).exists():
+                shutil.copytree(src / w, rundir / w, ignore=shutil.ignore_patterns('session.lock', 'uid.dat'))
     if datapack:
         dp = rundir / 'world' / 'datapacks' / 'bench'
         (dp / 'data' / 'bench' / 'function').mkdir(parents=True)
@@ -420,7 +431,7 @@ def scene_explore(c, world, secs, spread=False):
     srv.send('gamemode creative @a')
     if spread:
         time.sleep(3)
-        spots = [(int(30000 * (2 * 3.141592653589793 * i / n) / 6.283) - 15000, ((i % 2) * 2 - 1) * 3000) for i in range(n)]
+        spots = spread_spots(n)
         # 도착할 청크를 먼저 올려 둔다. 안 올라온 곳에 60명을 한꺼번에 보내면 Paper 는 주 스레드가 한 명씩 청크를 기다리며
         # 수 분 멈춰, 재는 구간에 청크를 하나도 못 보낸다(2026-12-24 1·2회차).
         for x, z in spots:
@@ -447,7 +458,208 @@ def scene_explore(c, world, secs, spread=False):
     out['live_heap_mb'] = srv.live_heap_mb()
     if world == 'new':
         out['save_flush_s'] = round(srv.run('save-all flush', r'Saved the game', 600)[0], 2)
+    elif world == 'spread':     # 미리 만든 땅만 밟았는지: 저장 뒤 월드의 청크 수를 기준 월드와 견준다
+        srv.run('save-all flush', r'Saved the game', 600)
+        out['new_chunks'] = new_chunks(c, srv, 'master-spread')
     c.files['chunk-hash.json'] = r['hash']
+    return out
+
+
+def spread_spots(n):
+    """spread60 의 도착 자리: x 는 -15000~15000 을 고르게, z 는 ±3000 을 번갈아."""
+    return [(int(30000 * (2 * 3.141592653589793 * i / n) / 6.283) - 15000, ((i % 2) * 2 - 1) * 3000) for i in range(n)]
+
+
+def spread_chunks(n, secs, view=10, margin=10):
+    """spread60pre 가 밟을 청크(여유 10: Paper 는 시야 가장자리 바깥에 덜 만든 청크를 더 저장한다): 봇 i 가 도착 자리에서 각도 2πi/n 으로 secs 초 걸어 갈 선분에서 시야+여유 안의 청크(bots.js 의 walk 와 같은 방향)."""
+    import math
+    reach, out = 5.6 * secs + 32, set()
+    for i, (x, z) in enumerate(spread_spots(n)):
+        ux, uz = math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)
+        ex, ez = x + ux * reach, z + uz * reach
+        r = (view + margin) * 16
+        for cx in range(int(min(x, ex) - r) >> 4, (int(max(x, ex) + r) >> 4) + 1):
+            for cz in range(int(min(z, ez) - r) >> 4, (int(max(z, ez) + r) >> 4) + 1):
+                px, pz = cx * 16 + 8, cz * 16 + 8
+                t = max(0.0, min(1.0, ((px - x) * ux + (pz - z) * uz) / reach))
+                if math.hypot(px - (x + ux * reach * t), pz - (z + uz * reach * t)) <= r + 12:
+                    out.add((cx, cz))
+    return out
+
+
+def chunk_set(world):
+    """region/*.mca 머리말에서 자리가 잡힌 청크 좌표."""
+    out = set()
+    for f in (world / 'region').glob('r.*.mca'):
+        _, rx, rz, _ = f.name.split('.')
+        head = f.read_bytes()[:4096]
+        for k in range(0, len(head), 4):
+            if head[k:k + 4] != b'\0\0\0\0':
+                out.add((int(rx) * 32 + (k // 4) % 32, int(rz) * 32 + (k // 4) // 32))
+    return out
+
+
+def count_chunks(world):
+    return len(chunk_set(world))
+
+
+def new_chunks(c, srv, master):
+    """저장 뒤 기준 월드에 없던 청크 수(좌표는 new-chunks.json 에)."""
+    extra = sorted(chunk_set(srv.dir / 'world') - chunk_set(c.args.work / master / 'world'))
+    if extra:
+        c.files['new-chunks.json'] = extra
+    return len(extra)
+
+
+def make_spread_master(args):
+    """spread60pre 의 기준 월드: 기준 월드(스폰 둘레)에 60명이 걸을 길을 Paper 로 더 만든다. 세 서버가 이 사본으로 시작한다."""
+    n, secs = max(1, int(round(60 * args.scale))), max(15, 60 * args.scale)
+    make_pregen_master(args, 'master-spread', spread_chunks(n, secs))
+
+
+def make_towns_master(args):
+    """towns 의 기준 월드: 기준 월드에 마을 자리마다 둘레 시야+2 청크를 더 만든다(건물·생물은 장면이 매번 같은 명령으로 놓는다)."""
+    want, r = set(), 22     # 가장 큰 시야 12 + 여유 10(spread_chunks 와 같은 까닭)
+    for x, z in town_centers(town_count(args)):
+        for cx in range((x >> 4) - r, (x >> 4) + r + 1):
+            for cz in range((z >> 4) - r, (z >> 4) + r + 1):
+                want.add((cx, cz))
+    make_pregen_master(args, 'master-towns', want)
+
+
+def make_pregen_master(args, name, want):
+    """기준 월드 사본에 want 의 청크를 Paper 로 더 만들어 work/<name> 에 둔다. 스폰 둘레 32청크도 함께(작은 기준 월드에서는
+    봇이 처음 들어오는 스폰 가장자리에 Paper 가 한 줄을 더 만들어 새 청크로 세어졌다)."""
+    want = set(want) | {(x, z) for x in range(-32, 33) for z in range(-32, 33)}
+    rundir = make_run(args, 'paper-tuned', name + '-gen', world='master')
+    srv = Server(args, 'paper-tuned', rundir)
+    srv.start()
+    try:
+        common_rules(srv)
+        rows = sorted(want, key=lambda p: (p[1], p[0]))
+        runs, i = [], 0
+        while i < len(rows):                     # 같은 줄에서 이어진 청크를 한 번의 forceload 로
+            j = i
+            while j + 1 < len(rows) and rows[j + 1][1] == rows[i][1] and rows[j + 1][0] == rows[j][0] + 1 and j + 1 - i < 200:
+                j += 1
+            runs.append((rows[i][0], rows[j][0], rows[i][1])); i = j + 1
+        for k in range(0, len(runs), 40):
+            for x0, x1, cz in runs[k:k + 40]:
+                srv.send(f'forceload add {x0 * 16} {cz * 16} {x1 * 16 + 15} {cz * 16 + 15}')
+            srv.sync(900)
+            srv.send('forceload remove all')
+            if k % 400 == 0:
+                log(f'{name}: {k}/{len(runs)}')
+        srv.run('save-all flush', r'Saved the game', 900)
+    finally:
+        srv.stop()
+    shutil.rmtree(args.work / name, ignore_errors=True)
+    for w in WORLDS:
+        if (rundir / w).exists():
+            shutil.move(rundir / w, args.work / name / w)
+    shutil.rmtree(rundir, ignore_errors=True)
+    log(f'{name}: 더한 청크 {len(want)}개, 월드 청크 {count_chunks(args.work / name / "world")}개')
+
+
+def check_built(srv, marks):
+    """함수가 놓은 블록이 정말 있는지 본다(marks: (x, y, z, 블록)). 덜 지어진 채로 재면 그 서버만 일이 가벼워진다 — 2026-12-28 까지의
+    Furnace 는 /forceload 가 청크를 기다리지 않아 마을 여러 곳의 바닥·옵저버 시계가 빠졌다."""
+    missing = []
+    for x, y, z, block in marks:
+        _, m = srv.run(f'execute if block {x} {y} {z} minecraft:{block}', r'Test passed|Test failed|not loaded', 60)
+        if m.group(0) != 'Test passed':
+            missing.append(f'{block}@{x},{y},{z}')
+    if missing:
+        raise RuntimeError(f'장면이 덜 지어졌다({len(missing)}/{len(marks)}): ' + ' '.join(missing[:8]))
+
+
+def town_count(args):
+    return max(2, int(round(25 * min(1.0, args.scale))))   # 마을 수는 인원과 상관없이(--town-bots 를 줄여도 같은 기준 월드)
+
+
+def town_centers(g):
+    """마을 자리: 스폰에서 4000 떨어진 곳부터 1024 간격 격자(무리끼리 서로 다른 구역이 되게 멀리)."""
+    side = max(1, int(g ** 0.5 + 0.999))
+    return [(4000 + (i % side) * 1024, (i // side - side // 2) * 1024) for i in range(g)]
+
+
+def town_lines(x, z):
+    """마을 하나: y=119 돌 바닥 48x48 + 유리 울타리, 주민 6·소 4·양 4, 호퍼 고리 2개(8개), 옵저버 시계 4개와 램프."""
+    y, L = 119, []
+    L.append(f'fill {x - 24} {y} {z - 24} {x + 23} {y} {z + 23} minecraft:stone')
+    L.append(f'fill {x - 24} {y + 1} {z - 24} {x + 23} {y + 3} {z + 23} minecraft:air')
+    for side in (f'{x - 24} {y + 1} {z - 24} {x + 23} {y + 2} {z - 24}', f'{x - 24} {y + 1} {z + 23} {x + 23} {y + 2} {z + 23}',
+                 f'{x - 24} {y + 1} {z - 24} {x - 24} {y + 2} {z + 23}', f'{x + 23} {y + 1} {z - 24} {x + 23} {y + 2} {z + 23}'):
+        L.append(f'fill {side} minecraft:glass')
+    rnd = random.Random(x * 31 + z)
+    for kind, count in (('villager', 6), ('cow', 4), ('sheep', 4)):
+        for _ in range(count):
+            L.append(f'summon minecraft:{kind} {x + rnd.uniform(-20, 20):.2f} {y + 1} {z + rnd.uniform(-20, 20):.2f} {{PersistenceRequired:1b}}')
+    for i in range(2):                           # 호퍼 고리(hoppers 장면과 같은 모양)
+        hx, hz = x - 20 + i * 3, z - 20
+        L += [f'setblock {hx + 1} {y + 1} {hz} minecraft:hopper[facing=south]', f'setblock {hx + 1} {y + 1} {hz + 1} minecraft:hopper[facing=west]',
+              f'setblock {hx} {y + 1} {hz + 1} minecraft:hopper[facing=north]',
+              f'setblock {hx} {y + 1} {hz} minecraft:hopper[facing=east]{{Items:[{{Slot:0b,id:"minecraft:cobblestone",count:64}}]}}']
+    for i in range(4):                           # 옵저버 시계(redstone 장면과 같은 모양)
+        rx, rz = x + 8, z - 20 + i * 2
+        L += [f'setblock {rx} {y + 1} {rz} minecraft:redstone_lamp', f'setblock {rx + 3} {y + 1} {rz} minecraft:redstone_lamp',
+              f'setblock {rx + 1} {y + 1} {rz} minecraft:observer[facing=east]', f'setblock {rx + 2} {y + 1} {rz} minecraft:observer[facing=west]']
+    return L
+
+
+def scene_towns(c, view=10):
+    import math
+    g = town_count(c.args)
+    n = max(g, int(round(c.args.town_bots * min(1.0, c.args.scale))))
+    centers, lines = town_centers(g), []
+    for x, z in centers:
+        lines += town_lines(x, z)
+    srv = c.start(world='towns', view=view, datapack={'towns': lines}); common_rules(srv)
+    for rule in ('doMobSpawning false', 'commandModificationBlockLimit 4000000', 'maxCommandChainLength 1000000'):
+        srv.send('gamerule ' + rule)
+    for x, z in centers:
+        srv.run(f'forceload add {x - 24} {z - 24} {x + 23} {z + 23}', r'Marked|force loaded', 900)
+    srv.sync(900)
+    srv.run('function bench:towns', r'Executed|Running', 900); srv.sync()
+    check_built(srv, [m for x, z in centers for m in ((x - 22, 119, z - 22, 'stone'), (x + 21, 119, z + 21, 'stone'), (x + 9, 120, z - 20, 'observer'), (x + 9, 120, z - 14, 'observer'))])
+    b = c.join(n, mode='town', joinMs=50, viewDistance=view)
+    srv.send('gamemode creative @a')
+    time.sleep(3)
+    for i in range(n):                           # 무리마다 n/g 명, 바닥 가운데 둘레에
+        x, z = centers[i % g]
+        a = 2 * math.pi * (i // g) / max(1, n // g)
+        srv.send(f'tp b{i} {x + 6 * math.cos(a):.1f} 120 {z + 6 * math.sin(a):.1f}')
+    srv.sync()
+    time.sleep(3)
+    b.send('reset')
+    srv.send('forceload remove all')
+    t0 = time.monotonic()
+    c.all_full(n, 300)
+    warm = time.monotonic() - t0
+    warm_up(c)
+    regions = []
+
+    def during():
+        for _ in range(max(1, int(c.secs(60) // 10))):
+            if c.server == 'furnace':            # 구역마다의 틱(Furnace 만): 10초마다 /tps regions
+                mark = srv.mark(); srv.send('tps regions 64'); time.sleep(2)
+                with srv.cond:
+                    regions.append([l for _, l in srv.lines[mark:]])
+                time.sleep(8)
+            else:
+                time.sleep(10)
+
+    out, _ = measured(c, srv, b, 60, during=during)
+    srv.run('save-all flush', r'Saved the game', 600)
+    out['new_chunks'] = new_chunks(c, srv, 'master-towns')
+    r = c.cut_report or b.report()
+    out.update(view=view, view_fill_pct=round(100 * sum(r['fill']) / len(r['fill']), 1), view_fill_min_pct=round(100 * min(r['fill']), 1),
+               sent_mb_per_s=round(r.get('rxBytes', 0) / 1e6 / max(1, r['elapsed']), 2), chunks_per_s=round(r['chunks'] / max(1, r['elapsed']), 1),
+               live_heap_mb=srv.live_heap_mb())
+    out.update(towns=g, bots=n, warmup_s=round(warm, 1),
+               tps_from_mspt=None if out.get('mspt_avg') is None else round(min(20.0, 1000 / max(50.0, out['mspt_avg'])), 2))
+    if regions:
+        c.files['regions.json'] = regions
     return out
 
 
@@ -719,6 +931,182 @@ def scene_crowd(c):
     return out
 
 
+
+# 넓은 서버 한 곳에서 센 분포(2026-12-27, 위치가 보이는 188명, 가로 4만 5천·세로 2만 블록): 시야 10 에서 무리 96곳, 가장 큰 무리 11명,
+# 혼자 51명. 2명 이상 무리 45곳(137명)을 11·8·7·6·5·5·4×5 와 3×7·2×27 로 나눴다(가정: 무리 안 크기 분포는 지도에서 세지 않았다).
+FAR_GROUPS = [11, 8, 7, 6, 5, 5, 4, 4, 4, 4, 4] + [3] * 7 + [2] * 27 + [1] * 51
+
+
+def far188_layout(scale):
+    """무리마다 (가운데 x, z, 인원). 0.1배처럼 줄이면 앞에서부터 인원이 찰 때까지만."""
+    want = max(2, int(round(sum(FAR_GROUPS) * min(1.0, scale))))
+    rnd, out, got = random.Random(1201), [], 0
+    for size in FAR_GROUPS:
+        if got >= want:
+            break
+        for _ in range(1000):                    # 무리끼리 600블록 넘게 떨어지게(시야 12 에서도 region 이 안 합쳐지게)
+            x, z = rnd.randrange(2000, 47000), rnd.randrange(-10000, 10000)
+            if all(abs(x - a) > 600 or abs(z - b) > 600 for a, b, _ in out):
+                break
+        size = min(size, want - got)
+        out.append((x, z, size)); got += size
+    return out
+
+
+def make_far188_master(args):
+    """far188 의 기준 월드: 무리 자리마다 둘레 (가장 큰 시야 16 + 여유 6) 청크만 만든다(지도 전체는 너무 넓다)."""
+    want, r = set(), 22
+    for x, z, _ in far188_layout(args.scale):
+        for cx in range((x >> 4) - r, (x >> 4) + r + 1):
+            for cz in range((z >> 4) - r, (z >> 4) + r + 1):
+                want.add((cx, cz))
+    make_pregen_master(args, 'master-far188', want)
+
+
+FAR_STOP = {}      # 서버 → 더 큰 시야를 재지 않는 까닭(앞 시야에서 서버·봇·메모리가 못 버텼을 때)
+
+
+def scene_far188(c, view, tuned=False):
+    """실서버 분포를 흉내 낸 배치: 무리마다 32x32 돌 바닥(y=119, 유리 울타리)과 주민 2·소 2, 무리 안에서 짝수는 걷고 홀수는 선다.
+    시야를 8→16 차례로 재다가 앞 단계가 못 버티면(봇이 끊김·봇 지연 p99 200ms 넘음·서버 실패) 그 서버의 더 큰 시야는 건너뛰고 까닭을 남긴다."""
+    import math
+    key = c.server + ('-tuned' if tuned else '')
+    if key in FAR_STOP:
+        return {'skipped': FAR_STOP[key], 'view': view}
+    layout = far188_layout(c.args.scale)
+    n = sum(k for _, _, k in layout)
+    lines = []
+    for x, z, k in layout:
+        y = 119
+        lines += [f'fill {x - 16} {y} {z - 16} {x + 15} {y} {z + 15} minecraft:stone', f'fill {x - 16} {y + 1} {z - 16} {x + 15} {y + 3} {z + 15} minecraft:air']
+        for side in (f'{x - 16} {y + 1} {z - 16} {x + 15} {y + 2} {z - 16}', f'{x - 16} {y + 1} {z + 15} {x + 15} {y + 2} {z + 15}',
+                     f'{x - 16} {y + 1} {z - 16} {x - 16} {y + 2} {z + 15}', f'{x + 15} {y + 1} {z - 16} {x + 15} {y + 2} {z + 15}'):
+            lines.append(f'fill {side} minecraft:glass')
+        for kind, dx in (('villager', -10), ('villager', 10), ('cow', -10), ('cow', 10)):
+            lines.append(f'summon minecraft:{kind} {x + dx}.5 {y + 1} {z + (8 if kind == "cow" else -8)}.5 {{PersistenceRequired:1b}}')
+    extra, fprops = {'simulation-distance': '8'}, None
+    if tuned:       # 실서버에 맞춘 Furnace 세팅(Paper 와의 비교에는 쓰지 않는다). 보이는 범위를 줄이는 엔티티 방송 범위는 기본값 그대로
+        fprops = {'region-section-shift': '2', 'region-merge-radius': '1', 'light.async': 'true'}
+    srv = c.start(world='far188', view=view, extra=extra, furnace_props=fprops, datapack={'far188': lines}); common_rules(srv)
+    for rule in ('doMobSpawning false', 'commandModificationBlockLimit 4000000', 'maxCommandChainLength 1000000'):
+        srv.send('gamerule ' + rule)
+    for x, z, _ in layout:
+        srv.run(f'forceload add {x - 16} {z - 16} {x + 15} {z + 15}', r'Marked|force loaded', 900)
+    srv.sync(900)
+    srv.run('function bench:far188', r'Executed|Running', 900); srv.sync()
+    check_built(srv, [m for x, z, _ in layout for m in ((x - 14, 119, z - 14, 'stone'), (x + 13, 119, z + 13, 'stone'))])
+    b = c.join(n, mode='town', joinMs=50, viewDistance=view, roam=10)
+    srv.send('gamemode creative @a')
+    time.sleep(3)
+    i = 0
+    for x, z, k in layout:
+        for j in range(k):
+            a = 2 * math.pi * j / k
+            d = 0 if k == 1 else 5
+            srv.send(f'tp b{i} {x + d * math.cos(a):.1f} 120 {z + d * math.sin(a):.1f}'); i += 1
+    srv.sync()
+    time.sleep(3)
+    b.send('reset')
+    srv.send('forceload remove all')
+    t0 = time.monotonic()
+    c.all_full(n, 300)
+    warm = time.monotonic() - t0
+    warm_up(c)
+    regions, counts, ids, slow = [], [], [], []
+
+    def during():
+        for _ in range(max(1, int(c.secs(60) // 10))):
+            if c.server == 'furnace':            # Furnace 의 실제 region 수와 구역마다의 틱: 10초마다 /tps regions
+                mark = srv.mark(); srv.send('tps regions 100'); time.sleep(2)
+                with srv.cond:
+                    got = [l for _, l in srv.lines[mark:]]
+                regions.append(got)
+                for l in got:
+                    m = re.search(r'(\d+)/(\d+)\)\s*==', l)
+                    if m:
+                        counts.append(int(m.group(2))); break
+                ids.append({int(x) for l in got for x in re.findall(r'#(\d+)', l)})
+                ms = [float(x) for l in got for x in re.findall(r'last tick ([0-9.]+) ms', l)]
+                if ms:
+                    slow.append(max(ms))
+                time.sleep(8)
+            else:
+                time.sleep(10)
+
+    out, _ = measured(c, srv, b, 60, during=during)
+    srv.run('save-all flush', r'Saved the game', 600)
+    out['new_chunks'] = new_chunks(c, srv, 'master-far188')
+    r = c.cut_report or b.report()
+    out.update(view=view, simulation=8, groups=len(layout), bots=n,
+               view_fill_pct=round(100 * sum(r['fill']) / len(r['fill']), 1), view_fill_min_pct=round(100 * min(r['fill']), 1),
+               sent_mb_per_s=round(r.get('rxBytes', 0) / 1e6 / max(1, r['elapsed']), 2), chunks_per_s=round(r['chunks'] / max(1, r['elapsed']), 1),
+               live_heap_mb=srv.live_heap_mb(), warmup_s=round(warm, 1),
+               tps_from_mspt=None if out.get('mspt_avg') is None else round(min(20.0, 1000 / max(50.0, out['mspt_avg'])), 2))
+    if counts:
+        out['furnace_regions'] = max(counts); out['furnace_regions_min'] = min(counts)
+    if slow:
+        out['slowest_region_ms'] = max(slow)     # 10초마다 본 /tps regions 의 region 별 마지막 틱 가운데 가장 긴 것
+    if len(ids) > 1:     # 합치고 나뉜 횟수의 어림: 표본 사이에 새로 생기거나 사라진 region 번호 수(/tps regions 가 다 보여 줄 때만 정확)
+        out['region_id_churn'] = sum(len(a ^ b) for a, b in zip(ids, ids[1:]))
+    out['tuned'] = tuned
+    why = [w for w, bad in ((f"봇 {out.get('bots_alive')}/{n} 만 남음", (out.get('bots_alive') or 0) < n),
+                            (f"봇 지연 p99 {out.get('bot_lag_p99')}ms(봇 코어 부족)", (out.get('bot_lag_p99') or 0) > 200),
+                            (f"서버 틱 평균 {out.get('mspt_avg')}ms(20 TPS 못 지킴)", (out.get('mspt_avg') or 0) > 100)) if bad]
+    if why:
+        FAR_STOP[key] = f'시야 {view} 에서: ' + ', '.join(why)
+    if regions:
+        c.files['regions.json'] = regions
+    return out
+
+
+def scene_city(c, k=1):
+    """붐비는 도시 하나(한 region 에 다 들어가게 96x96 평지): 걷는 봇 100·주민 300·동물 100·호퍼 256(고리 64)·옵저버 시계 64. k=2 는 모두 두 배."""
+    rnd, lines = random.Random(1201 + k), []
+    for kind, count in (('villager', 300 * k), ('cow', 50 * k), ('sheep', 50 * k)):
+        for _ in range(c.n(count, 10)):
+            lines.append(f'summon minecraft:{kind} {rnd.uniform(-46, 46):.2f} -60 {rnd.uniform(-46, 46):.2f} {{PersistenceRequired:1b}}')
+    for i in range(c.n(64 * k, 8)):                    # 호퍼 고리(hoppers 장면과 같은 모양), 가장자리 띠에
+        x, z = -46 + (i % 30) * 3, (-46 if (i // 30) % 2 == 0 else 40) + ((i // 60) * 2)
+        lines += [f'setblock {x + 1} -60 {z} minecraft:hopper[facing=south]', f'setblock {x + 1} -60 {z + 1} minecraft:hopper[facing=west]',
+                  f'setblock {x} -60 {z + 1} minecraft:hopper[facing=north]',
+                  f'setblock {x} -60 {z} minecraft:hopper[facing=east]{{Items:[{{Slot:0b,id:"minecraft:cobblestone",count:64}}]}}']
+    for i in range(c.n(64 * k, 8)):                    # 옵저버 시계, 다른 가장자리 띠에
+        x, z = (-46 if (i // 22) % 2 == 0 else 41), -44 + (i % 22) * 4 + ((i // 44) * 2)
+        lines += [f'setblock {x} -61 {z} minecraft:redstone_lamp', f'setblock {x + 3} -61 {z} minecraft:redstone_lamp',
+                  f'setblock {x + 1} -61 {z} minecraft:observer[facing=east]', f'setblock {x + 2} -61 {z} minecraft:observer[facing=west]']
+    n = c.n(100 * k)
+    srv, b = flat_stage(c, n, pos=(0, -59, 0), datapack={'city': lines}, mode='town', walkAll=True, roam=30, joinMs=50)
+    for side in ('-48 -60 -48 47 -58 -48', '-48 -60 47 47 -58 47', '-48 -60 -48 -48 -58 47', '47 -60 -48 47 -58 47'):
+        srv.run(f'fill {side} minecraft:glass', FILLED)
+    srv.run('function bench:city', r'Executed|Running', 900); srv.sync()
+    warm_up(c)
+    counts, slow = [], []
+
+    def during():
+        for _ in range(max(1, int(c.secs(60) // 10))):
+            if c.server == 'furnace':
+                mark = srv.mark(); srv.send('tps regions 16'); time.sleep(2)
+                with srv.cond:
+                    got = [l for _, l in srv.lines[mark:]]
+                for l in got:
+                    m = re.search(r'(\d+)/(\d+)\)\s*==', l)
+                    if m:
+                        counts.append(int(m.group(2))); break
+                ms = [float(x) for l in got for x in re.findall(r'last tick ([0-9.]+) ms', l)]
+                if ms:
+                    slow.append(max(ms))
+                time.sleep(8)
+            else:
+                time.sleep(10)
+
+    out, _ = measured(c, srv, b, 60, during=during)
+    out.update(scale_k=k, bots=n, tps_from_mspt=None if out.get('mspt_avg') is None else round(min(20.0, 1000 / max(50.0, out['mspt_avg'])), 2))
+    if counts:
+        out['furnace_regions'] = max(counts)
+    if slow:
+        out['slowest_region_ms'] = max(slow)
+    return out
+
 CHUNKY = ['furnace', 'paper', 'purpur', 'paper-tuned']
 PLAIN = ['furnace', 'paper', 'purpur']
 # 이름: (한글 제목, 서버들, 함수)
@@ -729,6 +1117,17 @@ SCENES = {
     'explore60': ('60명이 각자 다른 방향으로 새 땅 탐험', CHUNKY, lambda c: scene_explore(c, 'new', 90)),
     'spread60': ('60명이 멀리 흩어져 새 땅 탐험', CHUNKY, lambda c: scene_explore(c, 'new', 60, spread=True)),
     'explore60pre': ('60명이 각자 다른 방향으로 만든 땅 이동', CHUNKY, lambda c: scene_explore(c, 'master', 60)),
+    'towns': ('300명이 25마을에 흩어져(주민·동물·호퍼·레드스톤) 일부는 걷고 일부는 서 있기', PLAIN, scene_towns),
+    'far188-v8': ('넓게 흩어진 188명(무리 96곳) 시야 8, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_far188(c, 8)),
+    'far188-v10': ('넓게 흩어진 188명(무리 96곳) 시야 10, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_far188(c, 10)),
+    'far188-v12': ('넓게 흩어진 188명(무리 96곳) 시야 12, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_far188(c, 12)),
+    'far188-v14': ('넓게 흩어진 188명(무리 96곳) 시야 14, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_far188(c, 14)),
+    'far188-v16': ('넓게 흩어진 188명(무리 96곳) 시야 16, 시뮬레이션 8', ['furnace', 'paper'], lambda c: scene_far188(c, 16)),
+    'city': ('붐비는 도시 하나: 걷는 100명·주민 300·동물 100·호퍼 256·옵저버 시계 64(한 region)', ['furnace', 'paper'], scene_city),
+    'city2': ('city 를 모두 두 배로(봇 200명은 봇 몫 코어 2개의 한계를 넘는다 — 봇 지연을 함께 본다)', ['furnace', 'paper'], lambda c: scene_city(c, 2)),
+    'far188-v10-ft': ('far188-v10 을 Furnace 맞춤 세팅으로(section-shift 2, merge 1, 빛 비동기)', ['furnace'], lambda c: scene_far188(c, 10, tuned=True)),
+    'far188-v14-ft': ('far188-v14 를 Furnace 맞춤 세팅으로', ['furnace'], lambda c: scene_far188(c, 14, tuned=True)),
+    'spread60pre': ('60명이 멀리 흩어져 만든 땅 이동(spread60 과 같은 자리)', CHUNKY, lambda c: scene_explore(c, 'spread', 60, spread=True)),
     'gen32': ('새 땅 청크 3천여 개 만들어 받기(시야 32, 1명)', CHUNKY, lambda c: scene_view32(c, 'new')),
     'load32': ('만든 땅 청크 3천여 개 읽어 받기(시야 32, 1명)', CHUNKY, lambda c: scene_view32(c, 'master')),
     'fill': ('블록 100만 개 채우기·바꾸기·지우기', PLAIN, scene_fill),
@@ -748,7 +1147,7 @@ SCENES = {
 
 
 # 재는 법이 바뀐 장면의 판 번호. 예전 판의 결과는 건너뛰지 않고 다시 재며 보고서에서도 뺀다.
-SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2, 'sand': 2}
+SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2, 'sand': 2, 'towns': 2}
 # 잠깐 몰리는 장면. /mspt 는 최근 100틱(5초) 창이라 앞뒤의 한가한 틱이 섞이므로 평균은 싣지 않는다(최악·걸린 시간·클릭 반응을 본다).
 # gametime 도 Furnace 는 region 틱과 따로 가므로 '걸린 틱'은 서버끼리 견줄 수 없다.
 BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
@@ -756,8 +1155,12 @@ BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
 BOT_LAG_LIMIT = 500
 
 
+def scene_version(scene):
+    return 2 if scene.startswith('far188-') else SCENE_VERSION.get(scene, 1)   # far188·towns 2: 마을이 다 지어졌는지 확인한 판
+
+
 def current(rec):
-    return rec.get('v', 1) == SCENE_VERSION.get(rec['scene'], 1)
+    return rec.get('v', 1) == scene_version(rec['scene'])
 
 
 # ------------------------------------------------------------------ 명령
@@ -793,7 +1196,11 @@ def cmd_setup(args):
             srv.start(900)
         finally:
             srv.stop()
-    make_master(args)
+    for name, fn in (('master', make_master), ('master-spread', make_spread_master), ('master-towns', make_towns_master), ('master-far188', make_far188_master)):
+        if (args.work / name / 'world').exists():   # Paper 로 만든 기준 월드는 Furnace 판과 상관없다 — 새 jar 로 setup 을 다시 해도 그대로 쓴다
+            log(f'{name}: 이미 있어 그대로 쓴다(다시 만들려면 지운다)')
+        else:
+            fn(args)
     log('준비 끝')
 
 
@@ -877,12 +1284,14 @@ def cmd_bench(args):
                 busy = wait_idle(args.max_busy)
                 c = Ctx(args, server, f'{scene}-{server}-{rep}')
                 log(f'[{rep + 1}/{args.reps}] {title} — {server} (시작 전 CPU {busy}%)')
-                rec = {'scene': scene, 'v': SCENE_VERSION.get(scene, 1), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+                rec = {'scene': scene, 'v': scene_version(scene), 'server': server, 'rep': rep, 'pos': pos, 'busy_pct': busy, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
                 t0 = time.monotonic()
                 try:
                     rec.update(ok=True, metrics=fn(c))
                 except Exception as e:      # 한 판이 실패해도 다음 판을 잰다. 실패도 결과에 남긴다.
                     rec.update(ok=False, error=f'{type(e).__name__}: {e}')
+                    if scene.startswith('far188-'):      # 이 서버는 더 큰 시야를 억지로 돌리지 않는다
+                        FAR_STOP.setdefault(server + ('-tuned' if scene.endswith('-ft') else ''), f'{scene} 실패: {type(e).__name__}: {e}'[:300])
                     traceback.print_exc()
                 finally:
                     c.close()
@@ -1000,13 +1409,14 @@ def terrain_match(work, scene, got, recs):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('command', choices=('setup', 'bench', 'report', 'master'))
+    ap.add_argument('command', choices=('setup', 'bench', 'report', 'master', 'master-spread', 'master-towns', 'master-far188'))
     ap.add_argument('--work', required=True, type=Path)
     ap.add_argument('--furnace-jar', type=Path)
     ap.add_argument('--furnace-commit', default='')
     ap.add_argument('--scenes', default='')
     ap.add_argument('--servers', default='', help='furnace,paper,purpur,paper-tuned 가운데')
     ap.add_argument('--reps', type=int, default=3)
+    ap.add_argument('--town-bots', type=int, default=300, help='towns 장면 인원(봇 몫 코어가 모자랄 때 줄인다)')
     ap.add_argument('--scale', type=float, default=1.0, help='인원·개수·시간을 줄여 동작만 확인(결과로 쓰지 않는다)')
     ap.add_argument('--heap', default='8G')
     ap.add_argument('--server-cpus', default='0-3')
@@ -1015,7 +1425,7 @@ def main():
     args = ap.parse_args()
     args.work = args.work.resolve()
     args.work.mkdir(parents=True, exist_ok=True)
-    {'setup': cmd_setup, 'bench': cmd_bench, 'report': cmd_report, 'master': make_master}[args.command](args)
+    {'setup': cmd_setup, 'bench': cmd_bench, 'report': cmd_report, 'master': make_master, 'master-spread': make_spread_master, 'master-towns': make_towns_master, 'master-far188': make_far188_master}[args.command](args)
 
 
 if __name__ == '__main__':

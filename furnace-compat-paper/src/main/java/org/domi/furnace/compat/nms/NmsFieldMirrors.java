@@ -153,11 +153,28 @@ final class NmsFieldMirrors {
         return m.getter().asType(h.type());
     }
 
-    /** 원래 핸들 h 대신 접근자 쓰기 핸들(형식은 h 와 같게). 쓰기 접근자가 없으면 거절. */
+    /**
+     * 원래 핸들 h 대신 접근자 쓰기 핸들(형식은 h 와 같게). 쓰기 접근자가 없으면 부를 때 거절하는 핸들 — 만들기만 하고 읽기만 하는 플러그인이 있다
+     * (ProtocolLib 의 필드 접근자는 getter·setter 를 함께 만든다).
+     */
     static MethodHandle setterLike(Mirror m, MethodHandle h, String plugin) {
         m.check();
-        if (m.setter() == null) throw refuse(plugin, m.target(), CompatLang.t("nms.field-redirect-read-only"));
-        return m.setter().asType(h.type());
+        if (m.setter() != null) return m.setter().asType(h.type());
+        return MethodHandles.dropArguments(MethodHandles.insertArguments(DENY_WRITE, 0, plugin, m.target()), 0, h.type().parameterList());
+    }
+
+    private static final MethodHandle DENY_WRITE = denyWriteHandle();
+
+    private static MethodHandle denyWriteHandle() {
+        try {
+            return MethodHandles.lookup().findStatic(NmsFieldMirrors.class, "denyWrite", MethodType.methodType(void.class, String.class, String.class));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    private static void denyWrite(String plugin, String target) {
+        throw refuse(plugin, target, CompatLang.t("nms.field-redirect-read-only"));
     }
 
     /** 거울 VarHandle 의 읽기·쓰기가 부를 접근자. 쓰기 접근자가 없으면 거절. */

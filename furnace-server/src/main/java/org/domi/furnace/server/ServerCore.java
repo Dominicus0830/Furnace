@@ -2452,7 +2452,7 @@ public final class ServerCore {
             }
         }
         String run = message;
-        scheduler().global().execute(() -> commands().performPrefixedCommand(
+        commands().inbox().execute(() -> commands().performPrefixedCommand(
                 org.domi.furnace.server.command.CommandSource.sign(ServerCore.this, player, x, y, z), run));
         return true;
     }

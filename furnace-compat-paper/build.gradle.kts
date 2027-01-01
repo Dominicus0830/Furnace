@@ -276,6 +276,8 @@ dependencies {
     testImplementation("com.google.guava:guava:32.1.2-jre")
     compileOnly("it.unimi.dsi:fastutil:8.5.12")
     testImplementation("it.unimi.dsi:fastutil:8.5.12")
+    compileOnly("org.apache.maven.resolver:maven-resolver-api:1.9.18")   // Paper 플러그인 로더 API 의 타입(ServerLibraries 와 같은 판)
+    testImplementation("org.apache.maven.resolver:maven-resolver-api:1.9.18")
     // H6: 플러그인 클래스를 올릴 때 CraftBukkit 버전 접미사·리플렉션 이름을 바꾸는 바이트코드 변환(BSD). 서버 fatJar 에 함께 싣는다.
     // 판은 최신 Java 클래스 파일을 읽을 수 있어야 한다: 못 읽으면 JDK 클래스(Object 등)가 "없음"이 되어 상속 멤버가 전부 미지원 덫이 된다
     implementation("org.ow2.asm:asm-commons:9.9.1")

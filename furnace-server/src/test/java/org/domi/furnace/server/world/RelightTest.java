@@ -104,8 +104,8 @@ class RelightTest {
             env.at(r -> r.level().drainLight());
 
             assertArrayEquals(expected, env.call(r -> lightOf(r.ownedChunk(CX, CZ))), "다시 계산한 빛 = 보통 쓰기로 놓은 세계의 빛");
-            assertArrayEquals(oracle.<int[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()),
-                    env.<int[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()), "하늘빛 원천 높이 = 보통 쓰기 세계");
+            assertArrayEquals(oracle.<short[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()),
+                    env.<short[]>call(r -> r.ownedChunk(CX, CZ).light().lowestSource.clone()), "하늘빛 원천 높이 = 보통 쓰기 세계");
             assertArrayEquals(env.<int[]>call(r -> freshLight(r, 3)[3 * 7 + 3]), env.<int[]>call(r -> lightOf(r.ownedChunk(CX, CZ))), "다시 계산한 빛 = 7×7 을 새로 켠 값");
             int[][] ringAfter = env.call(RelightTest::ring);
             for (int i = 0; i < ringBefore.length; i++) assertArrayEquals(ringBefore[i], ringAfter[i], "둘레 청크 " + i + " 의 빛은 그대로(Paper 와 같다)");

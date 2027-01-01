@@ -398,8 +398,12 @@ class NmsFieldReflectTest {
         assertEquals(true, call("fx.Util", "getBoolean", f, m), "거울은 false, 접근자는 true");
         Throwable t = assertThrows(Throwable.class, () -> call("fx.Util", "setBoolean", f, m, false));
         assertInstanceOf(UnsupportedNmsCall.class, t, t::toString);
-        Throwable h = assertThrows(Throwable.class, () -> call("fx.Util", "setter", mobClass(), "hurtMarked", boolean.class));
-        assertInstanceOf(UnsupportedNmsCall.class, h, h::toString);
+        // 핸들을 만드는 것은 된다(ProtocolLib 은 읽기만 할 때도 쓰기 핸들을 함께 만든다) — 거절은 실제로 쓸 때
+        MethodHandle s = (MethodHandle) call("fx.Util", "setter", mobClass(), "hurtMarked", boolean.class);
+        MethodHandle u = (MethodHandle) call("fx.Util", "unreflectSetter", f);
+        assertThrows(UnsupportedNmsCall.class, () -> s.invoke(m, false));
+        assertThrows(UnsupportedNmsCall.class, () -> u.invoke(m, false));
+        assertEquals(true, call("fx.Util", "getBoolean", f, m), "거절한 쓰기는 값을 바꾸지 않는다");
     }
 
     @Test

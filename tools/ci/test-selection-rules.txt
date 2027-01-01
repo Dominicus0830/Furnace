@@ -82,6 +82,7 @@ ignore .graphifyignore
 always org/domi/furnace/server/ShutdownHookOrderTest
 always org/domi/furnace/server/StartupTaskOrderTest
 always org/domi/furnace/server/block/RandomSeedsTest
+always org/domi/furnace/server/compress/NativeDeflateTest
 always org/domi/furnace/server/block/ScheduledTickSceneGoldenTest
 always org/domi/furnace/server/entity/EntityCollisionSceneGoldenTest
 always org/domi/furnace/server/identity/IdentityKitTest
