@@ -398,7 +398,7 @@ public class Panda extends Animal {
             }
         }
         if (level.gameRule("doMobLoot")) {
-            for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), "generic", null, null, 0L)) spawnAtLocation(s);
+            for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), LootEntities.source("generic", null, null), null, 0L)) spawnAtLocation(s);
         }
     }
 
@@ -459,8 +459,8 @@ public class Panda extends Animal {
                 tryToSit();
                 eat(true);
                 ItemStack inHand = getItemBySlot(EquipmentSlot.MAINHAND);
-                if (!inHand.isEmpty() && !p.vitals().isCreative()) spawnAtLocation(inHand);
-                setItemSlot(EquipmentSlot.MAINHAND, held.withCount(1));
+                if (!inHand.isEmpty() && !p.vitals().instabuild()) spawnAtLocation(inHand);
+                setItemSlot(EquipmentSlot.MAINHAND, stackOf(ItemTools.itemName(held)));   // 새 아이템 하나(태그는 넘어가지 않는다)
                 usePlayerItem(p, hand, held);
             }
             p.swing(hand, true);

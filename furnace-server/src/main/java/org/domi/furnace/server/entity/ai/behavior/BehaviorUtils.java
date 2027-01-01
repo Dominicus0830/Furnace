@@ -1,6 +1,7 @@
 // 바닐라 BehaviorUtils: 브레인 행동들이 공유하는 도우미(서로 바라보며 걷기, 시선/걷기 기억 설정, 거리 비교 등).
 package org.domi.furnace.server.entity.ai.behavior;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,7 +18,6 @@ import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.NearestVisibleLivingEntities;
 import org.domi.furnace.server.entity.ai.brain.PositionTracker;
 import org.domi.furnace.server.entity.ai.brain.WalkTarget;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.BehaviorUtils")
 public final class BehaviorUtils {
@@ -98,14 +98,16 @@ public final class BehaviorUtils {
         return dx * dx + dy * dy + dz * dz;
     }
 
-    /** BehaviorUtils.getRandomSwimmablePos 와 같은 방식으로 땅 위 무작위 점을 찾되 길찾기 가능한 곳만(최대 10회). */
-    public static double[] getRandomLandPos(PathfinderMob mob, int h, int v) {
-        double[] p = LandRandomPos.getPos(mob, h, v);
-        int tries = 0;
-        while (p != null && !org.domi.furnace.server.block.Pathfinding.isPathfindable(mob.level().getBlockState(new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]))), org.domi.furnace.server.block.Pathfinding.LAND) && tries++ < 10) {
-            p = LandRandomPos.getPos(mob, h, v);
-        }
+    /** getRandomSwimmablePos(mob, h, v): DefaultRandomPos 로 뽑되 물 통행이 되는 칸이 아니면 최대 10번 다시 뽑는다. */
+    public static double[] getRandomSwimmablePos(PathfinderMob mob, int h, int v) {
+        double[] p = DefaultRandomPos.getPos(mob, h, v);
+        for (int i = 0; p != null && !isWaterPathfindable(mob, p) && i++ < 10; ) p = DefaultRandomPos.getPos(mob, h, v);
         return p;
+    }
+
+    private static boolean isWaterPathfindable(PathfinderMob mob, double[] p) {
+        Pos pos = new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
+        return org.domi.furnace.server.block.Pathfinding.isPathfindable(mob.level().getBlockState(pos), org.domi.furnace.server.block.Pathfinding.WATER);
     }
 
     /** BehaviorUtils.throwItem(mob, stack, target): 몹 앞에서 목표 쪽으로 아이템을 던진다. */

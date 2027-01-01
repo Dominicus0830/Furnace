@@ -39,7 +39,7 @@ public class FollowOwnerGoal extends Goal {
     public boolean canUse() {
         Player o = tamable.getOwner();
         if (o == null) return false;
-        if (tamable.unableToMove()) return false;
+        if (tamable.unableToMoveToOwner()) return false;
         if (distSqr(o) < startDistance * startDistance) return false;
         owner = o;
         return true;
@@ -48,7 +48,7 @@ public class FollowOwnerGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         if (navigation.isDone()) return false;
-        return tamable.unableToMove() ? false : !(distSqr(owner) <= stopDistance * stopDistance);
+        return tamable.unableToMoveToOwner() ? false : !(distSqr(owner) <= stopDistance * stopDistance);
     }
 
     @Override

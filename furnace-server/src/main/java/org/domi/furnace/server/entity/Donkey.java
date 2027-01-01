@@ -15,6 +15,8 @@ public class Donkey extends AbstractChestedHorse {
 
     @Override protected String getEatingSound() { return "entity.donkey.eat"; }
 
+    @Override protected void playJumpSound() { playSound("entity.donkey.jump", 0.4F, 1.0F); }
+
     @Override protected String getHurtSound(Damage source) { return "entity.donkey.hurt"; }
 
     @Override

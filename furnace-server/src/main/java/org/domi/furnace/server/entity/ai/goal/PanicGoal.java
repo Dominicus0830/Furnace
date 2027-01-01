@@ -1,12 +1,12 @@
 // 바닐라 PanicGoal: 최근 맞았거나 불이 붙으면 무작위 칸으로 도망친다(불이면 가까운 물로).
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import java.util.EnumSet;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.util.GoalUtils;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.world.gen.feature.BlockPosIter;
 
@@ -53,7 +53,7 @@ public class PanicGoal extends Goal {
     }
 
     protected boolean findRandomPosition() {
-        double[] p = LandRandomPos.getPos(mob, 5, 4);
+        double[] p = DefaultRandomPos.getPos(mob, 5, 4);
         if (p == null) return false;
         posX = p[0];
         posY = p[1];

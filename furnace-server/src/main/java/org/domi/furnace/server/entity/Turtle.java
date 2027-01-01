@@ -1,6 +1,7 @@
 // 바닐라 Turtle: 물과 땅을 오간다. 바다에서 짝짓기 해 알을 품고, 태어난 해변(집)으로 돌아가 모래에 알을 낳는다. 아기가 자라면 스트라이프 조각(스쿠트)을 떨군다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.B;
@@ -16,7 +17,6 @@ import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.navigation.AmphibiousPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -358,10 +358,10 @@ public class Turtle extends Animal {
             if (near) closeToHomeTryTicks++;
             if (turtle.getNavigation().isDone()) {
                 double[] towards = {home.x() + 0.5, home.y(), home.z() + 0.5};
-                double[] p = LandRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
-                if (p == null) p = LandRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
+                double[] p = DefaultRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
+                if (p == null) p = DefaultRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
                 if (p != null && !near && !B.is(turtle.level().getBlockState(new Pos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]))), "minecraft:water")) {
-                    p = LandRandomPos.getPosTowards(turtle, 16, 5, towards, (float) (Math.PI / 2));
+                    p = DefaultRandomPos.getPosTowards(turtle, 16, 5, towards, (float) (Math.PI / 2));
                 }
                 if (p == null) {
                     stuck = true;
@@ -492,8 +492,8 @@ public class Turtle extends Animal {
             if (turtle.getNavigation().isDone()) {
                 Pos t = turtle.getTravelPos();
                 double[] towards = {t.x() + 0.5, t.y(), t.z() + 0.5};
-                double[] p = LandRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
-                if (p == null) p = LandRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
+                double[] p = DefaultRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
+                if (p == null) p = DefaultRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
                 if (p != null) {
                     int i = (int) Math.floor(p[0]), j = (int) Math.floor(p[2]);
                     if (!turtle.level().hasChunksAt(i - 34, j - 34, i + 34, j + 34)) p = null;

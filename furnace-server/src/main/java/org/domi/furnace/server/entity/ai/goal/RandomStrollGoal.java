@@ -1,10 +1,10 @@
 // 바닐라 RandomStrollGoal: 가끔(interval 틱에 한 번꼴) 무작위 칸으로 걷는다. 기본 위치 선택은 LandRandomPos(10, 7).
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import java.util.EnumSet;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.Goal;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.goal.RandomStrollGoal")
 public class RandomStrollGoal extends Goal {
@@ -44,7 +44,7 @@ public class RandomStrollGoal extends Goal {
         return true;
     }
 
-    protected double[] getPosition() { return LandRandomPos.getPos(mob, 10, 7); }
+    protected double[] getPosition() { return DefaultRandomPos.getPos(mob, 10, 7); }
 
     @Override
     public boolean canContinueToUse() { return !mob.getNavigation().isDone() && !mob.isPassenger(); }

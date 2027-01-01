@@ -1,10 +1,10 @@
 // 바닐라 RunAroundLikeCrazyGoal: 길들지 않은 말이 플레이어를 태우고 있으면 무작위로 날뛰며, 가끔 플레이어를 떨어뜨리거나(템퍼 판정) 길들여진다.
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import java.util.EnumSet;
 import org.domi.furnace.server.entity.AbstractHorse;
 import org.domi.furnace.server.entity.ai.Goal;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.goal.RunAroundLikeCrazyGoal")
 public class RunAroundLikeCrazyGoal extends Goal {
@@ -21,7 +21,7 @@ public class RunAroundLikeCrazyGoal extends Goal {
     @Override
     public boolean canUse() {
         if (!horse.isTamed() && horse.isVehicle()) {
-            double[] p = LandRandomPos.getPos(horse, 5, 4);
+            double[] p = DefaultRandomPos.getPos(horse, 5, 4);
             if (p == null) return false;
             posX = p[0];
             posY = p[1];

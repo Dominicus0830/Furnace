@@ -40,17 +40,17 @@ public class LookControl {
         if (resetXRotOnTick()) mob.setXRot(0.0F);
         if (lookAtCooldown > 0) {
             lookAtCooldown--;
-            getYRotD().ifPresent(v -> mob.setYHeadRot(rotateTowards(mob.yHeadRot(), (float) v, yMaxRotSpeed)));
+            getYRotD().ifPresent(v -> mob.yHeadRotField(rotateTowards(mob.yHeadRot(), (float) v, yMaxRotSpeed)));
             getXRotD().ifPresent(v -> mob.setXRot(rotateTowards(mob.xRot(), (float) v, xMaxRotAngle)));
         } else {
-            mob.setYHeadRot(rotateTowards(mob.yHeadRot(), mob.yBodyRot(), 10.0F));
+            mob.yHeadRotField(rotateTowards(mob.yHeadRot(), mob.yBodyRot(), 10.0F));
         }
         clampHeadRotationToBody();
     }
 
     protected void clampHeadRotationToBody() {
         if (mob.navigationIsInProgress()) {
-            mob.setYHeadRot(Mth.rotateIfNecessary(mob.yHeadRot(), mob.yBodyRot(), mob.getMaxHeadYRot()));
+            mob.yHeadRotField(Mth.rotateIfNecessary(mob.yHeadRot(), mob.yBodyRot(), mob.getMaxHeadYRot()));
         }
     }
 

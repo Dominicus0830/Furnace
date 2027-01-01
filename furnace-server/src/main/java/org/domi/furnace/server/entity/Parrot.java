@@ -2,6 +2,7 @@
 // 어깨 앉기(ShoulderRidingEntity·LandOnOwnersShoulderGoal)는 PlayerShoulders 와 함께. TODO(주크박스 파티·날개짓 소리).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import java.util.List;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -16,7 +17,6 @@ import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -274,7 +274,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         setOrderedToSit(false);
         setInSittingPose(false);
         return super.hurtByBody(source, amount, attacker);
@@ -284,7 +284,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     public float getVoicePitch() { return getPitch(random); }
 
     @Override
-    public String getAmbientSound() { return getAmbient(level, random); }
+    public String getAmbientSound() { return getAmbient(level, level.random()); }
 
     /** Parrot.getAmbient(level, random): 난이도가 평화가 아니면 1/1000 로 흉내 소리. */
     static String getAmbient(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.block.RandomSource random) {
@@ -306,7 +306,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         @Override
         protected double[] getPosition() {
             double[] v = null;
-            if (mob.isInWater()) v = DefaultRandomPos.getPos(mob, 15, 15);
+            if (mob.isInWater()) v = LandRandomPos.getPos(mob, 15, 15);
             if (mob.random().nextFloat() >= probability) v = treePos();
             return v == null ? super.getPosition() : v;
         }
@@ -335,4 +335,9 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     /** Parrot.playStepSound: parrot.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.parrot.step", 0.15F, 1.0F); }
+
+    @Override public boolean isPushable() { return true; }
+
+    /** Parrot.doPush: 플레이어는 밀지 않는다. */
+    @Override protected void doPush(Player p) {}
 }

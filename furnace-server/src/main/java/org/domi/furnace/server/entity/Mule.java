@@ -15,6 +15,8 @@ public class Mule extends AbstractChestedHorse {
 
     @Override protected String getEatingSound() { return "entity.mule.eat"; }
 
+    @Override protected void playJumpSound() { playSound("entity.mule.jump", 0.4F, 1.0F); }
+
     @Override protected String getHurtSound(Damage source) { return "entity.mule.hurt"; }
 
     @Override

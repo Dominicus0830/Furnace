@@ -44,7 +44,7 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
     public static <E extends PathfinderMob> boolean defaultAcceptableLandingSpot(E mob, Pos pos) {
         ChunkLevel level = mob.level();
         Pos below = pos.below();
-        return B.isCollisionShapeFullBlock(level.getBlockState(below))
+        return B.isFullOcclusion(level.getBlockState(below))
                 && mob.getPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.WalkNodeEvaluator.getPathTypeStatic(new org.domi.furnace.server.entity.ai.navigation.PathfindingContext(level, mob), pos)) == 0.0F;
     }
 
@@ -109,11 +109,11 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
             Pos pos = getJumpCandidate(level);
             if (pos == null) continue;
             if (isAcceptableLandingPosition(level, mob, pos)) {
-                double[] center = {pos.x() + 0.5, pos.y(), pos.z() + 0.5};
+                double[] center = {pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5};
                 double[] jump = calculateOptimalJumpVector(mob, center);
                 if (jump != null) {
                     mob.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(pos));
-                    var path = mob.getNavigation().createPath(pos, 8, 0);
+                    var path = mob.getNavigation().createPath(pos, 0, 8);
                     if (path == null || !path.canReach()) {
                         chosenJump = jump;
                         prepareJumpStart = gameTime;

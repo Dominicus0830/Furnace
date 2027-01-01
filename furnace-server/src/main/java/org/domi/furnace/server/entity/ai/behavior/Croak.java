@@ -22,7 +22,7 @@ public class Croak extends Behavior<Frog> {
 
     @Override
     protected void start(ChunkLevel level, Frog frog, long gameTime) {
-        if (!frog.isInWaterOrBubble()) {
+        if (!frog.isInLiquid()) {
             frog.setPose(Entity.POSE_CROAKING);
             croakCounter = 0;
         }
