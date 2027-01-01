@@ -3793,6 +3793,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (by >= world.dimensionType().minY() && by < world.dimensionType().maxY() && region.chunkLoaded(ChunkPos.ofBlock(bx, bz))) {
                 boolean mayInteract = core == null || core.mayInteract(actor, bx, bz);
                 region.handleBlockBreakAction(actor, pos, status, face, mayInteract);
+                region.touchedByPlayer(bx, bz);
             }
             region.level().ackBlockChangesUpTo(actor, seq);   // 바닐라: 처리 뒤 ack(실제 전송은 틱 끝 변경 방송 뒤)
         });
@@ -4402,6 +4403,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // force 로 연 창(Paper stillValid 는 검사만 건너뛴다): 닫지 않는다. 블록을 읽는 동작(모루 손상·책장 세기)만 그때 청크를 불러온다(아래 forceLoad)
             }
             org.domi.furnace.server.world.MenuBlockContext.runIn(region, body);
+            region.touchedByPlayer(bp[0], bp[2]);
         }
     }
 
@@ -6310,6 +6312,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (!level.hasChunkAt(pos)) return;
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign) {
                 sign.updateSignText(actor.uuid(), actor, false, front, lines, level);
+                region.touchedByPlayer(bp[0], bp[2]);
             }
         });
     }
@@ -6341,6 +6344,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             final ItemStack before = hand == 0 ? main : off;
             var level = region.level();
             level.ackBlockChangesUpTo(actor, seq);
+            region.touchedByPlayer(bp[0], bp[2]);   // 저장은 틱 끝에 — 아래에서 놓거나 바꾼 것이 든다
             if (!org.domi.furnace.server.data.FeatureFlags.stackEnabled(before)) return;   // 바닐라 handleUseItemOn: 기능이 꺼진 아이템을 든 손은 아무것도 안 한다
             ItemStack head = inv.get(5);
             boolean[] cancelled = new boolean[1];   // 플러그인이 우클릭·설치를 취소했나(되돌려 보낼 때 블록 엔티티까지)
