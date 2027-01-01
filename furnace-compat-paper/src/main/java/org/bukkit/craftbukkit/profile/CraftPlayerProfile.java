@@ -14,6 +14,7 @@ import org.bukkit.profile.PlayerProfile;
 import org.bukkit.profile.PlayerTextures;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.entity.ProfileData;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.ProfileValue;
 
@@ -106,16 +107,16 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
         UUID id = current.id() == null ? NIL_UUID : current.id();
         String currentName = current.name() == null ? "" : current.name();
         ProfileValue result = new ProfileValue(id, currentName, current.properties());
-        // 모르는 UUID 는 이름으로 찾는다
-        boolean lookups = server.profileLookups();   // 온라인 모드이거나 BungeeCord·Velocity 포워딩(Paper usesAuthentication)
+        // 모르는 UUID 는 이름으로 찾는다(Paper getProfileCache().get: 캐시, 없으면 조회기, 오프라인 서버면 친 이름 그대로의 오프라인 UUID)
         if (id.equals(NIL_UUID) && !currentName.isEmpty()) {
-            ProfileData found = lookups ? server.fetchProfileByName(currentName).join().orElse(null) : server.profileByName(currentName).orElse(null);
+            ProfileData found = CompatInternals.get().profileCacheGet(currentName).orElse(null);
+            if (found == null && server.profileLookups()) found = server.fetchProfileByName(currentName).join().orElse(null);
             if (found != null) result = new ProfileValue(found.id(), found.name(), toProps(found));
         }
-        // 속성(텍스처)은 세션 서버에서 받는다(조회가 꺼진 서버는 묻지 않는다)
-        if (lookups && !result.id().equals(NIL_UUID)) {
+        // 속성(텍스처)은 Paper 처럼 오프라인 모드 서버에서도 세션 서버에 UUID 로 묻는다(정품 UUID 를 넣어 스킨을 받는 플러그인)
+        if (!result.id().equals(NIL_UUID)) {
             try {
-                ProfileData fetched = server.fetchProfile(result.id()).join().orElse(null);
+                ProfileData fetched = CompatInternals.get().sessionFetchProfile(result.id(), true);
                 if (fetched != null) result = new ProfileValue(fetched.id(), fetched.name(), toProps(fetched));
             } catch (RuntimeException ignored) {
                 // 못 받으면 있는 값 그대로

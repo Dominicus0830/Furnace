@@ -294,7 +294,32 @@ class ItemMetaKindsTest {
     @Test
     void notYetSupportedMethodsSayWhy() {
         assertThrows(UnsupportedFeature.class, () -> FACTORY.createItemStack("minecraft:stone"));
-        assertThrows(UnsupportedFeature.class, () -> FACTORY.enchantItem(new ItemStack(Material.DIAMOND_SWORD), 10, false));
+    }
+
+    /** 마법부여대처럼 고른다: 책은 마법 부여된 책이 되고, enchantWithLevels 는 있던 마법 부여를 먼저 지운다. 같은 난수 씨앗이면 같은 결과다. */
+    @Test
+    void enchantingByLevelWorks() throws Exception {
+        java.nio.file.Path vanilla = java.nio.file.Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
+        org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.isDirectory(vanilla.resolve("data/minecraft/loot_table")), "로컬 바닐라 데이터 없음");
+        var ld = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
+                org.domi.furnace.server.world.Difficulty.EASY, java.util.List.of("vanilla"), java.util.List.of());
+        server.internals().dataPacks(org.domi.furnace.server.data.DataPackManager.start(vanilla, java.nio.file.Files.createTempDirectory("ench-dp"), ld,
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt"), true,
+                java.util.List.of("vanilla"), java.util.List.of()));
+        ItemStack book = FACTORY.enchantWithLevels(new ItemStack(Material.BOOK), 30, false, new java.util.Random(1));
+        assertEquals(Material.ENCHANTED_BOOK, book.getType());
+        assertFalse(((org.bukkit.inventory.meta.EnchantmentStorageMeta) book.getItemMeta()).getStoredEnchants().isEmpty());
+
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        sword.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.PROTECTION, 9);
+        ItemStack done = FACTORY.enchantWithLevels(sword, 30, false, new java.util.Random(7));
+        assertFalse(done.getEnchantments().isEmpty());
+        assertFalse(done.containsEnchantment(org.bukkit.enchantments.Enchantment.PROTECTION));
+        assertEquals(done, FACTORY.enchantWithLevels(sword, 30, false, new java.util.Random(7)));
+        assertFalse(FACTORY.enchantItem(new ItemStack(Material.DIAMOND_SWORD), 30, false).getEnchantments().isEmpty());
+
+        assertThrows(IllegalArgumentException.class, () -> FACTORY.enchantWithLevels(sword, 31, false, new java.util.Random()));
+        assertThrows(IllegalArgumentException.class, () -> FACTORY.enchantItem(new ItemStack(Material.AIR), 10, false));
     }
 
     // ------------------------------------------------------------------ 직렬화

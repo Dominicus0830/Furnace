@@ -9,7 +9,7 @@ import org.bukkit.craftbukkit.inventory.CraftInventory;
  * Paper CraftBlockEntityState: 블록 엔티티가 있는 블록의 상태. 만들 때 블록 엔티티 NBT 사본(스냅숏)을 떠 두고, 하위 클래스(표지판 등)는
  * 그 사본을 읽고 고친다. {@link #update} 가 블록을 쓴 뒤 같은 종류의 블록 엔티티가 그 칸에 있으면 사본을 통째로 싣는다(Paper applyTo·setChanged).
  * 놓이지 않은 상태와 블록 엔티티가 없는 칸은 id 만 든 사본(나머지는 바닐라 기본값으로 읽힌다)에서 시작한다 — Paper 는 새 블록 엔티티의
- * 전체 NBT 를 주므로 {@link #getSnapshotNBT} 에 기본값 칸이 빠지는 것만 다르다.
+ * 전체 NBT 를 준다({@link #getSnapshotNBT} 는 그 꼴로 돌려준다).
  */
 public abstract class CraftBlockEntityState extends CraftBlockState implements org.bukkit.block.TileState {
 
@@ -73,7 +73,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         var pos = position();
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb)) return null;
         var be = eb.newBlockEntity(new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()), state);
-        if (be != null) be.loadWithComponents(getSnapshotNBT(), null);
+        if (be != null) be.loadWithComponents(snapshotTag(), null);
         return be;
     }
 
@@ -104,8 +104,26 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     /** 하위 클래스가 미뤄 둔 값(표지판 글 등)을 사본에 적는다(Paper applyTo 의 앞부분). */
     protected void applyToSnapshot() {}
 
-    /** Paper getSnapshotNBT: 지금 사본(미뤄 둔 값까지 적은 것)의 복사본. */
+    /** Paper getSnapshotNBT: 지금 사본(미뤄 둔 값까지 적은 것)을 바닐라 saveWithFullMetadata 꼴로 — 기본값 칸과 id·x·y·z 가 있고 블록 엔티티가 모르는 칸은 없다. */
     public net.minecraft.nbt.CompoundTag getSnapshotNBT() {
+        NbtCompound tag = furnaceSnapshotCopy();
+        if (!(tag.get("id") instanceof String id)) return (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(tag);
+        var pos = position();
+        int state = Compat.furnace().blockTypes().stateId(((org.domi.furnace.compat.paper.CompatBlockData) getBlockData()).furnace());
+        NbtCompound full = org.domi.furnace.compat.nms.NmsChunks.bridge().blockEntityFullNbt(id, state, pos.x(), pos.y(), pos.z(), tag);
+        // Paper 가 늘 적는 자기 칸은 서버가 기본값이면 빼므로 여기서 채운다
+        if (id.equals("minecraft:furnace") || id.equals("minecraft:blast_furnace") || id.equals("minecraft:smoker")) {
+            if (!full.contains("Paper.CookSpeedMultiplier")) full.putDouble("Paper.CookSpeedMultiplier", 1.0);
+        } else if (id.equals("minecraft:beacon") && !full.contains("Paper.Range")) {
+            full.putDouble("Paper.Range", -1.0);
+        } else if (id.equals("minecraft:campfire") && !full.contains("Paper.StopCooking")) {
+            full.putByteArray("Paper.StopCooking", new byte[4]);
+        }
+        return (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(full);
+    }
+
+    /** 지금 사본 그대로의 NMS 꼴(블록 엔티티에 싣는 내부 길). */
+    private net.minecraft.nbt.CompoundTag snapshotTag() {
         return (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(furnaceSnapshotCopy());
     }
 
@@ -302,7 +320,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     protected boolean updateInto(net.minecraft.world.level.LevelAccessor level, boolean force, boolean applyPhysics) {
         if (!super.updateInto(level, force, applyPhysics)) return false;
         var be = level.getBlockEntity(getPosition());
-        if (be != null) be.loadWithComponents(getSnapshotNBT(), level.registryAccess());
+        if (be != null) be.loadWithComponents(snapshotTag(), level.registryAccess());
         return true;
     }
 

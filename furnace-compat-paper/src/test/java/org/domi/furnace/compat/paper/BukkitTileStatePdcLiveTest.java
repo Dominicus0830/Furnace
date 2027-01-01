@@ -132,6 +132,17 @@ class BukkitTileStatePdcLiveTest {
         });
     }
 
+    /** Paper getSnapshotNBT 는 블록 엔티티가 다시 적은 꼴이다: 놓이지 않은 상태도 기본값 칸이 있고, 블록 엔티티가 모르는 칸은 없다. */
+    @Test
+    void snapshotNbtIsTheFullBlockEntityForm() {
+        var s = (org.bukkit.craftbukkit.block.CraftBlockEntityState) org.bukkit.Material.FURNACE.createBlockData().createBlockState();
+        s.furnaceSnapshotNbt().putString("furnace:unknown", "x");
+        var tag = s.getSnapshotNBT();
+        assertEquals("minecraft:furnace", tag.getString("id"));
+        assertTrue(tag.contains("BurnTime") && tag.contains("CookTime") && tag.contains("Paper.CookSpeedMultiplier"), tag.toString());
+        assertFalse(tag.contains("furnace:unknown"), tag.toString());
+    }
+
     /** 상자(서버 ChestBlockEntity 별도 길)의 이름도 update 로 붙고 떼진다. */
     @Test
     void chestCustomNameRoundTrip() {

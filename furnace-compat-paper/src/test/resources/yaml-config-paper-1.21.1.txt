@@ -1,0 +1,169 @@
+### values
+long: The quick brown fox jumps over the lazy dog and then it runs away from the angry
+  bear in the forest, again and again.
+quoted: '&cThe quick brown fox jumps over the lazy dog and then it runs away from
+  the angry bear in the forest, again and again.: '''
+lines: |
+  a
+  b
+words:
+- 'yes'
+- '12'
+- ''
+- ' a '
+- 'a: b'
+- '#x'
+- ==
+section-sign: §c한글
+bytes: !!binary |-
+  AQID
+ints:
+- 1
+- 2
+numbers:
+- 1
+- 1.1
+- 1.0E10
+- 1099511627776
+- .NaN
+- null
+date: 1970-01-01T00:00:00Z
+same:
+  one:
+    ==: Vector
+    x: 1.0
+    y: 2.0
+    z: 3.0
+  two:
+    ==: Vector
+    x: 1.0
+    y: 2.0
+    z: 3.0
+  list:
+  - &id001
+    - a
+  - *id001
+nested:
+  a.b:
+    1:
+      ==: Color
+      ALPHA: 255
+      RED: 255
+      BLUE: 0
+      GREEN: 0
+### width and indent
+a:
+    b: The quick brown fox jumps
+        over the lazy dog and then
+        it runs away from the angry
+        bear in the forest, again
+        and again.
+    l:
+    -   k: 1
+    -   - 1
+        - 2
+### comments
+# head
+
+#
+# two
+
+# one
+
+# three
+s: # in
+  k: 1 # in k
+l: # in l
+  - 1
+# foot
+### comments again
+[head, null, , two, null, one]|[three][in]|[foot]
+# head
+
+#
+# two
+
+# one
+
+# three
+s: # in
+  k: 1 # in k
+l: # in l
+  - 1
+# foot
+### read
+[true, 1, 16, time, day, big, x, x.y, x.y.z, x.y.z.w, l, m, n, n.q, o, o.q, o.r]
+# head
+
+# k
+'true': 1
+'1': a
+'16': 15
+time: 750
+day: 2001-12-14T00:00:00Z
+big: 99999999999999999999
+x:
+  y:
+    z:
+      w: true
+l:
+- 1
+- 2
+m:
+- 1
+- 2
+n:
+  q: 1
+o:
+  q: 1
+  r: 2 # tail
+### read without comments
+[true, 1, 16, time, day, big, x.y, x.y/z.w, l, m, n, n/q, o, o/q, o/r]
+'true': 1
+'1': a
+'16': 15
+time: 750
+day: 2001-12-14T00:00:00Z
+big: 99999999999999999999
+x.y:
+  z.w: true
+l:
+- 1
+- 2
+m:
+- 1
+- 2
+n:
+  q: 1
+o:
+  q: 1
+  r: 2
+### bad hello
+Top level is not a Map.
+### bad \ta: 1
+while scanning for the next token
+found character '\t(TAB)' that cannot start any token. (Do not use \t(TAB) for indentation)
+ in 'reader', line 1, column 1:
+    	a: 1
+    ^
+
+### bad a: 'x
+while scanning a quoted scalar
+ in 'reader', line 1, column 4:
+    a: 'x
+       ^
+found unexpected end of stream
+ in 'reader', line 1, column 6:
+    a: 'x
+         ^
+
+### bad a: 1\n---\nb: 2\n
+expected a single document in the stream
+ in 'reader', line 1, column 1:
+    a: 1
+    ^
+but found another document
+ in 'reader', line 2, column 1:
+    ---
+    ^
+

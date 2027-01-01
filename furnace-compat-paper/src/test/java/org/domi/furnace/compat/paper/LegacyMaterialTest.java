@@ -69,4 +69,34 @@ class LegacyMaterialTest {
         assertEquals(Material.STONE, Material.matchMaterial("stone", false));
         assertEquals(Material.WHITE_WOOL, Material.getMaterial("WOOL", true)); // Paper: LEGACY_ 를 찾고 fromLegacy 로 현대 상수
     }
+
+    /** Paper 1.21.1: 옛 상수와 데이터 값으로 만든 스택은 바로 지금 종류가 된다. 블록과 아이템이 다른 상수는 아이템 쪽을 고른다. */
+    @Test
+    @SuppressWarnings("deprecation")
+    void legacyStacksKeepTheirDataValue() {
+        assertEquals(Material.RED_WOOL, new ItemStack(Material.LEGACY_WOOL, 1, (short) 14).getType());
+        assertThrows(IllegalArgumentException.class, () -> new ItemStack(Material.LEGACY_WOOL, 2, (short) 0, (byte) 5));   // Paper: 바꾼 지금 종류에 createData 를 불러 예외
+        assertEquals(Material.LIME_WOOL, new ItemStack(Material.LEGACY_WOOL, 2, (short) 5).getType());
+        assertEquals(Material.WHITE_WOOL, new ItemStack(Material.LEGACY_WOOL).getType());
+        assertEquals(Material.GRANITE, new ItemStack(Material.LEGACY_STONE, 1, (short) 1).getType());
+        assertEquals(Material.CREEPER_SPAWN_EGG, new ItemStack(Material.LEGACY_MONSTER_EGG, 1, (short) 50).getType());
+        ItemStack sword = new ItemStack(Material.LEGACY_IRON_SWORD, 1, (short) 5);
+        assertEquals(Material.IRON_SWORD, sword.getType());
+        assertEquals(5, sword.getDurability());
+        ItemStack s = new ItemStack(Material.STONE);
+        s.setType(Material.LEGACY_WOOL);
+        assertEquals(Material.WHITE_WOOL, s.getType());
+    }
+
+    /** Paper ItemStack.deserialize: v 가 없으면 옛 이름·데이터 값, v 가 있으면 그 판의 이름을 지금 이름으로 바꾼다. */
+    @Test
+    void oldItemMapsBecomeModernItems() {
+        ItemStack wool = ItemStack.deserialize(java.util.Map.of("type", "WOOL", "damage", 14));
+        assertEquals(Material.RED_WOOL, wool.getType());
+        assertEquals(0, wool.getDurability());
+        ItemStack sword = ItemStack.deserialize(java.util.Map.of("type", "DIAMOND_SWORD", "damage", 14));
+        assertEquals(Material.DIAMOND_SWORD, sword.getType());
+        assertEquals(14, sword.getDurability(), "도구의 damage 는 내구도다");
+        assertEquals(Material.SHORT_GRASS, ItemStack.deserialize(java.util.Map.of("v", 3465, "type", "GRASS")).getType());
+    }
 }

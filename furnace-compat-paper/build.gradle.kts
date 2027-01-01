@@ -270,6 +270,9 @@ dependencies {
     testImplementation("org.joml:joml:1.10.5")
     // 4번 묶음: StateDefinition#getPossibleStates(ImmutableList)·ClientboundSectionBlocksUpdatePacket(ShortSet) 의 서명. 서버 라이브러리 묶음(Guava 는 서버 jar,
     // fastutil 은 내려받기)이 그 이름을 쓰는 플러그인에게 공유 로더로 준다 — shim 은 그 메서드가 불릴 때만 이 형식에 닿는다.
+    // YamlConfiguration 이 Paper 와 같은 SnakeYAML 로 읽고 쓴다(서버 jar 에 실린 라이브러리 묶음 snakeyaml — 호환 계층이 쓰므로 언제나 공유 로더에 올라온다)
+    compileOnly("org.yaml:snakeyaml:2.2")
+    testImplementation("org.yaml:snakeyaml:2.2")
     compileOnly("com.google.guava:guava:32.1.2-jre")
     testImplementation("com.google.guava:guava:32.1.2-jre")
     compileOnly("it.unimi.dsi:fastutil:8.5.12")
