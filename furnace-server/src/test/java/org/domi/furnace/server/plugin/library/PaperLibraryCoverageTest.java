@@ -31,6 +31,7 @@ class PaperLibraryCoverageTest {
             Map.entry("org.ow2.asm:", "호환 모듈이 더 새 판을 싣는다"),
             Map.entry("com.google.guava:listenablefuture", "빈 jar"),
             Map.entry("org.apache.logging.log4j:log4j-slf4j2-impl", "서버 로그의 SLF4J 구현이 따로 있다"),
+            Map.entry("ca.spottedleaf:concurrentutil", "호환 모듈이 싣는다"),
             Map.entry("com.velocitypowered:", "호환 모듈이 자바 구현을 싣는다"),
             Map.entry("com.destroystokyo.paper:paper-mojangapi", "호환 모듈이 그 클래스를 싣는다"),
             Map.entry("me.lucko:spark-", "spark 본체를 싣지 않는다(API 만 보이면 SparkProvider.get() 이 실패한다)"),
@@ -41,7 +42,7 @@ class PaperLibraryCoverageTest {
             "org.spongepowered:configurate-core", "org.spongepowered:configurate-yaml");
 
     private static List<String[]> paper() throws IOException {
-        try (InputStream in = PaperLibraryCoverageTest.class.getResourceAsStream("/plugin/paper-1.21.3-libraries.txt")) {
+        try (InputStream in = PaperLibraryCoverageTest.class.getResourceAsStream("/plugin/paper-1.21.4-libraries.txt")) {
             List<String[]> out = new ArrayList<>();
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 if (!line.isBlank() && !line.startsWith("#")) out.add(line.strip().split(" "));

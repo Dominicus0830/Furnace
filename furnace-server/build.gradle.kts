@@ -503,10 +503,10 @@ val bundledLibraries by configurations.creating {
     isTransitive = false
 }
 dependencies {
-    bundledLibraries("com.google.guava:guava:32.1.2-jre")
-    bundledLibraries("com.google.guava:failureaccess:1.0.1")
+    bundledLibraries("com.google.guava:guava:33.3.1-jre")
+    bundledLibraries("com.google.guava:failureaccess:1.0.2")
     bundledLibraries("org.yaml:snakeyaml:2.2")
-    bundledLibraries("org.joml:joml:1.10.5")
+    bundledLibraries("org.joml:joml:1.10.8")
 }
 val serverLibrariesSource = file("src/main/java/org/domi/furnace/server/plugin/library/ServerLibraries.java")
 // start.sh/start.bat 은 installDist 의 lib/* 로 띄운다 — 같은 자원(META-INF/furnace/libraries/*.jar)을 담은 jar 하나를 lib/ 에 넣어 그 실행에서도 꺼내게 한다.
@@ -551,7 +551,7 @@ val datafixTestLibraries = tasks.register<Jar>("datafixTestLibraries") {
     archiveFileName = "furnace-datafix-test-libraries.jar"
     destinationDirectory = layout.buildDirectory.dir("datafix-test-libraries")
     into("META-INF/furnace/datafix") {
-        from(configurations.detachedConfiguration(dependencies.create("com.google.guava:guava:32.1.2-jre"), dependencies.create("com.google.guava:failureaccess:1.0.1"))
+        from(configurations.detachedConfiguration(dependencies.create("com.google.guava:guava:33.3.1-jre"), dependencies.create("com.google.guava:failureaccess:1.0.2"))
             .also { it.isTransitive = false })
     }
 }
