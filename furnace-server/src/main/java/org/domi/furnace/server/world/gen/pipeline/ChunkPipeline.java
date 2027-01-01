@@ -287,6 +287,7 @@ public final class ChunkPipeline {
             viewBiomeGrid[i] = grid[i].biomeIds;
         }
         FeatureWorldView view = new FeatureWorldView(viewGrid, viewBiomeGrid, cx, cz, cx, cz, GRID_RADIUS, true, source.seed()).generating();
+        view.skyLight(source.dimension() == NoiseWorldSource.Dimension.OVERWORLD);
         List<int[]> fluidTicks = postProcessMarks(view, marks, cx, cz);
         center.col.clearPostProcessMarks();
         return fluidTicks;
@@ -308,7 +309,7 @@ public final class ChunkPipeline {
             if (name.equals("minecraft:water") || name.equals("minecraft:lava")) continue;
             int s2 = org.domi.furnace.server.world.block.ShapeUpdater.updateFromNeighbourShapes(view, e.shapes(), state, x, y, z);
             if ((s2 == StateIds.BROWN_MUSHROOM || s2 == StateIds.RED_MUSHROOM) && !e.shapes().growsMushrooms(view.getBlock(x, y - 1, z))
-                && org.domi.furnace.server.world.gen.feature.WorldgenLight.blockLightAtLeast(view, x, y, z, 13)) s2 = StateIds.AIR;
+                && org.domi.furnace.server.world.gen.feature.WorldgenLight.brightnessAtLeast(view, x, y, z, 13)) s2 = StateIds.AIR;
             if (s2 != state && !view.keepsShape(x, y, z)) view.setBlock(x, y, z, s2);
             // MagmaBlock.updateShape: 위가 물이면 20 틱 뒤 거품 기둥을 세운다
             if (state == StateIds.MAGMA_BLOCK && isWaterBlock(view.getBlock(x, y + 1, z))) fluidTicks.add(new int[] {x, y, z, MAGMA_TICK});
@@ -317,11 +318,11 @@ public final class ChunkPipeline {
     }
 
     /**
-     * 생성 단계 유체 틱을 청크 NBT fluid_ticks(바닐라 ProtoChunk 저장 형식: i·x·y·z·t=0·p=0)로 남긴다. 청크가 레벨에 붙을 때
+     * 생성 단계 유체 틱을 청크 NBT fluid_ticks(바닐라 ProtoChunk 저장 형식: i·x·y·z·t·p=0)로 남긴다. 청크가 레벨에 붙을 때
      * Region 이 예약 틱으로 건다(ChunkLevel.loadChunkTicks).
      * 순서: 후처리 유체 칸 먼저(바닐라 LevelChunk.postProcessGeneration 은 청크가 틱을 받기 시작할 때 그 자리에서 fluidState.tick 을
-     * 돌린 뒤에 ProtoChunk 예약을 푼다 — 여기서는 같은 틱에 먼저 돌도록 0 틱 예약을 앞에 둔다), 그다음 생성 중 예약 순서.
-     * 같은 칸·종류는 하나만(서버 예약 틱도 칸·종류로 겹치지 않는다).
+     * 돌린 뒤에 ProtoChunk 예약을 푼다 — t = ChunkLevel.POST_PROCESS_T 로 적어 두면 레벨이 어느 예약보다 먼저 그 자리에서 돌린다), 그다음 생성 중 예약(t=0) 순서.
+     * 두 갈래마다 같은 칸·종류는 하나만(서버 예약 틱도 칸·종류로 겹치지 않는다).
      */
     static void finishFluidTicks(ChunkColumn col, int cx, int cz, List<int[]> postProcessed) {
         List<int[]> postProcessFluids = new ArrayList<>(postProcessed.size());
@@ -337,8 +338,9 @@ public final class ChunkPipeline {
         if (postProcessFluids.isEmpty() && gen.isEmpty()) return;
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         java.util.Set<Long> seen = new java.util.HashSet<>();
-        for (int[] t : postProcessFluids) addFluidTick(list, seen, t[0], t[1], t[2], t[3]);
-        for (int[] t : gen) addFluidTick(list, seen, cx * 16 + t[0], t[1], cz * 16 + t[2], t[3]);
+        for (int[] t : postProcessFluids) addFluidTick(list, seen, t[0], t[1], t[2], t[3], org.domi.furnace.server.block.ChunkLevel.POST_PROCESS_T);
+        seen.clear();
+        for (int[] t : gen) addFluidTick(list, seen, cx * 16 + t[0], t[1], cz * 16 + t[2], t[3], 0);
         extraNbtOf(col).putList("fluid_ticks", list);
     }
 
@@ -375,10 +377,10 @@ public final class ChunkPipeline {
 
     private static final String[] FLUID_NAMES = {"minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava"};
 
-    private static void addFluidTick(org.domi.furnace.server.net.io.nbt.NbtList list, java.util.Set<Long> seen, int x, int y, int z, int type) {
+    private static void addFluidTick(org.domi.furnace.server.net.io.nbt.NbtList list, java.util.Set<Long> seen, int x, int y, int z, int type, int delay) {
         if (type <= 0 || type >= FLUID_NAMES.length) return;
         if (!seen.add((x & 15) | (z & 15) << 4 | (long) type << 8 | (long) y << 12)) return;   // 한 청크 안의 칸·종류
-        list.add(savedTick(FLUID_NAMES[type], x, y, z, 0));
+        list.add(savedTick(FLUID_NAMES[type], x, y, z, delay));
     }
 
     /** 바닐라 SavedTick 저장 형식. */
@@ -659,6 +661,7 @@ public final class ChunkPipeline {
             }
         }
         referenced.sort(java.util.Comparator.comparingInt(StructureStart::chunkX).thenComparingInt(StructureStart::chunkZ));
+        view.lightKnown(lightKnownAround(ox, oz));
         source.decorateOrigin(view, neighborBiomes, ox, oz, referenced);
         decorations++;
         o.decorated = true;
@@ -666,6 +669,16 @@ public final class ChunkPipeline {
         for (int sdz = -1; sdz <= 1; sdz++)
             for (int sdx = -1; sdx <= 1; sdx++)
                 grid[gridIndex(sdx, sdz)].spilled = true;
+    }
+
+    private boolean[] lightKnownAround(int ox, int oz) {
+        boolean[] known = new boolean[9];
+        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) {
+            if (!decoratedKeys.contains(chunkKey(ox + dx, oz + dz))) continue;
+            for (int z = Math.max(-1, dz - 1); z <= Math.min(1, dz + 1); z++)
+                for (int x = Math.max(-1, dx - 1); x <= Math.min(1, dx + 1); x++) known[(z + 1) * 3 + x + 1] = true;
+        }
+        return known;
     }
 
     private List<int[]> postProcessShared(Proto c) {
@@ -677,6 +690,7 @@ public final class ChunkPipeline {
         int[][] biomes = new int[grid.length][];
         for (int i = 0; i < grid.length; i++) { cols[i] = grid[i].col; biomes[i] = grid[i].biomes(); }
         FeatureWorldView view = new FeatureWorldView(cols, biomes, c.cx, c.cz, c.cx, c.cz, GRID_RADIUS, true, source.seed()).generating();
+        view.skyLight(source.dimension() == NoiseWorldSource.Dimension.OVERWORLD);
         List<int[]> fluidTicks = postProcessMarks(view, marks, c.cx, c.cz);
         c.col.clearPostProcessMarks();
         return fluidTicks;
@@ -803,6 +817,7 @@ public final class ChunkPipeline {
     private static void pack(Proto p) {
         p.packBiomes();
         packSections(p);
+        p.col.compactMarks();
         if (org.domi.furnace.server.maintenance.MemoryWatch.filling()) p.col.freezeSections();
     }
 

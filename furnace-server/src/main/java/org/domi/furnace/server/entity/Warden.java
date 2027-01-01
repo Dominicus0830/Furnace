@@ -109,6 +109,9 @@ public class Warden extends Monster implements VibrationSystem {
 
     // ------------------------------------------------------------------ 상태
 
+    /** Warden.getAddEntityPacket: 땅에서 나오는 중이면 1(클라이언트가 나오는 동작부터 보여 준다). */
+    @Override public int spawnData() { return getPose() == POSE_EMERGING ? 1 : 0; }
+
     public boolean isDiggingOrEmerging() { return getPose() == POSE_DIGGING || getPose() == POSE_EMERGING; }
 
     /** Warden.getDefaultDimensions: 파고들기·나오기 동안 몸 높이 1(EntityDimensions.scalable(폭, 1)). 자세 칸이 바뀌면 Entity 훅이 부른다. */

@@ -101,7 +101,7 @@ public class ZombieVillager extends Zombie {
             if (hasEffect(MobEffect.WEAKNESS)) {
                 if (!p.vitals().isCreative()) {
                     var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+                    inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
                 }
                 startConverting(p.uuid(), random.nextInt(2401) + 3600);
                 p.swing(hand, true);   // SUCCESS_SERVER
@@ -230,7 +230,7 @@ public class ZombieVillager extends Zombie {
         vd.putString("profession", "minecraft:" + Villager.PROFESSIONS.get(d[1]));
         vd.putInt("level", d[2]);
         tag.putCompound("VillagerData", vd);
-        if (tradeOffers != null && !tradeOffers.isEmpty()) tag.putCompound("Offers", writeOffers(tradeOffers));
+        if (tradeOffers != null) tag.putCompound("Offers", writeOffers(tradeOffers));
         if (gossips != null) tag.putList("Gossips", gossips);
         tag.putInt("ConversionTime", isConverting() ? villagerConversionTime : -1);
         if (conversionStarter != null) tag.putIntArray("ConversionPlayer", uuidToInts(conversionStarter));

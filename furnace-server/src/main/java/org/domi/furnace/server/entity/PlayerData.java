@@ -95,6 +95,7 @@ public final class PlayerData {
         private final Player player;
         private final Runnable release;
         private volatile Runnable save;
+        private volatile Thread leaver;
 
         private QuitSave(Path worldDir, Player player) {
             this.key = pendingKey(worldDir, player.uuid());
@@ -102,6 +103,9 @@ public final class PlayerData {
             this.release = reserveSave(worldDir, player.uuid());
             QUIT_SAVES.put(key, this);
         }
+
+        /** 접속 해제를 표시하고 저장을 뜰 스레드에서, 표시하기 전에 부른다. */
+        public void leaving() { leaver = Thread.currentThread(); }
 
         /** 저장 일(여러 번 불려도 한 번만 뜨고, 뜬 뒤 {@link #release} 를 부르는 것). */
         public void arm(Runnable save) { this.save = save; }
@@ -120,8 +124,9 @@ public final class PlayerData {
 
     /**
      * 잡힌 퇴장 저장이 io() 에 들어갈 때까지 기다린다(플러그인의 파일 읽기·쓰기 앞에서). 나가는 플레이어의 region 스레드에서 불러도 된다.
-     * @return 한도 안에 끝났으면 참. 저장을 뜨기 전(퇴장이 차례를 기다리거나 퇴장 처리기가 도는 중)이면 기다리지 않고 참 —
-     * 아직 접속자 목록에 있는 때라 Paper 에서도 옛 파일을 읽는다(목록에서 빠질 때는 이미 저장 일이 들어와 있다).
+     * @return 한도 안에 끝났으면 참. 접속 해제를 표시하기 전(퇴장이 차례를 기다리거나 퇴장 처리기가 도는 중)이면 기다리지 않고 참 —
+     * 아직 접속자 목록에 있는 때라 Paper 에서도 옛 파일을 읽는다. 표시한 뒤에는 접속자 찾기가 "없다"고 답하므로 저장 일이 아직 없어도 기다린다.
+     * 퇴장 스레드 자신(표시와 저장 일 사이에 불린 콜백)은 제 저장을 기다릴 수 없어 참.
      */
     public static boolean awaitQuitSave(Path worldDir, UUID id, long timeoutMs) {
         String key = pendingKey(worldDir, id);
@@ -132,8 +137,9 @@ public final class PlayerData {
             QuitSave q = QUIT_SAVES.get(key);
             if (q != null) {
                 Runnable save = q.save;
-                if (save == null) return true;
-                if (q.player.isOnOwnerThread() && !q.player.menuLock().isHeldByCurrentThread()) {
+                if (save == null) {
+                    if (!q.player.isDisconnected() || q.leaver == Thread.currentThread()) return true;
+                } else if (q.player.isOnOwnerThread() && !q.player.menuLock().isHeldByCurrentThread()) {
                     save.run();
                     continue;
                 }

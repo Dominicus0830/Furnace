@@ -1535,7 +1535,7 @@ public final class Regionizer {
     private static final long LOAN_WARN_NANOS = 5_000_000_000L;
 
     /** 지금 스레드가 (어느 차원이든) 틱·drain 중인 region 을 쥐고 있는가 — 느린 길(빌림 구간을 처음 열 때)에서만 부른다. */
-    static boolean ownsRunningRegion() {
+    public static boolean ownsRunningRegion() {
         for (Regionizer rz : LIVE) if (rz.ownedByCurrentThread() != null) return true;
         return false;
     }

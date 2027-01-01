@@ -108,7 +108,7 @@ public class Pig extends Animal {
             setSaddled(true);
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
-                inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
+                inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);   // SaddleItem.interactLivingEntity
             return true;

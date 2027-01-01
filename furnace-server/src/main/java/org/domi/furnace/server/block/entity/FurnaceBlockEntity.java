@@ -133,14 +133,22 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (made.isEmpty()) {
             // 아무것도 나오지 않는다
         } else if (out.isEmpty()) items[2] = made;
-        else if (Stacks.isSameItemSameComponents(out, made)) items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 grow(1)
+        else if (Stacks.isSameItemSameComponents(out, made)) putBack(items, 2, out, out.withCount(out.count() + (made == result ? 1 : made.count())));   // 바닐라는 grow(1)
         else return false;
         if ("minecraft:wet_sponge".equals(ItemTools.itemName(input)) && !items[1].isEmpty() && "minecraft:bucket".equals(ItemTools.itemName(items[1]))) {
             Integer water = ItemContext.id("minecraft:item", "minecraft:water_bucket");
             if (water != null) items[1] = new ItemStack(water, 1);
         }
-        items[0] = input.withCount(input.count() - 1);
+        putBack(items, 0, input, input.withCount(input.count() - 1));
         return true;
+    }
+
+    /**
+     * 이벤트 앞에서 읽어 둔 was 를 줄이거나 늘린 now 를 칸에 놓는다 — 칸에 아직 그 스택이 있을 때만. 바닐라는 스택 객체를 그 자리에서 고치므로 처리기가 그 사이
+     * 칸을 비웠으면(결과를 바로 가져가는 플러그인) 칸은 빈 채다. 되돌려 쓰면 가져간 스택이 둘이 된다.
+     */
+    static void putBack(ItemStack[] items, int slot, ItemStack was, ItemStack now) {
+        if (items[slot] == was || items[slot].equals(was)) items[slot] = now.isEmpty() ? ItemStack.EMPTY : now;
     }
 
     private int cookTime(RecipeManager rm) {
@@ -170,8 +178,8 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
                     changed = true;
                     if (hasFuel && burn.consumeFuel()) {
                         ItemStack remaining = CraftRemainders.of(fuel);
-                        items[1] = fuel.withCount(fuel.count() - 1);
-                        if (items[1].isEmpty()) items[1] = remaining == null ? ItemStack.EMPTY : remaining;
+                        ItemStack rest = fuel.withCount(fuel.count() - 1);
+                        putBack(items, 1, fuel, rest.isEmpty() && remaining != null ? remaining : rest);
                     }
                 }
             }

@@ -27,6 +27,12 @@ public interface Container {
     /** 바닐라 getMaxStackSize — 컨테이너가 허용하는 칸당 최대 개수. */
     default int maxStackSize() { return 99; }
 
+    /** 바닐라 setItem 끝의 {@code stack.limitSize(getMaxStackSize(stack))}: 용기의 한 칸 한도와 아이템의 최대 개수 가운데 작은 쪽을 넘는 개수는 잘라 낸다. */
+    default ItemStack clamp(ItemStack stack) {
+        int max = Math.min(maxStackSize(), Stacks.maxStack(stack));
+        return stack.count() > max ? stack.withCount(max) : stack;
+    }
+
     /**
      * 바닐라가 칸에 든 ItemStack 의 count 만 그 자리에서 바꿀 때(moveItemStackTo 등)에 해당한다 — setItem 의 부작용
      * (예: 화로의 조리 진행 초기화) 없이 내용만 바꾸고 setChanged 한다. 기본은 set 과 같다.

@@ -219,6 +219,22 @@ public abstract class BlockEntity {
         return m;
     }
 
+    /** saveToItem: 컴포넌트로 싣는 키를 뺀 customOnly 를 block_entity_data 로, 컴포넌트는 그대로 얹은 스택. 이 블록의 region 스레드에서만. */
+    public final org.domi.furnace.server.entity.ItemStack saveToItem(org.domi.furnace.server.entity.ItemStack stack) {
+        NbtCompound tag = saveCustomOnly();
+        // removeComponentsFromTag
+        for (String k : new String[] {"CustomName", "Lock", "Items", "patterns", "bees", "sherds", "profile", "note_block_sound", "custom_name"}) tag.tags().remove(k);
+        if (this instanceof DecoratedPotBlockEntity) tag.tags().remove("item");
+        else if (this instanceof ContainerBlockEntity) {
+            tag.tags().remove("LootTable");
+            tag.tags().remove("LootTableSeed");
+        }
+        if (!tag.tags().isEmpty()) tag.put("id", saveWithFullMetadata().tags().get("id"));
+        var out = org.domi.furnace.server.item.ItemTools.with(stack, "minecraft:block_entity_data", tag.tags().isEmpty() ? null : tag);
+        for (var e : collectComponents().entrySet()) out = org.domi.furnace.server.item.ItemTools.with(out, e.getKey(), e.getValue());
+        return out;
+    }
+
     /** applyImplicitComponents: 종류별로 아이템 컴포넌트를 읽어 필드에. */
     protected void applyImplicitComponents(ComponentInput in) {}
 

@@ -127,6 +127,10 @@ public final class Region {
     private final LongTable<int[]> evictGrace = new LongTable<>();
     private final TicketCover ticketCover = new TicketCover();
     private final Set<ChunkPos> dirtyChunks = new HashSet<>();
+    /** 플레이어가 만져 곧 저장할 청크({@link #saveTouchedChunks}). */
+    private final Set<ChunkPos> touchedChunks = new java.util.LinkedHashSet<>();
+    /** 만진 청크를 다시 저장하기까지의 간격(바닐라 ChunkMap.saveChunkIfNeeded 와 같은 10초). */
+    static final long TOUCH_SAVE_COOLDOWN_NANOS = 10_000_000_000L;
     private int autosaveCounter;
     private RegionLevel level;
 
@@ -330,7 +334,7 @@ public final class Region {
             int n = UNSAVED_IMPORT_WARNINGS.incrementAndGet();
             if (n <= 20 || n % 1000 == 0) {
                 String nth = n > 20 ? " " + Lang.t("nms.nth-warning", n) : "";
-                if (level != null && level.hasChunkTicks(cx, cz)) {
+                if (level != null && level.hasUnsavedTicks(cx, cz)) {
                     // 예약 틱이 남은 청크는 저장 표시가 없어도 저장한다(아래 writeChunkTicks) — 그 변경도 함께 저장된다(PR #396 검토 R5, Paper 와 다를 수 있다)
                     LOG.warn(Lang.t("nms.unsaved-section-kept", cx, cz, world.dimension(), nth));
                 } else {
@@ -572,6 +576,8 @@ public final class Region {
         o.observedPlayers = 0;
         dirtyChunks.addAll(o.dirtyChunks);
         o.dirtyChunks.clear();
+        touchedChunks.addAll(o.touchedChunks);
+        o.touchedChunks.clear();
         autosaveEntityQueue = joinQueues(autosaveEntityQueue, o.autosaveEntityQueue);
         autosaveChunkQueue = joinQueues(autosaveChunkQueue, o.autosaveChunkQueue);
         o.autosaveEntityQueue = null;
@@ -643,6 +649,14 @@ public final class Region {
             }
         }
         observedPlayers = players.size();
+        for (var it = touchedChunks.iterator(); it.hasNext(); ) {
+            ChunkPos c = it.next();
+            Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
+            if (t != null) {
+                t.touchedChunks.add(c);
+                it.remove();
+            }
+        }
         for (var it = dirtyChunks.iterator(); it.hasNext(); ) {
             ChunkPos c = it.next();
             Region t = targetOf.apply(Regionizer.chunkKey(c.x(), c.z()));
@@ -939,7 +953,7 @@ public final class Region {
         installed(cp.x(), cp.z(), col);
         // 저장돼 있던 예약 틱을 다시 건다(남은 틱 기준). 바닐라는 청크 컨테이너가 생길 때부터 저장 예약(pendingTicks)이 (칸, 종류) 집합에
         // 들어 있어 그 뒤 같은 (칸, 종류) 새 예약을 버린다 — 그래서 블록 엔티티·엔티티를 올리기 전, 청크를 넣자마자 건다.
-        if (col.extraNbt() != null && (col.extraNbt().contains("block_ticks") || col.extraNbt().contains("fluid_ticks"))) {
+        if (org.domi.furnace.server.block.ChunkLevel.hasStoredTicks(col.extraNbt())) {
             level().loadChunkTicks(col.extraNbt(), cp.x(), cp.z());
         }
         long t1 = Regionizer.STATS ? System.nanoTime() : 0L;
@@ -1009,8 +1023,7 @@ public final class Region {
         // 플러그인 영속 데이터(ChunkBukkitValues)·모르는 최상위 키·머문 시간은 지형이 아니라 이어 간다
         if (old.extraNbt() != null) {
             var keep = old.extraNbt().copy();
-            keep.tags().remove("block_ticks");
-            keep.tags().remove("fluid_ticks");
+            org.domi.furnace.server.block.ChunkLevel.dropStoredTicks(keep);
             keep.tags().remove("blending_data");         // 옛 청크 표시 — 바닐라가 이웃 새 청크의 지형 섞기를 바꾼다
             keep.tags().remove("below_zero_retrogen");
             if (fresh.extraNbt() != null) keep.tags().putAll(fresh.extraNbt().tags());
@@ -1026,7 +1039,7 @@ public final class Region {
         installed(cx, cz, fresh);
         if (old.readView() != null) publishReadViewNow(cx, cz);   // 지켜보기 대상에 넣는다(판은 위에서 낸 것 그대로)
         lv.chunkUnloaded(cx, cz);   // 청크 조회 캐시가 옛 객체를 들고 있지 않게
-        if (fresh.extraNbt() != null && (fresh.extraNbt().contains("block_ticks") || fresh.extraNbt().contains("fluid_ticks"))) {
+        if (org.domi.furnace.server.block.ChunkLevel.hasStoredTicks(fresh.extraNbt())) {
             lv.loadChunkTicks(fresh.extraNbt(), cx, cz);   // 청크를 넣자마자(위 설치 경로와 같은 이유)
         }
         // 남긴 엔티티의 진동 리스너(워든·알레이)는 옛 청크의 구역에 걸려 있다 — 새 청크에 다시 건다
@@ -1815,6 +1828,43 @@ public final class Region {
         }
     }
 
+    /**
+     * 플레이어가 이 블록을 만졌다(상자 클릭·부수기·놓기·표지판). 플레이어 파일은 나갈 때 바로 쓰이므로, 만진 청크가 다음 자동 저장까지
+     * 메모리에만 있으면 서버가 강제로 꺼졌을 때 둘이 어긋난다. 바닐라는 바뀐 청크를 10초 안에 쓴다. 여기서는 플레이어가 만진 곳만 써서 비용을
+     * 줄인다(Paper 는 이것도 하지 않고 자동 저장까지 둔다 — 1.20.1 로 확인). 경계의 큰 상자 때문에 둘레 1칸이 걸친 청크도 함께. 이 region 스레드에서.
+     */
+    public void touchedByPlayer(int bx, int bz) {
+        for (int cx = (bx - 1) >> 4; cx <= (bx + 1) >> 4; cx++) {
+            for (int cz = (bz - 1) >> 4; cz <= (bz + 1) >> 4; cz++) touchedChunks.add(new ChunkPos(cx, cz));
+        }
+    }
+
+    /** 블록 엔티티 내용이 바뀐 청크({@link ChunkLevel#saveSoon}) — 만진 청크와 같은 길로 곧 저장한다. */
+    void saveSoon(ChunkPos cp) { touchedChunks.add(cp); }
+
+    private void saveTouchedChunks() {
+        if (!world.autosaveEnabled()) {
+            touchedChunks.clear();   // save-off — 켠 뒤에는 자동 저장이 쓴다
+            return;
+        }
+        long now = System.nanoTime();
+        // 떠 놓고 돈다 — 저장 앞의 거울 맞추기가 옆 청크의 블록 엔티티를 바꿔 목록에 더할 수 있다
+        for (ChunkPos cp : touchedChunks.toArray(new ChunkPos[0])) {
+            ChunkColumn col = ownedChunk(cp.x(), cp.z());
+            if (col == null || !col.dirty()) {
+                touchedChunks.remove(cp);
+                continue;
+            }
+            if (col.touchSaveAfter != 0 && now - col.touchSaveAfter < 0) continue;
+            if (System.nanoTime() > saveDeadline || world.ioBackedUp()) return;   // 다음 틱에
+            if (col.mirror() != null) syncMirror(col, true);
+            if (level != null && !level.asyncLight()) level.runLightUpdates();
+            saveDirtyChunk(cp);
+            col.touchSaveAfter = System.nanoTime() + TOUCH_SAVE_COOLDOWN_NANOS;
+            touchedChunks.remove(cp);
+        }
+    }
+
     /** 아무도 안 보게 된 청크를 이 틱 뒤에 한 번 저장한다(내리는 것은 유예가 끝난 뒤). */
     static final int IDLE_SAVE_TICKS = 20;
 
@@ -1957,8 +2007,7 @@ public final class Region {
         // NBT 객체 여남은 개가 다음 저장까지 살아, 새로 만든 청크가 많은 서버는 자동 저장 뒤 메모리가 수백 MB 는다.
         var extra = col.extraNbt();
         if (level != null && extra != null) {
-            extra.tags().remove("block_ticks");
-            extra.tags().remove("fluid_ticks");
+            org.domi.furnace.server.block.ChunkLevel.dropStoredTicks(extra);
             if (extra.tags().isEmpty()) col.extraNbt(null);
         }
     }
@@ -1968,7 +2017,7 @@ public final class Region {
         return ChunkSnapshot.forSave(cx, cz, col);
     }
 
-    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks)에 쓴다. */
+    /** 그 청크의 예약 틱을 청크 NBT(block_ticks·fluid_ticks·PostProcessing)에 쓴다. */
     private void writeChunkTicks(int cx, int cz, ChunkColumn col) {
         if (level == null) return;
         if (col.extraNbt() == null && !level.hasChunkTicks(cx, cz)) return;
@@ -2002,6 +2051,10 @@ public final class Region {
     public void adopt(Player p) {
         world.assertOwns(this);
         players.put(p.entityId(), p);
+        // 다음 틱을 기다리지 않고 지금부터 이 region 이 주인이다 — 그 사이의 플러그인 칸 쓰기가 미뤄지면 뒤에 받은 창 클릭이 옛 칸을 옮긴다
+        p.currentLevel = level;
+        p.ownerRegion = this;
+        p.entered();
         observedPlayers = players.size();
         world.playerAdopted(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함
         p.takeLeftBehind().forEach(p::send);   // 부활 패킷 없이 같은 레벨로 돌아왔다(엔드 관문·되돌림) — 클라이언트에 남은 떠난 자리의 엔티티
@@ -2222,6 +2275,7 @@ public final class Region {
         try {
             for (Player sp : all) {
                 if (players.get(sp.entityId()) != sp) continue;   // 속도 이벤트가 앞 사람 차례에 다른 region 으로 옮겼다
+                sp.sendTrackedVelocity();
                 sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
             }
         } finally {
@@ -2359,7 +2413,8 @@ public final class Region {
             // baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
             if (players.get(p.entityId()) != p) continue;
             if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); continue; }
-            org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
+            org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime(),   // Inventory.tick 의 지도·나침반 + 갱신 패킷
+                    (stack, slot) -> org.domi.furnace.server.item.LodestoneCompasses.tick(p, slot, stack, level, world));
             var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
             if (enchantHooks != null) enchantHooks.tick(p);
             var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
@@ -2429,6 +2484,7 @@ public final class Region {
         freezeColdChunks();
         saveDeadline = System.nanoTime() + AUTOSAVE_BUDGET_NANOS;
         evictIdleChunks();
+        if (!touchedChunks.isEmpty()) saveTouchedChunks();
         if (++autosaveCounter >= world.autosaveTicks() && world.autosaveEnabled()) {
             autosaveCounter = 0;
             beginAutosave();
@@ -3007,6 +3063,15 @@ public final class Region {
     private boolean entitySectionTicking(long key) {
         int cx = (int) (key >> 32), cz = (int) key;
         return sectionInRange(cx, cz) && readyLevel(cx, cz) >= 3;
+    }
+
+    /**
+     * 그 청크가 BLOCK_TICKING 단계인가(키 x << 32 | z): 티켓 레벨 ≤ 32(시야 + 1, 시뮬레이션 거리와 무관)이고 둘레 1 청크가 FULL. 바닐라는 이 단계에
+     * 오를 때 LevelChunk.postProcessGeneration 을 돌린다.
+     */
+    boolean postProcessing(long key) {
+        int cx = (int) (key >> 32), cz = (int) key;
+        return ticketChunkStatus(cx, cz) >= 2 && readyLevel(cx, cz) >= 2;
     }
 
     // ------------------------------------------------------------------ 청크 단계 오르기(바닐라 ChunkMap.prepareTickingChunk·prepareEntityTickingChunk)
@@ -5424,6 +5489,7 @@ public final class Region {
         // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 추적은 하되 스폰 묶음을 보내지 않는다
         if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(pairingBundle(world, b, shown));
         startTracking(a, b.entityId(), new PlayerTrack(pose, b.generation(), org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())));
+        if (shown != null && shown.ownerRegion == this) shown.motion().velocityShown();
     }
 
     private static boolean within(Player a, EntityView b, double range) {

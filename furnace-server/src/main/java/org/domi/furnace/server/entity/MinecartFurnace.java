@@ -76,7 +76,7 @@ public class MinecartFurnace extends AbstractMinecart {
         int slot = hand == 0 ? inv.heldWindowSlot() : 45;
         ItemStack s = inv.get(slot);
         if (B.holdsTag(s, "minecraft:furnace_minecart_fuel") && fuel + 3600 <= 32000) {
-            if (!p.hasInfiniteMaterials()) inv.set(slot, s.withCount(s.count() - 1));
+            if (!p.hasInfiniteMaterials()) inv.update(slot, s, s.withCount(s.count() - 1));
             fuel += 3600;
         }
         if (fuel > 0) push = new Vec3(x() - p.x(), 0.0, z() - p.z());

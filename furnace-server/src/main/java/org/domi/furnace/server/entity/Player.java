@@ -979,6 +979,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void markDisconnected() {
         this.disconnected = true;
+        chat().chain().close();
         bumpRoster();
         org.domi.furnace.server.entity.view.EntityViewRules.playerGone(this);   // 이 접속으로 건 보이기·변장 규칙
         apiTasks.retire();   // 플러그인 EntityScheduler: 접속 종료 = 엔티티가 사라짐
@@ -1049,6 +1050,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 접속 탭을 아직 보내지 않았나(Paper {@code !sentListPacket}). */
     public boolean tabListingHeld() { return tabListingHeld; }
     public boolean isDisconnected() { return disconnected; }
+
+    /** 퇴장 저장이 인벤토리를 떴는가. */
+    private volatile boolean itemsSealed;
+
+    /** 퇴장 저장이 인벤토리를 뜨기 직전에 부른다 — 그 뒤의 플러그인 쓰기는 어디에도 남지 않으므로 거절한다. */
+    public void sealItems() { itemsSealed = true; }
+
+    /**
+     * 플러그인의 인벤토리 쓰기를 거절할 때인가: 월드에 없는 플레이어이거나, 끊겨서 퇴장 저장까지 떴다. 끊겼어도 저장 전이면 받는다(Paper 는
+     * 이벤트 처리기가 도는 동안 끊김 처리가 끼지 않는다).
+     */
+    public boolean refusesItemWrites() { return detached || itemsSealed; }
     /** 실제 보내는 거리 = max(2, min(바탕 거리, 플러그인 상한)) — 읽을 때 계산해 두 값을 따로 쓰는 스레드끼리 갱신이 사라지지 않는다. */
     public int viewDistance() { return Math.max(Config.MIN_VIEW_DISTANCE, Math.min(baseViewDistance, sendCap)); }
 
@@ -1422,6 +1435,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void kickForced(Packet packet) {
         if (packet instanceof org.domi.furnace.server.net.protocol.play.Disconnect d) {
             kickReason = d.reason();
+            chat().chain().close();   // Paper onDisconnect: 내보내기로 정해지면 줄에 남은 채팅·명령은 버린다
             org.domi.furnace.api.text.Text r = localize(d.reason());
             if (r != d.reason()) packet = new org.domi.furnace.server.net.protocol.play.Disconnect(r);
         }
@@ -1849,7 +1863,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!peekHurtMarked()) return;
         if (!velocityEventAllows()) return;
         clearHurtMarked();
-        sendCurrentVelocity();
+        sendCurrentVelocity();   // broadcastAndSend: 본인과 보는 사람 모두
+        double[] v = motion.velocity();
+        vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+    }
+
+    /** ServerEntity.sendChanges 가운데 플레이어의 속도: 보는 사람에게만(주인 스레드, 몹 틱 앞). */
+    public void sendTrackedVelocity() {
+        var pkt = motion.takeTrackedVelocity();
+        if (pkt != null) vitals.broadcastToTrackers(pkt);
     }
 
     /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
@@ -1901,7 +1923,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
             double[] n = LivingEntity.knockedBack(gameEvents(), this, attacker, cause, str, v, motion.knockedBack(str, nx, nz));
-            if (n != null) motion.setVelocity(n[0], n[1], n[2]);
+            if (n == null) return;
+            motion.setVelocity(n[0], n[1], n[2]);
+            motion.setHasImpulse(true);
         });
     }
 
@@ -3155,6 +3179,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 마지막으로 이 플레이어를 틱한 region(주인 판별용, 낡을 수 있다 — ownsPlayer 로 확인). */
     public volatile org.domi.furnace.server.world.Region ownerRegion;
+    /** region 에 한 번이라도 들어갔는가(접속해서 편입되기 전이면 거짓). */
+    private volatile boolean entered;
+
+    public void entered() { entered = true; }
+
+    public boolean hasEntered() { return entered; }
+
+    /**
+     * 접속해서 첫 region 에 들어가기 전이거나 region 사이를 옮겨지는 중이라 here(지금 스레드의 region)가 주인이 아닌가. 이때 칸을 바꾸는 일을 하면
+     * 플러그인 쓰기만 편입 뒤로 미뤄져 순서가 뒤집힌다. 끊긴 뒤·엔딩 화면은 기다려도 들어올 region 이 없어 거짓.
+     */
+    public boolean inTransitFrom(org.domi.furnace.server.world.Region here) {
+        return !disconnected && !wonGame && !here.ownsPlayer(this);
+    }
+
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> ownerTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /** 접속해서 스폰 청크를 기다리는 동안만 있는, 그만 기다리고 region 에 넣어 달라는 부탁(연결이 건다). 편입하면 null. */
@@ -3243,9 +3282,72 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 미뤄 둔 작업을 넣은 순서대로 지금 돌린다(주인 스레드 — 또는 그 region 을 빌린 스레드). */
     public void runOwnerTasks() {
-        Runnable t;
-        while ((t = ownerTasks.poll()) != null) t.run();
+        boolean outer = !drainingTasks;
+        drainingTasks = true;
+        try {
+            Runnable t;
+            while ((t = ownerTasks.poll()) != null) t.run();
+        } finally {
+            if (outer) drainingTasks = false;
+        }
     }
+
+    /** {@link #runOwnerTasks} 안인가(주인 스레드만 읽고 쓴다). */
+    private boolean drainingTasks;
+
+    /** 주인 스레드면 미뤄 둔 작업을 지금 끝낸다 — 앞서 부른 쓰기보다 나중 일(죽음·새 쓰기)이 먼저 되지 않게. 그 작업들을 도는 중이면 그대로 둔다. */
+    public void settleOwnerTasks() {
+        if (!drainingTasks && !ownerTasks.isEmpty() && isOnOwnerThread()) runOwnerTasks();
+    }
+
+    /**
+     * {@link #runOnOwner} 와 같되 부른 자리에서 적용하려고 애쓴다: 명령·동기 작업(전역 스레드)과 다른 region 의 처리기는 이 플레이어의 region 을 빌린다.
+     * Paper 처럼 명령이 바꾼 칸이 돌아오기 전에 적용되어, 뒤이은 일이 바뀐 칸을 본다.
+     * 메뉴 잠금을 쥔 채로는 빌리지 않는다(그 region 이 그 잠금을 기다릴 수 있다).
+     */
+    public void runOnOwnerNow(Runnable task) {
+        claimOwner();
+        settleOwnerTasks();
+        runOnOwner(task);
+    }
+
+    /**
+     * 플러그인이 이 플레이어의 아이템을 읽기 직전에 부른다: 명령·동기 작업(전역 스레드)이나 다른 region 의 처리기면 읽는 순간부터 그 일이 끝날
+     * 때까지 이 플레이어의 region 을 잡아 둔다. 쓸 때 비로소 잡으면 잡으려고 기다리는 동안 창 클릭이 돌아, 읽어 둔 옛 값이 그 결과를 덮는다
+     * (Paper 는 한 스레드라 사이에 아무것도 없다). 주인 region 과 비동기 스레드에서는 아무것도 안 한다.
+     */
+    public void claimForItemRead() {
+        if (isOnOwnerThread() || !onServerThread()) return;
+        claimOwner();
+        settleOwnerTasks();
+    }
+
+    /** 전역 스레드의 빌림 구간 안이거나 틱 중인 region 스레드인가 — 다른 region 을 빌릴 수 있는 곳. */
+    private static boolean onServerThread() {
+        return org.domi.furnace.server.sched.GlobalThread.isGlobalThread() ? org.domi.furnace.server.world.RegionBorrow.active()
+                : org.domi.furnace.server.world.Regionizer.ownsRunningRegion();
+    }
+
+    /** 이 플레이어의 region 을 빌린다. region 을 옮겨지는 중이면 도착하기를 잠깐 기다린다(못 기다리면 전처럼 미뤄진다). */
+    private void claimOwner() {
+        if (isOnOwnerThread() || org.domi.furnace.server.menu.MenuLock.anyHeldByCurrentThread()) return;
+        org.domi.furnace.server.world.RegionBorrow.claim(() -> ownerRegion);
+        if (isOnOwnerThread() || !entered || !onServerThread()) return;
+        long start = System.nanoTime();
+        if (start - claimGaveUp < CLAIM_RETRY_NANOS) return;
+        while (!disconnected && !wonGame && System.nanoTime() - start < CLAIM_TRANSIT_NANOS) {
+            java.util.concurrent.locks.LockSupport.parkNanos(200_000L);
+            org.domi.furnace.server.world.RegionBorrow.claim(() -> ownerRegion);
+            if (isOnOwnerThread()) return;
+        }
+        claimGaveUp = System.nanoTime();
+    }
+
+    /** 옮겨지는 플레이어를 기다리는 한도 — 받을 region 을 이 스레드가 쥐고 있으면 놓을 때까지 오지 않는다. */
+    private static final long CLAIM_TRANSIT_NANOS = 20_000_000L;
+    /** 한도까지 기다렸으면 이만큼은 다시 기다리지 않는다(칸마다 읽는 플러그인이 한도를 여러 번 물지 않게). */
+    private static final long CLAIM_RETRY_NANOS = 1_000_000_000L;
+    private volatile long claimGaveUp = System.nanoTime() - CLAIM_RETRY_NANOS;
 
     /** 주인 region 이 플레이어 틱마다 부른다. */
     public void drainOwnerTasks() {

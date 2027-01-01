@@ -211,9 +211,9 @@ class FeatureSpillParityTest {
      * `would_survive` predicate가 없다 — 생존 판정은 feature 자신의 책임).
      *
      * 수정: `SimpleBlockFeature`에 mushroom 전용 3번째 생성자 인자(`mushroomGrowGround`, nullable)를 추가해
-     * `mushroomGrowGround.contains(below) || (!view.isOpenToSky(x,y,z) && validGround.contains(below))`로
+     * `mushroomGrowGround.contains(below) || (!view.brightWhileGenerating(x,y,z) && validGround.contains(below))`로
      * 분기(mushroom이 아닌 다른 simple_block feature는 기존 2-인자 경로 그대로 — 회귀 없음).
-     * `isOpenToSky`는 정밀 스카이라이트 계산 대신, carve 완료 시 얼어붙는 `getWorldSurfaceWgY`보다 pos가
+     * `brightWhileGenerating`는 정밀 스카이라이트 계산 대신, carve 완료 시 얼어붙는 `getWorldSurfaceWgY`보다 pos가
      * 높으면 완전 개방(skylight=15)으로 근사한다(라이브 MOTION_BLOCKING을 썼다면 같은 patch 안에서 먼저 놓인
      * mushroom 자신이 "지면"으로 잡혀 다음 시도를 오염시키는 자기간섭이 생겨 16→7까지만 줄었었다 — WG는
      * decoration 이전에 얼어붙어 이 자기간섭이 없다).
