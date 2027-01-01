@@ -29,6 +29,12 @@ public class CraftKeyedBossbar extends CraftBossBar implements KeyedBossBar {
         this(org.domi.furnace.compat.paper.Compat.furnace().serverBossBars().get(bossEvent.getTextId().toString()));
     }
 
+    /** Paper getHandle: /bossbar 가 쓰는 NMS 보스바. */
+    public net.minecraft.server.bossevents.CustomBossEvent getHandle() {
+        return org.domi.furnace.compat.nms.NmsCustomBossEvents.customBossEvents(net.minecraft.server.dedicated.DedicatedServer.INSTANCE)
+                .get(net.minecraft.resources.ResourceLocation.parse(e.key()));
+    }
+
     @Override
     public NamespacedKey getKey() { return NamespacedKey.fromString(e.key()); }
 

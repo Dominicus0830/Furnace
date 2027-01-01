@@ -22,6 +22,10 @@ public class CraftDataPackManager implements DataPackManager {
     /** 만드는 곳은 CraftServer(반사)뿐이다(Paper 의 PackRepository 인자 생성자는 호환 껍데기에 PackRepository 가 없어 두지 않는다). */
     CraftDataPackManager() {}
 
+    public net.minecraft.server.packs.repository.PackRepository getHandle() {
+        return org.domi.furnace.compat.nms.NmsPackRepository.packRepository(net.minecraft.server.dedicated.DedicatedServer.INSTANCE);
+    }
+
     private static DataPacks packs() { return Compat.furnace().dataPacks(); }
 
     @Override
