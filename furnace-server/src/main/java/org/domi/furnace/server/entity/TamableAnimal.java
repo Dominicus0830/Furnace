@@ -33,10 +33,7 @@ public abstract class TamableAnimal extends Animal {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        UUID owner = null;
-        if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
-            owner = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        }
+        UUID owner = org.domi.furnace.server.players.MobOwners.read(tag.tags().get("Owner"));
         if (owner != null) {
             setOwnerUUID(owner);
             setTame(true, false);
@@ -189,9 +186,6 @@ public abstract class TamableAnimal extends Animal {
     }
 
     protected boolean canFlyToOwner() { return false; }
-
-    public final boolean unableToMove() { return isInSittingPose() || isPassenger() || getOwner() != null && getOwner().vitals().isSpectator(); }
-
 
     /** TamableAnimal.TamableAnimalPanicGoal: 놀라 달리다가도 주인이 너무 멀면(앉아 있지 않을 때) 곁으로 순간이동한다. */
     public static class TamablePanicGoal extends org.domi.furnace.server.entity.ai.goal.PanicGoal {

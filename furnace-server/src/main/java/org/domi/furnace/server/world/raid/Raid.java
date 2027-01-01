@@ -1,4 +1,4 @@
-// 바닐라 Raid(1.21.1) 서버 핵심: 파도 수·파도별 구성(난수 순서 그대로), 대기 300틱, 보스바, 승리(마을의 영웅)·패배·중지, 축하 600틱.
+// 바닐라 Raid 서버 핵심: 파도 수·파도별 구성(난수 순서 그대로), 대기 300틱, 보스바, 승리(마을의 영웅)·패배·중지, 축하 600틱.
 // 저장(Raid(level, tag)·save): raids.dat 의 Raids 목록 원소. 바닐라처럼 대기 위치·축하 틱·대장·습격자 목록은 저장하지 않는다
 //   (습격자는 제 RaidId 로 다시 들어온다).
 // 차이: 보스바 대상은 이 레벨이 아는 플레이어(services().forEachPlayer) 중 조건을 만족하는 사람.
@@ -507,7 +507,7 @@ public final class Raid {
                     k++;
                     if (rider != null) {
                         joinRaid(wave, rider, pos, false);
-                        rider.moveTo(pos.x(), pos.y(), pos.z(), 0.0F, 0.0F);
+                        rider.moveTo(pos.x() + 0.5, pos.y(), pos.z() + 0.5, 0.0F, 0.0F);
                         rider.startRiding(r);
                         spawned.add(rider);
                     }

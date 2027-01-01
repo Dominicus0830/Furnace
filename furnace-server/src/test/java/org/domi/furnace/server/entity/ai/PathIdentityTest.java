@@ -76,7 +76,7 @@ class PathIdentityTest {
             }
         }
         assertTrue(found > 1000, "길을 너무 적게 찾았다: " + found);
-        assertEquals("aee303ecc3a061c6/2400", Long.toHexString(hash) + "/" + found);
+        assertEquals("53c4a38bfacf34de/2400", Long.toHexString(hash) + "/" + found);
     }
 
     @Test
@@ -91,10 +91,10 @@ class PathIdentityTest {
                 List<String> apart = new ArrayList<>(), batched = new ArrayList<>();
                 long rng = r.nextLong();
                 seed(m, rng);
-                for (Pos t : targets) apart.add(text(m.getNavigation().createPath(t, 8, 0)));
+                for (Pos t : targets) apart.add(text(m.getNavigation().createPath(t, 0)));
                 seed(m, rng);
                 m.getNavigation().batch(() -> {
-                    for (Pos t : targets) batched.add(text(m.getNavigation().createPath(t, 8, 0)));
+                    for (Pos t : targets) batched.add(text(m.getNavigation().createPath(t, 0)));
                 });
                 assertEquals(apart, batched, type + " seed " + seed);
             }

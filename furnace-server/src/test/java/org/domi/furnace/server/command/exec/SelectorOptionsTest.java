@@ -210,4 +210,15 @@ class SelectorOptionsTest {
         assertEquals("argument.entity.options.inapplicable", key("@a[advancements={},advancements={}]"));
         assertEquals("parsing.bool.invalid", key("@a[advancements={test:two=maybe}]"));
     }
+
+    /** 바닐라 문구: 없는 개체 종류는 이름공간까지 붙여 알리고, 없는 점수 기준은 그 자리(처음)를 가리켜 알린다. */
+    @Test
+    void unknownEntityTypeAndCriterionMessagesMatchVanilla() {
+        var type = org.junit.jupiter.api.Assertions.assertThrows(org.domi.furnace.server.command.brigadier.CommandSyntaxException.class,
+                () -> new org.domi.furnace.server.command.arguments.EntitySelectorParser(new org.domi.furnace.server.command.brigadier.StringReader("@e[type=nope]"), true).parse());
+        org.junit.jupiter.api.Assertions.assertTrue(type.getRawMessage().toString().contains("minecraft:nope"), type.getRawMessage().toString());
+        var criterion = org.junit.jupiter.api.Assertions.assertThrows(org.domi.furnace.server.command.brigadier.CommandSyntaxException.class,
+                () -> org.domi.furnace.server.command.arguments.ScoreboardArguments.criteria().parse(new org.domi.furnace.server.command.brigadier.StringReader("nope")));
+        org.junit.jupiter.api.Assertions.assertEquals(0, criterion.getCursor());
+    }
 }

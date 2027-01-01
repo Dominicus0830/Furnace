@@ -475,4 +475,13 @@ public class Zombie extends Monster {
     /** Zombie.playStepSound: getStepSound 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound(getStepSound(), 0.15F, 1.0F); }
+
+    /** Zombie.canHoldItem: 닭을 탄 아기는 달걀을 줍지 않는다. */
+    @Override
+    public boolean canHoldItem(ItemStack stack) {
+        return !(isBaby() && isPassenger() && org.domi.furnace.server.item.ItemTools.itemName(stack).equals("minecraft:egg")) && super.canHoldItem(stack);
+    }
+
+    @Override
+    public boolean wantsToPickUp(ItemStack stack) { return !org.domi.furnace.server.item.ItemTools.itemName(stack).equals("minecraft:glow_ink_sac") && super.wantsToPickUp(stack); }
 }

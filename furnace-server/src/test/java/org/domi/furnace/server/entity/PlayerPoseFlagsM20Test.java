@@ -196,6 +196,7 @@ class PlayerPoseFlagsM20Test {
         victim.setItemSlot(EquipmentSlot.HEAD, item("minecraft:creeper_head"));
         assertEquals(0.5, victim.visibilityPercent(creeper));
         victim.addEffect(new MobEffectInstance(MobEffect.INVISIBILITY, 600, 0));
+        victim.tickEffects();   // 투명 표시는 다음 틱에 켜진다
         // 방어구 1칸(머리) → 0.7 × 0.25
         assertEquals(0.7 * 0.25 * 0.5, victim.visibilityPercent(creeper), 1e-12);
     }

@@ -179,10 +179,10 @@ public interface LevelServices {
 
     /**
      * 엔티티 사망 전리품(LivingEntity.dropFromLootTable): 표를 this_entity·origin·damage_source·attacking_entity·last_damage_player 로 평가.
-     * attacker/lastPlayer 는 Player(없으면 null). 데이터 팩이 없으면 빈 목록.
+     * source 는 피해 원인(때린 쪽 포함), lastPlayer 는 마지막으로 때린 플레이어(없으면 null). 데이터 팩이 없으면 빈 목록.
      */
     default java.util.List<org.domi.furnace.server.entity.ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self,
-            double x, double y, double z, String damageType, Player attacker, Player lastPlayer, long seed) { return java.util.List.of(); }
+            double x, double y, double z, org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) { return java.util.List.of(); }
 
     /**
      * 낚시 전리품(FishingHook.retrieve — FISHING 문맥): gameplay/fishing 을 origin·tool·this_entity(낚시찌)·luck 로 평가.
@@ -381,8 +381,8 @@ public interface LevelServices {
             return d.blockDrops(lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self,
-                double x, double y, double z, String damageType, Player attacker, Player lastPlayer, long seed) {
-            return d.entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+                double x, double y, double z, org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+            return d.entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
         }
         public java.util.List<org.domi.furnace.server.entity.ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y,
                 double z, org.domi.furnace.server.entity.ItemStack tool, float luck) {

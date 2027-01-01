@@ -24,7 +24,7 @@ import org.domi.furnace.server.entity.ZombieVillager;
  * 서버가 같은 이름·같은 꼴의 필드로 들지 않는 엔티티 값(12-22): {@link NamedEntityFields} 가 반사로 풀기 전에 이 표를 먼저 본다.
  * 꼴 — 경계 상자 {@code double[6]}, 처음 자리 {@code double[3]}(모르면 null), 물약 내용은 바닐라 저장 꼴 SNBT, 마지막으로 알린 장비는 칸마다 한 줄.
  * 번호·UUID 여럿은 쉼표로 이은 글, 거래는 {@code List<MerchantRecipe>}, 소문은 저장 꼴 SNBT 이고 없으면 모두 null.
- * {@code LivingEntity#effectsDirty} 는 서버가 효과를 바꿀 때마다 곧바로 갱신해 늘 거짓이다 — 참을 쓰면 그 갱신(투명·발광·입자)을 지금 한 번 한다.
+ * {@code LivingEntity#effectsDirty} 는 효과가 바뀌면 켜지고 다음 틱의 효과 처리에서 투명·발광·입자를 맞춘 뒤 꺼진다(바닐라).
  */
 final class CommonNamedFields {
 
@@ -70,9 +70,7 @@ final class CommonNamedFields {
             e.spawnOrigin(d);
         });
         put("LivingEntity#health", LivingEntity.class, LivingEntity::health, (e, v) -> e.setHealth((Float) v));   // 바닐라 setHealth: 값만(0 이어도 죽음 처리는 없다)
-        put("LivingEntity#effectsDirty", LivingEntity.class, e -> false, (e, v) -> {
-            if ((Boolean) v) e.updateEffectStatus();
-        });
+        put("LivingEntity#effectsDirty", LivingEntity.class, LivingEntity::effectsDirty, (e, v) -> e.effectsDirty((Boolean) v));
         for (EquipmentSlot s : EquipmentSlot.values()) {
             put("LivingEntity#lastEquipment/" + s.name(), LivingEntity.class, e -> ApiConvert.item(e.lastEquipment(s)),
                     (e, v) -> e.lastEquipment(s, ApiConvert.item((org.domi.furnace.api.item.ItemStack) v)));

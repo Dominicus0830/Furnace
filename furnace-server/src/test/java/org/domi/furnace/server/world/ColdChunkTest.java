@@ -82,7 +82,8 @@ class ColdChunkTest {
                 try {
                     while (!stop.get()) {
                         for (int i = 1; i < 4096; i += 97) if (s.get(i) != i >> 8) throw new AssertionError("칸 " + i);
-                        if (ChunkLight.get(light.block(3), 5, 0, 5) != 9 && stopStarted.get()) throw new AssertionError("빛");
+                        boolean written = stopStarted.get();   // 표시를 먼저 본다 — 값을 먼저 읽으면 쓰기 전 값을 쥔 채 표시만 새로 볼 수 있다
+                        if (ChunkLight.get(light.block(3), 5, 0, 5) != 9 && written) throw new AssertionError("빛");
                     }
                 } catch (Throwable e) {
                     bad.set(e);

@@ -39,6 +39,7 @@ public final class FurnaceMain {
 
     public static void main(String[] args) throws InterruptedException {
         CrashReport.install(java.nio.file.Path.of("crash-reports"));
+        org.domi.furnace.server.log.JulBridge.install();
         try {
             run(Options.parse(args));
         } catch (InterruptedException e) {

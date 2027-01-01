@@ -149,8 +149,8 @@ public final class Crossbow {
             double dy = target.y() + target.bbHeight() * 0.3333333333333333 - proj.y() + h * 0.2F;
             v = projectileShotVector(shooter, (float) dx, (float) dy, (float) dz, angle);
         } else {
-            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.yRot());
-            float[] view = RangedWeapons.viewVector(shooter.xRot(), shooter.yRot());
+            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.getViewYRot(1.0F));
+            float[] view = RangedWeapons.viewVector(shooter.xRot(), shooter.getViewYRot(1.0F));
             v = RangedWeapons.rotate(view, angle * (float) (Math.PI / 180.0), up);
         }
         proj.shoot(v[0], v[1], v[2], velocity, inaccuracy);
@@ -167,7 +167,7 @@ public final class Crossbow {
         float[] n = {dx * inv, dy * inv, dz * inv};
         float[] c = cross(n, 0.0F, 1.0F, 0.0F);
         if ((double) (c[0] * c[0] + (c[1] * c[1] + c[2] * c[2])) <= 1.0E-7) {
-            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.yRot());
+            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.getViewYRot(1.0F));
             c = cross(n, up[0], up[1], up[2]);
         }
         float[] axis = RangedWeapons.rotateAxis(n.clone(), (float) (Math.PI / 2.0), c[0], c[1], c[2]);

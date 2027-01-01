@@ -232,12 +232,14 @@ public abstract class AbstractHorse extends Animal {
         return p2 != null ? p2 : new Vec3(x(), y(), z());
     }
 
+    protected void playJumpSound() { playSound("entity.horse.jump", 0.4F, 1.0F); }
+
     /** handleStartJump(power): 점프 시작 — 뒷발 서기·점프 소리(점프 자체는 클라이언트가 한다). */
     public void handleStartJump(int power) {
         if (!level.gameEvents().horseJump(this, power >= 90 ? 1.0F : 0.4F + 0.4F * power / 90.0F)) return;   // HorseJumpEvent(바꾼 힘은 Paper 도 쓰지 않는다)
         allowStandSliding = true;
         standIfPossible();
-        playSound("entity.horse.jump", 0.4F, 1.0F);
+        playJumpSound();
     }
 
     /** PlayerRideableJumping.canJump: 안장이 있다. */
@@ -488,7 +490,7 @@ public abstract class AbstractHorse extends Animal {
         if (isAlive()) {
             if (random.nextInt(900) == 0 && deathTime == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
             if (canEatGrass()) {
-                if (!isEating() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
+                if (!isEating() && !isVehicle() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
                 if (isEating() && ++eatingCounter > 50) {
                     eatingCounter = 0;
                     setEating(false);
@@ -603,8 +605,8 @@ public abstract class AbstractHorse extends Animal {
         int temperDelta = 0;
         String n = ItemTools.itemName(s);
         switch (n) {
-            case "minecraft:sugar" -> { heal = 2.0F; age = 20; temperDelta = 3; }
-            case "minecraft:wheat" -> { heal = 1.0F; age = 30; temperDelta = 3; }
+            case "minecraft:wheat" -> { heal = 2.0F; age = 20; temperDelta = 3; }
+            case "minecraft:sugar" -> { heal = 1.0F; age = 30; temperDelta = 3; }
             case "minecraft:hay_block" -> { heal = 20.0F; age = 180; }
             case "minecraft:apple" -> { heal = 3.0F; age = 60; temperDelta = 3; }
             case "minecraft:golden_carrot" -> {
@@ -628,6 +630,7 @@ public abstract class AbstractHorse extends Animal {
             used = true;
         }
         if (isBaby() && age > 0) {
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
             ageUp(age);
             used = true;
         }
@@ -688,9 +691,8 @@ public abstract class AbstractHorse extends Animal {
         setTemper(tag.getIntOr0("Temper"));
         setTamed(tag.getBoolean("Tame"));
         if (tag.tags().get("Bukkit.MaxDomestication") instanceof Number n) maxDomestication = n.intValue();
-        if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
-            ownerUUID = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        }
+        UUID owner = org.domi.furnace.server.players.MobOwners.read(tag.tags().get("Owner"));
+        if (owner != null) ownerUUID = owner;
         if (tag.tags().get("SaddleItem") instanceof NbtCompound c) {
             ItemStack s = ItemStackNbt.read(c);
             if (isSaddleItem(s)) inventory[0] = s;
@@ -720,7 +722,7 @@ public abstract class AbstractHorse extends Animal {
     }
 
     private void setOffspringAttribute(AgeableMob partner, AbstractHorse child, Attribute a, double min, double max) {
-        double v = createOffspringAttribute(attributeValue(a), ((AbstractHorse) partner).attributeValue(a), min, max, random);
+        double v = createOffspringAttribute(attributes().baseValue(a), partner.attributes().baseValue(a), min, max, random);
         child.attributes().get(a).setBaseValue(v);
     }
 
@@ -783,4 +785,6 @@ public abstract class AbstractHorse extends Animal {
     protected void playGallopSound(org.domi.furnace.server.block.BlockSounds.SoundType type) {
         playSound("minecraft:entity.horse.gallop", type.volume() * 0.15F, type.pitch());
     }
+
+    @Override public boolean onClimbable() { return false; }
 }

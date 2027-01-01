@@ -89,7 +89,8 @@ public abstract class PathNavigation {
 
     public Path createPath(Pos target, int accuracy) { return createPath(Set.of(target), 8, false, accuracy); }
 
-    public Path createPath(Pos target, int range, int accuracy) { return createPath(Set.of(target), range, false, accuracy); }
+    /** createPath(BlockPos, accuracy, followRange): 따라갈 거리를 몹 속성 대신 직접 준다. */
+    public Path createPath(Pos target, int accuracy, int followRange) { return createPath(Set.of(target), 8, false, accuracy, (float) followRange); }
 
     /**
      * 몹이 한 자리에 선 채 블록이 바뀌지 않는 동안 길을 여러 번 찾는다 — 칸 판정을 한 번만 하도록 이어 쓴다. 플러그인이 끼어들 수 있으면

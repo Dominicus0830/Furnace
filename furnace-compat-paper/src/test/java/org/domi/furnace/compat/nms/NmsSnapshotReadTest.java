@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -37,7 +39,7 @@ import org.junit.jupiter.api.TestInstance;
 
 /**
  * N2b-3(설계 3.6, V5 읽기·교착 장면): 주인 region 이 아닌 스레드의 NMS 청크 읽기는 주인이 틱 끝에 낸 공개 스냅샷을 기다리지 않고 읽는다.
- * 기다리지 않는 조회는 공개본이 없으면 null(다음 틱부터 보임), 기다리는 조회는 region 이 아닌 스레드만 기다리고 다른 region 스레드는 기다리지 않는다(D4).
+ * 공개본이 없으면 틱 스레드의 조회는 null(다음 틱부터 보임), 플러그인 스레드는 0.1초까지 기다린다, 기다리는 조회는 region 이 아닌 스레드만 기다리고 다른 region 스레드는 기다리지 않는다(D4).
  * 시험마다 다른 청크를 쓴다(공개 상태가 시험 순서에 기대지 않게).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -91,20 +93,74 @@ class NmsSnapshotReadTest {
         return new BlockPos(x, y, z);
     }
 
+    /** 플러그인 스레드는 첫 조회에도 로드된 청크를 받는다(Paper 와 같다 — dynmap 렌더 스레드). */
     @Test
-    void nonBlockingLookupIsNullUntilOwnerPublishes() {
+    void pluginThreadGetsLoadedChunkOnFirstLookup() {
         int[] c = nearChunk(2, 0);
         assertTrue(level.hasChunk(c[0], c[1]));
         assertNull(bridge().chunkView(world, c[0], c[1]), "아직 아무도 읽지 않은 청크는 공개본이 없다");
-        assertNull(level.getChunkSource().getChunkNow(c[0], c[1]), "기다리지 않는 조회 = null(부탁만 남김)");
-        assertNull(level.getChunkIfLoaded(c[0], c[1]));
-        server.tick(1);
-        LevelChunk ch = level.getChunkSource().getChunkAtIfLoadedImmediately(c[0], c[1]);
-        assertNotNull(ch, "부탁한 다음 틱부터 보인다");
+        LevelChunk ch = level.getChunkIfLoaded(c[0], c[1]);
+        assertNotNull(ch);
         assertSame(ch, level.getChunkSource().getChunkNow(c[0], c[1]));
         assertSame(ch, on(() -> level.getChunk(c[0], c[1])), "주인 스레드와 같은 shim");
         BlockPos p = surface(c[0], c[1]).below();
         assertSame(Block.stateById(truth(p.getX(), p.getY(), p.getZ())), ch.getBlockState(p));
+        assertNull(level.getChunkIfLoaded(c[0] + 4000, c[1]), "안 올라온 청크는 기다리지 않고 null");
+    }
+
+    /**
+     * 0.1초 대기의 교착 장면(FAWE sectionLock 꼴): 플러그인 잠금을 쥔 스레드가 아직 공개본 없는 청크들을 묻는 동안 그 region 이 같은 잠금을 기다린다.
+     * 첫 번만 상한까지 기다리고 뒤는 곧바로 null — 멈추지 않고, 청크 수만큼 상한이 쌓이지도 않는다.
+     */
+    @Test
+    void waitingForPublicationIsBoundedWhenRegionWaitsForPluginLock() throws Exception {
+        List<int[]> chunks = new ArrayList<>();
+        for (int i = 0; i < 6; i++) chunks.add(nearChunk(2 + i, -7));
+        Object pluginLock = new Object();
+        CountDownLatch readerHolds = new CountDownLatch(1), regionWaiting = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicReference<Long> took = new AtomicReference<>();
+        Thread reader = new Thread(() -> {
+            try {
+                synchronized (pluginLock) {
+                    readerHolds.countDown();
+                    if (!regionWaiting.await(10, TimeUnit.SECONDS)) throw new AssertionError("region 작업이 시작되지 않았다");
+                    Thread.sleep(20);
+                    long start = System.nanoTime();
+                    for (int[] c : chunks) {
+                        if (level.getChunkIfLoaded(c[0], c[1]) != null) throw new AssertionError("막힌 region 의 공개본 없는 청크");
+                    }
+                    took.set((System.nanoTime() - start) / 1_000_000L);
+                }
+            } catch (Throwable t) {
+                failure.set(t);
+            }
+        }, "plugin-locked-reader");
+        reader.start();
+        assertTrue(readerHolds.await(10, TimeUnit.SECONDS));
+        CompletableFuture<Boolean> regionTask = world.scheduler(at).submit(() -> {
+            regionWaiting.countDown();
+            synchronized (pluginLock) { return true; }
+        });
+        reader.join(TimeUnit.SECONDS.toMillis(20));
+        assertFalse(reader.isAlive(), "읽는 스레드가 멈췄다(교착)");
+        assertTrue(server.await(regionTask));
+        if (failure.get() != null) throw new AssertionError(failure.get());
+        assertTrue(took.get() < 400, "6청크에 " + took.get() + "ms — 상한은 한 번만 문다");
+    }
+
+    /** 처음 읽는 청크를 잇달아 묻는 값(dynmap 렌더 꼴)이 청크마다 상한씩 쌓이지 않는다. */
+    @Test
+    void firstLookupsFromPluginThreadAreFast() throws Exception {
+        List<int[]> chunks = new ArrayList<>();
+        for (int x = -6; x <= -2; x++) for (int z = 1; z <= 8; z++) chunks.add(nearChunk(x, z + 3));
+        long ms = CompletableFuture.supplyAsync(() -> {
+            long start = System.nanoTime();
+            for (int[] c : chunks) assertNotNull(level.getChunkIfLoaded(c[0], c[1]));
+            return (System.nanoTime() - start) / 1_000_000L;
+        }).get(60, TimeUnit.SECONDS);
+        System.out.println("처음 조회 " + chunks.size() + "청크 " + ms + "ms");
+        assertTrue(ms < chunks.size() * 60L, chunks.size() + "청크에 " + ms + "ms");
     }
 
     @Test

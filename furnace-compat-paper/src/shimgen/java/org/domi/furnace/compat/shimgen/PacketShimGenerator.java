@@ -91,6 +91,8 @@ public final class PacketShimGenerator {
 
     /** 덧붙임에서 필드 나열 생성자 끝에 넣을 문장의 표지. */
     private static final String CTOR_TAIL = "//@ctor ";
+    /** 덧붙임의 {@code //@public 필드}: Paper 에서 public 인 필드(플러그인이 접근자 없이 바로 읽는다). */
+    private static final String PUBLIC_FIELD = "//@public ";
 
     /** 지운 타입(Object 로). */
     private final Set<String> erased = new LinkedHashSet<>();
@@ -428,7 +430,10 @@ public final class PacketShimGenerator {
                 sb.append("\n    public static final ").append(name).append(" INSTANCE = new ").append(name).append("();\n");
                 sb.append("\n    private ").append(name).append("() {}\n");
             } else {
-                fields(sb, own, pkg, "private");
+                Set<String> open = extra.lines().map(String::strip).filter(l -> l.startsWith(PUBLIC_FIELD))
+                        .map(l -> l.substring(PUBLIC_FIELD.length()).strip()).collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+                for (FieldDef f : own) fields(sb, List.of(f), pkg, open.remove(f.name()) ? "public" : "private");
+                if (!open.isEmpty()) throw new IllegalStateException("extras //@public names no field of " + p.binaryName() + ": " + open);
                 if (!own.isEmpty()) ctor(sb, name, own, pkg, p.publicConstructor() ? "public" : "private", extra);
                 if (p.direction() == PacketDirection.CLIENTBOUND && PLAY_STATES.contains(p.state()) && p.superType() == null && !own.isEmpty()
                         && !(own.size() == 1 && java(own.get(0).type(), pkg).endsWith("FriendlyByteBuf"))
@@ -472,7 +477,7 @@ public final class PacketShimGenerator {
 
     private void fields(StringBuilder sb, List<FieldDef> fields, String pkg, String vis) {
         if (fields.isEmpty()) return;
-        sb.append('\n');
+        if (sb.charAt(sb.length() - 2) != ';') sb.append('\n');
         for (FieldDef f : fields) sb.append("    ").append(vis).append(" final ").append(java(f.type(), pkg)).append(' ').append(f.name()).append(";\n");
     }
 

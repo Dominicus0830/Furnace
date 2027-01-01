@@ -236,4 +236,10 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         if (level != null) level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, new Vec3(x(), y(), z()),
                 org.domi.furnace.server.world.gameevent.GameEventContext.of(this));
     }
+
+    /** ShulkerBullet.checkDespawn: 평화로움이면 사라진다. */
+    @Override
+    public void checkDespawn() { if (level.difficulty() == 0) discard(); }
+
+    @Override public boolean isOnFire() { return false; }
 }

@@ -2218,8 +2218,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 엔티티 사망 전리품 평가(services 위임). */
     public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-            String damageType, Player attacker, Player lastPlayer, long seed) {
-        return services().entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+            org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+        return services().entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
     }
 
     /** 낚시 전리품 평가(services 위임). */
@@ -3378,8 +3378,12 @@ public abstract class ChunkLevel implements BlockLevel {
                 org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel()));
     }
 
-    /** LevelReader.canSeeSky(pos): 그 칸 위로 움직임을 막는 블록이 없다. */
-    public boolean canSeeSky(Pos pos) { return getMotionBlockingHeight(pos.x(), pos.z()) <= pos.y(); }
+    /** BlockAndTintGetter.canSeeSky(pos): 하늘빛이 15 다(유리 밑은 참, 하늘 없는 차원은 거짓). 빛 자료가 없는 칸은 높이로 본다. */
+    public boolean canSeeSky(Pos pos) {
+        ChunkColumn col = chunkAt(pos);
+        if (col == null || col.light() == null) return hasSkyLight() && getMotionBlockingHeight(pos.x(), pos.z()) <= pos.y();
+        return getSkyLight(pos) >= 15;
+    }
 
     /**
      * LevelReader.canSeeSkyFromBelowWater(pos)(Paper 1.21.1 소스): 바다 높이 위면 canSeeSky, 아래면 바다 높이 칸에서 하늘이 보이고 그 사이 칸마다

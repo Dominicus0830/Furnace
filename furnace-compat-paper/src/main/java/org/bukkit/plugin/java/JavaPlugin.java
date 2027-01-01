@@ -201,7 +201,7 @@ public abstract class JavaPlugin extends PluginBase {
     public final Server getServer() { return server != null ? server : Bukkit.getServer(); }
 
     @Override
-    public final boolean isEnabled() { return init.owner() != null && init.owner().isEnabled(); }
+    public final boolean isEnabled() { return init.owner() != null && init.owner().bukkitEnabled(); }
 
     @Override
     public final boolean isNaggable() { return naggable; }
@@ -228,7 +228,7 @@ public abstract class JavaPlugin extends PluginBase {
      */
     public final void setEnabled(final boolean enabled) {
         BukkitPluginAdapter owner = init.owner();
-        if (owner != null && owner.isEnabled() != enabled) owner.setEnabled(enabled);
+        if (owner != null && owner.bukkitEnabled() != enabled && (enabled || owner.isEnabled())) owner.setEnabled(enabled);
     }
 
     @Override

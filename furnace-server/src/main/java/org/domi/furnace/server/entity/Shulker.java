@@ -441,4 +441,20 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
             return axis == Dir.AXIS_Z ? mob.boundingBox().inflate(range, range, 4.0) : mob.boundingBox().inflate(range, 4.0, range);
         }
     }
+
+    @Override
+    public boolean startRiding(Rider v, boolean force) {
+        setAttachFace(org.domi.furnace.server.block.Dir.DOWN);
+        return super.startRiding(v, force);
+    }
+
+    @Override
+    public void stopRiding() {
+        super.stopRiding();
+        yBodyRotO = 0.0F;
+        yBodyRot = 0.0F;
+    }
+
+    /** Shulker.push(entity): 밀리지 않는다. */
+    @Override public void push(Entity e) {}
 }

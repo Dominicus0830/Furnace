@@ -55,4 +55,7 @@ public interface PluginManager {
      * 켜져 있거나 필수 의존이 없으면 IllegalStateException, 플러그인 jar 가 아니면 IllegalArgumentException.
      */
     default FurnacePlugin loadFile(java.nio.file.Path jar) { throw new UnsupportedOperationException("this server cannot load plugins at runtime"); }
+
+    /** 모든 플러그인을 켠 순서의 반대로 끄고 목록에서 뺀다(Bukkit {@code PluginManager#clearPlugins}). 그 뒤 {@link #loadFile} 로 다시 부를 수 있다. */
+    default void unloadAll() { throw new UnsupportedOperationException("this server cannot unload plugins"); }
 }

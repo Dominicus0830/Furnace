@@ -37,7 +37,7 @@ public class Silverfish extends Monster {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if ((attacker != null || source.type().equals("magic")) && friendsGoal != null) friendsGoal.notifyHurt();
         return super.hurtByBody(source, amount, attacker);
     }
@@ -158,4 +158,10 @@ public class Silverfish extends Monster {
     /** getMovementEmission = EVENTS: 게임 이벤트만 내고 걸음·헤엄 소리는 이동으로 내지 않는다. */
     @Override
     protected MovementEmission getMovementEmission() { return MovementEmission.EVENTS; }
+
+    @Override
+    public void setYBodyRot(float v) {
+        setYRot(v);
+        super.setYBodyRot(v);
+    }
 }

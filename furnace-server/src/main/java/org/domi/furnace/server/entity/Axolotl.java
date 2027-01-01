@@ -336,4 +336,17 @@ public class Axolotl extends Animal implements Bucketable {
     public void playAmbientSound() {
         if (!isPlayingDead()) super.playAmbientSound();
     }
+
+    @Override public float getWalkTargetValue(org.domi.furnace.server.block.Pos pos, ChunkLevel level) { return 0.0F; }
+
+    @Override
+    protected void travel(float inX, float inY, float inZ) {
+        if (isEffectiveAi() && isInWater()) {
+            moveRelative(getSpeed(), inX, inY, inZ);
+            move(MOVER_SELF, vx(), vy(), vz());
+            setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);
+        } else {
+            super.travel(inX, inY, inZ);
+        }
+    }
 }

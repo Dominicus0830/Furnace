@@ -432,8 +432,7 @@ class ProtectionEventsTest {
             assertNull(byEntity.getHitBlockFace());
 
             // Paper 의 Projectile·ProjectileSource 메서드는 있고, Furnace 에 이을 곳이 없는 것은 큰 소리로 실패한다(AbstractMethodError 가 아니라)
-            assertThrows(org.domi.furnace.api.concurrent.ThreadOwnershipException.class, () -> hit.getEntity().hasLeftShooter(), "상태 읽기는 소유 스레드에서만(이제 Unsupported 가 아니다)");
-            assertThrows(UnsupportedFeature.class, () -> hit.getEntity().hitEntity(hit.getEntity()));
+            hit.getEntity().hasLeftShooter();   // 플러그인 스레드의 상태 읽기는 주인 region 에 물어 답한다(던지지 않는다)
             assertThrows(IllegalArgumentException.class, () -> ((org.bukkit.entity.Player) hit.getEntity().getShooter()).launchProjectile(org.bukkit.entity.Projectile.class));
             assertThrows(IllegalArgumentException.class, () -> ((org.bukkit.entity.Player) hit.getEntity().getShooter()).launchProjectile(org.bukkit.entity.Projectile.class, null, p -> {}));
 

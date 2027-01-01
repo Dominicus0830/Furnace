@@ -289,6 +289,9 @@ public interface GameEvents {
 
     default boolean inventoryClick(Player p, AbstractContainerMenu menu, int slot, int button, ClickType type) { return true; }
 
+    /** 직전 {@link #inventoryClick} 에서 처리기가 정한 클릭 뒤 커서(같은 스레드에서 한 번만). 없으면 null. */
+    default org.domi.furnace.server.entity.ItemStack takeCursorAfterClick() { return null; }
+
     default boolean inventoryOpen(Player p, AbstractContainerMenu menu) { return inventoryOpen(p, menu, org.domi.furnace.api.text.Text.empty()) != null; }
 
     /** 창 열기 이벤트(Paper callInventoryOpenEventWithTitle): 취소되면 null, 아니면 열기 패킷에 쓸 제목(처리기가 정한 덮개, 없으면 title). */

@@ -16,7 +16,6 @@ import org.domi.furnace.api.worldgen.DecorationRegion;
 import org.domi.furnace.api.worldgen.GenerationHeightmap;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.CompatBlockData;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /**
  * Paper CraftLimitedRegion — 중심 청크 둘레 16칸(3×3 청크), y 는 월드 높이 안. populate 가 끝나면 끊긴다(T-264 P2c: 옛 BukkitChunkGenerators.Region).
@@ -61,10 +60,14 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
 
     /**
      * Paper CraftLimitedRegion#saveEntities(끊기 전): 살아 있는 소환 엔티티마다 addFreshEntityWithPassengers — 생성 중 청크에 NBT 로 담긴다.
-     * 영역 밖으로 옮겨 놓았으면 Paper 처럼 IllegalStateException.
+     * 영역 밖으로 옮겨 놓았으면 Paper 처럼 IllegalStateException. 인벤토리를 꺼내 간 블록 상태의 내용도 여기서 영역에 싣는다.
      */
     public void saveEntities() {
         DecorationRegion d = h();
+        for (org.bukkit.craftbukkit.block.CraftBlockEntityState state : held) {
+            if (getType(state.getX(), state.getY(), state.getZ()) == state.getType()) d.setBlockEntity(state.getX(), state.getY(), state.getZ(), state.furnaceSnapshotCopy());
+        }
+        held.clear();
         for (net.minecraft.world.entity.Entity e : entities) {
             if (!e.isAlive()) continue;
             net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
@@ -72,6 +75,22 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
             if (!d.addEntity(tag.furnace())) throw new IllegalStateException("Entity " + e + " is not in the region");
         }
         entities.clear();
+    }
+
+    /** 사본 인벤토리를 꺼내 간 블록 상태(Paper 는 그 인벤토리가 영역의 블록 엔티티라 바로 남는다). */
+    private final java.util.Set<org.bukkit.craftbukkit.block.CraftBlockEntityState> held = new java.util.LinkedHashSet<>();
+
+    /** 호환 모듈 전용: 위 목록에 넣는다. */
+    public void furnaceHold(org.bukkit.craftbukkit.block.CraftBlockEntityState state) { held.add(state); }
+
+    /** 호환 모듈 전용: 이 영역에서 뜬 상태의 update — 영역에 블록(과 블록 엔티티 내용)을 쓴다. */
+    public boolean furnaceUpdate(org.bukkit.craftbukkit.block.CraftBlockState state, boolean force) {
+        int x = state.getX(), y = state.getY(), z = state.getZ();
+        if (!isInRegion(x, y, z)) return false;
+        if (!force && getType(x, y, z) != state.getType()) return false;
+        setBlockData(x, y, z, state.getBlockData());
+        if (state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState entity) h().setBlockEntity(x, y, z, entity.furnaceSnapshotCopy());
+        return true;
     }
 
     // ------------------------------------------------------------------ 엔티티 소환(Paper CraftRegionAccessor#spawn → CraftLimitedRegion#addEntityToWorld)
@@ -107,7 +126,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     /**
      * Paper 순서: 영역 검사 → 만들기(생물: absMoveTo·머리 방향) → randomize 면 몹 finalizeSpawn(COMMAND, 생성 영역의 난수·난이도) → function →
      * 목록에 넣기(저장은 populate 가 끝난 뒤). 돌려주는 Bukkit 엔티티는 아직 월드에 없는 엔티티다(쓰기는 저장할 때 함께 담긴다).
-     * 생물이 아닌 종류(투사체·걸개·아이템 등 Paper 가 종류마다 따로 만드는 것)는 아직 길이 없다(UnsupportedFeature).
+     * 생물이 아닌 종류(투사체·걸개·아이템 등)는 그 자리에 NMS 엔티티를 바로 만든다(아이템은 Paper 처럼 흙 한 개, 걸개는 받칠 면이 있어야 한다).
      */
     private <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function, boolean randomize) {
         if (clazz == null) throw new IllegalArgumentException("Entity class cannot be null");
@@ -124,18 +143,75 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         }
         org.domi.furnace.api.nbt.NbtCompound made = h().createEntity(type.getKey().toString(), location.getX(), location.getY(), location.getZ(),
                 location.getYaw(), location.getPitch(), randomize);
-        if (made == null) {
-            throw new UnsupportedFeature("LimitedRegion#spawn(" + clazz.getSimpleName() + ")", "only living entities can be spawned in a region being generated yet (T-218)");
-        }
-        net.minecraft.world.entity.Entity nms = net.minecraft.world.entity.EntityType
-                .create(net.minecraft.nbt.CompoundTag.fromFurnace(made), ((org.bukkit.craftbukkit.CraftWorld) world).getHandle(), net.minecraft.world.entity.EntitySpawnReason.COMMAND)
-                .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
+        net.minecraft.world.entity.Entity nms = made != null
+                ? net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(made), level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null)
+                : plain(location, type, clazz);
+        if (nms == null) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
         Object bukkit = nms.getBukkitEntity();
         if (!clazz.isInstance(bukkit)) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
         T out = clazz.cast(bukkit);
         if (function != null) function.accept(out);
         entities.add(nms);
         return out;
+    }
+
+    private net.minecraft.server.level.ServerLevel level() { return ((org.bukkit.craftbukkit.CraftWorld) world).getHandle(); }
+
+    /** 생물이 아닌 종류(Paper CraftRegionAccessor#createEntity 의 종류별 생성자 자리). 만들 수 없는 종류면 null. */
+    private net.minecraft.world.entity.Entity plain(Location location, org.bukkit.entity.EntityType type, Class<?> clazz) {
+        var kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.ResourceLocation.parse(type.getKey().toString()));
+        net.minecraft.world.entity.Entity e = kind.create(level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (e == null || e instanceof net.minecraft.world.entity.LivingEntity) return null;
+        e.absMoveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+        if (e instanceof net.minecraft.world.entity.item.ItemEntity item) {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            net.minecraft.nbt.CompoundTag stack = new net.minecraft.nbt.CompoundTag();
+            stack.putString("id", "minecraft:dirt");
+            stack.putInt("count", 1);
+            if (item.save(tag)) {
+                tag.put("Item", stack);
+                e = net.minecraft.world.entity.EntityType.create(tag, level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null);
+            }
+        }
+        if (org.bukkit.entity.Hanging.class.isAssignableFrom(type.getEntityClass())) e = hang(e, location, type, clazz);
+        return e;
+    }
+
+    /** 걸개: 영역의 블록으로 받칠 면을 고른다(매듭은 면이 없다). 액자·그림은 저장 NBT 의 방향 칸으로 준다. */
+    private net.minecraft.world.entity.Entity hang(net.minecraft.world.entity.Entity e, Location location, org.bukkit.entity.EntityType type, Class<?> clazz) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        if (!e.save(tag)) return e;
+        int x = location.getBlockX(), y = location.getBlockY(), z = location.getBlockZ();
+        tag.putInt("TileX", x);
+        tag.putInt("TileY", y);
+        tag.putInt("TileZ", z);
+        if (type != org.bukkit.entity.EntityType.LEASH_KNOT) {
+            boolean painting = type == org.bukkit.entity.EntityType.PAINTING;
+            // 면: 걸개가 바라보는 쪽(받치는 블록은 그 반대). 2D 번호 남0 서1 북2 동3, 3D 번호 아래0 위1 북2 남3 서4 동5
+            org.bukkit.block.BlockFace[] faces = painting
+                    ? new org.bukkit.block.BlockFace[] {org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.WEST}
+                    : new org.bukkit.block.BlockFace[] {org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.SOUTH,
+                            org.bukkit.block.BlockFace.WEST, org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.DOWN};
+            org.bukkit.block.BlockFace found = null;
+            for (org.bukkit.block.BlockFace face : faces) {
+                int bx = x - face.getModX(), by = y - face.getModY(), bz = z - face.getModZ();
+                if (isInRegion(bx, by, bz) && getType(bx, by, bz).isSolid()) {
+                    found = face;
+                    break;
+                }
+            }
+            if (found == null) throw new IllegalArgumentException("Cannot spawn hanging entity for " + clazz.getName() + " at " + location + " (no free face)");
+            byte number = (byte) switch (found) {
+                case SOUTH -> painting ? 0 : 3;
+                case WEST -> painting ? 1 : 4;
+                case EAST -> painting ? 3 : 5;
+                case UP -> 1;
+                case DOWN -> 0;
+                default -> 2;
+            };
+            tag.putByte(painting ? "facing" : "Facing", number);
+        }
+        return net.minecraft.world.entity.EntityType.create(tag, level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null);
     }
 
     /** Bukkit 형 이름이 종류 이름과 다른 것(Paper EntityType 의 엔티티 클래스). */
@@ -200,7 +276,9 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
 
     @Override
     public List<BlockState> getTileEntities() {
-        throw new UnsupportedFeature("LimitedRegion#getTileEntities", "block entities of a region being generated are not available yet (T-218)");
+        List<BlockState> out = new java.util.ArrayList<>();
+        for (org.domi.furnace.api.world.BlockPos p : h().blockEntityPositions()) out.add(getBlockState(p.x(), p.y(), p.z()));
+        return out;
     }
 
     @Override
@@ -209,31 +287,196 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         return org.domi.furnace.compat.paper.BukkitChunkGenerators.biomeOf(h().biome(x, y, z));
     }
 
+    @Override
+    public Biome getComputedBiome(int x, int y, int z) {
+        check(x, y, z);
+        return org.domi.furnace.compat.paper.BukkitChunkGenerators.biomeOf(h().computedBiome(x, y, z));
+    }
+
     /** UnsafeValues#getBiomeKey 용: 영역이 가진 바이옴 키 그대로. */
     public String biomeKey(int x, int y, int z) {
         check(x, y, z);
         return h().biome(x, y, z);
     }
 
-    /** UnsafeValues#setBiomeKey 용 — setBiome 과 같은 한계(T-218). */
+    /** UnsafeValues#setBiomeKey 용. */
     public void setBiomeKey(int x, int y, int z, String biomeKey) {
         check(x, y, z);
-        throw new UnsupportedFeature("LimitedRegion#setBiome", "changing biomes while decorating is not available yet (T-218)");
+        h().setBiome(x, y, z, biomeKey);
     }
 
     @Override
     public void setBiome(int x, int y, int z, Biome biome) {
         if (biome == Biome.CUSTOM) throw new IllegalArgumentException("Cannot set the biome to " + biome);
-        check(x, y, z);
-        throw new UnsupportedFeature("LimitedRegion#setBiome", "changing biomes while decorating is not available yet (T-218)");
+        setBiomeKey(x, y, z, biome.getKey().toString());
     }
 
-    /** Paper: 그 칸의 상태(블록 엔티티 내용 포함, update 는 이 영역에 쓴다). 서버 생성기가 준 영역은 블록 엔티티를 아직 읽을 수 없어 던진다(T-218). */
+    /** Paper: 그 칸의 상태(블록 엔티티 내용 포함, update 는 이 영역에 쓴다). */
     @Override
     public BlockState getBlockState(int x, int y, int z) {
-        if (!(h() instanceof org.domi.furnace.compat.nms.NmsDecorationRegion r)) return LimitedRegion.super.getBlockState(x, y, z);
         check(x, y, z);
-        return r.blockState(x, y, z);
+        DecorationRegion d = h();
+        if (d instanceof org.domi.furnace.compat.nms.NmsDecorationRegion r) return r.blockState(x, y, z);
+        return stateOf(x, y, z, getBlockData(x, y, z), d.blockEntity(x, y, z));
+    }
+
+    /** 영역에 이어진 상태: 블록 엔티티가 있는 블록은 남긴 NBT 로(없거나 다른 종류면 갓 만든 것). */
+    private org.bukkit.craftbukkit.block.CraftBlockState stateOf(int x, int y, int z, BlockData data, org.domi.furnace.api.nbt.NbtCompound saved) {
+        org.domi.furnace.api.world.BlockPos at = new org.domi.furnace.api.world.BlockPos(x, y, z);
+        String dimension = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().dimension();
+        String kind = Compat.furnace().gameRegistries().blockEntityType(((CompatBlockData) data).furnace().type());
+        java.util.function.Supplier<org.bukkit.craftbukkit.block.CraftBlockState> make =
+                () -> org.domi.furnace.compat.paper.CompatBlockStates.create(dimension, at, data);
+        org.bukkit.craftbukkit.block.CraftBlockState state;
+        if (kind == null) {
+            state = make.get();
+        } else {
+            org.domi.furnace.api.nbt.NbtCompound tag = saved != null && (!saved.contains("id") || kind.equals(saved.getString("id")))
+                    ? saved.copy() : new org.domi.furnace.api.nbt.NbtCompound();
+            tag.putString("id", kind);
+            tag.putInt("x", x);
+            tag.putInt("y", y);
+            tag.putInt("z", z);
+            state = org.bukkit.craftbukkit.block.CraftBlockEntityState.furnaceWith(tag, make);
+        }
+        state.furnaceAttach(this);
+        return state;
+    }
+
+    @Override
+    public void setBlockState(int x, int y, int z, BlockState state) {
+        check(x, y, z);
+        BlockData now = getBlockData(x, y, z);
+        if (!state.getBlockData().matches(now)) {
+            throw new IllegalArgumentException("BlockData does not match! Expected " + state.getBlockData().getAsString(false) + ", got " + now.getAsString(false));
+        }
+        if (state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState entity) h().setBlockEntity(x, y, z, entity.furnaceSnapshotCopy());
+    }
+
+    @Override
+    public void scheduleBlockUpdate(int x, int y, int z) {
+        check(x, y, z);
+        h().scheduleBlockTick(x, y, z);
+    }
+
+    @Override
+    public void scheduleFluidUpdate(int x, int y, int z) {
+        check(x, y, z);
+        h().scheduleFluidTick(x, y, z);
+    }
+
+    // ------------------------------------------------------------------ 엔티티 조회(Paper getNMSEntities: 청크에 담긴 것 + 소환한 것)
+
+    private boolean loaded;
+
+    /** Paper loadEntities: 영역 청크에 담긴 생성 엔티티를 객체로 올린다(saveEntities 가 다시 담는다). 처음 물을 때 한 번. */
+    private void loadEntities() {
+        if (loaded) return;
+        loaded = true;
+        for (org.domi.furnace.api.nbt.NbtCompound tag : h().takeEntities()) {
+            net.minecraft.world.entity.Entity e = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(tag), level(), net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
+            if (e != null) entities.add(e);
+            else h().addEntity(tag);
+        }
+    }
+
+    @Override
+    public List<org.bukkit.entity.Entity> getEntities() {
+        loadEntities();
+        List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.Entity e : entities) out.add(e.getBukkitEntity());
+        return out;
+    }
+
+    @Override
+    public List<org.bukkit.entity.LivingEntity> getLivingEntities() {
+        return new java.util.ArrayList<>(getEntitiesByClass(org.bukkit.entity.LivingEntity.class));
+    }
+
+    @Override
+    public <T extends org.bukkit.entity.Entity> java.util.Collection<T> getEntitiesByClass(Class<T> cls) {
+        List<T> out = new java.util.ArrayList<>();
+        for (org.bukkit.entity.Entity e : getEntities()) if (cls.isInstance(e)) out.add(cls.cast(e));
+        return out;
+    }
+
+    @Override
+    public java.util.Collection<org.bukkit.entity.Entity> getEntitiesByClasses(Class<?>... classes) {
+        List<org.bukkit.entity.Entity> out = new java.util.ArrayList<>();
+        for (org.bukkit.entity.Entity e : getEntities()) {
+            for (Class<?> c : classes) {
+                if (c.isInstance(e)) {
+                    out.add(e);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 나무(Paper CraftRegionAccessor#generateTree)
+
+    @Override
+    public boolean generateTree(Location location, java.util.Random random, org.bukkit.TreeType type) {
+        return grow(location, random, type, false) != null;
+    }
+
+    @Override
+    public boolean generateTree(Location location, java.util.Random random, org.bukkit.TreeType type,
+            java.util.function.Predicate<? super BlockState> statePredicate) {
+        if (statePredicate == null) return generateTree(location, random, type);
+        return growThrough(location, random, type, statePredicate);
+    }
+
+    private java.util.Map<org.domi.furnace.api.world.BlockPos, org.domi.furnace.api.world.BlockData> grow(Location location, java.util.Random random,
+            org.bukkit.TreeType type, boolean dryRun) {
+        String id = org.bukkit.craftbukkit.CraftWorld.treeFeature(type);
+        return h().placeFeature(id == null ? "minecraft:chorus_plant" : id, random, location.getBlockX(), location.getBlockY(), location.getBlockZ(), dryRun);
+    }
+
+    /** 놓아 보고(영역은 그대로) 칸마다 술어가 참인 상태만 영역에 쓴다. */
+    private boolean growThrough(Location location, java.util.Random random, org.bukkit.TreeType type, java.util.function.Predicate<? super BlockState> keep) {
+        var writes = grow(location, random, type, true);
+        if (writes == null) return false;
+        for (var w : writes.entrySet()) {
+            int x = w.getKey().x(), y = w.getKey().y(), z = w.getKey().z();
+            if (!isInRegion(x, y, z)) continue;
+            var state = stateOf(x, y, z, CompatBlockData.of(w.getValue()), null);
+            if (keep.test(state)) furnaceUpdate(state, true);
+        }
+        return true;
+    }
+
+    @Override
+    public io.papermc.paper.world.MoonPhase getMoonPhase() {
+        return io.papermc.paper.world.MoonPhase.getPhase(getWorld().getFullTime() / 24000L);
+    }
+
+    @Override
+    public boolean lineOfSightExists(Location from, Location to) {
+        com.google.common.base.Preconditions.checkArgument(from != null, "from parameter in lineOfSightExists cannot be null");
+        com.google.common.base.Preconditions.checkArgument(to != null, "to parameter in lineOfSightExists cannot be null");
+        if (from.getWorld() != to.getWorld()) return false;
+        if (from.toVector().distanceSquared(to.toVector()) > 128.0 * 128.0) return false;
+        return h().lineOfSight(from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+    }
+
+    @Override
+    public boolean hasCollisionsIn(org.bukkit.util.BoundingBox box) {
+        return h().collides(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
+    }
+
+    @Override
+    public net.minecraft.world.entity.Entity makeEntity(Location location, Class<? extends org.bukkit.entity.Entity> clazz) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "Location cannot be null");
+        org.bukkit.entity.EntityType type = typeOf(clazz);
+        if (type == null) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
+        var made = h().createEntity(type.getKey().toString(), location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch(), false);
+        net.minecraft.world.entity.Entity nms = made != null
+                ? net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(made), level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null)
+                : plain(location, type, clazz);
+        if (nms == null) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
+        return nms;
     }
 
     @Override
