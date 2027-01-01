@@ -1857,19 +1857,21 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(불 저항 아이템).
+     * fire: #is_fire 피해면 불에 견디는(fire_resistant) 방어구는 안 깎는다(ItemStack.canBeHurtBy).
      */
     public void hurtArmor(float amount) { hurtArmor(amount, null); }
 
-    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
+    public void hurtArmor(float amount, Object attacker) { hurtArmor(amount, attacker, false); }
+
+    public void hurtArmor(float amount, Object attacker, boolean fire) { hurtEquipment(amount, 0, 3, attacker, fire); }
 
     /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
     public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
 
-    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
+    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker, false); }
 
     /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last, Object attacker) {
+    private void hurtEquipment(float amount, int first, int last, Object attacker, boolean fire) {
         if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
         amount /= 4.0F;
         if (amount < 1.0F) amount = 1.0F;
@@ -1880,6 +1882,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
             boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
             if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            if (fire && org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:fire_resistant") != null) continue;
             // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);

@@ -1161,7 +1161,7 @@ public class PlayerVitals {
         if (type.isInTag("damages_helmet") && !player.inventory().get(5).isEmpty()) player.hurtHelmet(f, causing);
         if (!type.bypassesArmor()) {
             player.hurtArmor((float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING]
-                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing);
+                    + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]), causing, type.isInTag("is_fire"));
         }
         double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
         if (blocking < 0.0 && shield != null) {

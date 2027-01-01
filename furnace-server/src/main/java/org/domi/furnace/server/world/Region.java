@@ -2911,6 +2911,9 @@ public final class Region {
         if (!players.containsKey(p.entityId())) return;
         var actor = breakerActor(p);
         if (actor.itemInHand(hand).isEmpty() || !org.domi.furnace.server.data.FeatureFlags.stackEnabled(actor.itemInHand(hand))) return;
+        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
+        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo: 아이템을 쓰기 전에 패킷의 보는 방향
+        actor = breakerActor(p);
         if (p.itemHold != null) return;   // 플러그인 동작으로 오래 쓰는 중: 사용 중 표시가 클라이언트에 닿기 전에 되풀이해 보낸 클릭
         if (p.followsBehaviorUse(hand, true)) {   // 플러그인 동작이 받아들인 클릭에 딸려 온 패킷
             org.domi.furnace.server.plugin.ClientResync.hand(p, hand);
@@ -2923,8 +2926,6 @@ public final class Region {
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
                 && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
-            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
@@ -2934,8 +2935,6 @@ public final class Region {
             }
         }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
-        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
         actor = breakerActor(p);
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
