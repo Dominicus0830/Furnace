@@ -80,7 +80,7 @@ public interface Bucketable {
         if (rest.isEmpty()) {
             inv.set(ws, bucket);
         } else {
-            inv.set(ws, rest);
+            inv.update(ws, held, rest);
             ItemStack left = inv.add(bucket, false, 64, false);
             if (!left.isEmpty()) region.playerDrop(p, left, false, false);
         }

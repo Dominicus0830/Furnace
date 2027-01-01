@@ -62,6 +62,12 @@ public class Slot {
 
     public void setChanged() { container.setChanged(); }
 
+    /** 숫자 키로 꺼낼 때 손에 들어갈 스택 — 바닐라 onTake 의 onCraftedBy 가 꺼낸 객체를 고치는 칸(지도 제작대)이 바꾼다. */
+    protected ItemStack swapTaken(ItemStack stack) { return stack; }
+
+    /** 방금 onTake 가 꺼낸 스택을 없앴는가 — Paper 는 거래가 막히면 그 스택에 setCount(0) 을 해, 어디로 옮겨졌든 사라진다. 읽으면 지워진다. */
+    protected boolean takeVoided() { return false; }
+
     public int getMaxStackSize() { return container.maxStackSize(); }
 
     public int getMaxStackSize(ItemStack stack) { return Math.min(getMaxStackSize(), Stacks.maxStack(stack)); }
@@ -88,8 +94,9 @@ public class Slot {
     /** safeTake: tryRemove 하고 onTake 까지. 못 꺼냈으면 EMPTY. */
     public ItemStack safeTake(int amount, int max, MenuPlayer player) {
         Optional<ItemStack> r = tryRemove(amount, max, player);
-        r.ifPresent(s -> onTake(player, s));
-        return r.orElse(ItemStack.EMPTY);
+        if (r.isEmpty()) return ItemStack.EMPTY;
+        onTake(player, r.get());
+        return takeVoided() ? ItemStack.EMPTY : r.get();
     }
 
     /** safeInsert(stack): 가능한 만큼 넣고 남은 스택을 돌려준다. */

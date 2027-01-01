@@ -55,6 +55,24 @@ class HopperTransferTest {
         assertEquals(5, h.cooldownTime, "17번째 틱에 8, 그 뒤 세 틱");
     }
 
+    /** 한 칸 한도를 넘게 겹친 스택(플러그인이 만든 것): 빈 칸에는 한도만큼 들어가고 나머지는 다음 칸으로, 남으면 돌려준다(Paper). */
+    @Test
+    void overstackedItemsAreSplitNotTruncated() {
+        var l = new PoiManagerTest.Lvl();
+        Pos p = new Pos(0, -50, 0);
+        for (String block : new String[] {"barrel", "hopper"}) {
+            l.setBlock(p, B.defaultState("air"), 3);
+            l.setBlock(p, B.defaultState(block), 3);
+            var be = (org.domi.furnace.server.block.entity.ContainerBlockEntity) l.getBlockEntity(p);
+            assertTrue(HopperBlockEntity.addItem(null, HopperBlockEntity.containerOf(l, be), stack("stone", 100), -1).isEmpty());
+            assertEquals(64, be.items[0].count(), block);
+            assertEquals(36, be.items[1].count(), block);
+            for (int i = 0; i < be.items.length; i++) be.items[i] = stack("dirt", 64);
+            be.items[0] = ItemStack.EMPTY;
+            assertEquals(36, HopperBlockEntity.addItem(null, HopperBlockEntity.containerOf(l, be), stack("stone", 100), -1).count(), block);
+        }
+    }
+
     @Test
     void hopperToHopperCooldownDependsOnTickOrder() {
         // A(동쪽으로) → B(아래는 공기). B 가 먼저 돌았으면 B 쿨다운 7, 나중에 돌면 8(곧 자기 틱에 7).
@@ -105,6 +123,46 @@ class HopperTransferTest {
         for (int t = 0; t < 10; t++) h.tick(l);
         assertTrue(under.items[0] == null || under.items[0].isEmpty());
         assertTrue(other[0].items[0].count() > 0);
+    }
+
+    private static PoiManagerTest.Lvl moving(java.util.function.UnaryOperator<ItemStack> handler, int[] calls) {
+        return new PoiManagerTest.Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public ItemStack inventoryMove(String d, HopperBlockEntity.Inv from, double sx, double sy, double sz, HopperBlockEntity.Inv to,
+                            double dx, double dy, double dz, ItemStack item, boolean fromStarts) {
+                        calls[0]++;
+                        return handler.apply(item);
+                    }
+                };
+            }
+        };
+    }
+
+    private static int total(ItemStack[] items, ItemStack like) {
+        int n = 0;
+        for (ItemStack s : items) if (s != null && !s.isEmpty() && s.itemId() == like.itemId()) n += s.count();
+        return n;
+    }
+
+    /** 이벤트가 스택을 늘렸는데 일부만 들어가면 들어간 만큼만 줄인다 — 아이템이 늘거나 사라지지 않는다. */
+    @Test
+    void grownStackThatFitsPartlyNeitherDuplicatesNorLoses() {
+        for (boolean push : new boolean[] {true, false}) {
+            var l = moving(s -> s.withCount(5), new int[1]);
+            Pos hp = new Pos(0, -50, 0), bp = push ? hp.below() : hp.above(1);
+            l.setBlock(bp, B.defaultState("barrel"), 3);
+            var barrel = (BarrelBlockEntity) l.getBlockEntity(bp);
+            var h = placeHopper(l, hp, "down");
+            ItemStack[] from = push ? h.items : barrel.items, to = push ? barrel.items : h.items;
+            java.util.Arrays.fill(to, stack("dirt", 64));
+            to[1] = stack("stone", 62);
+            from[0] = stack("stone", 10);
+            h.tick(l);
+            assertEquals(64, to[1].count(), "push=" + push);
+            assertEquals(8, from[0].count(), "push=" + push);
+            assertEquals(72, total(from, stack("stone", 1)) + total(to, stack("stone", 1)));
+        }
     }
 
     @Test
