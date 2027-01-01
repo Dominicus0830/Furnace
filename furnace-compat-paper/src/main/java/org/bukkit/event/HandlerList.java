@@ -12,8 +12,11 @@ public class HandlerList {
 
     private static final List<HandlerList> ALL = new CopyOnWriteArrayList<>();
 
-    private final EnumMap<EventPriority, ArrayList<RegisteredListener>> slots = new EnumMap<>(EventPriority.class);
-    private volatile RegisteredListener[] baked;
+    /** Paper: 처리기 목록을 만든 이벤트 클래스 이름들(/paper dumplisteners 가 이름으로 읽는다). */
+    private static final java.util.Set<String> EVENT_TYPES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private final EnumMap<EventPriority, ArrayList<RegisteredListener>> handlerslots = new EnumMap<>(EventPriority.class);
+    private volatile RegisteredListener[] handlers;
     /** 지금 등록돼 있는 처리기(객체 동일성) — 이벤트 다리가 "그 사이 해제됐는가"를 목록 훑기 없이 본다. */
     private final java.util.Set<RegisteredListener> live = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -21,7 +24,11 @@ public class HandlerList {
     private final java.util.Map<RegisteredListener, List<org.domi.furnace.api.event.EventSubscription>> subs = new java.util.IdentityHashMap<>();
 
     public HandlerList() {
-        for (EventPriority p : EventPriority.values()) slots.put(p, new ArrayList<>());
+        for (EventPriority p : EventPriority.values()) handlerslots.put(p, new ArrayList<>());
+        // Paper 와 같다: 목록은 이벤트 클래스의 정적 초기화에서 만들어지니, 부른 쪽에서 가장 가까운 이벤트 클래스가 이 목록의 주인이다
+        StackWalker.getInstance(java.util.EnumSet.of(StackWalker.Option.RETAIN_CLASS_REFERENCE), 4)
+                .walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass).filter(Event.class::isAssignableFrom).findFirst())
+                .ifPresent(c -> EVENT_TYPES.add(c.getName()));
         ALL.add(this);
     }
 
@@ -32,12 +39,12 @@ public class HandlerList {
     public static void unregisterAll() {
         for (HandlerList h : ALL) {
             synchronized (h) {
-                for (List<RegisteredListener> l : h.slots.values()) {
+                for (List<RegisteredListener> l : h.handlerslots.values()) {
                     for (RegisteredListener r : l) h.dropSubscriptions(r);
                     l.clear();
                 }
                 h.live.clear();
-                h.baked = null;
+                h.handlers = null;
             }
         }
     }
@@ -51,9 +58,9 @@ public class HandlerList {
     }
 
     public synchronized void register(RegisteredListener listener) {
-        ArrayList<RegisteredListener> slot = slots.get(listener.getPriority());
+        ArrayList<RegisteredListener> slot = handlerslots.get(listener.getPriority());
         if (slot.contains(listener)) throw new IllegalStateException("This listener is already registered to priority " + listener.getPriority());
-        baked = null;
+        handlers = null;
         slot.add(listener);
         live.add(listener);
         // 등록하는 이 자리에서 구독해야 버스의 (우선순위, 구독 순서)가 Bukkit 등록 순서와 같다. 직접 register 한 처리기도 불린다
@@ -71,10 +78,10 @@ public class HandlerList {
     }
 
     public synchronized void unregister(RegisteredListener listener) {
-        if (slots.get(listener.getPriority()).remove(listener)) {
+        if (handlerslots.get(listener.getPriority()).remove(listener)) {
             live.remove(listener);
             dropSubscriptions(listener);
-            baked = null;
+            handlers = null;
         }
     }
 
@@ -83,7 +90,7 @@ public class HandlerList {
 
     public synchronized void unregister(Plugin plugin) {
         boolean changed = false;
-        for (List<RegisteredListener> l : slots.values()) changed |= l.removeIf(r -> {
+        for (List<RegisteredListener> l : handlerslots.values()) changed |= l.removeIf(r -> {
             boolean match = r.getPlugin().equals(plugin);
             if (match) {
                 live.remove(r);
@@ -91,12 +98,12 @@ public class HandlerList {
             }
             return match;
         });
-        if (changed) baked = null;
+        if (changed) handlers = null;
     }
 
     public synchronized void unregister(Listener listener) {
         boolean changed = false;
-        for (List<RegisteredListener> l : slots.values()) changed |= l.removeIf(r -> {
+        for (List<RegisteredListener> l : handlerslots.values()) changed |= l.removeIf(r -> {
             boolean match = r.getListener().equals(listener);
             if (match) {
                 live.remove(r);
@@ -104,22 +111,22 @@ public class HandlerList {
             }
             return match;
         });
-        if (changed) baked = null;
+        if (changed) handlers = null;
     }
 
     public synchronized void bake() {
-        if (baked != null) return;
+        if (handlers != null) return;
         List<RegisteredListener> out = new ArrayList<>();
-        for (EventPriority p : EventPriority.values()) out.addAll(slots.get(p));
-        baked = out.toArray(new RegisteredListener[0]);
+        for (EventPriority p : EventPriority.values()) out.addAll(handlerslots.get(p));
+        handlers = out.toArray(new RegisteredListener[0]);
     }
 
     /** 우선순위 순으로 정렬된 처리기. */
     public RegisteredListener[] getRegisteredListeners() {
-        RegisteredListener[] b = baked;
+        RegisteredListener[] b = handlers;
         if (b == null) {
             bake();
-            b = baked;
+            b = handlers;
         }
         return b;
     }
@@ -128,7 +135,7 @@ public class HandlerList {
         ArrayList<RegisteredListener> out = new ArrayList<>();
         for (HandlerList h : ALL) {
             synchronized (h) {
-                for (List<RegisteredListener> l : h.slots.values()) for (RegisteredListener r : l) if (r.getPlugin().equals(plugin)) out.add(r);
+                for (List<RegisteredListener> l : h.handlerslots.values()) for (RegisteredListener r : l) if (r.getPlugin().equals(plugin)) out.add(r);
             }
         }
         return out;
