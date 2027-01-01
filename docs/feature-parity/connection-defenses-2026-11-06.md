@@ -14,6 +14,9 @@ Paper/Spigot 불만 표 102(접속 단계별 패킷 속도·크기·시간 초�
 | `connection.read-timeout-seconds` | 30 | 아무것도 안 보내는 소켓을 정리하는 읽기 타임아웃(바닐라 `ReadTimeoutHandler(30)`) |
 | `limits.chat-length` / `limits.command-length` | 256 | 채팅·명령 문자열 길이. 바닐라 한도(256)보다 **조이기만** 가능(1~256). 넘으면 바닐라 디코드 실패와 같이 연결 종료 |
 | `limits.use-window-ms` | 300 | 우클릭 요청(`use_item`·`use_item_on`)을 세는 창(밀리초). 창 안의 첫 요청과 그 뒤 8개까지 받고 나머지는 버린다(끊지 않음). 바닐라에는 없고 Paper 가 하는 일이라 기본값만 예외로 켜져 있다. `0` = 바닐라 |
+| `limits.tab-spam`·`limits.recipe-spam` | 500·20 | 자동완성·조합법 놓기 요청을 모아 받아 주는 수(1초에 20개씩 다시 참). 넘으면 `disconnect.spam`(Paper 와 같음). 0 = 끔(바닐라) |
+| `limits.book.page-bytes`·`limits.book.total-percent` | 2560·98 | 고친 책의 크기 제한. 넘으면 `Book too large!`, 1초 안에 두 번 고치면 `Book edited too quickly!`(Paper 와 같음). 0 = 끔(바닐라) |
+| `connection.bytes-per-second`·`connection.bytes-burst` | 8 MiB·32 MiB | 접속 하나가 보내는 바이트(압축을 푼 뒤). 바닐라·Paper 에는 없다. 0 = 끔 |
 | `limits.item.display-name` / `item-name` / `lore-line` / `book-page` / `book-author` | 0(꺼짐 = 바닐라) | 클라이언트가 보낸 아이템(크리에이티브 칸·컨테이너 클릭)의 이름·설명 줄·책 쪽·저자 글자 수 상한(Paper `item-validation` 대응). 상자·묶음 안에 든 아이템도 검사. 넘으면 디코드 실패와 같이 연결 종료. `book-page` 는 책 편집 패킷의 쪽에도 적용 |
 | `proxy-protocol` | false | `true` 면 모든 접속이 PROXY 프로토콜(v1·v2) 헤더를 먼저 보내야 하고, 헤더의 주소가 접속 주소가 된다(밴·`prevent-proxy-connections`·로그·플러그인 `getAddress`) |
 | `proxy-protocol.trusted` | 빈 값(모두 허용) | 헤더를 보내도 되는 앞단 주소(쉼표로 구분한 IP/CIDR, 숫자 주소만). 목록 밖에서 온 헤더는 거부 |
