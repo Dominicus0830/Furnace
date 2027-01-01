@@ -399,11 +399,11 @@ public class EnderDragon extends Mob implements Enemy {
             Pos top = DragonPhase.podiumTop(this);
             float f = Math.max((float) Math.sqrt(DragonPhase.distToCenterSqr(top, x(), y(), z())) / 4.0F, 1.0F);
             float f1 = 6.0F / f;
-            return viewVector(-f1 * 1.5F * 5.0F, yRot());
+            return viewVector(-f1 * 1.5F * 5.0F, getViewYRot(1.0F));
         } else if (p.isSitting()) {
-            return viewVector(-45.0F, yRot());
+            return viewVector(-45.0F, getViewYRot(1.0F));
         }
-        return viewVector(xRot(), yRot());
+        return viewVector(xRot(), getViewYRot(1.0F));
     }
 
     // ------------------------------------------------------------------ 경로

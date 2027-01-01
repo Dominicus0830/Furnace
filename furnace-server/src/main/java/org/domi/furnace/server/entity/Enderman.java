@@ -446,4 +446,7 @@ public class Enderman extends Monster implements NeutralMob {
             }
         }
     }
+
+    /** EnderMan.requiresCustomPersistence: 블록을 들고 있으면 사라지지 않는다. */
+    @Override protected boolean requiresCustomPersistence() { return super.requiresCustomPersistence() || getCarriedBlock() != null; }
 }

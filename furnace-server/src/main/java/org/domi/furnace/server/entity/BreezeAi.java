@@ -1,6 +1,7 @@
 // 바닐라 BreezeAi + BreezeUtil + Breeze 행동들(Shoot·LongJump·Slide·물/비행 중 사격 방지): 브리즈 브레인 구성 — 활동 core/idle/fight.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,6 @@ import org.domi.furnace.server.entity.ai.brain.MemoryStatus;
 import org.domi.furnace.server.entity.ai.brain.Sensor;
 import org.domi.furnace.server.entity.ai.brain.Unit;
 import org.domi.furnace.server.entity.ai.brain.WalkTarget;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.breeze.BreezeAi")
 public final class BreezeAi {
@@ -324,7 +324,7 @@ public final class BreezeAi {
             boolean inner = b.withinInnerRing(t.x(), t.y(), t.z());
             double[] walk = null;
             if (inner) {
-                double[] away = LandRandomPos.getPosAway(b, 5, 5, new double[] {t.x(), t.y(), t.z()});
+                double[] away = DefaultRandomPos.getPosAway(b, 5, 5, new double[] {t.x(), t.y(), t.z()});
                 if (away != null && hasLineOfSight(b, away)) {
                     double dt = (away[0] - t.x()) * (away[0] - t.x()) + (away[1] - t.y()) * (away[1] - t.y()) + (away[2] - t.z()) * (away[2] - t.z());
                     double db = (b.x() - t.x()) * (b.x() - t.x()) + (b.y() - t.y()) * (b.y() - t.y()) + (b.z() - t.z()) * (b.z() - t.z());

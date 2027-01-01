@@ -40,7 +40,7 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
         return m;
     }
 
-    @Override protected boolean timedOut(long gameTime) { return false; }
+    @Override protected boolean timedOut(PathfinderMob entity) { return false; }
 
     @Override
     protected boolean canStillUse(ChunkLevel level, PathfinderMob mob, long gameTime) {

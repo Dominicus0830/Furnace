@@ -2,6 +2,7 @@
 // 어깨 앉기(ShoulderRidingEntity·LandOnOwnersShoulderGoal)는 PlayerShoulders 와 함께. TODO(주크박스 파티·날개짓 소리).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import java.util.List;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -16,7 +17,6 @@ import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -306,7 +306,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         @Override
         protected double[] getPosition() {
             double[] v = null;
-            if (mob.isInWater()) v = DefaultRandomPos.getPos(mob, 15, 15);
+            if (mob.isInWater()) v = LandRandomPos.getPos(mob, 15, 15);
             if (mob.random().nextFloat() >= probability) v = treePos();
             return v == null ? super.getPosition() : v;
         }

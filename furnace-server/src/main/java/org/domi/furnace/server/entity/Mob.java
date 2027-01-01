@@ -841,8 +841,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     protected boolean hasTarget() { return target != null; }
 
-    /** canAttackType: 이 몹이 그 종류를 때릴 수 있는가(기본 모두, 가스트 같은 것만 제외). */
-    public boolean canAttackType(Targetable t) { return true; }
+    /** Mob.canAttackType: 가스트만 빼고 모두. */
+    public boolean canAttackType(Targetable t) { return !(t instanceof Ghast); }
 
     public boolean isAggressive() { return ((Byte) entityData.get(DATA_MOB_FLAGS) & 4) != 0; }
 

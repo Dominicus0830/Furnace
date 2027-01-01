@@ -19,7 +19,7 @@ public class CountDownCooldownTicks extends Behavior<Mob> {
 
     private Optional<Integer> getCooldownTickMemory(Mob mob) { return mob.getBrain().getMemory(cooldownTicks); }
 
-    @Override protected boolean timedOut(long gameTime) { return false; }
+    @Override protected boolean timedOut(Mob entity) { return false; }
 
     @Override
     protected boolean canStillUse(ChunkLevel level, Mob mob, long gameTime) {
