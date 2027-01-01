@@ -505,9 +505,10 @@ public abstract non-sealed class Entity implements Rider {
 
     // ------------------------------------------------------------------ 위치
 
-    /** setPosRaw: 바뀌면 블록 위치·구역을 갱신하고 레벨에 구역 이동을 알린다. */
+    /** setPosRaw: 바뀌면 블록 위치·구역을 갱신하고 레벨에 구역 이동을 알린다. 수가 아닌 자리는 버린다(Paper checkPosition). */
     public final void setPosRaw(double nx, double ny, double nz) {
         if (x == nx && y == ny && z == nz && bb != null) return;
+        if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return;
         x = nx;
         y = ny;
         z = nz;

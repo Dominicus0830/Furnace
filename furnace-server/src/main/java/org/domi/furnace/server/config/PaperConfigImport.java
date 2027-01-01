@@ -510,6 +510,22 @@ public final class PaperConfigImport {
             else imp(PAPER_GLOBAL, key, raw, target, value, Lang.t("paperimport.use-window"));
         }
 
+        /** Paper 의 수 하나를 {@code furnaceKey} 로 옮긴다(0 이하는 끔). {@code scale} 은 Paper 값에 곱하는 수. */
+        private void plainLimit(String key, String furnaceKey, double scale, long min, long max, String def, String note) {
+            Object raw = val(PAPER_GLOBAL, key);
+            if (raw == null) return;
+            double n;
+            try {
+                n = Double.parseDouble(raw.toString().strip());
+            } catch (NumberFormatException e) {
+                manual(PAPER_GLOBAL, key, raw, furnaceKey, Lang.t("paperimport.not-a-number"));
+                return;
+            }
+            String value = Long.toString(Math.clamp(Math.round(n * scale), min, max));
+            if (value.equals(def)) keptDefault(PAPER_GLOBAL, key, raw, furnaceKey, value, note);
+            else imp(PAPER_GLOBAL, key, raw, furnaceKey, value, note);
+        }
+
         private void itemLimit(String key, String furnaceKey, long paperDefault, String note) {
             Object raw = val(PAPER_GLOBAL, key);
             if (raw == null) return;
@@ -800,6 +816,10 @@ public final class PaperConfigImport {
             group(Kind.MANUAL, PAPER_GLOBAL, "packet-limiter", Lang.t("paperimport.packet-limiter"),
                     Lang.t("paperimport.packet-limiter-2"));
             useWindow();
+            plainLimit("spam-limiter.tab-spam-limit", "limits.tab-spam", 1, 0, 1_000_000, "500", Lang.t("paperimport.tab-spam"));
+            plainLimit("spam-limiter.recipe-spam-limit", "limits.recipe-spam", 1, 0, 1_000_000, "20", Lang.t("paperimport.recipe-spam"));
+            plainLimit("item-validation.book-size.page-max", "limits.book.page-bytes", 1, 0, 1_000_000, "2560", Lang.t("paperimport.book-page-bytes"));
+            plainLimit("item-validation.book-size.total-multiplier", "limits.book.total-percent", 100, 30, 100, "98", Lang.t("paperimport.book-total-percent"));
             unsupported(PAPER_GLOBAL, "spam-limiter", Lang.t("paperimport.spam-limiter"));
             group(Kind.MANUAL, BUKKIT, "chunk-gc", "chunk-eviction-grace-ticks", Lang.t("paperimport.bukkit-chunk-gc-note"));
             Object container = val(BUKKIT, "settings.world-container");

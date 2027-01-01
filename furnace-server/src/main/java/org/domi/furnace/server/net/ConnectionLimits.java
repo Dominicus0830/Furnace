@@ -46,6 +46,12 @@ public final class ConnectionLimits {
     private int loreLineLength;
     private int bookPageLength;
     private int bookAuthorLength;
+    private int bytesPerSecond = 8 * 1024 * 1024;   // 압축을 푼 뒤 바이트. 0 = 끔(바닐라)
+    private int bytesBurst = 32 * 1024 * 1024;
+    private int tabSpam = 500;           // Paper spam-limiter.tab-spam-limit. 0 = 끔(바닐라)
+    private int recipeSpam = 20;         // Paper spam-limiter.recipe-spam-limit. 0 = 끔(바닐라)
+    private int bookPageBytes = 2560;    // Paper item-validation.book-size.page-max. 0 = 끔(바닐라)
+    private int bookTotalPercent = 98;   // Paper item-validation.book-size.total-multiplier 0.98
     private boolean proxyProtocol;
     private List<Cidr> proxyTrusted = List.of();
 
@@ -73,6 +79,16 @@ public final class ConnectionLimits {
     public int loreLineLength() { return loreLineLength; }
     public int bookPageLength() { return bookPageLength; }
     public int bookAuthorLength() { return bookAuthorLength; }
+    /** 연결 하나가 보내는 바이트(압축을 푼 뒤)의 초당 상한과 한꺼번에 받아 주는 양. 초당 상한 0 = 끔. */
+    public int bytesPerSecond() { return bytesPerSecond; }
+    public int bytesBurst() { return bytesBurst; }
+    /** 자동완성 요청을 모아 받아 주는 수(틱마다 하나씩 준다). 0 = 끔. */
+    public int tabSpam() { return tabSpam; }
+    /** 조합법 놓기 요청을 모아 받아 주는 수(틱마다 하나씩 준다). 0 = 끔. */
+    public int recipeSpam() { return recipeSpam; }
+    /** 책 크기 계산의 한 쪽 바이트와 쪽마다 더해 주는 비율(퍼센트) — {@link BookLimits}. 바이트 0 = 끔. */
+    public int bookPageBytes() { return bookPageBytes; }
+    public int bookTotalPercent() { return bookTotalPercent; }
     public boolean proxyProtocol() { return proxyProtocol; }
     public List<Cidr> proxyTrusted() { return proxyTrusted; }
 
@@ -102,6 +118,12 @@ public final class ConnectionLimits {
         c.loreLineLength = loreLineLength;
         c.bookPageLength = bookPageLength;
         c.bookAuthorLength = bookAuthorLength;
+        c.bytesPerSecond = bytesPerSecond;
+        c.bytesBurst = bytesBurst;
+        c.tabSpam = tabSpam;
+        c.recipeSpam = recipeSpam;
+        c.bookPageBytes = bookPageBytes;
+        c.bookTotalPercent = bookTotalPercent;
         c.proxyProtocol = proxyProtocol;
         c.proxyTrusted = proxyTrusted;
         return c;
@@ -117,6 +139,8 @@ public final class ConnectionLimits {
     /** furnace.properties 에 있을 수 있는 접속 방어 키(설정 점검·오타 경고용). */
     public static Set<String> knownKeys() {
         List<String> keys = new ArrayList<>(List.of("connection.read-timeout-seconds",
+                "connection.bytes-per-second", "connection.bytes-burst",
+                "limits.tab-spam", "limits.recipe-spam", "limits.book.page-bytes", "limits.book.total-percent",
                 "limits.chat-length", "limits.command-length", "limits.use-window-ms",
                 "limits.item.display-name", "limits.item.item-name", "limits.item.lore-line",
                 "limits.item.book-page", "limits.item.book-author",
@@ -161,6 +185,13 @@ public final class ConnectionLimits {
         c.loreLineLength = intKey(p, "limits.item.lore-line", 0, 0, 1_000_000);
         c.bookPageLength = intKey(p, "limits.item.book-page", 0, 0, 1_000_000);
         c.bookAuthorLength = intKey(p, "limits.item.book-author", 0, 0, 1_000_000);
+        c.bytesPerSecond = intKey(p, "connection.bytes-per-second", c.bytesPerSecond, 0, Integer.MAX_VALUE);
+        // 압축을 푼 패킷 하나(8 MiB)보다 작으면 바닐라가 받는 패킷도 막힌다
+        c.bytesBurst = intKey(p, "connection.bytes-burst", c.bytesBurst, org.domi.furnace.server.net.io.CompressionDecoder.MAX, Integer.MAX_VALUE);
+        c.tabSpam = intKey(p, "limits.tab-spam", c.tabSpam, 0, 1_000_000);
+        c.recipeSpam = intKey(p, "limits.recipe-spam", c.recipeSpam, 0, 1_000_000);
+        c.bookPageBytes = intKey(p, "limits.book.page-bytes", c.bookPageBytes, 0, 1_000_000);
+        c.bookTotalPercent = intKey(p, "limits.book.total-percent", c.bookTotalPercent, 30, 100);
         c.proxyProtocol = boolKey(p, "proxy-protocol", false);
         String trusted = p.getProperty("proxy-protocol.trusted", "").strip();
         if (!trusted.isEmpty()) {

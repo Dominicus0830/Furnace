@@ -176,7 +176,8 @@ class NmsEntityWriteTest {
         var other = server.join("Discarded");   // 확정(2026-12-19): 플레이어 discard 는 연결 끊기
         server.tick(3);
         ((CraftPlayer) Compat.player(other.player())).getHandle().discard();
-        server.tick(3);
+        // 끊는 패킷은 네트워크 스레드를 거쳐 읽기 스레드에 닿는다 — 정해진 틱 수가 아니라 끊길 때까지 기다린다
+        for (long end = System.nanoTime() + 10_000_000_000L; other.isConnected() && System.nanoTime() < end; ) server.tick(1);
         org.junit.jupiter.api.Assertions.assertEquals("disconnect", other.disconnectReason());
     }
 }

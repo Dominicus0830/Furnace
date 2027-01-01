@@ -60,4 +60,22 @@ class QueryServerTest {
             assertTrue(new String(basic, 5, basic.length - 5, StandardCharsets.ISO_8859_1).startsWith("Hello\u0000SMP\u0000world\u0000"));
         }
     }
+
+    /** 답을 만드는 쪽(플러그인 처리기 등)이 예외를 던져도 질의 스레드는 살아 있다. */
+    @Test
+    void aFailingAnswerDoesNotStopTheListener() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        QueryHandler h = new QueryHandler(INFO, System::currentTimeMillis, () -> {
+            if (calls.getAndIncrement() == 0) throw new IllegalStateException("시험");
+            return 7;
+        });
+        DatagramSocket srvSock = new DatagramSocket(0, InetAddress.getLoopbackAddress());
+        try (QueryServer q = QueryServer.open(srvSock, h); DatagramSocket c = new DatagramSocket()) {
+            c.setSoTimeout(5000);
+            byte[] hello = {(byte) 0xFE, (byte) 0xFD, 9, 0, 0, 0, 1};
+            c.send(new DatagramPacket(hello, hello.length, InetAddress.getLoopbackAddress(), q.port()));
+            assertEquals('\t', exchange(c, q.port(), hello)[0]);
+            assertEquals(2, calls.get());
+        }
+    }
 }
