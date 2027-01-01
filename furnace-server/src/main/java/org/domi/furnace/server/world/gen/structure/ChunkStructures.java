@@ -272,6 +272,7 @@ public final class ChunkStructures {
                 if (e.getValue() instanceof long[] a && a.length > 0) refs.put(e.getKey(), a.clone());
             }
         }
+        if (own.isEmpty() && refs.isEmpty()) return EMPTY;   // 대부분의 청크 — 원본은 저장할 때도 쓰지 않는다(ChunkSnapshot.forSave)
         ChunkStructures cs = new ChunkStructures(List.of(), own.toArray(new Ref[0]), refs, structures.copy(), refs.isEmpty() ? new Ref[0] : null);
         if (structures.tags().get("starts") instanceof NbtCompound starts) {
             for (Ref r : cs.ownRefs) {

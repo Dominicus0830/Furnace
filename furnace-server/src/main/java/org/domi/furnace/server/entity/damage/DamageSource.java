@@ -47,5 +47,11 @@ public record DamageSource(DamageType type, Rider causing, Rider direct, double[
 
     public static int idOf(Rider r) { return r == null ? -1 : r.id(); }
 
+    /** CombatTracker 가 볼 원인 엔티티의 주 손(메시지를 만드는 순간에 읽는다): 살아 있는 엔티티(플레이어 포함)가 아니면 null. */
+    public static java.util.function.Supplier<org.domi.furnace.server.entity.ItemStack> mainHandOf(Rider r) {
+        if (r instanceof org.domi.furnace.server.entity.Player p) return () -> p.inventory().get(p.inventory().heldWindowSlot());
+        return r instanceof org.domi.furnace.server.entity.LivingEntity le ? le::getMainHandItem : null;
+    }
+
     public static Text nameOf(Rider r) { return r == null ? null : r.displayName(); }
 }

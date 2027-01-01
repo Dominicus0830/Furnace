@@ -131,7 +131,8 @@ public final class InternalsImpl implements Internals {
     public ServerGlobals serverGlobals() {
         var core = host.core();
         var l = core.connectionLimits();
-        return new ServerGlobals(core.velocitySecret(), l.proxyProtocol(), l.displayNameLength(), l.loreLineLength(), l.bookPageLength(), l.bookAuthorLength());
+        return new ServerGlobals(core.velocitySecret(), l.proxyProtocol(), l.displayNameLength(), l.loreLineLength(), l.bookPageLength(), l.bookAuthorLength(),
+                l.bookPageBytes(), l.bookTotalPercent(), l.tabSpam(), l.recipeSpam());
     }
 
     @Override
@@ -892,7 +893,7 @@ public final class InternalsImpl implements Internals {
             return;
         }
         try {
-            core.scheduler().global().execute(run);
+            core.commands().inbox().execute(run);
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 종료 중: 명령을 버린다(서버 Commands 와 같다)
         }
