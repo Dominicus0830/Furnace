@@ -429,7 +429,13 @@ public final class ChunkSection {
 
     public void fillBiome(int biomeId) {
         version++;
-        for (int i = 0; i < 64; i++) biomes.set(i, biomeId);
+        biomes.fill(biomeId);
+    }
+
+    /** 바이옴 64칸을 팔레트 값 + 칸별 인덱스(디스크 꼴, y*16+z*4+x)에서 한 번에. */
+    public void replaceBiomesIndexed(int[] paletteVals, BitStorage indices) {
+        version++;
+        biomes.loadIndexed(paletteVals, indices);
     }
 
     public int getBiome(int x, int y, int z) {
@@ -520,6 +526,13 @@ public final class ChunkSection {
     PaletteStorage biomesReadCopy() {
         return biomes.readCopy();
     }
+
+    /** 블록 칸을 압축해 둔다(읽으면 다시 풀린다). 주인 스레드. 내용이 안 바뀌므로 version 은 그대로고, 빛 작업이 읽는 중이어도 된다. */
+    void freeze() { if (scratch == null) blocks.freeze(); }
+
+    void dropPacked() { blocks.dropPacked(); }
+
+    public boolean frozen() { return blocks.frozen(); }
 
     int[] openScratch() {
         assert lightFrozen == 0 : "빛 작업이 읽는 구역을 그 자리에서 고침";

@@ -4,11 +4,14 @@
 // 그 차원의 빛 섹션(위·아래 한 칸 포함)만큼의 틀을 쓴다. 첨자는 언제나 이 객체의 sectionIndex·minSection 이나 baseIndex 로 구한다.
 //
 // 층은 처음에 공유 상수 ZERO(모두 0)이고, 처음 쓸 때 복사한다(쓰기 시 복사 — T-012/O07-05). 모두 15 인 층은 FULL 을 공유한다.
+// 메모리가 모자라면 층을 압축해 둔다(freeze): 길이가 2048 이 아닌 배열이 압축본(ColdPack)이고, 읽거나 쓸 때 그 층만 풀어 끼운다.
+// 층 배열 칸을 바로 읽는 코드는 이 클래스 안에만 두고, 밖으로 내주는 층은 언제나 2048 바이트다.
 // 공유 상수는 절대 고치지 않는다: 쓰기는 이 클래스의 writable*·set*·fill* 만 거치고, 밖에는 읽기용 층만 내준다(sky(i)·block(i)).
 package org.domi.furnace.server.light;
 
 import java.util.Arrays;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.world.ColdPack;
 
 @VanillaPort("net.minecraft.world.level.chunk.DataLayer")
 public final class ChunkLight {
@@ -31,8 +34,8 @@ public final class ChunkLight {
 
     private final byte[][] sky;
     private final byte[][] block;
-    /** 열(x + z*16)마다 가장 낮은 하늘빛 원천 y(그 y 이상은 모두 원천). */
-    public final int[] lowestSource;
+    /** 열(x + z*16)마다 가장 낮은 하늘빛 원천 y(그 y 이상은 모두 원천). 월드 높이(-2032..2032)라 short 에 든다. */
+    public final short[] lowestSource;
     /** setLightEnabled — 켜진 청크만 빛이 있다. */
     public boolean lightEnabled;
 
@@ -60,11 +63,11 @@ public final class ChunkLight {
         sky = new byte[sections][];
         block = new byte[sections][];
         marks = new byte[sections];
-        lowestSource = new int[256];
+        lowestSource = new short[256];
         base = null;
         Arrays.fill(sky, ZERO);
         Arrays.fill(block, ZERO);
-        Arrays.fill(lowestSource, noBlocker);
+        Arrays.fill(lowestSource, (short) noBlocker);
     }
 
     /** 블록 높이 [minY, maxY) 인 차원의 빈 빛. */
@@ -140,6 +143,10 @@ public final class ChunkLight {
      */
     public void shareLayersWithView(byte[][] skyOut, byte[][] blockOut) {
         assert base == null : "쓰기 사본은 공개하지 않는다";
+        for (int i = 0; i < sections; i++) {
+            sky(i);   // 압축된 층은 풀어서 넘긴다
+            block(i);
+        }
         System.arraycopy(sky, 0, skyOut, 0, sections);
         System.arraycopy(block, 0, blockOut, 0, sections);
         for (int i = 0; i < sections; i++) {
@@ -164,6 +171,16 @@ public final class ChunkLight {
         return forHeight(minY, maxY).take(skyLayers, blockLayers);
     }
 
+    private boolean foreign;
+
+    /**
+     * 다른 빛 엔진(Paper)이 쓴 층인가. 발광 블록 옆 칸이 드물게 바닐라보다 어둡게 저장돼 있어(용암 옆 발광 이끼 14 → 12) 올릴 때 발광 블록을 한 번
+     * 다시 민다({@link LevelLight#respreadEmitters}).
+     */
+    public boolean foreign() { return foreign; }
+
+    public void foreign(boolean v) { foreign = v; }
+
     private ChunkLight take(byte[][] skyLayers, byte[][] blockLayers) {
         ChunkLight l = this;
         for (int i = 0; i < sections; i++) {
@@ -182,6 +199,7 @@ public final class ChunkLight {
     /** 모두 0 이면 ZERO, 모두 0xFF 면 FULL, 아니면 null. */
     private static byte[] uniform(byte[] a) {
         if (a == ZERO || a == FULL) return a;
+        if (a.length != LAYER_BYTES) return null;   // 압축본
         byte first = a[0];
         if (first != 0 && first != (byte) 0xFF) return null;
         for (int i = 1; i < LAYER_BYTES; i++) if (a[i] != first) return null;
@@ -197,18 +215,82 @@ public final class ChunkLight {
     /** 모두 15 가 확실한가(공유 FULL). */
     public static boolean isKnownFull(byte[] layer) { return layer == FULL; }
 
+    /** 모두 15 인 공유 층(고치지 말 것) — 저장된 층을 {@link #fromLayers} 로 넘길 때 쓴다. */
+    public static byte[] fullLayer() { return FULL; }
+
     /** 읽기용 하늘빛 층(공유 상수일 수 있다 — 고치지 말 것). */
-    public byte[] sky(int section) { return sky[section]; }
+    public byte[] sky(int section) {
+        byte[] l = sky[section];
+        return l.length == LAYER_BYTES ? l : unfreeze(sky, section);
+    }
 
     /** 읽기용 블록빛 층(공유 상수일 수 있다 — 고치지 말 것). */
-    public byte[] block(int section) { return block[section]; }
+    public byte[] block(int section) {
+        byte[] l = block[section];
+        return l.length == LAYER_BYTES ? l : unfreeze(block, section);
+    }
+
+    private static final java.lang.invoke.VarHandle LAYER = java.lang.invoke.MethodHandles.arrayElementVarHandle(byte[][].class);
+
+    /** 압축된 층을 풀어 제자리에 끼운다. 그 사이 다른 스레드가 끼운(그리고 고쳤을 수 있는) 층은 덮지 않고 그것을 쓴다. */
+    private static byte[] unfreeze(byte[][] layers, int section) {
+        while (true) {
+            byte[] l = (byte[]) LAYER.getVolatile(layers, section);
+            if (l.length == LAYER_BYTES) return l;
+            byte[] open = ColdPack.unpackBytes(l, LAYER_BYTES);
+            if (LAYER.compareAndSet(layers, section, l, open)) return open;
+        }
+    }
+
+    /** 압축된 층인가(주인 스레드 — 다른 스레드에는 순간의 값이다). */
+    public boolean skyFrozen(int section) { return sky[section].length != LAYER_BYTES; }
+
+    public boolean blockFrozen(int section) { return block[section].length != LAYER_BYTES; }
+
+    /** 층의 새 사본. 압축된 층은 압축된 채 두고 사본만 푼다 — 저장·전송 스냅샷이 청크를 다시 부풀리지 않게. */
+    public byte[] skyCopy(int section) { return copyOf(sky[section]); }
+
+    public byte[] blockCopy(int section) { return copyOf(block[section]); }
+
+    private static byte[] copyOf(byte[] l) { return l.length != LAYER_BYTES ? ColdPack.unpackBytes(l, LAYER_BYTES) : l.clone(); }
+
+    /** 이 청크만 가진 층을 압축해 둔다. 스냅샷이 쥔 층은 압축해도 줄지 않으므로 둔다. 새로 압축한 층이 있으면 true. 주인 스레드. */
+    public boolean freeze() {
+        assert base == null : "쓰기 사본은 압축하지 않는다";
+        boolean any = false;
+        for (int i = 0; i < sections; i++) {
+            if ((marks[i] & VIEW_SKY) == 0) any |= freeze(sky, i);
+            if ((marks[i] & VIEW_BLOCK) == 0) any |= freeze(block, i);
+        }
+        return any;
+    }
+
+    private static boolean freeze(byte[][] layers, int section) {
+        byte[] l = layers[section];
+        if (l.length != LAYER_BYTES || isShared(l)) return false;
+        byte[] p = uniform(l);
+        if (p == null) p = ColdPack.pack(l);
+        if (ColdPack.incompressible(p)) return false;
+        layers[section] = p;
+        return true;
+    }
+
+    /** 압축된 층 수(시험·측정용). */
+    public int frozenLayers() {
+        int n = 0;
+        for (int i = 0; i < sections; i++) {
+            if (skyFrozen(i)) n++;
+            if (blockFrozen(i)) n++;
+        }
+        return n;
+    }
 
     /**
      * 쓸 하늘빛 층. 공유 상수면 이 청크 몫으로 복사한다. 쓰기 사본(T-064)이면 아직 바꿔 가진 층이 아닐 때도 복사한다 — 원본 층은 보이는 쪽이
      * 읽고 있으므로 고치지 않는다.
      */
     public byte[] writableSky(int section) {
-        byte[] l = sky[section];
+        byte[] l = sky(section);
         int m = marks[section];
         if (isShared(l) || base != null && (m & OWN_SKY) == 0 || (m & VIEW_SKY) != 0) {
             sky[section] = l = l.clone();
@@ -219,7 +301,7 @@ public final class ChunkLight {
 
     /** 쓸 블록빛 층({@link #writableSky} 와 같은 규칙). */
     public byte[] writableBlock(int section) {
-        byte[] l = block[section];
+        byte[] l = block(section);
         int m = marks[section];
         if (isShared(l) || base != null && (m & OWN_BLOCK) == 0 || (m & VIEW_BLOCK) != 0) {
             block[section] = l = l.clone();
@@ -286,9 +368,9 @@ public final class ChunkLight {
         layer[i >> 1] = (byte) ((i & 1) == 0 ? b & 0xF0 | v & 15 : b & 15 | (v & 15) << 4);
     }
 
-    public int skyAt(int x, int y, int z) { return get(sky[sectionIndex(y)], x, y, z); }
+    public int skyAt(int x, int y, int z) { return get(sky(sectionIndex(y)), x, y, z); }
 
-    public int blockAt(int x, int y, int z) { return get(block[sectionIndex(y)], x, y, z); }
+    public int blockAt(int x, int y, int z) { return get(block(sectionIndex(y)), x, y, z); }
 
     /** 하늘빛 한 칸 쓰기(층이 공유면 복사). */
     public void setSky(int x, int y, int z, int v) { set(writableSky(sectionIndex(y)), x, y, z, v); }
