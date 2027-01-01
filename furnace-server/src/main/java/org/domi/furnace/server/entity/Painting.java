@@ -90,6 +90,13 @@ public class Painting extends HangingEntity {
         return true;
     }
 
+    /** Painting.trackingPosition: 붙은 블록 자리(크기가 바뀌어 가운데가 움직여도 이동으로 보내지 않는다). */
+    @Override public double trackingX() { return spawnX(x()); }
+
+    @Override public double trackingY() { return spawnY(y()); }
+
+    @Override public double trackingZ() { return spawnZ(z()); }
+
     private int[] size() { return sizeOf(variant); }
 
     /** 변종 크기(가로, 세로). 데이터 팩·플러그인 변종은 시작 때 읽은 정의에서, 없으면 바닐라 표에서. */

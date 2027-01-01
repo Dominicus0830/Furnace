@@ -2271,6 +2271,7 @@ public final class Region {
         try {
             for (Player sp : all) {
                 if (players.get(sp.entityId()) != sp) continue;   // 속도 이벤트가 앞 사람 차례에 다른 region 으로 옮겼다
+                sp.sendTrackedVelocity();
                 sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
             }
         } finally {
@@ -5420,6 +5421,7 @@ public final class Region {
         // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 추적은 하되 스폰 묶음을 보내지 않는다
         if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(pairingBundle(world, b, shown));
         startTracking(a, b.entityId(), new PlayerTrack(pose, b.generation(), org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())));
+        if (shown != null && shown.ownerRegion == this) shown.motion().velocityShown();
     }
 
     private static boolean within(Player a, EntityView b, double range) {
