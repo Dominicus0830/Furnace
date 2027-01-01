@@ -16,11 +16,11 @@ import org.domi.furnace.compat.paper.CompatItems;
 public final class PaperAdvancementDisplay implements AdvancementDisplay {
 
     private final net.minecraft.advancements.DisplayInfo info;
-    private volatile Advancements.Display handle;
+    private volatile Advancements.Display display;
 
     public PaperAdvancementDisplay(Advancements.Display handle) {
         this.info = null;
-        this.handle = java.util.Objects.requireNonNull(handle, "handle");
+        this.display = java.util.Objects.requireNonNull(handle, "handle");
     }
 
     /**
@@ -32,13 +32,19 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
     }
 
     /** 표시 정보(서버 값 또는 바닐라 DisplayInfo 를 옮긴 값). */
-    public Advancements.Display handle() {
-        var h = handle;
-        if (h == null) handle = h = display(info);
-        return h;
+    private Advancements.Display shown() {
+        var d = display;
+        if (d == null) display = d = convert(info);
+        return d;
     }
 
-    private static Advancements.Display display(net.minecraft.advancements.DisplayInfo info) {
+    /** Paper {@code handle()}: 쥔 바닐라 표시 정보. 서버 값으로 만든 객체는 바닐라 객체가 없다(빈 값을 주지 않고 알린다). */
+    public net.minecraft.advancements.DisplayInfo handle() {
+        if (info == null) throw org.domi.furnace.compat.nms.NmsShell.unsupported("io.papermc.paper.advancement.PaperAdvancementDisplay#handle()Lnet/minecraft/advancements/DisplayInfo;");
+        return info;
+    }
+
+    private static Advancements.Display convert(net.minecraft.advancements.DisplayInfo info) {
         return new Advancements.Display(
                 net.minecraft.network.chat.Component.furnace(info.getTitle()),
                 net.minecraft.network.chat.Component.furnace(info.getDescription()),
@@ -55,14 +61,14 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof PaperAdvancementDisplay p)) return false;
-        return info != null || p.info != null ? info == p.info : handle.equals(p.handle);
+        return info != null || p.info != null ? info == p.info : display.equals(p.display);
     }
 
     @Override
-    public int hashCode() { return info != null ? System.identityHashCode(info) : handle.hashCode(); }
+    public int hashCode() { return info != null ? System.identityHashCode(info) : display.hashCode(); }
 
     @Override
-    public String toString() { return "PaperAdvancementDisplay[handle=" + (info != null ? info : handle) + "]"; }
+    public String toString() { return "PaperAdvancementDisplay[handle=" + (info != null ? info : display) + "]"; }
 
     /** 바닐라 {@code Advancement.decorateName(DisplayInfo)}: "[제목]" 에 제목·설명 호버, 틀 색(도전 과제만 보라, 나머지 초록). */
     private static Text decorateName(net.minecraft.advancements.DisplayInfo info) {
@@ -74,34 +80,34 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
     }
 
     @Override
-    public Frame frame() { return asPaperFrame(handle().frame()); }
+    public Frame frame() { return asPaperFrame(shown().frame()); }
 
     @Override
-    public Component title() { return AdventureBridge.component(handle().title()); }
+    public Component title() { return AdventureBridge.component(shown().title()); }
 
     @Override
-    public Component description() { return AdventureBridge.component(handle().description()); }
+    public Component description() { return AdventureBridge.component(shown().description()); }
 
     @Override
-    public ItemStack icon() { return CompatItems.copyOf(handle().icon()); }
+    public ItemStack icon() { return CompatItems.copyOf(shown().icon()); }
 
     @Override
-    public boolean doesShowToast() { return handle().showToast(); }
+    public boolean doesShowToast() { return shown().showToast(); }
 
     @Override
-    public boolean doesAnnounceToChat() { return handle().announceChat(); }
+    public boolean doesAnnounceToChat() { return shown().announceChat(); }
 
     @Override
-    public boolean isHidden() { return handle().hidden(); }
+    public boolean isHidden() { return shown().hidden(); }
 
     @Override
     public NamespacedKey backgroundPath() {
-        var b = handle().background();
+        var b = shown().background();
         return b == null ? null : NamespacedKey.fromString(b);
     }
 
     @Override
-    public Component displayName() { return AdventureBridge.component(handle().name()); }
+    public Component displayName() { return AdventureBridge.component(shown().name()); }
 
     public static Frame asPaperFrame(net.minecraft.advancements.AdvancementType type) {
         return switch (type) {

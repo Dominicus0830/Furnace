@@ -213,6 +213,12 @@ public final class CompatFormat implements PluginFormat {
         return d;
     }
 
+    /** Paper {@code PluginFileType#getConfig}: jar 안 설명 파일 하나를 서버가 불러올 때와 같은 규칙으로 읽는다. */
+    public static PluginDescriptionFile describe(String fileName, String text) {
+        CompatFormat reader = new CompatFormat();
+        return reader.bukkitDescription(reader.readDescriptor(fileName, text));
+    }
+
     /** paper-plugin.yml 플러그인 → has-open-classloader. plugin.yml 플러그인은 없다. */
     private final Map<String, Boolean> paperPlugins = new ConcurrentHashMap<>();
 

@@ -45,6 +45,9 @@ public final class CompatTags {
         return Collections.unmodifiableList(out);
     }
 
+    /** Paper 모양 게임 이벤트 태그 생성자가 쓰는 종류. */
+    public static Kind gameEvents() { return GAME_EVENTS; }
+
     public static GameRegistries registries() { return Furnace.server().gameRegistries(); }
 
     /** 레지스트리 하나의 값 ↔ 항목 id 변환. */

@@ -15,6 +15,21 @@ public class UnmodifiableAttributeMap implements Attributable {
         this.handle = handle;
     }
 
+    /** Paper 생성자: NMS 종류별 기본 속성 묶음에서 기본값을 읽는다. */
+    public UnmodifiableAttributeMap(net.minecraft.world.entity.ai.attributes.AttributeSupplier handle) {
+        this(defaults(handle));
+    }
+
+    private static Map<String, Double> defaults(net.minecraft.world.entity.ai.attributes.AttributeSupplier supplier) {
+        Map<String, Double> values = new java.util.HashMap<>();
+        for (Attribute a : Attribute.values()) {
+            String id = a.getKey().toString();
+            var nms = org.domi.furnace.compat.nms.NmsAttributes.holder(id);
+            if (nms != null && supplier.hasAttribute(nms)) values.put(id, supplier.getBaseValue(nms));
+        }
+        return values;
+    }
+
     @Override
     public AttributeInstance getAttribute(Attribute attribute) {
         Double base = this.handle.get(attribute.getKey().toString());
