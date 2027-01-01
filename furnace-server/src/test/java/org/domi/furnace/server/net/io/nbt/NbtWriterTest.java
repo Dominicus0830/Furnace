@@ -31,6 +31,38 @@ class NbtWriterTest {
         buf.release();
     }
 
+    /** 클라이언트는 DataInput.readUTF 로 읽는다: 이모지·0 이 든 글(표지판 등)을 보통 UTF-8 로 보내면 끊긴다. */
+    @Test
+    void stringsAreModifiedUtf8() throws Exception {
+        NbtCompound c = new NbtCompound();
+        c.putString("이름\uD83D\uDE00", "표지판 \uD83D\uDD25\0 끝");
+        c.putString("long", "가".repeat(30000));
+        c.putInt("after", 1);
+        ByteBuf buf = Unpooled.buffer();
+        new NbtWriter(buf).writeCompound(c);
+        NbtCompound back = (NbtCompound) org.domi.furnace.server.item.NbtVals.readNetwork(buf);
+        assertEquals("표지판 \uD83D\uDD25\0 끝", back.getString("이름\uD83D\uDE00"));
+        assertEquals("", back.getString("long"));
+        assertEquals(1, back.getInt("after"));
+        assertFalse(buf.isReadable());
+        buf.release();
+    }
+
+    /** 디스크(두 쓰기 길 모두): 65535 바이트를 넘는 글 하나는 빈 글이 되고 나머지는 저장된다. */
+    @Test
+    void anOverlongStringDoesNotFailTheWholeSave() throws Exception {
+        NbtCompound c = new NbtCompound();
+        c.putString("long", "가".repeat(30000));
+        c.putInt("after", 1);
+        java.io.ByteArrayOutputStream stream = new java.io.ByteArrayOutputStream();
+        NbtIo.write(new java.io.DataOutputStream(stream), c, "");
+        for (byte[] bytes : new byte[][]{stream.toByteArray(), NbtIo.toBytes(c, "")}) {
+            NbtCompound back = NbtIo.read(bytes);
+            assertEquals("", back.getString("long"));
+            assertEquals(1, back.getInt("after"));
+        }
+    }
+
     @Test
     void writeCompound_emptyCompound_isTypeThenEnd() {
         ByteBuf buf = Unpooled.buffer();
