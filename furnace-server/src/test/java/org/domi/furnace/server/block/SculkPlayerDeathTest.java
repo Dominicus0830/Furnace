@@ -180,10 +180,15 @@ class SculkPlayerDeathTest {
         onRegion(l -> {
             catalyst(l, new Pos(4, -61, -12));
             var p = player(l, new TestEnv(), 5.5, -11.5, 3, GameMode.SURVIVAL);
+            p.vitals().setTicksFrozen(100);
             p.vitals().setHealth(0.0F);
+            assertEquals(0, p.vitals().ticksFrozen(), "죽으면 언 정도가 풀린다");
+            assertEquals(1.8F, p.bbHeight(), 1.0e-6F, "죽어도 서버의 몸통 크기는 그대로");
             var first = p.vitals().death();
             assertTrue(first.wasExperienceConsumed());
+            p.vitals().attributeInputs(40.0, java.util.List.of(), 0.0);
             p.vitals().respawn();
+            assertEquals(40.0F, p.vitals().health(), "최대 체력 기본값까지 찬다(Paper reset)");
             p.setPosRaw(40.5, -60.0, 40.5);   // 촉매 범위 밖
             p.vitals().setHealth(0.0F);
             assertNotSame(first, p.vitals().death());

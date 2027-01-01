@@ -1398,6 +1398,7 @@ public class PlayerVitals {
         onOwnerThread(player::clearFire);   // Player.die / ServerPlayer.die: clearFire + 불 플래그 끔
         death.experience = outcome.dropExperience() ? outcome.droppedExp() : 0;   // 플러그인이 바꾼 경험치량(바닐라 expToDrop), shouldDropExperience=false 면 없음
         synchronized (this) {
+            ticksFrozen = 0;   // ServerPlayer.die: setTicksFrozen(0)
             combat.recheckStatus(tickCount, false);
             lastDeathDimension = player.dimension();
             lastDeathPos = new int[]{(int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())};
@@ -2520,7 +2521,7 @@ public class PlayerVitals {
         if (!resetState()) score = 0;
         // death 기록은 지우지 않는다: 주인 스레드로 밀린 entity_die·구슬 작업이 리스폰 뒤에 돌 수 있다. 다음 사망이 새 기록으로 덮는다.
         // 효과는 부르는 쪽이 먼저 removeAllEffects(DEATH) 로 지운다(Paper reset — 플러그인이 취소한 효과는 남는다)
-        health = MAX_HEALTH;
+        health = (float) org.domi.furnace.server.attribute.Attribute.MAX_HEALTH.sanitize(maxHealthBase);   // Paper reset: 최대 체력(기본값)까지
         absorption = 0;
         ticksFrozen = 0;
         frostModifier = null;
