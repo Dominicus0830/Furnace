@@ -36,6 +36,12 @@ public class PaperPluginManagerImpl implements PluginManager {
     @Override
     public Plugin getPlugin(String name) { return server().getPlugin(name); }
 
+    /** Paper DependencyContext: 그 이름(또는 provides 이름)의 플러그인이 올라와 있는가. */
+    public boolean hasDependency(String pluginIdentifier) { return getPlugin(pluginIdentifier) != null; }
+
+    /** Paper: 플러그인 의존 그래프(플러그인 → 의존·선택 의존·내놓은 이름). */
+    public com.google.common.graph.MutableGraph<String> getInstanceManagerGraph() { return org.domi.furnace.compat.paper.PluginDependencies.graph(); }
+
     @Override
     public Plugin[] getPlugins() { return server().getPlugins(); }
 

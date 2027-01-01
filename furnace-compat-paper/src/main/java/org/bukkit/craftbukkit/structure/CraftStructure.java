@@ -32,9 +32,33 @@ public class CraftStructure implements Structure {
     private final Template structure;
     private PersistentDataContainer pdc;
 
+    /** 플러그인에 내준(또는 건네받은) NMS 템플릿. 아직 없으면 null — 있으면 쓸 때마다 서버 템플릿과 맞춘다. */
+    private volatile net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate nms;
+
     CraftStructure(Template structure) { this.structure = structure; }
 
-    Template template() { return structure; }
+    /** Paper 생성자: NMS 템플릿을 감싼다. 그 뒤 어느 쪽을 고쳐도 서로 보인다. */
+    public CraftStructure(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate structure) {
+        this.structure = org.domi.furnace.compat.nms.NmsTemplateRepository.serverOf(structure);
+        this.nms = structure;
+    }
+
+    /** Paper getHandle: 이 구조물의 NMS 템플릿(늘 같은 객체). */
+    public net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate getHandle() {
+        if (nms == null) nms = org.domi.furnace.compat.nms.NmsTemplateRepository.nmsOf(structure);
+        else sync();
+        return nms;
+    }
+
+    private void sync() {
+        var t = nms;
+        if (t != null) org.domi.furnace.compat.nms.NmsTemplateRepository.serverOf(t);
+    }
+
+    Template template() {
+        sync();
+        return structure;
+    }
 
     @Override
     public void place(Location location, boolean includeEntities, StructureRotation structureRotation, Mirror mirror, int palette, float integrity, Random random) {
@@ -67,7 +91,7 @@ public class CraftStructure implements Structure {
         Preconditions.checkArgument(entityTransformers != null, "EntityTransformers cannot be null");
         location.checkFinite();
         Preconditions.checkArgument(integrity >= 0.0F && integrity <= 1.0F, "Integrity value (%S) must be between 0 and 1 inclusive", integrity);
-        org.domi.furnace.compat.paper.CompatStructures.place(structure, regionAccessor, location, includeEntities, structureRotation, mirror, palette, integrity, random,
+        org.domi.furnace.compat.paper.CompatStructures.place(template(), regionAccessor, location, includeEntities, structureRotation, mirror, palette, integrity, random,
                 blockTransformers, entityTransformers);
     }
 
@@ -92,20 +116,21 @@ public class CraftStructure implements Structure {
         Preconditions.checkArgument(size != null, "BlockVector size cannot be null");
         Preconditions.checkArgument(size.getBlockX() >= 1 && size.getBlockY() >= 1 && size.getBlockZ() >= 1, "Size must be at least 1x1x1 but was %sx%sx%s",
                 size.getBlockX(), size.getBlockY(), size.getBlockZ());
-        Compat.furnace().structures().fillTemplateNow(structure, ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle(),
+        Compat.furnace().structures().fillTemplateNow(template(), ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle(),
                 new org.domi.furnace.api.world.BlockPos(origin.getBlockX(), origin.getBlockY(), origin.getBlockZ()), size.getBlockX(), size.getBlockY(), size.getBlockZ(),
                 includeEntities);
+        sync();   // 내준 NMS 템플릿에도 채운 것이 보이게
     }
 
     @Override
-    public BlockVector getSize() { return new BlockVector(structure.sizeX(), structure.sizeY(), structure.sizeZ()); }
+    public BlockVector getSize() { return new BlockVector(template().sizeX(), template().sizeY(), template().sizeZ()); }
 
     @Override
     public List<Entity> getEntities() {
         // Paper: 첫 월드에서 월드에 넣지 않은 엔티티를 만들어 템플릿 안 위치에 둔다
         List<Entity> entities = new ArrayList<>();
         var level = ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getServer().getWorlds().get(0)).getHandle();
-        for (TemplateEntity entity : structure.entities()) {
+        for (TemplateEntity entity : template().entities()) {
             net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(entity.nbt()), level).ifPresent(dummyEntity -> {
                 dummyEntity.setPos(entity.x(), entity.y(), entity.z());
                 entities.add(dummyEntity.getBukkitEntity());
@@ -115,21 +140,21 @@ public class CraftStructure implements Structure {
     }
 
     @Override
-    public int getEntityCount() { return structure.entityCount(); }
+    public int getEntityCount() { return template().entityCount(); }
 
     @Override
     public List<Palette> getPalettes() {
         List<Palette> out = new ArrayList<>();
-        for (int i = 0; i < structure.paletteCount(); i++) out.add(new CraftPalette(structure, i));
+        for (int i = 0; i < template().paletteCount(); i++) out.add(new CraftPalette(template(), i));
         return out;
     }
 
     @Override
-    public int getPaletteCount() { return structure.paletteCount(); }
+    public int getPaletteCount() { return template().paletteCount(); }
 
     @Override
     public PersistentDataContainer getPersistentDataContainer() {
-        if (pdc == null) pdc = org.domi.furnace.compat.paper.PdcViews.craft(new org.domi.furnace.compat.paper.TemplatePdc(structure));
+        if (pdc == null) pdc = org.domi.furnace.compat.paper.PdcViews.craft(new org.domi.furnace.compat.paper.TemplatePdc(template()));
         return pdc;
     }
 }

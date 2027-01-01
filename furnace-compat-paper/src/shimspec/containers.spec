@@ -70,6 +70,9 @@ ref net.minecraft.world.inventory.PlayerEnderChestContainer
   <init>(Lnet/minecraft/world/entity/player/Player;)V
 # 거래 창 칸(Paper MerchantContainer, 2026-12-22): 거래 창 Bukkit 인벤토리의 getInventory 는 그 칸에 묶인 하위 클래스를 준다
 ref net.minecraft.world.inventory.MerchantContainer
+  # 서버 거래 창의 보기(NmsHandleMerchantContainer)면 그 창에서 고른 거래 번호, 플러그인이 만든 것은 자기 필드
+  selectionHint:I => bound port write
+  getActiveOffer
   <init>(Lnet/minecraft/world/item/trading/Merchant;)V
 # 창 듣는 이·보내는 이(docs/compat/menu-listeners-and-sync-2026-12-23.md): 손 AbstractContainerMenu 가 플러그인 객체를 받아 부른다
 ref net.minecraft.world.inventory.ContainerSynchronizer
@@ -85,12 +88,16 @@ class net.minecraft.world.inventory.StackedContentsCompatible
   fillStackedContents(Lnet/minecraft/world/entity/player/StackedContents;)V
 ref net.minecraft.world.CompoundContainer
 ref net.minecraft.world.item.component.ItemAttributeModifiers
+# 큰 상자를 여는 쪽(CraftInventoryDoubleChest 의 Paper 생성자, 12-27)
+ref net.minecraft.world.level.block.ChestBlock$DoubleInventory
+  inventorylargechest
 # 제작대 창의 자리(12-23): 플러그인이 만든 창은 생성자 값, 서버 창 보기는 창이 매인 블록 자리
 class net.minecraft.world.inventory.CraftingMenu
   access:Lnet/minecraft/world/inventory/ContainerLevelAccess; => org.domi.furnace.compat.nms.NmsMenuAccess.access port write-final
 # Paper 에서는 추상 메서드다(구현은 상인 클래스가 가진다)
 class net.minecraft.world.item.trading.Merchant
   getCraftMerchant()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;
+  getOffers
 # 레드스톤 가루 우클릭·쇠뇌 장전 소리가 읽는 Paper 필드(12-23)
 class net.minecraft.world.level.block.RedStoneWireBlock
   crossState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsRedstoneCross.crossState pure

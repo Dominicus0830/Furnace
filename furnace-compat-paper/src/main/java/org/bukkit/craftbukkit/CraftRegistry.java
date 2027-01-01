@@ -14,8 +14,34 @@ import org.bukkit.Registry;
 public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
 
     private final Registry<B> body;
+    private final java.util.function.BiFunction<NamespacedKey, M, B> toBukkit;
 
-    protected CraftRegistry(Registry<B> body) { this.body = body; }
+    protected CraftRegistry(Registry<B> body) {
+        this.body = body;
+        this.toBukkit = null;
+    }
+
+    /** Paper: NMS 레지스트리의 값을 toBukkit 으로 바꿔 보여 주는 Bukkit 레지스트리. */
+    public CraftRegistry(net.minecraft.core.Registry<M> minecraft, java.util.function.BiFunction<NamespacedKey, M, B> toBukkit) {
+        this.toBukkit = toBukkit;
+        this.body = new Registry<B>() {
+            private final java.util.Map<NamespacedKey, B> cache = new java.util.concurrent.ConcurrentHashMap<>();
+
+            @Override
+            public B get(NamespacedKey key) {
+                M value = minecraft.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.getNamespace(), key.getKey()));
+                return value == null ? null : cache.computeIfAbsent(key, k -> toBukkit.apply(k, value));
+            }
+
+            @Override
+            public Stream<B> stream() {
+                return minecraft.keySet().stream().map(k -> get(new NamespacedKey(k.getNamespace(), k.getPath())));
+            }
+
+            @Override
+            public Iterator<B> iterator() { return stream().iterator(); }
+        };
+    }
 
     @Override
     public B get(NamespacedKey key) { return body.get(key); }
@@ -62,5 +88,16 @@ public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
     /** Paper 와 같다: 묶음에 없는 레지스트리는 {@code registryOrThrow} 의 "Missing registry". */
     public static <E> net.minecraft.core.Registry<E> getMinecraftRegistry(net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<E>> key) {
         return getMinecraftRegistry().registryOrThrow(key);
+    }
+
+    /** Paper: NMS 값을 Bukkit 값으로(값이 없으면 null). 서버 표를 그대로 보여 주는 레지스트리는 바꾸는 함수가 없으니 이름으로 찾은 값을 준다. */
+    public B createBukkit(NamespacedKey namespacedKey, M minecraft) {
+        if (minecraft == null) return null;
+        return toBukkit == null ? get(namespacedKey) : toBukkit.apply(namespacedKey, minecraft);
+    }
+
+    /** Paper: 레지스트리 묶음은 서버가 켜질 때 한 번만 정한다 — 플러그인이 부를 때는 늘 이미 정해져 있다. */
+    public static void setMinecraftRegistry(net.minecraft.core.RegistryAccess registry) {
+        throw new IllegalStateException("Registry already set");
     }
 }

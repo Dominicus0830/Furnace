@@ -4,7 +4,7 @@ package org.domi.furnace.compat.paper;
 
 import io.papermc.paper.threadedregions.scheduler.AsyncScheduler;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
-import io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler;
+import io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler;
 import io.papermc.paper.threadedregions.scheduler.RegionScheduler;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.concurrent.TimeUnit;
@@ -25,7 +25,7 @@ public final class CompatPaperSchedulers {
     private CompatPaperSchedulers() {}
 
     public static final AsyncScheduler ASYNC = new AsyncImpl();
-    public static final GlobalRegionScheduler GLOBAL = new GlobalImpl();
+    public static final FoliaGlobalRegionScheduler GLOBAL = new GlobalImpl();
     public static final RegionScheduler REGION = new RegionImpl();
 
     /** 엔티티 하나의 스케줄러(Entity#getScheduler). */
@@ -107,7 +107,11 @@ public final class CompatPaperSchedulers {
 
     // ---- 전역
 
-    private static final class GlobalImpl implements GlobalRegionScheduler {
+    public static final class GlobalImpl extends FoliaGlobalRegionScheduler {
+        /** 서버의 전역 작업은 Furnace 가 틱마다 돌린다 — 플러그인이 또 부르면 작업이 두 번 앞당겨 돈다. */
+        @Override
+        public void tick() { throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("FoliaGlobalRegionScheduler.tick", "the server ticks its own global scheduler"); }
+
         @Override
         public void execute(Plugin plugin, Runnable run) {
             if (run == null) throw new IllegalArgumentException("Task may not be null");

@@ -30,6 +30,22 @@ class BossEvent {
         this.progress = 1.0F;
     }
 
+    // Paper: adventure 막대가 있으면 그쪽이 기준이다. 읽기만 손 — CraftBossBar 가 얇은 껍데기로도 컴파일되게.
+
+    public Component getName() { return adventure != null ? io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure.name()) : name; }
+
+    public float getProgress() { return adventure != null ? adventure.progress() : progress; }
+
+    public BossBarColor getColor() { return adventure != null ? BossBarColor.valueOf(adventure.color().name()) : color; }
+
+    public BossBarOverlay getOverlay() { return adventure != null ? BossBarOverlay.valueOf(adventure.overlay().name()) : overlay; }
+
+    public boolean shouldDarkenScreen() { return adventure != null ? adventure.hasFlag(net.kyori.adventure.bossbar.BossBar.Flag.DARKEN_SCREEN) : darkenScreen; }
+
+    public boolean shouldPlayBossMusic() { return adventure != null ? adventure.hasFlag(net.kyori.adventure.bossbar.BossBar.Flag.PLAY_BOSS_MUSIC) : playBossMusic; }
+
+    public boolean shouldCreateWorldFog() { return adventure != null ? adventure.hasFlag(net.kyori.adventure.bossbar.BossBar.Flag.CREATE_WORLD_FOG) : createWorldFog; }
+
     /** 바닐라 BossBarColor(막대 색) — 이름 값과 글자 꾸밈 색을 들고, 상수 순서는 바닐라 그대로. */
     public enum BossBarColor {
         PINK("pink", net.minecraft.ChatFormatting.RED),
