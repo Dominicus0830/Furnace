@@ -50,6 +50,18 @@ worlds:
 | `frosted-ice`, `treasure-maps` | 살얼음이 녹는 시간, 보물·탐험 지도를 줄지와 같은 곳을 또 가리켜도 되는지 | |
 | `entity-save-limit` | 한 청크에 저장하는 수. 넘친 것은 사라지므로 종류를 하나씩 적을 때만 듣는다 | 엔티티 |
 | `world-generation` | 평평한 기반암(새로 만드는 청크만) | |
+| `anti-xray` | 엑스레이 막기(기본 꺼짐, Paper `anticheat.anti-xray` 와 같은 이름). 권한 `paper.antixray.bypass` 는 비켜 간다 | |
+| `hunger` | 점프·공격·달리기·헤엄·회복에 드는 허기 | |
+| `environment` | 번개 확률·천둥·얼음과 눈·불 번지는 간격 | |
+| `seeds` | 구조물·슬라임 청크·장식 시드(`-1` = 바닐라). 다시 켜야 적용 | |
+| `mobs` | 거미 독 면역, 위더 면역, 아기 좀비 속도, 문 부수기 난이도, 드래곤·스니퍼 등 몹 행동 | 몹(`door-breaking-min-difficulty`) |
+| `pillager-patrols`, `wandering-trader` | 순찰대와 떠돌이 상인의 주기·확률 | |
+| `fixes` | Paper `fixes.*` (진주 주인 잊기, 떨어지는 블록·TNT 높이, 전리품 쪼개기 등) | |
+| `maps` | 지도 하나의 액자·깃발 표식 상한과 갱신 주기 | |
+| `misc` | 끝 크레딧 끄기, 끈 거리, 방패 지연, 표지판·TNT·액자 등 자잘한 값 | |
+| `entity-ticking`, `global-sounds` | 갑옷 거치대 처리, 온 월드에 들리는 소리의 반경 | |
+
+기본값은 Paper 1.21.1 값을 따른다(한 틱 TNT 수 제한은 바닐라 결과를 낮춰 꺼 둔다). Paper 1.21.1 에 없거나 동작하지 않는 칸(남의 장비 정보 가리기, 스폰 청크 붙들기 끄기, 언데드 면역)은 넣지 않았다.
 
 Paper 설정과 이름이 다른 것: `tick-rates.grass-spread: N` 은 `block-changes.by-block.grass_block.speed-percent` 에 100/N 을 적는다. `disable-explosion-knockback` 은 `explosions.by-mob.player.knockback-percent: 0`,
 `entity-per-chunk-save-limit` 은 `entity-save-limit.by-mob.<종류>.max-per-chunk`, `max-growth-height.reeds` 는 `growth-height.sugar-cane` 이다. 차원문을 찾는 거리는 128 보다 늘릴 수 없다(다른 region 의 차원문을 못 볼 수 있다).
