@@ -88,10 +88,12 @@ class VillageBlockEntityTest {
         level.game++;
         level.tickBlockEntities(k -> true);
         assertTrue(raider.hasEffect(MobEffect.GLOWING));
+        raider.tickEffects();   // 발광 표시는 다음 틱에 켜진다
         assertTrue(raider.getSharedFlag(6), "발광 효과가 공유 플래그 6(클라이언트 외곽선)으로 나간다");
         assertFalse(v.hasEffect(MobEffect.GLOWING), "주민은 습격자가 아니다");
         assertFalse(v.getSharedFlag(6));
         raider.removeEffect(MobEffect.GLOWING);
+        raider.tickEffects();
         assertFalse(raider.getSharedFlag(6), "효과가 끝나면 플래그도 꺼진다");
     }
 
