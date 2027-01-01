@@ -128,6 +128,7 @@ public final class GlobalThread implements GlobalScheduler, ThreadOwner, AutoClo
         public T get() throws InterruptedException, java.util.concurrent.ExecutionException {
             if (isDone()) return super.get();
             checkNotSelfWait();
+            org.domi.furnace.server.net.LoopWakes.beforeWait();
             try (var m = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
                 return super.get();
             }
@@ -137,6 +138,7 @@ public final class GlobalThread implements GlobalScheduler, ThreadOwner, AutoClo
         public T get(long timeout, TimeUnit unit) throws InterruptedException, java.util.concurrent.ExecutionException, java.util.concurrent.TimeoutException {
             if (isDone()) return super.get(timeout, unit);
             checkNotSelfWait();
+            org.domi.furnace.server.net.LoopWakes.beforeWait();
             try (var m = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
                 return super.get(timeout, unit);
             }
@@ -146,6 +148,7 @@ public final class GlobalThread implements GlobalScheduler, ThreadOwner, AutoClo
         public T join() {
             if (isDone()) return super.join();
             checkNotSelfWait();
+            org.domi.furnace.server.net.LoopWakes.beforeWait();
             try (var m = org.domi.furnace.api.concurrent.GlobalWait.begin()) {
                 return super.join();
             }

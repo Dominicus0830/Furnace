@@ -141,11 +141,21 @@ class EntityStoreSectionTest {
         for (int i = 0; rest[i] != null; i++) got.add(rest[i]);
         assertEquals(near, got);
         got.clear();
-        store.forEachInTallBox(box, got::add);   // 열 색인: 순서만 없고 같은 엔티티를 한 번씩
+        store.beginPending();
+        store.forEachPending(box, e -> {   // 열 색인: 순서만 없고 같은 엔티티를 한 번씩
+            got.add(e);
+            return e.id() % 3 == 0;
+        });
         assertSameEntities(all, got);
         AABB far = new AABB(-300, -400, -300, 300, 700, 300);   // 열이 있는 것보다 많은 상자(있는 열을 도는 길)와 높이가 큰 상자
         got.clear();
-        store.forEachInTallBox(far, got::add);
+        store.forEachPending(far, got::add);   // 앞에서 끝난 것만 빠진다. 여기서 모두 끝난다
+        assertSameEntities(model.values().stream().flatMap(List::stream).filter(e -> e.id() % 3 != 0 || !all.contains(e)).toList(), got);
+        got.clear();
+        store.forEachPending(far, got::add);
+        assertEquals(List.of(), got);
+        store.beginPending();
+        store.forEachPending(far, got::add);
         assertSameEntities(model.values().stream().flatMap(List::stream).toList(), got);
         int x0 = r.nextInt(6) - 2, z0 = r.nextInt(6) - 2, x1 = x0 + r.nextInt(3), z1 = z0 + r.nextInt(3);
         got.clear();

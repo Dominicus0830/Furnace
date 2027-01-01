@@ -89,6 +89,35 @@ class PlayerRosterRaceTest {
         assertEquals(0, stale, "멈춘 뒤 칸이 위치와 다른 회차");
     }
 
+    /** 칸 둘만 고친 스냅샷이 처음부터 만든 것과 같은 답을 낸다(빈 칸이 쌓여 다시 만드는 때도 지난다). */
+    @Test
+    void movedSnapshotAnswersLikeARebuiltOne() {
+        SplittableRandom r = new SplittableRandom(3);
+        for (int n : new int[] {1, 5, 64, 65, 200}) {
+            PlayerRoster roster = new PlayerRoster();
+            PlayerRoster.Level lv = roster.level("minecraft:overworld");
+            List<Player> ps = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                ps.add(np(i, r.nextDouble(-60, 60), r.nextDouble(-60, 60)));
+                roster.put(ps.get(i));
+            }
+            for (int k = 0; k < 4000; k++) {
+                double span = k % 500 < 400 ? 60 : 3000;
+                ps.get(r.nextInt(n)).setPosRaw(r.nextDouble(-span, span), 0, r.nextDouble(-span, span));
+                var got = lv.snap;
+                var want = PlayerRoster.Snapshot.build(got.players);
+                assertEquals(want.near.cellCount, got.near.cellCount);
+                assertEquals(want.far.cellCount, got.far.cellCount);
+                if (k % 20 != 0) continue;
+                for (Player p : ps) {
+                    assertArrayEquals(want.near.get(p.gridCell), got.near.get(p.gridCell));
+                    long far = PlayerRoster.Level.farCell(p.gridCell);
+                    assertArrayEquals(want.far.get(far), got.far.get(far));
+                }
+            }
+        }
+    }
+
     /** 가만히 있는 플레이어는 다른 플레이어들이 움직이고·드나들고·리스폰·차원 이동하는 동안 언제 조회해도 찾혀야 한다. */
     @Test
     void stationaryPlayerNeverMissed() throws Exception {

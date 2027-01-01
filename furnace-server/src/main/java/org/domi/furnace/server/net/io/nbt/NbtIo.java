@@ -54,7 +54,7 @@ public final class NbtIo {
             case TAG_FLOAT -> out.writeFloat((Float) v);
             case TAG_DOUBLE -> out.writeDouble((Double) v);
             case TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; out.writeInt(a.length); out.write(a); }
-            case TAG_STRING -> out.writeUTF((String) v);
+            case TAG_STRING -> out.writeUTF(writable((String) v));
             case TAG_INT_ARRAY -> { int[] a = (int[]) v; out.writeInt(a.length); for (int x : a) out.writeInt(x); }
             case TAG_LONG_ARRAY -> { long[] a = (long[]) v; out.writeInt(a.length); for (long x : a) out.writeLong(x); }
             case TAG_LIST -> {
@@ -66,6 +66,27 @@ public final class NbtIo {
             case TAG_COMPOUND -> writeCompoundPayload(out, (NbtCompound) v);
             default -> throw new IllegalArgumentException("unsupported tag: " + type);
         }
+    }
+
+    /** writeUTF 가 적을 수 있는 가장 긴 글(수정 UTF-8 바이트). */
+    private static final int MAX_UTF = 65535;
+
+    /** DataOutput.writeUTF 가 쓰는 수정 UTF-8 의 바이트 수. 0 은 두 바이트, 기본 평면 밖 글자(이모지)는 대리 문자 둘이라 여섯 바이트다. */
+    public static int utfLength(String s) {
+        int len = s.length(), utf = len;
+        for (int k = 0; k < len; k++) {
+            char c = s.charAt(k);
+            if (c >= 0x80 || c == 0) utf += c >= 0x800 ? 2 : 1;
+        }
+        return utf;
+    }
+
+    /** 바닐라 NbtIo.StringFallbackDataOutput: 너무 긴 글은 빈 글로 적는다(나머지 저장은 이어진다). */
+    public static String writable(String v) {
+        if (v.length() <= MAX_UTF / 3 || utfLength(v) <= MAX_UTF) return v;
+        org.slf4j.LoggerFactory.getLogger(NbtIo.class).error("Failed to write NBT String",
+            new java.io.UTFDataFormatException("encoded string (" + v.substring(0, 8) + "...) too long: " + utfLength(v) + " bytes"));
+        return "";
     }
 
     private static byte typeOf(Object v) {
@@ -201,12 +222,8 @@ public final class NbtIo {
         /** DataOutput.writeUTF 와 같은 수정 UTF-8. 65535 바이트를 넘으면 UTFDataFormatException. */
         void utf(String str) throws java.io.UTFDataFormatException {
             int len = str.length();
-            int utf = len;
-            for (int k = 0; k < len; k++) {
-                char c = str.charAt(k);
-                if (c >= 0x80 || c == 0) utf += c >= 0x800 ? 2 : 1;
-            }
-            if (utf > 65535) throw new java.io.UTFDataFormatException("encoded string too long: " + utf + " bytes");
+            int utf = utfLength(str);
+            if (utf > MAX_UTF) throw new java.io.UTFDataFormatException("encoded string too long: " + utf + " bytes");
             ensure(2 + utf);
             buf[n++] = (byte) (utf >>> 8);
             buf[n++] = (byte) utf;
@@ -244,7 +261,7 @@ public final class NbtIo {
                 case TAG_FLOAT -> i(Float.floatToIntBits((Float) v));
                 case TAG_DOUBLE -> l(Double.doubleToLongBits((Double) v));
                 case TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; i(a.length); ensure(a.length); System.arraycopy(a, 0, buf, n, a.length); n += a.length; }
-                case TAG_STRING -> utf((String) v);
+                case TAG_STRING -> utf(writable((String) v));
                 case TAG_INT_ARRAY -> { int[] a = (int[]) v; i(a.length); ensure(4 * a.length); for (int x : a) putInt(x); }
                 case TAG_LONG_ARRAY -> {
                     long[] a = (long[]) v;

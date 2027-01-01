@@ -17,7 +17,7 @@ public final class ChunkWorkerPool {
     public ChunkWorkerPool(int threads) {
         AtomicInteger n = new AtomicInteger();
         ThreadFactory factory = r -> {
-            Thread t = new Thread(r, "chunk-worker-" + n.incrementAndGet());
+            Thread t = new Thread(org.domi.furnace.server.sched.BackgroundPriority.support(r), "chunk-worker-" + n.incrementAndGet());
             t.setDaemon(true);
             t.setPriority(Thread.NORM_PRIORITY - 1);
             return t;

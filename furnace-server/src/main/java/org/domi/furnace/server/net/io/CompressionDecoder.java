@@ -12,9 +12,9 @@ import org.domi.furnace.server.net.protocol.ProtocolException;
 @VanillaPort("net.minecraft.network.CompressionDecoder")
 public final class CompressionDecoder extends ByteToMessageDecoder {
 
-    // 바닐라 상한은 8 MiB(CompressionDecoder.MAXIMUM_UNCOMPRESSED_LENGTH)지만 C→S 패킷 중 가장 큰 것도 1 MiB(로그인 커스텀 응답)라
-    // 더 좁은 2 MiB 를 유지한다 — 압축 해제 증폭으로 채널당 잡는 버퍼를 줄인다.
-    private static final int MAX = 2 * 1024 * 1024;
+    // 바닐라 MAXIMUM_UNCOMPRESSED_LENGTH. 창 클릭은 바뀐 칸과 든 아이템의 태그를 통째로 싣기 때문에 책을 가득 담은 상자 두 개를 맞바꾸면
+    // 2 MiB 를 넘는다. 압축으로 부풀린 패킷은 접속당 바이트 제한(connection.bytes-per-second)이 막는다.
+    public static final int MAX = 8 * 1024 * 1024;
     private final Inflater inflater = new Inflater();
     private byte[] inputScratch = new byte[0]; // 연속 nio 버퍼가 아닐 때만 쓰는 채널당 재사용 배열
     private final int threshold;

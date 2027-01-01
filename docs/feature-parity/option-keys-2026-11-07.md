@@ -76,6 +76,8 @@
 | `region-pool-dim-cap` | 수 | 0 | 0 이상 | 다른 차원 큐에 일이 있을 때 한 차원이 쓸 수 있는 워커 상한(0 = 워커 수−1) | 공유 풀이 꺼져 있으면 쓰이지 않는다고 경고 |
 | `region-pool-starve-ticks` | 수 | 2 | 1 이상 | 차원의 가장 이른 일이 이 틱 수만큼 밀리면 그 차원을 먼저 돌린다 | 공유 풀이 꺼져 있으면 쓰이지 않는다고 경고 |
 | `io-threads` | 수 | 4 | 1 이상 | 청크 입출력 스레드 수 |  |
+| `gen-threads` | 수 | 0 | 0 이상 | 땅을 만드는 스레드 수, 모든 차원이 나눠 쓴다(0 = 자동: 코어 하나를 남긴 수). 다시 켜야 적용 |  |
+| `chunk-threads` | 수 | 0 | 0 이상 | 플레이어에게 보낼 청크를 준비하고 압축하는 스레드 수(0 = 자동: 코어 수). 다시 켜야 적용 |  |
 | `autosave-ticks` | 수 | 6000 | 1 이상 | 자동 저장 간격(틱) |  |
 | `chunk-eviction-grace-ticks` | 수 | 100 | 1 이상 | 쓰지 않는 청크를 내리기 전 유예(틱) |  |
 | `spawn-chunk-radius` | 수 | 2 | 0 이상 | 스폰 청크 반경 |  |
@@ -99,6 +101,12 @@
 | `limits.chat-length` | 수 | 256 | 1~256 | 채팅 최대 글자 수(바닐라 256) |  |
 | `limits.command-length` | 수 | 256 | 1~256 | 명령 최대 글자 수(바닐라 256) |  |
 | `limits.use-window-ms` | 수 | 300 | 0~60000 | 이 밀리초 안에 온 우클릭 요청이 9개를 넘으면 버림(Paper `spam-limiter.incoming-packet-threshold`, 0 = 바닐라, 제한 없음) |  |
+| `limits.tab-spam` | 수 | 500 | 0~1000000 | 자동완성 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.tab-spam-limit`, 0 = 바닐라). 관리자는 빼 준다 |  |
+| `limits.recipe-spam` | 수 | 20 | 0~1000000 | 조합법 놓기 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.recipe-spam-limit`, 0 = 바닐라) |  |
+| `limits.book.page-bytes` | 수 | 2560 | 0~1000000 | 고친 책의 크기를 재는 한 쪽 바이트(Paper `item-validation.book-size.page-max`, 0 = 바닐라) |  |
+| `limits.book.total-percent` | 수 | 98 | 30~100 | 쪽마다 더 허용하는 비율(Paper `item-validation.book-size.total-multiplier` 0.98) |  |
+| `connection.bytes-per-second` | 수 | 8388608 | 0 이상 | 접속 하나가 1초에 보낼 수 있는 바이트, 압축을 푼 뒤(0 = 바닐라, 제한 없음) |  |
+| `connection.bytes-burst` | 수 | 33554432 | 8388608 이상 | 접속 하나가 한꺼번에 보낼 수 있는 바이트, 압축을 푼 뒤 |  |
 | `limits.item.display-name` | 수 | 0 | 0~1000000 | 아이템 표시 이름 글자 수 상한(0 = 바닐라, 상한 없음) |  |
 | `limits.item.item-name` | 수 | 0 | 0~1000000 | 아이템 기본 이름 글자 수 상한(0 = 상한 없음) |  |
 | `limits.item.lore-line` | 수 | 0 | 0~1000000 | 아이템 설명 한 줄 글자 수 상한(0 = 상한 없음) |  |

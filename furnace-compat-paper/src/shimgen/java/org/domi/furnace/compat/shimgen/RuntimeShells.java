@@ -12,6 +12,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -48,7 +49,8 @@ public final class RuntimeShells {
         Files.createDirectories(work);
 
         System.out.println("[shells] 1/4 downloading Paper " + MC);
-        Path paper = paperServer(work, mojang);
+        Files.createDirectories(out.getParent());
+        Path paper = paperServer(work, mojang, out.getParent());
 
         System.out.println("[shells] 2/4 reading signatures");
         Path cache = work.resolve("cache");
@@ -94,17 +96,16 @@ public final class RuntimeShells {
     }
 
     /** 공식 paperclip 을 받아(sha256 확인) 그 패치 모드로 Mojang 서버 jar 에서 Paper 서버 jar 를 만든다. */
-    private static Path paperServer(Path work, Path mojang) throws IOException, InterruptedException {
-        Path clip = work.resolve("paperclip.jar");
-        if (!Files.isRegularFile(clip) || !sha256(clip).equals(PAPERCLIP_SHA256)) {
-            HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+    private static Path paperServer(Path work, Path mojang, Path keep) throws IOException, InterruptedException {
+        // 호환 폴더에 남겨 둔다: 서버를 새 판으로 바꿔 다시 만들 때 인터넷이 없어도 된다
+        Path kept = keep.resolve("paperclip-" + PAPERCLIP_SHA256.substring(0, 16) + ".jar");
+        if (!Files.isRegularFile(kept) || !sha256(kept).equals(PAPERCLIP_SHA256)) {
             Path tmp = work.resolve("paperclip.jar.tmp");
-            HttpResponse<Path> r = http.send(HttpRequest.newBuilder(URI.create(PAPERCLIP_URL)).header("User-Agent", "furnace").build(),
-                    HttpResponse.BodyHandlers.ofFile(tmp));
-            if (r.statusCode() != 200) throw new IOException("GET " + PAPERCLIP_URL + " -> HTTP " + r.statusCode());
-            if (!sha256(tmp).equals(PAPERCLIP_SHA256)) throw new IOException("downloaded Paper jar has the wrong checksum");
-            Files.move(tmp, clip, StandardCopyOption.REPLACE_EXISTING);
+            download(tmp);
+            Files.move(tmp, kept, StandardCopyOption.REPLACE_EXISTING);
         }
+        Path clip = work.resolve("paperclip.jar");
+        Files.copy(kept, clip, StandardCopyOption.REPLACE_EXISTING);
         Path clipCache = work.resolve("cache/mojang_" + MC + ".jar");
         Files.createDirectories(clipCache.getParent());
         Files.copy(mojang, clipCache, StandardCopyOption.REPLACE_EXISTING);
@@ -135,6 +136,26 @@ public final class RuntimeShells {
                 else Files.copy(f, t, StandardCopyOption.REPLACE_EXISTING);
             }
         }
+    }
+
+    /** 인터넷이 잠깐 끊겨도 넘어가게 몇 번 다시 받는다. */
+    private static void download(Path to) throws IOException, InterruptedException {
+        HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build();
+        IOException last = null;
+        for (int attempt = 0; attempt < 6; attempt++) {
+            if (attempt > 0) Thread.sleep(Math.min(30_000L, 2000L << (attempt - 1)));   // 2·4·8·16·30초
+            try {
+                HttpResponse<Path> r = http.send(HttpRequest.newBuilder(URI.create(PAPERCLIP_URL)).header("User-Agent", "furnace").build(),
+                        HttpResponse.BodyHandlers.ofFile(to));
+                if (r.statusCode() != 200) throw new IOException("GET " + PAPERCLIP_URL + " -> HTTP " + r.statusCode());
+                if (!sha256(to).equals(PAPERCLIP_SHA256)) throw new IOException("downloaded Paper jar has the wrong checksum");
+                return;
+            } catch (IOException e) {
+                last = e;
+                System.out.println("[shells] download failed: " + e);
+            }
+        }
+        throw last;
     }
 
     private static String sha256(Path f) throws IOException {

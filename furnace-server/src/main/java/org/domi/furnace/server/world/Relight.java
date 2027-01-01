@@ -51,7 +51,7 @@ public final class Relight {
     // ------------------------------------------------------------------ 일꾼 풀·콜백 실행기
 
     private static final class Pool {
-        static final int THREADS = Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 1, 4);
+        static final int THREADS = org.domi.furnace.server.sched.ThreadPlan.current().relight();
         static final Executor EXECUTOR = java.util.concurrent.Executors.newFixedThreadPool(THREADS, daemon("furnace-relight-"));
         /** 플러그인 콜백(요청마다 한 줄). 콜백이 막혀도 계산 일꾼은 돈다. */
         static final Executor CALLBACKS = java.util.concurrent.Executors.newCachedThreadPool(daemon("furnace-relight-callback-"));

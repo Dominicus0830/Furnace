@@ -7,7 +7,7 @@ package org.domi.furnace.server.world.anvil;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
-final class Lz4Block {
+public final class Lz4Block {
 
     private Lz4Block() {}
 
@@ -58,7 +58,7 @@ final class Lz4Block {
     }
 
     /** LZ4 원시 블록 해제. 반환 = 쓴 바이트 수. */
-    static int decodeBlock(byte[] src, int sp, int len, byte[] dst) throws IOException {
+    public static int decodeBlock(byte[] src, int sp, int len, byte[] dst) throws IOException {
         int end = sp + len, dp = 0;
         try {
             while (true) {
@@ -126,10 +126,18 @@ final class Lz4Block {
     private static final int MIN_MATCH = 4, LAST_LITERALS = 5, MF_LIMIT = 12, HASH_LOG = 12;
 
     /** 탐욕 해시 압축(바이트는 lz4-java 와 달라도 되고, 표준 해제기로 풀리면 된다). 반환 = 압축 길이. */
-    static int encodeBlock(byte[] src, int off, int len, byte[] dst) {
+    static int encodeBlock(byte[] src, int off, int len, byte[] dst) { return encodeBlock(src, off, len, dst, newTable()); }
+
+    /** encodeBlock 의 작업 표. */
+    public static int[] newTable() { return new int[1 << HASH_LOG]; }
+
+    /** len 바이트를 압축했을 때의 가장 긴 길이. */
+    public static int maxLength(int len) { return len + len / 255 + 16; }
+
+    /** 작업 표({@link #newTable})를 돌려 쓰는 판. */
+    public static int encodeBlock(byte[] src, int off, int len, byte[] dst, int[] table) {
         int dp = 0, anchor = off, end = off + len;
         if (len >= MF_LIMIT + 1) {
-            int[] table = new int[1 << HASH_LOG];
             java.util.Arrays.fill(table, -1);
             int mfLimit = end - MF_LIMIT, matchLimit = end - LAST_LITERALS;
             int ip = off;

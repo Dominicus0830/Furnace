@@ -23,6 +23,7 @@ public final class ForcedChunks {
     private final Path file;
     private final LongTable<Boolean> chunks = new LongTable<>();
     private volatile boolean dirty;
+    private final java.util.concurrent.atomic.AtomicLong version = new java.util.concurrent.atomic.AtomicLong();
     private final Object writeLock = new Object();
 
     private ForcedChunks(Path file) { this.file = file; }
@@ -61,6 +62,9 @@ public final class ForcedChunks {
 
     public int size() { return chunks.size(); }
 
+    /** 집합이 바뀔 때마다 는다(바뀐 뒤에). */
+    long version() { return version.get(); }
+
     /** 정렬한 키 목록(바닐라 목록 출력 순서: 부호 있는 long 오름차순). */
     public long[] sortedKeys() {
         long[] a = chunks.keys();
@@ -71,7 +75,10 @@ public final class ForcedChunks {
     /** 바닐라 ServerLevel.setChunkForced 의 집합 부분: 바뀌었으면 참. */
     public boolean set(int x, int z, boolean forced) {
         boolean changed = forced ? chunks.put(asLong(x, z), true) == null : chunks.remove(asLong(x, z)) != null;
-        if (changed) dirty = true;
+        if (changed) {
+            version.incrementAndGet();
+            dirty = true;
+        }
         return changed;
     }
 

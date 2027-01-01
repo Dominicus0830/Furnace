@@ -151,6 +151,13 @@ class RandomTickMaskTest {
         for (int si = 0; si < Math.min(64, secs.length); si++) {   // 꺼진 비트 구역은 블록을 다시 세어도 0(단언보다 강한 검사)
             if ((col.randomTickMask() & (1L << si)) == 0) assertEquals(0, secs[si].recountTicking(), "구역 " + si);
         }
+        for (int si = 0; si < secs.length; si++) {   // 덩어리 비트가 꺼진 자리에는 무작위 틱 받는 칸이 없다(아는 구역은 센 값도 정해져 있다)
+            if (col.randomTickCellsKnown(si)) assertEquals(secs[si].isRandomlyTicking(), (col.randomTickMask() & 1L << si) != 0, "아는 구역의 마스크 비트 " + si);
+            long cells = col.randomTickCells(si);
+            for (int i = 0; i < 4096; i++) {
+                if ((cells & ChunkSection.tickCell(i)) == 0) assertFalse(isTicking[secs[si].blockAt(i)], "구역 " + si + " 칸 " + i);
+            }
+        }
         BitSet out = new BitSet();
         for (int si = col.nextRandomTickingSection(0); si < secs.length; si = col.nextRandomTickingSection(si + 1)) {
             if (secs[si].isRandomlyTicking()) out.set(si);
