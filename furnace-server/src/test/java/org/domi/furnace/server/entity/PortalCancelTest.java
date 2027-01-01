@@ -235,9 +235,11 @@ class PortalCancelTest {
             var level = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
             for (int x = -20; x <= 20; x++) for (int z = -20; z <= 20; z++) for (int y = level.minBuildHeight(); y <= -60; y++) level.setBlock(new Pos(x, y, z), 0, 2);
             var rect = org.domi.furnace.server.block.types.PortalForcer.createPortal(level, new Pos(0, 0, 0), axis, null);
-            assertEquals(new Pos(0, 70, 0), rect.minCorner());
-            for (int i = 0; i < 2; i++) for (int y = 70; y < 73; y++) {
-                var p = axis == Dir.AXIS_X ? new Pos(i, y, 0) : new Pos(0, y, i);
+            // 1.21.1 은 허공 발판을 찾은 자리에서 한 칸 뒤로 잡는다
+            assertEquals(axis == Dir.AXIS_X ? new Pos(-1, 70, 0) : new Pos(0, 70, -1), rect.minCorner());
+            var min = rect.minCorner();
+            for (int i = 0; i < 2; i++) for (int y = 0; y < 3; y++) {
+                var p = axis == Dir.AXIS_X ? min.offset(i, y, 0) : min.offset(0, y, i);
                 assertTrue(B.is(level.getBlockState(p), "minecraft:nether_portal"), "축 " + axis + " 문 " + p);
             }
         }
