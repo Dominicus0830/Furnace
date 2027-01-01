@@ -311,9 +311,9 @@ class A15ValueTypesParityTest {
         cfg.set("box", new BoundingBox(0, 1, 2, 3, 4, 5));
         cfg.set("rule", new SpawnRule(1, 7, 2, 9));
         String yaml = cfg.saveToString();
-        assertTrue(yaml.matches("(?s).*'?=='?: BlockVector\n.*"), () -> "별칭 BlockVector. 실제:\n" + yaml);
-        assertTrue(yaml.matches("(?s).*'?=='?: BoundingBox\n.*"), () -> "별칭 BoundingBox. 실제:\n" + yaml);
-        assertTrue(yaml.matches("(?s).*'?=='?: SpawnRule\n.*"), () -> "별칭 SpawnRule. 실제:\n" + yaml);
+        assertTrue(yaml.matches("(?s).*==: BlockVector\n.*"), () -> "별칭 BlockVector. 실제:\n" + yaml);
+        assertTrue(yaml.matches("(?s).*==: BoundingBox\n.*"), () -> "별칭 BoundingBox. 실제:\n" + yaml);
+        assertTrue(yaml.matches("(?s).*==: SpawnRule\n.*"), () -> "별칭 SpawnRule. 실제:\n" + yaml);
         YamlConfiguration back = new YamlConfiguration();
         back.loadFromString(yaml);
         assertEquals(new BlockVector(1, 2, 3), back.get("bv"));

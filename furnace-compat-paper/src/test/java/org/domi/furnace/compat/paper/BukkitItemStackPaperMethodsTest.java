@@ -166,6 +166,9 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals(16, new ItemStack(Material.DRIED_KELP).getMaxItemUseDuration());
         assertEquals(72000, new ItemStack(Material.BOW).getMaxItemUseDuration());
         assertEquals(40, new ItemStack(Material.HONEY_BOTTLE).getMaxItemUseDuration());
+        assertEquals(32, new ItemStack(Material.POTION).getMaxItemUseDuration());
+        // 1.21.3 의 투척·잔류 물약은 consumable 이 없어 바닐라처럼 0(1.21.1 은 32)
+        for (Material m : new Material[] {Material.SPLASH_POTION, Material.LINGERING_POTION}) assertEquals(0, new ItemStack(m).getMaxItemUseDuration(), "" + m);
         assertEquals(0, new ItemStack(Material.STONE).getMaxItemUseDuration());
         assertEquals(0, ItemStack.empty().getMaxItemUseDuration());
         assertEquals("This item requires an entity to determine the max use duration",

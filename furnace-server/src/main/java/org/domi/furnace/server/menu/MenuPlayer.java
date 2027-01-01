@@ -56,7 +56,7 @@ public interface MenuPlayer {
 
     /** 플러그인 PrepareItemEnchantEvent: 최종 제안 세 칸, null 이면 취소. */
     default org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] prepareEnchant(AbstractContainerMenu menu, int[] table, ItemStack item, int bookshelves,
-                                                                                 org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] offers) { return offers; }
+                                                                                 org.domi.furnace.server.plugin.GameEvents.EnchantOffer[] offers, boolean cancelled) { return offers; }
 
     /** 플러그인 EnchantItemEvent: 최종 값, null 이면 취소. */
     default org.domi.furnace.server.plugin.GameEvents.EnchantApply enchantItem(AbstractContainerMenu menu, int[] table, ItemStack item, int button, int cost,

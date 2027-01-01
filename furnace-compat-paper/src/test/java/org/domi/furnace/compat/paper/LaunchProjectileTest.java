@@ -53,7 +53,7 @@ class LaunchProjectileTest {
                         Projectile made = shooter.launchProjectile(kind, null, x -> validBefore.add(x.isValid()));
                         String what = shooter.getType() + " " + kind.getSimpleName();
                         assertTrue(kind.isInstance(made) || kind == TippedArrow.class || kind == LargeFireball.class, what + " " + made.getType());
-                        assertEquals(1, validBefore.size(), what);
+                        assertEquals(List.of(false), validBefore, what + " Paper: 월드에 넣기 전 손질 중에는 isValid 가 거짓");
                         assertEquals(shooter.getUniqueId(), ((Projectile) made).getOwnerUniqueId(), what);
                         assertTrue(RecorderPlugin.SEEN.stream().anyMatch(e -> e instanceof ProjectileLaunchEvent l && l.getEntity().getUniqueId().equals(made.getUniqueId())), what + " " + RecorderPlugin.SEEN);
                         made.remove();
