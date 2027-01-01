@@ -66,7 +66,7 @@ public final class PlayerStats {
         this.backend = org.domi.furnace.server.entity.PlayerStorages.of(worldDir);
         this.uuid = uuid;
         load();
-        values.putAll(forced());
+        forced().forEach(this::put);
     }
 
     private static volatile String forcedText = "";
