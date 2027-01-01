@@ -137,7 +137,7 @@ public class CraftFishHook extends org.bukkit.craftbukkit.entity.CraftProjectile
     }
 
     @Override
-    public boolean pullHookedEntity() { return EntityStates.read(furnaceHandle(), P, ProjectileState::hookPullHookedEntity, false, "FishHook#pullHookedEntity"); }
+    public boolean pullHookedEntity() { return EntityStates.change(furnaceHandle(), P, ProjectileState::hookPullHookedEntity, false, "FishHook#pullHookedEntity"); }
 
     @Override
     public HookState getState() { return HookState.values()[ri(ProjectileState::hookState, "FishHook#getState")]; }

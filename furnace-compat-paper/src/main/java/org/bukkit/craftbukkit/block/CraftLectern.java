@@ -26,10 +26,31 @@ public class CraftLectern extends org.bukkit.craftbukkit.block.CraftBlockEntityS
         return 0;
     }
 
+    private org.bukkit.inventory.Inventory snapshotBook;
+
+    /** 사본의 책 한 칸(Book). */
+    @Override
+    public org.bukkit.inventory.Inventory getSnapshotInventory() {
+        if (snapshotBook == null) {
+            var tmp = new org.domi.furnace.api.nbt.NbtCompound();
+            var book = org.domi.furnace.compat.paper.ItemNbtCodec.readBook(snapshotNbt());
+            if (!book.isEmpty()) {
+                var items = new org.domi.furnace.api.nbt.NbtList();
+                items.add(org.domi.furnace.compat.paper.ItemNbtCodec.writeItems(java.util.List.of(book)).getCompound(0));
+                tmp.putList("Items", items);
+            }
+            snapshotBook = org.domi.furnace.compat.paper.BlockInventories.snapshot("minecraft:lectern", tmp, () -> null, null);
+        }
+        return snapshotBook;
+    }
+
     @Override
     protected void applyToSnapshot() {
         super.applyToSnapshot();
         snapshotNbt().putInt("Page", page);
+        if (snapshotBook != null) {
+            org.domi.furnace.compat.paper.ItemNbtCodec.writeOne(snapshotNbt(), "Book", org.domi.furnace.compat.paper.CompatItems.toFurnace(snapshotBook.getItem(0)));
+        }
     }
 
     @Override public int getPage() { return page; }

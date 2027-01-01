@@ -106,6 +106,15 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     public boolean blockHasCollision(int stateId) { int b = blockOf(stateId); return b >= 0 && BlockInfo.get().hasCollision(b); }
 
     @Override
+    public float blockExplosionResistance(int stateId) { int b = blockOf(stateId); return b < 0 ? 0f : BlockInfo.get().explosionResistance(b); }
+
+    @Override
+    public void setBlockExplosionResistance(int stateId, float value) {
+        int b = blockOf(stateId);
+        if (b >= 0) BlockInfo.get().setExplosionResistance(b, value);
+    }
+
+    @Override
     public float blockSpeedFactor(int stateId) { int b = blockOf(stateId); return b < 0 ? 1f : BlockInfo.get().speedFactor(b); }
 
     @Override

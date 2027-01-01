@@ -89,6 +89,8 @@ public class MutableComponent implements Component {
             for (Component k : m.siblings) kids.add(toFurnace(k));
             return Text.of(m.contents, m.style.furnace(), kids);
         }
+        // Paper 의 감싸개(점수판 플러그인이 팀 패킷에 넣는다)는 어드벤처 글을 옮겨서 쓴다
+        if (c instanceof io.papermc.paper.adventure.AdventureComponent a) return toFurnace(a.deepConverted());
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Component implementation " + c.getClass().getName(),
                 "a Component implemented by the plugin itself cannot be converted to Furnace text - build it with Component.literal/translatable");
     }

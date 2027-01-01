@@ -1352,8 +1352,20 @@ public final class PluginGameEvents implements GameEvents {
         }
         if (!wInventoryClick.on()) return true;
         var cursor = ApiConvert.item(menu.getCarried(), items());
-        return !bus().call(new InventoryClickEvent(host.player(p), snap(menu), slot, button,
-                type.name().toLowerCase(java.util.Locale.ROOT), cursor, pluginMenu(menu))).isCancelled();
+        var event = bus().call(new InventoryClickEvent(host.player(p), snap(menu), slot, button,
+                type.name().toLowerCase(java.util.Locale.ROOT), cursor, pluginMenu(menu)));
+        cursorAfterClick.remove();
+        if (!event.isCancelled() && event.cursorAfter() != null) cursorAfterClick.set(ApiConvert.item(event.cursorAfter(), items()));
+        return !event.isCancelled();
+    }
+
+    private final ThreadLocal<org.domi.furnace.server.entity.ItemStack> cursorAfterClick = new ThreadLocal<>();
+
+    @Override
+    public org.domi.furnace.server.entity.ItemStack takeCursorAfterClick() {
+        var after = cursorAfterClick.get();
+        if (after != null) cursorAfterClick.remove();
+        return after;
     }
 
     /** 작업대·인벤토리 2×2 결과 칸에서 꺼내는 클릭이면 레시피 id(모르면 ""), 아니면 null. */
@@ -1382,7 +1394,10 @@ public final class PluginGameEvents implements GameEvents {
     @Override
     public org.domi.furnace.api.text.Text inventoryOpen(Player p, AbstractContainerMenu menu, org.domi.furnace.api.text.Text title) {
         if (!wInventoryOpen.on()) return title;
-        var e = bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu)));
+        var event = new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu));
+        int top = menu.slots.size() - 36;   // 아래 36칸은 여는 사람의 인벤토리
+        if (top > 0 && pluginMenu(menu) == null) event.openingTop(new OpeningTopInventory(menu, top, items()));
+        var e = bus().call(event);
         if (e.isCancelled()) return null;
         return e.titleOverride() != null ? e.titleOverride() : title;
     }

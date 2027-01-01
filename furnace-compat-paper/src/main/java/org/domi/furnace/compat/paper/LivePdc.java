@@ -26,6 +26,9 @@ public abstract class LivePdc implements PersistentDataContainer, PdcBody {
     /** 소유 스레드에서 곧바로 edit 를 돌린다. 주인(엔티티·블록 엔티티)이 없으면 false. 소유 스레드가 아니면 ThreadOwnershipException. */
     protected abstract boolean editNow(Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit);
 
+    /** 읽기 — 기본은 {@link #editNow}. 소유 스레드가 아닌 읽기를 주인에게 맡길 수 있는 곳이 갈아 끼운다. */
+    protected boolean readNow(Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit) { return editNow(edit); }
+
     /** edit 를 소유 스레드로 예약한다. */
     protected abstract CompletableFuture<Boolean> editLater(Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> edit);
 
@@ -37,12 +40,13 @@ public abstract class LivePdc implements PersistentDataContainer, PdcBody {
 
     private <T> T access(Function<ItemPdc, T> op, boolean write) {
         AtomicReference<T> out = new AtomicReference<>();
-        boolean alive = editNow(c -> {
+        Consumer<org.domi.furnace.api.persistence.PersistentDataContainer> body = c -> {
             ItemPdc p = new ItemPdc(c);
             p.useContext(ctx());
             out.set(op.apply(p));
             if (p.dirty()) p.applyTo(c);
-        });
+        };
+        boolean alive = write ? editNow(body) : readNow(body);
         if (!alive) return whenGone(op, write);
         return out.get();
     }

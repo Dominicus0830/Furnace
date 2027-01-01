@@ -20,7 +20,7 @@ public class CraftLeash extends org.bukkit.craftbukkit.entity.CraftBlockAttached
     public boolean setFacingDirection(BlockFace face, boolean force) {
         int dir = CraftHanging.ordinalOf(face);
         if (dir < 0) throw new IllegalArgumentException(String.format("%s is not a valid facing direction", face));
-        return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), CraftHanging.O, s -> s.setHangingDirection(dir, force), false, "Hanging#setFacingDirection");
+        return org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), CraftHanging.O, s -> s.setHangingDirection(dir, force), false, "Hanging#setFacingDirection");
     }
 
     @Override

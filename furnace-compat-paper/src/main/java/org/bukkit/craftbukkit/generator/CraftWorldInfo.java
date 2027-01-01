@@ -64,6 +64,8 @@ public class CraftWorldInfo implements WorldInfo {
         return r == null ? null : r.get();
     }
 
+    @Override public org.bukkit.generator.BiomeProvider vanillaBiomeProvider() { return new org.domi.furnace.compat.paper.VanillaBiomeProvider(getName()); }
+
     @Override public String getName() { WorldInfo b = bound(); return b != null ? b.getName() : name; }
     @Override public UUID getUID() {
         WorldInfo b = bound();

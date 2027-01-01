@@ -115,6 +115,12 @@ public interface ChunkInternals {
      */
     default int noiseBiome(World world, int quartX, int quartY, int quartZ) { throw new UnsupportedOperationException("noiseBiome"); }
 
+    /** 플러그인이 바꾸기 전의 바닐라 바이옴 원천이 그 quart 칸에 정하는 바이옴 번호. */
+    default int vanillaNoiseBiome(World world, int quartX, int quartY, int quartZ) { throw new UnsupportedOperationException("vanillaNoiseBiome"); }
+
+    /** 바닐라 바이옴 원천이 낼 수 있는 바이옴 번호. */
+    default java.util.Set<Integer> vanillaBiomeIds(World world) { throw new UnsupportedOperationException("vanillaBiomeIds"); }
+
     /**
      * 하이트맵의 첫 빈 칸 y(바닐라 Heightmap.getFirstAvailable, 곧 가장 높은 해당 블록 y + 1).
      * heightmap 은 바닐라 직렬화 키(WORLD_SURFACE·OCEAN_FLOOR·MOTION_BLOCKING·MOTION_BLOCKING_NO_LEAVES)다.
@@ -1290,6 +1296,18 @@ public interface ChunkInternals {
      * Object 로 준다(비교만 하라). 아직 창이 만들어지지 않은 플레이어는 null. 아무 스레드(잠금 없이).
      */
     default Object menuTokenNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("menuTokenNow"); }
+
+    /** 모루 창의 지금 값. 칸: 0 레벨 비용, 1 재료 소모 개수, 2 비용 한계, 3 마법 부여 레벨 제한 우회(0·1). */
+    int ANVIL_COST = 0, ANVIL_MATERIAL_COUNT = 1, ANVIL_MAXIMUM_COST = 2, ANVIL_BYPASS = 3;
+
+    /** {@code menuTokenNow} 의 창이 모루면 그 값, 아니면 null. */
+    default Integer anvilValueNow(Object menuToken, int field) { return null; }
+
+    /** 위의 쓰기. 모루 창이 아니면 false. */
+    default boolean anvilSetNow(Object menuToken, int field, int value) { return false; }
+
+    /** 모루 창의 이름 칸(모루 창이 아니거나 아직 없으면 null). */
+    default String anvilNameNow(Object menuToken) { return null; }
 
     /** 바닐라 {@code ServerPlayer.nextContainerCounter}: 서버가 창을 열 때 쓰는 그 번호표를 하나 올려 준다(1..100 순환). 메뉴 잠금 안에서. */
     default int nextContainerCounterNow(org.domi.furnace.api.entity.Player player) { throw new UnsupportedOperationException("nextContainerCounterNow"); }

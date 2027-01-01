@@ -229,12 +229,13 @@ public final class NmsServerFields {
         return net.minecraft.world.entity.player.ChatVisiblity.valueOf(self.getBukkitEntity().furnaceHandle().chatVisibility());
     }
 
-    /** {@code ServerPlayer.language}: 클라이언트 언어(소문자, 모르면 바닐라 기본 en_us — {@code Player#getLocale} 과 같은 값). */
+    /** {@code ServerPlayer.language}: 클라이언트가 보낸 언어 글자(모르면 바닐라 기본 en_us — {@code Player#getLocale} 과 같은 값). */
     public static String playerLanguage(ServerPlayer self) {
         if (self.furnaceDetached()) return "en_us";
-        var locale = self.getBukkitEntity().furnaceHandle().locale();
-        return locale == null ? "en_us" : locale.toString().toLowerCase(java.util.Locale.ROOT);
+        var player = self.getBukkitEntity().furnaceHandle();
+        return player.locale() == null ? "en_us" : player.clientLanguage();
     }
+
 
     /** {@code StatsCounter.stats}: 서버 통계를 비추는 맵 보기(통계 보기마다 하나). 서버에 주인이 없는 통계 객체는 이 서버에서 만들어지지 않는다. */
     public static it.unimi.dsi.fastutil.objects.Object2IntMap statsMap(net.minecraft.stats.StatsCounter self) {

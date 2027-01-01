@@ -21,7 +21,7 @@ public class CraftFirework extends org.bukkit.craftbukkit.entity.CraftProjectile
     public boolean setAttachedTo(org.bukkit.entity.LivingEntity entity) {
         if (isDetonated()) return false;
         java.util.UUID id = entity == null ? null : entity.getUniqueId();
-        return EntityStates.read(furnaceHandle(), P, s -> s.setFireworkAttachedTo(id), false, "Firework#setAttachedTo");
+        return EntityStates.change(furnaceHandle(), P, s -> s.setFireworkAttachedTo(id), false, "Firework#setAttachedTo");
     }
 
     @Override

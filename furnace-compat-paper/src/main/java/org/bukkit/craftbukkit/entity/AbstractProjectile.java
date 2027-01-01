@@ -6,7 +6,6 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.projectiles.ProjectileSource;
 import org.domi.furnace.api.event.cause.CauseEntry;
 import org.domi.furnace.compat.paper.Compat;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /** 투사체 엔티티 위의 Bukkit {@link Projectile} 공통 몸통(Paper AbstractProjectile 자리 — 화살·화염구·라마 침·셜커 탄환도 이 사슬). 쏜 쪽은 핸들의 원인 사슬에서 SHOOT 항목을 찾아 읽는다(핸들을 만든 순간 값). */
 public abstract class AbstractProjectile extends CraftEntity implements Projectile {
@@ -79,10 +78,19 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
     }
 
     @Override
-    public void hitEntity(org.bukkit.entity.Entity entity) { throw new UnsupportedFeature("Projectile#hitEntity", "the Furnace handle has no way yet to make a projectile hit"); }
+    public void hitEntity(org.bukkit.entity.Entity entity) {
+        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
+        hitEntity(entity, entity.getLocation().toVector());
+    }
 
     @Override
-    public void hitEntity(org.bukkit.entity.Entity entity, org.bukkit.util.Vector vector) { throw new UnsupportedFeature("Projectile#hitEntity", "the Furnace handle has no way yet to make a projectile hit"); }
+    public void hitEntity(org.bukkit.entity.Entity entity, org.bukkit.util.Vector vector) {
+        com.google.common.base.Preconditions.checkArgument(entity != null, "Entity cannot be null");
+        com.google.common.base.Preconditions.checkArgument(vector != null, "Vector cannot be null");
+        org.domi.furnace.api.entity.Entity target = ((CraftEntity) entity).furnaceHandle();
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), PS,
+                s -> s.hitEntity(target, vector.getX(), vector.getY(), vector.getZ()), "Projectile#hitEntity");
+    }
 
     @Override
     @Deprecated

@@ -18,7 +18,7 @@ import org.domi.furnace.compat.paper.PlainSlot;
 /**
  * 아이템 스택. 직접 만든 것은 값을 스스로 들고 있고, 인벤토리에서 꺼낸 것은 그 칸을 비추는 "거울"이라
  * 바꾸면 칸에 곧바로 반영된다(Bukkit 과 같다). 종류·개수·내구도·메타(이름·설명·마법 부여·영속 데이터)를 다룬다.
- * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 UnsupportedFeature 다.
+ * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 Paper 처럼 AIR 다(값은 그대로 남는다).
  */
 public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable,
         net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable,
@@ -98,6 +98,8 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         Objects.requireNonNull(type, "Material cannot be null");
         var cur = slot.get();
         int amount = slot.amount();
+        // 목록에 없는 아이템은 AIR 로 읽히므로 setType(getType()) 이 지우지 않게 한다(Paper: 지금 종류와 같으면 그대로)
+        if (type == Material.AIR && !cur.isEmpty() && CompatItems.unlisted(cur.type())) return;
         slot.set(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount), cur.components(), cur.removedComponents()));
         if (amount < 0 || amount == 0) slot.setAmount(amount);
     }
@@ -110,6 +112,11 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     /** 이 종류가 한 칸에 쌓이는 최대 개수(메타의 max_stack_size 가 있으면 그 값). */
     public int getMaxStackSize() {
+        // 목록에 없는 아이템은 메타에 한도가 없으면 실제 한도를 몰라, 더 합쳐지지 않게 지금 개수를 한도로 본다
+        if (!isEmpty() && CompatItems.unlisted(slot.get().type())) {
+            Integer own = slot.get().get(ItemComponents.MAX_STACK_SIZE);
+            return own != null ? own : getAmount();
+        }
         Material m = getType();
         if (!m.isItem()) return m.getMaxStackSize();
         Integer v = slot.get().get(ItemComponents.MAX_STACK_SIZE);

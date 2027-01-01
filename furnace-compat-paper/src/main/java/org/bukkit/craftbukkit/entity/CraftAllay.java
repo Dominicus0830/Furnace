@@ -38,7 +38,7 @@ public class CraftAllay extends org.bukkit.craftbukkit.entity.CraftCreature impl
 
     @Override
     public org.bukkit.entity.Allay duplicateAllay() {
-        java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::allayDuplicate, null, "Allay#duplicateAllay");
+        java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::allayDuplicate, null, "Allay#duplicateAllay");
         return id == null ? null : (org.bukkit.entity.Allay) org.bukkit.Bukkit.getEntity(id);
     }
 

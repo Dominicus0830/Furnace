@@ -398,7 +398,7 @@ public final class EntitySelectorParser {
                     String full = type.contains(":") ? type : "minecraft:" + type;
                     if (!org.domi.furnace.server.command.arguments.EntityTypes.isKnown(full)) {
                         reader.setCursor(start);
-                        throw ERROR_ENTITY_TYPE_INVALID.createWithContext(reader, type);
+                        throw ERROR_ENTITY_TYPE_INVALID.createWithContext(reader, full);   // 바닐라: ResourceLocation 문자열(이름공간 포함)
                     }
                     boolean isPlayer = full.equals("minecraft:player");
                     if (isPlayer && !invert) includesEntities = false;

@@ -2704,6 +2704,13 @@ final class BodyCopies {
         }
     }
 
+    /**
+     * 플러그인이 만들어 패킷 생성자에만 넘기는 점수판 값 클래스(점수판 라이브러리가 상속한다). 서버는 그 객체를 갖지 않고, 패킷 생성자가
+     * 바닐라처럼 가상 메서드로 읽으므로 재정의가 그대로 통한다.
+     */
+    private static final Set<String> PACKET_VALUES =
+            Set.of("net/minecraft/world/scores/Objective", "net/minecraft/world/scores/Score", "net/minecraft/world/scores/PlayerTeam");
+
     /** {@code Goal} 의 하위 클래스인가(껍데기 전용 클래스 포함, {@code Goal}·{@code WrappedGoal} 자신은 뺀다). */
     private boolean ownGoal(String n) {
         if (n.equals(OwnGoals.WRAPPED) || n.equals(OwnGoals.ROOT)) return false;
@@ -2937,7 +2944,7 @@ final class BodyCopies {
             boolean clinitEdit = !sl.isEmpty() || !ec.isEmpty();
             boolean[] hadClinit = {false};
             Set<String> present = new HashSet<>();
-            boolean inheritableGoal = ownGoal(n) && e.getValue().stream().anyMatch(k -> k.name().equals("<init>"));
+            boolean inheritable = PACKET_VALUES.contains(n) || ownGoal(n) && e.getValue().stream().anyMatch(k -> k.name().equals("<init>"));
             if (out.get(n) == null) continue;   // 손으로 쓴 클래스(복사 범위에는 들지만 껍데기가 없다)
             ClassReader cr = new ClassReader(out.get(n));
             Set<String> narrowed = narrowingBridges(cr);
@@ -2946,8 +2953,8 @@ final class BodyCopies {
                 @Override
                 public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
                     super.visit(version, access, name, signature, superName, interfaces);
-                    // 몹 목표(2026-12-22): Paper 생성자 몸통이 살아 있으면 플러그인이 상속할 수 있다(없는 생성자는 연결기가 그 생성자만 덫으로)
-                    if (inheritableGoal) super.visitAnnotation("L" + ShimGenerator.INHERITABLE.replace('.', '/') + ";", false).visitEnd();
+                    // 몹 목표(2026-12-22): Paper 생성자 몸통이 살아 있으면 플러그인이 상속할 수 있다(없는 생성자는 연결기가 그 생성자만 덫으로). 점수판 값(2026-12-27)
+                    if (inheritable) super.visitAnnotation("L" + ShimGenerator.INHERITABLE.replace('.', '/') + ";", false).visitEnd();
                 }
 
                 @Override

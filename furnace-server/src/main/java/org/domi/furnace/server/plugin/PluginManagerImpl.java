@@ -197,6 +197,7 @@ public final class PluginManagerImpl implements PluginManager {
 
     /** "[접두어] 메시지" 로 서버 로그(slf4j)에 쓰는 JUL 로거. */
     static java.util.logging.Logger pluginLogger(PluginDescription d) {
+        org.domi.furnace.server.log.ConsolePrefixConverter.registerPlugin(d.logPrefix());
         return new PluginLogger(d.name(), "[" + d.logPrefix() + "] ", LoggerFactory.getLogger(d.name()));
     }
 
@@ -663,6 +664,17 @@ public final class PluginManagerImpl implements PluginManager {
             for (Loaded l : old) retireLater(l);
             log.info(Lang.t("hotreload.reloaded-all", old.size(), back, (System.nanoTime() - t0) / 1_000_000));
             return back;
+        }
+    }
+
+    @Override
+    public void unloadAll() {
+        PluginBootstrapper b = boot;
+        if (b == null) throw new IllegalStateException("plugins have not been loaded yet");
+        synchronized (reloadLock) {
+            List<Loaded> old = new ArrayList<>(plugins);
+            unloadGroup(b, old);
+            for (Loaded l : old) retireLater(l);
         }
     }
 

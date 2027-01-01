@@ -43,10 +43,7 @@ public final class EventInventories {
     }
 
     public static UnsupportedFeature anvilUnknown(String what) {
-        return new UnsupportedFeature(what, "anvil cost and name are only exposed while Furnace decides the anvil result (PrepareAnvilEvent)");
+        return new UnsupportedFeature(what, "this anvil inventory is not tied to an open anvil window");
     }
 
-    public static UnsupportedFeature anvilFixed(String what) {
-        return new UnsupportedFeature(what, "the Furnace anvil event cannot change the number of materials used or lift the material level limit");
-    }
 }

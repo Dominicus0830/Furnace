@@ -45,6 +45,11 @@ public final class EntityTasks {
     /** 월드에 오르지 못한 엔티티(취소된 발사): 손잡이를 든 플러그인이 계속 읽고 쓰게 retire 뒤에도 쥔다(손잡이와 함께 사라진다). */
     private volatile Entity kept;
 
+    /** 지운 엔티티의 영속 데이터 태그(엔티티 객체는 붙잡지 않는다). Paper 는 사라진 엔티티의 PDC 도 읽히므로 남긴다. */
+    private volatile org.domi.furnace.server.net.io.nbt.NbtCompound lastData;
+
+    public org.domi.furnace.server.net.io.nbt.NbtCompound lastData() { return lastData; }
+
     public void keep(Entity e) { kept = e; }
 
     public Entity kept() { return kept; }
@@ -134,6 +139,7 @@ public final class EntityTasks {
         synchronized (this) {
             if (retired) return;
             retired = true;
+            if (owner instanceof Entity e) lastData = e.persistentData(false);
             owner = null;
             left = new ArrayList<>(pending);
             pending.clear();

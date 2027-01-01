@@ -2,6 +2,7 @@ package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,7 +37,7 @@ class BlockTypeTableTest {
     @AfterAll
     void stop() { server.close(); }
 
-    /** 모든 상태 번호: 표를 거친 Compat.material == matchMaterial(없으면 둘 다 같은 UnsupportedFeature). 두 번째 호출(표 적중)도 같다. */
+    /** 모든 상태 번호: 표를 거친 Compat.material == matchMaterial(없으면 둘 다 null). 두 번째 호출(표 적중)도 같다. */
     @Test
     void materialTableMatchesMatchMaterialForEveryState() {
         var types = server.api().blockTypes();
@@ -48,7 +49,7 @@ class BlockTypeTableTest {
             Material want = Material.matchMaterial(type);
             for (int pass = 0; pass < 2; pass++) {
                 if (want == null) {
-                    assertThrows(UnsupportedFeature.class, () -> Compat.material(type), type);
+                    assertNull(Compat.material(type), type);
                 } else {
                     assertSame(want, Compat.material(type), "상태 " + i + " " + type + " 회차 " + pass);
                 }
@@ -69,8 +70,8 @@ class BlockTypeTableTest {
             assertSame(want, Compat.material(s), s);
             assertSame(want, Compat.material(s), s);
         }
-        assertThrows(UnsupportedFeature.class, () -> Compat.material("minecraft:not_a_block"));
-        assertThrows(UnsupportedFeature.class, () -> Compat.material("minecraft:not_a_block"));
+        assertNull(Compat.material("minecraft:not_a_block"), "Paper 처럼 목록에 없는 블록은 null");
+        assertNull(Compat.material("minecraft:not_a_block"));
     }
 
     /** 실제 세상 길: 모든 상태를 한 칸에 놓고 읽는다 — Block.getType() == matchMaterial(Furnace Block.type()), getBlockData 의 종류도 같다. */

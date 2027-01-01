@@ -22,6 +22,11 @@ public class PaperPluginClassLoader extends PluginJarLoader implements Configure
     }
 
     protected final PluginMeta configuration;
+    /**
+     * Paper 의 라이브러리 로더 칸. 라이브러리를 실행 중에 붙이는 도구(libby 의 PaperLibraryManager)가 리플렉션으로 꺼내 주소를 더한다.
+     * Furnace 는 라이브러리를 플러그인 로더 자신에게 붙이므로 자기 자신을 둔다.
+     */
+    private final java.net.URLClassLoader libraryLoader = this;
     private JavaPlugin loadedJavaPlugin;
     private final PluginClassLoaderGroup group;
 
