@@ -662,10 +662,10 @@ public class CraftEntity implements Entity {
     public java.util.Set<String> getScoreboardTags() { return new org.domi.furnace.compat.paper.ScoreboardTagView(this::scoreboardTagsNow, this::addScoreboardTag, this::removeScoreboardTag); }
 
     @Override
-    public boolean addScoreboardTag(String tag) { return EntityStates.read(handle, EntityState.class, s -> s.addTag(tag), false, "Entity#addScoreboardTag"); }
+    public boolean addScoreboardTag(String tag) { return EntityStates.change(handle, EntityState.class, s -> s.addTag(tag), false, "Entity#addScoreboardTag"); }
 
     @Override
-    public boolean removeScoreboardTag(String tag) { return EntityStates.read(handle, EntityState.class, s -> s.removeTag(tag), false, "Entity#removeScoreboardTag"); }
+    public boolean removeScoreboardTag(String tag) { return EntityStates.change(handle, EntityState.class, s -> s.removeTag(tag), false, "Entity#removeScoreboardTag"); }
 
     /** 지금 태그 사본(사라졌으면 빈 집합). 플레이어는 CraftPlayer 가 덮는다. */
     protected java.util.Set<String> scoreboardTagsNow() {
@@ -746,7 +746,7 @@ public class CraftEntity implements Entity {
         if (this.equals(passenger)) throw new IllegalArgumentException("Entity cannot ride itself.");
         var p = furnace(passenger);
         if (handle instanceof org.domi.furnace.api.entity.Player self) return self.addPassenger(p);
-        return EntityStates.read(handle, EntityState.class, s -> s.addPassenger(p), false, "Entity#addPassenger");
+        return EntityStates.change(handle, EntityState.class, s -> s.addPassenger(p), false, "Entity#addPassenger");
     }
 
     @Override
@@ -775,7 +775,7 @@ public class CraftEntity implements Entity {
     @Override
     public boolean eject() {
         if (handle instanceof org.domi.furnace.api.entity.Player p) return p.ejectPassengers();
-        return EntityStates.read(handle, EntityState.class, EntityState::ejectPassengers, false, "Entity#eject");
+        return EntityStates.change(handle, EntityState.class, EntityState::ejectPassengers, false, "Entity#eject");
     }
 
     @Override
@@ -793,7 +793,7 @@ public class CraftEntity implements Entity {
     @Override
     public boolean leaveVehicle() {
         if (handle instanceof org.domi.furnace.api.entity.Player p) return p.leaveVehicle();
-        return EntityStates.read(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle");
+        return EntityStates.change(handle, EntityState.class, EntityState::leaveVehicle, false, "Entity#leaveVehicle");
     }
 
     // ---- Paper Entity 값(바닐라·Paper 필드 — 소유 스레드면 지금 값, 쓰기는 소유 스레드로)

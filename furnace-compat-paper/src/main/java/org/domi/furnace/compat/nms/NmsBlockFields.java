@@ -23,6 +23,10 @@ public final class NmsBlockFields {
 
     public static float speedFactor(BlockBehaviour self) { return NmsBlockStates.bridge().blockSpeedFactor(stateId(self)); }
 
+    public static float explosionResistance(BlockBehaviour self) { return NmsBlockStates.bridge().blockExplosionResistance(stateId(self)); }
+
+    public static void explosionResistance(BlockBehaviour self, float value) { NmsBlockStates.bridge().setBlockExplosionResistance(stateId(self), value); }
+
     public static float jumpFactor(BlockBehaviour self) { return NmsBlockStates.bridge().blockJumpFactor(stateId(self)); }
 
     public static boolean dynamicShape(BlockBehaviour self) { return NmsBlockStates.bridge().blockDynamicShape(stateId(self)); }

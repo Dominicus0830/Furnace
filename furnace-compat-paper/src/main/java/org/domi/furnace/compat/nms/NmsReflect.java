@@ -165,7 +165,7 @@ public final class NmsReflect {
         String owner = field.getDeclaringClass().getName().replace('.', '/');
         if (!(NmsSymbols.isNms(owner) || owner.startsWith("com/mojang/") || owner.startsWith("io/papermc/") || owner.startsWith("com/destroystokyo/"))) return;
         String desc = org.objectweb.asm.Type.getDescriptor(field.getType());
-        if (NmsSymbols.RUNTIME.isShellField(owner, field.getName(), desc)) {
+        if (NmsSymbols.RUNTIME.isShellField(owner, field.getName(), desc) && !(owner.equals("net/minecraft/core/MappedRegistry") && NmsRegistryFields.honored(field.getName()))) {
             throw NmsShell.unsupported(field.getDeclaringClass().getName() + "#" + field.getName() + ":" + desc);
         }
     }
@@ -384,9 +384,21 @@ public final class NmsReflect {
         try {
             return c.getDeclaredField(looked);
         } catch (NoSuchFieldException e) {
+            Class<?> seen = nmsFace(c);
+            if (seen != c) return getDeclaredField(seen, name, plugin);
             memberMissing(plugin, c, name, looked);
             throw e;
         }
+    }
+
+    /**
+     * {@code registry.getClass()} 처럼 얻은 클래스가 Furnace 구현 클래스(NMS 클래스의 하위)면, 바닐라에서 플러그인이 보았을 NMS 상위 클래스.
+     * 그 밖에는 그대로. 선언 멤버 찾기가 실패했을 때만 본다.
+     */
+    private static Class<?> nmsFace(Class<?> c) {
+        if (c == null || !c.getName().startsWith("org.domi.furnace.")) return c;
+        Class<?> up = c.getSuperclass();
+        return up != null && up.getName().startsWith("net.minecraft.") ? up : c;
     }
 
     public static Field getField(Class<?> c, String name, String plugin) throws NoSuchFieldException {

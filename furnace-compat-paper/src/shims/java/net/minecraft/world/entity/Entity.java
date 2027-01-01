@@ -681,12 +681,44 @@ class Entity {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
-            if (player) return furnacePlayerEdit(what, h, op);
+            if (player) return furnaceQueuedOnRefusal(what, h, op);
             return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> b.entityEditNow(h, op));
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException wrongThread) {
             throw wrongThread;
         } catch (IllegalArgumentException | IllegalStateException refused) {
             throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
+        }
+    }
+
+    /**
+     * 플러그인이 만들어 접속시킨 플레이어(인형)는 접속 직후 아직 region 에 들기 전이거나 다른 region 에 있다. 결과가 없는 설정은 그 플레이어
+     * 대기열에 넣고 넘어간다(틱 스레드는 기다리지 않는다). 데이터 칸 쓰기는 "바뀜"으로 답한다. 접속한 사람 플레이어는 그대로 거절한다.
+     */
+    private Object furnaceQueuedOnRefusal(String what, org.domi.furnace.api.entity.Entity h, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
+        try {
+            return furnacePlayerEdit(what, h, op);
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
+            boolean data = op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.SetData
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetDataFlag;
+            if (!(this instanceof net.minecraft.server.level.ServerPlayer made && made.furnacePluginMade()) || !(data
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRot
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPose
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel)) {
+                throw notOwner;
+            }
+            var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+            org.domi.furnace.compat.CompatInternals.get().withEntity(h, Object.class, ignored -> b.entityEditNow(h, op)).whenComplete((done, failed) -> {
+                if (failed != null) org.slf4j.LoggerFactory.getLogger("Furnace").warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.plugin-player-write-failed", what), failed);
+            });
+            return data ? Boolean.TRUE : null;
         }
     }
 
