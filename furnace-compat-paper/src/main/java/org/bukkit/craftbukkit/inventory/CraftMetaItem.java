@@ -1012,7 +1012,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     /** 그 재료의 기본 상태에 담긴 속성 가운데 그 블록이 받는 것만 입힌다(바닐라 BlockItemStateProperties#apply). */
     @Override
     public org.bukkit.block.data.BlockData getBlockData(org.bukkit.Material material) {
-        var data = (org.domi.furnace.compat.paper.CompatBlockData) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null);
+        var data = (org.bukkit.craftbukkit.block.data.CraftBlockData) org.bukkit.craftbukkit.block.data.CraftBlockData.newData(material, null);
         String raw = work.components().get("minecraft:block_state");
         if (raw != null && org.domi.furnace.api.nbt.Snbt.parse(raw) instanceof org.domi.furnace.api.nbt.NbtCompound tag) {
             for (String name : tag.keys()) {
@@ -1029,7 +1029,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
             return;
         }
         var tag = new org.domi.furnace.api.nbt.NbtCompound();
-        ((org.domi.furnace.compat.paper.CompatBlockData) blockData).furnace().properties().forEach(tag::putString);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) blockData).furnace().properties().forEach(tag::putString);
         setComponent("minecraft:block_state", org.domi.furnace.api.nbt.Snbt.write(tag));
     }
 

@@ -8,6 +8,9 @@ public class CraftZoglin extends org.bukkit.craftbukkit.entity.CraftMonster impl
 
     public CraftZoglin(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftZoglin(server, entity)}. */
+    public CraftZoglin(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Zoglin entity) { super(server, entity); }
+
     // Bukkit Ageable: 아기 깃발만 있는 몹(Paper 와 같은 몸통 — BabyFlagAge).
     @Override public int getAge() { return org.domi.furnace.compat.paper.BabyFlagAge.age(furnaceHandle()); }
 

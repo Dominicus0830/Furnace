@@ -8,6 +8,9 @@ public class CraftStrider extends org.bukkit.craftbukkit.entity.CraftAnimals imp
 
     public CraftStrider(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftStrider(server, entity)}. */
+    public CraftStrider(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Strider entity) { super(server, entity); }
+
     @Override public boolean isShivering() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::striderShivering, false, "Strider#isShivering"); }
 
     @Override public void setShivering(boolean shivering) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setStriderShivering(shivering), "Strider#setShivering"); }

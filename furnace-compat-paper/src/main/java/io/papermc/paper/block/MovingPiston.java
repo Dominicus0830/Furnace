@@ -1,6 +1,15 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package io.papermc.paper.block;
 
-/** Paper 1.21.1 MovingPiston 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 MovingPiston. */
 public interface MovingPiston extends org.bukkit.block.TileState {
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.block.data.BlockData getMovingBlock();
+
+    @org.jetbrains.annotations.NotNull
+    org.bukkit.block.BlockFace getDirection();
+
+    boolean isExtending();
+
+    boolean isPistonHead();
 }

@@ -27,6 +27,9 @@ public final class CraftScoreboard implements Scoreboard {
 
     private CraftScoreboard(ScoreboardInternals.Board board) { this.board = board; }
 
+    /** Paper CraftScoreboard(NMS 점수판): 서버에서 얻은 점수판만. */
+    CraftScoreboard(net.minecraft.world.scores.Scoreboard board) { this(org.domi.furnace.compat.nms.NmsLinkedScoreboard.handleOf(board)); }
+
     /** 서버 점수판의 Bukkit 점수판(같은 점수판이면 같은 객체). */
     static CraftScoreboard of(ScoreboardInternals.Board board) {
         return (CraftScoreboard) board.attachments().computeIfAbsent(CraftScoreboard.class, k -> new CraftScoreboard(board));

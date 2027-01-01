@@ -11,6 +11,9 @@ public abstract class CraftChestBoat extends org.bukkit.craftbukkit.entity.Craft
     @Override
     public net.minecraft.world.entity.vehicle.AbstractChestBoat getHandle() { return (net.minecraft.world.entity.vehicle.AbstractChestBoat) super.getHandle(); }
 
+    /** Paper {@code CraftChestBoat(server, entity)}. */
+    public CraftChestBoat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.AbstractChestBoat entity) { super(server, entity); }
+
     @Override
     public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle()); }
 

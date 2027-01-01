@@ -480,6 +480,11 @@ class ServerLevel {
     private volatile org.domi.furnace.compat.nms.NmsSpawning.Near furnaceNear;
 
     /** Moonrise: 청크마다 둘레의 플레이어를 적은 표. 틱마다 처음 물을 때 지금 자리로 새로 만든다. */
+    /** Paper 1.21.3 의 가까운 플레이어 표가 플레이어 틱 청크 요청을 센다. Furnace 는 청크 틱을 서버가 정하고 이 표는 물을 때마다 다시 만드는 보기라 하는 일이 없다. */
+    public final void moonrise$addPlayerTickingRequest(int chunkX, int chunkZ) {}
+
+    public final void moonrise$removePlayerTickingRequest(int chunkX, int chunkZ) {}
+
     public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
         int tick = MinecraftServer.currentTick;
         var near = furnaceNear;

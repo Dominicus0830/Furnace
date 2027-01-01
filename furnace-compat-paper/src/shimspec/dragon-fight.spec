@@ -43,3 +43,16 @@ ref net.minecraft.world.level.dimension.end.DragonRespawnAnimation
 # 서버가 가진 보스바의 보기(NmsLiveBossEvent)가 잇는 클래스 — 막대 값은 손 BossEvent 가, 몸통은 Paper 가 든다
 ref net.minecraft.server.level.ServerBossEvent
   <init>(Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/BossEvent$BossBarColor;Lnet/minecraft/world/BossEvent$BossBarOverlay;)V
+  setName
+  setProgress
+  setColor
+  setOverlay
+  setDarkenScreen
+  setPlayBossMusic
+  setCreateWorldFog
+  broadcast
+  addPlayer
+  removePlayer
+  isVisible
+  setVisible
+  getPlayers

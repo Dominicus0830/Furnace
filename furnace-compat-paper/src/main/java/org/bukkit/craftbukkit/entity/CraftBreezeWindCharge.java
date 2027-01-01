@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftBreezeWindCharge extends org.bukkit.craftbukkit.entity.CraftAbstractWindCharge implements org.bukkit.entity.BreezeWindCharge {
 
     public CraftBreezeWindCharge(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftBreezeWindCharge(server, entity)}. */
+    public CraftBreezeWindCharge(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.windcharge.BreezeWindCharge entity) { super(server, entity); }
 }

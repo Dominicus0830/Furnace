@@ -14,6 +14,24 @@ import org.domi.furnace.compat.paper.Compat;
 /** Paper CraftIpBanList: IP 밴 목록. 목록만 고치고 접속 중인 사람은 내보내지 않는다(Bukkit 규칙). */
 public class CraftIpBanList implements IpBanList {
 
+    /** 플러그인이 건넨 NMS 목록(Paper 생성자). 서버 목록이면 null. */
+    private final net.minecraft.server.players.IpBanList list;
+
+    public CraftIpBanList() { this.list = null; }
+
+    /** Paper 생성자: 그 목록을 그대로 감싼다. */
+    public CraftIpBanList(net.minecraft.server.players.IpBanList list) { this.list = list; }
+
+    private Set<CraftIpBanEntry> all() {
+        Set<CraftIpBanEntry> out = new HashSet<>();
+        if (list == null) for (var e : access().bannedIps()) out.add(new CraftIpBanEntry(e.ip(), e));
+        else for (String ip : list.getUserList()) {
+            var e = (net.minecraft.server.players.IpBanListEntry) list.get(ip);
+            if (e != null) out.add(new CraftIpBanEntry(ip, e, list));
+        }
+        return out;
+    }
+
     private static AccessLists access() { return Compat.furnace().access(); }
 
     private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s; }
@@ -32,6 +50,10 @@ public class CraftIpBanList implements IpBanList {
     @Override
     public BanEntry<InetAddress> getBanEntry(String target) {
         com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
+        if (list != null) {
+            var own = (net.minecraft.server.players.IpBanListEntry) list.get(target);
+            return own == null ? null : new CraftIpBanEntry(target, own, list);
+        }
         var e = find(target);
         return e == null ? null : new CraftIpBanEntry(target, e);
     }
@@ -55,23 +77,20 @@ public class CraftIpBanList implements IpBanList {
     @Override
     public BanEntry<InetAddress> addBan(String target, String reason, Date expires, String source) {
         com.google.common.base.Preconditions.checkArgument(target != null, "Ban target cannot be null");
+        if (list != null) {
+            var own = new net.minecraft.server.players.IpBanListEntry(target, new Date(), blankToNull(source), expires, blankToNull(reason));
+            list.add(own);
+            return new CraftIpBanEntry(target, own, list);
+        }
         access().addIpBan(target, blankToNull(reason), expires != null ? expires.toInstant() : null, blankToNull(source), null);
         return getBanEntry(target);
     }
 
     @Override
-    public Set<BanEntry> getBanEntries() {
-        Set<BanEntry> out = new HashSet<>();
-        for (var e : access().bannedIps()) out.add(new CraftIpBanEntry(e.ip(), e));
-        return out;
-    }
+    public Set<BanEntry> getBanEntries() { return new HashSet<>(all()); }
 
     @Override
-    public Set<BanEntry<InetAddress>> getEntries() {
-        Set<BanEntry<InetAddress>> out = new HashSet<>();
-        for (var e : access().bannedIps()) out.add(new CraftIpBanEntry(e.ip(), e));
-        return out;
-    }
+    public Set<BanEntry<InetAddress>> getEntries() { return new HashSet<>(all()); }
 
     @Override
     public boolean isBanned(InetAddress target) {
@@ -82,7 +101,7 @@ public class CraftIpBanList implements IpBanList {
     @Override
     public boolean isBanned(String target) {
         com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
-        return access().isIpBanned(target);
+        return list != null ? list.isBanned(target) : access().isIpBanned(target);
     }
 
     @Override
@@ -94,6 +113,7 @@ public class CraftIpBanList implements IpBanList {
     @Override
     public void pardon(String target) {
         com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
-        access().unbanIp(target);
+        if (list != null) list.remove(target);
+        else access().unbanIp(target);
     }
 }

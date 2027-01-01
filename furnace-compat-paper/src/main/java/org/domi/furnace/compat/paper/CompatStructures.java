@@ -103,7 +103,7 @@ public final class CompatStructures {
                 transformationState.destroyCopies();
             }
             NbtCompound nbt = blockState instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState e ? e.furnaceSnapshotCopy() : null;
-            return new TemplateBlock(current.x(), current.y(), current.z(), ((CompatBlockData) blockState.getBlockData()).furnace(), nbt);
+            return new TemplateBlock(current.x(), current.y(), current.z(), ((org.bukkit.craftbukkit.block.data.CraftBlockData) blockState.getBlockData()).furnace(), nbt);
         }
 
         /** 실제 월드의 블록 엔티티를 읽지 않는 상태 — 그 칸은 아직 생성 중이라 월드에 없다(생성 스레드에서 읽을 수도 없다). */

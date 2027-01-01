@@ -11,6 +11,9 @@ public class CraftInteraction extends org.bukkit.craftbukkit.entity.CraftEntity 
 
     public CraftInteraction(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftInteraction(server, entity)}. */
+    public CraftInteraction(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Interaction entity) { super(server, entity); }
+
     @Override
     public String toString() { return "CraftInteraction"; }
 
@@ -26,13 +29,13 @@ public class CraftInteraction extends org.bukkit.craftbukkit.entity.CraftEntity 
 
     @Override public void setResponsive(boolean response) { EntityStates.write(furnaceHandle(), S, s -> s.setInteractionResponsive(response), "Interaction#setResponsive"); }
 
-    private class CraftPreviousInteraction implements org.bukkit.entity.Interaction.PreviousInteraction {
-        private final java.util.UUID player;
+    private static class CraftPreviousInteraction implements org.bukkit.entity.Interaction.PreviousInteraction {
+        private final java.util.UUID uuid;
         private final long timestamp;
 
-        CraftPreviousInteraction(java.util.UUID player, long timestamp) { this.player = player; this.timestamp = timestamp; }
+        public CraftPreviousInteraction(java.util.UUID uuid, long timestamp) { this.uuid = uuid; this.timestamp = timestamp; }
 
-        @Override public org.bukkit.OfflinePlayer getPlayer() { return org.bukkit.Bukkit.getOfflinePlayer(player); }
+        @Override public org.bukkit.OfflinePlayer getPlayer() { return org.bukkit.Bukkit.getOfflinePlayer(uuid); }
 
         @Override public long getTimestamp() { return timestamp; }
     }

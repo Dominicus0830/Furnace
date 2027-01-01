@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftGlowItemFrame extends org.bukkit.craftbukkit.entity.CraftItemFrame implements org.bukkit.entity.GlowItemFrame {
 
     public CraftGlowItemFrame(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftGlowItemFrame(server, entity)}. */
+    public CraftGlowItemFrame(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.GlowItemFrame entity) { super(server, entity); }
 }

@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftPiglinBrute extends org.bukkit.craftbukkit.entity.CraftPiglinAbstract implements org.bukkit.entity.PiglinBrute {
 
     public CraftPiglinBrute(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftPiglinBrute(server, entity)}. */
+    public CraftPiglinBrute(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.piglin.PiglinBrute entity) { super(server, entity); }
 }

@@ -7,6 +7,9 @@ public class CraftEnderSignal extends org.bukkit.craftbukkit.entity.CraftEntity 
 
     public CraftEnderSignal(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftEnderSignal(server, entity)}. */
+    public CraftEnderSignal(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.EyeOfEnder entity) { super(server, entity); }
+
     @Override
     public org.bukkit.Location getTargetLocation() {
         double[] t = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::eyeTarget, new double[3], "EnderSignal#getTargetLocation");

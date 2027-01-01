@@ -8,6 +8,12 @@ import org.domi.furnace.compat.paper.CompatTags;
 public class CraftGameEventTag extends org.bukkit.craftbukkit.tag.CraftTag<org.bukkit.GameEvent> {
     public CraftGameEventTag(CompatTags.Kind kind, NamespacedKey key) { super(kind, key); }
 
+    /** Paper 생성자: NMS 게임 이벤트 레지스트리의 태그 보기(내용은 서버 게임 레지스트리에서 읽는다). */
+    public CraftGameEventTag(net.minecraft.core.Registry<net.minecraft.world.level.gameevent.GameEvent> registry,
+            net.minecraft.tags.TagKey<net.minecraft.world.level.gameevent.GameEvent> tag) {
+        this(CompatTags.gameEvents(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(tag.location()));
+    }
+
     @Override
     public boolean isTagged(org.bukkit.GameEvent item) {
         if (item == null) throw new IllegalArgumentException("item cannot be null");   // Paper: 레지스트리 조회라 null 이면 예외

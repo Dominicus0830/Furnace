@@ -9,11 +9,11 @@ public interface SculkSensor extends AnaloguePowerable, Waterlogged {
     enum Phase { INACTIVE, ACTIVE, COOLDOWN }
 
     default SculkSensor.Phase getPhase() {
-        return SculkSensor.Phase.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("sculk_sensor_phase").toUpperCase(java.util.Locale.ROOT));
+        return SculkSensor.Phase.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("sculk_sensor_phase").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setPhase(SculkSensor.Phase value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("sculk_sensor_phase", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("sculk_sensor_phase", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

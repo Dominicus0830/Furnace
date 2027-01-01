@@ -21,6 +21,46 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
         this.knownName = knownName;
     }
 
+    /** Paper CraftOfflinePlayer(server, profile) 생성자. */
+    protected CraftOfflinePlayer(CraftServer server, com.mojang.authlib.GameProfile profile) { this(profile.getId(), profile.getName()); }
+
+    public org.bukkit.Server getServer() { return CraftServer.INSTANCE; }
+
+    // ---- 메타데이터(Paper 와 같은 플레이어 메타데이터 저장소)
+
+    public void setMetadata(String key, org.bukkit.metadata.MetadataValue value) { Compat.playerMetadata().setMetadata(this, key, value); }
+
+    public java.util.List<org.bukkit.metadata.MetadataValue> getMetadata(String key) { return Compat.playerMetadata().getMetadata(this, key); }
+
+    public boolean hasMetadata(String key) { return Compat.playerMetadata().hasMetadata(this, key); }
+
+    public void removeMetadata(String key, org.bukkit.plugin.Plugin plugin) { Compat.playerMetadata().removeMetadata(this, key, plugin); }
+
+    public void setBanned(boolean banned) {
+        if (banned) profileBans().addBan(getPlayerProfile(), (String) null, (java.util.Date) null, (String) null);
+        else profileBans().pardon(getPlayerProfile());
+    }
+
+    // ---- 저장 파일(Paper 의 비공개 메서드 — 반사로 부르는 플러그인용)
+
+    private net.minecraft.nbt.CompoundTag getData() { return org.domi.furnace.compat.nms.NmsPlayerFiles.read(id.toString()); }
+
+    private net.minecraft.nbt.CompoundTag getBukkitData() { return child(getData(), "bukkit"); }
+
+    private net.minecraft.nbt.CompoundTag getPaperData() { return child(getData(), "Paper"); }
+
+    private static net.minecraft.nbt.CompoundTag child(net.minecraft.nbt.CompoundTag data, String key) {
+        if (data == null) return null;
+        if (!data.contains(key)) data.put(key, new net.minecraft.nbt.CompoundTag());
+        return data.getCompound(key);
+    }
+
+    private java.io.File getDataFile() {
+        return new java.io.File(new java.io.File(org.bukkit.Bukkit.getWorlds().get(0).getWorldFolder(), "playerdata"), id + ".dat");
+    }
+
+    private net.minecraft.stats.ServerStatsCounter getStatisticManager() { return org.domi.furnace.compat.nms.NmsServerFields.playerStats(id); }
+
     private org.domi.furnace.api.entity.OfflinePlayer furnace() { return Compat.furnace().offlinePlayer(id); }
 
     @Override

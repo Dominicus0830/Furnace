@@ -4,14 +4,14 @@ package org.bukkit.block.data;
 public interface Hatchable extends BlockData {
 
     default int getHatch() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("hatch");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("hatch");
     }
 
     default void setHatch(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("hatch", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("hatch", value);
     }
 
     default int getMaximumHatch() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("hatch");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("hatch");
     }
 }

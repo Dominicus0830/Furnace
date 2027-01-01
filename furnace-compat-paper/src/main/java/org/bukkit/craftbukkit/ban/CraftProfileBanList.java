@@ -15,6 +15,26 @@ import org.domi.furnace.compat.paper.Compat;
 /** Paper CraftProfileBanList: 플레이어 밴 목록. 목록만 고치고 접속 중인 사람은 내보내지 않는다(Bukkit 규칙). */
 public class CraftProfileBanList implements ProfileBanList {
 
+    /** 플러그인이 건넨 NMS 목록(Paper 생성자). 서버 목록이면 null. */
+    private final net.minecraft.server.players.UserBanList list;
+
+    public CraftProfileBanList() { this.list = null; }
+
+    /** Paper 생성자: 그 목록을 그대로 감싼다. */
+    public CraftProfileBanList(net.minecraft.server.players.UserBanList list) { this.list = list; }
+
+    private Set<CraftProfileBanEntry> all() {
+        Set<CraftProfileBanEntry> out = new HashSet<>();
+        if (list == null) for (var e : access().bannedPlayers()) out.add(new CraftProfileBanEntry(e.uniqueId(), e.name(), e));
+        else for (Object o : list.getEntries()) {
+            var e = (net.minecraft.server.players.UserBanListEntry) o;
+            out.add(new CraftProfileBanEntry((com.mojang.authlib.GameProfile) e.getUser(), e, list));
+        }
+        return out;
+    }
+
+    private static com.mojang.authlib.GameProfile game(PlayerProfile p) { return new com.mojang.authlib.GameProfile(idOf(p), p.getName()); }
+
     private static AccessLists access() { return Compat.furnace().access(); }
 
     private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s; }
@@ -47,9 +67,41 @@ public class CraftProfileBanList implements ProfileBanList {
         return target.getId();
     }
 
+    // ---- Paper 의 GameProfile·SharedPlayerProfile 겹침(반사·NMS 로 부르는 플러그인용)
+
+    private PlayerProfile fromGameProfile(com.mojang.authlib.GameProfile profile) {
+        com.google.common.base.Preconditions.checkArgument(profile != null, "Target cannot be null");
+        return org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(profile.getId(), profile.getName());
+    }
+
+    public BanEntry<PlayerProfile> getBanEntry(com.mojang.authlib.GameProfile target) { return getBanEntry(fromGameProfile(target)); }
+
+    public BanEntry<PlayerProfile> addBan(com.mojang.authlib.GameProfile target, String reason, Date expires, String source) {
+        return addBan(fromGameProfile(target), reason, expires, source);
+    }
+
+    private boolean isBanned(com.mojang.authlib.GameProfile target) { return isBanned(fromGameProfile(target)); }
+
+    private void pardon(com.mojang.authlib.GameProfile target) { pardon(fromGameProfile(target)); }
+
+    private boolean isBanned(com.destroystokyo.paper.profile.SharedPlayerProfile target) {
+        com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
+        return isBanned(org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(target.getUniqueId(), target.getName()));
+    }
+
+    private void pardon(com.destroystokyo.paper.profile.SharedPlayerProfile target) {
+        com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");
+        pardon(org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(target.getUniqueId(), target.getName()));
+    }
+
     @Override
     public BanEntry<PlayerProfile> getBanEntry(PlayerProfile target) {
         UUID id = idOf(target);
+        if (list != null) {
+            var profile = game(target);
+            var own = (net.minecraft.server.players.UserBanListEntry) list.get(profile);
+            return own == null ? null : new CraftProfileBanEntry(profile, own, list);
+        }
         var e = access().playerBan(id);
         return e == null ? null : new CraftProfileBanEntry(id, e.name() != null ? e.name() : target.getName(), e);
     }
@@ -70,6 +122,12 @@ public class CraftProfileBanList implements ProfileBanList {
     @Override
     public BanEntry<PlayerProfile> addBan(PlayerProfile target, String reason, Date expires, String source) {
         UUID id = idOf(target);
+        if (list != null) {
+            var profile = game(target);
+            var own = new net.minecraft.server.players.UserBanListEntry(profile, new Date(), blankToNull(source), expires, blankToNull(reason));
+            list.add(own);
+            return new CraftProfileBanEntry(profile, own, list);
+        }
         access().addPlayerBan(id, target.getName(), blankToNull(reason), expires != null ? expires.toInstant() : null, blankToNull(source), null);
         return getBanEntry(target);
     }
@@ -112,21 +170,13 @@ public class CraftProfileBanList implements ProfileBanList {
     }
 
     @Override
-    public Set<BanEntry> getBanEntries() {
-        Set<BanEntry> out = new HashSet<>();
-        for (var e : access().bannedPlayers()) out.add(new CraftProfileBanEntry(e.uniqueId(), e.name(), e));
-        return out;
-    }
+    public Set<BanEntry> getBanEntries() { return new HashSet<>(all()); }
 
     @Override
-    public Set<BanEntry<PlayerProfile>> getEntries() {
-        Set<BanEntry<PlayerProfile>> out = new HashSet<>();
-        for (var e : access().bannedPlayers()) out.add(new CraftProfileBanEntry(e.uniqueId(), e.name(), e));
-        return out;
-    }
+    public Set<BanEntry<PlayerProfile>> getEntries() { return new HashSet<>(all()); }
 
     @Override
-    public boolean isBanned(PlayerProfile target) { return access().playerBan(idOf(target)) != null; }
+    public boolean isBanned(PlayerProfile target) { return list != null ? list.isBanned(game(target)) : access().playerBan(idOf(target)) != null; }
 
     @Override
     public boolean isBanned(String target) {
@@ -139,7 +189,10 @@ public class CraftProfileBanList implements ProfileBanList {
     public boolean isBanned(org.bukkit.profile.PlayerProfile target) { return isBanned(paper(target)); }
 
     @Override
-    public void pardon(PlayerProfile target) { access().removePlayerBan(idOf(target)); }
+    public void pardon(PlayerProfile target) {
+        if (list != null) list.remove(game(target));
+        else access().removePlayerBan(idOf(target));
+    }
 
     @Override
     public void pardon(String target) {

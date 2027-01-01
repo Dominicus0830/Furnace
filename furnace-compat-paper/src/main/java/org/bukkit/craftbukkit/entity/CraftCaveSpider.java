@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftCaveSpider extends org.bukkit.craftbukkit.entity.CraftSpider implements org.bukkit.entity.CaveSpider {
 
     public CraftCaveSpider(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftCaveSpider(server, entity)}. */
+    public CraftCaveSpider(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.CaveSpider entity) { super(server, entity); }
 }

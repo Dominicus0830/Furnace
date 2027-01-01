@@ -17,14 +17,41 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
 
     protected CraftBlockEntityState(String dimension, BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
-        NbtCompound n = GIVEN.get()[0];
+        this.tileEntity = ADOPTED.get();
+        ADOPTED.remove();
+        NbtCompound n = tileEntity != null ? tileEntity.furnaceSaveForLoot() : GIVEN.get()[0];
         if (n == null && dimension != null && !FRESH.get()[0]) n = Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
         if (n == null) {
             n = new NbtCompound();
-            String id = Compat.furnace().gameRegistries().blockEntityType(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace().type());
+            String id = Compat.furnace().gameRegistries().blockEntityType(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace().type());
             if (id != null) n.putString("id", id);   // Paper createTileEntity 자리: update 때 새로 생긴 같은 종류 블록 엔티티에 실린다
         }
         this.snapshot = n;
+    }
+
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태(플러그인이 하위 클래스를 만들거나 바로 부른다). */
+    public CraftBlockEntityState(org.bukkit.World world, net.minecraft.world.level.block.entity.BlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
+    /** Paper 생성자로 받은 블록 엔티티(그 밖의 길로 만든 상태면 null). */
+    private net.minecraft.world.level.block.entity.BlockEntity tileEntity;
+
+    /** Paper 생성자가 받은 블록 엔티티를 이 클래스 생성자까지 나른다 — 하위 클래스들이 Furnace 생성자 하나로 만들어지게. 받는 쪽이 바로 비운다. */
+    private static final ThreadLocal<net.minecraft.world.level.block.entity.BlockEntity> ADOPTED = new ThreadLocal<>();
+
+    static String dimensionOf(org.bukkit.World world) { return world == null ? null : ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().dimension(); }
+
+    static BlockPos positionOf(net.minecraft.world.level.block.entity.BlockEntity te) {
+        var p = te.getBlockPos();
+        return new BlockPos(p.getX(), p.getY(), p.getZ());
+    }
+
+    /** 생성자 인자의 맨 끝에서 부른다(뒤에 다른 인자가 있으면 그것이 던질 때 남는다). */
+    static org.bukkit.block.data.BlockData adopt(net.minecraft.world.level.block.entity.BlockEntity te) {
+        var data = org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(te.getBlockState());
+        ADOPTED.set(te);
+        return data;
     }
 
     /** {@link #furnaceFresh} 안에서 만드는 중인가(생성자 인자 대신 — 생성된 하위 클래스들의 생성자 모양을 바꾸지 않으려고). */
@@ -64,17 +91,50 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     }
 
     /**
-     * Paper getTileEntity: 이 상태의 블록 엔티티 스냅숏(레벨에 놓이지 않은 NMS 블록 엔티티 — 종류는 이 상태의 블록, 내용은 지금 사본을 바닐라처럼 실은 것).
-     * 부를 때마다 새 객체이고 고쳐도 이 상태·월드에 닿지 않는다(Paper 는 상태가 쥔 스냅숏 객체 자체 — 고치면 update 때 실린다). 블록 엔티티를 만들지 않는
-     * 블록이면 null(T-198 — FAWE 는 종류만 읽는다).
+     * Paper getTileEntity: 이 상태를 떠 온 블록 엔티티. 놓인 상태면 그 칸의 지금 블록 엔티티(고치면 월드에 바로 닿는다)이고, 놓이지 않은 상태나 그 칸의 소유 스레드가 아닌 곳,
+     * 그 칸이 다른 종류로 바뀐 뒤에는 레벨에 놓이지 않은 사본이다(부를 때마다 새 객체). 블록 엔티티를 만들지 않는 블록이면 null.
      */
     public net.minecraft.world.level.block.entity.BlockEntity getTileEntity() {
-        var state = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).getState();
+        if (tileEntity != null) return tileEntity;
+        var made = getSnapshot();
+        if (made == null || !isPlaced() || !org.bukkit.Bukkit.isOwnedByCurrentRegion(getLocation())) return made;
+        var now = getWorldHandle().getBlockEntity(getPosition());
+        return now != null && now.getClass() == made.getClass() ? now : made;
+    }
+
+    /** Paper getSnapshot: 지금 사본을 실은, 레벨에 놓이지 않은 블록 엔티티. 차이: 부를 때마다 새 객체라 고쳐도 이 상태에 남지 않는다. */
+    protected net.minecraft.world.level.block.entity.BlockEntity getSnapshot() {
         var pos = position();
+        return made(new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()));
+    }
+
+    /** 바닐라 BlockEntity.loadStatic: 이 상태의 종류로 만들어 사본의 NBT 를 읽힌 것. */
+    private net.minecraft.world.level.block.entity.BlockEntity made(net.minecraft.core.BlockPos pos) {
+        var state = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).getState();
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb)) return null;
-        var be = eb.newBlockEntity(new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()), state);
+        var be = eb.newBlockEntity(pos, state);
         if (be != null) be.loadWithComponents(snapshotTag(), null);
         return be;
+    }
+
+    /** Paper getTileEntityFromWorld: 그 칸의 지금 블록 엔티티(놓이지 않은 상태면 IllegalStateException). */
+    protected net.minecraft.world.level.block.entity.BlockEntity getTileEntityFromWorld() {
+        requirePlaced();
+        return getWorldHandle().getBlockEntity(getPosition());
+    }
+
+    /** Paper isApplicable: 이 상태가 떠 온 것과 같은 종류의 블록 엔티티인가. */
+    protected boolean isApplicable(net.minecraft.world.level.block.entity.BlockEntity other) {
+        return other != null && getTileEntity().getClass() == other.getClass();
+    }
+
+    /** Paper getUpdatePacket: 이 사본을 location 의 블록 엔티티로 보이는 패킷(Player#sendBlockUpdate). */
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket(org.bukkit.Location location) {
+        var be = made(org.bukkit.craftbukkit.util.CraftLocation.toBlockPosition(location));
+        var update = org.domi.furnace.compat.nms.NmsChunks.bridge().detachedBlockEntityUpdateTag(
+                ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).getState().furnaceStateId(), furnaceSnapshotCopy());
+        var tag = update != null ? (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(update) : new net.minecraft.nbt.CompoundTag();
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(be, (b, registries) -> tag);
     }
 
     /** 사본: 월드를 다시 읽지 않고 이 스냅숏의 NBT 를 그대로 옮긴다. */
@@ -168,7 +228,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     public final void makeLive() {
         if (!isPlaced()) return;
         live = true;
-        liveType = ((org.domi.furnace.compat.paper.CompatBlockData) getBlockData()).furnace().type();
+        liveType = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace().type();
     }
 
     /** 살아 있는 상태를 만들 때 그 칸의 블록 종류(그 칸이 다른 블록으로 바뀌면 영속 데이터가 떨어져 나간 것으로 본다). */

@@ -10,6 +10,11 @@ public class CraftSculkSensor extends org.bukkit.craftbukkit.block.CraftBlockEnt
 
     public CraftSculkSensor(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftSculkSensor(org.bukkit.World world, net.minecraft.world.level.block.entity.SculkSensorBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     public int getLastVibrationFrequency() { return snapshotNbt().getInt("last_vibration_frequency"); }
 

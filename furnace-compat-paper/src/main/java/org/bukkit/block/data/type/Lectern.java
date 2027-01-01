@@ -7,6 +7,6 @@ import org.bukkit.block.data.Powerable;
 public interface Lectern extends Directional, Powerable {
 
     default boolean hasBook() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("has_book");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("has_book");
     }
 }

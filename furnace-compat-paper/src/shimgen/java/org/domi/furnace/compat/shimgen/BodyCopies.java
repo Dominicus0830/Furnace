@@ -273,7 +273,7 @@ final class BodyCopies {
                 if ((acc & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
                 int p = k.indexOf('(');
                 String name = k.substring(0, p);
-                if (name.equals("<clinit>") || ServerVirtuals.staysShell(n, k)) continue;
+                if (name.equals("<clinit>")) continue;
                 Key key = new Key(n, name, k.substring(p));
                 // 열거형 생성자는 상수 만들기 전용(FullShells.enumSupport) — 상수 조각을 다 옮길 수 있는 열거형만 Paper 몸통으로
                 if (isEnum && name.equals("<init>") && !enumCtors.contains(key) && !handEnumCtor(m, key)) continue;
@@ -387,9 +387,10 @@ final class BodyCopies {
         return paperSubs;
     }
 
-    /** 복사 범위: NMS 와 바닐라 jar 의 Mojang 수학. CraftBukkit 은 T-264 계층 규칙(살아 있는 API 기록 등)을 따로 거치므로 넣지 않는다. */
+    /** 복사 범위: NMS, 바닐라 jar 의 Mojang 수학, 껍데기로 남은 CraftBukkit·Paper 내부(값 없는 필드는 멤버마다 막는다 — FullShells#judgedPerMember). */
     private static boolean copyScope(String n) {
-        return n.startsWith("net/minecraft/") || n.startsWith("com/mojang/math/") || PAPER_PURE.contains(n);
+        return n.startsWith("net/minecraft/") || n.startsWith("com/mojang/math/") || PAPER_PURE.contains(n) || n.startsWith("org/bukkit/craftbukkit/") || n.startsWith("ca/spottedleaf/")
+                || n.startsWith("io/papermc/") || n.startsWith("com/destroystokyo/");
     }
 
     /**
@@ -686,7 +687,7 @@ final class BodyCopies {
             int h = cl.instructions.indexOf(tc.handler);
             for (int x = cl.instructions.indexOf(tc.start) + 1; x <= Math.max(h, cl.instructions.indexOf(tc.end)); x++) crossed[x] = true;
         }
-        joinLocals(n, cl, ins, crossed);
+        joinLocals(n, cl, ins, crossed, enumCtor != null);
         Map<String, Integer> puts = new HashMap<>();
         for (AbstractInsnNode in : ins) {
             if (in instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTSTATIC && fi.owner.equals(n)) puts.merge(fi.name + ":" + fi.desc, 1, Integer::sum);
@@ -717,7 +718,7 @@ final class BodyCopies {
                         if (sk != null || !given) effects.add(new Object[] {idx - 1, sk != null ? sk : stores ? null : cur, cl.maxStack, origin});
                     }
                     if (sk != null) for (AbstractInsnNode c : origin) clinitSliceOf.put(c, sk);
-                    else if (enumCtor != null) enumConstSlice(n, enumCtor, cur, consts);
+                    else if (enumCtor != null && origin.stream().anyMatch(x -> x instanceof FieldInsnNode fi && x.getOpcode() == Opcodes.PUTSTATIC)) enumConstSlice(n, enumCtor, cur, consts);
                     else if (!want.isEmpty() && (writerCallOnly(n, cur) || ownTableWrite(n, origin))) {
                         // 필드에 넣지 않고 자기 클래스 정적 메서드 하나만 부르는 문장(register(…)) — 바뀌는 모음의 쓰는 쪽이면 그 모음 묶음이 옮긴다(checkMutableGroup)
                         Object[] e = {idx - 1, new ArrayList<>(cur), cl.maxStack};
@@ -743,9 +744,9 @@ final class BodyCopies {
     /**
      * 지역 변수에 담아 채운 뒤 필드에 넣는 여러 문장(list = new …; for (…) list.add(…); F = list.toArray())을 한 문장으로 묶는다: 넣는 자리와 읽는 자리
      * 사이는 경계가 아니다. 그 사이에 정적 필드를 넣는 문장이 있으면 그대로 둔다(따로 옮길 수 있는 값까지 한데 묶여 못 옮기게 된다).
-     * 묶은 문장이 필드에 넣지 않으면(표를 돌며 원소의 필드만 채우는 for) 묶지 않는다 — 읽기만 한 표까지 "못 옮기는 문장이 채우는 표"가 된다.
+     * 묶은 문장이 필드에 넣지도 자기 정적 표를 채우지도 않으면(표를 돌며 원소의 필드만 채우는 for) 묶지 않는다 — 읽기만 한 표까지 "못 옮기는 문장이 채우는 표"가 된다.
      */
-    private static void joinLocals(String n, MethodNode cl, AbstractInsnNode[] ins, boolean[] crossed) {
+    private void joinLocals(String n, MethodNode cl, AbstractInsnNode[] ins, boolean[] crossed, boolean enumClass) {
         boolean loads = false;
         for (AbstractInsnNode in : ins) loads |= in instanceof VarInsnNode v && v.getOpcode() >= Opcodes.ILOAD && v.getOpcode() <= Opcodes.ALOAD;
         if (!loads) return;
@@ -767,9 +768,22 @@ final class BodyCopies {
         }
         for (int from = 0, i = 1; i <= ins.length; i++) {
             if (i < ins.length && (joined[i] || ins[i].getOpcode() < 0 || fr[i] == null || fr[i].getStackSize() != 0)) continue;
-            if (putsBefore[from] < putsBefore[i]) System.arraycopy(joined, from, crossed, from, i - from);
+            if (putsBefore[from] < putsBefore[i] || enumClass && fillsOwnTable(n, cl, ins, from, i)) System.arraycopy(joined, from, crossed, from, i - from);
             from = i;
         }
+    }
+
+    /** [from, to) 가 자기 클래스 정적 표를 채우는가(for (X x : values()) TABLE.put(…) — 열거형의 번호 표). */
+    private boolean fillsOwnTable(String n, MethodNode cl, AbstractInsnNode[] ins, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (!(ins[i] instanceof FieldInsnNode fi) || fi.getOpcode() != Opcodes.GETSTATIC || !fi.owner.equals(n)) continue;
+            List<AbstractInsnNode> writes = fieldEscapes(n, cl, fi.name, fi.desc);
+            if (writes != null) for (AbstractInsnNode w : writes) {
+                int at = cl.instructions.indexOf(w);
+                if (at >= from && at < to) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1563,7 +1577,12 @@ final class BodyCopies {
             "net/minecraft/world/level/GrassColor.pixels", "net/minecraft/world/level/FoliageColor.pixels",
             // 옛 청크 고침 표: 안쪽 열거형(BlockFixers)의 생성자가 처음 쓰일 때 채운다. 속성 번호는 이 객체들끼리만 견준다
             "net/minecraft/world/level/chunk/UpgradeData.MAP", "net/minecraft/world/level/chunk/UpgradeData.CHUNKY_FIXERS",
-            "net/minecraft/world/level/block/state/properties/Property.ID_GENERATOR");
+            "net/minecraft/world/level/block/state/properties/Property.ID_GENERATOR",
+            // 그 클래스 안에서만 쓰는 스레드 번호·다 쓴 계산기 묶음, 디버그로 켰을 때만 쌓이는 기록(서버는 넣지 않는다 — Paper 도 꺼져 있으면 비어 있다)
+            "io/papermc/paper/util/ServerWorkerThread.threadId", "io/papermc/paper/chunk/system/scheduling/ThreadedTicketLevelPropagator$Propagator.CACHED_PROPAGATORS",
+            "com/destroystokyo/paper/io/SyncLoadFinder.SYNC_LOADS",
+            // 플러그인·개발 도구만 갈아 끼우는 손잡이(Paper 의 처음 값은 아무것도 안 하는 것), 초기화 안에서만 채우는 공식 표
+            "net/minecraft/server/packs/VanillaPackResourcesBuilder.developmentConfig", "net/minecraft/world/level/storage/loot/functions/ApplyBonusCount.FORMULAS");
 
     static final Set<String> MUTABLE = Set.of(
             "java/util/Map", "java/util/HashMap", "java/util/LinkedHashMap", "java/util/TreeMap", "java/util/IdentityHashMap", "java/util/WeakHashMap", "java/util/EnumMap",
@@ -1685,6 +1704,8 @@ final class BodyCopies {
 
     /** boot: 레지스트리 부트스트랩({@code static bootstrap(Registry)}) 안 — 거기서의 등록은 shim 이 처음 읽을 때 부트스트랩 문맥으로 받는다. */
     private String effects(String owner, String name, String desc, boolean boot) {
+        // 캐시 풀은 만들 때 스레드가 없고, 쓰고 나면 60초 뒤 스스로 비운다(HttpUtil.DOWNLOAD_EXECUTOR)
+        if (owner.equals("java/util/concurrent/Executors") && name.equals("newCachedThreadPool")) return null;
         if (INIT_DENIED.contains(owner + "#" + name) || INIT_DENIED.contains(owner + "#*")) return "starts threads or executors at class initialization";
         if (!copyScope(owner)) return null;
         if (liveInShim(owner, name + desc)) return null;   // shim 에 몸통이 있다(손·채움·연결) — 실행 때 도는 것은 그 몸통이지 Paper 몸통이 아니다
@@ -1826,7 +1847,8 @@ final class BodyCopies {
     /** 손 shim(호환 계층의 범위 클래스)이 상위로 두는 생성 클래스 — 그 객체는 ShimCtor 로 만들어져 필드가 비어 있을 수 있다. */
     private void markHandAncestors() {
         for (String n : g.existing.dirClasses()) {
-            if (!g.scope.containsKey(n) && !copyScope(n)) continue;
+            // 바닐라 꾸러미 밖에서는 Paper 에도 있는 클래스만 본다 — 호환 보기(NmsLinked…)는 Paper 생성자로 만들어 필드가 찬다
+            if (!g.scope.containsKey(n) && !n.startsWith("net/minecraft/") && !n.startsWith("com/mojang/math/")) continue;
             Model m = model(n);
             for (String s = m == null ? null : m.superName; s != null; ) {
                 Model sm = model(s);
@@ -1983,6 +2005,9 @@ final class BodyCopies {
             "java/lang/System#setProperties", "java/lang/System#setSecurityManager", "java/lang/System#load", "java/lang/System#loadLibrary",
             "java/lang/Runtime#load", "java/lang/Runtime#loadLibrary", "java/lang/Runtime#exec", "java/lang/ProcessBuilder#start", "java/lang/Thread#stop");
 
+    /** 다른 곳에 있는 상태를 Paper 의 빈 표에서 읽어 거짓 답을 내는 몸통: Furnace 는 플러그인을 자기 관리자에서 읽어 이 표가 늘 비어 있다(/paper dumpplugins 가 "플러그인 없음"을 적는다). */
+    private static final Set<String> READS_EMPTY_STATE = Set.of("io/papermc/paper/command/subcommands/DumpPluginsCommand#writeProviders");
+
     /** 못 받아들일 자료를 만나면 서버를 끄는 몸통: 끄는 대신 부른 쪽에 예외를 준다({@code NmsShell.refuseExit}, 12-23). */
     private static final Set<String> EXIT_THROWS = Set.of("net/minecraft/world/level/chunk/storage/SerializableChunkData");
 
@@ -1992,6 +2017,10 @@ final class BodyCopies {
 
     private void method(Deps d, Key self, int op, String owner, String name, String desc) {
         if (exitThrows(self.owner(), owner, name)) return;
+        if (READS_EMPTY_STATE.contains(owner + "#" + name)) {
+            d.dead("reads Paper state that Furnace keeps elsewhere", owner + "#" + name);
+            return;
+        }
         if (DENIED.contains(owner + "#" + name)) {
             d.dead("process-wide JDK call", owner + "#" + name);
             return;
@@ -2035,6 +2064,7 @@ final class BodyCopies {
                 return;
             }
         }
+        if (signaturePolymorphic(owner, name)) return;   // 부르는 자리의 서술자로 어떤 모양이든 받는다(JVM 명세 2.9.3)
         Found f = resolveMethod(owner, name, desc, op == Opcodes.INVOKESPECIAL && !name.equals("<init>") ? false : op != Opcodes.INVOKESPECIAL);
         if (f == null) {
             d.dead("calls a member missing from the shim world", owner + "#" + name + desc);
@@ -2052,6 +2082,18 @@ final class BodyCopies {
             return;
         }
         live(d, f, name, desc);
+    }
+
+    /** {@code MethodHandle}·{@code VarHandle} 의 서명 다형 메서드인가 — 선언은 {@code native Object… 하나}뿐이라 부르는 자리의 서술자로는 찾을 수 없다. */
+    static boolean signaturePolymorphic(String owner, String name) {
+        Class<?> c = owner.equals("java/lang/invoke/VarHandle") ? java.lang.invoke.VarHandle.class
+                : owner.equals("java/lang/invoke/MethodHandle") ? java.lang.invoke.MethodHandle.class : null;
+        if (c == null) return false;
+        for (var m : c.getDeclaredMethods()) {
+            if (m.getName().equals(name) && m.isVarArgs() && java.lang.reflect.Modifier.isNative(m.getModifiers())
+                    && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Object[].class) return true;
+        }
+        return false;
     }
 
     private void live(Deps d, Found f, String name, String desc) {
@@ -2857,6 +2899,53 @@ final class BodyCopies {
         return out;
     }
 
+    /** 다리 b({@link #bridgesTo})가 부르는 메서드(이름+서술자). */
+    private static String bridgeTarget(MethodNode b) {
+        for (AbstractInsnNode in : b.instructions) if (in instanceof MethodInsnNode mi) return mi.name + mi.desc;
+        throw new IllegalStateException("not a bridge: " + b.name + b.desc);
+    }
+
+    /** n 이 key 를 던지는 껍데기로만 가졌나. */
+    private boolean shellOnly(String n, String key) {
+        Model m = model(n);
+        return m != null && m.shellMethods.contains(key);
+    }
+
+    /** n 의 상위 클래스 가운데 key 를 껍데기 아닌 몸통으로 선언한 것이 있나. */
+    private boolean liveInSupers(String n, String key) {
+        Model m = model(n);
+        for (String s = m == null ? null : m.superName; s != null; s = m.superName) {
+            m = model(s);
+            if (m == null) return false;
+            Integer acc = m.methods.get(key);
+            if (acc != null && (acc & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0) {
+                return (acc & Opcodes.ACC_ABSTRACT) == 0 && (!m.shellMethods.contains(key) || copied.getOrDefault(s, List.of()).stream().anyMatch(k -> (k.name() + k.desc()).equals(key)));
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 합치기가 낸 좁힘 다리(ShellMerge, 예: CraftCreeper.getHandle()Creeper)의 서술자. 상위의 넓은 메서드를 가상 호출로 부르므로, 그 넓은 서술자의 다리를 여기서
+     * 또 옮기면 둘이 서로를 끝없이 부른다. 필요한 넓힘 다리는 합치기가 이미 냈다.
+     */
+    private static Set<String> narrowingBridges(ClassReader cr) {
+        Set<String> out = new HashSet<>();
+        cr.accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public AnnotationVisitor visitAnnotation(String d, boolean visible) {
+                        if (d.equals(ShellMerge.CRAFT_BRIDGE)) out.add(name + desc);
+                        return null;
+                    }
+                };
+            }
+        }, ClassReader.SKIP_CODE);
+        return out;
+    }
+
     private void rewrite() {
         writeNests();
         for (var e : copied.entrySet()) {
@@ -2880,7 +2969,9 @@ final class BodyCopies {
             boolean[] hadClinit = {false};
             Set<String> present = new HashSet<>();
             boolean inheritable = PACKET_VALUES.contains(n) || ownGoal(n) && e.getValue().stream().anyMatch(k -> k.name().equals("<init>"));
+            if (out.get(n) == null) continue;   // 손으로 쓴 클래스(복사 범위에는 들지만 껍데기가 없다)
             ClassReader cr = new ClassReader(out.get(n));
+            Set<String> narrowed = narrowingBridges(cr);
             ClassWriter cw = new ClassWriter(cr, 0);
             cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
                 @Override
@@ -2934,7 +3025,11 @@ final class BodyCopies {
                     // 던지는 껍데기든) 다리도 옮긴다 — 없으면 상위 형(Guava·JDK·DFU)으로 부르는 곳이 껍데기 오류 대신 AbstractMethodError
                     Set<String> targets = new HashSet<>(present);
                     targets.addAll(want.keySet());
+                    targets.removeAll(narrowed);
                     for (MethodNode b : bridgesTo(n, targets)) {
+                        // 부르는 메서드가 던지는 껍데기인데 상위에 살아 있는 몸통이 있으면 옮기지 않는다 — 다리가 상위의 산 메서드를 가려 던지게 된다
+                        // (CraftInventoryCrafting.getItem: 상위 CraftInventory 의 것이 돌아야 한다)
+                        if (want.get(bridgeTarget(b)) == null && shellOnly(n, bridgeTarget(b)) && liveInSupers(n, b.name + b.desc)) continue;
                         if (!present.add(b.name + b.desc)) continue;
                         b.accept(cv);
                         copiedBridges++;
@@ -3150,10 +3245,25 @@ final class BodyCopies {
         return r;
     }
 
+    /**
+     * 플러그인이 쓸 때만 받는 라이브러리(ServerLibraries 의 Configurate)의 예외를 던지는 자리: 검증기가 "던질 수 있는 형인가"를 보려고 그 예외 클래스를 읽어,
+     * 라이브러리가 없으면 그 메서드를 부르지 않아도 클래스 전체(예: WorldConfiguration$Entities$Spawning)가 NoClassDefFoundError 로 못 뜬다. 던지기 바로 앞에서
+     * Throwable 로 맞추면 읽지 않는다(던지는 객체는 같다).
+     */
+    private static void widenLibraryThrows(MethodNode copy) {
+        boolean lib = false;
+        for (AbstractInsnNode in : copy.instructions) lib |= in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW && t.desc.startsWith("org/spongepowered/configurate/");
+        if (!lib) return;
+        for (AbstractInsnNode in : copy.instructions.toArray()) {
+            if (in.getOpcode() == Opcodes.ATHROW) copy.instructions.insertBefore(in, new TypeInsnNode(Opcodes.CHECKCAST, "java/lang/Throwable"));
+        }
+    }
+
     /** Paper 몸통을 그대로(프레임 포함, 디버그 정보 없이) 쓴다. 같은 클래스의 합성 람다 이름만 바꾼다. */
     private static void emit(MethodVisitor mv, String owner, MethodNode mn, Map<String, String[]> acc) {
         MethodNode copy = new MethodNode(Opcodes.ASM9, mn.access, mn.name, mn.desc, mn.signature, null);
         mn.accept(renamer(owner, copy, acc));
+        widenLibraryThrows(copy);
         mv.visitCode();
         copy.instructions.accept(mv);
         for (TryCatchBlockNode tc : copy.tryCatchBlocks) tc.accept(mv);

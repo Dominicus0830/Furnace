@@ -31,6 +31,17 @@ import org.junit.jupiter.api.Test;
 @Tag("full-shells")
 class FullShellsLoadTest {
 
+    /**
+     * Paper 몸통을 통째로 싣는 클래스 가운데 정적 초기화가 {@code Bukkit.getServer()} 를 쓰는 것({@code /paper} 명령을 만들며 권한을 등록한다). Paper 도 서버를 켠 뒤에만 읽는다.
+     * 서버가 있을 때 초기화되는지는 {@code FilledMembersShellTest} 가 본다.
+     */
+    private static final java.util.Set<String> NEEDS_BUKKIT_SERVER = java.util.Set.of("io.papermc.paper.command.PaperCommands");
+
+    private static boolean waitsForServer(String name, Throwable root) {
+        return NEEDS_BUKKIT_SERVER.contains(name) && root instanceof NullPointerException
+                && String.valueOf(root.getMessage()).contains("\"org.bukkit.Bukkit.getServer()\" is null");
+    }
+
     @Test
     void everyShellLoadsAndInitializes() throws Exception {
         Path jar = Path.of(System.getProperty("furnace.fullShells.jar"));
@@ -70,6 +81,7 @@ class FullShellsLoadTest {
         int mergedInitNeedsServer = 0;
         int mergedNotWinning = 0;
         int initTrapped = 0;
+        int initNeedsServer = 0;
         int staticValueFailures = -1;
         long t0, loadNanos, initNanos;
         try (URLClassLoader cl = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
@@ -99,6 +111,7 @@ class FullShellsLoadTest {
                     else if (!linkage && hasInitTrap(c, cl, new java.util.HashSet<>())) initTrapped++;   // NMS 밖 껍데기의 의도된 초기화 덫(값 없는 필드)
                     // 원인이 손 shim(껍데기 jar 밖) 상위의 정적 초기화면 따로 센다
                     else if (!linkage && fromHandSuper(c, jar, cl, merged)) initBlockedByHandSuper++;
+                    else if (!linkage && waitsForServer(c.getName(), root)) initNeedsServer++;
                     else initErrors.computeIfAbsent(t.getClass().getSimpleName() + "/" + root.getClass().getSimpleName(), k -> new ArrayList<>())
                             .add(c.getName() + " - " + root.getMessage());
                 }
@@ -120,6 +133,7 @@ class FullShellsLoadTest {
         sb.append("init failures caused by a hand-shim superclass static init (needs a running server): ").append(initBlockedByHandSuper).append('\n');
         sb.append("merged hand shims (T-261): ").append(merged.size()).append(", own static init needs a running server: ").append(mergedInitNeedsServer)
                 .append(", not served from the shells jar: ").append(mergedNotWinning).append('\n');
+        sb.append("init waits for a running server (Paper loads these after boot too): ").append(initNeedsServer).append('\n');
         sb.append("intended init traps (non-NMS shells with fields that have no value): ").append(initTrapped).append('\n');
         sb.append("copied static value slices that threw here (no server; field left empty): ").append(staticValueFailures).append('\n');
         // 표준 출력(CI 로그)에는 숫자만 — 클래스 이름은 보고서 파일에만 둔다
