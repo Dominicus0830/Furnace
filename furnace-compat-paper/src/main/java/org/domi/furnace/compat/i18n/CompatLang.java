@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,7 +36,7 @@ public final class CompatLang {
     /** 지금 쓰는 언어 코드. */
     public static String language() {
         String a = System.getProperty(ACTIVE_PROPERTY);
-        if (a != null && SUPPORTED.contains(a)) return a;
+        if (a != null && known(a)) return a;
         return detect();
     }
 
@@ -54,10 +56,15 @@ public final class CompatLang {
         String o = System.getProperty(PROPERTY);
         if (o == null || o.isBlank()) o = System.getenv(ENV);
         String c = code(o);
-        if (c != null) return SUPPORTED.contains(c) ? c : FALLBACK;
+        if (c != null) return known(c) ? c : FALLBACK;
         c = code(Locale.getDefault().getLanguage());
-        return c != null && SUPPORTED.contains(c) ? c : FALLBACK;
+        return c != null && known(c) ? c : FALLBACK;
     }
+
+    /** 싣고 있거나 서버 폴더의 furnace-lang/<코드>.properties 에 있는 언어인가(서버 Lang.DIR 과 같은 폴더). */
+    private static boolean known(String code) { return SUPPORTED.contains(code) || code.matches("[a-z]{2,8}") && Files.isRegularFile(own(code)); }
+
+    private static Path own(String code) { return Path.of("furnace-lang", code + ".properties"); }
 
     static String code(String setting) {
         if (setting == null) return null;
@@ -81,6 +88,15 @@ public final class CompatLang {
             if (in != null) p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException ignored) {
             // 번들을 못 읽으면 키 이름이 그대로 나온다(로그 한 줄이 못생길 뿐 기능은 그대로)
+        }
+        if (Files.isRegularFile(own(language))) {   // 한 파일에 서버 문장과 호환 계층 문장을 함께 적는다. 못 읽었다는 알림은 서버 Lang 이 한다
+            try (InputStream in = Files.newInputStream(own(language))) {
+                Properties mine = new Properties();
+                mine.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+                p.putAll(mine);
+            } catch (IOException | IllegalArgumentException ignored) {
+                // 싣고 있는 문장으로 계속한다
+            }
         }
         // 서버 Lang 과 같은 판 자리: {mc}·{data}
         p.replaceAll((k, v) -> v.toString().replace("{mc}", GameVersion.MINECRAFT).replace("{data}", String.valueOf(GameVersion.DATA_VERSION)));

@@ -3,6 +3,7 @@
 // 어떤 언어로 찍을지는 이 순서로 정한다:
 //   1) JVM 속성 -Dfurnace.language=ko  2) 환경변수 FURNACE_LANGUAGE  3) furnace.properties 의 language 키
 //   4) 위가 없거나 auto 면 JVM 기본 로케일(user.language — 리눅스는 LANG, 윈도는 지역 설정)  5) 그 언어 파일이 없으면 영어.
+// 다른 언어: 서버 폴더에 furnace-lang/<코드>.properties 를 두면 그 언어를 고를 수 있다(없는 문장은 영어). en·ko 파일을 두면 싣고 있는 문장을 그만큼 바꾼다.
 // 번역하지 않는 것: 바닐라·Paper 문구 그대로인 줄(호스팅 패널·플러그인이 읽는다), 스택 트레이스, DEBUG 로그, 설정 키·명령 이름. 운영자가 로그에서 읽는 실패 이유(예외 메시지)는 던지는 자리에서 Lang.t 로 번역한다.
 // 문장 속 자리는 {} (왼쪽부터 차례로) 또는 {0} {1} (번호 — 언어마다 어순이 달라 필요할 때). 예: Lang.t("pause.close-failed", dir)
 package org.domi.furnace.server.i18n;
@@ -39,12 +40,41 @@ public final class Lang {
      */
     public static final String ACTIVE_PROPERTY = "furnace.language.active";
 
+    /** 서버 폴더의 번역 폴더(호환 계층 CompatLang 도 같은 폴더를 본다). */
+    public static final String DIR = "furnace-lang";
+    private static volatile java.nio.file.Path dir = java.nio.file.Path.of(DIR);
+
     private static final Map<String, Properties> BUNDLES = new ConcurrentHashMap<>();
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
     private static volatile String active = publish(detect());
 
     private Lang() {}
+
+    /** 고를 수 있는 언어: 싣고 있는 것과 번역 폴더에 있는 것. */
+    public static List<String> available() {
+        java.util.TreeSet<String> out = new java.util.TreeSet<>();
+        try (var files = java.nio.file.Files.list(dir)) {
+            files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".properties"))
+                    .map(n -> n.substring(0, n.length() - ".properties".length())).filter(Lang::known).forEach(out::add);
+        } catch (IOException | java.io.UncheckedIOException e) {
+            // 폴더가 없으면 싣고 있는 것만
+        }
+        out.removeAll(SUPPORTED);
+        List<String> all = new java.util.ArrayList<>(SUPPORTED);
+        all.addAll(out);
+        return all;
+    }
+
+    private static boolean known(String code) {
+        return SUPPORTED.contains(code) || code.matches("[a-z]{2,8}") && java.nio.file.Files.isRegularFile(dir.resolve(code + ".properties"));
+    }
+
+    /** 시험용: 번역 폴더를 바꾼다(null 이면 되돌림). */
+    public static void dirForTest(java.nio.file.Path d) {
+        dir = d == null ? java.nio.file.Path.of(DIR) : d;
+        BUNDLES.clear();
+    }
 
     /** 지금 쓰는 언어 코드(예: "ko"). */
     public static String language() { return active; }
@@ -60,7 +90,7 @@ public final class Lang {
             active = publish(detect());
             return null;
         }
-        if (SUPPORTED.contains(c)) {
+        if (known(c)) {
             active = publish(c);
             return null;
         }
@@ -102,9 +132,9 @@ public final class Lang {
     /** 감지: JVM 속성·환경변수(알 수 없는 언어면 영어) → JVM 로케일(번역이 없는 언어면 영어). */
     private static String detect() {
         String c = code(override());
-        if (c != null) return SUPPORTED.contains(c) ? c : FALLBACK;
+        if (c != null) return known(c) ? c : FALLBACK;
         c = code(Locale.getDefault().getLanguage());
-        return c != null && SUPPORTED.contains(c) ? c : FALLBACK;
+        return c != null && known(c) ? c : FALLBACK;
     }
 
     /** 번역한 문장. 키가 선택한 언어에 없으면 영어, 영어에도 없으면 키 이름을 그대로 돌려준다. */
@@ -139,6 +169,16 @@ public final class Lang {
             if (in != null) p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             log.warn("Could not read the language file {}: {}", language, e.toString());
+        }
+        java.nio.file.Path own = dir.resolve(language + ".properties");
+        if (java.nio.file.Files.isRegularFile(own)) {
+            try (var in = java.nio.file.Files.newInputStream(own)) {
+                Properties mine = new Properties();
+                mine.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+                p.putAll(mine);
+            } catch (IOException | IllegalArgumentException e) {   // 잘못된 유니코드 표기는 IllegalArgumentException
+                log.warn("Could not read the language file {}: {}", own, e.toString());
+            }
         }
         // 판 이름은 문장에 적지 않고 {mc}(1.21.x)·{craft}(v1_21_Rn) 자리로 둔다 — 버전을 올릴 때 옛 판 이름이 남지 않게
         p.replaceAll((k, v) -> v.toString().replace("{mc}", GameVersion.MINECRAFT).replace("{craft}", GameVersion.CRAFT_PACKAGE_SUFFIX));

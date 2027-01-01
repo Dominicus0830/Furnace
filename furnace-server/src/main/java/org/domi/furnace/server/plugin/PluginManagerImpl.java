@@ -489,6 +489,7 @@ public final class PluginManagerImpl implements PluginManager {
         host.entityViewsImpl().removeAll(p);   // 보이기·숨기기·변장 규칙
         host.playerViewsImpl().removeAll(p);   // 가상 블록·바이옴 층, 장비 덮어쓰기, 개인 보더
         try {
+            org.domi.furnace.server.config.game.GameSettings.current().pluginRemove(p);   // 플러그인이 정한 furnace.yml 값
             for (var w : host.core().worlds()) w.spawnPolicy().removeFiltersOf(p);   // 스폰 필터(A14-06)
         } catch (RuntimeException e) {
             log.warn(Lang.t("plugin.cleanup-spawn-filter-failed", l.description().name()), e);

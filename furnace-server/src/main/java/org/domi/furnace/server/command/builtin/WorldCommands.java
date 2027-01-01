@@ -15,6 +15,7 @@ import org.domi.furnace.server.command.brigadier.LiteralArgumentBuilder;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.world.Difficulty;
 import org.domi.furnace.server.world.GameRules;
+import org.domi.furnace.server.world.World;
 import org.domi.furnace.server.world.WorldClock;
 import org.domi.furnace.server.VanillaPort;
 
@@ -54,19 +55,32 @@ public final class WorldCommands {
     }
 
     private static int setTime(CommandSource source, int time) {
-        WorldClock clock = source.level().clock();
         // Paper TimeCommand.setTime: 그 월드의 TimeSkipEvent(COMMAND, 건너뛸 양 = 새 시각 - 지금), 취소하지 않았으면 지금 + 건너뛸 양
-        clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, time - clock.dayTime())
-                .ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
-        clock.requestSync();
+        for (World w : timeTargets(source)) {
+            WorldClock clock = w.clock();
+            clock.timeSkip(w.dimension(), WorldClock.SKIP_COMMAND, time - clock.dayTime())
+                    .ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
+            clock.requestSync();
+        }
         source.sendSuccess(() -> Text.translatable("commands.time.set", time), true);
         return dayTime(source);
     }
 
+    /** commands.time-command-affects-all-worlds 를 켜면 모든 월드(시계를 같이 쓰는 월드는 한 번), 아니면 명령한 곳의 월드. */
+    private static java.util.Collection<World> timeTargets(CommandSource source) {
+        if (!org.domi.furnace.server.config.PaperSettings.current().timeAllWorlds()) return java.util.List.of(source.level());
+        var byClock = new java.util.LinkedHashMap<WorldClock, World>();
+        byClock.put(source.level().clock(), source.level());
+        for (World w : source.getServer().worlds()) byClock.putIfAbsent(w.clock(), w);
+        return byClock.values();
+    }
+
     private static int addTime(CommandSource source, int amount) {
-        WorldClock clock = source.level().clock();
-        clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, amount).ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
-        clock.requestSync();
+        for (World w : timeTargets(source)) {
+            WorldClock clock = w.clock();
+            clock.timeSkip(w.dimension(), WorldClock.SKIP_COMMAND, amount).ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
+            clock.requestSync();
+        }
         int t = dayTime(source);
         source.sendSuccess(() -> Text.translatable("commands.time.set", t), true);
         return t;

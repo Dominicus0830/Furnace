@@ -284,7 +284,7 @@ public final class B {
 
     /** updateShape 첫머리의 "물이 잠겨 있으면 물 틱 예약"(scheduleTick(pos, WATER, WATER.getTickDelay)). */
     public static void tickWaterlogged(int state, BlockLevel level, Pos pos) {
-        if (BlockBehavior.WATERLOGGED.has(state) && BlockBehavior.WATERLOGGED.is(state)) level.scheduleFluidTick(pos, Fluids.T_WATER, 5);
+        if (BlockBehavior.WATERLOGGED.has(state) && BlockBehavior.WATERLOGGED.is(state)) level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(level, true));
     }
 
     /** level.getRandom().nextFloat() * 0.1F + 0.9F — 문·울타리 문 소리 높이. */

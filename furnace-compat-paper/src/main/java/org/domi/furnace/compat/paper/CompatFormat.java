@@ -115,6 +115,7 @@ public final class CompatFormat implements PluginFormat {
     @Override
     public void beforePluginsEnable(org.domi.furnace.api.Furnace server) {
         if (createdPlugin && CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
+        if (createdPlugin) PaperConfigBinding.install(server);
     }
 
     /**
@@ -234,6 +235,11 @@ public final class CompatFormat implements PluginFormat {
     static void checkApiVersion(PluginDescriptionFile pdf) {
         String v = pdf.getAPIVersion();
         if (isNewerThanServerApi(v)) throw new IllegalArgumentException("Unsupported API version " + v + " (this server accepts up to Bukkit API " + ApiVersion.CURRENT + ")");
+        // furnace.properties minimum-api(기본 none): 이보다 낮거나 api-version 이 없는 플러그인은 켜지 않는다
+        String min = org.domi.furnace.compat.CompatSettings.text("minimum-api", "none");
+        if (ApiVersion.getOrCreateVersion(v).isOlderThan(ApiVersion.getOrCreateVersion(min))) {
+            throw new IllegalArgumentException("Plugin API version " + v + " is lower than the minimum allowed version. Please update or replace it.");
+        }
     }
 
     /**

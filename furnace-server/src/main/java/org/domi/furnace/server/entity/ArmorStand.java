@@ -36,7 +36,7 @@ public class ArmorStand extends LivingEntity {
     /** ArmorStand.pushEntities: 거리² 0.2 이하의 탈 수 있는 광산 수레만 민다. */
     @Override
     protected void pushEntities() {
-        if (level == null) return;
+        if (level == null || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.ARMOR_STAND_COLLISIONS)) return;
         for (Entity e : level.getEntitiesOfType(AbstractMinecart.class, boundingBox(), en -> ((AbstractMinecart) en).isRideable())) {
             double dx = x() - e.x(), dy = y() - e.y(), dz = z() - e.z();
             if (dx * dx + dy * dy + dz * dz <= 0.2) e.push(this);
@@ -59,7 +59,10 @@ public class ArmorStand extends LivingEntity {
     private int disabledSlots;
     public long lastHit = Long.MIN_VALUE / 2;
 
-    public ArmorStand(ChunkLevel level, int id) { super(EntityType.ARMOR_STAND, level, id); }
+    public ArmorStand(ChunkLevel level, int id) {
+        super(EntityType.ARMOR_STAND, level, id);
+        if (level != null) canTick = level.game().bool(org.domi.furnace.server.config.game.GameKeys.ARMOR_STAND_TICK);
+    }
 
     @Override
     protected void createAttributes(AttributeMap map) {
@@ -188,7 +191,7 @@ public class ArmorStand extends LivingEntity {
 
     public void setDisabledSlots(int bits) { disabledSlots = bits; }
 
-    // Paper ArmorStand.canMove·canTick(설정 entities.armor-stands.tick 기본 참 — 서버에 그 설정이 없어 참)·canTickSetByAPI·noTickEquipmentDirty
+    // Paper ArmorStand.canMove·canTick(처음 값은 furnace.yml entity-ticking.armor-stands, 기본 참)·canTickSetByAPI·noTickEquipmentDirty
     public boolean canMove = true;
     public boolean canTick = true, canTickSetByApi, noTickEquipmentDirty;
 

@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.net.io.FrameDecoder;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.ConnectionState;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +67,21 @@ class ConnectionDefenseTest {
         }
         r.ch.writeInbound(frame(0x00, ConnectionDefenseTest::clientInfoBody));
         assertFalse(r.ch.isOpen(), "4번째는 버스트 초과 — 끊긴다");
+        r.ch.finishAndReleaseAll();
+    }
+
+    @Test
+    void packetOverride_dropKeepsConnection_kickCloses() {
+        Rig r = rig(limits("limits.packet-overrides", "ServerboundAcceptTeleportationPacket=1/2/drop,client_information=1/1/kick"));
+        r.handler.state(ConnectionState.PLAY);
+        for (int i = 0; i < 5; i++) {
+            r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 99)));
+        }
+        assertTrue(r.ch.isOpen(), "drop 규칙은 끊지 않는다");
+        r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, ConnectionDefenseTest::clientInfoBody));
+        assertTrue(r.ch.isOpen(), "첫 번째는 받는다");
+        r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, ConnectionDefenseTest::clientInfoBody));
+        assertFalse(r.ch.isOpen(), "kick 규칙은 넘으면 끊는다");
         r.ch.finishAndReleaseAll();
     }
 

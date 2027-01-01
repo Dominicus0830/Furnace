@@ -72,6 +72,12 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
 
     @Override public boolean isPickable() { return !isRemoved(); }
 
+    /** Paper fixes.prevent-tnt-from-moving-in-water. */
+    @Override
+    public boolean isPushedByFluid() {
+        return !level.game().bool(org.domi.furnace.server.config.game.GameKeys.TNT_IN_WATER_FIX) && super.isPushedByFluid();
+    }
+
     @Override public double eyeYForExplosion() { return y(); }
 
     /** 폭발에 맞아도 밀리기만 하는가: 바닐라 Entity.hurt 는 점화된 TNT 에 아무 일도 하지 않는다. 플러그인이 재정의한 것은 원래 길로. */
@@ -79,9 +85,14 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
 
     @Override
     public void tick() {
+        if (!level.takeTntTick()) return;   // 넘친 것은 이번 틱에 멈춰 있는다(심지도 줄지 않는다)
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
         applyEffectsFromBlocks();
+        if (y() > level.game().i(org.domi.furnace.server.config.game.GameKeys.TNT_HEIGHT)) {   // Paper fixes.tnt-entity-height-nerf
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+            return;
+        }
         setDeltaMovement(vx() * 0.98, vy() * 0.98, vz() * 0.98);
         if (onGround()) setDeltaMovement(vx() * 0.7, vy() * -0.5, vz() * 0.7);
         int i = getFuse() - 1;

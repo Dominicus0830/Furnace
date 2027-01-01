@@ -22,6 +22,17 @@ public class BreakDoorGoal extends DoorInteractGoal {
         this.doorBreakTime = doorBreakTime;
     }
 
+    /** furnace.yml mobs.door-breaking-min-difficulty(종류별): default 면 바닐라 조건 그대로. */
+    public static boolean allows(Mob mob, int difficulty, boolean vanilla) {
+        return switch (mob.level().game().text(org.domi.furnace.server.config.game.GameKeys.DOOR_BREAKING, mob.type().id())) {
+            case "easy" -> difficulty >= 1;
+            case "normal" -> difficulty >= 2;
+            case "hard" -> difficulty >= 3;
+            case "never" -> false;
+            default -> vanilla;
+        };
+    }
+
     protected int getDoorBreakTime() { return Math.max(DEFAULT_DOOR_BREAK_TIME, doorBreakTime); }
 
     @Override

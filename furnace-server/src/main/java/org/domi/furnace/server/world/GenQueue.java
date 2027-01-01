@@ -496,15 +496,15 @@ public final class GenQueue extends AbstractExecutorService {
     /** 한 차원의 플레이어 위치 사본(다시 재는 동안만). */
     private static final class Snap {
         final int[] x, z, keep;
-        Snap(Player[] ps, int serverVd, int margin) {
+        Snap(Player[] ps, World w, int margin) {
             x = new int[ps.length]; z = new int[ps.length]; keep = new int[ps.length];
             for (int i = 0; i < ps.length; i++) {
                 ChunkPos c = ps[i].chunkPos();
                 x[i] = c.x(); z[i] = c.z();
                 // Region.trackingDistance 와 같은 값 + 바깥 한 겹(ChunkTrackingView.contains 는 축 방향으로 시야+1 칸까지 넣는다).
-                // 바닐라 플레이어 티켓은 서버 시야 정사각(Region.collectCornerLoads 의 모서리) — 클라 시야가 작아도 그만큼은 남긴다(검토 R1)
-                int track = Math.clamp(ps[i].viewDistance(), 2, Math.max(2, serverVd));
-                keep[i] = Math.max(track, Math.clamp(serverVd, 2, 32)) + 1 + margin;
+                // 바닐라 플레이어 티켓은 불러오는 시야 정사각(Region.collectCornerLoads 의 모서리) — 클라 시야가 작아도 그만큼은 남긴다(검토 R1).
+                // 보내는 거리(trackingDistance)는 늘 이 시야 이하다.
+                keep[i] = w.ticketView(ps[i]) + 1 + margin;
             }
         }
 
@@ -525,7 +525,7 @@ public final class GenQueue extends AbstractExecutorService {
                 int stale = 0;
                 for (Task t : gen) {
                     if (bg(t) || t.w == null) continue;
-                    Snap s = snaps.computeIfAbsent(t.w, w -> new Snap(w.playerIndex().toArray(), w.viewDistance(), settings.cancelMargin()));
+                    Snap s = snaps.computeIfAbsent(t.w, w -> new Snap(w.playerIndex().toArray(), w, settings.cancelMargin()));
                     if (!s.keeps(t.cx, t.cz)) stale++;
                 }
                 ChunkTrace.value("batch.gqlen", gen.size());
@@ -538,7 +538,7 @@ public final class GenQueue extends AbstractExecutorService {
         for (int i = gen.size() - 1; i >= 0; i--) {
             Task t = gen.get(i);
             if (bg(t) || t.w == null) continue;
-            Snap s = snaps.computeIfAbsent(t.w, w -> new Snap(w.playerIndex().toArray(), w.viewDistance(), settings.cancelMargin()));
+            Snap s = snaps.computeIfAbsent(t.w, w -> new Snap(w.playerIndex().toArray(), w, settings.cancelMargin()));
             int best = PRIO_NO_PLAYERS;
             boolean kept = false;
             for (int k = 0; k < s.x.length; k++) {

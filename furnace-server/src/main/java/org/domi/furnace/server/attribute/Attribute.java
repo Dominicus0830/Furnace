@@ -48,7 +48,8 @@ public final class Attribute {
     private final int id;
     private final String name;
     private final double base, min, vanillaMax;
-    private volatile double max;   // 보통 vanillaMax. 플러그인이 올리면 그 값(AttributeLimits)
+    private volatile double configured;   // 운영자가 정한 상한(furnace.properties attribute.*.max). 정하지 않으면 vanillaMax
+    private volatile double max;   // 보통 configured. 플러그인이 올리면 그 값(AttributeLimits)
 
     private Attribute(int id, String name, double base, double min, double max) {
         this.id = id;
@@ -56,6 +57,7 @@ public final class Attribute {
         this.base = base;
         this.min = min;
         this.vanillaMax = max;
+        this.configured = max;
         this.max = max;
     }
 
@@ -89,6 +91,13 @@ public final class Attribute {
 
     public double max() { return max; }
 
-    /** 상한을 바닐라와 value 가운데 큰 값으로(AttributeLimits). */
-    public void raiseMax(double value) { this.max = Math.max(vanillaMax, value); }
+    /** 상한을 설정 값과 value 가운데 큰 값으로(AttributeLimits). */
+    public void raiseMax(double value) { this.max = Math.max(configured, value); }
+
+    /** 운영자 설정 상한(기동 때, 플러그인을 켜기 전). value 가 0 이하면 바닐라 상한으로 돌린다. */
+    public void configureMax(double value) {
+        double m = value > 0 ? value : vanillaMax;
+        this.configured = m;
+        this.max = m;
+    }
 }

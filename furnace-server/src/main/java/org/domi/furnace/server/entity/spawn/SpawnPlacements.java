@@ -16,6 +16,8 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.ai.navigation.WalkNodeEvaluator;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.SpawnPlacements")
@@ -143,10 +145,12 @@ public final class SpawnPlacements {
     }
 
     /** Monster.isDarkEnoughToSpawn. */
-    static boolean darkEnough(ChunkLevel l, Pos p, RandomSource rnd) {
+    static boolean darkEnough(String t, ChunkLevel l, Pos p, RandomSource rnd) {
         if (l.getSkyLight(p) > rnd.nextInt(32)) return false;
         var type = l.dimensionType();   // 바닐라: monsterSpawnBlockLightLimit · monsterSpawnLightTest(네더 7 고정, 그 밖 0~7 균등)
-        int blockLimit = type.monsterSpawnBlockLightLimit();
+        var game = l.game();
+        int blockLimit = game.typed(GameKeys.MONSTER_BLOCK_LIGHT) ? game.i(GameKeys.MONSTER_BLOCK_LIGHT, EntityType.registryId(t)) : game.i(GameKeys.MONSTER_BLOCK_LIGHT);
+        if (blockLimit < 0) blockLimit = type.monsterSpawnBlockLightLimit();
         if (blockLimit < 15 && l.getBlockLight(p) > blockLimit) return false;
         int bright = l.isThundering() ? l.getRawBrightness(p, 10) : l.getMaxLocalRawBrightness(p);
         int test = type.sampleMonsterSpawnLight(rnd::nextInt);
@@ -154,7 +158,7 @@ public final class SpawnPlacements {
     }
 
     static boolean monster(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
-        return l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && mob(t, l, r, p, rnd);
+        return l.difficulty() != 0 && (r.ignoresLight() || darkEnough(t, l, p, rnd)) && mob(t, l, r, p, rnd);
     }
 
     static boolean anyLightMonster(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) { return l.difficulty() != 0 && mob(t, l, r, p, rnd); }
@@ -169,7 +173,10 @@ public final class SpawnPlacements {
 
     static boolean surfaceWater(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
         int sea = l.seaLevel();
-        return p.y() >= sea - 13 && p.y() <= sea && Fluids.isWater(l.getFluidState(p.below())) && B.is(l.getBlockState(p.above()), "minecraft:water");
+        var values = l.game();
+        int lo = values.i(org.domi.furnace.server.config.game.GameKeys.WATER_ANIMAL_MIN_Y);
+        int hi = values.i(org.domi.furnace.server.config.game.GameKeys.WATER_ANIMAL_MAX_Y);
+        return p.y() >= (lo == -9999 ? sea - 13 : lo) && p.y() <= (hi == -9999 ? sea : hi) && Fluids.isWater(l.getFluidState(p.below())) && B.is(l.getBlockState(p.above()), "minecraft:water");
     }
 
     private static boolean noPlayerNear(ChunkLevel l, Pos p) { return l.getNearestPlayer(p.x() + 0.5, p.y() + 0.5, p.z() + 0.5, 5.0, true) == null; }
@@ -228,7 +235,7 @@ public final class SpawnPlacements {
                     && (r.isSpawner() || Fluids.isWater(l.getFluidState(p))) && Fluids.isWater(l.getFluidState(p.below()));
             case "drowned" -> (t, l, r, p, rnd) -> {
                 if (!Fluids.isWater(l.getFluidState(p.below())) && !r.isSpawner()) return false;
-                boolean ok = l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && (r.isSpawner() || Fluids.isWater(l.getFluidState(p)));
+                boolean ok = l.difficulty() != 0 && (r.ignoresLight() || darkEnough(t, l, p, rnd)) && (r.isSpawner() || Fluids.isWater(l.getFluidState(p)));
                 if (ok && (r.isSpawner() || r == SpawnReason.REINFORCEMENT)) return true;
                 return l.biomeIs(p, "minecraft:more_frequent_drowned_spawns") ? rnd.nextInt(15) == 0 && ok : rnd.nextInt(40) == 0 && p.y() < l.seaLevel() - 5 && ok;
             };
@@ -239,18 +246,26 @@ public final class SpawnPlacements {
         };
     }
 
+    /** 슬라임 청크 시드(Spigot seed-slime), 정하지 않으면 바닐라 값. */
+    public static long slimeSalt(org.domi.furnace.server.config.game.GameValues values) {
+        int v = values.i(org.domi.furnace.server.config.game.GameKeys.SEED_SLIME);
+        return v < 0 ? 987234911L : v;
+    }
+
     /** Slime.checkSlimeSpawnRules: 늪(달 밝기에 비례), 슬라임 청크(y < 40). */
     private static boolean slime(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
         if (r.isSpawner()) return mob(t, l, r, p, rnd);
         if (l.difficulty() == 0) return false;
-        if (l.biomeIs(p, "minecraft:allows_surface_slime_spawns") && p.y() > 50 && p.y() < 70 && rnd.nextFloat() < 0.5F && rnd.nextFloat() < l.moonBrightness()
+        var values = l.game();
+        if (l.biomeIs(p, "minecraft:allows_surface_slime_spawns") && p.y() > values.i(org.domi.furnace.server.config.game.GameKeys.SLIME_SWAMP_MIN_Y)
+                && p.y() < values.i(org.domi.furnace.server.config.game.GameKeys.SLIME_SWAMP_MAX_Y) && rnd.nextFloat() < 0.5F && rnd.nextFloat() < l.moonBrightness()
                 && l.getMaxLocalRawBrightness(p) <= rnd.nextInt(8)) return mob(t, l, r, p, rnd);
         int cx = p.x() >> 4, cz = p.z() >> 4;
-        long seed = l.worldSeed() + (long) (cx * cx * 4987142) + (long) (cx * 5947611) + (long) (cz * cz) * 4392871L + (long) (cz * 389711) ^ 987234911L;
+        long seed = l.worldSeed() + (long) (cx * cx * 4987142) + (long) (cx * 5947611) + (long) (cz * cz) * 4392871L + (long) (cz * 389711) ^ slimeSalt(values);
         var sr = new org.domi.furnace.server.world.gen.carver.WorldgenRandom();
         sr.setSeed(seed);
-        boolean slimeChunk = sr.nextInt(10) == 0;
-        return rnd.nextInt(10) == 0 && slimeChunk && p.y() < 40 && mob(t, l, r, p, rnd);
+        boolean slimeChunk = values.bool(org.domi.furnace.server.config.game.GameKeys.ALL_SLIME_CHUNKS) || sr.nextInt(10) == 0;
+        return rnd.nextInt(10) == 0 && slimeChunk && p.y() < values.i(org.domi.furnace.server.config.game.GameKeys.SLIME_CHUNK_MAX_Y) && mob(t, l, r, p, rnd);
     }
 
     // ------------------------------------------------------------------ 등록(바닐라 순서)

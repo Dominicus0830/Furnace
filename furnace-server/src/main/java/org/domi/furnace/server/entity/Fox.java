@@ -561,6 +561,7 @@ public class Fox extends Animal {
         protected void breed() {
             Fox fox = Fox.this;
             Fox other = (Fox) partner;
+            if (!org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoomForChild(fox.level, fox)) return;
             Fox child = (Fox) fox.getBreedOffspring(fox.level, other);
             if (child != null) {
                 Player a = fox.loveCausePlayer(), b = other.loveCausePlayer();

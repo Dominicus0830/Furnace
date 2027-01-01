@@ -14,7 +14,7 @@ public class SnifferEggBlock extends BlockBehavior {
 
     static final Prop HATCH = B.prop("hatch");
     public static final int MAX_HATCH_LEVEL = 2;
-    private static final int REGULAR_HATCH_TIME_TICKS = 24000, BOOSTED_HATCH_TIME_TICKS = 12000, RANDOM_HATCH_OFFSET_TICKS = 300;
+    private static final int RANDOM_HATCH_OFFSET_TICKS = 300;   // 부화 시간은 furnace.yml mobs.sniffer-*-hatch-ticks(기본 24000·12000)
 
     public SnifferEggBlock(int block) { super(block); }
 
@@ -39,7 +39,7 @@ public class SnifferEggBlock extends BlockBehavior {
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
         boolean boosted = hatchBoost(level, pos);
         if (boosted) level.levelEvent(null, 3009, pos, 0);
-        int time = boosted ? BOOSTED_HATCH_TIME_TICKS : REGULAR_HATCH_TIME_TICKS;
+        int time = level.game().i(boosted ? org.domi.furnace.server.config.game.GameKeys.SNIFFER_BOOSTED_HATCH : org.domi.furnace.server.config.game.GameKeys.SNIFFER_HATCH);
         level.gameEvent("minecraft:block_place", pos, null, state);
         level.scheduleTick(pos, block, time / 3 + level.random().nextInt(RANDOM_HATCH_OFFSET_TICKS));
     }
