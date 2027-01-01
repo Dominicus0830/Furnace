@@ -153,6 +153,8 @@ public final class ServerLoginContext {
         return proxyRequiredMessage.isEmpty() ? fallback : proxyRequiredMessage;
     }
 
+    final ReconnectThrottle throttle = new ReconnectThrottle();
+
     /** BungeeCord 레거시 IP 포워딩(Spigot settings.bungeecord). 켜면 핸드셰이크 주소 칸에서 실제 IP·UUID·속성을 읽는다. */
     volatile boolean bungeecord;
 

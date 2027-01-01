@@ -475,6 +475,12 @@ public final class PaperConfigImport {
                     imp(BUKKIT, "settings.permissions-file", file, "plugins.compat.permissions-file", f, Lang.t("paperimport.permissions-file-label"));
                 }
             }
+            Object update = val(BUKKIT, "settings.update-folder");
+            if (update != null) {
+                String u = String.valueOf(update).strip();
+                if (u.equals("update")) keptDefault(BUKKIT, "settings.update-folder", update, "plugins.update-folder", "update", Lang.t("paperimport.same-as-furnace-default"));
+                else imp(BUKKIT, "settings.update-folder", update, "plugins.update-folder", u, Lang.t("paperimport.update-folder-label"));
+            }
             Object before = val(PAPER_GLOBAL, "misc.load-permissions-yml-before-plugins");
             if (before != null) {
                 Boolean b = asBool(before);
@@ -844,7 +850,12 @@ public final class PaperConfigImport {
             }
 
             // ---- 대응 없음 (구체적인 것 먼저, 뭉뚱그린 접두사 나중)
-            unsupported(BUKKIT, "settings.connection-throttle", Lang.t("paperimport.settings-connection-throttle"));
+            Object throttle = val(BUKKIT, "settings.connection-throttle");
+            if (throttle instanceof Number n) {
+                long ms = Math.clamp(n.longValue(), -1L, 86_400_000L);
+                if (ms == 4000) keptDefault(BUKKIT, "settings.connection-throttle", n, "connection.throttle-millis", "4000", Lang.t("paperimport.settings-connection-throttle"));
+                else imp(BUKKIT, "settings.connection-throttle", n, "connection.throttle-millis", Long.toString(ms), Lang.t("paperimport.settings-connection-throttle"));
+            }
             unsupported(BUKKIT, "settings", Lang.t("paperimport.settings"));
             unsupported(BUKKIT, "spawn-limits", Lang.t("paperimport.spawn-limits"));
             unsupported(BUKKIT, "ticks-per", Lang.t("paperimport.ticks-per"));

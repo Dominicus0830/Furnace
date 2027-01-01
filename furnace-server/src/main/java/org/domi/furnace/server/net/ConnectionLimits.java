@@ -52,6 +52,7 @@ public final class ConnectionLimits {
     private int recipeSpam = 20;         // Paper spam-limiter.recipe-spam-limit. 0 = 끔(바닐라)
     private int bookPageBytes = 2560;    // Paper item-validation.book-size.page-max. 0 = 끔(바닐라)
     private int bookTotalPercent = 98;   // Paper item-validation.book-size.total-multiplier 0.98
+    private int reconnectThrottle = 4000; // bukkit.yml settings.connection-throttle(ms). 0·음수 = 끔
     private boolean proxyProtocol;
     private List<Cidr> proxyTrusted = List.of();
 
@@ -89,6 +90,7 @@ public final class ConnectionLimits {
     /** 책 크기 계산의 한 쪽 바이트와 쪽마다 더해 주는 비율(퍼센트) — {@link BookLimits}. 바이트 0 = 끔. */
     public int bookPageBytes() { return bookPageBytes; }
     public int bookTotalPercent() { return bookTotalPercent; }
+    public int reconnectThrottle() { return reconnectThrottle; }
     public boolean proxyProtocol() { return proxyProtocol; }
     public List<Cidr> proxyTrusted() { return proxyTrusted; }
 
@@ -138,7 +140,7 @@ public final class ConnectionLimits {
 
     /** furnace.properties 에 있을 수 있는 접속 방어 키(설정 점검·오타 경고용). */
     public static Set<String> knownKeys() {
-        List<String> keys = new ArrayList<>(List.of("connection.read-timeout-seconds",
+        List<String> keys = new ArrayList<>(List.of("connection.read-timeout-seconds", "connection.throttle-millis",
                 "connection.bytes-per-second", "connection.bytes-burst",
                 "limits.tab-spam", "limits.recipe-spam", "limits.book.page-bytes", "limits.book.total-percent",
                 "limits.chat-length", "limits.command-length", "limits.use-window-ms",
@@ -192,6 +194,7 @@ public final class ConnectionLimits {
         c.recipeSpam = intKey(p, "limits.recipe-spam", c.recipeSpam, 0, 1_000_000);
         c.bookPageBytes = intKey(p, "limits.book.page-bytes", c.bookPageBytes, 0, 1_000_000);
         c.bookTotalPercent = intKey(p, "limits.book.total-percent", c.bookTotalPercent, 30, 100);
+        c.reconnectThrottle = intKey(p, "connection.throttle-millis", c.reconnectThrottle, -1, 86_400_000);
         c.proxyProtocol = boolKey(p, "proxy-protocol", false);
         String trusted = p.getProperty("proxy-protocol.trusted", "").strip();
         if (!trusted.isEmpty()) {

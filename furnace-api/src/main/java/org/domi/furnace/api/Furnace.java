@@ -426,6 +426,12 @@ public interface Furnace {
                 "Unknown command. Type \"/help\" for help.", "Outdated client! Please use {0}", "Outdated server! I'm still on {0}", "Server closed");
     }
 
+    /** 같은 IP 재접속 제한(밀리초, Paper {@code connection-throttle}). 프록시 뒤이거나 꺼져 있으면 -1. */
+    default long connectionThrottleMillis() { return -1; }
+
+    /** 플러그인 업데이트 폴더 이름(plugins/ 아래). */
+    default String pluginUpdateFolder() { return "update"; }
+
     /** furnace.properties {@code commands.send-namespaced}: 접속자에게 "minecraft:이름" 별칭도 보내는가(Paper spigot.yml 과 같은 뜻). */
     default boolean sendNamespacedCommands() { return true; }
 

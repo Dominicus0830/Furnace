@@ -240,6 +240,7 @@ public final class FurnacePropertiesFile {
                 opt("plugins.chunk-tickets.max-per-plugin", org.domi.furnace.api.world.ChunkTickets.MAX_CHUNKS_PER_OWNER, "cfg.help.plugins.chunk-tickets.max-per-plugin"),
                 opt("plugins.compat.config.paper-default-separator", false, "cfg.help.plugins.compat.config.paper-default-separator"),
                 opt("plugins.compat.permissions-file", "permissions.yml", "cfg.help.plugins.compat.permissions-file"),
+                opt("plugins.update-folder", "update", "cfg.help.plugins.update-folder"),
                 opt("plugins.compat.permissions-before-plugins", true, "cfg.help.plugins.compat.permissions-before-plugins"),
                 opt("plugins.async-threads", "platform", "cfg.help.plugins.async-threads"),
                 opt("plugins.compat.scheduler.async-threads", "platform", "cfg.help.plugins.compat.scheduler.async-threads"),
@@ -261,6 +262,7 @@ public final class FurnacePropertiesFile {
         ConnectionLimits c = ConnectionLimits.DEFAULT;
         List<Option> l = new ArrayList<>();
         l.add(opt("connection.read-timeout-seconds", c.readTimeoutSeconds(), "cfg.help.connection.read-timeout-seconds"));
+        l.add(opt("connection.throttle-millis", c.reconnectThrottle(), "cfg.help.connection.throttle-millis"));
         for (ConnectionState st : ConnectionState.values()) {
             String n = st.name().toLowerCase(java.util.Locale.ROOT);
             ConnectionLimits.StateLimits sl = c.of(st);
