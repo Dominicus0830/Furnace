@@ -22,4 +22,7 @@ public class CraftSalmon extends io.papermc.paper.entity.PaperSchoolableFish imp
         String name = variant.name().toLowerCase(java.util.Locale.ROOT);
         EntityStates.write(furnaceHandle(), M, s -> s.setSalmonVariant(name), "Salmon#setVariant");
     }
+
+    /** Paper {@code CraftSalmon(server, entity)}. */
+    public CraftSalmon(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Salmon entity) { super(server, entity); }
 }

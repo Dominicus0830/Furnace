@@ -295,9 +295,8 @@ public final class DataPackManager implements AutoCloseable {
         return reload(ids, background, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND);
     }
 
-    /** {@link #reload(Collection, Executor)} 에 누가 다시 읽게 했는지를 붙인다(리스너에 넘어간다 — Paper ServerResourcesReloadedEvent.Cause). */
+    /** {@link #reload(Collection, Executor)} 에 누가 다시 읽게 했는지를 붙인다(리스너에 넘어간다 — Paper ServerResourcesReloadedEvent.Cause). null 이면 다시 읽기 이벤트를 부르지 않는다. */
     public CompletableFuture<Void> reload(Collection<String> ids, Executor background, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause cause) {
-        java.util.Objects.requireNonNull(cause, "cause");
         List<String> order = List.copyOf(ids);
         return CompletableFuture.supplyAsync(() -> {
             List<String> sel = order.stream().filter(repository::isAvailable).toList();

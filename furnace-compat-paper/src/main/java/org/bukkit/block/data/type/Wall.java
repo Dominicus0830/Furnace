@@ -9,18 +9,18 @@ public interface Wall extends Waterlogged {
     enum Height { NONE, LOW, TALL }
 
     default boolean isUp() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("up");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("up");
     }
 
     default void setUp(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("up", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("up", value);
     }
 
     default Wall.Height getHeight(BlockFace face) {
-        return Wall.Height.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp(face.name().toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT));
+        return Wall.Height.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp(face.name().toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setHeight(BlockFace face,  Wall.Height value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp(face.name().toLowerCase(java.util.Locale.ROOT), value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp(face.name().toLowerCase(java.util.Locale.ROOT), value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

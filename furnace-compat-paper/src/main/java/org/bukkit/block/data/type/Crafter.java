@@ -8,27 +8,27 @@ public interface Crafter extends BlockData {
     enum Orientation { DOWN_EAST, DOWN_NORTH, DOWN_SOUTH, DOWN_WEST, UP_EAST, UP_NORTH, UP_SOUTH, UP_WEST, WEST_UP, EAST_UP, NORTH_UP, SOUTH_UP }
 
     default boolean isCrafting() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("crafting");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("crafting");
     }
 
     default void setCrafting(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("crafting", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("crafting", value);
     }
 
     default boolean isTriggered() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("triggered");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("triggered");
     }
 
     default void setTriggered(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("triggered", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("triggered", value);
     }
 
     default Crafter.Orientation getOrientation() {
-        return Crafter.Orientation.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("orientation").toUpperCase(java.util.Locale.ROOT));
+        return Crafter.Orientation.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("orientation").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setOrientation(Crafter.Orientation value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("orientation", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("orientation", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

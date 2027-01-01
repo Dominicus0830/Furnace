@@ -44,7 +44,7 @@ public final class NmsLiveBossEvent extends ServerBossEvent {
     }
 
     /** 서버 막대에 잇는다. */
-    static NmsLiveBossEvent of(LiveBossBarView bar) {
+    public static NmsLiveBossEvent of(LiveBossBarView bar) {
         return new NmsLiveBossEvent(java.util.Objects.requireNonNull(bar, "bar"), Component.empty(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
     }
 

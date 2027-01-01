@@ -218,6 +218,18 @@ public final class NmsRecipeManager extends RecipeManager {
         };
     }
 
+    /** 서버 표에 있는 Bukkit 레시피의 NMS 꼴(서버 레시피 관리자가 주는 것과 같은 객체). 없으면 null. */
+    static RecipeHolder<?> ofBukkit(org.bukkit.inventory.Recipe recipe) {
+        if (!(recipe instanceof org.bukkit.Keyed k)) return null;
+        Object manager = NmsMenuCalls.call(net.minecraft.server.MinecraftServer.getServer(), "getRecipeManager");
+        return manager instanceof NmsRecipeManager m ? m.snapshot().byKey().get(ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, ResourceLocation.parse(k.getKey().toString()))) : null;
+    }
+
+    /** NMS 레시피의 Bukkit 꼴(Paper Recipe.toBukkitRecipe). null 이면 null. */
+    public static org.bukkit.inventory.Recipe toBukkitOrNull(RecipeHolder<?> holder) {
+        return holder == null ? null : Calls.toBukkitRecipe(holder.value(), org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(holder.id().location()));
+    }
+
     /** Paper CraftShapedRecipe.replaceUndefinedIngredientsWithEmpty: 재료가 없는 글자는 빈칸. */
     private static String[] replaceUndefinedIngredientsWithEmpty(String[] shape, Map<Character, RecipeChoice> ingredients) {
         for (int i = 0; i < shape.length; i++) {

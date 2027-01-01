@@ -17,6 +17,11 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
         this.back = new CraftSignSide(snapshotNbt(), "back_text");
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftSign(org.bukkit.World world, net.minecraft.world.level.block.entity.SignBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     public String[] getLines() { return front.getLines(); }
 
@@ -74,5 +79,10 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
                     : net.minecraft.network.chat.Component.literal("");
         }
         return out;
+    }
+
+    /** Paper applyTo(SignBlockEntity): 이 상태의 글·색·왁스를 블록 엔티티에 싣는다(월드에 반영은 부른 쪽). */
+    public void applyTo(net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+        sign.loadWithComponents(getSnapshotNBT(), null);
     }
 }

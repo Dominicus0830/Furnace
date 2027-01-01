@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftHusk extends org.bukkit.craftbukkit.entity.CraftZombie implements org.bukkit.entity.Husk {
 
     public CraftHusk(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftHusk(server, entity)}. */
+    public CraftHusk(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Husk entity) { super(server, entity); }
 }

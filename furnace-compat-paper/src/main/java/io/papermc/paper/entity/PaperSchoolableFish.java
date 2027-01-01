@@ -5,4 +5,7 @@ package io.papermc.paper.entity;
 public class PaperSchoolableFish extends org.bukkit.craftbukkit.entity.CraftFish implements io.papermc.paper.entity.SchoolableFish {
 
     public PaperSchoolableFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code PaperSchoolableFish(server, entity)}. */
+    public PaperSchoolableFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.AbstractSchoolingFish entity) { super(server, entity); }
 }

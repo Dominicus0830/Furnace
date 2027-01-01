@@ -10,6 +10,14 @@ public class CraftInventoryDoubleChest extends CraftInventory implements DoubleC
 
     private final CraftInventory left;
     private final CraftInventory right;
+    /** Paper: 두 칸을 합친 상자를 여는 쪽(그 생성자로 만든 것만, 아니면 null). */
+    public net.minecraft.world.MenuProvider tile;
+
+    /** Paper 생성자: 바닐라가 합친 큰 상자({@code ChestBlock.getMenuProvider} 가 주는 것). */
+    public CraftInventoryDoubleChest(net.minecraft.world.level.block.ChestBlock.DoubleInventory block) {
+        this(block.container);
+        this.tile = block;
+    }
 
     private CraftInventoryDoubleChest(CraftInventory left, CraftInventory right) {
         super(new InventoryParts.Joined(left.handle, right.handle), org.bukkit.event.inventory.InventoryType.CHEST, () -> null);

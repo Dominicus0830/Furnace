@@ -8,6 +8,9 @@ public class CraftGlowSquid extends org.bukkit.craftbukkit.entity.CraftSquid imp
 
     public CraftGlowSquid(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftGlowSquid(server, entity)}. */
+    public CraftGlowSquid(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.GlowSquid entity) { super(server, entity); }
+
     @Override public int getDarkTicksRemaining() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::glowSquidDarkTicks, 0, "GlowSquid#getDarkTicksRemaining"); }
 
     @Override

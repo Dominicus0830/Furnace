@@ -9,6 +9,9 @@ public abstract class CraftAbstractSkeleton extends org.bukkit.craftbukkit.entit
 
     protected CraftAbstractSkeleton(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAbstractSkeleton(server, entity)}. */
+    public CraftAbstractSkeleton(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.AbstractSkeleton entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public void setSkeletonType(org.bukkit.entity.Skeleton.SkeletonType type) { throw new UnsupportedOperationException("Not supported."); }

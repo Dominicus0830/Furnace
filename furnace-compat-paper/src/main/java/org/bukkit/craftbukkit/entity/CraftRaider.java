@@ -11,6 +11,9 @@ public abstract class CraftRaider extends org.bukkit.craftbukkit.entity.CraftMon
 
     protected CraftRaider(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftRaider(server, entity)}. */
+    public CraftRaider(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.raid.Raider entity) { super(server, entity); }
+
     @Override
     public void setRaid(org.bukkit.Raid raid) {
         int id = raid == null ? -1 : ((org.bukkit.craftbukkit.CraftRaid) raid).getId();

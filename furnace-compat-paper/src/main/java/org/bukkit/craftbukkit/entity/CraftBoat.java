@@ -9,6 +9,9 @@ public abstract class CraftBoat extends org.bukkit.craftbukkit.entity.CraftVehic
 
     protected CraftBoat(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftBoat(server, entity)}. */
+    public CraftBoat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.AbstractBoat entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
 
     /** 엔티티 종류 키의 나무 부분("oak"·"dark_oak"·"bamboo" …). */

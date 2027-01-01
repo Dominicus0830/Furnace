@@ -1,6 +1,11 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.block;
 
-/** Paper 1.21.1 SculkCatalyst 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.jetbrains.annotations.NotNull;
+
+/** Paper 1.21.1 SculkCatalyst. */
 public interface SculkCatalyst extends TileState {
+
+    void bloom(@NotNull Block block, int charge);
+
+    void bloom(@NotNull io.papermc.paper.math.Position position, int charge);
 }

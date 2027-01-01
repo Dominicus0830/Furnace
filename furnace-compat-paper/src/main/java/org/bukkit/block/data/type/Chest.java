@@ -9,11 +9,11 @@ public interface Chest extends Directional, Waterlogged {
     enum Type { SINGLE, LEFT, RIGHT }
 
     default Chest.Type getType() {
-        return Chest.Type.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("type").toUpperCase(java.util.Locale.ROOT));
+        return Chest.Type.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("type").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setType(Chest.Type value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("type", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("type", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

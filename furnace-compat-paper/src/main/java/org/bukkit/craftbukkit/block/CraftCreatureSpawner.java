@@ -24,6 +24,11 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
         readFields(snapshotNbt());
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftCreatureSpawner(org.bukkit.World world, net.minecraft.world.level.block.entity.SpawnerBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     private void readFields(NbtCompound n) {
         delay = n.contains("Paper.Delay") ? n.getInt("Paper.Delay") : n.contains("Delay") ? n.getShort("Delay") : 20;
         if (n.contains("Paper.MinSpawnDelay")) {

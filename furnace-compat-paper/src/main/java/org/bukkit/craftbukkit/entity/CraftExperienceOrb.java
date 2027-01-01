@@ -8,6 +8,9 @@ public class CraftExperienceOrb extends CraftEntity implements org.bukkit.entity
 
     public CraftExperienceOrb(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftExperienceOrb(server, entity)}. */
+    public CraftExperienceOrb(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.ExperienceOrb entity) { super(server, entity); }
+
     @Override
     public int getExperience() { return EntityStates.read(furnaceHandle(), ExperienceOrbState.class, ExperienceOrbState::value, 0, "ExperienceOrb#getExperience"); }
 

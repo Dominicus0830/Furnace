@@ -35,6 +35,8 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     private UUID id;       // null: 비어 있음
     private String name;   // null: 비어 있음("" 는 비어 있지 않은 빈 이름)
     private List<ProfileProperty> properties = new ArrayList<>();
+    /** 이 객체가 비추는 authlib 프로필({@link #getGameProfile}). 이어져 있지 않으면 null. */
+    private com.mojang.authlib.GameProfile mirrored;
     private final PropertySet propertySet = new PropertySet();
 
     public CraftPlayerProfile(CraftPlayer player) {
@@ -54,8 +56,26 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     public CraftPlayerProfile(com.mojang.authlib.GameProfile profile) {
         this.id = profile.getId();
         this.name = profile.getName();
+        this.mirrored = profile;
         this.properties = new Mirrored(profile.getProperties());
     }
+
+    /** Paper: 이 객체가 비추는 authlib 프로필 — 돌려준 프로필의 속성을 고치면 이 객체도 바뀐다. */
+    public com.mojang.authlib.GameProfile getGameProfile() {
+        if (mirrored == null) {
+            var made = org.domi.furnace.compat.nms.Profiles.of(buildValue());
+            this.properties = new Mirrored(made.getProperties());
+            this.mirrored = made;
+        }
+        return mirrored;
+    }
+
+    public static com.mojang.authlib.properties.Property asAuthlib(ProfileProperty property) { return org.domi.furnace.compat.nms.Profiles.authlib(property); }
+
+    /** Paper: 비추는 authlib 프로필 그 자체. */
+    public static com.mojang.authlib.GameProfile asAuthlib(PlayerProfile profile) { return ((CraftPlayerProfile) profile).getGameProfile(); }
+
+    public static com.mojang.authlib.GameProfile asAuthlibCopy(PlayerProfile profile) { return asAuthlib(((CraftPlayerProfile) profile).clone()); }
 
     public static PlayerProfile asBukkitMirror(com.mojang.authlib.GameProfile profile) { return new CraftPlayerProfile(profile); }
 
@@ -126,6 +146,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     public UUID setId(UUID uuid) {
         UUID previous = id;
         properties = new ArrayList<>(properties);   // 비추던 프로필에서 떨어진다(Paper 는 새 프로필을 만들어 속성을 옮긴다)
+        mirrored = null;
         id = uuid;
         return previous;
     }
@@ -140,6 +161,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         String previous = this.name == null ? "" : this.name;   // Paper 는 이전 프로필의 이름(비어 있으면 "")을 돌려준다
         this.name = name;
         properties = new ArrayList<>(properties);
+        mirrored = null;
         return previous;
     }
 
@@ -171,13 +193,24 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     public boolean removeProperty(String property) { return properties.removeIf(p -> p.getName().equals(property)); }
 
     @Override
-    public ProfileProperty getProperty(String propertyName) {
+    public com.mojang.authlib.properties.Property getProperty(String propertyName) { return org.domi.furnace.compat.nms.Profiles.authlib(furnaceProperty(propertyName)); }
+
+    @Override
+    public void setProperty(String propertyName, com.mojang.authlib.properties.Property property) {
+        furnaceProperty(propertyName, org.domi.furnace.compat.nms.Profiles.paper(property));
+    }
+
+    @Override
+    public com.mojang.authlib.GameProfile buildGameProfile() { return org.domi.furnace.compat.nms.Profiles.of(buildValue()); }
+
+    @Override
+    public ProfileProperty furnaceProperty(String propertyName) {
         for (ProfileProperty p : properties) if (p.getName().equals(propertyName)) return p;
         return null;
     }
 
     @Override
-    public void setProperty(String propertyName, ProfileProperty property) {
+    public void furnaceProperty(String propertyName, ProfileProperty property) {
         if (property != null) setProperty(new ProfileProperty(propertyName, property.getValue(), property.getSignature()));
         else removeProperty(propertyName);
     }

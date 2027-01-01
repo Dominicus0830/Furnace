@@ -16,6 +16,7 @@ import org.domi.furnace.compat.paper.CompatBlockData;
 import org.domi.furnace.compat.paper.CompatBlockStates;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.Owned;
+import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /**
@@ -31,6 +32,26 @@ public class CraftBlock implements Block {
     private final org.domi.furnace.api.world.BlockData shown;
 
     protected CraftBlock(String dimension, BlockPos pos) { this(dimension, pos, null); }
+
+    /** Paper 생성자. 서버 월드만 — 생성 영역의 블록은 서버 월드를 읽게 되어 틀린 값이 나온다. */
+    public CraftBlock(net.minecraft.world.level.LevelAccessor world, net.minecraft.core.BlockPos position) {
+        this(levelDimension(world), new BlockPos(position.getX(), position.getY(), position.getZ()), null);
+    }
+
+    private static String levelDimension(net.minecraft.world.level.LevelAccessor world) {
+        if (!(world instanceof net.minecraft.world.level.Level level)) {
+            throw new UnsupportedNmsCall("CraftBlock#<init>", "a block of a world generation region has no server block behind it");
+        }
+        return ((org.bukkit.craftbukkit.CraftWorld) level.getWorld()).furnaceHandle().dimension();
+    }
+
+    /** Paper biomeToBiomeBase: Bukkit 바이옴의 NMS holder. */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biomeToBiomeBase(
+            net.minecraft.core.Registry<net.minecraft.world.level.biome.Biome> registry, org.bukkit.block.Biome bio) {
+        if (bio == null || bio == org.bukkit.block.Biome.CUSTOM) return null;
+        return registry.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                net.minecraft.resources.ResourceLocation.parse(bio.getKey().toString())));
+    }
 
     /** 호환 모듈 전용 — shown 은 아래 showing 참고(밖에서는 CraftAccess 로 부른다). */
     CraftBlock(String dimension, BlockPos pos, org.domi.furnace.api.world.BlockData shown) {
@@ -314,7 +335,7 @@ public class CraftBlock implements Block {
     @Override
     public boolean canPlace(BlockData data) {
         if (data == null) throw new IllegalArgumentException("BlockData cannot be null");
-        return furnaceWorld().canSurviveNow(pos, ((CompatBlockData) data).furnace());
+        return furnaceWorld().canSurviveNow(pos, ((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace());
     }
 
     /** Paper: BlockState.getDestroyProgress(player, level, pos). */
@@ -376,7 +397,7 @@ public class CraftBlock implements Block {
         return power > 0;
     }
 
-    private static int wirePower(BlockData data) { return wirePower(((CompatBlockData) data).furnace()); }
+    private static int wirePower(BlockData data) { return wirePower(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace()); }
 
     /** 레드스톤 가루의 power 속성(적지 않았으면 상태 번호로 채운 값). */
     private static int wirePower(org.domi.furnace.api.world.BlockData data) {
@@ -425,7 +446,7 @@ public class CraftBlock implements Block {
     @Override
     public void setBlockData(BlockData data, boolean applyPhysics) {
         Objects.requireNonNull(data, "BlockData cannot be null");
-        if (!(data instanceof CompatBlockData d)) throw new IllegalArgumentException("not a BlockData created by Furnace: " + data.getClass().getName());
+        if (!(data instanceof org.bukkit.craftbukkit.block.data.CraftBlockData d)) throw new IllegalArgumentException("not a BlockData created by Furnace: " + data.getClass().getName());
         if (!applyPhysics) {
             setWithoutPhysics(d);
             return;
@@ -443,7 +464,7 @@ public class CraftBlock implements Block {
     }
 
     /** Paper {@code CraftBlock.setTypeAndData(applyPhysics=false)}: 플래그 2(알림) | 16(모양 갱신 없음) | 1024(onPlace 없음). */
-    private void setWithoutPhysics(CompatBlockData d) {
+    private void setWithoutPhysics(org.bukkit.craftbukkit.block.data.CraftBlockData d) {
         int state = Compat.furnace().blockTypes().stateId(d.furnace());
         var world = furnaceWorld();
         try {

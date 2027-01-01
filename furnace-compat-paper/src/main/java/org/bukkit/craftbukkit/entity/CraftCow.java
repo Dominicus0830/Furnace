@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftCow extends org.bukkit.craftbukkit.entity.CraftAnimals implements org.bukkit.entity.Cow {
 
     public CraftCow(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftCow(server, entity)}. */
+    public CraftCow(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Cow entity) { super(server, entity); }
 }

@@ -836,6 +836,10 @@ minecraft:redstone_wire	AnaloguePowerable,type.RedstoneWire
 minecraft:reinforced_deepslate	
 minecraft:repeater	Directional,Powerable,type.Repeater
 minecraft:repeating_command_block	Directional,type.CommandBlock
+minecraft:resin_brick_slab	Waterlogged,type.Slab
+minecraft:resin_brick_stairs	Bisected,Directional,Waterlogged,type.Stairs
+minecraft:resin_brick_wall	Waterlogged,type.Wall
+minecraft:resin_clump	MultipleFacing,Waterlogged,type.ResinClump
 minecraft:respawn_anchor	type.RespawnAnchor
 minecraft:rooted_dirt	
 minecraft:rose_bush	Bisected

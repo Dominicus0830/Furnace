@@ -8,11 +8,11 @@ public interface StructureBlock extends BlockData {
     enum Mode { SAVE, LOAD, CORNER, DATA }
 
     default StructureBlock.Mode getMode() {
-        return StructureBlock.Mode.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("mode").toUpperCase(java.util.Locale.ROOT));
+        return StructureBlock.Mode.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("mode").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setMode(StructureBlock.Mode value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("mode", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("mode", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

@@ -77,6 +77,8 @@ class NamedFieldsSpecTest {
             Map.entry("JukeboxSongPlayer#song", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "song"}),
             Map.entry("JukeboxSongPlayer#ticksSinceSongStarted", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "ticksSinceSongStarted"}),
             Map.entry("VibrationSelector#currentVibrationData", new String[] {"org.domi.furnace.server.world.gameevent.VibrationSystem$VibrationSelector", "candidate"}),
+            // 거래 창에서 고른 거래 번호(2026-12-27): 서버는 거래 창이 여는 보관함이 든다(보기는 CraftInventoryMerchant 로 답한다)
+            Map.entry("MerchantContainer#selectionHint", new String[] {"org.domi.furnace.server.menu.MerchantMenu$TradeContainer", "selectionHint"}),
             // 촉매의 퍼지는 덩어리(2026-12-23): 서버 SculkSpreader 는 block.types 에 있고 보기가 NamedBlockEntityFields 의 조작으로 읽고 쓴다
             Map.entry("SculkSpreader#cursors", new String[] {"org.domi.furnace.server.block.types.SculkSpreader", "cursors"}),
             Map.entry("ChargeCursor#pos", new String[] {"org.domi.furnace.server.block.types.SculkSpreader$ChargeCursor", "pos"}),

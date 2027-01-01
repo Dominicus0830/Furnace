@@ -12,6 +12,9 @@ public abstract class AbstractProjectile extends CraftEntity implements Projecti
 
     protected AbstractProjectile(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code AbstractProjectile(server, entity)}. */
+    public AbstractProjectile(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Entity entity) { super(server, entity); }
+
     @Override
     public UUID getOwnerUniqueId() {
         if (org.domi.furnace.compat.paper.EntityStates.live(furnaceHandle())) {
