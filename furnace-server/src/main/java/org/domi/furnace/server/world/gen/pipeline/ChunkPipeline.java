@@ -804,6 +804,7 @@ public final class ChunkPipeline {
     private static void pack(Proto p) {
         p.packBiomes();
         packSections(p);
+        p.col.compactMarks();
         if (org.domi.furnace.server.maintenance.MemoryWatch.filling()) p.col.freezeSections();
     }
 

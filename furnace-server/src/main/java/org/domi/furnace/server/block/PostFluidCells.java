@@ -20,6 +20,8 @@ final class PostFluidCells {
         long order;
         int[] cells = new int[16];
         int size;
+        /** 저장본에 없는 칸이 있는가. */
+        boolean unsaved;
 
         Cells(long key, long order) {
             this.key = key;
@@ -42,6 +44,8 @@ final class PostFluidCells {
 
     private final BlockTicks.LongMap<Cells> chunks = new BlockTicks.LongMap<>();
     private long nextOrder;
+    /** 이 세대에서는 흘릴 청크가 없었다 — 새 칸이 오거나 세대가 바뀔 때까지 다시 묻지 않는다. */
+    private long idleEpoch = BlockTicks.NO_EPOCH;
 
     /** 칸이 남은 청크가 없는가. */
     boolean isEmpty() { return chunks.size() == 0; }
@@ -51,6 +55,8 @@ final class PostFluidCells {
         Cells c = chunks.get(key);
         if (c == null) chunks.put(key, c = new Cells(key, nextOrder++));
         c.add(p.x(), p.y(), p.z(), type);
+        if (type != RAW) c.unsaved = true;
+        idleEpoch = BlockTicks.NO_EPOCH;
     }
 
     int count(long key) {
@@ -58,11 +64,16 @@ final class PostFluidCells {
         return c == null ? 0 : c.size;
     }
 
-    /** RAW 가 아닌 칸이 있는가 — RAW 는 디스크에서 온 것이라 돌리기 전에는 저장본에 그대로 있다. */
+    /** 마지막으로 저장하거나 불러온 뒤 넣은 칸이 있는가 — RAW 는 디스크에서 온 것이라 돌리기 전에는 저장본에 그대로 있다. */
     boolean hasUnsaved(long key) {
         Cells c = chunks.get(key);
-        if (c != null) for (int i = 0; i < c.size; i++) if (c.type(i) != RAW) return true;
-        return false;
+        return c != null && c.unsaved;
+    }
+
+    /** 그 청크의 칸이 지금 저장본에 모두 있다. */
+    void markStored(long key) {
+        Cells c = chunks.get(key);
+        if (c != null) c.unsaved = false;
     }
 
     /** 그 청크의 유체 칸을 넣은 순서로(RAW 는 빼고 — {@link #rawMarks}). trigger 는 저장본에 적을 시각이다. */
@@ -95,12 +106,17 @@ final class PostFluidCells {
 
     void removeChunk(int chunkX, int chunkZ) { chunks.remove(ChunkPredicateMemo.chunkKey(chunkX, chunkZ)); }
 
-    /** range(청크 키, null 이면 모두)가 참인 청크의 칸을 모두 흘린다. 먼저 넣은 청크부터 묻는다. */
-    void run(LongPredicate range, BlockTicks.Ticker ticker) {
+    /**
+     * range(청크 키, null 이면 모두)가 참인 청크의 칸을 모두 흘린다. 먼저 넣은 청크부터 묻는다. rangeEpoch 은 range 의 세대
+     * ({@link BlockTicks#tick(long, int, LongPredicate, long, BlockTicks.Ticker)}).
+     */
+    void run(LongPredicate range, long rangeEpoch, BlockTicks.Ticker ticker) {
+        if (rangeEpoch != BlockTicks.NO_EPOCH && rangeEpoch == idleEpoch) return;
         List<Cells> todo = new ArrayList<>(chunks.size());
         chunks.forEachValue(todo::add);
         todo.sort((a, b) -> a.order != b.order ? Long.compare(a.order, b.order) : Long.compare(a.key, b.key));
         if (range != null) todo.removeIf(c -> !range.test(c.key));
+        idleEpoch = todo.isEmpty() ? rangeEpoch : BlockTicks.NO_EPOCH;   // 나눠 흘리는 중이면 다음 틱에 이어서
         for (Cells c : todo) {
             chunks.remove(c.key);
             for (int i = 0; i < c.size; i++) ticker.tick(c.pos(i), c.type(i));
@@ -120,6 +136,7 @@ final class PostFluidCells {
                 existing.add(p.x(), p.y(), p.z(), c.type(i));
             }
         }
+        target.idleEpoch = BlockTicks.NO_EPOCH;
         target.nextOrder = Math.max(target.nextOrder, nextOrder);
     }
 }

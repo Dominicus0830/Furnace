@@ -673,6 +673,9 @@ public final class ChunkColumn {
 
     public void clearPostProcessMarks() { postProcessMarks = null; }
 
+    /** 한동안 안 쓸 생성 중 청크: 후처리 표시의 찾기 표를 놓는다. */
+    public void compactMarks() { if (postProcessMarks != null) postProcessMarks.compact(); }
+
     // 바닐라 ProtoChunk 의 유체 예약 틱(ProtoChunkTicks — 칸·종류로 중복 없이, 예약 순서). 생성 중에는 지연을 0 으로 저장한다
     // (ProtoChunkTicks.schedule 이 SavedTick(…, 0, 우선순위) 로 바꾼다). /place 같은 실제 월드 격자에서는 지연을 그대로 둔다.
     // 키 = 종류 << 48 | lx << 40 | lz << 32 | y, 값 = 지연.
