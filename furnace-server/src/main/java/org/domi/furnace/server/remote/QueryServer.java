@@ -86,6 +86,9 @@ public final class QueryServer implements AutoCloseable {
                 } catch (IOException e) {
                     if (running) log.warn("Unexpected exception", e);
                     if (socket.isClosed()) return;
+                } catch (RuntimeException e) {
+                    // 바닐라는 여기서 스레드가 끝나 질의가 꺼진다. 패킷 하나나 플러그인 처리기의 오류로 질의 전체가 멈추지 않게 그 패킷만 버린다
+                    log.warn("Unexpected exception", e);
                 }
             }
         } finally {

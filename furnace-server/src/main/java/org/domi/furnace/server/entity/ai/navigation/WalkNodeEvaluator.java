@@ -330,21 +330,32 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         return t;
     }
 
+    private static final java.util.function.IntPredicate DANGEROUS = s -> dangerOfState(s) != null;
+
     public static PathType checkNeighbourBlocks(PathfindingContext ctx, int x, int y, int z, PathType def) {
+        if (!ctx.level().maybeDangerousAround(x, y, z, DANGEROUS)) return def;   // 둘레 구역에 그런 블록이 하나도 없다(대부분) — 24칸을 읽지 않는다
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if (dx != 0 || dz != 0) {
-                        PathType t = ctx.getPathTypeFromState(x + dx, y + dy, z + dz);
-                        if (t == PathType.DAMAGE_OTHER) return PathType.DANGER_OTHER;
-                        if (t == PathType.DAMAGE_FIRE || t == PathType.LAVA) return PathType.DANGER_FIRE;
-                        if (t == PathType.WATER) return PathType.WATER_BORDER;
-                        if (t == PathType.DAMAGE_CAUTIOUS) return PathType.DAMAGE_CAUTIOUS;
+                        PathType t = dangerOfState(ctx.getBlockState(x + dx, y + dy, z + dz));
+                        if (t != null) return t;
                     }
                 }
             }
         }
         return def;
+    }
+
+    /** 옆 칸의 종류가 주는 위험(없으면 null). */
+    private static PathType dangerOfState(int s) {
+        return switch (pathTypeOfState(s)) {
+            case DAMAGE_OTHER -> PathType.DANGER_OTHER;
+            case DAMAGE_FIRE, LAVA -> PathType.DANGER_FIRE;
+            case WATER -> PathType.WATER_BORDER;
+            case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+            default -> null;
+        };
     }
 
     /** WalkNodeEvaluator.getPathTypeFromState(level, pos): 칸 하나의 블록으로 정해지는 종류. */

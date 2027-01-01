@@ -85,15 +85,27 @@ public final class ChunkSection {
     }
 
     /** 지금 블록에서 무작위 틱 받는 칸 수를 센다(캐시를 건드리지 않음). 표가 없으면 0. */
-    private int countTicking(boolean[] t) {
-        if (t == null) return 0;
-        int n = 0;
-        if (scratch != null) {
-            for (int v : scratch) if (v < t.length && t[v]) n++;
-        } else if (blocks.maybeHas(v -> v < t.length && t[v])) {   // 팔레트에 무작위 틱 상태가 하나도 없으면 4096칸을 읽을 것 없이 0 (팔레트에 남은 옛 항목은 안전한 쪽으로 true)
-            for (int i = 0; i < 4096; i++) { int v = blocks.get(i); if (v < t.length && t[v]) n++; }
+    private int countTicking(boolean[] t) { return (int) scanTicking(t)[0]; }
+
+    /** {무작위 틱 받는 칸 수, 그런 칸이 있는 4×4×4 덩어리 비트({@link #tickCell})}. 표가 없으면 둘 다 0. */
+    private long[] scanTicking(boolean[] t) {
+        long n = 0, cells = 0;
+        if (t != null && (scratch != null || blocks.maybeHas(v -> v < t.length && t[v]))) {   // 팔레트에 무작위 틱 상태가 하나도 없으면 4096칸을 읽을 것 없이 0 (팔레트에 남은 옛 항목은 안전한 쪽으로 true)
+            for (int i = 0; i < 4096; i++) {
+                int v = blockAt(i);
+                if (v < t.length && t[v]) { n++; cells |= tickCell(i); }
+            }
         }
-        return n;
+        return new long[] {n, cells};
+    }
+
+    /** 섹션 로컬 인덱스(y*256+z*16+x)가 든 4×4×4 덩어리의 비트(y, z, x 순으로 두 비트씩 — ChunkColumn.randomTickCells). */
+    static long tickCell(int idx) { return 1L << ((idx >> 10 & 3) << 4 | (idx >> 6 & 3) << 2 | idx >> 2 & 3); }
+
+    /** 무작위 틱 받는 칸이 있을 수 있는 덩어리 비트를 지금 블록에서 만든다. 표가 없거나 scratch 가 열려 있으면(바깥이 말없이 고친다) null. */
+    Long tickCells(ChunkColumn col) {
+        boolean[] t = randomTicking;
+        return t == null || scratch != null || owner != col ? null : (Long) scanTicking(t)[1];
     }
 
     /** 바닐라 recalcBlockCounts 의 유체 몫: 용암 상태 칸 수. 팔레트에 용암 상태가 없으면 4096칸을 읽지 않는다(풀 등 다른 무작위 틱 블록 때문에 읽지 않게). */
@@ -128,7 +140,9 @@ public final class ChunkSection {
             for (int v : scratch) if (!isAir(v)) nonAir++;
         }
         nonEmpty = nonAir + countFluidPresent(fluidPresent);
-        counts(countTicking(t), countLava(fluidLava));
+        long[] ticking = scanTicking(t);
+        counts((int) ticking[0], countLava(fluidLava));
+        if (t != null && scratch == null && owner != null) owner.sectionTickCells(ownerIndex, ticking[1]);   // 방금 훑은 김에 — 컬럼이 다시 훑지 않게
     }
 
     /** "무작위 틱 대상일 수 있음": 모름이거나 블록 수 > 0 이거나 유체 수 > 0(바닐라 isRandomlyTicking, 음수는 아님). */
@@ -148,6 +162,7 @@ public final class ChunkSection {
     /** 개수를 모름으로 — 바깥이 블록을 통째로 바꾼다. 다시 셀 때 셋을 새로 정한다. */
     private void countsUnknown() {
         counts(UNKNOWN, 0);
+        if (owner != null) owner.sectionTickCellsUnknown(ownerIndex);
     }
 
     /** 바닐라 개수 셋이 정해져 있게 한다(모르면 지금 블록에서 recalcBlockCounts). */
@@ -199,6 +214,7 @@ public final class ChunkSection {
         owner = col;
         ownerIndex = i;
         col.sectionTickingChanged(i, maybeTicking(tickingCount, fluidCount));
+        col.sectionTickCellsUnknown(i);
     }
 
     /** 컬럼 배열에서 빠졌다(복사본으로 갈아 끼움) — 이 객체에 쓰기가 있어도 그 컬럼 마스크를 건드리지 않게. */
@@ -320,6 +336,7 @@ public final class ChunkSection {
             if (!nowAir) nonEmpty++;
             if (n != tc || f != fc) counts(n, f);
         }
+        if (owner != null && t != null && stateId < t.length && t[stateId]) owner.sectionTickCell(ownerIndex, tickCell(idx));   // 지울 때는 켜 둔다(넓은 쪽)
         // 비공기 수는 재계수 뒤에 고친다 — 재계수가 쓰기 전 블록과 쓰기 전 비공기 수를 함께 봐야 한다
         if (wasAir && !nowAir) nonAirCount++;
         else if (!wasAir && nowAir) nonAirCount--;
@@ -396,9 +413,29 @@ public final class ChunkSection {
         return has;
     }
 
+    /** {@link #maybeDangerous} 의 답과 그때의 version({@link #overhang} 과 같은 꼴). 주인 스레드. */
+    private long danger = -1;
+
+    /** p 를 만족하는 상태가 있을 수도 있는가. {@link #maybeOverhangs} 처럼 답을 기억하므로 언제나 같은 p 로만 부른다(길찾기: 옆에 있으면 위험한 블록). */
+    public boolean maybeDangerous(java.util.function.IntPredicate p) {
+        if (scratch != null) return true;
+        int v = version;
+        long o = danger;
+        if (o >= 0 && (int) (o >>> 1) == v) return (o & 1) != 0;
+        boolean has = blocks.maybeHas(p);
+        danger = (v & 0xFFFFFFFFL) << 1 | (has ? 1 : 0);
+        return has;
+    }
+
     public void fillBiome(int biomeId) {
         version++;
-        for (int i = 0; i < 64; i++) biomes.set(i, biomeId);
+        biomes.fill(biomeId);
+    }
+
+    /** 바이옴 64칸을 팔레트 값 + 칸별 인덱스(디스크 꼴, y*16+z*4+x)에서 한 번에. */
+    public void replaceBiomesIndexed(int[] paletteVals, BitStorage indices) {
+        version++;
+        biomes.loadIndexed(paletteVals, indices);
     }
 
     public int getBiome(int x, int y, int z) {
@@ -489,6 +526,13 @@ public final class ChunkSection {
     PaletteStorage biomesReadCopy() {
         return biomes.readCopy();
     }
+
+    /** 블록 칸을 압축해 둔다(읽으면 다시 풀린다). 주인 스레드. 내용이 안 바뀌므로 version 은 그대로고, 빛 작업이 읽는 중이어도 된다. */
+    void freeze() { if (scratch == null) blocks.freeze(); }
+
+    void dropPacked() { blocks.dropPacked(); }
+
+    public boolean frozen() { return blocks.frozen(); }
 
     int[] openScratch() {
         assert lightFrozen == 0 : "빛 작업이 읽는 구역을 그 자리에서 고침";

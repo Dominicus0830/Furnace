@@ -505,9 +505,10 @@ public abstract non-sealed class Entity implements Rider {
 
     // ------------------------------------------------------------------ 위치
 
-    /** setPosRaw: 바뀌면 블록 위치·구역을 갱신하고 레벨에 구역 이동을 알린다. */
+    /** setPosRaw: 바뀌면 블록 위치·구역을 갱신하고 레벨에 구역 이동을 알린다. 수가 아닌 자리는 버린다(Paper checkPosition). */
     public final void setPosRaw(double nx, double ny, double nz) {
         if (x == nx && y == ny && z == nz && bb != null) return;
+        if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return;
         x = nx;
         y = ny;
         z = nz;
@@ -2408,6 +2409,7 @@ public abstract non-sealed class Entity implements Rider {
     protected boolean updateInWaterStateAndDoFluidPushing() {
         waterHeight = lavaHeight = 0.0;
         updateInWaterStateAndDoWaterCurrentPushing();
+        if (sawNoFluid) return isInWater();   // 물을 찾으며 본 칸에 유체가 하나도 없었다 — 같은 칸을 용암으로 다시 볼 것 없다(아직 상자도 블록도 그대로다)
         double lavaSpeed = level.ultraWarm() ? 0.007 : 0.0023333333333333335;
         boolean inLava = updateFluidHeightAndDoFluidPushing(false, lavaSpeed);
         return isInWater() || inLava;
@@ -2469,14 +2471,18 @@ public abstract non-sealed class Entity implements Rider {
 
     /** updateFluidHeightAndDoFluidPushing(tag, speed): 걸친 유체 칸의 높이를 재고 흐름 쪽으로 민다. */
     private final double[] fluidScratch = new double[7];
+    /** 마지막으로 물을 찾은 때 몸통이 걸친 칸이 모두 유체 없는 칸이었다. */
+    private boolean sawNoFluid;
 
     public boolean updateFluidHeightAndDoFluidPushing(boolean water, double speed) {
+        sawNoFluid = false;
         if (touchingUnloadedChunk()) return false;
         double[] out = fluidScratch;
         boolean found = scanFluid(level, bb, water, isPushedByFluid(), isPlayer(), vx, vz, speed, out);
         if (out[0] != 0.0 || out[1] != 0.0 || out[2] != 0.0) setDeltaMovement(vx + out[0], vy + out[1], vz + out[2]);
         if (water) {
             waterHeight = out[3];
+            sawNoFluid = out[4] == 0.0;
         } else {
             lavaHeight = out[3];
             if (!Double.isNaN(out[4])) lastLavaContact = new Pos((int) out[4], (int) out[5], (int) out[6]);   // Paper: 찾았을 때만 바꾼다
@@ -2487,7 +2493,7 @@ public abstract non-sealed class Entity implements Rider {
     /**
      * Entity.updateFluidHeightAndDoFluidPushing 의 계산(touchingUnloadedChunk 검사는 부른 쪽): 몸통을 0.001 줄여 걸친 유체 칸의 가장 높은 표면(높이)과
      * 흐름 평균을 잰다. out = {속도에 더할 dx, dy, dz, 유체 높이}. 반환 = 유체에 닿았는가. 몹·플레이어(서버 물리 그림자)가 함께 쓴다.
-     * out 이 7칸 이상이면 out[4..6] 에 닿은 용암 칸 중 훑는 순서로 마지막 칸(Paper lastLavaContact, 물이거나 없으면 NaN)을 쓴다.
+     * out 이 7칸 이상이면 out[4..6] 에 닿은 용암 칸 중 훑는 순서로 마지막 칸(Paper lastLavaContact, 없으면 NaN)을, 물이면 out[4] 에 어느 유체든 있던 칸 수를 쓴다.
      */
     public static boolean scanFluid(ChunkLevel level, AABB bb, boolean water, boolean pushed, boolean player, double vx, double vz, double speed, double[] out) {
         AABB box = bb.deflate(0.001);
@@ -2496,13 +2502,15 @@ public abstract non-sealed class Entity implements Rider {
         boolean found = false;
         double fx = 0, fy = 0, fz = 0;
         int count = 0;
-        boolean lava = !water && out.length >= 7;
+        boolean more = out.length >= 7, lava = !water && more;
+        int wet = 0;
         if (lava) out[4] = out[5] = out[6] = Double.NaN;
         for (int bx = x0; bx < x1; bx++) {
             for (int by = y0; by < y1; by++) {
                 for (int bz = z0; bz < z1; bz++) {
                     Pos p = new Pos(bx, by, bz);
                     int fluid = level.getFluidState(p);
+                    if (fluid != Fluids.EMPTY) wet++;
                     if (water ? !Fluids.isWater(fluid) : !Fluids.isLava(fluid)) continue;
                     double top = (float) by + FluidTicker.height(fluid, level, p);
                     if (top >= box.minY()) {
@@ -2529,6 +2537,7 @@ public abstract non-sealed class Entity implements Rider {
                 }
             }
         }
+        if (water && more) out[4] = wet;
         out[0] = out[1] = out[2] = 0.0;
         if (Math.sqrt(fx * fx + fy * fy + fz * fz) > 0.0) {
             if (count > 0) {

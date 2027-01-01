@@ -412,7 +412,8 @@ public final class RegionLevel extends ChunkLevel {
                     java.util.function.LongPredicate entitySectionTicking,
                     java.util.function.LongPredicate entityTicking, java.util.function.Predicate<Player> inRegion, Iterable<Player> regionPlayers, boolean frozen,
                     TickZoneSet zones) {
-        int bits = count >= HUGE_FROM ? HUGE_BITS : count >= LARGE_FROM ? LARGE_BITS : SMALL_BITS;
+        int owned = region.presentChunkCount();   // 틱하는 청크만 세면 모자란다 — 엔티티·예약 틱은 시야 안 청크를 모두 훑는다
+        int bits = owned >= HUGE_FROM ? HUGE_BITS : owned >= LARGE_FROM ? LARGE_BITS : SMALL_BITS;
         if (bits > cacheBits) {
             cacheBits = bits;
             cacheX = new int[1 << 2 * bits];
@@ -430,7 +431,8 @@ public final class RegionLevel extends ChunkLevel {
         // 예약 틱(·아래 블록 이벤트): 이 region 이 갖지 않은(내려간) 청크의 것은 예전처럼 그대로 돌려 버린다(블록이 달라 아무 일도 없다) — 남겨 두면 쌓이기만 한다.
         java.util.function.LongPredicate runHere = k -> chunk((int) (k >> 32), (int) k) == null || blockTickingZ.test(k);
         if (!frozen) {   // /tick freeze: 예약 틱·습격·청크 틱·스폰은 멈춘다(count 도 0 으로 온다)
-            runScheduledTicks(runHere);
+            // 틱 구역은 틱마다 얼고 풀릴 수 있어 세대로 견주지 못한다
+            runScheduledTicks(runHere, zones == null ? region.rangeEpoch() : org.domi.furnace.server.block.BlockTicks.NO_EPOCH);
             raids().tick();   // 바닐라 ServerLevel.tick: 예약 틱 → 습격 → 청크(스폰·무작위 틱)
         }
         if (count > 0) {
@@ -463,6 +465,7 @@ public final class RegionLevel extends ChunkLevel {
         // 엔티티 판정은 이 region 이 가진 로드된 청크만
         java.util.function.LongPredicate entityTick = k -> chunk((int) (k >> 32), (int) k) != null && entityTicking.test(k);
         java.util.function.LongPredicate entitySection = k -> chunk((int) (k >> 32), (int) k) != null && entitySectionTicking.test(k);
+        region.refreshTickRanges();
         trackEntities(entityTick, inRegion);   // 바닐라 ChunkMap.tick — 청크 틱 끝 방송 뒤
         runBlockEvents(k -> chunk((int) (k >> 32), (int) k) == null || blockEventTicking.test(k));
         runEntityTasks();   // 플러그인 EntityScheduler — /tick freeze 중에도 돈다(플러그인 논리는 게임 틱 정지와 무관)
@@ -470,7 +473,9 @@ public final class RegionLevel extends ChunkLevel {
         if (world.emptyIdle()) return;   // 바닐라 emptyTime: 플레이어·/forceload 없이 300 틱이 지난 차원은 이 셋을 쉰다(위 예약 틱·블록 이벤트는 돈다)
         world.tickDragonFight(region, this);   // 바닐라 ServerLevel.tick: 엔티티 틱 바로 앞
         activateRange(regionPlayers);   // Spigot ActivationRange.activateEntities(드래곤 전투 뒤, 엔티티 틱 앞)
+        region.refreshTickRanges();
         tickEntities(entitySection, entityTick, zoneFrozen);
+        region.refreshTickRanges();
         tickBlockEntities(blockTicking);
     }
 

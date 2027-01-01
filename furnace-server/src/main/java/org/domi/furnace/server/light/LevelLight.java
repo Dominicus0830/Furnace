@@ -73,16 +73,7 @@ public final class LevelLight {
      */
     public static ChunkLight computeIsolated(int cx, int cz, StateReader blocks, int bedrockState, int minY, int maxY, boolean hasSkyLight) {
         ChunkLight own = ChunkLight.forHeight(minY, maxY);
-        LightWorld w = new LightWorld() {
-            public ChunkLight light(int x, int z) { return x == cx && z == cz ? own : null; }
-            public int state(int x, int y, int z) { return y < minY || y >= maxY ? StateIds.VOID_AIR : blocks.state(x, y, z); }
-            public int unloadedState() { return bedrockState; }
-            public int uniformSectionState(int x, int sy, int z) { return x == cx && z == cz ? blocks.uniformSectionState(sy) : -1; }
-            public boolean sectionMayEmit(int x, int sy, int z) { return x != cx || z != cz || blocks.sectionMayEmit(sy); }
-            public boolean sectionHasOnlyAir(int x, int sy, int z) { return x == cx && z == cz ? blocks.sectionHasOnlyAir(x, sy, z) : LightWorld.super.sectionHasOnlyAir(x, sy, z); }
-            public int minY() { return minY; }
-            public int maxY() { return maxY; }
-        };
+        LightWorld w = isolated(own, cx, cz, blocks, bedrockState, minY, maxY);
         new LevelLight(w, hasSkyLight).lightChunk(cx, cz);
         own.compact();   // 다 계산한 뒤 균일해진 층을 공유 상수로
         return own;
@@ -104,6 +95,36 @@ public final class LevelLight {
             public int maxY() { return maxY; }
         };
         new SkyLightEngine(w).computeSources(cx, cz);
+    }
+
+    /**
+     * 다른 빛 엔진이 저장한 빛(own) 위에서 이 청크의 발광 블록을 모두 다시 민다. 증가 전파는 이미 그만큼 밝은 칸에서 멈추므로 맞는 빛은 한 칸도
+     * 안 바뀌고, 발광 블록이 닿아야 할 만큼 밝지 않은 칸만 고친다. 청크 밖은 올릴 때 가장자리 맞추기가 잇는다. 월드 상태를 읽지 않는다.
+     */
+    public static void respreadEmitters(ChunkLight own, int cx, int cz, StateReader blocks, int bedrockState, int minY, int maxY) {
+        LightWorld w = isolated(own, cx, cz, blocks, bedrockState, minY, maxY);
+        w.begin();
+        try {
+            BlockLightEngine e = new BlockLightEngine(w);
+            e.propagateLightSources(cx, cz);
+            e.runUpdates();
+        } finally {
+            w.end();
+        }
+    }
+
+    /** 이 청크 하나만 있는 세계(이웃은 없음 — 블록은 bedrockState 로 보인다). */
+    private static LightWorld isolated(ChunkLight own, int cx, int cz, StateReader blocks, int bedrockState, int minY, int maxY) {
+        return new LightWorld() {
+            public ChunkLight light(int x, int z) { return x == cx && z == cz ? own : null; }
+            public int state(int x, int y, int z) { return y < minY || y >= maxY ? StateIds.VOID_AIR : blocks.state(x, y, z); }
+            public int unloadedState() { return bedrockState; }
+            public int uniformSectionState(int x, int sy, int z) { return x == cx && z == cz ? blocks.uniformSectionState(sy) : -1; }
+            public boolean sectionMayEmit(int x, int sy, int z) { return x != cx || z != cz || blocks.sectionMayEmit(sy); }
+            public boolean sectionHasOnlyAir(int x, int sy, int z) { return x == cx && z == cz ? blocks.sectionHasOnlyAir(x, sy, z) : LightWorld.super.sectionHasOnlyAir(x, sy, z); }
+            public int minY() { return minY; }
+            public int maxY() { return maxY; }
+        };
     }
 
     /**

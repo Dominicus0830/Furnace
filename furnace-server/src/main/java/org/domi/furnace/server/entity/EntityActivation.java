@@ -119,6 +119,7 @@ public final class EntityActivation {
         maxRange = Math.max(maxRange, s.villagers());
         maxRange = Math.min((simulationDistance << 4) - 8, maxRange);
         int height = level.maxBuildHeight() - level.minBuildHeight();
+        level.entities().beginPending();
         for (Player p : players) {
             if (p.removedFromLevel()) continue;   // Spigot 은 level.players() 를 돈다 — 제거된(죽고 20틱 뒤·크레딧) 플레이어는 없다
             if (s.ignoreSpectators() && p.isSpectator()) continue;
@@ -131,7 +132,7 @@ public final class EntityActivation {
                 b[3] = pb.maxX() + r; b[4] = pb.maxY() + height; b[5] = pb.maxZ() + r;
             }
             AABB maxBB = pb.inflate(maxRange, height, maxRange);
-            level.entities().forEachInTallBox(maxBB, e -> activateEntity(e, st, s, now, pb, height));
+            level.entities().forEachPending(maxBB, e -> activateEntity(e, st, s, now, pb, height));
         }
     }
 
@@ -141,22 +142,23 @@ public final class EntityActivation {
         return zones == null ? -1 : zones.activationRangeAt(e.chunkX(), e.chunkZ());
     }
 
-    /** Paper activateEntity. */
-    private static void activateEntity(Entity e, LevelState st, EntityActivationSettings s, long now, AABB player, int height) {
+    /** Paper activateEntity. 이번 틱에 활성이면(다른 플레이어를 볼 것도 없으면) 참. */
+    private static boolean activateEntity(Entity e, LevelState st, EntityActivationSettings s, long now, AABB player, int height) {
         if (now > e.activatedTick) {
             int zoneRange = zoneRange(e, st);
             if (zoneRange >= 0 && !e.alwaysActiveKind && !e.pluginAlwaysActive) {   // 틱 구역이 정한 범위(0 = 늘)
                 if (zoneRange == 0 || e.boundingBox().intersects(player.inflate(zoneRange, height, zoneRange))) e.activatedTick = now;
-                return;
+                return now <= e.activatedTick;
             }
             if (alwaysActive(e, s)) {
                 e.activatedTick = now;
-                return;
+                return true;
             }
             double[] b = st.box[e.activationType];
             AABB eb = e.boundingBox();
             if (eb.intersects(b[0], b[1], b[2], b[3], b[4], b[5])) e.activatedTick = now;
         }
+        return now <= e.activatedTick;
     }
 
     /** Paper checkInactiveWakeup: 오래 비활성이고 몫이 남았으면 깨울 틱 수, 아니면 -1(몫을 하나 쓴다). */

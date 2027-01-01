@@ -148,4 +148,96 @@ class PacketRunTest {
         out.addAll(messages(ch));
         assertArrayEquals(new byte[] {1, 1, 1, 2, 1, 0, 1, 3, 1, 0, 1, 4, 1, 5, 1, 6, 1, 7}, bytes(out));
     }
+
+    /** 앞뒤로 작은 패킷을 하나씩 두고 body 를 부른다. 시험용 채널은 flush 안에서 줄 선 작업을 또 돌리므로 그때그때 비운다. */
+    private static List<ByteBuf> sendAround(EmbeddedChannel ch, Player p, Runnable body) {
+        p.send(new Sized(1, 3));
+        List<ByteBuf> out = messages(ch);
+        body.run();
+        out.addAll(messages(ch));
+        p.send(new Sized(2, 3));
+        out.addAll(messages(ch));
+        return out;
+    }
+
+    /** 하나씩 쓰는 길(모르는 처리기가 낀 연결)과 통째로 잇는 길이 같은 바이트를 낸다 — 압축 임계값 경계, 한 번에 못 담는 큰 묶음까지. */
+    @Test
+    void wholeBundleHasTheSameBytesAsPacketByPacket() {
+        List<Packet> small = List.of(new Sized(3, 0), new Sized(66, 30), new Sized(300, 254), new Sized(5, 255), new Sized(6, 256), new Sized(7, 3000), new Sized(8, 1));
+        List<Packet> big = new ArrayList<>();
+        for (int i = 0; i < 40; i++) big.add(new Sized(i, 1500));
+        for (int threshold : new int[] {-1, 0, 1, 64, 256}) {
+            for (List<Packet> packets : List.of(small, big)) {
+                PacketBundle bundle = new PacketBundle(packets);
+                byte[] first = null;
+                for (int viewer = 0; viewer < 3; viewer++) {   // 여러 사람에게 — 둘째부터는 만들어 둔 바이트
+                    var ch = threshold < 0 ? new EmbeddedChannel(new FrameEncoder()) : new EmbeddedChannel(new FrameEncoder(), new CompressionEncoder(threshold));
+                    Player p = player(ch);
+                    byte[] got = bytes(sendAround(ch, p, () -> p.sendBundle(bundle)));
+                    if (first == null) first = got;
+                    else assertArrayEquals(first, got);
+                }
+                var pass = new ChannelOutboundHandlerAdapter();
+                var ch = threshold < 0 ? new EmbeddedChannel(pass, new FrameEncoder()) : new EmbeddedChannel(new FrameEncoder(), new CompressionEncoder(threshold), pass);
+                if (threshold >= 0) assertNull(PacketRun.open(ch));
+                Player p = player(ch);
+                assertArrayEquals(bytes(sendAround(ch, p, () -> p.sendBundle(packets))), first, "threshold " + threshold + " packets " + packets.size());
+            }
+        }
+    }
+
+    /** 이어 붙인 것은 flush 때 한 덩이로 나가고, 쓴 쪽의 약속은 그때 모두 끝난다. 큰 본문은 베끼지 않아도 차례가 같다. */
+    @Test
+    void framesJoinUntilFlushAndPromisesComplete() {
+        var ch = new EmbeddedChannel(new FrameEncoder());
+        List<io.netty.channel.ChannelFuture> written = new ArrayList<>();
+        for (int size : new int[] {1, 2, 200, 4097, 3, 60_000, 4}) written.add(ch.write(io.netty.buffer.Unpooled.wrappedBuffer(new byte[size])));
+        assertFalse(written.get(written.size() - 1).isDone(), "flush 전에는 끝나지 않는다");
+        ch.flush();
+        for (var w : written) assertTrue(w.isSuccess());
+        List<ByteBuf> out = messages(ch);
+        assertEquals(5, out.size(), "이은 것 셋 + 큰 본문 둘");
+        ByteBuf all = io.netty.buffer.Unpooled.wrappedBuffer(bytes(out));
+        for (int size : new int[] {1, 2, 200, 4097, 3, 60_000, 4}) {
+            assertEquals(size, Types.readVarInt(all));
+            all.skipBytes(size);
+        }
+        assertFalse(all.isReadable());
+        var last = ch.write(io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {9}));
+        ch.close();
+        assertTrue(last.isDone(), "flush 없이 닫혀도 약속이 매달리지 않는다");
+    }
+
+    /** 소켓 쪽의 플러그인 처리기는 큰 본문도 길이까지 한 덩이인 프레임으로 본다. */
+    @Test
+    void handlerNearTheSocketSeesWholeFrames() {
+        List<Integer> seen = new ArrayList<>();
+        var spy = new ChannelOutboundHandlerAdapter() {
+            @Override public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+                ByteBuf b = ((ByteBuf) msg).duplicate();
+                assertEquals(Types.readVarInt(b), b.readableBytes());
+                seen.add(b.readableBytes());
+                ctx.write(msg, promise);
+            }
+        };
+        var ch = new EmbeddedChannel(spy, new FrameEncoder());
+        for (int size : new int[] {1, 300, 5000, 2}) ch.write(io.netty.buffer.Unpooled.wrappedBuffer(new byte[size]));
+        ch.flush();
+        assertEquals(List.of(1, 300, 5000, 2), seen);
+        bytes(messages(ch));
+    }
+
+    /** 암호화 단계를 끼우기 전에 쓴 것은 평문으로 나간다. */
+    @Test
+    void pendingFramesLeaveBeforeEncryptionStarts() throws Exception {
+        var ch = new EmbeddedChannel(new FrameEncoder());
+        ch.write(io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {7}));
+        FrameEncoder.writePending(ch);
+        ch.pipeline().addFirst(cipher());
+        ch.writeAndFlush(io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {7}));
+        byte[] got = bytes(messages(ch));
+        assertArrayEquals(new byte[] {1, 7}, java.util.Arrays.copyOf(got, 2));
+        assertEquals(4, got.length);
+        assertFalse(got[2] == 1 && got[3] == 7, "뒤의 것은 암호화된다");
+    }
 }
