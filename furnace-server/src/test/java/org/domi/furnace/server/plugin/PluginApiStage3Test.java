@@ -685,6 +685,43 @@ class PluginApiStage3Test {
     }
 
     @Test
+    void ridingPlayerPicksUpItemsWithinVehicleBox() throws Exception {
+        Player p = player(8.5, -60, 8.5);
+        boolean[] taken = at(r -> {
+            r.adopt(p);
+            var level = r.level();
+            var item = new org.domi.furnace.server.entity.ItemEntity(level, level.nextEntityId(), 10.1, -60, 8.5,
+                    new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:stone"), 1), 0, 0, 0);
+            item.setNoPickUpDelay();
+            level.addFreshEntity(item);
+            r.tick();
+            boolean walking = item.isRemoved();   // 걸어서는 상자 밖
+            var boat = new org.domi.furnace.server.entity.Boat(level, level.nextEntityId());
+            boat.setPos(8.5, -60, 8.5);
+            level.addFreshEntity(boat);
+            p.startRiding(boat, true);
+            r.tick();
+            return new boolean[] {walking, item.isRemoved()};
+        });
+        assertArrayEquals(new boolean[] {false, true}, taken);
+    }
+
+    @Test
+    void arrivingFromAnotherDimensionLowersShield() throws Exception {
+        Player p = player(8.5, -60, 8.5);
+        boolean[] blocking = at(r -> {
+            p.inventory().set(p.inventory().heldWindowSlot(), new org.domi.furnace.server.entity.ItemStack(
+                    org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:shield"), 1, null));
+            assertTrue(org.domi.furnace.server.entity.Shields.tryStart(p, 0, p.inventory().get(p.inventory().heldWindowSlot())));
+            p.usingTicks -= 5;
+            boolean before = p.isBlocking();
+            r.adoptAfterDimensionChange(p, new org.domi.furnace.server.entity.DimensionTransition(r.level(), 8.5, -60, 8.5, 0, 0, 0, 0, 0, false, null, false), null);
+            return new boolean[] {before, p.isBlocking()};
+        });
+        assertArrayEquals(new boolean[] {true, false}, blocking);
+    }
+
+    @Test
     void expOrbAmountCanBeChanged() throws Exception {
         on(PlayerExpChangeEvent.class, e -> e.setAmount(e.amount() * 10));
         Player p = player(8.5, -60, 8.5);

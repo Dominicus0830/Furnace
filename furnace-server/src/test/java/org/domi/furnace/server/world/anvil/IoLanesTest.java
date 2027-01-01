@@ -80,17 +80,31 @@ class IoLanesTest {
         assertEquals(List.of(1, 2), seen);
     }
 
+    @Test
+    void queuedWrites_countsWaitingSavesButNotReads() {
+        List<Runnable> held = new ArrayList<>();
+        IoLanes lanes = new IoLanes(held::add, 4);
+        for (int i = 0; i < 5; i++) lanes.writeLane(i * 32, 0).execute(() -> { });
+        lanes.readLane(7, 7).execute(() -> { });
+        assertEquals(5, lanes.queuedWrites());
+        assertEquals(6, lanes.totalBacklog());
+        while (!held.isEmpty()) held.removeLast().run();
+        assertEquals(0, lanes.queuedWrites());
+    }
+
     /** 청크 읽기는 다른 청크의 밀린 저장을 앞지르고, 그 청크의 저장(도는 중이어도)·기준점은 앞지르지 않는다. */
     @Test
     void read_passesOtherSaves_butNotItsOwnChunk() throws Exception {
         var pool = Executors.newFixedThreadPool(2);
         IoLanes lanes = new IoLanes(pool, 4);
-        CountDownLatch gate = new CountDownLatch(1);
+        CountDownLatch gate = new CountDownLatch(1), running = new CountDownLatch(1);
         List<String> order = Collections.synchronizedList(new ArrayList<>());
         lanes.writeLane(0, 0).execute(() -> {   // 도는 중인 저장
+            running.countDown();
             try { gate.await(); } catch (InterruptedException e) { throw new RuntimeException(e); }
             order.add("w0");
         });
+        assertTrue(running.await(5, TimeUnit.SECONDS));   // 아직 안 돌았으면 뒤에 넣은 읽기가 이것도 앞지른다
         lanes.writeLane(1, 0).execute(() -> order.add("w1"));
         lanes.writeLane(2, 0).execute(() -> order.add("w2"));
         lanes.readLane(0, 0).execute(() -> order.add("r0"));

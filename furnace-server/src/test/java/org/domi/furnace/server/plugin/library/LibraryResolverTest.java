@@ -484,6 +484,34 @@ class LibraryResolverTest {
         }
     }
 
+    /** 연결이 몇 초 끊겨도(여기서는 서버가 늦게 열린다) 다섯·여섯 번째 시도까지 간다. 지연 200ms: 시도는 0·0.2·0.6·1.4·3.0·6.2초. */
+    @Test
+    void httpFetcherKeepsTryingWhenTheConnectionDrops() throws Exception {
+        int port;
+        try (java.net.ServerSocket probe = new java.net.ServerSocket(0)) {
+            port = probe.getLocalPort();
+        }
+        HttpServer srv = HttpServer.create();
+        srv.createContext("/x", ex -> reply(ex, 200, "late".getBytes(StandardCharsets.UTF_8)));
+        Thread late = new Thread(() -> {
+            try {
+                Thread.sleep(2200);
+                srv.bind(new InetSocketAddress("127.0.0.1", port), 0);
+                srv.start();
+            } catch (IOException | InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        late.start();
+        try {
+            LibraryResolver.HttpFetcher f = new LibraryResolver.HttpFetcher(5, 200);
+            assertEquals("late", new String(f.get(URI.create("http://127.0.0.1:" + port + "/x"), 100), StandardCharsets.UTF_8));
+        } finally {
+            late.join();
+            srv.stop(0);
+        }
+    }
+
     private static void reply(com.sun.net.httpserver.HttpExchange ex, int code, byte[] body) throws IOException {
         ex.sendResponseHeaders(code, body.length == 0 ? -1 : body.length);
         if (body.length > 0) ex.getResponseBody().write(body);
@@ -650,6 +678,20 @@ class LibraryResolverTest {
                 () -> r.ensurePinned(new ServerLibraries.Artifact("com.mojang:b:1.0", pin, ServerLibraries.Repo.MOJANG)));
         assertEquals(1, requests.stream().filter(u -> u.startsWith(MOJANG_REPO)).count(), "같은 호스트는 다시 묻지 않는다(제한 시간을 묶음마다 기다리지 않는다)");
         assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:c:1.0", pin, ServerLibraries.Repo.CENTRAL)), "다른 저장소는 그대로 받는다");
+    }
+
+    @Test
+    void serverLibrariesFallBackToTheCentralMirror() throws Exception {
+        byte[] good = jarBytes("good");
+        String pin = hex("SHA-256", good);
+        LibraryResolver r = new LibraryResolver(LibrarySettings.DEFAULT, cache, LibraryResolver.CENTRAL, (uri, max) -> {
+            requests.add(uri.toString());
+            if (uri.toString().startsWith(LibraryResolver.CENTRAL.toString())) throw new LibraryResolver.RetriesExhausted("HTTP 429");
+            return good;
+        }, LOG);
+        assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:a:1.0", pin, ServerLibraries.Repo.CENTRAL)));
+        assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:b:1.0", pin, ServerLibraries.Repo.CENTRAL)));
+        assertEquals(1, requests.stream().filter(u -> u.startsWith(LibraryResolver.CENTRAL.toString())).count(), "한 번 거절하면 그 뒤로는 거울부터");
     }
 
     @Test

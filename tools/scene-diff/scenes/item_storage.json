@@ -1,0 +1,36 @@
+{
+  "about": "구성 요소를 단 아이템의 저장 모양·보내는 모양과 상자 잠금(열쇠 이름)·모루 메뉴",
+  "watch": [[-6, -61, -6, 8, -55, 8]],
+  "player": {"pos": [0.5, -60, 0.5], "yaw": 0, "pitch": 30, "gamemode": "survival"},
+  "setup": [
+    "setblock 0 -60 2 minecraft:chest[facing=north]{Lock:\"key\"}",
+    "setblock -2 -60 2 minecraft:chest[facing=north]",
+    "item replace block 0 -60 2 container.0 with minecraft:apple 5",
+    "item replace block -2 -60 2 container.0 with minecraft:diamond_sword[damage=10,enchantments={levels:{\"minecraft:sharpness\":3}},custom_name='\"hi\"',lore=['\"a\"'],repair_cost=2]",
+    "item replace block -2 -60 2 container.1 with minecraft:goat_horn[instrument=\"minecraft:ponder_goat_horn\"]",
+    "item replace block -2 -60 2 container.2 with minecraft:stick[unbreakable={},custom_model_data=7,attribute_modifiers={modifiers:[{type:\"minecraft:generic.attack_damage\",id:\"minecraft:a\",amount:2.0d,operation:\"add_value\"}]},hide_additional_tooltip={}]",
+    "item replace block -2 -60 2 container.3 with minecraft:written_book[written_book_content={title:\"t\",author:\"a\",pages:['{\"text\":\"p\"}'],generation:1}]",
+    "item replace block -2 -60 2 container.4 with minecraft:firework_rocket[fireworks={flight_duration:2,explosions:[{shape:\"large_ball\",colors:[I;255],has_twinkle:1b}]}]",
+    "item replace block -2 -60 2 container.5 with minecraft:potion[potion_contents={potion:\"minecraft:swiftness\",custom_color:255}]",
+    "item replace block -2 -60 2 container.6 with minecraft:shulker_box[lock=\"key\",container=[{slot:3,item:{id:\"minecraft:clay_ball\",count:3}}]]",
+    "item replace block -2 -60 2 container.7 with minecraft:tropical_fish_bucket[bucket_entity_data={BucketVariantTag:65536}]",
+    "item replace block -2 -60 2 container.8 with minecraft:leather_helmet[dyed_color={rgb:255},trim={pattern:\"minecraft:bolt\",material:\"minecraft:copper\"}]",
+    "item replace entity Scene hotbar.0 with minecraft:stick",
+    "item replace entity Scene hotbar.1 with minecraft:stick[custom_name='\"key\"']"
+  ],
+  "steps": [
+    {"check": "저장 모양"},
+    {"bot": "held", "slot": 0}, {"bot": "use_on", "pos": [0, -60, 2], "face": "north"}, {"step": 2}, {"check": "이름 없는 막대로는 잠김"},
+    {"bot": "held", "slot": 1}, {"bot": "use_on", "pos": [0, -60, 2], "face": "north"}, {"step": 4}, {"check": "열쇠로 열기"},
+    {"bot": "close"}, {"step": 10},
+    {"bot": "use_on", "pos": [-2, -60, 2], "face": "north"}, {"step": 4}, {"check": "NBT 아이템 보내기"},
+    {"bot": "close"}, {"step": 10},
+    {"cmd": "setblock 2 -60 0 minecraft:anvil"},
+    {"cmd": "experience set Scene 30 levels"},
+    {"cmd": "item replace entity Scene hotbar.4 with minecraft:diamond_sword[damage=1000]"},
+    {"cmd": "item replace entity Scene hotbar.5 with minecraft:diamond 3"},
+    {"bot": "use_on", "pos": [2, -60, 0], "face": "up"}, {"step": 2}, {"check": "모루 열기"},
+    {"bot": "click", "slot": 34, "mode": 1}, {"bot": "click", "slot": 35, "mode": 1}, {"step": 2}, {"check": "모루에 넣기"},
+    {"bot": "click", "slot": 2, "mode": 1}, {"step": 2}, {"check": "모루에서 꺼내기"}
+  ]
+}

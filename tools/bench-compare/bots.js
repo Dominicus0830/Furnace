@@ -10,7 +10,7 @@ const MODULES = process.env.BOT_MODULES || path.join(__dirname, '..', 'bot-test'
 const mc = require(path.join(MODULES, 'minecraft-protocol'));
 
 const cfg = JSON.parse(process.argv[2]);
-const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', light = false, joinMs = 100, version = '1.21.1' } = cfg;
+const { port = 25590, count, offset = 0, total = count, viewDistance = 10, speed = 5.6, mode = 'stand', light = false, joinMs = 100, version = '1.21.1', roam = 14, walkAll = false } = cfg;
 // 패킷 번호는 판마다 다르다
 const IDS = Object.fromEntries(Object.entries(require(path.join(MODULES, 'minecraft-data'))(version).protocol.play.toClient.types.packet[1][0].type[1].mappings).map(e => [e[1], Number(e[0])]));
 const MAP_CHUNK = IDS.map_chunk;
@@ -140,10 +140,11 @@ let lastTick = now(), cpu0 = null;
 function step() {
   const t = now(), dt = t - lastTick; lastTick = t;
   if (measuring) lag.push(Math.max(0, dt - 50));
-  if (!measuring || mode !== 'walk') return;
+  if (!measuring || (mode !== 'walk' && mode !== 'town')) return;
   for (const s of bots) {
     if (s.x === null || s.ended) continue;
-    const angle = 2 * Math.PI * s.g / total, ux = Math.cos(angle), uz = Math.sin(angle);
+    if (mode === 'town' && !walkAll && s.g % 2 !== 0) continue;       // 마을: 짝수 번호만 걷고 홀수는 서 있다(walkAll 이면 모두 걷는다)
+    const dir = s.dir || 1, angle = 2 * Math.PI * s.g / total, ux = Math.cos(angle) * dir, uz = Math.sin(angle) * dir;
     const d = speed * Math.min(dt, 250) / 1000, nx = s.x + ux * d, nz = s.z + uz * d;
     // 앞 16블록까지의 청크를 받았을 때만 나아간다
     const ok = [0, 8, 16].every(k => s.have.has(Math.floor((nx + ux * k) / 16) + ',' + Math.floor((nz + uz * k) / 16)));
@@ -157,6 +158,7 @@ function step() {
       const target = h === null ? s.y : h + 0.1;
       s.y = Math.abs(target - s.y) > 1.5 ? s.y + Math.sign(target - s.y) * 1.5 : target;
       s.x = nx; s.z = nz;
+      if (mode === 'town' && s.x0 !== undefined && Math.hypot(s.x - s.x0, s.z - s.z0) > roam && (s.x - s.x0) * ux + (s.z - s.z0) * uz > 0) s.dir = -dir;   // 마을 안에서 오간다
     } else s.stall += dt;
     try { s.c.write('position', { x: s.x, y: s.y, z: s.z, ...AIR }); } catch (e) { /* 끊긴 봇 */ }
   }
@@ -180,6 +182,7 @@ function report() {
     bots: bots.length, elapsed, alive: bots.filter(s => s.logged && !s.ended).length, kicked: bots.map(s => s.kicked).filter(Boolean).slice(0, 3),
     joinMs: bots.map(s => s.fullAt === null ? null : s.fullAt - s.joinAt),
     chunks: bots.reduce((a, s) => a + s.chunks, 0), chunkBytes,
+    rxBytes: bots.reduce((a, s) => a + (s.c.socket && s.read0 !== undefined ? s.c.socket.bytesRead - s.read0 : 0), 0),   // 측정 구간에 서버가 보낸 바이트(압축된 그대로)
     fill: bots.map(s => s.fillSamples.length ? s.fillSamples.reduce((a, b) => a + b, 0) / s.fillSamples.length : fill(s)),
     dist: bots.map(s => s.x0 === undefined || s.x === null ? 0 : Math.hypot(s.x - s.x0, s.z - s.z0)), stall: bots.map(s => s.walk ? s.stall / s.walk : 0), corrections: bots.reduce((a, s) => a + s.corr, 0),
     acks: acks.map(v => +v.toFixed(1)), blockUpdates,
@@ -198,7 +201,7 @@ function report() {
     if (cmd === 'measure') {
       measuring = true; measureAt = now(); lastTick = now(); cpu0 = process.cpuUsage(); blockUpdates = 0; chunkBytes = 0; lag.length = 0;
       if (light) for (const s of bots) if (s.logged && !s.ended) s.lighten();
-      for (const s of bots) { s.acks = []; s.sent.clear(); s.chunks = 0; s.corr = 0; s.x0 = s.x; s.z0 = s.z; s.stall = 0; s.walk = 0; s.fillSamples = []; try { s.c.write('abilities', { flags: 2 }); } catch (e) { /* 끊긴 봇 */ } }
+      for (const s of bots) { s.acks = []; s.sent.clear(); s.chunks = 0; s.corr = 0; s.x0 = s.x; s.z0 = s.z; s.read0 = s.c.socket ? s.c.socket.bytesRead : 0; s.stall = 0; s.walk = 0; s.fillSamples = []; try { s.c.write('abilities', { flags: 2 }); } catch (e) { /* 끊긴 봇 */ } }
       // 봇마다 0.53초에 한 번, 시각을 흩어서(Furnace 의 limits.use-window-ms=300 보다 드물게). 50ms 의 배수로 보내면 클릭이 늘 틱의 같은 때에
       // 닿아 한가한 장면의 중앙값이 판마다 0~50ms 사이 아무 값이나 된다.
       let k = 0;

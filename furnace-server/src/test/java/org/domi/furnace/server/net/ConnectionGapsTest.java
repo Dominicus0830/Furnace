@@ -196,6 +196,26 @@ class ConnectionGapsTest {
         }
     }
 
+    /** 전역 스레드가 오래 막혀도(밀린 명령·플러그인) keep-alive 는 제때 나간다 — 못 받으면 클라이언트가 30초 뒤 스스로 끊는다. */
+    @Test
+    void keepAliveGoesOutWhileTheGlobalThreadIsBusy() throws Exception {
+        try (TestClient c = TestClient.join(port, "KaBusy")) {
+            KeepAliveState k = KeepAliveState.of(awaitPlayer("KaBusy").connection());
+            var gate = new java.util.concurrent.CountDownLatch(1);
+            var busy = sched.global().execute(() -> {
+                try { gate.await(20, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+            });
+            try {
+                k.time(KeepAliveState.millis() - KeepAliveState.INTERVAL_MS + 100);
+                long sent = c.await(org.domi.furnace.server.net.protocol.play.KeepAliveClientbound.ID).readLong();
+                assertEquals(k.challenge(), sent);
+                assertFalse(busy.isDone());
+            } finally {
+                gate.countDown();
+            }
+        }
+    }
+
     @Test
     void keepAliveWaitsForPapersLimitBeforeTimingOut() {
         KeepAliveState k = new KeepAliveState();

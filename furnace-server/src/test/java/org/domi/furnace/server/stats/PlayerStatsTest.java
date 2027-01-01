@@ -56,5 +56,16 @@ class PlayerStatsTest {
         assertEquals(2, Types.readVarInt(buf));
         buf.release();
         assertEquals(0, back.takeDirtyPacket().stats().size(), "보낸 뒤엔 변경분이 없다");
+        back.increment("minecraft:interact_with_loom", 1);
+        back.increment("minecraft:play_time", 1);
+        back.increment("minecraft:interact_with_loom", 1);
+        assertEquals(java.util.List.of("minecraft:interact_with_loom", "minecraft:play_time"), back.dirtyNames(), "다시 바뀐 것만, 처음 바뀐 순서로");
+        assertEquals(java.util.List.of(3, 1), java.util.List.copyOf(back.takeDirtyPacket().stats().values()));
+        back.markDirty("minecraft:jump");   // 값이 없는 통계도 표시할 수 있다(0 으로 보낸다)
+        back.increment("minecraft:jump", 2);
+        assertEquals(java.util.List.of("minecraft:jump"), back.dirtyNames());
+        back.clearDirty();
+        back.increment("minecraft:jump", 1);
+        assertEquals(java.util.List.of(3), java.util.List.copyOf(back.takeDirtyPacket().stats().values()), "비운 뒤에도 다시 표시된다");
     }
 }

@@ -32,12 +32,17 @@ class BackgroundPriorityTest {
         int mine = BackgroundPriority.nice(me);
         assertTrue(id > 0 && id != me);
         assumeTrue(BackgroundPriority.nice(id) < BackgroundPriority.NICE, "시험 프로세스가 이미 낮다");
-        assertTrue(BackgroundPriority.lower(List.of(id)));
+        assumeTrue(BackgroundPriority.nice(id) < BackgroundPriority.SUPPORT_NICE, "시험 프로세스가 이미 낮다");
+        assertTrue(BackgroundPriority.lower(List.of(id), BackgroundPriority.SUPPORT_NICE));
+        assertEquals(BackgroundPriority.SUPPORT_NICE, BackgroundPriority.nice(id));
+        assertTrue(BackgroundPriority.lower(List.of(id), BackgroundPriority.NICE));
+        assertEquals(BackgroundPriority.NICE, BackgroundPriority.nice(id));
+        assertTrue(BackgroundPriority.lower(List.of(id), BackgroundPriority.SUPPORT_NICE), "이미 더 낮으면 건드리지 않는다");
         assertEquals(BackgroundPriority.NICE, BackgroundPriority.nice(id));
         assertEquals(mine, BackgroundPriority.nice(me));
         end.countDown();
         t.join();
-        assertTrue(BackgroundPriority.lower(List.of(id)), "끝난 스레드는 실패로 치지 않는다");
+        assertTrue(BackgroundPriority.lower(List.of(id), BackgroundPriority.NICE), "끝난 스레드는 실패로 치지 않는다");
     }
 
     /** enable 을 부르지 않은 곳(시험·도구)에서는 그대로다. 일꾼은 기본 공장과 같은 클래스 로더·데몬에 낮은 자바 우선순위. */

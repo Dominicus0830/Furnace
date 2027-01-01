@@ -32,22 +32,36 @@ public final class Downloader {
         if (Files.isRegularFile(target) && (sha1 == null || sha1(target).equalsIgnoreCase(sha1))) return target;
         Files.createDirectories(target.toAbsolutePath().getParent());
         Path tmp = target.resolveSibling(target.getFileName() + ".part");
-        try {
-            HttpResponse<InputStream> r = http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
-            if (r.statusCode() != 200) throw new IOException("내려받기 실패 " + r.statusCode() + ": " + url);
-            try (InputStream in = r.body()) {
-                Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
+        IOException last = null;
+        for (int attempt = 0; attempt < 6; attempt++) {   // 인터넷이 잠깐 끊겨도 넘어가게(첫 기동 때도 돈다): 1·2·4·8·16초
+            try {
+                if (attempt > 0) Thread.sleep(1000L << (attempt - 1));
+                HttpResponse<InputStream> r = http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+                int code = r.statusCode();
+                try (InputStream in = r.body()) {
+                    if (code == 200) Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (code != 200) {
+                    last = new IOException("내려받기 실패 " + code + ": " + url);
+                    if (code != 429 && code < 500) throw last;   // 없는 파일 등은 다시 해도 같다
+                    continue;
+                }
+                if (sha1 != null && !sha1(tmp).equalsIgnoreCase(sha1)) {
+                    Files.deleteIfExists(tmp);
+                    last = new IOException("sha1 이 맞지 않는다: " + url);
+                    continue;
+                }
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                return target;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("내려받기 중단: " + url, e);
+            } catch (IOException e) {
+                if (e == last) throw e;
+                last = e;
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("내려받기 중단: " + url, e);
         }
-        if (sha1 != null && !sha1(tmp).equalsIgnoreCase(sha1)) {
-            Files.deleteIfExists(tmp);
-            throw new IOException("sha1 이 맞지 않는다: " + url);
-        }
-        Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
-        return target;
+        throw last;
     }
 
     public static String sha1(Path p) throws IOException {

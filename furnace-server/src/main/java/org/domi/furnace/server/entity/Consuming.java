@@ -95,8 +95,12 @@ public final class Consuming {
             return;
         }
         if (s.isEmpty() || duration0(s) < 0) { p.stopUsingItem(); return; }
+        // LivingEntity.updateUsingItem: 사용 시간의 21.875% 가 지난 뒤 남은 틱이 4의 배수면 먹는·마시는 효과
+        if (p.totalEatTimeTicks - p.usingTicks > (int) (p.totalEatTimeTicks * 0.21875F) && p.usingTicks % 4 == 0) useEffects(p, s, 5);
         if (--p.usingTicks > 0) return;
         int hand = p.usingHand;
+        p.send(new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 9));   // ServerPlayer.completeUsingItem: 본인에게 다 먹음
+        useEffects(p, s, 16);
         p.stopUsingItem();
         // 플러그인 PlayerItemConsumeEvent 취소: 효과·소비 없이, 클라이언트가 먼저 줄인 손 칸을 되돌린다
         if (!p.vitals().env().gameEvents().playerConsume(p, s, hand)) {
@@ -104,6 +108,30 @@ public final class Consuming {
             return;
         }
         finish(p, region, inv, ws, s);
+        org.domi.furnace.server.plugin.ClientResync.inventory(p);   // Paper completeUsingItem 끝: updateInventory
+    }
+
+    private static boolean isDrink(String n) {
+        return n.equals("minecraft:potion") || n.equals("minecraft:milk_bucket") || n.equals("minecraft:honey_bottle") || n.equals("minecraft:ominous_bottle");
+    }
+
+    private static String eatSound(String n) {
+        return n.equals("minecraft:honey_bottle") ? "minecraft:item.honey_bottle.drink" : "minecraft:entity.generic.eat";
+    }
+
+    /** LivingEntity.triggerItemUseEffects: 먹는·마시는 소리(본인은 클라이언트가 내므로 뺀다). 음식 입자는 클라이언트 것이지만 난수는 같이 쓴다. */
+    private static void useEffects(Player p, ItemStack s, int particles) {
+        var level = p.currentLevel;
+        if (level == null) return;
+        String n = ItemTools.itemName(s);
+        if (isDrink(n)) {
+            String sound = n.equals("minecraft:honey_bottle") ? "minecraft:item.honey_bottle.drink" : "minecraft:entity.generic.drink";
+            Shields.playSoundExceptSelf(p, level, sound, 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+            return;
+        }
+        var random = p.random();
+        for (int i = 0; i < particles * 3; i++) random.nextFloat();
+        Shields.playSoundExceptSelf(p, level, eatSound(n), 0.5F + 0.5F * random.nextInt(2), (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
     }
 
     private static String n0(ItemStack s) { return s.isEmpty() ? "" : ItemTools.itemName(s); }
@@ -144,7 +172,11 @@ public final class Consuming {
             int nutrition = f.get("nutrition") instanceof Number x ? x.intValue() : 0;
             float sat = f.get("saturation") instanceof Number x ? x.floatValue() : 0;
             v.eatFood(nutrition, sat, s);
-            consumeTrigger(p, s);   // 바닐라 Player.eat: foodData.eat → consume_item → super.eat(효과)
+            var level = p.currentLevel;
+            if (level != null) level.playSound(null, p.x(), p.y(), p.z(), "minecraft:entity.player.burp", "players", 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+            consumeTrigger(p, s);   // 바닐라 Player.eat: foodData.eat → 트림 → consume_item → super.eat(소리·효과)
+            if (level != null) level.playSound(null, p.x(), p.y(), p.z(), eatSound(n), "neutral", 1.0F,
+                    1.0F + (level.random().nextFloat() - level.random().nextFloat()) * 0.4F);
             if (f.get("effects") instanceof List<?> fx) {
                 for (Object o : fx) {
                     if (!(o instanceof Map<?, ?> m) || !(m.get("effect") instanceof Map<?, ?> e)) continue;

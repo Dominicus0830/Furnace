@@ -18,6 +18,9 @@ public class GoalSelector {
 
     private final Map<Goal.Flag, WrappedGoal> lockedFlags = new EnumMap<>(Goal.Flag.class);
     private final Set<WrappedGoal> availableGoals = new LinkedHashSet<>();
+    /** availableGoals 를 넣은 순서대로 옮긴 배열(집합이 바뀌면 null) — 몹마다 틱에 세 번 훑어서 집합의 이어진 칸을 따라가지 않게. */
+    private WrappedGoal[] goals;
+    private static final WrappedGoal[] NONE = new WrappedGoal[0];
     private final EnumSet<Goal.Flag> disabledFlags = EnumSet.noneOf(Goal.Flag.class);
 
     public void addGoal(int priority, Goal goal) {
@@ -36,6 +39,7 @@ public class GoalSelector {
      */
     public void removeFromSet(Predicate<WrappedGoal> filter) {
         if (!ticking) {
+            goals = null;
             availableGoals.removeIf(filter);
             return;
         }
@@ -58,7 +62,10 @@ public class GoalSelector {
      * 다시 넣으면 표시를 끄고(그 패스에서 다시 보인다) 끝에서 빼고 넣어 바닐라처럼 맨 뒤로 간다.
      */
     public boolean addToSet(WrappedGoal w) {
-        if (!ticking) return availableGoals.add(w);
+        if (!ticking) {
+            goals = null;
+            return availableGoals.add(w);
+        }
         if (visibleContains(w)) return false;
         for (WrappedGoal x : availableGoals) if (x.leaving && x.equals(w)) x.leaving = false;
         pending().add(w);
@@ -105,6 +112,7 @@ public class GoalSelector {
         java.util.List<Object> ops = pendingOps;
         if (ops == null) return;
         pendingOps = null;
+        goals = null;
         for (Object op : ops) {
             if (op instanceof WrappedGoal w) {
                 availableGoals.add(w);
@@ -176,12 +184,18 @@ public class GoalSelector {
         }
     }
 
+    private WrappedGoal[] goals() {
+        WrappedGoal[] g = goals;
+        return g != null ? g : (goals = availableGoals.toArray(NONE));
+    }
+
     private void selectGoals() {
-        for (WrappedGoal w : availableGoals) {
+        WrappedGoal[] goals = goals();   // 도는 동안에는 집합이 바뀌지 않는다(넣기·빼기는 끝난 뒤로 미룬다)
+        for (WrappedGoal w : goals) {
             if (!w.leaving && w.isRunning() && (goalContainsAnyFlags(w, disabledFlags) || !w.canContinueToUse())) w.stop();
         }
-        lockedFlags.entrySet().removeIf(e -> !e.getValue().isRunning());
-        for (WrappedGoal w : availableGoals) {
+        if (!lockedFlags.isEmpty()) lockedFlags.values().removeIf(w -> !w.isRunning());
+        for (WrappedGoal w : goals) {
             if (!w.leaving && !w.isRunning() && !goalContainsAnyFlags(w, disabledFlags) && goalCanBeReplacedForAllFlags(w, lockedFlags) && w.canUse()) {
                 for (Goal.Flag f : w.getFlags()) {
                     lockedFlags.getOrDefault(f, NO_GOAL).stop();
@@ -204,12 +218,13 @@ public class GoalSelector {
     }
 
     private void tickGoals(boolean forceTickAllRunning) {
-        for (WrappedGoal w : availableGoals) {
+        for (WrappedGoal w : goals()) {
             if (!w.leaving && w.isRunning() && (forceTickAllRunning || w.requiresUpdateEveryTick())) w.tick();
         }
     }
 
-    public Set<WrappedGoal> getAvailableGoals() { return availableGoals; }
+    /** 읽기 전용 — 넣기·빼기는 {@link #addToSet}·{@link #removeFromSet}. */
+    public Set<WrappedGoal> getAvailableGoals() { return java.util.Collections.unmodifiableSet(availableGoals); }
 
     public void disableControlFlag(Goal.Flag f) { disabledFlags.add(f); }
 

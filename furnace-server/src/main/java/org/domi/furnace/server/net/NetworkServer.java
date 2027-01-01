@@ -191,23 +191,24 @@ public final class NetworkServer {
             uring = ioUringAvailable();
             if (!uring) log.warn(Lang.t("net.io-uring-unavailable", ioUringUnavailableReason()));
         }
+        int ioThreads = org.domi.furnace.server.sched.ThreadPlan.current().network();
         boolean epoll = !uring && useNativeTransport && io.netty.channel.epoll.Epoll.isAvailable();
         Class<? extends io.netty.channel.ServerChannel> channelType;
         if (uring) {
             bossGroup = new io.netty.incubator.channel.uring.IOUringEventLoopGroup(1);
-            workerGroup = new io.netty.incubator.channel.uring.IOUringEventLoopGroup();
+            workerGroup = new io.netty.incubator.channel.uring.IOUringEventLoopGroup(ioThreads);
             channelType = io.netty.incubator.channel.uring.IOUringServerSocketChannel.class;
             transportName = "io_uring";
             log.info("Using io_uring channel type");
         } else if (epoll) {
             bossGroup = new io.netty.channel.epoll.EpollEventLoopGroup(1);
-            workerGroup = new io.netty.channel.epoll.EpollEventLoopGroup();
+            workerGroup = new io.netty.channel.epoll.EpollEventLoopGroup(ioThreads);
             channelType = io.netty.channel.epoll.EpollServerSocketChannel.class;
             transportName = "epoll";
             log.info("Using epoll channel type");
         } else {
             bossGroup = new NioEventLoopGroup(1);
-            workerGroup = new NioEventLoopGroup();
+            workerGroup = new NioEventLoopGroup(ioThreads);
             channelType = NioServerSocketChannel.class;
             transportName = "nio";
             log.info("Using default channel type");
