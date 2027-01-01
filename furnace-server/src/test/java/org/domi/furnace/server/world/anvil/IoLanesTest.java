@@ -97,12 +97,14 @@ class IoLanesTest {
     void read_passesOtherSaves_butNotItsOwnChunk() throws Exception {
         var pool = Executors.newFixedThreadPool(2);
         IoLanes lanes = new IoLanes(pool, 4);
-        CountDownLatch gate = new CountDownLatch(1);
+        CountDownLatch gate = new CountDownLatch(1), running = new CountDownLatch(1);
         List<String> order = Collections.synchronizedList(new ArrayList<>());
         lanes.writeLane(0, 0).execute(() -> {   // 도는 중인 저장
+            running.countDown();
             try { gate.await(); } catch (InterruptedException e) { throw new RuntimeException(e); }
             order.add("w0");
         });
+        assertTrue(running.await(5, TimeUnit.SECONDS));   // 아직 안 돌았으면 뒤에 넣은 읽기가 이것도 앞지른다
         lanes.writeLane(1, 0).execute(() -> order.add("w1"));
         lanes.writeLane(2, 0).execute(() -> order.add("w2"));
         lanes.readLane(0, 0).execute(() -> order.add("r0"));
