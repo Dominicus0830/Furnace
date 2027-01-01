@@ -927,8 +927,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     protected boolean hasTarget() { return target != null; }
 
-    /** canAttackType: 이 몹이 그 종류를 때릴 수 있는가(기본 모두, 가스트 같은 것만 제외). */
-    public boolean canAttackType(Targetable t) { return true; }
+    /** Mob.canAttackType: 가스트만 빼고 모두. */
+    public boolean canAttackType(Targetable t) { return !(t instanceof Ghast); }
 
     public boolean isAggressive() { return ((Byte) entityData.get(DATA_MOB_FLAGS) & 4) != 0; }
 
@@ -1021,6 +1021,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
     protected void tickHeadTurn(float targetBody) { bodyRotationControl.clientTick(); }
 
     public LookControl getLookControl() { return lookControl; }
+
+    /** Mob.clampHeadRotationToBody: 머리를 몸에서 getMaxHeadYRot 안으로 당긴다. */
+    protected void clampHeadRotationToBody() {
+        float max = getMaxHeadYRot(), head = yHeadRot();
+        float diff = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yBodyRot() - head);
+        yHeadRotField(head + diff - Math.clamp(diff, -max, max));
+    }
 
     public MoveControl getMoveControl() { return getControlledVehicle() instanceof Mob m ? m.getMoveControl() : moveControl; }
 
@@ -1378,4 +1385,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** getPickResult: 이 종류의 스폰 알(없는 종류는 빈 스택). */
     @Override public ItemStack pickResult() { return plainItem(type().name() + "_spawn_egg"); }
+
+    /** Mob.jumpInLiquid: 뜨지 않는 길찾기면 0.3 만큼 밀어 올린다. */
+    @Override
+    protected void jumpInLiquid(boolean lava) {
+        if (getNavigation().canFloat()) super.jumpInLiquid(lava);
+        else setDeltaMovement(vx(), vy() + 0.3, vz());
+    }
 }

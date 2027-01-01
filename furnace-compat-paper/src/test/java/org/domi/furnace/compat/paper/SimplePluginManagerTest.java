@@ -193,10 +193,11 @@ import org.bukkit.Server;
     }
 
     @Test
-    void knownCommandsPutRejectsAnotherPluginsPrefix() throws Exception {
+    void knownCommandsPutAcceptsAnyPrefix() throws Exception {
         try (FurnaceTestServer server = start()) {
             var c = Bukkit.getCommandMap().getCommand("hcmd");
-            assertThrows(UnsupportedOperationException.class, () -> Bukkit.getCommandMap().getKnownCommands().put("other:x", c));
+            Bukkit.getCommandMap().getKnownCommands().put("other:x", c);   // Paper 의 knownCommands 는 보통 지도다
+            assertSame(c, Bukkit.getCommandMap().getCommand("other:x"));
         }
     }
 

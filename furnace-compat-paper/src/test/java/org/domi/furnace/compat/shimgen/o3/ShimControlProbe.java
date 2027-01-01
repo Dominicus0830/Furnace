@@ -126,7 +126,8 @@ public final class ShimControlProbe {
                 // 길 종류별 비용(Mob.getPathfindingMalus·setPathfindingMalus): 서버 몹의 표, 표에 없으면 종류 기본값
                 var water = net.minecraft.world.level.pathfinder.PathType.valueOf("WATER");
                 var lava = net.minecraft.world.level.pathfinder.PathType.valueOf("LAVA");
-                check(out, "malus default water", 8.0F, chicken.getPathfindingMalus(water));
+                check(out, "malus default water", 8.0F, cowMob.getPathfindingMalus(water));
+                check(out, "malus chicken water", 0.0F, chicken.getPathfindingMalus(water));
                 check(out, "malus default lava", -1.0F, chicken.getPathfindingMalus(lava));
                 chicken.setPathfindingMalus(water, 3.5F);
                 check(out, "malus after set", 3.5F, chicken.getPathfindingMalus(water));

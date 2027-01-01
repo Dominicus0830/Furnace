@@ -62,7 +62,7 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
     @Override
     public org.bukkit.craftbukkit.inventory.CraftItemStack getItemStack() {
         org.domi.furnace.api.item.ItemStack now = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickupItem, org.domi.furnace.api.item.ItemStack.EMPTY, "AbstractArrow#getItemStack");
-        var nms = net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, s -> s.replaceArrowPickupItem(expect, next), false, "AbstractArrow#getItemStack"), now);
+        var nms = net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> org.domi.furnace.compat.paper.EntityStates.change(furnaceHandle(), P, s -> s.replaceArrowPickupItem(expect, next), false, "AbstractArrow#getItemStack"), now);
         return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(nms);
     }
 

@@ -1530,7 +1530,7 @@ bb69df4f6a90	34b35db37812	옮김	사람	entity.ai.sensing.TemptingSensor#<clinit
 34bde618a236	cfcc60dfab1e	옮김	사람	entity.ai.sensing.TemptingSensor#doTick
 9f23439c53a1	31b227953de4	옮김	사람	entity.ai.sensing.VillagerHostilesSensor#isMatchingEntity
 44d19cd1e052	8f6e94d6eb1c	옮김	사람	entity.ai.targeting.TargetingConditions#test
-8c455af44231	b2e77e7bc6ab	옮김	사람	entity.ai.util.DefaultRandomPos#movePosUpOutOfSolid
+8c455af44231	b2e77e7bc6ab	옮김	사람	entity.ai.util.LandRandomPos#movePosUpOutOfSolid
 273a5329a44a	b37d5a1e3a87	옮김	사람	entity.ai.util.FlyingRandomPos
 634fa2410d60	5dfa8466f5e9	옮김	사람	entity.ai.util.FlyingRandomPos
 c146ee4b2080	ccb83f5dbfac	옮김	사람	entity.ai.util.FlyingRandomPos

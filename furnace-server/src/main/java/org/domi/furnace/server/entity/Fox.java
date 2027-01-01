@@ -137,7 +137,7 @@ public class Fox extends Animal {
 
     public void setPouncing(boolean v) { setFlag(FLAG_POUNCING, v); }
 
-    public boolean isCrouching() { return flag(FLAG_CROUCHING); }
+    @Override public boolean isCrouching() { return flag(FLAG_CROUCHING); }
 
     public void setIsCrouching(boolean v) { setFlag(FLAG_CROUCHING, v); }
 
@@ -420,7 +420,7 @@ public class Fox extends Animal {
     public void playAmbientSound() {
         String s = getAmbientSound();
         if ("entity.fox.screech".equals(s)) playSound(s, 2.0F, getVoicePitch());
-        else makeSound(s);
+        else super.playAmbientSound();   // 소리를 다시 고른다(밤이면 난수를 한 번 더 쓴다)
     }
 
     /** 앞쪽 6칸(3칸 높이)이 모두 뚫려(교체 가능) 덮칠 수 있나. */
@@ -1005,5 +1005,16 @@ public class Fox extends Animal {
             wakeUp();
             super.start();
         }
+    }
+
+    /** Fox.dropAllDeathLoot: 물고 있던 것을 먼저 떨군다. */
+    @Override
+    protected void dropAllDeathLoot(Damage source) {
+        ItemStack held = getItemBySlot(EquipmentSlot.MAINHAND);
+        if (!held.isEmpty()) {
+            spawnAtLocation(held);
+            setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        }
+        super.dropAllDeathLoot(source);
     }
 }

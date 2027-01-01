@@ -164,4 +164,11 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     }
 
     @Override public String preferredWeaponTag() { return "minecraft:skeleton_preferred_weapons"; }
+
+    /** AbstractSkeleton.rideTick: 조종하는 탈것이 길 찾는 몹이면 몸통 방향을 그쪽에 맞춘다. */
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        if (getControlledVehicle() instanceof PathfinderMob m) yBodyRot = m.yBodyRot;
+    }
 }

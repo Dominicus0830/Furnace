@@ -100,7 +100,7 @@ public final class NmsMobEffectOps {
     public static boolean add(LivingEntity e, MobEffectInstance effect, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause) {
         var m = furnace(effect);
         if (e instanceof Player p) return await(p.addEffect(m, cause), true);
-        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.addEffect(m, cause), false, "LivingEntity#addEffect");
+        if (EntityStates.live(e)) return EntityStates.change(e, LivingEntityState.class, s -> s.addEffect(m, cause), false, "LivingEntity#addEffect");
         EntityStates.write(e, LivingEntityState.class, s -> s.addEffect(m, cause), "LivingEntity#addEffect");
         return true;
     }
@@ -135,7 +135,7 @@ public final class NmsMobEffectOps {
             boolean had = p.effects().stream().anyMatch(x -> x.type().equals(k));
             return await(p.removeEffect(k, cause), had);
         }
-        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.removeEffect(k, cause), false, "LivingEntity#removeEffect");
+        if (EntityStates.live(e)) return EntityStates.change(e, LivingEntityState.class, s -> s.removeEffect(k, cause), false, "LivingEntity#removeEffect");
         EntityStates.write(e, LivingEntityState.class, s -> s.removeEffect(k, cause), "LivingEntity#removeEffect");
         return true;
     }
@@ -150,7 +150,7 @@ public final class NmsMobEffectOps {
             var f = p.clearEffects(cause);
             return f.isDone() ? await(f, 0) > 0 : had;
         }
-        if (EntityStates.live(e)) return EntityStates.read(e, LivingEntityState.class, s -> s.clearEffects(cause) > 0, false, "LivingEntity#removeAllEffects");
+        if (EntityStates.live(e)) return EntityStates.change(e, LivingEntityState.class, s -> s.clearEffects(cause) > 0, false, "LivingEntity#removeAllEffects");
         EntityStates.write(e, LivingEntityState.class, s -> s.clearEffects(cause), "LivingEntity#removeAllEffects");
         return true;
     }

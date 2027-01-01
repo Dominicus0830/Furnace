@@ -936,7 +936,9 @@ public final class Region {
                 if (world.warnNewerChunkOnce(key)) {
                     org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("world.chunk-not-loaded-newer", cp, newer.getMessage()));
                 }
-            } else if (!(root instanceof java.util.concurrent.CancellationException)) {   // 시야 밖이 돼 취소된 미리 불러오기는 실패가 아니다
+            } else if (!(root instanceof java.util.concurrent.CancellationException)   // 시야 밖이 돼 취소된 미리 불러오기는 실패가 아니다
+                    // 끄는 중에 빛 계산 풀이 먼저 닫혀 거절된 미리 불러오기도 실패가 아니다(올리지 않은 청크라 잃는 것이 없다)
+                    && !(root instanceof java.util.concurrent.RejectedExecutionException && world.lightPreExecutor() instanceof java.util.concurrent.ExecutorService pre && pre.isShutdown())) {
                 org.slf4j.LoggerFactory.getLogger(Region.class).warn(Lang.t("world.chunk-load-failed", cp), err);
             }
             rz().release(this, cp.x(), cp.z());
@@ -2433,6 +2435,7 @@ public final class Region {
             broadcastInventory(p);
             }
             if (players.get(p.entityId()) != p) continue;
+            if (p.takeChunkResend()) dropChunkTracking(p);   // 부활: 구독을 비워 새 플레이어처럼 다시 받는다
             if (handoffChunk(p) != null) {
                 // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
                 players.remove(p.entityId());

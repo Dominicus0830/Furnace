@@ -18,11 +18,16 @@ public final class NmsChunkSave {
 
     @org.domi.furnace.compat.nms.link.LinkTarget(check = "read=any")
     public static SerializableChunkData copyOf(ServerLevel level, ChunkAccess chunk) {
+        return SerializableChunkData.parse(level, level.registryAccess(), loadedTag(level, chunk));
+    }
+
+    /** 로드된 청크를 서버가 디스크에 쓰는 모양의 NBT 로 읽는다(주인 스레드가 아니면 빌린다). */
+    static CompoundTag loadedTag(ServerLevel level, ChunkAccess chunk) {
         var w = level.getWorld().furnaceHandle();
         ChunkPos p = chunk.getPos();
         var tag = NmsOwner.call(w, p.getMinBlockX(), NmsOwner.CHUNK_LEVEL, p.getMinBlockZ(), "SerializableChunkData#copyOf",
                 () -> NmsChunks.bridge().loadedChunkNbtNow(w, p.x, p.z));
         if (tag == null) throw new IllegalStateException("SerializableChunkData#copyOf: chunk " + p + " is not loaded (Furnace serializes only loaded chunks)");
-        return SerializableChunkData.parse(level, level.registryAccess(), (CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(tag));
+        return (CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(tag);
     }
 }

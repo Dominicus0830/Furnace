@@ -105,7 +105,7 @@ public final class NmsEntityCommonFields {
 
     // ---- LivingEntity
 
-    /** {@code effectsDirty}: 서버가 효과를 바꿀 때마다 바로 갱신해 늘 거짓이다. 참을 쓰면 바닐라가 다음 틱에 할 갱신을 지금 한다. */
+    /** {@code effectsDirty}: 효과가 바뀌면 참이고, 다음 틱의 효과 처리에서 갱신한 뒤 거짓이 된다. */
     public static boolean effectsDirty(LivingEntity self) { return (Boolean) named(self, "LivingEntity#effectsDirty"); }
 
     public static void effectsDirty(LivingEntity self, boolean v) { set(self, "LivingEntity#effectsDirty", v); }

@@ -435,9 +435,9 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType SPIDER = of("minecraft:spider", 1.4F, 0.9F, 0.65F, 8, 3, true, false);
     public static final EntityType CAVE_SPIDER = of("minecraft:cave_spider", 0.7F, 0.5F, 0.45F, 8, 3, true, false);
 
-    /** SLIME: sized(0.52, 0.52).eyeHeight(0.325).clientTrackingRange(10). MAGMA_CUBE: fireImmune, 같은 크기, clientTrackingRange(8). */
-    public static final EntityType SLIME = of("minecraft:slime", 0.52F, 0.52F, 0.325F, 10, 3, true, false);
-    public static final EntityType MAGMA_CUBE = of("minecraft:magma_cube", 0.52F, 0.52F, 0.325F, 8, 3, true, true);
+    /** SLIME: sized(2.04, 2.04) — 크기마다 0.255 배.clientTrackingRange(10). MAGMA_CUBE: fireImmune, 같은 크기, clientTrackingRange(8). */
+    public static final EntityType SLIME = of("minecraft:slime", 2.04F, 2.04F, 2.04F * 0.625F, 10, 3, true, false);
+    public static final EntityType MAGMA_CUBE = of("minecraft:magma_cube", 2.04F, 2.04F, 2.04F * 0.625F, 8, 3, true, true);
 
     /** ENDERMAN: sized(0.6, 2.9).eyeHeight(2.55).clientTrackingRange(8). */
     public static final EntityType ENDERMAN = of("minecraft:enderman", 0.6F, 2.9F, 2.55F, 8, 3, true, false);

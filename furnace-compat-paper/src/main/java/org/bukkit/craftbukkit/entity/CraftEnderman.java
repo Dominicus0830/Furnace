@@ -33,13 +33,13 @@ public class CraftEnderman extends org.bukkit.craftbukkit.entity.CraftMonster im
 
     @Override public boolean teleportRandomly() { return teleport(); }
 
-    @Override public boolean teleport() { return EntityStates.read(furnaceHandle(), M, MobState::endermanTeleport, false, "Enderman#teleport"); }
+    @Override public boolean teleport() { return EntityStates.change(furnaceHandle(), M, MobState::endermanTeleport, false, "Enderman#teleport"); }
 
     @Override
     public boolean teleportTowards(org.bukkit.entity.Entity entity) {
         Preconditions.checkArgument(entity != null, "entity cannot be null");
         java.util.UUID id = entity.getUniqueId();
-        return EntityStates.read(furnaceHandle(), M, s -> s.endermanTeleportTowards(id), false, "Enderman#teleportTowards");
+        return EntityStates.change(furnaceHandle(), M, s -> s.endermanTeleportTowards(id), false, "Enderman#teleportTowards");
     }
 
     @Override

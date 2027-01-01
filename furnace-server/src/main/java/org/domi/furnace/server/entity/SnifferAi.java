@@ -113,7 +113,7 @@ public final class SnifferAi {
 
         @Override
         protected void stop(ChunkLevel level, Sniffer s, long gameTime) {
-            if (timedOut(gameTime)) s.getBrain().setMemoryWithExpiry(MemoryModuleType.SNIFF_COOLDOWN, org.domi.furnace.server.entity.ai.brain.Unit.INSTANCE, SNIFFING_COOLDOWN_TICKS);
+            if (timedOut(s)) s.getBrain().setMemoryWithExpiry(MemoryModuleType.SNIFF_COOLDOWN, org.domi.furnace.server.entity.ai.brain.Unit.INSTANCE, SNIFFING_COOLDOWN_TICKS);
             else resetSniffer(s);
         }
     }
@@ -133,7 +133,7 @@ public final class SnifferAi {
 
         @Override
         protected void stop(ChunkLevel level, Sniffer s, long gameTime) {
-            boolean done = timedOut(gameTime);
+            boolean done = timedOut(s);
             s.transitionTo(Sniffer.State.IDLING).onDiggingComplete(done);
             s.getBrain().eraseMemory(MemoryModuleType.SNIFFER_DIGGING);
             s.getBrain().setMemory(MemoryModuleType.SNIFFER_HAPPY, true);
@@ -184,7 +184,7 @@ public final class SnifferAi {
 
         @Override
         protected void stop(ChunkLevel level, Sniffer s, long gameTime) {
-            boolean done = timedOut(gameTime);
+            boolean done = timedOut(s);
             s.transitionTo(Sniffer.State.IDLING);
             if (done) {
                 s.calculateDigPosition().ifPresent(pos -> {

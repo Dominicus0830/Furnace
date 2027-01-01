@@ -132,6 +132,7 @@ class EntityStateApiTest {
             ai.setNoAi(true);
             return null;
         }));
+        onRegion(() -> { s.rawPig().tick(); return null; });   // 투명 표시는 다음 틱에 켜진다
         assertEquals(List.of(true, false, false, true), onRegion(() -> {
             Pig p = s.rawPig();
             return List.of(p.isInvisible(), p.isPushable(), p.collides, p.isNoAi());

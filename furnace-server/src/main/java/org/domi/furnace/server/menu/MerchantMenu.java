@@ -75,7 +75,7 @@ public class MerchantMenu extends AbstractContainerMenu {
             moved = moveItemStackTo(stack, INV_SLOT_START, USE_ROW_END, true);
             if (!moved.changed()) return ItemStack.EMPTY;
             slot.onQuickCraft(moved.remaining(), result);
-            playTradeSound();
+            // playTradeSound 는 playLocalSound(클라이언트에서만 들림)라 서버에서는 아무 일도 없다
         } else if (index != PAYMENT1_SLOT && index != PAYMENT2_SLOT) {
             if (index >= INV_SLOT_START && index < INV_SLOT_END) {
                 moved = moveItemStackTo(stack, USE_ROW_START, USE_ROW_END, false);
@@ -98,9 +98,6 @@ public class MerchantMenu extends AbstractContainerMenu {
         slot.onTake(player, stack);
         return result;
     }
-
-    /** 서버 쪽 소리는 상인이 낸다(주민 위치에서 NEUTRAL) — TODO(엔티티): 주민이 생기면. */
-    private void playTradeSound() { }
 
     @Override
     public void removed(MenuPlayer player) {

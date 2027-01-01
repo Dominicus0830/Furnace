@@ -79,7 +79,7 @@ public class Frog extends Animal {
 
     public void setTongueTarget(Targetable target) { entityData.set(DATA_TONGUE_TARGET_ID, target.id()); }
 
-    @Override public int getMaxHeadXRot() { return 35; }
+    @Override public int getHeadRotSpeed() { return 35; }
 
     @Override public int getMaxHeadYRot() { return 5; }
 
@@ -129,13 +129,13 @@ public class Frog extends Animal {
 
     @Override
     public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        super.finalizeSpawn(r, difficulty);
         Pos p = blockPosition();
         String biome = level.biomeAt(p.x(), p.y(), p.z());
         if (BiomeTags.is(biome, "minecraft:spawns_cold_variant_frogs")) setVariant(2);
         else if (BiomeTags.is(biome, "minecraft:spawns_warm_variant_frogs")) setVariant(1);
         else setVariant(0);
         FrogAi.initMemories(this, r);
+        super.finalizeSpawn(r, difficulty);
     }
 
     @Override public String getAmbientSound() { return "entity.frog.ambient"; }

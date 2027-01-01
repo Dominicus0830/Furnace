@@ -64,11 +64,19 @@ public final class BukkitPluginAdapter extends FurnacePlugin implements org.domi
         ProtocolLibBridge.pluginEnabled(this);   // ProtocolLib 이면 서버가 보내는 패킷을 리스너에 보이고, 아니면 그 리스너 목록을 다시 맞춘다
     }
 
+    /** onDisable 이 도는 동안 참. */
+    private volatile boolean disabling;
+
+    /** Bukkit {@code Plugin#isEnabled}: Paper 는 onDisable 을 부르기 전에 꺼진 것으로 바꾼다(onDisable 안의 disablePlugin 이 다시 들어오지 않는다). */
+    public boolean bukkitEnabled() { return isEnabled() && !disabling; }
+
     @Override
     public void onDisable() {
+        disabling = true;
         try {
             runOnPrimary(plugin::onDisable);
         } finally {
+            disabling = false;
             HandlerList.unregisterAll(plugin);
             org.domi.furnace.compat.lifecycle.LifecycleRunner.unregisterAllEventHandlersFor(plugin);   // Paper 처럼 이름으로 — 서버 명령은 서버가 내린다
             bridged.clear();

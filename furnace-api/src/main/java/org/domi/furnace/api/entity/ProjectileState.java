@@ -247,4 +247,7 @@ public interface ProjectileState extends EntityState {
     default boolean hookPullHookedEntity() { throw new UnsupportedOperationException("hookPullHookedEntity"); }
 
     default void hookResetFishingState() { throw new UnsupportedOperationException("hookResetFishingState"); }
+
+    /** 그 엔티티를 (x, y, z) 에서 맞힌 것처럼 처리한다: ProjectileHitEvent 를 부르고, 취소하지 않으면 종류마다의 적중 처리(Paper preOnHit). */
+    default void hitEntity(Entity target, double x, double y, double z) { throw new UnsupportedOperationException("hitEntity"); }
 }

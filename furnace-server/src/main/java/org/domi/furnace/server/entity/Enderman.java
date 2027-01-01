@@ -144,7 +144,7 @@ public class Enderman extends Monster implements NeutralMob {
     @Override
     protected void aiStep() {
         jumping = false;
-        updatePersistentAnger(level.gameRule("universalAnger"));
+        updatePersistentAnger(true);
         super.aiStep();
     }
 
@@ -236,7 +236,7 @@ public class Enderman extends Monster implements NeutralMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         // 바닐라 hurt: is_projectile 태그 피해이거나 직접 원인이 물약이면 맞지 않고 최대 64번 텔레포트를 시도한다. 맑은 물 물약은 피해도 받는다.
         boolean potion = directCause() instanceof ThrownPotion;
         if (potion || org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "is_projectile")) {
@@ -434,4 +434,7 @@ public class Enderman extends Monster implements NeutralMob {
             }
         }
     }
+
+    /** EnderMan.requiresCustomPersistence: 블록을 들고 있으면 사라지지 않는다. */
+    @Override protected boolean requiresCustomPersistence() { return super.requiresCustomPersistence() || getCarriedBlock() != null; }
 }
