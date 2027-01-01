@@ -4,11 +4,15 @@ package org.domi.furnace.server.world.gen.pipeline;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.domi.furnace.api.GameVersion;
+import org.domi.furnace.server.maintenance.MemoryWatch;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ChunkColumn;
 import org.domi.furnace.server.world.gen.NoiseWorldSource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class IdlePackTest {
 
@@ -25,8 +29,14 @@ class IdlePackTest {
         return sb.append(java.util.Arrays.hashCode(b.rawCopy())).toString();
     }
 
-    @Test
-    void packingBetweenRequestsKeepsTheSameChunks() throws Exception {
+    @AfterEach
+    void roomy() { MemoryWatch.filling(false); }
+
+    /** full: 힙이 많이 차서 팔레트까지 압축해 두는 때. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void packingBetweenRequestsKeepsTheSameChunks(boolean full) throws Exception {
+        MemoryWatch.filling(full);
         NoiseWorldSource plain = source(777L), packed = source(777L);
         plain.pipeline().packPristine = false;   // 하나는 끝까지 펼친 채, 하나는 원형을 만들자마자 + 요청 사이마다 압축
         for (int z = 3; z <= 4; z++) {
@@ -42,6 +52,7 @@ class IdlePackTest {
                 assertTrue(plain.pipeline().unpackedProtos() > 0, "압축하지 않으면 이웃 원형이 펼쳐진 채 남는다");
                 packed.pipeline().packAllNow();
                 assertEquals(0, packed.pipeline().unpackedProtos());
+                assertEquals(full, packed.pipeline().frozenSections() > 0);
             }
         }
     }

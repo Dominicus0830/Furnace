@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.zip.GZIPInputStream;
+import org.domi.furnace.server.compress.NativeDeflate;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.chunk.storage.RegionFileVersion")
 public final class Compression {
@@ -63,7 +64,13 @@ public final class Compression {
         return v;
     }
 
+    /** zlib 스트림. 네이티브(libdeflate)로 하고, 못 하면 java.util.zip. 바이트는 서로 다르지만 어느 쪽이든 바닐라가 읽는다. */
     public static byte[] deflate(byte[] data) throws IOException {
+        byte[] r = NativeDeflate.deflate(data, LEVEL);
+        return r != null ? r : deflateJava(data);
+    }
+
+    static byte[] deflateJava(byte[] data) {
         // DeflaterOutputStream 과 같은 압축 스트림(같은 레벨·한 번에 setInput·finish)을 512B 버퍼 대신 큰 버퍼로 바로 뽑는다.
         java.util.zip.Deflater def = new java.util.zip.Deflater(LEVEL);
         try {
@@ -107,6 +114,11 @@ public final class Compression {
      * 깨졌으면 ZipException. 512B 입력 버퍼·ByteArrayOutputStream 키우기 대신 입력 전체를 한 번에 넣는다.
      */
     static byte[] inflate(byte[] data) throws IOException {
+        byte[] r = NativeDeflate.inflate(data);
+        return r != null ? r : inflateJava(data);   // 깨진 본문도 이리로 온다 — 예외 종류는 아래가 정한다
+    }
+
+    static byte[] inflateJava(byte[] data) throws IOException {
         java.util.zip.Inflater inf = new java.util.zip.Inflater();
         try {
             inf.setInput(data);

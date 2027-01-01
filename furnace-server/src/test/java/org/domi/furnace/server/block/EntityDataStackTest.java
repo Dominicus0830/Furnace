@@ -217,4 +217,42 @@ class EntityDataStackTest {
         assertEquals("Dispensed", all(level, Pig.class).get(0).getCustomName().plainText());
         assertTrue(be.items[0].isEmpty());
     }
+
+    /** Paper filtered-entity-tag-nbt-paths: 관리자가 아니면 자리·속도는 버리고 나머지 데이터만 입힌다. */
+    @Test
+    void positionAndMotionAreTakenOnlyFromOperators() {
+        for (int permission : new int[] {0, 2}) {
+            var level = new BlockPlacementTest.TestLevel();
+            var u = new ItemUseTest.User();
+            u.permission = permission;
+            NbtCompound d = tag("minecraft:pig");
+            d.putBoolean("Silent", true);
+            d.tags().put("Motion", doubles(0.0, 5.0, 0.0));
+            u.hands[0] = withData(stack("pig_spawn_egg", 1), d);
+            BlockPlacement.useItemOn(level, u, 0, new Hit(new Pos(0, -61, 0), Dir.UP, 0.5, -60.0, 0.5, false));
+            Pig pig = all(level, Pig.class).getFirst();
+            assertTrue(pig.isSilent());
+            assertEquals(permission > 0 ? 5.0 : 0.0, pig.vy(), 1e-9);
+        }
+    }
+
+    @Test
+    void positionsThatAreNotNumbersAreIgnored() {
+        var level = new BlockPlacementTest.TestLevel();
+        var u = new ItemUseTest.User();
+        u.permission = 2;
+        NbtCompound d = tag("minecraft:pig");
+        d.tags().put("Pos", doubles(Double.NaN, 0.0, 0.0));
+        u.hands[0] = withData(stack("pig_spawn_egg", 1), d);
+        BlockPlacement.useItemOn(level, u, 0, new Hit(new Pos(0, -61, 0), Dir.UP, 0.5, -60.0, 0.5, false));
+        Pig pig = all(level, Pig.class).getFirst();
+        assertEquals(0.5, pig.x(), 1e-9);
+        assertEquals(-60.0, pig.y(), 1e-9);
+    }
+
+    private static org.domi.furnace.server.net.io.nbt.NbtList doubles(double... v) {
+        var l = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_DOUBLE);
+        for (double x : v) l.add(x);
+        return l;
+    }
 }

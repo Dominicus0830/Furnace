@@ -619,7 +619,7 @@ public final class Pregen {
         int n = Integer.getInteger("furnace.pregen.window", 0);
         if (n > 0) return n;
         GenQueue q = w.genQueue();
-        return Math.max(2, (q != null ? q.threads() : Runtime.getRuntime().availableProcessors()) * 2);
+        return Math.max(2, (q != null ? q.threads() : org.domi.furnace.server.sched.ThreadPlan.current().generateAhead()) * 2);
     }
 
     // ------------------------------------------------------------------ 진행 파일

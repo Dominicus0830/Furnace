@@ -1,5 +1,6 @@
 // 바닐라 ServerGamePacketListenerImpl.handleMoveVehicle: 플레이어가 조종하는 뿌리 탈것의 위치를 클라이언트가 보낸다(클라이언트 권위).
-// 서버는 너무 빠른 이동(틱 시작점에서 거리² − 속도² > 100)과 충돌로 어긋난 이동(move 뒤 0.25 넘게 차이 나고 원래 안 끼어 있었음)만 되돌린다.
+// 서버는 너무 빠른 이동(거리² − 속도² > 100)과 충돌로 어긋난 이동(move 뒤 0.25 넘게 차이)만 되돌린다. 어긋난 이동은 Paper 처럼 처음부터
+// 끼어 있던 탈것도 되돌리고, 새로 무엇과 겹치거나 안 켜진 청크로 들어가는 이동도 되돌린다(바닐라는 끼어 있던 탈것이면 그냥 받는다).
 // 탈것을 가진 region 스레드에서 부른다.
 package org.domi.furnace.server.entity;
 
@@ -29,18 +30,22 @@ public final class VehicleMoves {
 
     public static Result handle(Player p, double px, double py, double pz, float pyRot, float pxRot) {
         if (!(p.rootVehicle() instanceof Entity v) || v.getControllingPassenger() != p || v != p.lastVehicle) return Result.IGNORED;
+        if (v.isRemoved() || p.vitals().isDeadOrDying() || p.isSleeping()) return Result.IGNORED;   // Paper: isImmobile·isRemoved
         double ox = v.x(), oy = v.y(), oz = v.z();
         double tx = Math.clamp(px, -3.0E7, 3.0E7), ty = Math.clamp(py, -2.0E7, 2.0E7), tz = Math.clamp(pz, -3.0E7, 3.0E7);
         float yRot = Mth.wrapDegrees(pyRot), xRot = Mth.wrapDegrees(pxRot);
         double dx = tx - p.vehicleFirstGood[0], dy = ty - p.vehicleFirstGood[1], dz = tz - p.vehicleFirstGood[2];
         double speedSqr = v.vx() * v.vx() + v.vy() * v.vy() + v.vz() * v.vz();
         double distSqr = dx * dx + dy * dy + dz * dz;
+        // Paper: 지금 자리와 마지막으로 받아들인 자리에서 잰 거리도 본다(한 칸 여유)
+        distSqr = Math.max(distSqr, Math.max(lengthSqr(tx - ox, ty - oy, tz - oz),
+                lengthSqr(tx - p.vehicleLastGood[0], ty - p.vehicleLastGood[1], tz - p.vehicleLastGood[2])) - 1.0);
         if (distSqr - speedSqr > 100.0) {
             log.warn("{} (vehicle of {}) moved too quickly! {},{},{}", v, p.name(), dx, dy, dz);
             p.send(MoveVehicle.of(v));
             return Result.REJECTED;
         }
-        boolean wasFree = v.level().noCollision(v, v.boundingBox().deflate(0.0625));
+        AABB oldBox = v.boundingBox();
         dx = tx - p.vehicleLastGood[0];
         dy = ty - p.vehicleLastGood[1] - 1.0E-6;
         dz = tz - p.vehicleLastGood[2];
@@ -58,8 +63,7 @@ public final class VehicleMoves {
             log.warn("{} (vehicle of {}) moved wrongly! {}", v, p.name(), Math.sqrt(distSqr));
         }
         v.absMoveTo(tx, ty, tz, yRot, xRot);
-        boolean nowFree = v.level().noCollision(v, v.boundingBox().deflate(0.0625));
-        if (wasFree && (wrong || !nowFree)) {
+        if (wrong || entersSomethingNew(v, oldBox, v.boundingBox())) {
             v.absMoveTo(ox, oy, oz, yRot, xRot);
             p.send(MoveVehicle.of(v));
             return Result.REJECTED;
@@ -74,5 +78,31 @@ public final class VehicleMoves {
         p.vehicleLastGood[1] = v.y();
         p.vehicleLastGood[2] = v.z();
         return Result.ACCEPTED;
+    }
+
+    private static double lengthSqr(double x, double y, double z) { return x * x + y * y + z * z; }
+
+    /** Paper hasNewCollision: 옮긴 몸통이 전에는 안 겹치던 충돌 모양과 겹치거나, 전에는 안 닿던 안 켜진 청크에 들어갔는가. */
+    private static boolean entersSomethingNew(Entity v, AABB oldBox, AABB newBox) {
+        if (oldBox.equals(newBox)) return false;
+        if (!chunksLoaded(v, newBox) && chunksLoaded(v, oldBox)) return true;
+        AABB old = oldBox.deflate(1.0E-5F);
+        for (var shape : v.level().collisions(v, newBox.deflate(1.0E-5F))) {
+            if (!shape.overlaps(old, 0.0, 0.0, 0.0)) return true;
+        }
+        return false;
+    }
+
+    private static boolean chunksLoaded(Entity v, AABB b) {
+        return v.level().hasChunksAt(Entity.floor(b.minX()), Entity.floor(b.minZ()), Entity.floor(b.maxX()), Entity.floor(b.maxZ()));
+    }
+
+    /** 받아들인 이동을 무른다(플러그인이 PlayerMoveEvent 를 취소했을 때): 탈것을 옮기기 전 자리로 되돌리고 조종하는 클라이언트에 알린다. */
+    public static void undo(Player p, Entity v, double x, double y, double z, float yRot, float xRot) {
+        v.absMoveTo(x, y, z, yRot, xRot);
+        p.vehicleLastGood[0] = v.x();
+        p.vehicleLastGood[1] = v.y();
+        p.vehicleLastGood[2] = v.z();
+        p.send(MoveVehicle.of(v));
     }
 }

@@ -430,6 +430,12 @@ public final class AnvilWorldSource implements WorldSource {
      * 디스크의 Entities 가 빈 리스트면 원소 종류가 TAG_END 로 읽힌다 — 그대로 compound 를 넣으면 쓰기에서 터지므로 compound 리스트로 새로 만든다.
      */
     public void appendEntities(int chunkX, int chunkZ, java.util.List<NbtCompound> tags) throws IOException {
+        byte[] bytes = appendedEntities(chunkX, chunkZ, tags);
+        if (entityStore != null) entityStore.writeChunk(chunkX, chunkZ, bytes);
+    }
+
+    /** 디스크의 묶음에 tags 를 더한 저장본(쓰지는 않는다). 한 번만 만들고 쓰기만 되풀이해야 다시 할 때 두 번 붙지 않는다. */
+    public byte[] appendedEntities(int chunkX, int chunkZ, java.util.List<NbtCompound> tags) throws IOException {
         NbtCompound root = readEntities(chunkX, chunkZ);
         if (root == null) {
             root = new NbtCompound();
@@ -440,7 +446,7 @@ public final class AnvilWorldSource implements WorldSource {
                 ? l : new NbtList(NbtIo.TAG_COMPOUND);
         for (NbtCompound t : tags) list.add(t);
         root.putList("Entities", list);
-        writeEntities(chunkX, chunkZ, root);
+        return NbtIo.toBytes(root, "");
     }
 
     public void writeEntities(int chunkX, int chunkZ, NbtCompound root) throws IOException {

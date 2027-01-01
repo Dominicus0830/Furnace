@@ -281,6 +281,56 @@ class RidingTest {
         assertTrue(VehicleMoves.invalid(Double.NaN, 0, 0, 0, 0));
     }
 
+    private static Player driver(Entity v) {
+        Player p = new Player(903, UUID.randomUUID(), "driver", new ConcurrentEmbeddedChannel());
+        p.teleporter(t -> {});
+        p.startRiding(v, false);
+        p.tickRiding();
+        return p;
+    }
+
+    private static void stone(BlockPlacementTest.TestLevel level, int x, int y, int z) {
+        level.setBlock(new org.domi.furnace.server.block.Pos(x, y, z),
+                org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("minecraft:stone")), 2);
+    }
+
+    @Test
+    void vehicleStuckInABlockStillCannotPassThroughWalls() {
+        var level = new BlockPlacementTest.TestLevel();
+        var c = new TwoSeatChicken(level);
+        c.moveTo(0.5, -60, 0.5, 0, 0);
+        stone(level, 0, -60, 0);   // 이미 끼어 있다
+        stone(level, 2, -60, 0);
+        stone(level, 2, -59, 0);
+        Player p = driver(c);
+        assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 4.5, -60, 0.5, 0, 0), "벽 너머");
+        assertEquals(0.5, c.x(), 1e-9);
+        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.6, -60, 0.5, 0, 0), "끼인 채 조금 움직이는 것은 받는다");
+    }
+
+    @Test
+    void vehicleCannotEnterChunksThatAreNotLoaded() {
+        var level = new BlockPlacementTest.TestLevel();   // 청크 ±2 만 켜져 있다
+        var c = new TwoSeatChicken(level);
+        c.moveTo(46.5, -60, 0.5, 0, 0);
+        Player p = driver(c);
+        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 47.0, -60, 0.5, 0, 0));
+        assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 49.0, -60, 0.5, 0, 0));
+        assertEquals(47.0, c.x(), 1e-9);
+    }
+
+    @Test
+    void vehicleMovesOfDeadDriversAndRemovedVehiclesAreIgnored() {
+        var level = new BlockPlacementTest.TestLevel();
+        var c = new TwoSeatChicken(level);
+        c.moveTo(0.5, -60, 0.5, 0, 0);
+        Player p = driver(c);
+        p.vitals().setHealth(0);
+        assertEquals(VehicleMoves.Result.IGNORED, VehicleMoves.handle(p, 1.0, -60, 0.5, 0, 0));
+        p.vitals().setHealth(20);
+        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 1.0, -60, 0.5, 0, 0));
+    }
+
     @Test
     void zombieJockeyRidesNearbyChicken() {
         var level = new BlockPlacementTest.TestLevel();

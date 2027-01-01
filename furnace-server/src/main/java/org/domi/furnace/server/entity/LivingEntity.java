@@ -2226,7 +2226,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void recordCombat(org.domi.furnace.server.entity.damage.DamageSource s, float amount) {
         getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
                 org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.causing()), org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.direct()),
-                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+                org.domi.furnace.server.entity.damage.DamageSource.mainHandOf(s.causing()));
     }
 
     /** 바닐라 CombatTracker.getDeathMessage. */
