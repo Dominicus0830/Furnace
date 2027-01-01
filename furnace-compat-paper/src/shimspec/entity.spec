@@ -354,7 +354,6 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   flyingFallDamage:Lnet/kyori/adventure/util/TriState; => org.domi.furnace.compat.nms.NmsEntityFields.flyingFallDamage read=owner write
   currentImpulseImpactPos:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.currentImpulseImpactPos read=owner write
   currentExplosionCause:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsEntityFields.currentExplosionCause read=owner write
-  aiStep -> @hand write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
   age:I => server read=owner write

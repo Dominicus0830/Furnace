@@ -98,6 +98,7 @@ public class CraftInventoryCustom extends CraftInventory {
             case SHULKER_BOX -> MenuType.SHULKER_BOX;
             case DISPENSER, DROPPER -> MenuType.DISPENSER;
             case HOPPER -> MenuType.HOPPER;
+            case CRAFTER -> MenuType.CRAFTER;
             case FURNACE -> MenuType.FURNACE;
             case BLAST_FURNACE -> MenuType.BLAST_FURNACE;
             case SMOKER -> MenuType.SMOKER;
@@ -105,7 +106,7 @@ public class CraftInventoryCustom extends CraftInventory {
             case ENCHANTING -> MenuType.ENCHANTING;
             case BREWING -> MenuType.BREWING;
             case ANVIL -> MenuType.ANVIL;
-            case SMITHING -> MenuType.SMITHING;
+            case SMITHING, SMITHING_NEW -> MenuType.SMITHING;
             case BEACON -> MenuType.BEACON;
             case LOOM -> MenuType.LOOM;
             case CARTOGRAPHY -> MenuType.CARTOGRAPHY;

@@ -22,7 +22,7 @@ org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$9 2 9f698d5b352c5d7f
 org/bukkit/craftbukkit/CraftRaid 16 7caaf34babca1d90
 org/bukkit/craftbukkit/CraftRegionAccessor 39 12518ebb21fef1f7
 org/bukkit/craftbukkit/CraftRegistry 12 c270c56daf22dbb8
-org/bukkit/craftbukkit/CraftServer 214 47d8d89e6568c555
+org/bukkit/craftbukkit/CraftServer 216 1f8121c859b40b69
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftServerLinks 8 c5aaf594a9851387
 org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink 4 8d15f2843fdd4dc4
@@ -36,7 +36,7 @@ org/bukkit/craftbukkit/advancement/CraftAdvancement 8 76d5431d63df76cc
 org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay 9 5077542820707498
 org/bukkit/craftbukkit/advancement/CraftAdvancementProgress 7 a855bb687a7a9b86
 org/bukkit/craftbukkit/attribute/CraftAttributeInstance 13 18cec4b4d98e4de3
-org/bukkit/craftbukkit/attribute/CraftAttributeMap 1 c3703481f5d4e60f
+org/bukkit/craftbukkit/attribute/CraftAttributeMap 2 9e28b389b320225e
 org/bukkit/craftbukkit/ban/CraftIpBanEntry 12 42cf4544a84e0050
 org/bukkit/craftbukkit/ban/CraftIpBanList 12 c413dfe89ea33da5
 org/bukkit/craftbukkit/ban/CraftProfileBanEntry 12 42cf4544a84e0050

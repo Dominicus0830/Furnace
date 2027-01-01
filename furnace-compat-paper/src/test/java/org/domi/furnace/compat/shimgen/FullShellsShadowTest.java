@@ -80,8 +80,13 @@ class FullShellsShadowTest {
                 }
             }
         });
+        hidden.removeAll(DELIBERATE_SHELLS);
         assertEquals(Set.of(), hidden);
     }
+
+    /** 일부러 남긴 던지는 껍데기({@code ServerVirtuals.PLAYER_SHELLS}): 접속한 플레이어의 틱은 이 단위로 나뉘지 않는다. */
+    private static final Set<String> DELIBERATE_SHELLS = Set.of("net/minecraft/world/entity/player/Player#aiStep()V",
+            "net/minecraft/world/entity/player/Player#jumpFromGround()V");
 
     /** 서버가 이 종류의 객체를 만들지 않는 것: 전용 서버 몸통과 Paper 설정 읽기(Furnace 는 자기 서버와 설정 읽기를 쓴다). */
     private static final Set<String> SERVER_OWNED = Set.of("net/minecraft/server/dedicated/DedicatedServer", "io/papermc/paper/configuration/PaperConfigurations");

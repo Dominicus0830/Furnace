@@ -3891,7 +3891,6 @@ F	net/minecraft/world/entity/player/Player	takeXpDelay	I	1	-
 F	net/minecraft/world/entity/player/Player	timeEntitySatOnShoulder	J	2	-
 F	net/minecraft/world/entity/player/Player	totalExperience	I	1	-
 F	net/minecraft/world/entity/player/Player	wasUnderwater	Z	4	-
-M	net/minecraft/world/entity/player/Player	aiStep	()V	1	-
 M	net/minecraft/world/entity/player/Player	getShoulderEntityLeft	()Lnet/minecraft/nbt/CompoundTag;	1	-
 M	net/minecraft/world/entity/player/Player	getShoulderEntityRight	()Lnet/minecraft/nbt/CompoundTag;	1	-
 M	net/minecraft/world/entity/player/Player	isSwimming	()Z	1	-

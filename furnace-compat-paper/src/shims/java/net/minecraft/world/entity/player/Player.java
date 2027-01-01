@@ -169,10 +169,6 @@ class Player {
     /** 바닐라 Player#getName: 게임 프로필 이름 글자. */
     public net.minecraft.network.chat.Component getName() { return net.minecraft.network.chat.Component.literal(getGameProfile().getName()); }
 
-    /** 상위의 {@link LivingEntity#aiStep} 으로 넘긴다(접속한 플레이어면 그쪽에서 UnsupportedNmsCall). 이 선언이 없으면 늘 던지는 껍데기가 상위의 것을 가린다. */
-    @Override
-    public void aiStep() { super.aiStep(); }
-
     /** 바닐라 Player#isSwimming: 날거나 관전 중이 아닐 때만 공유 플래그 4. */
     @Override
     public boolean isSwimming() {

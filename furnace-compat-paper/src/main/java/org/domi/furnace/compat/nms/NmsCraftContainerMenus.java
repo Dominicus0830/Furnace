@@ -42,7 +42,7 @@ public final class NmsCraftContainerMenus {
             case FURNACE -> withData("FurnaceMenu", top, bottom, 4);
             case BLAST_FURNACE -> withData("BlastFurnaceMenu", top, bottom, 4);
             case SMOKER -> withData("SmokerMenu", top, bottom, 4);
-            case BREWING -> withData("BrewingStandMenu", top, bottom, 2);
+            case BREWING -> withData("BrewingStandMenu", top, bottom, 3);
             case DISPENSER, DROPPER -> withTop("DispenserMenu", top, bottom);
             case HOPPER -> withTop("HopperMenu", top, bottom);
             case SHULKER_BOX -> withTop("ShulkerBoxMenu", top, bottom);
@@ -54,6 +54,7 @@ public final class NmsCraftContainerMenus {
             case MERCHANT -> empty("MerchantMenu", bottom);
             case WORKBENCH -> empty("CraftingMenu", bottom);
             case ANVIL -> empty("AnvilMenu", bottom);
+            case CRAFTER -> empty("CrafterMenu", bottom);
             case BEACON -> menu("BeaconMenu", MethodType.methodType(void.class, int.class, Container.class), WINDOW, bottom);
             case LECTERN -> menu("LecternMenu",
                     MethodType.methodType(void.class, int.class, Container.class, ContainerData.class, Inventory.class), WINDOW, top, data(1), bottom);

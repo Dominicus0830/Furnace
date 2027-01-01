@@ -1,8 +1,8 @@
 # 결과 동일 금 파일 — scene-compat-asm-prefilter. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
 edge needles 15 cases 225 hits 110
 edge-decisions 98feb36dec077d49
-jar IF-0.12.2.jar default classes=1042 prefilter-hit=971 changed=754 refused=0 75d1a3a58303cedf
-jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=971 changed=754 refused=0 75d1a3a58303cedf
+jar IF-0.12.2.jar default classes=1042 prefilter-hit=971 changed=753 refused=0 a7cbd1257385114e
+jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=971 changed=753 refused=0 a7cbd1257385114e
 jar XSeries-14.0.0.jar default classes=332 prefilter-hit=52 changed=36 refused=0 afe8e06993a46884
 jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=52 changed=40 refused=0 9955e1f777778e59
 jar adventure-platform-bukkit-4.4.1.jar default classes=65 prefilter-hit=23 changed=9 refused=0 458ba0f024d21e74
@@ -19,12 +19,12 @@ jar cloud-paper-2.0.1.jar default classes=38 prefilter-hit=27 changed=1 refused=
 jar cloud-paper-2.0.1.jar versioned classes=38 prefilter-hit=27 changed=1 refused=0 b4c20ccd6a4fa9dc
 jar commandapi-bukkit-core-12.1.0.jar default classes=155 prefilter-hit=7 changed=1 refused=0 87107c1247cb1a36
 jar commandapi-bukkit-core-12.1.0.jar versioned classes=155 prefilter-hit=7 changed=1 refused=0 7a5a2d1fce5e51d5
-jar commandapi-bukkit-plugin-10.1.2.jar default classes=308 prefilter-hit=39 changed=31 refused=0 a81d2f3b1f1d456b
-jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=39 changed=34 refused=0 1ceb35de80a0cc9e
+jar commandapi-bukkit-plugin-10.1.2.jar default classes=308 prefilter-hit=39 changed=31 refused=0 f736f8afe9bec859
+jar commandapi-bukkit-plugin-10.1.2.jar versioned classes=308 prefilter-hit=39 changed=34 refused=0 a6d872fb3e8f01f0
 jar commodore-2.2.jar default classes=12 prefilter-hit=3 changed=5 refused=0 6d29b85ca1fea821
 jar commodore-2.2.jar versioned classes=12 prefilter-hit=3 changed=5 refused=0 9dec1b52b9b7947d
 jar fastboard-2.2.2.jar default classes=8 prefilter-hit=2 changed=3 refused=0 7d27a0d994894f9a
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 54db80b4c34ed12a
 jar helper-5.6.14.jar default classes=1197 prefilter-hit=26 changed=28 refused=0 ef8dcaf4115ba183
 jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=26 changed=41 refused=0 c856f2a08ab37979
-TOTAL 4c7f8ab11520ce79 lines=28
+TOTAL 6bd1e9bbfa12884a lines=28
