@@ -114,6 +114,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public void setYBodyRot(float v) { if (Float.isFinite(v)) yBodyRot = v; }
 
+    /** 바닐라가 yBodyRot 필드에 바로 쓰는 자리(좀벌레·엔더마이트의 setYBodyRot 재정의를 거치지 않는다). */
+    public final void yBodyRotField(float v) { yBodyRot = v; }
+
+    /** 바닐라가 yHeadRot 필드에 바로 쓰는 자리(시선·몸통 조종 — 염소의 setYHeadRot 재정의를 거치지 않는다). */
+    public final void yHeadRotField(float v) { yHeadRot = v; }
+
     /** 저장 읽기: 머리·몸 방향을 읽은 yRot 으로(Entity.load 가 readAdditionalSaveData 전에 부른다). */
     @Override
     protected void syncLoadedRotation() {
@@ -284,6 +290,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
         } finally {
             pendingDirect = null;
         }
+    }
+
+    /** 하위 클래스의 hurt 앞 거르기: 원인이 창조 모드 플레이어면(투사체 포함) 무적을 뚫는 표시를 붙여 본다. */
+    protected boolean isInvulnerableTo(Damage source, Targetable attacker) {
+        if (attacker instanceof Player cp && cp.vitals().instabuild()) source = source.withCreativeSource(true);
+        return isInvulnerableTo(source);
     }
 
     /** 때린 쪽이 있을 때(밀려나는 방향·damage_event 의 원인·마지막으로 맞은 기록). */
@@ -630,6 +642,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return elapsed > threshold && useItemRemaining % 4 == 0;
     }
 
+    /** LivingEntity.getDrinkingSound: 방랑 상인만 제 소리로 바꾼다. */
+    protected String getDrinkingSound(ItemStack s) { return MobItemUse.drinkingSound(s); }
+
     /**
      * LivingEntity.triggerItemUseEffects(stack, count): 마시기면 소리(레벨 난수, 0.5, 0.9 + 0.1x), 먹기면 입자(서버에서는 보이지 않지만 엔티티 난수를 입자마다
      * 셋 쓴다) 뒤 소리(엔티티 난수: 0.5 + 0.5 × nextInt(2), 1 + (a − b) × 0.2).
@@ -637,7 +652,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void triggerItemUseEffects(ItemStack s, int count) {
         if (s.isEmpty() || !isUsingItem()) return;
         MobItemUse.Anim anim = MobItemUse.anim(s);
-        if (anim == MobItemUse.Anim.DRINK) playSound(MobItemUse.drinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+        if (anim == MobItemUse.Anim.DRINK) playSound(getDrinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
         if (anim == MobItemUse.Anim.EAT) {
             for (int i = 0; i < count; i++) {   // spawnItemParticles: ServerLevel.addParticle 는 아무것도 하지 않는다 — 난수만 같게
                 random.nextFloat();
@@ -751,11 +766,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
         updateEffectParticles();
     }
 
-    /** 효과가 바뀐 시점(바닐라 effectsDirty)의 갱신 둘: updateInvisibilityStatus · updateGlowingStatus. */
-    public void updateEffectStatus() {
-        updateInvisibilityStatus();
-        syncGlowingFlag();
-    }
+    /** 바닐라 effectsDirty: 효과가 바뀌면 켜지고, 투명·발광·입자 색은 다음 tickEffects 끝에서 맞춘다. */
+    private boolean effectsDirty = true;
+
+    public boolean effectsDirty() { return effectsDirty; }
+
+    public void effectsDirty(boolean dirty) { effectsDirty = dirty; }
 
     /** 바닐라 updateSynchronizedMobEffectParticles / removeEffectParticles: 효과가 없으면 목록만 비우고 환경 표시는 그대로 둔다. */
     private void updateEffectParticles() {
@@ -775,13 +791,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     protected void onEffectAdded(org.domi.furnace.server.effect.MobEffectInstance i) {
-        updateEffectStatus();
+        effectsDirty = true;
         applyEffectAttributes(i);
         i.effect().onEffectStarted(effectHost, i.amplifier());
     }
 
     protected void onEffectUpdated(org.domi.furnace.server.effect.MobEffectInstance i) {
-        updateEffectStatus();
+        effectsDirty = true;
         applyEffectAttributes(i);
     }
 
@@ -884,7 +900,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private final java.util.List<ProcessableEffect> effectsToProcess = new java.util.ArrayList<>();
 
     protected void onEffectRemoved(org.domi.furnace.server.effect.MobEffectInstance e) {
-        updateEffectStatus();
+        effectsDirty = true;
         for (Object[] m : e.effect().attributeModifiers()) {
             Attribute a = Attribute.byName((String) m[0]);
             if (a != null && attributes().get(a) != null) attributes().get(a).removeModifier((String) m[1]);
@@ -898,32 +914,51 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * 도는 동안 들어온 걸기·지우기는 큐에 모았다가 끝난 뒤 그 원인으로 처리한다(Paper isTickingEffects).
      */
     protected void tickEffects() {
-        if (activeEffects.isEmpty()) return;
-        isTickingEffects = true;
-        try {
-            for (var e : new java.util.ArrayList<>(activeEffects.values())) {
-                if (activeEffects.get(e.effect()) != e) continue;
-                boolean alive = e.tick(effectHost, tickCount, () -> {
-                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
-                }, () -> { });
-                if (!alive) {
-                    if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
-                        activeEffects.remove(e.effect());
-                        onEffectRemoved(e);
+        if (!activeEffects.isEmpty()) {
+            isTickingEffects = true;
+            try {
+                for (var e : new java.util.ArrayList<>(activeEffects.values())) {
+                    if (activeEffects.get(e.effect()) != e) continue;
+                    boolean alive = e.tick(effectHost, tickCount, () -> {
+                        if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
+                    }, () -> { });
+                    if (!alive) {
+                        if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
+                            activeEffects.remove(e.effect());
+                            onEffectRemoved(e);
+                        }
+                    } else if (e.duration() % 600 == 0) {
+                        if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
                     }
-                } else if (e.duration() % 600 == 0) {
-                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
+                }
+            } finally {
+                isTickingEffects = false;
+            }
+            if (!effectsToProcess.isEmpty()) {   // Paper: 돌리는 중에 들어온 것은 여기서(색을 맞추기 앞)
+                var queued = new java.util.ArrayList<>(effectsToProcess);
+                effectsToProcess.clear();
+                for (var q : queued) {
+                    if (q.effect() != null) addEffect(q.effect(), q.cause());
+                    else removeEffect(q.type(), q.cause());
                 }
             }
-        } finally {
-            isTickingEffects = false;
         }
-        if (effectsToProcess.isEmpty()) return;
-        var queued = new java.util.ArrayList<>(effectsToProcess);
-        effectsToProcess.clear();
-        for (var q : queued) {
-            if (q.effect() != null) addEffect(q.effect(), q.cause());
-            else removeEffect(q.type(), q.cause());
+        if (effectsDirty) {
+            updateInvisibilityStatus();
+            syncGlowingFlag();
+            effectsDirty = false;
+        }
+        drawEffectParticle();
+    }
+
+    /** tickEffects 끝의 효과 입자: 입자는 클라이언트가 그리지만 서버도 같은 엔티티 난수를 쓴다(뿌릴 차례면 종류 하나와 자리 셋). */
+    private void drawEffectParticle() {
+        var particles = (java.util.List<?>) entityData.get(DATA_EFFECT_PARTICLES);
+        if (particles.isEmpty()) return;
+        int chance = (isInvisible() ? 15 : 4) * ((Boolean) entityData.get(DATA_EFFECT_AMBIENT) ? 5 : 1);
+        if (random.nextInt(chance) == 0) {
+            random.nextInt(particles.size());
+            for (int i = 0; i < 3; i++) random.nextDouble();
         }
     }
 
@@ -1513,8 +1548,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public String lootTable() { return "minecraft:entities/" + type.name().substring("minecraft:".length()); }
 
     protected void dropFromLootTable(Damage source, boolean byPlayer) {
-        Player killer = byPlayer ? lastHurtByPlayer : null;
-        for (ItemStack s : level.entityDrops(deathLootTable != null ? deathLootTable : lootTable(), lootEntity(), x(), y(), z(), source.type(), killer, killer, deathLootTableSeed)) spawnAtLocation(s);
+        Rider causing = damageSourceEntity() instanceof Rider r ? r : null;
+        Rider direct = pendingDirect != null ? pendingDirect : pendingDirectId == -2 ? null : causing;
+        for (ItemStack s : level.entityDrops(deathLootTable != null ? deathLootTable : lootTable(), lootEntity(), x(), y(), z(),
+                LootEntities.source(source.type(), causing, direct), byPlayer ? lastHurtByPlayer : null, deathLootTableSeed)) spawnAtLocation(s);
     }
 
     protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {}
@@ -1794,14 +1831,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void tick() {
         super.tick();
         if (isRemoved()) return;
-        updateSwimAmount();
-        if (isSleeping() && !checkBedExists()) stopSleeping();
-        updateSwingTime();
         updateUsingItem();
+        updateSwimAmount();
+        updateSwingTime();
         tickArrowCount();
         detectEquipmentUpdates();
         if (combatTracker != null && tickCount % 20 == 0) recheckCombat();
-        aiStep();
+        if (isSleeping() && !checkBedExists()) stopSleeping();
+        if (!isRemoved()) aiStep();
         double dx = x() - xo, dz = z() - zo;
         float f = (float) (dx * dx + dz * dz);
         float body = yBodyRot;
@@ -1810,6 +1847,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             float diff = Math.abs(Mth.wrapDegrees(yRot()) - dir);
             body = 95.0F < diff && diff < 265.0F ? dir - 180.0F : dir;
         }
+        if (attackAnim > 0.0F) body = yRot();
         tickHeadTurn(body);
         while (yRot() - yRotO < -180.0F) yRotO -= 360.0F;
         while (yRot() - yRotO >= 180.0F) yRotO += 360.0F;
@@ -1821,6 +1859,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         while (yHeadRot - yHeadRotO >= 180.0F) yHeadRotO += 360.0F;
         fallFlyTicks = isFallFlyingFlag() ? fallFlyTicks + 1 : 0;
         refreshDirtyAttributes();
+        if (isSleeping()) setXRot(0.0F);
     }
 
     /** LivingEntity.refreshDirtyAttributes → onAttributeUpdated: 최대 체력이 바뀌어 체력이 넘치면 깎는다. (흡수 상한은 흡수 미구현) */
@@ -2120,6 +2159,17 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 바닐라 swingingArm(0 주 손, 1 보조 손). */
     public int swingingArmIndex() { return swingingArm; }
     public float attackAnim;
+
+    /** LivingEntity.setSprinting: 달리는 동안 이동 속도 30% 수정자를 단다. */
+    @Override
+    public void setSprinting(boolean v) {
+        super.setSprinting(v);
+        var speed = attributes().get(Attribute.MOVEMENT_SPEED);
+        if (speed == null) return;
+        if (speed.getModifier(PlayerAttributes.SPRINT.id()) != null) speed.removeModifier(PlayerAttributes.SPRINT.id());
+        if (v) speed.addOrReplaceTransientModifier(PlayerAttributes.SPRINT);
+    }
+
     /** 바닐라 oAttackAnim(지난 틱의 휘두름)·swimAmount(헤엄 자세로 기우는 정도 0~1)·fallFlyTicks. 서버 계산에는 안 쓰이고 플러그인이 읽는다. */
     public float oAttackAnim, swimAmount, swimAmountO;
     public int fallFlyTicks;
@@ -2575,7 +2625,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
                     if (e != null) activeEffects.put(e.effect(), e);
                 }
             }
-            updateEffectParticles();   // 바닐라는 effectsDirty 초기값 true 로 첫 틱에 맞춘다 — 불러온 효과의 입자도 보인다
         }
         if (tag.tags().get("Team") instanceof String teamName && level != null && level.scoreboard() != null) {
             // 바닐라: 팀이 없으면 경고만 남기고 넘어간다

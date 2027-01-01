@@ -1,4 +1,4 @@
-// 바닐라 LandRandomPos: 땅 위의 무작위 걷기 목표. 범위 밖·제한 구역 밖·불안정한 바닥·비용이 붙는 칸은 버린다.
+// 바닐라 LandRandomPos: 땅 위의 무작위 걷기 목표. 뽑은 칸이 고체 속이면 위로 올리고(movePosUpOutOfSolid), 물이거나 비용이 붙는 칸은 버린다.
 package org.domi.furnace.server.entity.ai.util;
 
 import org.domi.furnace.server.block.Pos;
@@ -17,48 +17,44 @@ public final class LandRandomPos {
         };
     }
 
-    public static double[] getPos(PathfinderMob mob, int horizontal, int vertical) {
-        boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
-        var rand = rand(mob);
-        return RandomPos.generateRandomPos(mob, () -> {
-            Pos rel = RandomPos.generateRandomDirection(rand, horizontal, vertical);
-            return generateRandomPosTowardDirection(mob, horizontal, restrict, rel);
-        });
-    }
+    public static double[] getPos(PathfinderMob mob, int horizontal, int vertical) { return getPos(mob, horizontal, vertical, mob::getWalkTargetValue); }
 
-    /** getPos(mob, h, v, weight): 걷기 선호도 대신 weight 로 고른다(GoToClosestVillage). */
+    /** getPos(mob, h, v, weight): 걷기 선호도 대신 weight 로 고른다(GoToClosestVillage 등). */
     public static double[] getPos(PathfinderMob mob, int horizontal, int vertical, java.util.function.ToDoubleFunction<Pos> weight) {
         boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
         var rand = rand(mob);
         return RandomPos.generateRandomPos(() -> {
             Pos rel = RandomPos.generateRandomDirection(rand, horizontal, vertical);
-            return generateRandomPosTowardDirection(mob, horizontal, restrict, rel);
+            Pos p = generateRandomPosTowardDirection(mob, horizontal, restrict, rel);
+            return p == null ? null : movePosUpOutOfSolid(mob, p);
         }, weight);
     }
 
-    public static double[] getPosTowards(PathfinderMob mob, int horizontal, int vertical, double[] towards, double maxAngle) {
-        double[] dir = {towards[0] - mob.x(), towards[1] - mob.y(), towards[2] - mob.z()};
-        boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
-        var rand = rand(mob);
-        return RandomPos.generateRandomPos(mob, () -> {
-            Pos rel = RandomPos.generateRandomDirectionWithinRadians(rand, horizontal, vertical, 0, dir[0], dir[2], maxAngle);
-            return rel == null ? null : generateRandomPosTowardDirection(mob, horizontal, restrict, rel);
-        });
+    public static double[] getPosTowards(PathfinderMob mob, int horizontal, int vertical, double[] towards) {
+        return getPosInDirection(mob, horizontal, vertical, towards[0] - mob.x(), towards[2] - mob.z(), GoalUtils.mobRestricted(mob, horizontal));
     }
 
     public static double[] getPosAway(PathfinderMob mob, int horizontal, int vertical, double[] from) {
-        double[] dir = {mob.x() - from[0], mob.y() - from[1], mob.z() - from[2]};
-        boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
+        return getPosInDirection(mob, horizontal, vertical, mob.x() - from[0], mob.z() - from[2], GoalUtils.mobRestricted(mob, horizontal));
+    }
+
+    private static double[] getPosInDirection(PathfinderMob mob, int horizontal, int vertical, double dirX, double dirZ, boolean restrict) {
         var rand = rand(mob);
         return RandomPos.generateRandomPos(mob, () -> {
-            Pos rel = RandomPos.generateRandomDirectionWithinRadians(rand, horizontal, vertical, 0, dir[0], dir[2], (float) (Math.PI / 2));
-            return rel == null ? null : generateRandomPosTowardDirection(mob, horizontal, restrict, rel);
+            Pos rel = RandomPos.generateRandomDirectionWithinRadians(rand, horizontal, vertical, 0, dirX, dirZ, (float) (Math.PI / 2));
+            if (rel == null) return null;
+            Pos p = generateRandomPosTowardDirection(mob, horizontal, restrict, rel);
+            return p == null ? null : movePosUpOutOfSolid(mob, p);
         });
     }
 
-    private static Pos generateRandomPosTowardDirection(PathfinderMob mob, int range, boolean restrict, Pos rel) {
+    public static Pos movePosUpOutOfSolid(PathfinderMob mob, Pos pos) {
+        pos = RandomPos.moveUpOutOfSolid(pos, mob.level().maxBuildHeight(), p -> GoalUtils.isSolid(mob, p));
+        return !GoalUtils.isWater(mob, pos) && !GoalUtils.hasMalus(mob, pos) ? pos : null;
+    }
+
+    static Pos generateRandomPosTowardDirection(PathfinderMob mob, int range, boolean restrict, Pos rel) {
         Pos p = RandomPos.generateRandomPosTowardDirection(mob, range, rand(mob), rel);
-        return !GoalUtils.isOutsideLimits(p, mob) && !GoalUtils.isRestricted(restrict, mob, p) && !GoalUtils.isNotStable(mob.getNavigation(), p)
-                && !GoalUtils.hasMalus(mob, p) ? p : null;
+        return !GoalUtils.isOutsideLimits(p, mob) && !GoalUtils.isRestricted(restrict, mob, p) && !GoalUtils.isNotStable(mob.getNavigation(), p) ? p : null;
     }
 }

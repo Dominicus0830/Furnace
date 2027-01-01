@@ -140,16 +140,21 @@ public final class ShimEntityCommonProbe {
         LivingEntity zombie = (LivingEntity) spawn(EntityType.ZOMBIE);
         var bukkit = (org.bukkit.entity.LivingEntity) zombie.getBukkitEntity();
         check(out, "quiet add", true, call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:invisibility"), 200), null, Cause.PLUGIN, false));
+        check(out, "dirty after add", true, get(zombie, "LivingEntity$effectsDirty"));
+        check(out, "not yet invisible", false, zombie.isInvisible());   // 바닐라: 투명은 다음 tickEffects 에서
+        call(zombie, "tickEffects");
         check(out, "invisible", true, zombie.isInvisible());
         check(out, "not dirty", false, get(zombie, "LivingEntity$effectsDirty"));
         zombie.setInvisible(false);
         set(zombie, "LivingEntity$effectsDirty", true);
+        call(zombie, "tickEffects");
         check(out, "dirty refreshes", true, zombie.isInvisible());
         var gone = (MobEffectInstance) call(zombie, "removeEffectNoUpdate", effect("minecraft:invisibility"), Cause.PLUGIN);
-        check(out, "removed effect", 200, gone == null ? null : gone.getDuration());
+        check(out, "removed effect", 198, gone == null ? null : gone.getDuration());
         check(out, "no longer listed", false, bukkit.hasPotionEffect(PotionEffectType.INVISIBILITY));
         check(out, "still shown", true, zombie.isInvisible());
         call(zombie, "onEffectRemoved", gone);
+        call(zombie, "tickEffects");
         check(out, "cleaned up", false, zombie.isInvisible());
         check(out, "nothing to remove", null, call(zombie, "removeEffectNoUpdate", effect("minecraft:invisibility"), Cause.PLUGIN));
         call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:speed"), 100), null, Cause.PLUGIN, true);

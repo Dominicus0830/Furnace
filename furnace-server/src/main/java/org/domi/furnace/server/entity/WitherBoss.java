@@ -29,7 +29,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private static final int[] TARGET_IDS = {DATA_TARGET_A, DATA_TARGET_B, DATA_TARGET_C};
     private static final int INVULNERABLE_TICKS = 220;
     private static final java.util.function.Predicate<Targetable> LIVING_SELECTOR =
-            t -> !(t instanceof Entity e && e.type().is("minecraft:wither_friends")) && t.canBeSeenAsEnemy();
+            t -> !(t instanceof Entity e && e.type().is("minecraft:wither_friends")) && !(t instanceof ArmorStand) && t.canBeSeenAsEnemy();   // ArmorStand.attackable 은 거짓
     private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forCombat().range(20.0).selector(LIVING_SELECTOR);
 
     private final int[] nextHeadUpdate = new int[2];
@@ -249,7 +249,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                     nextHeadUpdate[i - 1] = tickCount + 10 + random.nextInt(10);
                     int diff = level.difficulty();
                     if ((diff == 2 || diff == 3) && idleHeadUpdates[i - 1]++ > 15) {
-                        double tx = x() - 10.0 + random.nextDouble() * 20.0, ty = y() - 5.0 + random.nextDouble() * 10.0, tz = z() - 10.0 + random.nextDouble() * 20.0;
+                        double tx = nextDouble(x() - 10.0, x() + 10.0), ty = nextDouble(y() - 5.0, y() + 5.0), tz = nextDouble(z() - 10.0, z() + 10.0);
                         performRangedAttack(i + 1, tx, ty, tz, true);
                         idleHeadUpdates[i - 1] = 0;
                     }
@@ -322,8 +322,11 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     @Override
     public void performRangedAttack(Targetable target, float power) { performRangedAttack(0, target); }
 
+    /** Mth.nextDouble(random, min, max). */
+    private double nextDouble(double min, double max) { return random.nextDouble() * (max - min) + min; }
+
     private void performRangedAttack(int head, Targetable target) {
-        performRangedAttack(head, target.x(), target.y() + target.bbHeight() * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
+        performRangedAttack(head, target.x(), target.y() + EntityTarget.eyeHeight(target) * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
     }
 
     private void performRangedAttack(int head, double tx, double ty, double tz, boolean dangerous) {
@@ -341,12 +344,12 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if (source.type().equals("drown") || attacker instanceof WitherBoss) return false;
         if (getInvulnerableTicks() > 0 && !source.bypassesInvulnerability()) return false;
         if (isPowered()) {
             Entity direct = directCause();
-            if (direct != null && (direct.type().is("minecraft:arrows") || direct instanceof WitherSkull)) return false;
+            if (direct instanceof AbstractArrow || direct instanceof WindCharge) return false;   // 화살·삼지창과 플레이어 돌풍구(브리즈 것은 아님)
         }
         if (attacker instanceof Entity e && e.type().is("minecraft:wither_friends")) return false;
         if (destroyBlocksTick <= 0) destroyBlocksTick = 20;
@@ -380,4 +383,12 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
         @Override public boolean canUse() { return getInvulnerableTicks() > 0; }
     }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
+
+    /** 효과를 받지 않는다. */
+    @Override
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) { return false; }
+
+    @Override public void makeStuckInBlock(double mx, double my, double mz) {}
 }

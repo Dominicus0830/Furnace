@@ -118,6 +118,8 @@ public class Slime extends Mob implements Enemy {
     public void tick() {
         super.tick();
         if (onGround() && !wasOnGround) {
+            float size = bbWidth() * 2.0F;
+            for (int i = 0; (float) i < size * 16.0F; i++) { random.nextFloat(); random.nextFloat(); }   // 착지 입자 자리 인자
             playSound(getSquishSound(), getSoundVolume(), ((random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F) / 0.8F);
         }
         wasOnGround = onGround();
@@ -194,8 +196,6 @@ public class Slime extends Mob implements Enemy {
     @Override protected float getSoundVolume() { return 0.4F * getSize(); }
 
     @Override public int getMaxHeadXRot() { return 0; }
-
-    @Override public int getMaxHeadYRot() { return 0; }
 
     protected boolean doPlayJumpSound() { return getSize() > 0; }
 
@@ -352,8 +352,6 @@ public class Slime extends Mob implements Enemy {
                     && slime.getMoveControl() instanceof SlimeMoveControl && slime.canWander;   // Paper: canWander 가 꺼지면 목표가 안 돈다
         }
 
-        @Override public boolean requiresUpdateEveryTick() { return true; }
-
         @Override
         public void tick() {
             if (--nextRandomizeTime <= 0) {
@@ -377,8 +375,6 @@ public class Slime extends Mob implements Enemy {
         }
 
         @Override public boolean canUse() { return !slime.isPassenger() && slime.canWander && slime.level().gameEvents().slimeWander(slime, false); }
-
-        @Override public boolean requiresUpdateEveryTick() { return true; }
 
         @Override
         public void tick() {

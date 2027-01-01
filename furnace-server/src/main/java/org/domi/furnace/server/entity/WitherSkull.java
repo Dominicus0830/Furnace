@@ -23,6 +23,12 @@ public class WitherSkull extends AbstractHurtingProjectile {
 
     public void setDangerous(boolean b) { entityData.set(DATA_DANGEROUS, b); }
 
+    /** WitherSkull.getBlockExplosionResistance: 푸른 해골은 위더가 못 부수는 것 말고는 저항을 0.8 까지만 본다. */
+    @Override
+    public float blockExplosionResistance(ChunkLevel level, org.domi.furnace.server.block.Pos pos, int state, float resistance) {
+        return isDangerous() && WitherBoss.canDestroy(state) ? Math.min(0.8F, resistance) : resistance;
+    }
+
     @Override protected float getInertia() { return isDangerous() ? 0.73F : super.getInertia(); }
 
     @Override protected boolean shouldBurn() { return false; }
@@ -78,4 +84,6 @@ public class WitherSkull extends AbstractHurtingProjectile {
         super.readAdditionalSaveData(tag);
         if (tag.contains("dangerous")) setDangerous(tag.getBoolean("dangerous"));
     }
+
+    @Override public boolean isOnFire() { return false; }
 }

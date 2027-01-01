@@ -222,4 +222,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
     @Override protected String getSwimSound() { return "minecraft:entity.hostile.swim"; }
 
     @Override protected String swimSplashSound() { return "minecraft:entity.hostile.splash"; }
+
+    /** Hoglin.getExperienceReward: 동물 값(1~3)이 아니라 xpReward 그대로. */
+    @Override protected int getExperienceReward() { return xpReward; }
 }

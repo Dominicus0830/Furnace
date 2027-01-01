@@ -358,7 +358,7 @@ public class Phantom extends FlyingMob implements Enemy {
         private void selectNext() {
             if (anchorPoint.x() == 0 && anchorPoint.y() == 0 && anchorPoint.z() == 0) anchorPoint = blockPosition();
             angle += clockwise * 15.0F * (float) (Math.PI / 180.0);
-            moveTargetPoint = new double[] {anchorPoint.x() + distance * Mth.cos(angle), anchorPoint.y() + (-4.0F + height), anchorPoint.z() + distance * Mth.sin(angle)};
+            moveTargetPoint = new double[] {(double) anchorPoint.x() + distance * Mth.cos(angle), (double) anchorPoint.y() + (-4.0F + height), (double) anchorPoint.z() + distance * Mth.sin(angle)};   // Vec3.add 는 double 덧셈
         }
     }
 
@@ -399,4 +399,6 @@ public class Phantom extends FlyingMob implements Enemy {
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return (id() * 3 + tickCount) % 25 == 0; }
+
+    @Override public boolean canAttackType(Targetable t) { return true; }
 }

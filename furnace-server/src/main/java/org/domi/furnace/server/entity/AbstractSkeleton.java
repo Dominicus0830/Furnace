@@ -162,4 +162,11 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         super.addAdditionalSaveData(tag);
         if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);   // 기본값이면 쓰지 않는다
     }
+
+    /** AbstractSkeleton.rideTick: 조종하는 탈것이 길 찾는 몹이면 몸통 방향을 그쪽에 맞춘다. */
+    @Override
+    public void rideTick() {
+        super.rideTick();
+        if (getControlledVehicle() instanceof PathfinderMob m) yBodyRot = m.yBodyRot;
+    }
 }

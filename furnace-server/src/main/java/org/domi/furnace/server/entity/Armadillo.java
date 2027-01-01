@@ -78,6 +78,12 @@ public class Armadillo extends Animal {
         getNavigation().setCanFloat(true);
         scuteTime = pickNextScuteDropTime();
         brain = makeBrain();
+        bodyRotationControl = new org.domi.furnace.server.entity.ai.control.BodyRotationControl(this) {   // 겁먹으면 몸을 돌리지 않는다
+            @Override
+            public void clientTick() {
+                if (!isScared()) super.clientTick();
+            }
+        };
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -150,6 +156,12 @@ public class Armadillo extends Animal {
     }
 
     @Override public int getMaxHeadXRot() { return isScared() ? 0 : 32; }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (isScared()) clampHeadRotationToBody();
+    }
 
     public boolean isScaredBy(Targetable entity) {
         if (!boundingBox().inflate(SCARE_CHECK_RANGE_XZ, SCARE_CHECK_RANGE_Y, SCARE_CHECK_RANGE_XZ).intersects(entity.boundingBox())) return false;

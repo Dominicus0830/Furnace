@@ -1,6 +1,7 @@
 // 바닐라 AvoidEntityGoal: 위험한 대상이 가까이 오면 반대쪽으로 달아난다.
 package org.domi.furnace.server.entity.ai.goal;
 
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import java.util.EnumSet;
 import java.util.function.Predicate;
 import org.domi.furnace.server.entity.Entity;
@@ -11,7 +12,6 @@ import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.navigation.Path;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.world.GameMode;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.goal.AvoidEntityGoal")
@@ -57,7 +57,7 @@ public class AvoidEntityGoal extends Goal {
     public boolean canUse() {
         toAvoid = nearest();
         if (toAvoid == null) return false;
-        double[] pos = LandRandomPos.getPosAway(mob, 16, 7, new double[] {toAvoid.x(), toAvoid.y(), toAvoid.z()});
+        double[] pos = DefaultRandomPos.getPosAway(mob, 16, 7, new double[] {toAvoid.x(), toAvoid.y(), toAvoid.z()});
         if (pos == null) return false;
         if (dist(toAvoid, pos[0], pos[1], pos[2]) < dist(toAvoid, mob.x(), mob.y(), mob.z())) return false;
         path = pathNav.createPath(pos[0], pos[1], pos[2], 0);

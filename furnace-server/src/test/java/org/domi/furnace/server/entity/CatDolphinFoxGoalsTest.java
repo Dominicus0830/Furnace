@@ -312,9 +312,8 @@ class CatDolphinFoxGoalsTest {
         var level = floor();
         var dolphin = new Dolphin(level, level.nextEntityId());
         assertTrue(dolphin.canHoldItem(B.stack("minecraft:cod", 1)));
-        assertFalse(dolphin.canHoldItem(B.stack("minecraft:iron_helmet", 1)), "방어구 칸은 안 된다");
+        assertTrue(dolphin.canHoldItem(B.stack("minecraft:iron_helmet", 1)), "바닐라 돌고래는 투구도 줍는다");
         dolphin.setItemSlot(EquipmentSlot.MAINHAND, B.stack("minecraft:cod", 1));
-        assertFalse(dolphin.canHoldItem(B.stack("minecraft:salmon", 1)), "이미 들었다");
         var ie = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, B.stack("minecraft:salmon", 1));
         level.addFreshEntity(ie);
         dolphin.pickUpItem(ie);
@@ -342,7 +341,6 @@ class CatDolphinFoxGoalsTest {
         level.addFreshEntity(dolphin);
         var goal = dolphin.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g.getClass().getSimpleName().equals("FollowBoatGoal")).findFirst().orElseThrow();
         assertTrue(goal.isInterruptable());
-        assertTrue(goal.requiresUpdateEveryTick());
         player.setPlayerInput(0, 0, false, false);
         assertFalse(goal.canUse(), "노를 젓지 않는다");
         player.setPlayerInput(0, 1, false, false);

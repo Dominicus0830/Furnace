@@ -47,6 +47,11 @@ public class Mooshroom extends Cow {
         return level.getPathfindingCostFromLightLevels(pos);
     }
 
+    /** addParticle 은 서버에서 아무것도 안 보내지만 자리 인자(엔티티 난수 nextDouble 3번)는 평가된다. */
+    private void particleRandom(int count) {
+        for (int i = 0; i < count * 3; i++) random.nextDouble();
+    }
+
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         String name = held.isEmpty() ? "" : ItemTools.itemName(held);
@@ -68,13 +73,17 @@ public class Mooshroom extends Cow {
             return shearToCow(p, hand, held);
         }
         if (mushroomType().equals("brown") && ItemTags.is(held, "minecraft:small_flowers")) {
-            if (stewEffects != null) return true;   // 이미 가지고 있으면 연기 입자만
+            if (stewEffects != null) {
+                particleRandom(2);   // 이미 가지고 있으면 연기 입자만
+                return true;
+            }
             List<Object> fx = StewEffects.of(name);
             if (fx == null) return false;
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
+            particleRandom(4);
             stewEffects = fx;
             playSound("entity.mooshroom.eat", 2.0F, 1.0F);
             return true;

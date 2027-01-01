@@ -114,13 +114,6 @@ public class Dolphin extends WaterAnimal {
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Guardian.class).setAlertOthers());
     }
 
-    /** Dolphin.canHoldItem: 주 손이 비어 있고 주 손에 들 물건일 때만. */
-    @Override
-    public boolean canHoldItem(ItemStack stack) {
-        EquipmentSlot slot = equipmentSlotFor(stack);
-        return getItemBySlot(slot).isEmpty() && slot == EquipmentSlot.MAINHAND && super.canHoldItem(stack);
-    }
-
     /** Dolphin.pickUpItem: 주 손이 비었으면 통째로 들고(죽으면 확실히 떨굼) 아이템 엔티티를 지운다. */
     @Override
     protected void pickUpItem(ItemEntity ie) {
@@ -501,8 +494,6 @@ public class Dolphin extends WaterAnimal {
             return following != null && moving(following) || flag;
         }
 
-        @Override public boolean requiresUpdateEveryTick() { return true; }
-
         @Override public boolean canContinueToUse() { return following != null && following.isPassenger() && moving(following); }
 
         @Override
@@ -549,4 +540,7 @@ public class Dolphin extends WaterAnimal {
             }
         }
     }
+
+    /** Dolphin.canRide: 무엇이든 탈 수 있다. */
+    @Override public boolean canRide(Rider vehicle) { return true; }
 }

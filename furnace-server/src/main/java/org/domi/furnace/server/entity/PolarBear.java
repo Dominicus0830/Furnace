@@ -107,7 +107,7 @@ public class PolarBear extends Animal implements NeutralMob {
     public void tick() {
         super.tick();
         if (warningSoundTicks > 0) warningSoundTicks--;
-        updatePersistentAnger(level.gameRule("universalAnger"));
+        updatePersistentAnger(true);
     }
 
     @Override
@@ -194,4 +194,6 @@ public class PolarBear extends Animal implements NeutralMob {
     /** PolarBear.playStepSound: polar_bear.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.polar_bear.step", 0.15F, 1.0F); }
+
+    @Override protected float getWaterSlowDown() { return 0.98F; }
 }
