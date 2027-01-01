@@ -1,0 +1,56 @@
+name: native-compress
+
+# jar 에 싣는 네이티브 압축 파일(tools/native-compress)이 소스에서 나온 그대로인지, 그리고 여섯 대상과 Alpine(musl)에서 정말 읽히는지 본다.
+# 네이티브 쪽 파일이 바뀐 PR 에서만 돈다.
+on:
+  pull_request:
+    paths:
+      - 'tools/native-compress/**'
+      - 'furnace-server/src/main/resources/META-INF/native/**'
+      - 'furnace-server/src/main/java/org/domi/furnace/server/compress/**'
+      - '.github/workflows/native-compress.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: 소스에서 다시 빌드해 바이트가 같은지
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" -q install ziglang==0.17.1
+          ZIG="$RUNNER_TEMP/venv/bin/python -m ziglang" tools/native-compress/build.sh "$RUNNER_TEMP/out"
+          diff -r "$RUNNER_TEMP/out" furnace-server/src/main/resources/META-INF/native
+
+  load:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: microsoft, java-version: 21 }
+      - name: 읽어 보기
+        run: |
+          mkdir -p nc && cd nc
+          for m in common buffer; do curl -fsSL --retry 5 -o "$m.jar" "https://repo.maven.apache.org/maven2/io/netty/netty-$m/4.1.115.Final/netty-$m-4.1.115.Final.jar"; done
+          R=../furnace-server/src
+          S=$([ "$RUNNER_OS" = Windows ] && echo ';' || echo ':')
+          javac -encoding UTF-8 -cp "common.jar${S}buffer.jar" -d out $R/main/java/org/domi/furnace/server/compress/NativeDeflate.java ../tools/native-compress/LoadCheck.java
+          java -cp "common.jar${S}buffer.jar${S}out${S}$R/main/resources" LoadCheck $R/test/resources/storage/1.20.1/vanilla-chunk--25.-4.nbt.gz
+      - name: Alpine(musl)에서 읽어 보기
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          docker run --rm -v "$PWD:/r" -w /r/nc eclipse-temurin:21-alpine \
+            java -cp common.jar:buffer.jar:out:../furnace-server/src/main/resources LoadCheck ../furnace-server/src/test/resources/storage/1.20.1/vanilla-chunk--25.-4.nbt.gz

@@ -153,6 +153,11 @@ public final class FurnaceMain {
             log.error("Invalid `region-file-compression` value `{}` in server.properties. Please use one of: deflate, gzip, lz4, none, zstd",
                     props.regionFileCompression);
         }
+        if (org.domi.furnace.server.compress.NativeDeflate.available()) {
+            log.info(Lang.t("compress.native", org.domi.furnace.server.compress.NativeDeflate.platform()));
+        } else {
+            log.info(Lang.t("compress.java", org.domi.furnace.server.compress.NativeDeflate.failure()));
+        }
         if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.ZSTD) {
             log.warn(Lang.t("config.zstd"));
         }

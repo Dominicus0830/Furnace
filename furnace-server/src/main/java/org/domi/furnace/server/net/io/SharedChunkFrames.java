@@ -84,7 +84,7 @@ public final class SharedChunkFrames {
 
     private record PreEnc(int threshold, CompressionEncoder enc) {}
 
-    // 압축 중 쓰는 Deflater 를 스레드마다 한 개 재사용한다(파이프라인에 붙지 않은 인코더 — 이 스레드에서만 쓴다).
+    // 네이티브 압축을 못 쓸 때의 Deflater 를 스레드마다 한 개 재사용한다(파이프라인에 붙지 않은 인코더 — 이 스레드에서만 쓴다).
     private static final ThreadLocal<PreEnc> PRE = new ThreadLocal<>();
 
     /** 청크 본문을 미리 압축해 공유 캐시에 넣는다. 켜져 있지 않으면(임계값 음수) 아무것도 안 한다. 어느 스레드에서나 부를 수 있다. */
