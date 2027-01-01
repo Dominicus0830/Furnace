@@ -1,8 +1,9 @@
 // 바닐라 ServerGamePacketListenerImpl.handleMoveVehicle: 플레이어가 조종하는 뿌리 탈것의 위치를 클라이언트가 보낸다(클라이언트 권위).
-// 서버는 너무 빠른 이동(틱 시작점에서 거리² − 속도² > 100)과 충돌로 어긋난 이동(move 뒤 0.25 넘게 차이 나고 원래 안 끼어 있었음)만 되돌린다.
+// 서버는 너무 빠른 이동(틱 시작점에서 거리² − 속도² 가 100 과 Paper moved-too-quickly 한도 중 큰 값 넘음)과 충돌로 어긋난 이동(move 뒤 0.25 넘게 차이 나고 원래 안 끼어 있었음)만 되돌린다.
 // 탈것을 가진 region 스레드에서 부른다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.net.protocol.play.MoveVehicle;
 
@@ -35,7 +36,7 @@ public final class VehicleMoves {
         double dx = tx - p.vehicleFirstGood[0], dy = ty - p.vehicleFirstGood[1], dz = tz - p.vehicleFirstGood[2];
         double speedSqr = v.vx() * v.vx() + v.vy() * v.vy() + v.vz() * v.vz();
         double distSqr = dx * dx + dy * dy + dz * dz;
-        if (distSqr - speedSqr > 100.0) {
+        if (distSqr - speedSqr > PaperSettings.current().movedTooQuicklyLimit(100.0, 1, p.vitals().moveCheckSpeed() * 2.0)) {
             log.warn("{} (vehicle of {}) moved too quickly! {},{},{}", v, p.name(), dx, dy, dz);
             p.send(MoveVehicle.of(v));
             return Result.REJECTED;
@@ -53,7 +54,7 @@ public final class VehicleMoves {
         dz = tz - v.z();
         distSqr = dx * dx + dy * dy + dz * dz;
         boolean wrong = false;
-        if (distSqr > 0.0625) {
+        if (distSqr > PaperSettings.current().movedWronglyThreshold()) {
             wrong = true;
             log.warn("{} (vehicle of {}) moved wrongly! {}", v, p.name(), Math.sqrt(distSqr));
         }

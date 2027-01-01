@@ -176,7 +176,10 @@ public final class ItemUse {
     public static java.util.concurrent.CompletableFuture<ItemStack> resolveBookStack(ItemStack stack,
             java.util.function.Function<Text, java.util.concurrent.CompletableFuture<Text>> resolver) {
         Object comp = ItemTools.component(stack, "minecraft:written_book_content");
-        if (!needsResolve(comp)) return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        // Paper item-validation.resolve-selectors-in-books(기본 꺼짐): 끄면 풀지도, 풀었다고 표시하지도 않는다
+        if (!org.domi.furnace.server.config.PaperSettings.current().resolveBookSelectors() || !needsResolve(comp)) {
+            return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        }
         Map<?, ?> content = (Map<?, ?>) comp;
         java.util.List<?> pages = (java.util.List<?>) content.get("pages");
         java.util.List<BookText> texts = new java.util.ArrayList<>();

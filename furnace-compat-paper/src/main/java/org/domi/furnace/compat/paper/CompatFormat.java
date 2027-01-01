@@ -113,6 +113,7 @@ public final class CompatFormat implements PluginFormat {
     @Override
     public void beforePluginsEnable(org.domi.furnace.api.Furnace server) {
         if (createdPlugin && CustomPermissions.beforePlugins()) CustomPermissions.load(org.bukkit.Bukkit.getServer());
+        if (createdPlugin) PaperConfigBinding.install(server);
     }
 
     /**

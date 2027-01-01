@@ -878,7 +878,7 @@ public final class CraftServer implements Server {
         return org.domi.furnace.compat.thread.PrimaryThread.isPrimary() || org.domi.furnace.compat.thread.PrimaryThread.inRegionEvent();
     }
 
-    private final org.bukkit.Server.Spigot spigot = new org.bukkit.Server.Spigot();
+    private final org.bukkit.Server.Spigot spigot = new org.domi.furnace.compat.paper.ServerSpigot(this);
 
     @Override
     public org.bukkit.Server.Spigot spigot() { return spigot; }
@@ -944,7 +944,7 @@ public final class CraftServer implements Server {
     public int getMaxWorldSize() { return settings().maxWorldSize(); }
 
     @Override
-    public boolean getAllowEnd() { return true; }
+    public boolean getAllowEnd() { return f().allowEnd(); }
 
     @Override
     public boolean getAllowNether() { return settings().allowNether(); }
@@ -1348,7 +1348,7 @@ public final class CraftServer implements Server {
     public org.bukkit.craftbukkit.entity.CraftEntityFactory getEntityFactory() { return org.bukkit.craftbukkit.entity.CraftEntityFactory.instance(); }
 
     @Override
-    public String getShutdownMessage() { return "Server closed"; }
+    public String getShutdownMessage() { return org.bukkit.ChatColor.translateAlternateColorCodes('&', f().serverMessages().shutdown()); }
 
     @Override
     public net.kyori.adventure.text.Component shutdownMessage() {

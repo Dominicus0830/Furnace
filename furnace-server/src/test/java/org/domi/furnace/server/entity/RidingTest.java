@@ -269,7 +269,7 @@ class RidingTest {
         assertEquals(1.0, c.x(), 1e-9);
         assertEquals(30.0F, c.yRot());
         drain(ch);
-        assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 20.0, -60, 0.5, 0.0F, 0.0F), "틱 시작점에서 10 블록 넘게");
+        assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 22.0, -60, 0.5, 0.0F, 0.0F), "Paper 한도(걷기 20 블록) 넘게");
         var sent = drain(ch);
         assertEquals(1, sent.size());
         assertEquals(0x31, Types.readVarInt(sent.get(0)));

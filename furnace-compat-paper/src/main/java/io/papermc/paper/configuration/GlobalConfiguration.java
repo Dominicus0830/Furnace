@@ -78,7 +78,21 @@ public class GlobalConfiguration extends ConfigurationPart {
         c.itemValidation.book.title = Integer.MAX_VALUE;
         c.itemValidation.bookSize.pageMax = IntOr.Disabled.DISABLED;
         c.spark.enabled = false;
+        if (f != null) {
+            var values = CompatInternals.of(f).paperSettings();
+            c.unsupportedSettings.allowPistonDuplication = flag(values, "unsupported-settings.allow-piston-duplication", false);
+            c.itemValidation.resolveSelectorsInBooks = flag(values, "item-validation.resolve-selectors-in-books", false);
+            c.blockUpdates.disableNoteblockUpdates = flag(values, "block-updates.disable-noteblock-updates", false);
+            c.blockUpdates.disableTripwireUpdates = flag(values, "block-updates.disable-tripwire-updates", false);
+            c.blockUpdates.disableChorusPlantUpdates = flag(values, "block-updates.disable-chorus-plant-updates", false);
+            c.blockUpdates.disableMushroomBlockUpdates = flag(values, "block-updates.disable-mushroom-block-updates", false);
+        }
         return c;
+    }
+
+    private static boolean flag(java.util.Map<String, String> values, String key, boolean def) {
+        String v = values.get(key);
+        return v == null ? def : Boolean.parseBoolean(v);
     }
 
     private static int limit(int furnaceLength) { return furnaceLength > 0 ? furnaceLength : Integer.MAX_VALUE; }

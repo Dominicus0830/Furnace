@@ -433,6 +433,17 @@ public interface Internals {
     default ServerGlobals serverGlobals() { return ServerGlobals.DEFAULT; }
 
     /**
+     * <b>호환 어댑터 전용</b>: Paper·Spigot 설정에 있던 값의 지금 모습(furnace.properties 키 → 글자). 값이 바뀌기 전에는 같은 객체를 돌려준다.
+     */
+    default java.util.Map<String, String> paperSettings() { return java.util.Map.of(); }
+
+    /** <b>호환 어댑터 전용</b>: 플러그인이 설정 객체의 값을 바꿨을 때 켜진 서버에 적용한다(파일은 안 바꾼다). 잘못된 값은 IllegalArgumentException. */
+    default void setPaperSetting(String key, String value) {}
+
+    /** <b>호환 어댑터 전용</b>: 전역 틱마다 부를 일을 더한다. */
+    default void onGlobalTick(Runnable task) {}
+
+    /**
      * velocitySecret: Velocity 모던 포워딩 비밀(빈 값이면 꺼짐). proxyProtocol: HAProxy PROXY 머리 받기. 길이 제한(limits.item.*)은 0 이면 제한 없음(바닐라).
      */
     record ServerGlobals(String velocitySecret, boolean proxyProtocol, int displayNameLength, int loreLineLength, int bookPageLength, int bookAuthorLength) {

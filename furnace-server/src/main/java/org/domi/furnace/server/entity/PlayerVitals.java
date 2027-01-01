@@ -495,6 +495,8 @@ public class PlayerVitals {
     public synchronized boolean abilityInvulnerable() { return abilities.invulnerable; }
 
     public synchronized boolean isFlying() { return abilities.flying; }
+    /** Paper 이동 검사에 쓰는 속도: 날면 비행 속도×20, 아니면 걷기 속도×10(기본 1). */
+    public synchronized double moveCheckSpeed() { return abilities.flying ? abilities.flyingSpeed * 20.0F : abilities.walkingSpeed * 10.0F; }
 
     /** Abilities.mayfly. */
     public synchronized boolean mayfly() { return abilities.mayfly; }

@@ -143,6 +143,30 @@ public final class FurnacePropertiesFile {
                 opt("confirm-interrupt", o.confirmInterrupt(), "cfg.help.confirm-interrupt"),
                 opt("confirm-interrupt-seconds", o.interruptConfirmSeconds(), "cfg.help.confirm-interrupt-seconds")
         )));
+        PaperSettings ps = PaperSettings.DEFAULT;
+        s.add(new Section(text("cfg.section.paper"), List.of(
+                opt(PaperSettings.WHITELIST, ps.whitelistMessage(), "cfg.help.messages.whitelist"),
+                opt(PaperSettings.SERVER_FULL, ps.serverFullMessage(), "cfg.help.messages.server-full"),
+                opt(PaperSettings.UNKNOWN_COMMAND, ps.unknownCommandMessage(), "cfg.help.messages.unknown-command"),
+                opt(PaperSettings.OUTDATED_CLIENT, ps.outdatedClientMessage(), "cfg.help.messages.outdated-client"),
+                opt(PaperSettings.OUTDATED_SERVER, ps.outdatedServerMessage(), "cfg.help.messages.outdated-server"),
+                opt(PaperSettings.SHUTDOWN, ps.shutdownMessage(), "cfg.help.shutdown-message"),
+                opt(PaperSettings.ALLOW_END, ps.allowEnd(), "cfg.help.allow-end"),
+                opt(PaperSettings.MAX_HEALTH, (int) ps.maxHealth(), "cfg.help.attribute.max-health.max"),
+                opt(PaperSettings.MAX_MOVEMENT_SPEED, (int) ps.maxMovementSpeed(), "cfg.help.attribute.movement-speed.max"),
+                opt(PaperSettings.MAX_ATTACK_DAMAGE, (int) ps.maxAttackDamage(), "cfg.help.attribute.attack-damage.max"),
+                opt(PaperSettings.NOTEBLOCK, ps.disableNoteblockUpdates(), "cfg.help.block-updates.disable-noteblock-updates"),
+                opt(PaperSettings.TRIPWIRE, ps.disableTripwireUpdates(), "cfg.help.block-updates.disable-tripwire-updates"),
+                opt(PaperSettings.CHORUS, ps.disableChorusPlantUpdates(), "cfg.help.block-updates.disable-chorus-plant-updates"),
+                opt(PaperSettings.MUSHROOM, ps.disableMushroomBlockUpdates(), "cfg.help.block-updates.disable-mushroom-block-updates"),
+                opt(PaperSettings.PISTON_DUPE, ps.allowPistonDuplication(), "cfg.help.unsupported-settings.allow-piston-duplication"),
+                opt(PaperSettings.PHANTOM_CREATIVE, ps.phantomsSkipCreative(), "cfg.help.entities.behavior.phantoms-do-not-spawn-on-creative-players"),
+                opt(PaperSettings.PHANTOM_INSOMNIA, ps.phantomsOnlyInsomniacs(), "cfg.help.entities.behavior.phantoms-only-attack-insomniacs"),
+                opt(PaperSettings.INSOMNIA_TICKS, ps.insomniaStartTicks(), "cfg.help.entities.behavior.player-insomnia-start-ticks"),
+                opt(PaperSettings.BOOK_SELECTORS, ps.resolveBookSelectors(), "cfg.help.item-validation.resolve-selectors-in-books"),
+                opt(PaperSettings.MOVED_TOO_QUICKLY, (int) ps.movedTooQuicklyMultiplier(), "cfg.help.moved-too-quickly-multiplier"),
+                opt(PaperSettings.MOVED_WRONGLY, ps.movedWronglyThreshold(), "cfg.help.moved-wrongly-threshold")
+        )));
         s.add(new Section(text("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),
                 opt("bungeecord", d.bungeecord(), "cfg.help.bungeecord"),

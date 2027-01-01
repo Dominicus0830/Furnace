@@ -8,6 +8,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
@@ -24,8 +25,13 @@ public class ChorusPlantBlock extends BlockBehavior {
 
     public ChorusPlantBlock(int block) { super(block); }
 
+    /** paper-global block-updates.disable-chorus-plant-updates: 켜면 모양이 바뀌지 않고 받침이 없어도 남는다. */
+    private static boolean updatesOff() { return PaperSettings.current().disableChorusPlantUpdates(); }
+
     @Override
-    public int getStateForPlacement(PlaceContext ctx) { return stateWithConnections(ctx.level(), ctx.clickedPos(), defaultState()); }
+    public int getStateForPlacement(PlaceContext ctx) {
+        return updatesOff() ? defaultState() : stateWithConnections(ctx.level(), ctx.clickedPos(), defaultState());
+    }
 
     /** getStateWithConnections(level, pos, state). */
     public static int stateWithConnections(BlockLevel level, Pos pos, int state) {
@@ -40,6 +46,7 @@ public class ChorusPlantBlock extends BlockBehavior {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
+        if (updatesOff()) return state;
         if (!canSurvive(state, level, pos)) {
             level.scheduleTick(pos, block, 1);
             return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
@@ -50,11 +57,12 @@ public class ChorusPlantBlock extends BlockBehavior {
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (!canSurvive(state, level, pos)) level.destroyBlock(pos, true);
+        if (!updatesOff() && !canSurvive(state, level, pos)) level.destroyBlock(pos, true);
     }
 
     @Override
     public boolean canSurvive(int state, BlockLevel level, Pos pos) {
+        if (updatesOff()) return true;
         int below = level.getBlockState(pos.below());
         boolean vertical = !B.isAir(level.getBlockState(pos.above())) && !B.isAir(below);
         for (int d : Dir.HORIZONTAL) {

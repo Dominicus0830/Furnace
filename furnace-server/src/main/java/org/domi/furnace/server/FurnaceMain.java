@@ -144,6 +144,7 @@ public final class FurnaceMain {
             log.warn(Lang.t("config.write-failed", e.toString()));
         }
         org.domi.furnace.server.config.OperatorOptions.install(org.domi.furnace.server.config.OperatorOptions.load(Path.of("furnace.properties")));
+        org.domi.furnace.server.config.PaperSettings.install(org.domi.furnace.server.config.PaperSettings.load(Path.of("furnace.properties")));
         org.domi.furnace.server.config.ConfigDump.capture(Path.of("furnace.properties"));   // /furnace config 가 보여 줄 '시작 때 적용된 값'
         if (org.domi.furnace.server.config.OptionKeys.strictBool(
                 org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), org.domi.furnace.server.config.JvmCheck.KEY, true)) {
@@ -554,7 +555,9 @@ public final class FurnaceMain {
             dimensions.register(w);
             log.info(Lang.t("world.pack-dimension", type.levelKey(), name));
         }
-        dimensions.levelEnabled(k -> !k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) || props.allowNether);
+        boolean allowEnd = org.domi.furnace.server.config.PaperSettings.current().allowEnd();   // bukkit.yml settings.allow-end
+        dimensions.levelEnabled(k -> k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) ? props.allowNether
+                : allowEnd || !k.equals(org.domi.furnace.server.world.DimensionType.END.levelKey()));
         // 생성기 플러그인을 기다리는 차원은 붙인 뒤에 틱을 켠다(강제 로드 청크가 바닐라 생성기로 만들어지지 않게)
         for (World w : dimensions.all()) if (!pluginGenerated.contains(w.dimension())) w.startTicking();
         // 종료 훅은 등록 순: 월드들(자기 큐 분리) → 공유 풀 → fallback → global
