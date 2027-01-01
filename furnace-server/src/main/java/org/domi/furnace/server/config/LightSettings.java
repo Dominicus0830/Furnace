@@ -49,7 +49,7 @@ public record LightSettings(boolean async, int threads) {
                 throw new IllegalArgumentException(Lang.t("cfg.not-number", "light.async-threads", t), e);
             }
             if (threads < 1) throw new IllegalArgumentException(Lang.t("cfg.invalid-value", "light.async-threads", threads, Lang.t("cfg.expect-at-least", 1)));
-            if (!async) warn.accept(org.domi.furnace.server.i18n.Lang.t("config.light-threads-unused"));
+            if (!async && threads != DEFAULT.threads) warn.accept(org.domi.furnace.server.i18n.Lang.t("config.light-threads-unused"));
         }
         return new LightSettings(async, threads);
     }
