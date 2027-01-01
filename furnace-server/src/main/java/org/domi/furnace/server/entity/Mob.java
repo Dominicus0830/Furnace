@@ -1203,7 +1203,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;   // 플레이어는 위치 읽기만 허용
         float dist = distanceTo(this, holder);
         if (!checkLeashDistance(holder, dist)) return;
-        if (dist > 10.0) {
+        if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) {   // Paper misc.max-leash-distance
             leashTooFarBehaviour();
         } else if (dist > 6.0) {
             elasticRangeLeashBehaviour(holder, dist);

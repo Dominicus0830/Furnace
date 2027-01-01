@@ -142,6 +142,102 @@ public final class GameKeys {
     /** 식물이 아닌 블록이 저절로 바뀌는 속도(%). */
     public static final GameKey CHANGE_SPEED = number(BLOCK_CHANGES, "speed-percent", 100).range(0, 10_000).by(TypeScope.CHANGING).add();
 
+    // ------------------------------------------------------------------ hunger: 허기 소모(Spigot hunger.*). 기본은 바닐라 값
+
+    private static final GameGroup HUNGER = group("hunger");
+
+    public static final GameKey JUMP_EXHAUSTION = number(HUNGER, "jump-walk-exhaustion", 0.05).range(0, 40).add();
+    public static final GameKey SPRINT_JUMP_EXHAUSTION = number(HUNGER, "jump-sprint-exhaustion", 0.2).range(0, 40).add();
+    public static final GameKey COMBAT_EXHAUSTION = number(HUNGER, "combat-exhaustion", 0.1).range(0, 40).add();
+    /** 배고픔 칸 18 이상에서 체력 1 을 채울 때 드는 소모(포화로 빨리 채우는 쪽은 바닐라 그대로). */
+    public static final GameKey REGEN_EXHAUSTION = number(HUNGER, "regen-exhaustion", 6.0).range(0, 40).add();
+    /** 헤엄·물속 걷기 1m 당. */
+    public static final GameKey SWIM_EXHAUSTION = number(HUNGER, "swim-multiplier", 0.01).range(0, 40).add();
+    /** 달리기 1m 당. */
+    public static final GameKey SPRINT_EXHAUSTION = number(HUNGER, "sprint-multiplier", 0.1).range(0, 40).add();
+    /** 걷기·웅크려 걷기 1m 당. */
+    public static final GameKey WALK_EXHAUSTION = number(HUNGER, "other-multiplier", 0.0).range(0, 40).add();
+
+    // ------------------------------------------------------------------ environment: 날씨·불
+
+    private static final GameGroup ENVIRONMENT = group("environment");
+
+    /** 천둥 치는 동안 청크마다 틱당 1/이 값으로 번개가 친다. 0 이면 치지 않는다. */
+    public static final GameKey THUNDER_CHANCE = integer(ENVIRONMENT, "thunder-chance", 100_000).atLeast(0).add();
+    public static final GameKey DISABLE_THUNDER = bool(ENVIRONMENT, "disable-thunder", false).add();
+    /** 물이 얼고 눈이 쌓이고 가마솥에 빗물·눈이 담기는 것을 끈다. */
+    public static final GameKey DISABLE_ICE_AND_SNOW = bool(ENVIRONMENT, "disable-ice-and-snow", false).add();
+    /** 불이 다음에 움직이기까지의 틱(여기에 0~9 가 더해진다). */
+    public static final GameKey FIRE_TICK_DELAY = ticks(ENVIRONMENT, "fire-tick-delay", 30).atLeast(1).add();
+
+    // ------------------------------------------------------------------ seeds: 구조물·슬라임 청크 시드(Spigot seed-*). -1 = 바닐라(데이터 팩) 값
+
+    private static final GameGroup SEEDS = group("seeds");
+
+    public static final GameKey SEED_VILLAGE = seed("village");
+    public static final GameKey SEED_DESERT = seed("desert");
+    public static final GameKey SEED_IGLOO = seed("igloo");
+    public static final GameKey SEED_JUNGLE = seed("jungle");
+    public static final GameKey SEED_SWAMP = seed("swamp");
+    public static final GameKey SEED_OUTPOST = seed("outpost");
+    public static final GameKey SEED_MONUMENT = seed("monument");
+    public static final GameKey SEED_MANSION = seed("mansion");
+    public static final GameKey SEED_SHIPWRECK = seed("shipwreck");
+    public static final GameKey SEED_OCEAN = seed("ocean");
+    public static final GameKey SEED_PORTAL = seed("portal");
+    public static final GameKey SEED_NETHER = seed("nether");
+    public static final GameKey SEED_FOSSIL = seed("fossil");
+    public static final GameKey SEED_ENDCITY = seed("endcity");
+    public static final GameKey SEED_ANCIENT_CITY = seed("ancientcity");
+    public static final GameKey SEED_TRAIL_RUINS = seed("trailruins");
+    public static final GameKey SEED_BURIED_TREASURE = seed("buriedtreasure");
+    public static final GameKey SEED_MINESHAFT = seed("mineshaft");
+    public static final GameKey SEED_STRONGHOLD = seed("stronghold");
+    public static final GameKey SEED_SLIME = seed("slime");
+
+    /** 새로 만드는 청크에만 보이므로 다시 켜야 적용된다. */
+    private static GameKey seed(String name) { return integer(SEEDS, name, -1).atLeast(-1).restart().add(); }
+
+    // ------------------------------------------------------------------ mobs: 몹 행동(Paper entities.behavior·mob-effects, Spigot). 기본은 바닐라
+
+    private static final GameGroup MOBS = group("mobs");
+
+    public static final GameKey NERF_SPAWNER_MOBS = bool(MOBS, "nerf-spawner-mobs", false).add();
+    public static final GameKey NO_CREEPER_CLOUD = bool(MOBS, "disable-creeper-lingering-effect", false).add();
+    public static final GameKey NO_CRITS = bool(MOBS, "disable-player-crits", false).add();
+    public static final GameKey ALWAYS_DRAGON_EGG = bool(MOBS, "ender-dragons-death-always-places-dragon-egg", false).add();
+    public static final GameKey PIGLINS_GUARD_CHESTS = bool(MOBS, "piglins-guard-chests", true).add();
+    public static final GameKey ZOMBIES_TARGET_EGGS = bool(MOBS, "zombies-target-turtle-eggs", true).add();
+    public static final GameKey NO_CHEST_CATS = bool(MOBS, "disable-chest-cat-detection", false).add();
+    public static final GameKey ZOMBIES_TARGET_VILLAGERS = bool(MOBS, "zombie-aggressive-towards-villager", true).add();
+    public static final GameKey PIGMEN_PORTAL_SPAWNS = bool(MOBS, "enable-zombie-pigmen-portal-spawns", true).add();
+    public static final GameKey NERF_PORTAL_PIGMEN = bool(MOBS, "nerf-pigmen-from-nether-portals", false).add();
+    public static final GameKey SPIDERS_POISON_IMMUNE = bool(MOBS, "spiders-immune-to-poison-effect", true).add();
+    public static final GameKey WITHER_WITHER_IMMUNE = bool(MOBS, "wither-immune-to-wither-effect", true).add();
+    public static final GameKey SKELETON_WITHER_IMMUNE = bool(MOBS, "wither-skeleton-immune-to-wither-effect", true).add();
+    /** 아기 좀비가 더 빠른 비율(바닐라 0.5 = 50% 빠름). */
+    public static final GameKey BABY_ZOMBIE_SPEED = number(MOBS, "baby-zombie-movement-modifier", 0.5).range(-1, 10).add();
+    /** 주민이 좀비에게 죽을 때 좀비 주민이 될 확률(%), -1 = 난이도대로(보통 50, 어려움 100). */
+    public static final GameKey INFECTION_CHANCE = number(MOBS, "zombie-villager-infection-chance", -1).range(-1, 100).add();
+
+    // ------------------------------------------------------------------ patrols·wandering-trader
+
+    private static final GameGroup PATROLS = group("pillager-patrols");
+
+    public static final GameKey NO_PATROLS = bool(PATROLS, "disable", false).add();
+    public static final GameKey PATROL_CHANCE = number(PATROLS, "spawn-chance", 0.2).range(0, 1).add();
+    /** 다음 순찰대까지의 틱(여기에 0~1199 가 더해진다). */
+    public static final GameKey PATROL_DELAY = ticks(PATROLS, "spawn-delay", 12000).atLeast(1).add();
+    public static final GameKey PATROL_START_DAY = integer(PATROLS, "start-day", 5).atLeast(0).add();
+
+    private static final GameGroup TRADER = group("wandering-trader");
+
+    public static final GameKey TRADER_CHANCE_MIN = integer(TRADER, "spawn-chance-min", 25).range(0, 100).add();
+    public static final GameKey TRADER_CHANCE_MAX = integer(TRADER, "spawn-chance-max", 75).range(0, 100).add();
+    public static final GameKey TRADER_CHANCE_STEP = integer(TRADER, "spawn-chance-failure-increment", 25).range(0, 100).add();
+    public static final GameKey TRADER_DAY = ticks(TRADER, "spawn-day-length", 24000).atLeast(1).add();
+    public static final GameKey TRADER_MINUTE = ticks(TRADER, "spawn-minute-length", 1200).atLeast(1).add();
+
     // ------------------------------------------------------------------ growth-height: 저절로 자라는 키(칸)
 
     private static final GameGroup GROWTH_HEIGHT = group("growth-height");
@@ -287,6 +383,49 @@ public final class GameKeys {
         bool(COLLISIONS, "allow-player-cramming-damage", EntityHandleSettings.DEFAULT.allowPlayerCrammingDamage()).legacy(EntityHandleSettings.PLAYER_CRAMMING)
                 .help("cfg.help.collisions.allow-player-cramming-damage").add();
     }
+
+    public static final GameKey ONLY_PLAYERS_COLLIDE = bool(COLLISIONS, "only-players-collide", false).add();
+    public static final GameKey VEHICLE_COLLISIONS = bool(COLLISIONS, "allow-vehicle-collisions", true).add();
+    public static final GameKey CLIMBING_CRAMMING_FIX = bool(COLLISIONS, "fix-climbing-bypassing-cramming-rule", false).add();
+
+    // ------------------------------------------------------------------ 추적 거리의 높이(Paper entities.tracking-range-y). -1 = 높이는 따지지 않음
+
+    public static final GameKey TRACKING_Y = bool(TRACKING, "y-enabled", false).add();
+    public static final GameKey TRACKING_Y_PLAYERS = integer(TRACKING, "y-players", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_ANIMALS = integer(TRACKING, "y-animals", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_MONSTERS = integer(TRACKING, "y-monsters", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_MISC = integer(TRACKING, "y-misc", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_DISPLAY = integer(TRACKING, "y-display", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_OTHER = integer(TRACKING, "y-other", -1).atLeast(-1).add();
+
+    // ------------------------------------------------------------------ fixes: Paper fixes.*(기본값은 Paper 1.21.1). 높이 2048 은 건축 한도 위라 꺼짐과 같다
+
+    private static final GameGroup FIXES = group("fixes");
+
+    public static final GameKey PEARL_EXPLOIT_FIX = bool(FIXES, "disable-unloaded-chunk-enderpearl-exploit", true).add();
+    public static final GameKey FALLING_BLOCK_HEIGHT = integer(FIXES, "falling-block-height-nerf", 2048).range(-2048, 2048).add();
+    public static final GameKey TNT_HEIGHT = integer(FIXES, "tnt-entity-height-nerf", 2048).range(-2048, 2048).add();
+    public static final GameKey TNT_IN_WATER_FIX = bool(FIXES, "prevent-tnt-from-moving-in-water", false).add();
+    public static final GameKey SPLIT_OVERSTACKED_LOOT = bool(FIXES, "split-overstacked-loot", true).add();
+    public static final GameKey ITEM_WALL_MERGE_FIX = bool(FIXES, "fix-items-merging-through-walls", false).add();
+
+    // ------------------------------------------------------------------ maps: Paper maps.*
+
+    private static final GameGroup MAPS = group("maps");
+
+    /** 지도 하나의 표식이 이 수 이상이면 액자·깃발 표식을 더 달지 않는다(Paper 기본 128). -1 = 바닐라(액자 무제한, 깃발 256). */
+    public static final GameKey MAP_FRAME_CURSOR_LIMIT = integer(MAPS, "item-frame-cursor-limit", 128).atLeast(-1).add();
+    public static final GameKey MAP_FRAME_CURSOR_INTERVAL = ticks(MAPS, "item-frame-cursor-update-interval", 10).atLeast(0).add();
+
+    // ------------------------------------------------------------------ misc: Paper misc.*
+
+    private static final GameGroup MISC = group("misc");
+
+    public static final GameKey DISABLE_END_CREDITS = bool(MISC, "disable-end-credits", false).add();
+    public static final GameKey MAX_LEASH_DISTANCE = number(MISC, "max-leash-distance", 10).range(0, 1024).add();
+    public static final GameKey KEEP_SPRINT_ON_ATTACK = bool(MISC, "disable-sprint-interruption-on-attack", false).add();
+    public static final GameKey SHIELD_BLOCKING_DELAY = integer(MISC, "shield-blocking-delay", 5).range(0, 72000).add();
+    public static final GameKey ABSOLUTE_PROJECTILE_VELOCITY = bool(MISC, "disable-relative-projectile-velocity", false).add();
 
     static final java.util.Set<GameGroup> ACTIVATION_GROUPS = java.util.Set.of(ACTIVATION), HANDLE_GROUPS = java.util.Set.of(TRACKING, MERGING, COLLISIONS);
 

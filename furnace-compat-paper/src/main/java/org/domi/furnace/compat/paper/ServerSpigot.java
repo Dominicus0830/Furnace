@@ -48,6 +48,15 @@ public final class ServerSpigot extends org.bukkit.Server.Spigot {
         number(c, "settings.attribute.maxHealth.max", v.get("attribute.max-health.max"));
         number(c, "settings.attribute.movementSpeed.max", v.get("attribute.movement-speed.max"));
         number(c, "settings.attribute.attackDamage.max", v.get("attribute.attack-damage.max"));
+        c.set("settings.sample-count", SpigotConfig.playerSample);
+        c.set("settings.log-villager-deaths", SpigotConfig.logVillagerDeaths);
+        c.set("settings.log-named-deaths", SpigotConfig.logNamedDeaths);
+        c.set("commands.log", SpigotConfig.logCommands);
+        c.set("commands.spam-exclusions", SpigotConfig.spamExclusions);
+        c.set("commands.silent-commandblock-console", SpigotConfig.silentCommandBlocks);
+        c.set("players.disable-saving", SpigotConfig.disablePlayerDataSaving);
+        c.set("stats.disable-saving", SpigotConfig.disableStatSaving);
+        c.set("advancements.disable-saving", SpigotConfig.disableAdvancementSaving);
         c.set("messages.whitelist", SpigotConfig.whitelistMessage);
         c.set("messages.server-full", SpigotConfig.serverFullMessage);
         c.set("messages.unknown-command", SpigotConfig.unknownCommandMessage);

@@ -165,7 +165,17 @@ public final class FurnacePropertiesFile {
                 opt(PaperSettings.INSOMNIA_TICKS, ps.insomniaStartTicks(), "cfg.help.entities.behavior.player-insomnia-start-ticks"),
                 opt(PaperSettings.BOOK_SELECTORS, ps.resolveBookSelectors(), "cfg.help.item-validation.resolve-selectors-in-books"),
                 opt(PaperSettings.MOVED_TOO_QUICKLY, (int) ps.movedTooQuicklyMultiplier(), "cfg.help.moved-too-quickly-multiplier"),
-                opt(PaperSettings.MOVED_WRONGLY, ps.movedWronglyThreshold(), "cfg.help.moved-wrongly-threshold")
+                opt(PaperSettings.MOVED_WRONGLY, ps.movedWronglyThreshold(), "cfg.help.moved-wrongly-threshold"),
+                opt(PaperSettings.PLAYER_SAVING, ps.disablePlayerSaving(), "cfg.help.players.disable-saving"),
+                opt(PaperSettings.STAT_SAVING, ps.disableStatSaving(), "cfg.help.stats.disable-saving"),
+                opt(PaperSettings.ADVANCEMENT_SAVING, ps.disableAdvancementSaving(), "cfg.help.advancements.disable-saving"),
+                opt(PaperSettings.MAX_JOINS, ps.maxJoinsPerTick(), "cfg.help.misc.max-joins-per-tick"),
+                opt(PaperSettings.SAMPLE_COUNT, ps.sampleCount(), "cfg.help.sample-count"),
+                opt(PaperSettings.LOG_COMMANDS, ps.logCommands(), "cfg.help.commands.log"),
+                opt(PaperSettings.SPAM_EXCLUSIONS, ps.spamExclusions(), "cfg.help.commands.spam-exclusions"),
+                opt(PaperSettings.SILENT_COMMAND_BLOCKS, ps.silentCommandBlockConsole(), "cfg.help.commands.silent-commandblock-console"),
+                opt(PaperSettings.LOG_VILLAGER_DEATHS, ps.logVillagerDeaths(), "cfg.help.log-villager-deaths"),
+                opt(PaperSettings.LOG_NAMED_DEATHS, ps.logNamedDeaths(), "cfg.help.log-named-deaths")
         )));
         s.add(new Section(text("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),

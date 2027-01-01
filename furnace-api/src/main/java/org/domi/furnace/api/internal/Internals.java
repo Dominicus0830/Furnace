@@ -443,6 +443,9 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 전역 틱마다 부를 일을 더한다. */
     default void onGlobalTick(Runnable task) {}
 
+    /** 그 월드의 슬라임 청크 시드(furnace.yml seeds.slime, 정하지 않았으면 바닐라 값). */
+    default long slimeChunkSeed(org.domi.furnace.api.world.World world) { return 987234911L; }
+
     /**
      * velocitySecret: Velocity 모던 포워딩 비밀(빈 값이면 꺼짐). proxyProtocol: HAProxy PROXY 머리 받기. 길이 제한(limits.item.*)은 0 이면 제한 없음(바닐라).
      */

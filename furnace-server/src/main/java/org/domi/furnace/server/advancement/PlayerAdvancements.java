@@ -226,6 +226,7 @@ public final class PlayerAdvancements {
 
     /** 바닐라 save — 하나라도 달성한 것만, progress 순서로, 마지막에 DataVersion. */
     public synchronized void save() {
+        if (org.domi.furnace.server.config.PaperSettings.current().disableAdvancementSaving()) return;
         JsonObject root = toJson();
         root.addProperty("DataVersion", DATA_VERSION);
         if (loadFailed) return;   // 읽지 못한 진행을 빈 것으로 덮지 않는다

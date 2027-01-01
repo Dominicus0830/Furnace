@@ -3741,6 +3741,7 @@ public final class Region {
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
                     && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
                 if (!level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) continue;
+                if (world.dimensionType().sameLevel(DimensionType.END) && world.game().bool(org.domi.furnace.server.config.game.GameKeys.DISABLE_END_CREDITS)) p.seenCredits = true;   // Paper misc.disable-end-credits
                 if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
                     showEndCredits(p);
                     return true;
@@ -4891,6 +4892,10 @@ public final class Region {
 
     /** 관찰자 a 가 플레이어 b 의 엔티티를 볼 수 있는가(관찰자 쪽 추적 해제는 부르는 쪽이 본다). 사망 후 제거된 엔티티·플러그인이 숨긴 플레이어는 보이지 않는다. */
     private boolean seesPlayerEntity(Player a, EntityView b, double range) {
+        if (world.game().bool(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y)) {   // Paper tracking-range-y
+            int ry = world.game().i(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y_PLAYERS);
+            if (ry >= 0 && Math.abs(a.y() - b.y()) > ry) return false;
+        }
         return !a.chunkUntracked() && !b.removed() && within(a, b, range) && org.domi.furnace.server.entity.view.EntityViewRules.canSee(a, b.uuid());
     }
 

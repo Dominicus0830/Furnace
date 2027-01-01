@@ -1049,7 +1049,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /** 명령 한 줄('/' 없이)을 이 플레이어로 실행한다: 이벤트 → 서명 검사 → 실행. 전역 스레드에서 부른다. */
     private static void runChatCommand(org.domi.furnace.server.ServerCore core, Player p, String rawCommand, Runnable detectSpam) {
         if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
-        log.info("{} issued server command: /{}", p.name(), rawCommand);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
+        if (org.domi.furnace.server.config.PaperSettings.current().logCommands()) {
+            log.info("{} issued server command: /{}", p.name(), rawCommand);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
+        }
         String command = preprocessCommand(core, p, rawCommand);
         if (command == null) {
             detectSpam.run();
@@ -1100,7 +1102,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable spam = detectRateSpam("/" + command);
         tryHandleChat(command, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
             if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
-            log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
+            if (org.domi.furnace.server.config.PaperSettings.current().logCommands()) {
+                log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
+            }
             String changed = preprocessCommand(core, p, command);
             var source = org.domi.furnace.server.command.CommandSource.player(core, p);
             var parse = core.commands().getDispatcher().parse(command, source);
@@ -1487,8 +1491,18 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         kickDuplicatesThen(ctx, dupes, () -> completeLogin(ctx, profile));
     }
 
+    private static final JoinGate JOINS = new JoinGate();
+
     /** 로그인 마무리: 이름 캐시 갱신 → LoginSuccess. 중복 세션 정리가 끝난 뒤(이벤트 루프)에 한다. */
     private void completeLogin(ChannelHandlerContext ctx, org.domi.furnace.server.players.GameProfile profile) {
+        // Paper misc.max-joins-per-tick: 넘친 접속은 다음 틱에 다시 시도한다. 네트워크 접속만(로컬 채널은 제외).
+        if (ctx.channel() instanceof io.netty.channel.socket.SocketChannel
+                && !JOINS.tryPass(org.domi.furnace.server.config.PaperSettings.current().maxJoinsPerTick(), System.nanoTime())) {
+            ctx.executor().schedule(() -> {
+                if (ctx.channel().isActive() && !closing && state == ConnectionState.LOGIN) completeLogin(ctx, profile);
+            }, 50, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return;
+        }
         if (login.profileCache != null) {
             // 바닐라 placeNewPlayer: 캐시에 있던 이름과 다르면 "joined.renamed" 로 알린다.
             previousName = login.profileCache.get(profile.id()).map(org.domi.furnace.server.players.GameProfile::name).orElse(profile.name());
@@ -6979,8 +6993,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         try {
             world.playerIo().execute(() -> {   // 읽기와 같은 직렬 실행기(UUID 별 저장→재접속 읽기 순서)
                 try {
-                    org.domi.furnace.server.entity.PlayerData.saveSequenced(seq, world.worldDir(), p.uuid(),
-                            sx, sy, sz, syaw, spitch, onGround, snapshot, extra);
+                    if (!org.domi.furnace.server.config.PaperSettings.current().disablePlayerSaving()) {   // Spigot players.disable-saving
+                        org.domi.furnace.server.entity.PlayerData.saveSequenced(seq, world.worldDir(), p.uuid(),
+                                sx, sy, sz, syaw, spitch, onGround, snapshot, extra);
+                    }
                     if (written != null) written.complete(null);
                     if (statsToSave != null) statsToSave.save();
                     if (advancements != null) advancements.save();   // 바닐라 savePlayerData: 플레이어 NBT·통계·발전 과제

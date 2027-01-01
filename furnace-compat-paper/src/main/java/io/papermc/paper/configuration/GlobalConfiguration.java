@@ -86,6 +86,7 @@ public class GlobalConfiguration extends ConfigurationPart {
             c.blockUpdates.disableTripwireUpdates = flag(values, "block-updates.disable-tripwire-updates", false);
             c.blockUpdates.disableChorusPlantUpdates = flag(values, "block-updates.disable-chorus-plant-updates", false);
             c.blockUpdates.disableMushroomBlockUpdates = flag(values, "block-updates.disable-mushroom-block-updates", false);
+            c.misc.maxJoinsPerTick = Integer.parseInt(values.getOrDefault("misc.max-joins-per-tick", "5"));
         }
         return c;
     }
