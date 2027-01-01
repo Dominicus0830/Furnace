@@ -974,7 +974,8 @@ public interface GameEvents {
     record EnchantOffer(String enchantment, int level, int cost) {}
 
     /** 제안 세 칸(해당 없으면 null 칸)을 정한 뒤: 최종 제안, null 이면 취소. 메뉴 스레드에서. */
-    default EnchantOffer[] prepareEnchant(Player p, AbstractContainerMenu menu, int[] table, ItemStack item, int bookshelves, EnchantOffer[] offers) { return offers; }
+    default EnchantOffer[] prepareEnchant(Player p, AbstractContainerMenu menu, int[] table, ItemStack item, int bookshelves, EnchantOffer[] offers,
+                                          boolean cancelled) { return offers; }
 
     /** 마법 부여 결과(비용·부여할 마법). */
     record EnchantApply(int expLevelCost, java.util.Map<String, Integer> enchants) {}

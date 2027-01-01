@@ -73,7 +73,7 @@ class A15ConfigRetainTest {
         home.level = 4;
         String yaml = cfg.saveToString();
         assertTrue(yaml.contains("level: 4"), yaml);
-        assertTrue(yaml.contains("'==': " + Home.class.getName()), yaml);
+        assertTrue(yaml.contains("==: " + Home.class.getName()), yaml);
     }
 
     @Test
