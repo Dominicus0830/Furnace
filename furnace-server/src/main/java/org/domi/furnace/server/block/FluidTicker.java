@@ -47,8 +47,6 @@ public final class FluidTicker {
         return level.gameRule(water ? "waterSourceConversion" : "lavaSourceConversion");
     }
 
-    private static int tickDelay(BlockLevel level, boolean water) { return water ? 5 : level.ultraWarm() ? 10 : 30; }
-
     /** isSourceBlockOfThisType. */
     private static boolean isSourceOfThisType(int fluid, boolean water) { return same(fluid, water) && Fluids.isSource(fluid); }
 
@@ -159,7 +157,7 @@ public final class FluidTicker {
 
     /** getSpreadDelay: 물은 늘 5. 용암은 새 높이가 더 높아질 때 3/4 확률로 4배(level.getRandom). */
     private static int spreadDelay(BlockLevel level, Pos pos, int cur, int next, boolean water) {
-        int delay = tickDelay(level, water);
+        int delay = Fluids.tickDelay(level, water);
         if (!water && !Fluids.isEmpty(cur) && !Fluids.isEmpty(next) && !Fluids.falling(cur) && !Fluids.falling(next)
                 && height(next, level, pos) > height(cur, level, pos) && level.random().nextInt(4) != 0) {
             delay *= 4;

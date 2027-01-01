@@ -52,7 +52,7 @@ Furnace 는 첫 기동 때 이 파일들에서 **Furnace 에 같은 뜻의 키�
 | `spigot.yml world-settings.<월드>.view-distance`·`simulation-distance`(숫자) | `server.properties` 의 서버 전체 값 하나(월드별 값 없음) |
 
 **대응 없음** — 아직 키가 없는 것(바닐라 값으로 동작): `spam-limiter` 의 나머지(탭 완성·레시피 패킷 도배 제한), `spawn-limits`·`ticks-per`(자동 저장 제외)·`world-settings.*`·`entities.*`·`environment.*`·`hopper.*`·`collisions.*`·`tick-rates.*`·`messages.*`·`commands.*`·`settings.*` 의 Bukkit/Spigot 전용 동작 등.
-**비목표**로 못박은 것: `unsupported-settings.*`(익스플로잇 허용), `anti-xray.*`, `player-shuffle`, 속성 상한 변경, `feature-seeds.*`, 저장 끄기. (이유는 보고서에 키마다 적힌다.)
+**비목표**로 못박은 것: `unsupported-settings.*`(익스플로잇 허용), `player-shuffle`, 속성 상한 변경, `feature-seeds.*`, 저장 끄기. (이유는 보고서에 키마다 적힌다.) `anti-xray.*` 는 1.20.1 판부터 `furnace.yml` 에 있다(가져오기는 자리만 알려 준다).
 위 어디에도 없는 키는 **모르는 키**로 묶어 첫 세 개를 보여 준다 — 새 Paper 버전의 설정이 늘 때 눈에 띄게 하려는 것이다.
 
 R4(모든 새 옵션을 키로 열고 사용자가 ON/OFF·수치 변경)에 따라 "아직 키가 없는" 항목은 Q1 이후 키가 생길 때마다 이 표의 해당 줄을 "옮기는 것"으로 옮기면 된다. 규칙은 코드의 `PaperConfigImport.Analyzer.rules()` 한 곳에 모여 있고 줄 단위로 추가한다.

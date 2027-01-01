@@ -40,7 +40,8 @@ public final class OptionKeys {
     public static final String DEF_PER_STAGE = "per-stage";
 
     /** 키가 아니라 이름 접두로 받는 가족(플러그인별 로그 수준, 차원별 시드). */
-    private static final List<String> PREFIXES = List.of("plugins.log-level.", "dimension-seed.", "spawn.limit.", "spawn.player-limit.", "world-generator.name.", "world-biome-provider.name.");
+    private static final List<String> PREFIXES = List.of("plugins.log-level.", "dimension-seed.", "spawn.limit.", "spawn.player-limit.", "world-generator.name.", "world-biome-provider.name.",
+            "view-distance.", "simulation-distance.");
 
     private static final String[] STATES = {"handshake", "status", "login", "configuration", "play"};
 
@@ -80,10 +81,66 @@ public final class OptionKeys {
             new Option("announce-sleep-status", "ON/OFF", "true"),
             new Option("world.tick-when-empty", "auto|vanilla|always", "auto"),
             new Option("motd-format", "plain|legacy|markup", "plain"),
+            // Paper·Spigot·Bukkit 설정에 있던 서버 전체 값(PaperSettings, 기본값은 Paper 1.21.1)
+            new Option(PaperSettings.WHITELIST, "text", PaperSettings.DEFAULT.whitelistMessage()),
+            new Option(PaperSettings.SERVER_FULL, "text", PaperSettings.DEFAULT.serverFullMessage()),
+            new Option(PaperSettings.UNKNOWN_COMMAND, "text", PaperSettings.DEFAULT.unknownCommandMessage()),
+            new Option(PaperSettings.OUTDATED_CLIENT, "text", PaperSettings.DEFAULT.outdatedClientMessage()),
+            new Option(PaperSettings.OUTDATED_SERVER, "text", PaperSettings.DEFAULT.outdatedServerMessage()),
+            new Option(PaperSettings.SHUTDOWN, "text", PaperSettings.DEFAULT.shutdownMessage()),
+            new Option(PaperSettings.ALLOW_END, "ON/OFF", "true"),
+            new Option(PaperSettings.MAX_HEALTH, "number", "2048"),
+            new Option(PaperSettings.MAX_MOVEMENT_SPEED, "number", "2048"),
+            new Option(PaperSettings.MAX_ATTACK_DAMAGE, "number", "2048"),
+            new Option(PaperSettings.NOTEBLOCK, "ON/OFF", "false"),
+            new Option(PaperSettings.TRIPWIRE, "ON/OFF", "false"),
+            new Option(PaperSettings.CHORUS, "ON/OFF", "false"),
+            new Option(PaperSettings.MUSHROOM, "ON/OFF", "false"),
+            new Option(PaperSettings.PISTON_DUPE, "ON/OFF", "false"),
+            new Option(PaperSettings.PHANTOM_CREATIVE, "ON/OFF", "true"),
+            new Option(PaperSettings.PHANTOM_INSOMNIA, "ON/OFF", "true"),
+            new Option(PaperSettings.INSOMNIA_TICKS, "number", "72000"),
+            new Option(PaperSettings.BOOK_SELECTORS, "ON/OFF", "false"),
+            new Option(PaperSettings.MOVED_TOO_QUICKLY, "number", "10"),
+            new Option(PaperSettings.MOVED_WRONGLY, "number", "0.0625"),
+            new Option(PaperSettings.PLAYER_SAVING, "ON/OFF", "false"),
+            new Option(PaperSettings.STAT_SAVING, "ON/OFF", "false"),
+            new Option(PaperSettings.ADVANCEMENT_SAVING, "ON/OFF", "false"),
+            new Option(PaperSettings.MAX_JOINS, "number", "5"),
+            new Option(PaperSettings.SAMPLE_COUNT, "number", "12"),
+            new Option(PaperSettings.LOG_COMMANDS, "ON/OFF", "true"),
+            new Option(PaperSettings.SPAM_EXCLUSIONS, "text", "/skill"),
+            new Option(PaperSettings.SILENT_COMMAND_BLOCKS, "ON/OFF", "false"),
+            new Option(PaperSettings.LOG_VILLAGER_DEATHS, "ON/OFF", "true"),
+            new Option(PaperSettings.LOG_NAMED_DEATHS, "ON/OFF", "true"),
+            new Option(PaperSettings.AUTH_DOWN, "text", ""),
+            new Option(PaperSettings.THROTTLED, "text", ""),
+            new Option(PaperSettings.FLYING, "text", ""),
+            new Option(PaperSettings.FLYING_RIDE, "text", ""),
+            new Option(PaperSettings.NO_PERMISSION, "text", ""),
+            new Option(PaperSettings.QUIT_DISPLAY_NAME, "ON/OFF", "true"),
+            new Option(PaperSettings.TIME_ALL_WORLDS, "ON/OFF", "false"),
+            new Option(PaperSettings.SUGGEST_NAMES, "ON/OFF", "true"),
+            new Option(PaperSettings.NAME_CHECK, "ON/OFF", "true"),
+            new Option(PaperSettings.COMPRESSION_LEVEL, "number", "-1"),
+            new Option(PaperSettings.NETTY_THREADS, "number", "0"),
+            new Option(PaperSettings.WARN_OVERLOAD, "ON/OFF", "true"),
+            new Option(PaperSettings.QUERY_PLUGINS, "ON/OFF", "true"),
+            new Option(PaperSettings.PLAYER_SAVE_RATE, "number", "-1"),
+            new Option(PaperSettings.CONSOLE_ALL, "ON/OFF", "false"),
+            new Option(PaperSettings.USER_CACHE_SIZE, "number", "1000"),
+            new Option(PaperSettings.USER_CACHE_ON_STOP, "ON/OFF", "false"),
+            new Option(PaperSettings.FORCED_STATS, "text", ""),
+            new Option(PaperSettings.ALT_LUCK, "ON/OFF", "false"),
+            new Option(PaperSettings.MINIMUM_API, "text", "none"),
+            new Option(PaperSettings.TAB_COMPLETE, "ON/OFF", "true"),
+            new Option(PaperSettings.DISABLED_ADVANCEMENTS, "text", ""),
+            new Option(PaperSettings.TOO_MANY_PACKETS, "text", ""),
             new Option("confirm-interrupt", "ON/OFF", "false"),
             new Option("confirm-interrupt-seconds", "number", "5"),
             // 접속 방어(N2)
             new Option("connection.read-timeout-seconds", "number", "30"),
+            new Option("connection.throttle-millis", "number", "4000"),
             new Option("limits.chat-length", "number", "256"),
             new Option("limits.command-length", "number", "256"),
             new Option("limits.use-window-ms", "number", "300"),
@@ -91,6 +148,7 @@ public final class OptionKeys {
             new Option("connection.bytes-burst", "number", "33554432"),
             new Option("limits.tab-spam", "number", "500"),
             new Option("limits.recipe-spam", "number", "20"),
+            new Option("limits.packet-overrides", "string", ""),
             new Option("limits.book.page-bytes", "number", "2560"),
             new Option("limits.book.total-percent", "number", "98"),
             new Option("limits.item.display-name", "number", "0"),
@@ -151,6 +209,7 @@ public final class OptionKeys {
             new Option("plugins.chunk-tickets.max-per-plugin", "number", "16384"),
             new Option("plugins.compat.config.paper-default-separator", "ON/OFF", "false"),
             new Option("plugins.compat.permissions-file", "text", "permissions.yml"),
+            new Option("plugins.update-folder", "text", "update"),
             new Option("plugins.compat.permissions-before-plugins", "ON/OFF", "true"),
             new Option("plugins.async-threads", "text", "platform"),
             new Option("plugins.compat.scheduler.async-threads", "text", "platform"),
@@ -222,11 +281,16 @@ public final class OptionKeys {
 
     /** 모르는 키와 가장 비슷한 키(편집 거리 3 이하), 없으면 null. */
     public static String suggest(String key) {
-        String best = null;
-        int bestD = 4;
         List<String> pool = new ArrayList<>(keys());
         pool.addAll(Config.VANILLA_KEYS);
         for (String p : PREFIXES) pool.add(p + "<name>");
+        return closest(key, pool);
+    }
+
+    /** 가장 비슷한 이름(글자 셋까지 다른 것), 없으면 null. */
+    public static String closest(String key, java.util.Collection<String> pool) {
+        String best = null;
+        int bestD = 4;
         for (String cand : pool) {
             int d = distance(key.toLowerCase(Locale.ROOT), cand.toLowerCase(Locale.ROOT));
             if (d < bestD) {

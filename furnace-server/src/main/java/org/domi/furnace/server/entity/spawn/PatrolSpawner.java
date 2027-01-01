@@ -42,17 +42,53 @@ public final class PatrolSpawner {
     public void tick(CustomSpawnerHost host, boolean spawnEnemies, java.util.function.IntConsumer done) {
         if (!spawnEnemies) return;
         if (!host.gameRule("doPatrolSpawning")) return;
+        var values = host.game();
+        if (values.bool(org.domi.furnace.server.config.game.GameKeys.NO_PATROLS)) return;
         RandomSource random = host.random();
+        if (values.bool(org.domi.furnace.server.config.game.GameKeys.PATROL_DELAY_PER_PLAYER)
+                || values.bool(org.domi.furnace.server.config.game.GameKeys.PATROL_START_PER_PLAYER)) {
+            tickPerPlayer(host, values, random, done);
+            return;
+        }
         nextTick--;
         if (nextTick > 0) return;
-        nextTick += 12000 + random.nextInt(1200);
+        nextTick += values.i(org.domi.furnace.server.config.game.GameKeys.PATROL_DELAY) + random.nextInt(1200);
         long day = host.dayTime() / 24000L;
-        if (day < 5L || !host.isDay()) return;
-        if (random.nextInt(5) != 0) return;
+        if (day < values.i(org.domi.furnace.server.config.game.GameKeys.PATROL_START_DAY) || !host.isDay()) return;
+        double chance = values.d(org.domi.furnace.server.config.game.GameKeys.PATROL_CHANCE);
+        // 바닐라 값(0.2)이면 바닐라와 같은 난수(nextInt(5))
+        if (chance == 0.2 ? random.nextInt(5) != 0 : random.nextDouble() >= chance) return;
         List<Player> players = host.players();
         int n = players.size();
         if (n < 1) return;
         Player player = players.get(random.nextInt(n));
+        host.atPlayer(player, (level, r) -> {
+            int c = spawnAround(level, player, r);
+            if (done != null) done.accept(c);
+        });
+    }
+
+    /**
+     * spawn-delay-per-player·start-per-player 를 켠 때: Paper 처럼 플레이어를 먼저 고르고(난수 하나), 그 플레이어의 타이머·접속 날짜로 판정한다.
+     * 타이머는 이 전역 틱만 만지고, 통계는 잠금을 가진 get 으로 읽는다.
+     */
+    private void tickPerPlayer(CustomSpawnerHost host, org.domi.furnace.server.config.game.GameValues values, RandomSource random,
+                               java.util.function.IntConsumer done) {
+        List<Player> players = host.players();
+        int n = players.size();
+        if (n < 1) return;
+        Player player = players.get(random.nextInt(n));
+        if (player.gameMode() == GameMode.SPECTATOR) return;
+        boolean ownTimer = values.bool(org.domi.furnace.server.config.game.GameKeys.PATROL_DELAY_PER_PLAYER);
+        if ((ownTimer ? --player.patrolSpawnDelay : --nextTick) > 0) return;
+        long day = values.bool(org.domi.furnace.server.config.game.GameKeys.PATROL_START_PER_PLAYER)
+                ? (player.stats() == null ? 0 : player.stats().get("minecraft:play_time")) / 24000L
+                : host.dayTime() / 24000L;
+        int delay = values.i(org.domi.furnace.server.config.game.GameKeys.PATROL_DELAY) + random.nextInt(1200);
+        if (ownTimer) player.patrolSpawnDelay += delay; else nextTick += delay;
+        if (day < values.i(org.domi.furnace.server.config.game.GameKeys.PATROL_START_DAY) || !host.isDay()) return;
+        double chance = values.d(org.domi.furnace.server.config.game.GameKeys.PATROL_CHANCE);
+        if (chance == 0.2 ? random.nextInt(5) != 0 : random.nextDouble() >= chance) return;
         host.atPlayer(player, (level, r) -> {
             int c = spawnAround(level, player, r);
             if (done != null) done.accept(c);

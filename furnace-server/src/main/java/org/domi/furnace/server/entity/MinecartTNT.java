@@ -35,6 +35,10 @@ public class MinecartTNT extends AbstractMinecart {
     public void tick() {
         super.tick();
         if (fuse > 0) {
+            if (y() > level.game().i(org.domi.furnace.server.config.game.GameKeys.TNT_HEIGHT)) {   // Paper fixes.tnt-entity-height-nerf
+                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                return;
+            }
             fuse--;
             // addParticle(SMOKE)
         } else if (fuse == 0) {

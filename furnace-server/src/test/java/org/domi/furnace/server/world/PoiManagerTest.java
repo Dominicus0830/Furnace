@@ -31,7 +31,12 @@ class PoiManagerTest {
     static class Lvl extends ChunkLevel {
         final Map<Long, ChunkColumn> chunks = new HashMap<>();
 
+        /** furnace.yml 값(기본은 아무것도 안 정함). */
+        org.domi.furnace.server.config.game.GameValues game = org.domi.furnace.server.config.game.GameValues.DEFAULT;
+
         Lvl() { super(1000000); }
+
+        @Override public org.domi.furnace.server.config.game.GameValues game() { return game; }
 
         @Override
         protected ChunkColumn chunk(int x, int z) {

@@ -85,6 +85,44 @@ public final class RegionLevel extends ChunkLevel {
         return c;
     }
 
+    @Override
+    protected AntiXray antiXray() { return world.antiXray(); }
+
+    /**
+     * 엑스레이 막기: 청크가 올라왔다(또는 통째로 바뀌었다 — all). 이 청크를 없는 것으로 보고 막힌 셈 쳐 보낸 이웃 청크들의 맞닿은 칸 가운데
+     * 실제로는 뚫려 있는 칸을 다시 보낸다.
+     */
+    void antiXrayChunkArrived(int cx, int cz, boolean all) {
+        if (world.antiXray() == null) return;
+        for (int d = 0; d < 4; d++) {
+            int nx = cx + AntiXray.DX[d], nz = cz + AntiXray.DZ[d], side = d ^ 1;
+            if (world.loadedChunk(nx, nz) == null) continue;
+            if (chunk(nx, nz) != null) antiXrayEdge(nx, nz, side, all);
+            else world.submitAtChunk(new ChunkPos(nx, nz), r -> { r.level().antiXrayEdge(nx, nz, side, all); return null; });   // 합쳐지기를 기다리는 region
+        }
+    }
+
+    /** (cx, cz) 의 side 쪽 맨 바깥 겹에서 가릴 블록이면서 이웃 칸이 뚫린 것을 다시 보낸다. 이웃을 읽을 수 없으면 뚫린 것으로 본다. */
+    private void antiXrayEdge(int cx, int cz, int side, boolean all) {
+        AntiXray x = world.antiXray();
+        ChunkColumn c = chunk(cx, cz);
+        AntiXrayColumn a = c == null ? null : c.antiXray();
+        if (x == null || a == null || !all && (a.assumed & 1 << side) == 0) return;   // 가려 보낸 적이 없다
+        a.assumed &= ~(1 << side);
+        ChunkColumn n = chunk(cx + AntiXray.DX[side], cz + AntiXray.DZ[side]);
+        long[] open = n == null ? AntiXray.FACE_OPEN : n.antiXrayOrCreate().face(x, n, side ^ 1);
+        int top = x.topSection(c.minY(), c.sectionCount());
+        for (int si = 0; si <= top; si++) {
+            ChunkSection s = c.sectionForRead(si);
+            if (!x.mayHide(s)) continue;
+            for (int i = 0; i < 256; i++) {
+                if (open != AntiXray.FACE_OPEN && (open[si * 4 + (i >> 6)] >>> (i & 63) & 1L) != 0) continue;
+                int k = i & 15, lx = side == AntiXray.WEST ? 0 : side == AntiXray.EAST ? 15 : k, lz = side == AntiXray.NORTH ? 0 : side == AntiXray.SOUTH ? 15 : k;
+                if (x.hides(s.blockAt(i >> 4 << 8 | lz << 4 | lx))) markChanged(new org.domi.furnace.server.block.Pos((cx << 4) + lx, c.minY() + (si << 4) + (i >> 4), (cz << 4) + lz));
+            }
+        }
+    }
+
     /** 그 청크가 이 region 에 올라와 있는가(칸 조회 캐시를 쓴다 — 소유 스레드 전용). */
     public boolean hasChunk(int chunkX, int chunkZ) { return chunk(chunkX, chunkZ) != null; }
 
@@ -291,7 +329,10 @@ public final class RegionLevel extends ChunkLevel {
     protected Iterable<Player> trackingPlayers() { return region.players().values(); }
 
     @Override
-    protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, Math.max(2, world.viewDistance())); }
+    protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, world.ticketView(p)); }
+
+    @Override
+    protected int simulationDistance() { return world.simulationDistance(); }
 
     @Override
     protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return world.chunkReady(new ChunkPos(chunkX, chunkZ), p); }
@@ -393,7 +434,7 @@ public final class RegionLevel extends ChunkLevel {
 
     /** 엔티티 활성 범위(설정이 켜져 있을 때만 일한다): 이 region 의 플레이어 둘레(Folia 처럼 region 단위). */
     private void activateRange(Iterable<Player> regionPlayers) {
-        if (!org.domi.furnace.server.config.EntityActivationSettings.current().enabled()) {
+        if (!game().activation().enabled()) {
             activation().off();
             return;
         }
@@ -451,7 +492,8 @@ public final class RegionLevel extends ChunkLevel {
                 spawnState = org.domi.furnace.server.entity.spawn.NaturalSpawner.createState(capChunkCount, entities().tickSnapshot(), this, world.spawnPolicy());
             }
             boolean spawnPassives = gameTime() % 400L == 0L;
-            java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() ? null : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance());
+            java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() && game().i(org.domi.furnace.server.config.game.GameKeys.SPAWN_RANGE) >= 8 ? null
+                    : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance(), game().i(org.domi.furnace.server.config.game.GameKeys.SPAWN_RANGE));
             for (int i = 0; i < count; i++) {
                 long k = tickingChunks[i];
                 int cx = Regionizer.chunkX(k), cz = Regionizer.chunkZ(k);
@@ -471,6 +513,7 @@ public final class RegionLevel extends ChunkLevel {
         // 엔티티 판정은 이 region 이 가진 로드된 청크만
         java.util.function.LongPredicate entityTick = k -> chunk((int) (k >> 32), (int) k) != null && entityTicking.test(k);
         java.util.function.LongPredicate entitySection = k -> chunk((int) (k >> 32), (int) k) != null && entitySectionTicking.test(k);
+        followTrackingSettings();
         region.refreshTickRanges();
         trackEntities(entityTick, inRegion);   // 바닐라 ChunkMap.tick — 청크 틱 끝 방송 뒤
         runBlockEvents(k -> chunk((int) (k >> 32), (int) k) == null || blockEventTicking.test(k));
@@ -487,17 +530,17 @@ public final class RegionLevel extends ChunkLevel {
 
     /**
      * Paper ServerChunkCache.tickChunks: 플레이어마다 PlayerNaturallySpawnCreaturesEvent 를 부르고, 청크 가운데가 그 반경 안인 플레이어가 있을 때만
-     * 스폰한다. 아무도 바꾸지 않았으면 null(늘 하던 128 블록 판정 그대로).
+     * 스폰한다. 아무도 바꾸지 않았으면 null(늘 하던 128 블록 판정 그대로). range 는 furnace.yml mob-spawning.range-chunks(8 이면 바닐라).
      */
-    static java.util.function.LongPredicate naturalSpawnNear(org.domi.furnace.server.plugin.GameEvents events, Iterable<Player> players, int viewDistance) {
-        int radius = Math.min(8, viewDistance);
+    static java.util.function.LongPredicate naturalSpawnNear(org.domi.furnace.server.plugin.GameEvents events, Iterable<Player> players, int viewDistance, int range) {
+        int radius = Math.min(range, viewDistance);
         java.util.List<double[]> near = new java.util.ArrayList<>();
-        boolean changed = false;
+        boolean changed = range < 8;
         for (Player p : players) {
             int r = events.naturalSpawnRadius(p, radius);
             changed |= r != radius;
             if (r < 0 || p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) continue;
-            double blocks = r == radius ? 128.0 : r * 16.0;
+            double blocks = r == radius && range >= 8 ? 128.0 : r * 16.0;
             near.add(new double[] {p.x(), p.z(), blocks * blocks});
         }
         if (!changed) return null;

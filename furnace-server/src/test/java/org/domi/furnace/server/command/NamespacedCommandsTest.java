@@ -184,6 +184,18 @@ class NamespacedCommandsTest {
 
     /** Paper {@code sendFailure(문구, false)}: 모르는 명령의 문구는 사유가 빨강이고, 전체를 빨강으로 다시 싸지 않는다. */
     @Test
+    void emptyUnknownCommandMessageSendsNothing() {   // Paper 1.21.1: messages.unknown-command 를 비우면 문법 오류를 아무것도 안 보낸다
+        List<org.domi.furnace.api.text.Text> out = new java.util.ArrayList<>();
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("messages.unknown-command", "");
+        try {
+            core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+        } finally {
+            org.domi.furnace.server.config.PaperSettings.install(null);
+        }
+        assertEquals(List.of(), out);
+    }
+
+    @Test
     void unknownCommandMessageIsNotWrappedInRedAgain() {
         List<org.domi.furnace.api.text.Text> out = new java.util.ArrayList<>();
         core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();

@@ -10,6 +10,9 @@ import org.domi.furnace.server.entity.ItemStack;
     "net.minecraft.world.level.LevelReader"
 })
 public interface BlockLevel {
+    /** 플레이어가 그 칸을 때리기 시작했거나 그만뒀다 — 엑스레이 막기가 둘레의 진짜 블록을 보낸다. 꺼져 있으면 아무것도 안 한다. */
+    default void antiXrayLeftClick(Pos pos) {}
+
 
     // ------------------------------------------------------------------ 읽기
 
@@ -412,6 +415,9 @@ public interface BlockLevel {
 
     /** 플러그인 이벤트 입구(서버 레벨만 실제 구현, 나머지는 모두 허용). */
     default org.domi.furnace.server.plugin.GameEvents gameEvents() { return org.domi.furnace.server.plugin.GameEvents.NONE; }
+
+    /** 이 월드의 furnace.yml 값(미리 푼 한 벌 — 배열 읽기). 서버 밖 레벨은 기본값. */
+    default org.domi.furnace.server.config.game.GameValues game() { return org.domi.furnace.server.config.game.GameValues.DEFAULT; }
 
     boolean ultraWarm();
 

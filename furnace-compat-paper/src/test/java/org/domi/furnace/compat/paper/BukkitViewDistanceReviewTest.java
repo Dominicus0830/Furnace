@@ -85,11 +85,11 @@ class BukkitViewDistanceReviewTest {
             System.out.println("[R391-lower] subscribed=" + h.loadedChunks().size() + " forgets=" + forgets + " circle5=" + circle(5) + " circle8=" + circle(8));
             assertEquals(circle(5), h.loadedChunks().size());
             assertEquals(circle(8) - circle(5), forgets, "원 밖이 된 청크를 모두 forget");
-            // 서버 정사각(8) 안의 청크는 그대로 붙잡는다(플레이어 티켓)
+            // 불러오는 시야(5) + 2 정사각 안의 청크는 그대로 붙잡는다(플레이어 티켓, Paper load + 1)
             server.tick(200);
             World w = Bukkit.getWorlds().get(0);
-            assertTrue(w.isChunkLoaded(cx + 7, cz), "(7,0) 은 보내지 않아도 서버 시야 정사각 안 — 남아 있어야");
-            assertTrue(w.isChunkLoaded(cx + 8, cz + 8), "정사각 모서리");
+            assertTrue(w.isChunkLoaded(cx + 7, cz), "(7,0) 은 보내지 않아도 티켓 정사각 안 — 남아 있어야");
+            assertTrue(w.isChunkLoaded(cx + 7, cz + 7), "정사각 모서리");
             tp.clearReceived();
 
             p.setViewDistance(-2);

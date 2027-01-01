@@ -193,7 +193,7 @@ public class Creeper extends Monster {
     /** Creeper.spawnLingeringCloud: 걸린 효과가 있으면 반경 2.5 효과 구름을 남긴다(사용마다 -0.5, 대기 10, 지속은 기본의 절반). */
     private void spawnLingeringCloud() {
         var effects = getActiveEffects();
-        if (effects.isEmpty()) return;
+        if (effects.isEmpty() || level.game().bool(org.domi.furnace.server.config.game.GameKeys.NO_CREEPER_CLOUD)) return;
         AreaEffectCloud cloud = new AreaEffectCloud(level, level.nextEntityId());
         cloud.moveTo(x(), y(), z(), 0.0F, 0.0F);
         cloud.setRadius(2.5F);

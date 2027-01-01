@@ -290,9 +290,18 @@ public abstract class AbstractArrow extends Projectile {
         super.inactiveTick();
     }
 
+    /** furnace.yml projectiles.*-despawn-ticks, 음수면 사라지지 않는다. Paper 순서: 크리에이티브 > 사람 아님 > 보통. */
+    protected int despawnTicks(org.domi.furnace.server.config.game.GameValues g) {
+        int t = -2;
+        if (pickup == Pickup.CREATIVE_ONLY) t = g.i(org.domi.furnace.server.config.game.GameKeys.CREATIVE_ARROW_DESPAWN);
+        else if (pickup == Pickup.DISALLOWED) t = g.i(org.domi.furnace.server.config.game.GameKeys.MOB_ARROW_DESPAWN);
+        return t != -2 ? t : g.i(org.domi.furnace.server.config.game.GameKeys.ARROW_DESPAWN);
+    }
+
     protected void tickDespawn() {
         life++;
-        if (life >= 1200) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        int limit = despawnTicks(level.game());
+        if (limit >= 0 && life >= limit) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     @Override
@@ -472,7 +481,7 @@ public abstract class AbstractArrow extends Projectile {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putShort("life", (short) life);
+        tag.putShort("life", (short) Math.min(life, Short.MAX_VALUE));   // 사라지는 시간을 길게 잡아도 음수로 뒤집히지 않게
         if (lastState >= 0) tag.putCompound("inBlockState", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(lastState));
         tag.putByte("shake", (byte) shakeTime);
         tag.putBoolean("inGround", inGround);

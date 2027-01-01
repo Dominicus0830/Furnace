@@ -35,7 +35,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     WorldHandle(PluginHost host, World world) {
         this.host = host;
         this.world = world;
-        this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy());
+        this.spawnPolicy = new SpawnPolicyImpl(world.spawnPolicy(), world::game);
     }
 
     PluginHost host() { return host; }
@@ -49,13 +49,32 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public String name() {
-        if (world.levelName() != null) return world.levelName();   // 추가 월드: 폴더 이름
-        if (!world.dimensionType().packLevel() && org.domi.furnace.server.world.DimensionType.byLevelKey(world.dimension()) == null) return world.dimension();
-        return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(core().levelData().levelName, world.dimension());
+        return core().worldName(world);
     }
 
     @Override
+    public org.domi.furnace.api.world.WorldSettings settings() { return new WorldSettingsImpl(name()); }
+
+    @Override
     public String dimension() { return world.dimension(); }
+
+    @Override
+    public int viewDistance() { return world.viewDistance(); }
+
+    @Override
+    public void setViewDistance(int chunks) { core().setViewDistance(world, chunks); }
+
+    @Override
+    public int simulationDistance() { return world.simulationDistance(); }
+
+    @Override
+    public void setSimulationDistance(int chunks) { core().setSimulationDistance(world, chunks); }
+
+    @Override
+    public int sendViewDistance() { return world.sendViewDistance(); }
+
+    @Override
+    public void setSendViewDistance(int chunks) { core().setSendViewDistance(world, chunks); }
 
     @Override
     public long seed() { return core().seedOf(world); }

@@ -34,8 +34,8 @@ import org.domi.furnace.compat.nms.NmsShell;
 
 /**
  * Paper 월드별 설정({@code Level#paperConfig()}). Furnace 는 Paper 설정 파일(paper-world 설정)을 읽지 않으므로 모든 값이 Paper 1.21.1 기본값이다
- * (기본값·구역 구조는 Paper jar 의 필드 초기화 그대로 — 바닐라 대조 2026-12-05). 예외: Furnace 에는 Paper 엑스레이 막기가 없어
- * {@code anticheat.antiXray.enabled} 는 늘 거짓(기본값도 거짓)이다.
+ * (기본값·구역 구조는 Paper jar 의 필드 초기화 그대로 — 바닐라 대조 2026-12-05). 예외: {@code anticheat.antiXray} 는
+ * furnace.yml 의 anti-xray 묶음에서 채운다(AntiXrayView).
  * <p>Paper 는 구역(entities·chunks 등) 필드를 설정 읽기(configurate)가 채우지만 여기서는 선언과 함께 만든다 — 결과(기본값 객체)는 같다.
  * Paper 생성자 {@code (SpigotWorldConfig, ResourceLocation)}·{@link Entities.TrackingRangeY} 의 {@code get(Entity, int)}(Spigot 활성 범위 종류가 필요)는
  * 두지 않았다(껍데기 합치기가 "아직 없음" 몸통을 붙인다).
@@ -70,7 +70,16 @@ public class WorldConfiguration extends ConfigurationPart {
     public boolean isDefault() { return false; }
 
     /** 서버의 월드 하나에 붙는 값(Furnace — 서버마다 같은 기본값). */
-    public static WorldConfiguration furnaceDefaults() { return new WorldConfiguration(); }
+    public static WorldConfiguration furnaceDefaults() {
+        WorldConfiguration c = new WorldConfiguration();
+        var f = org.domi.furnace.api.Furnace.serverOrNull();
+        if (f == null) return c;
+        var values = org.domi.furnace.compat.CompatInternals.of(f).paperSettings();   // 서버가 실제로 쓰는 값(지금은 모든 월드가 같다)
+        c.entities.behavior.phantomsDoNotSpawnOnCreativePlayers = !"false".equals(values.get("entities.behavior.phantoms-do-not-spawn-on-creative-players"));
+        c.entities.behavior.phantomsOnlyAttackInsomniacs = !"false".equals(values.get("entities.behavior.phantoms-only-attack-insomniacs"));
+        c.entities.behavior.playerInsomniaStartTicks = Integer.parseInt(values.getOrDefault("entities.behavior.player-insomnia-start-ticks", "72000"));
+        return c;
+    }
 
     /** 바닐라 {@code NaturalSpawner.SPAWNING_CATEGORIES}: MISC 를 뺀 몹 분류(같은 식). */
     private static MobCategory[] spawningCategories() {

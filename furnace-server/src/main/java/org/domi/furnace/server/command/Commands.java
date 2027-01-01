@@ -200,6 +200,8 @@ public final class Commands {
         // Paper 와 같게 한 문구(사유 + 줄바꿈 + 문맥)로 보낸다. 이벤트는 구독자가 있을 때만 만든다
         Text message = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage());
         if (context != null) message = message.append(Text.text("\n")).append(context);
+        // Paper 1.21.1 messages.unknown-command 는 비었는지만 본다: 비우면 문법 오류를 아무것도 보내지 않는다(구독자에게도 null)
+        if (org.domi.furnace.server.config.PaperSettings.current().unknownCommandMessage().isEmpty()) message = null;
         Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
                 ? server.gameEvents().unknownCommand(source, command, message) : message;
         if (out != null) source.sendFailure(out, false);
@@ -214,6 +216,10 @@ public final class Commands {
      */
     public void sendCommands(Player player) {
         int ticket = player.askCommandTree();
+        if (!org.domi.furnace.server.config.PaperSettings.current().tabComplete()) {   // Spigot tab-complete<0: 빈 명령 목록(이벤트 없음)
+            player.sendCommandTree(ticket, CommandTreePacket.fromClient(org.domi.furnace.api.command.ClientCommandNode.root()));
+            return;
+        }
         CommandSource source = CommandSource.player(server, player);
         onTreeThread(player, () -> {
             var tree = CommandTreePacket.toClient(dispatcher.getRoot(), source, sendNamespaced());

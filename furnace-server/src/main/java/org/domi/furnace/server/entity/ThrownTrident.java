@@ -169,6 +169,9 @@ public class ThrownTrident extends AbstractArrow {
     @Override protected float waterInertia() { return 0.99F; }
 
     @Override
+    protected int despawnTicks(org.domi.furnace.server.config.game.GameValues g) { return g.i(org.domi.furnace.server.config.game.GameKeys.TRIDENT_DESPAWN); }
+
+    @Override
     protected void tickDespawn() {
         if (pickup != Pickup.ALLOWED || (Byte) entityData.get(DATA_LOYALTY) <= 0) super.tickDespawn();
     }

@@ -761,6 +761,7 @@ public final class Region {
                 : world.worldSource().generate(cp.x(), cp.z());
         c.promotePendingBlockEntities(cp.x(), cp.z(), true);
         installed(cp.x(), cp.z(), c);
+        level().antiXrayChunkArrived(cp.x(), cp.z(), false);
         level().lightNewChunk(cp.x(), cp.z());
         level().runLightUpdates();
         level().raids().claim(cp.x(), cp.z());   // raids.dat 에서 이 청크가 중심인 습격
@@ -953,6 +954,7 @@ public final class Region {
         long t0 = Regionizer.STATS ? System.nanoTime() : 0L;
         if (col.dirty()) dirtyChunks.add(cp);
         installed(cp.x(), cp.z(), col);
+        level().antiXrayChunkArrived(cp.x(), cp.z(), false);
         // 저장돼 있던 예약 틱을 다시 건다(남은 틱 기준). 바닐라는 청크 컨테이너가 생길 때부터 저장 예약(pendingTicks)이 (칸, 종류) 집합에
         // 들어 있어 그 뒤 같은 (칸, 종류) 새 예약을 버린다 — 그래서 블록 엔티티·엔티티를 올리기 전, 청크를 넣자마자 건다.
         if (org.domi.furnace.server.block.ChunkLevel.hasStoredTicks(col.extraNbt())) {
@@ -1099,10 +1101,11 @@ public final class Region {
      */
     public void resendChunk(ChunkPos cp) {
         world.assertOwns(this);
+        level().antiXrayChunkArrived(cp.x(), cp.z(), true);   // 통째로 바뀌었을 수 있다 — 이웃 청크의 맞닿은 칸도
         for (Player p : new ArrayList<>(world.subscribers(cp))) {
             World.Subscription sub = world.resubscribeIfPresent(cp, p);
             if (sub == null) continue;
-            world.serializedChunkBody(cp, true).thenAccept(body -> {
+            world.serializedChunkBodyFor(cp, true, world.seesThroughAntiXray(p)).thenAccept(body -> {
                 if (!world.isSubscribed(cp, p, sub)) return;
                 p.send(LevelChunkWithLight.ofShared(body));
                 world.chunkDelivered(cp, p, sub);
@@ -1761,19 +1764,19 @@ public final class Region {
      * 판정으로 안 내린다. 티켓을 다는 플레이어(관전자 규칙 포함)만 센다.
      */
     private boolean heldByPlayerTicket(ChunkPos cp) {
-        return ticketPlayerWithin(cp.x(), cp.z(), Math.clamp(world.viewDistance(), 2, 32) + 2) || ticking31Within(cp.x(), cp.z(), 2);
+        return playerViewWithin(cp.x(), cp.z(), 2) || ticking31Within(cp.x(), cp.z(), 2);
     }
 
-    /** heldByPlayerTicket 의 플레이어 몫({@link #ticketPlayerWithin})을 이번 틱 치 격자로 그린다. 너무 흩어져 있으면 null. */
+    /** heldByPlayerTicket 의 플레이어 몫({@link #playerViewWithin} 둘레 2)을 이번 틱 치 격자로 그린다. 너무 흩어져 있으면 null. */
     private TicketCover playerTicketCover() {
         TicketCover c = ticketCover;
         c.reset();
         boolean spectators = players.isEmpty() || world.levelServices().gameRule("spectatorsGenerateChunks");
         for (Player p : players.values()) {
             if (p.chunkUntracked() || !spectators && p.gameMode() == GameMode.SPECTATOR) continue;
-            c.add((int) Math.floor(p.x()) >> 4, (int) Math.floor(p.z()) >> 4);
+            c.add((int) Math.floor(p.x()) >> 4, (int) Math.floor(p.z()) >> 4, world.ticketView(p) + 2);
         }
-        return c.paint(Math.clamp(world.viewDistance(), 2, 32) + 2) ? c : null;
+        return c.paint() ? c : null;
     }
 
     /** 유휴 정리가 이 청크를 두어야 하는가. cover 는 {@link #playerTicketCover}. 대부분의 청크는 격자 비트 하나로 끝난다. */
@@ -1781,7 +1784,7 @@ public final class Region {
         int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
         if (cover != null && cover.covers(cx, cz)) return true;
         return world.loadingChunk(key) != null || world.ticketed(key) || !world.subscribers(new ChunkPos(cx, cz)).isEmpty()
-                || cover == null && ticketPlayerWithin(cx, cz, Math.clamp(world.viewDistance(), 2, 32) + 2) || ticking31Within(cx, cz, 2);
+                || cover == null && playerViewWithin(cx, cz, 2) || ticking31Within(cx, cz, 2);
     }
 
     /** 있는 청크가 모두 플레이어 시야 안이던 때의 청크 목록과 {@link #paintEpoch} — 그대로면 내릴 것도 유예를 지울 것도 없다. */
@@ -2839,12 +2842,13 @@ public final class Region {
      * ServerLevel.isNaturalSpawningAllowed(ChunkPos/BlockPos) = PersistentEntitySectionManager.canPositionTick: ChunkHolder 가 ENTITY_TICKING
      * (티켓 레벨 ≤ 31). 플레이어 시야 티켓(DistanceManager.PlayerTicketTracker, 레벨 aqk.b = 31)이 서버 시야 거리 안(체비셰프) 청크 전부에 붙어
      * 시뮬레이션 거리와 무관하다. 관전자는 spectatorsGenerateChunks 일 때만 티켓을 단다(skipPlayer). 강제 로드·포털·플러그인 티켓도 엔티티 틱이다.
+     * 자기 틱 거리를 정한 플레이어의 티켓은 Paper 처럼 그 거리까지만 이 단계다.
      */
     boolean naturalSpawningAllowed(int cx, int cz) {
         var forced = world.forcedChunksOrNull();
         if (forced != null && forced.size() > 0 && forced.contains(cx, cz)) return true;
         if (world.entityTicketed(cx, cz) || world.pluginTicking(cx, cz)) return true;
-        return ticketPlayerWithin(cx, cz, Math.clamp(world.viewDistance(), 2, 32));
+        return playerSectionWithin(cx, cz, 0);
     }
 
     /**
@@ -2867,12 +2871,14 @@ public final class Region {
         var forced = world.forcedChunksOrNull();
         ranges.begin(forced == null ? -1 : forced.version(), world.pluginTickingVersion());
         if (!players.isEmpty()) {
-            boolean spectators = world.levelServices().gameRule("spectatorsGenerateChunks");
-            int view = Math.clamp(world.viewDistance(), 2, 32), sim = Math.min(Math.max(world.levelServices().simulationDistance(), 2), 31);
+            boolean spectators = world.levelServices().gameRule("spectatorsGenerateChunks"), anyOwn = Player.anyOwnDistances();
+            int view = Math.clamp(world.viewDistance(), 2, 32), sim = Math.min(Math.max(world.simulationDistance(), 2), 31);
             for (Player p : players.values()) {
                 if (p.chunkUntracked() || !spectators && p.gameMode() == GameMode.SPECTATOR) continue;   // ticketPlayerWithin 과 같다
                 int cx = (int) Math.floor(p.x()) >> 4, cz = (int) Math.floor(p.z()) >> 4;
-                ranges.player(cx, cz, view, Math.min(sim, view), sim + 1, Math.min(sim, view) + 1, view);
+                var own = anyOwn ? p.ownDistances() : null;
+                if (own == null) ranges.player(cx, cz, view, Math.min(sim, view), sim + 1, Math.min(sim, view) + 1, view);
+                else ranges.player(cx, cz, ownRange(p, own, OWN_SECTION, 0), ownRange(p, own, OWN_TICK_IN_VIEW, 0), ownRange(p, own, OWN_TICK, 1), ownRange(p, own, OWN_TICK_IN_VIEW, 1), world.ticketView(p));
             }
         }
         long tickets = world.blockTicketVersion();
@@ -2932,10 +2938,16 @@ public final class Region {
 
     /**
      * 티켓을 다는 플레이어(바닐라 DistanceManager.addPlayer — ChunkMap.skipPlayer 가 아닌: 관전자는 spectatorsGenerateChunks 일 때만) 중
-     * 그 청크에서 체비셰프 range 안인 사람이 있는가. 시야 티켓·TickingTracker·스폰 수 세기가 모두 이 플레이어 집합을 쓴다.
+     * 그 청크에서 체비셰프로 그 사람의 거리 안인 사람이 있는가. 시야 티켓·TickingTracker·스폰 수 세기가 모두 이 플레이어 집합을 쓴다.
+     * range 는 자기 거리를 정하지 않은 플레이어(거의 모두)의 거리이고, 정한 플레이어만 kind·extra 로 따로 푼다({@link #ownRange}).
      */
-    private boolean ticketPlayerWithin(int cx, int cz, int range) {
+    private boolean ticketPlayerWithin(int cx, int cz, int range, int kind, int extra) {
         if (players.isEmpty()) return false;
+        return Player.anyOwnDistances() ? ticketPlayerWithinOwn(cx, cz, range, kind, extra) : ticketPlayerWithin(cx, cz, range);
+    }
+
+    /** 아무도 자기 거리를 정하지 않은 서버의 길. 매 틱 청크 수 × 플레이어 수만큼 돌아 플레이어별 값을 보는 것만으로도 10% 넘게 느려져 따로 둔다. */
+    private boolean ticketPlayerWithin(int cx, int cz, int range) {
         boolean spectators = world.levelServices().gameRule("spectatorsGenerateChunks");
         for (Player p : players.values()) {
             if (p.chunkUntracked()) continue;   // 죽고 20틱 뒤 ChunkMap 에서 빠진 플레이어는 티켓을 달지 않는다(DistanceManager.removePlayer)
@@ -2944,6 +2956,40 @@ public final class Region {
             if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) <= range) return true;
         }
         return false;
+    }
+
+    private boolean ticketPlayerWithinOwn(int cx, int cz, int range, int kind, int extra) {
+        boolean spectators = world.levelServices().gameRule("spectatorsGenerateChunks");
+        for (Player p : players.values()) {
+            if (p.chunkUntracked()) continue;
+            if (!spectators && p.gameMode() == GameMode.SPECTATOR) continue;
+            int pcx = (int) Math.floor(p.x()) >> 4, pcz = (int) Math.floor(p.z()) >> 4;
+            var own = p.ownDistances();
+            if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) <= (own == null ? range : ownRange(p, own, kind, extra))) return true;
+        }
+        return false;
+    }
+
+    /** ownRange 의 kind: 불러오는 시야 / 섹션 단계(시야, 틱 거리를 정했으면 그것까지) / 틱 거리(시야로 자름) / 틱 거리. */
+    private static final int OWN_VIEW = 0, OWN_SECTION = 1, OWN_TICK_IN_VIEW = 2, OWN_TICK = 3;
+
+    /** 자기 거리를 정한 플레이어의 티켓 거리 + extra(Paper RegionizedPlayerChunkLoader: 틱 티켓은 틱 거리까지, FULL 은 불러오는 시야 + 2 까지). */
+    private int ownRange(Player p, Player.OwnDistances own, int kind, int extra) {
+        if (kind == OWN_VIEW) return world.ticketView(p) + extra;
+        if (kind == OWN_SECTION) return (own.tick() < 0 ? world.ticketView(p) : Math.min(own.tick(), world.ticketView(p))) + extra;
+        int tick = Math.min(own.tick() < 0 ? Math.max(world.simulationDistance(), 2) : own.tick(), 31);
+        tick = Math.min(tick, own.load() >= 0 ? own.load() : world.viewDistance() + 1);   // Paper 1.21.1: 틱 거리는 불러오는 거리를 넘지 않는다
+        return (kind == OWN_TICK ? tick : Math.min(tick, world.ticketView(p))) + extra;
+    }
+
+    /** 플레이어 시야 티켓이 그 청크에서 extra 고리 안까지 덮는가(플레이어마다 자기 불러오는 시야). */
+    private boolean playerViewWithin(int cx, int cz, int extra) {
+        return ticketPlayerWithin(cx, cz, Math.clamp(world.viewDistance(), 2, 32) + extra, OWN_VIEW, extra);
+    }
+
+    /** 플레이어 티켓이 그 청크(또는 둘레 extra 고리)를 엔티티 틱 단계로 올리는가 — 시야 안, 틱 거리를 정한 플레이어는 그 거리 안. */
+    private boolean playerSectionWithin(int cx, int cz, int extra) {
+        return ticketPlayerWithin(cx, cz, Math.clamp(world.viewDistance(), 2, 32) + extra, OWN_SECTION, extra);
     }
 
     /**
@@ -2957,8 +3003,8 @@ public final class Region {
         var forced = world.forcedChunksOrNull();
         if (forced != null && forced.size() > 0 && forced.contains(cx, cz)) return true;   // /forceload: 엔티티 틱 레벨 티켓
         if (world.entityTicketed(cx, cz) || world.pluginTicking(cx, cz)) return true;   // 포털·드래곤·플러그인 티켓
-        int sim = Math.max(world.levelServices().simulationDistance(), 2);
-        return ticketPlayerWithin(cx, cz, Math.min(31 - Math.max(0, 31 - sim), Math.clamp(world.viewDistance(), 2, 32)));
+        int sim = Math.max(world.simulationDistance(), 2);
+        return ticketPlayerWithin(cx, cz, Math.min(31 - Math.max(0, 31 - sim), Math.clamp(world.viewDistance(), 2, 32)), OWN_TICK_IN_VIEW, 0);
     }
 
     /** collectTickingChunks 가 모은 앞쪽 몇 칸이 자연 스폰 대상(플레이어 근처)인가. 뒤는 강제 로드 청크. */
@@ -3194,10 +3240,10 @@ public final class Region {
             }
         }
         if (world.blockTicketed(cx, cz)) return true;
-        int sim = Math.max(world.levelServices().simulationDistance(), 2);
+        int sim = Math.max(world.simulationDistance(), 2);
         int range = 32 - Math.max(0, 31 - sim);
         if (withChunkStatus) range = Math.min(range, Math.clamp(world.viewDistance(), 2, 32) + 1);
-        return ticketPlayerWithin(cx, cz, range);
+        return ticketPlayerWithin(cx, cz, range, withChunkStatus ? OWN_TICK_IN_VIEW : OWN_TICK, 1);
     }
 
     /**
@@ -3224,10 +3270,9 @@ public final class Region {
     /** 티켓 레벨만 본 단계(이웃 준비는 안 본다): 3 ENTITY_TICKING, 2 BLOCK_TICKING, 1 FULL, 0 그 밖. */
     private int ticketChunkStatus(int cx, int cz) {
         if (naturalSpawningAllowed(cx, cz)) return 3;   // 레벨 ≤ 31: 강제·플러그인 ticking·포털 티켓 가운데, 시야 안 플레이어
-        int view = Math.clamp(world.viewDistance(), 2, 32);
-        if (ticking31Within(cx, cz, 1) || world.blockTicketed(cx, cz) || ticketPlayerWithin(cx, cz, view + 1)) return 2;
+        if (ticking31Within(cx, cz, 1) || world.blockTicketed(cx, cz) || playerSectionWithin(cx, cz, 1)) return 2;
         if (ticking31Within(cx, cz, 2) || world.pluginHeld(cx, cz) || world.timedTicketAlive(Regionizer.chunkKey(cx, cz))
-                || world.spawnTicketWithin(cx, cz, 0) || ticketPlayerWithin(cx, cz, view + 2)) return 1;
+                || world.spawnTicketWithin(cx, cz, 0) || playerViewWithin(cx, cz, 2)) return 1;
         return 0;
     }
 
@@ -3859,6 +3904,8 @@ public final class Region {
                 host.closeContainer(menu, menu.invalidCloseReason());
             }
         }
+        int every = world.game().i(org.domi.furnace.server.config.game.GameKeys.CONTAINER_UPDATE);
+        if (every > 1 && (world.gameTime() + p.entityId()) % every != 0) return;
         try (var menuHeld = p.menuLock().hold()) {
             menu = p.containerMenu();
             menu.broadcastChanges();
@@ -4190,6 +4237,7 @@ public final class Region {
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
                     && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
                 if (!level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) continue;
+                if (world.dimensionType().sameLevel(DimensionType.END) && world.game().bool(org.domi.furnace.server.config.game.GameKeys.DISABLE_END_CREDITS)) p.seenCredits = true;   // Paper misc.disable-end-credits
                 if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
                     showEndCredits(p);
                     return true;
@@ -4566,6 +4614,7 @@ public final class Region {
         p.lastCenter(null);
         p.queuedCenter(null);
         p.trackedViewDistance(-1);
+        p.trackedTicketView(-1);
         chunksForgotten(p, received);
     }
 
@@ -4600,6 +4649,7 @@ public final class Region {
         p.lastCenter(null);
         p.queuedCenter(null);
         p.trackedViewDistance(-1);
+        p.trackedTicketView(-1);
         for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
         untrackedAll(p);
         p.leaveBehind(p.tracked().keySet());   // 지우라는 패킷은 부활 패킷과의 바닐라 순서에 맞춰 연결이, 같은 레벨이면 adopt 가 보낸다
@@ -4731,7 +4781,9 @@ public final class Region {
         ChunkPos center = p.chunkPos();
         int vd = trackingDistance(p);
         boolean vdChanged = vd != p.trackedViewDistance();
-        if (!vdChanged && center.equals(p.lastCenter()) && center.equals(p.queuedCenter())) return List.of();
+        int ticketView = world.ticketView(p);
+        boolean ticketsChanged = ticketView != p.trackedTicketView();   // 보내는 거리는 그대로인데 불러오는 시야만 바뀌었다 — 모서리를 다시 모은다
+        if (!vdChanged && !ticketsChanged && center.equals(p.lastCenter()) && center.equals(p.queuedCenter())) return List.of();
         List<ChunkPos> toForget = new ArrayList<>();
         List<ChunkPos> received = List.of();
         boolean moved = !center.equals(p.lastCenter());
@@ -4755,7 +4807,7 @@ public final class Region {
             for (ChunkPos cp : toForget) p.send(new UnloadChunk(cp.x(), cp.z()));
             p.lastCenter(center);
         }
-        if (!vdChanged && center.equals(p.queuedCenter())) return received;
+        if (!vdChanged && !ticketsChanged && center.equals(p.queuedCenter())) return received;
         // 대기열은 언제나 지금 시야 전체를 담고 새 중심 기준으로 정렬한다(대기열은 좌표뿐이라 싸다). 실제 작업량은
         // sendQueuedChunks 의 동시 진행 상한이 막는다 — 예전처럼 대기가 많다고 새 중심의 청크를 안 넣으면 큰 시야에서
         // 플레이어 바로 옆 청크가 대기열에 없어 한참 비어 보였다.
@@ -4779,9 +4831,10 @@ public final class Region {
         orderNearestFirst(center, toQueue);
         p.pendingChunks().addAll(toQueue);
         reorderPendingNearestFirst(center, p.pendingChunks());
-        collectCornerLoads(p, center, vd);
+        collectCornerLoads(p, center, vd, ticketView);
         p.queuedCenter(center);
         p.trackedViewDistance(vd);
+        p.trackedTicketView(ticketView);
         return received;
     }
 
@@ -4790,14 +4843,15 @@ public final class Region {
      * 올려 둔다 — 보내는 것만 둥근 모양이다. 구독은 보낼 집합(둥근 모양)만 하므로, 정사각에만 있는 모서리 청크는 구독 없이 올려만 둔다. 그중 아직 안 올라온 것을
      * 가까운 것부터 모은다(구독하지 않으니 블록 변경 방송·빛 경계에는 끼지 않는다). 올라온 뒤 안 내리는 것은 evictIdleChunks 가 맡는다.
      */
-    private void collectCornerLoads(Player p, ChunkPos center, int vd) {
+    private void collectCornerLoads(Player p, ChunkPos center, int vd, int ticketView) {
         var corners = p.cornerLoads();
         corners.clear();
         // 관전자(규칙 꺼짐)여도 모은다 — 올릴 때(loadCornerChunks)만 거른다. 제자리에서 모드·게임룰이 바뀌어도 이 목록이 이미 있어 모서리가
         // 올라온다(바닐라는 skipPlayer 변화를 보고 티켓을 단다). 구역 확보(want)도 올릴 때 한다 — 관전자에게 구역을 걸지 않으려고.
         // 범위는 바닐라 플레이어 티켓처럼 *서버* 시야 정사각이다(클라 시야가 더 작아도 — heldByPlayerTicket·naturalSpawningAllowed 와 같은 판정).
+        // 플러그인이 이 플레이어의 거리를 정했으면 그 시야다(World.ticketView).
         // 시야 안은 레벨 31, 거기서 청크마다 +1 이라 시야 + 2 고리까지 FULL(레벨 33)로 올라 있다 — 그래야 시야 끝 청크도 둘레가 차서 틱 단계에 오른다.
-        int sq = Math.max(vd, Math.clamp(world.viewDistance(), 2, 32)) + 2;
+        int sq = Math.max(vd, ticketView) + 2;
         List<ChunkPos> list = new ArrayList<>();
         for (int dx = -sq; dx <= sq; dx++) {
             for (int dz = -sq; dz <= sq; dz++) {
@@ -4990,6 +5044,7 @@ public final class Region {
         int scanned = 0;
         // 바닐라 ChunkMap.skipPlayer: 청크를 만들지 않는 관전자는 미리 불러오기(생성·디스크 로드)를 걸지 않고 이미 로드된 것만 받는다
         boolean loadedOnly = skipsGeneration(p);
+        boolean plain = world.seesThroughAntiXray(p);
         var it = p.pendingChunks().iterator();
         while (it.hasNext() && (batch.size() < budget || (loadSlots > 0 && genMisses < GEN_FULL_SCAN) || bodySlots > 0) && scanned++ < AUTO_SCAN_LIMIT) {
             ChunkPos cp = it.next();
@@ -4999,7 +5054,7 @@ public final class Region {
                 // 바닐라 PlayerChunkSender 처럼 배치는 한 틱 안에 Start → 청크 → Finished 로 끝나야 한다(클라이언트가 그 시간으로 속도를 정한다).
                 // 본문이 아직 없으면 직렬화만 걸어 두고 다음 틱에 보낸다. 다른 region 청크는 예전처럼 배치 안에서 기다린다(드묾).
                 int body = mine(Regionizer.chunkKey(cp.x(), cp.z()))
-                        ? world.chunkBodyReadyOrPrefetch(cp, room, syncBodiesLeft > 0, loadedOnly ? null : p.pendingChunks(), tickCount) : World.BODY_READY;
+                        ? world.chunkBodyReadyOrPrefetch(cp, room, syncBodiesLeft > 0, loadedOnly ? null : p.pendingChunks(), tickCount, plain) : World.BODY_READY;
                 if (body == World.BODY_SYNC) syncBodiesLeft--;
                 if (room && body != World.BODY_PENDING) {
                     batch.add(cp);
@@ -5046,6 +5101,7 @@ public final class Region {
         // 실제 전송 수(stale 드롭으로 batch.size와 다를 수 있음) — ChunkBatchFinished에 정확히 보고.
         java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
         List<CompletableFuture<?>> sends = new ArrayList<>(batch.size());
+        boolean plain = world.seesThroughAntiXray(p);
         for (ChunkPos cp : batch) {
             // 구독은 updateChunks에서 큐에 넣을 때 했다. 이 구독이 청크 전달 전까지 블록 변경을 보류한다.
             World.Subscription existing = world.subscriptionOf(cp, p);
@@ -5056,7 +5112,7 @@ public final class Region {
             final World.Subscription sub = existing;
             if (sub == null) continue;   // 그 사이 언로드됨 — 보낼 것 없음
             p.chunkSendsInFlight().incrementAndGet();
-            CompletableFuture<byte[]> bodyF = world.serializedChunkBody(cp, inline);
+            CompletableFuture<byte[]> bodyF = world.serializedChunkBodyFor(cp, inline, plain);
             if (ChunkTrace.ON && bodyF.isDone()) traceCached.incrementAndGet();
             CompletableFuture<?> f = bodyF
                     .whenComplete((b, ex) -> p.chunkSendsInFlight().decrementAndGet())
@@ -5101,9 +5157,9 @@ public final class Region {
         return ChunkTrackingView.contains(c.x(), c.z(), trackingDistance(p), cp.x(), cp.z());
     }
 
-    /** 바닐라 ChunkMap.getPlayerViewDistance: clamp(클라이언트가 요청한 시야, 2, 서버 시야). 서버 시야가 2 보다 작아도 2 이상. */
+    /** 바닐라 ChunkMap.getPlayerViewDistance: clamp(클라이언트가 요청한 시야, 2, 서버 시야 — 이 플레이어의 거리를 정했으면 그 시야). 서버 시야가 2 보다 작아도 2 이상. */
     private int trackingDistance(Player p) {
-        return Math.clamp(p.viewDistance(), 2, Math.max(2, world.viewDistance()));
+        return Math.clamp(p.viewDistance(), 2, world.ticketView(p));
     }
 
     /**
@@ -5188,11 +5244,10 @@ public final class Region {
         Player.ProfileState st = t.swapProfile(profile);
         Player.ListName ln = t.listName();
         EntityView tv = EntityView.of(t);
-        double range = playerTrackRange();
         for (Player v : viewers) {   // 새 프로필로 다시 등록
             v.listed().put(eid, new Player.Listed(t.uuid(), st.generation(), ln.generation()));
             v.send(new PlayerInfoUpdate(java.util.List.of(tabEntry(t, st, ln, st.profile().id()))));
-            if (v != t && seesPlayerEntity(v, tv, range)) spawnPlayerFor(v, tv, new PlayerTrack.Pose(tv));
+            if (v != t && seesPlayerEntity(v, tv, playerTrackRange(v))) spawnPlayerFor(v, tv, new PlayerTrack.Pose(tv));
             world.levelServices().gameEvents().playerShowPlayer(v, t);
         }
         t.refreshAfterProfileChange();
@@ -5276,7 +5331,7 @@ public final class Region {
 
     private void updateVisibility(Player a, Shown[] candidates, Integer[] ids, java.util.Set<Integer> here) {
         syncTabList(a);
-        double range = playerTrackRange();
+        double range = playerTrackRange(a);
         PlayerTrack[] row = a.trackRow(ids);
         int version = a.trackedVersion();
         // 움직임은 모았다가 이벤트 루프 작업 하나로 보낸다. 다른 패킷을 보내기 전에는 먼저 비워 차례를 지킨다.
@@ -5349,13 +5404,17 @@ public final class Region {
     }
 
     /** 바닐라 TrackedEntity.updatePlayer: min(플레이어 추적 거리 × 방송 비율, 시야 × 16). 플레이어 추적 거리는 바닐라 512, Paper 기본 128(T-122). */
-    private double playerTrackRange() {
-        int playerRange = org.domi.furnace.server.config.EntityHandleSettings.current().playerRange() * world.levelServices().entityBroadcastRangePercentage() / 100;
-        return Math.min(world.effectiveEntityChunks() * 16.0, playerRange);
+    private double playerTrackRange(Player viewer) {
+        int playerRange = world.game().handles().playerRange() * world.levelServices().entityBroadcastRangePercentage() / 100;
+        return Math.min(world.effectiveEntityChunks(viewer) * 16.0, playerRange);
     }
 
     /** 관찰자 a 가 플레이어 b 의 엔티티를 볼 수 있는가(관찰자 쪽 추적 해제는 부르는 쪽이 본다). 사망 후 제거된 엔티티·플러그인이 숨긴 플레이어는 보이지 않는다. */
     private boolean seesPlayerEntity(Player a, EntityView b, double range) {
+        if (world.game().bool(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y)) {   // Paper tracking-range-y
+            int ry = world.game().i(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y_PLAYERS);
+            if (ry >= 0 && Math.abs(a.y() - b.y()) > ry) return false;
+        }
         return !a.chunkUntracked() && !b.removed() && within(a, b, range) && org.domi.furnace.server.entity.view.EntityViewRules.canSee(a, b.uuid());
     }
 

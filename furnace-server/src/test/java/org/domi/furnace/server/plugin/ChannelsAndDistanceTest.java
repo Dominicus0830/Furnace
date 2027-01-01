@@ -57,6 +57,8 @@ class ChannelsAndDistanceTest {
         Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), name, ch);
         channels.put(p, ch);
         core.world().playerOnline(p);
+        core.applyPlayerDistances(p, false, false);   // 접속(login 패킷)이 알리는 거리 — 그 뒤는 바뀐 것만 보낸다
+        sent(p);
         return p;
     }
 

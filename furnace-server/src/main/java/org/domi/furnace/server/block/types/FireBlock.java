@@ -2,6 +2,7 @@
 // 블록별 불붙음(ignite)·타 없어짐(burn) 확률은 bootStrap 표(blocks/fire_1.21.1.txt).
 package org.domi.furnace.server.block.types;
 
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.api.GameVersion;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -80,7 +81,7 @@ public class FireBlock extends BaseFireBlock {
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        level.scheduleTick(pos, block, fireTickDelay(level.random()));
+        level.scheduleTick(pos, block, fireTickDelay(level));
         if (!level.gameRule("doFireTick")) return;
         if (!canSurvive(state, level, pos)) extinguish(level, pos);
         int below = level.getBlockState(pos.below());
@@ -200,8 +201,8 @@ public class FireBlock extends BaseFireBlock {
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        level.scheduleTick(pos, block, fireTickDelay(level.random()));
+        level.scheduleTick(pos, block, fireTickDelay(level));
     }
 
-    private static int fireTickDelay(RandomSource r) { return 30 + r.nextInt(10); }
+    private static int fireTickDelay(BlockLevel level) { return level.game().i(GameKeys.FIRE_TICK_DELAY) + level.random().nextInt(10); }
 }
