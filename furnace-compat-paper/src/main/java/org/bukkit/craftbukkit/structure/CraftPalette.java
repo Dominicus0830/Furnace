@@ -16,8 +16,12 @@ public class CraftPalette implements Palette {
     /** 플러그인이 건넨 NMS 팔레트(Paper 생성자). 서버 템플릿의 것이면 null. */
     private final net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.Palette palette;
 
+    /** Paper 생성자로 받은 레지스트리(블록 상태를 만들 때). */
+    private final net.minecraft.core.RegistryAccess registry;
+
     /** Paper 생성자: NMS 팔레트를 감싼다. */
-    public CraftPalette(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.Palette palette) {
+    public CraftPalette(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.Palette palette, net.minecraft.core.RegistryAccess registry) {
+        this.registry = registry;
         this.template = null;
         this.index = 0;
         this.palette = palette;
@@ -25,6 +29,7 @@ public class CraftPalette implements Palette {
 
     CraftPalette(Template template, int index) {
         this.palette = null;
+        this.registry = null;
         this.template = template;
         this.index = index;
     }
@@ -33,7 +38,7 @@ public class CraftPalette implements Palette {
     public List<BlockState> getBlocks() {
         List<BlockState> blocks = new ArrayList<>();
         if (palette != null) {
-            for (var block : palette.blocks()) blocks.add(org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(net.minecraft.server.MinecraftServer.getServer().registryAccess(), block.pos(), block.state(), block.nbt()));
+            for (var block : palette.blocks()) blocks.add(org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(registry, block.pos(), block.state(), block.nbt()));
             return blocks;
         }
         for (TemplateBlock blockInfo : template.blocks(index)) {

@@ -33,7 +33,7 @@ public abstract class CraftTag<T extends Keyed> implements Tag<T> {
 
     /** Paper getHandle: 이 태그의 NMS 항목 묶음(없어진 태그면 NoSuchElementException — Paper 의 Optional#get 과 같다). */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    protected net.minecraft.core.HolderSet.Named getHandle() {
+    public net.minecraft.core.HolderSet.Named getHandle() {
         net.minecraft.core.Registry registry = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(net.minecraft.resources.ResourceLocation.parse(kind.vanillaRegistry()));
         net.minecraft.tags.TagKey tag = net.minecraft.tags.TagKey.create(registry.key(), net.minecraft.resources.ResourceLocation.parse(key.toString()));
         return (net.minecraft.core.HolderSet.Named) ((java.util.Optional<?>) registry.getTag(tag)).orElseThrow();

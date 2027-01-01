@@ -14,22 +14,22 @@ public class CraftInventoryAnvil extends CraftResultInventory implements org.buk
     /** 이 모루 창의 서버 창 객체(모르면 null — 그때는 같은 객체만 같다). */
     private final Object window;
 
-    /** 플러그인이 만든 모루의 메뉴(Paper 생성자). 서버 창의 것이면 null. */
-    private final net.minecraft.world.inventory.AnvilMenu menu;
+    /** 플러그인이 Paper 생성자로 만든 모루면 참 — 비용·이름은 Paper 처럼 이 객체의 값이다. */
+    private final boolean own;
     private final org.bukkit.Location location;
+    private int ownRepairCost, ownRepairCostAmount, ownMaximumRepairCost = EventInventories.AnvilState.MAX_REPAIR_COST;
 
-    /** Paper 생성자: 플러그인이 만든 재료·결과 칸과 그 모루 메뉴. 비용·이름은 메뉴의 값이다. */
-    public CraftInventoryAnvil(org.bukkit.Location location, net.minecraft.world.Container inventory, net.minecraft.world.Container resultInventory,
-            net.minecraft.world.inventory.AnvilMenu container) {
+    /** Paper 생성자: 플러그인이 만든 재료·결과 칸. */
+    public CraftInventoryAnvil(org.bukkit.Location location, net.minecraft.world.Container inventory, net.minecraft.world.Container resultInventory) {
         super(inventory, resultInventory, org.bukkit.event.inventory.InventoryType.ANVIL);
         this.state = null;
         this.window = null;
-        this.menu = java.util.Objects.requireNonNull(container, "container");
+        this.own = true;
         this.location = location;
     }
 
     @Override
-    public org.bukkit.Location getLocation() { return menu != null ? location : super.getLocation(); }
+    public org.bukkit.Location getLocation() { return own ? location : super.getLocation(); }
 
     /** state: 모루 결과를 정하는 순간의 값(그 밖의 이벤트면 null). */
     public CraftInventoryAnvil(org.domi.furnace.api.inventory.Inventory handle, EventInventories.AnvilState state) {
@@ -40,7 +40,7 @@ public class CraftInventoryAnvil extends CraftResultInventory implements org.buk
         super(handle, org.bukkit.event.inventory.InventoryType.ANVIL, () -> null);
         this.state = state;
         this.window = window;
-        this.menu = null;
+        this.own = false;
         this.location = null;
     }
 
@@ -62,34 +62,34 @@ public class CraftInventoryAnvil extends CraftResultInventory implements org.buk
 
     @Override
     public String getRenameText() {
-        if (menu != null) return org.domi.furnace.compat.nms.NmsPluginMenus.itemName(menu);
+        if (own) return null;
         if (state != null) return state.renameText;
         live("AnvilInventory#getRenameText", ChunkInternals.ANVIL_COST);
         return org.domi.furnace.compat.nms.NmsChunks.bridge().anvilNameNow(window);
     }
 
     @Override
-    public int getRepairCostAmount() { return menu != null ? org.domi.furnace.compat.nms.NmsPluginMenus.repairItemCountCost(menu) : live("AnvilInventory#getRepairCostAmount", ChunkInternals.ANVIL_MATERIAL_COUNT); }
+    public int getRepairCostAmount() { return own ? ownRepairCostAmount : live("AnvilInventory#getRepairCostAmount", ChunkInternals.ANVIL_MATERIAL_COUNT); }
 
     @Override
     public void setRepairCostAmount(int amount) {
-        if (menu != null) org.domi.furnace.compat.nms.NmsPluginMenus.repairItemCountCost(menu, amount);
+        if (own) ownRepairCostAmount = amount;
         else liveSet("AnvilInventory#setRepairCostAmount", ChunkInternals.ANVIL_MATERIAL_COUNT, amount);
     }
 
     @Override
-    public int getRepairCost() { return menu != null ? org.domi.furnace.compat.nms.NmsPluginMenus.cost(menu).get() : state != null ? state.repairCost : live("AnvilInventory#getRepairCost", ChunkInternals.ANVIL_COST); }
+    public int getRepairCost() { return own ? ownRepairCost : state != null ? state.repairCost : live("AnvilInventory#getRepairCost", ChunkInternals.ANVIL_COST); }
 
     @Override
     public void setRepairCost(int levels) {
-        if (menu != null) org.domi.furnace.compat.nms.NmsPluginMenus.cost(menu).set(levels);
+        if (own) ownRepairCost = levels;
         else if (state != null) state.repairCost = levels;
         else liveSet("AnvilInventory#setRepairCost", ChunkInternals.ANVIL_COST, levels);
     }
 
     @Override
     public int getMaximumRepairCost() {
-        if (menu != null) return org.domi.furnace.compat.nms.NmsPluginMenus.maximumRepairCost(menu);
+        if (own) return ownMaximumRepairCost;
         if (state != null) return state.maximumRepairCost;
         return window == null ? EventInventories.AnvilState.MAX_REPAIR_COST : live("AnvilInventory#getMaximumRepairCost", ChunkInternals.ANVIL_MAXIMUM_COST);
     }
@@ -97,7 +97,7 @@ public class CraftInventoryAnvil extends CraftResultInventory implements org.buk
     @Override
     public void setMaximumRepairCost(int levels) {
         if (levels < 0) throw new IllegalArgumentException("Maximum repair cost must be positive (or 0)");
-        if (menu != null) org.domi.furnace.compat.nms.NmsPluginMenus.maximumRepairCost(menu, levels);
+        if (own) ownMaximumRepairCost = levels;
         else if (state != null) state.maximumRepairCost = levels;
         else liveSet("AnvilInventory#setMaximumRepairCost", ChunkInternals.ANVIL_MAXIMUM_COST, levels);
     }

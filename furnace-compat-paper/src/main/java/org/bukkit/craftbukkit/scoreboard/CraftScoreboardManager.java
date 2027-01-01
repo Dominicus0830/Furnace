@@ -55,7 +55,7 @@ public final class CraftScoreboardManager implements ScoreboardManager {
     }
 
     /** Paper removePlayer(퇴장 때 부른다): 플레이어별 점수판만 잊는다 — 화면에는 아무것도 보내지 않는다. */
-    public void removePlayer(org.bukkit.entity.Player player) {
+    public void removePlayer(org.bukkit.craftbukkit.entity.CraftPlayer player) {
         if (ownMain != null) ownBoards.remove(player.getUniqueId());
         else bridge().forgetPlayerBoard(player.getUniqueId());
     }

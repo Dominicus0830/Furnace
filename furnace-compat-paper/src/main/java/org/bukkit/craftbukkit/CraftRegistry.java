@@ -14,15 +14,20 @@ import org.bukkit.Registry;
 public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
 
     private final Registry<B> body;
-    private final java.util.function.BiFunction<NamespacedKey, M, B> toBukkit;
+    private final java.util.function.BiFunction<? super NamespacedKey, M, B> toBukkit;
 
     protected CraftRegistry(Registry<B> body) {
         this.body = body;
         this.toBukkit = null;
     }
 
-    /** Paper: NMS 레지스트리의 값을 toBukkit 으로 바꿔 보여 주는 Bukkit 레지스트리. */
-    public CraftRegistry(net.minecraft.core.Registry<M> minecraft, java.util.function.BiFunction<NamespacedKey, M, B> toBukkit) {
+    /**
+     * Paper: NMS 레지스트리의 값을 toBukkit 으로 바꿔 보여 주는 Bukkit 레지스트리. bukkitClass 는 Paper 가 상수 초기화를 깨우는 데,
+     * serializationUpdater 는 옛 저장 이름 변환에 쓰는데 Furnace 의 이 몸은 둘 다 쓰지 않는다.
+     */
+    public CraftRegistry(Class<?> bukkitClass, net.minecraft.core.Registry<M> minecraft,
+            java.util.function.BiFunction<? super NamespacedKey, M, B> toBukkit,
+            java.util.function.BiFunction<NamespacedKey, org.bukkit.craftbukkit.util.ApiVersion, NamespacedKey> serializationUpdater) {
         this.toBukkit = toBukkit;
         this.body = new Registry<B>() {
             private final java.util.Map<NamespacedKey, B> cache = new java.util.concurrent.ConcurrentHashMap<>();

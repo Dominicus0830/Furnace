@@ -29,7 +29,7 @@ public class CraftStructureManager implements StructureManager {
     CraftStructureManager() {}
 
     /** Paper 생성자. Furnace 의 저장소는 서버마다 하나라 지금 서버의 관리자만 받는다. */
-    public CraftStructureManager(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structureManager) {
+    public CraftStructureManager(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structureManager, net.minecraft.core.RegistryAccess registry) {
         com.google.common.base.Preconditions.checkArgument(structureManager.furnaceCurrent(), "not the current server's structure manager");
     }
 

@@ -352,7 +352,7 @@ public final class ShimCalledInternalsProbe {
             }
             if (!future.isDone()) OUT.add("the reload did not finish");
             else future.join();
-            managers.updateRegistryTags(((CraftWorld) p.getWorld()).getHandle().registryAccess());
+            managers.updateRegistryTags();
             server.tick(3);
             same("reload events", 0, events[0]);
         });

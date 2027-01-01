@@ -24,10 +24,10 @@ public class CraftWorldInfo implements WorldInfo {
     net.minecraft.core.RegistryAccess.Frozen registryAccess;
 
     /** Paper 생성자: 서버 월드 자료에서. UID 는 Furnace 처럼 같은 이름의 월드 것(아직 없으면 이름에서 만든 값). */
-    public CraftWorldInfo(net.minecraft.world.level.storage.ServerLevelData data, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session,
+    public CraftWorldInfo(net.minecraft.world.level.storage.PrimaryLevelData data, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session,
             World.Environment environment, net.minecraft.world.level.dimension.DimensionType dimension,
             net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.core.RegistryAccess.Frozen registryAccess) {
-        this(data.getLevelName(), environment, ((net.minecraft.world.level.storage.PrimaryLevelData) data).worldGenOptions().seed(),
+        this(data.getLevelName(), environment, data.worldGenOptions().seed(),
                 dimension.minY(), dimension.minY() + dimension.height());
         this.vanillaChunkGenerator = generator;
         this.registryAccess = registryAccess;

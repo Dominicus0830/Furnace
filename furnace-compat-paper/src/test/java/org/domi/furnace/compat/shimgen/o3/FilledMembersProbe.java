@@ -168,7 +168,7 @@ public final class FilledMembersProbe {
         structure.fill(at, new BlockVector(1, 1, 1), false);
         var handle = structure.getHandle();
         check("template size", 1, handle.getSize().getX());
-        CraftStructure again = new CraftStructure(handle);
+        CraftStructure again = new CraftStructure(handle, net.minecraft.server.MinecraftServer.getServer().registryAccess());
         check("size from template", new BlockVector(1, 1, 1), again.getSize());
         check("palette block", Material.GOLD_BLOCK, again.getPalettes().get(0).getBlocks().get(0).getType());
         at.getBlock().setType(Material.AIR, false);

@@ -38,7 +38,7 @@ public class CraftStructure implements Structure {
     CraftStructure(Template structure) { this.structure = structure; }
 
     /** Paper 생성자: NMS 템플릿을 감싼다. 그 뒤 어느 쪽을 고쳐도 서로 보인다. */
-    public CraftStructure(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate structure) {
+    public CraftStructure(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate structure, net.minecraft.core.RegistryAccess registry) {
         this.structure = org.domi.furnace.compat.nms.NmsTemplateRepository.serverOf(structure);
         this.nms = structure;
     }

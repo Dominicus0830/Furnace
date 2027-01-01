@@ -37,7 +37,7 @@ class ReloadableServerResources {
     }
 
     /** 바닐라: 읽어 둔 태그를 레지스트리에 건다. 서버가 다시 읽을 때 이미 걸었고 레지스트리는 서버 태그를 비추므로 더 할 일이 없다. */
-    public void updateRegistryTags(net.minecraft.core.RegistryAccess registries) { java.util.Objects.requireNonNull(registries, "registries"); }
+    public void updateRegistryTags() {}
 
     public net.minecraft.server.ServerFunctionLibrary getFunctionLibrary() { return this.functionLibrary; }
 
