@@ -788,6 +788,13 @@ public final class ChunkColumn {
 
     public void lightStaleSeq(long v) { this.lightStaleSeq = v; }
 
+    // 떠난 청크를 미리 저장하며(Region.saveIdleChunk) 덮은 앞의 저장본. 내릴 때 플러그인이 저장을 막으면 되돌린다. 보통 저장이 지나가면 버린다.
+    private World.IdleSaveUndo idleUndo;
+
+    World.IdleSaveUndo idleUndo() { return idleUndo; }
+
+    void idleUndo(World.IdleSaveUndo v) { idleUndo = v; }
+
     public void addGeneratedEntity(org.domi.furnace.server.net.io.nbt.NbtCompound nbt) {
         if (generatedEntities == null) generatedEntities = new java.util.ArrayList<>();
         generatedEntities.add(nbt);

@@ -758,7 +758,10 @@ public final class World {
      * 저장 제출. IO 실패는 레인에서 백오프 재시도하고, 끝내 실패하면 col 이 아직 로드돼 있을 때 주인 region 스레드에서
      * 다시 dirty 로 되돌려 다음 저장에 다시 싣는다(호출자는 제출 직후 clearDirty 한다).
      */
-    public void saveChunkAsync(ChunkSnapshot snap, ChunkColumn col) {
+    public void saveChunkAsync(ChunkSnapshot snap, ChunkColumn col) { saveChunkAsync(snap, col, null); }
+
+    /** undo 를 주면 덮기 전에 디스크의 저장본을 거기에 담는다. */
+    void saveChunkAsync(ChunkSnapshot snap, ChunkColumn col, IdleSaveUndo undo) {
         if (!(worldSource instanceof AnvilWorldSource anvil)) return;
         if (!chunkSaving(snap.chunkX(), snap.chunkZ())) return;
         if (snap.light() != null && virtualLights.affects(snap.chunkX(), snap.chunkZ())) snap = snap.withoutLight();   // 가짜 빛은 디스크에 남기지 않는다
@@ -775,6 +778,11 @@ public final class World {
             boolean ok;
             try {
                 byte[] bytes = NbtIo.toBytes(anvil.codec().toNbt(snapF), "");
+                if (undo != null) {
+                    if (!undo.taken) undo.before = anvil.store().readPayload(cx, cz);   // 두 번째부터는 처음 것을 지킨다
+                    undo.lightStale |= staleSeqF != 0;
+                    undo.taken = true;
+                }
                 ok = runWithRetry(() -> anvil.store().writeChunk(cx, cz, bytes), Lang.t("world.what-chunk-save", cx, cz), e -> reportSaveError("chunk", cx, cz, e));
             } catch (Exception e) {
                 org.slf4j.LoggerFactory.getLogger(World.class).error(Lang.t("world.chunk-serialize-failed", cx, cz), e);
@@ -782,6 +790,26 @@ public final class World {
             }
             if (!ok) onChunkSaveFailed(new ChunkPos(cx, cz), col);
             else if (staleSeqF != 0) lightStale().clearIfSeq(cx, cz, staleSeqF);
+        });
+    }
+
+    /** 미리 저장하며 덮은 저장본(압축된 채). 그 청크의 IO 레인에서만 읽고 쓴다. */
+    static final class IdleSaveUndo {
+        private boolean taken, lightStale;
+        private org.domi.furnace.server.world.anvil.RegionFile.Payload before;   // null = 디스크에 없던 청크
+    }
+
+    /** 미리 저장한 것을 없던 일로: 앞의 저장본을 다시 쓴다(없던 청크면 지운다). 저장과 같은 레인이라 순서가 지켜진다. */
+    void undoIdleSave(int cx, int cz, IdleSaveUndo undo) {
+        if (!(worldSource instanceof AnvilWorldSource anvil)) return;
+        ioWriteLane(cx, cz).execute(() -> {
+            if (!undo.taken) return;
+            if (undo.lightStale) lightStale().mark(cx, cz);
+            boolean ok = runWithRetry(() -> {
+                if (undo.before == null) anvil.store().clearChunk(cx, cz);
+                else anvil.store().writeChunk(cx, cz, undo.before.decompress());
+            }, Lang.t("world.what-chunk-save", cx, cz), e -> reportSaveError("chunk", cx, cz, e));
+            if (!ok) saveFailures.incrementAndGet();
         });
     }
 
