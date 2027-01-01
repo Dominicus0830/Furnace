@@ -2,7 +2,6 @@
 package org.domi.furnace.server.net.io.nbt;
 
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort({"net.minecraft.nbt.NbtIo", "net.minecraft.nbt.Tag"})
@@ -72,7 +71,7 @@ public final class NbtWriter {
             case TAG_FLOAT -> buf.writeFloat((Float) v);
             case TAG_DOUBLE -> buf.writeDouble((Double) v);
             case TAG_BYTE_ARRAY -> { byte[] a = (byte[]) v; buf.writeInt(a.length); buf.writeBytes(a); }
-            case TAG_STRING -> writeName((String) v);
+            case TAG_STRING -> writeName(NbtIo.writable((String) v));
             case TAG_INT_ARRAY -> { int[] a = (int[]) v; buf.writeInt(a.length); for (int x : a) buf.writeInt(x); }
             case TAG_LONG_ARRAY -> writeLongArrayPayload((long[]) v);
             case TAG_LIST -> {
@@ -107,9 +106,6 @@ public final class NbtWriter {
         throw new IllegalArgumentException("unsupported value: " + v.getClass());
     }
 
-    private void writeName(String name) {
-        byte[] bytes = name.getBytes(StandardCharsets.UTF_8);
-        buf.writeShort(bytes.length);
-        buf.writeBytes(bytes);
-    }
+    /** 바닐라 DataOutput.writeUTF — 보통 UTF-8 로 쓰면 이모지 하나에도 클라이언트가 읽지 못하고 끊긴다. */
+    private void writeName(String name) { org.domi.furnace.server.item.NbtVals.writeUtf(buf, name); }
 }
