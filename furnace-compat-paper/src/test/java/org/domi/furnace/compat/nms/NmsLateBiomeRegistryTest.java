@@ -118,5 +118,67 @@ class NmsLateBiomeRegistryTest {
         assertFalse(vanilla.is(overworld));
     }
 
+    /** Terra 6.6: 얼어 있는 채로 필드 byKey 를 읽어 손잡이를 모으고, 태그 묶음의 bind 와 손잡이의 bindTags 로 태그를 다시 묶는다. */
+    @SuppressWarnings("unchecked")
+    @Test
+    void tagsReboundThroughFieldsAndNamedSets() throws Throwable {
+        LateBiomeTags.reset();
+        Registry<Biome> reg = RegistryAccess.SERVER.lookupOrThrow(Registries.BIOME);
+        Map<ResourceKey<Biome>, Holder.Reference<Biome>> byKey = (Map<ResourceKey<Biome>, Holder.Reference<Biome>>) field(reg, "byKey");
+        assertEquals(reg.size(), byKey.size());
+        Map<Holder.Reference<Biome>, List<TagKey<Biome>>> perHolder = new java.util.IdentityHashMap<>();
+        byKey.values().forEach(h -> perHolder.put(h, new ArrayList<>()));
+        reg.listElements().forEach(h -> assertTrue(perHolder.containsKey(h), "byKey 와 목록이 같은 손잡이 객체를 준다"));
+        Biome plains = reg.getValue(ResourceLocation.withDefaultNamespace("plains"));
+        Holder.Reference<Biome> h = reg.get(ResourceLocation.withDefaultNamespace("plains")).orElseThrow();
+        assertSame(h, byKey.get(h.key()));
+        assertSame(h, ((Map<Biome, ?>) field(reg, "byValue")).get(plains));
+        assertSame(h, ((Map<ResourceLocation, ?>) field(reg, "byLocation")).get(h.key().location()));
+        assertSame(h, ((List<?>) field(reg, "byId")).get(reg.getId(plains)));
+        assertEquals(reg.getId(plains), ((it.unimi.dsi.fastutil.objects.Reference2IntMap<Biome>) field(reg, "toId")).getInt(plains));
+        assertThrows(UnsupportedOperationException.class, () -> byKey.remove(h.key()));
+
+        Map<TagKey<Biome>, List<Holder<Biome>>> tags = new HashMap<>();
+        reg.getTags().forEach(p -> tags.put(p.key(), new ArrayList<>(p.stream().toList())));
+        assertEquals(tags.keySet(), ((Map<?, ?>) field(reg, "frozenTags")).keySet());
+        TagKey<Biome> village = TagKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("has_structure/village_plains"));
+        Holder<Biome> ocean = reg.get(ResourceLocation.withDefaultNamespace("ocean")).orElseThrow();
+        assertFalse(ocean.is(village));
+        tags.get(village).add(ocean);
+
+        var lookup = MethodHandles.privateLookupIn(net.minecraft.core.HolderSet.Named.class, MethodHandles.lookup());
+        var bind = lookup.findVirtual(net.minecraft.core.HolderSet.Named.class, "bind", java.lang.invoke.MethodType.methodType(void.class, List.class));
+        var bindTags = MethodHandles.privateLookupIn(Holder.Reference.class, MethodHandles.lookup())
+                .findVirtual(Holder.Reference.class, "bindTags", java.lang.invoke.MethodType.methodType(void.class, java.util.Collection.class));
+        for (var named : reg.getTags().toList()) bind.invoke(named, List.of());
+        for (var each : byKey.values()) bindTags.invoke(each, java.util.Set.of());
+        assertFalse(h.is(village));
+        assertTrue(Furnace().registries().biomeTags().get("minecraft:has_structure/village_plains").isEmpty());
+
+        for (var e : tags.entrySet()) {
+            bind.invoke(reg.get(e.getKey()).orElseThrow(), e.getValue());
+            e.getValue().forEach(x -> perHolder.get(x).add(e.getKey()));
+        }
+        for (var e : perHolder.entrySet()) bindTags.invoke(e.getKey(), e.getValue());
+        assertTrue(h.is(village));
+        assertTrue(ocean.is(village));
+        assertTrue(Furnace().registries().biomeTags().get("minecraft:has_structure/village_plains").containsAll(List.of("minecraft:plains", "minecraft:ocean")));
+        // 서버 태그와 같게 묶인 손잡이는 서버 태그를 계속 본다
+        LateBiomeTags.reset();
+        assertFalse(ocean.is(village));
+        assertTrue(h.is(village));
+
+        // 서버가 바꿀 수 없는 레지스트리의 태그: 같은 내용이면 받고, 바꾸려 하면 조용히 넘기지 않는다
+        var item = RegistryAccess.SERVER.lookupOrThrow(Registries.ITEM).getTags().filter(t -> t.size() > 0).findFirst().orElseThrow();
+        bind.invoke(item, item.stream().toList());
+        assertThrows(UnsupportedOperationException.class, () -> bind.invoke(item, List.of()));
+    }
+
+    private static Object field(Object registry, String name) throws ReflectiveOperationException {
+        var f = MappedRegistry.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(registry);
+    }
+
     private static org.domi.furnace.api.internal.Internals Furnace() { return org.domi.furnace.api.Furnace.server().internals(); }
 }

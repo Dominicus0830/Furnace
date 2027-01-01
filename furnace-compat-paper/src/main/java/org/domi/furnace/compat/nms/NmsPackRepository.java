@@ -71,6 +71,14 @@ public final class NmsPackRepository extends PackRepository {
 
     private static DataPacks api() { return Compat.furnace().dataPacks(); }
 
+    /** 바닐라 level.dat 의 데이터 구성: 켜진 팩(순서대로)·꺼진 팩과 서버에 켜진 기능. */
+    public static net.minecraft.world.level.WorldDataConfiguration dataConfiguration() {
+        List<String> enabled = api().enabled().stream().map(DataPacks.Pack::id).toList();
+        List<String> disabled = api().available().stream().map(DataPacks.Pack::id).filter(id -> !enabled.contains(id)).toList();
+        return new net.minecraft.world.level.WorldDataConfiguration(new net.minecraft.world.level.DataPackConfig(enabled, disabled),
+                net.minecraft.world.level.Level.furnaceEnabledFeatures());
+    }
+
     /** 서버 팩 보기 → 바닐라 Pack(같은 내용이면 같은 객체). */
     private Pack pack(DataPacks.Pack v) {
         DataPacks.Pack key = withEnabled(v, false);

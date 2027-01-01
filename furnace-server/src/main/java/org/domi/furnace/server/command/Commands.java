@@ -197,7 +197,7 @@ public final class Commands {
         if (context != null) message = message.append(Text.text("\n")).append(context);
         Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
                 ? server.gameEvents().unknownCommand(source, command, message) : message;
-        if (out != null) source.sendFailure(out);
+        if (out != null) source.sendFailure(out, false);
     }
 
     /**

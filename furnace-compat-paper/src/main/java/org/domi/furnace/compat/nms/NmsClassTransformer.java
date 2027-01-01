@@ -11,6 +11,7 @@ import org.domi.furnace.api.plugin.ClassTransformer;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -37,7 +38,7 @@ import org.slf4j.LoggerFactory;
  *       {@link NmsReflect#afterFieldSet}). 원래 호출은 그대로 플러그인 메서드에서 한다(호출자 민감성 유지).</li>
  *   <li>필드 리다이렉트(설계 shell-refs-and-field-redirect-2026-11-27 4.3·4.4): 색인 필드의 {@code GETFIELD}·{@code PUTFIELD}·핸들 → 접근자({@link NmsLinker}),
  *       리다이렉트가 있으면 <b>모든</b> 클래스의 {@code Field.get*}·{@code set*}(범주 1 값) 뒤 걸개와 {@code Lookup} 필드 핸들 다리({@link NmsReflect#afterFieldGet}·
- *       {@link NmsReflect#unreflectGetter} 등 — 거울 필드의 값을 접근자로).</li>
+ *       {@link NmsReflect#unreflectGetter} 등 — 거울 필드의 값을 접근자로). 인스턴스 필드 꼴의 {@code VarHandle} 읽기·쓰기는 {@link NmsVarHandles#site}.</li>
  * </ol>
  * 바꿀 것이 없는 클래스는 null(원래 바이트)이다. 덫·다리는 분기·지역 변수와 프레임 지점의 스택 모양을 바꾸지 않으므로 스택 맵 프레임은 그대로
  * 옮기고 최대 스택만 다시 센다(COMPUTE_FRAMES 의 공통 상위 클래스 계산이 클래스를 로딩하는 문제를 피한다).
@@ -53,6 +54,8 @@ public final class NmsClassTransformer implements ClassTransformer {
     static final String REFLECT = Type.getInternalName(NmsReflect.class);
     static final String ARRAYS = Type.getInternalName(NmsArrays.class);
     static final String VARHANDLE = "java/lang/invoke/VarHandle";
+    private static final Handle VARHANDLE_SITE = new Handle(Opcodes.H_INVOKESTATIC, Type.getInternalName(NmsVarHandles.class), "site",
+            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
 
     /**
      * 서버 옵션.
@@ -241,7 +244,7 @@ public final class NmsClassTransformer implements ClassTransformer {
     static boolean mayNeed(byte[] bytes) { return contains(latin1(bytes), NEEDLES); }
 
     /**
-     * 리다이렉트 때문에 열어야 하는가: 리다이렉트 필드 이름이 상수 풀에 있거나, Field·Lookup 이름이 있고 ReflectionRewriter 가 바꾸는 리플렉션 호출을 실제로 한다.
+     * 리다이렉트 때문에 열어야 하는가: 리다이렉트 필드 이름이 상수 풀에 있거나, Field·Lookup·VarHandle 이름이 있고 ReflectionRewriter 가 바꾸는 리플렉션 호출을 실제로 한다.
      * 걸개는 문턱 없이 단다(설계 4.4 검토 4) — 예전엔 Field·Lookup 이름만 있어도 열어, getDeclaredField·setAccessible 만 쓰는 흔한 라이브러리까지
      * 변환해 실제 플러그인 100개 기준 변환 시간이 6할 늘었다. 거름 목록은 걸개 목록({@link ReflectionRewriter#REWRITTEN_CALLS})에서 만들어
      * 예전에 바뀌던 클래스는 그대로 바뀐다(Class·Lookup 의 NMS 멤버 다리 포함 — 금 파일 scene-compat-asm-prefilter 무변경).
@@ -254,7 +257,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         return contains(hay, REFLECT_OWNERS) && callsRewrittenReflection(bytes);
     }
 
-    private static final String[] REFLECT_OWNERS = utf8("java/lang/reflect/Field", "java/lang/invoke/MethodHandles$Lookup");
+    private static final String[] REFLECT_OWNERS = utf8("java/lang/reflect/Field", "java/lang/invoke/MethodHandles$Lookup", VARHANDLE);
 
     /** 상수 풀에 Field.setLong·setDouble 참조가 있는가(넓은 쓰기 걸개를 다는 클래스만 maxLocals 를 미리 읽는다). */
     static boolean callsWideFieldSet(byte[] bytes) {
@@ -508,6 +511,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         static final java.util.Map<String, Set<String>> REWRITTEN_CALLS = java.util.Map.of(
                 "java/lang/reflect/Field", names(FIELD_GETS, FIELD_SETS, FIELD_WIDE_SETS),
                 "java/lang/invoke/MethodHandles$Lookup", names(Set.of("findClass"), LOOKUP_MEMBER_BRIDGES, LOOKUP_REDIRECT_FINDS, LOOKUP_REDIRECT_HANDLES),
+                VARHANDLE, names(NmsVarHandles.GETS, NmsVarHandles.SETS),   // 핸들을 만든 클래스와 쓰는 클래스가 다를 수 있다
                 "java/lang/Class", names(CLASS_MEMBER_BRIDGES));
 
         @SafeVarargs
@@ -581,6 +585,11 @@ public final class NmsClassTransformer implements ClassTransformer {
                         if ((ret.getSort() == Type.OBJECT || ret.getSort() == Type.ARRAY) && !ret.getInternalName().equals("java/lang/Object")) {
                             super.visitTypeInsn(Opcodes.CHECKCAST, ret.getInternalName());   // NMS 원소 형 꼴: 원래 반환 형으로
                         }
+                        changed[1] = true;
+                        return;
+                    }
+                    if (redirect && opcode == Opcodes.INVOKEVIRTUAL && owner.equals(VARHANDLE) && NmsVarHandles.rewrites(mname, desc)) {
+                        super.visitInvokeDynamicInsn(mname, "(Ljava/lang/invoke/VarHandle;" + desc.substring(1), VARHANDLE_SITE);
                         changed[1] = true;
                         return;
                     }

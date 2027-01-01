@@ -392,9 +392,12 @@ public final class CommandSource {
         if ((output != null || sink != null) && server.gameRule("logAdminCommands")) server.sendSystemMessage(admin);   // 바닐라: source != server
     }
 
-    public void sendFailure(Text message) {
+    public void sendFailure(Text message) { sendFailure(message, true); }
+
+    /** Paper {@code sendFailure(message, withStyle)}: 이미 색을 입힌 문구(모르는 명령)는 빨강으로 다시 싸지 않는다. */
+    public void sendFailure(Text message, boolean withStyle) {
         if (silent || (traceOutput == null && sink != null && !sink.acceptsFailure())) return;
-        sendSystemMessage(Text.empty().append(message).color(org.domi.furnace.api.text.NamedTextColor.RED));
+        sendSystemMessage(withStyle ? Text.empty().append(message).color(org.domi.furnace.api.text.NamedTextColor.RED) : message);
     }
 
     public void sendSystemMessage(Text message) {
