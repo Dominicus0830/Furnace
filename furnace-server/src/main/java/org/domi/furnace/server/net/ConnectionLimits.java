@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import org.domi.furnace.server.net.protocol.ConnectionState;
 
-public final class ConnectionLimits {
+public final class ConnectionLimits implements Cloneable {
 
     /** 프레임 하드 상한 — 바닐라 21비트 길이(2 MiB). FrameDecoder 도 같은 값으로 자른다. */
     public static final int HARD_FRAME_MAX = 2 * 1024 * 1024;
@@ -107,28 +107,13 @@ public final class ConnectionLimits {
         return false;
     }
 
+    /** 필드를 빠짐없이 옮긴다(하나씩 적으면 새 설정이 빠진다). 배열·목록은 읽어 들인 뒤로 바꾸지 않아 같이 쓴다. */
     private ConnectionLimits copy() {
-        ConnectionLimits c = new ConnectionLimits();
-        System.arraycopy(states, 0, c.states, 0, states.length);
-        c.readTimeoutSeconds = readTimeoutSeconds;
-        c.vanillaRateLimit = vanillaRateLimit;
-        c.chatLength = chatLength;
-        c.commandLength = commandLength;
-        c.useWindowMs = useWindowMs;
-        c.displayNameLength = displayNameLength;
-        c.itemNameLength = itemNameLength;
-        c.loreLineLength = loreLineLength;
-        c.bookPageLength = bookPageLength;
-        c.bookAuthorLength = bookAuthorLength;
-        c.bytesPerSecond = bytesPerSecond;
-        c.bytesBurst = bytesBurst;
-        c.tabSpam = tabSpam;
-        c.recipeSpam = recipeSpam;
-        c.bookPageBytes = bookPageBytes;
-        c.bookTotalPercent = bookTotalPercent;
-        c.proxyProtocol = proxyProtocol;
-        c.proxyTrusted = proxyTrusted;
-        return c;
+        try {
+            return (ConnectionLimits) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
     }
 
     /** server.properties 의 rate-limit 을 넣은 사본. */
