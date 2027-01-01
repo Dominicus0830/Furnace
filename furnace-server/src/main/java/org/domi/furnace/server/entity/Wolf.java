@@ -330,7 +330,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
                     var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));   // split(1): 크리에이티브도 줄어든다
+                    inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));   // split(1): 크리에이티브도 줄어든다
                     p.swing(hand, true);   // SUCCESS
                     return true;
                 }
@@ -346,9 +346,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)
                         && ItemTools.isDamageable(getItemBySlot(EquipmentSlot.BODY)) && ItemTools.damage(getItemBySlot(EquipmentSlot.BODY)) > 0) {
-                    held = held.withCount(held.count() - 1);   // stack.shrink(1): 크리에이티브도 줄인다
                     var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held);
+                    inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));   // stack.shrink(1): 크리에이티브도 줄인다
                     playSound("item.wolf_armor.repair", 1.0F, 1.0F);
                     ItemStack body = getItemBySlot(EquipmentSlot.BODY);
                     int repair = (int) (ItemTools.maxDamage(body) * 0.125F);

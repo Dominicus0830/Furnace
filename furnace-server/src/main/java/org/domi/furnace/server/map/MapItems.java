@@ -133,6 +133,12 @@ public final class MapItems {
      * terrain 은 지도를 실제로 칠할 때만 만든다.
      */
     public static void tick(Player p, Supplier<MapRenderer.Terrain> terrain, String dimension, long dayTime) {
+        tick(p, terrain, dimension, dayTime, null);
+    }
+
+    /** Inventory.tick 한 번에: 지도가 아닌 나침반 칸은 compass 에 넘긴다(창 칸 번호). */
+    public static void tick(Player p, Supplier<MapRenderer.Terrain> terrain, String dimension, long dayTime,
+                            java.util.function.ObjIntConsumer<ItemStack> compass) {
         PlayerInventory inv = p.inventory();
         ItemStack[] stacks = null;   // 지도가 있을 때만 만든다(대부분의 틱은 지도가 없다)
         for (int i = 0; i < 41; i++) {
@@ -140,6 +146,8 @@ public final class MapItems {
             if (isFilledMap(s)) {
                 if (stacks == null) stacks = new ItemStack[41];
                 stacks[i] = s;
+            } else if (compass != null && org.domi.furnace.server.item.LodestoneCompasses.isCompass(s)) {
+                compass.accept(s, PlayerInventory.windowSlot(i));
             }
         }
         if (stacks == null) return;

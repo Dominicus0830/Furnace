@@ -198,7 +198,7 @@ public class Axolotl extends Animal implements Bucketable {
         if (rest.isEmpty()) {
             inv.set(ws, water);
         } else {
-            inv.set(ws, rest);
+            inv.update(ws, held, rest);
             inv.add(water, false, 64, false);
         }
     }

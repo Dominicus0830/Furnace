@@ -48,7 +48,7 @@ public class GoAndGiveItemsToTarget<E extends Mob & InventoryCarrier> extends Be
                 throwItem(mob, stack, new double[] {p[0], p[1] + 1.0, p[2]});
                 if (mob instanceof Allay allay) {   // 바닐라: 좋아하는 플레이어에게 allay_drop_item_on_block(대상 칸, 던진 아이템)
                     org.domi.furnace.server.entity.AllayAi.getLikedPlayer(mob).ifPresent(liked -> {
-                        int bx = (int) Math.floor(p[0]), by = (int) Math.floor(p[1]), bz = (int) Math.floor(p[2]);
+                        int bx = (int) Math.floor(p[0]), by = (int) Math.floor(p[1]) - 1, bz = (int) Math.floor(p[2]);   // 대상 칸의 아래(소리 블록)
                         var block = org.domi.furnace.server.ServerCore.lootBlockState(level.getBlockState(new org.domi.furnace.server.block.Pos(bx, by, bz)));
                         var item = org.domi.furnace.server.ServerCore.lootStackOf(stack);
                         liked.triggerAdvancement(a -> a.triggerLocation("minecraft:allay_drop_item_on_block", bx, by, bz, block, item));
