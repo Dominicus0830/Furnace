@@ -249,7 +249,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                     nextHeadUpdate[i - 1] = tickCount + 10 + random.nextInt(10);
                     int diff = level.difficulty();
                     if ((diff == 2 || diff == 3) && idleHeadUpdates[i - 1]++ > 15) {
-                        double tx = x() - 10.0 + random.nextDouble() * 20.0, ty = y() - 5.0 + random.nextDouble() * 10.0, tz = z() - 10.0 + random.nextDouble() * 20.0;
+                        double tx = nextDouble(x() - 10.0, x() + 10.0), ty = nextDouble(y() - 5.0, y() + 5.0), tz = nextDouble(z() - 10.0, z() + 10.0);
                         performRangedAttack(i + 1, tx, ty, tz, true);
                         idleHeadUpdates[i - 1] = 0;
                     }
@@ -322,8 +322,11 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     @Override
     public void performRangedAttack(Targetable target, float power) { performRangedAttack(0, target); }
 
+    /** Mth.nextDouble(random, min, max). */
+    private double nextDouble(double min, double max) { return random.nextDouble() * (max - min) + min; }
+
     private void performRangedAttack(int head, Targetable target) {
-        performRangedAttack(head, target.x(), target.y() + target.bbHeight() * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
+        performRangedAttack(head, target.x(), target.y() + EntityTarget.eyeHeight(target) * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
     }
 
     private void performRangedAttack(int head, double tx, double ty, double tz, boolean dangerous) {
@@ -346,7 +349,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
         if (getInvulnerableTicks() > 0 && !source.bypassesInvulnerability()) return false;
         if (isPowered()) {
             Entity direct = directCause();
-            if (direct != null && (direct.type().is("minecraft:arrows") || direct instanceof WitherSkull)) return false;
+            if (direct instanceof AbstractArrow || direct instanceof WindCharge) return false;   // 화살·삼지창과 플레이어 돌풍구(브리즈 것은 아님)
         }
         if (attacker instanceof Entity e && e.type().is("minecraft:wither_friends")) return false;
         if (destroyBlocksTick <= 0) destroyBlocksTick = 20;
