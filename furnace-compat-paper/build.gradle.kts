@@ -713,6 +713,7 @@ tasks.register<Test>("fullShellsTest") {
     // T-262: 채운 멤버 ↔ 바닐라 대조(FillParityTest)가 이름 푼 바닐라 jar 목록을 읽는다
     dependsOn(":vanilla-extract:prepareVanillaJars")
     systemProperty("furnace.vdiff.classpath", "$fullShellsCache/$mcVersion/vanilla-classpath.txt")
+    systemProperty("furnace.fullShells.paperJar", fullShellsPaperJar.absolutePath)   // 껍데기를 만든 Paper 서버 jar(블록 종류 짝을 읽는다)
     dependsOn(tasks.jar)
     // T-261: 껍데기 jar 가 앞이므로 합친 목록 밖 이름이 호환 jar 에도 있으면 손 shim 이 조용히 가려진다 — 시험이 막는다
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dfurnace.fullShells.compatJar=" + tasks.jar.get().archiveFile.get().asFile.absolutePath) })
