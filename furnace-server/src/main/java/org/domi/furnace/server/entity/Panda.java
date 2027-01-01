@@ -398,7 +398,7 @@ public class Panda extends Animal {
             }
         }
         if (level.gameRule("doMobLoot")) {
-            for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), "generic", null, null, 0L)) spawnAtLocation(s);
+            for (ItemStack s : level.entityDrops("minecraft:gameplay/panda_sneeze", lootEntity(), x(), y(), z(), LootEntities.source("generic", null, null), null, 0L)) spawnAtLocation(s);
         }
     }
 

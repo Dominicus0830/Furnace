@@ -2040,8 +2040,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 엔티티 사망 전리품 평가(services 위임). */
     public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-            String damageType, Player attacker, Player lastPlayer, long seed) {
-        return services().entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+            org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+        return services().entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
     }
 
     /** 낚시 전리품 평가(services 위임). */
