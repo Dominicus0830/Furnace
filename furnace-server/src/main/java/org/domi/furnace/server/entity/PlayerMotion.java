@@ -158,6 +158,42 @@ public final class PlayerMotion implements MotionBody {
 
     public void setHasImpulse(boolean v) { hasImpulse = v; publish(); }
 
+    // ServerEntity 의 tickCount·ap(보는 사람에게 마지막으로 보낸 속도)
+    private static final int UPDATE_INTERVAL = 2;   // EntityType.PLAYER.updateInterval
+    private int trackerTicks;
+    private double sentVx, sentVy, sentVz;
+
+    /**
+     * ServerEntity.sendChanges 의 속도 부분: 플레이어는 평소에 속도를 보내지 않고, 튕겼거나(hasImpulse) 겉날개로 나는 동안에만 보는 사람에게 보낸다
+     * (본인에게는 안 보낸다). 보낼 것이 없으면 null. 주인 스레드.
+     */
+    org.domi.furnace.server.net.protocol.play.SetEntityMotion takeTrackedVelocity() {
+        int t = trackerTicks++;
+        if (t % UPDATE_INTERVAL != 0 && !hasImpulse) return null;
+        boolean send = (hasImpulse || p.isFallFlying()) && t > 0 && p.vehicle() == null;
+        if (hasImpulse) setHasImpulse(false);
+        if (!send) return null;
+        double mx = vx - sentVx, my = vy - sentVy, mz = vz - sentVz;
+        double d = mx * mx + my * my + mz * mz;
+        if (!(d > 1.0E-7 || d > 0.0 && vx * vx + vy * vy + vz * vz == 0.0)) return null;
+        velocityShown();
+        return new org.domi.furnace.server.net.protocol.play.SetEntityMotion(p.entityId(), vx, vy, vz);
+    }
+
+    /** sendPairingData: 누가 새로 보기 시작하면 지금 속도를 보낸 것으로 친다. */
+    public void velocityShown() {
+        sentVx = vx;
+        sentVy = vy;
+        sentVz = vz;
+    }
+
+    /** 되살아난 플레이어는 새 엔티티다. */
+    void resetTracker() {
+        trackerTicks = 0;
+        sentVx = sentVy = sentVz = 0.0;
+        setHasImpulse(false);
+    }
+
     public void setOnGroundNoBlocks(boolean v) { onGroundNoBlocks = v; }
 
     /** 이번 틱 서버 move 의 소리 시점 속도(주인 스레드, tick 뒤에 읽는다). */
