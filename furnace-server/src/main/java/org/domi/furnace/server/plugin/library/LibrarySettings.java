@@ -7,8 +7,8 @@
 //   plugins.libraries.timeout-seconds=30     요청 하나의 제한 시간(1~600)
 //   plugins.libraries.max-size-mb=256        파일 하나의 크기 상한(1~1024). Paper 는 상한이 없고 DuckDB 처럼 80MB 를 넘는 라이브러리가 있다
 // Paper/Bukkit 호환 플러그인용(H4 묶음 B) — enabled 와 따로 움직인다. offline·cache·timeout-seconds·max-size-mb 는 함께 쓴다:
-//   plugins.compat.libraries=needed          Paper 가 싣는 라이브러리(Guava·Adventure·SnakeYAML·Brigadier 등, ServerLibraries)를
-//                                            needed: plugins/bukkit-plugins/ 의 플러그인 클래스가 쓰는 묶음만 / all: 호환 플러그인이 하나라도 있으면 전부 / off: 안 받는다
+//   plugins.compat.libraries=all             Paper 가 싣는 라이브러리(Guava·Adventure·SnakeYAML·Brigadier 등, ServerLibraries)를
+//                                            all: 첫 시작에 전부 받아 둔다(그 뒤로는 인터넷 없이 켜진다) / needed: plugins/bukkit-plugins/ 의 플러그인 클래스가 쓰는 묶음만 / off: 안 받는다
 //                                            Guava·SnakeYAML 은 서버 jar 에 실려 있어 받지 않고 꺼낸다(offline 이어도 됨). off 면 그 둘도 주지 않는다
 //   plugins.compat.libraries.mojang=true     Brigadier·authlib·DataFixerUpper 를 Mojang 저장소(libraries.minecraft.net)에서 받는다 — false 면 그 셋은 빼고 경고
 //   plugins.compat.libraries.declared=true   호환 플러그인 plugin.yml 의 libraries 를 Paper·Spigot 처럼 받는다(plugins.libraries.enabled 가 꺼져 있어도)
@@ -24,26 +24,26 @@ public record LibrarySettings(boolean enabled, boolean offline, boolean transiti
 
     /** 호환 플러그인용 서버 제공 라이브러리를 받는 범위. */
     public enum CompatMode {
-        /** 호환 플러그인 클래스에 보이는 묶음만(기본). */
+        /** 호환 플러그인 클래스에 보이는 묶음만. */
         NEEDED,
-        /** 호환 플러그인이 하나라도 있으면 목록 전부. */
+        /** Paper 처럼 목록 전부, 첫 시작에 받아 둔다(기본). */
         ALL,
         /** 받지 않는다. */
         OFF
     }
 
-    /** 호환 플러그인용 키는 기본값(needed·Mojang 허용·plugin.yml libraries 받기). */
+    /** 호환 플러그인용 키는 기본값(all·Mojang 허용·plugin.yml libraries 받기). */
     public LibrarySettings(boolean enabled, boolean offline, boolean transitive, boolean requireChecksum, Path cache, int timeoutSeconds, int maxSizeMb) {
-        this(enabled, offline, transitive, requireChecksum, cache, timeoutSeconds, maxSizeMb, CompatMode.NEEDED, true, true);
+        this(enabled, offline, transitive, requireChecksum, cache, timeoutSeconds, maxSizeMb, CompatMode.ALL, true, true);
     }
 
     public LibrarySettings {
-        if (compat == null) compat = CompatMode.NEEDED;
+        if (compat == null) compat = CompatMode.ALL;
     }
 
     /** cache 가 null 이면 plugins 폴더 아래 이 이름. */
     public static final String DEFAULT_CACHE_DIR = ".libraries";
-    public static final LibrarySettings DEFAULT = new LibrarySettings(false, false, true, false, null, 30, 256, CompatMode.NEEDED, true, true);
+    public static final LibrarySettings DEFAULT = new LibrarySettings(false, false, true, false, null, 30, 256, CompatMode.ALL, true, true);
 
     /** furnace.properties 키(설정 점검·오타 경고용). */
     public static final java.util.Set<String> KEYS = java.util.Set.of("plugins.libraries.enabled", "plugins.libraries.offline",
@@ -104,14 +104,14 @@ public record LibrarySettings(boolean enabled, boolean offline, boolean transiti
 
     private static CompatMode compatMode(Properties p, Logger log) {
         String v = p.getProperty("plugins.compat.libraries");
-        if (v == null) return CompatMode.NEEDED;
+        if (v == null) return CompatMode.ALL;
         return switch (v.strip().toLowerCase(java.util.Locale.ROOT)) {
             case "needed" -> CompatMode.NEEDED;
             case "all" -> CompatMode.ALL;
             case "off" -> CompatMode.OFF;
             default -> {
                 log.warn(Lang.t("lib.settings-compat-value", v));
-                yield CompatMode.NEEDED;
+                yield CompatMode.ALL;
             }
         };
     }

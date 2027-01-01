@@ -120,6 +120,19 @@ class DamageTypeTest {
         assertEquals(List.of(victim, Text.text("Arrow")), args(direct.getDeathMessage(victim)));
     }
 
+    /** 원인이 이름 붙은 아이템을 들었으면 .item 변형(이름 없는 아이템은 보통 문구). */
+    @Test
+    void namedWeaponAddsItemVariant() {
+        Text victim = Text.text("Steve"), mob = Text.text("Zombie");
+        var sword = new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_sword"), 1);
+        var named = org.domi.furnace.server.item.ItemTools.with(sword, "minecraft:custom_name", "\"Edge\"");
+        for (var held : List.of(sword, named)) {
+            CombatTracker c = new CombatTracker();
+            c.recordDamage(DamageType.PLAYER_ATTACK, 1, null, 0, 0, true, mob, mob, () -> held);
+            assertEquals(held == named ? "death.attack.player.item" : "death.attack.player", c.getDeathMessage(victim).translationKey());
+        }
+    }
+
     @Test
     void fallVariants() {
         Text victim = Text.text("Steve"), a = Text.text("A"), b = Text.text("B");

@@ -80,7 +80,7 @@ public final class ServerLibraries {
     private static final Repo C = Repo.CENTRAL;
     private static final Repo M = Repo.MOJANG;
 
-    /** 기본 목록(1.21.1). 순서는 로그·문서 순서다. */
+    /** 기본 목록(1.21.3). 순서는 로그·문서 순서다. */
     public static final ServerLibraries DEFAULT = new ServerLibraries(List.of(
             new Group("guava", "Google Guava", List.of(
                     new Artifact("com.google.guava:guava:32.1.2-jre", "bc65dea7cfd9e4dacf8419d8af0e741655857d27885bb35d943d7187fc3a8fce", C, B),
@@ -187,7 +187,80 @@ public final class ServerLibraries {
                     List.of("com/mojang/logging/"), List.of()),
             new Group("datafixerupper", "Mojang DataFixerUpper (Codec, DynamicOps)", List.of(
                     new Artifact("com.mojang:datafixerupper:8.0.16", "ffc138bc2596c291781b0d5e211ccac51f0f2345f27fc2742f335cedf7e2870d", M)),
-                    List.of("com/mojang/serialization/", "com/mojang/datafixers/"), List.of("guava", "fastutil"))));
+                    List.of("com/mojang/serialization/", "com/mojang/datafixers/"), List.of("guava", "fastutil")),
+            // commons-logging API 는 Paper 처럼 jcl-over-slf4j 로(HttpClient 가 쓴다)
+            new Group("httpclient", "Apache HttpClient (shipped by Paper)", List.of(
+                    new Artifact("org.apache.httpcomponents:httpclient:4.5.14", "c8bc7e1c51a6d4ce72f40d2ebbabf1c4b68bfe76e732104b04381b493478e9d6", C),
+                    new Artifact("org.apache.httpcomponents:httpcore:4.4.16", "6c9b3dd142a09dc468e23ad39aad6f75a0f2b85125104469f026e52a474e464f", C),
+                    new Artifact("org.slf4j:jcl-over-slf4j:1.7.36", "ab57ca8fd223772c17365d121f59e94ecbf0ae59d08c03a3cb5b81071c019195", C)),
+                    List.of("org/apache/http/", "org/apache/commons/logging/"), List.of("commons-codec")),
+            // Paper 가 싣는 나머지(쓰는 플러그인은 드물지만 Paper 에서는 늘 보인다)
+            new Group("protobuf", "Protocol Buffers (shipped by Paper)", List.of(
+                    new Artifact("com.google.protobuf:protobuf-java:4.26.1", "091933e5870af810748326f7ace4a673aca721253177542842f044b546f14282", C)),
+                    List.of("com/google/protobuf/"), List.of()),
+            // 로그 큐
+            new Group("disruptor", "LMAX Disruptor (shipped by Paper)", List.of(
+                    new Artifact("com.lmax:disruptor:3.4.4", "1524ed31f13bcabee1b6146e67be30c6317cb94fcd0c7c2f7c7a1f3e82087c51", C)),
+                    List.of("com/lmax/disruptor/"), List.of()),
+            // authlib 가 쓰는 JSON·Microsoft 로그인 라이브러리(1.21.3 Paper 가 싣는다)
+            new Group("jackson", "Jackson (shipped by Paper)", List.of(
+                    new Artifact("com.fasterxml.jackson.core:jackson-annotations:2.13.4", "ac5b27a634942391ca113850ee7db01df1499a240174021263501c05fc653b44", C),
+                    new Artifact("com.fasterxml.jackson.core:jackson-core:2.13.4", "4c2e043200edd9ee7ba6fc378bd5c17784a5bf2388e152d208068b51fd0839cf", C),
+                    new Artifact("com.fasterxml.jackson.core:jackson-databind:2.13.4.2", "ba1a368137f9b92f48dd07f299ff7a782a69487b853ef5578215426fcde8f08b", C)),
+                    List.of("com/fasterxml/jackson/"), List.of()),
+            // Microsoft 인증 라이브러리와 그 의존
+            new Group("msal4j", "MSAL4J and Nimbus (shipped by Paper)", List.of(
+                    new Artifact("com.microsoft.azure:msal4j:1.15.0", "f2cf58195bd59ca4856ce6a072e2a5c442db65dd4fe71e6833951b82ad994d8e", C),
+                    new Artifact("com.nimbusds:oauth2-oidc-sdk:11.9.1", "0820c9690966304d075347b88e81ae490213440fc4d2c84f3d370d41941b2b9c", C),
+                    new Artifact("com.nimbusds:nimbus-jose-jwt:9.37.3", "12ae4a3a260095d7aeba2adea7ae396e8b9570db8b7b409e09a824c219cc0444", C),
+                    new Artifact("com.nimbusds:content-type:2.3", "60349793e006fba96b532cb0c21e10e969fe0db8d87f91c3b9eaf82ba2998895", C),
+                    new Artifact("com.nimbusds:lang-tag:1.7", "e8c1c594e2425bdbea2d860de55c69b69fc5d59454452449a0f0913c2a5b8a31", C),
+                    new Artifact("net.minidev:json-smart:2.5.0", "432b9e545848c4141b80717b26e367f83bf33f19250a228ce75da6e967da2bc7", C),
+                    new Artifact("net.minidev:accessors-smart:2.5.0", "12314fc6881d66a413fd66370787adba16e504fbf7e138690b0f3952e3fbd321", C),
+                    new Artifact("com.github.stephenc.jcip:jcip-annotations:1.0-1", "4fccff8382aafc589962c4edb262f6aa595e34f1e11e61057d1c6a96e8fc7323", C)),
+                    List.of("com/microsoft/aad/msal4j/", "com/nimbusds/", "net/minidev/", "net/jcip/"), List.of("jackson")),
+            // 바닐라 1.21.3 의 프로파일러 훅
+            new Group("jtracy", "Mojang jtracy (shipped by Paper)", List.of(
+                    new Artifact("com.mojang:jtracy:1.0.29", "017dfd1aa6f536cfcb8f643830f6f9f17028e8277417a4741a92c46e47424dda", M)),
+                    List.of("com/mojang/jtracy/"), List.of()),
+            // 주석·표준 인터페이스
+            new Group("annotations", "Annotation libraries (shipped by Paper)", List.of(
+                    new Artifact("com.google.code.findbugs:jsr305:3.0.2", "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7", C),
+                    new Artifact("org.checkerframework:checker-qual:3.33.0", "e316255bbfcd9fe50d165314b85abb2b33cb2a66a93c491db648e498a82c2de1", C),
+                    new Artifact("org.jspecify:jspecify:1.0.0", "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab", C),
+                    new Artifact("javax.inject:javax.inject:1", "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff", C)),
+                    List.of("javax/annotation/", "org/checkerframework/", "org/jspecify/", "javax/inject/"), List.of()),
+            // JLine 터미널 구현(1.21.3 Paper 는 Jansi 대신 이것을 싣는다). jline-reader·terminal 은 서버 jar 에 있다
+            new Group("jline-providers", "JLine terminal providers (shipped by Paper)", List.of(
+                    new Artifact("org.jline:jline-terminal-ffm:3.27.1", "61b88b9d2ba22175ae5a69801da4d126eb0bdb4bb81538efa3d107c242c956f4", C),
+                    new Artifact("org.jline:jline-terminal-jni:3.27.1", "e4bc64f1e68e9fb25d80517338e76abca1e0145b82e389b5c2b2c7d71d150f82", C),
+                    new Artifact("org.jline:jline-native:3.27.1", "636646da40413e74963b3f4b40c9c5dcfb42f3d0ecf1b93d6ddf5c895effe422", C)),
+                    List.of("org/jline/terminal/impl/ffm/", "org/jline/terminal/impl/jni/", "org/jline/nativ/"), List.of()),
+            // 명령줄 인자
+            new Group("jopt-simple", "JOpt Simple (shipped by Paper)", List.of(
+                    new Artifact("net.sf.jopt-simple:jopt-simple:6.0-alpha-3", "d440ceb839d6adb5cfa81aa321813d60255e68a3e9ca564c91126599310abde5", C)),
+                    List.of("joptsimple/"), List.of()),
+            // 콘솔 어펜더
+            new Group("terminalconsoleappender", "TerminalConsoleAppender (shipped by Paper)", List.of(
+                    new Artifact("net.minecrell:terminalconsoleappender:1.3.0", "1afea1bca095068f7f4483f061feed94753be34233ddb0df9ec380fc14d5a985", C)),
+                    List.of("net/minecrell/terminalconsole/"), List.of("log4j")),
+            // Paper 플러그인 로더의 MavenLibraryResolver 가 받는 타입(호환 계층의 서명에 있다)과 Paper 가 싣는 해석기 전체
+            new Group("maven-resolver", "Apache Maven Resolver (shipped by Paper)", List.of(
+                    new Artifact("org.apache.maven.resolver:maven-resolver-api:1.9.18", "ebfb9e1dfeea3c2017905184581e007874b4eaac9d28bfffcfe5133d70ac6339", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-spi:1.9.18", "d364fce9a17b0e0b073c26efa92af95b29c00c42943dced4a1168a7923fd3fe1", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-util:1.9.18", "2eb0ea667bc489384478231dda7516407d4b5b22a138077229871de9362a7ae2", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-impl:1.9.18", "6bb9c90d007098004749c867da2eaf5785fc1139907718749c1097bdb2929bf8", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-named-locks:1.9.18", "098de7bbc5b0b26c3eff74ac30ffba6680fdab9bf4aebab95c3f5e2fe9eaeea8", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-connector-basic:1.9.18", "f88d97d0f18571a675e73b45d6a9384b00322c9fae514ad6761d65b729a4e82a", C),
+                    new Artifact("org.apache.maven.resolver:maven-resolver-transport-http:1.9.18", "1fa02272da7a604718f22e2bc9775f14350487548ffc30a2ffaae1c2d1d1a58a", C),
+                    new Artifact("org.apache.maven:maven-resolver-provider:3.9.6", "73b00b244b7b9e285654a45e765892bf5d369da77d42b5b4b5429122ed198a33", C),
+                    new Artifact("org.apache.maven:maven-model:3.9.6", "4f8f07fdb6b8701fa89a23a2edf830808fd65892d90cce40c0e6df7c8f2fcb62", C),
+                    new Artifact("org.apache.maven:maven-model-builder:3.9.6", "5f96dafbc411ee4b1e8426368d0d31d05ab5a4dace69808143142a0017598721", C),
+                    new Artifact("org.apache.maven:maven-builder-support:3.9.6", "e1f4d2784459ce8a34b9dae1829a1999b569e483e21ee9faa7368691e729296e", C),
+                    new Artifact("org.apache.maven:maven-repository-metadata:3.9.6", "e047a67b204c434994253e2ab5bdff5fe8cb7ada9316ac3e754c39f900ea847b", C),
+                    new Artifact("org.codehaus.plexus:plexus-interpolation:1.26", "b3b5412ce17889103ea564bcdfcf9fb3dfa540344ffeac6b538a73c9d7182662", C),
+                    new Artifact("org.eclipse.sisu:org.eclipse.sisu.inject:0.9.0.M2", "9b62bcfc352a2ec87da8b01e37c952a54d358bbb1af3f212648aeafe7ab2dbb5", C)),
+                    List.of("org/eclipse/aether/", "org/apache/maven/model/", "org/apache/maven/repository/", "org/eclipse/sisu/", "org/codehaus/plexus/interpolation/"), List.of("maven-artifact", "httpclient"))));
 
     private final Map<String, Group> groups = new LinkedHashMap<>();
 

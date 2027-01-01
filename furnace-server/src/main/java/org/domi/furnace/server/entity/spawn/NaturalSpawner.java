@@ -77,6 +77,14 @@ public final class NaturalSpawner {
             }
         }
 
+        /** 위와 같은 답(createState 가 몹마다 부른다). */
+        void addMobToLocalCaps(PlayersByX centers, int cx, int cz, MobCategory cat) {
+            double mx = cx * 16 + 8, mz = cz * 16 + 8;
+            for (int k = centers.from(mx, 128.0); centers.until(k, mx, 128.0); k++) {
+                if (centers.within(k, mx, mz, 128.0)) playerCounts[centers.index(k) * CATEGORIES + cat.ordinal()]++;
+            }
+        }
+
         private boolean localCanSpawn(MobCategory cat, int cx, int cz) {
             for (int i = 0, n = players.size(); i < n; i++) {
                 Player p = players.get(i);
@@ -194,6 +202,21 @@ public final class NaturalSpawner {
         return roughBiomeName(level, new Pos((cx << 4) | (pos.x() & 12), pos.y(), (cz << 4) | (pos.z() & 12)));
     }
 
+    /** 관전자 아닌 플레이어의 자리. 몹을 세는 동안 플레이어는 움직이지 않는다. */
+    private static PlayersByX centers(List<Player> players) {
+        int[] index = new int[players.size()];
+        double[] x = new double[index.length], z = new double[index.length];
+        int n = 0;
+        for (int i = 0; i < index.length; i++) {
+            Player p = players.get(i);
+            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) continue;
+            x[i] = p.x();
+            z[i] = p.z();
+            index[n++] = i;
+        }
+        return new PlayersByX(index, n, x, z);
+    }
+
     /** NaturalSpawner.createState: region 의 엔티티를 세어 종류별 수·지역 상한·전하를 모은다. */
     public static SpawnState createState(int spawnableChunkCount, Iterable<Entity> entities, ChunkLevel level) {
         return createState(spawnableChunkCount, entities, level, null);
@@ -204,16 +227,17 @@ public final class NaturalSpawner {
         List<Player> players = new ArrayList<>();
         level.forEachPlayer(players::add);
         SpawnState state = new SpawnState(spawnableChunkCount, players, policy);
+        PlayersByX centers = centers(players);
         for (Entity e : entities) {
             if (!(e instanceof Mob mob) || mob.isRemoved()) continue;
             if (mob.isPersistentForCaps()) continue;
-            MobCategory cat = EntityMeta.category(e.type().name());
+            MobCategory cat = EntityMeta.category(e.type());
             if (cat == MobCategory.MISC) continue;
             Pos pos = e.blockPosition();
             String type = e.type().name();
             BiomeSpawns.SpawnCost cost = BiomeSpawns.mayHaveCost(type) ? BiomeSpawns.cost(roughBiomeName(level, pos), type) : null;
             if (cost != null) state.addCharge(pos, cost.charge());
-            state.addMobToLocalCaps(pos.x() >> 4, pos.z() >> 4, cat);
+            state.addMobToLocalCaps(centers, pos.x() >> 4, pos.z() >> 4, cat);
             state.counts[cat.ordinal()]++;
         }
         return state;

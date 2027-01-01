@@ -78,7 +78,26 @@ public final class VanillaData {
         return out;
     }
 
+    /** 인터넷이 잠깐 끊겨도 서버가 안 켜지지 않게 몇 번 다시 받는다(1·2·4·8·16초). */
     private static void download(Path jar) throws IOException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                downloadOnce(jar);
+                return;
+            } catch (IOException e) {
+                if (attempt == 6 || Thread.currentThread().isInterrupted()) throw e;
+                log.warn(org.domi.furnace.server.i18n.Lang.t("data.jar-download-retry", e.getMessage()));
+                try {
+                    Thread.sleep(1000L << (attempt - 1));
+                } catch (InterruptedException i) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private static void downloadOnce(Path jar) throws IOException {
         log.info("Downloading vanilla {} server jar from Mojang (for built-in data)", VERSION);
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
             .followRedirects(HttpClient.Redirect.NORMAL).build();

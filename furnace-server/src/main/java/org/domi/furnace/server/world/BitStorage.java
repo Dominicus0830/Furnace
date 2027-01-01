@@ -24,8 +24,13 @@ public final class BitStorage {
         this.mask = (1L << bitsPerEntry) - 1;
         this.size = size;
         this.divideMul = divideMul(valuesPerLong, size);
-        int longCount = (size + valuesPerLong - 1) / valuesPerLong;
-        this.data = new long[longCount];
+        this.data = new long[longs(bitsPerEntry, size)];
+    }
+
+    /** 값 size 개가 차지하는 long 수. */
+    static int longs(int bitsPerEntry, int size) {
+        int perLong = 64 / bitsPerEntry;
+        return (size + perLong - 1) / perLong;
     }
 
     private BitStorage(int bitsPerEntry, int size, long[] data) {
