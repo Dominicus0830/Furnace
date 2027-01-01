@@ -87,4 +87,16 @@ class LegacyMaterialTest {
         s.setType(Material.LEGACY_WOOL);
         assertEquals(Material.WHITE_WOOL, s.getType());
     }
+
+    /** Paper ItemStack.deserialize: v 가 없으면 옛 이름·데이터 값, v 가 있으면 그 판의 이름을 지금 이름으로 바꾼다. */
+    @Test
+    void oldItemMapsBecomeModernItems() {
+        ItemStack wool = ItemStack.deserialize(java.util.Map.of("type", "WOOL", "damage", 14));
+        assertEquals(Material.RED_WOOL, wool.getType());
+        assertEquals(0, wool.getDurability());
+        ItemStack sword = ItemStack.deserialize(java.util.Map.of("type", "DIAMOND_SWORD", "damage", 14));
+        assertEquals(Material.DIAMOND_SWORD, sword.getType());
+        assertEquals(14, sword.getDurability(), "도구의 damage 는 내구도다");
+        assertEquals(Material.SHORT_GRASS, ItemStack.deserialize(java.util.Map.of("v", 3465, "type", "GRASS")).getType());
+    }
 }

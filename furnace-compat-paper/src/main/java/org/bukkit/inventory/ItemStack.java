@@ -443,12 +443,26 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
 
     /**
      * {@link #serialize} 의 맵에서 되읽는다(ConfigurationSerialization 이 부른다). 옛 {@code damage}·{@code enchantments} 키도 받는다.
-     * v 가 없는 맵(Spigot 1.13 이전 형식)도 지금 이름의 Material 로 읽는다 — 옛 Material 이름 변환표는 없다.
+     * Paper 처럼 v 가 없는 맵(1.13 이전 형식)은 옛 재료 이름과 damage(데이터 값)로 지금 종류를 고르고,
+     * v 가 있으면 그 판의 이름을 지금 이름으로 바꾼다.
      */
     public static ItemStack deserialize(Map<String, Object> args) {
         short damage = args.containsKey("damage") ? ((Number) args.get("damage")).shortValue() : 0;
         String typeName = (String) args.get("type");
-        Material type = Material.getMaterial(typeName);
+        int version = args.containsKey("v") ? ((Number) args.get("v")).intValue() : -1;
+        Material type;
+        if (version >= 0) {
+            type = org.bukkit.Bukkit.getUnsafe().getMaterial(typeName, version);
+        } else {
+            Material legacy = Material.getMaterial(Material.LEGACY_PREFIX + typeName);
+            if (legacy != null) {
+                byte data = legacy.getMaxDurability() == 0 ? (byte) damage : 0;   // 도구의 damage 는 데이터 값이 아니라 내구도다
+                type = org.bukkit.Bukkit.getUnsafe().fromLegacy(new org.bukkit.material.MaterialData(legacy, data), true);
+                if (data != 0) damage = 0;
+            } else {
+                type = Material.getMaterial(typeName);   // 옛 표에 없는 이름은 지금 이름으로
+            }
+        }
         if (type == null) throw new IllegalArgumentException("Material cannot be null (type=" + typeName + ")");
         int amount = args.containsKey("amount") ? ((Number) args.get("amount")).intValue() : 1;
 

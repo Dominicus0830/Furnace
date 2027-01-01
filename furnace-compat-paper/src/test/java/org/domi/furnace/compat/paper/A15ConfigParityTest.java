@@ -110,8 +110,7 @@ class A15ConfigParityTest {
         YamlConfiguration cfg = new YamlConfiguration();
         cfg.set("home", new org.bukkit.Location(null, 1.5, 64, -2.5, 90f, 0f));
         String yaml = cfg.saveToString();
-        // Furnace 작성기는 == 키에 따옴표를 친다('=='). 읽기는 두 꼴 다 된다(보고서 A15-12)
-        assertTrue(yaml.matches("(?s).*'?=='?: org\\.bukkit\\.Location.*"), () -> "Paper 처럼 == 별칭 org.bukkit.Location 맵으로 저장한다. 실제:\n" + yaml);
+        assertTrue(yaml.matches("(?s).*==: org\\.bukkit\\.Location.*"), () -> "Paper 처럼 == 별칭 org.bukkit.Location 맵으로 저장한다. 실제:\n" + yaml);
         YamlConfiguration back = new YamlConfiguration();
         back.loadFromString(yaml);
         assertEquals(new org.bukkit.Location(null, 1.5, 64, -2.5, 90f, 0f), back.getLocation("home"));
@@ -119,7 +118,7 @@ class A15ConfigParityTest {
         cfg.set("dir", new org.bukkit.util.Vector(1, 2, 3));
         back.loadFromString(cfg.saveToString());
         assertEquals(new org.bukkit.util.Vector(1, 2, 3), back.getVector("dir"));
-        assertTrue(cfg.saveToString().matches("(?s).*'?=='?: Vector\n.*"), "Vector 별칭은 Paper 처럼 Vector");
+        assertTrue(cfg.saveToString().matches("(?s).*==: Vector\n.*"), "Vector 별칭은 Paper 처럼 Vector");
     }
 
     /** Paper: 이미 저장된 Location·Vector·PotionEffect 맵은 읽을 때 객체로 되살아난다(Paper 서버가 쓴 설정 파일을 그대로 가져온 경우). */
@@ -134,7 +133,7 @@ class A15ConfigParityTest {
                   z: 3.0
                 pe:
                   ==: PotionEffect
-                  effect: minecraft:speed
+                  effect: 1
                   duration: 200
                   amplifier: 1
                   ambient: false
@@ -194,6 +193,6 @@ class A15ConfigParityTest {
         var n = withCopyDefaults("s:\n  x: 1\n", "s:\n  x: 0\n  # 설명\n  y: 2\n");
         String out = n.saveToString();
         assertTrue(out.indexOf("y: 2") < out.indexOf("x: 1"), () -> "안쪽도 기본값에만 있는 키가 앞. 실제:\n" + out);
-        assertTrue(out.contains("# 설명"), () -> "기본값 쪽 주석을 같이 쓴다. 실제:\n" + out);
+        assertFalse(out.contains("# 설명"), () -> "Paper: 주석은 자기 구역의 것만 쓴다. 실제:\n" + out);
     }
 }
