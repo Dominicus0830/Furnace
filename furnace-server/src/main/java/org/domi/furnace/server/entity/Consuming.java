@@ -83,8 +83,10 @@ public final class Consuming {
             p.stopUsingItem();
             return;
         }
+        ItemStack held = p.inventory().get(handSlot(p, hand));
+        boolean still = held == s || held.equals(s);   // 이벤트에서 플러그인이 손을 비우거나 바꿨으면 되쓰지 않는다
         ItemStack r = Consumables.finishUsing(ItemUser.of(p, region), s);
-        if (r != s) p.inventory().set(handSlot(p, hand), r);
+        if (r != s && still) p.inventory().set(handSlot(p, hand), r);
         p.stopUsingItem();
     }
 

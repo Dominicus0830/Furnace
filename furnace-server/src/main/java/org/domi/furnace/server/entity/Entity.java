@@ -1728,6 +1728,11 @@ public abstract non-sealed class Entity implements Rider {
         if (removalReason == RemovalReason.CHANGED_DIMENSION) removeAfterChangingDimensions();
         if (removalReason.shouldDestroy()) stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.REMOVED);
         if (!passengers.isEmpty()) for (Rider r : passengers) stopRidingForced(r, org.domi.furnace.api.event.entity.DismountReason.VEHICLE_REMOVED);
+        // 바닐라 onDestroyed → Scoreboard.entityRemoved: 죽거나 지워지면 점수와 팀에서 뺀다(차원 이동·언로드는 아님, 플레이어는 Entity 가 아니다)
+        if (level != null && worldKnown && removalReason.shouldDestroy()) {
+            var board = level.scoreboard();
+            if (board != null) board.entityRemoved(uuid.toString());
+        }
         if (level != null) level.entityRemoved(this);
         var hooks = overrides;
         if (hooks != null) hooks.removed(this);
@@ -3073,10 +3078,10 @@ public abstract non-sealed class Entity implements Rider {
     public void setShiftKeyDown(boolean v) { setSharedFlag(FLAG_SHIFT_KEY_DOWN, v); }
 
     /**
-     * Entity.shouldBeSaved 의 탈것 부분: 승객이 아니고, 플레이어 하나만 태운 탈것이 아니다
-     * (그런 탈것은 그 플레이어 데이터의 RootVehicle 로 저장된다).
+     * Entity.shouldBeSaved 의 탈것 부분(Paper): 승객이 아니고, 플레이어를 태운 탈것이 아니다 — 하나만 태운 탈것은 그 플레이어 데이터의
+     * RootVehicle 로 저장되고, 둘 이상이면 마지막 하나가 나갈 때 그렇게 된다.
      */
-    public final boolean savedWithChunk() { return vehicle == null && !hasExactlyOnePlayerPassenger(); }
+    public final boolean savedWithChunk() { return vehicle == null && !carriesPlayer(); }
 
     /** startRiding(vehicle) = startRiding(vehicle, false). */
     public boolean startRiding(Rider v) { return startRiding(v, false); }
@@ -3446,6 +3451,20 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 스폰 패킷의 data 칸(getAddEntityPacket). 대부분 0. */
     public int spawnData() { return 0; }
+
+    /** 스폰 패킷의 위치 칸(getAddEntityPacket): 보통은 추적기가 마지막으로 잡은 자리, 걸린 엔티티는 붙은 블록 자리다. */
+    public double spawnX(double base) { return base; }
+
+    public double spawnY(double base) { return base; }
+
+    public double spawnZ(double base) { return base; }
+
+    /** trackingPosition: 추적기가 이동 델타를 재는 자리. 그림만 블록 자리다. */
+    public double trackingX() { return x(); }
+
+    public double trackingY() { return y(); }
+
+    public double trackingZ() { return z(); }
 
     /** 스폰 패킷을 add_entity 대신 따로 보내는 종류(경험치 구슬 등)의 패킷. 기본 null. */
     public org.domi.furnace.server.net.protocol.Packet customSpawnPacket(double baseX, double baseY, double baseZ) { return null; }

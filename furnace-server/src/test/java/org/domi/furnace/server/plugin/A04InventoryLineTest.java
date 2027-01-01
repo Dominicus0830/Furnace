@@ -87,6 +87,7 @@ class A04InventoryLineTest {
     void tearDown() throws Exception {
         host.eventsImpl().unregisterAll(plugin);
         if (ch != null) ch.close();
+        org.domi.furnace.server.entity.PlayerData.awaitPendingSaves(10, TimeUnit.SECONDS);   // region 이 닫히기 전에 — 닫힌 뒤에는 5초 한도를 기다린다
         host.close();
         sched.close();
         TestServers.drainIoPools();
@@ -515,6 +516,38 @@ class A04InventoryLineTest {
         assertEquals(5, saved);
     }
 
+    /**
+     * 접속 해제를 표시하면 접속자 찾기는 "없다"고 답한다. 그 뒤의 파일 읽기는 저장 일이 아직 안 들어왔어도 기다려야 한다.
+     * 엔티티 스케줄러의 retired 콜백이 그 사이(표시 뒤·저장 뜨기 전)에 퇴장 스레드에서 불려 틈을 결정적으로 만든다.
+     */
+    @Test
+    void fileReadAfterDisconnectWaitsForTheQuitSave() throws Exception {
+        p.inventory().set(HOT0, B.stack("minecraft:stone", 5));
+        var dir = core.world().worldDir();
+        var reader = java.util.concurrent.Executors.newSingleThreadExecutor();
+        var read = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<Boolean>>();
+        var onLeaver = new java.util.concurrent.atomic.AtomicReference<Boolean>();
+        p.apiTasks().schedule(() -> { }, () -> {
+            onLeaver.set(p.isDisconnected() && PlayerData.awaitQuitSave(dir, p.uuid(), 5_000));   // 퇴장 스레드 자신은 기다리지 않는다
+            read.set(reader.submit(() -> PlayerData.awaitQuitSave(dir, p.uuid(), 10_000)
+                    && java.util.concurrent.CompletableFuture.supplyAsync(() -> PlayerData.load(dir, p.uuid()) != null, PlayerData.io()).get(10, TimeUnit.SECONDS)));
+            try {
+                read.get().get(300, TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException waiting) {
+                // 저장을 기다리는 중
+            } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+                throw new AssertionError(e);
+            }
+        }, 1_000_000, 0);
+        try {
+            ch.close();
+            assertEquals(Boolean.TRUE, onLeaver.get(), "퇴장 스레드가 제 저장을 기다렸다");
+            assertTrue(read.get().get(15, TimeUnit.SECONDS), "저장 전에 읽었다 — 파일이 없다");
+        } finally {
+            reader.shutdownNow();
+        }
+    }
+
     private void click(int slot, int button, int type) {
         send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);
@@ -618,5 +651,113 @@ class A04InventoryLineTest {
         int saved = 0;
         for (ItemStack s : snap.slots()) if (s != null && !s.isEmpty() && s.itemId() == B.stack("minecraft:stone", 1).itemId()) saved += s.count();
         assertEquals(64, saved + floorCount("minecraft:stone"), "저장 " + saved + " + 바닥");
+    }
+
+    // ------------------------------------------------------------------ region 을 옮기는 사이(먼 순간이동 직후)
+
+    /**
+     * 떠난 region 에서 빠지고 새 region 이 아직 받지 않은 사이: 플러그인의 칸 쓰기는 받은 뒤로 미뤄지므로, 뒤에 받은 창 클릭도 기다려야 한다.
+     * 클릭이 먼저 돌면 옛 칸에서 꺼낸 뒤 미뤄 둔 쓰기가 그 칸을 다시 채운다(64개가 127개).
+     */
+    @Test
+    void clickWaitsForPlayerInTransitBetweenRegions() throws Exception { clickWaitsUntilAdopted(false); }
+
+    /** 접속해서 첫 region 에 들어가기 전에 받은 클릭도 같다. */
+    @Test
+    void clickWaitsForFirstRegionAfterJoin() throws Exception { clickWaitsUntilAdopted(true); }
+
+    private void clickWaitsUntilAdopted(boolean joining) throws Exception {
+        tick(1);
+        p.inventory().set(HOT0, B.stack("minecraft:stone", 64));
+        var handle = host.player(p);
+        at(r -> { r.removeForDimensionChange(p); return null; });
+        if (joining) {
+            var entered = p.getClass().getDeclaredField("entered");
+            entered.setAccessible(true);
+            entered.setBoolean(p, false);
+        }
+        var write = handle.inventory().update(0, s -> s.withAmount(63));   // 상점이 하나를 가져간다
+        assertFalse(write.isDone(), "받아 줄 region 이 없으니 미뤄진다");
+        click(HOT0, 0, 0);
+        for (int i = 0; i < 5; i++) { at(r -> null); Thread.sleep(10); }
+        assertTrue(p.inventoryMenu().getCarried().isEmpty(), "옮기는 사이에 클릭이 돌았다");
+        at(r -> { r.adopt(p); return null; });
+        long dl = System.nanoTime() + 5_000_000_000L;
+        while (System.nanoTime() < dl && p.inventoryMenu().getCarried().isEmpty()) { tick(1); Thread.sleep(5); }
+        assertEquals(63, p.inventoryMenu().getCarried().count());
+        assertEquals(0, invCount("minecraft:stone"), "커서로 옮긴 것이 칸에도 남았다");
+    }
+
+    /** 새 region 이 받으면 다음 틱을 기다리지 않고 그 region 이 주인이다 — 그 사이의 플러그인 쓰기가 뒤 클릭보다 늦게 적용되지 않는다. */
+    @Test
+    void newRegionOwnsPlayerAsSoonAsItAdopts() throws Exception {
+        tick(1);
+        makeFarRegion();
+        Region home = p.ownerRegion;
+        at(r -> { r.removeForDimensionChange(p); return null; });
+        boolean now = core.world().submitAtChunk(FAR, r -> {
+            r.adopt(p);
+            boolean own = p.isOnOwnerThread() && p.ownerRegion != home;
+            boolean[] ran = new boolean[1];
+            p.runOnOwnerNow(() -> ran[0] = true);
+            return own && ran[0];
+        }).get(30, TimeUnit.SECONDS);
+        assertTrue(now, "받은 region 에서 부른 쓰기가 미뤄졌다");
+    }
+
+    // ------------------------------------------------------------------ 왼쪽 클릭 처리기(상점 표지판 등)와 퇴장
+
+    private void startDigging(int x, int y, int z) {
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, 0); Types.writeBlockPos(b, x, y, z); b.writeByte(1); Types.writeVarInt(b, 3); }));
+    }
+
+    private int savedStones() throws Exception {
+        int saved = 0, id = B.stack("minecraft:stone", 1).itemId();
+        for (ItemStack s : savedSnapshot().slots()) if (s != null && !s.isEmpty() && s.itemId() == id) saved += s.count();
+        return saved;
+    }
+
+    /** 끊긴 뒤 큐에서 꺼낸 왼쪽 클릭은 버린다 — 퇴장 저장 뒤에 처리기가 상대 쪽(상자)만 바꾸지 않게. */
+    @Test
+    void queuedLeftClickIsDroppedAfterDisconnect() throws Exception {
+        var clicks = new java.util.concurrent.atomic.AtomicInteger();
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerInteractEvent.class, e -> clicks.incrementAndGet());
+        startDigging(gx, GY, gz);
+        at(r -> null);
+        assertEquals(1, clicks.get(), "접속 중에는 불린다");
+        CountDownLatch release = holdRegion();
+        startDigging(gx, GY, gz);
+        ch.close();
+        release.countDown();
+        savedSnapshot();
+        at(r -> null);
+        assertEquals(1, clicks.get(), "끊긴 뒤에도 처리기가 돌았다");
+    }
+
+    /** 처리기가 도는 사이에 끊겨도 그 처리기의 인벤토리 쓰기는 받아들여지고 퇴장 저장에 남는다. */
+    @Test
+    void handlerRunningAtDisconnectStillWritesAndIsSaved() throws Exception {
+        tick(1);   // 플레이어가 region 에 들어간다
+        p.inventory().set(HOT0, B.stack("minecraft:stone", 64));
+        CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+        var wrote = new java.util.concurrent.CompletableFuture<Void>();
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerInteractEvent.class, e -> {
+            entered.countDown();
+            try {
+                assertTrue(release.await(10, TimeUnit.SECONDS));
+                e.player().inventory().update(0, s -> s.withAmount(48)).join();
+                wrote.complete(null);
+            } catch (Throwable t) {
+                wrote.completeExceptionally(t);
+            }
+        });
+        startDigging(gx, GY, gz);
+        assertTrue(entered.await(10, TimeUnit.SECONDS));
+        ch.close();
+        assertTrue(p.isDisconnected());
+        release.countDown();
+        wrote.get(10, TimeUnit.SECONDS);
+        assertEquals(48, savedStones());
+        assertTrue(host.player(p).inventory().set(0, org.domi.furnace.api.item.ItemStack.EMPTY).isCompletedExceptionally(), "저장 뒤의 쓰기는 거절한다");
     }
 }

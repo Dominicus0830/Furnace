@@ -68,7 +68,7 @@ public final class SimpleBlockFeature implements ConfiguredFeature {
         }
         int below = view.getBlock(x, y - 1, z);
         boolean survives = (mushroomGrowGround != null)
-            ? mushroomGrowGround.contains(below) || (!view.isOpenToSky(x, y, z) && validGround.contains(below))
+            ? mushroomGrowGround.contains(below) || (!view.brightWhileGenerating(x, y, z) && validGround.contains(below))
             : validGround.contains(below);
         if (!survives) {
             return false;

@@ -68,6 +68,7 @@ public final class ElytraFlight {
     public static void resetForRespawn(Player p) {
         p.setFallFlying(false);
         p.fallFlyTicks = 0;
+        p.motion().resetTracker();
     }
 
     /** handlePlayerCommand START_FALL_FLYING. */

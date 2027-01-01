@@ -40,7 +40,7 @@ public class BlockEntityContainer extends OpenableContainer {
         // 바닐라 CrafterBlockEntity.setItem: 잠긴 칸에 넣으면 먼저 푼다
         if (be instanceof org.domi.furnace.server.block.entity.CrafterBlockEntity c) c.beforeSetItem(index, writer().level());
         ItemStack old = be.items[index];
-        be.items[index] = stack == null ? ItemStack.EMPTY : stack;
+        be.items[index] = stack == null ? ItemStack.EMPTY : clamp(stack);
         be.onItemSet(index, old == null ? ItemStack.EMPTY : old, be.items[index], writer().level());
         setChanged();
         if (org.domi.furnace.server.item.ProfileFill.needsFill(be.items[index])) be.startProfileFill(writer().level());   // 확인 중인 머리를 옮겨 넣었다

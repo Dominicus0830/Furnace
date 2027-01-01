@@ -73,6 +73,21 @@ class CartographyMenuTest {
         assertTrue(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty());
     }
 
+    /** 결과는 늘 지금 놓인 두 칸에서 나온다. */
+    @Test
+    void resultFollowsTheInputs() {
+        info = new BlockAccess.MapInfo(false, 1);
+        for (String aux : new String[] {"paper", "map", "glass_pane"}) {
+            for (int slot = 0; slot < 2; slot++) {
+                menu.getSlot(0).set(it("filled_map", 1));
+                menu.getSlot(1).set(it(aux, 1));
+                assertFalse(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty(), aux);
+                menu.getSlot(slot).set(ItemStack.EMPTY);
+                assertTrue(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty(), aux + " 칸 " + slot);
+            }
+        }
+    }
+
     @Test
     void slotsAcceptOnlyTheirKind() {
         assertTrue(menu.getSlot(0).mayPlace(ItemTools.with(it("filled_map", 1), "minecraft:map_id", 0)));

@@ -150,6 +150,49 @@ class BlockTickRangeTest {
     }
 
     /**
+     * 새 땅의 후처리 유체 칸은 청크가 BLOCK_TICKING 단계(시야 + 1)에 오를 때 한 번 흐른다 — 시뮬레이션 거리와 무관(바닐라 postProcessGeneration).
+     * 흐른 물이 건 다음 예약은 시뮬레이션 거리에 들 때까지 남는다.
+     */
+    @Test
+    void postProcessedFluidsFlowOnceAcrossTheView() throws Exception {
+        world(10, 4);
+        join(8.5, 8.5);
+        int[] ds = {2, 8, 11, 13};
+        int water = B.defaultState("water");
+        for (int d : ds) {
+            for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) w.awaitChunk(new ChunkPos(d + dx, dz));
+            w.submitAtChunk(new ChunkPos(d, 0), r -> {
+                Pos p = new Pos(d * 16 + 4, Y, 4);
+                r.level().setBlock(p, water, 18);
+                r.level().saveChunkTicks(d, 0, new org.domi.furnace.server.net.io.nbt.NbtCompound(), true);   // 놓으면서 건 예약은 버린다
+                var e = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                e.putString("i", "minecraft:water");
+                e.putInt("x", p.x());
+                e.putInt("y", p.y());
+                e.putInt("z", p.z());
+                e.putInt("t", org.domi.furnace.server.block.ChunkLevel.POST_PROCESS_T);
+                e.putInt("p", 0);
+                var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+                list.add(e);
+                var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                root.putList("fluid_ticks", list);
+                r.level().loadChunkTicks(root, d, 0);
+                return null;
+            }).get(30, TimeUnit.SECONDS);
+        }
+        ticks(20);
+        Map<Integer, String> want = new LinkedHashMap<>(), got = new LinkedHashMap<>();
+        for (int d : ds) {
+            want.put(d, d <= 5 ? "흐름 계속" : d <= 11 ? "한 칸" : "그대로");
+            got.put(d, w.submitAtChunk(new ChunkPos(d, 0), r -> {
+                boolean one = r.level().getBlockState(new Pos(d * 16 + 5, Y, 4)) != 0, two = r.level().getBlockState(new Pos(d * 16 + 6, Y, 4)) != 0;
+                return two ? "흐름 계속" : one ? "한 칸" : "그대로";
+            }).get(30, TimeUnit.SECONDS));
+        }
+        assertEquals(want, got);
+    }
+
+    /**
      * 시야 거리가 시뮬레이션 거리보다 작으면 청크 단계(시야 + 1 까지 BLOCK_TICKING)가 예약 틱·블록 엔티티 범위를 정한다: 시야 3, sim 10 → 거리 ≤ 4.
      * 블록 이벤트는 바닐라 shouldTickBlocksAt(TickingTracker 만, ≤ sim + 1)만 보므로 거리 5 에서도 돈다 — 피스톤 이벤트는 돌고 움직이는 피스톤
      * 블록 엔티티는 돌지 않아 moving_piston 에 머문다(바닐라에서 시야 + 2 청크가 FULL 단계로 올라와 있을 때와 같다). 중계기(예약 틱)는 꺼진 채.

@@ -49,10 +49,21 @@ public final class ChatChain {
         CompletableFuture<?> run();
     }
 
+    /** 닫힌 뒤에도 도는 단계(시험 장벽). */
+    private record Barrier(CompletableFuture<Void> done) implements Step {
+        @Override
+        public CompletableFuture<?> run() {
+            done.complete(null);
+            return null;
+        }
+    }
+
     private final Executor executor;
     private final ArrayDeque<Step> queue = new ArrayDeque<>();
     /** 지금 단계를 돌리는 중이거나 돌리기로 예약됐다(큐를 비울 주인이 있다). this 잠금 아래에서만. */
     private boolean running;
+    /** 연결이 끝났다(바닐라 FutureChain.close) — 남은 단계와 새 단계를 버린다. */
+    private volatile boolean closed;
 
     /** 사슬 밖에서 비동기 채팅 이벤트를 부를 때 쓰는 같은 실행기. */
     public static Executor executor() { return EXECUTOR; }
@@ -95,10 +106,7 @@ public final class ChatChain {
     /** 지금까지 넣은 단계가 모두 끝나면 완료되는 future(시험 장벽용). 큐가 넘쳐도 넣는다. */
     public CompletableFuture<Void> barrier() {
         CompletableFuture<Void> done = new CompletableFuture<>();
-        Step s = () -> {
-            done.complete(null);
-            return null;
-        };
+        Step s = new Barrier(done);
         boolean start;
         synchronized (this) {
             queue.add(s);
@@ -109,10 +117,16 @@ public final class ChatChain {
         return done;
     }
 
+    /** FutureChain.close: 아직 돌지 않은 단계를 버리고 더 받지 않는다. 지금 도는 단계는 끝까지 돈다. */
+    public void close() { closed = true; }
+
+    public boolean isClosed() { return closed; }
+
     /** 처리 안 된 단계 수(지금 도는 단계는 빼고). */
     public synchronized int pending() { return queue.size(); }
 
     private boolean enqueue(Step s) {
+        if (closed) return true;   // 넘침이 아니다 — 끊긴 연결의 채팅은 조용히 버린다
         boolean start;
         synchronized (this) {
             if (queue.size() >= MAX_PENDING) return false;
@@ -145,6 +159,7 @@ public final class ChatChain {
                     return;
                 }
             }
+            if (closed && !(s instanceof Barrier)) continue;
             CompletableFuture<?> wait;
             try {
                 wait = s.run();
