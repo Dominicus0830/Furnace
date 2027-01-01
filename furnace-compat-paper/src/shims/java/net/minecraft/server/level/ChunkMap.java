@@ -48,6 +48,11 @@ class ChunkMap {
     private final it.unimi.dsi.fastutil.longs.Long2ByteMap chunkTypeCache = new it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap();
 
     ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine) {
+        this(level, lightEngine, net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle()));
+    }
+
+    /** 이 생성기를 원래 생성기로 삼는 지도(플러그인이 임시 레벨에 붙인 청크 공급원). */
+    ChunkMap(ServerLevel level, ThreadedLevelLightEngine lightEngine, net.minecraft.world.level.chunk.ChunkGenerator generator) {
         super(org.domi.furnace.compat.nms.NmsLevelStorages.info(level, "chunk"),
                 org.domi.furnace.compat.nms.NmsLevelStorages.folder(level, org.domi.furnace.api.internal.ChunkInternals.STORED_CHUNK),
                 net.minecraft.util.datafix.DataFixers.getDataFixer(), org.domi.furnace.compat.nms.NmsLevelStorages.sync());
@@ -57,7 +62,7 @@ class ChunkMap {
         this.poiManager = level.getPoiManager();
         this.storageName = storageNameOf(level.getWorld());
         this.serverViewDistance = Math.max(MIN_VIEW_DISTANCE, Math.min(MAX_VIEW_DISTANCE, level.getWorld().getViewDistance()));
-        this.furnaceNativeGenerator = net.minecraft.world.level.chunk.ChunkGenerator.of(level.getWorld().furnaceHandle());
+        this.furnaceNativeGenerator = generator;
         this.worldGenContext = new net.minecraft.world.level.chunk.status.WorldGenContext(level, furnaceNativeGenerator,
                 level.getStructureManager(), lightEngine, org.domi.furnace.compat.nms.NmsGeneratorSwap.MAIN_THREAD_MAILBOX);
     }
@@ -81,24 +86,27 @@ class ChunkMap {
     /** 바닐라 generator: 생성 문맥의 생성기(바꿔 끼웠으면 그 생성기 — Paper ServerChunkCache#getGenerator 와 같다). */
     protected net.minecraft.world.level.chunk.ChunkGenerator generator() { return worldGenContext.generator(); }
 
-    private volatile net.minecraft.world.level.chunk.ChunkGeneratorStructureState chunkGeneratorState;
+    private volatile net.minecraft.world.level.chunk.ChunkGeneratorStructureState furnaceGeneratorState;
 
     /**
      * 바닐라 generatorState: 이 레벨의 구조물 배치 상태(레벨을 만들 때의 생성기 것 — 뒤에 생성기를 바꿔 끼워도 그대로다). 같은 레벨은 같은 객체.
      * 읽는 플러그인만 쓰므로 처음 부를 때 만든다. 요새 고리 자리는 바닐라처럼 물을 때 따로 계산한다.
      */
     protected net.minecraft.world.level.chunk.ChunkGeneratorStructureState generatorState() {
-        var s = chunkGeneratorState;
+        var s = furnaceGeneratorState;
         if (s != null) return s;
         synchronized (this) {
-            if (chunkGeneratorState == null) {
+            if (furnaceGeneratorState == null) {
                 net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.StructureSet>> sets =
                         net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
-                chunkGeneratorState = furnaceNativeGenerator.createState(level.registryAccess().lookupOrThrow(sets), level.getChunkSource().randomState(), level.getSeed(), level.spigotConfig);
+                furnaceGeneratorState = furnaceNativeGenerator.createState(level.registryAccess().lookupOrThrow(sets), level.getChunkSource().randomState(), level.getSeed(), level.spigotConfig);
             }
-            return chunkGeneratorState;
+            return furnaceGeneratorState;
         }
     }
+
+    /** 호환 모듈 전용: {@link #generatorState}. */
+    public net.minecraft.world.level.chunk.ChunkGeneratorStructureState furnaceStructureState() { return generatorState(); }
 
     /** 호환 모듈 전용: 레벨을 만들 때의 생성기(바꿔 끼우기 전). */
     public net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator() { return furnaceNativeGenerator; }

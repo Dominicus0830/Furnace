@@ -360,6 +360,22 @@ public final class NmsGoals {
         return made;
     }
 
+    /**
+     * 넣기 전 몹의 필드가 쥔 목표의 shim(잠금 안에서). 선택기에도 든 목표면 선택기 목록에서 만든 그 객체이고, 선택기 밖의 목표(무기에 따라 바꿔 넣는 스켈레톤의 활 목표)는
+     * 필드 이름으로 묶는다({@link ChunkInternals.EntityOp.GoalPinHeld}).
+     */
+    static Goal sandboxHeld(Mob mob, Sandbox box, ChunkInternals.MobGoals g, String key, Object server) {
+        sandboxList(mob, box, g, false);
+        sandboxList(mob, box, g, true);
+        if (g.view(server) instanceof Goal made) return made;
+        Backing b = sandboxBacking(mob, box, server);
+        Goal made = create(g.vanillaClass(server), new Made(b, 0, null));
+        b.view = made;
+        g.setView(server, made);
+        box.record(new ChunkInternals.EntityOp.GoalPinHeld(key, b, g.vanillaClass(server)));
+        return made;
+    }
+
     private static Backing sandboxBacking(Mob mob, Sandbox box, Object server) {
         Backing b = new Backing(mob);
         b.home = new InSandbox(box, server);
@@ -396,7 +412,10 @@ public final class NmsGoals {
     }
 
     /** shim 재료의 지금 경로로 목표 조작 하나. {@code mutates} 면 넣기 전 몹에서는 UnsupportedNmsCall(월드에서만 의미가 있다). */
-    private static <T> T call(Backing b, String what, boolean mutates, GoalCall<T> task) {
+    private static <T> T call(Backing b, String what, boolean mutates, GoalCall<T> task) { return call(b, what, mutates, null, task); }
+
+    /** {@code detachedOp} 가 있으면 넣기 전 몹에서는 그 조작을 샌드박스에 하고 기록한다(돌려줌: null). */
+    private static <T> T call(Backing b, String what, boolean mutates, ChunkInternals.EntityOp detachedOp, GoalCall<T> task) {
         for (int tries = 0; ; tries++) {
             Route r = b.route();
             switch (r) {
@@ -407,8 +426,14 @@ public final class NmsGoals {
                 }
                 case Dead d -> throw unpaired(b, what);
                 case InSandbox s -> {
-                    if (mutates) throw notInWorld(what);
+                    if (mutates && detachedOp == null) throw notInWorld(what);
                     try {
+                        if (detachedOp != null) {
+                            return s.box().locked(what, g -> {
+                                s.box().record(detachedOp);
+                                return null;
+                            });
+                        }
                         return s.box().locked(what, g -> task.apply(g, s.server()));
                     } catch (Moved moved) {
                         // 스폰 이벤트 중: 짝지은 재료는 이미 월드 경로다. 그대로면 짝이 없다(경로가 바뀌었으면 다시 읽는다 — 실패한 넣기 뒤 곧 다시 넣는 경우)
@@ -460,9 +485,10 @@ public final class NmsGoals {
         return call(need(self, key), key, false, (g, s) -> g.namedField(s, key));
     }
 
-    /** {@link #namedField} 의 쓰기. 넣기 전 몹은 넣을 때 서버가 목표를 다시 만들어 값이 사라지므로 거절한다(월드 몹만). */
+    /** {@link #namedField} 의 쓰기. 넣기 전 몹은 샌드박스 목표에 쓰고 기록해 넣을 때 진짜 목표에 다시 쓴다. */
     static void setNamedField(Goal self, String key, Object value) {
-        call(need(self, key), key, true, (g, s) -> {
+        Backing b = need(self, key);
+        call(b, key, true, new ChunkInternals.EntityOp.GoalSetField(b, key, value), (g, s) -> {
             g.setNamedField(s, key, value);
             return null;
         });
@@ -493,7 +519,7 @@ public final class NmsGoals {
             if (c >= 0) m |= 1 << c;
         }
         int mask = m;
-        call(b, "Goal#setFlags", true, (g, s) -> {
+        call(b, "Goal#setFlags", true, new ChunkInternals.EntityOp.GoalSetFlags(b, mask), (g, s) -> {
             g.setFlags(s, mask);
             return null;
         });

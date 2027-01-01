@@ -37,7 +37,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** Paper 엑스레이 막기 조절기 필드(Axiom 이 읽는다). 가리는 일은 서버가 하고, 여기서는 켜졌는지·누구에게 켜졌는지만 답한다. */
     public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController;
 
-    /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 모든 값이 기본값이다. */
+    /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 furnace.yml 에 있는 시드 말고는 모든 값이 기본값이다. */
     public final org.spigotmc.SpigotWorldConfig spigotConfig;
 
     /** Paper: 월드의 시간 측정 칸들. 시간 측정은 꺼져 있어(Paper 기본값) 시작·멈춤이 아무 일도 하지 않는다. */
@@ -46,7 +46,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
 
     /**
-     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 furnace.yml 에 있는 엑스레이 막기 말고는 모든 값이 Paper 기본값이다
+     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 furnace.yml 에 있는 엑스레이 막기·평평한 기반암·장식 시드 말고는 모든 값이 Paper 기본값이다
      * ({@link io.papermc.paper.configuration.WorldConfiguration}). 아무 스레드.
      */
     public io.papermc.paper.configuration.WorldConfiguration paperConfig() {
@@ -56,6 +56,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
             if (furnacePaperConfig == null) {
                 var made = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
                 org.domi.furnace.compat.nms.AntiXrayView.fill(made.anticheat.antiXray, world.furnaceHandle());
+                var settings = world.furnaceHandle().settings();
+                if (settings != null) {
+                    made.environment.generateFlatBedrock = settings.getBoolean("world-generation.flat-bedrock");
+                    org.domi.furnace.compat.nms.NmsWorldgen.featureSeeds(world.furnaceHandle(), made.featureSeeds.features);
+                }
                 furnacePaperConfig = made;
             }
             return furnacePaperConfig;
@@ -65,7 +70,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     protected Level(CraftWorld world) {
         this.world = java.util.Objects.requireNonNull(world, "world");
         this.isClientSide = false;
-        this.spigotConfig = new org.spigotmc.SpigotWorldConfig(world.getName());
+        this.spigotConfig = new org.spigotmc.SpigotWorldConfig(world.getName(), world.furnaceHandle());
         this.chunkPacketBlockController = org.domi.furnace.compat.nms.AntiXrayView.controller(world.furnaceHandle());
     }
 

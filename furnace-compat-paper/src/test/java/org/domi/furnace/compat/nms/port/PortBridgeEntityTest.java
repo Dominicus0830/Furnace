@@ -207,11 +207,11 @@ class PortBridgeEntityTest {
         assertTrue(e.getMessage().contains("Mob#hasRestriction") && e.getMessage().contains("not a Mob"), e.getMessage());
     }
 
-    /** 아직 월드에 없는 엔티티는 서버 엔티티가 없다 — 정직하게 UnsupportedNmsCall. */
+    /** 아직 월드에 없는 엔티티: detached 표시가 없는 줄(월드가 있어야 하는 것)은 정직하게 UnsupportedNmsCall. 표시가 있는 줄은 {@code NmsDetachedPortsTest}. */
     @Test
-    void detachedEntityIsALoudError() {
+    void detachedEntityIsALoudErrorOnWorldLines() {
         Entity fresh = EntityType.PIG.create(level);
-        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> EntityCorePorts.Mob$hasRestriction(fresh));
+        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> EntityCorePorts.Entity$getOnPos(fresh));
         assertTrue(e.getMessage().contains("not in a world"), e.getMessage());
     }
 

@@ -12,14 +12,18 @@ import org.domi.furnace.compat.nms.NmsChunks;
  * 로드 여부는 아무 스레드에서나 본다. 주인 region 이 아닌 스레드에서는 주인이 틱 끝에 낸 공개 스냅샷을 읽는다(N2b-3).
  * Paper 와 다른 점: 로드돼 있지 않은 청크를 동기로 불러오지 않는다 — create=true 로 그런 청크를 달라고 하면 IllegalStateException.
  * 생성 단계가 FULL 아닌 청크(생성 중)는 보이지 않는다. 청크 지도(자리 찾기·받는 플레이어)·티켓·빛 다시 계산 부탁은 N2b-6, 엔티티 추적기는 N3a.
+ *
+ * <p>플러그인은 자기가 만든 임시 레벨({@link ServerLevel} 의 Paper 생성자)에만 자기 청크 공급원을 만들어 붙일 수 있다(2026-12-27 — 바닐라 생성 단계를 플러그인이
+ * 스스로 돌리는 땅 다시 만들기 꼴). 그 객체는 받은 생성기로 구조물 배치·난수 상태를 만들고, 청크·저장·틱은 서버 월드와 이어지지 않는다.
  */
+@org.domi.furnace.compat.nms.NmsInheritable
 class ServerChunkCache {
 
     private final ServerLevel level;
     /** 청크 지도(N2b-6) — 청크 자리 찾기와 그 청크를 받는 플레이어. */
     public final ChunkMap chunkMap;
     /** 바닐라 주 스레드 실행기 — Furnace 는 전역 스레드에서 돈다(N2b-6). */
-    public final MainThreadExecutor mainThreadProcessor = new MainThreadExecutor();
+    public final MainThreadExecutor mainThreadProcessor;
     private final ThreadedLevelLightEngine lightEngine;
     /** 바닐라: 청크 지도의 거리(티켓) 관리자. */
     private final DistanceManager distanceManager;
@@ -27,6 +31,7 @@ class ServerChunkCache {
     /** 호환 모듈 전용(ServerLevel 이 만든다). */
     ServerChunkCache(ServerLevel level) {
         this.level = level;
+        this.mainThreadProcessor = new MainThreadExecutor(level);
         this.lightEngine = new ThreadedLevelLightEngine(level);
         this.chunkMap = new ChunkMap(level, lightEngine);
         this.distanceManager = chunkMap.getDistanceManager();
@@ -34,6 +39,29 @@ class ServerChunkCache {
 
     /** Paper: 청크와 그 자리의 짝({@code LevelChunk#moonrise$getChunkAndHolder}). */
     public record ChunkAndHolder(LevelChunk chunk, ChunkHolder holder) {}
+
+    /**
+     * 바닐라 생성자: 플러그인이 만든 임시 레벨의 청크 공급원. 받은 생성기가 이 공급원의 생성기다. 저장 손잡이·실행기·거리·진행 알림은 쓰지 않는다 — 임시 레벨은
+     * 저장하지 않고 틱을 돌지 않는다.
+     *
+     * @throws org.domi.furnace.compat.nms.UnsupportedNmsCall 서버 월드를 줄 때. 서버 월드의 청크는 서버만 다룬다(둘이 다루면 저장과 틱이 섞인다)
+     */
+    public ServerChunkCache(ServerLevel level, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session, com.mojang.datafixers.DataFixer dataFixer,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, java.util.concurrent.Executor workerExecutor,
+            net.minecraft.world.level.chunk.ChunkGenerator generator, int viewDistance, int simulationDistance, boolean dsync,
+            net.minecraft.server.level.progress.ChunkProgressListener progress, net.minecraft.world.level.entity.ChunkStatusUpdateListener statusListener,
+            java.util.function.Supplier<net.minecraft.world.level.storage.DimensionDataStorage> overworldDataStorage) {
+        if (!level.furnaceScratch()) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerChunkCache#<init>",
+                    "a second chunk source on a server world would mix with its saving and ticking - only a separate level made by the plugin can have one");
+        }
+        this.level = level;
+        this.mainThreadProcessor = new MainThreadExecutor(level);
+        this.lightEngine = new ThreadedLevelLightEngine(level);
+        this.chunkMap = new ChunkMap(level, lightEngine, java.util.Objects.requireNonNull(generator, "generator"));
+        this.distanceManager = chunkMap.getDistanceManager();
+        this.randomState = org.domi.furnace.compat.nms.NmsRandomStates.of(generator, level);
+    }
 
     private volatile org.domi.furnace.compat.nms.NmsSpawning.Counted furnaceSpawns;
     private final java.util.concurrent.locks.ReentrantLock furnaceCounting = new java.util.concurrent.locks.ReentrantLock();
@@ -59,30 +87,39 @@ class ServerChunkCache {
     }
 
     /** 바닐라 ServerChunkCache.MainThreadExecutor 자리: 맡긴 일을 Furnace 전역 스레드에서 돌린다. */
-    public static final class MainThreadExecutor implements java.util.concurrent.Executor {
-        private final java.util.concurrent.atomic.AtomicInteger waiting = new java.util.concurrent.atomic.AtomicInteger();
+    public static final class MainThreadExecutor extends net.minecraft.util.thread.BlockableEventLoop<Runnable> {
+        private final ServerLevel level;
 
-        private MainThreadExecutor() {}
+        private MainThreadExecutor(ServerLevel level) {
+            super("Chunk source main thread executor for " + level.getWorld().getName());
+            this.level = level;
+        }
 
+        /**
+         * 바닐라: 조건이 참이 될 때까지 이 실행기의 일을 돌리며 기다린다. 임시 레벨이면 전역 스레드에서도 기다린다 — 그 레벨의 청크는 region·생성 스레드가 만들고
+         * 플러그인 이벤트가 없으며, 끝을 알리는 일은 이 실행기에 들어와 여기서 돈다. 서버 월드를 틱 스레드에서 기다리는 것은 전처럼 거절한다.
+         */
         @Override
-        public void execute(Runnable task) {
-            waiting.incrementAndGet();
-            try {
-                org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
-                    waiting.decrementAndGet();
-                    try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
-                        task.run();
-                    }
-                });
-            } catch (RuntimeException e) {
-                waiting.decrementAndGet();
-                throw e;
+        public void managedBlock(java.util.function.BooleanSupplier condition) {
+            if (!level.furnaceScratch() || !org.domi.furnace.compat.thread.PrimaryThread.isGlobalThread(org.domi.furnace.api.Furnace.server())) {
+                super.managedBlock(condition);
+                return;
+            }
+            var bridge = org.domi.furnace.compat.nms.NmsChunks.bridge();
+            var world = level.getWorld().furnaceHandle();
+            while (!condition.getAsBoolean()) {
+                if (pollTask() | bridge.runScratchTasks(world)) continue;
+                java.util.concurrent.locks.LockSupport.parkNanos(100_000L);
+                if (Thread.interrupted()) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
             }
         }
     }
 
     /** 바닐라: 주 스레드 실행기에 맡기고 아직 안 돈 일의 수. */
-    public int getPendingTasksCount() { return mainThreadProcessor.waiting.get(); }
+    public int getPendingTasksCount() { return mainThreadProcessor.getPendingTasksCount(); }
 
     /** 바닐라의 "마지막에 물은 청크 네 개". Furnace 는 청크를 물을 때 이 표를 읽지 않으므로 {@code storeInCache}·{@code clearCache} 만 쓰는 이 객체의 표다. */
     private final long[] lastChunkPos = new long[4];

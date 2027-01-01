@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.domi.furnace.api.nbt.NbtCompound;
+import org.domi.furnace.api.nbt.NbtList;
 
 /**
  * 필드 리다이렉트 대상(block-entity.spec 의 벌집 줄, 2026-12-20): 바닐라 BeehiveBlockEntity 의 {@code stored}(담긴 벌 목록)와 {@code savedFlowerPos}.
@@ -22,7 +23,8 @@ import org.domi.furnace.api.nbt.NbtCompound;
  *       그대로 틱되는 것과 같다).</li>
  *   <li>{@code savedFlowerPos} 는 서버 꽃 위치(없으면 null).</li>
  * </ul>
- * 읽고 쓰기는 {@link NmsBlockEntityFields}(그 칸의 주인 스레드 규칙, 월드 밖 블록 엔티티는 아직 잇지 않음).
+ * 읽고 쓰기는 {@link NmsBlockEntityFields}(그 칸의 주인 스레드 규칙). 월드 밖 벌집(FAWE //regen 의 임시 월드, 손으로 만든 객체)은
+ * {@link #detachedStored}·{@link #detachedStore}·{@link #detachedBee} 가 저장 꼴 {@code bees} 에서 읽고 쓴다.
  */
 public final class NmsBeehive {
 
@@ -89,6 +91,66 @@ public final class NmsBeehive {
             }
             return v;
         }
+    }
+
+    // ------------------------------------------------------------------ 월드 밖 벌집(2026-12-29): 원소는 {저장 꼴, ticksInHive, exitTickCounter}
+
+    /** 담긴 벌들(같은 벌이면 같은 원소). 저장 꼴을 따로 읽어들였으면(load) 거기서 다시 만든다. */
+    static List<Object> detachedStored(BlockEntity be) {
+        List<Object> held = held(be);
+        List<Object> bees = be.furnaceDetachedSave().getList("bees").values();
+        boolean same = held.size() == bees.size();
+        for (int i = 0; same && i < held.size(); i++) same = savedBee(held.get(i)).equals(bees.get(i));
+        if (!same) {
+            held.clear();
+            for (Object o : bees) {
+                if (o instanceof NbtCompound c) held.add(new Object[] {c.copy(), c.getInt("ticks_in_hive"), c.getInt("ticks_in_hive")});
+            }
+        }
+        return new ArrayList<>(held);
+    }
+
+    static void detachedStore(BlockEntity be, List<?> entries) {
+        List<Object> next = new ArrayList<>(entries);   // entries 가 held 자신일 수 있다
+        NbtList bees = new NbtList();
+        for (Object e : next) bees.add(savedBee(e));
+        List<Object> held = held(be);
+        held.clear();
+        held.addAll(next);
+        NbtCompound n = be.furnaceDetachedSave();
+        n.putList("bees", bees);
+        be.furnaceDetachedLoad(n);
+    }
+
+    /** BeeData 칸 읽기·쓰기({@link Bee} 가 부르는 열쇠). */
+    static void detachedBee(BlockEntity be, String key, Object value) {
+        Object[] a = (Object[]) value;
+        Object[] bee = (Object[]) a[0];
+        switch (key) {
+            case "BeeData#read" -> {
+                Object[] out = (Object[]) a[1];
+                out[0] = bee[1];
+                out[1] = bee[2];
+                out[2] = bee[0];
+            }
+            case "BeeData#ticksInHive" -> {
+                bee[1] = a[1];
+                List<Object> held = held(be);
+                if (held.contains(bee)) detachedStore(be, held);   // 배열은 같은 객체만 같다
+            }
+            case "BeeData#exitTickCounter" -> bee[2] = a[1];   // 저장하지 않는 칸
+            default -> throw new UnsupportedNmsCall(key, "this field of a bee in a hive outside a world is not linked yet");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> held(BlockEntity be) { return (List<Object>) be.furnaceOwn(STORED, ArrayList::new); }
+
+    private static NbtCompound savedBee(Object entry) {
+        Object[] a = (Object[]) entry;
+        NbtCompound c = ((NbtCompound) a[0]).copy();
+        c.putInt("ticks_in_hive", (Integer) a[1]);
+        return c;
     }
 
     /** 담긴 벌 목록 보기. */

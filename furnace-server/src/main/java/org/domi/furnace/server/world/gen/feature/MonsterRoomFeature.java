@@ -5,6 +5,7 @@ package org.domi.furnace.server.world.gen.feature;
 import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ChunkColumn;
@@ -128,7 +129,16 @@ public final class MonsterRoomFeature implements ConfiguredFeature {
             NbtCompound spawnData = new NbtCompound();
             spawnData.putCompound("entity", entity);
             NbtCompound nbt = blockEntity("minecraft:mob_spawner", x, y, z);
+            // 새 스포너에 몹을 정한 뒤의 저장 꼴(폐광·요새 스포너와 같다) — 빠뜨리면 첫 대기가 0틱이 되고 후보 목록이 생긴다
+            nbt.put("Delay", (short) 20);
+            nbt.put("MinSpawnDelay", (short) 200);
+            nbt.put("MaxSpawnDelay", (short) 800);
+            nbt.put("SpawnCount", (short) 4);
+            nbt.put("MaxNearbyEntities", (short) 6);
+            nbt.put("RequiredPlayerRange", (short) 16);
+            nbt.put("SpawnRange", (short) 4);
             nbt.putCompound("SpawnData", spawnData);
+            nbt.putList("SpawnPotentials", new NbtList((byte) 10));
             view.putGeneratedBlockEntity(x, y, z, nbt);
         }
         return true;

@@ -325,7 +325,8 @@ public final class PortGen {
                 // menulock 줄: 주인 스레드에 온 뒤 몸통이 그 플레이어 메뉴 잠금을 쥔다(잠근 채 기다리지 않는다 — 설계 6.1 R1)
                 String call = run + "(e, " + names(args.subList(1, args.size())) + ")";
                 if (args.size() == 1) call = run + "(e)";
-                String guard = recv == Recv.PLAYER ? "PortGuards.onPlayer" : "PortGuards.onEntity";
+                String guard = recv == Recv.PLAYER ? "PortGuards.onPlayer" : m.detached() ? "PortGuards.onEntityOrDetached" : "PortGuards.onEntity";
+                String record = m.detached() ? ", " + m.flags().contains("detached=write") : "";
                 if (m.flags().contains("players")) {
                     // 플레이어 받는 쪽: 서버 플레이어는 Entity 하위가 아니라 port.PlayerLines 의 같은 이름 메서드가 바닐라 동작을 한다
                     String playerCall = run + "$player(e" + (args.size() > 1 ? ", " + names(args.subList(1, args.size())) : "") + ")";
@@ -333,7 +334,7 @@ public final class PortGen {
                             .append("PortGuards.onPlayer(ph, ").append(w).append(", e -> ").append(isVoid ? "{ " + playerCall + "; return null; }" : playerCall)
                             .append(");\n").append(isVoid ? "            return;\n" : "").append("        }\n");
                 }
-                b.append("        ").append(isVoid ? "" : "return ").append(guard).append("(self, ").append(w).append(", e -> ")
+                b.append("        ").append(isVoid ? "" : "return ").append(guard).append("(self, ").append(w).append(record).append(", e -> ")
                         .append(isVoid ? "{ " + call + "; return null; }" : call).append(");\n");
             }
             case MENU -> {
@@ -588,7 +589,7 @@ public final class PortGen {
             default -> retType(m);
         };
         b.append("\n    @LinkTarget(check = \"port\")\n    public static ").append(ret).append(' ').append(stub).append('(').append(String.join(", ", ps)).append(") {\n");
-        if (recv == Recv.ENTITY && ret.equals("void") && m.name().startsWith("set") && inout.isEmpty() && !m.flags().contains("write")) {
+        if (recv == Recv.ENTITY && ret.equals("void") && m.name().startsWith("set") && inout.isEmpty() && !m.flags().contains("write") && !m.detached()) {
             // 월드 밖 엔티티(T-212)의 설정자: 바닐라는 그 객체 값을 바꾼다 — 기록했다가 넣을 때(스폰 이벤트 전, 주인 스레드) 같은 호출로 재생한다
             List<String> args = new ArrayList<>(List.of("self"));
             for (int i = 0; i < m.params().size(); i++) args.add("a" + i);
@@ -598,7 +599,7 @@ public final class PortGen {
         List<String> call = new ArrayList<>();
         if (recv != null) switch (recv) {
             case BLOCK -> call.add("Peers.block(self, " + w + ")");
-            case ENTITY -> call.add("Peers.entity(self, " + w + ")");
+            case ENTITY -> call.add((m.detached() ? "Peers.entityOrDetached(self, " : "Peers.entity(self, ") + w + ")");
             case PLAYER -> call.add("Peers.player(self, " + w + ")");
             case CHILD -> call.add("Peers.child(self, " + w + ")");
             case LEVEL -> call.add("Peers.world(self, " + w + ")");

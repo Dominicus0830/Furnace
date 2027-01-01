@@ -364,8 +364,17 @@ class BlockBehaviour {
 
         /** 바닐라 updateNeighbourShapes: 6방향(서·동·북·남·아래·위) 이웃에 모양 갱신(updateShape → 바뀌면 updateOrDestroy). */
         public final void updateNeighbourShapes(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags, int maxUpdateDepth) {
+            if (!(level instanceof net.minecraft.world.level.Level)) {   // 생성 중인 WorldGenRegion·플러그인이 만든 LevelAccessor 는 그 객체로
+                furnacePaperUpdateNeighbourShapes(level, pos, flags, maxUpdateDepth);
+                return;
+            }
             org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.NEIGHBOUR_SHAPES, furnaceStateId, flags,
                     maxUpdateDepth, 0L, "BlockState#updateNeighbourShapes");
+        }
+
+        @org.domi.furnace.compat.nms.NmsPaperBody("updateNeighbourShapes")
+        private void furnacePaperUpdateNeighbourShapes(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags, int maxUpdateDepth) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#updateNeighbourShapes", "the body for a level that is not a world is not in the shells");
         }
 
         public final void updateIndirectNeighbourShapes(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags) {
@@ -374,8 +383,17 @@ class BlockBehaviour {
 
         /** 바닐라 updateIndirectNeighbourShapes: 레드스톤 선만 대각선 이웃 모양을 고친다(그 밖 블록은 아무것도 안 한다). */
         public void updateIndirectNeighbourShapes(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags, int maxUpdateDepth) {
+            if (!(level instanceof net.minecraft.world.level.Level)) {
+                furnacePaperUpdateIndirectNeighbourShapes(level, pos, flags, maxUpdateDepth);
+                return;
+            }
             org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.INDIRECT_SHAPES, furnaceStateId, flags,
                     maxUpdateDepth, 0L, "BlockState#updateIndirectNeighbourShapes");
+        }
+
+        @org.domi.furnace.compat.nms.NmsPaperBody("updateIndirectNeighbourShapes")
+        private void furnacePaperUpdateIndirectNeighbourShapes(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, int flags, int maxUpdateDepth) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("BlockState#updateIndirectNeighbourShapes", "the body for a level that is not a world is not in the shells");
         }
 
         /**

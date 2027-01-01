@@ -891,7 +891,7 @@ class NmsDetachedBukkitEntityTest {
         @Override public org.domi.furnace.api.internal.ChunkInternals.DetachedEntityData session() { return session; }
 
         @Override
-        public Object recordForResult(org.domi.furnace.api.internal.ChunkInternals.EntityOp.StateCall op) {
+        public Object recordForResult(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) {
             recorded.add(op);
             return null;
         }

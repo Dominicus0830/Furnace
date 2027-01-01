@@ -139,6 +139,39 @@ public class SpigotWorldConfig {
         this.simulationDistance = sd <= 0 ? 10 : sd;
     }
 
+    /** 서버 월드의 설정: 구조물 시드와 슬라임 청크 시드는 그 월드의 furnace.yml seeds.* 값이다. 정하지 않은 것(-1)은 Spigot 기본값(= 바닐라). */
+    public SpigotWorldConfig(String worldName, org.domi.furnace.api.world.World world) {
+        this(worldName);
+        var s = world.settings();
+        if (s == null) return;   // 서버 없이 만든 월드(시험)
+        villageSeed = seed(s, "village", villageSeed);
+        desertSeed = seed(s, "desert", desertSeed);
+        iglooSeed = seed(s, "igloo", iglooSeed);
+        jungleSeed = seed(s, "jungle", jungleSeed);
+        swampSeed = seed(s, "swamp", swampSeed);
+        monumentSeed = seed(s, "monument", monumentSeed);
+        oceanSeed = seed(s, "ocean", oceanSeed);
+        outpostSeed = seed(s, "outpost", outpostSeed);
+        shipwreckSeed = seed(s, "shipwreck", shipwreckSeed);
+        slimeSeed = seed(s, "slime", slimeSeed);
+        endCitySeed = seed(s, "endcity", endCitySeed);
+        netherSeed = seed(s, "nether", netherSeed);
+        mansionSeed = seed(s, "mansion", mansionSeed);
+        fossilSeed = seed(s, "fossil", fossilSeed);
+        portalSeed = seed(s, "portal", portalSeed);
+        ancientCitySeed = seed(s, "ancientcity", ancientCitySeed);
+        trailRuinsSeed = seed(s, "trailruins", trailRuinsSeed);
+        buriedTreasureSeed = seed(s, "buriedtreasure", buriedTreasureSeed);
+        int mineshaft = seed(s, "mineshaft", -1), stronghold = seed(s, "stronghold", -1);
+        if (mineshaft >= 0) mineshaftSeed = mineshaft;
+        if (stronghold >= 0) strongholdSeed = (long) stronghold;
+    }
+
+    private static int seed(org.domi.furnace.api.world.WorldSettings s, String name, int def) {
+        int v = s.getInt("seeds." + name);
+        return v < 0 ? def : v;
+    }
+
     /** 이 설정의 월드 이름. */
     public String worldName() { return worldName; }
 }

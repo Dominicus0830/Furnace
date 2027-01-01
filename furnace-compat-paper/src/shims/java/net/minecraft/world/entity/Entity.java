@@ -998,7 +998,9 @@ class Entity {
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedSteering}): 서버 돼지·스트라이더 막대 가속 상태의 조작 하나(op 는 EntityEdit.OnSteering). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public Object furnaceSteeringEdit(String what, String op, int value) {
-        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSteering(op, value));
+        Detached d = detached;
+        var edit = new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnSteering(op, value);
+        return d == null ? furnaceEdit(what, edit) : d.edit(what, edit, edit.reading());
     }
 
     /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedAnger}): 서버 워든 분노 관리의 조작 하나(op 는 EntityEdit.OnAnger). 규칙은 {@link #furnaceNavEdit} 와 같다. */
@@ -1008,6 +1010,7 @@ class Entity {
 
     /** 호환 모듈 전용(필드 리다이렉트 {@code Raider.raid}): 서버 습격자가 속한 습격의 공개 사본(없으면 null). 규칙은 {@link #furnaceNavEdit} 와 같다. */
     public org.domi.furnace.api.world.RaidInfo furnaceRaidEdit(String what) {
+        if (detached != null) return null;   // 습격에는 월드에서만 들어간다(바닐라 새 습격자의 raid 는 null)
         return (org.domi.furnace.api.world.RaidInfo) furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnRaid());
     }
 
@@ -1041,13 +1044,26 @@ class Entity {
         return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnControl(which, edit));
     }
 
-    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedBrain}): 서버 몹 두뇌의 조작 하나. 월드 밖이면 UnsupportedNmsCall, 스레드 규칙은 다른 조작과 같다. */
+    /**
+     * 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLinkedBrain}): 서버 몹 두뇌의 조작 하나. 스레드 규칙은 다른 조작과 같다. 월드 밖이면 기억·활동·일정은 샌드박스 몹에서
+     * 읽고 쓰기는 기록해 넣을 때 다시 하며, 월드가 필요한 것(틱·행동·감지)은 UnsupportedNmsCall.
+     */
     public Object furnaceBrainEdit(String what, org.domi.furnace.api.internal.ChunkInternals.BrainEdit edit) {
-        return furnaceEdit(what, new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBrain(edit));
+        Detached d = detached;
+        var op = new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnBrain(edit);
+        return d == null ? furnaceEdit(what, op) : d.edit(what, op, edit.reading());
     }
 
     /** 호환 모듈 전용(소유 규칙 {@link org.domi.furnace.compat.nms.NmsEntityOwner}): 월드에 있는 엔티티의 Furnace 핸들, 아직 월드에 없으면 null. */
     public org.domi.furnace.api.entity.Entity furnaceHandleOrNull() { return detached != null ? null : f(); }
+
+    /** 호환 모듈 전용(이식 줄 {@code detached=read|write}): 아직 월드에 없고 넣는 중도 아니면 이 엔티티의 월드 밖 손잡이, 아니면 null. */
+    public org.domi.furnace.api.entity.Entity furnaceDetachedPort() {
+        Detached d = detached;
+        if (d == null) return null;
+        d.craft(this);
+        synchronized (d) { return d.adding || d.pending != null || d.sealedTarget != null ? null : d.handle; }
+    }
 
     /** 호환 모듈 전용: 넣는 중(서버가 넣을 엔티티를 정한 뒤 스폰 이벤트 전)이면 그 엔티티 핸들, 아니면 null. */
     public org.domi.furnace.api.entity.Entity furnaceAddingHandle() {
@@ -2171,7 +2187,7 @@ class Entity {
         }
 
         @Override
-        public synchronized Object recordForResult(org.domi.furnace.api.internal.ChunkInternals.EntityOp.StateCall op) {
+        public synchronized Object recordForResult(org.domi.furnace.api.internal.ChunkInternals.EntityOp op) {
             session();
             replay(op);   // 순서: 세션에 먼저(실패하면 기록하지 않는다)
             Object r = session.lastResult();
@@ -2361,6 +2377,17 @@ class Entity {
             session().apply(op);
             ops.add(op);
             return null;
+        }
+
+        /** 월드의 엔티티와 같은 조작 하나를 월드 밖에서: 읽기는 샌드박스 엔티티에서 읽고, 쓰기는 샌드박스에 하고 기록해 넣을 때 다시 한다. */
+        synchronized <E extends org.domi.furnace.api.internal.ChunkInternals.EntityEdit & org.domi.furnace.api.internal.ChunkInternals.EntityOp> Object edit(
+                String what, E op, boolean reading) {
+            if (adding) throw notInWorld(what);
+            try {
+                return reading ? session().readEdit(op) : recordForResult(op);
+            } catch (IllegalArgumentException refused) {
+                throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
+            }
         }
 
         synchronized Object readNavigation(org.domi.furnace.api.internal.ChunkInternals.NavEdit read) { return session().navigation(read); }
