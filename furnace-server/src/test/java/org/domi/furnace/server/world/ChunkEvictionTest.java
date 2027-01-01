@@ -191,6 +191,40 @@ class ChunkEvictionTest {
         }
     }
 
+    /** 저장 앞에 플러그인 쪽 청크를 맞추다가 옆 청크의 용기가 바뀌어도(목록이 도는 중에 늘어도) 틱이 깨지지 않고 둘 다 저장된다. */
+    @Test
+    void savingOneChunk_mayQueueAnother(@TempDir Path dir) throws Exception {
+        org.domi.furnace.server.plugin.InternalsImpl.installChunkMirrorOps();
+        try (Idle t = new Idle(dir, null)) {
+            Player p = new Player(2, UUID.randomUUID(), "W", new ConcurrentEmbeddedChannel());
+            ChunkPos next = new ChunkPos(2, 0);
+            t.w.subscribeChunk(t.cp, p);
+            t.w.subscribeChunk(next, p);
+            Object shim = new Object();
+            t.run(r -> {
+                r.chunkAtBlocking(next);
+                ChunkColumn col = r.chunkAtBlocking(t.cp);
+                r.breakBlock(16, -61, 0);
+                col.attachViewHolder(shim, new org.domi.furnace.api.internal.ChunkInternals.ChunkMirror() {
+                    @Override public boolean sync() {
+                        r.breakBlock(32, -61, 0);
+                        r.saveSoon(next);
+                        return false;
+                    }
+                    @Override public void published(org.domi.furnace.api.internal.ChunkInternals.ChunkView view) {}
+                    @Override public void unloaded() {}
+                });
+                r.touchedByPlayer(24, 8);
+                r.saveSoon(new ChunkPos(0, 0));
+                r.tick();
+                r.tick();
+            });
+            java.lang.ref.Reference.reachabilityFence(shim);
+            assertEquals(true, t.airOnDisk(-61));
+            assertNotNull(t.store.readChunk(2, 0), "맞추는 동안 바뀐 옆 청크도 곧 써진다");
+        }
+    }
+
     /** 플러그인이 내릴 때 저장을 막으면(setSaveChunk(false)) 미리 저장한 것도 남지 않는다. */
     @Test
     void vetoedUnload_putsBackWhatWasOnDisk(@TempDir Path dir) throws Exception {
