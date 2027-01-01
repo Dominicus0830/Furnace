@@ -76,15 +76,23 @@ public final class ExperienceOrb extends Entity {
     /**
      * Spigot·Paper 경험치 합치기(merge-radius.exp, T-122 — CraftEventFactory.doEntityAddEventCalling, 스폰 이벤트 뒤·추적 전): 새로 넣는 이 구슬이
      * 상자 inflate(r, r, r) 안의 count 가 같은 구슬 값을 흡수하고 그 구슬을 지운다. 합이 int 를 넘으면 그 구슬은 건너뛴다.
-     * Paper 의 experience-merge-max-value 는 기본(-1, 상한 없음)만 따른다. r 이 0 이하(기본)면 부르지 않는다 — 바닐라.
+     * r 이 0 이하(기본)면 부르지 않는다 — 바닐라.
      */
     public void absorbNearbyOnSpawn(ChunkLevel level, double r) {
+        // Paper experience-merge-max-value(-1 = 제한 없음): 이 값 이상인 구슬은 합치지 않고, 넘치는 몫은 상대 구슬에 남긴다
+        int max = level.game().i(org.domi.furnace.server.config.game.GameKeys.EXP_MERGE_MAX);
+        if (max > 0 && value >= max) return;
         for (Entity e : level.getEntitiesOfType(ExperienceOrb.class, boundingBox().inflate(r, r, r), x -> x != this)) {
             ExperienceOrb o = (ExperienceOrb) e;
-            if (o.isRemoved() || o.count != count) continue;
+            if (o.isRemoved() || o.count != count || max > 0 && o.value >= max) continue;
             long total = (long) value + (long) o.value;
             if ((int) total < 0) continue;
             if (!level.gameEvents().experienceOrbMerge(this, o)) continue;   // Paper ExperienceOrbMergeEvent
+            if (max > 0 && total > max) {
+                o.value = (int) (total - max);
+                value = max;
+                continue;   // Paper 도 다음 구슬로 간다
+            }
             value = (int) total;
             o.discard();
         }

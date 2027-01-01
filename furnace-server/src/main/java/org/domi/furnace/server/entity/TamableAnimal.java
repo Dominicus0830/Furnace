@@ -56,7 +56,7 @@ public abstract class TamableAnimal extends Animal {
     @Override
     protected boolean checkLeashDistance(Rider holder, float dist) {
         if (isInSittingPose()) {
-            if (dist > 10.0F) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
+            if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
             return false;
         }
         return super.checkLeashDistance(holder, dist);

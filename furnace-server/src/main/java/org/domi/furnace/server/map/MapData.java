@@ -335,10 +335,13 @@ public final class MapData {
     public synchronized Iterable<Banner> banners() { return new ArrayList<>(bannerMarkers.values()); }
 
     /**
-     * MapItemSavedData.toggleBanner(level, pos): 지도 안(표식 칸 환산 ±63)의 깃발이면 — 이미 같은 깃발 표식이 있으면 지우고, 없으면(256개 미만일 때) 더한다.
+     * MapItemSavedData.toggleBanner(level, pos): 지도 안(표식 칸 환산 ±63)의 깃발이면 — 이미 같은 깃발 표식이 있으면 지우고, 없으면(상한 미만일 때) 더한다.
      * banner 는 MapBanner.fromWorld(그 칸에 깃발 블록 엔티티가 없으면 null), dayTime 은 레벨 시각(네더 지도에서 표식이 돈다). 바뀌었으면 참.
      */
-    public synchronized boolean toggleBanner(int x, int z, Banner banner, long dayTime) {
+    public boolean toggleBanner(int x, int z, Banner banner, long dayTime) { return toggleBanner(x, z, banner, dayTime, -1); }
+
+    /** 표식 상한을 준 것(Paper maps.item-frame-cursor-limit 은 깃발에도 걸린다). -1 = 바닐라의 256. */
+    public synchronized boolean toggleBanner(int x, int z, Banner banner, long dayTime, int cursorLimit) {
         double d = x + 0.5, e = z + 0.5;
         int i = 1 << scale;
         double f = (d - centerX) / i, g = (e - centerZ) / i;
@@ -349,7 +352,7 @@ public final class MapData {
                 removeDecoration(banner.key());
                 return true;
             }
-            if (!isTrackedCountOverLimit(MAX_BANNERS_OR_FRAMES)) {
+            if (!isTrackedCountOverLimit(cursorLimit < 0 ? MAX_BANNERS_OR_FRAMES : cursorLimit)) {
                 bannerMarkers.put(banner.key(), banner);
                 addDecoration(banner.decorationType(), dayTime, banner.key(), d, e, 180.0, banner.nameJson() == null ? null : org.domi.furnace.server.item.FlatText.parse(banner.nameJson()));
                 return true;
@@ -477,7 +480,13 @@ public final class MapData {
      * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 map_decorations.
      */
     public void tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
-        tickCarriedBy(player, stack, mapId, frame, dayTime, stackMarkers, true);
+        tickCarriedBy(player, stack, mapId, frame, dayTime, stackMarkers, true, -1);
+    }
+
+    /** 액자 표식 상한이 없는 것(바닐라). */
+    synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
+            boolean scanRemoved) {
+        return tickCarriedBy(player, stack, mapId, frame, dayTime, stackMarkers, scanRemoved, -1);
     }
 
     /**
@@ -485,7 +494,7 @@ public final class MapData {
      * — 그 사이 늘어난 사람은 player 뿐이라 전체를 다시 훑지 않는다. 사라진 사람을 뺐으면 참(뺀 자리 다음 사람은 이번에 건너뛰므로 다음 부름이 봐야 한다).
      */
     synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
-            boolean scanRemoved) {
+            boolean scanRemoved, int frameCursorLimit) {
         Holding hp = carriedByPlayers.get(player);
         if (hp == null) {
             hp = new Holding(player);
@@ -518,7 +527,9 @@ public final class MapData {
                 removeDecoration("frame-" + existing.entityId());
             }
             frameMarkers.put(frame.key(), frame);
-            addDecoration(MapDecorationType.FRAME, dayTime, "frame-" + frame.entityId(), frame.x(), frame.z(), frame.rotation(), null);
+            if (frameCursorLimit < 0 || decorations.size() < frameCursorLimit) {   // Paper maps.item-frame-cursor-limit
+                addDecoration(MapDecorationType.FRAME, dayTime, "frame-" + frame.entityId(), frame.x(), frame.z(), frame.rotation(), null);
+            }
             setDirty();
         }
         if (stackMarkers != null && !stackMarkers.isEmpty() && !decorations.keySet().containsAll(stackMarkers.keySet())) {

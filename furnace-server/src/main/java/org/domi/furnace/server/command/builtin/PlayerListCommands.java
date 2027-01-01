@@ -131,7 +131,7 @@ public final class PlayerListCommands {
         for (Player p : server.players()) {
             var profile = ServerCore.profileOf(p);
             if (!server.lists().getWhiteList().isListed(profile) && !server.lists().isOp(profile)) {
-                p.kick(new Disconnect(Text.translatable("multiplayer.disconnect.not_whitelisted")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.WHITELIST);
+                p.kick(new Disconnect(org.domi.furnace.server.config.PaperSettings.current().whitelistText()), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.WHITELIST);
             }
         }
     }

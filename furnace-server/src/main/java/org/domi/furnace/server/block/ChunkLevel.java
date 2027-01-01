@@ -2,6 +2,7 @@
 // 청크를 어디서 얻는지(소유 region 의 로드된 청크)와 변경 방송·저장 표시는 하위 클래스가 정한다.
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.world.StateIds;
 import org.domi.furnace.server.i18n.Lang;
@@ -170,6 +171,9 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 어느 레벨에 있든 접속해 있는 그 UUID 의 플레이어(services 위임). 없으면 null. */
     public org.domi.furnace.server.entity.Player onlinePlayer(java.util.UUID id) { return services().onlinePlayer(id); }
+
+    @Override
+    public org.domi.furnace.server.config.game.GameValues game() { return services().game(); }
 
     /**
      * LevelChunk.setBlockState 의 블록 엔티티 부분: 있던 것이 이 상태에 맞지 않으면 지우고, 없으면 블록이 새로 만들고(newBlockEntity),
@@ -721,7 +725,7 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     private void updateNavigations(Pos pos, int old, int now) {
         var mobs = entities.mobs();
-        if (mobs.isEmpty()) return;
+        if (mobs.isEmpty() || !game().bool(org.domi.furnace.server.config.game.GameKeys.PATHFIND_ON_BLOCK_UPDATE)) return;   // Paper misc(기본 켬)
         Shape before = BlockBehaviors.of(old).getCollisionShape(old, this, pos, CollisionContext.EMPTY);
         Shape after = BlockBehaviors.of(now).getCollisionShape(now, this, pos, CollisionContext.EMPTY);
         if (!Shape.differs(before, after) || !entities.mayRecomputePath(pos)) return;
@@ -774,6 +778,8 @@ public abstract class ChunkLevel implements BlockLevel {
             attachCustomBlockEntity(col, pos, attachEntry, CustomBlockHooks.get());
             attachEntry = null;
         }
+        var xray = antiXray();
+        if (xray != null) antiXrayBlockChanged(xray, col, pos, old, state);
         markDirty(pos.x() >> 4, pos.z() >> 4);
         if (col.light() != null && org.domi.furnace.server.light.LightTables.hasDifferentLightProperties(old, state)) {
             lightEngine().blockChanged(pos.x(), pos.y(), pos.z());   // 하늘빛 원천을 고치고 검사를 건다(계산은 틱 끝 runLightUpdates)
@@ -1243,11 +1249,14 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col == null) return;
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         boolean raining = isRaining();
-        if (raining && isThundering() && random.nextInt(100000) == 0) {
+        var values = game();
+        int thunder = values.bool(GameKeys.DISABLE_THUNDER) ? 0 : values.i(GameKeys.THUNDER_CHANCE);
+        if (raining && isThundering() && thunder > 0 && random.nextInt(thunder) == 0) {
             Pos strike = findLightningTargetAround(blockRandomPos(x0, 0, z0));
             if (isRainingAt(strike)) {
                 var diff = getCurrentDifficultyAt(strike);
-                boolean trap = gameRule("doMobSpawning") && random.nextDouble() < diff.effectiveDifficulty() * 0.01
+                double horseChance = game().d(org.domi.furnace.server.config.game.GameKeys.SKELETON_HORSE_CHANCE);   // -1 = 바닐라 0.01
+                boolean trap = gameRule("doMobSpawning") && random.nextDouble() < diff.effectiveDifficulty() * (horseChance < 0 ? 0.01 : horseChance)
                         && !B.is(getBlockState(strike.below()), "lightning_rod");
                 if (trap) {
                     var horse = new org.domi.furnace.server.entity.SkeletonHorse(this, nextEntityId());
@@ -1262,8 +1271,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
-        for (int l = 0; l < randomTickSpeed; l++) {
-            if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
+        if (!values.bool(GameKeys.DISABLE_ICE_AND_SNOW)) {   // Paper environment.disable-ice-and-snow
+            for (int l = 0; l < randomTickSpeed; l++) {
+                if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
+            }
         }
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
@@ -1279,6 +1290,8 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     void randomTickSections(ChunkColumn col, int x0, int z0, int randomTickSpeed) {
         ChunkSection[] sections = col.sections();
+        var game = game();
+        boolean scaled = RandomTickRates.scaled(game);
         assert col.randomTickMaskCovers() : "무작위 틱 구역 마스크가 무작위 틱 받는 구역을 놓침";
         for (int si = col.nextRandomTickingSection(0); si < sections.length; si = col.nextRandomTickingSection(si + 1)) {
             if (!col.randomTickCellsKnown(si) && (sections[si] == null || !sections[si].isRandomlyTicking())) continue;   // 아는 구역은 마스크 비트가 곧 답이다
@@ -1296,12 +1309,18 @@ public abstract class ChunkLevel implements BlockLevel {
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
                 BlockBehavior b = BlockBehaviors.at(this, p, st);   // 사용자 블록(바탕 상태가 무작위 틱 받는 블록이어도)은 바닐라 무작위 틱을 받지 않는다
-                if (b.isRandomlyTicking(st)) {
-                    var hook = VanillaBlockHooks.of(b, st);
-                    if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+                if (!scaled) {
+                    randomTickCell(p, st, b);
+                    continue;
                 }
-                int f = b.getFluidState(st);
-                if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
+                if (!b.isRandomlyTicking(st) && !Fluids.isLava(b.getFluidState(st))) continue;
+                for (int left = RandomTickRates.runs(game, st, random), block = B.block(st); left > 0; left--) {
+                    randomTickCell(p, st, b);
+                    if (left == 1) break;
+                    st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);   // 자란 만큼 상태가 바뀐다. 다른 블록이 됐으면 그만
+                    if (B.block(st) != block) break;
+                    b = BlockBehaviors.at(this, p, st);
+                }
             }
         }
     }
@@ -1503,13 +1522,55 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean test(int chunkX, int chunkZ);
     }
 
+    // ------------------------------------------------------------------ 엑스레이 막기(드러난 칸 다시 보내기)
+
+    /** 이 월드의 엑스레이 막기(꺼져 있으면 null). */
+    protected org.domi.furnace.server.world.AntiXray antiXray() { return null; }
+
+    /** 칸이 막힌 블록에서 뚫린 블록으로 바뀌었으면 둘레의 가려 보낸 칸을 틱 끝에 진짜로 다시 보낸다(Paper onBlockChange). */
+    private void antiXrayBlockChanged(org.domi.furnace.server.world.AntiXray x, ChunkColumn col, Pos pos, int old, int state) {
+        if (pos.y() > x.updateMaxY()) return;
+        if (org.domi.furnace.server.world.AntiXray.looksActive()) {
+            // 옛 칸이 어떻게 보였는지는 이미 모른다 — 막혀 있던 것으로 본다
+            if (x.solid(CustomBlockHooks.clientState(col, pos.x() & 15, pos.y(), pos.z() & 15, state))) return;
+        } else if (!x.solid(old) || x.solid(state)) {
+            return;
+        }
+        antiXrayReveal(x, pos);
+    }
+
+    /** 플레이어가 칸을 때리기 시작·그만뒀다(Paper onPlayerLeftClickBlock): 부수기 전에 둘레를 미리 진짜로 보낸다. */
+    @Override
+    public void antiXrayLeftClick(Pos pos) {
+        var x = antiXray();
+        if (x != null && pos.y() <= x.updateMaxY()) antiXrayReveal(x, pos);
+    }
+
+    private void antiXrayReveal(org.domi.furnace.server.world.AntiXray x, Pos pos) {
+        int r = x.radius();
+        for (int dy = -r; dy <= r; dy++) {
+            int y = pos.y() + dy;
+            if (isOutsideBuildHeight(y)) continue;
+            int rz = r - Math.abs(dy);
+            for (int dz = -rz; dz <= rz; dz++) {
+                int rx = rz - Math.abs(dz);
+                for (int dx = -rx; dx <= rx; dx++) {
+                    if ((dx | dy | dz) == 0) continue;
+                    int bx = pos.x() + dx, bz = pos.z() + dz;
+                    ChunkColumn col = chunk(bx >> 4, bz >> 4);
+                    if (col != null && x.hides(col.getBlock(bx & 15, y, bz & 15))) markChanged(new Pos(bx, y, bz));
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ 변경 방송(바닐라 ChunkHolder.blockChanged / broadcastChanges)
 
     /** 마지막에 표시한 구역 — 한 번에 많은 칸이 바뀌면 거의 늘 같은 구역이다. changed 에서 무엇이든 빠지면 비운다. */
     private SectionChanges lastChanged;
     private long lastChangedKey;
 
-    private void markChanged(Pos pos) {
+    protected final void markChanged(Pos pos) {
         int cx = pos.x() >> 4, cz = pos.z() >> 4, sy = pos.y() >> 4;
         long key = ((long) cx & 0x3FFFFF) << 42 | ((long) cz & 0x3FFFFF) << 20 | (long) sy & 0xFFFFF;
         short local = (short) ((pos.x() & 15) << 8 | (pos.z() & 15) << 4 | pos.y() & 15);
@@ -1734,7 +1795,17 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         // 서버의 모든 플레이어에게, 저마다 듣는 자리로: 32칸 안이면 그 칸, 멀면 그쪽으로 32칸 떨어진 자리, 다른 차원이면 제자리
         String here = dimension();
+        int radius = switch (type) {   // Spigot *-sound-radius(0 = 온 월드, 바닐라)
+            case 1023 -> game().i(org.domi.furnace.server.config.game.GameKeys.WITHER_SOUND_RADIUS);
+            case 1038 -> game().i(org.domi.furnace.server.config.game.GameKeys.PORTAL_SOUND_RADIUS);
+            case 1028 -> game().i(org.domi.furnace.server.config.game.GameKeys.DRAGON_SOUND_RADIUS);
+            default -> 0;
+        };
         services().forEachServerPlayer(p -> {
+            if (radius > 0) {   // 켠 때만: 같은 차원에서 가로 거리가 반경 안인 사람
+                double dx = pos.x() - p.x(), dz = pos.z() - p.z();
+                if (!dimension().equals(p.dimension()) || dx * dx + dz * dz > (double) radius * radius) return;
+            }
             org.domi.furnace.server.entity.Vec3 self = new org.domi.furnace.server.entity.Vec3(p.x(), p.y(), p.z()), at = self;
             if (here.equals(p.dimension())) {
                 org.domi.furnace.server.entity.Vec3 source = new org.domi.furnace.server.entity.Vec3(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5);
@@ -1960,6 +2031,9 @@ public abstract class ChunkLevel implements BlockLevel {
         double[] b = dimension.equals(dimension()) ? borderBounds() : services().borderBoundsOf(dimension);
         return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - (double) 1.0E-5F)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - (double) 1.0E-5F)));
     }
+
+    /** 다른 차원 레벨의 furnace.yml 값. */
+    public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return dimension.equals(dimension()) ? game() : services().gameOf(dimension); }
 
     /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
     public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
@@ -2501,6 +2575,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void angerNearbyPiglins(BlockActor player, boolean requireLineOfSight) {
+        if (requireLineOfSight && !game().bool(GameKeys.PIGLINS_GUARD_CHESTS)) return;   // 용기를 열 때(블록을 캘 때는 태그대로)
         if (player != null && player.handle() instanceof org.domi.furnace.server.entity.Player p) {
             org.domi.furnace.server.entity.PiglinAi.angerNearbyPiglins(this, p, requireLineOfSight);
         }
@@ -3419,10 +3494,26 @@ public abstract class ChunkLevel implements BlockLevel {
         ChunkColumn col = chunk(pos.x() >> 4, pos.z() >> 4);
         if (col != null) {
             moon = MOON_BRIGHTNESS_PER_PHASE[(int) (dayTime() / 24000L % 8L + 8L) % 8];
-            inhabited = col.inhabitedTime();
+            int fixed = game().i(org.domi.furnace.server.config.game.GameKeys.FIXED_INHABITED_TIME);
+            inhabited = fixed < 0 ? col.inhabitedTime() : fixed;
         }
         return new org.domi.furnace.server.entity.DifficultyInstance(difficulty(), dayTime(), inhabited, moon,
                 org.domi.furnace.server.world.DifficultyModifiers.local());
+    }
+
+    private long tntBudgetTick = Long.MIN_VALUE;
+    private int tntBudgetUsed;
+
+    /** Spigot max-tnt-per-tick(0 이하 = 제한 없음): 이번 틱에 점화된 TNT 하나를 더 움직여도 되는가. 수는 region 마다 센다. */
+    public boolean takeTntTick() {
+        int max = game().i(org.domi.furnace.server.config.game.GameKeys.MAX_TNT_PER_TICK);
+        if (max <= 0) return true;
+        long now = gameTime();
+        if (now != tntBudgetTick) {
+            tntBudgetTick = now;
+            tntBudgetUsed = 0;
+        }
+        return ++tntBudgetUsed <= max;
     }
 
     /** 새 엔티티 id(서버 전역 — 플레이어와 같은 발급기). 기본은 테스트용 따로 센 값. */
@@ -3483,6 +3574,9 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** ChunkMap.isChunkTracked: 그 플레이어가 그 청크를 받았는가. */
     protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return true; }
+
+    /** 이 레벨의 시뮬레이션 거리(월드별로 정한 값이 있으면 그것). */
+    protected int simulationDistance() { return services().simulationDistance(); }
 
     private final EntityTracker.Viewers viewers = new EntityTracker.Viewers() {
         public int viewDistance(Player p) { return viewDistanceFor(p); }
@@ -3586,7 +3680,7 @@ public abstract class ChunkLevel implements BlockLevel {
         // 처리기가 옮겼으면 구역 목록을 맞춘다 — 추적기가 없는 동안에는 setPosRaw 가 구역 이동을 알리지 않는다(Paper 도 이벤트 뒤 위치로 넣는다)
         if (e.sectionKey() != addedKey) entities.moved(e);
         if (e instanceof org.domi.furnace.server.entity.ExperienceOrb orb) {   // Spigot·Paper merge-radius.exp(T-122, 기본 끔 = 바닐라)
-            double r = org.domi.furnace.server.config.EntityHandleSettings.current().expMerge();
+            double r = game().handles().expMerge();
             if (r > 0) orb.absorbNearbyOnSpawn(this, r);
         }
         // 번호 색인이 추적 시작(=보는 플레이어에게 스폰 묶음 보내기)보다 먼저다 — 바닐라·Paper 도 visibleEntityStorage(EntityLookup)에 넣은 뒤
@@ -3669,6 +3763,7 @@ public abstract class ChunkLevel implements BlockLevel {
         int range = effectiveTrackingRange(e);
         if (range == 0) return;
         e.tracker = new EntityTracker(e, range);
+        e.tracker.setVerticalRange(org.domi.furnace.server.entity.EntityTrackingRange.verticalOf(e, game()));
         entities.trackingChanged(e);
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.updatePlayers(trackingPlayers(), viewers);
@@ -3676,9 +3771,28 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 플러그인 값(있으면) 또는 종류·설정의 추적 거리에 방송 거리 비율을 적용한 것. */
     private int effectiveTrackingRange(Entity e) {
-        int range = e.pluginTrackingRange >= 0 ? e.pluginTrackingRange : org.domi.furnace.server.entity.EntityTrackingRange.of(e,
-                e.type().clientTrackingRange() * 16, org.domi.furnace.server.config.EntityHandleSettings.current());
+        var g = game();
+        int vanilla = e.type().clientTrackingRange() * 16;
+        int range = e.pluginTrackingRange;
+        if (range < 0 && vanilla > 0) range = g.i(org.domi.furnace.server.config.game.GameKeys.TRACKING_RANGE, e.type().id());   // 바닐라가 추적하지 않는 종류는 켜지 않는다
+        if (range < 0) range = org.domi.furnace.server.entity.EntityTrackingRange.of(e, vanilla, g.handles());
         return services().entityBroadcastRangePercentage() * range / 100;
+    }
+
+    /** 추적 거리를 마지막으로 맞춘 설정 한 벌. */
+    private org.domi.furnace.server.config.game.GameValues trackedGame;
+
+    /** 설정이 바뀌었으면(다시 읽기·명령·플러그인) 이미 있는 엔티티의 추적 거리도 맞춘다. 거리가 그대로인 엔티티는 건드리지 않는다. 틱마다 한 번, 주인 region 스레드. */
+    public void followTrackingSettings() {
+        var g = game();
+        if (g == trackedGame) return;
+        trackedGame = g;
+        for (Entity e : entities.tickSnapshot()) {
+            if (e.isRemoved()) continue;
+            int range = effectiveTrackingRange(e);
+            if (e.tracker != null) e.tracker.setVerticalRange(org.domi.furnace.server.entity.EntityTrackingRange.verticalOf(e, g));
+            if (range != (e.tracker == null ? 0 : e.tracker.range())) setTrackingRange(e, e.pluginTrackingRange);
+        }
     }
 
     /** 플러그인의 엔티티별 추적 거리(-1 = 기본): 이 레벨에 들어 있으면 곧바로 보임을 다시 정하고, 아니면 넣을 때 쓴다. 주인 region 스레드. */
@@ -3797,7 +3911,7 @@ public abstract class ChunkLevel implements BlockLevel {
      * 표시하고, 이번 tickEntities 가 범위 밖 엔티티에 inactiveTick 을 돌리게 한다. 꺼져 있으면 엔티티 틱은 바닐라 그대로다.
      */
     public void activateEntities(Iterable<org.domi.furnace.server.entity.Player> players) {
-        org.domi.furnace.server.entity.EntityActivation.activate(this, activation, players, services().simulationDistance());
+        org.domi.furnace.server.entity.EntityActivation.activate(this, activation, players, simulationDistance());
     }
 
     /**
@@ -3831,7 +3945,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 e.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DISCARD);
                 continue;
             }
-            if (!ticking.test(key)) continue;
+            if (!ticking.test(key)) {
+                if (e instanceof org.domi.furnace.server.entity.ThrownEnderpearl pearl && pearl.tickCount > 0) pearl.forgetOwner();
+                continue;
+            }
             org.domi.furnace.server.entity.Rider v = e.vehicle();
             if (v != null) {   // 탄 것은 탈것이 틱한다
                 if (!v.isRemoved() && v.hasPassenger(e)) continue;
@@ -3965,7 +4082,8 @@ public abstract class ChunkLevel implements BlockLevel {
     public void playerMoved(Player p) {
         if (VERIFY_TRACK_CANDIDATES && !seenIndexCovers(p)) throw new AssertionError("tracking reverse index is missing an entity: " + p);
         int n = entities.size();
-        if (n < CANDIDATE_MIN_ENTITIES || !playerMovedCandidates(p)) playerMovedFullScan(p);
+        // 높이 추적 거리가 켜지면 위아래 이동만으로 보임이 바뀌어 후보 계산(가로 거리)이 놓친다 — 다 돈다
+        if (n < CANDIDATE_MIN_ENTITIES || game().bool(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y) || !playerMovedCandidates(p)) playerMovedFullScan(p);
     }
 
     /**
@@ -4298,11 +4416,12 @@ public abstract class ChunkLevel implements BlockLevel {
         col.entitiesLoaded(true);
         if (root == null || !(root.tags().get("Entities") instanceof org.domi.furnace.server.net.io.nbt.NbtList list) || list.size() == 0) return;
         col.entitiesOnDisk(true);
+        var limit = EntitySaveLimit.of(game());
         for (Object o : list.items()) {
             if (!(o instanceof org.domi.furnace.server.net.io.nbt.NbtCompound tag)) continue;
             Entity e = org.domi.furnace.server.entity.Entities.load(this, tag);
             if (e == null) col.foreignEntities().add(tag);
-            else addFreshEntityWithPassengers(e);
+            else if (limit == null || limit.take(e)) addFreshEntityWithPassengers(e);
         }
     }
 
@@ -4327,7 +4446,9 @@ public abstract class ChunkLevel implements BlockLevel {
         }
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         java.util.List<Entity> in = entities.inChunk(cx, cz);
+        var limit = EntitySaveLimit.of(game());
         for (Entity e : in) {
+            if (limit != null && e.savedWithChunk() && !limit.take(e)) continue;
             var tag = e.savedWithChunk() ? e.save() : null;   // 플레이어 하나만 태운 탈것은 그 플레이어 데이터에(RootVehicle)
             if (tag != null) list.add(tag);
         }
@@ -4772,6 +4893,14 @@ public abstract class ChunkLevel implements BlockLevel {
         return m.shape;
     }
 
+    /** Paper collidingWithWorldBorder: 상자가 보더 선에 걸쳐(또는 닿아) 있는가. */
+    public boolean touchesBorderEdge(AABB box) {
+        double[] b = borderBounds();
+        double x0 = Math.floor(b[0]) + 1.0E-7, z0 = Math.floor(b[1]) + 1.0E-7, x1 = Math.ceil(b[2]) - 1.0E-7, z1 = Math.ceil(b[3]) - 1.0E-7;
+        boolean inside = box.minX() > x0 && box.maxX() < x1 && box.minZ() > z0 && box.maxZ() < z1;
+        return !inside && box.maxX() >= x0 - 2.0E-7 && box.minX() <= x1 + 2.0E-7 && box.maxZ() >= z0 - 2.0E-7 && box.minZ() <= z1 + 2.0E-7;
+    }
+
     private static boolean same(double a, double b) { return Double.doubleToRawLongBits(a) == Double.doubleToRawLongBits(b); }
 
     /** findSupportingBlock(entity, box): 겹치는 충돌 블록 중 엔티티 위치에서 가운데가 가장 가까운 것(같으면 compareTo 가 큰 쪽). */
@@ -4833,6 +4962,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public boolean isCatSittingAbove(Pos pos) {
+        if (game().bool(GameKeys.NO_CHEST_CATS)) return false;
         var l = entities.getEntitiesOfClass(org.domi.furnace.server.entity.Cat.class,
                 new AABB(pos.x(), pos.y() + 1, pos.z(), pos.x() + 1, pos.y() + 2, pos.z() + 1), c -> c.isInSittingPose());
         return !l.isEmpty();

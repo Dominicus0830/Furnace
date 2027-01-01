@@ -17,6 +17,9 @@ public interface CustomSpawnerHost {
 
     boolean gameRule(String name);
 
+    /** 그 차원 월드의 furnace.yml 값. */
+    default org.domi.furnace.server.config.game.GameValues game() { return org.domi.furnace.server.config.game.GameValues.DEFAULT; }
+
     long dayTime();
 
     /** Level.isDay. */

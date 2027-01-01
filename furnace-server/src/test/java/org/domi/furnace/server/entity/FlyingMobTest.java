@@ -96,9 +96,15 @@ class FlyingMobTest {
         phantom.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(phantom.blockPosition()));
         level.addFreshEntity(phantom);
         boolean swooped = false;
-        for (int t = 0; t < 1200 && !swooped; t++) {
-            tick(level, 1, p);
-            if (phantom.attackPhase == Phantom.AttackPhase.SWOOP) swooped = true;
+        // Paper 기본은 잠 안 잔 플레이어만 겨눈다 — 여기서는 바닐라처럼 모두
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("entities.behavior.phantoms-only-attack-insomniacs", "false");
+        try {
+            for (int t = 0; t < 1200 && !swooped; t++) {
+                tick(level, 1, p);
+                if (phantom.attackPhase == Phantom.AttackPhase.SWOOP) swooped = true;
+            }
+        } finally {
+            org.domi.furnace.server.config.PaperSettings.install(null);
         }
         assertTrue(phantom.isAlive(), "밤에는 불타지 않는다");
         assertTrue(swooped, "급강하 단계에 들어간다");

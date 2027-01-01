@@ -1292,6 +1292,13 @@ public abstract non-sealed class Entity implements Rider {
     public void checkBelowWorld() {
         var rules = level.toggles();   // Paper Entity.checkBelowWorld(월드별 허공 피해 켬·최소 높이 오프셋)
         if (rules.voidEnabled() && y < level.minBuildHeight() + rules.voidOffset()) onBelowWorld();
+        else if (level.dimensionType().hasCeiling() && aboveRoof(level.game(), y)) onBelowWorld();
+    }
+
+    /** furnace.yml nether-roof: 천장 있는 월드에서 이 높이부터 허공처럼 다룬다(Paper nether-ceiling-void-damage-height). */
+    public static boolean aboveRoof(org.domi.furnace.server.config.game.GameValues game, double y) {
+        int from = game.i(org.domi.furnace.server.config.game.GameKeys.NETHER_ROOF_DAMAGE);
+        return from >= 0 && y >= from;
     }
 
     protected void onBelowWorld() { discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); }
@@ -1638,6 +1645,7 @@ public abstract non-sealed class Entity implements Rider {
     /** push(entity): 같은 탈것이 아니고 둘 다 물리가 있으면 가로로 서로 민다(가까울수록 세게, 0.05 배). */
     public void push(Entity e) {
         if (isPassengerOfSameVehicle(e) || e.noPhysics || noPhysics) return;
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.ONLY_PLAYERS_COLLIDE)) return;   // 둘 다 플레이어가 아니다(플레이어는 pushByPlayer)
         double dx = e.x - x, dz = e.z - z;
         double d = Math.max(Math.abs(dx), Math.abs(dz));
         if (d >= 0.01F) {

@@ -261,6 +261,9 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override
     public void die(Damage source) {
         if (!isRemoved() && !dead) {
+            if (org.domi.furnace.server.config.PaperSettings.current().logVillagerDeaths()) {
+                DEATH_LOG.info("Villager {} died, message: '{}'", this, combatDeathMessage().getString());
+            }
             Targetable killer = damageSourceEntity();
             if (killer != null) tellWitnessesThatIWasMurdered(killer);
             releaseAllPois();
@@ -933,7 +936,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override
     public void inactiveTick() {
         if (getUnhappyCounter() > 0) setUnhappyCounter(getUnhappyCounter() - 1);
-        if (isEffectiveAi()) customServerAiStep(!org.domi.furnace.server.config.EntityActivationSettings.current().tickInactiveVillagers());
+        if (isEffectiveAi()) customServerAiStep(!level.game().activation().tickInactiveVillagers());
         maybeDecayGossip();
         super.inactiveTick();
     }

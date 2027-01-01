@@ -62,6 +62,40 @@ class PistonTest {
         assertEquals("minecraft:stone", at(level, 2, -60, 0), "보통 피스톤은 당기지 않는다");
     }
 
+    /** 3번 칸에 움직이는 피스톤이 놓이는 순간 2번 칸의 블록이 바뀌는 레벨(복제 장치가 하는 일을 손으로). */
+    private static BlockPlacementTest.TestLevel changesSourceMidMove() {
+        return new BlockPlacementTest.TestLevel() {
+            @Override public boolean setBlock(Pos pos, int state, int flags, int limit) {
+                boolean done = super.setBlock(pos, state, flags, limit);
+                if (pos.equals(new Pos(3, -60, 0)) && B.describe(state).startsWith("minecraft:moving_piston")) {
+                    super.setBlock(new Pos(2, -60, 0), B.defaultState("minecraft:gold_block"), 18, limit);
+                }
+                return done;
+            }
+        };
+    }
+
+    private static String pushedSecondBlock() {
+        var level = changesSourceMidMove();
+        level.setBlock(new Pos(0, -60, 0), piston("minecraft:piston", "east"), 3);
+        level.setBlock(new Pos(1, -60, 0), B.defaultState("minecraft:stone"), 3);
+        level.setBlock(new Pos(2, -60, 0), B.defaultState("minecraft:dirt"), 3);
+        level.setBlock(new Pos(-1, -60, 0), B.defaultState("minecraft:redstone_block"), 3);
+        step(level, 4);
+        return at(level, 3, -60, 0);
+    }
+
+    @Test
+    void pistonDuplication_blockedByDefault_allowedBySetting() {
+        assertEquals("minecraft:gold_block", pushedSecondBlock(), "Paper 기본: 옮기는 순간의 상태를 옮긴다");
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("unsupported-settings.allow-piston-duplication", "true");
+        try {
+            assertEquals("minecraft:dirt", pushedSecondBlock(), "바닐라: 밀기 전에 읽어 둔 상태를 옮긴다");
+        } finally {
+            org.domi.furnace.server.config.PaperSettings.install(null);
+        }
+    }
+
     @Test
     void stickyPiston_pullsBlockBack() {
         var level = new BlockPlacementTest.TestLevel();

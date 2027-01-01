@@ -22,8 +22,10 @@ public class CaveVinesBlock extends GrowingPlantBlock.GrowingPlantHead {
     protected int bodyFromHead(int head, int body) { return CaveVines.BERRIES.with(body, CaveVines.BERRIES.is(head)); }
 
     @Override
-    protected int growIntoState(int state, RandomSource random) {
-        return CaveVines.BERRIES.with(super.growIntoState(state, random), random.nextFloat() < 0.11F);
+    protected int growIntoState(int state, BlockLevel level, RandomSource random) {
+        // Spigot growth.glowberry-modifier(% — 100 = 바닐라 11%)
+        float chance = 0.11F * (level.game().i(org.domi.furnace.server.config.game.GameKeys.GLOW_BERRY_PERCENT) / 100.0F);
+        return CaveVines.BERRIES.with(super.growIntoState(state, random), random.nextFloat() < chance);
     }
 
     @Override

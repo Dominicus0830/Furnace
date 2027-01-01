@@ -1,6 +1,7 @@
 // 바닐라 Phantom: 밤에 하늘에서 나타나는 날아다니는 몹. 기준점 위를 맴돌다가 플레이어를 향해 급강하해 공격한다. 크기(size)에 따라 몸집과 공격력이 커진다. 낮에 불탄다. 고양이를 무서워한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -362,6 +363,11 @@ public class Phantom extends FlyingMob implements Enemy {
         }
     }
 
+    private static boolean isInsomniac(Player p) {
+        int need = PaperSettings.current().insomniaStartTicks();
+        return need > 0 && Math.max(1, p.stats() == null ? 1 : p.stats().get("minecraft:time_since_rest")) >= need;
+    }
+
     private final class PhantomAttackPlayerTargetGoal extends Goal {
         private final TargetingConditions attackTargeting = TargetingConditions.forCombat().range(64.0);
         private int nextScanTick = reducedTickDelay(20);
@@ -381,7 +387,8 @@ public class Phantom extends FlyingMob implements Enemy {
                 players.sort(Comparator.comparingDouble(Player::y).reversed());
                 for (Player p : players) {
                     if (canAttack(p, DEFAULT_TARGETING)) {
-                        setTarget(p, TargetReason.CLOSEST_PLAYER, true);
+                        // Paper: 잠을 안 잔 플레이어만 겨눈다(아니어도 goal 은 참을 돌려준다)
+                        if (!PaperSettings.current().phantomsOnlyInsomniacs() || isInsomniac(p)) setTarget(p, TargetReason.CLOSEST_PLAYER, true);
                         return true;
                     }
                 }

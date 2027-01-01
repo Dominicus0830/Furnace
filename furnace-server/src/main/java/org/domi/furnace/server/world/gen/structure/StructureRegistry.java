@@ -48,6 +48,8 @@ public final class StructureRegistry {
     // 넣은 순서 = 바닐라 레지스트리 순서(WorldgenPacks.FILE_ORDER)
     private final Map<String, Def> structures = new LinkedHashMap<>();
     private final Map<String, SetDef> sets = new LinkedHashMap<>();
+    /** 솔트를 바꾼 세트의 원래 것({@link #original}). */
+    private final Map<String, SetDef> originals = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, int[]> locateOffsets = new java.util.HashMap<>();
     private final List<List<Def>> byStep;
 
@@ -190,6 +192,27 @@ public final class StructureRegistry {
     public Def structure(String id) { return structures.get(id); }
 
     public Map<String, SetDef> sets() { return sets; }
+
+    /** 그 무작위 분산 세트의 솔트를 바꾼다(Spigot seed-*). 청크를 만들기 전, 월드를 여는 때에만 부른다. */
+    void salt(String setId, int salt) {
+        SetDef d = sets.get(setId);
+        if (d == null || d.spread() == null) return;
+        var p = d.spread();
+        var method = switch (p.frequencyReductionMethod()) {
+            case LEGACY_TYPE_2 -> FrequencyReductionMethod.SALTED_LEGACY_TYPE_2;
+            case LEGACY_TYPE_3 -> FrequencyReductionMethod.SALTED_LEGACY_TYPE_3;
+            default -> p.frequencyReductionMethod();
+        };
+        originals.putIfAbsent(setId, d);
+        sets.put(setId, new SetDef(d.id(), d.entries(),
+                new RandomSpreadStructurePlacement(p.spacing(), p.separation(), p.spreadType(), salt, method, p.frequency()), d.rings(), d.exclusion()));
+    }
+
+    /** 솔트를 바꾸기 전의 세트. Paper 처럼 다른 세트의 배제 구역(exclusion_zone)은 원래 것을 본다. */
+    SetDef original(String setId) {
+        SetDef d = originals.get(setId);
+        return d != null ? d : sets.get(setId);
+    }
 
     /** StructurePlacement.locateOffset(기본 0,0,0). */
     public int[] locateOffset(String setId) { return locateOffsets.getOrDefault(setId, new int[3]); }

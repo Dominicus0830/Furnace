@@ -468,6 +468,7 @@ public final class PluginBootstrapper {
     List<Candidate> scanOrdered() {
         Map<String, Candidate> byName = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         Map<String, Candidate> paperNames = new HashMap<>();   // Paper ModernPluginLoadingStrategy 의 providerMap(이름은 put, provides 는 putIfAbsent)
+        applyUpdates();
         for (Path jar : scanJars()) {
             Candidate c;
             try {
@@ -556,6 +557,20 @@ public final class PluginBootstrapper {
         } catch (IOException e) {
             return List.of();
         }
+    }
+
+    /** 업데이트 폴더의 jar 로 같은 플러그인을 바꾼다(Paper). 폴더 이름이 비면 끈다. */
+    private void applyUpdates() {
+        String folder = settings.updateFolder();
+        if (folder.isEmpty()) return;
+        PluginUpdates.apply(scanJars(), dir.resolve(folder), jar -> {
+            try {
+                Candidate c = readCandidate(jar, true);
+                return c == null || c == SKIPPED ? null : c.description().name();
+            } catch (Exception e) {
+                return null;
+            }
+        }, log);
     }
 
     /** 찾을 jar: plugins/ 의 jar, 형식 어댑터가 있으면 plugins/bukkit-plugins/ 의 jar 도(이름 순). */

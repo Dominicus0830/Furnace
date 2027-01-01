@@ -21,14 +21,29 @@ public final class ItemEntity extends Entity {
 
     public static final int DATA_ITEM = EntityDataIds.ItemEntity_DATA_ITEM;
 
-    private static final int LIFETIME = 6000, INFINITE_PICKUP_DELAY = 32767, INFINITE_LIFETIME = -32768;
+    private static final int INFINITE_PICKUP_DELAY = 32767, INFINITE_LIFETIME = -32768;
+
+    /** 바닐라 Age 칸에 안 들어가는 나이(items.despawn-ticks 를 길게 잡은 서버). */
+    private static final String LONG_AGE = "Furnace.Age";
 
     private int age;
     /** Paper {@code ItemEntity.despawnRate}(spigot item-despawn-rate, 기본 6000): 사라지는 나이. */
     private int despawnRate = -1;   // Paper 생성자 값. setItem 이 곧바로 설정(생성자·적재 모두 setItem 을 지난다)
 
-    /** spigot item-despawn-rate(기본 6000). 월드별 설정이 생기면 여기서 읽는다. */
-    private int itemDespawnRate() { return LIFETIME; }
+    /** despawnRate 를 정할 때 본 설정 한 벌 — 설정을 다시 읽거나 다른 월드로 가면 달라져 다시 정한다(플러그인이 직접 쓴 값은 그때까지 남는다). */
+    private org.domi.furnace.server.config.game.GameValues despawnRules;
+
+    /** furnace.yml items.despawn-ticks(월드별·아이템별, 기본 6000 = spigot item-despawn-rate). -1 이면 사라지지 않는다. */
+    private void applyDespawnRules(org.domi.furnace.server.config.game.GameValues g, ItemStack stack) {
+        despawnRules = g;
+        int rate = g.i(org.domi.furnace.server.config.game.GameKeys.ITEM_DESPAWN, stack.itemId());
+        despawnRate = rate < 0 ? Integer.MAX_VALUE : rate;
+    }
+
+    private void checkDespawn(org.domi.furnace.server.config.game.GameValues g) {
+        if (g != despawnRules) applyDespawnRules(g, getItem());
+        if (age >= despawnRate) despawnOrReset();
+    }
 
     private int pickupDelay;
     private int health = 5;
@@ -78,7 +93,7 @@ public final class ItemEntity extends Entity {
 
     public void setItem(ItemStack stack) {
         entityData.set(DATA_ITEM, stack);
-        despawnRate = itemDespawnRate();   // Paper setItem: alt-item-despawn-rate 설정이 없으면 spigot item-despawn-rate
+        applyDespawnRules(level.game(), stack);
         if (org.domi.furnace.server.item.ProfileFill.needsFill(stack)) org.domi.furnace.server.item.ProfileFill.onStore(stack, this::fillProfile);
     }
 
@@ -166,7 +181,7 @@ public final class ItemEntity extends Entity {
         hasImpulse |= updateInWaterStateAndDoFluidPushing();
         double ddx = vx() - pvx, ddy = vy() - pvy, ddz = vz() - pvz;
         if (ddx * ddx + ddy * ddy + ddz * ddz > 0.01) hasImpulse = true;
-        if (age >= despawnRate) despawnOrReset();
+        checkDespawn(level.game());
     }
 
     /** Spigot·Paper ItemEntity.inactiveTick: 줍기 지연·나이만 세고 다 되면 사라진다. */
@@ -174,7 +189,7 @@ public final class ItemEntity extends Entity {
     public void inactiveTick() {
         if (pickupDelay > 0 && pickupDelay != INFINITE_PICKUP_DELAY) pickupDelay--;
         if (age != INFINITE_LIFETIME) age++;
-        if (age >= despawnRate) despawnOrReset();
+        checkDespawn(level.game());
     }
 
     /** Paper: 나이가 차면 ItemDespawnEvent 를 부르고, 취소면 나이를 0 으로 되돌려 사라지지 않는다. */
@@ -200,13 +215,20 @@ public final class ItemEntity extends Entity {
      */
     void mergeWithNeighbours() {
         if (!isMergable()) return;
-        double r = org.domi.furnace.server.config.EntityHandleSettings.current().itemMerge();
+        double r = level.game().handles().itemMerge();
         for (ItemEntity other : level.getEntitiesOfClass(ItemEntity.class, sortedInflate(boundingBox(), r, r - 0.5, r), e -> e != this && e.isMergable())) {
-            if (other.isMergable()) {
+            if (other.isMergable() && !wallBetween(other)) {
                 tryToMerge(other);
                 if (isRemoved()) break;
             }
         }
+    }
+
+    /** Paper fixes.fix-items-merging-through-walls: 둘 사이가 블록에 막혔으면 합치지 않는다. */
+    private boolean wallBetween(ItemEntity other) {
+        return level.game().bool(org.domi.furnace.server.config.game.GameKeys.ITEM_WALL_MERGE_FIX)
+                && !org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this),
+                        x(), y(), z(), other.x(), other.y(), other.z(), org.domi.furnace.server.block.Clip.FluidMode.NONE).miss();
     }
 
     /** 바닐라 ItemEntity.changeDimension: 건너간 아이템이 닿자마자 둘레 아이템과 합친다. */
@@ -226,7 +248,7 @@ public final class ItemEntity extends Entity {
         ItemStack mine = getItem(), theirs = other.getItem();
         if (java.util.Objects.equals(target, other.target) && areMergable(mine, theirs)) {
             // Spigot·Paper 는 늘 이쪽으로 모은다(item-merge.always-into-ticking, 기본 켬 — T122-1). 끄면 바닐라
-            if (org.domi.furnace.server.config.EntityHandleSettings.current().itemMergeIntoTicking() || theirs.count() < mine.count()) merge(this, mine, other, theirs);
+            if (level.game().handles().itemMergeIntoTicking() || theirs.count() < mine.count()) merge(this, mine, other, theirs);
             else merge(other, theirs, this, mine);
         }
     }
@@ -386,7 +408,8 @@ public final class ItemEntity extends Entity {
     protected void addAdditionalSaveData(NbtCompound tag) {
         if (frictionState != 0) tag.putString("Paper.FrictionState", LivingEntity.FRICTION_NAMES[frictionState]);
         tag.putShort("Health", (short) health);
-        tag.putShort("Age", (short) age);
+        tag.putShort("Age", (short) Math.min(age, Short.MAX_VALUE));   // 바닐라 칸은 짧은 수라 32767 을 넘으면 음수(-32768 은 영원)로 뒤집힌다
+        if (age > Short.MAX_VALUE) tag.putInt(LONG_AGE, age);
         tag.putShort("PickupDelay", (short) pickupDelay);
         if (thrower != null) tag.putIntArray("Thrower", uuidToInts(thrower));
         if (target != null) tag.putIntArray("Owner", uuidToInts(target));
@@ -408,7 +431,7 @@ public final class ItemEntity extends Entity {
             frictionState = java.util.Arrays.asList(LivingEntity.FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
             if (frictionState < 0) frictionState = 0;
         }
-        age = tag.getShort("Age");
+        age = tag.contains(LONG_AGE) ? tag.getInt(LONG_AGE) : tag.getShort("Age");
         if (tag.contains("PickupDelay")) pickupDelay = tag.getShort("PickupDelay");
         if (tag.tags().get("Owner") instanceof int[] o && o.length == 4) target = ints(o);
         if (tag.tags().get("Thrower") instanceof int[] t && t.length == 4) thrower = ints(t);

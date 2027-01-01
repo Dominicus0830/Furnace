@@ -119,7 +119,7 @@ public final class FurnaceMain {
         java.util.Properties consoleProps = org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties"));
         // 서버 메시지 언어(language): 이 줄부터 그 언어로 찍는다. 이전 줄은 실행 환경 언어를 따른다.
         String unknownLanguage = Lang.select(consoleProps.getProperty(Lang.KEY));
-        if (unknownLanguage != null) log.warn(Lang.t("config.language-unknown", unknownLanguage, String.join(", ", Lang.SUPPORTED)));
+        if (unknownLanguage != null) log.warn(Lang.t("config.language-unknown", unknownLanguage, String.join(", ", Lang.available())));
         ConsoleInput console = ConsoleInput.startEarly(   // 월드를 불러오기 전에 연다 — stop 은 바로, 나머지는 서버가 준비된 뒤 실행
                 org.domi.furnace.server.config.OptionKeys.strictBool(consoleProps, "console.jline", true),
                 org.domi.furnace.server.config.OptionKeys.strictInt(consoleProps, "console.history-size", ConsoleInput.DEFAULT_HISTORY_SIZE, 0, 100_000));
@@ -141,16 +141,18 @@ public final class FurnaceMain {
             var r = org.domi.furnace.server.config.FurnacePropertiesFile.ensure(Path.of("furnace.properties"));
             if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.CREATED) log.info(Lang.t("config.created"));
             else if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.APPENDED) log.info(Lang.t("config.appended"));
+            else if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.TRANSLATED) log.info(Lang.t("config.translated"));
         } catch (java.io.IOException e) {
             log.warn(Lang.t("config.write-failed", e.toString()));
         }
         org.domi.furnace.server.config.OperatorOptions.install(org.domi.furnace.server.config.OperatorOptions.load(Path.of("furnace.properties")));
+        org.domi.furnace.server.config.PaperSettings.install(org.domi.furnace.server.config.PaperSettings.load(Path.of("furnace.properties")));
         org.domi.furnace.server.config.ConfigDump.capture(Path.of("furnace.properties"));   // /furnace config 가 보여 줄 '시작 때 적용된 값'
         if (org.domi.furnace.server.config.OptionKeys.strictBool(
                 org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), org.domi.furnace.server.config.JvmCheck.KEY, true)) {
             org.domi.furnace.server.config.JvmCheck.run(log::warn);
         }
-        org.domi.furnace.server.entity.spawn.SpawnConfig.install(org.domi.furnace.server.entity.spawn.SpawnConfig.load(Path.of("furnace.properties"), log::warn));   // spawn.limit.* / spawn.player-limit.*
+        org.domi.furnace.server.entity.spawn.SpawnConfig.check(org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), log::warn);   // spawn.limit.* / spawn.player-limit.*
         if (!org.domi.furnace.server.world.anvil.Compression.configure(props.regionFileCompression)) {
             log.error("Invalid `region-file-compression` value `{}` in server.properties. Please use one of: deflate, gzip, lz4, none, zstd",
                     props.regionFileCompression);
@@ -326,6 +328,9 @@ public final class FurnaceMain {
         if (!org.domi.furnace.server.item.ItemContext.installed()) {
             org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(bootRegistries));
         }
+        // 게임 규칙 설정(furnace.yml): 아이템·블록·몹 이름을 확인하므로 레지스트리 뒤, 월드를 만들기 전.
+        org.domi.furnace.server.config.game.GameSettings.install(org.domi.furnace.server.config.game.GameSettings.load(Path.of("furnace.yml"),
+                org.domi.furnace.server.config.FurnaceProps.read(furnaceProps), log::info, log::warn));
         // 이 아래는 모두 팩까지 넣은 레지스트리를 쓴다 — 팩 바이옴이 청크 저장·전송과 생성기에서 같은 번호여야 한다.
         final RegistrySet registries = dataPacks != null ? dataPacks.dynamicRegistries().registries() : bootRegistries;
         // 데이터 팩이 더한 차원(팩에 없으면 level.dat 에 적힌 것) — 기본 차원 뒤에 띄운다
@@ -562,7 +567,9 @@ public final class FurnaceMain {
             dimensions.register(w);
             log.info(Lang.t("world.pack-dimension", type.levelKey(), name));
         }
-        dimensions.levelEnabled(k -> !k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) || props.allowNether);
+        boolean allowEnd = org.domi.furnace.server.config.PaperSettings.current().allowEnd();   // bukkit.yml settings.allow-end
+        dimensions.levelEnabled(k -> k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) ? props.allowNether
+                : allowEnd || !k.equals(org.domi.furnace.server.world.DimensionType.END.levelKey()));
         // 생성기 플러그인을 기다리는 차원은 붙인 뒤에 틱을 켠다(강제 로드 청크가 바닐라 생성기로 만들어지지 않게)
         dimensions.holdForStartup(true);   // 게임 틱은 플러그인을 다 켠 뒤부터(아래 ServerLoadEvent 뒤에 놓는다)
         java.util.List<java.util.concurrent.CompletableFuture<?>> startLoads = new java.util.ArrayList<>();   // 플러그인을 켜기 전에 다 올릴 청크
@@ -582,7 +589,9 @@ public final class FurnaceMain {
         core.port(config.port());
         core.proxyAndLimits(config.velocitySecret(), loginContext.limits());
         core.hideHashedSeed(ConfigLoader.hideHashedSeed(furnaceProps));
+        core.pluginUpdateFolder(pluginSettings.updateFolder());
         core.worldSettings(worldSettings);   // 이름별 생성기 설정(T-222) — 플러그인 호환 계층의 createWorld 가 묻는다
+        core.followGameSettings();
         // 클라에 보내는 세트: 데이터 팩을 읽었으면 데이터 주도 레지스트리(변종·마법부여 등)를 다시 만든 것, 아니면 플러그인 바이옴·차원 타입까지
         core.registries(registries);
         if (dataPacks != null) core.dataPacks(dataPacks);
@@ -619,6 +628,7 @@ public final class FurnaceMain {
                 log.error(Lang.t("world.autoload-failed", name), cause);
             }
         }
+        for (String w : org.domi.furnace.server.config.game.GameSettings.current().unknownWorlds(core.worlds().stream().map(core::worldName).toList())) log.warn(Lang.t("game.warn.unknown-world", w));
         // 바닐라에 없는 명령 — 바닐라 트리 대조 대상(BuiltinCommands)과 따로 등록한다
         org.domi.furnace.server.command.builtin.FurnaceCommands.register(core.commands().getDispatcher(), core.plugins());
         org.domi.furnace.server.command.builtin.FurnaceAdminCommands.register(core.commands().getDispatcher());
@@ -999,6 +1009,7 @@ public final class FurnaceMain {
         @Override public String version() { return GameVersion.MINECRAFT; }
         @Override public String serverVersion() { return "Furnace on " + GameVersion.MINECRAFT + "-R0.1-SNAPSHOT"; }   // Paper 의 "이름 on Bukkit 버전" 꼴
         @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() {
+            if (!org.domi.furnace.server.config.PaperSettings.current().queryPlugins()) return java.util.List.of();
             return core.plugins().plugins().plugins().stream().map(p -> new org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo(
                     p.description().name(), p.description().version())).toList();
         }
@@ -1095,7 +1106,7 @@ public final class FurnaceMain {
             try {
                 long now = System.nanoTime(), behind = now - next;
                 long skipped = checkOverload(now);
-                if (skipped > 0) log.warn("Can't keep up! Is the server overloaded? Running {}ms or {} ticks behind", behind / 1_000_000L, skipped);
+                if (skipped > 0 && org.domi.furnace.server.config.PaperSettings.current().warnOnOverload()) log.warn("Can't keep up! Is the server overloaded? Running {}ms or {} ticks behind", behind / 1_000_000L, skipped);
                 next += period;
                 task.run();
             } catch (Throwable t) {

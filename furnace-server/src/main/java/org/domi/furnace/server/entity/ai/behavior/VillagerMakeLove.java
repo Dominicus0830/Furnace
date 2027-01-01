@@ -79,6 +79,7 @@ public class VillagerMakeLove extends Behavior<Villager> {
     }
 
     private static Villager breed(ChunkLevel level, Villager v, Villager t) {
+        if (!org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoomForChild(level, v)) return null;
         Villager child = (Villager) v.getBreedOffspring(level, t);
         if (child == null) return null;
         child.setAge(-24000);

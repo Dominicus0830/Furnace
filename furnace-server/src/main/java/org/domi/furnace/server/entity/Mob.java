@@ -1,6 +1,8 @@
 // 바닐라 Mob: 몹 플래그(NoAI·왼손잡이·공격 중)와 영속(PersistenceRequired). AI·길찾기는 아직 없다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 import org.domi.furnace.api.event.entity.UnleashReason;
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import org.domi.furnace.server.item.ItemTools;
@@ -657,10 +659,28 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Mob.shouldDespawnInPeaceful: 기본 거짓. Monster·Ghast·Phantom·Slime 이 참으로, Piglin 이 다시 거짓으로 덮는다. */
     protected boolean shouldDespawnInPeaceful() { return false; }
 
-    /** 지난번 checkDespawn 에서 32 블록 안에 있던 플레이어 — 아직 그 안에 있으면 가장 가까운 사람을 찾지 않아도 결과가 같다. */
+    /** furnace.yml mob-despawn 을 이 몹에 맞게 풀어 둔 값(거리의 제곱). 설정 한 벌이 바뀌면(다시 읽기·다른 월드) 다시 푼다. */
+    private GameValues despawnRules;
+    private double despawnFarSqr, despawnNearSqr;
+    private int despawnIdle;
+    /** 이 거리 안에 한 사람이라도 있으면 사라질 일이 없다(바닐라 32). 즉시 사라지는 거리가 더 짧으면 그쪽. */
+    private double despawnGuardDist;
+
+    private void applyDespawnRules(GameValues g) {
+        despawnRules = g;
+        int id = EntityType.registryId(type.name());
+        int far = g.i(GameKeys.DESPAWN_HARD, id), near = g.i(GameKeys.DESPAWN_SOFT, id);
+        despawnFarSqr = far < 0 ? Double.POSITIVE_INFINITY : (double) far * far;
+        // -1: 가끔 사라지는 것만 끈다. 가까우면 무행동 시계를 되돌리는 거리(배회 AI 가 본다)는 바닐라 그대로 둔다.
+        double n = near < 0 ? org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE : near;
+        despawnNearSqr = n * n;
+        despawnGuardDist = far < 0 ? n : Math.min(n, far);
+        despawnIdle = near < 0 ? Integer.MAX_VALUE : g.i(GameKeys.DESPAWN_IDLE, id);
+    }
+
+    /** 지난번 checkDespawn 에서 가까이(despawnNearSqr) 있던 플레이어 — 아직 despawnGuardDist 안에 있으면 가장 가까운 사람을 찾지 않아도 결과가 같다. */
     private Player despawnGuard;
-    private static final int DESPAWN_NEAR = org.domi.furnace.server.entity.spawn.MobCategory.NO_DESPAWN_DISTANCE;
-    /** 지난번에 즉시 사라지는 거리 안에 있던 플레이어. 둘레에 가까운 사람이 없어도 이 사람이 아직 그 안이면 가장 가까운 사람까지의 거리는 난수가 맞은 틱에만 필요하다. */
+    /** 지난번에 즉시 사라지는 거리(despawnFarSqr) 안에 있던 플레이어. 둘레에 가까운 사람이 없어도 이 사람이 아직 그 안이면 가장 가까운 사람까지의 거리는 난수가 맞은 틱에만 필요하다. */
     private Player despawnFarGuard;
 
     /** Mob.checkDespawn: 평화로움이면 적대 몹 제거, 아니면 가장 가까운 플레이어와의 거리로 사라질지 정한다(128 넘으면 즉시, 32 넘고 600틱 무행동이면 1/800). */
@@ -669,22 +689,23 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (level.difficulty() == 0 && shouldDespawnInPeaceful()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         } else if (!isPersistenceRequired() && !requiresCustomPersistence()) {
-            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, DESPAWN_NEAR)) {
+            GameValues g = level.game();
+            if (g != despawnRules) applyDespawnRules(g);
+            if (despawnGuard != null && level.affectsSpawningWithin(despawnGuard, this, despawnGuardDist)) {
                 // 가장 가까운 플레이어는 이보다도 가깝다 — 아래를 그대로 밟아도 난수 한 번과 noActionTime 만 남는다
-                if (noActionTime > 600) random.nextInt(800);
+                if (noActionTime > despawnIdle) random.nextInt(800);
                 noActionTime = 0;
                 return;
             }
             despawnGuard = null;
-            int far = org.domi.furnace.server.entity.spawn.EntityMeta.category(type).despawnDistance();   // 어느 갈래나 DESPAWN_NEAR 이상
             Player nearest = null;
-            if (despawnFarGuard != null && level.affectsSpawningWithin(despawnFarGuard, this, far)) {
-                nearest = level.getNearestPlayerAffectingSpawning(this, DESPAWN_NEAR);   // 좁은 둘레만 — 사람이 많으면 128 블록 안을 다 보는 값이 크다
+            if (despawnFarGuard != null && despawnNearSqr <= despawnFarSqr && level.affectsSpawningWithin(despawnFarGuard, this, Math.sqrt(despawnFarSqr))) {
+                nearest = level.getNearestPlayerAffectingSpawning(this, Math.sqrt(despawnNearSqr));   // 좁은 둘레만 — 사람이 많으면 128 블록 안을 다 보는 값이 크다
                 if (nearest == null) {   // 가장 가까운 사람은 두 거리 사이에 있다
-                    if (noActionTime > 600 && random.nextInt(800) == 0) {
+                    if (noActionTime > despawnIdle && random.nextInt(800) == 0) {
                         nearest = level.getNearestPlayerAffectingSpawning(this, -1.0);
                         double d = nearest == null ? 0.0 : distSqr(nearest);
-                        if (d > (double) DESPAWN_NEAR * DESPAWN_NEAR && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                        if (d > despawnNearSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
                     }
                     return;
                 }
@@ -693,10 +714,10 @@ public abstract class Mob extends LivingEntity implements Leashable {
             despawnFarGuard = null;
             if (nearest != null) {
                 double d = distSqr(nearest);
-                if (d <= (double) far * far) despawnFarGuard = nearest;
-                if (d > (double) far * far && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                if (noActionTime > 600 && random.nextInt(800) == 0 && d > (double) DESPAWN_NEAR * DESPAWN_NEAR && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
-                else if (d < (double) DESPAWN_NEAR * DESPAWN_NEAR) {
+                if (d <= despawnFarSqr) despawnFarGuard = nearest;
+                if (d > despawnFarSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                if (noActionTime > despawnIdle && random.nextInt(800) == 0 && d > despawnNearSqr && removeWhenFarAway(d)) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+                else if (d < despawnNearSqr) {
                     noActionTime = 0;
                     despawnGuard = nearest;
                 }
@@ -1095,12 +1116,15 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** Paper Mob.aware: 거짓이면 AI(감지·목표·길찾기·이동·시선)를 건너뛰고 점프 제어만 돈다(Bukkit.Aware — 기본 참, 거짓일 때만 저장). */
     public boolean aware = true;
+    /** furnace.yml mobs.spawner-nerfed-mobs-should-jump 를 켠 때만: aware 가 거짓이어도 도는 뜨기 목표. */
+    public org.domi.furnace.server.entity.ai.goal.FloatGoal nerfedFloat;
 
     /** Mob.customServerAiStep(vanilla fm — serverAiStep): 감지 → 목표 선택(2틱에 한 번만 전체) → 내비게이션 → 몹 틱 → 제어 순. */
     @Override
     protected final void serverAiStep() {
         noActionTime++;
-        if (!aware) {   // Paper: goalFloat(스포너 몹 점프 설정)은 서버에 그 설정이 없어 늘 없다
+        if (!aware) {
+            if (nerfedFloat != null && nerfedFloat.canUse()) nerfedFloat.tick();
             jumpControl.tick();
             return;
         }
@@ -1276,7 +1300,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;   // 플레이어는 위치 읽기만 허용
         float dist = distanceTo(this, holder);
         if (!checkLeashDistance(holder, dist)) return;
-        if (dist > 10.0) {
+        if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) {   // Paper misc.max-leash-distance
             leashTooFarBehaviour();
         } else if (dist > 6.0) {
             elasticRangeLeashBehaviour(holder, dist);

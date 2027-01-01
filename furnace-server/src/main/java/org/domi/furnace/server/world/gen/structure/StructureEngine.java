@@ -1,6 +1,9 @@
 // 구조물 엔진 — structure_set 배치 판정, 가중치 선택, StructureStart 생성, 템플릿/프로세서/블록 상태 도구 보관.
 package org.domi.furnace.server.world.gen.structure;
 
+import org.domi.furnace.server.config.game.GameValues;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -218,7 +221,7 @@ public final class StructureEngine {
         }
         StructureRegistry.ExclusionZone ez = set.exclusion();
         if (ez != null) {
-            StructureRegistry.SetDef other = registry.sets().get(ez.otherSet());
+            StructureRegistry.SetDef other = registry.original(ez.otherSet());
             int r = ez.chunkCount();
             for (int i = cx - r; i <= cx + r; i++) {
                 for (int j = cz - r; j <= cz + r; j++) {
@@ -264,7 +267,32 @@ public final class StructureEngine {
     }
 
     Rings rings(StructureRegistry.SetDef set) {
-        return ringCache.computeIfAbsent(set.id(), k -> new Rings(set.rings(), ringTerrain, concentricRingsSeedSet ? concentricRingsSeed : seed));
+        return ringCache.computeIfAbsent(set.id(), k -> new Rings(set.rings(), ringTerrain,
+                strongholdSeed >= 0 && k.equals("minecraft:strongholds") ? strongholdSeed : concentricRingsSeedSet ? concentricRingsSeed : seed));
+    }
+
+    /** furnace.yml seeds.* 이름과 그것이 바꾸는 구조물 세트. */
+    private static final Object[][] SEEDED_SETS = {
+            {GameKeys.SEED_VILLAGE, "villages"}, {GameKeys.SEED_DESERT, "desert_pyramids"}, {GameKeys.SEED_IGLOO, "igloos"},
+            {GameKeys.SEED_JUNGLE, "jungle_temples"}, {GameKeys.SEED_SWAMP, "swamp_huts"}, {GameKeys.SEED_OUTPOST, "pillager_outposts"},
+            {GameKeys.SEED_MONUMENT, "ocean_monuments"}, {GameKeys.SEED_MANSION, "woodland_mansions"}, {GameKeys.SEED_SHIPWRECK, "shipwrecks"},
+            {GameKeys.SEED_OCEAN, "ocean_ruins"}, {GameKeys.SEED_PORTAL, "ruined_portals"}, {GameKeys.SEED_NETHER, "nether_complexes"},
+            {GameKeys.SEED_FOSSIL, "nether_fossils"}, {GameKeys.SEED_ENDCITY, "end_cities"}, {GameKeys.SEED_ANCIENT_CITY, "ancient_cities"},
+            {GameKeys.SEED_TRAIL_RUINS, "trail_ruins"}, {GameKeys.SEED_BURIED_TREASURE, "buried_treasures"}, {GameKeys.SEED_MINESHAFT, "mineshafts"}};
+
+    private volatile long strongholdSeed = -1;
+
+    /** 월드를 열 때 furnace.yml 의 구조물 시드를 적용한다. -1(정하지 않음)이면 데이터 팩 값 그대로다. */
+    public void seeds(GameValues values) {
+        for (Object[] row : SEEDED_SETS) {
+            int salt = values.i((GameKey) row[0]);
+            if (salt >= 0) registry.salt("minecraft:" + row[1], salt);
+        }
+        int rings = values.i(GameKeys.SEED_STRONGHOLD);
+        if (rings != strongholdSeed) {
+            strongholdSeed = rings;
+            ringCache.clear();
+        }
     }
 
     /**

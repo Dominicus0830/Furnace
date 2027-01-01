@@ -175,7 +175,10 @@ public final class ItemUse {
     public static java.util.concurrent.CompletableFuture<ItemStack> resolveBookStack(ItemStack stack,
             java.util.function.Function<Text, java.util.concurrent.CompletableFuture<Text>> resolver) {
         Object comp = ItemTools.component(stack, "minecraft:written_book_content");
-        if (!needsResolve(comp)) return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        // Paper item-validation.resolve-selectors-in-books(기본 꺼짐): 끄면 풀지도, 풀었다고 표시하지도 않는다
+        if (!org.domi.furnace.server.config.PaperSettings.current().resolveBookSelectors() || !needsResolve(comp)) {
+            return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        }
         Map<?, ?> content = (Map<?, ?>) comp;
         java.util.List<?> pages = (java.util.List<?>) content.get("pages");
         java.util.List<BookText> texts = new java.util.ArrayList<>();
@@ -603,7 +606,7 @@ public final class ItemUse {
             var pos = hit.pos();
             var be = level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BannerBlockEntity b ? b : null;
             var banner = be == null ? null : new org.domi.furnace.server.map.MapData.Banner(pos.x(), pos.y(), pos.z(), be.baseColor(), be.customName);
-            if (!data.toggleBanner(pos.x(), pos.z(), banner, level.dayTime())) return InteractionResult.FAIL;
+            if (!data.toggleBanner(pos.x(), pos.z(), banner, level.dayTime(), level.game().i(org.domi.furnace.server.config.game.GameKeys.MAP_FRAME_CURSOR_LIMIT))) return InteractionResult.FAIL;
         }
         return InteractionResult.SUCCESS;
     }
@@ -782,7 +785,7 @@ public final class ItemUse {
         int state = level.getBlockState(pos);
         String type = org.domi.furnace.server.entity.EntityStackConfig.eggType(stack,
                 "minecraft:" + itemName.substring("minecraft:".length(), itemName.length() - "_spawn_egg".length()));
-        if (B.is(state, "minecraft:spawner")) {
+        if (B.is(state, "minecraft:spawner") && !level.game().bool(org.domi.furnace.server.config.game.GameKeys.SPAWNER_EGG_LOCK)) {
             // 생성기면 다음 스폰 데이터의 종류만 바꾼다(shrink 는 크리에이티브에서도).
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity sp) {
                 sp.setEntityId(type, level);

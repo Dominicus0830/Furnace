@@ -654,7 +654,7 @@ public final class VillagerTrades {
      */
     static ItemListing treasureMap(int emeralds, String structureTag, String nameKey, MapDecorationType type, int maxUses, int xp) {
         return (ctx, r) -> {
-            if (ctx.maps() == null) return null;
+            if (ctx.maps() == null || !ctx.maps().tradesMaps()) return null;
             ItemStack map = ExplorerMaps.create(ctx.maps(), ctx.x(), ctx.y(), ctx.z(), structureTag, type, nameKey);
             if (map == null) return null;
             return new MerchantOffer(new ItemCost(EMERALD, emeralds), Optional.of(new ItemCost("minecraft:compass", 1)), map, 0, maxUses, true, 0, 0, 0.2F, xp);

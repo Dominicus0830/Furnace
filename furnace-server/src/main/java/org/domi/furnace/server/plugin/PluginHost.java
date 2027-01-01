@@ -760,7 +760,23 @@ public final class PluginHost implements Furnace {
     public boolean bungeeCordForwarding() { return core.bungeeCordForwarding(); }
 
     @Override
+    public long connectionThrottleMillis() { return core.connectionThrottleMillis(); }
+
+    @Override
+    public String pluginUpdateFolder() { return core.pluginUpdateFolder(); }
+
+    @Override
     public boolean sendNamespacedCommands() { return org.domi.furnace.server.config.OperatorOptions.current().sendNamespacedCommands(); }
+
+    @Override
+    public boolean allowEnd() { return org.domi.furnace.server.config.PaperSettings.current().allowEnd(); }
+
+    @Override
+    public ServerMessages serverMessages() {
+        var s = org.domi.furnace.server.config.PaperSettings.current();
+        return new ServerMessages(s.whitelistMessage(), s.serverFullMessage(), s.unknownCommandMessage(), s.outdatedClientMessage(),
+                s.outdatedServerMessage(), s.shutdownMessage());
+    }
 
     @Override
     public void consoleInputHandler(java.util.function.Consumer<String> handler) { core.consoleInputHandler(handler); }

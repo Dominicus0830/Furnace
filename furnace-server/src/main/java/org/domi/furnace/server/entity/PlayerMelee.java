@@ -137,7 +137,8 @@ public final class PlayerMelee {
         if (sprintHit) sound(level, p, "minecraft:entity.player.attack.knockback");
         f += MaceSmash.attackDamageBonus(p, weapon);   // item.getAttackDamageBonus: 치명타 배율 앞
         boolean crit = strong && p.vitals().fallDistance() > 0.0F && !p.onGround() && !p.onClimbable && !p.wasTouchingWater
-                && !p.vitals().hasEffect(MobEffect.BLINDNESS) && p.vehicle() == null && isLiving(target) && !p.sprinting();
+                && !p.vitals().hasEffect(MobEffect.BLINDNESS) && p.vehicle() == null && isLiving(target) && !p.sprinting()
+                && (level == null || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.NO_CRITS));
         float critical = level != null && isLiving(target) ? level.gameEvents().criticalHit(p, target, crit) : crit ? 1.5F : Float.NaN;
         crit = !Float.isNaN(critical);   // 플러그인 PlayerCriticalHitEvent 가 켜고 끌 수 있다
         if (crit) f *= critical;
@@ -164,7 +165,7 @@ public final class PlayerMelee {
             if (isLiving(target)) target.knockback(k * 0.5F, sin, -cos, p, "ENTITY_ATTACK");
             else target.pushBy(-sin * k * 0.5F, 0.1, cos * k * 0.5F, p);   // push
             p.scaleVelocityAfterAttack();   // 바닐라: 때린 쪽 속도 × (0.6, 1, 0.6)
-            p.sprinting(false);
+            if (level == null || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.KEEP_SPRINT_ON_ATTACK)) p.sprinting(false);
         }
         // 바닐라: 맞은 쪽이 ServerPlayer 이고 hurtMarked 면 틱 끝을 기다리지 않고 속도 패킷을 바로 보낸다
         if (target instanceof Player victim) victim.sendNowAndRevert(victimBefore);
@@ -219,7 +220,7 @@ public final class PlayerMelee {
                     target.x(), target.y() + target.bbHeight() * 0.5, target.z(), (int) (dealt * 0.5), 0.1, 0.0, 0.1, 0.2);
         }
         if (isLiving(target)) p.awardStat("minecraft:damage_dealt", Math.round((before - healthOf(target)) * 10.0F));
-        p.vitals().causeFoodExhaustion(0.1F, org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.ATTACK);
+        p.vitals().combatExhaustion();
         return new Result(true, cost);
     }
 

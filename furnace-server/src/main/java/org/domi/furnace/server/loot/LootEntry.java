@@ -82,7 +82,15 @@ public interface LootEntry {
     record Singleton(int weight, int quality, List<LootCondition> conditions, LootFunction functions, Creator creator,
                      String expandTag) implements LootEntry, Candidate {
 
-        public int weight(float luck) { return Math.max(Mth.floor((float) weight + (float) quality * luck), 0); }
+        public int weight(float luck) {
+            float w = (float) weight + (float) quality * luck;
+            if (!org.domi.furnace.server.config.PaperSettings.current().alternativeLuck()) return Math.max(Mth.floor(w), 0);
+            // Paper misc.use-alternative-luck-formula: 100 배로 키워 큰 가중치를 luck 만큼 깎는다
+            double big = (double) w * 100.0;
+            double cut = big * ((big - 100.0) / 100.0 / 100.0);
+            big = Math.ceil(big - cut * (Math.min(100.0F, luck * 10.0F) / 100.0F));
+            return (int) Math.max(Math.floor(big), 0.0);
+        }
 
         public void create(Consumer<LootStack> out, LootContext ctx) { creator.create(decorate(functions, out, ctx), ctx); }
 

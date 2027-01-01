@@ -123,6 +123,7 @@ public final class PlayerShoulders {
         ambient(p, level, p.shoulderLeft());
         ambient(p, level, p.shoulderRight());
         // aiStep 끝: 떨어지는 중(0.5 초과)·물속·비행·잠·가루눈이면 내려놓는다
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.PARROTS_STAY)) return;   // 켜면 웅크릴 때만 내린다(ConnectionHandler)
         if (p.vitals().fallDistance() > 0.5F || isInWater(p) || p.vitals().isFlying() || p.isSleeping() || isInPowderSnow(p)) removeEntitiesOnShoulder(p);
     }
 

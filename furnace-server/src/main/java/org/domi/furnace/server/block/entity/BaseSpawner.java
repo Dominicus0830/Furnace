@@ -119,11 +119,19 @@ public abstract class BaseSpawner {
         return level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
     }
 
+    /** tick-rates.mob-spawner 로 쉬는 동안 남은 틱(저장하지 않는다). */
+    private int restTicks;
+
     public void serverTick(ChunkLevel level, Pos pos) {
+        int every = level.game().i(org.domi.furnace.server.config.game.GameKeys.SPAWNER_TICKS);
+        if (every != 1) {   // 띄엄띄엄: 쉰 틱만큼 한 번에 센다(스폰 빈도는 그대로)
+            if (every == 0 || --restTicks > 0) return;
+            restTicks = every;
+        }
         if (!isNearPlayer(level, pos)) return;
         if (spawnDelay == -1) delay(level, pos);
         if (spawnDelay > 0) {
-            spawnDelay--;
+            spawnDelay = Math.max(0, spawnDelay - every);
             return;
         }
         boolean spawned = false;
@@ -149,6 +157,10 @@ public abstract class BaseSpawner {
                 if (!sd.validPosition(level, at)) continue;
             } else if (!org.domi.furnace.server.entity.spawn.SpawnPlacements.checkSpawnRules(id, level,
                     org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER, at, level.random())) {
+                continue;
+            }
+            if (!org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoom(level, id, x, z)) {   // 찬 청크: 스폰한 것처럼 다음 주기를 기다린다
+                spawned = true;
                 continue;
             }
             var pre = level.gameEvents().preSpawnerSpawn(level.dimension(), x, y, z, id, pos);
@@ -189,6 +201,7 @@ public abstract class BaseSpawner {
                 if (sd.equipment() instanceof NbtCompound eq) mob.equip(level, eq);
             }
             e.spawnedViaMobSpawner = true;
+            if (e instanceof Mob m && level.game().bool(org.domi.furnace.server.config.game.GameKeys.NERF_SPAWNER_MOBS)) m.aware = false;
             e.spawnReason("SPAWNER");
             spawned = true;   // Paper: 이벤트를 취소해도 스폰한 것처럼 다음 주기를 기다린다
             if (!level.gameEvents().spawnerSpawn(e, level.dimension(), level.getBlockEntity(pos) instanceof SpawnerBlockEntity ? pos : null)) continue;

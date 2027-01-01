@@ -113,11 +113,36 @@ public final class CommandSource {
                 p.x(), p.y(), p.z(), p.yaw(), p.pitch());
     }
 
-    /** 표지판 클릭 명령(SignBlockEntity.createCommandSourceStack): 권한 2, 칸 가운데, 회전 0, 이름은 플레이어(없으면 "Sign"). */
+    /**
+     * 표지판 클릭 명령(SignBlockEntity.createCommandSourceStack): 권한 2, 칸 가운데, 회전 0, 이름은 플레이어(없으면 "Sign").
+     * 바닐라의 소스 출력은 SignBlockEntity 자신(CommandSource.NULL 과 같음)이라 결과 문구는 아무에게도 가지 않는다(대화 메시지는 그대로 간다).
+     * furnace.yml misc.show-sign-click-command-failure-msgs-to-player 를 켜면 실패 문구만 누른 사람에게 간다(Paper).
+     */
     public static CommandSource sign(ServerCore server, Player p, int x, int y, int z) {
         String name = p == null ? "Sign" : p.name();
         Text display = p == null ? Text.text("Sign") : p.displayName();
-        return create(server, p, name, display, 2, false, x + 0.5, y + 0.5, z + 0.5, 0f, 0f);
+        var level = p == null ? null : p.currentLevel;
+        boolean failures = level != null && level.game().bool(org.domi.furnace.server.config.game.GameKeys.SIGN_COMMAND_FAILURES);
+        World w = server.world();
+        if (p != null) {
+            World pw = server.world(p.dimension());
+            if (pw != null) w = pw;
+        }
+        var out = new SignOutput(failures ? p : null, name, display, x + 0.5, y + 0.5, z + 0.5);
+        return new CommandSource(server, p, p, w, name, display, 2, false, x + 0.5, y + 0.5, z + 0.5, 0f, 0f, EntityAnchorArgument.Anchor.FEET,
+                ResultCallback.EMPTY, null, java.util.Map.of(), null, out);
+    }
+
+    /** 표지판 소스의 출력: 아무것도 받지 않는다. failures 가 있으면 실패 문구만 그 사람에게. */
+    private record SignOutput(Player failures, String textName, Text displayName, double x, double y, double z)
+            implements org.domi.furnace.server.block.BlockCommandSink {
+        public float xRot() { return 0f; }
+        public float yRot() { return 0f; }
+        public org.domi.furnace.server.entity.Rider entity() { return null; }
+        public boolean acceptsSuccess() { return false; }
+        public boolean acceptsFailure() { return failures != null; }
+        public boolean shouldInformAdmins() { return false; }
+        public void sendSystemMessage(Text message) { if (failures != null) failures.sendSystemMessage(message, false); }
     }
 
     /** 표지판이 레벨에서 글을 읽을 때의 소스(createCommandSourceStack(null, level, pos)): 플레이어 없음, 그 표지판의 월드. */
@@ -389,7 +414,10 @@ public final class CommandSource {
                 if (p != output && server.lists().isOp(ServerCore.profileOf(p))) p.sendSystemMessage(admin, false);
             }
         }
-        if ((output != null || sink != null) && server.gameRule("logAdminCommands")) server.sendSystemMessage(admin);   // 바닐라: source != server
+        if ((output != null || sink != null) && server.gameRule("logAdminCommands")
+                && !org.domi.furnace.server.config.PaperSettings.current().silentCommandBlockConsole()) {   // 바닐라: source != server
+            server.sendSystemMessage(admin);
+        }
     }
 
     public void sendFailure(Text message) { sendFailure(message, true); }
