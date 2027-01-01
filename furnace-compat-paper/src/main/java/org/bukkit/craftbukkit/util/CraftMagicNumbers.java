@@ -50,8 +50,25 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return Item.byKey(material.getKey().toString());
     }
 
-    /** 옛 데이터 값: Furnace 는 옛 평탄화 표를 갖지 않아 늘 0 이다(지금 상태의 속성은 옛 값으로 바꾸지 않는다). */
-    public static byte toLegacyData(net.minecraft.world.level.block.state.BlockState state) { return 0; }
+    /** Paper {@code getItem(material, data)}: 옛 상수는 데이터 값으로 가려 현대 아이템을, 현대 상수는 그 아이템. */
+    public static Item getItem(Material material, short data) {
+        return material.isLegacy() ? getItem(org.domi.furnace.compat.paper.LegacyMaterials.fromLegacyItem(material, data)) : getItem(material);
+    }
+
+    /** Paper {@code getMaterialData(item)}: 그 아이템의 옛 종류와 데이터 값. */
+    public static org.bukkit.material.MaterialData getMaterialData(Item item) {
+        return org.domi.furnace.compat.paper.LegacyMaterials.toLegacyData(getMaterial(item));
+    }
+
+    /** Paper {@code getMaterial(state)}: 그 블록 상태의 옛 종류와 데이터 값. */
+    public static org.bukkit.material.MaterialData getMaterial(net.minecraft.world.level.block.state.BlockState state) {
+        return org.bukkit.craftbukkit.legacy.CraftLegacy.toLegacy(state);
+    }
+
+    /** Paper CraftLegacy.toLegacyData(state). */
+    public static byte toLegacyData(net.minecraft.world.level.block.state.BlockState state) {
+        return org.bukkit.craftbukkit.legacy.CraftLegacy.toLegacyData(state);
+    }
 
     /**
      * 옛 (재료, 데이터) → 상태. Paper 처럼 블록이 아닌 재료는 공기의 기본 상태다. 옛 데이터 값은 지원하지 않아 무시하고 기본 상태를 돌려준다 —

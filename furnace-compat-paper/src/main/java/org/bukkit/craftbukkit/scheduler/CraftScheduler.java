@@ -190,6 +190,24 @@ public class CraftScheduler implements BukkitScheduler {
         return runTaskTimerAsynchronously(plugin, (Runnable) task, delay, period);
     }
 
+    // ---- Paper CraftScheduler 의 Object 겹침(Runnable 이나 Consumer<BukkitTask>)
+
+    @SuppressWarnings("unchecked")
+    public BukkitTask runTaskTimer(Plugin plugin, Object task, long delay, long period) {
+        if (task instanceof Runnable r) return runTaskTimer(plugin, r, delay, period);
+        if (task instanceof Consumer<?> c) return handleTo((Consumer<BukkitTask>) c, r -> runTaskTimer(plugin, r, delay, period));
+        throw new AssertionError("Illegal task class " + task);
+    }
+
+    @SuppressWarnings("unchecked")
+    public BukkitTask runTaskTimerAsynchronously(Plugin plugin, Object task, long delay, long period) {
+        if (task instanceof Runnable r) return runTaskTimerAsynchronously(plugin, r, delay, period);
+        if (task instanceof Consumer<?> c) return handleTo((Consumer<BukkitTask>) c, r -> runTaskTimerAsynchronously(plugin, r, delay, period));
+        throw new AssertionError("Illegal task class " + task);
+    }
+
+    private int nextId() { return core().nextId(); }
+
     // ---- 핸들을 몸통에 넘기는 이름들 (Consumer<BukkitTask>)
 
     @Override
@@ -219,9 +237,14 @@ public class CraftScheduler implements BukkitScheduler {
      * 핸들 future 를 기다린다 — 호출자는 예약 직후 곧바로 채우므로 기다림은 마이크로초다.
      */
     private static void withHandle(Consumer<? super BukkitTask> body, java.util.function.Function<Runnable, BukkitTask> schedule) {
+        handleTo(body, schedule);
+    }
+
+    private static BukkitTask handleTo(Consumer<? super BukkitTask> body, java.util.function.Function<Runnable, BukkitTask> schedule) {
         if (body == null) throw new IllegalArgumentException("Task cannot be null");
         CompletableFuture<BukkitTask> handle = new CompletableFuture<>();
         BukkitTask t = schedule.apply(() -> body.accept(handle.join()));
         handle.complete(t);
+        return t;
     }
 }
