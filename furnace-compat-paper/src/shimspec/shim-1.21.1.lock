@@ -81,6 +81,11 @@ M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterfac
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	hasLootTable	(Ljava/lang/Object;)Z	1025	(TT;)Z
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	paperConfig	(Ljava/lang/Object;)Lio/papermc/paper/configuration/WorldConfiguration;	1025	(TT;)Lio/papermc/paper/configuration/WorldConfiguration;
 M	com/destroystokyo/paper/loottable/PaperLootableInventoryData$LootTableInterface	setSeed	(Ljava/lang/Object;J)V	1025	(TT;J)V
+C	com/destroystokyo/paper/util/RedstoneWireTurbo	33	java/lang/Object	-	-	-	paper-server-1.21.1
+Q	com/destroystokyo/paper/util/RedstoneWireTurbo
+M	com/destroystokyo/paper/util/RedstoneWireTurbo	<init>	(Lnet/minecraft/world/level/block/RedStoneWireBlock;)V	1	-
+M	com/destroystokyo/paper/util/RedstoneWireTurbo	updateNeighborShapes	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	1	-
+M	com/destroystokyo/paper/util/RedstoneWireTurbo	updateSurroundingRedstone	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	1	-
 C	com/mojang/math/Transformation	49	java/lang/Object	-	-	-	paper-server-1.21.1
 Q	com/mojang/math/Transformation
 C	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	<C::Lnet/minecraft/world/item/crafting/RecipeInput;>Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<TC;>;	-	paper-server-1.21.1
@@ -5115,6 +5120,8 @@ C	net/minecraft/world/level/block/RailBlock	33	net/minecraft/world/level/block/B
 C	net/minecraft/world/level/block/RedStoneOreBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedStoneWireBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 F	net/minecraft/world/level/block/RedStoneWireBlock	crossState	Lnet/minecraft/world/level/block/state/BlockState;	18	-
+F	net/minecraft/world/level/block/RedStoneWireBlock	shouldSignal	Z	1	-
+F	net/minecraft/world/level/block/RedStoneWireBlock	turbo	Lcom/destroystokyo/paper/util/RedstoneWireTurbo;	0	-
 C	net/minecraft/world/level/block/RedstoneLampBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedstoneTorchBlock	33	net/minecraft/world/level/block/BaseTorchBlock	-	-	-	paper-server-1.21.1
 C	net/minecraft/world/level/block/RedstoneWallTorchBlock	33	net/minecraft/world/level/block/RedstoneTorchBlock	-	-	-	paper-server-1.21.1

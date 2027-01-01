@@ -63,6 +63,20 @@ public final class ShimCalledInternalsProbe {
         return m.invoke(target);
     }
 
+    /** 문맥 로더(Furnace 에서는 시스템 로더)로 서버 클래스를 찾기 — Paper 처럼 보여야 하고(Spigot 이름도), 없는 이름은 그대로 ClassNotFoundException. */
+    private static void contextLoader() throws Exception {
+        ClassLoader system = ClassLoader.getSystemClassLoader();
+        // 시험의 시스템 로더에는 손 클래스가 있으므로 껍데기에만 있는 클래스로 본다(서버에서는 모든 호환 클래스가 안 보인다)
+        var gui = type("net.minecraft.server.gui.MinecraftServerGui");
+        same("forName", gui, org.domi.furnace.compat.nms.CraftNames.forName("net.minecraft.server.gui.ServerGUI", false, system, "Order"));
+        same("loadClass", gui, org.domi.furnace.compat.nms.CraftNames.loadClass(system, "net.minecraft.server.gui.MinecraftServerGui", "Order"));
+        try {
+            OUT.add("a missing class was found: " + org.domi.furnace.compat.nms.CraftNames.loadClass(system, "net.minecraft.world.inventory.NoSuchMenu", "Order"));
+        } catch (ClassNotFoundException expected) {
+            // Paper 와 같다
+        }
+    }
+
     /** 틀린 점 목록(비면 통과). */
     public static List<String> run(String vanillaRoot) throws Exception {
         OUT.clear();
@@ -86,6 +100,7 @@ public final class ShimCalledInternalsProbe {
             server.awaitPlayersTicking();
             CraftPlayer p = (CraftPlayer) Bukkit.getPlayer(t.uuid());
             valueless();
+            part("context loader", ShimCalledInternalsProbe::contextLoader);
             boolean[] ran = {false};
             t.player().scheduler().execute(() -> {
                 tables(p);
