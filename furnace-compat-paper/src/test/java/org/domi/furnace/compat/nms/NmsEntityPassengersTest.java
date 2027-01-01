@@ -94,8 +94,8 @@ class NmsEntityPassengersTest {
         if (chicken != null) {
             zombie.leaveVehicle();
             chicken.remove();
-            mountEvents.clear();
         }
+        mountEvents.clear();   // 취소하는 리스너가 있으면 닭에 못 타도 탑승 이벤트는 이미 났다
         return zombie;
     }
 

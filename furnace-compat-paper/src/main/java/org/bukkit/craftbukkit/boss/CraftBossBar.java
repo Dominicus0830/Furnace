@@ -28,6 +28,26 @@ public class CraftBossBar implements BossBar {
         for (BarFlag f : flags) if (f != null) fs.add(flag(f));
         handle = org.domi.furnace.api.bossbar.BossBar.of(text(title), 1f, color(color), overlay(style));
         handle.flags(fs);
+        wrapped = null;
+    }
+
+    /** 플러그인이 건넨 NMS 보스바의 보기(Paper 생성자). Furnace 막대면 null. */
+    private final org.domi.furnace.compat.nms.NmsWrappedBossBar wrapped;
+    private net.minecraft.server.level.ServerBossEvent nms;   // this 로 동기화
+
+    /** Paper 생성자: NMS 보스바를 그대로 감싼다. */
+    public CraftBossBar(net.minecraft.server.level.ServerBossEvent bossBattleServer) {
+        this.handle = null;
+        this.wrapped = new org.domi.furnace.compat.nms.NmsWrappedBossBar(bossBattleServer);
+    }
+
+    /** Paper getHandle: 감싼 NMS 보스바. Furnace 막대면 그것을 비추는 객체(막대마다 하나). */
+    public net.minecraft.server.level.ServerBossEvent getHandle() {
+        if (wrapped != null) return wrapped.handle();
+        synchronized (this) {
+            if (nms == null) nms = org.domi.furnace.compat.nms.NmsLiveBossEvent.of(new org.domi.furnace.compat.paper.OwnBossBarView(this));
+            return nms;
+        }
     }
 
     /** 호환 모듈 전용 — 밑에 있는 Furnace 보스바. */
@@ -38,22 +58,39 @@ public class CraftBossBar implements BossBar {
     }
 
     @Override
-    public String getTitle() { return Compat.legacy(handle.name()); }
+    public String getTitle() {
+        if (wrapped != null) return wrapped.getTitle();
+        return Compat.legacy(handle.name());
+    }
 
     @Override
-    public void setTitle(String title) { handle.name(text(title)); }
+    public void setTitle(String title) {
+        if (wrapped != null) {
+            wrapped.setTitle(title);
+            return;
+        }
+        handle.name(text(title));
+    }
 
     @Override
-    public BarColor getColor() { return BarColor.valueOf(handle.color().name()); }
+    public BarColor getColor() {
+        if (wrapped != null) return wrapped.getColor();
+        return BarColor.valueOf(handle.color().name());
+    }
 
     @Override
     public void setColor(BarColor color) {
+        if (wrapped != null) {
+            wrapped.setColor(color);
+            return;
+        }
         java.util.Objects.requireNonNull(color, "color");
         handle.color(color(color));
     }
 
     @Override
     public BarStyle getStyle() {
+        if (wrapped != null) return wrapped.getStyle();
         return switch (handle.overlay()) {
             case PROGRESS -> BarStyle.SOLID;
             case NOTCHED_6 -> BarStyle.SEGMENTED_6;
@@ -65,30 +102,60 @@ public class CraftBossBar implements BossBar {
 
     @Override
     public void setStyle(BarStyle style) {
+        if (wrapped != null) {
+            wrapped.setStyle(style);
+            return;
+        }
         java.util.Objects.requireNonNull(style, "style");
         handle.overlay(overlay(style));
     }
 
     @Override
-    public void removeFlag(BarFlag flag) { if (flag != null) handle.removeFlag(flag(flag)); }
+    public void removeFlag(BarFlag flag) {
+        if (wrapped != null) {
+            wrapped.removeFlag(flag);
+            return;
+        }
+        if (flag != null) handle.removeFlag(flag(flag));
+    }
 
     @Override
-    public void addFlag(BarFlag flag) { if (flag != null) handle.addFlag(flag(flag)); }
+    public void addFlag(BarFlag flag) {
+        if (wrapped != null) {
+            wrapped.addFlag(flag);
+            return;
+        }
+        if (flag != null) handle.addFlag(flag(flag));
+    }
 
     @Override
-    public boolean hasFlag(BarFlag flag) { return flag != null && handle.hasFlag(flag(flag)); }
+    public boolean hasFlag(BarFlag flag) {
+        if (wrapped != null) return wrapped.hasFlag(flag);
+        return flag != null && handle.hasFlag(flag(flag));
+    }
 
     @Override
     public void setProgress(double progress) {
+        if (wrapped != null) {
+            wrapped.setProgress(progress);
+            return;
+        }
         if (!(progress >= 0.0 && progress <= 1.0)) throw new IllegalArgumentException("Progress must be between 0.0 and 1.0 (" + progress + ")");
         handle.progress((float) progress);
     }
 
     @Override
-    public double getProgress() { return handle.progress(); }
+    public double getProgress() {
+        if (wrapped != null) return wrapped.getProgress();
+        return handle.progress();
+    }
 
     @Override
     public void addPlayer(Player player) {
+        if (wrapped != null) {
+            wrapped.addPlayer(player);
+            return;
+        }
         if (player == null) throw new IllegalArgumentException("player == null");
         if (!player.isOnline()) throw new IllegalArgumentException("player is not fully connected (wait for PlayerJoinEvent)");
         var fp = ((CraftPlayer) player).furnaceHandle();
@@ -101,6 +168,10 @@ public class CraftBossBar implements BossBar {
 
     @Override
     public void removePlayer(Player player) {
+        if (wrapped != null) {
+            wrapped.removePlayer(player);
+            return;
+        }
         if (player == null) throw new IllegalArgumentException("player == null");
         var fp = ((CraftPlayer) player).furnaceHandle();
         boolean was;
@@ -110,6 +181,10 @@ public class CraftBossBar implements BossBar {
 
     @Override
     public void removeAll() {
+        if (wrapped != null) {
+            wrapped.removeAll();
+            return;
+        }
         List<org.domi.furnace.api.entity.Player> all;
         synchronized (this) {
             all = new ArrayList<>(players);
@@ -120,6 +195,7 @@ public class CraftBossBar implements BossBar {
 
     @Override
     public List<Player> getPlayers() {
+        if (wrapped != null) return wrapped.getPlayers();
         List<org.domi.furnace.api.entity.Player> all;
         synchronized (this) { all = new ArrayList<>(players); }
         List<Player> out = new ArrayList<>(all.size());
@@ -129,6 +205,10 @@ public class CraftBossBar implements BossBar {
 
     @Override
     public void setVisible(boolean visible) {
+        if (wrapped != null) {
+            wrapped.setVisible(visible);
+            return;
+        }
         List<org.domi.furnace.api.entity.Player> all;
         synchronized (this) {
             if (this.visible == visible) return;
@@ -142,7 +222,10 @@ public class CraftBossBar implements BossBar {
     }
 
     @Override
-    public synchronized boolean isVisible() { return visible; }
+    public synchronized boolean isVisible() {
+        if (wrapped != null) return wrapped.isVisible();
+        return visible;
+    }
 
     @Override
     @Deprecated

@@ -6,22 +6,22 @@ import org.bukkit.block.data.Waterlogged;
 public interface Scaffolding extends Waterlogged {
 
     default boolean isBottom() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("bottom");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("bottom");
     }
 
     default void setBottom(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("bottom", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("bottom", value);
     }
 
     default int getDistance() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("distance");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("distance");
     }
 
     default void setDistance(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("distance", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("distance", value);
     }
 
     default int getMaximumDistance() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("distance");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("distance");
     }
 }

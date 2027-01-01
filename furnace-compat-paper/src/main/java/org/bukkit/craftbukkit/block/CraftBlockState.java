@@ -63,7 +63,7 @@ public class CraftBlockState implements BlockState {
     public BlockData getBlockData() { return data; }
 
     @Override
-    public Material getType() { return Compat.material(((CompatBlockData) data).furnace().type()); }
+    public Material getType() { return Compat.material(((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace().type()); }
 
     @Override
     public World getWorld() {

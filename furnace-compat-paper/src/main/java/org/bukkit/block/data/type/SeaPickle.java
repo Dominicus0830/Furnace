@@ -6,18 +6,18 @@ import org.bukkit.block.data.Waterlogged;
 public interface SeaPickle extends Waterlogged {
 
     default int getPickles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("pickles");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("pickles");
     }
 
     default void setPickles(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("pickles", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("pickles", value);
     }
 
     default int getMinimumPickles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("pickles");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).minProp("pickles");
     }
 
     default int getMaximumPickles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("pickles");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("pickles");
     }
 }

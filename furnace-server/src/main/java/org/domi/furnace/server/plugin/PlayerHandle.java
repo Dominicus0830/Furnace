@@ -107,6 +107,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public long firstPlayed() { return p.firstPlayed; }
+    @Override
+    public void setFirstPlayed(long firstPlayed) { p.firstPlayed = firstPlayed; }
 
     @Override
     public long lastPlayed() { return p.lastPlayed; }

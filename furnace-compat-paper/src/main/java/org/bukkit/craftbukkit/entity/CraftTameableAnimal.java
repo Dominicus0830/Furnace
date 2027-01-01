@@ -5,6 +5,9 @@ public class CraftTameableAnimal extends org.bukkit.craftbukkit.entity.CraftAnim
 
     public CraftTameableAnimal(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftTameableAnimal(server, entity)}. */
+    public CraftTameableAnimal(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.TamableAnimal entity) { super(server, entity); }
+
     @Override
     public boolean isTamed() { return org.domi.furnace.compat.paper.EntityReads.tamed(furnaceHandle()); }
 

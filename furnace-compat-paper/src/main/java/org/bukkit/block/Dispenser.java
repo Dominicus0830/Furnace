@@ -5,4 +5,7 @@ public interface Dispenser extends Container, org.bukkit.Nameable, com.destroyst
 
     /** 이 발사기를 쏜 쪽으로 다루는 객체. 그 자리가 더는 발사기가 아니면 null. */
     org.bukkit.projectiles.BlockProjectileSource getBlockProjectileSource();
+
+    /** 지금 한 번 쏜다. 그 자리가 더는 발사기가 아니면 false. */
+    boolean dispense();
 }

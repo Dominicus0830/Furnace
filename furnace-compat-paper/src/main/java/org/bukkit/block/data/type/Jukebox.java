@@ -6,6 +6,6 @@ import org.bukkit.block.data.BlockData;
 public interface Jukebox extends BlockData {
 
     default boolean hasRecord() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("has_record");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("has_record");
     }
 }

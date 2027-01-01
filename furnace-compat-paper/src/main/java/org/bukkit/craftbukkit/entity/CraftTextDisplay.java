@@ -11,6 +11,9 @@ public class CraftTextDisplay extends org.bukkit.craftbukkit.entity.CraftDisplay
 
     public CraftTextDisplay(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftTextDisplay(server, entity)}. */
+    public CraftTextDisplay(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Display.TextDisplay entity) { super(server, entity); }
+
     @Override
     public String toString() { return "CraftTextDisplay"; }
 

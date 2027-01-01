@@ -5,6 +5,9 @@ public final class CraftMinecartTNT extends org.bukkit.craftbukkit.entity.CraftM
 
     public CraftMinecartTNT(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecartTNT(server, entity)}. */
+    public CraftMinecartTNT(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.MinecartTNT entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
 
     @Override

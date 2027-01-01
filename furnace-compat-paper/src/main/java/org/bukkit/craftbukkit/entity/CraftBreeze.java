@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftBreeze extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Breeze {
 
     public CraftBreeze(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftBreeze(server, entity)}. */
+    public CraftBreeze(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.breeze.Breeze entity) { super(server, entity); }
 }

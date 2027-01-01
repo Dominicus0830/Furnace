@@ -5,6 +5,9 @@ public class CraftMushroomCow extends org.bukkit.craftbukkit.entity.CraftCow imp
 
     public CraftMushroomCow(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftMushroomCow(server, entity)}. */
+    public CraftMushroomCow(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.MushroomCow entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override

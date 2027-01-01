@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftWaterMob extends org.bukkit.craftbukkit.entity.CraftCreature implements org.bukkit.entity.WaterMob {
 
     public CraftWaterMob(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftWaterMob(server, entity)}. */
+    public CraftWaterMob(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.WaterAnimal entity) { super(server, entity); }
 }

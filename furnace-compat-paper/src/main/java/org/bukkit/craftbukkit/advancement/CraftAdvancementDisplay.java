@@ -1,48 +1,49 @@
 package org.bukkit.craftbukkit.advancement;
 
+import net.minecraft.advancements.DisplayInfo;
 import org.bukkit.advancement.AdvancementDisplay;
 import org.bukkit.advancement.AdvancementDisplayType;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
+import org.bukkit.craftbukkit.util.CraftChatMessage;
 import org.bukkit.inventory.ItemStack;
-import org.domi.furnace.api.advancement.Advancements;
-import org.domi.furnace.api.text.serializer.LegacyTextSerializer;
-import org.domi.furnace.compat.paper.CompatItems;
 
 /** Paper CraftAdvancementDisplay(옛 Bukkit 표시 정보, 제거 예정): 제목·설명은 § 서식 문자열이다. */
+@Deprecated
 @SuppressWarnings("removal")
 public class CraftAdvancementDisplay implements AdvancementDisplay {
 
-    private final Advancements.Display handle;
+    private final DisplayInfo handle;
 
-    public CraftAdvancementDisplay(Advancements.Display handle) {
+    public CraftAdvancementDisplay(DisplayInfo handle) {
         this.handle = handle;
     }
 
-    public Advancements.Display getHandle() { return handle; }
+    public DisplayInfo getHandle() { return handle; }
 
     @Override
-    public String getTitle() { return LegacyTextSerializer.section().serialize(handle.title()); }
+    public String getTitle() { return CraftChatMessage.fromComponent(handle.getTitle()); }
 
     @Override
-    public String getDescription() { return LegacyTextSerializer.section().serialize(handle.description()); }
+    public String getDescription() { return CraftChatMessage.fromComponent(handle.getDescription()); }
 
     @Override
-    public ItemStack getIcon() { return CompatItems.copyOf(handle.icon()); }
+    public ItemStack getIcon() { return CraftItemStack.asBukkitCopy(handle.getIcon()); }
 
     @Override
-    public boolean shouldShowToast() { return handle.showToast(); }
+    public boolean shouldShowToast() { return handle.shouldShowToast(); }
 
     @Override
-    public boolean shouldAnnounceChat() { return handle.announceChat(); }
+    public boolean shouldAnnounceChat() { return handle.shouldAnnounceChat(); }
 
     @Override
-    public boolean isHidden() { return handle.hidden(); }
+    public boolean isHidden() { return handle.isHidden(); }
 
     @Override
-    public float getX() { return handle.x(); }
+    public float getX() { return handle.getX(); }
 
     @Override
-    public float getY() { return handle.y(); }
+    public float getY() { return handle.getY(); }
 
     @Override
-    public AdvancementDisplayType getType() { return AdvancementDisplayType.values()[handle.frame().ordinal()]; }
+    public AdvancementDisplayType getType() { return AdvancementDisplayType.values()[handle.getType().ordinal()]; }
 }

@@ -14,37 +14,58 @@ import org.domi.furnace.compat.paper.CompatDatapacks;
 public class CraftDataPack implements DataPack {
 
     private final DataPacks.Pack handle;
+    /** 플러그인이 건넨 NMS 팩(Paper 생성자). 서버 팩이면 null. */
+    private final net.minecraft.server.packs.repository.Pack nms;
+
+    /** Paper 생성자: NMS 팩을 그대로 감싼다. */
+    public CraftDataPack(net.minecraft.server.packs.repository.Pack handler) {
+        this.handle = null;
+        this.nms = handler;
+    }
 
     CraftDataPack(DataPacks.Pack handle) {
         this.handle = handle;
+        this.nms = null;
     }
 
-    public String getRawId() { return this.handle.id(); }
+    public net.minecraft.server.packs.repository.Pack getHandle() {
+        if (nms != null) return nms;
+        return org.domi.furnace.compat.nms.NmsPackRepository.packRepository(net.minecraft.server.dedicated.DedicatedServer.INSTANCE).getPack(handle.id());
+    }
+
+    public String getRawId() { return nms != null ? nms.getId() : this.handle.id(); }
 
     @Override
-    public String getTitle() { return legacy(this.handle.title()); }
+    public String getTitle() { return nms != null ? org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(nms.getTitle()) : legacy(this.handle.title()); }
 
     @Override
-    public String getDescription() { return legacy(this.handle.description()); }
+    public String getDescription() { return nms != null ? org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(nms.getDescription()) : legacy(this.handle.description()); }
 
     private static String legacy(org.domi.furnace.api.text.Text t) {
         return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(AdventureBridge.component(t));
     }
 
     @Override
-    public int getPackFormat() { return this.handle.packFormat(); }
+    public int getPackFormat() {
+        return nms != null ? org.domi.furnace.compat.nms.NmsPackRepository.formats(nms)[0] : this.handle.packFormat();
+    }
 
     @Override
-    public int getMinSupportedPackFormat() { return this.handle.minFormat(); }
+    public int getMinSupportedPackFormat() {
+        return nms != null ? org.domi.furnace.compat.nms.NmsPackRepository.formats(nms)[1] : this.handle.minFormat();
+    }
 
     @Override
-    public int getMaxSupportedPackFormat() { return this.handle.maxFormat(); }
+    public int getMaxSupportedPackFormat() {
+        return nms != null ? org.domi.furnace.compat.nms.NmsPackRepository.formats(nms)[2] : this.handle.maxFormat();
+    }
 
     @Override
-    public boolean isRequired() { return this.handle.required(); }
+    public boolean isRequired() { return nms != null ? nms.isRequired() : this.handle.required(); }
 
     @Override
     public Compatibility getCompatibility() {
+        if (nms != null) return org.domi.furnace.compat.nms.NmsPackRepository.compatibility(nms);
         return switch (this.handle.compatibility()) {
             case COMPATIBLE -> Compatibility.COMPATIBLE;
             case TOO_NEW -> Compatibility.NEW;
@@ -60,6 +81,7 @@ public class CraftDataPack implements DataPack {
 
     @Override
     public Source getSource() {
+        if (nms != null) return org.domi.furnace.compat.nms.NmsPackRepository.source(nms);
         return switch (this.handle.source()) {
             case BUILT_IN -> Source.BUILT_IN;
             case FEATURE -> Source.FEATURE;
@@ -70,7 +92,7 @@ public class CraftDataPack implements DataPack {
     }
 
     @Override
-    public Set<FeatureFlag> getRequestedFeatures() { return CompatDatapacks.flags(this.handle.requestedFeatures()); }
+    public Set<FeatureFlag> getRequestedFeatures() { return nms != null ? CompatDatapacks.flags(org.domi.furnace.compat.nms.NmsPackRepository.featureNames(nms)) : CompatDatapacks.flags(this.handle.requestedFeatures()); }
 
     @Override
     public NamespacedKey getKey() { return NamespacedKey.fromString(this.getRawId()); }

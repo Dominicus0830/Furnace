@@ -5,6 +5,9 @@ public class CraftAllay extends org.bukkit.craftbukkit.entity.CraftCreature impl
 
     public CraftAllay(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAllay(server, entity)}. */
+    public CraftAllay(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.allay.Allay entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle()); }

@@ -4,10 +4,10 @@ package org.bukkit.block.data;
 public interface Hangable extends BlockData {
 
     default boolean isHanging() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("hanging");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("hanging");
     }
 
     default void setHanging(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("hanging", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("hanging", value);
     }
 }

@@ -7,6 +7,9 @@ public class CraftEnderCrystal extends org.bukkit.craftbukkit.entity.CraftEntity
 
     public CraftEnderCrystal(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftEnderCrystal(server, entity)}. */
+    public CraftEnderCrystal(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.boss.enderdragon.EndCrystal entity) { super(server, entity); }
+
     @Override public boolean isShowingBottom() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), O, org.domi.furnace.api.entity.ObjectState::crystalShowBottom, true, "EnderCrystal#isShowingBottom"); }
 
     @Override public void setShowingBottom(boolean showing) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), O, s -> s.setCrystalShowBottom(showing), "EnderCrystal#setShowingBottom"); }

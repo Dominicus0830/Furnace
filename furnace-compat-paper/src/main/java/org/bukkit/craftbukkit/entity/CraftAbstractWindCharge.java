@@ -6,6 +6,9 @@ public abstract class CraftAbstractWindCharge extends org.bukkit.craftbukkit.ent
 
     protected CraftAbstractWindCharge(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftAbstractWindCharge(server, entity)}. */
+    public CraftAbstractWindCharge(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge entity) { super(server, entity); }
+
     @Override
     public void explode() {
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.ProjectileState.class, org.domi.furnace.api.entity.ProjectileState::windChargeExplode, "AbstractWindCharge#explode");
