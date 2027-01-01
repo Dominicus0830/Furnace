@@ -227,7 +227,7 @@ public class Armadillo extends Animal {
             int ws = hand == 0 ? inv.heldWindowSlot() : 45;
             PlayerActor actor = new PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
             org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 16);
-            if (actor.handChanged(hand)) inv.set(ws, actor.itemInHand(hand));
+            if (actor.handChanged(hand)) inv.update(ws, held, actor.itemInHand(hand));
             return true;
         }
         return isScared() ? false : super.interact(p, hand, held, region);

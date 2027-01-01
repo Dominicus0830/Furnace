@@ -217,6 +217,49 @@ class VillagerParityTest {
         return ItemStackNbt.read(tag);
     }
 
+    /** Offers 가 빈 목록이면 빈 채로, 태그가 없으면 있던 것을 그대로 둔다(AbstractVillager·ZombieVillager 의 읽고 쓰기). */
+    @Test
+    void emptyOffersStayEmpty() {
+        var level = new BlockPlacementTest.TestLevel();
+        var empty = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        empty.putList("Recipes", new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10));
+        var v = villager(level, "librarian");
+        assertFalse(v.offers().isEmpty());
+        var tag = v.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        tag.putCompound("Offers", empty);
+        v.load(tag);
+        assertTrue(v.offers().isEmpty());
+        v.load(v.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+        assertTrue(v.offers().isEmpty());
+
+        var zv = new ZombieVillager(level, level.nextEntityId());
+        zv.setVillagerData("plains", "librarian", 3);
+        var zt = zv.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        zt.putCompound("Offers", empty);
+        zv.load(zt);
+        assertTrue(zv.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()).contains("Offers"));
+    }
+
+    /** 방랑 상인도 같다: 빈 목록은 빈 채로, 태그가 없으면 있던 거래를 그대로 둔다. */
+    @Test
+    void wanderingTraderEmptyOffersStayEmpty() {
+        var level = new BlockPlacementTest.TestLevel();
+        var t = new WanderingTrader(level, level.nextEntityId());
+        int n = t.offers().size();
+        assertTrue(n > 0);
+        var none = t.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
+        none.tags().remove("Offers");
+        t.load(none);
+        assertEquals(n, t.offers().size());
+        var empty = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        empty.putList("Recipes", new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10));
+        none.putCompound("Offers", empty);
+        t.load(none);
+        assertTrue(t.offers().isEmpty());
+        t.load(t.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+        assertTrue(t.offers().isEmpty());
+    }
+
     @Test
     void cureKeepsBindingCurseGearInInventoryAndDropsOnlyOverOneChance() {
         var level = new BlockPlacementTest.TestLevel();

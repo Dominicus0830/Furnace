@@ -95,6 +95,23 @@ class PushEntitiesTest {
         assertEquals(want, a.displayName());
     }
 
+    /** 바닐라 Scoreboard.entityRemoved: 죽거나 지워진 엔티티는 팀에서 빠지고, 청크와 함께 내려간 것은 남는다. */
+    @Test
+    void destroyedEntityLeavesItsTeam() {
+        var level = new Arena();
+        level.board = new Scoreboard();
+        Cow dead = cow(level, 0.5, 0.5), unloaded = cow(level, 4.5, 4.5);
+        var team = level.board.addPlayerTeam("t");
+        for (Cow c : new Cow[] {dead, unloaded}) {
+            level.board.addPlayerToTeam(c.uuid().toString(), team);
+            c.worldKnown = true;
+        }
+        dead.setRemoved(Entity.RemovalReason.KILLED);
+        unloaded.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        assertFalse(team.hasPlayer(dead.uuid().toString()));
+        assertTrue(team.hasPlayer(unloaded.uuid().toString()));
+    }
+
     @Test
     void closeMobsUseTheCappedFactor() {
         var level = new Arena();
