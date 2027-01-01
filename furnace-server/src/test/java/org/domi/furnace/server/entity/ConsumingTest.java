@@ -30,6 +30,26 @@ class ConsumingTest {
     private void run(int n) { for (int i = 0; i < n; i++) Consuming.tick(player, null); }
 
     @Test
+    void eatingMakesSoundsAndBurp() {
+        var sounds = new java.util.ArrayList<String>();
+        player.currentLevel = new org.domi.furnace.server.block.BlockPlacementTest.TestLevel() {
+            @Override public void playSound(org.domi.furnace.server.block.BlockActor except, double x, double y, double z, String sound, String source, float volume, float pitch) {
+                sounds.add(sound + (except == null ? "" : " 남에게만"));
+            }
+        };
+        v.setFoodLevel(10);
+        hold(TestRecipes.item("apple", 1));
+        assertTrue(Consuming.tryStart(player, 0, player.inventory().get(player.inventory().heldWindowSlot())));
+        run(32);
+        assertEquals(14, v.foodLevel());
+        // 32틱: 남은 틱 24·20·16·12·8·4 에서 씹는 소리, 다 먹을 때 한 번 더 → 먹은 소리 → 트림(1.21.3 FoodProperties.onConsume 순서)
+        var expected = new java.util.ArrayList<String>(java.util.Collections.nCopies(7, "minecraft:entity.generic.eat 남에게만"));
+        expected.add("minecraft:entity.generic.eat");
+        expected.add("minecraft:entity.player.burp");
+        assertEquals(expected, sounds);
+    }
+
+    @Test
     void goldenAppleGivesRegenerationAndAbsorption() {
         v.setFoodLevel(10);
         hold(TestRecipes.item("golden_apple", 2));

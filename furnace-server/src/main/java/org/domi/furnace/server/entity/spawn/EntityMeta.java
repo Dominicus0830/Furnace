@@ -2,6 +2,7 @@
 package org.domi.furnace.server.entity.spawn;
 
 import org.domi.furnace.api.GameVersion;
+import org.domi.furnace.server.entity.EntityType;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -31,4 +32,15 @@ public final class EntityMeta {
     public static Info of(String typeName) { return BY_NAME.getOrDefault(typeName, MISC); }
 
     public static MobCategory category(String typeName) { return of(typeName).category(); }
+
+    /** 레지스트리 번호 → 종류의 갈래. 틱마다 모든 몹의 갈래를 묻는 곳에서 이름으로 찾지 않게. */
+    private static final MobCategory[] BY_ID = byId();
+
+    private static MobCategory[] byId() {
+        java.util.List<MobCategory> out = new java.util.ArrayList<>();
+        for (String name; (name = EntityType.registryName(out.size())) != null; ) out.add(category(name));
+        return out.toArray(MobCategory[]::new);
+    }
+
+    public static MobCategory category(EntityType type) { return BY_ID[type.id()]; }
 }

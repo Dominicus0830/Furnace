@@ -17,7 +17,8 @@ import org.domi.furnace.compat.CompatInternals;
  *   <li>{@code proxies.velocity.enabled·secret}: furnace.properties velocity-secret(빈 값이면 꺼짐)</li>
  *   <li>{@code proxies.proxyProtocol}: furnace.properties proxy-protocol</li>
  *   <li>{@code itemValidation.displayName·loreLine·book.page·book.author}: furnace.properties limits.item.* — Furnace 기본은 제한 없음(바닐라)이라
- *       0 이면 {@link Integer#MAX_VALUE}. {@code book.title} 은 서버에 그런 제한이 없어 늘 MAX_VALUE, 책 크기 검사({@code bookSize.pageMax})도 없어 disabled.</li>
+ *       0 이면 {@link Integer#MAX_VALUE}. {@code book.title} 은 서버에 그런 제한이 없어 늘 MAX_VALUE.</li>
+ *   <li>{@code itemValidation.bookSize}: limits.book.*(0 이면 disabled). {@code spamLimiter.tabSpamLimit·recipeSpamLimit}: limits.tab-spam·recipe-spam</li>
  *   <li>{@code spark.enabled}: Furnace 는 spark 를 내장하지 않아 거짓.</li>
  * </ul>
  * <p>글 칸(Component)은 Paper 기본값과 같은 글을 JSON 으로 만든다. Adventure 는 쓰는 플러그인이 있을 때만 서버에 붙으므로, 없으면 그 칸은 null 이다
@@ -76,7 +77,10 @@ public class GlobalConfiguration extends ConfigurationPart {
         c.itemValidation.book.page = limit(g.bookPageLength());
         c.itemValidation.book.author = limit(g.bookAuthorLength());
         c.itemValidation.book.title = Integer.MAX_VALUE;
-        c.itemValidation.bookSize.pageMax = IntOr.Disabled.DISABLED;
+        c.itemValidation.bookSize.pageMax = g.bookSizeBytes() > 0 ? new IntOr.Disabled(OptionalInt.of(g.bookSizeBytes())) : IntOr.Disabled.DISABLED;
+        c.itemValidation.bookSize.totalMultiplier = g.bookTotalPercent() / 100.0;
+        c.spamLimiter.tabSpamLimit = g.tabSpam();
+        c.spamLimiter.recipeSpamLimit = g.recipeSpam();
         c.spark.enabled = false;
         return c;
     }

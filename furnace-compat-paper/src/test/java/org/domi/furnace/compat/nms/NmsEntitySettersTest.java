@@ -285,7 +285,8 @@ class NmsEntitySettersTest {
         server.tick(3);
         var h = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(other.player())).getHandle();
         h.discard();   // 접속 끊기는 어느 스레드에서든 된다
-        server.tick(3);
+        // 끊는 패킷은 네트워크 스레드를 거쳐 읽기 스레드에 닿는다 — 정해진 틱 수가 아니라 끊길 때까지 기다린다
+        for (long end = System.nanoTime() + 10_000_000_000L; other.isConnected() && System.nanoTime() < end; ) server.tick(1);
         assertEquals("disconnect", other.disconnectReason(), "discard 한 플레이어는 연결이 끊긴다");
     }
 

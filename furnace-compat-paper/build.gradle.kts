@@ -201,8 +201,8 @@ dependencies {
     // 같은 서술자·결과인지 보는 길. 대역 앞에 놓아야 먼저 읽힌다(같은 이름 클래스). guava·fastutil·gson 은 DFU 가 끌어 쓴다.
     providers.gradleProperty("dfuJar").orNull?.let { jar ->
         testRuntimeOnly(files(jar))
-        testRuntimeOnly("com.google.guava:guava:32.1.2-jre")
-        testRuntimeOnly("it.unimi.dsi:fastutil:8.5.12")
+        testRuntimeOnly("com.google.guava:guava:33.3.1-jre")
+        testRuntimeOnly("it.unimi.dsi:fastutil:8.5.15")
         testRuntimeOnly("com.google.code.gson:gson:2.10.1")
         testRuntimeOnly("org.slf4j:slf4j-api:2.0.16")
     }
@@ -231,13 +231,13 @@ dependencies {
     testCompileOnly(joptStub.output)
 }
 
-// T-248: Adventure — 컴파일 전용으로 Paper 1.21.1 과 같은 4.17.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
+// T-248: Adventure — 컴파일 전용으로 Paper 1.21.4 와 같은 4.20.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
 // 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
 val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-logger-slf4j")
 dependencies {
     for (a in adventureLibs) {
-        compileOnly("net.kyori:$a:4.17.0")
-        testImplementation("net.kyori:$a:4.17.0")
+        compileOnly("net.kyori:$a:4.20.0")
+        testImplementation("net.kyori:$a:4.20.0")
     }
 }
 
@@ -258,22 +258,24 @@ dependencies {
     // 서버가 slf4j 를 싣고 있다 — 설명 파일 경고를 서버 로그로 보낸다
     compileOnly("org.slf4j:slf4j-api:2.0.16")
     // Plugin#getLog4JLogger 의 반환형(서버·바닐라 판이 log4j-api 를 싣는다)
-    compileOnly("org.apache.logging.log4j:log4j-api:2.22.1")
-    compileOnly("org.apache.logging.log4j:log4j-core:2.22.1")   // 서버 로그를 log4j-core 루트에 잇는 다리(compat.log, 플러그인이 log4j 를 쓸 때만 공유 로더에 올라온다)
+    compileOnly("org.apache.logging.log4j:log4j-api:2.24.1")
+    compileOnly("org.apache.logging.log4j:log4j-core:2.24.1")   // 서버 로그를 log4j-core 루트에 잇는 다리(compat.log, 플러그인이 log4j 를 쓸 때만 공유 로더에 올라온다)
     // N3 1단계: 패킷 등록부 shim 의 형식 인자(ByteBuf)·서버 소켓 채널 목록(ChannelFuture). 서버가 netty 를 싣고 있다.
     compileOnly("io.netty:netty-codec:4.1.115.Final")   // transport·buffer 를 함께 끌어온다
     // T-212: NMS GsonHelper(FAWE 옛 도식 변환기)의 서명이 Gson 형식을 받는다. 서버가 gson 을 싣고 있다(Paper 도 플러그인에 gson 을 준다).
     compileOnly("com.google.code.gson:gson:2.11.0")
     testImplementation("com.google.code.gson:gson:2.11.0")
     // 1번 묶음: FriendlyByteBuf#writeVector3f·writeQuaternion 의 서명이 JOML 형식을 받는다. Paper 처럼 서버 라이브러리 묶음 joml 이 준다.
-    compileOnly("org.joml:joml:1.10.5")
-    testImplementation("org.joml:joml:1.10.5")
+    compileOnly("org.joml:joml:1.10.8")
+    testImplementation("org.joml:joml:1.10.8")
     // 4번 묶음: StateDefinition#getPossibleStates(ImmutableList)·ClientboundSectionBlocksUpdatePacket(ShortSet) 의 서명. 서버 라이브러리 묶음(Guava 는 서버 jar,
     // fastutil 은 내려받기)이 그 이름을 쓰는 플러그인에게 공유 로더로 준다 — shim 은 그 메서드가 불릴 때만 이 형식에 닿는다.
-    compileOnly("com.google.guava:guava:32.1.2-jre")
-    testImplementation("com.google.guava:guava:32.1.2-jre")
-    compileOnly("it.unimi.dsi:fastutil:8.5.12")
-    testImplementation("it.unimi.dsi:fastutil:8.5.12")
+    compileOnly("com.google.guava:guava:33.3.1-jre")
+    testImplementation("com.google.guava:guava:33.3.1-jre")
+    compileOnly("it.unimi.dsi:fastutil:8.5.15")
+    testImplementation("it.unimi.dsi:fastutil:8.5.15")
+    compileOnly("org.apache.maven.resolver:maven-resolver-api:1.9.18")   // Paper 플러그인 로더 API 의 타입(ServerLibraries 와 같은 판)
+    testImplementation("org.apache.maven.resolver:maven-resolver-api:1.9.18")
     // H6: 플러그인 클래스를 올릴 때 CraftBukkit 버전 접미사·리플렉션 이름을 바꾸는 바이트코드 변환(BSD). 서버 fatJar 에 함께 싣는다.
     // 판은 최신 Java 클래스 파일을 읽을 수 있어야 한다: 못 읽으면 JDK 클래스(Object 등)가 "없음"이 되어 상속 멤버가 전부 미지원 덫이 된다
     implementation("org.ow2.asm:asm-commons:9.9.1")
@@ -288,8 +290,8 @@ dependencies {
     testImplementation(serverTest)
     testImplementation(project(":furnace-test"))
     testImplementation("org.slf4j:slf4j-api:2.0.16")
-    testImplementation("org.apache.logging.log4j:log4j-api:2.22.1")
-    testImplementation("org.apache.logging.log4j:log4j-core:2.22.1")
+    testImplementation("org.apache.logging.log4j:log4j-api:2.24.1")
+    testImplementation("org.apache.logging.log4j:log4j-core:2.24.1")
     testImplementation("net.md-5:bungeecord-chat:1.20-R0.2")
     testImplementation("ch.qos.logback:logback-classic:1.5.12")   // H4: 서버 로그의 예외를 모아 플러그인 실패 원인을 읽는다
     testImplementation(platform("org.junit:junit-bom:6.0.0"))

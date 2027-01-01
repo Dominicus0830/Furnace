@@ -468,6 +468,7 @@ public final class FurnaceTestServer implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
         });
+        step(first, () -> core.profileCache().saveOnStop());   // 뒤에서 쓰던 usercache.json 을 끝낸다
         step(first, () -> {
             ioPool.shutdown();
             genPool.shutdown();

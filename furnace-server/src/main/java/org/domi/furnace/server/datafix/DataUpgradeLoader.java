@@ -27,7 +27,7 @@ final class DataUpgradeLoader {
     static final String INDEX = DIR + "index.txt";
     /** 서버 jar 가 이미 싣는 Guava(ServerLibraries 의 것). 같은 파일을 두 번 싣지 않는다. */
     private static final String LIBRARIES = "META-INF/furnace/libraries/";
-    private static final List<String> SHARED = List.of("guava-32.1.2-jre.jar", "failureaccess-1.0.1.jar");
+    private static final List<String> SHARED = List.of("guava-33.3.1-jre.jar", "failureaccess-1.0.2.jar");
     private static final String IMPL = "org.domi.furnace.datafix.DataConverterImpl";
     /** 꺼낼 폴더(기본: 서버 폴더의 cache/furnace-datafix). */
     static final String DIR_PROPERTY = "furnace.datafix.dir";

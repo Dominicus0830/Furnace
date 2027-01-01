@@ -55,7 +55,8 @@ class NmsPaperWorldConfigTest {
         assertFalse(g.proxies.proxyProtocol);
         assertEquals(Integer.MAX_VALUE, g.itemValidation.displayName, "Furnace 기본은 길이 제한 없음(바닐라)");
         assertEquals(Integer.MAX_VALUE, g.itemValidation.book.title);
-        assertSame(IntOr.Disabled.DISABLED, g.itemValidation.bookSize.pageMax);
+        assertEquals(2560, g.itemValidation.bookSize.pageMax.value().orElse(0));
+        assertEquals(0.98, g.itemValidation.bookSize.totalMultiplier);
         assertEquals(29, g.version);
         assertEquals(5, g.misc.maxJoinsPerTick);
         assertEquals(20, g.playerAutoSave.maxPerTick(), "rate -1·maxPerTick -1 → 20");

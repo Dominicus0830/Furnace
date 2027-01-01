@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import org.domi.furnace.server.sched.PreciseWait;
 import java.util.concurrent.locks.LockSupport;
-import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,6 +24,11 @@ public final class SharedScheduler implements AutoCloseable {
     private final CopyOnWriteArrayList<Regionizer> dims = new CopyOnWriteArrayList<>();
     /** 등록·해제(표 + 선택기 배열)를 한 덩어리로 묶는 잠금. */
     private final Object dimsLock = new Object();
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (Throwable ignored) { }
+        try { throw org.domi.furnace.server.SafeLog.probe(); } catch (OutOfMemoryError ignored) { }
+    }
+
     private final Thread[] workers;
     private volatile boolean running = true;
     /** 자는 워커. until 은 갱신될 수 있다(N2). */
@@ -124,7 +128,7 @@ public final class SharedScheduler implements AutoCloseable {
         this.perDimCap = workers.length <= 1 || cap <= 0 ? Integer.MAX_VALUE : cap;
         this.starveTicks = Math.max(1, starveTicks);
         for (int i = 0; i < workers.length; i++) {
-            Thread t = new Thread(this::workerLoop, name + i);
+            Thread t = new Thread(this::work, name + i);
             t.setDaemon(true);
             t.setPriority(Thread.MAX_PRIORITY - 1);   // 틱 스레드는 백그라운드 생성·저장보다 먼저 CPU 를 받는다
             workers[i] = t;
@@ -145,7 +149,7 @@ public final class SharedScheduler implements AutoCloseable {
             dims.addIfAbsent(rz);
             snapshot = dims.toArray(new Regionizer[0]);
         }
-        wake(rz.headDue());
+        wake(rz.headDue(), rz.headHome());
     }
 
     void unregister(Regionizer rz) {
@@ -322,23 +326,67 @@ public final class SharedScheduler implements AutoCloseable {
     }
 
     private long earliestHeadDue() {
+        Regionizer rz = earliestHead();
+        return rz == null ? Long.MAX_VALUE : rz.headDue();
+    }
+
+    /** 머리 마감이 가장 이른 차원(할 일이 있는 차원이 없으면 null). */
+    private Regionizer earliestHead() {
+        Regionizer best = null;
         long m = Long.MAX_VALUE;
         for (Regionizer rz : snapshot) {
             long d = rz.headDue();
-            if (earlier(d, m)) m = d;
+            if (earlier(d, m)) {
+                m = d;
+                best = rz;
+            }
         }
-        return m;
+        return best;
     }
 
     // ------------------------------------------------------------------ 깨우기(§3.3)
 
-    /** 어떤 차원이 머리를 due 로 앞당겼다. due 보다 늦게 깰 자는 워커 하나만 깨운다. 잠금 없음. */
-    void wake(long due) {
+    // 같은 워커에 붙이기(2026-12-28 many-core): region 이 틱마다 다른 워커로 가면 그 region 의 자료를 새 코어의 캐시로 다시 읽어 온다.
+    // 규칙은 "마감마다 그때까지 깨는 워커가 하나는 있다"만 지키고, 그 하나를 되도록 그 region 을 돌리던 워커로 한다:
+    //  - 틱을 끝낸 워커는 스스로 다음을 고른다(새 머리를 남에게 알리지 않는다 — finisherPicksNext).
+    //  - 자는 워커 가운데 마감까지 깰 워커가 이미 있으면 더 깨우지도, 더 맞춰 자지도 않는다(covered).
+    //  - 깨울 때는 그 region 을 돌리던 워커를 먼저 고른다.
+    // 대기가 거친 플랫폼(spinMargin > 0)은 자는 워커가 제때 깬다고 믿을 수 없어 앞의 두 가지를 하지 않는다.
+
+    /** 틱을 끝낸 워커가 다음 머리를 스스로 고르므로 그 머리를 다른 워커에게 알리지 않아도 되나. */
+    boolean finisherPicksNext() { return spinMargin == 0L; }
+
+    /** me 말고 due 까지 스스로 깨는 자는 워커가 있나. 그 워커는 깨면 반드시 다시 고르고, 틱을 꺼내면 {@link #wakeForNext} 로 다음 머리를 넘긴다. */
+    private boolean covered(long due, Parked me) {
+        if (spinMargin > 0L) return false;
+        for (Parked p : parked) if (p != me && p.until - due <= 0) return true;
+        return false;
+    }
+
+    /** 워커가 region 을 꺼냈다: 남은 머리 가운데 가장 이른 것을 맡을 워커가 없으면 하나 깨운다. */
+    void wakeForNext() {
+        Regionizer rz = earliestHead();
+        if (rz != null) wake(rz.headDue(), rz.headHome());
+    }
+
+    void wake(long due) { wake(due, null); }
+
+    /** 어떤 차원이 머리를 due 로 앞당겼다. due 보다 늦게 깰 자는 워커 하나만 깨운다(prefer 가 자고 있으면 그 워커). 잠금 없음. */
+    void wake(long due, Thread prefer) {
         if (due == Long.MAX_VALUE) return;
         long prev = spinDeadline.getAndAccumulate(due, PreciseWait::earlier);   // 스피너 목표 앞당김(원자적 min)
         if (earlier(due, prev)) {
             Thread s = spinner;
             if (s != null) LockSupport.unpark(s);
+        }
+        if (covered(due, null)) return;
+        if (prefer != null) {
+            for (Parked p : parked) {
+                if (p.t == prefer && p.until - due > 0 && parked.remove(p)) {
+                    LockSupport.unpark(p.t);
+                    return;
+                }
+            }
         }
         for (Parked p : parked) {
             if (p.until - due > 0 && parked.remove(p)) {
@@ -402,7 +450,7 @@ public final class SharedScheduler implements AutoCloseable {
                 if (!parked.remove(me)) passBaton();       // (N1-②) 누가 나를 뽑았으면 그 깨우기를 넘긴다
                 return;
             }
-            if (target - me.until < 0) me.until = target;  // (N2) 더 이른 머리를 알았으면 until 갱신
+            if (target - me.until < 0 && !covered(d, me)) me.until = target;   // (N2) 더 이른 머리를 알았고 맡을 워커가 없으면 until 갱신
         }
         long t0 = System.nanoTime();
         long left = me.until - t0;
@@ -426,11 +474,45 @@ public final class SharedScheduler implements AutoCloseable {
 
     // ------------------------------------------------------------------ 워커
 
-    private void workerLoop() {
+    /** 할 일이 due 에 있을 때 이 워커가 깰 시각: 맡을 워커가 없으면 due, 있으면 자기가 돌리던 region 의 마감(없으면 상한까지). */
+    private long sleepUntil(long now, long due, Region mine) {
+        long until = now + PARK_MAX;
+        if (!covered(due, null)) return due - until < 0 ? due : until;
+        if (mine != null && mine.queued && mine.home == Thread.currentThread()) {
+            long own = mine.nextTickNanos;   // 잠금 없는 힌트 — 낡았으면 헛깨거나(다시 고른다) 상한까지 잘 뿐이다
+            if (own - until < 0 && own - now > 0) until = own;
+        }
+        return until;
+    }
+
+    /**
+     * 워커 스레드의 몸통. 메모리가 모자라면 JIT 이 컴파일한 workerLoop 의 catch·finally 를 건너뛰고 던져질 수 있다(역최적화 때 없앤 객체를 다시
+     * 만들지 못한 경우 — 실제로 봄). 그러면 스레드가 죽어 region 이 돌지 않으므로, 바깥 프레임에서 잡아 쥐고 있던 region 을 놓고 다시 돈다.
+     */
+    private void work() {
         Regionizer.markWorkerThread();
+        Throwable failed = null;
+        while (running) {
+            try {
+                if (failed != null) {
+                    World.outOfMemory(failed);
+                    org.domi.furnace.server.SafeLog.error(log, "tick.worker-loop-error", failed);
+                    for (Regionizer z : snapshot) z.releaseAbandoned();
+                    failed = null;
+                }
+                workerLoop();
+            } catch (Throwable t) {
+                failed = t;   // 여기서는 아무것도 부르지 않는다 — 글자 상수를 처음 읽는 것도 메모리를 잡아 던질 수 있다
+            }
+        }
+    }
+
+    private void workerLoop() {
+        Region mine = null;   // 마지막에 돌린 region
         while (running) {
             try {
                 loops.increment();
+                if (mine != null && (!mine.alive || mine.world().regionizer().isClosed())) mine = null;   // 죽은 region·닫힌 월드를 붙잡지 않는다
                 long now = System.nanoTime();
                 Pick pick = select(now, PICK.get());
                 Regionizer best = pick.best;
@@ -454,7 +536,8 @@ public final class SharedScheduler implements AutoCloseable {
                         else sleep(now + Math.min(wait, PARK_MAX), 0L, skipCapped);
                         continue;
                     }
-                    sleep(now + Math.min(wait, PARK_MAX), spinMargin, skipCapped);   // 머리보다 spinMargin 일찍 깬다
+                    if (spinMargin == 0L) sleep(sleepUntil(now, due, mine), 0L, skipCapped);
+                    else sleep(now + Math.min(wait, PARK_MAX), spinMargin, skipCapped);   // 머리보다 spinMargin 일찍 깬다
                     continue;
                 }
                 Region r = best.tryTake(now, pick.maxRunning, pick.globalMax);
@@ -462,9 +545,11 @@ public final class SharedScheduler implements AutoCloseable {
                     takeMisses.increment();
                     continue;
                 }
+                mine = r;
                 best.runOne(r);
             } catch (Throwable t) {
-                log.error(Lang.t("tick.worker-loop-error"), t);
+                World.outOfMemory(t);
+                org.domi.furnace.server.SafeLog.error(log, "tick.worker-loop-error", t);
             }
         }
     }

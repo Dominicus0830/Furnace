@@ -447,9 +447,11 @@ public interface Internals {
 
     /**
      * velocitySecret: Velocity 모던 포워딩 비밀(빈 값이면 꺼짐). proxyProtocol: HAProxy PROXY 머리 받기. 길이 제한(limits.item.*)은 0 이면 제한 없음(바닐라).
+     * bookSizeBytes·bookTotalPercent: 책 크기 제한(limits.book.*, 바이트 0 이면 꺼짐). tabSpam·recipeSpam: 요청 도배 제한(0 이면 꺼짐).
      */
-    record ServerGlobals(String velocitySecret, boolean proxyProtocol, int displayNameLength, int loreLineLength, int bookPageLength, int bookAuthorLength) {
-        public static final ServerGlobals DEFAULT = new ServerGlobals("", false, 0, 0, 0, 0);
+    record ServerGlobals(String velocitySecret, boolean proxyProtocol, int displayNameLength, int loreLineLength, int bookPageLength, int bookAuthorLength,
+                         int bookSizeBytes, int bookTotalPercent, int tabSpam, int recipeSpam) {
+        public static final ServerGlobals DEFAULT = new ServerGlobals("", false, 0, 0, 0, 0, 2560, 98, 500, 20);
 
         public ServerGlobals {
             java.util.Objects.requireNonNull(velocitySecret, "velocitySecret");

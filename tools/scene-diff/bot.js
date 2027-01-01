@@ -17,6 +17,7 @@ const ENTITY_FIELDS = new Set(['entityId', 'entityIds', 'passengers', 'vehicleId
   'collectedEntityId', 'collectorEntityId', 'cameraId'])
 const VOLATILE = { sound_effect: ['seed'], entity_sound_effect: ['seed'], window_items: ['stateId'], set_slot: ['stateId'], position: ['teleportId'] }
 const FACES = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 }
+const replyDelay = Number(process.argv[2] || 0)   // 순간이동에 답하기까지 기다리는 밀리초(run.py --late-runs)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 let client = null
@@ -77,8 +78,9 @@ function onPacket (params, meta) {
     self.pos = { x: (relative(1, 'x') ? self.pos.x : 0) + params.x, y: (relative(2, 'y') ? self.pos.y : 0) + params.y, z: (relative(4, 'z') ? self.pos.z : 0) + params.z }
     self.yaw = (relative(8, 'yaw') ? self.yaw : 0) + params.yaw
     self.pitch = (relative(16, 'pitch') ? self.pitch : 0) + params.pitch
-    client.write('teleport_confirm', { teleportId: params.teleportId })
-    client.write('position_look', { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) })
+    const at = { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) }
+    const answer = () => { client.write('teleport_confirm', { teleportId: params.teleportId }); client.write('position_look', at) }
+    if (replyDelay) setTimeout(answer, replyDelay); else answer()
   }
   if (name === 'chunk_batch_finished') client.write('chunk_batch_received', { chunksPerTick: 64 })
   if (NOISE.has(name)) return

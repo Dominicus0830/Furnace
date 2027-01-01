@@ -3,6 +3,10 @@
 package org.domi.furnace.server.entity.damage;
 
 import java.util.ArrayList;
+import java.util.function.Supplier;
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.item.ItemNames;
+import org.domi.furnace.server.item.ItemTools;
 import java.util.List;
 import org.domi.furnace.api.text.Text;
 
@@ -13,9 +17,9 @@ public final class CombatTracker {
 
     /** @param fallLocation 바닐라 FallLocation 이름(generic·ladder·vines·…·water), 없으면 null */
     /** attacker: 원인 엔티티(getEntity) 이름, direct: 직접 엔티티(getDirectEntity) 이름. 없으면 null. */
-    public record Entry(DamageType source, float damage, String fallLocation, float fallDistance, Text attacker, Text direct) {
+    public record Entry(DamageType source, float damage, String fallLocation, float fallDistance, Text attacker, Text direct, Supplier<ItemStack> weapon) {
         public Entry(DamageType source, float damage, String fallLocation, float fallDistance, Text attacker) {
-            this(source, damage, fallLocation, fallDistance, attacker, attacker);
+            this(source, damage, fallLocation, fallDistance, attacker, attacker, null);
         }
     }
 
@@ -50,16 +54,16 @@ public final class CombatTracker {
 
     /** attacker: 원인 엔티티 이름, direct: 직접 엔티티 이름(없으면 null). */
     public void recordDamage(DamageType source, float damage, String fallLocation, float fallDistance, int tickCount, boolean alive, Text attacker, Text direct) {
-        recordDamage(source, damage, fallLocation, fallDistance, tickCount, alive, attacker, direct, false);
+        recordDamage(source, damage, fallLocation, fallDistance, tickCount, alive, attacker, direct, null);
     }
 
     /** livingCause: 피해의 원인 엔티티(getEntity)가 LivingEntity 인가 — 첫 피해에서 전투에 들어가는 조건. */
-    public void recordDamage(DamageType source, float damage, String fallLocation, float fallDistance, int tickCount, boolean alive, Text attacker, Text direct, boolean livingCause) {
+    public void recordDamage(DamageType source, float damage, String fallLocation, float fallDistance, int tickCount, boolean alive, Text attacker, Text direct, Supplier<ItemStack> weapon) {
         recheckStatus(tickCount, alive);
-        entries.add(new Entry(source, damage, fallLocation, fallDistance, attacker, direct));
+        entries.add(new Entry(source, damage, fallLocation, fallDistance, attacker, direct, weapon));
         lastDamageTime = tickCount;
         takingDamage = true;
-        if (!inCombat && alive && livingCause) {
+        if (!inCombat && alive && weapon != null) {
             inCombat = true;
             lastDamageTime = combatStartTime = combatEndTime = tickCount;
             if (hooks != null) hooks.enterCombat();
@@ -73,7 +77,7 @@ public final class CombatTracker {
         if (entries.isEmpty()) return Text.translatable("death.attack.generic", victim);
         Entry last = entries.get(entries.size() - 1);
         Entry fall = mostSignificantFall();
-        if (last.source().fallVariants() && fall != null) return fallMessage(fall, last.attacker(), victim);
+        if (last.source().fallVariants() && fall != null) return fallMessage(fall, last, victim);
         if (last.source().intentionalGameDesign()) {   // [의도된 게임 디자인] 링크(MCPE-28723)
             Text link = Text.translatable("chat.square_brackets", Text.translatable("death.attack.badRespawnPoint.link"))
                     .style(st -> st.clickEvent(org.domi.furnace.api.text.ClickEvent.openUrl("https://bugs.mojang.com/browse/MCPE-28723"))
@@ -85,26 +89,35 @@ public final class CombatTracker {
 
     /**
      * 바닐라 DamageSource.getLocalizedDeathMessage: 원인·직접 엔티티가 모두 없으면 killCredit 이 있을 때 "death.attack.<msgId>.player",
-     * 아니면 "death.attack.<msgId>". 있으면 원인(없으면 직접) 엔티티 이름을 붙인다. TODO(손에 든 아이템 이름): .item 변형
+     * 아니면 "death.attack.<msgId>". 있으면 원인(없으면 직접) 엔티티 이름을 붙이고, 원인이 이름 붙은 아이템을 들었으면 .item 변형.
      */
     public static Text localizedDeathMessage(Entry e, Text victim, Text killCredit) {
         String key = "death.attack." + e.source().msgId();
         if (e.attacker() == null && e.direct() == null) {
             return killCredit != null ? Text.translatable(key + ".player", victim, killCredit) : Text.translatable(key, victim);
         }
-        return Text.translatable(key, victim, e.attacker() != null ? e.attacker() : e.direct());
+        return withWeapon(key, victim, e.attacker() != null ? e.attacker() : e.direct(), e.weapon());
     }
 
-    /** 바닐라 CombatTracker.getFallMessage: killer = 마지막 피해의 원인 엔티티. */
-    private Text fallMessage(Entry fall, Text killer, Text victim) {
+    /** 바닐라: 원인의 주 손에 이름 붙은 아이템이 있으면 key.item 에 그 아이템까지, 아니면 key. */
+    private static Text withWeapon(String key, Text victim, Text killer, Supplier<ItemStack> weapon) {
+        ItemStack held = weapon == null ? ItemStack.EMPTY : weapon.get();
+        return !held.isEmpty() && ItemTools.component(held, "minecraft:custom_name") != null
+                ? Text.translatable(key + ".item", victim, killer, ItemNames.displayName(held))
+                : Text.translatable(key, victim, killer);
+    }
+
+    /** 바닐라 CombatTracker.getFallMessage: last = 마지막 피해(원인 엔티티가 killer). */
+    private Text fallMessage(Entry fall, Entry last, Text victim) {
+        Text killer = last.attacker();
         DamageType s = fall.source();
         if (s.isFall() || s.alwaysMostSignificantFall()) {
             String loc = fall.fallLocation() != null ? fall.fallLocation() : "generic";
             return Text.translatable("death.fell.accident." + loc, victim);
         }
         Text fallKiller = fall.attacker();
-        if (fallKiller != null && !fallKiller.equals(killer)) return Text.translatable("death.fell.assist", victim, fallKiller);
-        if (killer != null) return Text.translatable("death.fell.finish", victim, killer);
+        if (fallKiller != null && !fallKiller.equals(killer)) return withWeapon("death.fell.assist", victim, fallKiller, fall.weapon());
+        if (killer != null) return withWeapon("death.fell.finish", victim, killer, last.weapon());
         return Text.translatable("death.fell.killer", victim);
     }
 

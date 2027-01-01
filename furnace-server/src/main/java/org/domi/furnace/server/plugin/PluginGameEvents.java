@@ -1576,6 +1576,9 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public boolean wantsChunkUnload() { return wChunkUnload.on(); }
+
+    @Override
     public boolean chunkUnload(String dimension, int cx, int cz) {
         if (!wChunkUnload.on()) return true;
         var e = new ChunkUnloadEvent(dimension, cx, cz);

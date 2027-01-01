@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import org.domi.furnace.api.plugin.PluginFormat;
+import org.domi.furnace.server.plugin.library.LibrarySettings;
+import org.domi.furnace.server.plugin.library.ServerLibraries;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -127,6 +129,19 @@ class CompatJarsTest {
     }
 
     @Test
+    void shellsNeedMojangLoggingEvenWithoutAMarker() throws Exception {
+        ClassLoader src = serverJar("compat.jar\nfurnace-compat-shells.jar\n", PluginFormatsLazyTest.CountingFormat.class.getName() + "\n");
+        Path shells = Path.of(source.getResource("META-INF/furnace/compat/index.txt").toURI()).resolveSibling("furnace-compat-shells.jar");
+        new JarOutputStream(Files.newOutputStream(shells), new java.util.jar.Manifest()).close();
+        Path dir = tmp.resolve("plugins");
+        PluginSystemTest.jar(dir.resolve(PluginBootstrapper.BUKKIT_FOLDER).resolve("b.jar"), "fake.cfg",
+                "name=Beta\nmain=org.domi.furnace.server.plugin.TestPlugins$Beta\n", TestPlugins.Beta.class);
+        var libs = org.domi.furnace.server.plugin.library.LibrarySettings.DEFAULT.withOffline(true).withCache(tmp.resolve("libcache"));
+        boot = PluginBootstrapper.bootstrap(dir, PluginSettings.DEFAULT.withLibraries(libs), src);
+        assertEquals(java.util.Set.of("mojang-logging"), boot.compatCoreGroups());
+    }
+
+    @Test
     void bothPathsAtOnceRefuseToStart() throws Exception {
         Path res = tmp.resolve("both");
         Files.createDirectories(res.resolve("META-INF/services"));
@@ -143,9 +158,25 @@ class CompatJarsTest {
         Path dir = tmp.resolve("plugins");
         PluginSystemTest.jar(dir.resolve("a.jar"), "furnace-plugin.yml",
                 "name: Alpha\nversion: 1\nmain: org.domi.furnace.server.plugin.TestPlugins$Alpha\n", TestPlugins.Alpha.class);
-        boot = PluginBootstrapper.bootstrap(dir, PluginSettings.DEFAULT, src);
-        assertNull(boot.compatJarFiles(), "Bukkit 플러그인이 없으면 호환 모듈을 꺼내지도 올리지도 않는다");
+        boot = PluginBootstrapper.bootstrap(dir, needed(), src);
+        assertNull(boot.compatJarFiles(), "Bukkit 플러그인이 없으면 호환 모듈을 꺼내지도 올리지도 않는다(needed)");
         assertFalse(Files.exists(dir.resolve(".libraries/compat")));
         assertEquals(0, PluginFormatsLazyTest.CountingFormat.CONSTRUCTED.get());
+    }
+
+    @Test
+    void allModeExtractsOnFirstStartWithoutLoading() throws Exception {
+        ClassLoader src = serverJar("compat.jar\n", PluginFormatsLazyTest.CountingFormat.class.getName() + "\n");
+        Path dir = tmp.resolve("plugins");
+        boot = PluginBootstrapper.bootstrap(dir, PluginSettings.DEFAULT, src, new ServerLibraries(List.of()));
+        assertNull(boot.compatJarFiles(), "올리지는 않는다");
+        try (var files = Files.list(dir.resolve(".libraries/compat"))) {
+            assertTrue(files.anyMatch(f -> f.getFileName().toString().startsWith("compat-")), "첫 시작에 꺼내 둔다");
+        }
+        assertEquals(0, PluginFormatsLazyTest.CountingFormat.CONSTRUCTED.get());
+    }
+
+    private static PluginSettings needed() {
+        return PluginSettings.DEFAULT.withLibraries(PluginSettings.DEFAULT.libraries().withCompat(LibrarySettings.CompatMode.NEEDED));
     }
 }
