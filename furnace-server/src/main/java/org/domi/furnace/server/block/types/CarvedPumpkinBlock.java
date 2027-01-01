@@ -4,6 +4,7 @@ package org.domi.furnace.server.block.types;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.BlockPatternFind;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
@@ -18,36 +19,23 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
         if (!B.is(oldState, B.block(state))) trySpawnGolem(level, pos);
     }
 
-    private static boolean isSnowBlock(BlockLevel level, Pos p) { return B.is(level.getBlockState(p), "minecraft:snow_block"); }
+    private static final String[] SNOW_GOLEM = {"^", "#", "#"}, IRON_GOLEM = {"~^~", "###", "~#~"};
 
-    private static boolean isIronBlock(BlockLevel level, Pos p) { return B.is(level.getBlockState(p), "minecraft:iron_block"); }
+    private static boolean isPumpkin(int state) { return B.is(state, "minecraft:carved_pumpkin") || B.is(state, "minecraft:jack_o_lantern"); }
 
-    private static boolean isAir(BlockLevel level, Pos p) { return B.isAir(level.getBlockState(p)); }
-
-    /** 눈 골렘(호박 + 눈 블록 2) 또는 철 골렘(T자 철 블록 + 호박, 팔 양옆은 공기) 모양이면 블록을 지우고 골렘을 만든다. */
+    /** 눈 골렘(호박 + 눈 블록 2), 아니면 철 골렘(T자 철 블록 + 호박, 팔 위아래는 공기) 모양을 모든 방향으로 찾아 골렘을 넣고(막히면 그대로 둔다) 블록을 지운다. */
     private static void trySpawnGolem(BlockLevel level, Pos pos) {
-        Pos below1 = pos.below(), below2 = below1.below();
-        if (isSnowBlock(level, below1) && isSnowBlock(level, below2)) {
-            clear(level, new Pos[] {pos, below1, below2});
-            level.spawnGolem(false, below2);
-            update(level, new Pos[] {pos, below1, below2});
+        BlockPatternFind.Match snow = BlockPatternFind.find(level, pos, SNOW_GOLEM, st -> B.is(st, "minecraft:snow_block"), CarvedPumpkinBlock::isPumpkin);
+        if (snow != null) {
+            spawn(level, false, snow.cell(0, 2), snow.cells());
             return;
         }
-        if (!isIronBlock(level, below1) || !isIronBlock(level, below2)) return;
-        for (int axis = 0; axis < 2; axis++) {
-            int dx = axis == 0 ? 1 : 0, dz = axis == 0 ? 0 : 1;
-            Pos a = below1.offset(-dx, 0, -dz), b = below1.offset(dx, 0, dz);
-            if (!isIronBlock(level, a) || !isIronBlock(level, b)) continue;
-            Pos[] air = {pos.offset(-dx, 0, -dz), pos.offset(dx, 0, dz), below2.offset(-dx, 0, -dz), below2.offset(dx, 0, dz)};
-            boolean ok = true;
-            for (Pos p : air) ok &= isAir(level, p);
-            if (!ok) continue;
-            Pos[] cells = {air[0], a, air[2], pos, below1, below2, air[1], b, air[3]};   // 열 순서(왼쪽 → 가운데 → 오른쪽), 위에서 아래로
-            clear(level, cells);
-            level.spawnGolem(true, below2);
-            update(level, cells);
-            return;
-        }
+        BlockPatternFind.Match iron = BlockPatternFind.find(level, pos, IRON_GOLEM, st -> B.is(st, "minecraft:iron_block"), CarvedPumpkinBlock::isPumpkin);
+        if (iron != null) spawn(level, true, iron.cell(1, 2), iron.cells());
+    }
+
+    private static void spawn(BlockLevel level, boolean iron, Pos at, Pos[] cells) {
+        if (level.spawnGolem(iron, at, () -> clear(level, cells))) update(level, cells);
     }
 
     static void clear(BlockLevel level, Pos[] cells) {

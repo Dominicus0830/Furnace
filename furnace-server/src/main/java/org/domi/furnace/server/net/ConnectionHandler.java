@@ -2355,7 +2355,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             public boolean switchToConfig(Runnable held) { return switchToConfigForPlugin(ctx, p, held); }
 
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
-                onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
+                onConnection(() -> afterDeath(ctx, () -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;
                     writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
@@ -2364,7 +2364,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir);   // RootVehicle·ender_pearls 는 주인 region 이 덧쓴다
                         org.domi.furnace.server.entity.PlayerPearlSave.autosave(p, io, dir);
                     });
-                }, written);
+                }), written);
             }
 
             public void readData(java.util.concurrent.CompletableFuture<org.domi.furnace.server.entity.PlayerData.Snapshot> read) {
@@ -2433,8 +2433,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         });
         var vitals = p.vitals();
         if (coreJ != null) vitals.env(coreJ.vitalsEnv());
-        vitals.deathListener((keepInventory, drops, originals, keep) -> onLoop(ctx, () -> onPlayerRegion(ctx, p,
-                () -> onPlayerDied(keepInventory, drops, originals, keep), org.domi.furnace.api.event.inventory.InventoryCloseEvent.class)));
+        vitals.deathListener((keepInventory, drops, originals, keep) -> onDeath(p, region -> onPlayerDied(region, keepInventory, drops, originals, keep)));
         if (saved != null && saved.root() != null) {
             p.loadAttributes(saved.root());   // 바닐라 순서: attributes → active_effects → Health
             vitals.load(saved.root());
@@ -2752,14 +2751,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.saveRequest(() -> {   // save-all·백업: 이벤트 루프에서 스냅샷 → 플레이어 데이터 실행기(넣은 뒤 완료)
             java.util.concurrent.CompletableFuture<Void> f = new java.util.concurrent.CompletableFuture<>();
             try {
-                onLoop(saveCtx, () -> {
+                onLoop(saveCtx, () -> afterDeath(saveCtx, () -> {
                     try {
                         if (saveCtx.channel().isActive()) savePlayerSnapshot();
                         f.complete(null);
                     } catch (Throwable t) {
                         f.completeExceptionally(t);
                     }
-                });
+                }));
             } catch (java.util.concurrent.RejectedExecutionException e) {
                 f.complete(null);   // 이벤트 루프가 닫혔다(끊기는 중) — 퇴장 저장이 맡는다
             }
@@ -3325,7 +3324,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     break;
                 }
                 Player actor = player;
-                if (actor != null) world.runAt(actor.x(), actor.z(), r -> {
+                if (actor != null) onLine(actor, r -> {   // 플러그인의 왼쪽 클릭 처리기가 인벤토리를 바꿀 수 있다 — 인벤토리 줄(A04)
+                    if (immobile(actor)) return;   // Paper handleAnimate
                     r.swingLeftClick(actor, hand);   // 플러그인 LEFT_CLICK_AIR(Spigot: 휘두르기 앞, 취소해도 휘두르기는 보인다)
                     if (!r.armSwing(actor, hand)) return;   // Paper PlayerArmSwingEvent 취소 — 휘두르기를 보내지 않는다
                     actor.swing(hand, false);
@@ -3889,15 +3889,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /**
      * 블록 파괴 요청(player_action 0 시작·1 취소·2 완료 — 바닐라 handlePlayerAction → ServerPlayerGameMode.handleBlockBreakAction → ack).
      * 거리·높이·스폰 보호·게임 모드 판정과 서바이벌 진행도 검증·드롭은 그 플레이어의 region 에서(BlockBreaking).
+     * 인벤토리 줄에서 돈다(A04): 도구 내구도와 플러그인의 왼쪽 클릭 처리기(상점 표지판 등)가 인벤토리를 바꾼다 — 퇴장 저장 뒤에 돌면 안 된다.
      */
     private void handleBlockBreak(Player actor, int status, int bx, int by, int bz, int face, int seq) {
         org.domi.furnace.server.ServerCore core = login.core;
         var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
-        world.runAtRequested(bx, bz, actor.x(), actor.z(), region -> {
+        onBlockLine(actor, bx, bz, region -> {
             // 이미 로드된 청크만 — 임의 좌표 요청이 청크를 새로 생성(수백 ms)시키지 못하게 한다.
             if (by >= world.dimensionType().minY() && by < world.dimensionType().maxY() && region.chunkLoaded(ChunkPos.ofBlock(bx, bz))) {
                 boolean mayInteract = core == null || core.mayInteract(actor, bx, bz);
                 region.handleBlockBreakAction(actor, pos, status, face, mayInteract);
+                region.touchedByPlayer(bx, bz);
             }
             region.level().ackBlockChangesUpTo(actor, seq);   // 바닐라: 처리 뒤 ack(실제 전송은 틱 끝 변경 방송 뒤)
         });
@@ -3917,7 +3919,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var menu = p.containerMenu();
         if (menu == null || menu.containerId != containerId) return null;   // 바닐라: 열린 창과 다르면 무시
         if (p.vitals().isDeadOrDying()) return null;   // 죽은 플레이어의 창 클릭은 무시(Paper isImmobile) — 사망 드롭 목록을 떠 간 뒤 아이템이 빠져나가지 않게
-        Runnable body = () -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried);
+        Runnable body = () -> {
+            if (!menu.runClick(() -> applyContainerClick(p, menu, stateId, slotNum, button, type, changed, carried)) && p.containerMenu() == menu) menu.sendAllDataToRemote();
+        };
         int[] bp = menu.containerBlockPos();
         if (bp == null) {   // 블록 없는 창(인벤토리 창·플러그인 창·거래 등): 인벤토리 줄(지금 스레드)에서 바로
             menu.runWhole(() -> {
@@ -4530,6 +4534,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 // force 로 연 창(Paper stillValid 는 검사만 건너뛴다): 닫지 않는다. 블록을 읽는 동작(모루 손상·책장 세기)만 그때 청크를 불러온다(아래 forceLoad)
             }
             org.domi.furnace.server.world.MenuBlockContext.runIn(region, body);
+            region.touchedByPlayer(bp[0], bp[2]);
         }
     }
 
@@ -4895,8 +4900,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         @Override public void placeItemBackInInventory(ItemStack stack) {
             if (stack.isEmpty()) return;
-            ItemStack left = inv.add(stack, false, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack),
-                    org.domi.furnace.server.item.ItemTools.damage(stack) > 0);
+            // 바닐라는 칸마다 최대 개수만큼 나눠 넣는다 — 닳은 아이템의 과적 스택도 통째로 한 칸에 두지 않는다
+            ItemStack left = inv.placeBack(stack);
             if (!left.isEmpty()) spawnDrop(left, false, false);
         }
 
@@ -5179,56 +5184,120 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /** 아직 돌지 않은 죽음 뒷일(창 닫기·떨구기·비우기). 넣기와 {@link #quitSaved} 는 이 객체의 잠금 안에서. */
+    private final java.util.ArrayDeque<java.util.function.Consumer<org.domi.furnace.server.world.Region>> deaths = new java.util.ArrayDeque<>();
+    /** 죽음 뒷일이 남아 있으면 그 끝을 알리는 것, 없으면 null. */
+    private volatile java.util.concurrent.CompletableFuture<Void> deathSettled;
+    /** 죽음 뒷일은 한 스레드만 — 저장이 반쯤 비운 인벤토리를 뜨지 않게 끝을 기다린다. */
+    private final java.util.concurrent.locks.ReentrantLock settling = new java.util.concurrent.locks.ReentrantLock();
+    /** 퇴장 저장이 인벤토리를 떴다 — 그 뒤의 죽음은 아이템을 떨어뜨리지 않는다(저장에 이미 있다). */
+    private boolean quitSaved;
+
     /**
-     * 죽었을 때(소유 연결 이벤트 루프): 열린 창을 닫고, 떨어뜨릴 목록(PlayerDeathEvent 가 바꿀 수 있다 — 바닐라 기본은 인벤토리 전부)을 던지고,
+     * 죽음(아무 스레드): 바닐라는 die 안에서 바로 떨구고 비우지만, 여기서는 그 피해를 부른 코드가 손에 쥔 스택을 마저 쓴 뒤(무기 내구도 등) 플레이어
+     * region 의 다음 작업으로 한다. 저장·되살리기는 이것이 끝난 상태만 본다({@link #settleDeath}·{@link #afterDeath}).
+     */
+    private void onDeath(Player p, java.util.function.Consumer<org.domi.furnace.server.world.Region> work) {
+        synchronized (deaths) {
+            if (quitSaved) return;
+            deaths.add(work);
+            if (deathSettled == null) deathSettled = new java.util.concurrent.CompletableFuture<>();
+        }
+        try {
+            world.runAt(p.x(), p.z(), this::settleDeath);
+        } catch (java.util.concurrent.RejectedExecutionException e) {   // 내린 월드 — 옮겨지거나 나갈 때 되살리기·저장이 마저 한다
+            log.debug("내린 월드라 죽음 뒷일을 미룬다: {}", p.name());
+        }
+    }
+
+    /** 남은 죽음 뒷일을 지금 끝낸다. region 은 플레이어가 선 region(그 스레드에서 부를 때), 모르면 null. */
+    private void settleDeath(org.domi.furnace.server.world.Region region) {
+        if (deathSettled == null) return;
+        java.util.concurrent.CompletableFuture<Void> f = null;
+        settling.lock();
+        try {
+            while (f == null) {
+                java.util.function.Consumer<org.domi.furnace.server.world.Region> work;
+                synchronized (deaths) {
+                    work = deaths.poll();
+                    if (work == null) {
+                        f = deathSettled;
+                        deathSettled = null;
+                        if (f == null) return;
+                        continue;
+                    }
+                }
+                try {
+                    work.accept(region);
+                } catch (Throwable t) {
+                    log.warn(Lang.t("net.inventory-row-failed", playerName), t);
+                }
+            }
+        } finally {
+            settling.unlock();
+        }
+        f.complete(null);
+    }
+
+    /** 이벤트 루프에서: 죽음 뒷일이 남아 있으면 그 뒤에(다시 이벤트 루프에서), 없으면 바로. */
+    private void afterDeath(ChannelHandlerContext c, Runnable next) {
+        var f = deathSettled;
+        if (f == null) next.run();
+        else f.whenComplete((v, e) -> onLoop(c, next));
+    }
+
+    /**
+     * 죽었을 때(플레이어 region 스레드, {@link #settleDeath}): 열린 창을 닫고, 떨어뜨릴 목록(PlayerDeathEvent 가 바꿀 수 있다 — 바닐라 기본은 인벤토리 전부)을 던지고,
      * keepInventory 가 아니면 인벤토리를 비운다. 목록과 keepInventory 는 독립이다(CraftBukkit/Paper 와 같다 — keepInventory 여도 목록에 남은 아이템은 떨어진다).
      * 비울 때 itemsToKeep(Paper getItemsToKeep)와 같은 값의 칸은 남기고, 맞는 칸이 없던 남은 아이템은 Bukkit addItem 처럼 새로 넣는다(Paper processKeep).
      * 던지는 순서·방식은 Inventory.dropAll 과 같고(아무 쪽으로, 던진 이의 소유권 없음) Paper 처럼 PlayerDropItemEvent 는 부르지 않는다.
      */
-    private void onPlayerDied(boolean keepInventory, java.util.List<ItemStack> drops, java.util.List<ItemStack> originals,
+    private void onPlayerDied(org.domi.furnace.server.world.Region at, boolean keepInventory, java.util.List<ItemStack> drops, java.util.List<ItemStack> originals,
                               java.util.List<ItemStack> itemsToKeep) {
         Player p = player;
         if (p == null) return;
+        java.util.List<ItemStack> toDrop = new java.util.ArrayList<>();
         try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.DEATH);
-        }
-        // 버리기·창 클릭은 인벤토리 줄(region)에서 죽음을 확인하고 돌므로 죽은 뒤에는 인벤토리를 바꾸지 않는다. 죽는 순간 뜬 목록과 맞춰 그 사이 일어난 일을 바로잡는다.
-        java.util.Set<ItemStack> original = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        if (originals != null) original.addAll(originals);
-        java.util.Set<ItemStack> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (int i = 0; i <= 40; i++) {
-            ItemStack cur = inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i));
-            if (!cur.isEmpty()) present.add(cur);
-        }
-        java.util.List<ItemStack> toDrop = new java.util.ArrayList<>();
-        if (drops != null) {
-            // 원래 스택인데 그 사이 인벤토리에서 나갔으면(이미 바닥·상자로 갔다) 다시 던지지 않는다
-            for (ItemStack d : drops) if (!original.contains(d) || present.contains(d)) toDrop.add(d);
-        }
-        if (!keepInventory) {
-            // Paper processKeep: 칸마다(주 인벤토리 → 갑옷 → 왼손) 소멸 저주·남길 목록이 빔·빈 칸이면 비우고, 아니면 남길 목록의 같은 값을 하나 지우고 남긴다.
-            java.util.List<ItemStack> keep = new java.util.ArrayList<>(itemsToKeep == null ? java.util.List.of() : itemsToKeep);
+            // 버리기·창 클릭은 인벤토리 줄(region)에서 죽음을 확인하고 돌므로 죽은 뒤에는 인벤토리를 바꾸지 않는다. 죽는 순간 뜬 목록과 맞춰 그 사이 일어난 일을 바로잡는다.
+            java.util.Set<ItemStack> original = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            if (originals != null) original.addAll(originals);
+            java.util.Set<ItemStack> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (int i = 0; i <= 40; i++) {
-                int ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(i);
-                ItemStack cur = inv.get(ws);
-                if (cur.isEmpty()) continue;
-                boolean vanishing = org.domi.furnace.server.item.ItemTools.enchantmentLevel(cur, "minecraft:vanishing_curse") > 0;
-                if (!vanishing && !keep.isEmpty() && keep.remove(cur)) continue;   // 값(종류·개수·컴포넌트)이 같은 첫 항목 — Bukkit ItemStack.equals
-                // 그 사이 버리기로 쪼개져 남은 아이템(죽는 순간 목록에 없던 새 스택)은 비우면 사라지므로 함께 던진다
-                if (!vanishing && !original.contains(cur)) toDrop.add(cur);
-                inv.set(ws, ItemStack.EMPTY);
+                ItemStack cur = inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i));
+                if (!cur.isEmpty()) present.add(cur);
             }
-            for (ItemStack k : keep) addLikeBukkit(k);   // 맞는 칸이 없던 남길 아이템(플러그인이 새로 준 것 등)
+            if (drops != null) {
+                // 원래 스택인데 그 사이 인벤토리에서 나갔으면(이미 바닥·상자로 갔다) 다시 던지지 않는다
+                for (ItemStack d : drops) if (!original.contains(d) || present.contains(d)) toDrop.add(d);
+            }
+            if (!keepInventory) {
+                // Paper processKeep: 칸마다(주 인벤토리 → 갑옷 → 왼손) 소멸 저주·남길 목록이 빔·빈 칸이면 비우고, 아니면 남길 목록의 같은 값을 하나 지우고 남긴다.
+                java.util.List<ItemStack> keep = new java.util.ArrayList<>(itemsToKeep == null ? java.util.List.of() : itemsToKeep);
+                for (int i = 0; i <= 40; i++) {
+                    int ws = org.domi.furnace.server.entity.PlayerInventory.windowSlot(i);
+                    ItemStack cur = inv.get(ws);
+                    if (cur.isEmpty()) continue;
+                    boolean vanishing = org.domi.furnace.server.item.ItemTools.enchantmentLevel(cur, "minecraft:vanishing_curse") > 0;
+                    if (!vanishing && !keep.isEmpty() && keep.remove(cur)) continue;   // 값(종류·개수·컴포넌트)이 같은 첫 항목 — Bukkit ItemStack.equals
+                    // 그 사이 버리기로 쪼개져 남은 아이템(죽는 순간 목록에 없던 새 스택)은 비우면 사라지므로 함께 던진다
+                    if (!vanishing && !original.contains(cur)) toDrop.add(cur);
+                    inv.set(ws, ItemStack.EMPTY);
+                }
+                for (ItemStack k : keep) addLikeBukkit(k);   // 맞는 칸이 없던 남길 아이템(플러그인이 새로 준 것 등)
+            }
         }
         if (!toDrop.isEmpty()) {
-            world.runAt(p.x(), p.z(), region -> {
+            java.util.function.Consumer<org.domi.furnace.server.world.Region> drop = region -> {
                 java.util.List<org.domi.furnace.server.entity.ItemEntity> spawned = new java.util.ArrayList<>(toDrop.size());
                 for (ItemStack s : toDrop) {
                     var item = region.playerDrop(p, s, true, false, false);
                     if (item != null && region.level().entities().get(item.uuid()) == item) spawned.add(item);   // ItemSpawnEvent 취소분 제외
                 }
                 region.level().gameEvents().deathDrops(p, spawned);
-            });
+            };
+            if (at != null && at.ownsPlayer(p)) drop.accept(at);
+            else world.runAt(p.x(), p.z(), drop);
         }
     }
 
@@ -5309,9 +5378,33 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
 
+        /** 플레이어가 도착하기를 기다린 횟수(줄을 도는 차례만 만진다). */
+        private int transitTries;
+
+        /**
+         * 플레이어가 region 을 옮기는 중이거나 아직 첫 region 에 들어가지 않았다: 새 region 이 받은 뒤에 차례를 잇는다(scheduled 는 참으로 둔다). 편입은 보통 바로 뒤에 줄 서 있거나 떠나는
+         * region 의 이번 틱 끝에 온다.
+         */
+        private void awaitArrival() {
+            Runnable again = () -> { scheduled.set(false); schedule(); };
+            if (transitTries++ == 0) again.run();
+            else java.util.concurrent.CompletableFuture.delayedExecutor(LINE_TRANSIT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS).execute(again);
+        }
+
         /** 한 차례: 지금 region 에서 차례로 돌린다. 다른 region 으로 넘긴 작업이 있으면 그 끝까지 멈췄다가 다음 차례를 보낸다. */
         private void drain(org.domi.furnace.server.world.Region region) {
+            Player p = owner;
+            if (p != null && region.ownsPlayer(p)) try {
+                transitTries = 0;
+                p.runOwnerTasks();   // 이 패킷들보다 먼저 미뤄 둔 플러그인 쓰기부터 — 창 클릭이 그 앞을 지나 옛 칸을 옮기지 않게
+            } catch (Throwable e) {
+                log.warn(Lang.t("net.inventory-row-failed", p.name()), e);
+            }
             for (int n = 0; n < LINE_BATCH; n++) {
+                if (p != null && p.inTransitFrom(region) && transitTries < (p.hasEntered() ? LINE_TRANSIT_TRIES : LINE_JOIN_TRIES)) {
+                    awaitArrival();
+                    return;
+                }
                 LineTask t = queue.poll();
                 if (t == null) break;
                 java.util.concurrent.CompletableFuture<?> wait = null;
@@ -5330,6 +5423,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /** region 을 옮기는 플레이어를 기다리는 간격과 횟수(2초) — 넘으면 갇힌 것으로 보고 그 자리의 region 에서 돌린다. */
+    private static final long LINE_TRANSIT_WAIT_MS = 5L;
+    private static final int LINE_TRANSIT_TRIES = 400;
+    /** 접속한 플레이어가 첫 region 에 들어가기를 기다리는 횟수(30초 — 스폰 청크를 만드는 동안). */
+    private static final int LINE_JOIN_TRIES = 6_000;
+
     /** 인벤토리 줄 한 차례에 돌리는 작업 수 상한(넘으면 다음 차례로 — region 의 다른 작업을 굶기지 않게). */
     private static final int LINE_BATCH = 256;
 
@@ -5347,6 +5446,29 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void onLineAwait(Player p, java.util.function.Function<org.domi.furnace.server.world.Region, java.util.concurrent.CompletableFuture<?>> task) {
         inventoryLine.submit(p, region -> p.isDisconnected() ? null : task.apply(region));
     }
+
+    /**
+     * 블록 (bx, bz) 를 만지는 패킷을 인벤토리 줄에서: 그 칸의 주인이 지금 region 이거나 없으면(플레이어 칸 region 이 "로드 안 된 칸"으로 본다) 바로,
+     * 다른 region 이면 그쪽으로 넘기고 끝날 때까지 줄을 멈춘다 — 뒤에 받은 패킷과 퇴장 저장이 앞지르지 않게. 끊긴 뒤 꺼낸 것은 버리고(바닐라),
+     * 큐에서 기다리는 사이 죽었거나 자는 플레이어의 것도 버린다(Paper isImmobile — ack 도 없다). 죽을 때 뜬 목록과 인벤토리가 어긋나지 않게 한다.
+     */
+    private void onBlockLine(Player p, int bx, int bz, java.util.function.Consumer<org.domi.furnace.server.world.Region> task) {
+        java.util.function.Consumer<org.domi.furnace.server.world.Region> body = region -> {
+            if (!p.isDisconnected() && !immobile(p)) task.accept(region);
+        };
+        inventoryLine.submit(p, here -> {
+            if (p.isDisconnected() || immobile(p)) return null;
+            var owner = world.regionizer().ownerOf(bx >> 4, bz >> 4);
+            if (owner == null || owner == here) {
+                body.accept(here);
+                return null;
+            }
+            return forwardToBlockRegion(bx, bz, body);
+        });
+    }
+
+    /** Paper Player#isImmobile: 죽었거나 자는 중이면 손으로 하는 패킷을 처리하지 않는다. */
+    private static boolean immobile(Player p) { return p.vitals().isDeadOrDying() || p.isSleeping(); }
 
     /** 블록 (bx, bz) 의 region 으로 넘기고, 그 작업이 끝나면 완료되는 Future 를 돌려준다(내린 월드면 null — 줄을 멈추지 않는다). */
     private java.util.concurrent.CompletableFuture<Void> forwardToBlockRegion(int bx, int bz, java.util.function.Consumer<org.domi.furnace.server.world.Region> task) {
@@ -5489,18 +5611,28 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         void start() {
             respawnPending = true;
             p.wonGame = false;
-            leaving(this::find);
+            settled(() -> leaving(this::find));
+        }
+
+        /** 죽음 뒷일(떨구기·비우기)이 끝난 뒤에 — 되살아난 자리에 떨어지거나 되살아난 뒤 비워지지 않게. */
+        private void settled(Runnable next) {
+            if (here) {
+                settleDeath(p.ownerRegion);
+                next.run();
+            } else {
+                afterDeath(ctx, next);
+            }
         }
 
         /** 정한 자리로(이벤트 없음). */
         void startAt(World target, org.domi.furnace.api.world.Location l) {
             respawnPending = true;
             p.wonGame = false;
-            leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
+            settled(() -> leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
                     lvl -> new TeleportTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
                         if (gone()) return;
                         move(() -> arriveAt(target, t != null ? t : new TeleportTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
-                    })));
+                    }))));
         }
 
         /** 연결 스레드에서 이어서. */
@@ -5531,13 +5663,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         /** 떠나는 자리에서 하는 일(그 region 의 스레드): 살아 있으면 탈것·침대에서 내리고, 죽거나 버려지는 까닭이면 효과가 발동한다(돌풍·거미줄·슬라임). */
         private void leaving(Runnable next) {
             boolean effects = (removal == RemovalReason.KILLED || removal == RemovalReason.DISCARDED) && p.vitals().hasAnyEffect();
-            if (p.ownerRegion == null || wasDead && !effects) {
+            boolean menuItems = p.inventoryMenu() != null && p.inventoryMenu().holdsLooseItems();
+            if (p.ownerRegion == null || wasDead && !effects && !menuItems) {
                 next.run();
                 return;
             }
             java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> {
                 if (!wasDead) p.leaveSeatsForTeleport();
                 if (effects) org.domi.furnace.server.effect.MobEffectTriggers.triggerOnDeath(r.level(), p, removal);
+                // 바닐라 removePlayerImmediately → Player.remove: 인벤토리 창의 커서·제작 격자는 죽었으면 떠나는 자리에 떨어지고 살았으면 인벤토리로 간다
+                if (menuItems) try (var held = p.menuLock().hold()) { p.inventoryMenu().removed(menus); }
             };
             if (here) {
                 leave.accept(p.ownerRegion);
@@ -5575,6 +5710,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         /** 자리가 정해졌다: PlayerRespawnEvent 를 떠나온 자리에서 부르고(플레이어는 아직 옛 월드·옛 자리로 보인다) 그 결과로 간다. */
         private void ask(org.domi.furnace.server.world.RespawnFinder.Outcome o, World target, double x, double y, double z, float yaw) {
+            if (!here && deathSettled != null) {   // 죽음 이벤트 안에서 부른 되살리기 — 시작할 때는 뒷일이 아직 없었다
+                afterDeath(ctx, () -> { if (!gone()) ask(o, target, x, y, z, yaw); });
+                return;
+            }
             if (wasDead && !keepAll && !p.vitals().isDeadOrDying()) {   // 찾는 사이 플러그인이 살렸다
                 respawnPending = false;
                 return;
@@ -6446,14 +6585,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         });
     }
 
-    /** 바닐라 updateSignText: 그 칸 region 스레드에서, 청크가 있고 표지판이면 글을 바꾼다(거르기 없음). */
+    /** 바닐라 updateSignText: 그 칸 region 스레드에서, 청크가 있고 표지판이면 글을 바꾼다(거르기 없음). 표지판을 놓은 설치와 같은 줄에서. */
     private void handleSignUpdate(Player actor, int[] bp, boolean front, java.util.List<String> lines) {
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
-        world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
+        onBlockLine(actor, bp[0], bp[2], region -> {
             var level = region.level();
             if (!level.hasChunkAt(pos)) return;
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign) {
                 sign.updateSignText(actor.uuid(), actor, false, front, lines, level);
+                region.touchedByPlayer(bp[0], bp[2]);
             }
         });
     }
@@ -6478,13 +6618,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
         var hit = new org.domi.furnace.server.block.Hit(pos, face, bp[0] + (double) cx, bp[1] + (double) cy, bp[2] + (double) cz, inside);
         java.util.function.Consumer<org.domi.furnace.server.world.Region> use = region -> {
-            if (actor.isDisconnected()) return;   // 끊긴 뒤 큐에서 꺼낸 패킷은 버린다(바닐라) — 퇴장 저장 뒤에 월드만 바뀌지 않게(A04-02)
             final int heldSlot = 36 + inv.selected();
             final int handSlot = hand == 0 ? heldSlot : 45;
             final ItemStack main = inv.get(heldSlot), off = inv.get(45);
             final ItemStack before = hand == 0 ? main : off;
             var level = region.level();
             level.ackBlockChangesUpTo(actor, seq);
+            region.touchedByPlayer(bp[0], bp[2]);   // 저장은 틱 끝에 — 아래에서 놓거나 바꾼 것이 든다
             if (!org.domi.furnace.server.data.FeatureFlags.stackEnabled(before)) return;   // 바닐라 handleUseItemOn: 기능이 꺼진 아이템을 든 손은 아무것도 안 한다
             ItemStack head = inv.get(5);
             boolean[] cancelled = new boolean[1];   // 플러그인이 우클릭·설치를 취소했나(되돌려 보낼 때 블록 엔티티까지)
@@ -6602,18 +6742,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 inv.replace(slot, expect, now);
             }
         };
-        // 인벤토리 줄에서(A04-01): 클릭한 칸의 주인이 지금 region 이거나 없으면(플레이어 칸 region 이 "로드 안 된 칸"으로 본다) 바로,
-        // 다른 region 이면 그쪽으로 넘기고 끝날 때까지 줄을 멈춘다 — 뒤에 받은 버리기·창 클릭이 이 설치를 앞지르지 않게.
-        inventoryLine.submit(actor, here -> {
-            if (actor.isDisconnected()) return null;
-            World w = world;
-            var owner = w.regionizer().ownerOf(bp[0] >> 4, bp[2] >> 4);
-            if (owner == null || owner == here) {
-                use.accept(here);
-                return null;
-            }
-            return forwardToBlockRegion(bp[0], bp[2], use);
-        });
+        onBlockLine(actor, bp[0], bp[2], use);   // 인벤토리 줄에서(A04-01) — 뒤에 받은 버리기·창 클릭이 이 설치를 앞지르지 않게
     }
 
     /**
@@ -6939,6 +7068,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             if (mine) p.runOwnerTasks();   // 끊기기 전에 미뤄 둔 쓰기부터(넣은 순서) — 처리기의 쓰기가 그 뒤에서 바로 적용된다
             left = true;
+            quitSave.leaving();
             msg = leaveEvents(p, quit, plugin);
             saving = true;
             saveOnLine(p, quitSave);
@@ -7044,28 +7174,42 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
-        Runnable save = () -> {
+        java.util.function.Consumer<org.domi.furnace.server.world.Region> save = r -> {
             if (!done.compareAndSet(false, true)) return;
             try {
+                synchronized (deaths) { quitSaved = true; }   // 이 뒤의 죽음은 떨구지 않는다
+                settleDeath(r);   // 앞선 죽음은 떨구고 비운 뒤에 뜬다
+                if (r != null) lastOwnerTasks(p);   // 다른 region 의 처리기가 끊긴 뒤에 넣은 쓰기까지
+                p.sealItems();
                 writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, seq);
+                if (r != null) lastOwnerTasks(p);   // 뜨는 사이에 들어온 쓰기는 거절로 끝낸다 — 기다리는 쪽이 매달리지 않게
             } finally {
                 quitSave.release();
             }
         };
-        quitSave.arm(save);
+        quitSave.arm(() -> save.accept(null));
         if (w.isUnloaded() || w.regionizer().isClosed()) {   // 내린 월드·멈춘 region — 줄이 없다
-            save.run();
+            save.accept(null);
             return;
         }
         inventoryLine.submit(p, r -> {   // 줄 끝: 앞서 넣은 작업이 다 돈 뒤(끊긴 뒤 꺼낸 것은 버려진다)
-            save.run();
+            save.accept(r);
             return null;
         });
         java.util.concurrent.CompletableFuture.delayedExecutor(QUIT_SAVE_LINE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> {
             if (done.get()) return;
             log.warn(Lang.t("net.quit-save-timeout", QUIT_SAVE_LINE_TIMEOUT_MS, p.name()));
-            save.run();
+            save.accept(null);
         });
+    }
+
+    /** 남은 플레이어 쓰기를 마저 돌린다. 하나가 던져도 퇴장 저장은 한다. */
+    private static void lastOwnerTasks(Player p) {
+        try {
+            p.runOwnerTasks();
+        } catch (Throwable t) {
+            log.warn(Lang.t("net.inventory-row-failed", p.name()), t);
+        }
     }
 
     /**
@@ -7147,7 +7291,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
         autosaveTimer = c.executor().schedule(() -> {
             if (!c.channel().isActive() || switching) return;   // 설정 단계로 되돌리면 퇴장 저장이 마지막이다
-            savePlayerSnapshot();
+            afterDeath(c, () -> { if (!switching) savePlayerSnapshot(); });
             Player p = player;   // 탈것(RootVehicle)은 주인 region 이 떠서 덧쓴다
             if (p != null) {
                 var io = world.playerIo();

@@ -98,6 +98,9 @@ public final class MenuSession implements Menu.Listener {
 
         SessionContainer(int size) { super(size); }
 
+        /** 한도는 플러그인이 정한다(Bukkit setMaxStackSize) — 여기서 자르면 Menu 의 내용과 어긋나 넘는 몫이 사라진다. */
+        @Override public ItemStack clamp(ItemStack stack) { return stack; }
+
         @Override public void set(int index, ItemStack stack) {
             super.set(index, stack);
             pushBack(index);

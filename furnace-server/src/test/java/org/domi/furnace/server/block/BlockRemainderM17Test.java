@@ -273,6 +273,21 @@ class BlockRemainderM17Test {
 
     // ------------------------------------------------------------------ 낙하 블록 TileEntityData
 
+    /** Paper filter-bad-tile-entity-nbt-from-falling-blocks(기본 켬). */
+    @Test
+    void fallingBlockDropsGameMasterBlockData() {
+        for (String block : new String[] {"command_block", "structure_block", "jigsaw", "barrel"}) {
+            NbtCompound tag = new NbtCompound(), bs = new NbtCompound(), data = new NbtCompound();
+            bs.putString("Name", "minecraft:" + block);
+            tag.putCompound("BlockState", bs);
+            data.putString("CustomName", "\"x\"");
+            tag.putCompound("TileEntityData", data);
+            FallingBlockEntity e = (FallingBlockEntity) Entities.create(new Lvl(), "minecraft:falling_block");
+            e.load(tag);
+            assertEquals(block.equals("barrel"), e.blockData() != null, block);
+        }
+    }
+
     @Test
     void fallingBlockCopiesTileEntityDataOntoLandedBlockEntityAndSavesIt() {
         Lvl level = new Lvl();

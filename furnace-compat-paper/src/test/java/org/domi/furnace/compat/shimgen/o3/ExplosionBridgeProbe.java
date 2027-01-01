@@ -153,7 +153,7 @@ public final class ExplosionBridgeProbe {
             check(out, "packet direct sound", true, pkt.directSound());
             check(out, "packet sound range", 32.0F, pkt.soundRange());
 
-            // 7. 드래곤 부위가 맞으면 계산기의 getEntityDamageAmount 가 그 부위(EnderDragonPart) 객체로 불린다(바닐라 Level.getEntities 가 부위도 준다)
+            // 7. 드래곤: Paper 규칙(기본)은 getEntityDamageAmount 를 드래곤으로 한 번 묻고, 바닐라 규칙(explosion.paper-rules=false)은 부위(EnderDragonPart) 객체로도 묻는다
             var dragonAt = new org.domi.furnace.api.world.Location(tp.player().location().world(), loc.x() - 20, loc.y() + 10, loc.z() + 20, 0f, 0f);
             var dragonApi = server.await(server.overworld().spawnEntity("minecraft:ender_dragon", dragonAt));
             // 부위 자리는 드래곤 틱(aiStep)이 정한다 — 바닐라처럼 둘레 2칸이 다 올라와 엔티티 틱 단계가 된 뒤에야 돈다. 두 번 돌 때까지 기다린다
@@ -175,6 +175,16 @@ public final class ExplosionBridgeProbe {
             on(() -> level.explode0(null, null, partCalc, dl.x(), dl.y() + 1.0, dl.z(), 6.0F, false,
                     Level.ExplosionInteraction.NONE, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
             check(out, "dragon body hit", true, hits.contains("EnderDragon"));
+            check(out, "paper rules ask no part for the amount", false, hits.contains("head"));
+            hits.clear();
+            var d = org.domi.furnace.server.config.OperatorOptions.DEFAULT;
+            org.domi.furnace.server.config.OperatorOptions.install(new org.domi.furnace.server.config.OperatorOptions(d.strictChatOrder(),
+                    d.unsignedChatAsSystem(), d.serverBrand(), d.announceSleepStatus(), d.confirmInterrupt(), d.interruptConfirmSeconds(), d.motdFormat(),
+                    d.gravityBlockPortalDupe(), d.sendNamespacedCommands(), d.commandRegionDrain(), d.tickWhenEmpty(), false));
+            var dl2 = dragonApi.location();
+            on(() -> level.explode0(null, null, partCalc, dl2.x(), dl2.y() + 1.0, dl2.z(), 6.0F, false,
+                    Level.ExplosionInteraction.NONE, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE, ex -> { }));
+            org.domi.furnace.server.config.OperatorOptions.install(d);
             check(out, "dragon head part hit with its parent", true, hits.contains("head"));
             check(out, "every part knows its dragon", false, hits.stream().anyMatch(h -> h.endsWith("!parent")));
             var parts = on(dragon::getSubEntities);

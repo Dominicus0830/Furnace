@@ -104,6 +104,11 @@ class DragonPartHitTest {
 
     @Test
     void explosionHitsBodyAndPartsOnceThanksToInvulnerability() {
+        // 파트마다 따로 세는 것은 바닐라 규칙(Paper 기본 규칙은 ExplosionPaperRulesTest)
+        var d0 = org.domi.furnace.server.config.OperatorOptions.DEFAULT;
+        org.domi.furnace.server.config.OperatorOptions.install(new org.domi.furnace.server.config.OperatorOptions(d0.strictChatOrder(), d0.unsignedChatAsSystem(),
+                d0.serverBrand(), d0.announceSleepStatus(), d0.confirmInterrupt(), d0.interruptConfirmSeconds(), d0.motdFormat(), d0.gravityBlockPortalDupe(),
+                d0.sendNamespacedCommands(), d0.commandRegionDrain(), d0.tickWhenEmpty(), false));
         var level = new DimensionTestLevel("minecraft:the_end");
         player(level, 0.5, 100, 60.5);
         EnderDragon d = dragon(level);
@@ -123,6 +128,7 @@ class DragonPartHitTest {
         d2.hurtBy(Entity.Damage.EXPLOSION, 20.0F, null);
         bodyOnly -= d2.health();
         assertEquals(20.0F / 4.0F + 1.0F, bodyOnly, 1e-4, "본체만이면 몸통 배율");
+        org.domi.furnace.server.config.OperatorOptions.install(d0);
     }
 
     @Test

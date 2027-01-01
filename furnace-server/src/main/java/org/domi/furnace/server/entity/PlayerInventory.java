@@ -84,6 +84,20 @@ public final class PlayerInventory {
         }
     }
 
+    /**
+     * was 를 줄이거나 닳게 한 now 를 그 칸에 놓는다 — 칸에 아직 그 스택이 있을 때만. 바닐라는 읽어 둔 스택 객체를 그 자리에서 고치므로, 그 사이 플러그인이
+     * 이벤트에서 칸을 비우거나 다른 스택으로 바꿨으면 칸은 그대로다. 되돌려 쓰면 플러그인이 옮긴 스택이 둘이 된다.
+     */
+    public boolean update(int windowSlot, ItemStack was, ItemStack now) {
+        acquire();
+        try {
+            ItemStack cur = get(windowSlot);
+            return (cur == was || cur.equals(was)) && replace(windowSlot, cur, now);
+        } finally {
+            lock.unlock();
+        }
+    }
+
     /** 그 칸이 아직 expect 이면 now 로 바꾼다. */
     public boolean replace(int windowSlot, ItemStack expect, ItemStack now) {
         acquire();
@@ -217,11 +231,16 @@ public final class PlayerInventory {
         }
     }
 
+    /** Inventory.placeItemBackInInventory: 닳은 것도 가리지 않고 칸마다 그 아이템의 최대 개수까지만 넣는다. 남은 스택을 돌려준다. */
+    public ItemStack placeBack(ItemStack stack) { return add(stack, false, 99, false); }
+
     /**
      * Inventory.add(stack): 손상된 아이템은 빈 칸에만, 아니면 같은 아이템이 덜 찬 칸(든 칸 → 왼손 → 0..35) 다음 빈 칸(0..35)에 나눠 넣는다.
      * 무한 재료(크리에이티브)면 못 넣은 것도 다 넣은 셈. 남은 스택(다 넣었으면 EMPTY)을 돌려준다.
      */
     public ItemStack add(ItemStack stack, boolean infinite, int maxStack, boolean damaged) {
+        // 부르는 쪽이 64 를 그대로 넘겨도 아이템의 최대 개수를 넘지 않는다
+        maxStack = Math.min(maxStack, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack));
         acquire();
         try {
             if (stack.isEmpty()) return stack;

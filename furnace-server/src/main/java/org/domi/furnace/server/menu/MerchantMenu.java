@@ -63,6 +63,12 @@ public class MerchantMenu extends AbstractContainerMenu {
         result = stack;
         Moved moved;
         if (index == RESULT_SLOT) {
+            // Paper: 자리가 있는지만 먼저 보고 거래 이벤트를 부른 뒤에 옮긴다 — 막히면 인벤토리에 아무것도 넣지 않는다
+            if (!hasRoomFor(stack, INV_SLOT_START, USE_ROW_END)) return ItemStack.EMPTY;
+            if (!((MerchantResultSlot) slot).askTrade(player)) {
+                slot.set(ItemStack.EMPTY);
+                return ItemStack.EMPTY;
+            }
             moved = moveItemStackTo(stack, INV_SLOT_START, USE_ROW_END, true);
             if (!moved.changed()) return ItemStack.EMPTY;
             slot.onQuickCraft(moved.remaining(), result);
@@ -194,7 +200,7 @@ public class MerchantMenu extends AbstractContainerMenu {
         }
 
         @Override public void set(int index, ItemStack stack) {
-            items[index] = stack == null ? ItemStack.EMPTY : stack;
+            items[index] = stack == null ? ItemStack.EMPTY : clamp(stack);
             if (isPaymentSlot(index)) updateSellItem();
         }
 
@@ -277,29 +283,45 @@ public class MerchantMenu extends AbstractContainerMenu {
             removeCount = 0;
         }
 
+        private org.domi.furnace.server.plugin.GameEvents.TradeDecision decision;
+        private boolean asked, voided;
+
+        /** Paper PlayerTradeEvent·PlayerPurchaseEvent. 막혔으면 거짓. 답은 뒤따르는 onTake 가 한 번 쓴다. */
+        boolean askTrade(MenuPlayer p) {
+            MerchantOffer offer = slots.activeOffer();
+            var ep = p.entityPlayer();
+            decision = offer == null || ep == null ? null : ep.vitals().env().gameEvents().playerTrade(ep, merchant, offer);
+            asked = decision == null || !decision.cancelled();
+            if (!asked) org.domi.furnace.server.plugin.ClientResync.inventory(ep);
+            return asked;
+        }
+
+        @Override protected boolean takeVoided() {
+            boolean v = voided;
+            voided = false;
+            return v;
+        }
+
         @Override
         public void onTake(MenuPlayer p, ItemStack stack) {
+            if (!asked && !askTrade(p)) {   // 가져간 결과가 사라지고(setCount(0)) 지불 재료는 그대로다
+                voided = true;
+                return;
+            }
+            var d = decision;
+            asked = false;
+            decision = null;
             MerchantOffer offer = slots.activeOffer();
             boolean rewardExp = true, increaseUses = true;
-            var ep0 = p.entityPlayer();
-            if (offer != null && ep0 != null) {
-                // Paper PlayerTradeEvent·PlayerPurchaseEvent: 취소하면 가져간 결과가 사라지고(setCount(0)) 지불 재료는 그대로다
-                var d = ep0.vitals().env().gameEvents().playerTrade(ep0, merchant, offer);
-                if (d != null) {
-                    if (d.cancelled()) {
-                        if (menu.getCarried().equals(stack)) menu.setCarried(ItemStack.EMPTY);
-                        org.domi.furnace.server.plugin.ClientResync.inventory(ep0);
-                        return;
-                    }
-                    rewardExp = d.rewardExp();
-                    increaseUses = d.increaseUses();
-                    if (d.edited() != null) {   // 이벤트가 준 거래 객체를 고친 것: 상인의 그 거래 자리를 바꾼다
-                        int at = merchant.offers().indexOf(offer);
-                        if (at >= 0) merchant.offers().set(at, d.edited());
-                        slots.activeOffer = offer = d.edited();
-                    }
-                    if (d.replacement() != null) offer = d.replacement();   // Paper setTrade: 목록과 상관없는 새 거래로 처리
+            if (d != null) {
+                rewardExp = d.rewardExp();
+                increaseUses = d.increaseUses();
+                if (d.edited() != null) {   // 이벤트가 준 거래 객체를 고친 것: 상인의 그 거래 자리를 바꾼다
+                    int at = merchant.offers().indexOf(offer);
+                    if (at >= 0) merchant.offers().set(at, d.edited());
+                    slots.activeOffer = offer = d.edited();
                 }
+                if (d.replacement() != null) offer = d.replacement();   // Paper setTrade: 목록과 상관없는 새 거래로 처리
             }
             checkTakeAchievements(stack);
             if (offer != null) {
