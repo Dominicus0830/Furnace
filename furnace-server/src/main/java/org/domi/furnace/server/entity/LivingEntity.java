@@ -769,7 +769,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 바닐라 effectsDirty: 효과가 바뀌면 켜지고, 투명·발광·입자 색은 다음 tickEffects 끝에서 맞춘다. */
     private boolean effectsDirty = true;
 
-    public void markEffectsDirty() { effectsDirty = true; }
+    public boolean effectsDirty() { return effectsDirty; }
+
+    public void effectsDirty(boolean dirty) { effectsDirty = dirty; }
 
     /** 바닐라 updateSynchronizedMobEffectParticles / removeEffectParticles: 효과가 없으면 목록만 비우고 환경 표시는 그대로 둔다. */
     private void updateEffectParticles() {
