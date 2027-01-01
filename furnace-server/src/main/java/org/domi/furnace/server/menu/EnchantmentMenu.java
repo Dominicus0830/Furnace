@@ -94,7 +94,8 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     public void slotsChanged(Container container) {
         if (container != enchantSlots) return;
         ItemStack item = enchantSlots.get(0);
-        if (!item.isEmpty() && isEnchantable(item)) {
+        // Paper: 빈 칸만 아니면 제안을 만들고 이벤트를 부른다 — 마법을 걸 수 없는 아이템은 취소된 채로 온다(플러그인이 풀 수 있다)
+        if (!item.isEmpty()) {
             int power = access.enchantingPower();
             random.setSeed(enchantmentSeed.get());
             for (int i = 0; i < 3; i++) {
@@ -116,23 +117,24 @@ public class EnchantmentMenu extends AbstractContainerMenu {
                     }
                 }
             }
-            if (!applyPlugin(item)) return;
+            if (!applyPlugin(item, !isEnchantable(item))) return;
             broadcastChanges();
         } else {
             for (int i = 0; i < 3; i++) { costs[i] = 0; enchantClue[i] = -1; levelClue[i] = -1; }
         }
     }
 
-    /** 플러그인 PrepareItemEnchantEvent(CraftBukkit 처럼 단서가 있는 칸만 제안): 취소면 세 칸을 비우고 false. */
-    private boolean applyPlugin(ItemStack item) {
+    /** 플러그인 PrepareItemEnchantEvent(CraftBukkit 처럼 단서가 있는 칸만 제안, cancelled 면 취소된 채로 부른다): 취소면 세 칸을 비우고 false. */
+    private boolean applyPlugin(ItemStack item, boolean cancelled) {
         var offers = new org.domi.furnace.server.plugin.GameEvents.EnchantOffer[3];
         for (int i = 0; i < 3; i++) {
             if (clueName[i] != null) offers[i] = new org.domi.furnace.server.plugin.GameEvents.EnchantOffer(clueName[i], levelClue[i], costs[i]);
         }
-        var now = owner.prepareEnchant(this, blockPos, item, access.enchantingPower(), offers);
+        var now = owner.prepareEnchant(this, blockPos, item, access.enchantingPower(), offers, cancelled);
         if (now == offers) {
             // 구독자가 없다: 예전 동작 그대로(단서 없는 칸의 비용도 남는다)
-            return true;
+            if (!cancelled) return true;
+            now = null;
         }
         for (int i = 0; i < 3; i++) {
             var o = now == null ? null : now[i];

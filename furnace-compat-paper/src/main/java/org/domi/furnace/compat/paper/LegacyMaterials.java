@@ -65,6 +65,11 @@ public final class LegacyMaterials {
         return material == null || !material.isLegacy() ? material : fromLegacy(new MaterialData(material), false);
     }
 
+    /** Paper CraftLegacy.fromLegacy(옛 상수 + 데이터 값, itemPriority). 대응이 없으면 공기, 현대 상수면 그대로. */
+    public static Material fromLegacy(Material material, int data, boolean itemPriority) {
+        return material == null || !material.isLegacy() ? material : fromLegacy(new MaterialData(material, (byte) data), itemPriority);
+    }
+
     /** Paper CraftLegacy#fromLegacyData(Material, short): 옛 종류·데이터 값의 아이템(없거나 아이템이 아니면 공기). */
     public static Material fromLegacyItem(Material material, short data) {
         MaterialData key = new MaterialData(material, (byte) data);

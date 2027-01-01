@@ -164,6 +164,7 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals(16, new ItemStack(Material.DRIED_KELP).getMaxItemUseDuration());
         assertEquals(72000, new ItemStack(Material.BOW).getMaxItemUseDuration());
         assertEquals(40, new ItemStack(Material.HONEY_BOTTLE).getMaxItemUseDuration());
+        for (Material m : new Material[] {Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION}) assertEquals(32, new ItemStack(m).getMaxItemUseDuration(), "" + m);
         assertEquals(0, new ItemStack(Material.STONE).getMaxItemUseDuration());
         assertEquals(0, ItemStack.empty().getMaxItemUseDuration());
         assertEquals("This item requires an entity to determine the max use duration",
