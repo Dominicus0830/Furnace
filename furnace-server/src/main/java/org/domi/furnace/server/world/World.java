@@ -403,18 +403,10 @@ public final class World {
         return c == null ? null : c.loadToken();
     }
 
-    void putChunk(int cx, int cz, ChunkColumn c) {
-        chunks.put(Regionizer.chunkKey(cx, cz), c);
-        chunkSetVersion.incrementAndGet();
-    }
+    /** Region.installed·uninstalled 로만 부른다(region 이 청크 집합의 판을 센다). */
+    void putChunk(int cx, int cz, ChunkColumn c) { chunks.put(Regionizer.chunkKey(cx, cz), c); }
 
-    /** 로드된 청크 집합이 바뀔 때마다 는다(Region.readyLevel 기억을 버리는 신호). 여러 region 스레드가 올리므로 원자적으로. */
-    final java.util.concurrent.atomic.AtomicLong chunkSetVersion = new java.util.concurrent.atomic.AtomicLong();
-
-    void removeChunk(int cx, int cz) {
-        chunks.remove(Regionizer.chunkKey(cx, cz));
-        chunkSetVersion.incrementAndGet();
-    }
+    void removeChunk(int cx, int cz) { chunks.remove(Regionizer.chunkKey(cx, cz)); }
 
     CompletableFuture<ChunkColumn> loadingChunk(long key) { return loading.get(key); }
 
@@ -2325,7 +2317,15 @@ public final class World {
         for (int dz = -radius; dz <= radius; dz++) {
             for (int dx = -radius; dx <= radius; dx++) blockTickets.merge(Regionizer.chunkKey(cx + dx, cz + dz), until, Math::max);
         }
+        blockTicketVersion.incrementAndGet();
     }
+
+    /** {@link #blockTicketed} 이 거짓에서 참이 될 수 있는 일(티켓을 건 뒤)마다 는다. 스폰 티켓은 {@link #spawnTicketOrNull} 로 따로 견준다. */
+    private final java.util.concurrent.atomic.AtomicLong blockTicketVersion = new java.util.concurrent.atomic.AtomicLong();
+
+    long blockTicketVersion() { return blockTicketVersion.get(); }
+
+    Object spawnTicketOrNull() { return spawnTicket; }
 
     /** 다음에 지난 항목을 쓸 크기. 조회될 때만 지우면 묻지 않는 청크(블록 엔티티·예약 없는 순간 이동 도착지)의 키가 쌓인다. */
     private final java.util.concurrent.atomic.AtomicInteger blockSweepAt = new java.util.concurrent.atomic.AtomicInteger(256),
@@ -2491,6 +2491,10 @@ public final class World {
     private final LongTable<Integer> pluginHolds = new LongTable<>();
     /** 청크 키 → 엔티티·블록 엔티티 틱까지 주는 플러그인 티켓 수(/forceload 와 같은 단계). 붙잡기의 부분집합이다. */
     private final LongTable<Integer> pluginTicking = new LongTable<>();
+    /** pluginTicking 을 바꾼 뒤마다 는다. */
+    private final java.util.concurrent.atomic.AtomicLong pluginTickingVersion = new java.util.concurrent.atomic.AtomicLong();
+
+    long pluginTickingVersion() { return pluginTickingVersion.get(); }
 
     /**
      * 플러그인 티켓 하나를 건다: (cx, cz) 둘레 반경 radius 청크(정사각형)를 붙잡고, ticking 이면 엔티티·블록 엔티티도 틱을 받게 한다.
@@ -2513,6 +2517,7 @@ public final class World {
                 if (ticking) pluginTicking.merge(key, 1, Integer::sum);
             }
         }
+        if (ticking) pluginTickingVersion.incrementAndGet();
         if (unloaded) return CompletableFuture.failedFuture(new java.util.concurrent.RejectedExecutionException("unloaded world: " + dimension()));
         List<CompletableFuture<?>> loads = new ArrayList<>();
         for (int cz = minCz; cz <= maxCz; cz++) {
@@ -2595,6 +2600,7 @@ public final class World {
                 if (ticking) pluginTicking.computeIfPresent(key, v -> v <= 1 ? null : v - 1);
             }
         }
+        if (ticking) pluginTickingVersion.incrementAndGet();
     }
 
     /** 플러그인 티켓이 그 청크를 붙잡고 있는가. */

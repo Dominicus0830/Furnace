@@ -55,6 +55,8 @@ class ChunkFieldCensusTest {
         e("inflightSerializedBody", Kind.FURNACE_CACHE), e("cachedMotionBlockingHeightmap", Kind.FURNACE_CACHE),
         e("cachedWorldSurfaceHeightmap", Kind.FURNACE_CACHE), e("cachedSnapshot", Kind.FURNACE_CACHE),
         e("sharedSections", Kind.FURNACE_CACHE), e("randomTickMask", Kind.FURNACE_CACHE),
+        // 무작위 틱 덩어리 비트: 구역의 블록에서 파생 — replaceBlocks 의 countsUnknown 이 모름으로 되돌린다(ChunkColumnImportSectionTest)
+        e("tickCells", Kind.FURNACE_CACHE), e("tickCellsKnown", Kind.FURNACE_CACHE),
         // 공개 스냅샷(N2b-3): 재사용 판정이 modCount·섹션 정체성·섹션 판 번호라 들여오기는 touch()·섹션 판 올림을 빠뜨리면 안 된다
         e("readView", Kind.FURNACE_CACHE),
         e("viewHolder", Kind.UNRELATED), e("viewTouched", Kind.UNRELATED), e("viewRequested", Kind.UNRELATED),
@@ -92,6 +94,8 @@ class ChunkFieldCensusTest {
         e("nonAirBits", Kind.FURNACE_CACHE), e("nonAirBitsVersion", Kind.FURNACE_CACHE),
         // 충돌 훑기의 "칸 밖으로 나가는 모양이 있을 수 있는가" 답 — 만든 때의 version 을 함께 담아 들여오기가 version 을 올리면 버려진다(ChunkColumnImportSectionTest)
         e("overhang", Kind.FURNACE_CACHE),
+        // 길찾기의 "옆에 있으면 위험한 블록이 있을 수 있는가" 답 — overhang 과 같은 꼴(ChunkColumnImportSectionTest)
+        e("danger", Kind.FURNACE_CACHE),
         // 컬럼 소속·빛 작업 얼림 — 섹션을 갈아 끼울 때 attach/detach·ownSection 규칙을 따라야 한다
         e("owner", Kind.FURNACE_CACHE), e("ownerIndex", Kind.FURNACE_CACHE), e("lightFrozen", Kind.FURNACE_CACHE),
         // 얼림 수의 원자 접근 손잡이(T-197 — 다른 스레드가 녹인다)

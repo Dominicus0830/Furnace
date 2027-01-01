@@ -121,7 +121,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** Entity.random — 엔티티 자신의 난수(RandomSource.create()). 주인 열쇠 = 엔티티 id. */
     private final org.domi.furnace.server.block.LegacyRandomSource random;
     private final Set<ChunkPos> pendingChunks = new LinkedHashSet<>(); // 시야 진입했으나 아직 전송 안 한 청크(순서 보존). region 스레드 전용.
-    private final Map<Integer, double[]> tracked = new HashMap<>(); // 관찰중 엔티티 → 마지막 전송 {x,y,z}
+    private final Map<Integer, PlayerTrack> tracked = new HashMap<>(); // 관찰 중인 플레이어 → 마지막 전송 값
     private final Map<Integer, Integer> missingTicks = new HashMap<>(); // 추적중인데 후보서 사라진 틱 수(grace despawn)
     // 이 플레이어의 탭 목록에 올려둔 엔티티 → (엔티티 uuid, 올릴 때의 프로필 세대). 시야 밖으로 나가 엔티티가 디스폰돼도 접속 중이면 탭엔 남기고,
     // 후보에서 완전히 사라졌을 때(퇴장 등)만 PlayerInfoRemove로 뺀다. 세대가 대상의 지금 세대와 다르면 프로필이 바뀐 것(다시 올린다). region 스레드 전용.
@@ -4481,7 +4481,65 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public long lastActionTime() { return lastActionTime; }
 
     public void resetLastActionTime() { this.lastActionTime = System.currentTimeMillis(); }
-    public Map<Integer, double[]> tracked() { return tracked; }
+    /** 관찰 중인 플레이어. 고치는 것은 {@link #track}·{@link #untrack}·{@link #untrackAll} 로만. */
+    public Map<Integer, PlayerTrack> tracked() { return java.util.Collections.unmodifiableMap(tracked); }
+
+    public void track(Integer eid, PlayerTrack t) {
+        tracked.put(eid, t);
+        trackedVersion++;
+    }
+
+    /** 보고 있었으면 참. */
+    public boolean untrack(Integer eid) {
+        if (tracked.remove(eid) == null) return false;
+        trackedVersion++;
+        return true;
+    }
+
+    public void untrackAll() {
+        tracked.clear();
+        trackedVersion++;
+    }
+
+    /** {@link #tracked} 를 고칠 때마다 오른다. */
+    private int trackedVersion;
+    private PlayerTrack[] trackRow;
+    private Integer[] trackRowIds;
+    private int trackRowVersion;
+
+    public int trackedVersion() { return trackedVersion; }
+
+    /**
+     * ids 차례로 늘어놓은 {@link #tracked}(안 보면 null) — 틱마다 관찰자 × 대상으로 해시를 뒤지지 않게 다음에도 쓴다. ids 는 내용이 같은 동안 같은 배열이어야 한다.
+     * 쓰는 동안 track·untrack 을 하면 {@link #trackRowChanged} 를 부른다.
+     */
+    public PlayerTrack[] trackRow(Integer[] ids) {
+        if (trackRowIds != ids || trackRowVersion != trackedVersion) {
+            PlayerTrack[] row = trackRow != null && trackRow.length == ids.length ? trackRow : new PlayerTrack[ids.length];
+            for (int i = 0; i < ids.length; i++) row[i] = tracked.get(ids[i]);
+            trackRow = row;
+            trackRowIds = ids;
+            trackRowVersion = trackedVersion;
+        }
+        return trackRow;
+    }
+
+    /**
+     * version 때의 {@link #trackRow} 에서 ids[i] 하나를 보거나 그만 보게 한 뒤: 그 자리만 고친다. 그 사이 처리기가 다른 것도 바꿨으면 통째로 다시 읽는다(같은 배열).
+     * 지금 {@link #trackedVersion} 을 돌려준다.
+     */
+    public int trackRowChanged(Integer[] ids, int i, int version) {
+        if (trackedVersion == version + 1) {
+            trackRow[i] = tracked.get(ids[i]);
+            trackRowVersion = trackedVersion;
+        } else {
+            trackRow(ids);
+        }
+        return trackedVersion;
+    }
+
+    /** 지난번 관찰자들에게 알린 모습(이 플레이어를 가진 region 이 틱마다 고친다). */
+    public PlayerTrack.Pose shownPose;
 
     /** 레벨에서 뗄 때 보이던 엔티티 — 클라이언트에는 아직 있다. 넘겨받은 스레드(연결·도착 region)가 바닐라 자리에서 지우라고 보낸다. */
     private volatile int[] leftBehind;

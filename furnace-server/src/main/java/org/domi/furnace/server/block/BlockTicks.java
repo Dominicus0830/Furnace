@@ -74,6 +74,8 @@ public final class BlockTicks {
         long next = NONE;
         /** waiting 목록에 들어 있는가(항목이 지워져도 다음 훑기까지는 남아 있을 수 있다). */
         boolean listed;
+        /** waiting 에 들어간 차례(순번) — {@link #stalled} 에서 돌아올 때 있던 자리로. */
+        long order;
         Tick fastLast;   // 빠른 길: 이 컨테이너의 이번 시각 예약 중 마지막((우선순위, 순번) 최대)
         /** 이번 틱에 꺼냈다 — 실행이 끝난 뒤 비었으면 내려 놓는다. */
         boolean drained;
@@ -102,6 +104,15 @@ public final class BlockTicks {
     private final LongMap<Container> containers = new LongMap<>();
     /** nextTickForContainer 의 열쇠들(항목이 있는 컨테이너). 값은 Container.next. */
     private final ArrayList<Container> waiting = new ArrayList<>();
+    private long nextOrder;
+    /**
+     * 때가 지났는데 청크가 틱 범위 밖이라 waiting 에서 뺀 컨테이너. 시야가 시뮬레이션 거리보다 넓으면 그런 청크가 틱 받는 청크보다 많은데, 답은 범위가
+     * 바뀔 때만 달라진다 — 세대({@link #stalledEpoch})가 바뀌면 waiting 의 제자리로 돌려놓고 다시 본다.
+     */
+    private final ArrayList<Container> stalled = new ArrayList<>();
+    private long stalledEpoch = NO_EPOCH;
+    /** 범위의 세대를 모른다 — 매번 모두 다시 본다. */
+    public static final long NO_EPOCH = -1;
     private final PriorityQueue<Container> containersToTick = new PriorityQueue<>((a, b) -> INTRA_TICK.compare(a.peek(), b.peek()));
     private final ArrayDeque<Tick> toRunThisTick = new ArrayDeque<>();
     /** 바닐라 alreadyRunThisTick — 이번 틱에 이미 돈 예약(/clone 이 명령 블록 틱 안에서 불리면 이것도 복사한다). */
@@ -132,6 +143,7 @@ public final class BlockTicks {
         c.next = trigger;
         if (!c.listed) {
             c.listed = true;
+            c.order = nextOrder++;
             waiting.add(c);
         }
     }
@@ -180,8 +192,13 @@ public final class BlockTicks {
      * 바닐라 LevelTicks.tick(gameTime, max, ticker) — 생성자 술어(ServerLevel.isPositionTickingWithEntitiesLoaded)가 참인 청크의 예약만 꺼낸다.
      * chunkTicking 은 청크 키({@link ChunkPredicateMemo#chunkKey})를 받는다. null 이면 모든 청크. 범위 밖 청크의 예약은 컨테이너에 그대로 남는다.
      */
-    public void tick(long gameTime, int maxAllowed, LongPredicate chunkTicking, Ticker ticker) {
+    public void tick(long gameTime, int maxAllowed, LongPredicate chunkTicking, Ticker ticker) { tick(gameTime, maxAllowed, chunkTicking, NO_EPOCH, ticker); }
+
+    /** rangeEpoch: 이 값이 지난번과 같으면 그때 chunkTicking 이 거짓이던 청크는 지금도 거짓이다({@link #NO_EPOCH} 이면 모른다). */
+    public void tick(long gameTime, int maxAllowed, LongPredicate chunkTicking, long rangeEpoch, Ticker ticker) {
         LongPredicate ticking = chunkTicking == null ? null : memo.reset(chunkTicking);
+        if (rangeEpoch != stalledEpoch || rangeEpoch == NO_EPOCH) unstall();
+        stalledEpoch = rangeEpoch;
         sortContainersToTick(gameTime, ticking);
         drainContainers(gameTime, maxAllowed);
         rescheduleLeftoverContainers();
@@ -202,6 +219,14 @@ public final class BlockTicks {
         drainedThisTick.clear();
     }
 
+    /** 멈춰 둔 컨테이너를 waiting 의 제자리로(순번 순). */
+    private void unstall() {
+        if (stalled.isEmpty()) return;
+        waiting.addAll(stalled);
+        stalled.clear();
+        waiting.sort(Comparator.comparingLong(c -> c.order));
+    }
+
     private void sortContainersToTick(long gameTime, LongPredicate ticking) {
         int w = 0;
         for (int i = 0, n = waiting.size(); i < n; i++) {
@@ -218,6 +243,9 @@ public final class BlockTicks {
                     c.next = NONE;
                     keep = false;
                     containersToTick.add(c);
+                } else if (stalledEpoch != NO_EPOCH) {
+                    stalled.add(c);   // listed 그대로 — 새 예약이 와도 waiting 에 또 넣지 않는다
+                    continue;
                 }
             }
             if (keep) waiting.set(w++, c);
@@ -338,6 +366,8 @@ public final class BlockTicks {
      */
     public void moveTo(BlockTicks target, LongPredicate chunkFilter, long timeOffset) {
         List<Container> moving = new ArrayList<>();
+        unstall();
+        target.unstall();
         containers.forEachValue(c -> { if (chunkFilter.test(c.key)) moving.add(c); });
         if (moving.isEmpty()) return;
         for (Container c : moving) {
