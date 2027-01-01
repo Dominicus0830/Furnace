@@ -749,6 +749,7 @@ public final class FurnaceMain {
                 })
                 .on(ShutdownSequence.Step.CLOSE_PLUGINS, () -> {
                     core.closeProfileFill();
+                    if (org.domi.furnace.server.config.PaperSettings.current().userCacheOnStopOnly()) profileCache.save();
                     core.plugins().pluginsImpl().closeAll();
                     core.plugins().close();
                 });
@@ -977,6 +978,7 @@ public final class FurnaceMain {
         @Override public String version() { return GameVersion.MINECRAFT; }
         @Override public String serverVersion() { return "Furnace on " + GameVersion.MINECRAFT + "-R0.1-SNAPSHOT"; }   // Paper 의 "이름 on Bukkit 버전" 꼴
         @Override public java.util.List<org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo> plugins() {
+            if (!org.domi.furnace.server.config.PaperSettings.current().queryPlugins()) return java.util.List.of();
             return core.plugins().plugins().plugins().stream().map(p -> new org.domi.furnace.api.event.server.ServerQueryEvent.PluginInfo(
                     p.description().name(), p.description().version())).toList();
         }
@@ -1068,7 +1070,7 @@ public final class FurnaceMain {
             try {
                 long now = System.nanoTime(), behind = now - next;
                 long skipped = checkOverload(now);
-                if (skipped > 0) log.warn("Can't keep up! Is the server overloaded? Running {}ms or {} ticks behind", behind / 1_000_000L, skipped);
+                if (skipped > 0 && org.domi.furnace.server.config.PaperSettings.current().warnOnOverload()) log.warn("Can't keep up! Is the server overloaded? Running {}ms or {} ticks behind", behind / 1_000_000L, skipped);
                 next += period;
                 task.run();
             } catch (Throwable t) {

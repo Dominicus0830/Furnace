@@ -93,7 +93,7 @@ public final class GameProfileCache {
         c.setTime(new Date());
         c.add(Calendar.MONTH, GAMEPROFILES_EXPIRATION_MONTHS);
         safeAdd(new Entry(profile, c.getTime()));
-        save();
+        saveSoon();
     }
 
     private long nextOperation() { return operationCount.incrementAndGet(); }
@@ -124,7 +124,7 @@ public final class GameProfileCache {
                 dirty = false;
             }
         }
-        if (dirty) save();
+        if (dirty) saveSoon();
         return result;
     }
 
@@ -176,10 +176,15 @@ public final class GameProfileCache {
         return out;
     }
 
+    /** save-user-cache-on-stop-only 를 켜면 끌 때만 쓴다. */
+    private void saveSoon() {
+        if (!org.domi.furnace.server.config.PaperSettings.current().userCacheOnStopOnly()) save();
+    }
+
     public synchronized void save() {
         JsonArray arr = new JsonArray();
         DateFormat df = createDateFormat();
-        getTopMRUProfiles(GAMEPROFILES_MRU_LIMIT).forEach(e -> arr.add(writeEntry(e, df)));
+        getTopMRUProfiles(org.domi.furnace.server.config.PaperSettings.current().userCacheSize()).forEach(e -> arr.add(writeEntry(e, df)));
         String json = gson.toJson(arr);
         try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             w.write(json);

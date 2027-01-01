@@ -1624,7 +1624,10 @@ public final class World {
         if (gen != null) gen.surfaceSystem().flatBedrock(() -> h.get().bool(org.domi.furnace.server.config.game.GameKeys.FLAT_BEDROCK));
         gameChanged();
         var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
-        if (noise != null) noise.structureEngine().seeds(h.get());   // 시드는 재시작 뒤 적용(켤 때 한 번)
+        if (noise != null) {   // 시드는 재시작 뒤 적용(켤 때 한 번)
+            noise.structureEngine().seeds(h.get());
+            noise.featureSeeds(h.get().text(org.domi.furnace.server.config.game.GameKeys.FEATURE_SEEDS));
+        }
     }
 
     /** furnace.yml 값이 바뀌었다(다시 읽기·명령·플러그인): 풀어서 들고 있는 것을 새로 만든다. 아무 스레드. */

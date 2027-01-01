@@ -134,7 +134,7 @@ public class Vindicator extends AbstractIllager {
         private final Vindicator vindicator;
 
         VindicatorBreakDoorGoal(Vindicator mob) {
-            super(mob, 6, difficulty -> difficulty == 2 || difficulty == 3);
+            super(mob, 6, difficulty -> BreakDoorGoal.allows(mob, difficulty, difficulty == 2 || difficulty == 3));
             this.vindicator = mob;
             setFlags(java.util.EnumSet.of(Flag.MOVE));
         }

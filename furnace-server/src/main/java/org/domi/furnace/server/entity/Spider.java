@@ -52,7 +52,9 @@ public class Spider extends Monster {
     @Override
     public void tick() {
         super.tick();
-        setClimbing(horizontalCollision);
+        // 월드 경계 타고 오르기를 끈 때만 경계 검사(기본 = 바닐라)
+        setClimbing(horizontalCollision && (level.game().bool(org.domi.furnace.server.config.game.GameKeys.SPIDER_BORDER_CLIMB)
+                || !level.touchesBorderEdge(boundingBox())));
     }
 
     @Override public boolean onClimbable() { return isClimbing(); }

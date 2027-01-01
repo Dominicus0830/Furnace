@@ -114,6 +114,8 @@ public final class LegacyCommand {
         if (pass != null) return pass.test(sender);
         String p = permission;
         if (p == null || p.isEmpty()) return true;
+        var server = Furnace.serverOrNull();
+        if (server != null && sender == server.console() && org.domi.furnace.compat.CompatSettings.flag("console.has-all-permissions", false)) return true;
         for (String each : p.split(";")) if (sender.hasPermission(each)) return true;
         return false;
     }
@@ -123,7 +125,7 @@ public final class LegacyCommand {
         if (testPermissionSilent(sender)) return true;
         String msg = permissionMessage;
         if (msg == null) {
-            sender.sendMessage(text(DEFAULT_PERMISSION_MESSAGE));
+            sender.sendMessage(text(org.domi.furnace.compat.CompatSettings.noPermission(DEFAULT_PERMISSION_MESSAGE)));
         } else if (!msg.isEmpty()) {
             for (String line : msg.replace("<permission>", permission).split("\n")) sender.sendMessage(text(line));
         }
@@ -176,7 +178,8 @@ public final class LegacyCommand {
         } catch (Throwable t) {
             throw new LegacyCommandException("Unhandled exception during tab completion for command '/" + alias + "' in plugin " + plugin.description().fullName(), t);
         }
-        return out != null ? out : defaultComplete(sender, args);
+        if (out != null) return out;
+        return org.domi.furnace.compat.CompatSettings.flag("commands.suggest-player-names-when-null-tab-completions", true) ? defaultComplete(sender, args) : List.of();
     }
 
     private static List<String> defaultComplete(CommandSender sender, String[] args) {

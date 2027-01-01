@@ -124,6 +124,29 @@
 | `commands.log` | ON/OFF | true | true\|false | 친 명령 콘솔 기록(spigot.yml) |  |
 | `commands.spam-exclusions` | 글 | /skill | 쉼표 목록 | 도배 검사에서 뺄 글머리(spigot.yml) |  |
 | `commands.silent-commandblock-console` | ON/OFF | false | true\|false | 명령 알림 콘솔 기록 끔(spigot.yml) |  |
+| `messages.kick.authentication-servers-down` | 글 | (빈 값) | 글자 | 로그인 서버에 닿지 못할 때의 문구(& 색 코드). 비우면 바닐라 문구 |  |
+| `messages.kick.connection-throttle` | 글 | (빈 값) | 글자 | 너무 빨리 다시 접속할 때의 문구. 비우면 기본 문구 |  |
+| `messages.kick.flying-player` | 글 | (빈 값) | 글자 | 비행이 꺼진 서버에서 떠 있어 내보낼 때의 문구. 비우면 바닐라 문구 |  |
+| `messages.kick.flying-vehicle` | 글 | (빈 값) | 글자 | 탈것이 오래 떠 있어 내보낼 때의 문구. 비우면 바닐라 문구 |  |
+| `messages.no-permission` | 글 | (빈 값) | 글자 | 플러그인 명령 권한이 없을 때의 문구. 비우면 Bukkit 기본 문구 |  |
+| `messages.use-display-name-in-quit-message` | ON/OFF | true | true\|false | 나감 알림에 표시 이름을 쓴다(바닐라). false 면 계정 이름 |  |
+| `commands.time-command-affects-all-worlds` | ON/OFF | false | true\|false | true 면 /time set·add 가 모든 월드의 시각을 바꾼다 |  |
+| `commands.suggest-player-names-when-null-tab-completions` | ON/OFF | true | true\|false | 플러그인 자동완성이 아무것도 안 주면 접속자 이름을 보여 준다 |  |
+| `unsupported-settings.perform-username-validation` | ON/OFF | true | true\|false | 접속 이름의 글자·길이 검사(바닐라). false 는 위험하다 |  |
+| `misc.compression-level` | 수 | -1 | -1~9 | 패킷 압축 세기 1~9(-1 = 기본 6, 0 = 압축 안 함) |  |
+| `netty-threads` | 수 | 0 | 0~1024 | 네트워크 입출력 스레드 수(0 = 자동). 다시 켜야 적용 |  |
+| `warn-on-overload` | ON/OFF | true | true\|false | 서버가 밀리면 "Can't keep up" 경고를 남긴다 |  |
+| `query.plugins` | ON/OFF | true | true\|false | GS4 조회 답에 플러그인 목록을 싣는다 |  |
+| `player-auto-save.rate` | 수 | -1 | -1 이상 | 플레이어 저장 주기(틱). -1 이면 autosave-ticks 를 따른다 |  |
+| `console.has-all-permissions` | ON/OFF | false | true\|false | 콘솔이 모든 플러그인 권한을 가진다 |  |
+| `user-cache-size` | 수 | 1000 | 1 이상 | usercache.json 에 남기는 이름 수 |  |
+| `save-user-cache-on-stop-only` | ON/OFF | false | true\|false | usercache.json 을 끌 때만 쓴다 |  |
+| `stats.forced-stats` | 글 | (빈 값) | 글자 | 접속할 때 덮는 통계. 예: minecraft:time_since_rest=0 (쉼표로 여러 개) |  |
+| `misc.use-alternative-luck-formula` | ON/OFF | false | true\|false | 전리품 행운 계산을 Paper 의 다른 식으로 한다 |  |
+| `minimum-api` | 글 | none | 글자 | 이보다 낮은 api-version 플러그인은 켜지 않는다(예: 1.13). none = 모두 켠다 |  |
+| `commands.tab-complete` | ON/OFF | true | true\|false | 명령 목록·자동완성을 접속자에게 보낸다(Spigot `commands.tab-complete`, 음수 = 끔) |  |
+| `advancements.disabled` | 글 | (빈 값) | 글자 | 읽지 않을 발전 과제: 이름·네임스페이스·`*`, 쉼표(Spigot `advancements.disabled`) |  |
+| `messages.kick.too-many-packets` | 글 | (빈 값) | 글자 | 패킷을 너무 많이 보내 끊을 때의 문구(Paper `packet-limiter.kick-message`) |  |
 | `log-villager-deaths` | ON/OFF | true | true\|false | 주민 죽음 기록(spigot.yml) |  |
 | `log-named-deaths` | ON/OFF | true | true\|false | 이름 붙은 개체 죽음 기록(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
@@ -135,6 +158,7 @@
 | `limits.use-window-ms` | 수 | 300 | 0~60000 | 이 밀리초 안에 온 우클릭 요청이 9개를 넘으면 버림(Paper `spam-limiter.incoming-packet-threshold`, 0 = 바닐라, 제한 없음) |  |
 | `limits.tab-spam` | 수 | 500 | 0~1000000 | 자동완성 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.tab-spam-limit`, 0 = 바닐라). 관리자는 빼 준다 |  |
 | `limits.recipe-spam` | 수 | 20 | 0~1000000 | 조합법 놓기 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.recipe-spam-limit`, 0 = 바닐라) |  |
+| `limits.packet-overrides` | 글 | 빈 값 | `이름=초당개수/초/drop·kick`, 쉼표 | 패킷 하나마다의 속도 제한(Paper `packet-limiter.overrides`) |  |
 | `limits.book.page-bytes` | 수 | 2560 | 0~1000000 | 고친 책의 크기를 재는 한 쪽 바이트(Paper `item-validation.book-size.page-max`, 0 = 바닐라) |  |
 | `limits.book.total-percent` | 수 | 98 | 30~100 | 쪽마다 더 허용하는 비율(Paper `item-validation.book-size.total-multiplier` 0.98) |  |
 | `connection.bytes-per-second` | 수 | 8388608 | 0 이상 | 접속 하나가 1초에 보낼 수 있는 바이트, 압축을 푼 뒤(0 = 바닐라, 제한 없음) |  |

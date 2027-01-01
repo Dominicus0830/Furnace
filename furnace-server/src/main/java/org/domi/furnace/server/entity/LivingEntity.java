@@ -2100,7 +2100,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (slot == EquipmentSlot.FEET) locationEffects.bootsChanged(level, locationHost, removed.get(i), cur);
         }
         if (takeHandSwap(changes, removed)) broadcastEntityEvent(HAND_SWAP_EVENT);
-        if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+        if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(),
+                changes));
     }
 
     /** 두 손이 서로 바뀌었을 뿐이라는 엔티티 이벤트 — 클라이언트가 두 손을 맞바꾼다. */

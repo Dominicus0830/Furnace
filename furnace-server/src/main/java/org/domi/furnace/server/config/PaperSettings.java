@@ -34,7 +34,30 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                             boolean resolveBookSelectors, double movedTooQuicklyMultiplier, double movedWronglyThreshold,
                             boolean disablePlayerSaving, boolean disableStatSaving, boolean disableAdvancementSaving,
                             int maxJoinsPerTick, int sampleCount, boolean logCommands, String spamExclusions,
-                            boolean silentCommandBlockConsole, boolean logVillagerDeaths, boolean logNamedDeaths) {
+                            boolean silentCommandBlockConsole, boolean logVillagerDeaths, boolean logNamedDeaths,
+                            String authServersDownMessage,
+                            String throttleMessage,
+                            String flyingPlayerMessage,
+                            String flyingVehicleMessage,
+                            String noPermissionMessage,
+                            boolean displayNameInQuit,
+                            boolean timeAllWorlds,
+                            boolean suggestPlayersOnNull,
+                            boolean usernameValidation,
+                            int compressionLevel,
+                            int nettyThreads,
+                            boolean warnOnOverload,
+                            boolean queryPlugins,
+                            int playerSaveRate,
+                            boolean consoleAllPermissions,
+                            int userCacheSize,
+                            boolean userCacheOnStopOnly,
+                            String forcedStats,
+                            boolean alternativeLuck,
+                            String minimumApi,
+                            boolean tabComplete,
+                            String disabledAdvancements,
+                            String tooManyPacketsMessage) {
 
     public static final String WHITELIST = "messages.whitelist", SERVER_FULL = "messages.server-full",
             UNKNOWN_COMMAND = "messages.unknown-command", OUTDATED_CLIENT = "messages.outdated-client",
@@ -53,7 +76,30 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             ADVANCEMENT_SAVING = "advancements.disable-saving", MAX_JOINS = "misc.max-joins-per-tick", SAMPLE_COUNT = "sample-count",
             LOG_COMMANDS = "commands.log", SPAM_EXCLUSIONS = "commands.spam-exclusions",
             SILENT_COMMAND_BLOCKS = "commands.silent-commandblock-console",
-            LOG_VILLAGER_DEATHS = "log-villager-deaths", LOG_NAMED_DEATHS = "log-named-deaths";
+            LOG_VILLAGER_DEATHS = "log-villager-deaths", LOG_NAMED_DEATHS = "log-named-deaths",
+            AUTH_DOWN = "messages.kick.authentication-servers-down",
+            THROTTLED = "messages.kick.connection-throttle",
+            FLYING = "messages.kick.flying-player",
+            FLYING_RIDE = "messages.kick.flying-vehicle",
+            NO_PERMISSION = "messages.no-permission",
+            QUIT_DISPLAY_NAME = "messages.use-display-name-in-quit-message",
+            TIME_ALL_WORLDS = "commands.time-command-affects-all-worlds",
+            SUGGEST_NAMES = "commands.suggest-player-names-when-null-tab-completions",
+            NAME_CHECK = "unsupported-settings.perform-username-validation",
+            COMPRESSION_LEVEL = "misc.compression-level",
+            NETTY_THREADS = "netty-threads",
+            WARN_OVERLOAD = "warn-on-overload",
+            QUERY_PLUGINS = "query.plugins",
+            PLAYER_SAVE_RATE = "player-auto-save.rate",
+            CONSOLE_ALL = "console.has-all-permissions",
+            USER_CACHE_SIZE = "user-cache-size",
+            USER_CACHE_ON_STOP = "save-user-cache-on-stop-only",
+            FORCED_STATS = "stats.forced-stats",
+            ALT_LUCK = "misc.use-alternative-luck-formula",
+            MINIMUM_API = "minimum-api",
+            TAB_COMPLETE = "commands.tab-complete",
+            DISABLED_ADVANCEMENTS = "advancements.disabled",
+            TOO_MANY_PACKETS = "messages.kick.too-many-packets";
 
     /** 숫자 값(속성 상한·이동 검사)으로 받는 가장 큰 값. */
     private static final double LIMIT = 1.0e9;
@@ -62,7 +108,10 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             "Unknown command. Type \"/help\" for help.", "Outdated client! Please use {0}", "Outdated server! I'm still on {0}",
             "Server closed", true, 2048, 2048, 2048, false, false, false, false,
             false, true, true, 72000, false, 10.0, 0.0625,
-            false, false, false, 5, 12, true, "/skill", false, true, true);
+            false, false, false, 5, 12, true, "/skill", false, true, true,
+            "", "", "", "", "", false, false, true, true, -1, 0, true, true, -1, false, 1000, false, "", false, "none",
+            true, "",
+            "");
 
     private static volatile PaperSettings current = DEFAULT;
 
@@ -155,6 +204,29 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
         m.put(SILENT_COMMAND_BLOCKS, String.valueOf(silentCommandBlockConsole));
         m.put(LOG_VILLAGER_DEATHS, String.valueOf(logVillagerDeaths));
         m.put(LOG_NAMED_DEATHS, String.valueOf(logNamedDeaths));
+        m.put(AUTH_DOWN, authServersDownMessage);
+        m.put(THROTTLED, throttleMessage);
+        m.put(FLYING, flyingPlayerMessage);
+        m.put(FLYING_RIDE, flyingVehicleMessage);
+        m.put(NO_PERMISSION, noPermissionMessage);
+        m.put(QUIT_DISPLAY_NAME, String.valueOf(displayNameInQuit));
+        m.put(TIME_ALL_WORLDS, String.valueOf(timeAllWorlds));
+        m.put(SUGGEST_NAMES, String.valueOf(suggestPlayersOnNull));
+        m.put(NAME_CHECK, String.valueOf(usernameValidation));
+        m.put(COMPRESSION_LEVEL, String.valueOf(compressionLevel));
+        m.put(NETTY_THREADS, String.valueOf(nettyThreads));
+        m.put(WARN_OVERLOAD, String.valueOf(warnOnOverload));
+        m.put(QUERY_PLUGINS, String.valueOf(queryPlugins));
+        m.put(PLAYER_SAVE_RATE, String.valueOf(playerSaveRate));
+        m.put(CONSOLE_ALL, String.valueOf(consoleAllPermissions));
+        m.put(USER_CACHE_SIZE, String.valueOf(userCacheSize));
+        m.put(USER_CACHE_ON_STOP, String.valueOf(userCacheOnStopOnly));
+        m.put(FORCED_STATS, forcedStats);
+        m.put(ALT_LUCK, String.valueOf(alternativeLuck));
+        m.put(MINIMUM_API, minimumApi);
+        m.put(TAB_COMPLETE, String.valueOf(tabComplete));
+        m.put(DISABLED_ADVANCEMENTS, disabledAdvancements);
+        m.put(TOO_MANY_PACKETS, tooManyPacketsMessage);
         return java.util.Collections.unmodifiableMap(m);
     }
 
@@ -196,7 +268,30 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                 OptionKeys.strictBool(p, LOG_COMMANDS, d.logCommands), text(p, SPAM_EXCLUSIONS, d.spamExclusions),
                 OptionKeys.strictBool(p, SILENT_COMMAND_BLOCKS, d.silentCommandBlockConsole),
                 OptionKeys.strictBool(p, LOG_VILLAGER_DEATHS, d.logVillagerDeaths),
-                OptionKeys.strictBool(p, LOG_NAMED_DEATHS, d.logNamedDeaths));
+                OptionKeys.strictBool(p, LOG_NAMED_DEATHS, d.logNamedDeaths),
+                text(p, AUTH_DOWN, d.authServersDownMessage),
+                text(p, THROTTLED, d.throttleMessage),
+                text(p, FLYING, d.flyingPlayerMessage),
+                text(p, FLYING_RIDE, d.flyingVehicleMessage),
+                text(p, NO_PERMISSION, d.noPermissionMessage),
+                OptionKeys.strictBool(p, QUIT_DISPLAY_NAME, d.displayNameInQuit),
+                OptionKeys.strictBool(p, TIME_ALL_WORLDS, d.timeAllWorlds),
+                OptionKeys.strictBool(p, SUGGEST_NAMES, d.suggestPlayersOnNull),
+                OptionKeys.strictBool(p, NAME_CHECK, d.usernameValidation),
+                (int) number(p, COMPRESSION_LEVEL, d.compressionLevel, -1, 9),
+                (int) number(p, NETTY_THREADS, d.nettyThreads, 0, 1024),
+                OptionKeys.strictBool(p, WARN_OVERLOAD, d.warnOnOverload),
+                OptionKeys.strictBool(p, QUERY_PLUGINS, d.queryPlugins),
+                (int) number(p, PLAYER_SAVE_RATE, d.playerSaveRate, -1, 2000000000),
+                OptionKeys.strictBool(p, CONSOLE_ALL, d.consoleAllPermissions),
+                (int) number(p, USER_CACHE_SIZE, d.userCacheSize, 1, 1000000),
+                OptionKeys.strictBool(p, USER_CACHE_ON_STOP, d.userCacheOnStopOnly),
+                text(p, FORCED_STATS, d.forcedStats),
+                OptionKeys.strictBool(p, ALT_LUCK, d.alternativeLuck),
+                text(p, MINIMUM_API, d.minimumApi),
+                OptionKeys.strictBool(p, TAB_COMPLETE, d.tabComplete),
+                text(p, DISABLED_ADVANCEMENTS, d.disabledAdvancements),
+                text(p, TOO_MANY_PACKETS, d.tooManyPacketsMessage));
     }
 
     private static String text(Properties p, String key, String def) {

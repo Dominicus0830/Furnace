@@ -64,6 +64,25 @@ public final class FeaturePlacer {
      * vanilla ChunkGenerator.applyBiomeDecoration — 구조물 postProcess는 해당 step(F1: SURFACE_STRUCTURES)의
      * feature들보다 먼저, 같은 featureRandom 시퀀스(F3)로 실행된다. writableArea는 이 청크(F2, 16x16)만.
      */
+    /** furnace.yml seeds.features(Paper feature-seeds): configured feature 이름 → 그 지형지물에만 쓰는 씨앗. */
+    private volatile java.util.Map<String, Long> featureSeeds = java.util.Map.of();
+
+    public void featureSeeds(String text) {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        for (String part : text.split(",")) {
+            if (part.isBlank()) continue;
+            int eq = part.lastIndexOf('=');
+            try {
+                String name = part.substring(0, Math.max(eq, 0)).strip();
+                if (name.isEmpty()) throw new NumberFormatException();
+                out.put(name.indexOf(':') < 0 ? "minecraft:" + name : name, Long.parseLong(part.substring(eq + 1).strip()));
+            } catch (NumberFormatException bad) {
+                org.slf4j.LoggerFactory.getLogger(FeaturePlacer.class).warn(org.domi.furnace.server.i18n.Lang.t("worldgen.feature-seed-invalid", part.strip()));
+            }
+        }
+        featureSeeds = java.util.Map.copyOf(out);
+    }
+
     public void decorate(FeatureWorldView view, Set<String> biomeSet, int cx, int cz, List<StructureStart> starts) {
         decorate(view, biomeSet, cx, cz, starts, null);
     }
@@ -133,12 +152,19 @@ public final class FeaturePlacer {
                 System.out.printf("FURNACE step=%d indices=%s%n", step, indices);
             }
             for (int idx : indices) {
-                featureRandom.setFeatureSeed(decorationSeed, idx, step);
                 PlacedFeature pf = stepData.features().get(idx);
+                long base = decorationSeed;
+                var custom = featureSeeds;
+                if (!custom.isEmpty()) {
+                    String configured = biomeData.configuredIdOf(pf);
+                    Long own = configured == null ? null : custom.get(configured);
+                    if (own != null) base = featureRandom.setDecorationSeed(own, cx * 16, cz * 16);
+                }
+                featureRandom.setFeatureSeed(base, idx, step);
                 String featureId = biomeData.idOf(pf);
                 // id 없는 인라인 지형지물(평지 fill_layer)은 훅에 묻지 않는다 — 바닐라에도 레지스트리 id 가 없다
                 if (hooks != null && featureId != null && !hooks.feature(featureId, cx, cz)) continue;
-                long featureSeed = decorationSeed + idx + 10000L * step;
+                long featureSeed = base + idx + 10000L * step;
                 int[] before = BLOCK_DEBUG ? snapshotGrid(view) : null;
                 if (DEBUG) {
                     System.out.printf("FURNACE step=%d idx=%d featureSeed=%d id=%s%n",

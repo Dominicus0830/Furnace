@@ -922,7 +922,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             if (clientVehicleIsFloating) {
                 if (++aboveGroundVehicleTickCount > PlayerMoveValidator.maximumFlyingTicks(VehicleMoves.gravityOf(root))) {
                     org.slf4j.LoggerFactory.getLogger(Player.class).warn("{} was kicked for floating a vehicle too long!", name());
-                    kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_VEHICLE);
+                    kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().flyingVehicleMessage(), org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying"))), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_VEHICLE);
                 }
             } else {
                 clientVehicleIsFloating = false;
@@ -3060,6 +3060,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private volatile org.domi.furnace.server.stats.PlayerStats stats;
 
     public org.domi.furnace.server.stats.PlayerStats stats() { return stats; }
+    /** furnace.yml pillager-patrols.spawn-delay-per-player: 이 플레이어의 남은 순찰대 타이머(순찰대 스포너가 도는 스레드만, 저장 안 함). */
+    public int patrolSpawnDelay;
 
     public void stats(org.domi.furnace.server.stats.PlayerStats s) { this.stats = s; }
 

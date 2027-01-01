@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
@@ -52,6 +53,14 @@ public final class ConnectionLimits implements Cloneable {
     private int recipeSpam = 20;         // Paper spam-limiter.recipe-spam-limit. 0 = 끔(바닐라)
     private int bookPageBytes = 2560;    // Paper item-validation.book-size.page-max. 0 = 끔(바닐라)
     private int bookTotalPercent = 98;   // Paper item-validation.book-size.total-multiplier 0.98
+    /** limits.packet-overrides(Paper packet-limiter.overrides): 패킷 번호 → 그 패킷만의 속도 제한. 비면 없음. */
+    private Map<Integer, PacketRule> packetRules = Map.of();
+
+    /** 초당 평균 rate 개, interval 초 치까지 몰아서 받는다. 넘으면 kick 이면 끊고 아니면 그 패킷만 버린다. */
+    public record PacketRule(double rate, double interval, boolean kick) {}
+
+    public Map<Integer, PacketRule> packetRules() { return packetRules; }
+
     private int reconnectThrottle = 4000; // bukkit.yml settings.connection-throttle(ms). 0·음수 = 끔
     private boolean proxyProtocol;
     private List<Cidr> proxyTrusted = List.of();
@@ -123,11 +132,55 @@ public final class ConnectionLimits implements Cloneable {
         return c;
     }
 
+    /** "place_recipe=5/4/drop,chat_command=2/10/kick": 이름=초당 개수/몰아받는 초/drop 또는 kick. Paper 의 클래스 이름(ServerboundPlaceRecipePacket)도 받는다. */
+    private static Map<Integer, PacketRule> packetRules(String text, Consumer<String> warn) {
+        if (text.isBlank()) return Map.of();
+        Map<Integer, PacketRule> out = new java.util.HashMap<>();
+        for (String part : text.split(",")) {
+            if (part.isBlank()) continue;
+            int eq = part.indexOf('=');
+            String[] v = eq < 0 ? new String[0] : part.substring(eq + 1).strip().split("/");
+            boolean kick = v.length == 3 && v[2].strip().equalsIgnoreCase("kick");
+            if (v.length != 3 || !kick && !v[2].strip().equalsIgnoreCase("drop")) {
+                throw new IllegalArgumentException(Lang.t("cfg.packet-override", part.strip()));
+            }
+            double rate, interval;
+            try {
+                rate = Double.parseDouble(v[0].strip());
+                interval = Double.parseDouble(v[1].strip());
+            } catch (NumberFormatException notNumber) {
+                throw new IllegalArgumentException(Lang.t("cfg.packet-override", part.strip()));
+            }
+            if (!(rate > 0 && rate <= 1_000_000 && interval > 0 && interval <= 3600)) {
+                throw new IllegalArgumentException(Lang.t("cfg.packet-override", part.strip()));
+            }
+            int id = packetId(part.substring(0, eq).strip());
+            if (id < 0) warn.accept(Lang.t("cfg.packet-override-unknown", part.substring(0, eq).strip()));
+            else out.put(id, new PacketRule(rate, interval, kick));
+        }
+        return Map.copyOf(out);
+    }
+
+    /** 게임 단계 서버행 패킷 이름("place_recipe" 또는 "ServerboundPlaceRecipePacket")의 번호. 모르면 -1. */
+    public static int packetId(String name) {
+        String n = name;
+        if (n.startsWith("Serverbound")) {
+            n = n.substring("Serverbound".length()).replace("Packet", "").replace('$', '_')
+                    .replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_");
+        }
+        n = n.toLowerCase(java.util.Locale.ROOT);
+        for (var e : org.domi.furnace.api.packet.schema.ProtocolIds.current()
+                .entries("game", org.domi.furnace.api.packet.PacketDirection.SERVERBOUND)) {
+            if (e.wireName().substring(e.wireName().indexOf(':') + 1).equals(n)) return e.id();
+        }
+        return -1;
+    }
+
     /** furnace.properties 에 있을 수 있는 접속 방어 키(설정 점검·오타 경고용). */
     public static Set<String> knownKeys() {
         List<String> keys = new ArrayList<>(List.of("connection.read-timeout-seconds", "connection.throttle-millis",
                 "connection.bytes-per-second", "connection.bytes-burst",
-                "limits.tab-spam", "limits.recipe-spam", "limits.book.page-bytes", "limits.book.total-percent",
+                "limits.tab-spam", "limits.recipe-spam", "limits.packet-overrides", "limits.book.page-bytes", "limits.book.total-percent",
                 "limits.chat-length", "limits.command-length", "limits.use-window-ms",
                 "limits.item.display-name", "limits.item.item-name", "limits.item.lore-line",
                 "limits.item.book-page", "limits.item.book-author",
@@ -177,6 +230,7 @@ public final class ConnectionLimits implements Cloneable {
         c.bytesBurst = intKey(p, "connection.bytes-burst", c.bytesBurst, org.domi.furnace.server.net.io.CompressionDecoder.MAX, Integer.MAX_VALUE);
         c.tabSpam = intKey(p, "limits.tab-spam", c.tabSpam, 0, 1_000_000);
         c.recipeSpam = intKey(p, "limits.recipe-spam", c.recipeSpam, 0, 1_000_000);
+        c.packetRules = packetRules(p.getProperty("limits.packet-overrides", ""), warn);
         c.bookPageBytes = intKey(p, "limits.book.page-bytes", c.bookPageBytes, 0, 1_000_000);
         c.bookTotalPercent = intKey(p, "limits.book.total-percent", c.bookTotalPercent, 30, 100);
         c.reconnectThrottle = intKey(p, "connection.throttle-millis", c.reconnectThrottle, -1, 86_400_000);

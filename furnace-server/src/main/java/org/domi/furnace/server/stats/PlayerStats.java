@@ -57,6 +57,31 @@ public final class PlayerStats {
         this.backend = org.domi.furnace.server.entity.PlayerStorages.of(worldDir);
         this.uuid = uuid;
         load();
+        values.putAll(forced());
+    }
+
+    private static volatile String forcedText = "";
+    private static volatile Map<Stat, Integer> forcedValues = Map.of();
+
+    /** furnace.properties stats.forced-stats("이름=값,…"): 이 값으로 고정하고 늘리지 않는다(Paper forced-stats). */
+    private static Map<Stat, Integer> forced() {
+        String text = org.domi.furnace.server.config.PaperSettings.current().forcedStats();
+        if (text.equals(forcedText)) return forcedValues;
+        Map<Stat, Integer> out = new LinkedHashMap<>();
+        for (String part : text.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq < 0) continue;
+            Stat s = parse(part.substring(0, eq).strip());
+            if (s == null || !valid(s)) continue;
+            try {
+                out.put(s, Integer.parseInt(part.substring(eq + 1).strip()));
+            } catch (NumberFormatException notNumber) {
+                log.warn("Invalid value in stats.forced-stats: {}", part.strip());
+            }
+        }
+        forcedValues = out;
+        forcedText = text;
+        return out;
     }
 
     /**
@@ -107,14 +132,14 @@ public final class PlayerStats {
     /** 바닐라 increment: 포화 덧셈(int 최댓값). 모르는 통계는 무시한다. */
     public synchronized void increment(String name, int amount) {
         Stat s = parse(name);
-        if (!valid(s)) return;
+        if (!valid(s) || forced().containsKey(s)) return;
         values.put(s, (int) Math.min((long) get(s) + amount, Integer.MAX_VALUE));
         dirty.add(s);
     }
 
     public synchronized void set(String name, int value) {
         Stat s = parse(name);
-        if (!valid(s)) return;
+        if (!valid(s) || forced().containsKey(s)) return;
         values.put(s, value);
         dirty.add(s);
     }
