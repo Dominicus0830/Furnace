@@ -413,8 +413,10 @@ public final class Explosion {
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p, g);
             if (g != null) g.refresh(level);
             if (kb == null) continue;
-            // 세기 × (1 − 폭발 밀림 저항) — 플레이어도 LivingEntity 라 저항이 곱해진다(마법 부여 폭발 보호 등)
-            double pm = kb[3] * (1.0 - org.domi.furnace.server.entity.PlayerAttributes.value(p, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE));
+            // Paper: (세기 × 계산기 배수) × (1 − 폭발 밀림 저항) — 플레이어도 LivingEntity 라 저항이 곱해진다(마법 부여 폭발 보호 등)
+            double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
+            pm *= 1.0 - org.domi.furnace.server.entity.PlayerAttributes.value(p, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
+            pm *= knockbackScale("minecraft:player");
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
             // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
             vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
@@ -440,7 +442,7 @@ public final class Explosion {
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz), dist = len / f2;
         if (dist > 1.0 || len == 0.0) return;
         float seen = g.nearAir() && f2 <= g.center - 4 ? 1.0F : getSeenPercent(level, x, y, z, t.boundingBox(), null, t, g);
-        double m = (1.0 - dist) * seen;
+        double m = (1.0 - dist) * seen * knockbackScale("minecraft:tnt");
         t.setDeltaMovement(t.vx() + dx / len * m, t.vy() + dy / len * m, t.vz() + dz / len * m);
     }
 
@@ -708,11 +710,20 @@ public final class Explosion {
         for (VanillaPos v : set) toBlow.add(v.pos);
     }
 
+    /** furnace.yml explosions.knockback-percent 의 배율(기본 1). */
+    private double knockbackScale(String victim) {
+        var game = level.game();
+        var key = org.domi.furnace.server.config.game.GameKeys.EXPLOSION_KNOCKBACK;
+        return (game.typed(key) ? game.d(key, org.domi.furnace.server.entity.EntityType.registryId(victim)) : game.d(key)) / 100;
+    }
+
     private void affectEntity(Entity e, float f2, ExplosionGrid g) {
         if (e.ignoreExplosion(this)) return;
         double[] kb = affect(e.x(), e.y(), e.eyeYForExplosion(), e.z(), e.boundingBox(), f2, e, g);
         if (kb == null) return;
         double m = kb[3];
+        if (calculator != null) m *= calculator.knockbackMultiplier(e);
+        m *= knockbackScale(e.type().name());
         double[] vec = {kb[0] * m, kb[1] * m, kb[2] * m};
         if (e instanceof LivingEntity le) {
             m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);

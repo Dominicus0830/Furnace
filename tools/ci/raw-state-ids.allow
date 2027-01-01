@@ -1,2 +1,4 @@
 # 예외 — 경로<탭>줄에 들어 있는 글귀<탭>이유. 이유 없는 예외와 더는 걸리지 않는 낡은 예외는 검사가 거부한다.
-# (경로는 furnace-server/src/main/java 기준.) 지금은 예외가 없다.
+# (경로는 furnace-server/src/main/java 기준.)
+org/domi/furnace/server/config/game/GameKeys.java	"water-animal-	높이 제한의 상한 2048(1.21.3 의 SHORT_GRASS 번호와 우연히 같다)
+org/domi/furnace/server/block/entity/PistonMovingBlockEntity.java	allowPistonDuplication() ? 84 : 86	setBlock 갱신 플래그(1.21.3 의 WATER_SOURCE 번호와 우연히 같다)

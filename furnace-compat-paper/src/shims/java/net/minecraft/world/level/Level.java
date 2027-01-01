@@ -33,9 +33,8 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     /** 바닐라 Level#isClientSide 필드(FAWE removeBeacon 이 필드로 읽는다). 서버 월드라 늘 거짓이다. */
     public final boolean isClientSide;
 
-    /** Paper 엑스레이 막기 조절기 필드(Axiom 이 읽는다). Furnace 에는 엑스레이 막기가 없어 늘 "아무것도 안 함" 조절기다. */
-    public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController =
-            com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    /** Paper 엑스레이 막기 조절기 필드(Axiom 이 읽는다). 가리는 일은 서버가 하고, 여기서는 켜졌는지·누구에게 켜졌는지만 답한다. */
+    public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController;
 
     /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 모든 값이 기본값이다. */
     public final org.spigotmc.SpigotWorldConfig spigotConfig;
@@ -43,14 +42,18 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     private volatile io.papermc.paper.configuration.WorldConfiguration furnacePaperConfig;
 
     /**
-     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 모든 값이 Paper 기본값이고 엑스레이 막기는 꺼짐이다
+     * Paper Level#paperConfig: 이 월드의 Paper 월드 설정. Furnace 는 Paper 설정 파일을 읽지 않아 furnace.yml 에 있는 엑스레이 막기 말고는 모든 값이 Paper 기본값이다
      * ({@link io.papermc.paper.configuration.WorldConfiguration}). 아무 스레드.
      */
     public io.papermc.paper.configuration.WorldConfiguration paperConfig() {
         var c = furnacePaperConfig;
         if (c != null) return c;
         synchronized (this) {   // 처음 동시에 불러도 한 객체만(Paper 는 월드마다 하나)
-            if (furnacePaperConfig == null) furnacePaperConfig = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
+            if (furnacePaperConfig == null) {
+                var made = io.papermc.paper.configuration.WorldConfiguration.furnaceDefaults();
+                org.domi.furnace.compat.nms.AntiXrayView.fill(made.anticheat.antiXray, world.furnaceHandle());
+                furnacePaperConfig = made;
+            }
             return furnacePaperConfig;
         }
     }
@@ -59,6 +62,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
         this.world = java.util.Objects.requireNonNull(world, "world");
         this.isClientSide = false;
         this.spigotConfig = new org.spigotmc.SpigotWorldConfig(world.getName());
+        this.chunkPacketBlockController = org.domi.furnace.compat.nms.AntiXrayView.controller(world.furnaceHandle());
     }
 
     /** CraftBukkit 이 더한 메서드: 이 월드의 Bukkit 객체. */

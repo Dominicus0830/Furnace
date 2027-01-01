@@ -56,6 +56,36 @@ class ItemEntityEventsTest {
         assertTrue(b.isRemoved() ^ c.isRemoved());
     }
 
+    /** furnace.yml items.despawn-ticks: 종류별 시간, 안 사라짐, 도는 중 바꾸기, 바닐라 Age 칸(짧은 수)을 넘는 나이의 저장. */
+    @Test
+    void despawnTimeFollowsTheSettings() {
+        var level = new DimensionTestLevel("minecraft:overworld");
+        level.game = org.domi.furnace.server.config.game.GameTest.values("items:\n  despawn-ticks: 40000\n  by-item:\n    stick: {despawn-ticks: 100}\n");
+        var stick = item(level, 8.5, 3);
+        stick.setAge(98);
+        stick.inactiveTick();
+        assertFalse(stick.isRemoved());
+        stick.inactiveTick();
+        assertTrue(stick.isRemoved());
+
+        var stone = new ItemEntity(level, level.nextEntityId(), 2, -60, 2, B.stack("minecraft:stone", 1));
+        level.addFreshEntity(stone);
+        stone.setAge(39_000);
+        stone.inactiveTick();
+        assertFalse(stone.isRemoved());
+        var loaded = new ItemEntity(level, level.nextEntityId(), 2, -60, 2, B.stack("minecraft:stone", 1));
+        loaded.load(stone.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
+        assertEquals(39_001, loaded.age(), "저장했다 읽어도 나이가 그대로");
+
+        level.game = org.domi.furnace.server.config.game.GameTest.values("items: {despawn-ticks: -1}\n");
+        stone.setAge(1_000_000);
+        stone.inactiveTick();
+        assertFalse(stone.isRemoved(), "-1 이면 안 사라진다");
+        level.game = org.domi.furnace.server.config.game.GameValues.DEFAULT;
+        stone.inactiveTick();
+        assertTrue(stone.isRemoved(), "바꾼 값이 이미 떨어진 아이템에도 닿는다");
+    }
+
     @Test
     void transformEventCancelKeepsTheOldMobAndReasonFollowsTheCause() {
         var level = new DimensionTestLevel("minecraft:overworld");

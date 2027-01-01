@@ -15,8 +15,14 @@ public interface LevelServices {
     /** 서버 설정 pvp(server.properties). 서버 없이 쓰는 레벨은 켜짐. */
     default boolean pvp() { return true; }
 
+    /** 엑스레이 막기를 지나치는 권한(Paper paper.antixray.bypass)이 있는가. 권한이 없는 서버(시험)는 거짓. */
+    default boolean antiXrayBypass(Player p) { return false; }
+
     /** 이 레벨의 플러그인 켬·끔 값(허공 피해 등). 월드가 없으면 기본값. */
     default org.domi.furnace.server.world.WorldToggles toggles() { return org.domi.furnace.server.world.WorldToggles.NONE; }
+
+    /** 이 월드의 furnace.yml 값(미리 푼 한 벌). 월드가 없으면 기본값. */
+    default org.domi.furnace.server.config.game.GameValues game() { return org.domi.furnace.server.config.game.GameValues.DEFAULT; }
 
     /** 서버 점수판(팀 충돌 규칙 조회용). 서버 없이 쓰는 레벨은 null. */
     default org.domi.furnace.server.scores.Scoreboard scoreboard() { return null; }
@@ -31,6 +37,9 @@ public interface LevelServices {
 
     /** 그 차원 레벨의 보더 {minX, minZ, maxX, maxZ}(바닐라 server.getLevel(key).getWorldBorder()). 모르는 차원·서버 없는 레벨은 이 레벨 것. */
     default double[] borderBoundsOf(String dimension) { return borderBounds(); }
+
+    /** 그 차원 레벨의 furnace.yml 값. 모르는 차원·서버 없는 레벨은 이 레벨 것. */
+    default org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return game(); }
 
     /** 그 차원 레벨의 차원 타입. 기본 차원이 아닌데 모르는 이름이면 null. */
     default org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) { return org.domi.furnace.server.world.DimensionType.byLevelKey(dimension); }
@@ -351,6 +360,8 @@ public interface LevelServices {
         public int difficulty() { return d.difficulty(); }
         public boolean pvp() { return d.pvp(); }
         public org.domi.furnace.server.world.WorldToggles toggles() { return d.toggles(); }
+        public org.domi.furnace.server.config.game.GameValues game() { return d.game(); }
+        public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return d.gameOf(dimension); }
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return d.gameEvents(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return d.scoreboard(); }
         public boolean worldAdventure() { return d.worldAdventure(); }
@@ -417,6 +428,7 @@ public interface LevelServices {
         public int playerIdleTimeoutMinutes() { return d.playerIdleTimeoutMinutes(); }
         public int entityBroadcastRangePercentage() { return d.entityBroadcastRangePercentage(); }
         public boolean flightAllowed() { return d.flightAllowed(); }
+        public boolean antiXrayBypass(Player p) { return d.antiXrayBypass(p); }
         public boolean tickRunsNormally() { return d.tickRunsNormally(); }
         public void unpackContainerLoot(Object container) { d.unpackContainerLoot(container); }
         public void unpackContainerLootForced(Object container) { d.unpackContainerLootForced(container); }

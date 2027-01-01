@@ -70,6 +70,7 @@ class A12OpenBookOrderTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("item-validation.resolve-selectors-in-books", "true");
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched);
         host = core.plugins();
@@ -85,6 +86,7 @@ class A12OpenBookOrderTest {
 
     @AfterEach
     void tearDown() throws Exception {
+        org.domi.furnace.server.config.PaperSettings.install(null);
         host.eventsImpl().unregisterAll(plugin);
         if (ch != null) ch.close();
         host.close();

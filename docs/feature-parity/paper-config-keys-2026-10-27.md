@@ -96,7 +96,7 @@
 | `chunks.prevent-moving-into-unloaded-chunks` | 미로드 청크로 이동 차단 | false **가정** | 예(켜면) | 없음 | 중 |
 | `feature-seeds.generate-random-seeds-for-all` 및 `seed-*` | 구조물 시드 재정의 | false **가정** | **예**(true 면) | 없음 | 하 (재정의 비목표, 바닐라 시드 체계 유지) |
 | `max-growth-height.*` | 작물 최대 성장 높이 | 바닐라 값 **가정** | 예(변경 시) | 없음 | 하 |
-| `anti-xray.enabled` / `engine-mode` / `hidden-blocks` / `replacement-blocks` | 광석 은닉 | false **기억** | **예**(클라이언트가 받는 블록이 다름) | 없음 | 하 (관측 parity 와 충돌) |
+| `anti-xray.enabled` / `engine-mode` / `hidden-blocks` / `replacement-blocks` | 광석 은닉 | false **기억** | **예**(클라이언트가 받는 블록이 다름) | 1.20.1 부터 `furnace.yml` 의 `anti-xray` 묶음 | 됨 (`context-notes/2026-12-27-1201-anti-xray.md`) |
 
 **메모 (`chunks-per-tick` 은 Paper 대응 키가 없다)**: `chunks-per-tick` 은 플레이어당 틱마다 보내는 청크 패킷 수 상한이다. `world/World.java:55` 주석 `플레이어당 틱 전송 상한`, `world/Region.java:1458` 의 `Math.min(world.chunksPerTick(), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get())` 가 근거다. 기본값은 `Config.java:40` 의 16이다. Paper `max-auto-save-chunks-per-tick` 은 **저장** 속도 키라서 대응시키지 않는다. Paper 쪽 대응 키는 **없음(청크 전송 속도)** 이다.
 

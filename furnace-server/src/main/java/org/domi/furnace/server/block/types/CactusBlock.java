@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.config.game.GameKeys;
 
 @VanillaPort("net.minecraft.world.level.block.CactusBlock")
 public class CactusBlock extends BlockBehavior {
@@ -36,7 +37,7 @@ public class CactusBlock extends BlockBehavior {
         if (level.isEmptyBlock(above)) {
             int h = 1;
             while (B.is(level.getBlockState(pos.below(h)), block)) h++;
-            if (h < 3) {
+            if (h < level.game().i(GameKeys.CACTUS_HEIGHT)) {
                 int age = AGE.intValue(state);
                 if (age == 15) {
                     if (!B.grow(level, above, defaultState(), 3)) return;   // 플러그인 BlockGrowEvent 취소

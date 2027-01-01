@@ -111,4 +111,27 @@ class LangTest {
         // 선택한 언어에 없고 영어에는 있는 키는 영어로
         assertEquals(Lang.in("en", "config.created"), Lang.in("fr", "config.created"));
     }
+
+    /** 서버 폴더 furnace-lang/<코드>.properties: 새 언어를 고를 수 있고, 없는 문장은 영어, 싣고 있는 언어의 문장도 바꿀 수 있다. */
+    @Test
+    void languageFilesInTheServerFolder(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Files.writeString(dir.resolve("ja.properties"), "config.created=\u8a2d\u5b9a {mc}\n");
+        java.nio.file.Files.writeString(dir.resolve("ko.properties"), "config.created=내 문장\n");
+        java.nio.file.Files.writeString(dir.resolve("de.properties"), "a=\\u00zz\n");
+        java.nio.file.Files.writeString(dir.resolve("not a language.properties"), "");
+        try {
+            Lang.dirForTest(dir);
+            assertEquals(java.util.List.of("en", "ko", "de", "ja"), Lang.available());
+            assertNull(Lang.select("ja_JP"));
+            assertEquals("ja", Lang.language());
+            assertEquals("\u8a2d\u5b9a " + org.domi.furnace.api.GameVersion.MINECRAFT, Lang.t("config.created"));
+            assertEquals(Lang.in("en", "config.appended"), Lang.t("config.appended"));
+            assertEquals("내 문장", Lang.in("ko", "config.created"));
+            assertEquals(Lang.in("en", "config.created"), Lang.in("de", "config.created"), "틀린 파일은 알리고 영어로");
+            assertEquals("../en", Lang.select("../en"));
+        } finally {
+            Lang.dirForTest(null);
+        }
+        assertEquals("fr", Lang.select("fr"));
+    }
 }

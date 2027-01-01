@@ -119,7 +119,7 @@ class EntityPolicyApiTest {
         assertEquals(20, sp.playerCap(SpawnCategory.MONSTER));
         assertEquals(5, sp.playerCap(u, SpawnCategory.MONSTER));
         assertEquals(20, sp.playerCap(UUID.randomUUID(), SpawnCategory.MONSTER));
-        assertEquals(30, core.world().spawnPolicy().state().cap(org.domi.furnace.server.entity.spawn.MobCategory.MONSTER), "서버 스폰 루프가 읽는 같은 값");
+        assertEquals(30, core.world().spawnPolicy().state().cap(org.domi.furnace.server.entity.spawn.MobCategory.MONSTER, core.world().game()), "서버 스폰 루프가 읽는 같은 값");
         assertEquals(70, sp.vanillaCap(SpawnCategory.MONSTER), "바닐라 상수는 그대로");
         sp.resetCategoryCap(SpawnCategory.MONSTER);
         sp.resetPlayerCap(SpawnCategory.MONSTER);

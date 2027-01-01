@@ -4,6 +4,8 @@ package org.domi.furnace.server.entity.ai.brain;
 import java.util.Set;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.Targetable;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
@@ -35,10 +37,20 @@ public abstract class Sensor<E extends Mob> {
 
     public final void tick(ChunkLevel level, E entity) {
         if (--timeToTick <= 0L) {
-            timeToTick = scanRate;
+            timeToTick = interval(entity);
             doTick(level, entity);
         }
     }
+
+    /** 다음에 훑을 때까지의 틱: 센서의 간격 × furnace.yml 의 배율. */
+    private int interval(E entity) {
+        var game = entity.level().game();
+        double percent = game.typed(GameKeys.SENSOR_INTERVAL) ? game.d(GameKeys.SENSOR_INTERVAL, EntityType.registryId(entity.type().name())) : game.d(GameKeys.SENSOR_INTERVAL);
+        int rate = scanRate(entity);
+        return percent == 100 ? rate : Math.max(1, (int) Math.round(rate * percent / 100));
+    }
+
+    protected int scanRate(E entity) { return scanRate; }
 
     protected abstract void doTick(ChunkLevel level, E entity);
 

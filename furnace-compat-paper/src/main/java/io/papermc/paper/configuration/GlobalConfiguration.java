@@ -82,7 +82,35 @@ public class GlobalConfiguration extends ConfigurationPart {
         c.spamLimiter.tabSpamLimit = g.tabSpam();
         c.spamLimiter.recipeSpamLimit = g.recipeSpam();
         c.spark.enabled = false;
+        if (f != null) {
+            var values = CompatInternals.of(f).paperSettings();
+            c.unsupportedSettings.allowPistonDuplication = flag(values, "unsupported-settings.allow-piston-duplication", false);
+            c.itemValidation.resolveSelectorsInBooks = flag(values, "item-validation.resolve-selectors-in-books", false);
+            c.blockUpdates.disableNoteblockUpdates = flag(values, "block-updates.disable-noteblock-updates", false);
+            c.blockUpdates.disableTripwireUpdates = flag(values, "block-updates.disable-tripwire-updates", false);
+            c.blockUpdates.disableChorusPlantUpdates = flag(values, "block-updates.disable-chorus-plant-updates", false);
+            c.blockUpdates.disableMushroomBlockUpdates = flag(values, "block-updates.disable-mushroom-block-updates", false);
+            c.misc.maxJoinsPerTick = Integer.parseInt(values.getOrDefault("misc.max-joins-per-tick", "5"));
+            c.messages.noPermission = configured(values, "messages.no-permission", c.messages.noPermission);
+            c.messages.kick.authenticationServersDown = configured(values, "messages.kick.authentication-servers-down", c.messages.kick.authenticationServersDown);
+            c.messages.kick.connectionThrottle = configured(values, "messages.kick.connection-throttle", c.messages.kick.connectionThrottle);
+            c.messages.kick.flyingPlayer = configured(values, "messages.kick.flying-player", c.messages.kick.flyingPlayer);
+            c.messages.kick.flyingVehicle = configured(values, "messages.kick.flying-vehicle", c.messages.kick.flyingVehicle);
+            c.messages.useDisplayNameInQuitMessage = flag(values, "messages.use-display-name-in-quit-message", true);
+        }
         return c;
+    }
+
+    private static boolean flag(java.util.Map<String, String> values, String key, boolean def) {
+        String v = values.get(key);
+        return v == null ? def : Boolean.parseBoolean(v);
+    }
+
+    /** 설정에 적은 문구(& 색 코드)가 있으면 그것, 없으면 Paper 기본 Component. */
+    private static Component configured(java.util.Map<String, String> values, String key, Component def) {
+        String raw = values.getOrDefault(key, "");
+        if (raw.isEmpty() || def == null) return def;
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand().deserialize(raw.replace("\\n", "\n"));
     }
 
     private static int limit(int furnaceLength) { return furnaceLength > 0 ? furnaceLength : Integer.MAX_VALUE; }

@@ -110,7 +110,7 @@ class NmsVoxyServerBitsTest {
         WorldConfiguration c = level.paperConfig();
         assertSame(c, level.paperConfig());
         var ax = c.anticheat.antiXray;
-        assertFalse(ax.enabled, "Furnace 에는 엑스레이 막기가 없다");
+        assertFalse(ax.enabled, "기본은 꺼짐");
         assertSame(EngineMode.HIDE, ax.engineMode);
         assertEquals(1, ax.engineMode.getId());
         assertEquals(64, ax.maxBlockHeight);

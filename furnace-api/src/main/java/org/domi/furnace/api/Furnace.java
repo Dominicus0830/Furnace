@@ -280,16 +280,16 @@ public interface Furnace {
 
     PluginManager plugins();
 
-    /** 서버 시야 거리(청크). */
+    /** 서버 기본 시야 거리(청크). 월드마다 따로 정한 값은 World#viewDistance. */
     int viewDistance();
 
-    /** 시야 거리를 바꾼다(2~32 로 자름, 모든 차원). 접속자에게 set_chunk_cache_radius 를 보내고 청크 전송 범위를 다시 잡는다. */
+    /** 시야 거리를 바꾼다(2~32 로 자름, 모든 월드 — 월드별로 정한 값도 덮는다). 접속자에게 set_chunk_cache_radius 를 보내고 청크 전송 범위를 다시 잡는다. */
     void setViewDistance(int chunks);
 
-    /** 시뮬레이션 거리(청크). */
+    /** 서버 기본 시뮬레이션 거리(청크). 월드마다 따로 정한 값은 World#simulationDistance. */
     int simulationDistance();
 
-    /** 시뮬레이션 거리를 바꾼다(2~32 로 자름). 접속자에게 set_simulation_distance 를 보낸다. */
+    /** 시뮬레이션 거리를 바꾼다(2~32 로 자름, 모든 월드 — 월드별로 정한 값도 덮는다). 접속자에게 set_simulation_distance 를 보낸다. */
     void setSimulationDistance(int chunks);
 
     /**
@@ -411,6 +411,26 @@ public interface Furnace {
 
     /** furnace.properties 의 bungeecord(BungeeCord 레거시 IP 포워딩, Spigot settings.bungeecord)가 켜졌는가. */
     default boolean bungeeCordForwarding() { return false; }
+
+    /** furnace.properties {@code allow-end}(bukkit.yml settings.allow-end): 엔드 포털이 작동하는가. */
+    default boolean allowEnd() { return true; }
+
+    /**
+     * furnace.properties 의 안내 문구(Paper spigot.yml messages.*·bukkit.yml settings.shutdown-message, & 색 코드 원문).
+     * 빈 문자열은 바닐라 번역 문구를 쓴다는 뜻이다. 기본값은 Paper 1.21.1 문구.
+     */
+    default ServerMessages serverMessages() { return ServerMessages.DEFAULT; }
+
+    record ServerMessages(String whitelist, String serverFull, String unknownCommand, String outdatedClient, String outdatedServer, String shutdown) {
+        public static final ServerMessages DEFAULT = new ServerMessages("You are not whitelisted on this server!", "The server is full!",
+                "Unknown command. Type \"/help\" for help.", "Outdated client! Please use {0}", "Outdated server! I'm still on {0}", "Server closed");
+    }
+
+    /** 같은 IP 재접속 제한(밀리초, Paper {@code connection-throttle}). 프록시 뒤이거나 꺼져 있으면 -1. */
+    default long connectionThrottleMillis() { return -1; }
+
+    /** 플러그인 업데이트 폴더 이름(plugins/ 아래). */
+    default String pluginUpdateFolder() { return "update"; }
 
     /** furnace.properties {@code commands.send-namespaced}: 접속자에게 "minecraft:이름" 별칭도 보내는가(Paper spigot.yml 과 같은 뜻). */
     default boolean sendNamespacedCommands() { return true; }
