@@ -4583,6 +4583,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, boolean clear,
+                                                                 java.util.Random random) {
+        var dp = host.core().dataPacks();
+        if (dp == null || dp.loot() == null) throw new IllegalStateException("data packs are not loaded yet");
+        LootStack bare = org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(stack));
+        if (clear) bare.patch().remove(org.domi.furnace.server.loot.Enchantments.ENCHANTMENTS);   // 패치에서 빼면 기본값(마법 부여 없음)
+        var noise = new JavaRandomSource(random);
+        var out = org.domi.furnace.server.loot.Enchantments.enchantItemFromTag(noise, bare, levels,
+                treasure ? null : "minecraft:in_enchanting_table", dp.loot().registries());
+        var made = dp.network().toItemStack(out);
+        return made == null ? stack : ApiConvert.item(made);
+    }
+
+    @Override
     public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
         org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));

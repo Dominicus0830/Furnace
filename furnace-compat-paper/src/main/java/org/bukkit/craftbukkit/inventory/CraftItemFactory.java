@@ -1,5 +1,6 @@
 package org.bukkit.craftbukkit.inventory;
 
+import com.google.common.base.Preconditions;
 import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -8,6 +9,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.MetaKind;
 import org.domi.furnace.compat.paper.UnsupportedFeature;
 
@@ -105,19 +107,35 @@ public final class CraftItemFactory implements ItemFactory {
     }
 
     @Override
-    public ItemStack enchantItem(Entity entity, ItemStack item, int level, boolean allowTreasures) { throw enchantUnsupported(); }
+    public ItemStack enchantItem(Entity entity, ItemStack item, int level, boolean allowTreasures) {
+        Preconditions.checkArgument(entity != null, "The entity must not be null");
+        return enchantItem(item, level, allowTreasures);
+    }
 
     @Override
-    public ItemStack enchantItem(World world, ItemStack item, int level, boolean allowTreasures) { throw enchantUnsupported(); }
+    public ItemStack enchantItem(World world, ItemStack item, int level, boolean allowTreasures) {
+        Preconditions.checkArgument(world != null, "The world must not be null");
+        return enchantItem(item, level, allowTreasures);
+    }
 
     @Override
-    public ItemStack enchantItem(ItemStack item, int level, boolean allowTreasures) { throw enchantUnsupported(); }
+    public ItemStack enchantItem(ItemStack item, int level, boolean allowTreasures) {
+        Preconditions.checkArgument(item != null, "ItemStack must not be null");
+        Preconditions.checkArgument(!item.getType().isAir(), "ItemStack must not be air");
+        return enchant(item, level, allowTreasures, false, new java.util.Random());   // Paper: 서버 난수 — 플러그인이 값을 정할 수 없다
+    }
 
     @Override
-    public ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random) { throw enchantUnsupported(); }
+    public ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random) {
+        Preconditions.checkArgument(itemStack != null, "Argument 'itemStack' must not be null");
+        Preconditions.checkArgument(!itemStack.isEmpty(), "Argument 'itemStack' cannot be empty");
+        Preconditions.checkArgument(levels > 0 && levels <= 30, "Argument 'levels' must be in range [1, 30] (attempted " + levels + ")");
+        Preconditions.checkArgument(random != null, "Argument 'random' must not be null");
+        return enchant(itemStack, levels, allowTreasure, true, random);
+    }
 
-    private static UnsupportedFeature enchantUnsupported() {
-        return new UnsupportedFeature("ItemFactory#enchantItem / enchantWithLevels", "the compat adapter cannot call the server's enchanting logic yet");
+    private static ItemStack enchant(ItemStack item, int level, boolean treasure, boolean clear, java.util.Random random) {
+        return CompatItems.copyOf(org.domi.furnace.compat.nms.NmsChunks.bridge().enchantWithLevels(CompatItems.toFurnace(item), level, treasure, clear, random));
     }
 
     /** Paper: 서버 언어(en_us)로 편 번역 키(Language.getOrDefault(Item.getDescriptionId(stack))) — 붙인 이름은 보지 않는다. */

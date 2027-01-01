@@ -20,7 +20,7 @@ public final class MobItemUse {
 
     private static Map<?, ?> food(ItemStack s) { return s.isEmpty() ? null : ItemTools.component(s, "minecraft:food") instanceof Map<?, ?> m ? m : null; }
 
-    /** ItemStack.getUseDuration(entity): 활·방패·삼지창 72000, 쇠뇌 장전+3, 망원경 1200, 솔 200, 엔더의 눈 0, 꿀 40, 물약·우유·불길한 병 32, 뿔은 악기, 그 밖은 음식 eat_seconds×20(없으면 0). */
+    /** ItemStack.getUseDuration(entity): 활·방패·삼지창 72000, 쇠뇌 장전+3, 망원경 1200, 솔 200, 엔더의 눈 0, 꿀 40, 물약(투척·잔류 포함)·우유·불길한 병 32, 뿔은 악기, 그 밖은 음식 eat_seconds×20(없으면 0). */
     public static int duration(ItemStack s) {
         switch (name(s)) {
             case "minecraft:bow", "minecraft:shield", "minecraft:trident": return 72000;
@@ -29,7 +29,7 @@ public final class MobItemUse {
             case "minecraft:brush": return 200;
             case "minecraft:ender_eye": return 0;
             case "minecraft:honey_bottle": return 40;
-            case "minecraft:potion", "minecraft:milk_bucket", "minecraft:ominous_bottle": return 32;
+            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:milk_bucket", "minecraft:ominous_bottle": return 32;
             case "minecraft:goat_horn": {
                 var inst = ItemEffects.instrumentOf(s);   // InstrumentItem: 악기가 없으면 0
                 return inst == null ? 0 : inst.useDuration();
@@ -52,7 +52,7 @@ public final class MobItemUse {
             case "minecraft:spyglass" -> Anim.SPYGLASS;
             case "minecraft:brush" -> Anim.BRUSH;
             case "minecraft:goat_horn" -> Anim.TOOT_HORN;
-            case "minecraft:honey_bottle", "minecraft:potion", "minecraft:milk_bucket", "minecraft:ominous_bottle" -> Anim.DRINK;
+            case "minecraft:honey_bottle", "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:milk_bucket", "minecraft:ominous_bottle" -> Anim.DRINK;
             default -> food(s) != null ? Anim.EAT : Anim.NONE;
         };
     }

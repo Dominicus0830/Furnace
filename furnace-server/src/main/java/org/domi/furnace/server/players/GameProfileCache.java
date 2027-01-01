@@ -98,12 +98,8 @@ public final class GameProfileCache {
 
     private long nextOperation() { return operationCount.incrementAndGet(); }
 
-    public Optional<GameProfile> get(String name) { return get(name, false); }
-
-    /**
-     * keepCase: 캐시에 없을 때 묻기·오프라인 프로필을 받은 이름 그대로로(Paper — 바닐라는 소문자로 바꾼 이름으로 오프라인 UUID 를 만든다).
-     */
-    public Optional<GameProfile> get(String name, boolean keepCase) {
+    /** 캐시에 없으면 묻기·오프라인 프로필은 받은 이름 그대로로 한다(Paper — 바닐라는 소문자로 바꾼 이름으로 오프라인 UUID 를 만들어 접속한 뒤의 UUID 와 어긋난다). */
+    public Optional<GameProfile> get(String name) {
         String key = name.toLowerCase(Locale.ROOT);
         Entry e = profilesByName.get(key);
         boolean dirty = false;
@@ -118,7 +114,7 @@ public final class GameProfileCache {
             e.setLastAccess(nextOperation());
             result = Optional.of(e.profile);
         } else {
-            result = lookupGameProfile(keepCase ? name : key);
+            result = lookupGameProfile(name);
             if (result.isPresent()) {
                 add(result.get());
                 dirty = false;
