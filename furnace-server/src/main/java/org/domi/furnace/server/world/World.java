@@ -355,16 +355,26 @@ public final class World {
     /** 레벨 키(minecraft:overworld …). */
     public String dimension() { return dimensionType.levelKey(); }
 
-    /** 게임 틱을 켠다(서버 준비가 끝난 뒤). 꺼져 있으면 region 은 작업만 처리한다. */
-    public void startTicking() {
+    /** 게임 틱을 켠다(서버 준비가 끝난 뒤). 꺼져 있으면 region 은 작업만 처리한다. 돌려주는 것은 /forceload 청크마다 다 올라오면 끝나는 Future. */
+    public List<CompletableFuture<Void>> startTicking() {
         regionizer.gameTicks(true);
+        List<CompletableFuture<Void>> loads = new ArrayList<>();
         // /forceload 로 붙잡아 둔 청크를 다시 올린다(chunks.dat)
         var f = forcedChunks();
         for (long k : f.sortedKeys()) {
             ChunkPos cp = new ChunkPos(ForcedChunks.xOf(k), ForcedChunks.zOf(k));
-            runAtChunk(cp, r -> r.loadChunk(cp));
+            loads.add(loadWithEntities(cp));
             loadLevel31Ring(cp.x(), cp.z(), cp.x(), cp.z());
         }
+        return loads;
+    }
+
+    /** 그 청크를 올린다. 디스크 엔티티까지 넣고 플러그인 이벤트(ChunkLoadEvent·EntitiesLoadEvent)를 다 부른 뒤 끝난다. */
+    private CompletableFuture<Void> loadWithEntities(ChunkPos cp) {
+        return submitAtChunk(cp, r -> r.loadChunk(cp)).thenCompose(f -> f).thenCompose(col -> {
+            var pending = col == null ? null : col.pendingEntityLoad();
+            return pending == null ? CompletableFuture.completedFuture(null) : pending;
+        });
     }
 
     /** 모든 region 에서 게임 틱을 한 번씩(테스트용 — 게임 틱이 꺼져 있을 때 손으로 돌린다). */
@@ -1582,10 +1592,11 @@ public final class World {
     /**
      * 이 월드에 스폰 청크를 켠다(운영 서버가 주 오버월드에 한 번, 바닐라 MinecraftServer.prepareLevels). 켜는 즉시 지금 스폰 자리에
      * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)}·게임 규칙 변경({@link #refreshSpawnTicket()})이 따라 옮긴다.
+     * 돌려주는 것은 청크마다 다 올라오면 끝나는 Future.
      */
-    public void enableSpawnChunks() {
+    public synchronized List<CompletableFuture<Void>> enableSpawnChunks() {
         spawnChunks = true;
-        refreshSpawnTicket();
+        return refreshSpawnTicket();
     }
 
     public boolean spawnChunksEnabled() { return spawnChunks; }
@@ -1595,23 +1606,29 @@ public final class World {
      * 거리 = spawnChunkRadius + 1 이 1 보다 크면 스폰 청크에 새로 건다. 게임 규칙 spawnChunkRadius 를 바꾸면 바닐라처럼 같은 자리로 다시 부른다.
      * 켜지 않은 월드는 아무것도 안 한다. 어느 스레드에서 불러도 된다.
      */
-    public synchronized void refreshSpawnTicket() {
-        if (!spawnChunks) return;
+    public synchronized List<CompletableFuture<Void>> refreshSpawnTicket() {
+        if (!spawnChunks) return List.of();
         SpawnPoint sp = defaultSpawn;
         int distance = levelServices.gameRuleInt("spawnChunkRadius") + 1;
         SpawnTicket next = distance > 1 ? new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), distance) : null;
         spawnTicket = next;   // 옛 티켓은 그냥 없어진다 — 그 청크는 구독자·다른 티켓이 없으면 퇴출 유예 뒤 내려간다
-        if (next == null || unloaded) return;
-        for (int dz = -distance; dz <= distance; dz++) {
-            for (int dx = -distance; dx <= distance; dx++) {
-                ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
-                try {
-                    runAtChunk(cp, r -> r.loadChunk(cp));
-                } catch (RuntimeException e) {   // 닫히는 중
-                    log.debug("스폰 청크 {} 올리기 실패", cp, e);
+        if (next == null || unloaded) return List.of();
+        List<CompletableFuture<Void>> loads = new ArrayList<>();
+        // 가운데부터 바깥 고리로 — 바닐라도 티켓 레벨이 낮은(가까운) 청크를 먼저 만든다. 구석부터 만들면 막 접속한 플레이어의 발밑이 뒤로 밀린다
+        for (int ring = 0; ring <= distance; ring++) {
+            for (int dz = -ring; dz <= ring; dz++) {
+                int step = Math.abs(dz) == ring ? 1 : Math.max(1, 2 * ring);
+                for (int dx = -ring; dx <= ring; dx += step) {
+                    ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
+                    try {
+                        loads.add(loadWithEntities(cp));
+                    } catch (RuntimeException e) {   // 닫히는 중
+                        log.debug("스폰 청크 {} 올리기 실패", cp, e);
+                    }
                 }
             }
         }
+        return loads;
     }
 
     /** 지금 START 티켓(시험·관측용, 없으면 null). */
