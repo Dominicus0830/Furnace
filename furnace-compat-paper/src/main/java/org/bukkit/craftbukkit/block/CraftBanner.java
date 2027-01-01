@@ -27,6 +27,11 @@ public class CraftBanner extends CraftBlockEntityState implements org.bukkit.blo
         patterns = org.domi.furnace.compat.paper.BannerLayers.read(snapshotNbt().getList("patterns"), Integer.MAX_VALUE);
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftBanner(org.bukkit.World world, net.minecraft.world.level.block.entity.BannerBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     /** minecraft:light_gray_wall_banner → LIGHT_GRAY. */
     private static DyeColor colorOfBlock(String block) {
         String path = block.substring(block.indexOf(':') + 1);

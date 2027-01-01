@@ -127,6 +127,10 @@ public final class InternalsImpl implements Internals {
 
     @Override public long nextTickNanos() { return host.core().nextTickNanos(); }
 
+    @Override public void tickProgress(long nanos) { host.core().tickProgress(nanos); }
+
+    @Override public void watchdogLimit(long millis) { host.core().watchdogLimit(millis); }
+
     @Override
     public ServerGlobals serverGlobals() {
         var core = host.core();
@@ -1106,11 +1110,18 @@ public final class InternalsImpl implements Internals {
 
     @Override
     public CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, boolean plugin) {
+        return reloadDataPacks(ids, plugin ? org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN
+                : org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND);
+    }
+
+    @Override
+    public CompletableFuture<Void> reloadDataPacksQuietly(java.util.Collection<String> ids) { return reloadDataPacks(ids, null); }
+
+    /** cause 가 null 이면 다시 읽기 이벤트를 부르지 않는다. */
+    private CompletableFuture<Void> reloadDataPacks(java.util.Collection<String> ids, org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause cause) {
         var core = host.core();
         var m = core.dataPacks();
         if (m == null) throw new UnsupportedOperationException("this server has no data packs");
-        var cause = plugin ? org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.PLUGIN
-                : org.domi.furnace.api.event.server.DataPacksReloadedEvent.Cause.COMMAND;
         // 다시 읽기 리스너가 전역에 넘긴 일(명령 트리 알림·이벤트)이 끝난 뒤 완료 — 전역 실행기는 들어온 차례대로 돈다
         return m.reload(java.util.List.copyOf(ids), java.util.concurrent.ForkJoinPool.commonPool(), cause)
                 .thenCompose(v -> {

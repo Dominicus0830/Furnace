@@ -1,6 +1,8 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.block;
 
-/** Paper 1.21.1 Dropper 의 형(종류 가르기용). 메서드는 아직 없다. */
+/** Paper 1.21.1 Dropper. */
 public interface Dropper extends Container, com.destroystokyo.paper.loottable.LootableBlockInventory {
+
+    /** 지금 한 번 떨군다. 그 자리가 더는 공급기가 아니면 아무것도 하지 않는다. */
+    void drop();
 }

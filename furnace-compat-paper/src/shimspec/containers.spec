@@ -97,3 +97,16 @@ class net.minecraft.world.level.block.RedStoneWireBlock
 class net.minecraft.world.item.CrossbowItem
   startSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.startSoundPlayed port write
   midLoadSoundPlayed:Z => org.domi.furnace.compat.nms.NmsCrossbowSounds.midLoadSoundPlayed port write
+# 결과 칸이 있는 창의 결과 컨테이너(CraftResultInventory#getResultInventory, 2026-12-27): 껍데기의 Paper 몸통 위에 칸만 창의 칸으로 잇는다
+ref net.minecraft.world.inventory.ResultContainer
+  <init>()V
+  getContainerSize
+  isEmpty
+  getItem
+  removeItem
+  removeItemNoUpdate
+  setItem
+  clearContent
+  getContents
+  setRecipeUsed
+  getRecipeUsed

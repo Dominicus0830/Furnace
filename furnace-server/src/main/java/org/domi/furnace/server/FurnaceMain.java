@@ -941,6 +941,7 @@ public final class FurnaceMain {
             var w = new ServerWatchdog(props.maxTickTime, System::nanoTime, core::watchdogProbes,
                     ServerWatchdog.crashHandler(Path.of("crash-reports"), ServerWatchdog::exitOrHalt));
             w.start();
+            core.watchdog(w);
             out.add(w);
         }
     }

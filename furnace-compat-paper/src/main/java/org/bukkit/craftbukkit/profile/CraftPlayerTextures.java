@@ -67,7 +67,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
         }
         clear();
         ProfileProperty texturesProperty = otherTextures.getProperty();
-        profile.setProperty(PROPERTY_NAME, texturesProperty);
+        profile.furnaceProperty(PROPERTY_NAME, texturesProperty);
         if (texturesProperty != null && (!Objects.equals(profile.getUniqueId(), otherTextures.profile.getUniqueId())
                 || !Objects.equals(profile.getName(), otherTextures.profile.getName()))) {
             // 다른 프로필의 속성이면 이 프로필용으로 새로 만든다
@@ -198,7 +198,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
 
     ProfileProperty getProperty() {
         rebuildPropertyIfDirty();
-        return profile.getProperty(PROPERTY_NAME);
+        return profile.furnaceProperty(PROPERTY_NAME);
     }
 
     public void rebuildPropertyIfDirty() {
@@ -224,7 +224,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
         }
         json.append("}}");
         data = CraftProfileProperty.decodePropertyValue(CraftProfileProperty.encodeJson(json.toString()));
-        profile.setProperty(PROPERTY_NAME, new ProfileProperty(PROPERTY_NAME, CraftProfileProperty.encodeJson(json.toString())));
+        profile.furnaceProperty(PROPERTY_NAME, new ProfileProperty(PROPERTY_NAME, CraftProfileProperty.encodeJson(json.toString())));
     }
 
     @Override

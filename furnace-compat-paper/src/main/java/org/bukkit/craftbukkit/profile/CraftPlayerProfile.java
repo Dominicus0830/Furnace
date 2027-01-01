@@ -54,6 +54,25 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
         properties.addAll(value.properties());
     }
 
+    /** Paper: authlib 프로필의 값을 옮긴다(그 프로필과 이어지지 않는다). */
+    public CraftPlayerProfile(com.mojang.authlib.GameProfile profile) {
+        this(profile.getId(), profile.getName());
+        properties.addAll(ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(profile)));
+    }
+
+    /** Paper: 머리에 두려는 authlib 프로필의 확인. */
+    public static com.mojang.authlib.GameProfile validateSkullProfile(com.mojang.authlib.GameProfile profile) {
+        if (profile.getName() == null && getProperty(profile, CraftPlayerTextures.PROPERTY_NAME) == null) {
+            throw new IllegalArgumentException("The skull profile is missing a name or textures!");
+        }
+        return profile;
+    }
+
+    /** Paper: 그 이름의 첫 속성(없으면 null). */
+    public static com.mojang.authlib.properties.Property getProperty(com.mojang.authlib.GameProfile profile, String propertyName) {
+        return com.google.common.collect.Iterables.getFirst(profile.getProperties().get(propertyName), null);
+    }
+
     private CraftPlayerProfile(CraftPlayerProfile other) {
         this(other.uniqueId, other.name);
         properties.addAll(other.properties);
@@ -67,13 +86,24 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     public String getName() { return name == null || name.isBlank() ? null : name; }
 
     @Override
-    public ProfileProperty getProperty(String propertyName) {
+    public com.mojang.authlib.properties.Property getProperty(String propertyName) { return org.domi.furnace.compat.nms.Profiles.authlib(furnaceProperty(propertyName)); }
+
+    @Override
+    public void setProperty(String propertyName, com.mojang.authlib.properties.Property property) {
+        furnaceProperty(propertyName, org.domi.furnace.compat.nms.Profiles.paper(property));
+    }
+
+    @Override
+    public com.mojang.authlib.GameProfile buildGameProfile() { return org.domi.furnace.compat.nms.Profiles.of(buildValue()); }
+
+    @Override
+    public ProfileProperty furnaceProperty(String propertyName) {
         for (ProfileProperty p : properties) if (p.getName().equals(propertyName)) return p;
         return null;
     }
 
     @Override
-    public void setProperty(String propertyName, ProfileProperty property) {
+    public void furnaceProperty(String propertyName, ProfileProperty property) {
         removeProperty(propertyName);
         if (property != null) properties.add(property);
     }

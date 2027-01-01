@@ -173,7 +173,7 @@ public final class ServerCore {
             // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부르고, 끝에 ServerResourcesReloadedEvent — 전역 스레드
             if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
             reloadPlayerResources(dp);
-            if (pluginHost != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
+            if (pluginHost != null && cause != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
         });
     }
 
@@ -907,6 +907,32 @@ public final class ServerCore {
     /** 전역 스레드의 대기 작업 수(관측용). */
     public int globalQueueLength() {
         return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.queueLength() : 0;
+    }
+
+    /** 플러그인이 "아직 일하는 중"이라고 마지막으로 알린 시각(nanoTime). 0 이면 없음. */
+    private volatile long tickProgressAt;
+
+    /** 바닐라 {@code nextTickTime} 쓰기의 뜻: 감시자가 멈춘 시간을 이 시각부터 센다(바닐라처럼 서버 전체에 하나). 앞으로의 시각은 지금으로 본다. 아무 스레드. */
+    public void tickProgress(long nanos) {
+        long now = System.nanoTime();
+        tickProgressAt = nanos - now > 0 ? now : nanos;
+    }
+
+    /** 켜져 있는 감시자(max-tick-time 이 꺼져 있으면 null). */
+    private volatile ServerWatchdog watchdog;
+
+    void watchdog(ServerWatchdog running) { watchdog = running; }
+
+    /** 플러그인이 감시 한도를 바꾼다(0 이하면 감시를 끝낸다). 운영자가 꺼 둔 감시는 켜지 않는다. 아무 스레드. */
+    public void watchdogLimit(long millis) {
+        var w = watchdog;
+        if (w != null) w.limit(millis);
+    }
+
+    /** 멈춘 시간에서 플러그인이 알린 시각 앞의 것을 뺀다. */
+    private long sinceProgress(long stalled, long now) {
+        long at = tickProgressAt;
+        return at == 0 ? stalled : Math.min(stalled, now - at);
     }
 
     /** 워치독이 볼 곳들: 전역 틱 + 차원마다 region 틱. 잠금 없이 휘발성 값만 읽는다. */

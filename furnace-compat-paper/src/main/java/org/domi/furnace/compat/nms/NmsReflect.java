@@ -163,7 +163,7 @@ public final class NmsReflect {
     /** 전체 껍데기의 동작 없는 필드면 던진다(클래스 파일 표지 — {@link NmsSymbols#isShellField}). */
     private static void shellField(Field field) {
         String owner = field.getDeclaringClass().getName().replace('.', '/');
-        if (!(NmsSymbols.isNms(owner) || owner.startsWith("com/mojang/") || owner.startsWith("io/papermc/") || owner.startsWith("com/destroystokyo/"))) return;
+        if (!(NmsSymbols.isNms(owner) || owner.startsWith("com/mojang/") || owner.startsWith("io/papermc/") || owner.startsWith("com/destroystokyo/") || owner.startsWith("ca/spottedleaf/"))) return;
         String desc = org.objectweb.asm.Type.getDescriptor(field.getType());
         if (NmsSymbols.RUNTIME.isShellField(owner, field.getName(), desc)) {
             throw NmsShell.unsupported(field.getDeclaringClass().getName() + "#" + field.getName() + ":" + desc);
