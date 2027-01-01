@@ -450,6 +450,27 @@ public final class EntityStore {
             return -1;
         }
 
+        /** 아직 안 끝난 자리({@link EntityStore#forEachPending}). pendingPass 가 지금 훑기가 아니면 낡은 것이다. */
+        private long[] pending = NO_BITS;
+        private int pendingPass;
+
+        private void visitPending(int pass, AABB box, Predicate<Entity> out) {
+            int words = size + 63 >>> 6;
+            if (pendingPass != pass) {
+                pendingPass = pass;
+                if (pending.length < words) pending = new long[all.length + 63 >>> 6];
+                java.util.Arrays.fill(pending, 0L);
+                for (int i = 0; i < size; i++) if (all[i] != null) pending[i >>> 6] |= 1L << i;
+            }
+            double qx0 = box.minX(), qy0 = box.minY(), qz0 = box.minZ(), qx1 = box.maxX(), qy1 = box.maxY(), qz1 = box.maxZ();
+            for (int w = 0; w < words; w++) {
+                for (long left = pending[w]; left != 0; left &= left - 1) {
+                    int i = (w << 6) + Long.numberOfTrailingZeros(left);
+                    if (x0[i] < qx1 && x1[i] > qx0 && z0[i] < qz1 && z1[i] > qz0 && y0[i] < qy1 && y1[i] > qy0 && out.test(all[i])) pending[w] &= ~(1L << i);
+                }
+            }
+        }
+
         /** 상자와 겹치는 그 클래스(null 이면 모두)의 엔티티를 넣은 순서로 out 에 더한다(null 이면 만든다). */
         ArrayList<Entity> hits(AABB box, Class<?> cls, ArrayList<Entity> out) {
             boolean any = cls == null || cls.isAssignableFrom(Entity.class);
@@ -863,18 +884,24 @@ public final class EntityStore {
         }
     }
 
+    /** {@link #forEachPending} 의 새 훑기를 연다 — 모든 엔티티가 다시 남은 것이 된다. */
+    public void beginPending() { pendingPass++; }
+
+    private int pendingPass;
+
     /**
-     * {@link #forEachInNoCopy} 와 같은 엔티티를 순서 없이. 높이가 큰 상자(활성 범위: 월드 높이의 두 배)용 — 빈 구역 자리를 묻지 않고 있는 구역만 본다.
-     * 콜백이 저장소를 바꾸면 안 된다.
+     * 이번 훑기({@link #beginPending})에서 아직 안 끝난 엔티티 중 {@link #forEachInNoCopy} 와 같은 것을 순서 없이. out 이 참을 돌려준 엔티티는 끝난 것이라 다음 상자부터
+     * 나오지 않는다. 한곳에 몰린 플레이어마다 거의 같은 상자를 훑는 길(활성 범위: 높이가 월드 높이의 두 배)용 — 빈 구역 자리를 묻지 않고 있는 구역만 본다.
+     * 훑기가 끝날 때까지 저장소를 바꾸면 안 된다.
      */
-    public void forEachInTallBox(AABB box, Consumer<Entity> out) {
+    public void forEachPending(AABB box, Predicate<Entity> out) {
         int x0 = Entity.floor(box.minX() - 2.0) >> 4, y0 = Entity.floor(box.minY() - 4.0) >> 4, z0 = Entity.floor(box.minZ() - 2.0) >> 4;
         int x1 = Entity.floor(box.maxX() + 2.0) >> 4, y1 = Entity.floor(box.maxY() + 0.0) >> 4, z1 = Entity.floor(box.maxZ() + 2.0) >> 4;
         forEachColumn(x0, x1, z0, z1, c -> {
             for (int s = 0; s < c.count; s++) {
                 Section sec = c.sections[s];
                 if ((sec.sy - y0 & 1048575) > y1 - y0) continue;   // 구역 키의 높이는 20비트로 돈다
-                for (int i = sec.nextHit(0, box); i >= 0; i = sec.nextHit(i + 1, box)) out.accept(sec.all[i]);
+                sec.visitPending(pendingPass, box, out);
             }
         });
     }

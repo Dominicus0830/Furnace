@@ -92,6 +92,7 @@ class LagSceneBench {
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
         w.setRegistries(reg, ItemRegistry.load("items/1.21.1.txt"));
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
+            @Override public PlayerRoster.Level playerIndex() { return w.playerIndex(); }   // 실서버처럼 근접 색인을 쓴다(Delegating 은 넘기지 않는다)
             @Override public boolean gameRule(String name) { return (f[0].equals("natural") || !name.equals("doMobSpawning")) && super.gameRule(name); }
             @Override public String biomeAt(int x, int y, int z) { return f[0].equals("natural") ? "minecraft:plains" : super.biomeAt(x, y, z); }
             @Override public int gameRuleInt(String name) {
