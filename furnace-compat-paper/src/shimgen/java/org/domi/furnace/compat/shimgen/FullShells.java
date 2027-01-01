@@ -1345,7 +1345,8 @@ public final class FullShells {
             if (p != null) return Files.readAllBytes(p);
             ZipFile z = jarOf.get(n);
             if (z != null) try (InputStream in = z.getInputStream(z.getEntry(n + ".class"))) { return in.readAllBytes(); }
-            if (n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("sun/")) {
+            if (n.startsWith("java/") || n.startsWith("javax/") || n.startsWith("jdk/") || n.startsWith("sun/")
+                    || n.startsWith("org/w3c/dom/") || n.startsWith("org/xml/sax/")) {   // java.xml 모듈
                 try (InputStream in = ClassLoader.getPlatformClassLoader().getResourceAsStream(n + ".class")) {
                     if (in != null) return in.readAllBytes();
                 }
