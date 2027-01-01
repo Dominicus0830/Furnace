@@ -207,7 +207,7 @@ public class PlayerVitals {
     /** 호환 계층(바닐라 CombatTracker.recordDamage — 피해 없이 기록만). */
     public synchronized void recordCombat(DamageSource s, float amount) {
         combat.recordDamage(s.type(), amount, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(s.causing()), DamageSource.nameOf(s.direct()),
-                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+                DamageSource.mainHandOf(s.causing()));
     }
 
     /** 바닐라 CombatTracker.getDeathMessage. */
@@ -1180,7 +1180,7 @@ public class PlayerVitals {
         causeFoodExhaustion(type.exhaustion(), org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.DAMAGED);
         if (f < 3.4028235E37F) queueStat("minecraft:damage_taken", Math.round(f * 10.0f));
         combat.recordDamage(type, f, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
-                causing instanceof Player || causing instanceof LivingEntity);
+                DamageSource.mainHandOf(causing));
         setHealthRaw(health - f);
         var lv = player.currentLevel;   // Paper actuallyHurt 끝의 gameEvent(ENTITY_DAMAGE)
         if (lv != null) lv.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE,
