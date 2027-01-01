@@ -13,6 +13,8 @@ public class FloatGoal extends Goal {
         this.mob = mob;
         setFlags(EnumSet.of(Flag.JUMP));
         mob.getNavigation().setCanFloat(true);
+        // Paper spawner-nerfed-mobs-should-jump: 행동을 끈 몹도 이 목표만은 돈다
+        if (mob.level().game().bool(org.domi.furnace.server.config.game.GameKeys.NERFED_SHOULD_JUMP)) mob.nerfedFloat = this;
     }
 
     @Override

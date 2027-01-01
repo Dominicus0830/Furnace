@@ -395,24 +395,25 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
 
     /**
      * 이 플레이어의 시야 거리. Paper 1.21.1 Player#getViewDistance 와 같은 값으로, 불러오는 거리 − 2 다.
-     * Paper 와 같으므로 기본은 서버 시야 거리 − 1 이다.
+     * Paper 와 같으므로 기본은 그 월드의 시야 거리 − 1 이다.
      *
-     * <p>플러그인 값이 없으면 서버 값에서 나온다. 거리 규칙은 docs/api/view-distance.md.
+     * <p>플러그인 값이 없으면 월드 값에서 나온다. 거리 규칙은 docs/api/view-distance.md.
      */
     default int viewDistance() { throw new UnsupportedOperationException("viewDistance"); }
 
     /**
-     * 이 플레이어만의 시야 거리(Paper setViewDistance). 불러오는 거리는 값 + 1 이고, 음수(−1 이하)면 서버 값으로 돌린다.
+     * 이 플레이어만의 시야 거리(Paper setViewDistance). 불러오는 거리는 값 + 1 이다(Paper 처럼 검사 없음 — −2 이하면 월드 값으로 돌린다).
      *
-     * <p>지금은 서버 시야 거리보다 작은 값만 반영된다. 크게 주면 서버 값으로 잘리고 경고를 한 번 남긴다.
+     * <p>월드 값보다 크게(32까지) 정하면 이 플레이어 둘레만 더 불러와 보내고, 작게 정하면 그만큼만 붙잡는다. 시뮬레이션 거리보다 작게는 줄지 않는다.
+     * 클라이언트 렌더 거리보다 멀리 보내지는 않는다.
      * <p>보내는 거리가 바뀌면 다음 틱에 청크를 더 보내거나 내린다. 아무 스레드.
      */
     default void setViewDistance(int chunks) { throw new UnsupportedOperationException("setViewDistance"); }
 
-    /** 지금 이 플레이어에게 청크를 보내는 거리. 서버 시야, 클라이언트 렌더 거리, 플러그인 값 중 가장 작은 값이며 2 이상이다. */
+    /** 지금 이 플레이어에게 청크를 보내는 거리. 불러오는 거리, 클라이언트 렌더 거리, 정한 보내는 거리 중 가장 작은 값이며 2 이상이다. */
     default int sendViewDistance() { throw new UnsupportedOperationException("sendViewDistance"); }
 
-    /** 이 플레이어만의 보내는 거리(Paper setSendViewDistance, 음수면 정하지 않음). 서버 시야 거리보다 크면 잘리고 경고를 한 번 남긴다. 아무 스레드. */
+    /** 이 플레이어만의 보내는 거리(Paper setSendViewDistance, 음수면 정하지 않음). 불러오는 거리보다 크면 거기까지만 보낸다. 아무 스레드. */
     default void setSendViewDistance(int chunks) { throw new UnsupportedOperationException("setSendViewDistance"); }
 
     /** {@link #setChunkSendLimit} 로 정한 값(0 = 정하지 않음). */
@@ -424,14 +425,14 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
      */
     default void setChunkSendLimit(int chunksPerTick) { throw new UnsupportedOperationException("setChunkSendLimit"); }
 
-    /** 이 플레이어 둘레에서 블록과 엔티티가 틱하는 거리. 지금은 늘 서버 시뮬레이션 거리다(플레이어별 틱 거리는 아직 없다). */
+    /** 이 플레이어 둘레에서 블록과 엔티티가 틱하는 거리. 따로 정하지 않았으면 그 월드의 시뮬레이션 거리다. */
     default int simulationDistance() { throw new UnsupportedOperationException("simulationDistance"); }
 
     /**
      * 이 플레이어만의 시뮬레이션 거리(Paper setSimulationDistance, 음수면 정하지 않음).
      *
-     * <p>불러오는 거리와 보내는 거리를 계산할 때(Paper 공식)는 쓰인다.
-     * <p>서버 틱 범위는 아직 서버 값 그대로라, 다른 값을 주면 경고를 한 번 남긴다. 아무 스레드.
+     * <p>이 플레이어 둘레에서 블록·엔티티가 틱하고 몹이 나는 범위가 바뀐다. 다른 플레이어의 범위와 겹치는 곳은 넓은 쪽을 따른다.
+     * <p>시야 거리보다 크게 정하면 불러오는 거리도 함께 늘어난다(Paper 공식). 아무 스레드.
      */
     default void setSimulationDistance(int chunks) { throw new UnsupportedOperationException("setSimulationDistance"); }
 

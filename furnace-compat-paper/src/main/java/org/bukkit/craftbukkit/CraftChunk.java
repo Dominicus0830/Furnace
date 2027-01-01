@@ -96,9 +96,10 @@ public final class CraftChunk implements Chunk {
 
     @Override
     public boolean isSlimeChunk() {
-        // 바닐라 WorldgenRandom.seedSlimeChunk(x, z, seed, 987234911L).nextInt(10) == 0 (옛 LCG = java.util.Random)
+        // 바닐라 WorldgenRandom.seedSlimeChunk(x, z, seed, 솔트).nextInt(10) == 0 (옛 LCG = java.util.Random)
         long seed = getWorld().getSeed();
-        return new java.util.Random(seed + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L + (long) (z * 389711) ^ 987234911L).nextInt(10) == 0;
+        long salt = org.domi.furnace.compat.CompatInternals.get().slimeChunkSeed(((CraftWorld) getWorld()).furnaceHandle());
+        return new java.util.Random(seed + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L + (long) (z * 389711) ^ salt).nextInt(10) == 0;
     }
 
     @Override

@@ -176,10 +176,11 @@ public final class GameProfileCache {
     private final java.util.concurrent.atomic.AtomicBoolean saveQueued = new java.util.concurrent.atomic.AtomicBoolean();
 
     /**
-     * Paper(Async GameProfileCache saving)처럼 부른 스레드 밖에서 쓴다 — 파일을 통째로 새로 쓰므로
+     * save-user-cache-on-stop-only 를 켜면 끌 때만 쓴다. 아니면 Paper(Async GameProfileCache saving)처럼 부른 스레드 밖에서 쓴다 — 파일을 통째로 새로 쓰므로
      * 한꺼번에 접속하면 네트워크 스레드들이 사람마다 전원의 목록을 쓰느라 서로 기다린다. 시작 전에 겹친 부탁은 한 번으로 합친다(그때의 목록을 쓴다).
      */
     private void saveSoon() {
+        if (org.domi.furnace.server.config.PaperSettings.current().userCacheOnStopOnly()) return;
         if (!saveQueued.compareAndSet(false, true)) return;
         java.util.concurrent.ForkJoinPool.commonPool().execute(this::saveQueued);
     }
@@ -188,16 +189,17 @@ public final class GameProfileCache {
         if (saveQueued.get()) save();
     }
 
-    /** 서버를 끌 때: 아직 쓰지 않은 것이 있으면 지금 쓴다. 쓰는 중인 저장도 기다린다. */
+    /** 서버를 끌 때: 아직 쓰지 않은 것이 있거나 끌 때만 쓰는 설정이면 지금 쓴다. 쓰는 중인 저장도 기다린다. */
     public synchronized void saveOnStop() {
-        saveQueued();
+        if (org.domi.furnace.server.config.PaperSettings.current().userCacheOnStopOnly()) save();
+        else saveQueued();
     }
 
     public synchronized void save() {
         saveQueued.set(false);   // 목록을 읽기 전에 — 이 뒤에 더한 것은 새로 부탁한다
         JsonArray arr = new JsonArray();
         DateFormat df = createDateFormat();
-        getTopMRUProfiles(GAMEPROFILES_MRU_LIMIT).forEach(e -> arr.add(writeEntry(e, df)));
+        getTopMRUProfiles(org.domi.furnace.server.config.PaperSettings.current().userCacheSize()).forEach(e -> arr.add(writeEntry(e, df)));
         String json = gson.toJson(arr);
         try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             w.write(json);

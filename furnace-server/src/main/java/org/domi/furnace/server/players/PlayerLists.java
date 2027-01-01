@@ -148,7 +148,7 @@ public final class PlayerLists {
         }
         boolean op = ops.isListed(profile);
         var unlisted = listener.whitelistChecked(profile, doWhiteList, !doWhiteList || op || whitelist.isListed(profile), op,   // Paper ProfileWhitelistVerifyEvent
-                org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.not_whitelisted"));
+                org.domi.furnace.server.config.PaperSettings.current().whitelistText());
         if (unlisted != null) return new Refusal(RefusalKind.WHITELIST, unlisted);
         IpBanListEntry ipBan = address != null && ipBans.isBanned(address) ? ipBans.get(address) : null;
         if (ipBan != null) {
@@ -160,7 +160,7 @@ public final class PlayerLists {
             return new Refusal(RefusalKind.BANNED, t);
         }
         if (onlinePlayers >= maxPlayers && !ops.canBypassPlayerLimit(profile)) {
-            return new Refusal(RefusalKind.FULL, org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.server_full"));
+            return new Refusal(RefusalKind.FULL, org.domi.furnace.server.config.PaperSettings.current().serverFullText());
         }
         return null;
     }

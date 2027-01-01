@@ -26,6 +26,8 @@ public final class ConfigMigration {
     private ConfigMigration() {}
 
     public static final String KEY = "config-version";
+    /** 형식 버전 줄 위에 다는 설명의 문구 키(언어가 바뀌면 FurnacePropertiesFile 이 갈아 끼운다). */
+    static final String VERSION_COMMENT = "cfg.file.version-comment";
     /**
      * 이 서버가 쓰는 설정 형식 버전.
      * 2: plugins.compat.nms.spigot-mappings 기본 off → download(2026-11-12 도미니코 결정 — Bukkit 플러그인 폴더에 넣으면 바로 돈다).
@@ -102,7 +104,7 @@ public final class ConfigMigration {
         }
         String versionText = KEY + "=" + current;
         if (versionLine >= 0) lines.set(versionLine, versionText);
-        else lines.add(0, latin("# " + Lang.t("cfg.file.version-comment")) + "\n" + versionText);
+        else lines.add(0, latin("# " + Lang.t(VERSION_COMMENT)) + "\n" + versionText);
         changes.add(KEY + " " + version + " → " + current);
 
         Path backup = backupPath(file, version);

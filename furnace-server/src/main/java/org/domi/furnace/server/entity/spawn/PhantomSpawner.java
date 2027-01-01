@@ -4,6 +4,7 @@
 package org.domi.furnace.server.entity.spawn;
 
 import java.util.function.Predicate;
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.Entities;
@@ -33,7 +34,10 @@ public final class PhantomSpawner {
         var random = host.random();
         nextTick--;
         if (nextTick > 0) return;
-        nextTick += (60 + random.nextInt(60)) * 20;
+        var values = host.game();   // 기본 60·119 초 = 바닐라 60 + nextInt(60)
+        int min = values.i(org.domi.furnace.server.config.game.GameKeys.PHANTOM_ATTEMPT_MIN);
+        int max = Math.max(min, values.i(org.domi.furnace.server.config.game.GameKeys.PHANTOM_ATTEMPT_MAX));
+        nextTick += (min + random.nextInt(max - min + 1)) * 20;
         if (host.skyDarken() < 5 && host.hasSkyLight()) return;
         for (Player player : host.players()) {
             host.atPlayer(player, (level, r) -> {
@@ -44,13 +48,14 @@ public final class PhantomSpawner {
     }
 
     private static int spawnFor(ChunkLevel level, Player player, org.domi.furnace.server.block.RandomSource random) {
-        if (player.gameMode() == GameMode.SPECTATOR) return 0;
+        PaperSettings ps = PaperSettings.current();
+        if (player.gameMode() == GameMode.SPECTATOR || ps.phantomsSkipCreative() && player.gameMode() == GameMode.CREATIVE) return 0;
         Pos pos = player.blockPosition();
         if (level.hasSkyLight() && !(pos.y() >= level.seaLevel() && level.canSeeSky(pos))) return 0;
         var difficulty = level.getCurrentDifficultyAt(pos);
         if (!difficulty.isGreaterThan(random.nextFloat() * 3.0F)) return 0;
         int sinceRest = Math.max(1, player.stats() == null ? 1 : player.stats().get("minecraft:time_since_rest"));
-        if (random.nextInt(sinceRest) < 72000) return 0;
+        if (random.nextInt(sinceRest) < ps.insomniaStartTicks()) return 0;
         // 바닐라: above(20 + r15) → east(-10 + r21) → south(-10 + r21) 순으로 난수를 부른다.
         int dy = 20 + random.nextInt(15), dx = -10 + random.nextInt(21), dz = -10 + random.nextInt(21);
         Pos spawnPos = new Pos(pos.x() + dx, pos.y() + dy, pos.z() + dz);

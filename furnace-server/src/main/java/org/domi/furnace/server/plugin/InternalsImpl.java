@@ -139,6 +139,27 @@ public final class InternalsImpl implements Internals {
                 l.bookPageBytes(), l.bookTotalPercent(), l.tabSpam(), l.recipeSpam());
     }
 
+    private org.domi.furnace.server.config.PaperSettings paperValuesOf;
+    private java.util.Map<String, String> paperValues;
+
+    @Override
+    public synchronized java.util.Map<String, String> paperSettings() {
+        var now = org.domi.furnace.server.config.PaperSettings.current();
+        if (now != paperValuesOf) {
+            paperValues = now.values();
+            paperValuesOf = now;
+        }
+        return paperValues;
+    }
+
+    @Override public void setPaperSetting(String key, String value) { org.domi.furnace.server.config.PaperSettings.change(key, value); }
+
+    @Override public void onGlobalTick(Runnable task) { host.core().onGlobalTick(task); }
+
+    @Override public long slimeChunkSeed(org.domi.furnace.api.world.World world) {
+        return org.domi.furnace.server.entity.spawn.SpawnPlacements.slimeSalt(worldHandle(world).handle().game());
+    }
+
     @Override
     public ServerSettings serverSettings() {
         var core = host.core();

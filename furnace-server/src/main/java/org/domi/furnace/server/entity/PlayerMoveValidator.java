@@ -4,6 +4,7 @@
 // 바닐라와 다른 점은 docs/feature-parity/context-notes.md 2026-10-31 항목.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.plugin.GameEvents;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.BlockInfo;
@@ -87,7 +88,7 @@ public final class PlayerMoveValidator {
         if (s.clientIsFloating && !p.isSleeping() && p.vehicle() == null && !p.vitals().isDeadOrDying()) {
             if (++s.aboveGroundTickCount > maximumFlyingTicks(p)) {
                 log.warn("{} was kicked for floating too long!", p.name());
-                p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(Text.translatable("multiplayer.disconnect.flying")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_PLAYER);
+                p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().flyingPlayerMessage(), Text.translatable("multiplayer.disconnect.flying"))), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_PLAYER);
             }
         } else {
             s.clientIsFloating = false;
@@ -144,7 +145,7 @@ public final class PlayerMoveValidator {
             }
             if (!level.gameRule("disableElytraMovementCheck") || !fallFlying) {
                 float r = fallFlying ? 300.0F : 100.0F;
-                if (pp - o > (double) (r * (float) q)) {
+                if (pp - o > PaperSettings.current().movedTooQuicklyLimit(r, q, p.vitals().moveCheckSpeed())) {
                     int fm = failMove(level, p, GameEvents.FAIL_MOVED_TOO_QUICKLY, d, e, f, g, h, true);   // Paper PlayerFailMoveEvent: 허용하면 검사를 넘어간다
                     if ((fm & GameEvents.FAIL_ALLOWED) == 0) {
                         if ((fm & GameEvents.FAIL_LOG) != 0) log.warn("{} moved too quickly! {},{},{}", p.name(), l, m, n);
@@ -188,7 +189,7 @@ public final class PlayerMoveValidator {
         n = f - mv[2];
         pp = l * l + m * m + n * n;
         boolean wrongly = false;
-        if (pp > 0.0625 && mode != GameMode.CREATIVE && mode != GameMode.SPECTATOR) {
+        if (pp > PaperSettings.current().movedWronglyThreshold() && mode != GameMode.CREATIVE && mode != GameMode.SPECTATOR) {
             int fm = failMove(level, p, GameEvents.FAIL_MOVED_WRONGLY, d, e, f, g, h, true);
             if ((fm & GameEvents.FAIL_ALLOWED) == 0) {
                 wrongly = true;

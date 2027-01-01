@@ -2,6 +2,7 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.ThrownEnderpearl")
 public class ThrownEnderpearl extends ThrowableProjectile {
@@ -79,4 +80,16 @@ public class ThrownEnderpearl extends ThrowableProjectile {
 
     /** ThrownEnderpearl.playSound: 진주 자리에서 플레이어 순간이동 소리. */
     private void playTeleportSound() { level.playSound(null, x(), y(), z(), "minecraft:entity.player.teleport", "players", 1.0F, 1.0F); }
+
+    /** Paper fixes.disable-unloaded-chunk-enderpearl-exploit(기본 켬): 저장에서 읽은 진주는 주인을 잊는다. */
+    @Override
+    protected void readAdditionalSaveData(NbtCompound tag) {
+        super.readAdditionalSaveData(tag);
+        forgetOwner();
+    }
+
+    /** 같은 설정: 틱하던 진주가 틱 범위를 벗어나도 주인을 잊는다(Paper EntityCallbacks.onTickingEnd). */
+    public void forgetOwner() {
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.PEARL_EXPLOIT_FIX)) setOwnerUuid(null);
+    }
 }

@@ -66,6 +66,31 @@ public final class PlayerStats {
         this.backend = org.domi.furnace.server.entity.PlayerStorages.of(worldDir);
         this.uuid = uuid;
         load();
+        forced().forEach(this::put);
+    }
+
+    private static volatile String forcedText = "";
+    private static volatile Map<Stat, Integer> forcedValues = Map.of();
+
+    /** furnace.properties stats.forced-stats("이름=값,…"): 이 값으로 고정하고 늘리지 않는다(Paper forced-stats). */
+    private static Map<Stat, Integer> forced() {
+        String text = org.domi.furnace.server.config.PaperSettings.current().forcedStats();
+        if (text.equals(forcedText)) return forcedValues;
+        Map<Stat, Integer> out = new LinkedHashMap<>();
+        for (String part : text.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq < 0) continue;
+            Stat s = parse(part.substring(0, eq).strip());
+            if (s == null || !valid(s)) continue;
+            try {
+                out.put(s, Integer.parseInt(part.substring(eq + 1).strip()));
+            } catch (NumberFormatException notNumber) {
+                log.warn("Invalid value in stats.forced-stats: {}", part.strip());
+            }
+        }
+        forcedValues = out;
+        forcedText = text;
+        return out;
     }
 
     /**
@@ -133,7 +158,7 @@ public final class PlayerStats {
     public synchronized void increment(String name, int amount) {
         Stat s = parse(name);
         Count c = values.get(s);
-        if (c == null && !valid(s)) return;
+        if (c == null && !valid(s) || forced().containsKey(s)) return;
         if (c == null) c = put(s, 0);
         c.value = (int) Math.min((long) c.value + amount, Integer.MAX_VALUE);
         touched(s, c);
@@ -141,7 +166,7 @@ public final class PlayerStats {
 
     public synchronized void set(String name, int value) {
         Stat s = parse(name);
-        if (!valid(s)) return;
+        if (!valid(s) || forced().containsKey(s)) return;
         touched(s, put(s, value));
     }
 
@@ -241,6 +266,7 @@ public final class PlayerStats {
     }
 
     public synchronized void save() {
+        if (org.domi.furnace.server.config.PaperSettings.current().disableStatSaving()) return;
         Map<String, JsonObject> byType = new LinkedHashMap<>();
         for (var e : values.entrySet()) {
             byType.computeIfAbsent(e.getKey().type(), k -> new JsonObject()).addProperty(e.getKey().value(), e.getValue().value);

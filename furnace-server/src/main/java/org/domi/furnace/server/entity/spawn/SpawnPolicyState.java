@@ -1,10 +1,13 @@
 // 월드 하나의 자연 스폰 정책 — 불변 스냅샷. 바뀔 때마다 새로 만들어 volatile 로 바꿔 끼우므로 region 스레드는 잠금 없이 읽는다.
-// 상한 해석 순서: 플레이어별 값 > 월드별 값(플러그인) > 설정(furnace.properties) > 바닐라 상수. 필터는 비어 있으면 스폰 루프가 호출하지 않는다.
+// 상한 해석 순서: 플레이어별 값 > 월드별 값(플러그인) > 설정(furnace.yml·furnace.properties) > 바닐라 상수. 필터는 비어 있으면 스폰 루프가 호출하지 않는다.
 package org.domi.furnace.server.entity.spawn;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.domi.furnace.server.config.game.GameKey;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 
 public final class SpawnPolicyState {
 
@@ -42,36 +45,42 @@ public final class SpawnPolicyState {
 
     public List<Filter> filters() { return filters; }
 
-    /** 월드별 값이 있으면 그것, 없으면 설정 > 바닐라. */
-    public int cap(MobCategory c) {
+    /** 월드별 값이 있으면 그것, 없으면 그 월드의 설정 > 바닐라. */
+    public int cap(MobCategory c, GameValues g) {
         int v = caps[c.ordinal()];
-        return v >= 0 ? v : SpawnConfig.current().cap(c);
+        return v >= 0 ? v : configured(GameKeys.SPAWN_LIMIT, c, g);
     }
 
-    public int playerCap(MobCategory c) {
+    public int playerCap(MobCategory c, GameValues g) {
         int v = playerCaps[c.ordinal()];
-        return v >= 0 ? v : SpawnConfig.current().playerCap(c);
+        return v >= 0 ? v : configured(GameKeys.SPAWN_PLAYER_LIMIT, c, g);
     }
 
-    public int playerCap(UUID player, MobCategory c) {
+    /** 설정 값(-1 은 바닐라 값). */
+    public static int configured(GameKey k, MobCategory c, GameValues g) {
+        int v = g.i(k, c.ordinal());
+        return v >= 0 ? v : c.max();
+    }
+
+    public int playerCap(UUID player, MobCategory c, GameValues g) {
         int[] own = perPlayer.get(player);
         if (own != null && own[c.ordinal()] >= 0) return own[c.ordinal()];
-        return playerCap(c);
+        return playerCap(c, g);
     }
 
     /** 플레이어별 값이 하나라도 있는가(스폰 상태가 사람마다 묻지 않아도 되게). */
     public boolean hasPerPlayer() { return !perPlayer.isEmpty(); }
 
     /** 이 틱에 쓸 해석된 값 사본(카테고리 순번 인덱스). */
-    int[] resolvedCaps() {
+    int[] resolvedCaps(GameValues g) {
         int[] out = new int[MobCategory.values().length];
-        for (MobCategory c : MobCategory.values()) out[c.ordinal()] = cap(c);
+        for (MobCategory c : MobCategory.values()) out[c.ordinal()] = cap(c, g);
         return out;
     }
 
-    int[] resolvedPlayerCaps() {
+    int[] resolvedPlayerCaps(GameValues g) {
         int[] out = new int[MobCategory.values().length];
-        for (MobCategory c : MobCategory.values()) out[c.ordinal()] = playerCap(c);
+        for (MobCategory c : MobCategory.values()) out[c.ordinal()] = playerCap(c, g);
         return out;
     }
 }

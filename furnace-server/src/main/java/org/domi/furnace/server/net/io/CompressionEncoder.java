@@ -32,12 +32,18 @@ public final class CompressionEncoder extends MessageToByteEncoder<ByteBuf> {
     private byte[] inputScratch = new byte[0]; // 연속 nio 버퍼가 아닐 때만 쓰는 채널당 재사용 배열
 
     public CompressionEncoder(int threshold) {
-        this(threshold, LEVEL);
+        this(threshold, configured());
     }
 
     public CompressionEncoder(int threshold, int level) {
         this.threshold = threshold;
         this.level = level(level);
+    }
+
+    /** furnace.properties misc.compression-level(-1 = -Dfurnace.network.compressionLevel 또는 zlib 기본). */
+    private static int configured() {
+        int v = org.domi.furnace.server.config.PaperSettings.current().compressionLevel();
+        return v < 0 ? LEVEL : v;
     }
 
     public int threshold() { return threshold; }

@@ -210,14 +210,14 @@ class OnlineLoginTest {
         lists.setUsingWhiteList(true);
         int port = startServer(startSession(200), lists, 20, false);
         Object[] r = loginOnline(port);
-        assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("multiplayer.disconnect.not_whitelisted"));
+        assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("You are not whitelisted on this server!"));
         stop();
         server = null; sched = null; session = null;
         PlayerLists open = new PlayerLists(tmp.resolve("x"), new ServerPropertiesFile(tmp.resolve("p2")));
         java.nio.file.Files.createDirectories(tmp.resolve("x"));
         port = startServer(startSession(200), open, 0, false);
         r = loginOnline(port);
-        assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("multiplayer.disconnect.server_full"));
+        assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("The server is full!"));
     }
 
     @Test

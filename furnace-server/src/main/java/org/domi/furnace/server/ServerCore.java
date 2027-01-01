@@ -9,6 +9,8 @@ import java.util.UUID;
 import org.domi.furnace.api.sched.FurnaceScheduler;
 import org.domi.furnace.server.command.Commands;
 import org.domi.furnace.server.config.ServerPropertiesFile;
+import org.domi.furnace.server.config.game.GameKey;
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.api.text.Text;
@@ -123,6 +125,7 @@ public final class ServerCore {
         this.functions = new org.domi.furnace.server.function.FunctionManager(this,
                 (org.domi.furnace.api.concurrent.ThreadOwner) scheduler.global(), org.domi.furnace.server.function.FunctionLibrary.EMPTY);
         world.levelServices(levelServices);
+        world.gameHolder(org.domi.furnace.server.config.game.GameSettings.current().holder(worldName(world)));   // 차원 없이 오버월드만 띄울 때도
         this.pluginHost = new org.domi.furnace.server.plugin.PluginHost(this, java.nio.file.Path.of("plugins"));
         if (lists != null) lists.listener(new org.domi.furnace.server.plugin.PlayerListEvents(events()));
         org.domi.furnace.server.map.MapStore.initializeListener(id -> events().call(new org.domi.furnace.api.event.server.MapInitializeEvent(id)));
@@ -155,7 +158,12 @@ public final class ServerCore {
     /** furnace.properties 의 월드 설정(시드·훅·이름별 생성기 — T-222). 서버 본체가 시작 때 건다. */
     public org.domi.furnace.server.world.WorldSettings worldSettings() { return worldSettings; }
 
-    public void worldSettings(org.domi.furnace.server.world.WorldSettings s) { this.worldSettings = java.util.Objects.requireNonNull(s); }
+    /** 접속을 받기 전에 한 번 — 이미 붙은 월드에 월드별 거리(furnace.yml)를 단다. 나중에 붙는 월드는 {@link #attachWorld} 가. */
+    public void worldSettings(org.domi.furnace.server.world.WorldSettings s) {
+        this.worldSettings = java.util.Objects.requireNonNull(s);
+        serverViewDistance = viewDistance();
+        for (World w : worlds()) configuredDistances(w);
+    }
 
     private volatile org.domi.furnace.server.net.registry.RegistrySet registries;
 
@@ -256,6 +264,8 @@ public final class ServerCore {
         }
 
         public org.domi.furnace.server.world.gen.noise.NoiseRandom randomSequence(org.domi.furnace.server.data.ResourceId id) { return randomSequences.get(id); }
+
+        public boolean splitOverstackedLoot() { return world.game().bool(org.domi.furnace.server.config.game.GameKeys.SPLIT_OVERSTACKED_LOOT); }
 
         public long dayTime() { return world.clock().dayTime(); }
 
@@ -375,9 +385,14 @@ public final class ServerCore {
          */
         public int[] findNearestMapStructure(String structureTag, double[] origin, int radius, boolean skipExisting) {
             var b = explorerMapBackend(world);
-            if (b == null) return null;
-            return b.findNearestMapStructure(structureTag, (int) Math.floor(origin[0]), (int) Math.floor(origin[1]), (int) Math.floor(origin[2]), radius,
-                    skipExisting);
+            var game = world.game();
+            if (b == null || !game.bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_MAPS)) return null;
+            boolean skip = switch (game.text(org.domi.furnace.server.config.game.GameKeys.TREASURE_LOOT_FOUND)) {
+                case "allow" -> false;
+                case "skip" -> true;
+                default -> skipExisting;
+            };
+            return b.findNearestMapStructure(structureTag, (int) Math.floor(origin[0]), (int) Math.floor(origin[1]), (int) Math.floor(origin[2]), radius, skip);
         }
 
         /**
@@ -582,6 +597,10 @@ public final class ServerCore {
             }
 
             public String dimension() { return dim; }
+
+            public boolean tradesMaps() { return w.game().bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_MAPS); }
+
+            public boolean tradeSkipsFound() { return !w.game().bool(org.domi.furnace.server.config.game.GameKeys.TREASURE_TRADE_FOUND); }
         };
         var prev = explorerBackends.putIfAbsent(w, b);
         return prev != null ? prev : b;
@@ -1355,6 +1374,11 @@ public final class ServerCore {
         return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.thread() : null;
     }
 
+    private final java.util.List<Runnable> globalTickTasks = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** 전역 틱마다 부를 일(호환 계층의 설정 값 맞추기). */
+    public void onGlobalTick(Runnable task) { globalTickTasks.add(task); }
+
     public void scheduledTick() {
         long t0 = System.nanoTime();
         globalBeat = t0;   // 워치독이 보는 전역 틱 박동
@@ -1364,6 +1388,9 @@ public final class ServerCore {
         try {
             sampleActiveTps(t0);
             if (events().hasSubscribers(org.domi.furnace.api.event.server.ServerTickStartEvent.class)) events().call(new org.domi.furnace.api.event.server.ServerTickStartEvent(tickNo));
+            for (Runnable task : globalTickTasks) {
+                try { task.run(); } catch (RuntimeException e) { log.debug("전역 틱 작업 오류", e); }
+            }
             scheduledTick0();
         } finally {
             long took = System.nanoTime() - t0;
@@ -1954,7 +1981,12 @@ public final class ServerCore {
         public org.domi.furnace.server.world.Difficulty difficulty(String dimension) { return ServerCore.this.difficulty(dimension); }
         public boolean gameRule(String name) { return gameRules.getBoolean(name); }
         public boolean gameRule(String dimension, String name) { return rulesOf(dimension).getBoolean(name); }
+        public org.domi.furnace.server.config.game.GameValues game(String dimension) { return (dimension == null ? world : world(dimension)).game(); }
         public boolean pvp() { return settings.get().pvp; }
+        public boolean inNetherRoof(String dimension, double y) {
+            World w = dimension == null ? world : world(dimension);
+            return w.dimensionType().hasCeiling() && org.domi.furnace.server.entity.Entity.aboveRoof(w.game(), y);
+        }
         public org.domi.furnace.server.world.WorldToggles toggles(String dimension) { return (dimension == null ? world : world(dimension)).toggles(); }
         public boolean pvp(String dimension) { return (dimension == null ? world : world(dimension)).toggles().pvp(settings.get().pvp); }
         public void broadcastSystemMessage(Text message) { ServerCore.this.broadcastSystemMessage(message, false); }
@@ -2037,6 +2069,7 @@ public final class ServerCore {
         public int difficulty() { return overworldDifficulty().get().id(); }
         public boolean pvp() { return world.toggles().pvp(settings.get().pvp); }
         public org.domi.furnace.server.world.WorldToggles toggles() { return world.toggles(); }
+        public org.domi.furnace.server.config.game.GameValues game() { return world.game(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return scoreboard; }
         public boolean worldAdventure() { return levelData.gameType == org.domi.furnace.server.world.GameMode.ADVENTURE; }
         public boolean runSignCommand(Player player, int x, int y, int z, boolean front, String command) {
@@ -2057,6 +2090,10 @@ public final class ServerCore {
         public boolean withinBorder(int x, int z) { return border.isWithinBounds(x, z); }
         public double[] borderBounds() { return bounds(border); }
         public double[] borderBoundsOf(String dimension) { return bounds(borderOf(dimension)); }
+        public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) {
+            var w = world.otherWorld(dimension);
+            return w != null ? w.game() : game();
+        }
         public org.domi.furnace.server.world.DimensionType dimensionTypeOf(String dimension) {
             var w = world.otherWorld(dimension);
             return w != null ? w.dimensionType() : org.domi.furnace.server.world.DimensionType.byLevelKey(dimension);
@@ -2075,6 +2112,9 @@ public final class ServerCore {
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
+
+        @Override
+        public boolean antiXrayBypass(Player p) { return pluginHost != null && pluginHost.player(p).hasPermission("paper.antixray.bypass"); }
         public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return world.playerIndex(); }
         public boolean biomeIs(int x, int y, int z, String tag) {
             String b = lootWorld.biomeAt(x, y, z);
@@ -2148,8 +2188,16 @@ public final class ServerCore {
         for (World w : d.all()) attachWorld(w);
     }
 
+    /** Bukkit 식 월드 이름: 추가 월드는 폴더 이름, 기본 차원은 level-name·_nether·_the_end, 이름 없이 만든 월드는 차원 키. */
+    public String worldName(World w) {
+        if (w.levelName() != null) return w.levelName();
+        if (!w.dimensionType().packLevel() && org.domi.furnace.server.world.DimensionType.byLevelKey(w.dimension()) == null) return w.dimension();
+        return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelData.levelName, w.dimension());
+    }
+
     /** 오버월드가 아닌 월드에 그 차원의 레벨 서비스와 공용 /tick 상태를 단다(시작 때 기본 차원, 실행 중 추가 월드). */
     public void attachWorld(World w) {
+        w.gameHolder(org.domi.furnace.server.config.game.GameSettings.current().holder(worldName(w)));
         bindBorderEvents(w);
         difficultyOf(w);   // 난이도 칸: 오버월드·추가 월드(WorldManager 가 단 것)는 자기 level.dat, 주 월드의 다른 차원은 주 level.dat 의 차원 표
         if (w == world) return;
@@ -2160,6 +2208,7 @@ public final class ServerCore {
         else if (w.borderFollow() == null) w.borderFollow(border.attachFollower(w.border()));
         w.levelServices(new DimensionServices(w));
         w.tickState(world.tickState());   // /tick 상태는 차원 공용
+        if (w.isExtraWorld()) configuredDistances(w);   // 기본 차원은 worldSettings 가 단다
     }
 
     /** 규칙·시계를 서버에 잇는다: 추가 월드는 WorldManager 가 단 자기 것, 네더·엔드는 오버월드 것을 따르되 저장된 갈라진 상태를 되살린다. */
@@ -2241,73 +2290,104 @@ public final class ServerCore {
         return o >= 0 ? o : settings.get().simulationDistance;
     }
 
-    /** 지금 시야 거리(오버월드 기준 — 모든 차원이 같은 값을 쓴다). */
-    public int viewDistance() { return worlds().get(0).viewDistance(); }
+    /** 서버 기본 시야 거리(server.properties 또는 {@link #setViewDistance}). -1 이면 오버월드 값(서버 본체 없이 만든 시험). */
+    private volatile int serverViewDistance = -1;
+
+    /** 지금 서버 기본 시야 거리 — 월드별로 따로 정한 값은 {@link World#viewDistance()}. */
+    public int viewDistance() {
+        int v = serverViewDistance;
+        return v >= 0 ? v : worlds().get(0).viewDistance();
+    }
 
     /**
-     * 바닐라 PlayerList.setViewDistance: 모든 플레이어에게 set_chunk_cache_radius 를 보내고 모든 차원의 시야 거리를 바꾼다.
-     * 플레이어별 전송 거리는 min(새 값, 클라이언트 렌더 거리)로 다시 잡는다(클라이언트가 설정을 바꿨을 때와 같은 길 — 다음 틱부터 청크를 더 보내거나 내린다).
+     * 바닐라 PlayerList.setViewDistance: 모든 플레이어에게 set_chunk_cache_radius 를 보내고 모든 차원의 시야 거리를 바꾼다(월드별로 정한 값도 덮는다 — Paper 와 같다).
+     * 플레이어가 받는 거리는 새 값과 클라이언트 렌더 거리의 최솟값으로 다시 잡힌다(다음 틱부터 청크를 더 보내거나 내린다).
      * 값은 2~32 로 자른다(ChunkMap.setServerViewDistance). 어느 스레드에서 불러도 된다(호출끼리는 직렬화).
      */
     public synchronized void setViewDistance(int vd) {   // 동시 호출이 섞이면 월드 값과 클라이언트에 보낸 값이 어긋난다 — 한 번에 하나
-        int v = Math.clamp(vd, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE);
+        int v = clampDistance(vd);
+        serverViewDistance = v;
         for (World w : worlds()) w.viewDistance(v);
-        for (Player p : players()) {
-            p.viewDistance(Math.min(v, p.clientViewDistance()));
-            applyPlayerDistances(p, true);   // 잠금 안에서 상한을 다시 풀고 반경을 보낸다(플러그인 값이 없으면 서버 값 v)
-        }
+        for (Player p : players()) applyPlayerDistances(p, true, false);
     }
 
-    /** Paper RegionizedPlayerChunkLoader 의 세 거리(플러그인 값이 없으면 -1 대신 월드 값). load 는 바닐라 시야 거리 + 1. */
-    public record PlayerDistances(int tick, int load, int send) {}
-
-    /**
-     * Paper PlayerChunkLoaderData.getTickDistance·getLoadViewDistance·getSendViewDistance 를 그대로 푼다(월드 쪽: tick = 시뮬레이션 거리,
-     * load = 시야 거리 + 1, send = 정하지 않음). send 의 클라이언트 몫은 바닐라처럼 렌더 거리 그대로다(Paper 기본 auto-config 의 +1 은 쓰지 않는다 —
-     * 원래 Furnace 가 바닐라 값을 보낸다).
-     */
-    public PlayerDistances playerDistances(Player p) {
-        int worldTick = simulationDistance(), worldLoad = viewDistance() + 1;
-        int pTick = p.apiTickDistance(), pLoad = p.apiLoadDistance(), pSend = p.apiSendDistance();
-        int tick = Math.min(pTick < 0 ? worldTick : pTick, pLoad < 0 ? worldLoad : pLoad);
-        int load = Math.max(tick + 1, pLoad < 0 ? worldLoad : pLoad);
-        int client = p.clientViewDistance();
-        int send = Math.min(load - 1, pSend < 0 ? (client < 0 ? load - 1 : client) : pSend);
-        return new PlayerDistances(tick, load, send);
-    }
-
-    /**
-     * 플러그인이 플레이어 거리를 바꾼 뒤(또는 월드 값이 바뀐 뒤) 보내는 거리 상한을 다시 잡는다. 실제 보내는 거리가 바뀌었거나 force 면
-     * set_chunk_cache_radius(Paper 처럼 보내는 거리)를 보낸다. region 은 다음 틱에 추적 범위를 다시 잡는다. 아무 스레드.
-     */
-    public void applyPlayerDistances(Player p, boolean force) {
-        synchronized (p.distanceLock) {
-            boolean none = p.apiTickDistance() < 0 && p.apiLoadDistance() < 0 && p.apiSendDistance() < 0;
-            int before = p.viewDistance();
-            int cap;
-            if (none) {
-                cap = Integer.MAX_VALUE;
-            } else {
-                var d = playerDistances(p);
-                cap = Math.min(d.load() - 1, p.apiSendDistance() < 0 ? Integer.MAX_VALUE : p.apiSendDistance());
-            }
-            boolean had = p.sendCap() != Integer.MAX_VALUE;
-            p.sendCap(cap);
-            if (force || p.viewDistance() != before || had == none) {
-                int radius = none ? viewDistance() : Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(viewDistance(), cap));
-                p.send(new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(radius));
-            }
-        }
-    }
-
-    /** 바닐라 PlayerList.setSimulationDistance: 모든 플레이어에게 set_simulation_distance 를 보낸다. region 은 다음 틱부터 새 값을 쓴다. 2~32 로 자른다. */
+    /** 바닐라 PlayerList.setSimulationDistance: 모든 플레이어에게 set_simulation_distance 를 보낸다. region 은 다음 틱부터 새 값을 쓴다. 2~32 로 자른다. 월드별 값도 덮는다. */
     public synchronized void setSimulationDistance(int sd) {
-        int v = Math.clamp(sd, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE);
-        simulationDistanceOverride = v;
-        var pkt = new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(v);
-        for (Player p : players()) {
-            p.send(pkt);
-            if (p.sendCap() != Integer.MAX_VALUE) applyPlayerDistances(p, false);   // 틱 거리가 load 몫을 바꿀 수 있다
+        simulationDistanceOverride = clampDistance(sd);
+        for (World w : worlds()) w.simulationDistance(-1);
+        for (Player p : players()) applyPlayerDistances(p, false, true);
+    }
+
+    /** Paper World#setViewDistance: 이 월드에만(2~32 로 자른다). 이 월드에 있는 플레이어에게 바뀐 반경을 알린다. 아무 스레드. */
+    public synchronized void setViewDistance(World w, int vd) {
+        w.viewDistance(vd);
+        applyWorldDistances(w);
+    }
+
+    /** Paper World#setSimulationDistance: 이 월드에만(2~32 로 자른다, 음수면 서버 값을 따른다). 아무 스레드. */
+    public synchronized void setSimulationDistance(World w, int sd) {
+        w.simulationDistance(sd);
+        applyWorldDistances(w);
+    }
+
+    /** Paper World#setSendViewDistance: 이 월드에서 청크를 보내는 거리의 상한(음수면 정하지 않음 = 시야 거리만큼). 아무 스레드. */
+    public synchronized void setSendViewDistance(World w, int vd) {
+        w.sendViewDistance(vd);
+        applyWorldDistances(w);
+    }
+
+    private void applyWorldDistances(World w) {
+        for (Player p : players()) if (playerWorld(p) == w) applyPlayerDistances(p, false, false);
+    }
+
+    private static int clampDistance(int chunks) {
+        return Math.clamp(chunks, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE);
+    }
+
+    /** 플레이어가 있는 월드(그 사이 내렸으면 오버월드). */
+    public World playerWorld(Player p) {
+        World w = world(p.dimension());
+        return w == null ? world : w;
+    }
+
+    /** furnace.yml view 묶음(furnace.properties 의 view-distance.&lt;월드 이름&gt; 등을 이어받는다)의 거리를 그 월드에 단다 — 정하지 않은 월드는 서버 값. */
+    private void configuredDistances(World w) { configuredDistances(w, java.util.Set.copyOf(GameKeys.all())); }
+
+    private synchronized void configuredDistances(World w, java.util.Set<GameKey> changed) {
+        var g = w.game();
+        if (changed.contains(GameKeys.VIEW_DISTANCE)) {
+            int v = g.i(GameKeys.VIEW_DISTANCE);
+            w.viewDistance(v < 0 ? viewDistance() : v);
+        }
+        if (changed.contains(GameKeys.SIMULATION_DISTANCE)) w.simulationDistance(g.i(GameKeys.SIMULATION_DISTANCE));
+        if (changed.contains(GameKeys.SEND_VIEW_DISTANCE)) w.sendViewDistance(g.i(GameKeys.SEND_VIEW_DISTANCE));
+    }
+
+    /** 도는 중에 furnace.yml 값이 바뀌면 그 월드에 옮긴다(기동 때 한 번 건다). 바뀐 키만 — 플러그인이 월드에 직접 정한 다른 거리는 남는다. */
+    public void followGameSettings() {
+        org.domi.furnace.server.config.game.GameSettings.current().onChange(c -> {
+            for (World w : worlds()) {
+                if (!worldName(w).equals(c.world())) continue;
+                configuredDistances(w, c.keys());
+                applyWorldDistances(w);
+                w.gameChanged();
+            }
+        });
+    }
+
+    /**
+     * 플레이어·월드·서버 거리가 바뀐 뒤 보내는 거리 상한({@link World#sendLimit})과 시뮬레이션 거리({@link World#tickDistance})를 다시 잡고, 바뀐 것만
+     * (force 면 늘) set_chunk_cache_radius·set_simulation_distance 로 알린다. region 은 다음 틱에 추적 범위를 다시 잡는다. 아무 스레드.
+     */
+    public void applyPlayerDistances(Player p, boolean forceRadius, boolean forceSimulation) {
+        synchronized (p.distanceLock) {   // 월드를 옮기는 쪽(ConnectionHandler.enterDistances)도 같은 잠금 안에서 차원과 상한을 함께 바꾼다
+            World w = playerWorld(p);
+            int limit = w.sendLimit(p), tick = w.sentTickDistance(p);
+            boolean radius = forceRadius || limit != p.sendCap(), simulation = forceSimulation || tick != p.sentTickDistance();
+            p.sendCap(limit);
+            p.sentTickDistance(tick);
+            if (radius) p.send(new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(limit));
+            if (simulation) p.send(new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(tick));
         }
     }
 
@@ -2317,6 +2397,17 @@ public final class ServerCore {
     public void bungeeCordForwarding(boolean on) { this.bungeeCordForwarding = on; }
 
     public boolean bungeeCordForwarding() { return bungeeCordForwarding; }
+
+    private volatile String pluginUpdateFolder = "update";
+
+    public void pluginUpdateFolder(String folder) { this.pluginUpdateFolder = folder; }
+
+    public String pluginUpdateFolder() { return pluginUpdateFolder; }
+
+    public long connectionThrottleMillis() {
+        if (bungeeCordForwarding || !velocitySecret.isEmpty()) return -1;
+        return connectionLimits.reconnectThrottle();
+    }
 
     /** furnace.properties velocity-secret(빈 값이면 꺼짐) — 플러그인 호환 계층의 Paper 전역 설정이 비춘다. 기동 때 한 번 정한다. */
     private volatile String velocitySecret = "";
@@ -2356,6 +2447,7 @@ public final class ServerCore {
 
         @Override public boolean pvp() { return w.toggles().pvp(settings.get().pvp); }
         @Override public org.domi.furnace.server.world.WorldToggles toggles() { return w.toggles(); }
+        @Override public org.domi.furnace.server.config.game.GameValues game() { return w.game(); }
         @Override public boolean spawnMonsters() { return w.toggles().spawnMonsters(settings.get().spawnMonsters); }
         @Override public boolean spawnAnimals() { return w.toggles().spawnAnimals(settings.get().spawnAnimals); }
 
@@ -2446,7 +2538,9 @@ public final class ServerCore {
     boolean signCommand(World w, Player player, int x, int y, int z, boolean front, String command) {
         String message = command.startsWith("/") ? command : "/" + command;
         if (player != null) {
-            log.info("{} issued server command: {}", player.name(), message);
+            if (org.domi.furnace.server.config.PaperSettings.current().logCommands()) {
+                log.info("{} issued server command: {}", player.name(), message);
+            }
             var events = pluginHost == null ? null : events();
             if (events != null && events.hasSubscribers(org.domi.furnace.api.event.player.PlayerSignCommandPreprocessEvent.class)) {
                 var ev = events.call(new org.domi.furnace.api.event.player.PlayerSignCommandPreprocessEvent(pluginHost.player(player), message,
@@ -2963,8 +3057,9 @@ public final class ServerCore {
         kickOnGlobal(receiver, Text.translatable("multiplayer.disconnect.too_many_pending_chats"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TOO_MANY_PENDING_CHATS);
     }
 
-    /** 도배 셈에서 빼는 글머리. 기본은 Spigot 의 commands.spam-exclusions 기본값, 호환 계층이 있으면 SpigotConfig.spamExclusions 의 지금 값. */
-    private volatile java.util.function.Supplier<java.util.List<String>> spamExclusions = () -> java.util.List.of("/skill");
+    /** 도배 셈에서 빼는 글머리. 기본은 설정 commands.spam-exclusions, 호환 계층이 있으면 SpigotConfig.spamExclusions 의 지금 값. */
+    private volatile java.util.function.Supplier<java.util.List<String>> spamExclusions =
+            () -> org.domi.furnace.server.config.PaperSettings.current().spamExclusionList();
 
     public void spamExclusions(java.util.function.Supplier<java.util.List<String>> prefixes) { this.spamExclusions = prefixes; }
 
