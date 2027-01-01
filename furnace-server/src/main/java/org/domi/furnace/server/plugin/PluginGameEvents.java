@@ -2630,12 +2630,14 @@ public final class PluginGameEvents implements GameEvents {
     private static BlockPos tablePos(int[] t) { return t == null ? null : new BlockPos(t[0], t[1], t[2]); }
 
     @Override
-    public EnchantOffer[] prepareEnchant(Player p, AbstractContainerMenu menu, int[] table, ItemStack item, int bookshelves, EnchantOffer[] offers) {
+    public EnchantOffer[] prepareEnchant(Player p, AbstractContainerMenu menu, int[] table, ItemStack item, int bookshelves, EnchantOffer[] offers,
+                                         boolean cancelled) {
         if (!wPrepareItemEnchant.on()) return offers;
         java.util.List<org.domi.furnace.api.inventory.EnchantmentOffer> list = new java.util.ArrayList<>(3);
         for (EnchantOffer o : offers) list.add(o == null ? null : new org.domi.furnace.api.inventory.EnchantmentOffer(o.enchantment(), o.level(), o.cost()));
-        var ev = bus().call(new PrepareItemEnchantEvent(host.player(p), snap(menu), tablePos(table), ApiConvert.item(item, items()), bookshelves, list));
-        if (ev.isCancelled()) return null;
+        var ev = new PrepareItemEnchantEvent(host.player(p), snap(menu), tablePos(table), ApiConvert.item(item, items()), bookshelves, list);
+        ev.setCancelled(cancelled);
+        if (bus().call(ev).isCancelled()) return null;
         EnchantOffer[] out = new EnchantOffer[3];
         for (int i = 0; i < 3 && i < list.size(); i++) {
             var o = list.get(i);
