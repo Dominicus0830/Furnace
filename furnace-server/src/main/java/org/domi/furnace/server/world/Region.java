@@ -1847,11 +1847,11 @@ public final class Region {
             return;
         }
         long now = System.nanoTime();
-        for (var it = touchedChunks.iterator(); it.hasNext(); ) {
-            ChunkPos cp = it.next();
+        // 떠 놓고 돈다 — 저장 앞의 거울 맞추기가 옆 청크의 블록 엔티티를 바꿔 목록에 더할 수 있다
+        for (ChunkPos cp : touchedChunks.toArray(new ChunkPos[0])) {
             ChunkColumn col = ownedChunk(cp.x(), cp.z());
             if (col == null || !col.dirty()) {
-                it.remove();
+                touchedChunks.remove(cp);
                 continue;
             }
             if (col.touchSaveAfter != 0 && now - col.touchSaveAfter < 0) continue;
@@ -1860,7 +1860,7 @@ public final class Region {
             if (level != null && !level.asyncLight()) level.runLightUpdates();
             saveDirtyChunk(cp);
             col.touchSaveAfter = System.nanoTime() + TOUCH_SAVE_COOLDOWN_NANOS;
-            it.remove();
+            touchedChunks.remove(cp);
         }
     }
 
