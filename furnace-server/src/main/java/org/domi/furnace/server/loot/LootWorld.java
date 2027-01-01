@@ -12,6 +12,9 @@ public interface LootWorld {
     /** 바닐라 ServerLevel.getRandomSequence(id). */
     NoiseRandom randomSequence(ResourceId id);
 
+    /** Paper fixes.split-overstacked-loot: 최대 스택보다 큰 전리품을 나누는가. */
+    default boolean splitOverstackedLoot() { return true; }
+
     default long dayTime() { return 0L; }
 
     default boolean isRaining() { return false; }

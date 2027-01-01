@@ -374,7 +374,9 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     @Override public boolean removeWhenFarAway(double distSqr) { return false; }
 
     @Override
-    public boolean canBeAffected(MobEffectInstance i) { return i.effect() != MobEffect.WITHER && super.canBeAffected(i); }
+    public boolean canBeAffected(MobEffectInstance i) {
+        return (i.effect() != MobEffect.WITHER || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.WITHER_WITHER_IMMUNE)) && super.canBeAffected(i);
+    }
 
     @Override public boolean fireImmune() { return true; }
 

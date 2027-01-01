@@ -17,6 +17,7 @@ import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.entity.PistonMovingBlockEntity;
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.entity.ItemStack;
 
 @VanillaPort("net.minecraft.world.level.block.piston.PistonBaseBlock")
@@ -200,13 +201,20 @@ public class PistonBaseBlock extends DirectionalBlock {
             all[j++] = s;
         }
         int movingBase = MovingPistonBlock.FACING.with(B.defaultState(MOVING_PISTON), Dir.NAME[dir]);
+        boolean duplication = PaperSettings.current().allowPistonDuplication();
         for (int l = toPush.size() - 1; l >= 0; l--) {
             Pos p = toPush.get(l);
-            int s = level.getBlockState(p);
+            int s = duplication ? level.getBlockState(p) : 0;
             Pos to = p.relative(moveDir);
             deleted.remove(new Key(to));
             level.setBlock(to, movingBase, 68);
-            level.setBlockEntity(new PistonMovingBlockEntity(to, movingBase, pushStates.get(l), dir, extending, false));
+            int carried = pushStates.get(l);
+            if (!duplication) {   // Paper: 앞 칸을 놓으며 바뀐(켜진 TNT·떨어진 카펫) 지금 상태를 옮기고 원래 칸은 바로 비운다
+                s = carried = level.getBlockState(p);
+                deleted.replace(new Key(p), s);
+            }
+            level.setBlockEntity(new PistonMovingBlockEntity(to, movingBase, carried, dir, extending, false));
+            if (!duplication) level.setBlock(p, B.defaultState("minecraft:air"), 82);
             all[j++] = s;
         }
         if (extending) {

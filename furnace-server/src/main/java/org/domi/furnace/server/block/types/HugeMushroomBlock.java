@@ -8,14 +8,19 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.config.PaperSettings;
 
 @VanillaPort("net.minecraft.world.level.block.HugeMushroomBlock")
 public class HugeMushroomBlock extends BlockBehavior {
 
     public HugeMushroomBlock(int block) { super(block); }
 
+    /** paper-global block-updates.disable-mushroom-block-updates: 켜면 놓을 때와 이웃이 바뀔 때 모양이 바뀌지 않는다. */
+    private static boolean updatesOff() { return PaperSettings.current().disableMushroomBlockUpdates(); }
+
     @Override
     public int getStateForPlacement(PlaceContext ctx) {
+        if (updatesOff()) return defaultState();
         BlockLevel level = ctx.level();
         Pos pos = ctx.clickedPos();
         int s = defaultState();
@@ -27,6 +32,7 @@ public class HugeMushroomBlock extends BlockBehavior {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
+        if (updatesOff()) return state;
         return B.is(neighborState, block) ? ChorusPlantBlock.SIDE[dir].with(state, false) : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 }

@@ -12,6 +12,7 @@ import org.domi.furnace.server.block.FluidTicker;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.LegacyRandomSource;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
@@ -47,8 +48,8 @@ public class FishingHook extends Projectile {
     FishHookState currentState = FishHookState.FLYING;
     int luck;
     int lureSpeed;
-    // Paper 의 낚시찌 조절 값(기본은 Paper 와 같다 — 기다림 100~600, 끌림 20~80, 각도 0~360)
-    int minWaitTime = 100, maxWaitTime = 600, minLureTime = 20, maxLureTime = 80;
+    // Paper 의 낚시찌 조절 값(기다림·끌림의 처음 값은 furnace.yml fishing, 각도 0~360)
+    int minWaitTime, maxWaitTime, minLureTime, maxLureTime;
     float minLureAngle = 0.0F, maxLureAngle = 360.0F;
     boolean applyLure = true, rainInfluenced = true, skyInfluenced = true;
     /** Paper CraftFishHook.biteChance: 정하지 않으면 -1(읽을 때 비 오는 곳 0.0033 아니면 0.002). 낚시 논리는 읽지 않는다. */
@@ -58,6 +59,11 @@ public class FishingHook extends Projectile {
 
     private FishingHook(ChunkLevel level, int id, int luck, int lureSpeed) {
         super(EntityType.FISHING_BOBBER, level, id);
+        var game = level.game();
+        minWaitTime = game.i(GameKeys.FISHING_MIN_WAIT);
+        maxWaitTime = game.i(GameKeys.FISHING_MAX_WAIT);
+        minLureTime = game.i(GameKeys.FISHING_MIN_APPROACH);
+        maxLureTime = game.i(GameKeys.FISHING_MAX_APPROACH);
         this.luck = Math.max(0, luck);
         this.lureSpeed = Math.max(0, lureSpeed);
     }

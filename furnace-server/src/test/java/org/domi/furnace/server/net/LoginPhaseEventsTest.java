@@ -273,7 +273,7 @@ class LoginPhaseEventsTest {
             handshake(c, "localhost", port);
             c.write(0x00, b -> { Types.writeString(b, "Late"); Types.writeUuid(b, new UUID(0, 0)); });
             ByteBuf d = c.await(0x00);   // Login Disconnect
-            assertTrue(Types.readString(d, 262144).contains("multiplayer.disconnect.server_shutdown"));
+            assertTrue(Types.readString(d, 262144).contains("Server closed"));
         }
         assertEquals(List.of(), seen, "닫힌 뒤에는 처리기가 불리지 않는다");
     }

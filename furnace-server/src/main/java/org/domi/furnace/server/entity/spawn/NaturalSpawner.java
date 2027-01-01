@@ -15,6 +15,8 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.LegacyRandomSource;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.block.Shape;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameValues;
 import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.Entities;
 import org.domi.furnace.server.entity.Entity;
@@ -47,20 +49,28 @@ public final class NaturalSpawner {
         private final int[] capNow, playerCapNow;
         /** 이번 틱에 이미 뗀 필터(스냅샷은 틱 동안 그대로라 같은 틱에 다시 불리지 않게). */
         private List<SpawnPolicyState.Filter> droppedFilters;
+        /** 이 틱의 furnace.yml 값(mob-spawning). */
+        private final GameValues game;
+        /** 몹 종류 → 센 수. 종류별 상한(mob-limit)을 정한 월드에서만 센다. */
+        private final java.util.Map<String, Integer> typeCounts;
         private Pos lastPos;
         private String lastType;
         private double lastCharge;
 
         SpawnState(int spawnableChunkCount, List<Player> players) { this(spawnableChunkCount, players, null); }
 
-        SpawnState(int spawnableChunkCount, List<Player> players, WorldSpawnPolicy policyHolder) {
+        SpawnState(int spawnableChunkCount, List<Player> players, WorldSpawnPolicy policyHolder) { this(spawnableChunkCount, players, policyHolder, GameValues.DEFAULT); }
+
+        SpawnState(int spawnableChunkCount, List<Player> players, WorldSpawnPolicy policyHolder, GameValues game) {
+            this.game = game;
+            this.typeCounts = game.typed(GameKeys.SPAWN_MOB_LIMIT) ? new java.util.HashMap<>() : null;
             this.spawnableChunkCount = spawnableChunkCount;
             this.players = players;
             this.playerCounts = new int[players.size() * CATEGORIES];
             this.policyHolder = policyHolder;
             this.policy = policyHolder == null ? SpawnPolicyState.VANILLA : policyHolder.state();
-            this.capNow = policy.resolvedCaps();
-            this.playerCapNow = policy.resolvedPlayerCaps();
+            this.capNow = policy.resolvedCaps(game);
+            this.playerCapNow = policy.resolvedPlayerCaps(game);
         }
 
         // 바닐라 LocalMobCapCalculator.getPlayersNear 와 같은 판정(관전자 제외, 청크 중심 128블록). 예전엔 호출마다 목록을
@@ -89,7 +99,7 @@ public final class NaturalSpawner {
             for (int i = 0, n = players.size(); i < n; i++) {
                 Player p = players.get(i);
                 if (!near(p, cx, cz)) continue;
-                int cap = policy.hasPerPlayer() ? policy.playerCap(p.uuid(), cat) : playerCapNow[cat.ordinal()];
+                int cap = policy.hasPerPlayer() ? policy.playerCap(p.uuid(), cat, game) : playerCapNow[cat.ordinal()];
                 if (cap <= 0) continue;   // 정책: 상한 0 이면 이 플레이어 근처는 새로 스폰하지 않는다(바닐라 상수는 늘 양수)
                 if (playerCounts[i * CATEGORIES + cat.ordinal()] < cap) return true;
             }
@@ -99,6 +109,15 @@ public final class NaturalSpawner {
         boolean canSpawnForCategory(MobCategory cat, int cx, int cz) {
             int limit = (int) ((long) capNow[cat.ordinal()] * spawnableChunkCount / MAGIC_NUMBER);
             return counts[cat.ordinal()] < limit && localCanSpawn(cat, cx, cz);
+        }
+
+        private void countType(String type) { if (typeCounts != null) typeCounts.merge(type, 1, Integer::sum); }
+
+        /** 그 몹만의 상한(mob-limit)에 자리가 남았는가. */
+        boolean roomForType(String type) {
+            if (typeCounts == null) return true;
+            int limit = game.i(GameKeys.SPAWN_MOB_LIMIT, EntityType.registryId(type));
+            return limit < 0 || typeCounts.getOrDefault(type, 0) < (int) ((long) limit * spawnableChunkCount / MAGIC_NUMBER);
         }
 
         /**
@@ -175,6 +194,7 @@ public final class NaturalSpawner {
             addCharge(pos, charge);
             MobCategory cat = EntityMeta.category(type);
             counts[cat.ordinal()]++;
+            countType(type);
             addMobToLocalCaps(pos.x() >> 4, pos.z() >> 4, cat);
         }
     }
@@ -222,19 +242,22 @@ public final class NaturalSpawner {
     public static SpawnState createState(int spawnableChunkCount, Iterable<Entity> entities, ChunkLevel level, WorldSpawnPolicy policy) {
         List<Player> players = new ArrayList<>();
         level.forEachPlayer(players::add);
-        SpawnState state = new SpawnState(spawnableChunkCount, players, policy);
+        SpawnState state = new SpawnState(spawnableChunkCount, players, policy, level.game());
+        boolean countAll = level.game().bool(GameKeys.COUNT_ALL_MOBS);
         PlayersByX centers = centers(players);
         for (Entity e : entities) {
             if (!(e instanceof Mob mob) || mob.isRemoved()) continue;
             if (mob.isPersistentForCaps()) continue;
             MobCategory cat = EntityMeta.category(e.type());
             if (cat == MobCategory.MISC) continue;
+            if (!countAll && !(e.spawnReason().equals("NATURAL") || e.spawnReason().equals("CHUNK_GEN"))) continue;
             Pos pos = e.blockPosition();
             String type = e.type().name();
             BiomeSpawns.SpawnCost cost = BiomeSpawns.mayHaveCost(type) ? BiomeSpawns.cost(roughBiomeName(level, pos), type) : null;
             if (cost != null) state.addCharge(pos, cost.charge());
             state.addMobToLocalCaps(centers, pos.x() >> 4, pos.z() >> 4, cat);
             state.counts[cat.ordinal()]++;
+            state.countType(type);
         }
         return state;
     }
@@ -244,8 +267,12 @@ public final class NaturalSpawner {
     /** NaturalSpawner.spawnForChunk. spawnFriendlies=동물, spawnEnemies=몬스터, spawnPassives=400틱마다(유지 종류). */
     public static void spawnForChunk(ChunkLevel level, int cx, int cz, SpawnState state, boolean spawnFriendlies, boolean spawnEnemies, boolean spawnPassives) {
         for (MobCategory cat : SPAWNING_CATEGORIES) {
-            // Paper NaturalSpawner.spawnForChunk: 종류마다 ticksPerSpawnCategory 가 0 이 아니고 게임 시간이 그 배수일 때만. 바꾸지 않았으면 바닐라 규칙(유지 종류는 400틱마다).
+            // Paper NaturalSpawner.spawnForChunk: 종류마다 ticksPerSpawnCategory 가 0 이 아니고 게임 시간이 그 배수일 때만. 바꾸지 않았으면 furnace.yml interval-ticks, 그것도 없으면 바닐라 규칙(유지 종류는 400틱마다).
             long interval = level.toggles().spawnInterval(cat);
+            if (interval == org.domi.furnace.server.world.WorldToggles.UNSET) {
+                int set = state.game.i(GameKeys.SPAWN_INTERVAL, cat.ordinal());
+                if (set != (int) GameKeys.SPAWN_INTERVAL.defaultFor(cat.ordinal())) interval = set;
+            }
             boolean due = interval == org.domi.furnace.server.world.WorldToggles.UNSET ? spawnPassives || !cat.isPersistent() : interval != 0 && level.gameTime() % interval == 0;
             if ((spawnFriendlies || !cat.isFriendly()) && (spawnEnemies || cat.isFriendly()) && due && state.canSpawnForCategory(cat, cx, cz)) {
                 spawnCategoryForChunk(cat, level, cx, cz, state);
@@ -266,10 +293,15 @@ public final class NaturalSpawner {
     static int randomPosTop(ChunkLevel level, int x, int z) { return level.getWorldSurfaceHeight(x, z); }
 
     static boolean isRightDistanceToPlayerAndSpawnPoint(ChunkLevel level, int cx, int cz, Pos pos, double distSqr) {
-        if (distSqr <= 576.0) return false;
+        return isRightDistanceToPlayerAndSpawnPoint(level, cx, cz, pos, distSqr, 24.0, 24.0);
+    }
+
+    /** minPlayer·minSpawnPoint: 플레이어·월드 스폰 지점에서 떨어져야 하는 거리(바닐라 24). */
+    private static boolean isRightDistanceToPlayerAndSpawnPoint(ChunkLevel level, int cx, int cz, Pos pos, double distSqr, double minPlayer, double minSpawnPoint) {
+        if (distSqr <= minPlayer * minPlayer) return false;
         int[] sp = level.sharedSpawnPos();
         double dx = pos.x() + 0.5 - (sp[0] + 0.5), dy = pos.y() - (sp[1] + 0.5), dz = pos.z() + 0.5 - (sp[2] + 0.5);
-        if (dx * dx + dy * dy + dz * dz < 24.0 * 24.0) return false;
+        if (dx * dx + dy * dy + dz * dz < minSpawnPoint * minSpawnPoint) return false;
         // 바닐라 ddh.a(aqu,duy,jd$a,double): 같은 청크이거나 그 칸 청크가 엔티티 틱(isNaturalSpawningAllowed). 보더는 청크 단위로만 본다(RegionLevel.tickBlocks)
         return cx == (pos.x() >> 4) && cz == (pos.z() >> 4) || level.isNaturalSpawningAllowed(pos.x() >> 4, pos.z() >> 4);
     }
@@ -284,10 +316,13 @@ public final class NaturalSpawner {
         int at = level.getBlockState(start);
         if (B.behavior(at).isRedstoneConductor(at, level, start)) return;
         RandomSource rnd = level.random();
+        GameValues game = state != null ? state.game : level.game();
+        double minPlayer = game.d(GameKeys.SPAWN_MIN_DISTANCE, cat.ordinal()), minSpawnPoint = game.d(GameKeys.SPAWN_POINT_DISTANCE);
         int spawned = 0;
         for (int attempt = 0; attempt < 3; attempt++) {
             int x = start.x(), z = start.z();
             BiomeSpawns.SpawnerData data = null;
+            double chance = 100.0;
             Object group = null;
             int groupSize = (int) Math.ceil(rnd.nextFloat() * 4.0F);
             int inCluster = 0;
@@ -300,13 +335,17 @@ public final class NaturalSpawner {
                 if (player == null) continue;
                 double dx = player.x() - px, dy = player.y() - y, dz = player.z() - pz;
                 double distSqr = dx * dx + dy * dy + dz * dz;
-                if (!isRightDistanceToPlayerAndSpawnPoint(level, cx, cz, pos, distSqr)) continue;
+                if (!isRightDistanceToPlayerAndSpawnPoint(level, cx, cz, pos, distSqr, minPlayer, minSpawnPoint)) continue;
                 String biome = biomeName(level, pos);   // 한 위치에서 여러 번 묻지 않게 한 번만
                 if (data == null) {
                     data = getRandomSpawnMobAt(level, cat, rnd, pos, biome);
                     if (data == null) break;
                     groupSize = data.minCount() + rnd.nextInt(1 + data.maxCount() - data.minCount());
+                    if (state != null && game.typed(GameKeys.SPAWN_CHANCE)) chance = game.d(GameKeys.SPAWN_CHANCE, EntityType.registryId(data.type()));
                 }
+                if (chance < 100.0 && rnd.nextDouble() * 100.0 >= chance) continue;   // furnace.yml chance-percent(안 정했으면 난수를 쓰지 않는다)
+                if (state != null && !state.roomForType(data.type())) continue;
+                if (!ChunkMobLimit.hasRoom(level, data.type(), px, pz)) continue;
                 var pre = level.gameEvents().preCreatureSpawn(level.dimension(), x, y, z, data.type(), "NATURAL");   // Paper: 자리 검사보다 앞
                 if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return;
                 if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
@@ -371,7 +410,7 @@ public final class NaturalSpawner {
     private static boolean isValidSpawnPositionForType(ChunkLevel level, MobCategory cat, BiomeSpawns.SpawnerData data, Pos pos, double distSqr, String biome) {
         EntityMeta.Info info = EntityMeta.of(data.type());
         if (info.category() == MobCategory.MISC) return false;
-        if (!info.canSpawnFarFromPlayer() && distSqr > (double) cat.despawnDistance() * cat.despawnDistance()) return false;
+        if (!info.canSpawnFarFromPlayer() && tooFar(level, data.type(), distSqr)) return false;
         if (!info.canSummon() || !mobsAt(level, cat, pos, biome).contains(data)) return false;
         if (!SpawnPlacements.isSpawnPositionOk(data.type(), level, pos)) return false;
         if (!SpawnPlacements.checkSpawnRules(data.type(), level, SpawnReason.NATURAL, pos, level.random())) return false;
@@ -387,9 +426,14 @@ public final class NaturalSpawner {
         }
     }
 
+    /** 바로 사라질 거리(바닐라 MobCategory.getDespawnDistance, furnace.yml mob-despawn.hard-distance)보다 먼가. */
+    private static boolean tooFar(ChunkLevel level, String type, double distSqr) {
+        int far = type == null ? 128 : level.game().i(GameKeys.DESPAWN_HARD, EntityType.registryId(type));
+        return far >= 0 && distSqr > (double) far * far;
+    }
+
     private static boolean isValidPositionForMob(ChunkLevel level, Mob mob, double distSqr) {
-        int far = mob.type() == null ? 128 : EntityMeta.category(mob.type().name()).despawnDistance();
-        if (distSqr > (double) far * far && mob.removeWhenFarAway(distSqr)) return false;
+        if (tooFar(level, mob.type() == null ? null : mob.type().name(), distSqr) && mob.removeWhenFarAway(distSqr)) return false;
         return mob.checkSpawnRules(level, SpawnReason.NATURAL) && mob.checkSpawnObstruction(level);
     }
 

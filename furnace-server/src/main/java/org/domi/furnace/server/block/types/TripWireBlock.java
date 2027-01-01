@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
@@ -27,8 +28,12 @@ public class TripWireBlock extends BlockBehavior {
         this.hook = B.id(Blocks.get().params(block).get("hook").getAsString());
     }
 
+    /** paper-global block-updates.disable-tripwire-updates: 켜면 이어지지도 켜지지도 않고 덫걸이를 다시 계산하지 않는다. */
+    private static boolean updatesOff() { return PaperSettings.current().disableTripwireUpdates(); }
+
     @Override
     public int getStateForPlacement(PlaceContext ctx) {
+        if (updatesOff()) return defaultState();
         BlockLevel level = ctx.level();
         Pos pos = ctx.clickedPos();
         int s = defaultState();
@@ -40,22 +45,23 @@ public class TripWireBlock extends BlockBehavior {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
+        if (updatesOff()) return state;
         return Dir.horizontal(dir) ? BY_DIR[dir].with(state, shouldConnectTo(neighborState, dir)) : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        if (!B.is(oldState, block)) updateSource(level, pos, state);
+        if (!updatesOff() && !B.is(oldState, block)) updateSource(level, pos, state);
     }
 
     @Override
     public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved && !B.is(newState, block)) updateSource(level, pos, POWERED.with(state, true));
+        if (!updatesOff() && !moved && !B.is(newState, block)) updateSource(level, pos, POWERED.with(state, true));
     }
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (B.holds(player.itemInHand(BlockActor.MAIN_HAND), "shears")) {
+        if (!updatesOff() && B.holds(player.itemInHand(BlockActor.MAIN_HAND), "shears")) {
             level.setBlock(pos, DISARMED.with(state, true), BlockLevel.UPDATE_INVISIBLE);
             level.gameEvent("minecraft:shear", pos, player, -1);
         }
@@ -81,7 +87,7 @@ public class TripWireBlock extends BlockBehavior {
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (POWERED.is(level.getBlockState(pos))) checkPressed(level, pos);
+        if (!updatesOff() && POWERED.is(level.getBlockState(pos))) checkPressed(level, pos);
     }
 
     /** entityInside: 꺼져 있으면 checkPressed. */
@@ -92,7 +98,7 @@ public class TripWireBlock extends BlockBehavior {
 
     /** entityInside 의 몸통 — 엔티티와 플레이어가 같이 쓴다. */
     public void pressedBy(int state, BlockLevel level, Pos pos) {
-        if (!POWERED.is(state)) checkPressed(level, pos);
+        if (!updatesOff() && !POWERED.is(state)) checkPressed(level, pos);
     }
 
     /** checkPressed: 덫줄 모양 안에 (밟기를 무시하지 않는) 엔티티가 있으면 켠다. */

@@ -33,18 +33,20 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
 
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (level.dimensionType().natural() && level.gameRule("doMobSpawning")
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.PIGMEN_PORTAL_SPAWNS) && level.dimensionType().natural() && level.gameRule("doMobSpawning")
                 && random.nextInt(2000) < level.difficulty()) {
             // 바닐라: 지옥문 맨 아래 칸(지옥문이 아닌 첫 칸)이 스폰 가능한 바닥이면 그 위에 STRUCTURE 로 좀비 피글린을 낳고 포털 쿨다운을 건다.
             Pos p = pos;
             while (B.is(level.getBlockState(p), block)) p = p.below();
             if (level instanceof ChunkLevel cl
-                    && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")) {
+                    && SpawnPlacements.isValidSpawn(level.getBlockState(p), cl, p, "minecraft:zombified_piglin")
+                    && org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoom(cl, "minecraft:zombified_piglin", p.x(), p.z())) {
                 // EntityType.spawn(level, pos, STRUCTURE): 내려놓기 없음 → 무작위 방향 → finalizeSpawn → 소리 → 탈것째 추가. 쿨다운은 몹에만(1.21.1 바이트코드)
                 Mob mob = cl.spawnMob("minecraft:zombified_piglin", p.above(), false, false, SpawnReason.STRUCTURE, "NETHER_PORTAL");
                 if (mob != null) {
                     mob.setPortalCooldown();
                     mob.fromNetherPortal = true;   // Paper: 포털이 낳은 좀비 피글린
+                    if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.NERF_PORTAL_PIGMEN)) mob.aware = false;
                 }
             }
         }
@@ -97,7 +99,6 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     public PortalTravel prepareTravel(ChunkLevel level, Traveler t, Pos pos, String key) {
         DimensionType to = level.dimensionTypeOf(key);
         if (to == null) return null;
-        boolean toNether = to.sameLevel(DimensionType.NETHER);
         double scale = DimensionType.teleportationScale(level.dimensionType(), to);
         Pos exit = level.clampToBorderOf(key, t.x() * scale, t.y(), t.z() * scale);   // 목적 레벨의 보더(getPortalDestination)
         // 원천 포털: getDimensionTransitionFromExit 의 entity.level().getBlockState(entryPos)
@@ -115,9 +116,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
             rel = new double[] {0.5, 0.0, 0.0};
         }
         int createAxis = isPortal(entry) ? axis(entry) : Dir.AXIS_X;
+        var game = level.gameOf(key);
         // Paper: 이벤트의 도착 자리는 보더 안으로 자른 칸(회전 0)
-        return plan(level, t, new PortalTravel.Exit(key, exit.x(), exit.y(), exit.z(), 0.0F, 0.0F, PortalForcer.searchRadius(toNether), true,
-                PortalForcer.defaultCreationRadius()), exit, srcAxis, rel, createAxis);
+        return plan(level, t, new PortalTravel.Exit(key, exit.x(), exit.y(), exit.z(), 0.0F, 0.0F, PortalForcer.searchRadius(game, to), true,
+                PortalForcer.creationRadius(game)), exit, srcAxis, rel, createAxis);
     }
 
     /** 도착 자리 at(찾기·만들기의 가운데 칸 exit)로 가는 계획. 이벤트가 값을 바꾸면 새 월드의 보더로 다시 잘라 만든다(Paper getPortalDestination). */

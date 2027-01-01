@@ -35,6 +35,7 @@ public final class EntityTracker {
 
     private final Entity entity;
     private int range;
+    private int rangeY = -1;
     private int updateInterval;
     private final boolean trackDelta;
     /** 보는 플레이어 → 이 region 에 없는 채로 지난 틱 수(넘겨진 플레이어를 잠시 기다린다). */
@@ -110,6 +111,15 @@ public final class EntityTracker {
 
     public int seenByCount() { return seenBy.size(); }
 
+    /** 높이 추적 거리(블록), -1 = 따지지 않음(기본). */
+    public void setVerticalRange(int rangeY) {
+        if (this.rangeY == rangeY) return;
+        this.rangeY = rangeY;
+        EntityStore.viewChanged(entity, null);
+    }
+
+    public int verticalRange() { return rangeY; }
+
     /** 추적 거리(블록, 방송 비율 적용). */
     public int range() { return range; }
 
@@ -138,6 +148,7 @@ public final class EntityTracker {
         double dx = p.x() - entity.x(), dz = p.z() - entity.z();
         double r = Math.min(range, v.viewDistance(p) * 16);
         // chunkUntracked: 죽고 20틱 뒤 ChunkMap 에서 빠진 플레이어는 리스폰까지 아무것도 보지 않는다
+        if (rangeY >= 0 && Math.abs(p.y() - entity.y()) > rangeY) return false;
         return !p.chunkUntracked() && dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
                 && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
     }
@@ -303,7 +314,8 @@ public final class EntityTracker {
                 ItemStack st = le.getItemBySlot(slot);
                 if (!st.isEmpty()) eq.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, st));
             }
-            if (!eq.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.SetEquipment(entity.id(), eq));
+            if (!eq.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.SetEquipment(entity.id(),
+                    eq));
         }
         if (entity.isVehicle()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
         if (entity.isPassenger()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity.vehicle()));
@@ -332,7 +344,8 @@ public final class EntityTracker {
             }
         }
         lastPassengers = riders;
-        if (entity instanceof ItemFrame frame && tickCount % 10 == 0) {   // 액자 속 지도: 보는 사람마다 표식·갱신 패킷
+        int mapInterval = entity instanceof ItemFrame f ? f.level().game().i(org.domi.furnace.server.config.game.GameKeys.MAP_FRAME_CURSOR_INTERVAL) : 0;   // Paper maps.item-frame-cursor-update-interval
+        if (entity instanceof ItemFrame frame && mapInterval > 0 && tickCount % mapInterval == 0) {   // 액자 속 지도: 보는 사람마다 표식·갱신 패킷
             org.domi.furnace.server.map.MapItems.tickFrame(frame, seenBy.keySet(), entity.level().dayTime());
             sendDirtyEntityData();
         }

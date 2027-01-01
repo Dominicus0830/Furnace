@@ -175,18 +175,18 @@ public final class PushScratch {
      */
     public void pushFor(ChunkLevel level, Player p) {
         // Paper(collisions.skip-unpushable, 기본 켬): 밀 수 없는 플레이어(관전자·사다리에 매달림)는 밀기·cramming 없음
-        if (!p.isPushableByEntities() && org.domi.furnace.server.config.EntityHandleSettings.current().skipUnpushableCollisions()) return;
+        if (!p.isPushableByEntities() && level.game().handles().skipUnpushableCollisions()) return;
         collect(level, p, p.boundingBox());
         int n = size();
         if (n == 0) { clear(); return; }
         int rule = level.gameRuleInt("maxEntityCramming");
         if (rule > 0 && n > rule - 1 && p.random().nextInt(4) == 0) {
             // Paper "Don't apply cramming damage to players"(collisions.allow-player-cramming-damage, 기본 false): 굴림은 그대로, 피해만 없음
-            if (countNonPassengers() > rule - 1 && org.domi.furnace.server.config.EntityHandleSettings.current().allowPlayerCrammingDamage())
+            if (countNonPassengers() > rule - 1 && level.game().handles().allowPlayerCrammingDamage())
                 p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.CRAMMING, 6.0F);
         }
         if (!p.isSpectator()) {   // 관전자는 Paper 에서 isPushable 이 거짓이라 아예 이 루프에 오지 않는다 — 상한 횟수도 세지 않는다
-            int max = org.domi.furnace.server.config.EntityHandleSettings.current().maxEntityCollisions();
+            int max = level.game().handles().maxEntityCollisions();
             if (max < 0) pushAllBy(p);
             else pushCappedBy(p, max);
         }
