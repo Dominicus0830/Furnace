@@ -118,7 +118,7 @@ public class SculkCatalystBlockEntity extends BlockEntity implements GameEventLi
                     int i = death.experience();
                     if (i > 0) {
                         sculkSpreader.addCursors(level, new Pos((int) Math.floor(pos.x()), (int) Math.floor(pos.y() + 0.5), (int) Math.floor(pos.z())), i);
-                        if (dying.getKillCredit() instanceof Player killer) {
+                        if (dying.getLastHurtByMob() instanceof Player killer) {   // 바닐라: kill credit 이 아니라 마지막으로 때린 쪽
                             // getLastDamageSource() — 방금 죽은 피해
                             awardItSpreads(killer, KillCredit.lootOf(dying), KillCredit.source(death.type(), death.causing(), death.direct()));
                         }

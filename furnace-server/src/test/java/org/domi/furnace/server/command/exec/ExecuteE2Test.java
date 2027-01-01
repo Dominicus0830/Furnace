@@ -307,6 +307,15 @@ class ExecuteE2Test {
 
     // ---------------------------------------------------------------- predicate
 
+    /** 조건은 팀·효과·NBT 까지 본다(사본이 그 값을 빠뜨리지 않는다). */
+    @Test
+    void predicateSeesTeamAndNbtOfTheEntity() throws Exception {
+        loadPacks("red", "{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"team\":\"red\",\"nbt\":\"{Tags:[a]}\"}}");
+        run("team add red");
+        run("team join red @e[type=cow]");
+        assertEquals(1, run("execute as @e[type=cow] if predicate test:red run probe").callbacks());
+    }
+
     @Test
     void predicateEvaluatesRegisteredAndInlineConditions() throws Exception {
         loadPacks("always", "{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}");

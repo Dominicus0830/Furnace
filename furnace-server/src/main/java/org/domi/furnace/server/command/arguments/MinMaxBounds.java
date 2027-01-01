@@ -23,11 +23,13 @@ public record MinMaxBounds(Double min, Double max) {
         return (min == null || min * min <= sq) && (max == null || sq <= max * max);
     }
 
-    /** 바닐라 WrappedMinMaxBounds.matchesDegrees — 값을 -180..180 으로 접고, min>max 면 경계를 넘는 범위(f>=min 또는 f<=max). */
+    /**
+     * 바닐라 EntitySelectorParser.createRotationPredicate — 값을 -180..180 으로 접고, 빈 끝은 0 과 359(접으면 -1),
+     * min>max 면 경계를 넘는 범위(f>=min 또는 f<=max).
+     */
     public boolean matchesDegrees(double value) {
-        double f = wrapDegrees(value);
-        if (min != null && max != null && min > max) return f >= min || f <= max;
-        return matches(f);
+        double f = wrapDegrees(value), lo = min == null ? 0.0 : min, hi = max == null ? -1.0 : max;
+        return lo > hi ? f >= lo || f <= hi : f >= lo && f <= hi;
     }
 
     private static double wrapDegrees(double v) {
