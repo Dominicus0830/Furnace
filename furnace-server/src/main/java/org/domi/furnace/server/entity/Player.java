@@ -242,6 +242,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
         default void openContainerAt(int x, int y, int z) {}
 
+        /** 플러그인이 여는 용기 창: 잠금·막힘·거리를 보지 않는다. 어느 스레드에서든. */
+        default void openStorageAt(int x, int y, int z) {}
+
+        /** 다른(또는 자기) 플레이어의 주 인벤토리 36칸 창. 어느 스레드에서든. */
+        default void openPlayerView(Player target) {}
+
+        /** 지금 열린 서버 창(플러그인 메뉴가 아닌 것)의 제목만 다시 보낸다. 어느 스레드에서든. */
+        default void retitleOpenContainer(org.domi.furnace.api.text.Text title) {}
+
         /**
          * 블록에 매인 바닐라 창(제작대·모루 등)을 (x,y,z) 칸 것으로 연다 — 연결 스레드에서 이뤄지고, 열렸으면(InventoryOpenEvent 가 안 막았으면) done 이 true.
          * force 면 열린 창은 거리·블록 검사를 하지 않는다(CraftBukkit checkReachable=false). 어느 스레드에서든.
@@ -3722,6 +3731,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public boolean removedFromLevel() { return removedFromLevel; }
 
     public boolean chunkUntracked() { return chunkUntracked; }
+
+    /** 되살아남: 바닐라는 옛 플레이어를 청크 추적에서 빼고 새 플레이어를 넣어 시야 전체를 다시 보낸다. 죽고 20틱 전에 되살아나도 같다. */
+    private volatile boolean chunkResend;
+
+    public void resendAllChunks() { chunkResend = true; }
+
+    /** region 틱: 다시 보내라는 표시가 있었으면 지우고 참. */
+    public boolean takeChunkResend() {
+        if (!chunkResend) return false;
+        chunkResend = false;
+        return true;
+    }
 
     /** PlayerRoster 전용. */
     public void levelRemoval(boolean removed, boolean untracked) {

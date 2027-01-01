@@ -364,7 +364,7 @@ class InventoryAdapterTest {
             assertTrue(inv.isEmpty());
             assertEquals(0, inv.firstEmpty());
             assertEquals(-1, inv.first(Material.STONE));
-            assertThrows(IndexOutOfBoundsException.class, () -> inv.getItem(41));
+            assertNull(inv.getItem(41)); // Paper 도 플레이어 인벤토리는 칸 수 밖을 빈 칸으로 본다
             assertThrows(IndexOutOfBoundsException.class, () -> inv.setItem(-1, null));
         });
     }
@@ -582,7 +582,79 @@ class InventoryAdapterTest {
         assertThrows(IllegalArgumentException.class, () -> Bukkit.createInventory(null, 10));
         assertThrows(IllegalArgumentException.class, () -> Bukkit.createInventory(null, 63));
         assertThrows(IllegalArgumentException.class, () -> Bukkit.createInventory(null, InventoryType.CRAFTING), "만들 수 없는 종류");
-        assertThrows(UnsupportedFeature.class, () -> Bukkit.createInventory(null, InventoryType.ANVIL), "Furnace 메뉴 모양이 아직 없는 종류");
+        assertEquals(3, Bukkit.createInventory(null, InventoryType.ANVIL).getSize());
+        assertEquals(10, Bukkit.createInventory(null, InventoryType.WORKBENCH).getSize());
+        assertEquals(41, Bukkit.createInventory(null, InventoryType.PLAYER).getSize());
+        assertEquals(1, Bukkit.createInventory(null, InventoryType.LECTERN).getSize());
+    }
+
+    @Test
+    void opensPlayerAndLecternShapes() {
+        var bag = Bukkit.createInventory(null, InventoryType.PLAYER);
+        bag.setItem(3, new ItemStack(Material.DIAMOND, 2));
+        owner(() -> { player.openInventory(bag); });
+        awaitTicks(() -> bag.getViewers().size() == 1 && owner(() -> tp.player().openContainerType()) != null, "플레이어 모양 창");
+        owner(() -> player.closeInventory());
+        var book = Bukkit.createInventory(null, InventoryType.LECTERN);
+        book.setItem(0, new ItemStack(Material.WRITTEN_BOOK));
+        owner(() -> { player.openInventory(book); });
+        awaitTicks(() -> "minecraft:lectern".equals(owner(() -> tp.player().openContainerType())), "독서대 모양 창");
+        owner(() -> player.closeInventory());
+    }
+
+    /** 창을 여는 일은 연결 스레드와 region 을 거치니 몇 틱 안에 조건이 서야 한다. */
+    private void awaitTicks(java.util.function.BooleanSupplier done, String what) {
+        for (int i = 0; i < 100 && !done.getAsBoolean(); i++) server.tick(1);
+        assertTrue(done.getAsBoolean(), what);
+    }
+
+    @Test
+    void opensShapedInventoriesAndPlacedContainers() {
+        var anvil = Bukkit.createInventory(null, InventoryType.ANVIL);
+        anvil.setItem(1, new ItemStack(Material.DIAMOND, 3));
+        owner(() -> { player.openInventory(anvil); });
+        awaitTicks(() -> "minecraft:anvil".equals(owner(() -> tp.player().openContainerType())), "모루 모양 창");
+        assertEquals(Material.DIAMOND, owner(() -> player.getOpenInventory().getTopInventory().getItem(1).getType()));
+        owner(() -> player.closeInventory());
+
+        var world = Compat.world(server.overworld());
+        // 손이 닿지 않는 곳의 상자 — 플러그인이 연 창은 멀어도 닫히지 않는다
+        var far = new BlockPos(at.x() + 24, at.y() + 3, at.z());
+        server.loadChunk(far.chunkX(), far.chunkZ());
+        var inv = server.onRegion(far, () -> {
+            var block = world.getBlockAt(far.x(), far.y(), far.z());
+            block.setType(Material.CHEST);
+            var chest = ((org.bukkit.block.Chest) block.getState()).getInventory();
+            chest.setItem(2, new ItemStack(Material.EMERALD, 4));
+            return chest;
+        });
+        owner(() -> { player.openInventory(inv); });
+        awaitTicks(() -> "minecraft:chest".equals(owner(() -> tp.player().openContainerType())), "놓인 상자 창");
+        server.tick(10);
+        assertEquals("minecraft:chest", owner(() -> tp.player().openContainerType()), "멀어도 열려 있다");
+        assertEquals(Material.EMERALD, owner(() -> player.getOpenInventory().getTopInventory().getItem(2).getType()));
+        server.onRegion(far, () -> {
+            world.getBlockAt(far.x(), far.y(), far.z()).setType(Material.AIR);
+            return null;
+        });
+        awaitTicks(() -> owner(() -> tp.player().openContainerType()) == null, "상자가 사라지면 닫힌다");
+    }
+
+    @Test
+    void anvilWindowValuesOutsideTheEvent() {
+        owner(() -> { player.openAnvil(player.getLocation(), true); });
+        awaitTicks(() -> "minecraft:anvil".equals(owner(() -> tp.player().openContainerType())), "모루 창");
+        owner(() -> {
+            var anvil = (org.bukkit.inventory.AnvilInventory) player.getOpenInventory().getTopInventory();
+            assertEquals(0, anvil.getRepairCost());
+            assertEquals(40, anvil.getMaximumRepairCost());
+            anvil.setMaximumRepairCost(50);
+            assertEquals(50, anvil.getMaximumRepairCost());
+            anvil.setRepairCostAmount(2);
+            assertEquals(2, anvil.getRepairCostAmount());
+            player.getOpenInventory().setTitle("바꾼 제목");
+            player.closeInventory();
+        });
     }
 
     @Test

@@ -270,10 +270,10 @@ class BukkitChunkGeneratorWorldTest {
                         + " " + region.getType(bx, -61, bz) + " " + region.getHighestBlockYAt(bx, bz, HeightMap.WORLD_SURFACE_WG));
                 var e = assertThrows(IllegalArgumentException.class, () -> region.getType(bx + 40, 0, bz));
                 checks.add(e.getMessage());
-                // Paper 1.21.1 LimitedRegion 멤버: getWorld·getKey·Vector 판은 바로, 블록 틱·유체 상태는 UnsupportedFeature(T-218)
+                // Paper LimitedRegion 멤버: getWorld·getKey·Vector 판
                 checks.add((region.getWorld() == w) + " " + region.getKey() + " " + region.getBlockData(new Vector(bx, -61, bz)).getMaterial());
-                assertThrows(UnsupportedFeature.class, () -> region.scheduleBlockUpdate(new Vector(bx, -61, bz)));
-                assertThrows(UnsupportedFeature.class, () -> region.getFluidData(bx, -61, bz));
+                region.scheduleBlockUpdate(new Vector(bx, -61, bz));
+                region.scheduleFluidUpdate(new Vector(bx, -61, bz));
             }
         }
     }
@@ -301,6 +301,86 @@ class BukkitChunkGeneratorWorldTest {
         }
     }
 
+    /** 생성 중 영역의 블록 상태·바이옴·나무·충돌·엔티티 조회(Paper CraftLimitedRegion). */
+    @Test
+    void populatorsReadAndWriteStatesBiomesTreesAndEntities() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            List<String> checks = new CopyOnWriteArrayList<>();
+            List<Throwable> failed = new CopyOnWriteArrayList<>();
+            BlockPopulator all = new BlockPopulator() {
+                @Override
+                public void populate(WorldInfo w, Random random, int x, int z, LimitedRegion region) {
+                    if (x != 0 || z != 0) return;
+                    try {
+                        // 상자: 상태를 뜨고 사본 인벤토리에 넣으면 populate 뒤에 남는다
+                        region.setType(2, -60, 2, Material.CHEST);
+                        var chest = (org.bukkit.block.Chest) region.getBlockState(2, -60, 2);
+                        chest.getBlockInventory().addItem(new org.bukkit.inventory.ItemStack(Material.DIAMOND, 3));
+                        // 표지판: update 가 영역에 쓴다
+                        region.setType(4, -60, 4, Material.OAK_SIGN);
+                        var sign = (org.bukkit.block.Sign) region.getBlockState(4, -60, 4);
+                        sign.setLine(0, "gen");
+                        checks.add("sign " + sign.update());
+                        checks.add("tiles " + region.getTileEntities().size());
+                        region.setBiome(8, -60, 8, Biome.DESERT);
+                        checks.add("biome " + region.getBiome(8, -60, 8) + " " + (region.getComputedBiome(8, -60, 8) != null));
+                        var state = region.getBlockState(6, -61, 6);
+                        var wrong = region.getBlockState(2, -60, 2);
+                        assertThrows(IllegalArgumentException.class, () -> region.setBlockState(6, -61, 6, wrong));
+                        region.setBlockState(6, -61, 6, state);
+                        checks.add("collide " + region.hasCollisionsIn(new org.bukkit.util.BoundingBox(0, -61.5, 0, 1, -60.5, 1))
+                                + " " + region.hasCollisionsIn(new org.bukkit.util.BoundingBox(0, -59, 0, 1, -58, 1)));
+                        checks.add("sight " + region.lineOfSightExists(new Location(null, 1, -58, 1), new Location(null, 9, -58, 9))
+                                + " " + region.lineOfSightExists(new Location(null, 1, -58, 1), new Location(null, 1, -63, 1)));
+                        region.setType(12, -61, 12, Material.DIRT);
+                        List<Material> seen = new java.util.ArrayList<>();
+                        checks.add("dry " + region.generateTree(new Location(null, 12, -60, 12), new Random(1), org.bukkit.TreeType.TREE,
+                                (java.util.function.Predicate<org.bukkit.block.BlockState>) s -> {
+                                    seen.add(s.getType());
+                                    return false;
+                                }) + " " + seen.contains(Material.OAK_LOG) + " " + region.getType(12, -60, 12));
+                        checks.add("tree " + region.generateTree(new Location(null, 12, -60, 12), new Random(1), org.bukkit.TreeType.TREE)
+                                + " " + region.getType(12, -60, 12));
+                        checks.add("moon " + region.getMoonPhase());
+                        var item = region.spawnEntity(new Location(null, 8.5, -58, 8.5), org.bukkit.entity.EntityType.ITEM);
+                        region.setType(10, -59, 10, Material.STONE);
+                        var frame = region.spawn(new Location(null, 10, -59, 9), org.bukkit.entity.ItemFrame.class);
+                        checks.add("made " + item.getType() + " " + frame.getType() + " " + region.getEntities().size()
+                                + " " + region.getLivingEntities().size());
+                        assertThrows(IllegalArgumentException.class,
+                                () -> region.spawn(new Location(null, 1, -40, 1), org.bukkit.entity.ItemFrame.class));
+                    } catch (Throwable t) {
+                        failed.add(t);
+                    }
+                }
+            };
+            ChunkGenerator g = new ChunkGenerator() {
+                @Override
+                public void generateNoise(WorldInfo w, Random random, int x, int z, ChunkData data) {
+                    data.setRegion(0, -64, 0, 16, -60, 16, Material.STONE);
+                }
+
+                @Override
+                public List<BlockPopulator> getDefaultPopulators(World world) { return List.of(all); }
+
+                @Override
+                public boolean shouldGenerateMobs() { return false; }
+            };
+            World w = Bukkit.createWorld(new WorldCreator("regionfull").seed(5L).generator(g));
+            var got = onRegion(w, 8, 8, () -> {
+                var chest = (org.bukkit.block.Chest) w.getBlockAt(2, -60, 2).getState();
+                var sign = (org.bukkit.block.Sign) w.getBlockAt(4, -60, 4).getState();
+                int entities = w.getNearbyEntities(new Location(w, 9, -58, 9), 3, 3, 3).size();
+                return List.of(chest.getBlockInventory().all(Material.DIAMOND).values().stream().mapToInt(i -> i.getAmount()).sum() + "",
+                        sign.getLine(0), w.getBiome(8, -60, 8).name(), entities + "");
+            });
+            assertEquals(List.of(), failed);
+            assertEquals(List.of("sign true", "tiles 2", "biome DESERT true", "collide true false", "sight true false",
+                    "dry true true AIR", "tree true OAK_LOG", "moon FULL_MOON", "made ITEM ITEM_FRAME 2 0"), checks);
+            assertEquals(List.of("3", "gen", "DESERT", "2"), got);
+        }
+    }
+
     /** LimitedRegion 소환(T-218 일부): 생물은 생성 중 청크에 담겼다가 청크가 올라오면 엔티티가 된다. function 의 쓰기도 함께 담긴다. */
     @Test
     void populatorsSpawnLivingEntitiesIntoTheGeneratedChunk() throws Exception {
@@ -315,7 +395,7 @@ class BukkitChunkGeneratorWorldTest {
                     checks.add(bee.getType() + " " + region.spawnEntity(new Location(null, 12.5, -59, 12.5), org.bukkit.entity.EntityType.PIG).getType());
                     checks.add(assertThrows(IllegalArgumentException.class,
                             () -> region.spawnEntity(new Location(null, 100, -59, 0), org.bukkit.entity.EntityType.PIG)).getMessage());
-                    assertThrows(UnsupportedFeature.class, () -> region.spawnEntity(new Location(null, 2, -59, 2), org.bukkit.entity.EntityType.ARROW));
+                    checks.add(region.spawnEntity(new Location(null, 2.5, -59, 2.5), org.bukkit.entity.EntityType.ARROW).getType() + "");
                 }
             };
             ChunkGenerator g = new ChunkGenerator() {
@@ -340,8 +420,8 @@ class BukkitChunkGeneratorWorldTest {
                 java.util.Collections.sort(out);
                 return out;
             });
-            assertEquals(List.of("BEE PIG", "Coordinates 100, -59, 0 are not in the region"), checks);
-            assertEquals(List.of("BEE@4,4 gen-bee", "PIG@12,12"), found, "생성 중 소환한 생물이 청크와 함께 올라온다(function 의 쓰기 포함)");
+            assertEquals(List.of("BEE PIG", "Coordinates 100, -59, 0 are not in the region", "ARROW"), checks);
+            assertEquals(List.of("ARROW@2,2", "BEE@4,4 gen-bee", "PIG@12,12"), found, "생성 중 소환한 생물이 청크와 함께 올라온다(function 의 쓰기 포함)");
         }
     }
 

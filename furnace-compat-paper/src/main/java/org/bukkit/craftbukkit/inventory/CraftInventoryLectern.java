@@ -7,6 +7,10 @@ public class CraftInventoryLectern extends CraftInventory implements org.bukkit.
         super(handle, org.bukkit.event.inventory.InventoryType.LECTERN, () -> null);
     }
 
+    public CraftInventoryLectern(org.domi.furnace.api.inventory.Inventory handle, java.util.function.Supplier<org.bukkit.inventory.InventoryHolder> holder) {
+        super(handle, org.bukkit.event.inventory.InventoryType.LECTERN, holder);
+    }
+
     public CraftInventoryLectern(net.minecraft.world.Container inventory) {
         super(new org.domi.furnace.compat.nms.NmsContainerInventory(inventory), org.bukkit.event.inventory.InventoryType.LECTERN, inventory::getOwner);
     }

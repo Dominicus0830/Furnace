@@ -240,6 +240,8 @@ public final class CraftItemStack extends ItemStack {
         var h = live();
         String key = type.getKey().toString();
         if (h != null ? h.getItem().furnaceKey().equals(key) : type == Material.AIR) return;
+        // 목록에 없는 아이템은 AIR 로 읽히므로 setType(getType()) 이 지우지 않게 한다(Paper: 지금 종류와 같으면 그대로)
+        if (type == Material.AIR && h != null && !h.isEmpty() && org.domi.furnace.compat.paper.CompatItems.unlisted(h.getItem().furnaceKey())) return;
         if (type == Material.AIR || !type.isItem()) {
             handle = null;
             return;

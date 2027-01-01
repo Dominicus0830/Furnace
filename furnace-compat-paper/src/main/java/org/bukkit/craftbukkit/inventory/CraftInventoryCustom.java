@@ -94,11 +94,26 @@ public class CraftInventoryCustom extends CraftInventory {
 
     private static MenuType menuType(InventoryType type) {
         return switch (type) {
-            case CHEST, ENDER_CHEST, BARREL, SHULKER_BOX -> MenuType.CHEST_3;
+            case CHEST, ENDER_CHEST, BARREL -> MenuType.CHEST_3;
+            case SHULKER_BOX -> MenuType.SHULKER_BOX;
             case DISPENSER, DROPPER -> MenuType.DISPENSER;
             case HOPPER -> MenuType.HOPPER;
-            default -> throw new UnsupportedFeature("Bukkit.createInventory(" + type + ")",
-                    "the Furnace menu framework does not have that screen shape yet (only chest, dispenser and hopper shapes work)");
+            case FURNACE -> MenuType.FURNACE;
+            case BLAST_FURNACE -> MenuType.BLAST_FURNACE;
+            case SMOKER -> MenuType.SMOKER;
+            case WORKBENCH -> MenuType.WORKBENCH;
+            case ENCHANTING -> MenuType.ENCHANTING;
+            case BREWING -> MenuType.BREWING;
+            case ANVIL -> MenuType.ANVIL;
+            case SMITHING -> MenuType.SMITHING;
+            case BEACON -> MenuType.BEACON;
+            case LOOM -> MenuType.LOOM;
+            case CARTOGRAPHY -> MenuType.CARTOGRAPHY;
+            case GRINDSTONE -> MenuType.GRINDSTONE;
+            case STONECUTTER -> MenuType.STONECUTTER;
+            case PLAYER -> MenuType.PLAYER;
+            case LECTERN -> MenuType.LECTERN;
+            default -> throw new IllegalArgumentException("Inventory Type '" + type + "' is not creatable");
         };
     }
 
@@ -129,11 +144,31 @@ public class CraftInventoryCustom extends CraftInventory {
             return new CraftInventoryView(p, ender, InventoryType.ENDER_CHEST, InventoryType.ENDER_CHEST.getDefaultTitle(), null);
         }
         if (!(inventory instanceof CraftInventoryCustom own)) {
+            if (inventory instanceof CraftInventory storage && openStorage(p, storage)) {
+                return new CraftInventoryView(p, storage, storage.getType(), storage.getType().getDefaultTitle(), null);
+            }
             throw new UnsupportedFeature("HumanEntity#openInventory(" + inventory.getType() + ")",
-                    "Furnace can only open inventories made by a plugin (Bukkit.createInventory) as a window - opening block or entity storage windows is not available yet");
+                    "Furnace can open plugin inventories, containers in the player's world, entity storage and player inventories - not an unplaced block's");
         }
         p.furnaceHandle().openMenu(own.menu);
         return new CraftInventoryView(p, own, own.getType(), own.title, null);
+    }
+
+    /** 놓인 용기 블록(큰 상자 포함)이나 칸을 가진 엔티티의 창을 연다. 그런 인벤토리가 아니면 false. */
+    private static boolean openStorage(org.bukkit.craftbukkit.entity.CraftPlayer p, CraftInventory inventory) {
+        org.bukkit.inventory.InventoryHolder holder = inventory.getHolder();
+        org.bukkit.Location at = holder instanceof org.bukkit.block.DoubleChest big ? big.getLocation()
+                : holder instanceof org.bukkit.block.BlockState block && block.isPlaced() ? block.getLocation() : null;
+        if (at != null) {
+            if (!java.util.Objects.equals(at.getWorld(), p.getWorld())) return false;
+            p.furnaceHandle().openStorage(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+            return true;
+        }
+        if (inventory instanceof org.bukkit.inventory.PlayerInventory && holder instanceof org.bukkit.craftbukkit.entity.CraftPlayer owner) {
+            p.furnaceHandle().openInventoryOf(owner.furnaceHandle());
+            return true;
+        }
+        return holder instanceof org.bukkit.craftbukkit.entity.CraftEntity entity && p.furnaceHandle().openStorage(entity.furnaceHandle());
     }
 
     /** HumanEntity#getOpenInventory. */

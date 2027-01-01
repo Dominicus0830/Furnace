@@ -75,6 +75,16 @@ final class CommandRegistryImpl implements CommandRegistry {
         return registerNames(plugin, name, aliases, (n, ns) -> treeNode(plugin, ns, n, root));
     }
 
+    @Override
+    public synchronized Collection<String> registerExact(FurnacePlugin plugin, String key, BasicCommand command) {
+        String name = key.toLowerCase(Locale.ROOT);
+        if (dispatcher().getRoot().getChild(name) != null) return List.of();
+        dispatcher().getRoot().addChild(node(plugin, name, name, command).build());
+        owned.computeIfAbsent(plugin, k -> ConcurrentHashMap.newKeySet()).add(name);
+        resendTrees();
+        return List.of(name);
+    }
+
     /** 이름·별칭·"플러그인:이름" 을 트리에 붙이고 접속자에게 다시 보낸다. build(짧은 이름, 트리에 붙는 이름). */
     private Collection<String> registerNames(FurnacePlugin plugin, String name, List<String> aliases,
                                              java.util.function.BiFunction<String, String, CommandNode<CommandSource>> build) {

@@ -39,10 +39,7 @@ public class CraftJukebox extends org.bukkit.craftbukkit.block.CraftBlockEntityS
     public JukeboxInventory getInventory() {
         if (!isPlaced()) return getSnapshotInventory();
         var live = BlockInventories.live(dimension(), position());
-        if (live == null) {
-            throw new org.domi.furnace.compat.paper.UnsupportedFeature("CraftJukebox#getInventory", "the jukebox block entity is gone");
-        }
-        return (JukeboxInventory) live;
+        return live == null ? getSnapshotInventory() : (JukeboxInventory) live;   // 칸의 블록 엔티티가 없어졌으면 Paper 처럼 이 상태의 것
     }
 
     @Override

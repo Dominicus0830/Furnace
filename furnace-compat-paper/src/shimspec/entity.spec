@@ -39,6 +39,8 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   lastLavaContact => org.domi.furnace.compat.nms.NmsEntityFields.lastLavaContact read=owner write
   removalReason => org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason read=owner write
   portalProcess => org.domi.furnace.compat.nms.NmsEntityFields.portalProcess read=owner write
+  # 플러그인이 만든 플레이어(인형)가 상속한 필드로 데이터 칸을 쓴다(2026-12-27) — getEntityData() 와 같은 객체
+  entityData => org.domi.furnace.compat.nms.NmsEntityFields.entityData read=any
   fluidOnEyes => org.domi.furnace.compat.nms.NmsEntityFields.fluidOnEyes read=owner
   collisionLoadChunks => org.domi.furnace.compat.nms.NmsEntityFields.collisionLoadChunks read=any write
   forceDrops => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write

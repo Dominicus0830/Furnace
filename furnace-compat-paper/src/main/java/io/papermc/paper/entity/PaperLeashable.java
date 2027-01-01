@@ -22,10 +22,10 @@ public interface PaperLeashable extends Leashable {
         if (holder == null) return unleash();
         if (holder.isDead()) return false;
         java.util.UUID id = holder.getUniqueId();
-        return org.domi.furnace.compat.paper.EntityStates.read(handle(), org.domi.furnace.api.entity.LeashableState.class, s -> s.leashTo(id), false, "Leashable#setLeashHolder");
+        return org.domi.furnace.compat.paper.EntityStates.change(handle(), org.domi.furnace.api.entity.LeashableState.class, s -> s.leashTo(id), false, "Leashable#setLeashHolder");
     }
 
     private boolean unleash() {
-        return org.domi.furnace.compat.paper.EntityStates.read(handle(), org.domi.furnace.api.entity.LeashableState.class, org.domi.furnace.api.entity.LeashableState::unleash, false, "Leashable#setLeashHolder");
+        return org.domi.furnace.compat.paper.EntityStates.change(handle(), org.domi.furnace.api.entity.LeashableState.class, org.domi.furnace.api.entity.LeashableState::unleash, false, "Leashable#setLeashHolder");
     }
 }
