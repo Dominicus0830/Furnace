@@ -87,6 +87,17 @@ class GameRules {
         return key;
     }
 
+    /** 모든 규칙을 이름순으로 돈다(바닐라: 규칙마다 visit 다음에 종류별 visitBoolean·visitInteger). */
+    public static void visitGameRuleTypes(GameRuleTypeVisitor visitor) { GAME_RULE_TYPES.forEach((key, type) -> callVisitorCap(visitor, key, type)); }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Value<T>> void callVisitorCap(GameRuleTypeVisitor visitor, Key<?> key, Type<?> type) {
+        Key<T> k = (Key<T>) key;
+        Type<T> t = (Type<T>) type;
+        visitor.visit(k, t);
+        t.callVisitor(visitor, k);
+    }
+
     /** 새 값이 온 규칙의 알림(월드 없는 값에서만 부른다 — 월드 값은 서버가 이미 알렸다). */
     private static void reducedDebugInfo(ServerLevel level, BooleanValue value) {
         byte event = (byte) (value.get() ? 22 : 23);
@@ -198,6 +209,8 @@ class GameRules {
         }
 
         public T createRule() { return constructor.apply(this); }
+
+        public void callVisitor(GameRuleTypeVisitor visitor, Key<T> key) { visitorCaller.call(visitor, key, this); }
     }
 
     interface VisitorCaller<T extends Value<T>> {

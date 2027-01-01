@@ -263,6 +263,16 @@ public final class ShimCalledInternalsProbe {
             seen.add(inv.getClass().getSimpleName() + " " + (recipe instanceof org.bukkit.Keyed k ? k.getKey() : null) + " " + (inv.getResult() == null ? null : inv.getResult().getType()));
         }, Bukkit.getPluginManager().getPlugin("Order"));
         server.tick(2);
+        // 창을 안 연 플레이어의 보기: 인벤토리 클릭 이벤트의 getCurrentItem 이 가는 길(CraftInventoryView → CraftInventoryCrafting.getItem)
+        server.onRegion(spot, () -> { part("own crafting grid", () -> {
+            var view = p.getOpenInventory();
+            var grid = (org.bukkit.craftbukkit.inventory.CraftInventoryCrafting) view.getTopInventory();
+            view.setItem(1, new org.bukkit.inventory.ItemStack(Material.STICK, 2));
+            same("grid item by view", Material.STICK, view.getItem(1).getType());
+            same("grid item", 2, grid.getItem(1).getAmount());
+            same("empty grid slot", true, grid.getItem(2) == null || grid.getItem(2).getType() == Material.AIR);
+            view.setItem(1, null);
+        }); return null; });
         t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
