@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftBlaze extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Blaze {
 
     public CraftBlaze(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftBlaze(server, entity)}. */
+    public CraftBlaze(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Blaze entity) { super(server, entity); }
 }

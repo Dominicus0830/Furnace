@@ -10,6 +10,9 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
 
     public CraftVillager(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftVillager(server, entity)}. */
+    public CraftVillager(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.npc.Villager entity) { super(server, entity); }
+
     @Override
     public Profession getProfession() {
         return org.bukkit.Registry.VILLAGER_PROFESSION.getOrThrow(key(EntityStates.read(furnaceHandle(), M, MobState::villagerProfession, "minecraft:none", "Villager#getProfession")));

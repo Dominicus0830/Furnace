@@ -8,6 +8,9 @@ public class CraftRabbit extends org.bukkit.craftbukkit.entity.CraftAnimals impl
 
     public CraftRabbit(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftRabbit(server, entity)}. */
+    public CraftRabbit(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Rabbit entity) { super(server, entity); }
+
     /** 바닐라 Rabbit.Variant 순서(BROWN~SALT 는 번호 0~5, EVIL 은 99 → THE_KILLER_BUNNY). */
     @Override
     public Type getRabbitType() {

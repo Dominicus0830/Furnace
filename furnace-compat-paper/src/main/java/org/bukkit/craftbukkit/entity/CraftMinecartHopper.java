@@ -5,6 +5,9 @@ public final class CraftMinecartHopper extends org.bukkit.craftbukkit.entity.Cra
 
     public CraftMinecartHopper(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecartHopper(server, entity)}. */
+    public CraftMinecartHopper(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.MinecartHopper entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
 
     @Override

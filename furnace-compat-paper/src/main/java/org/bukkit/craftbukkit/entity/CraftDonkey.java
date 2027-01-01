@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftDonkey extends org.bukkit.craftbukkit.entity.CraftChestedHorse implements org.bukkit.entity.Donkey {
 
     public CraftDonkey(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftDonkey(server, entity)}. */
+    public CraftDonkey(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.Donkey entity) { super(server, entity); }
 }

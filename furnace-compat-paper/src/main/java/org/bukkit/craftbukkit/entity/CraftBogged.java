@@ -5,6 +5,9 @@ public class CraftBogged extends org.bukkit.craftbukkit.entity.CraftAbstractSkel
 
     public CraftBogged(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftBogged(server, entity)}. */
+    public CraftBogged(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Bogged entity) { super(server, entity); }
+
     @Override public org.bukkit.entity.Skeleton.SkeletonType getSkeletonType() { return org.bukkit.entity.Skeleton.SkeletonType.BOGGED; }
 
     @Override

@@ -8,6 +8,9 @@ public class CraftPufferFish extends org.bukkit.craftbukkit.entity.CraftFish imp
 
     public CraftPufferFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftPufferFish(server, entity)}. */
+    public CraftPufferFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Pufferfish entity) { super(server, entity); }
+
     @Override public int getPuffState() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::pufferfishPuffState, 0, "PufferFish#getPuffState"); }
 
     @Override public void setPuffState(int state) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setPufferfishPuffState(state), "PufferFish#setPuffState"); }

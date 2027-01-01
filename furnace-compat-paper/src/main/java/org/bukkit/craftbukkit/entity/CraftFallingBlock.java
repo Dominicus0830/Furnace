@@ -10,6 +10,9 @@ public class CraftFallingBlock extends org.bukkit.craftbukkit.entity.CraftEntity
 
     public CraftFallingBlock(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftFallingBlock(server, entity)}. */
+    public CraftFallingBlock(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.item.FallingBlockEntity entity) { super(server, entity); }
+
     @Override
     public org.bukkit.Material getMaterial() { return getBlockData().getMaterial(); }
 

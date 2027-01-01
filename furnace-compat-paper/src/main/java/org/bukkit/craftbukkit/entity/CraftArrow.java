@@ -5,6 +5,9 @@ public class CraftArrow extends org.bukkit.craftbukkit.entity.CraftAbstractArrow
 
     public CraftArrow(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftArrow(server, entity)}. */
+    public CraftArrow(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.AbstractArrow entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     private java.util.List<org.domi.furnace.api.entity.MobEffect> customEffects() {

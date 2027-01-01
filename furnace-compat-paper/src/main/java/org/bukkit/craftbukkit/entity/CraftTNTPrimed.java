@@ -10,6 +10,9 @@ public class CraftTNTPrimed extends org.bukkit.craftbukkit.entity.CraftEntity im
 
     public CraftTNTPrimed(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftTNTPrimed(server, entity)}. */
+    public CraftTNTPrimed(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.item.PrimedTnt entity) { super(server, entity); }
+
     @Override public float getYield() { return EntityStates.read(furnaceHandle(), X, ExplosiveState::yield, 4.0F, "Explosive#getYield"); }
 
     @Override public void setYield(float yield) { EntityStates.write(furnaceHandle(), X, s -> s.setYield(yield), "Explosive#setYield"); }

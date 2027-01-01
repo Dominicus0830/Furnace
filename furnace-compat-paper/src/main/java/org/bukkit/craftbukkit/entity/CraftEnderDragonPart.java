@@ -5,6 +5,9 @@ public class CraftEnderDragonPart extends org.bukkit.craftbukkit.entity.CraftCom
 
     public CraftEnderDragonPart(org.domi.furnace.compat.paper.DragonPartHandle handle) { super(handle); }
 
+    /** Paper {@code CraftEnderDragonPart(server, entity)}. */
+    public CraftEnderDragonPart(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.boss.EnderDragonPart entity) { super(server, entity); }
+
     @Override public org.bukkit.entity.EnderDragon getParent() { return (org.bukkit.entity.EnderDragon) super.getParent(); }
 
     @Override public String toString() { return "CraftEnderDragonPart"; }

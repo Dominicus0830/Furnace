@@ -21,6 +21,9 @@ public class CraftAreaEffectCloud extends org.bukkit.craftbukkit.entity.CraftEnt
 
     public CraftAreaEffectCloud(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftAreaEffectCloud(server, entity)}. */
+    public CraftAreaEffectCloud(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.AreaEffectCloud entity) { super(server, entity); }
+
     @Override public float getRadius() { return EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::radius, 0F, "AreaEffectCloud#getRadius"); }
 
     @Override public void setRadius(float value) { EntityStates.write(furnaceHandle(), S, s -> s.setRadius(value), "AreaEffectCloud#setRadius"); }

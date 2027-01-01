@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftBlockAttachedEntity extends org.bukkit.craftbukkit.entity.CraftEntity {
 
     public CraftBlockAttachedEntity(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftBlockAttachedEntity(server, entity)}. */
+    public CraftBlockAttachedEntity(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.BlockAttachedEntity entity) { super(server, entity); }
 }

@@ -9,6 +9,9 @@ public class CraftVex extends org.bukkit.craftbukkit.entity.CraftMonster impleme
 
     public CraftVex(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftVex(server, entity)}. */
+    public CraftVex(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Vex entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     private org.bukkit.Location at(org.domi.furnace.api.world.BlockPos p) { return p == null ? null : new org.bukkit.Location(getWorld(), p.x(), p.y(), p.z()); }

@@ -35,6 +35,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         super(server, entity);
         this.handle = (org.domi.furnace.api.entity.Player) super.furnaceHandle();
         if (entity.furnaceOutsideWorld()) {
+            furnaceUntwin();   // 이 객체가 그 플레이어의 CraftPlayer 자리를 대신한다
             ((CraftPlayer) entity.furnaceBukkitRaw()).clearPermissionState();   // 앞 객체와 equals 가 같아 구독 칸을 함께 쓴다 — 걷고 다시 셈한다
             Compat.adoptDetachedPlayer(this);
             recalculatePermissions();
@@ -105,6 +106,19 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public long getFirstPlayed() { return handle.firstPlayed(); }
+
+    /** Paper CraftPlayer#setFirstPlayed. */
+    public void setFirstPlayed(long firstPlayed) { handle.setFirstPlayed(firstPlayed); }
+
+    /** Paper CraftPlayer#setHandle. */
+    public void setHandle(net.minecraft.server.level.ServerPlayer entity) { super.setHandle(entity); }
+
+    /** Paper CraftPlayer#disconnect(이유): 대화를 모두 끝내고 Bukkit 권한 계산을 걷는다(접속을 끊지는 않는다). */
+    public void disconnect(String reason) {
+        var t = conversations;
+        if (t != null) t.abandonAllConversations();
+        clearPermissionState();
+    }
 
     @Override
     public long getLastPlayed() { return handle.lastPlayed(); }
@@ -644,6 +658,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /** Paper: 비율을 켠 플레이어에게 최대 체력 속성을 비율 값으로 바꿔 속성 묶음과 체력을 다시 보낸다(서버가 한 번에 한다). */
     public void updateScaledHealth() { handle.updateScaledHealth(); }
+
+    /** Paper {@code updateScaledHealth(sendHealth)}: 속성 묶음과 체력을 다시 보낸다(Furnace 는 둘을 늘 같이 보낸다). */
+    public void updateScaledHealth(boolean sendHealth) { handle.updateScaledHealth(); }
 
     /** Paper: 보낼 속성 묶음에서 최대 체력을 빼고, 비율이면 비율 값(아니면 진짜 최대 체력)으로 새 최대 체력 속성을 넣는다. 비율 꺼짐·강제 아님이면 그대로. */
     public void injectScaledMaxHealth(java.util.Collection<net.minecraft.world.entity.ai.attributes.AttributeInstance> collection, boolean force) {

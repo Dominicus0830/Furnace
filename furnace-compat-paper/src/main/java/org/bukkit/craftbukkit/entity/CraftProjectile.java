@@ -13,4 +13,7 @@ public class CraftProjectile extends AbstractProjectile implements Projectile {
             "minecraft:fishing_bobber", "minecraft:firework_rocket");
 
     public CraftProjectile(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftProjectile(server, entity)}. */
+    public CraftProjectile(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.Projectile entity) { super(server, entity); }
 }

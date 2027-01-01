@@ -5,6 +5,9 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     public CraftAbstractArrow(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftAbstractArrow(server, entity)}. */
+    public CraftAbstractArrow(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.AbstractArrow entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     @Override public int getKnockbackStrength() { return 0; }

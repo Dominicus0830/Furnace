@@ -8,6 +8,9 @@ public class CraftPolarBear extends org.bukkit.craftbukkit.entity.CraftAnimals i
 
     public CraftPolarBear(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftPolarBear(server, entity)}. */
+    public CraftPolarBear(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.PolarBear entity) { super(server, entity); }
+
     @Override public boolean isStanding() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::polarBearStanding, false, "PolarBear#isStanding"); }
 
     @Override public void setStanding(boolean standing) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setPolarBearStanding(standing), "PolarBear#setStanding"); }

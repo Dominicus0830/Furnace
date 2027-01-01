@@ -7,6 +7,9 @@ public class CraftLeash extends org.bukkit.craftbukkit.entity.CraftBlockAttached
 
     public CraftLeash(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftLeash(server, entity)}. */
+    public CraftLeash(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.LeashFenceKnotEntity entity) { super(server, entity); }
+
     @Override
     public BlockFace getAttachedFace() { return getFacing().getOppositeFace(); }
 

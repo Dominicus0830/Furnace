@@ -10,6 +10,9 @@ public class CraftFireball extends org.bukkit.craftbukkit.entity.AbstractProject
 
     public CraftFireball(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftFireball(server, entity)}. */
+    public CraftFireball(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.AbstractHurtingProjectile entity) { super(server, entity); }
+
     @Override public float getYield() { return EntityStates.read(furnaceHandle(), X, ExplosiveState::yield, 1.0F, "Explosive#getYield"); }
 
     /** 큰 불덩이는 ExplosionPower 도 정수로 바꾼다(Paper CraftLargeFireball.setYield). */

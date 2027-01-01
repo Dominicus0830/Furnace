@@ -17,6 +17,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
     public CraftLivingEntity(org.domi.furnace.api.entity.LivingEntity handle) { super(handle); }
 
+    /** Paper {@code CraftLivingEntity(server, entity)}. */
+    public CraftLivingEntity(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.LivingEntity entity) { super(server, entity); }
+
     @Override
     public <T extends org.bukkit.entity.Projectile> T launchProjectile(Class<? extends T> projectile, org.bukkit.util.Vector velocity,
                                                                        java.util.function.Consumer<? super T> function) {
