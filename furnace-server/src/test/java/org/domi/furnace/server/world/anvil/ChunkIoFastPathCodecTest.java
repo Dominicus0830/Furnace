@@ -94,7 +94,9 @@ class ChunkIoFastPathCodecTest {
         SplittableRandom r = new SplittableRandom(0xDEF1);
         for (int iter = 0; iter < 300; iter++) {
             byte[] data = randomPayload(r);
-            assertArrayEquals(legacyDeflate(data, Compression.LEVEL), Compression.deflate(data), "iter=" + iter + " n=" + data.length);
+            assertArrayEquals(legacyDeflate(data, Compression.LEVEL), Compression.deflateJava(data), "iter=" + iter + " n=" + data.length);
+            // 네이티브(libdeflate) 쪽은 바이트가 다르다 — 자바 Inflater(바닐라가 쓰는 것)로 풀면 같은 본문이어야 한다
+            assertArrayEquals(data, legacyInflate(Compression.deflate(data)), "native iter=" + iter + " n=" + data.length);
         }
     }
 

@@ -36,6 +36,8 @@ under META-INF/furnace/libraries/. Each is licensed under its own terms.
 - JLine (BSD 3-Clause) — licenses/third-party/jline-LICENSE.txt
 - ASM (BSD 3-Clause) — licenses/third-party/asm-LICENSE.txt
 - JOML (MIT) — licenses/third-party/joml-LICENSE.txt
+- libdeflate 1.25 (MIT, https://github.com/ebiggers/libdeflate) — licenses/third-party/libdeflate-LICENSE.txt. 고치지 않은 소스를 tools/native-compress/ 의
+  JNI 껍데기와 함께 빌드해 META-INF/native/ 에 네이티브 파일로 싣는다(zlib 압축).
 
 Paper (https://github.com/PaperMC/Paper): 호환 jar(furnace-compat-paper.jar, furnace-compat-shells.jar)에는 Paper 서버에서 복사한 코드와 클래스
 (ca/spottedleaf 포함)가 들어 있다. Paper 는 Spigot·Bukkit·CraftBukkit 에서 이어받아 GPL-3.0 이고, 일부 기여자의 코드는 MIT 다 —

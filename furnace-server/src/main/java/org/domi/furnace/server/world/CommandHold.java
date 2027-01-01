@@ -71,6 +71,7 @@ public final class CommandHold implements AutoCloseable {
 
     @Override
     public void close() {
+        drain();   // 묶음의 끝에서 맡은 후속 단계가 남지 않게(바깥에서 연 쪽은 명령 큐 밖의 코드도 이 안에서 돌린다)
         CURRENT.set(null);
         access.close();
     }

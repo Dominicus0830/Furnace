@@ -95,6 +95,7 @@ public final class FurnaceMain {
             log.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
             return;
         }
+        org.domi.furnace.server.mem.HugePages.start();   // 힙을 많이 쓰기 전에
         // 구조물·데이터 팩 기본값·영어 언어 파일은 jar 에 없고 Mojang 서버 jar 에서 푼다 — 무엇이든 읽기 전에(EULA 동의 뒤).
         try {
             org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
@@ -152,6 +153,11 @@ public final class FurnaceMain {
         if (!org.domi.furnace.server.world.anvil.Compression.configure(props.regionFileCompression)) {
             log.error("Invalid `region-file-compression` value `{}` in server.properties. Please use one of: deflate, gzip, lz4, none, zstd",
                     props.regionFileCompression);
+        }
+        if (org.domi.furnace.server.compress.NativeDeflate.available()) {
+            log.info(Lang.t("compress.native", org.domi.furnace.server.compress.NativeDeflate.platform()));
+        } else {
+            log.info(Lang.t("compress.java", org.domi.furnace.server.compress.NativeDeflate.failure()));
         }
         if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.ZSTD) {
             log.warn(Lang.t("config.zstd"));
@@ -266,6 +272,9 @@ public final class FurnaceMain {
         org.domi.furnace.server.config.StartupWarnings.proxy(props.onlineMode, config.bungeecord(), config.velocitySecret(),
                 loginContext.limits().proxyProtocol(), loginContext.limits().proxyTrusted().isEmpty()).forEach(log::warn);
 
+        final var threadPlan = org.domi.furnace.server.sched.ThreadPlan.load(furnaceProps, Runtime.getRuntime().availableProcessors(), config.regionThreads(), config.ioThreads());
+        org.domi.furnace.server.sched.ThreadPlan.install(threadPlan);   // 아래의 모든 풀보다 먼저
+
         // region 은 동적(Folia 방식): 가까운 청크끼리 한 region, 떨어진 무리끼리는 작업 스레드 풀에서 병렬.
         FurnaceSchedulerImpl scheduler = new FurnaceSchedulerImpl(config.tickNanos(), config.regionThreads());
         // 전역 지연 작업(플러그인 runDelayed·Bukkit 스케줄러·자동 저장)은 처음부터 서버 틱으로만 센다 — 건너뛴 틱은 스케줄러도 건너뛴다(A14-04).
@@ -326,7 +335,7 @@ public final class FurnaceMain {
                 registries.indexOf("minecraft:worldgen/biome", "minecraft:plains"));
         int biomeCount = registries.entries("minecraft:worldgen/biome").size();
         int biomeDirectBits = Math.max(1, 32 - Integer.numberOfLeadingZeros(biomeCount - 1));
-        ChunkWorkerPool chunkPool = new ChunkWorkerPool(Runtime.getRuntime().availableProcessors());
+        ChunkWorkerPool chunkPool = new ChunkWorkerPool(threadPlan.chunkPrepare());
         var dimension = org.domi.furnace.server.world.DimensionType.byLevelKey("minecraft:overworld");   // 높이는 데이터 팩이 바꿨을 수 있다
         var regionStore = new org.domi.furnace.server.world.anvil.RegionFileStore(dimension.storageDir(worldDir), "region", props.syncChunkWrites);
         var chunkCodec = new org.domi.furnace.server.world.anvil.AnvilChunkCodec(blockRegistry, itemRegistry,
@@ -385,7 +394,7 @@ public final class FurnaceMain {
         org.domi.furnace.server.sched.BackgroundPriority.enable();   // 생성 스레드가 뜨기 전에
         // 생성 호출자 스레드 — 실제 계산은 ChunkPipeline 의 ForkJoin 풀(코어 수)에서 하고 여기서는 대부분 기다린다.
         // 동시에 진행하는 청크 수를 코어 수만큼 둬야 장식(청크마다 직렬 구간)이 겹쳐 돌며 풀이 놀지 않는다.
-        int genThreads = Math.max(2, Runtime.getRuntime().availableProcessors());
+        int genThreads = threadPlan.generateAhead();
         // 대기열은 넣은 순이 아니라 플레이어와 가까운 순 + 시야 밖 미리 불러오기 취소 + 플레이어당 생성 칸(T-170, GenQueue 머리말)
         var genSettings = org.domi.furnace.server.world.GenQueue.Settings.fromSystem(genThreads, World.defaultMaxChunkSendsInFlight());
         // 생성 조절기(T-172, worldgen.tick-guard, 기본 꺼짐 — 결정 W-2): 켜면 region 틱이 밀릴 때 동시 생성 수를 줄인다
@@ -555,8 +564,9 @@ public final class FurnaceMain {
         for (World w : dimensions.all()) if (!pluginGenerated.contains(w.dimension())) w.startTicking();
         // 종료 훅은 등록 순: 월드들(자기 큐 분리) → 공유 풀 → fallback → global
         if (regionPool != null) scheduler.addCloseHook(regionPool::close);
-        log.info(Lang.t("sched.threads", genThreads, config.regionThreads(),
-                Lang.t(regionPool != null ? "sched.pool-shared" : "sched.pool-per-dimension"), dimensions.all().size()));
+        log.info(Lang.t("sched.threads", threadPlan.cores(), threadPlan.region(),
+                Lang.t(regionPool != null ? "sched.pool-shared" : "sched.pool-per-dimension"), dimensions.all().size(),
+                threadPlan.network(), threadPlan.generate(), threadPlan.chunkPrepare(), threadPlan.disk()));
         regionPoolSettings.warnOversubscription(config.regionThreads(), dimensions.all().size(),
                 Runtime.getRuntime().availableProcessors(), log::warn);
         // 명령·서버 상태 핸들. /stop 은 종료 훅을 도는 별도 스레드에서 끝낸다(스케줄러 스레드에서 exit 하면 훅과 교착).
@@ -739,6 +749,7 @@ public final class FurnaceMain {
                 })
                 .on(ShutdownSequence.Step.CLOSE_PLUGINS, () -> {
                     core.closeProfileFill();
+                    profileCache.saveOnStop();
                     core.plugins().pluginsImpl().closeAll();
                     core.plugins().close();
                 });

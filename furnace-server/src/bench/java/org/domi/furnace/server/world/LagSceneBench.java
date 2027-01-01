@@ -104,7 +104,7 @@ class LagSceneBench {
         RegionPos rp = new RegionPos(0, 0);
         List<ConcurrentEmbeddedChannel> channels = new ArrayList<>();
         List<Player> players = new ArrayList<>();
-        boolean many = List.of("players", "frames", "maps", "crowd", "pickup", "natural", "city").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
+        boolean many = List.of("players", "frames", "maps", "crowd", "pickup", "natural", "city", "gather").contains(f[0]);   // <이름>:<사람 수>:<너비>:… 모두 걷는다
         boolean sky = Boolean.getBoolean("furnace.bench.sky") || List.of("natural", "spawner", "raid", "zvillage").contains(f[0]);   // 하늘 밝기를 서버처럼 갱신한다(몹이 어두울 때만 생긴다). 나머지 장면은 예전 값과 견주려고 낮 밝기 그대로
         int nPlayers = many ? Integer.parseInt(f[1]) : 1;
         java.util.Random pr = new java.util.Random(7);
@@ -125,7 +125,7 @@ class LagSceneBench {
             channels.add(ch);
             Player p = new Player(w.entityIds().next(), new UUID(1, i), "P" + i, ch);
             p.inventory(new PlayerInventory());
-            p.vitals().loadGameTypes(null, f[0].equals("chase") || f[0].equals("city") ? GameMode.SURVIVAL : GameMode.CREATIVE, false);
+            p.vitals().loadGameTypes(null, f[0].equals("chase") || f[0].equals("city") || f[0].equals("gather") ? GameMode.SURVIVAL : GameMode.CREATIVE, false);
             double x = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : f[0].equals("chase") ? 0.5 : 24.5, z = pspan > 0 ? pr.nextInt(pspan) - pspan / 2 + 0.5 : 0.5;
             if (f[0].equals("maps")) p.inventory().set(36, map(0));   // 모두 같은 지도를 손에
             if (f[0].equals("pickup")) for (int k = 0; k < 36; k++) p.inventory().set(PlayerInventory.windowSlot(k), item("dirt", 64));   // 꽉 찬 인벤토리
@@ -138,8 +138,9 @@ class LagSceneBench {
         sched.region(rp).execute(() -> {
             Region r = w.regionAt(rp);
             for (Player p : players) r.adopt(p);
-            for (int x = -13; x <= 13; x++) for (int z = -13; z <= 13; z++) r.chunkAtBlocking(new ChunkPos(x, z));
-            act[0] = build(r.level(), f);
+            int cr = f[0].equals("gather") ? pspan / 32 + view + 3 : 13;   // 넓은 장면은 가장자리까지 미리 올려 둔다(걷는 동안 올라오면 해시가 판마다 다르다)
+            for (int x = -cr; x <= cr; x++) for (int z = -cr; z <= cr; z++) r.chunkAtBlocking(new ChunkPos(x, z));
+            act[0] = build(r.level(), f, players);
         }).get();
         long setupMs = (System.nanoTime() - s0) / 1_000_000;
         long[] ns = new long[ticks], actNs = new long[ticks];
@@ -388,6 +389,35 @@ class LagSceneBench {
         };
     }
 
+    /**
+     * gather:<사람 수>:<너비>[:<몬스터 수>] — 넓은 곳(800×800)에 많은 사람이 모인 한 region. 160 칸마다 마을 하나(주민 6·소와 양 8·깔때기 고리 둘·관찰자 시계 넷)가 있고,
+     * 밤이라 몬스터(좀비·스켈레톤·거미)가 고르게 퍼져 사람을 쫓는다. 사람은 생존 모드지만 틱마다 체력을 채운다(죽으면 장면이 달라진다).
+     */
+    private static Action gather(RegionLevel l, java.util.Random rnd, int span, int monsters, List<Player> players) {
+        int half = span / 2;
+        for (int tx = -half + 80; tx < half; tx += 160) for (int tz = -half + 80; tz < half; tz += 160) {
+            for (int i = 0; i < 2; i++) {   // 깔때기 고리: 넷이 돌아가며 옮긴다
+                int hx = tx - 20 + i * 3, hz = tz - 20;
+                l.setBlock(new Pos(hx + 1, Y, hz), with("hopper", "facing", "south"), 3);
+                l.setBlock(new Pos(hx + 1, Y, hz + 1), with("hopper", "facing", "west"), 3);
+                l.setBlock(new Pos(hx, Y, hz + 1), with("hopper", "facing", "north"), 3);
+                l.setBlock(new Pos(hx, Y, hz), with("hopper", "facing", "east"), 3);
+                if (l.getBlockEntity(new Pos(hx, Y, hz)) instanceof ContainerBlockEntity c) c.items[0] = item("cobblestone", 64);
+            }
+            for (int i = 0; i < 4; i++) {
+                int x = tx + 8, z = tz - 20 + i * 2;
+                l.setBlock(new Pos(x, Y, z), st("redstone_lamp"), 3);
+                l.setBlock(new Pos(x + 3, Y, z), st("redstone_lamp"), 3);
+                l.setBlock(new Pos(x + 1, Y, z), with("observer", "facing", "east"), 3);
+                l.setBlock(new Pos(x + 2, Y, z), with("observer", "facing", "west"), 3);
+            }
+            for (int i = 0; i < 14; i++) put(l, i < 6 ? "villager" : i < 10 ? "cow" : "sheep", tx - 16 + rnd.nextDouble() * 20, Y, tz - 12 + rnd.nextDouble() * 30, rnd);
+        }
+        String[] kinds = {"zombie", "zombie", "skeleton", "spider"};
+        for (int i = 0; i < monsters; i++) put(l, kinds[i % kinds.length], -half + rnd.nextDouble() * span, Y, -half + rnd.nextDouble() * span, rnd);
+        return (lv, t) -> { for (Player p : players) p.vitals().heal(20f); };
+    }
+
     private static void put(RegionLevel l, String mob, double x, double y, double z, java.util.Random rnd) {
         Entity e = Entities.create(l, "minecraft:" + mob);
         e.moveTo(x, y, z, rnd.nextFloat() * 360, 0);
@@ -399,7 +429,7 @@ class LagSceneBench {
         if (l.getBlockEntity(p) instanceof ContainerBlockEntity c) for (int i = 0; i < c.items.length; i++) c.items[i] = item("cobblestone", 64);
     }
 
-    private static Action build(RegionLevel l, String[] f) {
+    private static Action build(RegionLevel l, String[] f, List<Player> players) {
         java.util.Random rnd = new java.util.Random(1);
         switch (f[0]) {
             case "natural" -> {   // natural:<사람 수>:<너비>[:<주기>] — 밤 평지에서 몹이 저절로 생긴다. 주기를 주면 그때마다 몹을 지운다(빨리 날아다녀 몹이 늘 뒤에 남는 것처럼)
@@ -826,6 +856,7 @@ class LagSceneBench {
                 return null;
             }
             case "city" -> { return city(l, rnd, Integer.parseInt(f[2]), f.length > 3 ? Integer.parseInt(f[3]) : 1); }
+            case "gather" -> { return gather(l, rnd, Integer.parseInt(f[2]), f.length > 3 ? Integer.parseInt(f[3]) : 1000, players); }
             case "boom" -> {   // boom:<creeper|end_crystal|tnt_minecart>:<수>:<너비> — 한꺼번에 점화
                 int n = Integer.parseInt(f[2]), span = Integer.parseInt(f[3]);
                 box(l, -30, Y, -30, 29, Y + 3, 29, st("stone"), 2);

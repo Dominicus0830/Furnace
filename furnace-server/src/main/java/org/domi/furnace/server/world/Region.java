@@ -67,6 +67,10 @@ public final class Region {
     volatile Region mergedInto;
     volatile boolean ticking;
     volatile Thread tickThread;
+    /** 마지막으로 이 region 을 꺼낸 워커. 다음 틱도 그 워커(= 자료가 아직 캐시에 있는 코어)가 맡게 한다 — 힌트일 뿐 바쁘면 아무나 맡는다. 쓰기는 잠금 안. */
+    volatile Thread home;
+    /** 계측(-Dfurnace.tickstats): 앞 차례와 다른 워커가 꺼낸 횟수(잠금 안에서 쓴다). */
+    int homeMoves;
     boolean yielded;
     boolean queued;
     long nextTickNanos;
@@ -1856,6 +1860,7 @@ public final class Region {
     private long lapT;
 
     private void lap(int i) {
+        org.domi.furnace.server.net.LoopWakes.poll();
         if (!Regionizer.STATS) return;
         long n = System.nanoTime();
         long d = n - lapT;
@@ -1961,6 +1966,23 @@ public final class Region {
 
     int sprintLeft() { return sprintLeft; }
 
+    /**
+     * 틱 머리: 플레이어마다 바뀐 속도·데이터를 보는 사람에게 보낸다. 붐비면 서로 밀려 거의 모두가 매 틱 속도를 내므로 (사람 × 보는 사람) 개가 된다 —
+     * 받는 사람마다 모아 이벤트 루프 작업 하나로 넘긴다(받는 순서는 같다).
+     */
+    private void sendPlayerChanges() {
+        Player[] all = players.values().toArray(new Player[0]);
+        for (Player p : all) p.beginGather();
+        try {
+            for (Player sp : all) {
+                if (players.get(sp.entityId()) != sp) continue;   // 속도 이벤트가 앞 사람 차례에 다른 region 으로 옮겼다
+                sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
+            }
+        } finally {
+            for (Player p : all) p.endGather();
+        }
+    }
+
     /** 틱 구역 step 표마다 이 region 에 남은 틱(구역이 없으면 null). 이 region 스레드만. */
     private java.util.Map<TickZoneSet.Step, Integer> zoneStepsLeft;
 
@@ -1994,7 +2016,7 @@ public final class Region {
             tickHookStart = System.nanoTime();
             tickHook = gameEvents.regionTickStart(this, !frozen);
         }
-        for (Player sp : players.values()) sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
+        sendPlayerChanges();
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
             level.pollLight();   // 빛 작업 모드: 끝난 빛 묶음을 이 틱이 보기 전에 건다(끄면 할 일 없음)
             TickZoneSet zones = world.tickZones();   // 플러그인 틱 구역 — 없으면 EMPTY 라 아래는 예전 길 그대로
@@ -2021,6 +2043,7 @@ public final class Region {
         // 복사본을 돈다 — 플레이어 틱 안의 플러그인 이벤트가 다른 플레이어를 이 region 으로·밖으로 옮길 수 있다(gatherRiders)
         for (Player p : players.values().toArray(new Player[0])) {
             if (players.get(p.entityId()) != p) continue;
+            org.domi.furnace.server.net.LoopWakes.poll();
             if (p.isDisconnected()) {
                 // ServerPlayer.disconnect: 자고 있었으면 깨운다(목록 갱신은 빠진 뒤 — onTrackingEnd)
                 if (p.isSleeping() && level != null) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, level, true, false);
@@ -2452,7 +2475,7 @@ public final class Region {
         if (players.isEmpty()) return 0;
         org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
         int n = 0;
-        int near = collectSpawnCenters();
+        var near = spawnCenters();
         for (long key : spawnCandidates()) {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
             if (!closeToSpawnCenter(cx, cz, near)) continue;
@@ -2916,30 +2939,25 @@ public final class Region {
         return spawnCandidates = java.util.Arrays.copyOf(out, n);
     }
 
-    /** 자연 스폰 범위의 가운데가 되는 플레이어들의 x·z(번갈아). 있는 청크마다 모든 플레이어를 견주므로 틱에 한 번 모아 둔다. */
-    private double[] spawnCenters = new double[16];
-
-    /** 돌려주는 값: 가운데 수. */
-    private int collectSpawnCenters() {
-        if (spawnCenters.length < players.size() * 2) spawnCenters = new double[players.size() * 4];
+    /** 자연 스폰 범위의 가운데가 되는 플레이어들. 있는 청크마다 견주므로 틱에 한 번 모아 둔다. */
+    private org.domi.furnace.server.entity.spawn.PlayersByX spawnCenters() {
+        int[] index = new int[players.size()];
+        double[] x = new double[index.length], z = new double[index.length];
         int n = 0;
         for (Player p : players.values()) {
             if (p.chunkUntracked() || p.gameMode() == GameMode.SPECTATOR) continue;   // anyPlayerCloseEnoughForSpawning 은 playerMap(추적 중인 플레이어)만 본다
-            spawnCenters[2 * n] = p.x();
-            spawnCenters[2 * n++ + 1] = p.z();
+            x[n] = p.x();
+            z[n] = p.z();
+            index[n] = n++;
         }
-        return n;
+        return new org.domi.furnace.server.entity.spawn.PlayersByX(index, n, x, z);
     }
 
     /** 모아 둔 플레이어 하나가 체비셰프 {@link #NATURAL_SPAWN_RANGE} 청크 안이고 청크 중심에서 128 블록 안인가. */
-    private boolean closeToSpawnCenter(int cx, int cz, int centers) {
-        double[] c = spawnCenters;
+    private static boolean closeToSpawnCenter(int cx, int cz, org.domi.furnace.server.entity.spawn.PlayersByX centers) {
         double mx = cx * 16 + 8, mz = cz * 16 + 8;
-        for (int i = 0; i < centers; i++) {
-            double px = c[2 * i], pz = c[2 * i + 1], dx = mx - px, dz = mz - pz;
-            if (!(dx * dx + dz * dz < 16384.0)) continue;
-            int pcx = (int) Math.floor(px) >> 4, pcz = (int) Math.floor(pz) >> 4;
-            if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) <= NATURAL_SPAWN_RANGE) return true;
+        for (int k = centers.from(mx, 128.0); centers.until(k, mx, 128.0); k++) {
+            if (centers.within(k, mx, mz, 128.0) && Math.max(Math.abs(centers.chunkX(k) - cx), Math.abs(centers.chunkZ(k) - cz)) <= NATURAL_SPAWN_RANGE) return true;
         }
         return false;
     }
@@ -5008,6 +5026,29 @@ public final class Region {
     }
 
     /**
+     * {@link #playerPairing} 을 번들로. 바로 앞에 만든 것과 내용이 같으면 그것을 그대로 준다 — 한곳에 몰려 접속하면 모두가 모두에게 이 묶음을 보내므로
+     * 바이트를 받는 사람마다 새로 만들지 않는다.
+     */
+    private static org.domi.furnace.server.net.io.PacketBundle pairingBundle(World world, EntityView b, Player shown) {
+        var now = playerPairing(world, b);
+        if (shown == null) return new org.domi.furnace.server.net.io.PacketBundle(now);
+        var last = shown.pairingBundle;
+        if (last != null && samePackets(last.packets(), now)) return last;
+        return shown.pairingBundle = new org.domi.furnace.server.net.io.PacketBundle(now);
+    }
+
+    private static boolean samePackets(java.util.List<org.domi.furnace.server.net.protocol.Packet> a, java.util.List<org.domi.furnace.server.net.protocol.Packet> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            var x = a.get(i);
+            var y = b.get(i);
+            // 데이터·속성·장비는 바뀔 때마다 새로 만드는 공개 사본이라 같은 객체일 때만 같다. 자리와 머리 방향은 매번 새로 만드니 값으로 본다
+            if (x != y && !((x instanceof SpawnEntity || x instanceof SetHeadRotation) && x.equals(y))) return false;
+        }
+        return true;
+    }
+
+    /**
      * 플러그인 ServerEntity.sendChanges(플레이어 대상, 대상의 주인 스레드): 이 region 에서 b 를 추적하는 관찰자마다 지금 바뀐 이동·회전을 보낸다
      * (매 틱 하는 broadcastMove 를 한 번 더 — 바닐라도 부르면 그만큼 더 보낸다).
      */
@@ -5028,7 +5069,7 @@ public final class Region {
     private void spawnPlayerFor(Player a, EntityView b, PlayerTrack.Pose pose) {
         Player shown = world.onlinePlayer(b.entityId());
         // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 추적은 하되 스폰 묶음을 보내지 않는다
-        if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(playerPairing(world, b));
+        if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(pairingBundle(world, b, shown));
         startTracking(a, b.entityId(), new PlayerTrack(pose, b.generation(), org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())));
     }
 
