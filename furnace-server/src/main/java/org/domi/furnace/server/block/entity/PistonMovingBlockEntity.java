@@ -2,6 +2,7 @@
 // 틱마다 진행도 +0.5, 1 이 된 다음 틱에 옮기던 블록을 이웃 모양에 맞춰 놓는다(finalTick 은 그 자리에서 바로).
 package org.domi.furnace.server.block.entity;
 
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
@@ -99,7 +100,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
             if (B.block(level.getBlockState(pos)) == MOVING_PISTON) {
                 int s = B.updateFromNeighbourShapes(movedState, level, pos);
                 if (B.isAir(s)) {
-                    level.setBlock(pos, movedState, 84);
+                    level.setBlock(pos, movedState, PaperSettings.current().allowPistonDuplication() ? 84 : 86);
                     B.updateOrDestroy(movedState, s, level, pos, 3, BlockLevel.UPDATE_LIMIT);
                 } else {
                     if (WATERLOGGED.has(s) && WATERLOGGED.is(s)) s = WATERLOGGED.with(s, false);

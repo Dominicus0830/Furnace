@@ -7,19 +7,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
+import org.domi.furnace.server.config.game.GameTest;
+import org.domi.furnace.server.config.game.GameValues;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.Player;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class SpawnPolicyStateTest {
-
-    @AfterEach
-    void restoreConfig() { SpawnConfig.install(null); }
 
     private static Player player(int id) {
         Player p = new Player(id, UUID.randomUUID(), "P" + id, new ConcurrentEmbeddedChannel());
@@ -40,9 +38,9 @@ class SpawnPolicyStateTest {
         assertSame(SpawnPolicyState.VANILLA, wsp.state(), "아무것도 걸지 않으면 같은 불변 칸");
         for (MobCategory c : MobCategory.values()) {
             if (!SpawnConfig.spawns(c)) continue;
-            assertEquals(c.max(), wsp.state().cap(c), c.key());
-            assertEquals(c.max(), wsp.state().playerCap(c), c.key());
-            assertEquals(c.max(), wsp.state().playerCap(UUID.randomUUID(), c), c.key());
+            assertEquals(c.max(), wsp.state().cap(c, GameValues.DEFAULT), c.key());
+            assertEquals(c.max(), wsp.state().playerCap(c, GameValues.DEFAULT), c.key());
+            assertEquals(c.max(), wsp.state().playerCap(UUID.randomUUID(), c, GameValues.DEFAULT), c.key());
         }
         assertFalse(wsp.state().hasFilters());
         assertEquals(70, MobCategory.MONSTER.max());
@@ -62,24 +60,24 @@ class SpawnPolicyStateTest {
 
     @Test
     void resolutionOrderIsPlayerThenWorldThenConfigThenVanilla() {
-        SpawnConfig.install(SpawnConfig.from(props("spawn.limit.monster", "50", "spawn.player-limit.monster", "40"), w -> {}));
+        GameValues g = GameTest.values("", props("spawn.limit.monster", "50", "spawn.player-limit.monster", "40"));
         var wsp = new WorldSpawnPolicy();
         UUID u = UUID.randomUUID();
-        assertEquals(50, wsp.state().cap(MobCategory.MONSTER), "설정이 바닐라 위");
-        assertEquals(40, wsp.state().playerCap(u, MobCategory.MONSTER));
-        assertEquals(10, wsp.state().cap(MobCategory.CREATURE), "다른 종류는 바닐라");
+        assertEquals(50, wsp.state().cap(MobCategory.MONSTER, g), "설정이 바닐라 위");
+        assertEquals(40, wsp.state().playerCap(u, MobCategory.MONSTER, g));
+        assertEquals(10, wsp.state().cap(MobCategory.CREATURE, g), "다른 종류는 바닐라");
         wsp.setCap(MobCategory.MONSTER, 20);
         wsp.setPlayerCap(MobCategory.MONSTER, 15);
-        assertEquals(20, wsp.state().cap(MobCategory.MONSTER), "월드별 값이 설정 위");
-        assertEquals(15, wsp.state().playerCap(u, MobCategory.MONSTER));
+        assertEquals(20, wsp.state().cap(MobCategory.MONSTER, g), "월드별 값이 설정 위");
+        assertEquals(15, wsp.state().playerCap(u, MobCategory.MONSTER, g));
         wsp.setPlayerCap(u, MobCategory.MONSTER, 2);
-        assertEquals(2, wsp.state().playerCap(u, MobCategory.MONSTER), "그 사람 값이 맨 위");
-        assertEquals(15, wsp.state().playerCap(UUID.randomUUID(), MobCategory.MONSTER), "다른 사람은 기본 플레이어 상한");
+        assertEquals(2, wsp.state().playerCap(u, MobCategory.MONSTER, g), "그 사람 값이 맨 위");
+        assertEquals(15, wsp.state().playerCap(UUID.randomUUID(), MobCategory.MONSTER, g), "다른 사람은 기본 플레이어 상한");
         wsp.resetCap(MobCategory.MONSTER);
-        assertEquals(50, wsp.state().cap(MobCategory.MONSTER), "지우면 설정으로 돌아간다");
+        assertEquals(50, wsp.state().cap(MobCategory.MONSTER, g), "지우면 설정으로 돌아간다");
         // 0 은 유효한 값(그 종류는 스폰 안 함)이고 "정하지 않음"과 다르다
         wsp.setCap(MobCategory.MONSTER, 0);
-        assertEquals(0, wsp.state().cap(MobCategory.MONSTER));
+        assertEquals(0, wsp.state().cap(MobCategory.MONSTER, g));
     }
 
     @Test
@@ -89,9 +87,9 @@ class SpawnPolicyStateTest {
         assertThrows(IllegalArgumentException.class, () -> wsp.setCap(MobCategory.MISC, 5), "MISC 는 자연 스폰이 없다");
         assertThrows(IllegalArgumentException.class, () -> wsp.setPlayerCap(UUID.randomUUID(), MobCategory.MISC, 5));
         wsp.setCap(MobCategory.MONSTER, SpawnConfig.MAX_CAP);
-        assertEquals(SpawnConfig.MAX_CAP, wsp.state().cap(MobCategory.MONSTER));
+        assertEquals(SpawnConfig.MAX_CAP, wsp.state().cap(MobCategory.MONSTER, GameValues.DEFAULT));
         wsp.setCap(MobCategory.MONSTER, 50_000);   // 플러그인 값은 Paper 처럼 상한 없이 따른다
-        assertEquals(50_000, wsp.state().cap(MobCategory.MONSTER));
+        assertEquals(50_000, wsp.state().cap(MobCategory.MONSTER, GameValues.DEFAULT));
     }
 
     @Test
@@ -185,13 +183,17 @@ class SpawnPolicyStateTest {
 
     @Test
     void configDefaultsToVanillaAndParsesValues() {
-        assertEquals(70, SpawnConfig.DEFAULT.cap(MobCategory.MONSTER));
         List<String> warns = new ArrayList<>();
-        var c = SpawnConfig.from(props("spawn.limit.monster", " 40 ", "spawn.player-limit.creature", "6", "spawn.limit.water_ambient", "0"), warns::add);
-        assertEquals(40, c.cap(MobCategory.MONSTER));
-        assertEquals(70, c.playerCap(MobCategory.MONSTER), "안 쓴 키는 바닐라");
-        assertEquals(6, c.playerCap(MobCategory.CREATURE));
-        assertEquals(0, c.cap(MobCategory.WATER_AMBIENT));
+        Properties p = props("spawn.limit.monster", " 40 ", "spawn.player-limit.creature", "6", "spawn.limit.water_ambient", "0");
+        SpawnConfig.check(p, warns::add);
+        GameValues g = GameTest.values("", p);
+        SpawnPolicyState s = SpawnPolicyState.VANILLA;
+        assertEquals(40, s.cap(MobCategory.MONSTER, g));
+        assertEquals(70, s.playerCap(MobCategory.MONSTER, g), "안 쓴 키는 바닐라");
+        assertEquals(6, s.playerCap(MobCategory.CREATURE, g));
+        assertEquals(0, s.cap(MobCategory.WATER_AMBIENT, g));
+        assertEquals(30, s.cap(MobCategory.MONSTER, GameTest.values("mob-spawning: {by-category: {monster: {limit: 30}}}\n", p)), "furnace.yml 이 이긴다");
+        assertEquals(70, s.cap(MobCategory.MONSTER, GameTest.values("mob-spawning: {enabled: false}\n", p)), "묶음을 끄면 바닐라");
         assertEquals(1, warns.size(), "0 은 경고: " + warns);
         assertTrue(warns.get(0).contains("spawn.limit.water_ambient"), warns.get(0));
     }
@@ -199,13 +201,13 @@ class SpawnPolicyStateTest {
     @Test
     void configWarnsOnRiskyAndUnknownKeysAndRejectsBadValues() {
         List<String> warns = new ArrayList<>();
-        SpawnConfig.from(props("spawn.limit.monster", "500", "spawn.limit.monsterz", "5"), warns::add);
+        SpawnConfig.check(props("spawn.limit.monster", "500", "spawn.limit.monsterz", "5"), warns::add);
         assertEquals(2, warns.size(), warns.toString());
         assertTrue(warns.stream().anyMatch(w -> w.contains("3 times") && w.contains("spawn.limit.monster")), warns.toString());
         assertTrue(warns.stream().anyMatch(w -> w.contains("Unknown setting key") && w.contains("monsterz")), warns.toString());
-        assertThrows(IllegalArgumentException.class, () -> SpawnConfig.from(props("spawn.limit.monster", "-1"), w -> {}));
-        assertThrows(IllegalArgumentException.class, () -> SpawnConfig.from(props("spawn.limit.monster", "abc"), w -> {}));
-        assertThrows(IllegalArgumentException.class, () -> SpawnConfig.from(props("spawn.player-limit.creature", "10001"), w -> {}));
+        assertThrows(IllegalArgumentException.class, () -> SpawnConfig.check(props("spawn.limit.monster", "-1"), w -> {}));
+        assertThrows(IllegalArgumentException.class, () -> SpawnConfig.check(props("spawn.limit.monster", "abc"), w -> {}));
+        assertThrows(IllegalArgumentException.class, () -> SpawnConfig.check(props("spawn.player-limit.creature", "10001"), w -> {}));
         assertTrue(SpawnConfig.knownKeys().contains("spawn.limit.underground_water_creature"));
         assertFalse(SpawnConfig.knownKeys().contains("spawn.limit.misc"));
     }

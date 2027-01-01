@@ -79,6 +79,7 @@ public class CraftConsoleCommandSender extends ServerCommandSender implements Co
 
     @Override
     public boolean hasPermission(String name) {
+        if (org.domi.furnace.compat.CompatSettings.flag("console.has-all-permissions", false)) return true;
         Boolean attached = attachedValue(name);
         return attached != null ? attached : Compat.furnace().console().hasPermission(name);
     }

@@ -56,6 +56,10 @@ public class Zombie extends Monster {
     final class ZombieAttackTurtleEggGoal extends org.domi.furnace.server.entity.ai.goal.RemoveBlockGoal {
         ZombieAttackTurtleEggGoal(PathfinderMob mob, double speed, int verticalRange) { super("minecraft:turtle_egg", mob, speed, verticalRange); }
 
+        /** Paper 는 끄면 이 목표를 아예 달지 않는다 — 여기서 먼저 막아 난수를 쓰지 않는다. */
+        @Override
+        public boolean canUse() { return level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_TARGET_EGGS) && super.canUse(); }
+
         @Override
         public void playDestroyProgressSound(ChunkLevel level, org.domi.furnace.server.block.Pos pos) {
             level.playSound(null, pos, "minecraft:entity.zombie.destroy_egg", "hostile", 0.5F, 0.9F + Zombie.this.random.nextFloat() * 0.2F);
@@ -76,7 +80,9 @@ public class Zombie extends Monster {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));
         targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers(ZombifiedPiglin.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, AbstractVillager.class, false, Villager::isAbstractVillager));
+        if (level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_TARGET_VILLAGERS)) {   // Spigot: 끄면 목표를 달지 않는다(생길 때 한 번)
+            targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, AbstractVillager.class, false, Villager::isAbstractVillager));
+        }
         targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, IronGolem.class, true));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal(this, Turtle.class, 10, true, false, Turtle.BABY_ON_LAND_SELECTOR));
     }
@@ -188,8 +194,9 @@ public class Zombie extends Monster {
     public boolean killedEntity(LivingEntity victim) {
         boolean ok = super.killedEntity(victim);
         int diff = level.difficulty();
-        if ((diff == 2 || diff == 3) && victim instanceof Villager v) {
-            if (diff != 3 && random.nextBoolean()) return ok;
+        double chance = level.game().d(org.domi.furnace.server.config.game.GameKeys.INFECTION_CHANCE);
+        if ((diff == 2 || diff == 3 || chance >= 0) && victim instanceof Villager v) {
+            if (chance < 0 ? diff != 3 && random.nextBoolean() : random.nextDouble() * 100.0 >= chance) return ok;
             if (zombifyVillager(level, v, blockPosition(), isSilent()) == null) return ok;
             ok = false;
         }
@@ -217,7 +224,8 @@ public class Zombie extends Monster {
 
     /** Zombie.DOOR_BREAKING_PREDICATE: 어려움(3)에서만. */
     private final org.domi.furnace.server.entity.ai.goal.BreakDoorGoal breakDoorGoal =
-            new org.domi.furnace.server.entity.ai.goal.BreakDoorGoal(this, difficulty -> difficulty == 3);
+            new org.domi.furnace.server.entity.ai.goal.BreakDoorGoal(this,
+                    difficulty -> org.domi.furnace.server.entity.ai.goal.BreakDoorGoal.allows(Zombie.this, difficulty, difficulty == 3));
 
     /** Zombie.setCanBreakDoors: 땅 길찾기일 때만, 문을 열 수 있게 하고 문 부수기 목표(우선순위 1)를 붙이거나 뗀다. */
     public void setCanBreakDoors(boolean v) {
@@ -314,7 +322,7 @@ public class Zombie extends Monster {
     public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
         super.finalizeSpawn(r, difficulty);
         float special = difficulty.specialMultiplier();
-        setCanPickUpLoot(r.nextFloat() < 0.55F * special);
+        setCanPickUpLoot(level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_ALWAYS_LOOT) || r.nextFloat() < 0.55F * special);
         // 바닐라 1.21.1(ckw.finalizeSpawn): spawnData == null 이면 new ZombieGroupData(getSpawnAsBabyOdds(r), true) — 두 번째 값은 상수 true 라
         // 난수를 쓰지 않는다(예전 nextBoolean 은 모든 좀비 스폰의 난수를 한 번 더 소비하던 오류).
         boolean baby = getSpawnAsBabyOdds(r);
@@ -332,7 +340,7 @@ public class Zombie extends Monster {
     public void finalizeSpawnWithGroup(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, boolean baby, boolean canSpawnJockey) {
         super.finalizeSpawn(r, difficulty);
         float special = difficulty.specialMultiplier();
-        setCanPickUpLoot(r.nextFloat() < 0.55F * special);
+        setCanPickUpLoot(level().game().bool(org.domi.furnace.server.config.game.GameKeys.ZOMBIES_ALWAYS_LOOT) || r.nextFloat() < 0.55F * special);
         finishFinalizeSpawn(r, difficulty, baby, canSpawnJockey, false);
     }
 
@@ -410,7 +418,8 @@ public class Zombie extends Monster {
         entityData.set(DATA_BABY, baby);
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
         speed.materialize().removeModifier(BABY_MODIFIER_ID);
-        if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, 0.5, AttributeModifier.ADD_MULTIPLIED_BASE));
+        double boost = level == null ? 0.5 : level.game().d(org.domi.furnace.server.config.game.GameKeys.BABY_ZOMBIE_SPEED);
+        if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, boost, AttributeModifier.ADD_MULTIPLIED_BASE));
     }
 
     /** Zombie.onSyncedDataUpdated: 아기 칸이 바뀌면 refreshDimensions. */

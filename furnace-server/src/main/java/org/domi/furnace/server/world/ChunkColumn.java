@@ -42,6 +42,8 @@ public final class ChunkColumn {
     private boolean wgHeightmapsFrozen;
     private byte[] cachedSerializedBody;
     private int cachedBodyLooks;
+    /** 엑스레이 막기의 이 청크 몫(이웃에게 줄 면·본문을 만든 조건). 켜진 적이 없으면 null. 주인 region 스레드가 만든다. */
+    private AntiXrayColumn antiXray;
     // 지금 직렬화 중인 본문(현재 modCount 기준). 같은 버전을 동시에 요청한 플레이어들이 하나의 결과(같은 byte[])를 받아
     // 스냅샷·직렬화·공유 압축 프레임이 한 번씩만 돈다. touch() 가 비운다. 쓰기는 주인 region 스레드 전용이고, 직렬화 풀은 일을 시작할 때
     // 읽기만 한다(volatile — 자기 일이 아직 진행 표시인가 = 그 사이 청크가 안 바뀌었나, T-011). touch() 는 비어 있지 않을 때만 쓴다.
@@ -1286,6 +1288,7 @@ public final class ChunkColumn {
         modCount++;
         cachedSerializedBody = null;
         if (inflightSerializedBody != null) inflightSerializedBody = null;   // volatile 쓰기는 진행 중일 때만(월드젠 블록마다 불린다)
+        if (antiXray != null) antiXray.dropPlain();
         cachedMotionBlockingHeightmap = null;
         cachedWorldSurfaceHeightmap = null;
         cachedSnapshot = null;
@@ -1299,7 +1302,16 @@ public final class ChunkColumn {
         modCount++;
         cachedSerializedBody = null;
         if (inflightSerializedBody != null) inflightSerializedBody = null;
+        if (antiXray != null) antiXray.dropPlain();
         cachedSnapshot = null;
+    }
+
+    AntiXrayColumn antiXray() { return antiXray; }
+
+    AntiXrayColumn antiXrayOrCreate() {
+        AntiXrayColumn a = antiXray;
+        if (a == null) antiXray = a = new AntiXrayColumn();
+        return a;
     }
 
     public long modCount() { return modCount; }

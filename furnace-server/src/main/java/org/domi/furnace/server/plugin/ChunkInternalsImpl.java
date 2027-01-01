@@ -2608,7 +2608,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> e.xo;
             case OLD_Y -> e.yo;
             case OLD_Z -> e.zo;
-            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldBlockingDelay;
+            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldDelay();
             case EYE_HEIGHT -> e.eyeHeight();
             case IN_BLOCK_STATE -> e.inBlockState();
             case ATTACHED_POS -> {
@@ -4889,7 +4889,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 // 바닐라 toggleBanner: MapBanner.fromWorld(level, pos)(깃발 블록 엔티티가 없으면 null) + 레벨 시각
                 var col = column(e.world(), e.x() >> 4, e.z() >> 4, "MapItemSavedData#toggleBanner");
                 var banner = col == null ? null : mapBannerAt(col, e.x(), e.y(), e.z());
-                return d.toggleBanner(e.x(), e.z(), banner, handle(e.world()).handle().dayTime());
+                var level = handle(e.world()).handle();
+                return d.toggleBanner(e.x(), e.z(), banner, level.dayTime(), level.game().i(org.domi.furnace.server.config.game.GameKeys.MAP_FRAME_CURSOR_LIMIT));
             }
             case MapEdit.CheckBanners e -> {
                 // 바닐라 checkBanners: 그 열의 깃발마다 MapBanner.fromWorld(level, pos) 와 같지 않으면 지운다(청크가 없으면 fromWorld 도 null)

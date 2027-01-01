@@ -96,14 +96,71 @@
 | `gravity-block-portal-dupe` | ON/OFF | true | true|false | 엔드 포털로 넘어간 중력 블록(모래·자갈 등)이 제자리에도 놓이는 바닐라 복제 현상. false 면 복제되지 않는다(바닐라와 달라짐) |  |
 | `explosion.paper-rules` | ON/OFF | true | true\|false | Paper 만의 폭발 규칙: 반경 0.1 미만 무시, 터진 피스톤 머리의 받침도 파괴, 엔더 드래곤은 본체 기준 피해. false 면 바닐라(vanilla 프리셋) |  |
 | `motd-format` | plain|legacy|markup | plain | plain|legacy|markup | server.properties motd 해석 방식(plain=바닐라) |  |
+| `messages.whitelist` | text | You are not whitelisted on this server! | 글(& 색 코드, \n 줄바꿈) | 화이트리스트 거절 문구(spigot.yml). 비우면 바닐라 번역 문구 |  |
+| `messages.server-full` | text | The server is full! | 글 | 서버가 꽉 찼을 때 문구(spigot.yml). 비우면 바닐라 |  |
+| `messages.unknown-command` | text | Unknown command. Type "/help" for help. | 글 | 없는 명령 이름에 보내는 문구(spigot.yml). 비우면 바닐라 오류 |  |
+| `messages.outdated-client` | text | Outdated client! Please use {0} | 글({0}=서버 버전) | 옛 버전 접속 거절 문구(spigot.yml). 비우면 바닐라 |  |
+| `messages.outdated-server` | text | Outdated server! I'm still on {0} | 글({0}=서버 버전) | 새 버전 접속 거절 문구(spigot.yml). 비우면 바닐라 |  |
+| `shutdown-message` | text | Server closed | 글 | 서버를 끌 때 내보내는 문구(bukkit.yml). 비우면 바닐라 |  |
+| `allow-end` | ON/OFF | true | true\|false | false 면 엔드 포털이 작동하지 않는다(bukkit.yml settings.allow-end) |  |
+| `attribute.max-health.max` | number | 2048 | 1 이상 | 최대 체력 상한(spigot.yml, 바닐라 1024) |  |
+| `attribute.movement-speed.max` | number | 2048 | 1 이상 | 이동 속도 상한(spigot.yml, 바닐라 1024) |  |
+| `attribute.attack-damage.max` | number | 2048 | 1 이상 | 공격력 상한(spigot.yml, 바닐라 2048) |  |
+| `block-updates.disable-noteblock-updates` | ON/OFF | false | true\|false | 소리 블록이 이웃·신호에 반응하지 않는다(paper-global.yml) |  |
+| `block-updates.disable-tripwire-updates` | ON/OFF | false | true\|false | 덫줄이 이어지거나 켜지지 않는다(paper-global.yml) |  |
+| `block-updates.disable-chorus-plant-updates` | ON/OFF | false | true\|false | 후렴 식물이 모양을 바꾸거나 부서지지 않는다(paper-global.yml) |  |
+| `block-updates.disable-mushroom-block-updates` | ON/OFF | false | true\|false | 버섯 블록이 모양을 바꾸지 않는다(paper-global.yml) |  |
+| `unsupported-settings.allow-piston-duplication` | ON/OFF | false | true\|false | 피스톤 복제 허용(paper-global.yml). 기본은 막음 |  |
+| `fixes.fix-curing-zombie-villager-discount-exploit` | ON/OFF | true | true\|false | 다시 치료해도 할인이 안 쌓임(paper-world-defaults.yml) |  |
+| `entities.behavior.phantoms-do-not-spawn-on-creative-players` | ON/OFF | true | true\|false | 창조 모드에게 팬텀 안 생김(paper-world-defaults.yml) |  |
+| `entities.behavior.phantoms-only-attack-insomniacs` | ON/OFF | true | true\|false | 잠 안 잔 사람만 겨눔(paper-world-defaults.yml) |  |
+| `entities.behavior.player-insomnia-start-ticks` | 수 | 72000 | 0~2147483647 | 팬텀이 오기 시작하는 잠 안 잔 틱(paper-world-defaults.yml) |  |
+| `item-validation.resolve-selectors-in-books` | ON/OFF | false | true\|false | 책 속 선택자·점수 풀기(paper-global.yml) |  |
+| `moved-too-quickly-multiplier` | 수 | 10 | 0~1.0e9 | 너무 빠른 이동 한도 배수(spigot.yml) |  |
+| `moved-wrongly-threshold` | 수 | 0.0625 | 0~1.0e9 | 어긋난 이동 한도, 거리²(spigot.yml) |  |
+| `players.disable-saving` | ON/OFF | false | true\|false | 플레이어 파일 저장 끔(spigot.yml) |  |
+| `stats.disable-saving` | ON/OFF | false | true\|false | 통계 저장 끔(spigot.yml) |  |
+| `advancements.disable-saving` | ON/OFF | false | true\|false | 발전 과제 저장 끔(spigot.yml) |  |
+| `misc.max-joins-per-tick` | 수 | 5 | 0~1.0e9 | 틱당 접속 수, 0 = 제한 없음(paper-global.yml) |  |
+| `sample-count` | 수 | 12 | 0~1.0e9 | 서버 목록 이름 수(spigot.yml) |  |
+| `commands.log` | ON/OFF | true | true\|false | 친 명령 콘솔 기록(spigot.yml) |  |
+| `commands.spam-exclusions` | 글 | /skill | 쉼표 목록 | 도배 검사에서 뺄 글머리(spigot.yml) |  |
+| `commands.silent-commandblock-console` | ON/OFF | false | true\|false | 명령 알림 콘솔 기록 끔(spigot.yml) |  |
+| `messages.kick.authentication-servers-down` | 글 | (빈 값) | 글자 | 로그인 서버에 닿지 못할 때의 문구(& 색 코드). 비우면 바닐라 문구 |  |
+| `messages.kick.connection-throttle` | 글 | (빈 값) | 글자 | 너무 빨리 다시 접속할 때의 문구. 비우면 기본 문구 |  |
+| `messages.kick.flying-player` | 글 | (빈 값) | 글자 | 비행이 꺼진 서버에서 떠 있어 내보낼 때의 문구. 비우면 바닐라 문구 |  |
+| `messages.kick.flying-vehicle` | 글 | (빈 값) | 글자 | 탈것이 오래 떠 있어 내보낼 때의 문구. 비우면 바닐라 문구 |  |
+| `messages.no-permission` | 글 | (빈 값) | 글자 | 플러그인 명령 권한이 없을 때의 문구. 비우면 Bukkit 기본 문구 |  |
+| `messages.use-display-name-in-quit-message` | ON/OFF | true | true\|false | 나감 알림에 표시 이름을 쓴다(바닐라). false 면 계정 이름 |  |
+| `commands.time-command-affects-all-worlds` | ON/OFF | false | true\|false | true 면 /time set·add 가 모든 월드의 시각을 바꾼다 |  |
+| `commands.suggest-player-names-when-null-tab-completions` | ON/OFF | true | true\|false | 플러그인 자동완성이 아무것도 안 주면 접속자 이름을 보여 준다 |  |
+| `unsupported-settings.perform-username-validation` | ON/OFF | true | true\|false | 접속 이름의 글자·길이 검사(바닐라). false 는 위험하다 |  |
+| `misc.compression-level` | 수 | -1 | -1~9 | 패킷 압축 세기 1~9(-1 = 기본 6, 0 = 압축 안 함) |  |
+| `netty-threads` | 수 | 0 | 0~1024 | 네트워크 입출력 스레드 수(0 = 자동). 다시 켜야 적용 |  |
+| `warn-on-overload` | ON/OFF | true | true\|false | 서버가 밀리면 "Can't keep up" 경고를 남긴다 |  |
+| `query.plugins` | ON/OFF | true | true\|false | GS4 조회 답에 플러그인 목록을 싣는다 |  |
+| `player-auto-save.rate` | 수 | -1 | -1 이상 | 플레이어 저장 주기(틱). -1 이면 autosave-ticks 를 따른다 |  |
+| `console.has-all-permissions` | ON/OFF | false | true\|false | 콘솔이 모든 플러그인 권한을 가진다 |  |
+| `user-cache-size` | 수 | 1000 | 1 이상 | usercache.json 에 남기는 이름 수 |  |
+| `save-user-cache-on-stop-only` | ON/OFF | false | true\|false | usercache.json 을 끌 때만 쓴다 |  |
+| `stats.forced-stats` | 글 | (빈 값) | 글자 | 접속할 때 덮는 통계. 예: minecraft:time_since_rest=0 (쉼표로 여러 개) |  |
+| `misc.use-alternative-luck-formula` | ON/OFF | false | true\|false | 전리품 행운 계산을 Paper 의 다른 식으로 한다 |  |
+| `minimum-api` | 글 | none | 글자 | 이보다 낮은 api-version 플러그인은 켜지 않는다(예: 1.13). none = 모두 켠다 |  |
+| `commands.tab-complete` | ON/OFF | true | true\|false | 명령 목록·자동완성을 접속자에게 보낸다(Spigot `commands.tab-complete`, 음수 = 끔) |  |
+| `advancements.disabled` | 글 | (빈 값) | 글자 | 읽지 않을 발전 과제: 이름·네임스페이스·`*`, 쉼표(Spigot `advancements.disabled`) |  |
+| `messages.kick.too-many-packets` | 글 | (빈 값) | 글자 | 패킷을 너무 많이 보내 끊을 때의 문구(Paper `packet-limiter.kick-message`) |  |
+| `log-villager-deaths` | ON/OFF | true | true\|false | 주민 죽음 기록(spigot.yml) |  |
+| `log-named-deaths` | ON/OFF | true | true\|false | 이름 붙은 개체 죽음 기록(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
 | `confirm-interrupt-seconds` | 수 | 5 | 1~60 | 두 번째 Ctrl+C 를 기다리는 초 |  |
 | `connection.read-timeout-seconds` | 수 | 30 | 1~3600 | 읽기 무응답 제한(초) |  |
+| `connection.throttle-millis` | 수 | 4000 | -1~86400000 | 같은 IP 재접속 제한(Paper `bukkit.yml` `settings.connection-throttle`). 0·-1 끔, 127.0.0.1 과 Velocity·BungeeCord 뒤는 제한 없음 |  |
 | `limits.chat-length` | 수 | 256 | 1~256 | 채팅 최대 글자 수(바닐라 256) |  |
 | `limits.command-length` | 수 | 256 | 1~256 | 명령 최대 글자 수(바닐라 256) |  |
 | `limits.use-window-ms` | 수 | 300 | 0~60000 | 이 밀리초 안에 온 우클릭 요청이 9개를 넘으면 버림(Paper `spam-limiter.incoming-packet-threshold`, 0 = 바닐라, 제한 없음) |  |
 | `limits.tab-spam` | 수 | 500 | 0~1000000 | 자동완성 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.tab-spam-limit`, 0 = 바닐라). 관리자는 빼 준다 |  |
 | `limits.recipe-spam` | 수 | 20 | 0~1000000 | 조합법 놓기 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.recipe-spam-limit`, 0 = 바닐라) |  |
+| `limits.packet-overrides` | 글 | 빈 값 | `이름=초당개수/초/drop·kick`, 쉼표 | 패킷 하나마다의 속도 제한(Paper `packet-limiter.overrides`) |  |
 | `limits.book.page-bytes` | 수 | 2560 | 0~1000000 | 고친 책의 크기를 재는 한 쪽 바이트(Paper `item-validation.book-size.page-max`, 0 = 바닐라) |  |
 | `limits.book.total-percent` | 수 | 98 | 30~100 | 쪽마다 더 허용하는 비율(Paper `item-validation.book-size.total-multiplier` 0.98) |  |
 | `connection.bytes-per-second` | 수 | 8388608 | 0 이상 | 접속 하나가 1초에 보낼 수 있는 바이트, 압축을 푼 뒤(0 = 바닐라, 제한 없음) |  |
@@ -163,6 +220,7 @@
 | `plugins.chunk-tickets.max-per-plugin` | 수 | 16384 | 1~100000000 | 플러그인 하나가 청크 티켓으로 붙잡을 수 있는 청크 수 상한(겹침 포함) |  |
 | `plugins.compat.config.paper-default-separator` | ON/OFF | false | true\|false | 플러그인이 `options().pathSeparator` 를 바꿨을 때 `addDefault` 기본값 트리를 Paper 처럼 언제나 '.' 로 쪼갠다(끄면 플러그인이 정한 구분자) | 잘못된 값은 기동 거부 |
 | `plugins.compat.permissions-file` | 텍스트 | permissions.yml | 파일 경로 | Bukkit 플러그인 호환: 서버 권한 파일(Paper `bukkit.yml` `settings.permissions-file`). 서버 폴더 기준, 없으면 빈 파일을 만든다. `Server#reloadPermissions` 도 이 파일을 다시 읽는다 | 빈 값은 기본 |
+| `plugins.update-folder` | 텍스트 | update | 폴더 이름 | `plugins/` 아래 업데이트 폴더. 시작할 때 같은 이름 플러그인 jar 를 바꾼다(Paper `settings.update-folder`) | 빈 값은 끔 |
 | `plugins.compat.permissions-before-plugins` | ON/OFF | true | true\|false | 서버 권한 파일을 플러그인 권한보다 먼저 올린다(Paper `paper-global.yml` `misc.load-permissions-yml-before-plugins`). 끄면 플러그인을 다 켠 뒤 읽는다 | 잘못된 값은 기동 거부 |
 | `plugins.async-threads` | 글자 | platform | platform\|virtual | Furnace 플러그인 비동기 실행기(`asyncExecutor`·`PluginTasks.async`)의 스레드. platform: 이름 붙은 플랫폼 스레드 풀 `Furnace Async Thread - N`(Paper 비동기 스케줄러 모양), virtual: 가상 스레드(JDK 21 pinning 위험). 접속 전·구성 이벤트는 이 값과 상관없이 `User Authenticator #N` (T-034, 결정 D1) | 잘못된 값은 기동 거부 |
 | `plugins.compat.scheduler.async-threads` | 글자 | platform | platform\|virtual | Bukkit 비동기 작업을 도는 스레드. platform: 이름 붙은 플랫폼 스레드 풀(Paper 모양), virtual: 가상 스레드 | 잘못된 값은 기동 거부 |

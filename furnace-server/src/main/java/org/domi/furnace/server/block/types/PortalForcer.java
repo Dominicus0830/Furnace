@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
+import org.domi.furnace.server.config.game.GameKeys;
 import org.domi.furnace.server.world.BlockAttrs;
 import org.domi.furnace.server.world.poi.PoiManager;
 import org.domi.furnace.server.world.poi.PoiRecord;
@@ -19,12 +20,20 @@ import org.domi.furnace.server.world.poi.PoiTypes;
 public final class PortalForcer {
     private PortalForcer() {}
 
-    private static final int SEARCH_NETHER = 16, SEARCH_OVERWORLD = 128, CREATE_RADIUS = 16;
+    /** 정할 수 있는 가장 큰 탐색 반경 = 바닐라 값. */
+    public static final int MAX_SEARCH = 128;
+    private static final int SEARCH_NETHER = 16, SEARCH_OVERWORLD = MAX_SEARCH, CREATE_RADIUS = 16;
     private static final int FRAME_HEIGHT = 5, FRAME_WIDTH = 4;
     private static final Prop AXIS = B.prop("axis");
 
     /** 탐색 반경(목적 차원이 네더면 16, 아니면 128). */
     public static int searchRadius(boolean toNether) { return toNether ? SEARCH_NETHER : SEARCH_OVERWORLD; }
+
+    /** 목적 월드의 furnace.yml 로 정한 탐색 반경. 좌표 비를 따르면 네더 쪽은 1/8(바닐라 128 → 16). */
+    static int searchRadius(org.domi.furnace.server.config.game.GameValues to, org.domi.furnace.server.world.DimensionType type) {
+        int r = to.i(GameKeys.PORTAL_SEARCH);
+        return type.sameLevel(org.domi.furnace.server.world.DimensionType.NETHER) && to.bool(GameKeys.PORTAL_SCALE) ? (int) (r / type.coordinateScale()) : r;
+    }
 
     /** 만들기 때 쓰는 반경(나선 16 + 틀). */
     public static int createRadius() { return createRadius(CREATE_RADIUS); }
@@ -32,8 +41,8 @@ public final class PortalForcer {
     /** 나선 반경이 creationRadius 일 때(차원문 이벤트가 바꾼 값) 만들기에 쓰는 반경. */
     public static int createRadius(int creationRadius) { return creationRadius + FRAME_WIDTH; }
 
-    /** 바닐라 나선 반경(차원문 이벤트의 creationRadius 처음 값). */
-    public static int defaultCreationRadius() { return CREATE_RADIUS; }
+    /** 나선 반경(차원문 이벤트의 creationRadius 처음 값). */
+    static int creationRadius(org.domi.furnace.server.config.game.GameValues to) { return to.i(GameKeys.PORTAL_CREATE); }
 
     /**
      * findClosestPortalPosition: 반경 안 nether_portal POI 중 보더 안이고 지금도 지옥문인 칸 — 거리²가 가장 작고, 같으면 낮은 y.

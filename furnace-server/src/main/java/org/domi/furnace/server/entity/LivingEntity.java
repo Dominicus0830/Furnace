@@ -1,6 +1,7 @@
 // 바닐라 LivingEntity(서버 쪽 핵심): 체력·무적 시간·피해(hurt/actuallyHurt)·밀려남·죽음(20틱 뒤 제거)·낙하 피해·기본 중력 이동. 속성(attribute)은 아직 없어 최대 체력은 종류가 정한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.api.event.entity.EntityPotionEffectEvent;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -14,6 +15,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.LivingEntity")
 public abstract class LivingEntity extends Entity implements Targetable {
+
+    static final org.slf4j.Logger DEATH_LOG = org.slf4j.LoggerFactory.getLogger(LivingEntity.class);
 
     /** 바닐라 기본 getMovementEmission = ALL(Entity 쪽 기본을 NONE 으로 둔 것을 되돌린다). */
     @Override
@@ -33,7 +36,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public int invulnerableDuration = 20;
 
     /** Paper LivingEntity.shieldBlockingDelay(기본 world misc.shield-blocking-delay = 5): 방패를 든 뒤 막기 시작까지 틱. */
-    public int shieldBlockingDelay = Shields.BLOCK_DELAY;
+    public int shieldBlockingDelay = -1;
+
+    /** 플러그인이 정하지 않았으면 그 월드의 misc.shield-blocking-delay. */
+    public int shieldDelay() {
+        return shieldBlockingDelay >= 0 ? shieldBlockingDelay : level.game().i(org.domi.furnace.server.config.game.GameKeys.SHIELD_BLOCKING_DELAY);
+    }
 
     /** Paper LivingEntity.bukkitPickUpLoot: 몹이 아닌 생물의 줍기 허용(플러그인 값만 — 몹은 Mob.canPickUpLoot). */
     public boolean bukkitPickUpLoot;
@@ -557,7 +565,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public ItemStack getItemBlockingWith() {
         if (!isUsingItem()) return null;
         ItemStack s = getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldBlockingDelay ? s : null;
+        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldDelay() ? s : null;
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
@@ -1418,6 +1426,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public void die(Damage source) {
         if (isRemoved() || dead) return;
+        if (hasCustomName() && PaperSettings.current().logNamedDeaths()) {   // Spigot settings.log-named-deaths
+            DEATH_LOG.info("Named entity {} died: {}", this, combatDeathMessage().getString());
+        }
         var ge = level.gameEvents();
         Targetable credit = getKillCredit();   // 바닐라는 드롭 앞에서 본다
         if (ge.wantsEntityDeath()) {
@@ -1738,7 +1749,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.isPushable: 살아 있고 관전자가 아니며 사다리 등에 매달리지 않았다(+ CraftBukkit collides). */
     @Override
-    public boolean isPushable() { return isAlive() && !isSpectator() && !onClimbable() && collides; }
+    public boolean isPushable() {
+        return isAlive() && !isSpectator() && (!onClimbable() || level.game().bool(org.domi.furnace.server.config.game.GameKeys.CLIMBING_CRAMMING_FIX)) && collides;
+    }
 
     // ------------------------------------------------------------------ 틱
 
@@ -2096,7 +2109,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (level == null) return;
         // Paper "Don't run entity collision code if not needed"(collisions.skip-unpushable, 기본 켬 — T122-1): 밀 수 없으면 밀기·cramming 없음.
         // (같은 패치의 팀 NEVER·"cramming 과 상한 둘 다 0 이하" 조건은 바닐라에서도 결과가 같아 따로 두지 않는다.)
-        if (!isPushable() && org.domi.furnace.server.config.EntityHandleSettings.current().skipUnpushableCollisions()) return;
+        if (!isPushable() && level.game().handles().skipUnpushableCollisions()) return;
         var s = level.pushScratch;
         s.collect(level, this, boundingBox());
         int n = s.size();
@@ -2108,7 +2121,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (rule > 0 && n > rule - 1 && random.nextInt(4) == 0) {
             if (s.countNonPassengers() > rule - 1) hurt(Damage.CRAMMING, 6.0F);
         }
-        int max = org.domi.furnace.server.config.EntityHandleSettings.current().maxEntityCollisions();   // T-122: Paper 기본 8, -1 = 바닐라
+        int max = level.game().handles().maxEntityCollisions();   // T-122: Paper 기본 8, -1 = 바닐라
         if (max < 0) s.pushAllBy(this);
         else s.pushCappedBy(this, max);
         s.clear();
@@ -2222,7 +2235,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
             level.gameEvents().equipmentChanged(this, slots, java.util.List.copyOf(removed), news);
         }
         if (takeHandSwap(changes, removed)) broadcastEntityEvent(HAND_SWAP_EVENT);
-        if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(), changes));
+        if (!changes.isEmpty() && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEquipment(id(),
+                changes));
     }
 
     /** 두 손이 서로 바뀌었을 뿐이라는 엔티티 이벤트 — 클라이언트가 두 손을 맞바꾼다. */

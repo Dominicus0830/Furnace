@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.bukkit.Bukkit;
+import org.domi.furnace.server.config.PaperSettings;
 import org.bukkit.craftbukkit.CraftServer;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -48,5 +49,31 @@ class ServerSpigotAndGlobalThreadTest {
         assertTrue(spigot.getPaperConfig().getBoolean("settings.nothing", true));
         assertEquals(7, spigot.getSpigotConfig().getInt("settings.nothing", 7));
         assertEquals("d", spigot.getBukkitConfig().getString("x.y", "d"));
+    }
+
+    /** 플러그인이 설정 객체를 바꾸면 켜진 서버에 적용되고, 서버 값이 바뀌면 객체와 설정 보기에 보인다. */
+    @Test
+    void pluginConfigObjectsAreWiredToTheServer() {
+        PaperConfigBinding.install(org.domi.furnace.api.Furnace.server());   // Bukkit 플러그인이 있으면 CompatFormat 이 부른다
+        var spigot = Bukkit.spigot();
+        var global = io.papermc.paper.configuration.GlobalConfiguration.get();
+        assertFalse(spigot.getPaperConfig().getBoolean("unsupported-settings.allow-piston-duplication", true));
+        assertEquals(10.0, spigot.getSpigotConfig().getDouble("settings.moved-too-quickly-multiplier"));
+        assertEquals("The server is full!", spigot.getSpigotConfig().getString("messages.server-full"));
+        try {
+            server.onGlobal(() -> {
+                global.unsupportedSettings.allowPistonDuplication = true;
+                org.spigotmc.SpigotConfig.serverFullMessage = "\u00a7cFull";
+                return null;
+            });
+            server.tickUntil(() -> PaperSettings.current().allowPistonDuplication(), "객체 → 서버");
+            assertEquals("\u00a7cFull", PaperSettings.current().serverFullMessage());
+            PaperSettings.change("block-updates.disable-noteblock-updates", "true");
+            server.tickUntil(() -> global.blockUpdates.disableNoteblockUpdates, "서버 → 객체");
+            assertTrue(spigot.getPaperConfig().getBoolean("block-updates.disable-noteblock-updates"));
+        } finally {
+            PaperSettings.install(null);
+            server.tick(2);
+        }
     }
 }

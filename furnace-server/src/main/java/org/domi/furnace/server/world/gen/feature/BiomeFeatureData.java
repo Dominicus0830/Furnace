@@ -97,6 +97,13 @@ public final class BiomeFeatureData {
         this.featureBiomeIds = new IdentityHashMap<>(featureBiomeIds);
     }
 
+    final IdentityHashMap<PlacedFeature, String> configuredIds = new IdentityHashMap<>();
+
+    /** 그 placed feature 가 쓰는 configured feature 이름. 바로 적은 것이면 null. */
+    public String configuredIdOf(PlacedFeature feature) {
+        return configuredIds.get(feature);
+    }
+
     /** PlacedFeature identity → 원본 id. 미구현(placeholder) 포함. */
     public String idOf(PlacedFeature feature) {
         return idByFeature.get(feature);
@@ -216,6 +223,7 @@ public final class BiomeFeatureData {
         featureBiomeIds.forEach((pf, ids) -> frozenBiomeIds.put(pf, Set.copyOf(ids)));
 
         BiomeFeatureData result = new BiomeFeatureData(loaded, idByFeature, frozenBiomeIds);
+        result.configuredIds.putAll(loader.configuredIds);
         result.loader = loader;
         return result;
     }
@@ -362,6 +370,8 @@ public final class BiomeFeatureData {
         private final float[] biomeTemps;
         private final boolean[] biomeFrozen;
         private final Map<String, PlacedFeature> placedCache = new HashMap<>();
+        /** 이름 있는 configured feature 를 쓰는 placed feature → 그 이름(seeds.features). */
+        final IdentityHashMap<PlacedFeature, String> configuredIds = new IdentityHashMap<>();
         private final Map<String, ConfiguredFeature> configuredCache = new HashMap<>();
 
         private final int genMinY, genDepth, generatorDepth, seaLevel;
@@ -434,6 +444,7 @@ public final class BiomeFeatureData {
                 for (JsonElement el : arr) parsePlacement(el.getAsJsonObject(), placement);
             }
             PlacedFeature created = new PlacedFeature(feature, List.copyOf(placement));
+            if (!inline) configuredIds.put(created, id(featureId(target)));
             placedCache.put(id, created);
             return created;
         }

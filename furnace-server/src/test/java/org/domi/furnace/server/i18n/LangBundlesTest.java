@@ -83,7 +83,8 @@ class LangBundlesTest {
         }
         String source = all.toString();
         List<String> unused = new ArrayList<>();
-        for (String key : Lang.keys("en")) if (!source.contains("\"" + key + "\"")) unused.add(key);
+        Set<String> fromTable = org.domi.furnace.server.config.game.GameKeysTest.langKeys();   // furnace.yml 설명은 키 표에서 이름을 만든다
+        for (String key : Lang.keys("en")) if (!source.contains("\"" + key + "\"") && !fromTable.contains(key)) unused.add(key);
         assertTrue(unused.isEmpty(), "keys in en.properties that no code uses (typo in a Lang.t call, or leftover): " + unused);
     }
 

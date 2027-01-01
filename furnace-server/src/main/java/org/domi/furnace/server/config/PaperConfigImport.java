@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.domi.furnace.api.config.ConfigSection;
+import org.domi.furnace.server.config.game.GameSettings;
 import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,10 +76,14 @@ public final class PaperConfigImport {
     /** value 는 원본 값(비밀은 가림), target 은 Furnace 쪽 키=값(또는 안내), note 는 이유. */
     public record Entry(Kind kind, String file, String key, String value, String target, String note) {}
 
-    public record Result(List<String> filesRead, Map<String, String> filesFailed, List<Entry> entries, Map<String, String> toWrite) {
+    public record Result(List<String> filesRead, Map<String, String> filesFailed, List<Entry> entries, Map<String, String> toWrite,
+                         List<GameImport> game) {
 
         public long count(Kind k) { return entries.stream().filter(e -> e.kind == k).count(); }
     }
+
+    /** furnace.yml 로 옮길 값 하나와 그 보고 줄의 자리. */
+    record GameImport(int entry, GameSettings.Edit edit) {}
 
     private PaperConfigImport() {}
 
@@ -116,8 +121,23 @@ public final class PaperConfigImport {
         }
         // furnace.properties 먼저, 보고서는 나중 — 쓰기에 실패하면 보고서가 없어 다음 기동 때 다시 시도한다.
         if (!r.toWrite().isEmpty()) appendProperties(furnaceProps, r, found.keySet());
+        if (!r.game().isEmpty()) writeGame(serverDir.resolve("furnace.yml"), r);
         Files.writeString(report, render(r, extra), StandardCharsets.UTF_8);
         return r;
+    }
+
+    /** 게임 값을 furnace.yml 에 쓰고, 못 적은 줄은 보고서에 그렇게 남긴다. */
+    private static void writeGame(Path file, Result r) throws IOException {
+        List<GameSettings.Edit> edits = new ArrayList<>();
+        for (GameImport g : r.game()) edits.add(g.edit());
+        GameSettings.Imported done = GameSettings.importInto(file, edits);
+        for (GameImport g : r.game()) {
+            Entry e = r.entries().get(g.entry());
+            String refused = done.refused().get(g.edit());
+            if (refused != null) r.entries().set(g.entry(), new Entry(Kind.IGNORED, e.file(), e.key(), e.value(), e.target(), refused));
+            else if (done.kept().contains(g.edit()))
+                r.entries().set(g.entry(), new Entry(Kind.KEPT, e.file(), e.key(), e.value(), e.target(), Lang.t("paperimport.game-kept")));
+        }
     }
 
     /** server.properties 의 level-name(없거나 못 읽으면 바닐라 기본 world). */
@@ -176,7 +196,7 @@ public final class PaperConfigImport {
         return a.result();
     }
 
-    private static final class Analyzer {
+    static final class Analyzer {
         final Properties existing;
         String levelName = "world";
         final Map<String, ConfigSection> docs = new LinkedHashMap<>();
@@ -185,6 +205,7 @@ public final class PaperConfigImport {
         final List<Entry> entries = new ArrayList<>();
         final Map<String, String> toWrite = new LinkedHashMap<>();
         final Map<String, Set<String>> covered = new LinkedHashMap<>();
+        final List<GameImport> game = new ArrayList<>();
 
         Analyzer(Properties existing) { this.existing = existing; }
 
@@ -200,7 +221,7 @@ public final class PaperConfigImport {
             }
         }
 
-        Result result() { return new Result(filesRead, filesFailed, entries, toWrite); }
+        Result result() { return new Result(filesRead, filesFailed, entries, toWrite, game); }
 
         // ---- 값 읽기 도우미
 
@@ -312,9 +333,11 @@ public final class PaperConfigImport {
             ioThreads();
             itemValidation();
             permissions();
+            PaperGameImport.rules(this);
             activationRange();
             entityHandles();
             worldGenerators();
+            paperSettings();
             manualAndUnsupported();
             versionMarkers();
             unknown();
@@ -451,6 +474,12 @@ public final class PaperConfigImport {
                 } else {
                     imp(BUKKIT, "settings.permissions-file", file, "plugins.compat.permissions-file", f, Lang.t("paperimport.permissions-file-label"));
                 }
+            }
+            Object update = val(BUKKIT, "settings.update-folder");
+            if (update != null) {
+                String u = String.valueOf(update).strip();
+                if (u.equals("update")) keptDefault(BUKKIT, "settings.update-folder", update, "plugins.update-folder", "update", Lang.t("paperimport.same-as-furnace-default"));
+                else imp(BUKKIT, "settings.update-folder", update, "plugins.update-folder", u, Lang.t("paperimport.update-folder-label"));
             }
             Object before = val(PAPER_GLOBAL, "misc.load-permissions-yml-before-plugins");
             if (before != null) {
@@ -680,6 +709,218 @@ public final class PaperConfigImport {
             }
         }
 
+        /** spigot.yml messages·settings.attribute, bukkit.yml settings.shutdown-message·allow-end, paper-global·paper-world-defaults 의 같은 뜻 값 → PaperSettings 키. */
+        private void paperSettings() {
+            PaperSettings d = PaperSettings.DEFAULT;
+            text(SPIGOT, "messages.whitelist", PaperSettings.WHITELIST, d.whitelistMessage());
+            text(SPIGOT, "messages.server-full", PaperSettings.SERVER_FULL, d.serverFullMessage());
+            text(SPIGOT, "messages.unknown-command", PaperSettings.UNKNOWN_COMMAND, d.unknownCommandMessage());
+            text(SPIGOT, "messages.outdated-client", PaperSettings.OUTDATED_CLIENT, d.outdatedClientMessage());
+            text(SPIGOT, "messages.outdated-server", PaperSettings.OUTDATED_SERVER, d.outdatedServerMessage());
+            text(BUKKIT, "settings.shutdown-message", PaperSettings.SHUTDOWN, d.shutdownMessage());
+            flag(BUKKIT, "settings.allow-end", PaperSettings.ALLOW_END, d.allowEnd());
+            attributeLimit("settings.attribute.maxHealth.max", PaperSettings.MAX_HEALTH, d.maxHealth());
+            attributeLimit("settings.attribute.movementSpeed.max", PaperSettings.MAX_MOVEMENT_SPEED, d.maxMovementSpeed());
+            attributeLimit("settings.attribute.attackDamage.max", PaperSettings.MAX_ATTACK_DAMAGE, d.maxAttackDamage());
+            flag(PAPER_GLOBAL, PaperSettings.NOTEBLOCK, PaperSettings.NOTEBLOCK, d.disableNoteblockUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.TRIPWIRE, PaperSettings.TRIPWIRE, d.disableTripwireUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.CHORUS, PaperSettings.CHORUS, d.disableChorusPlantUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.MUSHROOM, PaperSettings.MUSHROOM, d.disableMushroomBlockUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.PISTON_DUPE, PaperSettings.PISTON_DUPE, d.allowPistonDuplication());
+            flag(PAPER_GLOBAL, PaperSettings.BOOK_SELECTORS, PaperSettings.BOOK_SELECTORS, d.resolveBookSelectors());
+            flag(PAPER_WORLD, PaperSettings.PHANTOM_CREATIVE, PaperSettings.PHANTOM_CREATIVE, d.phantomsSkipCreative());
+            flag(PAPER_WORLD, PaperSettings.PHANTOM_INSOMNIA, PaperSettings.PHANTOM_INSOMNIA, d.phantomsOnlyInsomniacs());
+            number(PAPER_WORLD, PaperSettings.INSOMNIA_TICKS, PaperSettings.INSOMNIA_TICKS, d.insomniaStartTicks(), 0, Integer.MAX_VALUE);
+            number(SPIGOT, "settings.moved-too-quickly-multiplier", PaperSettings.MOVED_TOO_QUICKLY, d.movedTooQuicklyMultiplier(), 0, 1.0e9);
+            number(SPIGOT, "settings.moved-wrongly-threshold", PaperSettings.MOVED_WRONGLY, d.movedWronglyThreshold(), 0, 1.0e9);
+            flag(SPIGOT, "players.disable-saving", PaperSettings.PLAYER_SAVING, d.disablePlayerSaving());
+            flag(SPIGOT, "stats.disable-saving", PaperSettings.STAT_SAVING, d.disableStatSaving());
+            flag(SPIGOT, "advancements.disable-saving", PaperSettings.ADVANCEMENT_SAVING, d.disableAdvancementSaving());
+            number(PAPER_GLOBAL, "misc.max-joins-per-tick", PaperSettings.MAX_JOINS, d.maxJoinsPerTick(), 0, 1.0e9);
+            number(SPIGOT, "settings.sample-count", PaperSettings.SAMPLE_COUNT, d.sampleCount(), 0, 1.0e9);
+            flag(SPIGOT, "commands.log", PaperSettings.LOG_COMMANDS, d.logCommands());
+            commaList(SPIGOT, "commands.spam-exclusions", PaperSettings.SPAM_EXCLUSIONS, d.spamExclusions());
+            flag(SPIGOT, "commands.silent-commandblock-console", PaperSettings.SILENT_COMMAND_BLOCKS, d.silentCommandBlockConsole());
+            flag(SPIGOT, "settings.log-villager-deaths", PaperSettings.LOG_VILLAGER_DEATHS, d.logVillagerDeaths());
+            flag(SPIGOT, "settings.log-named-deaths", PaperSettings.LOG_NAMED_DEATHS, d.logNamedDeaths());
+
+            miniMessage("messages.kick.authentication-servers-down", PaperSettings.AUTH_DOWN, "<lang:multiplayer.disconnect.authservers_down>");
+            miniMessage("messages.kick.connection-throttle", PaperSettings.THROTTLED, "Connection throttled! Please wait before reconnecting.");
+            miniMessage("messages.kick.flying-player", PaperSettings.FLYING, "<lang:multiplayer.disconnect.flying>");
+            miniMessage("messages.kick.flying-vehicle", PaperSettings.FLYING_RIDE, "<lang:multiplayer.disconnect.flying>");
+            miniMessage("messages.no-permission", PaperSettings.NO_PERMISSION,
+                    "<red>I'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.");
+            Object overLimit = val(PAPER_GLOBAL, "packet-limiter.kick-message");
+            if (overLimit != null) miniMessage("packet-limiter.kick-message", PaperSettings.TOO_MANY_PACKETS, "<red><lang:disconnect.exceeded_packet_rate>");
+            flag(PAPER_GLOBAL, PaperSettings.QUIT_DISPLAY_NAME, PaperSettings.QUIT_DISPLAY_NAME, d.displayNameInQuit());
+            flag(PAPER_GLOBAL, PaperSettings.TIME_ALL_WORLDS, PaperSettings.TIME_ALL_WORLDS, d.timeAllWorlds());
+            flag(PAPER_GLOBAL, PaperSettings.SUGGEST_NAMES, PaperSettings.SUGGEST_NAMES, d.suggestPlayersOnNull());
+            flag(PAPER_GLOBAL, PaperSettings.NAME_CHECK, PaperSettings.NAME_CHECK, d.usernameValidation());
+            Object compression = val(PAPER_GLOBAL, "misc.compression-level");
+            if ("default".equals(String.valueOf(compression))) {
+                keptDefault(PAPER_GLOBAL, "misc.compression-level", compression, PaperSettings.COMPRESSION_LEVEL, "-1", Lang.t("paperimport.same-as-furnace-default"));
+            } else {
+                number(PAPER_GLOBAL, "misc.compression-level", PaperSettings.COMPRESSION_LEVEL, d.compressionLevel(), -1, 9);
+            }
+            Object netty = val(SPIGOT, "settings.netty-threads");
+            if (netty instanceof Number n && n.intValue() == 4) {   // Spigot 이 파일에 적어 두는 기본값: Furnace 는 코어 수에 맞춘다
+                keptDefault(SPIGOT, "settings.netty-threads", netty, PaperSettings.NETTY_THREADS, "0", Lang.t("paperimport.netty-default"));
+            } else {
+                number(SPIGOT, "settings.netty-threads", PaperSettings.NETTY_THREADS, d.nettyThreads(), 0, 1024);
+            }
+            flag(BUKKIT, "settings.warn-on-overload", PaperSettings.WARN_OVERLOAD, d.warnOnOverload());
+            flag(BUKKIT, "settings.query-plugins", PaperSettings.QUERY_PLUGINS, d.queryPlugins());
+            text(BUKKIT, "settings.minimum-api", PaperSettings.MINIMUM_API, d.minimumApi());
+            number(PAPER_GLOBAL, "player-auto-save.rate", PaperSettings.PLAYER_SAVE_RATE, d.playerSaveRate(), -1, Integer.MAX_VALUE);
+            flag(PAPER_GLOBAL, PaperSettings.CONSOLE_ALL, PaperSettings.CONSOLE_ALL, d.consoleAllPermissions());
+            number(SPIGOT, "settings.user-cache-size", PaperSettings.USER_CACHE_SIZE, d.userCacheSize(), 0, Integer.MAX_VALUE);
+            flag(SPIGOT, "settings.save-user-cache-on-stop-only", PaperSettings.USER_CACHE_ON_STOP, d.userCacheOnStopOnly());
+            forcedStats();
+            lootables();
+            flag(SPIGOT, "commands.send-namespaced", "commands.send-namespaced", true);
+            Object tab = val(SPIGOT, "commands.tab-complete");
+            if (tab instanceof Number n) {
+                if (n.intValue() < 0) imp(SPIGOT, "commands.tab-complete", n, PaperSettings.TAB_COMPLETE, "false", Lang.t("paperimport.same-meaning"));
+                else keptDefault(SPIGOT, "commands.tab-complete", n, PaperSettings.TAB_COMPLETE, "true", Lang.t("paperimport.same-as-furnace-default"));
+            }
+            commaList(SPIGOT, "advancements.disabled", PaperSettings.DISABLED_ADVANCEMENTS, d.disabledAdvancements());
+            flag(PAPER_GLOBAL, PaperSettings.ALT_LUCK, PaperSettings.ALT_LUCK, d.alternativeLuck());
+        }
+
+        /** paper-world-defaults lootables.*(전리품 상자 다시 채우기) → 같은 이름의 furnace.properties 키. */
+        private void lootables() {
+            for (String[] row : LootableSettings.KEYS) {
+                String key = LootableSettings.PREFIX + row[0];
+                switch (row[1]) {
+                    case "ON/OFF" -> flag(PAPER_WORLD, key, key, Boolean.parseBoolean(row[2]));
+                    case "number" -> number(PAPER_WORLD, key, key, Double.parseDouble(row[2]), -1, Integer.MAX_VALUE);
+                    default -> text(PAPER_WORLD, key, key, row[2]);
+                }
+            }
+        }
+
+        /** Paper 의 MiniMessage 문구: 기본값이면 그대로, 색·꾸밈 태그만 있으면 & 코드로 바꾸고, 그 밖의 태그는 직접 확인. */
+        private void miniMessage(String key, String furnaceKey, String paperDefault) {
+            Object raw = val(PAPER_GLOBAL, key);
+            if (raw == null) return;
+            String v = String.valueOf(raw);
+            if (v.equals(paperDefault)) {
+                keptDefault(PAPER_GLOBAL, key, raw, furnaceKey, "", Lang.t("paperimport.same-as-furnace-default"));
+                return;
+            }
+            String converted = legacyColors(v);
+            if (converted == null) manual(PAPER_GLOBAL, key, raw, furnaceKey, Lang.t("paperimport.minimessage"));
+            else imp(PAPER_GLOBAL, key, raw, furnaceKey, converted, Lang.t("paperimport.same-meaning"));
+        }
+
+        private static final List<String> TAG_NAMES = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple",
+                "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
+                "obfuscated", "bold", "strikethrough", "underlined", "italic", "reset");
+        private static final String TAG_CODES = "0123456789abcdefklmnor";
+
+        private static String legacyColors(String text) {
+            String out = text.replace("<newline>", "\\n").replace("\n", "\\n");
+            for (int i = 0; i < TAG_NAMES.size(); i++) {
+                out = out.replace("<" + TAG_NAMES.get(i) + ">", "&" + TAG_CODES.charAt(i)).replace("</" + TAG_NAMES.get(i) + ">", "&r");
+            }
+            return out.indexOf('<') < 0 ? out : null;
+        }
+
+        /** paper-global packet-limiter: overrides 의 패킷별 규칙 → limits.packet-overrides. Paper 기본 규칙 둘은 옮기지 않는다. */
+        private void packetOverrides() {
+            String all = "packet-limiter.all-packets.";
+            ConfigSection doc = docs.get(PAPER_GLOBAL);
+            if (doc == null) return;
+            if (packetRule(all, "KICK", 7.0, 500.0)) {
+                for (String leaf : new String[] {"action", "interval", "max-packet-rate"}) {
+                    Object v = val(PAPER_GLOBAL, all + leaf);
+                    if (v != null) keptDefault(PAPER_GLOBAL, all + leaf, v, "connection.play.packets-per-second", "200", Lang.t("paperimport.same-as-furnace-default"));
+                }
+            }
+            if (!(doc.get("packet-limiter.overrides") instanceof ConfigSection overrides)) return;
+            StringBuilder out = new StringBuilder();
+            for (String name : overrides.keys(false)) {
+                String base = "packet-limiter.overrides." + name + ".";
+                if (!(doc.get(base + "interval") instanceof Number interval && doc.get(base + "max-packet-rate") instanceof Number rate)
+                        || !(interval.doubleValue() > 0 && rate.doubleValue() > 0)
+                        || org.domi.furnace.server.net.ConnectionLimits.packetId(name) < 0) continue;   // 아래 packet-limiter 묶음이 직접 확인으로 남긴다
+                String action = "DROP".equalsIgnoreCase(String.valueOf(val(PAPER_GLOBAL, base + "action"))) ? "drop" : "kick";
+                val(PAPER_GLOBAL, base + "interval");
+                val(PAPER_GLOBAL, base + "max-packet-rate");
+                String rule = name + "=" + fmtNum(rate.doubleValue()) + "/" + fmtNum(interval.doubleValue()) + "/" + action;
+                if (name.equals("ServerboundPlaceRecipePacket") && packetRule(base, "DROP", 4.0, 5.0)) {
+                    keptDefault(PAPER_GLOBAL, base + "max-packet-rate", rate, "limits.packet-overrides", "", Lang.t("paperimport.place-recipe-default"));
+                    continue;
+                }
+                if (!out.isEmpty()) out.append(',');
+                out.append(rule);
+            }
+            if (!out.isEmpty()) imp(PAPER_GLOBAL, "packet-limiter.overrides", out.toString(), "limits.packet-overrides", out.toString(), Lang.t("paperimport.same-meaning"));
+        }
+
+        private boolean packetRule(String base, String action, double interval, double rate) {
+            ConfigSection doc = docs.get(PAPER_GLOBAL);
+            return doc.get(base + "interval") instanceof Number i && doc.get(base + "max-packet-rate") instanceof Number r
+                    && i.doubleValue() == interval && r.doubleValue() == rate && action.equalsIgnoreCase(String.valueOf(doc.get(base + "action")));
+        }
+
+        /** spigot.yml stats.forced-stats 칸(이름: 값) → "이름=값,…". */
+        private void forcedStats() {
+            val(SPIGOT, "stats.forced-stats");
+            ConfigSection doc = docs.get(SPIGOT);
+            if (doc == null || !(doc.get("stats.forced-stats") instanceof ConfigSection section)) return;
+            StringBuilder out = new StringBuilder();
+            for (String name : section.keys(false)) {
+                Object v = val(SPIGOT, "stats.forced-stats." + name);
+                if (!(v instanceof Number n)) continue;
+                if (!out.isEmpty()) out.append(',');
+                out.append(name).append('=').append(n.intValue());
+            }
+            if (out.isEmpty()) keptDefault(SPIGOT, "stats.forced-stats", "{}", PaperSettings.FORCED_STATS, "", Lang.t("paperimport.same-as-furnace-default"));
+            else imp(SPIGOT, "stats.forced-stats", out.toString(), PaperSettings.FORCED_STATS, out.toString(), Lang.t("paperimport.same-meaning"));
+        }
+
+        private void text(String file, String key, String furnaceKey, String def) {
+            Object raw = val(file, key);
+            if (raw == null) return;
+            String v = String.valueOf(raw).replace("\n", "\\n");   // 줄바꿈은 글자 \n 으로 적는다(PaperSettings.message 가 되돌린다)
+            if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
+        private void commaList(String file, String key, String furnaceKey, String def) {
+            Object raw = val(file, key);
+            if (!(raw instanceof java.util.List<?> list)) return;
+            String v = list.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+            if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
+        private void flag(String file, String key, String furnaceKey, boolean def) {
+            Object raw = val(file, key);
+            if (raw == null) return;
+            Boolean b = asBool(raw);
+            if (b == null) manual(file, key, raw, furnaceKey, Lang.t("paperimport.not-a-bool"));
+            else if (b == def) keptDefault(file, key, raw, furnaceKey, Boolean.toString(b), Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, Boolean.toString(b), Lang.t("paperimport.same-meaning"));
+        }
+
+        private void attributeLimit(String key, String furnaceKey, double def) {
+            number(SPIGOT, key, furnaceKey, def, 1, 1.0e9);
+        }
+
+        private void number(String file, String key, String furnaceKey, double def, double min, double max) {
+            Object raw = val(file, key);
+            if (raw == null) return;
+            if (!(raw instanceof Number n) || !(n.doubleValue() >= min && n.doubleValue() <= max)) {
+                manual(file, key, raw, furnaceKey, Lang.t("paperimport.not-a-number"));
+                return;
+            }
+            String v = fmtNum(n.doubleValue());
+            if (n.doubleValue() == def) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
         private void manualAndUnsupported() {
             // ---- 직접 확인: 비슷한 기능이 있다
             Object ip = val(PAPER_GLOBAL, "logging.log-player-ip-addresses");
@@ -713,6 +954,7 @@ public final class PaperConfigImport {
                         Lang.t("paperimport.chunk-loading-basic-player-max-chunk-send-rate"));
                 }
             }
+            packetOverrides();
             group(Kind.MANUAL, PAPER_GLOBAL, "packet-limiter", Lang.t("paperimport.packet-limiter"),
                     Lang.t("paperimport.packet-limiter-2"));
             useWindow();
@@ -726,7 +968,7 @@ public final class PaperConfigImport {
             if (container != null) {
                 manual(BUKKIT, "settings.world-container", container, Lang.t("paperimport.settings-world-container"), Lang.t("paperimport.settings-world-container-2"));
             }
-            // spigot world-settings 의 시야 거리: 월드별 값은 지원하지 않는다
+            // spigot world-settings 의 시야·시뮬레이션 거리 → 같은 이름의 월드별 키(default 는 따로 정하지 않은 모든 월드). 시야는 Spigot 처럼 3~32 로 자른다
             ConfigSection ws = docs.get(SPIGOT) == null ? null : docs.get(SPIGOT).getSection("world-settings");
             if (ws != null) {
                 for (String world : ws.keys(false)) {
@@ -734,8 +976,8 @@ public final class PaperConfigImport {
                         String path = "world-settings." + world + "." + k;
                         Object v = val(SPIGOT, path);
                         if (v != null && asLong(v) != null) {
-                            manual(SPIGOT, path, v, "server.properties " + k + "=" + asLong(v),
-                                    Lang.t("paperimport.server-properties"));
+                            long chunks = Math.clamp(asLong(v), k.equals("view-distance") ? 3 : 2, 32);
+                            imp(SPIGOT, path, v, k + "." + world, Long.toString(chunks), Lang.t("paperimport.world-distance"));
                         } else if (v != null) {
                             ignored(SPIGOT, path, v, Lang.t("paperimport.defers-to-server-properties"));
                         }
@@ -744,8 +986,12 @@ public final class PaperConfigImport {
             }
 
             // ---- 대응 없음 (구체적인 것 먼저, 뭉뚱그린 접두사 나중)
-            unsupported(BUKKIT, "settings.allow-end", Lang.t("paperimport.settings-allow-end"));
-            unsupported(BUKKIT, "settings.connection-throttle", Lang.t("paperimport.settings-connection-throttle"));
+            Object throttle = val(BUKKIT, "settings.connection-throttle");
+            if (throttle instanceof Number n) {
+                long ms = Math.clamp(n.longValue(), -1L, 86_400_000L);
+                if (ms == 4000) keptDefault(BUKKIT, "settings.connection-throttle", n, "connection.throttle-millis", "4000", Lang.t("paperimport.settings-connection-throttle"));
+                else imp(BUKKIT, "settings.connection-throttle", n, "connection.throttle-millis", Long.toString(ms), Lang.t("paperimport.settings-connection-throttle"));
+            }
             unsupported(BUKKIT, "settings", Lang.t("paperimport.settings"));
             unsupported(BUKKIT, "spawn-limits", Lang.t("paperimport.spawn-limits"));
             unsupported(BUKKIT, "ticks-per", Lang.t("paperimport.ticks-per"));
@@ -753,11 +999,9 @@ public final class PaperConfigImport {
             unsupported(BUKKIT, "database", Lang.t("paperimport.database"));
             unsupported(BUKKIT, "worlds", Lang.t("paperimport.worlds-other"));   // 위 worldGenerators 가 옮긴 칸은 이미 처리됨 — 남은 칸(다른 설정)만
 
-            unsupported(SPIGOT, "settings.netty-threads", Lang.t("paperimport.settings-netty-threads"));
             unsupported(SPIGOT, "settings.restart-on-crash", Lang.t("paperimport.settings-restart-on-crash"));
             unsupported(SPIGOT, "settings.restart-script", Lang.t("paperimport.settings-restart-script"));
             unsupported(SPIGOT, "settings.player-shuffle", Lang.t("paperimport.settings-player-shuffle"));
-            unsupported(SPIGOT, "settings.attribute", Lang.t("paperimport.settings-attribute"));
             unsupported(SPIGOT, "settings", Lang.t("paperimport.settings-2"));
             unsupported(SPIGOT, "messages", Lang.t("paperimport.messages"));
             unsupported(SPIGOT, "commands", Lang.t("paperimport.commands"));
@@ -796,6 +1040,8 @@ public final class PaperConfigImport {
             unsupported(PAPER_WORLD, "misc", Lang.t("paperimport.misc-3"));
             unsupported(PAPER_WORLD, "fixes", Lang.t("paperimport.fixes"));
             unsupported(PAPER_WORLD, "feature-seeds", Lang.t("paperimport.feature-seeds"));
+            unsupported(PAPER_WORLD, "scoreboards", Lang.t("paperimport.scoreboards"));
+            unsupported(PAPER_WORLD, "spawn.keep-spawn-loaded-range", Lang.t("paperimport.spawn-range"));
         }
 
         private void versionMarkers() {

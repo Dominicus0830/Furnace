@@ -527,26 +527,19 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     // ------------------------------------------------------------------ 플레이어별 거리(T-141 E4c, Paper Moonrise ViewDistanceHolder)
 
-    private static final org.slf4j.Logger DIST_LOG = org.slf4j.LoggerFactory.getLogger("Furnace");
-    private static final java.util.Set<String> DIST_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
     @Override
     public int clientViewDistance() { return p.clientViewDistance(); }
 
-    /** Paper CraftPlayer#getViewDistance = ChunkSystem.getLoadViewDistance(player) − 1 = (불러오는 거리 − 1) − 1. Furnace 는 서버 시야 거리 + 1 보다 멀리 불러오지 않는다. */
+    /** Paper CraftPlayer#getViewDistance = ChunkSystem.getLoadViewDistance(player) − 1 = (불러오는 거리 − 1) − 1. */
     @Override
-    public int viewDistance() {
-        var d = core().playerDistances(p);
-        return Math.min(d.load(), core().viewDistance() + 1) - 2;
-    }
+    public int viewDistance() { return core().playerWorld(p).ticketView(p) - 1; }
 
     @Override
     public void setViewDistance(int chunks) {
         synchronized (p.distanceLock) {
             p.apiDistances(p.apiTickDistance(), chunks + 1, p.apiSendDistance());
         }
-        warnAbove("view", chunks, core().viewDistance(), Lang.t("player.setting-view-distance"));
-        core().applyPlayerDistances(p, false);
+        core().applyPlayerDistances(p, false, false);
     }
 
     @Override
@@ -566,32 +559,18 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         synchronized (p.distanceLock) {
             p.apiDistances(p.apiTickDistance(), p.apiLoadDistance(), chunks);
         }
-        warnAbove("send", chunks, core().viewDistance(), Lang.t("player.setting-view-distance"));
-        core().applyPlayerDistances(p, false);
+        core().applyPlayerDistances(p, false, false);
     }
 
     @Override
-    public int simulationDistance() { return Math.min(core().simulationDistance(), core().viewDistance() + 1); }   // Paper lastTickDistance(플레이어 값 없음) = World#getSimulationDistance
+    public int simulationDistance() { return core().playerWorld(p).tickDistance(p); }
 
     @Override
     public void setSimulationDistance(int chunks) {
         synchronized (p.distanceLock) {
             p.apiDistances(chunks, p.apiLoadDistance(), p.apiSendDistance());
         }
-        int sim = core().simulationDistance();
-        if (chunks >= 0 && chunks > sim) {
-            warnAbove("simulation", chunks, sim, Lang.t("player.setting-simulation-distance"));
-        } else if (chunks >= 0 && chunks < sim && DIST_WARNED.add("simulation-lower")) {
-            DIST_LOG.warn(Lang.t("player.simulation-lowered", chunks, sim));
-        }
-        core().applyPlayerDistances(p, false);
-    }
-
-    /** 서버 값보다 큰 플레이어 거리는 아직 못 한다 — 종류마다 한 번, 무엇을 올리면 되는지와 함께. */
-    private static void warnAbove(String kind, int asked, int server, String setting) {
-        if (asked > server && DIST_WARNED.add(kind + "-above")) {
-            DIST_LOG.warn(Lang.t("player.distance-above", kind, asked, server, server, setting));
-        }
+        core().applyPlayerDistances(p, false, false);
     }
 
     @Override
@@ -944,7 +923,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
                 int clamped = Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE, viewDistance));
                 p.locale(locale);
                 p.clientViewDistance(clamped);
-                p.viewDistance(Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(core().viewDistance(), clamped)));
+                p.viewDistance(clamped);
                 p.chat().visibility(chatVisibility);
                 boolean hat = p.showsHat();
                 p.clientOptions(skinParts, mainHand);

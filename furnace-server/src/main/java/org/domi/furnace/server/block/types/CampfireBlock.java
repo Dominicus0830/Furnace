@@ -107,7 +107,7 @@ public class CampfireBlock extends BaseEntityBlock {
             dowse(null, level, pos, state);
         }
         level.setBlock(pos, LIT.with(WATERLOGGED.with(state, true), false), 3);
-        level.scheduleFluidTick(pos, org.domi.furnace.server.block.Fluids.T_WATER, org.domi.furnace.server.block.Fluids.tickDelay(fluidState, level.ultraWarm()));
+        level.scheduleFluidTick(pos, org.domi.furnace.server.block.Fluids.T_WATER, org.domi.furnace.server.block.Fluids.tickDelay(fluidState, level));
         return true;
     }
 

@@ -54,7 +54,7 @@ public record ThreadPlan(int cores, int region, int network, int generate, int g
     /** 자동값에 설정을 덮는다. region·디스크는 Config 가 이미 읽고 걸렀다. */
     public static ThreadPlan load(Path file, int cores, int region, int disk) {
         Properties p = FurnaceProps.read(file);
-        return resolve(cores, region, disk, 0, count(p, GENERATE), count(p, CHUNK_PREPARE));
+        return resolve(cores, region, disk, org.domi.furnace.server.config.PaperSettings.current().nettyThreads(), count(p, GENERATE), count(p, CHUNK_PREPARE));
     }
 
     /** 0 은 자동. */

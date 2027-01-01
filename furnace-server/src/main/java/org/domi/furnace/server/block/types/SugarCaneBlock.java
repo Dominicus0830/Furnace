@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.config.game.GameKeys;
 
 @VanillaPort("net.minecraft.world.level.block.SugarCaneBlock")
 public class SugarCaneBlock extends BlockBehavior {
@@ -29,7 +30,7 @@ public class SugarCaneBlock extends BlockBehavior {
         if (level.isEmptyBlock(pos.above())) {
             int h = 1;
             while (B.is(level.getBlockState(pos.below(h)), block)) h++;
-            if (h < 3) {
+            if (h < level.game().i(GameKeys.CANE_HEIGHT)) {
                 int age = AGE.intValue(state);
                 if (age == 15) {
                     B.grow(level, pos.above(), defaultState(), 3);   // 플러그인 BlockGrowEvent — 취소돼도 나이는 0(CraftBukkit)
