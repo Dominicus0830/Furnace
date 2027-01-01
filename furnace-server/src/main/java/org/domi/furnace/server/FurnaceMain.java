@@ -95,6 +95,7 @@ public final class FurnaceMain {
             log.info("You need to agree to the EULA in order to run the server. Go to eula.txt for more info.");
             return;
         }
+        org.domi.furnace.server.mem.HugePages.start();   // 힙을 많이 쓰기 전에
         // 구조물·데이터 팩 기본값·영어 언어 파일은 jar 에 없고 Mojang 서버 jar 에서 푼다 — 무엇이든 읽기 전에(EULA 동의 뒤).
         try {
             org.domi.furnace.server.data.VanillaData.ensure(Path.of("."));
@@ -152,6 +153,11 @@ public final class FurnaceMain {
         if (!org.domi.furnace.server.world.anvil.Compression.configure(props.regionFileCompression)) {
             log.error("Invalid `region-file-compression` value `{}` in server.properties. Please use one of: deflate, gzip, lz4, none, zstd",
                     props.regionFileCompression);
+        }
+        if (org.domi.furnace.server.compress.NativeDeflate.available()) {
+            log.info(Lang.t("compress.native", org.domi.furnace.server.compress.NativeDeflate.platform()));
+        } else {
+            log.info(Lang.t("compress.java", org.domi.furnace.server.compress.NativeDeflate.failure()));
         }
         if (org.domi.furnace.server.world.anvil.Compression.writeType() == org.domi.furnace.server.world.anvil.Compression.ZSTD) {
             log.warn(Lang.t("config.zstd"));
@@ -266,6 +272,9 @@ public final class FurnaceMain {
         org.domi.furnace.server.config.StartupWarnings.proxy(props.onlineMode, config.bungeecord(), config.velocitySecret(),
                 loginContext.limits().proxyProtocol(), loginContext.limits().proxyTrusted().isEmpty()).forEach(log::warn);
 
+        final var threadPlan = org.domi.furnace.server.sched.ThreadPlan.load(furnaceProps, Runtime.getRuntime().availableProcessors(), config.regionThreads(), config.ioThreads());
+        org.domi.furnace.server.sched.ThreadPlan.install(threadPlan);   // 아래의 모든 풀보다 먼저
+
         // region 은 동적(Folia 방식): 가까운 청크끼리 한 region, 떨어진 무리끼리는 작업 스레드 풀에서 병렬.
         FurnaceSchedulerImpl scheduler = new FurnaceSchedulerImpl(config.tickNanos(), config.regionThreads());
         // 전역 지연 작업(플러그인 runDelayed·Bukkit 스케줄러·자동 저장)은 처음부터 서버 틱으로만 센다 — 건너뛴 틱은 스케줄러도 건너뛴다(A14-04).
@@ -326,7 +335,7 @@ public final class FurnaceMain {
                 registries.indexOf("minecraft:worldgen/biome", "minecraft:plains"));
         int biomeCount = registries.entries("minecraft:worldgen/biome").size();
         int biomeDirectBits = Math.max(1, 32 - Integer.numberOfLeadingZeros(biomeCount - 1));
-        ChunkWorkerPool chunkPool = new ChunkWorkerPool(Runtime.getRuntime().availableProcessors());
+        ChunkWorkerPool chunkPool = new ChunkWorkerPool(threadPlan.chunkPrepare());
         var dimension = org.domi.furnace.server.world.DimensionType.byLevelKey("minecraft:overworld");   // 높이는 데이터 팩이 바꿨을 수 있다
         var regionStore = new org.domi.furnace.server.world.anvil.RegionFileStore(dimension.storageDir(worldDir), "region", props.syncChunkWrites);
         var chunkCodec = new org.domi.furnace.server.world.anvil.AnvilChunkCodec(blockRegistry, itemRegistry,
@@ -380,12 +389,14 @@ public final class FurnaceMain {
         var overworldBackend = openDefaultStorage(pluginBoot, worldSettings, "minecraft:overworld", levelName, config.levelSeed(),
                 dimension.storageDir(worldDir));
         if (overworldBackend != null) overworldBackend.bind(regionStore, entityStore, poiStore);   // 첫 청크(스폰 찾기)보다 앞
-        java.util.concurrent.ExecutorService ioPool =
-                java.util.concurrent.Executors.newFixedThreadPool(config.ioThreads());
-        org.domi.furnace.server.sched.BackgroundPriority.enable();   // 생성 스레드가 뜨기 전에
+        org.domi.furnace.server.sched.BackgroundPriority.enable();   // 뒤에서 도는 스레드가 뜨기 전에
+        var ioFactory = java.util.concurrent.Executors.defaultThreadFactory();
+        var ioPool = (java.util.concurrent.ThreadPoolExecutor) java.util.concurrent.Executors.newFixedThreadPool(config.ioThreads(),
+                r -> ioFactory.newThread(org.domi.furnace.server.sched.BackgroundPriority.support(r)));
+        ioPool.prestartAllCoreThreads();   // 새 스레드는 띄운 스레드의 나이스 값을 물려받는다 — 생성 스레드(더 낮음)가 첫 일을 맡겨도 여기 값 그대로
         // 생성 호출자 스레드 — 실제 계산은 ChunkPipeline 의 ForkJoin 풀(코어 수)에서 하고 여기서는 대부분 기다린다.
         // 동시에 진행하는 청크 수를 코어 수만큼 둬야 장식(청크마다 직렬 구간)이 겹쳐 돌며 풀이 놀지 않는다.
-        int genThreads = Math.max(2, Runtime.getRuntime().availableProcessors());
+        int genThreads = threadPlan.generateAhead();
         // 대기열은 넣은 순이 아니라 플레이어와 가까운 순 + 시야 밖 미리 불러오기 취소 + 플레이어당 생성 칸(T-170, GenQueue 머리말)
         var genSettings = org.domi.furnace.server.world.GenQueue.Settings.fromSystem(genThreads, World.defaultMaxChunkSendsInFlight());
         // 생성 조절기(T-172, worldgen.tick-guard, 기본 꺼짐 — 결정 W-2): 켜면 region 틱이 밀릴 때 동시 생성 수를 줄인다
@@ -555,8 +566,9 @@ public final class FurnaceMain {
         for (World w : dimensions.all()) if (!pluginGenerated.contains(w.dimension())) w.startTicking();
         // 종료 훅은 등록 순: 월드들(자기 큐 분리) → 공유 풀 → fallback → global
         if (regionPool != null) scheduler.addCloseHook(regionPool::close);
-        log.info(Lang.t("sched.threads", genThreads, config.regionThreads(),
-                Lang.t(regionPool != null ? "sched.pool-shared" : "sched.pool-per-dimension"), dimensions.all().size()));
+        log.info(Lang.t("sched.threads", threadPlan.cores(), threadPlan.region(),
+                Lang.t(regionPool != null ? "sched.pool-shared" : "sched.pool-per-dimension"), dimensions.all().size(),
+                threadPlan.network(), threadPlan.generate(), threadPlan.chunkPrepare(), threadPlan.disk()));
         regionPoolSettings.warnOversubscription(config.regionThreads(), dimensions.all().size(),
                 Runtime.getRuntime().availableProcessors(), log::warn);
         // 명령·서버 상태 핸들. /stop 은 종료 훅을 도는 별도 스레드에서 끝낸다(스케줄러 스레드에서 exit 하면 훅과 교착).
@@ -648,6 +660,7 @@ public final class FurnaceMain {
 
         // 종료 순서 계약(ShutdownSequence.Step 순서, docs/api/lifecycle.md): 종료 이벤트 → 플러그인 끄기(접속자·region 살아 있음)
         // → 원격 서비스 → 네트워크 → region 저장 → 저장소 → 스케줄러 → 플러그인 클래스로더. region 정지는 onDisable 이 다 끝난 뒤다.
+        var chunksLost = new java.util.concurrent.atomic.AtomicBoolean();   // 종료 저장이 못 쓴 청크가 있다
         ShutdownSequence stop = new ShutdownSequence()
                 .on(ShutdownSequence.Step.SHUTDOWN_EVENT, () -> {
                     log.info("Stopping server");
@@ -678,8 +691,9 @@ public final class FurnaceMain {
                     }
                     // 각 region 스레드서 dirty 청크 + 접속 플레이어 flush(scheduler 살아있을 때). 레인이 밀려도 남은 청크를 다음 틱으로
                     // 넘기지 않고 비울 때까지 되풀이한다(종료 때는 다음 틱이 없다 — 예전엔 그 청크가 사라졌다).
-                    // region 스레드가 멈춰 있어도 종료가 영원히 안 끝나지 않게 마감을 둔다. 하나가 실패/지연돼도 나머지 정리는 계속한다.
-                    long flushDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(60);
+                    // region 스레드가 멈춰 있어도 종료가 영원히 안 끝나지 않게 마감을 둔다: 1분 동안 하나도 저장하지 못하거나 모두 합쳐 10분을
+                    // 넘기면 그만둔다(나아가는 동안은 끊지 않는다 — 청크가 많거나 메모리가 빠듯하면 1분을 넘긴다). 하나가 실패/지연돼도 나머지 정리는 계속한다.
+                    long flushDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(10);
                     // 저장 기준점(A03-01): 틱을 붙잡고 날아가는 차원 이동을 다 도착시킨 뒤 저장한다 — 차원마다 차례로 저장하는 사이에 엔티티가
                     // 건너가 복제(먼저 저장된 차원에서 나감)되거나 소실(나중 차원에서 들어옴)되지 않게. 백업 기준점과 같다. 종료라 놓지 않는다.
                     try {
@@ -694,9 +708,16 @@ public final class FurnaceMain {
                     for (World w : dimensions.all()) w.relight().shutdown();   // 빛 다시 계산의 붙잡기를 풀어 저장 전 빛 계산이 마저 하게(T-197 검토 R1)
                     for (World w : dimensions.all()) {
                         try {
-                            int left = w.flushAllDrained(Math.max(1, flushDeadline - System.nanoTime()));
-                            if (left != 0) log.error(Lang.t("stop.flush-deadline", w.dimension(), left));
+                            int left = w.flushForShutdown(java.util.concurrent.TimeUnit.SECONDS.toNanos(60), Math.max(1, flushDeadline - System.nanoTime()));
+                            if (left != 0) {
+                                chunksLost.set(true);
+                                log.error(Lang.t("stop.flush-deadline", w.dimension(), left));
+                            }
+                        } catch (OutOfMemoryError e) {
+                            chunksLost.set(true);
+                            log.error(Lang.t("stop.flush-deadline", w.dimension(), -1), e);
                         } catch (InterruptedException e) {
+                            chunksLost.set(true);
                             log.error(Lang.t("stop.flush-interrupted"), e);   // 인터럽트 표시는 다시 세우지 않는다 — 뒤 단계(저장소 닫기)가 대기를 건너뛰지 않게
                         }
                     }
@@ -728,7 +749,7 @@ public final class FurnaceMain {
                         saveLevelData.run();
                         closeLevelFiles(dimensionDats, storage);
                         org.domi.furnace.server.entity.PlayerStorages.closeAndUnbind();   // 플레이어 저장이 다 끝난 뒤(위 PLAYER 단계)
-                        if (failed == 0) log.info("All dimensions are saved");   // 저장소를 다 닫은 뒤(Paper 도 저장이 끝난 뒤에 찍는다)
+                        if (failed == 0 && !chunksLost.get()) log.info("All dimensions are saved");   // 저장소를 다 닫은 뒤(Paper 도 저장이 끝난 뒤에 찍는다)
                     } catch (Exception e) {
                         log.error(Lang.t("stop.flush-failed"), e);
                     }
@@ -739,6 +760,7 @@ public final class FurnaceMain {
                 })
                 .on(ShutdownSequence.Step.CLOSE_PLUGINS, () -> {
                     core.closeProfileFill();
+                    profileCache.saveOnStop();
                     core.plugins().pluginsImpl().closeAll();
                     core.plugins().close();
                 });
@@ -812,6 +834,7 @@ public final class FurnaceMain {
         console.attach(core);
         InterruptConfirm.installIfEnabled(org.domi.furnace.server.config.OperatorOptions.current());
         // 전역 틱: 시간·날씨(바닐라 ServerLevel.tick 의 전역 부분). 고정 박자 — /tps 의 전역 값이 이 박동이다.
+        org.domi.furnace.server.maintenance.MemoryWatch.start(World::releaseCaches);
         var beat = new FixedRateBeat(scheduler, core::scheduledTick, 50_000_000L);
         core.tickDeadline(() -> beat.next);   // 바닐라 nextTickTimeNanos(호환 MinecraftServer 필드)
         beat.start();
@@ -1030,6 +1053,11 @@ public final class FurnaceMain {
      * 과부하: 바닐라처럼 1초 + 20틱 넘게 밀렸고 지난 경고 뒤 10초 + 100틱이 지났으면 "Can't keep up!" 을 찍고 밀린 틱을 건너뛴다.
      */
     static final class FixedRateBeat implements Runnable {
+        static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+            try { throw SafeLog.probe(); } catch (Throwable ignored) { }
+            try { throw SafeLog.probe(); } catch (OutOfMemoryError ignored) { }
+        }
+
         /** 바닐라 OVERLOADED_THRESHOLD_NANOS(1초)·OVERLOADED_TICKS_THRESHOLD(20)·OVERLOADED_WARNING_INTERVAL_NANOS(10초)·…_TICKS(100). */
         static final long OVERLOADED_THRESHOLD_NANOS = 1_000_000_000L;
         static final long OVERLOADED_WARNING_INTERVAL_NANOS = 10_000_000_000L;
@@ -1062,9 +1090,20 @@ public final class FurnaceMain {
                 next += period;
                 task.run();
             } catch (Throwable t) {
-                errors.report(Lang.t("error.label.global-tick"), t);   // 예전엔 future 에 담겨 사라졌다
+                try {
+                    errors.report(Lang.t("error.label.global-tick"), t);   // 예전엔 future 에 담겨 사라졌다
+                } catch (OutOfMemoryError ignored) {
+                    // 적을 메모리도 없다
+                }
             } finally {
-                schedule();
+                while (true) {
+                    try {
+                        schedule();
+                        break;
+                    } catch (OutOfMemoryError e) {   // 다음 박동을 못 걸면 서버가 멈춘다 — 자리가 날 때까지
+                        java.util.concurrent.locks.LockSupport.parkNanos(10_000_000L);
+                    }
+                }
             }
         }
 

@@ -68,7 +68,7 @@ class CompressionTest {
         try { dec.finishAndReleaseAll(); } catch (Exception ignored) { }   // 이미 던진 예외를 다시 던진다
     }
 
-    /** 예전 인코더(byte[] 복사 + 기본 Deflater + 8KB 임시 배열)와 같은 방식으로 만든 기준 바이트. */
+    /** java.util.zip 기본 Deflater 로 만든 프레임(네이티브 압축을 끈 서버가 보내는 바이트). */
     private static byte[] reference(byte[] data, int threshold) {
         ByteBuf out = Unpooled.buffer();
         if (data.length < threshold) {
@@ -95,20 +95,38 @@ class CompressionTest {
         return r;
     }
 
-    // 기본 레벨 출력은 예전 인코더와 바이트까지 같고, 공유 프레임(encodeToBytes)·Precompressed 통과도 같다.
+    /** 바닐라 클라이언트처럼 java.util.zip 으로 푼다. 스트림이 남거나 모자라면 실패. */
+    private static byte[] vanillaDecode(byte[] frame) throws Exception {
+        ByteBuf in = Unpooled.wrappedBuffer(frame);
+        int len = Types.readVarInt(in);
+        byte[] rest = new byte[in.readableBytes()];
+        in.readBytes(rest);
+        if (len == 0) return rest;
+        java.util.zip.Inflater inf = new java.util.zip.Inflater();
+        inf.setInput(rest);
+        byte[] r = new byte[len];
+        assertEquals(len, inf.inflate(r));
+        assertEquals(0, inf.inflate(new byte[1]));
+        assertTrue(inf.finished());
+        assertEquals(0, inf.getRemaining());
+        inf.end();
+        return r;
+    }
+
+    // 어느 길(힙·직접·조각난 버퍼, 공유 프레임, Precompressed)로 보내도 바이트가 같고, 바닐라 방식으로 풀면 원래 본문이다.
     @Test
-    void wireBytesMatchPreviousEncoder_andSharedFrame() {
+    void wireBytesAreSameOnEveryPath_andVanillaDecodesThem() throws Exception {
         int threshold = 256;
         java.util.Random rnd = new java.util.Random(7);
         CompressionEncoder sharedEnc = new CompressionEncoder(threshold);
         for (int size : new int[]{0, 10, 255, 256, 257, 5000, 70_000, 300_000}) {
             byte[] data = new byte[size];
             for (int i = 0; i < size; i++) data[i] = (byte) (rnd.nextInt(6) * (i % 7 == 0 ? 3 : 1));
-            byte[] expected = reference(data, threshold);
-
             EmbeddedChannel heap = new ConcurrentEmbeddedChannel(new CompressionEncoder(threshold));
             heap.writeOutbound(Unpooled.wrappedBuffer(data));
-            assertArrayEquals(expected, drain(heap.readOutbound()), "heap size=" + size);
+            byte[] expected = drain(heap.readOutbound());
+            assertArrayEquals(data, vanillaDecode(expected), "heap size=" + size);
+            if (!org.domi.furnace.server.compress.NativeDeflate.available()) assertArrayEquals(reference(data, threshold), expected);
 
             // 직접 버퍼·조각난(composite) 입력
             EmbeddedChannel direct = new ConcurrentEmbeddedChannel(new CompressionEncoder(threshold));
