@@ -191,7 +191,7 @@ public final class NetworkServer {
             uring = ioUringAvailable();
             if (!uring) log.warn(Lang.t("net.io-uring-unavailable", ioUringUnavailableReason()));
         }
-        int ioThreads = org.domi.furnace.server.config.PaperSettings.current().nettyThreads();   // 0 = Netty 기본
+        int ioThreads = org.domi.furnace.server.sched.ThreadPlan.current().network();
         boolean epoll = !uring && useNativeTransport && io.netty.channel.epoll.Epoll.isAvailable();
         Class<? extends io.netty.channel.ServerChannel> channelType;
         if (uring) {

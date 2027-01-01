@@ -86,7 +86,36 @@ public final class PlayerAdvancements {
     private final HashSet<ResourceId> progressChanged = new HashSet<>();
     private final HashSet<ResourceId> rootsToUpdate = new HashSet<>();
     // 트리거 id → 대기 중인 (발전 과제, 조건). 바닐라는 정체성 해시라 동시 달성 순서가 고정되지 않는다 — 여기서는 등록 순서.
-    private final Map<String, LinkedHashSet<Listener>> listeners = new HashMap<>();
+    private final Map<String, Waiting> listeners = new HashMap<>();
+
+    /** 한 트리거를 기다리는 조건들(붙은 순서). enter_block·tick 처럼 틱마다 오는 트리거가 조건을 이름으로 다시 찾지 않게 배열로도 들고 있다. */
+    static final class Waiting {
+        final LinkedHashSet<Listener> set = new LinkedHashSet<>();
+        /** set 을 순서대로 옮긴 것과 그 조건(발전 과제나 조건이 없으면 null). 집합이 바뀌면 버린다. */
+        private Listener[] order;
+        private Criterion[] criteria;
+
+        void add(Listener l) {
+            set.add(l);
+            order = null;
+        }
+
+        void remove(Listener l) {
+            set.remove(l);
+            order = null;
+        }
+
+        void resolve(AdvancementManager manager) {
+            if (order != null) return;
+            Listener[] o = set.toArray(new Listener[0]);
+            criteria = new Criterion[o.length];
+            for (int i = 0; i < o.length; i++) {
+                Advancement a = manager.get(o[i].advancement);
+                criteria[i] = a == null ? null : a.criteria().get(o[i].criterion);
+            }
+            order = o;
+        }
+    }
     private ResourceId lastSelectedTab;
     private boolean isFirstPacket = true;
 
@@ -373,7 +402,7 @@ public final class PlayerAdvancements {
         if (p.isDone()) return;
         for (var e : a.criteria().entrySet()) {
             AdvancementProgress.CriterionProgress cp = p.criterion(e.getKey());
-            if (cp != null && !cp.isDone()) listeners.computeIfAbsent(e.getValue().trigger(), k -> new LinkedHashSet<>()).add(new Listener(a.id(), e.getKey()));
+            if (cp != null && !cp.isDone()) listeners.computeIfAbsent(e.getValue().trigger(), k -> new Waiting()).add(new Listener(a.id(), e.getKey()));
         }
     }
 
@@ -382,10 +411,10 @@ public final class PlayerAdvancements {
         for (var e : a.criteria().entrySet()) {
             AdvancementProgress.CriterionProgress cp = p.criterion(e.getKey());
             if (cp != null && (cp.isDone() || p.isDone())) {
-                LinkedHashSet<Listener> set = listeners.get(e.getValue().trigger());
-                if (set != null) {
-                    set.remove(new Listener(a.id(), e.getKey()));
-                    if (set.isEmpty()) listeners.remove(e.getValue().trigger());
+                Waiting w = listeners.get(e.getValue().trigger());
+                if (w != null) {
+                    w.remove(new Listener(a.id(), e.getKey()));
+                    if (w.set.isEmpty()) listeners.remove(e.getValue().trigger());
                 }
             }
         }
@@ -398,17 +427,20 @@ public final class PlayerAdvancements {
     public void trigger(String trigger, Object event) {
         List<Listener> hits;
         synchronized (this) {
-            LinkedHashSet<Listener> set = listeners.get(trigger);
-            if (set == null || set.isEmpty()) return;
+            Waiting w = listeners.get(trigger);
+            if (w == null || w.set.isEmpty()) return;
             if (event instanceof Criterion.InventoryEvent ie && trigger.equals("minecraft:inventory_changed")) {
-                hits = inventoryHits(set, ie);
+                hits = inventoryHits(w.set, ie);
             } else {
                 LootContext[] ctx = new LootContext[1];
-                hits = new ArrayList<>();
-                for (Listener l : set) {
-                    Advancement a = manager.get(l.advancement);
-                    Criterion c = a == null ? null : a.criteria().get(l.criterion);
-                    if (c != null && accepts(c, event, ctx)) hits.add(l);
+                hits = List.of();
+                w.resolve(manager);
+                Listener[] order = w.order;
+                Criterion[] criteria = w.criteria;
+                for (int i = 0; i < order.length; i++) {
+                    if (criteria[i] == null || !accepts(criteria[i], event, ctx)) continue;
+                    if (hits.isEmpty()) hits = new ArrayList<>();
+                    hits.add(order[i]);
                 }
             }
         }
@@ -460,8 +492,8 @@ public final class PlayerAdvancements {
 
     /** 그 트리거를 기다리는 조건이 하나라도 있나(사건 만들기 비용을 아끼는 용도). */
     public synchronized boolean hasListeners(String trigger) {
-        LinkedHashSet<Listener> set = listeners.get(trigger);
-        return set != null && !set.isEmpty();
+        Waiting w = listeners.get(trigger);
+        return w != null && !w.set.isEmpty();
     }
 
     /**

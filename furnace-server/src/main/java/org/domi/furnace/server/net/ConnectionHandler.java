@@ -1145,7 +1145,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Runnable noSpam = () -> {};
         if (message.startsWith("/")) {
             String raw = message.substring(1);
-            p.chat().chain().appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, raw, noSpam));
+            p.chat().chain().appendVia(core.commands().inbox()::execute, () -> runChatCommand(core, p, raw, noSpam));
         } else if (visibility != org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM) {
             p.chat().chain().appendThen(() -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam));
         }
@@ -1167,7 +1167,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var lastSeen = unpackAndApplyLastSeen(update);
         if (lastSeen.isEmpty()) return;
         Runnable spam = detectRateSpam("/" + command);
-        tryHandleChat(command, chain -> chain.appendGlobal(core.scheduler().global(), () -> {
+        tryHandleChat(command, chain -> chain.appendVia(core.commands().inbox()::execute, () -> {
             if (p.isDisconnected()) return;   // 막힌 채팅 뒤에 줄 섰다가 그사이 나갔다 — 실행하지 않는다(CraftBukkit SPIGOT-7346)
             if (org.domi.furnace.server.config.PaperSettings.current().logCommands()) {
                 log.info("{} issued server command: /{}", p.name(), command);   // Paper: 이벤트 전에 원문으로 남긴다(취소돼도 남음)
@@ -1380,6 +1380,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             serverIdHash = org.domi.furnace.server.net.auth.Crypt.serverIdHash("", keys.getPublic(), secret);
             loginPhase = LoginPhase.AUTHENTICATING;
             // 암호는 가장 바깥: 수신은 프레임 분리 전에 풀고, 송신은 프레임(·압축) 뒤에 감싼다.
+            org.domi.furnace.server.net.io.FrameEncoder.writePending(ctx.channel());
             ctx.pipeline().addBefore("frameDecoder", "decrypt", new org.domi.furnace.server.net.auth.CipherDecoder(decrypt));
             ctx.pipeline().addBefore("frameDecoder", "encrypt", new org.domi.furnace.server.net.auth.CipherEncoder(encrypt));
         } catch (java.security.GeneralSecurityException | RuntimeException e) {
@@ -3868,9 +3869,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 sendEntityTag(p, tx, p);
                 return;
             }
-            double[] at = p.tracked().get(eid);
-            if (at == null) return;   // 추적하지 않는 엔티티는 클라이언트가 알 수 없다
-            world.runAt(at[0], at[2], region -> {
+            var seen = p.tracked().get(eid);
+            if (seen == null) return;   // 추적하지 않는 엔티티는 클라이언트가 알 수 없다
+            world.runAt(seen.sent.x, seen.sent.z, region -> {
                 Player target = region.players().get(eid);
                 if (target != null) {
                     if (!target.isDisconnected()) sendEntityTag(p, tx, target);
@@ -7172,7 +7173,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * 다음 판정을 잡는다. 타이밍은 global 스케줄러로(설계 결정), 실제 전송/검사는 채널 eventLoop로 되돌림.
+     * 다음 판정을 채널 이벤트 루프의 시계로 잡는다 — 전역 스레드가 오래 막혀도(무거운 명령 묶음·플러그인) keep-alive 는 제때 나가, 클라이언트가 30초 동안
+     * 아무것도 못 받았다며 스스로 끊지 않는다. 시험의 수동 시계·이벤트 루프가 스스로 돌지 않는 시험 채널은 전역 스케줄러로 센다.
      * 바닐라 keepConnectionAlive 는 Util.getMillis() 로 잰다(벽시계) — /tick rate 가 낮아도 클라이언트가 시간 초과로 끊기지 않게.
      * Paper 는 틱마다 보지만 여기서는 식이 참이 되는 시각에 한 번 본다 — 플러그인이 값을 바꾸면 다시 잡으므로 결과가 같다.
      */
@@ -7182,10 +7184,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         long delay = Math.max(minDelayMs, keepAlive.delayToNextCheck(KeepAliveState.millis()));
         // 약한 참조: 열린 연결은 파이프라인이 이 처리기를 붙들고, 끊긴 연결은 최대 15초 남는 이 예약이 플레이어를 붙들지 않는다
         var self = new java.lang.ref.WeakReference<>(this);
-        org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), () -> {
+        Runnable due = () -> {
             ConnectionHandler h = self.get();
             if (h != null) h.keepAliveDue(gen);
-        }, delay);
+        };
+        ChannelHandlerContext c = ctx;
+        if (c != null && !(c.channel() instanceof io.netty.channel.embedded.EmbeddedChannel)
+                && scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g && !g.manualClock()) {
+            try {
+                c.channel().eventLoop().schedule(due, delay, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                // 이벤트 루프가 닫혔다 — 연결도 끝났다
+            }
+        } else {
+            org.domi.furnace.server.sched.GlobalThread.executeAfterMillis(scheduler.global(), due, delay);
+        }
     }
 
     private void keepAliveDue(int gen) {
@@ -7865,7 +7878,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             } catch (RuntimeException e) {
                 title = Text.translatable("container.beacon");
             }
-            if (!canUnlock(p, held, level.world().dimension(), pos, beacon.lock, title)) return null;   // BeaconBlockEntity.createMenu
+            if (!canUnlock(p, held, level.world().dimension(), pos, beacon.lock, title)) return noMenu(p);   // BeaconBlockEntity.createMenu
             return new OpenSpec(null, null, null, title, null, beacon);
         }
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.LecternBlockEntity lectern) {
@@ -7888,13 +7901,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         // BaseContainerBlockEntity.canOpen(잠금) — 큰 상자는 첫째부터(DoubleInventory.createMenu 의 &&), 막히면 전리품도 풀지 않는다
-        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return null;
-        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return null;
+        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return noMenu(p);
+        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return noMenu(p);
         // RandomizableContainerBlockEntity.canOpen: 전리품 표가 남은 용기는 관전자가 못 연다(풀지도 않는다) →
         // ServerPlayer.openMenu 가 메뉴 없음 + 관전자면 빨간 container.spectatorCantOpen 액션 바
         if (p.isSpectator() && (first.lootTable != null || second != null && second.lootTable != null)) {
             p.sendSystemMessage(Text.translatable("container.spectatorCantOpen").color(org.domi.furnace.api.text.NamedTextColor.RED), true);
-            return null;
+            return noMenu(p);
         }
         var core = login.core;
         for (var c : second == null ? java.util.List.of(first) : java.util.List.of(first, second)) {
@@ -7904,6 +7917,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         return new OpenSpec(first, second, null, containerTitle(first, second), null, null);
+    }
+
+    /** ServerPlayer.openMenu: createMenu 가 null 이어도(잠김·관전자 전리품) 창 번호는 이미 올랐다. */
+    private static OpenSpec noMenu(Player p) {
+        try (var menuHeld = p.menuLock().hold()) { p.nextContainerCounter(); }
+        return null;
     }
 
     /** 바닐라 잠금 알림 소리(SoundEvents.CHEST_LOCKED, BLOCKS, 1, 1). */

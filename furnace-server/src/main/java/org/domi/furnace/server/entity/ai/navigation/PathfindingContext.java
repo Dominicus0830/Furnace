@@ -15,9 +15,11 @@ public final class PathfindingContext {
         this.mobPosition = mob.blockPosition();
     }
 
-    public PathType getPathTypeFromState(int x, int y, int z) { return WalkNodeEvaluator.getPathTypeFromState(this, new Pos(x, y, z)); }
+    public PathType getPathTypeFromState(int x, int y, int z) { return WalkNodeEvaluator.pathTypeOfState(getBlockState(x, y, z)); }
 
     public int getBlockState(Pos p) { return level.getBlockState(p); }
+
+    public int getBlockState(int x, int y, int z) { return level.getBlockState(x, y, z); }
 
     public ChunkLevel level() { return level; }
 

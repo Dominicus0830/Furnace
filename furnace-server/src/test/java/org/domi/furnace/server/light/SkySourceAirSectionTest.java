@@ -38,17 +38,17 @@ class SkySourceAirSectionTest {
     }
 
     /** 힌트 없는 고립 계산과 구역 힌트를 주는 생성 스레드 경로(ChunkLevel.precomputeLight) 둘 다의 원천 높이. */
-    private static int[][] sources(ChunkColumn col) {
+    private static short[][] sources(ChunkColumn col) {
         ChunkLight plain = LevelLight.computeIsolated(0, 0, (x, y, z) -> col.getBlock(x & 15, y, z & 15), BEDROCK, -64, 320, true);
         ChunkLevel.precomputeLight(col, 0, 0, BEDROCK, true);
-        return new int[][] {plain.lowestSource, col.light().lowestSource};
+        return new short[][] {plain.lowestSource, col.light().lowestSource};
     }
 
     @Test
     void slabOnBottomRowAboveAirSections_doesNotStopSources() {
         ChunkColumn col = flat();
         layer(col, -16, SLAB);   // 섹션 -1 맨 아래 줄, 섹션 -2·-3 은 공기뿐
-        for (int[] ls : sources(col)) {
+        for (short[] ls : sources(col)) {
             assertEquals(-63, ls[0]);   // 기반암 바로 위까지 원천(바닐라 서버: y=-17..-63 모두 15)
             assertEquals(-63, ls[255]);
         }
@@ -61,7 +61,7 @@ class SkySourceAirSectionTest {
     void slabOnTopRow_stopsSources() {
         ChunkColumn col = flat();
         layer(col, -17, SLAB);   // 섹션 -2 맨 위 줄 — 그 아래 칸(같은 구역)과의 면은 바닐라도 검사한다
-        for (int[] ls : sources(col)) assertEquals(-17, ls[0]);
+        for (short[] ls : sources(col)) assertEquals(-17, ls[0]);
     }
 
     @Test
@@ -69,7 +69,7 @@ class SkySourceAirSectionTest {
         ChunkColumn col = flat();
         layer(col, -16, SLAB);
         col.setBlock(15, -20, 15, STONE);   // 섹션 -2 에 비공기 한 칸 → 바닐라도 칸마다 검사해서 반 블록에서 멈춘다
-        for (int[] ls : sources(col)) {
+        for (short[] ls : sources(col)) {
             assertEquals(-16, ls[0]);
             assertEquals(-16, ls[15 + 15 * 16 - 1]);
         }
@@ -81,7 +81,7 @@ class SkySourceAirSectionTest {
         layer(col, -16, SLAB);
         for (int y = -32; y < -16; y++) layer(col, y, CAVE_AIR);   // 섹션 -2 를 cave_air 로(바닐라 hasOnlyAir 는 isAir 로 센다)
         col.setBlock(3, -25, 3, AIR);   // 섞인 팔레트(uniform 힌트 없음)
-        for (int[] ls : sources(col)) assertEquals(-63, ls[0]);
+        for (short[] ls : sources(col)) assertEquals(-63, ls[0]);
     }
 
     /** 디스크 빛을 읽은 청크처럼 원천만 다시 센다(precomputeLight → computeStoredSources, 구역 공기 판정은 ChunkColumn 이 답한다). */
@@ -177,9 +177,9 @@ class SkySourceAirSectionTest {
         Random r = new Random(20261114);
         for (int i = 0; i < 400; i++) {
             ChunkColumn col = randomColumn(r);
-            int[] expected = new int[256];
-            for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) expected[x + z * 16] = vanillaLowest(col, x, z);
-            int[][] got = sources(col);
+            short[] expected = new short[256];
+            for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) expected[x + z * 16] = (short) vanillaLowest(col, x, z);
+            short[][] got = sources(col);
             assertArrayEquals(expected, got[0], "plain " + i);
             assertArrayEquals(expected, got[1], "hinted " + i);
         }
