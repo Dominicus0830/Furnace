@@ -21,6 +21,25 @@ import org.junit.jupiter.api.Test;
  */
 class YamlConfigurationTextTest {
 
+    /** RoseGarden 처럼 {@code yamlDumperOptions} 를 꺼내 줄 접기를 끄고 들여쓰기를 indent 와 같게 바꿔도 저장된다(Paper). */
+    @Test
+    void pluginChangesToDumperOptionsSurviveSave() throws Exception {
+        YamlConfiguration c = new YamlConfiguration();
+        c.set("list", List.of("a", "b"));
+        c.set("long", LONG);
+        var field = YamlConfiguration.class.getDeclaredField("yamlDumperOptions");
+        field.setAccessible(true);
+        var dump = (org.yaml.snakeyaml.DumperOptions) field.get(c);
+        dump.setIndicatorIndent(2);
+        dump.setSplitLines(false);
+        String saved = c.saveToString();
+        org.junit.jupiter.api.Assertions.assertTrue(saved.contains("long: " + LONG), saved);
+        YamlConfiguration again = new YamlConfiguration();
+        again.loadFromString(saved);
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("a", "b"), again.getStringList("list"));
+        org.junit.jupiter.api.Assertions.assertEquals(saved, c.saveToString());
+    }
+
     private static final String LONG = "The quick brown fox jumps over the lazy dog and then it runs away from the angry bear in the forest, again and again.";
 
     /** 장면 이름 → 저장한 글. Bukkit API 만 쓴다(Paper 에서도 그대로 돈다). */
