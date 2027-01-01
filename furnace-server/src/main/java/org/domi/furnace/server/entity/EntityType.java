@@ -119,7 +119,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType FROG = of("minecraft:frog", 0.5F, 0.5F, 0.5F * 0.85F, 10, 3, true, false);
 
     /** BAT: sized(0.5F, 0.9F).eyeHeight(0.45). */
-    public static final EntityType BAT = of("minecraft:bat", 0.5F, 0.9F, 0.45F, 5, 3, true, false);
+    public static final EntityType BAT = of("minecraft:bat", 0.5F, 0.9F, 0.45F, 5, 3, false, false);
 
     /** BEE: sized(0.7F, 0.6F).eyeHeight(0.3). */
     public static final EntityType BEE = of("minecraft:bee", 0.7F, 0.6F, 0.3F, 8, 3, true, false);
@@ -149,7 +149,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType ENDER_DRAGON = of("minecraft:ender_dragon", 16.0F, 8.0F, 8.0F * 0.85F, 10, 3, true, true);
 
     /** WITHER: sized(0.9F, 3.5F). */
-    public static final EntityType WITHER = of("minecraft:wither", 0.9F, 3.5F, 3.5F * 0.85F, 10, 3, true, true);
+    public static final EntityType WITHER = of("minecraft:wither", 0.9F, 3.5F, 3.5F * 0.85F, 10, 3, false, true);
 
     /** HORSE: sized(1.3964844F, 1.6F).eyeHeight(1.52). */
     public static final EntityType HORSE = of("minecraft:horse", 1.3964844F, 1.6F, 1.52F, 10, 3, true, false);
@@ -255,7 +255,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType DRAGON_FIREBALL = of("minecraft:dragon_fireball", 1.0F, 1.0F, 1.0F * 0.85F, 4, 10, true, false);
 
     /** LLAMA_SPIT: sized(0.25F, 0.25F). */
-    public static final EntityType LLAMA_SPIT = of("minecraft:llama_spit", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
+    public static final EntityType LLAMA_SPIT = of("minecraft:llama_spit", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, false, false);
 
     /** EGG: sized(0.25F, 0.25F). */
     public static final EntityType EGG = of("minecraft:egg", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
@@ -282,7 +282,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType BREEZE_WIND_CHARGE = of("minecraft:breeze_wind_charge", 0.3125F, 0.3125F, 0.0F, 4, 10, true, false);
 
     /** END_CRYSTAL: sized(2.0F, 2.0F). */
-    public static final EntityType END_CRYSTAL = of("minecraft:end_crystal", 2.0F, 2.0F, 2.0F * 0.85F, 16, Integer.MAX_VALUE, true, true);
+    public static final EntityType END_CRYSTAL = of("minecraft:end_crystal", 2.0F, 2.0F, 2.0F * 0.85F, 16, Integer.MAX_VALUE, false, true);
 
     /** MARKER: sized(0.0F, 0.0F). */
     public static final EntityType MARKER = of("minecraft:marker", 0.0F, 0.0F, 0.0F * 0.85F, 0, 3, true, false);
@@ -306,16 +306,16 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType LIGHTNING_BOLT = of("minecraft:lightning_bolt", 0.0F, 0.0F, 0.0F * 0.85F, 16, Integer.MAX_VALUE, true, false);
 
     /** ITEM_FRAME. */
-    public static final EntityType ITEM_FRAME = of("minecraft:item_frame", 0.5F, 0.5F, 0.0F, 10, Integer.MAX_VALUE, true, false);
+    public static final EntityType ITEM_FRAME = of("minecraft:item_frame", 0.5F, 0.5F, 0.0F, 10, Integer.MAX_VALUE, false, false);
 
     /** GLOW_ITEM_FRAME. */
-    public static final EntityType GLOW_ITEM_FRAME = of("minecraft:glow_item_frame", 0.5F, 0.5F, 0.0F, 10, Integer.MAX_VALUE, true, false);
+    public static final EntityType GLOW_ITEM_FRAME = of("minecraft:glow_item_frame", 0.5F, 0.5F, 0.0F, 10, Integer.MAX_VALUE, false, false);
 
     /** PAINTING. */
-    public static final EntityType PAINTING = of("minecraft:painting", 0.5F, 0.5F, 0.5F * 0.85F, 10, Integer.MAX_VALUE, true, false);
+    public static final EntityType PAINTING = of("minecraft:painting", 0.5F, 0.5F, 0.5F * 0.85F, 10, Integer.MAX_VALUE, false, false);
 
     /** LEASH_KNOT. */
-    public static final EntityType LEASH_KNOT = of("minecraft:leash_knot", 0.375F, 0.5F, 0.0625F, 10, Integer.MAX_VALUE, true, false);
+    public static final EntityType LEASH_KNOT = of("minecraft:leash_knot", 0.375F, 0.5F, 0.0625F, 10, Integer.MAX_VALUE, false, false);
 
     /** OMINOUS_ITEM_SPAWNER: sized(0.25F, 0.25F).clientTrackingRange(8). */
     public static final EntityType OMINOUS_ITEM_SPAWNER = of("minecraft:ominous_item_spawner", 0.25F, 0.25F, 0.25F * 0.85F, 8, 3, true, false);
@@ -354,7 +354,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType SHULKER_BULLET = of("minecraft:shulker_bullet", 0.3125F, 0.3125F, 0.3125F * 0.85F, 8, 3, true, false);
 
     /** EVOKER_FANGS: sized(0.5F, 0.8F). */
-    public static final EntityType EVOKER_FANGS = of("minecraft:evoker_fangs", 0.5F, 0.8F, 0.8F * 0.85F, 6, 2, true, false);
+    public static final EntityType EVOKER_FANGS = of("minecraft:evoker_fangs", 0.5F, 0.8F, 0.8F * 0.85F, 6, 2, false, false);
 
 
     /** SNOWBALL: sized(0.25F, 0.25F). */
@@ -418,9 +418,9 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType SPIDER = of("minecraft:spider", 1.4F, 0.9F, 0.65F, 8, 3, true, false);
     public static final EntityType CAVE_SPIDER = of("minecraft:cave_spider", 0.7F, 0.5F, 0.45F, 8, 3, true, false);
 
-    /** SLIME: sized(0.52, 0.52).eyeHeight(0.325).clientTrackingRange(10). MAGMA_CUBE: fireImmune, 같은 크기, clientTrackingRange(8). */
-    public static final EntityType SLIME = of("minecraft:slime", 0.52F, 0.52F, 0.325F, 10, 3, true, false);
-    public static final EntityType MAGMA_CUBE = of("minecraft:magma_cube", 0.52F, 0.52F, 0.325F, 8, 3, true, true);
+    /** SLIME: sized(2.04, 2.04) — 크기마다 0.255 배.clientTrackingRange(10). MAGMA_CUBE: fireImmune, 같은 크기, clientTrackingRange(8). */
+    public static final EntityType SLIME = of("minecraft:slime", 2.04F, 2.04F, 2.04F * 0.625F, 10, 3, true, false);
+    public static final EntityType MAGMA_CUBE = of("minecraft:magma_cube", 2.04F, 2.04F, 2.04F * 0.625F, 8, 3, true, true);
 
     /** ENDERMAN: sized(0.6, 2.9).eyeHeight(2.55).clientTrackingRange(8). */
     public static final EntityType ENDERMAN = of("minecraft:enderman", 0.6F, 2.9F, 2.55F, 8, 3, true, false);

@@ -76,7 +76,7 @@ public class Frog extends Animal {
 
     public void setTongueTarget(Targetable target) { entityData.set(DATA_TONGUE_TARGET_ID, target.id()); }
 
-    @Override public int getMaxHeadXRot() { return 35; }
+    @Override public int getHeadRotSpeed() { return 35; }
 
     @Override public int getMaxHeadYRot() { return 5; }
 

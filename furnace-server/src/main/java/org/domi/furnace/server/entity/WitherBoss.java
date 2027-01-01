@@ -29,7 +29,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private static final int[] TARGET_IDS = {DATA_TARGET_A, DATA_TARGET_B, DATA_TARGET_C};
     private static final int INVULNERABLE_TICKS = 220;
     private static final java.util.function.Predicate<Targetable> LIVING_SELECTOR =
-            t -> !(t instanceof Entity e && e.type().is("minecraft:wither_friends")) && t.canBeSeenAsEnemy();
+            t -> !(t instanceof Entity e && e.type().is("minecraft:wither_friends")) && !(t instanceof ArmorStand) && t.canBeSeenAsEnemy();   // ArmorStand.attackable 은 거짓
     private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forCombat().range(20.0).selector(LIVING_SELECTOR);
 
     private final int[] nextHeadUpdate = new int[2];

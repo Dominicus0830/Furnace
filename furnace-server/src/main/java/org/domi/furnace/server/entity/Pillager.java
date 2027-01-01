@@ -57,7 +57,7 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
         goalSelector.addGoal(2, new HoldGroundAttackGoal(this, 10.0F));
         goalSelector.addGoal(3, new RangedCrossbowAttackGoal<>(this, 1.0, 8.0F));
         goalSelector.addGoal(8, new RandomStrollGoal(this, 0.6));
-        goalSelector.addGoal(9, new InteractGoal(this, 15.0F, 1.0F));
+        goalSelector.addGoal(9, new LookAtPlayerGoal(this, 15.0F, 1.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 15.0F, 0.02F));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Raider.class).setAlertOthers());
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
