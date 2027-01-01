@@ -19,7 +19,6 @@ import org.bukkit.entity.Player;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.compat.command.LegacyCommands;
 import org.domi.furnace.compat.paper.CompatCommands;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 import org.domi.furnace.compat.thread.PrimaryThread;
 
 /**
@@ -292,11 +291,9 @@ public class SimpleCommandMap implements CommandMap {
         String ns = CompatCommands.namespaceOf(command);
         String bare = key;
         int colon = key.indexOf(':');
+        boolean foreign = false;   // 다른 접두어의 "접두어:이름" — 그 키 그대로 붙인다
         if (colon >= 0) {
-            if (!key.substring(0, colon).equals(ns)) {
-                throw new UnsupportedFeature("SimpleCommandMap#knownCommands.put(" + key + ")",
-                        "the Furnace command tree cannot register a command under the prefix of another plugin (the prefix of this command is '" + ns + "')");
-            }
+            foreign = !key.substring(0, colon).equals(ns);
             bare = key.substring(colon + 1);
         }
         if (bare.isEmpty() || bare.indexOf(' ') >= 0 || bare.indexOf(':') >= 0) {
@@ -314,6 +311,7 @@ public class SimpleCommandMap implements CommandMap {
             added = CompatCommands.attachExtraName(at, bare);
         }
         for (String n : added) names.putIfAbsent(n, command);
+        if (foreign) for (String n : CompatCommands.attachExactName(attached.get(command), key.toLowerCase(java.util.Locale.ROOT))) names.putIfAbsent(n, command);
         if (colon < 0 && !added.contains(bare) && names.get(bare) != command) {
             // Paper 는 그 키를 덮어쓴다. Furnace 트리는 바닐라·다른 플러그인 이름을 덮지 않는다(접두어 형태만)
             CompatCommands.ownerLogger(command).warning(CompatLang.t("compat.known-commands-put", key, bare, ns + ":" + bare));

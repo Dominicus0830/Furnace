@@ -1409,8 +1409,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public org.bukkit.block.Biome getBiome(int x, int y, int z) {
-        String key = handle.biomeNow(new BlockPos(x, y, z))
-                .orElseThrow(() -> new UnsupportedFeature("World#getBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+        String key = biomeKey(x, y, z);
         NamespacedKey k = NamespacedKey.fromString(key);
         org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;   // CraftBlock.biomeBaseToBiome: 레지스트리에 없는 바이옴은 CUSTOM
@@ -1420,10 +1419,33 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public org.bukkit.block.Biome getComputedBiome(int x, int y, int z) { return bukkitBiome(computedBiomeKey(x, y, z)); }
 
+    @Override
+    public org.bukkit.generator.BiomeProvider vanillaBiomeProvider() { return new org.domi.furnace.compat.paper.VanillaBiomeProvider(getName()); }
+
     /** 흔든 바이옴 키(CraftBlock 도 쓴다). */
     public String computedBiomeKey(int x, int y, int z) {
-        return handle.computedBiomeNow(new BlockPos(x, y, z))
-                .orElseThrow(() -> new UnsupportedFeature("World#getComputedBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+        return loading(x, z, () -> handle.computedBiomeNow(new BlockPos(x, y, z)), "computed biome");
+    }
+
+    /**
+     * region 틱 스레드는 청크를 기다릴 수 없다(올리는 일이 그 틱을 기다려 서로 멈춘다). 주 스레드(동기 작업·onEnable)와 틱 밖 스레드는 된다.
+     */
+    static void checkCanWaitForChunk(String what) {
+        if (!org.domi.furnace.compat.thread.PrimaryThread.isPrimary() && org.domi.furnace.api.Furnace.server().scheduler().isTickThread()) {
+            throw new org.domi.furnace.compat.paper.UnsupportedFeature("reading the " + what + " of an unloaded chunk from a region thread",
+                    "a region tick thread cannot wait for a chunk to load - use World#getChunkAtAsync");
+        }
+    }
+
+    /** Paper 는 안 읽힌 청크를 그 자리에서 올리고 답한다 — 비어 있으면 {@link #loadChunk} 로 올린 뒤 다시 읽는다. */
+    private <T> T loading(int x, int z, java.util.function.Supplier<java.util.Optional<T>> read, String what) {
+        var value = read.get();
+        if (value.isEmpty()) {
+            checkCanWaitForChunk(what);
+            loadChunk(x >> 4, z >> 4, true);
+            value = read.get();
+        }
+        return value.orElseThrow(() -> new IllegalStateException("could not load chunk " + (x >> 4) + ", " + (z >> 4) + " to read the " + what));
     }
 
     private static org.bukkit.block.Biome bukkitBiome(String key) {
@@ -1433,8 +1455,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     private String biomeKey(int x, int y, int z) {
-        return handle.biomeNow(new BlockPos(x, y, z))
-                .orElseThrow(() -> new UnsupportedFeature("World#getBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
+        return loading(x, z, () -> handle.biomeNow(new BlockPos(x, y, z)), "biome");
     }
 
     @Override
@@ -1486,16 +1507,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
      * 지도(*_WG)는 바닐라가 그 자리에서 지금 블록으로 만들어 답한다 — 술어가 같은 살아 있는 지도(WORLD_SURFACE_WG↔WORLD_SURFACE 는 NOT_AIR,
      * OCEAN_FLOOR_WG↔OCEAN_FLOOR 는 MATERIAL_MOTION_BLOCKING, 바닐라 1.21.1 Heightmap$Types 로 확인)와 그 순간 값이 같다. 남는 차이: 바닐라는 한 번
      * 만든 *_WG 지도를 청크가 내려갈 때까지 갱신하지 않아 그 뒤 블록 변화에 낡은 값을 주고, Furnace 는 늘 지금 값을 준다. Paper 는 로드 안 된
-     * 청크를 그 자리에서 올리지만 Furnace 는 동기 로드를 하지 않는다(getBiome 과 같은 원칙, user-todo 2026-11-23-t264-unloaded-chunk-reads).
+     * 청크는 Paper 처럼 그 자리에서 올린다(getBiome 과 같다).
      */
     @Override
     public int getHighestBlockYAt(int x, int z, org.bukkit.HeightMap heightMap) {
         org.bukkit.HeightMap live = switchWorldgen(heightMap);
-        int first = org.domi.furnace.compat.nms.NmsChunks.bridge().firstAvailableNow(handle, live.name(), x, z);
-        if (first == Integer.MIN_VALUE) {
-            throw new UnsupportedFeature("World#getHighestBlockYAt(unloaded chunk)", "Furnace does not load a chunk synchronously to read a heightmap - call it on a loaded chunk");
-        }
-        return first - 1;
+        return loading(x, z, () -> {
+            int first = org.domi.furnace.compat.nms.NmsChunks.bridge().firstAvailableNow(handle, live.name(), x, z);
+            return first == Integer.MIN_VALUE ? java.util.Optional.<Integer>empty() : java.util.Optional.of(first);
+        }, "heightmap") - 1;
     }
 
     /** 생성 단계 지도 → 술어가 같은 살아 있는 지도(if 사슬: enum switch 의 합성 클래스가 Paper 의 CraftWorld$N 이름과 부딪힌다). */

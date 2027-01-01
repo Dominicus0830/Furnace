@@ -857,6 +857,11 @@ public final class ChunkColumn {
         return HAS_BE = t;
     }
 
+    /** 그 블록 상태에 블록 엔티티가 있어야 하는가. */
+    public static boolean stateHasBlockEntity(int state) {
+        return hasBlockEntityTable()[org.domi.furnace.server.block.Blocks.get().blockOf(state)];
+    }
+
     /**
      * LevelChunk.registerAllBlockEntitiesAfterLevelLoad 의 promotePendingBlockEntity 부분(청크를 올리기 전, 소유 스레드 밖에서 아직 공개 전인 청크에).
      * 월드젠·저장 파일이 남긴 NBT 중 이식한 종류는 블록 엔티티로 바꾼다. 상자는 adoptGeneratedChest 로.

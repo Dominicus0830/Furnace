@@ -24,6 +24,9 @@ public interface Container {
 
     boolean stillValid(MenuPlayer player);
 
+    /** 거리를 보지 않는 창(플러그인이 연 용기)이 아직 유효한가: 용기가 남아 있으면 참. */
+    default boolean stillPresent(MenuPlayer player) { return stillValid(player); }
+
     /** 바닐라 getMaxStackSize — 컨테이너가 허용하는 칸당 최대 개수. */
     default int maxStackSize() { return 99; }
 
