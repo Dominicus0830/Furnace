@@ -147,10 +147,11 @@ public final class RegionFile implements Closeable {
         int loc = locations[index(chunkX, chunkZ)];
         if (loc == 0) return null;
         int offset = loc >>> 8, count = loc & 0xFF;
-        long fileSectors = raf.length() / SECTOR;
-        // 바닐라 RegionFile.getChunkDataInputStream 처럼 깨진 헤더는 로그 후 없는 청크로 본다
-        if (offset < 2 || count == 0 || (long) offset + count > fileSectors) {
-            LOG.error(Lang.t("region.header-range", path, chunkX, chunkZ, offset, count, fileSectors));
+        // 바닐라 RegionFile.getChunkDataInputStream 처럼 깨진 헤더는 로그 후 없는 청크로 본다. 바닐라·Paper 는 마지막 섹터를 닫을 때만 채우므로,
+        // 강제 종료된 서버의 파일은 마지막 청크가 섹터 중간에서 끝난다 — 섹터 수가 아니라 실제로 있는 바이트로 판단한다
+        long available = Math.min((long) count * SECTOR, raf.length() - (long) offset * SECTOR);
+        if (offset < 2 || available < 5) {
+            LOG.error(Lang.t("region.header-range", path, chunkX, chunkZ, offset, count, raf.length() / SECTOR));
             return null;
         }
         raf.seek((long) offset * SECTOR);
@@ -158,7 +159,7 @@ public final class RegionFile implements Closeable {
         raf.readFully(head); // len(4)+type(1) 단건 readInt/readByte(5syscall) 대신 1회 벌크 read
         int len = readIntAt(head, 0);
         int compType = head[4] & 0xFF;
-        if (len <= 0 || (long) len + 4 > (long) count * SECTOR) {
+        if (len <= 0 || len + 4L > available) {
             LOG.error(Lang.t("region.bad-length", path, chunkX, chunkZ, len, count));
             return null;
         }

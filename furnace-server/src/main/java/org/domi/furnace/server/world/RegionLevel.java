@@ -176,6 +176,21 @@ public final class RegionLevel extends ChunkLevel {
     /** 이 레벨의 월드. */
     public World world() { return world; }
 
+    /** 틱 범위 밖 청크에서 한 틱에 흘릴 후처리 유체 칸 수 — 넓은 시야로 새 땅이 한꺼번에 올라와도 틱이 밀리지 않게 나눈다. */
+    private static final int FAR_POST_FLUIDS = 8192;
+
+    /** 틱 받는 청크는 바로, 시야 안의 나머지는 {@link #FAR_POST_FLUIDS} 칸씩 — 시뮬레이션 거리까지 미루면 칸마다 예약 객체가 남아 메모리를 쓴다. */
+    @Override
+    protected java.util.function.LongPredicate postProcessRange(java.util.function.LongPredicate chunkTicking) {
+        int[] left = {FAR_POST_FLUIDS};
+        return k -> {
+            if (chunkTicking.test(k)) return true;
+            if (left[0] <= 0 || !region.postProcessing(k)) return false;
+            left[0] -= postFluidCount(k);
+            return true;
+        };
+    }
+
     /** 이 레벨을 가진 region. */
     Region region() { return region; }
 

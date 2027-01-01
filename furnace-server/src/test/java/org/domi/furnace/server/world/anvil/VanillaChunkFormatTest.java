@@ -64,6 +64,24 @@ class VanillaChunkFormatTest {
         assertEquals(24, ours.getList("PostProcessing").size());
     }
 
+    /** 남은 후처리 표시는 읽고 다시 쓴다. 없으면 빈 목록 24개를 들고 있지 않는다. */
+    @Test
+    void pendingPostProcessingSurvives() throws Exception {
+        NbtCompound vanilla = load("vanilla-chunk--25.-4.nbt.gz");
+        NbtList sections = new NbtList(NbtIo.TAG_LIST);
+        for (int i = 0; i < 24; i++) sections.add(new NbtList(NbtIo.TAG_END));
+        vanilla.putList("PostProcessing", sections);
+        ChunkColumn none = codec().fromNbt(vanilla);
+        assertTrue(none.extraNbt() == null || !none.extraNbt().contains("PostProcessing"));
+
+        NbtList marks = new NbtList(NbtIo.TAG_SHORT);
+        marks.add((short) 0x123);
+        marks.add((short) 0xFFF);
+        sections.items().set(5, marks);
+        NbtCompound ours = codec().toNbt(codec().fromNbt(vanilla), -25, -4);
+        assertEquals(java.util.List.of((short) 0x123, (short) 0xFFF), ((NbtList) ours.getList("PostProcessing").items().get(5)).items());
+    }
+
     @Test
     void protoChunkIsRegenerated() throws Exception {
         assertNull(codec().fromNbt(load("vanilla-chunk--13.-2.nbt.gz")), "structure_starts 상태 청크는 새로 생성");
