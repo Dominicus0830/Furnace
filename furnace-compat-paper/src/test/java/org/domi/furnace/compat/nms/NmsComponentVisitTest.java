@@ -100,8 +100,8 @@ class NmsComponentVisitTest {
     }
 
     @Test
-    void keybindResolvesToTranslation() {
-        assertEquals("Jump", Component.keybind("key.jump").getString());
+    void keybindKeepsItsName() {
+        assertEquals("key.jump", Component.keybind("key.jump").getString());   // 서버의 KeybindResolver 는 이름을 그대로 글자로 돌려준다(Paper)
     }
 
     @Test
