@@ -385,3 +385,8 @@ ActionType() {
     };
 }
 
+@@ net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
+//@public blockState
+
+@@ net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket
+//@public pos

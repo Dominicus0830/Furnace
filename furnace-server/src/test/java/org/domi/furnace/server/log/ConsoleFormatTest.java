@@ -26,6 +26,7 @@ class ConsoleFormatTest {
         Matcher m = Pattern.compile("name=\"SysOut\".*?<pattern>(.*?)</pattern>", Pattern.DOTALL).matcher(xml);
         assertTrue(m.find(), "SysOut pattern not found in logback.xml");
         LoggerContext ctx = new LoggerContext();
+        ctx.setMDCAdapter(org.slf4j.MDC.getMDCAdapter());
         PatternLayout layout = new PatternLayout();
         layout.setContext(ctx);
         layout.getInstanceConverterMap().put("fmsg", AnsiMessageConverter.class.getName());
@@ -57,6 +58,19 @@ class ConsoleFormatTest {
         assertEquals("", ConsolePrefixConverter.prefix("org.bukkit.craftbukkit.CraftServer"));
         assertEquals("", ConsolePrefixConverter.prefix("DailyJob"));   // 플러그인 로거: 메시지에 이미 [이름] 이 있다
         assertEquals("[org.sqlite.JDBC] ", ConsolePrefixConverter.prefix("org.sqlite.JDBC"));
+    }
+
+    @Test
+    void pluginNamedLoggersGetThePrefixUnlessThePluginLoggerAlreadyAddedIt() throws Exception {
+        AnsiMessageConverter.forceColorsForTest(false);
+        ConsolePrefixConverter.registerPlugin("PrefixProbe");
+        assertLine("\\[\\d\\d:\\d\\d:\\d\\d INFO]: \\[PrefixProbe] from slf4j", line("PrefixProbe", Level.INFO, "from slf4j"));
+        org.slf4j.MDC.put("plugin", "PrefixProbe");
+        try {
+            assertLine("\\[\\d\\d:\\d\\d:\\d\\d INFO]: \\[PrefixProbe] from jul", line("PrefixProbe", Level.INFO, "[PrefixProbe] from jul"));
+        } finally {
+            org.slf4j.MDC.remove("plugin");
+        }
     }
 
     @Test
