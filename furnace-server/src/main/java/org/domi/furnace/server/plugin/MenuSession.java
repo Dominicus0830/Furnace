@@ -130,6 +130,7 @@ public final class MenuSession implements Menu.Listener {
             case HOPPER -> new HopperMenu(containerId, playerInventory, container, null, opener);
             case CHEST_1, CHEST_2, CHEST_3, CHEST_4, CHEST_5, CHEST_6 ->
                     new ChestMenu(api.type().key(), containerId, playerInventory, container, api.type().rows(), null, opener);
+            case SHULKER_BOX -> new org.domi.furnace.server.menu.ShulkerBoxMenu(containerId, playerInventory, container, null, opener);
             default -> new org.domi.furnace.server.menu.ShapedMenu(api.type().key(), containerId, playerInventory, container, opener);
         };
         m.pluginOwner(this);

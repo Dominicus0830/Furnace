@@ -527,16 +527,21 @@ public final class NmsReflect {
         return m == null ? h : NmsFieldMirrors.setterLike(m, h, plugin);
     }
 
-    /** NMS 이름 힌트가 없는 클래스의 {@code Lookup#findGetter}(Spigot 이름·없음 경고 없이 리다이렉트만). */
+    /**
+     * NMS 이름 힌트가 없는 클래스의 {@code Lookup#findGetter}(없음 경고 없이 이름 되돌리기와 리다이렉트만). 이런 도우미는 {@code Field#getName} 이 준
+     * Spigot 이름을 그대로 다시 넘긴다(ProtocolLib 의 {@code ServerConnectionListener.f}).
+     */
     public static MethodHandle redirectFindGetter(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
             throws NoSuchFieldException, IllegalAccessException {
-        return redirectGetter(l.findGetter(c, name, type), c, name, type);
+        String looked = field(c, name, plugin, false);
+        return redirectGetter(l.findGetter(c, looked, type), c, looked, type);
     }
 
     /** NMS 이름 힌트가 없는 클래스의 {@code Lookup#findSetter}. */
     public static MethodHandle redirectFindSetter(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
             throws NoSuchFieldException, IllegalAccessException {
-        return redirectSetter(l.findSetter(c, name, type), c, name, type, plugin);
+        String looked = field(c, name, plugin, false);
+        return redirectSetter(l.findSetter(c, looked, type), c, looked, type, plugin);
     }
 
     public static MethodHandle unreflectGetter(MethodHandles.Lookup l, Field f, String plugin) throws IllegalAccessException {

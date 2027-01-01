@@ -384,6 +384,9 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 클라이언트 언어(client_information). */
     Locale locale();
 
+    /** 클라이언트가 보낸 언어 글자 그대로(client_information, 예: {@code en_us}). {@link #locale()} 은 대소문자를 고쳐 읽는다. */
+    default String clientLanguage() { return locale().toString().toLowerCase(Locale.ROOT); }
+
     /** 클라이언트가 알린 렌더 거리(client_information, 2~32). 아직 모르면 32 다. */
     default int clientViewDistance() { throw new UnsupportedOperationException("clientViewDistance"); }
 
