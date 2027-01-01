@@ -77,6 +77,7 @@ public class DimensionTestLevel extends ChunkLevel {
             @Override public boolean withinBorder(int x, int z) { return border == null || x >= border[0] && x < border[2] && z >= border[1] && z < border[3]; }
             @Override public long seed() { return seed; }
             @Override public ChunkLevel otherLevel(String d) { return others.get(d); }
+            @Override public org.domi.furnace.server.config.game.GameValues gameOf(String d) { return others.containsKey(d) ? others.get(d).game() : super.gameOf(d); }
             @Override public DimensionTravel dimensionTravel() { return travel; }
             @Override public void forEachPlayer(Consumer<Player> c) { if (player != null) c.accept(player); }
         };

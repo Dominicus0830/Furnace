@@ -16,6 +16,8 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.ai.navigation.WalkNodeEvaluator;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.SpawnPlacements")
@@ -143,10 +145,12 @@ public final class SpawnPlacements {
     }
 
     /** Monster.isDarkEnoughToSpawn. */
-    static boolean darkEnough(ChunkLevel l, Pos p, RandomSource rnd) {
+    static boolean darkEnough(String t, ChunkLevel l, Pos p, RandomSource rnd) {
         if (l.getSkyLight(p) > rnd.nextInt(32)) return false;
         var type = l.dimensionType();   // 바닐라: monsterSpawnBlockLightLimit · monsterSpawnLightTest(네더 7 고정, 그 밖 0~7 균등)
-        int blockLimit = type.monsterSpawnBlockLightLimit();
+        var game = l.game();
+        int blockLimit = game.typed(GameKeys.MONSTER_BLOCK_LIGHT) ? game.i(GameKeys.MONSTER_BLOCK_LIGHT, EntityType.registryId(t)) : game.i(GameKeys.MONSTER_BLOCK_LIGHT);
+        if (blockLimit < 0) blockLimit = type.monsterSpawnBlockLightLimit();
         if (blockLimit < 15 && l.getBlockLight(p) > blockLimit) return false;
         int bright = l.isThundering() ? l.getRawBrightness(p, 10) : l.getMaxLocalRawBrightness(p);
         int test = type.sampleMonsterSpawnLight(rnd::nextInt);
@@ -154,7 +158,7 @@ public final class SpawnPlacements {
     }
 
     static boolean monster(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
-        return l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && mob(t, l, r, p, rnd);
+        return l.difficulty() != 0 && (r.ignoresLight() || darkEnough(t, l, p, rnd)) && mob(t, l, r, p, rnd);
     }
 
     static boolean anyLightMonster(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) { return l.difficulty() != 0 && mob(t, l, r, p, rnd); }
@@ -228,7 +232,7 @@ public final class SpawnPlacements {
                     && (r.isSpawner() || Fluids.isWater(l.getFluidState(p))) && Fluids.isWater(l.getFluidState(p.below()));
             case "drowned" -> (t, l, r, p, rnd) -> {
                 if (!Fluids.isWater(l.getFluidState(p.below())) && !r.isSpawner()) return false;
-                boolean ok = l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && (r.isSpawner() || Fluids.isWater(l.getFluidState(p)));
+                boolean ok = l.difficulty() != 0 && (r.ignoresLight() || darkEnough(t, l, p, rnd)) && (r.isSpawner() || Fluids.isWater(l.getFluidState(p)));
                 if (ok && r.isSpawner()) return true;
                 return l.biomeIs(p, "minecraft:more_frequent_drowned_spawns") ? rnd.nextInt(15) == 0 && ok : rnd.nextInt(40) == 0 && p.y() < l.seaLevel() - 5 && ok;
             };

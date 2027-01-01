@@ -1620,6 +1620,8 @@ public final class World {
     /** 월드를 붙일 때 이름에 맞는 칸을 단다. */
     public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) {
         gameHolder = h;
+        var gen = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
+        if (gen != null) gen.surfaceSystem().flatBedrock(() -> h.get().bool(org.domi.furnace.server.config.game.GameKeys.FLAT_BEDROCK));
         gameChanged();
     }
 

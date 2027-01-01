@@ -119,11 +119,19 @@ public abstract class BaseSpawner {
         return level.hasNearbyAlivePlayerThatAffectsSpawning(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, requiredPlayerRange);
     }
 
+    /** tick-rates.mob-spawner 로 쉬는 동안 남은 틱(저장하지 않는다). */
+    private int restTicks;
+
     public void serverTick(ChunkLevel level, Pos pos) {
+        int every = level.game().i(org.domi.furnace.server.config.game.GameKeys.SPAWNER_TICKS);
+        if (every != 1) {   // 띄엄띄엄: 쉰 틱만큼 한 번에 센다(스폰 빈도는 그대로)
+            if (every == 0 || --restTicks > 0) return;
+            restTicks = every;
+        }
         if (!isNearPlayer(level, pos)) return;
         if (spawnDelay == -1) delay(level, pos);
         if (spawnDelay > 0) {
-            spawnDelay--;
+            spawnDelay = Math.max(0, spawnDelay - every);
             return;
         }
         boolean spawned = false;

@@ -78,7 +78,7 @@ public final class OptionKeys {
             new Option("announce-sleep-status", "ON/OFF", "true"),
             new Option("world.tick-when-empty", "auto|vanilla|always", "auto"),
             new Option("motd-format", "plain|legacy|markup", "plain"),
-            // Paper·Spigot·Bukkit 설정에 있던 서버 전체 값(PaperSettings, 기본값은 Paper 1.20.1)
+            // Paper·Spigot·Bukkit 설정에 있던 서버 전체 값(PaperSettings, 기본값은 Paper 1.21.1)
             new Option(PaperSettings.WHITELIST, "text", PaperSettings.DEFAULT.whitelistMessage()),
             new Option(PaperSettings.SERVER_FULL, "text", PaperSettings.DEFAULT.serverFullMessage()),
             new Option(PaperSettings.UNKNOWN_COMMAND, "text", PaperSettings.DEFAULT.unknownCommandMessage()),

@@ -56,7 +56,7 @@ public abstract class GrowingPlantBlock extends BlockBehavior {
 
     protected boolean canAttachTo(int state) { return true; }
 
-    protected void tickWater(BlockLevel level, Pos pos) { if (kind.water) level.scheduleFluidTick(pos, Fluids.T_WATER, 5); }
+    protected void tickWater(BlockLevel level, Pos pos) { if (kind.water) level.scheduleFluidTick(pos, Fluids.T_WATER, Fluids.tickDelay(level, true)); }
 
     /** 덩굴 머리 쪽 동작(바닐라 GrowingPlantHeadBlock). */
     public abstract static class GrowingPlantHead extends GrowingPlantBlock implements BonemealableBlock {
