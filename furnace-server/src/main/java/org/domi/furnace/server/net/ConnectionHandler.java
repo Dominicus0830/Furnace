@@ -3739,9 +3739,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 sendEntityTag(p, tx, p);
                 return;
             }
-            double[] at = p.tracked().get(eid);
-            if (at == null) return;   // 추적하지 않는 엔티티는 클라이언트가 알 수 없다
-            world.runAt(at[0], at[2], region -> {
+            var seen = p.tracked().get(eid);
+            if (seen == null) return;   // 추적하지 않는 엔티티는 클라이언트가 알 수 없다
+            world.runAt(seen.sent.x, seen.sent.z, region -> {
                 Player target = region.players().get(eid);
                 if (target != null) {
                     if (!target.isDisconnected()) sendEntityTag(p, tx, target);

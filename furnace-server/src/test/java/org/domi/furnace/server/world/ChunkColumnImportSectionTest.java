@@ -79,6 +79,26 @@ class ChunkColumnImportSectionTest {
         assertTrue(col.sectionForRead(7).maybeOverhangs(flags, 1), "칸 쓰기로 울타리가 생겼다");
     }
 
+    /** 길찾기가 기억한 "위험한 블록이 있을 수 있는가" 답도 들여오기·칸 쓰기 뒤 새 블록을 따른다. */
+    @Test
+    void pathDangerAnswerFollowsNewBlocks() {
+        ChunkColumn col = column();
+        int stone = stone(), cactus = Blocks.get().defaultState("minecraft:cactus");
+        java.util.function.IntPredicate danger = s -> s == cactus;
+        assertFalse(col.sectionForRead(7).maybeDangerous(danger));
+        assertFalse(col.sectionForRead(7).maybeDangerous(danger), "기억한 답");
+        int[] states = new int[4096];
+        states[cell(2, 5, 3)] = cactus;
+        col.importSection(7, states, null, null);
+        assertTrue(col.sectionForRead(7).maybeDangerous(danger), "들여온 블록에 선인장이 있다");
+        col.importSection(7, new int[4096], null, null);
+        assertFalse(col.sectionForRead(7).maybeDangerous(danger), "다시 비었다");
+        col.setBlock(2, col.minY() + 7 * 16 + 5, 3, stone);
+        assertFalse(col.sectionForRead(7).maybeDangerous(danger));
+        col.setBlock(2, col.minY() + 7 * 16 + 6, 3, cactus);
+        assertTrue(col.sectionForRead(7).maybeDangerous(danger), "칸 쓰기로 선인장이 생겼다");
+    }
+
     /** 블록과 개수를 함께 들여오면 개수는 넘긴 값(FAWE 가 필드에 둔 값 — 음수 포함). */
     @Test
     void statesWithCountsTakeGivenCounts() {

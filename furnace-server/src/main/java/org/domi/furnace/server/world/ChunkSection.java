@@ -396,6 +396,20 @@ public final class ChunkSection {
         return has;
     }
 
+    /** {@link #maybeDangerous} 의 답과 그때의 version({@link #overhang} 과 같은 꼴). 주인 스레드. */
+    private long danger = -1;
+
+    /** p 를 만족하는 상태가 있을 수도 있는가. {@link #maybeOverhangs} 처럼 답을 기억하므로 언제나 같은 p 로만 부른다(길찾기: 옆에 있으면 위험한 블록). */
+    public boolean maybeDangerous(java.util.function.IntPredicate p) {
+        if (scratch != null) return true;
+        int v = version;
+        long o = danger;
+        if (o >= 0 && (int) (o >>> 1) == v) return (o & 1) != 0;
+        boolean has = blocks.maybeHas(p);
+        danger = (v & 0xFFFFFFFFL) << 1 | (has ? 1 : 0);
+        return has;
+    }
+
     public void fillBiome(int biomeId) {
         version++;
         for (int i = 0; i < 64; i++) biomes.set(i, biomeId);
