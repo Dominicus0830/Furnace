@@ -379,7 +379,7 @@ public final class ShimMenuInnerProbe {
     private static net.minecraft.world.inventory.ContainerSynchronizer synchronizer(List<String> log) {
         return new net.minecraft.world.inventory.ContainerSynchronizer() {
             @Override
-            public void sendInitialData(AbstractContainerMenu menu, net.minecraft.core.NonNullList<ItemStack> stacks, ItemStack carried, int[] data) {
+            public void sendInitialData(AbstractContainerMenu menu, List<ItemStack> stacks, ItemStack carried, int[] data) {
                 log.add("initial " + stacks.size());
             }
 
@@ -393,6 +393,21 @@ public final class ShimMenuInnerProbe {
 
             @Override
             public void sendDataChange(AbstractContainerMenu menu, int id, int value) { log.add("syncdata " + id + " " + value); }
+
+            @Override
+            public net.minecraft.world.inventory.RemoteSlot createSlot() {
+                // 바닐라 RemoteSlot.PLACEHOLDER 처럼 늘 같다고 본다
+                return new net.minecraft.world.inventory.RemoteSlot() {
+                    @Override
+                    public void receive(net.minecraft.network.HashedStack stack) {}
+
+                    @Override
+                    public void force(ItemStack stack) {}
+
+                    @Override
+                    public boolean matches(ItemStack stack) { return true; }
+                };
+            }
         };
     }
 

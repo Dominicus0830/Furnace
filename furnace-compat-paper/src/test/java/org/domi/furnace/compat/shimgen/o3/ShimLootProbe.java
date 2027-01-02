@@ -52,12 +52,12 @@ public final class ShimLootProbe {
         server = null;
     }
 
-    /** 전리품 표 줄 "id 매개변수집합"(id 순) — 열쇠 목록은 Paper getKeys, 표는 Paper getLootTable. */
+    /** 전리품 표 줄 "id 매개변수집합"(id 순) — 열쇠 목록은 바닐라 lookup(), 표는 Paper getLootTable. */
     public static String tables() throws Exception {
         var holder = MinecraftServer.getServer().reloadableRegistries();
         StringBuilder sb = new StringBuilder();
         @SuppressWarnings({"unchecked", "rawtypes"})
-        var keys = new TreeSet<String>(((java.util.Collection<ResourceLocation>) (java.util.Collection) holder.getKeys((ResourceKey) key("loot_table"))).stream().map(ResourceLocation::toString).toList());
+        var keys = new TreeSet<String>(((java.util.stream.Stream<ResourceKey<?>>) (java.util.stream.Stream) holder.lookup().lookupOrThrow((ResourceKey) key("loot_table")).listElementIds()).map(k -> k.location().toString()).toList());
         for (String id : keys) {
             @SuppressWarnings({"unchecked", "rawtypes"})
             Object table = holder.getLootTable((ResourceKey) ResourceKey.create((ResourceKey) key("loot_table"), ResourceLocation.parse(id)));

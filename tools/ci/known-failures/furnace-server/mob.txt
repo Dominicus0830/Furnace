@@ -1,4 +1,4 @@
-// 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다. "(매개변수 시험)"은 이름이 안 남은 줄이라 뼈대 PR 때 정확한 이름으로 바꾼다.
+// 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.server.attribute.DefaultAttributesParityTest#everyServerMobHasExactlyTheVanillaAttributes
 org.domi.furnace.server.entity.CreakingHeartTest#heartSummonsProtectorWhichFreezesWhenWatched
 org.domi.furnace.server.entity.RaidParityTest#leaderBannerIsUncommonWithPlainName

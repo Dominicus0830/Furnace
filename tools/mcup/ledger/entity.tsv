@@ -171,7 +171,6 @@ f13398c1a5d6	14a18c05a4bd	옮김	사람	entity.AbstractMinecart#getKnownMovement
 1689ccc56134	05449bf99d70	옮김	사람	entity.AbstractMinecart#getMaxSpeed
 23e5551ccfd2	35c7754fca2a	옮김	사람	entity.AbstractMinecart#getMotionDirection
 9581222ca7e5	96bb0b28ea2d	옮김	사람	entity.AbstractMinecart#getRedstoneDirection
-14e4cf908555	b29d24585ebb	옮김	이름	entity.AbstractMinecart#hasCustomDisplay
 6137d8feea1e	88ecdfad9a5f	옮김	사람	entity.AbstractMinecart#isFirstTick
 bde7e4d14ce7	926a99f86ab4	옮김	사람	entity.AbstractMinecart#isFlipped
 d0d7dc5c014a	9a31ebb2a15c	옮김	사람	entity.AbstractMinecart#isFurnace
@@ -182,8 +181,6 @@ dcbb87eaa77c	41cf48b6b916	옮김	사람	entity.AbstractMinecart#isFurnace
 20c2ca176739	9d1cf47d529e	옮김	사람	entity.AbstractMinecart#move
 764fd33e0d93	f4bbc5828d99	옮김	사람	entity.AbstractMinecart#push
 0c690a2ad5a3	23eef3422f17	옮김	사람	entity.AbstractMinecart#readAdditionalSaveData
-c59b6af3cd53	6b3969ed0362	옮김	이름	entity.AbstractMinecart#setCustomDisplay
-e2898c3f2e5b	f399c43b91c2	옮김	이름	entity.AbstractMinecart#setDisplayBlockState
 5206c150d3c7	0c70efb2896e	옮김	이름	entity.AbstractMinecart#setDisplayOffset
 85c04bc75542	5ac8f3e40ad7	옮김	사람	entity.AbstractMinecart#setFlipped
 9f0c192d8c49	2e4382eba291	옮김	사람	entity.AbstractMinecart#setInitialPos
@@ -1655,7 +1652,6 @@ ce25e511783c	192ca731ccda	옮김	이름	entity.Phantom$PhantomAttackStrategyGoal
 5b7c385179bb	ccbb755230d5	옮김	사람	entity.Pig
 788e4a0d4abe	fc9f1f70e668	옮김	사람	entity.Pig
 b18abb835764	117238def646	옮김	사람	entity.Pig#<init>
-274771ce45f1	fd5861aed596	옮김	이름	entity.Pig#addAdditionalSaveData
 659322883182	28f5249d8b13	옮김	사람	entity.Pig#addAdditionalSaveData
 374199815799	091bdbfafd52	옮김	사람	entity.Pig#applyImplicitComponents
 833883f28ed6	25a75ee39760	옮김	사람	entity.Pig#applyImplicitComponents
@@ -1668,7 +1664,6 @@ d6f28113cfca	b62937cec8c6	옮김	사람	entity.Pig#componentValue
 400be94c6254	68329a0252d6	옮김	사람	entity.Pig#getBreedOffspring
 47809f574f12	7d14e2611165	옮김	사람	entity.Pig#getEquipSound
 cc9ab8f9bef5	507acfd9d9d6	옮김	사람	entity.Pig#interact
-e5a7f2f79c66	21600407931e	옮김	이름	entity.Pig#readAdditionalSaveData
 e85c14f563d9	d5920e2a89b6	옮김	사람	entity.Pig#readAdditionalSaveData
 aa19bb4478a2	faa66729ca78	옮김	사람	entity.Pig#setVariant
 e2b0b976a75d	0e48ae2ed5b9	옮김	사람	entity.Pig#thunderHit
@@ -2784,6 +2779,7 @@ cd50ccd52b1a	dad3e691a742	표	사람	tables
 0ee42cc380fd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0f8699b9e700	-	해당없음	사람	1.21.8 에서 사라져 정리함
 14163f7c8ddb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+14e4cf908555	-	해당없음	사람	1.21.8 에서 사라져 정리함
 169f6d7e11aa	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b052f6d9b66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b269754fc76	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2794,6 +2790,7 @@ cd50ccd52b1a	dad3e691a742	표	사람	tables
 25631e0fc2d5	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2659fe2a56f3	-	해당없음	사람	1.21.8 에서 사라져 정리함
 26a96d37519d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+274771ce45f1	-	해당없음	사람	1.21.8 에서 사라져 정리함
 28765a0ef8fd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2bad7e1fd8ff	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2e95106a9b3a	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2875,6 +2872,7 @@ c36dfd8a4ab4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c4677fc0e005	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c4bde354a4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c567e7cf304c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c59b6af3cd53	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c6018940d7dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c64d2e74910c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c824c3c4537b	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2887,6 +2885,8 @@ d8711a50ad6a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d8c0f5842de4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 da70647708b7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e26e88fc0766	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e2898c3f2e5b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e5a7f2f79c66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e5f765828e6e	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e99dcd45b669	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ec3ffb46f49b	-	해당없음	사람	1.21.8 에서 사라져 정리함

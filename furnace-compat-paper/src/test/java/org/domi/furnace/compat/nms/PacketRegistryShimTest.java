@@ -54,14 +54,14 @@ class PacketRegistryShimTest {
         };
     }
 
-    /** ProtocolLib 이 하는 대로: Class 이름으로 찾고, static final 필드 중 Unbound 인 값을 모은다. */
-    private static List<ProtocolInfo.Unbound<?, ?>> unboundTemplates(String protocol) throws Exception {
+    /** ProtocolLib 이 하는 대로: Class 이름으로 찾고, static final 필드 중 DetailsProvider 인 값을 모은다. */
+    private static List<ProtocolInfo.DetailsProvider> unboundTemplates(String protocol) throws Exception {
         Class<?> c = Class.forName(PKG + protocol + "." + cap(protocol) + "Protocols");
-        List<ProtocolInfo.Unbound<?, ?>> out = new ArrayList<>();
+        List<ProtocolInfo.DetailsProvider> out = new ArrayList<>();
         for (Field f : c.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers())) continue;
             f.setAccessible(true);
-            if (f.get(null) instanceof ProtocolInfo.Unbound<?, ?> u) out.add(u);
+            if (f.get(null) instanceof ProtocolInfo.DetailsProvider u) out.add(u);
         }
         return out;
     }
@@ -111,22 +111,23 @@ class PacketRegistryShimTest {
     void everyProtocolRegistryMatchesTheIdTable() throws Exception {
         int total = 0;
         for (String protocol : IDS.protocols()) {
-            List<ProtocolInfo.Unbound<?, ?>> templates = unboundTemplates(protocol);
+            List<ProtocolInfo.DetailsProvider> templates = unboundTemplates(protocol);
             assertEquals(protocol.equals("handshake") ? 1 : 2, templates.size(), protocol + " 의 방향별 틀 수");
-            for (ProtocolInfo.Unbound<?, ?> u : templates) {
-                assertEquals(connectionProtocol(protocol), u.id());
-                PacketDirection d = u.flow() == PacketFlow.CLIENTBOUND ? PacketDirection.CLIENTBOUND : PacketDirection.SERVERBOUND;
+            for (ProtocolInfo.DetailsProvider u : templates) {
+                assertEquals(connectionProtocol(protocol), u.details().id());
+                PacketDirection d = u.details().flow() == PacketFlow.CLIENTBOUND ? PacketDirection.CLIENTBOUND : PacketDirection.SERVERBOUND;
                 List<ProtocolIds.Entry> expected = IDS.entries(protocol, d);
 
                 @SuppressWarnings({"unchecked", "rawtypes"})
-                ProtocolInfo<?> bound = ((ProtocolInfo.Unbound) u).bind(Function.identity());
-                assertEquals(u.id(), bound.id());
-                assertEquals(u.flow(), bound.flow());
+                ProtocolInfo<?> bound = u instanceof net.minecraft.network.protocol.SimpleUnboundProtocol s ? s.bind(Function.identity())
+                        : ((net.minecraft.network.protocol.UnboundProtocol) u).bind(Function.identity(), (net.minecraft.network.protocol.game.GameProtocols.Context) () -> true);
+                assertEquals(u.details().id(), bound.id());
+                assertEquals(u.details().flow(), bound.flow());
                 List<Object> entries = byId(bound);
                 assertEquals(expected.size(), entries.size(), protocol + " " + d);
 
                 List<PacketType<?>> listed = new ArrayList<>();
-                u.listPackets((type, id) -> { assertEquals(listed.size(), id); listed.add(type); });
+                u.details().listPackets((type, id) -> { assertEquals(listed.size(), id); listed.add(type); });
                 assertEquals(expected.size(), listed.size());
 
                 for (int i = 0; i < expected.size(); i++) {

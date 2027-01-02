@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.bukkit.Bukkit;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import org.bukkit.GameRule;
 import org.bukkit.Location;
@@ -189,11 +189,12 @@ public final class ShimSpawningProbe {
     /** 바이옴의 스폰 목록·비용은 서버 데이터의 것이고, 바닐라 빌더로 만든 것도 서버 정의로 옮겨진다. */
     private static void biomeSpawns() throws Exception {
         MobSpawnSettings plains = NmsChunks.biome("minecraft:plains").value().getMobSettings();
-        WeightedRandomList<?> animals = (WeightedRandomList<?>) MobSpawnSettings.class.getMethod("getMobs", MobCategory.class).invoke(plains, MobCategory.CREATURE);
-        var first = (MobSpawnSettings.SpawnerData) animals.unwrap().get(0);
-        check("plains: sheep come first", net.minecraft.world.entity.EntityType.SHEEP, first.type);
-        check("plains: sheep weight", 12, first.getWeight().asInt());
-        check("plains: sheep in groups of four", List.of(4, 4), List.of(first.minCount, first.maxCount));
+        WeightedList<?> animals = (WeightedList<?>) MobSpawnSettings.class.getMethod("getMobs", MobCategory.class).invoke(plains, MobCategory.CREATURE);
+        var first = animals.unwrap().get(0);
+        var sheep = (MobSpawnSettings.SpawnerData) first.value();
+        check("plains: sheep come first", net.minecraft.world.entity.EntityType.SHEEP, sheep.type());
+        check("plains: sheep weight", 12, first.weight());
+        check("plains: sheep in groups of four", List.of(4, 4), List.of(sheep.minCount(), sheep.maxCount()));
         var cost = MobSpawnSettings.class.getMethod("getMobSpawnCost", net.minecraft.world.entity.EntityType.class);
         check("plains: no cost", null, cost.invoke(plains, net.minecraft.world.entity.EntityType.SHEEP));
         MobSpawnSettings valley = NmsChunks.biome("minecraft:soul_sand_valley").value().getMobSettings();
@@ -202,8 +203,8 @@ public final class ShimSpawningProbe {
 
         Class<?> builder = Class.forName("net.minecraft.world.level.biome.MobSpawnSettings$Builder");
         Object b = builder.getConstructor().newInstance();
-        builder.getMethod("addSpawn", MobCategory.class, MobSpawnSettings.SpawnerData.class).invoke(b, MobCategory.MONSTER,
-                new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.ZOMBIE, 5, 1, 2));
+        builder.getMethod("addSpawn", MobCategory.class, int.class, MobSpawnSettings.SpawnerData.class).invoke(b, MobCategory.MONSTER, 5,
+                new MobSpawnSettings.SpawnerData(net.minecraft.world.entity.EntityType.ZOMBIE, 1, 2));
         builder.getMethod("addMobCharge", net.minecraft.world.entity.EntityType.class, double.class, double.class).invoke(b, net.minecraft.world.entity.EntityType.ZOMBIE, 0.5, 0.25);
         var made = ((MobSpawnSettings) builder.getMethod("build").invoke(b)).furnaceSource();
         check("built: spawns", java.util.Map.of(org.domi.furnace.api.worldgen.SpawnCategory.MONSTER,

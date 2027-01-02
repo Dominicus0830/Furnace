@@ -11,6 +11,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
+  DATA_TICKS_FROZEN = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_TICKS_FROZEN")
   # <<< 엔티티 데이터 칸 상수
   # 1.21.5 DataComponentGetter: 이름과 custom_data
   get(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object; -> @hand read=owner

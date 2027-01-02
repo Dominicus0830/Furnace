@@ -41,7 +41,7 @@ class net.minecraft.world.entity.Entity
   dismountTo(DDD)V -> this.teleportTo pure via=G3 proof=shape
   getAirSupply()I -> @idiom(entity-data-get, #168107ddf2) read=owner via=G1 proof=shape
   getPose()Lnet/minecraft/world/entity/Pose; -> @idiom(entity-data-get, net.minecraft.world.entity.Entity.DATA_POSE) read=owner via=G1 proof=shape
-  getTicksFrozen()I -> @idiom(entity-data-get, #8b13794eff) read=owner via=G1 proof=shape
+  getTicksFrozen()I -> @idiom(entity-data-get, net.minecraft.world.entity.Entity.DATA_TICKS_FROZEN) read=owner via=G1 proof=shape
   getVisualRotationYInDegrees()F -> this.getYRot pure via=G3 proof=shape
   isCustomNameVisible()Z -> @idiom(entity-data-get, #27d0d36daf) read=owner via=G1 proof=shape
   isNoGravity()Z -> @idiom(entity-data-get, #f260864c48) read=owner via=G1 proof=shape
@@ -112,8 +112,6 @@ class net.minecraft.world.entity.animal.PolarBear
 class net.minecraft.world.entity.animal.Pufferfish
   getPuffState()I -> @idiom(entity-data-get, #a2424dd73d) read=owner via=G1 proof=shape
 class net.minecraft.world.entity.animal.sheep.Sheep
-  isSheared()Z -> @idiom(entity-data-flag-get, #c37504ee4b, 16) read=owner via=G1 proof=shape
-  setSheared(Z)V -> @idiom(entity-data-flag-set, #c37504ee4b, 16) write via=G1 proof=shape
 class net.minecraft.world.entity.animal.SnowGolem
   hasPumpkin()Z -> @idiom(entity-data-flag-get, #7e7b7a2b79, 16) read=owner via=G1 proof=shape
   setPumpkin(Z)V -> @idiom(entity-data-flag-set, #7e7b7a2b79, 16) write via=G1 proof=shape
@@ -121,19 +119,10 @@ class net.minecraft.world.entity.animal.TropicalFish
   getPackedVariant()I -> @idiom(entity-data-get, #9756555a4d) read=owner via=G1 proof=shape
   setPackedVariant(I)V -> @idiom(entity-data-set, #9756555a4d) write via=G1 proof=shape
 class net.minecraft.world.entity.animal.Turtle
-  #1c4d83dc38()Lnet/minecraft/core/BlockPos; -> @idiom(entity-data-get, #9ded163d30) read=owner via=G1 proof=shape
   hasEgg()Z -> @idiom(entity-data-get, #f4e3363125) read=owner via=G1 proof=shape
   isLayingEgg()Z -> @idiom(entity-data-get, #a641822080) read=owner via=G1 proof=shape
   setHasEgg(Z)V -> @idiom(entity-data-set, #f4e3363125) write via=G1 proof=shape
-  setHomePos(Lnet/minecraft/core/BlockPos;)V -> @idiom(entity-data-set, #07578c5ef0) write via=G1 proof=shape
-  #9c648757a5(Lnet/minecraft/core/BlockPos;)V -> @idiom(entity-data-set, #9ded163d30) write via=G1 proof=shape
 class net.minecraft.world.entity.animal.wolf.Wolf
-  getRemainingPersistentAngerTime()I -> @idiom(entity-data-get, #3aae147eaf) read=owner via=G1 proof=shape
-  getVariant()Lnet/minecraft/core/Holder; -> @idiom(entity-data-get, #ada55990ac) read=owner via=G1 proof=shape
-  isInterested()Z -> @idiom(entity-data-get, #47721713b0) read=owner via=G1 proof=shape
-  setIsInterested(Z)V -> @idiom(entity-data-set, #47721713b0) write via=G1 proof=shape
-  setRemainingPersistentAngerTime(I)V -> @idiom(entity-data-set, #3aae147eaf) write via=G1 proof=shape
-  setVariant(Lnet/minecraft/core/Holder;)V -> @idiom(entity-data-set, #ada55990ac) write via=G1 proof=shape
 class net.minecraft.world.entity.animal.allay.Allay
   canDuplicate()Z -> @idiom(entity-data-get, #7f02e334fd) read=owner via=G1 proof=shape
   isDancing()Z -> @idiom(entity-data-get, #fe29e86b9d) read=owner via=G1 proof=shape
