@@ -220,6 +220,9 @@ public final class RegionLevel extends ChunkLevel {
     /** 이 레벨의 월드. */
     public World world() { return world; }
 
+    @Override
+    public org.domi.furnace.server.world.waypoint.Waypoints waypoints() { return world.waypoints(); }
+
     /** 틱 범위 밖 청크에서 한 틱에 흘릴 후처리 유체 칸 수 — 넓은 시야로 새 땅이 한꺼번에 올라와도 틱이 밀리지 않게 나눈다. */
     private static final int FAR_POST_FLUIDS = 8192;
 
