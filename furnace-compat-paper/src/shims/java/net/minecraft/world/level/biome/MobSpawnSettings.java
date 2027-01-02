@@ -1,7 +1,7 @@
 package net.minecraft.world.level.biome;
 
 import java.util.Map;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import org.domi.furnace.api.worldgen.BiomeDefinition;
@@ -16,13 +16,13 @@ class MobSpawnSettings {
     public static final MobSpawnSettings EMPTY = new MobSpawnSettings(BiomeDefinition.builder().build());
 
     private final float creatureGenerationProbability;
-    private final Map<MobCategory, WeightedRandomList<SpawnerData>> spawners;
+    private final Map<MobCategory, WeightedList<SpawnerData>> spawners;
     private final Map<EntityType<?>, MobSpawnCost> mobSpawnCosts;
 
     private final BiomeDefinition source;
 
     /** 바닐라 생성자(빌더 build 가 부른다). */
-    MobSpawnSettings(float creatureGenerationProbability, Map<MobCategory, WeightedRandomList<SpawnerData>> spawners,
+    MobSpawnSettings(float creatureGenerationProbability, Map<MobCategory, WeightedList<SpawnerData>> spawners,
                      Map<EntityType<?>, MobSpawnCost> mobSpawnCosts) {
         this.creatureGenerationProbability = creatureGenerationProbability;
         this.spawners = spawners;

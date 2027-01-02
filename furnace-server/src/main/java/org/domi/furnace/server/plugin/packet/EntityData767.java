@@ -234,7 +234,7 @@ public final class EntityData767 {
                 if (v == 0) throw new IllegalArgumentException("directly defined wolf variants are not read");
                 yield dataRegistryName("minecraft:wolf_variant", v - 1);
             }
-            case "frog_variant" -> nameAt(List.of(Frog.VARIANTS), Types.readVarInt(b), "frog variant");
+            case "frog_variant" -> nameAt(org.domi.furnace.server.entity.SpawnVariants.ids(org.domi.furnace.server.entity.SpawnVariants.FROG).stream().map(i -> i.replaceFirst("^minecraft:", "")).toList(), Types.readVarInt(b), "frog variant");
             case "optional_global_pos" -> b.readBoolean() ? Optional.of(new GlobalPos(Types.readString(b, STRING_MAX), pos(b))) : Optional.empty();
             case "painting_variant" -> {
                 int v = Types.readVarInt(b);
@@ -310,7 +310,7 @@ public final class EntityData767 {
             case "pose" -> Types.writeVarInt(o, ((Pose) v).id());
             case "cat_variant" -> Types.writeVarInt(o, registryId("minecraft:cat_variant", (String) v));
             case "wolf_variant" -> Types.writeVarInt(o, dataRegistryId("minecraft:wolf_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1(그림과 같음)
-            case "frog_variant" -> Types.writeVarInt(o, indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant"));
+            case "frog_variant" -> Types.writeVarInt(o, indexIn(org.domi.furnace.server.entity.SpawnVariants.ids(org.domi.furnace.server.entity.SpawnVariants.FROG).stream().map(i -> i.replaceFirst("^minecraft:", "")).toList(), (String) v, "frog variant"));
             case "optional_global_pos" -> {
                 Optional<?> opt = (Optional<?>) v;
                 o.writeBoolean(opt.isPresent());
@@ -395,7 +395,7 @@ public final class EntityData767 {
             case "pose" -> ((Pose) v).id();
             case "cat_variant" -> registryId("minecraft:cat_variant", (String) v);
             case "wolf_variant" -> dataRegistryId("minecraft:wolf_variant", (String) v);
-            case "frog_variant" -> indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant");
+            case "frog_variant" -> indexIn(org.domi.furnace.server.entity.SpawnVariants.ids(org.domi.furnace.server.entity.SpawnVariants.FROG).stream().map(i -> i.replaceFirst("^minecraft:", "")).toList(), (String) v, "frog variant");
             case "painting_variant" -> dataRegistryId("minecraft:painting_variant", (String) v);
             case "sniffer_state" -> indexIn(SNIFFER_STATES, (String) v, "sniffer state");
             case "armadillo_state" -> indexIn(ARMADILLO_STATES, (String) v, "armadillo state");

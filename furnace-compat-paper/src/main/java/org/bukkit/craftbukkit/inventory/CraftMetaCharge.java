@@ -1,11 +1,9 @@
 // Bukkit FireworkEffectMeta(폭죽 별, Paper FIREWORK_EFFECT) — 효과 하나는 minecraft:firework_explosion 컴포넌트에서 읽고 쓴다.
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.EnumSet;
 import java.util.Map;
 import org.bukkit.FireworkEffect;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.FireworkEffectMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.NbtCompound;
@@ -19,8 +17,8 @@ class CraftMetaCharge extends CraftMetaItem implements FireworkEffectMeta {
 
     static final String EXPLOSION = "minecraft:firework_explosion";
 
-    CraftMetaCharge(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
+    CraftMetaCharge(ItemStack work, ItemPdc pdc) {
+        super(work, pdc);
     }
 
     @Override

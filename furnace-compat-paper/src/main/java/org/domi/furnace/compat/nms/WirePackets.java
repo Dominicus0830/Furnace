@@ -13,6 +13,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.SimpleUnboundProtocol;
+import net.minecraft.network.protocol.UnboundProtocol;
 import org.domi.furnace.api.internal.WireInternals.Stage;
 
 /**
@@ -29,37 +31,53 @@ public final class WirePackets {
         final List<String> classes = new ArrayList<>();
         final List<Boolean> readable = new ArrayList<>();
 
-        @SuppressWarnings("unchecked")
-        Table(ProtocolInfo.Unbound<?, ? extends ByteBuf> template, boolean play) {
-            var t = (ProtocolInfo.Unbound<PacketListener, ByteBuf>) template;
-            this.info = t.bind(play ? WirePackets::registries : b -> b instanceof FriendlyByteBuf ? b : new FriendlyByteBuf(b));
-            t.listPackets((type, id) -> {
+        private Table(ProtocolInfo<?> info, ProtocolInfo.DetailsProvider template) {
+            @SuppressWarnings("unchecked")
+            var i = (ProtocolInfo<PacketListener>) info;
+            this.info = i;
+            template.details().listPackets((type, id) -> {
                 var d = NmsPacketCodecs.def(type);
                 classes.add(d == null ? "" : d.binaryName());
                 readable.add(d != null && NmsPacketCodecs.readable(d));
             });
         }
+
+        /** 게임에 들어가기 전 단계. */
+        static Table before(SimpleUnboundProtocol<?, ?> t) { return new Table(bound(t, b -> b instanceof FriendlyByteBuf f ? f : new FriendlyByteBuf(b)), t); }
+
+        static Table play(SimpleUnboundProtocol<?, ?> t) { return new Table(bound(t, WirePackets::registries), t); }
+
+        /** 받는 play 표: 창조 모드 칸 쓰기의 아이템을 읽을지는 접속마다 다르지만, 여기서는 읽어 보이기만 하므로 늘 읽는다(막는 것은 서버의 일이다). */
+        @SuppressWarnings("unchecked")
+        static Table playIn(UnboundProtocol<?, ?, net.minecraft.network.protocol.game.GameProtocols.Context> t) {
+            return new Table(((UnboundProtocol<PacketListener, ByteBuf, net.minecraft.network.protocol.game.GameProtocols.Context>) t).bind(WirePackets::registries, () -> true), t);
+        }
+
+        @SuppressWarnings("unchecked")
+        private static ProtocolInfo<?> bound(SimpleUnboundProtocol<?, ?> t, java.util.function.Function<ByteBuf, ByteBuf> buffer) {
+            return ((SimpleUnboundProtocol<PacketListener, ByteBuf>) t).bind(buffer);
+        }
     }
 
     /** 바닐라처럼 play 단계의 버퍼는 레지스트리를 안다. 서버가 바뀔 수 있어 쓸 때 묻는다. */
-    private static ByteBuf registries(ByteBuf b) {
-        return b instanceof RegistryFriendlyByteBuf ? b : new RegistryFriendlyByteBuf(b, net.minecraft.server.MinecraftServer.getServer().registryAccess());
+    private static RegistryFriendlyByteBuf registries(ByteBuf b) {
+        return b instanceof RegistryFriendlyByteBuf r ? r : new RegistryFriendlyByteBuf(b, net.minecraft.server.MinecraftServer.getServer().registryAccess());
     }
 
     /** play 표는 접속마다 쓰므로 다른 단계의 패킷 클래스를 함께 올리지 않는다. */
     private static final class Play {
-        static final Table IN = new Table(net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE, true),
-                OUT = new Table(net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE, true);
+        static final Table IN = Table.playIn(net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE),
+                OUT = Table.play(net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE);
     }
 
     private static final class Before {
-        static final Table HANDSHAKE = new Table(net.minecraft.network.protocol.handshake.HandshakeProtocols.SERVERBOUND_TEMPLATE, false),
-                STATUS_IN = new Table(net.minecraft.network.protocol.status.StatusProtocols.SERVERBOUND_TEMPLATE, false),
-                STATUS_OUT = new Table(net.minecraft.network.protocol.status.StatusProtocols.CLIENTBOUND_TEMPLATE, false),
-                LOGIN_IN = new Table(net.minecraft.network.protocol.login.LoginProtocols.SERVERBOUND_TEMPLATE, false),
-                LOGIN_OUT = new Table(net.minecraft.network.protocol.login.LoginProtocols.CLIENTBOUND_TEMPLATE, false),
-                CONFIGURATION_IN = new Table(net.minecraft.network.protocol.configuration.ConfigurationProtocols.SERVERBOUND_TEMPLATE, false),
-                CONFIGURATION_OUT = new Table(net.minecraft.network.protocol.configuration.ConfigurationProtocols.CLIENTBOUND_TEMPLATE, false);
+        static final Table HANDSHAKE = Table.before(net.minecraft.network.protocol.handshake.HandshakeProtocols.SERVERBOUND_TEMPLATE),
+                STATUS_IN = Table.before(net.minecraft.network.protocol.status.StatusProtocols.SERVERBOUND_TEMPLATE),
+                STATUS_OUT = Table.before(net.minecraft.network.protocol.status.StatusProtocols.CLIENTBOUND_TEMPLATE),
+                LOGIN_IN = Table.before(net.minecraft.network.protocol.login.LoginProtocols.SERVERBOUND_TEMPLATE),
+                LOGIN_OUT = Table.before(net.minecraft.network.protocol.login.LoginProtocols.CLIENTBOUND_TEMPLATE),
+                CONFIGURATION_IN = Table.before(net.minecraft.network.protocol.configuration.ConfigurationProtocols.SERVERBOUND_TEMPLATE),
+                CONFIGURATION_OUT = Table.before(net.minecraft.network.protocol.configuration.ConfigurationProtocols.CLIENTBOUND_TEMPLATE);
     }
 
     private static Table table(Stage stage, PacketFlow flow) {

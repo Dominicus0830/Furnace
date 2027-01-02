@@ -66,12 +66,15 @@ final class GameRegistryHooks {
             assets.addProperty("tame", id(v.tameTexture()));
             assets.addProperty("angry", id(v.angryTexture()));
             o.add("assets", assets);
-            JsonObject condition = new JsonObject();
-            condition.addProperty("type", "minecraft:biome");
-            condition.add("biomes", holderSet(v.biomes()));
+            // 1.21.8 spawn_conditions: 바이옴이 있으면 우선순위 1 의 바이옴 조건, 없으면 아무 데서나(우선순위 0)
             JsonObject spawn = new JsonObject();
-            spawn.addProperty("priority", 1);
-            spawn.add("condition", condition);
+            if (!v.biomes().isEmpty()) {
+                JsonObject condition = new JsonObject();
+                condition.addProperty("type", "minecraft:biome");
+                condition.add("biomes", holderSet(v.biomes()));
+                spawn.add("condition", condition);
+            }
+            spawn.addProperty("priority", v.biomes().isEmpty() ? 0 : 1);
             com.google.gson.JsonArray conditions = new com.google.gson.JsonArray();
             conditions.add(spawn);
             o.add("spawn_conditions", conditions);

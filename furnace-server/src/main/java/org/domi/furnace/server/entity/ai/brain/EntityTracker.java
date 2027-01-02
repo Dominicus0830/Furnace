@@ -11,9 +11,15 @@ public final class EntityTracker implements PositionTracker {
     private final Targetable entity;
     private final boolean trackEyeHeight;
 
-    public EntityTracker(Targetable entity, boolean trackEyeHeight) {
+    private final boolean targetEyeHeight;
+
+    public EntityTracker(Targetable entity, boolean trackEyeHeight) { this(entity, trackEyeHeight, false); }
+
+    /** targetEyeHeight: 블록 위치도 눈높이로(FollowTemptation 의 눈 맞춤 걷기). */
+    public EntityTracker(Targetable entity, boolean trackEyeHeight, boolean targetEyeHeight) {
         this.entity = entity;
         this.trackEyeHeight = trackEyeHeight;
+        this.targetEyeHeight = targetEyeHeight;
     }
 
     public Targetable getEntity() { return entity; }
@@ -24,7 +30,10 @@ public final class EntityTracker implements PositionTracker {
     @Override
     public double[] currentPosition() { return new double[] {entity.x(), trackEyeHeight ? entity.eyeY() : entity.y(), entity.z()}; }
 
-    @Override public Pos currentBlockPosition() { return entity.blockPosition(); }
+    @Override
+    public Pos currentBlockPosition() {
+        return targetEyeHeight ? new Pos((int) Math.floor(entity.x()), (int) Math.floor(entity.eyeY()), (int) Math.floor(entity.z())) : entity.blockPosition();
+    }
 
     @Override
     public boolean isVisibleBy(Mob looker) {

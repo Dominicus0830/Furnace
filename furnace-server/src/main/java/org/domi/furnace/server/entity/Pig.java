@@ -12,8 +12,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Pig")
-public class Pig extends Animal {
-    public static final int DATA_BOOST_TIME = EntityDataIds.Pig_DATA_BOOST_TIME;
+public class Pig extends Animal implements ImplicitComponents {
+    public static final int DATA_BOOST_TIME = EntityDataIds.Pig_DATA_BOOST_TIME, DATA_VARIANT_ID = EntityDataIds.Pig_DATA_VARIANT_ID;
 
     public Pig(ChunkLevel level, int id) { super(EntityType.PIG, level, id); }
 
@@ -27,6 +27,47 @@ public class Pig extends Animal {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_BOOST_TIME, SetEntityData.SERIALIZER_INT, 0);
+        entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_PIG_VARIANT, SpawnVariants.defaultIndex(SpawnVariants.PIG, "minecraft:temperate"));
+    }
+
+    public int variant() { return (Integer) entityData.get(DATA_VARIANT_ID); }
+
+    public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
+
+    @Override
+    public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
+        int v = SpawnVariants.select(level, SpawnVariants.PIG, blockPosition(), r);
+        if (v >= 0) setVariant(v);
+        return super.finalizeSpawn(r, difficulty, data);
+    }
+
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:pig/variant" -> SpawnVariants.idAt(SpawnVariants.PIG, variant(), "minecraft:temperate");
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = SpawnVariants.componentIndex(SpawnVariants.PIG, components.apply("minecraft:pig/variant"));
+        if (v >= 0) setVariant(v);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(NbtCompound tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("variant", SpawnVariants.idAt(SpawnVariants.PIG, variant(), "minecraft:temperate"));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(NbtCompound tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.tags().get("variant") instanceof String s) {
+            int i = SpawnVariants.indexOf(SpawnVariants.PIG, s);
+            if (i >= 0) setVariant(i);
+        }
     }
 
     @Override
@@ -112,7 +153,11 @@ public class Pig extends Animal {
     }
 
     @Override
-    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Pig(level, level.nextEntityId()); }
+    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
+        Pig child = new Pig(level, level.nextEntityId());
+        if (partner instanceof Pig p) child.setVariant(random.nextBoolean() ? variant() : p.variant());
+        return child;
+    }
 
     @Override public String getAmbientSound() { return "entity.pig.ambient"; }
 

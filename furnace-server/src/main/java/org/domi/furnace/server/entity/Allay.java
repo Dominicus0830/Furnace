@@ -223,8 +223,10 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     public boolean canDuplicate() { return (Boolean) entityData.get(DATA_CAN_DUPLICATE); }
 
     private void updateDuplicationCooldown() {
-        if (duplicationCooldown > 0L) duplicationCooldown--;
-        if (duplicationCooldown == 0L && !canDuplicate()) entityData.set(DATA_CAN_DUPLICATE, true);
+        if (duplicationCooldown > 0L) {
+            duplicationCooldown--;
+            entityData.set(DATA_CAN_DUPLICATE, duplicationCooldown == 0L);
+        }
     }
 
     private boolean isDuplicationItem(ItemStack s) { return !s.isEmpty() && org.domi.furnace.server.item.ItemTags.is(s, "minecraft:duplicates_allays"); }
@@ -249,7 +251,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         super.addAdditionalSaveData(tag);
         writeInventoryToSave(tag);
         tag.putLong("DuplicationCooldown", duplicationCooldown);
-        tag.putBoolean("CanDuplicate", canDuplicate());
         tag.putCompound(VibrationSystem.Data.NBT_TAG_KEY, vibrationData.save());
     }
 
@@ -258,7 +259,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         super.readAdditionalSaveData(tag);
         readInventoryFromSave(tag);
         duplicationCooldown = tag.getLong("DuplicationCooldown");
-        entityData.set(DATA_CAN_DUPLICATE, tag.getBoolean("CanDuplicate"));
+        entityData.set(DATA_CAN_DUPLICATE, duplicationCooldown == 0L);
         if (tag.tags().get(VibrationSystem.Data.NBT_TAG_KEY) instanceof NbtCompound l) {
             VibrationSystem.Data d = VibrationSystem.Data.load(l);
             if (d != null) vibrationData = d;

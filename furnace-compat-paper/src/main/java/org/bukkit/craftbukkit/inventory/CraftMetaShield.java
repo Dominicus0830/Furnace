@@ -3,7 +3,6 @@ package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,7 +12,6 @@ import org.bukkit.block.Banner;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.ShieldMeta;
 import org.domi.furnace.api.item.ItemStack;
@@ -29,7 +27,7 @@ public class CraftMetaShield extends CraftMetaItem implements ShieldMeta, BlockS
     static final String PATTERNS = "minecraft:banner_patterns";
     static final String BASE_COLOR = "minecraft:base_color";
 
-    CraftMetaShield(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaShield(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.SHIELD; }

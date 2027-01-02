@@ -9,7 +9,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
-import net.minecraft.world.item.component.Unbreakable;
 import org.domi.furnace.api.item.ItemComponent;
 import org.domi.furnace.api.item.ItemComponents;
 import org.domi.furnace.api.text.Text;
@@ -36,8 +35,8 @@ public final class DataComponents {
     public static final DataComponentType<CustomModelData> CUSTOM_MODEL_DATA = new Type<>("minecraft:custom_model_data",
             ItemComponents.CUSTOM_MODEL_DATA, v -> new CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()),
             v -> new org.domi.furnace.api.item.CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()));
-    public static final DataComponentType<Unbreakable> UNBREAKABLE = new Type<org.domi.furnace.api.item.Unbreakable, Unbreakable>("minecraft:unbreakable", ItemComponents.UNBREAKABLE,
-            u -> new Unbreakable(u.showInTooltip()), u -> new org.domi.furnace.api.item.Unbreakable(u.showInTooltip()));
+    public static final DataComponentType<net.minecraft.util.Unit> UNBREAKABLE = new Type<>("minecraft:unbreakable", ItemComponents.UNBREAKABLE,
+            u -> net.minecraft.util.Unit.INSTANCE, u -> org.domi.furnace.api.item.Marker.PRESENT);
     public static final DataComponentType<ItemLore> LORE = new Type<List<Text>, ItemLore>("minecraft:lore", ItemComponents.LORE, lines -> {
         List<Component> out = new ArrayList<>(lines.size());
         for (Text t : lines) out.add(Component.fromFurnace(t));

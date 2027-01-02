@@ -35,7 +35,7 @@ public interface LootEntity {
      */
     default Object typeSpecific(String key) { return null; }
 
-    /** 바닐라 Entity.get(DataComponentType): 그 엔티티가 내주는 컴포넌트의 정규 값(custom_name·custom_data·변종·색). 없으면 null. */
+    /** EntityPredicate 의 components(1.21.5+): 엔티티가 가진 컴포넌트 값(minecraft:sheep/color → "white"). 없으면 null. */
     default Object component(String id) { return null; }
 
     default float luck() { return 0.0f; }

@@ -118,6 +118,11 @@ public abstract non-sealed class Entity implements Rider {
     public boolean horizontalCollision, verticalCollision, verticalCollisionBelow, minorHorizontalCollision;
     /** hurtMarked: 다음 sendChanges 에서 속도를 바로 보낸다. hasImpulse: 이번 갱신 주기를 앞당긴다. */
     public boolean hurtMarked, hasImpulse;
+    /** 참이면 추적이 증분 대신 전체 위치 맞춤을 보낸다(가만히 선 행복한 가스트). */
+    public boolean requiresPrecisePosition;
+
+    /** isFlyingVehicle: 태우고 날아도 "비행 허용 안 됨"으로 내쫓지 않는 탈것. */
+    public boolean isFlyingVehicle() { return false; }
     public boolean noPhysics;
     private double stuckX, stuckY, stuckZ;
     public float fallDistance;
@@ -3215,7 +3220,13 @@ public abstract non-sealed class Entity implements Rider {
             v.setPassengersField(java.util.List.copyOf(l));
         }
         ridingGameEvent(v, org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_MOUNT, r);
+        if (v instanceof Entity e) e.passengerAdded(r);
     }
+
+    /** addPassenger·removePassenger 를 덮는 종류의 뒷일(목록이 바뀐 뒤). */
+    protected void passengerAdded(Rider r) {}
+
+    protected void passengerRemoved(Rider r) {}
 
     /** 탈것 자리에서 승객을 출처로 내는 게임 이벤트. */
     private static void ridingGameEvent(Rider v, org.domi.furnace.server.world.gameevent.GameEvent event, Rider r) {
@@ -3236,6 +3247,7 @@ public abstract non-sealed class Entity implements Rider {
         }
         r.setBoardingCooldown(60);
         ridingGameEvent(v, org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DISMOUNT, r);
+        if (v instanceof Entity e) e.passengerRemoved(r);
     }
 
     /** removeVehicle: 연결만 끊는다. */

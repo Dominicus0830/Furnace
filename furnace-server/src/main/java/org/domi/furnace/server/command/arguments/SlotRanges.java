@@ -49,7 +49,7 @@ public final class SlotRanges {
         add("armor.feet", 100);
         add("armor.body", 105);
         add("armor.*", 103, 102, 101, 100, 105);
-        add("horse.saddle", 400);
+        add("saddle", 106);
         add("horse.chest", 499);
         add("player.cursor", 499);   // 바닐라 표 그대로(horse.chest 와 같은 번호)
         addRange("player.crafting.", 500, 4);

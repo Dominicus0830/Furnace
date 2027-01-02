@@ -34,6 +34,8 @@ public final class SensorType<U extends Sensor<?>> {
     public static final SensorType<SecondaryPoiSensor> SECONDARY_POIS = of("secondary_pois", SecondaryPoiSensor::new);
     public static final SensorType<GolemSensor> GOLEM_DETECTED = of("golem_detected", GolemSensor::new);
 
+    public static final SensorType<NearestAdultSensor> NEAREST_ADULT_ANY_TYPE = of("nearest_adult_any_type", () -> new NearestAdultSensor(true));
+    public static final SensorType<TemptingSensor> HAPPY_GHAST_TEMPTATIONS = temptations("happy_ghast_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:happy_ghast_food"));
     public static final SensorType<TemptingSensor> FROG_TEMPTATIONS = temptations("frog_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:frog_food"));
     public static final SensorType<FrogAttackablesSensor> FROG_ATTACKABLES = of("frog_attackables", FrogAttackablesSensor::new);
     public static final SensorType<TemptingSensor> GOAT_TEMPTATIONS = temptations("goat_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:goat_food"));

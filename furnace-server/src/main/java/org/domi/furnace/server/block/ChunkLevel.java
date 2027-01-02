@@ -2586,6 +2586,16 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     @Override
+    public void spawnGhastling(Pos pos, float yRot) {
+        var ghast = new org.domi.furnace.server.entity.HappyGhast(this, nextEntityId());
+        ghast.setBaby(true);
+        ghast.yHeadRotField(yRot);
+        ghast.moveTo(pos.x() + 0.5, pos.y(), pos.z() + 0.5, yRot, 0.0F);
+        addFreshEntity(ghast);
+        playSound(null, ghast.x(), ghast.y(), ghast.z(), "minecraft:entity.ghastling.spawn", "blocks", 1.0F, 1.0F);
+    }
+
+    @Override
     public void angerNearbyPiglins(BlockActor player, boolean requireLineOfSight) {
         if (requireLineOfSight && !game().bool(GameKeys.PIGLINS_GUARD_CHESTS)) return;   // 용기를 열 때(블록을 캘 때는 태그대로)
         if (player != null && player.handle() instanceof org.domi.furnace.server.entity.Player p) {
@@ -3451,6 +3461,11 @@ public abstract class ChunkLevel implements BlockLevel {
         if (getMotionBlockingHeight(pos.x(), pos.z()) > pos.y()) return false;
         return org.domi.furnace.server.world.BiomeWeather.RAIN.equals(
                 org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel()));
+    }
+
+    /** 그 칸 바이옴의 강수 종류(Biome.getPrecipitationAt). */
+    public String precipitationAt(Pos pos) {
+        return org.domi.furnace.server.world.BiomeWeather.of(services().biomeAt(pos.x(), pos.y(), pos.z())).precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel());
     }
 
     /** BlockAndTintGetter.canSeeSky(pos): 하늘빛이 15 다(유리 밑은 참, 하늘 없는 차원은 거짓). 빛 자료가 없는 칸은 높이로 본다. */

@@ -86,8 +86,8 @@ class GameRegistryApiTest {
         assertNull(regs.data("minecraft:wolf_variant", "minecraft:pale"), "바닐라 항목은 데이터 없이");
         var moon = regs.data("minecraft:wolf_variant", "game:moon");
         assertNotNull(moon, "플러그인 항목은 데이터째");
-        assertEquals("game:entity/wolf/moon", moon.getCompound("assets").getString("wild"));
-        assertFalse(moon.contains("spawn_conditions"), "클라이언트에는 스폰 조건을 보내지 않는다");
+        assertEquals("game:entity/wolf/moon", ((org.domi.furnace.server.net.io.nbt.NbtCompound) moon.tags().get("assets")).getString("wild"));
+        assertNull(moon.tags().get("spawn_conditions"), "스폰 조건은 클라이언트에 보내지 않는다");
 
         assertTrue(regs.entries("minecraft:painting_variant").contains("game:big"));
         assertEquals(4, regs.data("minecraft:painting_variant", "game:big").tags().get("width"));
@@ -116,17 +116,17 @@ class GameRegistryApiTest {
         assertTrue(java.util.Arrays.stream(packs.tags().ids("minecraft:painting_variant", "minecraft:placeable")).anyMatch(i -> i == bigId));
 
         // 자연 스폰 변종: plains 는 이제 game:moon(레지스트리 순서상 pale 보다 앞, pale 의 바이옴은 taiga)
-        assertEquals(wolves.indexOf("game:moon"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:plains"));
-        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:taiga"));
-        assertEquals(wolves.indexOf("minecraft:woods"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:forest"));
-        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.paleIndex());
+        assertEquals(wolves.indexOf("game:moon"), org.domi.furnace.server.entity.WolfVariantArmorTest.wolfIn("minecraft:plains"));
+        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.WolfVariantArmorTest.wolfIn("minecraft:taiga"));
+        assertEquals(wolves.indexOf("minecraft:woods"), org.domi.furnace.server.entity.WolfVariantArmorTest.wolfIn("minecraft:forest"));
+        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.SpawnVariants.indexOf("minecraft:wolf_variant", "pale"));
 
         // 정의 보기(NMS 호환용): 플러그인 정의는 낸 값 그대로, 바닐라 항목은 바닐라 wolf_variant·painting_variant 와 같은 값
         var api = new GameRegistriesImpl();
         assertEquals(new org.domi.furnace.api.registry.WolfVariant("game:entity/wolf/moon", "game:entity/wolf/moon_tame",
                 "game:entity/wolf/moon_angry", List.of("minecraft:plains")), api.wolfVariant("game:moon").orElseThrow());
         assertEquals(new org.domi.furnace.api.registry.WolfVariant("minecraft:entity/wolf/wolf", "minecraft:entity/wolf/wolf_tame",
-                "minecraft:entity/wolf/wolf_angry", List.of("minecraft:taiga")), api.wolfVariant("pale").orElseThrow());
+                "minecraft:entity/wolf/wolf_angry", List.of()), api.wolfVariant("pale").orElseThrow());
         assertEquals(List.of("#minecraft:is_savanna"), api.wolfVariant("minecraft:spotted").orElseThrow().biomes());
         assertEquals("minecraft:entity/wolf/wolf_spotted_tame", api.wolfVariant("minecraft:spotted").orElseThrow().tameTexture());
         assertTrue(api.wolfVariant("other:wolf").isEmpty());

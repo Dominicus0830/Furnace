@@ -190,6 +190,7 @@ public final class SpawnPlacements {
             case "surfaceWater" -> SpawnPlacements::surfaceWater;
             case "axolotl" -> (t, l, r, p, rnd) -> belowIsTag(l, p, "minecraft:axolotls_spawnable_on");
             case "armadillo" -> animalOn("minecraft:armadillo_spawnable_on");
+            case "camel" -> animalOn("minecraft:camels_spawnable_on");
             case "frog" -> animalOn("minecraft:frogs_spawnable_on");
             case "goat" -> animalOn("minecraft:goats_spawnable_on");
             case "mooshroom" -> animalOn("minecraft:mooshrooms_spawnable_on");
@@ -281,6 +282,8 @@ public final class SpawnPlacements {
         reg("tropical_fish", Type.IN_WATER, "tropicalFish");
         reg("glow_squid", Type.IN_WATER, "glowSquid");
         reg("armadillo", Type.ON_GROUND, "armadillo");
+        reg("camel", Type.ON_GROUND, "camel");
+        reg("happy_ghast", Type.ON_GROUND, "animal");
         reg("bat", Type.ON_GROUND, "bat");
         for (String n : new String[] {"blaze", "breeze", "zoglin"}) reg(n, Type.ON_GROUND, "anyLight");
         for (String n : new String[] {"bogged", "cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager", "ravager"}) reg(n, Type.ON_GROUND, "monster");

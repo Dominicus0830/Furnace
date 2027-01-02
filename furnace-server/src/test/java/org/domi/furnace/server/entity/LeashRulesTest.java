@@ -53,7 +53,7 @@ class LeashRulesTest {
         Villager v = new Villager(l, l.nextEntityId());
         l.addFreshEntity(v);
         var held = p.inventory().get(p.inventory().heldWindowSlot());
-        assertFalse(v.interactLeash(p, 0, held));
+        assertFalse(leash(v, p, 0, held));
         assertFalse(v.isLeashed());
         assertEquals(3, p.inventory().get(p.inventory().heldWindowSlot()).count());
     }
@@ -65,7 +65,7 @@ class LeashRulesTest {
         Cow c = new Cow(l, l.nextEntityId());
         l.addFreshEntity(c);
         var held = p.inventory().get(p.inventory().heldWindowSlot());
-        assertTrue(c.interactLeash(p, 0, held));
+        assertTrue(leash(c, p, 0, held));
         assertSame(p, c.getLeashHolder());
         assertEquals(2, p.inventory().get(p.inventory().heldWindowSlot()).count());
     }
@@ -94,5 +94,9 @@ class LeashRulesTest {
         d.setLeashedTo(fk, false);
         d.baseTick();
         assertTrue(d.isLeashed());
+    }
+
+    private static boolean leash(Entity e, Player p, int hand, ItemStack held) {
+        return Leashable.interactEntity(e, p, hand, held) != Leashable.Interaction.PASS;
     }
 }

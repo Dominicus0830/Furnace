@@ -22,6 +22,7 @@ final class Batch9 {
         Reg.type("minecraft:wither_rose", WitherRoseBlock::new);
         Reg.type("minecraft:eyeblossom", EyeblossomBlock::new);
         Reg.type("minecraft:sniffer_egg", SnifferEggBlock::new);
+        Reg.type("minecraft:dried_ghast", DriedGhastBlock::new);
         Reg.type("minecraft:hanging_roots", HangingRootsBlock::new);
         Reg.type("minecraft:sculk_catalyst", SculkCatalystBlock::new);
         Reg.type("minecraft:waterlily", WaterlilyBlock::new);

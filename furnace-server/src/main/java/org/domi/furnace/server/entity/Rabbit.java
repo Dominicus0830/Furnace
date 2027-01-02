@@ -17,7 +17,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Rabbit")
-public class Rabbit extends Animal {
+public class Rabbit extends Animal implements ImplicitComponents {
     public static final int DATA_TYPE = EntityDataIds.Rabbit_DATA_TYPE_ID;
     public static final int TYPE_BROWN = 0, TYPE_WHITE = 1, TYPE_BLACK = 2, TYPE_WHITE_SPLOTCHED = 3, TYPE_GOLD = 4, TYPE_SALT = 5, TYPE_EVIL = 99;
     private static final String EVIL_ATTACK_MODIFIER = "minecraft:evil";
@@ -36,6 +36,21 @@ public class Rabbit extends Animal {
         this.jumpControl = new RabbitJumpControl(this);
         this.moveControl = new RabbitMoveControl(this);
         setSpeedModifier(0.0);
+    }
+
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:rabbit/variant" -> getVariant() == TYPE_EVIL ? "evil" : java.util.List.of("brown", "white", "black", "white_splotched", "gold", "salt").get(Math.clamp(getVariant(), 0, 5));
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = java.util.Arrays.asList("brown", "white", "black", "white_splotched", "gold", "salt").indexOf(components.apply("minecraft:rabbit/variant"));
+        if (v >= 0) setVariant(v);
+        else if ("evil".equals(components.apply("minecraft:rabbit/variant"))) setVariant(TYPE_EVIL);
     }
 
     @Override

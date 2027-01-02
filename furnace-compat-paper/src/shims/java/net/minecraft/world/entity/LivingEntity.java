@@ -166,27 +166,16 @@ class LivingEntity {
     }
 
     /**
-     * 바닐라 {@code LivingEntity#getItemBySlot}: 그 장비 칸의 스택. 몹은 {@code handItems}·{@code armorItems}·{@code bodyArmorItem} 과 같은 칸의 살아 있는
+     * 바닐라 {@code LivingEntity#getItemBySlot}: 그 장비 칸의 스택. 몹은 {@code equipment} 와 같은 칸의 살아 있는
      * 보기(월드 밖이면 제 칸, 월드 안이면 서버 칸에 되쓴다). 몹이 아닌 월드의 생물(갑옷 거치대 등)도 서버 장비 칸에 묶인 보기다. 플레이어는 ServerPlayer 가 덮는다.
      */
     public net.minecraft.world.item.ItemStack getItemBySlot(EquipmentSlot slot) {
-        if (this instanceof Mob m) {
-            // switch 를 쓰지 않는다: enum switch 는 합성 클래스 LivingEntity$1 을 만들어 Paper 의 LivingEntity$1(익명 Function)과 서명 관문에서 부딪친다
-            if (slot == EquipmentSlot.BODY) return m.furnaceBodyArmorRead();
-            return m.furnaceEquipmentField(slot.getType() == EquipmentSlot.Type.HAND ? 0 : 1).get(slot.getIndex());
-        }
-        if (this instanceof net.minecraft.world.entity.decoration.ArmorStand) {
-            return slot == EquipmentSlot.BODY ? net.minecraft.world.item.ItemStack.EMPTY : furnaceEquipmentField(slot.getType() == EquipmentSlot.Type.HAND ? 0 : 1).get(slot.getIndex());
-        }
+        if (slot == EquipmentSlot.BODY && this instanceof net.minecraft.world.entity.decoration.ArmorStand) return net.minecraft.world.item.ItemStack.EMPTY;
+        if (this instanceof Mob || this instanceof net.minecraft.world.entity.decoration.ArmorStand) return furnaceEquipment().get(slot);
         if (furnaceHandleOrNull() == null) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LivingEntity#getItemBySlot", "this living entity is not in a world yet");
         }
-        String name = slot.name().toLowerCase(java.util.Locale.ROOT);
-        return net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> furnaceEquipmentCall("LivingEntity#setItemSlot", st -> {
-            if (!st.equipment(name).equals(expect)) return false;
-            st.setEquipment(name, next, true);
-            return true;
-        }), furnaceEquipmentCall("LivingEntity#getItemBySlot", st -> st.equipment(name)));
+        return furnaceEquipment().get(slot);
     }
 
     /** 바닐라 {@code LivingEntity#getMainHandItem}: 주 손의 스택({@link #getItemInHand} 와 같은 범위 — 접속한 플레이어는 손 칸의 살아 있는 보기). */
@@ -200,7 +189,7 @@ class LivingEntity {
         java.util.Objects.requireNonNull(stack, "stack");
         boolean main = hand == net.minecraft.world.InteractionHand.MAIN_HAND;
         if (this instanceof Mob || this instanceof net.minecraft.world.entity.decoration.ArmorStand) {
-            furnaceEquipmentField(0).set(main ? 0 : 1, stack);
+            furnaceEquipment().set(main ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND, stack);
             return;
         }
         if (furnaceHandleOrNull() == null) {
@@ -213,25 +202,22 @@ class LivingEntity {
         });
     }
 
-    /** 장비 목록 보기(0 손 2칸·1 방어구 4칸·2 동물 갑옷 — 한 번 만든다, 바닐라처럼 같은 객체). 몹·갑옷 거치대만 쓴다. */
-    private volatile org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceHandItemsView, furnaceArmorItemsView, furnaceBodyItemView;
+    private volatile org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceEquipmentView;
 
-    /** 호환 모듈 전용(필드 리다이렉트 {@code handItems}·{@code armorItems}·{@code bodyArmorItem}): 서버 엔티티의 장비 칸에 묶인 목록(which — 0 손·1 방어구·2 동물 갑옷). */
-    public org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceEquipmentField(int which) {
-        var v = which == 0 ? furnaceHandItemsView : which == 1 ? furnaceArmorItemsView : furnaceBodyItemView;
+    /** 호환 모듈 전용(필드 리다이렉트 {@code equipment}): 서버 엔티티의 장비 칸에 묶인 묶음(한 번 만든다, 바닐라처럼 같은 객체). */
+    public org.domi.furnace.compat.nms.NmsLinkedEquipment furnaceEquipment() {
+        var v = furnaceEquipmentView;
         if (v != null) return v;
         synchronized (this) {
-            v = which == 0 ? furnaceHandItemsView : which == 1 ? furnaceArmorItemsView : furnaceBodyItemView;
-            if (v != null) return v;
-            if (which == 0) return furnaceHandItemsView = new org.domi.furnace.compat.nms.NmsLinkedEquipment(this, org.domi.furnace.compat.nms.NmsLinkedEquipment.HANDS);
-            if (which == 1) return furnaceArmorItemsView = new org.domi.furnace.compat.nms.NmsLinkedEquipment(this, org.domi.furnace.compat.nms.NmsLinkedEquipment.ARMOR);
-            return furnaceBodyItemView = new org.domi.furnace.compat.nms.NmsLinkedEquipment(this, org.domi.furnace.compat.nms.NmsLinkedEquipment.BODY);
+            v = furnaceEquipmentView;
+            return v != null ? v : (furnaceEquipmentView = new org.domi.furnace.compat.nms.NmsLinkedEquipment(this));
         }
     }
 
-    /** 호환 모듈 전용: 월드에 넣기 직전, 장비 목록에 놓은 뒤 고친 스택을 월드 밖 상태에 기록한다. */
+    /** 호환 모듈 전용: 월드에 넣기 직전, 장비 칸에 놓은 뒤 고친 스택을 월드 밖 상태에 기록한다. */
     public void furnaceFlushEquipment() {
-        for (var v : new org.domi.furnace.compat.nms.NmsLinkedEquipment[] {furnaceHandItemsView, furnaceArmorItemsView, furnaceBodyItemView}) if (v != null) v.flush();
+        var v = furnaceEquipmentView;
+        if (v != null && !(this instanceof net.minecraft.world.entity.player.Player)) v.flush();
     }
 
     /** 바닐라 LivingEntity: 지워지지 않았고 체력이 0 보다 크다. */
@@ -313,7 +299,7 @@ class LivingEntity {
     public java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> furnaceDropsField() { return furnaceDrops; }
 
     /** 호환 모듈 전용({@code drops} 필드 쓰기): 목록 통째 바꾸기. */
-    public void furnaceSetDropsField(java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity> value) { furnaceDrops = value; }
+    public void furnaceSetDropsField(java.util.List value) { furnaceDrops = value == null || value instanceof java.util.ArrayList ? (java.util.ArrayList) value : new java.util.ArrayList(value); }
 
     // ------------------------------------------------------------------ 두뇌(2026-12-05)
 

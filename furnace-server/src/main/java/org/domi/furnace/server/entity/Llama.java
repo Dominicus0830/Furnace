@@ -12,7 +12,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.horse.Llama")
-public class Llama extends AbstractChestedHorse implements RangedAttackMob {
+public class Llama extends AbstractChestedHorse implements RangedAttackMob, ImplicitComponents {
     public static final int DATA_STRENGTH_ID = EntityDataIds.Llama_DATA_STRENGTH_ID, DATA_VARIANT_ID = EntityDataIds.Llama_DATA_VARIANT_ID;
     public boolean didSpit;
     private Llama caravanHead, caravanTail;
@@ -90,6 +90,20 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     }
 
     public Llama caravanTail() { return caravanTail; }
+
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:llama/variant" -> java.util.List.of("creamy", "white", "brown", "gray").get(variant());
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = java.util.Arrays.asList("creamy", "white", "brown", "gray").indexOf(components.apply("minecraft:llama/variant"));
+        if (v >= 0) setVariant(v);
+    }
 
     public int variant() { return Math.floorMod((Integer) entityData.get(DATA_VARIANT_ID), 4); }
 
@@ -189,7 +203,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     public boolean causeFallDamage(float distance, float multiplier, Damage source) {
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg <= 0) return false;
-        if (distance >= 6.0F) hurtWithPassengers(source, dmg);
+        if (distance >= 6.0F) hurtWithPassengers(source, dmg, distance, multiplier);
         // TODO(소리): playBlockFallSound
         return true;
     }
@@ -288,7 +302,6 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.llama.step", 0.15F, 1.0F); }
 
-    @Override public boolean isSaddleable() { return false; }
 
     @Override protected double followLeashSpeed() { return 2.0; }
 }

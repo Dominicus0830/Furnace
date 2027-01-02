@@ -65,7 +65,7 @@ class MobBucketUseTest {
         tag.putBoolean("Glowing", true);
         tag.putBoolean("Invulnerable", true);
         tag.putFloat("Health", 1.5F);
-        ItemStack b = ItemTools.with(bucket("cod_bucket", tag), "minecraft:custom_name", Text.text("Bob").toJson());
+        ItemStack b = ItemTools.with(bucket("cod_bucket", tag), "minecraft:custom_name", "Bob");
         u.hands[0] = b;
         assertEquals("SUCCESS", ItemUse.useItem(level, u, 0).name());
         assertEquals("minecraft:water[level=0]", Blocks.get().describe(level.getBlockState(new Pos(0, -60, 0))));

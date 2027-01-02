@@ -139,6 +139,8 @@ public record EntityType(String name, int id, float width, float height, float e
     /** PHANTOM: sized(0.9F, 0.5F).eyeHeight(0.175). */
     public static final EntityType PHANTOM = of("minecraft:phantom", 0.9F, 0.5F, 0.175F, 8, 3, true, false);
 
+    /** HAPPY_GHAST: sized(4.0F, 4.0F).eyeHeight(2.6). */
+    public static final EntityType HAPPY_GHAST = of("minecraft:happy_ghast", 4.0F, 4.0F, 2.6F, 10, 3, true, false);
     /** GHAST: sized(4.0F, 4.0F).eyeHeight(2.6). */
     public static final EntityType GHAST = of("minecraft:ghast", 4.0F, 4.0F, 2.6F, 10, 3, true, true);
 
