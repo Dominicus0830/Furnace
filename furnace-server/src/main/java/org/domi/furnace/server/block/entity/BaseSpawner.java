@@ -346,7 +346,7 @@ public abstract class BaseSpawner {
 
     public void load(NbtCompound tag) {
         // Paper(Mob-Spawner-API-Enhancements): short 를 넘는 지연은 Paper.* int 키에 — 바닐라 저장물에는 없는 키라 바닐라 동작은 그대로
-        spawnDelay = tag.contains("Paper.Delay") ? tag.getInt("Paper.Delay") : tag.getShort("Delay");
+        spawnDelay = tag.contains("Paper.Delay") ? tag.getInt("Paper.Delay") : tag.containsNumber("Delay") ? tag.getShort("Delay") : 20;
         if (tag.tags().get("SpawnData") instanceof NbtCompound c) {
             SpawnData d = SpawnData.parse(c);
             nextSpawnData = d != null ? d : new SpawnData();
@@ -365,21 +365,21 @@ public abstract class BaseSpawner {
         } else {
             spawnPotentials = new ArrayList<>(List.of(new Weighted(nextSpawnData != null ? nextSpawnData : new SpawnData(), 1)));
         }
+        // 1.21.8: 값마다 따로 읽고 없으면 기본값(옛 값을 남기지 않는다)
         if (tag.containsNumber("Paper.MinSpawnDelay")) {
             minSpawnDelay = tag.getInt("Paper.MinSpawnDelay");
             maxSpawnDelay = tag.getInt("Paper.MaxSpawnDelay");
-            spawnCount = tag.getShort("SpawnCount");
-        } else if (tag.containsNumber("MinSpawnDelay")) {
-            minSpawnDelay = tag.getShort("MinSpawnDelay");
-            maxSpawnDelay = tag.getShort("MaxSpawnDelay");
-            spawnCount = tag.getShort("SpawnCount");
+        } else {
+            minSpawnDelay = intOr(tag, "MinSpawnDelay", 200);
+            maxSpawnDelay = intOr(tag, "MaxSpawnDelay", 800);
         }
-        if (tag.containsNumber("MaxNearbyEntities")) {
-            maxNearbyEntities = tag.getShort("MaxNearbyEntities");
-            requiredPlayerRange = tag.getShort("RequiredPlayerRange");
-        }
-        if (tag.containsNumber("SpawnRange")) spawnRange = tag.getShort("SpawnRange");
+        spawnCount = intOr(tag, "SpawnCount", 4);
+        maxNearbyEntities = intOr(tag, "MaxNearbyEntities", 6);
+        requiredPlayerRange = intOr(tag, "RequiredPlayerRange", 16);
+        spawnRange = intOr(tag, "SpawnRange", 4);
     }
+
+    private static int intOr(NbtCompound tag, String key, int def) { return tag.containsNumber(key) ? tag.getInt(key) : def; }
 
     public NbtCompound save(NbtCompound tag) {
         // Paper: short 를 넘으면 Paper.* int 키도 적고 바닐라 키는 Short.MAX 로 자른다(범위 안이면 바닐라와 바이트까지 같다)

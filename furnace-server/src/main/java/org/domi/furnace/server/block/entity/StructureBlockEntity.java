@@ -123,18 +123,18 @@ public class StructureBlockEntity extends BlockEntity {
         setStructureName(tag.getString("name"));
         author = tag.getString("author");
         metaData = tag.getString("metadata");
-        structurePos = new int[] {clamp(tag.getInt("posX"), -MAX_OFFSET, MAX_OFFSET), clamp(tag.getInt("posY"), -MAX_OFFSET, MAX_OFFSET),
+        structurePos = new int[] {clamp(tag.getInt("posX"), -MAX_OFFSET, MAX_OFFSET), clamp(tag.containsNumber("posY") ? tag.getInt("posY") : 1, -MAX_OFFSET, MAX_OFFSET),
                 clamp(tag.getInt("posZ"), -MAX_OFFSET, MAX_OFFSET)};
         structureSize = new int[] {clamp(tag.getInt("sizeX"), 0, MAX_SIZE), clamp(tag.getInt("sizeY"), 0, MAX_SIZE), clamp(tag.getInt("sizeZ"), 0, MAX_SIZE)};
         rotation = indexOf(ROTATION_NAMES, tag.getString("rotation"), BlockStateTable.ROT_NONE);
         mirror = indexOf(MIRROR_NAMES, tag.getString("mirror"), BlockStateTable.NONE);
         mode = Mode.DATA;
         for (Mode m : Mode.values()) if (m.name().equals(tag.getString("mode"))) mode = m;
-        ignoreEntities = tag.getBoolean("ignoreEntities");
+        ignoreEntities = !tag.containsNumber("ignoreEntities") || tag.getBoolean("ignoreEntities");
         strict = tag.getBoolean("strict");
         powered = tag.getBoolean("powered");
         showAir = tag.getBoolean("showair");
-        showBoundingBox = tag.getBoolean("showboundingbox");
+        showBoundingBox = !tag.containsNumber("showboundingbox") || tag.getBoolean("showboundingbox");
         integrity = tag.contains("integrity") ? tag.getFloat("integrity") : 1.0F;
         seed = tag.getLong("seed");
         // updateBlockState 는 레벨이 있을 때만 — afterLoad

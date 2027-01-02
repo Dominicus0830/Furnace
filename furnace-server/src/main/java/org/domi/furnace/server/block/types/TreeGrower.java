@@ -93,15 +93,15 @@ public final class TreeGrower {
                         if (isTwoByTwoSapling(state, level, pos, dx, dz)) {
                             if (!mega.supported()) return false;   // 미구현: 묘목 4개를 그대로 둔다
                             int air = B.defaultState("minecraft:air");
-                            level.setBlock(pos.offset(dx, 0, dz), air, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz), air, 4);
-                            level.setBlock(pos.offset(dx, 0, dz + 1), air, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz + 1), air, 4);
+                            level.setBlock(pos.offset(dx, 0, dz), air, BlockLevel.UPDATE_NONE);
+                            level.setBlock(pos.offset(dx + 1, 0, dz), air, BlockLevel.UPDATE_NONE);
+                            level.setBlock(pos.offset(dx, 0, dz + 1), air, BlockLevel.UPDATE_NONE);
+                            level.setBlock(pos.offset(dx + 1, 0, dz + 1), air, BlockLevel.UPDATE_NONE);
                             if (level.placeFeature(mega, pos.offset(dx, 0, dz), random, gate(level, pos, megaId, fireEvent))) return true;
-                            level.setBlock(pos.offset(dx, 0, dz), state, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz), state, 4);
-                            level.setBlock(pos.offset(dx, 0, dz + 1), state, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz + 1), state, 4);
+                            level.setBlock(pos.offset(dx, 0, dz), state, BlockLevel.UPDATE_NONE);
+                            level.setBlock(pos.offset(dx + 1, 0, dz), state, BlockLevel.UPDATE_NONE);
+                            level.setBlock(pos.offset(dx, 0, dz + 1), state, BlockLevel.UPDATE_NONE);
+                            level.setBlock(pos.offset(dx + 1, 0, dz + 1), state, BlockLevel.UPDATE_NONE);
                             return false;
                         }
                     }
@@ -113,12 +113,12 @@ public final class TreeGrower {
         LevelFeature f = level.configuredFeature(id);
         if (f == null || !f.supported()) return false;
         int legacy = Fluids.createLegacyBlock(level.getFluidState(pos));
-        level.setBlock(pos, legacy, 4);
+        level.setBlock(pos, legacy, BlockLevel.UPDATE_NONE);
         if (level.placeFeature(f, pos, random, gate(level, pos, id, fireEvent))) {
             if (level.getBlockState(pos) == legacy) level.sendBlockUpdated(pos);
             return true;
         }
-        level.setBlock(pos, state, 4);
+        level.setBlock(pos, state, BlockLevel.UPDATE_NONE);
         return false;
     }
 

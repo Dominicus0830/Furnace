@@ -115,7 +115,9 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
     public void load(NbtCompound tag) {
         super.load(tag);
         if (tag.tags().get("CookingTimes") instanceof int[] a) System.arraycopy(a, 0, cookingProgress, 0, Math.min(cookingTime.length, a.length));
+        else java.util.Arrays.fill(cookingProgress, 0);
         if (tag.tags().get("CookingTotalTimes") instanceof int[] a) System.arraycopy(a, 0, cookingTime, 0, Math.min(cookingTime.length, a.length));
+        else java.util.Arrays.fill(cookingTime, 0);
         if (tag.tags().get("Paper.StopCooking") instanceof byte[] b) {
             boolean[] stop = new boolean[4];
             for (int i = 0; i < b.length && i < 4; i++) stop[i] = b[i] == 1;
