@@ -123,8 +123,9 @@ class StructureDataFixerTest {
     void oldSignBecomesDoubleSided() {
         NbtCompound root = fixed(template(2975, "{Name:\"minecraft:oak_sign\",Properties:{rotation:\"0\"}}",
             "{id:\"minecraft:sign\",Text1:'{\"text\":\"Hello\"}',Text2:'\"\"',Text3:'\"\"',Text4:'\"\"',Color:\"red\",GlowingText:1b}"));
-        assertEquals("{back_text:{color:\"black\",has_glowing_text:0b,messages:['{\"text\":\"\"}','{\"text\":\"\"}','{\"text\":\"\"}','{\"text\":\"\"}']},"
-                + "front_text:{color:\"red\",has_glowing_text:1b,messages:['{\"text\":\"Hello\"}','\"\"','\"\"','\"\"']},"
+        // 1.21.5: 글은 NBT 값이다(섞인 목록은 {"":값} 으로 감싼다). 바닐라 1.21.8 DFU 결과와 같다.
+        assertEquals("{back_text:{color:\"black\",has_glowing_text:0b,messages:[{text:\"\"},{text:\"\"},{text:\"\"},{text:\"\"}]},"
+                + "front_text:{color:\"red\",has_glowing_text:1b,messages:[{text:\"Hello\"},{\"\":\"\"},{\"\":\"\"},{\"\":\"\"}]},"
                 + "id:\"minecraft:sign\",is_waxed:0b}",
             Snbt.write(blockNbt(root)));
     }
@@ -135,7 +136,7 @@ class StructureDataFixerTest {
             "{id:\"minecraft:banner\",CustomName:'{\"color\":\"gold\",\"translate\":\"block.minecraft.ominous_banner\"}',"
                 + "Patterns:[{Pattern:\"cr\",Color:14},{Pattern:\"moj\",Color:15},{Pattern:\"zz\",Color:99}]}"));
         // 1.21.3: 불길한 현수막 이름의 색이 빠지고 희귀도 성분이 붙는다.
-        assertEquals("{components:{\"minecraft:hide_additional_tooltip\":{},\"minecraft:item_name\":'{\"translate\":\"block.minecraft.ominous_banner\"}',\"minecraft:rarity\":\"uncommon\"},"
+        assertEquals("{components:{\"minecraft:item_name\":{translate:\"block.minecraft.ominous_banner\"},\"minecraft:rarity\":\"uncommon\"},"
                 + "id:\"minecraft:banner\",patterns:[{color:\"red\",pattern:\"minecraft:cross\"},{color:\"black\",pattern:\"minecraft:mojang\"},{color:\"white\",pattern:\"zz\"}]}",
             Snbt.write(blockNbt(root)));
     }
@@ -173,9 +174,10 @@ class StructureDataFixerTest {
         // 1914: 1.21 판에서는 이미 village_weaponsmith 로 바뀐 뒤라 그대로
         assertEquals("minecraft:chests/village_blacksmith", be.getString("LootTable"));
         NbtList items = be.getList("Items");
-        assertEquals("{Slot:0b,components:{\"minecraft:custom_data\":{MyPluginKey:7b},\"minecraft:custom_name\":'{\"text\":\"Blade\"}',"
-                + "\"minecraft:damage\":5,\"minecraft:enchantments\":{levels:{\"minecraft:sweeping_edge\":3},show_in_tooltip:0b},"
-                + "\"minecraft:lore\":['{\"text\":\"old\"}']},count:1,id:\"minecraft:diamond_sword\"}",
+        assertEquals("{Slot:0b,components:{\"minecraft:custom_data\":{MyPluginKey:7b},\"minecraft:custom_name\":{text:\"Blade\"},"
+                + "\"minecraft:damage\":5,\"minecraft:enchantments\":{\"minecraft:sweeping_edge\":3},"
+                + "\"minecraft:lore\":[{text:\"old\"}],\"minecraft:tooltip_display\":{hidden_components:[\"minecraft:enchantments\"],hide_tooltip:0b}},"
+                + "count:1,id:\"minecraft:diamond_sword\"}",
             Snbt.write(items.get(0)));
         assertEquals("{Slot:1b,count:64,id:\"minecraft:short_grass\"}", Snbt.write(items.get(1)), "옛 Count 64 가 count 로, 이름도 바뀐다");
         assertEquals("{Slot:2b,components:{\"minecraft:potion_contents\":{custom_effects:[{amplifier:1b,duration:200,id:\"minecraft:speed\"}],"
@@ -223,7 +225,7 @@ class StructureDataFixerTest {
             "{id:\"minecraft:painting\",Motive:\"minecraft:kebab\",Facing:2b}"));
         NbtCompound pig = entity(root, 0);
         assertEquals("minecraft:zombified_piglin", pig.getString("id"));
-        assertEquals("[{count:1,id:\"minecraft:golden_sword\"},{}]", Snbt.write(pig.getList("HandItems")));
+        assertEquals("{mainhand:{count:1,id:\"minecraft:golden_sword\"}}", Snbt.write(pig.getCompound("equipment")), "1.21.5: 손·갑옷은 equipment");
         assertEquals("[{base:20.0d,id:\"minecraft:max_health\"},{base:0.23d,id:\"minecraft:movement_speed\","
                 + "modifiers:[{amount:0.1d,id:\"minecraft:random_spawn_bonus\",operation:\"add_multiplied_base\"}]}]",
             Snbt.write(pig.getList("attributes")));
@@ -244,11 +246,11 @@ class StructureDataFixerTest {
     void legacyCustomNameIsWrapped() {
         NbtCompound root = fixed(template(1457, "{Name:\"minecraft:air\"}", "{id:\"minecraft:chest\",CustomName:\"Loot\"}",
             "{id:\"minecraft:armor_stand\",CustomName:\"Stand\",ArmorItems:[{id:\"minecraft:iron_helmet\",Count:1b,tag:{display:{Name:\"Hat\"}}}]}"));
-        assertEquals("{\"text\":\"Loot\"}", blockNbt(root).getString("CustomName"));
+        assertEquals("{CustomName:{text:\"Loot\"},id:\"minecraft:chest\"}", Snbt.write(blockNbt(root)));
         NbtCompound stand = entity(root, 0);
-        assertEquals("{\"text\":\"Stand\"}", stand.getString("CustomName"));
-        assertEquals("{components:{\"minecraft:custom_name\":'{\"text\":\"Hat\"}'},count:1,id:\"minecraft:iron_helmet\"}",
-            Snbt.write(stand.getList("ArmorItems").get(0)));
+        assertEquals("{text:\"Stand\"}", Snbt.write(stand.getCompound("CustomName")));
+        assertEquals("{feet:{components:{\"minecraft:custom_name\":{text:\"Hat\"}},count:1,id:\"minecraft:iron_helmet\"}}",
+            Snbt.write(stand.getCompound("equipment")));
     }
 
     @Test
@@ -285,8 +287,8 @@ class StructureDataFixerTest {
         NbtCompound spawner = blockNbt(fixed(template(3700, "{Name:\"minecraft:trial_spawner\"}",
             "{id:\"minecraft:trial_spawner\",spawn_data:{entity:{id:\"minecraft:zombie\",HandItems:[{id:\"minecraft:iron_sword\",Count:1b}]}},"
                 + "spawn_potentials:[{data:{entity:{id:\"minecraft:husk\",HandItems:[{id:\"minecraft:stone_sword\",Count:1b}]}},weight:1}]}")));
-        assertEquals("[{count:1,id:\"minecraft:iron_sword\"}]",
-            Snbt.write(spawner.getCompound("spawn_data").getCompound("entity").getList("HandItems")));
+        assertEquals("{mainhand:{count:1,id:\"minecraft:iron_sword\"}}",
+            Snbt.write(spawner.getCompound("spawn_data").getCompound("entity").getCompound("equipment")));
         assertEquals("[{count:1,id:\"minecraft:stone_sword\"}]",
             Snbt.write(((NbtCompound) spawner.getList("spawn_potentials").get(0)).getCompound("data").getCompound("entity").getList("HandItems")));
     }
