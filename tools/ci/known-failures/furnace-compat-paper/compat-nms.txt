@@ -39,8 +39,6 @@ org.domi.furnace.compat.nms.NmsEntityLookTest#dimensionsFollowPoseAndData
 org.domi.furnace.compat.nms.NmsEntityLookTest#goatAddsAndRemovesHorns
 org.domi.furnace.compat.nms.NmsEntityLookTest#playerLookFromAnyThread
 org.domi.furnace.compat.nms.NmsEntityLookTest#tamableAndFoxSitLikePaper
-org.domi.furnace.compat.nms.NmsEntityNamedFieldTest#*
-org.domi.furnace.compat.nms.NmsEntityObjectFieldTest#*
 org.domi.furnace.compat.nms.NmsEntitySettersTest#entityTypeConstantsMatchTheKindTable
 org.domi.furnace.compat.nms.NmsEntitySettersTest#equipmentSlotsCarryVanillaValues
 org.domi.furnace.compat.nms.NmsEntitySettersTest#vanillaConstructorsMakeEntitiesNotInAWorldYet
@@ -52,7 +50,6 @@ org.domi.furnace.compat.nms.NmsHangingEntityTest#liveFrameRotatesOnTheServer
 org.domi.furnace.compat.nms.NmsInventoryMenuTest#slotNumbersAreTheVanillaOnesAndTheViewIsLive
 org.domi.furnace.compat.nms.NmsItemsSectionTest#itemRegistryAndConstantsFollowVanillaOrder
 org.domi.furnace.compat.nms.NmsKindClassesTest#classesPluginsBranchOn
-org.domi.furnace.compat.nms.NmsLinkerTest#*
 org.domi.furnace.compat.nms.NmsMobGoalsDetachedTest#sandboxAndWorldStructuresMatchForAllMobs
 org.domi.furnace.compat.nms.NmsParticlesTest#convertsBothWays
 org.domi.furnace.compat.nms.NmsParticlesTest#registryFollowsTheServerOrder
@@ -72,9 +69,4 @@ org.domi.furnace.compat.nms.VirtualChannelTest#disconnectAsyncKicksOnTheMainThre
 org.domi.furnace.compat.nms.port.PortBridgeEntityArgTest#hayFallDamageIsTheServerCauseFallDamageAtTwoTenths
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#anotherEntityKindIsALoudError
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#tickThreadOfAnotherRegionIsRefused
-org.domi.furnace.compat.paper.NmsTicketsTest#aTicketReleasedBehindOurBackIsHeldAgainWhenAddedAgain
-org.domi.furnace.compat.paper.NmsTicketsTest#concurrentAddAndRemoveDoNotLeakTickets
-org.domi.furnace.compat.paper.NmsTicketsTest#disablingTheOwnerClearsItsEntries
-org.domi.furnace.compat.paper.NmsTicketsTest#expiringTicketsAreExtendedWhenAddedAgainAndReleasedWhenTheyRunOut
-org.domi.furnace.compat.paper.NmsTicketsTest#levelBecomesLoadRadiusAndTickRadiusAndRemoveReleases
 org.domi.furnace.compat.shimgen.CraftHierarchyTest#craftDeclarationsMatchPaperOrAreListed

@@ -235,10 +235,6 @@ public final class NmsEntityServerFields {
 
     public static void entityVerticalCollisionBelow(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#verticalCollisionBelow", value); }
 
-    public static boolean entityWasOnFire(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#wasOnFire"); }
-
-    public static void entityWasOnFire(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#wasOnFire", value); }
-
     public static boolean entityFreezeLocked(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#freezeLocked"); }
 
     public static void entityFreezeLocked(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#freezeLocked", value); }
@@ -259,11 +255,6 @@ public final class NmsEntityServerFields {
     public static net.minecraft.world.damagesource.DamageSource livingEntityLastDamageSource(net.minecraft.world.entity.LivingEntity self) { return NmsEntityFields.namedDamageSource(self, "LivingEntity#lastDamageSource"); }
 
     public static void livingEntityLastDamageSource(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.damagesource.DamageSource value) { NmsEntityFields.setNamedDamageSource(self, "LivingEntity#lastDamageSource", value); }
-
-    // HangingEntity
-    public static net.minecraft.core.Direction hangingEntityDirection(net.minecraft.world.entity.decoration.HangingEntity self) { return NmsEntityFields.namedDirection(self, "HangingEntity#direction"); }
-
-    public static void hangingEntityDirection(net.minecraft.world.entity.decoration.HangingEntity self, net.minecraft.core.Direction value) { NmsEntityFields.setNamedDirection(self, "HangingEntity#direction", value); }
 
     // ArmorStand
     public static boolean armorStandNoTickEquipmentDirty(net.minecraft.world.entity.decoration.ArmorStand self) { return (Boolean) NmsEntityFields.named(self, "ArmorStand#noTickEquipmentDirty"); }
