@@ -245,6 +245,12 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
     public Pos getHivePos() { return hivePos; }
 
+    public int travellingTicks() { return goToHiveGoal == null ? 0 : goToHiveGoal.travellingTicks; }
+
+    public java.util.List<Pos> blacklistedHives() {
+        return goToHiveGoal == null ? java.util.List.of() : java.util.List.copyOf(goToHiveGoal.blacklistedTargets);
+    }
+
     public boolean hasHive() { return hivePos != null; }
 
     public void setHivePos(Pos p) { hivePos = p; }

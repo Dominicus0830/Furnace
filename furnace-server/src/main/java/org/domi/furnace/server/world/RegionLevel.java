@@ -43,6 +43,10 @@ public final class RegionLevel extends ChunkLevel {
         this.voidAir = blocks.defaultState("minecraft:void_air");
         this.chest = blocks.block("minecraft:chest");
         this.trappedChest = blocks.block("minecraft:trapped_chest");
+        poiManager().watch((pos, record) -> {
+            var d = debug();
+            if (d != null) d.poiChanged(pos, record, true);
+        });
     }
 
     @Override
@@ -238,6 +242,50 @@ public final class RegionLevel extends ChunkLevel {
     /** 이 레벨을 가진 region. */
     Region region() { return region; }
 
+    private RegionDebug debug;
+
+    /** 서버 없이 쓰는 레벨·구독자가 없는 서버면 null. */
+    RegionDebug debug() {
+        if (debug == null) {
+            var subs = services().debugSubscribers();
+            if (subs != null) debug = new RegionDebug(region.world(), this, subs);
+        }
+        return debug;
+    }
+
+    @Override
+    public boolean debugWants(org.domi.furnace.server.debug.DebugKind kind) {
+        var d = debug();
+        return d != null && d.subscribers().wants(kind);
+    }
+
+    @Override
+    public void debugBlockValue(Pos pos, org.domi.furnace.server.debug.DebugKind kind, org.domi.furnace.server.debug.DebugValues.Value value) {
+        var d = debug();
+        if (d != null) d.blockValue(pos, kind, value);
+    }
+
+    @Override
+    public void debugEntityValue(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.debug.DebugKind kind,
+                                 org.domi.furnace.server.debug.DebugValues.Value value) {
+        var d = debug();
+        if (d != null) d.entityValue(e, kind, value);
+    }
+
+    @Override
+    public void debugEvent(Pos pos, org.domi.furnace.server.debug.DebugKind kind, org.domi.furnace.server.debug.DebugValues.Value value) {
+        var d = debug();
+        if (d != null) d.event(pos, kind, value);
+    }
+
+    @Override
+    public void debugPoiChanged(Pos pos) {
+        var d = debug();
+        if (d == null || d.subscribers().enabled() == 0) return;
+        var record = poiManager().record(pos);
+        if (record != null) d.poiChanged(pos, record, false);
+    }
+
     /**
      * 그 칸의 소유 region 스레드에서 실행: 지금이 이 region 스레드이고 칸의 청크를 이 region 이 가졌으면 바로, 아니면 소유 region 큐로
      * (주인이 없으면 region 을 만들지 않고 버린다). 전역 스레드의 명령 결과가 블록·엔티티 상태를 바꿀 때 쓴다.
@@ -357,7 +405,9 @@ public final class RegionLevel extends ChunkLevel {
     @Override
     protected void removeBlockEntity(ChunkColumn col, Pos p) {
         ChestBlockEntity chest = col.chestAt(p.x(), p.y(), p.z());
+        boolean hive = col.blockEntityAt(p.x(), p.y(), p.z()) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity;
         super.removeBlockEntity(col, p);   // 바닐라 LevelChunk.removeBlockEntity: 게임 이벤트 리스너도 뗀다(스컬크 감지기 등)
+        if (hive) debugBlockValue(p, org.domi.furnace.server.debug.DebugKind.BEE_HIVES, null);   // dropBlockEntity
         if (chest != null) chest.setRemoved();   // 다른 region 의 플레이어가 연 메뉴도 stillValid 에서 걸러진다
         region.closeChestScreens(p.x(), p.y(), p.z());
     }

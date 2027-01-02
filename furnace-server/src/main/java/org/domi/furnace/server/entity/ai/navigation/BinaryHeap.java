@@ -8,6 +8,9 @@ public class BinaryHeap {
     private Node[] heap = new Node[128];
     private int size;
 
+    /** getHeap: 지금 쌓인 노드들의 사본. */
+    public Node[] heap() { return java.util.Arrays.copyOf(heap, size); }
+
     public Node insert(Node n) {
         if (n.heapIdx >= 0) throw new IllegalStateException("OW KNOWS!");
         if (size == heap.length) heap = Arrays.copyOf(heap, size << 1);

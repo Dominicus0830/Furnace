@@ -73,6 +73,7 @@ public final class AcquirePoi {
                         mob.getBrain().setMemory(memoryToValidate, new GlobalPos(level.dimension(), target));
                         entityEvent.ifPresent(b -> mob.broadcastEntityEvent(b));
                         batchCache.clear();
+                        level.debugPoiChanged(target);
                     }
                 } else {
                     for (PoiRecord r : set) batchCache.computeIfAbsent(r.pos(), k -> new JitteredLinearRetry(level.random(), time));

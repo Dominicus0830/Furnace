@@ -4844,6 +4844,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void resetLastActionTime() { this.lastActionTime = System.currentTimeMillis(); }
     /** 관찰 중인 플레이어. 고치는 것은 {@link #track}·{@link #untrack}·{@link #untrackAll} 로만. */
+    /** 디버그 구독으로 받은 범위(구독 중이 아니면 null). region 스레드만. */
+    public org.domi.furnace.server.debug.DebugView debugView;
+
     public Map<Integer, PlayerTrack> tracked() { return java.util.Collections.unmodifiableMap(tracked); }
 
     public void track(Integer eid, PlayerTrack t) {

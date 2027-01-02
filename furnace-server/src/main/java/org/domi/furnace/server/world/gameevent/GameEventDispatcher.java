@@ -36,13 +36,14 @@ public final class GameEventDispatcher {
                 l.handleGameEvent(level, event, ctx, pos);
             }
         };
+        boolean heard = false;
         for (int cx = x0; cx <= x1; cx++) {
             for (int cz = z0; cz <= z1; cz++) {
                 ChunkColumn col = level.listenerChunk(cx, cz);
                 if (col == null) continue;
                 for (int sy = y0; sy <= y1; sy++) {
                     GameEventListenerRegistry reg = col.listenerRegistry(sy, false);
-                    if (reg != null) reg.visitInRangeListeners(level, event, pos, ctx, visitor);
+                    if (reg != null) heard |= reg.visitInRangeListeners(level, event, pos, ctx, visitor);
                 }
             }
         }
@@ -50,11 +51,25 @@ public final class GameEventDispatcher {
             byDistance.sort((a, b) -> Double.compare(a.distanceToRecipient, b.distanceToRecipient));
             for (ListenerInfo i : byDistance) i.recipient.handleGameEvent(level, i.event, i.context, i.source);
         }
+        if (heard && level.debugWants(org.domi.furnace.server.debug.DebugKind.GAME_EVENTS)) {
+            level.debugEvent(new org.domi.furnace.server.block.Pos(bx, by, bz), org.domi.furnace.server.debug.DebugKind.GAME_EVENTS,
+                    new org.domi.furnace.server.debug.DebugValues.Event(org.domi.furnace.server.item.ItemContext.id("minecraft:game_event", event.name), pos));
+        }
     }
 
     /** LevelChunk.addGameEventListener: 블록 엔티티 리스너를 그 칸 구역에. */
     public static void registerBlockListener(ChunkColumn col, int blockY, GameEventListener l) {
         col.listenerRegistry(blockY >> 4, true).register(l);
+    }
+
+    /** EuclideanGameEventListenerRegistry.sendDebugInfo. */
+    public static void sendDebugInfo(ChunkLevel level, GameEventListener l) {
+        var kind = org.domi.furnace.server.debug.DebugKind.GAME_EVENT_LISTENERS;
+        if (!level.debugWants(kind)) return;
+        var info = new org.domi.furnace.server.debug.DebugValues.Listener(l.getListenerRadius());
+        var source = l.getListenerSource();
+        if (source instanceof PositionSource.BlockSource b) level.debugBlockValue(b.pos(), kind, info);
+        else if (source instanceof PositionSource.EntitySource es) level.debugEntityValue(es.e(), kind, info);
     }
 
     public static void unregisterBlockListener(ChunkColumn col, int blockY, GameEventListener l) {
