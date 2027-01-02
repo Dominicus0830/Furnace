@@ -2,8 +2,6 @@
 65c264d47a3a	aa07466345c1	옮김	사람	FurnaceMain
 ccf72466ccbf	58e919f6727b	옮김	사람	FurnaceMain
 cee086dc77c2	8657b3298417	옮김	사람	FurnaceMain
-206ac1bf51a9	88dd6bd540c3	옮김	사람	FurnaceMain#prepareSpawnArea
-e33915a0ae6b	8912e40c4bd4	옮김	사람	FurnaceMain#startRemoteServices
 d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 0f63ce28772d	1efcd3453c2d	옮김	사람	ServerCore
 134ae961a5ef	8c926671e155	옮김	사람	ServerCore
@@ -19,7 +17,6 @@ d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 60696ddd218b	b1327316b5c6	옮김	사람	ServerCore
 6fc51cc8dc9d	a9e826dd98bc	옮김	사람	ServerCore
 76e40668e313	41cf48b6b916	옮김	사람	ServerCore
-7b864901300b	6259aad838f6	옮김	사람	ServerCore
 7cd510eed781	c892c0c8a21f	옮김	사람	ServerCore
 83be901ae1e6	821f3cc5fb7a	옮김	사람	ServerCore
 8941a2d35147	6aec6a3e188a	옮김	사람	ServerCore
@@ -92,10 +89,8 @@ d9f6f3597f01	357cd769165f	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 258cbf858b45	903b38a74d3d	옮김	사람	block.dispenser.DispenseBehaviors
 2830fedcc9e8	485855681930	옮김	사람	block.dispenser.DispenseBehaviors
 28da2564b5e2	170fdb09ea92	옮김	사람	block.dispenser.DispenseBehaviors
-313d6f34c098	e434a18e15e7	옮김	사람	block.dispenser.DispenseBehaviors
 3db799f200fe	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
 5ad3584b052d	4d9ef3b0ca41	옮김	사람	block.dispenser.DispenseBehaviors
-6187078b09f5	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
 7093e84954a9	03927ec569ce	옮김	사람	block.dispenser.DispenseBehaviors
 8082c274a63e	099a1ed9bbae	옮김	사람	block.dispenser.DispenseBehaviors
 86a56c3f179e	d73d63d91f38	옮김	사람	block.dispenser.DispenseBehaviors
@@ -106,14 +101,11 @@ d9f6f3597f01	357cd769165f	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 911858ab8a5e	7a01914b67cc	옮김	사람	block.dispenser.DispenseBehaviors
 9193515165a8	ba707fe996a8	옮김	사람	block.dispenser.DispenseBehaviors
 933b1f4b1821	8b7cfe7a2817	옮김	사람	block.dispenser.DispenseBehaviors
-9a53b75eed31	2340ee269ec6	옮김	사람	block.dispenser.DispenseBehaviors
-a49db2341c37	be636191ea36	옮김	사람	block.dispenser.DispenseBehaviors
 b0713b384028	e128a3fba100	옮김	사람	block.dispenser.DispenseBehaviors
 c83a0a74bdd7	2eb789af501a	옮김	사람	block.dispenser.DispenseBehaviors
 cec7f6701e30	6b374d2833da	옮김	사람	block.dispenser.DispenseBehaviors
 d22409f98cd5	8510c82f0042	옮김	사람	block.dispenser.DispenseBehaviors
 d743e62be913	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
-e4cd7fae8f76	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
 f49faf5a8f4c	af8dfde14f58	옮김	사람	block.dispenser.DispenseBehaviors
 f9d5a5b00347	47d57fe9a3e3	옮김	사람	block.dispenser.DispenseBehaviors
 589db7d86852	534b6de8678a	옮김	사람	block.dispenser.ProjectileDispense#execute
@@ -726,7 +718,6 @@ fc020727fd6e	5d9375368adb	옮김	사람	menu.ServerPlaceRecipe
 f54751f56c28	3c00b3cc32d7	옮김	사람	menu.ServerPlaceRecipe#clearGrid
 3a89a779a305	be59600bcbe8	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
 7564e2268d97	ca59b17e1738	옮김	사람	menu.ServerPlaceRecipe#testClearGrid
-d73a1b659209	a92e2a109ed0	옮김	사람	net.DebugSampleSubscribers#<init>
 312cf3164275	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
 b6cc92b319e3	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
 ceac5a8f6314	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
@@ -890,7 +881,6 @@ c80e23593e10	e921dad091aa	옮김	이름	net.io.nbt.NbtList#<init>
 97c6083e9d50	deebafa7b4d5	옮김	사람	net.protocol.play.ParticleOptions
 9b28d5ba1e23	340d8c1eefc1	옮김	사람	net.protocol.play.ParticleOptions
 a0a4f879fdea	09cc3e348f8f	옮김	사람	net.protocol.play.ParticleOptions
-af74598672a4	5eb07cc12dbf	옮김	사람	net.protocol.play.ParticleOptions
 be96f12c0eaa	bee470a7c02b	옮김	사람	net.protocol.play.ParticleOptions
 c1d614519736	f271b0be355a	옮김	사람	net.protocol.play.ParticleOptions
 c299fc1e4615	bb5dc6db3d32	옮김	사람	net.protocol.play.ParticleOptions
@@ -963,7 +953,6 @@ f7a730f9ab0b	55db3b4d4cb2	옮김	사람	trade.ItemCost
 052579b52672	4194d6770847	옮김	사람	world.gen.feature.TreeIntProvider
 872293f2895f	ed4c5d2d8c8e	옮김	사람	world.gen.feature.TreeIntProvider
 95358ece986b	5b38f2c33444	옮김	사람	world.gen.feature.TreeIntProvider
-2ccb5cbd159d	34939d98be0b	옮김	사람	world.gen.structure.Direction#<clinit>
 2e1443bf8f86	b32c66e81f5c	옮김	사람	world.waypoint.WaypointReports
 56de1f1caabb	98392a079374	옮김	사람	world.waypoint.WaypointReports
 0b5512f5df5e	97f0b370e81f	옮김	사람	world.waypoint.Waypoints
@@ -983,10 +972,7 @@ c11393fcb841	98a69222c0a4	옮김	사람	world.waypoint.Waypoints
 c165452c8734	5782a581e77f	옮김	사람	world.waypoint.Waypoints
 e72c4203740c	52bf7bb43ec7	옮김	사람	world.waypoint.Waypoints
 698d3452ef8e	d886c68eb572	표	사람	GameVersion
-6cf9a4504559	94355fdec420	표	사람	GameVersion
-8af28b2f8ba7	f840ae0986c0	표	사람	GameVersion
 b65baf5c8521	1386d3a64c20	표	사람	GameVersion
-cbcbb22d40d6	c914c4ccd712	표	사람	GameVersion
 ecac0095e933	4ac10f09a5d5	표	사람	GameVersion
 012b4dea83be	c07f3cce60f7	표	사람	tables
 0dcbb98641c3	2f5932f394e0	표	사람	tables
@@ -994,18 +980,15 @@ ecac0095e933	4ac10f09a5d5	표	사람	GameVersion
 2b3c0dd67fdd	01aa6a10ff7a	표	사람	tables
 5401de5509c1	c7b910e02264	표	사람	tables
 67f410f1e124	c255414129a7	표	사람	tables
-84e4460214fd	c07512a96e41	표	사람	tables
 8727e4d197cc	ec4ed4d0b9b3	표	사람	tables
 8b12faa69373	fe8884bd4ed5	표	사람	tables
 9f21746ceccc	bb964763306a	표	사람	tables
 b2a23d39a589	95e68ba1e949	표	사람	tables
 bf6ac3fea551	4a35947ef08a	표	사람	tables
 d549c345d4ca	7f00eda64072	표	사람	tables
-dd0819902c68	4742419bda9c	표	사람	tables
 e1d5e669c99e	573aed0b14cf	표	사람	tables
 e242f5dc8548	1f80559a421c	표	사람	tables
 f19fff1ebe32	d84c932ac922	표	사람	tables
-f1afe7787815	6ae74d84d46c	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
@@ -1835,7 +1818,6 @@ c572e464d8f7	25d94682783b	해당없음	사람	월드를 통째로 올리는 명�
 c8b86bd8cf9a	e9862ba81abd	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 12d15a9f0acd	067f6528d2fa	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 37266d222cbe	1b0ea525fa18	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
-37da659d0012	fbcd6b70626a	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 3e0c0c7462fc	e128a3fba100	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 017ebfb9e3c7	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
 0568dd0ea1c9	581fa449acb7	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
@@ -1921,7 +1903,6 @@ ff1683c84cd3	00c82fc1fef5	해당없음	사람	자료 생성기가 쓰는 조립 
 21c130e0ca59	d4aba5170100	해당없음	사람	자료 읽기 코덱 도우미이며 읽는 결과는 같다
 4d9b41442664	4d02edd75999	해당없음	사람	자료 읽기 코덱 도우미이며 읽는 결과는 같다
 0f7152f65529	86496b782fb5	해당없음	사람	저장 자료 틀만 바뀌었다
-63f73a0f1ebe	56eb1e5d3a3c	해당없음	사람	저장 자료 틀만 바뀌었다
 0954cf84fbbf	c502722df53a	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 1066e3f3348e	c5273f5ddff1	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 13316cdaf007	fafe23718570	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
@@ -1959,16 +1940,13 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 152d7d89a8f7	d3d6e1d2072b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 15cac4fa33c3	455e9eddff16	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 19a5dcacbb24	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-1ac86d40efe0	f4e8c51dbd0f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 1b056f32d5c6	21d115afdfb8	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 1d75ebbe21c5	d84bb9686088	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 1fcac474efcf	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 263c1c8037ce	49f0019ffe5d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-2d4316bfd33e	ea3edb17a94d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 2e1b20ff5490	c0779764ab39	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 2ec6041bb10f	c724b90ac7df	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 31578d53ca3c	74477a118b19	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-32701a664397	4d3041737362	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 338b720716ec	6490c200b007	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 344d1a55155f	e10268b772e4	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 34de0f9c67bc	d429f602d8e4	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -1981,11 +1959,9 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 3a80ad2cb31e	b6e9410553b5	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 3b06ac0252f0	787f926bd4e6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 3c025540f1a4	77629f936807	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-3d2e1b22f689	b4ab2b670bad	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 3f6d9706d9da	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 3f7bb8084291	6da3672769e3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 420fef7fa804	e128a3fba100	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-42fcbedd5c2f	455e9eddff16	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 43c7780f31b3	111566c104e1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 448df7af22b1	3fbd9f71a0fd	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 449bb8540e22	e3a0612ad966	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -1998,7 +1974,6 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 4c149797fe99	21f4a3f3d5c2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 4f3479ee324e	c91be9c5179b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 4f82a696ba5a	d8382ff76a26	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-51c681c40af2	316ed4651a15	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 52da9298982b	9dc69f278a8b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 54c1c108e059	6e9026316450	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 5685788ff295	b4b7c4ec5524	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -2022,9 +1997,7 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 845ef77902fc	8d85c218e0e8	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 89042441779d	65405ab0ecb0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 8a7a17fbbe52	1221194e3524	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-8b26353e8e12	aa430f8591d6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 8bd5438622d7	03610a6caca0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-8ccb7bdc37a6	05944e41365e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 8f8dea6dcc54	0740debe410f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 910858f87f5f	2a07a8c04059	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 942ea0745d19	6308cc8d85cc	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -2036,8 +2009,6 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 976f37e313a8	9ca451cdb7e9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 97ba8c5596d2	a12eedc6a22d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 98770d821874	0512128ffae7	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-98812cb213ad	583c8a0252c6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-9961c254fde7	d59dc2baccb6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 99bada477f5e	262e98bcb0aa	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 9af389dc4564	d53cdcbf204e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 9bb973092af9	a230acfd67c9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -2045,7 +2016,6 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 9f290f3a0efc	b35a0a9c0615	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 9f688e44b486	6ddef2836b2c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 a3dd9af51599	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-a470f144af87	1aa32354f921	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 a5bc6017a513	d3b8f857c700	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 a63d5749e1b1	5590c1eb080e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 a6df9af4b45a	bd53bb80bf93	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -2072,15 +2042,12 @@ c8cd4f2234fe	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었
 ce109ac371a7	910f8aaf4aee	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 cec12a85fefe	464a8736adce	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 cfcf3201f618	ad39ec92d4c7	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-d19e2c4d9ee4	2981bdb0590b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 d5c5065ab317	a78b2ea6fd00	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 d74a37a974e2	efa09c934c64	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 d75aa55547b3	a3d6bee06559	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 d845e3921f2a	9ad4b26b70b1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-d848e4c52e53	0f1984203618	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 d8898df28f6f	9931765b9cfd	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 d8ccdfcf5dac	c5d39230bac5	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-d92fd66020c0	9254beb00d92	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 da71f13f5f5a	b76d03812b04	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 db97d01d0830	3d435eceb653	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 dcb462835f39	8bdd39ca917a	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -2147,7 +2114,6 @@ dc4126a9c373	dde1b204285c	해당없음	사람	진단·오류 보고·링크 상�
 ea5b9602714f	35824a435827	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 eab0f8d1abf7	81f3a4ea6fda	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 ee30003af389	2bdab45e641e	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
-fc46d40eb3c9	5f7cdacdf0af	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 fd6d30409acf	49fdf926cb21	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 c2827fc5a58f	5ba679142f3a	해당없음	사람	클라이언트 배경 음악 자료
 cf41d0cea08c	53640224d364	해당없음	사람	클라이언트 배경 음악 자료
@@ -2202,4 +2168,3 @@ e65acf3c597c	e8a68dff69d4	해당없음	사람	태그 읽기 객체 구조 재편
 f429a724e17c	2d99def82367	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 fc7bb017fccd	9bf0e232a688	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 ec9b9282600b	6b47b838a5d3	해당없음	사람	프로파일러 구간만 바뀌었다
-b56b76e4dcd2	d297d271f224	빠짐	사람	L-08

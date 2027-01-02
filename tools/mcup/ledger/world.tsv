@@ -45,7 +45,6 @@ f6842580c1ef	3fcc3af5d8dd	옮김	사람	block.ChunkLevel#<init>
 03a4ba6251cb	3f94eb1ac878	옮김	사람	block.ChunkLevel#canSeeSkyFromBelowWater
 466e2ba66227	0e57daefd9a2	옮김	사람	block.ChunkLevel#destroyType
 d4089d0a6b16	a2690e4796f5	옮김	사람	block.ChunkLevel#dropContents
-15d1caea5e20	e5731ba006b0	옮김	사람	block.ChunkLevel#entityByUuid
 b44aeac25539	6886a83ab5d6	옮김	사람	block.ChunkLevel#entityByUuid
 2cfbc1087c3e	891e07dd567f	옮김	사람	block.ChunkLevel#explode
 3d6e980ab345	7a9dfab4f526	옮김	사람	block.ChunkLevel#explode
@@ -69,10 +68,8 @@ e44f1905d9c0	d53cdcbf204e	옮김	사람	block.ChunkLevel#neighborChanged
 6e6680188db4	d30221eabe96	옮김	사람	block.ChunkLevel#playSound
 a4f8d3f5b486	d30221eabe96	옮김	이름	block.ChunkLevel#playSound
 c3719af34d5d	927721f14156	옮김	사람	block.ChunkLevel#playSound
-7211bcd44c1d	5d1df3212f96	옮김	사람	block.ChunkLevel#setBlock
 8c61cb24f784	faec84f440a7	옮김	사람	block.ChunkLevel#setBlockStateInChunk
 824b793f1dc0	7c89fe458d31	옮김	이름	block.ChunkLevel#tickBlockEntities
-f7ecd1337456	5647a4e072af	옮김	사람	block.ChunkLevel#tickThunder
 6dc68226c5a1	88fff26ca032	옮김	사람	block.ChunkLevel#updateNeighborsAt
 92bec1775287	d53cdcbf204e	옮김	사람	block.ChunkLevel#updateNeighborsAt
 d0b9853ee7a9	a785ed34278e	옮김	사람	block.ChunkLevel#updateNeighborsAt
@@ -96,7 +93,6 @@ f34164a373d6	4c24d4443147	옮김	사람	block.ChunkLevel,world.ChunkColumn
 86c2ca84a27c	90475c689d58	옮김	사람	block.CollisionContext,block.ChunkLevel
 b5e862e1f4d4	dff353d251d8	옮김	사람	block.CollisionContext,block.ChunkLevel
 c34720dbca9d	25352436700c	옮김	사람	block.CollisionContext,block.ChunkLevel
-ed2ffbd90e82	b35df7d4a09a	옮김	사람	block.CollisionContext,block.ChunkLevel
 13b3dd176d2c	85ddc55edfa1	옮김	사람	block.Explosion
 2babbb274cfb	464a8736adce	옮김	사람	block.Explosion
 6adbda7b55e6	7ac34d7bdf8c	옮김	사람	block.Explosion
@@ -152,7 +148,6 @@ b222e6d60a8d	1d4115c790ce	옮김	사람	block.ItemUse#useItem
 c2db43ba3425	d93daedb376b	옮김	사람	block.SpawnLocation
 95082b68410a	08ca0b9d3c3b	옮김	이름	block.SpawnLocation#<clinit>
 dadb4b600ac0	99ebcb04c11c	옮김	사람	block.SpawnLocation,world.RespawnFinder#worldSpawn
-c66099f4c1b0	52aead32b961	옮김	사람	block.entity.BaseCommandBlock
 2b215812ed00	4e39b9571b8f	옮김	사람	block.entity.BaseCommandBlock#load
 73aafe898e9f	f491d6dff5e2	옮김	이름	block.entity.BaseCommandBlock#load
 2becb1672447	08301e43f308	옮김	사람	block.entity.BaseCommandBlock#save
@@ -165,7 +160,6 @@ bc144c321d91	6d2e37f16c23	옮김	사람	block.entity.BaseSpawner#getOrCreateNext
 418018c502ef	c10783778405	옮김	이름	block.entity.BaseSpawner#load
 03d00abed5a9	41c4e35c7d65	옮김	사람	block.entity.BaseSpawner#save
 f8d0bfb224b3	348a7c39ca0a	옮김	이름	block.entity.BaseSpawner#save
-7a7ae04b74b8	9fd8ad14c3e8	옮김	사람	block.entity.BaseSpawner#serverTick
 0afe7fdd5c12	e5570f7a67e5	옮김	사람	block.entity.BlockEntity
 2c18b4b8b4c1	e267c3c82874	옮김	사람	block.entity.BlockEntity
 36f33e183a04	2729be3f204c	옮김	사람	block.entity.BlockEntity
@@ -201,7 +195,6 @@ b32cf14dbc68	243131e5ab29	옮김	사람	block.types.PortalShape#isValid
 c371ed0b3437	9a31ebb2a15c	옮김	사람	command.CommandSource
 0733cf714020	94f7da725555	옮김	사람	data.FeatureFlags
 ce4c7a0cf105	fc3e2cb843c0	옮김	사람	effect.MobEffect
-afe8dc6c1adb	0f9e11b41cd3	옮김	사람	entity.BoxTraversal
 e9dc1ed7bbb3	74b8998e2f4b	옮김	사람	entity.BoxTraversal
 05607c7df2f3	51bea1a2d73b	옮김	사람	entity.EndDragonFight
 05d4d3671c6e	0a2c4f344e0b	옮김	사람	entity.EndDragonFight
@@ -354,7 +347,6 @@ a02726a2439e	f3721ccd138f	옮김	사람	function.ScheduledEvents
 add53e551bc6	780437a003c7	옮김	사람	function.ScheduledEvents
 f4c5d16e726e	0a429284ab21	옮김	사람	function.ScheduledEvents
 2afcf02cb2c3	f3e86e1f8f25	옮김	주석	item.ItemHoverText#spawner
-912e0719e522	d14e5ce83474	옮김	사람	item.ItemHoverText#spawner
 1e3bea0ca16d	c5265a3e1c2c	옮김	사람	item.LockCode
 509093398799	03ad637876fe	옮김	사람	item.LockCode
 7f195b8b34a6	d9cd20e06273	옮김	사람	item.LockCode
@@ -609,8 +601,6 @@ bb060d5e0739	75d7dbc1d13c	옮김	사람	plugin.GameRegistryCodec
 bc4119285298	81af7ec480c4	옮김	사람	plugin.GameRegistryCodec
 bf6b5d194a86	f85f74e48c1b	옮김	사람	plugin.GameRegistryCodec
 e9a1632c5e92	39ab112fb92a	옮김	사람	plugin.GameRegistryCodec
-35f59198165c	0fdd1b21d91f	옮김	사람	port.PlayerFiles
-c06139e7c264	c53c0548c7c2	옮김	사람	port.PlayerFiles
 77ba1a7fde80	17e7be2aea72	옮김	사람	world.BiomeWeather#precipitationAt
 0046239a11c1	3ecbb3db64bc	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 4c1ef4cc184b	c064a8fd6352	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
@@ -719,7 +709,6 @@ c3c4ec8f810e	a5cb08268745	옮김	사람	world.GameRules
 e2dd5b05a084	fd1e88ebc380	옮김	사람	world.GameRules
 e3731fe2d157	0e9ee92ebf29	옮김	사람	world.GameRules
 e98b795726f4	7d0bcd90e89d	옮김	사람	world.GameRules
-26655f23b137	bfcaca8c000d	옮김	사람	world.GameRules#<clinit>
 28491255c378	ed0aaacc9e06	옮김	사람	world.GameRules#<init>
 8d1e78e84600	9b7f772de310	옮김	사람	world.GameRules#<init>
 a26f8875e3b2	0a90d626ea8d	옮김	사람	world.GameRules#<init>
@@ -767,9 +756,7 @@ b7f1689863f7	e776de745e58	옮김	주석	world.Region#showEndCredits
 1934c4f4f423	515babccad7b	옮김	사람	world.Region,block.ChunkLevel
 1e149330f662	fb93593f0585	옮김	사람	world.Region,block.ChunkLevel
 2df43a3c14ad	393a23f94be7	옮김	사람	world.Region,block.ChunkLevel
-3abe746e3809	d8cbc5cbf04d	옮김	사람	world.Region,block.ChunkLevel
 41748883e4f3	25d712f54768	옮김	사람	world.Region,block.ChunkLevel
-41a414b44b0d	22d4f6f51ecb	옮김	사람	world.Region,block.ChunkLevel
 4ec5658999c3	80ea49658d36	옮김	사람	world.Region,block.ChunkLevel
 53e6edaaa668	cdc4e45081e2	옮김	사람	world.Region,block.ChunkLevel
 73ae7e8cf404	b46081e33bb9	옮김	사람	world.Region,block.ChunkLevel
@@ -777,7 +764,6 @@ b7f1689863f7	e776de745e58	옮김	주석	world.Region#showEndCredits
 8237dde8dcd3	f392e6bedc36	옮김	사람	world.Region,block.ChunkLevel
 8280a58cd433	091af165fbe2	옮김	사람	world.Region,block.ChunkLevel
 8b13a2cc69e1	21ce14610ebe	옮김	사람	world.Region,block.ChunkLevel
-92364ee85a8e	2523aa70e27f	옮김	사람	world.Region,block.ChunkLevel
 97562414afab	1f7a79930264	옮김	사람	world.Region,block.ChunkLevel
 9f09ee279497	8c6f25bbdd91	옮김	사람	world.Region,block.ChunkLevel
 a048045e8283	3e251cc4a47f	옮김	사람	world.Region,block.ChunkLevel
@@ -786,7 +772,6 @@ ae6d8ce2b2f8	8c19a4ab9ffe	옮김	사람	world.Region,block.ChunkLevel
 af96bf617d14	91211e1e053f	옮김	사람	world.Region,block.ChunkLevel
 b56db3e0ef8c	7b33edefca31	옮김	사람	world.Region,block.ChunkLevel
 c926d4dbe1a7	a6ab65020330	옮김	사람	world.Region,block.ChunkLevel
-c992a1728624	581307c28e94	옮김	사람	world.Region,block.ChunkLevel
 cd69964c7314	5181c36076a7	옮김	사람	world.Region,block.ChunkLevel
 dd57d824fe6b	20acfd943daf	옮김	사람	world.Region,block.ChunkLevel
 e1a84dee69b2	6810f4744ce5	옮김	사람	world.Region,block.ChunkLevel
@@ -1742,10 +1727,6 @@ b4ddd4742a01	de84508cfdb7	해당없음	사람	빛 저장 구조가 달라 칼럼
 656e5c9548c0	348373ad4f1e	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 ac97995b3967	44f2053b1917	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 c353f242175d	5db8e08d02aa	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
-12e67d98520d	48f76b287fc4	해당없음	사람	서버에서 부르는 곳이 없다(클라이언트 화면)
-4d098f4b0da9	c3951bdcd642	해당없음	사람	서버에서 부르는 곳이 없다(클라이언트 화면)
-9bd71056d54f	b3a30603bae8	해당없음	사람	서버에서 부르는 곳이 없다(클라이언트 화면)
-b25fb2a5e68e	e0da34110bc9	해당없음	사람	서버에서 부르는 곳이 없다(클라이언트 화면)
 9839c414eb86	d53cdcbf204e	해당없음	사람	서버에서는 빈 메서드(클라이언트만 덮는다)
 6530e01e205c	d53cdcbf204e	해당없음	사람	서버에서는 아무것도 하지 않음
 9c0c3c21f93b	35973c4d0eb6	해당없음	사람	시작할 때 진행률 글자만 만든다
@@ -1838,7 +1819,6 @@ eaa4c4e93773	c9941897bfec	해당없음	사람	코덱·청크 좌표 순회 정�
 af4c267a348c	3df00bf526c1	해당없음	사람	클라이언트 색 계산
 e3ad77236ed6	8c2f13c45972	해당없음	사람	클라이언트 색 계산
 8072a36bc504	6bf9e2adb2e7	해당없음	사람	클라이언트 아이템 설명
-e059e723105d	ac6a31873713	해당없음	사람	클라이언트 아이템 설명
 d978b9a7a6b9	d53cdcbf204e	해당없음	사람	클라이언트 전용 소리(사막 소리 재생기만 부른다)
 5477a6790ec4	2b773ef15e8d	해당없음	사람	클라이언트 전용(화면 보간·효과)
 370884c1de82	e128a3fba100	해당없음	사람	클라이언트 전용: 리소스 팩의 표시 모양
