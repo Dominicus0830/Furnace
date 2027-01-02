@@ -1,4 +1,4 @@
-// S→C 난이도(0x0B): unsigned byte(0 peaceful,1 easy,2 normal,3 hard) + 잠금 여부.
+// S→C 난이도: VarInt(0 peaceful,1 easy,2 normal,3 hard) + 잠금 여부.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -18,7 +18,7 @@ public record ChangeDifficulty(int difficulty, boolean locked) implements Packet
 
     @Override
     public void write(ByteBuf buf) {
-        buf.writeByte(difficulty);
+        org.domi.furnace.server.net.io.Types.writeVarInt(buf, difficulty);
         buf.writeBoolean(locked);
     }
 }

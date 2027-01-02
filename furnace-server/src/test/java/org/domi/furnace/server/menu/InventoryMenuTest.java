@@ -338,8 +338,8 @@ class InventoryMenuTest {
         // 클라이언트가 예측한 대로의 클릭: 바닐라 handleContainerClick 의 순서
         menu.suppressRemoteUpdates();
         click(10, 0, ClickType.PICKUP);
-        menu.setRemoteSlotNoCopy(10, ItemStack.EMPTY);
-        menu.setRemoteCarried(st(STONE, 5));
+        menu.receiveRemoteSlot(10, org.domi.furnace.server.item.HashedStack.EMPTY);
+        menu.receiveRemoteCarried(org.domi.furnace.server.item.HashedStack.of(st(STONE, 5)));
         menu.resumeRemoteUpdates();
         menu.broadcastChanges();
         assertTrue(rec.events.isEmpty(), "서버 결과가 클라이언트 예측과 같으면 추가 패킷이 없다: " + rec.events);

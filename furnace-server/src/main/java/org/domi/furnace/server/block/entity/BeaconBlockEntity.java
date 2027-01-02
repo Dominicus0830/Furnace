@@ -217,7 +217,7 @@ public class BeaconBlockEntity extends BlockEntity {
     public void load(NbtCompound tag) {
         primaryPower = tag.tags().get("primary_effect") instanceof String s ? filterEffect(s) : null;
         secondaryPower = tag.tags().get("secondary_effect") instanceof String s ? filterEffect(s) : null;
-        customName = tag.tags().get("CustomName") instanceof String s ? s : null;
+        customName = org.domi.furnace.server.item.FlatText.ofTag(tag.tags().get("CustomName"));
         lock = LockCode.load(tag);
         effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;
     }
@@ -227,13 +227,13 @@ public class BeaconBlockEntity extends BlockEntity {
 
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
+        customName = org.domi.furnace.server.item.FlatText.ofValue(in.get("minecraft:custom_name"));
         lock = LockCode.of(in.get("minecraft:lock"));
     }
 
     @Override
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        out.put("minecraft:custom_name", customName);
+        out.put("minecraft:custom_name", org.domi.furnace.server.item.FlatText.toValue(customName));
         if (lock != null) out.put("minecraft:lock", lock.predicate());
     }
 
@@ -242,7 +242,7 @@ public class BeaconBlockEntity extends BlockEntity {
         if (primaryPower != null) tag.putString("primary_effect", primaryPower);
         if (secondaryPower != null) tag.putString("secondary_effect", secondaryPower);
         tag.putInt("Levels", levels);
-        if (customName != null) tag.putString("CustomName", customName);
+        if (customName != null) tag.put("CustomName", org.domi.furnace.server.item.FlatText.toTag(customName));
         LockCode.save(tag, lock);
         // Paper 는 늘 적지만(-1 포함) 범위를 안 정했으면 바닐라 저장물과 바이트까지 같게 적지 않는다(읽을 때 없음 = -1 로 같다)
         if (effectRange != -1) tag.putDouble("Paper.Range", effectRange);

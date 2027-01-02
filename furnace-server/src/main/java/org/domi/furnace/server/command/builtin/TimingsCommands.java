@@ -42,7 +42,7 @@ public final class TimingsCommands {
     public static final Path EXPORT_DIR = Path.of("timings");
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("timings").requires(s -> s.hasPermission(3))
+        d.register(literal("timings").requires(CommandSource.needs(3))
                 .executes(c -> send(c.getSource(), usage(profiler(c.getSource()))))
                 .then(literal("on").executes(c -> {
                     PluginProfiler p = profiler(c.getSource());

@@ -93,14 +93,9 @@ class NmsInventoryMenuTest {
         assertSame(ItemStack.EMPTY, inv.getItem(41), "범위 밖은 EMPTY");
         assertSame(ItemStack.EMPTY, inv.getItem(-1));
         // 필드 목록도 같은 번호를 본다
-        assertEquals(36, inv.items.size());
-        assertEquals(4, inv.armor.size());
-        assertEquals(1, inv.offhand.size());
-        assertEquals(Items.STONE, inv.items.get(0).getItem());
-        assertEquals(Items.DIAMOND_HELMET, inv.armor.get(3).getItem());
-        assertEquals(Items.IRON_BOOTS, inv.getArmor(0).getItem());
-        assertEquals(Items.SHIELD, inv.offhand.get(0).getItem());
-        // getContents 는 items → armor → offhand 순서(Paper)
+        assertEquals(36, inv.getNonEquipmentItems().size());
+        assertEquals(Items.STONE, inv.getNonEquipmentItems().get(0).getItem());
+        // getContents 는 일반 칸 → 장비 칸 순서(Paper)
         var all = inv.getContents();
         assertEquals(41, all.size());
         assertEquals(Items.IRON_BOOTS, all.get(36).getItem());
@@ -113,7 +108,7 @@ class NmsInventoryMenuTest {
         assertEquals(Material.COBBLESTONE, bukkit.getInventory().getItem(1).getType());
         assertEquals(9, bukkit.getInventory().getItem(1).getAmount());
         inv.setItem(99, new ItemStack(Items.COBBLESTONE, 1));   // 범위 밖은 조용히 무시(바닐라)
-        inv.items.set(2, new ItemStack(Items.GOLD_INGOT, 4));
+        inv.getNonEquipmentItems().set(2, new ItemStack(Items.GOLD_INGOT, 4));
         assertEquals(Material.GOLD_INGOT, bukkit.getInventory().getItem(2).getType());
     }
 
@@ -166,20 +161,20 @@ class NmsInventoryMenuTest {
         bukkit.getInventory().setHeldItemSlot(2);
         settle(2);
         Inventory inv = bukkit.getHandle().getInventory();
-        assertEquals(2, inv.selected);
-        assertEquals(Items.STICK, inv.getSelected().getItem());
-        // 플러그인이 필드에 쓴 값은 다음 메서드 호출 때 서버에 알린다
-        inv.selected = 5;
-        assertTrue(inv.getSelected().isEmpty());   // 서버가 바꾸는 동안에도 쓴 값 그대로
-        assertEquals(5, inv.selected);
+        assertEquals(2, inv.getSelectedSlot());
+        assertEquals(Items.STICK, inv.getSelectedItem().getItem());
+        // 플러그인이 쓴 값은 다음 메서드 호출 때 서버에 알린다
+        inv.setSelectedSlot(5);
+        assertTrue(inv.getSelectedItem().isEmpty());   // 서버가 바꾸는 동안에도 쓴 값 그대로
+        assertEquals(5, inv.getSelectedSlot());
         settle(2);
         assertEquals(5, bukkit.getInventory().getHeldItemSlot());
-        assertEquals(5, inv.selected);
+        assertEquals(5, inv.getSelectedSlot());
         // 서버가 바꾼 값은 다음 호출 때 보인다
         bukkit.getInventory().setHeldItemSlot(2);
         settle(2);
-        assertEquals(Items.STICK, inv.getSelected().getItem());
-        assertEquals(2, inv.selected);
+        assertEquals(Items.STICK, inv.getSelectedItem().getItem());
+        assertEquals(2, inv.getSelectedSlot());
         assertTrue(Inventory.isHotbarSlot(8));
         assertFalse(Inventory.isHotbarSlot(9));
     }
@@ -323,15 +318,15 @@ class NmsInventoryMenuTest {
         ItemStack stone = new ItemStack(Items.STONE, 3);
         fake.setItemInHand(InteractionHand.MAIN_HAND, stone);
         assertSame(stone, inv.getItem(0), "바닐라: 월드에 없는 플레이어의 주 손은 제 인벤토리의 고른 칸");
-        assertSame(stone, inv.getSelected());
+        assertSame(stone, inv.getSelectedItem());
         ItemStack boots = new ItemStack(Items.IRON_BOOTS);
         inv.setItem(36, boots);
-        assertSame(boots, inv.getArmor(0));
+        assertSame(boots, inv.getItem(36));
         assertSame(boots, fake.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET));
         // 제 인벤토리는 서버와 이어지지 않는다
         assertTrue(bukkit.getInventory().getItem(0) == null || bukkit.getInventory().getItem(0).getType() != Material.STONE || bukkit.getInventory().getItem(0).getAmount() != 3);
         // 바닐라 생성자의 인벤토리도 같다 + add 규칙
-        Inventory own = new Inventory(fake);
+        Inventory own = new Inventory(fake, new net.minecraft.world.entity.EntityEquipment());
         ItemStack dirt = new ItemStack(Items.DIRT, 70);
         assertTrue(own.add(dirt));
         assertTrue(dirt.isEmpty());

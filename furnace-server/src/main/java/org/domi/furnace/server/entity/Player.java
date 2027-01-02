@@ -2603,7 +2603,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private final ItemStack[] lastEquipment = new ItemStack[EquipmentSlot.values().length];
     { java.util.Arrays.fill(lastEquipment, ItemStack.EMPTY); }
 
-    /** 그 장비 칸의 아이템: 주 손 = 든 핫바 칸, 보조 손 = 45, 방어구 = 5(머리)..8(발). 몸 칸은 늘 비어 있다. */
+    /** 그 장비 칸의 아이템: 주 손 = 든 핫바 칸, 보조 손 = 45, 방어구 = 5(머리)..8(발). 몸·안장 칸은 늘 비어 있다. */
     public ItemStack equipment(EquipmentSlot slot) {
         PlayerInventory inv = inventory;
         return switch (slot) {
@@ -2613,7 +2613,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             case CHEST -> inv.get(6);
             case LEGS -> inv.get(7);
             case FEET -> inv.get(8);
-            case BODY -> ItemStack.EMPTY;
+            case BODY, SADDLE -> ItemStack.EMPTY;
         };
     }
 

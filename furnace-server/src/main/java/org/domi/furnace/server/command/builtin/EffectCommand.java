@@ -50,7 +50,7 @@ public final class EffectCommand {
     private record Give(Integer seconds, int amplifier, boolean particles) { }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("effect").requires(s -> s.hasPermission(2))
+        d.register(literal("effect").requires(CommandSource.needs(2))
                 .then(literal("clear")
                         .executes(c -> EntityOps.result(c.getSource(), clear(c.getSource(), List.of(c.getSource().getEntityOrException()), null)))
                         .then(argument("targets", EntityArgument.entities())

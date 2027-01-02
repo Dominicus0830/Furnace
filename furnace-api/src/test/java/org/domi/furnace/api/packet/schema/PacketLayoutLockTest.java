@@ -1,4 +1,4 @@
-// 손으로 쓴 스키마(protocol-769.schema)와 바닐라에서 기계로 뽑은 잠금(protocol-769.layout)이 같은 와이어 모양을 말하는지 대조한다.
+// 손으로 쓴 스키마(protocol-772.schema)와 바닐라에서 기계로 뽑은 잠금(protocol-772.layout)이 같은 와이어 모양을 말하는지 대조한다.
 // 바닐라 jar 없이 돈다(잠금은 커밋돼 있다). 잠금을 새로 뽑는 방법: tools/vanilla-extract/README.md 의 packet-layout.
 package org.domi.furnace.api.packet.schema;
 
@@ -154,14 +154,14 @@ class PacketLayoutLockTest {
 
     @Test
     void aChangedLockTokenIsCaught() {
-        String lock = readResource("protocol-769.layout");
+        String lock = readResource("protocol-772.layout");
         String broken = lock.replaceFirst("(game\tC\tset_time\tcomposite\t-\t)i64@gameTime i64@dayTime", "$1i64@gameTime i32@dayTime");
         assertNotEquals(lock, broken, "lock line for set_time was not found (the test sample is out of date)");
         Result r = compare(PacketSchema.current(), PacketLayoutLock.parse(broken));
         assertTrue(r.problems().stream().anyMatch(s -> s.contains("set_time")), r.problems().toString());
     }
 
-    private static String readSchemaText() { return readResource("protocol-769.schema"); }
+    private static String readSchemaText() { return readResource("protocol-772.schema"); }
 
     private static String readResource(String name) {
         try (var in = PacketLayoutLockTest.class.getResourceAsStream(name)) {

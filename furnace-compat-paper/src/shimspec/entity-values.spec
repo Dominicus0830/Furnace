@@ -70,22 +70,20 @@ class net.minecraft.world.entity.npc.VillagerType
 class net.minecraft.world.entity.npc.VillagerData
   MIN_VILLAGER_LEVEL = @hand
   MAX_VILLAGER_LEVEL = @hand
-  <init> -> @hand
-  getType -> @hand pure
-  getProfession -> @hand pure
-  getLevel -> @hand pure
-  setType -> @hand pure
-  setProfession -> @hand pure
-  setLevel -> @hand pure
+  withType(Lnet/minecraft/core/Holder;)Lnet/minecraft/world/entity/npc/VillagerData; -> @hand pure
+  withProfession(Lnet/minecraft/core/Holder;)Lnet/minecraft/world/entity/npc/VillagerData; -> @hand pure
+  withLevel -> @hand pure
   getMinXpPerLevel -> @hand pure
   getMaxXpPerLevel -> @hand pure
   canLevelUp -> @hand pure
-class net.minecraft.world.entity.animal.WolfVariant
-  <init> -> @hand
-  wildTexture() -> @hand pure
-  tameTexture() -> @hand pure
-  angryTexture() -> @hand pure
-  biomes() -> @hand pure
+class net.minecraft.world.entity.animal.wolf.WolfVariant
+class net.minecraft.world.entity.animal.wolf.WolfVariant$AssetInfo
+class net.minecraft.world.level.entity.UUIDLookup
+  getEntity
+ref net.minecraft.core.ClientAsset
+  <init>(Lnet/minecraft/resources/ResourceLocation;)V
+ref net.minecraft.world.entity.variant.SpawnPrioritySelectors
+  EMPTY
 # 세터는 서버에 쓰는 다리(NmsChunks.bridge)의 스레드 규칙을 따르므로 적지 않는다(entity.spec 머리 주석과 같은 이유).
 class net.minecraft.world.entity.player.Abilities
   invulnerable = @hand
@@ -98,3 +96,39 @@ class net.minecraft.world.entity.player.Abilities
   <init> -> @hand
   getFlyingSpeed -> @hand read=any
   getWalkingSpeed -> @hand read=any
+
+# 1.21.5 부터 생긴 값 형식: 전체 껍데기의 Paper 몸통이 이긴다
+# 엔티티를 UUID 나 객체로 쥐는 손잡이 — 서버 칸과 오가는 것은 NmsEntityReferences
+ref net.minecraft.world.entity.EntityReference
+  <init>(Lnet/minecraft/world/level/entity/UniquelyIdentifyable;)V
+  <init>(Ljava/util/UUID;)V
+  getUUID
+  getEntity
+# 장비 칸 묶음 — 서버 장비에 묶인 보기 NmsLinkedEquipment 가 상속한다
+ref net.minecraft.world.entity.EntityEquipment
+  <init>()V
+  set
+  get
+  isEmpty
+  tick
+  setAll
+  dropAll
+  clear
+ref net.minecraft.world.entity.DropChances
+  <init>
+  byEquipment(Lnet/minecraft/world/entity/EquipmentSlot;)F
+  byEquipment()Ljava/util/Map;
+# 저장 값 읽기·쓰기(CompoundTag 를 감싼다) — NmsValueIo
+ref net.minecraft.world.level.storage.ValueInput
+  read(Lcom/mojang/serialization/MapCodec;)Ljava/util/Optional;
+ref net.minecraft.world.level.storage.ValueOutput
+  store(Lcom/mojang/serialization/MapCodec;Ljava/lang/Object;)V
+ref net.minecraft.world.level.storage.TagValueInput
+  read(Lcom/mojang/serialization/MapCodec;)Ljava/util/Optional;
+  create(Lnet/minecraft/util/ProblemReporter;Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/ValueInput;
+ref net.minecraft.world.level.storage.TagValueOutput
+  store(Lcom/mojang/serialization/MapCodec;Ljava/lang/Object;)V
+  createWithContext
+  buildResult
+ref net.minecraft.util.ProblemReporter$Collector
+  <init>()V

@@ -12,6 +12,8 @@ ref net.minecraft.server.bossevents.CustomBossEvents
   load
   onPlayerConnect
   onPlayerDisconnect
+ref net.minecraft.server.bossevents.CustomBossEvent$Packed
+  <init>
 ref net.minecraft.server.bossevents.CustomBossEvent
   <init>
   getBukkitEntity
@@ -25,6 +27,6 @@ ref net.minecraft.server.bossevents.CustomBossEvent
   setValue
   setMax
   setPlayers
-  save
+  pack
   onPlayerConnect
   onPlayerDisconnect

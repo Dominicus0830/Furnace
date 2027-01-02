@@ -64,7 +64,7 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
     /** player_input 비트 순서(바닐라 Input). */
     private static final String[] INPUTS = {"forward", "backward", "left", "right", "jump", "sneak", "sprint"};
 
-    private static final Set<String> SLOTS = Set.of("head", "chest", "legs", "feet", "body", "mainhand", "offhand");
+    private static final Set<String> SLOTS = Set.of("head", "chest", "legs", "feet", "body", "saddle", "mainhand", "offhand");
 
     /** 바닐라 EntityFlagsPredicate 가 읽는 플래그(모르는 이름은 코덱이 무시한다). */
     private static final Set<String> FLAGS = Set.of("is_on_ground", "is_on_fire", "is_sneaking", "is_sprinting", "is_swimming", "is_flying", "is_baby");

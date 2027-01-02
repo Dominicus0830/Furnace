@@ -2370,12 +2370,8 @@ public interface ChunkInternals {
         INVULNERABLE_TIME(Integer.class),
         /** Paper {@code ExperienceOrb.sourceEntityId}: 구슬을 만든 엔티티 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)). */
         EXP_SOURCE_ENTITY_ID(java.util.UUID.class),
-        /** Paper {@code Mob.handDropChances}(public final float[]): 서버 배열 그대로(읽기 전용 — 원소를 바꾸면 서버가 바뀐다). */
-        HAND_DROP_CHANCES(float[].class),
-        /** Paper {@code Mob.armorDropChances}(public final float[]): 서버 배열 그대로. */
-        ARMOR_DROP_CHANCES(float[].class),
-        /** Paper {@code Mob.bodyArmorDropChance}(protected float): 동물 갑옷 칸의 드롭 확률(몹만). */
-        BODY_ARMOR_DROP_CHANCE(Float.class),
+        /** Paper {@code Mob.dropChances}(DropChances): 장비 칸 순번마다 드롭 확률(몹만, 복사본). */
+        DROP_CHANCES(float[].class),
         /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */

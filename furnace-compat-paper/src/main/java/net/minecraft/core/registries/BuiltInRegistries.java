@@ -49,8 +49,6 @@ public final class BuiltInRegistries {
     public static final Registry<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITY_TYPE = root(org.domi.furnace.compat.nms.NmsBlockEntityTypes.registry());
     public static final Registry<MapDecorationType> MAP_DECORATION_TYPE = root(NmsMapDecorations.registry());
     /** 고양이·개구리 무늬(바닐라 registerSimple, 기본값 없음 — 엔티티 데이터 설계 D4). */
-    public static final Registry<net.minecraft.world.entity.animal.CatVariant> CAT_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.cats());
-    public static final Registry<net.minecraft.world.entity.animal.FrogVariant> FROG_VARIANT = root(org.domi.furnace.compat.nms.NmsVariants.frogs());
     /** 주민 종류·직업(바닐라 DefaultedMappedRegistry, 기본값 minecraft:plains·minecraft:none — 엔티티 데이터 설계 D4). */
     public static final DefaultedRegistry<net.minecraft.world.entity.npc.VillagerType> VILLAGER_TYPE = root(org.domi.furnace.compat.nms.NmsVillagers.typeRegistry());
     public static final DefaultedRegistry<net.minecraft.world.entity.npc.VillagerProfession> VILLAGER_PROFESSION = root(org.domi.furnace.compat.nms.NmsVillagers.professionRegistry());

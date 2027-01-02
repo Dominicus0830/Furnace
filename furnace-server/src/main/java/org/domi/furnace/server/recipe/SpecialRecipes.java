@@ -183,9 +183,8 @@ public final class SpecialRecipes {
         ItemStack out = target.withCount(1);
         int r = 0, g = 0, b = 0, maxSum = 0, n = 0;
         Object cur = ItemTools.component(out, "minecraft:dyed_color");
-        Map<?, ?> curMap = cur instanceof Map<?, ?> m ? m : null;
-        if (curMap != null && curMap.get("rgb") instanceof Number rgb) {
-            int c = rgb.intValue();
+        if (cur instanceof Number old) {
+            int c = old.intValue();
             int cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255;
             maxSum += Math.max(cr, Math.max(cg, cb));
             r += cr;
@@ -209,11 +208,7 @@ public final class SpecialRecipes {
         ag = (int) (ag * avgMax / curMax);
         ab = (int) (ab * avgMax / curMax);
         int rgb = ar << 16 | ag << 8 | ab;
-        boolean showInTooltip = curMap == null || !(curMap.get("show_in_tooltip") instanceof Boolean sb) || sb;
-        Map<String, Object> v = new LinkedHashMap<>();
-        v.put("rgb", rgb);
-        v.put("show_in_tooltip", showInTooltip);
-        return ItemTools.with(out, "minecraft:dyed_color", v);
+        return ItemTools.with(out, "minecraft:dyed_color", rgb);
     }
 
     // ------------------------------------------------------------------ 깃발 복제 (BannerDuplicateRecipe)
@@ -519,7 +514,7 @@ public final class SpecialRecipes {
         // 저주만 남긴다(EnchantmentTags.CURSE): 두 쪽 중 높은 레벨
         Map<String, Object> levels = new LinkedHashMap<>();
         for (ItemStack s : new ItemStack[]{a, b}) {
-            if (!(ItemTools.component(s, ItemTools.ENCHANTMENTS) instanceof Map<?, ?> m) || !(m.get("levels") instanceof Map<?, ?> l)) continue;
+            if (!(ItemTools.component(s, ItemTools.ENCHANTMENTS) instanceof Map<?, ?> l)) continue;
             for (var e : l.entrySet()) {
                 String ench = String.valueOf(e.getKey());
                 Integer id = ItemContext.id("minecraft:enchantment", ench);
@@ -528,11 +523,7 @@ public final class SpecialRecipes {
                 if (lv > 0) levels.put(ench, lv);
             }
         }
-        if (!levels.isEmpty()) {
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("levels", levels);
-            out = ItemTools.with(out, ItemTools.ENCHANTMENTS, v);
-        }
+        if (!levels.isEmpty()) out = ItemTools.with(out, ItemTools.ENCHANTMENTS, levels);
         return out;
     }
 

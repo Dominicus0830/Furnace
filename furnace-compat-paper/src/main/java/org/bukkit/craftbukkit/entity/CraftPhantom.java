@@ -5,7 +5,7 @@ import org.domi.furnace.compat.paper.EntityStates;
 import org.domi.furnace.api.entity.MobState;
 
 /** PHANTOM 의 감싸개(Paper CraftPhantom 이름·상위). */
-public class CraftPhantom extends org.bukkit.craftbukkit.entity.CraftFlying implements org.bukkit.entity.Phantom, org.bukkit.craftbukkit.entity.CraftEnemy {
+public class CraftPhantom extends org.bukkit.craftbukkit.entity.CraftMob implements org.bukkit.entity.Phantom, org.bukkit.craftbukkit.entity.CraftEnemy {
 
     public CraftPhantom(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

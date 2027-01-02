@@ -1,6 +1,6 @@
 // 바닐라 텍스트 JSON 과 Text 사이의 변환기다.
 // 읽기는 문자열, 배열(첫 원소가 본체이고 나머지는 형제), 객체의 모든 내용 종류와 스타일 필드를 받는다.
-// 예전 형식(hoverEvent.value, SNBT 문자열 contents)도 너그럽게 읽는다.
+// 예전 형식(1.21.4 까지의 clickEvent·hoverEvent, SNBT 문자열 contents)도 너그럽게 읽는다.
 // 쓰기는 Text.toJson() 그대로다(바닐라와 같은 바이트).
 package org.domi.furnace.api.text.serializer;
 
@@ -155,13 +155,17 @@ public final class JsonTextSerializer {
         }
         if (m.get("insertion") instanceof String ins) s = s.insertion(ins);
         if (m.get("font") instanceof String f) s = s.font(f);
-        Object click = m.containsKey("clickEvent") ? m.get("clickEvent") : m.get("click_event");
+        Object click = m.containsKey("click_event") ? m.get("click_event") : m.get("clickEvent");
         if (click instanceof Map<?, ?> cm) {
             ClickEvent.Action a = ClickEvent.Action.byKey(str(cm.get("action")));
-            Object v = cm.get("value");
-            if (a != null && v != null) s = s.clickEvent(new ClickEvent(a, str(v)));
+            Object v = a == null ? null : cm.containsKey(a.field()) ? cm.get(a.field()) : cm.get("value");
+            if (v != null) {
+                Object payload = a == ClickEvent.Action.CUSTOM ? cm.get("payload") : null;
+                s = s.clickEvent(new ClickEvent(a, a == ClickEvent.Action.SHOW_DIALOG && !(v instanceof String) ? snbt(v) : str(v),
+                        payload == null ? null : snbt(payload)));
+            }
         }
-        Object hover = m.containsKey("hoverEvent") ? m.get("hoverEvent") : m.get("hover_event");
+        Object hover = m.containsKey("hover_event") ? m.get("hover_event") : m.get("hoverEvent");
         if (hover instanceof Map<?, ?> hm) {
             HoverEvent h = hover((Map<String, Object>) hm);
             if (h != null) s = s.hoverEvent(h);
@@ -174,7 +178,12 @@ public final class JsonTextSerializer {
     @SuppressWarnings("unchecked")
     private static HoverEvent hover(Map<String, Object> h) {
         String action = h.get("action") instanceof String a ? a : "";
-        Object contents = h.containsKey("contents") ? h.get("contents") : h.get("value");
+        // 1.21.5 부터 아이템·엔티티의 칸은 묶음에 바로 놓인다(엔티티는 id=종류, uuid=번호). 옛 형식은 contents/value 안에 있다.
+        if (action.equals("show_entity") && h.containsKey("uuid") && h.get("id") instanceof String type) {
+            UUID id = uuid(h.get("uuid"));
+            return id == null ? null : new HoverEvent.ShowEntity(type, id, h.get("name") == null ? null : toText(h.get("name")));
+        }
+        Object contents = h.containsKey("contents") ? h.get("contents") : action.equals("show_item") && h.containsKey("id") ? h : h.get("value");
         if (contents == null) return null;
         switch (action) {
             case "show_text" -> {
@@ -308,9 +317,10 @@ public final class JsonTextSerializer {
         return o instanceof String s ? s : String.valueOf(o);
     }
 
-    /** true/false 또는 "true"/"false" 문자열, 그 밖에는 null. */
+    /** true/false, 수(NBT 에서 온 바이트: 0 이 아니면 참), "true"/"false" 문자열, 그 밖에는 null. */
     private static Boolean bool(Object o) {
         if (o instanceof Boolean b) return b;
+        if (o instanceof Number n) return n.byteValue() != 0;
         if (o instanceof String s) {
             if (s.equalsIgnoreCase("true")) return true;
             if (s.equalsIgnoreCase("false")) return false;

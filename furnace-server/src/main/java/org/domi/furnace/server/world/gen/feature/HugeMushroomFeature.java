@@ -22,6 +22,7 @@ public final class HugeMushroomFeature implements ConfiguredFeature {
     private final Set<Integer> dirt;
     private final Set<Integer> mushroomGrow;
     private final Set<Integer> leaves;
+    private final Set<Integer> replaceable;
 
     public HugeMushroomFeature(Kind kind, StateProvider cap, StateProvider stem, int radius, BlockRegistry registry) {
         this.kind = kind;
@@ -32,6 +33,7 @@ public final class HugeMushroomFeature implements ConfiguredFeature {
         this.dirt = tag("minecraft:dirt");
         this.mushroomGrow = tag("minecraft:mushroom_grow_block");
         this.leaves = tag("minecraft:leaves");
+        this.replaceable = tag("minecraft:replaceable_by_mushrooms");
     }
 
     private Set<Integer> tag(String name) {
@@ -47,11 +49,7 @@ public final class HugeMushroomFeature implements ConfiguredFeature {
         if (!isValidPosition(view, x, y, z, height)) return false;
         makeCap(view, random, x, y, z, height);
         // placeTrunk
-        for (int i = 0; i < height; i++) {
-            if (!attrs.isSolidRender(view.getBlock(x, y + i, z))) {
-                view.setBlock(x, y + i, z, stem.getState(random, x, y, z));
-            }
-        }
+        for (int i = 0; i < height; i++) placeMushroomBlock(view, x, y + i, z, stem.getState(random, x, y, z));
         return true;
     }
 
@@ -81,8 +79,10 @@ public final class HugeMushroomFeature implements ConfiguredFeature {
         return kind == Kind.RED ? 0 : (yo <= 3 ? 0 : radius);
     }
 
-    private void putCap(FeatureWorldView view, int x, int y, int z, int state) {
-        view.setBlock(x, y, z, state);
+    /** 바닐라 placeMushroomBlock: 공기거나 #replaceable_by_mushrooms 인 칸만 덮는다. 상태는 부르기 전에 뽑는다(난수 소비). */
+    private void placeMushroomBlock(FeatureWorldView view, int x, int y, int z, int state) {
+        int there = view.getBlock(x, y, z);
+        if (attrs.isAir(there) || replaceable.contains(there)) view.setBlock(x, y, z, state);
     }
 
     private int capState(WorldgenRandom random, int x, int y, int z, Map<String, String> props) {
@@ -104,15 +104,12 @@ public final class HugeMushroomFeature implements ConfiguredFeature {
                         boolean xEdge = xMin || xMax, zEdge = zMin || zMax;
                         if (ly >= y + height || xEdge != zEdge) {
                             int px = x + dx, pz = z + dz;
-                            if (!attrs.isSolidRender(view.getBlock(px, ly, pz))) {
-                                int state = capState(random, x, y, z, Map.of(
-                                    "up", b(ly >= y + height - 1),
-                                    "west", b(dx < -inner),
-                                    "east", b(dx > inner),
-                                    "north", b(dz < -inner),
-                                    "south", b(dz > inner)));
-                                putCap(view, px, ly, pz, state);
-                            }
+                            placeMushroomBlock(view, px, ly, pz, capState(random, x, y, z, Map.of(
+                                "up", b(ly >= y + height - 1),
+                                "west", b(dx < -inner),
+                                "east", b(dx > inner),
+                                "north", b(dz < -inner),
+                                "south", b(dz > inner))));
                         }
                     }
                 }
@@ -126,15 +123,12 @@ public final class HugeMushroomFeature implements ConfiguredFeature {
                     boolean xEdge = xMin || xMax, zEdge = zMin || zMax;
                     if (!xEdge || !zEdge) {
                         int px = x + dx, pz = z + dz;
-                        if (!attrs.isSolidRender(view.getBlock(px, ly, pz))) {
-                            boolean west = xMin || (zEdge && dx == 1 - r);
-                            boolean east = xMax || (zEdge && dx == r - 1);
-                            boolean north = zMin || (xEdge && dz == 1 - r);
-                            boolean south = zMax || (xEdge && dz == r - 1);
-                            int state = capState(random, x, y, z, Map.of(
-                                "west", b(west), "east", b(east), "north", b(north), "south", b(south)));
-                            putCap(view, px, ly, pz, state);
-                        }
+                        boolean west = xMin || (zEdge && dx == 1 - r);
+                        boolean east = xMax || (zEdge && dx == r - 1);
+                        boolean north = zMin || (xEdge && dz == 1 - r);
+                        boolean south = zMax || (xEdge && dz == r - 1);
+                        placeMushroomBlock(view, px, ly, pz, capState(random, x, y, z, Map.of(
+                            "west", b(west), "east", b(east), "north", b(north), "south", b(south))));
                     }
                 }
             }

@@ -33,7 +33,7 @@ public final class RandomCommand {
         d.register(literal("random")
                 .then(drawLiteral("value", false))
                 .then(drawLiteral("roll", true))
-                .then(literal("reset").requires(s -> s.hasPermission(2))
+                .then(literal("reset").requires(CommandSource.needs(2))
                         .then(literal("*").executes(c -> resetAll(c.getSource()))
                                 .then(argument("seed", Arguments.integer())
                                         .executes(c -> resetAll(c.getSource(), seed(c), true, true))
@@ -57,7 +57,7 @@ public final class RandomCommand {
                 .executes(c -> draw(c.getSource(), IntRangeArgument.getRange(c, "range"), null, announce))
                 .then(RequiredArgumentBuilder.<CommandSource, ResourceId>argument("sequence", ResourceLocationArgument.id())
                         .suggests(RandomCommand::suggestSequences)
-                        .requires(s -> s.hasPermission(2))
+                        .requires(CommandSource.needs(2))
                         .executes(c -> draw(c.getSource(), IntRangeArgument.getRange(c, "range"), id(c), announce))));
     }
 

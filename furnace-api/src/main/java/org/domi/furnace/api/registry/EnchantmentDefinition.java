@@ -21,7 +21,7 @@ public record EnchantmentDefinition(Text description, List<String> supportedItem
     }
 
     private static final java.util.Set<String> SLOTS =
-            java.util.Set.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body");
+            java.util.Set.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle");
 
     public EnchantmentDefinition {
         java.util.Objects.requireNonNull(description, "description");

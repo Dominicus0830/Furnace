@@ -46,7 +46,7 @@ public final class PaperSpawnEntities {
             // POS: 생성자 (level, x, y, z)
             case "minecraft:minecart", "minecraft:chest_minecart", "minecraft:furnace_minecart", "minecraft:tnt_minecart",
                  "minecraft:hopper_minecart", "minecraft:spawner_minecart", "minecraft:command_block_minecart",
-                 "minecraft:egg", "minecraft:snowball", "minecraft:eye_of_ender", "minecraft:potion" -> {
+                 "minecraft:egg", "minecraft:snowball", "minecraft:eye_of_ender", "minecraft:splash_potion", "minecraft:lingering_potion" -> {
                 Entity e = fresh(level, id);
                 if (e != null) e.setPos(x, y, z);
                 yield e;

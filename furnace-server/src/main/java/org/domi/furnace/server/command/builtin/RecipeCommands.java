@@ -45,7 +45,7 @@ public final class RecipeCommands {
     private RecipeCommands() {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("recipe").requires(s -> s.hasPermission(2))
+        d.register(literal("recipe").requires(CommandSource.needs(2))
                 .then(literal("give").then(argument("targets", EntityArgument.players())
                         .then(argument("recipe", ResourceKeyArgument.serverKey("minecraft:recipe", ALL_RECIPES))
                                 .executes(c -> give(c.getSource(), EntityArgument.getPlayers(c, "targets"), List.of(recipe(c)))))

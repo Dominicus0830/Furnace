@@ -15,15 +15,13 @@ public class ItemEnchantments {
 
     // Paper 와 같은 이름·접근(몸통 복사가 이 필드들을 그대로 읽는다)
     private static final Comparator<Holder<Enchantment>> ENCHANTMENT_ORDER = Comparator.comparing(Holder::getRegisteredName);
-    public static final ItemEnchantments EMPTY = new ItemEnchantments(new Object2IntAVLTreeMap<>(ENCHANTMENT_ORDER), true);
+    public static final ItemEnchantments EMPTY = new ItemEnchantments(new Object2IntAVLTreeMap<>(ENCHANTMENT_ORDER));
 
     final Object2IntAVLTreeMap<Holder<Enchantment>> enchantments;
-    public final boolean showInTooltip;
 
     /** 바닐라 생성자: 레벨은 0~255(아니면 IllegalArgumentException). */
-    ItemEnchantments(Object2IntAVLTreeMap<Holder<Enchantment>> enchantments, boolean showInTooltip) {
+    ItemEnchantments(Object2IntAVLTreeMap<Holder<Enchantment>> enchantments) {
         this.enchantments = enchantments;
-        this.showInTooltip = showInTooltip;
         for (Object2IntMap.Entry<Holder<Enchantment>> e : enchantments.object2IntEntrySet()) {
             int level = e.getIntValue();
             if (level < 0 || level > 255) throw new IllegalArgumentException("Enchantment " + e.getKey() + " has invalid level " + level);
@@ -32,10 +30,10 @@ public class ItemEnchantments {
 
     /** 호환 모듈 전용 — Furnace 값에서. */
     public static ItemEnchantments fromFurnace(org.domi.furnace.api.item.ItemEnchantments e) {
-        if (e == null || e.isEmpty() && e.showInTooltip()) return EMPTY;
+        if (e == null || e.isEmpty()) return EMPTY;
         Object2IntAVLTreeMap<Holder<Enchantment>> m = new Object2IntAVLTreeMap<>(ENCHANTMENT_ORDER);
         for (var en : e.levels().entrySet()) m.put(holder(en.getKey()), (int) en.getValue());
-        return new ItemEnchantments(m, e.showInTooltip());
+        return new ItemEnchantments(m);
     }
 
     /** 이름의 마법 부여 손잡이(서버 레지스트리의 것, 정의는 값이 처음 읽힐 때). */
@@ -54,23 +52,21 @@ public class ItemEnchantments {
 
     @Override
     public boolean equals(Object o) {
-        return this == o || o instanceof ItemEnchantments i && showInTooltip == i.showInTooltip && enchantments.equals(i.enchantments);
+        return this == o || o instanceof ItemEnchantments i && enchantments.equals(i.enchantments);
     }
 
     @Override
-    public int hashCode() { return enchantments.hashCode() * 31 + (showInTooltip ? 1 : 0); }
+    public int hashCode() { return enchantments.hashCode(); }
 
     @Override
-    public String toString() { return "ItemEnchantments{enchantments=" + enchantments + ", showInTooltip=" + showInTooltip + "}"; }
+    public String toString() { return "ItemEnchantments{enchantments=" + enchantments + "}"; }
 
     /** 바닐라 ItemEnchantments.Mutable(손 — 바깥 클래스의 private ENCHANTMENT_ORDER 를 쓰므로 같은 둥지 안에 둔다). Paper 몸통 그대로. */
     public static class Mutable {
         private final Object2IntAVLTreeMap<Holder<Enchantment>> enchantments = new Object2IntAVLTreeMap<>(ENCHANTMENT_ORDER);
-        public boolean showInTooltip;
 
         public Mutable(ItemEnchantments enchantmentsComponent) {
             this.enchantments.putAll(enchantmentsComponent.enchantments);
-            this.showInTooltip = enchantmentsComponent.showInTooltip;
         }
 
         public void set(Holder<Enchantment> enchantment, int level) {
@@ -88,6 +84,6 @@ public class ItemEnchantments {
 
         public Set<Holder<Enchantment>> keySet() { return this.enchantments.keySet(); }
 
-        public ItemEnchantments toImmutable() { return new ItemEnchantments(this.enchantments, this.showInTooltip); }
+        public ItemEnchantments toImmutable() { return new ItemEnchantments(this.enchantments); }
     }
 }

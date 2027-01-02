@@ -70,7 +70,7 @@ public final class TeamCommand {
         for (PlayerTeam.CollisionRule r : order) {
             collision.then(literal(r.name).executes(c -> setCollision(c.getSource(), ScoreboardArguments.getTeam(c, "team"), r)));
         }
-        d.register(literal("team").requires(s -> s.hasPermission(2))
+        d.register(literal("team").requires(CommandSource.needs(2))
                 .then(literal("list").executes(c -> listTeams(c.getSource()))
                         .then(argument("team", ScoreboardArguments.team()).executes(c -> listMembers(c.getSource(), ScoreboardArguments.getTeam(c, "team")))))
                 .then(literal("add").then(argument("team", Arguments.word())

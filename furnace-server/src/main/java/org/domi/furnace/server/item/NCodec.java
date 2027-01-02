@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -193,12 +192,22 @@ public interface NCodec {
         };
     }
 
-    /** 순서 번호(VarInt)로 보내는 열거형. 정규 값은 이름. */
-    static NCodec enumById(List<String> names) {
+    /** 범위 밖 번호를 다루는 방식(ByIdMap.OutOfBoundsStrategy). */
+    enum OutOfBounds { ZERO, WRAP, CLAMP }
+
+    /** 순서 번호(VarInt)로 보내는 열거형. 정규 값은 이름. 범위 밖 번호는 첫 이름. */
+    static NCodec enumById(List<String> names) { return enumById(names, OutOfBounds.ZERO); }
+
+    static NCodec enumById(List<String> names, OutOfBounds bounds) {
         return new NCodec() {
             public Object read(ByteBuf buf) {
-                int id = Types.readVarInt(buf);
-                return id >= 0 && id < names.size() ? names.get(id) : names.get(0);   // ByteBufCodecs.idMapper(ByIdMap.ZERO 등)
+                int id = Types.readVarInt(buf), n = names.size();
+                if (id >= 0 && id < n) return names.get(id);
+                return names.get(switch (bounds) {
+                    case ZERO -> 0;
+                    case WRAP -> Math.floorMod(id, n);
+                    case CLAMP -> id < 0 ? 0 : n - 1;
+                });
             }
             public void write(ByteBuf buf, Object v) {
                 int id = names.indexOf((String) v);
@@ -208,16 +217,14 @@ public interface NCodec {
         };
     }
 
-    /** 텍스트(ComponentSerialization.STREAM_CODEC — 네트워크 NBT). 정규 값은 바닐라 JSON 문자열. */
+    /** 텍스트(ComponentSerialization.STREAM_CODEC — 네트워크 NBT). 정규 값은 {@link Codecs#TEXT_TREE} 와 같다. */
     NCodec TEXT = new NCodec() {
         public Object read(ByteBuf buf) {
             Object tag = NbtVals.readNetwork(buf);
             if (tag == null) throw new CodecException("Empty text component");
-            return TextNbtJson.toJson(tag);
+            return Codecs.TEXT_TREE.normalize(tag);
         }
-        public void write(ByteBuf buf, Object v) {
-            buf.writeBytes(JsonTextSerializer.json().deserialize((String) v).networkNbt());
-        }
+        public void write(ByteBuf buf, Object v) { buf.writeBytes(Codecs.text(v).networkNbt()); }
     };
 
     /** CompoundTag(ByteBufCodecs.COMPOUND_TAG — 2 MiB 상한). */

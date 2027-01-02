@@ -55,10 +55,10 @@ public final class DebugCommand {
     private static final DateTimeFormatter FILENAME_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT);
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("debug").requires(s -> s.hasPermission(3))
+        d.register(literal("debug").requires(CommandSource.needs(3))
                 .then(literal("start").executes(c -> start(c.getSource())))
                 .then(literal("stop").executes(c -> stop(c.getSource())))
-                .then(literal("function").requires(s -> s.hasPermission(3))
+                .then(literal("function").requires(CommandSource.needs(3))
                         .then(argument("name", FunctionArgument.functions()).suggests(FunctionCommands.SUGGEST_FUNCTION)
                                 .executes(new TraceFunction()))));
     }

@@ -37,7 +37,7 @@ public final class TeleportCommand {
     private record LookAt(double[] point, int entityId, int entityAnchor) { }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        var node = d.register(literal("teleport").requires(s -> s.hasPermission(2))
+        var node = d.register(literal("teleport").requires(CommandSource.needs(2))
                 .then(argument("location", Vec3Argument.vec3())
                         .executes(c -> EntityOps.result(c.getSource(), toPosition(c, self(c.getSource()), null, null))))
                 .then(argument("destination", EntityArgument.entity())
@@ -63,7 +63,7 @@ public final class TeleportCommand {
                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",
                                         t -> EntityArgument.withEntityAsync(c, "destination",
                                                 dest -> toEntityAsync(c.getSource(), t, dest.get(0)))))))));
-        d.register(literal("tp").requires(s -> s.hasPermission(2)).redirect(node));
+        d.register(literal("tp").requires(CommandSource.needs(2)).redirect(node));
     }
 
     private static int facingEntity(CommandContext<CommandSource> c, EntityAnchorArgument.Anchor anchor) throws CommandSyntaxException {

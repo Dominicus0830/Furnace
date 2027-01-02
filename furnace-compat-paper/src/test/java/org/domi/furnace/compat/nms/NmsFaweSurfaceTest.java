@@ -47,7 +47,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * N2b-6: FAWE 2.16.2 의 1.21.1 어댑터가 켜질 때·편집할 때 닿는 NMS 표면. 정답은 Paper 1.21.1 jar 를 부트스트랩해 잰 값이다
- * (시험 자원 {@code n2b/1.21.4/*.tsv} — 만드는 법은 보고서 docs/feature-parity/compat-nms-n2b6-2026-11-16.md 4장).
+ * (시험 자원 {@code n2b/1.21.8/*.tsv} — 만드는 법은 보고서 docs/feature-parity/compat-nms-n2b6-2026-11-16.md 4장).
  */
 class NmsFaweSurfaceTest {
 
@@ -71,11 +71,11 @@ class NmsFaweSurfaceTest {
 
     @Test
     void versionConstants() {
-        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "FAWE 는 3953·" + org.domi.furnace.api.GameVersion.DATA_VERSION + " 만 받는다");
-        assertEquals("main", SharedConstants.getCurrentVersion().getDataVersion().getSeries());
-        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, SharedConstants.getCurrentVersion().getId());
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, SharedConstants.getCurrentVersion().dataVersion().version(), "FAWE 는 3953·" + org.domi.furnace.api.GameVersion.DATA_VERSION + " 만 받는다");
+        assertEquals("main", SharedConstants.getCurrentVersion().dataVersion().series());
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, SharedConstants.getCurrentVersion().id());
         assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, SharedConstants.getProtocolVersion());
-        assertTrue(SharedConstants.getCurrentVersion().isStable());
+        assertTrue(SharedConstants.getCurrentVersion().stable());
     }
 
     /** Paper 1.21.1 에서 잰 표(ChunkStep#getAccumulatedRadiusOf, 단계마다 empty … 그 단계). */

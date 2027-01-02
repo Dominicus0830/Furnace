@@ -34,7 +34,7 @@ public final class ForceLoadCommand {
     private static final SimpleCommandExceptionType ERROR_NONE_REMOVED = new SimpleCommandExceptionType(Text.translatable("commands.forceload.removed.failure"));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("forceload").requires(s -> s.hasPermission(2))
+        d.register(literal("forceload").requires(CommandSource.needs(2))
                 .then(literal("add").then(argument("from", ColumnPosArgument.columnPos())
                         .executes(c -> changeForceLoad(c.getSource(), ColumnPosArgument.getColumnPos(c, "from"), ColumnPosArgument.getColumnPos(c, "from"), true))
                         .then(argument("to", ColumnPosArgument.columnPos())

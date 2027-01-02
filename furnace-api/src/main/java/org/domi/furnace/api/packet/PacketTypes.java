@@ -97,7 +97,6 @@ import org.domi.furnace.api.packet.clientbound.ClientboundSetSimulationDistanceP
 import org.domi.furnace.api.packet.clientbound.ClientboundCooldownPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundTickingStatePacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundTickingStepPacket;
-import org.domi.furnace.api.packet.clientbound.ClientboundAddExperienceOrbPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundHorseScreenOpenPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundContainerSetDataPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundChunkBatchStartPacket;
@@ -170,7 +169,6 @@ public final class PacketTypes {
 
         public static final PacketType<GenericPacket> BUNDLE_DELIMITER = generic("bundle_delimiter");
         public static final PacketType<ClientboundAddEntityPacket> ADD_ENTITY = typed("add_entity", ClientboundAddEntityPacket.class);
-        public static final PacketType<ClientboundAddExperienceOrbPacket> ADD_EXPERIENCE_ORB = fields("add_experience_orb", ClientboundAddExperienceOrbPacket.class, ClientboundAddExperienceOrbPacket::of);
         public static final PacketType<ClientboundAnimatePacket> ANIMATE = typed("animate", ClientboundAnimatePacket.class);
         public static final PacketType<ClientboundAwardStatsPacket> AWARD_STATS = fields("award_stats", ClientboundAwardStatsPacket.class, ClientboundAwardStatsPacket::of);
         public static final PacketType<ClientboundBlockChangedAckPacket> BLOCK_CHANGED_ACK = fields("block_changed_ack", ClientboundBlockChangedAckPacket.class, ClientboundBlockChangedAckPacket::of);
@@ -300,6 +298,10 @@ public final class PacketTypes {
         public static final PacketType<ClientboundProjectilePowerPacket> PROJECTILE_POWER = fields("projectile_power", ClientboundProjectilePowerPacket.class, ClientboundProjectilePowerPacket::of);
         public static final PacketType<ClientboundCustomReportDetailsPacket> CUSTOM_REPORT_DETAILS = fields("custom_report_details", ClientboundCustomReportDetailsPacket.class, ClientboundCustomReportDetailsPacket::of);
         public static final PacketType<ClientboundServerLinksPacket> SERVER_LINKS = fields("server_links", ClientboundServerLinksPacket.class, ClientboundServerLinksPacket::of);
+        public static final PacketType<GenericPacket> TEST_INSTANCE_BLOCK_STATUS = generic("test_instance_block_status");
+        public static final PacketType<GenericPacket> WAYPOINT = generic("waypoint");
+        public static final PacketType<GenericPacket> CLEAR_DIALOG = generic("clear_dialog");
+        public static final PacketType<GenericPacket> SHOW_DIALOG = generic("show_dialog");
     }
 
     /** 클라이언트에서 서버로 가는 패킷. */
@@ -315,6 +317,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> BLOCK_ENTITY_TAG_QUERY = generic("block_entity_tag_query");
         public static final PacketType<GenericPacket> BUNDLE_ITEM_SELECTED = generic("bundle_item_selected");
         public static final PacketType<GenericPacket> CHANGE_DIFFICULTY = generic("change_difficulty");
+        public static final PacketType<GenericPacket> CHANGE_GAME_MODE = generic("change_game_mode");
         public static final PacketType<GenericPacket> CHAT_ACK = generic("chat_ack");
         public static final PacketType<ServerboundChatCommandPacket> CHAT_COMMAND = typed("chat_command", ServerboundChatCommandPacket.class);
         public static final PacketType<GenericPacket> CHAT_COMMAND_SIGNED = generic("chat_command_signed");
@@ -351,6 +354,9 @@ public final class PacketTypes {
         public static final PacketType<ServerboundPlayerCommandPacket> PLAYER_COMMAND = typed("player_command", ServerboundPlayerCommandPacket.class);
         public static final PacketType<GenericPacket> PLAYER_INPUT = generic("player_input");
         public static final PacketType<GenericPacket> PLAYER_LOADED = generic("player_loaded");
+        public static final PacketType<GenericPacket> SET_TEST_BLOCK = generic("set_test_block");
+        public static final PacketType<GenericPacket> TEST_INSTANCE_BLOCK_ACTION = generic("test_instance_block_action");
+        public static final PacketType<GenericPacket> CUSTOM_CLICK_ACTION = generic("custom_click_action");
         public static final PacketType<GenericPacket> PONG = generic("pong");
         public static final PacketType<GenericPacket> RECIPE_BOOK_CHANGE_SETTINGS = generic("recipe_book_change_settings");
         public static final PacketType<GenericPacket> RECIPE_BOOK_SEEN_RECIPE = generic("recipe_book_seen_recipe");

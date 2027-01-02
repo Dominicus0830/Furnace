@@ -1,21 +1,19 @@
-// 바닐라 ItemBasedSteering(bti): 돼지·스트라이더의 안장과 막대 가속 상태. 안장 여부와 가속 총 시간은 동기화 데이터에 둔다.
+// 바닐라 ItemBasedSteering(bti): 돼지·스트라이더의 막대 가속 상태. 가속 총 시간은 동기화 데이터에 둔다(안장은 장비 칸).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ItemBasedSteering")
 public final class ItemBasedSteering {
     private final SynchedData data;
-    private final int boostTimeId, saddleId;
+    private final int boostTimeId;
     private boolean boosting;
     private int boostTime;
 
-    public ItemBasedSteering(SynchedData data, int boostTimeId, int saddleId) {
+    public ItemBasedSteering(SynchedData data, int boostTimeId) {
         this.data = data;
         this.boostTimeId = boostTimeId;
-        this.saddleId = saddleId;
     }
 
     /** boost(random): 가속 중이면 거짓, 아니면 시작하고 총 시간 nextInt(841)+140 틱을 동기화한다. */
@@ -78,14 +76,6 @@ public final class ItemBasedSteering {
     public int totalBoostTicks() { return boostTimeTotal(); }
 
     private int boostTimeTotal() { return (Integer) data.get(boostTimeId); }
-
-    public void addAdditionalSaveData(NbtCompound tag) { tag.putBoolean("Saddle", hasSaddle()); }
-
-    public void readAdditionalSaveData(NbtCompound tag) { setSaddle(tag.getBoolean("Saddle")); }
-
-    public void setSaddle(boolean v) { data.set(saddleId, v); }
-
-    public boolean hasSaddle() { return (Boolean) data.get(saddleId); }
 
     /** Player.isHolding(item): 주 손 또는 보조 손(창 칸 45). */
     public static boolean isHolding(Player p, String item) {

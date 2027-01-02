@@ -90,7 +90,7 @@ public final class FunctionCommands {
                         return provider.with(c, a -> getArgumentTag(path, a));
                     }, true))));
         }
-        d.register(literal("function").requires(s -> s.hasPermission(2))
+        d.register(literal("function").requires(CommandSource.needs(2))
                 .then(argument("name", FunctionArgument.functions()).suggests(SUGGEST_FUNCTION)
                         .executes(new FunctionExecutor(c -> CompletableFuture.completedFuture(null), false))
                         .then(argument("arguments", CompoundTagArgument.compoundTag())
@@ -306,7 +306,7 @@ public final class FunctionCommands {
     // ---------------------------------------------------------------- /return
 
     public static void registerReturn(CommandDispatcher<CommandSource> d) {
-        d.register(literal("return").requires(s -> s.hasPermission(2))
+        d.register(literal("return").requires(CommandSource.needs(2))
                 .then(argument("value", Arguments.integer()).executes(new ReturnValue()))
                 .then(literal("fail").executes(new ReturnFail()))
                 .then(literal("run").forward(d.getRoot(), new ReturnFromCommand(), false)));

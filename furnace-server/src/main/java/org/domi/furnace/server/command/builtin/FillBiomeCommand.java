@@ -37,7 +37,7 @@ public final class FillBiomeCommand {
             new Dynamic2CommandExceptionType((id, reg) -> Text.translatable("argument.resource_tag.not_found", id, reg));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("fillbiome").requires(s -> s.hasPermission(2))
+        d.register(literal("fillbiome").requires(CommandSource.needs(2))
                 .then(argument("from", BlockPosArgument.blockPos())
                         .then(argument("to", BlockPosArgument.blockPos())
                                 .then(argument("biome", ResourceArgument.resource(REGISTRY))

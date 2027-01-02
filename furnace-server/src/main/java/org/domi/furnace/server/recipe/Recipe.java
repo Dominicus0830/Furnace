@@ -265,7 +265,7 @@ public sealed interface Recipe {
     }
 
     /** 바닐라 TransmuteRecipe(꾸러미·셜커 상자 염색): 입력 아이템의 종류만 바꾸고 컴포넌트는 그대로 둔다. */
-    record Transmute(String group, CraftingCategory category, Ingredient input, Ingredient material, ResourceId result) implements Recipe {
+    record Transmute(String group, CraftingCategory category, Ingredient input, Ingredient material, Result result) implements Recipe {
         public String type() { return "minecraft:crafting_transmute"; }
 
         @Override public java.util.List<Ingredient> placementIngredients() { return java.util.List.of(input, material); }
@@ -274,12 +274,13 @@ public sealed interface Recipe {
 
         @Override public boolean matches(CraftingInput in, RecipeContext ctx) {
             if (in.ingredientCount() != 2) return false;
-            int resultId = ctx.itemId(result);
             boolean foundInput = false, foundMaterial = false;
             for (org.domi.furnace.server.entity.ItemStack s : in.items()) {
                 if (s.isEmpty()) continue;
-                if (!foundInput && input.test(s, ctx) && s.itemId() != resultId) foundInput = true;
-                else {
+                if (!foundInput && input.test(s, ctx)) {
+                    if (isResultUnchanged(s, ctx)) return false;
+                    foundInput = true;
+                } else {
                     if (foundMaterial || !material.test(s, ctx)) return false;
                     foundMaterial = true;
                 }
@@ -287,19 +288,33 @@ public sealed interface Recipe {
             return foundInput && foundMaterial;
         }
 
+        /** TransmuteResult.apply: 종류·개수만 바꿔 컴포넌트를 옮기고(transmuteCopy) 결과의 컴포넌트를 덮는다. */
+        private org.domi.furnace.server.entity.ItemStack apply(org.domi.furnace.server.entity.ItemStack from, RecipeContext ctx) {
+            java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(from.patch().entries());
+            merged.putAll(result.patch().entries());
+            return new org.domi.furnace.server.entity.ItemStack(ctx.itemId(result.item()), result.count(),
+                    org.domi.furnace.server.item.ComponentPatch.ofNormalized(merged).normalizedFor(result.item().toString()));
+        }
+
+        private boolean isResultUnchanged(org.domi.furnace.server.entity.ItemStack from, RecipeContext ctx) {
+            if (result.count() != 1 || from.itemId() != ctx.itemId(result.item())) return false;
+            return result.patch().isEmpty() || apply(from, ctx).patch().equals(from.patch());
+        }
+
         @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput in, RecipeContext ctx) {
-            int resultId = ctx.itemId(result);
-            org.domi.furnace.server.entity.ItemStack from = org.domi.furnace.server.entity.ItemStack.EMPTY;
-            for (org.domi.furnace.server.entity.ItemStack s : in.items()) if (!s.isEmpty() && input.test(s, ctx) && s.itemId() != resultId) from = s;
-            if (from.isEmpty()) return from;
-            return new org.domi.furnace.server.entity.ItemStack(resultId, 1, from.patch().normalizedFor(result.toString()));
+            for (org.domi.furnace.server.entity.ItemStack s : in.items()) if (!s.isEmpty() && input.test(s, ctx)) return apply(s, ctx);
+            return org.domi.furnace.server.entity.ItemStack.EMPTY;
         }
 
         static Transmute parse(JsonObject o, RecipeContext ctx) {
-            ResourceId result = ResourceId.parse(o.get("result").getAsString());
-            if (ctx.itemId(result) == null) throw new IllegalArgumentException("Unknown item: " + result);
+            JsonElement result = o.get("result");
+            if (result.isJsonPrimitive()) {   // 이름만 적은 짧은 꼴
+                JsonObject full = new JsonObject();
+                full.add("id", result);
+                result = full;
+            }
             return new Transmute(Recipe.readGroup(o), Recipe.readCategory(o, CraftingCategory.class, CraftingCategory.MISC),
-                Ingredient.parse(o.get("input"), ctx, false), Ingredient.parse(o.get("material"), ctx, false), result);
+                Ingredient.parse(o.get("input"), ctx, false), Ingredient.parse(o.get("material"), ctx, false), Result.parse(result.getAsJsonObject(), ctx));
         }
     }
 
@@ -344,12 +359,7 @@ public sealed interface Recipe {
         }
 
         org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
-                org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims);
-    }
-
-    /** 장식 재료·무늬(데이터 팩 trim_material·trim_pattern): 재료 아이템 → 재료 id, 거푸집 아이템 → 무늬 id. */
-    record TrimData(java.util.Map<ResourceId, ResourceId> materialByIngredient, java.util.Map<ResourceId, ResourceId> patternByTemplate) {
-        static final TrimData EMPTY = new TrimData(java.util.Map.of(), java.util.Map.of());
+                org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx);
     }
 
     record SmithingTransform(Ingredient template, Ingredient base, Ingredient addition, Result result) implements Smithing {
@@ -357,7 +367,7 @@ public sealed interface Recipe {
 
         /** 바닐라 SmithingTransformRecipe.assemble: 밑감의 컴포넌트를 옮긴 뒤 결과의 패치를 덮어 씌운다. */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
-                org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
+                org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx) {
             var r = result.stack(ctx);
             java.util.LinkedHashMap<String, Object> merged = new java.util.LinkedHashMap<>(b.patch().entries());
             merged.putAll(r.patch().entries());
@@ -366,27 +376,21 @@ public sealed interface Recipe {
         }
     }
 
-    record SmithingTrim(Ingredient template, Ingredient base, Ingredient addition) implements Smithing {
+    /** pattern: 입힐 무늬(trim_pattern 의 id). */
+    record SmithingTrim(Ingredient template, Ingredient base, Ingredient addition, ResourceId pattern) implements Smithing {
         public String type() { return "minecraft:smithing_trim"; }
 
-        /** 바닐라 SmithingTrimRecipe.assemble: 재료·거푸집에 맞는 장식을 붙인다(같은 장식이 이미 있으면 결과 없음). */
+        /** SmithingTrimRecipe.applyTrim: 재료의 provides_trim_material 과 이 조합법의 무늬를 붙인다(같은 장식이 이미 있으면 결과 없음). */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
-                org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
+                org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx) {
             var E = org.domi.furnace.server.entity.ItemStack.EMPTY;
-            if (!base.test(b, ctx)) return E;
-            ResourceId material = trims.materialByIngredient().get(ResourceId.parse(org.domi.furnace.server.item.ItemTools.itemName(a)));
-            ResourceId pattern = trims.patternByTemplate().get(ResourceId.parse(org.domi.furnace.server.item.ItemTools.itemName(t)));
-            if (material == null || pattern == null) return E;
-            Object existing = org.domi.furnace.server.item.ItemTools.component(b, "minecraft:trim");
-            boolean show = true;
-            if (existing instanceof java.util.Map<?, ?> m) {
-                if (material.toString().equals(String.valueOf(m.get("material"))) && pattern.toString().equals(String.valueOf(m.get("pattern")))) return E;
-                if (m.get("show_in_tooltip") instanceof Boolean bo) show = bo;
-            }
+            Object provides = org.domi.furnace.server.item.ItemTools.component(a, "minecraft:provides_trim_material");
+            if (provides == null) return E;
+            String key = org.domi.furnace.server.item.DataComponents.eitherKey(provides);
             java.util.LinkedHashMap<String, Object> trim = new java.util.LinkedHashMap<>();
-            trim.put("material", material.toString());
+            trim.put("material", key != null ? key : provides);
             trim.put("pattern", pattern.toString());
-            if (!show) trim.put("show_in_tooltip", false);
+            if (trim.equals(org.domi.furnace.server.item.ItemTools.component(b, "minecraft:trim"))) return E;
             return org.domi.furnace.server.item.ItemTools.with(b.withCount(1), "minecraft:trim", trim);
         }
     }
@@ -407,9 +411,10 @@ public sealed interface Recipe {
             case "minecraft:blasting", "minecraft:smoking", "minecraft:campfire_cooking" -> Cooking.parse(type, o, ctx, 100);
             case "minecraft:stonecutting" -> new Stonecutting(Recipe.readGroup(o), Ingredient.parse(o.get("ingredient"), ctx, false),
                 Result.parse(o.getAsJsonObject("result"), ctx));
-            case "minecraft:smithing_transform" -> new SmithingTransform(optional(o, "template", ctx), optional(o, "base", ctx),
+            case "minecraft:smithing_transform" -> new SmithingTransform(optional(o, "template", ctx), Ingredient.parse(o.get("base"), ctx, false),
                 optional(o, "addition", ctx), Result.parse(o.getAsJsonObject("result"), ctx));
-            case "minecraft:smithing_trim" -> new SmithingTrim(optional(o, "template", ctx), optional(o, "base", ctx), optional(o, "addition", ctx));
+            case "minecraft:smithing_trim" -> new SmithingTrim(Ingredient.parse(o.get("template"), ctx, false), Ingredient.parse(o.get("base"), ctx, false),
+                Ingredient.parse(o.get("addition"), ctx, false), ResourceId.parse(o.get("pattern").getAsString()));
             case "minecraft:crafting_special_armordye", "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning",
                  "minecraft:crafting_special_mapextending", "minecraft:crafting_special_firework_rocket",
                  "minecraft:crafting_special_firework_star", "minecraft:crafting_special_firework_star_fade",

@@ -13,7 +13,7 @@ import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
-@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Sheep")
+@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.sheep.Sheep")
 public class Sheep extends Animal {
     public static final int DATA_WOOL_ID = EntityDataIds.Sheep_DATA_WOOL_ID;
     private EatBlockGoal eatBlockGoal;

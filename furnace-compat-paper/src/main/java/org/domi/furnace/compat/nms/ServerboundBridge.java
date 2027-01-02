@@ -96,7 +96,7 @@ public final class ServerboundBridge {
         if (a instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatPacket x && b instanceof org.domi.furnace.api.packet.serverbound.ServerboundChatPacket y) {
             return x.message().equals(y.message()) && x.timestamp().equals(y.timestamp()) && x.salt() == y.salt()
                     && java.util.Arrays.equals(x.signature(), y.signature()) && x.lastSeenOffset() == y.lastSeenOffset()
-                    && x.lastSeenAcknowledged() == y.lastSeenAcknowledged();
+                    && x.lastSeenAcknowledged() == y.lastSeenAcknowledged() && x.lastSeenChecksum() == y.lastSeenChecksum();
         }
         return a.equals(b);
     }
@@ -119,7 +119,7 @@ public final class ServerboundBridge {
             case ServerboundChatCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(c.command());
             case ServerboundChatPacket c -> new net.minecraft.network.protocol.game.ServerboundChatPacket(c.message(), c.timestamp(), c.salt(),
                     c.signature() == null ? null : new net.minecraft.network.chat.MessageSignature(c.signature()),
-                    new net.minecraft.network.chat.LastSeenMessages.Update(c.lastSeenOffset(), ChatValues.ackBits(c.lastSeenAcknowledged())));
+                    new net.minecraft.network.chat.LastSeenMessages.Update(c.lastSeenOffset(), ChatValues.ackBits(c.lastSeenAcknowledged()), c.lastSeenChecksum()));
             case ServerboundClientCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(
                     net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.valueOf(c.action().name()));
             case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.common.ServerboundClientInformationPacket(
@@ -218,7 +218,7 @@ public final class ServerboundBridge {
         var update = need(c.lastSeenMessages(), "lastSeenMessages");
         int ack = ChatValues.ackMask(update.acknowledged(), "lastSeenMessages.acknowledged");
         return new ServerboundChatPacket(need(c.message(), "message"), need(c.timeStamp(), "timeStamp"), c.salt(),
-                c.signature() == null ? null : c.signature().bytes(), update.offset(), ack);
+                c.signature() == null ? null : c.signature().bytes(), update.offset(), ack, update.checksum());
     }
 
     private static ServerboundClientInformationPacket clientInformation(net.minecraft.server.level.ClientInformation i) {

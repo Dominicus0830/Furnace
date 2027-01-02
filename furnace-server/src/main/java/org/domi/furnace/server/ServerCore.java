@@ -3068,7 +3068,7 @@ public final class ServerCore {
             return;
         }
         boolean ok = receiver.chat().packAndTrack(message, cache -> {
-            receiver.send(new org.domi.furnace.server.net.protocol.play.PlayerChatPacket(message, cache, bound, mask));
+            receiver.send(new org.domi.furnace.server.net.protocol.play.PlayerChatPacket(receiver.chat().nextChatIndex(), message, cache, bound, mask));
             return null;
         });
         if (!ok) tooManyPendingChats(receiver);

@@ -336,7 +336,7 @@ class MinecartTest {
         m.setCustomName(org.domi.furnace.api.text.Text.text("내 수레"));
         m.hurtBy(new Entity.Damage("player_attack", false, false, false), 5.0F, null);
         ItemStack drop = drops(level).get(0);
-        assertEquals(m.getCustomName().toJson(), org.domi.furnace.server.item.ItemTools.component(drop, "minecraft:custom_name"));
+        assertEquals(org.domi.furnace.server.item.FlatText.toTag(m.getCustomName().toJson()), org.domi.furnace.server.item.ItemTools.component(drop, "minecraft:custom_name"));
     }
 
     @Test
@@ -344,13 +344,12 @@ class MinecartTest {
         var level = floor();
         MinecartChest c = (MinecartChest) AbstractMinecart.create(level, 0.5, Y, 0.5, AbstractMinecart.Type.CHEST);
         c.setItem(3, new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "diamond"), 5));
-        c.setDisplayBlockState(B.defaultState("minecraft:gold_block"));
+        c.setCustomDisplayBlockState(B.defaultState("minecraft:gold_block"));
         c.setDisplayOffset(4);
         var tag = c.save();
         assertEquals("minecraft:chest_minecart", tag.getString("id"));
         var l = (MinecartChest) Entities.load(level, tag);
         assertEquals(5, l.getItem(3).count());
-        assertTrue(l.hasCustomDisplay());
         assertEquals(B.defaultState("minecraft:gold_block"), l.getDisplayBlockState());
         assertEquals(4, l.getDisplayOffset());
 
@@ -360,7 +359,7 @@ class MinecartTest {
         var lf = (MinecartFurnace) Entities.load(level, f.save());
         assertEquals(1234, lf.fuel());
         assertEquals(new Vec3(0.25, 0.0, -0.5), lf.push);
-        assertFalse(lf.hasCustomDisplay());
+        assertEquals(lf.getDefaultDisplayBlockState(), lf.getDisplayBlockState());
 
         MinecartTNT t = (MinecartTNT) AbstractMinecart.create(level, 0.5, Y, 0.5, AbstractMinecart.Type.TNT);
         t.primeFuse();

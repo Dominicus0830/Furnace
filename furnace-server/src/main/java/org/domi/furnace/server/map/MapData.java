@@ -253,7 +253,7 @@ public final class MapData {
             NbtCompound c = new NbtCompound();
             c.putIntArray("pos", new int[] {b.x(), b.y(), b.z()});
             c.putString("color", b.color());
-            if (b.nameJson() != null) c.putString("name", b.nameJson());
+            if (b.nameJson() != null) c.put("name", org.domi.furnace.server.item.FlatText.toTag(b.nameJson()));
             banners.add(c);
         }
         tag.putList("banners", banners);

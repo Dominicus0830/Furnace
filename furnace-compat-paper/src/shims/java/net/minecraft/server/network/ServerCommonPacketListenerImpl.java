@@ -91,10 +91,10 @@ class ServerCommonPacketListenerImpl {
     }
 
     /**
-     * 바닐라: 패킷을 보내고 결과를 알린다 — 써지면 {@code onSuccess}, 못 써지면 {@code onFailure} 가 준 패킷을 대신 보낸다({@link net.minecraft.network.Connection#send(Packet, net.minecraft.network.PacketSendListener)}).
+     * 바닐라: 패킷을 보내고 결과를 알린다({@link net.minecraft.network.Connection#send(Packet, io.netty.channel.ChannelFutureListener)}).
      * Paper 처럼 끊김 처리가 끝난 접속이면 아무것도 하지 않는다.
      */
-    public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {
+    public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {
         if (furnaceOwn) {
             furnaceWrite(packet);
             return;
@@ -207,19 +207,19 @@ class ServerCommonPacketListenerImpl {
         }
     }
 
-    /** Paper TransferCookieConnection: 다른 서버에서 전송(transfer)으로 들어온 연결인가. */
+    /** 다른 서버에서 전송(transfer)으로 들어온 연결인가. */
     public boolean isTransferred() {
         var c = f().connection();
         return c != null && c.isTransferred();
     }
 
-    /** Paper TransferCookieConnection: 이 shim 은 접속 후(게임) 단계 하나뿐이라 늘 PLAY 다. */
+    /** 이 shim 은 접속 후(게임) 단계 하나뿐이라 늘 PLAY 다. */
     public net.minecraft.network.ConnectionProtocol getProtocol() { return net.minecraft.network.ConnectionProtocol.PLAY; }
 
-    /** Paper TransferCookieConnection: {@link #send} 와 같다. */
+    /** {@link #send} 와 같다. */
     public void sendPacket(Packet<?> packet) { send(packet); }
 
-    /** Paper TransferCookieConnection: 원인과 함께 내보낸다(내보내기 이벤트의 원인 칸). 이름이 없는 원인은 UNKNOWN. */
+    /** 원인과 함께 내보낸다(내보내기 이벤트의 원인 칸). 이름이 없는 원인은 UNKNOWN. */
     public void kickPlayer(Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(reason, cause); }
 
     /** 바닐라: 지연(ms). */

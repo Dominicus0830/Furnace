@@ -52,7 +52,10 @@ public final class ItemEffects {
     public static Object instrumentHolder(ItemStack horn) {
         Object c = ItemTools.component(horn, "minecraft:instrument");
         if (c instanceof String id) return id.indexOf(':') < 0 ? "minecraft:" + id : id;
-        if (c != null) return c;
+        if (c != null) {
+            String key = org.domi.furnace.server.item.DataComponents.eitherKey(c);
+            return key != null ? key : c;
+        }
         if (!org.domi.furnace.server.item.ItemContext.installed()
                 || !org.domi.furnace.server.item.ItemContext.hasTag("minecraft:instrument", "minecraft:goat_horns")) return "minecraft:ponder_goat_horn";
         int[] tag = org.domi.furnace.server.item.ItemContext.tagEntries("minecraft:instrument", "minecraft:goat_horns");
@@ -97,14 +100,15 @@ public final class ItemEffects {
      */
     public static boolean nameTag(Player p, int hand, ItemStack held, LivingEntity target) {
         if (held.isEmpty() || !ItemTools.itemName(held).equals("minecraft:name_tag")) return false;
-        if (!(ItemTools.component(held, "minecraft:custom_name") instanceof String json)) return false;
+        Object nameValue = ItemTools.component(held, "minecraft:custom_name");
+        if (nameValue == null) return false;
         if (!target.canBeNameTagged()) return false;
         if (target instanceof Mob m0 && m0.getLeashHolder() == p) return false;   // Mob.interact: 내가 맨 끈 풀기가 이름표보다 먼저(끈 맺기 lead 는 이름표가 앞선다)
         if (target instanceof Mob && !target.isAlive()) return false;   // Mob.interact: 죽었으면 PASS
         if (target.isAlive()) {
             org.domi.furnace.api.text.Text name;
             try {
-                name = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
+                name = org.domi.furnace.server.item.Codecs.text(nameValue);
             } catch (RuntimeException e) {
                 return false;   // 읽을 수 없는 이름은 컴포넌트 자체가 만들어질 수 없다
             }
@@ -147,13 +151,8 @@ public final class ItemEffects {
         if (baby == null || !baby.isBaby()) return false;
         baby.moveTo(target.x(), target.y(), target.z(), 0.0F, 0.0F);
         level.addFreshEntityWithPassengers(baby.spawnReason("SPAWNER_EGG"));
-        if (ItemTools.component(held, "minecraft:custom_name") instanceof String json) {
-            try {
-                baby.setCustomName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
-            } catch (RuntimeException ignored) {
-                // 읽을 수 없는 이름은 컴포넌트 자체가 만들어질 수 없다
-            }
-        }
+        Object babyName = ItemTools.component(held, "minecraft:custom_name");
+        if (babyName != null) baby.setCustomName(org.domi.furnace.server.item.Codecs.text(babyName));
         if (!p.vitals().isCreative()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));

@@ -3,7 +3,7 @@ package org.domi.furnace.compat.nms;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponentExactPredicate;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.ItemCost;
@@ -141,6 +141,6 @@ public final class NmsLinkedOffers {
     }
 
     private static ItemCost cost(ItemStack s) {
-        return new ItemCost(s.getItemHolder(), s.getCount(), DataComponentPredicate.allOf(s.getComponents()), s);
+        return new ItemCost(s.getItemHolder(), s.getCount(), DataComponentExactPredicate.allOf(s.getComponents()), s);
     }
 }

@@ -30,7 +30,7 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ time
 
     public static void registerTime(CommandDispatcher<CommandSource> d) {
-        d.register(literal("time").requires(s -> s.hasPermission(2))
+        d.register(literal("time").requires(CommandSource.needs(2))
                 .then(literal("set")
                         .then(literal("day").executes(c -> setTime(c.getSource(), 1000)))
                         .then(literal("noon").executes(c -> setTime(c.getSource(), 6000)))
@@ -89,7 +89,7 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ weather
 
     public static void registerWeather(CommandDispatcher<CommandSource> d) {
-        d.register(literal("weather").requires(s -> s.hasPermission(2))
+        d.register(literal("weather").requires(CommandSource.needs(2))
                 .then(literal("clear").executes(c -> setClear(c.getSource(), -1))
                         .then(argument("duration", TimeArgument.time(1)).executes(c -> setClear(c.getSource(), c.getArgument("duration", Integer.class)))))
                 .then(literal("rain").executes(c -> setRain(c.getSource(), -1))
@@ -125,7 +125,7 @@ public final class WorldCommands {
     public static void registerDifficulty(CommandDispatcher<CommandSource> d) {
         LiteralArgumentBuilder<CommandSource> l = literal("difficulty");
         for (Difficulty diff : Difficulty.values()) l.then(literal(diff.key()).executes(c -> setDifficulty(c.getSource(), diff)));
-        d.register(l.requires(s -> s.hasPermission(2)).executes(c -> {
+        d.register(l.requires(CommandSource.needs(2)).executes(c -> {
             Difficulty cur = c.getSource().getServer().difficultyOf(c.getSource().level()).get();   // Paper: 명령을 친 월드의 난이도
             c.getSource().sendSuccess(() -> Text.translatable("commands.difficulty.query", displayName(cur)), false);
             return cur.id();
@@ -145,7 +145,7 @@ public final class WorldCommands {
     // ------------------------------------------------------------------ gamerule
 
     public static void registerGameRule(CommandDispatcher<CommandSource> d) {
-        LiteralArgumentBuilder<CommandSource> l = literal("gamerule").requires(s -> s.hasPermission(2));
+        LiteralArgumentBuilder<CommandSource> l = literal("gamerule").requires(CommandSource.needs(2));
         for (GameRules.Rule rule : GameRules.RULES.values()) if (rule.available()) l.then(ruleNode(rule));
         d.register(l);
     }
@@ -160,7 +160,7 @@ public final class WorldCommands {
 
     /** 플러그인 규칙을 /gamerule 아래에 붙인다(바닐라 규칙 뒤). 트리 재전송은 부르는 쪽 몫. */
     public static void addGameRule(CommandDispatcher<CommandSource> d, GameRules.Rule rule) {
-        d.register(literal("gamerule").requires(s -> s.hasPermission(2)).then(ruleNode(rule)));
+        d.register(literal("gamerule").requires(CommandSource.needs(2)).then(ruleNode(rule)));
     }
 
     /** /gamerule 아래의 그 규칙을 뗀다. */

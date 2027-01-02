@@ -74,7 +74,7 @@ class net.minecraft.world.entity.ai.goal.AvoidEntityGoal
 class net.minecraft.world.entity.ai.goal.BegGoal
   lookDistance:F => goal port
   lookTime:I => goal port write
-  wolf:Lnet/minecraft/world/entity/animal/Wolf; => goal-own port
+  wolf:Lnet/minecraft/world/entity/animal/wolf/Wolf; => goal-own port
   player:Lnet/minecraft/world/entity/player/Player; => goal-own port write
   level:Lnet/minecraft/server/level/ServerLevel; => goal-own port
   begTargeting:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions; => goal-own port
@@ -167,7 +167,6 @@ class net.minecraft.world.entity.ai.goal.InteractGoal
 class net.minecraft.world.entity.ai.goal.JumpGoal
 class net.minecraft.world.entity.ai.goal.LandOnOwnersShoulderGoal
   entity:Lnet/minecraft/world/entity/animal/ShoulderRidingEntity; => goal-own port
-  owner:Lnet/minecraft/server/level/ServerPlayer; => goal-own port write
   isSittingOnShoulder:Z => goal-own port write
 class net.minecraft.world.entity.ai.goal.LeapAtTargetGoal
   yd:F => goal port
@@ -351,11 +350,13 @@ class net.minecraft.world.entity.ai.goal.TemptGoal
   py:D => goal port write
   pz:D => goal port write
   speedModifier:D => goal port
-  mob:Lnet/minecraft/world/entity/PathfinderMob; => goal-own port
+  mob:Lnet/minecraft/world/entity/Mob; => goal-own port
   targetingConditions:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions; => goal-own port
   player:Lnet/minecraft/world/entity/LivingEntity; => goal-own port write
   items:Ljava/util/function/Predicate; => goal-own port
-  <init> -> @hand
+  <init>(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Predicate;Z)V -> @hand
+  <init>(Lnet/minecraft/world/entity/PathfinderMob;DLjava/util/function/Predicate;ZD)V -> @hand
+  <init>(Lnet/minecraft/world/entity/Mob;DLjava/util/function/Predicate;ZD)V -> @hand
 class net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal
   mob:Lnet/minecraft/world/entity/npc/AbstractVillager; => goal-own port
 class net.minecraft.world.entity.ai.goal.TryFindWaterGoal
@@ -441,12 +442,7 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   bodyRotationControl => org.domi.furnace.compat.nms.NmsEntityFields.bodyRotationControl read=owner
   getMoveControl -> @hand read=owner
   # 장비 목록(2026-12-18): 서버 몹의 장비 칸에 묶인 목록(final — 읽기만)
-  handItems => org.domi.furnace.compat.nms.NmsEntityFields.handItems read=any
-  armorItems => org.domi.furnace.compat.nms.NmsEntityFields.armorItems read=any
-  handDropChances => org.domi.furnace.compat.nms.NmsEntityFields.handDropChances read=owner
-  armorDropChances => org.domi.furnace.compat.nms.NmsEntityFields.armorDropChances read=owner
-  bodyArmorItem => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorItem read=any write
-  bodyArmorDropChance:F => org.domi.furnace.compat.nms.NmsEntityFields.bodyArmorDropChance read=owner write
+  dropChances => org.domi.furnace.compat.nms.NmsEntityFields.dropChances read=owner write
   getLookControl -> @hand read=owner
   getJumpControl -> @hand read=owner
   # 공격 대상(서버 몹의 target — 월드 밖 몹은 setTarget 이 UnsupportedNmsCall)
@@ -456,15 +452,15 @@ class net.minecraft.world.entity.Mob  owner=org.domi.furnace.compat.nms.NmsEntit
   getSensing -> @hand read=owner
   getTarget -> @hand read=owner
   setTarget(Lnet/minecraft/world/entity/LivingEntity;)V -> @hand write
-  setTarget(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z -> @hand write
+  setTarget(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;)Z -> @hand write
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   ambientSoundTime:I => server read=owner write
   persistenceRequired:Z => server read=owner write
   xpReward:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-  restrictRadius:F => server read=owner write
+  homeRadius:I => org.domi.furnace.compat.nms.NmsEntityServerFields.mobHomeRadius read=owner write
   aware => org.domi.furnace.compat.nms.NmsEntityFields.mobAware read=owner write
-  restrictCenter => org.domi.furnace.compat.nms.NmsEntityServerFields.mobRestrictCenter read=owner write
+  homePosition => org.domi.furnace.compat.nms.NmsEntityServerFields.mobHomePosition read=owner write
 
 # 감각(Mob.getSensing 이 돌려준다 — 생성자·필드는 Paper 몸통, 보기는 NmsLinkedSensing)
 ref net.minecraft.world.entity.ai.sensing.Sensing

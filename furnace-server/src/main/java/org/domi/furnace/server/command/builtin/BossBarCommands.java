@@ -56,7 +56,7 @@ public final class BossBarCommands {
         for (CustomBossEvent.Overlay o : CustomBossEvent.Overlay.values()) {
             setStyle.then(literal(o.key()).executes(c -> setStyle(c.getSource(), bar(c), o)));
         }
-        d.register(literal("bossbar").requires(s -> s.hasPermission(2))
+        d.register(literal("bossbar").requires(CommandSource.needs(2))
                 .then(literal("add").then(argument("id", ResourceLocationArgument.id())
                         .then(argument("name", ComponentArgument.textComponent()).executes(c ->
                                 EntityOps.result(c.getSource(), create(c.getSource(), ResourceLocationArgument.getId(c, "id"), ComponentArgument.getComponent(c, "name")))))))

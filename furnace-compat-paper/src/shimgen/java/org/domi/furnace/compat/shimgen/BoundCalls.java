@@ -41,7 +41,7 @@ final class BoundCalls {
             "net/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data",
             "net/minecraft/world/level/gameevent/vibrations/VibrationSelector",
             "net/minecraft/world/level/block/entity/trialspawner/TrialSpawner",
-            "net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData",
+            "net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData",
             "net/minecraft/world/level/biome/MultiNoiseBiomeSource",
             "net/minecraft/world/level/block/SculkSpreader",
             "net/minecraft/world/level/dimension/end/EndDragonFight",

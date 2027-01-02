@@ -62,7 +62,7 @@ public final class AdvancementCommands {
     }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("advancement").requires(s -> s.hasPermission(2))
+        d.register(literal("advancement").requires(CommandSource.needs(2))
                 .then(branch(Action.GRANT))
                 .then(branch(Action.REVOKE)));
     }
@@ -111,12 +111,12 @@ public final class AdvancementCommands {
 
     private static int perform(CommandContext<CommandSource> c, Action action, Mode mode) throws CommandSyntaxException {
         Advancement a = advancement(c);
-        return performMany(c.getSource(), EntityArgument.getPlayers(c, "targets"), action, select(manager(c.getSource()), a, mode));
+        return performMany(c.getSource(), EntityArgument.getPlayers(c, "targets"), action, select(manager(c.getSource()), a, mode), true);
     }
 
     private static int performAll(CommandContext<CommandSource> c, Action action) throws CommandSyntaxException {
         AdvancementManager m = manager(c.getSource());
-        return performMany(c.getSource(), EntityArgument.getPlayers(c, "targets"), action, m == null ? List.of() : new ArrayList<>(m.all()));
+        return performMany(c.getSource(), EntityArgument.getPlayers(c, "targets"), action, m == null ? List.of() : new ArrayList<>(m.all()), false);
     }
 
     /** 바닐라 grant: 이미 달성이면 거짓, 아니면 남은 조건을 모두. revoke: 진행이 없으면 거짓, 아니면 달성한 조건을 모두. */
@@ -132,13 +132,15 @@ public final class AdvancementCommands {
         return true;
     }
 
-    private static int performMany(CommandSource source, Collection<Player> targets, Action action, List<Advancement> list) throws CommandSyntaxException {
+    private static int performMany(CommandSource source, Collection<Player> targets, Action action, List<Advancement> list, boolean showAdvancements) throws CommandSyntaxException {
         String key = "commands.advancement." + (action == Action.GRANT ? "grant" : "revoke");
         int count = 0;
         for (Player p : targets) {
             PlayerAdvancements adv = p.advancements();
             if (adv == null) continue;
+            if (!showAdvancements) adv.flushDirty(true);   // 앞서 쌓인 것은 알림과 함께 먼저 보낸다
             for (Advancement a : list) if (apply(adv, action, a)) count++;
+            if (!showAdvancements) adv.flushDirty(false);
         }
         Object targetArg = targets.size() == 1 ? targets.iterator().next().displayName() : targets.size();
         String who = targets.size() == 1 ? ".to.one" : ".to.many";

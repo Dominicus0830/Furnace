@@ -31,7 +31,7 @@ public final class SpectateCommand {
     private static final DynamicCommandExceptionType ERROR_NOT_SPECTATOR = new DynamicCommandExceptionType(n -> Text.translatable("commands.spectate.not_spectator", n));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("spectate").requires(s -> s.hasPermission(2))
+        d.register(literal("spectate").requires(CommandSource.needs(2))
                 .executes(c -> EntityOps.result(c.getSource(), spectate(c.getSource(), null, c.getSource().getPlayerOrException())))
                 .then(argument("target", EntityArgument.entity())
                         .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntityAsync(c, "target",

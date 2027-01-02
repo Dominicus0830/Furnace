@@ -224,7 +224,7 @@ public final class ShimMobValuesProbe {
         Entity z = spawn(EntityType.ZOMBIE_VILLAGER, 0.5, 6.5);
         on(() -> {
             var price = new ItemStack(Items.EMERALD, 3);
-            var cost = new net.minecraft.world.item.trading.ItemCost(price.getItemHolder(), 3, net.minecraft.core.component.DataComponentPredicate.EMPTY, price);
+            var cost = new net.minecraft.world.item.trading.ItemCost(price.getItemHolder(), 3, net.minecraft.core.component.DataComponentExactPredicate.EMPTY, price);
             var offers = new net.minecraft.world.item.trading.MerchantOffers();
             offers.add(new net.minecraft.world.item.trading.MerchantOffer(cost, java.util.Optional.empty(), new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
             call(z, "setTradeOffers", offers);
@@ -242,7 +242,7 @@ public final class ShimMobValuesProbe {
             var data = (net.minecraft.world.entity.npc.VillagerData) call(z, "getVillagerData");
             // 직업은 태어날 때 무작위라 지금과 다른 것으로 바꾼다(같으면 거래를 버리지 않는다)
             var librarian = net.minecraft.world.entity.npc.VillagerProfession.LIBRARIAN;
-            call(z, "setVillagerData", data.setProfession(data.getProfession() == librarian ? net.minecraft.world.entity.npc.VillagerProfession.FARMER : librarian));
+            call(z, "setVillagerData", data.withProfession(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(data.profession().is(librarian) ? net.minecraft.world.entity.npc.VillagerProfession.FARMER : librarian)));
             check(out, "a new profession drops the offers", null, get(z, "ZombieVillager$tradeOffers"));
             return null;
         });

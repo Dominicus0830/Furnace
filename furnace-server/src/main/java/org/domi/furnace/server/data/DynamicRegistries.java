@@ -33,9 +33,10 @@ public final class DynamicRegistries {
 
     /** 데이터 팩에서 읽는 동기화 레지스트리. */
     public static final List<String> DATA_DRIVEN = List.of(
-            "minecraft:banner_pattern", "minecraft:chat_type", "minecraft:enchantment", "minecraft:instrument", "minecraft:jukebox_song",
-            "minecraft:painting_variant",
-            "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:wolf_variant");
+            "minecraft:banner_pattern", "minecraft:cat_variant", "minecraft:chat_type", "minecraft:chicken_variant", "minecraft:cow_variant",
+            "minecraft:dialog", "minecraft:enchantment", "minecraft:frog_variant", "minecraft:instrument", "minecraft:jukebox_song",
+            "minecraft:painting_variant", "minecraft:pig_variant", "minecraft:test_environment", "minecraft:test_instance",
+            "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:wolf_sound_variant", "minecraft:wolf_variant");
 
     /** 플러그인이 부트스트랩 훅으로 더한 항목(데이터 팩 JSON 과 같은 꼴). 같은 id 의 데이터 팩 파일이 있으면 그쪽이 이긴다. */
     public record Contribution(String owner, String registry, String id, JsonObject json) {}
@@ -394,7 +395,15 @@ public final class DynamicRegistries {
 
     static String validate(String registry, JsonObject o) {
         return switch (registry) {
-            case "minecraft:wolf_variant" -> req(o, "wild_texture", "tame_texture", "angry_texture", "biomes");
+            case "minecraft:wolf_variant" -> {
+                String e = req(o, "assets", "spawn_conditions");
+                yield e == null && o.get("assets").isJsonObject() ? req(o.getAsJsonObject("assets"), "wild", "tame", "angry") : e;
+            }
+            case "minecraft:cat_variant", "minecraft:frog_variant", "minecraft:pig_variant", "minecraft:cow_variant", "minecraft:chicken_variant" ->
+                    req(o, "asset_id", "spawn_conditions");
+            case "minecraft:wolf_sound_variant" -> req(o, "ambient_sound", "death_sound", "growl_sound", "hurt_sound", "pant_sound", "whine_sound");
+            case "minecraft:dialog" -> req(o, "type", "title");
+            case "minecraft:test_environment", "minecraft:test_instance" -> req(o, "type");
             case "minecraft:painting_variant" -> {
                 String e = req(o, "asset_id", "width", "height");
                 if (e != null) yield e;
@@ -407,8 +416,8 @@ public final class DynamicRegistries {
             }
             case "minecraft:banner_pattern" -> req(o, "asset_id", "translation_key");
             case "minecraft:chat_type" -> req(o, "chat", "narration");
-            case "minecraft:trim_material" -> req(o, "asset_name", "ingredient", "description");
-            case "minecraft:trim_pattern" -> req(o, "asset_id", "template_item", "description");
+            case "minecraft:trim_material" -> req(o, "asset_name", "description");
+            case "minecraft:trim_pattern" -> req(o, "asset_id", "description");
             case "minecraft:jukebox_song" -> req(o, "sound_event", "description", "length_in_seconds", "comparator_output");
             case "minecraft:instrument" -> {
                 String e = req(o, "sound_event", "use_duration", "range", "description");

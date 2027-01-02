@@ -122,13 +122,19 @@ public final class ItemStackCodecs {
     };
 
     /** 클라이언트가 보낸 아이템 — 깊이 한도가 저장 한도보다 낮다({@link NbtVals#CLIENT_ITEM_DEPTH}). */
-    public static ItemStack readFromClient(ByteBuf buf) {
-        ItemStack s = readStack(buf);
+    public static ItemStack readFromClient(ByteBuf buf) { return checkDepth(readStack(buf, false)); }
+
+    /** OPTIONAL_UNTRUSTED_STREAM_CODEC: 컴포넌트 값마다 길이가 앞에 붙은 꼴(크리에이티브 칸). */
+    public static ItemStack readUntrusted(ByteBuf buf) { return checkDepth(readStack(buf, true)); }
+
+    private static ItemStack checkDepth(ItemStack s) {
         if (!s.patch().isEmpty() && NbtVals.deeperThan(s.patch().entries(), NbtVals.CLIENT_ITEM_DEPTH - 1)) throw new CodecException("Item is nested too deeply");
         return s;
     }
 
-    public static ItemStack readStack(ByteBuf buf) {
+    public static ItemStack readStack(ByteBuf buf) { return readStack(buf, false); }
+
+    private static ItemStack readStack(ByteBuf buf, boolean delimited) {
         int count = Types.readVarInt(buf);
         if (count <= 0) return ItemStack.EMPTY;
         int itemId = Types.readVarInt(buf);
@@ -139,7 +145,7 @@ public final class ItemStackCodecs {
         ComponentPatch patch;
         nesting[0]++;
         try {
-            patch = ComponentPatch.read(buf).normalizedFor(name);
+            patch = ComponentPatch.read(buf, delimited).normalizedFor(name);
         } finally {
             nesting[0]--;
         }

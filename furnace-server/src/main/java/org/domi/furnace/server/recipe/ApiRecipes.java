@@ -46,9 +46,9 @@ public final class ApiRecipes {
             case org.domi.furnace.api.recipe.Recipe.SmithingTransform s -> new Recipe.SmithingTransform(ingredient(s.template(), ctx, items, true),
                     ingredient(s.base(), ctx, items, true), ingredient(s.addition(), ctx, items, true), result(s.result(), ctx, items));
             case org.domi.furnace.api.recipe.Recipe.SmithingTrim t -> new Recipe.SmithingTrim(ingredient(t.template(), ctx, items, true),
-                    ingredient(t.base(), ctx, items, true), ingredient(t.addition(), ctx, items, true));
+                    ingredient(t.base(), ctx, items, true), ingredient(t.addition(), ctx, items, true), ResourceId.parse(t.pattern()));
             case org.domi.furnace.api.recipe.Recipe.Transmute t -> new Recipe.Transmute(t.group(), craftingCategory(t.category()),
-                    ingredient(t.input(), ctx, items, false), ingredient(t.material(), ctx, items, false), result(t.result(), ctx, items).item());
+                    ingredient(t.input(), ctx, items, false), ingredient(t.material(), ctx, items, false), result(t.result(), ctx, items));
             case org.domi.furnace.api.recipe.Recipe.Special sp -> throw new IllegalArgumentException("a special recipe cannot be registered: " + sp.type());
         };
     }
@@ -216,9 +216,9 @@ public final class ApiRecipes {
             case Recipe.SmithingTransform s -> new org.domi.furnace.api.recipe.Recipe.SmithingTransform(choice(s.template(), items), choice(s.base(), items),
                     choice(s.addition(), items), result(s.result(), ctx, items));
             case Recipe.SmithingTrim t -> new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(t.template(), items), choice(t.base(), items),
-                    choice(t.addition(), items));
+                    choice(t.addition(), items), t.pattern().toString());
             case Recipe.Transmute t -> new org.domi.furnace.api.recipe.Recipe.Transmute(t.group(), category(t.category()), choice(t.input(), items),
-                    choice(t.material(), items), result(new Recipe.Result(t.result(), 1, org.domi.furnace.server.item.ComponentPatch.EMPTY), ctx, items));
+                    choice(t.material(), items), result(t.result(), ctx, items));
             case Recipe.Smithing t -> new org.domi.furnace.api.recipe.Recipe.Special(t.type());
             case Recipe.Special sp -> new org.domi.furnace.api.recipe.Recipe.Special(sp.type());
         };

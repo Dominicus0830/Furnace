@@ -4,15 +4,25 @@ package org.domi.furnace.api.item;
 
 import java.util.List;
 
-public record AttributeModifiers(List<Entry> modifiers, boolean showInTooltip) {
+public record AttributeModifiers(List<Entry> modifiers) {
 
-    public static final AttributeModifiers EMPTY = new AttributeModifiers(List.of(), true);
+    public static final AttributeModifiers EMPTY = new AttributeModifiers(List.of());
 
     public AttributeModifiers {
         modifiers = List.copyOf(modifiers);
     }
 
-    public AttributeModifiers(List<Entry> modifiers) { this(modifiers, true); }
+    /** 설명에 나오는 모양: 기본(바닐라 줄), 숨김, 다른 글로 바꿈. */
+    public sealed interface Display {
+        Display DEFAULT = new Default();
+        Display HIDDEN = new Hidden();
+
+        record Default() implements Display {}
+
+        record Hidden() implements Display {}
+
+        record Override(org.domi.furnace.api.text.Text text) implements Display {}
+    }
 
     public enum Operation {
         ADD_VALUE("add_value"), ADD_MULTIPLIED_BASE("add_multiplied_base"), ADD_MULTIPLIED_TOTAL("add_multiplied_total");
@@ -29,19 +39,23 @@ public record AttributeModifiers(List<Entry> modifiers, boolean showInTooltip) {
         }
     }
 
-    /** slot: any, mainhand, offhand, hand, feet, legs, chest, head, armor, body. */
-    public record Entry(String attribute, String id, double amount, Operation operation, String slot) {
+    /** slot: any, mainhand, offhand, hand, feet, legs, chest, head, armor, body, saddle. */
+    public record Entry(String attribute, String id, double amount, Operation operation, String slot, Display display) {
         public Entry {
             if (attribute.indexOf(':') < 0) attribute = "minecraft:" + attribute;
             if (id.indexOf(':') < 0) id = "minecraft:" + id;
         }
 
         public Entry(String attribute, String id, double amount, Operation operation) { this(attribute, id, amount, operation, "any"); }
+
+        public Entry(String attribute, String id, double amount, Operation operation, String slot) {
+            this(attribute, id, amount, operation, slot, Display.DEFAULT);
+        }
     }
 
     public AttributeModifiers with(Entry e) {
         java.util.ArrayList<Entry> l = new java.util.ArrayList<>(modifiers);
         l.add(e);
-        return new AttributeModifiers(l, showInTooltip);
+        return new AttributeModifiers(l);
     }
 }

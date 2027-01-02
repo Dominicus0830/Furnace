@@ -284,11 +284,6 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         else java.util.Objects.checkIndex(slot, slots.size());
     }
 
-    /** 바닐라 setRemoteSlotNoCopy: {@link #setRemoteSlot} 과 같고 없는 칸이면 아무 일도 없다. */
-    public void setRemoteSlotNoCopy(int slot, ItemStack stack) {
-        if (furnaceServerWindow()) org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.AbstractContainerMenu$setRemoteSlotNoCopy(this, slot, stack);
-    }
-
     /** 바닐라 broadcastFullState: 듣는 이에게 칸 전부를 다시 알리고 {@link #sendAllDataToRemote}. */
     public void broadcastFullState() {
         if (furnaceServerWindow()) {

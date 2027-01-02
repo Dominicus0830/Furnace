@@ -95,7 +95,7 @@ public final class RecipeDisplays {
             case Recipe.Shapeless s -> new RecipeDisplay.Shapeless(ingredients(s.ingredients(), ctx), stack(s.result(), ctx),
                     item(ctx, "minecraft:crafting_table"));
             case Recipe.Transmute t -> new RecipeDisplay.Shapeless(ingredients(t.placementIngredients(), ctx),
-                    new SlotDisplay.Item(id(ctx, t.result().toString())), item(ctx, "minecraft:crafting_table"));
+                    stack(t.result(), ctx), item(ctx, "minecraft:crafting_table"));
             case Recipe.Special s -> s.type().equals("minecraft:crafting_special_mapextending") ? mapExtending(ctx) : null;
             case Recipe.Cooking c -> new RecipeDisplay.Furnace(ingredient(c.ingredient(), ctx), new SlotDisplay.AnyFuel(),
                     stack(c.result(), ctx), item(ctx, switch (c.type()) {
@@ -110,7 +110,7 @@ public final class RecipeDisplays {
                     ingredient(s.addition(), ctx), stack(s.result(), ctx), item(ctx, "minecraft:smithing_table"));
             case Recipe.SmithingTrim s -> {
                 SlotDisplay template = ingredient(s.template(), ctx), base = ingredient(s.base(), ctx), addition = ingredient(s.addition(), ctx);
-                yield new RecipeDisplay.Smithing(template, base, addition, new SlotDisplay.SmithingTrim(base, addition, template),
+                yield new RecipeDisplay.Smithing(template, base, addition, new SlotDisplay.SmithingTrim(base, addition, s.pattern()),
                         item(ctx, "minecraft:smithing_table"));
             }
             default -> null;

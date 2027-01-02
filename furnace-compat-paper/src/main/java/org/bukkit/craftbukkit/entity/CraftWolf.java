@@ -11,7 +11,7 @@ public class CraftWolf extends org.bukkit.craftbukkit.entity.CraftTameableAnimal
     public CraftWolf(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
     /** Paper {@code CraftWolf(server, entity)}. */
-    public CraftWolf(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Wolf entity) { super(server, entity); }
+    public CraftWolf(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.wolf.Wolf entity) { super(server, entity); }
 
     @Override
     public boolean isAngry() { return EntityStates.read(furnaceHandle(), M, MobState::angerTime, 0, "Wolf#isAngry") > 0; }
@@ -55,22 +55,22 @@ public class CraftWolf extends org.bukkit.craftbukkit.entity.CraftTameableAnimal
     }
 
     /** Paper CraftWolf.CraftVariant: 늑대 변종 하나. 키마다 한 객체. 문자열은 키 전체. */
-    public static class CraftVariant implements Variant, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.entity.animal.WolfVariant> {
+    public static class CraftVariant implements Variant, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.entity.animal.wolf.WolfVariant> {
 
         private final org.bukkit.NamespacedKey key;
-        private final net.minecraft.world.entity.animal.WolfVariant variant;
+        private final net.minecraft.world.entity.animal.wolf.WolfVariant variant;
 
         /** Paper 와 같은 생성자. handle 이 null 이면 getHandle 이 같은 키의 NMS 값을 서버 레지스트리에서 찾는다. */
-        public CraftVariant(org.bukkit.NamespacedKey key, net.minecraft.world.entity.animal.WolfVariant variant) {
+        public CraftVariant(org.bukkit.NamespacedKey key, net.minecraft.world.entity.animal.wolf.WolfVariant variant) {
             this.key = key;
             this.variant = variant;
         }
 
         /** 같은 키의 NMS 값(Paper 는 만들 때 받은 값 — Furnace 는 서버 레지스트리에서 키로 찾는다). */
         @Override
-        public net.minecraft.world.entity.animal.WolfVariant getHandle() {
+        public net.minecraft.world.entity.animal.wolf.WolfVariant getHandle() {
             if (variant != null) return variant;
-            return (net.minecraft.world.entity.animal.WolfVariant) org.domi.furnace.compat.nms.CraftConvert.bukkitToMinecraft(this, net.minecraft.core.registries.Registries.WOLF_VARIANT, "CraftWolf.CraftVariant#getHandle");
+            return (net.minecraft.world.entity.animal.wolf.WolfVariant) org.domi.furnace.compat.nms.CraftConvert.bukkitToMinecraft(this, net.minecraft.core.registries.Registries.WOLF_VARIANT, "CraftWolf.CraftVariant#getHandle");
         }
 
         @Override

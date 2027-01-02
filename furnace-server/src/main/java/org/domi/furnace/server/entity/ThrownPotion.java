@@ -1,4 +1,4 @@
-// 바닐라 ThrownPotion(투척/지속 물약 공통): 맞으면 반경 4×2×4 안 생물에게 효과(거리 비례), 물이면 불·양초·모닥불과 불붙은 몹을 끄고 물 감응 몹을 다치게 한다.
+// 바닐라 AbstractThrownPotion 과 두 물약(투척 ThrownSplashPotion·지속 ThrownLingeringPotion): 맞으면 반경 4×2×4 안 생물에게 효과(거리 비례), 물이면 불·양초·모닥불과 불붙은 몹을 끄고 물 감응 몹을 다치게 한다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.B;
@@ -11,12 +11,31 @@ import org.domi.furnace.server.block.types.CampfireBlock;
 import org.domi.furnace.server.effect.MobEffectInstance;
 import org.domi.furnace.server.effect.Potions;
 
-@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.ThrownPotion")
-public class ThrownPotion extends ThrowableProjectile {
+@org.domi.furnace.server.VanillaPort({
+        "net.minecraft.world.entity.projectile.AbstractThrownPotion",
+        "net.minecraft.world.entity.projectile.ThrownSplashPotion",
+        "net.minecraft.world.entity.projectile.ThrownLingeringPotion"})
+public abstract class ThrownPotion extends ThrowableProjectile {
 
-    public ThrownPotion(ChunkLevel level, int id) { super(EntityType.POTION, level, id); }
+    protected ThrownPotion(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
 
-    @Override protected String defaultItem() { return "minecraft:splash_potion"; }
+    public static final class Splash extends ThrownPotion {
+        public Splash(ChunkLevel level, int id) { super(EntityType.SPLASH_POTION, level, id); }
+
+        @Override protected String defaultItem() { return "minecraft:splash_potion"; }
+    }
+
+    public static final class Lingering extends ThrownPotion {
+        public Lingering(ChunkLevel level, int id) { super(EntityType.LINGERING_POTION, level, id); }
+
+        @Override protected String defaultItem() { return "minecraft:lingering_potion"; }
+    }
+
+    /** 던지는 물약 아이템(LingeringPotionItem·SplashPotionItem.createPotion)에 맞는 엔티티. */
+    public static ThrownPotion forItem(ChunkLevel level, ItemStack stack) {
+        return stack.itemId() == org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:lingering_potion")
+                ? new Lingering(level, level.nextEntityId()) : new Splash(level, level.nextEntityId());
+    }
 
     @Override protected double defaultGravity() { return 0.05; }
 
@@ -62,7 +81,7 @@ public class ThrownPotion extends ThrowableProjectile {
         java.util.List<MobEffectInstance> effects = Consuming.potionEffects(stack);
         boolean shown;
         if (Consuming.isWaterPotion(stack)) shown = applyWater(hit);
-        else if (stack.itemId() == org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lingering_potion")) shown = makeCloud(stack, hit);
+        else if (this instanceof Lingering) shown = makeCloud(stack, hit);
         else shown = applySplash(effects, hit);
         if (shown) {
             int color = Consuming.potionColor(stack);

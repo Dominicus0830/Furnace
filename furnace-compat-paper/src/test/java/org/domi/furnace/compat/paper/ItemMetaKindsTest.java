@@ -67,7 +67,7 @@ class ItemMetaKindsTest {
         java.util.List<String> wrong = new java.util.ArrayList<>();
         java.util.Map<String, Integer> pending = new java.util.TreeMap<>();
         int matched = 0;
-        try (var in = ItemMetaKindsTest.class.getResourceAsStream("/craft-identity-paper-1.21.4.tsv")) {
+        try (var in = ItemMetaKindsTest.class.getResourceAsStream("/craft-identity-paper-1.21.8.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (!line.startsWith("itemmeta.")) continue;
                 String[] t = line.split("\t");
@@ -142,7 +142,7 @@ class ItemMetaKindsTest {
         meta.setColor(Color.fromRGB(0x112233));
         assertTrue(meta.isDyed());
         assertTrue(boots.setItemMeta(meta));
-        assertEquals(new DyedColor(0x112233, true), boots.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(new DyedColor(0x112233), boots.asFurnace().get(ItemComponents.DYED_COLOR));
 
         LeatherArmorMeta back = (LeatherArmorMeta) boots.getItemMeta();
         assertEquals(Color.fromRGB(0x112233), back.getColor());
@@ -170,7 +170,7 @@ class ItemMetaKindsTest {
         meta.setColor(Color.RED);
         meta.addItemFlags(ItemFlag.HIDE_DYE);
         chest.setItemMeta(meta);
-        assertEquals(new DyedColor(0xFF0000, false), chest.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(new DyedColor(0xFF0000), chest.asFurnace().get(ItemComponents.DYED_COLOR));
         assertTrue(chest.getItemMeta().hasItemFlag(ItemFlag.HIDE_DYE));
     }
 
@@ -361,7 +361,7 @@ class ItemMetaKindsTest {
 
         ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
         assertTrue(helmet.setItemMeta(meta));
-        assertEquals(new DyedColor(0xAA0011, false), helmet.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(new DyedColor(0xAA0011), helmet.asFurnace().get(ItemComponents.DYED_COLOR));
         assertEquals(leather, helmet.getItemMeta());
     }
 
@@ -386,7 +386,7 @@ class ItemMetaKindsTest {
         }
         ItemStack back = read.getItemStack("item");
         assertEquals(chest, back);
-        assertEquals(new DyedColor(0x336699, false), back.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(new DyedColor(0x336699), back.asFurnace().get(ItemComponents.DYED_COLOR));
         assertInstanceOf(LeatherArmorMeta.class, back.getItemMeta());
     }
 
@@ -431,7 +431,7 @@ class ItemMetaKindsTest {
             assertEquals(Color.fromRGB(0xAA0011), leather.getColor());
             ItemStack stack = new ItemStack(m);
             assertTrue(stack.setItemMeta(meta), m.name());
-            assertEquals(new DyedColor(0xAA0011, true), stack.asFurnace().get(ItemComponents.DYED_COLOR), m.name());
+            assertEquals(new DyedColor(0xAA0011), stack.asFurnace().get(ItemComponents.DYED_COLOR), m.name());
         }
         // 말 갑옷에는 방어구용 메타가 붙지 않는다(Paper)
         assertFalse(new ItemStack(Material.LEATHER_HORSE_ARMOR).setItemMeta(SerializableMeta.deserialize(paper)));

@@ -22,12 +22,12 @@ class PaletteDirectWriteBench {
 
     @Test
     void oldVsNew() throws Exception {
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
-        var biomes = RegistrySet.load("registries/1.21.4.txt").entries("minecraft:worldgen/biome");
-        var codec = new AnvilChunkCodec(reg, ItemRegistry.load("items/1.21.4.txt"), biomes,
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.8.txt");
+        var biomes = RegistrySet.load("registries/1.21.8.txt").entries("minecraft:worldgen/biome");
+        var codec = new AnvilChunkCodec(reg, ItemRegistry.load("items/1.21.8.txt"), biomes,
                 biomes.indexOf("minecraft:plains"), ChunkColumn.MIN_Y, ChunkColumn.SECTION_COUNT);
         // 노이즈 오버월드 3×3 완성 청크(생성 그대로), 디스크 왕복한 사본, 그 사본을 편집한 것
-        var source = org.domi.furnace.server.world.gen.NoiseWorldSource.overworld(12345L, reg, RegistrySet.load("registries/1.21.4.txt"));
+        var source = org.domi.furnace.server.world.gen.NoiseWorldSource.overworld(12345L, reg, RegistrySet.load("registries/1.21.8.txt"));
         List<ChunkColumn> plain = new ArrayList<>(), loaded = new ArrayList<>(), edited = new ArrayList<>();
         int[] extra = {reg.defaultStateId("minecraft:torch"), reg.defaultStateId("minecraft:oak_planks"),
                 reg.defaultStateId("minecraft:glass"), reg.defaultStateId("minecraft:chest")};
@@ -106,7 +106,7 @@ class PaletteDirectWriteBench {
     static ChunkSnapshot lazyFlattened(ChunkSnapshot snap) {
         ChunkSnapshot.Section[] src = snap.sections(), out = new ChunkSnapshot.Section[src.length];
         for (int i = 0; i < src.length; i++) out[i] = new ChunkSnapshot.Section(src[i].nonAirCount(), src[i].blocks(), src[i].biomes());
-        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), out,
+        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), snap.noLeavesHeightmap(), out,
                 snap.blockEntities(), snap.save(), snap.light());
     }
 }

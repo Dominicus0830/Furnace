@@ -35,7 +35,8 @@ public final class Components {
         if (p.isString()) return p.getAsString();
         BigDecimal d = p.getAsBigDecimal();
         if (d.scale() <= 0 || d.stripTrailingZeros().scale() <= 0) {
-            try { return d.intValueExact(); } catch (ArithmeticException ex) { return d.longValue(); }
+            try { return d.intValueExact(); } catch (ArithmeticException ex) { /* long 밖(예: 3.4028235E38)은 아래 double */ }
+            try { return d.longValueExact(); } catch (ArithmeticException ex) { return d.doubleValue(); }
         }
         return d.doubleValue();
     }

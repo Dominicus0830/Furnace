@@ -15,7 +15,7 @@ public final class BackupCommands {
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(literal("furnace")
-                .then(literal("backup").requires(s -> s.hasPermission(4))
+                .then(literal("backup").requires(CommandSource.needs(4))
                         .executes(c -> start(c.getSource()))
                         .then(literal("status").executes(c -> status(c.getSource())))));
     }

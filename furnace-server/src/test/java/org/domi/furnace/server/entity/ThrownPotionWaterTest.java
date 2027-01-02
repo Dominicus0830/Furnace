@@ -25,7 +25,7 @@ class ThrownPotionWaterTest {
     private static int state(String name) { return B.defaultState(B.id("minecraft:" + name)); }
 
     private static ThrownPotion potion(ProjectileBlockHitTest.Level level, String potionId) {
-        var p = new ThrownPotion(level, level.nextEntityId());
+        var p = new ThrownPotion.Splash(level, level.nextEntityId());
         p.setItem(ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "splash_potion"), 1), "minecraft:potion_contents", Map.of("potion", potionId)));
         level.addFreshEntity(p);
         return p;

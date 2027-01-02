@@ -8,7 +8,7 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 import java.util.ArrayList;
 import java.util.List;
 
-public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] worldSurfaceHeightmap,
+public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] worldSurfaceHeightmap, long[] noLeavesHeightmap,
                              Section[] sections, List<BlockEntitySnapshot> blockEntities, SaveData save, Light light) {
 
     /** 빛 배열 복사본(ChunkLight 의 틀 그대로, 아직 빛이 없는 청크면 ChunkSnapshot.light 가 null). */
@@ -16,7 +16,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
 
     /** 빛 배열을 뺀 사본(저장하면 isLightOn=0 — 바닐라가 열 때 다시 계산한다). */
     public ChunkSnapshot withoutLight() {
-        return new ChunkSnapshot(chunkX, chunkZ, heightmap, worldSurfaceHeightmap, sections, blockEntities, save, null);
+        return new ChunkSnapshot(chunkX, chunkZ, heightmap, worldSurfaceHeightmap, noLeavesHeightmap, sections, blockEntities, save, null);
     }
 
 
@@ -166,7 +166,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
                 beOut.add(new BlockEntitySnapshot(p.x() & 15, p.y(), p.z() & 15, be.typeId(), tag == null || tag.tags().isEmpty() ? null : tag));
             }
         }
-        return new ChunkSnapshot(chunkX, chunkZ, col.motionBlockingHeightmap(), col.worldSurfaceHeightmap(), out, beOut, null, copyLight(col));
+        return new ChunkSnapshot(chunkX, chunkZ, col.motionBlockingHeightmap(), col.worldSurfaceHeightmap(), col.motionBlockingNoLeavesHeightmap(), out, beOut, null, copyLight(col));
     }
 
     /**
@@ -199,7 +199,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             if (out == null) out = secs.clone();
             out[i] = new Section(secs[i].nonAirCount(), secs[i].packetNonEmpty(), edited[i], secs[i].biomes());
         }
-        return out == null ? base : new ChunkSnapshot(chunkX, chunkZ, base.heightmap(), base.worldSurfaceHeightmap(), out, base.blockEntities(), base.save(), base.light());
+        return out == null ? base : new ChunkSnapshot(chunkX, chunkZ, base.heightmap(), base.worldSurfaceHeightmap(), base.noLeavesHeightmap(), out, base.blockEntities(), base.save(), base.light());
     }
 
     /** region 스레드서 호출 — 디스크 저장용(of + 높이맵 4종·생성 블록 엔티티·엔티티·미지 NBT 사본). */
@@ -236,7 +236,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             }
             if (ce.customName != null || ce.lock != null || !ce.components().isEmpty()) {   // 이름·잠금·남은 컴포넌트
                 if (tag == null) tag = new NbtCompound();
-                if (ce.customName != null) tag.putString("CustomName", ce.customName);
+                if (ce.customName != null) tag.put("CustomName", org.domi.furnace.server.item.FlatText.toTag(ce.customName));
                 org.domi.furnace.server.item.LockCode.save(tag, ce.lock);
                 NbtCompound full = ce.saveWithoutMetadata();
                 if (full.tags().get("components") instanceof NbtCompound c) tag.putCompound("components", c);
@@ -272,9 +272,9 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             if (extra == null) extra = new NbtCompound();
             extra.putCompound("structures", col.structures().toNbt());
         }
-        SaveData save = new SaveData(col.minY(), col.oceanFloorHeightmap(), col.motionBlockingNoLeavesHeightmap(),
+        SaveData save = new SaveData(col.minY(), col.oceanFloorHeightmap(), base.noLeavesHeightmap,
                 generated, entities, extra, col.inhabitedTime());
-        return new ChunkSnapshot(chunkX, chunkZ, base.heightmap, base.worldSurfaceHeightmap, base.sections, chests, save, base.light);
+        return new ChunkSnapshot(chunkX, chunkZ, base.heightmap, base.worldSurfaceHeightmap, base.noLeavesHeightmap, base.sections, chests, save, base.light);
     }
 
     /** 저장 전 내부 꼴: Compound{ Items: List<Compound>{Slot,Id,Count,components?} }, 빈 체스트면 null(=updateTag 없음). */

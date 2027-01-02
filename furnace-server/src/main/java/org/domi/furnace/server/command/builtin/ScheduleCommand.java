@@ -34,7 +34,7 @@ public final class ScheduleCommand {
             (c, b) -> SharedSuggestions.suggest(c.getSource().getServer().scheduledEvents().names(), b);
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("schedule").requires(s -> s.hasPermission(2))
+        d.register(literal("schedule").requires(CommandSource.needs(2))
                 .then(literal("function")
                         .then(argument("function", FunctionArgument.functions()).suggests(FunctionCommands.SUGGEST_FUNCTION)
                                 .then(argument("time", TimeArgument.time())

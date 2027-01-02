@@ -236,11 +236,8 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public int nextEntityId() { return f().packets().nextEntityId(); }
 
-    /**
-     * Paper 의 매핑 지문(Spigot 이름 매핑 판) — 플러그인이 "같은 판의 서버인가"를 이 문자열로 확인한다(SkinsRestorer 등, 리플렉션).
-     * 값은 이 판 Paper 서버 바이트코드의 상수 그대로(gradle/minecraft.properties 의 mc.paperMappings).
-     */
-    public String getMappingsVersion() { return org.domi.furnace.api.GameVersion.PAPER_MAPPINGS; }
+    /** Paper 는 1.21.5 부터 매핑 지문을 돌려주지 않고 예외를 던진다 — 플러그인은 ServerBuildInfo 로 판을 본다. */
+    public String getMappingsVersion() { throw new UnsupportedOperationException("Use ServerBuildInfo#minecraftVersionId instead."); }
 
     /**
      * Paper: 더 받는 것이 있는 통계는 "minecraft.custom:minecraft.&lt;Bukkit 키&gt;"(Paper 그대로 — 바닐라 기준 이름이 아니다), 없는 통계는 바닐라 사용자 통계 이름

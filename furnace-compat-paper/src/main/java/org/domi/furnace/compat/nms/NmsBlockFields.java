@@ -160,11 +160,16 @@ public final class NmsBlockFields {
 
     public static float amethystHeight(Block self) { return Float.parseFloat(param(self, "height")); }
 
-    public static float amethystAabbOffset(Block self) { return Float.parseFloat(param(self, "aabb_offset")); }
+    public static float amethystWidth(Block self) { return Float.parseFloat(param(self, "width")); }
 
-    /** 담장·유리판의 모양 번호 기억표. 값은 Paper 몸통이 상태에서 계산해 넣으므로 빈 표면 된다. */
-    public static it.unimi.dsi.fastutil.objects.Object2IntMap<net.minecraft.world.level.block.state.BlockState> crossIndexes(Block self) {
-        return new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+    /** {@code CrossCollisionBlock.shapes}: 상태 → 겉모양(값은 서버 모양 — 상태의 getShape 와 같다). */
+    public static java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape> crossShapes(Block self) {
+        return s -> s.getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
+    }
+
+    /** {@code CrossCollisionBlock.collisionShapes}: 상태 → 충돌 모양. */
+    public static java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape> crossCollisionShapes(Block self) {
+        return s -> s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
     }
 
     /** 바닐라 LiquidBlock.stateCache: level 0..8 의 유체 상태. */

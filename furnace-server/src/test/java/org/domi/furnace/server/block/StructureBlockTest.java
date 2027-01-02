@@ -169,7 +169,7 @@ class StructureBlockTest {
             lvl.setBlock(new Pos(3, 72, 3), state("oak_planks"), 3);
             lvl.setBlock(new Pos(5, 72, 5), state("structure_void"), 3);
             var be = (StructureBlockEntity) lvl.getBlockEntity(savePos);
-            be.applyEdit(StructureBlockEntity.Mode.SAVE, "test:house", new int[] {1, 1, 1}, new int[] {3, 2, 3}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            be.applyEdit(StructureBlockEntity.Mode.SAVE, "test:house", new int[] {1, 1, 1}, new int[] {3, 2, 3}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             assertEquals("save", B.prop("mode").valueName(lvl.getBlockState(savePos)), "모드가 블록 상태에 반영된다");
             assertTrue(be.saveStructure(lvl), "저장 성공");
             return null;
@@ -202,7 +202,7 @@ class StructureBlockTest {
         run(lvl -> {
             lvl.setBlock(loadPos, B.defaultState(B.id("structure_block")), 3);
             var be = (StructureBlockEntity) lvl.getBlockEntity(loadPos);
-            be.applyEdit(StructureBlockEntity.Mode.LOAD, "test:house", new int[] {1, 1, 1}, new int[] {3, 2, 3}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            be.applyEdit(StructureBlockEntity.Mode.LOAD, "test:house", new int[] {1, 1, 1}, new int[] {3, 2, 3}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             assertTrue(be.isStructureLoadable(lvl));
             assertTrue(be.placeStructureIfSameSize(lvl), "크기가 같으면 놓는다");
             return null;
@@ -244,7 +244,7 @@ class StructureBlockTest {
             lvl.setBlock(savePos, B.defaultState(B.id("structure_block")), 3);
             lvl.setBlock(new Pos(3, 71, 3), state("stone"), 3);
             var be = (StructureBlockEntity) lvl.getBlockEntity(savePos);
-            be.applyEdit(StructureBlockEntity.Mode.SAVE, "test:mem", new int[] {1, 1, 1}, new int[] {1, 1, 1}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            be.applyEdit(StructureBlockEntity.Mode.SAVE, "test:mem", new int[] {1, 1, 1}, new int[] {1, 1, 1}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             assertTrue(be.saveStructure(lvl, false), "신호 저장은 메모리 템플릿만");
             return null;
         });
@@ -268,17 +268,17 @@ class StructureBlockTest {
         run(lvl -> {
             lvl.setBlock(savePos, B.defaultState(B.id("structure_block")), 3);
             var save = (StructureBlockEntity) lvl.getBlockEntity(savePos);
-            save.applyEdit(StructureBlockEntity.Mode.SAVE, "test:scan", new int[] {0, 1, 0}, new int[] {0, 0, 0}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            save.applyEdit(StructureBlockEntity.Mode.SAVE, "test:scan", new int[] {0, 1, 0}, new int[] {0, 0, 0}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             // 모서리 두 개: (3,66,3) 와 (12,75,12) — 저장 블록 (8,70,8) 은 그 안쪽
             for (Pos c : new Pos[] {new Pos(3, 66, 3), new Pos(12, 75, 12)}) {
                 lvl.setBlock(c, B.defaultState(B.id("structure_block")), 3);
                 ((StructureBlockEntity) lvl.getBlockEntity(c)).applyEdit(StructureBlockEntity.Mode.CORNER, "test:scan", new int[] {0, 1, 0}, new int[] {0, 0, 0},
-                        0, 0, "", true, false, true, 1.0F, 0L, lvl);
+                        0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             }
             // 이름이 다른 모서리는 무시
             lvl.setBlock(new Pos(14, 80, 14), B.defaultState(B.id("structure_block")), 3);
             ((StructureBlockEntity) lvl.getBlockEntity(new Pos(14, 80, 14))).applyEdit(StructureBlockEntity.Mode.CORNER, "test:other", new int[] {0, 1, 0},
-                    new int[] {0, 0, 0}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+                    new int[] {0, 0, 0}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             assertEquals("corner", B.prop("mode").valueName(lvl.getBlockState(new Pos(3, 66, 3))));
             assertTrue(save.detectSize(lvl));
             // 상자 (3..12, 66..75, 3..12) 안쪽: 오프셋 = min - pos + 1, 크기 = (끝-시작) - 1
@@ -288,7 +288,7 @@ class StructureBlockTest {
             Pos outside = new Pos(1, 64, 1);
             lvl.setBlock(outside, B.defaultState(B.id("structure_block")), 3);
             var far = (StructureBlockEntity) lvl.getBlockEntity(outside);
-            far.applyEdit(StructureBlockEntity.Mode.SAVE, "test:scan", new int[] {0, 1, 0}, new int[] {0, 0, 0}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            far.applyEdit(StructureBlockEntity.Mode.SAVE, "test:scan", new int[] {0, 1, 0}, new int[] {0, 0, 0}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             assertTrue(far.detectSize(lvl));
             assertArrayEquals(new int[] {3, 3, 3}, far.structurePos());
             assertArrayEquals(new int[] {8, 8, 8}, far.structureSize());
@@ -303,7 +303,7 @@ class StructureBlockTest {
         run(lvl -> {
             lvl.setBlock(p, B.defaultState(B.id("structure_block")), 3);
             var be = (StructureBlockEntity) lvl.getBlockEntity(p);
-            be.applyEdit(StructureBlockEntity.Mode.LOAD, "nothing:here", new int[] {1, 1, 1}, new int[] {1, 1, 1}, 0, 0, "", true, false, true, 1.0F, 0L, lvl);
+            be.applyEdit(StructureBlockEntity.Mode.LOAD, "nothing:here", new int[] {1, 1, 1}, new int[] {1, 1, 1}, 0, 0, "", true, false, true, false, 1.0F, 0L, lvl);
             assertFalse(be.isStructureLoadable(lvl));
             assertFalse(be.placeStructureIfSameSize(lvl));
             be.setMode(StructureBlockEntity.Mode.SAVE, lvl);

@@ -84,7 +84,7 @@ public class ArmorStand extends LivingEntity {
         return switch (slot.type()) {
             case HAND -> handItems[slot.index()];
             case HUMANOID_ARMOR -> armorItems[slot.index()];
-            case ANIMAL_ARMOR -> ItemStack.EMPTY;
+            case ANIMAL_ARMOR, SADDLE -> ItemStack.EMPTY;
         };
     }
 
@@ -111,7 +111,8 @@ public class ArmorStand extends LivingEntity {
         }
     }
 
-    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY && !isDisabled(slot); }
+    @Override
+    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY && slot != EquipmentSlot.SADDLE && !isDisabled(slot); }
 
     // ------------------------------------------------------------------ 투명
 
@@ -278,6 +279,7 @@ public class ArmorStand extends LivingEntity {
             case HEAD -> 4;
             case OFFHAND -> 5;
             case BODY -> 6;
+            case SADDLE -> 7;
         };
     }
 

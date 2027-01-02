@@ -277,13 +277,13 @@ class NmsEntityDataTest {
     void wolfVariantSlotIsARegistryHolder() {
         Entity wolf = EntityType.WOLF.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = wolf.getEntityData();
-        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
+        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.wolf.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
         var wolves = org.domi.furnace.compat.nms.NmsVariants.wolves();
         assertSame(wolves.get(net.minecraft.resources.ResourceLocation.parse("minecraft:pale")).orElseThrow(), d.get(slot));
         var woods = wolves.get(net.minecraft.resources.ResourceLocation.parse("minecraft:woods")).orElseThrow();
         d.set(slot, woods);
         assertSame(woods, d.get(slot));
-        assertEquals("minecraft:textures/entity/wolf/wolf_woods.png", d.get(slot).value().wildTexture().toString());
+        assertEquals("minecraft:textures/entity/wolf/wolf_woods.png", d.get(slot).value().assetInfo().wild().texturePath().toString());
     }
 
     /** 고양이 무늬 칸(D4): 바닐라 생성자의 처음 값(검정 — 고양이 정의 값)이 레지스트리 손잡이로 보이고, 칸 쓰기가 서버 재생을 지난다. */
@@ -292,11 +292,11 @@ class NmsEntityDataTest {
         Entity cat = EntityType.CAT.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = cat.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
-        assertSame(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), d.get(slot));
-        var jellie = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
+        assertSame(org.domi.furnace.compat.nms.NmsVariants.cats().get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), d.get(slot));
+        var jellie = org.domi.furnace.compat.nms.NmsVariants.cats().getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
         d.set(slot, jellie);
         assertSame(jellie, d.get(slot));
-        assertEquals("minecraft:textures/entity/cat/jellie.png", d.get(slot).value().texture().toString());
+        assertEquals("minecraft:textures/entity/cat/jellie.png", d.get(slot).value().assetInfo().texturePath().toString());
     }
 
     /** T-263 관용구(D3): 칸 읽기·쓰기·깃발이 shim 칸 객체와 같은 값을 보고, 쓰기가 서버 재생을 지난다. */
@@ -304,7 +304,7 @@ class NmsEntityDataTest {
     void entityDataIdiomsReadAndWriteTheSlots() {
         Entity cat = EntityType.CAT.create(level, EntitySpawnReason.COMMAND);
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>>(org.domi.furnace.server.entity.Cat.DATA_VARIANT, EntityDataSerializers.CAT_VARIANT);
-        var reg = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT;
+        var reg = org.domi.furnace.compat.nms.NmsVariants.cats();
         assertSame(reg.get(net.minecraft.world.entity.animal.CatVariant.BLACK).orElseThrow(), org.domi.furnace.compat.nms.NmsEntityData.get(cat, slot));
         var jellie = reg.getOrThrow(net.minecraft.world.entity.animal.CatVariant.JELLIE);
         org.domi.furnace.compat.nms.NmsEntityData.set(cat, slot, jellie);

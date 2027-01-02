@@ -23,7 +23,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Strider")
 public class Strider extends Animal {
-    public static final int DATA_BOOST_TIME = EntityDataIds.Strider_DATA_BOOST_TIME, DATA_SUFFOCATING = EntityDataIds.Strider_DATA_SUFFOCATING, DATA_SADDLE_ID = EntityDataIds.Strider_DATA_SADDLE_ID;
+    public static final int DATA_BOOST_TIME = EntityDataIds.Strider_DATA_BOOST_TIME, DATA_SUFFOCATING = EntityDataIds.Strider_DATA_SUFFOCATING;
     private static final String SUFFOCATING_MODIFIER_ID = "minecraft:suffocating";
     private static final AttributeModifier SUFFOCATING_MODIFIER = new AttributeModifier(SUFFOCATING_MODIFIER_ID, -0.34F, AttributeModifier.ADD_MULTIPLIED_BASE);
 
@@ -46,36 +46,22 @@ public class Strider extends Animal {
         super.defineSynchedData();
         entityData.define(DATA_BOOST_TIME, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_SUFFOCATING, SetEntityData.SERIALIZER_BOOLEAN, false);
-        entityData.define(DATA_SADDLE_ID, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
-    private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME, DATA_SADDLE_ID);
+    private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME);
     private TemptGoal temptGoal;
-
-    @Override
-    protected void addAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
-        super.addAdditionalSaveData(tag);
-        steering.addAdditionalSaveData(tag);
-    }
-
-    @Override
-    protected void readAdditionalSaveData(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
-        super.readAdditionalSaveData(tag);
-        steering.readAdditionalSaveData(tag);
-    }
-
-    /** Saddleable.isSaddled. */
-    public boolean isSaddled() { return steering.hasSaddle(); }
 
     public ItemBasedSteering steering() { return steering; }
 
-    /** Saddleable.isSaddleable: 살아 있고 다 자랐다. */
-    public boolean isSaddleable() { return isAlive() && !isBaby(); }
+    @Override
+    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.SADDLE ? super.canUseSlot(slot) : isAlive() && !isBaby(); }
 
-    /** Saddleable.equipSaddle(stack, source): 안장을 얹고, 소리 출처가 있으면 strider.saddle(0.5, 1.0). 기수 스폰은 출처 없이 부른다. */
-    public void equipSaddle(String soundSource) {
-        steering.setSaddle(true);
-        if (soundSource != null) level.playSound(null, x(), y(), z(), "minecraft:entity.strider.saddle", soundSource, 0.5F, 1.0F);
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.SADDLE || super.canDispenserEquipIntoSlot(slot); }
+
+    @Override
+    protected String getEquipSound(EquipmentSlot slot, ItemStack stack, org.domi.furnace.server.item.Equippable equip) {
+        return slot == EquipmentSlot.SADDLE ? "minecraft:entity.strider.saddle" : super.getEquipSound(slot, stack, equip);
     }
 
     /** Strider.boost: ItemBasedSteering.boost(엔티티 난수). 소유권 전제는 돼지와 같다(탄 플레이어와 같은 region). */
@@ -261,7 +247,7 @@ public class Strider extends Animal {
 
     /**
      * Strider.mobInteract: 먹이가 아니고 안장이 있고 승객이 없고 웅크리지 않았으면 탄다. 아니면 Animal(먹이·번식) — 그것이 처리 안 했으면
-     * 안장 아이템을 얹는다(SaddleItem). 먹이로 처리했으면 조용하지 않을 때 strider.eat(1.0, 1 + (r-r)·0.2, 엔티티 난수).
+     * 안장 아이템을 안장 칸에 얹는다. 먹이로 처리했으면 조용하지 않을 때 strider.eat(1.0, 1 + (r-r)·0.2, 엔티티 난수).
      */
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
@@ -271,32 +257,12 @@ public class Strider extends Animal {
             return true;
         }
         if (!super.interact(p, hand, held, region)) {
-            if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:saddle")) return saddleItemInteract(p, hand, held);
-            return false;
+            return isEquippableInSlot(held, EquipmentSlot.SADDLE) && equipOnInteract(p, hand, held);
         }
         if (food && !isSilent()) {
             level.playSound(null, x(), y(), z(), "minecraft:entity.strider.eat", soundSource(), 1.0F, 1.0F + (random.nextFloat() - random.nextFloat()) * 0.2F);
         }
         return true;
-    }
-
-    /** SaddleItem.interactLivingEntity: 살아 있고 안장이 없고 얹을 수 있으면 하나 써서 얹는다(소리 출처 neutral, 장착 게임 이벤트). 크리에이티브는 줄지 않는다. */
-    private boolean saddleItemInteract(Player p, int hand, ItemStack held) {
-        if (!isAlive() || isSaddled() || !isSaddleable()) return false;
-        equipSaddle("neutral");
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, this);
-        if (!p.vitals().isCreative()) {
-            var inv = p.inventory();
-            inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
-        }
-        return true;
-    }
-
-    /** dropEquipment: 안장이 있으면 안장을 떨군다. */
-    @Override
-    protected void dropEquipment() {
-        super.dropEquipment();
-        if (isSaddled()) spawnAtLocation(new ItemStack(ItemContext.id("minecraft:item", "minecraft:saddle"), 1));
     }
 
     // ------------------------------------------------------------------ 스폰(finalizeSpawn)
@@ -315,7 +281,8 @@ public class Strider extends Animal {
             boolean babyRider = Zombie.getSpawnAsBabyOdds(r);
             data = spawnJockey(rider, () -> rider.finalizeSpawnWithGroup(r, difficulty, babyRider, false));
             rider.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ItemContext.id("minecraft:item", "minecraft:warped_fungus_on_a_stick"), 1));
-            equipSaddle(null);
+            setSaddled(true);
+            setGuaranteedDrop(EquipmentSlot.SADDLE);
         } else if (r.nextInt(10) == 0) {
             Strider baby = new Strider(level, level.nextEntityId());
             baby.setAge(BABY_START_AGE);

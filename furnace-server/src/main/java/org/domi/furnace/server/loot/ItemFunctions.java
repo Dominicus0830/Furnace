@@ -189,7 +189,7 @@ final class ItemFunctions {
     // ------------------------------------------------------------------ 속성 변경치
 
     private static final List<String> ATTRIBUTE_OPS = List.of("add_value", "add_multiplied_base", "add_multiplied_total");
-    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body");
+    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle");
     private static final String ATTRIBUTES = "minecraft:attribute_modifiers";
 
     private record AttributeModifier(String id, String attribute, String operation, NumberProvider amount, List<String> slots) {}
@@ -214,14 +214,7 @@ final class ItemFunctions {
         boolean replace = LootJson.bool(o, "replace", true);
         return (s, c) -> {
             List<Object> entries = new ArrayList<>();
-            boolean show = true;
-            if (!replace) {
-                Object cur = s.get(ATTRIBUTES);   // 아이템 기본값 포함. 비웠거나 지웠으면 빈 목록 위에 얹는다
-                if (cur instanceof Map<?, ?> cm && cm.get("modifiers") instanceof List<?> l) {
-                    entries.addAll((List<Object>) LootStack.deepCopy(l));
-                    if (cm.get("show_in_tooltip") instanceof Boolean b) show = b;
-                }
-            }
+            if (!replace && s.get(ATTRIBUTES) instanceof List<?> l) entries.addAll((List<Object>) LootStack.deepCopy(l));   // 아이템 기본값 포함
             for (AttributeModifier m : mods) {
                 String slot = m.slots().get(c.random().nextInt(m.slots().size()));   // Util.getRandom 이 먼저
                 float amount = m.amount().getFloat(c);
@@ -235,10 +228,7 @@ final class ItemFunctions {
                 e.put("slot", slot);
                 entries.add(e);
             }
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("modifiers", entries);
-            if (!show) v.put("show_in_tooltip", false);
-            s.set(ATTRIBUTES, v);
+            s.set(ATTRIBUTES, entries);
             return s;
         };
     }
@@ -478,8 +468,8 @@ final class ItemFunctions {
 
     // ------------------------------------------------------------------ 이름·머리·깃발·폭죽·책
 
-    /** 텍스트 컴포넌트 JSON → 컴포넌트 값(문자열). set_name 과 같은 방식. */
-    private static String text(JsonElement e) { return e.toString(); }
+    /** 텍스트 컴포넌트 JSON → 컴포넌트 값(정규 글 나무). */
+    static Object text(JsonElement e) { return org.domi.furnace.server.item.Codecs.TEXT_TREE.normalize(Components.fromJson(e)); }
 
     private static LootFunction setLore(JsonObject o) {
         List<Object> lore = new ArrayList<>();

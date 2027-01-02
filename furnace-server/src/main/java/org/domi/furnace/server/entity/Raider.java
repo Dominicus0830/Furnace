@@ -177,8 +177,8 @@ public abstract class Raider extends Monster {
             list.add(m);
         }
         s = ItemTools.with(s, "minecraft:banner_patterns", list);
-        s = ItemTools.with(s, "minecraft:hide_additional_tooltip", Map.of());
-        s = ItemTools.with(s, "minecraft:item_name", "{\"translate\":\"block.minecraft.ominous_banner\"}");
+        s = ItemTools.with(s, "minecraft:tooltip_display", Map.of("hidden_components", List.of("minecraft:banner_patterns")));
+        s = ItemTools.with(s, "minecraft:item_name", Map.of("translate", "block.minecraft.ominous_banner"));
         return ItemTools.with(s, "minecraft:rarity", "uncommon");
     }
 

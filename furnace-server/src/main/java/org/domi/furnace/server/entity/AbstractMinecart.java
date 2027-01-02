@@ -19,8 +19,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public abstract class AbstractMinecart extends Entity implements ProjectileSolid {
 
     /** VehicleEntity: 8 맞은 시간, 9 맞은 방향, 10 피해. AbstractMinecart: 11 표시 블록(상태 번호), 12 표시 높이, 13 사용자 표시 블록 여부. */
-    public static final int DATA_ID_HURT = EntityDataIds.VehicleEntity_DATA_ID_HURT, DATA_ID_HURTDIR = EntityDataIds.VehicleEntity_DATA_ID_HURTDIR, DATA_ID_DAMAGE = EntityDataIds.VehicleEntity_DATA_ID_DAMAGE, DATA_ID_DISPLAY_BLOCK = EntityDataIds.AbstractMinecart_DATA_ID_DISPLAY_BLOCK, DATA_ID_DISPLAY_OFFSET = EntityDataIds.AbstractMinecart_DATA_ID_DISPLAY_OFFSET,
-            DATA_ID_CUSTOM_DISPLAY = EntityDataIds.AbstractMinecart_DATA_ID_CUSTOM_DISPLAY;
+    public static final int DATA_ID_HURT = EntityDataIds.VehicleEntity_DATA_ID_HURT, DATA_ID_HURTDIR = EntityDataIds.VehicleEntity_DATA_ID_HURTDIR, DATA_ID_DAMAGE = EntityDataIds.VehicleEntity_DATA_ID_DAMAGE, DATA_ID_DISPLAY_BLOCK = EntityDataIds.AbstractMinecart_DATA_ID_DISPLAY_BLOCK, DATA_ID_DISPLAY_OFFSET = EntityDataIds.AbstractMinecart_DATA_ID_DISPLAY_OFFSET;
 
     /** AbstractMinecart.Type: 순번 그대로. */
     public enum Type { RIDEABLE, CHEST, FURNACE, TNT, SPAWNER, HOPPER, COMMAND_BLOCK }
@@ -60,9 +59,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         entityData.define(DATA_ID_HURT, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_ID_HURTDIR, SetEntityData.SERIALIZER_INT, 1);
         entityData.define(DATA_ID_DAMAGE, SetEntityData.SERIALIZER_FLOAT, 0.0F);
-        entityData.define(DATA_ID_DISPLAY_BLOCK, SetEntityData.SERIALIZER_INT, 0);   // Block.getId(AIR)
-        entityData.define(DATA_ID_DISPLAY_OFFSET, SetEntityData.SERIALIZER_INT, 6);
-        entityData.define(DATA_ID_CUSTOM_DISPLAY, SetEntityData.SERIALIZER_BOOLEAN, false);
+        entityData.define(DATA_ID_DISPLAY_BLOCK, SetEntityData.SERIALIZER_OPTIONAL_BLOCK_STATE, null);
+        entityData.define(DATA_ID_DISPLAY_OFFSET, SetEntityData.SERIALIZER_INT, getDefaultDisplayOffset());
     }
 
     /** createMinecart(level, x, y, z, type, stack, player): 종류별 수레를 그 자리에(xo 까지) 만든다. TODO(아이템 컴포넌트): 이름·엔티티 데이터. */
@@ -121,28 +119,24 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     public void setDamage(float v) { entityData.set(DATA_ID_DAMAGE, v); }
 
-    public boolean hasCustomDisplay() { return (Boolean) entityData.get(DATA_ID_CUSTOM_DISPLAY); }
+    /** 사용자 지정 표시 블록(없으면 null). 표시 높이는 이 값과 따로 간다. */
+    private Integer customDisplayBlockState() { return (Integer) entityData.get(DATA_ID_DISPLAY_BLOCK); }
 
-    public void setCustomDisplay(boolean v) { entityData.set(DATA_ID_CUSTOM_DISPLAY, v); }
+    public void setCustomDisplayBlockState(Integer state) { entityData.set(DATA_ID_DISPLAY_BLOCK, state); }
 
     /** getDisplayBlockState: 사용자 지정이 없으면 종류의 기본 블록. */
-    public int getDisplayBlockState() { return !hasCustomDisplay() ? getDefaultDisplayBlockState() : (Integer) entityData.get(DATA_ID_DISPLAY_BLOCK); }
+    public int getDisplayBlockState() {
+        Integer custom = customDisplayBlockState();
+        return custom != null ? custom : getDefaultDisplayBlockState();
+    }
 
     public int getDefaultDisplayBlockState() { return B.defaultState("air"); }
 
-    public int getDisplayOffset() { return !hasCustomDisplay() ? getDefaultDisplayOffset() : (Integer) entityData.get(DATA_ID_DISPLAY_OFFSET); }
+    public int getDisplayOffset() { return (Integer) entityData.get(DATA_ID_DISPLAY_OFFSET); }
 
     public int getDefaultDisplayOffset() { return 6; }
 
-    public void setDisplayBlockState(int state) {
-        entityData.set(DATA_ID_DISPLAY_BLOCK, state);
-        setCustomDisplay(true);
-    }
-
-    public void setDisplayOffset(int v) {
-        entityData.set(DATA_ID_DISPLAY_OFFSET, v);
-        setCustomDisplay(true);
-    }
+    public void setDisplayOffset(int v) { entityData.set(DATA_ID_DISPLAY_OFFSET, v); }
 
     public boolean isOnRails() { return onRails; }
 
@@ -501,11 +495,9 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
-        if (hasCustomDisplay()) {
-            tag.putBoolean("CustomDisplayTile", true);
-            tag.putCompound("DisplayState", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(getDisplayBlockState()));
-            tag.putInt("DisplayOffset", getDisplayOffset());
-        }
+        Integer display = customDisplayBlockState();
+        if (display != null) tag.putCompound("DisplayState", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(display));
+        if (getDisplayOffset() != getDefaultDisplayOffset()) tag.putInt("DisplayOffset", getDisplayOffset());
         tag.putBoolean("FlippedRotation", flipped);
         tag.putBoolean("HasTicked", firstTick);   // 바닐라가 이름과 반대로 첫 틱 여부를 넣는다
         if (frictionState != 0) tag.putString("Paper.FrictionState", LivingEntity.FRICTION_NAMES[frictionState]);
@@ -513,11 +505,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        if (tag.getBoolean("CustomDisplayTile")) {
-            setDisplayBlockState(tag.tags().get("DisplayState") instanceof NbtCompound c
-                    ? org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c) : B.defaultState("air"));
-            setDisplayOffset(tag.getIntOr0("DisplayOffset"));
-        }
+        setCustomDisplayBlockState(tag.tags().get("DisplayState") instanceof NbtCompound c ? org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c) : null);
+        setDisplayOffset(tag.tags().get("DisplayOffset") instanceof Number n ? n.intValue() : getDefaultDisplayOffset());
         flipped = tag.getBoolean("FlippedRotation");
         firstTick = tag.getBoolean("HasTicked");
         if (tag.contains("Paper.FrictionState")) {

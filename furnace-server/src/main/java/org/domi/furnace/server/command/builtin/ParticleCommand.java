@@ -28,7 +28,7 @@ public final class ParticleCommand {
     private static final SimpleCommandExceptionType ERROR_FAILED = new SimpleCommandExceptionType(Text.translatable("commands.particle.failed"));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("particle").requires(s -> s.hasPermission(2))
+        d.register(literal("particle").requires(CommandSource.needs(2))
                 .then(argument("name", ParticleArgument.particle())
                         .executes(c -> send(c.getSource(), ParticleArgument.getParticle(c, "name"), pos(c.getSource()), new double[] {0, 0, 0}, 0.0F, 0, false, null))
                         .then(argument("pos", Vec3Argument.vec3())

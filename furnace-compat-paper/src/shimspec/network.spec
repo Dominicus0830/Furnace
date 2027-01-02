@@ -13,13 +13,18 @@ class net.minecraft.network.ProtocolInfo
   flow
   codec
   bundlerInfo
-class net.minecraft.network.ProtocolInfo$Unbound
-  bind
+class net.minecraft.network.ProtocolInfo$Details
   id
   flow
   listPackets
-class net.minecraft.network.ProtocolInfo$Unbound$PacketVisitor
+class net.minecraft.network.ProtocolInfo$Details$PacketVisitor
   accept
+class net.minecraft.network.ProtocolInfo$DetailsProvider
+  details
+class net.minecraft.network.protocol.SimpleUnboundProtocol
+  bind
+class net.minecraft.network.protocol.UnboundProtocol
+  bind
 class net.minecraft.network.VarInt
   <init> -> @hand
   getByteSize -> @hand pure
@@ -78,6 +83,8 @@ ref net.minecraft.network.chat.SignedMessageChain$Decoder
   setChainBroken
 ref net.minecraft.network.chat.SignedMessageChain$DecodeException
   <init>(Lnet/minecraft/network/chat/Component;Lorg/bukkit/event/player/PlayerKickEvent$Cause;)V
+ref net.minecraft.network.chat.LastSeenMessagesValidator$ValidationException
+  <init>(Ljava/lang/String;)V
 ref net.minecraft.network.chat.LastSeenMessagesValidator
   <init>
   addPending

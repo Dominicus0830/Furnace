@@ -22,7 +22,7 @@ public final class Registries {
     public static final ResourceKey<Registry<Object>> GAME_EVENT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("game_event"));
     public static final ResourceKey<Registry<Object>> INSTRUMENT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("instrument"));
     public static final ResourceKey<Registry<net.minecraft.world.entity.animal.CatVariant>> CAT_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("cat_variant"));
-    public static final ResourceKey<Registry<net.minecraft.world.entity.animal.FrogVariant>> FROG_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("frog_variant"));
+    public static final ResourceKey<Registry<net.minecraft.world.entity.animal.frog.FrogVariant>> FROG_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("frog_variant"));
     public static final ResourceKey<Registry<net.minecraft.world.entity.npc.VillagerType>> VILLAGER_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("villager_type"));
     public static final ResourceKey<Registry<net.minecraft.world.entity.npc.VillagerProfession>> VILLAGER_PROFESSION = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("villager_profession"));
     public static final ResourceKey<Registry<net.minecraft.world.entity.ai.village.poi.PoiType>> POINT_OF_INTEREST_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("point_of_interest_type"));
@@ -45,7 +45,7 @@ public final class Registries {
     public static final ResourceKey<Registry<net.minecraft.world.entity.decoration.PaintingVariant>> PAINTING_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("painting_variant"));
     public static final ResourceKey<Registry<Object>> TRIM_MATERIAL = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("trim_material"));
     public static final ResourceKey<Registry<Object>> TRIM_PATTERN = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("trim_pattern"));
-    public static final ResourceKey<Registry<net.minecraft.world.entity.animal.WolfVariant>> WOLF_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("wolf_variant"));
+    public static final ResourceKey<Registry<net.minecraft.world.entity.animal.wolf.WolfVariant>> WOLF_VARIANT = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("wolf_variant"));
     public static final ResourceKey<Registry<net.minecraft.world.level.biome.Biome>> BIOME = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/biome"));
     public static final ResourceKey<Registry<net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver<?>>> CONFIGURED_CARVER = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/configured_carver"));
     public static final ResourceKey<Registry<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>>> CONFIGURED_FEATURE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/configured_feature"));

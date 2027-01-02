@@ -5,10 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.advancements.critereon.DataComponentMatchers;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponentExactPredicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.LockCode;
@@ -28,14 +29,15 @@ final class NmsLockCodes {
     static LockCode decode(String key, NbtCompound tag) {
         if (tag.contains("predicates") && !tag.getCompound("predicates").keys().isEmpty()) return NmsBlockEntityCodecs.lock(tag);
         Optional<HolderSet<Item>> items = tag.contains("items") ? Optional.of(NmsEnchantments.holderSet(BuiltInRegistries.ITEM, Registries.ITEM, names(tag.get("items")))) : Optional.empty();
-        DataComponentPredicate components = tag.contains("components")
-                ? NmsComponentCodecs.decode(componentCodec(key), key, Snbt.write(tag.get("components"))) : DataComponentPredicate.EMPTY;
-        return new LockCode(new ItemPredicate(items, bounds(tag.get("count")), components, Map.of()));
+        DataComponentExactPredicate components = tag.contains("components")
+                ? NmsComponentCodecs.decode(componentCodec(key), key, Snbt.write(tag.get("components"))) : DataComponentExactPredicate.EMPTY;
+        return new LockCode(new ItemPredicate(items, bounds(tag.get("count")), new DataComponentMatchers(components, Map.of())));
     }
 
     static NbtCompound encode(String key, LockCode code) {
         ItemPredicate p = code.predicate();
-        if (!p.subPredicates().isEmpty()) return NmsBlockEntityCodecs.save(code);
+        DataComponentMatchers matchers = p.components();
+        if (matchers != null && !matchers.partial().isEmpty()) return NmsBlockEntityCodecs.save(code);
         NbtCompound out = new NbtCompound();
         p.items().ifPresent(set -> {
             if (set.unwrapKey().isPresent()) {
@@ -54,8 +56,8 @@ final class NmsLockCodes {
             max.ifPresent(v -> c.putInt("max", v));
             out.putCompound("count", c);
         }
-        if (p.components() != null && !p.components().equals(DataComponentPredicate.EMPTY))
-            out.put("components", Snbt.parse(NmsComponentCodecs.encode(componentCodec(key), key, p.components())));
+        if (matchers != null && matchers.exact() != null && !matchers.exact().equals(DataComponentExactPredicate.EMPTY))
+            out.put("components", Snbt.parse(NmsComponentCodecs.encode(componentCodec(key), key, matchers.exact())));
         return out;
     }
 
@@ -78,9 +80,9 @@ final class NmsLockCodes {
 
     /** 컴포넌트 조건의 코덱은 껍데기 몸통에 있다(손 코드가 껍데기 멤버를 이름으로 못 불러 반사로 읽는다). */
     @SuppressWarnings("unchecked")
-    private static Codec<DataComponentPredicate> componentCodec(String key) {
+    private static Codec<DataComponentExactPredicate> componentCodec(String key) {
         try {
-            return (Codec<DataComponentPredicate>) DataComponentPredicate.class.getField("CODEC").get(null);
+            return (Codec<DataComponentExactPredicate>) DataComponentExactPredicate.class.getField("CODEC").get(null);
         } catch (ReflectiveOperationException e) {
             throw refused(key);
         }

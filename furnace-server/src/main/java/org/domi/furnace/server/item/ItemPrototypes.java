@@ -1,4 +1,4 @@
-// 아이템별 기본 컴포넌트(바닐라 Item.components() — 프로토타입)를 정규 값으로. 원본은 items/components_1.21.4.json.gz(데이터 생성기 보고서).
+// 아이템별 기본 컴포넌트(바닐라 Item.components() — 프로토타입)를 정규 값으로. 원본은 items/components_1.21.8.json.gz(데이터 생성기 보고서).
 // 처음 물을 때 그 아이템 하나만 정규화해 둔다.
 package org.domi.furnace.server.item;
 
@@ -23,9 +23,7 @@ public final class ItemPrototypes {
         Map<String, Object> out = new LinkedHashMap<>();
         if (raw != null) {
             for (var e : raw.entrySet()) {
-                Object v = DataComponents.require(e.getKey()).normalize(e.getValue());
-                if (e.getKey().equals("minecraft:jukebox_playable")) v = DataComponents.jukeboxKeyOnly(v);
-                out.put(e.getKey(), v);
+                out.put(e.getKey(), DataComponents.prototypeValue(e.getKey(), DataComponents.require(e.getKey()).normalize(e.getValue())));
             }
         }
         m = Collections.unmodifiableMap(out);

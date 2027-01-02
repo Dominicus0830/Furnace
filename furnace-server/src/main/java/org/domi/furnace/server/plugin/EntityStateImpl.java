@@ -2896,7 +2896,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setDolphinHasFish(boolean v) { if (writable()) { var x = asDolphin(); x.setGotFish(v); } }
 
-        @Override public org.domi.furnace.api.world.BlockPos dolphinTreasure() { check(); var x = asDolphin(); return new org.domi.furnace.api.world.BlockPos(x.getTreasurePos().x(), x.getTreasurePos().y(), x.getTreasurePos().z()); }
+        @Override public org.domi.furnace.api.world.BlockPos dolphinTreasure() { check(); var t = asDolphin().getTreasurePos(); return t == null ? null : new org.domi.furnace.api.world.BlockPos(t.x(), t.y(), t.z()); }
 
         @Override public void setDolphinTreasure(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asDolphin(); x.setTreasurePos(new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
 
@@ -3193,8 +3193,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             throw new IllegalStateException(m.type().name() + " is not steerable");
         }
 
-        @Override public boolean steerSaddle() { check(); return steering().hasSaddle(); }
-        @Override public void setSteerSaddle(boolean v) { var s = steering(); if (writable()) s.setSaddle(v); }
+        @Override public boolean steerSaddle() { check(); steering(); return m.isSaddled(); }
+        @Override public void setSteerSaddle(boolean v) { steering(); if (writable()) m.setSaddled(v); }
         @Override public int steerBoostTicks() { check(); return steering().apiBoostTicks(); }
         @Override public void setSteerBoostTicks(int v) { var s = steering(); if (writable()) s.setBoostTicks(v); }
         @Override public int steerCurrentBoostTicks() { check(); return steering().apiCurrentBoostTicks(); }
@@ -3673,12 +3673,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setMinecartDisplayBlock(org.domi.furnace.api.world.BlockData data) {
             var m = cart();
             if (!writable()) return;
-            if (data != null) {
-                m.setDisplayBlockState(ApiConvert.stateId(data, host.core().world().blockRegistry()));
-            } else {
-                m.setDisplayBlockState(org.domi.furnace.server.block.B.defaultState("air"));
-                m.setCustomDisplay(false);
-            }
+            m.setCustomDisplayBlockState(data == null ? null : ApiConvert.stateId(data, host.core().world().blockRegistry()));
         }
 
         @Override public int minecartDisplayOffset() { check(); return cart().getDisplayOffset(); }

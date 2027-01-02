@@ -46,47 +46,42 @@ final class ItemHoverText {
 
     private ItemHoverText() {}
 
-    /** Item.appendHoverText(stack, context, tooltip, flag) — 아이템 종류로 고른다. 재정의가 없는 아이템은 아무 줄도 없다. */
-    static void append(ItemStack s, ItemTooltip.Context ctx, List<Text> out, ItemTooltip.Flag flag) {
+    /** Item.appendHoverText(stack, context, display, tooltip, flag) — 1.21.5 부터 재정의는 음반 조각·대장장이 형판·그림뿐이고 나머지는 컴포넌트가 스스로 적는다. */
+    static void append(ItemStack s, List<Text> out, ItemTooltip.Flag flag) {
         String item = ItemTools.itemName(s);
         String path = item.substring(item.indexOf(':') + 1);
-        if (path.endsWith("_banner") || item.equals("minecraft:shield")) {
-            bannerLayers(s, out);
-        } else if (path.endsWith("_banner_pattern") || item.equals("minecraft:disc_fragment_5")) {
-            // BannerPatternItem·DiscFragmentItem.getDisplayName: 설명 키 + ".desc"
+        if (item.equals("minecraft:disc_fragment_5")) {
             out.add(Text.translatable(ItemNames.descriptionId(item) + ".desc").color(NamedTextColor.GRAY));
-        } else if (path.endsWith("shulker_box")) {
-            shulkerBox(s, out);
-        } else {
-            switch (item) {
-                case "minecraft:written_book" -> writtenBook(s, out);
-                case "minecraft:goat_horn" -> instrument(s, out);
-                case "minecraft:decorated_pot" -> decoratedPot(s, out);
-                case "minecraft:potion", "minecraft:splash_potion" -> {
-                    if (ItemTooltip.has(s, "minecraft:potion_contents")) potion(potionEffects(s), out, 1.0F, tickRate(ctx));
-                }
-                case "minecraft:lingering_potion" -> potion(potionEffects(s), out, 0.25F, tickRate(ctx));
-                case "minecraft:tipped_arrow" -> {
-                    if (ItemTooltip.has(s, "minecraft:potion_contents")) potion(potionEffects(s), out, 0.125F, tickRate(ctx));
-                }
-                case "minecraft:firework_rocket" -> fireworks(s, out);
-                case "minecraft:firework_star" -> {
-                    if (ItemTools.component(s, "minecraft:firework_explosion") instanceof Map<?, ?> e) {
-                        out.add(shapeName(e));
-                        explosionDetails(e, out::add);
-                    }
-                }
-                case "minecraft:crossbow" -> crossbow(s, ctx, out, flag);
-                case "minecraft:filled_map" -> map(s, ctx, out, flag);
-                case "minecraft:spawner" -> spawner(s, out, "SpawnData");
-                case "minecraft:trial_spawner" -> spawner(s, out, "spawn_data");
-                case "minecraft:tropical_fish_bucket" -> tropicalFish(s, out);
-                case "minecraft:painting" -> painting(s, out, flag);
-                default -> {
-                    if (path.endsWith("_smithing_template")) smithingTemplate(path, out);
-                }
-            }
+        } else if (item.equals("minecraft:painting")) {
+            if (!ItemTooltip.hidden(s, "minecraft:painting/variant")) painting(s, out, flag);
+        } else if (path.endsWith("_smithing_template")) {
+            smithingTemplate(path, out);
         }
+    }
+
+    /** PotionContents.addToTooltip: 지속 시간에 potion_duration_scale(없으면 1)을 곱해 적는다. */
+    static void potionContents(ItemStack s, ItemTooltip.Context ctx, List<Text> out) {
+        float scale = ItemTools.component(s, "minecraft:potion_duration_scale") instanceof Number n ? n.floatValue() : 1.0F;
+        potion(potionEffects(s), out, scale, tickRate(ctx));
+    }
+
+    /** FireworkExplosion.addToTooltip. */
+    static void fireworkExplosion(ItemStack s, List<Text> out) {
+        if (!(ItemTools.component(s, "minecraft:firework_explosion") instanceof Map<?, ?> e)) return;
+        out.add(shapeName(e));
+        explosionDetails(e, out::add);
+    }
+
+    /** BlockItemStateProperties.addToTooltip: 벌통의 꿀 양. */
+    static void blockState(ItemStack s, List<Text> out) {
+        if (!(ItemTools.component(s, "minecraft:block_state") instanceof Map<?, ?> m) || !(m.get("honey_level") instanceof String v)) return;
+        int honey;
+        try {
+            honey = Integer.parseInt(v);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (honey >= 0 && honey <= 5) out.add(Text.translatable("container.beehive.honey", honey, 5).color(NamedTextColor.GRAY));
     }
 
     /** OminousBottleAmplifier.addToTooltip: 컴포넌트가 있으면 어느 아이템이든 흉조 효과 줄. */
@@ -101,7 +96,7 @@ final class ItemHoverText {
     }
 
     /** BannerItem.appendHoverTextFromBannerBlockEntityTag: 무늬 층 앞 6개 — 무늬 번역 키 + "." + 색 이름(회색). */
-    private static void bannerLayers(ItemStack s, List<Text> out) {
+    static void bannerLayers(ItemStack s, List<Text> out) {
         if (!(ItemTools.component(s, "minecraft:banner_patterns") instanceof List<?> layers)) return;
         for (int i = 0; i < Math.min(layers.size(), 6); i++) {
             if (!(layers.get(i) instanceof Map<?, ?> layer)) continue;
@@ -111,7 +106,7 @@ final class ItemHoverText {
     }
 
     /** WrittenBookItem: 지은이(비어 있지 않으면)와 세대(회색). */
-    private static void writtenBook(ItemStack s, List<Text> out) {
+    static void writtenBook(ItemStack s, List<Text> out) {
         if (!(ItemTools.component(s, "minecraft:written_book_content") instanceof Map<?, ?> book)) return;
         if (book.get("author") instanceof String author && !author.isBlank()) {
             out.add(Text.translatable("book.byAuthor", author).color(NamedTextColor.GRAY));
@@ -120,15 +115,15 @@ final class ItemHoverText {
         out.add(Text.translatable("book.generation." + gen).color(NamedTextColor.GRAY));
     }
 
-    /** InstrumentItem: 악기 정의의 description(회색을 덧입힘). 컴포넌트가 없으면 goat_horns 태그의 첫 악기. */
-    private static void instrument(ItemStack s, List<Text> out) {
+    /** InstrumentComponent.addToTooltip: 악기 정의의 description(회색을 덧입힘). */
+    static void instrument(ItemStack s, List<Text> out) {
         Object holder = org.domi.furnace.server.entity.ItemEffects.instrumentHolder(s);
         Text d = ItemTooltip.registryText("minecraft:instrument", holder, "description");
         if (d != null) out.add(ItemTooltip.merge(d, org.domi.furnace.api.text.Style.style(NamedTextColor.GRAY)));
     }
 
     /** DecoratedPotBlock: 무늬가 하나라도 있으면 빈 줄 + 앞·왼·오른·뒤 조각 이름(없는 면은 벽돌, 회색, 스타일 없는 복사). */
-    private static void decoratedPot(ItemStack s, List<Text> out) {
+    static void decoratedPot(ItemStack s, List<Text> out) {
         if (!(ItemTools.component(s, "minecraft:pot_decorations") instanceof List<?> d) || d.size() < 4) return;
         // 정규 값 순서는 뒤·왼·오른·앞(PotDecorations.ordered), 벽돌 = 빈 면
         boolean empty = true;
@@ -142,9 +137,8 @@ final class ItemHoverText {
         }
     }
 
-    /** ShulkerBoxBlock: 전리품 표가 있으면 "알 수 없는 내용물", 든 아이템 앞 5개의 이름 × 개수, 나머지 수(기울임). */
-    private static void shulkerBox(ItemStack s, List<Text> out) {
-        if (ItemTooltip.has(s, "minecraft:container_loot")) out.add(Text.translatable("container.shulkerBox.unknownContents"));
+    /** ItemContainerContents.addToTooltip: 든 아이템 앞 5개의 이름 × 개수, 나머지 수(기울임). */
+    static void container(ItemStack s, List<Text> out) {
         int shown = 0, total = 0;
         if (ItemTools.component(s, "minecraft:container") instanceof List<?> slots) {
             for (Object o : slots) {
@@ -154,11 +148,11 @@ final class ItemHoverText {
                 total++;
                 if (shown <= 4) {
                     shown++;
-                    out.add(Text.translatable("container.shulkerBox.itemCount", ItemNames.hoverName(st), st.count()));
+                    out.add(Text.translatable("item.container.item_count", ItemNames.hoverName(st), st.count()));
                 }
             }
         }
-        if (total - shown > 0) out.add(Text.translatable("container.shulkerBox.more", total - shown).decorate(TextDecoration.ITALIC));
+        if (total - shown > 0) out.add(Text.translatable("item.container.more_items", total - shown).decorate(TextDecoration.ITALIC));
     }
     // ---------------------------------------------------------------- 물약 효과
 
@@ -229,8 +223,8 @@ final class ItemHoverText {
     private static final int[] FIREWORK_COLORS = {15790320, 15435844, 12801229, 6719955, 14602026, 4312372, 14188952, 4408131, 11250603, 2651799,
             8073150, 2437522, 5320730, 3887386, 11743532, 1973019};
 
-    /** Fireworks.addToTooltip: 비행 시간(0 보다 크면) + 폭발마다 모양 이름과 "  " 를 붙인 세부 줄. */
-    private static void fireworks(ItemStack s, List<Text> out) {
+    /** Fireworks.addToTooltip: 비행 시간(0 보다 크면) + 폭발마다 같은 폭발을 묶은 모양 이름과 "  " 를 붙인 세부 줄. */
+    static void fireworks(ItemStack s, List<Text> out) {
         if (!(ItemTools.component(s, "minecraft:fireworks") instanceof Map<?, ?> fw)) return;
         int flight = fw.get("flight_duration") instanceof Number n ? n.intValue() : 0;
         if (flight > 0) {
@@ -238,12 +232,27 @@ final class ItemHoverText {
                     .color(NamedTextColor.GRAY));
         }
         if (fw.get("explosions") instanceof List<?> ex) {
+            Map<?, ?> run = null;
+            int n = 0;
             for (Object o : ex) {
                 if (!(o instanceof Map<?, ?> e)) continue;
-                out.add(shapeName(e));
-                explosionDetails(e, t -> out.add(Text.text("  ").append(t)));
+                if (run != null && Val.same(run, e)) {
+                    n++;
+                    continue;
+                }
+                if (run != null) explosion(run, n, out);
+                run = e;
+                n = 1;
             }
+            if (run != null) explosion(run, n, out);
         }
+    }
+
+    private static void explosion(Map<?, ?> e, int n, List<Text> out) {
+        Text shape = Text.translatable("item.minecraft.firework_star.shape." + e.get("shape"));
+        out.add((n == 1 ? Text.translatable("item.minecraft.firework_rocket.single_star", shape)
+                : Text.translatable("item.minecraft.firework_rocket.multiple_stars", n, shape)).color(NamedTextColor.GRAY));
+        explosionDetails(e, t -> out.add(Text.text("  ").append(t)));
     }
 
     private static Text shapeName(Map<?, ?> e) {
@@ -271,41 +280,53 @@ final class ItemHoverText {
         return t;
     }
 
-    /** CrossbowItem: 장전된 첫 투사체 "발사체: [이름]", 고급이면 폭죽 로켓의 설명 줄을 "  " 들여 회색으로. */
-    private static void crossbow(ItemStack s, ItemTooltip.Context ctx, List<Text> out, ItemTooltip.Flag flag) {
-        if (!(ItemTools.component(s, "minecraft:charged_projectiles") instanceof List<?> l) || l.isEmpty()) return;
-        ItemStack first = ItemStackCodecs.fromCanonical(Val.map(l.get(0)));
-        out.add(Text.translatable("item.minecraft.crossbow.projectile").append(Text.space()).append(ItemNames.displayName(first)));
-        if (flag.advanced() && ItemTools.itemName(first).equals("minecraft:firework_rocket")) {
-            List<Text> inner = new java.util.ArrayList<>();
-            fireworks(first, inner);
-            for (Text t : inner) out.add(Text.text("  ").append(t).color(NamedTextColor.GRAY));
+    /** ChargedProjectiles.addToTooltip: 이어진 같은 투사체를 묶어 "발사체: [이름]" 또는 "발사체: n × [이름]"(고급이 아니어도 모두). */
+    static void chargedProjectiles(ItemStack s, ItemTooltip.Context ctx, List<Text> out) {
+        if (!(ItemTools.component(s, "minecraft:charged_projectiles") instanceof List<?> l)) return;
+        ItemStack run = null;
+        int n = 0;
+        for (Object o : l) {
+            ItemStack next = ItemStackCodecs.fromCanonical(Val.map(o));
+            if (run != null && next.equals(run)) {
+                n++;
+                continue;
+            }
+            if (run != null) projectileLine(run, n, ctx, out);
+            run = next;
+            n = 1;
         }
+        if (run != null) projectileLine(run, n, ctx, out);
+    }
+
+    private static void projectileLine(ItemStack s, int n, ItemTooltip.Context ctx, List<Text> out) {
+        out.add(n == 1 ? Text.translatable("item.minecraft.crossbow.projectile.single", ItemNames.displayName(s))
+                : Text.translatable("item.minecraft.crossbow.projectile.multiple", n, ItemNames.displayName(s)));
+        List<Text> inner = new java.util.ArrayList<>();
+        ItemTooltip.details(s, ctx, null, new ItemTooltip.Flag(false, false), inner);
+        for (Text t : inner) out.add(Text.text("  ").append(t).color(NamedTextColor.GRAY));
     }
 
     // ---------------------------------------------------------------- 지도·스포너·양동이·그림·형판
 
-    /** MapItem.appendHoverText: 잠긴 지도, 고급이면 지도 번호(후처리 없을 때)·축척·단계 또는 "알 수 없는 지도". */
-    private static void map(ItemStack s, ItemTooltip.Context ctx, List<Text> out, ItemTooltip.Flag flag) {
-        Integer id = ItemTools.component(s, "minecraft:map_id") instanceof Number n ? n.intValue() : null;
-        ItemTooltip.MapState data = id == null || ctx == null || ctx.maps() == null ? null : ctx.maps().apply(id);
-        Object post = ItemTools.component(s, "minecraft:map_post_processing");
-        if (data != null && (data.locked() || "lock".equals(post))) {
-            out.add(Text.translatable("filled_map.locked", id).color(NamedTextColor.GRAY));
-        }
-        if (!flag.advanced()) return;
+    /** MapId.addToTooltip: 지도 자료가 없으면 "알 수 없는 지도", 있으면 번호(이름·후처리가 없을 때)·잠김, 고급이면 축척·단계. */
+    static void map(ItemStack s, ItemTooltip.Context ctx, List<Text> out, ItemTooltip.Flag flag) {
+        if (!(ItemTools.component(s, "minecraft:map_id") instanceof Number id)) return;
+        ItemTooltip.MapState data = ctx == null || ctx.maps() == null ? null : ctx.maps().apply(id.intValue());
         if (data == null) {
             out.add(Text.translatable("filled_map.unknown").color(NamedTextColor.GRAY));
             return;
         }
-        if (post == null) out.add(ItemTooltip.mapId(id));
+        Object post = ItemTools.component(s, "minecraft:map_post_processing");
+        if (!ItemTooltip.has(s, "minecraft:custom_name") && post == null) out.add(ItemTooltip.mapId(id.intValue()));
+        if (data.locked() || "lock".equals(post)) out.add(Text.translatable("filled_map.locked").color(NamedTextColor.GRAY));
+        if (!flag.advanced()) return;
         int scale = Math.min(data.scale() + ("scale".equals(post) ? 1 : 0), 4);
         out.add(Text.translatable("filled_map.scale", 1 << scale).color(NamedTextColor.GRAY));
         out.add(Text.translatable("filled_map.level", scale, 4).color(NamedTextColor.GRAY));
     }
 
     /** Spawner.appendHoverText: 블록 엔티티 데이터의 소환 엔티티 이름(회색), 없으면 빈 줄 + 사용법 두 줄. */
-    private static void spawner(ItemStack s, List<Text> out, String key) {
+    static void spawner(ItemStack s, List<Text> out, String key) {
         Text name = null;
         if (ItemTools.component(s, "minecraft:block_entity_data") instanceof NbtCompound tag && tag.tags().get(key) instanceof NbtCompound data) {
             String id = data.getCompound("entity").getString("id");
@@ -323,11 +344,12 @@ final class ItemHoverText {
         }
     }
 
-    /** MobBucketItem(열대어): 미리 정해진 변종이면 그 이름, 아니면 무늬 이름과 색 이름(기울임 회색). */
-    private static void tropicalFish(ItemStack s, List<Text> out) {
-        if (!(ItemTools.component(s, "minecraft:bucket_entity_data") instanceof NbtCompound tag) || tag.tags().isEmpty()) return;
-        if (!(tag.tags().get("BucketVariantTag") instanceof Number packed)) return;
-        int[] v = org.domi.furnace.server.entity.TropicalFish.variantOf(packed.intValue());
+    /** TropicalFish.Pattern.addToTooltip: 미리 정해진 변종이면 그 이름, 아니면 무늬 이름과 색 이름(기울임 회색). 색 컴포넌트가 없으면 하양. */
+    static void tropicalFish(ItemStack s, List<Text> out) {
+        String[] names = org.domi.furnace.server.block.entity.SignText.COLORS;
+        int[] v = {org.domi.furnace.server.entity.TropicalFish.patternId(String.valueOf(ItemTools.component(s, "minecraft:tropical_fish/pattern"))),
+                colorIndex(names, ItemTools.component(s, "minecraft:tropical_fish/base_color")),
+                colorIndex(names, ItemTools.component(s, "minecraft:tropical_fish/pattern_color"))};
         int common = org.domi.furnace.server.entity.TropicalFish.commonVariantIndex(v);
         if (common != -1) {
             out.add(Text.translatable("entity.minecraft.tropical_fish.predefined." + common).color(NamedTextColor.GRAY).decorate(TextDecoration.ITALIC));
@@ -342,18 +364,22 @@ final class ItemHoverText {
         out.add(t.color(NamedTextColor.GRAY).decorate(TextDecoration.ITALIC));
     }
 
-    /** HangingEntityItem(그림): 엔티티 데이터의 변종이면 제목(노랑)·작가(회색)·크기, 읽지 못하면 "무작위 변종", 데이터가 없으면 창작에서만. */
+    /** 색 이름의 번호(없으면 0 — 하양). */
+    private static int colorIndex(String[] names, Object color) { return color == null ? 0 : Math.max(0, List.of(names).indexOf(color)); }
+
+    /** HangingEntityItem(그림): painting/variant 컴포넌트가 있으면 제목·작가·크기, 없으면 창작에서만 "무작위 변종". */
     private static void painting(ItemStack s, List<Text> out, ItemTooltip.Flag flag) {
-        Text random = Text.translatable("painting.random").color(NamedTextColor.GRAY);
-        if (!(ItemTools.component(s, "minecraft:entity_data") instanceof NbtCompound tag) || tag.tags().isEmpty()) {
-            if (flag.creative()) out.add(random);
+        Object holder = ItemTools.component(s, "minecraft:painting/variant");
+        if (holder == null) {
+            if (flag.creative()) out.add(Text.translatable("painting.random").color(NamedTextColor.GRAY));
             return;
         }
-        String v = tag.tags().get("variant") instanceof String str ? (str.indexOf(':') < 0 ? "minecraft:" + str : str) : null;
-        if (v == null || !org.domi.furnace.server.entity.Painting.known(v)) {
-            out.add(random);
+        if (holder instanceof Map<?, ?> direct) {
+            for (String field : List.of("title", "author")) if (direct.get(field) != null) out.add(ItemTooltip.text(direct.get(field)));
+            out.add(Text.translatable("painting.dimensions", ((Number) direct.get("width")).intValue(), ((Number) direct.get("height")).intValue()));
             return;
         }
+        String v = String.valueOf(holder);
         for (String field : List.of("title", "author")) {   // PaintingVariant 의 선택 필드
             Text t = ItemTooltip.registryText("minecraft:painting_variant", v, field);
             if (t != null) out.add(t);

@@ -52,7 +52,7 @@ public class SmithingMenu extends ItemCombinerMenu {
             resultSlots.set(0, ItemStack.EMPTY);
         } else {
             var e = found.get(0);
-            ItemStack out = e.recipe().assemble(t, b, a, rm.context(), rm.trims());
+            ItemStack out = e.recipe().assemble(t, b, a, rm.context());
             recipeUsed = e.id();
             resultSlots.set(0, out);
         }

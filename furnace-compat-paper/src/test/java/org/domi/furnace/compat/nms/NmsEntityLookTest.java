@@ -312,7 +312,7 @@ class NmsEntityLookTest {
     @Test
     void tamableAndFoxSitLikePaper() {
         try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
-            var fresh = (net.minecraft.world.entity.animal.Wolf) EntityType.WOLF.create(world.getHandle(), EntitySpawnReason.COMMAND);
+            var fresh = (net.minecraft.world.entity.animal.wolf.Wolf) EntityType.WOLF.create(world.getHandle(), EntitySpawnReason.COMMAND);
             fresh.setInSittingPose(true, false);
             assertEquals(1, ((Byte) tamableFlags(fresh)) & 1, "월드 밖 늑대 앉음 깃발");
             var freshFox = (net.minecraft.world.entity.animal.Fox) EntityType.FOX.create(world.getHandle(), EntitySpawnReason.COMMAND);
@@ -351,7 +351,7 @@ class NmsEntityLookTest {
             try {
                 CraftEntity wolf = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.WOLF));
                 CraftEntity fox = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.FOX));
-                var w = (net.minecraft.world.entity.animal.Wolf) wolf.getHandle();
+                var w = (net.minecraft.world.entity.animal.wolf.Wolf) wolf.getHandle();
                 var f = (net.minecraft.world.entity.animal.Fox) fox.getHandle();
                 on(() -> {
                     var sw = org.domi.furnace.api.internal.Internals.get().entityNow(wolf.furnaceHandle(), org.domi.furnace.server.entity.Wolf.class);

@@ -23,7 +23,7 @@ public final class TransferCommand {
     private TransferCommand() {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("transfer").requires(s -> s.hasPermission(3))
+        d.register(literal("transfer").requires(CommandSource.needs(3))
                 .then(argument("hostname", Arguments.string())
                         .executes(c -> transfer(c.getSource(), c.getArgument("hostname", String.class), 25565, List.of(c.getSource().getPlayerOrException())))
                         .then(argument("port", Arguments.integer(1, 65535))

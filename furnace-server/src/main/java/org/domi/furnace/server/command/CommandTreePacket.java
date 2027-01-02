@@ -23,7 +23,7 @@ public final class CommandTreePacket implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_COMMANDS;
     private static final int TYPE_ROOT = 0, TYPE_LITERAL = 1, TYPE_ARGUMENT = 2;
-    private static final int FLAG_EXECUTABLE = 0x04, FLAG_REDIRECT = 0x08, FLAG_SUGGESTIONS = 0x10;
+    private static final int FLAG_EXECUTABLE = 0x04, FLAG_REDIRECT = 0x08, FLAG_SUGGESTIONS = 0x10, FLAG_RESTRICTED = 0x20;
 
     private final byte[] body;
 
@@ -71,6 +71,7 @@ public final class CommandTreePacket implements Packet {
             CommandNode<CommandSource> node = queue.poll();
             ClientCommandNode c = made.get(node);
             if (node.getCommand() != null) c.setExecutable(true);
+            if (node.getRequirement() instanceof CommandSource.PermissionCheck p && p.requiredLevel() > 0) c.setRestricted(true);
             for (CommandNode<CommandSource> child : usable.getOrDefault(node, List.of())) {
                 ClientCommandNode cc = made.get(child);
                 if (cc == null) {
@@ -154,6 +155,7 @@ public final class CommandTreePacket implements Packet {
             case ARGUMENT -> TYPE_ARGUMENT;
         };
         if (node.executable()) flags |= FLAG_EXECUTABLE;
+        if (node.restricted()) flags |= FLAG_RESTRICTED;
         boolean redirect = node.redirect() != null;
         if (redirect) flags |= FLAG_REDIRECT;
         if (node.kind() == ClientCommandNode.Kind.ARGUMENT && node.suggestionProvider() != null) flags |= FLAG_SUGGESTIONS;

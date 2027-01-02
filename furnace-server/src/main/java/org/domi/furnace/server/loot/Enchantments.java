@@ -19,7 +19,7 @@ public final class Enchantments {
     /** 컴포넌트의 인챈트 → 레벨(없으면 빈 맵). */
     @SuppressWarnings("unchecked")
     static Map<String, Integer> levels(LootStack s, String component) {
-        if (s.get(component) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l) {
+        if (s.get(component) instanceof Map<?, ?> l) {
             Map<String, Integer> out = new LinkedHashMap<>();
             for (var e : ((Map<String, Object>) l).entrySet()) out.put(e.getKey(), ((Number) e.getValue()).intValue());
             return out;
@@ -33,7 +33,7 @@ public final class Enchantments {
     /** 바닐라 getEnchantmentLevel(entity) — 인챈트의 칸에 든 장비 중 최대 레벨. */
     static int entityLevel(Enchantment e, LootEntity entity) {
         int lvl = 0;
-        for (String slot : new String[]{"mainhand", "offhand", "feet", "legs", "chest", "head", "body"}) {
+        for (String slot : new String[]{"mainhand", "offhand", "feet", "legs", "chest", "head", "body", "saddle"}) {
             if (!e.matchingSlot(slot)) continue;
             LootStack s = entity.equipment(slot);
             if (s != null && !s.isEmpty()) lvl = Math.max(lvl, itemLevel(e.id(), s));
@@ -52,11 +52,7 @@ public final class Enchantments {
     }
 
     static void setLevels(LootStack s, String comp, Map<String, Integer> levels) {
-        Map<String, Object> value = new LinkedHashMap<>();
-        Map<String, Object> l = new LinkedHashMap<>(levels);
-        value.put("levels", l);
-        if (s.get(comp) instanceof Map<?, ?> old && old.get("show_in_tooltip") instanceof Boolean b && !b) value.put("show_in_tooltip", false);
-        s.set(comp, value);
+        s.set(comp, new LinkedHashMap<String, Object>(levels));
     }
 
     record Instance(Enchantment enchantment, int level) {}

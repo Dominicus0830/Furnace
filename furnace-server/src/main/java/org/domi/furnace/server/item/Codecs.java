@@ -121,41 +121,63 @@ public final class Codecs {
     public static final NCodec PROPERTY_MAP_STREAM = NCodec.list(NCodec.record(
             NCodec.f("name", NCodec.string(64)), NCodec.f("value", NCodec.STRING), NCodec.fOpt("signature", NCodec.string(1024))), 16);
 
-    // ------------------------------------------------------------------ 텍스트 트리(ComponentSerialization.CODEC — 문자열이 아닌 JSON 값)
+    // ------------------------------------------------------------------ 텍스트(ComponentSerialization.CODEC)
 
-    /** 정규 값: 바닐라 JsonOps 로 쓴 텍스트(문자열 또는 맵·리스트). */
-    public static final PCodec TEXT_TREE = new PCodec() {
-        public Object normalize(Object in) {
-            String json = toJsonString(in);
-            try {
-                String canon = JsonTextSerializer.json().deserialize(json).toJson();
+    /** 정규 값: 바닐라 JsonOps 로 쓴 텍스트(스타일·형제 없는 글자면 문자열, 아니면 맵). 읽기는 JSON 꼴·NBT 꼴 모두. */
+    public static final PCodec TEXT_TREE = textTree(Integer.MAX_VALUE);
+
+    /** ComponentSerialization.flatRestrictedCodec: 다시 쓴 JSON 이 이보다 길면 거절한다. */
+    static PCodec textTree(int maxJson) {
+        return new PCodec() {
+            public Object normalize(Object in) {
+                if (in instanceof String s && s.length() < maxJson / 6) return s;
+                String canon;
+                try {
+                    canon = text(in).toJson();
+                } catch (CodecException e) {
+                    throw e;
+                } catch (RuntimeException e) {
+                    throw new CodecException("Failed to parse text component: " + e.getMessage());
+                }
+                if (canon.length() > maxJson) throw new CodecException("Component was too large: greater than max size " + maxJson);
                 return org.domi.furnace.server.loot.Components.fromJson(com.google.gson.JsonParser.parseString(canon));
-            } catch (RuntimeException e) {
-                throw new CodecException("Failed to parse text component: " + e.getMessage());
             }
-        }
-        public Object toNbt(Object v) {
-            byte[] b = JsonTextSerializer.json().deserialize(toJsonString(v)).networkNbt();
-            ByteBuf buf = Unpooled.wrappedBuffer(b);
-            return NbtVals.readNetwork(buf);
-        }
-    };
-
-    public static final NCodec TEXT_TREE_STREAM = NCodec.TEXT.map(json -> TEXT_TREE.normalize(fromJsonString((String) json)), v -> toJsonString(v));
-
-    private static String quoteJson(String s) { return new com.google.gson.JsonPrimitive(s).toString(); }
-
-    private static Object fromJsonString(String json) {
-        return org.domi.furnace.server.loot.Components.fromJson(com.google.gson.JsonParser.parseString(json));
+            public Object toNbt(Object v) { return textNbt(text(v)); }
+        };
     }
 
-    static String toJsonString(Object v) {
-        if (v instanceof String s) return quoteJson(s);
-        return toGson(v).toString();
+    /** 텍스트 값(정규 값이나 JSON 꼴·NBT 꼴) → 텍스트. 문자열은 글자 그대로다. */
+    public static org.domi.furnace.api.text.Text text(Object v) {
+        if (v instanceof String s) return org.domi.furnace.api.text.Text.text(s);
+        return JsonTextSerializer.json().deserialize(toGson(v).toString());
     }
 
+    /** 텍스트 → 정규 값. */
+    public static Object textValue(org.domi.furnace.api.text.Text t) {
+        return org.domi.furnace.server.loot.Components.fromJson(com.google.gson.JsonParser.parseString(t.toJson()));
+    }
+
+    /** 텍스트 → 저장 태그(글자만이면 String, 아니면 compound). */
+    public static Object textNbt(org.domi.furnace.api.text.Text t) { return NbtVals.readNetwork(Unpooled.wrappedBuffer(t.networkNbt())); }
+
+    /** 저장 태그 → 텍스트. 없거나 못 읽으면 null(바닐라 BlockEntity.parseCustomNameSafe 처럼 버린다). */
+    public static org.domi.furnace.api.text.Text textOrNull(Object tag) {
+        if (tag == null) return null;
+        try {
+            return text(tag);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    public static final NCodec TEXT_TREE_STREAM = NCodec.TEXT;
+
+    /** NBT·맵·목록 → Gson. NBT 이종 리스트의 {"": 값} 감싸기는 벗긴다. */
     private static com.google.gson.JsonElement toGson(Object v) {
-        if (v instanceof NbtCompound c) v = c.tags();
+        if (v instanceof NbtCompound c) {
+            if (c.tags().size() == 1 && c.tags().containsKey("")) return toGson(c.tags().get(""));
+            v = c.tags();
+        }
         if (v instanceof Map<?, ?> m) {
             com.google.gson.JsonObject o = new com.google.gson.JsonObject();
             for (var e : m.entrySet()) o.add((String) e.getKey(), toGson(e.getValue()));

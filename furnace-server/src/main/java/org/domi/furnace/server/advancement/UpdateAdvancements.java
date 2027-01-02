@@ -13,7 +13,7 @@ import org.domi.furnace.server.net.protocol.PacketIds;
 
 @VanillaPort("net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket")
 public record UpdateAdvancements(boolean reset, List<byte[]> added, Set<ResourceId> removed,
-                                 Map<ResourceId, AdvancementProgress> progress) implements Packet {
+                                 Map<ResourceId, AdvancementProgress> progress, boolean showAdvancements) implements Packet {
 
     public static final int ID = PacketIds.PLAY_CLIENTBOUND_UPDATE_ADVANCEMENTS;
 
@@ -37,5 +37,6 @@ public record UpdateAdvancements(boolean reset, List<byte[]> added, Set<Resource
                 if (c.getValue().isDone()) buf.writeLong(c.getValue().obtained.toEpochMilli());
             }
         }
+        buf.writeBoolean(showAdvancements);
     }
 }

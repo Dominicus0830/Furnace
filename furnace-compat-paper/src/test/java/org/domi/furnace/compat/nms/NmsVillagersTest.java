@@ -60,23 +60,23 @@ class NmsVillagersTest {
     @Test
     void registriesFollowTheServerOrderAndDefaults() {
         List<String> types = new ArrayList<>();
-        for (VillagerType t : BuiltInRegistries.VILLAGER_TYPE) types.add(t.toString());
+        BuiltInRegistries.VILLAGER_TYPE.listElements().forEach(h -> types.add(h.key().location().toString()));
         assertEquals(Villager.TYPES, types);
         List<String> profs = new ArrayList<>();
-        for (VillagerProfession p : BuiltInRegistries.VILLAGER_PROFESSION) profs.add(p.toString());
+        BuiltInRegistries.VILLAGER_PROFESSION.listElements().forEach(h -> profs.add(h.key().location().toString()));
         assertEquals(Villager.PROFESSIONS, profs);
-        assertSame(VillagerType.PLAINS, BuiltInRegistries.VILLAGER_TYPE.getValue(ResourceLocation.parse("minecraft:nope")), "기본값 plains");
-        assertSame(VillagerProfession.NONE, BuiltInRegistries.VILLAGER_PROFESSION.getValue(ResourceLocation.parse("minecraft:nope")), "기본값 none");
-        assertEquals(2, BuiltInRegistries.VILLAGER_TYPE.getId(VillagerType.PLAINS));
-        assertEquals("librarian", VillagerProfession.LIBRARIAN.name());
-        assertSame(VillagerProfession.FARMER, BuiltInRegistries.VILLAGER_PROFESSION.getValue(ResourceLocation.withDefaultNamespace("farmer")));
+        assertSame(BuiltInRegistries.VILLAGER_TYPE.getValueOrThrow(VillagerType.PLAINS), BuiltInRegistries.VILLAGER_TYPE.getValue(ResourceLocation.parse("minecraft:nope")), "기본값 plains");
+        assertSame(BuiltInRegistries.VILLAGER_PROFESSION.getValueOrThrow(VillagerProfession.NONE), BuiltInRegistries.VILLAGER_PROFESSION.getValue(ResourceLocation.parse("minecraft:nope")), "기본값 none");
+        assertEquals(2, BuiltInRegistries.VILLAGER_TYPE.getId(BuiltInRegistries.VILLAGER_TYPE.getValueOrThrow(VillagerType.PLAINS)));
+        assertEquals(net.minecraft.network.chat.Component.translatable("entity.minecraft.villager.librarian"), BuiltInRegistries.VILLAGER_PROFESSION.getValueOrThrow(VillagerProfession.LIBRARIAN).name());
+        assertSame(BuiltInRegistries.VILLAGER_PROFESSION.getValueOrThrow(VillagerProfession.FARMER), BuiltInRegistries.VILLAGER_PROFESSION.getValue(ResourceLocation.withDefaultNamespace("farmer")));
     }
 
     @Test
     void professionsMatchTheServerVillager() {
         var pois = BuiltInRegistries.POINT_OF_INTEREST_TYPE;
         for (VillagerProfession p : BuiltInRegistries.VILLAGER_PROFESSION) {
-            String n = p.name();
+            String n = BuiltInRegistries.VILLAGER_PROFESSION.getKey(p).getPath();
             List<String> req = new ArrayList<>();
             p.requestedItems().forEach(i -> req.add(BuiltInRegistries.ITEM.getKey(i).toString()));
             assertEquals(Villager.requestedItems(n), java.util.Set.copyOf(req), n + " 요청 아이템");
@@ -93,7 +93,7 @@ class NmsVillagersTest {
             }
         }
         List<String> farmer = new ArrayList<>();
-        VillagerProfession.FARMER.requestedItems().forEach(i -> farmer.add(BuiltInRegistries.ITEM.getKey(i).getPath()));
+        BuiltInRegistries.VILLAGER_PROFESSION.getValueOrThrow(VillagerProfession.FARMER).requestedItems().forEach(i -> farmer.add(BuiltInRegistries.ITEM.getKey(i).getPath()));
         assertEquals(List.of("wheat", "wheat_seeds", "beetroot_seeds", "bone_meal"), farmer, "바닐라 ImmutableSet 차례");
     }
 
@@ -101,61 +101,65 @@ class NmsVillagersTest {
     void biomesMapLikeTheServerVillager() {
         var biomes = org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:worldgen/biome");
         assertEquals(65, biomes.size());
-        for (String b : biomes) assertEquals(Villager.typeForBiome(b), NmsVillagers.typeForBiome(b).toString(), b);
+        for (String b : biomes) assertEquals(Villager.typeForBiome(b), NmsVillagers.typeForBiome(b).location().toString(), b);
         assertSame(VillagerType.PLAINS, NmsVillagers.typeForBiome("other:snowy_plains"), "다른 이름공간은 표에 없다");
         var snowy = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, ResourceLocation.withDefaultNamespace("snowy_plains"));
         assertSame(VillagerType.SNOW, VillagerType.byBiome(new Holder.Reference<>(snowy, null)));
         assertSame(VillagerType.PLAINS, VillagerType.byBiome(Holder.direct(null)), "키 없는 손잡이");
     }
 
+    private static Holder<VillagerType> type(ResourceKey<VillagerType> k) { return BuiltInRegistries.VILLAGER_TYPE.getOrThrow(k); }
+
+    private static Holder<VillagerProfession> job(ResourceKey<VillagerProfession> k) { return BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(k); }
+
     @Test
     void villagerDataIsAValueAndCrossesTheBridge() {
-        var d = new VillagerData(VillagerType.TAIGA, VillagerProfession.CLERIC, 0);
-        assertEquals(1, d.getLevel(), "1 아래는 1");
-        assertEquals(3, d.setLevel(3).getLevel());
-        assertSame(VillagerType.TAIGA, d.setProfession(VillagerProfession.MASON).getType());
+        var d = new VillagerData(type(VillagerType.TAIGA), job(VillagerProfession.CLERIC), 0);
+        assertEquals(1, d.level(), "1 아래는 1");
+        assertEquals(3, d.withLevel(3).level());
+        assertSame(type(VillagerType.TAIGA), d.withProfession(job(VillagerProfession.MASON)).type());
         assertEquals(10, VillagerData.getMinXpPerLevel(2));
         assertEquals(70, VillagerData.getMaxXpPerLevel(2));
         assertEquals(0, VillagerData.getMaxXpPerLevel(5));
-        var api = (org.domi.furnace.api.entity.data.VillagerData) EntityDataBridge.toApi("villager_data", d.setLevel(4), "test");
+        var api = (org.domi.furnace.api.entity.data.VillagerData) EntityDataBridge.toApi("villager_data", d.withLevel(4), "test");
         assertEquals(new org.domi.furnace.api.entity.data.VillagerData("minecraft:taiga", "minecraft:cleric", 4), api);
         var back = (VillagerData) EntityDataBridge.toShim("villager_data", api, "test");
-        assertSame(VillagerType.TAIGA, back.getType());
-        assertSame(VillagerProfession.CLERIC, back.getProfession());
-        var custom = new VillagerProfession("custom", h -> false, h -> false, com.google.common.collect.ImmutableSet.of(), com.google.common.collect.ImmutableSet.of(), null);
+        assertSame(type(VillagerType.TAIGA), back.type());
+        assertSame(job(VillagerProfession.CLERIC), back.profession());
+        var custom = new VillagerProfession(net.minecraft.network.chat.Component.literal("custom"), h -> false, h -> false, com.google.common.collect.ImmutableSet.of(), com.google.common.collect.ImmutableSet.of(), null);
         assertEquals("minecraft:none", ((org.domi.furnace.api.entity.data.VillagerData) EntityDataBridge.toApi("villager_data",
-                d.setProfession(custom), "test")).profession(), "등록되지 않은 직업은 바닐라처럼 기본값");
+                d.withProfession(Holder.direct(custom)), "test")).profession(), "등록되지 않은 직업은 바닐라처럼 기본값");
 
         // 월드 밖 주민의 칸: 바닐라 생성자처럼 plains·무직·1
         var v = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
         var slot = new EntityDataAccessor<VillagerData>(Villager.DATA_VILLAGER_DATA, EntityDataSerializers.VILLAGER_DATA);
         VillagerData now = v.getEntityData().get(slot);
-        assertSame(VillagerType.PLAINS, now.getType());
-        assertSame(VillagerProfession.NONE, now.getProfession());
-        v.getEntityData().set(slot, now.setProfession(VillagerProfession.LIBRARIAN).setLevel(2));
-        assertSame(VillagerProfession.LIBRARIAN, v.getEntityData().get(slot).getProfession(), "칸 쓰기가 서버 재생을 지나 돌아온다");
-        assertEquals(Optional.of(2), Optional.of(v.getEntityData().get(slot).getLevel()));
+        assertSame(type(VillagerType.PLAINS), now.type());
+        assertSame(job(VillagerProfession.NONE), now.profession());
+        v.getEntityData().set(slot, now.withProfession(job(VillagerProfession.LIBRARIAN)).withLevel(2));
+        assertSame(job(VillagerProfession.LIBRARIAN), v.getEntityData().get(slot).profession(), "칸 쓰기가 서버 재생을 지나 돌아온다");
+        assertEquals(Optional.of(2), Optional.of(v.getEntityData().get(slot).level()));
     }
 
     /** 고양이·개구리 무늬 레지스트리(D4): 서버 목록 순서, 바닐라 그림 위치 꼴, 키 상수가 레지스트리 손잡이를 찾는다. */
     @Test
     void catAndFrogVariantRegistries() {
         List<String> cats = new ArrayList<>();
-        BuiltInRegistries.CAT_VARIANT.listElements().forEach(h -> cats.add(h.key().location().toString()));
-        assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().builtIn("minecraft:cat_variant"), cats);
+        NmsVariants.cats().listElements().forEach(h -> cats.add(h.key().location().toString()));
+        assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:cat_variant"), cats);
         assertEquals("minecraft:textures/entity/cat/british_shorthair.png",
-                BuiltInRegistries.CAT_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.BRITISH_SHORTHAIR).texture().toString());
-        assertEquals(1, BuiltInRegistries.CAT_VARIANT.getId(BuiltInRegistries.CAT_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.BLACK)));
+                NmsVariants.cats().getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.BRITISH_SHORTHAIR).assetInfo().texturePath().toString());
+        assertEquals(cats.indexOf("minecraft:black"), NmsVariants.cats().getId(NmsVariants.cats().getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.BLACK)));
         List<String> frogs = new ArrayList<>();
-        BuiltInRegistries.FROG_VARIANT.listElements().forEach(h -> frogs.add(h.key().location().toString()));
-        assertEquals(List.of("minecraft:temperate", "minecraft:warm", "minecraft:cold"), frogs);
+        NmsVariants.frogs().listElements().forEach(h -> frogs.add(h.key().location().toString()));
+        assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:frog_variant"), frogs);
         assertEquals("minecraft:textures/entity/frog/warm_frog.png",
-                BuiltInRegistries.FROG_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.FrogVariant.WARM).texture().toString());
-        var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(ResourceLocation.parse("x:y")));
+                NmsVariants.frogs().getValueOrThrow(net.minecraft.world.entity.animal.frog.FrogVariant.WARM).assetInfo().texturePath().toString());
+        var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(new net.minecraft.core.ClientAsset(ResourceLocation.parse("x:y")), net.minecraft.world.entity.variant.SpawnPrioritySelectors.EMPTY));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", direct, "test"),
                 "등록되지 않은 무늬는 바닐라 holderRegistry 코덱처럼 실패");
         assertEquals("minecraft:white", EntityDataBridge.toApi("cat_variant",
-                Holder.direct(BuiltInRegistries.CAT_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.WHITE)), "test"), "값이 등록된 것이면 그 이름");
+                Holder.direct(NmsVariants.cats().getValueOrThrow(net.minecraft.world.entity.animal.CatVariant.WHITE)), "test"), "값이 등록된 것이면 그 이름");
     }
 
     /** 늑대·그림 무늬(D4-3, 데이터 팩 레지스트리): 순서는 서버가 클라에 보내는 순서, 값은 바닐라 정의와 같다. */
@@ -168,18 +172,14 @@ class NmsVillagersTest {
         assertEquals(regs.entries("minecraft:wolf_variant"), ids);
         var pale = wolves.getValue(ResourceLocation.parse("minecraft:pale"));
         assertEquals(regs.entries("minecraft:wolf_variant").indexOf("minecraft:pale"), wolves.getId(pale));
-        assertEquals("minecraft:textures/entity/wolf/wolf.png", pale.wildTexture().toString());
-        assertEquals("minecraft:textures/entity/wolf/wolf_tame.png", pale.tameTexture().toString());
+        assertEquals("minecraft:textures/entity/wolf/wolf.png", pale.assetInfo().wild().texturePath().toString());
+        assertEquals("minecraft:textures/entity/wolf/wolf_tame.png", pale.assetInfo().tame().texturePath().toString());
         var spotted = wolves.getValue(ResourceLocation.parse("minecraft:spotted"));
-        assertEquals("minecraft:textures/entity/wolf/wolf_spotted_angry.png", spotted.angryTexture().toString());
-        assertEquals("minecraft:is_savanna", spotted.biomes().unwrapKey().orElseThrow().location().toString(), "태그 바이옴은 이름 묶음");
-        assertTrue(spotted.biomes().stream().anyMatch(h -> h.is(ResourceLocation.parse("minecraft:savanna"))));
+        assertEquals("minecraft:textures/entity/wolf/wolf_spotted_angry.png", spotted.assetInfo().angry().texturePath().toString());
         var woods = wolves.getValue(ResourceLocation.parse("minecraft:woods"));
-        assertEquals(1, woods.biomes().size());
-        assertTrue(woods.biomes().get(0).is(ResourceLocation.parse("minecraft:forest")));
-        assertEquals(woods, new net.minecraft.world.entity.animal.WolfVariant(ResourceLocation.parse("minecraft:entity/wolf/wolf_woods"),
-                ResourceLocation.parse("minecraft:entity/wolf/wolf_woods_tame"), ResourceLocation.parse("minecraft:entity/wolf/wolf_woods_angry"), woods.biomes()),
-                "같음은 적힌 꼴 셋과 바이옴 묶음");
+        java.util.function.Function<String, net.minecraft.core.ClientAsset> asset = p -> new net.minecraft.core.ClientAsset(ResourceLocation.parse("minecraft:entity/wolf/" + p));
+        assertEquals(woods.assetInfo(), new net.minecraft.world.entity.animal.wolf.WolfVariant.AssetInfo(asset.apply("wolf_woods"), asset.apply("wolf_woods_tame"), asset.apply("wolf_woods_angry")),
+                "같음은 적힌 꼴 셋");
 
         var paintings = NmsVariants.paintings();
         List<String> pids = new ArrayList<>();

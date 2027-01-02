@@ -58,7 +58,6 @@ public final class Palette {
         if (size == 1) { // 단일값
             buf.writeByte(0);
             Types.writeVarInt(buf, palette[0]);
-            Types.writeVarInt(buf, 0); // long 수 0
             return;
         }
 
@@ -92,7 +91,6 @@ public final class Palette {
         if (size == 1) {
             buf.writeByte(0);
             Types.writeVarInt(buf, ix.value(0));
-            Types.writeVarInt(buf, 0);
             return true;
         }
         int bits = Math.max(32 - Integer.numberOfLeadingZeros(size - 1), minIndirectBits);
@@ -118,7 +116,6 @@ public final class Palette {
     }
 
     private static void writeLongs(ByteBuf buf, long[] data) {
-        Types.writeVarInt(buf, data.length);
         for (long l : data) buf.writeLong(l);
     }
 }

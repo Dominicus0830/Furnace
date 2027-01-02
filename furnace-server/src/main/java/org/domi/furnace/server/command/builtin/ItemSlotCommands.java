@@ -55,7 +55,7 @@ public final class ItemSlotCommands {
     }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("item").requires(s -> s.hasPermission(2))
+        d.register(literal("item").requires(CommandSource.needs(2))
                 .then(literal("replace")
                         .then(literal("block").then(argument("pos", BlockPosArgument.blockPos()).then(argument("slot", SlotArgument.slot())
                                 .then(literal("with").then(argument("item", ItemArgument.item())

@@ -237,7 +237,7 @@ public final class AntiXray {
                 kept.add(be);
             }
         }
-        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), out,
+        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), snap.noLeavesHeightmap(), out,
                 kept == null ? bes : kept, snap.save(), snap.light());
     }
 

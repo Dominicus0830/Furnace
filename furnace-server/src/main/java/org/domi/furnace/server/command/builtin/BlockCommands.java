@@ -43,7 +43,7 @@ public final class BlockCommands {
 
     public static void registerSetBlock(CommandDispatcher<CommandSource> d) {
         BlockPredicateArgument.Predicate keep = (level, pos) -> level.isEmptyBlock(pos);
-        d.register(literal("setblock").requires(s -> s.hasPermission(2))
+        d.register(literal("setblock").requires(CommandSource.needs(2))
                 .then(argument("pos", BlockPosArgument.blockPos())
                         .then(argument("block", BlockStateArgument.block())
                                 .executes(c -> setBlock(c, Mode.REPLACE, null))
@@ -83,7 +83,7 @@ public final class BlockCommands {
 
     public static void registerFill(CommandDispatcher<CommandSource> d) {
         BlockPredicateArgument.Predicate keep = (level, pos) -> level.isEmptyBlock(pos);
-        d.register(literal("fill").requires(s -> s.hasPermission(2))
+        d.register(literal("fill").requires(CommandSource.needs(2))
                 .then(argument("from", BlockPosArgument.blockPos())
                         .then(argument("to", BlockPosArgument.blockPos())
                                 .then(argument("block", BlockStateArgument.block())

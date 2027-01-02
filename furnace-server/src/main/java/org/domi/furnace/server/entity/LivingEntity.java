@@ -2158,12 +2158,25 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (level == null || isSpectator()) return;
         var equip = org.domi.furnace.server.item.Equippable.of(newItem);
         if (!isSilent() && equip != null && equip.slot() == slot) {
-            level.playSeededSound(null, x(), y(), z(), equip.equipSound(), soundSource(),
+            level.playSeededSound(null, x(), y(), z(), getEquipSound(slot, newItem, equip), soundSource(),
                     1.0F, 1.0F, random.nextLong());
         }
         if (doesEmitEquipEvent(slot)) {
             gameEvent(equip != null ? org.domi.furnace.server.world.gameevent.GameEvent.EQUIP : org.domi.furnace.server.world.gameevent.GameEvent.UNEQUIP);
         }
+    }
+
+    /** getEquipSound: 기본은 아이템의 장착 소리. 안장을 얹는 동물이 덮는다. */
+    protected String getEquipSound(EquipmentSlot slot, ItemStack stack, org.domi.furnace.server.item.Equippable equip) { return equip.equipSound(); }
+
+    /** canUseSlot: 기본은 모든 칸. */
+    public boolean canUseSlot(EquipmentSlot slot) { return true; }
+
+    /** isEquippableInSlot: 장착 아이템이 아니면 주 손만, 장착 아이템이면 그 칸이고 쓸 수 있고 입어도 되는 종류여야 한다. */
+    public final boolean isEquippableInSlot(ItemStack stack, EquipmentSlot slot) {
+        var eq = org.domi.furnace.server.item.Equippable.of(stack);
+        if (eq == null) return slot == EquipmentSlot.MAINHAND && canUseSlot(slot);
+        return slot == eq.slot() && canUseSlot(slot) && eq.canBeEquippedBy(type().name());
     }
 
     /** doesEmitEquipEvent: 몹·거치대는 모든 칸(플레이어만 방어구 칸 — ConnectionHandler 쪽). */

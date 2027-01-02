@@ -1,6 +1,6 @@
 // 엔티티 손잡이(T-122): Paper 1.21.1 기본값으로 켠 동작과, 바닐라 값(시험 JVM 기본)에서 바닐라와 같음을 확인한다.
 // 기대값 출처: Paper 1.21.1 패치(Cap-Entity-Collisions, Tracking-Range-Improvements, Paper-config-files 의 SpigotWorldConfig 기본값)와
-// Paper ver/1.21.4 소스(TrackingRange·ItemEntity·CraftEventFactory 경험치 합치기 — 1.21.1 패치와 같은 줄).
+// Paper ver/1.21.8 소스(TrackingRange·ItemEntity·CraftEventFactory 경험치 합치기 — 1.21.1 패치와 같은 줄).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;

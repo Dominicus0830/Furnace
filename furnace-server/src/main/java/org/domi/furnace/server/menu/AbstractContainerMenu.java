@@ -29,10 +29,13 @@ public abstract class AbstractContainerMenu {
     public final List<Slot> slots = new ArrayList<>();
     private final List<ItemStack> lastSlots = new ArrayList<>();
     private final List<ItemStack> remoteSlots = new ArrayList<>();
+    /** RemoteSlot.Synchronized.remoteHash: 클라이언트가 클릭에서 해시로만 알려 준 칸(아니면 null — remoteSlots 의 값이 맞다). */
+    private final List<org.domi.furnace.server.item.HashedStack> remoteHashes = new ArrayList<>();
     private final List<DataSlot> dataSlots = new ArrayList<>();
     private int[] remoteDataSlots = new int[0];
     private ItemStack carried = ItemStack.EMPTY;
     private ItemStack remoteCarried = ItemStack.EMPTY;
+    private org.domi.furnace.server.item.HashedStack remoteCarriedHash;
     private int stateId;
     private int quickcraftType = -1;
     private int quickcraftStatus;
@@ -70,6 +73,7 @@ public abstract class AbstractContainerMenu {
         slots.add(slot);
         lastSlots.add(ItemStack.EMPTY);
         remoteSlots.add(ItemStack.EMPTY);
+        remoteHashes.add(null);
         return slot;
     }
 
@@ -111,7 +115,7 @@ public abstract class AbstractContainerMenu {
 
     /** CraftBukkit AbstractContainerMenu.broadcastCarriedItem: 지금 커서를 클라이언트가 안다고 적고 바로 보낸다(같아도 보낸다). */
     public void broadcastCarriedItem() {
-        remoteCarried = carried;
+        setRemoteCarried(carried);
         if (synchronizer != null) synchronizer.sendCarriedChange(this, remoteCarried);
     }
 
@@ -154,9 +158,9 @@ public abstract class AbstractContainerMenu {
         for (int i = 0; i < n; i++) {
             ItemStack s = slots.get(i).getItem();
             items.add(s);
-            remoteSlots.set(i, s);
+            setRemoteSlot(i, s);
         }
-        remoteCarried = carried;
+        setRemoteCarried(carried);
         remoteDataSlots = new int[dataSlots.size()];
         for (int i = 0; i < remoteDataSlots.length; i++) remoteDataSlots[i] = dataSlots.get(i).get();
         if (synchronizer != null) synchronizer.sendInitialData(this, items, remoteCarried, remoteDataSlots);
@@ -209,9 +213,8 @@ public abstract class AbstractContainerMenu {
 
     public void synchronizeSlotToRemote(int index, ItemStack cur) {
         if (!suppressRemoteUpdates) {
-            ItemStack remote = remoteSlots.get(index);
-            if (!Stacks.matches(remote, cur)) {
-                remoteSlots.set(index, cur);
+            if (!remoteMatches(index, cur)) {
+                setRemoteSlot(index, cur);
                 if (synchronizer != null) synchronizer.sendSlotChange(this, index, cur);
             }
         }
@@ -229,8 +232,8 @@ public abstract class AbstractContainerMenu {
 
     public void synchronizeCarriedToRemote() {
         if (!suppressRemoteUpdates) {
-            if (!Stacks.matches(carried, remoteCarried)) {
-                remoteCarried = carried;
+            if (!remoteCarriedMatches(carried)) {
+                setRemoteCarried(carried);
                 if (synchronizer != null) synchronizer.sendCarriedChange(this, remoteCarried);
             }
         }
@@ -242,14 +245,30 @@ public abstract class AbstractContainerMenu {
     }
 
     /** 클라이언트가 이미 아는 값(클릭 보고·크리에이티브 칸)을 remote 로 받아들인다 — 되돌려 보내지 않는다. */
-    public void setRemoteSlot(int index, ItemStack stack) { remoteSlots.set(index, stack); }
-
-    /** setRemoteSlotNoCopy 의 범위 검사판(handleContainerClick 의 changedSlots 처리). */
-    public void setRemoteSlotNoCopy(int index, ItemStack stack) {
-        if (index >= 0 && index < remoteSlots.size()) remoteSlots.set(index, stack);
+    public void setRemoteSlot(int index, ItemStack stack) {
+        remoteSlots.set(index, stack);
+        remoteHashes.set(index, null);
     }
 
-    public void setRemoteCarried(ItemStack stack) { remoteCarried = stack; }
+    /** setRemoteSlotUnsafe: 클릭이 알려 준 칸(해시만). 없는 칸 번호는 버린다. */
+    public void receiveRemoteSlot(int index, org.domi.furnace.server.item.HashedStack stack) {
+        if (index >= 0 && index < remoteSlots.size()) remoteHashes.set(index, stack);
+    }
+
+    public void setRemoteCarried(ItemStack stack) {
+        remoteCarried = stack;
+        remoteCarriedHash = null;
+    }
+
+    /** setRemoteCarried(HashedStack): 클릭이 알려 준 커서(해시만). */
+    public void receiveRemoteCarried(org.domi.furnace.server.item.HashedStack stack) { remoteCarriedHash = stack; }
+
+    private boolean remoteCarriedMatches(ItemStack stack) {
+        if (remoteCarriedHash == null) return Stacks.matches(remoteCarried, stack);
+        if (!remoteCarriedHash.matches(stack)) return false;
+        setRemoteCarried(stack);   // 한 번 맞으면 그 값을 적어 두고 다음부터는 값끼리 견준다
+        return true;
+    }
 
     public void suppressRemoteUpdates() { suppressRemoteUpdates = true; }
 
@@ -724,7 +743,14 @@ public abstract class AbstractContainerMenu {
     /** 듣는 이에게 마지막으로 알린 값·클라이언트가 안다고 여기는 값과 같은가. */
     public boolean lastMatches(int index, ItemStack stack) { return Stacks.matches(lastSlots.get(index), stack); }
 
-    public boolean remoteMatches(int index, ItemStack stack) { return Stacks.matches(remoteSlots.get(index), stack); }
+    /** RemoteSlot.matches: 클라이언트가 안다고 여기는 값과 같은가. 해시로만 알던 칸이 맞으면 그 값을 적어 둔다. */
+    public boolean remoteMatches(int index, ItemStack stack) {
+        var hash = remoteHashes.get(index);
+        if (hash == null) return Stacks.matches(remoteSlots.get(index), stack);
+        if (!hash.matches(stack)) return false;
+        setRemoteSlot(index, stack);
+        return true;
+    }
 
     public ItemStack lastSlot(int index) { return lastSlots.get(index); }
 
@@ -733,13 +759,13 @@ public abstract class AbstractContainerMenu {
     /** 다른 창에서 이어받은 값(알리지 않는다). */
     public void setSyncSlot(int index, ItemStack last, ItemStack remote) {
         lastSlots.set(index, last);
-        remoteSlots.set(index, remote);
+        setRemoteSlot(index, remote);
     }
 
     /** 서버 창에 붙기 전 플러그인 창이 가졌던 상태를 옮긴다. */
     public void adoptSync(int state, ItemStack remoteCarriedStack, int[] remoteData, boolean suppressed) {
         stateId = state;
-        remoteCarried = remoteCarriedStack;
+        setRemoteCarried(remoteCarriedStack);
         for (int i = 0; i < remoteData.length && i < remoteDataSlots.length; i++) remoteDataSlots[i] = remoteData[i];
         suppressRemoteUpdates = suppressed;
     }
@@ -758,6 +784,7 @@ public abstract class AbstractContainerMenu {
             if (j != null) {
                 lastSlots.set(i, other.lastSlots.get(j));
                 remoteSlots.set(i, other.remoteSlots.get(j));
+                remoteHashes.set(i, other.remoteHashes.get(j));
             }
         }
     }

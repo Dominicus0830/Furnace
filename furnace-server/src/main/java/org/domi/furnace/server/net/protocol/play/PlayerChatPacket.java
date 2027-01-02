@@ -1,4 +1,4 @@
-// S→C player_chat(0x39) — 보낸이·고리 index·서명·(수신자 캐시로 압축한) 본문·서명 없는 내용·필터·채팅 타입.
+// S→C player_chat — 이 접속에 보낸 차례(globalIndex)·보낸이·고리 index·서명·(수신자 캐시로 압축한) 본문·서명 없는 내용·필터·채팅 타입.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -18,12 +18,13 @@ public final class PlayerChatPacket implements Packet {
     private final byte[] body;
 
     /** 수신자의 시그니처 캐시로 본문을 압축해 바로 직렬화한다(캐시는 이후 push 로 바뀌므로). */
-    public PlayerChatPacket(PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound) { this(m, cache, bound, null); }
+    public PlayerChatPacket(int globalIndex, PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound) { this(globalIndex, m, cache, bound, null); }
 
     /** @param mask 가려진 글자 자리(플러그인이 만든 것 — 서버에는 텍스트 필터가 없다), 없으면 null */
-    public PlayerChatPacket(PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound, java.util.BitSet mask) {
+    public PlayerChatPacket(int globalIndex, PlayerChatMessage m, MessageSignatureCache cache, ChatType.Bound bound, java.util.BitSet mask) {
         ByteBuf b = io.netty.buffer.Unpooled.buffer();
         try {
+            Types.writeVarInt(b, globalIndex);
             Types.writeUuid(b, m.link().sender());
             Types.writeVarInt(b, m.link().index());
             b.writeBoolean(m.signature() != null);

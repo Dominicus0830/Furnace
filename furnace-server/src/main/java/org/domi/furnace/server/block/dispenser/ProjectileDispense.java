@@ -124,7 +124,7 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         return throwable(new ThrownExperienceBottle(l, l.nextEntityId()), x, y, z, s);
     }
 
-    static Projectile potion(ChunkLevel l, double x, double y, double z, ItemStack s, int d) { return throwable(new ThrownPotion(l, l.nextEntityId()), x, y, z, s); }
+    static Projectile potion(ChunkLevel l, double x, double y, double z, ItemStack s, int d) { return throwable(ThrownPotion.forItem(l, s), x, y, z, s); }
 
     /** FireworkRocketItem: 비스듬히 쏜 로켓. 위치는 가운데 + 방향 × 0.50001(블록 바로 바깥). 힘 0.5·흩어짐 1.0·이벤트 1004. */
     static final ProjectileDispense FIREWORK = new ProjectileDispense((l, x, y, z, s, d) -> {

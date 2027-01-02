@@ -1,4 +1,4 @@
-// E4b 손 코덱: 스키마에서 custom(와이어가 필드 나열로 떨어지지 않는 것 — 비트 묶음·조건부·순서 다름)인 종류를 바닐라 1.21.1 와이어 그대로 읽고 쓴다.
+// E4b 손 코덱: 스키마에서 custom(와이어가 필드 나열로 떨어지지 않는 것 — 비트 묶음·조건부·순서 다름)인 종류를 바닐라 와이어 그대로 읽고 쓴다.
 // 필드 이름은 Mojang 필드 이름의 snake_case, 필드 순서는 와이어 순서다. 비트 묶음은 Boolean 필드 여럿, 조건부 묶음은 Optional<PacketStruct>.
 // 값 모양 표는 docs/api/packets.md "손 코덱 종류 (E4b)", 바닐라 근거는 docs/feature-parity/context-notes/2026-11-12-easy-nms-e4b.md.
 // 여기 없는 custom 종류는 아직 readable=false(GenericCodec 이 까닭을 남긴다).
@@ -103,11 +103,11 @@ final class GenericHand {
                     .f("name", STRING).f("offset", BYTE_POS).f("size", BYTE_POS)
                     .f("mirror", c.fieldNode(d, "mirror")).f("rotation", c.fieldNode(d, "rotation")).f("data", STRING_128)
                     .f("integrity", F32).f("seed", VARLONG)
-                    .flags("ignore_entities", "show_air", "show_bounding_box").build();
+                    .flags("ignore_entities", "show_air", "show_bounding_box", "strict").build();
             case "s:container_click" -> new Seq()    // 바뀐 칸 목록이 들고 있는 아이템보다 먼저 나간다
                     .f("container_id", VARINT).f("state_id", VARINT).f("slot_num", I16_INT).f("button_num", I8_INT)
                     .f("click_type", c.fieldNode(d, "clickType"))
-                    .f("changed_slots", changedSlots(c)).f("carried_item", c.itemStack()).build();
+                    .f("changed_slots", changedSlots()).f("carried_item", HASHED_STACK).build();
             default -> GenericComplex.compile(c, d);   // E5: 입자·청크·빛·명령 트리·레시피·발전 과제·태그·서명 채팅·상인 거래·번들 구분자
         };
     }
@@ -352,8 +352,17 @@ final class GenericHand {
     }
 
     /** 바뀐 칸: varint 개수(바닐라 상한 128), 칸마다 i16 칸 번호 + 아이템(빈 칸 가능). 바닐라는 Int2ObjectMap 이라 같은 칸 번호는 하나다. */
-    private static Node changedSlots(GenericCodec c) {
-        Node item = c.itemStack();
+    private static final Node COMPONENT_TYPE = GenericCodec.registryId("minecraft:data_component_type");
+
+    /** HashedStack: 빈 칸이면 Optional.empty, 아니면 {item, count, added[{component, hash}], removed[이름]} — 컴포넌트 값은 해시만 온다. */
+    private static final Node HASHED_STACK = GenericCodec.optional(GenericCodec.structNode(GenericCodec.shape(
+            List.of("item", "count", "added", "removed"),
+            List.of(GenericCodec.registryId("minecraft:item"), VARINT, GenericCodec.list(GenericCodec.structNode(GenericCodec.shape(
+                    List.of("component", "hash"), List.of(COMPONENT_TYPE, GenericCodec.integer("i32", Integer.class)), null)), false),
+                    GenericCodec.list(COMPONENT_TYPE, true)), null)), false);
+
+    private static Node changedSlots() {
+        Node item = HASHED_STACK;
         Compiled entry = GenericCodec.shape(List.of("slot", "item"), List.of(I16_INT, item), null);
         return node(List.class, b -> {
             int n = Types.readVarInt(b);
@@ -667,10 +676,23 @@ final class GenericHand {
      * {display_name, options(i8 비트: 1 같은 팀 공격·2 투명 팀원 보기), nametag_visibility(40자), collision_rule(40자), color, player_prefix, player_suffix},
      * 방식 0·3·4 면 players(이름 목록).
      */
+    /** 이름이 번호(VarInt)로 나가는 값. */
+    private static Node named(String what, List<String> names) {
+        return node(String.class, b -> {
+            int i = Types.readVarInt(b);
+            return names.get(i >= 0 && i < names.size() ? i : 0);   // ByIdMap ZERO
+        }, (o, v) -> {
+            int i = names.indexOf(v);
+            if (i < 0) throw new IllegalArgumentException(what + " must be one of " + names + ": " + v);
+            Types.writeVarInt(o, i);
+        });
+    }
+
     private static Compiled setPlayerTeam() {
         Compiled params = GenericCodec.shape(
                 List.of("display_name", "options", "nametag_visibility", "collision_rule", "color", "player_prefix", "player_suffix"),
-                List.of(TEXT, I8_INT, string(40), string(40), GenericCodec.enumNode("ChatFormatting", CHAT_FORMATTING, "varint"), TEXT, TEXT), null);
+                List.of(TEXT, I8_INT, named("Visibility", org.domi.furnace.server.net.protocol.play.SetPlayerTeam.VISIBILITY),
+                        named("CollisionRule", org.domi.furnace.server.net.protocol.play.SetPlayerTeam.COLLISION), GenericCodec.enumNode("ChatFormatting", CHAT_FORMATTING, "varint"), TEXT, TEXT), null);
         Node players = GenericCodec.list(STRING, false);
         return GenericCodec.shape(List.of("name", "method", "parameters", "players"), List.of(STRING, I8_INT,
                 GenericCodec.optional(GenericCodec.structNode(params), false), GenericCodec.optional(players, false)), hand((b, m) -> {

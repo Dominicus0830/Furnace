@@ -2593,9 +2593,13 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!(e instanceof org.domi.furnace.server.entity.ExperienceOrb o)) throw new IllegalArgumentException("not an experience orb: " + e);
                 yield o.sourceEntityId();
             }
-            case HAND_DROP_CHANCES -> mob(e).handDropChancesArray();
-            case ARMOR_DROP_CHANCES -> mob(e).armorDropChancesArray();
-            case BODY_ARMOR_DROP_CHANCE -> mob(e).bodyArmorDropChance();
+            case DROP_CHANCES -> {
+                var mob = mob(e);
+                var slots = org.domi.furnace.server.entity.EquipmentSlot.values();
+                float[] out = new float[slots.length];
+                for (var slot : slots) out[slot.ordinal()] = mob.getEquipmentDropChance(slot);
+                yield out;
+            }
             case EVOKER_WOLOLO_TARGET -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
                 var s = ev.getWololoTarget();
@@ -2668,8 +2672,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 java.util.UUID id = (java.util.UUID) f.value();
                 o.setSourceEntityId(new java.util.UUID(0L, 0L).equals(id) ? null : id);
             }
-            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new UnsupportedOperationException("the drop chance arrays are final");
-            case BODY_ARMOR_DROP_CHANCE -> mob(e).bodyArmorDropChance((Float) f.value());
+            case DROP_CHANCES -> {
+                var mob = mob(e);
+                float[] in = (float[]) f.value();
+                for (var slot : org.domi.furnace.server.entity.EquipmentSlot.values()) mob.setDropChance(slot, in[slot.ordinal()]);
+            }
             case EVOKER_WOLOLO_TARGET -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
                 Object s = f.value() == null || new java.util.UUID(0L, 0L).equals(f.value()) ? null : e.level().getTargetableByUuid((java.util.UUID) f.value());
@@ -3204,8 +3211,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case "factor" -> s.boostFactor();
             case "total" -> s.totalBoostTicks();
             case "setTicks" -> { s.setBoostTicks(st.value()); yield null; }
-            case "saddle" -> s.hasSaddle();
-            case "setSaddle" -> { s.setSaddle(st.value() != 0); yield null; }
             case "onSynced" -> { s.onSynced(); yield null; }
             default -> throw new IllegalArgumentException("unknown steering op " + st.op());
         };
@@ -4057,7 +4062,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.invulnerableTime();
             case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
-            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES, BODY_ARMOR_DROP_CHANCE -> throw new IllegalArgumentException("a player is not a mob");
+            case DROP_CHANCES -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
             case AFFECTS_SPAWNING -> sp.affectsSpawning();
@@ -4115,7 +4120,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
             case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
-            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES, BODY_ARMOR_DROP_CHANCE -> throw new IllegalArgumentException("a player is not a mob");
+            case DROP_CHANCES -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case AFFECTS_SPAWNING -> sp.affectsSpawning((Boolean) value);

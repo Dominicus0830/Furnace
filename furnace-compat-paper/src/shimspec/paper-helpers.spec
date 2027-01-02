@@ -81,15 +81,15 @@ ref net.minecraft.world.item.trading.MerchantOffer
   getDemand
   increaseUses
 ref net.minecraft.world.item.trading.ItemCost
-  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPredicate;Lnet/minecraft/world/item/ItemStack;)V
+  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentExactPredicate;Lnet/minecraft/world/item/ItemStack;)V
   itemStack()Lnet/minecraft/world/item/ItemStack;
-ref net.minecraft.core.component.DataComponentPredicate
+ref net.minecraft.core.component.DataComponentExactPredicate
   allOf
   builder
   EMPTY
-  test(Lnet/minecraft/core/component/DataComponentMap;)Z
-ref net.minecraft.core.component.DataComponentPredicate$Builder
-  expect(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentPredicate$Builder;
+  test(Lnet/minecraft/core/component/DataComponentGetter;)Z
+ref net.minecraft.core.component.DataComponentExactPredicate$Builder
+  expect(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentExactPredicate$Builder;
   build
 
 # StackedContentsExtrasMap(손 복사)이 부르는 형식. 몸통은 전체 껍데기가 정한다
@@ -116,8 +116,8 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Doubles
 ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
   matches(I)Z
-ref net.minecraft.advancements.critereon.ItemSubPredicate
-  matches
+ref net.minecraft.advancements.critereon.DataComponentMatchers
+  test
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
 ref net.minecraft.world.LockCode

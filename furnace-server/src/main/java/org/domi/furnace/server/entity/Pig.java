@@ -13,8 +13,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Pig")
 public class Pig extends Animal {
-    /** 17 안장, 18 가속 시간(Pig.DATA_SADDLE_ID, DATA_BOOST_TIME). */
-    public static final int DATA_SADDLE = EntityDataIds.Pig_DATA_SADDLE_ID, DATA_BOOST_TIME = EntityDataIds.Pig_DATA_BOOST_TIME;
+    public static final int DATA_BOOST_TIME = EntityDataIds.Pig_DATA_BOOST_TIME;
 
     public Pig(ChunkLevel level, int id) { super(EntityType.PIG, level, id); }
 
@@ -27,7 +26,6 @@ public class Pig extends Animal {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_SADDLE, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_BOOST_TIME, SetEntityData.SERIALIZER_INT, 0);
     }
 
@@ -65,13 +63,20 @@ public class Pig extends Animal {
         }
     }
 
-    private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME, DATA_SADDLE);
-
-    public boolean isSaddled() { return steering.hasSaddle(); }
+    private final ItemBasedSteering steering = new ItemBasedSteering(entityData, DATA_BOOST_TIME);
 
     public ItemBasedSteering steering() { return steering; }
 
-    public void setSaddled(boolean v) { steering.setSaddle(v); }
+    @Override
+    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.SADDLE ? super.canUseSlot(slot) : isAlive() && !isBaby(); }
+
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.SADDLE || super.canDispenserEquipIntoSlot(slot); }
+
+    @Override
+    protected String getEquipSound(EquipmentSlot slot, ItemStack stack, org.domi.furnace.server.item.Equippable equip) {
+        return slot == EquipmentSlot.SADDLE ? "minecraft:entity.pig.saddle" : super.getEquipSound(slot, stack, equip);
+    }
 
     /** 소유권 전제: 호출은 탄 플레이어의 스레드이고, 탄 돼지와 플레이어는 같은 region 이다(가정: 탑승 중 region 이 갈리지 않는다). */
     /** Pig.boost: ItemBasedSteering.boost(엔티티 난수). */
@@ -103,23 +108,7 @@ public class Pig extends Animal {
             return true;
         }
         if (super.interact(p, hand, held, region)) return true;
-        if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:saddle") && isAlive() && !isBaby() && !isSaddled()) {
-            level.playSound(null, this, "entity.pig.saddle", "neutral", 0.5F, 1.0F);
-            setSaddled(true);
-            if (!p.vitals().isCreative()) {
-                var inv = p.inventory();
-                inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
-            }
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);   // SaddleItem.interactLivingEntity
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    protected void dropEquipment() {
-        super.dropEquipment();
-        if (isSaddled()) spawnAtLocation(new ItemStack(ItemContext.id("minecraft:item", "saddle"), 1));
+        return isEquippableInSlot(held, EquipmentSlot.SADDLE) && equipOnInteract(p, hand, held);
     }
 
     @Override
@@ -130,18 +119,6 @@ public class Pig extends Animal {
     @Override protected String getHurtSound(Damage source) { return "entity.pig.hurt"; }
 
     @Override protected String getDeathSound() { return "entity.pig.death"; }
-
-    @Override
-    protected void addAdditionalSaveData(NbtCompound tag) {
-        super.addAdditionalSaveData(tag);
-        steering.addAdditionalSaveData(tag);
-    }
-
-    @Override
-    protected void readAdditionalSaveData(NbtCompound tag) {
-        super.readAdditionalSaveData(tag);
-        steering.readAdditionalSaveData(tag);
-    }
 
     /** Pig.playStepSound: pig.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override

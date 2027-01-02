@@ -59,10 +59,6 @@ public final class NmsEntityServerFields {
     public static void boatIsAboveBubbleColumn(net.minecraft.world.entity.vehicle.AbstractBoat self, boolean value) { NmsEntityFields.setNamed(self, "Boat#isAboveBubbleColumn", value); }
 
     // EvokerFangs
-    public static net.minecraft.world.entity.LivingEntity evokerFangsOwner(net.minecraft.world.entity.projectile.EvokerFangs self) { return NmsEntityFields.namedEntity(self, "EvokerFangs#owner", net.minecraft.world.entity.LivingEntity.class); }
-
-    public static void evokerFangsOwner(net.minecraft.world.entity.projectile.EvokerFangs self, net.minecraft.world.entity.LivingEntity value) { NmsEntityFields.setNamedEntity(self, "EvokerFangs#owner", value); }
-
     public static int evokerFangsLifeTicks(net.minecraft.world.entity.projectile.EvokerFangs self) { return (Integer) NmsEntityFields.named(self, "EvokerFangs#lifeTicks"); }
 
     public static void evokerFangsLifeTicks(net.minecraft.world.entity.projectile.EvokerFangs self, int value) { NmsEntityFields.setNamed(self, "EvokerFangs#lifeTicks", value); }
@@ -87,15 +83,11 @@ public final class NmsEntityServerFields {
     public static void eyeOfEnderSurviveAfterDeath(net.minecraft.world.entity.projectile.EyeOfEnder self, boolean value) { NmsEntityFields.setNamed(self, "EyeOfEnder#surviveAfterDeath", value); }
 
     // ZombifiedPiglin
-    public static net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal zombifiedPiglinPathfinderGoalHurtByTarget(net.minecraft.world.entity.monster.ZombifiedPiglin self) { return NmsEntityFields.namedGoal(self, "ZombifiedPiglin#pathfinderGoalHurtByTarget", net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal.class); }
+    public static net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal zombifiedPiglinHurtByTargetGoal(net.minecraft.world.entity.monster.ZombifiedPiglin self) { return NmsEntityFields.namedGoal(self, "ZombifiedPiglin#pathfinderGoalHurtByTarget", net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal.class); }
 
-    public static void zombifiedPiglinPathfinderGoalHurtByTarget(net.minecraft.world.entity.monster.ZombifiedPiglin self, net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal value) { NmsEntityFields.setNamedGoal(self, "ZombifiedPiglin#pathfinderGoalHurtByTarget", value); }
+    public static void zombifiedPiglinHurtByTargetGoal(net.minecraft.world.entity.monster.ZombifiedPiglin self, net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal value) { NmsEntityFields.setNamedGoal(self, "ZombifiedPiglin#pathfinderGoalHurtByTarget", value); }
 
     // ShulkerBullet
-    public static net.minecraft.world.entity.Entity shulkerBulletFinalTarget(net.minecraft.world.entity.projectile.ShulkerBullet self) { return NmsEntityFields.namedEntity(self, "ShulkerBullet#finalTarget", net.minecraft.world.entity.Entity.class); }
-
-    public static void shulkerBulletFinalTarget(net.minecraft.world.entity.projectile.ShulkerBullet self, net.minecraft.world.entity.Entity value) { NmsEntityFields.setNamedEntity(self, "ShulkerBullet#finalTarget", value); }
-
     public static double shulkerBulletTargetDeltaX(net.minecraft.world.entity.projectile.ShulkerBullet self) { return (Double) NmsEntityFields.named(self, "ShulkerBullet#targetDeltaX"); }
 
     public static void shulkerBulletTargetDeltaX(net.minecraft.world.entity.projectile.ShulkerBullet self, double value) { NmsEntityFields.setNamed(self, "ShulkerBullet#targetDeltaX", value); }
@@ -190,9 +182,9 @@ public final class NmsEntityServerFields {
     public static void abstractPiglinTimeInOverworld(net.minecraft.world.entity.monster.piglin.AbstractPiglin self, int value) { NmsEntityFields.setNamed(self, "AbstractPiglin#timeInOverworld", value); }
 
     // Sheep
-    public static net.minecraft.world.entity.ai.goal.EatBlockGoal sheepEatBlockGoal(net.minecraft.world.entity.animal.Sheep self) { return NmsEntityFields.namedGoal(self, "Sheep#eatBlockGoal", net.minecraft.world.entity.ai.goal.EatBlockGoal.class); }
+    public static net.minecraft.world.entity.ai.goal.EatBlockGoal sheepEatBlockGoal(net.minecraft.world.entity.animal.sheep.Sheep self) { return NmsEntityFields.namedGoal(self, "Sheep#eatBlockGoal", net.minecraft.world.entity.ai.goal.EatBlockGoal.class); }
 
-    public static void sheepEatBlockGoal(net.minecraft.world.entity.animal.Sheep self, net.minecraft.world.entity.ai.goal.EatBlockGoal value) { NmsEntityFields.setNamedGoal(self, "Sheep#eatBlockGoal", value); }
+    public static void sheepEatBlockGoal(net.minecraft.world.entity.animal.sheep.Sheep self, net.minecraft.world.entity.ai.goal.EatBlockGoal value) { NmsEntityFields.setNamedGoal(self, "Sheep#eatBlockGoal", value); }
 
     // Entity
     public static double entityXOld(net.minecraft.world.entity.Entity self) { return (Double) NmsEntityFields.named(self, "Entity#xOld"); }
@@ -247,10 +239,6 @@ public final class NmsEntityServerFields {
 
     public static void entityWasOnFire(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#wasOnFire", value); }
 
-    public static boolean entityHasVisualFire(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#hasVisualFire"); }
-
-    public static void entityHasVisualFire(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#hasVisualFire", value); }
-
     public static boolean entityFreezeLocked(net.minecraft.world.entity.Entity self) { return (Boolean) NmsEntityFields.named(self, "Entity#freezeLocked"); }
 
     public static void entityFreezeLocked(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#freezeLocked", value); }
@@ -260,14 +248,6 @@ public final class NmsEntityServerFields {
     public static void entityXRot(net.minecraft.world.entity.Entity self, float value) { NmsEntityFields.setNamed(self, "Entity#xRot", value); }
 
     // LivingEntity
-    public static net.minecraft.world.entity.player.Player livingEntityLastHurtByPlayer(net.minecraft.world.entity.LivingEntity self) { return NmsEntityFields.namedEntity(self, "LivingEntity#lastHurtByPlayer", net.minecraft.world.entity.player.Player.class); }
-
-    public static void livingEntityLastHurtByPlayer(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.entity.player.Player value) { NmsEntityFields.setNamedEntity(self, "LivingEntity#lastHurtByPlayer", value); }
-
-    public static net.minecraft.world.entity.LivingEntity livingEntityLastHurtByMob(net.minecraft.world.entity.LivingEntity self) { return NmsEntityFields.namedEntity(self, "LivingEntity#lastHurtByMob", net.minecraft.world.entity.LivingEntity.class); }
-
-    public static void livingEntityLastHurtByMob(net.minecraft.world.entity.LivingEntity self, net.minecraft.world.entity.LivingEntity value) { NmsEntityFields.setNamedEntity(self, "LivingEntity#lastHurtByMob", value); }
-
     public static long livingEntityLastDamageStamp(net.minecraft.world.entity.LivingEntity self) { return (Long) NmsEntityFields.named(self, "LivingEntity#lastDamageStamp"); }
 
     public static void livingEntityLastDamageStamp(net.minecraft.world.entity.LivingEntity self, long value) { NmsEntityFields.setNamed(self, "LivingEntity#lastDamageStamp", value); }
@@ -291,10 +271,6 @@ public final class NmsEntityServerFields {
     public static void armorStandNoTickEquipmentDirty(net.minecraft.world.entity.decoration.ArmorStand self, boolean value) { NmsEntityFields.setNamed(self, "ArmorStand#noTickEquipmentDirty", value); }
 
     // AreaEffectCloud
-    public static net.minecraft.world.entity.LivingEntity areaEffectCloudOwner(net.minecraft.world.entity.AreaEffectCloud self) { return NmsEntityFields.namedEntity(self, "AreaEffectCloud#owner", net.minecraft.world.entity.LivingEntity.class); }
-
-    public static void areaEffectCloudOwner(net.minecraft.world.entity.AreaEffectCloud self, net.minecraft.world.entity.LivingEntity value) { NmsEntityFields.setNamedEntity(self, "AreaEffectCloud#owner", value); }
-
     // Cat
     public static net.minecraft.world.entity.ai.goal.TemptGoal catTemptGoal(net.minecraft.world.entity.animal.Cat self) { return NmsEntityFields.namedGoal(self, "Cat#temptGoal", net.minecraft.world.entity.ai.goal.TemptGoal.class); }
 
@@ -314,9 +290,9 @@ public final class NmsEntityServerFields {
     public static void foxFishTargetGoal(net.minecraft.world.entity.animal.Fox self, net.minecraft.world.entity.ai.goal.Goal value) { NmsEntityFields.setNamedGoal(self, "Fox#fishTargetGoal", value); }
 
     // Mob
-    public static net.minecraft.core.BlockPos mobRestrictCenter(net.minecraft.world.entity.Mob self) { return NmsEntityFields.namedBlockPos(self, "Mob#restrictCenter"); }
+    public static net.minecraft.core.BlockPos mobHomePosition(net.minecraft.world.entity.Mob self) { return NmsEntityFields.namedBlockPos(self, "Mob#restrictCenter"); }
 
-    public static void mobRestrictCenter(net.minecraft.world.entity.Mob self, net.minecraft.core.BlockPos value) { NmsEntityFields.setNamedBlockPos(self, "Mob#restrictCenter", value); }
+    public static void mobHomePosition(net.minecraft.world.entity.Mob self, net.minecraft.core.BlockPos value) { NmsEntityFields.setNamedBlockPos(self, "Mob#restrictCenter", value); }
 
     // SkeletonHorse
     public static net.minecraft.world.entity.animal.horse.SkeletonTrapGoal skeletonHorseSkeletonTrapGoal(net.minecraft.world.entity.animal.horse.SkeletonHorse self) { return NmsEntityFields.namedGoal(self, "SkeletonHorse#skeletonTrapGoal", net.minecraft.world.entity.animal.horse.SkeletonTrapGoal.class); }
@@ -332,9 +308,9 @@ public final class NmsEntityServerFields {
     public static void chestBoatMaxStack(net.minecraft.world.entity.vehicle.AbstractChestBoat self, int value) { NmsEntityFields.setNamed(self, "ChestBoat#maxStack", value); }
 
     // Sheep
-    public static int sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self) { return (Integer) NmsEntityFields.named(self, "Sheep#eatAnimationTick"); }
+    public static int sheepEatAnimationTick(net.minecraft.world.entity.animal.sheep.Sheep self) { return (Integer) NmsEntityFields.named(self, "Sheep#eatAnimationTick"); }
 
-    public static void sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self, int value) { NmsEntityFields.setNamed(self, "Sheep#eatAnimationTick", value); }
+    public static void sheepEatAnimationTick(net.minecraft.world.entity.animal.sheep.Sheep self, int value) { NmsEntityFields.setNamed(self, "Sheep#eatAnimationTick", value); }
 
     // LivingEntity
     public static float livingEntitySwimAmount(net.minecraft.world.entity.LivingEntity self) { return (Float) NmsEntityFields.named(self, "LivingEntity#swimAmount"); }
@@ -432,4 +408,32 @@ public final class NmsEntityServerFields {
     public static int serverPlayerLevitationStartTime(net.minecraft.server.level.ServerPlayer self) { return (Integer) NmsEntityFields.named(self, "ServerPlayer#levitationStartTime"); }
 
     public static void serverPlayerLevitationStartTime(net.minecraft.server.level.ServerPlayer self, int value) { NmsEntityFields.setNamed(self, "ServerPlayer#levitationStartTime", value); }
+
+    // 1.21.8 에서 이름이나 꼴이 바뀐 칸 — 서버 이름은 그대로다
+
+    /** {@code Entity.fallDistance}: 바닐라는 double, 서버는 float 로 센다. */
+    public static double entityFallDistance(net.minecraft.world.entity.Entity self) { return (Float) NmsEntityFields.named(self, "Entity#fallDistance"); }
+
+    public static void entityFallDistance(net.minecraft.world.entity.Entity self, double value) { NmsEntityFields.setNamed(self, "Entity#fallDistance", (float) value); }
+
+    /** Paper {@code Entity.visualFire}: 억지로 불타 보이게 할지. 서버는 켬·정하지 않음 둘만 든다. */
+    public static net.kyori.adventure.util.TriState entityVisualFire(net.minecraft.world.entity.Entity self) {
+        return (Boolean) NmsEntityFields.named(self, "Entity#hasVisualFire") ? net.kyori.adventure.util.TriState.TRUE : net.kyori.adventure.util.TriState.NOT_SET;
+    }
+
+    /** 쓰기: FALSE(불타도 안 보이게)는 서버에 그 상태가 없어 UnsupportedNmsCall. */
+    public static void entityVisualFire(net.minecraft.world.entity.Entity self, net.kyori.adventure.util.TriState value) {
+        if (value == net.kyori.adventure.util.TriState.FALSE) throw new UnsupportedNmsCall("Entity#visualFire", "forcing fire to be invisible is not supported");
+        NmsEntityFields.setNamed(self, "Entity#hasVisualFire", value == net.kyori.adventure.util.TriState.TRUE);
+    }
+
+    /** {@code LivingEntity.lastHurtByPlayerMemoryTime}: 때린 플레이어를 기억하는 남은 틱(서버 이름은 lastHurtByPlayerTime). */
+    public static int livingEntityLastHurtByPlayerMemoryTime(net.minecraft.world.entity.LivingEntity self) { return (Integer) NmsEntityFields.named(self, "LivingEntity#lastHurtByPlayerTime"); }
+
+    public static void livingEntityLastHurtByPlayerMemoryTime(net.minecraft.world.entity.LivingEntity self, int value) { NmsEntityFields.setNamed(self, "LivingEntity#lastHurtByPlayerTime", value); }
+
+    /** {@code Mob.homeRadius}: 집에서 벗어날 수 있는 거리(-1 은 제한 없음). 서버는 restrictRadius(float, 정수 값만 넣는다). */
+    public static int mobHomeRadius(net.minecraft.world.entity.Mob self) { return (int) (float) (Float) NmsEntityFields.named(self, "Mob#restrictRadius"); }
+
+    public static void mobHomeRadius(net.minecraft.world.entity.Mob self, int value) { NmsEntityFields.setNamed(self, "Mob#restrictRadius", (float) value); }
 }

@@ -28,7 +28,7 @@ public final class PregenCommands {
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(literal("furnace")
-                .then(literal("pregen").requires(s -> s.hasPermission(4))
+                .then(literal("pregen").requires(CommandSource.needs(4))
                         .executes(c -> status(c.getSource()))
                         .then(literal("start")
                                 .then(literal("border").executes(c -> startBorder(c.getSource())))

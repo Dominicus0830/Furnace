@@ -36,7 +36,7 @@ public class Dolphin extends AgeableWaterCreature {
     @Override
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Dolphin(level, level.nextEntityId()); }
 
-    public static final int DATA_TREASURE_POS = EntityDataIds.Dolphin_TREASURE_POS, DATA_GOT_FISH = EntityDataIds.Dolphin_GOT_FISH, DATA_MOISTNESS = EntityDataIds.Dolphin_MOISTNESS_LEVEL;
+    public static final int DATA_GOT_FISH = EntityDataIds.Dolphin_GOT_FISH, DATA_MOISTNESS = EntityDataIds.Dolphin_MOISTNESS_LEVEL;
     public static final int TOTAL_AIR_SUPPLY = 4800;
     private static final int TOTAL_MOISTNESS_LEVEL = 2400;
 
@@ -64,17 +64,16 @@ public class Dolphin extends AgeableWaterCreature {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_TREASURE_POS, SetEntityData.SERIALIZER_BLOCK_POS, new int[] {0, 0, 0});
         entityData.define(DATA_GOT_FISH, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_MOISTNESS, SetEntityData.SERIALIZER_INT, TOTAL_MOISTNESS_LEVEL);
     }
 
-    public void setTreasurePos(Pos p) { entityData.set(DATA_TREASURE_POS, new int[] {p.x(), p.y(), p.z()}); }
+    /** 데려갈 보물 자리(없으면 null). */
+    private Pos treasurePos;
 
-    public Pos getTreasurePos() {
-        int[] p = (int[]) entityData.get(DATA_TREASURE_POS);
-        return new Pos(p[0], p[1], p[2]);
-    }
+    public void setTreasurePos(Pos p) { treasurePos = p; }
+
+    public Pos getTreasurePos() { return treasurePos; }
 
     public boolean gotFish() { return (Boolean) entityData.get(DATA_GOT_FISH); }
 
@@ -87,21 +86,15 @@ public class Dolphin extends AgeableWaterCreature {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        Pos p = getTreasurePos();
-        tag.putInt("TreasurePosX", p.x());
-        tag.putInt("TreasurePosY", p.y());
-        tag.putInt("TreasurePosZ", p.z());
         tag.putBoolean("GotFish", gotFish());
         tag.putInt("Moistness", getMoistnessLevel());
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        int x = tag.getIntOr0("TreasurePosX"), y = tag.getIntOr0("TreasurePosY"), z = tag.getIntOr0("TreasurePosZ");
-        setTreasurePos(new Pos(x, y, z));
         super.readAdditionalSaveData(tag);
         setGotFish(tag.getBoolean("GotFish"));
-        setMoisntessLevel(tag.getIntOr0("Moistness"));
+        setMoisntessLevel(tag.tags().get("Moistness") instanceof Number n ? n.intValue() : TOTAL_MOISTNESS_LEVEL);
     }
 
     @Override
@@ -251,7 +244,7 @@ public class Dolphin extends AgeableWaterCreature {
 
         @Override
         public boolean canContinueToUse() {
-            return !closeTo(dolphin, 4.0) && !stuck && dolphin.getAirSupply() >= 100;
+            return dolphin.getTreasurePos() != null && !closeTo(dolphin, 4.0) && !stuck && dolphin.getAirSupply() >= 100;
         }
 
         @Override
@@ -278,6 +271,7 @@ public class Dolphin extends AgeableWaterCreature {
 
         @Override
         public void tick() {
+            if (dolphin.getTreasurePos() == null) return;
             if (dolphin.closeToNextPos() || dolphin.getNavigation().isDone()) {
                 Pos tp = dolphin.getTreasurePos();
                 double[] center = {tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5};
@@ -302,7 +296,7 @@ public class Dolphin extends AgeableWaterCreature {
 
         @Override
         public void stop() {
-            if (closeTo(dolphin, 4.0) || stuck) dolphin.setGotFish(false);
+            if (dolphin.getTreasurePos() == null || closeTo(dolphin, 4.0) || stuck) dolphin.setGotFish(false);
         }
     }
 

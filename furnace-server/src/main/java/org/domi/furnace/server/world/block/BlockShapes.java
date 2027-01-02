@@ -116,7 +116,7 @@ public final class BlockShapes {
         this.snowTag = flag(n, tag("minecraft:snow"));
         this.snowCanSurvive = flag(n, tag("minecraft:snow_layer_can_survive_on"));
         this.snowCannotSurvive = flag(n, tag("minecraft:snow_layer_cannot_survive_on"));
-        this.deadBushPlaceOn = flag(n, tag("minecraft:dead_bush_may_place_on"));
+        this.deadBushPlaceOn = flag(n, tag("minecraft:dry_vegetation_may_place_on"));
         this.farmland = flag(n, Set.of("minecraft:farmland"));
         this.soulSand = flag(n, Set.of("minecraft:soul_sand"));
         this.hayBlock = flag(n, Set.of("minecraft:hay_block"));

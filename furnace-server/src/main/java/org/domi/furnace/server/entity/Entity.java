@@ -2514,22 +2514,18 @@ public abstract non-sealed class Entity implements Rider {
     /** Paper getMaxAirSupply = maxAirTicks: 숨 쉬기·물속 공기 계산이 보는 최대 공기. */
     public final int maxAirSupplyNow() { return maxAirTicks >= 0 ? maxAirTicks : getMaxAirSupply(); }
 
-    /** 불러온 CustomName JSON 원문. 이름을 안 바꾸면 그대로 다시 쓴다(서식 손실 없음). */
-    private String customNameJson;
-
     public boolean hasCustomName() { return entityData.get(DATA_CUSTOM_NAME) != null; }
 
     /** 이 엔티티가 아이템으로 바뀔 때의 아이템 한 개(minecraft: 이름). 붙인 이름이 있으면 아이템도 그 이름을 갖는다. */
     protected final ItemStack namedItem(String item) {
         ItemStack s = new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", item), 1);
-        return hasCustomName() ? org.domi.furnace.server.item.ItemTools.with(s, "minecraft:custom_name", getCustomName().toJson()) : s;
+        return hasCustomName() ? org.domi.furnace.server.item.ItemTools.with(s, "minecraft:custom_name", org.domi.furnace.server.item.Codecs.textValue(getCustomName())) : s;
     }
 
     public org.domi.furnace.api.text.Text getCustomName() { return (org.domi.furnace.api.text.Text) entityData.get(DATA_CUSTOM_NAME); }
 
     /** setCustomName(null = 지움). */
     public void setCustomName(org.domi.furnace.api.text.Text name) {
-        customNameJson = name == null ? null : name.toJson();
         entityData.set(DATA_CUSTOM_NAME, name);
         onCustomNameChanged();
     }
@@ -2828,7 +2824,7 @@ public abstract non-sealed class Entity implements Rider {
         tag.putBoolean("Invulnerable", invulnerable);
         tag.putInt("PortalCooldown", portalCooldown);
         tag.putIntArray("UUID", uuidToInts(uuid));
-        if (hasCustomName()) tag.putString("CustomName", customNameJson != null ? customNameJson : getCustomName().toJson());
+        if (hasCustomName()) tag.put("CustomName", org.domi.furnace.server.item.Codecs.textNbt(getCustomName()));
         if (isCustomNameVisible()) tag.putBoolean("CustomNameVisible", true);
         if (isSilent()) tag.putBoolean("Silent", true);
         if (isNoGravity()) tag.putBoolean("NoGravity", true);
@@ -2912,18 +2908,9 @@ public abstract non-sealed class Entity implements Rider {
         portalCooldown = tag.getIntOr0("PortalCooldown");
         if (tag.tags().get("UUID") instanceof int[] u && u.length == 4) uuid = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
         if (Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)) setPos(x, y, z);
-        if (tag.tags().get("CustomName") instanceof String json) {
-            try {
-                var name = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
-                entityData.set(DATA_CUSTOM_NAME, name);
-                customNameJson = name == null ? null : json;
-                onCustomNameChanged();
-            } catch (RuntimeException ignored) {
-                // 바닐라: 경고만 남기고 이름 없이 계속
-            }
-        } else if (entityData.get(DATA_CUSTOM_NAME) != null) {   // 1.21.4: 태그에 이름이 없으면 지운다
-            entityData.set(DATA_CUSTOM_NAME, null);
-            customNameJson = null;
+        var customName = org.domi.furnace.server.item.Codecs.textOrNull(tag.tags().get("CustomName"));   // 없거나 읽지 못하면 이름을 지운다
+        if (customName != null || entityData.get(DATA_CUSTOM_NAME) != null) {
+            entityData.set(DATA_CUSTOM_NAME, customName);
             onCustomNameChanged();
         }
         setCustomNameVisible(tag.getBoolean("CustomNameVisible"));

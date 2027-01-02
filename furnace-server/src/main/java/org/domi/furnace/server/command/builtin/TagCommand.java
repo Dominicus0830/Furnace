@@ -32,7 +32,7 @@ public final class TagCommand {
     private static final SimpleCommandExceptionType ERROR_REMOVE_FAILED = new SimpleCommandExceptionType(Text.translatable("commands.tag.remove.failed"));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("tag").requires(s -> s.hasPermission(2))
+        d.register(literal("tag").requires(CommandSource.needs(2))
                 .then(argument("targets", EntityArgument.entities())
                         .then(literal("add").then(argument("name", Arguments.word())
                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntitiesAsync(c, "targets",

@@ -1,7 +1,7 @@
 // 바닐라 JSON 직렬화(ComponentSerialization + JsonOps, Gson disableHtmlEscaping)와 같은 문자열을 만든다.
 // 필드 순서는 바닐라 출력을 그대로 따른다(DFU RecordCodecBuilder 의 인코딩 순서).
-// 내용, extra, 스타일 순이다. 스타일 안은 hoverEvent, insertion, font, strikethrough, obfuscated, clickEvent, bold, italic, underlined, color, shadow_color 순이다(1.21.4).
-// 호버는 contents, action 순이다.
+// 내용, extra, 스타일 순이다. 스타일 안은 hover_event, insertion, font, strikethrough, obfuscated, click_event, bold, italic, underlined, color, shadow_color 순이다.
+// 호버와 클릭은 값 칸들, action 순이다.
 package org.domi.furnace.api.text;
 
 import java.util.List;
@@ -159,25 +159,23 @@ final class TextJson {
     private static void writeStyle(Style s, boolean[] first, StringBuilder sb) {
         if (s.isEmpty()) return;
         if (s.hoverEvent() != null) {
-            field("hoverEvent", first, sb);
-            sb.append("{\"contents\":");
+            field("hover_event", first, sb);
+            sb.append('{');
             switch (s.hoverEvent()) {
-                case HoverEvent.ShowText st -> writeText(st.text(), sb);
+                case HoverEvent.ShowText st -> { sb.append("\"value\":"); writeText(st.text(), sb); }
                 case HoverEvent.ShowItem si -> {
-                    sb.append("{\"id\":");
+                    sb.append("\"id\":");
                     quote(si.item(), sb);
-                    if (si.count() != 1) sb.append(",\"count\":").append(si.count());
+                    sb.append(",\"count\":").append(si.count());
                     writeComponents(si.components(), sb);
-                    sb.append('}');
                 }
                 case HoverEvent.ShowEntity se -> {
-                    sb.append("{\"type\":");
+                    sb.append("\"id\":");
                     quote(se.type(), sb);
-                    sb.append(",\"id\":");
+                    sb.append(",\"uuid\":");
                     int[] u = uuidInts(se.id());
                     sb.append('[').append(u[0]).append(',').append(u[1]).append(',').append(u[2]).append(',').append(u[3]).append(']');
                     if (se.name() != null) { sb.append(",\"name\":"); writeText(se.name(), sb); }
-                    sb.append('}');
                 }
             }
             sb.append(",\"action\":");
@@ -189,11 +187,20 @@ final class TextJson {
         bool("strikethrough", s.decoration(TextDecoration.STRIKETHROUGH), first, sb);
         bool("obfuscated", s.decoration(TextDecoration.OBFUSCATED), first, sb);
         if (s.clickEvent() != null) {
-            field("clickEvent", first, sb);
-            sb.append("{\"action\":");
-            quote(s.clickEvent().action().key(), sb);
-            sb.append(",\"value\":");
-            quote(s.clickEvent().value(), sb);
+            ClickEvent c = s.clickEvent();
+            field("click_event", first, sb);
+            sb.append("{\"").append(c.action().field()).append("\":");
+            switch (c.action()) {
+                case CHANGE_PAGE -> sb.append(page(c.value()));
+                case SHOW_DIALOG -> nbtJson(snbtOr(c.value(), c.value()), sb);
+                default -> quote(c.value(), sb);
+            }
+            if (c.action() == ClickEvent.Action.CUSTOM && c.payload() != null) {
+                sb.append(",\"payload\":");
+                nbtJson(snbtOr(c.payload(), c.payload()), sb);
+            }
+            sb.append(",\"action\":");
+            quote(c.action().key(), sb);
             sb.append('}');
         }
         bool("bold", s.decoration(TextDecoration.BOLD), first, sb);
@@ -201,6 +208,24 @@ final class TextJson {
         bool("underlined", s.decoration(TextDecoration.UNDERLINED), first, sb);
         if (s.color() != null) { field("color", first, sb); quote(s.color().serialize(), sb); }
         if (s.shadowColor() != null) { field("shadow_color", first, sb); sb.append(s.shadowColor().intValue()); }
+    }
+
+    /** change_page 의 쪽 번호. 숫자가 아니거나 1 보다 작으면 1(바닐라 코덱은 양의 정수만 받는다). */
+    static int page(String value) {
+        try {
+            return Math.max(1, Integer.parseInt(value.trim()));
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
+
+    /** SNBT 로 읽은 값. 묶음·목록처럼 보이지 않거나 못 읽으면 fallback. */
+    static Object snbtOr(String value, Object fallback) {
+        try {
+            return org.domi.furnace.api.nbt.Snbt.parse(value);
+        } catch (RuntimeException e) {
+            return fallback;
+        }
     }
 
     static int[] uuidInts(UUID id) {

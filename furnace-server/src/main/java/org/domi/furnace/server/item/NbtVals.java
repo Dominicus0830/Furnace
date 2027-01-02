@@ -35,9 +35,8 @@ public final class NbtVals {
     }
 
     /**
-     * NbtOps 리스트 수집 규칙: 첫 원소가 byte·int·long 이면 같은 종류가 이어지는 동안 배열 태그,
-     * compound 로 시작하거나 종류가 섞이면 compound 리스트(compound 가 아니거나 {"":…} 꼴이면 {"": 값} 으로 감쌈),
-     * 그 밖에는 같은 종류의 리스트.
+     * NbtOps 리스트 수집 규칙(1.21.5 부터 수만 있어도 배열 태그가 되지 않는다): 같은 종류면 그 종류의 리스트,
+     * 섞이면 바닐라는 메모리에 그대로 두고 쓸 때 감싸므로 여기서 미리 감싼다(compound 가 아니거나 {"":…} 꼴이면 {"": 값}).
      */
     public static Object list(List<Object> tags) {
         if (tags.isEmpty()) return new NbtList(NbtIo.TAG_END);
@@ -45,17 +44,10 @@ public final class NbtVals {
         byte t = typeOf(first);
         boolean homogeneous = true;
         for (Object o : tags) if (typeOf(o) != t) { homogeneous = false; break; }
-        if (t != NbtIo.TAG_COMPOUND && homogeneous) {
-            switch (t) {
-                case NbtIo.TAG_BYTE -> { byte[] a = new byte[tags.size()]; for (int i = 0; i < a.length; i++) a[i] = (Byte) tags.get(i); return a; }
-                case NbtIo.TAG_INT -> { int[] a = new int[tags.size()]; for (int i = 0; i < a.length; i++) a[i] = (Integer) tags.get(i); return a; }
-                case NbtIo.TAG_LONG -> { long[] a = new long[tags.size()]; for (int i = 0; i < a.length; i++) a[i] = (Long) tags.get(i); return a; }
-                default -> {
-                    NbtList l = new NbtList(t);
-                    for (Object o : tags) l.add(o);
-                    return l;
-                }
-            }
+        if (homogeneous) {
+            NbtList l = new NbtList(t);
+            for (Object o : tags) l.add(o);
+            return l;
         }
         NbtList l = new NbtList(NbtIo.TAG_COMPOUND);
         for (Object o : tags) {

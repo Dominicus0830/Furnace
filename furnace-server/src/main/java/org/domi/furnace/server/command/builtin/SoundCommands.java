@@ -71,7 +71,7 @@ public final class SoundCommands {
         var sound = argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS)
                 .executes(c -> play(c, SoundSource.MASTER, caller(c.getSource()), pos(c.getSource()), 1.0F, 1.0F, 0.0F));
         for (SoundSource src : SoundSource.values()) sound.then(sourceNode(src));
-        d.register(literal("playsound").requires(s -> s.hasPermission(2)).then(sound));
+        d.register(literal("playsound").requires(CommandSource.needs(2)).then(sound));
     }
 
     private static LiteralArgumentBuilder<CommandSource> sourceNode(SoundSource src) {
@@ -148,7 +148,7 @@ public final class SoundCommands {
                     .then(argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS)
                             .executes(c -> stop(c.getSource(), EntityArgument.getPlayers(c, "targets"), src, ResourceLocationArgument.getId(c, "sound")))));
         }
-        d.register(literal("stopsound").requires(s -> s.hasPermission(2)).then(targets));
+        d.register(literal("stopsound").requires(CommandSource.needs(2)).then(targets));
     }
 
     static int stop(CommandSource s, Collection<Player> targets, SoundSource src, ResourceId sound) {

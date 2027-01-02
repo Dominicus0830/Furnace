@@ -194,11 +194,11 @@ public final class ShimLevelRestProbe {
         check("its block", Blocks.DIRT, first.type());
         check("its time", now(level) + 20, first.triggerTick());
         check("another chunk is empty", 0, blocks(level.getChunk(4, 3)).count());
-        ListTag saved = ticks.save(now(level), t -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(t).toString());
+        var saved = ticks.pack(now(level));
         check("saved", 2, saved.size());
-        CompoundTag one = saved.getCompound(0).getString("i").equals("minecraft:stone") ? saved.getCompound(0) : saved.getCompound(1);
-        check("saved delay", 40, one.getInt("t"));
-        check("saved x", 50, one.getInt("x"));
+        var one = saved.get(0).type() == Blocks.STONE ? saved.get(0) : saved.get(1);
+        check("saved delay", 40, one.delay());
+        check("saved x", 50, one.pos().getX());
         ticks.removeIf(t -> t.type() == Blocks.STONE);
         check("removed", 1, ticks.count());
         check("polled", b, ticks.poll().pos());
@@ -220,7 +220,7 @@ public final class ShimLevelRestProbe {
         t.putInt("p", -1);
         ListTag list = new ListTag();
         list.add(t);
-        LevelChunkTicks<Block> ticks = LevelChunkTicks.load(list, org.domi.furnace.compat.nms.NmsChunkTicks::block, new ChunkPos(3, 3));
+        LevelChunkTicks<Block> ticks = org.domi.furnace.compat.nms.NmsChunkTicks.stored(list, net.minecraft.core.registries.BuiltInRegistries.BLOCK, new ChunkPos(3, 3));
         check("waiting until unpacked", null, ticks.peek());
         check("counted", 1, ticks.count());
         ticks.unpack(100);

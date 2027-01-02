@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
@@ -160,23 +159,6 @@ public interface PCodec {
                 String s = Val.string(in);
                 if (!names.contains(s)) throw new CodecException("Unknown element name:" + s);
                 return s;
-            }
-            public Object toNbt(Object v) { return (String) v; }
-        };
-    }
-
-    /**
-     * 텍스트 컴포넌트 JSON 문자열(바닐라 ComponentSerialization.FLAT_CODEC = flatCodec(MAX)). 정규 값은 바닐라가 쓰는 문자열:
-     * 컴포넌트 JSON 을 GsonHelper.toStableString 으로(키를 재귀적으로 정렬, HTML 이스케이프 없음). 읽기는 Gson 관대 파서.
-     */
-    PCodec TEXT_FLAT = flatText(Integer.MAX_VALUE);
-
-    static PCodec flatText(int maxLength) {
-        return new PCodec() {
-            public Object normalize(Object in) {
-                String s = Val.string(in);
-                if (s.length() > maxLength) throw new CodecException("String \"" + s + "\" is too long: " + s.length() + " > " + maxLength);
-                return FlatText.canonical(s);
             }
             public Object toNbt(Object v) { return (String) v; }
         };

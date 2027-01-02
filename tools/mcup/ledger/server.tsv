@@ -2,6 +2,8 @@
 65c264d47a3a	aa07466345c1	옮김	사람	FurnaceMain
 ccf72466ccbf	58e919f6727b	옮김	사람	FurnaceMain
 cee086dc77c2	8657b3298417	옮김	사람	FurnaceMain
+206ac1bf51a9	491e1157f925	옮김	주석	FurnaceMain#prepareSpawnArea
+e33915a0ae6b	454ad811bd0d	옮김	주석	FurnaceMain#startRemoteServices
 d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 0f63ce28772d	1efcd3453c2d	옮김	사람	ServerCore
 134ae961a5ef	8c926671e155	옮김	사람	ServerCore
@@ -35,6 +37,8 @@ f2771c8c9a86	f32b9d18ffc1	옮김	사람	ServerCore
 7dd85ff6fdf6	159e67d123b4	옮김	사람	ServerReload
 da777cb9ee6d	e135f2faee57	옮김	사람	advancement.Advancement
 fe68d40b88a9	154d5d854f8d	옮김	사람	advancement.Advancement
+696cb198dd9e	ba41636f17bd	옮김	이름	advancement.Advancement#display
+a3485f0109b3	dc5c1b2baaee	옮김	이름	advancement.Advancement#display
 109940ee7906	0cb977e2b8bf	옮김	사람	advancement.AdvancementManager
 3441f7c3f6dc	9a87d0de3214	옮김	사람	advancement.AdvancementManager
 4df716e1c236	2275c874a2f7	옮김	사람	advancement.AdvancementManager
@@ -71,6 +75,10 @@ d498d456614b	cc8010001464	옮김	사람	advancement.Criterion,entity.AdvTriggers
 d9ae044f5024	8971d0e34a9e	옮김	사람	advancement.Criterion,entity.AdvTriggers
 e93119f5239f	95e6411e9df3	옮김	사람	advancement.Criterion,entity.AdvTriggers
 88ba8fd1beca	7b60f98cee88	옮김	사람	advancement.PlayerAdvancements
+4cf7ac161666	69921584f093	옮김	주석	advancement.PlayerAdvancements#decorateName
+b797df439573	0fdb2ade12f5	옮김	주석	advancement.PlayerAdvancements#entityContext
+687facf20e0f	5de13b21ca45	옮김	이름	advancement.PlayerAdvancements#flushDirty
+659a1c337735	b766674a7320	옮김	이름	advancement.PlayerAdvancements#load
 4506a9b25abf	a199f51e47e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 afcdeb8a347e	0f86ca2b06e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 12da7024a015	10c58a432611	옮김	사람	block.dispenser.DispenseBehaviors
@@ -91,6 +99,7 @@ afcdeb8a347e	0f86ca2b06e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 8082c274a63e	5ea3952fb2fc	옮김	사람	block.dispenser.DispenseBehaviors
 86a56c3f179e	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
 8ca163776ef4	7936a9958930	옮김	사람	block.dispenser.DispenseBehaviors
+8eddfb247709	7c609311575a	옮김	이름	block.dispenser.DispenseBehaviors
 8f882e0bb5e6	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
 91118cfc9ec2	81c89c759335	옮김	사람	block.dispenser.DispenseBehaviors
 911858ab8a5e	7a01914b67cc	옮김	사람	block.dispenser.DispenseBehaviors
@@ -108,6 +117,7 @@ e4cd7fae8f76	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
 f49faf5a8f4c	af8dfde14f58	옮김	사람	block.dispenser.DispenseBehaviors
 f9d5a5b00347	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
 589db7d86852	534b6de8678a	옮김	사람	block.dispenser.ProjectileDispense#execute
+ce788e43530c	d5689a3c64c9	옮김	주석	block.entity.PistonMovingBlockEntity#readBlockState
 09104c9e1660	97ac9be6db06	옮김	사람	block.types.CauldronInteraction
 157136d303c8	e7a67c6b5b6e	옮김	사람	block.types.CauldronInteraction
 16c45d66fbd1	7f51d5360af8	옮김	사람	block.types.CauldronInteraction
@@ -122,10 +132,30 @@ f9d5a5b00347	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
 a8d18cfd1e82	a68fe4a18fe5	옮김	사람	block.types.CauldronInteraction
 b65d69176e24	5231b14b9a30	옮김	사람	block.types.CauldronInteraction
 214ea26fcd5c	90b99a0c0fbc	옮김	사람	block.types.JigsawBlock,block.types.CrafterBlock
+b07d9afec9d8	76b16aafed4d	옮김	이름	bossbar.CustomBossEvents#load
+8b9bdaaf1936	545a8fd3131f	옮김	이름	bossbar.CustomBossEvents#save
 2190eaa44983	44a7b0abaf36	옮김	사람	chat.PlayerChatState
 4a27bffbfdc6	b53d304e0a92	옮김	사람	chat.PlayerChatState
 bd16b2f07720	1f709bff1438	옮김	사람	chat.PlayerChatState
 ed9ee73df9c4	d5a094c973db	옮김	사람	chat.PlayerChatState
+983ba8cb1700	617db8a525bc	옮김	주석	command.ComponentUtils#tagAsString
+d1fc735c3e63	850484fc99ce	옮김	이름	command.NbtText#<clinit>
+e66afffbaeb6	65bc5c5a2c00	옮김	이름	command.NbtText#<clinit>
+231e6a42544f	9278c5ef1d9c	옮김	주석	command.arguments.ParticleArgument#floats
+05dbddb95a0a	2aedf276f3cf	옮김	이름	command.arguments.TagParser#<clinit>
+ec10d4759cf5	1fd5f15dd0af	옮김	이름	command.arguments.TagParser#<init>
+c6a12dbbae0b	f78fb93c940c	옮김	이름	command.arguments.TagParser#expect
+e50241dac398	01f82469e3ac	옮김	이름	command.arguments.TagParser#hasElementSeparator
+32ce696a78fd	7781145a967e	옮김	이름	command.arguments.TagParser#parseTag
+5b6f2144520a	cf56aee4924c	옮김	모양	command.arguments.TagParser#parseTag
+2f46cf053ab5	e5854546094c	옮김	이름	command.arguments.TagParser#readArray
+4ceb2b65d149	64d4ae1f7ee8	옮김	이름	command.arguments.TagParser#readArrayTag
+a6be3f416c92	5455b94ba026	옮김	이름	command.arguments.TagParser#readKey
+c364b9a031e1	283ad3e644d4	옮김	이름	command.arguments.TagParser#readList
+29809569d885	7651d8528ae7	옮김	이름	command.arguments.TagParser#readListTag
+bd42ee08112d	7847bbcc5bf0	옮김	이름	command.arguments.TagParser#readStruct
+30b63f5e8bb5	e44a77d9173c	옮김	이름	command.arguments.TagParser#readTypedValue
+455dd43d46d9	5d4d3ba11080	옮김	이름	command.arguments.TagParser#readValue
 3b0926fe510d	a83f56a0ea45	옮김	사람	config.ServerProperties
 8f3735351511	4628c95aa4c7	옮김	사람	config.ServerProperties
 84403f01b03a	b08c4016e40e	옮김	사람	data.DynamicRegistries#load
@@ -140,7 +170,22 @@ eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
 cdb61c63e4f7	12e6135152ea	옮김	사람	item.ComponentPatch
 f56ab51ae810	a74c86c44c2d	옮김	사람	item.ComponentPatch
+4c66ce4938b8	0cb6e560a118	옮김	이름	item.ComponentPatch#<clinit>
+6216a3327199	dc66200f38a1	옮김	이름	item.ComponentPatch#encode
+7052e3ba1d34	84e6e9170157	옮김	이름	item.ComponentPatch#encode
 2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
+54546423ae40	6d92d012cc1e	옮김	이름	item.FlatText#parse
+581650d99c2f	df4ca8227326	옮김	이름	item.FlatText#parse
+d02e7da0c870	9b5fe217785a	옮김	이름	item.FlatText#parse
+eb7337434006	6d92d012cc1e	옮김	이름	item.FlatText#parse
+00ee715581ca	1fddbee41da2	옮김	이름	item.ItemPredicates
+3317cc890c1f	e2ac26e869a1	옮김	이름	item.ItemPredicates#<clinit>
+3442711ad414	d03452a1a2df	옮김	이름	item.ItemPredicates#<clinit>
+acf5c09c4043	37d8e11d02f9	옮김	이름	item.ItemPredicates#components
+870cb4682601	e25cfcc1004b	옮김	이름	item.NbtVals#isWrapper
+2f4bbb53f2a5	dd450fbaece7	옮김	주석	item.NbtVals#unwrapList
+30ec716405bc	13a3f8d69571	옮김	이름	item.Snbt#type
+f1e763323f13	2dfadba05124	옮김	이름	loot.DamageSourcePredicate#matches
 1c053ed261ef	e3ae31809a15	옮김	사람	loot.EntityPredicate
 38d997a64a23	37e2d89db54a	옮김	사람	loot.EntityPredicate
 3c4dee670ae3	2c67fd32a2ef	옮김	사람	loot.EntityPredicate
@@ -171,6 +216,11 @@ e6d0bfc87c5c	ca5c4113ecc2	옮김	사람	loot.EntityPredicate
 e9b4255a5235	e1747f655584	옮김	사람	loot.EntityPredicate
 f147404a7e3d	5cff7985a9f9	옮김	사람	loot.EntityPredicate
 f859fc7d1291	7e2376472c82	옮김	사람	loot.EntityPredicate
+0ecdcb734773	5795f7fa84b5	옮김	이름	loot.EntityPredicate#<clinit>
+2f51ee0e52f7	4251ad9308cc	옮김	이름	loot.EntityPredicate#<init>
+456e9bf5d8c0	2dfadba05124	옮김	이름	loot.EntityPredicate#matches
+e322ce8f8e3e	a368653447f4	옮김	이름	loot.EntityPredicate#matches
+d2ca78cf611b	f1362186274a	옮김	이름	loot.ItemPredicate#test
 8c0278bc47f3	c6866dde86ba	옮김	사람	loot.LootParams
 0db0c8d25516	a863483224e5	옮김	사람	menu.ServerPlaceRecipe
 4aada4f99b62	226543357e26	옮김	사람	menu.ServerPlaceRecipe
@@ -183,6 +233,58 @@ fc020727fd6e	5d9375368adb	옮김	사람	menu.ServerPlaceRecipe
 f54751f56c28	3c00b3cc32d7	옮김	사람	menu.ServerPlaceRecipe#clearGrid
 3a89a779a305	be59600bcbe8	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
 7564e2268d97	ca59b17e1738	옮김	사람	menu.ServerPlaceRecipe#testClearGrid
+d73a1b659209	8f23327d413f	옮김	이름	net.DebugSampleSubscribers#<init>
+2fd203594c29	7c2b12846f62	옮김	이름	net.io.nbt.NbtArray#<init>
+3522b537738c	be610dedc715	옮김	이름	net.io.nbt.NbtArray#<init>
+dba3a1b3c34c	c225eeb9bd20	옮김	이름	net.io.nbt.NbtArray#<init>
+ee4d78c67f99	bddb567a91f3	옮김	이름	net.io.nbt.NbtArray#<init>
+0875a9b58b09	4c071db93f2e	옮김	이름	net.io.nbt.NbtArray#addTag
+17ed0a7c2bdf	e112d3a18a6b	옮김	이름	net.io.nbt.NbtArray#addTag
+6ede7787d51f	59e12ed1780d	옮김	이름	net.io.nbt.NbtArray#addTag
+312cf3164275	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
+b6cc92b319e3	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
+ceac5a8f6314	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
+668b2c674901	1313e8588921	옮김	이름	net.io.nbt.NbtArray#remove
+798674e31ee2	1313e8588921	옮김	이름	net.io.nbt.NbtArray#remove
+960507b316eb	1313e8588921	옮김	이름	net.io.nbt.NbtArray#remove
+105395a21fbe	af32d4f2cb7e	옮김	이름	net.io.nbt.NbtArray#setTag
+3bbca1e6e01e	76720cb38c51	옮김	이름	net.io.nbt.NbtArray#setTag
+cdbe8b6023af	160b326c9796	옮김	이름	net.io.nbt.NbtArray#setTag
+577753a6b45c	d4c4e97b2c88	옮김	이름	net.io.nbt.NbtArray#toArray
+867d3067fbc1	8783b3fbe051	옮김	이름	net.io.nbt.NbtArray#toArray
+ea48f52e499d	e03ceb2673c3	옮김	이름	net.io.nbt.NbtArray#toArray
+08217426ff05	e847cddce028	옮김	이름	net.io.nbt.NbtCompound#contains
+0c438cdc3c03	e10838f26fb9	옮김	이름	net.io.nbt.NbtCompound#copy
+53500087d2e6	56e3dd92bfc6	옮김	이름	net.io.nbt.NbtCompound#getBoolean
+99d6fd6a5471	09d976d77b58	옮김	이름	net.io.nbt.NbtCompound#getByte
+85d4dbdc186d	b38bf559d4d7	옮김	이름	net.io.nbt.NbtCompound#getByteArray
+867de0c58b1f	c3a2be2cebfa	옮김	이름	net.io.nbt.NbtCompound#getCompound
+89da6d6bf3c6	180d48b7d922	옮김	이름	net.io.nbt.NbtCompound#getDouble
+2395490c7410	5281987e5382	옮김	이름	net.io.nbt.NbtCompound#getFloat
+30c49d9e9a63	d2e2cbf0f68e	옮김	이름	net.io.nbt.NbtCompound#getInt
+ac7ece280d79	72557ff44dff	옮김	이름	net.io.nbt.NbtCompound#getIntArray
+855ee6815e91	3e2ab6700fce	옮김	이름	net.io.nbt.NbtCompound#getList
+5dea8891909e	7a06bff112e2	옮김	이름	net.io.nbt.NbtCompound#getLong
+0b001c820116	e1e3f0ab7a99	옮김	이름	net.io.nbt.NbtCompound#getLongArray
+8b3f3d7b26fe	0c6bd57b299c	옮김	이름	net.io.nbt.NbtCompound#getShort
+72cdb19a5fc0	7264829a831f	옮김	이름	net.io.nbt.NbtCompound#getString
+16ce12e82066	b177279df7e6	옮김	이름	net.io.nbt.NbtCompound#putByteArray
+afca8721fc48	9c0af2857f86	옮김	이름	net.io.nbt.NbtCompound#putIntArray
+765e784c8439	d1acce0de300	옮김	이름	net.io.nbt.NbtCompound#putLongArray
+955856db48f0	7fe70e720834	옮김	이름	net.io.nbt.NbtList#<init>
+c80e23593e10	e921dad091aa	옮김	이름	net.io.nbt.NbtList#<init>
+bb161ec085aa	b2d32f50abf8	옮김	이름	net.io.nbt.NbtList#add
+090411c1a8d6	b7e943df1494	옮김	이름	net.io.nbt.NbtList#addTag
+7bd66a8c8987	f5a0ca569277	옮김	이름	net.io.nbt.NbtList#clear
+f32d8613bc0d	57e9758b0508	옮김	이름	net.io.nbt.NbtList#copy
+27defeac9802	741171d31b7c	옮김	이름	net.io.nbt.NbtList#remove
+fc04e5c14614	863896338ec3	옮김	이름	net.io.nbt.NbtList#setTag
+81e8a48e3510	6b9941a15362	옮김	이름	net.io.nbt.NbtList#updateType
+9a6c3f6d906b	e128a3fba100	옮김	이름	net.io.nbt.NbtTags
+b7be4f8c828b	0d317d0b46a5	옮김	이름	net.io.nbt.NbtTags
+3aa36a067683	b990be913422	옮김	이름	net.io.nbt.NbtTags#<clinit>
+3c7033aab2be	726c87dc3169	옮김	이름	net.io.nbt.NbtTags#compareNbt
+7ef44a8f4d6e	9416c6b9f600	옮김	이름	net.io.nbt.NbtTags#merge
 0040e39913c3	1bdca31791f0	옮김	사람	net.protocol.play.ParticleOptions
 11525a176eba	fefc06dacb90	옮김	사람	net.protocol.play.ParticleOptions
 21cc32ccc990	31fd499799b5	옮김	사람	net.protocol.play.ParticleOptions
@@ -246,17 +348,25 @@ f5b80f6c6b5b	c763568ad0f9	옮김	사람	recipe.RecipeBook#addRecipes
 074f3b57cc82	f3b4848daff8	옮김	사람	recipe.RecipeBook#merge
 6ebc096befb2	e7fe0095056e	옮김	사람	recipe.RecipeBook#removeRecipes
 76e0201c3dca	63f942f0cf6b	옮김	사람	recipe.RecipeBook#save
-698d3452ef8e	89bf9f5c3a81	표	사람	GameVersion
-b65baf5c8521	cd68a9907e11	표	사람	GameVersion
+626412db3c7d	5c2450423eda	옮김	이름	scores.ChatFormatting#<clinit>
+d2a063fb7d0d	e14f82694446	옮김	이름	scores.ServerScoreboard#addPlayerToTeam
+869f47255aa1	5e8d40710da3	옮김	이름	scores.ServerScoreboard#onTeamChanged
+e2d117fab0f4	33c22c7696fb	옮김	이름	scores.ServerScoreboard#onTeamRemoved
+ba2eaef9896d	954366be5283	옮김	이름	scores.ServerScoreboard#removePlayerFromTeam
+189a97178193	79c531b7d872	옮김	이름	sound.SoundSource#<clinit>
+2745a73f9536	a88e79ac782b	옮김	이름	stats.PlayerStats#<clinit>
+2ccb5cbd159d	6b5adf3f918a	옮김	이름	world.gen.structure.Direction#<clinit>
+698d3452ef8e	d886c68eb572	표	사람	GameVersion
+b65baf5c8521	1386d3a64c20	표	사람	GameVersion
 012b4dea83be	c07f3cce60f7	표	사람	tables
 0dcbb98641c3	2f5932f394e0	표	사람	tables
 1c731da4fe05	e9a6f97c3c72	표	사람	tables
 2b3c0dd67fdd	01aa6a10ff7a	표	사람	tables
-5401de5509c1	6a816f54ad57	표	사람	tables
+5401de5509c1	c7b910e02264	표	사람	tables
 84e4460214fd	ee5e9dca9c62	표	사람	tables
 8727e4d197cc	ec4ed4d0b9b3	표	사람	tables
 8b12faa69373	fe8884bd4ed5	표	사람	tables
-9f21746ceccc	a954542626b9	표	사람	tables
+9f21746ceccc	bb964763306a	표	사람	tables
 b2a23d39a589	95e68ba1e949	표	사람	tables
 bf6ac3fea551	4a35947ef08a	표	사람	tables
 d549c345d4ca	7f00eda64072	표	사람	tables
@@ -268,12 +378,6 @@ f1afe7787815	937aa0965266	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
-096227e8afe6	-	해당없음	사람	1.21.4 에서 사라져 정리함
-43982311173a	-	해당없음	사람	1.21.4 에서 사라져 정리함
-536a468324ee	-	해당없음	사람	1.21.4 에서 사라져 정리함
-656d843c4c02	-	해당없음	사람	1.21.4 에서 사라져 정리함
-7ec827cae44c	-	해당없음	사람	1.21.4 에서 사라져 정리함
-88d94a579a1d	-	해당없음	사람	1.21.4 에서 사라져 정리함
 51c51341e6d9	17ad31519b3c	해당없음	사람	개발용 검사
 84be15ceab2e	d5c0c8dd67f1	해당없음	사람	개발용 도구라 정식 서버에는 없다
 cc67fd817210	e53af6addd0c	해당없음	사람	개발용 도구라 정식 서버에는 없다
