@@ -115,10 +115,12 @@ public final class MaceSmash {
         }
     }
 
-    /** 살아 있는 몹 쪽 대상 조건: 대상 자신 아님·같은 팀 아님·주인이 나인 길들인 동물 아님·표식 거치대 아님·거리 ≤ 3.5. */
+    /** 살아 있는 몹 쪽 대상 조건: 대상 자신 아님·같은 팀 아님·맞은 대상이 주인인 길들인 동물 아님·표식 거치대 아님·거리 ≤ 3.5. */
     private static boolean eligible(Targetable p, Targetable target, LivingEntity e) {
         if (e == p || e == target || p.isAlliedTo(e)) return false;
-        if (e instanceof TamableAnimal t && t.isTame() && (p instanceof Player pl ? pl.uuid() : ((Entity) p).uuid()).equals(t.getOwnerUUID())) return false;
+        // 1.21.8: 맞은 대상이 주인인 길들인 동물을 뺀다(때린 쪽이 주인인 동물은 같은 팀으로 이미 걸러진다)
+        if (e instanceof TamableAnimal t && t.isTame()
+                && (target instanceof Player tp ? tp.uuid() : ((Entity) target).uuid()).equals(t.getOwnerUUID())) return false;
         if (e instanceof ArmorStand as && as.isMarker()) return false;
         double dx = target.x() - e.x(), dy = target.y() - e.y(), dz = target.z() - e.z();
         return dx * dx + dy * dy + dz * dz <= 3.5 * 3.5;

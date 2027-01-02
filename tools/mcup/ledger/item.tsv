@@ -184,6 +184,7 @@ b4905c4996e3	5e2cc60bf415	옮김	사람	entity.ItemEntity
 2643e13ee839	9c4acb7ddedb	옮김	사람	entity.LocationEffects
 2d0753e4a878	2f77ccee114d	옮김	사람	entity.LocationEffects
 643f92378a4d	17f0dbd5aceb	옮김	사람	entity.LocationEffects
+1c66b32f57b9	5b483c781548	옮김	사람	entity.MaceSmash
 2d8a19465766	3c03f9382a78	옮김	사람	entity.MaceSmash
 052af1a43e91	abeb82cd021b	옮김	사람	entity.MaceSmash#damageType
 8e07c98e2e31	8b98adc879b4	옮김	사람	entity.MaceSmash#damageType
@@ -471,6 +472,7 @@ c6ca06d27d04	9e1df6f9bed6	옮김	이름	menu.AbstractContainerMenu#setRemoteSlot
 258efd95cdff	7e795db940ee	옮김	이름	menu.AbstractContainerMenu#transferState
 40e946c8aa89	efa3b60398e8	옮김	사람	menu.AnvilMenu
 59642464ee82	46904d25520b	옮김	사람	menu.AnvilMenu
+71f6208a3a1c	7999060d2b51	옮김	사람	menu.AnvilMenu
 7489c4a5580f	499cef576bf1	옮김	사람	menu.AnvilMenu
 a4603726d31a	57f5b6f99a6e	옮김	사람	menu.BeaconMenu
 eeee6f11e0ee	de8d7ef5f346	옮김	사람	menu.BeaconMenu
@@ -504,6 +506,7 @@ fabf237e5dcf	213de09de18b	옮김	사람	menu.CartographyMenu
 9486da1d3203	51b3b2e88e26	옮김	사람	menu.ChestMenu
 f5c07b02c3ef	fd1541524c29	옮김	이름	menu.ClickType
 7893c633929b	00fce0f89e9a	옮김	이름	menu.ClickType#<clinit>
+6d3d4709eb3a	7d508b4870ae	옮김	사람	menu.CrafterMenu
 801789705286	517c64dc82b2	옮김	사람	menu.CrafterMenu
 83f6a6746b13	e3b069b8ef90	옮김	사람	menu.CrafterMenu
 2629d248b331	2f533a0e89ab	옮김	사람	menu.CraftingMenu
@@ -513,7 +516,7 @@ f5c07b02c3ef	fd1541524c29	옮김	이름	menu.ClickType
 76de490cac4e	fc7c20be0c87	옮김	사람	menu.CraftingMenu
 b0f3e19ad615	5a81b16cb0c9	옮김	사람	menu.CraftingMenu
 ea2b0b1b6c35	912a918560f5	옮김	사람	menu.CraftingMenu
-f429bdcd2c99	5c75b77f6555	옮김	이름	menu.CraftingMenu#quickMoveStack
+f429bdcd2c99	13de642612f0	옮김	사람	menu.CraftingMenu
 0946e16cdb8c	5f8f4b88ec4a	옮김	사람	menu.DispenserMenu
 56ec6681f3b1	f7cd440d8310	옮김	사람	menu.DispenserMenu
 88daaef266b2	856e39091f0f	옮김	사람	menu.EnchantmentMenu
@@ -551,6 +554,7 @@ edccd13a2c1f	041f79e15efa	옮김	이름	menu.HorseInventoryMenu#quickMoveStack
 521f0e66e0ef	2f533a0e89ab	옮김	사람	menu.InventoryMenu
 5537a5cdf4c6	5f0b339cbba5	옮김	사람	menu.InventoryMenu
 57e539981e07	574099312d67	옮김	사람	menu.InventoryMenu
+b3e6d123b48d	3454aa0f7586	옮김	사람	menu.InventoryMenu
 c8483441b366	81ed2bc495c6	옮김	사람	menu.InventoryMenu
 09f02ad3fc82	0de426ca1638	옮김	사람	menu.ItemCombinerMenu
 289dacbd503a	037c1feb6ecc	옮김	사람	menu.ItemCombinerMenu
@@ -569,6 +573,7 @@ d02ce91558a8	55a6200fed6f	옮김	사람	menu.ItemCombinerMenu
 d4c51a874700	550f14c7353c	옮김	사람	menu.ItemCombinerMenu
 dc048c87c6ca	7e329e958e19	옮김	사람	menu.ItemCombinerMenu
 e9fff1ec1f3a	41cf48b6b916	옮김	사람	menu.ItemCombinerMenu
+39407b89d489	7d783d8cf557	옮김	사람	menu.LoomMenu
 79d168d664c5	f49585ead575	옮김	이름	menu.LoomMenu
 a65d721b5e09	6ca76a4b98cb	옮김	사람	menu.LoomMenu
 061c4583d3ce	6398a7f0bfe6	옮김	이름	menu.LoomMenu#getSelectablePatterns

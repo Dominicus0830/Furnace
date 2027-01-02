@@ -4511,7 +4511,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } else if (e instanceof org.domi.furnace.server.entity.Mob mob && !(e instanceof org.domi.furnace.server.entity.Villager) && action == 0) {
             var inv = p.inventory();
             var held = inv.get(hand == 0 ? inv.heldWindowSlot() : 45);
-            if (mob.shearEquipment(p, hand, held) || mob.interact(p, hand, held, region)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
+            if (mob.shearEquipment(p, hand, held) || mob.interact(p, hand, held, region) || mob.equipOnInteract(p, hand, held)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Villager vv && action == 0) {
             // 바닐라 Villager.mobInteract(웅크려도 같다): 아기·거래 없음은 불만 표시, 거래가 있으면 특별 가격을 갱신하고 거래 화면
             switch (vv.mobInteract(p, hand == 0, holdsVillagerSpawnEgg(p, hand))) {

@@ -195,7 +195,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
      * ItemStack.interactLivingEntity 의 Equippable.equipOnTarget: 우클릭으로 입히는 장비(안장·하네스)를 하나 써서(크리에이티브여도 줄어든다) 이 몹에 얹는다.
      * 얹었으면 죽을 때 반드시 떨구게 한다. 아니면 거짓.
      */
-    protected boolean equipOnInteract(Player p, int hand, ItemStack held) {
+    public boolean equipOnInteract(Player p, int hand, ItemStack held) {
         var eq = org.domi.furnace.server.item.Equippable.of(held);
         if (eq == null || !eq.equipOnInteract() || !isEquippableInSlot(held, eq.slot()) || !getItemBySlot(eq.slot()).isEmpty() || !isAlive()) return false;
         setItemSlot(eq.slot(), held.withCount(1));
