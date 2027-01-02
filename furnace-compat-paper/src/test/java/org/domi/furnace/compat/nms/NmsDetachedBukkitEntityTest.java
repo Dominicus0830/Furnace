@@ -2,6 +2,7 @@ package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -742,9 +743,12 @@ class NmsDetachedBukkitEntityTest {
         assertTrue(boat.getBukkitEntity().eject());
         assertTrue(boat.getBukkitEntity().isEmpty());
         assertFalse(p2.startRiding(boat), "내보낸 승객도 다시 타기 기다림");
-        // 한쪽만 월드 밖이면 분명한 오류
+        // 월드 밖 승객 + 월드의 탈것: 적어 두고 넣을 때 태운다(NmsEntityPassengersTest). 넣기 전에도 탈것이 보인다
         CraftEntity inWorld = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 31.5), org.bukkit.entity.EntityType.BOAT));
-        assertThrows(UnsupportedNmsCall.class, () -> p2.startRiding(inWorld.getHandle()));
+        assertTrue(p2.startRiding(inWorld.getHandle()));
+        assertEquals(inWorld.getUniqueId(), p2.getBukkitEntity().getVehicle().getUniqueId());
+        p2.stopRiding();
+        assertNull(p2.getVehicle());
         on(() -> { inWorld.remove(); return null; });
     }
 

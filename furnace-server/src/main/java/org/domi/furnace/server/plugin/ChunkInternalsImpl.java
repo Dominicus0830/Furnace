@@ -1652,6 +1652,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var v = PluginHost.currentInternals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class);
                 return e.startRiding(v, r.force());
             }
+            case EntityEdit.StartRidingBeforeAdd r -> {
+                return e.startRidingBeforeAdd(PluginHost.currentInternals().entityNow(r.vehicle(), org.domi.furnace.server.entity.Rider.class), r.force());
+            }
             case EntityEdit.StopRiding s -> org.domi.furnace.server.entity.Entity.leaveVehicle(e, s.suppressCancellation(), s.unlinkOnly());
             case EntityEdit.EjectPassengers s -> e.ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.PLUGIN);
             case EntityEdit.ClearContent s -> {
