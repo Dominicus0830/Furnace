@@ -59,6 +59,7 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.ScoreboardCommand.register(d);
         ServerCommands.registerSeed(d);
         org.domi.furnace.server.command.builtin.VersionCommand.register(d);
+        org.domi.furnace.server.command.builtin.WaypointCommand.register(d);
         org.domi.furnace.server.command.builtin.BlockCommands.registerSetBlock(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerSpawnPoint(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerSetWorldSpawn(d);
