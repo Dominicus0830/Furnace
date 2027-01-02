@@ -122,8 +122,8 @@ class ComponentUtilsTest {
         Player a = player(1, "Ann"), b = player(2, "Ben");
         Text one = ComponentUtils.formatList(List.<Rider>of(a), ComponentUtils.defaultSeparator());
         assertEquals(a.displayName(), one, "하나면 빈 텍스트로 감싸지 않고 표시 이름 그대로");
-        assertEquals("{\"clickEvent\":{\"action\":\"suggest_command\",\"value\":\"/tell Ann \"},"
-                + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":[0,1,0,1],\"name\":\"Ann\",\"type\":\"minecraft:player\"}},"
+        assertEquals("{\"click_event\":{\"action\":\"suggest_command\",\"command\":\"/tell Ann \"},"
+                + "\"hover_event\":{\"action\":\"show_entity\",\"id\":\"minecraft:player\",\"name\":\"Ann\",\"uuid\":[0,1,0,1]},"
                 + "\"insertion\":\"Ann\",\"text\":\"Ann\"}", FlatText.stable(one), "바닐라 Player.getDisplayName: 클릭·엔티티 호버·삽입");
         Text many = ComponentUtils.formatList(List.<Rider>of(a, b), ComponentUtils.defaultSeparator());
         assertEquals("", many.literal());
@@ -140,8 +140,8 @@ class ComponentUtilsTest {
         CommandSource src = CommandSource.player(core, a).withPermission(2);
         Text sel = Text.of(new Content.Selector("@s", null), Style.empty().color(NamedTextColor.GOLD).insertion("x"), List.of());
         Text resolved = ComponentUtils.resolve(src, sel, null).join();
-        assertEquals("{\"clickEvent\":{\"action\":\"suggest_command\",\"value\":\"/tell Cid \"},\"color\":\"gold\","
-                + "\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"id\":[0,3,0,3],\"name\":\"Cid\",\"type\":\"minecraft:player\"}},"
+        assertEquals("{\"click_event\":{\"action\":\"suggest_command\",\"command\":\"/tell Cid \"},\"color\":\"gold\","
+                + "\"hover_event\":{\"action\":\"show_entity\",\"id\":\"minecraft:player\",\"name\":\"Cid\",\"uuid\":[0,3,0,3]},"
                 + "\"insertion\":\"x\",\"text\":\"Cid\"}", FlatText.stable(resolved));
     }
     @Test

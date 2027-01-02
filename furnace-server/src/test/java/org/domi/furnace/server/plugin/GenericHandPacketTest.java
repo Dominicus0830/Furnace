@@ -351,11 +351,11 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("k".repeat(129), "x"))), "키는 128자까지");
 
         var signed = g(Serverbound.CHAT_COMMAND_SIGNED, "command", "msg Steve hi", "time_stamp", 1700000000123L, "salt", -5L,
-                "argument_signatures", List.of(s("name", "message", "signature", sig)), "last_seen_messages", s("offset", 3, "acknowledged", 0xF0F01));
-        assertEquals("0c6d73672053746576652068690000018bcfe5687bfffffffffffffffb01076d657373616765" + ByteBufUtil.hexDump(sig) + "03010f0f",
+                "argument_signatures", List.of(s("name", "message", "signature", sig)), "last_seen_messages", s("offset", 3, "acknowledged", 0xF0F01, "checksum", (byte) 5));
+        assertEquals("0c6d73672053746576652068690000018bcfe5687bfffffffffffffffb01076d657373616765" + ByteBufUtil.hexDump(sig) + "03010f0f05",
                 body(signed));
         assertEquals(signed, codec.decode(signed.type(), codec.ids(signed.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(body(signed)))));
-        assertThrows(IllegalArgumentException.class, () -> body(signed.with("last_seen_messages", s("offset", 0, "acknowledged", 1 << 20))), "20비트까지");
+        assertThrows(IllegalArgumentException.class, () -> body(signed.with("last_seen_messages", s("offset", 0, "acknowledged", 1 << 20, "checksum", (byte) 0))), "20비트까지");
 
         var kpg = java.security.KeyPairGenerator.getInstance("RSA");
         kpg.initialize(1024);

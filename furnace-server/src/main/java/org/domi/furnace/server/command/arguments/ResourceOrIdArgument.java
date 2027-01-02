@@ -1,5 +1,6 @@
 // 바닐라 ResourceOrIdArgument(minecraft:loot_table · loot_predicate · loot_modifier) — 등록된 id 또는 인라인 SNBT 정의. 속성 없음.
-// parseInlineOrId: SNBT 값을 읽어 인자 끝까지 먹었으면 그 태그, 아니면 처음으로 돌아가 id, 그래도 안 되면 argument.resource_or_id.invalid.
+// 1.21.8 문법: id 글자로 시작하면 id, 아니면 SNBT 정의. 뒤에 남은 글자는 명령 해석기가 공백 오류로 낸다.
+// minecraft:dialog 는 파싱 때 레지스트리·정의 검사까지 한다.
 // 차이: 바닐라는 파싱 때 레지스트리에서 찾고 실패하면 argument.resource_or_id.failed_to_parse 를 낸다. 여기서는 데이터 팩을 실행 때 보므로
 // 같은 오류를 실행 때 낸다(메시지 문구는 바닐라 RegistryFileCodec 꼴).
 package org.domi.furnace.server.command.arguments;
@@ -28,8 +29,10 @@ public final class ResourceOrIdArgument implements ArgumentType<ResourceOrIdArgu
             new DynamicCommandExceptionType(m -> Text.translatable("argument.resource_or_id.failed_to_parse", m));
     private static final List<String> EXAMPLES = List.of("foo", "foo:bar", "012", "{}", "true");
 
-    /** id 또는 인라인 정의(JSON 꼴로 바꾼 것). 둘 중 하나만 있다. */
-    public record Ref(String id, JsonElement inline) {}
+    /** id 또는 인라인 정의(JSON 꼴로 바꾼 것, 대화 창은 검사한 NBT). 하나만 있다. */
+    public record Ref(String id, JsonElement inline, NbtCompound dialog) {
+        public Ref(String id, JsonElement inline) { this(id, inline, null); }
+    }
 
     private final String networkId;
     private final String registry;
@@ -45,6 +48,8 @@ public final class ResourceOrIdArgument implements ArgumentType<ResourceOrIdArgu
 
     public static ResourceOrIdArgument lootPredicate() { return new ResourceOrIdArgument("minecraft:loot_predicate", "minecraft:predicate"); }
 
+    public static ResourceOrIdArgument dialog() { return new ResourceOrIdArgument("minecraft:dialog", "minecraft:dialog"); }
+
     public static Ref get(CommandContext<CommandSource> ctx, String name) { return ctx.getArgument(name, Ref.class); }
 
     /** 등록된 원소를 찾지 못했을 때(실행 때). */
@@ -54,28 +59,31 @@ public final class ResourceOrIdArgument implements ArgumentType<ResourceOrIdArgu
 
     public String registry() { return registry; }
 
-    public static final org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType ERROR_INVALID =
-            new org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType(Text.translatable("argument.resource_or_id.invalid"));
+    public static final org.domi.furnace.server.command.brigadier.Dynamic2CommandExceptionType ERROR_NO_SUCH_ELEMENT =
+            new org.domi.furnace.server.command.brigadier.Dynamic2CommandExceptionType(
+                    (id, key) -> Text.translatable("argument.resource_or_id.no_such_element", id, key));
 
-    private static boolean atArgEnd(StringReader r) { return !r.canRead() || r.peek() == ' '; }
+    private static boolean idChar(char c) {
+        return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c == '_' || c == ':' || c == '/' || c == '.' || c == '-';
+    }
 
     @Override
     public Ref parse(StringReader reader) throws CommandSyntaxException {
-        int start = reader.getCursor();
-        Object tag = new TagParser(reader).readValue();
-        if (!atArgEnd(reader)) {
-            reader.setCursor(start);
-            var id = ResourceLocationArgument.id().parse(reader);
-            if (!atArgEnd(reader)) {
-                reader.setCursor(start);
-                throw ERROR_INVALID.createWithContext(reader);
+        boolean dialog = registry.equals("minecraft:dialog");
+        if (reader.canRead() && idChar(reader.peek())) {
+            String id = ResourceLocationArgument.id().parse(reader).toString();
+            if (dialog && org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(registry, id) < 0) {
+                throw ERROR_NO_SUCH_ELEMENT.createWithContext(reader, id, registry);
             }
-            return new Ref(id.toString(), null);
+            return new Ref(id, null);
         }
-        if (tag instanceof String s) {
-            // 문자열 태그는 id(ResourceLocation 코덱) — 잘못된 id 면 파싱 실패
-            if (!ResourceIdCheck.valid(s)) throw ERROR_FAILED_TO_PARSE.createWithContext(reader, "Not a valid resource location: " + s);
-            return new Ref(s.indexOf(':') < 0 ? "minecraft:" + s : s, null);
+        Object tag = TagParser.parseAsArgument(reader);
+        if (dialog) {
+            try {
+                return new Ref(null, null, org.domi.furnace.server.dialog.DialogData.decode(tag));
+            } catch (org.domi.furnace.server.dialog.DialogData.Invalid e) {
+                throw ERROR_FAILED_TO_PARSE.createWithContext(reader, e.getMessage());
+            }
         }
         return new Ref(null, toJson(tag));
     }
@@ -100,17 +108,6 @@ public final class ResourceOrIdArgument implements ArgumentType<ResourceOrIdArgu
             case Number n -> new JsonPrimitive(n);
             default -> throw new IllegalArgumentException("not an NBT value: " + tag);
         };
-    }
-
-    /** ResourceLocation 글자 규칙. */
-    static final class ResourceIdCheck {
-        static boolean valid(String s) {
-            int i = s.indexOf(':');
-            String ns = i < 0 ? "minecraft" : s.substring(0, i), path = i < 0 ? s : s.substring(i + 1);
-            for (char c : ns.toCharArray()) if (!(c == '_' || c == '-' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '.')) return false;
-            for (char c : path.toCharArray()) if (!(c == '_' || c == '-' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '/' || c == '.')) return false;
-            return true;
-        }
     }
 
     @Override

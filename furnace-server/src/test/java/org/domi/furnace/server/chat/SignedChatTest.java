@@ -167,9 +167,9 @@ class SignedChatTest {
         ack.set(18);
         ack.set(19);
         // 창을 2 칸 밀면 a,b 가 마지막 두 칸(18,19)
-        var seen = v.applyUpdate(new LastSeenMessages.Update(2, ack));
+        var seen = v.applyUpdate(new LastSeenMessages.Update(2, ack, (byte) 0));
         assertEquals(List.of(a, b), seen.orElseThrow().entries());
-        assertTrue(v.applyUpdate(new LastSeenMessages.Update(1, new BitSet())).isEmpty(), "이미 확인한 메시지를 무시하면 실패");
+        assertTrue(v.applyUpdate(new LastSeenMessages.Update(1, new BitSet(), (byte) 0)).isEmpty(), "이미 확인한 메시지를 무시하면 실패");
         LastSeenMessagesValidator w = new LastSeenMessagesValidator(20);
         assertFalse(w.applyOffset(1), "보낸 적 없는 만큼 창을 밀 수 없다");
     }

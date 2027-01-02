@@ -1,19 +1,5 @@
 // 1.21.8 뼈대(89751cd66)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.compat.vdiff.HarnessCanaryTest#paperAllowanceDoesNotHideOtherDifferences
 org.domi.furnace.compat.vdiff.HarnessCanaryTest#sameOutputBytesPass
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.ByteArrayTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.ByteTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.CollectionTag
 org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.CompoundTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.DoubleTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.FloatTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.IntArrayTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.IntTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.ListTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.LongArrayTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.LongTag
 org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.NbtIo
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.NumericTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.ShortTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.StringTag
-org.domi.furnace.compat.vdiff.VanillaDiffTest#net.minecraft.nbt.Tag
