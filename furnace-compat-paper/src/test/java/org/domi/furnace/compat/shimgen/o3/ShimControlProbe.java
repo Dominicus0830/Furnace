@@ -1046,9 +1046,7 @@ public final class ShimControlProbe {
                     var awardFurnace = (org.domi.furnace.api.packet.clientbound.ClientboundAwardStatsPacket) org.domi.furnace.compat.nms.SchemaPacketBridge.toFurnace(
                             new net.minecraft.network.protocol.game.ClientboundAwardStatsPacket(awardStats));
                     check(out, "award stats packet entries", 2, awardFurnace.stats().size());
-                    var senderOf = net.minecraft.world.level.BaseCommandBlock.class.getDeclaredMethod("getBukkitSender", net.minecraft.commands.CommandSourceStack.class);
-                    senderOf.setAccessible(true);   // 1.21.9 부터 protected
-                    var bsender = senderOf.invoke(lcb, (Object) null);
+                    Object bsender = bukkitSender(lcb);
                     check(out, "command block be bukkit sender is block sender", true,
                             bsender instanceof org.bukkit.command.BlockCommandSender);
                     check(out, "command block be bukkit sender block", true,
@@ -1108,5 +1106,16 @@ public final class ShimControlProbe {
             server.close();
         }
         return out;
+    }
+
+    /** BaseCommandBlock#getBukkitSender 는 1.21.9 부터 protected 다. */
+    private static Object bukkitSender(net.minecraft.world.level.BaseCommandBlock block) {
+        try {
+            var m = net.minecraft.world.level.BaseCommandBlock.class.getDeclaredMethod("getBukkitSender", net.minecraft.commands.CommandSourceStack.class);
+            m.setAccessible(true);
+            return m.invoke(block, (Object) null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

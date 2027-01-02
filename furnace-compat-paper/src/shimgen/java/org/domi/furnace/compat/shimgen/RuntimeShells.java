@@ -36,7 +36,7 @@ public final class RuntimeShells {
     static final String MC = "1.21.10";
     // 빌드의 서명표를 만든 Paper 와 같은 판(지문이 다르면 생성기가 멈춘다)
     private static final String PAPERCLIP_SHA256 = "158703f75a26f842ea656b3dc6d75bf3d1ec176b97a2c36384d0b80b3871af53";
-    private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-" + MC + "-60.jar";
+    private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-" + MC + "-130.jar";
 
     private RuntimeShells() {}
 
