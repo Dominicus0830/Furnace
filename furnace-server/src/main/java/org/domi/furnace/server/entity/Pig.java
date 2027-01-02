@@ -106,7 +106,7 @@ public class Pig extends Animal {
         if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:saddle") && isAlive() && !isBaby() && !isSaddled()) {
             level.playSound(null, this, "entity.pig.saddle", "neutral", 0.5F, 1.0F);
             setSaddled(true);
-            if (!p.vitals().isCreative()) {
+            if (!p.vitals().instabuild()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
