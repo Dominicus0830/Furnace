@@ -47,7 +47,9 @@ def token_path(name):
 
 
 def dump_tokens(jar, out, prefix):
-    asm = sorted(glob.glob(os.path.expanduser("~/.gradle/caches/**/asm-9.*.jar"), recursive=True))
+    # 클래스 파일을 읽기만 하므로 26.x(Java 25 클래스)도 Java 21 과 asm 9.8 이상이면 된다
+    asm = sorted(glob.glob(os.path.expanduser("~/.gradle/caches/**/asm-9.*.jar"), recursive=True),
+                 key=lambda p: [int(n) for n in re.findall(r"\d+", os.path.basename(p))])
     if not asm:
         sys.exit("asm jar 를 못 찾았다 — ./gradlew -PskipOracle=true :vanilla-extract:installDist 를 먼저 돌린다")
     java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
