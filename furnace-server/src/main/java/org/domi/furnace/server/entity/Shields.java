@@ -22,6 +22,7 @@ public final class Shields {
 
     /** LivingEntity.getSecondsToDisableBlocking: 공격자가 든 무기의 weapon.disable_blocking_for_seconds. */
     public static float secondsToDisableBlocking(Targetable t) {
+        if (t instanceof Warden) return 5.0F;   // Warden 은 든 것과 상관없다
         ItemStack weapon = t instanceof LivingEntity le ? le.getMainHandItem()
                 : t instanceof Player p ? p.inventory().get(p.inventory().heldWindowSlot()) : ItemStack.EMPTY;
         return ItemTools.component(weapon, "minecraft:weapon") instanceof java.util.Map<?, ?> m

@@ -223,6 +223,11 @@ public final class Brain<E extends Mob> {
         addActivity(activity, createPriorityPairs(startPriority, behaviors), reqs, Set.of(memory));
     }
 
+    public void addActivityWithConditions(Activity activity, int startPriority, List<? extends BehaviorControl<? super E>> behaviors,
+            Set<Map.Entry<MemoryModuleType<?>, MemoryStatus>> conditions) {
+        addActivity(activity, createPriorityPairs(startPriority, behaviors), conditions, new HashSet<>());
+    }
+
     public void addActivity(Activity activity, List<? extends Map.Entry<Integer, ? extends BehaviorControl<? super E>>> behaviors) {
         addActivity(activity, behaviors, Set.of(), new HashSet<>());
     }

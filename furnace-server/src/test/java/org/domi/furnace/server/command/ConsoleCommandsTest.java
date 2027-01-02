@@ -210,9 +210,10 @@ class ConsoleCommandsTest {
         };
         assertEquals(List.of("minecraft:village_desert", "minecraft:village_plains", "minecraft:village_savanna",
                 "minecraft:village_snowy", "minecraft:village_taiga"), sug.apply("/locate structure village_"));
-        assertEquals(List.of("#minecraft:village"), sug.apply("/locate structure #vil"));
+        assertEquals(List.of("#minecraft:on_desert_village_maps", "#minecraft:on_plains_village_maps", "#minecraft:on_savanna_village_maps",
+                "#minecraft:on_snowy_village_maps", "#minecraft:on_taiga_village_maps", "#minecraft:village"), sug.apply("/locate structure #vil"));
         List<String> all = sug.apply("/locate structure ");
-        assertEquals(34 + 13, all.size(), "구조물 34 + 태그 13");
+        assertEquals(34 + 20, all.size(), "구조물 34 + 태그 20");
         assertTrue(all.contains("#minecraft:mineshaft") && all.contains("minecraft:ancient_city"));
         List<String> biomes = sug.apply("/locate biome plai");
         List<String> poi = sug.apply("/locate poi #vil");

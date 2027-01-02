@@ -69,7 +69,7 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
     @Override
     protected boolean canStillUse(ChunkLevel level, E mob, long gameTime) {
         boolean ok = initialPosition.isPresent() && java.util.Arrays.equals(initialPosition.get(), new double[] {mob.x(), mob.y(), mob.z()}) && findJumpTries > 0
-                && !mob.isInWaterOrBubble() && (chosenJump != null || !jumpCandidates.isEmpty());
+                && !mob.isInWater() && (chosenJump != null || !jumpCandidates.isEmpty());
         if (!ok && mob.getBrain().getMemory(MemoryModuleType.LONG_JUMP_MID_JUMP).isEmpty()) {
             mob.getBrain().setMemory(MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, timeBetweenLongJumps.sample(level.random()) / 2);
             mob.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);

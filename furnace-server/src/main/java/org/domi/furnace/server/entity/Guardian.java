@@ -87,11 +87,11 @@ public class Guardian extends Monster {
     @Override
     public int getAmbientSoundInterval() { return 160; }
 
-    @Override public String getAmbientSound() { return isInWaterOrBubble() ? "entity.guardian.ambient" : "entity.guardian.ambient_land"; }
+    @Override public String getAmbientSound() { return isInWater() ? "entity.guardian.ambient" : "entity.guardian.ambient_land"; }
 
-    @Override protected String getHurtSound(Damage source) { return isInWaterOrBubble() ? "entity.guardian.hurt" : "entity.guardian.hurt_land"; }
+    @Override protected String getHurtSound(Damage source) { return isInWater() ? "entity.guardian.hurt" : "entity.guardian.hurt_land"; }
 
-    @Override protected String getDeathSound() { return isInWaterOrBubble() ? "entity.guardian.death" : "entity.guardian.death_land"; }
+    @Override protected String getDeathSound() { return isInWater() ? "entity.guardian.death" : "entity.guardian.death_land"; }
 
     protected String getFlopSound() { return "entity.guardian.flop"; }
 
@@ -104,7 +104,7 @@ public class Guardian extends Monster {
     @Override
     protected void aiStep() {
         if (isAlive()) {
-            if (isInWaterOrBubble()) {
+            if (isInWater()) {
                 setAirSupply(300);
             } else if (onGround()) {
                 setDeltaMovement(vx() + (random.nextFloat() * 2.0F - 1.0F) * 0.4F, vy() + 0.5, vz() + (random.nextFloat() * 2.0F - 1.0F) * 0.4F);

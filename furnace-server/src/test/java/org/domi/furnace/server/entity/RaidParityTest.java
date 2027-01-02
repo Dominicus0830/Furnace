@@ -72,7 +72,7 @@ class RaidParityTest {
         assertTrue(name.contains("block.minecraft.ominous_banner"), name);
         assertFalse(name.contains("gold"), "1.21.3 이름에는 금색 스타일이 없다: " + name);
         assertNotNull(ItemTools.component(banner, "minecraft:banner_patterns"));
-        assertNotNull(ItemTools.component(banner, "minecraft:hide_additional_tooltip"));
+        assertNotNull(ItemTools.component(banner, "minecraft:tooltip_display"));
     }
 
     @Test

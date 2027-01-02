@@ -84,7 +84,9 @@ public class Skeleton extends AbstractSkeleton {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("StrayConversionTime") && tag.getInt("StrayConversionTime") > -1) startFreezeConversion(tag.getInt("StrayConversionTime"));
+        int i = tag.contains("StrayConversionTime") ? tag.getInt("StrayConversionTime") : -1;
+        if (i != -1) startFreezeConversion(i);
+        else setFreezeConverting(false);
     }
 
     /** 충전 크리퍼 폭발에 죽으면 머리를 한 번 떨군다(바닐라 dropCustomDeathLoot). */

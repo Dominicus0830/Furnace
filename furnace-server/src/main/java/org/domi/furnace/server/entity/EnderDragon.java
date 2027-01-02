@@ -71,7 +71,7 @@ public class EnderDragon extends Mob implements Enemy {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 200.0);
+        map.add(Attribute.MAX_HEALTH, 200.0).add(Attribute.CAMERA_DISTANCE, 16.0);
     }
 
     @Override

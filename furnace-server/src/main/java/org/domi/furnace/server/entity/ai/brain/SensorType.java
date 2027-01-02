@@ -27,6 +27,7 @@ public final class SensorType<U extends Sensor<?>> {
     public static final SensorType<PlayerSensor> NEAREST_PLAYERS = of("nearest_players", PlayerSensor::new);
     public static final SensorType<HurtBySensor> HURT_BY = of("hurt_by", HurtBySensor::new);
     public static final SensorType<NearestAdultSensor> NEAREST_ADULT = of("nearest_adult", NearestAdultSensor::new);
+    public static final SensorType<org.domi.furnace.server.entity.ai.sensing.AdultSensorAnyType> NEAREST_ADULT_ANY_TYPE = of("nearest_adult_any_type", org.domi.furnace.server.entity.ai.sensing.AdultSensorAnyType::new);
     public static final SensorType<IsInWaterSensor> IS_IN_WATER = of("is_in_water", IsInWaterSensor::new);
     public static final SensorType<NearestBedSensor> NEAREST_BED = of("nearest_bed", NearestBedSensor::new);
     public static final SensorType<VillagerHostilesSensor> VILLAGER_HOSTILES = of("villager_hostiles", VillagerHostilesSensor::new);
@@ -41,6 +42,7 @@ public final class SensorType<U extends Sensor<?>> {
     public static final SensorType<TemptingSensor> ARMADILLO_TEMPTATIONS = temptations("armadillo_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:armadillo_food"));
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.ArmadilloScareDetectedSensor> ARMADILLO_SCARE_DETECTED = of("armadillo_scare_detected", org.domi.furnace.server.entity.ai.sensing.ArmadilloScareDetectedSensor::new);
     public static final SensorType<TemptingSensor> SNIFFER_TEMPTATIONS = temptations("sniffer_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:sniffer_food"));
+    public static final SensorType<TemptingSensor> HAPPY_GHAST_TEMPTATIONS = temptations("happy_ghast_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:happy_ghast_food"));
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.HoglinSpecificSensor> HOGLIN_SPECIFIC = of("hoglin_specific_sensor", org.domi.furnace.server.entity.ai.sensing.HoglinSpecificSensor::new);
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.PiglinSpecificSensor> PIGLIN_SPECIFIC = of("piglin_specific_sensor", org.domi.furnace.server.entity.ai.sensing.PiglinSpecificSensor::new);
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.PiglinBruteSpecificSensor> PIGLIN_BRUTE_SPECIFIC = of("piglin_brute_specific_sensor", org.domi.furnace.server.entity.ai.sensing.PiglinBruteSpecificSensor::new);

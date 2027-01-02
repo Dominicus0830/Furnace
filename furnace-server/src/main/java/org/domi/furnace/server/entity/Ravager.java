@@ -175,6 +175,7 @@ public class Ravager extends Raider {
             }
         });
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
+        broadcastEntityEvent((byte) 69);   // 입자·플레이어 밀림은 클라이언트가 한다
     }
 
     @Override

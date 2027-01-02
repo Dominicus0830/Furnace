@@ -73,8 +73,8 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (isBaby()) tag.putBoolean("IsBaby", true);
-        if (cannotHunt) tag.putBoolean("CannotHunt", true);
+        tag.putBoolean("IsBaby", isBaby());
+        tag.putBoolean("CannotHunt", cannotHunt);
         writeInventoryToSave(tag);
         // Paper 는 항상 쓴다. 우리는 기본값(빈 목록)이 아닐 때만 쓴다.
         if (!allowedBarterItems.isEmpty()) tag.putList("Bukkit.BarterList", itemKeyList(allowedBarterItems));

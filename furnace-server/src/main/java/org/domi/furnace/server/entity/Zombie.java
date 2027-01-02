@@ -229,10 +229,10 @@ public class Zombie extends Monster {
 
     /** Zombie.setCanBreakDoors: 땅 길찾기일 때만, 문을 열 수 있게 하고 문 부수기 목표(우선순위 1)를 붙이거나 뗀다. */
     public void setCanBreakDoors(boolean v) {
-        if (org.domi.furnace.server.entity.ai.util.GoalUtils.hasGroundPathNavigation(this)) {
+        if (getNavigation().canNavigateGround()) {
             if (canBreakDoors != v) {
                 canBreakDoors = v;
-                ((org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation) getNavigation()).setCanOpenDoors(v);
+                getNavigation().setCanOpenDoors(v);
                 if (v) goalSelector.addGoal(1, breakDoorGoal);
                 else goalSelector.removeGoal(breakDoorGoal);
             }
@@ -467,7 +467,9 @@ public class Zombie extends Monster {
         setBaby(tag.getBoolean("IsBaby"));
         canBreakDoors = tag.getBoolean("CanBreakDoors");
         inWaterTime = tag.getIntOr0("InWaterTime");   // 바닐라 getInt: 없으면 0(구조물이 남긴 좀비 주민 NBT 등)
-        if (tag.contains("DrownedConversionTime") && tag.getInt("DrownedConversionTime") > -1) startUnderWaterConversion(tag.getInt("DrownedConversionTime"));
+        int i = tag.contains("DrownedConversionTime") ? tag.getInt("DrownedConversionTime") : -1;
+        if (i != -1) startUnderWaterConversion(i);
+        else entityData.set(DATA_DROWNED_CONVERSION, false);
         if (tag.contains("Paper.ShouldBurnInDay")) shouldBurnInDay = tag.getBoolean("Paper.ShouldBurnInDay");
     }
 
@@ -488,7 +490,7 @@ public class Zombie extends Monster {
     /** Zombie.canHoldItem: 닭을 탄 아기는 달걀을 줍지 않는다. */
     @Override
     public boolean canHoldItem(ItemStack stack) {
-        return !(isBaby() && isPassenger() && org.domi.furnace.server.item.ItemTools.itemName(stack).equals("minecraft:egg")) && super.canHoldItem(stack);
+        return !(isBaby() && isPassenger() && org.domi.furnace.server.item.ItemTags.is(stack, "minecraft:eggs")) && super.canHoldItem(stack);
     }
 
     @Override

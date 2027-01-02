@@ -23,13 +23,28 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
     private static final int PANIC_DISTANCE_VERTICAL = 4;
     private final float speedMultiplier;
     private final Function<PathfinderMob, String> panicCausesTag;
+    private final Function<PathfinderMob, double[]> positionGetter;
 
     public AnimalPanic(float speed) { this(speed, m -> "minecraft:panic_causes"); }
 
     public AnimalPanic(float speed, Function<PathfinderMob, String> tag) {
+        this(speed, tag, m -> LandRandomPos.getPos(m, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL));
+    }
+
+    /** 나는 몹(행복한 가스트): 보는 방향 쪽의 공중·물 속 자리로 달아난다. */
+    public AnimalPanic(float speed, int flyHeight) {
+        this(speed, m -> "minecraft:panic_causes", m -> {
+            var view = m.getViewVector(0.0F);
+            return org.domi.furnace.server.entity.ai.util.FlyingRandomPos.getAirAndWaterPos(m, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL, flyHeight,
+                    view.x(), view.z(), (float) (Math.PI / 2));
+        });
+    }
+
+    public AnimalPanic(float speed, Function<PathfinderMob, String> tag, Function<PathfinderMob, double[]> positionGetter) {
         super(Map.of(MemoryModuleType.IS_PANICKING, MemoryStatus.REGISTERED, MemoryModuleType.HURT_BY, MemoryStatus.REGISTERED), PANIC_MIN_DURATION, PANIC_MAX_DURATION);
         this.speedMultiplier = speed;
         this.panicCausesTag = tag;
+        this.positionGetter = positionGetter;
     }
 
     @Override
@@ -45,6 +60,7 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
     protected void start(ChunkLevel level, PathfinderMob mob, long gameTime) {
         mob.getBrain().setMemory(MemoryModuleType.IS_PANICKING, true);
         mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+        mob.getNavigation().stop();
     }
 
     @Override
@@ -63,7 +79,7 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
             Optional<Pos> water = lookForWater(level, mob);
             if (water.isPresent()) return new double[] {water.get().x() + 0.5, water.get().y(), water.get().z() + 0.5};
         }
-        return LandRandomPos.getPos(mob, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
+        return positionGetter.apply(mob);
     }
 
     private Optional<Pos> lookForWater(ChunkLevel level, PathfinderMob mob) {

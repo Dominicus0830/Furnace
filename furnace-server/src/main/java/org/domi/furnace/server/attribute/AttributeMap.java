@@ -197,7 +197,7 @@ public final class AttributeMap {
             AttributeInstance i = a == null ? null : instances.get(a);
             if (i == null) continue;
             i.materialize();   // 바닐라 load 는 getInstance 를 거친다 — 파일에 있던 속성은 값이 같아도 다시 저장한다
-            if (t.tags().get("base") instanceof Number n) i.setBaseValue(n.doubleValue());
+            i.setBaseValue(t.tags().get("base") instanceof Number n ? n.doubleValue() : 0.0);   // Packed 코덱: base 가 없으면 0
             i.removeModifiers();   // 바닐라 load 는 비우지 않는다(만들 때 단 기본 수정자는 남는다) — 달라질 수 있는 가정: 저장 목록이 그 상태를 이미 담는다
             if (t.tags().get("modifiers") instanceof NbtList mods) {
                 for (int j = 0; j < mods.size(); j++) {

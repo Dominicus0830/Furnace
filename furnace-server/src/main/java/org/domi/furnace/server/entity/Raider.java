@@ -83,7 +83,7 @@ public abstract class Raider extends Monster {
                 if (raid == null) {
                     if (level().gameTime() % 20L == 0L) {
                         var r1 = level().raids().getRaidAt(blockPosition());
-                        if (r1 != null && org.domi.furnace.server.world.raid.Raids.canJoinRaid(this, r1)) {
+                        if (r1 != null && org.domi.furnace.server.world.raid.Raids.canJoinRaid(this)) {
                             r1.joinRaid(r1.groupsSpawned(), this, null, true);
                         }
                     }
@@ -552,7 +552,7 @@ public abstract class Raider extends Monster {
             if (!raid.isActive()) return;
             // 바닐라는 HashSet 으로 모은다(여기서는 목록 순서 — joinRaid 순서만 다를 수 있다)
             var set = new java.util.LinkedHashSet<Raider>(mob.level().getEntitiesOfClass(Raider.class, mob.boundingBox().inflate(16.0, 16.0, 16.0),
-                    r -> !r.hasActiveRaid() && org.domi.furnace.server.world.raid.Raids.canJoinRaid(r, raid)));
+                    r -> !r.hasActiveRaid() && org.domi.furnace.server.world.raid.Raids.canJoinRaid(r)));
             for (Raider r : set) raid.joinRaid(raid.groupsSpawned(), r, null, true);
         }
     }

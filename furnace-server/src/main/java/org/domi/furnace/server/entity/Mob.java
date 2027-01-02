@@ -238,6 +238,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Bukkit Steerable.setSaddle(CraftPig·CraftStrider): 안장 칸에 안장을 넣거나 비운다. */
     public void setSaddled(boolean v) { setItemSlot(EquipmentSlot.SADDLE, v ? new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:saddle"), 1) : ItemStack.EMPTY); }
 
+    public boolean isWearingBodyArmor() { return hasValidEquippableItemForSlot(EquipmentSlot.BODY); }
+
     private boolean hasValidEquippableItemForSlot(EquipmentSlot slot) {
         ItemStack s = getItemBySlot(slot);
         return !s.isEmpty() && isEquippableInSlot(s, slot);
@@ -422,10 +424,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         target.setLeftHanded(isLeftHanded());
         target.setNoAi(isNoAi());
         if (persistenceRequired) target.persistenceRequired = true;
-        if (hasCustomName()) {
-            target.setCustomName(getCustomName());
-            target.setCustomNameVisible(isCustomNameVisible());
-        }
+        if (hasCustomName()) target.setCustomName(getCustomName());
+        target.setCustomNameVisible(isCustomNameVisible());   // 1.21.8: 이름이 없어도 넘긴다
         target.setSharedFlagOnFire(isOnFire());
         target.setInvulnerable(isInvulnerable());
         target.setNoGravity(isNoGravity());
@@ -621,6 +621,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** CraftBukkit 이 더한 판: 바닥에서 줍는 중이면 ie 의 EntityPickupItemEvent 를 묻는다(못 들 물건이면 취소된 채로 — 처리기가 풀면 든다). */
     public ItemStack equipItemIfPossible(ItemStack stack, ItemEntity ie) {
         EquipmentSlot slot = equipmentSlotFor(stack);
+        if (!isEquippableInSlot(stack, slot)) return ItemStack.EMPTY;
         ItemStack current = getItemBySlot(slot);
         boolean flag = canReplaceCurrentItem(stack, current, slot);
         if (slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR && !flag) {
@@ -819,7 +820,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (!level.isDay()) return false;
         float f = getLightLevelDependentMagicValue();
         Pos pos = new Pos((int) Math.floor(x()), (int) Math.floor(eyeY()), (int) Math.floor(z()));
-        boolean wet = isInWaterRainOrBubble() || isInPowderSnow() || wasInPowderSnow();   // 바닐라: 가루눈에서 막 나온 틱도 젖은 것으로 본다
+        boolean wet = isInWaterOrRain() || isInPowderSnow() || wasInPowderSnow();   // 바닐라: 가루눈에서 막 나온 틱도 젖은 것으로 본다
         return f > 0.5F && random.nextFloat() * 30.0F < (f - 0.4F) * 2.0F && !wet && level.canSeeSky(pos);
     }
 
@@ -924,10 +925,10 @@ public abstract class Mob extends LivingEntity implements Leashable {
     // ------------------------------------------------------------------ 제한 구역(restrictTo)
 
     private Pos restrictCenter = Pos.ZERO;
-    private float restrictRadius = -1.0F;
+    private int restrictRadius = -1;
 
     public boolean isWithinRestriction(Pos pos) {
-        if (restrictRadius == -1.0F) return true;
+        if (restrictRadius == -1) return true;
         long dx = pos.x() - restrictCenter.x(), dy = pos.y() - restrictCenter.y(), dz = pos.z() - restrictCenter.z();
         return (double) (dx * dx + dy * dy + dz * dz) < (double) (restrictRadius * restrictRadius);
     }
@@ -941,9 +942,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     public float getRestrictRadius() { return restrictRadius; }
 
-    public void clearRestriction() { restrictRadius = -1.0F; }
+    public void clearRestriction() { restrictRadius = -1; }
 
-    public boolean hasRestriction() { return restrictRadius != -1.0F; }
+    public boolean hasRestriction() { return restrictRadius != -1; }
 
     // ------------------------------------------------------------------ 대상·전투
 
@@ -1207,6 +1208,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         setXxa(0.0F);
         setYya(0.0F);
         setSpeed(0.0F);
+        setDeltaMovement(0.0, 0.0, 0.0);
     }
 
 
@@ -1391,6 +1393,10 @@ public abstract class Mob extends LivingEntity implements Leashable {
         } else if (leash instanceof Pos pos) {
             tag.putIntArray("leash", new int[]{pos.x(), pos.y(), pos.z()});
         }
+        if (hasRestriction()) {   // 끈·영역 제한도 저장한다(home_radius·home_pos)
+            tag.putInt("home_radius", restrictRadius);
+            tag.putIntArray("home_pos", new int[]{restrictCenter.x(), restrictCenter.y(), restrictCenter.z()});
+        }
         tag.putBoolean("LeftHanded", ((Byte) entityData.get(DATA_MOB_FLAGS) & 2) != 0);
         if (deathLootTable != null) tag.putString("DeathLootTable", deathLootTable);
         if (deathLootTableSeed != 0L) tag.putLong("DeathLootTableSeed", deathLootTableSeed);
@@ -1413,6 +1419,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
                     ? n.floatValue() : DEFAULT_EQUIPMENT_DROP_CHANCE;
         }
         readLeash(Leashable.savedLeash(tag.tags().get("leash")));
+        restrictRadius = tag.tags().get("home_radius") instanceof Number n ? n.intValue() : -1;
+        if (restrictRadius >= 0) restrictCenter = tag.tags().get("home_pos") instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : Pos.ZERO;
         deathLootTable = tag.tags().get("DeathLootTable") instanceof String lt ? lt : null;
         deathLootTableSeed = tag.tags().get("DeathLootTableSeed") instanceof Number n ? n.longValue() : 0L;
         byte b = (byte) ((tag.getBoolean("LeftHanded") ? 2 : 0));

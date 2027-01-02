@@ -18,9 +18,9 @@ public class LookControl {
 
     public void setLookAt(double x, double y, double z) { setLookAt(x, y, z, mob.getHeadRotSpeed(), mob.getMaxHeadXRot()); }
 
-    public void setLookAt(Entity e) { setLookAt(e.x(), wantedY(e), e.z()); }
+    public void setLookAt(Entity e) { setLookAt(e.x(), e.eyeY(), e.z()); }
 
-    public void setLookAt(Entity e, float yMax, float xMax) { setLookAt(e.x(), wantedY(e), e.z(), yMax, xMax); }
+    public void setLookAt(Entity e, float yMax, float xMax) { setLookAt(e.x(), e.eyeY(), e.z(), yMax, xMax); }
 
     /** 대상이 플레이어든 엔티티든 바라본다(Targetable). */
     public void setLookAtPlayerOrEntity(org.domi.furnace.server.entity.Targetable t, float yMax, float xMax) { setLookAt(t.x(), t.eyeY(), t.z(), yMax, xMax); }
@@ -81,5 +81,4 @@ public class LookControl {
         return from + step;
     }
 
-    private static double wantedY(Entity e) { return e instanceof LivingEntity le ? le.eyeY() : (e.boundingBox().minY() + e.boundingBox().maxY()) / 2.0; }
 }

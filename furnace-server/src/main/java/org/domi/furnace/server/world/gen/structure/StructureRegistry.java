@@ -220,7 +220,9 @@ public final class StructureRegistry {
     /** 바닐라 1.21.1 worldgen/structure 태그 이름(data/minecraft/tags/worldgen/structure). */
     private static final List<String> STRUCTURE_TAG_NAMES = List.of(
         "cats_spawn_as_black", "cats_spawn_in", "dolphin_located", "eye_of_ender_located", "mineshaft", "ocean_ruin",
-        "on_ocean_explorer_maps", "on_treasure_maps", "on_trial_chambers_maps", "on_woodland_explorer_maps", "ruined_portal",
+        "on_desert_village_maps", "on_jungle_explorer_maps", "on_ocean_explorer_maps", "on_plains_village_maps", "on_savanna_village_maps",
+        "on_snowy_village_maps", "on_swamp_explorer_maps", "on_taiga_village_maps", "on_treasure_maps", "on_trial_chambers_maps",
+        "on_woodland_explorer_maps", "ruined_portal",
         "shipwreck", "village");
 
     /** 구조물 태그 id 전부(데이터 팩 것 포함) — 명령 제안용. */

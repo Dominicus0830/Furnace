@@ -208,11 +208,9 @@ class VillagerParityTest {
         tag.putString("id", item);
         tag.putInt("count", 1);
         var comps = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        var ench = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var levels = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         levels.putInt("minecraft:binding_curse", 1);
-        ench.putCompound("levels", levels);
-        comps.putCompound("minecraft:enchantments", ench);
+        comps.putCompound("minecraft:enchantments", levels);   // 1.21.5+: levels 겹 없이 바로
         tag.putCompound("components", comps);
         return ItemStackNbt.read(tag);
     }
@@ -230,7 +228,7 @@ class VillagerParityTest {
         v.load(tag);
         assertTrue(v.offers().isEmpty());
         v.load(v.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
-        assertTrue(v.offers().isEmpty());
+        assertFalse(v.offers().isEmpty(), "1.21.8: 빈 거래는 저장되지 않아 다시 만든다");
 
         var zv = new ZombieVillager(level, level.nextEntityId());
         zv.setVillagerData("plains", "librarian", 3);
@@ -257,7 +255,7 @@ class VillagerParityTest {
         t.load(none);
         assertTrue(t.offers().isEmpty());
         t.load(t.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
-        assertTrue(t.offers().isEmpty());
+        assertFalse(t.offers().isEmpty(), "1.21.8: 빈 거래는 저장되지 않고, Offers 가 없으면 다시 만든다");
     }
 
     @Test

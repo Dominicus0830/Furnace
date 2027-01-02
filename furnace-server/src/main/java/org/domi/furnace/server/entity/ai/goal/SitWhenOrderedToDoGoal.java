@@ -18,13 +18,14 @@ public class SitWhenOrderedToDoGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!mob.isTame()) return false;
-        if (mob.isInWaterOrBubble()) return false;
+        boolean ordered = mob.isOrderedToSit();
+        if (!ordered && !mob.isTame()) return false;
+        if (mob.isInWater()) return false;
         if (!mob.onGround()) return false;
         Player o = mob.getOwner();
         if (o == null) return true;
         double dx = mob.x() - o.x(), dy = mob.y() - o.y(), dz = mob.z() - o.z();
-        return dx * dx + dy * dy + dz * dz < 144.0 && o.getLastHurtByMob() != null ? false : mob.isOrderedToSit();
+        return dx * dx + dy * dy + dz * dz < 144.0 && o.getLastHurtByMob() != null ? false : ordered;
     }
 
     @Override

@@ -46,4 +46,7 @@ public class WaterBoundPathNavigation extends PathNavigation {
         var hit = Clip.clipCollider(mob.level(), org.domi.furnace.server.block.CollisionContext.of(mob), from[0], from[1], from[2], to[0], ty, to[2], allowLiquids ? Clip.FluidMode.ANY : Clip.FluidMode.NONE);
         return hit.miss();
     }
+
+    @Override
+    public boolean canNavigateGround() { return false; }
 }

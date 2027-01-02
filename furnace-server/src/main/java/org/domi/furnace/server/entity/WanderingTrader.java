@@ -1,4 +1,4 @@
-// 바닐라 WanderingTrader(+AbstractVillager 의 거래 부분): 방랑 상인. 거래표는 WANDERING_TRADER_TRADES 에서 처음 열 때 5+1개,
+// 바닐라 WanderingTrader(+AbstractVillager 의 거래 부분): 방랑 상인. 거래표는 WANDERING_TRADER_TRADES 에서 처음 열 때 2+2+5개,
 // 사라지기까지 despawnDelay 틱, 밤엔 투명 물약·낮엔 우유, 위협에서 달아남, 사라질 위치(wander target)로 걷기.
 // AbstractVillager 의 8칸 Inventory(NBT "Inventory", /item 의 villager.0~7).
 package org.domi.furnace.server.entity;
@@ -47,7 +47,6 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
 
     /** AgeableMob 16 아기 여부, AbstractVillager 17 불만 카운터. */
     public static final int DATA_BABY = EntityDataIds.AgeableMob_DATA_BABY_ID, DATA_UNHAPPY = EntityDataIds.AbstractVillager_DATA_UNHAPPY_COUNTER;
-    private static final int NUMBER_OF_TRADE_OFFERS = 5;
 
     private MenuPlayer tradingPlayer;
     /** null = 아직 안 만들었다(처음 필요할 때 만든다). */
@@ -141,17 +140,14 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     public MerchantOffers offersRaw() { return offers; }
 
     /**
-     * 바닐라 updateTrades(trade_rebalance 끔): 첫 묶음에서 5개(addOffersFromItemListings), 둘째 묶음에서 nextInt(길이)로 1개.
+     * 바닐라 updateTrades: 묶음마다 정해진 수(2·2·5)를 addOffersFromItemListings 로 뽑는다.
      * 지도 거래는 locate 가 없어 표에서 null 을 돌려주므로 더해지지 않는다. 난수는 넘긴 것을 쓴다(시험·재현용).
      */
     public void updateTrades(org.domi.furnace.server.block.RandomSource r) {
         if (offers == null) offers = new MerchantOffers();
-        VillagerTrades.ItemListing[] first = VillagerTrades.WANDERING_TRADER_TRADES[0], second = VillagerTrades.WANDERING_TRADER_TRADES[1];
         var ctx = new VillagerTrades.TradeContext("plains", level.lootData());
-        Villager.addOffersFromItemListings(offers, first, NUMBER_OF_TRADE_OFFERS, r, ctx, this);
-        MerchantOffer offer = second[r.nextInt(second.length)].getOffer(ctx, r);
-        if (offer != null) offer = Villager.acquire(this, offer);
-        if (offer != null) offers.add(offer);
+        for (int i = 0; i < VillagerTrades.WANDERING_TRADER_TRADES.length; i++)
+            Villager.addOffersFromItemListings(offers, VillagerTrades.WANDERING_TRADER_TRADES[i], VillagerTrades.WANDERING_TRADER_COUNTS[i], r, ctx, this);
     }
 
     /** 바닐라 notifyTrade + rewardTradeXp(WanderingTrader): 경험치를 줄 거래면 3+nextInt(4) 짜리 구슬. */
@@ -251,6 +247,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
+        offers = null;
         if (tag.tags().get("Offers") instanceof NbtCompound w) {   // 1.21.4: Recipes 가 없으면 빈 거래 목록
             offers = new MerchantOffers();
             if (w.tags().get("Recipes") instanceof NbtList list) for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
@@ -259,8 +256,8 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
             }
         }
         readInventoryFromSave(tag);
-        if (tag.tags().get("DespawnDelay") instanceof Number n) despawnDelay = n.intValue();
-        if (tag.tags().get("wander_target") instanceof int[] a && a.length == 3) wanderTarget = new Pos(a[0], a[1], a[2]);
+        despawnDelay = tag.tags().get("DespawnDelay") instanceof Number n ? n.intValue() : 0;
+        wanderTarget = tag.tags().get("wander_target") instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : null;
     }
 
     // ------------------------------------------------------------------ 목표

@@ -14,7 +14,7 @@ import org.domi.furnace.server.entity.ai.navigation.WalkNodeEvaluator;
 public final class GoalUtils {
     private GoalUtils() { }
 
-    public static boolean hasGroundPathNavigation(Mob mob) { return mob.getNavigation() instanceof GroundPathNavigation; }
+    public static boolean hasGroundPathNavigation(Mob mob) { return mob.getNavigation().canNavigateGround(); }
 
     /** mobRestricted: 제한 구역이 있고, 몹이 구역 중심에서 (반경 + radius + 1) 안에 있다(closerToCenterThan). */
     public static boolean mobRestricted(PathfinderMob mob, int radius) {

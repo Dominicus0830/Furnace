@@ -38,12 +38,11 @@ class WanderingTraderTest {
     }
 
     @Test
-    void offersAreFiveFromFirstGroupPlusOneFromSecond() {
+    void offersAreTwoTwoFiveFromThreeGroups() {
         var level = new BlockPlacementTest.TestLevel();
         var a = trader(level);
         a.updateTrades(RandomSource.create(42));
-        // 지도 거래가 null 이면 둘째 묶음에서 못 뽑을 수 있다 — 최소 5, 최대 6
-        assertTrue(a.offers().size() == 5 || a.offers().size() == 6, "거래 수: " + a.offers().size());
+        assertEquals(9, a.offers().size(), "묶음별 2·2·5개");
         // 같은 난수면 같은 거래
         var b = trader(level);
         b.updateTrades(RandomSource.create(42));
@@ -52,7 +51,7 @@ class WanderingTraderTest {
             assertEquals(a.offers().get(i).baseCostA(), b.offers().get(i).baseCostA());
             assertEquals(a.offers().get(i).result().count(), b.offers().get(i).result().count());
         }
-        // 첫 묶음 5개는 서로 다른 후보라 최대 사용 횟수 등이 표와 맞다
+        // 뽑은 거래들은 서로 다른 후보라 최대 사용 횟수 등이 표와 맞다
         assertTrue(a.canTrade());
         assertFalse(a.showProgressBar());
         assertEquals(0, a.villagerXp());

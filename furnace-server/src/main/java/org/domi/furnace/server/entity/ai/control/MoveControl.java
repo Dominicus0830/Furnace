@@ -45,6 +45,8 @@ public class MoveControl {
         speedModifier = 0.25;
     }
 
+    public void setWait() { operation = Operation.WAIT; }
+
     public void tick() {
         if (operation == Operation.STRAFE) {
             float speed = (float) mob.attributeValue(Attribute.MOVEMENT_SPEED);
@@ -87,7 +89,7 @@ public class MoveControl {
             }
         } else if (operation == Operation.JUMPING) {
             mob.setSpeed((float) (speedModifier * mob.attributeValue(Attribute.MOVEMENT_SPEED)));
-            if (mob.onGround()) operation = Operation.WAIT;
+            if (mob.onGround() || mob.isInLiquid() && mob.affectedByFluids()) operation = Operation.WAIT;
         } else {
             mob.setZza(0.0F);
         }

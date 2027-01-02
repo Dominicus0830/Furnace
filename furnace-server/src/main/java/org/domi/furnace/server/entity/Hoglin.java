@@ -145,9 +145,9 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (isImmuneToZombification()) tag.putBoolean("IsImmuneToZombification", true);
+        tag.putBoolean("IsImmuneToZombification", isImmuneToZombification());
         tag.putInt("TimeInOverworld", timeInOverworld);
-        if (cannotBeHunted) tag.putBoolean("CannotBeHunted", true);
+        tag.putBoolean("CannotBeHunted", cannotBeHunted);
     }
 
     @Override

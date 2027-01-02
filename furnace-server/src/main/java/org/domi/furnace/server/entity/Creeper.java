@@ -67,7 +67,7 @@ public class Creeper extends Monster {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if ((Boolean) entityData.get(DATA_IS_POWERED)) tag.putBoolean("powered", true);
+        tag.putBoolean("powered", isPowered());
         tag.putShort("Fuse", (short) maxSwell);
         tag.putByte("ExplosionRadius", (byte) explosionRadius);
         tag.putBoolean("ignited", isIgnited());
@@ -77,8 +77,8 @@ public class Creeper extends Monster {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(DATA_IS_POWERED, tag.getBoolean("powered"));
-        if (tag.contains("Fuse")) maxSwell = tag.getIntOr0("Fuse");
-        if (tag.contains("ExplosionRadius")) explosionRadius = tag.getIntOr0("ExplosionRadius");
+        maxSwell = tag.contains("Fuse") ? tag.getIntOr0("Fuse") : 30;
+        explosionRadius = tag.contains("ExplosionRadius") ? tag.getIntOr0("ExplosionRadius") : 3;
         if (tag.getBoolean("ignited")) entityData.set(DATA_IS_IGNITED, true);   // Paper: 읽기는 이벤트 없이
     }
 
@@ -190,7 +190,7 @@ public class Creeper extends Monster {
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 
-    /** Creeper.spawnLingeringCloud: 걸린 효과가 있으면 반경 2.5 효과 구름을 남긴다(사용마다 -0.5, 대기 10, 지속은 기본의 절반). */
+    /** Creeper.spawnLingeringCloud: 걸린 효과가 있으면 반경 2.5 효과 구름을 남긴다(사용마다 -0.5, 대기 10, 지속 300). */
     private void spawnLingeringCloud() {
         var effects = getActiveEffects();
         if (effects.isEmpty() || level.game().bool(org.domi.furnace.server.config.game.GameKeys.NO_CREEPER_CLOUD)) return;

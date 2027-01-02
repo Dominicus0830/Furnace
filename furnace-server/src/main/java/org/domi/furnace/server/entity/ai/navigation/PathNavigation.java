@@ -327,6 +327,11 @@ public abstract class PathNavigation {
         return B.isFullOcclusion(level.getBlockState(below));
     }
 
+    public void setCanOpenDoors(boolean v) { nodeEvaluator.setCanOpenDoors(v); }
+
+    /** canNavigateGround: 땅 위를 걷는 길찾기인가. */
+    public abstract boolean canNavigateGround();
+
     public NodeEvaluator getNodeEvaluator() { return nodeEvaluator; }
 
     public void setCanFloat(boolean v) { nodeEvaluator.setCanFloat(v); }

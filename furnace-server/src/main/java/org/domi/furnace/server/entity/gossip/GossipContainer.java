@@ -92,6 +92,8 @@ public final class GossipContainer {
 
     private final Map<UUID, EntityGossips> gossips = new HashMap<>();
 
+    public void clear() { gossips.clear(); }
+
     /** getGossipEntries(시험용): 대상별 종류 → 값. */
     public Map<UUID, Map<GossipType, Integer>> getGossipEntries() {
         Map<UUID, Map<GossipType, Integer>> out = new HashMap<>();

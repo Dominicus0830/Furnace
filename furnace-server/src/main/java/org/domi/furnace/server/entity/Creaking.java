@@ -139,6 +139,7 @@ public class Creaking extends Monster {
         if (!hurtDirectlyByLivingOrProjectile(attacker) && player == null) return false;
         invulnerabilityAnimationRemainingTicks = 8;
         broadcastEntityEvent((byte) 66);
+        gameEvent(GameEvent.ENTITY_ACTION);
         CreakingHeartBlockEntity heart = heart();
         if (heart != null) {
             if (player != null) heart.creakingHurt(level);
@@ -168,8 +169,6 @@ public class Creaking extends Monster {
     }
 
     @Override public boolean fireImmune() { return isHeartBound() || super.fireImmune(); }
-
-    @Override public boolean canBeNameTagged() { return !isHeartBound() && super.canBeNameTagged(); }
 
     @Override public boolean canUsePortal(boolean allowPassengers) { return !isHeartBound() && super.canUsePortal(allowPassengers); }
 
