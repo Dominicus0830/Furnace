@@ -39,11 +39,31 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
     public Path getFile() { return file; }
 
     public synchronized void add(V entry) {
-        map.put(getKeyForUser(entry.getUser()), entry);
+        V old = map.put(getKeyForUser(entry.getUser()), entry);
         try {
             save();
         } catch (IOException e) {
             log.warn("Could not save the list after adding a user.", e);
+        }
+        if (entry.getUser() != null && (old == null || !unchanged(old, entry))) changes.accept(entry, true);
+    }
+
+    /** 바뀜을 지켜보는 쪽(항목, 넣었는가) — 관리 접속의 알림. */
+    private volatile java.util.function.BiConsumer<V, Boolean> changes = (entry, added) -> {};
+
+    void changes(java.util.function.BiConsumer<V, Boolean> listener) { this.changes = listener; }
+
+    /** 바닐라 add 의 equals 판정 — 같은 항목을 다시 넣은 것이면 알리지 않는다. */
+    protected boolean unchanged(V old, V now) { return false; }
+
+    /** 바닐라 StoredUserList.clear. */
+    public synchronized void clear() {
+        for (V v : map.values()) if (v.getUser() != null) changes.accept(v, false);
+        map.clear();
+        try {
+            save();
+        } catch (IOException e) {
+            log.warn("Could not save the list after removing a user.", e);
         }
     }
 
@@ -53,12 +73,13 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
     }
 
     public synchronized void remove(K user) {
-        map.remove(getKeyForUser(user));
+        V old = map.remove(getKeyForUser(user));
         try {
             save();
         } catch (IOException e) {
             log.warn("Could not save the list after removing a user.", e);
         }
+        if (old != null) changes.accept(old, false);
     }
 
     public void remove(StoredUserEntry<K> entry) { remove(entry.getUser()); }
@@ -134,22 +155,25 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
     public synchronized void putJson(String key, String json) {
         V old = map.get(key);
         if (old != null && json(old).equals(json)) return;
-        map.put(key, (V) createEntry(com.google.gson.JsonParser.parseString(json).getAsJsonObject()));
+        V now = (V) createEntry(com.google.gson.JsonParser.parseString(json).getAsJsonObject());
+        map.put(key, now);
         try {
             save();
         } catch (IOException e) {
             log.warn("Could not save the list after adding a user.", e);
         }
+        if (now.getUser() != null) changes.accept(now, true);
     }
 
     /** 바닐라 map.remove 다음 save(StoredUserList#remove). */
     public synchronized void removeKey(String key) {
-        map.remove(key);
+        V old = map.remove(key);
         try {
             save();
         } catch (IOException e) {
             log.warn("Could not save the list after removing a user.", e);
         }
+        if (old != null) changes.accept(old, false);
     }
 
     private static String json(StoredUserEntry<?> v) {

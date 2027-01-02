@@ -34,9 +34,9 @@ public final class ServerLoginContext {
     /** 정품 확인·프록시 막기·로그인 열쇠 — 서버를 켠 뒤에도 플러그인이 바꾼다(바닐라 MinecraftServer 의 세터). 바꾼 뒤 시작하는 로그인부터 쓰인다. */
     volatile boolean onlineMode;
     volatile boolean preventProxyConnections;
-    final boolean acceptsTransfers;
-    final boolean enableStatus;
-    final boolean hideOnlinePlayers;
+    volatile boolean acceptsTransfers;
+    volatile boolean enableStatus;
+    volatile boolean hideOnlinePlayers;
     final boolean enforceSecureChat;
     final boolean logIps;
     /** 접속 가능 인원·MOTD 원문 — 서버를 켠 뒤에도 플러그인이 바꾼다(Bukkit setMaxPlayers·setMotd). 바꾼 값은 저장하지 않는다(바닐라·Paper 처럼 server.properties 는 그대로). */
@@ -59,6 +59,13 @@ public final class ServerLoginContext {
     public int maxPlayers() { return maxPlayers; }
 
     public void maxPlayers(int max) { this.maxPlayers = max; }
+
+    /** 아래 셋은 관리 접속(serversettings)이 켠 뒤에 바꾼다. */
+    public void acceptsTransfers(boolean value) { this.acceptsTransfers = value; }
+
+    public void enableStatus(boolean value) { this.enableStatus = value; }
+
+    public void hideOnlinePlayers(boolean value) { this.hideOnlinePlayers = value; }
 
     public void onlineMode(boolean value) { this.onlineMode = value; }
 

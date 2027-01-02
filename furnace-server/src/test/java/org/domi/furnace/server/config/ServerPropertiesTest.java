@@ -24,14 +24,16 @@ class ServerPropertiesTest {
             "force-gamemode=false", "function-permission-level=2", "gamemode=survival", "generate-structures=true",
             "generator-settings={}", "hardcore=false", "hide-online-players=false", "initial-disabled-packs=",
             "initial-enabled-packs=vanilla", "level-name=world", "level-seed=", "level-type=minecraft\\:normal",
-            "log-ips=true", "max-chained-neighbor-updates=1000000", "max-players=20", "max-tick-time=60000",
+            "log-ips=true", "management-server-enabled=false", "management-server-host=localhost", "management-server-port=0",
+            "management-server-secret=<secret>", "management-server-tls-enabled=true", "management-server-tls-keystore=",
+            "management-server-tls-keystore-password=", "max-chained-neighbor-updates=1000000", "max-players=20", "max-tick-time=60000",
             "max-world-size=29999984", "motd=A Minecraft Server", "network-compression-threshold=256",
             "online-mode=true", "op-permission-level=4", "pause-when-empty-seconds=-1", "player-idle-timeout=0", "prevent-proxy-connections=false",
             "pvp=true", "query.port=25565", "rate-limit=0", "rcon.password=", "rcon.port=25575",
             "region-file-compression=deflate", "require-resource-pack=false", "resource-pack=", "resource-pack-id=",
             "resource-pack-prompt=", "resource-pack-sha1=", "server-ip=", "server-port=25565",
             "simulation-distance=10", "spawn-monsters=true",
-            "spawn-protection=16", "sync-chunk-writes=false", "text-filtering-config=", "text-filtering-version=0", "use-native-transport=true",
+            "spawn-protection=16", "status-heartbeat-interval=0", "sync-chunk-writes=false", "text-filtering-config=", "text-filtering-version=0", "use-native-transport=true",
             "view-distance=10", "white-list=false");
 
     @Test
@@ -42,6 +44,8 @@ class ServerPropertiesTest {
         List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
         assertTrue(lines.get(1).startsWith("#"), "두 번째 줄은 날짜 주석");
         lines.remove(1);
+        // 비밀 값은 없으면 새로 만든다 — 40자 영숫자인지만 본다
+        lines.replaceAll(l -> l.matches("management-server-secret=[a-zA-Z0-9]{40}") ? "management-server-secret=<secret>" : l);
         assertEquals(VANILLA_DEFAULT, lines);
         ServerProperties p = s.get();
         assertTrue(p.onlineMode);

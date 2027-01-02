@@ -11,6 +11,12 @@ public final class UserBanList extends StoredUserList<GameProfile, UserBanListEn
     public UserBanList(Path file) { super(file); }
 
     @Override
+    protected boolean unchanged(UserBanListEntry old, UserBanListEntry now) {
+        return java.util.Objects.equals(old.getSource(), now.getSource()) && java.util.Objects.equals(old.getExpires(), now.getExpires())
+                && java.util.Objects.equals(old.getReason(), now.getReason()) && java.util.Objects.equals(old.getUser(), now.getUser());
+    }
+
+    @Override
     protected StoredUserEntry<GameProfile> createEntry(JsonObject json) { return new UserBanListEntry(json); }
 
     public boolean isListed(GameProfile profile) { return contains(profile); }

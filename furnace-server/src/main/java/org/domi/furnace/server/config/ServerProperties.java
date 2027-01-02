@@ -78,6 +78,15 @@ public final class ServerProperties extends VanillaSettings {
     public final String regionFileCompression = get("region-file-compression", "deflate");
     public final boolean enableJmxMonitoring = get("enable-jmx-monitoring", false);
     public final boolean enableStatus = get("enable-status", true);
+    public final int statusHeartbeatInterval = get("status-heartbeat-interval", 0);
+    public final boolean managementServerEnabled = get("management-server-enabled", false);
+    public final String managementServerHost = get("management-server-host", "localhost");
+    public final int managementServerPort = get("management-server-port", 0);
+    public final String managementServerSecret = get("management-server-secret",
+            org.domi.furnace.server.management.ManagementConfig.generateSecret());
+    public final boolean managementServerTlsEnabled = get("management-server-tls-enabled", true);
+    public final String managementServerTlsKeystore = get("management-server-tls-keystore", "");
+    public final String managementServerTlsKeystorePassword = get("management-server-tls-keystore-password", "");
     public final boolean hideOnlinePlayers = get("hide-online-players", false);
     public final int entityBroadcastRangePercentage = get("entity-broadcast-range-percentage", v -> Math.clamp(v, 10, 1000), 100);
     public final String textFilteringConfig = get("text-filtering-config", "");
