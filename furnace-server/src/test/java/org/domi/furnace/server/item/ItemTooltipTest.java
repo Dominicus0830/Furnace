@@ -61,11 +61,12 @@ class ItemTooltipTest {
     @Test
     void customNameLoreDyeAndHiddenParts() {
         ItemStack s = stack("minecraft:leather_helmet");
-        s = ItemTools.with(s, "minecraft:custom_name", "{\"text\":\"Hat\"}");
-        s = ItemTools.with(s, "minecraft:lore", List.of("{\"text\":\"one\"}", "{\"text\":\"two\",\"color\":\"red\"}"));
-        s = ItemTools.with(s, "minecraft:dyed_color", Map.of("rgb", 0x112233));
-        s = ItemTools.with(s, "minecraft:unbreakable", Map.of("show_in_tooltip", false));
-        s = ItemTools.with(s, "minecraft:attribute_modifiers", Map.of("modifiers", List.of(), "show_in_tooltip", false));
+        s = ItemTools.with(s, "minecraft:custom_name", Map.of("text", "Hat"));
+        s = ItemTools.with(s, "minecraft:lore", List.of(Map.of("text", "one"), Map.of("text", "two", "color", "red")));
+        s = ItemTools.with(s, "minecraft:dyed_color", 0x112233);
+        s = ItemTools.with(s, "minecraft:unbreakable", Map.of());
+        s = ItemTools.with(s, "minecraft:tooltip_display", Map.of("hidden_components", List.of("minecraft:unbreakable", "minecraft:attribute_modifiers")));
+        s = ItemTools.with(s, "minecraft:attribute_modifiers", List.of());
         List<Text> l = lines(s, NORMAL);
         assertEquals(4, l.size(), l.toString());
         assertEquals("Hat", l.get(0).children().get(0).literal());
@@ -75,10 +76,11 @@ class ItemTooltipTest {
         assertTrue(l.get(2).hasDecoration(TextDecoration.ITALIC));
         assertEquals(NamedTextColor.RED, l.get(3).color());   // 글 자신의 색이 이긴다
         assertEquals("#112233", args(lines(s, ADVANCED).get(1)).get(0));
-        // hide_tooltip: 창작 보관함이 아니면 줄이 없다
-        ItemStack hidden = ItemTools.with(s, "minecraft:hide_tooltip", Map.of());
+        // 통째로 숨김: 창작 보관함이 아니면 줄이 없다
+        ItemStack hidden = ItemTools.with(s, "minecraft:tooltip_display", Map.of("hide_tooltip", true,
+                "hidden_components", List.of("minecraft:unbreakable", "minecraft:attribute_modifiers")));
         assertEquals(List.of(), lines(hidden, NORMAL));
-        assertEquals(4, lines(hidden, new ItemTooltip.Flag(false, true)).size());
+        assertEquals(1, lines(hidden, new ItemTooltip.Flag(false, true)).size(), "창작에서는 이름만");
     }
 
     @Test
@@ -92,13 +94,13 @@ class ItemTooltipTest {
         List<Object> slots = new java.util.ArrayList<>();
         for (int i = 0; i < 7; i++) slots.add(Map.of("slot", i, "item", Map.of("id", "minecraft:stone", "count", i + 1)));
         List<Text> box = lines(ItemTools.with(stack("minecraft:shulker_box"), "minecraft:container", slots), NORMAL);
-        assertEquals("container.shulkerBox.itemCount", key(box.get(1)));
+        assertEquals("item.container.item_count", key(box.get(1)));
         assertEquals(1, args(box.get(1)).get(1));
-        assertEquals("container.shulkerBox.more", key(box.get(6)));
+        assertEquals("item.container.more_items", key(box.get(6)));
         assertEquals(List.of(2), args(box.get(6)));
 
         List<Text> pattern = lines(stack("minecraft:creeper_banner_pattern"), NORMAL);
-        assertEquals("item.minecraft.creeper_banner_pattern.desc", key(pattern.get(1)));
+        assertEquals(1, pattern.size(), pattern.toString());   // 1.21.5 부터 무늬 설명 줄이 없다
         assertEquals(NamedTextColor.YELLOW, pattern.get(0).color());   // uncommon
 
         List<Text> horn = lines(ItemTools.with(stack("minecraft:goat_horn"), "minecraft:instrument", Map.of(
@@ -117,8 +119,9 @@ class ItemTooltipTest {
     @Test
     void canBreakListsBlockNames() {
         ItemStack s = ItemTools.with(stack("minecraft:diamond_pickaxe"), "minecraft:can_break",
-                Map.of("predicates", List.of(Map.of("blocks", List.of("minecraft:stone", "minecraft:dirt")), Map.of("blocks", "minecraft:stone"))));
-        s = ItemTools.with(s, "minecraft:attribute_modifiers", Map.of("modifiers", List.of(), "show_in_tooltip", false));
+                List.of(Map.of("blocks", List.of("minecraft:stone", "minecraft:dirt")), Map.of("blocks", "minecraft:stone")));
+        s = ItemTools.with(s, "minecraft:attribute_modifiers", List.of());
+        s = ItemTools.with(s, "minecraft:tooltip_display", Map.of("hidden_components", List.of("minecraft:attribute_modifiers")));
         List<Text> l = lines(s, NORMAL);
         assertEquals(5, l.size(), l.toString());
         assertEquals("item.canBreak", key(l.get(2)));
@@ -171,7 +174,7 @@ class ItemTooltipTest {
         ItemStack bow = ItemTools.with(stack("minecraft:crossbow"), "minecraft:charged_projectiles",
                 List.of(Map.of("id", "minecraft:firework_rocket", "count", 1, "components", Map.of("minecraft:fireworks", Map.of("flight_duration", 1)))));
         List<Text> b = lines(bow, ADVANCED);
-        assertEquals("item.minecraft.crossbow.projectile", key(b.get(1)));
+        assertEquals("item.minecraft.crossbow.projectile.single", key(b.get(1)));
         assertEquals("  ", b.get(2).literal());
         assertEquals(NamedTextColor.GRAY, b.get(2).color());
     }
@@ -179,12 +182,12 @@ class ItemTooltipTest {
     @Test
     void mapSpawnerBucketAndTemplateLines() {
         ItemStack map = ItemTools.with(stack("minecraft:filled_map"), "minecraft:map_id", 7);
-        assertEquals("filled_map.id", key(lines(map, NORMAL).get(1)));
+        assertEquals("filled_map.unknown", key(lines(map, NORMAL).get(1)));
         assertEquals("filled_map.unknown", key(lines(map, ADVANCED).get(1)));   // 지도 데이터 없음(Paper TooltipContext.of)
         ItemTooltip.Context ctx = new ItemTooltip.Context(null, 20.0F, id -> new ItemTooltip.MapState(true, 2));
         List<Text> m = ItemTooltip.lines(map, ctx, null, ADVANCED);
-        assertEquals("filled_map.locked", key(m.get(1)));
-        assertEquals("filled_map.id", key(m.get(2)));
+        assertEquals("filled_map.id", key(m.get(1)));
+        assertEquals("filled_map.locked", key(m.get(2)));
         assertEquals(List.of(4), args(m.get(3)));
 
         List<Text> sp = lines(stack("minecraft:spawner"), NORMAL);
@@ -198,12 +201,14 @@ class ItemTooltipTest {
         data.putString("id", "minecraft:mob_spawner");
         assertEquals("entity.minecraft.zombie", key(lines(ItemTools.with(stack("minecraft:spawner"), "minecraft:block_entity_data", data), NORMAL).get(1)));
 
-        var fish = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        fish.putInt("BucketVariantTag", 1 | 7 << 16 | 7 << 24);   // flopper, 회색, 회색 = 미리 정해진 1번
-        Text f = lines(ItemTools.with(stack("minecraft:tropical_fish_bucket"), "minecraft:bucket_entity_data", fish), NORMAL).get(1);
-        assertEquals("entity.minecraft.tropical_fish.predefined.1", key(f));
-        fish.putInt("BucketVariantTag", 0 | 14 << 16 | 4 << 24);   // kob, 빨강, 노랑 — 미리 정해진 것이 아님
-        List<Text> f2 = lines(ItemTools.with(stack("minecraft:tropical_fish_bucket"), "minecraft:bucket_entity_data", fish), NORMAL);
+        ItemStack fish = ItemTools.with(stack("minecraft:tropical_fish_bucket"), "minecraft:tropical_fish/pattern", "flopper");
+        fish = ItemTools.with(fish, "minecraft:tropical_fish/base_color", "gray");
+        fish = ItemTools.with(fish, "minecraft:tropical_fish/pattern_color", "gray");   // 미리 정해진 1번
+        assertEquals("entity.minecraft.tropical_fish.predefined.1", key(lines(fish, NORMAL).get(1)));
+        fish = ItemTools.with(fish, "minecraft:tropical_fish/pattern", "kob");
+        fish = ItemTools.with(fish, "minecraft:tropical_fish/base_color", "red");
+        fish = ItemTools.with(fish, "minecraft:tropical_fish/pattern_color", "yellow");   // 미리 정해진 것이 아님
+        List<Text> f2 = lines(fish, NORMAL);
         assertEquals("entity.minecraft.tropical_fish.type.kob", key(f2.get(1)));
         assertEquals("color.minecraft.red", key(f2.get(2)));
         assertEquals("color.minecraft.yellow", key(f2.get(2).children().get(1)));
