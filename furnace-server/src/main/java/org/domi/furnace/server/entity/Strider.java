@@ -285,7 +285,7 @@ public class Strider extends Animal {
         if (!isAlive() || isSaddled() || !isSaddleable()) return false;
         equipSaddle("neutral");
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, this);
-        if (!p.vitals().isCreative()) {
+        if (!p.vitals().instabuild()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
         }
