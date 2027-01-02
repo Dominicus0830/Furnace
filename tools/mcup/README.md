@@ -14,7 +14,7 @@ python3 tools/mcup/shimtry.py 1.21.3                                            
 ```
 
 - `shim` 은 판마다 Paper 서버 서명표도 필요하다(`tools/cloud/prepare-shim-env.sh` 가 만드는 `sig-table-paper-server.tsv.gz`).
-- 26.x jar 는 Java 25 클래스라 `prepare` 를 Java 25 와 새 ASM 으로 돌린다(`JAVA_HOME`).
+- 26.1.2, 26.2, 26.3, 26.4.1 에서 `prepare`·`hop`·`shim`·`todo`·`cards`·`shimtry.py` 가 돈다(2027-01-02). 앞의 다섯은 Java 21 로 된다. `prepare-shim-env.sh` 와 `shimtry.py` 는 필요한 Java 25 를 `tools/cloud/jdk.sh` 로 받아 쓴다.
 - 결과 확인: 1.21.2 → 1.21.3 은 본문이 바뀐 메서드가 2개여야 한다(`tools/compat/version-diff.py` 의 값과 같다).
 - 캐시(`~/.cache/furnace-vanilla-extract`)와 `hop --list` 출력에는 바닐라 이름이 들어 있다. 커밋하거나 공유 폴더에 올리지 않는다.
 
