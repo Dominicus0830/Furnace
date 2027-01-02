@@ -298,7 +298,10 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
     @Override
     public void applyEffectsFromBlocks() {
         if (useExperimentalMovement()) super.applyEffectsFromBlocks();
-        else applyEffectsFromBlocks(x(), y(), z(), x(), y(), z());
+        else {
+            applyEffectsFromBlocks(x(), y(), z(), x(), y(), z());
+            clearMovementThisTick();
+        }
     }
 
     @Override
@@ -319,8 +322,9 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         }
         updateInWaterStateAndDoFluidPushing();
         if (isInLava()) {
+            lavaIgnite();
             lavaHurt();
-            fallDistance *= 0.5F;
+            fallDistance *= 0.5;
         }
         firstTick = false;
     }

@@ -3,7 +3,7 @@
 package org.domi.furnace.server.scores;
 
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
+import org.domi.furnace.server.item.Codecs;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.VanillaPort;
 
@@ -31,9 +31,9 @@ public final class Score {
 
     NbtCompound write() {
         NbtCompound t = new NbtCompound();
-        t.putInt("Score", value);
-        t.putBoolean("Locked", locked);
-        if (display != null) t.putString("display", display.toJson());
+        if (value != 0) t.putInt("Score", value);   // 코덱의 기본값 칸은 쓰지 않는다
+        if (locked) t.putBoolean("Locked", true);
+        if (display != null) t.put("display", Codecs.textNbt(display));
         if (numberFormat != null) t.putCompound("format", NumberFormat.save(numberFormat));
         return t;
     }
@@ -42,13 +42,7 @@ public final class Score {
         Score s = new Score();
         s.value = t.getIntOr0("Score");
         s.locked = t.getBoolean("Locked");
-        if (t.tags().get("display") instanceof String json) {
-            try {
-                s.display = JsonTextSerializer.json().deserialize(json);
-            } catch (RuntimeException e) {
-                s.display = null;
-            }
-        }
+        s.display = Codecs.textOrNull(t.tags().get("display"));
         if (t.tags().get("format") instanceof NbtCompound f) s.numberFormat = NumberFormat.load(f);
         return s;
     }

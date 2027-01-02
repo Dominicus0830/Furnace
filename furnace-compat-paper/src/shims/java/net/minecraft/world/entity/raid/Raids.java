@@ -41,11 +41,11 @@ class Raids {
     /** 바닐라 load: 저장된 목록을 따로 노는 목록으로. 습격마다 그 중심 칸의 소유 스레드여야 한다. */
     public static Raids load(ServerLevel world, net.minecraft.nbt.CompoundTag nbt) {
         Raids raids = new Raids(world);
-        raids.ownNextId = nbt.getInt("NextAvailableID");
-        raids.ownTick = nbt.getInt("Tick");
-        var list = nbt.getList("Raids", 10);
+        raids.ownNextId = nbt.getIntOr("next_id", 0);
+        raids.ownTick = nbt.getIntOr("tick", 0);
+        var list = nbt.getListOrEmpty("raids");
         for (int i = 0; i < list.size(); i++) {
-            Raid raid = new Raid(world, list.getCompound(i));
+            Raid raid = new Raid(world, list.getCompoundOrEmpty(i));
             raids.own.put(raid.getId(), raid);
         }
         return raids;
@@ -100,14 +100,14 @@ class Raids {
         if (own == null) {
             var t = net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound)
                     org.domi.furnace.compat.nms.NmsChunks.bridge().raidsCallNow(level.getWorld().furnaceHandle(), "save"));
-            for (String k : t.getAllKeys()) nbt.put(k, t.get(k));
+            for (String k : t.keySet()) nbt.put(k, t.get(k));
             return nbt;
         }
-        nbt.putInt("NextAvailableID", ownNextId);
-        nbt.putInt("Tick", ownTick);
+        nbt.putInt("next_id", ownNextId);
+        nbt.putInt("tick", ownTick);
         var list = new net.minecraft.nbt.ListTag();
         for (Raid raid : own.values()) list.add(raid.save(new net.minecraft.nbt.CompoundTag()));
-        nbt.put("Raids", list);
+        nbt.put("raids", list);
         return nbt;
     }
 

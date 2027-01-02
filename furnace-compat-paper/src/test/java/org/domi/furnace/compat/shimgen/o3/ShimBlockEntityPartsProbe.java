@@ -155,16 +155,16 @@ final class ShimBlockEntityPartsProbe {
         check(out, "default key", "1 minecraft:trial_key", call(config, "keyItem").toString());
         UUID id = new UUID(5, 6);
         ((java.util.Set<UUID>) call(data, "getRewardedPlayers")).add(id);
-        check(out, "rewarded player reaches the server", 1, serverSave(be, level).getCompound("server_data").getList("rewarded_players", 11).size());
+        check(out, "rewarded player reaches the server", 1, serverSave(be, level).getCompoundOrEmpty("server_data").getListOrEmpty("rewarded_players").size());
         ItemStack three = new ItemStack(Items.APPLE);
         three.setCount(3);
         call(data, "setItemsToEject", List.of(new ItemStack(Items.DIAMOND), three));
-        check(out, "server eject list", 2, serverSave(be, level).getCompound("server_data").getList("items_to_eject", 10).size());
-        check(out, "total", 2, serverSave(be, level).getCompound("server_data").getInt("total_ejections_needed"));
+        check(out, "server eject list", 2, serverSave(be, level).getCompoundOrEmpty("server_data").getListOrEmpty("items_to_eject").size());
+        check(out, "total", 2, serverSave(be, level).getCompoundOrEmpty("server_data").getIntOr("total_ejections_needed", 0));
         check(out, "popped", "3 minecraft:apple", call(data, "popNextItemToEject").toString());
-        check(out, "one left", 1, serverSave(be, level).getCompound("server_data").getList("items_to_eject", 10).size());
+        check(out, "one left", 1, serverSave(be, level).getCompoundOrEmpty("server_data").getListOrEmpty("items_to_eject").size());
         call(shared, "setDisplayItem", three);
-        check(out, "display", 3, serverSave(be, level).getCompound("shared_data").getCompound("display_item").getInt("count"));
+        check(out, "display", 3, serverSave(be, level).getCompoundOrEmpty("shared_data").getCompoundOrEmpty("display_item").getIntOr("count", 0));
     }
 
     static void sculk(List<String> out, World w) throws Exception {
@@ -212,7 +212,7 @@ final class ShimBlockEntityPartsProbe {
         BlockEntity lectern = place(w, Material.LECTERN);
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         org.domi.furnace.compat.nms.NmsBlockEntityItems.lectern(lectern, book);
-        check(out, "book saved", "minecraft:written_book", serverSave(lectern, level).getCompound("Book").getString("id"));
+        check(out, "book saved", "minecraft:written_book", serverSave(lectern, level).getCompoundOrEmpty("Book").getStringOr("id", ""));
         var access = NmsBlockEntityParts.lecternAccess(lectern);
         check(out, "book slot", true, access.getItem(0).is(Items.WRITTEN_BOOK));
         access.removeItem(0, 1);

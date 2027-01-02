@@ -33,6 +33,7 @@ public final class ParticleNbt {
                 t.putInt("duration", tr.duration());
             }
             case ParticleOptions.Color c -> t.putInt("color", c.argb());
+            case ParticleOptions.TintedLeaves c -> t.putInt("color", c.argb());
             case ParticleOptions.Item i -> {
                 NbtCompound item = new NbtCompound();
                 item.putString("id", org.domi.furnace.server.item.ItemContext.name("minecraft:item", i.stack().itemId()));

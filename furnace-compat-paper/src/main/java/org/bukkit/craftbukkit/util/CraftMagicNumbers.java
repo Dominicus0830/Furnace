@@ -128,7 +128,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     private int dataVersionOfTag(net.minecraft.nbt.CompoundTag tag) {
-        int version = tag.getInt("DataVersion");
+        int version = tag.getIntOr("DataVersion", 0);
         com.google.common.base.Preconditions.checkArgument(version <= getDataVersion(), "Newer version! Server downgrades are not supported!");
         return version;
     }
@@ -179,7 +179,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
         com.google.common.base.Preconditions.checkArgument(entity instanceof org.bukkit.craftbukkit.entity.CraftEntity, "only CraftEntities can be serialized");
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         // Paper Entity#serializeEntity: 승객을 잠시 떼고 save — 승객은 저장하지 않는다.
-        ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle().save(tag);
+        ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle().furnaceSave(tag);
         tag.remove("Passengers");
         return serializeNbtToBytes(tag);
     }
@@ -456,7 +456,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
                     "Cannot serialize player(%s) without the PLAYER flag", entity.getUniqueId());
         }
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        if (!((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle().save(tag)) throw new IllegalArgumentException("Couldn't serialize entity");
+        if (!((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle().furnaceSave(tag)) throw new IllegalArgumentException("Couldn't serialize entity");
         if (!passengers) tag.remove("Passengers");
         return serializeNbtToBytes(tag);
     }
@@ -464,9 +464,8 @@ public final class CraftMagicNumbers implements UnsafeValues {
     /** 묶음 전체(승객 포함)의 UUID 를 지운다(Paper deserializeEntity 의 preserveUUID 거짓). */
     private static void removeUuids(net.minecraft.nbt.CompoundTag tag) {
         tag.remove("UUID");
-        if (!tag.contains("Passengers", net.minecraft.nbt.Tag.TAG_LIST)) return;
-        net.minecraft.nbt.ListTag riders = tag.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        for (int i = 0; i < riders.size(); i++) removeUuids(riders.getCompound(i));
+                net.minecraft.nbt.ListTag riders = tag.getListOrEmpty("Passengers");
+        for (int i = 0; i < riders.size(); i++) removeUuids(riders.getCompoundOrEmpty(i));
     }
 
     @Override
@@ -482,7 +481,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
         var reason = net.minecraft.world.entity.EntitySpawnReason.LOAD;
         net.minecraft.world.entity.Entity root = preservePassengers
                 ? net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, reason, e -> e)   // 승객은 강제로 태운 묶음으로
-                : net.minecraft.world.entity.EntityType.create(tag, level, reason).orElse(null);
+                : net.minecraft.world.entity.EntityType.furnaceCreate(tag, level, reason).orElse(null);
         if (root == null) throw new IllegalArgumentException("An ID was not found for the data. Did you downgrade?");
         return root.getBukkitEntity();
     }

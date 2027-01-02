@@ -100,7 +100,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
             if (B.block(level.getBlockState(pos)) == MOVING_PISTON) {
                 int s = B.updateFromNeighbourShapes(movedState, level, pos);
                 if (B.isAir(s)) {
-                    level.setBlock(pos, movedState, PaperSettings.current().allowPistonDuplication() ? 84 : 86);
+                    level.setBlock(pos, movedState, PaperSettings.current().allowPistonDuplication() ? 340 : 342);
                     B.updateOrDestroy(movedState, s, level, pos, 3, BlockLevel.UPDATE_LIMIT);
                 } else {
                     if (WATERLOGGED.has(s) && WATERLOGGED.is(s)) s = WATERLOGGED.with(s, false);
@@ -196,8 +196,10 @@ public class PistonMovingBlockEntity extends BlockEntity {
     private static void moveEntityByPiston(int noClipDir, Entity e, double d, int moveDir) {
         NOCLIP.set(noClipDir);
         try {
+            double bx = e.x(), by = e.y(), bz = e.z();
             e.move(Entity.MOVER_PISTON, d * Dir.DX[moveDir], d * Dir.DY[moveDir], d * Dir.DZ[moveDir]);
-            e.applyEffectsFromBlocks();
+            e.applyEffectsFromBlocks(bx, by, bz, e.x(), e.y(), e.z());
+            e.removeLatestMovementRecording();
         } finally {
             NOCLIP.remove();
         }
@@ -323,5 +325,11 @@ public class PistonMovingBlockEntity extends BlockEntity {
             }
         }
         return s;
+    }
+
+    /** 옮기던 블록을 마저 놓는다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        finalTick(level);
     }
 }

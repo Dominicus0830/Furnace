@@ -221,9 +221,9 @@ public final class ItemArgument implements ArgumentType<ItemArgument.ItemInput> 
         }
     }
 
-    /** TagParser.readValue — SNBT 값 하나. */
+    /** SNBT 값 하나. */
     public static Object readTag(StringReader reader) throws CommandSyntaxException {
-        return new TagParser(reader).readValue();
+        return TagParser.parseAsArgument(reader);
     }
 
     /** ItemStack.validateComponents: 내구도가 있으면서 겹칠 수 없다. */

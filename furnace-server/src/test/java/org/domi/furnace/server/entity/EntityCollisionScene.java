@@ -82,7 +82,7 @@ public final class EntityCollisionScene implements SceneHash.Scene {
             h.add(Double.doubleToRawLongBits(e.vx())).add(Double.doubleToRawLongBits(e.vy())).add(Double.doubleToRawLongBits(e.vz()));
             h.add(e.onGround() ? 1 : 0).add(e.horizontalCollision ? 1 : 0).add(e.verticalCollision ? 1 : 0).add(e.minorHorizontalCollision ? 1 : 0);
             Pos on = e.getOnPos();
-            h.add(on.x()).add(on.y()).add(on.z()).add(Float.floatToRawIntBits(e.fallDistance));
+            h.add(on.x()).add(on.y()).add(on.z()).add(Float.floatToRawIntBits((float) e.fallDistance));
             if (e instanceof LivingEntity le) h.add(Float.floatToRawIntBits(le.health()));
         }
         return h;

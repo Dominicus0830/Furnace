@@ -290,7 +290,7 @@ public final class ShimBrainProbe {
             // 저장 꼴과 복사
             b.setMemory(mem("LAST_SLEPT"), 77L);
             Object saved = b.serializeStart(net.minecraft.nbt.NbtOps.INSTANCE).result().orElse(null);
-            check(out, "serializeStart has memories", true, saved instanceof net.minecraft.nbt.CompoundTag t && t.getCompound("memories").contains("minecraft:last_slept"));
+            check(out, "serializeStart has memories", true, saved instanceof net.minecraft.nbt.CompoundTag t && t.getCompoundOrEmpty("memories").contains("minecraft:last_slept"));
             // 서버 안쪽 값(길 PATH·다친 원인 HURT_BY)은 아직 NMS 값으로 못 옮긴다 — 이 순간 비워 두고 복사한다(같은 주인 스레드 호출이라 사이에 틱 없음)
             b.eraseMemory(mem("PATH"));
             b.eraseMemory(mem("HURT_BY"));

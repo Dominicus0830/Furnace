@@ -70,20 +70,20 @@ class TextEncodingTest {
                 .decorate(TextDecoration.BOLD, TextDecoration.ITALIC, TextDecoration.UNDERLINED, TextDecoration.STRIKETHROUGH, TextDecoration.OBFUSCATED)
                 .clickEvent(ClickEvent.runCommand("/x")).hoverText(Text.text("h")).insertion("i").font("minecraft:default").append(Text.text("e"));
         t = t.style(t.style().shadowColor(0x7F000000));
-        assertEquals("{\"translate\":\"k\",\"fallback\":\"f\",\"with\":[\"a\"],\"extra\":[\"e\"],\"hoverEvent\":{\"contents\":\"h\",\"action\":\"show_text\"},"
-                + "\"insertion\":\"i\",\"font\":\"minecraft:default\",\"strikethrough\":true,\"obfuscated\":true,\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/x\"},"
+        assertEquals("{\"translate\":\"k\",\"fallback\":\"f\",\"with\":[\"a\"],\"extra\":[\"e\"],\"hover_event\":{\"value\":\"h\",\"action\":\"show_text\"},"
+                + "\"insertion\":\"i\",\"font\":\"minecraft:default\",\"strikethrough\":true,\"obfuscated\":true,\"click_event\":{\"command\":\"/x\",\"action\":\"run_command\"},"
                 + "\"bold\":true,\"italic\":true,\"underlined\":true,\"color\":\"red\",\"shadow_color\":2130706432}", t.toJson());
     }
 
-    /** HoverEvent.ItemStackInfo: 컴포넌트 패치가 있으면 contents.components 로 보낸다(빈 패치·개수 1 은 빠진다). */
+    /** HoverEvent.ItemStackInfo: 컴포넌트 패치가 있으면 components 로 보낸다(빈 패치·개수 1 은 빠진다). */
     @Test
     void showItemCarriesComponents() {
         Text t = Text.text("x").hoverEvent(new HoverEvent.ShowItem("minecraft:diamond_sword", 1,
-                "{\"minecraft:damage\":5,\"minecraft:enchantments\":{levels:{\"minecraft:sharpness\":2}}}"));
+                "{\"minecraft:damage\":5,\"minecraft:enchantments\":{\"minecraft:sharpness\":2}}"));
         String json = t.toJson();
-        assertTrue(json.contains("\"contents\":{\"id\":\"minecraft:diamond_sword\",\"components\":{"), json);
+        assertTrue(json.contains("\"id\":\"minecraft:diamond_sword\",\"count\":1,\"components\":{"), json);
         assertTrue(json.contains("\"minecraft:damage\":5"), json);
-        assertTrue(json.contains("\"levels\":{\"minecraft:sharpness\":2}"), json);
+        assertTrue(json.contains("\"minecraft:enchantments\":{\"minecraft:sharpness\":2}"), json);
         var back = (HoverEvent.ShowItem) org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json).hoverEvent();
         assertEquals(org.domi.furnace.api.nbt.Snbt.parse(t.hoverEvent() instanceof HoverEvent.ShowItem si ? si.components() : null),
                 org.domi.furnace.api.nbt.Snbt.parse(back.components()), "JSON 을 거쳐도 같은 패치");

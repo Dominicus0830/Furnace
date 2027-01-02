@@ -1,5 +1,5 @@
 // 바닐라 BlockEntity: 칸 하나에 붙는 상태(종류·위치·블록 상태) + NBT 저장/로드 + 틱(BlockEntityTicker 자리).
-// 종류 id 는 block_entity_type 레지스트리 순서(1.21.1)와 같다 — 청크 패킷·block_entity_data 패킷에 그 번호가 실린다.
+// 종류 id 는 block_entity_type 레지스트리 순서(1.21.8)와 같다 — 청크 패킷·block_entity_data 패킷에 그 번호가 실린다.
 package org.domi.furnace.server.block.entity;
 
 import java.util.HashMap;
@@ -13,7 +13,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @VanillaPort("net.minecraft.world.level.block.entity.BlockEntity")
 public abstract class BlockEntity {
 
-    /** block_entity_type 프로토콜 순서(1.21.3 등록 순서). */
+    /** block_entity_type 프로토콜 순서(1.21.8 등록 순서). */
     public static final String[] TYPES = {
             "minecraft:furnace", "minecraft:chest", "minecraft:trapped_chest", "minecraft:ender_chest", "minecraft:jukebox",
             "minecraft:dispenser", "minecraft:dropper", "minecraft:sign", "minecraft:hanging_sign", "minecraft:mob_spawner",
@@ -23,7 +23,7 @@ public abstract class BlockEntity {
             "minecraft:conduit", "minecraft:barrel", "minecraft:smoker", "minecraft:blast_furnace", "minecraft:lectern",
             "minecraft:bell", "minecraft:jigsaw", "minecraft:campfire", "minecraft:beehive", "minecraft:sculk_sensor",
             "minecraft:calibrated_sculk_sensor", "minecraft:sculk_catalyst", "minecraft:sculk_shrieker", "minecraft:chiseled_bookshelf",
-            "minecraft:brushable_block", "minecraft:decorated_pot", "minecraft:crafter", "minecraft:trial_spawner", "minecraft:vault"};
+            "minecraft:brushable_block", "minecraft:decorated_pot", "minecraft:crafter", "minecraft:trial_spawner", "minecraft:vault", "minecraft:test_block", "minecraft:test_instance_block"};
     private static final Map<String, Integer> TYPE_IDS = new HashMap<>();
 
     static {
@@ -124,6 +124,9 @@ public abstract class BlockEntity {
         }
         return t;
     }
+
+    /** preRemoveSideEffects: 칸이 다른 블록이 되어 지워지기 직전(플래그 256 이면 안 부른다). oldState 는 있던 블록 상태. */
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {}
 
     /** saveAdditional: 종류별 필드 쓰기. */
     protected void saveAdditional(NbtCompound tag) {}

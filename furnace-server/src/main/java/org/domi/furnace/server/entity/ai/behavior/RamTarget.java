@@ -109,10 +109,10 @@ public class RamTarget extends Behavior<Goat> {
         goat.getBrain().eraseMemory(MemoryModuleType.RAM_TARGET);
     }
 
-    /** isDamageSourceBlocked(mobAttack): 방패로 막고 있으면 들이받기 밀림이 절반이다. */
+    /** applyItemBlocking(mobAttack) > 0: 방패로 막고 있으면 들이받기 밀림이 절반이다. */
     private static boolean blocks(Targetable target, Goat goat) {
-        var source = new Shields.Source("mob_attack", true, goat.x(), goat.z(), goat, true, false, null);
-        if (target instanceof Player p) return Shields.isDamageSourceBlocked(p.isBlocking(), p.yaw(), p.x(), p.z(), source);
-        return target instanceof LivingEntity le && Shields.isDamageSourceBlocked(le.isBlocking(), le.yHeadRot(), le.x(), le.z(), source);
+        var source = new Shields.Source("minecraft:mob_attack", true, goat.x(), goat.z(), goat, true, false, null);
+        if (target instanceof Player p) return Shields.blockedAmount(Shields.itemBlockingWith(p), p.yaw(), p.x(), p.z(), source, 1.0F) > 0.0F;
+        return target instanceof LivingEntity le && Shields.blockedAmount(le.getItemBlockingWith(), le.yHeadRot(), le.x(), le.z(), source, 1.0F) > 0.0F;
     }
 }

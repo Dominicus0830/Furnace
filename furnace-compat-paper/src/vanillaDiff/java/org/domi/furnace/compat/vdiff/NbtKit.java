@@ -361,11 +361,12 @@ final class NbtKit {
 
     static final class CaptureStream extends ByteArrayOutputStream {}
 
+    /** Tag 를 (간접이라도) 구현하는지 — 1.21.5+ 는 PrimitiveTag·NumericTag 를 거친다. */
     static boolean isTag(Class<?> c) {
-        for (Class<?> k = c; k != null; k = k.getSuperclass()) {
-            for (Class<?> i : k.getInterfaces()) if (i.getName().equals(P + "Tag")) return true;
-        }
-        return false;
+        if (c == null) return false;
+        if (c.getName().equals(P + "Tag")) return true;
+        for (Class<?> i : c.getInterfaces()) if (isTag(i)) return true;
+        return isTag(c.getSuperclass());
     }
 
     /** 태그 → [클래스, 종류 번호, 내용]. 이름표 칸은 이름 순(HashMap 순서에 기대지 않는다). */
@@ -381,19 +382,18 @@ final class NbtKit {
                 case COMPOUND -> {
                     Map<String, Object> m = new TreeMap<>();
                     Method get = c.getMethod("get", String.class);
-                    for (Object k : (Set<?>) c.getMethod("getAllKeys").invoke(t)) m.put((String) k, lowerTag(get.invoke(t, k), depth + 1));
+                    for (Object k : (Set<?>) c.getMethod("keySet").invoke(t)) m.put((String) k, lowerTag(get.invoke(t, k), depth + 1));
                     out.add(m);
                 }
                 case LIST -> {
-                    out.add(c.getMethod("getElementType").invoke(t));
                     for (Object e : (List<?>) t) out.add(lowerTag(e, depth + 1));
                 }
                 case BYTE_ARRAY -> out.add(TypeKit.lower(c.getMethod("getAsByteArray").invoke(t)));
                 case INT_ARRAY -> out.add(TypeKit.lower(c.getMethod("getAsIntArray").invoke(t)));
                 case LONG_ARRAY -> out.add(TypeKit.lower(c.getMethod("getAsLongArray").invoke(t)));
-                case STRING -> out.add(c.getMethod("getAsString").invoke(t));
+                case STRING -> out.add(c.getMethod("value").invoke(t));
                 case END -> { }
-                default -> out.add(c.getMethod("getAsNumber").invoke(t));
+                default -> out.add(c.getMethod("value").invoke(t));
             }
             return out;
         } catch (ReflectiveOperationException | ClassCastException e) {

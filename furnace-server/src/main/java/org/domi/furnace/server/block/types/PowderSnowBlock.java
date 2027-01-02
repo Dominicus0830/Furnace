@@ -34,7 +34,7 @@ public class PowderSnowBlock extends BlockBehavior {
      */
     @Override
     public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) {
-        if (ctx.hasEntity()) {
+        if (ctx.hasEntity() && !ctx.isPlacement()) {
             if (ctx.fallDistance() > 2.5F) return FALLING_COLLISION_SHAPE;
             // isAbove(Shapes.block(), pos, false): 발밑이 블록 윗면(1.0) − 1.0E-5F 보다 위
             if (ctx.isFallingBlock() || ctx.canWalkOnPowderSnow() && ctx.isAbove(1.0, pos, false) && !ctx.isDescending()) {
@@ -61,21 +61,23 @@ public class PowderSnowBlock extends BlockBehavior {
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
         if (!entity.isLiving() || B.is(entity.inBlockState(), block)) entity.makeStuckInBlock(STUCK_XZ, STUCK_Y, STUCK_XZ);
-        entity.setIsInPowderSnow(true);
+        var effects = entity.insideEffects();
         // TODO(플레이어): 바닐라는 플레이어면 mobGriefing 이 꺼져 있어도 녹인다 — 플레이어는 엔티티 계층 밖이라 entityInside 가 오지 않는다.
         // CraftBukkit: mobGriefing 거짓이어도 EntityChangeBlockEvent(새 상태 공기)를 미리 취소한 채로 내고, 처리기가 풀면 녹인다.
         // Paper 는 막히면 return 해 아래 불 표시 끄기를 건너뛰지만, 처리기가 없을 때도 그러면 바닐라와 달라져 바닐라 흐름을 지킨다
-        if (entity.isOnFire() && entity.mayInteract(level, pos)
-                && B.entityChange(level, entity, pos, B.defaultState("minecraft:air"), !level.gameRule("mobGriefing"))) level.destroyBlock(pos, false);
-        entity.setSharedFlagOnFire(false);
+        effects.runBefore(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH, () -> {
+            if (entity.isOnFire() && entity.mayInteract(level, pos)
+                    && B.entityChange(level, entity, pos, B.defaultState("minecraft:air"), !level.gameRule("mobGriefing"))) level.destroyBlock(pos, false);
+        });
+        effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FREEZE, pos);
+        effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH, pos);
     }
 
     /**
-     * entityInside 의 플레이어 쪽: 불붙은 플레이어는 mobGriefing 이 꺼져 있어도 가루눈을 녹인다(`|| entity instanceof Player`), 만질 수 있을 때만.
+     * entityInside 의 플레이어 쪽(EXTINGUISH 앞에): 불붙은 플레이어는 mobGriefing 이 꺼져 있어도 가루눈을 녹인다(`|| entity instanceof Player`), 만질 수 있을 때만.
      * 끼임 속도(makeStuckInBlock)는 클라이언트가 계산한다.
      */
     public void entityInsidePlayer(BlockLevel level, Pos pos, org.domi.furnace.server.entity.Player p, boolean mayInteract) {
-        p.markInPowderSnow();   // setIsInPowderSnow(true): 불붙었든 아니든, 눈을 부순 뒤에도 Entity.move 끝의 불 끄기가 본다
         if (p.isOnFire() && mayInteract && B.entityChange(level, p, pos, B.defaultState("minecraft:air"))) level.destroyBlock(pos, false);   // CraftBukkit EntityChangeBlockEvent
     }
 
@@ -84,7 +86,7 @@ public class PowderSnowBlock extends BlockBehavior {
      * 플레이어는 PlayerVitals.fallMultiplier 가 가루눈에 -1 을 돌려줘 이미 피해가 없다.
      */
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, double fallDistance) {
         if (fallDistance < 4.0F || !(entity instanceof LivingEntity living)) return;
         String[] sounds = living.fallSounds();
         entity.playSound(fallDistance < 7.0F ? sounds[0] : sounds[1], 1.0F, 1.0F);

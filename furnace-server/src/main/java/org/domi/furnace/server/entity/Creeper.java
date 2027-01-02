@@ -57,7 +57,7 @@ public class Creeper extends Monster {
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         boolean r = super.causeFallDamage(distance, multiplier, source);
         swell += (int) (distance * 1.5F);
         if (swell > maxSwell - 5) swell = maxSwell - 5;
@@ -200,6 +200,7 @@ public class Creeper extends Monster {
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
         cloud.setDuration(300);
+        cloud.setPotionDurationScale(0.25F);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.durationTicks());
         var list = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>();
         for (var e : effects) list.add(new org.domi.furnace.server.effect.MobEffectInstance(e));

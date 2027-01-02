@@ -233,9 +233,8 @@ public class RedStoneWireBlock extends BlockBehavior {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (moved || B.is(newState, block)) return;
-        super.onRemove(state, level, pos, newState, moved);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (movedByPiston) return;
         for (int d : Dir.ALL) level.updateNeighborsAt(pos.relative(d), block);
         updatePowerStrength(level, pos, state, null, false);
         updateNeighborsOfNeighboringWires(level, pos);

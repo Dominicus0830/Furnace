@@ -14,7 +14,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * 바닐라 이진 NBT 읽기·쓰기(Mojang 이름, NMS shim 5e-3 — Axiom 이 블루프린트·블록 데이터에 쓴다). 동작은 Paper 1.21.1(javap·디컴파일 대조)과 같다:
+ * 바닐라 이진 NBT 읽기·쓰기(Mojang 이름, NMS shim 5e-3 — Axiom 이 블루프린트·블록 데이터에 쓴다). 동작은 Paper 와 같다(디컴파일 대조):
  * 뿌리는 이름 있는 묶음이어야 하고("Root tag must be a named compound tag"), 끝 태그 뿌리는 0 한 바이트, 압축은 gzip, Paper 처럼 네트워크 버퍼
  * 스트림에서 읽으면 읽은 바이트도 한도에 센다. 파일 경로판·방문자({@code parse})는 아직 없다(없는 멤버 — 부르는 곳에서 링크 오류).
  */
@@ -101,7 +101,7 @@ public class NbtIo {
         writeUnnamedTag(nbt, new StringFallback(output));
     }
 
-    private static Tag readUnnamedTag(DataInput input, NbtAccounter accounter) throws IOException {
+    public static Tag readUnnamedTag(DataInput input, NbtAccounter accounter) throws IOException {
         byte id = input.readByte();
         if (id == Tag.TAG_END) return EndTag.INSTANCE;
         input.skipBytes(input.readUnsignedShort());   // 뿌리 이름(바닐라 StringTag.skipString)

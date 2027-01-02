@@ -106,9 +106,9 @@ class NmsDetachedPlayerTest {
     }
 
     @Test
-    void absMoveToMovesTheServerPlayerLikeVanilla() {
+    void absSnapToMovesTheServerPlayerLikeVanilla() {
         FakePlayer fake = new FakePlayer(level, PROFILE);
-        fake.absMoveTo(10.5, 70, -3.25, 450.0F, 120.0F);   // 바닐라 absRotateTo: yRot % 360, xRot 는 ±90 으로 자른 뒤 % 360
+        fake.absSnapTo(10.5, 70, -3.25, 450.0F, 120.0F);   // 바닐라 absRotateTo: yRot % 360, xRot 는 ±90 으로 자른 뒤 % 360
         assertEquals(10.5, fake.getX());
         assertEquals(70.0, fake.getY());
         assertEquals(-3.25, fake.getZ());
@@ -117,7 +117,7 @@ class NmsDetachedPlayerTest {
         var loc = fake.getBukkitEntity().getLocation();   // Bukkit 쪽도 같은 서버 플레이어를 본다
         assertEquals(10.5, loc.getX());
         assertEquals(-3.25, loc.getZ());
-        fake.absMoveTo(4.0E7, 0, -4.0E7, 0, 0);
+        fake.absSnapTo(4.0E7, 0, -4.0E7, 0, 0);
         assertEquals(3.0E7, fake.getX());
         assertEquals(-3.0E7, fake.getZ());
     }
@@ -138,7 +138,7 @@ class NmsDetachedPlayerTest {
     @Test
     void anOnlinePlayerIsStillMovedThroughBukkit() {
         ServerPlayer online = Compat.player(tp.player()) instanceof CraftPlayer cp ? cp.getHandle() : null;
-        assertThrows(UnsupportedNmsCall.class, () -> online.absMoveTo(0, 80, 0, 0, 0));
+        assertThrows(UnsupportedNmsCall.class, () -> online.absSnapTo(0, 80, 0, 0, 0));
         assertNotNull(online.connection);
     }
 

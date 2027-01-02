@@ -51,8 +51,8 @@ class LockCodeTest {
     @Test
     void namedKeyComparesTheWholeName() {
         LockCode key = LockCode.named("key");
-        assertTrue(LockCode.unlocks(key, ItemTools.with(stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\"")));
-        assertFalse(LockCode.unlocks(key, ItemTools.with(stack("minecraft:stick", 1), "minecraft:custom_name", "{\"text\":\"key\",\"color\":\"red\"}")));
+        assertTrue(LockCode.unlocks(key, ItemTools.with(stack("minecraft:stick", 1), "minecraft:custom_name", "key")));
+        assertFalse(LockCode.unlocks(key, ItemTools.with(stack("minecraft:stick", 1), "minecraft:custom_name", java.util.Map.of("text", "key", "color", "red"))));
         assertFalse(LockCode.unlocks(key, stack("minecraft:stick", 1)));
         assertEquals("key", key.keyName());
     }
@@ -71,7 +71,7 @@ class LockCodeTest {
     @Test
     void savedConditionReadsBackTheSame() {
         for (String snbt : new String[] {"{items:'#minecraft:planks',count:2}", "{items:['minecraft:stick','minecraft:stone'],count:{max:4}}",
-                "{components:{'minecraft:custom_name':'\"k\"','minecraft:damage':3}}",
+                "{components:{'minecraft:custom_name':'k','minecraft:damage':3}}",
                 "{predicates:{'minecraft:enchantments':[{enchantments:'minecraft:sharpness',levels:{min:2}}],'minecraft:custom_data':'{a:1b}'}}"}) {
             LockCode lock = load(snbt);
             assertNotNull(lock, snbt);

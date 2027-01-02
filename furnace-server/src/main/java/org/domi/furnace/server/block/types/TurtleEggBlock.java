@@ -28,7 +28,7 @@ public class TurtleEggBlock extends BlockBehavior {
 
     /** fallOn: 좀비(종류 포함)가 아니면 1/3 로 알 하나를 깬다. 그다음 기본 낙하 피해. */
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, double fallDistance) {
         if (!(entity instanceof org.domi.furnace.server.entity.Zombie)) destroyEgg(level, state, pos, canDestroyEgg(level, entity), 3, entity);
         super.fallOn(level, state, pos, entity, fallDistance);
     }

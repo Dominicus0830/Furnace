@@ -434,11 +434,11 @@ public class ArmorStand extends LivingEntity {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        NbtList armor = new NbtList(NbtIo.TAG_COMPOUND), hands = new NbtList(NbtIo.TAG_COMPOUND);
-        for (ItemStack s : armorItems) armor.add(ItemStackNbt.write(s));
-        for (ItemStack s : handItems) hands.add(ItemStackNbt.write(s));
-        tag.putList("ArmorItems", armor);
-        tag.putList("HandItems", hands);
+        NbtCompound worn = new NbtCompound();   // EntityEquipment.CODEC: 빈 칸은 적지 않는다
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (!getItemBySlot(slot).isEmpty()) worn.putCompound(slot.slotName(), ItemStackNbt.write(getItemBySlot(slot)));
+        }
+        if (!worn.tags().isEmpty()) tag.putCompound("equipment", worn);
         tag.putBoolean("Invisible", isInvisible());
         tag.putBoolean("Small", isSmall());
         tag.putBoolean("ShowArms", showArms());
@@ -461,11 +461,10 @@ public class ArmorStand extends LivingEntity {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("ArmorItems") instanceof NbtList l) {
-            for (int i = 0; i < armorItems.length && i < l.size(); i++) armorItems[i] = l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        }
-        if (tag.tags().get("HandItems") instanceof NbtList l) {
-            for (int i = 0; i < handItems.length && i < l.size(); i++) handItems[i] = l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
+        NbtCompound worn = tag.tags().get("equipment") instanceof NbtCompound c ? c : null;   // 없는 칸은 빈 칸
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack[] into = slot.type() == EquipmentSlot.Type.HAND ? handItems : slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR ? armorItems : null;
+            if (into != null) into[slot.index()] = worn != null && worn.tags().get(slot.slotName()) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         }
         setInvisible(tag.getBoolean("Invisible"));
         setSmall(tag.getBoolean("Small"));

@@ -52,7 +52,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     private static net.minecraft.nbt.CompoundTag child(net.minecraft.nbt.CompoundTag data, String key) {
         if (data == null) return null;
         if (!data.contains(key)) data.put(key, new net.minecraft.nbt.CompoundTag());
-        return data.getCompound(key);
+        return data.getCompoundOrEmpty(key);
     }
 
     private java.io.File getDataFile() {
@@ -99,7 +99,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     @Deprecated
     public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
 
-    /** Paper: 저장 파일의 SpawnX·Y·Z(모두 있어야), 월드는 SpawnDimension 의 월드(없으면 옛 SpawnWorld 이름), yaw 는 SpawnAngle. */
+    /** Paper: 저장 파일의 respawn(옛 파일은 SpawnX·Y·Z), 월드는 그 차원의 월드(없으면 옛 SpawnWorld 이름), yaw 는 angle. */
     @Override
     public org.bukkit.Location getRespawnLocation() {
         var s = furnace().savedRespawnNow();

@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import org.domi.furnace.api.GameVersion;
+import org.domi.furnace.server.data.StrictJson;
 import org.domi.furnace.server.data.PackRepository;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
@@ -125,7 +126,7 @@ public final class WorldgenPacks {
                 ResourceId file = e.getKey(), id = elementId(k.dir, file);
                 if (vanilla && (k != Kind.NOISE_SETTINGS || WorldgenData.bundledNoiseSettings(id))) continue;
                 try (InputStream in = e.getValue().open().get()) {
-                    JsonElement json = normalize(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+                    JsonElement json = normalize(StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8)));
                     if (vanilla) vanillaNoiseSettings.put(id, json);
                     else m.put(id, new Item(id, pack, json));
                 } catch (Exception ex) {

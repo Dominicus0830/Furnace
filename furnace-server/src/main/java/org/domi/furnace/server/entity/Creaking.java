@@ -155,7 +155,7 @@ public class Creaking extends Monster {
         double dx = box.getXsize() * 0.3, dy = box.getYsize() * 0.3, dz = box.getZsize() * 0.3;
         level.sendParticles(new ParticleOptions.Block("minecraft:block_crumble", B.defaultState("minecraft:pale_oak_wood")),
                 cx, cy, cz, 100, dx, dy, dz, 0.0);
-        int heartState = B.prop("creaking_heart_state").with(B.defaultState("minecraft:creaking_heart"), "awake");
+        int heartState = CreakingHeartBlock.STATE.with(B.defaultState("minecraft:creaking_heart"), CreakingHeartBlock.AWAKE);
         level.sendParticles(new ParticleOptions.Block("minecraft:block_crumble", heartState), cx, cy, cz, 10, dx, dy, dz, 0.0);
         makeSound(getDeathSound());
         discard();

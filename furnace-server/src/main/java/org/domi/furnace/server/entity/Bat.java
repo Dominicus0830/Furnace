@@ -137,7 +137,7 @@ public class Bat extends PathfinderMob {
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) { return false; }
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) { return false; }
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {

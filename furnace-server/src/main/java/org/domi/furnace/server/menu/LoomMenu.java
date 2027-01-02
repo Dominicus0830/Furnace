@@ -81,11 +81,9 @@ public class LoomMenu extends AbstractContainerMenu {
         addDataSlot(selectedBannerPatternIndex);
     }
 
-    /** 무늬 아이템(BannerPatternItem)이면 그 무늬 태그(pattern_item/<이름>), 아니면 null. */
+    /** provides_banner_patterns 컴포넌트의 무늬 태그(# 없이), 없으면 null. */
     private static String patternTag(ItemStack s) {
-        String n = ItemTools.itemName(s);
-        if (!n.endsWith("_banner_pattern")) return null;
-        return "minecraft:pattern_item/" + n.substring("minecraft:".length(), n.length() - "_banner_pattern".length());
+        return ItemTools.component(s, "minecraft:provides_banner_patterns") instanceof String t ? t.startsWith("#") ? t.substring(1) : t : null;
     }
 
     public List<String> selectablePatterns() { return selectablePatterns; }
@@ -115,9 +113,7 @@ public class LoomMenu extends AbstractContainerMenu {
         String tag = pattern.isEmpty() ? "minecraft:no_item_required" : patternTag(pattern);
         List<String> out = new ArrayList<>();
         if (tag == null) return out;
-        if (tag.startsWith("minecraft:pattern_item/") || tag.equals("minecraft:no_item_required")) {
-            for (int id : ItemContext.tagEntries("minecraft:banner_pattern", tag)) out.add(ItemContext.name("minecraft:banner_pattern", id));
-        }
+        for (int id : ItemContext.tagEntries("minecraft:banner_pattern", tag)) out.add(ItemContext.name("minecraft:banner_pattern", id));
         return out;
     }
 

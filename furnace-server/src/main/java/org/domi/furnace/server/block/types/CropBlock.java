@@ -9,7 +9,7 @@ import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.CropBlock")
-public class CropBlock extends BushBlock implements BonemealableBlock {
+public class CropBlock extends VegetationBlock implements BonemealableBlock {
 
     protected static final Prop AGE = B.prop("age");
     private static final int FARMLAND = B.id("farmland");

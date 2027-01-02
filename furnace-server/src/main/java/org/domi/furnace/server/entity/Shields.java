@@ -1,67 +1,58 @@
-// 방패 막기(바닐라 ShieldItem·LivingEntity.isBlocking/isDamageSourceBlocked·Player.hurtCurrentlyUsedShield/blockUsingShield/disableShield).
+// 아이템으로 막기(바닐라 BlocksAttacks·LivingEntity.getItemBlockingWith/applyItemBlocking·Player.blockUsingItem).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.RandomSource;
-import org.domi.furnace.server.entity.damage.DamageType;
-import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.item.BlocksAttacks;
 import org.domi.furnace.server.item.ItemTools;
 
 public final class Shields {
     private Shields() { }
 
-    /** ShieldItem.getUseDuration. */
+    /** 막는 아이템의 getUseDuration. */
     public static final int USE_DURATION = 72000;
-    /** isBlocking: 사용 시작 뒤 이만큼 지나야 막는다. */
-    public static final int BLOCK_DELAY = 5;
-    /** disableShield: 재사용 대기 100틱. */
-    public static final int DISABLE_TICKS = 100;
 
     /**
      * 막을 수 있는지 볼 피해 원인. 위치가 없으면(hasPos=false) 막지 못한다(DamageSource.getSourcePosition == null).
-     * directLiving: 직접 원인이 LivingEntity(투사체가 아님) — blockUsingShield 대상. piercing: 관통 화살.
+     * directLiving: 직접 원인이 LivingEntity(투사체가 아님) — blockUsingItem 대상. piercing: 관통 화살.
      */
     public record Source(String typeKey, boolean hasPos, double x, double z, Targetable attacker, boolean directLiving, boolean piercing,
                          org.domi.furnace.server.block.BlockLevel level) {
         public static Source none(String typeKey) { return new Source(typeKey, false, 0, 0, null, false, false, null); }
     }
 
-    public static boolean isShield(ItemStack s) {
-        return !s.isEmpty() && "minecraft:shield".equals(ItemTools.itemName(s));
-    }
-
-    public static int shieldId() {
-        Integer id = ItemContext.installed() ? ItemContext.id("minecraft:item", "minecraft:shield") : null;
-        return id == null ? -1 : id;
-    }
-
-    /** AxeItem 인가(LivingEntity.canDisableShield: 주 손이 도끼). */
-    public static boolean isAxe(ItemStack s) {
-        return !s.isEmpty() && ItemTools.itemName(s).endsWith("_axe");
-    }
-
-    /** LivingEntity.canDisableShield. 워든은 손에 든 것과 상관없이 방패를 못 쓰게 한다. */
-    public static boolean canDisableShield(Targetable t) {
-        if (t instanceof Warden) return true;
-        if (t instanceof LivingEntity le) return isAxe(le.getMainHandItem());
-        if (t instanceof Player p) return isAxe(p.inventory().get(p.inventory().heldWindowSlot()));
-        return false;
+    /** LivingEntity.getSecondsToDisableBlocking: 공격자가 든 무기의 weapon.disable_blocking_for_seconds. */
+    public static float secondsToDisableBlocking(Targetable t) {
+        if (t instanceof Warden) return 5.0F;   // Warden 은 든 것과 상관없다
+        ItemStack weapon = t instanceof LivingEntity le ? le.getMainHandItem()
+                : t instanceof Player p ? p.inventory().get(p.inventory().heldWindowSlot()) : ItemStack.EMPTY;
+        return ItemTools.component(weapon, "minecraft:weapon") instanceof java.util.Map<?, ?> m
+                && m.get("disable_blocking_for_seconds") instanceof Number n ? n.floatValue() : 0.0F;
     }
 
     /**
-     * LivingEntity.isDamageSourceBlocked: bypasses_shield 가 아니고, 막는 중이고, 관통 화살이 아니고, 원인 위치가 있으면
-     * 원인→나 방향(수평, 정규화)과 calculateViewVector(0, 머리 방향) 의 내적이 음수일 때.
+     * LivingEntity.applyItemBlocking 의 계산 부분: blocking 으로 damage 가운데 얼마를 막는가. 머리 방향 yRot, 서 있는 곳 (x, z).
+     * bypassed_by 피해·관통 화살은 0. 원인 위치가 없으면 각이 π 다.
      */
-    public static boolean isDamageSourceBlocked(boolean blocking, float yRot, double x, double z, Source src) {
-        if (src.piercing()) return false;
-        if (DamageType.keyHasTag(src.typeKey(), "bypasses_shield") || !blocking || !src.hasPos()) return false;
-        float g = -yRot * (float) (Math.PI / 180.0);
-        double vx = org.domi.furnace.server.entity.ai.control.Mth.sin(g), vz = org.domi.furnace.server.entity.ai.control.Mth.cos(g);
-        double dx = x - src.x(), dz = z - src.z();
-        double len = Math.sqrt(dx * dx + dz * dz);   // Vec3.normalize: 1e-4 미만이면 0
-        if (len < 1.0E-4) return false;
-        dx /= len;
-        dz /= len;
-        return dx * vx + dz * vz < 0.0;
+    public static float blockedAmount(ItemStack blocking, float yRot, double x, double z, Source src, float damage) {
+        if (blocking == null || damage <= 0.0F || src == null) return 0.0F;
+        BlocksAttacks b = BlocksAttacks.of(blocking);
+        if (b == null || b.bypasses(src.typeKey()) || src.piercing()) return 0.0F;
+        double angle = (float) Math.PI;
+        if (src.hasPos()) {
+            float g = -yRot * (float) (Math.PI / 180.0);
+            double vx = org.domi.furnace.server.entity.ai.control.Mth.sin(g), vz = org.domi.furnace.server.entity.ai.control.Mth.cos(g);
+            double dx = src.x() - x, dz = src.z() - z;
+            double len = Math.sqrt(dx * dx + dz * dz);   // Vec3.normalize: 1e-4 미만이면 0
+            if (len < 1.0E-4) {
+                dx = 0.0;
+                dz = 0.0;
+            } else {
+                dx /= len;
+                dz /= len;
+            }
+            angle = Math.acos(dx * vx + dz * vz);
+        }
+        return b.resolveBlockedDamage(src.typeKey(), damage, angle);
     }
 
     // ------------------------------------------------------------------ 플레이어
@@ -72,48 +63,52 @@ public final class Shields {
         return p.usingHand == 0 ? p.inventory().heldWindowSlot() : 45;
     }
 
-    /** Player 의 isBlocking: 쓰는 아이템이 방패이고 72000 - 남은 틱 ≥ 5. */
-    public static boolean isBlocking(Player p) {
+    /** Player.getItemBlockingWith: 쓰는 아이템에 blocks_attacks 가 있고 사용 시간이 지연을 넘었으면 그 스택. */
+    public static ItemStack itemBlockingWith(Player p) {
         int ws = usingWindowSlot(p);
-        if (ws < 0 || p.itemHold != null || !isShield(p.inventory().get(ws))) return false;   // itemHold: 플러그인 동작의 오래 쓰기(막기가 아니다)
-        return USE_DURATION - p.usingTicks >= p.vitals().shieldBlockingDelay();   // Paper: 플러그인이 바꿀 수 있는 지연
+        if (ws < 0 || p.itemHold != null) return null;   // itemHold: 플러그인 동작의 오래 쓰기(막기가 아니다)
+        ItemStack s = p.inventory().get(ws);
+        BlocksAttacks b = BlocksAttacks.of(s);
+        return b != null && USE_DURATION - p.usingTicks >= delayTicks(b, p.vitals().shieldBlockingDelay()) ? s : null;
     }
 
-    /** ShieldItem.use: 재사용 대기가 아니면 사용 시작(72000). */
+    /** 막기 시작까지 틱: 아이템의 block_delay_seconds. 플러그인·world 설정(misc.shield-blocking-delay)이 기본 5 가 아니면 그 값. */
+    public static int delayTicks(BlocksAttacks b, int override) { return override == 5 ? b.blockDelayTicks() : override; }
+
+    public static boolean isBlocking(Player p) { return itemBlockingWith(p) != null; }
+
+    /** Item.use 의 막기 갈래: 재사용 대기가 아니면 사용 시작(72000). */
     public static boolean tryStart(Player p, int hand, ItemStack s) {
-        if (!isShield(s)) return false;
-        if (p.isOnCooldown(s)) return false;
+        if (BlocksAttacks.of(s) == null || p.isOnCooldown(s)) return false;
         p.startUsingItem(hand, USE_DURATION);
         return true;
     }
 
     /**
-     * Player.hurtCurrentlyUsedShield: 사용 통계, 피해 3 이상이면 1 + floor(피해) 만큼 hurtAndBreak(크리에이티브는 그대로, 내구성 확률 감소).
-     * 부서지면 손 비우기·부서짐 이벤트(47/48)·broken 통계, 사용 끝, 다른 사람에게 item.shield.break.
+     * BlocksAttacks.hurtBlockingItem: 사용 통계, item_damage 함수만큼 hurtAndBreak(크리에이티브는 그대로, 내구성 확률 감소).
+     * 부서지면 손 비우기·부서짐 이벤트(47/48)·broken 통계, 사용 끝, 아이템의 부서짐 소리.
      */
-    public static void hurtCurrentlyUsedShield(Player p, float amount, org.domi.furnace.server.block.BlockLevel level) {
-        hurtCurrentlyUsedShield(p, amount, level, null);
+    public static void hurtBlockingItem(Player p, float blocked, org.domi.furnace.server.block.BlockLevel level) {
+        hurtBlockingItem(p, blocked, level, null);
     }
 
-    public static void hurtCurrentlyUsedShield(Player p, float amount, org.domi.furnace.server.block.BlockLevel level, Object attacker) {
+    public static void hurtBlockingItem(Player p, float blocked, org.domi.furnace.server.block.BlockLevel level, Object attacker) {
         int ws = usingWindowSlot(p);
         if (ws < 0) return;
         ItemStack stack = p.inventory().get(ws);
-        if (!isShield(stack)) return;
-        p.awardStat("minecraft:used:minecraft:shield", 1);
-        if (amount < 3.0F) return;
-        int dmg = 1 + (int) Math.floor(amount);
+        BlocksAttacks b = BlocksAttacks.of(stack);
+        if (b == null) return;
+        String item = ItemTools.itemName(stack);
+        p.awardStat("minecraft:used:" + item, 1);
+        int dmg = b.itemDamage(blocked);
+        if (dmg <= 0) return;
         int hand = p.usingHand;
         if (!hurtAndBreak(p, ws, stack, dmg, level == null ? null : level.random(), org.domi.furnace.api.event.entity.ItemDamageCause.SHIELD_BLOCK, attacker)) return;
-        p.awardStat("minecraft:broken:minecraft:shield", 1);
+        p.awardStat("minecraft:broken:" + item, 1);
         var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) (47 + hand));
         p.send(ev);
         p.vitals().broadcastToTrackers(ev);
         p.stopUsingItem();
-        if (level != null) {
-            float pitch = 0.8F + level.random().nextFloat() * 0.4F;
-            playSoundExceptSelf(p, level, "minecraft:item.shield.break", 0.8F, pitch);
-        }
     }
 
     /** ItemStack.hurtAndBreak(플레이어): 부서졌으면 true(칸은 하나 줄인다). */
@@ -141,28 +136,33 @@ public final class Shields {
         return false;
     }
 
-    /** Player.blockUsingShield(attacker): 막은 쪽이 공격자 쪽으로 0.5 밀리고(blockedByShield, 이어지는 일반 넉백 0.4 로 거의 상쇄), 공격자가 도끼면 disableShield. */
-    public static void blockUsingShield(Player p, Targetable attacker) {
-        blockedByShield(attacker, p);
-        if (isBlocking(p) && canDisableShield(attacker)) disableShield(p, p.inventory().get(usingWindowSlot(p)), attacker instanceof Rider r ? r : null);   // getItemBlockingWith
+    /** Player.blockUsingItem(attacker): 막은 쪽이 공격자 쪽으로 0.5 밀리고(blockedByItem, 이어지는 일반 넉백 0.4 로 거의 상쇄), 공격자 무기가 막기를 끄면 disable. */
+    public static void blockUsingItem(Player p, Targetable attacker, org.domi.furnace.server.block.BlockLevel level) {
+        blockedByItem(attacker, p);
+        ItemStack blocking = itemBlockingWith(p);
+        float seconds = secondsToDisableBlocking(attacker);
+        if (blocking != null && seconds > 0.0F) disable(p, blocking, seconds, level, attacker instanceof Rider r ? r : null);
     }
 
-    /** attacker.blockedByShield(defender): 기본은 막은 쪽이 공격자 쪽으로 0.5 밀린다(이어지는 일반 0.4 와 거의 상쇄). 파괴수는 기절·밀치기. */
-    public static void blockedByShield(Targetable attacker, Targetable defender) {
-        if (attacker instanceof Ravager r) r.blockedByShield(defender);
+    /** attacker.blockedByItem(defender): 기본은 막은 쪽이 공격자 쪽으로 0.5 밀린다. 파괴수는 기절·밀치기. */
+    public static void blockedByItem(Targetable attacker, Targetable defender) {
+        if (attacker instanceof Ravager r) r.blockedByItem(defender);
         else defender.knockback(0.5, defender.x() - attacker.x(), defender.z() - attacker.z(),
                 attacker instanceof Rider r ? r : null, "SHIELD_BLOCK");
     }
 
-    /** Player.disableShield: 막던 방패의 묶음 100틱 대기, 사용 끝, 엔티티 이벤트 30(본인·보는 사람). */
-    static void disableShield(Player p, ItemStack shield, Rider attacker) {
-        int ticks = p.gameEvents().shieldDisable(p, attacker, DISABLE_TICKS);   // Paper PlayerShieldDisableEvent
+    /** BlocksAttacks.disable: 그 묶음 재사용 대기, 사용 끝, 아이템의 disabled_sound. */
+    static void disable(Player p, ItemStack blocking, float seconds, org.domi.furnace.server.block.BlockLevel level, Rider attacker) {
+        BlocksAttacks b = BlocksAttacks.of(blocking);
+        int ticks = b.disableTicks(seconds);
+        if (ticks <= 0) return;
+        ticks = p.gameEvents().shieldDisable(p, attacker, ticks);   // Paper PlayerShieldDisableEvent
         if (ticks < 0) return;
-        p.addCooldown(shield, ticks);
+        p.addCooldown(blocking, ticks);
         p.stopUsingItem();
-        var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 30);
-        p.send(ev);
-        p.vitals().broadcastToTrackers(ev);
+        if (b.disabledSound() != null && level != null) {
+            level.playSound(null, p.x(), p.y(), p.z(), b.disabledSound(), "players", 0.8F, 0.8F + level.random().nextFloat() * 0.4F);
+        }
     }
 
     /** Player.playSound: 그 플레이어 자신은 빼고(클라이언트가 직접 낸다). */
@@ -190,5 +190,19 @@ public final class Shields {
             public Object handle() { return p; }
         };
         level.playSound(self, p.x(), p.y(), p.z(), sound, category, vol, pitch);
+    }
+
+    /** 막은 뒤 소리(BlocksAttacks.onBlocked). blocking 이 null 이면(막기가 꺼졌거나 부서짐) 거짓 — 부르는 쪽이 damage_event 를 보낸다. */
+    public static boolean onBlocked(ItemStack using, org.domi.furnace.server.block.BlockLevel level, double x, double y, double z, String category) {
+        BlocksAttacks b = using == null ? null : BlocksAttacks.of(using);
+        if (b == null) return false;
+        if (b.blockSound() != null && level != null) level.playSound(null, x, y, z, b.blockSound(), category, 1.0F, 0.8F + level.random().nextFloat() * 0.4F);
+        return true;
+    }
+
+    /** 지금 쓰는 아이템(LivingEntity.getUseItem). 안 쓰면 null. */
+    public static ItemStack usingItem(Player p) {
+        int ws = usingWindowSlot(p);
+        return ws < 0 ? null : p.inventory().get(ws);
     }
 }

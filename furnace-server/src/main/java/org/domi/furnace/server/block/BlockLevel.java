@@ -77,22 +77,31 @@ public interface BlockLevel {
 
     /**
      * CollisionGetter.isUnobstructed(state, pos, ctx): 충돌 모양이 비었거나 엔티티와 겹치지 않으면. 문맥은 설치하는 행위자
-     * (바닐라 BlockItem.canPlace: player == null ? empty : of(player)) — 비계는 행위자가 위에 없으면 빈 모양이라 몸 자리에도 놓인다.
+     * (바닐라 BlockItem.canPlace: placementContext(player)) — 비계·가루눈은 빈 모양이라 몸 자리에도 놓인다.
      */
     default boolean isUnobstructed(int state, Pos pos, BlockActor collisionEntity) {
-        Shape s = BlockBehaviors.of(state).getCollisionShape(state, this, pos, CollisionContext.of(collisionEntity));
+        Shape s = BlockBehaviors.of(state).getCollisionShape(state, this, pos, CollisionContext.placement(collisionEntity));
         return s.isEmpty() || isUnobstructed(s.move(pos.x(), pos.y(), pos.z()));
     }
 
     // ------------------------------------------------------------------ 쓰기(바닐라 플래그: Block.UPDATE_*)
 
     int UPDATE_NEIGHBORS = 1, UPDATE_CLIENTS = 2, UPDATE_INVISIBLE = 4, UPDATE_IMMEDIATE = 8, UPDATE_KNOWN_SHAPE = 16,
-            UPDATE_SUPPRESS_DROPS = 32, UPDATE_MOVE_BY_PISTON = 64, UPDATE_NONE = 4, UPDATE_ALL = 3, UPDATE_ALL_IMMEDIATE = 11,
+            UPDATE_SUPPRESS_DROPS = 32, UPDATE_MOVE_BY_PISTON = 64, UPDATE_NONE = 260, UPDATE_ALL = 3, UPDATE_ALL_IMMEDIATE = 11,
             UPDATE_LIMIT = 512;
-    /** Paper 의 추가 플래그: 놓기 반응(onPlace)을 건너뛴다(Bukkit setBlockData(applyPhysics=false)). 바닐라는 쓰지 않는다. */
-    int UPDATE_SKIP_PLACE = 1024;
+    /** 레드스톤 선의 모양 갱신 건너뛰기 · 블록 엔티티를 지우기 전 부작용(내용물 쏟기 등) 건너뛰기 · 놓기 반응(onPlace) 건너뛰기. */
+    int UPDATE_SKIP_SHAPE_UPDATE_ON_WIRE = 128, UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS = 256, UPDATE_SKIP_PLACE = 512, UPDATE_SKIP_ALL_SIDEEFFECTS = 816;
 
     boolean setBlock(Pos pos, int state, int flags, int recursionLeft);
+
+    /** ServerLevel.updateNeighboursOnBlockSet: 반응 없이 놓은 칸의 이웃 알림을 나중에 한 번에(/setblock·/fill strict, /clone). */
+    default void updateNeighboursOnBlockSet(Pos pos, int oldState) {
+        int state = getBlockState(pos);
+        var block = org.domi.furnace.server.block.B.block(state);
+        if (org.domi.furnace.server.block.B.block(oldState) != block) BlockBehaviors.of(oldState).affectNeighborsAfterRemoval(oldState, this, pos, false);
+        updateNeighborsAt(pos, block);
+        if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) updateNeighbourForOutputSignal(pos, block);
+    }
 
     /** 뼛가루를 쓰는 동안 쓰기를 모으는 상자(Paper captureTreeGeneration). 없으면 null. */
     default BlockCapture blockCapture() { return null; }
@@ -366,7 +375,7 @@ public interface BlockLevel {
     default LevelFeature placedFeature(String id) { return null; }
 
     /** 그 바이옴의 첫 꽃 feature 의 내부 placed feature(getFlowerFeatures().get(0).config().feature()). 없으면 null. */
-    default LevelFeature biomeFlowerFeature(String biome) { return null; }
+    default LevelFeature biomeFlowerFeature(String biome, RandomSource random) { return null; }
 
     /**
      * ConfiguredFeature.place / PlacedFeature.place(level, generator, random, pos): 레벨 난수를 그대로 이어 쓰며 놓는다.
@@ -403,6 +412,9 @@ public interface BlockLevel {
 
     /** 게임룰 값(불리언). */
     boolean gameRule(String name);
+
+    /** ServerLevel.anyPlayerCloseEnoughForSpawning: 관전자 아닌 플레이어가 이 칸의 청크 가까이(8청크 안, 청크 가운데에서 128블록 안) 있는가. */
+    default boolean anyPlayerCloseEnoughForSpawning(Pos pos) { return true; }
 
     int gameRuleInt(String name);
 

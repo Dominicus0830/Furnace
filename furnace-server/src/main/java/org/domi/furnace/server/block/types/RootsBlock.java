@@ -7,7 +7,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Pos;
 
 @VanillaPort("net.minecraft.world.level.block.RootsBlock")
-public class RootsBlock extends BushBlock {
+public class RootsBlock extends VegetationBlock {
 
     private static final int SOUL_SOIL = B.id("soul_soil");
 

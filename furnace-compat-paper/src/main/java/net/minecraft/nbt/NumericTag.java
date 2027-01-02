@@ -1,24 +1,44 @@
 package net.minecraft.nbt;
 
-/** 수 태그의 공통 모양. 바닐라처럼 다른 종류로 읽으면 자바 기본형 변환(좁히기는 잘림)이다. */
-public abstract class NumericTag implements Tag {
+import java.util.Optional;
 
-    protected NumericTag() {}
+/** 수 태그의 공통 모양. 다른 종류로 읽으면 바닐라와 같은 변환(실수는 내림, 좁히기는 잘림)이다. */
+public sealed interface NumericTag extends PrimitiveTag permits ByteTag, ShortTag, IntTag, LongTag, FloatTag, DoubleTag {
+    byte byteValue();
 
-    public abstract long getAsLong();
+    short shortValue();
 
-    public abstract int getAsInt();
+    int intValue();
 
-    public abstract short getAsShort();
+    long longValue();
 
-    public abstract byte getAsByte();
+    float floatValue();
 
-    public abstract double getAsDouble();
+    double doubleValue();
 
-    public abstract float getAsFloat();
-
-    public abstract Number getAsNumber();
+    Number box();
 
     @Override
-    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
+    default Optional<Number> asNumber() { return Optional.of(box()); }
+
+    @Override
+    default Optional<Byte> asByte() { return Optional.of(byteValue()); }
+
+    @Override
+    default Optional<Short> asShort() { return Optional.of(shortValue()); }
+
+    @Override
+    default Optional<Integer> asInt() { return Optional.of(intValue()); }
+
+    @Override
+    default Optional<Long> asLong() { return Optional.of(longValue()); }
+
+    @Override
+    default Optional<Float> asFloat() { return Optional.of(floatValue()); }
+
+    @Override
+    default Optional<Double> asDouble() { return Optional.of(doubleValue()); }
+
+    @Override
+    default Optional<Boolean> asBoolean() { return Optional.of(byteValue() != 0); }
 }

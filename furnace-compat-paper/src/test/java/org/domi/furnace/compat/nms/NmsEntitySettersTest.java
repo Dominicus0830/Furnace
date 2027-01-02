@@ -105,9 +105,9 @@ class NmsEntitySettersTest {
     void detachedSettersAndMovesReplayInCallOrder() {
         Entity a = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         a.setPos(at.x() + 0.5, at.y(), at.z() + 5.5);
-        a.moveTo(at.x() + 1.5, at.y(), at.z() + 6.5, 10.0F, 0.0F);
+        a.snapTo(at.x() + 1.5, at.y(), at.z() + 6.5, 10.0F, 0.0F);
         Entity b = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-        b.moveTo(at.x() + 1.5, at.y(), at.z() + 7.5, 20.0F, 0.0F);
+        b.snapTo(at.x() + 1.5, at.y(), at.z() + 7.5, 20.0F, 0.0F);
         b.setPos(at.x() + 2.5, at.y(), at.z() + 7.5);
         b.setYRot(30.0F);
         assertEquals(at.x() + 2.5, b.getX());
@@ -129,7 +129,7 @@ class NmsEntitySettersTest {
     @Test
     void liveSettersChangeTheServerEntityOnItsOwner() {
         Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-        e.moveTo(at.x() + 3.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        e.snapTo(at.x() + 3.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
             var s = serverEntity(e);
@@ -166,7 +166,7 @@ class NmsEntitySettersTest {
     @Test
     void liveSetterFromAWorkerThreadWaitsForTheOwner() {
         Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-        e.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        e.snapTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
             e.setInvisible(true);   // 틱 스레드가 아닌 작업 스레드: 주인 region 에 맡겨 기다린다(다른 쓰기와 같은 규칙)
@@ -275,7 +275,7 @@ class NmsEntitySettersTest {
     void connectedPlayerMoveToAndDiscard() {
         var nms = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         var from = tp.player().location();
-        var mover = new Thread(() -> nms.moveTo(from.x() + 0.5, from.y(), from.z() + 0.5, 90.0F, 10.0F));   // 비 틱 스레드: 주인 region 이 대신 한다
+        var mover = new Thread(() -> nms.snapTo(from.x() + 0.5, from.y(), from.z() + 0.5, 90.0F, 10.0F));   // 비 틱 스레드: 주인 region 이 대신 한다
         mover.start();
         while (mover.isAlive()) server.tick(1);
         var after = tp.player().location();

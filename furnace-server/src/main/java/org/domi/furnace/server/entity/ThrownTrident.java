@@ -21,7 +21,7 @@ public class ThrownTrident extends AbstractArrow {
 
     public ThrownTrident(ChunkLevel level, int id, Targetable owner, ItemStack stack) {
         this(level, id);
-        EntityStackConfig.applyName(stack, this);
+        applyComponentsFromItemStack(stack);
         pickupItem = stack;
         setPos(owner.x(), owner.eyeY() - 0.1F, owner.z());
         setOwner(owner);

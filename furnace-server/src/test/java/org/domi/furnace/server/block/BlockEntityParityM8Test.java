@@ -113,7 +113,7 @@ class BlockEntityParityM8Test {
         assertEquals(helmet.itemId(), mob.getItemBySlot(EquipmentSlot.HEAD).itemId());
         assertEquals(1, mob.getItemBySlot(EquipmentSlot.HEAD).count(), "방어구 칸은 1개로 자른다");
         assertEquals(0.25F, mob.getEquipmentDropChance(EquipmentSlot.HEAD));
-        assertEquals(0.0F, mob.getEquipmentDropChance(EquipmentSlot.MAINHAND), "1.21.4 load: HandDropChances 가 없으면 0");
+        assertEquals(0.085F, mob.getEquipmentDropChance(EquipmentSlot.MAINHAND), "1.21.5+ load: drop_chances 에 없는 칸은 기본 0.085");
     }
 
     @Test
@@ -163,9 +163,9 @@ class BlockEntityParityM8Test {
 
     private static NbtCompound face(String... lines) {
         NbtCompound t = new NbtCompound();
-        NbtList l = new NbtList(NbtIo.TAG_STRING);
-        for (String s : lines) l.add(s);
-        t.putList("messages", l);
+        List<Object> l = new ArrayList<>();   // 1.21.5+: 글은 JSON 문자열이 아니라 NBT 값이다
+        for (String s : lines) l.add(org.domi.furnace.server.item.Snbt.parse(s));
+        t.putList("messages", (NbtList) org.domi.furnace.server.item.NbtVals.list(l));
         return t;
     }
 
@@ -197,7 +197,9 @@ class BlockEntityParityM8Test {
         assertTrue(sign.backText().message(0, false).content() instanceof Content.Selector, "이번에 읽지 않은 뒷면은 그대로");
         NbtCompound saved = sign.saveWithoutMetadata();
         assertFalse(saved.getCompound("front_text").contains("filtered_messages"), "풀린 두 판이 같으면 filtered_messages 는 쓰지 않는다");
-        assertEquals("{\"color\":\"red\",\"text\":\"풀림:@p\"}", saved.getCompound("front_text").getList("messages").get(0));
+        var first = (NbtCompound) saved.getCompound("front_text").getList("messages").items().get(0);
+        assertEquals("red", first.getString("color"));
+        assertEquals("풀림:@p", first.getString("text"));
     }
 
     @Test
@@ -246,7 +248,7 @@ class BlockEntityParityM8Test {
         assertFalse(s.hasGlowingText());
         NbtCompound out = s.save();
         assertEquals("black", out.getString("color"), "기본값도 늘 쓴다(fieldOf)");
-        assertEquals("\"x\"", out.getList("messages").get(0));
+        assertEquals("x", out.getList("messages").items().get(0));
     }
 
     // ------------------------------------------------------------------ 벌집

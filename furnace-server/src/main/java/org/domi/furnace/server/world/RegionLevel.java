@@ -220,6 +220,9 @@ public final class RegionLevel extends ChunkLevel {
     /** 이 레벨의 월드. */
     public World world() { return world; }
 
+    @Override
+    public org.domi.furnace.server.world.waypoint.Waypoints waypoints() { return world.waypoints(); }
+
     /** 틱 범위 밖 청크에서 한 틱에 흘릴 후처리 유체 칸 수 — 넓은 시야로 새 땅이 한꺼번에 올라와도 틱이 밀리지 않게 나눈다. */
     private static final int FAR_POST_FLUIDS = 8192;
 
@@ -496,13 +499,18 @@ public final class RegionLevel extends ChunkLevel {
                     : org.domi.furnace.server.entity.spawn.NaturalSpawner.spawningCategories(this, spawnState, spawnAnimals, spawnMonsters, spawnPassives);
             java.util.function.LongPredicate spawnNear = frozen || !gameEvents().listensNaturalSpawn() && game().i(org.domi.furnace.server.config.game.GameKeys.SPAWN_RANGE) >= 8 ? null
                     : naturalSpawnNear(gameEvents(), regionPlayers, world.viewDistance(), game().i(org.domi.furnace.server.config.game.GameKeys.SPAWN_RANGE));
-            for (int i = 0; i < count; i++) {
+            for (int i = 0; i < spawnCount; i++) {   // tickSpawningChunk: 천둥 → 자연 스폰
                 long k = tickingChunks[i];
                 int cx = Regionizer.chunkX(k), cz = Regionizer.chunkZ(k);
-                if (!spawnCategories.isEmpty() && i < spawnCount && (spawnNear == null || spawnNear.test(k)) && withinBorder(new org.domi.furnace.server.block.Pos(cx * 16 + 8, 64, cz * 16 + 8))) {
+                if (entityTicking.test(k)) tickThunder(cx, cz);
+                if (!spawnCategories.isEmpty() && (spawnNear == null || spawnNear.test(k)) && withinBorder(new org.domi.furnace.server.block.Pos(cx * 16 + 8, 64, cz * 16 + 8))) {
                     org.domi.furnace.server.entity.spawn.NaturalSpawner.spawnForChunk(this, cx, cz, spawnState, spawnCategories);
                 }
-                if (randomTicking.test(k)) tickChunk(cx, cz, zones == null ? speed : zones.randomTickSpeedAt(cx, cz, speed));   // ServerLevel.shouldTickBlocksAt
+            }
+            for (int i = spawnCount; i < count; i++) {   // 블록 틱 청크: 얼음·눈과 무작위 틱
+                long k = tickingChunks[i];
+                int cx = Regionizer.chunkX(k), cz = Regionizer.chunkZ(k);
+                tickChunk(cx, cz, zones == null ? speed : zones.randomTickSpeedAt(cx, cz, speed));
             }
             // ServerLevel.tickCustomSpawners: 청크 스폰·틱 뒤 팬텀 등 특수 스포너(doMobSpawning 일 때)
             if (spawnCount > 0 && gameRule("doMobSpawning")) {

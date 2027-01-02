@@ -289,6 +289,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wBorderBounds;
     private final EventBusImpl.Flag wBorderFinish;
     private final EventBusImpl.Flag wPlayerEditBook;
+    private final EventBusImpl.Flag wCustomClick;
     private final EventBusImpl.Flag wEntityChangeBlock;
     private final EventBusImpl.Flag wEntityBreakDoor;
 
@@ -614,6 +615,7 @@ public final class PluginGameEvents implements GameEvents {
         wBorderBounds = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeEvent.class);
         wBorderFinish = b.flag(org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent.class);
         wPlayerEditBook = b.flag(PlayerEditBookEvent.class);
+        wCustomClick = b.flag(org.domi.furnace.api.event.player.PlayerCustomClickEvent.class);
         wEntityChangeBlock = b.flag(org.domi.furnace.api.event.entity.EntityChangeBlockEvent.class);
         wEntityBreakDoor = b.flag(org.domi.furnace.api.event.entity.EntityBreakDoorEvent.class);
     }
@@ -3485,6 +3487,13 @@ public final class PluginGameEvents implements GameEvents {
     public void borderBoundsFinish(String dimension, double from, double to, double durationMs) {
         if (!wBorderFinish.on()) return;
         bus().call(new org.domi.furnace.api.event.world.WorldBorderBoundsChangeFinishEvent(dimension, from, to, durationMs));
+    }
+
+    @Override
+    public void customClick(Player p, String id, Object payload) {
+        if (!wCustomClick.on()) return;
+        String snbt = payload == null ? null : org.domi.furnace.server.item.Snbt.write(payload);
+        bus().call(new org.domi.furnace.api.event.player.PlayerCustomClickEvent(host.player(p), id, snbt));
     }
 
     @Override

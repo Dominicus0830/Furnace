@@ -45,19 +45,18 @@ class ItemFrame {
      */
     @Override
     protected void furnaceDetachedLoaded(CompoundTag tag) {
-        if (furnaceItemPresent(tag)) furnaceDetachedRotation = tag.getByte("ItemRotation") % 8;
-        furnaceDetachedSetDirection(Direction.from3DDataValue(tag.getByte("Facing")));
+        if (furnaceItemPresent(tag)) furnaceDetachedRotation = tag.getByteOr("ItemRotation", (byte) 0) % 8;
+        furnaceDetachedSetDirection(Direction.from3DDataValue(tag.getByteOr("Facing", (byte) 0)));
     }
 
     private static boolean furnaceItemPresent(CompoundTag tag) {
-        if (!tag.contains("Item", 10)) return false;
-        CompoundTag item = tag.getCompound("Item");
-        String id = item.getString("id");
+        if (!(tag.get("Item") instanceof net.minecraft.nbt.CompoundTag item)) return false;
+        String id = item.getStringOr("id", "");
         net.minecraft.resources.ResourceLocation key = net.minecraft.resources.ResourceLocation.tryParse(id);
         if (key == null || key.equals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("air"))
                 || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(key)) return false;
-        if (!item.contains("count", 99)) return true;
-        int count = item.getInt("count");
+        if (!(item.get("count") instanceof net.minecraft.nbt.NumericTag)) return true;
+        int count = item.getIntOr("count", 0);
         return count >= 1 && count <= 99;
     }
 }

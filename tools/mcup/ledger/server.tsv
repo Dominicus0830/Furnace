@@ -2,8 +2,8 @@
 65c264d47a3a	aa07466345c1	옮김	사람	FurnaceMain
 ccf72466ccbf	58e919f6727b	옮김	사람	FurnaceMain
 cee086dc77c2	8657b3298417	옮김	사람	FurnaceMain
-206ac1bf51a9	491e1157f925	옮김	주석	FurnaceMain#prepareSpawnArea
-e33915a0ae6b	454ad811bd0d	옮김	주석	FurnaceMain#startRemoteServices
+206ac1bf51a9	88dd6bd540c3	옮김	사람	FurnaceMain#prepareSpawnArea
+e33915a0ae6b	8912e40c4bd4	옮김	사람	FurnaceMain#startRemoteServices
 d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 0f63ce28772d	1efcd3453c2d	옮김	사람	ServerCore
 134ae961a5ef	8c926671e155	옮김	사람	ServerCore
@@ -19,7 +19,7 @@ d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 60696ddd218b	b1327316b5c6	옮김	사람	ServerCore
 6fc51cc8dc9d	a9e826dd98bc	옮김	사람	ServerCore
 76e40668e313	41cf48b6b916	옮김	사람	ServerCore
-7b864901300b	a765f435b0dd	옮김	사람	ServerCore
+7b864901300b	6259aad838f6	옮김	사람	ServerCore
 7cd510eed781	c892c0c8a21f	옮김	사람	ServerCore
 83be901ae1e6	821f3cc5fb7a	옮김	사람	ServerCore
 8941a2d35147	6aec6a3e188a	옮김	사람	ServerCore
@@ -74,50 +74,50 @@ ceb6f9f68578	831fe9d7b880	옮김	사람	advancement.Criterion,entity.AdvTriggers
 d498d456614b	cc8010001464	옮김	사람	advancement.Criterion,entity.AdvTriggers
 d9ae044f5024	8971d0e34a9e	옮김	사람	advancement.Criterion,entity.AdvTriggers
 e93119f5239f	95e6411e9df3	옮김	사람	advancement.Criterion,entity.AdvTriggers
-88ba8fd1beca	7b60f98cee88	옮김	사람	advancement.PlayerAdvancements
+88ba8fd1beca	324cbbb8c783	옮김	사람	advancement.PlayerAdvancements
 4cf7ac161666	69921584f093	옮김	주석	advancement.PlayerAdvancements#decorateName
 b797df439573	0fdb2ade12f5	옮김	주석	advancement.PlayerAdvancements#entityContext
+32ffd804489e	8b455a7eeabf	옮김	사람	advancement.PlayerAdvancements#flushDirty
 687facf20e0f	5de13b21ca45	옮김	이름	advancement.PlayerAdvancements#flushDirty
-659a1c337735	b766674a7320	옮김	이름	advancement.PlayerAdvancements#load
+659a1c337735	11ef54c74db7	옮김	사람	advancement.PlayerAdvancements#load
 4506a9b25abf	a199f51e47e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 afcdeb8a347e	0f86ca2b06e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
+d9f6f3597f01	357cd769165f	옮김	사람	block.ChunkLevel,world.poi.PoiSection
+05d900fb665f	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
 12da7024a015	10c58a432611	옮김	사람	block.dispenser.DispenseBehaviors
-1b6816ee7cf0	0ab6cddf0f2f	옮김	사람	block.dispenser.DispenseBehaviors
+1b6816ee7cf0	52a2286455eb	옮김	사람	block.dispenser.DispenseBehaviors
 20f92138f766	16da6a524e26	옮김	사람	block.dispenser.DispenseBehaviors
-219cdc5c8bdb	4fee9227bdb7	옮김	사람	block.dispenser.DispenseBehaviors
-223746cdc4d3	7b81d1d22725	옮김	사람	block.dispenser.DispenseBehaviors
-22d9c9a54ee1	099a1ed9bbae	옮김	사람	block.dispenser.DispenseBehaviors
-258cbf858b45	e434a18e15e7	옮김	사람	block.dispenser.DispenseBehaviors
+219cdc5c8bdb	5ea3952fb2fc	옮김	사람	block.dispenser.DispenseBehaviors
+22d9c9a54ee1	a209f00ce12e	옮김	사람	block.dispenser.DispenseBehaviors
+258cbf858b45	903b38a74d3d	옮김	사람	block.dispenser.DispenseBehaviors
 2830fedcc9e8	485855681930	옮김	사람	block.dispenser.DispenseBehaviors
 28da2564b5e2	170fdb09ea92	옮김	사람	block.dispenser.DispenseBehaviors
-313d6f34c098	833bc39fa889	옮김	사람	block.dispenser.DispenseBehaviors
-31711aeba8c4	2340ee269ec6	옮김	사람	block.dispenser.DispenseBehaviors
-43dfab0cc2b6	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
+313d6f34c098	e434a18e15e7	옮김	사람	block.dispenser.DispenseBehaviors
+3db799f200fe	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
 5ad3584b052d	4d9ef3b0ca41	옮김	사람	block.dispenser.DispenseBehaviors
-6187078b09f5	47d57fe9a3e3	옮김	사람	block.dispenser.DispenseBehaviors
+6187078b09f5	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
 7093e84954a9	03927ec569ce	옮김	사람	block.dispenser.DispenseBehaviors
-8082c274a63e	5ea3952fb2fc	옮김	사람	block.dispenser.DispenseBehaviors
-86a56c3f179e	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
+8082c274a63e	099a1ed9bbae	옮김	사람	block.dispenser.DispenseBehaviors
+86a56c3f179e	d73d63d91f38	옮김	사람	block.dispenser.DispenseBehaviors
 8ca163776ef4	7936a9958930	옮김	사람	block.dispenser.DispenseBehaviors
-8eddfb247709	7c609311575a	옮김	이름	block.dispenser.DispenseBehaviors
-8f882e0bb5e6	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
+8eddfb247709	4fee9227bdb7	옮김	사람	block.dispenser.DispenseBehaviors
+8f882e0bb5e6	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
 91118cfc9ec2	81c89c759335	옮김	사람	block.dispenser.DispenseBehaviors
 911858ab8a5e	7a01914b67cc	옮김	사람	block.dispenser.DispenseBehaviors
-933b1f4b1821	bd7160962039	옮김	사람	block.dispenser.DispenseBehaviors
-9a53b75eed31	d73d63d91f38	옮김	사람	block.dispenser.DispenseBehaviors
-a49db2341c37	8422204695c4	옮김	사람	block.dispenser.DispenseBehaviors
-adca5bc5ac68	ba707fe996a8	옮김	사람	block.dispenser.DispenseBehaviors
+9193515165a8	ba707fe996a8	옮김	사람	block.dispenser.DispenseBehaviors
+933b1f4b1821	8b7cfe7a2817	옮김	사람	block.dispenser.DispenseBehaviors
+9a53b75eed31	2340ee269ec6	옮김	사람	block.dispenser.DispenseBehaviors
+a49db2341c37	be636191ea36	옮김	사람	block.dispenser.DispenseBehaviors
 b0713b384028	e128a3fba100	옮김	사람	block.dispenser.DispenseBehaviors
 c83a0a74bdd7	2eb789af501a	옮김	사람	block.dispenser.DispenseBehaviors
 cec7f6701e30	6b374d2833da	옮김	사람	block.dispenser.DispenseBehaviors
 d22409f98cd5	8510c82f0042	옮김	사람	block.dispenser.DispenseBehaviors
-d743e62be913	aa18348e6453	옮김	사람	block.dispenser.DispenseBehaviors
-dbc14b5bc6d2	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
-e4cd7fae8f76	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
+d743e62be913	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
+e4cd7fae8f76	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
 f49faf5a8f4c	af8dfde14f58	옮김	사람	block.dispenser.DispenseBehaviors
-f9d5a5b00347	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
+f9d5a5b00347	47d57fe9a3e3	옮김	사람	block.dispenser.DispenseBehaviors
 589db7d86852	534b6de8678a	옮김	사람	block.dispenser.ProjectileDispense#execute
-ce788e43530c	d5689a3c64c9	옮김	주석	block.entity.PistonMovingBlockEntity#readBlockState
+ce788e43530c	7519544fc42e	옮김	사람	block.entity.PistonMovingBlockEntity#readBlockState
 09104c9e1660	97ac9be6db06	옮김	사람	block.types.CauldronInteraction
 157136d303c8	e7a67c6b5b6e	옮김	사람	block.types.CauldronInteraction
 16c45d66fbd1	7f51d5360af8	옮김	사람	block.types.CauldronInteraction
@@ -132,34 +132,453 @@ ce788e43530c	d5689a3c64c9	옮김	주석	block.entity.PistonMovingBlockEntity#rea
 a8d18cfd1e82	a68fe4a18fe5	옮김	사람	block.types.CauldronInteraction
 b65d69176e24	5231b14b9a30	옮김	사람	block.types.CauldronInteraction
 214ea26fcd5c	90b99a0c0fbc	옮김	사람	block.types.JigsawBlock,block.types.CrafterBlock
-b07d9afec9d8	76b16aafed4d	옮김	이름	bossbar.CustomBossEvents#load
-8b9bdaaf1936	545a8fd3131f	옮김	이름	bossbar.CustomBossEvents#save
+00bb311e6f96	b716ac19e3a4	옮김	사람	bossbar.CustomBossEvents
+12d4c6daed2e	cda4ad3763fd	옮김	사람	bossbar.CustomBossEvents
+150e7ead9bce	4bd21707a423	옮김	사람	bossbar.CustomBossEvents
+330c23f36336	14cf25926705	옮김	사람	bossbar.CustomBossEvents
+48cfd4f61e1b	95f1a4eeb0d7	옮김	사람	bossbar.CustomBossEvents
+506802690164	a7df77b44d20	옮김	사람	bossbar.CustomBossEvents
+673e30bbc820	4aaea5a1dabf	옮김	사람	bossbar.CustomBossEvents
+69715d606cbf	3057974dc3bc	옮김	사람	bossbar.CustomBossEvents
+813c264d0000	4c4d6d86a2ab	옮김	사람	bossbar.CustomBossEvents
+aa4e18c27f20	5b80f9ead06e	옮김	사람	bossbar.CustomBossEvents
+b5a20e39896f	1c036200c1b1	옮김	사람	bossbar.CustomBossEvents
+ba566c129865	156df8d70953	옮김	사람	bossbar.CustomBossEvents
+d3d0817e0243	44ec973d682e	옮김	사람	bossbar.CustomBossEvents
+ee85a5aec0cb	0b55eea5c120	옮김	사람	bossbar.CustomBossEvents
+ef8a5e114aea	72908701f362	옮김	사람	bossbar.CustomBossEvents
+f1fa3cc1278e	32024c2a711a	옮김	사람	bossbar.CustomBossEvents
+b07d9afec9d8	33c40b051931	옮김	사람	bossbar.CustomBossEvents#load
+8b9bdaaf1936	e3de63e018d6	옮김	사람	bossbar.CustomBossEvents#save
 2190eaa44983	44a7b0abaf36	옮김	사람	chat.PlayerChatState
 4a27bffbfdc6	b53d304e0a92	옮김	사람	chat.PlayerChatState
 bd16b2f07720	1f709bff1438	옮김	사람	chat.PlayerChatState
 ed9ee73df9c4	d5a094c973db	옮김	사람	chat.PlayerChatState
-983ba8cb1700	617db8a525bc	옮김	주석	command.ComponentUtils#tagAsString
-d1fc735c3e63	850484fc99ce	옮김	이름	command.NbtText#<clinit>
-e66afffbaeb6	65bc5c5a2c00	옮김	이름	command.NbtText#<clinit>
-231e6a42544f	9278c5ef1d9c	옮김	주석	command.arguments.ParticleArgument#floats
-05dbddb95a0a	2aedf276f3cf	옮김	이름	command.arguments.TagParser#<clinit>
+21308b3929c1	8b84a8602e4a	옮김	사람	command.NbtText
+37c9ad8bc164	9c57ac5cf606	옮김	사람	command.NbtText
+464568f23d0d	489705d0e3ae	옮김	사람	command.NbtText
+46c40246af83	9053b2e9c943	옮김	사람	command.NbtText
+506312013191	32684821bc9a	옮김	사람	command.NbtText
+7c65fd2aadfa	0864a4bea52b	옮김	사람	command.NbtText
+854ca586d475	1f50185d5e26	옮김	사람	command.NbtText
+ad77cbe16538	f9ffb546f4b2	옮김	사람	command.NbtText
+d1fc735c3e63	0286badb02ce	옮김	사람	command.NbtText
+d75d581b2cbe	05abc843c1a3	옮김	사람	command.NbtText
+e66afffbaeb6	767dfeeb8736	옮김	사람	command.NbtText
+e6750c42e4df	ffc44072de07	옮김	사람	command.NbtText
+05dbddb95a0a	ae3b10825e82	옮김	사람	command.arguments.TagParser
+182b26e55b93	13bbcda9a6d5	옮김	사람	command.arguments.TagParser
+55a58c1ee800	c6c14ef2e1c9	옮김	사람	command.arguments.TagParser
+72275f518689	8cb1c3c0357a	옮김	사람	command.arguments.TagParser
+755d57bcd02e	3ff8b9509edb	옮김	사람	command.arguments.TagParser
+7b515104ed8b	ed33e4e93b63	옮김	사람	command.arguments.TagParser
+85754afab57b	c1a8d3f88029	옮김	사람	command.arguments.TagParser
+92eaa007dd17	a28fb135e79d	옮김	사람	command.arguments.TagParser
+b122d6e3d553	3072785f58ce	옮김	사람	command.arguments.TagParser
+ed7a02444733	e9dc23fd9cb8	옮김	사람	command.arguments.TagParser
 ec10d4759cf5	1fd5f15dd0af	옮김	이름	command.arguments.TagParser#<init>
-c6a12dbbae0b	f78fb93c940c	옮김	이름	command.arguments.TagParser#expect
-e50241dac398	01f82469e3ac	옮김	이름	command.arguments.TagParser#hasElementSeparator
-32ce696a78fd	7781145a967e	옮김	이름	command.arguments.TagParser#parseTag
-5b6f2144520a	cf56aee4924c	옮김	모양	command.arguments.TagParser#parseTag
-2f46cf053ab5	e5854546094c	옮김	이름	command.arguments.TagParser#readArray
-4ceb2b65d149	64d4ae1f7ee8	옮김	이름	command.arguments.TagParser#readArrayTag
-a6be3f416c92	5455b94ba026	옮김	이름	command.arguments.TagParser#readKey
-c364b9a031e1	283ad3e644d4	옮김	이름	command.arguments.TagParser#readList
-29809569d885	7651d8528ae7	옮김	이름	command.arguments.TagParser#readListTag
-bd42ee08112d	7847bbcc5bf0	옮김	이름	command.arguments.TagParser#readStruct
-30b63f5e8bb5	e44a77d9173c	옮김	이름	command.arguments.TagParser#readTypedValue
-455dd43d46d9	5d4d3ba11080	옮김	이름	command.arguments.TagParser#readValue
+073077ed2da5	44ec973d682e	옮김	사람	command.arguments.snbt.Packrat
+079560506704	f02981b275c5	옮김	사람	command.arguments.snbt.Packrat
+07d8c86c905e	2d08de64ef3b	옮김	사람	command.arguments.snbt.Packrat
+0a8c13d1cc12	940c034fe3f0	옮김	사람	command.arguments.snbt.Packrat
+0b0a0b03a069	2698dca95a84	옮김	사람	command.arguments.snbt.Packrat
+0cc675e74d88	a6b15f919965	옮김	사람	command.arguments.snbt.Packrat
+0dab2a5e91d0	9a110638911c	옮김	사람	command.arguments.snbt.Packrat
+0fed07cd2278	5722909e602a	옮김	사람	command.arguments.snbt.Packrat
+12fdc68d581d	f036e8aca9af	옮김	사람	command.arguments.snbt.Packrat
+13e2e61a3b51	d4ed14e04f94	옮김	사람	command.arguments.snbt.Packrat
+14cc40f2d221	6f1789adc8e8	옮김	사람	command.arguments.snbt.Packrat
+16eee29345f4	70e81bdb23fa	옮김	사람	command.arguments.snbt.Packrat
+18587bf58207	f83370389d40	옮김	사람	command.arguments.snbt.Packrat
+19b00e7cb948	e9d4e90a9359	옮김	사람	command.arguments.snbt.Packrat
+1a661e6c05b8	de6c1cd1f845	옮김	사람	command.arguments.snbt.Packrat
+1c6f1874ecf9	6a776a1d76f1	옮김	사람	command.arguments.snbt.Packrat
+1c91d03d223a	d595c1e11e9d	옮김	사람	command.arguments.snbt.Packrat
+20ec39ca0e04	70bd733bcb4a	옮김	사람	command.arguments.snbt.Packrat
+213fe989980f	b6388c3af1d0	옮김	사람	command.arguments.snbt.Packrat
+219ee5844ad5	ec8cde17a78a	옮김	사람	command.arguments.snbt.Packrat
+21f301781bec	1aca8d2339a5	옮김	사람	command.arguments.snbt.Packrat
+26bc73258e7d	abc4a24f06fd	옮김	사람	command.arguments.snbt.Packrat
+27ed119d008b	0c5fa42982c8	옮김	사람	command.arguments.snbt.Packrat
+2852f2bce5c2	b8d786641045	옮김	사람	command.arguments.snbt.Packrat
+2987179b38dc	206524672efa	옮김	사람	command.arguments.snbt.Packrat
+29efe4f8e75a	f2e7b1941f0d	옮김	사람	command.arguments.snbt.Packrat
+2b1b93381476	e7b7e398b947	옮김	사람	command.arguments.snbt.Packrat
+2dca1c9bbf96	5d542d220ee0	옮김	사람	command.arguments.snbt.Packrat
+2df41c16679a	7c20e0cb928d	옮김	사람	command.arguments.snbt.Packrat
+2eb142af5e83	f179d4fd3e28	옮김	사람	command.arguments.snbt.Packrat
+2ed217d43e9e	7a3ad70915f5	옮김	사람	command.arguments.snbt.Packrat
+3158650a251a	7e4404a5b373	옮김	사람	command.arguments.snbt.Packrat
+3307a8c0d05f	d53cdcbf204e	옮김	사람	command.arguments.snbt.Packrat
+348a49a9df6f	c6a15d9ad1db	옮김	사람	command.arguments.snbt.Packrat
+34b7989b497f	5f776f2f33eb	옮김	사람	command.arguments.snbt.Packrat
+34edd7b7c555	8453b04b6459	옮김	사람	command.arguments.snbt.Packrat
+382c688be28f	3fad4c105bd8	옮김	사람	command.arguments.snbt.Packrat
+38dea83f2bd0	ef1649446069	옮김	사람	command.arguments.snbt.Packrat
+3947f0f260f0	95afc9ba02e3	옮김	사람	command.arguments.snbt.Packrat
+3a1efa5fc153	bebee56c54dc	옮김	사람	command.arguments.snbt.Packrat
+3a4e39cef83a	3f5b4864b30b	옮김	사람	command.arguments.snbt.Packrat
+3bd1768d894a	051e79dc1a0c	옮김	사람	command.arguments.snbt.Packrat
+3d5f86540413	638014c9bae9	옮김	사람	command.arguments.snbt.Packrat
+3fd745d68ba4	f1e607277d86	옮김	사람	command.arguments.snbt.Packrat
+4240add8a141	8453b04b6459	옮김	사람	command.arguments.snbt.Packrat
+42fd2a28927b	c48f615a98a0	옮김	사람	command.arguments.snbt.Packrat
+44c3007ee796	17ec80217a6e	옮김	사람	command.arguments.snbt.Packrat
+48254ce6ff1d	a51d2cefaa8d	옮김	사람	command.arguments.snbt.Packrat
+49701513a937	7d722bc49420	옮김	사람	command.arguments.snbt.Packrat
+4a65bcfd1bfd	e128a3fba100	옮김	사람	command.arguments.snbt.Packrat
+4b7688e104c5	4671148498e4	옮김	사람	command.arguments.snbt.Packrat
+4b7a404a6255	fc54d045ded8	옮김	사람	command.arguments.snbt.Packrat
+4cab27347d26	22419aa8c2ff	옮김	사람	command.arguments.snbt.Packrat
+508ff021c518	33e560835da9	옮김	사람	command.arguments.snbt.Packrat
+5193a8482297	8c79d515c6ff	옮김	사람	command.arguments.snbt.Packrat
+52a8301d6e3f	54e333f97926	옮김	사람	command.arguments.snbt.Packrat
+56d446cad4e8	bb0ede278e93	옮김	사람	command.arguments.snbt.Packrat
+56eba1f0a3b9	7e618b96272e	옮김	사람	command.arguments.snbt.Packrat
+5be8de7d694c	7571beb0eeef	옮김	사람	command.arguments.snbt.Packrat
+5cfd12a7cf1c	dcd2a4b7c125	옮김	사람	command.arguments.snbt.Packrat
+601489e00fbe	8453b04b6459	옮김	사람	command.arguments.snbt.Packrat
+6789ae33985c	8453b04b6459	옮김	사람	command.arguments.snbt.Packrat
+68aa64ee00e0	81f8dc2c2c83	옮김	사람	command.arguments.snbt.Packrat
+6bbf8f8494a9	e0788ecf3b7a	옮김	사람	command.arguments.snbt.Packrat
+6f15efcd9bf0	46fc936376f9	옮김	사람	command.arguments.snbt.Packrat
+6f8dc97f1656	2fd29d2ba290	옮김	사람	command.arguments.snbt.Packrat
+70127770b11d	03ae43615626	옮김	사람	command.arguments.snbt.Packrat
+703bc6604d74	9e688cfb73f7	옮김	사람	command.arguments.snbt.Packrat
+730751ccdae5	0730cd9835eb	옮김	사람	command.arguments.snbt.Packrat
+745f058badf7	6741ddc352a7	옮김	사람	command.arguments.snbt.Packrat
+762464552ee9	8c609a730dab	옮김	사람	command.arguments.snbt.Packrat
+7823322ac678	2730b06e48dc	옮김	사람	command.arguments.snbt.Packrat
+78a652111f9d	8453b04b6459	옮김	사람	command.arguments.snbt.Packrat
+78d9a98dff86	371f5cf739f6	옮김	사람	command.arguments.snbt.Packrat
+792b3b12a696	7b1e31793ab7	옮김	사람	command.arguments.snbt.Packrat
+7a261109dae6	8f4a96445008	옮김	사람	command.arguments.snbt.Packrat
+7bda9615350a	fe4d752b24bc	옮김	사람	command.arguments.snbt.Packrat
+7d47abf70660	155a93c01531	옮김	사람	command.arguments.snbt.Packrat
+7f12a5b55b3f	cc8d70495434	옮김	사람	command.arguments.snbt.Packrat
+8201b4b406c8	62adc1122b58	옮김	사람	command.arguments.snbt.Packrat
+82241b77a36b	85b64516b200	옮김	사람	command.arguments.snbt.Packrat
+822b6569be69	d439ec071f61	옮김	사람	command.arguments.snbt.Packrat
+833a8227852c	1a5bce130be2	옮김	사람	command.arguments.snbt.Packrat
+83f4dd422843	8a5849a0411c	옮김	사람	command.arguments.snbt.Packrat
+8488c8573764	e9c2f7cb74c0	옮김	사람	command.arguments.snbt.Packrat
+84ccf6e43afb	5d3a125d3f6f	옮김	사람	command.arguments.snbt.Packrat
+851b25c04023	80e6509baf38	옮김	사람	command.arguments.snbt.Packrat
+852769244f6f	36449f01a02a	옮김	사람	command.arguments.snbt.Packrat
+888a5d3027c3	963b44c4ecbf	옮김	사람	command.arguments.snbt.Packrat
+8b5ac79f16c5	cf30713e0612	옮김	사람	command.arguments.snbt.Packrat
+8ce283203bb1	ec0d73947c5b	옮김	사람	command.arguments.snbt.Packrat
+8d727e215692	aed4070e09b9	옮김	사람	command.arguments.snbt.Packrat
+8e4f391e5757	aed4070e09b9	옮김	사람	command.arguments.snbt.Packrat
+90170eaf1590	15ceb4c22bc6	옮김	사람	command.arguments.snbt.Packrat
+919b439d2c7d	3b4f85a671e6	옮김	사람	command.arguments.snbt.Packrat
+92c84de65c19	7b057b57d8cc	옮김	사람	command.arguments.snbt.Packrat
+937413f92ccd	1bd88b162c9e	옮김	사람	command.arguments.snbt.Packrat
+94ab6c248127	e128a3fba100	옮김	사람	command.arguments.snbt.Packrat
+96ce805d74cd	f3d487f5261c	옮김	사람	command.arguments.snbt.Packrat
+98c4d0116109	047d0d2a66b7	옮김	사람	command.arguments.snbt.Packrat
+9ac14bb5447f	48941fafdec3	옮김	사람	command.arguments.snbt.Packrat
+9c204b23909c	c8969dff92a7	옮김	사람	command.arguments.snbt.Packrat
+9c58c972ce89	d35381335543	옮김	사람	command.arguments.snbt.Packrat
+9c6593994490	e4b8fb824d67	옮김	사람	command.arguments.snbt.Packrat
+a385db9de773	16fcb8e01c74	옮김	사람	command.arguments.snbt.Packrat
+a621039c2333	e17e30b2dbd2	옮김	사람	command.arguments.snbt.Packrat
+a7a6551b63d3	41cf48b6b916	옮김	사람	command.arguments.snbt.Packrat
+a84d7db6c2bf	647b928a7e00	옮김	사람	command.arguments.snbt.Packrat
+a9556a0ff304	065edb23194d	옮김	사람	command.arguments.snbt.Packrat
+acd7e060e365	c27ec12f7e20	옮김	사람	command.arguments.snbt.Packrat
+ae8383f970e8	e0788ecf3b7a	옮김	사람	command.arguments.snbt.Packrat
+aeed4774ef8f	a4235b49dfc1	옮김	사람	command.arguments.snbt.Packrat
+afb8001a1f8c	6b8875e33ab4	옮김	사람	command.arguments.snbt.Packrat
+b09d4cffb345	958e92308e38	옮김	사람	command.arguments.snbt.Packrat
+b11d8640ecd3	feaf18d11d2c	옮김	사람	command.arguments.snbt.Packrat
+b1db370a7f06	42227e9ec49d	옮김	사람	command.arguments.snbt.Packrat
+b23cd2cb7b59	bcfd5e8b35e5	옮김	사람	command.arguments.snbt.Packrat
+b47a18eb0a9b	489924f00034	옮김	사람	command.arguments.snbt.Packrat
+b592116bab83	6d8fa8e1e794	옮김	사람	command.arguments.snbt.Packrat
+b9ad12f7781b	4cfd8d8bca92	옮김	사람	command.arguments.snbt.Packrat
+bc0eb7ce7aae	0118696725c5	옮김	사람	command.arguments.snbt.Packrat
+bcba623cf66f	7e938140b7aa	옮김	사람	command.arguments.snbt.Packrat
+bd46caa1afa2	8ea9683a3276	옮김	사람	command.arguments.snbt.Packrat
+beb32ecd6186	263f563dd884	옮김	사람	command.arguments.snbt.Packrat
+bfa6ddebe31d	8453b04b6459	옮김	사람	command.arguments.snbt.Packrat
+bffdbe4d1bbc	55b89f23f7c4	옮김	사람	command.arguments.snbt.Packrat
+c01a3108801d	ad0e9d108972	옮김	사람	command.arguments.snbt.Packrat
+c0fddbf9157b	03ddf32be60d	옮김	사람	command.arguments.snbt.Packrat
+c176789e8e03	12e4d0a02556	옮김	사람	command.arguments.snbt.Packrat
+c1b763969335	b7c1921e740e	옮김	사람	command.arguments.snbt.Packrat
+c3a329f34ce5	5d3a125d3f6f	옮김	사람	command.arguments.snbt.Packrat
+c6f396dcff82	69c3e14565ea	옮김	사람	command.arguments.snbt.Packrat
+c7494e324f62	e614791fb748	옮김	사람	command.arguments.snbt.Packrat
+c8f8e8c2b78e	7e006d11a65e	옮김	사람	command.arguments.snbt.Packrat
+cae96ada2e32	bd2d09b5e59b	옮김	사람	command.arguments.snbt.Packrat
+cd0a7cfaed35	30d6a4fba148	옮김	사람	command.arguments.snbt.Packrat
+d070dbf261a9	b56337b21c5c	옮김	사람	command.arguments.snbt.Packrat
+d25fa0d87a35	04beea58e1ab	옮김	사람	command.arguments.snbt.Packrat
+d2bca5dcf7b2	d58fd0953e4c	옮김	사람	command.arguments.snbt.Packrat
+d40a9a73bcb7	e4e430e846db	옮김	사람	command.arguments.snbt.Packrat
+d5cc5698c47a	9ab1df058e8d	옮김	사람	command.arguments.snbt.Packrat
+d5ed86079fea	899b608395a4	옮김	사람	command.arguments.snbt.Packrat
+d775ad1a63ff	d53cdcbf204e	옮김	사람	command.arguments.snbt.Packrat
+d8e6857e6e6d	df442db9ff54	옮김	사람	command.arguments.snbt.Packrat
+d98e31182026	dd401401b311	옮김	사람	command.arguments.snbt.Packrat
+da88f7da2bd8	bde7c91c944b	옮김	사람	command.arguments.snbt.Packrat
+dce2d9fb8add	8de4d16cffc0	옮김	사람	command.arguments.snbt.Packrat
+dd2ee347b7b1	04beea58e1ab	옮김	사람	command.arguments.snbt.Packrat
+df08323e1146	4effe79683f0	옮김	사람	command.arguments.snbt.Packrat
+dfac5c4a1513	bff4076a9481	옮김	사람	command.arguments.snbt.Packrat
+e0b9cbd6fe3e	a913f271029a	옮김	사람	command.arguments.snbt.Packrat
+e0c1b237a150	31cb85a295ed	옮김	사람	command.arguments.snbt.Packrat
+e177e8b9eab5	3041df05ba5c	옮김	사람	command.arguments.snbt.Packrat
+e1ad9b4d2989	d53cdcbf204e	옮김	사람	command.arguments.snbt.Packrat
+e4b5fdf0029d	6d428b9765cb	옮김	사람	command.arguments.snbt.Packrat
+e734e50a6f3e	963b44c4ecbf	옮김	사람	command.arguments.snbt.Packrat
+e7dba7677639	233f2fbcac51	옮김	사람	command.arguments.snbt.Packrat
+e8e7054dc5be	13a2475395c0	옮김	사람	command.arguments.snbt.Packrat
+e99f6bb47111	264c06132d1c	옮김	사람	command.arguments.snbt.Packrat
+f0749f38ec1d	fbb26143d6b9	옮김	사람	command.arguments.snbt.Packrat
+f4acd59fd87d	2c0a409bda3c	옮김	사람	command.arguments.snbt.Packrat
+f50244625f03	b3be2cf6a2d3	옮김	사람	command.arguments.snbt.Packrat
+f8521a637b6b	fe225782dc9f	옮김	사람	command.arguments.snbt.Packrat
+f9390ba60185	1e63656e6552	옮김	사람	command.arguments.snbt.Packrat
+fc9d98ad57d9	b9e6915ad2cb	옮김	사람	command.arguments.snbt.Packrat
+fd219bf94b06	614b50ade4d4	옮김	사람	command.arguments.snbt.Packrat
+fda5e33c39bc	0512128ffae7	옮김	사람	command.arguments.snbt.Packrat
+013093caa2e9	18e17c4f1d08	옮김	사람	command.arguments.snbt.SnbtGrammar
+01aed81c994b	2785815b3c8a	옮김	사람	command.arguments.snbt.SnbtGrammar
+08c516b94c46	15096a897cc8	옮김	사람	command.arguments.snbt.SnbtGrammar
+0d2a981c3ae7	4fb3cdfc52a2	옮김	사람	command.arguments.snbt.SnbtGrammar
+14a52dd720a2	2abf93fdce51	옮김	사람	command.arguments.snbt.SnbtGrammar
+16d2e659f5cf	258d48bc61f6	옮김	사람	command.arguments.snbt.SnbtGrammar
+1710c615b509	436093bcad6e	옮김	사람	command.arguments.snbt.SnbtGrammar
+19133f0b2bb5	2ca294ba1dba	옮김	사람	command.arguments.snbt.SnbtGrammar
+20c009de5a22	ac812abb1127	옮김	사람	command.arguments.snbt.SnbtGrammar
+20c2bc0ab178	8c8100426adb	옮김	사람	command.arguments.snbt.SnbtGrammar
+23d21d0b4a02	a4af614ad2cd	옮김	사람	command.arguments.snbt.SnbtGrammar
+26d9d17220d4	9cc6716c1627	옮김	사람	command.arguments.snbt.SnbtGrammar
+2a07e552970a	4d6ed9600ca1	옮김	사람	command.arguments.snbt.SnbtGrammar
+2bff40467097	7dad813e5c28	옮김	사람	command.arguments.snbt.SnbtGrammar
+2f02c13ec283	6eff2dd57af9	옮김	사람	command.arguments.snbt.SnbtGrammar
+32999437e276	2684b1443cac	옮김	사람	command.arguments.snbt.SnbtGrammar
+3a37228b69ca	9a0b88cb51ce	옮김	사람	command.arguments.snbt.SnbtGrammar
+3d02cbc0ad8d	12a1ac7b421a	옮김	사람	command.arguments.snbt.SnbtGrammar
+40493efb159c	72899cb29eec	옮김	사람	command.arguments.snbt.SnbtGrammar
+4364aeb3516e	4b131e09e437	옮김	사람	command.arguments.snbt.SnbtGrammar
+45b493b0630b	455e9eddff16	옮김	사람	command.arguments.snbt.SnbtGrammar
+4b22cc3b8a81	a37ca9c11feb	옮김	사람	command.arguments.snbt.SnbtGrammar
+4fe8a9cbeb1c	fd1541524c29	옮김	사람	command.arguments.snbt.SnbtGrammar
+54161030236f	fd1541524c29	옮김	사람	command.arguments.snbt.SnbtGrammar
+5b6c002b1fa3	24ddd656b58d	옮김	사람	command.arguments.snbt.SnbtGrammar
+5bc2aebbb7ed	5b5c73b3abab	옮김	사람	command.arguments.snbt.SnbtGrammar
+5c5033cb23f8	82a47d3ff7a9	옮김	사람	command.arguments.snbt.SnbtGrammar
+61bde8c9acc0	ac496c981744	옮김	사람	command.arguments.snbt.SnbtGrammar
+61c5e7bde1d8	4abd11327e43	옮김	사람	command.arguments.snbt.SnbtGrammar
+6389b98dacab	0c2cd0b90980	옮김	사람	command.arguments.snbt.SnbtGrammar
+6a4541390c46	fd49e6abe855	옮김	사람	command.arguments.snbt.SnbtGrammar
+6e2739ea7ef4	ce7730ab3811	옮김	사람	command.arguments.snbt.SnbtGrammar
+723f1cb95006	b11a602315da	옮김	사람	command.arguments.snbt.SnbtGrammar
+77c5492e4401	2d7d966c2839	옮김	사람	command.arguments.snbt.SnbtGrammar
+794b5d6d4fc7	06e6f577f7d8	옮김	사람	command.arguments.snbt.SnbtGrammar
+7d40835a6565	f6e33bbfbecb	옮김	사람	command.arguments.snbt.SnbtGrammar
+83d42bfb9838	a6ad5b364470	옮김	사람	command.arguments.snbt.SnbtGrammar
+8f95edaf9e54	f179d4fd3e28	옮김	사람	command.arguments.snbt.SnbtGrammar
+92f8a07ae356	02b239f3a24e	옮김	사람	command.arguments.snbt.SnbtGrammar
+953b8a4ab108	44ffe3780625	옮김	사람	command.arguments.snbt.SnbtGrammar
+9575fe917874	8e67b73dd81a	옮김	사람	command.arguments.snbt.SnbtGrammar
+9a9c60133c0a	fd1541524c29	옮김	사람	command.arguments.snbt.SnbtGrammar
+9c07520d2ad3	9b1393c65468	옮김	사람	command.arguments.snbt.SnbtGrammar
+a74d75eba08b	272eb1280576	옮김	사람	command.arguments.snbt.SnbtGrammar
+b01c49235094	1fd79b9de5b5	옮김	사람	command.arguments.snbt.SnbtGrammar
+b40938b35bbf	90165acc4a7f	옮김	사람	command.arguments.snbt.SnbtGrammar
+b9e5b294793e	47a14e0eff7e	옮김	사람	command.arguments.snbt.SnbtGrammar
+bf53914bd247	11cc2e79d32c	옮김	사람	command.arguments.snbt.SnbtGrammar
+c015967a64b5	7dad813e5c28	옮김	사람	command.arguments.snbt.SnbtGrammar
+c4eb303d700b	81a11515e7be	옮김	사람	command.arguments.snbt.SnbtGrammar
+c667757a43f0	46a017fd959d	옮김	사람	command.arguments.snbt.SnbtGrammar
+ca2eba7a654e	e128a3fba100	옮김	사람	command.arguments.snbt.SnbtGrammar
+d2f9210b22df	f4c335a63254	옮김	사람	command.arguments.snbt.SnbtGrammar
+d5374542c201	e128a3fba100	옮김	사람	command.arguments.snbt.SnbtGrammar
+d63323212b0a	28975c4ad67c	옮김	사람	command.arguments.snbt.SnbtGrammar
+e3ecd15676a9	b1235c0dec82	옮김	사람	command.arguments.snbt.SnbtGrammar
+e3fd2c5568a1	f02d88c05f3f	옮김	사람	command.arguments.snbt.SnbtGrammar
+ec8838739dc4	fd1541524c29	옮김	사람	command.arguments.snbt.SnbtGrammar
+eceff673456d	89c4e1c9e15f	옮김	사람	command.arguments.snbt.SnbtGrammar
+edea03745418	8effc8c5f3af	옮김	사람	command.arguments.snbt.SnbtGrammar
+ee9506961779	8c291f270758	옮김	사람	command.arguments.snbt.SnbtGrammar
+f2f74e32f38d	0a2cec8502e5	옮김	사람	command.arguments.snbt.SnbtGrammar
+f3d7d02996c6	c9e77e65150c	옮김	사람	command.arguments.snbt.SnbtGrammar
+f567af562180	ba470de3c46b	옮김	사람	command.arguments.snbt.SnbtGrammar
+f710b933260e	173cffcbcbab	옮김	사람	command.arguments.snbt.SnbtGrammar
+f888b887cf96	79a85c70fe57	옮김	사람	command.arguments.snbt.SnbtGrammar
+f8f668b13c83	8878942d0890	옮김	사람	command.arguments.snbt.SnbtGrammar
+f975e7cd10dc	f70c5d282278	옮김	사람	command.arguments.snbt.SnbtGrammar
+fd072dd66ddb	b2c9d0cc6b83	옮김	사람	command.arguments.snbt.SnbtGrammar
+fe1da983a500	74c032fc8ee4	옮김	사람	command.arguments.snbt.SnbtGrammar
 3b0926fe510d	a83f56a0ea45	옮김	사람	config.ServerProperties
+80ee97a24b31	632f52bc8ff8	옮김	사람	config.ServerProperties
 8f3735351511	4628c95aa4c7	옮김	사람	config.ServerProperties
+635c2f5b238f	4854e34152dc	옮김	사람	data.DynamicRegistries
 84403f01b03a	b08c4016e40e	옮김	사람	data.DynamicRegistries#load
+41b5edeb54d7	19fdc9744ea9	옮김	사람	data.StrictJson
 8a5e78fa3c4c	25725cbd0eb3	옮김	사람	data.TagLoader#build
+005c79e45539	4a0f0d0d2122	옮김	사람	dialog.DialogData
+02860cab7aac	ac5c818e3e37	옮김	사람	dialog.DialogData
+04d668f51755	48f45ec4ab24	옮김	사람	dialog.DialogData
+057af6c2435a	06714de261ec	옮김	사람	dialog.DialogData
+063924360002	31e0d2f12670	옮김	사람	dialog.DialogData
+0826c2d80d69	d7ad2bacbafb	옮김	사람	dialog.DialogData
+085530f4ead9	615c6d1baf51	옮김	사람	dialog.DialogData
+08b006a59c65	4e41fae7dfe9	옮김	사람	dialog.DialogData
+08c3ad4ba684	d5abf88a07c3	옮김	사람	dialog.DialogData
+0c0ec495a6d9	b3867f6afba0	옮김	사람	dialog.DialogData
+0d7d97da3f1d	df8a59b41f45	옮김	사람	dialog.DialogData
+0d7ea589cb91	f2a3191c7a23	옮김	사람	dialog.DialogData
+0e1bb8a5fa87	8ec1fd7852fe	옮김	사람	dialog.DialogData
+120e96937886	e7682cbd3afd	옮김	사람	dialog.DialogData
+13ea8210d845	1a8d94322388	옮김	사람	dialog.DialogData
+1533246cec07	016602185bac	옮김	사람	dialog.DialogData
+15b99c0ed747	4217d5a01422	옮김	사람	dialog.DialogData
+182771609847	9366aee903d9	옮김	사람	dialog.DialogData
+1834faf0eccd	d4f8d82d324c	옮김	사람	dialog.DialogData
+195ac1c7a89c	87e71224971f	옮김	사람	dialog.DialogData
+1a91190f6ead	e128a3fba100	옮김	사람	dialog.DialogData
+1b1f83fb931d	c4296c7b9f5f	옮김	사람	dialog.DialogData
+1d3f92f72af4	d7ad2bacbafb	옮김	사람	dialog.DialogData
+1e572ebd2b83	f5460d6f7f05	옮김	사람	dialog.DialogData
+1e87d27f5465	6301bf402537	옮김	사람	dialog.DialogData
+2377d1144b6a	e128a3fba100	옮김	사람	dialog.DialogData
+257fbec4fed9	f0c8c716d785	옮김	사람	dialog.DialogData
+25ab9ce46b00	765cecef0193	옮김	사람	dialog.DialogData
+27207a86d7ab	90b698a966ec	옮김	사람	dialog.DialogData
+2b3458d9b5d3	455e9eddff16	옮김	사람	dialog.DialogData
+2c7ef43792cb	4b9433b56832	옮김	사람	dialog.DialogData
+2cf61b5730df	7ac16ba8fdf9	옮김	사람	dialog.DialogData
+2d8580215f16	6301bf402537	옮김	사람	dialog.DialogData
+2e2ab816575f	8deada1a1a89	옮김	사람	dialog.DialogData
+3198cf7fe869	f5460d6f7f05	옮김	사람	dialog.DialogData
+3347b96c1cc3	293fc2a46c68	옮김	사람	dialog.DialogData
+351622b97cbd	464c159cf64f	옮김	사람	dialog.DialogData
+3563160e1bb6	e128a3fba100	옮김	사람	dialog.DialogData
+37db649941d9	5fadaebcdf6d	옮김	사람	dialog.DialogData
+39016954dc89	e128a3fba100	옮김	사람	dialog.DialogData
+3969efe41978	36741ddd8c23	옮김	사람	dialog.DialogData
+397c87a8255e	05c8d0b16364	옮김	사람	dialog.DialogData
+398219cd4dd8	464c159cf64f	옮김	사람	dialog.DialogData
+3a528cc95311	99359fe70200	옮김	사람	dialog.DialogData
+3dc5736a7e73	c9d578323084	옮김	사람	dialog.DialogData
+3fb91ac40cf2	d071e4f6e674	옮김	사람	dialog.DialogData
+402195fba5eb	b723a272a431	옮김	사람	dialog.DialogData
+4061f743aa58	7a125abd0326	옮김	사람	dialog.DialogData
+407f39881574	6a469a4e4475	옮김	사람	dialog.DialogData
+412fd8f923f5	502d8a6ddcff	옮김	사람	dialog.DialogData
+42506eb4fe60	ccffa907bde7	옮김	사람	dialog.DialogData
+4257822a0930	fc049fbe33ac	옮김	사람	dialog.DialogData
+44c9d8b1fdc5	b5fa703b25b6	옮김	사람	dialog.DialogData
+46c6145dca0f	42c693e13f40	옮김	사람	dialog.DialogData
+490ec1e56e99	c0acf1f57c1f	옮김	사람	dialog.DialogData
+49113fb0a756	01a1d2b4c824	옮김	사람	dialog.DialogData
+493de63b392f	da9169b99e82	옮김	사람	dialog.DialogData
+4ae5d2469e9b	b5dc37fa547b	옮김	사람	dialog.DialogData
+4b2fd78600d4	44ec973d682e	옮김	사람	dialog.DialogData
+4bedd6f5ea47	1993e3693376	옮김	사람	dialog.DialogData
+4c124ac36750	57f9d8f7e98c	옮김	사람	dialog.DialogData
+4ee2fe9b586b	9beb6629b511	옮김	사람	dialog.DialogData
+50ea3ae019ba	e128a3fba100	옮김	사람	dialog.DialogData
+513c5f064f67	f179d4fd3e28	옮김	사람	dialog.DialogData
+517d460bb150	81bb6632e4b1	옮김	사람	dialog.DialogData
+55a2d134ef4f	f0d4a3a23211	옮김	사람	dialog.DialogData
+57b2b5ebb546	f7b91c0ca3e9	옮김	사람	dialog.DialogData
+5980509df413	a003594a372b	옮김	사람	dialog.DialogData
+5ed1221c4d2d	57ce39765973	옮김	사람	dialog.DialogData
+5fa2651b642e	4307f5815a67	옮김	사람	dialog.DialogData
+6185a914945c	f5460d6f7f05	옮김	사람	dialog.DialogData
+63ef9bcdf1c1	849309084871	옮김	사람	dialog.DialogData
+664989f8cea4	d4d9a9808d2e	옮김	사람	dialog.DialogData
+692624ebab24	3e6d533055b9	옮김	사람	dialog.DialogData
+6a1d1b4f93fb	58d3a329d00e	옮김	사람	dialog.DialogData
+6a8b9faabea2	46c56d20a5f8	옮김	사람	dialog.DialogData
+6bef00fecda0	42c693e13f40	옮김	사람	dialog.DialogData
+6daca9d855e0	53e76d565b3c	옮김	사람	dialog.DialogData
+6e5387b569e1	4d594d6c84b6	옮김	사람	dialog.DialogData
+6e549cca5fb4	b7614141546a	옮김	사람	dialog.DialogData
+6f9f939e4aa3	e0d6e2d19d32	옮김	사람	dialog.DialogData
+7040d0ed1ae2	91932a85d809	옮김	사람	dialog.DialogData
+717dc284ee66	59fcdfe014d3	옮김	사람	dialog.DialogData
+73de5f9629e7	dcff6b4cab56	옮김	사람	dialog.DialogData
+75458572f2f6	41c749bf8b52	옮김	사람	dialog.DialogData
+7669a5e8a0ab	053fcc91f83e	옮김	사람	dialog.DialogData
+7803dcb0eb2b	b75c56e8f65d	옮김	사람	dialog.DialogData
+7a880a6ea9ce	803217eaae59	옮김	사람	dialog.DialogData
+7c32e96ba77a	ace7f63befb4	옮김	사람	dialog.DialogData
+7d16f31677ba	f0f12d9c8224	옮김	사람	dialog.DialogData
+7fa03c7fb13a	42c693e13f40	옮김	사람	dialog.DialogData
+81ee1d61cb5e	7cba76d412be	옮김	사람	dialog.DialogData
+868ab117970e	a532aede0c28	옮김	사람	dialog.DialogData
+881950edaf87	61c49a7ea7f1	옮김	사람	dialog.DialogData
+8eed4c2a3d6a	f5460d6f7f05	옮김	사람	dialog.DialogData
+8f6f2d4e2c04	29e39180fa3a	옮김	사람	dialog.DialogData
+91bf115440b5	58f057b70328	옮김	사람	dialog.DialogData
+942a2d48bfce	0d089e9d73ff	옮김	사람	dialog.DialogData
+9460a2fa6c7f	4bdf62f5f3ce	옮김	사람	dialog.DialogData
+954f617edc8c	68f2cbafbaf5	옮김	사람	dialog.DialogData
+96425ee6eba0	02722d9f126f	옮김	사람	dialog.DialogData
+97cca07f2aa0	a5fb666f470a	옮김	사람	dialog.DialogData
+9837c1766158	2f8af8a095c2	옮김	사람	dialog.DialogData
+98bb532b1cd3	455e9eddff16	옮김	사람	dialog.DialogData
+9b3121b78cec	42c693e13f40	옮김	사람	dialog.DialogData
+9d8910ccf214	7d915b93ce09	옮김	사람	dialog.DialogData
+9fa6fdfe6036	7e16e93718ed	옮김	사람	dialog.DialogData
+a4b246a1eb05	2da2b6683e91	옮김	사람	dialog.DialogData
+a4c750fe3169	a9e1fd67ca90	옮김	사람	dialog.DialogData
+a4f331217cf3	3dbd700760dc	옮김	사람	dialog.DialogData
+aa6183b0b21d	4307f5815a67	옮김	사람	dialog.DialogData
+b0a0ec88b919	f5460d6f7f05	옮김	사람	dialog.DialogData
+b48bb15bb78c	a6d184ded262	옮김	사람	dialog.DialogData
+b505a8e2a6fc	d7ad2bacbafb	옮김	사람	dialog.DialogData
+b7e73afb596e	208686a48b75	옮김	사람	dialog.DialogData
+ba194e2833bc	dad9822af7b0	옮김	사람	dialog.DialogData
+bb09affb3b72	4a52de516bb3	옮김	사람	dialog.DialogData
+bea171019d3f	fab1c576cefb	옮김	사람	dialog.DialogData
+c089b5c72fa0	ae4c63f203eb	옮김	사람	dialog.DialogData
+c301a954bf28	e82f5fef4d16	옮김	사람	dialog.DialogData
+c3abd34280fb	12905976a778	옮김	사람	dialog.DialogData
+c4acfcf8a5f4	50da18304fa4	옮김	사람	dialog.DialogData
+c6558737cf72	e0cb40bae6c2	옮김	사람	dialog.DialogData
+c7c66c42d923	4a1b68a6caf4	옮김	사람	dialog.DialogData
+c88843c26437	f5993570466e	옮김	사람	dialog.DialogData
+cc9087eabd07	363b1369d181	옮김	사람	dialog.DialogData
+cd01017e129f	f7b91c0ca3e9	옮김	사람	dialog.DialogData
+cdb1d9c041db	f7b91c0ca3e9	옮김	사람	dialog.DialogData
+d4fffd53b890	fe38ea400063	옮김	사람	dialog.DialogData
+d519a137e896	20202c2149e3	옮김	사람	dialog.DialogData
+d687bae91def	6301bf402537	옮김	사람	dialog.DialogData
+d982c0c0f7ed	b0d530455770	옮김	사람	dialog.DialogData
+dad7808833fe	f7b91c0ca3e9	옮김	사람	dialog.DialogData
+db1a351f586f	f5460d6f7f05	옮김	사람	dialog.DialogData
+db1cf6fc9f09	875553f83e26	옮김	사람	dialog.DialogData
+dc27fbca4ffb	01abdc919ccb	옮김	사람	dialog.DialogData
+dd3e7e14d73e	be12bb9e53dc	옮김	사람	dialog.DialogData
+df0878d67b52	9548b34f1eee	옮김	사람	dialog.DialogData
+e259ebc0d7f2	42c693e13f40	옮김	사람	dialog.DialogData
+e2ca3d2785d0	2e9c25313f37	옮김	사람	dialog.DialogData
+e93d06d75913	0a4cba9f1c8c	옮김	사람	dialog.DialogData
+e9d824d5bd5a	7dd9ff9ac1ac	옮김	사람	dialog.DialogData
+eb0012655b92	9406edd86a58	옮김	사람	dialog.DialogData
+ec41a85c8a17	55cbb619c933	옮김	사람	dialog.DialogData
+ec99955a71c0	6ac4a1591c16	옮김	사람	dialog.DialogData
+ecacae476743	7a18e094c1cb	옮김	사람	dialog.DialogData
+f044bdf23807	2cb64a075c6b	옮김	사람	dialog.DialogData
+f0b5822f9bf2	f7b91c0ca3e9	옮김	사람	dialog.DialogData
+f0f33ca0071b	8deada1a1a89	옮김	사람	dialog.DialogData
+f36a9c6560db	b0d530455770	옮김	사람	dialog.DialogData
+f56a5b2a2924	7bbe620ef172	옮김	사람	dialog.DialogData
+f69deae1e3d5	0c3035eb380a	옮김	사람	dialog.DialogData
+f771f2da3605	cc41df993c12	옮김	사람	dialog.DialogData
+f9a54e96b4b1	61c49a7ea7f1	옮김	사람	dialog.DialogData
+fab8e960ddc0	8193933e5ce4	옮김	사람	dialog.DialogData
+fb50343d0c1d	3eb66854fa10	옮김	사람	dialog.DialogData
+fbbe344b4ded	6c80255ed486	옮김	사람	dialog.DialogData
+ff9ca899477b	c26a30e37147	옮김	사람	dialog.DialogData
 82a20084cb60	5267f40ef639	옮김	사람	entity.spawn.SpawnUtil
 238b9a3425a4	9862da6b177e	옮김	사람	function.FunctionLibrary
 88a307910bc3	bb79259397e6	옮김	사람	function.FunctionLibrary
@@ -167,24 +586,100 @@ beb83bc994d7	4fa00f25425e	옮김	사람	function.FunctionLibrary
 14216ec7259d	f48437347702	옮김	사람	function.FunctionManager
 aa4b689eff4b	4723ca74cfba	옮김	사람	function.FunctionManager
 eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
+b56b76e4dcd2	d297d271f224	옮김	사람	gametest.GameTestRunner
+032db2dbe81f	77ed0c2eee1e	옮김	사람	item.ComponentPatch
+0b2871f3dac2	50f270bdc83d	옮김	사람	item.ComponentPatch
+4c66ce4938b8	4c1ac22416ef	옮김	사람	item.ComponentPatch
+7f74ce68ba23	0ff91620ba5f	옮김	사람	item.ComponentPatch
+8881796450b2	996d333cb2a8	옮김	사람	item.ComponentPatch
+a3d4f318fbb0	953380779db8	옮김	사람	item.ComponentPatch
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
+c6d6360a70fd	58cb5b89c0e4	옮김	사람	item.ComponentPatch
 cdb61c63e4f7	12e6135152ea	옮김	사람	item.ComponentPatch
+e9a15cdc0e18	c05e0e5ff5ac	옮김	사람	item.ComponentPatch
 f56ab51ae810	a74c86c44c2d	옮김	사람	item.ComponentPatch
-4c66ce4938b8	0cb6e560a118	옮김	이름	item.ComponentPatch#<clinit>
-6216a3327199	dc66200f38a1	옮김	이름	item.ComponentPatch#encode
-7052e3ba1d34	84e6e9170157	옮김	이름	item.ComponentPatch#encode
-2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
-54546423ae40	6d92d012cc1e	옮김	이름	item.FlatText#parse
-581650d99c2f	df4ca8227326	옮김	이름	item.FlatText#parse
-d02e7da0c870	9b5fe217785a	옮김	이름	item.FlatText#parse
-eb7337434006	6d92d012cc1e	옮김	이름	item.FlatText#parse
+f7a4f71ea22c	dc66200f38a1	옮김	사람	item.ComponentPatch
+18cd8ac34bca	9dfaae8d8e09	옮김	사람	item.DataComponents
+2fbbf879c3cc	c3816d1196c0	옮김	사람	item.DataComponents
+fdd7605e9f02	0e66cb35330e	옮김	사람	item.DataComponents
+54546423ae40	ca4ded9b3967	옮김	사람	item.FlatText#parse
+eb7337434006	bcf4f48bd3c7	옮김	사람	item.FlatText#parse
+009861c5bcc6	323ceb3cb4e4	옮김	사람	item.HashOps
+03bf01dcccc4	c4c2506d0ef6	옮김	사람	item.HashOps
+0405986701e2	581fa449acb7	옮김	사람	item.HashOps
+06a3e5d3e6c4	e4bb5cb561fb	옮김	사람	item.HashOps
+0a4140fe93ae	3c6d22739226	옮김	사람	item.HashOps
+0b5ca6ce8f07	862008e10e9d	옮김	사람	item.HashOps
+1391c3d06fcc	3319be43b90b	옮김	사람	item.HashOps
+1483d850147d	939f9b2bf0f5	옮김	사람	item.HashOps
+160d3accdc48	6c461bf4a43f	옮김	사람	item.HashOps
+229dd74190b5	10560052f952	옮김	사람	item.HashOps
+2751cc04f0ef	bf5e71aaf631	옮김	사람	item.HashOps
+28b06e53115c	bf5e71aaf631	옮김	사람	item.HashOps
+29cfd4e6539c	00a58aa2a875	옮김	사람	item.HashOps
+2a7e0e12e068	7197ff1587fe	옮김	사람	item.HashOps
+2bbea1ace4d1	bafbafd2a865	옮김	사람	item.HashOps
+2f639a611f0b	b775f4956e36	옮김	사람	item.HashOps
+388e4711c80e	9be966449b7d	옮김	사람	item.HashOps
+3df7edfe5050	b34fc3923d28	옮김	사람	item.HashOps
+421165db3063	337140663933	옮김	사람	item.HashOps
+452cdc28d3bd	daaf05fd4548	옮김	사람	item.HashOps
+482d675d0366	621857e3e679	옮김	사람	item.HashOps
+4b64e9aa7dd9	b5101f1e08fe	옮김	사람	item.HashOps
+4f08641e2134	72e62516a050	옮김	사람	item.HashOps
+580a1d489a65	3e3b47875ed1	옮김	사람	item.HashOps
+5a134d56122e	22ec15706ceb	옮김	사람	item.HashOps
+5ca4d3c69351	6c461bf4a43f	옮김	사람	item.HashOps
+5e08e3180f84	c2d9aa2f6d5c	옮김	사람	item.HashOps
+61be34abd9cd	295f4d4c2818	옮김	사람	item.HashOps
+650bfc05e61c	c4e784f902ff	옮김	사람	item.HashOps
+671820e559ab	3fe9671e0acc	옮김	사람	item.HashOps
+67198dd58a3f	dfae71eb958c	옮김	사람	item.HashOps
+6b7b172c43a6	35822f47109d	옮김	사람	item.HashOps
+6c4ec2fef113	eff327d86233	옮김	사람	item.HashOps
+71564805f42d	f73482133d3b	옮김	사람	item.HashOps
+742b84301232	fde64e8b8acf	옮김	사람	item.HashOps
+745bcd6025b0	bd47fd0abb9c	옮김	사람	item.HashOps
+7a886b521627	080c16158fc2	옮김	사람	item.HashOps
+84384349fa05	adf9471835a9	옮김	사람	item.HashOps
+884d5d0eaede	5d210f8d3c41	옮김	사람	item.HashOps
+95c476f07bb9	060a6df57dfa	옮김	사람	item.HashOps
+a2c59f66227d	372e5e926956	옮김	사람	item.HashOps
+a63b86f3a4b6	29bc8a22ad1d	옮김	사람	item.HashOps
+a7990c8dc281	2331948076f3	옮김	사람	item.HashOps
+a7adf8871c28	324562cb6bac	옮김	사람	item.HashOps
+a9ea6c0b5d5f	900a519d4c1c	옮김	사람	item.HashOps
+b0439ed41d2b	80dd86478e6c	옮김	사람	item.HashOps
+b38d40614230	581fa449acb7	옮김	사람	item.HashOps
+b82c40a5e54f	73577de8579d	옮김	사람	item.HashOps
+c0bf445bd773	273cc7804cc4	옮김	사람	item.HashOps
+d748fe3715fb	3492c8e5d2df	옮김	사람	item.HashOps
+d97f834eb7c2	e71b3d77de1f	옮김	사람	item.HashOps
+da19bb723c67	0eb1de676362	옮김	사람	item.HashOps
+e5230e1ec0bf	bf762c4f051c	옮김	사람	item.HashOps
+e7e7ad2a6ea2	372e5e926956	옮김	사람	item.HashOps
+f4ce42fca444	cd9177488514	옮김	사람	item.HashOps
+f9115f1411b1	fb590fce392f	옮김	사람	item.HashOps
+ff6bf89cb1b4	4e071897d0ac	옮김	사람	item.HashOps
+ffcf78ae8acf	4450873b692f	옮김	사람	item.HashOps
 00ee715581ca	1fddbee41da2	옮김	이름	item.ItemPredicates
 3317cc890c1f	e2ac26e869a1	옮김	이름	item.ItemPredicates#<clinit>
 3442711ad414	d03452a1a2df	옮김	이름	item.ItemPredicates#<clinit>
 acf5c09c4043	37d8e11d02f9	옮김	이름	item.ItemPredicates#components
-870cb4682601	e25cfcc1004b	옮김	이름	item.NbtVals#isWrapper
-2f4bbb53f2a5	dd450fbaece7	옮김	주석	item.NbtVals#unwrapList
-30ec716405bc	13a3f8d69571	옮김	이름	item.Snbt#type
+27ac8a28b0d1	446e3625683c	옮김	사람	item.Snbt
+2a9b1107f4c9	eeb548c8e958	옮김	사람	item.Snbt
+2b0a31ad9620	e246a4fff12e	옮김	사람	item.Snbt
+4581cf5e27c8	9565ddded78e	옮김	사람	item.Snbt
+698aedfb44b4	d27c3ce5e490	옮김	사람	item.Snbt
+79c0e6092b14	e77b1bd30e47	옮김	사람	item.Snbt
+880560309e2a	11544fc9c3cb	옮김	사람	item.Snbt
+99ab71009f7a	541efb14b7b2	옮김	사람	item.Snbt
+9af145a9ceac	3e8c1be388aa	옮김	사람	item.Snbt
+a2325849e54e	84b3c100bb5c	옮김	사람	item.Snbt
+a5922a5898ad	926a1f0fc217	옮김	사람	item.Snbt
+bd79f3fe921e	69fc97bd9137	옮김	사람	item.Snbt
+c761c3e9a148	2b7a5e3855ee	옮김	사람	item.Snbt
+f61fe01af740	deb7ebfbc71f	옮김	사람	item.Snbt
 f1e763323f13	2dfadba05124	옮김	이름	loot.DamageSourcePredicate#matches
 1c053ed261ef	e3ae31809a15	옮김	사람	loot.EntityPredicate
 38d997a64a23	37e2d89db54a	옮김	사람	loot.EntityPredicate
@@ -233,28 +728,52 @@ fc020727fd6e	5d9375368adb	옮김	사람	menu.ServerPlaceRecipe
 f54751f56c28	3c00b3cc32d7	옮김	사람	menu.ServerPlaceRecipe#clearGrid
 3a89a779a305	be59600bcbe8	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
 7564e2268d97	ca59b17e1738	옮김	사람	menu.ServerPlaceRecipe#testClearGrid
-d73a1b659209	8f23327d413f	옮김	이름	net.DebugSampleSubscribers#<init>
-2fd203594c29	7c2b12846f62	옮김	이름	net.io.nbt.NbtArray#<init>
-3522b537738c	be610dedc715	옮김	이름	net.io.nbt.NbtArray#<init>
-dba3a1b3c34c	c225eeb9bd20	옮김	이름	net.io.nbt.NbtArray#<init>
-ee4d78c67f99	bddb567a91f3	옮김	이름	net.io.nbt.NbtArray#<init>
-0875a9b58b09	4c071db93f2e	옮김	이름	net.io.nbt.NbtArray#addTag
-17ed0a7c2bdf	e112d3a18a6b	옮김	이름	net.io.nbt.NbtArray#addTag
-6ede7787d51f	59e12ed1780d	옮김	이름	net.io.nbt.NbtArray#addTag
+d73a1b659209	a92e2a109ed0	옮김	사람	net.DebugSampleSubscribers#<init>
 312cf3164275	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
 b6cc92b319e3	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
 ceac5a8f6314	c953c8172486	옮김	이름	net.io.nbt.NbtArray#get
-668b2c674901	1313e8588921	옮김	이름	net.io.nbt.NbtArray#remove
-798674e31ee2	1313e8588921	옮김	이름	net.io.nbt.NbtArray#remove
-960507b316eb	1313e8588921	옮김	이름	net.io.nbt.NbtArray#remove
-105395a21fbe	af32d4f2cb7e	옮김	이름	net.io.nbt.NbtArray#setTag
-3bbca1e6e01e	76720cb38c51	옮김	이름	net.io.nbt.NbtArray#setTag
-cdbe8b6023af	160b326c9796	옮김	이름	net.io.nbt.NbtArray#setTag
-577753a6b45c	d4c4e97b2c88	옮김	이름	net.io.nbt.NbtArray#toArray
-867d3067fbc1	8783b3fbe051	옮김	이름	net.io.nbt.NbtArray#toArray
-ea48f52e499d	e03ceb2673c3	옮김	이름	net.io.nbt.NbtArray#toArray
-08217426ff05	e847cddce028	옮김	이름	net.io.nbt.NbtCompound#contains
-0c438cdc3c03	e10838f26fb9	옮김	이름	net.io.nbt.NbtCompound#copy
+023b71133d02	41ca3ef866ef	옮김	사람	net.io.nbt.NbtCompound
+0c438cdc3c03	90de399b0545	옮김	사람	net.io.nbt.NbtCompound
+13f6c540d8fa	de72cb6f1332	옮김	사람	net.io.nbt.NbtCompound
+1f9e86594eea	89d7a938814c	옮김	사람	net.io.nbt.NbtCompound
+21a74275ae72	de286923d003	옮김	사람	net.io.nbt.NbtCompound
+27b93506ec12	9fdbeaf9c5a0	옮김	사람	net.io.nbt.NbtCompound
+2efe695532e6	0a4665966339	옮김	사람	net.io.nbt.NbtCompound
+39f9d1ecfc70	3c4f6c2dfe3f	옮김	사람	net.io.nbt.NbtCompound
+3aa36a067683	ea65fa1d7e7d	옮김	사람	net.io.nbt.NbtCompound
+416197e935c5	c078faca9161	옮김	사람	net.io.nbt.NbtCompound
+4990517c98e1	afe23143bf75	옮김	사람	net.io.nbt.NbtCompound
+4a57f6980bab	c17330a0f295	옮김	사람	net.io.nbt.NbtCompound
+4bcba03929a5	bd4e681cc87b	옮김	사람	net.io.nbt.NbtCompound
+4fb75dc03092	e6588f640f31	옮김	사람	net.io.nbt.NbtCompound
+556f8fabfc05	7ddbee800ce7	옮김	사람	net.io.nbt.NbtCompound
+55dd626192c7	e70fd15fc3c9	옮김	사람	net.io.nbt.NbtCompound
+5cd2e6f07dfe	0f972810c6f3	옮김	사람	net.io.nbt.NbtCompound
+61bc82aafcec	a280af394325	옮김	사람	net.io.nbt.NbtCompound
+63cf6c25df66	4e40bac3bf8d	옮김	사람	net.io.nbt.NbtCompound
+6e3be1005b13	acb88ae880c4	옮김	사람	net.io.nbt.NbtCompound
+7470ed01e0a6	ee6d42c06a2d	옮김	사람	net.io.nbt.NbtCompound
+7841851581d4	4eed03f74a3a	옮김	사람	net.io.nbt.NbtCompound
+7d38a9bd9b25	68e970ba2fb7	옮김	사람	net.io.nbt.NbtCompound
+7ef44a8f4d6e	dd188cc6a61d	옮김	사람	net.io.nbt.NbtCompound
+835531bf11a4	de71cdcd764b	옮김	사람	net.io.nbt.NbtCompound
+95aeb7e73d93	7f8adc8f4b42	옮김	사람	net.io.nbt.NbtCompound
+9bef0f424bf4	b7a5d6b0d94e	옮김	사람	net.io.nbt.NbtCompound
+ab16487ee6eb	2223b5b5ef32	옮김	사람	net.io.nbt.NbtCompound
+b7be4f8c828b	83ded7aa4e81	옮김	사람	net.io.nbt.NbtCompound
+c5e9db7ba75b	d72c74006539	옮김	사람	net.io.nbt.NbtCompound
+c95c1015b45c	452770ab15c7	옮김	사람	net.io.nbt.NbtCompound
+cf1b72bb359c	a13d62bedda9	옮김	사람	net.io.nbt.NbtCompound
+d3094290357d	37fe87622006	옮김	사람	net.io.nbt.NbtCompound
+d797a3dac895	763a1b55fea6	옮김	사람	net.io.nbt.NbtCompound
+dca8ecdf9d11	2e185e2246e2	옮김	사람	net.io.nbt.NbtCompound
+ddd60cfc5ac0	e9e842e76d0e	옮김	사람	net.io.nbt.NbtCompound
+e6a77b26e5ae	754072aad3d5	옮김	사람	net.io.nbt.NbtCompound
+eb8da2db8aac	22fbe6062576	옮김	사람	net.io.nbt.NbtCompound
+ed25b54890c3	ed8201a00fe1	옮김	사람	net.io.nbt.NbtCompound
+f33fb1ca10e6	5cf50506c2be	옮김	사람	net.io.nbt.NbtCompound
+f998c79a9cca	6f4b606a89f0	옮김	사람	net.io.nbt.NbtCompound
+fed32652f097	bd329c725e95	옮김	사람	net.io.nbt.NbtCompound
 53500087d2e6	56e3dd92bfc6	옮김	이름	net.io.nbt.NbtCompound#getBoolean
 99d6fd6a5471	09d976d77b58	옮김	이름	net.io.nbt.NbtCompound#getByte
 85d4dbdc186d	b38bf559d4d7	옮김	이름	net.io.nbt.NbtCompound#getByteArray
@@ -268,23 +787,94 @@ ac7ece280d79	72557ff44dff	옮김	이름	net.io.nbt.NbtCompound#getIntArray
 0b001c820116	e1e3f0ab7a99	옮김	이름	net.io.nbt.NbtCompound#getLongArray
 8b3f3d7b26fe	0c6bd57b299c	옮김	이름	net.io.nbt.NbtCompound#getShort
 72cdb19a5fc0	7264829a831f	옮김	이름	net.io.nbt.NbtCompound#getString
-16ce12e82066	b177279df7e6	옮김	이름	net.io.nbt.NbtCompound#putByteArray
-afca8721fc48	9c0af2857f86	옮김	이름	net.io.nbt.NbtCompound#putIntArray
-765e784c8439	d1acce0de300	옮김	이름	net.io.nbt.NbtCompound#putLongArray
-955856db48f0	7fe70e720834	옮김	이름	net.io.nbt.NbtList#<init>
+2ceaf9cf777e	935912c6780d	옮김	사람	net.io.nbt.NbtIo
+2d331b71af34	9c39228bcf17	옮김	사람	net.io.nbt.NbtIo
+2ec095bb3564	9612486b5b7b	옮김	사람	net.io.nbt.NbtIo
+395fb08d92c8	a371e2358f12	옮김	사람	net.io.nbt.NbtIo
+3a4d2f18f07d	81c020bb6c91	옮김	사람	net.io.nbt.NbtIo
+4fda519368f7	999b0ce6f930	옮김	사람	net.io.nbt.NbtIo
+58c66285aad8	ee72523b69df	옮김	사람	net.io.nbt.NbtIo
+642355d01e1a	d336481a5481	옮김	사람	net.io.nbt.NbtIo
+647570764c72	9b060012353c	옮김	사람	net.io.nbt.NbtIo
+65b3a4179fac	058d73c4a9d0	옮김	사람	net.io.nbt.NbtIo
+6eb5bfccbcbb	49efe2e56941	옮김	사람	net.io.nbt.NbtIo
+7f3fdb4e1124	3ebf0ad94bc1	옮김	사람	net.io.nbt.NbtIo
+828df0384879	c074ec790536	옮김	사람	net.io.nbt.NbtIo
+95dbeaa50e46	d53cdcbf204e	옮김	사람	net.io.nbt.NbtIo
+a306148df2e8	7ee66417321a	옮김	사람	net.io.nbt.NbtIo
+a8b5d3715647	699a617fd53d	옮김	사람	net.io.nbt.NbtIo
+acd3b7db5f71	e0ad7954969c	옮김	사람	net.io.nbt.NbtIo
+cbb516999eb7	16e76b6675f9	옮김	사람	net.io.nbt.NbtIo
+ccf25aef0f4c	13c6fde08903	옮김	사람	net.io.nbt.NbtIo
+d3baab2379a6	db2f1364a724	옮김	사람	net.io.nbt.NbtIo
+db2a6fd3bbc6	e128a3fba100	옮김	사람	net.io.nbt.NbtIo
+0458776b0278	f16aca3ef677	옮김	사람	net.io.nbt.NbtList
+090411c1a8d6	43933cd04059	옮김	사람	net.io.nbt.NbtList
+0bee3fa49011	2efdc31e3bda	옮김	사람	net.io.nbt.NbtList
+0c29bb7a7198	6407ab0f6702	옮김	사람	net.io.nbt.NbtList
+0dcfd839d1ce	007d904e3ee2	옮김	사람	net.io.nbt.NbtList
+150adad392ee	530d1d2afd0a	옮김	사람	net.io.nbt.NbtList
+1f25f8deb55e	780dbd9b76a6	옮김	사람	net.io.nbt.NbtList
+231e6a42544f	21c75da99dfc	옮김	사람	net.io.nbt.NbtList
+2390b99ec6a2	0c2bf927fa68	옮김	사람	net.io.nbt.NbtList
+27defeac9802	9a3e979bf8c6	옮김	사람	net.io.nbt.NbtList
+28a121343315	744476b9b5ed	옮김	사람	net.io.nbt.NbtList
+2a121e762004	95fb6a9a549b	옮김	사람	net.io.nbt.NbtList
+2f00b2e58c9d	eb0618186d2b	옮김	사람	net.io.nbt.NbtList
+2f4bbb53f2a5	126e54b8b7e7	옮김	사람	net.io.nbt.NbtList
+328524a6a0f9	23b2f4a8c81c	옮김	사람	net.io.nbt.NbtList
+3357dba17718	6fe67668aab3	옮김	사람	net.io.nbt.NbtList
+345928b8713b	7557b30ca3ec	옮김	사람	net.io.nbt.NbtList
+34c3308cb07e	5c54822527bb	옮김	사람	net.io.nbt.NbtList
+3799a012f6ea	669b950b38dd	옮김	사람	net.io.nbt.NbtList
+3b6abbd6422c	699a617fd53d	옮김	사람	net.io.nbt.NbtList
+3be035afb796	7361f450aa2c	옮김	사람	net.io.nbt.NbtList
+3e508545fba4	7705574a7708	옮김	사람	net.io.nbt.NbtList
+46ca5a6f6077	dc306cb739c1	옮김	사람	net.io.nbt.NbtList
+47c5a9b40e0e	9868de3d71cf	옮김	사람	net.io.nbt.NbtList
+58f7a790f395	8023d1f237ea	옮김	사람	net.io.nbt.NbtList
+5d54af88ffb4	973918d1e9ae	옮김	사람	net.io.nbt.NbtList
+62c6a3a05a97	0ccdc6c90fac	옮김	사람	net.io.nbt.NbtList
+64f2e4d50b12	c974096c2f85	옮김	사람	net.io.nbt.NbtList
+66935b54946f	497f2bde3d8d	옮김	사람	net.io.nbt.NbtList
+6be808b8f6dd	56a98a5ab4c2	옮김	사람	net.io.nbt.NbtList
+7706097b0eff	7e0d9b411884	옮김	사람	net.io.nbt.NbtList
+775acb4e1e4c	b10946df344b	옮김	사람	net.io.nbt.NbtList
+776036e6c859	bf0a7721d208	옮김	사람	net.io.nbt.NbtList
+7bd66a8c8987	998441368a52	옮김	사람	net.io.nbt.NbtList
+84e4ce803d4e	d46ddab8769a	옮김	사람	net.io.nbt.NbtList
+8663b2b8278c	4ee358939593	옮김	사람	net.io.nbt.NbtList
+86aacad41594	3061a87edee7	옮김	사람	net.io.nbt.NbtList
+892e3df03275	924c6c76f0bd	옮김	사람	net.io.nbt.NbtList
+8ff768590820	911a77b9c468	옮김	사람	net.io.nbt.NbtList
+92ab3ca3aaa5	8d7688bf7f06	옮김	사람	net.io.nbt.NbtList
+932909eef9a2	e25cfcc1004b	옮김	사람	net.io.nbt.NbtList
+955856db48f0	12c6235e5a9e	옮김	사람	net.io.nbt.NbtList
+966890a99765	7dcf03d13290	옮김	사람	net.io.nbt.NbtList
+97db254f55ea	2a6cd5ffa00a	옮김	사람	net.io.nbt.NbtList
+9b40f8a43f70	a2dbff53b2e8	옮김	사람	net.io.nbt.NbtList
+a22ba11def77	8d9eca45b2d5	옮김	사람	net.io.nbt.NbtList
+a27a6a6f0150	219d022bbea4	옮김	사람	net.io.nbt.NbtList
+ac6cf93fcee6	fd121742edab	옮김	사람	net.io.nbt.NbtList
+bb161ec085aa	9ea56f93ca4d	옮김	사람	net.io.nbt.NbtList
+bf74aa884263	8e409f264104	옮김	사람	net.io.nbt.NbtList
+bf784fc07e0d	742d2765ddeb	옮김	사람	net.io.nbt.NbtList
+c24a95f78428	591846645a9e	옮김	사람	net.io.nbt.NbtList
+c38db1a0b7ff	c00473b1d594	옮김	사람	net.io.nbt.NbtList
+c8c42d284053	89b9fe2fd3d5	옮김	사람	net.io.nbt.NbtList
+cae015015b56	5f321cede44c	옮김	사람	net.io.nbt.NbtList
+d04767694ffb	41ca3ef866ef	옮김	사람	net.io.nbt.NbtList
+d4114ec84ee8	1df8c1a0d078	옮김	사람	net.io.nbt.NbtList
+daf962287034	afc25483cedf	옮김	사람	net.io.nbt.NbtList
+dc5fea6b394f	0336ed7acd4e	옮김	사람	net.io.nbt.NbtList
+dc671402366b	171243bfdd28	옮김	사람	net.io.nbt.NbtList
+e6d8b2b10a58	5b292d4780f5	옮김	사람	net.io.nbt.NbtList
+eb0062d879dd	77e6a982707a	옮김	사람	net.io.nbt.NbtList
+f32d8613bc0d	652de470a0b3	옮김	사람	net.io.nbt.NbtList
+fc04e5c14614	66cd36c7ad3d	옮김	사람	net.io.nbt.NbtList
+ff61b39205a9	7627033a632d	옮김	사람	net.io.nbt.NbtList
 c80e23593e10	e921dad091aa	옮김	이름	net.io.nbt.NbtList#<init>
-bb161ec085aa	b2d32f50abf8	옮김	이름	net.io.nbt.NbtList#add
-090411c1a8d6	b7e943df1494	옮김	이름	net.io.nbt.NbtList#addTag
-7bd66a8c8987	f5a0ca569277	옮김	이름	net.io.nbt.NbtList#clear
-f32d8613bc0d	57e9758b0508	옮김	이름	net.io.nbt.NbtList#copy
-27defeac9802	741171d31b7c	옮김	이름	net.io.nbt.NbtList#remove
-fc04e5c14614	863896338ec3	옮김	이름	net.io.nbt.NbtList#setTag
-81e8a48e3510	6b9941a15362	옮김	이름	net.io.nbt.NbtList#updateType
-9a6c3f6d906b	e128a3fba100	옮김	이름	net.io.nbt.NbtTags
-b7be4f8c828b	0d317d0b46a5	옮김	이름	net.io.nbt.NbtTags
-3aa36a067683	b990be913422	옮김	이름	net.io.nbt.NbtTags#<clinit>
-3c7033aab2be	726c87dc3169	옮김	이름	net.io.nbt.NbtTags#compareNbt
-7ef44a8f4d6e	9416c6b9f600	옮김	이름	net.io.nbt.NbtTags#merge
+3c7033aab2be	d7d40849c819	옮김	사람	net.io.nbt.NbtTags#compareNbt
 0040e39913c3	1bdca31791f0	옮김	사람	net.protocol.play.ParticleOptions
 11525a176eba	fefc06dacb90	옮김	사람	net.protocol.play.ParticleOptions
 21cc32ccc990	31fd499799b5	옮김	사람	net.protocol.play.ParticleOptions
@@ -302,7 +892,7 @@ b7be4f8c828b	0d317d0b46a5	옮김	이름	net.io.nbt.NbtTags
 97c6083e9d50	deebafa7b4d5	옮김	사람	net.protocol.play.ParticleOptions
 9b28d5ba1e23	340d8c1eefc1	옮김	사람	net.protocol.play.ParticleOptions
 a0a4f879fdea	09cc3e348f8f	옮김	사람	net.protocol.play.ParticleOptions
-af74598672a4	8283ca31bb4a	옮김	사람	net.protocol.play.ParticleOptions
+af74598672a4	5eb07cc12dbf	옮김	사람	net.protocol.play.ParticleOptions
 be96f12c0eaa	bee470a7c02b	옮김	사람	net.protocol.play.ParticleOptions
 c1d614519736	f271b0be355a	옮김	사람	net.protocol.play.ParticleOptions
 c299fc1e4615	bb5dc6db3d32	옮김	사람	net.protocol.play.ParticleOptions
@@ -348,73 +938,490 @@ f5b80f6c6b5b	c763568ad0f9	옮김	사람	recipe.RecipeBook#addRecipes
 074f3b57cc82	f3b4848daff8	옮김	사람	recipe.RecipeBook#merge
 6ebc096befb2	e7fe0095056e	옮김	사람	recipe.RecipeBook#removeRecipes
 76e0201c3dca	63f942f0cf6b	옮김	사람	recipe.RecipeBook#save
-626412db3c7d	5c2450423eda	옮김	이름	scores.ChatFormatting#<clinit>
-d2a063fb7d0d	e14f82694446	옮김	이름	scores.ServerScoreboard#addPlayerToTeam
-869f47255aa1	5e8d40710da3	옮김	이름	scores.ServerScoreboard#onTeamChanged
-e2d117fab0f4	33c22c7696fb	옮김	이름	scores.ServerScoreboard#onTeamRemoved
-ba2eaef9896d	954366be5283	옮김	이름	scores.ServerScoreboard#removePlayerFromTeam
-189a97178193	79c531b7d872	옮김	이름	sound.SoundSource#<clinit>
+626412db3c7d	f082447f1cbc	옮김	사람	scores.ChatFormatting#<clinit>
+3fc1ad5ccddd	4cbd94309419	옮김	사람	scores.ServerScoreboard
+ce847b3ea3da	79d6ecdef425	옮김	사람	scores.ServerScoreboard
+d2a063fb7d0d	1a5e65960649	옮김	사람	scores.ServerScoreboard#addPlayerToTeam
+869f47255aa1	1db27e05ca4e	옮김	사람	scores.ServerScoreboard#onTeamChanged
+e2d117fab0f4	a5f658325586	옮김	사람	scores.ServerScoreboard#onTeamRemoved
+ba2eaef9896d	b642f3413caa	옮김	사람	scores.ServerScoreboard#removePlayerFromTeam
+189a97178193	0fe4afc1b868	옮김	사람	sound.SoundSource#<clinit>
 2745a73f9536	a88e79ac782b	옮김	이름	stats.PlayerStats#<clinit>
+0a6c2402d203	599713b3c4ab	옮김	사람	trade.ItemCost
+0d61dcb6603c	83920b929b21	옮김	사람	trade.ItemCost
+20f279031806	91239f726b87	옮김	사람	trade.ItemCost
+526287b6a957	e29c9da52b0b	옮김	사람	trade.ItemCost
+5fade1f41e77	349e589ffc16	옮김	사람	trade.ItemCost
+60efdef94299	7846f03ab623	옮김	사람	trade.ItemCost
+891b77a7ab98	985e6c6301ae	옮김	사람	trade.ItemCost
+a104db86a006	a7fbfecd0a58	옮김	사람	trade.ItemCost
+afb4dbfe4335	83920b929b21	옮김	사람	trade.ItemCost
+b6c05588a7dc	18f46139ee35	옮김	사람	trade.ItemCost
+be646bb0009d	0881e0e78886	옮김	사람	trade.ItemCost
+d798975952a0	042c916d9076	옮김	사람	trade.ItemCost
+e45ab5b36b58	c4c95b6ce9ea	옮김	사람	trade.ItemCost
+f305a53e5cc4	ba49e436fd7b	옮김	사람	trade.ItemCost
+f7a730f9ab0b	55db3b4d4cb2	옮김	사람	trade.ItemCost
 052579b52672	4194d6770847	옮김	사람	world.gen.feature.TreeIntProvider
 872293f2895f	ed4c5d2d8c8e	옮김	사람	world.gen.feature.TreeIntProvider
 95358ece986b	5b38f2c33444	옮김	사람	world.gen.feature.TreeIntProvider
-2ccb5cbd159d	6b5adf3f918a	옮김	이름	world.gen.structure.Direction#<clinit>
+2ccb5cbd159d	34939d98be0b	옮김	사람	world.gen.structure.Direction#<clinit>
+2e1443bf8f86	b32c66e81f5c	옮김	사람	world.waypoint.WaypointReports
+56de1f1caabb	98392a079374	옮김	사람	world.waypoint.WaypointReports
+0b5512f5df5e	97f0b370e81f	옮김	사람	world.waypoint.Waypoints
+1fb67138342f	4b67eed3a516	옮김	사람	world.waypoint.Waypoints
+296819290bef	6f69c6e03caa	옮김	사람	world.waypoint.Waypoints
+37ac704c8d11	d8409c77a491	옮김	사람	world.waypoint.Waypoints
+3f4e2ae653c7	89e5d4ce148d	옮김	사람	world.waypoint.Waypoints
+4efe8ca9297b	1436b1eddf50	옮김	사람	world.waypoint.Waypoints
+50227f491c85	bc27846d3eac	옮김	사람	world.waypoint.Waypoints
+53950234e6be	d0ebab7ae0dc	옮김	사람	world.waypoint.Waypoints
+54a233e1842b	aa8a38967e49	옮김	사람	world.waypoint.Waypoints
+656dab37e9cc	912a261ab935	옮김	사람	world.waypoint.Waypoints
+9933fa238cb8	97780ca58b08	옮김	사람	world.waypoint.Waypoints
+a9f65b44a498	6f4be898dc84	옮김	사람	world.waypoint.Waypoints
+b55e57bc53da	8e60cd1f6ea6	옮김	사람	world.waypoint.Waypoints
+c11393fcb841	98a69222c0a4	옮김	사람	world.waypoint.Waypoints
+c165452c8734	5782a581e77f	옮김	사람	world.waypoint.Waypoints
+e72c4203740c	52bf7bb43ec7	옮김	사람	world.waypoint.Waypoints
 698d3452ef8e	d886c68eb572	표	사람	GameVersion
+6cf9a4504559	94355fdec420	표	사람	GameVersion
+8af28b2f8ba7	f840ae0986c0	표	사람	GameVersion
 b65baf5c8521	1386d3a64c20	표	사람	GameVersion
+cbcbb22d40d6	c914c4ccd712	표	사람	GameVersion
+ecac0095e933	4ac10f09a5d5	표	사람	GameVersion
 012b4dea83be	c07f3cce60f7	표	사람	tables
 0dcbb98641c3	2f5932f394e0	표	사람	tables
 1c731da4fe05	e9a6f97c3c72	표	사람	tables
 2b3c0dd67fdd	01aa6a10ff7a	표	사람	tables
 5401de5509c1	c7b910e02264	표	사람	tables
-84e4460214fd	ee5e9dca9c62	표	사람	tables
+67f410f1e124	c255414129a7	표	사람	tables
+84e4460214fd	c07512a96e41	표	사람	tables
 8727e4d197cc	ec4ed4d0b9b3	표	사람	tables
 8b12faa69373	fe8884bd4ed5	표	사람	tables
 9f21746ceccc	bb964763306a	표	사람	tables
 b2a23d39a589	95e68ba1e949	표	사람	tables
 bf6ac3fea551	4a35947ef08a	표	사람	tables
 d549c345d4ca	7f00eda64072	표	사람	tables
-dd0819902c68	d03125314085	표	사람	tables
+dd0819902c68	4742419bda9c	표	사람	tables
 e1d5e669c99e	573aed0b14cf	표	사람	tables
 e242f5dc8548	1f80559a421c	표	사람	tables
 f19fff1ebe32	d84c932ac922	표	사람	tables
-f1afe7787815	937aa0965266	표	사람	tables
+f1afe7787815	6ae74d84d46c	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
+003037d57429	-	해당없음	사람	1.21.8 에서 사라져 정리함
+009837e21a3b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+0143d535185b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+031505216fd5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+033618e36177	-	해당없음	사람	1.21.8 에서 사라져 정리함
+041e374d7f1e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+059aacd3aaf9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 05ecc374e61c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+08217426ff05	-	해당없음	사람	1.21.8 에서 사라져 정리함
+0921e7d1c1b9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+0990def07c4d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0a753d85bd68	-	해당없음	사람	1.21.8 에서 사라져 정리함
+0aeb67c4e81a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+0f2f5d0f28fe	-	해당없음	사람	1.21.8 에서 사라져 정리함
+102b1529af5d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1065175f2c06	-	해당없음	사람	1.21.8 에서 사라져 정리함
 10b904cdb646	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1145d7e6fc43	-	해당없음	사람	1.21.8 에서 사라져 정리함
 115c9d9ab1ad	-	해당없음	사람	1.21.8 에서 사라져 정리함
+11a1bf367265	-	해당없음	사람	1.21.8 에서 사라져 정리함
+11b0656306f2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+13219f63272c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+14cb4dd4cb11	-	해당없음	사람	1.21.8 에서 사라져 정리함
+15d8857c5673	-	해당없음	사람	1.21.8 에서 사라져 정리함
+16ce12e82066	-	해당없음	사람	1.21.8 에서 사라져 정리함
 171708f88ac2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1741bdd2506d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+179d64f12099	-	해당없음	사람	1.21.8 에서 사라져 정리함
+18dafeffd0af	-	해당없음	사람	1.21.8 에서 사라져 정리함
+194e2e45edb7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1970cfee2bf8	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1b0a6a0853e0	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1b8f4cbb8596	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1d0b8c6de367	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1fdcac0b15cc	-	해당없음	사람	1.21.8 에서 사라져 정리함
 200d0b7a8b52	-	해당없음	사람	1.21.8 에서 사라져 정리함
+20e6c52c2499	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2181dd3b52c1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+223746cdc4d3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+225bdacaef32	-	해당없음	사람	1.21.8 에서 사라져 정리함
+25609da00e90	-	해당없음	사람	1.21.8 에서 사라져 정리함
+25c11e6e7516	-	해당없음	사람	1.21.8 에서 사라져 정리함
+283474091892	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2837778d4b44	-	해당없음	사람	1.21.8 에서 사라져 정리함
+285f69df193d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+28b4886a8f33	-	해당없음	사람	1.21.8 에서 사라져 정리함
+29809569d885	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2ac132d67eb6	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2b7fecb127fe	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2e5db51898a3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2ee55de58276	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2f46cf053ab5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2fcf6bbcbbf1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2fd203594c29	-	해당없음	사람	1.21.8 에서 사라져 정리함
+30b63f5e8bb5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+30b8c1c34ff2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+30ec716405bc	-	해당없음	사람	1.21.8 에서 사라져 정리함
+31711aeba8c4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+320b8f34fc36	-	해당없음	사람	1.21.8 에서 사라져 정리함
+32ce696a78fd	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3401f1f75612	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3522b537738c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+37633a877a55	-	해당없음	사람	1.21.8 에서 사라져 정리함
 3851471936e2	-	해당없음	사람	1.21.8 에서 사라져 정리함
 3a92e6db80a0	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3aa3a54184ac	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3ab392212895	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3bcbac56ee94	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3d7c01c3077e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3e21b8130b0a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+3ee523305fd8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 42ceb8042592	-	해당없음	사람	1.21.8 에서 사라져 정리함
+43dfab0cc2b6	-	해당없음	사람	1.21.8 에서 사라져 정리함
+445501a66e8a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+455dd43d46d9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4592dc51083e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4815011cef82	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4878b5f39317	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4932218167e0	-	해당없음	사람	1.21.8 에서 사라져 정리함
 4ab34e987d12	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4ae637e1ff30	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4b221395ee11	-	해당없음	사람	1.21.8 에서 사라져 정리함
 4bd78439480b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4ceb2b65d149	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4d3f3a9f3ef4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+4dc94ea8c442	-	해당없음	사람	1.21.8 에서 사라져 정리함
 4de3f67e3373	-	해당없음	사람	1.21.8 에서 사라져 정리함
+529ccb8754f8	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5303205ab96b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5422a69cdc26	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5593de44e945	-	해당없음	사람	1.21.8 에서 사라져 정리함
 560286a8f94d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+577753a6b45c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5786394be4ac	-	해당없음	사람	1.21.8 에서 사라져 정리함
+57908282ff93	-	해당없음	사람	1.21.8 에서 사라져 정리함
+581650d99c2f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5a69b46ab3d1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5b6f2144520a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5b8f32d8376e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5bb973bf0b03	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5c911ec048a5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5ccde02b7ff5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5e1abed4fe14	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5e2e09f17924	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5f79a742aac9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+60349796fe57	-	해당없음	사람	1.21.8 에서 사라져 정리함
+60729802da71	-	해당없음	사람	1.21.8 에서 사라져 정리함
+617a2158bd21	-	해당없음	사람	1.21.8 에서 사라져 정리함
+620c81425753	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6216a3327199	-	해당없음	사람	1.21.8 에서 사라져 정리함
+63c8d47acf9f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+641ad94959d2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+643024b8ebad	-	해당없음	사람	1.21.8 에서 사라져 정리함
+646b59e00eee	-	해당없음	사람	1.21.8 에서 사라져 정리함
+647421e06167	-	해당없음	사람	1.21.8 에서 사라져 정리함
+668b2c674901	-	해당없음	사람	1.21.8 에서 사라져 정리함
+67a240b987e9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+68a5bc4fb39b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6909c200627e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6911624208c4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6a58ecd824aa	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6a7744da46ca	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6bb7b33c27a0	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6c733f52b01b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6cbb0a805906	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6d3bd9b4b044	-	해당없음	사람	1.21.8 에서 사라져 정리함
 6d6dcdb003da	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6e1ff2298d37	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6e3e6174a3d6	-	해당없음	사람	1.21.8 에서 사라져 정리함
 702a533f00e9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7052e3ba1d34	-	해당없음	사람	1.21.8 에서 사라져 정리함
+735db0cfc9c5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+74fc6351656f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+765e784c8439	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7672b6695ee4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+76da9bb265fa	-	해당없음	사람	1.21.8 에서 사라져 정리함
+77118fba636a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+77b97bf7d46d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 788e0e29915e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+78ec1b6c7424	-	해당없음	사람	1.21.8 에서 사라져 정리함
+798674e31ee2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7a2d030df456	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7be1a63106c2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7cf13f18046c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7dd0fae8e2de	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7de247c5e6c7	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7f072ea395ef	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7fc2ca458a83	-	해당없음	사람	1.21.8 에서 사라져 정리함
+809c7347af71	-	해당없음	사람	1.21.8 에서 사라져 정리함
+81e8a48e3510	-	해당없음	사람	1.21.8 에서 사라져 정리함
+821eab0316c2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+83b3cacf5539	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8504389beb75	-	해당없음	사람	1.21.8 에서 사라져 정리함
+861c399283ea	-	해당없음	사람	1.21.8 에서 사라져 정리함
+867d3067fbc1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+870cb4682601	-	해당없음	사람	1.21.8 에서 사라져 정리함
+87504b4c9ade	-	해당없음	사람	1.21.8 에서 사라져 정리함
+87f5d9651c3a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8940688acb72	-	해당없음	사람	1.21.8 에서 사라져 정리함
+89760cbc8ca3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+89ecccdf9aaf	-	해당없음	사람	1.21.8 에서 사라져 정리함
+89ff8309d127	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8a53642620df	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8ad6d788b320	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8b24992a6c8b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8c58c55911ef	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8c5d1e83afd0	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8d20a8bc4d59	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8fa6cfde1b02	-	해당없음	사람	1.21.8 에서 사라져 정리함
+91820668bb76	-	해당없음	사람	1.21.8 에서 사라져 정리함
 930a7526ae6d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 948d6da10ab3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9567ba234f30	-	해당없음	사람	1.21.8 에서 사라져 정리함
+960507b316eb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9659d35498a2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+972e81a9b6eb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+983ba8cb1700	-	해당없음	사람	1.21.8 에서 사라져 정리함
+99c98dbb192c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9a6c3f6d906b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9ae32fdf3bbf	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9bfc9518ed03	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9d2423538e7b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 9dd07e5f5d5e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9f27ef540715	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a0728c556fb0	-	해당없음	사람	1.21.8 에서 사라져 정리함
 a0c6810824cb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a329941c29a6	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a37951ed6104	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a423de5908f6	-	해당없음	사람	1.21.8 에서 사라져 정리함
 a6396a923458	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a6b4d9000e9e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a6be3f416c92	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a82ef6492ded	-	해당없음	사람	1.21.8 에서 사라져 정리함
+aba6c00fa88f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+abd8ca6d5546	-	해당없음	사람	1.21.8 에서 사라져 정리함
 abf788416918	-	해당없음	사람	1.21.8 에서 사라져 정리함
+adca5bc5ac68	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ae6b3b717715	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ae8fecfaf474	-	해당없음	사람	1.21.8 에서 사라져 정리함
+afca8721fc48	-	해당없음	사람	1.21.8 에서 사라져 정리함
 b0635d8895a9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b160023e8724	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b4303158809b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 b47d1b0d404e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b5f681e7c915	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b62b521fd586	-	해당없음	사람	1.21.8 에서 사라져 정리함
 b6601c331a92	-	해당없음	사람	1.21.8 에서 사라져 정리함
 b688ce03edd2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b77de48a5895	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b80fcf10fef9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b900db3a8c13	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b927dac64cd9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+bac7fc60384e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+bd42ee08112d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+bece97b2bcaa	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c00d83d5653d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c3543d2fa0b9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c364b9a031e1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c46faab21600	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c4943b924b17	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c51dee2e16b7	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c54db903e59a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c568d94eb242	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c6a12dbbae0b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c72b0a2926d7	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ca1dc0284fd4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+cc0662bcbfd3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+cd4cf215826e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ce54af46540a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ce5e16394161	-	해당없음	사람	1.21.8 에서 사라져 정리함
+cf370a75ba34	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d02e7da0c870	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d07ffe6036d2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d1153c80cfe7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d4f33039a15f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d51db1bad13c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d8c98cdab6d5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d92755712c23	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dba3a1b3c34c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dbc14b5bc6d2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dbc23ebd3e5f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 dbe3bb648c3c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dcc36a3ed56a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dd301af2afb9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dd432c9ea474	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dd686f9861ca	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dee7dc164b63	-	해당없음	사람	1.21.8 에서 사라져 정리함
+df643065a7b2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+df8aabac1551	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dfab2cbd1a4d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e1eb1e986f14	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e2c9fb0fed8a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e2e90ac8cecc	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e50241dac398	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e80a88b611b4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e8131901632e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e8c26dca7889	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ea48f52e499d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ea6610aabc20	-	해당없음	사람	1.21.8 에서 사라져 정리함
+eabd0385d82d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ec1528666375	-	해당없음	사람	1.21.8 에서 사라져 정리함
+eca233c5723e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ecd2d222a914	-	해당없음	사람	1.21.8 에서 사라져 정리함
+edd1c9c9e64d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ededbe2af57d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ee4d78c67f99	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ee909c649685	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f08f8fca12b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f206abb095e3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f216e5017922	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f3336b854d29	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f3ce210d3ae7	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f4b942bf3528	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f4d1cbfcb3c4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f6bfafd5c3ee	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f896ca9cb388	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f9f6fab6886f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+fbd09c881ccb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+fde85b508c80	-	해당없음	사람	1.21.8 에서 사라져 정리함
+fe7c80b8b6fb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+fe9c61c5db58	-	해당없음	사람	1.21.8 에서 사라져 정리함
 fed46cd1792e	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ff24abb0edb0	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ff6935e5c928	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ff7884d19c60	-	해당없음	사람	1.21.8 에서 사라져 정리함
+03bed3e8a161	9ac15ce77a50	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+04ae65ddf3ed	91cd9e99c8fa	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+0524642a0959	8ddd5c252bd9	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+05a6611a7b67	ab6984f54947	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+06d6f2857f7a	3b288752adba	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+07e845933d25	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+0875a9b58b09	1f9e7639ac52	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+0ba79052afa8	6a5a3d62527e	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+0cbbd37aeaac	512b627c99f7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+0e9fe3dde03b	91cd9e99c8fa	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+0eb8ac08c1fe	ab6984f54947	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+105395a21fbe	aaef6d187025	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+11ccc9df9ee6	b3dfb507efe7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+124769cbf1a9	d420e8a085f1	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+1297f110a5f6	5f9e2db13ddc	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+12b942ad8620	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+15b2251b7419	441a061daef9	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+15f06d0cd485	06f3d639703f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+16c3adc8a5a1	3488165ed9b2	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+17d244de7033	b3ee9b1096fc	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+17ed0a7c2bdf	36d5dbb2c4f0	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+1a85d53b37b7	0c6122189169	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+1ebf43808963	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+21afc3d0a8cb	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+24a1025734c6	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+30f4fbfc5149	f7d058d483dd	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+322096f4ce7d	f179d4fd3e28	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+326d1affcbc4	30a2313cfcda	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+3444b34954db	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+3640ef875840	30a02e85608c	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+3993200e60eb	b903d15f694e	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+3b7d82b59d62	73508d9be403	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+3bbca1e6e01e	5fbb46afcde9	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+3cfd58274bcd	494971ec2503	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+418c138dfafa	db66a66c6e08	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+4388e9c683a2	4ee720afe20d	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+4415ceaf283a	2a10cc5637a5	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+44563462f767	7e526eb34008	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+485ea0a17827	0e977ff963ad	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+4a256a232369	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+4aaa794375c9	3595fffedb40	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+4cc8cd0c4f0e	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+4eba2915d5d8	f06edcc5b9c8	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+514982a05f54	de2ae14b0f6e	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+53ef4ad54e82	d17aef0767d8	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+543514d5b9c5	9aba0b11d5c8	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+599e5b3a53d3	1a2e61009599	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+5b4b40324c20	5242439110a4	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+5c3f24eaf955	e4d085647963	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+5d8a3ae33613	b84642e835c4	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+62a79387ec21	47b2d7168bf5	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6508499062a3	a249798d4ec3	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+66be176a1bd4	23db1bdc3d7f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+67ff5dde57e3	2d886646db9f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6a18ec16d46c	4ee720afe20d	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6a6ef60e9dea	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6a900468677c	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6a90b9e06b6f	7e526eb34008	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6b7ac6975161	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6c37be9d4e8e	bd5bfe6f2f25	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+6ede7787d51f	be36cea24d06	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+708befc0e04a	9920b240361c	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+719c6d0dd580	3488165ed9b2	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+71aefe81989e	5e618d18da30	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+72801e3b700a	6ed294cca4fc	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+769bf16d815d	d420e8a085f1	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+787226d440d5	5da4faf2b93d	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+7c93473d195f	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+8272d64c819a	a73a736205bf	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+87033698cd7f	992007a6513b	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+8a781db8478b	af179440bdd6	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+90a71ed321c2	88c5441ea5bf	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+92ee61e58ba8	484827467aed	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+93776484ef2a	c953c8172486	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+96994707d68a	6e35edc7fe05	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+98f2b2b528aa	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+9abb46bcb50d	1ff5f9c160aa	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+a20cbdf24789	d420e8a085f1	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+a439dedb522d	86975ae634be	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+a4a2dbd18c27	3488165ed9b2	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+a6477b9e99d6	7a72d6dfeaa8	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+a98fef05461e	6397391649ed	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+a9e0b2384fda	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+ac1c48b430ea	699075ef5f98	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+b2fb66c8b6b4	41823e1ad9b7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+b5feba94f1c6	6546360aef1e	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+ba76fb00cb14	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+bc324417d12a	f757b970170f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+bc6197355e51	6ed294cca4fc	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+bd13ea3d138d	1bf1828de8ab	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+c0e5acba7012	883ad65f98c0	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+c148119b7b46	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+c1f6f1f94396	e0cb40bae6c2	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+c4a7b6c16335	da78e34bae89	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+c4cde19bc771	b6851225f1a9	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+cb5a4e2a4715	30a2313cfcda	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+cccdbf270a3d	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+cdbe8b6023af	c67ba0cbd2d8	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+ce36746bf62d	1bf1828de8ab	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+d2010939a6da	c953c8172486	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+d5b55c641aac	c953c8172486	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+d701984a9717	b39686693d9a	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+d79f4e9b5bff	514583a0f4a0	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+d977e164d792	ba855561123d	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+dd19de5c5ce7	67f79aa8d5f0	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+dd227aad1924	0512128ffae7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+df98aacd2a74	4539b0d105f4	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+e211c5d187ec	6132ea329e62	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+e21caa0749f8	512b627c99f7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+e538609a8553	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+e7b2ff0e5c50	d5790d289439	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+e90060662f0d	f3ae017bb547	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+eb0e329479d8	e00f2ea4dacd	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+eb1d0aecc89f	4ee720afe20d	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+ecbc1e0aff74	5dfd981961fb	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+ecfc13e8a52f	512b627c99f7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+ed27affa80d0	23db1bdc3d7f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f010d0b38c8b	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f0cb34e72807	d04b38b797c8	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f0e8e56673e6	f757b970170f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f2b1ab0a14af	08b8105c51aa	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f36812e7197b	95f1a4eeb0d7	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f552d29c1718	e7824d7ab71f	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f657944d4298	38b2f1418b29	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+f9cc6b3aabd9	91cd9e99c8fa	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
+fdf58b1f226b	b3516742c2ad	해당없음	사람	Furnace 는 NBT 값을 자바 자료형으로 두어 태그 객체의 접근자·방문자가 없다
 51c51341e6d9	17ad31519b3c	해당없음	사람	개발용 검사
 84be15ceab2e	d5c0c8dd67f1	해당없음	사람	개발용 도구라 정식 서버에는 없다
 cc67fd817210	e53af6addd0c	해당없음	사람	개발용 도구라 정식 서버에는 없다
@@ -433,7 +1440,7 @@ dbdf1f9aeda0	fd1541524c29	해당없음	사람	공용 순회 도우미 없이 호
 0e003bd89051	cb8f582e7f59	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 16ef9af2e1e9	6dbb632ba06a	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 1e4260a4f8a9	9dd398387b26	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
-1ec400dccfed	833797b240d2	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+1ec400dccfed	3003ee76d534	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 1f45966d3f64	decff70c947e	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 1f4c315d012d	de8e5268bc33	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 2b7e613ad17f	b33f2dd262b1	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -446,6 +1453,7 @@ dbdf1f9aeda0	fd1541524c29	해당없음	사람	공용 순회 도우미 없이 호
 7aab2ca76ff8	a8b803550dcb	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 7bf27745b35b	b18b5864e7e2	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 7c8229ef3fbf	5ed5f26d6fd1	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+82fe908ed185	0d4822f7abe0	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 87a05ad620fc	0da49cd156d8	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 8a6356f39f18	d681e53994ac	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 92bad6f9767e	7a82a5093ef6	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -471,7 +1479,6 @@ f879fdc221d0	53d6adef6124	해당없음	사람	기하 도우미 모양 변경·�
 008e34ea9a53	2570f4b67959	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 0443db88d946	331fffec11f3	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 075fbaa10c7b	5c80cdce7aac	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-1145d7e6fc43	0ae4219ac7be	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 145d93ae86d5	0013cc3e9432	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 263900a69693	684d90af2086	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 26f724b2611f	725a251a51f4	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
@@ -479,32 +1486,53 @@ f879fdc221d0	53d6adef6124	해당없음	사람	기하 도우미 모양 변경·�
 352193ec0758	6a63d601e8ce	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 3ddf920c120e	032c3cc224e0	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 468d504bcaf6	ec6569cc7974	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+4dc48e675510	aca51c29e5b7	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 5cd90a56d195	e115101bdcc3	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 6463684f97a0	917a98cb757b	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 677363d5d1f1	ead07229b2bb	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-7dac95276db4	3a2a2c0f3a11	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+6c59e6b09359	89d09f410ee0	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+7dac95276db4	1a941d01deb1	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 81f308256757	a5948ffa0604	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 8b318186a951	39689e4917b8	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-913af1770a03	74bfda5102ac	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+913af1770a03	e6ba57137f1e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 99d2dbfba912	cd0eeddfeba9	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a5c9214ea320	5d36c51a483a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a64d0519ba11	8444538d8ef2	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a9294e0ddbe9	910fc5bbc374	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 acb2dfc9198d	a807f9553e35	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-b56b76e4dcd2	ce3ae28015bc	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 bc834ab08354	1e0f480f8b7c	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 cc79329247fa	b051c51d9a35	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 cd21f33a6e9d	963b44c4ecbf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 d1e5939e9bbc	aca51c29e5b7	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-d41bee35b5ce	091ab108baf8	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+d41bee35b5ce	c056a3b25b40	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 d6931c6eac00	14a8c28da37f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 dec40b8cbeee	10109373d6e3	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 e58a0c1efecc	de6edd5fd439	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 e6d9b1e0f8ec	81b119e60e47	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 ffb4055532a1	61dcab5450f7	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+10075f73215b	71e12505104d	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+2a8510b9ee3e	62a4307714ed	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+4637dc7eccb1	a5df1d2ac08f	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+4f22361e885e	8fcda1afe3cf	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+617e62235552	4a15155f8ae9	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+86c4be651888	09b089a0a0aa	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+8bae8555fd3d	2da06290e0cd	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+94402bdeb6f6	613688994801	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+9871d6ea19c8	ccbc0ebd08db	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+b79525304f33	2766d9863a69	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+cea92ec2ccb6	ca6d3dfbc9de	해당없음	사람	데이터 생성기·구조물 글 변환 전용이거나 저장 코드가 값을 직접 읽고 쓴다
+0f8f93a5dce3	a07696dd17bd	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+25c9c9680e06	788efeed2c83	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+29aa9c24475b	ae30e38a7a5f	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+5f44425a536a	65009449e7bb	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+c6792540c2ab	3b20649dd103	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+d50c408919d4	001f8428fd3d	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+ef86dae2b82a	2e776c87b3c3	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
+f524b4c95b55	0d058566961b	해당없음	사람	데이터 생성기·구조물 내보내기 전용 글 모양
 45a203eabc00	7f3c2f5a51b7	해당없음	사람	동기화 레지스트리에 instrument 가 더해진 것은 아이템 묶음(데이터가 된 염소 뿔)이 옮긴다
 65e2aa1ca621	d1390cee554e	해당없음	사람	동기화 레지스트리에 instrument 가 더해진 것은 아이템 묶음(데이터가 된 염소 뿔)이 옮긴다
 c1f05102327a	96c4fe8536de	해당없음	사람	동기화 레지스트리에 instrument 가 더해진 것은 아이템 묶음(데이터가 된 염소 뿔)이 옮긴다
+0aa8516dd20a	b97d42101b21	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 0bbf78d92a51	9fbd10e5358f	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 12497dfd51ba	c0b1b022f158	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 2067cfaaf349	1000a6aa0abd	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
@@ -515,6 +1543,7 @@ c1f05102327a	96c4fe8536de	해당없음	사람	동기화 레지스트리에 instr
 467439560041	f2d4907fc0fb	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 526c9c2ce7f5	02931ef26b1e	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 6593ca4134e3	9b6a4d8d9d41	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+666a3f2462b5	11d6293a5e71	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 712f53901d30	a44766abe656	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 76e78c6ba69d	1d6347f6ba7a	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 78429f139bab	8d8ca1f07014	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
@@ -596,6 +1625,10 @@ f70030e8ae44	2fc1cd712b80	해당없음	사람	레지스트리 객체 구조 재�
 f99b553b6bdd	d308383e6975	해당없음	사람	레지스트리 객체 구조 재편이며 번호와 내용은 추출한 1.21.3 데이터가 정한다
 fc8f31811cc1	1d76371b6f2c	해당없음	사람	레지스트리 객체 구조 재편이며 번호와 내용은 추출한 1.21.3 데이터가 정한다
 7b51976a828a	5330822075c4	해당없음	사람	메모리가 모자랄 때 쓰는 예비 공간일 뿐이다
+02f4727c5186	9fabf5b49649	해당없음	사람	명령 제안은 문법 안에서 만들지 않고 인자 클래스가 맡는다
+9c162fef4373	3c3c61e1052d	해당없음	사람	명령 제안은 문법 안에서 만들지 않고 인자 클래스가 맡는다
+b8c557c4c16e	49ff10177c23	해당없음	사람	명령 제안은 문법 안에서 만들지 않고 인자 클래스가 맡는다
+f8649214d3d7	9fabf5b49649	해당없음	사람	명령 제안은 문법 안에서 만들지 않고 인자 클래스가 맡는다
 0903a968d774	b35595d77f3e	해당없음	사람	바닐라 가중치 목록 틀. Furnace 는 쓰는 곳마다 합을 nextInt 로 뽑아 앞에서부터 고른다(순서 같음)
 0e64ffc88cbd	8035b13e8af8	해당없음	사람	바닐라 가중치 목록 틀. Furnace 는 쓰는 곳마다 합을 nextInt 로 뽑아 앞에서부터 고른다(순서 같음)
 216ba30b1d91	e079542d3745	해당없음	사람	바닐라 가중치 목록 틀. Furnace 는 쓰는 곳마다 합을 nextInt 로 뽑아 앞에서부터 고른다(순서 같음)
@@ -660,6 +1693,7 @@ d6c24f724395	08386f49527f	해당없음	사람	바닐라 병렬 처리 도우미.
 e655015beeb7	ceba9e1351de	해당없음	사람	바닐라 병렬 처리 도우미. Furnace 는 자체 실행기를 쓴다
 f31109c11882	bbefbd9b43d4	해당없음	사람	바닐라 병렬 처리 도우미. Furnace 는 자체 실행기를 쓴다
 f4f9b7388640	120717c71730	해당없음	사람	바닐라 병렬 처리 도우미. Furnace 는 자체 실행기를 쓴다
+abf29efa7c42	d9adb7fd4836	해당없음	사람	바닐라도 디버그 기록만 남긴다
 2800793b842d	d900b9c20935	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 a8b3e8ceac91	cc2dc6f6b16d	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 dae2cdc11c46	14fcee130e47	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
@@ -667,7 +1701,6 @@ dae2cdc11c46	14fcee130e47	해당없음	사람	바닐라의 스레드 작업 줄�
 b8b02c0aa155	551e60e7d00f	해당없음	사람	번역 빠짐 검사 — 개발용
 4ff7cf719a7e	16072fd6f60e	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
 640c4a953793	53d3e12b0d8f	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
-f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
 cc4be244f15c	db1ec505ca5b	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
 055d1f7c8f72	657d385ae00d	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 1cf300a2d89f	c62c76420e68	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -698,6 +1731,8 @@ fa447a20e40f	f70812225947	해당없음	사람	색 계산 도우미가 ARGB 로 �
 6e2aa8bd2314	db61a4c33131	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
 aaa8861a0dc9	3e534b9cf9f2	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
 d104720c14de	d2a084d32068	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
+37ebed1c8f6b	71b6b8dc1a0e	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
+629356c3d10c	34e9b9008ef3	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 b6e6b024df58	585daf79600a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 f0758f8a2a11	48fa2bc807db	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 090d21052e74	60d7510eef6e	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다
@@ -802,9 +1837,73 @@ c572e464d8f7	25d94682783b	해당없음	사람	월드를 통째로 올리는 명�
 c8b86bd8cf9a	e9862ba81abd	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 12d15a9f0acd	067f6528d2fa	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 37266d222cbe	1b0ea525fa18	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
-37da659d0012	4f2d415c3e80	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
-3e0c0c7462fc	dcdb9ba42a6e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
-fde85b508c80	d4da4a330c20	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+37da659d0012	fbcd6b70626a	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3e0c0c7462fc	e128a3fba100	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+017ebfb9e3c7	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0568dd0ea1c9	581fa449acb7	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+099921a830fe	92244240df4c	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0c8750f07441	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0ce30a0a7028	46e6ddab018a	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0f8b87c2a2d3	acab6a51ed90	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+11a4ea68f55b	2c0488c6450c	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+1535e9e66457	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+20289d66248d	3fa280662202	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+21a15d1f6860	836a7122a859	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+21f95b7f62b6	1d499eb78324	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+290da9f96476	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2a131257cc1c	a8ea3cbdee10	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2b32b94d1ed6	a4e927698c42	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2f5e852a85b1	5e87271fbb23	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2f7c33e1a4a0	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+33ff73b29969	08abd0b85783	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+414a5697ed55	8422cc85300f	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+4589ff64d3cc	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+47059e747a9d	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+47ce17ad605b	d67ccf0e262d	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+5122b4f73893	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+5c769db29e03	e9fac3838628	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+5e214dda9495	e5588259dae5	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+642aaeab2dbe	fddf4b95c886	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+66b0e727433b	cf8a65759b40	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+73ac2553d18f	70a59955402b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+77b0861a25e9	34a58e0bfa3b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+784249d43ad2	3072785f58ce	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+788fc9ef1ae7	d45ca14a8154	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+7a4158e8914a	a3515326e387	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+8952987bf226	0d3472494172	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9626192d4597	30bcdd68874e	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+98f3a4ca5970	5450aaf17e2e	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9c5a47843124	d7860a99a25d	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9d4fff0ceef8	4f0cf3823568	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9d7eac79e69c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a0a4b1802c61	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a4386bd5937c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a62d140a4131	a16eb199e155	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a7b08ac6df2e	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a9950ec7bb1e	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+aa0587ea5569	60688579b8ab	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+aa6bb8c7241a	08abd0b85783	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+afee34fba02b	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+c06f53d4f2d3	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+c45a584232f5	f1a5c3b60e12	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+c861fd22ba18	294d5ef0f8cf	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ca576d2b9902	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ca9f44c7a089	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+cc81af796c9c	4c87d2255ee1	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+cc8aced64e55	a4fafdad2cb1	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+cf7ca4f6b18c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+d43283988584	7f54ea221bc6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+d9d2f62009c9	e23801714f47	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+de0872ea66d9	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+de48768b8dd0	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+e5683134e05d	a085ffc96ad2	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+f0a87af05e32	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+f72eecdd542a	a92976d5bd89	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+fa710803e920	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+fd46281aacc7	66abcc888997	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+fe85e6a29f2c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ff516f02a758	9db8a4e683a6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ffcc32477abd	34f43b37857b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
 26f762ba04d9	50649670062b	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 3391c14e2cf6	d918c2bdd582	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 7529a5730e0e	c875c6d6aa58	해당없음	사람	자료 생성기가 쓰는 조립 도우미
@@ -823,6 +1922,8 @@ fc59455b5ae8	8c941e20ee75	해당없음	사람	자료 생성기가 쓰는 조립 
 ff1683c84cd3	00c82fc1fef5	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 21c130e0ca59	d4aba5170100	해당없음	사람	자료 읽기 코덱 도우미이며 읽는 결과는 같다
 4d9b41442664	4d02edd75999	해당없음	사람	자료 읽기 코덱 도우미이며 읽는 결과는 같다
+0f7152f65529	86496b782fb5	해당없음	사람	저장 자료 틀만 바뀌었다
+63f73a0f1ebe	56eb1e5d3a3c	해당없음	사람	저장 자료 틀만 바뀌었다
 0954cf84fbbf	c502722df53a	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 1066e3f3348e	c5273f5ddff1	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 13316cdaf007	fafe23718570	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
@@ -844,13 +1945,175 @@ eb69a9e7682b	ff20c99fb267	해당없음	사람	전리품 문맥 객체 이름·�
 f39c6ed415f7	148b41eb7ed2	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 f60b06d5eb91	c63dde2ba71e	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
+026d7731f071	27a77dc82b33	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+0292be45ddd8	39b2bc6c3acb	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+05ffa7c904c5	fdb163bc6d01	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+08a6007786c0	10b8f0208308	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+0c9d735a1784	e9afbee96a08	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+0d8254ea7200	d2bbaff90e40	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+0e6970c31344	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+0f47832f7a9b	e128a3fba100	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1023cc35102d	6da3672769e3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1196bf5bbf5e	f08fe1bd2ca0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1203ca02055b	0512128ffae7	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+13d39cea9d43	0a8ae3baf910	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+142231a4c5b6	708d8eb9db7b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+152d7d89a8f7	d3d6e1d2072b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+15cac4fa33c3	455e9eddff16	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+19a5dcacbb24	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1ac86d40efe0	f4e8c51dbd0f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1b056f32d5c6	21d115afdfb8	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1d75ebbe21c5	d84bb9686088	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1fcac474efcf	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+263c1c8037ce	49f0019ffe5d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+2d4316bfd33e	ea3edb17a94d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+2e1b20ff5490	c0779764ab39	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+2ec6041bb10f	c724b90ac7df	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+31578d53ca3c	74477a118b19	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+32701a664397	4d3041737362	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+338b720716ec	6490c200b007	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+344d1a55155f	e10268b772e4	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+34de0f9c67bc	d429f602d8e4	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3532f259fff2	455e9eddff16	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+35f9a3b3e76d	0a753a3b83ef	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+36d0d0ffe320	17f2164c41a3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+36ee33db4f4d	aa9d829157eb	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+394698412c61	71006e95c32b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3a3ce09b8257	a12eedc6a22d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3a80ad2cb31e	b6e9410553b5	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3b06ac0252f0	787f926bd4e6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3c025540f1a4	77629f936807	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3d2e1b22f689	b4ab2b670bad	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3f6d9706d9da	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3f7bb8084291	6da3672769e3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+420fef7fa804	e128a3fba100	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+42fcbedd5c2f	455e9eddff16	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+43c7780f31b3	111566c104e1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+448df7af22b1	3fbd9f71a0fd	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+449bb8540e22	e3a0612ad966	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+46416b93dc57	dc011d653e45	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+46ea286b3f73	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+4795bda41eb0	486eddb0641d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+49d157152671	9fb466f93716	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+4af6b3467a43	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+4b4e52ca660e	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+4c149797fe99	21f4a3f3d5c2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+4f3479ee324e	c91be9c5179b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+4f82a696ba5a	d8382ff76a26	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+51c681c40af2	316ed4651a15	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+52da9298982b	9dc69f278a8b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+54c1c108e059	6e9026316450	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5685788ff295	b4b7c4ec5524	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+58b9718671be	e8c8810698f9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+590a2c5cc05c	e4e505c808c4	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5c00c348b95f	71d423634fc1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5c1786f2e091	51a8616a6753	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5d6979f878bd	e3649dbfba53	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5f0a80d42d70	3f72c1812995	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+64de2fa5469b	44d794171378	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+65368dd38d90	9dc69f278a8b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+694c02ade00c	c70353472097	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+6aa4c9795313	4463b402b03f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+6bb619f11a05	34392247a528	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+6bca4cd211e2	76d07a1e7dec	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+6f74c2f37275	6af7e2ccbac2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+73ed21125d81	ed62a1bc818d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+7ec4bb539e7f	455e9eddff16	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+814c025f6dec	9b676b9ad235	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+83aeabb0e389	e128a3fba100	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+845ef77902fc	8d85c218e0e8	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+89042441779d	65405ab0ecb0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+8a7a17fbbe52	1221194e3524	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+8b26353e8e12	aa430f8591d6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+8bd5438622d7	03610a6caca0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+8ccb7bdc37a6	05944e41365e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+8f8dea6dcc54	0740debe410f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+910858f87f5f	2a07a8c04059	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+942ea0745d19	6308cc8d85cc	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9484870e1c21	4a871847a182	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+959a8e3c74c2	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+95b8a86e255a	6339c3fa3569	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+961e93bc44a4	233ae4670fb5	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+96cc8279dd91	b6e9410553b5	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+976f37e313a8	9ca451cdb7e9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+97ba8c5596d2	a12eedc6a22d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+98770d821874	0512128ffae7	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+98812cb213ad	583c8a0252c6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9961c254fde7	d59dc2baccb6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+99bada477f5e	262e98bcb0aa	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9af389dc4564	d53cdcbf204e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9bb973092af9	a230acfd67c9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9c1b26f054cb	6ddef2836b2c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9f290f3a0efc	b35a0a9c0615	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+9f688e44b486	6ddef2836b2c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a3dd9af51599	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a470f144af87	1aa32354f921	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a5bc6017a513	d3b8f857c700	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a63d5749e1b1	5590c1eb080e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a6df9af4b45a	bd53bb80bf93	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a909d00090f8	27a77dc82b33	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+aa38b5910f0d	00674fd8d80a	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+acb6a3e31ad6	36dddfde6ca9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+acdff7aebd89	0512128ffae7	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ade7eda42b20	366fbfd72aae	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+af02fe68a4e7	60344f2c935c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+b0eabc329aa3	65405ab0ecb0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+b12f0d0617b4	fb04603f10dd	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+b18fc7d86d26	5a6dc3e43092	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+b7e483ffd12d	5c40b3309fea	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+bb1ca916bb47	e3649dbfba53	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+bbbf18f3e47d	9fb466f93716	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+bcded3361373	a3d6bee06559	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+bd8fe24e521c	ada0adc90be1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c039206ef2ad	9e46c083f870	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c0f23698e668	3b1dcc5fab34	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c193d54ee9eb	5d3a125d3f6f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c63b3b8daedd	39b351019202	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c686cc724a91	6da3672769e3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c8cd4f2234fe	1a9901d1325b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ce109ac371a7	910f8aaf4aee	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+cec12a85fefe	464a8736adce	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+cfcf3201f618	ad39ec92d4c7	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d19e2c4d9ee4	2981bdb0590b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d5c5065ab317	a78b2ea6fd00	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d74a37a974e2	efa09c934c64	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d75aa55547b3	a3d6bee06559	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d845e3921f2a	9ad4b26b70b1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d848e4c52e53	0f1984203618	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d8898df28f6f	9931765b9cfd	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d8ccdfcf5dac	c5d39230bac5	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+d92fd66020c0	9254beb00d92	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+da71f13f5f5a	b76d03812b04	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+db97d01d0830	3d435eceb653	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+dcb462835f39	8bdd39ca917a	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e034d605c736	82d6f6584a1d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e06c570e9904	0b8e2cad2c0b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e123432f1909	e12ae67e022e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e13d4fcd2bec	70258969d3f0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e481cc80312a	8b8f4d6e668c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e55df83087d3	d53f275448a0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e5f9d4ef2321	78ddf20e011d	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e6c9da5a4013	58f835f980d6	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e742784b4a44	205425c0701c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+eb97f1cfeff4	a31165f422e1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ecee60fdc58e	bd2d09b5e59b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ed154e5092c2	fb335c33a55e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ef6dea95cc76	062bfddac329	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+f05e29b9c545	abf54cb2b387	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+f54571d7323c	48a074be1475	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+f9400606a088	6da3672769e3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+f9e937dc4471	f392dfc2475c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+fb0df5abf9f1	4f320e5e4d29	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+fd7a51d14881	50d4e0e7f878	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+fd9e99f6ee9d	146fc74727ed	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+fe13d484f570	c5dab8da8b26	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 07fcc3dd5db5	21c3c6e228cb	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 08e2cda2d2ed	807781382809	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 09a84e040cf2	7dd9b6674c6d	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 0b20ed76fa7e	da3158c15ad7	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 0ba36e3ced40	be3a1b529c49	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 0bb9229f99e3	071b8f647d95	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
-0c667cbe722f	073704d770ba	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+0c667cbe722f	0352dc40696b	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 13239c853639	31e13470749a	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 15865bc7ceaf	b38c65f21ba7	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 1b1b572e3c25	53c5fab436f4	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
@@ -886,12 +2149,37 @@ dc4126a9c373	dde1b204285c	해당없음	사람	진단·오류 보고·링크 상�
 ea5b9602714f	35824a435827	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 eab0f8d1abf7	81f3a4ea6fda	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 ee30003af389	2bdab45e641e	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
-fc46d40eb3c9	8e7708acf673	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+fc46d40eb3c9	5f7cdacdf0af	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 fd6d30409acf	49fdf926cb21	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+c2827fc5a58f	5ba679142f3a	해당없음	사람	클라이언트 배경 음악 자료
+cf41d0cea08c	53640224d364	해당없음	사람	클라이언트 배경 음악 자료
+da05dcb381df	8569f6211e3e	해당없음	사람	클라이언트 배경 음악 자료
+02a11e4b453f	b02356de7b1f	해당없음	사람	클라이언트 화면에서만 쓴다
+03b03cb06927	ce59e3ad1fbf	해당없음	사람	클라이언트 화면에서만 쓴다
+209964de547b	187401b2e10a	해당없음	사람	클라이언트 화면에서만 쓴다
+21dd990c51b4	cb9eb07ed984	해당없음	사람	클라이언트 화면에서만 쓴다
 2e821d59295d	5a8c09af0822	해당없음	사람	클라이언트 화면에서만 쓴다
+35fc03643d6e	ae6bfe36b425	해당없음	사람	클라이언트 화면에서만 쓴다
+4339bc6a70d8	b5ab43ad8756	해당없음	사람	클라이언트 화면에서만 쓴다
+47974b70185a	494971ec2503	해당없음	사람	클라이언트 화면에서만 쓴다
+638aad9fae9e	b0b8ba560643	해당없음	사람	클라이언트 화면에서만 쓴다
+6728cc7e78b1	0a3b362e8ce9	해당없음	사람	클라이언트 화면에서만 쓴다
+71f2358b4c2a	805214c670b3	해당없음	사람	클라이언트 화면에서만 쓴다
+794db364d564	e73c33c52f64	해당없음	사람	클라이언트 화면에서만 쓴다
+7c9c4e42fc8e	3f5287132329	해당없음	사람	클라이언트 화면에서만 쓴다
+7e61de5f9d95	a40199693c02	해당없음	사람	클라이언트 화면에서만 쓴다
+ac15080b7cd4	01453a5556cd	해당없음	사람	클라이언트 화면에서만 쓴다
 ba0be3db1a6e	f752b9bb9374	해당없음	사람	클라이언트 화면에서만 쓴다
+c75880de87ac	07b01c3bf560	해당없음	사람	클라이언트 화면에서만 쓴다
 ceaf97b6e17b	f0b822773d0f	해당없음	사람	클라이언트 화면에서만 쓴다
+d4f1642c46de	831c339f3274	해당없음	사람	클라이언트 화면에서만 쓴다
+e3b708fe35ea	88b1cd1e5f03	해당없음	사람	클라이언트 화면에서만 쓴다
+f074780b3956	b3a8a687ad0e	해당없음	사람	클라이언트 화면에서만 쓴다
 fa9ae630b2a5	105eebddf652	해당없음	사람	클라이언트 화면에서만 쓴다
+ffb77acd4026	b1365787f84f	해당없음	사람	클라이언트 화면에서만 쓴다
+a546d8f4682d	e128a3fba100	해당없음	사람	태그 목록은 데이터 팩에서 그대로 읽는다
+deefeec80128	0ee8601ba627	해당없음	사람	태그 목록은 데이터 팩에서 그대로 읽는다
+f361ff80cb81	bbf5c4b64d24	해당없음	사람	태그 목록은 데이터 팩에서 그대로 읽는다
 0fe6e60ff7cc	048516bc375f	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 316bc6bf79d4	a1f83ae6a683	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 369cceb3d4d6	b03fdd537f87	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다

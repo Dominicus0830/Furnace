@@ -143,7 +143,7 @@ class NmsEntitySubclassTest {
     void tickOnAWorldEntityIsOneDefaultTickAndADetachedEntityRefuses() {
         var stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         assertThrows(UnsupportedNmsCall.class, stand::tick, "월드 밖 엔티티는 틱할 레벨이 없다");
-        stand.moveTo(at.x() + 2.5, at.y() + 0.25, at.z() + 0.5, 0.0F, 0.0F);
+        stand.snapTo(at.x() + 2.5, at.y() + 0.25, at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(stand, SpawnReason.CUSTOM)));
         try {
             var s = serverEntity(stand);
@@ -275,7 +275,7 @@ class NmsEntitySubclassTest {
     @Test
     void aRidingSubclassGetsItsRideTickInsteadOfTick() {
         var pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
-        pig.moveTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
+        pig.snapTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         FullSeat seat = new FullSeat(level, at.x() + 6.5, at.y() - 2, at.z() + 0.5);
         assertTrue(on(() -> level.addFreshEntity(seat, SpawnReason.CUSTOM)));
@@ -309,13 +309,13 @@ class NmsEntitySubclassTest {
             return null;
         });
         var pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
-        pig.moveTo(bx + 0.5, by + 1, bz + 0.5, 0.0F, 0.0F);
+        pig.snapTo(bx + 0.5, by + 1, bz + 0.5, 0.0F, 0.0F);
         var dry = new DryPig(level);
-        dry.moveTo(bx + 1.5, by + 1, bz + 0.5, 0.0F, 0.0F);
+        dry.snapTo(bx + 1.5, by + 1, bz + 0.5, 0.0F, 0.0F);
         var z1 = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-        z1.moveTo(bx + 0.5, by + 2, bz + 0.5, 0.0F, 0.0F);
+        z1.snapTo(bx + 0.5, by + 2, bz + 0.5, 0.0F, 0.0F);
         var z2 = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-        z2.moveTo(bx + 1.5, by + 2, bz + 0.5, 0.0F, 0.0F);
+        z2.snapTo(bx + 1.5, by + 2, bz + 0.5, 0.0F, 0.0F);
         for (var e : java.util.List.of(pig, dry, z1, z2)) assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
             assertTrue(on(() -> z1.startRiding(pig, true)));
@@ -358,7 +358,7 @@ class NmsEntitySubclassTest {
     void overriddenHurtDecidesEveryServerDamage() {
         assertEquals(EntityOverrides.HURT, NmsEntityOverrides.maskOf(Guarded.class));
         var g = new Guarded(level);
-        g.moveTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
+        g.snapTo(at.x() + 6.5, at.y() - 3, at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(g, SpawnReason.CUSTOM)));
         try {
             float h0 = health(g);
@@ -399,7 +399,7 @@ class NmsEntitySubclassTest {
     @Test
     void hurtOnAVanillaShimRunsTheServerDamage() {
         var z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-        z.moveTo(at.x() + 7.5, at.y() - 3, at.z() + 2.5, 0.0F, 0.0F);
+        z.snapTo(at.x() + 7.5, at.y() - 3, at.z() + 2.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         try {
             float h0 = health(z);
@@ -443,7 +443,7 @@ class NmsEntitySubclassTest {
         var loc = tp.player().location();
         BlockPos p = new BlockPos((int) Math.floor(loc.x()), (int) Math.floor(loc.y()), (int) Math.floor(loc.z()));
         var pig = EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
-        pig.moveTo(loc.x(), loc.y(), loc.z(), 0.0F, 0.0F);
+        pig.snapTo(loc.x(), loc.y(), loc.z(), 0.0F, 0.0F);
         assertTrue(server.onRegion(p, () -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         try {
             assertNull(player.getVehicle());

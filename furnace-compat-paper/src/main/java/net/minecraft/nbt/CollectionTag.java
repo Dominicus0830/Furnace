@@ -1,27 +1,41 @@
 package net.minecraft.nbt;
 
-import java.util.AbstractList;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
-/** 리스트·배열 태그의 공통 모양(바닐라처럼 java.util.List). 종류가 맞지 않는 원소는 setTag/addTag 가 false 를 돌려준다. */
-public abstract class CollectionTag<T extends Tag> extends AbstractList<T> implements Tag {
+/** 리스트·배열 태그의 공통 모양. 종류가 맞지 않는 원소는 setTag/addTag 가 false 를 돌려준다(배열). */
+public sealed interface CollectionTag extends Iterable<Tag>, Tag permits ListTag, ByteArrayTag, IntArrayTag, LongArrayTag {
+    void clear();
 
-    protected CollectionTag() {}
+    boolean setTag(int i, Tag tag);
+
+    boolean addTag(int i, Tag tag);
+
+    Tag remove(int i);
+
+    Tag get(int i);
+
+    int size();
+
+    default boolean isEmpty() { return size() == 0; }
 
     @Override
-    public abstract T set(int i, T tag);
+    default Iterator<Tag> iterator() {
+        return new Iterator<>() {
+            private int index;
 
-    @Override
-    public abstract void add(int i, T tag);
+            @Override
+            public boolean hasNext() { return index < CollectionTag.this.size(); }
 
-    @Override
-    public abstract T remove(int i);
+            @Override
+            public Tag next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                return CollectionTag.this.get(index++);
+            }
+        };
+    }
 
-    public abstract boolean setTag(int i, Tag tag);
-
-    public abstract boolean addTag(int i, Tag tag);
-
-    public abstract byte getElementType();
-
-    @Override
-    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
+    default Stream<Tag> stream() { return StreamSupport.stream(spliterator(), false); }
 }

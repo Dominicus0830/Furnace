@@ -308,7 +308,6 @@ public final class EntityTracker {
             var syncable = le.attributes().syncable();
             if (!syncable.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entity.id(), syncable));
         }
-        if (trackDelta && !(entity instanceof LivingEntity)) list.add(new SetEntityMotion(entity.id(), lastVx, lastVy, lastVz));   // 살아 있는 것이 아니면
         if (entity instanceof LivingEntity le) {
             java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> eq = new ArrayList<>();
             for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -334,15 +333,17 @@ public final class EntityTracker {
         for (Player p : viewers) p.send(pkt);   // seenBy 와 같은 사람·같은 순서 — 엔티티마다 사람 수만큼 도는 길이라 연결 목록을 따라가지 않는다
     }
 
+    /** broadcastIgnorePlayers: 방금 타거나 내린 플레이어는 {@code Player.startRiding·stopRiding} 이 이미 바로 보냈다. */
+    private void broadcastPassengers(Packet pkt, List<Rider> now) {
+        for (Player p : viewers) if (lastPassengers.contains(p) == now.contains(p)) p.send(pkt);
+    }
+
     // ------------------------------------------------------------------ 변화(ServerEntity.sendChanges)
 
     public void sendChanges() {
         List<Rider> riders = entity.passengers();
         if (riders != lastPassengers && !riders.equals(lastPassengers)) {
-            broadcast(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
-            for (Rider r : lastPassengers) {   // 내린 플레이어는 연결이 지금 자리로 다시 맞춘다
-                if (r instanceof Player p && !riders.contains(p)) p.resyncPosition();
-            }
+            broadcastPassengers(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity), riders);
         }
         lastPassengers = riders;
         int mapInterval = entity instanceof ItemFrame f ? f.level().game().i(org.domi.furnace.server.config.game.GameKeys.MAP_FRAME_CURSOR_INTERVAL) : 0;   // Paper maps.item-frame-cursor-update-interval

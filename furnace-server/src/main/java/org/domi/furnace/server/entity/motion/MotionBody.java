@@ -73,6 +73,8 @@ public interface MotionBody {
 
     /** 공유 플래그 7. */
     boolean isFallFlying();
+    /** 활강을 끈다(사다리 등에 닿았을 때). */
+    void stopFallFlying();
 
     /** FlyingAnimal 인가: 공중에서 세로 속도도 가로와 같은 비율로 줄어든다. */
     boolean isFlyingAnimal();

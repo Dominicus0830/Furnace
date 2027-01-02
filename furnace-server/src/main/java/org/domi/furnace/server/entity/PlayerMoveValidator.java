@@ -265,7 +265,7 @@ public final class PlayerMoveValidator {
         AABB box = new AABB(moved[0] - hw, moved[1], moved[2] - hw, moved[0] + hw, moved[1] + height(p), moved[2] + hw)
                 .move(d - moved[0], e - moved[1], f - moved[2]);
         AABB old = oldBox.deflate(1.0E-5F);
-        for (var shape : level.collisions(p, moved[1], box.deflate(1.0E-5F))) {   // 문맥 발 높이 = 옮긴 자리(바닐라는 player.move 뒤)
+        for (var shape : level.collisions(p, oldBox.minY(), box.deflate(1.0E-5F))) {   // 문맥 발 높이 = 이동 전 바닥(1.21.8 getPreMoveCollisions)
             if (!shape.overlaps(old, 0.0, 0.0, 0.0)) return true;
         }
         return false;
@@ -328,12 +328,13 @@ public final class PlayerMoveValidator {
 
     /** isAboveGround(maxDownStep): 땅 위이거나, 떨어진 거리가 걸어 오르기 높이보다 짧고 그 아래(높이 − 떨어진 거리)에 받침이 있다. */
     private static boolean isAboveGround(ChunkLevel level, Player p, AABB box, boolean onGround, float step) {
-        float fall = p.vitals().fallDistance();
+        double fall = p.vitals().fallDistance();
         return onGround || fall < step && !canFallAtLeast(level, p, box, 0.0, 0.0, step - fall);
     }
 
-    /** canFallAtLeast(dx, dz, distance): 발밑 얇은 상자(아래로 distance + 1e-5)에 충돌(noCollision(player, …) — 배·셜커·보더 포함)이 없다. */
+    /** canFallAtLeast(dx, dz, distance): 발밑 얇은 상자(아래로 distance + 1e-7, 옆은 1e-7 안쪽)에 충돌(noCollision(player, …) — 배·셜커·보더 포함)이 없다. */
     private static boolean canFallAtLeast(ChunkLevel level, Player p, AABB b, double x, double z, double distance) {
-        return level.noCollision(p, new AABB(b.minX() + x, b.minY() - distance - 1.0E-5F, b.minZ() + z, b.maxX() + x, b.minY(), b.maxZ() + z));
+        return level.noCollision(p, new AABB(b.minX() + 1.0E-7 + x, b.minY() - distance - 1.0E-7, b.minZ() + 1.0E-7 + z,
+                b.maxX() - 1.0E-7 + x, b.minY(), b.maxZ() - 1.0E-7 + z));
     }
 }

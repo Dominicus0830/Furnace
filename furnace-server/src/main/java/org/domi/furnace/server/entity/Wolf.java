@@ -315,6 +315,9 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     }
 
     @Override
+    protected boolean canShearEquipment(Player p) { return isOwnedBy(p); }
+
+    @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         String name = held.isEmpty() ? "" : ItemTools.itemName(held);
         if (isTame()) {
@@ -326,19 +329,10 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             }
             boolean dye = name.endsWith("_dye") && isOwnedBy(p);
             if (!dye) {
-                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> 가위로 벗기기 -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
+                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> (가위로 벗기기는 Entity.shearInteract) -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
                     usePlayerItem(p, hand, held);   // consume(1): 크리에이티브는 줄지 않는다
-                    return true;
-                }
-                if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
-                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.vitals().isCreative())) {
-                    hurtHeldItem(p, hand, held, 1);
-                    playSound("item.armor.unequip_wolf", 1.0F, 1.0F);
-                    ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-                    setBodyArmorItem(ItemStack.EMPTY);
-                    spawnAtLocation(body);
                     return true;
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)

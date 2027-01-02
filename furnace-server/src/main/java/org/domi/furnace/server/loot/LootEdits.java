@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import org.domi.furnace.server.data.StrictJson;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
 import org.domi.furnace.server.i18n.Lang;
@@ -117,7 +118,7 @@ public final class LootEdits {
         var res = rm.getResource(id.withPath("loot_table/" + id.path() + ".json"));
         if (res.isEmpty()) return null;
         try (InputStream in = res.get().open().get()) {
-            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            return StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (Exception ex) {
             log.error(Lang.t("loot.plugin-table-failed", key), ex);
             return null;

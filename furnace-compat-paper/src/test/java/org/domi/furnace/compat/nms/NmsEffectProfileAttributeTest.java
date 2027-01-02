@@ -156,22 +156,22 @@ class NmsEffectProfileAttributeTest {
     void saveAndLoadRoundTrip() {
         var e = new MobEffectInstance(MobEffects.REGENERATION, 600, 2, true, false, true, new MobEffectInstance(MobEffects.REGENERATION, 900, 0));
         var tag = (CompoundTag) e.save();
-        assertEquals("minecraft:regeneration", tag.getString("id"));
-        assertEquals(2, tag.getByte("amplifier"));
-        assertEquals(600, tag.getInt("duration"));
-        assertTrue(tag.getBoolean("ambient"));
-        assertFalse(tag.getBoolean("show_particles"));
-        assertTrue(tag.getBoolean("show_icon"));
+        assertEquals("minecraft:regeneration", tag.getStringOr("id", ""));
+        assertEquals(2, tag.getByteOr("amplifier", (byte) 0));
+        assertEquals(600, tag.getIntOr("duration", 0));
+        assertTrue(tag.getBooleanOr("ambient", false));
+        assertFalse(tag.getBooleanOr("show_particles", false));
+        assertTrue(tag.getBooleanOr("show_icon", false));
         assertTrue(tag.contains("hidden_effect"));
         assertEquals(e, MobEffectInstance.load(tag));
-        assertEquals(new MobEffectInstance(MobEffects.REGENERATION, 900, 0), MobEffectInstance.load(tag.getCompound("hidden_effect").copy().merge(idOnly())));
+        assertEquals(new MobEffectInstance(MobEffects.REGENERATION, 900, 0), MobEffectInstance.load(tag.getCompoundOrEmpty("hidden_effect").copy().merge(idOnly())));
         var bad = new CompoundTag();
         bad.putString("id", "minecraft:no_such_effect");
         assertNull(MobEffectInstance.load(bad));
         assertNull(MobEffectInstance.load(new CompoundTag()));
         // 기본값 칸은 적지 않는다(show_icon 만 늘 적는다)
         var plain = (CompoundTag) new MobEffectInstance(MobEffects.GLOWING, 0).save();
-        assertEquals(java.util.Set.of("id", "show_icon"), plain.getAllKeys());
+        assertEquals(java.util.Set.of("id", "show_icon"), plain.keySet());
     }
 
     private static CompoundTag idOnly() {
