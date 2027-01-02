@@ -39,6 +39,7 @@ ffa2e19c430a	effd0d5996cd	옮김	사람	block.ChunkLevel
 f6842580c1ef	3fcc3af5d8dd	옮김	사람	block.ChunkLevel#<init>
 03a4ba6251cb	3f94eb1ac878	옮김	사람	block.ChunkLevel#canSeeSkyFromBelowWater
 466e2ba66227	0e57daefd9a2	옮김	사람	block.ChunkLevel#destroyType
+d4089d0a6b16	a2690e4796f5	옮김	사람	block.ChunkLevel#dropContents
 2cfbc1087c3e	891e07dd567f	옮김	사람	block.ChunkLevel#explode
 3d6e980ab345	7a9dfab4f526	옮김	사람	block.ChunkLevel#explode
 49c84f6bdfcf	5cd3fa043758	옮김	사람	block.ChunkLevel#explode
@@ -1047,6 +1048,7 @@ d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때�
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 3eda0dce93ef	-	해당없음	사람	1.21.8 에서 사라져 정리함
 bccd8097a202	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f26940457e1c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 62998f67f342	51036622eaab	해당없음	사람	게임 시험(gametest)만 부른다
