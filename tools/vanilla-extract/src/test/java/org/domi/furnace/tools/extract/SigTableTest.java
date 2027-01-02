@@ -118,6 +118,15 @@ class SigTableTest {
     }
 
     @Test
+    void latestBuildComparesNumbersAndKeepsVersionsApart() {
+        String xml = "<version>1.21.11-R0.1-SNAPSHOT</version><version>26.4.1.build.9-alpha</version><version>26.4.1.build.103-beta</version>"
+                + "<version>26.4.1.build.20-alpha</version><version>26.4.build.200-alpha</version>";
+        assertEquals("26.4.1.build.103-beta", SigTableCommand.latestBuild(xml, "26.4.1").orElseThrow());
+        assertEquals("26.4.build.200-alpha", SigTableCommand.latestBuild(xml, "26.4").orElseThrow());
+        assertFalse(SigTableCommand.latestBuild(xml, "1.21.11").isPresent());
+    }
+
+    @Test
     void snapshotJarValueSkipsClassifiers() {
         String xml = """
                 <snapshotVersions>

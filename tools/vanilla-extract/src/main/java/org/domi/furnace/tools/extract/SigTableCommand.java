@@ -62,12 +62,31 @@ final class SigTableCommand {
 
     private static Path downloadPaperApi(Options o, Path dir) throws IOException {
         Downloader dl = new Downloader();
+        Optional<String> build = latestBuild(dl.text(PAPER_REPO + "maven-metadata.xml"), o.mc);
+        if (build.isPresent()) {
+            String url = PAPER_REPO + build.get() + "/paper-api-" + build.get() + ".jar";
+            return dl.file(url, dl.text(url + ".sha1").strip().split("\\s+")[0], dir.resolve("paper-api-" + build.get() + ".jar"));
+        }
         String base = PAPER_REPO + o.mc + "-R0.1-SNAPSHOT/";
         String value = snapshotJarValue(dl.text(base + "maven-metadata.xml"))
                 .orElseThrow(() -> new IOException("paper-api " + o.mc + " 스냅샷 jar 를 maven-metadata 에서 못 찾음"));
         String url = base + "paper-api-" + value + ".jar";
         String sha1 = dl.text(url + ".sha1").strip();
         return dl.file(url, sha1.split("\\s+")[0], dir.resolve("paper-api-" + value + ".jar"));
+    }
+
+    /** 26.1 부터는 스냅샷이 아니라 빌드마다 따로 올린다({@code <판>.build.<번호>-<단계>}). 그 판의 번호가 가장 큰 것, 그런 판이 아니면 빈 값. */
+    static Optional<String> latestBuild(String xml, String mc) {
+        Matcher m = Pattern.compile("<version>(" + Pattern.quote(mc) + "\\.build\\.(\\d+)-[a-z]+)</version>").matcher(xml);
+        String best = null;
+        int max = -1;
+        while (m.find()) {
+            int n = Integer.parseInt(m.group(2));
+            if (n <= max) continue;
+            max = n;
+            best = m.group(1);
+        }
+        return Optional.ofNullable(best);
     }
 
     /** maven-metadata.xml 에서 분류자(classifier) 없는 jar 의 스냅샷 버전 값. */

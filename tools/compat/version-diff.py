@@ -364,6 +364,12 @@ def diff_data(A, B, out):
             print(f"[알림] {name} 보고서가 없어 건너뜀(없는 판: {', '.join(gone)})", file=sys.stderr)
             return {}, {}
         return jload(paths[0]), jload(paths[1])
+    def item_report(g):
+        """아이템 기본 컴포넌트. 26.1 부터 items.json 하나가 아니라 minecraft/components/item/<이름>.json 으로 나뉜다. 없으면 None."""
+        if os.path.isfile(f"{g}/reports/items.json"):
+            return jload(f"{g}/reports/items.json")
+        d = f"{g}/reports/minecraft/components/item"
+        return {"minecraft:" + n[:-5]: jload(f"{d}/{n}") for n in os.listdir(d)} if os.path.isdir(d) else None
     # 패킷
     pa, pb = report("packets.json")
     pk = collections.Counter()
@@ -404,6 +410,11 @@ def diff_data(A, B, out):
     # 블록
     ba, bb = jload(f"{ga}/reports/blocks.json"), jload(f"{gb}/reports/blocks.json")
     bk = collections.Counter()
+    # 26.3 부터 보고서에 블록 정의(종류·생성 인자)가 없다 — 한쪽에만 있으면 모든 블록이 바뀐 것처럼 세지 않는다
+    defined = [v for v, x in ((A, ba), (B, bb)) if any("definition" in b for b in x.values())]
+    if len(defined) < 2:
+        print(f"[알림] blocks.json 에 블록 정의가 없어 정의 비교를 건너뜀(있는 판: {', '.join(defined) or '없음'}) — "
+              "추출기 block-definitions 의 결과 두 개를 견준다", file=sys.stderr)
     for n in sorted(set(ba) | set(bb)):
         if n not in ba:
             out.add("블록 추가", "블록·아이템", n, "", f"상태 {len(bb[n]['states'])}개"); bk["added"] += 1; continue
@@ -412,7 +423,7 @@ def diff_data(A, B, out):
         x, y = ba[n], bb[n]
         if x.get("properties") != y.get("properties"):
             out.add("블록 속성 변경", "블록·아이템", n, "", f"{canon(x.get('properties'))[:80]} → {canon(y.get('properties'))[:80]}"); bk["properties_changed"] += 1
-        elif x.get("definition") != y.get("definition"):
+        elif len(defined) == 2 and x.get("definition") != y.get("definition"):
             out.add("블록 정의 변경", "블록·아이템", n); bk["definition_changed"] += 1
         else:
             bk["same_props"] += 1
@@ -425,7 +436,10 @@ def diff_data(A, B, out):
     bk["states_b"] = sum(len(v["states"]) for v in bb.values())
     st["blocks"] = dict(bk)
     # 아이템
-    ia, ib = report("items.json")
+    ia, ib = item_report(ga), item_report(gb)
+    if ia is None or ib is None:
+        print(f"[알림] 아이템 컴포넌트 보고서가 없어 건너뜀(없는 판: {', '.join(v for v, x in ((A, ia), (B, ib)) if x is None)})", file=sys.stderr)
+        ia, ib = {}, {}
     ik = collections.Counter()
     for n in sorted(set(ia) | set(ib)):
         if n not in ia:
