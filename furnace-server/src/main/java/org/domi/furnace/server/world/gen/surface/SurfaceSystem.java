@@ -1023,6 +1023,9 @@ public final class SurfaceSystem {
 
     public void flatBedrock(java.util.function.BooleanSupplier on) { flatBedrock = on; }
 
+    /** 같은 월드의 새 생성기로 옮길 때: from 의 값을 함께 본다. */
+    public void flatBedrockOf(SurfaceSystem from) { flatBedrock = from.flatBedrock; }
+
     /** 평평하게 할 때 들쭉날쭉한 층이 갖는 값: 바닥은 거짓(-1, 맨 아래 한 층만), 천장은 뒤집힌 규칙이라 참(1, 맨 위 한 층만), 기반암이 아니면 0. */
     private static int flatSide(SurfaceRule.SurfaceCondition.VerticalGradient vg) {
         return switch (vg.randomName()) {

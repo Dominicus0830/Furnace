@@ -255,6 +255,7 @@ public final class WorldManager {
         w.generatesStructures(original.generatesStructures());
         w.setRegistries(parts.blocks(), parts.items());
         w.defaultSpawn(original.defaultSpawn());
+        w.settingsOf(original);
         // 접속자 목록·시계·엔티티 id 는 나누지 않는다 — 틱이 없어 쓰지 않고, 생성 때 생긴 엔티티(버려진다)가 서버 쪽 목록에 닿지 않게
         return w;
     }
