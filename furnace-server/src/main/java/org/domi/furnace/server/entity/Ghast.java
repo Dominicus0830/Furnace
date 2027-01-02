@@ -76,6 +76,8 @@ public class Ghast extends FlyingMob implements Enemy {
         m.setDeltaMovement(m.vx() * scale, m.vy() * scale, m.vz() * scale);
     }
 
+    @Override public boolean onClimbable() { return false; }
+
     @Override public boolean supportQuadLeashAsHolder() { return true; }
 
     @Override public double leashElasticDistance() { return 10.0; }
