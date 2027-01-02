@@ -4,13 +4,11 @@ package org.bukkit.craftbukkit.inventory;
 import com.google.common.collect.ImmutableList;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.KnowledgeBookMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.NbtList;
@@ -23,7 +21,7 @@ public class CraftMetaKnowledgeBook extends CraftMetaItem implements KnowledgeBo
 
     static final int MAX_RECIPES = Short.MAX_VALUE;
 
-    CraftMetaKnowledgeBook(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaKnowledgeBook(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.KNOWLEDGE_BOOK; }

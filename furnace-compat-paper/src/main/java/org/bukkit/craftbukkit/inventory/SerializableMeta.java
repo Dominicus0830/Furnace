@@ -21,11 +21,9 @@ public final class SerializableMeta implements ConfigurationSerializable {
         ItemMetaSerialization.Read read = ItemMetaSerialization.read(map);
         CraftMetaItem meta = CraftMetaItem.of(read.kind(), read.work());
         meta.deserializeKind(map);
-        meta.flags.addAll(read.flags());
-        // 표시 항목을 컴포넌트(showInTooltip)에 반영한 모양으로 맞춘다 — 스택에서 꺼낸 메타와 같은 꼴이어야 equals 가 같다
-        CraftMetaItem normalized = CraftMetaItem.of(read.kind(), meta.applyTo(meta.work));
-        normalized.flags.addAll(meta.flags);
-        return normalized;
+        if (!read.flags().isEmpty()) meta.addItemFlags(read.flags().toArray(org.bukkit.inventory.ItemFlag[]::new));
+        // 스택에 적용한 모양으로 맞춘다 — 스택에서 꺼낸 메타와 같은 꼴이어야 equals 가 같다
+        return CraftMetaItem.of(read.kind(), meta.applyTo(meta.work));
     }
 
     @Override

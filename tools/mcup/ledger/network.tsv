@@ -288,9 +288,6 @@ c2a97cd8cb92	e34f1f182d85	옮김	사람	net.protocol.login.LoginSuccess
 26f0fca7a578	487f71b54338	옮김	사람	net.protocol.play.AddEntity
 8238fe11a5cf	b986b7116d7d	옮김	사람	net.protocol.play.AddEntity
 95a6608096b9	db51761ced78	옮김	사람	net.protocol.play.AddEntity
-a4418bf8f919	5003a4576ff3	옮김	이름	net.protocol.play.AddExperienceOrb#<init>
-ed831252432a	deec3602a866	옮김	이름	net.protocol.play.AddExperienceOrb#<init>
-1b82d7951980	e856a840f65b	옮김	이름	net.protocol.play.AddExperienceOrb#write
 5521f2bbb7e4	132005e1a0b6	옮김	이름	net.protocol.play.ChangeDifficulty#<init>
 99993e88ca28	129850d7eb13	옮김	이름	net.protocol.play.ChangeDifficulty#write
 6cc25908ead6	7b09be7612e0	옮김	이름	net.protocol.play.ChunkSerializer
@@ -601,6 +598,9 @@ e654b5a8fc16	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f05dc91b762d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f1d2264f2f06	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f94faf2e753f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1b82d7951980	-	해당없음	사람	1.21.8 에서 사라져 정리함
+a4418bf8f919	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ed831252432a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 04c1e950d060	229f59e7de6b	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 04e936a2dcff	2fd2f0aa0207	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 062ca8b24357	c0b4971a270e	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)

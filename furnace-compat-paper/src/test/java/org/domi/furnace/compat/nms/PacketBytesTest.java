@@ -90,7 +90,7 @@ class PacketBytesTest {
     void boundProtocolCodecWritesAndReadsPacketBytes() throws Exception {
         try (FurnaceTestServer server = start()) {
             @SuppressWarnings({"unchecked", "rawtypes"})
-            StreamCodec<ByteBuf, Object> codec = (StreamCodec) ((ProtocolInfo.Unbound) GameProtocols.CLIENTBOUND_TEMPLATE).bind(RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess())).codec();
+            StreamCodec<ByteBuf, Object> codec = (StreamCodec) ((net.minecraft.network.protocol.SimpleUnboundProtocol) GameProtocols.CLIENTBOUND_TEMPLATE).bind(RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess())).codec();
             byte id = number("remove_entities", PacketDirection.CLIENTBOUND);
             ByteBuf out = Unpooled.buffer();
             codec.encode(out, new ClientboundRemoveEntitiesPacket(5, 300));

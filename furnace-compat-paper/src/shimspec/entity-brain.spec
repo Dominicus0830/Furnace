@@ -30,7 +30,7 @@ ref net.minecraft.world.entity.ai.Brain
   addActivity(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;)V
   addActivityAndRemoveMemoriesWhenStopped
   addActivityAndRemoveMemoryWhenStopped
-  addActivityWithConditions
+  addActivityWithConditions(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V
   tick
   stopAll
   getRunningBehaviors
@@ -80,7 +80,7 @@ ref net.minecraft.world.entity.ai.behavior.PositionTracker
   currentBlockPosition
   currentPosition
 ref net.minecraft.world.entity.ai.behavior.EntityTracker
-  <init>
+  <init>(Lnet/minecraft/world/entity/Entity;Z)V
   getEntity
 ref net.minecraft.world.entity.ai.behavior.BlockPosTracker
   <init>(Lnet/minecraft/core/BlockPos;)V

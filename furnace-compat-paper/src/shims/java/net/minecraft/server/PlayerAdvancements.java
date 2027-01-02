@@ -402,7 +402,7 @@ class PlayerAdvancements {
         }
         progressChanged.clear();
         if ((!changed.isEmpty() || !added.isEmpty() || !removed.isEmpty()) && target.connection != null) {
-            target.connection.send(new net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket(isFirstPacket, added, removed, changed));
+            target.connection.send(new net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket(isFirstPacket, added, removed, changed, true));
         }
         isFirstPacket = false;
     }

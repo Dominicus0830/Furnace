@@ -242,7 +242,7 @@ public final class ShimMobValuesProbe {
             var data = (net.minecraft.world.entity.npc.VillagerData) call(z, "getVillagerData");
             // 직업은 태어날 때 무작위라 지금과 다른 것으로 바꾼다(같으면 거래를 버리지 않는다)
             var librarian = net.minecraft.world.entity.npc.VillagerProfession.LIBRARIAN;
-            call(z, "setVillagerData", data.setProfession(data.getProfession() == librarian ? net.minecraft.world.entity.npc.VillagerProfession.FARMER : librarian));
+            call(z, "setVillagerData", data.withProfession(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(data.profession().is(librarian) ? net.minecraft.world.entity.npc.VillagerProfession.FARMER : librarian)));
             check(out, "a new profession drops the offers", null, get(z, "ZombieVillager$tradeOffers"));
             return null;
         });

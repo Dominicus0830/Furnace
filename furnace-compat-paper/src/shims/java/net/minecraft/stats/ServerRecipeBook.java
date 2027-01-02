@@ -9,7 +9,6 @@ import java.util.concurrent.TimeUnit;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.RecipeBookType;
 import net.minecraft.world.item.crafting.Recipe;
@@ -21,7 +20,7 @@ import org.domi.furnace.compat.paper.Compat;
  * 플레이어 레시피 책 보기(Mojang 이름 shim, 12-17): 발견한 레시피는 서버 플레이어가 가진다 — 읽기·추가·제거를 그 길로 보낸다.
  * 서버의 추가·제거는 주인 스레드에서 비동기로 도니 Paper 처럼 바로 수를 돌려주도록 주인 스레드로 넘겨 처리하고 기다린다(코디네이터 확정, 도미니코 위임).
  * 서버가 클라이언트에 알리므로 {@code sendInitialRecipeBook} 은 할 일이 없다.
- * 책 설정(열림·필터)·강조 표시·NBT 도 서버 레시피 책의 것이고, {@code known}·{@code highlight} 칸은 그 산 보기다.
+ * 책 설정(열림·필터)·강조 표시·저장 값도 서버 레시피 책의 것이고, {@code known}·{@code highlight} 칸은 그 산 보기다.
  */
 class ServerRecipeBook {
 
@@ -190,42 +189,23 @@ class ServerRecipeBook {
 
     public void removeHighlight(ResourceKey<Recipe<?>> key) { furnaceHighlight().remove(key); }
 
-    public CompoundTag toNbt() {
-        if (owner == null) {
-            CompoundTag tag = new CompoundTag();
-            furnaceOwnSettings().write(tag);
-            tag.put("recipes", names(ownKnown));
-            tag.put("toBeDisplayed", names(ownHighlight));
-            return tag;
-        }
-        Player p = handle();
-        return p == null ? new CompoundTag() : CompoundTag.fromFurnace(p.recipeBookNbt());
+    /** 바닐라 pack: 설정·발견·강조의 사본. */
+    public ServerRecipeBook.Packed pack() {
+        return new ServerRecipeBook.Packed(getBookSettings().copy(), List.copyOf(furnaceKnown()), List.copyOf(furnaceHighlight()));
     }
 
-    private static net.minecraft.nbt.ListTag names(java.util.Set<ResourceKey<Recipe<?>>> keys) {
-        var list = new net.minecraft.nbt.ListTag();
-        for (var k : keys) list.add(net.minecraft.nbt.StringTag.valueOf(id(k)));
-        return list;
+    /** 바닐라 loadUntrusted: 저장된 책을 더해 읽는다 — 없는 레시피는 알리고 버린다. */
+    public void loadUntrusted(ServerRecipeBook.Packed packed, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
+        setBookSettings(packed.settings());
+        load(packed.known(), furnaceKnown(), valid);
+        load(packed.highlight(), furnaceHighlight(), valid);
     }
 
-    private static void load(net.minecraft.nbt.ListTag list, java.util.Set<ResourceKey<Recipe<?>>> into, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
-        for (int i = 0; i < list.size(); i++) {
-            ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
-            ResourceKey<Recipe<?>> key = id == null ? null : ResourceKey.create(Registries.RECIPE, id);
-            if (key != null && valid.test(key)) into.add(key);
-            else org.slf4j.LoggerFactory.getLogger(ServerRecipeBook.class).error("Tried to load {} recipe: {} removed now.", id == null ? "improperly formatted" : "unrecognized", list.getString(i));
+    private static void load(List<ResourceKey<Recipe<?>>> list, java.util.Set<ResourceKey<Recipe<?>>> into, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
+        for (ResourceKey<Recipe<?>> key : list) {
+            if (valid.test(key)) into.add(key);
+            else org.slf4j.LoggerFactory.getLogger(ServerRecipeBook.class).error("Tried to load unrecognized recipe: {} removed now.", key);
         }
-    }
-
-    public void fromNbt(CompoundTag tag, java.util.function.Predicate<ResourceKey<Recipe<?>>> valid) {
-        if (owner == null) {
-            setBookSettings(RecipeBookSettings.read(tag));
-            load(tag.getList("recipes", 8), ownKnown, valid);
-            load(tag.getList("toBeDisplayed", 8), ownHighlight, valid);
-            return;
-        }
-        Player p = handle();
-        if (p != null) p.loadRecipeBookNbt(tag.furnace());
     }
 
     public void sendInitialRecipeBook(ServerPlayer player) { }

@@ -115,10 +115,10 @@ public final class NmsChunkTicks<T> extends LevelChunkTicks<T> {
     public int count() { return ticks("LevelChunkTicks#count").size(); }
 
     @Override
-    public ListTag save(long time, Function<T, String> name) {
+    public java.util.List<net.minecraft.world.ticks.SavedTick<T>> pack(long time) {
         var copy = new LevelChunkTicks<T>();
-        for (ScheduledTick<T> t : ticks("LevelChunkTicks#save")) copy.schedule(t);
-        return copy.save(time, name);
+        for (ScheduledTick<T> t : ticks("LevelChunkTicks#pack")) copy.schedule(t);
+        return copy.pack(time);
     }
 
     /** 로드된 청크의 예약은 서버가 이미 풀었다. */
@@ -133,15 +133,10 @@ public final class NmsChunkTicks<T> extends LevelChunkTicks<T> {
     @Override
     public String toString() { return "NmsChunkTicks[" + pos + (fluid ? ", fluid]" : ", block]"); }
 
-    /** 블록 이름(저장 꼴)을 블록으로. */
-    public static java.util.Optional<Block> block(String name) {
-        return java.util.Optional.ofNullable(net.minecraft.resources.ResourceLocation.tryParse(name))
-                .flatMap(k -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(k));
-    }
-
-    /** 유체 이름을 유체로. */
-    public static java.util.Optional<net.minecraft.world.level.material.Fluid> fluid(String name) {
-        return java.util.Optional.ofNullable(net.minecraft.resources.ResourceLocation.tryParse(name))
-                .flatMap(k -> net.minecraft.core.registries.BuiltInRegistries.FLUID.getOptional(k));
+    /** 저장된 청크의 예약 목록(이 청크 것만, 바닐라 {@code SavedTick.filterTickListForChunk}). */
+    public static <T> LevelChunkTicks<T> stored(net.minecraft.nbt.Tag list, net.minecraft.core.Registry<T> registry, ChunkPos pos) {
+        var saved = net.minecraft.world.ticks.SavedTick.codec(registry.byNameCodec()).listOf()
+                .parse(net.minecraft.nbt.NbtOps.INSTANCE, list).resultOrPartial().orElse(java.util.List.of());
+        return new LevelChunkTicks<>(net.minecraft.world.ticks.SavedTick.filterTickListForChunk(saved, pos));
     }
 }

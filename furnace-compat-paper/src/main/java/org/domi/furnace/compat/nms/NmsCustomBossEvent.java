@@ -191,31 +191,11 @@ public final class NmsCustomBossEvent extends CustomBossEvent {
         return entry.setPlayers(wanted);
     }
 
-    /** 바닐라 save: 서버 저장 형식(같은 칸·같은 값)에서 이 보스바 몫. */
+    /** 바닐라 pack: 서버 보스바의 지금 값(저장 형식은 바닐라 코덱이 만든다). */
     @Override
-    public CompoundTag save(HolderLookup.Provider registries) {
-        CompoundTag all = CompoundTag.fromFurnace(Compat.furnace().serverBossBars().save());
-        CompoundTag own = all.getCompound(entry.key());
-        if (own.isEmpty()) {
-            // 맵에서 빠진(remove 된) 보스바 — 서버 저장에 없으니 같은 형식으로 직접 쓴다
-            own = new CompoundTag();
-            own.putString("Name", Component.Serializer.toJson(getName(), registries));
-            own.putBoolean("Visible", isVisible());
-            own.putInt("Value", getValue());
-            own.putInt("Max", getMax());
-            own.putString("Color", entry.color().name().toLowerCase(java.util.Locale.ROOT));
-            own.putString("Overlay", entry.overlay().name().toLowerCase(java.util.Locale.ROOT));
-            own.putBoolean("DarkenScreen", shouldDarkenScreen());
-            own.putBoolean("PlayBossMusic", shouldPlayBossMusic());
-            own.putBoolean("CreateWorldFog", shouldCreateWorldFog());
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            for (UUID u : entry.playerIds()) {
-                long m = u.getMostSignificantBits(), l = u.getLeastSignificantBits();
-                list.add(new net.minecraft.nbt.IntArrayTag(new int[] {(int) (m >> 32), (int) m, (int) (l >> 32), (int) l}));
-            }
-            own.put("Players", list);
-        }
-        return own;
+    public Packed pack() {
+        return new Packed(getName(), isVisible(), getValue(), getMax(), getColor(), getOverlay(), shouldDarkenScreen(), shouldPlayBossMusic(),
+                shouldCreateWorldFog(), java.util.Set.copyOf(entry.playerIds()));
     }
 
     @Override

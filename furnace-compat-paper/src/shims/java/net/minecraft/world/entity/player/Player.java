@@ -97,7 +97,7 @@ class Player {
     }
 
     /** 호환 모듈 전용 — 이 플레이어의 인벤토리를 만든다(서버 하위 클래스가 고른다). */
-    protected Inventory furnaceCreateInventory() { return new Inventory(this); }
+    protected Inventory furnaceCreateInventory() { return Inventory.furnaceLocal(this); }
 
     private volatile net.minecraft.world.inventory.PlayerEnderChestContainer furnaceEnderChest;
 
@@ -326,7 +326,7 @@ class Player {
         var ender = new org.domi.furnace.api.item.ItemStack[chest.getContainerSize()];
         for (int i = 0; i < ender.length; i++) ender[i] = chest.getItem(i).furnaceValue();
         return net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().save(furnacePlayer(),
-                new org.domi.furnace.api.internal.port.PlayerFilePort.Items(items, ender, inv.selected)));
+                new org.domi.furnace.api.internal.port.PlayerFilePort.Items(items, ender, inv.getSelectedSlot())));
     }
 
     /** 바닐라 Entity.load: 자리·방향·불·태그 → {@link #readAdditionalSaveData}(가상). */
@@ -355,7 +355,7 @@ class Player {
         var items = port.readItems(root);
         var inv = getInventory();
         for (int i = 0; i < items.inventory().length; i++) inv.setItem(i, furnaceStack(items.inventory()[i]));
-        inv.selected = items.selected();
+        inv.setSelectedSlot(items.selected());
         var chest = getEnderChestInventory();
         for (int i = 0; i < items.enderChest().length; i++) chest.setItem(i, furnaceStack(items.enderChest()[i]));
     }

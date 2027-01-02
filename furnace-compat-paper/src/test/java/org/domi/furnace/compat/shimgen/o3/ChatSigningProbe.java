@@ -120,9 +120,15 @@ public final class ChatSigningProbe {
         check(out, "tracked", tracked + 1, seen.trackedMessagesCount());
         BitSet ack = new BitSet();
         ack.set(19);
-        var last = seen.applyUpdate(new LastSeenMessages.Update(1, ack));
-        check(out, "acknowledged", Optional.of(List.of(signature(1))), last.map(LastSeenMessages::entries));
-        check(out, "bad offset", false, seen.applyOffset(500));
+        var last = seen.applyUpdate(new LastSeenMessages.Update(1, ack, (byte) 0));
+        check(out, "acknowledged", List.of(signature(1)), last.entries());
+        try {
+            seen.applyOffset(500);
+            out.add("bad offset must be refused");
+        } catch (Exception e) {
+            // 바닐라 1.21.8 은 어긋난 번호를 예외로 알린다(껍데기 메서드는 throws 를 안 적어 이름으로 본다)
+            check(out, "bad offset", net.minecraft.network.chat.LastSeenMessagesValidator.ValidationException.class, e.getClass());
+        }
 
         var cache = FieldRedirects.get$ServerGamePacketListenerImpl$messageSignatureCache(listener);
         check(out, "unknown signature", -1, cache.pack(signature(2)));
@@ -171,7 +177,7 @@ public final class ChatSigningProbe {
         // 플러그인이 직접 만든 서명 채팅 패킷
         a.clearReceived();
         var m = message(b.uuid(), "packet", null, FilterMask.FULLY_FILTERED);
-        listener.send(new ClientboundPlayerChatPacket(b.uuid(), 0, null, new SignedMessageBody.Packed("packet", m.signedBody().timeStamp(), 7L,
+        listener.send(new ClientboundPlayerChatPacket(0, b.uuid(), 0, null, new SignedMessageBody.Packed("packet", m.signedBody().timeStamp(), 7L,
                 new LastSeenMessages.Packed(List.of(new MessageSignature.Packed(signature(4))))), Component.literal("shown"), FilterMask.FULLY_FILTERED, type));
         a.flushReceived();
         String sent = a.received(chat).toString();

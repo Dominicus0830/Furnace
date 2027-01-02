@@ -237,11 +237,18 @@ public final class NmsChatSigning {
         public int trackedMessagesCount() { return server.trackedMessages(); }
 
         @Override
-        public boolean applyOffset(int offset) { return server.applyOffset(offset); }
+        public void applyOffset(int offset) {
+            int most = server.trackedMessages() - LastSeenMessages.LAST_SEEN_MESSAGES_MAX_LENGTH;
+            if (!server.applyOffset(offset)) throw Decoder.sneaky(new ValidationException("Advanced last seen window by " + offset + " messages, but expected at most " + most));
+        }
 
         @Override
-        public Optional<LastSeenMessages> applyUpdate(LastSeenMessages.Update update) {
-            return Optional.ofNullable(server.applyUpdate(update.offset(), update.acknowledged())).map(NmsChatSigning::seen);
+        public LastSeenMessages applyUpdate(LastSeenMessages.Update update) {
+            var seen = server.applyUpdate(update.offset(), update.acknowledged());
+            if (seen == null) throw Decoder.sneaky(new ValidationException("Last seen update does not match the messages sent to this player"));
+            LastSeenMessages out = seen(seen);
+            if (!update.verifyChecksum(out)) throw Decoder.sneaky(new ValidationException("Checksum mismatch on last seen update: the client and server must have desynced"));
+            return out;
         }
     }
 

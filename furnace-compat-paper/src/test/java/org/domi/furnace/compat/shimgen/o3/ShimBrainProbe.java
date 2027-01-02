@@ -110,15 +110,13 @@ public final class ShimBrainProbe {
         }
         check(out, "detached memory after a refused call", true, brain.hasMemoryValue(hunted));
         var steering = new org.domi.furnace.compat.nms.NmsLinkedSteering(strider);
-        check(out, "detached saddle at first", false, steering.hasSaddle());
-        steering.setSaddle(true);
-        check(out, "detached saddle", true, steering.hasSaddle());
+        check(out, "detached boost", true, steering.boost(net.minecraft.util.RandomSource.create(42L)));
         for (Mob m : List.of(piglin, strider)) m.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 2.5));
         on(() -> {
             check(out, "added", true, level.addFreshEntity(piglin, SpawnReason.CUSTOM) && level.addFreshEntity(strider, SpawnReason.CUSTOM));
             check(out, "expiry after adding", 6000L, serverMob(piglin).getBrain().memoryValue(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.HUNTED_RECENTLY).getTimeToLive());
             check(out, "memory after adding", Optional.of(true), piglin.getBrain().getMemory(hunted));
-            check(out, "saddle after adding", true, steering.hasSaddle());
+            check(out, "boosting after adding", false, steering.boost(net.minecraft.util.RandomSource.create(42L)));
             return null;
         });
     }
