@@ -172,13 +172,13 @@ class PortBridgeValueKindsTest {
         BlockPos onPos = on(() -> EntityCorePorts.Entity$getOnPos(zombie));
         Pos sOn = on(sZombie::getOnPos);
         assertEquals(new BlockPos(sOn.x(), sOn.y(), sOn.z()), onPos);
-        BlockPos center = on(() -> EntityCorePorts.Mob$getRestrictCenter(zombie));
+        BlockPos center = on(() -> EntityCorePorts.Mob$getHomePosition(zombie));
         assertEquals(BlockPos.ZERO, center, "vanilla restrictCenter starts at ZERO");
         on(() -> {
             sZombie.restrictTo(new Pos(at.x() + 2, at.y(), at.z() - 1), 8);
             return null;
         });
-        assertEquals(new BlockPos(at.x() + 2, at.y(), at.z() - 1), on(() -> EntityCorePorts.Mob$getRestrictCenter(zombie)));
+        assertEquals(new BlockPos(at.x() + 2, at.y(), at.z() - 1), on(() -> EntityCorePorts.Mob$getHomePosition(zombie)));
 
         Entity cart = spawn(EntityType.MINECART);
         var sCart = serverOf(cart, org.domi.furnace.server.entity.AbstractMinecart.class);
@@ -242,7 +242,7 @@ class PortBridgeValueKindsTest {
 
     static boolean isFood(Entity e, Object stack) {
         return switch (e.getClass().getSimpleName()) {
-            case "Cow" -> EntityCorePorts.Cow$isFood(e, stack);
+            case "Cow" -> EntityCorePorts.AbstractCow$isFood(e, stack);
             case "Pig" -> EntityCorePorts.Pig$isFood(e, stack);
             case "Chicken" -> EntityCorePorts.Chicken$isFood(e, stack);
             case "Sheep" -> EntityCorePorts.Sheep$isFood(e, stack);

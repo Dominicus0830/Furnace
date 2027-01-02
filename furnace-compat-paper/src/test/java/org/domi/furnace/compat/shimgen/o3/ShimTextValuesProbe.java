@@ -119,39 +119,39 @@ public final class ShimTextValuesProbe {
     private static void style() throws Exception {
         Codec<Style> codec = codec("net.minecraft.network.chat.Style$Serializer", "CODEC");
         Style s = Style.EMPTY.withBold(true).withItalic(false).withColor(0x123456).withFont(ResourceLocation.parse("minecraft:uniform")).withInsertion("in")
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/x"));
+                .withClickEvent(new ClickEvent.RunCommand("/x"));
         CompoundTag tag = (CompoundTag) write(codec, s);
         check("bold", true, tag.getBoolean("bold"));
         check("italic is kept as false", true, tag.contains("italic") && !tag.getBoolean("italic"));
         check("underlined is absent", false, tag.contains("underlined"));
         check("color", "#123456", tag.getString("color"));
         check("font", "minecraft:uniform", tag.getString("font"));
-        check("click", "/x", tag.getCompound("clickEvent").getString("value"));
+        check("click", "/x", tag.getCompound("click_event").getString("command"));
         check("round trip", s, read(codec, tag.toString()));
         check("empty style", Style.EMPTY, read(codec, "{}"));
     }
 
     private static void hover() throws Exception {
         Codec<HoverEvent> codec = codec("net.minecraft.network.chat.HoverEvent", "CODEC");
-        HoverEvent text = new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("hi"));
+        HoverEvent text = new HoverEvent.ShowText(Component.literal("hi"));
         check("text round trip", text, read(codec, write(codec, text).toString()));
         ItemStack sword = CraftItemStack.asNMSCopy(named());
-        HoverEvent item = new HoverEvent(HoverEvent.Action.SHOW_ITEM, new HoverEvent.ItemStackInfo(sword));
+        HoverEvent item = new HoverEvent.ShowItem(sword);
         CompoundTag tag = (CompoundTag) write(codec, item);
-        check("item id", "minecraft:diamond_sword", tag.getCompound("contents").getString("id"));
+        check("item id", "minecraft:diamond_sword", tag.getString("id"));
         check("item round trip", item, read(codec, tag.toString()));
         // 서버 글을 지나온 것도 같은 칸이다
         HoverEvent back = Style.EMPTY.withHoverEvent(item).getHoverEvent();
         check("item through a server text", item, back);
-        check("item stack through a server text", true, ItemStack.isSameItemSameComponents(sword, back.getValue(HoverEvent.Action.SHOW_ITEM).getItemStack()));
+        check("item stack through a server text", true, ItemStack.isSameItemSameComponents(sword, ((HoverEvent.ShowItem) back).item()));
         UUID id = new UUID(3, 4);
-        HoverEvent entity = new HoverEvent(HoverEvent.Action.SHOW_ENTITY, new HoverEvent.EntityTooltipInfo(EntityType.PIG, id, Component.literal("Pig")));
+        HoverEvent entity = new HoverEvent.ShowEntity(new HoverEvent.EntityTooltipInfo(EntityType.PIG, id, Component.literal("Pig")));
         check("entity round trip", entity, read(codec, write(codec, entity).toString()));
-        // 1.16 앞의 꼴: value 에 아이템 SNBT 글
-        HoverEvent old = read(codec, "{action:\"show_item\",value:\"{id:\\\"minecraft:stone\\\",count:3}\"}");
-        check("old item", Items.STONE, old.getValue(HoverEvent.Action.SHOW_ITEM).getItemStack().getItem());
-        check("old item count", 3, old.getValue(HoverEvent.Action.SHOW_ITEM).count);
-        check("old text", text, read(codec, "{action:\"show_text\",value:\"hi\"}"));
+        // 1.21.5 꼴: 아이템 칸이 이벤트에 바로 놓인다
+        HoverEvent flat = read(codec, "{action:\"show_item\",id:\"minecraft:stone\",count:3}");
+        check("flat item", Items.STONE, ((HoverEvent.ShowItem) flat).item().getItem());
+        check("flat item count", 3, ((HoverEvent.ShowItem) flat).item().getCount());
+        check("flat text", text, read(codec, "{action:\"show_text\",value:\"hi\"}"));
     }
 
     private static org.bukkit.inventory.ItemStack named() {
