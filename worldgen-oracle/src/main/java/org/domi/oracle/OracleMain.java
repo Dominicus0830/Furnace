@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.UpgradeData;
@@ -112,6 +113,13 @@ public class OracleMain {
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
             System.err.println("Usage: OracleMain <seed> <cx:cz|rng:N> [...]");
+            System.exit(1);
+        }
+
+        // 개발 번들의 난수가 바닐라와 다르면 정답 파일이 조용히 틀린다 — 에이전트 없이 돌면 멈춘다(VanillaDoubles).
+        double exact = (new XoroshiroRandomSource(1L, 2L).nextLong() >>> 11) * 0x1.0p-53;
+        if (new XoroshiroRandomSource(1L, 2L).nextDouble() != exact) {
+            System.err.println("XoroshiroRandomSource.nextDouble 이 바닐라와 다르다: -javaagent 로 VanillaDoubles 를 붙여 돌린다(gradlew run, regen.py)");
             System.exit(1);
         }
 
@@ -246,14 +254,14 @@ public class OracleMain {
                 int cx = Integer.parseInt(parts[0]);
                 int cz = Integer.parseInt(parts[1]);
                 dumpSurfaceChunk(seed, cx, cz, aquiferGenerator, aquiferRandomState, aquiferSettingsHolder.value(),
-                                 aquiferFluidPicker, frozenBiomeRegistry, biomeSource, outDir);
+                                 aquiferFluidPicker, frozenBiomeRegistry, registryAccess, biomeSource, outDir);
             } else if (arg.startsWith("aquifer:")) {
                 String[] parts = arg.substring("aquifer:".length()).split(":");
                 int cx = Integer.parseInt(parts[0]);
                 int cz = Integer.parseInt(parts[1]);
                 dumpAquiferChunk(seed, cx, cz, aquiferGenerator, aquiferRandomState,
                                  aquiferSettingsHolder.value(), aquiferFluidPicker,
-                                 frozenBiomeRegistry, biomeSource, outDir);
+                                 frozenBiomeRegistry, registryAccess, biomeSource, outDir);
             } else if (arg.startsWith("carver:")) {
                 String[] parts = arg.substring("carver:".length()).split(":");
                 int cx = Integer.parseInt(parts[0]);
@@ -310,7 +318,7 @@ public class OracleMain {
                 String[] parts = arg.split(":");
                 int cx = Integer.parseInt(parts[0]);
                 int cz = Integer.parseInt(parts[1]);
-                dumpChunk(seed, cx, cz, aquiferGenerator, aquiferRandomState, aquiferSettingsHolder.value(), aquiferFluidPicker, frozenBiomeRegistry, outDir);
+                dumpChunk(seed, cx, cz, aquiferGenerator, aquiferRandomState, aquiferSettingsHolder.value(), aquiferFluidPicker, frozenBiomeRegistry, registryAccess, outDir);
             }
         }
 
@@ -730,6 +738,7 @@ public class OracleMain {
         NoiseGeneratorSettings settings,
         Aquifer.FluidPicker fluidPicker,
         Registry<Biome> biomeRegistry,
+        RegistryAccess registryAccess,
         Path outDir
     ) throws Exception {
         ChunkPos chunkPos = new ChunkPos(cx, cz);
@@ -738,16 +747,13 @@ public class OracleMain {
         LevelHeightAccessor heightAccessor = LevelHeightAccessor.create(FixtureFormat.MIN_Y, FixtureFormat.HEIGHT);
 
         // Build ProtoChunk with no blending data and no upgrade data
-        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, biomeRegistry, null);
+        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, PalettedContainerFactory.create(registryAccess), null);
 
         // Pre-seed the noise chunk cache with an empty Beardifier (no structures).
         // This avoids needing a real StructureManager: the cache is checked first in
         // getOrCreateNoiseChunk(), so fillFromNoise will reuse this and never call
         // Beardifier.forStructuresInChunk().
-        Beardifier emptyBeardifier = new Beardifier(
-            new ObjectArrayList<Beardifier.Rigid>().iterator(),
-            new ObjectArrayList<JigsawJunction>().iterator()
-        );
+        Beardifier emptyBeardifier = Beardifier.EMPTY;
         chunk.getOrCreateNoiseChunk(ca ->
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
@@ -803,18 +809,16 @@ public class OracleMain {
         NoiseGeneratorSettings settings,
         Aquifer.FluidPicker fluidPicker,
         Registry<Biome> biomeRegistry,
+        RegistryAccess registryAccess,
         MultiNoiseBiomeSource biomeSource,
         Path outDir
     ) throws Exception {
         ChunkPos chunkPos = new ChunkPos(cx, cz);
         LevelHeightAccessor heightAccessor = LevelHeightAccessor.create(FixtureFormat.MIN_Y, FixtureFormat.HEIGHT);
-        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, biomeRegistry, null);
+        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, PalettedContainerFactory.create(registryAccess), null);
 
         // Pre-seed noise chunk cache (avoids StructureManager NPE in fillFromNoise)
-        Beardifier emptyBeardifier = new Beardifier(
-            new ObjectArrayList<Beardifier.Rigid>().iterator(),
-            new ObjectArrayList<JigsawJunction>().iterator()
-        );
+        Beardifier emptyBeardifier = Beardifier.EMPTY;
         chunk.getOrCreateNoiseChunk(ca ->
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
@@ -865,17 +869,15 @@ public class OracleMain {
         NoiseGeneratorSettings settings,
         Aquifer.FluidPicker fluidPicker,
         Registry<Biome> biomeRegistry,
+        RegistryAccess registryAccess,
         MultiNoiseBiomeSource biomeSource,
         Path outDir
     ) throws Exception {
         ChunkPos chunkPos = new ChunkPos(cx, cz);
         LevelHeightAccessor heightAccessor = LevelHeightAccessor.create(FixtureFormat.MIN_Y, FixtureFormat.HEIGHT);
-        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, biomeRegistry, null);
+        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, PalettedContainerFactory.create(registryAccess), null);
 
-        Beardifier emptyBeardifier = new Beardifier(
-            new ObjectArrayList<Beardifier.Rigid>().iterator(),
-            new ObjectArrayList<JigsawJunction>().iterator()
-        );
+        Beardifier emptyBeardifier = Beardifier.EMPTY;
         chunk.getOrCreateNoiseChunk(ca ->
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
@@ -929,12 +931,9 @@ public class OracleMain {
     ) throws Exception {
         ChunkPos chunkPos = new ChunkPos(cx, cz);
         LevelHeightAccessor heightAccessor = LevelHeightAccessor.create(FixtureFormat.MIN_Y, FixtureFormat.HEIGHT);
-        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, biomeRegistry, null);
+        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, PalettedContainerFactory.create(registryAccess), null);
 
-        Beardifier emptyBeardifier = new Beardifier(
-            new ObjectArrayList<Beardifier.Rigid>().iterator(),
-            new ObjectArrayList<JigsawJunction>().iterator()
-        );
+        Beardifier emptyBeardifier = Beardifier.EMPTY;
         chunk.getOrCreateNoiseChunk(ca ->
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
@@ -1851,12 +1850,9 @@ public class OracleMain {
     ) throws Exception {
         ChunkPos chunkPos = new ChunkPos(cx, cz);
         LevelHeightAccessor heightAccessor = LevelHeightAccessor.create(FixtureFormat.MIN_Y, FixtureFormat.HEIGHT);
-        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, biomeRegistry, null);
+        ProtoChunk chunk = new ProtoChunk(chunkPos, UpgradeData.EMPTY, heightAccessor, PalettedContainerFactory.create(registryAccess), null);
 
-        Beardifier emptyBeardifier = new Beardifier(
-            new ObjectArrayList<Beardifier.Rigid>().iterator(),
-            new ObjectArrayList<JigsawJunction>().iterator()
-        );
+        Beardifier emptyBeardifier = Beardifier.EMPTY;
         chunk.getOrCreateNoiseChunk(ca ->
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
