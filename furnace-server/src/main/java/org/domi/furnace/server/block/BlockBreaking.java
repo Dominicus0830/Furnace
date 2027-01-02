@@ -288,7 +288,7 @@ public final class BlockBreaking {
     }
 
     /**
-     * Item.canAttackBlock: 칼·삼지창·철퇴는 크리에이티브에서 블록을 못 친다, 디버그 막대는 언제나 못 친다 — 대신 다음 속성을 고른다.
+     * Item.canDestroyBlock: 칼·삼지창·철퇴는 크리에이티브에서 블록을 못 친다, 디버그 막대는 언제나 못 친다 — 대신 다음 속성을 고른다.
      */
     static boolean canAttackBlock(ItemStack hand, BlockActor player, BlockLevel level, int state, Pos pos) {
         String n = ItemTools.itemName(hand);
@@ -296,7 +296,10 @@ public final class BlockBreaking {
             ItemUse.debugStickInteraction(level, player, BlockActor.MAIN_HAND, state, pos, false, hand);
             return false;
         }
-        if (n.endsWith("_sword") || n.equals("minecraft:trident") || n.equals("minecraft:mace")) return !player.isCreative();
+        // ItemStack.canDestroyBlock: tool.can_destroy_blocks_in_creative 가 false 인 아이템(검·삼지창·철퇴)은 크리에이티브가 못 부순다
+        if (ItemTools.component(hand, ItemTools.TOOL) instanceof java.util.Map<?, ?> tool && Boolean.FALSE.equals(tool.get("can_destroy_blocks_in_creative"))) {
+            return !player.isCreative();
+        }
         return true;
     }
 
@@ -315,7 +318,11 @@ public final class BlockBreaking {
     static void mineBlock(BlockLevel level, BreakerActor player, int state, Pos pos, ItemStack tool) {
         ItemTools.Tool t = ItemTools.tool(tool);
         if (t == null) return;
-        if (BlockInfo.get().destroyTime(B.block(state)) != 0.0F && t.damagePerBlock() > 0) {
+        int b = B.block(state);
+        // ShearsItem.mineBlock: 가위는 경도 0 블록(풀 등)에서도 닳고, 불만 뺀다
+        boolean wears = ItemTools.itemName(tool).equals("minecraft:shears") ? b != B.id("fire") && b != B.id("soul_fire")
+                : BlockInfo.get().destroyTime(b) != 0.0F;
+        if (wears && t.damagePerBlock() > 0) {
             hurtAndBreak(level, player, BlockActor.MAIN_HAND, tool, t.damagePerBlock(), org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK, null);
         }
         player.awardStat("minecraft:used:" + ItemTools.itemName(tool));

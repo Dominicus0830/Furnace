@@ -402,7 +402,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         Entity srcEntity = pendingDirect != null ? pendingDirect : attacker instanceof Entity ae ? ae : null;
         Shields.Source shieldSrc = pendingPos != null ? new Shields.Source(source.type(), true, pendingPos[0], pendingPos[2], attacker, false, false, null)
                 : shieldSource(source.type(), srcEntity, attacker);
-        boolean blocked = amount > 0.0F && Shields.isDamageSourceBlocked(isBlocking(), yHeadRot, x(), z(), shieldSrc);
+        boolean blocked = Shields.blockedAmount(getItemBlockingWith(), yHeadRot, x(), z(), shieldSrc, amount) > 0.0F;
         float received = amount;
         if (!Float.isFinite(amount)) amount = Float.MAX_VALUE;
         // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
@@ -480,8 +480,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
             DamageType t = DamageType.byKey(source.type());
             int cause = attacker == null ? -1 : attacker.id();
             int directId = pendingDirectId >= 0 ? pendingDirectId : pendingDirectId == -2 ? -1 : pendingDirect != null ? pendingDirect.id() : cause;
-            if (blocked) broadcastEntityEvent((byte) 29);
-            else if (tracker != null) tracker.broadcast(new DamageEvent(id(), t.registryId(), cause, directId, pendingEventPos));
+            ItemStack using = isUsingItem() ? getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND) : null;
+            boolean sounded = blocked && Shields.onBlocked(using, level, x(), y(), z(), soundSource());   // 막은 소리를 냈으면 damage_event 없음
+            if (!sounded && tracker != null) tracker.broadcast(new DamageEvent(id(), t.registryId(), cause, directId, pendingEventPos));
             if (!t.noImpact() && !blocked) markHurt();
         }
         if (attacker != null) {   // 맞은 뒤 기록: 마지막으로 때린 몹, 플레이어면 100틱 동안 경험치·전리품 자격
@@ -558,14 +559,15 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return new Shields.Source(type, true, sx, sz, attacker, false, piercing, null);
     }
 
-    /** LivingEntity.isBlocking: 쓰는 아이템이 방패(BLOCK 애니메이션)이고 72000 - 남은 틱 ≥ 5. */
+    /** LivingEntity.isBlocking: 쓰는 아이템에 blocks_attacks 가 있고 사용 시간이 block_delay 를 넘었다. */
     public boolean isBlocking() { return getItemBlockingWith() != null; }
 
-    /** 지금 막고 있는 방패(막는 중이 아니면 null). */
+    /** 지금 막고 있는 아이템(막는 중이 아니면 null). */
     public ItemStack getItemBlockingWith() {
         if (!isUsingItem()) return null;
         ItemStack s = getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldDelay() ? s : null;
+        var b = org.domi.furnace.server.item.BlocksAttacks.of(s);
+        return b != null && MobItemUse.duration(s) - useItemRemaining >= Shields.delayTicks(b, shieldDelay()) ? s : null;
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
@@ -582,9 +584,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected final void doHurtEquipment(Damage source, float amount, EquipmentSlot... slots) {
         EnchantEffects.doHurtEquipment(level, this, source.type(), hurtAttacker, amount, slots);
     }
-
-    /** LivingEntity.hurtCurrentlyUsedShield: 몹은 아무것도 안 한다(내구도는 플레이어만). */
-    protected void hurtCurrentlyUsedShield(float amount) { }
 
     // ------------------------------------------------------------------ 아이템 사용(활 당기기 등)
 
@@ -718,6 +717,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * completeUsingItem. Paper 의 실시간 먹기 보정(nanoTime)은 하지 않는다 — 틱 기준이 바닐라다.
      */
     private void tickUsingItem(ItemStack s) {
+        if (this instanceof Mob mob && org.domi.furnace.server.item.ItemTools.itemName(s).equals("minecraft:crossbow")) {   // CrossbowItem.onUseTick: 다 당기면 장전
+            Crossbow.releaseUsing(mob, getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND, MobItemUse.duration(s) - useItemRemaining);
+        }
         Consumables.useTick(ItemUser.of(this), s, useItemRemaining);
         if (--useItemRemaining == 0 && !MobItemUse.useOnRelease(s)) {
             useItemRemaining = 0;
@@ -1281,7 +1283,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public boolean human() { return false; }
         @Override public boolean freezeExtra() { return LivingEntity.this.freezeExtra(source); }
         @Override public boolean wearsHelmet() { return !getItemBySlot(EquipmentSlot.HEAD).isEmpty(); }
-        @Override public boolean blocked() { return Shields.isDamageSourceBlocked(isBlocking(), yHeadRot, x(), z(), shield); }
+        @Override public boolean blocked() { return blockedAmount(1.0F) > 0.0F; }
+        @Override public float blockedAmount(float amount) { return Shields.blockedAmount(getItemBlockingWith(), yHeadRot, x(), z(), shield, amount); }
         @Override public float afterArmor(float amount) { return getDamageAfterArmorAbsorb(source, amount); }
         @Override public boolean armorApplies() { return !DamageType.keyHasTag(source.type(), "bypasses_armor"); }
 

@@ -47,7 +47,7 @@ class RangedWeaponsTest {
     /** 쓰기 시작 → n 틱 → 놓기. */
     private static void useFor(BlockPlacementTest.TestLevel level, Player p, PlayerActor actor, int ticks) {
         assertTrue(RangedWeapons.use(level, actor, p, 0));
-        for (int i = 0; i < ticks && p.usingHand >= 0; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
+        for (int i = 0; i < ticks && p.usingHand >= 0; i++) RangedWeapons.onUseTick(p, level, actor, 0, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
     }
 
@@ -70,7 +70,7 @@ class RangedWeaponsTest {
         assertTrue(RangedWeapons.use(level, actor, p, 0));
         assertEquals(0, p.usingHand);
         assertEquals(RangedWeapons.BOW_USE_TICKS, p.usingTicks);
-        for (int i = 0; i < 20; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
+        for (int i = 0; i < 20; i++) RangedWeapons.onUseTick(p, level, actor, 0, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
         assertEquals(-1, p.usingHand);
         var list = arrows(level);
@@ -178,8 +178,8 @@ class RangedWeaponsTest {
         var actor = new PlayerActor(p, stack("crossbow", 1), ItemStack.EMPTY, 0);
         assertEquals(25, RangedWeapons.chargeDuration(actor.itemInHand(0)));
         assertTrue(RangedWeapons.use(level, actor, p, 0));
-        assertEquals(28, p.usingTicks);
-        for (int i = 0; i < 24; i++) RangedWeapons.onUseTick(p, level, actor.itemInHand(0), p.usingTicks--);
+        assertEquals(72000, p.usingTicks);
+        for (int i = 0; i < 24; i++) RangedWeapons.onUseTick(p, level, actor, 0, actor.itemInHand(0), p.usingTicks--);
         RangedWeapons.release(level, actor, p);
         assertFalse(RangedWeapons.isCharged(actor.itemInHand(0)), "24틱은 모자란다");
         assertEquals(5, p.inventory().get(9).count());
@@ -224,7 +224,7 @@ class RangedWeaponsTest {
         p.inventory().set(9, stack("arrow", 5));
         ItemStack cb = EnchantTools.update(stack("crossbow", 1), m -> { m.put("minecraft:quick_charge", 3); m.put("minecraft:piercing", 4); });
         assertEquals(10, RangedWeapons.chargeDuration(cb));
-        assertEquals(13, RangedWeapons.crossbowUseDuration(cb));
+        assertEquals(72000, RangedWeapons.crossbowUseDuration(cb));
         var actor = new PlayerActor(p, cb, ItemStack.EMPTY, 0);
         useFor(level, p, actor, 10);
         assertTrue(RangedWeapons.isCharged(actor.itemInHand(0)));

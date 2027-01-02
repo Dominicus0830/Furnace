@@ -3529,6 +3529,15 @@ public final class Region {
         return keep;
     }
 
+    /** 쇠뇌 사용 틱(CrossbowItem.onUseTick): 장전 소리와 장전. */
+    public void tickCrossbow(Player p) {
+        world.assertOwns(this);
+        if (!players.containsKey(p.entityId()) || p.usingHand < 0) return;
+        var actor = breakerActor(p);
+        org.domi.furnace.server.entity.RangedWeapons.onUseTick(p, level(), actor, p.usingHand, actor.itemInHand(p.usingHand), p.usingTicks);
+        writeBackHand(p, actor);
+    }
+
     /** 사용 끝(player_action 5 — ServerPlayer.releaseUsingItem): 활·쇠뇌면 발사·장전, 아니면 그냥 멈춘다. */
     public void handleReleaseUsing(Player p) {
         world.assertOwns(this);
