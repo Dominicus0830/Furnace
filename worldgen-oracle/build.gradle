@@ -5,7 +5,16 @@ plugins {
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 application { mainClass = 'org.domi.oracle.OracleMain' }
+// Paper 개발 번들의 난수를 바닐라 식으로 되돌리는 에이전트(VanillaDoubles). run 과 regen.py 가 함께 쓴다.
+def agentJar = tasks.register('agentJar', Jar) {
+    archiveBaseName = 'vanilla-doubles-agent'
+    from(sourceSets.main.output) { include 'org/domi/oracle/VanillaDoubles*.class' }
+    manifest { attributes 'Premain-Class': 'org.domi.oracle.VanillaDoubles' }
+}
+
 tasks.named('run', JavaExec) {
+    dependsOn agentJar
+    jvmArgs "-javaagent:${agentJar.get().archiveFile.get().asFile}"
     workingDir = rootProject.projectDir
     classpath = sourceSets.main.output + configurations.compileClasspath
     systemProperties = System.properties.findAll { it.key.toString().startsWith("oracle.") }
@@ -30,6 +39,11 @@ tasks.register('printPaperServerJar') {
 
 // regen.py 가 여러 JVM 으로 나눠 돌리려고 읽는다.
 tasks.register('printClasspath') {
+    dependsOn agentJar
     def cp = sourceSets.main.output + configurations.compileClasspath
-    doLast { println 'CLASSPATH=' + cp.asPath }
+    def agent = agentJar.flatMap { it.archiveFile }
+    doLast {
+        println 'CLASSPATH=' + cp.asPath
+        println 'AGENT=' + agent.get().asFile
+    }
 }

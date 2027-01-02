@@ -67,6 +67,9 @@ def names(mappings):
     }
     keys = {"SCOREBOARD": "SAVED_DATA_SCOREBOARD", "RAIDS": "SAVED_DATA_RAIDS", "COMMAND_STORAGE": "SAVED_DATA_COMMAND_STORAGE",
             "FORCED_CHUNKS": "SAVED_DATA_FORCED_CHUNKS"}
+    # 1.21.5+ 는 강제 로드 청크가 표(ticket) 저장 꼴로 바뀌어 참조 이름도 다르다
+    if (refs, "SAVED_DATA_TICKETS", None) in members:
+        keys["FORCED_CHUNKS"] = "SAVED_DATA_TICKETS"
     for kind in ["LEVEL", "PLAYER", "CHUNK", "ENTITY_CHUNK", "POI_CHUNK", "WORLD_GEN_SETTINGS", "STATS", "ADVANCEMENTS",
                  "SCOREBOARD", "RAIDS", "COMMAND_STORAGE", "FORCED_CHUNKS"]:
         out["ref." + kind] = members[(refs, keys.get(kind, kind), None)]

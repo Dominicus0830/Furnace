@@ -39,6 +39,19 @@ class FeatureWorldViewTest {
         assertEquals(2, grid[5].getBlock(0, ChunkColumn.MIN_Y, 0));
     }
 
+    /** 1.21.5+ WorldGenRegion.setBlock: flags 16(UPDATE_KNOWN_SHAPE)로 놓은 버섯은 후처리 표시를 남기지 않는다(나무 장식). */
+    @Test
+    void knownShapeWritesDoNotMarkForPostProcessing() {
+        ChunkColumn[] grid = filledGrid();
+        FeatureWorldView view = new FeatureWorldView(grid, biomeGrid(), 0, 0).generating();
+
+        view.setBlock(1, ChunkColumn.MIN_Y, 1, org.domi.furnace.server.world.StateIds.BROWN_MUSHROOM, 19);
+        assertTrue(grid[4].postProcessMarks().isEmpty());
+
+        view.setBlock(2, ChunkColumn.MIN_Y, 2, org.domi.furnace.server.world.StateIds.BROWN_MUSHROOM);
+        assertEquals(1, grid[4].postProcessMarks().size());
+    }
+
     @Test
     void multiChunk_writeOutside3x3IsDropped() {
         ChunkColumn[] grid = filledGrid();

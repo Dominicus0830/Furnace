@@ -5883,7 +5883,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
             org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
                     org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), here, s -> loop(() -> {
-                        if (!gone()) ask(o, over, s.x(), s.y(), s.z(), s.yaw());
+                        // TeleportTransition.missingRespawnBlock·createDefault: 월드 스폰의 각도를 본다
+                        if (!gone()) ask(o, over, s.x(), s.y(), s.z(), over.defaultSpawn().yaw());
                     }));
         }
 
