@@ -162,6 +162,7 @@ public final class PlayerMelee {
         // 맞힌 것이 EnderDragonPart 면 hurtEnemy 는 부모 드래곤(LivingEntity) 기준이다. 공격 뒤 마법 부여 효과만 맞힌 파트 자신에게 간다.
         Targetable entity = target instanceof EnderDragonPart part ? part.parent : target;
         int cost = isLiving(entity) ? weaponDurabilityCost(weapon) : 0;   // hurtEnemy
+        if (cost > 0) p.awardStat("minecraft:used:" + ItemTools.itemName(weapon), 1);   // ItemStack.hurtEnemy: 검·도구·삼지창으로 때리면 쓴 횟수에 센다
         var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();   // 플러그인 마법부여 효과
         if (enchantHooks != null && isLiving(entity)) enchantHooks.attack(p, target, weapon);
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 hurtEnemy
