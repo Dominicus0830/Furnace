@@ -15,7 +15,7 @@ import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.item.ItemSupport;
 import org.domi.furnace.api.item.Marker;
 import org.domi.furnace.api.item.Rarity;
-import org.domi.furnace.api.item.Unbreakable;
+import org.domi.furnace.api.item.TooltipDisplay;
 import org.domi.furnace.api.persistence.PersistentDataType;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.data.TagRegistries;
@@ -72,20 +72,21 @@ class ItemComponentsApiTest {
 
     @Test
     void rarityUnbreakableGlintAndMarkers() {
-        ItemStack s = sword().with(ItemComponents.RARITY, Rarity.EPIC).with(ItemComponents.UNBREAKABLE, new Unbreakable(false))
-                .with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, true).with(ItemComponents.HIDE_TOOLTIP);
+        ItemStack s = sword().with(ItemComponents.RARITY, Rarity.EPIC).with(ItemComponents.UNBREAKABLE)
+                .with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+                .with(ItemComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHideTooltip(true));
         assertEquals(Rarity.EPIC, s.get(ItemComponents.RARITY));
-        assertEquals(new Unbreakable(false), s.get(ItemComponents.UNBREAKABLE));
+        assertEquals(Marker.PRESENT, s.get(ItemComponents.UNBREAKABLE));
+        assertTrue(s.has(ItemComponents.UNBREAKABLE));
         assertEquals(Boolean.TRUE, s.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE));
-        assertEquals(Marker.PRESENT, s.get(ItemComponents.HIDE_TOOLTIP));
-        assertTrue(s.has(ItemComponents.HIDE_TOOLTIP));
+        assertTrue(s.get(ItemComponents.TOOLTIP_DISPLAY).hideTooltip());
         assertFalse(s.has(ItemComponents.DAMAGE_RESISTANT));
         assertNull(s.get(ItemComponents.DAMAGE_RESISTANT));
     }
 
     @Test
     void enchantmentsAndAttributeModifiers() {
-        ItemEnchantments ench = ItemEnchantments.EMPTY.with("sharpness", 5).with("minecraft:unbreaking", 3).withShowInTooltip(false);
+        ItemEnchantments ench = ItemEnchantments.EMPTY.with("sharpness", 5).with("minecraft:unbreaking", 3);
         ItemStack s = sword().with(ItemComponents.ENCHANTMENTS, ench);
         assertEquals(ench, s.get(ItemComponents.ENCHANTMENTS));
         assertEquals(5, s.get(ItemComponents.ENCHANTMENTS).level("minecraft:sharpness"));
@@ -106,8 +107,8 @@ class ItemComponentsApiTest {
 
     @Test
     void dyedColorStringsAndMaps() {
-        ItemStack s = ItemStack.of("leather_chestplate").with(ItemComponents.DYED_COLOR, new DyedColor(0xFF8800, false));
-        assertEquals(new DyedColor(0xFF8800, false), s.get(ItemComponents.DYED_COLOR));
+        ItemStack s = ItemStack.of("leather_chestplate").with(ItemComponents.DYED_COLOR, new DyedColor(0xFF8800));
+        assertEquals(new DyedColor(0xFF8800), s.get(ItemComponents.DYED_COLOR));
         ItemStack st = ItemStack.of("oak_log").with(ItemComponents.BLOCK_STATE, Map.of("axis", "x")).with(ItemComponents.LOCK, "열쇠");
         assertEquals(Map.of("axis", "x"), st.get(ItemComponents.BLOCK_STATE));
         assertEquals("열쇠", st.get(ItemComponents.LOCK));

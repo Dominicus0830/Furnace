@@ -82,7 +82,7 @@ class StriderTest {
         s.interact(p, 0, ItemStack.EMPTY, null);
         assertNull(p.vehicle(), "안장이 없으면 타지 못한다");
 
-        s.equipSaddle(null);
+        s.setSaddled(true);
         s.interact(p, 0, item("warped_fungus"), null);
         assertNull(p.vehicle(), "먹이를 들고 있으면 타지 않고 먹인다");
         assertTrue(s.isInLove());
@@ -104,7 +104,7 @@ class StriderTest {
     void boostTotalTimeTickRiddenAndFactorFollowVanilla() throws Exception {
         var level = new BlockPlacementTest.TestLevel();
         Strider s = strider(level);
-        s.equipSaddle(null);
+        s.setSaddled(true);
         setEntityRandom(s, 91L);
         int total = new LegacyRandomSource(91L).nextInt(841) + 140;
         Player p = player();
@@ -129,7 +129,7 @@ class StriderTest {
     void warpedFungusStickUseBoostsRiddenStriderAndCostsOneDurability() {
         var level = new BlockPlacementTest.TestLevel();
         Strider s = strider(level);
-        s.equipSaddle(null);
+        s.setSaddled(true);
         Player p = player();
         s.interact(p, 0, ItemStack.EMPTY, null);
         ItemStack stick = item("warped_fungus_on_a_stick");
@@ -263,7 +263,7 @@ class StriderTest {
     void saddleIsSavedAndDroppedOnDeath() {
         var level = new BlockPlacementTest.TestLevel();
         Strider s = strider(level);
-        s.equipSaddle(null);
+        s.setSaddled(true);
         NbtCompound tag = new NbtCompound();
         s.addAdditionalSaveData(tag);
         assertTrue(tag.getBoolean("Saddle"));
@@ -284,7 +284,7 @@ class StriderTest {
     void cannotTakePassengerWhenAlreadyRidden() {
         var level = new BlockPlacementTest.TestLevel();
         Strider s = strider(level);
-        s.equipSaddle(null);
+        s.setSaddled(true);
         Player p = player();
         assertTrue(s.interact(p, 0, ItemStack.EMPTY, null));
         Strider other = strider(level);

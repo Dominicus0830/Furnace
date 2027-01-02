@@ -150,7 +150,7 @@ class ProjectileBlockHitTest {
         level.projectilesBreak = false;
         assertFalse(a.mayBreak(level), "projectilesCanBreakBlocks 가 꺼지면 못 부순다");
         level.projectilesBreak = true;
-        var potion = new ThrownPotion(level, level.nextEntityId());
+        var potion = new ThrownPotion.Splash(level, level.nextEntityId());
         assertFalse(potion.mayBreak(level), "물약은 impact_projectiles 가 아니다");
     }
 

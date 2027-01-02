@@ -235,7 +235,7 @@ class ItemBehaviorsApiTest {
             }
         });
         var sharp = ApiConvert.item(org.domi.furnace.api.item.ItemStack.of("minecraft:stick")
-                .with(org.domi.furnace.api.item.ItemComponents.ENCHANTMENTS, new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:sharpness", 3), true)),
+                .with(org.domi.furnace.api.item.ItemComponents.ENCHANTMENTS, new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:sharpness", 3))),
                 core.world().itemRegistry());
         PlayerInventory inv = new PlayerInventory();
         inv.set(36, sharp);

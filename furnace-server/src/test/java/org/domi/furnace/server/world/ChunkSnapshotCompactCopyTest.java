@@ -31,7 +31,7 @@ class ChunkSnapshotCompactCopyTest {
             }
             light = new ChunkSnapshot.Light(sky, block);
         }
-        return new ChunkSnapshot(cx, cz, col.motionBlockingHeightmap(), col.worldSurfaceHeightmap(), out, List.of(), null, light);
+        return new ChunkSnapshot(cx, cz, col.motionBlockingHeightmap(), col.worldSurfaceHeightmap(), col.motionBlockingNoLeavesHeightmap(), out, List.of(), null, light);
     }
 
     private static byte[] bytes(ChunkSnapshot s, boolean sky) {

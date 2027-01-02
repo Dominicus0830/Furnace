@@ -48,7 +48,7 @@ class PlayerLayersTest {
             for (int b : blocks) if (!ChunkSection.isAir(b)) count++;
             secs[s] = new ChunkSnapshot.Section((short) count, blocks, biomes);
         }
-        return new ChunkSnapshot(cx, cz, new long[37], new long[37], secs, List.of(), null, null);
+        return new ChunkSnapshot(cx, cz, new long[37], new long[37], new long[37], secs, List.of(), null, null);
     }
 
     private static byte[] body(ChunkSnapshot snap) {

@@ -518,7 +518,7 @@ class AntiXrayTest {
         Arrays.fill(secs, new ChunkSnapshot.Section((short) 4096, blocks, new int[64]));
         long[][] faces = new long[4][];
         Arrays.fill(faces, AntiXray.FACE_SOLID);
-        ChunkSnapshot out = x.apply(new ChunkSnapshot(0, 0, null, null, secs, List.of(), null, null), 0, faces);
+        ChunkSnapshot out = x.apply(new ChunkSnapshot(0, 0, null, null, null, secs, List.of(), null, null), 0, faces);
         assertEquals(id("netherrack"), out.sections()[0].blocks()[5 << 8 | 5 << 4 | 5]);
         assertEquals(id("gold_ore"), blocks[5 << 8 | 5 << 4 | 5]);
         assertSame(secs[4], out.sections()[4], "최대 높이 위는 그대로");

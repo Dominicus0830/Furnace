@@ -135,8 +135,8 @@ class GenericPacketTest {
     @Test
     void fieldNamesAreSnakeCaseInVanillaOrder() {
         assertEquals(List.of(PacketField.of("camera_id", Integer.class)), host.packets().fields(Clientbound.SET_CAMERA));
-        assertEquals(List.of("id", "x", "y", "z", "value"),
-                host.packets().fields(Clientbound.ADD_EXPERIENCE_ORB).stream().map(PacketField::name).toList());
+        assertEquals(List.of("id", "power"),
+                host.packets().fields(Clientbound.PROJECTILE_POWER).stream().map(PacketField::name).toList());
         assertEquals(List.of(PacketField.of("entity_id", Integer.class), PacketField.of("event_id", Byte.class)),
                 host.packets().fields(Clientbound.ENTITY_EVENT));
         assertEquals(PacketField.of("is_front_text", Boolean.class), host.packets().fields(Clientbound.OPEN_SIGN_EDITOR).get(1));

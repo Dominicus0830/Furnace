@@ -106,7 +106,7 @@ class PaletteDirectWriteBench {
     static ChunkSnapshot lazyFlattened(ChunkSnapshot snap) {
         ChunkSnapshot.Section[] src = snap.sections(), out = new ChunkSnapshot.Section[src.length];
         for (int i = 0; i < src.length; i++) out[i] = new ChunkSnapshot.Section(src[i].nonAirCount(), src[i].blocks(), src[i].biomes());
-        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), out,
+        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), snap.noLeavesHeightmap(), out,
                 snap.blockEntities(), snap.save(), snap.light());
     }
 }
