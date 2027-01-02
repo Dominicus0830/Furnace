@@ -17,8 +17,8 @@ public class NearestAdultSensor extends Sensor<AgeableMob> {
         mob.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).ifPresent(v -> setNearestVisibleAdult(mob, v));
     }
 
-    private void setNearestVisibleAdult(AgeableMob mob, NearestVisibleLivingEntities visible) {
-        var adult = visible.findClosest(t -> t instanceof Entity e && e.type() == mob.type() && !((AgeableMob) t).isBaby()).map(AgeableMob.class::cast);
+    protected void setNearestVisibleAdult(AgeableMob mob, NearestVisibleLivingEntities visible) {
+        var adult = visible.findClosest(t -> t instanceof Entity e && e.type() == mob.type() && !((AgeableMob) t).isBaby()).map(org.domi.furnace.server.entity.Mob.class::cast);
         mob.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT, adult);
     }
 }

@@ -42,6 +42,13 @@ public final class FlyingRandomPos {
         return RandomPos.generateRandomPos(mob, () -> hoverPosOnce(mob, horizontal, vertical, yOffset, x, z, maxAngle, restrict, rand));
     }
 
+    /** AirAndWaterRandomPos.getPos(mob, h, v, yOffset, x, z, maxAngle). */
+    public static double[] getAirAndWaterPos(PathfinderMob mob, int horizontal, int vertical, int yOffset, double x, double z, double maxAngle) {
+        boolean restrict = GoalUtils.mobRestricted(mob, horizontal);
+        var rand = rand(mob);
+        return RandomPos.generateRandomPos(mob, () -> hoverPosOnce(mob, horizontal, vertical, yOffset, x, z, maxAngle, restrict, rand));
+    }
+
     /** AirAndWaterRandomPos.generateRandomPos 한 번. */
     private static Pos hoverPosOnce(PathfinderMob mob, int horizontal, int vertical, int yOffset, double x, double z, double maxAngle, boolean restrict, RandomPos.Rand rand) {
         Pos rel = RandomPos.generateRandomDirectionWithinRadians(rand, horizontal, vertical, yOffset, x, z, maxAngle);

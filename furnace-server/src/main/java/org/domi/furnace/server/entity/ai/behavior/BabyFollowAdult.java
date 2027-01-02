@@ -21,7 +21,7 @@ public final class BabyFollowAdult {
             protected boolean trigger(ChunkLevel level, AgeableMob mob, long gameTime) {
                 if (!present(mob, MemoryModuleType.NEAREST_VISIBLE_ADULT) || !registered(mob, MemoryModuleType.LOOK_TARGET) || !absent(mob, MemoryModuleType.WALK_TARGET)) return false;
                 if (!mob.isBaby()) return false;
-                AgeableMob adult = mob.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT).get();
+                Mob adult = mob.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT).get();
                 double max = followRange.max() + 1, min = followRange.min();
                 double d = BehaviorUtils.distSqr(mob, adult);
                 if (d < max * max && !(d < min * min)) {

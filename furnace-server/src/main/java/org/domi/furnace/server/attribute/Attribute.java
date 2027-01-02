@@ -20,6 +20,7 @@ public final class Attribute {
     public static final Attribute BLOCK_BREAK_SPEED = of("block_break_speed", 1, 0, 1024);
     public static final Attribute BLOCK_INTERACTION_RANGE = of("block_interaction_range", 4.5, 0, 64);
     public static final Attribute BURNING_TIME = of("burning_time", 1, 0, 1024);
+    public static final Attribute CAMERA_DISTANCE = of("camera_distance", 4, 0, 32);
     public static final Attribute EXPLOSION_KNOCKBACK_RESISTANCE = of("explosion_knockback_resistance", 0, 0, 1);
     public static final Attribute ENTITY_INTERACTION_RANGE = of("entity_interaction_range", 3, 0, 64);
     public static final Attribute FALL_DAMAGE_MULTIPLIER = of("fall_damage_multiplier", 1, 0, 100);
@@ -44,6 +45,8 @@ public final class Attribute {
     public static final Attribute SWEEPING_DAMAGE_RATIO = of("sweeping_damage_ratio", 0, 0, 1);
     public static final Attribute TEMPT_RANGE = of("tempt_range", 10, 0, 2048);
     public static final Attribute WATER_MOVEMENT_EFFICIENCY = of("water_movement_efficiency", 0, 0, 1);
+    public static final Attribute WAYPOINT_TRANSMIT_RANGE = of("waypoint_transmit_range", 0, 0, 6.0E7);
+    public static final Attribute WAYPOINT_RECEIVE_RANGE = of("waypoint_receive_range", 0, 0, 6.0E7);
 
     private final int id;
     private final String name;
@@ -79,10 +82,10 @@ public final class Attribute {
 
     public String name() { return name; }
 
-    /** 클라이언트에 보내는 속성인가(바닐라 setSyncable). 공격력·밀치기·따라가기·밀려남 저항·폭발 저항·좀비 지원군은 서버 전용. */
+    /** 클라이언트에 보내는 속성인가(바닐라 setSyncable). 공격력·밀치기·따라가기·밀려남 저항·좀비 지원군·끌림 거리·위치 표시 거리는 서버 전용. */
     public boolean syncable() {
         return this != ATTACK_DAMAGE && this != ATTACK_KNOCKBACK && this != FOLLOW_RANGE && this != KNOCKBACK_RESISTANCE
-                && this != EXPLOSION_KNOCKBACK_RESISTANCE && this != SPAWN_REINFORCEMENTS;
+                && this != SPAWN_REINFORCEMENTS && this != TEMPT_RANGE && this != WAYPOINT_TRANSMIT_RANGE && this != WAYPOINT_RECEIVE_RANGE;
     }
 
     public double defaultValue() { return base; }

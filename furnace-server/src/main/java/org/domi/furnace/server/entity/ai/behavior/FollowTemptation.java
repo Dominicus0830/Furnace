@@ -19,11 +19,15 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
     public static final double BACKED_UP_CLOSE_ENOUGH_DIST = 3.5;
     private final Function<org.domi.furnace.server.entity.Mob, Float> speedModifier;
     private final Function<org.domi.furnace.server.entity.Mob, Double> closeEnoughDistance;
+    private final boolean lookInTheEyes;
 
     public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed) { this(speed, m -> DEFAULT_CLOSE_ENOUGH_DIST); }
 
-    public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed, Function<org.domi.furnace.server.entity.Mob, Double> closeEnough) {
+    public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed, Function<org.domi.furnace.server.entity.Mob, Double> closeEnough) { this(speed, closeEnough, false); }
+
+    public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed, Function<org.domi.furnace.server.entity.Mob, Double> closeEnough, boolean lookInTheEyes) {
         super(conditions());
+        this.lookInTheEyes = lookInTheEyes;
         this.speedModifier = speed;
         this.closeEnoughDistance = closeEnough;
     }
@@ -33,7 +37,7 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
         m.put(MemoryModuleType.LOOK_TARGET, MemoryStatus.REGISTERED);
         m.put(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED);
         m.put(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS, MemoryStatus.VALUE_ABSENT);
-        m.put(MemoryModuleType.IS_TEMPTED, MemoryStatus.REGISTERED);
+        m.put(MemoryModuleType.IS_TEMPTED, MemoryStatus.VALUE_ABSENT);
         m.put(MemoryModuleType.TEMPTING_PLAYER, MemoryStatus.VALUE_PRESENT);
         m.put(MemoryModuleType.BREED_TARGET, MemoryStatus.VALUE_ABSENT);
         m.put(MemoryModuleType.IS_PANICKING, MemoryStatus.VALUE_ABSENT);
@@ -54,7 +58,7 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
     protected void stop(ChunkLevel level, PathfinderMob mob, long gameTime) {
         var brain = mob.getBrain();
         brain.setMemory(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS, 100);
-        brain.setMemory(MemoryModuleType.IS_TEMPTED, false);
+        brain.eraseMemory(MemoryModuleType.IS_TEMPTED);
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
     }
@@ -67,6 +71,6 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
         double d = closeEnoughDistance.apply(mob);
         double dx = player.x() - mob.x(), dy = player.y() - mob.y(), dz = player.z() - mob.z();
         if (dx * dx + dy * dy + dz * dz < d * d) brain.eraseMemory(MemoryModuleType.WALK_TARGET);
-        else brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(player, false), speedModifier.apply(mob), 2));
+        else brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(player, lookInTheEyes, lookInTheEyes), speedModifier.apply(mob), 2));
     }
 }

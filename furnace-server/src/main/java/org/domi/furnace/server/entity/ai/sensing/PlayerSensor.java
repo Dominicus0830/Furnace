@@ -18,7 +18,8 @@ import org.domi.furnace.server.world.GameMode;
 public class PlayerSensor extends Sensor<Mob> {
     @Override
     public Set<MemoryModuleType<?>> requires() {
-        return Set.of(MemoryModuleType.NEAREST_PLAYERS, MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER);
+        return Set.of(MemoryModuleType.NEAREST_PLAYERS, MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER,
+                MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS);
     }
 
     @Override
@@ -34,8 +35,9 @@ public class PlayerSensor extends Sensor<Mob> {
         List<Player> visible = new ArrayList<>();
         for (Player p : all) if (isEntityTargetable(mob, p)) visible.add(p);
         brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_PLAYER, visible.isEmpty() ? null : visible.get(0));
-        Optional<Player> attackable = visible.stream().filter(p -> isEntityAttackable(mob, p)).findFirst();
-        brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, attackable);
+        List<Player> attackable = visible.stream().filter(p -> isEntityAttackable(mob, p)).toList();
+        brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS, attackable);
+        brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, attackable.isEmpty() ? null : attackable.get(0));
     }
 
     static boolean closerThan(Mob a, org.domi.furnace.server.entity.Targetable b, double d) {

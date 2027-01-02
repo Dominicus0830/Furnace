@@ -130,6 +130,7 @@ public final class MemoryModuleType<U> {
     public static final MemoryModuleType<List<Player>> NEAREST_PLAYERS = of("nearest_players");
     public static final MemoryModuleType<Player> NEAREST_VISIBLE_PLAYER = of("nearest_visible_player");
     public static final MemoryModuleType<Player> NEAREST_VISIBLE_ATTACKABLE_PLAYER = of("nearest_visible_targetable_player");
+    public static final MemoryModuleType<List<Player>> NEAREST_VISIBLE_ATTACKABLE_PLAYERS = of("nearest_visible_targetable_players");
     public static final MemoryModuleType<WalkTarget> WALK_TARGET = of("walk_target");
     public static final MemoryModuleType<PositionTracker> LOOK_TARGET = of("look_target");
     public static final MemoryModuleType<Targetable> ATTACK_TARGET = of("attack_target");
@@ -154,7 +155,7 @@ public final class MemoryModuleType<U> {
     public static final MemoryModuleType<Long> LAST_SLEPT = of("last_slept", LONG);
     public static final MemoryModuleType<Long> LAST_WOKEN = of("last_woken", LONG);
     public static final MemoryModuleType<Long> LAST_WORKED_AT_POI = of("last_worked_at_poi", LONG);
-    public static final MemoryModuleType<AgeableMob> NEAREST_VISIBLE_ADULT = of("nearest_visible_adult");
+    public static final MemoryModuleType<Mob> NEAREST_VISIBLE_ADULT = of("nearest_visible_adult");
     public static final MemoryModuleType<ItemEntity> NEAREST_VISIBLE_WANTED_ITEM = of("nearest_visible_wanted_item");
     public static final MemoryModuleType<Mob> NEAREST_VISIBLE_NEMESIS = of("nearest_visible_nemesis");
     public static final MemoryModuleType<Integer> PLAY_DEAD_TICKS = of("play_dead_ticks", INT);
