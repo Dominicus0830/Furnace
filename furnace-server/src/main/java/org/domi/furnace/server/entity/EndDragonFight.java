@@ -370,7 +370,8 @@ public final class EndDragonFight {
         if (portalLocation == null) {
             Pos p = new Pos(origin.x(), level.getMotionBlockingNoLeavesHeight(origin.x(), origin.z()) - 1, origin.z());
             while (B.is(level.getBlockState(p), "minecraft:bedrock") && p.y() > 63) p = new Pos(p.x(), p.y() - 1, p.z());   // 바닐라 EndDragonFight: 63 상수
-            portalLocation = p;
+            // 바닥 아래로 내려간 자리는 월드 바닥 위로 올린다(처음 정할 때만)
+            portalLocation = new Pos(p.x(), Math.max(level.minBuildHeight() + 1, p.y()), p.z());
         }
         placePodium(portalLocation, active);
     }
@@ -387,10 +388,14 @@ public final class EndDragonFight {
                     boolean inner = d < 2.5 * 2.5;
                     if (!inner && !(d < 3.5 * 3.5)) continue;
                     Pos p = new Pos(x, y, z);
-                    if (y < o.y()) level.setBlock(p, inner ? bedrock : endStone, 3);
-                    else if (y > o.y()) level.setBlock(p, air, 3);
+                    // 포털을 다시 열 때(active)는 있던 블록을 떨구며 부수고 놓는다(EndPodiumFeature.dropPreviousAndSetBlock)
+                    if (y < o.y()) {
+                        if (inner) level.setBlock(p, bedrock, 3);
+                        else place(level, p, endStone, "minecraft:end_stone", active);
+                    } else if (y > o.y()) place(level, p, air, "minecraft:air", active);
                     else if (!inner) level.setBlock(p, bedrock, 3);
-                    else level.setBlock(p, active ? portal : air, 3);
+                    else if (active) place(level, p, portal, "minecraft:end_portal", true);
+                    else level.setBlock(p, air, 3);
                 }
             }
         }
@@ -403,6 +408,14 @@ public final class EndDragonFight {
     }
 
     private void placePodium(Pos o, boolean active) { placePodium(level, o, active); }
+
+    private static void place(ChunkLevel level, Pos p, int state, String block, boolean dropPrevious) {
+        if (dropPrevious) {
+            if (B.is(level.getBlockState(p), block)) return;
+            level.destroyBlock(p, true);
+        }
+        level.setBlock(p, state, 3);
+    }
 
     /**
      * hasActiveExitPortal: 바닐라 그대로 — 중심 청크 ±8 의 청크마다 블록 엔티티 중 TheEndPortalBlockEntity(엔드 관문 포함)가 하나라도 있으면 true.

@@ -367,6 +367,12 @@ public final class World {
             loads.add(loadWithEntities(cp));
             loadLevel31Ring(cp.x(), cp.z(), cp.x(), cp.z());
         }
+        // 저장된 포털 티켓은 남은 틱만큼 다시 건다(바닐라 activateAllDeactivatedTickets)
+        for (var p : f.takeSavedPortals()) {
+            int cx = ForcedChunks.xOf(p.key()), cz = ForcedChunks.zOf(p.key());
+            f.portal(cx, cz, gameTime() + p.ticksLeft());
+            addTicket(cx, cz, p.radius(), p.ticksLeft());
+        }
         return loads;
     }
 
@@ -2910,7 +2916,9 @@ public final class World {
         if (f != null) return f;
         synchronized (this) {
             if (forcedChunks == null) {
-                forcedChunks = worldSource instanceof AnvilWorldSource && worldDir != null ? ForcedChunks.open(dimensionType.storageDir(levelRoot())) : ForcedChunks.detached();
+                var opened = worldSource instanceof AnvilWorldSource && worldDir != null ? ForcedChunks.open(dimensionType.storageDir(levelRoot())) : ForcedChunks.detached();
+                opened.clock(this::gameTime);
+                forcedChunks = opened;
             }
             return forcedChunks;
         }
@@ -3101,7 +3109,11 @@ public final class World {
     }
 
     /** Entity.placePortalTicket: 그 칸 청크에 포털 티켓(거리 3, 300틱). */
-    public void placePortalTicket(int blockX, int blockZ) { addTicket(blockX >> 4, blockZ >> 4, 3, 300); }
+    public void placePortalTicket(int blockX, int blockZ) {
+        int cx = blockX >> 4, cz = blockZ >> 4;
+        forcedChunks().portal(cx, cz, gameTime() + 300);   // 저장되는 티켓이라 chunks.dat 에도 남는다
+        addTicket(cx, cz, ForcedChunks.PORTAL_RADIUS, 300);
+    }
 
     // ------------------------------------------------------------------ 엔드 드래곤 전투(ServerLevel.dragonFight)
 

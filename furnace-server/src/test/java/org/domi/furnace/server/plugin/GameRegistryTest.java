@@ -70,7 +70,7 @@ class GameRegistryTest {
 
     static BiomeDefinition glowCave() {
         return BiomeDefinition.builder().temperature(0.1f).downfall(0.9f).skyColor(0x112233).waterColor(0x22ccaa)
-                .grassColor(0x44ff88).grassColorModifier(BiomeDefinition.GrassColorModifier.SWAMP)
+                .grassColor(0x44ff88).dryFoliageColor(0x7b5334).grassColorModifier(BiomeDefinition.GrassColorModifier.SWAMP)
                 .ambientParticle("minecraft:ash", 0.02f).ambientSound("glow:ambient.hum")
                 .moodSound(BiomeDefinition.MoodSound.of("minecraft:ambient.cave"))
                 .music(new BiomeDefinition.Music("glow:music.deep", 1200, 3600, false))
@@ -138,6 +138,8 @@ class GameRegistryTest {
         assertEquals(0.1f, b.getFloat("temperature"));
         assertEquals(0.9f, b.getFloat("downfall"));
         assertTrue(b.getBoolean("has_precipitation"));
+        assertEquals(0x7b5334, b.getCompound("effects").getInt("dry_foliage_color"));
+        assertEquals(192, set.data(DIM, "glow:deep").getInt("cloud_height"));
         assertFalse(b.contains("temperature_modifier"), "기본값은 생략");
         NbtCompound e = b.getCompound("effects");
         assertEquals(0x112233, e.getInt("sky_color"));
