@@ -32,8 +32,6 @@ org.domi.furnace.server.world.AntiXrayTest#neighbourBorderChangeInvalidatesCache
 org.domi.furnace.server.world.AntiXrayTest#sameFakesEveryTime_andHiddenBlockEntitiesAreLeftOut
 org.domi.furnace.server.world.GeneratedLootChestTest#generatedChestKeepsNameLockAndBukkitValues
 org.domi.furnace.server.world.VanillaSectionOracleTest#furnaceColumnHeightmapsMatchVanilla
-org.domi.furnace.server.world.VanillaSectionOracleTest#furnaceSectionMatchesVanillaOnSameInput
-org.domi.furnace.server.world.VanillaSectionOracleTest#stateFlagsMatchFurnaceTables
 org.domi.furnace.server.world.VanillaSectionOracleTest#vanillaCountModelMatchesOracle
 org.domi.furnace.server.world.anvil.AnvilChunkCodecTest#roundTrip_preservesChestNameLockAndBukkitValues
 org.domi.furnace.server.world.gen.AquiferParityTest#aquifer_seed0_coord1
