@@ -1242,12 +1242,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         if (DamageType.keyHasTag(source.type(), "damages_helmet") && !getItemBySlot(EquipmentSlot.HEAD).isEmpty()) hurtHelmet(source, f);
         if (!DamageType.keyHasTag(source.type(), "bypasses_armor")) hurtArmor(source, (float) (m[org.domi.furnace.api.event.entity.DamagePreview.BASE] + m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING] + m[org.domi.furnace.api.event.entity.DamagePreview.HARD_HAT]));
-        // blockingItemEffects: 막았으면 근접 공격자가 밀린다(몹의 막는 아이템은 닳지 않는다)
-        if (m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING] < 0.0 && !DamageType.keyHasTag(source.type(), "is_projectile")
-                && (direct instanceof LivingEntity || direct instanceof Player) && direct instanceof Targetable t
-                && (t.x() - x()) * (t.x() - x()) + (t.y() - y()) * (t.y() - y()) + (t.z() - z()) * (t.z() - z()) <= 40000.0) {
-            Shields.blockedByItem(t, this);
-        }
         float absorbed = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.ABSORPTION];
         setAbsorptionAmount(Math.max(absorptionAmount - absorbed, 0.0F));
         awardDealtStat("minecraft:damage_dealt_absorbed", absorbed);

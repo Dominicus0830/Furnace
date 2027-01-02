@@ -82,13 +82,13 @@ public interface DamagePreview {
 
     /**
      * 이 피해에 그 단계가 붙는가(Paper CraftEventFactory.handleLivingEntityDamageEvent): BASE·INVULNERABILITY_REDUCTION·ARMOR·RESISTANCE·MAGIC·ABSORPTION 은 늘,
-     * FREEZING 은 #is_freezing 피해만, HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 늘(1.21.5+ 는 몹도 막는다). 붙지 않는 단계의 값은 0 이다.
+     * FREEZING 은 #is_freezing 피해만, HARD_HAT 은 #damages_helmet 피해만, BLOCKING 은 플레이어만. 붙지 않는 단계의 값은 0 이다.
      */
     default boolean included(int slot) {
         switch (slot) {
             case FREEZING: return freezeType();
             case HARD_HAT: return helmetType();
-            case BLOCKING:
+            case BLOCKING: return human();
             case BASE: case INVULNERABILITY_REDUCTION: case ARMOR: case RESISTANCE: case MAGIC: case ABSORPTION: return true;
             default: throw new IllegalArgumentException("no such damage modifier: " + slot);
         }
@@ -96,7 +96,7 @@ public interface DamagePreview {
 
     /**
      * 받은 피해 raw 의 처음 단계 값 9칸(Paper handleEntityDamage): 단계마다 식 값을 float 로 잘라 앞 단계 합에 float 로 더해 가며 다음 단계에 넘긴다.
-     * 붙지 않는 단계는 0(그래도 식은 계산해 다음 단계로 넘긴다).
+     * 붙지 않는 단계는 0(그래도 식은 계산해 다음 단계로 넘긴다 — 몹이 막으면 BLOCKING 은 빠지고 뒤 단계는 0 에서 계산된다).
      */
     default double[] initial(float raw) {
         double[] m = new double[COUNT];
