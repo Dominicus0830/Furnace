@@ -39,13 +39,15 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
     public Path getFile() { return file; }
 
     public synchronized void add(V entry) {
-        V old = map.put(getKeyForUser(entry.getUser()), entry);
+        String key = getKeyForUser(entry.getUser());
+        if (entry.equals(map.get(key))) return;
+        map.put(key, entry);
         try {
             save();
         } catch (IOException e) {
             log.warn("Could not save the list after adding a user.", e);
         }
-        if (entry.getUser() != null && (old == null || !unchanged(old, entry))) changes.accept(entry, true);
+        if (entry.getUser() != null) changes.accept(entry, true);
     }
 
     /** 바뀜을 지켜보는 쪽(항목, 넣었는가) — 관리 접속의 알림. */
@@ -53,10 +55,7 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
 
     void changes(java.util.function.BiConsumer<V, Boolean> listener) { this.changes = listener; }
 
-    /** 바닐라 add 의 equals 판정 — 같은 항목을 다시 넣은 것이면 알리지 않는다. */
-    protected boolean unchanged(V old, V now) { return false; }
-
-    /** 바닐라 StoredUserList.clear. */
+    /** 바닐라 clear: 네 목록 모두 지우기 전에 항목마다 알린다. */
     public synchronized void clear() {
         for (V v : map.values()) if (v.getUser() != null) changes.accept(v, false);
         map.clear();

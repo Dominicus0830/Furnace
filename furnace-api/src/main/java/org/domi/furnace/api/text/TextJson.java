@@ -55,6 +55,16 @@ final class TextJson {
                 quote(s.pattern(), sb);
                 if (s.separator() != null) { field("separator", first, sb); writeText(s.separator(), sb); }
             }
+            case Content.Sprite sp -> {
+                if (!sp.atlas().equals(Content.Sprite.DEFAULT_ATLAS)) { field("atlas", first, sb); quote(sp.atlas(), sb); }
+                field("sprite", first, sb);
+                quote(sp.sprite(), sb);
+            }
+            case Content.PlayerHead ph -> {
+                field("player", first, sb);
+                nbtJson(TextNbt.profileFields(ph.player()), sb);
+                if (!ph.hat()) { field("hat", first, sb); sb.append("false"); }
+            }
             case Content.Nbt n -> {
                 field("nbt", first, sb);
                 quote(n.path(), sb);

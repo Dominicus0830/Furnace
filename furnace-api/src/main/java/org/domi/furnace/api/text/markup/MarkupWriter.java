@@ -212,6 +212,9 @@ final class MarkupWriter {
                 if (n.interpret()) sb.append(":interpret");
                 sb.append('>');
             }
+            // 글 속 그림은 마크업 태그가 없다. 평문 표시를 글자로 남긴다.
+            case Content.Sprite sp -> escape(sb, sp.description());
+            case Content.PlayerHead ph -> escape(sb, ph.description());
         }
     }
 

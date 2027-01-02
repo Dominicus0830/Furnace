@@ -159,7 +159,7 @@ public final class PlayerLists {
     public Refusal loginRefusal(java.net.SocketAddress address, GameProfile profile, int onlinePlayers, int maxPlayers) {
         UserBanListEntry ban = bans.isListed(profile) ? bans.get(profile) : null;
         if (ban != null) {
-            var t = org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned.reason", ban.getReason());
+            var t = org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned.reason", ban.getReasonMessage());
             if (ban.getExpires() != null) {
                 t = t.append(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned.expiration",
                         BAN_DATE_FORMAT.get().format(ban.getExpires())));
@@ -172,7 +172,7 @@ public final class PlayerLists {
         if (unlisted != null) return new Refusal(RefusalKind.WHITELIST, unlisted);
         IpBanListEntry ipBan = address != null && ipBans.isBanned(address) ? ipBans.get(address) : null;
         if (ipBan != null) {
-            var t = org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned_ip.reason", ipBan.getReason());
+            var t = org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned_ip.reason", ipBan.getReasonMessage());
             if (ipBan.getExpires() != null) {
                 t = t.append(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.banned_ip.expiration",
                         BAN_DATE_FORMAT.get().format(ipBan.getExpires())));

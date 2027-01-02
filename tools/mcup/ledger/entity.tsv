@@ -1171,6 +1171,32 @@ fa172df406a8	e832fb4c7d5b	옮김	이름	entity.Llama#setVariant
 1d3beec44c87	bebe0b198233	옮김	이름	entity.LlamaSpit#tick
 64d73f080d7f	6cca1e8a3184	옮김	사람	entity.LocationEffects#stop
 28970ae10b02	8181b926df7c	옮김	사람	entity.LocationEffects#tick
+020bffdaa98f	caa52ee9a1df	옮김	사람	entity.Mannequin
+063d6859540c	a3c5737945e5	옮김	사람	entity.Mannequin
+0c45f4d6961d	b219d5fd02b4	옮김	사람	entity.Mannequin
+26dddb13b691	455e9eddff16	옮김	사람	entity.Mannequin
+26ea7c279634	0c0b78381d1d	옮김	사람	entity.Mannequin
+2ac0f5b03645	64fdb43838b7	옮김	사람	entity.Mannequin
+2d8f2652913b	96e2386779a3	옮김	사람	entity.Mannequin
+4b200363259b	c9d4ccc84e42	옮김	사람	entity.Mannequin
+67eb9ca78f3b	31b1cfbc9955	옮김	사람	entity.Mannequin
+73b3c61619a8	1f44ae3d6af0	옮김	사람	entity.Mannequin
+8143bdf22bfe	ff4ddf0a5821	옮김	사람	entity.Mannequin
+954caf89e780	7dace6792d62	옮김	사람	entity.Mannequin
+97feb5195bcc	2287b470f406	옮김	사람	entity.Mannequin
+9b97737eca4f	8195b1788544	옮김	사람	entity.Mannequin
+a0a84a526314	d416c8360eb2	옮김	사람	entity.Mannequin
+a440b83322d5	97dd419f5eb4	옮김	사람	entity.Mannequin
+a6b9c60add4e	551818338397	옮김	사람	entity.Mannequin
+bcc50a1727d2	6079802f5ce0	옮김	사람	entity.Mannequin
+c6b4d82e2f66	92633b7e86ef	옮김	사람	entity.Mannequin
+c9f1a0b0cf38	be84491dfa1b	옮김	사람	entity.Mannequin
+d771264be95d	d3fa69b4157d	옮김	사람	entity.Mannequin
+da77984824df	d81f384c8563	옮김	사람	entity.Mannequin
+e1e1dc50ccc4	01cd2dd7b38b	옮김	사람	entity.Mannequin
+ee1df612e506	80c04e23418e	옮김	사람	entity.Mannequin
+f93b41f27e88	33e66081167d	옮김	사람	entity.Mannequin
+f9a13f5af900	3bdc63acaac1	옮김	사람	entity.Mannequin
 71eb07b40f90	41cf48b6b916	옮김	사람	entity.Marker
 2c2d7a491df1	304ea71a356f	옮김	이름	entity.Marker#<init>
 0329469e896b	4e648d98872c	옮김	이름	entity.Marker#addAdditionalSaveData
@@ -1473,7 +1499,33 @@ b21c672c663d	5867317af57b	옮김	이름	entity.Pillager#addAdditionalSaveData
 32cebc5ed69c	4327ce5c7ce2	옮김	사람	entity.Pillager#preferredWeaponTag
 a7c1c67b1279	acd4c3b1671c	옮김	이름	entity.Pillager#readAdditionalSaveData
 4095fc194101	3613bd209c29	옮김	사람	entity.Pillager#registerGoals
+037face1905c	f2f75ce42cb1	옮김	사람	entity.Player
+22d7c6a52089	75b392b0efb8	옮김	사람	entity.Player
+3450b0cd91bd	88a34b786243	옮김	사람	entity.Player
+45b89a04f7a4	5d41c2044a54	옮김	사람	entity.Player
+468cefa1f1af	62147bca2221	옮김	사람	entity.Player
+470c77791f8e	401723198be0	옮김	사람	entity.Player
+4a31b314561c	e41d8e9776db	옮김	사람	entity.Player
+4c7380de3b88	c29ae10b12cd	옮김	사람	entity.Player
+51cd2b85da70	a6884b41a98d	옮김	사람	entity.Player
+5390e4c90184	8e45418111df	옮김	사람	entity.Player
+55a31c69600f	1f3f10bb4035	옮김	사람	entity.Player
+5c6dd5667f6d	526574918814	옮김	사람	entity.Player
+5f40c01d9777	ed01625648bd	옮김	사람	entity.Player
+78a0c72eac30	7884ae8aeeaf	옮김	사람	entity.Player
+7c3496ec3705	918e1161d611	옮김	사람	entity.Player
+9a6ffe1e7434	5a360168b950	옮김	사람	entity.Player
+bca2907ba3f8	f53547191434	옮김	사람	entity.Player
 c1d90b2b76b2	9a31ebb2a15c	옮김	사람	entity.Player
+c57c0ba4bc7a	0258a6c98965	옮김	사람	entity.Player
+c7e989957977	918e1161d611	옮김	사람	entity.Player
+ca44be42b944	edb3d75781c0	옮김	사람	entity.Player
+db05899ebeaf	c5da42c8082b	옮김	사람	entity.Player
+e5af113188e2	77878b0fe329	옮김	사람	entity.Player
+f35aafac3411	2328593eedaf	옮김	사람	entity.Player
+f3908cdb4618	eea95402da6a	옮김	사람	entity.Player
+f6dc56ed5252	4151fcf18389	옮김	사람	entity.Player
+fcba5772b4a6	423695dc84e8	옮김	사람	entity.Player
 9ff1592864a9	314f6b769a65	옮김	사람	entity.Player#<init>
 b996704ad06e	85c06537d2da	옮김	주석	entity.Player#attributes
 330c302a6eac	7a08d922b305	옮김	사람	entity.Player#clientInput
@@ -1489,18 +1541,19 @@ f6245962b3a5	335b2a455fbe	옮김	사람	entity.Player#giveExperienceLevels
 ac79c8848545	1ab4a0edcc7d	옮김	주석	entity.Player#loadSleepTimer
 f0c01a583598	3a6434d02b94	옮김	주석	entity.Player#pose
 05ecb699c705	ac96f97187ce	옮김	사람	entity.Player#setLastHurtByPlayerOnly
+cc5b398071ff	dbe9fd8c7829	옮김	사람	entity.PlayerInventory
 d60ee90b7567	88f3cdffe759	옮김	사람	entity.PlayerInventory#addAndPickItem
 23f2d7332422	9a6bac8d6349	옮김	주석	entity.PlayerInventory#contains
 54f3567b42e4	2f37cacdffd1	옮김	주석	entity.PlayerInventory#contains
 d5007ebd61ab	5e8d551146c6	옮김	주석	entity.PlayerInventory#contains
 c9539d3341f9	9dd871ea1643	옮김	주석	entity.PlayerInventory#pickSlot
-c037e8f2bc79	3b1b94554f08	옮김	사람	entity.PlayerMelee#attack
+c037e8f2bc79	9a0be9ebae68	옮김	사람	entity.PlayerMelee#attack
 1f6c71b38f21	88739fa79462	옮김	사람	entity.PlayerMotion#aiStepAndTravel
-6f4535ffd17e	bdf677d971df	옮김	사람	entity.PlayerMotion#aiStepAndTravel,entity.PlayerVitals#tick
+6f4535ffd17e	e4f108599b04	옮김	사람	entity.PlayerMotion#aiStepAndTravel,entity.PlayerVitals#tick
 563ea51375e9	1c946ecb8f07	옮김	사람	entity.PlayerMotion#onClimbable
 e1635e724ad6	7e9d51384a66	옮김	주석	entity.PlayerMoveValidator#maybeBackOffFromEdge
-b127f83a33f8	f43c523bde53	옮김	주석	entity.PlayerShoulders#respawn
-ea578fde14fa	bc811d171623	옮김	주석	entity.PlayerShoulders#tick
+2992d5b1f34f	d53cdcbf204e	옮김	사람	entity.PlayerShoulders
+95aadd215938	d53cdcbf204e	옮김	사람	entity.PlayerShoulders
 92542754d926	a2dd67c9e4b5	옮김	사람	entity.PlayerVitals
 c04b9c4763d2	e518fb713284	옮김	사람	entity.PlayerVitals
 d31fe418ae4e	17a31ce941aa	옮김	사람	entity.PlayerVitals
@@ -1511,7 +1564,7 @@ c8d3d15175f0	905b110c696a	옮김	사람	entity.PlayerVitals#eat
 996ce18facb7	1f9d66b7edf4	옮김	사람	entity.PlayerVitals#hurt
 fbaca904e15b	c9622c81174c	옮김	사람	entity.PlayerVitals#isInvulnerableTo
 5978fc8d87fe	d53cdcbf204e	옮김	사람	entity.PlayerVitals#tick
-5093839f46fc	f5cac025dddc	옮김	사람	entity.PlayerVitals#tick,world.Region#tickVitals
+5093839f46fc	94387cfb758f	옮김	사람	entity.PlayerVitals#tick,world.Region#tickVitals
 5a5ec728d744	aa0e3f6d111d	옮김	사람	entity.PlayerVitals#turtleHelmetTick
 c0b947e2e26f	bfa3ecfadf1b	옮김	사람	entity.PlayerVitals#turtleHelmetTick
 180098ce0ec9	b2543cd9ffef	옮김	사람	entity.PlayerVitals$DeathOutcome
@@ -2206,6 +2259,13 @@ ddb105b05897	db55b8166ce9	옮김	이름	entity.spawn.VillageSiege#tick
 50a3755073a6	99c9f26a7b4a	옮김	이름	entity.spawn.VillageSiege#trySpawn
 760c0ab2d0c1	59a9a9a6083e	옮김	이름	entity.spawn.WanderingTraderSpawner#spawn
 d656bee3e4af	18a9c82daa1f	옮김	이름	entity.spawn.WanderingTraderSpawner#tick
+069f65b5e2ef	439ef2a5f721	옮김	사람	item.DataComponents
+3dfbb175137a	fe38ea400063	옮김	사람	item.DataComponents
+51f4b477c88c	984207201268	옮김	사람	item.DataComponents
+5422fea6050d	2a49ed29e123	옮김	사람	item.DataComponents
+62ced13f6e2e	a1f96b9cfe61	옮김	사람	item.DataComponents
+d5b1c1087ab8	a6724a0956f4	옮김	사람	item.DataComponents
+edad77c5e432	dd08c66197c4	옮김	사람	item.DataComponents
 0673ec91daa8	9ef70f48c963	옮김	사람	item.DataComponents,entity.Consuming
 07c51cfaf2da	e128a3fba100	옮김	사람	item.DataComponents,entity.Consuming
 37b8cddfcb6c	675fd6c5ba86	옮김	사람	item.DataComponents,entity.Consuming
@@ -2383,6 +2443,19 @@ b6c9d4b46f51	9631787d3cfc	표	사람	tables
 c475a1ea4626	16b099461308	표	사람	tables
 c4ade9e1b3ac	7d3325afa143	표	사람	tables
 cd50ccd52b1a	dad3e691a742	표	사람	tables
+03c0021193de	-	해당없음	사람	1.21.10 에서 사라져 정리함
+10c340b20030	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3010c2ab639b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+512c726635cc	-	해당없음	사람	1.21.10 에서 사라져 정리함
+549be7d28669	-	해당없음	사람	1.21.10 에서 사라져 정리함
+78f432047f45	-	해당없음	사람	1.21.10 에서 사라져 정리함
+913e796430e4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+93b64836bdc6	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b127f83a33f8	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b5801f56d358	-	해당없음	사람	1.21.10 에서 사라져 정리함
+bfd8d37372cb	-	해당없음	사람	1.21.10 에서 사라져 정리함
+ea578fde14fa	-	해당없음	사람	1.21.10 에서 사라져 정리함
+ef0dcf15f80e	-	해당없음	사람	1.21.10 에서 사라져 정리함
 074d47420457	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0eb868b2deb8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 14e4cf908555	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2420,12 +2493,35 @@ d0907bd86d33	cd3efa99ee1e	해당없음	사람	Paper 시험용 접근자
 da4787236fce	80d82f89c29f	해당없음	사람	Paper 시험용 접근자
 eb4c31d19304	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
+7a7478b1a012	9e269ac20ff0	해당없음	사람	글 상수를 한곳에 모은 것뿐이다
+16cc64f1b6ce	695c5107d2db	해당없음	사람	디버그 표시용 글이다
 5227e92b5702	9ba7f1200d69	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 35ddff3f34b3	a44a5503e529	해당없음	사람	말 갑옷은 내구도가 없어 닳지 않는다
+0bd073de9f90	833bbbde3a93	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+0f234e0150aa	84e8fb68e01d	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+2b2c5cc52623	142b0e5dbd09	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+41085ec6ff48	b73a64498717	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+5187f402ff2e	5f0b339cbba5	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+635786db7fbd	5e2ab3531136	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+67e34ea571f6	4a03b89d138a	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+d33a081efa60	abeb82cd021b	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
+f8a77476a655	36a8a6fb0268	해당없음	사람	아이템 모양(클라이언트)을 고를 때 주인을 알려 주는 틀이다
 11948267fbff	8964a9d65145	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 8151f6fb1d89	ef1ef1ed4e80	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 84572fd7de78	1d5fe31f2efc	해당없음	사람	클라이언트 그리기 전용
+2998468f2550	99128ddaa907	해당없음	사람	클라이언트 스킨 그리기
+3b27303c4bca	22015e4ed18b	해당없음	사람	클라이언트 스킨 그리기
+5cffdbab2d21	552e4ac762c3	해당없음	사람	클라이언트 스킨 그리기
+5db3bf6906aa	29d64c2b50b6	해당없음	사람	클라이언트 스킨 그리기
+7175732f38f2	2a49ed29e123	해당없음	사람	클라이언트 스킨 그리기
+8fa632ae68f1	dd08c66197c4	해당없음	사람	클라이언트 스킨 그리기
+98ec7c00bfe9	cb9d6a606cb2	해당없음	사람	클라이언트 스킨 그리기
+a34606a332dd	a6724a0956f4	해당없음	사람	클라이언트 스킨 그리기
+b23a8360e41b	fe38ea400063	해당없음	사람	클라이언트 스킨 그리기
+d573f643dc85	a876a7e6982e	해당없음	사람	클라이언트 스킨 그리기
+d763775e3f63	455e9eddff16	해당없음	사람	클라이언트 스킨 그리기
+fb402017443a	5867f16e676f	해당없음	사람	클라이언트 스킨 그리기
 252d34a4f73c	fd1541524c29	해당없음	사람	클라이언트 애니메이션
 46d2116dcc70	9020108b7920	해당없음	사람	클라이언트 애니메이션
 818ba397d22e	996f5514ad41	해당없음	사람	클라이언트 애니메이션
@@ -2553,3 +2649,6 @@ fe7429959552	992ffcc3357e	해당없음	사람	클라이언트 화면에서만 �
 c4e1994b0bdd	f6f3a2de2842	해당없음	사람	클라이언트에서만 쓴다
 c64ec7e910ac	2d9403799698	해당없음	사람	클라이언트에서만 쓴다
 d27850298d59	63baf9f8f9e7	해당없음	사람	클라이언트에서만 쓴다
+3c77b1e710a4	decc43796be6	빠짐	사람	Furnace 에 엔티티 컴포넌트 틀이 없어 마네킹의 profile 컴포넌트로는 못 바꾼다(NBT 로는 된다)
+403ab460cb21	f16c668f8a7a	빠짐	사람	Furnace 에 엔티티 컴포넌트 틀이 없어 마네킹의 profile 컴포넌트로는 못 바꾼다(NBT 로는 된다)
+85eb69f2f068	d5d89a924dec	빠짐	사람	Furnace 에 엔티티 컴포넌트 틀이 없어 마네킹의 profile 컴포넌트로는 못 바꾼다(NBT 로는 된다)
