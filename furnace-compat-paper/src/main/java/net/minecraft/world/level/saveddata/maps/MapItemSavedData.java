@@ -315,7 +315,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
                 name == null ? null : net.minecraft.network.chat.Component.furnace(name)));
     }
 
-    /** 바닐라 setDecorationsDirty(): 저장 표시 + 들고 있는 사람 모두에게 표식을 다시 보낸다. 서버에 없는 지도는 둘 때 통째로 올라간다. */
+    /** 바닐라 setDecorationsDirty(): 들고 있는 사람 모두에게 표식을 다시 보낸다. 서버에 없는 지도는 둘 때 통째로 올라간다. */
     public void setDecorationsDirty() {
         int id = furnaceId;
         if (id >= 0) edit(id, new ChunkInternals.MapEdit.DecorationsDirty());

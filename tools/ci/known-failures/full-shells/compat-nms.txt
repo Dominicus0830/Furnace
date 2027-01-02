@@ -56,7 +56,6 @@ org.domi.furnace.compat.shimgen.o3.PacksShellTest#packRepositoryMirrorsServerPac
 org.domi.furnace.compat.shimgen.o3.PlayerReceiverShellTest#writesOnConnectedPlayerKeepTheirValue
 org.domi.furnace.compat.shimgen.o3.PluginChunkShellTest#pluginMadeChunksBehaveLikeVanilla
 org.domi.furnace.compat.shimgen.o3.PluginWorldgenShellTest#pluginMadeGeneratorsMatchTheServer
-org.domi.furnace.compat.shimgen.o3.RaidShellTest#raidViewsMirrorServerRaids
 org.domi.furnace.compat.shimgen.o3.RegenShellTest#regenPipelineRunsOnPluginMadeLevels
 org.domi.furnace.compat.shimgen.o3.RegionStorageShellTest#regionStorageMatchesPaperAndSharesTheServerFiles
 org.domi.furnace.compat.shimgen.o3.RegistriesStorageShellTest#pluginMadeValuesBehaveLikePaper
