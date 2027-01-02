@@ -171,16 +171,16 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
             k -> new org.bukkit.craftbukkit.entity.CraftWolf.CraftVariant(k, null)));
     /** 돼지 변종. */
     Registry<org.bukkit.entity.Pig.Variant> PIG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Pig.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftPig.CraftVariant::new));
+            org.bukkit.entity.Pig.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftPig.CraftVariant::of));
     /** 소 변종. */
     Registry<org.bukkit.entity.Cow.Variant> COW_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Cow.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftCow.CraftVariant::new));
+            org.bukkit.entity.Cow.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftCow.CraftVariant::of));
     /** 닭 변종. */
     Registry<org.bukkit.entity.Chicken.Variant> CHICKEN_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Chicken.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftChicken.CraftVariant::new));
+            org.bukkit.entity.Chicken.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftChicken.CraftVariant::of));
     /** 늑대 소리 변종. */
     Registry<org.bukkit.entity.Wolf.SoundVariant> WOLF_SOUND_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Wolf.SoundVariant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF_SOUND, null, org.bukkit.craftbukkit.entity.CraftWolf.CraftSoundVariant::new));
+            org.bukkit.entity.Wolf.SoundVariant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF_SOUND, null, org.bukkit.craftbukkit.entity.CraftWolf.CraftSoundVariant::of));
     /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
     Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
     /** 유체. */

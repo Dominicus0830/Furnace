@@ -49,12 +49,10 @@ public class CraftPig extends CraftAnimals implements org.bukkit.entity.Pig {
     }
 
     /** Paper CraftPig.CraftVariant. */
-    public static class CraftVariant implements Pig.Variant {
-        private final org.bukkit.NamespacedKey key;
-        public CraftVariant(org.bukkit.NamespacedKey key) { this.key = key; }
-        @Override public org.bukkit.NamespacedKey getKey() { return key; }
-        @Override public String toString() { return key.toString(); }
-        @Override public boolean equals(Object o) { return this == o || o instanceof CraftVariant v && key.equals(v.key); }
-        @Override public int hashCode() { return key.hashCode(); }
+    public static class CraftVariant extends io.papermc.paper.registry.HolderableBase<Object> implements Pig.Variant {
+        private CraftVariant(org.bukkit.NamespacedKey key) { super(key); }
+
+        /** 키만 아는 값(서버에 이 변종 상태가 아직 없다). */
+        public static CraftVariant of(org.bukkit.NamespacedKey key) { return new CraftVariant(key); }
     }
 }

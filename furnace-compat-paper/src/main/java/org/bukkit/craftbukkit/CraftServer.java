@@ -648,13 +648,16 @@ public final class CraftServer implements Server {
 
     @Override
     public io.papermc.paper.configuration.ServerConfiguration getServerConfig() {
-        return new io.papermc.paper.configuration.ServerConfiguration() {
-            @Override
-            public boolean isProxyOnlineMode() { return f().onlineMode() || f().proxyForwarding(); }
+        return new Configuration();
+    }
 
-            @Override
-            public boolean isProxyEnabled() { return f().proxyForwarding(); }
-        };
+    /** {@link #getServerConfig()} 의 값. 익명 클래스를 쓰면 Paper 의 {@code CraftServer$2} 와 번호가 겹친다. */
+    private final class Configuration implements io.papermc.paper.configuration.ServerConfiguration {
+        @Override
+        public boolean isProxyOnlineMode() { return f().onlineMode() || f().proxyForwarding(); }
+
+        @Override
+        public boolean isProxyEnabled() { return f().proxyForwarding(); }
     }
 
     @Override

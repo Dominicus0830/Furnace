@@ -189,8 +189,6 @@ descriptor	net/minecraft/world/level/storage/DimensionDataStorage	get(Lnet/minec
 descriptor	net/minecraft/world/level/storage/DimensionDataStorage	set(Ljava/lang/String;Lnet/minecraft/world/level/saveddata/SavedData;)V	기준=#95139da97892	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/storage/PlayerDataStorage	load(Ljava/lang/String;Ljava/lang/String;)Ljava/util/Optional;	기준=#42e7f612de6b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/level/storage/PlayerDataStorage	load(Lnet/minecraft/world/entity/player/Player;)Ljava/util/Optional;	기준=#42e7f612de6b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/CraftFluid	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/level/material/Fluid;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/CraftFluid	compareTo(Lorg/bukkit/Fluid;)I	기준=#58832d1a2ae4	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/CraftGameEvent	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/level/gameevent/GameEvent;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/CraftInput	<init>(I)V	기준=#b446f7444cc6	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftJukeboxSong	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/item/JukeboxSong;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
@@ -206,16 +204,12 @@ descriptor	org/bukkit/craftbukkit/CraftServerLinks$CraftServerLink	<init>(Lorg/d
 descriptor	org/bukkit/craftbukkit/CraftWorld	<init>(Lorg/domi/furnace/api/world/World;)V	기준=#bb82cff4332f	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/CraftWorld	getChunkAtAsync(IIZZ)Ljava/util/concurrent/CompletableFuture;	기준=#e671757b043e	1.21.3 에서 바닐라 모양이 바뀜 — 플러그인 호환 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/advancement/CraftAdvancementRequirements	<init>(Ljava/util/List;)V	기준=#acec43712fd1	의도한 차이 — Paper 는 NMS AdvancementRequirements 를 받지만 Furnace 는 API 값(글자 목록)을 받는다
-descriptor	org/bukkit/craftbukkit/attribute/CraftAttribute	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/entity/ai/attributes/Attribute;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/attribute/CraftAttribute	compareTo(Lorg/bukkit/attribute/Attribute;)I	기준=#58832d1a2ae4	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBanner	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#87eb0b48c457	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBarrel	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#5fcbefdddb68	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBeacon	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#6a9df9e09815	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBed	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#70a37376dea0	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBeehive	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#723e5a266575	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBell	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#68ac9dfa18f4	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	org/bukkit/craftbukkit/block/CraftBiome	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/level/biome/Biome;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/block/CraftBiome	compareTo(Lorg/bukkit/block/Biome;)I	기준=#58832d1a2ae4	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBlastFurnace	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#ab5a49b103b7	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBlockEntityState	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#ecafcb2e0bf9	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	org/bukkit/craftbukkit/block/CraftBlockState	<init>(Ljava/lang/String;Lorg/domi/furnace/api/world/BlockPos;Lorg/bukkit/block/data/BlockData;)V	기준=#a7f5c89ee3b7	T-264 P2c: 옛 CompatBlockState 를 Paper 이름에 합침 — Furnace 생성자(스냅숏 칸)는 하위 블록 엔티티 상태(CraftChest 등)와 같은 모양으로 둔다(설계 3.1, P3 에서 함께 정리), Paper 생성자는 T-261 껍데기 멤버가 합친다
@@ -381,11 +375,8 @@ super	net/minecraft/world/level/block/entity/TestInstanceBlockEntity	-	shim=java
 super	net/minecraft/world/level/dimension/DimensionType	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	-	shim=java/lang/Object ref=#e7f93413726d	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/world/level/saveddata/maps/MapItemSavedData$1	-	shim=java/util/AbstractMap ref=#4033086162bc	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	org/bukkit/craftbukkit/CraftFluid	-	shim=java/lang/Object ref=#bfa86fdefa8b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/CraftJukeboxSong	-	shim=java/lang/Object ref=#b008af82904b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/CraftWorld$1	-	shim=java/lang/Object ref=#46f29ec627df	미분류 — 상위 클래스 사슬이 바닐라와 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-super	org/bukkit/craftbukkit/attribute/CraftAttribute	-	shim=java/lang/Object ref=#bfa86fdefa8b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
-super	org/bukkit/craftbukkit/block/CraftBiome	-	shim=java/lang/Object ref=#bfa86fdefa8b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/block/CraftBlockType	-	shim=java/lang/Object ref=#b008af82904b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/damage/CraftDamageType	-	shim=java/lang/Object ref=#b008af82904b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 super	org/bukkit/craftbukkit/entity/CraftCat$CraftType	-	shim=java/lang/Object ref=#bfa86fdefa8b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다

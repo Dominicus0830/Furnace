@@ -98,12 +98,10 @@ public class CraftWolf extends org.bukkit.craftbukkit.entity.CraftTameableAnimal
     }
 
     /** Paper CraftWolf.CraftSoundVariant. */
-    public static class CraftSoundVariant implements SoundVariant {
-        private final org.bukkit.NamespacedKey key;
-        public CraftSoundVariant(org.bukkit.NamespacedKey key) { this.key = key; }
-        @Override public org.bukkit.NamespacedKey getKey() { return key; }
-        @Override public String toString() { return key.toString(); }
-        @Override public boolean equals(Object o) { return this == o || o instanceof CraftSoundVariant v && key.equals(v.key); }
-        @Override public int hashCode() { return key.hashCode(); }
+    public static class CraftSoundVariant extends io.papermc.paper.registry.HolderableBase<Object> implements SoundVariant {
+        private CraftSoundVariant(org.bukkit.NamespacedKey key) { super(key); }
+
+        /** 키만 아는 값(서버에 이 변종 상태가 아직 없다). */
+        public static CraftSoundVariant of(org.bukkit.NamespacedKey key) { return new CraftSoundVariant(key); }
     }
 }
