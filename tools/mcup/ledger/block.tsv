@@ -348,7 +348,7 @@ a02a22cffd3d	397633e4050c	옮김	사람	block.entity.PistonMovingBlockEntity#fin
 5074a2ede786	545a6f6c62d2	옮김	사람	block.entity.PistonMovingBlockEntity#getMovementDirection
 02f364f41348	0c24c72162eb	옮김	사람	block.entity.PistonMovingBlockEntity#load
 22105c8318e4	f703ab770e7c	옮김	사람	block.entity.PistonMovingBlockEntity#load
-676c6c3d2ca0	cdce3116a2d2	옮김	사람	block.entity.PistonMovingBlockEntity#moveEntityByPiston
+676c6c3d2ca0	e9090fd203aa	옮김	사람	block.entity.PistonMovingBlockEntity#moveEntityByPiston
 2d700bbc4797	4eab823357dd	옮김	사람	block.entity.PistonMovingBlockEntity#saveAdditional
 b485cd6508b6	728cbc0da657	옮김	이름	block.entity.PistonMovingBlockEntity#saveAdditional
 2adb87123389	69f05606429e	옮김	사람	block.entity.PistonMovingBlockEntity#tick
@@ -524,9 +524,7 @@ c9ae676b2c73	51d0dea526f7	옮김	사람	block.types.BaseCoralPlantTypeBlock#tryS
 f4634ffe4102	efe755a697c6	옮김	사람	block.types.BaseCoralPlantTypeBlock#updateShape
 efa31c39326b	1a16fdbf0af8	옮김	사람	block.types.BaseCoralWallFanBlock#<clinit>
 14719f2910e6	dd2c14eb35b7	옮김	사람	block.types.BaseCoralWallFanBlock#updateShape
-ad324d6d941a	33e0c8faa3b7	옮김	사람	block.types.BaseFireBlock
 70082021333d	af36185d0702	옮김	사람	block.types.BaseFireBlock#<clinit>
-1876ead43233	e1447ec2464d	옮김	사람	block.types.BaseFireBlock#entityInside
 886aacfd4192	007c0a8396ac	옮김	사람	block.types.BaseFireBlock#entityInside
 c653955863b4	ec3a5a32b14d	옮김	사람	block.types.BaseFireBlock#onPlace
 244f7267b421	7e7fbe45fae3	옮김	사람	block.types.BasePressurePlateBlock
@@ -575,7 +573,6 @@ f72dba71dbe6	d6b3a8362153	옮김	사람	block.types.BonemealableFeaturePlacerBlo
 35361d2c4294	339944e9d67b	옮김	사람	block.types.BrewingStandBlock#useWithoutItem
 43a655ee5a93	b27ee2d22658	옮김	사람	block.types.BrushableBlock#tick
 4767a481205c	62fc41312af8	옮김	사람	block.types.BrushableBlock#updateShape
-8185ecf82b72	187cd6a019d7	옮김	사람	block.types.BubbleColumnBlock#entityInside
 a5a055cc2e75	cdf86b7d2824	옮김	이름	block.types.BubbleColumnBlock#entityInside
 e76aeed15f96	1ebf6bf00356	옮김	사람	block.types.BubbleColumnBlock#updateShape
 3237c72f7d27	1890ad0ab806	옮김	사람	block.types.BushBlock
@@ -875,14 +872,9 @@ c4ddc175be33	f50e3ea174c8	옮김	사람	block.types.LadderBlock#<clinit>
 a19cbffec01e	c01ccd9b8c53	옮김	사람	block.types.LadderBlock#updateShape
 a08bc65c3793	de3561c68f7c	옮김	사람	block.types.LanternBlock#<clinit>
 f41dcfab0db9	8efa0126ddf8	옮김	사람	block.types.LanternBlock#updateShape
-3a211781d712	753532e33fa4	옮김	사람	block.types.LavaCauldronBlock
-a7e50261f9c9	9fef08264753	옮김	사람	block.types.LavaCauldronBlock#entityInside
 b2b3d5cada6d	130d808f10ec	옮김	이름	block.types.LavaCauldronBlock#entityInside
-463647560119	08ae5ef45859	옮김	사람	block.types.LayeredCauldronBlock
-e0cd07e0031b	f5cc00c6d407	옮김	사람	block.types.LayeredCauldronBlock
 625e2b041316	a55998490c59	옮김	사람	block.types.LayeredCauldronBlock#<clinit>
 36efbcc245e9	2c8fd8bca64b	옮김	사람	block.types.LayeredCauldronBlock#entityInside
-f8f88928bdf7	250a3cb8263a	옮김	사람	block.types.LayeredCauldronBlock#entityInside
 43a2b1b863c7	e6e3daaa59fe	옮김	사람	block.types.LayeredCauldronBlock#getContentHeight
 2d3f77b860a2	de3b54995fd5	옮김	사람	block.types.LeafLitterBlock
 3776497c700b	2d748bf86d22	옮김	사람	block.types.LeafLitterBlock
@@ -1004,9 +996,7 @@ f53afe3e02b7	863ac53e70cc	옮김	사람	block.types.PointedDripstoneBlock#canDri
 a264fdb594f8	7b7dbf3e0219	옮김	사람	block.types.PointedDripstoneBlock#fallOn
 e519a7d021f9	0362c17e4507	옮김	사람	block.types.PointedDripstoneBlock#onProjectileHit
 3b2bb930c3b0	715580692aef	옮김	사람	block.types.PointedDripstoneBlock#updateShape
-6cfeb8c3a263	73e8774a375f	옮김	사람	block.types.PowderSnowBlock
 5b9c32572bd5	177a55a30942	옮김	사람	block.types.PowderSnowBlock#entityInside
-e56d5fed7c10	e4a5ed41dc13	옮김	사람	block.types.PowderSnowBlock#entityInside
 06972054405c	083b804f221d	옮김	사람	block.types.PowderSnowBlock#fallOn
 5ef03dc519a4	68450e317fbe	옮김	이름	block.types.PowderSnowBlock#fallOn
 3d648c3ad734	e17caaa0ad0f	옮김	사람	block.types.PowderSnowBlock#getCollisionShape
