@@ -96,7 +96,7 @@ final class ChatSigningImpl implements ChatSigning {
 
     @Override
     public List<byte[]> applyUpdate(int offset, java.util.BitSet acknowledged) {
-        return chat.lastSeen.applyUpdate(new LastSeenMessages.Update(offset, acknowledged)).map(ChatSigningImpl::bytes).orElse(null);
+        return chat.lastSeen.applyUpdate(new LastSeenMessages.Update(offset, acknowledged, (byte) 0)).map(ChatSigningImpl::bytes).orElse(null);
     }
 
     @Override

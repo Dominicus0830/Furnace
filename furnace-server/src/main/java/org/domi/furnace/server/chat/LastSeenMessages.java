@@ -25,13 +25,23 @@ public record LastSeenMessages(List<MessageSignature> entries) {
         for (MessageSignature s : entries) s.pack(cache).write(buf);
     }
 
-    /** 클라이언트가 보내는 갱신: 창을 앞으로 민 개수와 20비트 확인 비트셋. */
-    public record Update(int offset, BitSet acknowledged) {
+    /** 바닐라 computeChecksum: 서명들의 해시를 접은 1바이트(0 은 "검사 안 함"이라 1 로 바꾼다). */
+    public byte computeChecksum() {
+        int i = 1;
+        for (MessageSignature s : entries) i = 31 * i + s.checksum();
+        byte b = (byte) i;
+        return b == 0 ? 1 : b;
+    }
+
+    /** 클라이언트가 보내는 갱신: 창을 앞으로 민 개수, 20비트 확인 비트셋, 확인한 서명들의 검사값(0 이면 검사 안 함). */
+    public record Update(int offset, BitSet acknowledged, byte checksum) {
+        public boolean verifyChecksum(LastSeenMessages seen) { return checksum == 0 || checksum == seen.computeChecksum(); }
+
         public static Update read(ByteBuf buf) {
             int offset = Types.readVarInt(buf);
             byte[] bits = new byte[3]; // FixedBitSet(20) = ceil(20/8)
             buf.readBytes(bits);
-            return new Update(offset, BitSet.valueOf(bits));
+            return new Update(offset, BitSet.valueOf(bits), buf.readByte());
         }
     }
 }

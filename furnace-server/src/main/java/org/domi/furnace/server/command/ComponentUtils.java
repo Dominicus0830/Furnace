@@ -254,7 +254,7 @@ public final class ComponentUtils {
         return then(source, CompletableFuture.allOf(sep, tags), v -> {
             List<CompletableFuture<Text>> parts = new ArrayList<>();
             for (Object tag : tags.join()) {
-                Text t = tag instanceof String str ? parseJsonText(str) : org.domi.furnace.server.scores.TextTags.tagToText(tag);
+                Text t = org.domi.furnace.server.scores.TextTags.tagToText(tag);   // 1.21.5 부터 태그 그대로 글 코덱(문자열은 글자)
                 if (t != null) parts.add(resolve(source, t, entity, depth));
             }
             return then(source, CompletableFuture.allOf(parts.toArray(new CompletableFuture[0])), w -> {
@@ -268,15 +268,6 @@ public final class ComponentUtils {
     /** 바닐라 Tag.getAsString: 문자열 태그는 그 값, 나머지는 SNBT. */
     private static String tagAsString(Object tag) {
         return tag instanceof String s ? s : Snbt.write(NbtTags.freeze(NbtTags.copy(tag)));
-    }
-
-    /** interpret: 문자열 태그의 내용을 JSON 글로 읽는다(바닐라 Component.Serializer.fromJson). 읽을 수 없으면 null. */
-    private static Text parseJsonText(String json) {
-        try {
-            return org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 
     private static Text join(List<Text> parts, Text separator) {

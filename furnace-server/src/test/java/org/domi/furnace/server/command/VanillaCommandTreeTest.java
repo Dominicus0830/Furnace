@@ -106,7 +106,6 @@ class VanillaCommandTreeTest {
      */
     private static final java.util.Map<String, String> ABSENT_ROOTS = java.util.Map.of(
             "publish", "통합 서버 전용 — 전용 서버 트리에 없다",
-            "dialog", "1.21.8 text 묶음이 만든다(창 레지스트리)",
             "test", "바닐라 GameTest 틀(시험 블록·환경·실행기)이 서버에 없다 — 아직 옮기지 않음");
 
     /** 이동·엔티티 명령 묶음 — 구현돼 있어야 하고(트리 대조를 빠져나가지 못하게) 바닐라 트리와 같아야 한다. */

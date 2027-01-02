@@ -237,6 +237,7 @@ class ConnectionLimitsTest {
                 // 거부 — 디코드 실패와 같이 연결이 끊기는 경로
             }
         }
-        assertThrows(CodecException.class, () -> ComponentPatch.of(Map.of("minecraft:custom_name", "{\"text\":")), "잘린 JSON 은 거부");
+        // 1.21.5 부터 문자열 값은 글자 그대로의 글이라 잘린 JSON 모양도 받는다
+        ComponentPatch.of(Map.of("minecraft:custom_name", "{\"text\":"));
     }
 }

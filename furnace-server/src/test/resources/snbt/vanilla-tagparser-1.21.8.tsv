@@ -1,131 +1,131 @@
-# Results of vanilla 1.21.1 server jar TagParser.readValue, dumped 2026-11-21 with tools/snbt-vanilla-dump. Columns: input, OK, Tag.toString, cursor after read | input, ERR, message
-[B;1,2]	ERR	Can't insert TAG_Int into TAG_Byte_Array at position 3: [B;<--[HERE]
+# Results of vanilla 1.21.8 server TagParser.parseAsArgument (tools/snbt-vanilla-dump). Error texts are the en_us messages. Columns: input, OK, Tag.toString, cursor after read | input, ERR, message
+[B;1,2]	OK	[B;1B,2B]	7
 [B;1b,2b]	OK	[B;1B,2B]	9
 [B;1B,2B]	OK	[B;1B,2B]	9
-[b;1b]	ERR	Invalid array type 'b' at position 1: [<--[HERE]
+[b;1b]	ERR	Expected literal ( at position 2: [b<--[HERE]
 [I;1,2]	OK	[I;1,2]	7
-[I;1b]	ERR	Can't insert TAG_Byte into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;1L]	ERR	Can't insert TAG_Long into TAG_Int_Array at position 3: [I;<--[HERE]
-[i;1]	ERR	Invalid array type 'i' at position 1: [<--[HERE]
+[I;1b]	OK	[I;1]	6
+[I;1L]	ERR	Invalid array element type at position 6: [I;1L]<--[HERE]
+[i;1]	ERR	Expected literal ( at position 2: [i<--[HERE]
 [L;1L,2L]	OK	[L;1L,2L]	9
-[L;1,2]	ERR	Can't insert TAG_Int into TAG_Long_Array at position 3: [L;<--[HERE]
-[L;1b]	ERR	Can't insert TAG_Byte into TAG_Long_Array at position 3: [L;<--[HERE]
-[L;1]	ERR	Can't insert TAG_Int into TAG_Long_Array at position 3: [L;<--[HERE]
+[L;1,2]	OK	[L;1L,2L]	7
+[L;1b]	OK	[L;1L]	6
+[L;1]	OK	[L;1L]	5
 [B;]	OK	[B;]	4
 [I;]	OK	[I;]	4
 [L;]	OK	[L;]	4
 [B;1b,]	OK	[B;1B]	7
-[B;1b,2]	ERR	Can't insert TAG_Int into TAG_Byte_Array at position 6: [B;1b,<--[HERE]
-[X;1]	ERR	Invalid array type 'X' at position 1: [<--[HERE]
-[B;	ERR	Expected value at position 3: [B;<--[HERE]
-[B;1b	ERR	Expected ']' at position 5: [B;1b<--[HERE]
+[B;1b,2]	OK	[B;1B,2B]	8
+[X;1]	ERR	Expected literal ( at position 2: [X<--[HERE]
+[B;	ERR	Expected literal + at position 3: [B;<--[HERE]
+[B;1b	ERR	Expected literal , at position 5: [B;1b<--[HERE]
 [B; 1b , 2b ]	OK	[B;1B,2B]	13
-[ B;1b]	ERR	Expected ']' at position 3: [ B<--[HERE]
-[B ;1b]	ERR	Expected ']' at position 3: [B <--[HERE]
-["B";1]	ERR	Expected ']' at position 4: ["B"<--[HERE]
+[ B;1b]	OK	[B;1B]	7
+[B ;1b]	OK	[B;1B]	7
+["B";1]	ERR	Expected literal , at position 4: ["B"<--[HERE]
 [1,2]	OK	[1,2]	5
-[1,2L]	ERR	Can't insert TAG_Long into list of TAG_Int at position 3: [1,<--[HERE]
-[1b,2]	ERR	Can't insert TAG_Int into list of TAG_Byte at position 4: [1b,<--[HERE]
+[1,2L]	OK	[1,2L]	6
+[1b,2]	OK	[1b,2]	6
 []	OK	[]	2
 [1,]	OK	[1]	4
-[	ERR	Expected value at position 1: [<--[HERE]
-[1	ERR	Expected ']' at position 2: [1<--[HERE]
+[	ERR	Expected literal B at position 1: [<--[HERE]
+[1	ERR	Expected literal . at position 2: [1<--[HERE]
 {a:[B;1b]}	OK	{a:[B;1B]}	10
-[B;true,false]	OK	[B;1B,0B]	14
-[B;300b]	ERR	Can't insert TAG_String into TAG_Byte_Array at position 3: [B;<--[HERE]
-[I;1.5]	ERR	Can't insert TAG_Double into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;"a"]	ERR	Can't insert TAG_String into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;{}]	ERR	Can't insert TAG_Compound into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;[I;1]]	ERR	Can't insert TAG_Int_Array into TAG_Int_Array at position 3: [I;<--[HERE]
-[B;1b 2b]	ERR	Expected ']' at position 6: [B;1b <--[HERE]
-[B;1b,,2b]	ERR	Expected value at position 6: [B;1b,<--[HERE]
-[1,,2]	ERR	Expected value at position 3: [1,<--[HERE]
+[B;true,false]	ERR	Expected literal + at position 3: [B;<--[HERE]
+[B;300b]	ERR	Failed to parse number: Value out of range. Value:"300" Radix:10 at position 8: [B;300b]<--[HERE]
+[I;1.5]	ERR	Expected literal u|U at position 4: [I;1<--[HERE]
+[I;"a"]	ERR	Expected literal + at position 3: [I;<--[HERE]
+[I;{}]	ERR	Expected literal + at position 3: [I;<--[HERE]
+[I;[I;1]]	ERR	Expected literal + at position 3: [I;<--[HERE]
+[B;1b 2b]	ERR	Expected literal , at position 6: [B;1b <--[HERE]
+[B;1b,,2b]	ERR	Expected literal + at position 6: [B;1b,<--[HERE]
+[1,,2]	ERR	Expected a valid unquoted string at position 3: [1,<--[HERE]
 {a:1,}	OK	{a:1}	6
-{a:1 b:2}	ERR	Expected '}' at position 5: {a:1 <--[HERE]
+{a:1 b:2}	ERR	Expected literal , at position 6: {a:1 b<--[HERE]
 {}	OK	{}	2
-{a}	ERR	Expected ':' at position 2: {a<--[HERE]
-{:1}	ERR	Expected key at position 1: {<--[HERE]
-{a:}	ERR	Expected value at position 3: {a:<--[HERE]
-{"":1}	ERR	Expected key at position 1: {<--[HERE]
+{a}	ERR	Expected literal : at position 2: {a<--[HERE]
+{:1}	ERR	Expected literal " at position 1: {<--[HERE]
+{a:}	ERR	Expected a valid unquoted string at position 3: {a:<--[HERE]
+{"":1}	ERR	Expected literal . at position 5: {"":1<--[HERE]
 [I;-1,+2]	OK	[I;-1,2]	9
-[I;1s]	ERR	Can't insert TAG_Short into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;1f]	ERR	Can't insert TAG_Float into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;1d]	ERR	Can't insert TAG_Double into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;1.0]	ERR	Can't insert TAG_Double into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;true]	ERR	Can't insert TAG_Byte into TAG_Int_Array at position 3: [I;<--[HERE]
-[L;1s]	ERR	Can't insert TAG_Short into TAG_Long_Array at position 3: [L;<--[HERE]
-[L;1,2L]	ERR	Can't insert TAG_Int into TAG_Long_Array at position 3: [L;<--[HERE]
+[I;1s]	OK	[I;1]	6
+[I;1f]	ERR	Expected literal u|U at position 4: [I;1<--[HERE]
+[I;1d]	ERR	Expected literal u|U at position 4: [I;1<--[HERE]
+[I;1.0]	ERR	Expected literal u|U at position 4: [I;1<--[HERE]
+[I;true]	ERR	Expected literal + at position 3: [I;<--[HERE]
+[L;1s]	OK	[L;1L]	6
+[L;1,2L]	OK	[L;1L,2L]	8
 [B;1b,2b,3b]	OK	[B;1B,2B,3B]	12
 [B;-128b,127b]	OK	[B;-128B,127B]	14
-[B;128b]	ERR	Can't insert TAG_String into TAG_Byte_Array at position 3: [B;<--[HERE]
-[B;0x1b]	ERR	Can't insert TAG_String into TAG_Byte_Array at position 3: [B;<--[HERE]
+[B;128b]	ERR	Failed to parse number: Value out of range. Value:"128" Radix:10 at position 8: [B;128b]<--[HERE]
+[B;0x1b]	OK	[B;27B]	8
 [I;2147483647,-2147483648]	OK	[I;2147483647,-2147483648]	26
-[I;2147483648]	ERR	Can't insert TAG_String into TAG_Int_Array at position 3: [I;<--[HERE]
+[I;2147483648]	ERR	Failed to parse number: For input string: "2147483648" at position 14: ...147483648]<--[HERE]
 [L;9223372036854775807L]	OK	[L;9223372036854775807L]	24
-[L;9223372036854775808L]	ERR	Can't insert TAG_String into TAG_Long_Array at position 3: [L;<--[HERE]
+[L;9223372036854775808L]	ERR	Failed to parse number: For input string: "9223372036854775808" at position 24: ...54775808L]<--[HERE]
 [L;-1L,+5L]	OK	[L;-1L,5L]	11
-[ I ; 1 ]	ERR	Expected ']' at position 4: [ I <--[HERE]
+[ I ; 1 ]	OK	[I;1]	9
 [I;1 ]	OK	[I;1]	6
 [I; ]	OK	[I;]	5
-[I;,]	ERR	Expected value at position 3: [I;<--[HERE]
-[I;1,,]	ERR	Expected value at position 5: [I;1,<--[HERE]
+[I;,]	ERR	Expected literal + at position 3: [I;<--[HERE]
+[I;1,,]	ERR	Expected literal + at position 5: [I;1,<--[HERE]
 [I;1,2,]	OK	[I;1,2]	8
 [I;1, 2 , 3]	OK	[I;1,2,3]	12
-[B;'a']	ERR	Can't insert TAG_String into TAG_Byte_Array at position 3: [B;<--[HERE]
-[B;a]	ERR	Can't insert TAG_String into TAG_Byte_Array at position 3: [B;<--[HERE]
+[B;'a']	ERR	Expected literal + at position 3: [B;<--[HERE]
+[B;a]	ERR	Expected literal + at position 3: [B;<--[HERE]
 [B;1b]x	OK	[B;1B]	6
 [I;1]  	OK	[I;1]	5
  [I;1]	OK	[I;1]	6
-[I;[1]]	ERR	Can't insert TAG_List into TAG_Int_Array at position 3: [I;<--[HERE]
+[I;[1]]	ERR	Expected literal + at position 3: [I;<--[HERE]
 [[I;1],[I;2]]	OK	[[I;1],[I;2]]	13
-[[I;1],[B;1b]]	ERR	Can't insert TAG_Byte_Array into list of TAG_Int_Array at position 7: [[I;1],<--[HERE]
-[[1],[I;2]]	ERR	Can't insert TAG_Int_Array into list of TAG_List at position 5: [[1],<--[HERE]
+[[I;1],[B;1b]]	OK	[[I;1],[B;1B]]	14
+[[1],[I;2]]	OK	[[1],[I;2]]	11
 [[],[1]]	OK	[[],[1]]	8
 [[1],[]]	OK	[[1],[]]	8
 [I;1][I;2]	OK	[I;1]	5
 {a:[I;1,2],b:[B;1b],c:[L;1L]}	OK	{a:[I;1,2],b:[B;1B],c:[L;1L]}	29
-{a:[I;1,2],b:[B;1]}	ERR	Can't insert TAG_Int into TAG_Byte_Array at position 16: ...1,2],b:[B;<--[HERE]
-{a:[I;1,2 b:1}	ERR	Expected ']' at position 10: {a:[I;1,2 <--[HERE]
-[B;1b,2b	ERR	Expected ']' at position 8: [B;1b,2b<--[HERE]
-[B;1b,2b,	ERR	Expected value at position 9: [B;1b,2b,<--[HERE]
-[I;1,	ERR	Expected value at position 5: [I;1,<--[HERE]
-[I;1	ERR	Expected ']' at position 4: [I;1<--[HERE]
-[I;	ERR	Expected value at position 3: [I;<--[HERE]
-[I	ERR	Expected ']' at position 2: [I<--[HERE]
-[	ERR	Expected value at position 1: [<--[HERE]
+{a:[I;1,2],b:[B;1]}	OK	{a:[I;1,2],b:[B;1B]}	19
+{a:[I;1,2 b:1}	ERR	Expected literal , at position 11: ...a:[I;1,2 b<--[HERE]
+[B;1b,2b	ERR	Expected literal , at position 8: [B;1b,2b<--[HERE]
+[B;1b,2b,	ERR	Expected literal + at position 9: [B;1b,2b,<--[HERE]
+[I;1,	ERR	Expected literal + at position 5: [I;1,<--[HERE]
+[I;1	ERR	Expected literal u|U at position 4: [I;1<--[HERE]
+[I;	ERR	Expected literal + at position 3: [I;<--[HERE]
+[I	ERR	Expected literal ; at position 2: [I<--[HERE]
+[	ERR	Expected literal B at position 1: [<--[HERE]
 []x	OK	[]	2
-[B	ERR	Expected ']' at position 2: [B<--[HERE]
+[B	ERR	Expected literal ; at position 2: [B<--[HERE]
 [B;]]	OK	[B;]	4
-[;1]	ERR	Expected value at position 1: [<--[HERE]
-[;]	ERR	Expected value at position 1: [<--[HERE]
-[I,1]	ERR	Can't insert TAG_Int into list of TAG_String at position 3: [I,<--[HERE]
-[I;1;2]	ERR	Expected ']' at position 4: [I;1<--[HERE]
-[A;1]	ERR	Invalid array type 'A' at position 1: [<--[HERE]
-['I';1]	ERR	Expected ']' at position 4: ['I'<--[HERE]
-[II;1]	ERR	Expected ']' at position 3: [II<--[HERE]
-[I:1]	ERR	Expected ']' at position 2: [I<--[HERE]
-[I;1b,2b]	ERR	Can't insert TAG_Byte into TAG_Int_Array at position 3: [I;<--[HERE]
-[I;1L,2L]	ERR	Can't insert TAG_Long into TAG_Int_Array at position 3: [I;<--[HERE]
-[B;1L]	ERR	Can't insert TAG_Long into TAG_Byte_Array at position 3: [B;<--[HERE]
-[B;1s]	ERR	Can't insert TAG_Short into TAG_Byte_Array at position 3: [B;<--[HERE]
-[B;1.0f]	ERR	Can't insert TAG_Float into TAG_Byte_Array at position 3: [B;<--[HERE]
-[B;"1b"]	ERR	Can't insert TAG_String into TAG_Byte_Array at position 3: [B;<--[HERE]
+[;1]	ERR	Expected literal B at position 1: [<--[HERE]
+[;]	ERR	Expected literal B at position 1: [<--[HERE]
+[I,1]	OK	["I",1]	5
+[I;1;2]	ERR	Expected literal u|U at position 4: [I;1<--[HERE]
+[A;1]	ERR	Expected literal ( at position 2: [A<--[HERE]
+['I';1]	ERR	Expected literal , at position 4: ['I'<--[HERE]
+[II;1]	ERR	Expected literal ( at position 3: [II<--[HERE]
+[I:1]	ERR	Expected literal ; at position 2: [I<--[HERE]
+[I;1b,2b]	OK	[I;1,2]	9
+[I;1L,2L]	ERR	Invalid array element type at position 9: [I;1L,2L]<--[HERE]
+[B;1L]	ERR	Invalid array element type at position 6: [B;1L]<--[HERE]
+[B;1s]	ERR	Invalid array element type at position 6: [B;1s]<--[HERE]
+[B;1.0f]	ERR	Expected literal u|U at position 4: [B;1<--[HERE]
+[B;"1b"]	ERR	Expected literal + at position 3: [B;<--[HERE]
 [1b,2b]	OK	[1b,2b]	7
-[1b,2]	ERR	Can't insert TAG_Int into list of TAG_Byte at position 4: [1b,<--[HERE]
-[1,2b]	ERR	Can't insert TAG_Byte into list of TAG_Int at position 3: [1,<--[HERE]
+[1b,2]	OK	[1b,2]	6
+[1,2b]	OK	[1,2b]	6
 [1s,2s]	OK	[1s,2s]	7
 [1.5,2.5]	OK	[1.5d,2.5d]	9
-[1.5,2]	ERR	Can't insert TAG_Int into list of TAG_Double at position 5: [1.5,<--[HERE]
+[1.5,2]	OK	[1.5d,2]	7
 ["a","b"]	OK	["a","b"]	9
-["a",1]	ERR	Can't insert TAG_Int into list of TAG_String at position 5: ["a",<--[HERE]
+["a",1]	OK	["a",1]	7
 [{},{}]	OK	[{},{}]	7
-[{},1]	ERR	Can't insert TAG_Int into list of TAG_Compound at position 4: [{},<--[HERE]
+[{},1]	OK	[{},1]	6
 [{a:1},{b:2}]	OK	[{a:1},{b:2}]	13
 [[1],[2]]	OK	[[1],[2]]	9
 [[1],["a"]]	OK	[[1],["a"]]	11
 [true,false]	OK	[1b,0b]	12
-[true,1]	ERR	Can't insert TAG_Int into list of TAG_Byte at position 6: [true,<--[HERE]
-[1,true]	ERR	Can't insert TAG_Byte into list of TAG_Int at position 3: [1,<--[HERE]
+[true,1]	OK	[1b,1]	8
+[1,true]	OK	[1,1b]	8
 [1b,true]	OK	[1b,1b]	9
 1	OK	1	1
 1b	OK	1b	2
@@ -135,18 +135,18 @@
 1.5	OK	1.5d	3
 1.5f	OK	1.5f	4
 1.5d	OK	1.5d	4
-1e5	OK	"1e5"	3
+1e5	OK	100000.0d	3
 1e5d	OK	100000.0d	4
 .5	OK	0.5d	2
 5.	OK	5.0d	2
 -.5	OK	-0.5d	3
 +1	OK	1	2
 +1b	OK	1b	3
-01	OK	"01"	2
-00	OK	"00"	2
+01	ERR	Expected literal . at position 2: 01<--[HERE]
+00	ERR	Expected literal . at position 2: 00<--[HERE]
 0	OK	0	1
 -0	OK	0	2
-123abc	OK	"123abc"	6
+123abc	OK	123	3
 abc	OK	"abc"	3
 true	OK	1b	4
 TRUE	OK	1b	4
@@ -155,11 +155,11 @@ false	OK	0b	5
 'a b'	OK	"a b"	5
 "a\"b"	OK	'a"b'	6
 "a\\b"	OK	"a\\b"	6
-"a\nb"	ERR	Invalid escape sequence 'n' in quoted string at position 3: "a\<--[HERE]
-"a\'b"	ERR	Invalid escape sequence ''' in quoted string at position 3: "a\<--[HERE]
+"a\nb"	OK	"a\nb"	6
+"a\'b"	OK	"a'b"	6
 'a\'b'	OK	"a'b"	6
-"unclosed	ERR	Unclosed quoted string at position 9: "unclosed<--[HERE]
-'unclosed	ERR	Unclosed quoted string at position 9: 'unclosed<--[HERE]
+"unclosed	ERR	Invalid string contents at position 9: "unclosed<--[HERE]
+'unclosed	ERR	Invalid string contents at position 9: 'unclosed<--[HERE]
 ""	OK	""	2
 ''	OK	""	2
 a:b	OK	"a"	1
@@ -167,7 +167,7 @@ a.b	OK	"a.b"	3
 a+b	OK	"a+b"	3
 a-b	OK	"a-b"	3
 a_b	OK	"a_b"	3
-?	ERR	Expected value at position 0: <--[HERE]
+?	ERR	Expected a valid unquoted string at position 0: <--[HERE]
 {a:1,b:2}	OK	{a:1,b:2}	9
 {a:1, b:2}	OK	{a:1,b:2}	10
 { a : 1 , b : 2 }	OK	{a:1,b:2}	17
@@ -175,27 +175,27 @@ a_b	OK	"a_b"	3
 {'a b':1}	OK	{"a b":1}	9
 {"a b":1}	OK	{"a b":1}	9
 {a:1,a:2}	OK	{a:2}	9
-{1:1}	OK	{1:1}	5
-{a:b c}	ERR	Expected '}' at position 5: {a:b <--[HERE]
+{1:1}	OK	{"1":1}	5
+{a:b c}	ERR	Expected literal ( at position 5: {a:b <--[HERE]
 {a:[1,2,3],b:{c:[I;1]}}	OK	{a:[1,2,3],b:{c:[I;1]}}	23
 {a:1}x	OK	{a:1}	5
 {a:1}	OK	{a:1}	5
-{	ERR	Expected '}' at position 1: {<--[HERE]
-{a	ERR	Expected ':' at position 2: {a<--[HERE]
-{a:	ERR	Expected value at position 3: {a:<--[HERE]
-{a:1	ERR	Expected '}' at position 4: {a:1<--[HERE]
-{a:1,	ERR	Expected key at position 5: {a:1,<--[HERE]
-{a:1,b	ERR	Expected ':' at position 6: {a:1,b<--[HERE]
-{,}	ERR	Expected key at position 1: {<--[HERE]
-{,a:1}	ERR	Expected key at position 1: {<--[HERE]
-{a:1,,b:2}	ERR	Expected key at position 5: {a:1,<--[HERE]
-128b	OK	"128b"	4
--129b	OK	"-129b"	5
-32768s	OK	"32768s"	6
-2147483648	OK	"2147483648"	10
-9223372036854775808L	OK	"9223372036854775808L"	20
-1e999	OK	"1e999"	5
-1e999d	OK	Infinityd	6
+{	ERR	Expected literal " at position 1: {<--[HERE]
+{a	ERR	Expected literal : at position 2: {a<--[HERE]
+{a:	ERR	Expected a valid unquoted string at position 3: {a:<--[HERE]
+{a:1	ERR	Expected literal . at position 4: {a:1<--[HERE]
+{a:1,	ERR	Expected literal " at position 5: {a:1,<--[HERE]
+{a:1,b	ERR	Expected literal : at position 6: {a:1,b<--[HERE]
+{,}	ERR	Expected literal " at position 1: {<--[HERE]
+{,a:1}	ERR	Expected literal " at position 1: {<--[HERE]
+{a:1,,b:2}	ERR	Expected literal " at position 5: {a:1,<--[HERE]
+128b	ERR	Failed to parse number: Value out of range. Value:"128" Radix:10 at position 4: 128b<--[HERE]
+-129b	ERR	Failed to parse number: Value out of range. Value:"-129" Radix:10 at position 5: -129b<--[HERE]
+32768s	ERR	Expected literal b|B at position 6: 32768s<--[HERE]
+2147483648	ERR	Expected literal . at position 10: 2147483648<--[HERE]
+9223372036854775808L	ERR	Failed to parse number: For input string: "9223372036854775808" at position 20: ...854775808L<--[HERE]
+1e999	OK	1	1
+1e999d	OK	1	1
 1f	OK	1.0f	2
 1d	OK	1.0d	2
 1.0e10f	OK	1.0E10f	7
@@ -205,3 +205,1469 @@ a_b	OK	"a_b"	3
 infinityd	OK	"infinityd"	9
 NaN	OK	"NaN"	3
 nand	OK	"nand"	4
+0x1F	OK	31	4
+0xffub	OK	-1b	6
+0xffsb	ERR	Failed to parse number: Value out of range. Value:"ff" Radix:16 at position 6: 0xffsb<--[HERE]
+0b1010	OK	10	6
+0b11111111b	OK	-1b	11
+1_000	OK	1000	5
+1__0	OK	10	4
+_1	OK	"_1"	2
+1_	ERR	Expected literal ( at position 2: 1_<--[HERE]
+1.5_0e1_0	OK	1.5E10d	9
+-0x1	ERR	Expected literal u|U at position 4: -0x1<--[HERE]
+-0b1	ERR	Expected literal u|U at position 4: -0b1<--[HERE]
+1ub	OK	1b	3
+-1ub	ERR	Expected a non-negative number at position 4: -1ub<--[HERE]
+255ub	OK	-1b	5
+256ub	ERR	Failed to parse number: out of range: 256 at position 5: 256ub<--[HERE]
+65535us	OK	-1s	7
+4294967295ui	OK	-1	12
+4294967295	ERR	Expected literal . at position 10: 4294967295<--[HERE]
+18446744073709551615ul	OK	-1L	22
+128sb	ERR	Failed to parse number: Value out of range. Value:"128" Radix:10 at position 5: 128sb<--[HERE]
+127sb	OK	127b	5
+-129sb	ERR	Failed to parse number: Value out of range. Value:"-129" Radix:10 at position 6: -129sb<--[HERE]
+01	ERR	Expected literal . at position 2: 01<--[HERE]
+00	ERR	Expected literal . at position 2: 00<--[HERE]
+0	OK	0	1
+-0	OK	0	2
++0	OK	0	2
++1	OK	1	2
+1.	OK	1.0d	2
+.5	OK	0.5d	2
+-.5	OK	-0.5d	3
+1e5	OK	100000.0d	3
+1e+5	OK	100000.0d	4
+1E-5f	OK	1.0E-5f	5
+1f	OK	1.0f	2
+1d	OK	1.0d	2
+.e1	ERR	Expected literal ( at position 3: .e1<--[HERE]
+1e	OK	1	1
+1e400	OK	1	1
+1e40f	OK	1	1
+1.5b	OK	1.5d	3
+1.5s	OK	1.5d	3
+.5L	OK	0.5d	2
+"a\x41"	OK	"aA"	7
+"\u0041"	OK	"A"	8
+"\U0001F600"	OK	"😀"	12
+"\U00110000"	ERR	Invalid Unicode character value: U+00110000 at position 11: ...\U00110000<--[HERE]
+"\N{space}"	OK	" "	11
+"\N{LATIN SMALL LETTER A}"	OK	"a"	26
+"\N{nope}"	ERR	Invalid Unicode character name at position 9: "\N{nope}<--[HERE]
+"\N{}"	ERR	Invalid Unicode character name at position 4: "\N{<--[HERE]
+"\x4"	ERR	Expected a character literal of length 2 at position 3: "\x<--[HERE]
+"\q"	ERR	Expected literal b at position 2: "\<--[HERE]
+"\s\t\n\f\r\b"	OK	" \t\n\f\r\b"	14
+'a"b'	OK	'a"b'	5
+"a'b"	OK	"a'b"	5
+"a\"b"	OK	'a"b'	6
+'a\'b'	OK	"a'b"	6
+""	OK	""	2
+''	OK	""	2
+"abc	ERR	Invalid string contents at position 4: "abc<--[HERE]
+'abc	ERR	Invalid string contents at position 4: 'abc<--[HERE]
+"\	ERR	Expected literal b at position 2: "\<--[HERE]
+bool(1)	OK	1b	7
+bool(0)	OK	0b	7
+bool(256)	OK	0b	9
+bool(true)	OK	1b	10
+bool(2.5)	OK	1b	9
+bool(0.5)	OK	0b	9
+bool("a")	ERR	Expected a number or a boolean at position 9: bool("a")<--[HERE]
+bool()	ERR	No such operation: bool/0 at position 6: bool()<--[HERE]
+bool(1,2)	ERR	No such operation: bool/2 at position 9: bool(1,2)<--[HERE]
+bool(1,)	OK	1b	8
+uuid("069a79f4-44e9-4726-a5be-fca90e38aaf5")	OK	[I;110787060,1156138790,-1514210135,238594805]	44
+uuid(1)	ERR	Expected a string representing a valid UUID at position 7: uuid(1)<--[HERE]
+uuid("x")	ERR	Expected a string representing a valid UUID at position 9: uuid("x")<--[HERE]
+uuid(1-1-1-1-1)	ERR	Expected literal . at position 6: uuid(1<--[HERE]
+foo(1)	ERR	No such operation: foo/1 at position 6: foo(1)<--[HERE]
+bool (1)	OK	1b	8
+true	OK	1b	4
+TRUE	OK	1b	4
+False	OK	0b	5
+abc	OK	"abc"	3
+a.b	OK	"a.b"	3
+-abc	ERR	Expected literal ( at position 4: -abc<--[HERE]
++abc	ERR	Expected literal ( at position 4: +abc<--[HERE]
+.abc	ERR	Expected literal ( at position 4: .abc<--[HERE]
+1abc	OK	1	1
+[1,"a"]	OK	[1,"a"]	7
+[{},1]	OK	[{},1]	6
+[{"":1}]	ERR	Expected literal . at position 6: [{"":1<--[HERE]
+[[],[1b]]	OK	[[],[1b]]	9
+[B;1ub,200ub]	OK	[B;1B,-56B]	13
+[B;200b]	ERR	Failed to parse number: Value out of range. Value:"200" Radix:10 at position 8: [B;200b]<--[HERE]
+[B;1s]	ERR	Invalid array element type at position 6: [B;1s]<--[HERE]
+[B;1i]	ERR	Invalid array element type at position 6: [B;1i]<--[HERE]
+[I;1b,2s,3]	OK	[I;1,2,3]	11
+[I;1l]	ERR	Invalid array element type at position 6: [I;1l]<--[HERE]
+[I;0xffffffff]	OK	[I;-1]	14
+[L;1,2b,3s,4i,5l]	OK	[L;1L,2L,3L,4L,5L]	17
+[B;true]	ERR	Expected literal + at position 3: [B;<--[HERE]
+[I;true]	ERR	Expected literal + at position 3: [I;<--[HERE]
+[B;1.0]	ERR	Expected literal u|U at position 4: [B;1<--[HERE]
+[B;a]	ERR	Expected literal + at position 3: [B;<--[HERE]
+[B]	OK	["B"]	3
+[B,1]	OK	["B",1]	5
+[Bx]	OK	["Bx"]	4
+[I]	OK	["I"]	3
+[L ; 1]	OK	[L;1L]	7
+[ B ;1]	OK	[B;1B]	7
+{"":1}	ERR	Expected literal . at position 5: {"":1<--[HERE]
+{a:1,a:2}	OK	{a:2}	9
+{1:2}	OK	{"1":2}	5
+{-a:2}	OK	{"-a":2}	6
+{"a b":[{}]}	OK	{"a b":[{}]}	12
+{a:{b:{c:[1,2,{d:"e"}]}}}	OK	{a:{b:{c:[1,2,{d:"e"}]}}}	25
+{a:1}x	OK	{a:1}	5
+{a:1} 	OK	{a:1}	5
+  { a : 1 , }  	OK	{a:1}	13
+{,}	ERR	Expected literal " at position 1: {<--[HERE]
+[,]	ERR	Expected literal B at position 1: [<--[HERE]
+{a:,}	ERR	Expected a valid unquoted string at position 3: {a:<--[HERE]
+{true:1,false:2}	OK	{"false":2,"true":1}	16
+{"":""}	ERR	Key cannot be empty at position 6: {"":""<--[HERE]
+{a.b+c-d_e:1}	OK	{a.b+c-d_e:1}	13
+"\x0A\x01"	OK	"\n\x01"	10
+{x:bool(false)}	OK	{x:0b}	15
+"S0](t	ERR	Invalid string contents at position 6: "S0](t<--[HERE]
+true\u0041	OK	1b	4
+x	OK	"x"	1
+[,)(	ERR	Expected literal B at position 1: [<--[HERE]
+_)	OK	"_"	1
+)]\x"1.5\u0041]\x\u0041	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+]-[r,fl	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+-"\x	ERR	Expected a decimal number at position 1: -<--[HERE]
+r2\:e	OK	"r2"	2
+0xtrue;+:\x]"a"0b 	ERR	Expected literal ( at position 6: 0xtrue<--[HERE]
+tL8dIeIBF_9	OK	"tL8dIeIBF_9"	11
+e,\x	OK	"e"	1
+XUD5i	OK	"XUD5i"	5
+\N{:"_(	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+7D"	OK	7.0d	2
+([:+\xuuba	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+Ue I()Eu31	OK	"Ue"	2
+]L	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+u2if4s1b}Ib	OK	"u2if4s1b"	8
+"a"" 	OK	"a"	3
++	ERR	Expected a decimal number at position 1: +<--[HERE]
+'euuiduuid 	ERR	Invalid string contents at position 11: ...euuiduuid <--[HERE]
+'i	ERR	Invalid string contents at position 2: 'i<--[HERE]
++b')+b(	ERR	Expected literal ( at position 2: +b<--[HERE]
+2s-")\	OK	2s	2
+1.51.5{	OK	1.51d	4
+e\ef{"lt	OK	"e"	1
+"a"\xu'_"a"	OK	"a"	3
+26]I82 rSSS	OK	26	2
+;L;uuid]0x:0b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+';Dq]:{u	ERR	Invalid string contents at position 8: ';Dq]:{u<--[HERE]
+-;true	ERR	Expected a decimal number at position 1: -<--[HERE]
+}(+as"zebq	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+L;"" I;L;	OK	"L"	1
+F)":6D6e	OK	"F"	1
+1.}0b.true\-	OK	1.0d	2
+7	OK	7	1
+L,f.true1a1.5-	OK	"L"	1
+8xDz-a 97	OK	8	1
+euuid1.50x	OK	"euuid1.50x"	10
+Ub5}}9Eue	OK	"Ub5"	3
+\N{aB;a	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)-:-u.	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0bL;"a""a"{L;	OK	0b	2
+b 0)1;s947.	OK	"b"	1
+0)ub,uuidI;uuid,	OK	0	1
+'',}"eI 0"aq	OK	""	2
+a\++'}{;	OK	"a"	1
+6,L.+}e+f	OK	6	1
+e\u0041uf-(']a	OK	"e"	1
+1eXlx,t"	OK	1	1
+_}B;0\N{{\0\	OK	"_"	1
+a5;r]d2X	OK	"a5"	2
++L;;+]e0xb[	ERR	Expected literal ( at position 2: +L<--[HERE]
+xi	OK	"xi"	2
+}:B;u"a"_\N{_0x	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+Eixt ux_3Xer	OK	"Eixt"	4
+B;'("	OK	"B"	1
+id(1_L(	ERR	Expected a valid unquoted string at position 7: id(1_L(<--[HERE]
+L"\true	OK	"L"	1
+e,I	OK	"e"	1
+;uuid 1	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+-'4LxSDl.bd	ERR	Expected a decimal number at position 1: -<--[HERE]
+true}	OK	1b	4
+rIi4}s	OK	"rIi4"	4
+."a"s_:"	ERR	Expected a decimal number at position 1: .<--[HERE]
+:)eE	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0	OK	0	1
+7,L2e	OK	7	1
+\-_\x u,	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+] 3\L	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+b}	OK	"b"	1
+) e)q-(e;I{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
++(b"a"'[	ERR	Expected literal ( at position 3: +(b<--[HERE]
+4_;'e]\.F	ERR	Expected literal ( at position 2: 4_<--[HERE]
+L.0bsB;_0ba}f	OK	"L.0bsB"	6
+{	ERR	Expected literal " at position 1: {<--[HERE]
+_	OK	"_"	1
+.xu_i:10L	ERR	Expected literal ( at position 5: .xu_i<--[HERE]
+ -uuid_L0b1.5ub0x'uuid	ERR	Expected literal ( at position 17: ...L0b1.5ub0x<--[HERE]
+],{(z6	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)1],bool	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1fq_3f[I\	OK	1.0f	2
+bB;{	OK	"bB"	2
+BDrd_	OK	"BDrd_"	5
+L	OK	"L"	1
+b\{D	OK	"b"	1
+,L;b_0xe_	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+,\uuid\u0041[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+}FFz-)e	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\\N{boolu \s"a"\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+4	OK	4	1
+)_'._\x}\u00411.5	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+}[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+true;bool	OK	1b	4
+r]z}zt2_	OK	"r"	1
+f{I;:_-,.	OK	"f"	1
+66	OK	66	2
+f:fe0b1.5I; 	OK	"f"	1
+(u2f8[a	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0x:\N{\ubfL"a"\x'{	ERR	Expected a hexadecimal number at position 2: 0x<--[HERE]
+]UE2:3+2	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+s.sI;I;I;"+	OK	"s.sI"	4
+F)u}	OK	"F"	1
+I;:_B;b	OK	"I"	1
+++(e)"6	ERR	Unquoted strings can't start with digits 0-9, + or - at position 5: ++(e)<--[HERE]
+ftrue'\N{_b"true1.5	OK	"ftrue"	5
+US}'{U2i	OK	"US"	2
+L\(aboolu"	OK	"L"	1
+{d7DS;	ERR	Expected literal : at position 5: {d7DS<--[HERE]
+{sftrue	ERR	Expected literal : at position 7: {sftrue<--[HERE]
+Ss	OK	"Ss"	2
+:true)b]b;]s\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ELxd	OK	"ELxd"	4
+true)}uuid	OK	1b	4
+r+5)]5lia	OK	"r+5"	3
+s ]	OK	"s"	1
+,'ulDfFe6	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+fuuideLL;+uuid"11:0b	OK	"fuuideLL"	8
+ Ur-iD7iL	OK	"Ur-iD7iL"	9
++0xe	OK	14	4
+\D	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+,uetruef\x0x}(	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+l6X+sED	OK	"l6X+sED"	7
+ 	ERR	Expected a valid unquoted string at position 1:  <--[HERE]
+uB,2x	OK	"uB"	2
+0b,bebooluuidB;)L	OK	0b	2
+,	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+7 ueU{(SXIi_	OK	7	1
+1.5\	OK	1.5d	3
+X2:	OK	"X2"	2
+I;,+[{'1.5\x[L'f	OK	"I"	1
+zL37;:(FX	OK	"zL37"	4
+0xboolf1.5\N{{{-LI;	OK	11	3
+d0_uX	OK	"d0_uX"	5
++e}(	ERR	Expected literal ( at position 2: +e<--[HERE]
+0F]}.U20l)e-	OK	0.0f	2
+)true1.5 [ub(trueuuid0x{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+6x(+U	OK	6	1
+L0x1.5I;	OK	"L0x1.5I"	7
+e7f:	OK	"e7f"	3
+ "a"01.5 (]\N{\uuid	OK	"a"	4
++	ERR	Expected a decimal number at position 1: +<--[HERE]
+\N{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+l]4	OK	"l"	1
+0	OK	0	1
+i4d5;)'	OK	"i4d5"	4
+0x0.I;[L	OK	0	3
+5sBDi':{)E)	OK	5b	3
+("+0bboola	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ L)]4	OK	"L"	2
+0xtrue-B;0xutrueL;	ERR	Expected literal ( at position 8: 0xtrue-B<--[HERE]
+z	OK	"z"	1
+euuid[bool[I;:	OK	"euuid"	5
+e	OK	"e"	1
+:\N{ubtrue	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+Da[e6	OK	"Da"	2
+ubL{\N{:}1.5;L;I;bool	OK	"ubL"	3
+LU,U\	OK	"LU"	2
+L	OK	"L"	1
+8"q_ddIB99q)	OK	8	1
+0xuuid1e(:[L;+	ERR	Expected a valid unquoted string at position 9: 0xuuid1e(<--[HERE]
+d'L:(ea)+	OK	"d"	1
+( 	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+i\-,lIa2_6t8	OK	"i"	1
+"ssb\xbtrueff0xB;	ERR	Expected a character literal of length 2 at position 6: "ssb\x<--[HERE]
+\__"	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\u00410xu:uuid	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+_xX-0	OK	"_xX-0"	5
+I;[	OK	"I"	1
+{u	ERR	Expected literal : at position 2: {u<--[HERE]
+B;true[s	OK	"B"	1
+;].q	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0x:true_0B;\N{f{;	ERR	Expected a hexadecimal number at position 2: 0x<--[HERE]
+q4ab+[BD"[+	OK	"q4ab+"	5
+[\N{0b{u	ERR	Expected literal B at position 1: [<--[HERE]
+2B\aF(+	OK	2b	2
+ 	ERR	Expected a valid unquoted string at position 1:  <--[HERE]
+u(l:9S1r"	ERR	Expected literal ( at position 3: u(l<--[HERE]
+-,1uuidb(sL(]L	ERR	Expected a decimal number at position 1: -<--[HERE]
+ubll}8 B0.S5	OK	"ubll"	4
+0b{)1)",	OK	0b	2
+uBI8',{	OK	"uBI8"	4
++	ERR	Expected a decimal number at position 1: +<--[HERE]
+0 S	OK	0s	3
+\x"a"	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+6x'"bf	OK	6	1
+.1:	OK	0.1d	2
+sU	OK	"sU"	2
+L'[L;	OK	"L"	1
+]qzs)4	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+11.5"a"uuid"a"0xL;0\x0b	OK	11.5d	4
+S	OK	"S"	1
+1boola"\e0x[+	OK	1b	2
+[1d;sqIrz8F	ERR	Expected literal , at position 3: [1d<--[HERE]
+(L\u0041e)booltrueB;_B;0	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+{	ERR	Expected literal " at position 1: {<--[HERE]
+ I;eB;"a"I;0L;uuid;	OK	"I"	2
+,b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+true,B;__[[	OK	1b	4
+,)5d85x)]7x	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+'}:"a""0x'	OK	'}:"a""0x'	10
+f 9'295-	OK	"f"	1
+a"a"	OK	"a"	1
+'daEI	ERR	Invalid string contents at position 5: 'daEI<--[HERE]
+f_L;	OK	"f_L"	3
+eeax	OK	"eeax"	4
+utrue[0x	OK	"utrue"	5
+S'z	OK	"S"	1
+ubool1f"	OK	"ubool1f"	7
+]zBirXe3:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+-uuidtruefbool	ERR	Expected literal ( at position 14: ...dtruefbool<--[HERE]
+u"BD7)	OK	"u"	1
+1.50"a"]s.fL	OK	1.5d	4
+e1d5{6[-"fa	OK	"e1d5"	4
+)(_true]' 1.5"a"[}	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+{	ERR	Expected literal " at position 1: {<--[HERE]
+aL;.a-1.5(\u0041L	OK	"aL"	2
+,+Bau',{ _	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\B;;:\buuidf{]+a	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0eiqX5U_'{	OK	0	1
+]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+}S\_']8:{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
++0x\(0x.\N{_("a"	ERR	Expected a hexadecimal number at position 3: +0x<--[HERE]
+xF(	ERR	Expected a valid unquoted string at position 3: xF(<--[HERE]
+]L;-{bool	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+6I)60i\	OK	6	2
+;f1.5[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+D6	OK	"D6"	2
+f]b+).fs0b,_{	OK	"f"	1
+e_6	OK	"e_6"	3
+1u0xbool	OK	1	1
+q_sz31	OK	"q_sz31"	6
+L;L;.{})1.5\xL	OK	"L"	1
+Sae(	ERR	Expected a valid unquoted string at position 4: Sae(<--[HERE]
+1\[}";"a"1a\	OK	1	1
+}}[,30z[3(6[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\u0041true	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+t1(7	ERR	Expected literal . at position 4: t1(7<--[HERE]
+bool;e0b0b"[[,sL;;	OK	"bool"	4
+:97	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0bsuub)f}afs]	OK	0b	2
+7Bd8qxufa6}9	OK	7b	2
+}).;aL;]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+u+4)uf'L{	OK	"u+4"	3
+0xs]{a ; 0	ERR	Expected literal ( at position 3: 0xs<--[HERE]
+ebxeu'f+	OK	"ebxeu"	5
+1.5 1", +;ua;uuid	OK	1.5d	3
+6)L0}B+	OK	6	1
+f)-_1	OK	"f"	1
+z-I,tq7	OK	"z-I"	3
+\N{[a\u0041u.\B;+u1I;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+38ee-,DI	OK	38	2
+e_0xbL"a"\\eu\N{	OK	"e_0xbL"	6
+b'_d.e5:'	OK	"b"	1
+;0xbool\\LL)b0x;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+:E+sI[{S9L3	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+_sI;}	OK	"_sI"	3
+eq6	OK	"eq6"	3
+{e)\x\u0041(1.5	ERR	Expected literal : at position 2: {e<--[HERE]
+50803e-2\0;	OK	508.03d	8
+)uf;(euuid1	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+LuI}a	OK	"LuI"	3
+.0u{bool ;	OK	0.0d	2
+e	OK	"e"	1
+0b10x.a;\xI;-	OK	2	4
+4ux}	OK	4	1
+true.ub(I;0b0uuid_""a"	ERR	Expected literal ( at position 9: true.ub(I<--[HERE]
+z]eEsS	OK	"z"	1
+{	ERR	Expected literal " at position 1: {<--[HERE]
+ll	OK	"ll"	2
+a\u0041f;1.5Luuid.1.5uuidI;	OK	"a"	1
+',8(	ERR	Invalid string contents at position 4: ',8(<--[HERE]
+0xL;+1.5\a(I;s+'	ERR	Expected literal ( at position 3: 0xL<--[HERE]
+b9-E4s2e	OK	"b9-E4s2e"	8
+0L;{baeL	OK	0L	2
+uULaz)	OK	"uULaz"	5
+true\Lbool],\xu'.a	OK	1b	4
+e{1{+(0feq:	OK	"e"	1
+\1.50B;a\0buuid-1	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+3q9)1r9zF.	OK	3	1
+0b.,B;"+"f	OK	0b	2
+-,uUr]u	ERR	Expected a decimal number at position 1: -<--[HERE]
+\ e 1-\N{{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+dI3	OK	"dI3"	3
+ sI;true)(:0true}	OK	"sI"	3
+a	OK	"a"	1
+ub	OK	"ub"	2
+xu	OK	"xu"	2
+\[0b('ub;true	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+u8Xr8+	OK	"u8Xr8+"	6
+)ub)f+	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+f	OK	"f"	1
+a uuidub_	OK	"a"	1
+xb+0U	OK	"xb+0U"	5
+ub0x	OK	"ub0x"	4
+4F,ez)	OK	4.0f	2
+uuid	OK	"uuid"	4
+rStu]SF:{[.u	OK	"rStu"	4
+]_-"a"bool"a"\\N{,0b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1	OK	1	1
+I;0;0[(;{true'L	OK	"I"	1
+4eF\l[d}L	OK	4	1
+\u0041] \x.["(\xuuid	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+({2sqe1"	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+(+;,L;0b\{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+{{21;)+	ERR	Expected literal " at position 1: {<--[HERE]
+'L;	ERR	Invalid string contents at position 3: 'L;<--[HERE]
+E	OK	"E"	1
+\xeB;0]true\,s+ I;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+e]4[{]{02a)	OK	"e"	1
+LL\N{1 \N{]	OK	"LL"	2
+Bu5iu2	OK	"Bu5iu2"	6
+\"true	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+'z lus89iE9	ERR	Invalid string contents at position 11: ...z lus89iE9<--[HERE]
+ubsb]"a"\N{ub\N{{\	OK	"ubsb"	4
+FeL_ss2sq8	OK	"FeL_ss2sq8"	10
+B;s{u	OK	"B"	1
+EL'e7	OK	"EL"	2
+s	OK	"s"	1
+ u"	OK	"u"	2
++ a-,	ERR	Expected a decimal number at position 2: + <--[HERE]
+rU s.975-	OK	"rU"	2
+\N{]uuidI;0b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+e7{9s	OK	"e7"	2
+-,-a:1.5uuid\u0041	ERR	Expected a decimal number at position 1: -<--[HERE]
+eXduxe..+	OK	"eXduxe..+"	9
+,0strue	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ubS8X"_[UB	OK	"ubS8X"	5
+trueI;	OK	"trueI"	5
+"d	ERR	Invalid string contents at position 2: "d<--[HERE]
+}ab.\N{};[0b\x	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+eu+e8EL:	OK	"eu+e8EL"	7
+\u0041\N{'f[ub0x0	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)}][rB4	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ :\N{uuid",fu	ERR	Expected a valid unquoted string at position 1:  <--[HERE]
+-0)1xS\i'B	OK	0	2
+1.50[f	OK	1.5d	4
+]r}]e9	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+L;];\u{0xL\u0041	OK	"L"	1
+i70:udBes;	OK	"i70"	3
+L;bool1B;e\	OK	"L"	1
+{I4. ['-(aB	ERR	Expected literal : at position 5: {I4. <--[HERE]
+'B;;bool}:B;ubu1.5L;"	ERR	Invalid string contents at position 21: ...;ubu1.5L;"<--[HERE]
+B"D-6]\4ir"	OK	"B"	1
+\b((e\}b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+fD 'eU:dIu	OK	"fD"	2
+\_	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+z	OK	"z"	1
+0b+L;s"f0xtrue)fe	OK	0b	2
+:sfl	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+]s\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+}i xDx,i{9X	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0true)[(	OK	0	1
+Eu\,	OK	"Eu"	2
+.1.50	OK	0.1d	2
+q))q	OK	"q"	1
+ b00b'"a"0x\u0041L0x{:	OK	"b00b"	5
+5Xl5]X bDfzU	OK	5	1
+{(	ERR	Expected literal " at position 1: {<--[HERE]
+,1E_\uB[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+true\x\N{	OK	1b	4
+b	OK	"b"	1
+B;.:"aeubool\x	OK	"B"	1
+f	OK	"f"	1
+ B;	OK	"B"	2
+}X t,}_)-	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+01;Lf+}};0x	ERR	Expected literal . at position 2: 01<--[HERE]
+}qzuI	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+eB;;a;0[b"	OK	"eB"	2
+Uex7E;;;	OK	"Uex7E"	5
+'-\u00411.51.5\\x	ERR	Invalid string contents at position 17: ...11.51.5\\x<--[HERE]
+6S'}zs3l	OK	6s	2
+\N{.[uuid]trueubuuideub	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+Lu dSr]dX"2b	OK	"Lu"	2
+){true;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\(dL.x1}-	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+(uuidI;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+[ [[0aE2aEz	ERR	Expected literal . at position 5: [ [[0<--[HERE]
+["a";f".{)e	ERR	Expected literal , at position 4: ["a"<--[HERE]
+f	OK	"f"	1
+La	OK	"La"	2
+';]qxE)Iet"	ERR	Invalid string contents at position 11: ...;]qxE)Iet"<--[HERE]
+"_'s(\xsb	ERR	Expected a character literal of length 2 at position 7: "_'s(\x<--[HERE]
+6)6t	OK	6	1
+I;"a"\x1.5bool	OK	"I"	1
+r4BI	OK	"r4BI"	4
+L"a"L;L;L}eub1.5	OK	"L"	1
+xtse	OK	"xtse"	4
+{a1eu+u	ERR	Expected literal : at position 7: {a1eu+u<--[HERE]
+Ef+f]8}'	OK	"Ef+f"	4
+:\N{aB;].boolB;a	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+7:X-26"lD1b,	OK	7	1
+0x"a""a"b.;L;b'(;	ERR	Expected a hexadecimal number at position 2: 0x<--[HERE]
+l	OK	"l"	1
+\u0041" uuid\x\(b"a"	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+;si3If5bfb	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+.+\N{boolu{ 	ERR	Expected literal ( at position 2: .+<--[HERE]
+iF\tF "	OK	"iF"	2
+\xbool\u00411.5,ubu	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+_d+L{}]euU	OK	"_d+L"	4
+-L-"a")	ERR	Expected literal ( at position 3: -L-<--[HERE]
+X52LsIb[q	OK	"X52LsIb"	7
+aB;{:.1.5;(true_uuid	OK	"aB"	2
+ru".lUSi8ae	OK	"ru"	2
+.,1trueutrue	ERR	Expected a decimal number at position 1: .<--[HERE]
+Fx	OK	"Fx"	2
+"sub	ERR	Invalid string contents at position 4: "sub<--[HERE]
+lz'Xfx+x.	OK	"lz"	2
+0]\x\N{;a\x	OK	0	1
+z5[3l{9{F43	OK	"z5"	2
+{Luuid;\u0041{}0x0	ERR	Expected literal : at position 6: {Luuid<--[HERE]
+8ruE0tx"	OK	8	1
+0x(\N{"\1._;}	ERR	Expected a valid unquoted string at position 3: 0x(<--[HERE]
+('	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ I;"a")]{\u0041u\	OK	"I"	2
+_bE'[Ez:e(b.	OK	"_bE"	3
+"a"bool}]1.5uuid\u0041[	OK	"a"	3
+]a__-['e	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+u{I;	OK	"u"	1
+lqeU(	ERR	Expected a valid unquoted string at position 5: lqeU(<--[HERE]
+bool\u00411.5(	OK	"bool"	4
+S4U}9	OK	"S4U"	3
+,01a	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\{fSrB;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+-boolubuuid:"	ERR	Expected literal ( at position 11: ...boolubuuid<--[HERE]
+br_s.If	OK	"br_s.If"	7
+e)[b}ub	OK	"e"	1
+_4,	OK	"_4"	2
+0xb	OK	11	3
+9,riI9 _'	OK	9	1
+a0buuidbool\u00410b	OK	"a0buuidbool"	11
+ux+-i	OK	"ux+-i"	5
+'f\N{B;\u0041true-euuid\N{_	ERR	Expected literal } at position 6: 'f\N{B<--[HERE]
+,7;2	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+,-bbool}\x\L{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+4)3\8-d	OK	4	1
+;:+true	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+7F.(4F)-f	OK	7.0f	2
+uuidsa	OK	"uuidsa"	6
+I8zz,E\	OK	"I8zz"	4
+true	OK	1b	4
+ 13bl}143I_	OK	13b	4
+a;0s"b\N{	OK	"a"	1
+-42[S[q'L.7F	OK	-42	3
+bool[+	OK	"bool"	4
+zz\u-	OK	"zz"	2
+ .f)\xa{"s[	ERR	Expected literal ( at position 3:  .f<--[HERE]
+q3]_2;[9d+	OK	"q3"	2
+,(uuid"a"1.5b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)bLiD3x63	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+B;_]0b)_' 0x[+	OK	"B"	1
+\t'8z	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+-fe]	ERR	Expected literal ( at position 3: -fe<--[HERE]
+bbl	OK	"bbl"	3
+0xL	ERR	Expected literal ( at position 3: 0xL<--[HERE]
+,24	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+L;ee{_B;'a	OK	"L"	1
+F,4"eu_Dz;rL	OK	"F"	1
+\\N{I;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
++;3f{BU	ERR	Expected a decimal number at position 1: +<--[HERE]
+[]bL	OK	[]	2
+;3Fi	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1u	OK	1	1
+IuBf'r([	OK	"IuBf"	4
+I;	OK	"I"	1
+)64D6ue:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ ) 0x-u{a,s"a"	ERR	Expected a valid unquoted string at position 1:  <--[HERE]
+03e0_),6}}8S	ERR	Expected literal ( at position 5: 03e0_<--[HERE]
+strue0	OK	"strue0"	6
+X2':95F6ads	OK	"X2"	2
+au1.5	OK	"au1.5"	5
+,rBe_]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ z4S]+ULU5	OK	"z4S"	4
+L\N{\u0041	OK	"L"	1
+)"3-',izS)[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+L;0x0btrue{["a"_	OK	"L"	1
+"f(1]x4	ERR	Invalid string contents at position 7: "f(1]x4<--[HERE]
+ub:B;{01bool	OK	"ub"	2
+{i u2	ERR	Expected literal : at position 3: {i <--[HERE]
+\x0xL;,-u	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ILtz"Sqa)	OK	"ILtz"	4
+ub	OK	"ub"	2
+1FuulBu10,	OK	1.0f	2
+ub.}0x1.5	OK	"ub."	3
+6i3)"1eBrel	OK	6	2
+.e\xB;uuidf	ERR	Expected literal ( at position 2: .e<--[HERE]
+-\	ERR	Expected a decimal number at position 1: -<--[HERE]
++"1.5f	ERR	Expected a decimal number at position 1: +<--[HERE]
+:.X1e4U-rI-	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\x"_\u0041\x,(:B;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+xrx	OK	"xrx"	3
+"_;I;uuid-10x\xL;,'	ERR	Expected a character literal of length 2 at position 15: ...uuid-10x\x<--[HERE]
+8a]S_]	OK	8	1
+[{\N{0bI;L	ERR	Expected literal " at position 2: [{<--[HERE]
+4,	OK	4	1
+,"a"0x\x"a1	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+6D 762	OK	6.0d	2
+f	OK	"f"	1
+_B	OK	"_B"	2
+.a [\N{a;a+	ERR	Expected literal ( at position 3: .a <--[HERE]
+ q;[2_	OK	"q"	2
+a0xB;}\u0041	OK	"a0xB"	4
+;9}U;( e	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\+s	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1s"eet37 Ei	OK	1s	2
+}	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+"Uxu[ 	ERR	Invalid string contents at position 6: "Uxu[ <--[HERE]
+:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+a02	OK	"a02"	3
+uuidL;1B;uuid1.5"a".:true	OK	"uuidL"	5
+X+F,ea	OK	"X+F"	3
+0b	OK	0b	2
+B5I	OK	"B5I"	3
+\xI;boolau{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+euD-}_	OK	"euD-"	4
+\N{[\\bboolb:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ebuuXe,3[	OK	"ebuuXe"	6
+;0x)\x;truese\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+(F7D6Bxz_br	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+uuidub]ubuL;_trueeea\	OK	"uuidub"	6
++{1	ERR	Expected a decimal number at position 1: +<--[HERE]
+uuidB;uuid\xL1\u0041:	OK	"uuidB"	5
+F5F	OK	"F5F"	3
+\x+ub:0x	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)e\FebIb83	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+: u0bf-	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+7	OK	7	1
+be}	OK	"be"	2
+]Si.	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+s_;0xe]'\N{],	OK	"s_"	2
+ u	OK	"u"	2
+'{0xb-{	ERR	Invalid string contents at position 7: '{0xb-{<--[HERE]
+d}+dd6}0USa	OK	"d"	1
+ub0]([,"a"ub \N{uuid	OK	"ub0"	3
+I{}du	OK	"I"	1
+u]("a"ub1,}\0b\	OK	"u"	1
+8)bBLbt2e	OK	8	1
+\\N{\xub1.5"a"fL;[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+F08r4IrEBXX	OK	"F08r4IrEBXX"	11
+'f{+L;	ERR	Invalid string contents at position 6: 'f{+L;<--[HERE]
+0 	OK	0	1
+\1.5uuid,}"a"	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+;]t	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0b+0f\N{true\01	OK	0b	2
+}b84_iU+z	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+boolI;0bu};	OK	"boolI"	5
+5{( 0S2b]-u	OK	5	1
+(bool1.5}f}f	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+L_-b+d7L0EFU	OK	"L_-b+d7L0EFU"	12
+\x1L;b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+Ff)	OK	"Ff"	2
+{ e1u"a"	ERR	Expected literal : at position 5: { e1u<--[HERE]
+i+e]9+6B[8	OK	"i+e"	3
+0)'L}"\{	OK	0	1
+F"x	OK	"F"	1
+a;1I;uuid,(ubuuidub[\u0041	OK	"a"	1
+.9z3	OK	0.9d	2
+[	ERR	Expected literal B at position 1: [<--[HERE]
+xq-	OK	"xq-"	3
+);}]u:"" '	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+L{\-2t"z6	OK	"L"	1
+_".a :a0b1.5	OK	"_"	1
+(E4\{eE([.x]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
++trueb{u[I;	ERR	Expected literal ( at position 6: +trueb<--[HERE]
+frD3l64ES	OK	"frD3l64ES"	9
+u-(bool\boolbool	ERR	Expected literal ( at position 7: u-(bool<--[HERE]
+ "z{_qx	ERR	Invalid string contents at position 7:  "z{_qx<--[HERE]
+"a"boole0x"	OK	"a"	3
+a9	OK	"a9"	2
+]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+3rd20ir	OK	3	1
+uI;\x{L;L;_ub\u0041-bool	OK	"uI"	2
+z96s	OK	"z96s"	4
+:uuid.b"a"u	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+z 	OK	"z"	1
+1.5"a"ffL;a.\u0041L;	OK	1.5d	3
+-"(7XBX+X'	ERR	Expected a decimal number at position 1: -<--[HERE]
+e0\I;0[	OK	"e0"	2
+sBL;l"	OK	"sBL"	3
+fbool;truea..LB;,buuid	OK	"fbool"	5
+i3;iz	OK	"i3"	2
+0.\{'true .	OK	0.0d	2
+_aBXD se}r.	OK	"_aBXD"	5
+\x	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+]e\F4	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+bufefB;,. 	OK	"bufefB"	6
+.,	ERR	Expected a decimal number at position 1: .<--[HERE]
+s"a"true[B;booltrue	OK	"s"	1
+4	OK	4	1
+()\N{fa	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+se,a	OK	"se"	2
+\u0041true:0b	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+()7isS	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+( };\u0041\xI;I;)	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+u\(iSU,	OK	"u"	1
+{1.50xuuid-[s+ub	ERR	Expected literal : at position 11: ...1.50xuuid-<--[HERE]
+8I;)-(u	OK	8	2
+;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+)7+uI]2.	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ubL;]+(\u0041'(]\uub	OK	"ubL"	3
+X{\t	OK	"X"	1
+.f,ubool	ERR	Expected literal ( at position 2: .f<--[HERE]
+1FrSx	OK	1.0f	2
+]LLebool)-	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+F.,]+	OK	"F."	2
+trueI; \u0041\trueub0xI;	OK	"trueI"	5
+r1]5d{t(lud[	OK	"r1"	2
+1.5B;s0x0b	OK	1.5d	3
+aIS5i++]\L	OK	"aIS5i++"	7
+"]':\N{ 0{+1 	ERR	Expected literal } at position 9: "]':\N{ 0<--[HERE]
+2526	OK	2526	4
+0b-1\0b	OK	0b	2
+:I:.9)]l-	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+fB;)\]'[1B;s1.5	OK	"fB"	2
+ d4r5"Fedr	OK	"d4r5"	5
+\1.5uuid[	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+s"0f-0	OK	"s"	1
+,0xI;\0)ubuuid"	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+b	OK	"b"	1
+0b.	OK	0b	2
+(fUb}79U)	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ bL\N{	OK	"bL"	3
+t7).,uE87-	OK	"t7"	2
+L[\u0041\N{;{a0x\L	OK	"L"	1
+\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+aB;L;eubtrue	OK	"aB"	2
+;9F	ERR	Expected a valid unquoted string at position 0: <--[HERE]
++I;	ERR	Expected literal ( at position 2: +I<--[HERE]
+6r	OK	6	1
+1\N{	OK	1	1
+I[[[xe:	OK	"I"	1
+'(\xa:true1	ERR	Expected a character literal of length 2 at position 4: '(\x<--[HERE]
+'1)D{0	ERR	Invalid string contents at position 6: '1)D{0<--[HERE]
+L\f;;e"\	OK	"L"	1
+Ett;dI_'	OK	"Ett"	3
+-[_ftrue0xsuuid+0b	ERR	Expected a decimal number at position 1: -<--[HERE]
+_5t	OK	"_5t"	3
+e;{;] \x0b1.5	OK	"e"	1
+7'	OK	7	1
+f})	OK	"f"	1
+aX;fu;)	OK	"aX"	2
+\u00410b1.5e\N{_]e:\N{ub	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+[+	ERR	Expected a decimal number at position 2: [+<--[HERE]
+0Lub,I;\u00410{u(	OK	0L	2
+[)9_"5x	ERR	Expected literal B at position 1: [<--[HERE]
+1\a'0b0x1.5ub:{L;	OK	1	1
+U	OK	"U"	1
+ub:\N{:0x]true(,	OK	"ub"	2
+4be' U286U,	OK	4b	2
+L]I;\u00411	OK	"L"	1
+sz9xF6e	OK	"sz9xF6e"	7
+":f1.5e0x\u0041I;+	ERR	Invalid string contents at position 18: ...x\u0041I;+<--[HERE]
+Uu24	OK	"Uu24"	4
+uuid	OK	"uuid"	4
+9S9z28DsS)-	OK	9s	2
+ub\N{)L{L \N{}"L;	OK	"ub"	2
+lqFI"Dt	OK	"lqFI"	4
+,auuidI;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+[fD)E\3il1	ERR	Expected literal ( at position 3: [fD<--[HERE]
+e"0b[bool0boolbub	OK	"e"	1
+B'-	OK	"B"	1
+"a"uuidL u_	OK	"a"	3
+.'SX{{\:_I	ERR	Expected a decimal number at position 1: .<--[HERE]
+fa;+_bool'f(:	OK	"fa"	2
+aDiEfBF14	OK	"aDiEfBF14"	9
+bool.]  true}]"+bool	OK	"bool."	5
+F7x"5q6I	OK	"F7x"	3
+u	OK	"u"	1
+,{E".eux	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+uuid	OK	"uuid"	4
+6e0	OK	6.0d	3
+es-}(	OK	"es-"	3
+l0) 2zsU4	OK	"l0"	2
+bu1\x ]	OK	"bu1"	3
+b,.X ]'F6	OK	"b"	1
+1L]\u0041Lbooltrue0b	OK	1L	2
+u.adi	OK	"u.adi"	5
+;ftrueuuiduboolL;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+;+aix	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1u[\b-L;	OK	1	1
+r1l7(ESB4SX	ERR	Expected literal ( at position 11: ...1l7(ESB4SX<--[HERE]
+"fB;{[	ERR	Invalid string contents at position 6: "fB;{[<--[HERE]
+3uFbqBe_(	OK	3	1
+;\N{("L10"uuid	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+96DSSU 	OK	96.0d	3
+a0\-.(	OK	"a0"	2
+f,+D2(l(x{u	OK	"f"	1
+e\x)uuid0b\xb'\1.5e	OK	"e"	1
+;f[60sf,0	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+bool"a"b:\N{\N{_b\N{0b1.5L	OK	"bool"	4
+B2	OK	"B2"	2
+,true}.:"u0b{I;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+7,iEx]ierq 	OK	7	1
+[	ERR	Expected literal B at position 1: [<--[HERE]
+I;u-fzDDX	OK	"I"	1
+1.50b+0bs\x-}1.50	OK	1.5d	4
+ 	ERR	Expected a valid unquoted string at position 1:  <--[HERE]
+b)true:b,\u0041"uuid	OK	"b"	1
+xel-1] 	OK	"xel-1"	5
+-ubf:L;\x	ERR	Expected literal ( at position 4: -ubf<--[HERE]
+LI2	OK	"LI2"	3
+"a"I;0xub"a"0x"uuid1s0x:	OK	"a"	3
+X}i8.946.8e.	OK	"X"	1
+s}"a"}:a0b({	OK	"s"	1
+56zterbz'uz	OK	56	2
+aL;[0a	OK	"aL"	2
+} 4I8:D	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\true	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+U)D9du,:	OK	"U"	1
+\xf_bool0baf}0x	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+EXL855s' L,,	OK	"EXL855s"	7
+"	ERR	Invalid string contents at position 1: "<--[HERE]
+5ets	OK	5	1
+{	ERR	Expected literal " at position 1: {<--[HERE]
+I8	OK	"I8"	2
+0b	OK	0b	2
+t(dDarIU8z	ERR	Expected literal ( at position 10: t(dDarIU8z<--[HERE]
+{e0ba	ERR	Expected literal : at position 5: {e0ba<--[HERE]
+::e,.iI	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+\u0041B;:\x]L;1uuideL;	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+uq";Uqs(3_ -	OK	"uq"	2
+uuid	OK	"uuid"	4
+96-z660[_:	OK	96	2
+{[I;]	ERR	Expected literal " at position 1: {<--[HERE]
+_-82[rz	OK	"_-82"	4
+(f[\I;}L;;;0	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+ X'	OK	"X"	2
+_u;_bool{:}+,	OK	"_u"	2
+]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+0b1	OK	1	3
+1	OK	1	1
+t.3ei7zq7	OK	"t.3ei7zq7"	9
+d2eu'ibd,tt	OK	"d2eu"	4
+[[],3L]	OK	[[],3L]	7
+-0.0f	OK	0.0f	5
+Bl3zl.2f.-	OK	"Bl3zl.2f.-"	10
+'y'	OK	"y"	3
+3L	OK	3L	2
+_]ql.qtu	OK	"_"	1
+7 _	OK	7	1
+0b1	OK	1	3
+0b'	OK	0b	2
+1b	OK	1b	2
+1.5	OK	1.5d	3
+B;B;_L,true.	OK	"B"	1
+true0x"\x1\'	OK	"true0x"	6
+4t	OK	4	1
+0true"	OK	0	1
+0xFF	OK	255	4
+Sur8F"t[1u	OK	"Sur8F"	5
+_"Ir.	OK	"_"	1
+_fI;"a"aboolu(	OK	"_fI"	3
+6xzi[ld5	OK	6	1
+z i8D7,d 2_D	OK	"z"	1
+1.5	OK	1.5d	3
+U 	OK	"U"	1
+ufD47B	OK	"ufD47B"	6
+ay'	OK	"ay"	2
+uLbool\bool-\u0041	OK	"uLbool"	6
+L, ']"true\x[1	OK	"L"	1
+B;1ub}0b1;\u0041	OK	"B"	1
+[L;0b1,1_000]	OK	[L;1L,1000L]	13
+rX\LE+E9D	OK	"rX"	2
+"x"	OK	"x"	3
+I)rIar\	OK	"I"	1
+e5+x}6\974EI	OK	"e5+x"	4
+z	OK	"z"	1
+'y'	OK	"y"	3
+trues0\f})}	OK	"trues0"	6
+1true:	OK	1	1
+4x5DD	OK	4	1
+E3i]a3	OK	"E3i"	3
+uU	OK	"uU"	2
+e1.51bool\u0041'true+B;"a"\\N{	OK	"e1.51bool"	9
+6[t]	OK	6	1
+bool(1)	OK	1b	7
+1b	OK	1b	2
+-0.0	OK	0.0d	4
+q_	OK	"q_"	2
+1	OK	1	1
+B;trueI;	OK	"B"	1
+1.5{B; 1b0bufu-	OK	1.5d	3
+1e3	OK	1000.0d	3
+z	OK	"z"	1
+a_ 1	OK	"a_"	2
+1utruef+	OK	1	1
+s6_	OK	"s6_"	3
+0b[I;)"a"0x"a"0b	OK	0b	2
+q	OK	"q"	1
+2-Utb4.tBEDi	OK	2	1
+l.3},d-E0U	OK	"l.3"	3
+s2XuEi56}'	OK	"s2XuEi56"	8
+-0.0f	OK	0.0f	5
+bool(1)	OK	1b	7
+[L;]	OK	[L;]	4
+5[31E{	OK	5	1
+ruu44i	OK	"ruu44i"	6
+0	OK	0	1
+"x"	OK	"x"	3
+"x"	OK	"x"	3
+B;.I;":\N{B;"a"booleuuid'	OK	"B"	1
+sa8Lua:u)B	OK	"sa8Lua"	6
+b);"sa.-uuid-0b}	OK	"b"	1
+lEx	OK	"lEx"	3
+ub1.50xLI;\N{_1\x0b	OK	"ub1.50xLI"	9
+1_0'00	OK	10	3
+ []	OK	[]	3
+bool)\I;u+{)0xL;	OK	"bool"	4
+bool{b:"x",a:[2s,1e3] }	OK	"bool"	4
+[0b1_,'y',1e3]	ERR	Underscore characters are not allowed at the start or end of a number at position 3: [0b<--[HERE]
+6"a2x;7qBf	OK	6	1
+30sb	OK	30b	4
+0.\u0041}	OK	0.0d	2
+q	OK	"q"	1
+e,l	OK	"e"	1
+1_001.50	OK	1001.5d	8
+f+.,0b;1.5L 1.5	OK	"f+."	3
+[L;]	OK	[L;]	4
+]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1_000	OK	1000	5
+0b\u0041e'}_{\xL;	OK	0b	2
+0	OK	0	1
+e]l)eF	OK	"e"	1
+1_000	OK	1000	5
+'bool[[_\N{	ERR	Invalid Unicode character name at position 11: ...bool[[_\N{<--[HERE]
+1.5f	OK	1.5f	4
+uuid	OK	"uuid"	4
+[1_000]	OK	[1000]	7
+I;fs(B;	OK	"I"	1
+0b"1	OK	0b	2
+7q1U	OK	7	1
+1b	OK	1b	2
+-1	OK	-1	2
+a_q9-U5L	OK	"a_q9-U5L"	8
+.06}]B0F]uI1	OK	0.06d	3
+ba	OK	"ba"	2
+.5	OK	0.5d	2
+1	OK	1	1
+ueB3q\S'}	OK	"ueB3q"	5
+uB;(]ftrue1""a"s0bub	OK	"uB"	2
+l7fx00	OK	"l7fx00"	6
+{a:0b1,b:'y',a:1b,}	OK	{a:1b,b:"y"}	19
+0:+\xsuuid10"ub	OK	0	1
+f1	OK	"f1"	2
+[I;]	OK	[I;]	4
+3u7f4	OK	3	1
+'ssatrueL[ubub\uuid	ERR	Expected a character literal of length 4 at position 16: ...ueL[ubub\u<--[HERE]
+euf_	OK	"euf_"	4
+r	OK	"r"	1
+3,'	OK	3	1
+B;ub'0u1.51.5\N{1a	OK	"B"	1
+d}7F7}(I	OK	"d"	1
+D+-f'X9	OK	"D+-f"	4
+EeU;8BFU7[l	OK	"EeU"	3
+z	OK	"z"	1
+ts'qU	OK	"ts"	2
+D.aiL9l	OK	"D.aiL9l"	7
+X	OK	"X"	1
+IDIe\rx)B;	OK	"IDIe"	4
+1b	OK	1b	2
+0b1	OK	1	3
+s)\	OK	"s"	1
+eL8.,	OK	"eL8."	4
+2d	OK	2.0d	2
+sD9	OK	"sD9"	3
+a1;[eub0x-	OK	"a1"	2
+{a:-0.0f,c:"x",}	OK	{a:0.0f,c:"x"}	16
+s\L;)"a"	OK	"s"	1
+1e3	OK	1000.0d	3
+U,5:'uB,I+{	OK	"U"	1
+)	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+f	OK	"f"	1
+0xFF	OK	255	4
+3Ee4	OK	3	1
+ edu,'	OK	"edu"	4
+ubL\0}\u0041:I;-u1.5_	OK	"ubL"	3
+bool(1)	OK	1b	7
+0xF.F	OK	15	3
+0x\x[ub\u0041.{]bool	ERR	Expected a hexadecimal number at position 2: 0x<--[HERE]
+X]d;X{"	OK	"X"	1
+.5	OK	0.5d	2
+2[d	OK	2	1
+_lt_8	OK	"_lt_8"	5
+8)u	OK	8	1
+-0.0f	OK	0.0f	5
+uuid+.1'0x-)L;";(	OK	"uuid+.1"	7
+I8x"2lX"\	OK	"I8x"	3
+EfuX"uE	OK	"EfuX"	4
+se3	OK	"se3"	3
+1U	OK	1	1
+iUeI2s.F	OK	"iUeI2s.F"	8
+2s	OK	2s	2
+x){'+X.0(Xe	OK	"x"	1
+_-1	OK	"_-1"	3
+iu}\6FIS	OK	"iu"	2
+0xFF	OK	255	4
+true	OK	1b	4
+a'1.5:1L(0-),,	OK	"a"	1
+L;)0x	OK	"L"	1
+8F0	OK	8.0f	2
+"a"\0xbool0b\;s"a"ub\u0041[	OK	"a"	3
+L; 	OK	"L"	1
+rIU2u+e3	OK	"rIU2u+e3"	8
+'y'	OK	"y"	3
+"x"	OK	"x"	3
+true	OK	1b	4
+1\x}\)true,true	OK	1	1
+El- L	OK	"El-"	3
+:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1-e3	OK	1	1
+\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+E4Ue[rDu	OK	"E4Ue"	4
+F]1S	OK	"F"	1
+2s	OK	2s	2
+{c:1b }	OK	{c:1b}	7
+0uboolub	OK	0b	3
+b{ol(1)	OK	"b"	1
+-1	OK	-1	2
+1b	OK	1b	2
+_e[\N{00x:f	OK	"_e"	2
+zD\4\	OK	"zD"	2
+I;+]L;u	OK	"I"	1
+Sl0b3"	OK	"Sl0b3"	5
+quLisU\z)}s	OK	"quLisU"	6
+1(5	OK	1	1
+0b1	OK	1	3
+-0.0	OK	0.0d	4
+f0]"0b	OK	"f0"	2
+bool1.51.5{\x1.5}	OK	"bool1.51.5"	10
+2{X	OK	2	1
+5	OK	5	1
+1.5L	OK	1.5d	3
+d"z'{(SI	OK	"d"	1
+1	OK	1	1
+"a","B;:\xB;	OK	"a"	3
+bx	OK	"bx"	2
+Lszi}	OK	"Lszi"	4
+0xFF	OK	255	4
+aL	OK	"aL"	2
+L;L;1.5'{_L[}'L;+	OK	"L"	1
+0\xFF	OK	0	1
+[0b1,1.5f]	OK	[1,1.5f]	10
+0b1	OK	1	3
+faub\N{}0x-ub	OK	"faub"	4
+'\N{\u0041L;b	ERR	Invalid Unicode character name at position 4: '\N{<--[HERE]
+1:\x-,	OK	1	1
+2d	OK	2.0d	2
+Su	OK	"Su"	2
+e"a"0'	OK	"e"	1
+4	OK	4	1
+0]FF	OK	0	1
+f;L0bI;sLbool-	OK	"f"	1
+0bsB;0\u-	OK	0b	2
+8\fBe	OK	8	1
+1.5	OK	1.5d	3
+7;5q3}B(\rq2	OK	7	1
++6bf;	OK	6b	3
+b\u0041sL-	OK	"b"	1
+X\,'z	OK	"X"	1
+L+511B	OK	"L+511B"	6
+sb\u0041_[1L	OK	"sb"	2
+eb]d4L(	OK	"eb"	2
+1.5	OK	1.5d	3
+-0.0f	OK	0.0f	5
+ El	OK	"El"	3
+-1	OK	-1	2
+[]	OK	[]	2
+s"\u0041L;]\u0041]	OK	"s"	1
+bool(1\u0041)	OK	1b	4
+Iz1I{S(e[XL.	OK	"Iz1I"	4
+0xF]F	OK	15	3
+1.5]ubboolL]bools"a":e	OK	1.5d	3
+s'b}\']'0	OK	"s"	1
+5a34sel7[	OK	5	1
+1} 7}7	OK	1	1
+0x1.5FF	OK	1	3
+0b0bool\."bool\f	OK	0b	4
+DUtI"	OK	"DUtI"	4
+_+	OK	"_+"	2
+4t[U	OK	4	1
+ue8{	OK	"ue8"	3
+b	OK	"b"	1
+-0.0f	OK	0.0f	5
+[]	OK	[]	2
+ub"+_0bubbool{	OK	"ub"	2
+true "'}1_true	OK	1b	4
+1.5	OK	1.5d	3
+2s	OK	2s	2
+2}s	OK	2	1
+1.50bb;L;fL;L'ab	OK	1.5d	4
+1_000	OK	1000	5
+L}\N{\x	OK	"L"	1
+-0.0	OK	0.0d	4
+3L	OK	3L	2
+1\u0041e3	OK	1	1
+E},]	OK	"E"	1
+ De6	OK	"De6"	4
+-0.0	OK	0.0d	4
+"{L;;1.5\N{,a_ubb	ERR	Invalid Unicode character name at position 11: ...{L;;1.5\N{<--[HERE]
+0;-boolu"a"	OK	0	1
+d a)3'	OK	"d"	1
+b{x+'\Bx7(7	OK	"b"	1
+"x"	OK	"x"	3
+E"a+e;{bbs	OK	"E"	1
+{a:"x",}	OK	{a:"x"}	8
+S	OK	"S"	1
+7Xb\Bl_F]	OK	7	1
+2d	OK	2.0d	2
+2d	OK	2.0d	2
+SSiu84	OK	"SSiu84"	6
+B\;8	OK	"B"	1
+Blz	OK	"Blz"	3
+5fa8+\zd	OK	5.0f	2
+-0.0	OK	0.0d	4
+2s	OK	2s	2
+2s	OK	2s	2
+0x b0x	OK	176	5
+1.5	OK	1.5d	3
+0bub	OK	0b	2
+L; u1a	OK	"L"	1
+ua0)I;u1.5	OK	"ua0"	3
+1.5f	OK	1.5f	4
+{c:1,a:-0.0,b:-0.0f }	OK	{a:0.0d,b:0.0f,c:1}	21
+11u	OK	11	2
+Ll4s]Xe1,71	OK	"Ll4s"	4
+-0.0f	OK	0.0f	5
+I;:B;	OK	"I"	1
+2s	OK	2s	2
+2:U7)	OK	2	1
+s	OK	"s"	1
+8]:'xi34qLF+	OK	8	1
+s u"a""a"L;[	OK	"s"	1
+bool]+_ bool	OK	"bool"	4
+{c:1.5f,}	OK	{c:1.5f}	9
+0x}L;aB;f;B;a]	ERR	Expected a hexadecimal number at position 2: 0x<--[HERE]
+z	OK	"z"	1
+fB;a+ s,-"f,_	OK	"fB"	2
+9eu'ru	OK	9	1
+{ }	OK	{}	3
+1\_000	OK	1	1
+30true0b	OK	30	2
+2s	OK	2s	2
+-1	OK	-1	2
+bool(1)	OK	1b	7
+[true,2d]	OK	[1b,2.0d]	9
+9aFS	OK	9	1
+I90iqad)	OK	"I90iqad"	7
+b]1" true0x\x\'s0x	OK	"b"	1
+XSI;	OK	"XSI"	3
+true	OK	1b	4
+EsS	OK	"EsS"	3
+ub0b\u0041eubb	OK	"ub0b"	4
+z:	OK	"z"	1
+D}6xUIaqbt)	OK	"D"	1
+ED);,5D	OK	"ED"	2
+qIse88L	OK	"qIse88L"	7
+eES[E	OK	"eES"	3
+0I	OK	0	2
+X)14i7u	OK	"X"	1
+[t]-	OK	["t"]	3
+Ue'i[4x	OK	"Ue"	2
+6 FuFiu	OK	6.0f	3
+2a\ES	OK	2	1
+"x"	OK	"x"	3
+uu{z{eBrtuU9	OK	"uu"	2
+5FBt	OK	5.0f	2
+u\x,	OK	"u"	1
+lU,Sb+	OK	"lU"	2
+i	OK	"i"	1
+_	OK	"_"	1
+.5	OK	0.5d	2
+true}L,[u	OK	1b	4
+{c:0}b1}	OK	{c:0}	5
+0xFF	OK	255	4
+7;uD:,e	OK	7	1
+bool(1)	OK	1b	7
+f [].r2	OK	"f"	1
+f:"a"	OK	"f"	1
+trueboolI;_uuidL; 0x	OK	"trueboolI"	9
+8s"efb ld]7	OK	8s	2
+r	OK	"r"	1
+-0.0	OK	0.0d	4
+1.5L	OK	1.5d	3
+bool	OK	"bool"	4
+-0.0f	OK	0.0f	5
+uee	OK	"uee"	3
+dz]LLS63,"	OK	"dz"	2
+1 be-L0x1.5,]1I;	OK	1b	3
+1	OK	1	1
+1ub000	OK	1b	3
+-0.0f	OK	0.0f	5
+bool(1)	OK	1b	7
+[.5,-0.0f]	OK	[0.5d,0.0f]	10
+LL;}-0b1	OK	"LL"	2
+uq)	OK	"uq"	2
+X)	OK	"X"	1
+ r2}aU 1'	OK	"r2"	3
+I;ub}\a]s+ub	OK	"I"	1
+8u_}4E; ]bf	OK	8	1
+-0.0	OK	0.0d	4
+F3-1]	OK	"F3-1"	4
+[]	OK	[]	2
+B;ftrue"_b1f0xs	OK	"B"	1
+q\	OK	"q"	1
+1_000	OK	1000	5
+E\ .8Bef	OK	"E"	1
+2s	OK	2s	2
+bool'"_uuid\x	OK	"bool"	4
+1_000	OK	1000	5
+x7lfSx\E0Xl	OK	"x7lfSx"	6
+1.5uuuid+01"a"1true	OK	1.5d	3
+I;+\}0[L;\\N{"\N{	OK	"I"	1
+1_000	OK	1000	5
+1e3	OK	1000.0d	3
+e1	OK	"e1"	2
+a	OK	"a"	1
+B5Ut "	OK	"B5Ut"	4
+s7qlb.utDEd	OK	"s7qlb.utDEd"	11
+b;\x}	OK	"b"	1
+1e3	OK	1000.0d	3
+{,}	ERR	Expected literal " at position 1: {<--[HERE]
+I;	OK	"I"	1
+df3	OK	"df3"	3
+2ubd	OK	2b	3
+eFdexlX:Luux	OK	"eFdexlX"	7
+8d"l;.t1Be;	OK	8.0d	2
+1.50b''ub '"a"	OK	1.5d	4
+-1	OK	-1	2
+s;,f	OK	"s"	1
+eLB"	OK	"eLB"	3
+b_"a""a"0b1:0x\'	OK	"b_"	2
+1	OK	1	1
+true,L;\eL;"0x"a"	OK	1b	4
+F+	OK	"F+"	2
+i_1;	OK	"i_1"	3
+2\xs	OK	2	1
+{	ERR	Expected literal " at position 1: {<--[HERE]
+0b	OK	0b	2
+2s	OK	2s	2
+zxd]'_SFa\0	OK	"zxd"	3
+u\u0041_(0e	OK	"u"	1
+{c:0xFF,a:bool(1)}	OK	{a:1b,c:255}	18
+{}	OK	{}	2
+u ub\x	OK	"u"	1
+[1e-3,[1.5],1b]	OK	[0.001d,[1.5d],1b]	15
+"a"uuid{	OK	"a"	3
+68B.SE++ UU9	OK	68b	3
+true1.5[ef+0x(	OK	"true1.5"	7
+L\Sr_-Lb1l	OK	"L"	1
+0\uuidtrue1.5e]	OK	0	1
+x93t,qbu3	OK	"x93t"	4
+{b:"x" }	OK	{b:"x"}	8
+r	OK	"r"	1
+{,}	ERR	Expected literal " at position 1: {<--[HERE]
+booluuid\u00410b	OK	"booluuid"	8
+zfsEq,])	OK	"zfsEq"	5
+1e3	OK	1000.0d	3
+L;eub-,\u0041s,	OK	"L"	1
+L0x-"a"\x	OK	"L0x-"	4
+2181q u-	OK	2181	4
+ub"0L\u00410xsuuid{	OK	"ub"	2
+.5	OK	0.5d	2
+1	OK	1	1
+zl}L{	OK	"zl"	2
+-0.0f	OK	0.0f	5
+0b." :--))1.5b\x	OK	0b	2
+bool(1)	OK	1b	7
+0xFF	OK	255	4
+2lU_.13-0[u	OK	2L	2
+1	OK	1	1
+b1uI +3f7	OK	"b1uI"	4
+as	OK	"as"	2
+_{SrrBx	OK	"_"	1
+3	OK	3	1
+ true	OK	1b	5
+aX	OK	"aX"	2
+bool(1)	OK	1b	7
+'y'	OK	"y"	3
+_s;bool1.5	OK	"_s"	2
+UFu4{d6-I	OK	"UFu4"	4
+7,iz	OK	7	1
+ ub,ub;uu	OK	"ub"	3
+'uuid'	OK	"uuid"	6
+beEaE_	OK	"beEaE_"	6
+ubtrueL;}	OK	"ubtrueL"	7
+Ee4bE0E)x	OK	"Ee4bE0E"	7
+0b1	OK	1	3
+as	OK	"as"	2
+s3 uLiU54	OK	"s3"	2
+B;L;utrues_( 	OK	"B"	1
+f:L	OK	"f"	1
+0e[)e	OK	0	1
+0xFI;F	OK	15	4
+'y'	OK	"y"	3
+DqfLI,22+L[]	OK	"DqfLI"	5
+i	OK	"i"	1
+L-I;["a".uuid]]I;.B;	OK	"L-I"	3
+[B; ]	OK	[B;]	5
+\	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+bf0I;"a"	OK	"bf0I"	4
+'y'	OK	"y"	3
+true	OK	1b	4
+uuid_e\N{L;	OK	"uuid_e"	6
+L)[D(:x0qXD	OK	"L"	1
+1.5	OK	1.5d	3
+L)\N{B;(\u0041Le0bB;	OK	"L"	1
+b\5(e,bf)"	OK	"b"	1
+6	OK	6	1
+L0['i59(q9uu	OK	"L0"	2
+-1	OK	-1	2
+uil,x[3	OK	"uil"	3
+{b:[1.5,bool-(1)],}	ERR	No such operation: bool-/1 at position 16: ...5,bool-(1)<--[HERE]
+1-	OK	1	1
+i:.DX+	OK	"i"	1
+861E3(2L47I+	OK	861000.0d	5
+q3u:7_	OK	"q3u"	3
+1ub1.50]1B;;bool}0x\	OK	1b	3
+L;0b;sI;)a\:fI;-	OK	"L"	1
+ DDttL_qU}eI	OK	"DDttL_qU"	9
+z	OK	"z"	1
+Bat{a	OK	"Bat"	3
+-7-uz	OK	-7	2
+I;;(_	OK	"I"	1
+1LSaFt5LI)f	OK	1L	2
+d]e-.6t\	OK	"d"	1
+"x"a"	OK	"x"	3
+D+,B	OK	"D+"	2
+B;)\0xb)10\x	OK	"B"	1
+S'[ ;,Ses-e\	OK	"S"	1
+b'sau1.51\N{	OK	"b"	1
+qbufE0'1	OK	"qbufE0"	6
+I	OK	"I"	1
+[]_eB;_;}uuid	OK	[]	2
+.1.5[-B;abool\	OK	0.1d	2
+e:	OK	"e"	1
+{	ERR	Expected literal " at position 1: {<--[HERE]
+bool(1)	OK	1b	7
+b7uIF{	OK	"b7uIF"	5
+uuid\x+00	OK	"uuid"	4
+l}u-BIX]z	OK	"l"	1
+dS2"]0,2x4,	OK	"dS2"	3
+[B;]	OK	[B;]	4
+E{+xU u	OK	"E"	1
+L;L)f	OK	"L"	1
+_B;"_	OK	"_B"	2
+trueL;-f0b_I;	OK	"trueL"	5
+i}e1s	OK	"i"	1
+b0E} 	OK	"b0E"	3
+"x"	OK	"x"	3
+z	OK	"z"	1
+{b:.5,b:z }	OK	{b:"z"}	11
+ub-].utrue{sbool"a"uuid	OK	"ub-"	3
+trueub	OK	"trueub"	6
+ub1.5 ub-_}}bool-u	OK	"ub1.5"	5
+[0xFF,1b,-0.0f]	OK	[255,1b,0.0f]	15
+B;1.5b0I;0	OK	"B"	1
+U:US8(:ba]-u	OK	"U"	1
+3L	OK	3L	2
+1	OK	1	1
+3,++57zsDBz	OK	3	1
+4	OK	4	1
+5uIx)t:9r	OK	5	3
+r_bt"'	OK	"r_bt"	4
+.5	OK	0.5d	2
+2s	OK	2s	2
+Iqt	OK	"Iqt"	3
+uL;	OK	"uL"	2
+u."x	OK	"u."	2
+0buuid]_L;L';,ub	OK	0b	2
+0\u}0e]u 	OK	0	1
+"x"	OK	"x"	3
+zX	OK	"zX"	2
+bool(1)	OK	1b	7
+[]	OK	[]	2
+t\tf-	OK	"t"	1
+I;I;:true+u	OK	"I"	1
+]	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+_l5XE	OK	"_l5XE"	5
+aatS91xt7}r:	OK	"aatS91xt7"	9
+SF._6US\r	OK	"SF._6US"	7
+qd)x}U62f5	OK	"qd"	2
+e3L	OK	"e3L"	3
+1]:B;trueL;	OK	1	1
+sxFF	OK	"sxFF"	4
+9({ied;()lU_	OK	9	1
+-0.0f	OK	0.0f	5
+uuid	OK	"uuid"	4
+8)2)	OK	8	1
+a1truea[1.5e_L;}a;	OK	"a1truea"	7
+buX Ls	OK	"buX"	3
+ .5	OK	0.5d	3
+fS_;;(}i5;	OK	"fS_"	3
+{	ERR	Expected literal " at position 1: {<--[HERE]
+:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+zuEe	OK	"zuEe"	4
+1.5	OK	1.5d	3
+-8t7"8	OK	-8	2
+uuid0x\;,a	OK	"uuid0x"	6
+42l'"qa-,0	OK	42L	3
+4\;ra3"Ssq]	OK	4	1
+Fua7xIE2	OK	"Fua7xIE2"	8
+esbool"a"  -	OK	"esbool"	6
+DIqfSU	OK	"DIqfSU"	6
+0x0x-	OK	0	3
+\N{	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+1L;1.5\u0041bool0bI;_{	OK	1L	2
+,	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+:	ERR	Expected a valid unquoted string at position 0: <--[HERE]
+521	OK	521	3
+-1b	OK	-1b	3
+z2s.)X)+5 	OK	"z2s."	4
+uxDr7	OK	"uxDr7"	5
+sS;[qB	OK	"sS"	2
+2s	OK	2s	2
+-0\N{0f	OK	0	2
+-0.0	OK	0.0d	4
+f	OK	"f"	1
+fbD4I. 095	OK	"fbD4I."	6
+{b:-1,}	OK	{b:-1}	7
+s	OK	"s"	1
+true	OK	1b	4
+L0	OK	"L0"	2
+bI;'(_[1.5\	OK	"bI"	2
+0"a"I;_)_L;	OK	0	1
+s::{bool\N{\u0041{]-.	OK	"s"	1
+1.5b0bL;0uuidL\xbool:-B;	OK	1.5d	3
+9	OK	9	1
+ub]	OK	"ub"	2
+_]r28Xaqu7	OK	"_"	1
+[2d,1_1.500]	OK	[2.0d,11.5d]	12
+1.5([\x.bool}}b.	OK	1.5d	3
+0b\[;"a"_[;	OK	0b	2
+1.5	OK	1.5d	3
+1.5 "a"	OK	1.5d	3

@@ -24,6 +24,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 })
 public class SignBlockEntity extends BlockEntity {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("Furnace");
+
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SignBlockEntity.class);
 
     private UUID playerWhoMayEdit;
@@ -136,17 +138,41 @@ public class SignBlockEntity extends BlockEntity {
     /** canExecuteClickCommands: 밀랍 칠이고 그 면에 클릭 명령이 있다. */
     public boolean canExecuteClickCommands(boolean front, boolean filtering) { return isWaxed && text(front).hasAnyClickCommands(filtering); }
 
-    /** executeClickCommandsIfPresent: 줄마다 run_command 클릭이면 명령을 실행한다. 하나라도 있었으면 true(플러그인이 취소한 줄을 만나면 거기서 false). */
+    /** executeClickCommandsIfPresent: 줄마다 run_command 는 명령, show_dialog 는 대화 창, custom 은 기록만. 하나라도 있었으면 true(플러그인이 취소한 명령 줄을 만나면 거기서 false). */
     public boolean executeClickCommandsIfPresent(BlockActor player, BlockLevel lv, boolean front, boolean filtering) {
         boolean any = false;
         for (Text t : text(front).messages(filtering)) {
             ClickEvent e = t.clickEvent();
-            if (e != null && e.action() == ClickEvent.Action.RUN_COMMAND) {
-                if (!lv.runSignCommand(player, pos, front, e.value())) return false;   // Paper: 이벤트가 취소되면 남은 줄은 보지 않고 false
-                any = true;
+            if (e == null) continue;
+            switch (e.action()) {
+                case RUN_COMMAND -> {
+                    if (!lv.runSignCommand(player, pos, front, e.value())) return false;   // Paper: 이벤트가 취소되면 남은 줄은 보지 않고 false
+                    any = true;
+                }
+                case SHOW_DIALOG -> {
+                    openDialog(player, e.value());
+                    any = true;
+                }
+                case CUSTOM -> {   // 바닐라 MinecraftServer.handleCustomClickAction 은 기록만 한다
+                    log.debug("Received custom click action {} with payload {}", e.value(), e.payload());
+                    any = true;
+                }
+                default -> { }
             }
         }
         return any;
+    }
+
+    private static void openDialog(BlockActor actor, String dialog) {
+        if (actor == null || !(actor.handle() instanceof org.domi.furnace.server.entity.Player p)) return;
+        try {
+            var packet = dialog.startsWith("{")
+                    ? org.domi.furnace.server.dialog.Dialogs.inline(org.domi.furnace.server.command.arguments.TagParser.parseTag(dialog))
+                    : org.domi.furnace.server.dialog.Dialogs.byId(dialog);
+            if (packet != null) p.send(packet);
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | org.domi.furnace.server.dialog.DialogData.Invalid ex) {
+            log.debug("Invalid dialog on sign: {}", ex.getMessage());
+        }
     }
 
     public void setAllowedPlayerEditor(UUID uuid) { playerWhoMayEdit = uuid; }

@@ -514,23 +514,25 @@ final class GenericHand {
     /** ArgumentSignatures: 8개까지 {name(16자), signature(256바이트)}. */
     static final Node ARGUMENT_SIGNATURES = limitedList(struct(List.of("name", "signature"), List.of(string(16), fixedBytes(256))), 8);
 
-    /** LastSeenMessages.Update: {offset, acknowledged} — acknowledged 는 고정 20비트 집합(3바이트, 비트 i = 최근 i 번째)을 정수 마스크로. */
+    /** LastSeenMessages.Update: {offset, acknowledged, checksum} — acknowledged 는 고정 20비트 집합(3바이트, 비트 i = 최근 i 번째)을 정수 마스크로, checksum 은 1바이트. */
     static final Node LAST_SEEN_UPDATE = node(PacketStruct.class, b -> {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("offset", Types.readVarInt(b));
         m.put("acknowledged", b.readUnsignedByte() | b.readUnsignedByte() << 8 | b.readUnsignedByte() << 16);
+        m.put("checksum", b.readByte());
         return PacketStruct.of(m);
     }, (o, v) -> {
         PacketStruct s = (PacketStruct) v;
-        if (!s.names().equals(List.of("offset", "acknowledged")) || !(s.asMap().get("offset") instanceof Integer off)
-                || !(s.asMap().get("acknowledged") instanceof Integer mask)) {
-            throw new IllegalArgumentException("must be {offset: Integer, acknowledged: Integer}: " + s);
+        if (!s.names().equals(List.of("offset", "acknowledged", "checksum")) || !(s.asMap().get("offset") instanceof Integer off)
+                || !(s.asMap().get("acknowledged") instanceof Integer mask) || !(s.asMap().get("checksum") instanceof Byte checksum)) {
+            throw new IllegalArgumentException("must be {offset: Integer, acknowledged: Integer, checksum: Byte}: " + s);
         }
         if (mask < 0 || mask > 0xFFFFF) throw new IllegalArgumentException("acknowledged must be 20 bits (0~0xFFFFF): " + mask);
         Types.writeVarInt(o, off);
         o.writeByte(mask);
         o.writeByte(mask >> 8);
         o.writeByte(mask >> 16);
+        o.writeByte(checksum);
     });
 
     /** ServerLinks.KnownLinkType(번호 = 서수, 바이트코드 확인). */

@@ -23,7 +23,7 @@ public final class NbtTagArgument implements ArgumentType<NbtTagArgument.Tag> {
     public static Object getNbtTag(CommandContext<CommandSource> ctx, String name) { return ctx.getArgument(name, Tag.class).value(); }
 
     @Override
-    public Tag parse(StringReader reader) throws CommandSyntaxException { return new Tag(new TagParser(reader).readValue()); }
+    public Tag parse(StringReader reader) throws CommandSyntaxException { return new Tag(TagParser.parseAsArgument(reader)); }
 
     @Override
     public Collection<String> getExamples() { return EXAMPLES; }

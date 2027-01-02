@@ -94,7 +94,7 @@ class SelectorOptionsTest {
         assertTrue(selfHit("@s[nbt={Tags:[\"p\"]}]"));
         assertFalse(selfHit("@s[nbt=!{Tags:[\"p\"]}]"));
         assertFalse(selfHit("@s[nbt={Tags:[\"q\"]}]"));
-        assertEquals("argument.nbt.expected.key", key("@e[nbt={,}]"));
+        assertEquals("argument.literal.incorrect", key("@e[nbt={,}]"));   // 1.21.5 SNBT 문법(바닐라 1.21.8 과 같은 문구)
     }
 
     @Test

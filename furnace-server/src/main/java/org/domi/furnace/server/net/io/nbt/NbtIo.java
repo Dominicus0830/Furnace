@@ -59,9 +59,10 @@ public final class NbtIo {
             case TAG_LONG_ARRAY -> { long[] a = (long[]) v; out.writeInt(a.length); for (long x : a) out.writeLong(x); }
             case TAG_LIST -> {
                 NbtList l = (NbtList) v;
-                out.writeByte(l.size() == 0 ? TAG_END : l.elementType());
+                byte raw = l.rawType();
+                out.writeByte(raw);
                 out.writeInt(l.size());
-                for (Object item : l.items()) writePayload(out, l.elementType(), item);
+                for (Object item : l.items()) writePayload(out, raw, NbtList.wrap(raw, item));
             }
             case TAG_COMPOUND -> writeCompoundPayload(out, (NbtCompound) v);
             default -> throw new IllegalArgumentException("unsupported tag: " + type);
@@ -173,7 +174,7 @@ public final class NbtIo {
                 byte et = in.readByte();
                 int n = in.readInt();
                 NbtList l = new NbtList(et);
-                for (int i = 0; i < n; i++) l.add(readPayload(in, et, depth + 1));
+                for (int i = 0; i < n; i++) l.addAndUnwrap(readPayload(in, et, depth + 1));
                 yield l;
             }
             case TAG_COMPOUND -> readCompoundPayload(in, depth);
@@ -271,9 +272,10 @@ public final class NbtIo {
                 }
                 case TAG_LIST -> {
                     NbtList list = (NbtList) v;
-                    b(list.size() == 0 ? TAG_END : list.elementType());
+                    byte raw = list.rawType();
+                    b(raw);
                     i(list.size());
-                    for (Object item : list.items()) payload(list.elementType(), item);
+                    for (Object item : list.items()) payload(raw, NbtList.wrap(raw, item));
                 }
                 case TAG_COMPOUND -> compound((NbtCompound) v);
                 default -> throw new IllegalArgumentException("unsupported tag: " + type);
@@ -368,7 +370,7 @@ public final class NbtIo {
                     byte et = b();
                     int k = i();
                     NbtList list = new NbtList(et);
-                    for (int j = 0; j < k; j++) list.add(payload(et, depth + 1));
+                    for (int j = 0; j < k; j++) list.addAndUnwrap(payload(et, depth + 1));
                     yield list;
                 }
                 case TAG_COMPOUND -> compound(depth);
