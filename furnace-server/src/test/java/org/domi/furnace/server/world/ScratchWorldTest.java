@@ -71,6 +71,13 @@ class ScratchWorldTest {
         }).join();
     }
 
+    private static int columnHash(NoiseWorldSource source) {
+        ChunkColumn col = source.generateIsolated(0, 0);
+        int h = 1;
+        for (int y = col.minY(); y <= col.maxY(); y++) for (int i = 0; i < 256; i++) h = h * 31 + col.getBlock(i & 15, y, i >> 4);
+        return h;
+    }
+
     private int stone() { return reg.defaultStateId("minecraft:stone"); }
 
     @Test
@@ -99,6 +106,34 @@ class ScratchWorldTest {
             for (int[] c : new int[][] {{1, 0}, {0, 1}, {-1, -1}}) {
                 assertEquals(chunkHash(b, c[0], c[1]), chunkHash(s, c[0], c[1]), "청크 " + c[0] + "," + c[1]);
             }
+        } finally {
+            manager.closeScratch(s);
+        }
+    }
+
+    /** 원래 월드의 furnace.yml 구조물 시드와 평평한 기반암도 따라간다 — 아니면 다시 만든 땅의 구조물 자리와 기반암이 원래 땅과 다르다. */
+    @Test
+    void scratchUsesTheOriginalsWorldGenerationSettings() throws Exception {
+        World a = create(WorldCreator.named("set").seed(77L).build());
+        a.gameHolder(org.domi.furnace.server.config.game.GameFixtures.holder("world-generation:\n  flat-bedrock: true\nseeds:\n  village: 12345\n  features: \"ore_dirt=9\"\n"));
+        World s = manager.createScratch(a, 77L, "set");
+        try {
+            var sets = NoiseWorldSource.of(s.worldSource()).structureEngine().registry().sets();
+            assertEquals(12345, sets.get("minecraft:villages").spread().salt());
+            int bedrock = reg.defaultStateId("minecraft:bedrock");
+            ChunkPos cp = new ChunkPos(0, 0);
+            s.awaitChunk(cp);
+            assertEquals(256, s.submitAtChunk(cp, r -> {
+                int n = 0;
+                ChunkColumn col = r.ownedChunk(0, 0);
+                for (int y = col.minY(); y < col.minY() + 6; y++) for (int i = 0; i < 256; i++) if (col.getBlock(i & 15, y, i >> 4) == bedrock) n++;
+                return n;
+            }).join(), "맨 아래 한 층만");
+            assertEquals(chunkHash(a, 0, 0), chunkHash(s, 0, 0));
+            NoiseWorldSource copy = NoiseWorldSource.of(a.worldSource()).freshCopy(77L);
+            int withSeed = columnHash(copy);
+            copy.featureSeeds("");
+            assertNotEquals(withSeed, columnHash(copy), "생성기 사본도 장식 시드를 따른다");
         } finally {
             manager.closeScratch(s);
         }

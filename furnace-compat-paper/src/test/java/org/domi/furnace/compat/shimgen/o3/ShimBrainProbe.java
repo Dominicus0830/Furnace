@@ -85,11 +85,42 @@ public final class ShimBrainProbe {
             List<String> out = new ArrayList<>(on(() -> probe(villager, pig, (LivingEntity) ((CraftEntity) Compat.player(tp.player())).getHandle())));
             behaviors(villager, out);
             boundFields(villager, out);
+            detached(out);
             return out;
         } finally {
             server.close();
             server = null;
         }
+    }
+
+    /** 아직 월드에 넣지 않은 몹의 기억·막대 가속 상태: 정하면 바로 읽히고, 넣은 뒤 서버 몹에도 있다. 행동은 월드에서만 돈다. */
+    static void detached(List<String> out) {
+        Mob piglin = (Mob) EntityType.PIGLIN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND), strider = (Mob) EntityType.STRIDER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        MemoryModuleType<Boolean> hunted = mem("HUNTED_RECENTLY");
+        Brain<?> brain = piglin.getBrain();
+        check(out, "detached memory at first", false, brain.hasMemoryValue(hunted));
+        brain.setMemoryWithExpiry(hunted, true, 6000L);
+        check(out, "detached memory", Optional.of(true), brain.getMemory(hunted));
+        check(out, "detached memory expiry", 6000L, brain.getTimeUntilExpiry(hunted));
+        try {
+            piglin.getBrain().getRunningBehaviors();
+            out.add("detached getRunningBehaviors did not throw");
+        } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
+            // 행동은 월드에서만
+        }
+        check(out, "detached memory after a refused call", true, brain.hasMemoryValue(hunted));
+        var steering = new org.domi.furnace.compat.nms.NmsLinkedSteering(strider);
+        check(out, "detached saddle at first", false, steering.hasSaddle());
+        steering.setSaddle(true);
+        check(out, "detached saddle", true, steering.hasSaddle());
+        for (Mob m : List.of(piglin, strider)) m.setPos(new Vec3(at.x() + 0.5, at.y(), at.z() + 2.5));
+        on(() -> {
+            check(out, "added", true, level.addFreshEntity(piglin, SpawnReason.CUSTOM) && level.addFreshEntity(strider, SpawnReason.CUSTOM));
+            check(out, "expiry after adding", 6000L, serverMob(piglin).getBrain().memoryValue(org.domi.furnace.server.entity.ai.brain.MemoryModuleType.HUNTED_RECENTLY).getTimeToLive());
+            check(out, "memory after adding", Optional.of(true), piglin.getBrain().getMemory(hunted));
+            check(out, "saddle after adding", true, steering.hasSaddle());
+            return null;
+        });
     }
 
     /** 시험용 반사: 서버 객체의 선언 필드. */

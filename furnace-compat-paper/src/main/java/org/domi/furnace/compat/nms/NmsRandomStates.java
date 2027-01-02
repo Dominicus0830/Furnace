@@ -66,4 +66,35 @@ public final class NmsRandomStates {
         r.furnaceBindWorld(world);
         return r;
     }
+
+    /** CraftBukkit 이 Bukkit 생성기로 감싼 것이면 안쪽 생성기. 감싸는 클래스는 전체 껍데기에만 있어 이름으로 찾는다. */
+    private static net.minecraft.world.level.chunk.ChunkGenerator delegate(net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        if (!generator.getClass().getName().equals("org.bukkit.craftbukkit.generator.CustomChunkGenerator")) return generator;
+        try {
+            return (net.minecraft.world.level.chunk.ChunkGenerator) generator.getClass().getMethod("getDelegate").invoke(generator);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * 플러그인이 준 생성기의 난수 상태 — 바닐라 {@code ChunkMap} 생성자 그대로: 노이즈 생성기면 그 설정, 아니면 {@code dummy()}, 시드는 레벨의 것.
+     * CraftBukkit 이 감싼 생성기({@code CustomChunkGenerator})는 안쪽 생성기로 본다.
+     */
+    public static RandomState of(net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.server.level.ServerLevel level) {
+        World world = level.getWorld().furnaceHandle();
+        var inner = delegate(generator);
+        if (CREATE == null || inner.furnaceWorld() != null && inner.furnaceWorld().seed() == world.seed()) return create(CREATE == null ? world : inner.furnaceWorld());
+        NoiseGeneratorSettings settings = inner instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator n ? n.settings.value() : NoiseGeneratorSettings.dummy();
+        RandomState r;
+        try {
+            r = (RandomState) CREATE.invokeExact(settings, (HolderGetter) NmsNoiseData.noises(), level.getSeed());
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+        r.furnaceBindWorld(world);
+        return r;
+    }
 }

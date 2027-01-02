@@ -42,7 +42,7 @@ import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.world.Location;
 import org.domi.furnace.compat.paper.UnsupportedFeature;
 
-public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEntity {
+public class DetachedEntityHandle implements Entity, ChunkInternals.DetachedPortReceiver {
 
     private static final System.Logger LOG = System.getLogger("FurnaceCompat");
 
@@ -69,7 +69,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         /**
          * 조작 하나를 세션에 재생하고(실패하면 던지고 기록하지 않는다) 성공하면 조작 목록에 붙인다. 돌려줌: 그 호출의 결과({@link DetachedEntityData#lastResult}).
          */
-        Object recordForResult(EntityOp.StateCall op);
+        Object recordForResult(EntityOp op);
 
         /** 넣는 중이거나 넣은 뒤의 서버 엔티티 핸들(스폰 이벤트 전에 정해진다). 아직 아니면 null. 잠금 없이 읽는다. */
         Entity target();
@@ -141,6 +141,19 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
 
     @Override
     public String toString() { return "DetachedEntity[" + src.kind() + "]"; }
+
+    // ------------------------------------------------------------------ 이식 줄
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T portCall(String what, boolean record, Function<Object, T> call) {
+        synchronized (src.lock()) {
+            if (src.adding() || src.target() != null) {
+                throw new org.domi.furnace.api.internal.port.PortRefused(what, "the entity was added to a world while this call was on its way");
+            }
+            return record ? (T) src.recordForResult(new EntityOp.PortCall(what, call)) : src.session().portRead(call);
+        }
+    }
 
     // ------------------------------------------------------------------ Entity
 

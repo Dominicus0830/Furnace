@@ -53,7 +53,13 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     }
 
     @Override
-    public org.domi.furnace.api.world.WorldSettings settings() { return new WorldSettingsImpl(name()); }
+    public org.domi.furnace.api.world.WorldSettings settings() { return new WorldSettingsImpl(settingsWorld()); }
+
+    /** 게임 설정을 찾는 월드 이름(임시 월드는 원래 월드의 것). */
+    String settingsWorld() {
+        String of = world.settingsWorld();
+        return of != null ? of : name();
+    }
 
     @Override
     public String dimension() { return world.dimension(); }

@@ -22,6 +22,9 @@ public final class NmsLevelFields {
     /** {@code Level.thunderLevel}: 서버 날씨 시계의 천둥 세기(보간 전, 비 세기를 곱하지 않은 값). */
     public static float thunderLevel(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().thunderStrength(); }
 
+    /** {@code ChunkMap.chunkGeneratorState}: 이 레벨의 구조물 배치 상태(처음 물을 때 만든다). */
+    public static net.minecraft.world.level.chunk.ChunkGeneratorStructureState chunkGeneratorState(net.minecraft.server.level.ChunkMap self) { return self.furnaceStructureState(); }
+
     /** {@code ServerLevel.structureCheck}. */
     public static net.minecraft.world.level.levelgen.structure.StructureCheck structureCheck(net.minecraft.server.level.ServerLevel self) { return self.furnaceStructureCheck(); }
 
@@ -48,5 +51,17 @@ public final class NmsLevelFields {
         Densities d = self.furnaceDensities;
         if (d == null || d.tick() != now) self.furnaceDensities = d = new Densities(now, new java.util.concurrent.ConcurrentHashMap<>());
         return d.values();
+    }
+
+    /** 바닐라 {@code LevelAccessor#dayTime} 의 기본 몸통 {@code level.getLevelData().getDayTime()}. 레벨 데이터 형식이 없는 얇은 틀에서는 UnsupportedNmsCall. */
+    public static long dayTimeOfData(net.minecraft.world.level.LevelAccessor level) {
+        Class<?> data;
+        try {
+            data = Class.forName("net.minecraft.world.level.storage.LevelData", false, NmsLevelFields.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new UnsupportedNmsCall("LevelAccessor#dayTime", "the level (" + level.getClass().getName() + ") has no level data in the shim");
+        }
+        Object d = NmsShellCalls.invoke(net.minecraft.world.level.LevelAccessor.class, "getLevelData", java.lang.invoke.MethodType.methodType(data), level);
+        return (Long) NmsShellCalls.invoke(data, "getDayTime", java.lang.invoke.MethodType.methodType(long.class), d);
     }
 }

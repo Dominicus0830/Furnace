@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Mob;
  * 바닐라 {@code Pig.steering}·{@code Strider.steering}(2026-12-19): 월드에 있는 돼지·스트라이더의 막대 가속 상태(안장·가속 시간·{@code boosting}·{@code boostTime})는
  * 서버 ItemBasedSteering 가 들고 있고, 이 보기는 공개 메서드를 전부 그 서버 객체로 넘긴다({@code EntityEdit.OnSteering} — 몹 주인 스레드에서 한 번에 하나).
  * 공개 필드 {@code boosting}·{@code boostTime} 은 명세 {@code => bound} 줄로 서버 필드에 닿는다. 생성자는 껍데기의 Paper 몸통(칸 세 개를 저장만 한다 — 쓰지 않는다).
- * 월드 밖 돼지는 서버 상태가 없어 UnsupportedNmsCall(다른 몹 보기와 같다).
+ * 월드 밖 돼지·스트라이더는 샌드박스 엔티티의 상태를 읽고, 쓰기는 기록해 넣을 때 다시 한다.
  */
 public final class NmsLinkedSteering extends ItemBasedSteering implements NmsBoundView {
 

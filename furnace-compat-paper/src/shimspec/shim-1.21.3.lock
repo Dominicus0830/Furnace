@@ -798,6 +798,7 @@ Q	net/minecraft/server/level/ChunkLevel
 M	net/minecraft/server/level/ChunkLevel	byStatus	(Lnet/minecraft/server/level/FullChunkStatus;)I	9	-
 M	net/minecraft/server/level/ChunkLevel	byStatus	(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)I	9	-
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider,net/minecraft/server/level/GeneratingChunkMap	-	-	paper-server-1.21.3
+F	net/minecraft/server/level/ChunkMap	chunkGeneratorState	Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;	18	-
 F	net/minecraft/server/level/ChunkMap	playerMap	Lnet/minecraft/server/level/PlayerMap;	18	-
 C	net/minecraft/server/level/ChunkMap$ChunkDistanceManager	33	net/minecraft/server/level/DistanceManager	-	-	1	paper-server-1.21.3
 C	net/minecraft/server/level/ChunkResult	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.3
@@ -6453,6 +6454,9 @@ R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	exitPortalLocation
 R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	gateways	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/List<Ljava/lang/Integer;>;>;
 F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;>;
 F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	DEFAULT	Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;	25	-
+C	net/minecraft/world/level/entity/ChunkStatusUpdateListener	1537	java/lang/Object	-	-	-	paper-server-1.21.3
+Q	net/minecraft/world/level/entity/ChunkStatusUpdateListener
+A	net/minecraft/world/level/entity/ChunkStatusUpdateListener	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/level/entity/EntityAccess	1537	java/lang/Object	-	-	-	paper-server-1.21.3
 C	net/minecraft/world/level/entity/EntityTypeTest	1537	java/lang/Object	-	<B:Ljava/lang/Object;T:TB;>Ljava/lang/Object;	-	paper-server-1.21.3
 C	net/minecraft/world/level/entity/LevelEntityGetter	1537	java/lang/Object	-	<T::Lnet/minecraft/world/level/entity/EntityAccess;>Ljava/lang/Object;	-	paper-server-1.21.3
