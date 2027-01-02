@@ -178,7 +178,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal, ImplicitCompo
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        setVariant(Math.floorMod(tag.getIntOr0("Variant"), 5));
+        setVariant(Math.clamp(tag.getIntOr0("Variant"), 0, 4));   // ByIdMap CLAMP
     }
 
     /** 바닐라 Parrot.jukebox·partyParrot: 서버는 setRecordPlayingNearby 를 부르지 않는다(클라이언트가 부른다) — 그래서 서버에선 늘 false. */

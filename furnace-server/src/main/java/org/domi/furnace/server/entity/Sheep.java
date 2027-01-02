@@ -161,7 +161,7 @@ public class Sheep extends Animal implements ImplicitComponents {
         int color = level.gameEvents().sheepDyeWool(p, this, dye.id());
         if (color < 0) return false;   // Paper: 취소하면 PASS(소리는 이미 났다)
         setColor(DyeColor.byId(color));
-        if (!p.vitals().isCreative()) inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
+        if (!p.vitals().instabuild()) inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
         return true;
     }
 

@@ -269,7 +269,7 @@ public interface Leashable {
             ItemStack worn = m.getItemBySlot(slot);
             var equip = org.domi.furnace.server.item.Equippable.of(worn);
             if (equip == null || !equip.canBeSheared()) continue;
-            if (!p.hasInfiniteMaterials() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0) continue;
+            if (!p.vitals().isCreative() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0) continue;
             PlayerActor actor = new PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
             org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(m.level, actor, hand, held, 1);
             float up = EntityAttachments.averagePassengerY(m.type(), m.bbHeight(), m.dimensionScale());

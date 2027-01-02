@@ -90,7 +90,7 @@ public class Mooshroom extends AbstractCow implements ImplicitComponents {
                 particleRandom(2);   // 이미 가지고 있으면 연기 입자만
                 return true;
             }
-            if (!p.vitals().isCreative()) {
+            if (!p.vitals().instabuild()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
@@ -103,7 +103,7 @@ public class Mooshroom extends AbstractCow implements ImplicitComponents {
     }
 
     private void swapHeld(Player p, int hand, ItemStack held, ItemStack out, org.domi.furnace.server.world.Region region) {
-        if (p.vitals().isCreative()) return;
+        if (p.vitals().instabuild()) return;
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
         ItemStack rest = held.withCount(held.count() - 1);
