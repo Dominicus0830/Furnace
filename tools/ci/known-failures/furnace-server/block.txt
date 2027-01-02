@@ -9,9 +9,6 @@ org.domi.furnace.server.block.BlockEntityParityM8Test#signResolvesOnlyFacesReadI
 org.domi.furnace.server.block.BlockEntityParityM8Test#spawnerLoadsPassengersAtSamePlaceAndAppliesEquipment
 org.domi.furnace.server.block.BlockExperienceDropTest#silkTouchGivesNothingButStillDrawsSample
 org.domi.furnace.server.block.BlockTypesTest#everyDefinitionType_hasPortedBehavior
-org.domi.furnace.server.block.NeighborUpdaterOrderTest#inertTable_knowsWhoReacts
-org.domi.furnace.server.block.RandomTickRatesTest#blockChangesAreSeparateFromGrowth
-org.domi.furnace.server.block.RandomTickTest#tickChunk_decaysUnconnectedLeaves
 org.domi.furnace.server.block.SaplingBonemealGrowthTest#*
 org.domi.furnace.server.block.types.BlockTypeRegistrationTest#everyBlockTypeInTheTableHasBehavior
 org.domi.furnace.server.loot.BlockEntityLootTest#namedChestKeepsOnlyName
@@ -23,6 +20,5 @@ org.domi.furnace.server.plugin.ContainerLockE2ETest#lockCheckCustomKeyItem
 org.domi.furnace.server.plugin.ContainerLockE2ETest#lockedChestDoesNotOpenWithoutKey
 org.domi.furnace.server.plugin.ContainerLockE2ETest#review398DefaultWithSubscriberRightKeyOpens
 org.domi.furnace.server.plugin.ContainerLockE2ETest#review398HeldItemIsHandAtClick
-org.domi.furnace.server.plugin.PluginApiBlockEventsTest#leavesDecayCancelKeepsLeaves
 org.domi.furnace.server.plugin.PluginBlockHandleTest#blockStateIdsRoundTrip
 org.domi.furnace.server.world.ContainerBlockEntityTest#customNameAndHopperCooldownSurvive
