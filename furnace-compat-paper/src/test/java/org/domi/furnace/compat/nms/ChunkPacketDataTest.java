@@ -76,8 +76,8 @@ class ChunkPacketDataTest {
             assertArrayEquals(sent.furnaceBuffer(), made.furnaceBuffer(), "구역 바이트");
             assertArrayEquals(made.furnaceBuffer(), info.getBuffer());
             var heights = made.getHeightmaps();
-            for (String key : List.of("MOTION_BLOCKING", "WORLD_SURFACE")) {
-                assertArrayEquals(sent.getHeightmaps().getLongArray(key), heights.getLongArray(key), key);
+            for (var key : List.of(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE)) {
+                assertArrayEquals(sent.getHeightmaps().get(key), heights.get(key), key.toString());
             }
             assertEquals(blockEntities(sent), blockEntities(made), "블록 엔티티");
 

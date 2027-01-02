@@ -7,7 +7,8 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.MobSpawnSettings.MobSpawnCost;
@@ -20,16 +21,16 @@ public final class NmsMobSpawns {
     private NmsMobSpawns() {}
 
     /** 종류별 스폰 목록(정의에 적힌 순서 그대로 — 무작위 고르기가 순서를 따른다). 바닐라 형식이 없는 플러그인 종류는 빠진다. */
-    public static Map<MobCategory, WeightedRandomList<SpawnerData>> lists(BiomeDefinition source) {
+    public static Map<MobCategory, WeightedList<SpawnerData>> lists(BiomeDefinition source) {
         if (source.spawners().isEmpty()) return Map.of();
         return new NmsWorldgen.LazyMap<>("MobSpawnSettings#spawners", () -> {
-            Map<MobCategory, WeightedRandomList<SpawnerData>> out = new EnumMap<>(MobCategory.class);
+            Map<MobCategory, WeightedList<SpawnerData>> out = new EnumMap<>(MobCategory.class);
             source.spawners().forEach((category, list) -> {
-                List<SpawnerData> entries = new ArrayList<>(list.size());
+                List<Weighted<SpawnerData>> entries = new ArrayList<>(list.size());
                 for (var s : list) {
-                    EntityType.byString(s.entityType()).ifPresent(type -> entries.add(new SpawnerData(type, s.weight(), s.minCount(), s.maxCount())));
+                    EntityType.byString(s.entityType()).ifPresent(type -> entries.add(new Weighted<>(new SpawnerData(type, s.minCount(), s.maxCount()), s.weight())));
                 }
-                out.put(MobCategory.valueOf(category.name()), WeightedRandomList.create(entries));
+                out.put(MobCategory.valueOf(category.name()), WeightedList.of(entries));
             });
             return Collections.unmodifiableMap(out);
         });
@@ -46,11 +47,12 @@ public final class NmsMobSpawns {
     }
 
     /** 바닐라 빌더로 만든 스폰 설정 → 서버 정의(스폰 부분만 뜻이 있다). */
-    public static BiomeDefinition definition(float creatureProbability, Map<MobCategory, WeightedRandomList<SpawnerData>> lists, Map<EntityType<?>, MobSpawnCost> costs) {
+    public static BiomeDefinition definition(float creatureProbability, Map<MobCategory, WeightedList<SpawnerData>> lists, Map<EntityType<?>, MobSpawnCost> costs) {
         BiomeDefinition.Builder out = BiomeDefinition.builder().creatureSpawnProbability(creatureProbability);
         lists.forEach((category, list) -> {
-            for (SpawnerData s : list.unwrap()) {
-                out.spawner(SpawnCategory.valueOf(category.name()), EntityType.getKey(s.type).toString(), s.getWeight().asInt(), s.minCount, s.maxCount);
+            for (Weighted<SpawnerData> e : list.unwrap()) {
+                SpawnerData s = e.value();
+                out.spawner(SpawnCategory.valueOf(category.name()), EntityType.getKey(s.type()).toString(), e.weight(), s.minCount(), s.maxCount());
             }
         });
         costs.forEach((type, cost) -> out.spawnCost(EntityType.getKey(type).toString(), cost.energyBudget(), cost.charge()));

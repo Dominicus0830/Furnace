@@ -33,6 +33,8 @@ class net.minecraft.stats.RecipeBook
 class net.minecraft.stats.ServerRecipeBook
   known:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookKnown read=any
   highlight:Ljava/util/Set; => org.domi.furnace.compat.nms.NmsServerFields.recipeBookHighlight read=any
+ref net.minecraft.stats.ServerRecipeBook$Packed
+  <init>(Lnet/minecraft/stats/RecipeBookSettings;Ljava/util/List;Ljava/util/List;)V
 ref net.minecraft.stats.ServerRecipeBook$DisplayResolver
   displaysForRecipe
 
@@ -44,7 +46,6 @@ class net.minecraft.world.item.Item
 # 아이템 속성 묶음(2026-12-20): 손 Item(Properties) 생성자의 인자 형식 — Paper 처럼 얼린 ITEM 레지스트리에서 던진다(조각 Item.java)
 ref net.minecraft.world.item.Item$Properties
 class net.minecraft.world.item.AirItem
-  block:Lnet/minecraft/world/level/block/Block; => NmsItemFields.block pure
 class net.minecraft.world.item.StandingAndWallBlockItem
   wallBlock:Lnet/minecraft/world/level/block/Block; => NmsItemFields.wallBlock pure
   attachmentDirection:Lnet/minecraft/core/Direction; => NmsItemFields.attachmentDirection pure
@@ -63,11 +64,6 @@ class net.minecraft.world.item.SignItem
 class net.minecraft.world.item.MobBucketItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.mobBucketType pure
   emptySound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.mobBucketSound pure
-ref net.minecraft.world.item.AnimalArmorItem$BodyType
-  EQUESTRIAN
-  CANINE
-class net.minecraft.world.item.AnimalArmorItem
-  bodyType:Lnet/minecraft/world/item/AnimalArmorItem$BodyType; => NmsItemFields.armorBodyType pure
 class net.minecraft.world.item.BoatItem
   entityType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.boatType pure
 class net.minecraft.world.item.SmithingTemplateItem
@@ -77,22 +73,19 @@ class net.minecraft.world.item.SmithingTemplateItem
   additionsSlotDescription:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionsSlotDescription pure
   baseSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.baseSlotIcons pure
   additionalSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionalSlotIcons pure
-class net.minecraft.world.item.BannerPatternItem
-  bannerPattern:Lnet/minecraft/tags/TagKey; => NmsItemFields.bannerPattern pure
 class net.minecraft.world.item.InstrumentItem
-  instruments:Lnet/minecraft/tags/TagKey; => NmsItemFields.instruments pure
 class net.minecraft.world.item.MinecartItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.minecartType pure
 class net.minecraft.world.item.SolidBucketItem
   placeSound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.solidBucketSound pure
-class net.minecraft.world.item.ArmorItem
 class net.minecraft.world.item.HangingEntityItem
   type:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.hangingType pure
 
 # 아이템 스택 컴포넌트 지도(12-05): 손 ItemStack#getComponents 가 돌려주는 살아 있는 보기(NmsStackComponents)의 형식
+class net.minecraft.core.component.DataComponentGetter
+  get
 ref net.minecraft.core.component.DataComponentMap
   iterator
-  get
   keySet
 
 # 위치에 따라 켜지는 마법 부여 효과(12-22): NmsLocationEnchantments 가 서버가 켜 둔 효과를 정의의 효과 객체로 바꾼다
@@ -103,6 +96,7 @@ ref net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect
 # 마법 부여 정의의 장비 칸 묶음(12-05): 손 Enchantment 가 서버 정의의 칸 이름을 바닐라 열거형으로 바꾼다
 ref net.minecraft.world.entity.EquipmentSlotGroup
   values
+  iterator
   getSerializedName
 
 # 통계(12-05): 손 조각 Stat 이 통계 종류·표시 형식을 이름으로 쓴다(몸통은 껍데기 복사)

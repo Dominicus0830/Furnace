@@ -4,12 +4,10 @@ package org.bukkit.craftbukkit.inventory;
 import com.google.common.base.Preconditions;
 import io.papermc.paper.potion.SuspiciousEffectEntry;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.SuspiciousStewMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -23,7 +21,7 @@ import org.domi.furnace.compat.paper.MetaKind;
 @DelegateDeserialization(SerializableMeta.class)
 public class CraftMetaSuspiciousStew extends CraftMetaItem implements SuspiciousStewMeta {
 
-    CraftMetaSuspiciousStew(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaSuspiciousStew(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.SUSPICIOUS_STEW; }

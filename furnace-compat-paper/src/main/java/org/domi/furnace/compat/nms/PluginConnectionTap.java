@@ -2,7 +2,6 @@
 package org.domi.furnace.compat.nms;
 
 import net.minecraft.network.Connection;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import org.domi.furnace.api.internal.ConnectionInternals;
 import org.domi.furnace.api.packet.ClientboundPacket;
@@ -37,7 +36,7 @@ public final class PluginConnectionTap implements ConnectionInternals.Tap {
             int found = 0;
             for (Class<?> k = type; k != null && k != Connection.class && k != net.minecraft.server.network.ServerGamePacketListenerImpl.class; k = k.getSuperclass()) {
                 if (declaresSend(k, Packet.class)) found |= 1;
-                if (declaresSend(k, Packet.class, PacketSendListener.class) || declaresSend(k, Packet.class, PacketSendListener.class, boolean.class)) found |= 2;
+                if (declaresSend(k, Packet.class, io.netty.channel.ChannelFutureListener.class) || declaresSend(k, Packet.class, io.netty.channel.ChannelFutureListener.class, boolean.class)) found |= 2;
             }
             return found;
         }
@@ -68,7 +67,7 @@ public final class PluginConnectionTap implements ConnectionInternals.Tap {
                 Packet<?> packet = PacketDelivery.fromFurnace(value);
                 if (replaced) listener.send(packet);
                 else if ((sends & 1) != 0) connection.send(packet);   // 한 칸짜리를 재정의하지 않았으면 바닐라 순서(2칸 → 3칸)
-                else connection.send(packet, (PacketSendListener) null);
+                else connection.send(packet, (io.netty.channel.ChannelFutureListener) null);
             }
         } catch (RuntimeException | LinkageError e) {   // 플러그인 코드 또는 바꾸지 못하는 값
             if (!failed) {

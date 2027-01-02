@@ -63,18 +63,21 @@ public final class NmsLinkedLootableData extends PaperLootableInventoryData impl
     }
 
     @Override
-    public void loadNbt(CompoundTag base) {
-        if (furnaceBound()) call("load", null, base.furnace(), null);
+    public void loadNbt(net.minecraft.world.level.storage.ValueInput base) {
+        if (furnaceBound()) call("load", null, org.domi.furnace.compat.nms.NmsValueIo.tag(base).furnace(), null);
         else super.loadNbt(base);
     }
 
     @Override
-    public void saveNbt(CompoundTag base) {
+    public void saveNbt(net.minecraft.world.level.storage.ValueOutput base) {
         if (!furnaceBound()) {
             super.saveNbt(base);
             return;
         }
         CompoundTag saved = CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) call("save", null, null, null));
-        if (saved.contains(ROOT)) base.put(ROOT, saved.get(ROOT));
+        if (!saved.contains(ROOT)) return;
+        CompoundTag own = new CompoundTag();
+        own.put(ROOT, saved.get(ROOT));
+        org.domi.furnace.compat.nms.NmsValueIo.write(base, own);
     }
 }

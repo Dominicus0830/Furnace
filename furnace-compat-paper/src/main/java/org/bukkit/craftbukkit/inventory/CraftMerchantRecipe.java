@@ -38,7 +38,7 @@ public class CraftMerchantRecipe extends MerchantRecipe {
     public CraftMerchantRecipe(org.bukkit.inventory.ItemStack result, int uses, int maxUses, boolean experienceReward, int experience, float priceMultiplier,
             int demand, int specialPrice, boolean ignoreDiscounts) {
         super(result, uses, maxUses, experienceReward, experience, priceMultiplier, demand, specialPrice, ignoreDiscounts);
-        this.handle = new MerchantOffer(new ItemCost(Items.AIR.builtInRegistryHolder(), 1, DataComponentPredicate.EMPTY, new ItemStack(Items.AIR, 1)),
+        this.handle = new MerchantOffer(new ItemCost(Items.AIR.builtInRegistryHolder(), 1, DataComponentExactPredicate.EMPTY, new ItemStack(Items.AIR, 1)),
                 Optional.empty(), CraftItemStack.asNMSCopy(result), uses, maxUses, experience, priceMultiplier, demand, ignoreDiscounts, this);
         setSpecialPrice(specialPrice);
         setExperienceReward(experienceReward);
@@ -94,17 +94,17 @@ public class CraftMerchantRecipe extends MerchantRecipe {
 
     private static ItemCost cost(org.bukkit.inventory.ItemStack ingredient) {
         ItemStack stack = CraftItemStack.asNMSCopy(ingredient);
-        // Paper: DataComponentPredicate.allOf(PatchedDataComponentMap.fromPatch(EMPTY, patch)) — 바뀐 값(지운 것 제외)만 순서대로 기대값으로
-        DataComponentPredicate.Builder builder = DataComponentPredicate.builder();
+        // Paper: DataComponentExactPredicate.allOf(PatchedDataComponentMap.fromPatch(EMPTY, patch)) — 바뀐 값(지운 것 제외)만 순서대로 기대값으로
+        DataComponentExactPredicate.Builder builder = DataComponentExactPredicate.builder();
         for (var entry : stack.getComponentsPatch().entrySet()) {
             if (entry.getValue().isPresent()) expect(builder, entry.getKey(), entry.getValue().get());
         }
-        DataComponentPredicate predicate = builder.build();
+        DataComponentExactPredicate predicate = builder.build();
         return new ItemCost(stack.getItemHolder(), stack.getCount(), predicate, stack);
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> void expect(DataComponentPredicate.Builder builder, net.minecraft.core.component.DataComponentType<?> type, Object value) {
+    private static <T> void expect(DataComponentExactPredicate.Builder builder, net.minecraft.core.component.DataComponentType<?> type, Object value) {
         builder.expect((net.minecraft.core.component.DataComponentType<? super T>) type, (T) value);
     }
 

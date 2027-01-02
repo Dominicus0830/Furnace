@@ -109,7 +109,7 @@ public final class ShimOwnerlessProbe {
             check(out, "removed goal stops", "stop high", high.log.get(high.log.size() - 1));
             check(out, "goals left", 1, selector.getAvailableGoals().size());
 
-            Inventory own = new Inventory(sp);
+            Inventory own = new Inventory(sp, new net.minecraft.world.entity.EntityEquipment());
             int before = own.getTimesChanged();
             own.setChanged();
             check(out, "own inventory count", before + 1, own.getTimesChanged());

@@ -87,7 +87,7 @@ ref net.minecraft.core.component.DataComponentExactPredicate
   allOf
   builder
   EMPTY
-  test(Lnet/minecraft/core/component/DataComponentMap;)Z
+  test(Lnet/minecraft/core/component/DataComponentGetter;)Z
 ref net.minecraft.core.component.DataComponentExactPredicate$Builder
   expect(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentExactPredicate$Builder;
   build
@@ -116,8 +116,8 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Doubles
 ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
   matches(I)Z
-ref net.minecraft.advancements.critereon.ItemSubPredicate
-  matches
+ref net.minecraft.advancements.critereon.DataComponentMatchers
+  test
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
 ref net.minecraft.world.LockCode

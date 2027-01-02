@@ -2,12 +2,10 @@
 package org.bukkit.craftbukkit.inventory;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BannerMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.compat.paper.ItemPdc;
@@ -21,13 +19,13 @@ public class CraftMetaBanner extends CraftMetaItem implements BannerMeta {
 
     static final String PATTERNS = "minecraft:banner_patterns";
 
-    CraftMetaBanner(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        this(work, flags, pdc, true);
+    CraftMetaBanner(ItemStack work, ItemPdc pdc) {
+        this(work, pdc, true);
     }
 
     /** normalize=false 는 복제 — 이미 메타가 든 겹(20 겹이 넘어도)을 그대로 옮긴다. */
-    private CraftMetaBanner(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc, boolean normalize) {
-        super(work, flags, pdc);
+    private CraftMetaBanner(ItemStack work, ItemPdc pdc, boolean normalize) {
+        super(work, pdc);
         if (normalize) normalizePatterns();
     }
 
@@ -97,7 +95,7 @@ public class CraftMetaBanner extends CraftMetaItem implements BannerMeta {
 
     @Override
     public CraftMetaBanner clone() {
-        CraftMetaBanner c = new CraftMetaBanner(work, EnumSet.copyOf(flags), pdc.copy(), false);
+        CraftMetaBanner c = new CraftMetaBanner(work, pdc.copy(), false);
         c.emptyLore = emptyLore;
         c.defaultModifiers = defaultModifiers;
         return c;

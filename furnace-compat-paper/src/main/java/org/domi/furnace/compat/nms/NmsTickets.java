@@ -15,7 +15,7 @@ import org.domi.furnace.api.world.ChunkTickets;
 import org.slf4j.LoggerFactory;
 
 /**
- * NMS 청크 티켓({@code ServerChunkCache#addRegionTicket}·{@code addTicketAtLevel}·{@code removeTicketAtLevel}) → Furnace 청크 티켓(N2b-6).
+ * NMS 청크 티켓({@code ServerChunkCache#addTicketWithRadius}·{@code addTicketAtLevel}·{@code removeTicketAtLevel}) → Furnace 청크 티켓(N2b-6).
  *
  * <p>바닐라 티켓 수준 L 은 중심에서 거리 d 인 청크를 수준 L+d 로 올린다(33 이하 = 로드, 32 이하 = 블록 틱, 31 이하 = 엔티티 틱). Furnace 티켓은
  * 반경 안을 "로드만"(ticking=false) 또는 "엔티티 틱까지"(ticking=true) 붙잡으므로, 반경 33−L 의 로드 티켓과 (L ≤ 31 이면) 반경 31−L 의 틱 티켓으로 옮긴다.
@@ -35,7 +35,7 @@ public final class NmsTickets {
     private static final Object LOCK = new Object();
 
     private static final class Entry {
-        final TicketType<?> type;
+        final TicketType type;
         final int level;
         final Object value;
         final FurnacePlugin owner;
@@ -43,7 +43,7 @@ public final class NmsTickets {
         final List<ChunkTicket> held = new ArrayList<>(2);   // LOCK 안에서만 만진다
         volatile long expiresAt;
 
-        Entry(TicketType<?> type, int level, Object value, FurnacePlugin owner) {
+        Entry(TicketType type, int level, Object value, FurnacePlugin owner) {
             this.type = type;
             this.level = level;
             this.value = value;
@@ -57,23 +57,32 @@ public final class NmsTickets {
         }
     }
 
+    /** Paper {@code ChunkSystemTicketType.create}: 값 비교기를 단 종류. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static <T> TicketType type(java.util.Comparator<T> comparator, long timeout) {
+        TicketType t = new TicketType(timeout, false, TicketType.TicketUse.LOADING_AND_SIMULATION);
+        t.moonrise$setIdentifierComparator(comparator);
+        return t;
+    }
+
     private static final Map<String, List<Entry>> BY_CHUNK = new ConcurrentHashMap<>();
 
     private static String key(ServerLevel level, ChunkPos pos) { return level.getWorld().getName() + "|" + pos.x + "," + pos.z; }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static boolean same(Entry e, TicketType<?> type, int level, Object value) {
+    private static boolean same(Entry e, TicketType type, int level, Object value) {
         if (e.type != type || e.level != level) return false;
         if (e.value == value) return true;
         if (e.value == null || value == null) return false;
-        return ((java.util.Comparator) type.getComparator()).compare(e.value, value) == 0;
+        java.util.Comparator c = type.moonrise$getIdentifierComparator();
+        return c == null ? e.value.equals(value) : c.compare(e.value, value) == 0;
     }
 
     /** 바닐라 addTicket(수준 L). L 이 33 보다 크면 로드되지 않는 티켓이라 바닐라처럼 아무것도 붙잡지 않는다(세기만 한다). */
-    public static <T> void add(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value) { tryAdd(level, type, pos, ticketLevel, value); }
+    public static <T> void add(ServerLevel level, TicketType type, ChunkPos pos, int ticketLevel, T value) { tryAdd(level, type, pos, ticketLevel, value); }
 
     /** {@link #add} 의 결과를 돌려주는 형(ChunkHolderManager#addTicketAtLevel): 새로 걸렸으면 참. */
-    public static <T> boolean tryAdd(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value) {
+    public static <T> boolean tryAdd(ServerLevel level, TicketType type, ChunkPos pos, int ticketLevel, T value) {
         FurnacePlugin owner = callerPlugin();
         if (owner == null) {
             NmsCaller.warnOnce("nms-ticket-owner", "compat.nms-ticket-owner-missing");
@@ -83,7 +92,7 @@ public final class NmsTickets {
     }
 
     /** 같은 (종류, 수준, 값) 티켓이 살아 있는가. */
-    public static <T> boolean has(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value) {
+    public static <T> boolean has(ServerLevel level, TicketType type, ChunkPos pos, int ticketLevel, T value) {
         synchronized (LOCK) {
             List<Entry> list = BY_CHUNK.get(key(level, pos));
             if (list != null) for (Entry e : list) if (same(e, type, ticketLevel, value) && e.alive()) return true;
@@ -93,7 +102,7 @@ public final class NmsTickets {
 
     /** 이 월드에 살아 있는 티켓마다 (청크, 같은 종류·수준·값의 NMS 티켓). to 는 잠금 밖에서 부른다. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void forEach(ServerLevel level, java.util.function.BiConsumer<ChunkPos, net.minecraft.server.level.Ticket<?>> to) {
+    public static void forEach(ServerLevel level, java.util.function.BiConsumer<ChunkPos, net.minecraft.server.level.Ticket> to) {
         List<Entry> now = new ArrayList<>();
         String prefix = level.getWorld().getName() + "|";
         synchronized (LOCK) {
@@ -105,7 +114,7 @@ public final class NmsTickets {
     }
 
     /** 주인을 아는 걸기(Bukkit {@code World#addPluginChunkTicket} 등). 새로 걸렸으면 true, 이미 같은 티켓이 살아 있으면(만료만 미룸) false. */
-    public static <T> boolean addFor(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value, FurnacePlugin owner) {
+    public static <T> boolean addFor(ServerLevel level, TicketType type, ChunkPos pos, int ticketLevel, T value, FurnacePlugin owner) {
         long now = Furnace.server().currentTick();
         String k = key(level, pos);
         var world = level.getWorld().furnaceHandle();
@@ -144,7 +153,7 @@ public final class NmsTickets {
 
     /** 그 청크에 살아 있는 {@code type} 티켓의 값들(ChunkHolderManager#getPluginChunkTickets 의 바탕). */
     @SuppressWarnings("unchecked")
-    public static <T> List<T> valuesAt(ServerLevel level, TicketType<T> type, ChunkPos pos) {
+    public static <T> List<T> valuesAt(ServerLevel level, TicketType type, ChunkPos pos) {
         List<T> out = new ArrayList<>();
         synchronized (LOCK) {
             List<Entry> list = BY_CHUNK.get(key(level, pos));
@@ -155,7 +164,7 @@ public final class NmsTickets {
 
     /** 이 월드에서 살아 있는 {@code type} 티켓을 (값 → 청크 위치들)로. */
     @SuppressWarnings("unchecked")
-    public static <T> java.util.Map<T, List<ChunkPos>> valuesIn(ServerLevel level, TicketType<T> type) {
+    public static <T> java.util.Map<T, List<ChunkPos>> valuesIn(ServerLevel level, TicketType type) {
         java.util.Map<T, List<ChunkPos>> out = new java.util.LinkedHashMap<>();
         String prefix = level.getWorld().getName() + "|";
         synchronized (LOCK) {
@@ -168,7 +177,7 @@ public final class NmsTickets {
     }
 
     /** 바닐라 removeTicket 의 결과를 돌려주는 형(DistanceManager#removeRegionTicketAtDistance): 푼 티켓이 있었으면 true. */
-    public static <T> boolean removeFor(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value) {
+    public static <T> boolean removeFor(ServerLevel level, TicketType type, ChunkPos pos, int ticketLevel, T value) {
         Entry found = null;
         String k = key(level, pos);
         synchronized (LOCK) {
@@ -189,7 +198,7 @@ public final class NmsTickets {
     }
 
     /** 이 월드에서 {@code type}·수준·값이 같은 티켓을 모두 푼다(DistanceManager#removeAllTicketsFor). */
-    public static <T> void removeAllFor(ServerLevel level, TicketType<T> type, int ticketLevel, T value) {
+    public static <T> void removeAllFor(ServerLevel level, TicketType type, int ticketLevel, T value) {
         List<Entry> gone = new ArrayList<>();
         String prefix = level.getWorld().getName() + "|";
         synchronized (LOCK) {
@@ -208,7 +217,7 @@ public final class NmsTickets {
     }
 
     /** 바닐라 removeTicket: 같은 (종류, 수준, 값) 티켓을 푼다. 없으면 아무 일도 없다. */
-    public static <T> void remove(ServerLevel level, TicketType<T> type, ChunkPos pos, int ticketLevel, T value) { removeFor(level, type, pos, ticketLevel, value); }
+    public static <T> void remove(ServerLevel level, TicketType type, ChunkPos pos, int ticketLevel, T value) { removeFor(level, type, pos, ticketLevel, value); }
 
     /** 주인 플러그인이 꺼졌다 — Furnace 는 그 플러그인의 티켓을 풀었으므로 표에서도 그 주인의 항목을 지운다(다시 켠 플러그인이 같은 티켓을 걸 수 있게, 옛 클래스로더도 놓는다). */
     public static void pluginDisabled(FurnacePlugin owner) {

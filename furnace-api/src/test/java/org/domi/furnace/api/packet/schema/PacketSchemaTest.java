@@ -84,7 +84,7 @@ class PacketSchemaTest {
 
         assertEquals(PacketDef.Kind.SINGLETON, s.packet("game", PacketDirection.CLIENTBOUND, "chunk_batch_start").orElseThrow().kind());
         TypeDecl slot = s.type("net.minecraft.world.entity.EquipmentSlot").orElseThrow();
-        assertEquals(List.of("MAINHAND", "OFFHAND", "FEET", "LEGS", "CHEST", "HEAD", "BODY"), slot.constants());
+        assertEquals(List.of("MAINHAND", "OFFHAND", "FEET", "LEGS", "CHEST", "HEAD", "BODY", "SADDLE"), slot.constants());
         assertEquals(TypeDecl.Kind.LIB, s.type("com.mojang.authlib.GameProfile").orElseThrow().kind());
         assertEquals("BossEvent.BossBarColor", s.type("net.minecraft.world.BossEvent$BossBarColor").orElseThrow().simpleName());
     }

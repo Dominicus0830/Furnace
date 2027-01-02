@@ -104,28 +104,6 @@ public final class NmsEntityFields {
     /** 바닐라 {@code LivingEntity.brain}: 몹은 서버 두뇌에 잇는 보기, 아니면 빈 두뇌(손 getBrain 과 같은 객체). */
     public static net.minecraft.world.entity.ai.Brain<?> brain(net.minecraft.world.entity.LivingEntity self) { return self.furnaceBrainField(); }
 
-    /**
-     * Paper {@code Projectile.cachedOwner}: 주인 엔티티의 캐시. 서버 값이 곧 사실이라(주인 UUID 를 레벨에서 찾는다 — 바닐라 getOwner 의 갱신 식과 같다)
-     * 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null. 다만 setOwner 로 받은 객체가 지워지지 않았고 주인 UUID 가 그대로면 그 객체다(Paper 캐시와 같다 — 월드 밖 주인).
-     */
-    public static net.minecraft.world.entity.Entity cachedOwner(net.minecraft.world.entity.projectile.Projectile self) {
-        java.util.UUID id = (java.util.UUID) self.furnaceNamedField("Projectile#cachedOwner", "Projectile#ownerUUID");
-        if (id == null) return null;
-        // Paper 처럼 캐시한 객체가 지워지지 않았으면 그것(월드 밖 주인도 — 레벨에서는 못 찾는다), 아니면 레벨에서 UUID 로
-        net.minecraft.world.entity.Entity o = self.furnaceOwnerObject();
-        if (o != null && !o.isRemoved() && id.equals(o.getUUID())) return o;
-        return self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
-    }
-
-    /**
-     * {@code cachedOwner} 쓰기: 캐시라 서버 값과 같거나 null(Paper getOwner 가 못 찾았을 때 비우는 대입)만 받는다 — 다른 엔티티를 넣는 것은
-     * 서버 주인을 바꾸는 일이라 UnsupportedNmsCall(주인은 setOwner 로).
-     */
-    public static void cachedOwner(net.minecraft.world.entity.projectile.Projectile self, net.minecraft.world.entity.Entity value) {
-        if (value == null || value == cachedOwner(self)) return;
-        throw new UnsupportedNmsCall("Projectile#cachedOwner", "assigning a different owner entity to the cache is not supported - use setOwner");
-    }
-
     /** Paper {@code AbstractArrow.pickup}: 줍기 규칙(서버 값 — 소유자 설정이 바꾸기도 해서 필드 짝 증명이 안 되는 줄이라 직접 연결). */
     public static net.minecraft.world.entity.projectile.AbstractArrow.Pickup pickup(net.minecraft.world.entity.projectile.AbstractArrow self) {
         return namedEnum(self, "AbstractArrow#pickup", net.minecraft.world.entity.projectile.AbstractArrow.Pickup.class);
@@ -140,43 +118,6 @@ public final class NmsEntityFields {
     public static boolean generation(net.minecraft.world.entity.Entity self) { return self.furnaceGenerationField(); }
 
     public static void generation(net.minecraft.world.entity.Entity self, boolean value) { self.furnaceSetGenerationField(value); }
-
-    /** Paper {@code ItemEntity.thrower}: 던진 사람의 UUID(서버 값 — 서버에 쓰기 메서드가 둘이라 이름 필드로 직접). */
-    public static java.util.UUID thrower(net.minecraft.world.entity.item.ItemEntity self) { return (java.util.UUID) self.furnaceNamedField("ItemEntity#thrower", "ItemEntity#thrower"); }
-
-    public static void thrower(net.minecraft.world.entity.item.ItemEntity self, java.util.UUID value) { self.furnaceSetNamedField("ItemEntity#thrower", "ItemEntity#thrower", value); }
-
-    /**
-     * Paper {@code ItemEntity.cachedThrower}: 던진 엔티티의 캐시. 서버 {@code thrower} UUID 를 레벨에서 찾아 늘 지금 값을 돌려주고(Paper getOwner 가 캐시가
-     * 지워졌을 때 UUID 로 다시 찾는 식과 같다), 지워졌거나 못 찾으면 null. 월드 밖 아이템은 기록한 UUID 로 찾아 레벨이 없으면 null.
-     */
-    public static net.minecraft.world.entity.Entity cachedThrower(net.minecraft.world.entity.item.ItemEntity self) {
-        java.util.UUID id = (java.util.UUID) self.furnaceNamedField("ItemEntity#cachedThrower", "ItemEntity#thrower");
-        if (id == null) return null;
-        return self.level() instanceof net.minecraft.server.level.ServerLevel l ? l.getEntity(id) : null;
-    }
-
-    /** {@code cachedThrower} 쓰기: 캐시라 서버 값과 같거나 null(Paper getOwner 가 지워진 캐시를 비우는 대입)만 받는다 — 던진 사람은 setThrower 로. */
-    public static void cachedThrower(net.minecraft.world.entity.item.ItemEntity self, net.minecraft.world.entity.Entity value) {
-        if (value == null || value == cachedThrower(self)) return;
-        throw new UnsupportedNmsCall("ItemEntity#cachedThrower", "assigning a different thrower entity to the cache is not supported - use setThrower");
-    }
-
-    /**
-     * Paper {@code PrimedTnt.owner}: 켠 생물. 서버 값이 곧 사실이라(주인 UUID 를 레벨에서 찾는다) 늘 지금 값을 돌려주고, 지워졌거나 못 찾으면 null.
-     * 차이: Paper 는 지워진 주인 객체도 그대로 쥐고 있지만 여기서는 null(의도한 차이 — 지워진 엔티티를 되살리지 않는다).
-     */
-    public static net.minecraft.world.entity.LivingEntity owner(net.minecraft.world.entity.item.PrimedTnt self) {
-        java.util.UUID id = (java.util.UUID) self.furnaceNamedField("PrimedTnt#owner", "PrimedTnt#ownerUuid");
-        if (id == null) return null;
-        return self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity le ? le : null;
-    }
-
-    /** {@code PrimedTnt.owner} 쓰기: 서버 값과 같거나 null 만 받는다 — 다른 생물을 넣는 것은 서버 주인을 바꾸는 일이라 UnsupportedNmsCall. */
-    public static void owner(net.minecraft.world.entity.item.PrimedTnt self, net.minecraft.world.entity.LivingEntity value) {
-        if (value == null || value == owner(self)) return;
-        throw new UnsupportedNmsCall("PrimedTnt#owner", "assigning a different owner to a primed TNT is not supported");
-    }
 
     /** Paper {@code Warden.angerManagement}: 서버 워든 분노 관리에 묶인 보기(워든마다 같은 객체). */
     public static net.minecraft.world.entity.monster.warden.AngerManagement angerManagement(net.minecraft.world.entity.monster.warden.Warden self) { return self.furnaceAngerField(); }
@@ -222,11 +163,33 @@ public final class NmsEntityFields {
         self.furnaceSetField("ExperienceOrb#sourceEntityId", EntityField.EXP_SOURCE_ENTITY_ID, value == null ? new java.util.UUID(0L, 0L) : value);
     }
 
-    /** Paper {@code Mob.handDropChances}(public final): 서버 몹의 손 드롭 확률 배열 그대로(원소 쓰기가 서버를 바꾼다). */
-    public static float[] handDropChances(net.minecraft.world.entity.Mob self) { return (float[]) self.furnaceField("Mob#handDropChances", EntityField.HAND_DROP_CHANCES); }
+    /** Paper {@code Mob.dropChances}: 장비 칸마다의 드롭 확률(서버 몹의 값으로 만든 불변 값 — 바닐라도 바꿀 때 새 값으로 갈아 끼운다). */
+    public static net.minecraft.world.entity.DropChances dropChances(net.minecraft.world.entity.Mob self) {
+        float[] v = (float[]) self.furnaceField("Mob#dropChances", EntityField.DROP_CHANCES);
+        var out = new java.util.EnumMap<net.minecraft.world.entity.EquipmentSlot, Float>(net.minecraft.world.entity.EquipmentSlot.class);
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) out.put(slot, v[slot.ordinal()]);
+        return new net.minecraft.world.entity.DropChances(out);
+    }
 
-    /** Paper {@code Mob.armorDropChances}(public final): 서버 몹의 방어구 드롭 확률 배열 그대로. */
-    public static float[] armorDropChances(net.minecraft.world.entity.Mob self) { return (float[]) self.furnaceField("Mob#armorDropChances", EntityField.ARMOR_DROP_CHANCES); }
+    /** {@code dropChances} 쓰기: 모든 칸의 확률을 서버 몹에 넣는다. */
+    public static void dropChances(net.minecraft.world.entity.Mob self, net.minecraft.world.entity.DropChances value) {
+        var slots = net.minecraft.world.entity.EquipmentSlot.values();
+        float[] v = new float[slots.length];
+        for (var slot : slots) v[slot.ordinal()] = value.byEquipment(slot);
+        self.furnaceSetField("Mob#dropChances", EntityField.DROP_CHANCES, v);
+    }
+
+    /** Paper {@code EyeOfEnder.target}: 날아갈 자리(signalTo 전이면 null). 서버는 좌표 셋으로 들고 처음 값이 모두 0 이다. */
+    public static net.minecraft.world.phys.Vec3 eyeOfEnderTarget(net.minecraft.world.entity.projectile.EyeOfEnder self) {
+        double x = (Double) named(self, "EyeOfEnder#tx"), y = (Double) named(self, "EyeOfEnder#ty"), z = (Double) named(self, "EyeOfEnder#tz");
+        return x == 0.0 && y == 0.0 && z == 0.0 ? null : new net.minecraft.world.phys.Vec3(x, y, z);
+    }
+
+    public static void eyeOfEnderTarget(net.minecraft.world.entity.projectile.EyeOfEnder self, net.minecraft.world.phys.Vec3 value) {
+        setNamed(self, "EyeOfEnder#tx", value == null ? 0.0 : value.x);
+        setNamed(self, "EyeOfEnder#ty", value == null ? 0.0 : value.y);
+        setNamed(self, "EyeOfEnder#tz", value == null ? 0.0 : value.z);
+    }
 
     /** Paper {@code Raider.raid}: 속한 습격(서버 습격자의 현재 습격 — 레벨의 습격 보기에서 같은 객체, 없으면 null). */
     public static net.minecraft.world.entity.raid.Raid raid(net.minecraft.world.entity.raid.Raider self) {
@@ -255,24 +218,6 @@ public final class NmsEntityFields {
     public static void breedItem(net.minecraft.world.entity.animal.Animal self, net.minecraft.world.item.ItemStack value) {
         self.furnaceSetField("Animal#breedItem", EntityField.BREED_ITEM, value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
     }
-
-    /** Paper {@code Mob.handItems}(final): 손 2칸 — 서버 몹의 장비 칸에 묶인 목록(몹마다 같은 객체). */
-    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> handItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(0); }
-
-    /** Paper {@code Mob.armorItems}(final): 방어구 4칸(발·다리·가슴·머리) — 서버 몹의 장비 칸에 묶인 목록. */
-    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorItems(net.minecraft.world.entity.Mob self) { return self.furnaceEquipmentField(1); }
-
-    /** Paper {@code Mob.bodyArmorDropChance}(protected float): 서버 몹의 동물 갑옷 드롭 확률. */
-    public static float bodyArmorDropChance(net.minecraft.world.entity.Mob self) { return (Float) self.furnaceField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE); }
-
-    /** {@code bodyArmorDropChance} 쓰기: 서버 몹의 값만 바꾼다. */
-    public static void bodyArmorDropChance(net.minecraft.world.entity.Mob self, float value) { self.furnaceSetField("Mob#bodyArmorDropChance", EntityField.BODY_ARMOR_DROP_CHANCE, value); }
-
-    /** Paper {@code Mob.bodyArmorItem}(private): 동물 갑옷 칸 — 서버 몹의 body 칸에 묶인 스택. */
-    public static net.minecraft.world.item.ItemStack bodyArmorItem(net.minecraft.world.entity.Mob self) { return self.furnaceBodyArmorRead(); }
-
-    /** {@code bodyArmorItem} 쓰기: 서버 몹의 body 칸을 소리 없이 바꾼다. */
-    public static void bodyArmorItem(net.minecraft.world.entity.Mob self, net.minecraft.world.item.ItemStack value) { self.furnaceBodyArmorWrite(value); }
 
     /** Paper {@code LivingEntity.walkAnimation}(public final): 걷기 애니메이션 상태 — 서버 생물의 상태에 묶인 보기(생물마다 같은 객체). */
     public static net.minecraft.world.entity.WalkAnimationState walkAnimation(net.minecraft.world.entity.LivingEntity self) { return self.furnaceWalkField(); }
@@ -658,7 +603,7 @@ public final class NmsEntityFields {
         Object v = self.furnaceProjectileSourceRaw();
         if (v != net.minecraft.world.entity.Entity.FURNACE_UNSET) return (org.bukkit.projectiles.ProjectileSource) v;
         if (self instanceof net.minecraft.world.entity.projectile.Projectile p) {
-            net.minecraft.world.entity.Entity owner = cachedOwner(p);
+            net.minecraft.world.entity.Entity owner = NmsEntityReferences.projectileOwnerEntity(p);
             if (owner != null && owner.getBukkitEntity() instanceof org.bukkit.projectiles.ProjectileSource ps) return ps;
         }
         return null;
@@ -683,7 +628,7 @@ public final class NmsEntityFields {
     public static java.util.ArrayList drops(net.minecraft.world.entity.LivingEntity self) { return self.furnaceDropsField(); }
 
     /** {@code drops} 쓰기: 목록 통째 바꾸기. */
-    public static void drops(net.minecraft.world.entity.LivingEntity self, java.util.ArrayList value) { self.furnaceSetDropsField(value); }
+    public static void drops(net.minecraft.world.entity.LivingEntity self, java.util.List value) { self.furnaceSetDropsField(value); }
 
     /** Paper {@code LivingEntity.clearEquipmentSlots}(protected, 기본 true): 죽을 때 장비 칸을 비울지 — 서버와 무관한 Paper 쪽 상태. */
     public static boolean clearEquipmentSlots(net.minecraft.world.entity.LivingEntity self) { return self.furnaceClearEquipmentSlotsField(); }
@@ -883,16 +828,6 @@ public final class NmsEntityFields {
 
     public static net.minecraft.world.entity.boss.EnderDragonPart enderDragonWing2(net.minecraft.world.entity.boss.enderdragon.EnderDragon self) { return self.getSubEntities()[7]; }
 
-    /** {@code WitherBoss} 옆 머리 둘의 각도 — 서버 배열 그 자체. */
-    /** 말의 주인(서버 이름은 ownerUUID). */
-    public static java.util.UUID abstractHorseOwner(net.minecraft.world.entity.animal.horse.AbstractHorse self) {
-        return (java.util.UUID) self.furnaceNamedField("AbstractHorse#owner", "AbstractHorse#ownerUUID");
-    }
-
-    public static void abstractHorseOwner(net.minecraft.world.entity.animal.horse.AbstractHorse self, java.util.UUID v) {
-        self.furnaceSetNamedField("AbstractHorse#owner", "AbstractHorse#ownerUUID", v);
-    }
-
     /** 몸통 갑옷 한 칸짜리 용기 — Paper 의 익명 클래스 그대로(말의 getBodyArmorItem·setBodyArmorItem 을 부른다). 말마다 하나. */
     public static net.minecraft.world.Container abstractHorseBodyArmorAccess(net.minecraft.world.entity.animal.horse.AbstractHorse self) {
         return self.furnacePaperValue("AbstractHorse#bodyArmorAccess", () -> {
@@ -993,12 +928,6 @@ public final class NmsEntityFields {
     public static boolean livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self) { return (Boolean) named(self, "LivingEntity#discardFriction"); }
 
     public static void livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self, boolean value) { setNamed(self, "LivingEntity#discardFriction", value); }
-
-    /** {@code ArmorStand.handItems}(final): 손 2칸 — 몹과 같은 묶인 목록. */
-    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorStandHandItems(net.minecraft.world.entity.decoration.ArmorStand self) { return self.furnaceEquipmentField(0); }
-
-    /** {@code ArmorStand.armorItems}(final): 방어구 4칸(발·다리·가슴·머리). */
-    public static net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> armorStandArmorItems(net.minecraft.world.entity.decoration.ArmorStand self) { return self.furnaceEquipmentField(1); }
 
     /** Paper {@code ArmorStand.noTickPoseDirty}: 틱을 끈 거치대의 자세를 나중에 보내려는 표시 — 여기서는 자세가 곧 동기화 칸이라 밀린 자세가 없다(늘 거짓, 쓰기는 할 일 없음). */
     public static boolean armorStandNoTickPoseDirty(net.minecraft.world.entity.decoration.ArmorStand self) { return false; }

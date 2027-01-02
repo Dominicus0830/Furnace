@@ -226,7 +226,7 @@ class PortBridgeEntityCoreTest {
         assertTrue(on(() -> EntityCorePorts.AbstractHorse$isBred(horse)));
         run(() -> sHorse.setEating(true));
         assertTrue(on(() -> EntityCorePorts.AbstractHorse$isEating(horse)));
-        run(() -> EntityCorePorts.AbstractHorse$setStanding(horse, true));
+        run(() -> sHorse.setStanding(true));
         assertTrue(on(() -> EntityCorePorts.AbstractHorse$isStanding(horse)));
         assertFalse(on(sHorse::isEating), "standing up stops eating, like vanilla");
 
@@ -288,13 +288,12 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.AbstractHorse$setTamed(horse, true));
         assertTrue(on(sHorse::isTamed));
         assertTrue(on(() -> EntityCorePorts.AbstractHorse$isTamed(horse)));
-        assertEquals(on(sHorse::isSaddleable), on(() -> EntityCorePorts.AbstractHorse$isSaddleable(horse)));
-        assertEquals(on(sHorse::isSaddled), on(() -> EntityCorePorts.AbstractHorse$isSaddled(horse)));
+        assertEquals(on(sHorse::isSaddled), on(() -> EntityCorePorts.Mob$isSaddled(horse)));
 
         Entity pig = spawn(EntityType.PIG);
         var sPig = serverOf(pig, org.domi.furnace.server.entity.Pig.class);
         run(() -> sPig.setSaddled(true));
-        assertTrue(on(() -> EntityCorePorts.Pig$isSaddled(pig)));
+        assertTrue(on(() -> EntityCorePorts.Mob$isSaddled(pig)));
 
         Entity wither = spawn(EntityType.WITHER);
         var sWither = serverOf(wither, org.domi.furnace.server.entity.WitherBoss.class);
@@ -395,8 +394,7 @@ class PortBridgeEntityCoreTest {
 
         Entity strider = spawn(EntityType.STRIDER);
         var sS = serverOf(strider, org.domi.furnace.server.entity.Strider.class);
-        assertEquals(on(sS::isSaddled), on(() -> EntityCorePorts.Strider$isSaddled(strider)));
-        assertEquals(on(sS::isSaddleable), on(() -> EntityCorePorts.Strider$isSaddleable(strider)));
+        assertEquals(on(sS::isSaddled), on(() -> EntityCorePorts.Mob$isSaddled(strider)));
 
         Entity spider = spawn(EntityType.SPIDER);
         var sSp = serverOf(spider, org.domi.furnace.server.entity.Spider.class);
@@ -449,7 +447,6 @@ class PortBridgeEntityCoreTest {
         var sA = serverOf(arrow, org.domi.furnace.server.entity.AbstractArrow.class);
         run(() -> EntityCorePorts.AbstractArrow$setBaseDamage(arrow, 3.5));
         assertEquals(3.5, on(sA::getBaseDamage));
-        assertEquals(3.5, on(() -> EntityCorePorts.AbstractArrow$getBaseDamage(arrow)));
         assertEquals(on(sA::isCritArrow), on(() -> EntityCorePorts.AbstractArrow$isCritArrow(arrow)));
 
         Entity zom = spawn(EntityType.ZOMBIE);
@@ -613,7 +610,7 @@ class PortBridgeEntityCoreTest {
         run(() -> EntityCorePorts.LivingEntity$setDiscardFriction(pig, true));
 
         var sM = serverOf(pig, org.domi.furnace.server.entity.Mob.class);
-        assertEquals(on(sM::getRestrictRadius), on(() -> EntityCorePorts.Mob$getRestrictRadius(pig)));
+        assertEquals((int) (float) on(sM::getRestrictRadius), (int) on(() -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$Mob$homeRadius((net.minecraft.world.entity.Mob) pig)));
         assertEquals(on(sM::canBeLeashed), on(() -> EntityCorePorts.Mob$canBeLeashed(pig)));
 
         var sA = serverOf(pig, org.domi.furnace.server.entity.Animal.class);
@@ -721,10 +718,7 @@ class PortBridgeEntityCoreTest {
         Entity pig = spawnNoTick(EntityType.PIG);
         var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
         assertEquals(on(sP::isFreezing), on(() -> EntityCorePorts.Entity$isFreezing(pig)));
-        assertEquals(on(sP::isInBubbleColumn), on(() -> EntityCorePorts.Entity$isInBubbleColumn(pig)));
         assertEquals(on(sP::isInWaterOrRain), on(() -> EntityCorePorts.Entity$isInWaterOrRain(pig)));
-        assertEquals(on(sP::isInWaterRainOrBubble), on(() -> EntityCorePorts.Entity$isInWaterRainOrBubble(pig)));
-        assertEquals(on(sP::isInWaterOrBubble), on(() -> EntityCorePorts.Entity$isInWaterOrBubble(pig)));
         run(() -> sP.setPortalCooldown());
         int viaServer = on(() -> sP.portalCooldown);
         run(() -> EntityCorePorts.Entity$setPortalCooldown(pig));

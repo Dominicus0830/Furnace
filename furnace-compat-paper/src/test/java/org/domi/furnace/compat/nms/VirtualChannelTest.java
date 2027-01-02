@@ -180,17 +180,16 @@ class VirtualChannelTest {
     }
 
     /** 보낸 결과를 적는 보내기 알림(바닐라 PacketSendListener). */
-    private static final class Recorder implements net.minecraft.network.PacketSendListener {
+    private static final class Recorder implements io.netty.channel.ChannelFutureListener {
         final List<String> calls = java.util.Collections.synchronizedList(new ArrayList<>());
         final Packet<?> fallback;
 
         Recorder(Packet<?> fallback) { this.fallback = fallback; }
 
-        @Override public void onSuccess() { calls.add("success"); }
-
-        @Override public Packet<?> onFailure() {
-            calls.add("failure");
-            return fallback;
+        /** 바닐라 1.21.8 PacketSendListener.exceptionallySend 처럼: 실패하면 대신 보낼 패킷을 채널에 쓴다. */
+        @Override public void operationComplete(io.netty.channel.ChannelFuture f) {
+            calls.add(f.isSuccess() ? "success" : "failure");
+            if (!f.isSuccess() && fallback != null) f.channel().writeAndFlush(fallback);
         }
     }
 

@@ -91,8 +91,11 @@ public final class ProtocolShimGenerator {
             List<ProtocolIds.Entry> list = ids.entries(protocol, d);
             if (list.isEmpty()) continue;
             String name = d.name();
-            b.append("    public static final net.minecraft.network.ProtocolInfo.Unbound<").append(listener(protocol, d)).append(", io.netty.buffer.ByteBuf> ")
-                    .append(name).append("_TEMPLATE = org.domi.furnace.compat.nms.ShimProtocols.unbound(\n")
+            // 서버가 받는 게임 패킷만 묶을 때 문맥(크리에이티브인지)을 함께 받는다.
+            boolean context = protocol.equals("game") && d == PacketDirection.SERVERBOUND;
+            b.append("    public static final net.minecraft.network.protocol.").append(context ? "UnboundProtocol<" : "SimpleUnboundProtocol<")
+                    .append(listener(protocol, d)).append(", io.netty.buffer.ByteBuf").append(context ? ", GameProtocols.Context> " : "> ")
+                    .append(name).append("_TEMPLATE = org.domi.furnace.compat.nms.ShimProtocols.").append(context ? "contextUnbound" : "unbound").append("(\n")
                     .append("            net.minecraft.network.ConnectionProtocol.").append(connectionProtocol(protocol))
                     .append(", net.minecraft.network.protocol.PacketFlow.").append(name);
             for (ProtocolIds.Entry e : list) {
@@ -105,6 +108,7 @@ public final class ProtocolShimGenerator {
                         .append(" = ").append(name).append("_TEMPLATE.bind(java.util.function.Function.identity());\n\n");
             }
         }
+        if (protocol.equals("game")) b.append("    public interface Context {\n\n        boolean hasInfiniteMaterials();\n    }\n\n");
         b.setLength(b.length() - 1);
         b.append("}\n");
         return b.toString();

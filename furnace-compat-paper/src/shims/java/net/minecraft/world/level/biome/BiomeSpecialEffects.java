@@ -20,7 +20,7 @@ class BiomeSpecialEffects {
     private final Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent;
     private final Optional<AmbientMoodSettings> ambientMoodSettings;
     private final Optional<AmbientAdditionsSettings> ambientAdditionsSettings;
-    private final Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> backgroundMusic;
+    private final Optional<net.minecraft.util.random.WeightedList<net.minecraft.sounds.Music>> backgroundMusic;
     private final float backgroundMusicVolume;
 
     /** 호환 모듈 전용(색만 — 소리·입자·음악 없음). */
@@ -36,7 +36,7 @@ class BiomeSpecialEffects {
                                Optional<AmbientParticleSettings> ambientParticleSettings,
                                Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent,
                                Optional<AmbientMoodSettings> ambientMoodSettings, Optional<AmbientAdditionsSettings> ambientAdditionsSettings,
-                               Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> backgroundMusic, float backgroundMusicVolume) {
+                               Optional<net.minecraft.util.random.WeightedList<net.minecraft.sounds.Music>> backgroundMusic, float backgroundMusicVolume) {
         this.fogColor = fogColor;
         this.waterColor = waterColor;
         this.waterFogColor = waterFogColor;
@@ -60,7 +60,7 @@ class BiomeSpecialEffects {
 
     public Optional<AmbientAdditionsSettings> getAmbientAdditionsSettings() { return ambientAdditionsSettings; }
 
-    public Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> getBackgroundMusic() { return backgroundMusic; }
+    public Optional<net.minecraft.util.random.WeightedList<net.minecraft.sounds.Music>> getBackgroundMusic() { return backgroundMusic; }
 
     public float getBackgroundMusicVolume() { return backgroundMusicVolume; }
 
@@ -77,7 +77,7 @@ class BiomeSpecialEffects {
         private Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent = Optional.empty();
         private Optional<AmbientMoodSettings> ambientMoodSettings = Optional.empty();
         private Optional<AmbientAdditionsSettings> ambientAdditionsSettings = Optional.empty();
-        private Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> backgroundMusic = Optional.empty();
+        private Optional<net.minecraft.util.random.WeightedList<net.minecraft.sounds.Music>> backgroundMusic = Optional.empty();
         private float backgroundMusicVolume = 1.0F;
 
         public Builder fogColor(int fogColor) { this.fogColor = OptionalInt.of(fogColor); return this; }
@@ -103,15 +103,15 @@ class BiomeSpecialEffects {
         public Builder ambientAdditionsSound(AmbientAdditionsSettings additions) { this.ambientAdditionsSettings = Optional.of(additions); return this; }
 
         public Builder backgroundMusic(net.minecraft.sounds.Music music) {
-            this.backgroundMusic = Optional.ofNullable(music).map(net.minecraft.util.random.SimpleWeightedRandomList::single);
+            this.backgroundMusic = Optional.ofNullable(music).map(net.minecraft.util.random.WeightedList::of);
             return this;
         }
 
         public Builder silenceAllBackgroundMusic() {
-            return backgroundMusic(net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.sounds.Music>empty()).backgroundMusicVolume(0.0F);
+            return backgroundMusic(net.minecraft.util.random.WeightedList.<net.minecraft.sounds.Music>of()).backgroundMusicVolume(0.0F);
         }
 
-        public Builder backgroundMusic(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music> music) { this.backgroundMusic = Optional.of(music); return this; }
+        public Builder backgroundMusic(net.minecraft.util.random.WeightedList<net.minecraft.sounds.Music> music) { this.backgroundMusic = Optional.of(music); return this; }
 
         public Builder backgroundMusicVolume(float volume) { this.backgroundMusicVolume = volume; return this; }
 

@@ -1,4 +1,4 @@
-// 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다. "(매개변수 시험)"은 이름이 안 남은 줄이라 뼈대 PR 때 정확한 이름으로 바꾼다.
+// 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.server.block.BlockEntityComponentsTest#creativeBreakDropsFilledShulkerWithContents
 org.domi.furnace.server.block.BlockEntityComponentsTest#namedEnchantingTableKeepsNameThroughPlaceSaveReloadAndDrop
 org.domi.furnace.server.block.BlockEntityComponentsTest#placingAppliesItemComponents
@@ -34,15 +34,33 @@ org.domi.furnace.server.item.LockCodeTest#namedKeyComparesTheWholeName
 org.domi.furnace.server.menu.AnvilMenuTest#longNamesAreIgnoredAndColorCodesStripped
 org.domi.furnace.server.menu.AnvilMenuTest#renameCostsOneLevelAndSetsCustomName
 org.domi.furnace.server.menu.AnvilMenuTest#renamingABlockItemToItsDefaultNameCostsNothing
-org.domi.furnace.server.plugin.CustomBlockCopyTest#noiseWorldsKeepMarksAcrossOriginsAndOtherwiseGenerateTheSameBlocks
 org.domi.furnace.server.plugin.CustomItemsApiTest#suggestionsFollowVanillaAndIncludeCustomKeys
 org.domi.furnace.server.plugin.ItemComponentsApiTest#componentPatchValuesKeepBooleansAndFieldNumberTypes
 org.domi.furnace.server.plugin.ItemFormReuseTest#bigFormsAndOtherRegistriesAreNotReused
 org.domi.furnace.server.plugin.ItemFormReuseTest#readAndPutBackSettles
 org.domi.furnace.server.plugin.ItemFormReuseTest#reusedPatchEqualsFreshOne
 org.domi.furnace.server.plugin.ItemSerializationApiTest#itemsSavedBy1211AreUpgraded
-org.domi.furnace.server.plugin.LazySnapshotIdentityTest#(매개변수 시험)
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#apiFormIsReadOnlyAndShared
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 1 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 10 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 11 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 12 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 13 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 14 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 15 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 16 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 17 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 18 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 19 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 2 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 20 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 3 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 4 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 5 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 6 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 7 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 8 of 20
+org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 9 of 20
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#unreadSlotsAreNotConverted
 org.domi.furnace.server.plugin.PluginApiStage3Test#mendEventAdjustsOrCancelsRepair
 org.domi.furnace.server.loot.NetworkComponentsTest#encodesLikeVanilla

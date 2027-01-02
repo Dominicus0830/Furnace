@@ -1,7 +1,12 @@
 package com.mojang.serialization;
 
-/** DataFixerUpper 대역(컴파일 전용) — 형식 인자로만 쓴다. */
-public abstract class MapCodec<A> {
+/** DataFixerUpper 대역(컴파일 전용) — 추상 메서드는 진짜(MapDecoder·MapEncoder)와 같은 서술자. */
+public abstract class MapCodec<A> implements Keyable {
+
+    public abstract <T> DataResult<A> decode(DynamicOps<T> ops, MapLike<T> input);
+
+    public abstract <T> RecordBuilder<T> encode(A input, DynamicOps<T> ops, RecordBuilder<T> prefix);
+
 
     public Codec<A> codec() { throw new UnsupportedOperationException("dfu stub"); }
 

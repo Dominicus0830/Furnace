@@ -156,10 +156,9 @@ public final class ShimServerToolsProbe {
         check("a wrong memory is corrected", 1L, slotPackets(alice) - before);
         // 바꿀 값을 미리 안다고 적으면 바뀌어도 보내지 않는다
         server.onRegion(at, () -> {
-            menu.setRemoteSlotNoCopy(9, CraftItemStack.asNMSCopy(new ItemStack(Material.DIAMOND, 2)));
+            menu.setRemoteSlot(9, CraftItemStack.asNMSCopy(new ItemStack(Material.DIAMOND, 2)));
             bukkit.getInventory().setItem(9, new ItemStack(Material.DIAMOND, 2));
             menu.broadcastChanges();
-            menu.setRemoteSlotNoCopy(999, net.minecraft.world.item.ItemStack.EMPTY);   // 없는 칸은 조용히
             return null;
         });
         alice.sync();
