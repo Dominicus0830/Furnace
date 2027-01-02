@@ -281,8 +281,8 @@ public abstract class AbstractArrow extends Projectile {
     public boolean isPushedByFluid() { return !inGround(); }
 
     @Override
-    public void onAboveBubbleCol(boolean down) {
-        if (!inGround()) super.onAboveBubbleCol(down);
+    public void onAboveBubbleCol(boolean down, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        if (!inGround()) super.onAboveBubbleCol(down, level, pos);
     }
 
     @Override

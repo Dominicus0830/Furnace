@@ -11,6 +11,7 @@ import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 
 @VanillaPort("net.minecraft.world.level.block.BubbleColumnBlock")
 public class BubbleColumnBlock extends BlockBehavior {
@@ -21,13 +22,12 @@ public class BubbleColumnBlock extends BlockBehavior {
 
     public BubbleColumnBlock(int block) { super(block); }
 
-    /** entityInside: 위 칸에 충돌 모양도 유체도 없으면 수면 튕김(+ 입자 — 위치 난수는 레벨 난수), 아니면 기둥 안에서 끌림. */
+    /** entityInside: 위 칸에 충돌 모양도 유체도 없으면 수면 튕김(입자는 엔티티 쪽에서 보낸다), 아니면 기둥 안에서 끌림. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
         boolean drag = DRAG.is(state);
         if (isSurface(level, pos)) {
-            entity.onAboveBubbleCol(drag);
-            aboveParticleDraws(level);
+            entity.onAboveBubbleCol(drag, level, pos);
         } else {
             entity.onInsideBubbleColumn(drag);
         }
@@ -40,13 +40,12 @@ public class BubbleColumnBlock extends BlockBehavior {
         return B.behavior(above).getCollisionShape(above, level, up, org.domi.furnace.server.block.CollisionContext.EMPTY).isEmpty() && Fluids.isEmpty(level.getFluidState(up));
     }
 
-    /** sendParticles(SPLASH)·(BUBBLE) — 입자는 아직 보내지 않지만 난수는 같은 수만큼(몹·플레이어 공통). */
-    public static void aboveParticleDraws(BlockLevel level) {
+    /** 바닐라 sendBubbleColumnParticles: 수면 칸에 SPLASH·BUBBLE 을 두 번씩. 자리 난수는 레벨 난수(x, z 순서). */
+    public static void sendSurfaceParticles(BlockLevel level, Pos pos) {
+        RandomSource random = level.random();
         for (int i = 0; i < 2; i++) {
-            level.random().nextDouble();
-            level.random().nextDouble();
-            level.random().nextDouble();
-            level.random().nextDouble();
+            level.sendParticles(ParticleOptions.simple("splash"), pos.x() + random.nextDouble(), pos.y() + 1, pos.z() + random.nextDouble(), 1, 0.0, 0.0, 0.0, 1.0);
+            level.sendParticles(ParticleOptions.simple("bubble"), pos.x() + random.nextDouble(), pos.y() + 1, pos.z() + random.nextDouble(), 1, 0.0, 0.01, 0.0, 0.2);
         }
     }
 

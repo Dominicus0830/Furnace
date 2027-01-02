@@ -536,8 +536,10 @@ public final class PlayerMotion implements MotionBody {
             } else if (beh instanceof BubbleColumnBlock) {
                 boolean drag = BubbleColumnBlock.isDrag(st);
                 if (BubbleColumnBlock.isSurface(level, pos)) {
-                    if (!flying) vy = BubbleColumnBlock.aboveVy(drag, vy);
-                    BubbleColumnBlock.aboveParticleDraws(level);
+                    if (!flying) {
+                        vy = BubbleColumnBlock.aboveVy(drag, vy);
+                        BubbleColumnBlock.sendSurfaceParticles(level, pos);
+                    }
                 } else if (!flying) {
                     vy = BubbleColumnBlock.insideVy(drag, vy);
                     p.vitals().resetFallDistance();

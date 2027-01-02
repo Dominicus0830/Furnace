@@ -497,7 +497,10 @@ public abstract class Projectile extends Entity {
 
     /** 투사체는 거품 기둥이 지금 속도에 더하기만 한다(상한 없음). */
     @Override
-    public void onAboveBubbleCol(boolean down) { setDeltaMovement(vx(), vy() + (down ? -0.03 : 0.1), vz()); }
+    public void onAboveBubbleCol(boolean down, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        setDeltaMovement(vx(), vy() + (down ? -0.03 : 0.1), vz());
+        org.domi.furnace.server.block.types.BubbleColumnBlock.sendSurfaceParticles(level, pos);
+    }
 
     @Override
     public void onInsideBubbleColumn(boolean down) {
