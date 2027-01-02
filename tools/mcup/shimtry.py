@@ -259,7 +259,7 @@ class Try:
         enum = re.match(r"enum ([\w/$]+) lists", message)
         if enum and self.fill_enum(enum[1]):
             return True
-        at = re.match(r"(?:.*/)?([\w.-]+\.(?:spec|links|ports)):(\d+): (.*)", message)
+        at = re.match(r"(?:.*/)?([\w.-]+\.(?:spec|links|ports|txt)):(\d+): (.*)", message)
         fragment = re.match(r"(\S+/src/shims/java/(\S+)\.java): (.*)", message)
         if fragment:                              # 손 조각이 새 판 모양과 안 맞는다 — 조각과 class 줄을 뺀다
             if not os.path.isfile(fragment[1]):
