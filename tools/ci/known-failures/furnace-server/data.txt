@@ -23,7 +23,6 @@ org.domi.furnace.server.loot.VanillaChestLootTest#chestLootMatchesVanillaServer
 org.domi.furnace.server.net.registry.TagSetTest#climbableTag_containsLadderAndVine
 org.domi.furnace.server.plugin.AdvancementsApiTest#definitionsAndTree
 org.domi.furnace.server.plugin.GameRegistriesBuiltInTest#builtInListsFollowVanillaProtocolOrder
-org.domi.furnace.server.plugin.GameRegistryApiTest#bootstrapEntriesJoinSyncedRegistriesWithData
 org.domi.furnace.server.plugin.LootRollBlockEntityTest#detachedBlockEntityKeepsContentsAndName
 org.domi.furnace.server.recipe.SpecialRecipesTest#armorDye_singleDyeAndAverage
 org.domi.furnace.server.recipe.VanillaRecipesTest#recipeDisplaysAndUpdateRecipesMatchVanilla
