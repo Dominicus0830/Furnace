@@ -2121,6 +2121,7 @@ b2fa7a20962e	4c92160a2394	옮김	사람	entity.ThrownEnderpearl#<init>
 1cae4266f507	00fb92e5e711	옮김	사람	entity.ThrownEnderpearl#afterDimensionArrival
 38e48c08590d	dc95ad4f22fd	옮김	사람	entity.ThrownEnderpearl#canTeleport
 f77a68018b95	df1cf26479f3	옮김	사람	entity.ThrownEnderpearl#deregisterFromCurrentOwner
+5cb241cc2b21	af48213b9f7f	옮김	사람	entity.ThrownEnderpearl#findOwner
 9dbbc665ba9f	4506a611d5e4	옮김	사람	entity.ThrownEnderpearl#onHit
 ab81689574a3	034906ebdd03	옮김	사람	entity.ThrownEnderpearl#onHitEntity
 0625ddc8f2b9	48d49240d281	옮김	사람	entity.ThrownEnderpearl#onRemoval
@@ -3152,4 +3153,3 @@ c86cd7e5aeaa	fe04f6e1f5a8	빠짐	사람	L-07 quad leash
 e94d3c5c4381	9a31ebb2a15c	빠짐	사람	L-07 quad leash
 42f6c43b0a77	64262aff8548	빠짐	사람	L-13 in-cloud check
 6694b91940f1	471f897465f2	빠짐	사람	L-14 thrown egg chicken variant
-5cb241cc2b21	af48213b9f7f	빠짐	사람	L-16 ender pearl owner in other dimension
