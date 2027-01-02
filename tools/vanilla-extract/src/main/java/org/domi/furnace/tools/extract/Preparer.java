@@ -53,7 +53,7 @@ public final class Preparer {
             VersionInfo vi = VersionInfo.parse(Files.readString(vjson, StandardCharsets.UTF_8));
             protocol = vi.protocol();
             if (vi.javaMajor() > Runtime.version().feature() && o.javaHome.equals(Path.of(System.getProperty("java.home")))) {
-                System.out.println("[알림] 이 판은 Java " + vi.javaMajor() + " 이상이 필요하다 — --java-home 으로 그 JDK 를 준다(현재 " + Runtime.version().feature() + ").");
+                System.out.println("[알림] 이 판은 Java " + vi.javaMajor() + " 이상이 필요하다 — gradle 은 -PjavaHome=$(tools/cloud/jdk.sh " + vi.javaMajor() + "), 직접 부를 때는 그 JDK 로 돌린다(현재 " + Runtime.version().feature() + ").");
             }
             bundler = dl.file(vi.serverUrl(), vi.serverSha1(), dir.resolve("server.jar"));
             mappingsFile = vi.mappings().isPresent()
