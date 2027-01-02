@@ -8103,7 +8103,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return s;
     }
 
-    /** custom_click_action: 이름, 길이가 앞에 붙은(64KiB 까지) NBT(없으면 END). 글자·대화창의 "custom" 누름 — 바닐라 서버는 기록만 한다. */
+    /** custom_click_action: 이름, 길이가 앞에 붙은(64KiB 까지) NBT(없으면 END). 글자·대화창의 "custom" 누름 — 바닐라 서버는 기록만 하고, 플러그인에는 알린다. */
     private void readCustomClickAction(ByteBuf frame) {
         String id = Types.readString(frame, 32767);
         int length = Types.readVarInt(frame);
@@ -8112,6 +8112,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         frame.readBytes(payload);
         Object tag = org.domi.furnace.server.net.io.nbt.NbtIo.readUnnamed(payload);
         log.debug("Received custom click action {} with payload {}", id, tag);
+        Player p = player;
+        if (p != null && login.core != null) login.core.gameEvents().customClick(p, id, tag);
     }
 
     /** 크리에이티브 칸의 아이템(바닐라 ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC) — 컴포넌트 값마다 길이가 앞에 붙는다. */
