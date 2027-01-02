@@ -64,7 +64,7 @@ public final class VehicleMoves {
             log.warn("{} (vehicle of {}) moved wrongly! {}", v, p.name(), Math.sqrt(distSqr));
         }
         v.absMoveTo(tx, ty, tz, yRot, xRot);
-        if (wrong && v.level().noCollision(v, oldBox) || entersSomethingNew(v, oldBox, v.boundingBox())) {   // 잘못 움직였어도 옛 자리가 이미 끼어 있었으면 받아 준다(바닐라)
+        if (wrong || entersSomethingNew(v, oldBox, v.boundingBox())) {
             v.absMoveTo(ox, oy, oz, yRot, xRot);
             p.send(MoveVehicle.of(v));
             return Result.REJECTED;
