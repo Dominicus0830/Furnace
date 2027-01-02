@@ -350,7 +350,7 @@ public final class PiglinAi {
     public static boolean mobInteract(Piglin piglin, Player player, int hand, ItemStack held) {
         if (canAdmire(piglin, held)) {
             ItemStack one = held.withCount(1);
-            if (!player.vitals().isCreative()) {
+            if (!player.vitals().instabuild()) {
                 var inv = player.inventory();
                 int ws = hand == 0 ? inv.heldWindowSlot() : 45;
                 inv.update(ws, held, held.withCount(held.count() - 1));
