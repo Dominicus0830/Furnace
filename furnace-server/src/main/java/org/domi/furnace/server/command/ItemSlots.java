@@ -2,7 +2,7 @@
 // 플레이어(Player.getSlot): 499 커서, 500..503 2x2 제작 칸, 0..35 인벤토리, 200..226 엔더 상자, 그 밖은 장비(LivingEntity.getSlot).
 // 생물(LivingEntity.getSlot): 98 주손, 99 보조손, 100..103 방어구, 105 몸. 마을 주민·방랑 상인(AbstractVillager.getSlot): 300..307 가방.
 // 용기 엔티티(상자 배·상자/깔때기 수레, ContainerEntity.getChestVehicleSlot): 0..칸 수-1 — 읽고 쓸 때 열지 않은 전리품 표를 먼저 푼다.
-// 말(AbstractHorse.getSlot): 400 안장(빈 것·안장만), 500.. 인벤토리 1.., 상자 단 말(AbstractChestedHorse): 499 상자. 그 밖은 장비.
+// 말(AbstractHorse.getSlot): 500.. 상자 칸 0.., 상자 단 말(AbstractChestedHorse): 499 상자. 그 밖은 장비.
 // 약탈자 가방 300..304, 아이템 엔티티·액자·디스플레이·화살·던진 아이템은 contents(0) 한 칸.
 // 스레드: 플레이어 칸은 menuLock 안에서, 생물 칸은 그 엔티티를 가진 region 스레드에서 쓴다.
 package org.domi.furnace.server.command;
@@ -107,19 +107,8 @@ public final class ItemSlots {
         };
     }
 
-    /** AbstractHorse·AbstractChestedHorse.getSlot: 400 안장, 499 상자(상자 단 말만), 500+i 인벤토리 i+1. 아니면 null(장비로 넘어간다). */
+    /** AbstractHorse·AbstractChestedHorse.getSlot: 499 상자(상자 단 말만), 500+i 상자 칸 i. 아니면 null(장비로 넘어간다). */
     private static SlotAccess horse(org.domi.furnace.server.entity.AbstractHorse h, int slot) {
-        if (slot == 400) {
-            return new SlotAccess() {
-                public ItemStack get() { return h.inventoryContainer().get(0); }
-
-                public boolean set(ItemStack s) {
-                    if (!s.isEmpty() && !h.isSaddleItem(s)) return false;
-                    h.inventoryContainer().set(0, s);   // setItem → containerChanged(안장 상태·소리)
-                    return true;
-                }
-            };
-        }
         if (slot == 499 && h instanceof org.domi.furnace.server.entity.AbstractChestedHorse ch) {
             return new SlotAccess() {
                 public ItemStack get() {
@@ -129,8 +118,8 @@ public final class ItemSlots {
                 public boolean set(ItemStack s) { return ch.setChestFromSlot(s); }
             };
         }
-        int i = slot - 500 + 1;
-        if (i >= 1 && i < h.getInventorySize()) {
+        int i = slot - 500;
+        if (i >= 0 && i < h.getInventorySize()) {
             return new SlotAccess() {   // SlotAccess.forContainer(inventory, i) — 지금 인벤토리 배열을 그때그때 본다
                 public ItemStack get() { return h.inventoryContainer().get(i); }
 
@@ -155,6 +144,7 @@ public final class ItemSlots {
             case 102 -> EquipmentSlot.CHEST;
             case 103 -> EquipmentSlot.HEAD;
             case 105 -> EquipmentSlot.BODY;
+            case 106 -> EquipmentSlot.SADDLE;
             default -> null;
         };
     }

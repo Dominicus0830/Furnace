@@ -82,11 +82,11 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
         tag.putBoolean("ChestedHorse", hasChest());
         if (hasChest()) {
             NbtList items = new NbtList((byte) 10);
-            for (int i = 1; i < inventory.length; i++) {
+            for (int i = 0; i < inventory.length; i++) {
                 ItemStack s = inventory[i];
                 if (!s.isEmpty()) {
                     NbtCompound c = ItemStackNbt.write(s);
-                    c.putByte("Slot", (byte) (i - 1));
+                    c.putByte("Slot", (byte) i);
                     items.add(c);
                 }
             }
@@ -103,11 +103,10 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
             for (int i = 0; i < l.size(); i++) {
                 if (l.get(i) instanceof NbtCompound c) {
                     int slot = c.getByte("Slot") & 255;
-                    if (slot < inventory.length - 1) inventory[slot + 1] = ItemStackNbt.read(c);
+                    if (slot < inventory.length) inventory[slot] = ItemStackNbt.read(c);
                 }
             }
         }
-        updateContainerEquipment();
     }
 
     @Override

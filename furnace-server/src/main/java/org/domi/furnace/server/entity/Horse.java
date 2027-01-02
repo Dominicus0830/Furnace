@@ -62,15 +62,6 @@ public class Horse extends AbstractHorse {
         };
     }
 
-    /** containerChanged: 몸통 갑옷이 (틱 20 뒤) 다른 말 갑옷으로 바뀌었으면 갑옷 소리. 1.21.1 에선 갑옷이 인벤토리 밖이라 사실상 울리지 않는다. */
-    @Override
-    protected void containerChanged() {
-        ItemStack before = getItemBySlot(EquipmentSlot.BODY);
-        super.containerChanged();
-        ItemStack after = getItemBySlot(EquipmentSlot.BODY);
-        if (tickCount > 20 && isBodyArmorItem(after) && before != after) playSound("entity.horse.armor", 0.5F, 1.0F);
-    }
-
     @Override public String getAmbientSound() { return "entity.horse.ambient"; }
 
     @Override protected String getDeathSound() { return "entity.horse.death"; }

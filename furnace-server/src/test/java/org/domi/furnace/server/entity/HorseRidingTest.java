@@ -139,7 +139,7 @@ class HorseRidingTest {
         h.setTamed(true);
         Player p = player();
         p.inventory().set(p.inventory().heldWindowSlot(), ItemStack.EMPTY);
-        h.equipSaddle(item("saddle", 1));
+        h.setItemSlot(EquipmentSlot.SADDLE, item("saddle", 1));
         h.moveTo(0.5, -40, 0.5, 0, 0);
         p.startRiding(h, true);
         assertSame(p, h.getControllingPassenger());

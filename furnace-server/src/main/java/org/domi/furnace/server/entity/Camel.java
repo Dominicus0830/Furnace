@@ -377,6 +377,11 @@ public class Camel extends AbstractHorse {
 
     @Override protected String getHurtSound(Damage source) { return "entity.camel.hurt"; }
 
+    @Override
+    protected String getEquipSound(EquipmentSlot slot, ItemStack stack, org.domi.furnace.server.item.Equippable equip) {
+        return slot == EquipmentSlot.SADDLE ? "minecraft:entity.camel.saddle" : super.getEquipSound(slot, stack, equip);
+    }
+
     @Override protected String getEatingSound() { return "entity.camel.eat"; }
 
     /** Camel.onElasticLeashPull: 당겨지면 앉아 있다가 일어난다. */

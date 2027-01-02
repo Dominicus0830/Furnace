@@ -197,7 +197,7 @@ class DynamicRegistriesTest {
         Path pack = world.resolve("datapacks/extra");
         write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"x\"}}");
         write(pack.resolve("data/extra/wolf_variant/aaa.json"),
-                "{\"wild_texture\":\"extra:w\",\"tame_texture\":\"extra:t\",\"angry_texture\":\"extra:a\",\"biomes\":\"#minecraft:is_forest\"}");
+                "{\"assets\":{\"wild\":\"extra:w\",\"tame\":\"extra:t\",\"angry\":\"extra:a\"},\"spawn_conditions\":[{\"condition\":{\"type\":\"minecraft:biome\",\"biomes\":\"#minecraft:is_forest\"},\"priority\":1}]}");
         write(pack.resolve("data/extra/painting_variant/broken.json"), "{\"asset_id\":\"extra:broken\",\"width\":40,\"height\":1}");
         write(pack.resolve("data/minecraft/enchantment/sharpness.json"), Files.readString(VANILLA.resolve("data/minecraft/enchantment/sharpness.json"))
                 .replace("\"max_level\": 5", "\"max_level\": 7"));
@@ -226,9 +226,9 @@ class DynamicRegistriesTest {
             assertEquals(7, sharp.tags().get("max_level"), "숫자 종류도 바닐라 코덱처럼 int");
             assertNull(r.data("minecraft:enchantment", "minecraft:smite"));
             assertEquals(7, m.loot().registries().enchantment("minecraft:sharpness").maxLevel(), "전리품·마법 부여대도 덮어쓴 정의를 본다");
-            // 숲(바닐라 woods 의 바이옴)도 이제 레지스트리 순서상 앞인 extra:aaa
-            assertEquals(0, org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:forest"));
-            assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:plains"));
+            // 숲에서는 같은 우선순위의 woods 와 extra:aaa 중 하나
+            assertTrue(java.util.List.of(0, wolves.indexOf("minecraft:woods")).contains(org.domi.furnace.server.entity.WolfVariantArmorTest.wolfIn("minecraft:forest")));
+            assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.WolfVariantArmorTest.wolfIn("minecraft:plains"));
         }
         assertEquals(BUILTIN.entries("minecraft:wolf_variant"), RegistrySet.current().entries("minecraft:wolf_variant"));
     }

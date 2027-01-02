@@ -125,7 +125,7 @@ public class LeashFenceKnotEntity extends Entity {
      */
     public boolean interact(Player p, int hand) {
         boolean attached = false;
-        for (Leashable m : Leashable.leashableLeashedTo(p)) {
+        for (Leashable m : Leashable.leashableInArea(level, p.x(), p.y() + p.bbHeight() / 2.0, p.z(), m -> m.getLeashHolder() == p)) {
             if (!m.canHaveALeashAttachedTo(this)) continue;
             if (level.gameEvents().playerLeashEntity((Entity) m, this, p, hand)) m.setLeashedTo(this, true);
             else m.resendLeash(p);

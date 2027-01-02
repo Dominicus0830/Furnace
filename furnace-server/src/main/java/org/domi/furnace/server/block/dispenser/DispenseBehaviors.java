@@ -177,15 +177,6 @@ public final class DispenseBehaviors {
         register("wind_charge", ProjectileDispense.WIND_CHARGE);
         // 생성 알은 get() 에서(SPAWN_EGG)
         register("armor_stand", ARMOR_STAND);
-        register("saddle", new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.saddle(cl, s.front(), stack) : null;
-                if (r == null) return super.execute(s, stack);
-                setSuccess(true);
-                return r;
-            }
-        });
         register("chest", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {

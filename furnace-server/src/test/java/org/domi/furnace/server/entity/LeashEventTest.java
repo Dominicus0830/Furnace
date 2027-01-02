@@ -90,12 +90,12 @@ class LeashEventTest {
         p.inventory().set(slot, lead());
 
         level.cancelLeash = true;
-        assertFalse(c.interactLeash(p, 0, p.inventory().get(slot)));
+        assertFalse(leash(c, p, 0, p.inventory().get(slot)));
         assertFalse(c.isLeashed());
         assertEquals(2, p.inventory().get(slot).count());
 
         level.cancelLeash = false;
-        assertTrue(c.interactLeash(p, 0, p.inventory().get(slot)));
+        assertTrue(leash(c, p, 0, p.inventory().get(slot)));
         assertSame(p, c.getLeashHolder());
         assertEquals(1, p.inventory().get(slot).count());
         assertEquals(List.of("leash Player 0", "leash Player 0"), level.took());
@@ -109,12 +109,12 @@ class LeashEventTest {
         c.setLeashedTo(p, true);
 
         level.cancelUnleash = true;
-        assertFalse(c.interactLeash(p, 1, ItemStack.EMPTY));
+        assertFalse(leash(c, p, 1, ItemStack.EMPTY));
         assertSame(p, c.getLeashHolder());
 
         level.cancelUnleash = false;
         level.drop = false;   // 이벤트가 끈을 떨구지 않게 바꾼다
-        assertTrue(c.interactLeash(p, 1, ItemStack.EMPTY));
+        assertTrue(leash(c, p, 1, ItemStack.EMPTY));
         assertFalse(c.isLeashed());
         assertEquals(0, level.leads());
         assertEquals(List.of("unleash PLAYER_UNLEASH true player 1", "unleash PLAYER_UNLEASH true player 1"), level.took());
@@ -211,27 +211,25 @@ class LeashEventTest {
     }
 
     @Test
-    void clickingTheKnotFreesEveryMobUnlessCancelled() {
+    void clickingTheKnotTakesTheMobsBackUnlessCancelled() {
         for (GameMode mode : new GameMode[]{GameMode.SURVIVAL, GameMode.CREATIVE}) {
             var level = new Lvl();
             var p = player(mode);
             var k = knot(level, 2);
             var c = cow(level);
             c.setLeashedTo(k, true);
-            boolean drop = mode == GameMode.SURVIVAL;
 
-            level.cancelUnleash = true;
+            level.cancelLeash = true;
             k.interact(p, 0);
-            assertTrue(c.isLeashed());
-            assertFalse(k.isRemoved(), "하나라도 취소하면 매듭이 남는다");
+            assertSame(k, c.getLeashHolder());
+            assertFalse(k.isRemoved(), "취소하면 매듭에 남는다");
 
-            level.cancelUnleash = false;
+            level.cancelLeash = false;
             k.interact(p, 0);
-            assertFalse(c.isLeashed());
-            assertTrue(k.isRemoved());
-            assertEquals(drop ? 1 : 0, level.leads());
-            String line = "unleash PLAYER_UNLEASH " + drop + " player 0";
-            assertEquals(List.of(line, line), level.took());
+            assertSame(p, c.getLeashHolder());
+            assertTrue(k.isRemoved(), "매인 것이 없으면 매듭이 없어진다");
+            assertEquals(0, level.leads());
+            assertEquals(List.of("leash Player 0", "leash Player 0"), level.took());
         }
     }
 
@@ -250,5 +248,9 @@ class LeashEventTest {
         k.interact(p, 0);
         assertSame(k, c.getLeashHolder());
         assertEquals(List.of("leash LeashFenceKnotEntity 0", "leash LeashFenceKnotEntity 0"), level.took());
+    }
+
+    private static boolean leash(Entity e, Player p, int hand, ItemStack held) {
+        return Leashable.interactEntity(e, p, hand, held) != Leashable.Interaction.PASS;
     }
 }

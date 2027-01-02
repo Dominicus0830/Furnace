@@ -112,14 +112,14 @@ class ContainerEntityReviewM3Test {
         assertNull(cart.lootTable());
     }
 
-    /** 바닐라 AbstractHorse.getSlot(400) 안장, AbstractChestedHorse.getSlot(499) 상자, 500+ 인벤토리. */
+    /** 바닐라 장비 칸 106 안장, AbstractChestedHorse.getSlot(499) 상자, 500+ 인벤토리. */
     @Test
     void itemCommandSlotOnHorseInventory() {
         var level = new ContainerEntityParityTest.Lvl();
-        assertNotNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 400), "horse.saddle");
+        assertNotNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 106), "saddle");
         assertNotNull(ItemSlots.of(new Llama(level, level.nextEntityId()), 499), "horse.chest");
         assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 499), "상자를 못 다는 말");
-        assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 500), "말 인벤토리는 안장 칸뿐");
+        assertNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 500), "말은 상자 칸이 없다");
         assertNotNull(ItemSlots.of(new Horse(level, level.nextEntityId()), 105), "armor.body 는 장비로");
     }
 

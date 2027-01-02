@@ -24,9 +24,9 @@ public abstract class AbstractHorse extends Animal {
     /** AbstractHorse.isPushable: 누가 타고 있으면 밀리지 않는다. */
     @Override public boolean isPushable() { return !isVehicle() && super.isPushable(); }
     public static final int DATA_ID_FLAGS = EntityDataIds.AbstractHorse_DATA_ID_FLAGS;
-    public static final int FLAG_TAME = 2, FLAG_SADDLE = 4, FLAG_BRED = 8, FLAG_EATING = 16, FLAG_STANDING = 32, FLAG_OPEN_MOUTH = 64;
+    public static final int FLAG_TAME = 2, FLAG_BRED = 8, FLAG_EATING = 16, FLAG_STANDING = 32, FLAG_OPEN_MOUTH = 64;
     private static final TargetingConditions MOMMY_TARGETING = TargetingConditions.forNonCombat().range(16.0).ignoreLineOfSight().selector(t -> t instanceof AbstractHorse h && h.isBred());
-    /** 한 줄에 놓이는 칸(저장·인벤토리 크기 계산에 쓰는 열 수)와 인벤토리: 0번 칸이 안장. */
+    /** 한 줄에 놓이는 칸(저장·인벤토리 크기 계산에 쓰는 열 수)와 인벤토리: 상자 칸만(안장은 장비 SADDLE 칸). */
     protected ItemStack[] inventory;
     private int eatingCounter;
     private int mouthCounter;
@@ -120,8 +120,6 @@ public abstract class AbstractHorse extends Animal {
         setFlag(FLAG_STANDING, v);
     }
 
-    public boolean isSaddled() { return getFlag(FLAG_SADDLE); }
-
     public int getTemper() { return temper; }
 
     public void setTemper(int t) { temper = t; }
@@ -171,27 +169,18 @@ public abstract class AbstractHorse extends Animal {
         return true;
     }
 
-    /** Saddleable.isSaddleable: 살아 있고 다 자랐고 길들여졌다. */
-    public boolean isSaddleable() { return isAlive() && !isBaby() && isTamed(); }
-
-    /** Saddleable.equipSaddle: 안장 칸에 넣는다(칸이 바뀌면 containerChanged). */
-    public void equipSaddle(ItemStack saddle) {
-        inventory[0] = saddle;
-        containerChanged();
-    }
-
-    /** containerChanged: 안장 상태를 다시 맞추고, 틱 20 이 지나 새로 안장이 얹히면 소리. */
-    protected void containerChanged() {
-        boolean was = isSaddled();
-        updateContainerEquipment();
-        if (tickCount > 20 && !was && isSaddled()) playSound(getSaddleSoundEvent(), 0.5F, 1.0F);
-    }
-
-    protected String getSaddleSoundEvent() { return "entity.horse.saddle"; }
-
-    /** 길들였으면 말 갑옷은 줍기와 상관없이 입힐 수 있다. */
+    /** canUseSlot(SADDLE): 살아 있고 다 자랐고 길들여졌다. */
     @Override
-    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.BODY && isTamed() || super.canDispenserEquipIntoSlot(slot); }
+    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.SADDLE ? super.canUseSlot(slot) : isAlive() && !isBaby() && isTamed(); }
+
+    @Override
+    protected String getEquipSound(EquipmentSlot slot, ItemStack stack, org.domi.furnace.server.item.Equippable equip) {
+        return slot == EquipmentSlot.SADDLE ? "minecraft:entity.horse.saddle" : super.getEquipSound(slot, stack, equip);
+    }
+
+    /** 길들였으면 말 갑옷·안장은 줍기와 상관없이 입힐 수 있다. */
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE) && isTamed() || super.canDispenserEquipIntoSlot(slot); }
 
     /** getControllingPassenger: 안장이 있고 첫 승객이 플레이어면 그가 조종한다. */
     @Override
@@ -277,7 +266,7 @@ public abstract class AbstractHorse extends Animal {
 
     public int inventoryColumns() { return 0; }
 
-    public final int getInventorySize() { return inventoryColumns() * 3 + 1; }
+    public final int getInventorySize() { return inventoryColumns() * 3; }
 
     protected void createInventory() {
         ItemStack[] old = inventory;
@@ -287,18 +276,11 @@ public abstract class AbstractHorse extends Animal {
             int n = Math.min(old.length, inventory.length);
             for (int i = 0; i < n; i++) if (!old[i].isEmpty()) inventory[i] = old[i];
         }
-        updateContainerEquipment();
     }
-
-    protected void updateContainerEquipment() {
-        setFlag(FLAG_SADDLE, !inventory[0].isEmpty());
-    }
-
-    public boolean isSaddleItem(ItemStack s) { return !s.isEmpty() && ItemTools.itemName(s).equals("minecraft:saddle"); }
 
     // ------------------------------------------------------------------ 인벤토리 창·몸통 갑옷
 
-    /** 지금 인벤토리(0 안장, 1.. 상자 칸)를 메뉴용 Container 로 — 이 배열에 매인다(createInventory 로 바뀌면 hasInventoryChanged). */
+    /** 지금 상자 칸 인벤토리를 메뉴용 Container 로 — 이 배열에 매인다(createInventory 로 바뀌면 hasInventoryChanged). */
     public org.domi.furnace.server.menu.Container inventoryContainer() { return new HorseContainer(this, inventory); }
 
     /**
@@ -306,28 +288,36 @@ public abstract class AbstractHorse extends Animal {
      * 인벤토리 배열이 바뀐 뒤(createInventory)에도 지금 배열을 읽는다.
      */
     public ItemStack containerSlot(int slot) {
+        if (slot == 0) return getItemBySlot(EquipmentSlot.SADDLE);
         if (slot == 1) return getItemBySlot(EquipmentSlot.BODY);
-        int i = slot == 0 ? 0 : slot - 1;
-        return i >= 0 && i < inventory.length ? inventory[i] : ItemStack.EMPTY;
+        return slot >= 2 && slot - 2 < inventory.length ? inventory[slot - 2] : ItemStack.EMPTY;
     }
 
-    /** {@link #containerSlot} 의 쓰기: 몸통 갑옷은 setBodyArmorItem(장착 소리 포함), 나머지는 SimpleContainer.setItem 처럼 칸을 바꾸고 containerChanged. */
+    /** {@link #containerSlot} 의 쓰기: 안장·몸통 갑옷은 장비 칸(장착 소리 포함), 나머지는 상자 칸. */
     public void setContainerSlot(int slot, ItemStack s) {
         ItemStack v = s == null ? ItemStack.EMPTY : s;
+        if (slot == 0) {
+            setEquipmentFromSlot(EquipmentSlot.SADDLE, v);
+            return;
+        }
         if (slot == 1) {
             setBodyArmorItem(v);
             return;
         }
-        int i = slot == 0 ? 0 : slot - 1;
-        if (i < 0 || i >= inventory.length) throw new IndexOutOfBoundsException("slot " + slot);
-        inventory[i] = v;
-        containerChanged();
+        if (slot < 2 || slot - 2 >= inventory.length) throw new IndexOutOfBoundsException("slot " + slot);
+        inventory[slot - 2] = v;
+    }
+
+    /** Mob.createEquipmentSlotContainer.setTheItem: 넣었으면 반드시 떨구고 사라지지 않게. */
+    private void setEquipmentFromSlot(EquipmentSlot slot, ItemStack s) {
+        if (s.isEmpty()) setItemSlot(slot, s);
+        else setItemSlotAndDropWhenKilled(slot, s);
     }
 
     /** hasInventoryChanged(container): 창이 쥔 인벤토리가 지금 것이 아니다. */
     public boolean hasInventoryChanged(org.domi.furnace.server.menu.Container c) { return !(c instanceof HorseContainer h && h.items == inventory); }
 
-    /** 바닐라 SimpleContainer + containerChanged 리스너: 칸이 바뀌면(setChanged) 말이 안장 상태를 다시 맞춘다. */
+    /** 바닐라 SimpleContainer(상자 칸). */
     static final class HorseContainer implements org.domi.furnace.server.menu.Container {
         final AbstractHorse horse;
         final ItemStack[] items;
@@ -364,35 +354,35 @@ public abstract class AbstractHorse extends Animal {
         /** 그 자리 개수 바꾸기 — 뒤따르는 Slot.setChanged 가 알린다. */
         @Override public void replaceInPlace(int i, ItemStack s) { items[i] = s; }
 
-        @Override public void setChanged() { horse.containerChanged(); }
+        @Override public void setChanged() { }
 
         @Override public boolean stillValid(org.domi.furnace.server.menu.MenuPlayer p) { return true; }
 
         @Override public int[] containerPos() { return org.domi.furnace.server.world.MenuBlockContext.blockPos(horse); }
     }
 
-    /** getBodyArmorAccess: 몸통 갑옷 칸 하나짜리 용기. 놓으면 setBodyArmorItem, 떼면 그 자리 스택만 줄인다(소리 없음). */
-    public org.domi.furnace.server.menu.Container bodyArmorAccess() {
+    /** createEquipmentSlotContainer: 장비 칸 하나짜리 용기. 놓으면 setItemSlot, 떼면 그 자리 스택만 줄인다(소리 없음). */
+    public org.domi.furnace.server.menu.Container equipmentSlotContainer(EquipmentSlot slot) {
         AbstractHorse self = this;
         return new org.domi.furnace.server.menu.Container() {
             @Override public int size() { return 1; }
 
-            @Override public ItemStack get(int i) { return i == 0 ? getItemBySlot(EquipmentSlot.BODY) : ItemStack.EMPTY; }
+            @Override public ItemStack get(int i) { return i == 0 ? getItemBySlot(slot) : ItemStack.EMPTY; }
 
-            @Override public void set(int i, ItemStack s) { if (i == 0) setBodyArmorItem(s == null ? ItemStack.EMPTY : s); }
+            @Override public void set(int i, ItemStack s) { if (i == 0) setEquipmentFromSlot(slot, s == null ? ItemStack.EMPTY : s); }
 
             @Override public ItemStack remove(int i, int amount) {
                 if (i != 0) return ItemStack.EMPTY;
                 ItemStack cur = get(0);
                 if (cur.isEmpty() || amount <= 0) return ItemStack.EMPTY;
                 int n = Math.min(amount, cur.count());
-                updateItemSlot(EquipmentSlot.BODY, cur.withCount(cur.count() - n));   // split: 그 자리에서 줄인다
+                updateItemSlot(slot, cur.withCount(cur.count() - n));   // split: 그 자리에서 줄인다
                 return cur.withCount(n);
             }
 
             @Override public ItemStack removeNoUpdate(int i) { return remove(i, Integer.MAX_VALUE); }
 
-            @Override public void replaceInPlace(int i, ItemStack s) { if (i == 0) updateItemSlot(EquipmentSlot.BODY, s); }
+            @Override public void replaceInPlace(int i, ItemStack s) { if (i == 0) updateItemSlot(slot, s); }
 
             @Override public void setChanged() { }
 
@@ -417,8 +407,8 @@ public abstract class AbstractHorse extends Animal {
     /** Mob.setBodyArmorItem → setItemSlotAndDropWhenKilled(BODY): setItemSlot 안에서 onEquipItem 이 장착 소리·equip/unequip 을 낸다. */
     public void setBodyArmorItem(ItemStack s) { setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, s); }
 
-    /** ArmorSlot.setByPlayer 의 owner.onEquipItem(BODY, old, new) — 뒤따르는 set 의 setItemSlot 이 한 번 더 부른다(바닐라와 같음). */
-    public void onBodyArmorEquip(ItemStack oldItem, ItemStack newItem) { onEquipItem(EquipmentSlot.BODY, oldItem, newItem); }
+    /** ArmorSlot.setByPlayer 의 owner.onEquipItem(slot, old, new) — 뒤따르는 set 의 setItemSlot 이 한 번 더 부른다(바닐라와 같음). */
+    public void onSlotEquip(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) { onEquipItem(slot, oldItem, newItem); }
 
     /** equipBodyArmor(player, stack): 하나를 입히고 손의 것을 하나 쓴다(크리에이티브면 그대로). */
     protected void equipBodyArmor(Player p, int hand, ItemStack held) {
@@ -572,7 +562,7 @@ public abstract class AbstractHorse extends Animal {
 
     /**
      * AbstractHorse.mobInteract: 누가 탔거나 아기면 동물 기본(먹이). 길들인 말에 웅크려 쓰면 인벤토리(TODO). 손에 든 것이 있으면
-     * 그 아이템의 상호작용(안장 → SaddleItem.interactLivingEntity: 크리에이티브여도 하나 쓴다), 아니면 올라탄다.
+     * 그 아이템의 상호작용(안장 같은 equip_on_interact 장비: 크리에이티브여도 하나 쓴다), 아니면 올라탄다.
      */
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
@@ -582,14 +572,7 @@ public abstract class AbstractHorse extends Animal {
             return true;
         }
         if (!held.isEmpty()) {
-            if (isSaddleItem(held) && !isSaddled() && isSaddleable()) {
-                var inv = p.inventory();
-                inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
-                equipSaddle(held.withCount(1));
-                level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, new Vec3(x(), y(), z()),
-                        org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // SaddleItem.interactLivingEntity
-                return true;
-            }
+            if (equipOnInteract(p, hand, held)) return true;   // ItemStack.interactLivingEntity(안장)
             if (canUseBodySlot() && isBodyArmorItem(held) && !isWearingBodyArmor()) {
                 equipBodyArmor(p, hand, held);
                 return true;
@@ -682,7 +665,6 @@ public abstract class AbstractHorse extends Animal {
         tag.putBoolean("Tame", isTamed());
         if (maxDomestication != defaultMaxDomestication()) tag.putInt("Bukkit.MaxDomestication", maxDomestication);   // Paper 는 늘 쓰지만 기본값일 때는 생략한다(NBT Paper 키 정책)
         if (ownerUUID != null) tag.putIntArray("Owner", uuidToInts(ownerUUID));
-        if (!inventory[0].isEmpty()) tag.putCompound("SaddleItem", ItemStackNbt.write(inventory[0]));
     }
 
     @Override
@@ -695,11 +677,6 @@ public abstract class AbstractHorse extends Animal {
         if (tag.tags().get("Bukkit.MaxDomestication") instanceof Number n) maxDomestication = n.intValue();
         UUID owner = org.domi.furnace.server.players.MobOwners.read(tag.tags().get("Owner"));
         if (owner != null) ownerUUID = owner;
-        if (tag.tags().get("SaddleItem") instanceof NbtCompound c) {
-            ItemStack s = ItemStackNbt.read(c);
-            if (isSaddleItem(s)) inventory[0] = s;
-        }
-        updateContainerEquipment();
     }
 
     @Override
