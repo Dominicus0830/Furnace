@@ -265,7 +265,7 @@ public final class PlayerMoveValidator {
         AABB box = new AABB(moved[0] - hw, moved[1], moved[2] - hw, moved[0] + hw, moved[1] + height(p), moved[2] + hw)
                 .move(d - moved[0], e - moved[1], f - moved[2]);
         AABB old = oldBox.deflate(1.0E-5F);
-        for (var shape : level.collisions(p, moved[1], box.deflate(1.0E-5F))) {   // 문맥 발 높이 = 옮긴 자리(바닐라는 player.move 뒤)
+        for (var shape : level.collisions(p, oldBox.minY(), box.deflate(1.0E-5F))) {   // 문맥 발 높이 = 이동 전 바닥(1.21.8 getPreMoveCollisions)
             if (!shape.overlaps(old, 0.0, 0.0, 0.0)) return true;
         }
         return false;
