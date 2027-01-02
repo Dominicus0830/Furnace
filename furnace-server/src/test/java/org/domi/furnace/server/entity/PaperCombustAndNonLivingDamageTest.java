@@ -96,14 +96,14 @@ class PaperCombustAndNonLivingDamageTest {
     void lavaIsByBlockOnlyForAnUnlitLivingEntity() {
         var level = new EventLevel();
         var z = zombie(level);
-        z.lavaHurt();
+        z.lavaIgnite();
         assertEquals(1, level.combusts.size());
         assertTrue(level.combusts.getFirst().byBlock(), "용암 칸을 몰라도 블록 쪽");
-        z.lavaHurt();
+        z.lavaIgnite();
         assertEquals(1, level.combusts.size(), "이미 불붙은 생물은 이벤트 없이 15초");
         var item = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, new ItemStack(ItemContext.id("minecraft:item", "stone"), 1));
         level.combusts.clear();
-        item.lavaHurt();
+        item.lavaIgnite();
         assertTrue(level.combusts.isEmpty(), "생물이 아니면 이벤트 없이");
     }
 

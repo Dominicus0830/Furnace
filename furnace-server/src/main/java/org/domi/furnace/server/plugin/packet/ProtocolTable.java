@@ -472,7 +472,7 @@ public final class ProtocolTable implements ProtocolCodec {
             int ser = Types.readVarInt(b);
             ClientboundSetEntityDataPacket.Value v;
             try {
-                v = ser == 21 ? ClientboundSetEntityDataPacket.Value.ofPose(Types.readVarInt(b)) : entityData.read(ser, b);
+                v = ser == org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_POSE ? ClientboundSetEntityDataPacket.Value.ofPose(Types.readVarInt(b)) : entityData.read(ser, b);
             } catch (RuntimeException ex) {
                 v = null;   // 값을 읽거나 이름으로 바꾸지 못함(범위 밖 번호, 직접 정의 등) — 패킷 전체를 버리지 않고 여기서 멈춘다(리스너는 관찰·취소 가능)
             }

@@ -1946,7 +1946,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void setTicksLived(int ticks) { p.vitals().setTickCount(ticks); }
 
     @Override
-    public float fallDistance() { return p.vitals().fallDistance(); }
+    public float fallDistance() { return (float) p.vitals().fallDistance(); }
 
     @Override
     public void setFallDistance(float distance) { p.vitals().setFallDistance(distance); }

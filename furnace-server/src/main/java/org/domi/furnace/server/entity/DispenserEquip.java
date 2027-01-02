@@ -156,9 +156,10 @@ public final class DispenserEquip {
     /** 가위: 관전자가 아닌 생물 중 깎을 수 있는 첫째(양·버섯소·눈 골렘·보그드)를 깎는다(소리 분류 blocks). */
     public static boolean shear(ChunkLevel level, Pos dispenser, Pos pos, ItemStack tool) {
         boolean events = level.gameEvents().wantsBlockShear();
-        for (LivingEntity e : livingIn(level, pos)) {
-            if (e.isSpectator()) continue;
-            if (!readyToShear(e)) continue;
+        for (Entity any : level.getEntities(null, box(pos), x -> true)) {
+            if (any.isSpectator()) continue;
+            if (any.shearOffLeashes(null)) return true;   // 1.21.8: 끈부터 끊는다
+            if (!(any instanceof LivingEntity e) || !readyToShear(e)) continue;
             List<ItemStack> drops = null;
             if (events) {
                 // Paper: 기본 아이템을 먼저 뽑고 BlockShearEntityEvent 뒤에 깎는다

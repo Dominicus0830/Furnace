@@ -239,15 +239,15 @@ class PlayerPoseFlagsM20Test {
         assertEquals(-Player.FIRE_IMMUNE_TICKS, p.remainingFireTicks(), "처음엔 면역 틱 −20");
         p.igniteForSeconds(8.0F);
         assertEquals(160, p.remainingFireTicks());
-        PlayerFire.tick(p, level, false);
+        PlayerFire.tick(p, level);
         assertEquals(19.0F, p.vitals().health(), "첫 틱 160 % 20 == 0 → 1 피해");
         assertEquals(159, p.remainingFireTicks());
         for (int i = 0; i < 20; i++) {
             p.vitals().tick(PlayerVitals.Surroundings.NONE);
-            PlayerFire.tick(p, level, false);
+            PlayerFire.tick(p, level);
         }
         assertEquals(18.0F, p.vitals().health(), 0.01F, "20틱 뒤 한 번 더");
-        PlayerFire.tick(p, level, true);
+        PlayerFire.apply(p, InsideBlockEffectApplier.Type.EXTINGUISH, null, level.random());
         assertEquals(0, p.remainingFireTicks(), "물에 닿으면 clearFire(0)");
         assertFalse(p.isOnFire());
     }
@@ -258,11 +258,12 @@ class PlayerPoseFlagsM20Test {
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setBlock(new Pos(x, -60, z), org.domi.furnace.server.block.B.defaultState("minecraft:lava"), 3);
         Player p = seasoned(942, GameMode.SURVIVAL);
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
-        PlayerFire.tick(p, level, false);
+        PlayerFire.apply(p, InsideBlockEffectApplier.Type.LAVA_IGNITE, p.blockPosition(), level.random());
+        PlayerFire.lavaHurt(p, level);
         assertEquals(15 * 20, p.remainingFireTicks());
         assertEquals(16.0F, p.vitals().health(), "용암 피해 4");
         p.vitals().setFallDistance(10.0F);
-        PlayerFire.tick(p, level, false);
+        PlayerFire.tick(p, level);
         assertEquals(5.0F, p.vitals().fallDistance(), "용암 속에서는 낙하 거리 절반");
     }
 
@@ -271,22 +272,23 @@ class PlayerPoseFlagsM20Test {
         var level = new BlockPlacementTest.TestLevel();
         Player p = player(943, GameMode.SURVIVAL);
         p.applyMove(0.5, -60, 0.5, 0, 0, true);
-        for (int i = 0; i < 19; i++) PlayerFire.fireInside(p, 1.0F, p.blockPosition(), level.random());
+        for (int i = 0; i < 19; i++) PlayerFire.apply(p, InsideBlockEffectApplier.Type.FIRE_IGNITE, p.blockPosition(), level.random());
         assertEquals(-1, p.remainingFireTicks());
         assertFalse(p.isOnFire());
-        PlayerFire.fireInside(p, 1.0F, p.blockPosition(), level.random());
+        PlayerFire.apply(p, InsideBlockEffectApplier.Type.FIRE_IGNITE, p.blockPosition(), level.random());
         assertEquals(8 * 20, p.remainingFireTicks(), "−20 에서 20번 오르면 0 → 8초 불붙임");
         // 불·용암이 없는 곳에서 이동을 마치면 (꺼진 상태라면) 면역 틱으로
         p.setRemainingFireTicks(0);
-        PlayerFire.afterBlocks(p, level, false, p.isOnFire(), false, p.x(), p.y(), p.z());
+        PlayerFire.afterBlocks(p, level, false, false, 0, p.x(), p.y(), p.z());
         assertEquals(-Player.FIRE_IMMUNE_TICKS, p.remainingFireTicks());
-        // 불붙은 채 물에 있으면 이동 끝에서 꺼져 면역 틱으로
+        // 불붙은 채 물에 닿으면 효과가 끄고, 이동 끝에서 면역 틱으로
         p.setRemainingFireTicks(100);
-        PlayerFire.afterBlocks(p, level, false, p.isOnFire(), true, p.x(), p.y(), p.z());
+        PlayerFire.apply(p, InsideBlockEffectApplier.Type.EXTINGUISH, null, level.random());
+        PlayerFire.afterBlocks(p, level, true, false, 100, p.x(), p.y(), p.z());
         assertEquals(-Player.FIRE_IMMUNE_TICKS, p.remainingFireTicks());
         // 물이 아니면 계속 탄다
         p.setRemainingFireTicks(100);
-        PlayerFire.afterBlocks(p, level, false, p.isOnFire(), false, p.x(), p.y(), p.z());
+        PlayerFire.afterBlocks(p, level, true, false, 100, p.x(), p.y(), p.z());
         assertEquals(100, p.remainingFireTicks());
     }
 

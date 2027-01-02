@@ -48,16 +48,16 @@ class EyeOfEnderTest {
         assertEquals(0.5 + 12.0, eye.targetX(), 1e-9);
         assertEquals(-50 + 8.0, eye.targetY(), 1e-9);
         tickOnce(eye);
-        // 처음엔 속도 0: 거리 12 → 속도 = 0 + (12 - 0) * 0.0025, 위로 향하니 vy = 0 + (1 - 0) * 0.015F
+        // 처음엔 속도 0: 거리 12 → 속도 = 0 + (12 - 0) * 0.0025, 위로 향하니 vy = 0 + (1 - 0) * 0.015
         assertEquals(0.03, eye.vx(), 1e-12);
-        assertEquals(0.015F, eye.vy(), 1e-12);
+        assertEquals(0.015, eye.vy(), 1e-12);
         assertEquals(0.0, eye.vz(), 1e-12);
         assertEquals(1, eye.life());
         // 위치는 그 틱 처음의 속도(0)만큼 — 아직 안 움직였다
         assertEquals(0.5, eye.x(), 1e-12);
         tickOnce(eye);
         assertEquals(0.5 + 0.03, eye.x(), 1e-12, "둘째 틱엔 이전 틱 속도만큼");
-        assertEquals(-50 + (double) 0.015F, eye.y(), 1e-6);
+        assertEquals(-50 + (double) 0.015, eye.y(), 1e-6);
     }
 
     @Test
@@ -70,14 +70,13 @@ class EyeOfEnderTest {
     }
 
     @Test
-    void airTicksConsumeTwoEntityRandomDoublesEach() {
+    void airTicksConsumeNoEntityRandom() {   // 1.21.8: 입자는 클라이언트에서만 — 서버는 난수를 쓰지 않는다
         for (int n : new int[] {1, 7, 30}) {
             var level = new BlockPlacementTest.TestLevel();
             var eye = launch(level, 4242L, new Pos(100, 0, 0));
             for (int i = 0; i < n; i++) tickOnce(eye);
             var ref = new LegacyRandomSource(4242L);
             ref.nextInt(5);
-            for (int i = 0; i < 2 * n; i++) ref.nextDouble();
             assertEquals(ref.nextLong(), eye.random().nextLong(), "n=" + n);
         }
     }

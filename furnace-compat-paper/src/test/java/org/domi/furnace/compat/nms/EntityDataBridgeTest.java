@@ -75,11 +75,12 @@ class EntityDataBridgeTest {
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_BLOCK_POS, Optional.of(new BlockPos(-5, 70, 9)))));
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_BLOCK_POS, Optional.<BlockPos>empty())));
         e.add(new Entry(i++, Value.of(EntityDataType.DIRECTION, Direction.WEST)));
-        e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_UUID, Optional.of(new UUID(1, 2)))));
+        e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE, Optional.of(new UUID(1, 2)))));
         e.add(new Entry(i++, Value.of(EntityDataType.BLOCK_STATE, block("minecraft:oak_stairs"))));
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_BLOCK_STATE, Optional.of(block("minecraft:stone")))));
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_BLOCK_STATE, Optional.<BlockData>empty())));
-        e.add(new Entry(i++, Value.of(EntityDataType.COMPOUND_TAG, new NbtCompound().putInt("a", 5).put("s", "t"))));
+        e.add(new Entry(i++, Value.of(EntityDataType.COPPER_GOLEM_STATE, "getting_item")));
+        e.add(new Entry(i++, Value.of(EntityDataType.WEATHERING_COPPER_STATE, "oxidized")));
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.of(7))));
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.empty())));
         e.add(new Entry(i++, Value.of(EntityDataType.POSE, Pose.SLEEPING)));

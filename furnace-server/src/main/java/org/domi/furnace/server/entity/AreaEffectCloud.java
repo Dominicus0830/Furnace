@@ -1,5 +1,5 @@
 // 바닐라 AreaEffectCloud: 지속 물약·드래곤의 숨결이 남기는 구름. 대기(waitTime) 뒤 5틱마다 반경 안 생물에게 효과를 주고(대상마다 reapplicationDelay),
-// 반경이 틱·사용마다 줄고 duration 이 끝나면 사라진다. 효과는 바닐라 PotionContents 처럼 기본 물약(potion, 효과 지속 1/4) + 사용자 지정 효과(custom_effects, 그대로)로 가진다.
+// 반경이 틱·사용마다 줄고 duration 이 끝나면 사라진다. 효과는 바닐라 PotionContents 처럼 기본 물약(potion) + 사용자 지정 효과(custom_effects)로 가지고 지속 시간 배율(potion_duration_scale)을 곱한다.
 // 입자(NBT Particle)는 아무 종류나 가질 수 있고, entity_effect 면 물약 색으로 다시 칠한다. 생물마다 canBeAffected 로 걸 수 있는 효과가 하나도 없으면 건너뛴다.
 package org.domi.furnace.server.entity;
 
@@ -35,7 +35,9 @@ public class AreaEffectCloud extends Entity {
     private final List<MobEffectInstance> effects = new ArrayList<>();
     private Integer customColor;
     private final Map<Object, Integer> victims = new HashMap<>();
-    private int duration = 600, waitTime = 20, reapplicationDelay = 20, durationOnUse;
+    private float potionDurationScale = 1.0F;
+    private ParticleOptions customParticle;
+    private int duration = -1, waitTime = 20, reapplicationDelay = 20, durationOnUse;
     private float radiusOnUse, radiusPerTick;
     private Targetable owner;
     private UUID ownerUUID;
@@ -88,17 +90,41 @@ public class AreaEffectCloud extends Entity {
 
     private boolean contentsEmpty() { return potion == null && effects.isEmpty() && customColor == null; }
 
-    /** PotionContents.getAllEffects 의 구름 쪽: 기본 물약 효과는 지속 시간 1/4, 사용자 지정 효과는 그대로. */
+    /** PotionContents.forEachEffect: 기본 물약 효과와 사용자 지정 효과의 지속 시간에 배율을 곱한다(0·무한은 그대로, 최소 1). */
     List<MobEffectInstance> allEffects() {
         List<MobEffectInstance> list = new ArrayList<>();
-        if (potion != null) {
-            for (MobEffectInstance mi : Potions.effectsOf(potion)) {
-                list.add(new MobEffectInstance(mi.effect(), mi.effect().isInstantaneous() ? mi.duration() : mi.duration() / 4, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon()));
-            }
-        }
-        list.addAll(effects);
+        if (potion != null) for (MobEffectInstance mi : Potions.effectsOf(potion)) list.add(scaled(mi));
+        for (MobEffectInstance mi : effects) list.add(scaled(mi));
         return list;
     }
+
+    private MobEffectInstance scaled(MobEffectInstance mi) {
+        int d = mi.duration();
+        if (d != MobEffectInstance.INFINITE_DURATION && d != 0) d = Math.max((int) Math.floor(d * potionDurationScale), 1);
+        return new MobEffectInstance(mi.effect(), d, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
+    }
+
+    public float potionDurationScale() { return potionDurationScale; }
+
+    public void setPotionDurationScale(float scale) { potionDurationScale = scale; }
+
+    private static final String SCALE_COMPONENT = "minecraft:potion_duration_scale";
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, SCALE_COMPONENT);   // potion_contents 는 던진 물약이 setPotionContents 로 넣는다
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(SCALE_COMPONENT)) return super.applyImplicitComponent(type, value);
+        setPotionDurationScale(((Number) value).floatValue());
+        return true;
+    }
+
+    @Override
+    public Object component(String type) { return type.equals(SCALE_COMPONENT) ? (Object) potionDurationScale : super.component(type); }
 
     /** PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색). 지속 시간과 무관해 1/4 전 효과로 센다. */
     public int contentsColor() {
@@ -109,7 +135,7 @@ public class AreaEffectCloud extends Entity {
     }
 
     private void updateColor() {
-        if (entityData.get(DATA_PARTICLE) instanceof ParticleOptions.Color old && old.type().equals("minecraft:entity_effect")) {
+        if (customParticle == null) {
             int c = contentsEmpty() ? 0 : contentsColor();
             entityData.set(DATA_PARTICLE, ParticleOptions.Color.entityEffect(0xFF000000 | c));
         }
@@ -117,9 +143,11 @@ public class AreaEffectCloud extends Entity {
 
     public ParticleOptions getParticle() { return (ParticleOptions) entityData.get(DATA_PARTICLE); }
 
+    /** setCustomParticle(null = 물약 색 입자). */
     public void setParticle(ParticleOptions particle) {
-        entityData.set(DATA_PARTICLE, particle);
-        updateColor();
+        customParticle = particle;
+        if (particle != null) entityData.set(DATA_PARTICLE, particle);
+        else updateColor();
     }
 
     public int durationTicks() { return duration; }
@@ -148,10 +176,10 @@ public class AreaEffectCloud extends Entity {
 
     public int getDuration() { return duration; }
 
-    /** Paper World#spawn 처럼 새 객체의 기본값으로 되돌린다(빈 NBT 로 읽으면 0 이 되므로): 반경 3·지속 600·대기 20·재적용 20. */
+    /** Paper World#spawn 처럼 새 객체의 기본값으로 되돌린다(빈 NBT 로 읽으면 0 이 되므로): 반경 3·지속 무한(-1)·대기 20·재적용 20. */
     public void applyNewObjectDefaults() {
         setRadius(3.0F);
-        duration = 600;
+        duration = -1;
         waitTime = 20;
         reapplicationDelay = 20;
     }
@@ -178,11 +206,13 @@ public class AreaEffectCloud extends Entity {
 
     private boolean isWaiting() { return (Boolean) entityData.get(DATA_WAITING); }
 
+    private boolean expired() { return duration != -1 && tickCount - waitTime >= duration; }
+
     /** Spigot AreaEffectCloud.inactiveTick: 시간이 다 되면 사라진다. */
     @Override
     public void inactiveTick() {
         super.inactiveTick();
-        if (tickCount >= waitTime + duration) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+        if (expired()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
     @Override
@@ -190,7 +220,7 @@ public class AreaEffectCloud extends Entity {
         double px = x(), py = y(), pz = z();
         super.tick();
         setPos(px, py, pz);
-        if (tickCount >= waitTime + duration) {
+        if (expired()) {
             discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
             return;
         }
@@ -245,7 +275,7 @@ public class AreaEffectCloud extends Entity {
                 }
                 setRadius(radius);
             }
-            if (durationOnUse != 0) {
+            if (durationOnUse != 0 && duration != -1) {
                 duration += durationOnUse;
                 if (duration <= 0) {
                     discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
@@ -265,7 +295,8 @@ public class AreaEffectCloud extends Entity {
         tag.putFloat("RadiusOnUse", radiusOnUse);
         tag.putFloat("RadiusPerTick", radiusPerTick);
         tag.putFloat("Radius", getRadius());
-        tag.putCompound("Particle", ParticleNbt.encode(getParticle()));
+        if (customParticle != null) tag.putCompound("custom_particle", ParticleNbt.encode(customParticle));
+        if (potionDurationScale != 1.0F) tag.putFloat("potion_duration_scale", potionDurationScale);
         if (!contentsEmpty()) tag.putCompound("potion_contents", savePotionContents());
         if (ownerUUID != null) tag.putIntArray("Owner", new int[] {(int) (ownerUUID.getMostSignificantBits() >> 32), (int) ownerUUID.getMostSignificantBits(), (int) (ownerUUID.getLeastSignificantBits() >> 32), (int) ownerUUID.getLeastSignificantBits()});
     }
@@ -310,18 +341,16 @@ public class AreaEffectCloud extends Entity {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        tickCount = tag.getInt("Age");
-        duration = tag.getInt("Duration");
-        waitTime = tag.getInt("WaitTime");
-        reapplicationDelay = tag.getInt("ReapplicationDelay");
-        durationOnUse = tag.getInt("DurationOnUse");
-        radiusOnUse = tag.getFloat("RadiusOnUse");
-        radiusPerTick = tag.getFloat("RadiusPerTick");
-        setRadius(tag.getFloat("Radius"));
-        if (tag.tags().get("Particle") instanceof NbtCompound pc) {
-            ParticleOptions p = ParticleArgument.decodeNbt(pc);
-            if (p != null) entityData.set(DATA_PARTICLE, p);
-        }
+        tickCount = tag.getIntOr0("Age");
+        duration = tag.containsNumber("Duration") ? tag.getInt("Duration") : -1;
+        waitTime = tag.containsNumber("WaitTime") ? tag.getInt("WaitTime") : 20;
+        reapplicationDelay = tag.containsNumber("ReapplicationDelay") ? tag.getInt("ReapplicationDelay") : 20;
+        durationOnUse = tag.getIntOr0("DurationOnUse");
+        radiusOnUse = tag.containsNumber("RadiusOnUse") ? tag.getFloat("RadiusOnUse") : 0.0F;
+        radiusPerTick = tag.containsNumber("RadiusPerTick") ? tag.getFloat("RadiusPerTick") : 0.0F;
+        setRadius(tag.containsNumber("Radius") ? tag.getFloat("Radius") : 3.0F);
+        setParticle(tag.tags().get("custom_particle") instanceof NbtCompound pc ? ParticleArgument.decodeNbt(pc) : null);
+        potionDurationScale = tag.containsNumber("potion_duration_scale") ? tag.getFloat("potion_duration_scale") : 1.0F;
         if (tag.tags().get("potion_contents") instanceof String ps) {
             // 바닐라 PotionContents.CODEC 의 대체 형식: 물약 id 문자열만.
             String id = ps.indexOf(':') < 0 ? "minecraft:" + ps : ps;

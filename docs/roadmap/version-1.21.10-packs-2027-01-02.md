@@ -112,7 +112,7 @@ python3 tools/mcup/mcup.py todo 1.21.10 --pack <묶음>
 ### compat-api, compat-nms: 플러그인 API 와 내부 클래스
 - 호환 계층이 컴파일되면 여기에 적는다. 새로 볼 것은 마네킹·구리 골렘·선반 API, 접속 자리를 정하는 비동기 이벤트(`AsyncPlayerSpawnLocationEvent`), 없어진 `DataPackManager`, 손으로 고칠 연결 줄 84개다. `tools/compat/gen-bukkit-*.py` 는 손으로 넣은 내용을 지우니 그대로 돌리지 않는다.
 - compat-nms 가 먼저 볼 뿌리(올리며 확인): 글꼴이 이름에서 `FontDescription` 으로 바뀌었는데 손 클래스 `Style` 은 아직 이름이라 글·채팅 종류 코덱이 비어 있다(`ChatSigningShellTest`). `Entity#startRiding` 은 세 인자가 되고 두 인자가 없어졌다, `PoiManager#add` 는 기록을 돌려준다(`ShimSpecBuildTest`).
-- 엔티티 값 번호표 `EntityData767.SERIALIZERS` 는 아직 1.21.1 이다. 1.21.8 entity 묶음(PR 1845)이 고치니 올릴 때 1.21.10 순서(`EntityDataShimsTest.ORDER`)로 맞추면 `TrackedEntitiesShellTest` 등 네 시험이 통과할 것으로 본다(가정).
+- 어깨 앵무새는 칸이 `DATA_SHOULDER_PARROT_LEFT/RIGHT`(변종 번호)로 바뀌었는데 `NmsPlayerState` 는 옛 태그 칸을 찾는다(`RestoreFromShellTest`).
 
 ## 5. ver/1.21.8 의 고침 올리기
 

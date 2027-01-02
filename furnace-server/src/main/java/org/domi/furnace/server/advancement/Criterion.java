@@ -40,7 +40,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             "placed_block", "consume_item", "effects_changed", "used_totem", "nether_travel", "fishing_rod_hooked", "channeled_lightning",
             "shot_crossbow", "killed_by_arrow", "hero_of_the_village", "voluntary_exile", "slide_down_block", "bee_nest_destroyed",
             "target_hit", "item_used_on_block", "default_block_use", "any_block_use", "player_generates_container_loot",
-            "thrown_item_picked_up_by_entity", "thrown_item_picked_up_by_player", "player_interacted_with_entity", "started_riding",
+            "thrown_item_picked_up_by_entity", "thrown_item_picked_up_by_player", "player_interacted_with_entity", "player_sheared_equipment", "started_riding",
             "lightning_strike", "using_item", "fall_from_height", "ride_entity_in_lava", "kill_mob_near_sculk_catalyst",
             "allay_drop_item_on_block", "avoid_vibration", "recipe_crafted", "crafter_recipe_crafted", "fall_after_explosion");
 
@@ -533,7 +533,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 yield (ev, r) -> table.equals(ev);
             }
             case "minecraft:thrown_item_picked_up_by_entity", "minecraft:thrown_item_picked_up_by_player",
-                 "minecraft:player_interacted_with_entity" -> {
+                 "minecraft:player_interacted_with_entity", "minecraft:player_sheared_equipment" -> {
                 ItemPredicate item = item(c, "item", regs);
                 List<LootCondition> entity = cond(c, "entity", regs);
                 yield (ev, r) -> {

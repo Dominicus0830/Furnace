@@ -395,7 +395,7 @@ public final class ItemEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        health = tag.getShort("Health");
+        health = tag.contains("Health") ? tag.getShort("Health") : 5;
         if (tag.contains("Paper.FrictionState")) {
             frictionState = java.util.Arrays.asList(LivingEntity.FRICTION_NAMES).indexOf(tag.getString("Paper.FrictionState"));
             if (frictionState < 0) frictionState = 0;

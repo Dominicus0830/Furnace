@@ -81,7 +81,7 @@ class EntityDataKeysTest {
             };
             if (type.equals("minecraft:player")) {
                 out.put(type, "byte int optional_component boolean boolean boolean pose int byte float particles boolean int int optional_block_pos"
-                        + " float int byte byte compound_tag compound_tag");   // Entity 0~7, LivingEntity 8~14, Player 15~20(1.21.1)
+                        + " byte byte float int optional_unsigned_int optional_unsigned_int");   // Entity 0~7, LivingEntity 8~14, Avatar 15~16, Player 17~20
                 continue;
             }
             assertNotNull(e, "서버가 만들 수 없는 엔티티 종류: " + type);
@@ -182,10 +182,9 @@ class EntityDataKeysTest {
         return back;
     }
 
-    /** 값 종류 31개 전부 예시 하나씩. */
+    /** 값 종류 전부 예시 하나씩. */
     private static Map<EntityDataType<?>, Object> samples() {
         Map<EntityDataType<?>, Object> m = new LinkedHashMap<>();
-        NbtCompound tag = NbtCompound.parse("{id:\"minecraft:parrot\",Variant:2}");
         m.put(EntityDataType.BYTE, (byte) 0x42);
         m.put(EntityDataType.INT, -7);
         m.put(EntityDataType.LONG, 1L << 40);
@@ -199,10 +198,9 @@ class EntityDataKeysTest {
         m.put(EntityDataType.BLOCK_POS, new BlockPos(-5, -60, 300));
         m.put(EntityDataType.OPTIONAL_BLOCK_POS, Optional.of(new BlockPos(1, 2, 3)));
         m.put(EntityDataType.DIRECTION, Direction.WEST);
-        m.put(EntityDataType.OPTIONAL_UUID, Optional.of(new UUID(1, 2)));
+        m.put(EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE, Optional.of(new UUID(1, 2)));
         m.put(EntityDataType.BLOCK_STATE, BlockData.parse("minecraft:oak_stairs[facing=east,half=top,shape=straight,waterlogged=false]"));
         m.put(EntityDataType.OPTIONAL_BLOCK_STATE, Optional.of(BlockData.parse("minecraft:grass_block[snowy=false]")));
-        m.put(EntityDataType.COMPOUND_TAG, tag);
         m.put(EntityDataType.PARTICLE, Particle.dust(0xFF8000, 1.5f));
         m.put(EntityDataType.PARTICLES, List.of(Particle.entityEffect(0xFF00FF00), Particle.of("minecraft:flame"),
                 Particle.block("minecraft:falling_dust", BlockData.of("minecraft:sand")), Particle.item(ItemStack.of("minecraft:apple")),
@@ -213,11 +211,18 @@ class EntityDataKeysTest {
         m.put(EntityDataType.POSE, Pose.SITTING);
         m.put(EntityDataType.CAT_VARIANT, "minecraft:calico");
         m.put(EntityDataType.WOLF_VARIANT, "minecraft:snowy");
+        m.put(EntityDataType.COW_VARIANT, "minecraft:cold");
+        m.put(EntityDataType.PIG_VARIANT, "minecraft:warm");
+        m.put(EntityDataType.CHICKEN_VARIANT, "minecraft:temperate");
+        m.put(EntityDataType.WOLF_SOUND_VARIANT, "minecraft:puglin");
         m.put(EntityDataType.FROG_VARIANT, "minecraft:cold");
         m.put(EntityDataType.OPTIONAL_GLOBAL_POS, Optional.of(new GlobalPos("minecraft:the_nether", new BlockPos(8, 64, -8))));
         m.put(EntityDataType.PAINTING_VARIANT, "minecraft:kebab");
         m.put(EntityDataType.SNIFFER_STATE, "digging");
         m.put(EntityDataType.ARMADILLO_STATE, "scared");
+        m.put(EntityDataType.COPPER_GOLEM_STATE, "getting_no_item");
+        m.put(EntityDataType.WEATHERING_COPPER_STATE, "weathered");
+        m.put(EntityDataType.RESOLVABLE_PROFILE, new NbtCompound().putString("name", "Steve").putString("model", "slim"));
         m.put(EntityDataType.VECTOR3, new Vector3f(2, 0.5f, -1));
         m.put(EntityDataType.QUATERNION, Quaternionf.rotationY(90));
         return m;
@@ -243,7 +248,7 @@ class EntityDataKeysTest {
         roundTrip(ClientboundSetEntityDataPacket.of(5,
                 ClientboundSetEntityDataPacket.entry(0, Value.of(EntityDataType.OPTIONAL_BLOCK_STATE, Optional.empty())),
                 ClientboundSetEntityDataPacket.entry(1, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.empty())),
-                ClientboundSetEntityDataPacket.entry(2, Value.of(EntityDataType.OPTIONAL_UUID, Optional.empty())),
+                ClientboundSetEntityDataPacket.entry(2, Value.of(EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE, Optional.empty())),
                 ClientboundSetEntityDataPacket.entry(3, Value.of(EntityDataType.ITEM_STACK, ItemStack.EMPTY)),
                 ClientboundSetEntityDataPacket.entry(4, Value.of(EntityDataType.OPTIONAL_GLOBAL_POS, Optional.empty())),
                 ClientboundSetEntityDataPacket.entry(5, Value.of(EntityDataType.PARTICLES, List.of()))));
@@ -328,25 +333,21 @@ class EntityDataKeysTest {
 
     // ------------------------------------------------------------------ 독립 검토(2026-11-12) 반영
 
-    /** 바닐라 1.21.1 바이트 고정: wolf_variant 는 holder(WOLF_VARIANT, 직접 코덱) — 등록된 종류 = 번호 + 1, 0 = 직접 정의(그림과 같음). */
+    /** 바닐라 1.21.8 바이트 고정: wolf_variant 는 holderRegistry — 등록 번호 그대로(직접 정의 없음). */
     @Test
-    void wolfVariantIsHolderIdPlusOneLikeVanilla() {
+    void wolfVariantIsRegistryIdLikeVanilla() {
         assertEquals(3, RegistrySet.current().indexOf("minecraft:wolf_variant", "minecraft:pale"));
         // 서버 본체(SetEntityData: 실제 접속자에게 가는 경로)
         ByteBuf sb = Unpooled.buffer();
         new SetEntityData(1, List.of(new SetEntityData.Item(22, SetEntityData.SERIALIZER_WOLF_VARIANT, 3))).write(sb);
-        assertArrayEquals(new byte[] {1, 22, 23, 4, (byte) 0xFF}, ByteBufUtil.getBytes(sb), "pale → 17 04(칸 22, 직렬화 23, 값 3+1)");
+        assertArrayEquals(new byte[] {1, 22, 23, 3, (byte) 0xFF}, ByteBufUtil.getBytes(sb), "pale(칸 22, 직렬화 23, 값 3)");
         // API 코덱도 같은 바이트, 읽으면 같은 이름
         ByteBuf ab = Unpooled.buffer();
         codec.encode(ClientboundSetEntityDataPacket.of(1, ClientboundSetEntityDataPacket.entry(22, Value.of(EntityDataType.WOLF_VARIANT, "minecraft:pale"))), ab);
         byte[] bytes = ByteBufUtil.getBytes(ab);
-        assertArrayEquals(new byte[] {1, 22, 23, 4, (byte) 0xFF}, bytes);
+        assertArrayEquals(new byte[] {1, 22, 23, 3, (byte) 0xFF}, bytes);
         var back = (ClientboundSetEntityDataPacket) codec.decode(PacketTypes.Clientbound.SET_ENTITY_DATA, SetEntityData.ID, Unpooled.wrappedBuffer(bytes));
         assertEquals(Optional.of("minecraft:pale"), back.get(EntityDataKeys.Wolf.VARIANT));
-        // ashen(0) 은 1 로 — 0 은 직접 정의라 클라이언트가 뒤 바이트를 잘못 읽는다
-        ByteBuf ash = Unpooled.buffer();
-        codec.encode(ClientboundSetEntityDataPacket.of(1, ClientboundSetEntityDataPacket.entry(22, Value.of(EntityDataType.WOLF_VARIANT, "minecraft:ashen"))), ash);
-        assertArrayEquals(new byte[] {1, 22, 23, 1, (byte) 0xFF}, ByteBufUtil.getBytes(ash));
     }
 
     /** 칸이 있는지는 주인 부류로 정한다 — 번호·값 종류가 우연히 맞는 다른 부류의 칸은 없다. */
@@ -400,7 +401,7 @@ class EntityDataKeysTest {
     /** 값 하나를 못 읽어도 패킷은 남는다 — 그 칸을 Unsupported 로 두고 멈춘다(리스너가 관찰·취소할 수 있게). */
     @Test
     void unreadableValueLeavesObservablePacket() {
-        for (int[] bad : new int[][] {{19, 22, 999}, {8, 26, 0}, {22, 23, 0}, {19, 22, -5}}) {   // 범위 밖 고양이, 직접 정의 그림·늑대, 음수
+        for (int[] bad : new int[][] {{19, 21, 999}, {8, 29, 0}, {22, 23, 999}, {19, 21, -5}}) {   // 범위 밖 고양이, 직접 정의 그림·늑대, 음수
             ByteBuf b = Unpooled.buffer();
             org.domi.furnace.server.net.io.Types.writeVarInt(b, 7);
             b.writeByte(0); org.domi.furnace.server.net.io.Types.writeVarInt(b, 0); b.writeByte(0x40);

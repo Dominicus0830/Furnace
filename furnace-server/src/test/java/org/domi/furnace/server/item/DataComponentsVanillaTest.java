@@ -196,7 +196,8 @@ class DataComponentsVanillaTest {
         assertEquals("03" + "02" + "040100000005000000" + "0200000000",
                 net("minecraft:fireworks", m("explosions", List.of(m("colors", List.of(5), "shape", "burst"), m("shape", "star")), "flight_duration", 3)));
         assertEquals("{flight_duration:-56b}", snbt("minecraft:fireworks", m("flight_duration", 200)));
-        assertEquals("0105" + hex("Notch") + "0000", net("minecraft:profile", "Notch"));
+        // 1.21.9~: 이름만 있으면 Partial 쪽(0) — 이름·id 없음·속성 0개, 그 뒤 PlayerSkin.Patch 빈 칸 넷
+        assertEquals("000105" + hex("Notch") + "0000" + "00000000", net("minecraft:profile", "Notch"));
         assertEquals("{name:\"Notch\"}", snbt("minecraft:profile", "Notch"));
         assertEquals("02" + "200e" + "00" + "10" + hex("minecraft:custom") + "1d" + hex("block.minecraft.banner.custom") + "0f",
                 net("minecraft:banner_patterns", List.of(m("color", "red", "pattern", "minecraft:stripe_bottom"),

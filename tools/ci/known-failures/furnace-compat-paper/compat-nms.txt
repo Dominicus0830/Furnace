@@ -10,7 +10,6 @@ org.domi.furnace.compat.nms.ChunkPacketShimTest#chunkAndLightGoToTheShimAndBackU
 org.domi.furnace.compat.nms.ChunkPacketShimTest#dataClassesHaveTheShapeTheLibraryLooksFor
 org.domi.furnace.compat.nms.CraftConvertTest#registryValuesRoundTrip
 org.domi.furnace.compat.nms.EntityDataBridgeTest#everyBridgedTypeRoundTrips
-org.domi.furnace.compat.nms.EntityDataBridgeTest#unbridgedTypesAreRefusedWholeNotDropped
 org.domi.furnace.compat.nms.NbtTypesAndSoundShimTest#craftSoundConvertsBothWays
 org.domi.furnace.compat.nms.NmsAxiomTicksAndWireTest#itemStreamCodecsWritePaperBytes
 org.domi.furnace.compat.nms.NmsBlockMaterialTest#everyStateComputes
@@ -21,18 +20,11 @@ org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#detachedSectionCountsMa
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#paletteContainersMatchVanillaOracle
 org.domi.furnace.compat.nms.NmsEntityBlockTest#everyBlockEntityBlockMakesTheVanillaClassOfItsKind
 org.domi.furnace.compat.nms.NmsEntityDataConstantsTest#everyDataConstantMatchesTheSlotLayoutOfEveryKindThatHasIt
-org.domi.furnace.compat.nms.NmsEntityDataTest#catVariantSlotIsARegistryHolder
-org.domi.furnace.compat.nms.NmsEntityDataTest#entityDataIdiomsReadAndWriteTheSlots
-org.domi.furnace.compat.nms.NmsEntityDataTest#itemsByIdHasTheVanillaLayout
-org.domi.furnace.compat.nms.NmsEntityDataTest#jomlSlotValuesAreNotCopied
-org.domi.furnace.compat.nms.NmsEntityDataTest#particleSlotRoundTripsThroughTheServer
 org.domi.furnace.compat.nms.NmsEntityDataTest#settersAndLoadShowInTheSlots
 org.domi.furnace.compat.nms.NmsEntityDataTest#wolfVariantSlotIsARegistryHolder
-org.domi.furnace.compat.nms.NmsEntityDataTest#worldEntitySlotsFollowTheServer
 org.domi.furnace.compat.nms.NmsEntityDataTest#writesReplayInOrderWhenAdded
 org.domi.furnace.compat.nms.NmsEntityKindsTest#everyEntityTypeCreatesItsVanillaClass
 org.domi.furnace.compat.nms.NmsEntityLookTest#dimensionsFollowPoseAndData
-org.domi.furnace.compat.nms.NmsEntityLookTest#goatAddsAndRemovesHorns
 org.domi.furnace.compat.nms.NmsEntityLookTest#playerLookFromAnyThread
 org.domi.furnace.compat.nms.NmsEntityLookTest#tamableAndFoxSitLikePaper
 org.domi.furnace.compat.nms.NmsEntityNamedFieldTest#*
@@ -43,7 +35,6 @@ org.domi.furnace.compat.nms.NmsEntitySettersTest#vanillaConstructorsMakeEntities
 org.domi.furnace.compat.nms.NmsFaweSurfaceTest#blockMaterialPredicatesMatchPaperForEveryState
 org.domi.furnace.compat.nms.NmsFaweSurfaceTest#dataFixerOnlyUpgradesToTheServerVersion
 org.domi.furnace.compat.nms.NmsGeyserGapsTest#registryFollowsVanillaNetworkIds
-org.domi.furnace.compat.nms.NmsHangingEntityTest#detachedFrameFollowsTheLoadedTagAndReplaysOnAdd
 org.domi.furnace.compat.nms.NmsHangingEntityTest#liveFrameRotatesOnTheServer
 org.domi.furnace.compat.nms.NmsInventoryMenuTest#slotNumbersAreTheVanillaOnesAndTheViewIsLive
 org.domi.furnace.compat.nms.NmsItemsSectionTest#itemRegistryAndConstantsFollowVanillaOrder
@@ -54,7 +45,6 @@ org.domi.furnace.compat.nms.NmsRegistryAccessTest#configuredFeatureAndStructureK
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#featureKeyClassesResolveToConfiguredFeatures
 org.domi.furnace.compat.nms.NmsVillagersTest#biomesMapLikeTheServerVillager
 org.domi.furnace.compat.nms.NmsVillagersTest#registriesFollowTheServerOrderAndDefaults
-org.domi.furnace.compat.nms.NmsVillagersTest#villagerDataIsAValueAndCrossesTheBridge
 org.domi.furnace.compat.nms.NmsVillagersTest#wolfAndPaintingVariantRegistries
 org.domi.furnace.compat.nms.PacketRegistryShimTest#everyProtocolRegistryMatchesTheIdTable
 org.domi.furnace.compat.nms.PacketRegistryShimTest#packetTypesDeclareEverySchemaPacketOnce
@@ -71,11 +61,8 @@ org.domi.furnace.compat.paper.NmsTicketsTest#expiringTicketsAreExtendedWhenAdded
 org.domi.furnace.compat.paper.NmsTicketsTest#levelBecomesLoadRadiusAndTickRadiusAndRemoveReleases
 org.domi.furnace.compat.shimgen.CraftHierarchyTest#craftDeclarationsMatchPaperOrAreListed
 // 1.21.10 뼈대(PR 1846)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
-org.domi.furnace.compat.nms.EntityDataShimsTest#serializerIdsFollowTheVanillaOrderOfTheApiTypeTable
 org.domi.furnace.compat.nms.NmsEffectProfileAttributeTest#profileComponentRoundTrip
 org.domi.furnace.compat.nms.NmsEffectProfileAttributeTest#resolvableProfileRules
-org.domi.furnace.compat.nms.NmsEntityLookTest#camelSitsAndStands
-org.domi.furnace.compat.nms.NmsEntityLookTest#setPoseFollowsPaperFixedPoseAndEvent
 org.domi.furnace.compat.nms.NmsInboundTest#handlerPacketKinds
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#everyFieldListKindTheServerCanWriteHasABridgeExceptEmptyValueShims
 org.domi.furnace.compat.nms.SchemaPacketReverseTest#reversibleKindsTable

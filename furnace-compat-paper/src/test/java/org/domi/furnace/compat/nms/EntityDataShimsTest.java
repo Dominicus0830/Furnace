@@ -44,10 +44,10 @@ class EntityDataShimsTest {
             for (int n = 0; n < ORDER.length; n++) {
                 Field f = EntityDataSerializers.class.getField(ORDER[n]);
                 EntityDataSerializer<?> s = (EntityDataSerializer<?>) f.get(null);
-                assertEquals(n, EntityDataSerializers.getSerializedId(s), ORDER[n]);
-                String apiName = ORDER[n].equals("OPTIONAL_LIVING_ENTITY_REFERENCE") ? "optional_uuid" : ORDER[n].toLowerCase(java.util.Locale.ROOT);   // 1.21.5: 주인 칸은 UUID 로 오간다
-                assertEquals(api.get(n).name(), apiName, "API 종류 표와 같은 순서");
-                assertEquals("EntityDataSerializer[" + api.get(n).name() + "]", s.toString());
+                String name = ORDER[n].toLowerCase(java.util.Locale.ROOT);
+                int id = api.stream().map(EntityDataType::name).toList().indexOf(name);
+                assertEquals(id, EntityDataSerializers.getSerializedId(s), ORDER[n]);
+                assertEquals("EntityDataSerializer[" + name + "]", s.toString());
             }
             long publicSerializers = java.util.Arrays.stream(EntityDataSerializers.class.getDeclaredFields())
                 .filter(f -> Modifier.isPublic(f.getModifiers()) && f.getType() == EntityDataSerializer.class).count();

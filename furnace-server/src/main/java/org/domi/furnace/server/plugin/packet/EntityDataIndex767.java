@@ -29,7 +29,6 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.VehicleEntity.DAMAGE, 10);
         m.put(EntityDataKeys.AbstractMinecart.DISPLAY_BLOCK, 11);
         m.put(EntityDataKeys.AbstractMinecart.DISPLAY_OFFSET, 12);
-        m.put(EntityDataKeys.AbstractMinecart.CUSTOM_DISPLAY, 13);
         m.put(EntityDataKeys.AbstractPiglin.IMMUNE_TO_ZOMBIFICATION, 16);
         m.put(EntityDataKeys.AgeableMob.BABY, 16);
         m.put(EntityDataKeys.Allay.DANCING, 16);

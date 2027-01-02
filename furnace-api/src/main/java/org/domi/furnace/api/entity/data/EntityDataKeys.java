@@ -287,12 +287,10 @@ public final class EntityDataKeys {
     /** 바닐라 AbstractMinecart. */
     public static final class AbstractMinecart {
         private AbstractMinecart() {}
-        /** 1.21.1 칸 11. */
-        public static final EntityDataKey<Integer> DISPLAY_BLOCK = k("AbstractMinecart", "display_block", EntityDataType.INT);
-        /** 1.21.1 칸 12. */
+        /** 1.21.8 칸 11. 없으면 수레 종류의 기본 블록. */
+        public static final EntityDataKey<Optional<BlockData>> DISPLAY_BLOCK = k("AbstractMinecart", "display_block", EntityDataType.OPTIONAL_BLOCK_STATE);
+        /** 1.21.8 칸 12. */
         public static final EntityDataKey<Integer> DISPLAY_OFFSET = k("AbstractMinecart", "display_offset", EntityDataType.INT);
-        /** 1.21.1 칸 13. */
-        public static final EntityDataKey<Boolean> CUSTOM_DISPLAY = k("AbstractMinecart", "custom_display", EntityDataType.BOOLEAN);
     }
 
     /** 바닐라 AbstractPiglin. */
@@ -517,9 +515,9 @@ public final class EntityDataKeys {
         /** 1.21.1 칸 18. */
         public static final EntityDataKey<Byte> FLAGS = k("Fox", "flags", EntityDataType.BYTE);
         /** 1.21.1 칸 19. */
-        public static final EntityDataKey<Optional<UUID>> TRUSTED_0 = k("Fox", "trusted_0", EntityDataType.OPTIONAL_UUID);
+        public static final EntityDataKey<Optional<UUID>> TRUSTED_0 = k("Fox", "trusted_0", EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE);
         /** 1.21.1 칸 20. */
-        public static final EntityDataKey<Optional<UUID>> TRUSTED_1 = k("Fox", "trusted_1", EntityDataType.OPTIONAL_UUID);
+        public static final EntityDataKey<Optional<UUID>> TRUSTED_1 = k("Fox", "trusted_1", EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE);
     }
 
     /** 바닐라 Frog. */
@@ -836,7 +834,7 @@ public final class EntityDataKeys {
         /** 1.21.1 칸 17. */
         public static final EntityDataKey<Byte> FLAGS = k("TamableAnimal", "flags", EntityDataType.BYTE);
         /** 1.21.1 칸 18. */
-        public static final EntityDataKey<Optional<UUID>> OWNER_UUID = k("TamableAnimal", "owner_uuid", EntityDataType.OPTIONAL_UUID);
+        public static final EntityDataKey<Optional<UUID>> OWNER_UUID = k("TamableAnimal", "owner_uuid", EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE);
     }
 
     /** 바닐라 ThrowableItemProjectile. */

@@ -14,7 +14,7 @@ public final class Travel {
     /** LivingEntity.travel(input) 의 isControlledByLocalInstance 뒤 본문: 유체 → 활강 → 땅·공중. */
     public static void travel(MotionBody b, float inX, float inY, float inZ) {
         if ((b.isInWater() || b.isInLava()) && b.isAffectedByFluids() && !b.canStandOnFluidHere()) travelInFluid(b, inX, inY, inZ);
-        else if (b.isFallFlying()) travelFallFlying(b);
+        else if (b.isFallFlying()) travelFallFlying(b, inX, inY, inZ);
         else travelInAir(b, inX, inY, inZ);
     }
 
@@ -77,7 +77,12 @@ public final class Travel {
         if (b.horizontalCollision() && b.isFree(b.vx(), b.vy() + 0.6F - b.y() + y0, b.vz())) b.setDeltaMovement(b.vx(), 0.3F, b.vz());
     }
 
-    private static void travelFallFlying(MotionBody b) {
+    private static void travelFallFlying(MotionBody b, float inX, float inY, float inZ) {
+        if (b.onClimbable()) {   // 1.21.8: 사다리 등에 닿으면 공중 이동 뒤 활강을 끈다
+            travelInAir(b, inX, inY, inZ);
+            b.stopFallFlying();
+            return;
+        }
         double before = Math.sqrt(b.vx() * b.vx() + b.vz() * b.vz());
         double[] look = org.domi.furnace.server.block.Clip.viewVector(b.xRot(), b.yRot());
         double[] v = glide(b.vx(), b.vy(), b.vz(), look[0], look[2], b.xRot(), effectiveGravity(b));

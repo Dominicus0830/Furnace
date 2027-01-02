@@ -691,7 +691,11 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
 
     /** LivingEntity.releaseUsingItem(플레이어가 아닌 생물): 놓을 때 쓰는 아이템(쇠뇌)이면 한 번 더 사용 틱, 그리고 사용 끝. 몹의 releaseUsing 효과는 목표가 맡는다. */
     public void releaseUsingItem() {
-        if (!useItem.isEmpty() && MobItemUse.useOnRelease(useItem)) updateUsingItem();
+        ItemStack held = handItem(getUsedItemHand());
+        if (!useItem.isEmpty() && sameItem(held, useItem)) {
+            useItem = held;
+            if (MobItemUse.useOnRelease(useItem)) updateUsingItem();
+        }
         stopUsingItem();
     }
 
@@ -1192,11 +1196,32 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
     /** 마지막으로 이 엔티티가 때린 대상(죽으면 비운다). */
     protected Targetable lastHurtMob;
 
+    /** 저장에서 읽었지만 아직 월드에서 찾지 못한 상대(바닐라 EntityReference 의 UUID). 새 상대가 생기면 버린다. */
+    private java.util.UUID savedHurtByPlayer, savedHurtByMob;
+
+    private void resolveSavedAttackers() {
+        if (savedHurtByPlayer != null) {
+            Player p = lastHurtByPlayer == null ? level.playerByUuid(savedHurtByPlayer) : null;
+            if (p != null) lastHurtByPlayer = p;
+            if (lastHurtByPlayer != null || lastHurtByPlayerTime <= 0) savedHurtByPlayer = null;
+        }
+        if (savedHurtByMob != null) {
+            Targetable t = null;
+            if (lastHurtByMob == null) {
+                t = level.playerByUuid(savedHurtByMob);
+                if (t == null && level.entityByUuid(savedHurtByMob) instanceof LivingEntity e) t = e;
+                if (t != null) lastHurtByMob = t;
+            }
+            if (lastHurtByMob != null || tickCount - lastHurtByMobTimestamp > 100) savedHurtByMob = null;
+        }
+    }
+
     @Override public Targetable getLastHurtByMob() { return lastHurtByMob; }
 
     @Override public int getLastHurtByMobTimestamp() { return lastHurtByMobTimestamp; }
 
     public void setLastHurtByMob(Targetable e) {
+        savedHurtByMob = null;
         lastHurtByMob = e;
         lastHurtByMobTimestamp = tickCount;
     }
@@ -1707,13 +1732,13 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
     }
 
     /** LivingEntity.calculateFallDamage(btn.e(FF)I): 맨 앞에서 #fall_damage_immune 종류는 0. */
-    protected int calculateFallDamage(float distance, float multiplier) {
+    protected int calculateFallDamage(double distance, float multiplier) {
         if (typeInTag("minecraft:fall_damage_immune")) return 0;
         return (int) Math.ceil((distance - attributeValue(Attribute.SAFE_FALL_DISTANCE)) * multiplier * attributeValue(Attribute.FALL_DAMAGE_MULTIPLIER));
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         boolean flag = super.causeFallDamage(distance, multiplier, source);   // 승객에게도
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg > 0) {
@@ -1774,6 +1799,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
                     setAirSupply(decreaseAirSupply(getAirSupply()));
                     if (getAirSupply() == -20) {
                         setAirSupply(0);
+                        broadcastEntityEvent((byte) 67);   // 익사 거품
                         hurt(new Damage("drown", false, false, false), 2.0F);
                     }
                 } else if (getAirSupply() < maxAirSupplyNow()) {   // 1.21.4: 숨을 쉴 수 있으면 물속에서도 차오른다
@@ -1794,6 +1820,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
         if (isDeadOrDying() && !isRemoved()) tickDeath();
         if (invulnerableTime > 0) invulnerableTime--;
         if (hurtTime > 0) hurtTime--;
+        resolveSavedAttackers();
         if (lastHurtByPlayerTime > 0) lastHurtByPlayerTime--;
         else lastHurtByPlayer = null;
         if (lastHurtMob != null && !lastHurtMob.isAlive()) lastHurtMob = null;
@@ -2066,14 +2093,13 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
     public static final String POWDER_SNOW_SPEED_MODIFIER = "minecraft:powder_snow";
 
     /**
-     * LivingEntity.aiStep 의 "freezing" 구간(btn.m_ 오프셋 678~807, travel 바로 뒤): 죽어 가지 않으면 가루눈 안이고 얼 수 있을 때 ticksFrozen
-     * = min(140, +1), 아니면 max(0, −2). 얼음 속도 수정자를 지우고 다시 단다. 40틱마다 완전히 얼었고 얼 수 있으면 freeze 1 피해.
+     * LivingEntity.aiStep 의 "freezing" 구간(btn.m_ 오프셋 678~807, travel 바로 뒤): 죽어 가지 않으면 가루눈 밖이거나 얼 수 없을 때 ticksFrozen
+     * = max(0, −2)(늘리는 것은 칸 순회의 FREEZE). 얼음 속도 수정자를 지우고 다시 단다. 40틱마다 완전히 얼었고 얼 수 있으면 freeze 1 피해.
      */
     protected void tickFreezing() {
         if (!isDeadOrDying() && !freezeLocked) {   // Paper: 잠근 언 틱
             int i = getTicksFrozen();
-            if (isInPowderSnow() && canFreeze()) setTicksFrozen(Math.min(TICKS_REQUIRED_TO_FREEZE, i + 1));
-            else setTicksFrozen(Math.max(0, i - 2));
+            if (!isInPowderSnow() || !canFreeze()) setTicksFrozen(Math.max(0, i - 2));
         }
         removeFrost();
         tryAddFrost();
@@ -2346,7 +2372,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
 
     /** 바닐라 CombatTracker.recordDamage(source, amount). */
     public void recordCombat(org.domi.furnace.server.entity.damage.DamageSource s, float amount) {
-        getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
+        getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), (float) fallDistance, tickCount, health() > 0.0F,
                 org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.causing()), org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.direct()),
                 org.domi.furnace.server.entity.damage.DamageSource.mainHandOf(s.causing()));
     }
@@ -2543,6 +2569,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
         @Override public org.domi.furnace.server.effect.MobEffectInstance getEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.getEffect(e); }
         @Override public boolean isNoGravity() { return LivingEntity.this.isNoGravity(); }
         @Override public boolean isFallFlying() { return isFallFlyingFlag(); }
+        @Override public void stopFallFlying() { setFallFlyingFlag(false); }
         @Override public boolean isFlyingAnimal() { return LivingEntity.this instanceof FlyingAnimal; }
         @Override public void hitWallFallFlying(float damage) {
             playSound(fallSounds()[(int) damage > 4 ? 1 : 0], 1.0F, 1.0F);
@@ -2551,8 +2578,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
         @Override public boolean shouldDiscardFriction() { return LivingEntity.this.shouldDiscardFriction(); }
         @Override public boolean suppressSlidingDownLadder() { return false; }   // "this instanceof Player" 갈래 — 몹은 아니다
         @Override public boolean inWalkablePowderSnow() {
-            return org.domi.furnace.server.block.B.is(inBlockState(), org.domi.furnace.server.block.B.id("powder_snow"))
-                    && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(LivingEntity.this);
+            return wasInPowderSnow() && org.domi.furnace.server.block.types.PowderSnowBlock.canEntityWalkOnPowderSnow(LivingEntity.this);
         }
         @Override public boolean onClimbable() { return LivingEntity.this.onClimbable(); }
         @Override public void resetFallDistance() { LivingEntity.this.resetFallDistance(); }
@@ -2713,7 +2739,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
     protected void checkFallDamage(double dy, boolean ground, int state, org.domi.furnace.server.block.Pos pos) {
         // 바닐라: 이번 이동으로 물에 들어왔으면 여기서 한 번 더 물살에 밀린다(다음 baseTick 보다 앞).
         if (!isInWater()) updateInWaterStateAndDoWaterCurrentPushing();
-        if (ground && fallDistance > 0.0F) {
+        if (ground && fallDistance > 0.0) {
             onChangedBlock();
             LandingParticles.spawn(level, x(), y(), z(), blockPosition(), pos, state, fallDistance, attributeValue(Attribute.SAFE_FALL_DISTANCE));
         }
@@ -2746,11 +2772,19 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
             tag.putList("active_effects", list);
         }
         tag.putBoolean("FallFlying", isFallFlyingFlag());
+        java.util.UUID byPlayer = lastHurtByPlayer != null ? lastHurtByPlayer.uuid() : savedHurtByPlayer;
+        if (byPlayer != null) {
+            tag.putIntArray("last_hurt_by_player", uuidToInts(byPlayer));
+            tag.putInt("last_hurt_by_player_memory_time", lastHurtByPlayerTime);
+        }
+        java.util.UUID byMob = lastHurtByMob instanceof Rider r ? r.uuid() : savedHurtByMob;
+        if (byMob != null) {
+            tag.putIntArray("last_hurt_by_mob", uuidToInts(byMob));
+            tag.putInt("ticks_since_last_hurt_by_mob", tickCount - lastHurtByMobTimestamp);
+        }
         waypointIcon.save(tag);
         getSleepingPos().ifPresent(p -> {
-            tag.putInt("SleepingX", p.x());
-            tag.putInt("SleepingY", p.y());
-            tag.putInt("SleepingZ", p.z());
+            tag.putIntArray("sleeping_pos", new int[]{p.x(), p.y(), p.z()});
         });
     }
 
@@ -2784,8 +2818,14 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
         if (tag.getBoolean("FallFlying")) setFallFlyingFlag(true);
         deathTime = tag.getShort("DeathTime");
         if (tag.contains("Health")) setHealth(tag.getFloat("Health"));
-        if (tag.contains("SleepingX") && tag.contains("SleepingY") && tag.contains("SleepingZ")) {
-            var p = new org.domi.furnace.server.block.Pos(tag.getIntOr0("SleepingX"), tag.getIntOr0("SleepingY"), tag.getIntOr0("SleepingZ"));
+        lastHurtByPlayer = null;
+        lastHurtByMob = null;
+        savedHurtByPlayer = tag.tags().get("last_hurt_by_player") instanceof int[] u && u.length == 4 ? uuidFromInts(u) : null;
+        lastHurtByPlayerTime = tag.getIntOr0("last_hurt_by_player_memory_time");
+        savedHurtByMob = tag.tags().get("last_hurt_by_mob") instanceof int[] u && u.length == 4 ? uuidFromInts(u) : null;
+        lastHurtByMobTimestamp = tag.getIntOr0("ticks_since_last_hurt_by_mob") + tickCount;
+        if (tag.tags().get("sleeping_pos") instanceof int[] at && at.length == 3) {
+            var p = new org.domi.furnace.server.block.Pos(at[0], at[1], at[2]);
             setSleepingPos(p);
             setPose(POSE_SLEEPING);
             if (!firstTick) setPos(p.x() + 0.5, p.y() + 0.6875, p.z() + 0.5);

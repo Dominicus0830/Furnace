@@ -219,14 +219,17 @@ public abstract class Mob extends LivingEntity implements Leashable {
             ItemStack worn = getItemBySlot(slot);
             var eq = worn.isEmpty() ? null : org.domi.furnace.server.item.Equippable.of(worn);
             if (eq == null || !eq.canBeSheared()) continue;
-            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0 && !p.hasInfiniteMaterials()) continue;
+            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0 && !p.vitals().isCreative()) continue;
             hurtHeldItem(p, hand, held, 1);
             setItemSlot(slot, ItemStack.EMPTY);
             setGuaranteedDrop(slot);   // setItemSlotAndDropWhenKilled
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
             if (!isSilent()) level.playSound(null, x(), y(), z(), eq.shearingSound(), soundSource(), 1.0F, 1.0F);
             var at = EntityAttachments.passenger(type(), 0, 0.0F, bbHeight(), dimensionScale());
             spawnAtLocation(worn, (float) at.y());
+            var item = org.domi.furnace.server.ServerCore.lootStackOf(worn);
+            var ent = KillCredit.lootOf(this);
+            p.triggerAdvancement(a -> a.triggerItemEntity("minecraft:player_sheared_equipment", item, ent));
             return true;
         }
         return false;

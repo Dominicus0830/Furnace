@@ -46,7 +46,7 @@ class BukkitAreaEffectCloudTest {
         try {
             owner(() -> {
                 assertEquals(3.0F, c.getRadius());
-                assertEquals(600, c.getDuration());
+                assertEquals(-1, c.getDuration());   // 1.21.5~: 새 구름의 기본 지속 시간은 무한(-1)
                 assertEquals(20, c.getWaitTime());
                 assertEquals(20, c.getReapplicationDelay());
                 assertEquals(0, c.getDurationOnUse());
