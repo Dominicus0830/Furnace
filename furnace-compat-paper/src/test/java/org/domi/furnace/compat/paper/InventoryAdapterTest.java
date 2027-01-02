@@ -238,13 +238,13 @@ class InventoryAdapterTest {
         assertEquals(1, r.getEnchantLevel(Enchantment.SHARPNESS), "숨겨도 마법 부여는 그대로");
         // 칼의 기본 속성 변경치는 숨기기만 하고 지우지 않는다
         var attrs = s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.ATTRIBUTE_MODIFIERS);
-        assertFalse(attrs.showInTooltip());
+        assertTrue(s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.TOOLTIP_DISPLAY).hiddenComponents().contains("minecraft:attribute_modifiers"));
         assertFalse(attrs.modifiers().isEmpty(), "칼의 공격력 변경치가 남아 있다");
 
         r.removeItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES);
         s.setItemMeta(r);
         assertEquals(java.util.Set.of(ItemFlag.HIDE_ADDITIONAL_TOOLTIP), s.getItemMeta().getItemFlags());
-        assertTrue(s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.ATTRIBUTE_MODIFIERS).showInTooltip());
+        assertFalse(s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.TOOLTIP_DISPLAY).hiddenComponents().contains("minecraft:attribute_modifiers"));
 
         // 숨길 대상이 없는 표시 항목은 Bukkit 처럼 받아 주고(효과 없음)
         ItemMeta plain = new ItemStack(Material.STONE).getItemMeta();
