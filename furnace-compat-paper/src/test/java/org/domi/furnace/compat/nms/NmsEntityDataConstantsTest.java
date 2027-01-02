@@ -34,7 +34,7 @@ class NmsEntityDataConstantsTest {
             String[] p = l.split("\t");
             if (p.length >= 4 && p[0].equals("F") && p[3].equals("Lnet/minecraft/network/syncher/EntityDataAccessor;")) fields.add(p);
         }
-        assertEquals(49, fields.size(), "Paper 1.21.1 의 public/protected 칸 상수 수");
+        assertEquals(50, fields.size(), "Paper 1.21.10 의 public/protected 칸 상수 수");
         Map<String, Class<?>> kinds = kinds();
         List<String> bad = new ArrayList<>();
         int checked = 0;
@@ -66,7 +66,7 @@ class NmsEntityDataConstantsTest {
         assertEquals(18, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_LEFT_HORN.id());
         assertEquals(19, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_RIGHT_HORN.id());
         assertEquals(18, net.minecraft.world.entity.monster.Shulker.DATA_COLOR_ID.id());
-        assertEquals(17, net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION.id());
+        assertEquals(16, net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION.id());
     }
 
     static Map<String, Class<?>> kinds() throws IOException, ClassNotFoundException {

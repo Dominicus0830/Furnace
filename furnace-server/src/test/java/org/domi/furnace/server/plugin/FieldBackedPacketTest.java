@@ -286,10 +286,10 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundSectionBlocksUpdatePacket(0L, List.of(), List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 1), List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ClientboundSectionBlocksUpdatePacket(0L, List.of((short) 4096), List.of(org.domi.furnace.api.world.BlockData.AIR)));
-        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, new ClientboundExplodePacket.Knockback(0.1, 0.2, -0.3),
-                Particle.of("minecraft:explosion_emitter"), "minecraft:entity.generic.explode", false, null);
+        var ex = new ClientboundExplodePacket(-10.5, 64, 3.99, 4f, 37, new ClientboundExplodePacket.Knockback(0.1, 0.2, -0.3),
+                Particle.of("minecraft:explosion_emitter"), "minecraft:entity.generic.explode", false, null, ClientboundExplodePacket.DEFAULT_BLOCK_PARTICLES);
         roundTrip(ex);
-        roundTrip(new ClientboundExplodePacket(0, 0, 0, null, Particle.of("minecraft:explosion"), "myplugin:boom", true, 12.5f));
+        roundTrip(new ClientboundExplodePacket(0, 0, 0, 1f, 0, null, Particle.of("minecraft:explosion"), "myplugin:boom", true, 12.5f, List.of()));
     }
 
     @Test

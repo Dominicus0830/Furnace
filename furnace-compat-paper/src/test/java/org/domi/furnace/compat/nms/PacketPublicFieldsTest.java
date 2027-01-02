@@ -13,8 +13,7 @@ class PacketPublicFieldsTest {
     void fieldsThatPaperMakesPublicArePublic() throws Exception {
         String p = "net.minecraft.network.protocol.";
         for (var e : List.of(
-                List.of("game.ClientboundBlockUpdatePacket", "blockState"),
-                List.of("game.ClientboundSetDefaultSpawnPositionPacket", "pos"))) {
+                List.of("game.ClientboundBlockUpdatePacket", "blockState"))) {
             Class<?> c = Class.forName(p + e.get(0));
             for (String field : e.subList(1, e.size())) {
                 assertTrue(Modifier.isPublic(c.getDeclaredField(field).getModifiers()), e.get(0) + "#" + field);

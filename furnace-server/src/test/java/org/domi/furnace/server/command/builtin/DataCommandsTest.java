@@ -127,8 +127,8 @@ class DataCommandsTest {
             run.apply("data modify storage test:a y merge value {w:2b}");
             NbtCompound c = core.world().commandStorage().get("test:a");
             assertEquals("{list:[1,9,1,2,3],str:\"s\",sub:\"1\",x:1,y:{w:2b,z:\"s\"}}", Snbt.write(c));
-            assertTrue(run.apply("data modify storage test:a y merge value 1").contains("Expected object"));
-            assertTrue(run.apply("data modify storage test:a q set string storage test:a y").contains("Expected value"));
+            assertTrue(run.apply("data modify storage test:a y merge value 1").contains("Expected an object"));
+            assertTrue(run.apply("data modify storage test:a q set string storage test:a y").contains("Expected a value"));
             assertTrue(run.apply("data modify storage test:a q set string storage test:a str 3").contains("Invalid substring"));
             assertTrue(run.apply("data get storage test:a list[]").contains("single NBT value"));
             assertTrue(run.apply("data remove storage test:a list[0]").contains("Modified"));

@@ -79,9 +79,9 @@ class net.minecraft.world.entity.npc.VillagerData
 class net.minecraft.world.entity.animal.wolf.WolfVariant
 class net.minecraft.world.entity.animal.wolf.WolfVariant$AssetInfo
 class net.minecraft.world.level.entity.UUIDLookup
-  getEntity
-ref net.minecraft.core.ClientAsset
-  <init>(Lnet/minecraft/resources/ResourceLocation;)V
+  lookup
+class net.minecraft.core.ClientAsset
+class net.minecraft.core.ClientAsset$Texture
 ref net.minecraft.world.entity.variant.SpawnPrioritySelectors
   EMPTY
 # 세터는 서버에 쓰는 다리(NmsChunks.bridge)의 스레드 규칙을 따르므로 적지 않는다(entity.spec 머리 주석과 같은 이유).
@@ -98,22 +98,9 @@ class net.minecraft.world.entity.player.Abilities
   getWalkingSpeed -> @hand read=any
 
 # 1.21.5 부터 생긴 값 형식: 전체 껍데기의 Paper 몸통이 이긴다
-# 엔티티를 UUID 나 객체로 쥐는 손잡이 — 서버 칸과 오가는 것은 NmsEntityReferences
-ref net.minecraft.world.entity.EntityReference
-  <init>(Lnet/minecraft/world/level/entity/UniquelyIdentifyable;)V
-  <init>(Ljava/util/UUID;)V
+class net.minecraft.world.level.entity.UniquelyIdentifyable
   getUUID
-  getEntity
-# 장비 칸 묶음 — 서버 장비에 묶인 보기 NmsLinkedEquipment 가 상속한다
-ref net.minecraft.world.entity.EntityEquipment
-  <init>()V
-  set
-  get
-  isEmpty
-  tick
-  setAll
-  dropAll
-  clear
+  isRemoved
 ref net.minecraft.world.entity.DropChances
   <init>
   byEquipment(Lnet/minecraft/world/entity/EquipmentSlot;)F
@@ -132,3 +119,11 @@ ref net.minecraft.world.level.storage.TagValueOutput
   buildResult
 ref net.minecraft.util.ProblemReporter$Collector
   <init>()V
+
+# 엔티티 데이터 값 종류의 제네릭 인자로만 나오는 형식(1.21.5·1.21.9)
+ref net.minecraft.world.entity.variant.ModelAndTexture
+ref net.minecraft.world.entity.animal.CowVariant
+ref net.minecraft.world.entity.animal.PigVariant
+ref net.minecraft.world.entity.animal.ChickenVariant
+ref net.minecraft.world.entity.animal.wolf.WolfSoundVariant
+ref net.minecraft.world.entity.animal.coppergolem.CopperGolemState

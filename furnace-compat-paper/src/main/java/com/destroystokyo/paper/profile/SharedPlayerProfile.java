@@ -29,6 +29,8 @@ public interface SharedPlayerProfile {
 
     boolean removeProperty(String propertyName);
 
+    net.minecraft.world.item.component.ResolvableProfile buildResolvableProfile();
+
     /** 머리에 저장할 값(바닐라 ResolvableProfile 에 해당). 값 복사본이다. */
     ProfileValue buildValue();
 }

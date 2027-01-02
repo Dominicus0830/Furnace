@@ -96,9 +96,7 @@ public final class Mth {
     }
 
     public static double absMax(double a, double b) {
-        if (a < 0.0) a = -a;
-        if (b < 0.0) b = -b;
-        return Math.max(a, b);
+        return Math.max(Math.abs(a), Math.abs(b));
     }
 
     public static boolean equal(float a, float b) { return Math.abs(b - a) < 1.0E-5F; }
@@ -418,14 +416,14 @@ public final class Mth {
         return outFromOrigin(origin, lowerBound, upperBound, 1);
     }
 
-    public static java.util.stream.IntStream outFromOrigin(int origin, int lowerBound, int upperBound, int steps) {
+    public static java.util.stream.IntStream outFromOrigin(int start, int lowerBound, int upperBound, int steps) {
         if (lowerBound > upperBound) {
-            throw new IllegalArgumentException(String.format(java.util.Locale.ROOT, "upperbound %d expected to be > lowerBound %d", upperBound, lowerBound));
+            throw new IllegalArgumentException(String.format(java.util.Locale.ROOT, "upperBound %d expected to be > lowerBound %d", upperBound, lowerBound));
         }
         if (steps < 1) {
-            throw new IllegalArgumentException(String.format(java.util.Locale.ROOT, "steps expected to be >= 1, was %d", steps));
+            throw new IllegalArgumentException(String.format(java.util.Locale.ROOT, "step size expected to be >= 1, was %d", steps));
         }
-        if (origin < lowerBound || origin > upperBound) return java.util.stream.IntStream.empty();
+        int origin = clamp(start, lowerBound, upperBound);   // 1.21.9 부터: 범위 밖이면 빈 줄기가 아니라 가장자리에서 시작한다
         return java.util.stream.IntStream.iterate(origin, v -> {
             int dist = Math.abs(origin - v);
             return origin - dist >= lowerBound || origin + dist <= upperBound;

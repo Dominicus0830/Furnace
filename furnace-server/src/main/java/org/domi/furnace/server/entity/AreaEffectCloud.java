@@ -28,7 +28,7 @@ public class AreaEffectCloud extends Entity {
     public boolean ignoresPistonPush() { return true; }
 
     public static final int DATA_RADIUS = EntityDataIds.AreaEffectCloud_DATA_RADIUS, DATA_WAITING = EntityDataIds.AreaEffectCloud_DATA_WAITING, DATA_PARTICLE = EntityDataIds.AreaEffectCloud_DATA_PARTICLE;
-    public static final ParticleOptions DRAGON_BREATH_PARTICLE = ParticleOptions.simple("dragon_breath");
+    public static final ParticleOptions DRAGON_BREATH_PARTICLE = new ParticleOptions.Power("minecraft:dragon_breath", 1.0F);
 
     /** PotionContents: 기본 물약 id(없으면 null) + 사용자 지정 효과 + 사용자 지정 색(없으면 null). */
     private String potion;
@@ -49,7 +49,7 @@ public class AreaEffectCloud extends Entity {
     protected void defineSynchedData() {
         entityData.define(DATA_RADIUS, SetEntityData.SERIALIZER_FLOAT, 3.0F);
         entityData.define(DATA_WAITING, SetEntityData.SERIALIZER_BOOLEAN, false);
-        entityData.define(DATA_PARTICLE, SetEntityData.SERIALIZER_PARTICLE, new ParticleOptions.Color(-1));
+        entityData.define(DATA_PARTICLE, SetEntityData.SERIALIZER_PARTICLE, ParticleOptions.Color.entityEffect(-1));
     }
 
     public float getRadius() { return (Float) entityData.get(DATA_RADIUS); }
@@ -109,9 +109,9 @@ public class AreaEffectCloud extends Entity {
     }
 
     private void updateColor() {
-        if (entityData.get(DATA_PARTICLE) instanceof ParticleOptions.Color) {
+        if (entityData.get(DATA_PARTICLE) instanceof ParticleOptions.Color old && old.type().equals("minecraft:entity_effect")) {
             int c = contentsEmpty() ? 0 : contentsColor();
-            entityData.set(DATA_PARTICLE, new ParticleOptions.Color(0xFF000000 | c));
+            entityData.set(DATA_PARTICLE, ParticleOptions.Color.entityEffect(0xFF000000 | c));
         }
     }
 

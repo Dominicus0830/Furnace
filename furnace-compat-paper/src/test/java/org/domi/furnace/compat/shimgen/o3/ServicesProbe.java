@@ -87,7 +87,7 @@ public final class ServicesProbe {
             if (session != call(ms, "getSessionService", MinecraftSessionService.class)) out.add("one session service per server");
 
             var signed = session.fetchProfile(ID, true);
-            check(out, "fetchProfile name", "Skinny", signed == null ? null : signed.profile().getName());
+            check(out, "fetchProfile name", "Skinny", signed == null ? null : signed.profile().name());
             check(out, "fetchProfile asks signed", true, seen.contains("GET /session/minecraft/profile/" + HEX + "?unsigned=false"));
             var unsignedResult = session.fetchProfile(ID, false);
             check(out, "fetchProfile(false) asks unsigned", true, seen.contains("GET /session/minecraft/profile/" + HEX + "?unsigned=true"));
@@ -118,13 +118,13 @@ public final class ServicesProbe {
             }
             check(out, "join refused", "Invalid token.", refused);
             var joined = session.hasJoinedServer("Skinny", "abc", null);
-            check(out, "hasJoined", ID, joined == null ? null : joined.profile().getId());
+            check(out, "hasJoined", ID, joined == null ? null : joined.profile().id());
             check(out, "not joined", null, session.hasJoinedServer("Skinny", "zzz", null));
 
             var repo = (GameProfileRepository) call(ms, "getProfileRepository", GameProfileRepository.class);
             List<String> found = new ArrayList<>();
             repo.findProfilesByNames(new String[] {"Skinny", "Ghost", ""}, new ProfileLookupCallback() {
-                @Override public void onProfileLookupSucceeded(GameProfile profile) { found.add("ok " + profile.getName() + " " + profile.getId()); }
+                @Override public void onProfileLookupSucceeded(String name, UUID id) { found.add("ok " + name + " " + id); }
 
                 @Override public void onProfileLookupFailed(String name, Exception e) { found.add("fail " + name + " " + (e instanceof ProfileNotFoundException)); }
             });

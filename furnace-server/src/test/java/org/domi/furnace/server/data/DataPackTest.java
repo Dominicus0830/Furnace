@@ -28,7 +28,7 @@ class DataPackTest {
     }
 
     static String meta(int format, String extra) {
-        return "{\"pack\":{\"description\":\"test\",\"pack_format\":" + format + "}" + extra + "}";
+        return "{\"pack\":{\"description\":\"test\",\"min_format\":" + format + ",\"max_format\":" + format + "}" + extra + "}";
     }
 
     static String read(ResourceManager.Resource r) throws IOException {
@@ -68,15 +68,15 @@ class DataPackTest {
     @Test
     void overlaysAndZipPacks() throws IOException {
         Path world = tmp.resolve("datapacks");
-        write(world.resolve("o/pack.mcmeta"), meta(org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, ",\"overlays\":{\"entries\":[{\"formats\":[40," + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "],\"directory\":\"new\"},"
-            + "{\"formats\":{\"min_inclusive\":10,\"max_inclusive\":20},\"directory\":\"old\"}]}"));
+        write(world.resolve("o/pack.mcmeta"), meta(org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, ",\"overlays\":{\"entries\":[{\"min_format\":40,\"max_format\":" + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + ",\"formats\":[40,81],\"directory\":\"new\"},"
+            + "{\"min_format\":10,\"max_format\":20,\"formats\":{\"min_inclusive\":10,\"max_inclusive\":20},\"directory\":\"old\"}]}"));
         write(world.resolve("o/data/x/f/a.json"), "base");
         write(world.resolve("o/new/data/x/f/a.json"), "overlay");
         write(world.resolve("o/old/data/x/f/a.json"), "old");
         Files.createDirectories(world);
         try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(world.resolve("z.zip")))) {
             z.putNextEntry(new ZipEntry("pack.mcmeta"));
-            z.write(meta(30, ",\"pack\":{\"description\":\"z\",\"pack_format\":30,\"supported_formats\":[30," + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "]}").getBytes());
+            z.write(meta(30, ",\"pack\":{\"description\":\"z\",\"pack_format\":30,\"supported_formats\":[30,81],\"min_format\":30,\"max_format\":" + org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA + "}").getBytes());
             z.putNextEntry(new ZipEntry("data/x/f/b.json"));
             z.write("zip".getBytes());
         }
@@ -90,6 +90,28 @@ class DataPackTest {
             assertEquals(List.of("x:f/a.json", "x:f/b.json"),
                 rm.listResources("f", id -> true).keySet().stream().map(Object::toString).toList());
         }
+    }
+
+    /** 바닐라 PackFormat.validate — 새 표기와 옛 표기가 서로 맞아야 하고, 틀리면 설명만 남고 호환은 "모름". */
+    @Test
+    void packFormatDeclarations() {
+        assertEquals("[88.0, 88.*]", formats("\"min_format\":88,\"max_format\":88"));
+        assertEquals("[88.1, 90.2]", formats("\"min_format\":[88,1],\"max_format\":[90,2]"));
+        assertEquals("[48.0, 48.0]", formats("\"pack_format\":48"));
+        assertEquals("[40.0, 81.0]", formats("\"pack_format\":48,\"supported_formats\":[40,81]"));
+        assertEquals("[40.0, 88.*]", formats("\"pack_format\":48,\"supported_formats\":[40,81],\"min_format\":40,\"max_format\":88"));
+        for (String wrong : List.of("\"pack_format\":88", "\"min_format\":88", "\"min_format\":89,\"max_format\":88",
+                "\"min_format\":88,\"max_format\":88,\"supported_formats\":[88,88]", "\"min_format\":40,\"max_format\":88",
+                "\"min_format\":40,\"max_format\":88,\"supported_formats\":[40,81]", "\"pack_format\":10,\"supported_formats\":[10,81]",
+                "\"pack_format\":48,\"supported_formats\":[40,88]")) {
+            assertEquals(PackMetadata.FormatRange.UNKNOWN.toString(), formats(wrong), wrong);
+        }
+        assertEquals(Pack.Compatibility.UNKNOWN, Pack.Compatibility.of(PackMetadata.FormatRange.UNKNOWN, PackRepository.CURRENT_FORMAT));
+    }
+
+    private static String formats(String fields) {
+        return PackMetadata.parse("t", com.google.gson.JsonParser.parseString("{\"pack\":{\"description\":\"d\"," + fields + "}}").getAsJsonObject(),
+            org.slf4j.LoggerFactory.getLogger("test")).formats().toString();
     }
 
     @Test

@@ -140,7 +140,7 @@ public final class ShimControlProbe {
                 arrow.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(arrow, SpawnReason.CUSTOM);
                 check(out, "owner none", null, FieldRedirects.get$Projectile$owner(arrow));
-                FieldRedirects.set$Projectile$owner(arrow, new net.minecraft.world.entity.EntityReference<>(chicken));
+                FieldRedirects.set$Projectile$owner(arrow, net.minecraft.world.entity.EntityReference.of(chicken));
                 check(out, "owner written", chicken.getUUID(), FieldRedirects.get$Projectile$owner(arrow).getUUID());
                 FieldRedirects.set$Projectile$owner(arrow, null);
                 check(out, "owner cleared", null, FieldRedirects.get$Projectile$owner(arrow));
@@ -306,7 +306,7 @@ public final class ShimControlProbe {
                 check(out, "tnt owner none", null, FieldRedirects.get$PrimedTnt$owner(tnt));
                 FieldRedirects.set$PrimedTnt$owner(tnt, null);
                 try {
-                    FieldRedirects.set$PrimedTnt$owner(tnt, new net.minecraft.world.entity.EntityReference<>(chicken));
+                    FieldRedirects.set$PrimedTnt$owner(tnt, net.minecraft.world.entity.EntityReference.of(chicken));
                     out.add("tnt owner write of another entity must be refused");
                 } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                     // 서버 주인은 켠 생물이 정한다
@@ -443,7 +443,7 @@ public final class ShimControlProbe {
                 itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(itemEnt, SpawnReason.CUSTOM);
                 check(out, "thrower none", null, FieldRedirects.get$ItemEntity$thrower(itemEnt));
-                FieldRedirects.set$ItemEntity$thrower(itemEnt, new net.minecraft.world.entity.EntityReference<>(chicken.getUUID()));
+                FieldRedirects.set$ItemEntity$thrower(itemEnt, net.minecraft.world.entity.EntityReference.of(chicken.getUUID()));
                 check(out, "thrower written", chicken.getUUID(), FieldRedirects.get$ItemEntity$thrower(itemEnt).getUUID());
                 FieldRedirects.set$ItemEntity$thrower(itemEnt, null);
                 check(out, "thrower cleared", null, FieldRedirects.get$ItemEntity$thrower(itemEnt));
@@ -460,14 +460,6 @@ public final class ShimControlProbe {
                 check(out, "projectileSource written", true, FieldRedirects.get$Entity$projectileSource(chicken) == fakeSource);
                 check(out, "projectileSource per entity", null, FieldRedirects.get$Entity$projectileSource(parrot));
                 FieldRedirects.set$Entity$projectileSource(chicken, null);
-                check(out, "collisionLoadChunks", false, FieldRedirects.get$Entity$collisionLoadChunks(chicken));
-                FieldRedirects.set$Entity$collisionLoadChunks(chicken, false);
-                try {
-                    FieldRedirects.set$Entity$collisionLoadChunks(chicken, true);
-                    out.add("collisionLoadChunks true must be refused");
-                } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
-                    // 청크 불러오기 충돌 없음
-                }
 
                 // 접속한 플레이어: 지지 블록·유체 높이도 서버 값(어느 스레드에서든)
                 var shimPlayer = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
@@ -879,19 +871,13 @@ public final class ShimControlProbe {
                 check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
                 ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());
-                // 눈높이·발 칸 블록 상태·방패 지연(필드 리다이렉트): 서버 값을 읽고, 지연은 쓰면 서버가 바뀐다
+                // 눈높이·발 칸 블록 상태(필드 리다이렉트): 서버 값을 읽는다
                 check(out, "eyeHeight", ((org.domi.furnace.server.entity.Entity) serverMob(catMob)).eyeHeight(), FieldRedirects.get$Entity$eyeHeight(catMob));
                 check(out, "inBlockState", net.minecraft.world.level.block.Block.stateById(((org.domi.furnace.server.entity.Entity) serverMob(catMob)).inBlockState()),
                         FieldRedirects.get$Entity$inBlockState(catMob));
-                check(out, "shieldBlockingDelay default", 5, FieldRedirects.get$LivingEntity$shieldBlockingDelay(catMob));
-                FieldRedirects.set$LivingEntity$shieldBlockingDelay(catMob, 9);
-                check(out, "server shieldBlockingDelay", 9, ((org.domi.furnace.server.entity.LivingEntity) serverMob(catMob)).shieldBlockingDelay);
-                {   // 접속한 플레이어: 서버 몸 값(눈높이)·생명 값(방패 지연)이 같다
+                {   // 접속한 플레이어: 서버 몸 값(눈높이)이 같다
                     var pl = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
                     check(out, "player eyeHeight", 1.62F, FieldRedirects.get$Entity$eyeHeight(pl));
-                    FieldRedirects.set$LivingEntity$shieldBlockingDelay(pl, 7);
-                    check(out, "player shieldBlockingDelay", 7, FieldRedirects.get$LivingEntity$shieldBlockingDelay(pl));
-                    FieldRedirects.set$LivingEntity$shieldBlockingDelay(pl, 5);
                     check(out, "player maxAirTicks default", 300, FieldRedirects.get$Entity$maxAirTicks(pl));
                     FieldRedirects.set$Entity$maxAirTicks(pl, 400);
                     check(out, "player maxAirTicks set", 400, FieldRedirects.get$Entity$maxAirTicks(pl));
@@ -1060,7 +1046,7 @@ public final class ShimControlProbe {
                     var awardFurnace = (org.domi.furnace.api.packet.clientbound.ClientboundAwardStatsPacket) org.domi.furnace.compat.nms.SchemaPacketBridge.toFurnace(
                             new net.minecraft.network.protocol.game.ClientboundAwardStatsPacket(awardStats));
                     check(out, "award stats packet entries", 2, awardFurnace.stats().size());
-                    var bsender = lcb.getBukkitSender(null);
+                    Object bsender = bukkitSender(lcb);
                     check(out, "command block be bukkit sender is block sender", true,
                             bsender instanceof org.bukkit.command.BlockCommandSender);
                     check(out, "command block be bukkit sender block", true,
@@ -1120,5 +1106,16 @@ public final class ShimControlProbe {
             server.close();
         }
         return out;
+    }
+
+    /** BaseCommandBlock#getBukkitSender 는 1.21.9 부터 protected 다. */
+    private static Object bukkitSender(net.minecraft.world.level.BaseCommandBlock block) {
+        try {
+            var m = net.minecraft.world.level.BaseCommandBlock.class.getDeclaredMethod("getBukkitSender", net.minecraft.commands.CommandSourceStack.class);
+            m.setAccessible(true);
+            return m.invoke(block, (Object) null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

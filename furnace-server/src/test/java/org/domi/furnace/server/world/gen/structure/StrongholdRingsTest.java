@@ -22,11 +22,11 @@ class StrongholdRingsTest {
 
     private static StructureRegistry.SetDef set(NoiseWorldSource g) { return g.structureEngine().registry().sets().get("minecraft:strongholds"); }
 
-    /** 고치기 전(첫 청크 생성 때 한꺼번에 계산) 배열의 해시. */
+    /** 고치기 전(첫 청크 생성 때 한꺼번에 계산) 배열의 해시. 1.21.10 부터 벚나무 숲 쪽으로도 끌린다(stronghold_biased_to). */
     @Test
     void positionsUnchanged() {
-        assertEquals(-1648657844, Arrays.hashCode(world(0L).structureEngine().ringPositions(set(world(0L)))));
-        assertEquals(-1059941555, Arrays.hashCode(world(-4172144997902289642L).structureEngine().ringPositions(set(world(0L)))));
+        assertEquals(-1792316648, Arrays.hashCode(world(0L).structureEngine().ringPositions(set(world(0L)))));
+        assertEquals(-551688250, Arrays.hashCode(world(-4172144997902289642L).structureEngine().ringPositions(set(world(0L)))));
     }
 
     @Test

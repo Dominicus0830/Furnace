@@ -3,7 +3,7 @@ package net.minecraft.world.level.border;
 import net.minecraft.core.BlockPos;
 
 /**
- * 월드 경계 shim(Mojang 이름, T-204). 서버 경계(world.WorldBorder)를 비춘다 — 멤버는 이식 다리 줄(ports-1.21.8/5-level-chunk-storage.ports, value:v2·check=any)로
+ * 월드 경계 shim(Mojang 이름, T-204). 서버 경계(world.WorldBorder)를 비춘다 — 멤버는 이식 다리 줄(ports-1.21.10/5-level-chunk-storage.ports, value:v2·check=any)로
  * 서버 메서드를 그대로 부른다(짝 열쇠는 이 경계를 가진 api 월드). 설정자는 서버가 Paper 처럼 경계 이벤트·듣는 이 알림을 낸다. 경계 틱은 서버가 돌리므로
  * 서버 월드의 경계는 서버가 틱한다. 판정은 바닐라 1.21.1 그대로(isWithinBounds(pos) = isWithinBounds(x, z)). 아무 스레드.
  */
@@ -55,13 +55,13 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
     private void furnaceChanged(int kind, double a, double b, long time) {
         for (BorderChangeListener l : listeners) {
             switch (kind) {
-                case 0 -> l.onBorderSizeSet(this, a);
-                case 1 -> l.onBorderSizeLerping(this, a, b, time);
-                case 2 -> l.onBorderCenterSet(this, a, b);
-                case 3 -> l.onBorderSetWarningTime(this, (int) time);
-                case 4 -> l.onBorderSetWarningBlocks(this, (int) time);
-                case 5 -> l.onBorderSetDamagePerBlock(this, a);
-                case 6 -> l.onBorderSetDamageSafeZOne(this, a);
+                case 0 -> l.onSetSize(this, a);
+                case 1 -> l.onLerpSize(this, a, b, time);
+                case 2 -> l.onSetCenter(this, a, b);
+                case 3 -> l.onSetWarningTime(this, (int) time);
+                case 4 -> l.onSetWarningBlocks(this, (int) time);
+                case 5 -> l.onSetDamagePerBlock(this, a);
+                case 6 -> l.onSetSafeZone(this, a);
                 default -> { }
             }
         }
@@ -87,11 +87,11 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
 
     public double getLerpSpeed() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getLerpSpeed(this); }
 
-    public long getLerpRemainingTime() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getLerpRemainingTime(this); }
+    public long getLerpTime() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getLerpTime(this); }
 
     public double getDamagePerBlock() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getDamagePerBlock(this); }
 
-    public double getDamageSafeZone() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getDamageSafeZone(this); }
+    public double getSafeZone() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getSafeZone(this); }
 
     public int getWarningBlocks() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getWarningBlocks(this); }
 
@@ -116,7 +116,7 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
 
     public void setDamagePerBlock(double damage) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setDamagePerBlock(this, damage); }
 
-    public void setDamageSafeZone(double distance) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setDamageSafeZone(this, distance); }
+    public void setSafeZone(double distance) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setSafeZone(this, distance); }
 
     public void setWarningBlocks(int blocks) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setWarningBlocks(this, blocks); }
 
@@ -163,7 +163,7 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
         }
 
         Settings(WorldBorder b) {
-            this(b.getCenterX(), b.getCenterZ(), b.getDamagePerBlock(), b.getDamageSafeZone(), b.getWarningBlocks(), b.getWarningTime(), b.getSize(), b.getLerpRemainingTime(),
+            this(b.getCenterX(), b.getCenterZ(), b.getDamagePerBlock(), b.getSafeZone(), b.getWarningBlocks(), b.getWarningTime(), b.getSize(), b.getLerpTime(),
                     b.getLerpTarget());
         }
 

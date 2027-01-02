@@ -30,7 +30,7 @@ class CollisionScanParityTest {
             "oak_stairs", "stone_slab", "oak_fence", "cobblestone_wall", "oak_fence_gate", "iron_bars", "glass_pane", "powder_snow",
             "moving_piston", "scaffolding", "snow", "oak_door", "oak_trapdoor", "red_bed", "chest", "hopper", "lantern", "bamboo",
             "pointed_dripstone", "shulker_box", "anvil", "cauldron", "soul_sand", "honey_block", "end_rod", "lectern", "grindstone",
-            "piston_head", "piston", "ladder", "vine", "lily_pad", "cake", "composter", "chain", "lightning_rod", "candle",
+            "piston_head", "piston", "ladder", "vine", "lily_pad", "cake", "composter", "iron_chain", "lightning_rod", "candle",
             "sea_pickle", "turtle_egg", "flower_pot", "stonecutter", "bell", "campfire", "dirt_path", "farmland", "mud", "stone",
             "short_grass", "water", "lava", "oak_sign", "rail", "torch", "cobweb", "sweet_berry_bush", "big_dripleaf", "azalea"};
 

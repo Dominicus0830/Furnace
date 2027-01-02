@@ -5,26 +5,16 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * authlib GameProfile 의 컴파일·시험용 대역(배포 jar 에 넣지 않는다). 서버에서는 플러그인이 authlib 을 쓰면 받는 진짜 authlib 6.0.55 를 쓴다.
- * 호환 계층이 부르는 멤버만, 진짜와 같은 이름·서술자로 둔다: 생성자(UUID, String), getId·getName·getProperties.
+ * authlib GameProfile 의 컴파일·시험용 대역(배포 jar 에 넣지 않는다). 서버에서는 플러그인이 authlib 을 쓰면 받는 진짜 authlib 7.0.61 을 쓴다.
+ * 7.x 부터 레코드이고 속성 표는 바꿀 수 없다 — 이름·서술자는 진짜와 같다.
  */
-public class GameProfile {
+public record GameProfile(UUID id, String name, PropertyMap properties) {
 
-    private final UUID id;
-    private final String name;
-    private final PropertyMap properties = new PropertyMap();
-
-    public GameProfile(UUID id, String name) {
-        this.id = Objects.requireNonNull(id, "Profile ID must not be null");
-        this.name = Objects.requireNonNull(name, "Profile name must not be null");
+    public GameProfile {
+        Objects.requireNonNull(id, "Profile ID must not be null");
+        Objects.requireNonNull(name, "Profile name must not be null");
+        Objects.requireNonNull(properties, "Profile properties must not be null");
     }
 
-    public UUID getId() { return id; }
-
-    public String getName() { return name; }
-
-    public PropertyMap getProperties() { return properties; }
-
-    @Override
-    public String toString() { return "GameProfile[id=" + id + ", name=" + name + ", properties=" + properties + "]"; }
+    public GameProfile(UUID id, String name) { this(id, name, PropertyMap.EMPTY); }
 }

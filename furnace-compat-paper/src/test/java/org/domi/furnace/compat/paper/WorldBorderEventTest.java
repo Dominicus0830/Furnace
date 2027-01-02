@@ -102,7 +102,7 @@ class WorldBorderEventTest {
             assertEquals("bounds type=STARTED_MOVE old=100.0 new=500.0 dur=40000", BorderProbe.LOG.get(0));
             var nms = ((org.bukkit.craftbukkit.CraftWorldBorder) b).getHandle();
             assertEquals(300.0, nms.getLerpTarget(), "처리기가 고친 새 크기");
-            assertTrue(nms.getLerpRemainingTime() <= 50L, "처리기가 고친 시간 50ms");
+            assertTrue(nms.getLerpTime() <= 50L, "처리기가 고친 시간 50ms");
             assertNull(BorderProbe.failure);
             BorderProbe.mode = "";
             b.setSize(100.0);

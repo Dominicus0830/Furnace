@@ -116,4 +116,20 @@ class ForceLoadCommandTest {
         assertEquals(-4, ForcedChunks.zOf(ForcedChunks.asLong(3, -4)));
         assertEquals(3, ForcedChunks.xOf(ForcedChunks.asLong(3, -4)));
     }
+
+    @Test
+    void chunksDatHasVanillaTicketShape() throws Exception {
+        Path dir = tmp.resolve("dim2");
+        var f = ForcedChunks.open(dir);
+        f.set(3, -4, true);
+        f.saveIfDirty();
+        try (var in = java.nio.file.Files.newInputStream(dir.resolve("data").resolve("chunks.dat"))) {
+            var list = org.domi.furnace.server.net.io.nbt.NbtIo.readGzip(in).getCompound("data").getList("tickets");
+            var t = (org.domi.furnace.server.net.io.nbt.NbtCompound) list.get(0);
+            assertEquals("minecraft:forced", t.getString("type"));
+            assertEquals(31, t.getInt("level"));
+            org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {3, -4}, (int[]) t.tags().get("chunk_pos"));
+            assertFalse(t.contains("ticks_left"));
+        }
+    }
 }

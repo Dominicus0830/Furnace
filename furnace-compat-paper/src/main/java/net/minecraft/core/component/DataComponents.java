@@ -73,16 +73,10 @@ public final class DataComponents {
     private static ResolvableProfile profileFromNbt(Object tag) {
         var v = org.domi.furnace.compat.paper.ProfileValue.fromNbt(tag);
         if (v == null) throw new IllegalArgumentException("not a profile: " + tag);
-        var props = new com.mojang.authlib.properties.PropertyMap();
-        for (var p : v.properties()) props.put(p.getName(), new com.mojang.authlib.properties.Property(p.getName(), p.getValue(), p.getSignature()));
-        return new ResolvableProfile(java.util.Optional.ofNullable(v.name()), java.util.Optional.ofNullable(v.id()), props);
+        return org.domi.furnace.compat.nms.NmsHeadsAndBanners.profile(v);
     }
 
-    private static Object profileToNbt(ResolvableProfile p) {
-        var props = new ArrayList<com.destroystokyo.paper.profile.ProfileProperty>();
-        for (var x : p.properties().values()) props.add(new com.destroystokyo.paper.profile.ProfileProperty(x.name(), x.value(), x.signature()));
-        return new org.domi.furnace.compat.paper.ProfileValue(p.id().orElse(null), p.name().orElse(null), props).toNbt();
-    }
+    private static Object profileToNbt(ResolvableProfile p) { return org.domi.furnace.compat.nms.NmsHeadsAndBanners.value(p).toNbt(); }
 
     /** Paper 값 클래스의 코덱(그 클래스가 없으면 null — 얇은 호환 모듈). 처음 쓸 때 찾는다(값 클래스 초기화가 이 클래스를 읽을 수 있다). */
     private static final java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<com.mojang.serialization.Codec<Object>>> PAPER_CODECS =

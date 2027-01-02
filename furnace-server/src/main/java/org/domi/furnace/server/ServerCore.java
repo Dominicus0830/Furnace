@@ -1951,8 +1951,7 @@ public final class ServerCore {
     /** 이벤트와 알림(바닐라 setDefaultSpawnPos: 월드와 무관하게 broadcastAll). */
     private void spawnChanged(World w, org.domi.furnace.server.world.SpawnPoint old) {
         fireSpawnChange(w.dimension(), old);
-        var sp = w.defaultSpawn();
-        var pkt = new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(sp.x(), sp.y(), sp.z(), sp.yaw());
+        var pkt = org.domi.furnace.server.net.ConnectionHandler.defaultSpawnPacket(w);
         for (Player p : players()) p.send(pkt);
     }
 

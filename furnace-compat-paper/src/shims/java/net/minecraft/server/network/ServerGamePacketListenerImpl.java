@@ -238,7 +238,7 @@ class ServerGamePacketListenerImpl {
     public void handleContainerSlotStateChanged(net.minecraft.network.protocol.game.ServerboundContainerSlotStateChangedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions0(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleDebugSampleSubscription(net.minecraft.network.protocol.game.ServerboundDebugSampleSubscriptionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleDebugSubscriptionRequest(net.minecraft.network.protocol.game.ServerboundDebugSubscriptionRequestPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEditBook(net.minecraft.network.protocol.game.ServerboundEditBookPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEntityTagQuery(net.minecraft.network.protocol.game.ServerboundEntityTagQueryPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }

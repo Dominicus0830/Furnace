@@ -66,7 +66,7 @@ public final class BlockRegistry {
         return new BlockRegistry(ids, total, loadStateIds(blockstatesPath(resourcePath), cl));
     }
 
-    /** "blocks/1.21.8.txt" → "blocks/blockstates_1.21.8.txt". */
+    /** "blocks/1.21.10.txt" → "blocks/blockstates_1.21.10.txt". */
     private static String blockstatesPath(String resourcePath) {
         int slash = resourcePath.lastIndexOf('/');
         String dir = slash < 0 ? "" : resourcePath.substring(0, slash + 1);

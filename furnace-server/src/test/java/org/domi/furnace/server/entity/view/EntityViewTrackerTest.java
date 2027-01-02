@@ -274,7 +274,7 @@ class EntityViewTrackerTest {
         assertNotEquals(z.uuid(), profileUuid[0]);
         int addAt = seq.indexOf(AddEntity.ID);
         assertEquals(SetEntityData.ID, seq.get(addAt + 1), "스킨 겉 레이어를 켠다: " + seq);
-        assertEquals(List.of(17), dataIndices(out.get(addAt + 1)));
+        assertEquals(List.of(16), dataIndices(out.get(addAt + 1)));
         out.forEach(s -> s.body.release());
 
         z.discard();

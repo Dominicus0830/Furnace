@@ -127,8 +127,7 @@ class PacketShimSchemaTest {
         var add = new ClientboundAddEntityPacket(5, u, 1.5, 64, -3, 90.0F, -45.0F, null, 0, new Vec3(5.0, -0.5, 0.25), 180.0);
         assertEquals(5, add.getId());
         assertEquals(u, add.getUUID());
-        assertEquals(3.9, add.getXa(), 1e-9, "속도는 ±3.9 로 잘린다");
-        assertEquals(-0.5, add.getYa(), 1e-9);
+        assertEquals(new Vec3(5.0, -0.5, 0.25), add.getMovement(), "1.21.9 부터 속도를 자르지 않는다");
         assertEquals(90.0F, add.getXRot(), 1e-4F);
         assertEquals(-45.0F, add.getYRot(), 1e-4F);
         assertEquals(-180.0F, add.getYHeadRot(), 1e-4F, "180도는 byte 로 -128 이 된다");

@@ -13,7 +13,7 @@ public final class GameRegistryCodec {
 
     /** 옵션 없이 {type} 만으로 쓸 수 없는 1.21.1 입자(먼지·블록·아이템 …). */
     private static final java.util.Set<String> PARTICLES_NEEDING_OPTIONS = java.util.Set.of(
-            "minecraft:block", "minecraft:block_marker", "minecraft:dust", "minecraft:dust_color_transition", "minecraft:entity_effect",
+            "minecraft:block", "minecraft:block_marker", "minecraft:dust", "minecraft:dust_color_transition", "minecraft:entity_effect", "minecraft:flash", "minecraft:tinted_leaves",
             "minecraft:falling_dust", "minecraft:sculk_charge", "minecraft:item", "minecraft:vibration", "minecraft:shriek");
 
     private GameRegistryCodec() {}
@@ -37,6 +37,7 @@ public final class GameRegistryCodec {
         if (fx.has("sky_color")) b.skyColor(fx.get("sky_color").getAsInt());
         if (fx.has("foliage_color")) b.foliageColor(fx.get("foliage_color").getAsInt());
         if (fx.has("grass_color")) b.grassColor(fx.get("grass_color").getAsInt());
+        if (fx.has("dry_foliage_color")) b.dryFoliageColor(fx.get("dry_foliage_color").getAsInt());
         if (fx.has("grass_color_modifier")) {
             String m = fx.get("grass_color_modifier").getAsString();
             for (var v : BiomeDefinition.GrassColorModifier.values()) if (v.key().equals(m)) b.grassColorModifier(v);
@@ -122,6 +123,7 @@ public final class GameRegistryCodec {
         e.putInt("water_fog_color", d.waterFogColor());
         e.putInt("sky_color", d.skyColor());
         d.foliageColor().ifPresent(c -> e.putInt("foliage_color", c));
+        d.dryFoliageColor().ifPresent(c -> e.putInt("dry_foliage_color", c));
         d.grassColor().ifPresent(c -> e.putInt("grass_color", c));
         if (d.grassColorModifier() != BiomeDefinition.GrassColorModifier.NONE) e.putString("grass_color_modifier", d.grassColorModifier().key());
         var p = d.ambientParticle();
@@ -196,6 +198,7 @@ public final class GameRegistryCodec {
         t.putFloat("ambient_light", d.ambientLight());
         t.putBoolean("piglin_safe", d.piglinSafe());
         t.putBoolean("has_raids", d.hasRaids());
+        d.cloudHeight().ifPresent(h -> t.putInt("cloud_height", h));
         if (d.monsterSpawnLightMin() == d.monsterSpawnLightMax()) {
             t.putInt("monster_spawn_light_level", d.monsterSpawnLightMin());
         } else {

@@ -11,9 +11,11 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SculkChargeParticleOptions;
+import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.core.particles.ShriekParticleOption;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import org.domi.furnace.api.Furnace;
@@ -98,6 +100,8 @@ public final class NmsParticles {
             case DustParticleOptions d -> Particle.dust(d.furnaceColor(), d.getScale());
             case DustColorTransitionOptions d -> Particle.dustTransition(d.furnaceFromColor(), d.furnaceToColor(), d.getScale());
             case ColorParticleOption c -> new Particle.Color(type, c.furnaceColor());
+            case SpellParticleOption s -> new Particle.Spell(type, s.color, s.getPower());
+            case PowerParticleOption w -> new Particle.Power(type, w.getPower());
             case ItemParticleOption i -> new Particle.Item(i.getItem().furnaceValue());
             case SculkChargeParticleOptions s -> new Particle.SculkCharge(s.roll());
             case ShriekParticleOption s -> new Particle.Shriek(s.getDelay());
@@ -122,6 +126,8 @@ public final class NmsParticles {
             case Particle.DustTransition d -> new DustColorTransitionOptions(rgb(d.fromRed(), d.fromGreen(), d.fromBlue()),
                     rgb(d.toRed(), d.toGreen(), d.toBlue()), d.scale());
             case Particle.Color c -> ColorParticleOption.create((ParticleType<ColorParticleOption>) type, c.argb());
+            case Particle.Spell s -> SpellParticleOption.create((ParticleType<SpellParticleOption>) type, s.color(), s.power());
+            case Particle.Power w -> PowerParticleOption.create((ParticleType<PowerParticleOption>) type, w.power());
             case Particle.Item i -> new ItemParticleOption((ParticleType<ItemParticleOption>) type,
                     (net.minecraft.world.item.ItemStack) SchemaPacketReverse.itemStack(i.item(), at));
             case Particle.SculkCharge s -> new SculkChargeParticleOptions(s.roll());

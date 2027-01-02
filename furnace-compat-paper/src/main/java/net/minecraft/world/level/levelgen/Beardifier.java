@@ -1,6 +1,7 @@
 package net.minecraft.world.level.levelgen;
 
-import it.unimi.dsi.fastutil.objects.ObjectListIterator;
+import java.util.List;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.domi.furnace.compat.nms.NmsShellRef;
 
 /**
@@ -12,7 +13,7 @@ import org.domi.furnace.compat.nms.NmsShellRef;
 @NmsShellRef
 public class Beardifier implements DensityFunctions.BeardifierOrMarker {
 
-    public Beardifier(ObjectListIterator<?> pieceIterator, ObjectListIterator<?> junctionIterator) {
+    public Beardifier(List<?> pieces, List<?> junctions, BoundingBox affectedBox) {
     }
 
     public double compute(DensityFunction.FunctionContext pos) {

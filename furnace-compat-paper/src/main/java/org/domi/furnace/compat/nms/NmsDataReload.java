@@ -5,7 +5,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Unit;
 import org.domi.furnace.compat.CompatInternals;
 
@@ -16,8 +15,8 @@ import org.domi.furnace.compat.CompatInternals;
 public final class NmsDataReload implements PreparableReloadListener {
 
     @Override
-    public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources, Executor background, Executor game) {
-        List<String> packs = resources.listPacks().map(PackResources::packId).toList();
+    public CompletableFuture<Void> reload(SharedState shared, Executor background, PreparationBarrier barrier, Executor game) {
+        List<String> packs = shared.resourceManager().listPacks().map(PackResources::packId).toList();
         // 바닐라: 준비가 다 끝나야 적용한다. 서버의 다시 읽기는 읽기와 적용이 한 덩어리라 차례가 온 뒤에 통째로 한다
         return barrier.wait(Unit.INSTANCE).thenCompose(u -> CompatInternals.get().reloadDataPacksQuietly(packs));
     }

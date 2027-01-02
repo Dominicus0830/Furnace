@@ -140,9 +140,9 @@ public final class EntityDataKeys {
         /** 1.21.1 칸 18. */
         public static final EntityDataKey<Byte> MAIN_HAND = k("Player", "main_hand", EntityDataType.BYTE);
         /** 1.21.1 칸 19. */
-        public static final EntityDataKey<NbtCompound> SHOULDER_LEFT = k("Player", "shoulder_left", EntityDataType.COMPOUND_TAG);
+        public static final EntityDataKey<OptionalInt> SHOULDER_PARROT_LEFT = k("Player", "shoulder_parrot_left", EntityDataType.OPTIONAL_UNSIGNED_INT);
         /** 1.21.1 칸 20. */
-        public static final EntityDataKey<NbtCompound> SHOULDER_RIGHT = k("Player", "shoulder_right", EntityDataType.COMPOUND_TAG);
+        public static final EntityDataKey<OptionalInt> SHOULDER_PARROT_RIGHT = k("Player", "shoulder_parrot_right", EntityDataType.OPTIONAL_UNSIGNED_INT);
     }
 
     /** 바닐라 ArmorStand (상위: LivingEntity). */

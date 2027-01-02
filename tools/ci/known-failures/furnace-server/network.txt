@@ -1,6 +1,5 @@
 // 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.server.chat.SignedChatFlowTest#chatFlow
-org.domi.furnace.server.command.TextSoundBossBarCommandsTest#stopSoundPacketBytes
 org.domi.furnace.server.entity.EntityInventoryMenuTest#horseScreenOpenBytes
 org.domi.furnace.server.entity.EntityTrackerPacketsTest#hangingEntitiesSpawnAtTheirBlock
 org.domi.furnace.server.entity.EntityTrackerPacketsTest#typesThatNeverTrackDeltas
@@ -19,10 +18,6 @@ org.domi.furnace.server.net.ContainerClickNbtBombTest#survivalContainerClickWith
 org.domi.furnace.server.net.protocol.play.BorderPacketsTest#ids
 org.domi.furnace.server.net.protocol.play.ClientboundMiscPacketsTest#ids_matchPacketsJson
 org.domi.furnace.server.net.protocol.play.ContainerPacketsTest#containerSetContent_componentPatch_writtenLikeVanilla
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#id_and_registry_matchVanilla
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#simpleParticle_layout
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#transition_blockShriekSculkColor
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#vibration_blockAndEntitySources
 org.domi.furnace.server.net.protocol.play.ResourcePackPushTest#ids
 org.domi.furnace.server.net.protocol.play.SetCameraTest#idMatchesVanillaProtocolAndBodyIsAVarInt
 org.domi.furnace.server.net.protocol.play.SpawnPacketsTest#spawnEntity_writesTypeAndPos

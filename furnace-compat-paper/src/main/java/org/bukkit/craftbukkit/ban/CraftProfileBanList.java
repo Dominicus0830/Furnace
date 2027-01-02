@@ -28,12 +28,12 @@ public class CraftProfileBanList implements ProfileBanList {
         if (list == null) for (var e : access().bannedPlayers()) out.add(new CraftProfileBanEntry(e.uniqueId(), e.name(), e));
         else for (Object o : list.getEntries()) {
             var e = (net.minecraft.server.players.UserBanListEntry) o;
-            out.add(new CraftProfileBanEntry((com.mojang.authlib.GameProfile) e.getUser(), e, list));
+            out.add(new CraftProfileBanEntry((net.minecraft.server.players.NameAndId) e.getUser(), e, list));
         }
         return out;
     }
 
-    private static com.mojang.authlib.GameProfile game(PlayerProfile p) { return new com.mojang.authlib.GameProfile(idOf(p), p.getName()); }
+    private static net.minecraft.server.players.NameAndId game(PlayerProfile p) { return new net.minecraft.server.players.NameAndId(idOf(p), p.getName() == null ? "" : p.getName()); }
 
     private static AccessLists access() { return Compat.furnace().access(); }
 
@@ -69,20 +69,20 @@ public class CraftProfileBanList implements ProfileBanList {
 
     // ---- Paper 의 GameProfile·SharedPlayerProfile 겹침(반사·NMS 로 부르는 플러그인용)
 
-    private PlayerProfile fromGameProfile(com.mojang.authlib.GameProfile profile) {
+    private PlayerProfile fromNameAndId(net.minecraft.server.players.NameAndId profile) {
         com.google.common.base.Preconditions.checkArgument(profile != null, "Target cannot be null");
-        return org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(profile.getId(), profile.getName());
+        return org.bukkit.craftbukkit.CraftServer.INSTANCE.createProfile(profile.id(), profile.name());
     }
 
-    public BanEntry<PlayerProfile> getBanEntry(com.mojang.authlib.GameProfile target) { return getBanEntry(fromGameProfile(target)); }
+    public BanEntry<PlayerProfile> getBanEntry(net.minecraft.server.players.NameAndId target) { return getBanEntry(fromNameAndId(target)); }
 
-    public BanEntry<PlayerProfile> addBan(com.mojang.authlib.GameProfile target, String reason, Date expires, String source) {
-        return addBan(fromGameProfile(target), reason, expires, source);
+    public BanEntry<PlayerProfile> addBan(net.minecraft.server.players.NameAndId target, String reason, Date expires, String source) {
+        return addBan(fromNameAndId(target), reason, expires, source);
     }
 
-    private boolean isBanned(com.mojang.authlib.GameProfile target) { return isBanned(fromGameProfile(target)); }
+    private boolean isBanned(net.minecraft.server.players.NameAndId target) { return isBanned(fromNameAndId(target)); }
 
-    private void pardon(com.mojang.authlib.GameProfile target) { pardon(fromGameProfile(target)); }
+    private void pardon(net.minecraft.server.players.NameAndId target) { pardon(fromNameAndId(target)); }
 
     private boolean isBanned(com.destroystokyo.paper.profile.SharedPlayerProfile target) {
         com.google.common.base.Preconditions.checkArgument(target != null, "Target cannot be null");

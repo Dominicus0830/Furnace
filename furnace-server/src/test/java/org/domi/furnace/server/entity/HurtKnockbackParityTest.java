@@ -111,14 +111,10 @@ class HurtKnockbackParityTest {
         assertTrue(p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageSource.by(
                 org.domi.furnace.server.entity.damage.DamageType.ARROW, a, null), 1.0F));
         p.sendPendingKnockback();
-        int[] m = lastMotion(ch);
+        double[] m = lastMotion(ch);
         assertNotNull(m, "속도 패킷");
-        assertEquals(0, m[0]);
-        assertEquals(SetEntityMotionEncode.z(0.4), m[2]);
-    }
-
-    private static final class SetEntityMotionEncode {
-        static int z(double v) { return (short) org.domi.furnace.server.net.protocol.play.SetEntityMotion.encode(v); }
+        assertEquals(0.0, m[0]);
+        assertEquals(0.4, m[2], 1e-4);
     }
 
     private static void drain(io.netty.channel.embedded.EmbeddedChannel ch) {
@@ -127,15 +123,15 @@ class HurtKnockbackParityTest {
         while ((o = ch.readOutbound()) != null) ((io.netty.buffer.ByteBuf) o).release();
     }
 
-    private static int[] lastMotion(io.netty.channel.embedded.EmbeddedChannel ch) {
+    private static double[] lastMotion(io.netty.channel.embedded.EmbeddedChannel ch) {
         ch.runPendingTasks();
-        int[] r = null;
+        double[] r = null;
         Object o;
         while ((o = ch.readOutbound()) != null) {
             io.netty.buffer.ByteBuf bb = (io.netty.buffer.ByteBuf) o;
             if (org.domi.furnace.server.net.io.Types.readVarInt(bb) == org.domi.furnace.server.net.protocol.play.SetEntityMotion.ID) {
                 org.domi.furnace.server.net.io.Types.readVarInt(bb);
-                r = new int[] {bb.readShort(), bb.readShort(), bb.readShort()};
+                r = org.domi.furnace.server.net.io.LpVec3.read(bb);
             }
             bb.release();
         }

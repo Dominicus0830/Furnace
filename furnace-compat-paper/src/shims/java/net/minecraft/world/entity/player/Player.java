@@ -45,7 +45,7 @@ class Player {
     private static CraftHumanEntity furnaceOutside(net.minecraft.world.level.Level level, com.mojang.authlib.GameProfile profile) {
         java.util.Objects.requireNonNull(profile, "gameProfile");
         return org.domi.furnace.compat.paper.Compat.detachedHuman(org.domi.furnace.compat.nms.NmsChunks.bridge().detachedPlayer(
-                level.getWorld().furnaceHandle(), profile.getId(), profile.getName(), org.domi.furnace.compat.nms.Profiles.properties(profile)));
+                level.getWorld().furnaceHandle(), profile.id(), profile.name(), org.domi.furnace.compat.nms.Profiles.properties(profile)));
     }
 
     /** 바닐라 생성자로 만든 객체는 어느 월드에도 없다(접속한 플레이어는 ServerPlayer 가 덮는다). */
@@ -175,7 +175,7 @@ class Player {
     public String getScoreboardName() { return getBukkitEntity().getName(); }
 
     /** 바닐라 Player#getName: 게임 프로필 이름 글자. */
-    public net.minecraft.network.chat.Component getName() { return net.minecraft.network.chat.Component.literal(getGameProfile().getName()); }
+    public net.minecraft.network.chat.Component getName() { return net.minecraft.network.chat.Component.literal(getGameProfile().name()); }
 
     /** 바닐라 Player#isSwimming: 날거나 관전 중이 아닐 때만 공유 플래그 4. */
     @Override

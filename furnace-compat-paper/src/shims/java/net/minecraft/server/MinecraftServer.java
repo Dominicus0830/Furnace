@@ -232,13 +232,13 @@ class MinecraftServer {
     /** 바닐라 buildPlayerStatus: 인원과 표본 최대 12명(목록 노출을 끈 사람은 이름 없는 프로필). */
     private net.minecraft.network.protocol.status.ServerStatus.Players buildPlayerStatus() {
         var online = getPlayerList().getPlayers();
-        List<com.mojang.authlib.GameProfile> sample = new ArrayList<>();
+        List<net.minecraft.server.players.NameAndId> sample = new ArrayList<>();
         if (!Boolean.parseBoolean(org.domi.furnace.compat.CompatInternals.get().serverProperties().getProperty("hide-online-players", "false"))) {
             List<net.minecraft.server.level.ServerPlayer> shuffled = new ArrayList<>(online);
             java.util.Collections.shuffle(shuffled);
             for (var p : shuffled.subList(0, Math.min(12, shuffled.size()))) {
-                sample.add(p.getBukkitEntity().isAllowingServerListings() ? p.getGameProfile()
-                        : new com.mojang.authlib.GameProfile(new java.util.UUID(0L, 0L), "Anonymous Player"));
+                sample.add(p.getBukkitEntity().isAllowingServerListings() ? new net.minecraft.server.players.NameAndId(p.getGameProfile().id(), p.getGameProfile().name())
+                        : new net.minecraft.server.players.NameAndId(new java.util.UUID(0L, 0L), "Anonymous Player"));
             }
         }
         return new net.minecraft.network.protocol.status.ServerStatus.Players(getMaxPlayers(), online.size(), sample);
@@ -381,12 +381,27 @@ class MinecraftServer {
     /** 바닐라 전용 서버: 잠수 시간을 바꾸고 server.properties 에 저장(Bukkit setIdleTimeout 과 같은 길). */
     public void setPlayerIdleTimeout(int minutes) { CraftServer.INSTANCE.setIdleTimeout(minutes); }
 
+    /** 바닐라 1.21.9: 허용 목록 사용 여부는 서버가 쥔다(PlayerList 에서 옮겨 옴). */
+    public boolean isUsingWhitelist() { return CraftServer.INSTANCE.hasWhitelist(); }
+
+    /** Paper: WhitelistToggleEvent 를 내고(결과는 안 본다) 켜고 끈 뒤 저장한다 — Bukkit setWhitelist 와 같은 길. */
+    public void setUsingWhitelist(boolean value) { CraftServer.INSTANCE.setWhitelist(value); }
+
+    private volatile net.minecraft.util.debug.ServerDebugSubscribers debugSubscribersView;
+
+    /** 바닐라 1.21.9: 디버그 구독 목록 — 서버의 구독은 서버 쪽이 다루고, 여기는 아무도 구독하지 않은 빈 목록이다(늦게 만든다). */
+    public net.minecraft.util.debug.ServerDebugSubscribers debugSubscribers() {
+        var v = debugSubscribersView;
+        if (v == null) debugSubscribersView = v = new net.minecraft.util.debug.ServerDebugSubscribers(this);
+        return v;
+    }
+
     public String getMotd() { return CraftServer.INSTANCE.getMotd(); }
 
-    private volatile net.minecraft.server.players.GameProfileCache profileCache;
+    private volatile net.minecraft.server.players.UserNameToIdResolver profileCache;
 
-    /** 바닐라 getProfileCache: 서버 사용자 캐시(usercache.json)를 비추는 캐시 — 서버마다 하나(늦게 만든다: 부모 생성자가 Paper 몸통이다). */
-    public net.minecraft.server.players.GameProfileCache getProfileCache() {
+    /** services.nameToIdCache: 서버 사용자 캐시(usercache.json)를 비추는 캐시 — 서버마다 하나(늦게 만든다: 부모 생성자가 Paper 몸통이다). */
+    public net.minecraft.server.players.UserNameToIdResolver furnaceProfileCache() {
         var c = profileCache;
         if (c == null) {
             synchronized (this) {

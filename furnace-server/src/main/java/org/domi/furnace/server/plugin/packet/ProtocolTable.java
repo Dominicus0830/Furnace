@@ -25,6 +25,7 @@ import org.domi.furnace.api.world.BlockFace;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.api.world.SoundCategory;
 import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.net.io.LpVec3;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.plugin.ApiConvert;
@@ -209,22 +210,6 @@ public final class ProtocolTable implements ProtocolCodec {
 
     private static void writeAngle(ByteBuf b, float deg) { Types.writeAngle(b, deg); }
 
-    private static double readVelocity(ByteBuf b) { return b.readShort() / 8000.0; }
-
-    /**
-     * 바닐라처럼 ±3.9 로 자르고 1/8000 단위로 버린다. 단, 정수에서 부동소수 오차만큼만 모자란 값(와이어에서 읽은 {@code s / 8000} — 16380 등 374개)은
-     * 그 정수로: 읽고 바꾸지 않은 속도를 다시 쓸 때 1/8000 줄지 않게(리스너가 다른 필드만 바꾼 패킷, ProtocolLib 다리 검토 R4).
-     * 이 코덱은 플러그인 패킷 API 전용이다 — 서버 자신의 물리 속도 패킷(net/protocol/play)은 바닐라 버림 그대로.
-     * compat 의 TypedPacketBridge.velocity 가 같은 식을 쓴다.
-     */
-    static int velocityUnits(double v) {
-        double x = Math.clamp(v, -3.9, 3.9) * 8000.0;
-        double r = Math.rint(x);
-        return (int) (Math.abs(x - r) < 1e-6 ? r : x);
-    }
-
-    private static void writeVelocity(ByteBuf b, double v) { b.writeShort(velocityUnits(v)); }
-
     private static BlockPos readPos(ByteBuf b) {
         int[] p = Types.readBlockPos(b);
         return new BlockPos(p[0], p[1], p[2]);
@@ -290,9 +275,10 @@ public final class ProtocolTable implements ProtocolCodec {
             java.util.UUID uuid = Types.readUuid(b);
             String type = registryName(ENTITY_TYPES, Types.readVarInt(b));
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            double[] v = LpVec3.read(b);
             float pitch = readAngle(b), yaw = readAngle(b), head = readAngle(b);
             int data = Types.readVarInt(b);
-            return new ClientboundAddEntityPacket(eid, uuid, type, x, y, z, pitch, yaw, head, data, readVelocity(b), readVelocity(b), readVelocity(b));
+            return new ClientboundAddEntityPacket(eid, uuid, type, x, y, z, pitch, yaw, head, data, v[0], v[1], v[2]);
         }, (p, o) -> {
             int type = registryId(ENTITY_TYPES, p.entityType());
             Types.writeVarInt(o, p.entityId());
@@ -301,13 +287,11 @@ public final class ProtocolTable implements ProtocolCodec {
             o.writeDouble(p.x());
             o.writeDouble(p.y());
             o.writeDouble(p.z());
+            LpVec3.write(o, p.velocityX(), p.velocityY(), p.velocityZ());
             writeAngle(o, p.pitch());
             writeAngle(o, p.yaw());
             writeAngle(o, p.headYaw());
             Types.writeVarInt(o, p.data());
-            writeVelocity(o, p.velocityX());
-            writeVelocity(o, p.velocityY());
-            writeVelocity(o, p.velocityZ());
             return id(Clientbound.ADD_ENTITY);
         });
         codec(Clientbound.REMOVE_ENTITIES, (id, b) -> {
@@ -346,12 +330,14 @@ public final class ProtocolTable implements ProtocolCodec {
             o.writeBoolean(p.onGround());
             return id(Clientbound.TELEPORT_ENTITY);
         });
-        codec(Clientbound.SET_ENTITY_MOTION, (id, b) -> new ClientboundSetEntityMotionPacket(Types.readVarInt(b), readVelocity(b), readVelocity(b), readVelocity(b)),
+        codec(Clientbound.SET_ENTITY_MOTION, (id, b) -> {
+                    int eid = Types.readVarInt(b);
+                    double[] v = LpVec3.read(b);
+                    return new ClientboundSetEntityMotionPacket(eid, v[0], v[1], v[2]);
+                },
                 (p, o) -> {
                     Types.writeVarInt(o, p.entityId());
-                    writeVelocity(o, p.velocityX());
-                    writeVelocity(o, p.velocityY());
-                    writeVelocity(o, p.velocityZ());
+                    LpVec3.write(o, p.velocityX(), p.velocityY(), p.velocityZ());
                     return id(Clientbound.SET_ENTITY_MOTION);
                 });
         codec(Clientbound.ROTATE_HEAD, (id, b) -> new ClientboundRotateHeadPacket(Types.readVarInt(b), readAngle(b)),

@@ -24,7 +24,7 @@ import org.domi.furnace.compat.paper.ProfileValue;
 /**
  * Paper 의 프로필 구현({@code Bukkit.createProfile}·머리 {@code getPlayerProfile} 가 준다). UUID·이름은 비어 있을 수 있고(null),
  * 속성은 순서가 있는 목록이다. 서버의 프로필 객체와 이어져 있지 않다 — 접속 중인 플레이어로 만들어도 속성은 복사본이다
- * (Paper 는 그 플레이어의 프로필 속성 객체를 그대로 비춘다). authlib 프로필로 만든 것({@link #asBukkitMirror})만 그 프로필의 속성을 비춘다.
+ * (Paper 1.21.10 도 같다: authlib 프로필이 바꿀 수 없는 레코드라 {@link #asBukkitMirror} 도 값을 옮긴다).
  */
 @SerializableAs("PlayerProfile")
 public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
@@ -34,9 +34,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
 
     private UUID id;       // null: 비어 있음
     private String name;   // null: 비어 있음("" 는 비어 있지 않은 빈 이름)
-    private List<ProfileProperty> properties = new ArrayList<>();
-    /** 이 객체가 비추는 authlib 프로필({@link #getGameProfile}). 이어져 있지 않으면 null. */
-    private com.mojang.authlib.GameProfile mirrored;
+    private final List<ProfileProperty> properties = new ArrayList<>();
     private final PropertySet propertySet = new PropertySet();
 
     public CraftPlayerProfile(CraftPlayer player) {
@@ -52,66 +50,36 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         this.name = name;
     }
 
-    /** Paper: 그 authlib 프로필을 비춘다 — 속성을 바꾸면 그 프로필이 바뀐다. UUID·이름을 바꾸면 Paper 처럼 새 프로필로 떨어진다. */
+    /** Paper 1.21.10: 그 authlib 프로필의 값을 옮긴다 — authlib 프로필은 바꿀 수 없어 서로 이어지지 않는다. */
     public CraftPlayerProfile(com.mojang.authlib.GameProfile profile) {
-        this.id = profile.getId();
-        this.name = profile.getName();
-        this.mirrored = profile;
-        this.properties = new Mirrored(profile.getProperties());
+        if (profile == null) throw new IllegalArgumentException("GameProfile cannot be null!");
+        this.id = profile.id();
+        this.name = profile.name();
+        properties.addAll(ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(profile)));
     }
 
-    /** Paper: 이 객체가 비추는 authlib 프로필 — 돌려준 프로필의 속성을 고치면 이 객체도 바뀐다. */
-    public com.mojang.authlib.GameProfile getGameProfile() {
-        if (mirrored == null) {
-            var made = org.domi.furnace.compat.nms.Profiles.of(buildValue());
-            this.properties = new Mirrored(made.getProperties());
-            this.mirrored = made;
-        }
-        return mirrored;
-    }
+    public CraftPlayerProfile(net.minecraft.server.players.NameAndId who) { this(who.id(), who.name()); }
+
+    /** 머리 아이템·블록의 프로필로: 없는 이름·UUID 는 비어 있다. */
+    public CraftPlayerProfile(net.minecraft.world.item.component.ResolvableProfile profile) { this(org.domi.furnace.compat.nms.NmsHeadsAndBanners.value(profile)); }
+
+    /** Paper 1.21.10: 부를 때마다 지금 값의 새 프로필. */
+    public com.mojang.authlib.GameProfile getGameProfile() { return buildGameProfile(); }
+
+    /** Paper: 이 객체가 안에 든 프로필 — 여기서는 지금 값의 새 프로필이다. */
+    public com.mojang.authlib.GameProfile getGameProfileUnsafe() { return buildGameProfile(); }
 
     public static com.mojang.authlib.properties.Property asAuthlib(ProfileProperty property) { return org.domi.furnace.compat.nms.Profiles.authlib(property); }
 
-    /** Paper: 비추는 authlib 프로필 그 자체. */
     public static com.mojang.authlib.GameProfile asAuthlib(PlayerProfile profile) { return ((CraftPlayerProfile) profile).getGameProfile(); }
 
     public static com.mojang.authlib.GameProfile asAuthlibCopy(PlayerProfile profile) { return asAuthlib(((CraftPlayerProfile) profile).clone()); }
 
-    public static PlayerProfile asBukkitMirror(com.mojang.authlib.GameProfile profile) { return new CraftPlayerProfile(profile); }
-
-    /** authlib 속성 표를 그대로 읽고 쓰는 목록(순서는 표의 순서). */
-    private static final class Mirrored extends java.util.AbstractList<ProfileProperty> {
-        private final com.mojang.authlib.properties.PropertyMap map;
-
-        Mirrored(com.mojang.authlib.properties.PropertyMap map) { this.map = map; }
-
-        private com.mojang.authlib.properties.Property at(int index) {
-            Objects.checkIndex(index, size());
-            var it = map.values().iterator();
-            for (int i = 0; i < index; i++) it.next();
-            return it.next();
-        }
-
-        private static ProfileProperty api(com.mojang.authlib.properties.Property p) { return new ProfileProperty(p.name(), p.value(), p.signature()); }
-
-        @Override
-        public ProfileProperty get(int index) { return api(at(index)); }
-
-        @Override
-        public int size() { return map.values().size(); }
-
-        @Override
-        public boolean add(ProfileProperty p) {
-            return map.put(p.getName(), new com.mojang.authlib.properties.Property(p.getName(), p.getValue(), p.getSignature()));
-        }
-
-        @Override
-        public ProfileProperty remove(int index) {
-            var p = at(index);
-            map.get(p.name()).remove(p);
-            return api(p);
-        }
+    public static net.minecraft.world.item.component.ResolvableProfile asResolvableProfileCopy(PlayerProfile profile) {
+        return ((SharedPlayerProfile) profile).buildResolvableProfile();
     }
+
+    public static PlayerProfile asBukkitMirror(com.mojang.authlib.GameProfile profile) { return new CraftPlayerProfile(profile); }
 
     /** 저장된 프로필 값으로(머리 블록 getPlayerProfile). */
     public CraftPlayerProfile(ProfileValue value) {
@@ -121,7 +89,7 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
 
     /** Paper: NMS 프로필의 복사본. */
     public static PlayerProfile asBukkitCopy(com.mojang.authlib.GameProfile nms) {
-        CraftPlayerProfile profile = new CraftPlayerProfile(nms.getId(), nms.getName());
+        CraftPlayerProfile profile = new CraftPlayerProfile(nms.id(), nms.name());
         profile.properties.addAll(ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(nms)));
         return profile;
     }
@@ -145,8 +113,6 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
     @Deprecated(forRemoval = true)
     public UUID setId(UUID uuid) {
         UUID previous = id;
-        properties = new ArrayList<>(properties);   // 비추던 프로필에서 떨어진다(Paper 는 새 프로필을 만들어 속성을 옮긴다)
-        mirrored = null;
         id = uuid;
         return previous;
     }
@@ -160,8 +126,6 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         if (name != null && name.length() > 16) throw new IllegalArgumentException("Name cannot be longer than 16 characters");
         String previous = this.name == null ? "" : this.name;   // Paper 는 이전 프로필의 이름(비어 있으면 "")을 돌려준다
         this.name = name;
-        properties = new ArrayList<>(properties);
-        mirrored = null;
         return previous;
     }
 
@@ -202,6 +166,9 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
 
     @Override
     public com.mojang.authlib.GameProfile buildGameProfile() { return org.domi.furnace.compat.nms.Profiles.of(buildValue()); }
+
+    @Override
+    public net.minecraft.world.item.component.ResolvableProfile buildResolvableProfile() { return org.domi.furnace.compat.nms.NmsHeadsAndBanners.profile(buildValue()); }
 
     @Override
     public ProfileProperty furnaceProperty(String propertyName) {

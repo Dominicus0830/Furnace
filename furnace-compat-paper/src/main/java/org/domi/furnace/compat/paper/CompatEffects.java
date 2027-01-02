@@ -25,6 +25,7 @@ public final class CompatEffects {
             case PLAYERS -> Sound.Source.PLAYER;
             case AMBIENT -> Sound.Source.AMBIENT;
             case VOICE -> Sound.Source.VOICE;
+            case UI -> Sound.Source.UI;
         };
     }
 

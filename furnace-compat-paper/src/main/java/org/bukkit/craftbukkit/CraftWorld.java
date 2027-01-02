@@ -497,7 +497,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         com.google.common.base.Preconditions.checkArgument(!entity.isInWorld(), "Entity has already been added to a world");
         net.minecraft.world.entity.Entity nms = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle();
         if (nms.level() != getHandle()) {
-            nms = nms.teleport(new net.minecraft.world.level.portal.TeleportTransition(getHandle(), nms, net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+            throw new IllegalArgumentException(entity + " wasn't created with this world, you must create the entity with the world you want to add it to.");
         }
         getHandle().tryAddFreshEntityWithPassengers(nms, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);
         @SuppressWarnings("unchecked") T out = (T) nms.getBukkitEntity();

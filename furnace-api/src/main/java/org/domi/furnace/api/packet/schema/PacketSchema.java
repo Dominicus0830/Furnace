@@ -1,4 +1,4 @@
-// 버전별 패킷 모양 표(중립 스키마). 손으로 쓴 텍스트 파일(protocol-772.schema)을 읽어 패킷마다 Mojang 클래스 이름, 필드 이름, 필드 타입, 와이어 종류를 준다.
+// 버전별 패킷 모양 표(중립 스키마). 손으로 쓴 텍스트 파일(protocol-773.schema)을 읽어 패킷마다 Mojang 클래스 이름, 필드 이름, 필드 타입, 와이어 종류를 준다.
 // 바닐라 코드나 생성 결과물이 아니라 이름과 타입 목록뿐이다.
 //
 // 쓰는 곳은 두 군데다.
@@ -46,7 +46,7 @@ public final class PacketSchema {
 
     /** 필드 줄에 직접 적을 수 있는 와이어 이름. 크기나 부호만 다른 경우에 쓴다. */
     public static final Set<String> EXPLICIT_WIRES = Set.of(
-            "varint", "varlong", "i8", "u8", "i16", "u16", "i32", "i64", "f32", "f64", "bool", "string", "uuid", "bytes");
+            "varint", "varlong", "i8", "u8", "i16", "u16", "lp_vec3", "i32", "i64", "f32", "f64", "bool", "string", "uuid", "bytes");
 
     private static final Set<String> PRIMITIVES = Set.of("int", "long", "short", "byte", "float", "double", "boolean", "char");
 

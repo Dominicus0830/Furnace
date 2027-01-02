@@ -184,10 +184,11 @@ craftLockTask("craftLock", "write", "Paper 서명표로 CraftBukkit 계층 잠�
 craftLockTask("craftLockCheck", "check", "CraftBukkit 계층 잠금 파일이 서명표와 같은지 본다(CI vanilla-gates, T-264)")
 
 // T-181: authlib(GameProfile·Property·PropertyMap) 대역. Mojang 저장소에만 있어 컴파일 경로에 받지 않는다 — 호환 계층이 부르는 멤버만
-// 진짜 authlib 6.0.55 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
+// 진짜 authlib 7.0.61 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
 // CompatLinkTest 는 이 대역을 뺀 로더로 링크를 본다.
 val authlibStub: SourceSet = the<SourceSetContainer>().create("authlib")
 dependencies {
+    "authlibCompileOnly"("com.google.guava:guava:33.3.1-jre")   // PropertyMap 이 guava 표를 상속한다
     compileOnly(authlibStub.output)
     testCompileOnly(authlibStub.output)
     testRuntimeOnly(authlibStub.output)
@@ -231,16 +232,16 @@ dependencies {
     testCompileOnly(joptStub.output)
 }
 
-// T-248: Adventure — 컴파일 전용으로 Paper 1.21.4 와 같은 4.20.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
+// T-248: Adventure — 컴파일 전용으로 Paper 1.21.10 과 같은 4.25.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
 // 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
 val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-serializer-ansi", "adventure-text-logger-slf4j")
 dependencies {
     for (a in adventureLibs) {
-        compileOnly("net.kyori:$a:4.20.0")
-        testImplementation("net.kyori:$a:4.20.0")
+        compileOnly("net.kyori:$a:4.25.0")
+        testImplementation("net.kyori:$a:4.25.0")
     }
-    compileOnly("net.kyori:ansi:1.0.3")   // ansi 직렬기가 쓰는 색 계산(ServerLibraries 와 같은 판)
-    testImplementation("net.kyori:ansi:1.0.3")
+    compileOnly("net.kyori:ansi:1.1.1")   // ansi 직렬기가 쓰는 색 계산(ServerLibraries 와 같은 판)
+    testImplementation("net.kyori:ansi:1.1.1")
 }
 
 // 경로 목록은 태스크 실행 때 푼다 — 설정 단계에서 풀면 다른 모듈의 시험(:furnace-server:test)도 jar 13개를 받으려 든다.
@@ -432,12 +433,12 @@ tasks.register<JavaExec>("nmsShimAudit") {
     jvmArgs("-Dstdout.encoding=UTF-8")
     args(layout.buildDirectory.file("nms-shim-audit.md").get().asFile.absolutePath, layout.buildDirectory.file("nms-shim-audit.tsv").get().asFile.absolutePath)
     jvmArgumentProviders.add(RealWorldJars(auditJars))
-    // -PpaperJar=<versions/1.21.8/paper-1.21.8.jar> 를 주면 Paper 의 NMS 클래스 전수와 shim 을 서술자까지 견주는 절이 더해진다(jar 는 읽기만 한다)
+    // -PpaperJar=<versions/1.21.10/paper-1.21.10.jar> 를 주면 Paper 의 NMS 클래스 전수와 shim 을 서술자까지 견주는 절이 더해진다(jar 는 읽기만 한다)
     providers.gradleProperty("paperJar").orNull?.let { systemProperty("furnace.audit.paperJar", it) }
     // T-234: -PrankingOut=<.md>(인기 가중치 순위 + Class.forName 감지 대상) -Pmanifest=<sample-manifest.tsv>(tools/compat/fetch-sample-plugins.py 가 만든다)
     providers.gradleProperty("rankingOut").orNull?.let { systemProperty("furnace.audit.ranking", it) }
     providers.gradleProperty("manifest").orNull?.let { systemProperty("furnace.audit.manifest", it) }
-    // -PspigotDir=<폴더>: Spigot 이름 jar 도 잰다. 폴더에 server.txt(Mojang 공식 매핑)·bukkit-1.21.8-cl.csrg(또는 bukkit-cl.csrg)가 있어야 한다(멤버 csrg 는 없어도 된다).
+    // -PspigotDir=<폴더>: Spigot 이름 jar 도 잰다. 폴더에 server.txt(Mojang 공식 매핑)·bukkit-1.21.10-cl.csrg(또는 bukkit-cl.csrg)가 있어야 한다(멤버 csrg 는 없어도 된다).
     // 표 파일은 저장소에 넣지 않는다(Mojang·Spigot 저작물) — 경로만 받는다(서버가 받는 길은 SpigotMappingFiles)
     providers.gradleProperty("spigotDir").orNull?.let { systemProperty("furnace.audit.spigotDir", it) }
     doFirst { layout.buildDirectory.get().asFile.mkdirs() }
@@ -512,7 +513,8 @@ val fullShellsAreas = layout.projectDirectory.file("src/shimspec/fill-areas.txt"
 val fullShellsLinks = layout.projectDirectory.dir("src/shimspec/links-$mcVersion")   // T-263: 연결 줄(영역 파일마다 <영역>.links) — 없으면 연결 없음
 val fullShellsDataSlots = rootProject.layout.projectDirectory.file("furnace-server/src/main/resources/entity_data/ids-$mcVersion.txt")   // 엔티티 데이터 D3: 칸 번호표(A 줄)
 val fullShellsPaperJar = file("$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar")
-val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/server-mojmap.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
+// 26.x 는 처음부터 이름이 풀려 있어 추출기가 대응표를 적용하지 않고 안쪽 jar 를 그대로 쓴다
+val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/" + if (mcVersion.startsWith("1.")) "server-mojmap.jar" else "server-inner.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
 val noBodyCopies = providers.gradleProperty("noBodyCopies").map { it != "false" }.orElse(false)
 // 측정용: 막힌 몸통의 모든 이유를 body-copies-all-reasons.txt 에(BodyCopies.ALL_REASONS_PROP). 생성 결과는 같다
 val bodyCopiesAllReasons = providers.gradleProperty("bodyCopiesAllReasons").map { it != "false" }.orElse(false)
@@ -581,7 +583,7 @@ tasks.register<JavaExec>("inferLinks") {
     argumentProviders.addAll(gen.argumentProviders)
     jvmArgumentProviders.add(bodyCopiesArgs)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("$fullShellsCache/$mcVersion/work/server-mojmap.jar", "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
+        listOf(fullShellsVanillaJar.path, "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
             layout.buildDirectory.dir("reports/link-infer").get().asFile.absolutePath)
     })
     // T-263 S6: G4 서버 이식 짝 작업 목록(build/reports/link-infer/g4/) — 서버 소스의 @VanillaPort 와 서버 클래스 바이트코드
@@ -613,7 +615,7 @@ tasks.register<JavaExec>("adoptLinks") {
     argumentProviders.addAll(gen.argumentProviders)
     jvmArgumentProviders.add(bodyCopiesArgs)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("$fullShellsCache/$mcVersion/work/server-mojmap.jar", "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
+        listOf(fullShellsVanillaJar.path, "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
             layout.buildDirectory.dir("reports/link-infer").get().asFile.absolutePath, fullShellsLinks.asFile.absolutePath)
     })
     outputs.upToDateWhen { false }

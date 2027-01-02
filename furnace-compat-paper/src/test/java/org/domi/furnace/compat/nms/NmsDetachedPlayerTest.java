@@ -75,8 +75,8 @@ class NmsDetachedPlayerTest {
         assertSame(fake, cp.getHandle());
         assertSame(cp, Compat.player(cp.furnaceHandle()));   // 이벤트의 플레이어 칸도 같은 객체
         assertEquals("[WorldEdit]", cp.getName());
-        assertEquals(PROFILE.getId(), cp.getUniqueId());
-        assertEquals(PROFILE.getId(), fake.getUUID());
+        assertEquals(PROFILE.id(), cp.getUniqueId());
+        assertEquals(PROFILE.id(), fake.getUUID());
         assertFalse(cp.isOnline());
         assertFalse(fake.isRemoved());
         assertNull(fake.connection);
@@ -124,8 +124,8 @@ class NmsDetachedPlayerTest {
 
     @Test
     void keepsTheProfileProperties() {
-        GameProfile skin = new GameProfile(UUID.randomUUID(), "Skinned");
-        skin.getProperties().put("textures", new Property("textures", "dmFsdWU=", "c2ln"));
+        GameProfile skin = new GameProfile(UUID.randomUUID(), "Skinned",
+                new com.mojang.authlib.properties.PropertyMap(com.google.common.collect.ImmutableMultimap.of("textures", new Property("textures", "dmFsdWU=", "c2ln"))));
         FakePlayer fake = new FakePlayer(level, skin);
         var props = fake.getBukkitEntity().getPlayerProfile().getProperties();
         assertEquals(1, props.size());

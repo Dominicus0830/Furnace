@@ -498,7 +498,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public void sendCompassTarget(int x, int y, int z, float angle) { p.send(new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(x, y, z, angle)); }
+    public void sendCompassTarget(int x, int y, int z, float angle) {   // 나침반은 그 차원에서만 가리킨다 — 지금 차원으로 보낸다
+        p.send(new org.domi.furnace.server.net.protocol.play.SetDefaultSpawnPosition(p.dimension(), x, y, z, angle, 0.0F));
+    }
 
     @Override
     public Boolean flyingFallDamage() { return p.vitals().flyingFallDamage(); }

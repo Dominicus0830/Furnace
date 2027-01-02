@@ -252,7 +252,7 @@ class MacroFunctionTest {
         assertEquals(12, score("#m"));
         CommandResult r = run("function t:m with storage t:src args.num");
         assertEquals(new CommandResult(false, 0, 1), r);
-        assertTrue(messages.contains("Invalid argument type: INT, expected Compound"), messages.toString());
+        assertTrue(messages.contains("Invalid argument type: INT. Expected Compound"), messages.toString());
         r = run("function t:m with storage t:src args.none");
         assertFalse(r.success());
         run("data modify storage t:whole v set value 13");
@@ -276,7 +276,7 @@ class MacroFunctionTest {
         assertTrue(messages.stream().anyMatch(s -> s.contains("not a block entity")), messages.toString());
         r = run("function t:m with entity @e[type=cow,limit=1] Pos");
         assertFalse(r.success());
-        assertTrue(messages.contains("Invalid argument type: LIST, expected Compound"), messages.toString());
+        assertTrue(messages.contains("Invalid argument type: LIST. Expected Compound"), messages.toString());
     }
 
     @Test

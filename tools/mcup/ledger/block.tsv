@@ -39,9 +39,11 @@ ebffcd8c0d13	2747435a25ff	옮김	사람	block.ChunkLevel#popResource
 625f23b2dde2	d52ff858f36d	옮김	사람	block.ExperimentalRedstoneUtils
 739c6f2fa268	e128a3fba100	옮김	사람	block.ExperimentalRedstoneUtils
 95c76afaf999	5ba3bbee7c3e	옮김	사람	block.ExperimentalRedstoneUtils
+4dbc47e29229	d53cdcbf204e	옮김	사람	block.FluidTicker
 67e18efe4ed6	42a7ce893e80	옮김	사람	block.FluidTicker
 8d279d36c4fd	d53cdcbf204e	옮김	사람	block.FluidTicker
 9c1b5b47f062	d53cdcbf204e	옮김	사람	block.FluidTicker
+dd7d8f93f818	d9f3f3c40387	옮김	사람	block.FluidTicker
 107c68ed41fb	2939dad91f17	옮김	사람	block.FluidTicker#canHoldAnyFluid
 64ab98963edb	d7b809cc15b7	옮김	사람	block.FluidTicker#canHoldFluid
 ce59797f1ad0	abdc3cc8b4b8	옮김	사람	block.FluidTicker#canHoldSpecificFluid
@@ -57,13 +59,13 @@ b033f7c1a6f9	55c5bf438b61	옮김	사람	block.FluidTicker#getSpread
 d6feef340cc6	04e6c3e45afe	옮김	사람	block.FluidTicker#getSpread
 e46183b935a3	ec311f9da44a	옮김	사람	block.FluidTicker#isFlammable
 73622b93b8f4	fc1078960711	옮김	사람	block.FluidTicker#isWaterHole
-d9b7dff39ea5	e61247d8c2f6	옮김	이름	block.FluidTicker#randomTick
+d9b7dff39ea5	d4a1fff55aad	옮김	사람	block.FluidTicker#randomTick
 770589067438	d0d8be791d4d	옮김	사람	block.FluidTicker#slopeDistance
 720bd3d5dd79	c93f44da3dad	옮김	사람	block.FluidTicker#spread
 d47dd4eb131d	d15f3e35c9d8	옮김	사람	block.FluidTicker#spreadTo
 fea43374b9e6	f5a9a599322b	옮김	사람	block.FluidTicker#spreadToSides
 a3facb03adcf	8d397937888c	옮김	사람	block.FluidTicker#tick
-cd19d21fd377	3c3828137e5d	옮김	사람	block.FluidTicker#tick
+cd19d21fd377	c2f7b165391b	옮김	사람	block.FluidTicker#tick
 43aa0287dc1c	e8e1c8006dcd	옮김	사람	block.InsideBlocks
 dfceeb3e5bb7	be28577d4467	옮김	사람	block.InsideBlocks
 981be4de7ade	a94193174f4c	옮김	사람	block.InsideBlocks#shape
@@ -970,6 +972,9 @@ a84654ccc1a6	85b7802319d7	옮김	사람	block.types.WitherRoseBlock#entityInside
 2d55cf9e8c1d	7566756fda09	옮김	이름	block.types.WitherSkullBlock#checkSpawn
 7be76e5b7348	3a3a49ffd225	옮김	사람	command.CommandSource#lectern
 9999d31eaf65	0d6f8c59002f	옮김	주석	command.CommandSource#sign
+8e47dfd1ac50	3524705ae32e	옮김	사람	entity.Entity
+bc4e6ce4a202	f01c855a44d7	옮김	사람	entity.Entity
+c502ea6b7051	35c807fa49e6	옮김	사람	entity.Entity
 1272d125990e	6cd828232034	옮김	사람	item.FuelRegistry
 30923e6c26cd	4264a37f30b9	옮김	사람	item.FuelRegistry
 3a6d21c2629d	d6b9303f0bdb	옮김	사람	item.FuelRegistry
@@ -1137,9 +1142,11 @@ fa201a306cd6	54847c5a6556	해당없음	사람	클라이언트 전용(화면 보�
 314ed7df9e4a	4ce47676d9a1	해당없음	사람	클라이언트 화면에서만 쓴다
 3e625cf5a83a	3bb20b79fa49	해당없음	사람	클라이언트 화면에서만 쓴다
 53a80eb35bbb	4f0e6982c798	해당없음	사람	클라이언트 화면에서만 쓴다
+874a79b7b09b	d79058b9bb67	해당없음	사람	클라이언트 화면에서만 쓴다
 99b8a98fa24c	45110679a53f	해당없음	사람	클라이언트 화면에서만 쓴다
+bea9fa9753e3	10e488b4ecdf	해당없음	사람	클라이언트 화면에서만 쓴다
 ce1d7279d285	c15dd3a6e411	해당없음	사람	클라이언트 화면에서만 쓴다
-e1d1ff1e4b2a	d1db850e8010	해당없음	사람	클라이언트 화면에서만 쓴다
+e1d1ff1e4b2a	9f23b362b501	해당없음	사람	클라이언트 화면에서만 쓴다
 95bdcc44e17e	856c70c042cb	해당없음	사람	클라이언트가 그리는 설명 줄
 1588d4ad7b92	ee2270e2b3cd	해당없음	사람	클라이언트만 부른다(입자와 색)
 593ac71da650	34dae0c6a667	해당없음	사람	클라이언트만 부른다(입자와 색)

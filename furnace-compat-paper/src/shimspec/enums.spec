@@ -35,3 +35,14 @@ class net.minecraft.world.level.block.entity.vault.VaultState
   ACTIVE = ("active") {}
   UNLOCKING = ("unlocking") {}
   EJECTING = ("ejecting") {}
+
+# 선반이 옆 선반과 이어진 모양(1.21.9)
+class net.minecraft.world.level.block.state.properties.SideChainPart
+  UNCONNECTED = ("unconnected")
+  RIGHT = ("right")
+  CENTER = ("center")
+  LEFT = ("left")
+
+# 구리 골렘 조각상 자세(1.21.9): 상수·몸통은 src/shims/java 조각
+class net.minecraft.world.level.block.CopperGolemStatueBlock
+class net.minecraft.world.level.block.CopperGolemStatueBlock$Pose

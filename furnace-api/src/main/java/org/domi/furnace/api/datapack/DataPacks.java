@@ -13,8 +13,8 @@ public interface DataPacks {
     /** 바닐라 PackSource(PLUGIN 은 Furnace 플러그인 jar 팩). */
     enum Source { DEFAULT, BUILT_IN, FEATURE, WORLD, SERVER, PLUGIN }
 
-    /** 바닐라 PackCompatibility. */
-    enum Compatibility { TOO_OLD, TOO_NEW, COMPATIBLE }
+    /** 바닐라 PackCompatibility. UNKNOWN = 형식 정보를 읽지 못한 팩. */
+    enum Compatibility { TOO_OLD, TOO_NEW, UNKNOWN, COMPATIBLE }
 
     /**
      * 팩 하나. id 는 /datapack 이 보이는 이름(vanilla, file/이름, …). enabled 는 이 사본을 만들 때 켜져 있었는가.

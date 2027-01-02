@@ -555,9 +555,6 @@ public final class InternalsImpl implements Internals {
     public void reloadStoredUserList(String list) throws java.io.IOException { storedList(list).load(); }
 
     @Override
-    public void storeWhiteList(boolean value) { host.core().settings().update(p -> p.whiteList.with(value)); }
-
-    @Override
     public void setMaxPlayers(int max) { host.core().maxPlayers(max); }
 
     @Override
@@ -1096,7 +1093,7 @@ public final class InternalsImpl implements Internals {
             default -> null;
         };
         return new PackPlacement(p.fixedPosition(), p.defaultPosition() == org.domi.furnace.server.data.Pack.Position.TOP,
-                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.DATA_PACK_FORMAT), known);
+                p.metadata().activeOverlays(org.domi.furnace.server.data.PackRepository.CURRENT_FORMAT), known);
     }
 
     @Override

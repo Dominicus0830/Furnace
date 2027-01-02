@@ -84,7 +84,7 @@ class DatapackWorldgenTest {
         put("land/worldgen/density_function/ground", "{\"type\":\"add\",\"argument1\":\"land:half\",\"argument2\":{\"type\":\"y_clamped_gradient\",\"from_y\":0,\"to_y\":128,\"from_value\":0,\"to_value\":-1}}");
         StringBuilder router = new StringBuilder("{\"final_density\":\"land:ground\"");
         for (String k : List.of("barrier", "fluid_level_floodedness", "fluid_level_spread", "lava", "temperature", "vegetation", "continents", "erosion", "depth",
-                "ridges", "initial_density_without_jaggedness", "vein_toggle", "vein_ridged", "vein_gap")) router.append(",\"").append(k).append("\":0");
+                "ridges", "preliminary_surface_level", "vein_toggle", "vein_ridged", "vein_gap")) router.append(",\"").append(k).append("\":0");
         put("land/worldgen/noise_settings/slab", "{\"noise\":{\"min_y\":0,\"height\":128,\"size_horizontal\":1,\"size_vertical\":1},\"default_block\":{\"Name\":\"iron_block\"},"
                 + "\"default_fluid\":{\"Name\":\"minecraft:water\",\"Properties\":{\"level\":\"0\"}},\"sea_level\":0,\"disable_mob_generation\":false,\"aquifers_enabled\":false,"
                 + "\"ore_veins_enabled\":false,\"legacy_random_source\":false,\"spawn_target\":[],\"noise_router\":" + router + "},\"surface_rule\":{\"type\":\"condition\","

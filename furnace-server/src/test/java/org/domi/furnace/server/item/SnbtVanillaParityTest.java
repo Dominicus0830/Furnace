@@ -17,7 +17,7 @@ import org.junit.jupiter.api.TestFactory;
  */
 class SnbtVanillaParityTest {
 
-    private static final String RESOURCE = "/snbt/vanilla-tagparser-1.21.8.tsv";
+    private static final String RESOURCE = "/snbt/vanilla-tagparser-1.21.10.tsv";
 
     @TestFactory
     Stream<DynamicTest> sameAsVanilla() throws IOException {

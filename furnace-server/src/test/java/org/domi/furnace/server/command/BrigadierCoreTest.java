@@ -35,13 +35,13 @@ class BrigadierCoreTest {
         CommandDispatcher<Object> d = new CommandDispatcher<>();
         d.register(lit("add").then(RequiredArgumentBuilder.<Object, Integer>argument("a", Arguments.integer(0, 10)).executes(c -> 1)));
         CommandSyntaxException e = assertThrows(CommandSyntaxException.class, () -> d.execute("add 11", new Object()));
-        assertEquals("Integer must not be more than 10, found 11", e.getRawMessage().getString());
+        assertEquals("Integer must not be more than 10: found 11", e.getRawMessage().getString());
         assertEquals(4, e.getCursor());
         e = assertThrows(CommandSyntaxException.class, () -> d.execute("nope", new Object()));
-        assertEquals("Unknown or incomplete command, see below for error", e.getRawMessage().getString());
+        assertEquals("Unknown or incomplete command. See below for error", e.getRawMessage().getString());
         assertEquals(0, e.getCursor(), "알 수 없는 명령은 처음 위치(화면에는 나머지가 빨간 밑줄로 보인다)");
         e = assertThrows(CommandSyntaxException.class, () -> d.execute("add", new Object()));
-        assertEquals("Unknown or incomplete command, see below for error", e.getRawMessage().getString());
+        assertEquals("Unknown or incomplete command. See below for error", e.getRawMessage().getString());
         e = assertThrows(CommandSyntaxException.class, () -> d.execute("add 1 2", new Object()));
         assertEquals("Incorrect argument for command", e.getRawMessage().getString());
     }

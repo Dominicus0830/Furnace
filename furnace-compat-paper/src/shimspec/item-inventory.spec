@@ -53,7 +53,6 @@ class net.minecraft.world.item.DyeItem
   dyeColor:Lnet/minecraft/world/item/DyeColor; => NmsItemFields.dyeColor pure
   ITEM_BY_COLOR = org.domi.furnace.compat.nms.NmsItemFields.dyeByColor()   # 색 → 염료(Paper 는 생성자가 채운다, 12-20)
 class net.minecraft.world.item.SpawnEggItem
-  defaultType:Lnet/minecraft/world/entity/EntityType; => NmsItemFields.spawnEggType pure
   BY_ID = org.domi.furnace.compat.nms.NmsItemFields.spawnEggs()
 class net.minecraft.world.item.BucketItem
   content:Lnet/minecraft/world/level/material/Fluid; => NmsItemFields.bucketContent pure

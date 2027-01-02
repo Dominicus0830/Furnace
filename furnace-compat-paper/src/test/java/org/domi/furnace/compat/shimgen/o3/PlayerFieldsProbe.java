@@ -15,6 +15,10 @@ import org.domi.furnace.test.FurnaceTestServer;
 public final class PlayerFieldsProbe {
     private PlayerFieldsProbe() {}
 
+    private static net.minecraft.world.level.storage.LevelData.RespawnData respawnData(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, net.minecraft.core.BlockPos pos, float yaw) {
+        return new net.minecraft.world.level.storage.LevelData.RespawnData(new net.minecraft.core.GlobalPos(dimension, pos), yaw, 0.0F);
+    }
+
     public static List<String> run() throws Exception {
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         List<String> out = new ArrayList<>();
@@ -34,8 +38,8 @@ public final class PlayerFieldsProbe {
             check(out, "sleepCounter set", 7, FieldRedirects.get$Player$sleepCounter(sp));
             FieldRedirects.set$Player$sleepCounter(sp, 0);
             // ServerPlayer.gameProfile(공개 필드, 플러그인이 대입)·listName(서버 탭 이름)
-            check(out, "gameProfile name", tp.player().name(), sp.gameProfile.getName());
-            var swapped = new com.mojang.authlib.GameProfile(sp.gameProfile.getId(), "SwappedName");
+            check(out, "gameProfile name", tp.player().name(), sp.gameProfile.name());
+            var swapped = new com.mojang.authlib.GameProfile(sp.gameProfile.id(), "SwappedName");
             sp.gameProfile = swapped;
             if (sp.getGameProfile() != swapped) out.add("gameProfile assignment must stay until the server profile changes");
             check(out, "listName default", null, FieldRedirects.get$ServerPlayer$listName(sp));
@@ -92,10 +96,10 @@ public final class PlayerFieldsProbe {
             check(out, "respawn none", null, FieldRedirects.get$ServerPlayer$respawnConfig(sp));
             var bw = sp.getBukkitEntity().getWorld();
             sp.getBukkitEntity().setRespawnLocation(new org.bukkit.Location(bw, 10, 70, -4, 90.0F, 0.0F), true);
-            check(out, "respawn set", new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(10, 70, -4), 90.0F, true),
+            check(out, "respawn set", new net.minecraft.server.level.ServerPlayer.RespawnConfig(respawnData(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(10, 70, -4), 90.0F), true),
                     FieldRedirects.get$ServerPlayer$respawnConfig(sp));
             // NMS setRespawnPosition: 서버 PlayerVitals 가 값을 쓰고 차원도 바뀐다(2026-12-20). 지우면 null.
-            var nether = new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.NETHER, new net.minecraft.core.BlockPos(3, 64, 9), 45.0F, false);
+            var nether = new net.minecraft.server.level.ServerPlayer.RespawnConfig(respawnData(net.minecraft.world.level.Level.NETHER, new net.minecraft.core.BlockPos(3, 64, 9), 45.0F), false);
             check(out, "setRespawnPosition ok", true, sp.setRespawnPosition(nether, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN));
             check(out, "nms respawn", nether, FieldRedirects.get$ServerPlayer$respawnConfig(sp));
             sp.setRespawnPosition(null, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN);
@@ -132,12 +136,12 @@ public final class PlayerFieldsProbe {
             check(out, "camera set (immediate)", pigHandle, immediate);
             var back = server.onRegion(playerAt, () -> { sp.setCamera(null); return FieldRedirects.get$ServerPlayer$camera(sp); });
             check(out, "camera reset (immediate)", sp, back);
-            // PlayerList.setUsingWhiteList(2026-12-20): 서버 허용 목록 켜짐을 바꾼다(필드 보기가 그 값을 비춘다)
+            // MinecraftServer.setUsingWhitelist(1.21.9): 서버 허용 목록 켜짐을 바꾼다
             var plist = ms.getPlayerList();
-            plist.setUsingWhiteList(true);
-            check(out, "whitelist on", true, FieldRedirects.get$PlayerList$doWhiteList(plist));
-            plist.setUsingWhiteList(false);
-            check(out, "whitelist off", false, FieldRedirects.get$PlayerList$doWhiteList(plist));
+            ms.setUsingWhitelist(true);
+            check(out, "whitelist on", true, plist.isUsingWhitelist());
+            ms.setUsingWhitelist(false);
+            check(out, "whitelist off", false, plist.isUsingWhitelist());
             if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");

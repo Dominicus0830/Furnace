@@ -17,7 +17,7 @@ public final class CraftProfileBanEntry implements BanEntry<com.destroystokyo.pa
     private final String name;
     /** 플러그인이 건넨 NMS 목록(Paper 생성자). 서버 목록이면 null. */
     private final net.minecraft.server.players.UserBanList list;
-    private final com.mojang.authlib.GameProfile profile;
+    private final net.minecraft.server.players.NameAndId profile;
     private Date created;
     private String source;
     private Date expiration;
@@ -35,9 +35,9 @@ public final class CraftProfileBanEntry implements BanEntry<com.destroystokyo.pa
     }
 
     /** Paper 생성자: 그 목록의 항목 하나를 편집용으로 베낀다. */
-    public CraftProfileBanEntry(com.mojang.authlib.GameProfile profile, net.minecraft.server.players.UserBanListEntry entry, net.minecraft.server.players.UserBanList list) {
-        this.id = profile.getId();
-        this.name = profile.getName();
+    public CraftProfileBanEntry(net.minecraft.server.players.NameAndId profile, net.minecraft.server.players.UserBanListEntry entry, net.minecraft.server.players.UserBanList list) {
+        this.id = profile.id();
+        this.name = profile.name();
         this.profile = profile;
         this.list = list;
         this.created = entry.getCreated() != null ? new Date(entry.getCreated().getTime()) : null;

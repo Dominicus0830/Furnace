@@ -28,9 +28,9 @@ public class CraftBlockCommandSender extends ServerCommandSender implements Bloc
 
     @Override
     public void sendMessage(String message) {
-        if (message == null || !(tile instanceof net.minecraft.world.level.block.entity.CommandBlockEntity cbe)) return;
+        if (message == null) return;
         for (net.minecraft.network.chat.Component c : org.bukkit.craftbukkit.util.CraftChatMessage.fromString(message)) {
-            org.domi.furnace.compat.nms.NmsCommandBlocks.block(cbe).sendSystemMessage(c);
+            org.domi.furnace.compat.nms.NmsServerFields.stackSource(block).sendSystemMessage(c);
         }
     }
 

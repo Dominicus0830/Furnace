@@ -3,7 +3,7 @@
 // 필수 필드가 없거나 형식이 틀리면 particle.invalidOptions. 필드(바닐라 코덱 확인):
 //   dust{color:[r,g,b],scale} / dust_color_transition{from_color,to_color,scale} (scale 0.01~4, 밖이면 오류)
 //   block·block_marker·falling_dust·dust_pillar{block_state:"id" | {Name,Properties}} / item{item:"id" | {id,components}}
-//   entity_effect{color:정수 ARGB | [r,g,b,a]} / sculk_charge{roll} / shriek{delay}
+//   entity_effect·flash{color:정수 ARGB | [r,g,b,a]} / effect·instant_effect{color,power 선택} / dragon_breath{power 선택} / sculk_charge{roll} / shriek{delay}
 //   vibration{destination:{type:"block",pos:[x,y,z]}, arrival_in_ticks}
 // 미지원: vibration 의 entity 소스(엔티티 UUID 조회 필요) — 오류로 거절한다. item 의 components 는 저장 형식 코덱(ItemNbt)으로 읽는다.
 package org.domi.furnace.server.command.arguments;
@@ -92,11 +92,19 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
                 if (duration <= 0) throw new Bad("Value must be positive: " + duration);
                 return new ParticleOptions.Trail(v[0], v[1], v[2], color, duration);
             }
-            case "minecraft:entity_effect" -> {
+            case "minecraft:effect", "minecraft:instant_effect" -> {
+                Object c = t.tags().get("color"), w = t.tags().get("power");
+                return new ParticleOptions.Spell(id, c == null ? -1 : rgbColor(c), w == null ? 1.0F : number(w).floatValue());
+            }
+            case "minecraft:dragon_breath" -> {
+                Object w = t.tags().get("power");
+                return new ParticleOptions.Power(id, w == null ? 1.0F : number(w).floatValue());
+            }
+            case "minecraft:entity_effect", "minecraft:flash", "minecraft:tinted_leaves" -> {
                 Object c = field(t, "color");
-                if (c instanceof Number n) return new ParticleOptions.Color(n.intValue());   // Codec.INT 가 먼저: 숫자 태그는 intValue
+                if (c instanceof Number n) return new ParticleOptions.Color(id, n.intValue());   // Codec.INT 가 먼저: 숫자 태그는 intValue
                 float[] f = floats(c, 4);
-                return new ParticleOptions.Color(argb(f[3], f[0], f[1], f[2]));
+                return new ParticleOptions.Color(id, argb(f[3], f[0], f[1], f[2]));
             }
             case "minecraft:sculk_charge" -> {
                 return new ParticleOptions.SculkCharge(number(field(t, "roll")).floatValue());

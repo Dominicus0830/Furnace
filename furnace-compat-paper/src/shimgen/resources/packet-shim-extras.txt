@@ -6,11 +6,8 @@
 @@ net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 public ClientboundAddEntityPacket(int id, java.util.UUID uuid, double x, double y, double z, float xRot, float yRot,
         net.minecraft.world.entity.EntityType<?> type, int data, net.minecraft.world.phys.Vec3 deltaMovement, double yHeadRot) {
-    this(id, uuid, type, x, y, z, velocity(deltaMovement.x), velocity(deltaMovement.y), velocity(deltaMovement.z),
-            angle(xRot), angle(yRot), (byte) floor(yHeadRot * 256.0 / 360.0), data);
+    this(id, uuid, type, x, y, z, deltaMovement, angle(xRot), angle(yRot), (byte) floor(yHeadRot * 256.0 / 360.0), data);
 }
-
-static int velocity(double v) { return (int) (Math.max(-3.9, Math.min(3.9, v)) * 8000.0); }
 
 // 바닐라 Mth.floor: int 로 자른 뒤 1 을 뺀다(아주 큰 음수에서 Math.floor 와 다르다). 머리 각도는 바닐라처럼 double 로 계산한다.
 static int floor(float f) { int i = (int) f; return f < (float) i ? i - 1 : i; }
@@ -19,9 +16,6 @@ static int floor(double d) { int i = (int) d; return d < (double) i ? i - 1 : i;
 
 static byte angle(float degrees) { return (byte) floor(degrees * 256.0F / 360.0F); }
 
-public double getXa() { return xa / 8000.0; }
-public double getYa() { return ya / 8000.0; }
-public double getZa() { return za / 8000.0; }
 public float getXRot() { return xRot * 360 / 256.0F; }
 public float getYRot() { return yRot * 360 / 256.0F; }
 public float getYHeadRot() { return yHeadRot * 360 / 256.0F; }

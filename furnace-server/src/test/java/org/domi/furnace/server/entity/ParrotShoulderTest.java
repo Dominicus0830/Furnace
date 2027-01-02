@@ -117,17 +117,25 @@ class ParrotShoulderTest {
         assertEquals(1, level.getEntitiesOfClass(Parrot.class, player.boundingBox().inflate(3.0), x -> true).size());
     }
 
+    /** 어깨 앵무새는 무늬 번호만 나간다(optional unsigned int: 없으면 0, 있으면 번호 + 1). */
     @Test
-    void compoundSerializerEncodesNamelessNbt() {
-        var c = new NbtCompound();
-        c.putString("id", "x");
+    void shoulderParrotGoesOutAsOptionalVariant() {
+        var level = floor();
+        var player = PlayerSleepingTest.player(level, 2.5, -60, 2.5);
+        var a = new NbtCompound();
+        a.putString("id", "minecraft:parrot");
+        a.putInt("Variant", 3);
+        assertTrue(player.setEntityOnShoulder(a));
+        assertEquals(3, player.shoulderParrot(true));
+        assertEquals(null, player.shoulderParrot(false));
+        var ids = org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_OPTIONAL_INT;
         var pkt = new org.domi.furnace.server.net.protocol.play.SetEntityData(5, java.util.List.of(
-                new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(Player.DATA_SHOULDER_LEFT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_COMPOUND, c)));
+                new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(Player.DATA_SHOULDER_LEFT, ids, player.shoulderParrot(true)),
+                new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(Player.DATA_SHOULDER_RIGHT, ids, null)));
         var buf = io.netty.buffer.Unpooled.buffer();
         pkt.write(buf);
         byte[] b = new byte[buf.readableBytes()];
         buf.readBytes(b);
-        // 엔티티 5, 인덱스 19, 직렬화기 16, TAG_Compound(10), TAG_String(8) 이름 "id", 값 "x", TAG_End, 목록 끝 0xFF
-        assertArrayEquals(new byte[] {5, 19, 16, 10, 8, 0, 2, 'i', 'd', 0, 1, 'x', 0, (byte) 0xFF}, b);
+        assertArrayEquals(new byte[] {5, (byte) Player.DATA_SHOULDER_LEFT, (byte) ids, 4, (byte) Player.DATA_SHOULDER_RIGHT, (byte) ids, 0, (byte) 0xFF}, b);
     }
 }

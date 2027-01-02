@@ -88,11 +88,11 @@ class NmsLevelPaperFlagsTest {
         var world = server.overworld();
         boolean before = world.isPvp();
         try {
-            NmsLevelFields.pvpMode(level, false);
+            NmsLevelFields.pvpMode(level, net.kyori.adventure.util.TriState.FALSE);
             assertFalse(world.isPvp(), "칸 쓰기가 서버 월드 pvp 를 바꾼다");
             assertFalse(level.getWorld().getPVP());
             world.setPvp(true);
-            assertTrue(NmsLevelFields.pvpMode(level), "칸 읽기가 서버 값을 비춘다");
+            assertEquals(net.kyori.adventure.util.TriState.TRUE, NmsLevelFields.pvpMode(level), "칸 읽기가 서버 값을 비춘다");
         } finally {
             world.setPvp(before);
         }

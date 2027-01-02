@@ -137,7 +137,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
         this.wrappedFinalDensity = router.finalDensity().mapAll(this::wrap);
         // PSL은 청크 밖 ±halo 컬럼도 샘플 → FlatCache(셀바운드) 대신 cache_2d만 동적 Cache2D로 교체.
         // top-down 스캔(x,z 고정) 시 비싼 2D 스플라인(continents/erosion/ridges)이 컬럼당 1회만 계산됨.
-        this.pslDensity = router.initialDensityWithoutJaggedness().mapAll(this::wrapPsl);
+        this.pslDensity = router.preliminarySurfaceLevel().mapAll(this::wrapPsl);
         this.wrappedClimate = new DensityFunction[]{
             router.temperature().mapAll(this::wrap),
             router.humidity().mapAll(this::wrap),
@@ -887,13 +887,8 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     }
 
     /**
-     * quart 좌표(quartX, quartZ)에서 initialDensityWithoutJaggedness > 0.390625 인
-     * 최상단 셀 Y 블록 좌표를 반환한다. 없으면 minY - 1.
-     *
-     * 바닐라 SurfaceSystem 이 above_preliminary_surface 조건에 사용.
-     * quartX = blockX >> 2, quartZ = blockZ >> 2.
-     *
-     * 0.390625 threshold = 25/64 (vanilla SurfaceSystem.hasPreliminarySurface)
+     * quart 좌표(quartX, quartZ)의 예비 지표 높이 — 라우터의 preliminary_surface_level 을 (x, 0, z) 에서 내림한 값
+     * (바닐라 NoiseChunk.preliminarySurfaceLevel). quartX = blockX >> 2, quartZ = blockZ >> 2.
      */
     public int getPreliminarySurfaceLevel(int quartX, int quartZ) {
         int cached = router.cachedPreliminarySurface(quartX, quartZ);
@@ -904,16 +899,19 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
     }
 
     private int computePreliminarySurfaceLevel(int quartX, int quartZ) {
-        int bx = quartToBlock(quartX);
-        int bz = quartToBlock(quartZ);
-        int minY = cellNoiseMinY * cellHeight;
-        for (int y = minY + cellCountY * cellHeight; y >= minY; y -= cellHeight) {
-            double d = pslDensity.compute(new DensityFunction.SinglePointContext(bx, y, bz));
-            if (d > 0.390625) {
-                return y;
+        return MathHelper.floor(pslDensity.compute(
+            new DensityFunction.SinglePointContext(quartToBlock(quartX), 0, quartToBlock(quartZ))));
+    }
+
+    /** 블록 좌표 네모 안을 4칸 간격으로 본 예비 지표 높이의 최댓값(바닐라 NoiseChunk.maxPreliminarySurfaceLevel). */
+    int maxPreliminarySurfaceLevel(int minX, int minZ, int maxX, int maxZ) {
+        int max = Integer.MIN_VALUE;
+        for (int z = minZ; z <= maxZ; z += 4) {
+            for (int x = minX; x <= maxX; x += 4) {
+                max = Math.max(max, getPreliminarySurfaceLevel(quartFromBlock(x), quartFromBlock(z)));
             }
         }
-        return Integer.MAX_VALUE;
+        return max;
     }
 
     // ─────────────────────────────────────────────────────────────────────

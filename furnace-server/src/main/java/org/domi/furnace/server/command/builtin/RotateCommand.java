@@ -45,10 +45,12 @@ public final class RotateCommand {
 
     private static int rotate(CommandContext<CommandSource> c) throws CommandSyntaxException {
         CommandSource source = c.getSource();
-        Vec2Argument.Vec2 rot = RotationArgument.getRotation(c, "rotation").get(source);   // x = pitch, y = yaw
+        var coordinates = RotationArgument.getRotation(c, "rotation");
+        Vec2Argument.Vec2 rot = coordinates.get(source);   // x = pitch, y = yaw
         return EntityOps.result(source, EntityArgument.withEntityAsync(c, "target", t -> finish(source, t.get(0), r -> {
             if (r instanceof Player p) {
-                p.send(new PlayerRotation(rot.y(), rot.x()));   // ServerPlayer.forceSetRotation: 패킷만(서버 회전은 클라이언트 응답이 바꾼다)
+                boolean relY = coordinates.isYawRelative(), relX = coordinates.isPitchRelative();   // 상대 축은 대상의 지금 시선과의 차이로 보낸다
+                p.send(new PlayerRotation(relY ? rot.y() - p.yaw() : rot.y(), relY, relX ? rot.x() - p.pitch() : rot.x(), relX));   // ServerPlayer.forceSetRotation: 패킷만(서버 회전은 클라이언트 응답이 바꾼다)
             } else if (r instanceof Entity e) {
                 e.setYRot(rot.y());
                 if (e instanceof LivingEntity l) l.setYHeadRot(rot.y());

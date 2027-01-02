@@ -127,14 +127,14 @@ public final class PipelineTap implements ConnectionInternals.Tap {
         if (values == null) return null;
         for (Object v : values) {
             if (!(v instanceof Integer || v instanceof Short || v instanceof Byte || v instanceof Boolean || v instanceof Double || v instanceof Float || v instanceof Long
-                    || v instanceof String || v instanceof Enum<?> || v instanceof java.util.UUID)) return null;
+                    || v instanceof String || v instanceof net.minecraft.world.phys.Vec3 || v instanceof Enum<?> || v instanceof java.util.UUID)) return null;
         }
         return values;
     }
 
     /** shim → Furnace 변환이 보는 값 전부. 모르는 종류(변환을 손으로 쓴 클래스)면 null. */
     private static Object[] valuesOf(Packet<?> shim) {
-        if (shim instanceof ClientboundSetEntityMotionPacket m) return new Object[] {m.getId(), m.getXa(), m.getYa(), m.getZa()};
+        if (shim instanceof ClientboundSetEntityMotionPacket m) return new Object[] {m.getId(), m.getMovement()};
         return shim instanceof NmsPacket || !(shim instanceof SchemaPacket s) ? null : s.schemaValues();
     }
 

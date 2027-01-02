@@ -21,7 +21,8 @@ public sealed interface ParticleEffect {
     /** 옵션을 받는 종류 전부(이 밖의 종류는 옵션이 없다). */
     Set<String> WITH_OPTIONS = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar",
             "minecraft:dust", "minecraft:dust_color_transition", "minecraft:entity_effect", "minecraft:item", "minecraft:vibration",
-            "minecraft:sculk_charge", "minecraft:shriek", "minecraft:block_crumble", "minecraft:trail");
+            "minecraft:sculk_charge", "minecraft:shriek", "minecraft:block_crumble", "minecraft:trail", "minecraft:flash",
+            "minecraft:effect", "minecraft:instant_effect", "minecraft:dragon_breath");
 
     private static String key(String type) {
         Objects.requireNonNull(type, "type");
@@ -59,9 +60,29 @@ public sealed interface ParticleEffect {
         @Override public String type() { return "minecraft:dust_color_transition"; }
     }
 
-    /** entity_effect 의 알파 포함 색(0xAARRGGBB). */
-    record ColorEffect(int argb) implements ParticleEffect {
-        @Override public String type() { return "minecraft:entity_effect"; }
+    /** entity_effect·flash 의 알파 포함 색(0xAARRGGBB). */
+    record ColorEffect(String type, int argb) implements ParticleEffect {
+        public ColorEffect {
+            type = key(type);
+            if (!type.equals("minecraft:entity_effect") && !type.equals("minecraft:flash")) throw new IllegalArgumentException(type + " does not take a color");
+        }
+        public ColorEffect(int argb) { this("minecraft:entity_effect", argb); }
+    }
+
+    /** effect·instant_effect 의 색(0xRRGGBB)과 세기(바닐라 기본 1). */
+    record Spell(String type, int rgb, float power) implements ParticleEffect {
+        public Spell {
+            type = key(type);
+            if (!type.equals("minecraft:effect") && !type.equals("minecraft:instant_effect")) throw new IllegalArgumentException(type + " does not take a color and a power");
+        }
+    }
+
+    /** dragon_breath 의 세기(바닐라 기본 1). */
+    record Power(String type, float power) implements ParticleEffect {
+        public Power {
+            type = key(type);
+            if (!type.equals("minecraft:dragon_breath")) throw new IllegalArgumentException(type + " does not take a power");
+        }
     }
 
     /** item 의 아이템. 빈 칸이면 IllegalArgumentException 을 던진다(바닐라와 같다). */

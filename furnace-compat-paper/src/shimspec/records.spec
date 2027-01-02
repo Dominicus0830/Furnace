@@ -34,3 +34,10 @@ class net.minecraft.network.chat.LastSeenMessages
 class net.minecraft.network.chat.MessageSignature
 class net.minecraft.network.chat.SignedMessageLink
 class net.minecraft.network.chat.SignedMessageBody
+# 플레이어 스킨 덮어쓰기(1.21.9): 머리·마네킹의 프로필이 든다
+class net.minecraft.world.entity.player.PlayerSkin
+class net.minecraft.world.entity.player.PlayerModelType
+  SLIM = ("slim", "slim")
+  WIDE = ("wide", "default")
+  byLegacyServicesName -> @hand pure
+  getSerializedName -> @hand pure

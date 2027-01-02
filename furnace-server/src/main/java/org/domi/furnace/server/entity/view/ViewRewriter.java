@@ -37,8 +37,8 @@ public final class ViewRewriter {
 
     /** 이름표를 숨기는 팀 이름 머리(뒤에 엔티티 번호 16진). */
     static final String TEAM_PREFIX = "fdis_";
-    /** Player.DATA_PLAYER_MODE_CUSTOMISATION(1.21.1 칸 17, byte) — 스킨 겉 레이어 비트. */
-    private static final int SKIN_PARTS = 17;
+    /** Player.DATA_PLAYER_MODE_CUSTOMISATION(byte) — 스킨 겉 레이어 비트. */
+    private static final int SKIN_PARTS = org.domi.furnace.server.entity.Player.DATA_PLAYER_MODE_CUSTOMISATION;
 
     /** 한 엔티티에 묶인 모습. prefix: 진짜 엔티티 메타데이터 중 넘길 앞쪽 칸 수. fakeUuid·team 은 가짜 프로필일 때만. */
     private record Applied(Appearance appearance, int prefix, UUID fakeUuid, String team, String profileName) {}

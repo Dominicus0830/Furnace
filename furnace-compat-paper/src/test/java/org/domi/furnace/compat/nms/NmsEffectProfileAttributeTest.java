@@ -269,31 +269,38 @@ class NmsEffectProfileAttributeTest {
 
     // ------------------------------------------------------------------ ResolvableProfile
 
+    private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+
+    private static PropertyMap textures() {
+        return new PropertyMap(com.google.common.collect.ImmutableMultimap.of("textures", new Property("textures", "abc", "sig")));
+    }
+
+    /** 1.21.9 부터 두 갈래: 내용이 정해진 것(Static)과 이름·UUID 하나로 찾는 것(Dynamic). */
     @Test
-    void resolvableProfileRecordRules() {
-        UUID id = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-        var props = new PropertyMap();
-        props.put("textures", new Property("textures", "abc", "sig"));
-        var full = new ResolvableProfile(Optional.of("Alex"), Optional.of(id), props);
-        assertEquals("Alex", full.gameProfile().getName());
-        assertEquals(id, full.gameProfile().getId());
-        assertEquals(1, full.gameProfile().getProperties().values().size());
-        assertTrue(full.isResolved());
-        assertSame(full, full.resolve().join(), "이미 풀렸으면 자기 자신");
-        var nameOnly = new ResolvableProfile(Optional.of("Steve"), Optional.empty(), new PropertyMap());
-        assertFalse(nameOnly.isResolved());
-        assertEquals(Util.NIL_UUID, nameOnly.gameProfile().getId());
-        var idOnly = new ResolvableProfile(Optional.empty(), Optional.of(id), new PropertyMap());
-        assertFalse(idOnly.isResolved());
-        assertEquals("", idOnly.gameProfile().getName());
-        var neither = new ResolvableProfile(Optional.empty(), Optional.empty(), new PropertyMap());
-        assertTrue(neither.isResolved(), "이름도 UUID 도 없으면 풀 것이 없다");
-        var skin = new ResolvableProfile(Optional.of("S"), Optional.empty(), props);
-        assertTrue(skin.isResolved(), "속성이 있으면 풀린 것");
-        var viaProfile = new ResolvableProfile(new GameProfile(id, "Alex"));
-        assertEquals(Optional.of("Alex"), viaProfile.name());
-        assertEquals(Optional.of(id), viaProfile.id());
-        assertTrue(viaProfile.isResolved());
+    void resolvableProfileRules() {
+        var full = ResolvableProfile.createResolved(new GameProfile(ALEX, "Alex", textures()));
+        assertEquals("Alex", full.partialProfile().name());
+        assertEquals(ALEX, full.partialProfile().id());
+        assertEquals(1, full.partialProfile().properties().values().size());
+        assertEquals(Optional.of("Alex"), full.name());
+        assertSame(full.partialProfile(), full.resolveProfile(null).join(), "정해진 것은 찾지 않는다");
+        assertEquals(full, ResolvableProfile.createResolved(new GameProfile(ALEX, "Alex", textures())));
+
+        var name = ResolvableProfile.createUnresolved("Steve");
+        assertEquals(UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8)), name.partialProfile().id(), "찾기 전에는 오프라인 UUID");
+        assertEquals(Optional.of("Steve"), name.name());
+        var id = ResolvableProfile.createUnresolved(ALEX);
+        assertEquals("", id.partialProfile().name());
+        assertTrue(id.name().isEmpty());
+        assertEquals(Optional.of(ALEX), id.unpack().right().orElseThrow().id());
+
+        var found = new GameProfile(ALEX, "Steve", textures());
+        var resolver = new net.minecraft.server.players.ProfileResolver() {
+            @Override public Optional<GameProfile> fetchByName(String n) { return n.equals("Steve") ? Optional.of(found) : Optional.empty(); }
+            @Override public Optional<GameProfile> fetchById(UUID u) { return Optional.empty(); }
+        };
+        assertEquals(found, name.resolveProfile(resolver).join());
+        assertEquals(id.partialProfile(), id.resolveProfile(resolver).join(), "못 찾으면 아는 것만");
     }
 
     @Test
@@ -301,17 +308,11 @@ class NmsEffectProfileAttributeTest {
     void profileComponentRoundTrip() {
         var type = (DataComponents.Type<String, ResolvableProfile>) DataComponents.PROFILE;
         assertEquals("minecraft:profile", type.furnaceKey());
-        UUID id = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-        var props = new PropertyMap();
-        props.put("textures", new Property("textures", "abc", "sig"));
-        var original = new ResolvableProfile(Optional.of("Alex"), Optional.of(id), props);
+        var original = ResolvableProfile.createResolved(new GameProfile(ALEX, "Alex", textures()));
         ResolvableProfile back = type.fromSnbt(type.toSnbt(original));
-        assertEquals(original.name(), back.name());
-        assertEquals(original.id(), back.id());
-        assertEquals(1, back.properties().values().size());
+        assertEquals(original, back);
         var named = type.fromSnbt("\"Notch\"");
-        assertEquals(Optional.of("Notch"), named.name());
-        assertTrue(named.id().isEmpty());
+        assertEquals(ResolvableProfile.createUnresolved("Notch"), named);
     }
 
     // ------------------------------------------------------------------ AttributeMap

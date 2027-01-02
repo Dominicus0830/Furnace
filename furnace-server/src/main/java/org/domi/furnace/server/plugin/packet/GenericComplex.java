@@ -72,8 +72,10 @@ final class GenericComplex {
                     .f("x_dist", F32).f("y_dist", F32).f("z_dist", F32).f("max_speed", F32).f("count", I32)
                     .f("particle", particle(c)).build();
             case "explode" -> new Seq()
-                    .f("center", GenericCodec.VEC3).f("player_knockback", GenericCodec.optional(GenericCodec.VEC3, false))
-                    .f("explosion_particle", particle(c)).f("explosion_sound", c.fieldNode(d, "explosionSound")).build();
+                    .f("center", GenericCodec.VEC3).f("radius", F32).f("block_count", I32).f("player_knockback", GenericCodec.optional(GenericCodec.VEC3, false))
+                    .f("explosion_particle", particle(c)).f("explosion_sound", c.fieldNode(d, "explosionSound"))
+                    .f("block_particles", GenericCodec.list(struct(List.of("particle", "scaling", "speed", "weight"),
+                            List.of(particle(c), F32, F32, VARINT)), false)).build();
             case "move_minecart_along_track" -> new Seq().f("entity_id", VARINT)
                     .f("lerp_steps", GenericCodec.list(struct(List.of("position", "movement", "y_rot", "x_rot", "weight"),
                             List.of(GenericCodec.VEC3, GenericCodec.VEC3, DEGREES, DEGREES, F32)), false)).build();
@@ -208,7 +210,7 @@ final class GenericComplex {
     /**
      * 입자(바닐라 ParticleTypes.STREAM_CODEC: particle_type 번호 + 종류별 내용) — {type, …}. 내용이 있는 종류:
      * block·block_marker·falling_dust·dust_pillar {state}, dust {color{x,y,z}, scale}, dust_color_transition {from_color, to_color, scale},
-     * entity_effect {color(ARGB i32)}, item {item_stack(빈 것 안 됨)}, sculk_charge {roll}, shriek {delay}, vibration {destination, arrival_in_ticks}.
+     * entity_effect·flash {color(ARGB i32)}, effect·instant_effect {color, power}, dragon_breath {power}, item {item_stack(빈 것 안 됨)}, sculk_charge {roll}, shriek {delay}, vibration {destination, arrival_in_ticks}.
      * 나머지는 {type} 뿐.
      */
     private static Node particle(GenericCodec c) {
@@ -218,7 +220,9 @@ final class GenericComplex {
         shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(I32, SCALE)));
         shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(I32, I32, SCALE)));
         shapes.put("minecraft:trail", shape(List.of("target", "color", "duration"), List.of(GenericCodec.VEC3, I32, VARINT)));
-        shapes.put("minecraft:entity_effect", shape(List.of("color"), List.of(I32)));
+        for (String k : List.of("minecraft:entity_effect", "minecraft:flash", "minecraft:tinted_leaves")) shapes.put(k, shape(List.of("color"), List.of(I32)));
+        for (String k : List.of("minecraft:effect", "minecraft:instant_effect")) shapes.put(k, shape(List.of("color", "power"), List.of(I32, F32)));
+        shapes.put("minecraft:dragon_breath", shape(List.of("power"), List.of(F32)));
         shapes.put("minecraft:item", shape(List.of("item_stack"), List.of(nonEmptyItem(c))));
         shapes.put("minecraft:sculk_charge", shape(List.of("roll"), List.of(F32)));
         shapes.put("minecraft:shriek", shape(List.of("delay"), List.of(VARINT)));
@@ -228,7 +232,7 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 폭발
 
-    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.8.txt. */
+    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.10.txt. */
     private static final class ClientRegistries {
         static final Set<String> NAMES = load();
 

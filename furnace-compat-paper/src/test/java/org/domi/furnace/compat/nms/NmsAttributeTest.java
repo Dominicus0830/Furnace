@@ -71,7 +71,7 @@ class NmsAttributeTest {
 
     @Test
     void constantsMatchVanilla() {
-        assertEquals(32, BuiltInRegistries.ATTRIBUTE.size());
+        assertEquals(35, BuiltInRegistries.ATTRIBUTE.size());
         var speed = (RangedAttribute) Attributes.BLOCK_BREAK_SPEED.value();
         assertEquals(1.0, speed.getDefaultValue());
         assertEquals(0.0, speed.getMinValue());

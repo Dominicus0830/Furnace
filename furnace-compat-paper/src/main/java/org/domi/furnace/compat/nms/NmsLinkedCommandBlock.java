@@ -102,11 +102,11 @@ public final class NmsLinkedCommandBlock extends BaseCommandBlock implements Nms
     // ------------------------------------------------------------------ Paper CommandBlockEntity$1 (익명 하위 클래스)
 
     @Override
-    public net.minecraft.commands.CommandSourceStack createCommandSourceStack() {
+    public net.minecraft.commands.CommandSourceStack createCommandSourceStack(net.minecraft.commands.CommandSource source) {
         CommandBlockEntity e = entity();
         Direction facing = e.getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
         ServerLevel level = getLevel();
-        return new net.minecraft.commands.CommandSourceStack(this, Vec3.atCenterOf(e.getBlockPos()), new Vec2(0.0F, facing.toYRot()), level,
+        return new net.minecraft.commands.CommandSourceStack(source, Vec3.atCenterOf(e.getBlockPos()), new Vec2(0.0F, facing.toYRot()), level,
                 COMMAND_BLOCK_PERMISSION_LEVEL, getName().getString(), getName(), level.getServer(), null);
     }
 

@@ -167,7 +167,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         if (Math.abs(dx) > 1 || Math.abs(dz) > 1) {
             return false;
         }
-        return getChunkAt(chunkX(pos), chunkZ(pos)).setBlockState(pos, state, false) != null;
+        return getChunkAt(chunkX(pos), chunkZ(pos)).setBlockState(pos, state, 3) != null;
     }
 
     @Override public boolean removeBlock(BlockPos pos, boolean move) {
@@ -263,8 +263,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public List<? extends Player> players() { return Collections.emptyList(); }
     @Override public LevelData getLevelData() {
         return new LevelData() {
-            @Override public BlockPos getSpawnPos() { return BlockPos.ZERO; }
-            @Override public float getSpawnAngle() { return 0.0F; }
+            @Override public RespawnData getRespawnData() { return RespawnData.DEFAULT; }
             @Override public long getGameTime() { return 0L; }
             @Override public long getDayTime() { return 0L; }
             @Override public boolean isThundering() { return false; }
@@ -291,9 +290,9 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         }
         return regionRandom;
     }
-    @Override public void playSound(Player source, BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch) {}
+    @Override public void playSound(Entity source, BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch) {}
     @Override public void addParticle(ParticleOptions parameters, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {}
-    @Override public void levelEvent(Player player, int eventId, BlockPos pos, int data) {}
+    @Override public void levelEvent(Entity source, int eventId, BlockPos pos, int data) {}
     @Override public void gameEvent(Holder<GameEvent> event, Vec3 emitterPos, GameEvent.Context emitter) {}
 
     @Override public ChunkAccess getChunk(BlockPos pos) {

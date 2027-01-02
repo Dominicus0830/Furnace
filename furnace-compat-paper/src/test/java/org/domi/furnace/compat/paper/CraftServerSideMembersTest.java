@@ -36,12 +36,12 @@ class CraftServerSideMembersTest {
             assertEquals(-1, craft.getBukkitSpawnRadius());
             assertFalse(craft.getCommandBlockOverride("say"));
 
-            var profile = new com.mojang.authlib.GameProfile(p.getUniqueId(), p.getName());
+            var profile = new net.minecraft.server.players.NameAndId(p.getUniqueId(), p.getName());
             org.bukkit.craftbukkit.ban.CraftProfileBanList bans = craft.getBanList(BanList.Type.PROFILE);
             bans.addBan(profile, "r", null, "s");
             assertNotNull(bans.getBanEntry(profile));
-            assertTrue((boolean) call(bans, bans.getClass(), "isBanned", new Class<?>[] {com.mojang.authlib.GameProfile.class}, profile));
-            call(bans, bans.getClass(), "pardon", new Class<?>[] {com.mojang.authlib.GameProfile.class}, profile);
+            assertTrue((boolean) call(bans, bans.getClass(), "isBanned", new Class<?>[] {net.minecraft.server.players.NameAndId.class}, profile));
+            call(bans, bans.getClass(), "pardon", new Class<?>[] {net.minecraft.server.players.NameAndId.class}, profile);
             assertNull(bans.getBanEntry(profile));
 
             var world = (org.bukkit.craftbukkit.CraftWorld) p.getWorld();

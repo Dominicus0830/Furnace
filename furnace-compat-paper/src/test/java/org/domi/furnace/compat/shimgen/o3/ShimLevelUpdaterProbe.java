@@ -134,19 +134,19 @@ public final class ShimLevelUpdaterProbe {
         List<String> seen = new ArrayList<>();
         WorldBorder border = level.getWorldBorder();
         BorderChangeListener l = new BorderChangeListener() {
-            @Override public void onBorderSizeSet(WorldBorder b, double size) { seen.add("size " + size + (b == border)); }
+            @Override public void onSetSize(WorldBorder b, double size) { seen.add("size " + size + (b == border)); }
 
-            @Override public void onBorderSizeLerping(WorldBorder b, double from, double to, long time) { seen.add("lerp " + from + " " + to + " " + time); }
+            @Override public void onLerpSize(WorldBorder b, double from, double to, long time) { seen.add("lerp " + from + " " + to + " " + time); }
 
-            @Override public void onBorderCenterSet(WorldBorder b, double x, double z) { seen.add("center " + x + " " + z); }
+            @Override public void onSetCenter(WorldBorder b, double x, double z) { seen.add("center " + x + " " + z); }
 
-            @Override public void onBorderSetWarningTime(WorldBorder b, int time) { seen.add("time " + time); }
+            @Override public void onSetWarningTime(WorldBorder b, int time) { seen.add("time " + time); }
 
-            @Override public void onBorderSetWarningBlocks(WorldBorder b, int blocks) { seen.add("blocks " + blocks); }
+            @Override public void onSetWarningBlocks(WorldBorder b, int blocks) { seen.add("blocks " + blocks); }
 
-            @Override public void onBorderSetDamagePerBlock(WorldBorder b, double damage) { seen.add("damage " + damage); }
+            @Override public void onSetDamagePerBlock(WorldBorder b, double damage) { seen.add("damage " + damage); }
 
-            @Override public void onBorderSetDamageSafeZOne(WorldBorder b, double zone) { seen.add("zone " + zone); }
+            @Override public void onSetSafeZone(WorldBorder b, double zone) { seen.add("zone " + zone); }
         };
         border.addListener(l);
         border.addListener(l);

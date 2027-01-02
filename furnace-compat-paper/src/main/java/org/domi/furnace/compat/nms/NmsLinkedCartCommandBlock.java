@@ -52,10 +52,10 @@ public final class NmsLinkedCartCommandBlock extends BaseCommandBlock implements
     public MinecartCommandBlock getMinecart() { return cart(); }
 
     @Override
-    public net.minecraft.commands.CommandSourceStack createCommandSourceStack() {
+    public net.minecraft.commands.CommandSourceStack createCommandSourceStack(net.minecraft.commands.CommandSource source) {
         MinecartCommandBlock c = cart();
         ServerLevel level = getLevel();
-        return new net.minecraft.commands.CommandSourceStack(this, c.position(), new net.minecraft.world.phys.Vec2(c.getXRot(), c.getYRot()), level, COMMAND_BLOCK_PERMISSION_LEVEL,
+        return new net.minecraft.commands.CommandSourceStack(source, c.position(), new net.minecraft.world.phys.Vec2(c.getXRot(), c.getYRot()), level, COMMAND_BLOCK_PERMISSION_LEVEL,
                 getName().getString(), getName(), level.getServer(), c);
     }
 

@@ -94,18 +94,18 @@ class ServerLevel {
     }
 
     /**
-     * Paper 의 레벨 생성자(15 인자, CraftBukkit 이 환경·Bukkit 생성기·바이옴 공급자를 더한 것) — 플러그인이 따로 떨어진 레벨을 만들 때 쓴다
+     * Paper 의 레벨 생성자(14 인자, CraftBukkit 이 환경·Bukkit 생성기·바이옴 공급자를 더한 것) — 플러그인이 따로 떨어진 레벨을 만들 때 쓴다
      * (FAWE {@code //regen} 의 임시 레벨). Furnace 는 stem 의 생성기가 가리키는 월드와 같은 차원 타입·생성 설정, 시드 seed 의 <b>임시 월드</b>를 만든다:
      * 처음 상태의 생성기로 청크를 만들고, 게임 틱이 돌지 않으며(Paper 의 그 레벨도 서버 레벨 목록에 없어 틱을 돌지 않는다), 저장하지 않고,
      * 월드 목록·플러그인 이벤트에 나오지 않는다. 다 쓰면 {@code getChunkSource().close(false)}. 이름은 data 의 레벨 이름({@code checkName} 으로 바뀐다),
-     * {@link #dimension()} 은 받은 키다. server·executor·session·progress·spawners·tickTime·environment 는 쓰지 않는다(차원 타입은 원래 월드 것).
+     * {@link #dimension()} 은 받은 키다. server·executor·session·spawners·tickTime·environment 는 쓰지 않는다(차원 타입은 원래 월드 것).
      *
      * @throws org.domi.furnace.compat.nms.UnsupportedNmsCall 생성기가 불러온 월드의 것({@link ServerChunkCache#getGenerator})이 아니거나, Bukkit 생성기·바이옴 공급자를 줄 때
      */
     public ServerLevel(MinecraftServer server, java.util.concurrent.Executor executor,
                        net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session,
                        net.minecraft.world.level.storage.PrimaryLevelData data, net.minecraft.resources.ResourceKey<Level> dimension,
-                       net.minecraft.world.level.dimension.LevelStem stem, net.minecraft.server.level.progress.ChunkProgressListener progress,
+                       net.minecraft.world.level.dimension.LevelStem stem,
                        boolean debug, long seed, List<?> spawners, boolean tickTime, net.minecraft.world.RandomSequences randomSequences,
                        org.bukkit.World.Environment environment, org.bukkit.generator.ChunkGenerator generator,
                        org.bukkit.generator.BiomeProvider biomeProvider) {

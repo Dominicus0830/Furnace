@@ -11,10 +11,15 @@ public final class NmsLevelFields {
     }
 
     /** Paper Level#pvpMode(CraftWorld#getPVP 가 읽는 칸): 서버 월드의 pvp 값. 아무 스레드. */
-    public static boolean pvpMode(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().isPvp(); }
+    public static net.kyori.adventure.util.TriState pvpMode(net.minecraft.world.level.Level self) {
+        return net.kyori.adventure.util.TriState.byBoolean(self.getWorld().furnaceHandle().isPvp());
+    }
 
-    /** Paper Level#pvpMode 쓰기(CraftWorld#setPVP 와 같다): 서버 월드의 pvp 를 바꾼다(저장되지 않는다). 아무 스레드. */
-    public static void pvpMode(net.minecraft.world.level.Level self, boolean on) { self.getWorld().furnaceHandle().setPvp(on); }
+    /** Paper Level#pvpMode 쓰기(CraftWorld#setPVP 와 같다): 서버 월드의 pvp 를 바꾼다. 정하지 않음이면 서버 기본값(저장되지 않는다). 아무 스레드. */
+    public static void pvpMode(net.minecraft.world.level.Level self, net.kyori.adventure.util.TriState on) {
+        self.getWorld().furnaceHandle().setPvp(on.toBooleanOrElseGet(
+                () -> Boolean.parseBoolean(org.domi.furnace.compat.CompatInternals.get().serverProperties().getProperty("pvp", "true"))));
+    }
 
     /** {@code Level.rainLevel}: 서버 날씨 시계의 비 세기(보간 전). */
     public static float rainLevel(net.minecraft.world.level.Level self) { return self.getWorld().furnaceHandle().rainStrength(); }

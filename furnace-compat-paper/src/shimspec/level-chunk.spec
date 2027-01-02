@@ -32,13 +32,13 @@ class net.minecraft.world.level.border.BorderStatus
   SHRINKING
   STATIONARY
 ref net.minecraft.world.level.border.BorderChangeListener
-  onBorderSizeSet
-  onBorderSizeLerping
-  onBorderCenterSet
-  onBorderSetWarningTime
-  onBorderSetWarningBlocks
-  onBorderSetDamagePerBlock
-  onBorderSetDamageSafeZOne
+  onSetSize
+  onLerpSize
+  onSetCenter
+  onSetWarningTime
+  onSetWarningBlocks
+  onSetDamagePerBlock
+  onSetSafeZone
 class net.minecraft.world.level.border.WorldBorder
 # 블렌딩 자료(옛 판 청크 이어 붙이기) — Furnace 는 옛 판 청크를 받지 않아 늘 없다(ChunkAccess#getBlendingData 의 반환 형식)
 ref net.minecraft.world.level.levelgen.blending.BlendingData
@@ -64,6 +64,9 @@ class net.minecraft.world.level.chunk.Palette
 class net.minecraft.world.level.chunk.PaletteResize
 class net.minecraft.world.level.chunk.PalettedContainer
 class net.minecraft.world.level.chunk.PalettedContainerRO
+ref net.minecraft.world.level.chunk.Strategy
+ref net.minecraft.world.level.chunk.PalettedContainerFactory
+  create
 class net.minecraft.world.level.chunk.SingleValuePalette
 class net.minecraft.world.level.chunk.status.ChunkDependencies
 class net.minecraft.world.level.chunk.status.ChunkStatus
@@ -201,7 +204,7 @@ class net.minecraft.world.level.Level
   lastPhysicsProblem = null
   levelData:Lnet/minecraft/world/level/storage/WritableLevelData; => NmsLevelFields.levelData read=any
   # Paper 표지: 월드별 pvp — 서버 월드 값(World.isPvp/setPvp)을 읽고 쓴다(설계 level-shim-roots-design 2.1)
-  pvpMode:Z => NmsLevelFields.pvpMode port write   # 서버 setPvp 는 아무 스레드라 접근자 검사가 필요 없다
+  pvpMode:Lnet/kyori/adventure/util/TriState; => NmsLevelFields.pvpMode port write   # 서버 setPvp 는 아무 스레드라 접근자 검사가 필요 없다
   # Paper PlayerList.sendLevelInfo 등이 읽는 날씨 세기(보간 전 값, 하늘빛 없는 차원은 0) — 서버 날씨 시계 값, 읽기만
   rainLevel:F => NmsLevelFields.rainLevel read=any
   thunderLevel:F => NmsLevelFields.thunderLevel read=any

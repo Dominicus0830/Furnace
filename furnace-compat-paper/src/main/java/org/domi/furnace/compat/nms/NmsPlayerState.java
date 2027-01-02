@@ -27,8 +27,8 @@ public final class NmsPlayerState {
     /** {@code ServerPlayer.respawnConfig}: 리스폰 지점(없으면 null). */
     public static ServerPlayer.RespawnConfig respawnConfig(ServerPlayer self) {
         var p = f(self).respawnPoint();
-        return p == null ? null : new ServerPlayer.RespawnConfig(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension())),
-                new BlockPos(p.x(), p.y(), p.z()), p.angle(), p.forced());
+        return p == null ? null : new ServerPlayer.RespawnConfig(new net.minecraft.world.level.storage.LevelData.RespawnData(new net.minecraft.core.GlobalPos(
+                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension())), new BlockPos(p.x(), p.y(), p.z())), p.angle(), 0.0F), p.forced());
     }
 
     /**

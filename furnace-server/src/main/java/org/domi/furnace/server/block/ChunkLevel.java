@@ -2665,8 +2665,9 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 계산기·입자·소리를 지정한 폭발(윈드 차지). */
-    public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, int small, int large, String sound) {
-        Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound);
+    public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, String small, String large, String sound) {
+        Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound)
+                .blockParticles(java.util.List.of());
         e.explode();
         return e;
     }

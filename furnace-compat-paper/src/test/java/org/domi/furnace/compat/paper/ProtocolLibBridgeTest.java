@@ -328,10 +328,9 @@ class ProtocolLibBridgeTest {
                         }
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket mo) {
-                        motionSeen.add((int) Math.round(mo.getXa() * 8000.0));
-                        // 다른 필드(엔티티 번호)만 바꾼다 — 속도는 본 정수 그대로 나가야 한다
-                        return net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket.ofWire(mo.getId() + 1,
-                                (int) Math.round(mo.getXa() * 8000.0), (int) Math.round(mo.getYa() * 8000.0), (int) Math.round(mo.getZa() * 8000.0));
+                        motionSeen.add((int) Math.round(mo.getMovement().x * 8000.0));
+                        // 다른 필드(엔티티 번호)만 바꾼다 — 속도는 본 값 그대로 나가야 한다
+                        return new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(mo.getId() + 1, mo.getMovement());
                     }
                     return packet;
                 });
@@ -438,8 +437,8 @@ class ProtocolLibBridgeTest {
             server.tick(2);
             tp.sync();
             var handle = ((CraftPlayer) Bukkit.getPlayer("Lib")).getHandle();
-            assertEquals("Lib", handle.getGameProfile().getName());
-            assertEquals(Bukkit.getPlayer("Lib").getUniqueId(), handle.getGameProfile().getId());
+            assertEquals("Lib", handle.getGameProfile().name());
+            assertEquals(Bukkit.getPlayer("Lib").getUniqueId(), handle.getGameProfile().id());
             List<Field> profileFields = new java.util.ArrayList<>();
             for (Class<?> k = handle.getClass(); k != null; k = k.getSuperclass()) {
                 for (Field f : k.getDeclaredFields()) if (f.getType() == com.mojang.authlib.GameProfile.class) profileFields.add(f);
@@ -458,7 +457,7 @@ class ProtocolLibBridgeTest {
                     }
                     // 라이브러리처럼 항목을 바꿔 다시 담는다: 표시 이름에 머리말
                     var entries = p.entries().stream().map(e -> new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(e.profileId(),
-                            e.profile(), e.listed(), e.latency(), e.gameMode(), net.minecraft.network.chat.Component.literal("[VIP] " + e.profile().getName()),
+                            e.profile(), e.listed(), e.latency(), e.gameMode(), net.minecraft.network.chat.Component.literal("[VIP] " + e.profile().name()),
                             e.showHat(), e.listOrder(), e.chatSession())).toList();
                     var actions = java.util.EnumSet.copyOf(p.actions());
                     actions.add(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME);
@@ -474,10 +473,10 @@ class ProtocolLibBridgeTest {
                 assertEquals(other.player().uniqueId(), entry.uuid());
 
                 var lib = seen.stream().map(Seen::packet).filter(shimClass::isInstance).map(shimClass::cast)
-                        .filter(p -> p.newEntries().stream().anyMatch(e -> e.profile() != null && "Newbie".equals(e.profile().getName())))
+                        .filter(p -> p.newEntries().stream().anyMatch(e -> e.profile() != null && "Newbie".equals(e.profile().name())))
                         .findFirst().orElseThrow(() -> new AssertionError("라이브러리가 새 플레이어의 탭 목록 패킷을 봐야 한다: " + seen));
                 assertTrue(lib.actions().contains(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.INITIALIZE_CHAT));
-                assertEquals(other.player().uniqueId(), lib.newEntries().getFirst().profile().getId());
+                assertEquals(other.player().uniqueId(), lib.newEntries().getFirst().profile().id());
                 var newbieHandle = ((CraftPlayer) Bukkit.getPlayer("Newbie")).getHandle();
                 assertSame(newbieHandle.getGameProfile(), lib.newEntries().getFirst().profile(), "Paper 처럼 그 플레이어의 같은 GameProfile 객체");
 
@@ -492,7 +491,7 @@ class ProtocolLibBridgeTest {
                         .findFirst().orElseThrow(() -> new AssertionError("라이브러리가 게임 모드 갱신을 봐야 한다: " + seen));
                 var me = mode.entries().getFirst();
                 assertSame(newbieHandle.getGameProfile(), me.profile());
-                assertEquals("Newbie", me.profile().getName());
+                assertEquals("Newbie", me.profile().name());
                 assertTrue(me.listed(), "Paper: 접속자는 listed=true");
                 assertEquals(other.player().ping(), me.latency());
                 assertEquals(net.minecraft.world.level.GameType.CREATIVE, me.gameMode());

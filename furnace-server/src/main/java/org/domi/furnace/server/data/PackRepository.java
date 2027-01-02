@@ -32,6 +32,8 @@ public final class PackRepository {
 
     /** 1.21.1 데이터 팩 형식(version.json pack_version.data). */
     public static final int DATA_PACK_FORMAT = GameVersion.PACK_FORMAT_DATA;
+    /** 이 서버의 데이터 팩 형식. 작은 번호는 1.21.10 의 version.json 이 0 이다(data_minor). */
+    public static final PackMetadata.Format CURRENT_FORMAT = new PackMetadata.Format(DATA_PACK_FORMAT, 0);
     public static final String VANILLA = "vanilla";
 
     private final Path vanillaRoot;   // null 이면 vanilla 팩 없음(테스트)
@@ -64,8 +66,7 @@ public final class PackRepository {
         return new org.domi.furnace.api.datapack.DataPacks.Pack(p.id(), p.title(), p.description(), p.required(),
                 org.domi.furnace.api.datapack.DataPacks.Compatibility.valueOf(p.compatibility().name()), Set.copyOf(p.requestedFeatures()),
                 org.domi.furnace.api.datapack.DataPacks.Source.valueOf(p.source().name()), enabled, p.chatLink(enabled),
-                p.metadata().packFormat(), p.metadata().supportedFormats().map(r -> r.min()).orElse(p.metadata().packFormat()),
-                p.metadata().supportedFormats().map(r -> r.max()).orElse(p.metadata().packFormat()));
+                p.metadata().formats().min().major(), p.metadata().formats().min().major(), p.metadata().formats().max().major());
     }
 
     /** 다시 찾는다(선택은 id 로 유지). */
@@ -179,7 +180,8 @@ public final class PackRepository {
                         {
                             "pack": {
                                 "description": "Built-in Paper Datapack",
-                                "pack_format": %d
+                                "min_format": %1$d,
+                                "max_format": %1$d
                             }
                         }""".formatted(DATA_PACK_FORMAT).getBytes(utf8),
                 "data/paper/chat_type/raw.json", """
@@ -199,9 +201,9 @@ public final class PackRepository {
                         }""".getBytes(utf8));
         Function<List<String>, PackResources> opener = overlays -> new PackResources.MemoryPack(PAPER, files);
         try (PackResources r = opener.apply(List.of())) {
-            PackMetadata meta = PackMetadata.read(r.getRootResource("pack.mcmeta"));
+            PackMetadata meta = PackMetadata.read(PAPER, r.getRootResource("pack.mcmeta"), log);
             if (meta == null) return null;
-            Pack.Compatibility compat = Pack.Compatibility.of(meta.declaredRange(PAPER, log), DATA_PACK_FORMAT);
+            Pack.Compatibility compat = Pack.Compatibility.of(meta.formats(), CURRENT_FORMAT);
             return new Pack(PAPER, Text.text(PAPER), Pack.Source.BUILT_IN, meta, compat, true, Pack.Position.TOP, true, opener);
         } catch (Exception e) {
             log.warn("Failed to read pack {} metadata", PAPER, e);
@@ -210,8 +212,8 @@ public final class PackRepository {
     }
 
     private Pack vanillaPack() {
-        PackMetadata meta = new PackMetadata(Text.translatable("dataPack.vanilla.description"), DATA_PACK_FORMAT,
-            java.util.Optional.empty(), Set.of(FeatureFlags.VANILLA), List.of(), List.of());
+        PackMetadata meta = new PackMetadata(Text.translatable("dataPack.vanilla.description"),
+            new PackMetadata.FormatRange(CURRENT_FORMAT, CURRENT_FORMAT), Set.of(FeatureFlags.VANILLA), List.of(), List.of());
         Path root = vanillaRoot;
         return new Pack(VANILLA, Text.translatable("dataPack.vanilla.name"), Pack.Source.BUILT_IN, meta,
             Pack.Compatibility.COMPATIBLE, false, Pack.Position.BOTTOM, false, overlays -> new PackResources.PathPack(VANILLA, root));
@@ -304,13 +306,12 @@ public final class PackRepository {
     private static Pack create(String id, Text title, Pack.Source source, boolean required, Pack.Position position, boolean fixed,
                                Function<List<String>, PackResources> opener) {
         try (PackResources r = opener.apply(List.of())) {
-            PackMetadata meta = PackMetadata.read(r.getRootResource("pack.mcmeta"));
+            PackMetadata meta = PackMetadata.read(id, r.getRootResource("pack.mcmeta"), log);
             if (meta == null) {
                 log.warn("Missing metadata in pack {}", id);
                 return null;
             }
-            PackMetadata.FormatRange range = meta.declaredRange(id, log);
-            Pack.Compatibility compat = Pack.Compatibility.of(range, DATA_PACK_FORMAT);
+            Pack.Compatibility compat = Pack.Compatibility.of(meta.formats(), CURRENT_FORMAT);
             return new Pack(id, title, source, meta, compat, required, position, fixed, opener);
         } catch (Exception e) {
             log.warn("Failed to read pack {} metadata", id, e);

@@ -145,7 +145,7 @@ class ServerPlayer {
     private static CraftPlayer detachedCraftPlayer(ServerLevel level, com.mojang.authlib.GameProfile profile) {
         java.util.Objects.requireNonNull(level, "level");
         java.util.Objects.requireNonNull(profile, "profile");
-        var h = org.domi.furnace.compat.nms.NmsChunks.bridge().detachedPlayer(level.getWorld().furnaceHandle(), profile.getId(), profile.getName(),
+        var h = org.domi.furnace.compat.nms.NmsChunks.bridge().detachedPlayer(level.getWorld().furnaceHandle(), profile.id(), profile.name(),
                 org.domi.furnace.compat.nms.Profiles.properties(profile));
         return org.domi.furnace.compat.paper.Compat.detachedPlayer(h);
     }
@@ -264,9 +264,10 @@ class ServerPlayer {
      */
     public boolean setRespawnPosition(net.minecraft.server.level.ServerPlayer.RespawnConfig config, boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setRespawnPosition");
-        var to = config != null ? config : new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false);
-        return getBukkitEntity().furnaceHandle().setRespawnPosition(to.dimension().location().toString(),
-                to.pos() == null ? null : new int[] {to.pos().getX(), to.pos().getY(), to.pos().getZ()}, to.angle(), to.forced(), sendMessage,
+        var to = config != null ? config.respawnData().globalPos() : null;
+        var pos = to == null ? null : to.pos();
+        return getBukkitEntity().furnaceHandle().setRespawnPosition((to == null ? net.minecraft.world.level.Level.OVERWORLD : to.dimension()).location().toString(),
+                pos == null ? null : new int[] {pos.getX(), pos.getY(), pos.getZ()}, config == null ? 0.0F : config.respawnData().yaw(), config != null && config.forced(), sendMessage,
                 org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.valueOf(cause.name()));
     }
 

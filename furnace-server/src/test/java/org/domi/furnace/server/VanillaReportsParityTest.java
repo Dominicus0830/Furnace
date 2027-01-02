@@ -75,7 +75,7 @@ class VanillaReportsParityTest {
             assertEquals(GameVersion.MINECRAFT, v.get("id").getAsString(), "판 이름");
             assertEquals(GameVersion.PROTOCOL, v.get("protocol_version").getAsInt(), "프로토콜 번호");
             assertEquals(GameVersion.DATA_VERSION, v.get("world_version").getAsInt(), "월드 데이터 버전");
-            assertEquals(GameVersion.PACK_FORMAT_DATA, v.getAsJsonObject("pack_version").get("data").getAsInt(), "데이터 팩 형식");
+            assertEquals(GameVersion.PACK_FORMAT_DATA, v.getAsJsonObject("pack_version").get("data_major").getAsInt(), "데이터 팩 형식");
         }
     }
 

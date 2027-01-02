@@ -51,6 +51,8 @@ public final class NoiseBasedAquifer implements Aquifer {
     private final BarrierCache barrierCache = new BarrierCache();
 
     private boolean shouldScheduleFluidUpdate;
+    /** 둘레 예비 지표보다 충분히 높아 대수층 표본을 볼 필요가 없는 높이(바닐라 skipSamplingAboveY). */
+    private final int skipSamplingAboveY;
 
     public NoiseBasedAquifer(NoiseChunk noiseChunk,
                              int chunkX, int chunkZ,
@@ -82,16 +84,16 @@ public final class NoiseBasedAquifer implements Aquifer {
         int minY = settings.minY();
         int height = settings.height();
 
-        this.minGridX = gridX(minBlockX) - 1;
-        int maxGridX = gridX(maxBlockX) + 1;
+        this.minGridX = gridX(minBlockX - 5);
+        int maxGridX = gridX(maxBlockX - 5) + 1;
         this.gridSizeX = maxGridX - this.minGridX + 1;
 
-        this.minGridY = gridY(minY) - 1;
-        int maxGridY = gridY(minY + height) + 1;
+        this.minGridY = gridY(minY + 1) - 1;
+        int maxGridY = gridY(minY + height + 1) + 1;
         int gridSizeY = maxGridY - this.minGridY + 1;
 
-        this.minGridZ = gridZ(minBlockZ) - 1;
-        int maxGridZ = gridZ(maxBlockZ) + 1;
+        this.minGridZ = gridZ(minBlockZ - 5);
+        int maxGridZ = gridZ(maxBlockZ - 5) + 1;
         this.gridSizeZ = maxGridZ - this.minGridZ + 1;
 
         int minAquiferX = this.minGridX * 16;
@@ -116,6 +118,8 @@ public final class NoiseBasedAquifer implements Aquifer {
         Arrays.fill(this.aquiferLocationCache, Long.MAX_VALUE);
         this.maxLevelCache = new int[total];
         Arrays.fill(this.maxLevelCache, Integer.MIN_VALUE);
+        int highestSurface = noiseChunk.maxPreliminarySurfaceLevel(minAquiferX, minAquiferZ, maxAquiferX, maxAquiferZ) + 8;
+        this.skipSamplingAboveY = (gridY(highestSurface + 12) + 1) * 12 + 11 - 1;
     }
 
     @Override
@@ -139,6 +143,10 @@ public final class NoiseBasedAquifer implements Aquifer {
         if (substance > 0.0) {
             this.shouldScheduleFluidUpdate = false;
             return stoneId;
+        }
+        if (i1 > this.skipSamplingAboveY) {
+            this.shouldScheduleFluidUpdate = false;
+            return globalFluidPicker(i, i1, i2).at(i1);
         }
         if (globalFluidPicker(i, i1, i2).at(i1) == lavaId) {
             this.shouldScheduleFluidUpdate = false;
@@ -165,6 +173,10 @@ public final class NoiseBasedAquifer implements Aquifer {
         int i = context.blockX();
         int i1 = context.blockY();
         int i2 = context.blockZ();
+        if (i1 > this.skipSamplingAboveY) {
+            this.shouldScheduleFluidUpdate = false;
+            return globalFluidPicker(i, i1, i2).at(i1);
+        }
         if (globalFluidPicker(i, i1, i2).at(i1) == lavaId) {
             this.shouldScheduleFluidUpdate = false;
             return lavaId;

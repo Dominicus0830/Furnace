@@ -103,10 +103,10 @@ public final class PlayerInfoBridge {
             need(e, eat);
             String name = null;
             List<org.domi.furnace.api.entity.ProfileProperty> props = List.of();
-            if (add) {   // 바닐라 쓰기: entry.profile().getName()·getProperties() — 없으면 NullPointerException
+            if (add) {   // 바닐라 쓰기: entry.profile().name()·properties() — 없으면 NullPointerException
                 Object profile = need(e.profile(), eat + ".profile(ADD_PLAYER)");
                 var gp = (com.mojang.authlib.GameProfile) profile;
-                name = gp.getName();
+                name = gp.name();
                 props = Profiles.properties(gp);
             }
             // 동작 밖 칸은 쓰지 않으므로 기본값으로 맞춘다(fromFurnace 가 접속자 값으로 채운 칸·리스너가 동작 밖에서 고친 칸이 "바뀜"으로 보이지 않게)
@@ -139,7 +139,7 @@ public final class PlayerInfoBridge {
 
     /** ADD_PLAYER 항목이 그 플레이어 프로필과 같은 이름·속성인가(플러그인이 이름·스킨을 바꿔 보냈으면 그 값으로 새로 만든다). */
     private static boolean sameProfile(com.mojang.authlib.GameProfile gp, ClientboundPlayerInfoUpdatePacket.Entry e) {
-        return gp != null && gp.getName().equals(e.name() == null ? "" : e.name()) && Profiles.properties(gp).equals(e.properties());
+        return gp != null && gp.name().equals(e.name() == null ? "" : e.name()) && Profiles.properties(gp).equals(e.properties());
     }
 
     private static RemoteChatSession.Data session(ClientboundPlayerInfoUpdatePacket.ChatSession s) {

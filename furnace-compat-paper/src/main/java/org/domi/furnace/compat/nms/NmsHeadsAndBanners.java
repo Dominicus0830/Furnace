@@ -1,12 +1,15 @@
 package org.domi.furnace.compat.nms;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
+import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.datafixers.util.Either;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
@@ -45,18 +48,26 @@ public final class NmsHeadsAndBanners {
         return profile(v);
     }
 
-    /** 서버 프로필 값 → 바닐라 레코드(머리 아이템 메타의 {@code profile} 칸도 쓴다). */
+    /** 서버 프로필 값 → 바닐라 값(정해진 것이면 Static, 이름·UUID 하나뿐이면 Dynamic — ResolvableProfile 코덱과 같은 갈래. 머리 아이템 메타의 {@code profile} 칸도 쓴다). */
     public static ResolvableProfile profile(ProfileValue v) {
-        PropertyMap props = new PropertyMap();
-        for (ProfileProperty p : v.properties()) props.put(p.getName(), new Property(p.getName(), p.getValue(), p.getSignature()));
-        return new ResolvableProfile(Optional.ofNullable(v.name()), Optional.ofNullable(v.id()), props);
+        PropertyMap props = Profiles.map(v.properties());
+        if (v.name() != null && v.id() != null) return ResolvableProfile.createResolved(new GameProfile(v.id(), v.name(), props));
+        if (props.isEmpty() && v.name() != null) return ResolvableProfile.createUnresolved(v.name());
+        if (props.isEmpty() && v.id() != null) return ResolvableProfile.createUnresolved(v.id());
+        return new ResolvableProfile.Static(Either.right(new ResolvableProfile.Partial(Optional.ofNullable(v.name()), Optional.ofNullable(v.id()), props)),
+                PlayerSkin.Patch.EMPTY);
     }
 
-    /** 바닐라 레코드 → 서버 프로필 값. */
+    /** 바닐라 값 → 서버 프로필 값. */
     public static ProfileValue value(ResolvableProfile p) {
+        return p.unpack().map(full -> new ProfileValue(full.id(), full.name(), list(full.properties())),
+                part -> new ProfileValue(part.id().orElse(null), part.name().orElse(null), list(part.properties())));
+    }
+
+    private static List<ProfileProperty> list(PropertyMap map) {
         List<ProfileProperty> props = new ArrayList<>();
-        for (Property x : p.properties().values()) props.add(new ProfileProperty(x.name(), x.value(), x.signature()));
-        return new ProfileValue(p.id().orElse(null), p.name().orElse(null), props);
+        for (Property x : map.values()) props.add(Profiles.paper(x));
+        return props;
     }
 
     // ------------------------------------------------------------------ 배너·침대

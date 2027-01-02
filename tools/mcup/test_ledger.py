@@ -204,10 +204,13 @@ class CommittedLedgerTest(unittest.TestCase):
 
 class PackTest(unittest.TestCase):
     def test_every_class_has_one_pack(self):
-        for owner, name in (("world/entity/monster/creaking/Creaking", "mob"), ("world/entity/animal/wolf/Wolf", "animal"),
-                            ("network/protocol/game/ClientboundRecipeBookAddPacket", "data"), ("server/network/ServerGamePacketListenerImpl", "network"),
-                            ("network/chat/ClickEvent", "text"), ("world/level/portal/PortalShape", "world"), ("world/item/BundleItem", "item"),
-                            ("world/level/ServerExplosion", "block"), ("world/entity/projectile/Projectile", "entity"), ("core/MappedRegistry", "command")):
+        for owner, name in (("server/jsonrpc/ManagementServer", "management"), ("util/debug/DebugPathInfo", "debug"),
+                            ("world/entity/animal/coppergolem/CopperGolem", "copper"), ("world/level/block/ChestBlock", "copper"),
+                            ("world/item/component/ResolvableProfile", "profile"), ("world/entity/player/Player", "profile"),
+                            ("server/network/config/PrepareSpawnTask", "world"), ("world/level/border/WorldBorder", "world"),
+                            ("world/level/storage/loot/LootContext", "data"), ("world/entity/monster/Zombie", "entity"),
+                            ("world/item/BundleItem", "block"), ("world/level/ServerExplosion", "block"),
+                            ("server/network/ServerGamePacketListenerImpl", "server"), ("core/MappedRegistry", "server")):
             self.assertEqual(name, packs.pack("net/minecraft/" + owner), owner)
 
 

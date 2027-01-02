@@ -35,6 +35,7 @@ class PaperLibraryCoverageTest {
             Map.entry("com.velocitypowered:", "호환 모듈이 자바 구현을 싣는다"),
             Map.entry("com.destroystokyo.paper:paper-mojangapi", "호환 모듈이 그 클래스를 싣는다"),
             Map.entry("me.lucko:spark-", "spark 본체를 싣지 않는다(API 만 보이면 SparkProvider.get() 이 실패한다)"),
+            Map.entry("io.papermc.parchment.data:", "인자 이름 표 — 클래스가 없고 Paper 안에서만 쓴다"),
             Map.entry("io.papermc:", "Paper 가 플러그인을 다시 잇는 데 쓰는 내부 도구"),
             Map.entry("net.neoforged", "Paper 가 플러그인을 다시 잇는 데 쓰는 내부 도구"));
 
@@ -42,7 +43,7 @@ class PaperLibraryCoverageTest {
             "org.spongepowered:configurate-core", "org.spongepowered:configurate-yaml");
 
     private static List<String[]> paper() throws IOException {
-        try (InputStream in = PaperLibraryCoverageTest.class.getResourceAsStream("/plugin/paper-1.21.8-libraries.txt")) {
+        try (InputStream in = PaperLibraryCoverageTest.class.getResourceAsStream("/plugin/paper-1.21.10-libraries.txt")) {
             List<String[]> out = new ArrayList<>();
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 if (!line.isBlank() && !line.startsWith("#")) out.add(line.strip().split(" "));

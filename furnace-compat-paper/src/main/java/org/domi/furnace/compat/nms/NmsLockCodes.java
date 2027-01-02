@@ -49,7 +49,7 @@ final class NmsLockCodes {
             out.putList("items", l);
         });
         // 껍데기 몸통이 없는 실행(라이브러리만)에서는 ANY·EMPTY 상수가 null 이다 — 조건 없음으로 본다
-        Optional<Integer> min = p.count() == null ? Optional.empty() : p.count().min(), max = p.count() == null ? Optional.empty() : p.count().max();
+        Optional<Integer> min = p.count() == null ? Optional.empty() : p.count().bounds().min(), max = p.count() == null ? Optional.empty() : p.count().bounds().max();
         if (min.isPresent() || max.isPresent()) {
             NbtCompound c = new NbtCompound();
             min.ifPresent(v -> c.putInt("min", v));
@@ -75,7 +75,7 @@ final class NmsLockCodes {
     }
 
     private static MinMaxBounds.Ints ints(Optional<Integer> min, Optional<Integer> max) {
-        return new MinMaxBounds.Ints(min, max, min.map(v -> (long) v * v), max.map(v -> (long) v * v));
+        return new MinMaxBounds.Ints(new MinMaxBounds.Bounds<>(min, max), new MinMaxBounds.Bounds<Long>(min.map(v -> (long) v * v), max.map(v -> (long) v * v)));
     }
 
     /** 컴포넌트 조건의 코덱은 껍데기 몸통에 있다(손 코드가 껍데기 멤버를 이름으로 못 불러 반사로 읽는다). */

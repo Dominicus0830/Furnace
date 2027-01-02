@@ -1951,7 +1951,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 p.setStingerCount((Integer) v);
                 return before != (Integer) v;
             }
-            case 15 -> {
+            case org.domi.furnace.server.entity.EntityDataIds.Player_DATA_PLAYER_ABSORPTION_ID -> {
                 float before = p.vitals().absorption();
                 p.vitals().setAbsorption((Float) v);
                 return before != p.vitals().absorption();
@@ -1987,24 +1987,25 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 p.setSleepingPos(at == null ? null : new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()));
                 return !java.util.Objects.equals(before, p.sleepingPos());
             }
-            case 16 -> {
+            case org.domi.furnace.server.entity.EntityDataIds.Player_DATA_SCORE_ID -> {
                 int before = p.vitals().score();
                 p.vitals().setScore((Integer) v);
                 return before != (Integer) v;
             }
-            case 17 -> {
+            case org.domi.furnace.server.entity.EntityDataIds.Avatar_DATA_PLAYER_MODE_CUSTOMISATION -> {
                 byte before = p.skinParts();
                 p.setSkinParts((Byte) v);
                 return before != (Byte) v;
             }
-            case 19, 20 -> {
+            case org.domi.furnace.server.entity.EntityDataIds.Player_DATA_SHOULDER_PARROT_LEFT, org.domi.furnace.server.entity.EntityDataIds.Player_DATA_SHOULDER_PARROT_RIGHT -> {
                 boolean left = d.index() == org.domi.furnace.server.entity.Player.DATA_SHOULDER_LEFT;
-                var before = left ? p.shoulderLeft() : p.shoulderRight();
-                var next = ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v);
-                p.nmsShoulder(left, next);
-                return org.domi.furnace.server.entity.Player.shoulderDiffers(before, next);
+                Integer before = p.shoulderParrot(left);
+                var o = (java.util.OptionalInt) v;
+                Integer next = o.isPresent() ? o.getAsInt() : null;
+                p.nmsShoulderParrot(left, next);
+                return !java.util.Objects.equals(before, next);
             }
-            case 18 -> {
+            case org.domi.furnace.server.entity.EntityDataIds.Avatar_DATA_PLAYER_MAIN_HAND -> {
                 int before = p.mainArm(), next = ((Number) v).intValue();
                 p.setMainArm(next);
                 return before != next;
@@ -6430,7 +6431,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             e.withCalculator(calc, small, large, snd.name(), snd.direct(), snd.fixedRange());
         } else {
-            if (calc != null) e.withCalculator(calc, 22, 21, "minecraft:entity.generic.explode");   // 입자·소리는 패킷에만 쓰인다
+            if (calc != null) e.withCalculator(calc, "explosion", "explosion_emitter", "minecraft:entity.generic.explode");   // 입자·소리는 패킷에만 쓰인다
             e.levelExplodeOnly();
         }
         e.explode();

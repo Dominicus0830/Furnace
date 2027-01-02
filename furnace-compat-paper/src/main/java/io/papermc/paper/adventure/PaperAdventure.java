@@ -216,6 +216,7 @@ public final class PaperAdventure {
             case PLAYER -> net.minecraft.sounds.SoundSource.PLAYERS;
             case AMBIENT -> net.minecraft.sounds.SoundSource.AMBIENT;
             case VOICE -> net.minecraft.sounds.SoundSource.VOICE;
+            case UI -> net.minecraft.sounds.SoundSource.UI;
         };
     }
 

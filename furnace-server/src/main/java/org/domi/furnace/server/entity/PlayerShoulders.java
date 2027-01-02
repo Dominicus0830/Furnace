@@ -93,6 +93,13 @@ public final class PlayerShoulders {
         return level.addFreshEntity(e.spawnReason("SHOULDER_ENTITY")) ? e : null;
     }
 
+    /** ServerPlayer.extractParrotVariant: 어깨 NBT 가 앵무새면 그 변종 번호(0~4 로 자름), 아니면 null. */
+    static Integer parrotVariant(NbtCompound tag) {
+        if (tag == null || !(tag.tags().get("id") instanceof String name)) return null;
+        if (!(name.indexOf(':') < 0 ? "minecraft:" + name : name).equals("minecraft:parrot")) return null;
+        return tag.tags().get("Variant") instanceof Number n ? Integer.valueOf(Math.clamp(n.intValue(), 0, 4)) : null;
+    }
+
     /** 어깨 NBT 의 사본(비면 빈 묶음). 아무 스레드. */
     public static NbtCompound get(Player p, boolean left) {
         synchronized (p.shoulderLock()) { return (NbtCompound) NbtTags.copy(left ? p.shoulderLeft() : p.shoulderRight()); }

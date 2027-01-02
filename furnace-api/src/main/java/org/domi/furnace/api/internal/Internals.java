@@ -422,9 +422,6 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 플레이어 지연(밀리초)을 바로 정한다(바닐라 접속 처리기 latency 칸 쓰기 — 탭 목록 지연 갱신이 이 값을 보낸다). */
     default void setLatency(org.domi.furnace.api.entity.Player player, int millis) { throw new UnsupportedOperationException("setLatency"); }
 
-    /** <b>호환 어댑터 전용</b>: server.properties 의 white-list 만 저장한다(바닐라 {@code DedicatedServer#storeUsingWhiteList} — 지금 켜짐 여부는 그대로). */
-    default void storeWhiteList(boolean value) { throw new UnsupportedOperationException("storeWhiteList"); }
-
     /** <b>호환 어댑터 전용</b>: enforce-whitelist 를 지금부터 바꾼다(Bukkit setWhitelistEnforced — server.properties 는 그대로). */
     default void setWhitelistEnforced(boolean value) { throw new UnsupportedOperationException("setWhitelistEnforced"); }
 

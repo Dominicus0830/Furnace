@@ -56,18 +56,14 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     }
 
     private static net.minecraft.world.item.component.ResolvableProfile resolvable(ProfileValue v) {
-        var game = org.domi.furnace.compat.nms.Profiles.of(v.id() == null ? new UUID(0L, 0L) : v.id(), v.name(),
-                v.properties().stream().map(q -> new org.domi.furnace.api.entity.ProfileProperty(q.getName(), q.getValue(), q.getSignature())).toList());
-        if (game == null) return null;
-        return new net.minecraft.world.item.component.ResolvableProfile(java.util.Optional.ofNullable(v.name()).filter(n -> !n.isEmpty()),
-                java.util.Optional.ofNullable(v.id()), game.getProperties());
+        if (!org.domi.furnace.compat.nms.Profiles.available()) return null;
+        return org.domi.furnace.compat.nms.NmsHeadsAndBanners.profile(v.name() != null && v.name().isEmpty() ? new ProfileValue(v.id(), null, v.properties()) : v);
     }
 
     private ProfileValue owner() {
         if (profile != profileFrom) {
             var p = profile;
-            value = p == null ? null : new ProfileValue(p.id().orElse(null), p.name().orElse(null),
-                    ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(p.gameProfile())));
+            value = p == null ? null : org.domi.furnace.compat.nms.NmsHeadsAndBanners.value(p);
             profileFrom = p;   // 플러그인이 넣은 객체를 그대로 둔다
         }
         return value;

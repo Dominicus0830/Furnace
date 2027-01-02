@@ -294,7 +294,7 @@ public final class ShimBlockEntityStateProbe {
         ServerLevel level = ((CraftWorld) w).getHandle();
         BlockEntity head = place(w, Material.PLAYER_HEAD);
         check(out, "no owner", null, call(head, "getOwnerProfile"));
-        var profile = new net.minecraft.world.item.component.ResolvableProfile(new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Steve"));
+        var profile = net.minecraft.world.item.component.ResolvableProfile.createResolved(new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Steve"));
         org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner(head, profile);
         check(out, "same owner object", true, call(head, "getOwnerProfile") == profile);
         check(out, "saved owner", "Steve", serverSave(head, level).getCompound("profile").getString("name"));

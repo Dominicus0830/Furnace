@@ -155,7 +155,7 @@ public final class NmsBlockEntityMisc {
     public static net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity> conduitTarget(BlockEntity be) {
         UUID id = (UUID) NmsBlockEntityState.read(be, "ConduitBlockEntity#destroyTargetUUID", n -> n.get("Target") instanceof int[] a && a.length == 4
                 ? new UUID((long) a[0] << 32 | a[1] & 0xffffffffL, (long) a[2] << 32 | a[3] & 0xffffffffL) : null);
-        return id == null ? null : new net.minecraft.world.entity.EntityReference<>(id);
+        return id == null ? null : net.minecraft.world.entity.EntityReference.of(id);
     }
 
     public static void conduitTarget(BlockEntity be, net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity> ref) {

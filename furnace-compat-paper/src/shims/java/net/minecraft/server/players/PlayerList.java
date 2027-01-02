@@ -48,8 +48,8 @@ class PlayerList {
         return p != null ? ((CraftPlayer) p).getHandle() : null;
     }
 
-    /** Paper: WhitelistToggleEvent 를 내고(결과는 안 본다) 허용 목록 사용을 켜고 끈다 — Bukkit setWhitelist 와 같은 길. */
-    public void setUsingWhiteList(boolean value) { CraftServer.INSTANCE.setWhitelist(value); }
+    /** 허용 목록을 지금 쓰는가(1.21.9 부터 켜고 끄기는 서버 쪽 setUsingWhitelist). */
+    public boolean isUsingWhitelist() { return CraftServer.INSTANCE.hasWhitelist(); }
 
     public int getPlayerCount() { return CraftServer.INSTANCE.getOnlinePlayers().size(); }
 
@@ -111,9 +111,9 @@ class PlayerList {
     }
 
     /** Paper isWhiteListed: 허용 목록을 안 쓰거나, OP 이거나, 목록에 있으면 참. */
-    public boolean isWhiteListed(com.mojang.authlib.GameProfile profile) {
+    public boolean isWhiteListed(NameAndId who) {
         if (!CraftServer.INSTANCE.hasWhitelist()) return true;
-        var p = CraftServer.INSTANCE.getOfflinePlayer(profile.getId());
+        var p = CraftServer.INSTANCE.getOfflinePlayer(who.id());
         return p.isOp() || p.isWhitelisted();
     }
 
@@ -157,40 +157,33 @@ class PlayerList {
         return org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements(player);
     }
 
-    /**
-     * Paper: 같은 계정의 접속자를 내보낸 뒤(저장은 퇴장 처리가 한다) 오버월드에 {@code ServerPlayer} 를 만들고, 밴 → 허용 목록 → IP 밴 → 인원 검사 결과를 담아
-     * {@code PlayerLoginEvent} 를 부른다. 거절이면 {@code listener.disconnect} 하고 null. 검사는 진짜 접속과 같은 서버 검사를 쓴다.
-     */
-    public ServerPlayer canPlayerLogin(net.minecraft.server.network.ServerLoginPacketListenerImpl listener, com.mojang.authlib.GameProfile profile) {
-        UUID id = profile.getId();
+    /** 접속 검사 결과: 거절이면 보여 줄 글과 까닭, 통과면 {@link #ALLOW}. */
+    public record LoginResult(Component message, org.bukkit.event.player.PlayerLoginEvent.Result result) {
+        public static LoginResult ALLOW = new LoginResult(Component.empty(), org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED);
+
+        public boolean isAllowed() { return result == org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED; }
+    }
+
+    /** Paper 1.21.9: 밴 → 허용 목록 → IP 밴 → 인원 검사 결과. 이벤트는 부르지 않는다(접속 처리기가 따로 부른다). 검사는 진짜 접속과 같은 서버 검사다. */
+    public LoginResult canPlayerLogin(java.net.SocketAddress address, NameAndId who) {
+        var refusal = org.domi.furnace.compat.CompatInternals.get().lifecycle().loginRefusal(who.id(), who.name(), address);
+        if (refusal == null) return LoginResult.ALLOW;
+        return new LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(furnaceRefusalMessage(refusal.message())),
+                org.bukkit.event.player.PlayerLoginEvent.Result.valueOf(refusal.result().name()));
+    }
+
+    /** Paper: 같은 계정(프록시 온라인 모드면 같은 이름도)의 접속자를 내보낸다. 내보낸 사람이 있으면 참. 저장은 퇴장 처리가 한다. */
+    public boolean disconnectAllPlayersWithProfile(com.mojang.authlib.GameProfile profile) {
         boolean sameName = io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode();
         List<ServerPlayer> duplicates = new ArrayList<>();
         for (ServerPlayer p : getPlayers()) {
-            if (p.getUUID().equals(id) || sameName && p.getGameProfile().getName().equalsIgnoreCase(profile.getName())) duplicates.add(p);
+            if (p.getUUID().equals(profile.id()) || sameName && p.getGameProfile().name().equalsIgnoreCase(profile.name())) duplicates.add(p);
         }
         for (ServerPlayer p : duplicates) {
-            // Paper 의 save 는 따로 부르지 않는다 — Furnace 의 퇴장 처리가 저장하고, 여기서 부르면 다른 region 의 저장을 기다려야 한다
             p.connection.disconnect(Component.translatable("multiplayer.disconnect.duplicate_login"),
                     org.bukkit.event.player.PlayerKickEvent.Cause.DUPLICATE_LOGIN);
         }
-        java.net.SocketAddress address = listener.connection.getRemoteAddress();
-        MinecraftServer server = MinecraftServer.getServer();
-        ServerPlayer player = new ServerPlayer(server, server.getLevel(net.minecraft.world.level.Level.OVERWORLD), profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        CraftPlayer bukkit = player.getBukkitEntity();
-        var event = new org.bukkit.event.player.PlayerLoginEvent(bukkit, listener.connection.hostname,
-                ((java.net.InetSocketAddress) address).getAddress(),
-                ((java.net.InetSocketAddress) listener.connection.channel.remoteAddress()).getAddress());
-        var refusal = org.domi.furnace.compat.CompatInternals.get().lifecycle().loginRefusal(id, profile.getName(), address);
-        if (refusal != null) {
-            event.disallow(org.bukkit.event.player.PlayerLoginEvent.Result.valueOf(refusal.result().name()), furnaceRefusalMessage(refusal.message()));
-        }
-        CraftServer.INSTANCE.getPluginManager().callEvent(event);
-        if (event.getResult() != org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED) {
-            listener.disconnect(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.kickMessage()));
-            return null;
-        }
-        return player;
+        return !duplicates.isEmpty();
     }
 
     /** Paper 는 허용 목록·가득 참 거절에 spigot.yml 문구를 쓴다. 플러그인이 바꾼 문구(ProfileWhitelistVerifyEvent)는 그대로 둔다. */

@@ -143,12 +143,12 @@ class MaceEnchantTest {
         a.vitals().setFallDistance(2.0F);
         drain(o);
         PlayerMelee.attack(world(level, a, v, o), a, v);
-        int[] m = lastMotion(o);
+        double[] m = lastMotion(o);
         assertNotNull(m, "충격파 속도 패킷");
         double power = (3.5 - 2.0) * (double) 0.7F;
-        assertEquals((short) SetEntityMotion.encode(power), m[0]);
-        assertEquals((short) SetEntityMotion.encode((double) 0.7F), m[1]);
-        assertEquals(0, m[2]);
+        assertEquals(power, m[0], 1e-4);
+        assertEquals((double) 0.7F, m[1], 1e-4);
+        assertEquals(0.0, m[2]);
     }
 
     @Test
@@ -162,10 +162,10 @@ class MaceEnchantTest {
         a.vitals().setFallDistance(6.0F);
         drain(o);
         PlayerMelee.attack(world(level, a, v, o), a, v);
-        int[] m = lastMotion(o);
+        double[] m = lastMotion(o);
         assertNotNull(m);
         double power = (3.5 - 2.0) * (double) 0.7F * 2;
-        assertEquals((short) SetEntityMotion.encode(power), m[0]);
+        assertEquals(power, m[0], 1e-4);
     }
 
     /** 1.21.3 MaceItem.getDamageSource: 내려찍을 때만 피해 유형이 mace_smash 다. */
@@ -206,9 +206,9 @@ class MaceEnchantTest {
         assertEquals(20.0F - ((base + 8.0F) / 2.0F + 1.0F), v.vitals().health(), 1e-4, "공격력 + 4 × 낙하 거리");
         assertEquals((double) 0.01F, z.vy());
         assertEquals(2.0F, z.fallDistance, "몹은 postHurtEnemy 를 부르지 않아 낙하 거리가 남는다");
-        int[] m = lastMotion(o);
+        double[] m = lastMotion(o);
         assertNotNull(m, "충격파 속도 패킷");
-        assertEquals((short) SetEntityMotion.encode((3.5 - 2.0) * (double) 0.7F), m[0]);
+        assertEquals((3.5 - 2.0) * (double) 0.7F, m[0], 1e-4);
     }
 
     @Test
@@ -399,16 +399,16 @@ class MaceEnchantTest {
 
     private static void drain(Player p) { lastMotion(p); }
 
-    private static int[] lastMotion(Player p) {
+    private static double[] lastMotion(Player p) {
         var ch = CHANNELS.get(p);
         ch.runPendingTasks();
-        int[] r = null;
+        double[] r = null;
         Object o;
         while ((o = ch.readOutbound()) != null) {
             io.netty.buffer.ByteBuf bb = (io.netty.buffer.ByteBuf) o;
             if (org.domi.furnace.server.net.io.Types.readVarInt(bb) == SetEntityMotion.ID) {
                 org.domi.furnace.server.net.io.Types.readVarInt(bb);
-                r = new int[] {bb.readShort(), bb.readShort(), bb.readShort()};
+                r = org.domi.furnace.server.net.io.LpVec3.read(bb);
             }
             bb.release();
         }

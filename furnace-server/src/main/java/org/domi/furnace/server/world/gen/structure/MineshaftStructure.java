@@ -122,7 +122,7 @@ public final class MineshaftStructure extends StructureType {
             planks = e.state(k.planks);
             log = e.state(k.log);
             fence = e.state(k.fence);
-            chain = e.state("minecraft:chain");
+            chain = e.state("minecraft:iron_chain");
             railNS = e.state("minecraft:rail[shape=north_south]");
             railEW = e.state("minecraft:rail[shape=east_west]");
             spawner = e.state("minecraft:spawner");
@@ -154,7 +154,7 @@ public final class MineshaftStructure extends StructureType {
         @Override
         protected boolean canBeReplaced(PostCtx c, int x, int y, int z, BoundingBox box) {
             String n = c.table().name(getBlock(c, x, y, z, box));
-            return !n.equals(kind.planks) && !n.equals(kind.log) && !n.equals(kind.fence) && !n.equals("minecraft:chain");
+            return !n.equals(kind.planks) && !n.equals(kind.log) && !n.equals(kind.fence) && !n.equals("minecraft:iron_chain");
         }
 
         /** MineshaftPiece.isSupportingBox — x 구간 위(y+1)에 빈 칸이 하나라도 있으면 false. */

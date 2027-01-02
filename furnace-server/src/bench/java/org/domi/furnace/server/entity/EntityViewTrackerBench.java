@@ -21,7 +21,7 @@ class EntityViewTrackerBench {
     @BeforeAll
     static void install() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
-                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.8.txt")));
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.10.txt")));
     }
 
     @Test

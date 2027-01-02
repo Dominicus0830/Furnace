@@ -268,7 +268,7 @@ public final class ShimDimensionProbe {
 
     private static net.minecraft.world.level.portal.TeleportTransition to(ServerLevel target, double x, List<String> arrived) {
         return new net.minecraft.world.level.portal.TeleportTransition(target, new net.minecraft.world.phys.Vec3(x, 80.0, 0.5), new net.minecraft.world.phys.Vec3(0, 0.1, 0),
-                90.0F, 0.0F, e -> arrived.add(String.valueOf(e.level() == target)), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
+                90.0F, 0.0F, java.util.Set.of(), e -> arrived.add(String.valueOf(e.level() == target)), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
     }
 
     private static boolean await(java.util.function.BooleanSupplier done) {

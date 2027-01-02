@@ -35,7 +35,7 @@ public class CraftWorldBorder implements WorldBorder {
         // 바닐라 applySettings(DEFAULT_SETTINGS) 와 같은 순서: 중심·피해·안전 거리·경고·크기(보간 시간 0 이면 즉시)
         handle.setCenter(0.0, 0.0);
         handle.setDamagePerBlock(0.2);
-        handle.setDamageSafeZone(5.0);
+        handle.setSafeZone(5.0);
         handle.setWarningBlocks(5);
         handle.setWarningTime(15);
         handle.setSize(5.999997E7);
@@ -75,10 +75,10 @@ public class CraftWorldBorder implements WorldBorder {
     public void setCenter(Location location) { setCenter(location.getX(), location.getZ()); }
 
     @Override
-    public double getDamageBuffer() { return handle.getDamageSafeZone(); }
+    public double getDamageBuffer() { return handle.getSafeZone(); }
 
     @Override
-    public void setDamageBuffer(double blocks) { handle.setDamageSafeZone(blocks); }
+    public void setDamageBuffer(double blocks) { handle.setSafeZone(blocks); }
 
     @Override
     public double getDamageAmount() { return handle.getDamagePerBlock(); }

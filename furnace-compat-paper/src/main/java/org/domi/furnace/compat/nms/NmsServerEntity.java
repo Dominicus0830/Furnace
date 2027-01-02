@@ -33,26 +33,22 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
     private final ServerLevel level;
     private final Entity entity;
 
-    private NmsServerEntity(ServerLevel level, Entity entity, Consumer<Packet<?>> broadcast, Set<ServerPlayerConnection> seenBy) {
+    private NmsServerEntity(ServerLevel level, Entity entity, Synchronizer synchronizer, Set<ServerPlayerConnection> seenBy) {
         super(level, entity, NmsEntityTypeFields.updateInterval(entity.getType()),
-                CompatInternals.get().entityTrackDeltas(entity.getType().furnaceKey().toString()), broadcast, (packet, ignored) -> {
-                    for (var c : seenBy) {
-                        if (c instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l && !ignored.contains(l.player.getUUID())) l.send(packet);
-                    }   // Paper TrackedEntity.broadcastIgnorePlayers
-                }, seenBy);
+                CompatInternals.get().entityTrackDeltas(entity.getType().furnaceKey().toString()), synchronizer, seenBy);
         this.level = level;
         this.entity = entity;
     }
 
     /**
-     * 그 엔티티의 ServerEntity(처음이면 만든다). broadcast·seenBy 는 추적 보기의 것. 부모 생성자(Paper 몸통)가 엔티티의 자리·회전·데이터를 읽으므로
+     * 그 엔티티의 ServerEntity(처음이면 만든다). synchronizer·seenBy 는 추적 보기의 것. 부모 생성자(Paper 몸통)가 엔티티의 자리·회전·데이터를 읽으므로
      * 처음 만들기는 NMS 엔티티 읽기 규칙을 따른다({@link NmsEntities#call} — 주인 스레드면 바로, 틱 스레드가 아니면 넘겨 기다림). 그 뒤로는 같은 객체.
      */
-    public static NmsServerEntity of(ServerLevel level, Entity entity, Consumer<Packet<?>> broadcast, Set<ServerPlayerConnection> seenBy) {
+    public static NmsServerEntity of(ServerLevel level, Entity entity, Synchronizer synchronizer, Set<ServerPlayerConnection> seenBy) {
         if (entity.furnacePaperValue(VIEW) instanceof NmsServerEntity s) return s;
         var handle = entity.furnaceHandleOrNull();
-        NmsServerEntity made = handle == null || entity instanceof ServerPlayer ? new NmsServerEntity(level, entity, broadcast, seenBy)   // 플레이어 읽기는 아무 스레드
-                : NmsEntities.call(level.getWorld().furnaceHandle(), handle, "ChunkMap$TrackedEntity#serverEntity", () -> new NmsServerEntity(level, entity, broadcast, seenBy));
+        NmsServerEntity made = handle == null || entity instanceof ServerPlayer ? new NmsServerEntity(level, entity, synchronizer, seenBy)   // 플레이어 읽기는 아무 스레드
+                : NmsEntities.call(level.getWorld().furnaceHandle(), handle, "ChunkMap$TrackedEntity#serverEntity", () -> new NmsServerEntity(level, entity, synchronizer, seenBy));
         return entity.furnacePaperValue(VIEW, () -> made);   // 그 사이 다른 스레드가 만들었으면 그것 — 하나만 쓴다
     }
 
