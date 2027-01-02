@@ -30,6 +30,8 @@ public final class FurnaceCommands {
     private FurnaceCommands() {}
 
     public static void register(CommandDispatcher<CommandSource> d, Furnace server) {
+        // Paper 처럼 바닐라 /version(권한 2)은 누구나 쓰는 /version 이 덮는다
+        d.getRoot().removeChild("version");
         // Paper 와 같은 별칭: /ver·/about, /pl
         for (String name : new String[] {"version", "ver", "about"}) d.register(literal(name).executes(c -> {
             CommandSource source = c.getSource();

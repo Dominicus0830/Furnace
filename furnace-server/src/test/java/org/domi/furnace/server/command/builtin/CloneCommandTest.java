@@ -176,7 +176,7 @@ class CloneCommandTest {
             put(l, 0, 100, 0, chest);
             var be = (ContainerBlockEntity) l.getBlockEntity(new Pos(0, 100, 0));
             assertNotNull(be);
-            be.customName = "{\"text\":\"Boxy\"}";
+            be.customName = "\"Boxy\"";
             int sand = B.defaultState("minecraft:sand");
             l.scheduleTick(new Pos(1, 100, 0), B.block(sand), 5);
             put(l, 1, 100, 0, sand);
@@ -184,7 +184,7 @@ class CloneCommandTest {
             var copy = (ContainerBlockEntity) l.getBlockEntity(new Pos(8, 100, 0));
             assertNotNull(copy);
             assertNotSame(be, copy);
-            assertEquals("{\"text\":\"Boxy\"}", copy.customName, "블록 엔티티 내용이 복사된다");
+            assertEquals("\"Boxy\"", copy.customName, "블록 엔티티 내용이 복사된다");
             assertTrue(l.hasScheduledTick(new Pos(9, 100, 0), B.block(sand)), "예약 틱도 복사된다");
             return null;
         });

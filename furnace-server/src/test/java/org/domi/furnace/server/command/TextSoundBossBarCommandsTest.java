@@ -101,7 +101,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(2, Types.readVarInt(b));
         assertEquals("minecraft:a.b", Types.readString(b, 32767));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x71, StopSound.ID);
+        assertEquals(0x70, StopSound.ID);
     }
 
     @Test
@@ -190,7 +190,8 @@ class TextSoundBossBarCommandsTest {
         assertEquals(0, tag.getByte("Visible"));
         assertEquals(1, tag.getByte("DarkenScreen"));
         assertEquals(0, tag.getByte("PlayBossMusic"));
-        assertEquals("{\"text\":\"Boss\",\"color\":\"gold\"}", tag.getString("Name"));
+        assertEquals("Boss", tag.getCompound("Name").getString("text"));
+        assertEquals("gold", tag.getCompound("Name").getString("color"));
         assertArrayEquals(CustomBossEvents.uuidToInts(u), (int[]) tag.getList("Players").get(0));
 
         CustomBossEvents b = new CustomBossEvents(x -> null);
