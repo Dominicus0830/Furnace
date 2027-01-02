@@ -256,6 +256,7 @@ public final class PacketLayout {
         LEAF.put(b + "PLAYER_NAME", "string");
         LEAF.put("net/minecraft/core/BlockPos.STREAM_CODEC", "block_pos");
         LEAF.put("net/minecraft/resources/ResourceLocation.STREAM_CODEC", "identifier");
+        LEAF.put("net/minecraft/resources/Identifier.STREAM_CODEC", "identifier");   // 1.21.11 에서 바뀐 이름
         LEAF.put("net/minecraft/core/UUIDUtil.STREAM_CODEC", "uuid");
         // 잠금 파일에서 읽기 쉽게 이름을 붙인 값 코덱(스키마의 type 줄 wire= 와 같은 이름; 대조 시험이 스키마와 맞는지 본다)
         String cs = "net/minecraft/network/chat/ComponentSerialization.";
@@ -403,6 +404,7 @@ public final class PacketLayout {
         BUF.put("writeVarIntArray", "varints");
         BUF.put("writeEnum", "varint");
         BUF.put("writeResourceLocation", "identifier");
+        BUF.put("writeIdentifier", "identifier");   // 1.21.11 에서 바뀐 이름
         BUF.put("writeResourceKey", "identifier");
         BUF.put("writeRegistryKey", "identifier");
         BUF.put("writeBlockPos", "block_pos");
