@@ -91,9 +91,6 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return slot.container != resultSlots && super.canTakeItemForPickAll(stack, slot); }
-
-    @Override
     public ItemStack quickMoveStack(MenuPlayer p, int index) {
         ItemStack result = ItemStack.EMPTY;
         Slot slot = slots.get(index);
