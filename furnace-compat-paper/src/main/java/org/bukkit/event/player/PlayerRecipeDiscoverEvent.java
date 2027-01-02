@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import org.jspecify.annotations.NullMarked; // api-copy:import
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -51,4 +53,35 @@ public class PlayerRecipeDiscoverEvent extends PlayerEvent implements Cancellabl
     public static HandlerList getHandlerList() {
         return handlers;
     }
+
+    // api-copy:begin m38
+    @ApiStatus.Internal
+    public PlayerRecipeDiscoverEvent(Player player, NamespacedKey recipe, boolean showNotification) {
+        super(player);
+        this.recipe = recipe;
+        this.showNotification = showNotification;
+    }
+    // api-copy:end m38
+
+    // api-copy:begin m39
+    /**
+     * Get if the player should be notified (toast) of the discovery.
+     *
+     * @return true if the player should be notified
+     */
+    public boolean shouldShowNotification() {
+        return this.showNotification;
+    }
+    // api-copy:end m39
+
+    // api-copy:begin m40
+    /**
+     * Set if the player should be notified (toast) of the discovery.
+     *
+     * @param showNotification true if the player should be notified
+     */
+    public void shouldShowNotification(boolean showNotification) {
+        this.showNotification = showNotification;
+    }
+    // api-copy:end m40
 }

@@ -1,5 +1,11 @@
 package org.bukkit.plugin.messaging;
 
+import com.google.common.collect.ImmutableSet; // api-copy:import
+import com.google.common.collect.ImmutableSet.Builder; // api-copy:import
+import io.papermc.paper.connection.PlayerGameConnection; // api-copy:import
+import java.util.HashSet; // api-copy:import
+import io.papermc.paper.connection.PlayerConnection; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -306,4 +312,33 @@ public class StandardMessenger implements Messenger {
         if (!messenger.isOutgoingChannelRegistered(source, channel)) throw new ChannelNotRegisteredException(channel);
         if (message.length > Messenger.MAX_MESSAGE_SIZE) throw new MessageTooLargeException(message);
     }
+
+    // api-copy:begin m46
+    @Override
+    public void dispatchIncomingMessage(@NotNull PlayerConnection source, @NotNull String channel, byte @NotNull [] message) {
+        if (source == null) {
+            throw new IllegalArgumentException("Player source cannot be null");
+        }
+        if (message == null) {
+            throw new IllegalArgumentException("Message cannot be null");
+        }
+        channel = validateAndCorrectChannel(channel);
+
+        Set<PluginMessageListenerRegistration> registrations = getIncomingChannelRegistrations(channel);
+
+        for (PluginMessageListenerRegistration registration : registrations) {
+            try {
+                registration.getListener().onPluginMessageReceived(channel, source, message);
+                if (source instanceof PlayerGameConnection gameConnection) {
+                    registration.getListener().onPluginMessageReceived(channel, gameConnection.getPlayer(), message);
+                }
+            } catch (Throwable t) {
+                registration.getPlugin().getLogger().log(Level.WARNING,
+                    String.format("Plugin %s generated an exception whilst handling plugin message",
+                        registration.getPlugin().getDescription().getFullName()
+                    ), t);
+            }
+        }
+    }
+    // api-copy:end m46
 }

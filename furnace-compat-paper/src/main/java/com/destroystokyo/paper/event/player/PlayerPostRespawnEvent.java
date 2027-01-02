@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.player;
 
+import io.papermc.paper.event.player.AbstractRespawnEvent; // api-copy:import
+import org.bukkit.event.player.PlayerRespawnEvent; // api-copy:import
+import org.jspecify.annotations.NullMarked; // api-copy:import
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -49,4 +52,18 @@ public class PlayerPostRespawnEvent extends PlayerEvent {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    // api-copy:begin m1
+    @ApiStatus.Internal
+    public PlayerPostRespawnEvent(
+        final Player respawnPlayer,
+        final Location respawnLocation,
+        final boolean isBedSpawn,
+        final boolean isAnchorSpawn,
+        final boolean missingRespawnBlock,
+        final PlayerRespawnEvent.RespawnReason respawnReason
+    ) {
+        super(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, missingRespawnBlock, respawnReason);
+    }
+    // api-copy:end m1
 }

@@ -1,5 +1,10 @@
 package org.bukkit.event.player;
 
+import com.destroystokyo.paper.profile.PlayerProfile; // api-copy:import
+import net.kyori.adventure.text.Component; // api-copy:import
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer; // api-copy:import
+import io.papermc.paper.connection.PlayerLoginConnection; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import java.net.InetAddress;
 import java.util.UUID;
 import org.bukkit.event.Event;
@@ -341,4 +346,31 @@ public class AsyncPlayerPreLoginEvent extends Event {
             return PlayerPreLoginEvent.Result.valueOf(name());
         }
     }
+
+    // api-copy:begin m34
+    @ApiStatus.Internal
+    public AsyncPlayerPreLoginEvent(@NotNull final String name, @NotNull final InetAddress ipAddress, @NotNull final InetAddress rawAddress, @NotNull final UUID uniqueId, boolean transferred, @NotNull com.destroystokyo.paper.profile.PlayerProfile profile, @NotNull String hostname, final PlayerLoginConnection playerLoginConnection) {
+        super(true);
+        this.result = Result.ALLOWED;
+        this.message = Component.empty();
+        this.profile = profile;
+        this.ipAddress = ipAddress;
+        this.rawAddress = rawAddress;
+        this.hostname = hostname;
+        this.transferred = transferred;
+        this.playerLoginConnection = playerLoginConnection;
+    }
+    // api-copy:end m34
+
+    // api-copy:begin m35
+    /**
+     * Gets the connection for the player logging in.
+     * @return connection
+     */
+    @ApiStatus.Experimental
+    @NotNull
+    public PlayerLoginConnection getConnection() {
+        return playerLoginConnection;
+    }
+    // api-copy:end m35
 }

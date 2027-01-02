@@ -1,5 +1,6 @@
 package org.bukkit.event.block;
 
+import org.bukkit.loot.LootTable; // api-copy:import
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.block.Block;
@@ -87,4 +88,26 @@ public class BlockDispenseLootEvent extends BlockEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return handlers;
     }
+
+    // api-copy:begin m25
+    @ApiStatus.Internal
+    public BlockDispenseLootEvent(@Nullable Player player, @NotNull Block block, @NotNull List<ItemStack> dispensedLoot, @NotNull LootTable lootTable) {
+        super(block);
+        this.player = player;
+        this.dispensedLoot = dispensedLoot;
+        this.lootTable = lootTable;
+    }
+    // api-copy:end m25
+
+    // api-copy:begin m26
+    /**
+     * Gets the loot table used to generate the initial loot to dispense.
+     *
+     * @return the loot table used to generate the initial loot to dispense
+     */
+    @NotNull
+    public LootTable getLootTable() {
+        return this.lootTable;
+    }
+    // api-copy:end m26
 }

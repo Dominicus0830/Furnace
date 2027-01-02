@@ -1,5 +1,8 @@
 package org.bukkit;
 
+import com.google.common.base.Preconditions; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
+import org.jetbrains.annotations.Nullable; // api-copy:import
 import java.util.Locale;
 import java.util.Random;
 import org.bukkit.command.CommandSender;
@@ -216,4 +219,29 @@ public class WorldCreator {
         }
         return null;
     }
+
+    // api-copy:begin m23
+    /**
+     * Sets whether a bonus chest should be generated or not.
+     *
+     * @param bonusChest indicating whether the bonus chest should be generated
+     * @return This object, for chaining
+     */
+    @NotNull
+    public WorldCreator bonusChest(final boolean bonusChest) {
+        this.bonusChest = bonusChest;
+        return this;
+    }
+    // api-copy:end m23
+
+    // api-copy:begin m24
+    /**
+     * Gets whether the bonus chest feature is enabled.
+     *
+     * @return true if the bonus chest is enabled, false otherwise.
+     */
+    public boolean bonusChest() {
+        return bonusChest;
+    }
+    // api-copy:end m24
 }

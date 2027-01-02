@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import org.jspecify.annotations.NullMarked; // api-copy:import
+import org.jspecify.annotations.Nullable; // api-copy:import
 import com.google.common.base.Preconditions; // api-copy:import
 import com.google.common.base.Predicates; // api-copy:import
 import com.google.common.collect.ImmutableMap; // api-copy:import
@@ -344,4 +346,22 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
 
     /** 태그가 있는 레지스트리의 태그 모두. */
     default java.util.Collection<io.papermc.paper.registry.tag.Tag<T>> getTags() { throw new UnsupportedOperationException(this + " doesn't have tags"); }
+
+    // api-copy:begin m22
+    /**
+     * Gets the named registry set (tag) for the given key and resolves it with this registry.
+     *
+     * @param key the key to get the tag for
+     * @return the resolved values
+     * @throws NoSuchElementException        if no tag with the given key is found
+     * @throws UnsupportedOperationException if this registry doesn't have or support tags
+     * @see #getTag(TagKey)
+     * @see Tag#resolve(Registry)
+     */
+    @ApiStatus.Experimental
+    default Collection<T> getTagValues(final TagKey<T> key) {
+        Tag<T> tag = this.getTag(key);
+        return tag.resolve(this);
+    }
+    // api-copy:end m22
 }

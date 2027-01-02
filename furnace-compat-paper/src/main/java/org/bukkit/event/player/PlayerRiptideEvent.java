@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import org.bukkit.event.Cancellable; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
@@ -60,4 +62,18 @@ public class PlayerRiptideEvent extends PlayerEvent {
     public static HandlerList getHandlerList() {
         return handlers;
     }
+
+    // api-copy:begin m42
+    @Override
+    public boolean isCancelled() {
+        return this.cancelled;
+    }
+    // api-copy:end m42
+
+    // api-copy:begin m43
+    @Override
+    public void setCancelled(boolean cancel) {
+        this.cancelled = cancel;
+    }
+    // api-copy:end m43
 }

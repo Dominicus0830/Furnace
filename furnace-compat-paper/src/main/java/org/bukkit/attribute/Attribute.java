@@ -2,6 +2,17 @@
 // attribute 레지스트리 1.21.4 의 35 종.
 package org.bukkit.attribute;
 
+import com.google.common.base.Preconditions; // api-copy:import
+import com.google.common.collect.Lists; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import java.util.Locale; // api-copy:import
+import org.bukkit.Bukkit; // api-copy:import
+import org.bukkit.Keyed; // api-copy:import
+import org.bukkit.NamespacedKey; // api-copy:import
+import org.bukkit.Registry; // api-copy:import
+import org.bukkit.Translatable; // api-copy:import
+import org.bukkit.util.OldEnum; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
 public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukkit.Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable {
 
     Attribute MAX_HEALTH = org.bukkit.craftbukkit.attribute.CraftAttribute.create("max_health");
@@ -60,4 +71,19 @@ public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukki
         values();   // 상수를 먼저 만든다
         return org.bukkit.craftbukkit.attribute.CraftAttribute.byKey(key);
     }
+
+    // api-copy:begin Sentiment
+    /**
+     * An attribute sentiment describes the intent behind the attribute, meaning
+     * whether it is supposed to be a positive, neutral, or negative attribute.
+     */
+    enum Sentiment {
+        // Start generate - AttributeSentiment
+        // @GeneratedFrom 1.21.8
+        POSITIVE,
+        NEUTRAL,
+        NEGATIVE;
+        // End generate - AttributeSentiment
+    }
+    // api-copy:end Sentiment
 }

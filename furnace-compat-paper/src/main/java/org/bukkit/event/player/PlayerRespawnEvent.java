@@ -1,5 +1,8 @@
 package org.bukkit.event.player;
 
+import io.papermc.paper.event.player.AbstractRespawnEvent; // api-copy:import
+import org.jetbrains.annotations.Unmodifiable; // api-copy:import
+import java.util.Set; // api-copy:import
 import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.NotNull;
@@ -119,4 +122,11 @@ public class PlayerRespawnEvent extends PlayerEvent {
     public boolean isMissingRespawnBlock() {
         return this.missingRespawnBlock;
     }
+
+    // api-copy:begin m41
+    @ApiStatus.Internal
+    public PlayerRespawnEvent(@NotNull final Player respawnPlayer, @NotNull final Location respawnLocation, final boolean isBedSpawn, final boolean isAnchorSpawn, final boolean missingRespawnBlock, @NotNull final RespawnReason respawnReason) {
+        super(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, missingRespawnBlock, respawnReason);
+    }
+    // api-copy:end m41
 }

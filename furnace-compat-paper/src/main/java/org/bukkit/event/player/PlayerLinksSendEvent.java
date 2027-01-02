@@ -1,5 +1,8 @@
 package org.bukkit.event.player;
 
+import io.papermc.paper.connection.PlayerCommonConnection; // api-copy:import
+import io.papermc.paper.connection.PlayerConfigurationConnection; // api-copy:import
+import org.bukkit.event.Event; // api-copy:import
 import org.bukkit.ServerLinks;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -40,4 +43,23 @@ public class PlayerLinksSendEvent extends PlayerEvent {
     public static HandlerList getHandlerList() {
         return handlers;
     }
+
+    // api-copy:begin m36
+    @ApiStatus.Internal
+    public PlayerLinksSendEvent(@NotNull final PlayerConfigurationConnection connection, @NotNull final ServerLinks links) {
+        this.connection = connection;
+        this.links = links;
+    }
+    // api-copy:end m36
+
+    // api-copy:begin m37
+    /**
+     * Gets the connection that received the links.
+     * @return connection
+     */
+    @NotNull
+    public PlayerCommonConnection getConnection() {
+        return connection;
+    }
+    // api-copy:end m37
 }
