@@ -2963,6 +2963,13 @@ public abstract non-sealed class Entity implements Rider {
      */
     public boolean startRidingBeforeAdd(Entity v) { return mount(this, v, true, false); }
 
+    /** 월드에 넣기 전에 월드의 탈것(플레이어 포함)에 타기로 한 승객을 넣은 직후 태운다: 이벤트 없이, 승객은 탈것의 region 으로 모은다. */
+    public boolean startRidingBeforeAdd(Rider v, boolean force) {
+        boolean ok = mount(this, v, force, false);
+        if (ok) org.domi.furnace.server.world.Region.gatherRiders(this);
+        return ok;
+    }
+
     /**
      * 월드 밖(샌드박스) 엔티티끼리의 탑승 맞춤: 이벤트 없이 startRiding(v, force) 의 규칙(같은 탈것·순환·canRide·canAddPassenger)을 그대로 본다.
      * 호환 계층이 월드 밖에서 서로 태운 연결을 샌드박스에도 거울처럼 두어 종류별 규칙(보트 2명·수레 1명 등)과 다시 타기 기다림(boardingCooldown)이 바닐라와 같게 한다.

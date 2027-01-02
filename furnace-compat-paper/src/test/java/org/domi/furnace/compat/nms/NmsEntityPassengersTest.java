@@ -388,4 +388,84 @@ class NmsEntityPassengersTest {
             return null;
         });
     }
+
+    /** 아직 월드에 없는 NMS 엔티티 하나(시험 자리). */
+    Entity unadded(EntityType<?> type) {
+        Entity e = type.create(level);
+        e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        return e;
+    }
+
+    CraftEntity chickenInWorld() {
+        CraftEntity chicken = (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y(), at.z() + 0.5), org.bukkit.entity.EntityType.CHICKEN);
+        mountEvents.clear();
+        return chicken;
+    }
+
+    /** 좀비 finalizeSpawn 의 닭 타기: 아직 월드에 없는 승객이 월드의 닭에 타면 참이고, 넣은 직후 서버가 태운다(Paper 처럼 탑승 이벤트 없이). */
+    @Test
+    void unaddedRiderMountsWorldVehicleWhenAdded() {
+        on(() -> {
+            CraftEntity chicken = chickenInWorld();
+            cancelMounts = true;   // 월드 밖 승객의 탑승에는 이벤트가 없다 — 취소하는 리스너가 있어도 탄다
+            var zombie = unadded(EntityType.ZOMBIE);
+            assertTrue(zombie.startRiding(chicken.getHandle()));
+            assertFalse(zombie.startRiding(chicken.getHandle()), "같은 탈것이면 거짓");
+            assertTrue(zombie.isPassenger());
+            assertSame(chicken.getHandle(), zombie.getVehicle());
+            assertEquals(chicken.getUniqueId(), zombie.getBukkitEntity().getVehicle().getUniqueId());
+            assertFalse(zombie.save(new CompoundTag()), "승객이면 save 는 거짓");
+            assertTrue(level.addFreshEntity(zombie));
+            assertEquals(chicken.getUniqueId(), zombie.getVehicle().getUUID());
+            assertEquals(List.of(zombie.getUUID()), chicken.getPassengers().stream().map(org.bukkit.entity.Entity::getUniqueId).toList());
+            assertTrue(mountEvents.isEmpty(), mountEvents.toString());
+            zombie.getBukkitEntity().remove();
+            chicken.remove();
+            return null;
+        });
+    }
+
+    @Test
+    void unaddedRiderWorldVehicleRules() {
+        on(() -> {
+            CraftEntity chicken = chickenInWorld();
+            var first = unadded(EntityType.ZOMBIE);
+            assertTrue(first.startRiding(chicken.getHandle()));
+            first.stopRiding();   // 넣기 전에 내리면 넣을 때 타지 않는다
+            assertNull(first.getVehicle());
+            assertTrue(level.addFreshEntity(first));
+            assertNull(first.getVehicle());
+            assertTrue(chicken.addPassenger(first.getBukkitEntity()));
+            var second = unadded(EntityType.ZOMBIE);
+            assertFalse(second.startRiding(chicken.getHandle()), "닭에는 한 자리");
+            chicken.eject();
+            assertTrue(second.startRiding(chicken.getHandle()));
+            chicken.remove();   // 탈것이 먼저 지워지면 안 탄 채로 들어간다
+            assertNull(second.getVehicle());
+            assertFalse(second.isPassenger());
+            assertTrue(level.addFreshEntity(second));
+            assertNull(second.getVehicle());
+            first.getBukkitEntity().remove();
+            second.getBukkitEntity().remove();
+            return null;
+        });
+    }
+
+    /** 닭이 없어 새로 만드는 쪽: 좀비를 월드 밖 닭에 태운 뒤 닭을 먼저 넣고({@code addFreshEntity}) 좀비를 넣는다. */
+    @Test
+    void unaddedRiderKeepsVehicleAddedBeforeIt() {
+        on(() -> {
+            var chicken = unadded(EntityType.CHICKEN);
+            var zombie = unadded(EntityType.ZOMBIE);
+            assertTrue(zombie.startRiding(chicken));
+            assertTrue(level.addFreshEntity(chicken));
+            assertSame(chicken, zombie.getVehicle());
+            assertTrue(level.addFreshEntity(zombie));
+            assertEquals(chicken.getUUID(), zombie.getVehicle().getUUID());
+            assertEquals(1, chicken.getBukkitEntity().getPassengers().size());
+            zombie.getBukkitEntity().remove();
+            chicken.getBukkitEntity().remove();
+            return null;
+        });
+    }
 }

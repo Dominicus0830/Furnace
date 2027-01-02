@@ -551,7 +551,7 @@ class Entity {
     public Entity getVehicle() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#getVehicle");
         Detached d = detached;
-        if (d != null) synchronized (Detached.LINKS) { return d.vehicle; }   // 월드 밖에서 태운 묶음 — loadEntityRecursive 로 태운 묶음(넣을 때 서버가 태운다)
+        if (d != null) return d.vehicleNow();   // 아직 월드에 없는 승객의 탈것(월드 밖이거나 이미 월드에 있는 것 — 넣을 때 서버가 태운다)
         java.util.UUID v = furnaceLook("Entity#getVehicle").vehicle();
         return v == null ? null : byUuid(v, "Entity#getVehicle");
     }
@@ -1558,7 +1558,9 @@ class Entity {
                 vehicle.detached.addPendingRider(this, force);
                 return true;
             }
-            if (detached == null || vehicle.detached == null) throw notInWorld("Entity#startRiding between an entity in a world and one that is not");
+            // 아직 월드에 없는 승객 + 월드의 탈것(좀비 finalizeSpawn 의 닭 타기): 적어 두고 넣은 직후 태운다
+            if (vehicle.detached == null) return detached.rideInWorld(vehicle, force);
+            if (detached == null) throw notInWorld("Entity#startRiding between an entity in a world and one that is not");
             return detached.linkRide(vehicle.detached, force);
         }
         return (Boolean) furnaceEdit("Entity#startRiding", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRiding(vehicle.f(), force));
@@ -2137,6 +2139,8 @@ class Entity {
         byte flags;
         final java.util.List<Entity> passengers = new java.util.ArrayList<>();
         Entity vehicle;
+        /** 탈것에 탈 때의 force — 월드의 탈것이면 넣은 직후 서버가 같은 값으로 태운다. */
+        private boolean rideForce;
         /** 월드 밖 상태 손잡이(처음 {@code getBukkitEntity()} 때 만든다)와 그것을 감싼 Bukkit 엔티티. 잠금 안에서 만든다. */
         private org.domi.furnace.compat.nms.DetachedEntityHandle handle;
         private CraftEntity craft;
@@ -2230,7 +2234,35 @@ class Entity {
         static final Object LINKS = new Object();
 
         /** 탈것·승객 목록은 LINKS 안에서만 읽는다(읽는 쪽은 사본을 쓴다). */
-        Entity vehicleNow() { synchronized (LINKS) { return vehicle; } }
+        Entity vehicleNow() {
+            Entity v;
+            synchronized (LINKS) { v = vehicle; }
+            // 월드의 탈것이 그 사이 지워졌으면 바닐라처럼 내린 것으로 본다(엔티티는 지워질 때 승객을 내린다)
+            if (v != null && v.detached == null && v.isRemoved()) {
+                synchronized (LINKS) { if (vehicle == v) vehicle = null; }
+                return null;
+            }
+            return v;
+        }
+
+        /**
+         * 아직 월드에 없는 승객이 이미 월드에 있는 탈것에 타기(바닐라 좀비 finalizeSpawn 의 닭 타기 등). 서버는 아직 없는 승객을 태울 수 없어 적어 두고
+         * 넣은 직후 태운다({@link #beginAdd}). 그 전까지 탈것의 승객 목록에는 보이지 않는다. force 가 아니면 자리(보트·낙타 2, 그 밖 1)를 지금 보고 서버가 넣을 때 다시 본다.
+         */
+        boolean rideInWorld(Entity target, boolean force) {
+            if (vehicleNow() == target || target.isRemoved()) return false;
+            if (!force) {
+                var kind = target.getType();
+                int seats = kind == EntityType.CAMEL || kind == EntityType.BOAT || kind == EntityType.CHEST_BOAT ? 2 : 1;
+                if (target.furnacePassengersField().size() >= seats) return false;
+            }
+            linkDismount();
+            synchronized (LINKS) {
+                vehicle = target;
+                rideForce = force;
+            }
+            return true;
+        }
 
         java.util.List<Entity> passengersCopy() { synchronized (LINKS) { return new java.util.ArrayList<>(passengers); } }
 
@@ -2262,7 +2294,7 @@ class Entity {
         @Override
         public org.domi.furnace.api.entity.Entity linkedVehicle() {
             Entity v = vehicleNow();
-            return v == null || v.detached == null ? null : apiOf(v);
+            return v == null ? null : v.detached == null ? v.f() : apiOf(v);   // 월드의 탈것은 그 서버 엔티티
         }
 
         /** Paper startRiding(vehicle, true) 의 월드 밖 판: 같은 탈것이면 거짓, 탈것 사슬에 내가 있으면 거짓, 타 있으면 먼저 내리고 태운다(월드 밖은 valid 가 아니라 탑승 이벤트가 없다). */
@@ -2281,6 +2313,7 @@ class Entity {
                 if (!mine.ride(theirs, force)) return false;
                 if (vehicle != null && vehicle.detached != null) vehicle.detached.passengers.remove(shim);
                 vehicle = v.shim;
+                rideForce = force;
                 v.passengers.add(shim);
                 return true;
             }
@@ -2470,6 +2503,19 @@ class Entity {
             if (!deferred.isEmpty()) {   // 넣기 전에 부른 이식 줄 설정자: 목록에 든 뒤(핸들로 찾을 수 있을 때)·스폰 이벤트 전에 재생
                 var replay = java.util.List.copyOf(deferred);
                 out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AfterInsert(h -> { for (Runnable r : replay) r.run(); }));
+            }
+            Entity ride = vehicleNow();
+            if (ride != null && ride.detached == null) {   // 월드의 탈것에 타기로 한 승객: 넣은 직후·스폰 이벤트 전에 태운다(Paper 는 그때 탑승 이벤트가 없다)
+                boolean force = rideForce;
+                out.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AfterInsert(h -> {
+                    try {
+                        org.domi.furnace.compat.nms.NmsChunks.bridge().entityEditNow(h,
+                                new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StartRidingBeforeAdd(ride.f(), force));
+                    } catch (IllegalArgumentException | IllegalStateException ex) {   // 소유 스레드 예외도 IllegalStateException
+                        // 탈것이 다른 region 으로 갔거나 사라졌다 — 넣기는 그대로 두고 태우기만 포기한다
+                        LOG.log(System.Logger.Level.WARNING, org.domi.furnace.compat.i18n.CompatLang.t("compat.pending-ride-failed", type), ex);
+                    }
+                }));
             }
             if (!pendingRiders.isEmpty()) {   // 넣은 직후·스폰 이벤트 전에 승객을 태운다(탈것은 이미 레벨 목록에 있다)
                 var riders = java.util.List.copyOf(pendingRiders);

@@ -109,6 +109,7 @@ public final class ShimRegenProbe {
         int made = 0;
         // 시험 서버에 바닐라 데이터가 없으면 깃발 무늬 레지스트리가 없다 — 그때 습격자 대장 깃발을 만드는 갈래는 돌리지 못한다
         boolean banners = level.registryAccess().registry(Registries.BANNER_PATTERN).isPresent();
+        boolean enchantments = org.domi.furnace.api.Furnace.server().gameRegistries().enchantment("minecraft:piercing").isPresent();
         for (var type : BuiltInRegistries.ENTITY_TYPE) {
             for (MobSpawnType why : List.of(MobSpawnType.valueOf("STRUCTURE"), MobSpawnType.valueOf("CHUNK_GENERATION"))) {
                 String id = BuiltInRegistries.ENTITY_TYPE.getKey(type) + " " + why;
@@ -121,6 +122,8 @@ public final class ShimRegenProbe {
                     for (int i = 0; i < 12; i++) go(mob, "finalizeSpawn", level, level.getCurrentDifficultyAt(pos), why, null);
                     made++;
                 } catch (Throwable t) {
+                    // 바닐라 데이터가 없는 시험 서버에는 마법 부여 정의도 없다. 약탈자는 1/300 로 쇠뇌에 관통을 붙여(깃발처럼 드물게) 거기서 멈춘다
+                    if (!enchantments && String.valueOf(t.getMessage()).startsWith("the server has no definition for enchantment ")) continue;
                     OUT.add("mob " + id + ": " + trace(t));
                 }
             }
