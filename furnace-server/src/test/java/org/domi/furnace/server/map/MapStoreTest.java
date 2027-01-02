@@ -83,7 +83,7 @@ class MapStoreTest {
         d.setColor(127, 127, (byte) -1);
         MapStore.put(id, d);
         MapStore.saveDirty();
-        // 파일 모양 — {data:{dimension, xCenter, zCenter, scale(byte), colors[16384], trackingPosition, unlimitedTracking, locked, banners, frames}, DataVersion}
+        // 파일 모양 — {data:{dimension, xCenter, zCenter, scale(byte), colors[16384], 기본값과 다른 칸·비지 않은 목록만}, DataVersion}
         NbtCompound root = readRoot(dir.resolve("data/map_" + id + ".dat"));
         NbtCompound data = root.getCompound("data");
         assertEquals("minecraft:overworld", data.getString("dimension"));
@@ -92,7 +92,7 @@ class MapStoreTest {
         assertEquals((byte) 2, data.getByte("scale"));
         assertEquals(16384, data.getByteArray("colors").length);
         assertEquals(45, data.getByteArray("colors")[5 + 6 * 128]);
-        assertEquals((byte) 1, data.getByte("trackingPosition"));
+        assertFalse(data.tags().containsKey("trackingPosition"), "기본값(true)은 바닐라처럼 적지 않는다");
         assertEquals((byte) 1, data.getByte("unlimitedTracking"));
         assertEquals((byte) 0, data.getByte("locked"));
         assertEquals(0, data.getList("banners").size());
