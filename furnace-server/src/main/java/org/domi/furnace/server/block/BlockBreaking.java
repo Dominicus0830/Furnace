@@ -318,7 +318,11 @@ public final class BlockBreaking {
     static void mineBlock(BlockLevel level, BreakerActor player, int state, Pos pos, ItemStack tool) {
         ItemTools.Tool t = ItemTools.tool(tool);
         if (t == null) return;
-        if (BlockInfo.get().destroyTime(B.block(state)) != 0.0F && t.damagePerBlock() > 0) {
+        int b = B.block(state);
+        // ShearsItem.mineBlock: 가위는 경도 0 블록(풀 등)에서도 닳고, 불만 뺀다
+        boolean wears = ItemTools.itemName(tool).equals("minecraft:shears") ? b != B.id("fire") && b != B.id("soul_fire")
+                : BlockInfo.get().destroyTime(b) != 0.0F;
+        if (wears && t.damagePerBlock() > 0) {
             hurtAndBreak(level, player, BlockActor.MAIN_HAND, tool, t.damagePerBlock(), org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK, null);
         }
         player.awardStat("minecraft:used:" + ItemTools.itemName(tool));

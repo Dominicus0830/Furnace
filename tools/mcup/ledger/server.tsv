@@ -167,12 +167,10 @@ beb83bc994d7	4fa00f25425e	옮김	사람	function.FunctionLibrary
 14216ec7259d	f48437347702	옮김	사람	function.FunctionManager
 aa4b689eff4b	4723ca74cfba	옮김	사람	function.FunctionManager
 eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
+4c66ce4938b8	0cb6e560a118	옮김	이름	item.ComponentPatch#<clinit>
 a7bb4d602270	ae1f1d71c493	옮김	사람	item.ComponentPatch
 cdb61c63e4f7	12e6135152ea	옮김	사람	item.ComponentPatch
 f56ab51ae810	a74c86c44c2d	옮김	사람	item.ComponentPatch
-4c66ce4938b8	0cb6e560a118	옮김	이름	item.ComponentPatch#<clinit>
-6216a3327199	dc66200f38a1	옮김	이름	item.ComponentPatch#encode
-7052e3ba1d34	84e6e9170157	옮김	이름	item.ComponentPatch#encode
 2fbbf879c3cc	ea0c43bc8b9d	옮김	사람	item.DataComponents
 54546423ae40	6d92d012cc1e	옮김	이름	item.FlatText#parse
 581650d99c2f	df4ca8227326	옮김	이름	item.FlatText#parse
@@ -378,6 +376,9 @@ f1afe7787815	937aa0965266	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
+6216a3327199	dc66200f38a1	옮김	이름	item.ComponentPatch#encode
+7052e3ba1d34	84e6e9170157	옮김	이름	item.ComponentPatch#encode
+f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
 51c51341e6d9	17ad31519b3c	해당없음	사람	개발용 검사
 84be15ceab2e	d5c0c8dd67f1	해당없음	사람	개발용 도구라 정식 서버에는 없다
 cc67fd817210	e53af6addd0c	해당없음	사람	개발용 도구라 정식 서버에는 없다
@@ -566,7 +567,6 @@ dae2cdc11c46	14fcee130e47	해당없음	사람	바닐라의 스레드 작업 줄�
 b8b02c0aa155	551e60e7d00f	해당없음	사람	번역 빠짐 검사 — 개발용
 4ff7cf719a7e	16072fd6f60e	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
 640c4a953793	53d3e12b0d8f	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
-f4b942bf3528	07bd6ab66664	해당없음	사람	부르는 곳이 데이터 생성·클라이언트뿐인 도우미
 cc4be244f15c	db1ec505ca5b	해당없음	사람	새로 만든 스택에만 불러 결과가 같다
 055d1f7c8f72	657d385ae00d	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 1cf300a2d89f	c62c76420e68	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다

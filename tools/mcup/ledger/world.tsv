@@ -146,8 +146,18 @@ bc144c321d91	82453051e813	옮김	이름	block.entity.BaseSpawner#getOrCreateNext
 418018c502ef	c10783778405	옮김	이름	block.entity.BaseSpawner#load
 f8d0bfb224b3	348a7c39ca0a	옮김	이름	block.entity.BaseSpawner#save
 7a7ae04b74b8	d11ae1bb6b6e	옮김	사람	block.entity.BaseSpawner#serverTick
+0afe7fdd5c12	e5570f7a67e5	옮김	사람	block.entity.BlockEntity
+2c18b4b8b4c1	e267c3c82874	옮김	사람	block.entity.BlockEntity
+36f33e183a04	2729be3f204c	옮김	사람	block.entity.BlockEntity
+38cc7784cd88	6b2fdf785e9e	옮김	사람	block.entity.BlockEntity
+413f83650be2	4db68f60ce7a	옮김	사람	block.entity.BlockEntity
+521f83aa0737	ba8072b099ea	옮김	사람	block.entity.BlockEntity
+926d1f0effbf	5daee3e3b20d	옮김	사람	block.entity.BlockEntity
+efe020191c1e	4d89b9eb0a15	옮김	사람	block.entity.BlockEntity
 39a40915a2c9	066e9eb6ca67	옮김	이름	block.entity.Clearables#tryClear
+2c7bff62730c	25d9bb560133	옮김	사람	block.entity.ContainerBlockEntity
 910556ed5c43	399c5757c870	옮김	사람	block.entity.ContainerBlockEntity
+d2f2dbb63b04	af5ab9192a47	옮김	사람	block.entity.ContainerBlockEntity
 4094275985ba	927b22132827	옮김	주석	block.entity.StructureBlockEntity#fillFromWorld
 e9cd96d60651	2426e92cbb6d	옮김	사람	block.types.PortalForcer#createPortal
 15427eacb047	c52a23b09545	옮김	사람	block.types.PortalShape
@@ -193,7 +203,13 @@ abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
 b9417e5e2fd3	e15b3de865f9	옮김	사람	entity.LandingParticles
-b4d28dcc16f5	5df012fa215a	옮김	주석	entity.MobInventory#countItem
+297b37c57e78	8ddd5c252bd9	옮김	사람	entity.MobInventory
+5adaa7049e60	8929394d0c74	옮김	사람	entity.MobInventory
+6453aa996528	65fab05aae45	옮김	사람	entity.MobInventory
+a138c21cf951	941f0785e584	옮김	사람	entity.MobInventory
+a870c5e824b2	78e48830f6d9	옮김	사람	entity.MobInventory
+a8e6f54ba946	bf466001c4f1	옮김	사람	entity.MobInventory
+b4d28dcc16f5	f8f194c2dce6	옮김	사람	entity.MobInventory
 4a50590abe71	723446cdb07e	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
 18c0397f8fad	c6e88c2154fd	옮김	사람	entity.Player#deregisterEnderPearl
@@ -213,6 +229,8 @@ be2d64afdab1	d8b9b500468e	옮김	사람	entity.Player#teleport
 90e18273fe05	f9f381fed404	옮김	사람	entity.Player#teleportRelative
 51dcbe735e54	e612306f80ca	옮김	사람	entity.Player#teleportTo
 f7357617d339	9f9e01aede7c	옮김	사람	entity.Player#teleportTo
+013b7a9228a7	5d6a20377330	옮김	사람	entity.PlayerData
+8bc4600ed3a4	350f7c391041	옮김	사람	entity.PlayerData
 ac6d5e7e1045	7839f7831aa3	옮김	사람	entity.PlayerData
 93ffe627ae5c	668ecc54aa7f	옮김	사람	entity.PlayerData#load
 f9942b2cd772	a472d913039f	옮김	사람	entity.PlayerMotion#jumpFromGround
@@ -289,8 +307,10 @@ b9fb2b6b50a9	505a8196c565	옮김	사람	entity.spawn.NaturalSpawner#spawnForChun
 3fc4e7e5a6be	0a7a550fcc62	옮김	이름	entity.spawn.PatrolSpawner#tick
 d72dbf87f85a	00f604f0392f	옮김	이름	entity.spawn.PhantomSpawner#tick
 2afcf02cb2c3	f3e86e1f8f25	옮김	주석	item.ItemHoverText#spawner
+1e3bea0ca16d	c5265a3e1c2c	옮김	사람	item.LockCode
 509093398799	03ad637876fe	옮김	사람	item.LockCode
 7f195b8b34a6	d9cd20e06273	옮김	사람	item.LockCode
+9a297c8c742a	ae1559a20327	옮김	사람	item.LockCode
 b27752678596	0a6840859571	옮김	사람	item.LockCode
 bec8baf62778	bb7211c04c3c	옮김	사람	item.LockCode
 d0d4c9a981cc	da0779d0f8c4	옮김	사람	item.LockCode
@@ -1025,6 +1045,8 @@ cc7f397d3166	e53f60d3d864	해당없음	사람	1.13 이전 청크를 올릴 때�
 d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+3eda0dce93ef	-	해당없음	사람	1.21.8 에서 사라져 정리함
+bccd8097a202	-	해당없음	사람	1.21.8 에서 사라져 정리함
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 62998f67f342	51036622eaab	해당없음	사람	게임 시험(gametest)만 부른다
