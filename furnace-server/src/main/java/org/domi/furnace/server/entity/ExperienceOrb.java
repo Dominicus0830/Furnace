@@ -34,12 +34,36 @@ public final class ExperienceOrb extends Entity {
         super(EntityType.EXPERIENCE_ORB, level, id);
     }
 
-    public ExperienceOrb(ChunkLevel level, int id, double x, double y, double z, int value) {
+    public ExperienceOrb(ChunkLevel level, int id, double x, double y, double z, int value) { this(level, id, x, y, z, 0.0, 0.0, 0.0, value); }
+
+    /** 바닐라 ExperienceOrb(level, pos, direction, value): direction 이 0 이 아니면 그쪽 반공간으로 튀고 그 방향으로 몸 크기의 반만큼 밀어 놓는다. */
+    public ExperienceOrb(ChunkLevel level, int id, double x, double y, double z, double dx, double dy, double dz, int value) {
         this(level, id);
         setPos(x, y, z);
-        setYRot((float) (random.nextDouble() * 360.0));
-        setDeltaMovement((random.nextDouble() * 0.2F - 0.1F) * 2.0, random.nextDouble() * 0.2 * 2.0, (random.nextDouble() * 0.2F - 0.1F) * 2.0);
+        setYRot(random.nextFloat() * 360.0F);
+        double mx = (random.nextDouble() * 0.2 - 0.1) * 2.0;
+        double my = random.nextDouble() * 0.2 * 2.0;
+        double mz = (random.nextDouble() * 0.2 - 0.1) * 2.0;
+        double len2 = dx * dx + dy * dy + dz * dz;
+        if (len2 > 0.0 && dx * mx + dy * my + dz * mz < 0.0) {
+            mx = -mx;
+            my = -my;
+            mz = -mz;
+        }
+        double size = boundingBox().size();
+        double len = Math.sqrt(len2);
+        if (len >= 1.0E-5) setPos(x + dx / len * (size * 0.5), y + dy / len * (size * 0.5), z + dz / len * (size * 0.5));
+        setDeltaMovement(mx, my, mz);
+        if (!level.noCollision(boundingBox())) unstuckIfPossible(size);
         setValue(value);
+    }
+
+    /** unstuckIfPossible: 몸 가운데 둘레 크기 size 상자에서 몸이 들어갈 빈 곳을 찾아 옮긴다. */
+    private void unstuckIfPossible(double size) {
+        double cx = x(), cy = y() + bbHeight() / 2.0, cz = z();
+        double[] p = org.domi.furnace.server.block.FreePosition.find(level, org.domi.furnace.server.block.CollisionContext.of(this),
+                org.domi.furnace.server.block.FreePosition.ofSize(cx, cy, cz, size, size, size), cx, cy, cz, bbWidth(), bbHeight(), bbWidth());
+        if (p != null) setPos(p[0], p[1] - bbHeight() / 2.0, p[2]);
     }
 
     /** Paper ExperienceOrb(level, x, y, z, value, reason, trigger, source): 까닭이 null 이면 UNKNOWN. */
@@ -111,43 +135,49 @@ public final class ExperienceOrb extends Entity {
     @Override
     public void tick() {
         super.tick();
-        xo = x();
-        yo = y();
-        zo = z();
+        boolean colliding = !level.noCollision(boundingBox());
         if (isEyeInWater()) {
             setDeltaMovement(vx() * 0.99F, Math.min(vy() + 5.0E-4F, 0.06F), vz() * 0.99F);
-        } else {
+        } else if (!colliding) {
             applyGravity();
         }
         if (org.domi.furnace.server.block.Fluids.isLava(level.getFluidState(blockPosition()))) {
             setDeltaMovement((random.nextFloat() - random.nextFloat()) * 0.2F, 0.2F, (random.nextFloat() - random.nextFloat()) * 0.2F);
         }
-        if (!level.noCollision(boundingBox())) moveTowardsClosestSpace(x(), (boundingBox().minY() + boundingBox().maxY()) / 2.0, z());
-        if (tickCount % 20 == 1) scanForEntities();
-        if (followingPlayer != null && (followingPlayer.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR || followingPlayer.vitals().isDeadOrDying())) followingPlayer = null;
-        if (followingPlayer != null) {
-            double dx = followingPlayer.x() - x(), dy = followingPlayer.y() + followingPlayer.eyeHeight() / 2.0 - y(), dz = followingPlayer.z() - z();
-            double d = dx * dx + dy * dy + dz * dz;
-            if (d < 64.0) {
-                double f = 1.0 - Math.sqrt(d) / 8.0;
-                double len = Math.sqrt(d);
-                double k = len < 1.0E-5 ? 0.0 : f * f * 0.1 / len;   // normalize() * (f*f*0.1)
-                setDeltaMovement(vx() + dx * k, vy() + dy * k, vz() + dz * k);
-            }
+        if (tickCount % 20 == 1) scanForMerges();
+        followNearbyPlayer();
+        if (followingPlayer == null && colliding && !level.noCollision(boundingBox().move(vx(), vy(), vz()))) {
+            moveTowardsClosestSpace(x(), (boundingBox().minY() + boundingBox().maxY()) / 2.0, z());
+            hasImpulse = true;
         }
         double fallSpeed = vy();
         move(MOVER_SELF, vx(), vy(), vz());
         applyEffectsFromBlocks();
         float f = 0.98F;
         if (onGround()) f = frictionBelow() * 0.98F;
-        setDeltaMovement(vx() * f, vy() * 0.98, vz() * f);
-        if (onGround()) setDeltaMovement(vx(), -fallSpeed * 0.4, vz());   // 1.21.4: 부딪히기 전 속도의 40% 로 튄다
+        setDeltaMovement(vx() * f, vy() * f, vz() * f);
+        if (verticalCollisionBelow && fallSpeed < -(isNoGravity() ? 0.0 : defaultGravity())) setDeltaMovement(vx(), -fallSpeed * 0.4, vz());
         age++;
         if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }
 
-    private void scanForEntities() {
-        if (followingPlayer == null || distanceSqr(followingPlayer.x(), followingPlayer.y(), followingPlayer.z()) > 64.0) followingPlayer = level.getNearestPlayer(this, 8.0);
+    private void followNearbyPlayer() {
+        if (followingPlayer == null || followingPlayer.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR
+                || distanceSqr(followingPlayer.x(), followingPlayer.y(), followingPlayer.z()) > 64.0) {
+            Player near = level.getNearestPlayer(this, 8.0);
+            followingPlayer = near != null && near.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !near.vitals().isDeadOrDying() ? near : null;
+        }
+        if (followingPlayer != null) {
+            double dx = followingPlayer.x() - x(), dy = followingPlayer.y() + followingPlayer.eyeHeight() / 2.0 - y(), dz = followingPlayer.z() - z();
+            double d = dx * dx + dy * dy + dz * dz;
+            double f = 1.0 - Math.sqrt(d) / 8.0;
+            double len = Math.sqrt(d);
+            double k = len < 1.0E-5 ? 0.0 : f * f * 0.1 / len;   // normalize() * (f*f*0.1)
+            setDeltaMovement(vx() + dx * k, vy() + dy * k, vz() + dz * k);
+        }
+    }
+
+    private void scanForMerges() {
         for (ExperienceOrb o : level.getEntitiesOfClass(ExperienceOrb.class, boundingBox().inflate(0.5), this::canMerge)) merge(o);
     }
 
@@ -161,10 +191,22 @@ public final class ExperienceOrb extends Entity {
 
     /** Paper award(level, pos, amount, reason, trigger, source): 새로 만드는 구슬에만 까닭·원인이 붙는다(합쳐진 구슬은 그대로). */
     public static void award(ChunkLevel level, double x, double y, double z, int amount, String reason, java.util.UUID trigger, java.util.UUID source) {
+        awardWithDirection(level, x, y, z, 0.0, 0.0, 0.0, amount, reason, trigger, source);
+    }
+
+    /** 바닐라 awardWithDirection: 새 구슬이 (dx, dy, dz) 쪽으로 튄다(경험치 병이 맞은 면). */
+    public static void awardWithDirection(ChunkLevel level, double x, double y, double z, double dx, double dy, double dz, int amount,
+                                          String reason, java.util.UUID trigger, java.util.UUID source) {
         while (amount > 0) {
             int v = getExperienceValue(amount);
             amount -= v;
-            if (!tryMergeToExisting(level, x, y, z, v)) level.addFreshEntity(new ExperienceOrb(level, level.nextEntityId(), x, y, z, v, reason, trigger, source));
+            if (!tryMergeToExisting(level, x, y, z, v)) {
+                ExperienceOrb orb = new ExperienceOrb(level, level.nextEntityId(), x, y, z, dx, dy, dz, v);
+                orb.sourceEntityId = source;
+                orb.triggerEntityId = trigger;
+                orb.spawnReason = reason == null ? UNKNOWN : reason;
+                level.addFreshEntity(orb);
+            }
         }
     }
 
@@ -288,7 +330,7 @@ public final class ExperienceOrb extends Entity {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        health = tag.getShort("Health");
+        health = tag.contains("Health") ? tag.getShort("Health") : 5;
         age = tag.getShort("Age");
         setValue(tag.getShort("Value"));
         count = Math.max(tag.getIntOr0("Count"), 1);
