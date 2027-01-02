@@ -110,7 +110,7 @@ public final class ShimEntityDeathProbe {
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
 

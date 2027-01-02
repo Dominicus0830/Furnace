@@ -119,4 +119,10 @@ public class LecternBlockEntity extends BlockEntity {
         tag.putCompound("Book", e);
         tag.putInt("Page", page);
     }
+
+    /** 책을 떨군다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        if (LecternBlock.HAS_BOOK.is(oldState)) LecternBlock.popBook(oldState, level, pos);   // 블록 엔티티가 아니라 블록 상태를 본다
+    }
 }

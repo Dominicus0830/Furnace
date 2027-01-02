@@ -534,6 +534,32 @@ public final class BlockTicks {
         }
     }
 
+    /** 바닐라 LevelTicks.clearArea: 상자(포함) 안 칸의 예약을 버린다. */
+    public void clearArea(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        toRunThisTick.removeIf(t -> inside(t.pos, minX, minY, minZ, maxX, maxY, maxZ));
+        toRunThisTickSet.clear();
+        alreadyRunThisTick.removeIf(t -> inside(t.pos, minX, minY, minZ, maxX, maxY, maxZ));
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                Container c = containers.get(ChunkPredicateMemo.chunkKey(cx, cz));
+                if (c == null) continue;
+                int before = c.count();
+                PosTypeSet keys = c.keys();
+                c.queue().removeIf(t -> {
+                    if (!inside(t.pos, minX, minY, minZ, maxX, maxY, maxZ)) return false;
+                    keys.remove(t.pos, t.type);
+                    return true;
+                });
+                if (c.count() == before) continue;
+                size -= before - c.count();
+                c.unsaved = true;
+                Tick head = c.peek();
+                if (head == null) discard(c);
+                else if (c.listed) c.next = head.trigger;
+            }
+        }
+    }
+
     private static boolean inside(long packed, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         Pos p = Pos.of(packed);
         return p.x() >= minX && p.x() <= maxX && p.y() >= minY && p.y() <= maxY && p.z() >= minZ && p.z() <= maxZ;

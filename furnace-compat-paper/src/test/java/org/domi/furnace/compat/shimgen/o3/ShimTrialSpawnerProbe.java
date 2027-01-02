@@ -128,7 +128,7 @@ public final class ShimTrialSpawnerProbe {
         call(dataHandle, "furnaceSetBoundField", "TrialSpawnerData#totalMobsSpawned", 5);
         call(dataHandle, "furnaceSetBoundField", "TrialSpawnerData#cooldownEndsAt", 12345L);
         net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
-        check(out, "saved players", 2, saved.getList("registered_players", 11).size());
+        check(out, "saved players", 2, saved.getListOrEmpty("registered_players").size());
         check(out, "saved total mobs", 5, saved.getInt("total_mobs_spawned"));
         check(out, "saved cooldown", 12345L, saved.getLong("cooldown_ends_at"));
         for (java.util.Iterator<java.util.UUID> it = detected.iterator(); it.hasNext(); ) if (it.next().equals(u1)) it.remove();
@@ -139,7 +139,7 @@ public final class ShimTrialSpawnerProbe {
         call(be, "setEntityId", net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.util.RandomSource.create(1));
         net.minecraft.nbt.CompoundTag after2 = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
         // 1.21.4: setEntityId 는 다음 스폰 데이터가 아니라 두 설정의 spawn_potentials 를 바꾼다(TrialSpawner#overrideEntityToSpawn)
-        String overridden = after2.getCompound("normal_config").getList("spawn_potentials", 10).getCompound(0).getCompound("data").getCompound("entity").getString("id");
+        String overridden = after2.getCompoundOrEmpty("normal_config").getListOrEmpty("spawn_potentials").getCompoundOrEmpty(0).getCompoundOrEmpty("data").getCompoundOrEmpty("entity").getStringOr("id", "");
         check(out, "spawn data entity id " + (overridden.isEmpty() ? after2.toString() : ""), "minecraft:zombie", overridden);
         Object next = call(dataHandle, "furnaceBoundField", "TrialSpawnerData#nextSpawnData");
         check(out, "same next spawn data", true, next == call(dataHandle, "furnaceBoundField", "TrialSpawnerData#nextSpawnData"));

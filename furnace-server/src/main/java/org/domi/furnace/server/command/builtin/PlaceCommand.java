@@ -130,7 +130,9 @@ public final class PlaceCommand {
                                                         .then(argument("integrity", Arguments.floatArg(0.0F, 1.0F))
                                                                 .executes(c -> placeTemplate(c, true, true, true, true, false))
                                                                 .then(argument("seed", Arguments.integer())
-                                                                        .executes(c -> placeTemplate(c, true, true, true, true, true))))))))));
+                                                                        .executes(c -> placeTemplate(c, true, true, true, true, true))
+                                                                        .then(literal("strict")
+                                                                                .executes(c -> placeTemplate(c, true, true, true, true, true, true)))))))))));
     }
 
     // ------------------------------------------------------------------ feature
@@ -248,6 +250,11 @@ public final class PlaceCommand {
 
     private static int placeTemplate(CommandContext<CommandSource> c, boolean hasPos, boolean hasRot, boolean hasMirror, boolean hasIntegrity, boolean hasSeed)
             throws CommandSyntaxException {
+        return placeTemplate(c, hasPos, hasRot, hasMirror, hasIntegrity, hasSeed, false);
+    }
+
+    private static int placeTemplate(CommandContext<CommandSource> c, boolean hasPos, boolean hasRot, boolean hasMirror, boolean hasIntegrity, boolean hasSeed,
+            boolean strict) throws CommandSyntaxException {
         CommandSource source = c.getSource();
         ResourceId id = ResourceLocationArgument.getId(c, "template");
         int[] p = hasPos ? BlockPosArgument.getBlockPos(c, "pos") : sourceBlockPos(source);
@@ -287,6 +294,11 @@ public final class PlaceCommand {
             PlaceSettings st = new PlaceSettings();
             st.mirror = mirror;
             st.rotation = rotation;
+            st.knownShape = strict;
+            // strict: 2 | 816 — 모양 갱신·드롭·블록 엔티티 부작용·onPlace 를 모두 건너뛴다
+            int flags = strict ? org.domi.furnace.server.block.BlockLevel.UPDATE_CLIENTS | org.domi.furnace.server.block.BlockLevel.UPDATE_KNOWN_SHAPE
+                    | org.domi.furnace.server.block.BlockLevel.UPDATE_SUPPRESS_DROPS | org.domi.furnace.server.block.BlockLevel.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS
+                    | org.domi.furnace.server.block.BlockLevel.UPDATE_SKIP_PLACE : org.domi.furnace.server.block.BlockLevel.UPDATE_CLIENTS;
             if (integrity < 1.0F) {
                 st.processors.clear();
                 st.processors.add(new Processors.BlockRot(null, integrity));
@@ -294,10 +306,10 @@ public final class PlaceCommand {
             }
             LiveGrid grid = covering(level, minCx, minCz, maxCx, maxCz, gen.seed());
             boolean ok = TemplatePlacer.placeInWorld(template, grid.view, engine.shapes(), table, new Processor.Ctx(grid.view, table),
-                    p[0], p[1], p[2], p[0], p[1], p[2], st, createRandom(seed), 2);
+                    p[0], p[1], p[2], p[0], p[1], p[2], st, createRandom(seed), flags);
             if (!ok) throw ERROR_TEMPLATE_FAILED.create();
             complete(grid);
-            grid.commit(2);   // 템플릿·구조물 배치 flag(2) — 모양 갱신은 사본 안에서 이미 했다
+            grid.commit(flags);   // 템플릿 배치 flag — 모양 갱신은 사본 안에서 이미 했다
             post.success(source, () -> Text.translatable("commands.place.template.success", id.toString(), p[0], p[1], p[2]), true);
             return 1;
         }));

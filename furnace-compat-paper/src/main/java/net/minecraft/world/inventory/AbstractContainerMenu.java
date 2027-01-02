@@ -284,6 +284,19 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
         else java.util.Objects.checkIndex(slot, slots.size());
     }
 
+    /**
+     * 바닐라 setRemoteSlotUnsafe: 클라이언트가 이 칸을 해시 값으로 안다고 적는다. 없는 칸 번호는 버린다.
+     * 아직 붙지 않은 플러그인 창은 알릴 상대가 없다.
+     */
+    public void setRemoteSlotUnsafe(int slot, net.minecraft.network.HashedStack stack) {
+        if (slot >= 0 && slot < slots.size() && furnaceServerWindow()) org.domi.furnace.compat.nms.NmsMenuSync.receiveRemote(this, slot, stack);
+    }
+
+    /** 바닐라 setRemoteCarried: 클라이언트가 알려 준 커서(해시). */
+    public void setRemoteCarried(net.minecraft.network.HashedStack stack) {
+        if (furnaceServerWindow()) org.domi.furnace.compat.nms.NmsMenuSync.receiveRemote(this, -1, stack);
+    }
+
     /** 바닐라 broadcastFullState: 듣는 이에게 칸 전부를 다시 알리고 {@link #sendAllDataToRemote}. */
     public void broadcastFullState() {
         if (furnaceServerWindow()) {

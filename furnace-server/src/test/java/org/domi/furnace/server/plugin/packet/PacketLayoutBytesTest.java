@@ -156,7 +156,7 @@ class PacketLayoutBytesTest {
             java.util.Map.entry("client_command", java.util.Map.of("action", 2)),
             java.util.Map.entry("debug_sample_subscription", java.util.Map.of("sampleType", 1)),
             java.util.Map.entry("player_action", java.util.Map.of("action", 7, "direction", 6)),
-            java.util.Map.entry("player_command", java.util.Map.of("action", 9)),
+            java.util.Map.entry("player_command", java.util.Map.of("action", 7)),
             java.util.Map.entry("recipe_book_change_settings", java.util.Map.of("bookType", 4)),
             java.util.Map.entry("resource_pack", java.util.Map.of("action", 2)),
             java.util.Map.entry("swing", java.util.Map.of("hand", 2)),

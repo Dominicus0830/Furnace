@@ -11,10 +11,10 @@ public final class MobItemUse {
 
     private static String name(ItemStack s) { return s.isEmpty() ? "minecraft:air" : ItemTools.itemName(s); }
 
-    /** ItemStack.getUseDuration(entity): 활·방패·삼지창 72000, 쇠뇌 장전+3, 망원경 1200, 솔 200, 꾸러미 200, 엔더의 눈 0, 뿔은 악기, 그 밖은 consumable 의 시간(없으면 0). */
+    /** ItemStack.getUseDuration(entity): 활·삼지창·막는 아이템 72000, 쇠뇌 장전+3, 망원경 1200, 솔 200, 꾸러미 200, 엔더의 눈 0, 뿔은 악기, 그 밖은 consumable 의 시간(없으면 0). */
     public static int duration(ItemStack s) {
         switch (name(s)) {
-            case "minecraft:bow", "minecraft:shield", "minecraft:trident": return 72000;
+            case "minecraft:bow", "minecraft:trident": return 72000;
             case "minecraft:crossbow": return RangedWeapons.crossbowUseDuration(s);
             case "minecraft:spyglass": return 1200;
             case "minecraft:brush": return 200;
@@ -27,7 +27,8 @@ public final class MobItemUse {
         }
         if (org.domi.furnace.server.menu.BundleContents.isBundle(s)) return Bundles.USE_TICKS;
         var c = Consumables.of(s);
-        return c == null ? 0 : Consumables.consumeTicks(c);
+        if (c != null) return Consumables.consumeTicks(c);
+        return org.domi.furnace.server.item.BlocksAttacks.of(s) != null ? Shields.USE_DURATION : 0;
     }
 
     /** ItemStack.getUseAnimation. */
@@ -35,14 +36,13 @@ public final class MobItemUse {
         return switch (name(s)) {
             case "minecraft:bow" -> Anim.BOW;
             case "minecraft:crossbow" -> Anim.CROSSBOW;
-            case "minecraft:shield" -> Anim.BLOCK;
             case "minecraft:trident" -> Anim.SPEAR;
             case "minecraft:spyglass" -> Anim.SPYGLASS;
             case "minecraft:brush" -> Anim.BRUSH;
             case "minecraft:goat_horn" -> Anim.TOOT_HORN;
             default -> {
                 var c = Consumables.of(s);
-                yield c == null ? Anim.NONE : Anim.valueOf(Consumables.animation(c).toUpperCase(java.util.Locale.ROOT));
+                yield c == null ? (org.domi.furnace.server.item.BlocksAttacks.of(s) != null ? Anim.BLOCK : Anim.NONE) : Anim.valueOf(Consumables.animation(c).toUpperCase(java.util.Locale.ROOT));
             }
         };
     }

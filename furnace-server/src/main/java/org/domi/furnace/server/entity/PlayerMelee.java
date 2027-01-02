@@ -88,13 +88,10 @@ public final class PlayerMelee {
         return lvl > 0 ? (float) lvl / (lvl + 1) : 0.0F;
     }
 
-    /** postHurtEnemy 내구 감소: 검·삼지창·철퇴 1, 도끼·곡괭이·삽·괭이 2, 그 밖 0. */
+    /** ItemStack.postHurtEnemy 내구 감소: weapon.item_damage_per_attack, 없으면 0. */
     static int weaponDurabilityCost(ItemStack weapon) {
-        if (weapon.isEmpty()) return 0;
-        String n = ItemTools.itemName(weapon);
-        if (n.endsWith("_sword") || n.equals("minecraft:trident") || n.equals("minecraft:mace")) return 1;
-        if (n.endsWith("_axe") || n.endsWith("_pickaxe") || n.endsWith("_shovel") || n.endsWith("_hoe")) return 2;
-        return 0;
+        return ItemTools.component(weapon, "minecraft:weapon") instanceof java.util.Map<?, ?> m
+                ? m.get("item_damage_per_attack") instanceof Number n ? n.intValue() : 1 : 0;
     }
 
     private static float healthOf(Targetable t) {
@@ -208,6 +205,7 @@ public final class PlayerMelee {
         Targetable entity = target instanceof EnderDragonPart part ? part.parent : target;
         int cost = isLiving(entity) ? weaponDurabilityCost(weapon) : 0;   // hurtEnemy → postHurtEnemy
         if (isLiving(entity)) MaceSmash.hurtEnemy(w, p, weapon, entity);   // Item.hurtEnemy → 철퇴 스매시
+        if (isLiving(entity) && ItemTools.component(weapon, "minecraft:weapon") != null) p.awardStat("minecraft:used:" + ItemTools.itemName(weapon), 1);   // ItemStack.hurtEnemy: 무기는 쓴 횟수에 센다
         var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();   // 플러그인 마법부여 효과
         if (enchantHooks != null && isLiving(entity)) enchantHooks.attack(p, target, weapon);
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 hurtEnemy

@@ -180,7 +180,7 @@ class ParticleSoundEventsTest {
     void landingParticleCountAndCenter() {
         assertEquals(100, LandingParticles.count(10.0F, 3.0));   // ceil(7)=7 → 0.2+7/15 = 0.6667 → 100
         assertEquals((int) (150.0 * 2.5), LandingParticles.count(100.0F, 3.0));   // 상한 2.5
-        assertEquals((int) (150.0 * (double) (0.2F + 1.0F / 15.0F)), LandingParticles.count(3.5F, 3.0));   // ceil(0.5)=1
+        assertEquals((int) (150.0 * (double) (0.2F + 1.0F / 15.0F)), LandingParticles.count(4.5F, 3.0));   // 1.21.8: floor(1.5)=1
 
         var level = new RecLevel(1);
         int stone = B.defaultState("minecraft:stone");

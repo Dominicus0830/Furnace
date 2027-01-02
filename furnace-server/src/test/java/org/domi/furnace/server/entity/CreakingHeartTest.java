@@ -54,7 +54,8 @@ class CreakingHeartTest {
     @Test
     void heartSummonsProtectorWhichFreezesWhenWatched() {
         var level = new DimensionTestLevel("minecraft:overworld") {
-            @Override public int skyDarken() { return 11; }   // 밤
+            @Override public int skyDarken() { return 11; }
+            @Override public long dayTime() { return 18000L; }   // 밤
         };
         Player player = new Player(1, java.util.UUID.randomUUID(), "A", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
         player.applyMove(8.5, -60, 8.5, 0, 0, true);
@@ -65,7 +66,9 @@ class CreakingHeartTest {
         level.setBlock(log, logState, 3);
         level.setBlock(heart, B.defaultState("minecraft:creaking_heart"), 3);
         level.setBlock(heart.above(), logState, 3);
-        assertTrue(CreakingHeartBlock.ACTIVE.is(level.getBlockState(heart)), "원목 사이면 살아난다");
+        int placed = level.getBlockState(heart);
+        B.behavior(placed).tick(placed, level, heart, level.random());   // updateShape 가 예약한 1틱 뒤
+        assertTrue(CreakingHeartBlock.isAwake(level.getBlockState(heart)), "원목 사이면 살아난다");
 
         var be = assertInstanceOf(CreakingHeartBlockEntity.class, level.getBlockEntity(heart));
         Creaking creaking = null;

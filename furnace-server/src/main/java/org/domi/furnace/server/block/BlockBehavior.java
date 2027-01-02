@@ -66,13 +66,11 @@ public class BlockBehavior {
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {}
 
-    /** onRemove 기본: 블록 엔티티가 있던 블록이 다른 블록이 되면 블록 엔티티를 지운다. */
     /** EntityBlock.newBlockEntity — 블록 엔티티를 가진 블록이 만든다(아직 이식하지 않은 종류는 null). */
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return null; }
 
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (INFO.hasBlockEntity(state) && BLOCKS.blockOf(newState) != block) level.removeBlockEntity(pos);
-    }
+    /** BlockBehaviour.affectNeighborsAfterRemoval: 이 블록이 다른 블록이 된 뒤(갱신 플래그 1 이나 피스톤 이동일 때만). 블록 엔티티는 이미 지워졌다. */
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {}
 
     // ------------------------------------------------------------------ 파괴
 
@@ -285,7 +283,7 @@ public class BlockBehavior {
     public void stepOn(BlockLevel level, Pos pos, int state, org.domi.furnace.server.entity.Entity entity) {}
 
     /** fallOn(level, state, pos, entity, fallDistance): 떨어져 내려앉았다 — 기본은 낙하 피해(배수 1). */
-    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, double fallDistance) {
         entity.causeFallDamage(fallDistance, 1.0F, org.domi.furnace.server.entity.Entity.Damage.FALL);
     }
 

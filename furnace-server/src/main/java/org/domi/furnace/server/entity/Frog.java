@@ -156,7 +156,7 @@ public class Frog extends Animal implements ImplicitComponents {
     @Override public boolean isPushedByFluid() { return false; }
 
     @Override
-    protected int calculateFallDamage(float distance, float multiplier) { return super.calculateFallDamage(distance, multiplier) - 5; }
+    protected int calculateFallDamage(double distance, float multiplier) { return super.calculateFallDamage(distance, multiplier) - 5; }
 
     @Override
     protected void travel(float inX, float inY, float inZ) {

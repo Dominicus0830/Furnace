@@ -183,7 +183,10 @@ class EntityNbtDisplayTest {
     void textDisplayRoundTripsTextAlignmentAndFlags() {
         var level = new BlockPlacementTest.TestLevel();
         NbtCompound in = display("minecraft:text_display");
-        in.putString("text", "{\"color\":\"red\",\"text\":\"Hello\"}");
+        NbtCompound text = new NbtCompound();
+        text.putString("text", "Hello");
+        text.putString("color", "red");
+        in.put("text", text);   // 1.21.5~: 컴포넌트는 NBT
         in.putString("alignment", "left");
         in.putBoolean("shadow", true);
         in.putBoolean("see_through", true);
@@ -200,7 +203,7 @@ class EntityNbtDisplayTest {
         assertFalse(out.getBoolean("default_background"));
         assertTrue(out.contains("default_background"), "꺼진 플래그도 항상 쓴다(바닐라)");
         assertEquals(120, out.getIntOr0("line_width"));
-        assertEquals("Hello", org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize((String) out.tags().get("text")).getString());
+        assertEquals("Hello", org.domi.furnace.server.item.Codecs.textOrNull(out.tags().get("text")).getString());
         // 오른쪽 정렬 + 기본 배경
         NbtCompound in2 = display("minecraft:text_display");
         in2.putString("alignment", "right");
@@ -216,10 +219,10 @@ class EntityNbtDisplayTest {
     void unparsableTextKeepsTheCurrentText() {
         var level = new BlockPlacementTest.TestLevel();
         NbtCompound in = display("minecraft:text_display");
-        in.putString("text", "{\"text\":\"Hello\"}");
+        in.putString("text", "Hello");
         Display.TextDisplay d = (Display.TextDisplay) Entities.load(level, in);
         NbtCompound bad = new NbtCompound();
-        bad.putString("text", "{\"text\":");
+        bad.put("text", new NbtCompound());
         d.readAdditionalSaveData(bad);
         assertEquals("Hello", d.text().getString(), "바닐라: 파싱 예외면 경고만 하고 글자를 그대로 둔다");
     }
@@ -282,14 +285,14 @@ class EntityNbtDisplayTest {
         particle.putString("type", "minecraft:dust");
         particle.putList("color", floats(1.0F, 0.5F, 0.0F));
         particle.putFloat("scale", 2.0F);
-        in.putCompound("Particle", particle);
+        in.putCompound("custom_particle", particle);
         NbtCompound pc = new NbtCompound();
         pc.putString("potion", "minecraft:poison");
         in.putCompound("potion_contents", pc);
         AreaEffectCloud cloud = (AreaEffectCloud) Entities.load(level, in);
         assertEquals(new ParticleOptions.Dust(0xFFFF7F00, 2.0F), cloud.getParticle());
         NbtCompound out = cloud.save();
-        NbtCompound p2 = (NbtCompound) out.tags().get("Particle");
+        NbtCompound p2 = (NbtCompound) out.tags().get("custom_particle");
         assertEquals("minecraft:dust", p2.tags().get("type"));
         assertEquals("minecraft:poison", ((NbtCompound) out.tags().get("potion_contents")).tags().get("potion"));
     }

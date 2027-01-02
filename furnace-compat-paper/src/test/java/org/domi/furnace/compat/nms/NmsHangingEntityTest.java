@@ -101,7 +101,7 @@ class NmsHangingEntityTest {
         Entity e = EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         ItemFrame f = assertInstanceOf(ItemFrame.class, e);
         assertEquals(Direction.SOUTH, f.getDirection(), "바닐라 필드 기본값");
-        f.load(frameTag(x, 4, true));
+        f.furnaceLoad(frameTag(x, 4, true));
         assertEquals(Direction.WEST, f.getDirection());
         assertEquals(90.0F, f.getYRot(), "ItemFrame#setDirection: 수평이면 yRot = 2D 값 × 90");
         assertEquals(0.0F, f.getXRot());
@@ -127,7 +127,7 @@ class NmsHangingEntityTest {
     @Test
     void detachedFrameWithoutItemKeepsRotationZeroAndVerticalFacing() {
         ItemFrame f = (ItemFrame) EntityType.byString("glow_item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-        f.load(frameTag(at.x(), 1, false));
+        f.furnaceLoad(frameTag(at.x(), 1, false));
         assertEquals(0, f.getRotation(), "빈 액자는 ItemRotation 을 읽지 않는다");
         assertEquals(Direction.UP, f.getDirection());
         assertEquals(-90.0F, f.getXRot(), "위를 보면 xRot = −90");
@@ -140,8 +140,8 @@ class NmsHangingEntityTest {
     void unknownItemIdCountsAsEmptyLikeVanilla() {
         ItemFrame f = (ItemFrame) EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
         CompoundTag tag = frameTag(at.x(), 3, true);
-        tag.getCompound("Item").putString("id", "minecraft:no_such_item");
-        f.load(tag);
+        tag.getCompoundOrEmpty("Item").putString("id", "minecraft:no_such_item");
+        f.furnaceLoad(tag);
         assertEquals(0, f.getRotation(), "바닐라 ItemStack.parse 가 모르는 id 를 빈 스택으로 — ItemRotation 을 읽지 않는다");
     }
 
@@ -151,7 +151,7 @@ class NmsHangingEntityTest {
         CompoundTag tag = frameTag(at.x(), 0, false);
         tag.remove("Facing");
         tag.putByte("facing", (byte) 3);   // 2D 3 = 동
-        p.load(tag);
+        p.furnaceLoad(tag);
         assertEquals(Direction.EAST, p.getDirection());
         assertEquals(270.0F, p.getYRot());
         assertEquals(7.0F, p.getXRot(), "HangingEntity#setDirection 은 xRot 을 건드리지 않는다");
@@ -164,7 +164,7 @@ class NmsHangingEntityTest {
         int x = at.x() + 4;
         on(() -> { world.getBlockAt(x, at.y(), at.z() + 1).setType(Material.STONE); return null; });
         Entity e = EntityType.byString("item_frame").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-        e.load(frameTag(x, 2, true));   // 북쪽을 봄(남쪽 블록에 붙음)
+        e.furnaceLoad(frameTag(x, 2, true));   // 북쪽을 봄(남쪽 블록에 붙음)
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         ItemFrame f = (ItemFrame) e;
         try {

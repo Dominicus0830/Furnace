@@ -417,7 +417,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     public void setTicksLived(int ticks) { if (writable()) e.tickCount = ticks; }
 
     @Override
-    public float fallDistance() { check(); return e.fallDistance; }
+    public float fallDistance() { check(); return (float) e.fallDistance; }
 
     @Override
     public void setFallDistance(float distance) { if (writable()) e.fallDistance = distance; }
@@ -449,9 +449,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     @Override
     public void setFreezeLocked(boolean locked) { if (writable()) e.freezeLocked = locked; }
 
-    /** 바닐라 Entity.getFireImmuneTicks = 1(플레이어만 20). */
+    /** 바닐라 Entity.getFireImmuneTicks = 0(플레이어만 20). */
     @Override
-    public int fireImmuneTicks() { check(); return 1; }
+    public int fireImmuneTicks() { check(); return 0; }
 
     @Override
     public boolean visualFire() { check(); return e.hasVisualFire(); }

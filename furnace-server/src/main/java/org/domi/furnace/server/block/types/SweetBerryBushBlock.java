@@ -13,7 +13,7 @@ import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.entity.ItemStack;
 
 @VanillaPort("net.minecraft.world.level.block.SweetBerryBushBlock")
-public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock {
+public class SweetBerryBushBlock extends VegetationBlock implements BonemealableBlock {
 
     private static final Prop AGE = B.prop("age");
 

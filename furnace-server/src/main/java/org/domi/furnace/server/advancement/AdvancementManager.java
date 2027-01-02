@@ -3,7 +3,6 @@
 package org.domi.furnace.server.advancement;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.domi.furnace.server.data.StrictJson;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
 import org.domi.furnace.server.loot.LootRegistries;
@@ -135,7 +135,7 @@ public final class AdvancementManager {
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             if (disabled(id)) continue;
             try (InputStream in = e.getValue().open().get()) {
-                prepared.put(id, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+                prepared.put(id, StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8)));
             } catch (Exception ex) {
                 log.error("Couldn't parse data file {} from {}", id, file, ex);
             }

@@ -3193,7 +3193,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
                 Player p = loadedPlayer();
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && correctionTpId != -1) {
+                    acceptRotationWhileAwaiting(p, yaw, pitch);
+                } else if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
@@ -3210,7 +3212,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
                 Player p = loadedPlayer();
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && correctionTpId != -1) {
+                    acceptRotationWhileAwaiting(p, yaw, pitch);
+                } else if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
@@ -3488,6 +3492,28 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
                 Player actor = player;
                 if (actor != null) handleSetJigsawBlock(actor, bp, n, t, pl, finalState, joint, selection, placement);
+            }
+            case PacketIds.PLAY_SERVERBOUND_SET_TEST_BLOCK -> { // set_test_block: 칸, 모드(VarInt), 메시지(String)
+                int[] bp = Types.readBlockPos(frame);
+                int mode = Types.readVarInt(frame);
+                String message = Types.readString(frame, 32767);
+                Player actor = player;
+                if (actor != null) handleSetTestBlock(actor, bp, org.domi.furnace.server.gametest.TestBlockMode.byId(mode), message);
+            }
+            case PacketIds.PLAY_SERVERBOUND_TEST_INSTANCE_BLOCK_ACTION -> { // 칸, 동작(VarInt), 데이터(시험 id?, 크기 VarInt 3, 회전, 엔티티 무시, 상태, 오류 글?)
+                int[] bp = Types.readBlockPos(frame);
+                int action = Types.readVarInt(frame);
+                String test = frame.readBoolean() ? Types.readString(frame, 32767) : null;
+                int sx = Types.readVarInt(frame), sy = Types.readVarInt(frame), sz = Types.readVarInt(frame);
+                int rotation = Types.readVarInt(frame);
+                boolean ignore = frame.readBoolean();
+                int status = Types.readVarInt(frame);
+                org.domi.furnace.api.text.Text error = frame.readBoolean()
+                        ? org.domi.furnace.server.item.Codecs.textOrNull(org.domi.furnace.server.item.NbtVals.readNetwork(frame)) : null;
+                var data = new org.domi.furnace.server.block.entity.TestInstanceBlockEntity.Data(test, sx, sy, sz, rotation >= 0 && rotation < 4 ? rotation : 0,
+                        ignore, org.domi.furnace.server.block.entity.TestInstanceBlockEntity.Status.byId(status), error);
+                Player actor = player;
+                if (actor != null) handleTestInstanceAction(actor, bp, action >= 0 && action <= 6 ? action : 0, data);
             }
             case PacketIds.PLAY_SERVERBOUND_SET_STRUCTURE_BLOCK -> { // set_structure_block: 칸, 동작·모드(VarInt), 이름(String), 오프셋 3 byte(±48), 크기 3 byte(0~48), 미러·회전(VarInt), 메타데이터(String 128), 완전성 float(0~1), 시드 VarLong, 플래그 byte(1 엔티티 무시·2 공기 보기·4 상자 보기·8 엄격하게 놓기)
                 int[] bp = Types.readBlockPos(frame);
@@ -4513,7 +4539,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         } else if (e instanceof org.domi.furnace.server.entity.Mob mob && !(e instanceof org.domi.furnace.server.entity.Villager) && action == 0) {
             var inv = p.inventory();
-            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
+            var held = inv.get(hand == 0 ? inv.heldWindowSlot() : 45);
+            if (mob.interact(p, hand, held, region) || mob.equipOnInteract(p, hand, held)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Villager vv && action == 0) {
             // 바닐라 Villager.mobInteract(웅크려도 같다): 아기·거래 없음은 불만 표시, 거래가 있으면 특별 가격을 갱신하고 거래 화면
             switch (vv.mobInteract(p, hand == 0, holdsVillagerSpawnEgg(p, hand))) {
@@ -6557,6 +6584,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
+    /** 바닐라 handleMovePlayer: 텔레포트 확인을 기다리는 동안의 이동 패킷은 위치는 버리고 회전만 받는다(absSnapRotationTo). */
+    private void acceptRotationWhileAwaiting(Player p, float yaw, float pitch) {
+        iyaw = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yaw);
+        ipitch = Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(pitch), -90.0F, 90.0F);
+        float y = iyaw, x = ipitch;
+        p.runOnOwner(() -> p.applyRotation(y, x, p.onGround()));
+    }
+
     private void acceptRiding(Player p, float yaw, float pitch, boolean g) {
         ix = p.x();
         iy = p.y();
@@ -6568,8 +6603,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * player_command 의 탈것 쪽(바닐라 handlePlayerCommand): 5 START_RIDING_JUMP(조종 중인 말이 점프할 수 있고 세기 > 0),
-     * 6 STOP_RIDING_JUMP, 7 OPEN_INVENTORY(탄 것이 HasCustomInventoryScreen 이면 그 창 — 말·상자 배).
+     * player_command 의 탈것 쪽(바닐라 handlePlayerCommand): 3 START_RIDING_JUMP(조종 중인 말이 점프할 수 있고 세기 > 0),
+     * 4 STOP_RIDING_JUMP, 5 OPEN_INVENTORY(탄 것이 HasCustomInventoryScreen 이면 그 창 — 말·상자 배).
      */
     private static void handleRidingCommand(Player p, int action, int data) {
         var v = p.vehicle();
@@ -6693,6 +6728,45 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 actor.sendSystemMessage(org.domi.furnace.api.text.Text.translatable("structure_block.invalid_structure_name", name), false);
             }
             be.setChanged(level);
+            level.sendBlockUpdated(pos);
+        });
+    }
+
+    private void handleSetTestBlock(Player actor, int[] bp, org.domi.furnace.server.gametest.TestBlockMode mode, String message) {
+        if (!canUseGameMasterBlocks(actor)) return;
+        var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
+        world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
+            var level = region.level();
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.TestBlockEntity be)) return;
+            be.setMode(mode, level);
+            be.setMessage(message);
+            be.setChanged(level);
+            level.sendBlockUpdated(pos);
+        });
+    }
+
+    /** 바닐라 handleTestInstanceBlockAction: 0 INIT·1 QUERY 는 설명만 답하고, 나머지는 데이터를 넣고 동작한다(3 RESET·4 SAVE·5 EXPORT·6 RUN). */
+    private void handleTestInstanceAction(Player actor, int[] bp, int action,
+                                          org.domi.furnace.server.block.entity.TestInstanceBlockEntity.Data data) {
+        if (!canUseGameMasterBlocks(actor)) return;
+        var core = login.core;
+        var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
+        world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
+            var level = (org.domi.furnace.server.world.RegionLevel) region.level();
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.TestInstanceBlockEntity be)) return;
+            if (action <= 1) {
+                actor.send(org.domi.furnace.server.gametest.TestStatusPacket.of(level.world(), data.test(), action == 1));
+                return;
+            }
+            be.set(data, level);
+            java.util.function.Consumer<org.domi.furnace.api.text.Text> feedback = t -> actor.sendSystemMessage(t, false);
+            switch (action) {
+                case 3 -> be.resetTest(level, feedback);
+                case 4 -> be.saveTest(level, feedback);
+                case 5 -> org.domi.furnace.server.gametest.TestActions.export(be, level, feedback);
+                case 6 -> org.domi.furnace.server.gametest.TestActions.run(core, be, level, feedback);
+                default -> { }
+            }
             level.sendBlockUpdated(pos);
         });
     }

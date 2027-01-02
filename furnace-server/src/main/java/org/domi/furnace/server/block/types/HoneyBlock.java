@@ -13,7 +13,7 @@ public class HoneyBlock extends HalfTransparentBlock {
     public HoneyBlock(int block) { super(block); }
 
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, double fallDistance) {
         entity.playSound("minecraft:block.honey_block.slide", 1.0F, 1.0F);
         entity.broadcastEntityEvent((byte) 54);
         if (entity.causeFallDamage(fallDistance, 0.2F, org.domi.furnace.server.entity.Entity.Damage.FALL)) {

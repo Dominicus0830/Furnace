@@ -202,11 +202,12 @@ public class Ghast extends FlyingMob implements Enemy {
             }
             boolean water = ghast.isInWater(), lava = ghast.isInLava();
             double[] to = {ghast.x() + dx, ghast.y() + dy, ghast.z() + dz};
-            for (Pos p : BoxTraversal.passed(ghast.x(), ghast.y(), ghast.z(), to[0], to[1], to[2], moved)) {
-                if (box.intersects(new AABB(p.x(), p.y(), p.z(), p.x() + 1, p.y() + 1, p.z() + 1))) continue;
-                if (!traversable(p, to, water, lava)) return false;
-            }
-            return true;
+            boolean[] ok = {true};
+            BoxTraversal.forEach(ghast.x(), ghast.y(), ghast.z(), to[0], to[1], to[2], moved, (p, step) -> {
+                if (!box.intersects(new AABB(p.x(), p.y(), p.z(), p.x() + 1, p.y() + 1, p.z() + 1)) && !traversable(p, to, water, lava)) ok[0] = false;
+                return ok[0];
+            });
+            return ok[0];
         }
 
         /** to 가 null 이면 길 검사가 아닌 둘레 검사. */

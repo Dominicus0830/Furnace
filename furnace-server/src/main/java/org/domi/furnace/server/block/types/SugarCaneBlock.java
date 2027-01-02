@@ -34,9 +34,9 @@ public class SugarCaneBlock extends BlockBehavior {
                 int age = AGE.intValue(state);
                 if (age == 15) {
                     B.grow(level, pos.above(), defaultState(), 3);   // 플러그인 BlockGrowEvent — 취소돼도 나이는 0(CraftBukkit)
-                    level.setBlock(pos, AGE.withInt(state, 0), 4);
+                    level.setBlock(pos, AGE.withInt(state, 0), BlockLevel.UPDATE_NONE);
                 } else {
-                    level.setBlock(pos, AGE.withInt(state, age + 1), 4);
+                    level.setBlock(pos, AGE.withInt(state, age + 1), BlockLevel.UPDATE_NONE);
                 }
             }
         }

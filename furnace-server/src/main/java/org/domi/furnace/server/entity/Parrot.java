@@ -284,7 +284,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal, ImplicitCompo
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return null; }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) { return false; }
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) { return false; }
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {

@@ -120,8 +120,8 @@ public class SculkSensorBlockEntity extends BlockEntity implements VibrationSyst
 
         @Override
         public boolean canReceiveVibration(ChunkLevel level, Pos pos, GameEvent event, GameEventContext ctx) {
-            return !pos.equals(blockPos) || event != GameEvent.BLOCK_DESTROY && event != GameEvent.BLOCK_PLACE
-                    ? SculkSensorBlock.canActivate(blockState()) : false;
+            if (pos.equals(blockPos) && (event == GameEvent.BLOCK_DESTROY || event == GameEvent.BLOCK_PLACE)) return false;
+            return event.frequency() != 0 && SculkSensorBlock.canActivate(blockState());
         }
 
         @Override

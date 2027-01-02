@@ -4,7 +4,6 @@
 package org.domi.furnace.server.recipe;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.io.InputStream;
@@ -16,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.data.StrictJson;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
@@ -228,7 +228,7 @@ public final class RecipeManager {
             ResourceId file = e.getKey();
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             try (InputStream in = e.getValue().open().get()) {
-                prepared.put(id, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+                prepared.put(id, StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
             } catch (Exception ex) {
                 log.error("Couldn't parse data file {} from {}", id, file, ex);
             }

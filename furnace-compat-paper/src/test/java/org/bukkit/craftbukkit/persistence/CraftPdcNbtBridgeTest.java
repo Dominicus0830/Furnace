@@ -23,9 +23,9 @@ class CraftPdcNbtBridgeTest {
         c.set(B, PersistentDataType.INTEGER, 42);
         net.minecraft.nbt.CompoundTag tag = c.toTagCompound();
         assertEquals(2, tag.size());
-        assertEquals("t:a", tag.getAllKeys().stream().sorted().findFirst().orElseThrow());
-        assertEquals("hello", ((net.minecraft.nbt.StringTag) tag.get("t:a")).getAsString());
-        assertEquals(42, ((net.minecraft.nbt.IntTag) tag.get("t:b")).getAsInt());
+        assertEquals("t:a", tag.keySet().stream().sorted().findFirst().orElseThrow());
+        assertEquals("hello", ((net.minecraft.nbt.StringTag) tag.get("t:a")).value());
+        assertEquals(42, ((net.minecraft.nbt.IntTag) tag.get("t:b")).intValue());
         tag.putInt("t:b", 7);
         assertEquals(42, c.get(B, PersistentDataType.INTEGER), "복사본을 고쳐도 컨테이너는 그대로");
         assertNotSame(tag, c.toTagCompound());

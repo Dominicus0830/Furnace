@@ -57,7 +57,7 @@ class Inventory {
     private final Store store;
     private final NonNullList<ItemStack> items;
     /** 방어구·왼손·동물 갑옷·안장 칸(Paper 몸통이 읽는다). */
-    private final net.minecraft.world.entity.EntityEquipment equipment;
+    public final net.minecraft.world.entity.EntityEquipment equipment;
     private int selected;
     public final Player player;
     /** 마지막으로 서버와 맞춘 selected(필드를 직접 쓴 것과 서버가 바꾼 것을 가른다). */

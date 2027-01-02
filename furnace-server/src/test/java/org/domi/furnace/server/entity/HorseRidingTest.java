@@ -154,8 +154,8 @@ class HorseRidingTest {
         p.runOwnerTasks();   // 탄 플레이어의 피해는 주인 스레드 작업으로 넘어간다
         float lost = horseBefore - h.health();
         assertTrue(lost > 0.0F, "땅에 닿았다는 패킷에서 낙하 피해");
-        assertEquals(5.0F, lost, 1e-6F, "말: (15 - 6) * 0.5 올림");
-        assertEquals(12.0F, riderBefore - p.vitals().health(), 1e-6F, "탄 사람: 15 - 3");
+        assertEquals(7.0F, lost, 1e-6F, "말: (20 - 6) * 0.5 올림");
+        assertEquals(17.0F, riderBefore - p.vitals().health(), 1e-6F, "탄 사람: 20 - 3");
         assertTrue(h.onGround());
     }
 

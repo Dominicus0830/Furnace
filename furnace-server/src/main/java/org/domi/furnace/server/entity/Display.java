@@ -251,7 +251,6 @@ public abstract class Display extends Entity {
     public static class TextDisplay extends Display {
         public static final int DATA_TEXT = EntityDataIds.Display_TextDisplay_DATA_TEXT_ID, DATA_LINE_WIDTH = EntityDataIds.Display_TextDisplay_DATA_LINE_WIDTH_ID, DATA_BACKGROUND = EntityDataIds.Display_TextDisplay_DATA_BACKGROUND_COLOR_ID, DATA_TEXT_OPACITY = EntityDataIds.Display_TextDisplay_DATA_TEXT_OPACITY_ID, DATA_FLAGS = EntityDataIds.Display_TextDisplay_DATA_STYLE_FLAGS_ID;
         public static final byte FLAG_SHADOW = 1, FLAG_SEE_THROUGH = 2, FLAG_USE_DEFAULT_BACKGROUND = 4, FLAG_ALIGN_LEFT = 8, FLAG_ALIGN_RIGHT = 16;
-        private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(TextDisplay.class);
 
         public TextDisplay(ChunkLevel level, int id) { super(EntityType.TEXT_DISPLAY, level, id); }
 
@@ -295,7 +294,7 @@ public abstract class Display extends Entity {
         @Override
         protected void addAdditionalSaveData(NbtCompound tag) {
             super.addAdditionalSaveData(tag);
-            tag.putString("text", text().toJson());
+            tag.put("text", org.domi.furnace.server.item.Codecs.textNbt(text()));   // 1.21.5~: 글은 JSON 글자가 아니라 NBT 컴포넌트
             tag.putInt("line_width", (Integer) entityData.get(DATA_LINE_WIDTH));
             tag.putInt("background", (Integer) entityData.get(DATA_BACKGROUND));
             tag.putByte("text_opacity", ((Number) entityData.get(DATA_TEXT_OPACITY)).byteValue());
@@ -322,18 +321,8 @@ public abstract class Display extends Entity {
                 else if (ALIGNMENTS[2].equals(a)) f |= FLAG_ALIGN_RIGHT;
             }
             setFlags(f);
-            if (tag.tags().get("text") instanceof String json) {
-                org.domi.furnace.api.text.Text parsed = null;
-                boolean failed = false;
-                try {
-                    parsed = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
-                } catch (RuntimeException e) {
-                    // 바닐라: 예외면 경고만 하고 기존 글자를 그대로 둔다(fromJson 이 null 이면 빈 글자).
-                    failed = true;
-                    LOG.warn("Failed to parse display entity text {}", json);
-                }
-                if (!failed) setText(parsed != null ? parsed : org.domi.furnace.api.text.Text.empty());
-            }
+            var parsed = org.domi.furnace.server.item.Codecs.textOrNull(tag.tags().get("text"));   // 못 읽으면 기존 글자를 둔다
+            if (parsed != null) setText(parsed);
         }
     }
 }

@@ -1,4 +1,4 @@
-// 1.21.3: 블록 효과는 move 가 아니라 applyEffectsFromBlocks 에서, 틱이 시작한 자리부터 지금 자리까지 지나온 칸을 모두 본다.
+// 1.21.8: 블록 효과는 move 가 아니라 applyEffectsFromBlocks 에서, 틱이 시작한 자리부터 지금 자리까지 지나온 칸을 모두 본다.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,8 +53,7 @@ class BlockEffectsAlongPathTest {
         var level = new Lvl();
         level.setBlock(new Pos(3, -60, 0), B.defaultState("minecraft:powder_snow"), 2);
         var e = item(level, 0.5, -59.95, 0.5);
-        e.recordMovementThroughBlocks(0.5, -59.95, 0.5, 6.5, -59.95, 0.5);
-        e.setPos(6.5, -59.95, 0.5);
+        e.move(Entity.MOVER_SELF, 6.0, 0.0, 0.0);
         e.setOldPosAndRot();
         e.applyEffectsFromBlocks();
         assertTrue(e.isInPowderSnow());
@@ -63,18 +62,24 @@ class BlockEffectsAlongPathTest {
         assertFalse(e.isInPowderSnow(), "적어 둔 이동은 한 번 쓰고 지운다");
     }
 
+    private static List<Pos> cells(double fx, double fy, double fz, double tx, double ty, double tz, AABB box) {
+        List<Pos> out = new ArrayList<>();
+        BoxTraversal.forEach(fx, fy, fz, tx, ty, tz, box, (p, step) -> out.add(p));
+        return out;
+    }
+
     @Test
     void longMoveWalksThePathBeforeTheBody() {
         var box = new AABB(3.25, 0.0, 0.25, 3.75, 0.5, 0.75).deflate(1.0E-5F);
         List<Pos> out = new ArrayList<>();
-        BoxTraversal.cells(0.5, 0.0, 0.5, 3.5, 0.0, 0.5, box).forEach(out::add);
+        out = cells(0.5, 0.0, 0.5, 3.5, 0.0, 0.5, box);
         assertEquals(new Pos(1, 0, 0), out.get(0));
         assertEquals(new Pos(3, 0, 0), out.get(out.size() - 1));
         assertFalse(BoxTraversal.isLong(0, 0, 0, 0.99, 0, 0));
         assertTrue(BoxTraversal.isLong(0, 0, 0, 1.0, 0, 0));
     }
 
-    /** 목록 없이 미리 보는 {@link BoxTraversal#onlyAir} 는 {@link BoxTraversal#cells} 의 칸이 모두 공기일 때만, 그리고 그때는 꼭 참이다. */
+    /** 목록 없이 미리 보는 {@link BoxTraversal#onlyAir} 는 {@link BoxTraversal#forEach} 의 칸이 모두 공기일 때만, 그리고 그때는 꼭 참이다. */
     @Test
     void onlyAirAgreesWithTheCellList() {
         var level = new Lvl();
@@ -90,7 +95,7 @@ class BlockEffectsAlongPathTest {
             if (!BoxTraversal.isLong(fx, fy, fz, tx, ty, tz)) continue;
             var box = new AABB(tx - w / 2, ty, tz - w / 2, tx + w / 2, ty + w, tz + w / 2).deflate(1.0E-5F);
             boolean air = true;
-            for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) air &= B.isAir(level.getBlockState(p));
+            for (Pos p : cells(fx, fy, fz, tx, ty, tz, box)) air &= B.isAir(level.getBlockState(p));
             assertEquals(air, BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box), "길 " + i);
             if (air) empty++;
             else blocked++;

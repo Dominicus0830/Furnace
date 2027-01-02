@@ -241,7 +241,7 @@ public abstract class AbstractHorse extends Animal {
 
     /** AbstractHorse.causeFallDamage: 피해가 있으면 나와 승객의 승객까지 같은 피해(LivingEntity 의 것을 부르지 않는다). */
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         if (distance > 1.0F) playSound("entity.horse.land", 0.4F, 1.0F);
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg <= 0) return false;
@@ -251,7 +251,7 @@ public abstract class AbstractHorse extends Animal {
     }
 
     /** 나는 같은 피해, 승객은 저마다 causeFallDamage(propagateFallToPassengers — 1.21.5+ 는 승객 몸으로 다시 계산한다). */
-    protected final void hurtWithPassengers(Damage fall, int dmg, float distance, float multiplier) {
+    protected final void hurtWithPassengers(Damage fall, int dmg, double distance, float multiplier) {
         hurt(fall, dmg);
         for (Rider r : passengers()) {
             if (r instanceof Entity e) e.causeFallDamage(distance, multiplier, fall);

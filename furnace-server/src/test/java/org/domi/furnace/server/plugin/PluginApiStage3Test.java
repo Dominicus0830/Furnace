@@ -633,7 +633,7 @@ class PluginApiStage3Test {
             r.adopt(p);
             p.currentLevel = r.level();
             var pick = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:diamond_pickaxe"), 1, org.domi.furnace.server.item.ComponentPatch.of(
-                    java.util.Map.of("minecraft:enchantments", java.util.Map.of("levels", java.util.Map.of("minecraft:mending", 1)), "minecraft:damage", 100)));
+                    java.util.Map.of("minecraft:enchantments", java.util.Map.of("minecraft:mending", 1), "minecraft:damage", 100)));
             int ws = p.inventory().heldWindowSlot();
             p.inventory().set(ws, pick);
             int[] rest = new int[3];

@@ -72,7 +72,7 @@ class LazySnapshotIdentityTest {
             case "minecraft:item_name" -> "{\"text\":\"n" + v + "\",\"bold\":true}";
             case "minecraft:lore" -> List.of("\"첫 줄 " + v + "\"", "{\"text\":\"둘째\",\"italic\":false}");
             case "minecraft:enchantments" -> v % 2 == 0 ? m("sharpness", 1 + v % 5)
-                    : m("levels", m("unbreaking", 3, "sharpness", 1 + v % 5), "show_in_tooltip", false);
+                    : m("unbreaking", 3, "sharpness", 1 + v % 5);
             case "minecraft:stored_enchantments" -> m("mending", 1, "efficiency", 1 + v % 5);
             case "minecraft:custom_data" -> v % 2 == 0 ? m("a", v, "b", "x", "PublicBukkitValues", m("myplugin:level", v)) : "{a:1b,b:[I;1," + v + "]}";
             case "minecraft:dyed_color" -> v * 65599 & 0xFFFFFF;

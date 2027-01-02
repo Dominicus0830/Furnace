@@ -309,7 +309,7 @@ public class Wolf extends TamableAnimal implements NeutralMob, ImplicitComponent
             }
             boolean dye = name.endsWith("_dye") && isOwnedBy(p);
             if (!dye) {
-                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> 가위로 벗기기 -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
+                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> (가위로 벗기기는 Entity.shearInteract) -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
                     usePlayerItem(p, hand, held);   // consume(1): 크리에이티브는 줄지 않는다

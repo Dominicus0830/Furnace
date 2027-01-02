@@ -31,7 +31,7 @@ class BlockBreakingTest {
     private static ItemStack stack(String item) { return new ItemStack(ItemContext.id("minecraft:item", item), 1); }
 
     private static ItemStack enchanted(String item, String ench, int level) {
-        Map<String, Object> raw = Map.of("minecraft:enchantments", Map.of("levels", Map.of(ench, level)));
+        Map<String, Object> raw = Map.of("minecraft:enchantments", Map.of(ench, level));
         return new ItemStack(ItemContext.id("minecraft:item", item), 1, ComponentPatch.of(raw));
     }
 
@@ -233,9 +233,9 @@ class BlockBreakingTest {
         int stone = B.defaultState("minecraft:stone");
         BlockBehavior b = BlockBehaviors.of(stone);
         Player p = player(GameMode.SURVIVAL, true);
-        Map<String, Object> mods = Map.of("modifiers", List.of(
+        List<Object> mods = List.of(
                 Map.of("type", "minecraft:block_break_speed", "id", "test:speed", "amount", 1.0, "operation", "add_value", "slot", "mainhand"),
-                Map.of("type", "minecraft:mining_efficiency", "id", "test:eff", "amount", 2.0, "operation", "add_value", "slot", "mainhand")));
+                Map.of("type", "minecraft:mining_efficiency", "id", "test:eff", "amount", 2.0, "operation", "add_value", "slot", "mainhand"));
         ItemStack pick = new ItemStack(ItemContext.id("minecraft:item", "minecraft:diamond_pickaxe"), 1, ComponentPatch.of(Map.of("minecraft:attribute_modifiers", mods)));
         // (8 + 2) × (1 + 1) = 20. 도구 속도가 1 이하(맨손)면 채굴 효율은 더하지 않는다
         assertEquals(20.0F / 1.5F / 30.0F, b.getDestroyProgress(stone, actor(p, pick), level, Pos.ZERO), 1e-7);

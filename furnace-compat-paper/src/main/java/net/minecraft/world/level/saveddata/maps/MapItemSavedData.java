@@ -105,9 +105,9 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     private static String dimensionName(net.minecraft.nbt.CompoundTag tag) {
         net.minecraft.nbt.Tag raw = tag.get("dimension");
         if (raw instanceof net.minecraft.nbt.NumericTag n) {
-            int number = n.getAsInt();
+            int number = n.intValue();
             if (number >= 10) {
-                long least = tag.getLong("UUIDLeast"), most = tag.getLong("UUIDMost");
+                long least = tag.getLongOr("UUIDLeast", 0L), most = tag.getLongOr("UUIDMost", 0L);
                 org.bukkit.World world = least != 0L && most != 0L ? org.bukkit.Bukkit.getWorld(new java.util.UUID(most, least)) : null;
                 return world == null ? "bukkit:_invalidworld_" : "minecraft:" + world.getName().toLowerCase(java.util.Locale.ENGLISH);
             }
@@ -115,7 +115,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
             if (number == 0) return "minecraft:overworld";
             if (number == 1) return "minecraft:the_end";
         } else if (raw instanceof net.minecraft.nbt.StringTag s) {
-            ResourceLocation name = ResourceLocation.tryParse(s.getAsString());
+            ResourceLocation name = ResourceLocation.tryParse(s.value());
             if (name != null) return name.toString();
         }
         throw new IllegalArgumentException("Invalid map dimension: " + raw);
@@ -134,7 +134,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         // 겉모양(중심·차원·배율·추적·잠금)은 이 객체의 공개 필드가 바닐라 값이다
         now = new ChunkInternals.MapContents(furnaceInfo(), now.colors(), now.decorations(), now.banners(), now.frames(), now.trackedCount());
         net.minecraft.nbt.CompoundTag made = net.minecraft.nbt.CompoundTag.fromFurnace(bridge.mapWrite(now));
-        for (String key : made.getAllKeys()) tag.put(key, made.get(key));
+        for (String key : made.keySet()) tag.put(key, made.get(key));
         if (uniqueId == null) {
             for (org.bukkit.World w : org.bukkit.Bukkit.getWorlds()) {
                 if (((org.bukkit.craftbukkit.CraftWorld) w).getHandle().dimension() == dimension) {
@@ -315,7 +315,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
                 name == null ? null : net.minecraft.network.chat.Component.furnace(name)));
     }
 
-    /** 바닐라 setDecorationsDirty(): 저장 표시 + 들고 있는 사람 모두에게 표식을 다시 보낸다. 서버에 없는 지도는 둘 때 통째로 올라간다. */
+    /** 바닐라 setDecorationsDirty(): 들고 있는 사람 모두에게 표식을 다시 보낸다. 서버에 없는 지도는 둘 때 통째로 올라간다. */
     public void setDecorationsDirty() {
         int id = furnaceId;
         if (id >= 0) edit(id, new ChunkInternals.MapEdit.DecorationsDirty());

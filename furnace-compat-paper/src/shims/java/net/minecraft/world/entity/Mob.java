@@ -101,6 +101,12 @@ class Mob {
         org.domi.furnace.compat.nms.NmsGoals.on(this, "Mob#setTarget", g -> g.setTarget(id, true, null, true));
     }
 
+    /** Paper {@code setTarget(target, reason)}: 이벤트를 묻는다. */
+    public boolean setTarget(LivingEntity target, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Mob#setTarget");
+        return setTarget(target, reason, true);
+    }
+
     /**
      * Paper {@code setTarget(target, reason, fireEvent)}: fireEvent 가 거짓이면 EntityTargetEvent 를 묻지 않는다. 돌려줌: 바꿨는가(같은 대상·취소면 false).
      * 까닭은 서버 이벤트에 같은 이름으로 실린다(null 은 UNKNOWN).

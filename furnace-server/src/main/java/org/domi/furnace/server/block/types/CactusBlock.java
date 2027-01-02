@@ -1,4 +1,4 @@
-// 바닐라 CactusBlock: 모래·선인장 위에서, 옆 네 칸이 비어(단단하지 않고 용암 아님) 있을 때만 산다. 무작위 틱으로 3칸까지 자란다.
+// 바닐라 CactusBlock: 모래·선인장 위에서, 옆 네 칸이 비어(단단하지 않고 용암 아님) 있을 때만 산다. 무작위 틱으로 3칸까지 자라고 꽃을 피운다.
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
@@ -34,21 +34,22 @@ public class CactusBlock extends BlockBehavior {
     @Override
     public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
         Pos above = pos.above();
-        if (level.isEmptyBlock(above)) {
-            int h = 1;
-            while (B.is(level.getBlockState(pos.below(h)), block)) h++;
-            if (h < level.game().i(GameKeys.CACTUS_HEIGHT)) {
-                int age = AGE.intValue(state);
-                if (age == 15) {
-                    if (!B.grow(level, above, defaultState(), 3)) return;   // 플러그인 BlockGrowEvent 취소
-                    int reset = AGE.withInt(state, 0);
-                    level.setBlock(pos, reset, 4);
-                    level.neighborChanged(reset, above, block, null, false);
-                } else {
-                    level.setBlock(pos, AGE.withInt(state, age + 1), 4);
-                }
-            }
+        if (!level.isEmptyBlock(above)) return;
+        int h = 1, age = AGE.intValue(state), max = level.game().i(GameKeys.CACTUS_HEIGHT);
+        while (B.is(level.getBlockState(pos.below(h)), block)) {
+            if (++h == max && age == 15) return;
         }
+        if (age == 8 && canSurvive(defaultState(), level, above)) {
+            // 다 자란 높이에 가까울수록 선인장 꽃이 잘 핀다
+            double chance = h >= max ? 0.25 : 0.1;
+            if (random.nextDouble() <= chance) level.setBlockAndUpdate(above, B.defaultState("cactus_flower"));
+        } else if (age == 15 && h < max) {
+            if (!B.grow(level, above, defaultState(), 3)) return;   // 플러그인 BlockGrowEvent 취소
+            int reset = AGE.withInt(state, 0);
+            level.setBlock(pos, reset, BlockLevel.UPDATE_NONE);
+            level.neighborChanged(reset, above, block, null, false);
+        }
+        if (age < 15) level.setBlock(pos, AGE.withInt(state, age + 1), BlockLevel.UPDATE_NONE);
     }
 
     @Override

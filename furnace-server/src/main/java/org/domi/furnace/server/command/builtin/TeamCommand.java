@@ -76,7 +76,7 @@ public final class TeamCommand {
                 .then(literal("add").then(argument("team", Arguments.word())
                         .executes(c -> createTeam(c.getSource(), c.getArgument("team", String.class), Text.text(c.getArgument("team", String.class))))
                         .then(argument("displayName", ComponentArgument.textComponent())
-                                .executes(c -> createTeam(c.getSource(), c.getArgument("team", String.class), ComponentArgument.getComponent(c, "displayName"))))))
+                                .executes(c -> ComponentUtils.withResolved(c, "displayName", n -> createTeam(c.getSource(), c.getArgument("team", String.class), n))))))
                 .then(literal("remove").then(argument("team", ScoreboardArguments.team()).executes(c -> deleteTeam(c.getSource(), ScoreboardArguments.getTeam(c, "team")))))
                 .then(literal("empty").then(argument("team", ScoreboardArguments.team()).executes(c -> emptyTeam(c.getSource(), ScoreboardArguments.getTeam(c, "team")))))
                 .then(literal("join").then(argument("team", ScoreboardArguments.team())
@@ -97,7 +97,7 @@ public final class TeamCommand {
                         })))
                 .then(literal("modify").then(argument("team", ScoreboardArguments.team())
                         .then(literal("displayName").then(argument("displayName", ComponentArgument.textComponent())
-                                .executes(c -> setDisplayName(c.getSource(), ScoreboardArguments.getTeam(c, "team"), ComponentArgument.getComponent(c, "displayName")))))
+                                .executes(c -> { PlayerTeam t = ScoreboardArguments.getTeam(c, "team"); return ComponentUtils.withResolved(c, "displayName", n -> setDisplayName(c.getSource(), t, n)); })))
                         .then(literal("color").then(argument("value", ScoreboardArguments.color())
                                 .executes(c -> setColor(c.getSource(), ScoreboardArguments.getTeam(c, "team"), c.getArgument("value", ChatFormatting.class)))))
                         .then(literal("friendlyFire").then(argument("allowed", Arguments.bool())
@@ -108,9 +108,9 @@ public final class TeamCommand {
                         .then(visibility("deathMessageVisibility", false))
                         .then(collision)
                         .then(literal("prefix").then(argument("prefix", ComponentArgument.textComponent())
-                                .executes(c -> setPrefix(c.getSource(), ScoreboardArguments.getTeam(c, "team"), ComponentArgument.getComponent(c, "prefix")))))
+                                .executes(c -> { PlayerTeam t = ScoreboardArguments.getTeam(c, "team"); return ComponentUtils.withResolved(c, "prefix", n -> setPrefix(c.getSource(), t, n)); })))
                         .then(literal("suffix").then(argument("suffix", ComponentArgument.textComponent())
-                                .executes(c -> setSuffix(c.getSource(), ScoreboardArguments.getTeam(c, "team"), ComponentArgument.getComponent(c, "suffix"))))))));
+                                .executes(c -> { PlayerTeam t = ScoreboardArguments.getTeam(c, "team"); return ComponentUtils.withResolved(c, "suffix", n -> setSuffix(c.getSource(), t, n)); }))))));
     }
 
     private static Text firstName(Collection<ScoreHolder> h) { return h.iterator().next().feedbackDisplayName(); }

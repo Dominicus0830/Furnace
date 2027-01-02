@@ -123,18 +123,18 @@ public class StructureBlockEntity extends BlockEntity {
         setStructureName(tag.getString("name"));
         author = tag.getString("author");
         metaData = tag.getString("metadata");
-        structurePos = new int[] {clamp(tag.getInt("posX"), -MAX_OFFSET, MAX_OFFSET), clamp(tag.getInt("posY"), -MAX_OFFSET, MAX_OFFSET),
+        structurePos = new int[] {clamp(tag.getInt("posX"), -MAX_OFFSET, MAX_OFFSET), clamp(tag.containsNumber("posY") ? tag.getInt("posY") : 1, -MAX_OFFSET, MAX_OFFSET),
                 clamp(tag.getInt("posZ"), -MAX_OFFSET, MAX_OFFSET)};
         structureSize = new int[] {clamp(tag.getInt("sizeX"), 0, MAX_SIZE), clamp(tag.getInt("sizeY"), 0, MAX_SIZE), clamp(tag.getInt("sizeZ"), 0, MAX_SIZE)};
         rotation = indexOf(ROTATION_NAMES, tag.getString("rotation"), BlockStateTable.ROT_NONE);
         mirror = indexOf(MIRROR_NAMES, tag.getString("mirror"), BlockStateTable.NONE);
         mode = Mode.DATA;
         for (Mode m : Mode.values()) if (m.name().equals(tag.getString("mode"))) mode = m;
-        ignoreEntities = tag.getBoolean("ignoreEntities");
+        ignoreEntities = !tag.containsNumber("ignoreEntities") || tag.getBoolean("ignoreEntities");
         strict = tag.getBoolean("strict");
         powered = tag.getBoolean("powered");
         showAir = tag.getBoolean("showair");
-        showBoundingBox = tag.getBoolean("showboundingbox");
+        showBoundingBox = !tag.containsNumber("showboundingbox") || tag.getBoolean("showboundingbox");
         integrity = tag.contains("integrity") ? tag.getFloat("integrity") : 1.0F;
         seed = tag.getLong("seed");
         // updateBlockState 는 레벨이 있을 때만 — afterLoad
@@ -276,6 +276,12 @@ public class StructureBlockEntity extends BlockEntity {
      * 영역이 이 레벨에 로드돼 있지 않으면 null.
      */
     public static StructureTemplate fillFromWorld(RegionLevel level, BlockStateTable table, int ox, int oy, int oz, int sx, int sy, int sz, boolean includeEntities) {
+        return fillFromWorld(level, table, ox, oy, oz, sx, sy, sz, includeEntities, -1);
+    }
+
+    /** ignoredBlock: 구조물 빈 칸 말고 더 빼는 블록(시험 구조물 저장은 공기), 없으면 -1. */
+    public static StructureTemplate fillFromWorld(RegionLevel level, BlockStateTable table, int ox, int oy, int oz, int sx, int sy, int sz, boolean includeEntities,
+                                                  int ignoredBlock) {
         int x1 = ox + sx - 1, y1 = oy + sy - 1, z1 = oz + sz - 1;
         for (int cx = ox >> 4; cx <= x1 >> 4; cx++)
             for (int cz = oz >> 4; cz <= z1 >> 4; cz++)
@@ -287,7 +293,7 @@ public class StructureBlockEntity extends BlockEntity {
                 for (int x = ox; x <= x1; x++) {
                     Pos p = new Pos(x, y, z);
                     int state = level.getBlockState(p);
-                    if (B.block(state) == STRUCTURE_VOID) continue;
+                    if (B.block(state) == STRUCTURE_VOID || B.block(state) == ignoredBlock) continue;
                     var custom = level.customBlockAt(p);
                     if (custom != null) {   // 사용자 블록: 칸은 바탕 블록으로, 데이터·아이템 칸은 표시로 따로 적는다
                         NbtCompound row = new NbtCompound();

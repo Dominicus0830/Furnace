@@ -65,7 +65,7 @@ public class Goat extends Animal {
     private void setBaseAttack(double v) { attributes().get(Attribute.ATTACK_DAMAGE).setBaseValue(v); }
 
     @Override
-    protected int calculateFallDamage(float distance, float multiplier) { return super.calculateFallDamage(distance, multiplier) - 10; }
+    protected int calculateFallDamage(double distance, float multiplier) { return super.calculateFallDamage(distance, multiplier) - 10; }
 
     @Override public String getAmbientSound() { return isScreamingGoat() ? "entity.goat.screaming.ambient" : "entity.goat.ambient"; }
 

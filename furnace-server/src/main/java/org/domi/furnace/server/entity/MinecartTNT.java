@@ -14,6 +14,10 @@ public class MinecartTNT extends AbstractMinecart {
     private static final float DEFAULT_EXPLOSION_POWER_BASE = 4.0F;
 
     private int fuse = -1;
+    /** ignitionSource: 처음 부순 쪽(있으면) — 도화선이 다 타 터질 때 폭발 피해의 원인. */
+    private Targetable igniter;
+    /** 지금 맞고 있는 피해의 직접 원인(투사체면 불이 붙었는지만 본다). */
+    private Entity hitBy;
     /** explosion_speed_factor: 속도에 따라 더해지는 세기의 배율(0~128, 1.21.4). */
     public float explosionSpeedFactor = 1.0F;
     /** explosion_power: 폭발 세기의 바탕(0~128). */
@@ -50,7 +54,7 @@ public class MinecartTNT extends AbstractMinecart {
             fuse--;
             // addParticle(SMOKE)
         } else if (fuse == 0) {
-            explode(vx() * vx() + vz() * vz());
+            explode(igniter, vx() * vx() + vz() * vz());
         }
         if (horizontalCollision) {
             double d = vx() * vx() + vz() * vz();
@@ -65,7 +69,7 @@ public class MinecartTNT extends AbstractMinecart {
         if (!ignitesTnt(source) && !(d >= 0.01F)) {
             destroyAsItem(dropItem());
         } else if (fuse < 0) {
-            primeFuse();
+            primeFuse(attacker);
             fuse = random.nextInt(20) + random.nextInt(20);
         }
     }
@@ -73,16 +77,21 @@ public class MinecartTNT extends AbstractMinecart {
     @Override
     protected boolean shouldSourceDestroy(Damage source) { return ignitesTnt(source); }
 
-    /** damageSourceIgnitesTnt: is_fire 또는 is_explosion. */
-    private static boolean ignitesTnt(Damage source) { return source.fire() || source.explosion(); }
+    /** damageSourceIgnitesTnt: 투사체가 직접 원인이면 불이 붙었는가, 아니면 is_fire 또는 is_explosion. */
+    private boolean ignitesTnt(Damage source) { return hitBy instanceof Projectile pr ? pr.isOnFire() : source.fire() || source.explosion(); }
 
-    /** hurt: 불붙은 투사체가 직접 원인이면 먼저 그 속도²로 터진 뒤 평소 피해(이미 지워졌으면 그대로 true). */
+    /** hurt: 불붙은 화살이 직접 원인이면 먼저 그 속도²로 터진 뒤 평소 피해(이미 지워졌으면 그대로 true). */
     @Override
     protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
-        if (direct instanceof Projectile pr && pr.isOnFire()) {
+        if (direct instanceof AbstractArrow pr && pr.isOnFire()) {
             explode(attacker, pr.vx() * pr.vx() + pr.vy() * pr.vy() + pr.vz() * pr.vz());
         }
-        return hurtBy(source, amount, attacker);
+        hitBy = direct;
+        try {
+            return hurtBy(source, amount, attacker);
+        } finally {
+            hitBy = null;
+        }
     }
 
     /** explode(power): 세기 바탕 + 난수 × 1.5 × min(√power, 5) 의 TNT 폭발 뒤 지운다. */
@@ -104,22 +113,25 @@ public class MinecartTNT extends AbstractMinecart {
 
     /** causeFallDamage: 3 이상 떨어지면 (거리/10)² 세기로 터진다. */
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
-        if (distance >= 3.0F) {
-            float f = distance / 10.0F;
-            explode(f * f);
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
+        if (distance >= 3.0) {
+            double d = distance / 10.0;
+            explode(d * d);
         }
         return super.causeFallDamage(distance, multiplier, source);
     }
 
     @Override
     public void activateMinecart(int x, int y, int z, boolean powered) {
-        if (powered && fuse < 0) primeFuse();
+        if (powered && fuse < 0) primeFuse(null);
     }
 
     /** primeFuse: 80 틱, 엔티티 이벤트 10, 소리. */
-    public void primeFuse() {
+    public void primeFuse() { primeFuse(null); }
+
+    public void primeFuse(Targetable cause) {
         fuse = 80;
+        if (igniter == null) igniter = cause;
         broadcastEntityEvent((byte) 10);
         if (!isSilent()) level.playSound(null, x(), y(), z(), "minecraft:entity.tnt.primed", "blocks", 1.0F, 1.0F);
     }
@@ -147,8 +159,8 @@ public class MinecartTNT extends AbstractMinecart {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.containsNumber("fuse")) fuse = tag.getIntOr0("fuse");
-        if (tag.containsNumber("explosion_power")) explosionPowerBase = Math.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F);
-        if (tag.containsNumber("explosion_speed_factor")) explosionSpeedFactor = Math.clamp(tag.getFloat("explosion_speed_factor"), 0.0F, 128.0F);
+        fuse = tag.containsNumber("fuse") ? tag.getIntOr0("fuse") : -1;
+        explosionPowerBase = tag.containsNumber("explosion_power") ? Math.clamp(tag.getFloat("explosion_power"), 0.0F, 128.0F) : DEFAULT_EXPLOSION_POWER_BASE;
+        explosionSpeedFactor = tag.containsNumber("explosion_speed_factor") ? Math.clamp(tag.getFloat("explosion_speed_factor"), 0.0F, 128.0F) : 1.0F;
     }
 }

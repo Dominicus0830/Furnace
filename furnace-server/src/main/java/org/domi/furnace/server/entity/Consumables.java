@@ -150,7 +150,9 @@ public final class Consumables {
                 }
             }
             case POTION -> {   // PotionContents.applyToLivingEntity: 목록 순서대로, 즉시 효과는 그 자리에서
-                for (MobEffectInstance i : Consuming.potionEffects(s)) {
+                float scale = ItemTools.component(s, "minecraft:potion_duration_scale") instanceof Number n ? n.floatValue() : 1.0F;
+                for (MobEffectInstance e : Consuming.potionEffects(s)) {
+                    MobEffectInstance i = e.withScaledDuration(scale);
                     if (!i.effect().isInstantaneous()) u.addEffect(i, Cause.POTION_DRINK);
                     else if (u.player() != null) ThrownPotion.applyInstant(u.player(), i, 1.0, null, u.player());   // 피해 물약은 indirectMagic(마신 플레이어) — pvp 가 꺼져 있으면 안 맞는다
                     else u.applyInstant(i.effect(), i.amplifier());

@@ -220,7 +220,7 @@ public class FishingHook extends Projectile {
                 }
             }
         }
-        if (!Fluids.isWater(fluid)) setDeltaMovement(vx(), vy() - 0.03, vz());
+        if (!Fluids.isWater(fluid) && !onGround() && hookedIn == null) setDeltaMovement(vx(), vy() - 0.03, vz());
         move(MOVER_SELF, vx(), vy(), vz());
         applyEffectsFromBlocks();
         updateRotation();
@@ -263,7 +263,7 @@ public class FishingHook extends Projectile {
         double best = ent == null ? Double.MAX_VALUE : sq(ent.x() - fx, ent.y() - fy, ent.z() - fz);
         AABB box = boundingBox().expandTowards(vx(), vy(), vz()).inflate(1.0);
         for (Entity e : level.getEntitiesOfType(ItemEntity.class, box, Entity::isAlive)) {
-            double[] p = e.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
+            double[] p = e.boundingBox().inflate(hitMargin()).clip(fx, fy, fz, tx, ty, tz);
             if (p == null) continue;
             double d = sq(p[0] - fx, p[1] - fy, p[2] - fz);
             if (d < best) {

@@ -66,10 +66,10 @@ public final class VehicleMoves {
         v.absMoveTo(tx, ty, tz, yRot, xRot);
         if (wrong || entersSomethingNew(v, oldBox, v.boundingBox())) {
             v.absMoveTo(ox, oy, oz, yRot, xRot);
+            v.removeLatestMovementRecording();
             p.send(MoveVehicle.of(v));
             return Result.REJECTED;
         }
-        v.recordMovementThroughBlocks(ox, oy, oz, v.x(), v.y(), v.z());
         // 바닐라 handleMoveVehicle 의 checkMovementStatistics 는 탄 플레이어(passenger)라 아무것도 안 한다 — 탑승 거리 통계는 Player.rideTick 에서
         // clientVehicleIsFloating: 내려앉는 중이 아니고(요청 dy ≥ -0.03125), 이동 전에 바닥에 닿아 있지 않았고, 비행 허용이 아니고, 탈것에 중력이 있고, 주변에 블록이 없다
         p.clientVehicleIsFloating = requestedDy >= -0.03125 && !wasOnGroundBelow && !v.level().flightAllowed() && !v.isFlyingVehicle() && !v.isNoGravity()
@@ -91,7 +91,7 @@ public final class VehicleMoves {
         if (oldBox.equals(newBox)) return false;
         if (!chunksLoaded(v, newBox) && chunksLoaded(v, oldBox)) return true;
         AABB old = oldBox.deflate(1.0E-5F);
-        for (var shape : v.level().collisions(v, newBox.deflate(1.0E-5F))) {
+        for (var shape : v.level().collisions(v, oldBox.minY(), newBox.deflate(1.0E-5F))) {
             if (!shape.overlaps(old, 0.0, 0.0, 0.0)) return true;
         }
         return false;

@@ -32,6 +32,7 @@ public class ScaffoldingBlock extends BlockBehavior {
      */
     @Override
     public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) {
+        if (ctx.isPlacement()) return Shape.EMPTY;
         if (ctx.isAbove(1.0, pos, true) && !ctx.isDescending()) return INFO.collisionShape(state);
         return DISTANCE.intValue(state) != 0 && BOTTOM.is(state) && ctx.isAbove(0.0, pos, true) ? UNSTABLE_SHAPE_BOTTOM : Shape.EMPTY;
     }

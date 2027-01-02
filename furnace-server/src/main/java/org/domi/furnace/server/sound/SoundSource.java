@@ -6,7 +6,7 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.sounds.SoundSource")
 public enum SoundSource {
     MASTER("master"), MUSIC("music"), RECORDS("record"), WEATHER("weather"), BLOCKS("block"),
-    HOSTILE("hostile"), NEUTRAL("neutral"), PLAYERS("player"), AMBIENT("ambient"), VOICE("voice");
+    HOSTILE("hostile"), NEUTRAL("neutral"), PLAYERS("player"), AMBIENT("ambient"), VOICE("voice"), UI("ui");
 
     private final String key;
 

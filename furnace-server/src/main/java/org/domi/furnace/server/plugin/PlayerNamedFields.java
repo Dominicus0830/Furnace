@@ -39,7 +39,7 @@ public final class PlayerNamedFields {
             var at = (org.domi.furnace.api.world.GlobalPos) v;
             p.vitals().setLastDeath(at == null ? null : at.dimension(), at == null ? null : new int[] {at.pos().x(), at.pos().y(), at.pos().z()});
         });
-        put("Entity#fallDistance", p -> p.vitals().fallDistance(), (p, v) -> p.vitals().setFallDistance((Float) v));
+        put("Entity#fallDistance", p -> (float) p.vitals().fallDistance(), (p, v) -> p.vitals().setFallDistance((Float) v));
         put("Entity#tickCount", p -> p.vitals().tickCount(), (p, v) -> p.vitals().setTickCount((Integer) v));
         put("Entity#boardingCooldown", Player::boardingCooldown, (p, v) -> p.setBoardingCooldown((Integer) v));
         put("Entity#portalCooldown", p -> p.portalCooldown, (p, v) -> p.portalCooldown = (Integer) v);

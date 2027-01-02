@@ -116,7 +116,7 @@ public final class CompatStructures {
             if (entityTransformers.length == 0) return tag;
             CraftLimitedRegion region = region(handle);
             var level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
-            var made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(tag), level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
+            var made = net.minecraft.world.entity.EntityType.furnaceCreate(net.minecraft.nbt.CompoundTag.fromFurnace(tag), level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
             if (made.isEmpty()) return tag;   // 호환 계층이 만들 수 없는 종류 — 서버가 그대로 넣는다
             net.minecraft.world.entity.Entity entity = made.get();
             org.bukkit.entity.Entity craftEntity = entity.getBukkitEntity();
@@ -125,7 +125,7 @@ public final class CompatStructures {
             for (EntityTransformer transformer : entityTransformers) allowedToSpawn = transformer.transform(region, x, y, z, craftEntity, allowedToSpawn);
             if (!allowedToSpawn) return null;
             net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
-            return entity.save(out) ? out.furnace() : tag;
+            return entity.furnaceSave(out) ? out.furnace() : tag;
         }
 
         @Override

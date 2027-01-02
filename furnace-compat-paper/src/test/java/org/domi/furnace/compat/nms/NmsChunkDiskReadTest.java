@@ -75,16 +75,16 @@ class NmsChunkDiskReadTest {
     /** 저장된 청크 NBT 에 그 칸의 블록이 바닐라 꼴(sections[].block_states.palette)로 들어 있는가. */
     void assertStoredChunk(CompoundTag tag) {
         assertNotNull(tag);
-        assertEquals(cx, tag.getInt("xPos"));
-        assertEquals(cz, tag.getInt("zPos"));
-        assertEquals("minecraft:full", tag.getString("Status"));
-        ListTag sections = tag.getList("sections", 10);
+        assertEquals(cx, tag.getIntOr("xPos", 0));
+        assertEquals(cz, tag.getIntOr("zPos", 0));
+        assertEquals("minecraft:full", tag.getStringOr("Status", ""));
+        ListTag sections = tag.getListOrEmpty("sections");
         CompoundTag sec = null;
-        for (int i = 0; i < sections.size(); i++) if (sections.getCompound(i).getByte("Y") == (by >> 4)) sec = sections.getCompound(i);
+        for (int i = 0; i < sections.size(); i++) if (sections.getCompoundOrEmpty(i).getByteOr("Y", (byte) 0) == (by >> 4)) sec = sections.getCompoundOrEmpty(i);
         assertNotNull(sec, "그 칸의 섹션");
-        ListTag palette = sec.getCompound("block_states").getList("palette", 10);
+        ListTag palette = sec.getCompoundOrEmpty("block_states").getListOrEmpty("palette");
         boolean found = false;
-        for (int i = 0; i < palette.size(); i++) found |= palette.getCompound(i).getString("Name").equals("minecraft:diamond_block");
+        for (int i = 0; i < palette.size(); i++) found |= palette.getCompoundOrEmpty(i).getStringOr("Name", "").equals("minecraft:diamond_block");
         assertTrue(found, "놓은 블록이 팔레트에");
     }
 

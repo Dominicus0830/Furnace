@@ -79,7 +79,7 @@ public class LeashFenceKnotEntity extends Entity {
         if (!isRemoved()) {
             kill();
             markHurt();
-            playSound("entity.leash_knot.break", 1.0F, 1.0F);
+            playSound("item.lead.untied", 1.0F, 1.0F);
         }
         return true;
     }
@@ -93,7 +93,7 @@ public class LeashFenceKnotEntity extends Entity {
         return true;
     }
 
-    public void playPlacementSound() { playSound("entity.leash_knot.place", 1.0F, 1.0F); }
+    public void playPlacementSound() { playSound("item.lead.tied", 1.0F, 1.0F); }
 
     /**
      * LeadItem.bindPlayerMobs(cuz.a): 플레이어가 끌던 몹을 이 칸 매듭에 묶는다. 하나라도 묶으면 true.
