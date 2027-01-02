@@ -75,7 +75,7 @@ class EntityDataSerializers {
     public static final EntityDataSerializer<BlockPos> BLOCK_POS = same("block_pos");
     public static final EntityDataSerializer<Optional<BlockPos>> OPTIONAL_BLOCK_POS = same("optional_block_pos");
     public static final EntityDataSerializer<Direction> DIRECTION = same("direction");
-    public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = same("optional_uuid");
+    public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = same("optional_living_entity_reference");
     public static final EntityDataSerializer<BlockState> BLOCK_STATE = same("block_state");
     public static final EntityDataSerializer<Optional<BlockState>> OPTIONAL_BLOCK_STATE = same("optional_block_state");
     public static final EntityDataSerializer<CompoundTag> COMPOUND_TAG = of("compound_tag", CompoundTag::copy);

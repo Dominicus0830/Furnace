@@ -35,7 +35,7 @@ class EntityDataStackTest {
 
     private static ItemStack withData(ItemStack s, NbtCompound data) { return ItemTools.with(s, "minecraft:entity_data", data); }
 
-    private static ItemStack named(ItemStack s, String name) { return ItemTools.with(s, "minecraft:custom_name", Text.text(name).toJson()); }
+    private static ItemStack named(ItemStack s, String name) { return ItemTools.with(s, "minecraft:custom_name", org.domi.furnace.server.item.Codecs.textValue(Text.text(name))); }
 
     private static <T> List<T> all(BlockPlacementTest.TestLevel level, Class<T> type) {
         return level.entities().tickSnapshot().stream().filter(type::isInstance).map(type::cast).toList();
@@ -54,7 +54,7 @@ class EntityDataStackTest {
         NbtCompound d = tag("minecraft:pig");
         d.putBoolean("NoAI", true);
         d.putBoolean("Silent", true);
-        d.putString("CustomName", Text.text("Data").toJson());   // 데이터가 이름보다 나중이라 이긴다
+        d.putString("CustomName", "Data");   // 데이터가 이름보다 나중이라 이긴다
         u.hands[0] = named(withData(stack("pig_spawn_egg", 2), d), "Item");
         Pos pos = new Pos(0, -61, 0);
         var r = BlockPlacement.useItemOn(level, u, 0, new Hit(pos, Dir.UP, 0.5, -60.0, 0.5, false));
