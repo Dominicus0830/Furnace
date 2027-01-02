@@ -2,7 +2,6 @@
 org.domi.furnace.compat.nms.ApiRenamesTest#everyRenameTargetIsARealStaticField
 org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#createEntityMakesEveryKindWithoutAddingIt
 org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#everySpawnableClassSpawnsItsType
-org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#valuesSetBeforeAddingStay
 org.domi.furnace.compat.nms.ChunkPacketDataTest#dataFromChunkEqualsWhatTheServerSends
 org.domi.furnace.compat.nms.ChunkPacketShimTest#chunkAndLightGoToTheShimAndBackUnchanged
 org.domi.furnace.compat.nms.ChunkPacketShimTest#dataClassesHaveTheShapeTheLibraryLooksFor
