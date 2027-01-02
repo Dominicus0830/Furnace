@@ -64,7 +64,7 @@ class RavagerZombieAttackTest {
         d.setDeltaMovement(0, 0, 0);
         r.sounds.clear();
         r.events.clear();
-        r.blockedByShield(d);
+        r.blockedByItem(d);
         assertEquals(40, r.getStunnedTick());
         assertTrue(r.isImmobile());
         assertTrue(r.sounds.contains("entity.ravager.stunned"), r.sounds.toString());
@@ -82,7 +82,7 @@ class RavagerZombieAttackTest {
         d.setDeltaMovement(0, 0, 0);
         r.sounds.clear();
         r.events.clear();
-        r.blockedByShield(d);
+        r.blockedByItem(d);
         assertEquals(0, r.getStunnedTick());
         assertEquals(2.0, d.vx(), 1e-9, "강한 밀치기: dx/(dx²)*4");
         assertEquals(0.2, d.vy(), 1e-9);
@@ -121,14 +121,14 @@ class RavagerZombieAttackTest {
         var ch = new org.domi.furnace.server.ConcurrentEmbeddedChannel();
         var p = player(level, org.domi.furnace.server.world.GameMode.SURVIVAL, ch);
         var r = seeded(level, seedWhere(true));
-        r.blockedByShield(p);
+        r.blockedByItem(p);
         assertEquals(40, r.getStunnedTick());
         p.sendPendingKnockback();   // 바닐라 hurtMarked: 다음 틱 머리에서 보낸다
         assertEquals(1, motionPackets(ch), "플레이어가 밀렸다");
         var ch2 = new org.domi.furnace.server.ConcurrentEmbeddedChannel();
         var sp = player(level, org.domi.furnace.server.world.GameMode.SPECTATOR, ch2);
         var r2 = seeded(level, seedWhere(true));
-        r2.blockedByShield(sp);
+        r2.blockedByItem(sp);
         assertEquals(40, r2.getStunnedTick());
         assertEquals(0, motionPackets(ch2), "관전자는 밀리지 않는다");
     }
@@ -141,7 +141,7 @@ class RavagerZombieAttackTest {
         tag.putInt("RoarTick", 15);
         var loaded = (Ravager) Entities.load(level, tag);
         var d = zombie(level, 2.5);
-        loaded.blockedByShield(d);
+        loaded.blockedByItem(d);
         assertEquals(0, loaded.getStunnedTick());
         assertEquals(0.0, d.vx(), 1e-12);
     }
@@ -151,7 +151,7 @@ class RavagerZombieAttackTest {
         var level = new SkeletonCombatTest.ArenaLevel();
         level.dayTime = 18000;
         var r = seeded(level, seedWhere(true));
-        r.blockedByShield(zombie(level, 2.5));
+        r.blockedByItem(zombie(level, 2.5));
         assertEquals(40, r.getStunnedTick());
         for (int t = 0; t < 40; t++) r.tick();
         assertEquals(0, r.getStunnedTick());

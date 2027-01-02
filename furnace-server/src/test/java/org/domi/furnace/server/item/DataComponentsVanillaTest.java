@@ -1,4 +1,4 @@
-// 아이템 컴포넌트 코덱이 바닐라 1.21.3 과 같은지 — 기대값은 실제 바닐라 서버 jar 의 코덱으로 인코딩해 얻은 바이트·NBT. 네트워크 바이트, 저장 NBT, 패치 정규화 규칙을 본다.
+// 아이템 컴포넌트 코덱이 바닐라 1.21.8 과 같은지 — 기대값은 실제 바닐라 서버 jar 의 코덱으로 인코딩해 얻은 바이트·NBT. 네트워크 바이트, 저장 NBT, 패치 정규화 규칙을 본다.
 package org.domi.furnace.server.item;
 
 import org.domi.furnace.api.GameVersion;
@@ -60,9 +60,9 @@ class DataComponentsVanillaTest {
         raw.put("minecraft:creative_slot_lock", Map.of());
         raw.put("minecraft:map_post_processing", null);
         raw.put("minecraft:damage", 4);
-        raw.put("minecraft:hide_tooltip", Map.of());
-        raw.put("minecraft:hide_additional_tooltip", null);
-        assertEquals("0302" + "12" + "0304" + "10" + "260f", HexFormat.of().formatHex(ComponentPatch.of(raw).networkBytes()));
+        raw.put("minecraft:tooltip_display", m("hide_tooltip", true));
+        raw.put("minecraft:lore", null);
+        assertEquals("03021103040f01002708", HexFormat.of().formatHex(ComponentPatch.of(raw).networkBytes()));
         assertEquals("0000", HexFormat.of().formatHex(ComponentPatch.EMPTY.networkBytes()));
     }
 
@@ -85,7 +85,7 @@ class DataComponentsVanillaTest {
         assertTrue(ComponentPatch.of(m("minecraft:container", List.of())).normalizedFor("minecraft:shulker_box").isEmpty());
         assertTrue(ComponentPatch.of(m("minecraft:potion_contents", m())).normalizedFor("minecraft:potion").isEmpty());
         // 음반: 기본값은 키만 가진 꼴이라 저장 코덱으로 읽은 값과 같지 않다
-        assertFalse(ComponentPatch.of(m("minecraft:jukebox_playable", m("song", "minecraft:13"))).normalizedFor("minecraft:music_disc_13").isEmpty());
+        assertFalse(ComponentPatch.of(m("minecraft:jukebox_playable", "minecraft:13")).normalizedFor("minecraft:music_disc_13").isEmpty());
         // 먹고 남는 아이템은 ItemStack.matches 로 견준다(UseRemainder.equals)
         assertTrue(ComponentPatch.of(m("minecraft:use_remainder", m("id", "minecraft:bowl"))).normalizedFor("minecraft:suspicious_stew").isEmpty());
         assertTrue(ComponentPatch.of(m("minecraft:damage_resistant", m("types", "#is_fire"))).normalizedFor("minecraft:netherite_ingot").isEmpty());
@@ -107,29 +107,24 @@ class DataComponentsVanillaTest {
 
     @Test
     void partA() {
-        assertEquals("01200501", net("minecraft:enchantments", m("sharpness", 5)));
-        assertEquals("022703200500", net("minecraft:enchantments", m("levels", m("unbreaking", 3, "sharpness", 5), "show_in_tooltip", false)));
+        assertEquals("012005", net("minecraft:enchantments", m("sharpness", 5)));
+        assertEquals("0227032005", net("minecraft:enchantments", m("unbreaking", 3, "sharpness", 5)));
         assertThrows(CodecException.class, () -> snbt("minecraft:enchantments", m("sharpness", 0)), "레벨은 1~255");
-        assertEquals("01" + "0100" + "0e" + hex("minecraft:logs") + "0000" + "01", net("minecraft:can_break", m("blocks", "#minecraft:logs")));
-        assertEquals("{predicates:[{blocks:\"minecraft:stone\"}]}", snbt("minecraft:can_break", m("blocks", "stone")));
-        assertEquals("{predicates:[{}]}", snbt("minecraft:can_break", m("predicates", List.of())), "실패하면 빈 술어 하나");
-        assertEquals("{predicates:[{nbt:\"{a:1b}\"}]}", snbt("minecraft:can_break", m("predicates", List.of(m("nbt", m("a", 1))))));
-        assertEquals("01" + "00" + "01" + "03" + "06" + hex("facing") + "01" + "05" + hex("north")
-                        + "03" + hex("age") + "00" + "0101" + hex("1") + "0101" + hex("3")
-                        + "03" + hex("lit") + "00" + "0101" + hex("0") + "00" + "00" + "01",
-                net("minecraft:can_place_on", m("predicates", List.of(m("state", m("facing", "north", "age", m("min", "1", "max", "3"), "lit", m("min", "0")))))));
-        assertEquals("01" + "00" + "03" + hex("a:b") + "4004000000000000" + "01" + "00" + "01",
+        assertEquals("0101000e6d696e6563726166743a6c6f677300000000", net("minecraft:can_break", m("blocks", "#minecraft:logs")));
+        assertEquals("{blocks:\"minecraft:stone\"}", snbt("minecraft:can_break", m("blocks", "stone")));
+        assertEquals("{nbt:\"{a:1b}\"}", snbt("minecraft:can_break", List.of(m("nbt", m("a", 1)))));
+        assertEquals("0100010306666163696e6701056e6f7274680361676500010131010133036c69740001013000000000",
+                net("minecraft:can_place_on", List.of(m("state", m("facing", "north", "age", m("min", "1", "max", "3"), "lit", m("min", "0"))))));
+        assertEquals("010003613a624004000000000000010000",
                 net("minecraft:attribute_modifiers", List.of(m("type", "armor", "id", "a:b", "amount", 2.5, "operation", "add_multiplied_base"))));
         assertEquals("013fc00000" + "0101" + "0101" + hex("a") + "01fffffffd",
                 net("minecraft:custom_model_data", m("floats", List.of(1.5f), "flags", List.of(true), "strings", List.of("a"), "colors", List.of(-3))));
-        assertEquals("{colors:[I;-33024]}", snbt("minecraft:custom_model_data", m("colors", List.of(List.of(1.0f, 0.5f, 0.0f)))), "실수 셋은 불투명 색으로");
+        assertEquals("{colors:[-33024]}", snbt("minecraft:custom_model_data", m("colors", List.of(List.of(1.0f, 0.5f, 0.0f)))), "실수 셋은 불투명 색으로");
         assertEquals("0a00", net("minecraft:intangible_projectile", m()));
-        assertEquals("", net("minecraft:hide_tooltip", m("a", 1)));
-        assertThrows(CodecException.class, () -> DataComponents.require("minecraft:hide_tooltip").normalize(true));
         assertEquals("044019999a00", net("minecraft:food", m("nutrition", 4, "saturation", 2.4)));
-        assertEquals("00" + "3f800000" + "01", net("minecraft:tool", m("rules", List.of())));
-        assertEquals("00ff000001", net("minecraft:dyed_color", 16711680));
-        assertEquals("{rgb:16711680}", snbt("minecraft:dyed_color", 16711680));
+        assertEquals("003f8000000101", net("minecraft:tool", m("rules", List.of())));
+        assertEquals("00ff0000", net("minecraft:dyed_color", 16711680));
+        assertEquals("16711680", snbt("minecraft:dyed_color", 16711680));
         assertEquals("0000007b", net("minecraft:map_color", 123));
         assertEquals("1c", net("minecraft:map_id", 28));
         // 물약의 숨은 효과는 복사본(customEffects)에 없어 나가지 않는다
@@ -149,8 +144,8 @@ class DataComponentsVanillaTest {
                 FlatText.canonical("{\"text\":\"a<b>&=é\",\"color\":\"red\",\"bold\":true,\"italic\":false}"));
         assertEquals("{\"extra\":[{\"color\":\"gold\",\"text\":\"b\"}],\"text\":\"a\"}", FlatText.canonical("[\"a\",{\"text\":\"b\",\"color\":\"gold\"}]"));
         assertEquals("\"plain\"", FlatText.canonical("plain"), "Gson 관대 파서");
-        assertEquals("0800" + "03" + hex("abc"), net("minecraft:custom_name", "\"abc\""));
-        assertEquals("0a" + "08" + "0004" + hex("text") + "0001" + hex("b") + "01" + "0006" + hex("italic") + "00" + "00",
+        assertEquals("0800" + "03" + hex("abc"), net("minecraft:custom_name", "abc"));
+        assertEquals("08001b7b2274657874223a2262222c226974616c6963223a66616c73657d",
                 net("minecraft:item_name", "{\"text\":\"b\",\"italic\":false}"));
     }
 
@@ -182,21 +177,21 @@ class DataComponentsVanillaTest {
                 net("minecraft:writable_book_content", m("pages", List.of("abc", m("raw", "r", "filtered", "f"), m("raw", "x")))));
         assertEquals("01540001410000" + "00", net("minecraft:written_book_content", m("title", "T", "author", "A")));
         assertEquals("{author:\"A\",title:{raw:\"T\"}}", snbt("minecraft:written_book_content", m("title", "T", "author", "A")));
-        assertEquals("{author:\"A\",pages:[{raw:'\"hello\"'},{raw:'{\"bold\":true,\"text\":\"a\"}'}],title:{raw:\"T\"}}",
+        assertEquals("{author:\"A\",pages:[{raw:'\"hello\"'},{raw:'{\"text\":\"a\",\"bold\":true}'}],title:{raw:\"T\"}}",
                 snbt("minecraft:written_book_content", m("title", "T", "author", "A", "pages", List.of("\"hello\"", "{\"text\":\"a\",\"bold\":true}"))));
-        assertEquals("050201", net("minecraft:trim", m("material", "minecraft:gold", "pattern", "minecraft:coast")));
-        assertEquals("05", net("minecraft:instrument", "minecraft:ponder_goat_horn"));
-        assertEquals("010201", net("minecraft:jukebox_playable", m("song", "minecraft:13")));
+        assertEquals("0502", net("minecraft:trim", m("material", "minecraft:gold", "pattern", "minecraft:coast")));
+        assertEquals("0105", net("minecraft:instrument", "minecraft:ponder_goat_horn"));
+        assertEquals("0102", net("minecraft:jukebox_playable", "minecraft:13"));
         Object proto = ItemPrototypes.defaultValue("minecraft:music_disc_13", "minecraft:jukebox_playable");
         ByteBuf b = Unpooled.buffer();
         DataComponents.require("minecraft:jukebox_playable").network().write(b, proto);
-        assertEquals("00" + "0c" + hex("minecraft:13") + "01", HexFormat.of().formatHex(b.array(), 0, b.writerIndex()));
+        assertEquals("000c6d696e6563726166743a3133", HexFormat.of().formatHex(b.array(), 0, b.writerIndex()));
         assertEquals("01" + "13" + hex("minecraft:overworld") + "0000004000003ffe" + "00",
                 net("minecraft:lodestone_tracker", m("target", m("dimension", "overworld", "pos", List.of(1, -2, 3)), "tracked", false)));
         assertEquals("0001", net("minecraft:lodestone_tracker", m()));
         assertEquals("03" + "02" + "00000001" + "00ff0000" + "01" + "ffffffff" + "01" + "01",
                 net("minecraft:firework_explosion", m("shape", "creeper", "colors", List.of(1, 16711680), "fade_colors", List.of(-1), "has_trail", true, "has_twinkle", true)));
-        assertEquals("{colors:[I;1,16711680],fade_colors:[I;-1],has_trail:1b,has_twinkle:1b,shape:\"creeper\"}",
+        assertEquals("{colors:[1,16711680],fade_colors:[-1],has_trail:1b,has_twinkle:1b,shape:\"creeper\"}",
                 snbt("minecraft:firework_explosion", m("shape", "creeper", "colors", List.of(1, 16711680), "fade_colors", List.of(-1), "has_trail", true, "has_twinkle", true)));
         assertEquals("03" + "02" + "040100000005000000" + "0200000000",
                 net("minecraft:fireworks", m("explosions", List.of(m("colors", List.of(5), "shape", "burst"), m("shape", "star")), "flight_duration", 3)));
@@ -206,8 +201,8 @@ class DataComponentsVanillaTest {
         assertEquals("02" + "200e" + "00" + "10" + hex("minecraft:custom") + "1d" + hex("block.minecraft.banner.custom") + "0f",
                 net("minecraft:banner_patterns", List.of(m("color", "red", "pattern", "minecraft:stripe_bottom"),
                         m("color", "black", "pattern", m("asset_id", "minecraft:custom", "translation_key", "block.minecraft.banner.custom")))));
-        assertEquals("04ba07ba07ba07ba07", net("minecraft:pot_decorations", List.of()));
-        assertEquals("04bd0aba07ba07ba07", net("minecraft:pot_decorations", List.of("minecraft:angler_pottery_sherd")));
+        assertEquals("04d407d407d407d407", net("minecraft:pot_decorations", List.of()));
+        assertEquals("04dc0ad407d407d407", net("minecraft:pot_decorations", List.of("minecraft:angler_pottery_sherd")));
         assertEquals("04" + "011c0000" + "00" + "00" + "02010000",
                 net("minecraft:container", List.of(m("slot", 3, "item", m("id", "stone", "count", 2)), m("slot", 0, "item", m("id", "dirt")))));
         assertEquals("[{item:{count:1,id:\"minecraft:dirt\"},slot:0},{item:{count:2,id:\"minecraft:stone\"},slot:3}]",
@@ -220,7 +215,7 @@ class DataComponentsVanillaTest {
         assertEquals("[{entity_data:{id:\"minecraft:bee\"},min_ticks_in_hive:600,ticks_in_hive:5},{min_ticks_in_hive:0,ticks_in_hive:0}]",
                 snbt("minecraft:bees", List.of(m("entity_data", "{id:\"minecraft:bee\"}", "ticks_in_hive", 5, "min_ticks_in_hive", 600),
                         m("entity_data", m(), "ticks_in_hive", 0, "min_ticks_in_hive", 0))));
-        assertEquals("0101c1060000", net("minecraft:charged_projectiles", List.of(m("id", "arrow", "count", 1))));
+        assertEquals("0101db060000", net("minecraft:charged_projectiles", List.of(m("id", "arrow", "count", 1))));
         assertEquals("[{count:1,id:\"minecraft:arrow\"}]", snbt("minecraft:charged_projectiles", List.of(m("id", "arrow", "count", 100))), "범위 밖 개수는 1");
     }
 
@@ -228,9 +223,9 @@ class DataComponentsVanillaTest {
 
     @Test
     void consumeAndEquipComponents() {
-        assertEquals("3fcccccd01da040100",
+        assertEquals("3fcccccd01e7040100",
                 net("minecraft:consumable", m()));
-        assertEquals("3fcccccd01da04010201031213040003613a6200",
+        assertEquals("3fcccccd01e704010201031213040003613a6200",
                 net("minecraft:consumable", m("on_consume_effects", List.of(m("type", "remove_effects", "effects", List.of("poison", "wither")),
                         m("type", "play_sound", "sound", m("sound_id", "a:b"))))));
         assertEquals("{on_consume_effects:[{effects:[{amplifier:3b,duration:100,hidden_effect:{amplifier:1b,duration:200,show_icon:1b},id:\"minecraft:speed\",show_icon:1b}],type:\"minecraft:apply_effects\"}]}",
@@ -238,22 +233,22 @@ class DataComponentsVanillaTest {
                         List.of(m("id", "speed", "amplifier", 3, "duration", 100, "hidden_effect", m("amplifier", 1, "duration", 200))))))));
         assertEquals("400000000103613a62",
                 net("minecraft:use_cooldown", m("seconds", 2, "cooldown_group", "a:b")));
-        assertEquals("01be060000",
+        assertEquals("01d8060000",
                 net("minecraft:use_remainder", m("id", "minecraft:bowl")));
         assertEquals("{types:\"#minecraft:is_fire\"}",
                 snbt("minecraft:damage_resistant", m("types", "#is_fire")));
         assertEquals("03011c",
                 net("minecraft:repairable", m("items", List.of("stone", "dirt"))));
-        assertEquals("0447000000010101",
+        assertEquals("04470000000101010000920a",
                 net("minecraft:equippable", m("slot", "head")));
-        assertEquals("0647000001033f8d01010101",
+        assertEquals("064700000103408f010101010000920a",
                 net("minecraft:equippable", m("slot", "body", "allowed_entities", List.of("horse", "wolf"))));
         assertEquals("0202000109018407000101003f800000",
                 net("minecraft:death_protection", m("death_effects", List.of(m("type", "clear_all_effects"),
                         m("type", "apply_effects", "effects", List.of(m("id", "regeneration", "duration", 900, "amplifier", 1)))))));
         assertEquals("000000010462726577",
                 net("minecraft:potion_contents", m("custom_name", "brew")));
-        assertEquals("000003613a620140a000003fc00000420000000a0800097472616e736c61746500017800",
+        assertEquals("01000003613a620140a000003fc00000420000000a0800097472616e736c61746500017800",
                 net("minecraft:instrument", m("sound_event", m("sound_id", "a:b", "range", 5.0), "use_duration", 1.5, "range", 32.0,
                         "description", m("translate", "x"))));
         assertEquals("0a0800056974656d73000f6d696e6563726166743a73746f6e6500",

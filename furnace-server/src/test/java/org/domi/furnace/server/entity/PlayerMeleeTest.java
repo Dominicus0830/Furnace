@@ -102,7 +102,7 @@ class PlayerMeleeTest {
         assertFalse(PlayerMelee.attack(world(level, a, v), a, v).hurt());
         assertEquals(20.0F, v.vitals().health());
         assertEquals(-1, v.usingHand, "도끼에 방패가 풀린다");
-        assertTrue(v.isOnCooldown(Shields.shieldId()));
+        assertTrue(v.isOnCooldown(item("minecraft:shield")));
     }
 
     @Test

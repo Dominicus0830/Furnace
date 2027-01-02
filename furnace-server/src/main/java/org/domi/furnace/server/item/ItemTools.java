@@ -71,8 +71,8 @@ public final class ItemTools {
 
     // ------------------------------------------------------------------ Tool
 
-    /** 바닐라 Tool(rules, default_mining_speed, damage_per_block, can_destroy_blocks_in_creative). */
-    public record Tool(Rule[] rules, float defaultMiningSpeed, int damagePerBlock, boolean canDestroyBlocksInCreative) {
+    /** 바닐라 Tool(rules, default_mining_speed, damage_per_block). */
+    public record Tool(Rule[] rules, float defaultMiningSpeed, int damagePerBlock) {
 
         /** Tool.getMiningSpeed(state): 속도가 있는 첫 규칙, 없으면 기본 속도. */
         public float miningSpeed(int state) {
@@ -105,7 +105,7 @@ public final class ItemTools {
     }
 
     private static final Map<Object, Tool> TOOL_CACHE = new ConcurrentHashMap<>();
-    private static final Tool NONE = new Tool(new Rule[0], 1.0F, 0, true);
+    private static final Tool NONE = new Tool(new Rule[0], 1.0F, 0);
 
     /**
      * 최근에 푼 컴포넌트 값 객체 → Tool. TOOL_CACHE 의 키는 큰 맵이라 찾을 때마다 통째로 해시하는데(약 3µs), 종류 기본값은 늘 같은 객체다.
@@ -150,7 +150,7 @@ public final class ItemTools {
         }
         float def = m.get("default_mining_speed") instanceof Number n ? n.floatValue() : 1.0F;
         int dmg = m.get("damage_per_block") instanceof Number n ? n.intValue() : 1;
-        return new Tool(out, def, dmg, !(m.get("can_destroy_blocks_in_creative") instanceof Boolean c) || c);
+        return new Tool(out, def, dmg);
     }
 
     /** ItemStack.getDestroySpeed(state): 도구가 있으면 규칙 속도, 없으면 1. */
