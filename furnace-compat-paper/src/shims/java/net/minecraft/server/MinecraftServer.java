@@ -387,6 +387,15 @@ class MinecraftServer {
     /** Paper: WhitelistToggleEvent 를 내고(결과는 안 본다) 켜고 끈 뒤 저장한다 — Bukkit setWhitelist 와 같은 길. */
     public void setUsingWhitelist(boolean value) { CraftServer.INSTANCE.setWhitelist(value); }
 
+    private volatile net.minecraft.util.debug.ServerDebugSubscribers debugSubscribersView;
+
+    /** 바닐라 1.21.9: 디버그 구독 목록 — 서버의 구독은 서버 쪽이 다루고, 여기는 아무도 구독하지 않은 빈 목록이다(늦게 만든다). */
+    public net.minecraft.util.debug.ServerDebugSubscribers debugSubscribers() {
+        var v = debugSubscribersView;
+        if (v == null) debugSubscribersView = v = new net.minecraft.util.debug.ServerDebugSubscribers(this);
+        return v;
+    }
+
     public String getMotd() { return CraftServer.INSTANCE.getMotd(); }
 
     private volatile net.minecraft.server.players.UserNameToIdResolver profileCache;

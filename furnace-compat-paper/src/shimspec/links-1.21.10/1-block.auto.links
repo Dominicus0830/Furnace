@@ -40,7 +40,6 @@ class net.minecraft.world.level.block.BedBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART, net.minecraft.world.level.block.state.properties.BlockStateProperties.OCCUPIED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.BeehiveBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_HONEY, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
-  getAnalogOutputSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> @idiom(block-state-get, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_HONEY) pure via=G1 proof=shape
 class net.minecraft.world.level.block.BeetrootBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3) pure via=G1 proof=shape
 class net.minecraft.world.level.block.BellBlock
@@ -90,7 +89,6 @@ class net.minecraft.world.level.block.ComparatorBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.MODE_COMPARATOR, net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.ComposterBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_COMPOSTER) pure via=G1 proof=shape
-  getAnalogOutputSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> @idiom(block-state-get, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_COMPOSTER) pure via=G1 proof=shape
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-array, #a17845ec86, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_COMPOSTER) pure via=G1 proof=shape
 class net.minecraft.world.level.block.ConduitBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
@@ -117,7 +115,6 @@ class net.minecraft.world.level.block.DoublePlantBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF) pure via=G1 proof=shape
 class net.minecraft.world.level.block.EndPortalFrameBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.EYE) pure via=G1 proof=shape
-  getAnalogOutputSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> @idiom(block-state-pick-int, net.minecraft.world.level.block.state.properties.BlockStateProperties.EYE, 15, 0) pure via=G1 proof=shape
 class net.minecraft.world.level.block.EndRodBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) pure via=G1 proof=shape
 class net.minecraft.world.level.block.EnderChestBlock
@@ -169,7 +166,6 @@ class net.minecraft.world.level.block.LanternBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.LayeredCauldronBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_CAULDRON) pure via=G1 proof=shape
-  getAnalogOutputSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> @idiom(block-state-get, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_CAULDRON) pure via=G1 proof=shape
   isFull(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-int-eq, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_CAULDRON, 3) pure via=G1 proof=shape
 class net.minecraft.world.level.block.LeavesBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.DISTANCE, net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
@@ -211,7 +207,6 @@ class net.minecraft.world.level.block.NyliumBlock
   isValidBonemealTarget(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-neighbor-air, net.minecraft.core.Direction.UP) read=any via=G1 proof=shape
 class net.minecraft.world.level.block.ObserverBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED) pure via=G1 proof=shape
-class net.minecraft.world.level.block.PiglinWallSkullBlock
 class net.minecraft.world.level.block.PointedDripstoneBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.VERTICAL_DIRECTION, net.minecraft.world.level.block.state.properties.BlockStateProperties.DRIPSTONE_THICKNESS, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
 class net.minecraft.world.level.block.PowderSnowBlock
@@ -330,7 +325,6 @@ class net.minecraft.world.level.block.WallHangingSignBlock
 class net.minecraft.world.level.block.WallSignBlock
   canSurvive(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z -> @idiom(block-back-solid, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) read=any via=G1 proof=shape
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED) pure via=G1 proof=shape
-class net.minecraft.world.level.block.WallSkullBlock
 class net.minecraft.world.level.block.WallTorchBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) pure via=G1 proof=shape
 class net.minecraft.world.level.block.WaterloggedTransparentBlock

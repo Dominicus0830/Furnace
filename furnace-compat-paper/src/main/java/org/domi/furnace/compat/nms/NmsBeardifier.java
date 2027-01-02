@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.nms;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import org.domi.furnace.api.internal.GeneratorInternals;
@@ -14,7 +14,7 @@ public final class NmsBeardifier extends Beardifier {
     private final GeneratorInternals.Beard beard;
 
     NmsBeardifier(GeneratorInternals.Beard beard) {
-        super(new ObjectArrayList<>().iterator(), new ObjectArrayList<>().iterator());
+        super(List.of(), List.of(), null);
         this.beard = beard;
     }
 

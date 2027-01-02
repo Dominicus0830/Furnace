@@ -387,3 +387,9 @@ ref net.minecraft.world.level.block.entity.FuelValues
   vanillaBurnTimes(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/world/flag/FeatureFlagSet;)Lnet/minecraft/world/level/block/entity/FuelValues;
   burnDuration(Lnet/minecraft/world/item/ItemStack;)I
   fuelItems()Ljava/util/SequencedSet;
+# 디버그 구독(1.21.9): MinecraftServer.debugSubscribers 가 빈 목록을 준다(Paper 몸통 그대로)
+ref net.minecraft.util.debug.ServerDebugSubscribers
+  <init>
+ref net.minecraft.util.debug.DebugSubscription
+ref net.minecraft.util.debug.DebugSubscription$Update
+ref net.minecraft.util.debug.DebugSubscription$Event

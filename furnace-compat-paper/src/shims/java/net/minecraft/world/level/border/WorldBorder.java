@@ -87,11 +87,11 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
 
     public double getLerpSpeed() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getLerpSpeed(this); }
 
-    public long getLerpRemainingTime() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getLerpRemainingTime(this); }
+    public long getLerpTime() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getLerpTime(this); }
 
     public double getDamagePerBlock() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getDamagePerBlock(this); }
 
-    public double getDamageSafeZone() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getDamageSafeZone(this); }
+    public double getSafeZone() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getSafeZone(this); }
 
     public int getWarningBlocks() { return org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$getWarningBlocks(this); }
 
@@ -116,7 +116,7 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
 
     public void setDamagePerBlock(double damage) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setDamagePerBlock(this, damage); }
 
-    public void setDamageSafeZone(double distance) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setDamageSafeZone(this, distance); }
+    public void setSafeZone(double distance) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setSafeZone(this, distance); }
 
     public void setWarningBlocks(int blocks) { org.domi.furnace.compat.nms.port.gen.LevelChunkStoragePorts.WorldBorder$setWarningBlocks(this, blocks); }
 
@@ -163,7 +163,7 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
         }
 
         Settings(WorldBorder b) {
-            this(b.getCenterX(), b.getCenterZ(), b.getDamagePerBlock(), b.getDamageSafeZone(), b.getWarningBlocks(), b.getWarningTime(), b.getSize(), b.getLerpRemainingTime(),
+            this(b.getCenterX(), b.getCenterZ(), b.getDamagePerBlock(), b.getSafeZone(), b.getWarningBlocks(), b.getWarningTime(), b.getSize(), b.getLerpTime(),
                     b.getLerpTarget());
         }
 

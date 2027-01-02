@@ -1,3 +1,3 @@
 # T-262 fill tables: sha256 of the fill tables (vanilla jar and Paper server jar) - no names
-fill 2652d3f0e640f15b3987f9f10bb823cea1b37f847c043451477ee5e6d28dc2af
-fill-paper 95bec28df0f06aa676f7e2b28a08a45e490d5633e89f523210a7a21f97b06b8c
+fill 9f360f42f5f5263c6c36098da2b08c35831fe3c6209672740b217d755dc1af14
+fill-paper a3f6ca8405efec4dbe430dbb0c44982710c60752331e023140f34baef945a751

@@ -52,6 +52,8 @@ K org/bukkit/craftbukkit/CraftParticle 421 java/lang/Object org/bukkit/Keyed imp
 K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry 9 org/bukkit/craftbukkit/CraftRegistry - impl
 K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$1 0 org/bukkit/craftbukkit/CraftParticle - impl
 K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$10 0 org/bukkit/craftbukkit/CraftParticle - impl
+K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$11 0 org/bukkit/craftbukkit/CraftParticle - impl
+K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$12 0 org/bukkit/craftbukkit/CraftParticle - impl
 K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$2 0 org/bukkit/craftbukkit/CraftParticle - impl
 K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$3 0 org/bukkit/craftbukkit/CraftParticle - impl
 K org/bukkit/craftbukkit/CraftParticle$CraftParticleRegistry$4 0 org/bukkit/craftbukkit/CraftParticle - impl
@@ -132,6 +134,7 @@ K org/bukkit/craftbukkit/block/CraftCommandBlock 21 org/bukkit/craftbukkit/block
 K org/bukkit/craftbukkit/block/CraftComparator 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/Comparator impl
 K org/bukkit/craftbukkit/block/CraftConduit 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/Conduit impl
 K org/bukkit/craftbukkit/block/CraftContainer 421 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/Container impl
+K org/bukkit/craftbukkit/block/CraftCopperGolemStatue 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/CopperGolemStatue impl
 K org/bukkit/craftbukkit/block/CraftCrafter 21 org/bukkit/craftbukkit/block/CraftLootable org/bukkit/block/Crafter impl
 K org/bukkit/craftbukkit/block/CraftCreakingHeart 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/CreakingHeart impl
 K org/bukkit/craftbukkit/block/CraftCreatureSpawner 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/CreatureSpawner,org/bukkit/craftbukkit/spawner/PaperSharedSpawnerLogic impl
@@ -156,6 +159,7 @@ K org/bukkit/craftbukkit/block/CraftMovingPiston 21 org/bukkit/craftbukkit/block
 K org/bukkit/craftbukkit/block/CraftSculkCatalyst 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/SculkCatalyst impl
 K org/bukkit/craftbukkit/block/CraftSculkSensor 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/SculkSensor impl
 K org/bukkit/craftbukkit/block/CraftSculkShrieker 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/SculkShrieker impl
+K org/bukkit/craftbukkit/block/CraftShelf 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/Shelf impl
 K org/bukkit/craftbukkit/block/CraftShulkerBox 21 org/bukkit/craftbukkit/block/CraftLootable org/bukkit/block/ShulkerBox impl
 K org/bukkit/craftbukkit/block/CraftSign 21 org/bukkit/craftbukkit/block/CraftBlockEntityState org/bukkit/block/Sign impl
 K org/bukkit/craftbukkit/block/CraftSign$1 1008 java/lang/Object - internal
@@ -214,6 +218,8 @@ K org/bukkit/craftbukkit/block/impl/CraftComparator 21 org/bukkit/craftbukkit/bl
 K org/bukkit/craftbukkit/block/impl/CraftComposter 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Levelled impl
 K org/bukkit/craftbukkit/block/impl/CraftConduit 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Waterlogged impl
 K org/bukkit/craftbukkit/block/impl/CraftCopperBulb 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/CopperBulb impl
+K org/bukkit/craftbukkit/block/impl/CraftCopperChest 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Chest impl
+K org/bukkit/craftbukkit/block/impl/CraftCopperGolemStatue 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/CopperGolemStatue impl
 K org/bukkit/craftbukkit/block/impl/CraftCoralFan 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Waterlogged impl
 K org/bukkit/craftbukkit/block/impl/CraftCoralPlant 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Waterlogged impl
 K org/bukkit/craftbukkit/block/impl/CraftCoralWallFan 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/CoralWallFan impl
@@ -300,6 +306,7 @@ K org/bukkit/craftbukkit/block/impl/CraftSculkSensor 21 org/bukkit/craftbukkit/b
 K org/bukkit/craftbukkit/block/impl/CraftSculkShrieker 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/SculkShrieker impl
 K org/bukkit/craftbukkit/block/impl/CraftSculkVein 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/SculkVein impl
 K org/bukkit/craftbukkit/block/impl/CraftSeaPickle 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/SeaPickle impl
+K org/bukkit/craftbukkit/block/impl/CraftShelf 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Shelf impl
 K org/bukkit/craftbukkit/block/impl/CraftShulkerBox 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Directional impl
 K org/bukkit/craftbukkit/block/impl/CraftSkull 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Skull impl
 K org/bukkit/craftbukkit/block/impl/CraftSlab 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Slab impl
@@ -340,12 +347,18 @@ K org/bukkit/craftbukkit/block/impl/CraftWallSign 21 org/bukkit/craftbukkit/bloc
 K org/bukkit/craftbukkit/block/impl/CraftWallSkull 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/WallSkull impl
 K org/bukkit/craftbukkit/block/impl/CraftWallTorch 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Directional impl
 K org/bukkit/craftbukkit/block/impl/CraftWaterloggedTransparent 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Waterlogged impl
+K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperBars 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Fence impl
 K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperBulb 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/CopperBulb impl
+K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperChain 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Chain impl
+K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperChest 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Chest impl
 K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperDoor 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Door impl
+K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperGolemStatue 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/CopperGolemStatue impl
 K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperGrate 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Waterlogged impl
 K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperSlab 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Slab impl
 K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperStair 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Stairs impl
 K org/bukkit/craftbukkit/block/impl/CraftWeatheringCopperTrapDoor 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/TrapDoor impl
+K org/bukkit/craftbukkit/block/impl/CraftWeatheringLantern 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Lantern impl
+K org/bukkit/craftbukkit/block/impl/CraftWeatheringLightningRod 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/LightningRod impl
 K org/bukkit/craftbukkit/block/impl/CraftWeepingVines 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/Ageable impl
 K org/bukkit/craftbukkit/block/impl/CraftWeightedPressurePlate 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/AnaloguePowerable impl
 K org/bukkit/craftbukkit/block/impl/CraftWitherSkull 21 org/bukkit/craftbukkit/block/data/CraftBlockData org/bukkit/block/data/type/Skull impl
@@ -360,7 +373,6 @@ K org/bukkit/craftbukkit/boss/CraftBossBar$1 1008 java/lang/Object - internal
 K org/bukkit/craftbukkit/boss/CraftBossBar$FlagContainer 12 java/lang/Object - internal
 K org/bukkit/craftbukkit/boss/CraftDragonBattle 21 java/lang/Object org/bukkit/boss/DragonBattle impl
 K org/bukkit/craftbukkit/boss/CraftKeyedBossbar 21 org/bukkit/craftbukkit/boss/CraftBossBar org/bukkit/boss/KeyedBossBar impl
-K org/bukkit/craftbukkit/command/BukkitCommandWrapper 20021 java/lang/Object nms:e57f0ccdf5874c14,java/util/function/Predicate,nms:7de49aab62bd3b7c,com/destroystokyo/paper/brigadier/BukkitBrigadierCommand impl
 K org/bukkit/craftbukkit/command/ConsoleCommandCompleter 21 java/lang/Object org/jline/reader/Completer internal
 K org/bukkit/craftbukkit/command/ConsoleCommandCompleter$1 0 org/bukkit/craftbukkit/util/Waitable - internal
 K org/bukkit/craftbukkit/command/ConsoleCommandCompleter$2 0 org/bukkit/craftbukkit/util/Waitable - internal
@@ -417,6 +429,7 @@ K org/bukkit/craftbukkit/entity/CraftChicken 21 org/bukkit/craftbukkit/entity/Cr
 K org/bukkit/craftbukkit/entity/CraftChicken$CraftVariant 9 io/papermc/paper/registry/HolderableBase org/bukkit/entity/Chicken$Variant impl
 K org/bukkit/craftbukkit/entity/CraftCod 21 io/papermc/paper/entity/PaperSchoolableFish org/bukkit/entity/Cod impl
 K org/bukkit/craftbukkit/entity/CraftComplexPart 21 org/bukkit/craftbukkit/entity/CraftEntity org/bukkit/entity/ComplexEntityPart impl
+K org/bukkit/craftbukkit/entity/CraftCopperGolem 21 org/bukkit/craftbukkit/entity/CraftGolem org/bukkit/entity/CopperGolem,io/papermc/paper/entity/PaperShearable impl
 K org/bukkit/craftbukkit/entity/CraftCow 21 org/bukkit/craftbukkit/entity/CraftAbstractCow org/bukkit/entity/Cow impl
 K org/bukkit/craftbukkit/entity/CraftCow$CraftVariant 9 io/papermc/paper/registry/HolderableBase org/bukkit/entity/Cow$Variant impl
 K org/bukkit/craftbukkit/entity/CraftCreaking 21 org/bukkit/craftbukkit/entity/CraftMonster org/bukkit/entity/Creaking impl
@@ -490,6 +503,7 @@ K org/bukkit/craftbukkit/entity/CraftLivingEntity 21 org/bukkit/craftbukkit/enti
 K org/bukkit/craftbukkit/entity/CraftLlama 21 org/bukkit/craftbukkit/entity/CraftChestedHorse org/bukkit/entity/Llama,com/destroystokyo/paper/entity/CraftRangedEntity impl
 K org/bukkit/craftbukkit/entity/CraftLlamaSpit 21 org/bukkit/craftbukkit/entity/AbstractProjectile org/bukkit/entity/LlamaSpit impl
 K org/bukkit/craftbukkit/entity/CraftMagmaCube 21 org/bukkit/craftbukkit/entity/CraftSlime org/bukkit/entity/MagmaCube impl
+K org/bukkit/craftbukkit/entity/CraftMannequin 21 org/bukkit/craftbukkit/entity/CraftLivingEntity org/bukkit/entity/Mannequin impl
 K org/bukkit/craftbukkit/entity/CraftMarker 21 org/bukkit/craftbukkit/entity/CraftEntity org/bukkit/entity/Marker impl
 K org/bukkit/craftbukkit/entity/CraftMinecart 421 org/bukkit/craftbukkit/entity/CraftVehicle org/bukkit/entity/Minecart impl
 K org/bukkit/craftbukkit/entity/CraftMinecartChest 21 org/bukkit/craftbukkit/entity/CraftMinecartContainer org/bukkit/entity/minecart/StorageMinecart,com/destroystokyo/paper/loottable/PaperLootableEntityInventory impl
@@ -520,7 +534,6 @@ K org/bukkit/craftbukkit/entity/CraftPillager 21 org/bukkit/craftbukkit/entity/C
 K org/bukkit/craftbukkit/entity/CraftPlayer 21 org/bukkit/craftbukkit/entity/CraftHumanEntity org/bukkit/entity/Player,io/papermc/paper/connection/PluginMessageBridgeImpl impl
 K org/bukkit/craftbukkit/entity/CraftPlayer$1 0 java/lang/Object nms:6a8b334fb67e5057 internal
 K org/bukkit/craftbukkit/entity/CraftPlayer$2 0 org/bukkit/entity/Player$Spigot - impl
-K org/bukkit/craftbukkit/entity/CraftPlayer$3 1008 java/lang/Object - internal
 K org/bukkit/craftbukkit/entity/CraftPlayer$ChunkSectionChanges 1a java/lang/Record - internal
 K org/bukkit/craftbukkit/entity/CraftPolarBear 21 org/bukkit/craftbukkit/entity/CraftAnimals org/bukkit/entity/PolarBear impl
 K org/bukkit/craftbukkit/entity/CraftProjectile 421 org/bukkit/craftbukkit/entity/AbstractProjectile org/bukkit/entity/Projectile impl
@@ -608,7 +621,7 @@ K org/bukkit/craftbukkit/entity/memory/CraftMemoryKey 31 java/lang/Object - stat
 K org/bukkit/craftbukkit/entity/memory/CraftMemoryMapper 31 java/lang/Object - static
 K org/bukkit/craftbukkit/event/CraftEventFactory 21 java/lang/Object - static
 K org/bukkit/craftbukkit/event/CraftEventFactory$1 1008 java/lang/Object - internal
-K org/bukkit/craftbukkit/event/CraftPortalEvent 21 java/lang/Object - internal
+K org/bukkit/craftbukkit/event/PortalEventResult 10031 java/lang/Record - internal
 K org/bukkit/craftbukkit/generator/CraftBiomeParameterPoint 21 java/lang/Object org/bukkit/generator/BiomeParameterPoint impl
 K org/bukkit/craftbukkit/generator/CraftChunkData 31 java/lang/Object org/bukkit/generator/ChunkGenerator$ChunkData impl
 K org/bukkit/craftbukkit/generator/CraftLimitedRegion 21 org/bukkit/craftbukkit/CraftRegionAccessor org/bukkit/generator/LimitedRegion impl
@@ -667,6 +680,7 @@ K org/bukkit/craftbukkit/inventory/CraftInventoryLoom 21 org/bukkit/craftbukkit/
 K org/bukkit/craftbukkit/inventory/CraftInventoryMerchant 21 org/bukkit/craftbukkit/inventory/CraftInventory org/bukkit/inventory/MerchantInventory impl
 K org/bukkit/craftbukkit/inventory/CraftInventoryPlayer 21 org/bukkit/craftbukkit/inventory/CraftInventory org/bukkit/inventory/PlayerInventory,org/bukkit/inventory/EntityEquipment impl
 K org/bukkit/craftbukkit/inventory/CraftInventoryPlayer$1 1008 java/lang/Object - internal
+K org/bukkit/craftbukkit/inventory/CraftInventoryShelf 21 org/bukkit/craftbukkit/inventory/CraftInventory org/bukkit/inventory/ShelfInventory impl
 K org/bukkit/craftbukkit/inventory/CraftInventorySmithing 21 org/bukkit/craftbukkit/inventory/CraftResultInventory org/bukkit/inventory/SmithingInventory impl
 K org/bukkit/craftbukkit/inventory/CraftInventoryStonecutter 21 org/bukkit/craftbukkit/inventory/CraftResultInventory org/bukkit/inventory/StonecutterInventory impl
 K org/bukkit/craftbukkit/inventory/CraftInventoryView 21 org/bukkit/craftbukkit/inventory/CraftAbstractInventoryView - impl
@@ -835,9 +849,6 @@ K org/bukkit/craftbukkit/metadata/BlockMetadataStore 21 org/bukkit/metadata/Meta
 K org/bukkit/craftbukkit/metadata/EntityMetadataStore 21 org/bukkit/metadata/MetadataStoreBase org/bukkit/metadata/MetadataStore impl
 K org/bukkit/craftbukkit/metadata/PlayerMetadataStore 21 org/bukkit/metadata/MetadataStoreBase org/bukkit/metadata/MetadataStore impl
 K org/bukkit/craftbukkit/metadata/WorldMetadataStore 21 org/bukkit/metadata/MetadataStoreBase org/bukkit/metadata/MetadataStore impl
-K org/bukkit/craftbukkit/packs/CraftDataPack 21 java/lang/Object org/bukkit/packs/DataPack impl
-K org/bukkit/craftbukkit/packs/CraftDataPack$1 1008 java/lang/Object - internal
-K org/bukkit/craftbukkit/packs/CraftDataPackManager 21 java/lang/Object org/bukkit/packs/DataPackManager impl
 K org/bukkit/craftbukkit/packs/CraftResourcePack 21 java/lang/Object org/bukkit/packs/ResourcePack impl
 K org/bukkit/craftbukkit/persistence/CraftPersistentDataAdapterContext 31 java/lang/Object org/bukkit/persistence/PersistentDataAdapterContext impl
 K org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer 21 io/papermc/paper/persistence/PaperPersistentDataContainerView org/bukkit/persistence/PersistentDataContainer impl

@@ -133,6 +133,7 @@ public final class FullShells {
         ShellMerge merge = g.mergeFromArgs(args, classes);
         g.checkLinks(merge);
         List<String> refProblems = pendingRefs(Path.of(args[2]), ShellRefChecks.check(g, classes));
+        if (!refProblems.isEmpty() && g.copies != null) g.copies.report(new StringBuilder(), report.toAbsolutePath().getParent());   // 왜 던지는지 body-copies-*.tsv 로 거슬러 본다
         if (!refProblems.isEmpty()) throw new IllegalStateException("shell ref checks failed (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 2.4):\n" + String.join("\n", refProblems));
         List<String> mirrorProblems = RedirectFieldChecks.check(classes, n -> superOf(n, classes, g.existing), g.existing.redirects());
         if (!mirrorProblems.isEmpty()) throw new IllegalStateException("shell jar reads field redirect mirrors (docs/roadmap/shell-refs-and-field-redirect-2026-11-27.md 4.2-5):\n"

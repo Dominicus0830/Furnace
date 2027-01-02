@@ -48,9 +48,9 @@ class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=valu
   getMaxZ()D -> getMaxZ check=any
   getLerpTarget()D -> getLerpTarget check=any
   getLerpSpeed()D -> getLerpSpeed check=any
-  getLerpRemainingTime()J -> getLerpRemainingTime check=any
+  getLerpTime()J -> getLerpRemainingTime check=any
   getDamagePerBlock()D -> getDamagePerBlock check=any
-  getDamageSafeZone()D -> getDamageSafeZone check=any
+  getSafeZone()D -> getDamageSafeZone check=any
   getWarningBlocks()I -> getWarningBlocks check=any
   getWarningTime()I -> getWarningTime check=any
   getAbsoluteMaxSize()I -> getAbsoluteMaxSize check=any
@@ -67,7 +67,7 @@ class net.minecraft.world.level.border.WorldBorder = world.WorldBorder kind=valu
   setSize(D)V -> setSize check=any
   lerpSizeBetween(DDJ)V -> lerpSizeBetween check=any
   setDamagePerBlock(D)V -> setDamagePerBlock check=any
-  setDamageSafeZone(D)V -> setDamageSafeZone check=any
+  setSafeZone(D)V -> setDamageSafeZone check=any
   setWarningBlocks(I)V -> setWarningBlocks check=any
   setWarningTime(I)V -> setWarningTime check=any
   setAbsoluteMaxSize(I)V -> setAbsoluteMaxSize check=any

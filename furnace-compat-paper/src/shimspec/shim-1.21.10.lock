@@ -1321,7 +1321,20 @@ F	net/minecraft/util/datafix/DataFixTypes	PLAYER	Lnet/minecraft/util/datafix/Dat
 F	net/minecraft/util/datafix/DataFixTypes	POI_CHUNK	Lnet/minecraft/util/datafix/DataFixTypes;	16409	-
 F	net/minecraft/util/datafix/DataFixTypes	WORLD_GEN_SETTINGS	Lnet/minecraft/util/datafix/DataFixTypes;	16409	-
 M	net/minecraft/util/datafix/DataFixTypes	updateToCurrentVersion	(Lcom/mojang/datafixers/DataFixer;Lcom/mojang/serialization/Dynamic;I)Lcom/mojang/serialization/Dynamic;	1	<T:Ljava/lang/Object;>(Lcom/mojang/datafixers/DataFixer;Lcom/mojang/serialization/Dynamic<TT;>;I)Lcom/mojang/serialization/Dynamic<TT;>;
+C	net/minecraft/util/debug/DebugSubscription	33	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.10
+Q	net/minecraft/util/debug/DebugSubscription
+C	net/minecraft/util/debug/DebugSubscription$Event	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	25	paper-server-1.21.10
+Q	net/minecraft/util/debug/DebugSubscription$Event
+R	net/minecraft/util/debug/DebugSubscription$Event	subscription	Lnet/minecraft/util/debug/DebugSubscription;	Lnet/minecraft/util/debug/DebugSubscription<TT;>;
+R	net/minecraft/util/debug/DebugSubscription$Event	value	Ljava/lang/Object;	TT;
+C	net/minecraft/util/debug/DebugSubscription$Update	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	25	paper-server-1.21.10
+Q	net/minecraft/util/debug/DebugSubscription$Update
+R	net/minecraft/util/debug/DebugSubscription$Update	subscription	Lnet/minecraft/util/debug/DebugSubscription;	Lnet/minecraft/util/debug/DebugSubscription<TT;>;
+R	net/minecraft/util/debug/DebugSubscription$Update	value	Ljava/util/Optional;	Ljava/util/Optional<TT;>;
 C	net/minecraft/util/debug/DebugValueSource	1537	java/lang/Object	-	-	-	paper-server-1.21.10
+C	net/minecraft/util/debug/ServerDebugSubscribers	33	java/lang/Object	-	-	-	paper-server-1.21.10
+Q	net/minecraft/util/debug/ServerDebugSubscribers
+M	net/minecraft/util/debug/ServerDebugSubscribers	<init>	(Lnet/minecraft/server/MinecraftServer;)V	1	-
 C	net/minecraft/util/parsing/packrat/commands/ParserBasedArgument	1057	java/lang/Object	com/mojang/brigadier/arguments/ArgumentType	<T:Ljava/lang/Object;>Ljava/lang/Object;Lcom/mojang/brigadier/arguments/ArgumentType<TT;>;	-	paper-server-1.21.10
 C	net/minecraft/util/profiling/EmptyProfileResults	33	java/lang/Object	net/minecraft/util/profiling/ProfileResults	-	-	paper-server-1.21.10
 Q	net/minecraft/util/profiling/EmptyProfileResults
@@ -3680,6 +3693,7 @@ M	net/minecraft/world/entity/decoration/ItemFrame	setRotation	(I)V	1	-
 C	net/minecraft/world/entity/decoration/LeashFenceKnotEntity	33	net/minecraft/world/entity/decoration/BlockAttachedEntity	-	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/decoration/LeashFenceKnotEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/LeashFenceKnotEntity;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/decoration/Mannequin	33	net/minecraft/world/entity/Avatar	-	-	-	paper-server-1.21.10
+F	net/minecraft/world/entity/decoration/Mannequin	DATA_PROFILE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/world/item/component/ResolvableProfile;>;
 M	net/minecraft/world/entity/decoration/Mannequin	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<Lnet/minecraft/world/entity/decoration/Mannequin;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/decoration/Painting	33	net/minecraft/world/entity/decoration/HangingEntity	-	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/decoration/Painting	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/Painting;>;Lnet/minecraft/world/level/Level;)V

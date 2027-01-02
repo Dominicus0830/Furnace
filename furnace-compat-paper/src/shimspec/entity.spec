@@ -305,12 +305,12 @@ class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms
   lastDamageSource => org.domi.furnace.compat.nms.NmsEntityServerFields.livingEntityLastDamageSource read=owner write
 # 플레이어와 마네킹의 공통 상위(1.21.9)
 class net.minecraft.world.entity.Avatar  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Avatar.class, "DATA_PLAYER_MAIN_HAND")
   DATA_PLAYER_MODE_CUSTOMISATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Avatar.class, "DATA_PLAYER_MODE_CUSTOMISATION")
+  # <<< 엔티티 데이터 칸 상수
   STANDING_DIMENSIONS = org.domi.furnace.compat.nms.NmsEntityFields.standingDimensions()
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
-  # <<< 엔티티 데이터 칸 상수
   fishing => org.domi.furnace.compat.nms.NmsMobValueFields.fishing read=owner write
   # 바닐라 정적 상수(플러그인 하위 클래스가 getDefaultDimensions 에서 쓴다 — GSit): Player 의 서 있는 몸 크기·눈 높이·탈것 붙임 자리. 값은 바닐라 클래스 초기화와 같다
   containerMenu => org.domi.furnace.compat.nms.NmsEntityFields.containerMenu read=any write

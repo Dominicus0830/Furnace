@@ -26,7 +26,7 @@ class NmsWorldBorderTest {
             b.setCenter(10.0, -20.0);
             b.setSize(100.0);
             b.setDamagePerBlock(0.5);
-            b.setDamageSafeZone(3.0);
+            b.setSafeZone(3.0);
             b.setWarningBlocks(7);
             b.setWarningTime(9);
             assertEquals(10.0, b.getCenterX());
@@ -37,7 +37,7 @@ class NmsWorldBorderTest {
             assertEquals(-70.0, b.getMinZ());
             assertEquals(30.0, b.getMaxZ());
             assertEquals(0.5, b.getDamagePerBlock());
-            assertEquals(3.0, b.getDamageSafeZone());
+            assertEquals(3.0, b.getSafeZone());
             assertEquals(7, b.getWarningBlocks());
             assertEquals(9, b.getWarningTime());
             assertEquals(BorderStatus.STATIONARY, b.getStatus());
