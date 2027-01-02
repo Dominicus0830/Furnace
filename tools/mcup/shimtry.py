@@ -249,8 +249,9 @@ class Try:
         text = read(p) if os.path.isfile(p) else ""
         line = "class " + cls.replace("/", ".")
         if line in text.split("\n") or "# shimtry " + line in text.split("\n"):
-            return False
+            return cls in self.added              # 같은 회차에 이미 더했으면 그 줄은 다음 회차에 풀린다 — 빼지 않는다
         write(p, text + line + "\n")
+        self.added.add(cls)
         self.counts["class 줄 자동 추가"] += 1
         return True
 
@@ -320,6 +321,7 @@ class Try:
                 crash = re.search(r'^Exception in thread "main" (.*(?:\n(?!\s*at ).+)*)', log, re.M)
                 if crash and self.drop_compiled(crash[1]):
                     continue
+            self.added = set()
             if not sum([self.prune(stage, m) for m in messages]):
                 self.problems.append((stage, "-", 0, f"자동으로 못 넘어감 — report/{stage}-{round_}.log"))
                 return False
