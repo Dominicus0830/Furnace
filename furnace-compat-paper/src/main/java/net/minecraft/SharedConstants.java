@@ -14,7 +14,7 @@ public class SharedConstants {
     public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 228;
     public static final int SNBT_NAG_VERSION = 4173;
     public static final boolean CRASH_EAGERLY = false;
-    public static final int RESOURCE_PACK_FORMAT = 46;
+    public static final int RESOURCE_PACK_FORMAT = 64;
     public static final int DATA_PACK_FORMAT = org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA;
     public static final int LANGUAGE_FORMAT = 1;
     public static final int REPORT_FORMAT_VERSION = 1;
