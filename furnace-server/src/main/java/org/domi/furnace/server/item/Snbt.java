@@ -1,266 +1,44 @@
-// SNBT 읽기 — 바닐라 TagParser(1.21.1) 규칙: 따옴표 없는 값은 수 접미사(b s l f d)·소수점·true/false 로 종류를 정하고,
-// 범위를 넘거나 수 모양이 아니면 문자열. 리스트 원소는 같은 종류여야 하고, [B; …] [I; …] [L; …] 는 배열.
+// SNBT 글 — 읽기는 TagParser(바닐라 1.21.8 문법), 쓰기는 바닐라 Tag.toString(StringTagVisitor), JSON 꼴 값 바꾸기.
 package org.domi.furnace.server.item;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.domi.furnace.server.command.arguments.TagParser;
+import org.domi.furnace.server.command.arguments.snbt.SnbtGrammar;
+import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
+import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 
-@VanillaPort("net.minecraft.nbt.TagParser")
+@VanillaPort("net.minecraft.nbt.StringTagVisitor")
 public final class Snbt {
 
-    private static final Pattern DOUBLE_NS = Pattern.compile("[-+]?(?:[0-9]+[.]|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?", Pattern.CASE_INSENSITIVE);
-    private static final Pattern DOUBLE = Pattern.compile("[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?d", Pattern.CASE_INSENSITIVE);
-    private static final Pattern FLOAT = Pattern.compile("[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?f", Pattern.CASE_INSENSITIVE);
-    private static final int MAX_DEPTH = 512;
+    private Snbt() {}
 
-    private final String s;
-    private int i;
-    private int depth;
-
-    private Snbt(String s) { this.s = s; }
-
-    /** 태그 하나(앞뒤 공백 허용, 뒤에 남는 글자가 있으면 오류). */
+    /** 태그 하나(앞뒤 공백 허용, 뒤에 남는 글자가 있으면 오류). 읽기는 {@link TagParser}. */
     public static Object parse(String s) {
-        Snbt p = new Snbt(s);
-        Object v = p.value();
-        p.ws();
-        if (p.i != s.length()) throw p.error("Unexpected trailing data");
-        return v;
+        try {
+            return TagParser.parseFully(new StringReader(s));
+        } catch (CommandSyntaxException e) {
+            throw new CodecException(e.getMessage());
+        }
     }
 
     /** 앞에서부터 태그 하나를 읽고 끝 위치를 돌려준다(명령 인자처럼 뒤에 다른 글자가 이어질 때). */
     public static Object parsePrefix(String s, int start, int[] end) {
-        Snbt p = new Snbt(s);
-        p.i = start;
-        Object v = p.value();
-        end[0] = p.i;
-        return v;
-    }
-
-    private CodecException error(String msg) { return new CodecException(msg + " at position " + i + ": " + context()); }
-
-    private String context() {
-        int from = Math.max(0, i - 10); // Brigadier CONTEXT_AMOUNT = 10
-        return (from > 0 ? "..." : "") + s.substring(from, Math.min(s.length(), i)) + "<--[HERE]";
-    }
-
-    private void ws() { while (i < s.length() && Character.isWhitespace(s.charAt(i))) i++; }
-
-    private boolean peek(char c) { ws(); return i < s.length() && s.charAt(i) == c; }
-
-    private void expect(char c) {
-        ws();
-        if (i >= s.length() || s.charAt(i) != c) throw error("Expected '" + c + "'");
-        i++;
-    }
-
-    private Object value() {
-        ws();
-        if (i >= s.length()) throw error("Expected value");
-        char c = s.charAt(i);
-        if (c == '{') return compound();
-        if (c == '[') return listOrArray();
-        return typedValue();
-    }
-
-    private Object compound() {
-        if (++depth > MAX_DEPTH) throw error("Too deep");
-        expect('{');
-        NbtCompound c = new NbtCompound();
-        ws();
-        while (i < s.length() && s.charAt(i) != '}') {
-            int start = i;
-            String key = key();
-            if (key.isEmpty()) { i = start; throw error("Expected key"); }
-            expect(':');
-            c.put(key, value());
-            if (!separator()) break;
-            if (i >= s.length()) throw error("Expected key");
-        }
-        expect('}');
-        depth--;
-        return c;
-    }
-
-    private boolean separator() {
-        ws();
-        if (i < s.length() && s.charAt(i) == ',') { i++; ws(); return true; }
-        return false;
-    }
-
-    private String key() {
-        ws();
-        if (i < s.length() && (s.charAt(i) == '"' || s.charAt(i) == '\'')) return quoted();
-        return unquoted();
-    }
-
-    private static boolean unquotedChar(char c) {
-        return c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c == '_' || c == '-' || c == '.' || c == '+';
-    }
-
-    private String unquoted() {
-        int start = i;
-        while (i < s.length() && unquotedChar(s.charAt(i))) i++;
-        return s.substring(start, i);
-    }
-
-    private String quoted() {
-        char q = s.charAt(i++);
-        StringBuilder b = new StringBuilder();
-        boolean esc = false;
-        while (i < s.length()) {
-            char c = s.charAt(i++);
-            if (esc) {
-                if (c != q && c != '\\') { i--; throw error("Invalid escape sequence '" + c + "' in quoted string"); }
-                b.append(c);
-                esc = false;
-            } else if (c == '\\') esc = true;
-            else if (c == q) return b.toString();
-            else b.append(c);
-        }
-        throw error("Unclosed quoted string");
-    }
-
-    private Object typedValue() {
-        ws();
-        int start = i;
-        if (s.charAt(i) == '"' || s.charAt(i) == '\'') return quoted();
-        String u = unquoted();
-        if (u.isEmpty()) { i = start; throw error("Expected value"); }
-        return type(u);
-    }
-
-    /** 바닐라 TagParser.type: 수 모양이면 그 종류, 아니면 문자열. */
-    static Object type(String u) {
-        if (u.isEmpty()) return u;
-        char head = u.charAt(0);
-        if (head > '9' || head < '+') {   // 수는 부호·숫자·점으로만 시작한다 — 낱말에 정규식을 돌리지 않는다
-            if ("true".equalsIgnoreCase(u)) return (byte) 1;
-            if ("false".equalsIgnoreCase(u)) return (byte) 0;
-            return u;
-        }
-        int last = u.length() - 1;
+        StringReader reader = new StringReader(s);
+        reader.setCursor(start);
         try {
-            // 종류는 마지막 글자가 정한다(정규식마다 끝 글자가 정해져 있다)
-            switch (u.charAt(last)) {
-                case 'f', 'F' -> { if (FLOAT.matcher(u).matches()) return Float.parseFloat(u.substring(0, last)); }
-                case 'b', 'B' -> { if (integer(u, last)) return Byte.parseByte(u.substring(0, last)); }
-                case 'l', 'L' -> { if (integer(u, last)) return Long.parseLong(u.substring(0, last)); }
-                case 's', 'S' -> { if (integer(u, last)) return Short.parseShort(u.substring(0, last)); }
-                case 'd', 'D' -> { if (DOUBLE.matcher(u).matches()) return Double.parseDouble(u.substring(0, last)); }
-                default -> {
-                    if (integer(u, last + 1)) return Integer.parseInt(u);
-                    if (DOUBLE_NS.matcher(u).matches()) return Double.parseDouble(u);
-                }
-            }
-        } catch (NumberFormatException ignored) {
-            // 범위를 넘는 수는 문자열로 남는다(바닐라와 같다)
+            Object v = TagParser.parseAsArgument(reader);
+            end[0] = reader.getCursor();
+            return v;
+        } catch (CommandSyntaxException e) {
+            throw new CodecException(e.getMessage());
         }
-        return u;
-    }
-
-    /** {@code [-+]?(?:0|[1-9][0-9]*)} 가 u 의 처음부터 end 앞까지 맞는가. */
-    private static boolean integer(String u, int end) {
-        int k = u.charAt(0) == '-' || u.charAt(0) == '+' ? 1 : 0;
-        if (k >= end) return false;
-        if (u.charAt(k) == '0') return k + 1 == end;
-        for (; k < end; k++) if (u.charAt(k) < '0' || u.charAt(k) > '9') return false;
-        return true;
-    }
-
-    private static boolean simpleKey(String k) {
-        for (int j = 0; j < k.length(); j++) if (!unquotedChar(k.charAt(j))) return false;
-        return !k.isEmpty();
-    }
-
-    private Object listOrArray() {
-        // 바닐라 readList: '[' 뒤 두 번째 글자가 따옴표가 아니고 세 번째가 ';' 이면 배열(공백은 건너뛰지 않는다)
-        if (i + 2 < s.length() && s.charAt(i + 1) != '"' && s.charAt(i + 1) != '\'' && s.charAt(i + 2) == ';') return arrayTag();
-        if (++depth > MAX_DEPTH) throw error("Too deep");
-        expect('[');
-        ws();
-        if (i >= s.length()) throw error("Expected value");
-        List<Object> items = new ArrayList<>();
-        byte type = NbtIo.TAG_END;
-        String typeName = null;
-        while (i < s.length() && s.charAt(i) != ']') {
-            int start = i;
-            Object v = value();
-            byte t = NbtVals.typeOf(v);
-            if (type == NbtIo.TAG_END) { type = t; typeName = prettyName(v); }
-            else if (t != type) { i = start; throw error("Can't insert " + prettyName(v) + " into list of " + typeName); }
-            items.add(v);
-            if (!separator()) break;
-            if (i >= s.length()) throw error("Expected value");
-        }
-        expect(']');
-        depth--;
-        NbtList l = new NbtList(type);
-        for (Object o : items) l.add(o);
-        return l;
-    }
-
-    /** 바닐라 readArrayTag: 배열 종류 글자는 대문자 B·L·I 만, 원소는 그 배열의 원소 종류와 정확히 같아야 한다(수를 넓히지 않는다). */
-    private Object arrayTag() {
-        expect('[');
-        int letterAt = i;
-        char t = s.charAt(i);
-        i += 2;
-        ws();
-        if (i >= s.length()) throw error("Expected value");
-        switch (t) {
-            case 'B' -> { return array(t, "TAG_Byte_Array"); }
-            case 'L' -> { return array(t, "TAG_Long_Array"); }
-            case 'I' -> { return array(t, "TAG_Int_Array"); }
-            default -> { i = letterAt; throw error("Invalid array type '" + t + "'"); }
-        }
-    }
-
-    private Object array(char t, String arrayName) {
-        List<Object> items = new ArrayList<>();
-        while (i < s.length() && s.charAt(i) != ']') {
-            int start = i;
-            Object v = value();
-            boolean ok = switch (t) {
-                case 'B' -> v instanceof Byte;
-                case 'I' -> v instanceof Integer;
-                default -> v instanceof Long;
-            };
-            if (!ok) { i = start; throw error("Can't insert " + prettyName(v) + " into " + arrayName); }
-            items.add(v);
-            if (!separator()) break;
-            if (i >= s.length()) throw error("Expected value");
-        }
-        expect(']');
-        switch (t) {
-            case 'B' -> { byte[] a = new byte[items.size()]; for (int k = 0; k < a.length; k++) a[k] = (Byte) items.get(k); return a; }
-            case 'I' -> { int[] a = new int[items.size()]; for (int k = 0; k < a.length; k++) a[k] = (Integer) items.get(k); return a; }
-            default -> { long[] a = new long[items.size()]; for (int k = 0; k < a.length; k++) a[k] = (Long) items.get(k); return a; }
-        }
-    }
-
-    /** 바닐라 TagType.getPrettyName(오류 문구에 쓰인다). */
-    private static String prettyName(Object v) {
-        return switch (v) {
-            case Byte x -> "TAG_Byte";
-            case Short x -> "TAG_Short";
-            case Integer x -> "TAG_Int";
-            case Long x -> "TAG_Long";
-            case Float x -> "TAG_Float";
-            case Double x -> "TAG_Double";
-            case String x -> "TAG_String";
-            case byte[] x -> "TAG_Byte_Array";
-            case int[] x -> "TAG_Int_Array";
-            case long[] x -> "TAG_Long_Array";
-            case NbtList x -> "TAG_List";
-            default -> "TAG_Compound";
-        };
     }
 
     // ------------------------------------------------------------------ JSON 꼴 → NBT (JsonOps → NbtOps 변환)
@@ -335,7 +113,7 @@ public final class Snbt {
                 for (String k : keys) {
                     if (!first) b.append(',');
                     first = false;
-                    if (simpleKey(k)) b.append(k);
+                    if (unquotedKey(k)) b.append(k);
                     else quote(k, b);
                     b.append(':');
                     write(c.tags().get(k), b);
@@ -344,6 +122,13 @@ public final class Snbt {
             }
             default -> throw new IllegalArgumentException("not an NBT value: " + v);
         }
+    }
+
+    private static final Pattern UNQUOTED_KEY = Pattern.compile("[A-Za-z._]+[A-Za-z0-9._+-]*");
+
+    /** 바닐라 handleKeyEscape: 따옴표 없이 적을 수 있는 이름(true·false 는 따옴표). */
+    private static boolean unquotedKey(String k) {
+        return !k.equalsIgnoreCase("true") && !k.equalsIgnoreCase("false") && UNQUOTED_KEY.matcher(k).matches();
     }
 
     /** quote 의 공개판(명령 출력용). */
@@ -355,12 +140,16 @@ public final class Snbt {
         char q = 0;
         for (int k = 0; k < s.length(); k++) {
             char c = s.charAt(k);
-            if (c == '\\') b.append('\\');
+            if (c == '\\') b.append("\\\\");
             else if (c == '"' || c == '\'') {
                 if (q == 0) q = c == '"' ? '\'' : '"';
                 if (q == c) b.append('\\');
+                b.append(c);
+            } else {
+                String escaped = SnbtGrammar.escapeControlCharacters(c);
+                if (escaped != null) b.append('\\').append(escaped);
+                else b.append(c);
             }
-            b.append(c);
         }
         if (q == 0) q = '"';
         b.setCharAt(0, q);

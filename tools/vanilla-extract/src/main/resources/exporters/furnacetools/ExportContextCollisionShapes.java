@@ -121,7 +121,7 @@ public class ExportContextCollisionShapes {
             return (CollisionContext) Proxy.newProxyInstance(ExportContextCollisionShapes.class.getClassLoader(), new Class<?>[] {CollisionContext.class}, (proxy, m, a) -> {
                 if (m.getName().equals("canStandOnFluid")) {
                     FluidState above = (FluidState) a[0], fluid = (FluidState) a[1];
-                    return stand.test(fluid) && !above.getType().isSame(fluid.getType());
+                    return stand.test(fluid) && !sameFluid(above, fluid);
                 }
                 return m.invoke(real, a);
             });
@@ -153,5 +153,11 @@ public class ExportContextCollisionShapes {
         String key = b + "\t" + shape.getCoords(Direction.Axis.Y).toString().replace(" ", "");
         Integer id = shapeIds.computeIfAbsent(key, k -> shapeIds.size());
         return block + "\t" + props + "\t" + ctx + "\t" + above + "\t" + id;
+    }
+
+    /** 같은 종류의 유체인가(흐르는 것과 원천은 같다). 26.4.1 에는 Fluid.isSame 이 없고 FluidState.isSourceOfType 계열로 바뀌어 블록 상태로 견준다. */
+    static boolean sameFluid(FluidState a, FluidState b) {
+        if (Vanilla.has(a.getType().getClass(), "isSame", 1)) return (boolean) Vanilla.call(a.getType(), "isSame", b.getType());
+        return a.createLegacyBlock().getBlock() == b.createLegacyBlock().getBlock();
     }
 }

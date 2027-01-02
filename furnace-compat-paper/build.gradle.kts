@@ -512,7 +512,8 @@ val fullShellsAreas = layout.projectDirectory.file("src/shimspec/fill-areas.txt"
 val fullShellsLinks = layout.projectDirectory.dir("src/shimspec/links-$mcVersion")   // T-263: 연결 줄(영역 파일마다 <영역>.links) — 없으면 연결 없음
 val fullShellsDataSlots = rootProject.layout.projectDirectory.file("furnace-server/src/main/resources/entity_data/ids-$mcVersion.txt")   // 엔티티 데이터 D3: 칸 번호표(A 줄)
 val fullShellsPaperJar = file("$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar")
-val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/server-mojmap.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
+// 26.x 는 처음부터 이름이 풀려 있어 추출기가 대응표를 적용하지 않고 안쪽 jar 를 그대로 쓴다
+val fullShellsVanillaJar = file("$fullShellsCache/$mcVersion/work/" + if (mcVersion.startsWith("1.")) "server-mojmap.jar" else "server-inner.jar")   // 바닐라 몸통 꾸러미(모양 격자 — BodyCopies.VANILLA_BODIED)
 val noBodyCopies = providers.gradleProperty("noBodyCopies").map { it != "false" }.orElse(false)
 // 측정용: 막힌 몸통의 모든 이유를 body-copies-all-reasons.txt 에(BodyCopies.ALL_REASONS_PROP). 생성 결과는 같다
 val bodyCopiesAllReasons = providers.gradleProperty("bodyCopiesAllReasons").map { it != "false" }.orElse(false)
@@ -581,7 +582,7 @@ tasks.register<JavaExec>("inferLinks") {
     argumentProviders.addAll(gen.argumentProviders)
     jvmArgumentProviders.add(bodyCopiesArgs)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("$fullShellsCache/$mcVersion/work/server-mojmap.jar", "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
+        listOf(fullShellsVanillaJar.path, "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
             layout.buildDirectory.dir("reports/link-infer").get().asFile.absolutePath)
     })
     // T-263 S6: G4 서버 이식 짝 작업 목록(build/reports/link-infer/g4/) — 서버 소스의 @VanillaPort 와 서버 클래스 바이트코드
@@ -613,7 +614,7 @@ tasks.register<JavaExec>("adoptLinks") {
     argumentProviders.addAll(gen.argumentProviders)
     jvmArgumentProviders.add(bodyCopiesArgs)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf("$fullShellsCache/$mcVersion/work/server-mojmap.jar", "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
+        listOf(fullShellsVanillaJar.path, "$fullShellsCache/$mcVersion/work/paper-server-mojmap.jar",
             layout.buildDirectory.dir("reports/link-infer").get().asFile.absolutePath, fullShellsLinks.asFile.absolutePath)
     })
     outputs.upToDateWhen { false }
