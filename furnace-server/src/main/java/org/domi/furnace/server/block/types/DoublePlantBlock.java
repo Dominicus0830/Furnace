@@ -66,7 +66,7 @@ public class DoublePlantBlock extends VegetationBlock {
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (player.isCreative()) preventDropFromBottomPart(level, pos, state, player);
+        if (player.instabuild()) preventDropFromBottomPart(level, pos, state, player);
         else level.dropResources(state, pos, null, player, player.itemInHand(BlockActor.MAIN_HAND));   // 어느 반쪽을 부숴도 드롭은 여기서(도구 무관)
         return super.playerWillDestroy(level, pos, state, player);
     }

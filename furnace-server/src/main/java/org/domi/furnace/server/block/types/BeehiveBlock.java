@@ -158,7 +158,7 @@ public class BeehiveBlock extends BaseEntityBlock {
      */
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (level instanceof ChunkLevel cl && player.isCreative() && level.gameRule("doTileDrops")
+        if (level instanceof ChunkLevel cl && player.instabuild() && level.gameRule("doTileDrops")
                 && level.getBlockEntity(pos) instanceof BeehiveBlockEntity hive) {
             int honey = HONEY_LEVEL.intValue(state);
             boolean hasBees = !hive.isEmpty();

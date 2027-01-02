@@ -24,7 +24,7 @@ public record CreakingHeartDecorator(float probability) implements TreeDecorator
         for (int j = shuffled.size(); j > 1; j--) Collections.swap(shuffled, j - 1, context.random().nextInt(j));   // Util.shuffle
         for (BlockPos pos : shuffled) {
             if (!surrounded(context, pos)) continue;
-            context.setBlock(pos, CreakingHeartBlock.NATURAL.with(CreakingHeartBlock.ACTIVE.with(B.defaultState("minecraft:creaking_heart"), true), true));
+            context.setBlock(pos, CreakingHeartBlock.NATURAL.with(CreakingHeartBlock.STATE.with(B.defaultState("minecraft:creaking_heart"), CreakingHeartBlock.DORMANT), true));
             return;
         }
     }
