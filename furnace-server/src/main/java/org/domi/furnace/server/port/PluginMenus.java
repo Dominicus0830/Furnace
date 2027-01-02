@@ -472,6 +472,22 @@ public final class PluginMenus implements PluginMenuPort {
             public void sendDataChange(AbstractContainerMenu menu, int id, int value) { hook.data(id, value); }
         }
 
+        /** {@code {item, count, added[{component, hash}], removed[이름]}} → 서버 해시 아이템. */
+        private static org.domi.furnace.server.item.HashedStack hashed(java.util.Optional<?> value, String what) {
+            if (value.isEmpty()) return org.domi.furnace.server.item.HashedStack.EMPTY;
+            var s = (org.domi.furnace.api.packet.PacketStruct) value.get();
+            Integer item = org.domi.furnace.server.item.ItemContext.id("minecraft:item", (String) s.get("item"));
+            if (item == null) throw new PortRefused(what, "unknown item " + s.get("item"));
+            java.util.Map<String, Integer> added = new java.util.HashMap<>();
+            for (Object e : (List<?>) s.get("added")) {
+                var p = (org.domi.furnace.api.packet.PacketStruct) e;
+                added.put((String) p.get("component"), ((Number) p.get("hash")).intValue());
+            }
+            java.util.Set<String> removed = new java.util.HashSet<>();
+            for (Object e : (Iterable<?>) s.get("removed")) removed.add((String) e);
+            return new org.domi.furnace.server.item.HashedStack(item, ((Number) s.get("count")).intValue(), added, removed);
+        }
+
         private static org.domi.furnace.server.entity.ItemStack in(Object stack, String what) { return PortKinds.item((ItemStack) stack, what); }
 
         static Object run(Player owner, AbstractContainerMenu m, String what, Object a, Object b) {
@@ -503,6 +519,11 @@ public final class PluginMenus implements PluginMenuPort {
                     m.transferState(other);
                     return null;
                 });
+                case "receiveRemote" -> {
+                    org.domi.furnace.server.item.HashedStack hashed = hashed((java.util.Optional<?>) a, what);
+                    if ((Integer) b < 0) m.receiveRemoteCarried(hashed);
+                    else m.receiveRemoteSlot((Integer) b, hashed);
+                }
                 case "locked" -> ((Runnable) a).run();
                 default -> throw new PortRefused(what, "unknown menu operation");
             }

@@ -18,6 +18,7 @@ class Attributes {
     public static final Holder<Attribute> BLOCK_INTERACTION_RANGE = NmsAttributes.holder("minecraft:block_interaction_range");
     public static final Holder<Attribute> BURNING_TIME = NmsAttributes.holder("minecraft:burning_time");
     public static final Holder<Attribute> EXPLOSION_KNOCKBACK_RESISTANCE = NmsAttributes.holder("minecraft:explosion_knockback_resistance");
+    public static final Holder<Attribute> CAMERA_DISTANCE = NmsAttributes.holder("minecraft:camera_distance");
     public static final Holder<Attribute> ENTITY_INTERACTION_RANGE = NmsAttributes.holder("minecraft:entity_interaction_range");
     public static final Holder<Attribute> FALL_DAMAGE_MULTIPLIER = NmsAttributes.holder("minecraft:fall_damage_multiplier");
     public static final Holder<Attribute> FLYING_SPEED = NmsAttributes.holder("minecraft:flying_speed");
@@ -41,6 +42,8 @@ class Attributes {
     public static final Holder<Attribute> SWEEPING_DAMAGE_RATIO = NmsAttributes.holder("minecraft:sweeping_damage_ratio");
     public static final Holder<Attribute> TEMPT_RANGE = NmsAttributes.holder("minecraft:tempt_range");
     public static final Holder<Attribute> WATER_MOVEMENT_EFFICIENCY = NmsAttributes.holder("minecraft:water_movement_efficiency");
+    public static final Holder<Attribute> WAYPOINT_TRANSMIT_RANGE = NmsAttributes.holder("minecraft:waypoint_transmit_range");
+    public static final Holder<Attribute> WAYPOINT_RECEIVE_RANGE = NmsAttributes.holder("minecraft:waypoint_receive_range");
 
     public Attributes() {}
 }

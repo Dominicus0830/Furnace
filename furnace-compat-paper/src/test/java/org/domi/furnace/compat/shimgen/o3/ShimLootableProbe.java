@@ -77,8 +77,8 @@ public final class ShimLootableProbe {
         check(out, "last looted set", true, call(data, "getLastLooted", id) != null);
         CompoundTag saved = new CompoundTag();
         call(data, "saveNbt", saved);
-        check(out, "saved nextRefill", 12345L, saved.getCompound("Paper.LootableData").getLong("nextRefill"));
-        check(out, "saved looted list", 1, saved.getCompound("Paper.LootableData").getList("lootedPlayers", 10).size());
+        check(out, "saved nextRefill", 12345L, saved.getCompoundOrEmpty("Paper.LootableData").getLongOr("nextRefill", 0L));
+        check(out, "saved looted list", 1, saved.getCompoundOrEmpty("Paper.LootableData").getListOrEmpty("lootedPlayers").size());
         // loadNbt 는 있는 칸만 덮어쓴다
         CompoundTag in = new CompoundTag();
         CompoundTag root = new CompoundTag();
@@ -87,7 +87,7 @@ public final class ShimLootableProbe {
         call(data, "loadNbt", in);
         CompoundTag after = new CompoundTag();
         call(data, "saveNbt", after);
-        check(out, "load overwrote numRefills", 4, after.getCompound("Paper.LootableData").getInt("numRefills"));
+        check(out, "load overwrote numRefills", 4, after.getCompoundOrEmpty("Paper.LootableData").getIntOr("numRefills", 0));
         check(out, "load kept nextRefill", 12345L, call(data, "getNextRefill"));
         // 상자 수레(엔티티): 같은 보기가 서버 수레의 기록에 묶인다
         var cart = w.spawnEntity(new org.bukkit.Location(w, 5.5, 120, 5.5), org.bukkit.entity.EntityType.CHEST_MINECART);
@@ -98,6 +98,6 @@ public final class ShimLootableProbe {
         check(out, "cart nextRefill set", 777L, call(cartData, "getNextRefill"));
         CompoundTag cartSaved = new CompoundTag();
         call(cartData, "saveNbt", cartSaved);
-        check(out, "cart saved nextRefill", 777L, cartSaved.getCompound("Paper.LootableData").getLong("nextRefill"));
+        check(out, "cart saved nextRefill", 777L, cartSaved.getCompoundOrEmpty("Paper.LootableData").getLongOr("nextRefill", 0L));
     }
 }

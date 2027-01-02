@@ -117,7 +117,7 @@ class NmsEntityPassengersTest {
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
         return e -> {
             e.setUUID(first.getAndSet(false) ? rootUuid : UUID.randomUUID());
-            e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 90.0F, 0.0F);
+            e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 90.0F, 0.0F);
             e.setYHeadRot(e.getYRot());
             return e;
         };
@@ -128,13 +128,13 @@ class NmsEntityPassengersTest {
         CraftEntity[] pz = pigWithZombie();
         on(() -> {
             CompoundTag rider = new CompoundTag();
-            assertFalse(pz[1].getHandle().save(rider), "save 는 승객이면 거짓");
-            assertTrue(pz[1].getHandle().saveAsPassenger(rider));
-            assertEquals("minecraft:zombie", rider.getString("id"));
+            assertFalse(pz[1].getHandle().furnaceSave(rider), "save 는 승객이면 거짓");
+            assertTrue(pz[1].getHandle().furnaceSaveAsPassenger(rider));
+            assertEquals("minecraft:zombie", rider.getStringOr("id", ""));
             CompoundTag vehicle = new CompoundTag();
-            assertTrue(pz[0].getHandle().saveAsPassenger(vehicle));
-            assertEquals("minecraft:pig", vehicle.getString("id"));
-            assertEquals("minecraft:zombie", vehicle.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
+            assertTrue(pz[0].getHandle().furnaceSaveAsPassenger(vehicle));
+            assertEquals("minecraft:pig", vehicle.getStringOr("id", ""));
+            assertEquals("minecraft:zombie", vehicle.getListOrEmpty("Passengers").getCompoundOrEmpty(0).getStringOr("id", ""));
             pz[0].remove();
             pz[1].remove();
             return null;
@@ -146,7 +146,7 @@ class NmsEntityPassengersTest {
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
         on(() -> {
-            assertTrue(pz[0].getHandle().saveAsPassenger(tag));
+            assertTrue(pz[0].getHandle().furnaceSaveAsPassenger(tag));
             return null;
         });
         UUID newRoot = UUID.randomUUID();
@@ -180,7 +180,7 @@ class NmsEntityPassengersTest {
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
         on(() -> {
-            assertTrue(pz[0].getHandle().saveAsPassenger(tag));
+            assertTrue(pz[0].getHandle().furnaceSaveAsPassenger(tag));
             return null;
         });
         cancelMounts = true;
@@ -217,7 +217,7 @@ class NmsEntityPassengersTest {
     void anExistingUuidRefusesTheWholeGroup() {
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
-        on(() -> pz[0].getHandle().saveAsPassenger(tag));
+        on(() -> pz[0].getHandle().furnaceSaveAsPassenger(tag));
         Entity copy = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, axiomLike(pz[1].getUniqueId()));   // 뿌리 UUID 가 살아 있는 좀비와 같다
         assertFalse(on(() -> level.tryAddFreshEntityWithPassengers(copy)));
         assertTrue(spawnEvents.isEmpty(), "아무것도 넣지 않았다");
@@ -233,11 +233,11 @@ class NmsEntityPassengersTest {
         // Paper: 뿌리와 모든 승객의 UUID 중 하나라도 월드에 있으면 거짓, 아무것도 넣지 않는다
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
-        on(() -> pz[0].getHandle().saveAsPassenger(tag));
+        on(() -> pz[0].getHandle().furnaceSaveAsPassenger(tag));
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
         Entity copy = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> {
             e.setUUID(first.getAndSet(false) ? UUID.randomUUID() : pz[1].getUniqueId());   // 승객만 살아 있는 좀비의 UUID
-            e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+            e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             return e;
         });
         assertFalse(on(() -> level.tryAddFreshEntityWithPassengers(copy)));
@@ -307,13 +307,13 @@ class NmsEntityPassengersTest {
         // 5e-3b 검토 권고 3: 승객의 Pos 가 먼 곳이어도 바닐라는 첫 틱에 탈것이 제자리에 놓는다 — 묶음은 뿌리 region 에 들고 승객은 탈것 곁
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
-        on(() -> pz[0].getHandle().saveAsPassenger(tag));
+        on(() -> pz[0].getHandle().furnaceSaveAsPassenger(tag));
         on(() -> {
             pz[0].remove();
             pz[1].remove();
             return null;
         });
-        CompoundTag rider = tag.getList("Passengers", Tag.TAG_COMPOUND).getCompound(0);
+        CompoundTag rider = tag.getListOrEmpty("Passengers").getCompoundOrEmpty(0);
         var far = new net.minecraft.nbt.ListTag();
         far.add(net.minecraft.nbt.DoubleTag.valueOf(at.x() + 5000.5));
         far.add(net.minecraft.nbt.DoubleTag.valueOf(at.y()));
@@ -321,7 +321,7 @@ class NmsEntityPassengersTest {
         rider.put("Pos", far);
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
         Entity root = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> {
-            if (first.getAndSet(false)) e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);   // 승객은 NBT 의 먼 자리 그대로
+            if (first.getAndSet(false)) e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);   // 승객은 NBT 의 먼 자리 그대로
             e.setUUID(UUID.randomUUID());
             return e;
         });
@@ -342,7 +342,7 @@ class NmsEntityPassengersTest {
         // user-todo 5e-3b ②: 승객 하나의 스폰이 취소돼도 묶음 전체를 넣지 않고 결과는 참(Paper 는 UUID 가 겹치지 않으면 참)
         CraftEntity[] pz = pigWithZombie();
         CompoundTag tag = new CompoundTag();
-        on(() -> pz[0].getHandle().saveAsPassenger(tag));
+        on(() -> pz[0].getHandle().furnaceSaveAsPassenger(tag));
         on(() -> {
             pz[0].remove();
             pz[1].remove();

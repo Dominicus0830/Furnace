@@ -99,21 +99,9 @@ class net.minecraft.world.entity.player.Abilities
 
 # 1.21.5 부터 생긴 값 형식: 전체 껍데기의 Paper 몸통이 이긴다
 # 엔티티를 UUID 나 객체로 쥐는 손잡이 — 서버 칸과 오가는 것은 NmsEntityReferences
-ref net.minecraft.world.entity.EntityReference
-  <init>(Lnet/minecraft/world/level/entity/UniquelyIdentifyable;)V
-  <init>(Ljava/util/UUID;)V
+class net.minecraft.world.level.entity.UniquelyIdentifyable
   getUUID
-  getEntity
-# 장비 칸 묶음 — 서버 장비에 묶인 보기 NmsLinkedEquipment 가 상속한다
-ref net.minecraft.world.entity.EntityEquipment
-  <init>()V
-  set
-  get
-  isEmpty
-  tick
-  setAll
-  dropAll
-  clear
+  isRemoved
 ref net.minecraft.world.entity.DropChances
   <init>
   byEquipment(Lnet/minecraft/world/entity/EquipmentSlot;)F

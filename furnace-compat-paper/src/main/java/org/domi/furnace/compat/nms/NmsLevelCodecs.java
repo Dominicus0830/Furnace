@@ -95,7 +95,7 @@ public final class NmsLevelCodecs {
 
     /** level.dat 의 Data 를 지금 판으로 올린다(플레이어와 월드 생성 설정은 따로) — LevelStorageSource#readLevelDataTagFixed. */
     public static com.mojang.serialization.Dynamic<?> fixLevelData(CompoundTag data, com.mojang.datafixers.DataFixer dataFixer) {
-        int version = data.contains("DataVersion", 99) ? data.getInt("DataVersion") : -1;
+        int version = data.getIntOr("DataVersion", -1);
         var out = net.minecraft.util.datafix.DataFixTypes.LEVEL.updateToCurrentVersion(dataFixer,
                 new com.mojang.serialization.Dynamic<>(NbtOps.INSTANCE, (Tag) data), version);
         out = out.update("Player", d -> net.minecraft.util.datafix.DataFixTypes.PLAYER.updateToCurrentVersion(dataFixer, d, version));

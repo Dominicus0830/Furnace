@@ -56,7 +56,7 @@ class NmsProjectileOwnerTest {
     void ownerSetBeforeAddingSurvivesAndPlayerOwnerAllowsPickup() {
         Entity arrow = on(() -> {
             Entity n = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
-            n.absMoveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
+            n.absSnapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
             ((AbstractArrow) n).setOwner(owner.getHandle());
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
             return n;
@@ -70,7 +70,7 @@ class NmsProjectileOwnerTest {
     void ownerSetInTheWorldAndNullIsIgnored() {
         Entity arrow = on(() -> {
             Entity n = EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
-            n.absMoveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
+            n.absSnapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0);
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
             return n;
         });

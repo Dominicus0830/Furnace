@@ -21,7 +21,7 @@ public class CraftEntityFactory implements EntityFactory {
         } catch (org.domi.furnace.api.nbt.SnbtParseException e) {
             throw new IllegalArgumentException("Could not parse Entity: " + input, e);
         }
-        net.minecraft.world.entity.EntityType<?> internal = net.minecraft.world.entity.EntityType.by(tag).orElse(null);
+        net.minecraft.world.entity.EntityType<?> internal = net.minecraft.world.entity.EntityType.furnaceBy(tag).orElse(null);
         if (internal == null) throw new IllegalArgumentException("Could not parse Entity: " + input);
         EntityType type = EntityType.fromKey(net.minecraft.world.entity.EntityType.getKey(internal).toString());
         return CraftEntitySnapshot.create(tag, type);

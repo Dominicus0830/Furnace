@@ -64,6 +64,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** Paper: 핸드셰이크의 가상 호스트. */
     public java.net.InetSocketAddress virtualHost;
 
+    /** Paper: 옛 로그인 이벤트(PlayerLoginEvent)가 미리 만든 플레이어. 이 shim 의 연결은 접속을 마친 뒤라 null. */
+    public net.minecraft.server.level.ServerPlayer savedPlayerForLoginEventLegacy;
+
     /** Paper: HAProxy 프로토콜이 알려 준 원래 주소. 없으면 null. */
     public java.net.SocketAddress haProxyAddress;
 

@@ -63,7 +63,7 @@ class NmsDetachedSchedulerTest {
 
     Entity create(String id, double dx, double dz) {
         Entity e = EntityType.byString(id).orElseThrow().create(level, EntitySpawnReason.COMMAND);
-        e.absMoveTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
+        e.absSnapTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
         return e;
     }
 

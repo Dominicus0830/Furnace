@@ -1,4 +1,4 @@
-// 엔티티 속성 종류(바닐라 1.21.3 minecraft:attribute 레지스트리 전부). 키, 기본값, 최소, 최대를 가진다. 불변 값이라 어느 스레드에서나 쓴다.
+// 엔티티 속성 종류(바닐라 1.21.8 minecraft:attribute 레지스트리 전부). 키, 기본값, 최소, 최대를 가진다. 불변 값이라 어느 스레드에서나 쓴다.
 //
 // 키는 접두사 없는 이름(minecraft:movement_speed)이다. 1.21.1 까지의 이름(minecraft:generic.movement_speed)과
 // 옛 Bukkit 이름(generic.movementSpeed, horse.jumpStrength)도 find/of 가 받아 같은 속성으로 돌려준다.

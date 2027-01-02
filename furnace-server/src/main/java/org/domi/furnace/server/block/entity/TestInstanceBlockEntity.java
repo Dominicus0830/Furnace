@@ -211,7 +211,7 @@ public class TestInstanceBlockEntity extends BlockEntity {
         });
     }
 
-    private static TemplateManager manager(RegionLevel level) {
+    public static TemplateManager manager(RegionLevel level) {
         World w = level.world();
         return TemplateManager.forWorld(w.worldDir(), w.blockRegistry());
     }

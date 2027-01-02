@@ -92,7 +92,7 @@ class NmsChunkInternalsPathsTest {
         UUID id = UUID.randomUUID();
         var e = on(() -> {
             var n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-            n.absMoveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
+            n.absSnapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
             n.setUUID(id);
             assertTrue(((EntityLookup) asLevel.getEntities()).addNewEntity(n));
             return n;
@@ -147,8 +147,8 @@ class NmsChunkInternalsPathsTest {
         var viaServer = MinecraftServer.getServer().submit(() -> NmsChunkSave.loadedTag(level, chunk));
         var viaChunkSource = CompletableFuture.supplyAsync(() -> NmsChunkSave.loadedTag(level, chunk), level.getChunkSource().mainThreadProcessor);
         for (int i = 0; i < 100 && !(viaServer.isDone() && viaChunkSource.isDone()); i++) server.tick(1);
-        assertEquals(cx, viaServer.get(10, TimeUnit.SECONDS).getInt("xPos"));
-        assertEquals(cz, viaChunkSource.get(10, TimeUnit.SECONDS).getInt("zPos"));
+        assertEquals(cx, viaServer.get(10, TimeUnit.SECONDS).getIntOr("xPos", 0));
+        assertEquals(cz, viaChunkSource.get(10, TimeUnit.SECONDS).getIntOr("zPos", 0));
     }
 
     // ---- AxGraves

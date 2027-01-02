@@ -59,12 +59,9 @@ class NbtTypesAndSoundShimTest {
             assertSame(classes.get(id), t.getClass().getEnclosingClass(), "번호 " + id);
             assertEquals(names.get(id), t.getName());
             assertEquals(pretty.get(id), t.getPrettyName());
-            boolean value = id <= 6 || id == 8;   // 끝·수·문자열
-            assertEquals(value, t.isValue(), "isValue " + id);
         }
         assertEquals("INVALID[13]", TagTypes.getType(13).getName());
         assertEquals("UNKNOWN_-1", TagTypes.getType(-1).getPrettyName());
-        assertFalse(TagTypes.getType(99).isValue());
         assertSame(CompoundTag.TYPE, new CompoundTag().getType());
         assertSame(IntTag.TYPE, IntTag.valueOf(3).getType());
     }

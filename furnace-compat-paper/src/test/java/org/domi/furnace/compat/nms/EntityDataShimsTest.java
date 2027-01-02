@@ -32,7 +32,7 @@ class EntityDataShimsTest {
 
     /** 바닐라 1.21.1 등록 순서(= 번호 0~30). 리플렉션 필드 순서에 기대지 않고 이름으로 고정한다. */
     private static final String[] ORDER = {"BYTE", "INT", "LONG", "FLOAT", "STRING", "COMPONENT", "OPTIONAL_COMPONENT", "ITEM_STACK", "BOOLEAN",
-        "ROTATIONS", "BLOCK_POS", "OPTIONAL_BLOCK_POS", "DIRECTION", "OPTIONAL_UUID", "BLOCK_STATE", "OPTIONAL_BLOCK_STATE", "COMPOUND_TAG",
+        "ROTATIONS", "BLOCK_POS", "OPTIONAL_BLOCK_POS", "DIRECTION", "OPTIONAL_LIVING_ENTITY_REFERENCE", "BLOCK_STATE", "OPTIONAL_BLOCK_STATE", "COMPOUND_TAG",
         "PARTICLE", "PARTICLES", "VILLAGER_DATA", "OPTIONAL_UNSIGNED_INT", "POSE", "CAT_VARIANT", "WOLF_VARIANT", "FROG_VARIANT",
         "OPTIONAL_GLOBAL_POS", "PAINTING_VARIANT", "SNIFFER_STATE", "ARMADILLO_STATE", "VECTOR3", "QUATERNION"};
 
@@ -44,7 +44,8 @@ class EntityDataShimsTest {
                 Field f = EntityDataSerializers.class.getField(ORDER[n]);
                 EntityDataSerializer<?> s = (EntityDataSerializer<?>) f.get(null);
                 assertEquals(n, EntityDataSerializers.getSerializedId(s), ORDER[n]);
-                assertEquals(api.get(n).name(), ORDER[n].toLowerCase(java.util.Locale.ROOT), "API 종류 표와 같은 순서");
+                String apiName = ORDER[n].equals("OPTIONAL_LIVING_ENTITY_REFERENCE") ? "optional_uuid" : ORDER[n].toLowerCase(java.util.Locale.ROOT);   // 1.21.5: 주인 칸은 UUID 로 오간다
+                assertEquals(api.get(n).name(), apiName, "API 종류 표와 같은 순서");
                 assertEquals("EntityDataSerializer[" + api.get(n).name() + "]", s.toString());
             }
             long publicSerializers = java.util.Arrays.stream(EntityDataSerializers.class.getDeclaredFields())

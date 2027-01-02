@@ -65,7 +65,7 @@ class MobGoalsApiTest {
 
     <T extends Mob> T spawn(EntityType<?> type, Class<T> api, double dx) {
         net.minecraft.world.entity.Mob m = (net.minecraft.world.entity.Mob) type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         return api.cast(m.getBukkitEntity());
     }

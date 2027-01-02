@@ -28,6 +28,13 @@ public final class NbtList {
         return l;
     }
 
+    /** 글로 쓰기 전용: 종류 검사 없이 담는다(바닐라 1.21.5+ 의 섞인 리스트는 원소를 감싸지 않고 찍는다). 저장·전송에 쓰지 않는다. */
+    public static NbtList forPrinting(List<?> values) {
+        NbtList l = new NbtList();
+        l.items.addAll(values);
+        return l;
+    }
+
     /** 원소 종류. 비어 있으면 END. */
     public NbtType elementType() { return items.isEmpty() ? NbtType.END : elementType; }
 

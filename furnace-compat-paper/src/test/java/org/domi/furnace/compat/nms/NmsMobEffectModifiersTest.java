@@ -61,10 +61,10 @@ class NmsMobEffectModifiersTest {
     }
 
     @Test
-    void elevenVanillaEffectsCarryModifiersAndOthersNone() {
+    void twelveVanillaEffectsCarryModifiersAndOthersNone() {
         int withModifiers = 0;
         for (MobEffect e : BuiltInRegistries.MOB_EFFECT) if (!e.attributeModifiers.isEmpty()) withModifiers++;
-        assertEquals(11, withModifiers);
+        assertEquals(12, withModifiers);   // 1.21.8: 투명화가 위치 표시 거리를 줄인다
         assertTrue(effect(MobEffects.NIGHT_VISION).attributeModifiers.isEmpty());
         assertTrue(effect(MobEffects.HEAL).attributeModifiers.isEmpty());
         assertTrue(effect(MobEffects.JUMP).attributeModifiers.containsKey(Attributes.SAFE_FALL_DISTANCE));

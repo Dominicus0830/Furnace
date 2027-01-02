@@ -142,7 +142,7 @@ class NmsEntityKindsTest {
             try {
                 Entity h = boat.getHandle();
                 assertInstanceOf(ChestBoat.class, h);
-                CompoundTag tag = h.saveWithoutId(new CompoundTag());
+                CompoundTag tag = h.furnaceSaveWithoutId(new CompoundTag());
                 ListTag items = new ListTag();
                 CompoundTag stone = new CompoundTag();
                 stone.putByte("Slot", (byte) 3);
@@ -151,14 +151,14 @@ class NmsEntityKindsTest {
                 items.add(stone);
                 tag.put("Items", items);
                 tag.putString("LootTable", "minecraft:chests/simple_dungeon");
-                h.load(tag);
-                CompoundTag before = h.saveWithoutId(new CompoundTag());
+                h.furnaceLoad(tag);
+                CompoundTag before = h.furnaceSaveWithoutId(new CompoundTag());
                 assertTrue(before.contains("LootTable"), "전리품 표가 실렸다(바닐라 저장은 표가 있으면 Items 를 쓰지 않는다)");
                 ((Clearable) h).clearContent();
-                CompoundTag after = h.saveWithoutId(new CompoundTag());
+                CompoundTag after = h.furnaceSaveWithoutId(new CompoundTag());
                 // 바닐라 clearChestVehicleContent: 전리품 표를 먼저 풀고(표가 지워짐) 칸을 모두 비운다 — 풀기를 빼면 표가 남는다
                 assertFalse(after.contains("LootTable"), "전리품 표를 풀어 지웠다");
-                assertEquals(0, after.getList("Items", Tag.TAG_COMPOUND).size(), "풀린 전리품까지 모두 비운다");
+                assertEquals(0, after.getListOrEmpty("Items").size(), "풀린 전리품까지 모두 비운다");
             } finally {
                 boat.remove();
             }

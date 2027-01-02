@@ -26,6 +26,11 @@ public final class NmsMenuSync {
         return NmsPluginMenus.port().menuInner(menu.furnacePortPlayer(), menu.furnacePortContainerId(), what, a, b);
     }
 
+    /** 바닐라 {@code RemoteSlot#receive}: 클라이언트가 해시로 알려 준 값을 서버 창의 기억에 적는다. slot 이 -1 이면 커서. */
+    public static void receiveRemote(AbstractContainerMenu menu, int slot, net.minecraft.network.HashedStack stack) {
+        inner(menu, "receiveRemote", NmsHashedStacks.toFurnace(stack, "stack"), slot);
+    }
+
     private static boolean server(AbstractContainerMenu menu) { return menu.furnacePortPlayer() != null; }
 
     private static ItemStack nms(org.domi.furnace.api.item.ItemStack s) {
