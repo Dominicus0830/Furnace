@@ -42,7 +42,7 @@ public class SkullBlockEntity extends BlockEntity {
             var id = org.domi.furnace.server.data.ResourceId.tryParse(s);
             noteBlockSound = id == null ? null : id.toString();
         }
-        customName = tag.tags().get("custom_name") instanceof String s ? s : null;
+        customName = org.domi.furnace.server.item.FlatText.ofTag(tag.tags().get("custom_name"));
     }
 
     /**
@@ -82,21 +82,21 @@ public class SkullBlockEntity extends BlockEntity {
     protected void saveAdditional(NbtCompound tag) {
         if (profile != null) tag.put("profile", DataComponents.PROFILE_TYPE.persistent().toNbt(profile));
         if (noteBlockSound != null) tag.putString("note_block_sound", noteBlockSound);
-        if (customName != null) tag.putString("custom_name", customName);
+        if (customName != null) tag.put("custom_name", org.domi.furnace.server.item.FlatText.toTag(customName));
     }
 
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
         profile = in.get("minecraft:profile");   // 바닐라 setOwner(…) — 확인(resolve)은 하지 않는다
         noteBlockSound = in.get("minecraft:note_block_sound") instanceof String s ? s : null;
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
+        customName = org.domi.furnace.server.item.FlatText.ofValue(in.get("minecraft:custom_name"));
     }
 
     @Override
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
         out.put("minecraft:profile", profile);
         out.put("minecraft:note_block_sound", noteBlockSound);
-        out.put("minecraft:custom_name", customName);
+        out.put("minecraft:custom_name", org.domi.furnace.server.item.FlatText.toValue(customName));
     }
 
     /** getUpdateTag = saveCustomOnly. */

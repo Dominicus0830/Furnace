@@ -50,7 +50,7 @@ public final class SpreadPlayersCommand {
         var under = literal("under").then(argument("maxHeight", Arguments.integer())
                 .then(argument("respectTeams", Arguments.bool())
                         .then(argument("targets", EntityArgument.entities()).executes(c -> run(c, c.getArgument("maxHeight", Integer.class))))));
-        d.register(literal("spreadplayers").requires(s -> s.hasPermission(2))
+        d.register(literal("spreadplayers").requires(CommandSource.needs(2))
                 .then(argument("center", Vec2Argument.vec2())
                         .then(argument("spreadDistance", Arguments.floatArg(0.0F, Float.MAX_VALUE))
                                 .then(argument("maxRange", Arguments.floatArg(1.0F, Float.MAX_VALUE)).then(plain).then(under)))));

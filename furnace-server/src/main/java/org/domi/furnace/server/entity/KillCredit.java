@@ -35,7 +35,7 @@ public final class KillCredit {
         double[] pos = e.position() == null ? null : e.position().clone();
         float luck = e.luck(), fall = e.fallDistance();
         java.util.Map<String, LootStack> eq = new java.util.HashMap<>();
-        for (String slot : new String[] {"mainhand", "offhand", "head", "chest", "legs", "feet", "body"}) eq.put(slot, e.equipment(slot));
+        for (String slot : new String[] {"mainhand", "offhand", "head", "chest", "legs", "feet", "body", "saddle"}) eq.put(slot, e.equipment(slot));
         var effects = new java.util.LinkedHashMap<>(e.effects());
         double[] stepping = clone(e.steppingOnPos()), affected = clone(e.movementAffectedByPos()), vel = clone(e.velocity());
         String team = e.team();

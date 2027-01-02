@@ -33,9 +33,9 @@ import org.domi.furnace.tools.extract.Main;
  * 입력 폴더는 빌드가 실은 지문·연결 줄·칸 번호표·라이브러리 선언 jar 다. 결과는 임시 파일에 쓰고 마지막에 옮기므로 반쯤 만든 jar 가 남지 않는다.
  */
 public final class RuntimeShells {
-    static final String MC = "1.21.4";
+    static final String MC = "1.21.8";
     // 빌드의 서명표를 만든 Paper 와 같은 판(지문이 다르면 생성기가 멈춘다)
-    private static final String PAPERCLIP_SHA256 = "5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc";
+    private static final String PAPERCLIP_SHA256 = "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e";
     private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-" + MC + "-232.jar";
 
     private RuntimeShells() {}

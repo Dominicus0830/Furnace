@@ -33,13 +33,8 @@ public final class DispenserEquip {
     /** Equippable 의 칸 — 장착 아이템이 아니면 null. */
     public static EquipmentSlot equipableSlot(ItemStack stack) { return Equippable.slotOf(stack); }
 
-    /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고(거치대는 막힌 칸도 뺀다), 늑대·말·라마는 모두. */
-    public static boolean canUseSlot(Object e, EquipmentSlot slot) {
-        if (e instanceof Wolf || e instanceof Horse || e instanceof Llama) return true;
-        if (e instanceof ArmorStand a) return a.canUseSlot(slot);
-        if (e instanceof Mob || e instanceof Player) return slot != EquipmentSlot.BODY;
-        return false;
-    }
+    /** canUseSlot: 플레이어는 모든 칸, 생물은 종류마다({@link LivingEntity#canUseSlot}). */
+    public static boolean canUseSlot(Object e, EquipmentSlot slot) { return e instanceof Player || e instanceof LivingEntity le && le.canUseSlot(slot); }
 
     /** getEquipmentSlotForItem: 장착 칸을 쓸 수 있으면 그 칸, 아니면 주 손. */
     static EquipmentSlot slotFor(Object e, ItemStack stack) {
@@ -73,7 +68,7 @@ public final class DispenserEquip {
                 case CHEST -> 6;
                 case LEGS -> 7;
                 case FEET -> 8;
-                case BODY -> -1;
+                case BODY, SADDLE -> -1;
             };
             if (ws >= 0) inv.set(ws, stack);
             if (p.isSpectator()) return;
@@ -132,25 +127,15 @@ public final class DispenserEquip {
 
     // ------------------------------------------------------------------ 안장·상자
 
-    /** 안장: 살아 있는 Saddleable(말 무리·돼지·스트라이더) 중 안장이 없고 얹을 수 있는 첫째에 하나(소리 분류 blocks). 못 했으면 null. */
+    /** 안장: 살아 있는 말 무리 중 안장이 없고 얹을 수 있는 첫째에 하나, 없으면 장비로 입힌다. 못 했으면 null. */
     public static ItemStack saddle(ChunkLevel level, Pos pos, ItemStack stack) {
         for (LivingEntity e : livingIn(level, pos)) {
             if (e instanceof AbstractHorse h && !h.isSaddled() && h.isSaddleable()) {
                 h.equipSaddle(stack.withCount(1));
                 return stack.withCount(stack.count() - 1);
             }
-            if (e instanceof Pig p && !p.isSaddled() && p.isAlive() && !p.isBaby()) {
-                p.setSaddled(true);
-                level.playSound(null, p, "minecraft:entity.pig.saddle", "blocks", 0.5F, 1.0F);
-                return stack.withCount(stack.count() - 1);
-            }
-            if (e instanceof Strider s && !s.isSaddled() && s.isAlive() && !s.isBaby()) {
-                s.entityData.set(Strider.DATA_SADDLE_ID, true);
-                level.playSound(null, s, "minecraft:entity.strider.saddle", "blocks", 0.5F, 1.0F);
-                return stack.withCount(stack.count() - 1);
-            }
         }
-        return null;
+        return dispenseEquipment(level, pos, stack);   // 돼지·스트라이더 …: 장비 칸
     }
 
     /** 상자: 살아 있고 상자가 없는 상자 말 무리 중 길들여진 첫째에 싣는다(getSlot(499).set — 소리 없음). 못 했으면 null. */

@@ -80,7 +80,7 @@ class net.minecraft.world.entity.npc.VillagerData
   getMinXpPerLevel -> @hand pure
   getMaxXpPerLevel -> @hand pure
   canLevelUp -> @hand pure
-class net.minecraft.world.entity.animal.WolfVariant
+class net.minecraft.world.entity.animal.wolf.WolfVariant
   <init> -> @hand
   wildTexture() -> @hand pure
   tameTexture() -> @hand pure

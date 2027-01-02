@@ -41,6 +41,12 @@ public class TropicalFish extends AbstractSchoolingFish {
         return -1;
     }
 
+    /** 이름의 무늬 번호(모르는 이름이면 kob). */
+    public static int patternId(String name) {
+        for (int i = 0; i < PATTERNS.length; i++) if (PATTERN_NAMES[i].equals(name)) return PATTERNS[i];
+        return KOB;
+    }
+
     /** 무늬 번호의 이름(Pattern.getSerializedName). */
     public static String patternName(int pattern) {
         for (int i = 0; i < PATTERNS.length; i++) if (PATTERNS[i] == pattern) return PATTERN_NAMES[i];

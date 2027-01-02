@@ -164,20 +164,12 @@ public class CommandBlockEntity extends BlockEntity {
     /** 사용자 지정 이름 컴포넌트. */
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
-        Text n = null;
-        if (in.get("minecraft:custom_name") instanceof String s) {
-            try {
-                n = FlatText.parse(s);
-            } catch (RuntimeException e) {
-                n = null;
-            }
-        }
-        logic.setCustomName(n);
+        logic.setCustomName(org.domi.furnace.server.item.Codecs.textOrNull(in.get("minecraft:custom_name")));
     }
 
     @Override
     protected void collectImplicitComponents(Map<String, Object> out) {
-        out.put("minecraft:custom_name", logic.customName() == null ? null : FlatText.stable(logic.customName()));
+        out.put("minecraft:custom_name", logic.customName() == null ? null : org.domi.furnace.server.item.Codecs.textValue(logic.customName()));
     }
 
     /**

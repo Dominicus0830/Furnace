@@ -48,13 +48,13 @@ public sealed interface SlotDisplay {
         }
     }
 
-    /** 대장장이 장식 조합법의 결과 칸: 밑감에 재료·거푸집을 번갈아 입혀 보여 준다. */
-    record SmithingTrim(SlotDisplay base, SlotDisplay material, SlotDisplay pattern) implements SlotDisplay {
+    /** 대장장이 장식 조합법의 결과 칸: 밑감에 재료를 바꿔 가며 이 무늬로 입혀 보여 준다. */
+    record SmithingTrim(SlotDisplay base, SlotDisplay material, ResourceId pattern) implements SlotDisplay {
         @Override public void write(ByteBuf buf) {
             Types.writeVarInt(buf, 5);
             base.write(buf);
             material.write(buf);
-            pattern.write(buf);
+            org.domi.furnace.server.item.DataComponents.writeTrimPattern(buf, pattern.toString());
         }
     }
 

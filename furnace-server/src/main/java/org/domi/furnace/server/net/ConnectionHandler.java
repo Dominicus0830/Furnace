@@ -1770,6 +1770,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     finishConfiguration(ctx);
                 }
             }
+            case PacketIds.CONFIGURATION_SERVERBOUND_CUSTOM_CLICK_ACTION -> readCustomClickAction(frame);
             case PacketIds.CONFIGURATION_SERVERBOUND_RESOURCE_PACK -> { // resource_pack(구성): UUID, VarInt 상태
                 int action = readPackResponse(ctx, frame);
                 if (action < 0) return;
@@ -3261,6 +3262,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     if (changed && pluginEvents().has(org.domi.furnace.api.event.player.PlayerInputEvent.class)) {
                         p.runOnOwner(() -> pluginEvents().playerInput(p, keys));
                     }
+                    if (loadedPlayer() != null) {   // 웅크림은 1.21.6 부터 이 패킷이 알린다(player_command 의 웅크림 둘은 없어졌다)
+                        touchLastAction();
+                        boolean shift = (keys & 32) != 0;
+                        if (shift != shiftKey) setShiftKeyDown(p, shift);
+                    }
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_CLIENT_TICK_END -> {   // client_tick_end: 이 틱에 이동이 없었으면 knownMovement 0
@@ -3271,6 +3277,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
             case PacketIds.PLAY_SERVERBOUND_BUNDLE_ITEM_SELECTED -> {   // bundle_item_selected: 칸, 고른 번호(-1 = 없음)
                 int slotId = Types.readVarInt(frame), selected = Types.readVarInt(frame);
+                if (selected < 0 && selected != -1) {
+                    protocolError(ctx, "Select Bundle Item", new IllegalArgumentException("Invalid selectedItemIndex: " + selected));
+                    break;
+                }
                 Player p = player;
                 if (p != null) onLineAwait(p, r -> handleBundleItemSelected(r, p, slotId, selected));   // 앞뒤 클릭과 차례대로 — 인벤토리 줄(A04)
             }
@@ -3324,20 +3334,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) {
                     switch (action) {
-                        case 0 -> {   // PRESS_SHIFT_KEY
-                            shiftKey = true; shiftSeq++; toggle(p, 0, true, () -> p.sneaking(true));
-                            var at = p.currentLevel;
-                            if (at != null && at.game().bool(org.domi.furnace.server.config.game.GameKeys.PARROTS_STAY))
-                                world.runAt(p.x(), p.z(), region -> { if (region.hasPlayer(p)) p.removeEntitiesOnShoulder(); });
-                        }
-                        case 1 -> { shiftKey = false; shiftSeq++; toggle(p, 0, false, () -> p.sneaking(false)); }   // RELEASE_SHIFT_KEY
-                        case 2 -> world.runAt(p.x(), p.z(), region -> {   // STOP_SLEEPING: 침대에서 나가기 버튼
+                        case 0 -> world.runAt(p.x(), p.z(), region -> {   // STOP_SLEEPING: 침대에서 나가기 버튼
                             if (p.isSleeping()) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, region.level(), false, true);
                         });
-                        case 3 -> toggle(p, 1, true, () -> p.sprinting(true));     // START_SPRINTING
-                        case 4 -> toggle(p, 1, false, () -> p.sprinting(false));   // STOP_SPRINTING
-                        case 5, 6, 7 -> { int act = action; int data = jumpData; world.runAt(p.x(), p.z(), region -> handleRidingCommand(p, act, data)); }
-                        case 8 -> world.runAt(p.x(), p.z(), region -> {   // START_FALL_FLYING: 안 되면 stopFallFlying(플래그 다시 보냄)
+                        case 1 -> toggle(p, 1, true, () -> p.sprinting(true));     // START_SPRINTING
+                        case 2 -> toggle(p, 1, false, () -> p.sprinting(false));   // STOP_SPRINTING
+                        case 3, 4, 5 -> { int act = action; int data = jumpData; world.runAt(p.x(), p.z(), region -> handleRidingCommand(p, act, data)); }
+                        case 6 -> world.runAt(p.x(), p.z(), region -> {   // START_FALL_FLYING: 안 되면 stopFallFlying(플래그 다시 보냄)
                             if (region.hasPlayer(p)) org.domi.furnace.server.entity.ElytraFlight.handleStartCommand(p);
                         });
                         default -> { }
@@ -3486,7 +3489,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor != null) handleSetJigsawBlock(actor, bp, n, t, pl, finalState, joint, selection, placement);
             }
-            case PacketIds.PLAY_SERVERBOUND_SET_STRUCTURE_BLOCK -> { // set_structure_block: 칸, 동작·모드(VarInt), 이름(String), 오프셋 3 byte(±48), 크기 3 byte(0~48), 미러·회전(VarInt), 메타데이터(String 128), 완전성 float(0~1), 시드 VarLong, 플래그 byte(1 엔티티 무시·2 공기 보기·4 상자 보기)
+            case PacketIds.PLAY_SERVERBOUND_SET_STRUCTURE_BLOCK -> { // set_structure_block: 칸, 동작·모드(VarInt), 이름(String), 오프셋 3 byte(±48), 크기 3 byte(0~48), 미러·회전(VarInt), 메타데이터(String 128), 완전성 float(0~1), 시드 VarLong, 플래그 byte(1 엔티티 무시·2 공기 보기·4 상자 보기·8 엄격하게 놓기)
                 int[] bp = Types.readBlockPos(frame);
                 int update = Types.readVarInt(frame), mode = Types.readVarInt(frame);
                 String name = Types.readString(frame, 32767);
@@ -3503,7 +3506,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
                 Player actor = player;
                 if (actor != null) handleSetStructureBlock(actor, bp, update, mode, name, offset, size, mirror, rotation, metadata, integrity, seed,
-                        (flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0);
+                        (flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0, (flags & 8) != 0);
             }
             case PacketIds.PLAY_SERVERBOUND_SET_COMMAND_BLOCK -> { // set_command_block: 칸, 명령(String 32767), 모드(VarInt 0 체인·1 반복·2 임펄스), 플래그 byte(1 출력 기록·2 조건부·4 항상 활성)
                 int[] bp = Types.readBlockPos(frame);
@@ -3528,7 +3531,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 int slot = frame.readShort();
                 ItemStack stack;
                 try {
-                    stack = readSlot(frame);
+                    stack = readUntrustedSlot(frame);
                     // 바닐라 ItemStack.validatedStreamCodec: 저장 코덱(개수 1..99)으로 다시 쓸 수 없으면 디코드 실패
                     if (!stack.isEmpty() && (stack.count() < 1 || stack.count() > 99)) {
                         throw new org.domi.furnace.server.item.CodecException("Value must be within range [1;99]: " + stack.count());
@@ -3639,14 +3642,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     closeFlushed(ctx);
                     break;
                 }
-                java.util.Map<Integer, ItemStack> changed = new java.util.HashMap<>();
-                ItemStack newCarried;
+                java.util.Map<Integer, org.domi.furnace.server.item.HashedStack> changed = new java.util.HashMap<>();
+                org.domi.furnace.server.item.HashedStack newCarried;
                 try {
                     for (int i = 0; i < numChanged; i++) {
                         int changedSlot = frame.readShort();
-                        changed.put(changedSlot, readSlot(frame));
+                        changed.put(changedSlot, org.domi.furnace.server.item.HashedStack.read(frame));
                     }
-                    newCarried = readSlot(frame);
+                    newCarried = org.domi.furnace.server.item.HashedStack.read(frame);
                 } catch (org.domi.furnace.server.item.CodecException | IndexOutOfBoundsException e) {
                     protocolError(ctx, "Container Click", e);   // 바닐라: 디코드 실패는 연결 종료
                     break;
@@ -3656,9 +3659,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     protocolError(ctx, "Container Click", new IllegalArgumentException("clickType " + clickTypeId));
                     break;
                 }
-                boolean validClick = validStack(newCarried);
-                for (ItemStack c : changed.values()) validClick &= validStack(c);
-                if (!validClick) break; // 음수 개수·알 수 없는 아이템 등 비정상 — 패킷 폐기
                 Player p = player;
                 // 열린 창 확인부터 인벤토리 줄에서(A04): 앞서 받은 닫기·설치·버리기가 반영된 뒤의 창·인벤토리로 클릭을 처리한다
                 if (p != null) onLineAwait(p, r -> handleContainerClick(r, p, containerId, stateId, slotNum, button, clickType, changed, newCarried));
@@ -3697,6 +3697,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY -> { // change_difficulty: Paper(CraftBukkit) 는 읽고 버린다 — 난이도는 월드마다라 /difficulty·플러그인만 바꾼다
                 Types.readVarInt(frame);
             }
+            case PacketIds.PLAY_SERVERBOUND_CHANGE_GAME_MODE -> { // change_game_mode: VarInt 게임 모드(F3+F4 등) — op(2)만
+                var mode = org.domi.furnace.server.world.GameMode.byId(Types.readVarInt(frame));
+                Player p = player;
+                if (p == null || login.core == null) break;
+                if (hasPermission(p, 2)) org.domi.furnace.server.command.builtin.PlayerStateCommands.changeOwnGameMode(org.domi.furnace.server.command.CommandSource.player(login.core, p), p, mode);
+                else log.warn("Player {} tried to change game mode to {} without required permissions", p.name(), mode);
+            }
+            case PacketIds.PLAY_SERVERBOUND_CUSTOM_CLICK_ACTION -> readCustomClickAction(frame);
             case PacketIds.PLAY_SERVERBOUND_LOCK_DIFFICULTY -> { // lock_difficulty: boolean — op(2)만
                 boolean locked = frame.readBoolean();
                 Player p = player;
@@ -4017,7 +4025,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 블록에 매인 창(상자)은 그 블록을 가진 region 스레드에서 처리한다 — 같은 상자에 대한 클릭·닫기가 그 region 큐에서 차례로 돈다.
      */
     private java.util.concurrent.CompletableFuture<?> handleContainerClick(org.domi.furnace.server.world.Region here, Player p, int containerId, int stateId, int slotNum, int button,
-            org.domi.furnace.server.menu.ClickType type, java.util.Map<Integer, ItemStack> changed, ItemStack carried) {
+            org.domi.furnace.server.menu.ClickType type, java.util.Map<Integer, org.domi.furnace.server.item.HashedStack> changed, org.domi.furnace.server.item.HashedStack carried) {
         var menu = p.containerMenu();
         if (menu == null || menu.containerId != containerId) return null;   // 바닐라: 열린 창과 다르면 무시
         if (p.vitals().isDeadOrDying()) return null;   // 죽은 플레이어의 창 클릭은 무시(Paper isImmobile) — 사망 드롭 목록을 떠 간 뒤 아이템이 빠져나가지 않게
@@ -4628,7 +4636,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     private void applyContainerClick(Player p, org.domi.furnace.server.menu.AbstractContainerMenu menu, int stateId, int slotNum, int button,
-            org.domi.furnace.server.menu.ClickType type, java.util.Map<Integer, ItemStack> changed, ItemStack carried) {
+            org.domi.furnace.server.menu.ClickType type, java.util.Map<Integer, org.domi.furnace.server.item.HashedStack> changed, org.domi.furnace.server.item.HashedStack carried) {
         if (p.containerMenu() != menu) return;   // 그 사이 닫혔다
         if (p.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 죽었다
         try {
@@ -4652,8 +4660,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 menu.clicked(slotNum, button, type, menus);
                 var cursorAfter = login.core == null ? null : login.core.gameEvents().takeCursorAfterClick();
                 if (cursorAfter != null) menu.setCarried(cursorAfter);
-                for (var e : changed.entrySet()) menu.setRemoteSlotNoCopy(e.getKey(), e.getValue());
-                menu.setRemoteCarried(carried);
+                for (var e : changed.entrySet()) menu.receiveRemoteSlot(e.getKey(), e.getValue());
+                menu.receiveRemoteCarried(carried);
                 menu.resumeRemoteUpdates();
                 if (stateMismatch) menu.broadcastFullState();
                 else menu.broadcastChanges();
@@ -5652,6 +5660,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 웅크림(0)·달리기(1) 전환: 플러그인이 들으면 소유 스레드에서 물은 뒤 적용, 아니면 지금처럼 바로 적용. */
     /** 마지막으로 받은 웅크림 키 패킷(연결 스레드가 쓰고 인벤토리 줄이 읽는다). */
+    /** Player.setShiftKeyDown: 웅크림이 바뀌었을 때(플러그인 이벤트를 거친다). 웅크리면 어깨의 앵무새도 내린다. */
+    private void setShiftKeyDown(Player p, boolean shift) {
+        shiftKey = shift;
+        shiftSeq++;
+        toggle(p, 0, shift, () -> p.sneaking(shift));
+        if (!shift) return;
+        var at = p.currentLevel;
+        if (at != null && at.game().bool(org.domi.furnace.server.config.game.GameKeys.PARROTS_STAY))
+            world.runAt(p.x(), p.z(), region -> { if (region.hasPlayer(p)) p.removeEntitiesOnShoulder(); });
+    }
+
     private volatile boolean shiftKey;
     private volatile int shiftSeq;
 
@@ -6549,13 +6568,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      */
     private static void handleRidingCommand(Player p, int action, int data) {
         var v = p.vehicle();
-        if (action == 7) {
+        if (action == 5) {
             if (v instanceof org.domi.furnace.server.entity.AbstractHorse h) h.openCustomInventoryScreen(p);
             else if (v instanceof org.domi.furnace.server.entity.ChestBoat b) b.openCustomInventoryScreen(p);
             return;
         }
         if (!(v instanceof org.domi.furnace.server.entity.AbstractHorse h) || v.getControllingPassenger() != p) return;
-        if (action == 5) {
+        if (action == 3) {
             if (h.canJump() && data > 0) h.handleStartJump(data);
         } else {
             h.handleStopJump();
@@ -6641,14 +6660,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 결과를 본인에게 채팅 메시지로 알린다. 이름이 올바르지 않으면 invalid_structure_name. 끝에 setChanged 와 블록 갱신 방송.
      */
     private void handleSetStructureBlock(Player actor, int[] bp, int update, int mode, String name, int[] offset, int[] size, int mirror, int rotation,
-                                         String metadata, float integrity, long seed, boolean ignoreEntities, boolean showAir, boolean showBoundingBox) {
+                                         String metadata, float integrity, long seed, boolean ignoreEntities, boolean showAir, boolean showBoundingBox, boolean strict) {
         if (!canUseGameMasterBlocks(actor)) return;
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
         world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
             var level = region.level();
             if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.StructureBlockEntity be)) return;
             be.applyEdit(org.domi.furnace.server.block.entity.StructureBlockEntity.Mode.values()[mode], name, offset, size, mirror, rotation, metadata,
-                    ignoreEntities, showAir, showBoundingBox, integrity, seed, level);
+                    ignoreEntities, showAir, showBoundingBox, strict, integrity, seed, level);
             var type = org.domi.furnace.server.block.entity.StructureBlockEntity.UpdateType.values()[update];
             if (be.hasStructureName()) {
                 String s = be.getStructureName();
@@ -8081,6 +8100,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private ItemStack readSlot(ByteBuf frame) {
         ItemStack s = org.domi.furnace.server.item.ItemStackCodecs.readFromClient(frame);
         ItemValidation.check(s, limits());   // item-validation 상한(기본 꺼짐 = 바닐라)
+        return s;
+    }
+
+    /** custom_click_action: 이름, 길이가 앞에 붙은(64KiB 까지) NBT(없으면 END). 글자·대화창의 "custom" 누름 — 바닐라 서버는 기록만 한다. */
+    private void readCustomClickAction(ByteBuf frame) {
+        String id = Types.readString(frame, 32767);
+        int length = Types.readVarInt(frame);
+        if (length < 0 || length > 65536 || length > frame.readableBytes()) throw new org.domi.furnace.server.item.CodecException("Buffer size " + length + " is larger than allowed limit of 65536");
+        byte[] payload = new byte[length];
+        frame.readBytes(payload);
+        Object tag = org.domi.furnace.server.net.io.nbt.NbtIo.readUnnamed(payload);
+        log.debug("Received custom click action {} with payload {}", id, tag);
+    }
+
+    /** 크리에이티브 칸의 아이템(바닐라 ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC) — 컴포넌트 값마다 길이가 앞에 붙는다. */
+    private ItemStack readUntrustedSlot(ByteBuf frame) {
+        ItemStack s = org.domi.furnace.server.item.ItemStackCodecs.readUntrusted(frame);
+        ItemValidation.check(s, limits());
         return s;
     }
 

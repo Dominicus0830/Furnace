@@ -19,22 +19,22 @@ public class EnchantingTableBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        if (tag.tags().get("CustomName") instanceof String s) customName = s;   // 없으면 옛 값 그대로(바닐라)
+        customName = org.domi.furnace.server.item.FlatText.ofTag(tag.tags().get("CustomName"));   // 없으면 옛 값 그대로(바닐라)
     }
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (customName != null) tag.putString("CustomName", customName);
+        if (customName != null) tag.put("CustomName", org.domi.furnace.server.item.FlatText.toTag(customName));
     }
 
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
+        customName = org.domi.furnace.server.item.FlatText.ofValue(in.get("minecraft:custom_name"));
     }
 
     @Override
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        out.put("minecraft:custom_name", customName);
+        out.put("minecraft:custom_name", org.domi.furnace.server.item.FlatText.toValue(customName));
     }
 
     /** 컴포넌트로 옮겨지는 저장 항목(removeComponentsFromTag). */

@@ -2,7 +2,7 @@
 // 규칙은 다음과 같다.
 //   스타일·자식 없는 글자는 String 태그로 접힌다.
 //   CompoundTag 는 HashMap 순서를 따른다(같은 삽입 순서의 HashMap 으로 재현한다).
-//   리스트는 원소 종류가 같으면 그 종류의 리스트가 된다(byte·int·long 만으로 된 리스트는 배열 태그).
+//   리스트는 원소 종류가 같으면 그 종류의 리스트가 된다(1.21.5 부터 수만 있어도 배열 태그가 되지 않는다).
 //   종류가 섞이면 compound 가 아닌 원소를 {"": 값} 으로 감싼다(NbtOps 이종 리스트).
 package org.domi.furnace.api.text;
 
@@ -118,33 +118,35 @@ final class TextNbt {
         bool("strikethrough", s.decoration(TextDecoration.STRIKETHROUGH), m);
         bool("obfuscated", s.decoration(TextDecoration.OBFUSCATED), m);
         if (s.clickEvent() != null) {
+            ClickEvent ev = s.clickEvent();
             Map<String, Object> c = new HashMap<>();
-            c.put("action", s.clickEvent().action().key());
-            c.put("value", s.clickEvent().value());
-            m.put("clickEvent", c);
+            c.put(ev.action().field(), switch (ev.action()) {
+                case CHANGE_PAGE -> TextJson.page(ev.value());
+                case SHOW_DIALOG -> fromNbt(TextJson.snbtOr(ev.value(), ev.value()));
+                default -> ev.value();
+            });
+            if (ev.action() == ClickEvent.Action.CUSTOM && ev.payload() != null) c.put("payload", fromNbt(TextJson.snbtOr(ev.payload(), ev.payload())));
+            c.put("action", ev.action().key());
+            m.put("click_event", c);
         }
         if (s.hoverEvent() != null) {
             Map<String, Object> h = new HashMap<>();
-            h.put("action", s.hoverEvent().action());
             switch (s.hoverEvent()) {
-                case HoverEvent.ShowText st -> h.put("contents", toTag(st.text()));
+                case HoverEvent.ShowText st -> h.put("value", toTag(st.text()));
                 case HoverEvent.ShowItem si -> {
-                    Map<String, Object> it = new HashMap<>();
-                    it.put("id", si.item());
-                    if (si.count() != 1) it.put("count", si.count());
+                    h.put("id", si.item());
+                    h.put("count", si.count());
                     Object comps = componentsTag(si.components());
-                    if (comps != null) it.put("components", comps);   // HoverEvent.ItemStackInfo: 빈 패치면 빠진다
-                    h.put("contents", it);
+                    if (comps != null) h.put("components", comps);   // 빈 패치면 빠진다
                 }
                 case HoverEvent.ShowEntity se -> {
-                    Map<String, Object> e = new HashMap<>();
-                    e.put("type", se.type());
-                    e.put("id", TextJson.uuidInts(se.id()));
-                    if (se.name() != null) e.put("name", toTag(se.name()));
-                    h.put("contents", e);
+                    h.put("id", se.type());
+                    h.put("uuid", TextJson.uuidInts(se.id()));
+                    if (se.name() != null) h.put("name", toTag(se.name()));
                 }
             }
-            m.put("hoverEvent", h);
+            h.put("action", s.hoverEvent().action());
+            m.put("hover_event", h);
         }
         if (s.insertion() != null) m.put("insertion", s.insertion());
         if (s.font() != null) m.put("font", s.font());
@@ -160,17 +162,7 @@ final class TextNbt {
         byte type = typeOf(items.get(0));
         boolean same = true;
         for (Object o : items) if (typeOf(o) != type) { same = false; break; }
-        if (same) {
-            // NbtOps: 같은 종류의 byte·int·long 리스트는 배열 태그가 된다.
-            if (type == BYTE) {
-                byte[] a = new byte[items.size()];
-                for (int i = 0; i < a.length; i++) a[i] = (Byte) items.get(i);
-                return new ListTag(BYTE_ARRAY, List.of(a));
-            }
-            if (type == INT) return new ListTag(INT_ARRAY, List.of(items.stream().mapToInt(o -> (Integer) o).toArray()));
-            if (type == LONG) return new ListTag(LONG_ARRAY, List.of(items.stream().mapToLong(o -> (Long) o).toArray()));
-            return new ListTag(type, items);
-        }
+        if (same) return new ListTag(type, items);
         List<Object> wrapped = new ArrayList<>(items.size());
         for (Object o : items) {
             if (o instanceof Map<?, ?> c && !isWrapper(c)) {

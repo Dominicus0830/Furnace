@@ -42,7 +42,7 @@ class PaperLibraryCoverageTest {
             "org.spongepowered:configurate-core", "org.spongepowered:configurate-yaml");
 
     private static List<String[]> paper() throws IOException {
-        try (InputStream in = PaperLibraryCoverageTest.class.getResourceAsStream("/plugin/paper-1.21.4-libraries.txt")) {
+        try (InputStream in = PaperLibraryCoverageTest.class.getResourceAsStream("/plugin/paper-1.21.8-libraries.txt")) {
             List<String[]> out = new ArrayList<>();
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 if (!line.isBlank() && !line.startsWith("#")) out.add(line.strip().split(" "));

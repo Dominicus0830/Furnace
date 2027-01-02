@@ -1,5 +1,5 @@
 // 바닐라 AdventureModePredicate.test(BlockInWorld): 술어 중 하나라도 맞으면 참. 술어는 BlockPredicate(blocks·state·nbt).
-// 값은 can_place_on/can_break 구성 요소의 정규 값({predicates:[…], show_in_tooltip}).
+// 값은 can_place_on/can_break 구성 요소의 정규 값(술어가 하나면 맵, 여럿이면 목록).
 package org.domi.furnace.server.block;
 
 import java.util.Map;
@@ -11,11 +11,14 @@ public final class AdventurePredicate {
     private AdventurePredicate() {}
 
     public static boolean test(Object component, BlockLevel level, Pos pos) {
-        Object preds = Val.map(component).get("predicates");
-        if (preds == null) return false;
         int state = level.getBlockState(pos);
-        for (Object p : Val.list(preds)) if (matches(Val.map(p), state, level, pos)) return true;
+        for (Object p : predicates(component)) if (matches(Val.map(p), state, level, pos)) return true;
         return false;
+    }
+
+    /** 컴포넌트 정규 값의 술어들. */
+    public static java.util.List<Object> predicates(Object component) {
+        return Val.isMap(component) ? java.util.List.of(component) : Val.list(component);
     }
 
     /** BlockPredicate.matches(BlockInWorld). */
@@ -25,7 +28,7 @@ public final class AdventurePredicate {
         Object props = p.get("state");
         if (props != null && !stateMatches(Val.map(props), state)) return false;
         // nbt: 블록 엔티티가 있어야 맞출 수 있다 — 블록 엔티티 저장 형태가 들어오기 전에는 거짓
-        return p.get("nbt") == null;
+        return p.get("nbt") == null && p.get("components") == null && p.get("predicates") == null;
     }
 
     private static boolean inHolderSet(Object set, int state) {

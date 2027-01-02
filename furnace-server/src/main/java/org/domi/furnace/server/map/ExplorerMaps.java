@@ -47,7 +47,7 @@ public final class ExplorerMaps {
         int[] found = backend.findNearestMapStructure(structureTag, x, y, z, 100, backend.tradeSkipsFound());
         if (found == null) return null;
         ItemStack map = createAt(backend, found[0], found[1], (byte) 2, type);
-        return ItemTools.with(map, "minecraft:item_name", "{\"translate\":\"" + nameKey + "\"}");
+        return ItemTools.with(map, "minecraft:item_name", java.util.Map.of("translate", nameKey));
     }
 
     /**

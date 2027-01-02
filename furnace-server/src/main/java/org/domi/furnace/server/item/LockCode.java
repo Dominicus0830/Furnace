@@ -29,10 +29,10 @@ public final class LockCode {
     }
 
     /** 이름이 이 글자인 아이템만 여는 조건(custom_name 이 꾸밈 없는 그 글자 — 모루로 지은 이름과 같다). */
-    public static LockCode named(String text) { return ofName(new JsonPrimitive(text).toString()); }
+    public static LockCode named(String text) { return ofName(text); }
 
-    /** custom_name 이 이 JSON 글과 같은 아이템만 여는 조건. */
-    public static LockCode ofName(String nameJson) {
+    /** custom_name 이 이 글(정규 값)과 같은 아이템만 여는 조건. */
+    public static LockCode ofName(Object nameJson) {
         return of(Map.of("components", Map.of("minecraft:custom_name", nameJson)));
     }
 
@@ -64,14 +64,14 @@ public final class LockCode {
 
     /** 술어 정규 값에 적힌 아이템 이름의 글자(이름 조건이 없으면 null). */
     public static String keyName(Object predicate) {
-        String json = keyNameJson(predicate);
-        return json == null ? null : FlatText.parse(json).getString();
+        Object name = keyNameValue(predicate);
+        return name == null ? null : Codecs.text(name).getString();
     }
 
-    /** 술어 정규 값에 적힌 아이템 이름(JSON, 이름 조건이 없으면 null). */
-    public static String keyNameJson(Object predicate) {
+    /** 술어 정규 값에 적힌 아이템 이름(글의 정규 값, 이름 조건이 없으면 null). */
+    public static Object keyNameValue(Object predicate) {
         Object components = Val.map(predicate).get("components");
-        return components != null && Val.map(components).get("minecraft:custom_name") instanceof String s ? s : null;
+        return components == null ? null : Val.map(components).get("minecraft:custom_name");
     }
 
     @Override

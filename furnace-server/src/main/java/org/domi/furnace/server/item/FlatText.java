@@ -68,6 +68,23 @@ public final class FlatText {
         return sorted(JsonParser.parseString(t.toJson())).toString();
     }
 
+    // ------------------------------------------------------------------ 저장 태그·컴포넌트 값 ↔ 저장 문자열(블록 엔티티의 이름 칸은 문자열로 들고 있다)
+
+    /** 저장 태그(글 나무) → 문자열. 없거나 읽지 못하면 null(바닐라 BlockEntity.parseCustomNameSafe). */
+    public static String ofTag(Object tag) {
+        Text t = Codecs.textOrNull(tag);
+        return t == null ? null : stable(t);
+    }
+
+    /** 문자열 → 저장 태그(글 나무). */
+    public static Object toTag(String stored) { return Codecs.textNbt(parse(stored)); }
+
+    /** 컴포넌트 정규 값 → 문자열(없으면 null). */
+    public static String ofValue(Object value) { return value == null ? null : stable(Codecs.text(value)); }
+
+    /** 문자열 → 컴포넌트 정규 값(없으면 null). */
+    public static Object toValue(String stored) { return stored == null ? null : Codecs.textValue(parse(stored)); }
+
     private static JsonElement sorted(JsonElement e) {
         if (e.isJsonObject()) {
             JsonObject o = e.getAsJsonObject();

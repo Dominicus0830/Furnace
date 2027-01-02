@@ -290,12 +290,12 @@ class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
   overridePeacefulAndMobSpawnRule:Z => bound port write
   normalConfig:Lnet/minecraft/core/Holder; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
   ominousConfig:Lnet/minecraft/core/Holder; => bound port write
-  data:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerData; => bound port   # 3단계: 서버 데이터에 묶인 할당 보기(늘 같은 객체)
+  data:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData; => bound port   # 3단계: 서버 데이터에 묶인 할당 보기(늘 같은 객체)
   stateAccessor:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor; => bound port   # 4단계: 블록 엔티티 보기 자신
   playerDetector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector; => bound port write   # 서버 두 감지 ↔ 같은 이름 Paper 상수
   entitySelector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector$EntitySelector; => bound port   # Paper 가 늘 넘기는 SELECT_FROM_LEVEL
 # 시련 스포너 데이터(3단계): 시각·개수는 서버 필드, 집합은 살아 있는 UUID 집합 보기, Optional 칸은 코덱·이름 변환(NmsTrialSpawners.DataHandle)
-ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerData
+ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerStateData
   cooldownEndsAt:J => bound port write
   nextMobSpawnsAt:J => bound port write
   totalMobsSpawned:I => bound port write

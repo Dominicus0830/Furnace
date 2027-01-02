@@ -28,7 +28,7 @@ public final class ChatCommands {
     }
 
     public static void registerSay(CommandDispatcher<CommandSource> d) {
-        d.register(literal("say").requires(s -> s.hasPermission(2))
+        d.register(literal("say").requires(CommandSource.needs(2))
                 .then(argument("message", MessageArgument.message()).executes(c ->
                         EntityOps.result(c.getSource(), MessageArgument.resolveChatMessageAsync(c, "message", 1, m -> broadcast(c.getSource(), m, ChatType.SAY_COMMAND))))));
     }

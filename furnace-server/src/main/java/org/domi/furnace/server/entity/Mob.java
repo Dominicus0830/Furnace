@@ -144,32 +144,22 @@ public abstract class Mob extends LivingEntity implements Leashable {
     // ------------------------------------------------------------------ 장비
 
     public static final float DEFAULT_EQUIPMENT_DROP_CHANCE = 0.085F;
-    private final ItemStack[] handItems = {ItemStack.EMPTY, ItemStack.EMPTY};
-    private final ItemStack[] armorItems = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
-    private ItemStack bodyArmorItem = ItemStack.EMPTY;
-    private final float[] handDropChances = {DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE};
-    private final float[] armorDropChances = {DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE, DEFAULT_EQUIPMENT_DROP_CHANCE};
+    /** DropChances.PRESERVE_ITEM_DROP_CHANCE: 반드시 그대로 떨구는 확률. */
+    public static final float GUARANTEED_DROP_CHANCE = 2.0F;
+    private static final EquipmentSlot[] SLOTS = EquipmentSlot.values();
+    /** 바닐라 EntityEquipment·DropChances: 칸 순번마다 아이템과 드롭 확률. */
+    private final ItemStack[] equipment = new ItemStack[SLOTS.length];
+    private final float[] dropChances = new float[SLOTS.length];
 
-    /** NMS shim(Paper handDropChances/armorDropChances public final float[])용: 서버 배열 그대로(살아 있는 보기). 소유 region 스레드만. */
-    public float[] handDropChancesArray() { return handDropChances; }
+    {
+        java.util.Arrays.fill(equipment, ItemStack.EMPTY);
+        java.util.Arrays.fill(dropChances, DEFAULT_EQUIPMENT_DROP_CHANCE);
+    }
 
-    public float[] armorDropChancesArray() { return armorDropChances; }
-    private float bodyArmorDropChance = DEFAULT_EQUIPMENT_DROP_CHANCE;
-
-    /** NMS shim(Paper {@code Mob.bodyArmorDropChance} protected float)용: 동물 갑옷 드롭 확률. 소유 region 스레드만. */
-    public float bodyArmorDropChance() { return bodyArmorDropChance; }
-
-    public void bodyArmorDropChance(float chance) { this.bodyArmorDropChance = chance; }
     private boolean canPickUpLoot;
 
     @Override
-    public ItemStack getItemBySlot(EquipmentSlot slot) {
-        return switch (slot.type()) {
-            case HAND -> handItems[slot.index()];
-            case HUMANOID_ARMOR -> armorItems[slot.index()];
-            case ANIMAL_ARMOR -> bodyArmorItem;
-        };
-    }
+    public ItemStack getItemBySlot(EquipmentSlot slot) { return equipment[slot.ordinal()]; }
 
     /** Mob.setItemSlot: 칸을 바꾸고 onEquipItem(old, new). */
     @Override
@@ -182,29 +172,45 @@ public abstract class Mob extends LivingEntity implements Leashable {
     public void updateItemSlot(EquipmentSlot slot, ItemStack stack) { storeItemSlot(slot, stack); }
 
     private ItemStack storeItemSlot(EquipmentSlot slot, ItemStack stack) {
-        ItemStack old;
-        switch (slot.type()) {
-            case HAND -> { old = handItems[slot.index()]; handItems[slot.index()] = stack; }
-            case HUMANOID_ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
-            default -> { old = bodyArmorItem; bodyArmorItem = stack; }
-        }
+        ItemStack old = equipment[slot.ordinal()];
+        equipment[slot.ordinal()] = stack;
         return old;
     }
 
-    public float getEquipmentDropChance(EquipmentSlot slot) {
-        return switch (slot.type()) {
-            case HAND -> handDropChances[slot.index()];
-            case HUMANOID_ARMOR -> armorDropChances[slot.index()];
-            case ANIMAL_ARMOR -> bodyArmorDropChance;
-        };
+    public float getEquipmentDropChance(EquipmentSlot slot) { return dropChances[slot.ordinal()]; }
+
+    /** DropChances.withEquipmentChance: 음수는 거절한다. */
+    public void setDropChance(EquipmentSlot slot, float chance) {
+        if (chance < 0.0F) throw new IllegalArgumentException("Tried to set invalid equipment chance " + chance + " for " + slot);
+        dropChances[slot.ordinal()] = chance;
     }
 
-    public void setDropChance(EquipmentSlot slot, float chance) {
-        switch (slot.type()) {
-            case HAND -> handDropChances[slot.index()] = chance;
-            case HUMANOID_ARMOR -> armorDropChances[slot.index()] = chance;
-            case ANIMAL_ARMOR -> bodyArmorDropChance = chance;
-        }
+    /** Mob.isSaddled: 안장 칸에 그 칸용 아이템이 있다. */
+    public boolean isSaddled() { return hasValidEquippableItemForSlot(EquipmentSlot.SADDLE); }
+
+    /** DropChances.withGuaranteedDrop: 죽으면 그대로 떨군다. */
+    public void setGuaranteedDrop(EquipmentSlot slot) { setDropChance(slot, GUARANTEED_DROP_CHANCE); }
+
+    /**
+     * ItemStack.interactLivingEntity 의 Equippable.equipOnTarget: 우클릭으로 입히는 장비(안장·하네스)를 하나 써서(크리에이티브여도 줄어든다) 이 몹에 얹는다.
+     * 얹었으면 죽을 때 반드시 떨구게 한다. 아니면 거짓.
+     */
+    protected boolean equipOnInteract(Player p, int hand, ItemStack held) {
+        var eq = org.domi.furnace.server.item.Equippable.of(held);
+        if (eq == null || !eq.equipOnInteract() || !isEquippableInSlot(held, eq.slot()) || !getItemBySlot(eq.slot()).isEmpty() || !isAlive()) return false;
+        setItemSlot(eq.slot(), held.withCount(1));
+        setGuaranteedDrop(eq.slot());
+        var inv = p.inventory();
+        inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
+        return true;
+    }
+
+    /** Bukkit Steerable.setSaddle(CraftPig·CraftStrider): 안장 칸에 안장을 넣거나 비운다. */
+    public void setSaddled(boolean v) { setItemSlot(EquipmentSlot.SADDLE, v ? new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:saddle"), 1) : ItemStack.EMPTY); }
+
+    private boolean hasValidEquippableItemForSlot(EquipmentSlot slot) {
+        ItemStack s = getItemBySlot(slot);
+        return !s.isEmpty() && isEquippableInSlot(s, slot);
     }
 
     @Override
@@ -238,14 +244,14 @@ public abstract class Mob extends LivingEntity implements Leashable {
         }
     }
 
-    /** Mob.getExperienceReward: xpReward 가 있으면 장비(드롭 확률 1 이하)마다 1+nextInt(3) 추가(방어구 → 손 → 몸 순). */
+    /** Mob.getExperienceReward: xpReward 가 있으면 장비(드롭 확률 1 이하)마다 1+nextInt(3) 추가(칸 번호 순, 안장 칸은 뺌). */
     @Override
     protected int getExperienceReward() {
         if (xpReward > 0) {
             int i = xpReward;
-            for (int k = 0; k < armorItems.length; k++) if (!armorItems[k].isEmpty() && armorDropChances[k] <= 1.0F) i += 1 + random.nextInt(3);
-            for (int k = 0; k < handItems.length; k++) if (!handItems[k].isEmpty() && handDropChances[k] <= 1.0F) i += 1 + random.nextInt(3);
-            if (!bodyArmorItem.isEmpty() && bodyArmorDropChance <= 1.0F) i += 1 + random.nextInt(3);
+            for (EquipmentSlot slot : SLOTS) {
+                if (slot.canIncreaseExperience() && !getItemBySlot(slot).isEmpty() && getEquipmentDropChance(slot) <= 1.0F) i += 1 + random.nextInt(3);
+            }
             return i;
         }
         return xpReward;
@@ -1340,22 +1346,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (brain != null) tag.putCompound("Brain", brain.save());
         tag.putBoolean("CanPickUpLoot", canPickUpLoot);
         tag.putBoolean("PersistenceRequired", persistenceRequired);
-        var armor = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10);
-        for (ItemStack st : armorItems) armor.add(ItemStackNbt.write(st));
-        tag.putList("ArmorItems", armor);
-        var armorChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
-        for (float f : armorDropChances) armorChances.add(f);
-        tag.putList("ArmorDropChances", armorChances);
-        var hands = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10);
-        for (ItemStack st : handItems) hands.add(ItemStackNbt.write(st));
-        tag.putList("HandItems", hands);
-        var handChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
-        for (float f : handDropChances) handChances.add(f);
-        tag.putList("HandDropChances", handChances);
-        if (!bodyArmorItem.isEmpty()) {
-            tag.putCompound("body_armor_item", ItemStackNbt.write(bodyArmorItem));
-            tag.putFloat("body_armor_drop_chance", bodyArmorDropChance);
+        NbtCompound worn = new NbtCompound(), chances = new NbtCompound();   // EntityEquipment.CODEC·DropChances.CODEC: 빈 칸·기본 확률은 적지 않는다
+        for (EquipmentSlot slot : SLOTS) {
+            if (!getItemBySlot(slot).isEmpty()) worn.putCompound(slot.slotName(), ItemStackNbt.write(getItemBySlot(slot)));
+            if (getEquipmentDropChance(slot) != DEFAULT_EQUIPMENT_DROP_CHANCE) chances.putFloat(slot.slotName(), getEquipmentDropChance(slot));
         }
+        if (!worn.tags().isEmpty()) tag.putCompound("equipment", worn);
+        if (!chances.tags().isEmpty()) tag.putCompound("drop_chances", chances);
         Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
@@ -1377,26 +1374,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (brain != null && tag.tags().get("Brain") instanceof NbtCompound b) brain.load(b);
         if (tag.contains("CanPickUpLoot")) canPickUpLoot = tag.getBoolean("CanPickUpLoot");   // Paper: 없으면 그대로(바닐라 1.21.4 는 끔)
         persistenceRequired = tag.getBoolean("PersistenceRequired");
-        // 1.21.4: 태그에 없는 장비·확률은 남기지 않고 비운다(/data 로 지운 것이 되살아나지 않는다)
-        var armorList = tag.tags().get("ArmorItems") instanceof org.domi.furnace.server.net.io.nbt.NbtList l ? l : null;
-        for (int i = 0; i < armorItems.length; i++) armorItems[i] = armorList != null && i < armorList.size() && armorList.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        if (tag.tags().get("ArmorDropChances") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
-            for (int i = 0; i < l.size() && i < armorDropChances.length; i++) armorDropChances[i] = l.get(i) instanceof Number n ? n.floatValue() : 0.0F;
-        } else {
-            java.util.Arrays.fill(armorDropChances, 0.0F);
-        }
-        var handList = tag.tags().get("HandItems") instanceof org.domi.furnace.server.net.io.nbt.NbtList l ? l : null;
-        for (int i = 0; i < handItems.length; i++) handItems[i] = handList != null && i < handList.size() && handList.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        if (tag.tags().get("HandDropChances") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
-            for (int i = 0; i < l.size() && i < handDropChances.length; i++) handDropChances[i] = l.get(i) instanceof Number n ? n.floatValue() : 0.0F;
-        } else {
-            java.util.Arrays.fill(handDropChances, 0.0F);
-        }
-        if (tag.tags().get("body_armor_item") instanceof NbtCompound c) {
-            bodyArmorItem = ItemStackNbt.read(c);
-            bodyArmorDropChance = tag.getFloat("body_armor_drop_chance");
-        } else {
-            bodyArmorItem = ItemStack.EMPTY;
+        // 태그에 없는 칸은 비우고 확률은 기본으로 돌린다
+        NbtCompound worn = tag.tags().get("equipment") instanceof NbtCompound c ? c : null;
+        NbtCompound chances = tag.tags().get("drop_chances") instanceof NbtCompound c ? c : null;
+        for (EquipmentSlot slot : SLOTS) {
+            equipment[slot.ordinal()] = worn != null && worn.tags().get(slot.slotName()) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
+            dropChances[slot.ordinal()] = chances != null && chances.tags().get(slot.slotName()) instanceof Number n && n.floatValue() >= 0.0F
+                    ? n.floatValue() : DEFAULT_EQUIPMENT_DROP_CHANCE;
         }
         readLeash(Leashable.savedLeash(tag.tags().get("leash")));
         deathLootTable = tag.tags().get("DeathLootTable") instanceof String lt ? lt : null;

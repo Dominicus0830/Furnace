@@ -32,7 +32,7 @@ public final class WorldBorderCommand {
     private WorldBorderCommand() {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("worldborder").requires(s -> s.hasPermission(2))
+        d.register(literal("worldborder").requires(CommandSource.needs(2))
                 .then(literal("add")
                         .then(argument("distance", Arguments.doubleArg(-WorldBorder.MAX_SIZE, WorldBorder.MAX_SIZE))
                                 .executes(c -> setSize(c.getSource(), border(c.getSource()).getSize() + c.getArgument("distance", Double.class), 0L))

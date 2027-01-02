@@ -277,7 +277,7 @@ class NmsEntityDataTest {
     void wolfVariantSlotIsARegistryHolder() {
         Entity wolf = EntityType.WOLF.create(level, EntitySpawnReason.COMMAND);
         SynchedEntityData d = wolf.getEntityData();
-        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
+        var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.wolf.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
         var wolves = org.domi.furnace.compat.nms.NmsVariants.wolves();
         assertSame(wolves.get(net.minecraft.resources.ResourceLocation.parse("minecraft:pale")).orElseThrow(), d.get(slot));
         var woods = wolves.get(net.minecraft.resources.ResourceLocation.parse("minecraft:woods")).orElseThrow();

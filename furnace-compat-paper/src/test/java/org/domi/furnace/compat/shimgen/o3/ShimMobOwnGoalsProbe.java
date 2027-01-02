@@ -229,7 +229,7 @@ public final class ShimMobOwnGoalsProbe {
         float lie = (Float) on(() -> get(cat, "Cat$lieDownAmount"));
         check(out, "cat lies down", true, lie >= 0.15F);
         check(out, "cat getter", true, (Float) on(() -> call(cat, "getLieDownAmount", 1.0F)) >= 0.15F);
-        var wolf = (net.minecraft.world.entity.animal.Wolf) spawn(EntityType.WOLF, 12.5, 0.5);
+        var wolf = (net.minecraft.world.entity.animal.wolf.Wolf) spawn(EntityType.WOLF, 12.5, 0.5);
         on(() -> { set(wolf, "Wolf$interestedAngle", 0.5F); set(wolf, "Wolf$interestedAngleO", 0.5F); return null; });
         check(out, "wolf angle comes back", true, on(() -> call(wolf, "getHeadRollAngle", 1.0F)) != null);
         Object offsets = field(spawn(EntityType.ILLUSIONER, 14.5, 0.5), "clientSideIllusionOffsets");

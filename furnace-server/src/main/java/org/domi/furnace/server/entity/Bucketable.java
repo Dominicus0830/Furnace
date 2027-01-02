@@ -39,7 +39,7 @@ public interface Bucketable {
     /** Bucketable.saveDefaultDataToBucketTag: 이름(custom_name 컴포넌트)과 NoAI·Silent·NoGravity·Glowing·Invulnerable·Health. */
     static ItemStack saveDefaultDataToBucketTag(Mob mob, ItemStack bucket) {
         ItemStack s = bucket;
-        if (mob.hasCustomName()) s = ItemTools.with(s, "minecraft:custom_name", mob.getCustomName().toJson());
+        if (mob.hasCustomName()) s = ItemTools.with(s, "minecraft:custom_name", org.domi.furnace.server.item.Codecs.textValue(mob.getCustomName()));
         NbtCompound tag = bucketTag(s);
         if (mob.isNoAi()) tag.putBoolean("NoAI", true);
         if (mob.isSilent()) tag.putBoolean("Silent", true);

@@ -70,14 +70,7 @@ public class AnvilMenu extends ItemCombinerMenu {
     private static String customNameText(ItemStack s) {
         Object v = ItemTools.component(s, "minecraft:custom_name");
         if (v == null) return null;
-        if (v instanceof String str) {   // 텍스트 컴포넌트의 정규 값은 JSON 문자열
-            if (str.startsWith("\"")) {
-                try { return com.google.gson.JsonParser.parseString(str).getAsString(); } catch (RuntimeException e) { return str; }
-            }
-            return str;
-        }
-        if (v instanceof Map<?, ?> m && m.get("text") != null) return String.valueOf(m.get("text"));
-        return v.toString();
+        return org.domi.furnace.server.item.Codecs.text(v).getString();
     }
 
     /** 결과를 가져올 수 있는 비용의 위쪽 한계(Paper AnvilMenu.maximumRepairCost, 기본 40). 이 값 이상이면 생존 모드에서 "너무 비쌈". 창마다 따로다. */
@@ -178,7 +171,7 @@ public class AnvilMenu extends ItemCombinerMenu {
             if (!itemName.equals(current)) {
                 renameCost = 1;
                 levelCost += 1;
-                result = ItemTools.with(result, "minecraft:custom_name", new com.google.gson.JsonPrimitive(itemName).toString());
+                result = ItemTools.with(result, "minecraft:custom_name", itemName);
             }
         } else if (customNameText(input) != null) {
             renameCost = 1;

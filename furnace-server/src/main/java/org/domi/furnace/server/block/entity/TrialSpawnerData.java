@@ -25,7 +25,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 
-@VanillaPort("net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerData")
+@VanillaPort("net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerStateData")
 public class TrialSpawnerData {
 
     private static final int DELAY_BETWEEN_PLAYER_SCANS = 20;

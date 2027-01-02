@@ -15,7 +15,7 @@ import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
-@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Wolf")
+@org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.wolf.Wolf")
 public class Wolf extends TamableAnimal implements NeutralMob {
     /** canBeLeashed(디컴파일 y): 늑대(cgh)는 분노 중이면 못 맨다. */
     @Override

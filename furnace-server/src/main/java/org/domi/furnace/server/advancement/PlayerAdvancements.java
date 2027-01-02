@@ -737,7 +737,10 @@ public final class PlayerAdvancements {
     // ------------------------------------------------------------------ 보내기
 
     /** 바닐라 flushDirty — 플레이어 틱 끝에 바뀐 트리의 보이는 집합과 진행을 한 패킷으로. */
-    public synchronized void flushDirty() {
+    public void flushDirty() { flushDirty(true); }
+
+    /** @param showAdvancements 거짓이면 클라이언트가 달성 알림을 띄우지 않는다(/advancement 로 많은 과제를 한꺼번에 줄 때) */
+    public synchronized void flushDirty(boolean showAdvancements) {
         if (isFirstPacket || !rootsToUpdate.isEmpty() || !progressChanged.isEmpty()) {
             Map<ResourceId, AdvancementProgress> progressMap = new HashMap<>();
             Set<ResourceId> added = new HashSet<>();
@@ -749,7 +752,7 @@ public final class PlayerAdvancements {
             if (!progressMap.isEmpty() || !added.isEmpty() || !removed.isEmpty()) {
                 List<byte[]> addedList = new ArrayList<>();
                 for (ResourceId id : added) addedList.add(manager.encoded(id));
-                host.send(new UpdateAdvancements(isFirstPacket, addedList, removed, progressMap));
+                host.send(new UpdateAdvancements(isFirstPacket, addedList, removed, progressMap, showAdvancements));
             }
         }
         isFirstPacket = false;

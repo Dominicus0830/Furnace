@@ -1,4 +1,4 @@
-// ChunkColumn을 level_chunk_with_light body로 직렬화(섹션 팰릿 + heightmap NBT + 빛)
+// ChunkColumn을 level_chunk_with_light body로 직렬화(섹션 팰릿 + 높이맵 셋 + 빛)
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -23,6 +23,15 @@ public final class ChunkSerializer {
 
     private ChunkSerializer() {}
 
+    /** Heightmap.Types 번호. */
+    private static final int WORLD_SURFACE = 1, MOTION_BLOCKING = 4, MOTION_BLOCKING_NO_LEAVES = 5;
+
+    private static void writeHeightmap(ByteBuf buf, int type, long[] data) {
+        Types.writeVarInt(buf, type);
+        Types.writeVarInt(buf, data.length);
+        for (long l : data) buf.writeLong(l);
+    }
+
     public static void serialize(ByteBuf buf, ChunkSnapshot snap,
                                  int blockDirectBits, int biomeDirectBits) {
         serialize(buf, snap, blockDirectBits, biomeDirectBits, ChunkColumn.MIN_Y, true);
@@ -39,12 +48,11 @@ public final class ChunkSerializer {
         buf.writeInt(snap.chunkX());
         buf.writeInt(snap.chunkZ());
 
-        // heightmap NBT
-        NbtWriter nbt = new NbtWriter(buf);
-        nbt.beginRootCompound();
-        nbt.writeLongArray("MOTION_BLOCKING", snap.heightmap());
-        nbt.writeLongArray("WORLD_SURFACE", snap.worldSurfaceHeightmap());
-        nbt.endCompound();
+        // 클라이언트가 쓰는 높이맵: VarInt 개수, {Heightmap.Types 번호, long[]} — 번호 순서
+        Types.writeVarInt(buf, 3);
+        writeHeightmap(buf, WORLD_SURFACE, snap.worldSurfaceHeightmap());
+        writeHeightmap(buf, MOTION_BLOCKING, snap.heightmap());
+        writeHeightmap(buf, MOTION_BLOCKING_NO_LEAVES, snap.noLeavesHeightmap());
 
         // 섹션 데이터(별도 버퍼 후 길이 prefix)
         ByteBuf data = Unpooled.buffer();

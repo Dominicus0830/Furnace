@@ -23,13 +23,9 @@ public final class ChunkBodyRewriter {
         ByteBuf out = null;
         try {
             in.skipBytes(8);   // 청크 x, z
-            if (in.readByte() != 10) return null;          // 높이맵 NBT 루트
-            while (true) {
-                byte t = in.readByte();
-                if (t == 0) break;
-                if (t != 12) return null;                  // 긴 배열만 지원(ChunkSerializer 가 쓰는 것)
-                in.skipBytes(in.readUnsignedShort());
-                in.skipBytes(in.readInt() * 8);
+            for (int i = Types.readVarInt(in); i > 0; i--) {   // 높이맵: 번호, long[]
+                Types.readVarInt(in);
+                in.skipBytes(Types.readVarInt(in) * 8);
             }
             int lenPos = in.readerIndex();
             int dataLen = Types.readVarInt(in);
@@ -111,7 +107,6 @@ public final class ChunkBodyRewriter {
         if (bits == 0) {
             int v = Types.readVarInt(in);
             java.util.Arrays.fill(values, v);
-            in.skipBytes(Types.readVarInt(in) * 8);
             return values;
         }
         int[] palette = null;
@@ -119,7 +114,7 @@ public final class ChunkBodyRewriter {
             palette = new int[Types.readVarInt(in)];
             for (int i = 0; i < palette.length; i++) palette[i] = Types.readVarInt(in);
         }
-        long[] longs = new long[Types.readVarInt(in)];
+        long[] longs = new long[(size + 64 / bits - 1) / (64 / bits)];
         for (int i = 0; i < longs.length; i++) longs[i] = in.readLong();
         BitStorage bs = BitStorage.wrap(bits, size, longs);
         for (int i = 0; i < size; i++) {

@@ -28,13 +28,13 @@ public final class ReloadCommands {
 
     public static void register(CommandDispatcher<CommandSource> d, ServerCore core, Path furnaceProps) {
         d.getRoot().removeChild("reload");
-        var node = d.register(literal("reload").requires(s -> s.hasPermission(2))
+        var node = d.register(literal("reload").requires(CommandSource.needs(2))
                 .executes(c -> confirmOrWarn(c.getSource(), core, furnaceProps, System.getProperty("LetMeReload") != null))
-                .then(literal("confirm").requires(s -> s.hasPermission(3)).executes(c -> confirmOrWarn(c.getSource(), core, furnaceProps, true)))
-                .then(literal("config").requires(s -> s.hasPermission(3)).executes(c -> config(c.getSource(), core, furnaceProps)))
+                .then(literal("confirm").requires(CommandSource.needs(3)).executes(c -> confirmOrWarn(c.getSource(), core, furnaceProps, true)))
+                .then(literal("config").requires(CommandSource.needs(3)).executes(c -> config(c.getSource(), core, furnaceProps)))
                 .then(literal("datapacks").executes(c -> dataPacks(c.getSource(), core)))
-                .then(literal("plugins").requires(s -> s.hasPermission(3)).executes(c -> plugins(c.getSource(), core)))
-                .then(literal("plugin").requires(s -> s.hasPermission(3))
+                .then(literal("plugins").requires(CommandSource.needs(3)).executes(c -> plugins(c.getSource(), core)))
+                .then(literal("plugin").requires(CommandSource.needs(3))
                         .then(argument("plugin", Arguments.word())
                                 .suggests((c, b) -> SharedSuggestions.suggest(FurnaceCommands.pluginNames(core.plugins()), b))
                                 .executes(c -> FurnaceCommands.reload(c.getSource(), core.plugins(), c.getArgument("plugin", String.class))))));

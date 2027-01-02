@@ -32,7 +32,7 @@ public class BannerBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        if (tag.tags().get("CustomName") instanceof String s) customName = s;
+        customName = org.domi.furnace.server.item.FlatText.ofTag(tag.tags().get("CustomName"));
         if (tag.contains("patterns")) {
             try {
                 patterns = DataComponents.BANNER_PATTERNS.persistent().normalize(tag.tags().get("patterns"));
@@ -45,19 +45,19 @@ public class BannerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(NbtCompound tag) {
         if (!empty(patterns)) tag.put("patterns", DataComponents.BANNER_PATTERNS.persistent().toNbt(patterns));
-        if (customName != null) tag.putString("CustomName", customName);
+        if (customName != null) tag.put("CustomName", org.domi.furnace.server.item.FlatText.toTag(customName));
     }
 
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
         patterns = in.getOrDefault("minecraft:banner_patterns", List.of());
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
+        customName = org.domi.furnace.server.item.FlatText.ofValue(in.get("minecraft:custom_name"));
     }
 
     @Override
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
         out.put("minecraft:banner_patterns", patterns);
-        out.put("minecraft:custom_name", customName);
+        out.put("minecraft:custom_name", org.domi.furnace.server.item.FlatText.toValue(customName));
     }
 
     /** getUpdateTag = saveWithoutMetadata(컴포넌트 포함) — 클라이언트가 무늬를 그린다. */

@@ -63,7 +63,7 @@ public final class DataPackCommands {
     };
 
     public static void registerDataPack(CommandDispatcher<CommandSource> d) {
-        d.register(literal("datapack").requires(s -> s.hasPermission(2))
+        d.register(literal("datapack").requires(CommandSource.needs(2))
             .then(literal("enable")
                 .then(argument("name", Arguments.string()).suggests(UNSELECTED_PACKS)
                     .executes(c -> enable(c.getSource(), getPack(c, "name", true), (l, p) -> Pack.insert(l, p, false)))
@@ -84,7 +84,7 @@ public final class DataPackCommands {
     }
 
     public static void registerReload(CommandDispatcher<CommandSource> d) {
-        d.register(literal("reload").requires(s -> s.hasPermission(2)).executes(c -> {
+        d.register(literal("reload").requires(CommandSource.needs(2)).executes(c -> {
             CommandSource s = c.getSource();
             DataPackManager m = dp(s);
             s.sendSuccess(() -> Text.translatable("commands.reload.success"), true);

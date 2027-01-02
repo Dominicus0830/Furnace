@@ -73,7 +73,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     @Override
     public void load(NbtCompound tag) {
         Arrays.fill(items, ItemStack.EMPTY);
-        customName = tag.tags().get("CustomName") instanceof String s ? s : null;
+        customName = org.domi.furnace.server.item.FlatText.ofTag(tag.tags().get("CustomName"));
         lock = LockCode.load(tag);
         lootTable = null;
         lootSeed = 0L;
@@ -128,7 +128,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (customName != null) tag.putString("CustomName", customName);
+        if (customName != null) tag.put("CustomName", org.domi.furnace.server.item.FlatText.toTag(customName));
         LockCode.save(tag, lock);
         if (lootTable != null) {   // 바닐라 trySaveLootTable: 표가 있으면 아이템은 쓰지 않는다
             tag.putString("LootTable", lootTable);
@@ -164,7 +164,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     @Override
     protected void applyImplicitComponents(ComponentInput in) {
         super.applyImplicitComponents(in);
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
+        customName = org.domi.furnace.server.item.FlatText.ofValue(in.get("minecraft:custom_name"));
         lock = LockCode.of(in.get("minecraft:lock"));
         copyContainerInto(in.get("minecraft:container"), items);
         if (randomizable() && in.get("minecraft:container_loot") instanceof java.util.Map<?, ?> loot) {
@@ -176,7 +176,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     @Override
     protected void collectImplicitComponents(java.util.Map<String, Object> out) {
         super.collectImplicitComponents(out);
-        out.put("minecraft:custom_name", customName);
+        out.put("minecraft:custom_name", org.domi.furnace.server.item.FlatText.toValue(customName));
         if (lock != null) out.put("minecraft:lock", lock.predicate());
         out.put("minecraft:container", containerOf(items));
         if (randomizable() && lootTable != null) {

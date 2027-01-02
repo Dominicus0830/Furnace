@@ -194,7 +194,7 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
             case "minecraft:set_name" -> {
                 String target = o.has("target") ? o.get("target").getAsString() : "custom_name";
                 String comp = target.equals("item_name") ? "minecraft:item_name" : "minecraft:custom_name";
-                String name = o.has("name") ? o.get("name").toString() : null;
+                Object name = o.has("name") ? ItemFunctions.text(o.get("name")) : null;
                 yield (s, c) -> { if (name != null) s.set(comp, name); return s; };
             }
             case "minecraft:set_stew_effect" -> {
@@ -313,13 +313,16 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 Map<String, Boolean> toggles = new LinkedHashMap<>();
                 for (var x : LootJson.req(o, "toggles").getAsJsonObject().entrySet()) toggles.put(LootJson.id(x.getKey()), x.getValue().getAsBoolean());
                 yield (s, c) -> {
+                    // TooltipDisplay.withHidden(컴포넌트, !보임) 을 차례로
+                    Map<?, ?> cur = s.get("minecraft:tooltip_display") instanceof Map<?, ?> m ? m : Map.of();
+                    java.util.LinkedHashSet<Object> hidden = new java.util.LinkedHashSet<>(cur.get("hidden_components") instanceof List<?> l ? l : List.of());
                     for (var t : toggles.entrySet()) {
-                        if (s.get(t.getKey()) instanceof Map<?, ?> m) {
-                            Map<String, Object> v = LootStack.deepCopy((Map<String, Object>) m);
-                            if (t.getValue()) v.remove("show_in_tooltip"); else v.put("show_in_tooltip", false);
-                            s.set(t.getKey(), v);
-                        }
+                        if (t.getValue()) hidden.remove(t.getKey()); else hidden.add(t.getKey());
                     }
+                    Map<String, Object> v = new LinkedHashMap<>();
+                    if (Boolean.TRUE.equals(cur.get("hide_tooltip"))) v.put("hide_tooltip", true);
+                    if (!hidden.isEmpty()) v.put("hidden_components", new ArrayList<>(hidden));
+                    s.set("minecraft:tooltip_display", v);
                     return s;
                 };
             }

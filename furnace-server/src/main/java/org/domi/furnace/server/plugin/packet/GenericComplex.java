@@ -80,7 +80,7 @@ final class GenericComplex {
             case "light_update" -> new Seq().f("x", VARINT).f("z", VARINT).f("light_data", LIGHT_DATA).build();
             case "level_chunk_with_light" -> new Seq().f("x", I32).f("z", I32).f("chunk_data", chunkData()).f("light_data", LIGHT_DATA).build();
             case "commands" -> commands();
-            case "player_chat" -> new Seq()
+            case "player_chat" -> new Seq().f("global_index", VARINT)
                     .f("sender", UUID_NODE).f("index", VARINT).f("signature", GenericCodec.optional(GenericHand.fixedBytes(256), false))
                     .f("body", struct(List.of("content", "time_stamp", "salt", "last_seen"),
                             List.of(GenericHand.string(256), I64, I64, GenericHand.limitedList(GenericHand.MESSAGE_SIGNATURE_PACKED, 20))))
@@ -93,7 +93,7 @@ final class GenericComplex {
             case "place_ghost_recipe" -> new Seq().f("container_id", VARINT).f("recipe_display", recipeDisplay(slotDisplay(c))).build();
             case "update_advancements" -> new Seq()
                     .f("reset", BOOL).f("added", GenericCodec.list(advancement(c), false))
-                    .f("removed", GenericCodec.list(IDENTIFIER, true)).f("progress", distinctBy(PROGRESS, "id", true)).build();
+                    .f("removed", GenericCodec.list(IDENTIFIER, true)).f("progress", distinctBy(PROGRESS, "id", true)).f("show_advancements", BOOL).build();
             case "update_tags" -> new Seq().f("tags", TAGS).build();
             case "merchant_offers" -> new Seq()
                     .f("container_id", VARINT).f("offers", GenericCodec.list(offer(c), false))
@@ -228,7 +228,7 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 폭발
 
-    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.4.txt. */
+    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.8.txt. */
     private static final class ClientRegistries {
         static final Set<String> NAMES = load();
 
@@ -282,20 +282,24 @@ final class GenericComplex {
     });
 
     /**
-     * ClientboundLevelChunkPacketData: heightmaps(NBT), buffer(구역 데이터 바이트 — 바닐라 상한 2 MiB, 내용은 그대로 넘긴다),
+     * ClientboundLevelChunkPacketData: heightmaps[{type, data}], buffer(구역 데이터 바이트 — 바닐라 상한 2 MiB, 내용은 그대로 넘긴다),
      * block_entities_data[{packed_xz(구역 안 x&lt;&lt;4|z, u8), y(i16), type(block_entity_type), tag(없으면 Optional.empty)}].
      */
+    private static final Node HEIGHTMAPS = GenericCodec.list(struct(List.of("type", "data"), List.of(GenericCodec.enumNode("Heightmap$Types",
+            List.of("WORLD_SURFACE_WG", "WORLD_SURFACE", "OCEAN_FLOOR_WG", "OCEAN_FLOOR", "MOTION_BLOCKING", "MOTION_BLOCKING_NO_LEAVES"), "varint"),
+            GenericCodec.LONGS)), false);
+
     private static Node chunkData() {
         Node be = struct(List.of("packed_xz", "y", "type", "tag"),
                 List.of(U8, I16_INT, GenericCodec.registryId("minecraft:block_entity_type"), GenericCodec.NULLABLE_NBT));
-        return struct(List.of("heightmaps", "buffer", "block_entities_data"), List.of(NBT, GenericHand.bytes(2097152), GenericCodec.list(be, false)));
+        return struct(List.of("heightmaps", "buffer", "block_entities_data"), List.of(HEIGHTMAPS, GenericHand.bytes(2097152), GenericCodec.list(be, false)));
     }
 
     // ------------------------------------------------------------------ 명령 트리
 
     private static final List<String> NODE_TYPES = List.of("ROOT", "LITERAL", "ARGUMENT");
 
-    /** command_argument_type 순서(1.21.1). */
+    /** command_argument_type 순서. */
     private static final List<String> PARSERS;
 
     static {
@@ -339,20 +343,20 @@ final class GenericComplex {
         s.put("minecraft:score_holder", new Seq().flags("multiple").build());
         s.put("minecraft:time", shape(List.of("min"), List.of(I32)));
         Compiled registry = shape(List.of("registry_key"), List.of(IDENTIFIER));
-        for (String r : List.of("minecraft:resource_or_tag", "minecraft:resource_or_tag_key", "minecraft:resource", "minecraft:resource_key")) s.put(r, registry);
+        for (String r : List.of("minecraft:resource_or_tag", "minecraft:resource_or_tag_key", "minecraft:resource", "minecraft:resource_key", "minecraft:resource_selector")) s.put(r, registry);
         ARGUMENT_TYPE = keyed("parser", "command argument kind", PARSERS, s, EMPTY);
     }
 
     /** 받은 클라이언트가 생성자에서 레지스트리를 찾는 인자 종류(resource_key·resource_or_tag_key 는 찾지 않는다). */
     private static final Set<String> LOOKED_UP_PARSERS = Set.of("minecraft:resource", "minecraft:resource_or_tag");
 
-    private static final Compiled ENTRY = shape(List.of("type", "executable", "children", "redirect", "name", "argument_type", "suggestion_id"),
-            List.of(STRING, BOOL, VARINTS, GenericCodec.optional(VARINT, false), GenericCodec.optional(STRING, false),
+    private static final Compiled ENTRY = shape(List.of("type", "executable", "restricted", "children", "redirect", "name", "argument_type", "suggestion_id"),
+            List.of(STRING, BOOL, BOOL, VARINTS, GenericCodec.optional(VARINT, false), GenericCodec.optional(STRING, false),
                     GenericCodec.optional(ARGUMENT_TYPE, false), GenericCodec.optional(IDENTIFIER, false)));
 
     /**
-     * 노드 하나: 플래그 바이트(종류 0 ROOT·1 LITERAL·2 ARGUMENT, 4 실행 가능, 8 리다이렉트, 16 제안 이름) → children(번호 목록) → redirect → name(LITERAL·ARGUMENT)
-     * → argument_type·suggestion_id(ARGUMENT). 값 {type, executable, children(int[]), redirect, name, argument_type, suggestion_id}.
+     * 노드 하나: 플래그 바이트(종류 0 ROOT·1 LITERAL·2 ARGUMENT, 4 실행 가능, 8 리다이렉트, 16 제안 이름, 32 제한된 명령) → children(번호 목록) → redirect → name(LITERAL·ARGUMENT)
+     * → argument_type·suggestion_id(ARGUMENT). 값 {type, executable, restricted, children(int[]), redirect, name, argument_type, suggestion_id}.
      */
     private static final Node ENTRY_NODE = node(PacketStruct.class, b -> {
         int flags = b.readByte();
@@ -361,6 +365,7 @@ final class GenericComplex {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("type", NODE_TYPES.get(type));
         m.put("executable", (flags & 4) != 0);
+        m.put("restricted", (flags & 32) != 0);
         m.put("children", VARINTS.read(b));
         m.put("redirect", (flags & 8) != 0 ? Optional.of(VARINT.read(b)) : Optional.empty());
         m.put("name", type != 0 ? Optional.of(STRING.read(b)) : Optional.empty());
@@ -376,7 +381,7 @@ final class GenericComplex {
         if (name.isPresent() != (type != 0)) throw bad("name is only allowed on LITERAL and ARGUMENT nodes: " + m.get("type"));
         if (arg.isPresent() != (type == 2)) throw bad("argument_type is only allowed on ARGUMENT nodes: " + m.get("type"));
         if (suggestion.isPresent() && type != 2) throw bad("suggestion_id is only allowed on ARGUMENT nodes: " + m.get("type"));
-        int flags = type | ((Boolean) m.get("executable") ? 4 : 0) | (redirect.isPresent() ? 8 : 0) | (suggestion.isPresent() ? 16 : 0);
+        int flags = type | ((Boolean) m.get("executable") ? 4 : 0) | ((Boolean) m.get("restricted") ? 32 : 0) | (redirect.isPresent() ? 8 : 0) | (suggestion.isPresent() ? 16 : 0);
         o.writeByte(flags);
         VARINTS.write(o, m.get("children"));
         if (redirect.isPresent()) VARINT.write(o, redirect.get());

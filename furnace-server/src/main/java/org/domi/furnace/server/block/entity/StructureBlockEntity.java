@@ -73,6 +73,8 @@ public class StructureBlockEntity extends BlockEntity {
     private boolean powered;
     private boolean showAir;
     private boolean showBoundingBox = true;
+    /** 엄격하게 놓기: 이웃 모양 갱신·놓임 반응 없이 템플릿 그대로. */
+    private boolean strict;
     private float integrity = 1.0F;
     private long seed;
 
@@ -108,6 +110,7 @@ public class StructureBlockEntity extends BlockEntity {
         tag.putString("mirror", MIRROR_NAMES[mirror]);
         tag.putString("mode", mode.name());
         tag.putBoolean("ignoreEntities", ignoreEntities);
+        tag.putBoolean("strict", strict);
         tag.putBoolean("powered", powered);
         tag.putBoolean("showair", showAir);
         tag.putBoolean("showboundingbox", showBoundingBox);
@@ -128,6 +131,7 @@ public class StructureBlockEntity extends BlockEntity {
         mode = Mode.DATA;
         for (Mode m : Mode.values()) if (m.name().equals(tag.getString("mode"))) mode = m;
         ignoreEntities = tag.getBoolean("ignoreEntities");
+        strict = tag.getBoolean("strict");
         powered = tag.getBoolean("powered");
         showAir = tag.getBoolean("showair");
         showBoundingBox = tag.getBoolean("showboundingbox");
@@ -219,6 +223,10 @@ public class StructureBlockEntity extends BlockEntity {
     public boolean showAir() { return showAir; }
 
     public void setShowAir(boolean b) { this.showAir = b; }
+
+    public boolean strict() { return strict; }
+
+    public void setStrict(boolean b) { this.strict = b; }
 
     public boolean showBoundingBox() { return showBoundingBox; }
 
@@ -385,11 +393,13 @@ public class StructureBlockEntity extends BlockEntity {
         st.mirror = mirror;
         st.rotation = rotation;
         st.ignoreEntities = ignoreEntities;
+        st.knownShape = strict;
         if (integrity < 1.0F) {
             st.processors.clear();
             st.processors.add(new Processors.BlockRot(null, Math.max(0.0F, Math.min(1.0F, integrity))));
             st.random = createRandom(seed);
         }
+        int flags = 2 | (strict ? 816 : 0);
         int ox = pos.x() + structurePos[0], oy = pos.y() + structurePos[1], oz = pos.z() + structurePos[2];
         if (t.sizeX < 1 || t.sizeY < 1 || t.sizeZ < 1) return false;
         int[] bb = t.boundingBox(ox, oy, oz, rotation, 0, 0, mirror);
@@ -403,10 +413,10 @@ public class StructureBlockEntity extends BlockEntity {
             BlockShapes shapes = BlockShapes.of(mgr.registry());
             BlockStateTable table = mgr.table();
             boolean ok = org.domi.furnace.server.world.gen.structure.template.TemplatePlacer.placeInWorld(t, grid.view, shapes, table,
-                    new Processor.Ctx(grid.view, table), ox, oy, oz, ox, oy, oz, st, createRandom(seed), 2);
+                    new Processor.Ctx(grid.view, table), ox, oy, oz, ox, oy, oz, st, createRandom(seed), flags);
             if (!ok) return false;
             grid.checkComplete();
-            grid.commit(2);
+            grid.commit(flags);
             return true;
         } catch (LiveGrid.GridException e) {
             return false;
@@ -460,7 +470,7 @@ public class StructureBlockEntity extends BlockEntity {
 
     /** 서버 수신 set_structure_block 의 필드 적용(바닐라 handleSetStructureBlock 의 앞부분). */
     public void applyEdit(Mode m, String structName, int[] offset, int[] size, int mirror, int rotation, String metadata, boolean ignoreEntities,
-                          boolean showAir, boolean showBoundingBox, float integrity, long seed, BlockLevel level) {
+                          boolean showAir, boolean showBoundingBox, boolean strict, float integrity, long seed, BlockLevel level) {
         setMode(m, level);
         setStructureName(structName);
         this.structurePos = offset.clone();
@@ -471,6 +481,7 @@ public class StructureBlockEntity extends BlockEntity {
         this.ignoreEntities = ignoreEntities;
         this.showAir = showAir;
         this.showBoundingBox = showBoundingBox;
+        this.strict = strict;
         this.integrity = integrity;
         this.seed = seed;
     }

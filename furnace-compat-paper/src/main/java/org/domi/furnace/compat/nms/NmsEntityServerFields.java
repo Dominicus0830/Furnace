@@ -190,9 +190,9 @@ public final class NmsEntityServerFields {
     public static void abstractPiglinTimeInOverworld(net.minecraft.world.entity.monster.piglin.AbstractPiglin self, int value) { NmsEntityFields.setNamed(self, "AbstractPiglin#timeInOverworld", value); }
 
     // Sheep
-    public static net.minecraft.world.entity.ai.goal.EatBlockGoal sheepEatBlockGoal(net.minecraft.world.entity.animal.Sheep self) { return NmsEntityFields.namedGoal(self, "Sheep#eatBlockGoal", net.minecraft.world.entity.ai.goal.EatBlockGoal.class); }
+    public static net.minecraft.world.entity.ai.goal.EatBlockGoal sheepEatBlockGoal(net.minecraft.world.entity.animal.sheep.Sheep self) { return NmsEntityFields.namedGoal(self, "Sheep#eatBlockGoal", net.minecraft.world.entity.ai.goal.EatBlockGoal.class); }
 
-    public static void sheepEatBlockGoal(net.minecraft.world.entity.animal.Sheep self, net.minecraft.world.entity.ai.goal.EatBlockGoal value) { NmsEntityFields.setNamedGoal(self, "Sheep#eatBlockGoal", value); }
+    public static void sheepEatBlockGoal(net.minecraft.world.entity.animal.sheep.Sheep self, net.minecraft.world.entity.ai.goal.EatBlockGoal value) { NmsEntityFields.setNamedGoal(self, "Sheep#eatBlockGoal", value); }
 
     // Entity
     public static double entityXOld(net.minecraft.world.entity.Entity self) { return (Double) NmsEntityFields.named(self, "Entity#xOld"); }
@@ -332,9 +332,9 @@ public final class NmsEntityServerFields {
     public static void chestBoatMaxStack(net.minecraft.world.entity.vehicle.AbstractChestBoat self, int value) { NmsEntityFields.setNamed(self, "ChestBoat#maxStack", value); }
 
     // Sheep
-    public static int sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self) { return (Integer) NmsEntityFields.named(self, "Sheep#eatAnimationTick"); }
+    public static int sheepEatAnimationTick(net.minecraft.world.entity.animal.sheep.Sheep self) { return (Integer) NmsEntityFields.named(self, "Sheep#eatAnimationTick"); }
 
-    public static void sheepEatAnimationTick(net.minecraft.world.entity.animal.Sheep self, int value) { NmsEntityFields.setNamed(self, "Sheep#eatAnimationTick", value); }
+    public static void sheepEatAnimationTick(net.minecraft.world.entity.animal.sheep.Sheep self, int value) { NmsEntityFields.setNamed(self, "Sheep#eatAnimationTick", value); }
 
     // LivingEntity
     public static float livingEntitySwimAmount(net.minecraft.world.entity.LivingEntity self) { return (Float) NmsEntityFields.named(self, "LivingEntity#swimAmount"); }

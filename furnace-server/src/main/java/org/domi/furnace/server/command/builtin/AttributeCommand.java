@@ -49,7 +49,7 @@ public final class AttributeCommand {
 
     public static void register(CommandDispatcher<CommandSource> d) {
         var dbl = Arguments.doubleArg(-Double.MAX_VALUE, Double.MAX_VALUE);
-        d.register(literal("attribute").requires(s -> s.hasPermission(2))
+        d.register(literal("attribute").requires(CommandSource.needs(2))
                 .then(argument("target", EntityArgument.entity())
                         .then(argument("attribute", ResourceArgument.resource(REGISTRY))
                                 .then(literal("get")

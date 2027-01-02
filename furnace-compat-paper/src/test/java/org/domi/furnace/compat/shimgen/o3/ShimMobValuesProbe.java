@@ -224,7 +224,7 @@ public final class ShimMobValuesProbe {
         Entity z = spawn(EntityType.ZOMBIE_VILLAGER, 0.5, 6.5);
         on(() -> {
             var price = new ItemStack(Items.EMERALD, 3);
-            var cost = new net.minecraft.world.item.trading.ItemCost(price.getItemHolder(), 3, net.minecraft.core.component.DataComponentPredicate.EMPTY, price);
+            var cost = new net.minecraft.world.item.trading.ItemCost(price.getItemHolder(), 3, net.minecraft.core.component.DataComponentExactPredicate.EMPTY, price);
             var offers = new net.minecraft.world.item.trading.MerchantOffers();
             offers.add(new net.minecraft.world.item.trading.MerchantOffer(cost, java.util.Optional.empty(), new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
             call(z, "setTradeOffers", offers);

@@ -206,7 +206,7 @@ class net.minecraft.world.entity.animal.horse.AbstractHorse  owner=org.domi.furn
   playerJumpPendingScale:F => client
   isJumping:Z => client
   bodyArmorAccess => org.domi.furnace.compat.nms.NmsEntityFields.abstractHorseBodyArmorAccess read=any
-class net.minecraft.world.entity.animal.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+class net.minecraft.world.entity.animal.wolf.Wolf  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   interestedAngle:F => server read=owner write
   interestedAngleO:F => server read=owner write
   shakeAnim:F => server read=owner write

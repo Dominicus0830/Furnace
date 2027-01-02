@@ -23,7 +23,7 @@ public final class PerfCommand {
     private static final SimpleCommandExceptionType ALREADY_RUNNING = new SimpleCommandExceptionType(Text.translatable("commands.perf.alreadyRunning"));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("perf").requires(s -> s.hasPermission(4))
+        d.register(literal("perf").requires(CommandSource.needs(4))
                 .then(literal("start").executes(c -> start(c.getSource())))
                 .then(literal("stop").executes(c -> stop(c.getSource()))));
     }

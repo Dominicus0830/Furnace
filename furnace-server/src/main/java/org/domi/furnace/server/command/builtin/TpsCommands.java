@@ -63,7 +63,7 @@ public final class TpsCommands {
     public record DimTimes(String dimension, List<TickWindows.Window> windows) {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("tps").requires(s -> s.hasPermission(3)).executes(c -> send(c.getSource(), tps(c.getSource().getServer())))
+        d.register(literal("tps").requires(CommandSource.needs(3)).executes(c -> send(c.getSource(), tps(c.getSource().getServer())))
                 .then(literal("regions").executes(c -> regions(c.getSource(), DEFAULT_REGION_LIMIT))
                         .then(argument("limit", Arguments.integer(1, MAX_REGION_LIMIT))
                                 .executes(c -> regions(c.getSource(), c.getArgument("limit", Integer.class)))))
@@ -73,7 +73,7 @@ public final class TpsCommands {
                 .then(literal("region").then(argument("dimension", DimensionArgument.dimension())
                         .then(argument("id", Arguments.integer(0))
                                 .executes(c -> region(c.getSource(), DimensionArgument.getDimension(c, "dimension"), c.getArgument("id", Integer.class)))))));
-        d.register(literal("mspt").requires(s -> s.hasPermission(3)).executes(c -> send(c.getSource(), mspt(c.getSource().getServer()))));
+        d.register(literal("mspt").requires(CommandSource.needs(3)).executes(c -> send(c.getSource(), mspt(c.getSource().getServer()))));
     }
 
     private static int send(CommandSource source, List<Text> lines) {

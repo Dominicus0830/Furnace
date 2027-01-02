@@ -50,7 +50,7 @@ public final class ItemTooltip {
             ThreadLocal.withInitial(() -> new DecimalFormat("#.##", DecimalFormatSymbols.getInstance(Locale.ROOT)));
 
     /** 바닐라 EquipmentSlotGroup.values() 순서. */
-    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body");
+    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle");
 
     private static final Style LORE_STYLE = Style.style(NamedTextColor.DARK_PURPLE, TextDecoration.ITALIC);
 
@@ -58,45 +58,63 @@ public final class ItemTooltip {
     public static List<Text> lines(ItemStack s, Context ctx, Player player, Flag flag) {
         var host = player == null ? null : player.inventoryHost();
         boolean opWarning = OpItemData.shouldPrintWarning(s, host == null ? 0 : host.permissionLevel());   // BlockItem·SpawnEggItem.shouldPrintOpWarning
-        if (!flag.creative() && has(s, "minecraft:hide_tooltip")) return opWarning ? OpItemData.warningLines() : List.of();
+        if (!flag.creative() && tooltipHidden(s)) return opWarning ? OpItemData.warningLines() : List.of();
         List<Text> list = new ArrayList<>();
         Text name = Text.empty().append(ItemNames.hoverName(s)).color(ItemNames.rarityColor(s));
         if (has(s, "minecraft:custom_name")) name = name.decorate(TextDecoration.ITALIC);
         list.add(name);
+        details(s, ctx, player, flag, list);
+        if (opWarning) list.addAll(OpItemData.warningLines());
+        return list;
+    }
+
+    /** ItemStack.addDetailsToTooltip: 컴포넌트마다 정해진 차례, tooltip_display 가 숨긴 것은 건너뛴다(관리자 경고 줄은 lines 가 붙인다). */
+    static void details(ItemStack s, Context ctx, Player player, Flag flag, List<Text> list) {
         String item = ItemTools.itemName(s);
-        if (!flag.advanced() && !has(s, "minecraft:custom_name")
-                && ItemTools.component(s, "minecraft:map_id") instanceof Number id) {
-            list.add(mapId(id.intValue()));
-        }
         Consumer<Text> out = list::add;
-        if (!has(s, "minecraft:hide_additional_tooltip")) ItemHoverText.append(s, ctx, list, flag);
-        jukebox(s, out);
-        trim(s, out);
-        enchantments(s, ctx, EnchantTools.STORED, out);
-        enchantments(s, ctx, EnchantTools.ENCHANTMENTS, out);
-        dyed(s, flag, out);
-        if (ItemTools.component(s, "minecraft:lore") instanceof List<?> lore) {
+        ItemHoverText.append(s, list, flag);
+        if (shows(s, "minecraft:tropical_fish/pattern")) ItemHoverText.tropicalFish(s, list);
+        if (shows(s, "minecraft:instrument")) ItemHoverText.instrument(s, list);
+        if (shows(s, "minecraft:map_id")) ItemHoverText.map(s, ctx, list, flag);
+        if (shows(s, "minecraft:bees") && ItemTools.component(s, "minecraft:bees") instanceof List<?> bees) {
+            out.accept(Text.translatable("container.beehive.bees", bees.size(), 3).color(NamedTextColor.GRAY));
+        }
+        if (shows(s, "minecraft:container_loot")) out.accept(Text.translatable("item.container.loot_table.unknown"));
+        if (shows(s, "minecraft:container")) ItemHoverText.container(s, list);
+        if (shows(s, "minecraft:banner_patterns")) ItemHoverText.bannerLayers(s, list);
+        if (shows(s, "minecraft:pot_decorations")) ItemHoverText.decoratedPot(s, list);
+        if (shows(s, "minecraft:written_book_content")) ItemHoverText.writtenBook(s, list);
+        if (shows(s, "minecraft:charged_projectiles")) ItemHoverText.chargedProjectiles(s, ctx, list);
+        if (shows(s, "minecraft:fireworks")) ItemHoverText.fireworks(s, list);
+        if (shows(s, "minecraft:firework_explosion")) ItemHoverText.fireworkExplosion(s, list);
+        if (shows(s, "minecraft:potion_contents")) ItemHoverText.potionContents(s, ctx, list);
+        if (shows(s, "minecraft:jukebox_playable")) jukebox(s, out);
+        if (shows(s, "minecraft:trim")) trim(s, out);
+        if (shows(s, EnchantTools.STORED)) enchantments(s, ctx, EnchantTools.STORED, out);
+        if (shows(s, EnchantTools.ENCHANTMENTS)) enchantments(s, ctx, EnchantTools.ENCHANTMENTS, out);
+        if (shows(s, "minecraft:dyed_color")) dyed(s, flag, out);
+        if (shows(s, "minecraft:lore") && ItemTools.component(s, "minecraft:lore") instanceof List<?> lore) {
             for (Object line : lore) out.accept(merge(text(line), LORE_STYLE));
         }
-        attributes(s, player, out);
-        if (ItemTools.component(s, "minecraft:unbreakable") instanceof Map<?, ?> u && shown(u)) {
-            out.accept(Text.translatable("item.unbreakable").color(NamedTextColor.BLUE));
+        if (!hidden(s, "minecraft:attribute_modifiers")) attributes(s, player, out);
+        if (shows(s, "minecraft:unbreakable")) out.accept(Text.translatable("item.unbreakable").color(NamedTextColor.BLUE));
+        if (shows(s, "minecraft:ominous_bottle_amplifier")) ItemHoverText.ominousBottle(s, ctx, list);
+        if (shows(s, "minecraft:suspicious_stew_effects")) ItemHoverText.stew(s, ctx, list, flag);
+        if (shows(s, "minecraft:block_state")) ItemHoverText.blockState(s, list);
+        if ((item.equals("minecraft:spawner") || item.equals("minecraft:trial_spawner")) && !hidden(s, "minecraft:block_entity_data")) {
+            ItemHoverText.spawner(s, list, "SpawnData");
         }
-        ItemHoverText.ominousBottle(s, ctx, list);
-        ItemHoverText.stew(s, ctx, list, flag);
-        adventure(s, "minecraft:can_break", "item.canBreak", out);
-        adventure(s, "minecraft:can_place_on", "item.canPlace", out);
+        if (shows(s, "minecraft:can_break")) adventure(s, "minecraft:can_break", "item.canBreak", out);
+        if (shows(s, "minecraft:can_place_on")) adventure(s, "minecraft:can_place_on", "item.canPlace", out);
         if (flag.advanced()) {
-            if (ItemTools.isDamaged(s)) {
+            if (ItemTools.isDamaged(s) && !hidden(s, "minecraft:damage")) {
                 list.add(Text.translatable("item.durability", ItemTools.maxDamage(s) - ItemTools.damage(s), ItemTools.maxDamage(s)));
             }
             list.add(Text.text(item).color(NamedTextColor.DARK_GRAY));
             int n = componentCount(s);
             if (n > 0) list.add(Text.translatable("item.components", n).color(NamedTextColor.DARK_GRAY));
         }
-        // Item.isEnabled(level.enabledFeatures()): 1.21.1 에는 요구 기능이 있는 아이템이 없어(Items 등록 전부 VANILLA_SET) "비활성화됨" 줄은 안 나온다
-        if (opWarning) list.addAll(OpItemData.warningLines());
-        return list;
+        // Item.isEnabled(level.enabledFeatures()): 1.21.8 에는 요구 기능이 있는 아이템이 없어(Items 등록 전부 VANILLA_SET) "비활성화됨" 줄은 안 나온다
     }
 
     /** MapItem.getTooltipForId. */
@@ -106,14 +124,15 @@ public final class ItemTooltip {
 
     /** JukeboxPlayable.addToTooltip: 노래 설명(회색을 덧입힘). 레지스트리에 없는 노래는 줄이 없다. */
     private static void jukebox(ItemStack s, Consumer<Text> out) {
-        if (!(ItemTools.component(s, "minecraft:jukebox_playable") instanceof Map<?, ?> m) || !shown(m)) return;
-        Text d = registryText("minecraft:jukebox_song", m.get("song"), "description");
+        Object song = ItemTools.component(s, "minecraft:jukebox_playable");
+        String key = DataComponents.eitherKey(song);
+        Text d = registryText("minecraft:jukebox_song", key != null ? key : song, "description");
         if (d != null) out.accept(merge(d, Style.style(NamedTextColor.GRAY)));
     }
 
     /** ArmorTrim.addToTooltip: "업그레이드:" 제목, 무늬 설명(재료 설명의 스타일로), 재료 설명. */
     private static void trim(ItemStack s, Consumer<Text> out) {
-        if (!(ItemTools.component(s, "minecraft:trim") instanceof Map<?, ?> m) || !shown(m)) return;
+        if (!(ItemTools.component(s, "minecraft:trim") instanceof Map<?, ?> m)) return;
         Text material = registryText("minecraft:trim_material", m.get("material"), "description");
         Text pattern = registryText("minecraft:trim_pattern", m.get("pattern"), "description");
         if (material == null || pattern == null) return;
@@ -125,7 +144,6 @@ public final class ItemTooltip {
 
     /** ItemEnchantments.addToTooltip: 툴팁 순서 태그(minecraft:tooltip_order)에 든 것부터 그 순서로, 나머지는 아이템의 순서로. */
     private static void enchantments(ItemStack s, Context ctx, String component, Consumer<Text> out) {
-        if (!(ItemTools.component(s, component) instanceof Map<?, ?> m) || !shown(m)) return;
         Map<String, Integer> levels = EnchantTools.levels(s, component);
         LinkedHashSet<String> order = new LinkedHashSet<>();
         if (ItemContext.installed() && ItemContext.hasTag("minecraft:enchantment", "minecraft:tooltip_order")) {
@@ -145,9 +163,8 @@ public final class ItemTooltip {
 
     /** DyedItemColor.addToTooltip: 고급이면 "#RRGGBB", 아니면 "염색됨"(회색 기울임). */
     private static void dyed(ItemStack s, Flag flag, Consumer<Text> out) {
-        if (!(ItemTools.component(s, "minecraft:dyed_color") instanceof Map<?, ?> m) || !shown(m)) return;
         if (flag.advanced()) {
-            int rgb = m.get("rgb") instanceof Number n ? n.intValue() : 0;
+            int rgb = ItemTools.component(s, "minecraft:dyed_color") instanceof Number n ? n.intValue() : 0;
             out.accept(Text.translatable("item.color", String.format(Locale.ROOT, "#%06X", rgb)).color(NamedTextColor.GRAY));
         } else {
             out.accept(Text.translatable("item.dyed").color(NamedTextColor.GRAY).decorate(TextDecoration.ITALIC));
@@ -156,10 +173,9 @@ public final class ItemTooltip {
 
     /** AdventureModePredicate: 머리 줄 + 블록 이름들(진회색, 겹친 블록은 한 번). 블록 목록이 없는 술어가 하나라도 있으면 "알 수 없음". */
     private static void adventure(ItemStack s, String component, String header, Consumer<Text> out) {
-        if (!(ItemTools.component(s, component) instanceof Map<?, ?> m) || !shown(m)) return;
         out.accept(Text.empty());
         out.accept(Text.translatable(header).color(NamedTextColor.GRAY));
-        List<?> predicates = m.get("predicates") instanceof List<?> l ? l : List.of();
+        List<?> predicates = org.domi.furnace.server.block.AdventurePredicate.predicates(ItemTools.component(s, component));
         LinkedHashSet<String> blocks = new LinkedHashSet<>();
         for (Object p : predicates) {
             Object set = p instanceof Map<?, ?> pm ? pm.get("blocks") : null;
@@ -194,27 +210,33 @@ public final class ItemTooltip {
 
     /** ItemStack.addAttributeTooltips: 칸 그룹마다 "손에 들었을 때:" 같은 머리 줄과 수정자 줄(아이템 것 + 인챈트 것). */
     private static void attributes(ItemStack s, Player player, Consumer<Text> out) {
-        if (ItemTools.component(s, "minecraft:attribute_modifiers") instanceof Map<?, ?> m && !shown(m)) return;
         List<ItemTools.AttributeEntry> entries = ItemTools.attributeEntries(s);
         for (String group : SLOT_GROUPS) {
             boolean[] first = {true};
-            java.util.function.BiConsumer<Attribute, AttributeModifier> line = (attr, mod) -> {
+            Runnable header = () -> {
                 if (first[0]) {
                     out.accept(Text.empty());
                     out.accept(Text.translatable("item.modifiers." + group).color(NamedTextColor.GRAY));
                     first[0] = false;
                 }
-                modifierLine(out, player, attr, mod);
             };
             for (ItemTools.AttributeEntry e : entries) {
                 Attribute attr = Attribute.byName(e.type());
-                if (attr != null && e.slot().equals(group)) line.accept(attr, new AttributeModifier(e.id(), e.amount(), AttributeModifier.operationOf(e.operation())));
+                if (attr == null || !e.slot().equals(group)) continue;
+                Object kind = e.display() instanceof Map<?, ?> d ? d.get("type") : null;
+                if ("hidden".equals(kind)) continue;
+                header.run();
+                if ("override".equals(kind)) out.accept(text(((Map<?, ?>) e.display()).get("value")));
+                else modifierLine(out, player, attr, new AttributeModifier(e.id(), e.amount(), AttributeModifier.operationOf(e.operation())));
             }
-            org.domi.furnace.server.entity.EnchantAttributes.forEachInGroup(s, group, line);
+            org.domi.furnace.server.entity.EnchantAttributes.forEachInGroup(s, group, (attr, mod) -> {
+                header.run();
+                modifierLine(out, player, attr, mod);
+            });
         }
     }
 
-    /** ItemStack.addModifierTooltip. */
+    /** ItemAttributeModifiers.Display.Default.apply. */
     private static void modifierLine(Consumer<Text> out, Player player, Attribute attr, AttributeModifier mod) {
         double amount = mod.amount();
         boolean base = false;
@@ -254,8 +276,19 @@ public final class ItemTooltip {
 
     static boolean has(ItemStack s, String component) { return ItemTools.component(s, component) != null; }
 
-    /** 컴포넌트의 show_in_tooltip(없으면 true). */
-    static boolean shown(Map<?, ?> m) { return !Boolean.FALSE.equals(m.get("show_in_tooltip")); }
+    /** TooltipDisplay.hideTooltip. */
+    static boolean tooltipHidden(ItemStack s) {
+        return ItemTools.component(s, "minecraft:tooltip_display") instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("hide_tooltip"));
+    }
+
+    /** !TooltipDisplay.shows(component). */
+    static boolean hidden(ItemStack s, String component) {
+        return ItemTools.component(s, "minecraft:tooltip_display") instanceof Map<?, ?> m
+                && (Boolean.TRUE.equals(m.get("hide_tooltip")) || m.get("hidden_components") instanceof List<?> l && l.contains(component));
+    }
+
+    /** ItemStack.addToTooltip 의 조건: 컴포넌트가 있고 숨기지 않았다. */
+    static boolean shows(ItemStack s, String component) { return has(s, component) && !hidden(s, component); }
 
     /** PatchedDataComponentMap.size: 기본 컴포넌트 수 + 패치가 더한 것 − 패치가 지운 것. */
     static int componentCount(ItemStack s) {
@@ -275,17 +308,8 @@ public final class ItemTooltip {
     /** ComponentUtils.mergeStyles: 글 자신의 스타일이 이기고 비어 있는 칸만 style 로 채운다. */
     static Text merge(Text t, Style style) { return t.style(t.style().applyTo(style)); }
 
-    /** 글 정규 값(JSON 글자 또는 글 나무)을 글로. */
-    static Text text(Object v) {
-        if (v instanceof String str) {
-            try {
-                return FlatText.parse(str);
-            } catch (RuntimeException e) {
-                return Text.text(str);
-            }
-        }
-        return org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(new com.google.gson.Gson().toJson(v));
-    }
+    /** 글 정규 값을 글로. */
+    static Text text(Object v) { return Codecs.text(v); }
 
     /**
      * 홀더 정규 값(레지스트리 id 또는 직접 값)의 글 필드. id 면 데이터 주도 레지스트리 정의에서 읽고, 정의가 없으면 null(풀리지 않는 홀더).
@@ -313,6 +337,6 @@ public final class ItemTooltip {
     }
 
     private static Text treeText(Object tree) {
-        return org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(new com.google.gson.Gson().toJson(tree));
+        return Codecs.text(tree);
     }
 }

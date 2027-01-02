@@ -45,7 +45,7 @@ public final class ItemCommands {
     public static final int MAX_ALLOWED_ITEMSTACKS = 100;
 
     public static void registerGive(CommandDispatcher<CommandSource> d) {
-        d.register(literal("give").requires(s -> s.hasPermission(2))
+        d.register(literal("give").requires(CommandSource.needs(2))
                 .then(argument("targets", EntityArgument.players())
                         .then(argument("item", ItemArgument.item())
                                 .executes(c -> give(c.getSource(), ItemArgument.getItem(c, "item"), EntityArgument.getPlayers(c, "targets"), 1))
@@ -150,7 +150,7 @@ public final class ItemCommands {
     private static final DynamicCommandExceptionType ERROR_MULTIPLE = new DynamicCommandExceptionType(n -> Text.translatable("clear.failed.multiple", n));
 
     public static void registerClear(CommandDispatcher<CommandSource> d) {
-        d.register(literal("clear").requires(s -> s.hasPermission(2))
+        d.register(literal("clear").requires(CommandSource.needs(2))
                 .executes(c -> clear(c.getSource(), List.of(c.getSource().getPlayerOrException()), s -> true, -1))
                 .then(argument("targets", EntityArgument.players())
                         .executes(c -> clear(c.getSource(), EntityArgument.getPlayers(c, "targets"), s -> true, -1))
@@ -230,7 +230,7 @@ public final class ItemCommands {
             new Dynamic2CommandExceptionType((id, reg) -> Text.translatable("argument.resource.not_found", id, reg));
 
     public static void registerEnchant(CommandDispatcher<CommandSource> d) {
-        d.register(literal("enchant").requires(s -> s.hasPermission(2))
+        d.register(literal("enchant").requires(CommandSource.needs(2))
                 .then(argument("targets", EntityArgument.entities())
                         .then(argument("enchantment", ResourceArgument.resource("minecraft:enchantment"))
                                 .executes(c -> enchant(c.getSource(), EntityArgument.getEntities(c, "targets"), enchantmentId(c), 1))

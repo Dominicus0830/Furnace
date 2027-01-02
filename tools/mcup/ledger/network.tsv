@@ -1,7 +1,16 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 70b22ffb0705	6f3006945e26	옮김	사람	ServerCore#detectRateSpam
+e331ae461782	70845195bca0	옮김	주석	ServerCore#sendPlayerChatMessage
+1bd7ee48dc3c	91e04f884726	옮김	이름	advancement.UpdateAdvancements#<init>
+9d3aecb905a4	e49ea11f3969	옮김	이름	advancement.UpdateAdvancements#<init>
+2d972f34d80f	75a03e48a5eb	옮김	이름	advancement.UpdateAdvancements#write
 1bcebf516793	cbd32324067e	옮김	사람	block.BlockPlacement#wasBlockPlacementAttempt
 f5eb4076dc04	4bbe2bfaba2a	옮김	이름	chat.ChatType#bind
+0da79e64aea8	b33132e63be2	옮김	이름	chat.LastSeenMessages$Update#<init>
+ef346ad39c4c	c99475b252f1	옮김	이름	chat.LastSeenMessages$Update#<init>
+545301c6097c	6a4ebad524d6	옮김	이름	chat.LastSeenMessagesValidator#applyOffset
+3d227e0ad64b	a959db35bcaa	옮김	이름	chat.LastSeenMessagesValidator#applyUpdate
+ae50d62d74bc	6f91ec95946e	옮김	이름	command.CommandTreePacket#<init>
 086da1670790	44ec973d682e	옮김	사람	command.ComponentUtils
 218f26cf68e1	5e9ca85018c5	옮김	사람	command.ComponentUtils
 2267c26efd55	ae397d03d255	옮김	사람	command.ComponentUtils
@@ -21,22 +30,23 @@ c4df5ba0e9e0	104590a47b88	옮김	사람	command.ComponentUtils
 c9ef7ff274cd	266594db8a21	옮김	사람	command.ComponentUtils
 d21c7615e93d	c056efe31606	옮김	사람	command.ComponentUtils
 e64054ee0411	fcdfd2036137	옮김	사람	command.ComponentUtils
+6c1be71932c2	a2724f83c905	옮김	이름	command.ComponentUtils#resolveStyle
 190328164554	9fa3e1b4eb0d	옮김	사람	data.JsonSources
 245bd09cc1ac	b85a7fc40580	옮김	사람	data.JsonSources
-34969dca6f03	81b9b903c2d0	옮김	사람	data.JsonSources
 3836185a803c	a451371b3008	옮김	사람	data.JsonSources
 58913b52bf4d	06799ce204ca	옮김	사람	data.JsonSources
-5e0b1fe3a952	feed028f0810	옮김	사람	data.JsonSources
-84282fe7d65a	796cf6b58b9f	옮김	사람	data.JsonSources
+84282fe7d65a	e4f636f26239	옮김	사람	data.JsonSources
+9e990cab6d92	543882975ab7	옮김	사람	data.JsonSources
 a329a10548f6	1aa510dbd38e	옮김	사람	data.JsonSources
-c40065cb4741	70ceefd456a4	옮김	사람	data.JsonSources
-cb591f9bb079	543882975ab7	옮김	사람	data.JsonSources
 ec3c3da65c65	3c35a01e424a	옮김	사람	data.JsonSources
+fdd49d2f5518	23248cac0a61	옮김	주석	data.Pack#chatLink
+c46078bab4f1	29e7ec848ff7	옮김	이름	data.PackRepository#<clinit>
 6f896be4c201	b1466af57670	옮김	사람	entity.Player#handleClientTickEnd
 f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
 b72f519eb1ab	b43ba4b0f2b6	옮김	사람	entity.PlayerMoveValidator#handle
 c4946b5e40aa	ef58b856aa2d	옮김	사람	entity.PlayerMoveValidator#tick
 6e834ba71eb6	e854b296e251	옮김	사람	entity.VehicleMoves
+b7f03be11a60	4f92e2851fa6	옮김	이름	item.Codecs#<clinit>
 009185928452	6d2a1abeb3e3	옮김	사람	item.NCodec,net.io.Types
 017f673ed759	284e5e34c61b	옮김	사람	item.NCodec,net.io.Types
 073f262a322c	c1f00022e632	옮김	사람	item.NCodec,net.io.Types
@@ -163,7 +173,7 @@ f6f9470f8785	18f44483bfea	옮김	사람	item.NCodec,net.io.Types
 f9a96e809740	b0be4b5043dc	옮김	사람	item.NCodec,net.io.Types
 ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 599cb1cf440e	90d5d448fda1	옮김	사람	item.ProfileFill
-06a7a82fb706	264bce5c81a3	옮김	사람	net.ConnectionHandler
+06a7a82fb706	1ff8ddfdf2d5	옮김	사람	net.ConnectionHandler
 097c4e0f0af3	94d2c06095cb	옮김	사람	net.ConnectionHandler
 0ae0be237245	ffbfea7bae36	옮김	사람	net.ConnectionHandler
 0f26aebc5bc7	0a3443d009c2	옮김	사람	net.ConnectionHandler
@@ -226,6 +236,7 @@ fa70a6cb6093	d6e777c3c020	옮김	사람	net.ConnectionHandler
 faec57c6aa1e	1d6116a6c8a0	옮김	사람	net.ConnectionHandler
 5c7879a1a761	0b1b0b6af026	옮김	사람	net.ConnectionHandler#<init>
 64aefc34bb5c	3b9e40fb2cf3	옮김	사람	net.ConnectionHandler#handleBundleItemSelected
+e1ef6e859ae0	bf18ecc63b30	옮김	주석	net.ConnectionHandler#handleContainerClick
 db91ec9dffb6	bf1a0da6f5a0	옮김	사람	net.ConnectionHandler#handleInteractEntity
 c3747d36dbce	b947206e84a3	옮김	사람	net.ConnectionHandler#handleTeleportToEntity
 cc95c4606ae2	8316e4191452	옮김	사람	net.ConnectionHandler#handleUseItemOn
@@ -253,6 +264,8 @@ d092d74b3807	78e2434f48b2	옮김	사람	net.io.Types
 d3bf1f123d51	befc215e5861	옮김	사람	net.io.Types
 f7e0f8e33cf5	60428085a311	옮김	사람	net.io.Types
 fbbfcdc7b9ad	1a55b2b1ded6	옮김	사람	net.io.Types
+4248c18a8953	5d457cb1b7fb	옮김	이름	net.protocol.login.LoginDisconnect#<init>
+65500dd87512	dd993bf45478	옮김	이름	net.protocol.login.LoginDisconnect#write
 03d672960d9e	7d678e08acec	옮김	사람	net.protocol.login.LoginSuccess
 280e7b16edac	77250be7368d	옮김	사람	net.protocol.login.LoginSuccess
 30e651aa63b3	9a31ebb2a15c	옮김	사람	net.protocol.login.LoginSuccess
@@ -264,10 +277,18 @@ c2a97cd8cb92	e34f1f182d85	옮김	사람	net.protocol.login.LoginSuccess
 26f0fca7a578	487f71b54338	옮김	사람	net.protocol.play.AddEntity
 8238fe11a5cf	b986b7116d7d	옮김	사람	net.protocol.play.AddEntity
 95a6608096b9	db51761ced78	옮김	사람	net.protocol.play.AddEntity
+a4418bf8f919	5003a4576ff3	옮김	이름	net.protocol.play.AddExperienceOrb#<init>
+ed831252432a	deec3602a866	옮김	이름	net.protocol.play.AddExperienceOrb#<init>
+1b82d7951980	e856a840f65b	옮김	이름	net.protocol.play.AddExperienceOrb#write
+5521f2bbb7e4	132005e1a0b6	옮김	이름	net.protocol.play.ChangeDifficulty#<init>
+99993e88ca28	129850d7eb13	옮김	이름	net.protocol.play.ChangeDifficulty#write
+6cc25908ead6	7b09be7612e0	옮김	이름	net.protocol.play.ChunkSerializer
+75857362d915	f769ff808f10	옮김	이름	net.protocol.play.ChunkSerializer
 270752775d18	b56b3a4a5d99	옮김	사람	net.protocol.play.ContainerClose
 d11dc16a522e	f5017cf51d5e	옮김	사람	net.protocol.play.ContainerClose
 05dae1336edc	3e67aa4e9bf5	옮김	사람	net.protocol.play.ContainerSetContent
 646f45673735	edeb9a40999f	옮김	사람	net.protocol.play.ContainerSetContent
+c1a7028ae099	20ea17abeb88	옮김	이름	net.protocol.play.ContainerSetContent#<init>
 0be02f86a29f	cb3adfa8c9c9	옮김	사람	net.protocol.play.ContainerSetData
 62d381e172f2	83d9f0dd3ea7	옮김	사람	net.protocol.play.ContainerSetData
 19d4343f862b	08f25c7bb966	옮김	사람	net.protocol.play.ContainerSetSlot
@@ -309,7 +330,9 @@ ca79d163d305	2897289ff5cc	옮김	사람	net.protocol.play.MoveMinecart
 95e1aaf198e4	58ae1435ba01	옮김	사람	net.protocol.play.OpenScreen
 6ded13a0c3ef	063175b1f1d1	옮김	사람	net.protocol.play.PlaceGhostRecipe
 f3e9e80d3919	cd28c8ba2953	옮김	사람	net.protocol.play.PlaceGhostRecipe
-6e5fc922531b	d352cc5e84a0	옮김	사람	net.protocol.play.PlayerInfoUpdate
+070f6dc56bce	743436dcdd69	옮김	이름	net.protocol.play.PlayerChatPacket#<init>
+fb1f58c1c113	2167b8240101	옮김	이름	net.protocol.play.PlayerChatPacket#<init>
+1587e0b733ef	6fd509392412	옮김	이름	net.protocol.play.PlayerChatPacket#write
 9b9d9e59a8ca	20668dfe1957	옮김	사람	net.protocol.play.PlayerInfoUpdate
 0b299b7bce42	90ee22943e3e	옮김	사람	net.protocol.play.PlayerRotation
 54fc3d66c786	e495654f7801	옮김	사람	net.protocol.play.PlayerRotation
@@ -355,6 +378,9 @@ b94e3973ab69	6b2fdf785e9e	옮김	사람	net.protocol.play.SetPlayerInventory
 c998169992d9	366f79735191	옮김	사람	net.protocol.play.SetPlayerInventory
 e085c6d6be66	afcd59337365	옮김	사람	net.protocol.play.SetPlayerInventory
 e559921cb5d8	d5a3eaa1631a	옮김	사람	net.protocol.play.SetPlayerInventory
+1c99ec0197c0	f3cd10881476	옮김	이름	net.protocol.play.SetPlayerTeam#write
+4c876651cc56	4cbabc91e3c7	옮김	이름	net.protocol.play.SetPlayerTeam$Parameters#<init>
+bc87605a09b5	8d0cce8f36de	옮김	이름	net.protocol.play.SetPlayerTeam$Parameters#<init>
 267ff260f1d8	782efacec803	옮김	사람	net.protocol.play.SetTime
 3230f90e8d76	d0df29aa5956	옮김	사람	net.protocol.play.SetTime
 4a82e24df46d	2e480542f81b	옮김	사람	net.protocol.play.SetTime
@@ -377,6 +403,9 @@ b938ea6e7463	e178e2c3bab3	옮김	사람	net.protocol.play.TeleportEntity#<init>
 cb8424293346	0a75f088a50a	옮김	사람	net.protocol.play.UpdateRecipes
 f8f01dd4208a	83a2d1ab8e99	옮김	사람	net.protocol.play.UpdateRecipes
 c791333135d6	cbe3959b7e9d	옮김	사람	net.protocol.play.UpdateRecipes#<init>
+48b52b563f3d	dd02aae951e6	옮김	이름	net.protocol.status.StatusResponse#<init>
+f59d66d9477c	7b04556373bd	옮김	이름	net.protocol.status.StatusResponse#write
+d73dadd40bd8	82f0495c8cc7	옮김	이름	players.GameProfileCache#lookupGameProfile
 692d5897797e	6af8f4b0cd84	옮김	사람	recipe.RecipeBook
 764ddc92e75f	16272b2c5f86	옮김	사람	recipe.RecipeBook
 252104344e84	d40783f41f53	옮김	사람	world.PickItems
@@ -431,48 +460,14 @@ edd82f9b0e30	15d990d0afa6	표	사람	packets
 f3d00648f13d	359d7b5359ad	표	사람	packets
 f6874d5d8b1d	ccce3304f6ce	표	사람	packets
 2fe72f2fab23	9acf3f118026	표	사람	tables
-69f2846318d0	dda15e8a5bf7	표	사람	tables
+69f2846318d0	031fe564f3ef	표	사람	tables
 79940689d1b2	0c954059a186	표	사람	tables
 84eedfac173a	4ebdc19c1ae5	표	사람	tables
-99c322f5d4c8	93215ec77602	표	사람	tables
+99c322f5d4c8	d82d7579e995	표	사람	tables
 d308d232e2f3	6ff0c75f4956	표	사람	tables
 3e576f66da90	d315a289d74b	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
 527cbc369658	a2fe2f7bd07c	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
-09d91c0f470e	-	해당없음	사람	1.21.4 에서 사라져 정리함
-0f29a0794dec	-	해당없음	사람	1.21.4 에서 사라져 정리함
-1876082f18b4	-	해당없음	사람	1.21.4 에서 사라져 정리함
-1b8c0c3d640c	-	해당없음	사람	1.21.4 에서 사라져 정리함
-27da3c81712a	-	해당없음	사람	1.21.4 에서 사라져 정리함
-2bd6f84a2912	-	해당없음	사람	1.21.4 에서 사라져 정리함
-2cd15b24368c	-	해당없음	사람	1.21.4 에서 사라져 정리함
-3b7b50e76bfd	-	해당없음	사람	1.21.4 에서 사라져 정리함
-40545ae0e427	-	해당없음	사람	1.21.4 에서 사라져 정리함
-413d101efed8	-	해당없음	사람	1.21.4 에서 사라져 정리함
-4802f3c4d202	-	해당없음	사람	1.21.4 에서 사라져 정리함
-58123747de02	-	해당없음	사람	1.21.4 에서 사라져 정리함
-634f191a8073	-	해당없음	사람	1.21.4 에서 사라져 정리함
-6601985fb33f	-	해당없음	사람	1.21.4 에서 사라져 정리함
-7f064c34ab9f	-	해당없음	사람	1.21.4 에서 사라져 정리함
-84177c822ee8	-	해당없음	사람	1.21.4 에서 사라져 정리함
-84d5291b8899	-	해당없음	사람	1.21.4 에서 사라져 정리함
-8a234651e290	-	해당없음	사람	1.21.4 에서 사라져 정리함
-8ba52f180ac1	-	해당없음	사람	1.21.4 에서 사라져 정리함
-8fd5f6cfee7e	-	해당없음	사람	1.21.4 에서 사라져 정리함
-93745813ea0c	-	해당없음	사람	1.21.4 에서 사라져 정리함
-94e278a9b682	-	해당없음	사람	1.21.4 에서 사라져 정리함
-9850a49735ca	-	해당없음	사람	1.21.4 에서 사라져 정리함
-a77a94219133	-	해당없음	사람	1.21.4 에서 사라져 정리함
-bf4b6572d757	-	해당없음	사람	1.21.4 에서 사라져 정리함
-d30d5bd997d1	-	해당없음	사람	1.21.4 에서 사라져 정리함
-d45a0b8581ac	-	해당없음	사람	1.21.4 에서 사라져 정리함
-e1bac49b66b6	-	해당없음	사람	1.21.4 에서 사라져 정리함
-e2896388f5e3	-	해당없음	사람	1.21.4 에서 사라져 정리함
-eb42fdda35db	-	해당없음	사람	1.21.4 에서 사라져 정리함
-ed1c39720b52	-	해당없음	사람	1.21.4 에서 사라져 정리함
-f0eba9cd0956	-	해당없음	사람	1.21.4 에서 사라져 정리함
-f4232e88ed57	-	해당없음	사람	1.21.4 에서 사라져 정리함
-fbad99c7ca7f	-	해당없음	사람	1.21.4 에서 사라져 정리함
-ff923a0e9f8e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+fbad99c7ca7f	7a5f1f160c3c	해당없음	사람	1.21.4 에서 사라져 정리함
 04c1e950d060	229f59e7de6b	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 04e936a2dcff	2fd2f0aa0207	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 062ca8b24357	c0b4971a270e	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)

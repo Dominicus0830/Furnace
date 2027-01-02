@@ -21,7 +21,7 @@ public final class EnchantTools {
     /** 컴포넌트의 인챈트 → 레벨(없으면 빈 맵). */
     public static Map<String, Integer> levels(ItemStack s, String component) {
         Map<String, Integer> out = new LinkedHashMap<>();
-        if (ItemTools.component(s, component) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l) {
+        if (ItemTools.component(s, component) instanceof Map<?, ?> l) {
             for (var e : l.entrySet()) if (e.getValue() instanceof Number n) out.put(String.valueOf(e.getKey()), n.intValue());
         }
         return out;
@@ -57,9 +57,6 @@ public final class EnchantTools {
         String comp = componentFor(s);
         Map<String, Integer> levels = levels(s, comp);
         edit.accept(levels);
-        Map<String, Object> value = new LinkedHashMap<>();
-        value.put("levels", new LinkedHashMap<String, Object>(levels));
-        if (ItemTools.component(s, comp) instanceof Map<?, ?> old && old.get("show_in_tooltip") instanceof Boolean b && !b) value.put("show_in_tooltip", false);
-        return ItemTools.with(s, comp, value);
+        return ItemTools.with(s, comp, new LinkedHashMap<String, Object>(levels));
     }
 }

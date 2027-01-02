@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class PortEnumNamesTest {
 
-    static final Path DIR = Path.of("src/shimspec/ports-1.21.4");
+    static final Path DIR = Path.of("src/shimspec/ports-1.21.8");
 
     @Test
     void declaredEnumsHaveTheSameConstants() throws Exception {

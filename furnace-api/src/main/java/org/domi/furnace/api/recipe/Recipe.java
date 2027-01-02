@@ -118,12 +118,13 @@ public sealed interface Recipe {
         public String type() { return "minecraft:smithing_transform"; }
     }
 
-    /** 대장장이 작업대 장식(갑옷 장식 무늬 입히기). 결과는 밑감에 장식을 입힌 것이라 값으로 갖지 않는다. */
-    record SmithingTrim(RecipeChoice template, RecipeChoice base, RecipeChoice addition) implements Recipe {
+    /** 대장장이 작업대 장식(갑옷 장식 무늬 입히기). 결과는 밑감에 장식을 입힌 것이라 값으로 갖지 않는다. pattern: 입힐 무늬(예: "minecraft:bolt"). */
+    record SmithingTrim(RecipeChoice template, RecipeChoice base, RecipeChoice addition, String pattern) implements Recipe {
         public SmithingTrim {
             Objects.requireNonNull(template, "template");
             Objects.requireNonNull(base, "base");
             Objects.requireNonNull(addition, "addition");
+            Objects.requireNonNull(pattern, "pattern");
         }
 
         public ItemStack result() { return ItemStack.EMPTY; }

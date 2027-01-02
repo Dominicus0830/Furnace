@@ -112,7 +112,8 @@ public final class Entities {
             case "minecraft:pufferfish" -> new Pufferfish(level, level.nextEntityId());
             case "minecraft:salmon" -> new Salmon(level, level.nextEntityId());
             case "minecraft:cod" -> new Cod(level, level.nextEntityId());
-            case "minecraft:potion" -> new ThrownPotion(level, level.nextEntityId());
+            case "minecraft:splash_potion" -> new ThrownPotion.Splash(level, level.nextEntityId());
+            case "minecraft:lingering_potion" -> new ThrownPotion.Lingering(level, level.nextEntityId());
             case "minecraft:silverfish" -> new Silverfish(level, level.nextEntityId());
             case "minecraft:endermite" -> new Endermite(level, level.nextEntityId());
             case "minecraft:enderman" -> new Enderman(level, level.nextEntityId());
@@ -250,7 +251,8 @@ public final class Entities {
             case "minecraft:pufferfish" -> new Pufferfish(level, level.nextEntityId());
             case "minecraft:salmon" -> new Salmon(level, level.nextEntityId());
             case "minecraft:cod" -> new Cod(level, level.nextEntityId());
-            case "minecraft:potion" -> new ThrownPotion(level, level.nextEntityId());
+            case "minecraft:splash_potion" -> new ThrownPotion.Splash(level, level.nextEntityId());
+            case "minecraft:lingering_potion" -> new ThrownPotion.Lingering(level, level.nextEntityId());
             case "minecraft:silverfish" -> new Silverfish(level, level.nextEntityId());
             case "minecraft:endermite" -> new Endermite(level, level.nextEntityId());
             case "minecraft:enderman" -> new Enderman(level, level.nextEntityId());

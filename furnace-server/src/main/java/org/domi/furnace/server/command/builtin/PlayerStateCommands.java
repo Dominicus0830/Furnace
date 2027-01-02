@@ -34,7 +34,7 @@ public final class PlayerStateCommands {
     // ------------------------------------------------------------------ defaultgamemode
 
     public static void registerDefaultGameMode(CommandDispatcher<CommandSource> d) {
-        d.register(literal("defaultgamemode").requires(s -> s.hasPermission(2))
+        d.register(literal("defaultgamemode").requires(CommandSource.needs(2))
                 .then(argument("gamemode", GameModeArgument.gameMode())
                         .executes(c -> setDefaultMode(c.getSource(), GameModeArgument.getGameMode(c, "gamemode")))));
     }
@@ -56,11 +56,16 @@ public final class PlayerStateCommands {
     // ------------------------------------------------------------------ gamemode
 
     public static void registerGameMode(CommandDispatcher<CommandSource> d) {
-        d.register(literal("gamemode").requires(s -> s.hasPermission(2))
+        d.register(literal("gamemode").requires(CommandSource.needs(2))
                 .then(argument("gamemode", GameModeArgument.gameMode())
                         .executes(c -> setMode(c, List.of(c.getSource().getPlayerOrException()), GameModeArgument.getGameMode(c, "gamemode")))
                         .then(argument("target", EntityArgument.players())
                                 .executes(c -> setMode(c, EntityArgument.getPlayers(c, "target"), GameModeArgument.getGameMode(c, "gamemode"))))));
+    }
+
+    /** setGameMode(player, mode): 플레이어가 제 모드를 바꾼다(change_game_mode 패킷). */
+    public static void changeOwnGameMode(CommandSource source, Player p, GameMode mode) {
+        if (p.vitals().setGameMode(mode, Cause.COMMAND, m -> source.sendSuccess(() -> m, true))) logGameModeChange(source, p, mode);
     }
 
     private static int setMode(CommandContext<CommandSource> c, Collection<Player> targets, GameMode mode) {
@@ -87,7 +92,7 @@ public final class PlayerStateCommands {
     // ------------------------------------------------------------------ kill
 
     public static void registerKill(CommandDispatcher<CommandSource> d) {
-        d.register(literal("kill").requires(s -> s.hasPermission(2))
+        d.register(literal("kill").requires(CommandSource.needs(2))
                 .executes(c -> org.domi.furnace.server.command.EntityOps.result(c.getSource(),
                         kill(c.getSource(), List.of(c.getSource().getEntityOrException()))))
                 .then(argument("targets", EntityArgument.entities())
@@ -173,7 +178,7 @@ public final class PlayerStateCommands {
     }
 
     public static void registerExperience(CommandDispatcher<CommandSource> d) {
-        LiteralCommandNode<CommandSource> node = d.register(literal("experience").requires(s -> s.hasPermission(2))
+        LiteralCommandNode<CommandSource> node = d.register(literal("experience").requires(CommandSource.needs(2))
                 .then(literal("add").then(argument("target", EntityArgument.players())
                         .then(argument("amount", Arguments.integer())
                                 .executes(c -> addXp(c.getSource(), EntityArgument.getPlayers(c, "target"), c.getArgument("amount", Integer.class), XpType.POINTS))
@@ -187,7 +192,7 @@ public final class PlayerStateCommands {
                 .then(literal("query").then(argument("target", EntityArgument.player())
                         .then(literal("points").executes(c -> queryXp(c.getSource(), EntityArgument.getPlayer(c, "target"), XpType.POINTS)))
                         .then(literal("levels").executes(c -> queryXp(c.getSource(), EntityArgument.getPlayer(c, "target"), XpType.LEVELS))))));
-        d.register(literal("xp").requires(s -> s.hasPermission(2)).redirect(node));
+        d.register(literal("xp").requires(CommandSource.needs(2)).redirect(node));
     }
 
     private static int queryXp(CommandSource source, Player p, XpType type) {
@@ -228,7 +233,7 @@ public final class PlayerStateCommands {
     }
 
     public static void registerSpawnPoint(CommandDispatcher<CommandSource> d) {
-        d.register(literal("spawnpoint").requires(s -> s.hasPermission(2))
+        d.register(literal("spawnpoint").requires(CommandSource.needs(2))
                 .executes(c -> setSpawn(c.getSource(), List.of(c.getSource().getPlayerOrException()), sourceBlockPos(c.getSource()), 0.0f))
                 .then(argument("targets", EntityArgument.players())
                         .executes(c -> setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), sourceBlockPos(c.getSource()), 0.0f))
@@ -255,7 +260,7 @@ public final class PlayerStateCommands {
     }
 
     public static void registerSetWorldSpawn(CommandDispatcher<CommandSource> d) {
-        d.register(literal("setworldspawn").requires(s -> s.hasPermission(2))
+        d.register(literal("setworldspawn").requires(CommandSource.needs(2))
                 .executes(c -> setWorldSpawn(c.getSource(), sourceBlockPos(c.getSource()), 0.0f))
                 .then(argument("pos", BlockPosArgument.blockPos())
                         .executes(c -> setWorldSpawn(c.getSource(), BlockPosArgument.getSpawnablePos(c, "pos"), 0.0f))

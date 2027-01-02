@@ -44,7 +44,7 @@ public final class DamageCommand {
     }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("damage").requires(s -> s.hasPermission(2))
+        d.register(literal("damage").requires(CommandSource.needs(2))
                 .then(argument("target", EntityArgument.entity())
                         .then(argument("amount", Arguments.floatArg(0.0F, Float.MAX_VALUE))
                                 .executes(c -> damage(c, () -> DamageSource.of(DamageType.GENERIC), null))

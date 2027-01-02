@@ -169,8 +169,7 @@ public final class ItemTools {
 
     /** EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack) — enchantments 컴포넌트만. */
     public static int enchantmentLevel(ItemStack s, String enchantment) {
-        if (component(s, ENCHANTMENTS) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l
-                && l.get(enchantment) instanceof Number n) {
+        if (component(s, ENCHANTMENTS) instanceof Map<?, ?> l && l.get(enchantment) instanceof Number n) {
             return n.intValue();
         }
         return 0;
@@ -178,7 +177,7 @@ public final class ItemTools {
 
     /** EnchantmentHelper.hasTag(stack, #태그): 붙은 인챈트 중 그 인챈트 태그에 든 것이 있는가. */
     public static boolean hasEnchantmentTag(ItemStack s, String tag) {
-        if (!(component(s, ENCHANTMENTS) instanceof Map<?, ?> m) || !(m.get("levels") instanceof Map<?, ?> l)) return false;
+        if (!(component(s, ENCHANTMENTS) instanceof Map<?, ?> l)) return false;
         for (var e : l.entrySet()) {
             if (!(e.getValue() instanceof Number n) || n.intValue() <= 0) continue;
             Integer id = ItemContext.id("minecraft:enchantment", String.valueOf(e.getKey()));
@@ -246,18 +245,18 @@ public final class ItemTools {
         return new ItemStack(s.itemId(), s.count(), ComponentPatch.ofNormalized(patch));
     }
 
-    /** 속성 수정자 하나(아이템의 attribute_modifiers 항목). */
-    public record AttributeEntry(String type, String id, double amount, String operation, String slot) {}
+    /** 속성 수정자 하나(아이템의 attribute_modifiers 항목). display 는 설명 줄 모양({type: hidden·override, value?}, 기본이면 null). */
+    public record AttributeEntry(String type, String id, double amount, String operation, String slot, Object display) {}
 
     /** ItemStack.forEachModifier 의 원본 목록(attribute_modifiers). */
     public static java.util.List<AttributeEntry> attributeEntries(ItemStack s) {
         if (s == null || s.isEmpty()) return java.util.List.of();
         java.util.List<AttributeEntry> out = new java.util.ArrayList<>();
-        if (component(s, "minecraft:attribute_modifiers") instanceof java.util.Map<?, ?> m && m.get("modifiers") instanceof java.util.List<?> list) {
+        if (component(s, "minecraft:attribute_modifiers") instanceof java.util.List<?> list) {
             for (Object o : list) {
                 if (!(o instanceof java.util.Map<?, ?> e) || !(e.get("amount") instanceof Number n)) continue;
                 out.add(new AttributeEntry(String.valueOf(e.get("type")), e.get("id") == null ? "" : String.valueOf(e.get("id")), n.doubleValue(),
-                        e.get("operation") == null ? "add_value" : String.valueOf(e.get("operation")), e.get("slot") == null ? "any" : String.valueOf(e.get("slot"))));
+                        e.get("operation") == null ? "add_value" : String.valueOf(e.get("operation")), e.get("slot") == null ? "any" : String.valueOf(e.get("slot")), e.get("display")));
             }
         }
         return out;

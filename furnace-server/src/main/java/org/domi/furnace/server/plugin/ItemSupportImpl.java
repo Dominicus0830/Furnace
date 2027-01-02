@@ -24,14 +24,14 @@ import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.item.ItemSupport;
 import org.domi.furnace.api.item.Marker;
 import org.domi.furnace.api.item.Rarity;
-import org.domi.furnace.api.item.Unbreakable;
+import org.domi.furnace.api.item.TooltipDisplay;
 import org.domi.furnace.api.persistence.PersistentDataContainer;
 import org.domi.furnace.api.persistence.PersistentDataView;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.item.CodecException;
+import org.domi.furnace.server.item.Codecs;
 import org.domi.furnace.server.item.ComponentType;
 import org.domi.furnace.server.item.DataComponents;
-import org.domi.furnace.server.item.FlatText;
 import org.domi.furnace.server.item.ItemPrototypes;
 import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.item.Val;
@@ -56,7 +56,15 @@ public final class ItemSupportImpl implements ItemSupport {
         ADAPTERS.put(c.id(), new Adapter<>(read, write));
     }
 
-    private static boolean flag(Map<String, Object> m, String key) { return !m.containsKey(key) || Val.bool(m.get(key)); }
+    private static AttributeModifiers.Display display(Object v) {
+        if (v == null) return AttributeModifiers.Display.DEFAULT;
+        Map<String, Object> m = Val.map(v);
+        return switch (Val.string(m.get("type"))) {
+            case "hidden" -> AttributeModifiers.Display.HIDDEN;
+            case "override" -> new AttributeModifiers.Display.Override(Codecs.text(m.get("value")));
+            default -> AttributeModifiers.Display.DEFAULT;
+        };
+    }
 
     private static void addInt(ItemComponent<Integer> c) { add(c, v -> Val.number(v).intValue(), i -> i); }
 
@@ -69,29 +77,25 @@ public final class ItemSupportImpl implements ItemSupport {
     }
 
     private static ItemEnchantments enchantments(Object v) {
-        Map<String, Object> m = Val.map(v);
         Map<String, Integer> levels = new LinkedHashMap<>();
-        for (var e : Val.map(m.get("levels")).entrySet()) levels.put(e.getKey(), Val.number(e.getValue()).intValue());
-        return new ItemEnchantments(levels, flag(m, "show_in_tooltip"));
+        for (var e : Val.map(v).entrySet()) levels.put(e.getKey(), Val.number(e.getValue()).intValue());
+        return new ItemEnchantments(levels);
     }
 
     private static Object enchantments(ItemEnchantments e) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("levels", new LinkedHashMap<String, Object>(e.levels()));
-        m.put("show_in_tooltip", e.showInTooltip());
-        return m;
+        return new LinkedHashMap<String, Object>(e.levels());
     }
 
     static {
-        add(ItemComponents.CUSTOM_NAME, v -> FlatText.parse(Val.string(v)), Text::toJson);
-        add(ItemComponents.ITEM_NAME, v -> FlatText.parse(Val.string(v)), Text::toJson);
+        add(ItemComponents.CUSTOM_NAME, Codecs::text, Codecs::textValue);
+        add(ItemComponents.ITEM_NAME, Codecs::text, Codecs::textValue);
         add(ItemComponents.LORE, v -> {
             List<Text> out = new ArrayList<>();
-            for (Object o : Val.list(v)) out.add(FlatText.parse(Val.string(o)));
+            for (Object o : Val.list(v)) out.add(Codecs.text(o));
             return out;
         }, l -> {
             List<Object> out = new ArrayList<>();
-            for (Text t : l) out.add(t.toJson());
+            for (Text t : l) out.add(Codecs.textValue(t));
             return out;
         });
         add(ItemComponents.RARITY, v -> Rarity.byId(Val.string(v)), Rarity::id);
@@ -114,33 +118,20 @@ public final class ItemSupportImpl implements ItemSupport {
             if (!d.colors().isEmpty()) m.put("colors", d.colors());
             return m;
         });
-        add(ItemComponents.UNBREAKABLE, v -> new Unbreakable(flag(Val.map(v), "show_in_tooltip")), u -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("show_in_tooltip", u.showInTooltip());
-            return m;
-        });
+        addMarker(ItemComponents.UNBREAKABLE);
         add(ItemComponents.ENCHANTMENTS, ItemSupportImpl::enchantments, ItemSupportImpl::enchantments);
         add(ItemComponents.STORED_ENCHANTMENTS, ItemSupportImpl::enchantments, ItemSupportImpl::enchantments);
         add(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, Val::bool, b -> b);
-        add(ItemComponents.DYED_COLOR, v -> {
-            Map<String, Object> m = Val.map(v);
-            return new DyedColor(Val.number(m.get("rgb")).intValue(), flag(m, "show_in_tooltip"));
-        }, d -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("rgb", d.rgb());
-            m.put("show_in_tooltip", d.showInTooltip());
-            return m;
-        });
+        add(ItemComponents.DYED_COLOR, v -> new DyedColor(Val.number(v).intValue()), DyedColor::rgb);
         add(ItemComponents.ATTRIBUTE_MODIFIERS, v -> {
-            Map<String, Object> m = Val.map(v);
             List<AttributeModifiers.Entry> out = new ArrayList<>();
-            for (Object o : Val.list(m.get("modifiers"))) {
+            for (Object o : Val.list(v)) {
                 Map<String, Object> e = Val.map(o);
                 Object slot = e.get("slot");
                 out.add(new AttributeModifiers.Entry(Val.string(e.get("type")), Val.string(e.get("id")), Val.number(e.get("amount")).doubleValue(),
-                        AttributeModifiers.Operation.byId(Val.string(e.get("operation"))), slot == null ? "any" : Val.string(slot)));
+                        AttributeModifiers.Operation.byId(Val.string(e.get("operation"))), slot == null ? "any" : Val.string(slot), display(e.get("display"))));
             }
-            return new AttributeModifiers(out, flag(m, "show_in_tooltip"));
+            return new AttributeModifiers(out);
         }, a -> {
             List<Object> list = new ArrayList<>();
             for (var e : a.modifiers()) {
@@ -150,15 +141,25 @@ public final class ItemSupportImpl implements ItemSupport {
                 m.put("amount", e.amount());
                 m.put("operation", e.operation().id());
                 m.put("slot", e.slot());
+                switch (e.display()) {
+                    case AttributeModifiers.Display.Default d -> { }
+                    case AttributeModifiers.Display.Hidden h -> m.put("display", Map.of("type", "hidden"));
+                    case AttributeModifiers.Display.Override o -> m.put("display", Map.of("type", "override", "value", Codecs.textValue(o.text())));
+                }
                 list.add(m);
             }
+            return list;
+        });
+        add(ItemComponents.TOOLTIP_DISPLAY, v -> {
+            Map<String, Object> m = Val.map(v);
+            return new TooltipDisplay(m.get("hide_tooltip") != null && Val.bool(m.get("hide_tooltip")),
+                    new java.util.LinkedHashSet<>(each(m, "hidden_components", Val::string)));
+        }, d -> {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("modifiers", list);
-            m.put("show_in_tooltip", a.showInTooltip());
+            m.put("hide_tooltip", d.hideTooltip());
+            m.put("hidden_components", new ArrayList<Object>(d.hiddenComponents()));
             return m;
         });
-        addMarker(ItemComponents.HIDE_TOOLTIP);
-        addMarker(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
         add(ItemComponents.DAMAGE_RESISTANT, v -> Val.string(Val.map(v).get("types")), s -> Map.of("types", s));
         addMarker(ItemComponents.INTANGIBLE_PROJECTILE);
         add(ItemComponents.LOCK, v -> {

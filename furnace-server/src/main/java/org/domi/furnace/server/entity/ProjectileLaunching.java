@@ -28,7 +28,8 @@ public final class ProjectileLaunching {
                     case "egg" -> new ThrownEgg(level, level.nextEntityId());
                     case "ender_pearl" -> new ThrownEnderpearl(level, level.nextEntityId());
                     case "experience_bottle" -> new ThrownExperienceBottle(level, level.nextEntityId());
-                    default -> new ThrownPotion(level, level.nextEntityId());
+                    case "splash_potion" -> new ThrownPotion.Splash(level, level.nextEntityId());
+                    default -> new ThrownPotion.Lingering(level, level.nextEntityId());
                 };
                 t.startAt(shooter);
                 float zOffset = 0.0F, power = 1.5F;

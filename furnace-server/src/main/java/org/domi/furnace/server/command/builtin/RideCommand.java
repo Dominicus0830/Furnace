@@ -37,7 +37,7 @@ public final class RideCommand {
     private static final SimpleCommandExceptionType ERROR_WRONG_DIMENSION = new SimpleCommandExceptionType(Text.translatable("commands.ride.mount.failure.wrong_dimension"));
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("ride").requires(s -> s.hasPermission(2))
+        d.register(literal("ride").requires(CommandSource.needs(2))
                 .then(argument("target", EntityArgument.entity())
                         .then(literal("mount").then(argument("vehicle", EntityArgument.entity())
                                 .executes(c -> EntityOps.result(c.getSource(), EntityArgument.withEntityAsync(c, "target",

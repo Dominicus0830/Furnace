@@ -29,8 +29,12 @@ public final class ItemComponents {
     public static final ItemComponent<Integer> MAP_ID = new ItemComponent<>("map_id", Integer.class);
     public static final ItemComponent<Integer> OMINOUS_BOTTLE_AMPLIFIER = new ItemComponent<>("ominous_bottle_amplifier", Integer.class);
 
+    /** 설명에서 숨길 것(설명 전체 또는 컴포넌트별 줄). */
+    public static final ItemComponent<TooltipDisplay> TOOLTIP_DISPLAY = new ItemComponent<>("tooltip_display", TooltipDisplay.class);
+
     // ---- 상태
-    public static final ItemComponent<Unbreakable> UNBREAKABLE = new ItemComponent<>("unbreakable", Unbreakable.class);
+    /** 내구도가 닳지 않는다. */
+    public static final ItemComponent<Marker> UNBREAKABLE = new ItemComponent<>("unbreakable", Marker.class);
     public static final ItemComponent<ItemEnchantments> ENCHANTMENTS = new ItemComponent<>("enchantments", ItemEnchantments.class);
     public static final ItemComponent<ItemEnchantments> STORED_ENCHANTMENTS = new ItemComponent<>("stored_enchantments", ItemEnchantments.class);
     /** 참이면 마법 부여가 없어도 빛나고, 거짓이면 있어도 빛나지 않는다. */
@@ -39,8 +43,6 @@ public final class ItemComponents {
     public static final ItemComponent<AttributeModifiers> ATTRIBUTE_MODIFIERS = new ItemComponent<>("attribute_modifiers", AttributeModifiers.class);
 
     // ---- 있고 없고만 뜻하는 것
-    public static final ItemComponent<Marker> HIDE_TOOLTIP = new ItemComponent<>("hide_tooltip", Marker.class);
-    public static final ItemComponent<Marker> HIDE_ADDITIONAL_TOOLTIP = new ItemComponent<>("hide_additional_tooltip", Marker.class);
     /** 막아 주는 피해 종류 태그("#minecraft:is_fire" 꼴). 떨어진 아이템과 입은 장비가 그 피해를 받지 않는다. */
     public static final ItemComponent<String> DAMAGE_RESISTANT = new ItemComponent<>("damage_resistant", String.class);
     public static final ItemComponent<Marker> INTANGIBLE_PROJECTILE = new ItemComponent<>("intangible_projectile", Marker.class);

@@ -71,7 +71,8 @@ final class ItemValidation {
     }
 
     private static void text(Object v, int max, String what) {
-        if (max <= 0 || !(v instanceof String s)) return;
+        if (max <= 0 || v == null) return;
+        String s = v instanceof String plain ? plain : org.domi.furnace.server.item.Codecs.text(v).toJson();
         if (s.length() > max) {
             throw new CodecException("item-validation: the length of " + what + " (" + s.length() + ") exceeds the limit " + max);
         }

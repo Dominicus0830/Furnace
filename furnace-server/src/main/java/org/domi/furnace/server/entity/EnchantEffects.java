@@ -42,11 +42,11 @@ public final class EnchantEffects {
             case CHEST -> 6;
             case LEGS -> 7;
             case FEET -> 8;
-            case BODY -> -1;
+            case BODY, SADDLE -> -1;
         };
     }
 
-    /** LivingEntity.getEquipmentBreakEvent: 주 손 47, 왼손 48, 머리 49, 가슴 50, 다리 51, 발 52, 몸 65(동물 갑옷). */
+    /** LivingEntity.getEquipmentBreakEvent: 주 손 47, 왼손 48, 머리 49, 가슴 50, 다리 51, 발 52, 몸 65(동물 갑옷), 안장 68. */
     private static byte breakEvent(EquipmentSlot slot) {
         return (byte) switch (slot) {
             case MAINHAND -> 47;
@@ -56,6 +56,7 @@ public final class EnchantEffects {
             case LEGS -> 51;
             case FEET -> 52;
             case BODY -> 65;
+            case SADDLE -> 68;
         };
     }
 

@@ -1,5 +1,5 @@
 // T-122 엔티티 손잡이 검토 보강 시험(PR #395 독립 검토 R1·R3, 검토자 시험을 옮김). 기대값 출처: Paper 1.21.1 패치(33ff3dff) Cap-Entity-Collisions·Tracking-Range-Improvements,
-// Paper ver/1.21.4 TrackingRange.java·ItemEntity.java.patch·CraftEventFactory.doEntityAddEventCalling, 바닐라 AABB 생성자(min/max 정렬).
+// Paper ver/1.21.8 TrackingRange.java·ItemEntity.java.patch·CraftEventFactory.doEntityAddEventCalling, 바닐라 AABB 생성자(min/max 정렬).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;

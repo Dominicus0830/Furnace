@@ -14,6 +14,7 @@ public final class ClientCommandNode {
     private final String name;
     private final List<ClientCommandNode> children = new ArrayList<>();
     private boolean executable;
+    private boolean restricted;
     private ClientCommandNode redirect;
     private String suggestionProvider;
     private final Object nativeType;
@@ -50,6 +51,11 @@ public final class ClientCommandNode {
     public boolean executable() { return executable; }
 
     public void setExecutable(boolean executable) { this.executable = executable; }
+
+    /** 권한이 필요한 노드인가. 클라이언트는 글자를 눌러 이런 명령을 실행할 때 확인 창을 띄운다. */
+    public boolean restricted() { return restricted; }
+
+    public void setRestricted(boolean restricted) { this.restricted = restricted; }
 
     public ClientCommandNode redirect() { return redirect; }
 

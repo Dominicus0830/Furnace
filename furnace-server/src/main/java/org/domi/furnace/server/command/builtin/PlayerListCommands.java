@@ -73,7 +73,7 @@ public final class PlayerListCommands {
     // ------------------------------------------------------------------ op / deop
 
     public static void registerOp(CommandDispatcher<CommandSource> d) {
-        d.register(literal("op").requires(s -> s.hasPermission(3))
+        d.register(literal("op").requires(CommandSource.needs(3))
                 .then(argument("targets", GameProfileArgument.gameProfile())
                         .suggests(ask((c, b) -> {
                             PlayerLists lists = c.getSource().getServer().lists();
@@ -102,7 +102,7 @@ public final class PlayerListCommands {
     }
 
     public static void registerDeop(CommandDispatcher<CommandSource> d) {
-        d.register(literal("deop").requires(s -> s.hasPermission(3))
+        d.register(literal("deop").requires(CommandSource.needs(3))
                 .then(argument("targets", GameProfileArgument.gameProfile())
                         .suggests(ask((c, b) -> SharedSuggestions.suggest(c.getSource().getServer().lists().getOps().getUserList(), b)))
                         .executes(c -> deopPlayers(c.getSource(), GameProfileArgument.getGameProfiles(c, "targets")))));
@@ -139,7 +139,7 @@ public final class PlayerListCommands {
     // ------------------------------------------------------------------ whitelist
 
     public static void registerWhitelist(CommandDispatcher<CommandSource> d) {
-        d.register(literal("whitelist").requires(s -> s.hasPermission(3))
+        d.register(literal("whitelist").requires(CommandSource.needs(3))
                 .then(literal("on").executes(c -> enableWhitelist(c.getSource())))
                 .then(literal("off").executes(c -> disableWhitelist(c.getSource())))
                 .then(literal("list").executes(c -> showList(c.getSource())))
@@ -225,7 +225,7 @@ public final class PlayerListCommands {
     // ------------------------------------------------------------------ ban / ban-ip / banlist / pardon / pardon-ip
 
     public static void registerBan(CommandDispatcher<CommandSource> d) {
-        d.register(literal("ban").requires(s -> s.hasPermission(3))
+        d.register(literal("ban").requires(CommandSource.needs(3))
                 .then(argument("targets", GameProfileArgument.gameProfile())
                         .executes(c -> banPlayers(c.getSource(), GameProfileArgument.getGameProfiles(c, "targets"), null))
                         .then(argument("reason", MessageArgument.message())
@@ -251,7 +251,7 @@ public final class PlayerListCommands {
     }
 
     public static void registerBanIp(CommandDispatcher<CommandSource> d) {
-        d.register(literal("ban-ip").requires(s -> s.hasPermission(3))
+        d.register(literal("ban-ip").requires(CommandSource.needs(3))
                 .then(argument("target", Arguments.word())
                         .executes(c -> banIpOrName(c.getSource(), c.getArgument("target", String.class), null))
                         .then(argument("reason", MessageArgument.message())
@@ -282,7 +282,7 @@ public final class PlayerListCommands {
     }
 
     public static void registerBanList(CommandDispatcher<CommandSource> d) {
-        d.register(literal("banlist").requires(s -> s.hasPermission(3))
+        d.register(literal("banlist").requires(CommandSource.needs(3))
                 .executes(c -> {
                     PlayerLists lists = c.getSource().getServer().lists();
                     List<BanListEntry<?>> all = new ArrayList<>(lists.getBans().getEntries());
@@ -307,7 +307,7 @@ public final class PlayerListCommands {
     }
 
     public static void registerPardon(CommandDispatcher<CommandSource> d) {
-        d.register(literal("pardon").requires(s -> s.hasPermission(3))
+        d.register(literal("pardon").requires(CommandSource.needs(3))
                 .then(argument("targets", GameProfileArgument.gameProfile())
                         .suggests(ask((c, b) -> SharedSuggestions.suggest(c.getSource().getServer().lists().getBans().getUserList(), b)))
                         .executes(c -> pardonPlayers(c.getSource(), GameProfileArgument.getGameProfiles(c, "targets")))));
@@ -328,7 +328,7 @@ public final class PlayerListCommands {
     }
 
     public static void registerPardonIp(CommandDispatcher<CommandSource> d) {
-        d.register(literal("pardon-ip").requires(s -> s.hasPermission(3))
+        d.register(literal("pardon-ip").requires(CommandSource.needs(3))
                 .then(argument("target", Arguments.word())
                         .suggests(ask((c, b) -> SharedSuggestions.suggest(c.getSource().getServer().lists().getIpBans().getUserList(), b)))
                         .executes(c -> unban(c.getSource(), c.getArgument("target", String.class)))));

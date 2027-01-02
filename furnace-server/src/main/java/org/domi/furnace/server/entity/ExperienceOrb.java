@@ -17,7 +17,8 @@ public final class ExperienceOrb extends Entity {
 
     private int age;
     private int health = 5;
-    public int value;
+    /** 이 구슬 하나의 값(합친 개수를 뺀 것) — 클라이언트가 크기를 고르는 데이터. */
+    public static final int DATA_VALUE = EntityDataIds.ExperienceOrb_DATA_VALUE;
     private int count = 1;
     private Player followingPlayer;
     /** Paper: 구슬을 낸 엔티티·원인 엔티티(플레이어 등)의 UUID 와 생성 까닭(Bukkit ExperienceOrb.SpawnReason 이름, 기본 UNKNOWN). */
@@ -38,7 +39,7 @@ public final class ExperienceOrb extends Entity {
         setPos(x, y, z);
         setYRot((float) (random.nextDouble() * 360.0));
         setDeltaMovement((random.nextDouble() * 0.2F - 0.1F) * 2.0, random.nextDouble() * 0.2 * 2.0, (random.nextDouble() * 0.2F - 0.1F) * 2.0);
-        this.value = value;
+        setValue(value);
     }
 
     /** Paper ExperienceOrb(level, x, y, z, value, reason, trigger, source): 까닭이 null 이면 UNKNOWN. */
@@ -56,12 +57,18 @@ public final class ExperienceOrb extends Entity {
 
     @Override protected double defaultGravity() { return 0.03; }
 
-    public int value() { return value; }
+    public int value() { return (Integer) entityData.get(DATA_VALUE); }
 
     public int count() { return count; }
 
     /** CraftExperienceOrb.setExperience·setCount: 필드만 바꾼다(Paper 와 같이 보이는 구슬은 그대로). */
-    public void setValue(int value) { this.value = value; }
+    public void setValue(int value) { entityData.set(DATA_VALUE, value); }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_VALUE, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0);
+    }
 
     public void setCount(int count) { this.count = count; }
 
@@ -81,27 +88,21 @@ public final class ExperienceOrb extends Entity {
     public void absorbNearbyOnSpawn(ChunkLevel level, double r) {
         // Paper experience-merge-max-value(-1 = 제한 없음): 이 값 이상인 구슬은 합치지 않고, 넘치는 몫은 상대 구슬에 남긴다
         int max = level.game().i(org.domi.furnace.server.config.game.GameKeys.EXP_MERGE_MAX);
-        if (max > 0 && value >= max) return;
+        if (max > 0 && value() >= max) return;
         for (Entity e : level.getEntitiesOfType(ExperienceOrb.class, boundingBox().inflate(r, r, r), x -> x != this)) {
             ExperienceOrb o = (ExperienceOrb) e;
-            if (o.isRemoved() || o.count != count || max > 0 && o.value >= max) continue;
-            long total = (long) value + (long) o.value;
+            if (o.isRemoved() || o.count != count || max > 0 && o.value() >= max) continue;
+            long total = (long) value() + (long) o.value();
             if ((int) total < 0) continue;
             if (!level.gameEvents().experienceOrbMerge(this, o)) continue;   // Paper ExperienceOrbMergeEvent
             if (max > 0 && total > max) {
-                o.value = (int) (total - max);
-                value = max;
+                o.setValue((int) (total - max));
+                setValue(max);
                 continue;   // Paper 도 다음 구슬로 간다
             }
-            value = (int) total;
+            setValue((int) total);
             o.discard();
         }
-    }
-
-    /** 클라이언트에 보내는 값은 합친 개수를 뺀 이 구슬 하나의 값(add_experience_orb 의 short). */
-    @Override
-    public org.domi.furnace.server.net.protocol.Packet customSpawnPacket(double bx, double by, double bz) {
-        return new org.domi.furnace.server.net.protocol.play.AddExperienceOrb(id(), bx, by, bz, value);
     }
 
     @Override
@@ -180,9 +181,9 @@ public final class ExperienceOrb extends Entity {
         return false;
     }
 
-    private boolean canMerge(ExperienceOrb o) { return o != this && canMerge(o, id(), value); }
+    private boolean canMerge(ExperienceOrb o) { return o != this && canMerge(o, id(), value()); }
 
-    private static boolean canMerge(ExperienceOrb o, int id, int value) { return !o.isRemoved() && (o.id() - id) % 40 == 0 && o.value == value; }
+    private static boolean canMerge(ExperienceOrb o, int id, int value) { return !o.isRemoved() && (o.id() - id) % 40 == 0 && o.value() == value; }
 
     private void merge(ExperienceOrb o) {
         if (!level.gameEvents().experienceOrbMerge(this, o)) return;   // Paper ExperienceOrbMergeEvent
@@ -205,7 +206,7 @@ public final class ExperienceOrb extends Entity {
         if (player.takeXpDelay == 0 && level.gameEvents().playerPickupExperience(player, this)) {   // Paper PlayerPickupExperienceEvent
             player.takeXpDelay = level.gameEvents().playerExpCooldownChange(player, 2, org.domi.furnace.api.event.player.PlayerExpCooldownChangeEvent.Reason.PICKUP_ORB);   // Paper PlayerExpCooldownChangeEvent
             player.take(this, 1);
-            int rest = repairPlayerItems(player, value);
+            int rest = repairPlayerItems(player, value());
             if (rest > 0) player.vitals().giveExperiencePoints(level.gameEvents().playerExpChange(player, rest));   // 플러그인 PlayerExpChangeEvent
             count--;
             if (count == 0) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.PICKUP);
@@ -276,7 +277,7 @@ public final class ExperienceOrb extends Entity {
     protected void addAdditionalSaveData(NbtCompound tag) {
         tag.putShort("Health", (short) health);
         tag.putShort("Age", (short) age);
-        tag.putShort("Value", (short) value);
+        tag.putShort("Value", (short) value());
         tag.putInt("Count", count);
         NbtCompound paper = new NbtCompound();   // Paper savePaperNBT: 늘 "Paper.ExpData"(빈 것도), 까닭은 UNKNOWN 이 아닐 때만
         if (sourceEntityId != null) paper.putIntArray("source", uuidToInts(sourceEntityId));
@@ -289,7 +290,7 @@ public final class ExperienceOrb extends Entity {
     protected void readAdditionalSaveData(NbtCompound tag) {
         health = tag.getShort("Health");
         age = tag.getShort("Age");
-        value = tag.getShort("Value");
+        setValue(tag.getShort("Value"));
         count = Math.max(tag.getIntOr0("Count"), 1);
         if (tag.tags().get("Paper.ExpData") instanceof NbtCompound paper) {   // Paper loadPaperNBT
             if (paper.tags().get("source") instanceof int[] u && u.length == 4) sourceEntityId = uuidFromInts(u);

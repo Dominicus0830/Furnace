@@ -25,7 +25,7 @@ public final class TickCommand {
     private static final long NANOS_PER_MILLISECOND = 1_000_000L;
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("tick").requires(s -> s.hasPermission(3))
+        d.register(literal("tick").requires(CommandSource.needs(3))
                 .then(literal("query").executes(c -> tickQuery(c.getSource())))
                 .then(literal("rate").then(argument("rate", Arguments.floatArg(1.0F, 10000.0F))
                         .suggests((c, b) -> SharedSuggestions.suggest(new String[] {String.valueOf(20)}, b))

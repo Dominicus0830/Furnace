@@ -63,7 +63,7 @@ public final class CloneCommand {
     private record Entry(Pos pos, int state, NbtCompound tag, CustomBlockEntry custom) { }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("clone").requires(s -> s.hasPermission(2))
+        d.register(literal("clone").requires(CommandSource.needs(2))
                 .then(corners(c -> c.getSource().level()))
                 .then(literal("from").then(argument("sourceDimension", DimensionArgument.dimension())
                         .then(corners(c -> DimensionArgument.getDimension(c, "sourceDimension"))))));

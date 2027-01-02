@@ -329,6 +329,13 @@ public final class CommandSource {
 
     public ServerCore getServer() { return server; }
 
+    /** Commands.hasPermission(level): 명령 노드의 조건. 단계가 0 보다 크면 클라이언트에 "제한된 명령"으로 알려, 글자를 눌러 실행할 때 확인 창이 뜬다. */
+    public record PermissionCheck(int requiredLevel) implements java.util.function.Predicate<CommandSource> {
+        @Override public boolean test(CommandSource s) { return s.hasPermission(requiredLevel); }
+    }
+
+    public static PermissionCheck needs(int level) { return new PermissionCheck(level); }
+
     public boolean hasPermission(int lvl) { return permissionLevel >= lvl; }
 
     public int permissionLevel() { return permissionLevel; }

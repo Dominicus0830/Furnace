@@ -220,7 +220,10 @@ public final class ComponentPatch {
         }
     }
 
-    public static ComponentPatch read(ByteBuf buf) {
+    public static ComponentPatch read(ByteBuf buf) { return read(buf, false); }
+
+    /** delimited(DELIMITED_STREAM_CODEC): 값마다 바이트 길이가 앞에 붙고, 그 길이를 다 읽어야 한다. */
+    static ComponentPatch read(ByteBuf buf, boolean delimited) {
         int added = Types.readVarInt(buf);
         int removed = Types.readVarInt(buf);
         if (added == 0 && removed == 0) return EMPTY;
@@ -230,7 +233,15 @@ public final class ComponentPatch {
         LinkedHashMap<String, Object> out = new LinkedHashMap<>();
         for (int k = 0; k < added; k++) {
             ComponentType t = DataComponents.byNetworkId(Types.readVarInt(buf));
-            out.put(t.name(), t.network().read(buf));
+            if (!delimited) {
+                out.put(t.name(), t.network().read(buf));
+                continue;
+            }
+            int length = Types.readVarInt(buf);
+            if (length < 0 || length > buf.readableBytes()) throw new CodecException("Buffer size " + length + " is larger than allowed");
+            ByteBuf value = buf.readSlice(length);
+            out.put(t.name(), t.network().read(value));
+            if (value.isReadable()) throw new CodecException("Component " + t.name() + " left " + value.readableBytes() + " unread bytes");
         }
         for (int k = 0; k < removed; k++) {
             ComponentType t = DataComponents.byNetworkId(Types.readVarInt(buf));

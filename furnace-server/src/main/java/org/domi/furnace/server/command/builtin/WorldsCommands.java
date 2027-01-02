@@ -31,7 +31,7 @@ public final class WorldsCommands {
     private WorldsCommands() {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("worlds").requires(s -> s.hasPermission(3))
+        d.register(literal("worlds").requires(CommandSource.needs(3))
                 .then(literal("list").executes(c -> list(c.getSource())))
                 .then(literal("create").then(argument("name", Arguments.word())
                         .executes(c -> create(c, null, null, null))

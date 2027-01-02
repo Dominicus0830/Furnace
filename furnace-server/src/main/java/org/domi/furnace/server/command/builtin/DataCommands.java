@@ -451,7 +451,7 @@ public final class DataCommands {
     }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        LiteralArgumentBuilder<CommandSource> root = literal("data").requires(s -> s.hasPermission(2));
+        LiteralArgumentBuilder<CommandSource> root = literal("data").requires(CommandSource.needs(2));
         for (DataProvider target : TARGET_PROVIDERS) {
             root.then(target.wrap(literal("merge"), b -> b.then(argument("nbt", CompoundTagArgument.compoundTag())
                             .executes(c -> mergeData(c, target, CompoundTagArgument.getCompoundTag(c, "nbt"))))))

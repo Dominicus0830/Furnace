@@ -37,7 +37,7 @@ public final class FurnaceAdminCommands {
                           TickTimeRing.Stats tick, List<Regionizer.RegionInfo> regions, List<String[]> workers) {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("furnace").requires(s -> s.hasPermission(3))
+        d.register(literal("furnace").requires(CommandSource.needs(3))
                 .then(literal("threads").executes(c -> send(c.getSource(), threadsReport(global(c.getSource().getServer()), dims(c.getSource().getServer())))))
                 .then(literal("regions").executes(c -> regions(c.getSource(), DEFAULT_REGION_LIMIT))
                         .then(argument("limit", Arguments.integer(1, MAX_REGION_LIMIT))

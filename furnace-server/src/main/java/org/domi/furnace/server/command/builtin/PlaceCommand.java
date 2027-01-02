@@ -100,7 +100,7 @@ public final class PlaceCommand {
             (c, b) -> SharedSuggestions.suggest(templateIds(c.getSource().level()), b);
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("place").requires(s -> s.hasPermission(2))
+        d.register(literal("place").requires(CommandSource.needs(2))
                 .then(literal("feature")
                         .then(argument("feature", ResourceKeyArgument.key("minecraft:worldgen/configured_feature",
                                         () -> worldgenIds(WorldgenPacks.Kind.CONFIGURED_FEATURE)))

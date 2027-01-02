@@ -27,7 +27,8 @@ public final class ItemNames {
 
     /** ItemStack.getHoverName: custom_name, 없으면 책 제목(written_book_content 의 빈칸 아닌 제목), 없으면 getItemName. */
     public static Text hoverName(ItemStack s) {
-        if (ItemTools.component(s, "minecraft:custom_name") instanceof String str) return FlatText.parse(str);
+        Object custom = ItemTools.component(s, "minecraft:custom_name");
+        if (custom != null) return Codecs.text(custom);
         if (ItemTools.component(s, "minecraft:written_book_content") instanceof Map<?, ?> book) {
             Object t = book.get("title");
             Object raw = t instanceof Map<?, ?> f ? f.get("raw") : t;   // Filterable: 글자 하나 또는 {raw, filtered}
@@ -73,7 +74,8 @@ public final class ItemNames {
             default -> {}
         }
         if (s == null || s.isEmpty()) return Text.translatable(descriptionId(item));   // AirItem.getName
-        return ItemTools.component(s, "minecraft:item_name") instanceof String name ? FlatText.parse(name) : Text.empty();
+        Object name = ItemTools.component(s, "minecraft:item_name");
+        return name == null ? Text.empty() : Codecs.text(name);
     }
 
     /** Item.getDescriptionId: 아이템 기본 번역 키. */

@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.inventory;
 
 import java.util.Optional;
-import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponentExactPredicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;

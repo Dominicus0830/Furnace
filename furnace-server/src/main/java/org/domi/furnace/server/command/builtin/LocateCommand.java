@@ -55,7 +55,7 @@ public final class LocateCommand {
     });
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("locate").requires(s -> s.hasPermission(2))
+        d.register(literal("locate").requires(CommandSource.needs(2))
             .then(literal("structure").then(argument("structure", ResourceOrTagKeyArgument.resourceOrTagKey("minecraft:worldgen/structure"))
                 .executes(LocateCommand::locateStructure)))
             .then(literal("biome").then(argument("biome", ResourceOrTagKeyArgument.resourceOrTag(BIOME_REGISTRY))

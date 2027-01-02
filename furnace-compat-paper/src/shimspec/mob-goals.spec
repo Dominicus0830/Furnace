@@ -74,7 +74,7 @@ class net.minecraft.world.entity.ai.goal.AvoidEntityGoal
 class net.minecraft.world.entity.ai.goal.BegGoal
   lookDistance:F => goal port
   lookTime:I => goal port write
-  wolf:Lnet/minecraft/world/entity/animal/Wolf; => goal-own port
+  wolf:Lnet/minecraft/world/entity/animal/wolf/Wolf; => goal-own port
   player:Lnet/minecraft/world/entity/player/Player; => goal-own port write
   level:Lnet/minecraft/server/level/ServerLevel; => goal-own port
   begTargeting:Lnet/minecraft/world/entity/ai/targeting/TargetingConditions; => goal-own port

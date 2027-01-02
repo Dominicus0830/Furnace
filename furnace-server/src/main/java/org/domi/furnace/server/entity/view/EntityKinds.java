@@ -33,7 +33,7 @@ public final class EntityKinds {
             "minecraft:eye_of_ender", "minecraft:falling_block", "minecraft:firework_rocket", "minecraft:furnace_minecart", "minecraft:glow_item_frame",
             "minecraft:hopper_minecart", "minecraft:interaction", "minecraft:item", "minecraft:item_display", "minecraft:item_frame",
             "minecraft:ominous_item_spawner", "minecraft:fireball", "minecraft:leash_knot", "minecraft:lightning_bolt", "minecraft:llama_spit",
-            "minecraft:marker", "minecraft:minecart", "minecraft:painting", "minecraft:potion", "minecraft:shulker_bullet", "minecraft:small_fireball",
+            "minecraft:marker", "minecraft:minecart", "minecraft:painting", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:shulker_bullet", "minecraft:small_fireball",
             "minecraft:snowball", "minecraft:spawner_minecart", "minecraft:spectral_arrow", "minecraft:text_display", "minecraft:tnt",
             "minecraft:tnt_minecart", "minecraft:trident", "minecraft:wind_charge", "minecraft:wither_skull", "minecraft:fishing_bobber");
 

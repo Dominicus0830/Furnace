@@ -150,7 +150,7 @@ class NmsVillagersTest {
         BuiltInRegistries.FROG_VARIANT.listElements().forEach(h -> frogs.add(h.key().location().toString()));
         assertEquals(List.of("minecraft:temperate", "minecraft:warm", "minecraft:cold"), frogs);
         assertEquals("minecraft:textures/entity/frog/warm_frog.png",
-                BuiltInRegistries.FROG_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.FrogVariant.WARM).texture().toString());
+                BuiltInRegistries.FROG_VARIANT.getValueOrThrow(net.minecraft.world.entity.animal.frog.FrogVariant.WARM).texture().toString());
         var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(ResourceLocation.parse("x:y")));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", direct, "test"),
                 "등록되지 않은 무늬는 바닐라 holderRegistry 코덱처럼 실패");
@@ -177,7 +177,7 @@ class NmsVillagersTest {
         var woods = wolves.getValue(ResourceLocation.parse("minecraft:woods"));
         assertEquals(1, woods.biomes().size());
         assertTrue(woods.biomes().get(0).is(ResourceLocation.parse("minecraft:forest")));
-        assertEquals(woods, new net.minecraft.world.entity.animal.WolfVariant(ResourceLocation.parse("minecraft:entity/wolf/wolf_woods"),
+        assertEquals(woods, new net.minecraft.world.entity.animal.wolf.WolfVariant(ResourceLocation.parse("minecraft:entity/wolf/wolf_woods"),
                 ResourceLocation.parse("minecraft:entity/wolf/wolf_woods_tame"), ResourceLocation.parse("minecraft:entity/wolf/wolf_woods_angry"), woods.biomes()),
                 "같음은 적힌 꼴 셋과 바이옴 묶음");
 

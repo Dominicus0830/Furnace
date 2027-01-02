@@ -137,7 +137,7 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.animal.Rabbit> RABBIT = (EntityType) of(ResourceLocation.withDefaultNamespace("rabbit"));
     public static final EntityType<net.minecraft.world.entity.monster.Ravager> RAVAGER = (EntityType) of(ResourceLocation.withDefaultNamespace("ravager"));
     public static final EntityType<net.minecraft.world.entity.animal.Salmon> SALMON = (EntityType) of(ResourceLocation.withDefaultNamespace("salmon"));
-    public static final EntityType<net.minecraft.world.entity.animal.Sheep> SHEEP = (EntityType) of(ResourceLocation.withDefaultNamespace("sheep"));
+    public static final EntityType<net.minecraft.world.entity.animal.sheep.Sheep> SHEEP = (EntityType) of(ResourceLocation.withDefaultNamespace("sheep"));
     public static final EntityType<net.minecraft.world.entity.monster.Shulker> SHULKER = (EntityType) of(ResourceLocation.withDefaultNamespace("shulker"));
     public static final EntityType<net.minecraft.world.entity.projectile.ShulkerBullet> SHULKER_BULLET = (EntityType) of(ResourceLocation.withDefaultNamespace("shulker_bullet"));
     public static final EntityType<net.minecraft.world.entity.monster.Silverfish> SILVERFISH = (EntityType) of(ResourceLocation.withDefaultNamespace("silverfish"));
@@ -174,7 +174,7 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.boss.wither.WitherBoss> WITHER = (EntityType) of(ResourceLocation.withDefaultNamespace("wither"));
     public static final EntityType<net.minecraft.world.entity.monster.WitherSkeleton> WITHER_SKELETON = (EntityType) of(ResourceLocation.withDefaultNamespace("wither_skeleton"));
     public static final EntityType<net.minecraft.world.entity.projectile.WitherSkull> WITHER_SKULL = (EntityType) of(ResourceLocation.withDefaultNamespace("wither_skull"));
-    public static final EntityType<net.minecraft.world.entity.animal.Wolf> WOLF = (EntityType) of(ResourceLocation.withDefaultNamespace("wolf"));
+    public static final EntityType<net.minecraft.world.entity.animal.wolf.Wolf> WOLF = (EntityType) of(ResourceLocation.withDefaultNamespace("wolf"));
     public static final EntityType<net.minecraft.world.entity.monster.Zoglin> ZOGLIN = (EntityType) of(ResourceLocation.withDefaultNamespace("zoglin"));
     public static final EntityType<net.minecraft.world.entity.monster.Zombie> ZOMBIE = (EntityType) of(ResourceLocation.withDefaultNamespace("zombie"));
     public static final EntityType<net.minecraft.world.entity.animal.horse.ZombieHorse> ZOMBIE_HORSE = (EntityType) of(ResourceLocation.withDefaultNamespace("zombie_horse"));

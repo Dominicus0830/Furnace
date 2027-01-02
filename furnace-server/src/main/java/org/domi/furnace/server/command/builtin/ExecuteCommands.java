@@ -68,8 +68,8 @@ public final class ExecuteCommands {
     private ExecuteCommands() { }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        LiteralCommandNode<CommandSource> execute = d.register(literal("execute").requires(s -> s.hasPermission(2)));
-        d.register(literal("execute").requires(s -> s.hasPermission(2))
+        LiteralCommandNode<CommandSource> execute = d.register(literal("execute").requires(CommandSource.needs(2)));
+        d.register(literal("execute").requires(CommandSource.needs(2))
                 .then(literal("run").redirect(d.getRoot()))
                 .then(literal("as").then(argument("targets", EntityArgument.entities())
                         .forkReading(execute, c -> entities(c, "targets", (s, e) -> s.withEntity(e.entity())))))

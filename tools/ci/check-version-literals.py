@@ -36,7 +36,7 @@ def check_table(table, now):
     for name, value in zip(COLUMNS, cur[0]):
         if now.get(name) != value:
             bad.append(f"{name}: minecraft.properties 는 {now.get(name)}, version-values.tsv 의 {cur[0][0]} 줄은 {value}")
-    prints = [r[5] for r in table]
+    prints = [r[5] for r in table if r[5] != "-"]   # 1.21.5 부터 Paper 에 값이 없다
     if len(set(prints)) != len(prints):
         bad.append("version-values.tsv 의 paperMappings 가 두 판에서 같다 — 옛 판의 값을 베꼈다")
     return bad
@@ -44,7 +44,7 @@ def check_table(table, now):
 
 def patterns(table, now=None):
     """(문자열에서 찾을 것, 코드의 숫자로 찾을 것). 내려받기 해시(7 칸부터)는 코드에 한 번 적는 값이라 지금 판이 아닌 것만 찾는다."""
-    words = [re.escape(r[0]) for r in table] + [re.escape(r[3]) for r in table] + [r[5] for r in table]
+    words = [re.escape(r[0]) for r in table] + [re.escape(r[3]) for r in table] + [r[5] for r in table if r[5] != "-"]
     words += [h for r in table if r[0] != now for h in r[6:]]
     nums = [n for r in table for n in (r[1], r[2])]
     return re.compile(r"(?<![\w.])(?:" + "|".join(words) + r")(?![\w]|\.\d)"), re.compile(r"(?<![\w.$])(?:" + "|".join(nums) + r")(?![\w.])")

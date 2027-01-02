@@ -1,4 +1,4 @@
-// 바닐라 1.21.3 데이터 컴포넌트 67종(DataComponents) — 레지스트리 순서 = 네트워크 id.
+// 바닐라 데이터 컴포넌트 전부(DataComponents) — 레지스트리 순서 = 네트워크 id.
 // 각 종류의 저장 코덱·네트워크 코덱은 바닐라 레코드 코덱과 같은 필드 이름·기본값·생략 규칙을 따른다.
 package org.domi.furnace.server.item;
 
@@ -58,25 +58,23 @@ public final class DataComponents {
 
     // ------------------------------------------------------------------ 공통 조각
 
-    private static final PCodec TEXT = PCodec.TEXT_FLAT;
+    private static final PCodec TEXT = Codecs.TEXT_TREE;
 
-    /** ItemEnchantments: {levels: {인챈트: 1..255}, show_in_tooltip?=true}, 또는 levels 맵만. */
-    private static final PCodec ENCHANT_LEVELS = PCodec.map(PCodec.registryId("minecraft:enchantment"), PCodec.intRange(1, 255));
-    private static final PCodec ENCHANTMENTS = PCodec.alternative(
-            record(req("levels", ENCHANT_LEVELS), opt("show_in_tooltip", PCodec.BOOL, true)),
-            ENCHANT_LEVELS, levels -> {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("levels", levels);
-                return m;
-            });
+    /** ItemEnchantments: {인챈트: 1..255}. */
+    private static final PCodec ENCHANTMENTS = PCodec.map(PCodec.registryId("minecraft:enchantment"), PCodec.intRange(1, 255));
+    private static final NCodec ENCHANTMENTS_STREAM = NCodec.map(NCodec.registryId("minecraft:enchantment"), NCodec.VAR_INT, Integer.MAX_VALUE);
 
-    private static final NCodec ENCHANTMENTS_STREAM = NCodec.record(
-            f("levels", NCodec.map(NCodec.registryId("minecraft:enchantment"), NCodec.VAR_INT, Integer.MAX_VALUE)),
-            fDef("show_in_tooltip", NCodec.BOOL, true));
+    /** 툴팁에서 감추기(TooltipDisplay): 통째로 감추거나 컴포넌트마다 감춘다. */
+    private static final PCodec TOOLTIP_DISPLAY = record(opt("hide_tooltip", PCodec.BOOL, false),
+            opt("hidden_components", new PCodec() {
+                public Object normalize(Object in) { return require((String) PCodec.RESOURCE_LOCATION.normalize(in)).name(); }
+                public Object toNbt(Object v) { return v; }
+            }.listOf().post(DataComponents::distinct), List.of()));
+    private static final NCodec TOOLTIP_DISPLAY_STREAM = NCodec.record(fDef("hide_tooltip", NCodec.BOOL, false),
+            fDef("hidden_components", NCodec.VAR_INT.map(id -> byNetworkId((Integer) id).name(), n -> networkId(require((String) n)))
+                    .listOf().map(DataComponents::distinct, v -> v), List.of()));
 
-    /** show_in_tooltip 하나만 있는 레코드(Unbreakable 등). */
-    private static final PCodec TOOLTIP_ONLY = record(opt("show_in_tooltip", PCodec.BOOL, true));
-    private static final NCodec TOOLTIP_ONLY_STREAM = NCodec.record(fDef("show_in_tooltip", NCodec.BOOL, true));
+    private static Object distinct(Object list) { return new ArrayList<>(new java.util.LinkedHashSet<>(Val.list(list))); }
 
     // 블록 술어(AdventureModePredicate)
     private static final PCodec VALUE_MATCHER = new PCodec() {
@@ -90,18 +88,18 @@ public final class DataComponents {
         public Object normalize(Object in) { return PCodec.COMPOUND.normalize(in); }
         public Object toNbt(Object v) { return Snbt.write(v); }
     };
-    private static final PCodec BLOCK_PREDICATE = record(optEmpty("blocks", Codecs.holderSet("minecraft:block")),
-            optEmpty("state", STATE_PROPERTIES), optEmpty("nbt", NBT_PREDICATE));
-    /** ExtraCodecs.nonEmptyList(BlockPredicate 리스트). */
-    private static final PCodec BLOCK_PREDICATES = BLOCK_PREDICATE.listOf().validate(v -> !((List<?>) v).isEmpty(), v -> "List must have contents");
-    private static final PCodec ADVENTURE_PREDICATE = PCodec.alternative(
-            record(req("predicates", BLOCK_PREDICATES), opt("show_in_tooltip", PCodec.BOOL, true)),
-            // 전체 꼴이 어떤 이유로든 실패하면 같은 객체를 블록 술어 하나로 다시 읽는다(바닐라 SINGLE 대체 — 보통 {} 가 된다)
-            BLOCK_PREDICATE, p -> {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("predicates", new ArrayList<>(List.of(p)));
-                return m;
-            });
+    private static final PCodec BLOCK_PREDICATE = PCodec.lazy(() -> record(optEmpty("blocks", Codecs.holderSet("minecraft:block")),
+            optEmpty("state", STATE_PROPERTIES), optEmpty("nbt", NBT_PREDICATE),
+            opt("components", ItemPredicates.EXACT_COMPONENTS, Map.of()), opt("predicates", ItemPredicates.PARTIAL_COMPONENTS, Map.of())));
+    /** ExtraCodecs.compactListCodec(블록 술어, 비지 않은 리스트): 하나면 그 술어만, 아니면 리스트. */
+    private static final PCodec ADVENTURE_PREDICATE = new PCodec() {
+        private final PCodec list = BLOCK_PREDICATE.listOf().validate(v -> !((List<?>) v).isEmpty(), v -> "List must have contents");
+        public Object normalize(Object in) { return Val.isList(in) ? compact(list.normalize(in)) : BLOCK_PREDICATE.normalize(in); }
+        public Object toNbt(Object v) { return Val.isList(v) ? list.toNbt(v) : BLOCK_PREDICATE.toNbt(v); }
+    };
+
+    private static Object compact(Object list) { return ((List<?>) list).size() == 1 ? ((List<?>) list).get(0) : list; }
+
     private static final NCodec VALUE_MATCHER_STREAM = new NCodec() {
         private final NCodec ranged = NCodec.record(fOpt("min", NCodec.STRING), fOpt("max", NCodec.STRING));
         public Object read(io.netty.buffer.ByteBuf buf) { return buf.readBoolean() ? NCodec.STRING.read(buf) : ranged.read(buf); }
@@ -130,30 +128,101 @@ public final class DataComponents {
             }
         }
     };
+    /** DataComponentExactPredicate: (종류 번호, 값) 리스트. */
+    private static final NCodec EXACT_COMPONENTS_STREAM = new NCodec() {
+        public Object read(io.netty.buffer.ByteBuf buf) {
+            int n = org.domi.furnace.server.net.io.Types.readVarInt(buf);
+            Map<String, Object> m = new LinkedHashMap<>();
+            for (int k = 0; k < n; k++) {
+                ComponentType t = byNetworkId(org.domi.furnace.server.net.io.Types.readVarInt(buf));
+                m.put(t.name(), t.network().read(buf));
+            }
+            return m;
+        }
+        public void write(io.netty.buffer.ByteBuf buf, Object v) {
+            Map<String, Object> m = Val.map(v);
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, m.size());
+            for (var e : m.entrySet()) {
+                ComponentType t = require(e.getKey());
+                org.domi.furnace.server.net.io.Types.writeVarInt(buf, networkId(t));
+                t.network().write(buf, e.getValue());
+            }
+        }
+    };
+    /** DataComponentPredicate.STREAM_CODEC: (술어 종류 번호, 술어 NBT) 리스트, 많아야 64개. */
+    private static final NCodec PARTIAL_COMPONENTS_STREAM = new NCodec() {
+        public Object read(io.netty.buffer.ByteBuf buf) {
+            int n = org.domi.furnace.server.net.io.Types.readVarInt(buf);
+            if (n > 64) throw new CodecException(n + " elements exceeded max size of: 64");
+            Map<String, Object> m = new LinkedHashMap<>();
+            for (int k = 0; k < n; k++) {
+                String type = (String) NCodec.enumById(ItemPredicates.SUB_PREDICATE_TYPES).read(buf);
+                Object tag = NbtVals.readNetwork(buf);
+                if (tag == null) throw new CodecException("Missing component predicate value");
+                m.put(type, tag);
+            }
+            return ItemPredicates.PARTIAL_COMPONENTS.normalize(m);
+        }
+        public void write(io.netty.buffer.ByteBuf buf, Object v) {
+            var c = (org.domi.furnace.server.net.io.nbt.NbtCompound) ItemPredicates.PARTIAL_COMPONENTS.toNbt(v);
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, c.tags().size());
+            for (var e : c.tags().entrySet()) {
+                NCodec.enumById(ItemPredicates.SUB_PREDICATE_TYPES).write(buf, e.getKey());
+                NbtVals.writeNetwork(buf, e.getValue());
+            }
+        }
+    };
     private static final NCodec BLOCK_PREDICATE_STREAM = NCodec.record(fOpt("blocks", NCodec.holderSet("minecraft:block")),
-            fOpt("state", STATE_PROPERTIES_STREAM), fOpt("nbt", NCodec.COMPOUND));
-    private static final NCodec ADVENTURE_PREDICATE_STREAM = NCodec.record(
-            f("predicates", BLOCK_PREDICATE_STREAM.listOf()),
-            fDef("show_in_tooltip", NCodec.BOOL, true));
+            fOpt("state", STATE_PROPERTIES_STREAM), fOpt("nbt", NCodec.COMPOUND),
+            fDef("components", EXACT_COMPONENTS_STREAM, Map.of()), fDef("predicates", PARTIAL_COMPONENTS_STREAM, Map.of()));
+    private static final NCodec ADVENTURE_PREDICATE_STREAM = BLOCK_PREDICATE_STREAM.listOf()
+            .map(DataComponents::compact, v -> Val.isList(v) ? v : List.of(v));
 
     // 속성 변경치
     private static final List<String> OPERATIONS = List.of("add_value", "add_multiplied_base", "add_multiplied_total");
-    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body");
+    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle");
+    /** 속성 줄을 툴팁에 어떻게 보일지: 그대로, 감춤, 다른 글로. */
+    private static final List<String> DISPLAY_TYPES = List.of("default", "hidden", "override");
     private static final PCodec ATTRIBUTE_ENTRY = record(req("type", PCodec.registryId("minecraft:attribute")),
             req("id", PCodec.RESOURCE_LOCATION), req("amount", PCodec.DOUBLE), req("operation", PCodec.enumByName(OPERATIONS)),
-            opt("slot", PCodec.enumByName(SLOT_GROUPS), "any"));
-    private static final PCodec ATTRIBUTE_MODIFIERS = PCodec.alternative(
-            record(req("modifiers", ATTRIBUTE_ENTRY.listOf()), opt("show_in_tooltip", PCodec.BOOL, true)),
-            ATTRIBUTE_ENTRY.listOf(), l -> {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("modifiers", l);
-                return m;
-            });
+            opt("slot", PCodec.enumByName(SLOT_GROUPS), "any"), opt("display", new PCodec() {
+                public Object normalize(Object in) {
+                    Map<String, Object> m = Val.map(in);
+                    Object type = m.get("type");
+                    if (type == null) throw new CodecException("Input does not contain a key [type]: MapLike[" + Val.describe(m) + "]");
+                    type = PCodec.enumByName(DISPLAY_TYPES).normalize(type);
+                    if (!type.equals("override")) return new LinkedHashMap<>(Map.of("type", type));
+                    Map<String, Object> out = new LinkedHashMap<>();
+                    out.put("value", record(req("value", TEXT)).normalize(m) instanceof Map<?, ?> v ? v.get("value") : null);
+                    out.put("type", type);
+                    return out;
+                }
+                public Object toNbt(Object v) {
+                    Map<String, Object> m = Val.map(v);
+                    var c = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+                    if (m.get("value") != null) c.put("value", TEXT.toNbt(m.get("value")));
+                    c.putString("type", (String) m.get("type"));
+                    return c;
+                }
+            }, Map.of("type", "default")));
+    private static final PCodec ATTRIBUTE_MODIFIERS = ATTRIBUTE_ENTRY.listOf();
     private static final NCodec ATTRIBUTE_ENTRY_STREAM = NCodec.record(f("type", NCodec.registryId("minecraft:attribute")),
             f("id", NCodec.RESOURCE_LOCATION), f("amount", NCodec.DOUBLE), f("operation", NCodec.enumById(OPERATIONS)),
-            fDef("slot", NCodec.enumById(SLOT_GROUPS), "any"));
-    private static final NCodec ATTRIBUTE_MODIFIERS_STREAM = NCodec.record(f("modifiers", ATTRIBUTE_ENTRY_STREAM.listOf()),
-            fDef("show_in_tooltip", NCodec.BOOL, true));
+            fDef("slot", NCodec.enumById(SLOT_GROUPS), "any"), fDef("display", new NCodec() {
+                public Object read(io.netty.buffer.ByteBuf buf) {
+                    Object type = NCodec.enumById(DISPLAY_TYPES).read(buf);
+                    Map<String, Object> out = new LinkedHashMap<>();
+                    if (type.equals("override")) out.put("value", NCodec.TEXT.read(buf));
+                    out.put("type", type);
+                    return out;
+                }
+                public void write(io.netty.buffer.ByteBuf buf, Object v) {
+                    Map<String, Object> m = Val.map(v);
+                    NCodec.enumById(DISPLAY_TYPES).write(buf, m.get("type"));
+                    if (m.get("type").equals("override")) NCodec.TEXT.write(buf, m.get("value"));
+                }
+            }, Map.of("type", "default")));
+    private static final NCodec ATTRIBUTE_MODIFIERS_STREAM = ATTRIBUTE_ENTRY_STREAM.listOf();
 
     // 상태 효과
     /** MobEffectInstance.Details — 숨은 효과는 같은 모양으로 재귀. show_icon 은 없으면 show_particles 와 같고, 쓸 때는 항상 쓴다. */
@@ -287,10 +356,32 @@ public final class DataComponents {
             fDef("animation", NCodec.enumById(USE_ANIMATIONS), "eat"), fDef("sound", Codecs.SOUND_EVENT_STREAM, "minecraft:entity.generic.eat"),
             fDef("has_consume_particles", NCodec.BOOL, true), fDef("on_consume_effects", CONSUME_EFFECT_STREAM.listOf(), List.of()));
 
-    /** 내성 태그: 저장은 "#태그", 네트워크는 태그 이름. 정규 값은 "#태그". */
-    private static final PCodec DAMAGE_RESISTANT = record(req("types", PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")
-            .post(v -> "#" + PCodec.RESOURCE_LOCATION.normalize(((String) v).substring(1)))));
-    private static final NCodec DAMAGE_RESISTANT_STREAM = NCodec.record(f("types", NCodec.RESOURCE_LOCATION.map(v -> "#" + v, v -> ((String) v).substring(1))));
+    /** TagKey.hashedCodec: 저장은 "#태그", 네트워크는 태그 이름. 정규 값은 "#태그". */
+    private static final PCodec HASHED_TAG = PCodec.STRING.validate(v -> ((String) v).startsWith("#"), v -> "Not a tag id")
+            .post(v -> "#" + PCodec.RESOURCE_LOCATION.normalize(((String) v).substring(1)));
+    private static final NCodec HASHED_TAG_STREAM = NCodec.RESOURCE_LOCATION.map(v -> "#" + v, v -> ((String) v).substring(1));
+    private static final PCodec DAMAGE_RESISTANT = record(req("types", HASHED_TAG));
+    private static final NCodec DAMAGE_RESISTANT_STREAM = NCodec.record(f("types", HASHED_TAG_STREAM));
+
+    // 무기·막기
+    private static final PCodec WEAPON = record(opt("item_damage_per_attack", PCodec.NON_NEGATIVE_INT, 1),
+            opt("disable_blocking_for_seconds", PCodec.NON_NEGATIVE_FLOAT, 0.0f));
+    private static final NCodec WEAPON_STREAM = NCodec.record(fDef("item_damage_per_attack", NCodec.VAR_INT, 1),
+            fDef("disable_blocking_for_seconds", NCodec.FLOAT, 0.0f));
+    private static final List<Object> DEFAULT_REDUCTIONS = List.of(Map.of("base", 0.0f, "factor", 1.0f));
+    private static final Map<String, Object> DEFAULT_ITEM_DAMAGE = Map.of("threshold", 1.0f, "base", 0.0f, "factor", 1.0f);
+    private static final PCodec BLOCKS_ATTACKS = record(opt("block_delay_seconds", PCodec.NON_NEGATIVE_FLOAT, 0.0f),
+            opt("disable_cooldown_scale", PCodec.NON_NEGATIVE_FLOAT, 1.0f),
+            opt("damage_reductions", record(opt("horizontal_blocking_angle", PCodec.POSITIVE_FLOAT, 90.0f),
+                    optEmpty("type", Codecs.holderSet("minecraft:damage_type")), req("base", PCodec.FLOAT), req("factor", PCodec.FLOAT)).listOf(), DEFAULT_REDUCTIONS),
+            opt("item_damage", record(req("threshold", PCodec.NON_NEGATIVE_FLOAT), req("base", PCodec.FLOAT), req("factor", PCodec.FLOAT)), DEFAULT_ITEM_DAMAGE),
+            optEmpty("bypassed_by", HASHED_TAG), optEmpty("block_sound", Codecs.SOUND_EVENT), optEmpty("disabled_sound", Codecs.SOUND_EVENT));
+    private static final NCodec BLOCKS_ATTACKS_STREAM = NCodec.record(fDef("block_delay_seconds", NCodec.FLOAT, 0.0f),
+            fDef("disable_cooldown_scale", NCodec.FLOAT, 1.0f),
+            fDef("damage_reductions", NCodec.record(fDef("horizontal_blocking_angle", NCodec.FLOAT, 90.0f),
+                    fOpt("type", NCodec.holderSet("minecraft:damage_type")), f("base", NCodec.FLOAT), f("factor", NCodec.FLOAT)).listOf(), DEFAULT_REDUCTIONS),
+            fDef("item_damage", NCodec.record(f("threshold", NCodec.FLOAT), f("base", NCodec.FLOAT), f("factor", NCodec.FLOAT)), DEFAULT_ITEM_DAMAGE),
+            fOpt("bypassed_by", HASHED_TAG_STREAM), fOpt("block_sound", Codecs.SOUND_EVENT_STREAM), fOpt("disabled_sound", Codecs.SOUND_EVENT_STREAM));
 
     // 모델 값
     /** RGB_COLOR_CODEC: 수 하나, 또는 0~1 실수 셋(불투명 색). */
@@ -307,34 +398,32 @@ public final class DataComponents {
             fDef("strings", NCodec.STRING.listOf(), List.of()), fDef("colors", NCodec.INT.listOf(), List.of()));
 
     // 장비
-    private static final List<String> EQUIPMENT_SLOTS = List.of("mainhand", "feet", "legs", "chest", "head", "offhand", "body");   // 네트워크 번호 순
+    private static final List<String> EQUIPMENT_SLOTS = List.of("mainhand", "feet", "legs", "chest", "head", "offhand", "body", "saddle");   // 네트워크 번호 순
     private static final PCodec EQUIPPABLE = record(req("slot", PCodec.enumByName(EQUIPMENT_SLOTS)),
             opt("equip_sound", Codecs.SOUND_EVENT, "minecraft:item.armor.equip_generic"), optEmpty("asset_id", PCodec.RESOURCE_LOCATION),
             optEmpty("camera_overlay", PCodec.RESOURCE_LOCATION), optEmpty("allowed_entities", Codecs.holderSet("minecraft:entity_type")),
-            opt("dispensable", PCodec.BOOL, true), opt("swappable", PCodec.BOOL, true), opt("damage_on_hurt", PCodec.BOOL, true));
+            opt("dispensable", PCodec.BOOL, true), opt("swappable", PCodec.BOOL, true), opt("damage_on_hurt", PCodec.BOOL, true),
+            opt("equip_on_interact", PCodec.BOOL, false), opt("can_be_sheared", PCodec.BOOL, false),
+            opt("shearing_sound", Codecs.SOUND_EVENT, "minecraft:item.shears.snip"));
     private static final NCodec EQUIPPABLE_STREAM = NCodec.record(f("slot", NCodec.enumById(EQUIPMENT_SLOTS)),
             fDef("equip_sound", Codecs.SOUND_EVENT_STREAM, "minecraft:item.armor.equip_generic"), fOpt("asset_id", NCodec.RESOURCE_LOCATION),
             fOpt("camera_overlay", NCodec.RESOURCE_LOCATION), fOpt("allowed_entities", NCodec.holderSet("minecraft:entity_type")),
-            fDef("dispensable", NCodec.BOOL, true), fDef("swappable", NCodec.BOOL, true), fDef("damage_on_hurt", NCodec.BOOL, true));
+            fDef("dispensable", NCodec.BOOL, true), fDef("swappable", NCodec.BOOL, true), fDef("damage_on_hurt", NCodec.BOOL, true),
+            fDef("equip_on_interact", NCodec.BOOL, false), fDef("can_be_sheared", NCodec.BOOL, false),
+            fDef("shearing_sound", Codecs.SOUND_EVENT_STREAM, "minecraft:item.shears.snip"));
 
     // 도구
     private static final PCodec TOOL_RULE = record(req("blocks", Codecs.holderSet("minecraft:block")),
             optEmpty("speed", PCodec.POSITIVE_FLOAT), optEmpty("correct_for_drops", PCodec.BOOL));
     private static final PCodec TOOL = record(req("rules", TOOL_RULE.listOf()), opt("default_mining_speed", PCodec.FLOAT, 1.0f),
-            opt("damage_per_block", PCodec.NON_NEGATIVE_INT, 1));
+            opt("damage_per_block", PCodec.NON_NEGATIVE_INT, 1), opt("can_destroy_blocks_in_creative", PCodec.BOOL, true));
     private static final NCodec TOOL_RULE_STREAM = NCodec.record(f("blocks", NCodec.holderSet("minecraft:block")),
             fOpt("speed", NCodec.FLOAT), fOpt("correct_for_drops", NCodec.BOOL));
     private static final NCodec TOOL_STREAM = NCodec.record(f("rules", TOOL_RULE_STREAM.listOf()),
-            fDef("default_mining_speed", NCodec.FLOAT, 1.0f), fDef("damage_per_block", NCodec.VAR_INT, 1));
+            fDef("default_mining_speed", NCodec.FLOAT, 1.0f), fDef("damage_per_block", NCodec.VAR_INT, 1),
+            fDef("can_destroy_blocks_in_creative", NCodec.BOOL, true));
 
     // 염색·지도
-    private static final PCodec DYED_COLOR = PCodec.alternative(record(req("rgb", PCodec.INT), opt("show_in_tooltip", PCodec.BOOL, true)),
-            PCodec.INT, rgb -> {
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("rgb", rgb);
-                return m;
-            });
-    private static final NCodec DYED_COLOR_STREAM = NCodec.record(f("rgb", NCodec.INT), fDef("show_in_tooltip", NCodec.BOOL, true));
     private static final PCodec MAP_DECORATION = record(req("type", PCodec.registryId("minecraft:map_decoration_type")),
             req("x", PCodec.DOUBLE), req("z", PCodec.DOUBLE), req("rotation", PCodec.FLOAT));
 
@@ -371,28 +460,35 @@ public final class DataComponents {
     private static final NCodec WRITABLE_BOOK_STREAM = NCodec.record(fDef("pages",
             NCodec.list(filterableStream(NCodec.string(1024)), 100), List.of()));
     private static final PCodec WRITTEN_BOOK = record(req("title", filterable(PCodec.string(32))), req("author", PCodec.STRING),
-            opt("generation", PCodec.intRange(0, 3), 0), opt("pages", filterable(PCodec.flatText(32767)).listOf(), List.of()),
+            opt("generation", PCodec.intRange(0, 3), 0), opt("pages", filterable(Codecs.textTree(32767)).listOf(), List.of()),
             opt("resolved", PCodec.BOOL, false));
     private static final NCodec WRITTEN_BOOK_STREAM = NCodec.record(f("title", filterableStream(NCodec.string(32))),
             f("author", NCodec.STRING), fDef("generation", NCodec.VAR_INT, 0),
             fDef("pages", filterableStream(NCodec.TEXT).listOf(), List.of()), fDef("resolved", NCodec.BOOL, false));
 
     // 갑옷 장식
-    private static final PCodec TRIM_MATERIAL_DIRECT = record(req("asset_name", PCodec.STRING), req("ingredient", PCodec.registryId("minecraft:item")),
-            opt("override_armor_assets", PCodec.map(PCodec.RESOURCE_LOCATION, PCodec.STRING), Map.of()),
+    /** ExtraCodecs.RESOURCE_PATH_CODEC. */
+    private static final PCodec RESOURCE_PATH = PCodec.STRING.validate(v -> org.domi.furnace.server.data.ResourceId.tryParse("minecraft:" + v) != null,
+            v -> "Invalid string to use as a resource path element: " + v);
+    private static final PCodec TRIM_MATERIAL_DIRECT = record(req("asset_name", RESOURCE_PATH),
+            opt("override_armor_assets", PCodec.map(PCodec.RESOURCE_LOCATION, RESOURCE_PATH), Map.of()),
             req("description", Codecs.TEXT_TREE));
     private static final PCodec TRIM_PATTERN_DIRECT = record(req("asset_id", PCodec.RESOURCE_LOCATION),
-            req("template_item", PCodec.registryId("minecraft:item")), req("description", Codecs.TEXT_TREE), PCodec.orElse("decal", PCodec.BOOL, false));
+            req("description", Codecs.TEXT_TREE), PCodec.orElse("decal", PCodec.BOOL, false));
     private static final PCodec TRIM = record(req("material", Codecs.holder("minecraft:trim_material", TRIM_MATERIAL_DIRECT)),
-            req("pattern", Codecs.holder("minecraft:trim_pattern", TRIM_PATTERN_DIRECT)), opt("show_in_tooltip", PCodec.BOOL, true));
+            req("pattern", Codecs.holder("minecraft:trim_pattern", TRIM_PATTERN_DIRECT)));
     private static final NCodec TRIM_MATERIAL_DIRECT_STREAM = NCodec.record(f("asset_name", NCodec.STRING),
-            f("ingredient", NCodec.registryId("minecraft:item")),
             fDef("override_armor_assets", NCodec.map(NCodec.RESOURCE_LOCATION, NCodec.STRING, Integer.MAX_VALUE), Map.of()),
             f("description", Codecs.TEXT_TREE_STREAM));
     private static final NCodec TRIM_PATTERN_DIRECT_STREAM = NCodec.record(f("asset_id", NCodec.RESOURCE_LOCATION),
-            f("template_item", NCodec.registryId("minecraft:item")), f("description", Codecs.TEXT_TREE_STREAM), f("decal", NCodec.BOOL));
+            f("description", Codecs.TEXT_TREE_STREAM), f("decal", NCodec.BOOL));
+    private static final NCodec TRIM_PATTERN_STREAM = NCodec.holder("minecraft:trim_pattern", TRIM_PATTERN_DIRECT_STREAM);
     private static final NCodec TRIM_STREAM = NCodec.record(f("material", NCodec.holder("minecraft:trim_material", TRIM_MATERIAL_DIRECT_STREAM)),
-            f("pattern", NCodec.holder("minecraft:trim_pattern", TRIM_PATTERN_DIRECT_STREAM)), fDef("show_in_tooltip", NCodec.BOOL, true));
+            f("pattern", TRIM_PATTERN_STREAM));
+
+    /** TrimPattern.STREAM_CODEC: 무늬 홀더(조합법 화면의 장식 칸). */
+    public static void writeTrimPattern(io.netty.buffer.ByteBuf buf, Object pattern) { TRIM_PATTERN_STREAM.write(buf, pattern); }
+
 
     // 엔티티·블록 엔티티 데이터
     private static final PCodec CUSTOM_DATA_WITH_ID = PCodec.COMPOUND.validate(v -> ((org.domi.furnace.server.net.io.nbt.NbtCompound) v).tags().get("id") instanceof String,
@@ -408,38 +504,46 @@ public final class DataComponents {
     private static final NCodec JUKEBOX_SONG_DIRECT_STREAM = NCodec.record(f("sound_event", Codecs.SOUND_EVENT_STREAM),
             f("description", Codecs.TEXT_TREE_STREAM), f("length_in_seconds", NCodec.FLOAT), f("comparator_output", NCodec.VAR_INT));
     /**
-     * 음반의 EitherHolder: 저장 코덱으로 읽으면 레지스트리 홀더, 아이템 기본값(Item.Properties.jukeboxPlayable)은 키만 가진 꼴이라
-     * 바닐라에서 둘은 같지 않다. 키만 가진 꼴은 정규 값에 {@link #KEY_ONLY} 표시를 단다(저장·JSON 으로는 나가지 않음).
+     * EitherHolder(음반·악기·장식 재료·닭 변종): 저장 코덱으로 읽으면 레지스트리 홀더, 아이템 기본값(Item.Properties)은 키만 가진 꼴이라
+     * 바닐라에서 둘은 같지 않다. 홀더의 정규 값은 이름(또는 직접 값), 키만 가진 꼴은 {{@link #KEY_ONLY}: 이름}. 저장·JSON 으로는 둘 다 이름이다.
      */
     public static final String KEY_ONLY = "furnace:key_only";
-    private static final PCodec JUKEBOX_PLAYABLE = record(req("song", PCodec.registryId("minecraft:jukebox_song")),
-            opt("show_in_tooltip", PCodec.BOOL, true));
-    /** 네트워크: either(홀더, 키) — 01 + 홀더(id+1 / 00 + 직접 값), 00 + 키 이름. 그 뒤 show_in_tooltip. */
-    private static final NCodec JUKEBOX_PLAYABLE_STREAM = new NCodec() {
-        private final NCodec holder = NCodec.holder("minecraft:jukebox_song", JUKEBOX_SONG_DIRECT_STREAM);
-        public Object read(io.netty.buffer.ByteBuf buf) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            boolean isHolder = buf.readBoolean();
-            m.put("song", isHolder ? holder.read(buf) : NCodec.RESOURCE_LOCATION.read(buf));
-            if (!buf.readBoolean()) m.put("show_in_tooltip", false);
-            if (!isHolder) m.put(KEY_ONLY, true);
-            return m;
-        }
-        public void write(io.netty.buffer.ByteBuf buf, Object v) {
-            Map<String, Object> m = Val.map(v);
-            boolean keyOnly = Boolean.TRUE.equals(m.get(KEY_ONLY));
-            buf.writeBoolean(!keyOnly);
-            if (keyOnly) NCodec.RESOURCE_LOCATION.write(buf, m.get("song"));
-            else holder.write(buf, m.get("song"));
-            buf.writeBoolean(!Boolean.FALSE.equals(m.get("show_in_tooltip")));
-        }
-    };
 
-    /** 아이템 기본값의 음반 값 → 키만 가진 꼴. */
-    static Object jukeboxKeyOnly(Object v) {
-        Map<String, Object> m = new LinkedHashMap<>(Val.map(v));
-        m.put(KEY_ONLY, true);
-        return m;
+    private static PCodec eitherHolder(PCodec holder) {
+        return new PCodec() {
+            public Object normalize(Object in) { return keyOnly(in) != null ? in : holder.normalize(in); }
+            public Object toNbt(Object v) { return keyOnly(v) != null ? keyOnly(v) : holder.toNbt(v); }
+        };
+    }
+
+    /** 네트워크: either(홀더, 키) — 01 + 홀더, 00 + 키 이름. */
+    private static NCodec eitherHolderStream(NCodec holder) {
+        return new NCodec() {
+            public Object read(io.netty.buffer.ByteBuf buf) {
+                return buf.readBoolean() ? holder.read(buf) : new LinkedHashMap<>(Map.of(KEY_ONLY, NCodec.RESOURCE_LOCATION.read(buf)));
+            }
+            public void write(io.netty.buffer.ByteBuf buf, Object v) {
+                String key = keyOnly(v);
+                buf.writeBoolean(key == null);
+                if (key != null) NCodec.RESOURCE_LOCATION.write(buf, key);
+                else holder.write(buf, v);
+            }
+        };
+    }
+
+    /** 키만 가진 꼴이면 그 이름, 아니면 null. */
+    static String keyOnly(Object v) { return v instanceof Map<?, ?> m && m.get(KEY_ONLY) instanceof String s ? s : null; }
+
+    /** EitherHolder 정규 값의 이름(EitherHolder.key) — 직접 값이면 null. */
+    public static String eitherKey(Object v) { return v instanceof String s ? s : keyOnly(v); }
+
+    /** 아이템 기본값을 키만 가진 꼴로 들고 있는 종류들. */
+    private static final java.util.Set<String> KEY_ONLY_DEFAULTS = java.util.Set.of("minecraft:jukebox_playable", "minecraft:instrument",
+            "minecraft:provides_trim_material", "minecraft:chicken/variant");
+
+    /** 아이템 기본값으로 쓸 정규 값: EitherHolder 종류면 키만 가진 꼴. */
+    static Object prototypeValue(String component, Object v) {
+        return v instanceof String s && KEY_ONLY_DEFAULTS.contains(component) ? Map.of(KEY_ONLY, s) : v;
     }
 
     // 자석석 추적기
@@ -534,7 +638,7 @@ public final class DataComponents {
     public static final ComponentType MAX_STACK_SIZE = reg("max_stack_size", PCodec.intRange(1, 99), NCodec.VAR_INT);
     public static final ComponentType MAX_DAMAGE = reg("max_damage", PCodec.POSITIVE_INT, NCodec.VAR_INT);
     public static final ComponentType DAMAGE = reg("damage", PCodec.NON_NEGATIVE_INT, NCodec.VAR_INT);
-    public static final ComponentType UNBREAKABLE = reg("unbreakable", TOOLTIP_ONLY, TOOLTIP_ONLY_STREAM);
+    public static final ComponentType UNBREAKABLE = reg("unbreakable", PCodec.UNIT, NCodec.UNIT);
     public static final ComponentType CUSTOM_NAME = reg("custom_name", TEXT, NCodec.TEXT);
     public static final ComponentType ITEM_NAME = reg("item_name", TEXT, NCodec.TEXT);
     public static final ComponentType ITEM_MODEL = reg("item_model", PCodec.RESOURCE_LOCATION, NCodec.RESOURCE_LOCATION);
@@ -546,8 +650,7 @@ public final class DataComponents {
     public static final ComponentType CAN_BREAK = reg("can_break", ADVENTURE_PREDICATE, ADVENTURE_PREDICATE_STREAM);
     public static final ComponentType ATTRIBUTE_MODIFIERS_TYPE = reg("attribute_modifiers", ATTRIBUTE_MODIFIERS, ATTRIBUTE_MODIFIERS_STREAM);
     public static final ComponentType CUSTOM_MODEL_DATA = reg("custom_model_data", CUSTOM_MODEL, CUSTOM_MODEL_STREAM);
-    public static final ComponentType HIDE_ADDITIONAL_TOOLTIP = reg("hide_additional_tooltip", PCodec.UNIT, NCodec.UNIT);
-    public static final ComponentType HIDE_TOOLTIP = reg("hide_tooltip", PCodec.UNIT, NCodec.UNIT);
+    public static final ComponentType TOOLTIP_DISPLAY_TYPE = reg("tooltip_display", TOOLTIP_DISPLAY, TOOLTIP_DISPLAY_STREAM);
     public static final ComponentType REPAIR_COST = reg("repair_cost", PCodec.NON_NEGATIVE_INT, NCodec.VAR_INT);
     public static final ComponentType CREATIVE_SLOT_LOCK = reg("creative_slot_lock", null, NCodec.UNIT);
     public static final ComponentType ENCHANTMENT_GLINT_OVERRIDE = reg("enchantment_glint_override", PCodec.BOOL, NCodec.BOOL);
@@ -559,6 +662,7 @@ public final class DataComponents {
             NCodec.record(f("seconds", NCodec.FLOAT), fOpt("cooldown_group", NCodec.RESOURCE_LOCATION)));
     public static final ComponentType DAMAGE_RESISTANT_TYPE = reg("damage_resistant", DAMAGE_RESISTANT, DAMAGE_RESISTANT_STREAM);
     public static final ComponentType TOOL_TYPE = reg("tool", TOOL, TOOL_STREAM);
+    public static final ComponentType WEAPON_TYPE = reg("weapon", WEAPON, WEAPON_STREAM);
     public static final ComponentType ENCHANTABLE = reg("enchantable", record(req("value", PCodec.POSITIVE_INT)), NCodec.record(f("value", NCodec.VAR_INT)));
     public static final ComponentType EQUIPPABLE_TYPE = reg("equippable", EQUIPPABLE, EQUIPPABLE_STREAM);
     public static final ComponentType REPAIRABLE = reg("repairable", record(req("items", Codecs.holderSet("minecraft:item"))),
@@ -567,8 +671,9 @@ public final class DataComponents {
     public static final ComponentType TOOLTIP_STYLE = reg("tooltip_style", PCodec.RESOURCE_LOCATION, NCodec.RESOURCE_LOCATION);
     public static final ComponentType DEATH_PROTECTION = reg("death_protection", record(opt("death_effects", CONSUME_EFFECT.listOf(), List.of())),
             NCodec.record(fDef("death_effects", CONSUME_EFFECT_STREAM.listOf(), List.of())));
+    public static final ComponentType BLOCKS_ATTACKS_TYPE = reg("blocks_attacks", BLOCKS_ATTACKS, BLOCKS_ATTACKS_STREAM);
     public static final ComponentType STORED_ENCHANTMENTS = reg("stored_enchantments", ENCHANTMENTS, ENCHANTMENTS_STREAM);
-    public static final ComponentType DYED_COLOR_TYPE = reg("dyed_color", DYED_COLOR, DYED_COLOR_STREAM);
+    public static final ComponentType DYED_COLOR_TYPE = reg("dyed_color", RGB_COLOR, NCodec.INT);
     public static final ComponentType MAP_COLOR = reg("map_color", PCodec.INT, NCodec.INT);
     public static final ComponentType MAP_ID = reg("map_id", PCodec.INT, NCodec.VAR_INT);
     public static final ComponentType MAP_DECORATIONS = reg("map_decorations", PCodec.map(PCodec.STRING, MAP_DECORATION), null);
@@ -593,6 +698,7 @@ public final class DataComponents {
         out.put("custom_effects", l);
         return out;
     }
+    public static final ComponentType POTION_DURATION_SCALE = reg("potion_duration_scale", PCodec.NON_NEGATIVE_FLOAT, NCodec.FLOAT);
     public static final ComponentType SUSPICIOUS_STEW_EFFECTS = reg("suspicious_stew_effects", STEW_EFFECT.listOf(), STEW_EFFECT_STREAM.listOf());
     public static final ComponentType WRITABLE_BOOK_CONTENT = reg("writable_book_content", WRITABLE_BOOK, WRITABLE_BOOK_STREAM);
     public static final ComponentType WRITTEN_BOOK_CONTENT = reg("written_book_content", WRITTEN_BOOK, WRITTEN_BOOK_STREAM);
@@ -601,10 +707,14 @@ public final class DataComponents {
     public static final ComponentType ENTITY_DATA = reg("entity_data", CUSTOM_DATA_WITH_ID, NCodec.COMPOUND);
     public static final ComponentType BUCKET_ENTITY_DATA = reg("bucket_entity_data", PCodec.COMPOUND, NCodec.COMPOUND);
     public static final ComponentType BLOCK_ENTITY_DATA = reg("block_entity_data", CUSTOM_DATA_WITH_ID, NCodec.COMPOUND);
-    public static final ComponentType INSTRUMENT = reg("instrument", Codecs.holder("minecraft:instrument", INSTRUMENT_DIRECT),
-            NCodec.holder("minecraft:instrument", INSTRUMENT_DIRECT_STREAM));
+    public static final ComponentType INSTRUMENT = reg("instrument", eitherHolder(Codecs.holder("minecraft:instrument", INSTRUMENT_DIRECT)),
+            eitherHolderStream(NCodec.holder("minecraft:instrument", INSTRUMENT_DIRECT_STREAM)));
+    public static final ComponentType PROVIDES_TRIM_MATERIAL = reg("provides_trim_material", eitherHolder(Codecs.holder("minecraft:trim_material", TRIM_MATERIAL_DIRECT)),
+            eitherHolderStream(NCodec.holder("minecraft:trim_material", TRIM_MATERIAL_DIRECT_STREAM)));
     public static final ComponentType OMINOUS_BOTTLE_AMPLIFIER = reg("ominous_bottle_amplifier", PCodec.intRange(0, 4), NCodec.VAR_INT);
-    public static final ComponentType JUKEBOX_PLAYABLE_TYPE = reg("jukebox_playable", JUKEBOX_PLAYABLE, JUKEBOX_PLAYABLE_STREAM);
+    public static final ComponentType JUKEBOX_PLAYABLE_TYPE = reg("jukebox_playable", eitherHolder(PCodec.registryId("minecraft:jukebox_song")),
+            eitherHolderStream(NCodec.holder("minecraft:jukebox_song", JUKEBOX_SONG_DIRECT_STREAM)));
+    public static final ComponentType PROVIDES_BANNER_PATTERNS = reg("provides_banner_patterns", HASHED_TAG, HASHED_TAG_STREAM);
     public static final ComponentType RECIPES = reg("recipes", PCodec.RESOURCE_LOCATION.listOf(), null);
     public static final ComponentType LODESTONE_TRACKER = reg("lodestone_tracker", LODESTONE, LODESTONE_STREAM);
     public static final ComponentType FIREWORK_EXPLOSION_TYPE = reg("firework_explosion", FIREWORK_EXPLOSION, FIREWORK_EXPLOSION_STREAM);
@@ -621,4 +731,56 @@ public final class DataComponents {
     /** 열쇠 조건(ItemPredicate, {@link LockCode}). */
     public static final ComponentType LOCK = reg("lock", ItemPredicates.CODEC, null);
     public static final ComponentType CONTAINER_LOOT = reg("container_loot", SEEDED_LOOT, null);
+    public static final ComponentType BREAK_SOUND = reg("break_sound", Codecs.SOUND_EVENT, Codecs.SOUND_EVENT_STREAM);
+
+    // 엔티티 변종(스폰 알·통 등에서 태어날 때 그대로 넘어간다)
+    private static ComponentType registryVariant(String name, String registry) {
+        return reg(name, PCodec.registryId(registry), NCodec.registryId(registry));
+    }
+
+    private static ComponentType enumVariant(String name, NCodec.OutOfBounds bounds, String... names) {
+        return reg(name, PCodec.enumByName(List.of(names)), NCodec.enumById(List.of(names), bounds));
+    }
+
+    private static ComponentType dye(String name) { return reg(name, Codecs.DYE_COLOR, Codecs.DYE_COLOR_STREAM); }
+
+    /** 번호가 이어지지 않는 열거형: 모르는 번호는 첫 이름. */
+    private static ComponentType sparseVariant(String name, List<String> names, int... ids) {
+        return reg(name, PCodec.enumByName(names), NCodec.VAR_INT.map(id -> {
+            for (int k = 0; k < ids.length; k++) if (ids[k] == (Integer) id) return names.get(k);
+            return names.get(0);
+        }, n -> ids[names.indexOf((String) n)]));
+    }
+
+    public static final ComponentType VILLAGER_VARIANT = registryVariant("villager/variant", "minecraft:villager_type");
+    public static final ComponentType WOLF_VARIANT = registryVariant("wolf/variant", "minecraft:wolf_variant");
+    public static final ComponentType WOLF_SOUND_VARIANT = registryVariant("wolf/sound_variant", "minecraft:wolf_sound_variant");
+    public static final ComponentType WOLF_COLLAR = dye("wolf/collar");
+    public static final ComponentType FOX_VARIANT = enumVariant("fox/variant", NCodec.OutOfBounds.ZERO, "red", "snow");
+    public static final ComponentType SALMON_SIZE = enumVariant("salmon/size", NCodec.OutOfBounds.CLAMP, "small", "medium", "large");
+    public static final ComponentType PARROT_VARIANT = enumVariant("parrot/variant", NCodec.OutOfBounds.CLAMP, "red_blue", "blue", "green", "yellow_blue", "gray");
+    public static final ComponentType TROPICAL_FISH_PATTERN = sparseVariant("tropical_fish/pattern", List.of("kob", "sunstreak", "snooper", "dasher", "brinely",
+            "spotty", "flopper", "stripey", "glitter", "blockfish", "betty", "clayfish"), 0, 1 << 8, 2 << 8, 3 << 8, 4 << 8, 5 << 8,
+            1, 1 | 1 << 8, 1 | 2 << 8, 1 | 3 << 8, 1 | 4 << 8, 1 | 5 << 8);   // 큰 물고기 1, 무늬 번호 << 8
+    public static final ComponentType TROPICAL_FISH_BASE_COLOR = dye("tropical_fish/base_color");
+    public static final ComponentType TROPICAL_FISH_PATTERN_COLOR = dye("tropical_fish/pattern_color");
+    public static final ComponentType MOOSHROOM_VARIANT = enumVariant("mooshroom/variant", NCodec.OutOfBounds.CLAMP, "red", "brown");
+    public static final ComponentType RABBIT_VARIANT = sparseVariant("rabbit/variant", List.of("brown", "white", "black", "white_splotched", "gold", "salt", "evil"),
+            0, 1, 2, 3, 4, 5, 99);
+    public static final ComponentType PIG_VARIANT = registryVariant("pig/variant", "minecraft:pig_variant");
+    public static final ComponentType COW_VARIANT = registryVariant("cow/variant", "minecraft:cow_variant");
+    public static final ComponentType CHICKEN_VARIANT = reg("chicken/variant", eitherHolder(PCodec.registryId("minecraft:chicken_variant")),
+            eitherHolderStream(NCodec.registryId("minecraft:chicken_variant")));
+    public static final ComponentType FROG_VARIANT = registryVariant("frog/variant", "minecraft:frog_variant");
+    public static final ComponentType HORSE_VARIANT = enumVariant("horse/variant", NCodec.OutOfBounds.WRAP, "white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown");
+    private static final NCodec PAINTING_VARIANT_DIRECT_STREAM = NCodec.record(f("width", NCodec.VAR_INT), f("height", NCodec.VAR_INT),
+            f("asset_id", NCodec.RESOURCE_LOCATION), fOpt("title", NCodec.TEXT), fOpt("author", NCodec.TEXT));
+    public static final ComponentType PAINTING_VARIANT = reg("painting/variant", PCodec.registryId("minecraft:painting_variant"),
+            NCodec.holder("minecraft:painting_variant", PAINTING_VARIANT_DIRECT_STREAM));
+    public static final ComponentType LLAMA_VARIANT = enumVariant("llama/variant", NCodec.OutOfBounds.CLAMP, "creamy", "white", "brown", "gray");
+    public static final ComponentType AXOLOTL_VARIANT = enumVariant("axolotl/variant", NCodec.OutOfBounds.ZERO, "lucy", "wild", "gold", "cyan", "blue");
+    public static final ComponentType CAT_VARIANT = registryVariant("cat/variant", "minecraft:cat_variant");
+    public static final ComponentType CAT_COLLAR = dye("cat/collar");
+    public static final ComponentType SHEEP_COLOR = dye("sheep/color");
+    public static final ComponentType SHULKER_COLOR = dye("shulker/color");
 }

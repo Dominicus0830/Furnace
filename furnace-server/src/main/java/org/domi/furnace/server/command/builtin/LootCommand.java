@@ -94,7 +94,7 @@ public final class LootCommand {
     // ------------------------------------------------------------------ 트리
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(addTargets(literal("loot").requires(s -> s.hasPermission(2)), (node, target) -> node
+        d.register(addTargets(literal("loot").requires(CommandSource.needs(2)), (node, target) -> node
                 .then(literal("fish").then(argument("loot_table", ResourceOrIdArgument.lootTable()).suggests(LootCommand::suggestTables)
                         .then(argument("pos", BlockPosArgument.blockPos())
                                 .executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"), ItemStack.EMPTY, target))

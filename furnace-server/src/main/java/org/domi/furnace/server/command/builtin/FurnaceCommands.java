@@ -57,7 +57,7 @@ public final class FurnaceCommands {
             return list.size();
         })
                 // 플러그인 하나 다시 읽기(권한 3) — /reload plugin <이름> 과 같다
-                .then(literal("reload").requires(s -> s.hasPermission(3))
+                .then(literal("reload").requires(CommandSource.needs(3))
                         .then(argument("plugin", Arguments.word())
                                 .suggests((c, b) -> SharedSuggestions.suggest(pluginNames(server), b))
                                 .executes(c -> reload(c.getSource(), server, c.getArgument("plugin", String.class))))));

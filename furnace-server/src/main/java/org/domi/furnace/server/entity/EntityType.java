@@ -446,8 +446,9 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType SILVERFISH = of("minecraft:silverfish", 0.4F, 0.3F, 0.13F, 8, 3, true, false);
     public static final EntityType ENDERMITE = of("minecraft:endermite", 0.4F, 0.3F, 0.13F, 8, 3, true, false);
 
-    /** POTION: sized(0.25, 0.25).clientTrackingRange(4).updateInterval(10). */
-    public static final EntityType POTION = of("minecraft:potion", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
+    /** SPLASH_POTION·LINGERING_POTION: sized(0.25, 0.25).clientTrackingRange(4).updateInterval(10). */
+    public static final EntityType SPLASH_POTION = of("minecraft:splash_potion", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
+    public static final EntityType LINGERING_POTION = of("minecraft:lingering_potion", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
 
     /** TRIDENT: sized(0.5F, 0.5F).eyeHeight(0.13). */
     public static final EntityType TRIDENT = of("minecraft:trident", 0.5F, 0.5F, 0.13F, 4, 20, true, false);

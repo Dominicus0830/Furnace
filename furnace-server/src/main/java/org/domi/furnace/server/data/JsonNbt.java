@@ -1,7 +1,7 @@
 // 데이터 팩 JSON → 네트워크 NBT(바닐라 JsonOps.convertTo(NbtOps) 규칙). 레지스트리 항목을 클라에 데이터째 보낼 때 쓴다.
 //  - 문자열 → String, 불리언 → Byte(0/1)
 //  - 정수 → byte/short/int/long 중 가장 작은 것, 소수 → float(정확히 담기면) 또는 double
-//  - 배열: 모든 원소가 같은 종류면 그 종류의 리스트(바이트·정수·롱만이면 배열 태그 — NbtOps 의 리스트 수집 규칙),
+//  - 배열: 모든 원소가 같은 종류면 그 종류의 리스트(1.21.5 부터 수만 있어도 배열 태그가 되지 않는다),
 //    섞여 있으면 원소마다 {"": 값} compound 로 싸서 담는다(NbtOps 가 읽을 때 벗긴다)
 //  - null 은 빠진다(NBT 에 없다)
 // 클라는 이 NBT 를 레지스트리 코덱으로 읽으므로 숫자 종류는 달라도 된다(NbtOps 의 숫자 읽기는 종류를 가리지 않는다).
@@ -81,17 +81,9 @@ public final class JsonNbt {
             if (v != null) items.add(v);
         }
         if (items.isEmpty()) return new NbtList(NbtIo.TAG_END);
-        // NbtOps 리스트 수집: 바이트·정수·롱만으로 된 리스트는 배열 태그
         Class<?> first = items.get(0).getClass();
         boolean same = true;
         for (Object o : items) if (o.getClass() != first) { same = false; break; }
-        if (same && first == Byte.class) {
-            byte[] out = new byte[items.size()];
-            for (int i = 0; i < out.length; i++) out[i] = (Byte) items.get(i);
-            return out;
-        }
-        if (same && first == Integer.class) return items.stream().mapToInt(o -> (Integer) o).toArray();
-        if (same && first == Long.class) return items.stream().mapToLong(o -> (Long) o).toArray();
         if (same) {
             NbtList l = new NbtList(typeOf(items.get(0)));
             items.forEach(l::add);

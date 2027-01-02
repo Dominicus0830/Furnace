@@ -327,7 +327,7 @@ public final class ItemUse {
             case "minecraft:splash_potion", "minecraft:lingering_potion" -> {
                 if (n.equals("minecraft:splash_potion")) throwSound(cl, player, "entity.splash_potion.throw", "players");
                 else throwSound(cl, player, "entity.lingering_potion.throw", "neutral");
-                proj = new org.domi.furnace.server.entity.ThrownPotion(cl, cl.nextEntityId());
+                proj = org.domi.furnace.server.entity.ThrownPotion.forItem(cl, stack);
                 zOffset = -20.0F;
                 power = 0.5F;
             }

@@ -38,13 +38,8 @@ public final class EntityStackConfig {
 
     /** Entity.applyComponentsFromItemStack 의 이름 몫: 아이템의 custom_name 을 엔티티 이름으로(없으면 그대로). */
     static void applyName(ItemStack stack, Entity entity) {
-        if (ItemTools.component(stack, "minecraft:custom_name") instanceof String json) {
-            try {
-                entity.setCustomName(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
-            } catch (RuntimeException ignored) {
-                // 읽을 수 없는 이름은 이름 없이
-            }
-        }
+        Object name = ItemTools.component(stack, "minecraft:custom_name");
+        if (name != null) entity.setCustomName(org.domi.furnace.server.item.Codecs.text(name));
     }
 
     /**

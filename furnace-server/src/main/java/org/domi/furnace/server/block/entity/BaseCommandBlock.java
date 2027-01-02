@@ -108,9 +108,9 @@ public abstract class BaseCommandBlock implements BlockCommandSink {
     public NbtCompound save(NbtCompound tag) {
         tag.putString("Command", command);
         tag.putInt("SuccessCount", successCount);
-        if (customName != null) tag.putString("CustomName", FlatText.stable(customName));
+        if (customName != null) tag.put("CustomName", org.domi.furnace.server.item.Codecs.textNbt(customName));
         tag.putBoolean("TrackOutput", trackOutput);
-        if (lastOutput != null && trackOutput) tag.putString("LastOutput", FlatText.stable(lastOutput));
+        if (lastOutput != null && trackOutput) tag.put("LastOutput", org.domi.furnace.server.item.Codecs.textNbt(lastOutput));
         tag.putBoolean("UpdateLastExecution", updateLastExecution);
         if (updateLastExecution && lastExecution > 0L) tag.putLong("LastExecution", lastExecution);
         return tag;
@@ -119,27 +119,9 @@ public abstract class BaseCommandBlock implements BlockCommandSink {
     public void load(NbtCompound tag) {
         command = tag.getString("Command");
         successCount = tag.getInt("SuccessCount");
-        if (tag.tags().get("CustomName") instanceof String s) {
-            Text n;
-            try {
-                n = FlatText.parse(s);
-            } catch (RuntimeException e) {
-                n = null;   // 읽을 수 없는 이름은 없는 것으로(parseCustomNameSafe)
-            }
-            customName = n;
-        } else {
-            customName = null;
-        }
+        customName = org.domi.furnace.server.item.Codecs.textOrNull(tag.tags().get("CustomName"));
         if (tag.tags().get("TrackOutput") instanceof Byte) trackOutput = tag.getBoolean("TrackOutput");
-        if (tag.tags().get("LastOutput") instanceof String s && trackOutput) {
-            try {
-                lastOutput = FlatText.parse(s);
-            } catch (Throwable t) {
-                lastOutput = Text.text(String.valueOf(t.getMessage()));
-            }
-        } else {
-            lastOutput = null;
-        }
+        lastOutput = trackOutput ? org.domi.furnace.server.item.Codecs.textOrNull(tag.tags().get("LastOutput")) : null;
         if (tag.contains("UpdateLastExecution")) updateLastExecution = tag.getBoolean("UpdateLastExecution");
         lastExecution = updateLastExecution && tag.contains("LastExecution") ? tag.getLong("LastExecution") : -1L;
     }

@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 아이템 술어 공용 코덱: ItemPredicate(items·count·components·predicates)와 하위 술어 14종(ItemSubPredicates).
+// 바닐라 아이템 술어 공용 코덱: ItemPredicate(items·count·components·predicates)와 하위 술어 14종(DataComponentPredicates).
 // 명령 인자(item_predicate 의 "종류~값")와 전리품·발전 과제(loot/ItemPredicate)가 같은 코드를 쓴다.
 // 입력은 JSON 꼴(Map·List·수·문자열·불리언)이든 NBT 꼴(NbtCompound·NbtList·타입 있는 수)이든 받는다(JsonOps·NbtOps).
 // 판정은 바이트코드 대조: cs(ItemPredicate), cu(레지스트리), cl·cn·cr·ck/dk·cj·ci·co·cp·cx·cy·ch·cv·cq(하위 술어),
@@ -19,7 +19,7 @@ import org.domi.furnace.server.net.io.nbt.NbtTags;
 
 @VanillaPort({
         "net.minecraft.advancements.critereon.ItemPredicate",
-        "net.minecraft.advancements.critereon.ItemSubPredicates",
+        "net.minecraft.core.component.predicates.DataComponentPredicates",
         "net.minecraft.advancements.critereon.CollectionPredicate",
         "net.minecraft.advancements.critereon.CollectionContentsPredicate",
         "net.minecraft.advancements.critereon.CollectionCountsPredicate",
@@ -27,7 +27,7 @@ import org.domi.furnace.server.net.io.nbt.NbtTags;
 public final class ItemPredicates {
     private ItemPredicates() {}
 
-    /** 바닐라 item_sub_predicate_type 레지스트리(1.21.1, 등록 순서). */
+    /** 바닐라 data_component_predicate_type 레지스트리(등록 순서 = 네트워크 번호). */
     public static final List<String> SUB_PREDICATE_TYPES = List.of("minecraft:damage", "minecraft:enchantments",
             "minecraft:stored_enchantments", "minecraft:potion_contents", "minecraft:custom_data", "minecraft:container",
             "minecraft:bundle_contents", "minecraft:firework_explosion", "minecraft:fireworks", "minecraft:writable_book_content",
@@ -93,11 +93,64 @@ public final class ItemPredicates {
         return List.copyOf(out);
     }
 
+    /** DataComponentExactPredicate.CODEC: {종류: 값}. */
+    static final PCodec EXACT_COMPONENTS = new PCodec() {
+        public Object normalize(Object in) {
+            Map<String, Object> comps = new LinkedHashMap<>();
+            for (var e : Val.map(in).entrySet()) {
+                ComponentType t = DataComponents.require(resourceLocation(e.getKey()));
+                comps.put(t.name(), t.normalize(e.getValue()));
+            }
+            return comps;
+        }
+        public Object toNbt(Object v) {
+            NbtCompound comps = new NbtCompound();
+            Val.map(v).forEach((k, c) -> comps.put(k, DataComponents.require(k).persistent().toNbt(c)));
+            return comps;
+        }
+    };
+
+    /** DataComponentPredicate.CODEC: {술어 종류: 술어}. 값은 검사만 하고 읽은 모양(NBT)으로 둔다. */
+    static final PCodec PARTIAL_COMPONENTS = new PCodec() {
+        public Object normalize(Object in) {
+            Map<String, Object> subs = new LinkedHashMap<>();
+            for (var e : Val.map(in).entrySet()) {
+                sub(e.getKey(), e.getValue(), RegistryView.SERVER);
+                Object v = Val.map(PCodec.COMPOUND.normalize(java.util.Collections.singletonMap("v", e.getValue()))).get("v");
+                String type = resourceLocation(e.getKey());
+                subs.put(type, type.equals("minecraft:custom_data") ? v : bounds(v, false));
+            }
+            return subs;
+        }
+        public Object toNbt(Object v) {
+            NbtCompound subs = new NbtCompound();
+            Val.map(v).forEach(subs::put);
+            return subs.copy();
+        }
+    };
+
+    /** 숫자 범위가 아닌 필드(컴포넌트 값, 참·거짓). */
+    private static final java.util.Set<String> UNBOUNDED = java.util.Set.of("components", "resolved", "has_twinkle", "has_trail");
+
+    /** 하위 술어의 숫자는 범위(MinMaxBounds)뿐이다: 속성의 amount 만 double, 나머지는 int 로 쓰인다(JSON 으로 온 값은 가장 작은 종류다). */
+    private static Object bounds(Object v, boolean amount) {
+        if (v instanceof NbtCompound c) {
+            NbtCompound out = new NbtCompound();
+            c.tags().forEach((k, x) -> out.put(k, UNBOUNDED.contains(k) ? x : bounds(x, amount || k.equals("amount"))));
+            return out;
+        }
+        if (v instanceof NbtList l && l.elementType() == org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND) {
+            NbtList out = new NbtList(l.elementType());
+            for (int i = 0; i < l.size(); i++) out.add(bounds(l.get(i), amount));
+            return out;
+        }
+        if (!(v instanceof Number n)) return v;
+        if (amount) return n.doubleValue();
+        return n.intValue();
+    }
+
     /** 술어의 저장 코덱(ItemPredicate.CODEC): 서버 레지스트리로 검사하고 바닐라가 쓰는 모양으로 맞춘다. 하위 술어 값은 읽은 모양 그대로 둔다. */
     public static final PCodec CODEC = new PCodec() {
-        /** 숫자 범위가 아닌 필드(컴포넌트 값, 참·거짓). */
-        private static final java.util.Set<String> UNBOUNDED = java.util.Set.of("components", "resolved", "has_twinkle", "has_trail");
-
         private final PCodec items = Codecs.holderSet("minecraft:item");
 
         public Object normalize(Object in) {
@@ -117,40 +170,14 @@ public final class ItemPredicates {
                 }
             }
             if (m.get("components") != null) {
-                Map<String, Object> comps = new LinkedHashMap<>();
-                for (var e : Val.map(m.get("components")).entrySet()) {
-                    ComponentType t = DataComponents.require(resourceLocation(e.getKey()));
-                    comps.put(t.name(), t.normalize(e.getValue()));
-                }
-                if (!comps.isEmpty()) out.put("components", comps);
+                Object comps = EXACT_COMPONENTS.normalize(m.get("components"));
+                if (!Val.map(comps).isEmpty()) out.put("components", comps);
             }
             if (m.get("predicates") != null) {
-                Map<String, Object> subs = new LinkedHashMap<>();
-                for (var e : Val.map(m.get("predicates")).entrySet()) {
-                    Object v = Val.map(PCodec.COMPOUND.normalize(java.util.Collections.singletonMap("v", e.getValue()))).get("v");
-                    String type = resourceLocation(e.getKey());
-                    subs.put(type, type.equals("minecraft:custom_data") ? v : bounds(v, false));
-                }
-                if (!subs.isEmpty()) out.put("predicates", subs);
+                Object subs = PARTIAL_COMPONENTS.normalize(m.get("predicates"));
+                if (!Val.map(subs).isEmpty()) out.put("predicates", subs);
             }
             return out;
-        }
-
-        /** 하위 술어의 숫자는 범위(MinMaxBounds)뿐이다: 속성의 amount 만 double, 나머지는 int 로 쓰인다(JSON 으로 온 값은 가장 작은 종류다). */
-        private static Object bounds(Object v, boolean amount) {
-            if (v instanceof NbtCompound c) {
-                NbtCompound out = new NbtCompound();
-                c.tags().forEach((k, x) -> out.put(k, UNBOUNDED.contains(k) ? x : bounds(x, amount || k.equals("amount"))));
-                return out;
-            }
-            if (v instanceof NbtList l && l.elementType() == org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND) {
-                NbtList out = new NbtList(l.elementType());
-                for (int i = 0; i < l.size(); i++) out.add(bounds(l.get(i), amount));
-                return out;
-            }
-            if (!(v instanceof Number n)) return v;
-            if (amount) return n.doubleValue();
-            return n.intValue();
         }
 
         public Object toNbt(Object v) {
@@ -164,21 +191,13 @@ public final class ItemPredicates {
                 Val.map(m.get("count")).forEach((k, n) -> range.putInt(k, Val.number(n).intValue()));
                 out.putCompound("count", range);
             }
-            if (m.get("components") != null) {
-                NbtCompound comps = new NbtCompound();
-                Val.map(m.get("components")).forEach((k, c) -> comps.put(k, DataComponents.require(k).persistent().toNbt(c)));
-                out.putCompound("components", comps);
-            }
-            if (m.get("predicates") != null) {
-                NbtCompound subs = new NbtCompound();
-                Val.map(m.get("predicates")).forEach(subs::put);
-                out.putCompound("predicates", subs.copy());
-            }
+            if (m.get("components") != null) out.put("components", EXACT_COMPONENTS.toNbt(m.get("components")));
+            if (m.get("predicates") != null) out.put("predicates", PARTIAL_COMPONENTS.toNbt(m.get("predicates")));
             return out;
         }
     };
 
-    // ------------------------------------------------------------------ 하위 술어(ItemSubPredicates)
+    // ------------------------------------------------------------------ 하위 술어(DataComponentPredicates)
 
     private static CodecException duplicate(String key) { return new CodecException("Duplicate entry for key: '" + key + "'"); }
 
@@ -201,7 +220,7 @@ public final class ItemPredicates {
             case "minecraft:attribute_modifiers" -> attributeModifiers(value, regs);
             case "minecraft:trim" -> trim(value, regs);
             case "minecraft:jukebox_playable" -> jukeboxPlayable(value, regs);
-            default -> throw new CodecException("Unknown registry key in ResourceKey[minecraft:root / minecraft:item_sub_predicate_type]: " + id);
+            default -> throw new CodecException("Unknown registry key in ResourceKey[minecraft:root / minecraft:data_component_predicate_type]: " + id);
         };
     }
 
@@ -256,7 +275,7 @@ public final class ItemPredicates {
         }
         List<EnchantmentTest> fixed = List.copyOf(list);
         return single(component, v -> {
-            Map<String, Object> levels = Val.map(PCodec.get(Val.map(v), "levels", Map.of()));
+            Map<String, Object> levels = Val.map(v);
             for (EnchantmentTest t : fixed) if (!t.containedIn(levels, regs)) return false;
             return true;
         });
@@ -352,8 +371,8 @@ public final class ItemPredicates {
     private static Test writtenBook(Object value) {
         Map<String, Object> m = Val.map(value);
         Predicate<List<Object>> pages = m.get("pages") != null ? collection(m.get("pages"), x -> {
-            String contents = textKey(x);   // ComponentSerialization.CODEC — 저장된 쪽(정규 평면 문자열)과 같은 꼴로
-            return page -> contents.equals(Val.map(page).get("raw"));
+            Object contents = Codecs.TEXT_TREE.normalize(x);
+            return page -> Val.same(contents, Val.map(page).get("raw"));
         }) : null;
         String author = m.get("author") != null ? Val.string(m.get("author")) : null;
         String title = m.get("title") != null ? Val.string(m.get("title")) : null;
@@ -369,36 +388,8 @@ public final class ItemPredicates {
         });
     }
 
-    /** 텍스트 컴포넌트(트리 꼴) → 쓴 책 쪽의 정규 문자열(FlatText). 같은 텍스트면 같은 문자열 — Component.equals 대응. */
-    private static String textKey(Object tree) {
-        return FlatText.canonical(Codecs.toJsonString(styleBooleans(tree)));
-    }
-
-    private static final java.util.Set<String> STYLE_BOOLEANS = java.util.Set.of("bold", "italic", "underlined", "strikethrough", "obfuscated", "interpret");
-
-    /**
-     * NBT 꼴 텍스트(명령 SNBT)의 스타일 불리언은 바이트(bold:true = 1b)다. 바닐라 NbtOps 의 Codec.BOOL 은 수를 != 0 으로 읽으므로
-     * JSON 으로 옮기기 전에 그 키들의 수 값을 불리언으로 바꾼다(그대로 두면 JSON 수가 되어 스타일이 버려진다).
-     */
-    private static Object styleBooleans(Object v) {
-        if (Val.isMap(v)) {
-            Map<String, Object> out = new java.util.LinkedHashMap<>();
-            for (var e : Val.map(v).entrySet()) {
-                Object x = e.getValue();
-                out.put(e.getKey(), STYLE_BOOLEANS.contains(e.getKey()) && x instanceof Number n ? (Object) (n.doubleValue() != 0) : styleBooleans(x));
-            }
-            return out;
-        }
-        if (Val.isList(v) && !(v instanceof int[] || v instanceof byte[] || v instanceof long[])) {
-            List<Object> out = new ArrayList<>();
-            for (Object x : Val.list(v)) out.add(styleBooleans(x));
-            return out;
-        }
-        return v;
-    }
-
     private static final List<String> OPERATIONS = List.of("add_value", "add_multiplied_base", "add_multiplied_total");
-    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body");
+    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle");
 
     /** ItemAttributeModifiersPredicate.EntryPredicate(ch$a): attribute?·id?·amount(기본 ANY)·operation?·slot?. */
     private static Predicate<Object> modifierTest(Object value, RegistryView regs) {
@@ -423,7 +414,7 @@ public final class ItemPredicates {
         Map<String, Object> m = Val.map(value);
         Predicate<List<Object>> modifiers = m.get("modifiers") != null ? collection(m.get("modifiers"), x -> modifierTest(x, regs)) : null;
         return single("minecraft:attribute_modifiers",
-                v -> modifiers == null || modifiers.test(Val.list(PCodec.get(Val.map(v), "modifiers", List.of()))));
+                v -> modifiers == null || modifiers.test(Val.list(v)));
     }
 
     /** trim(cv): material?·pattern?(홀더 집합). 직접 정의(인라인) 홀더는 어떤 집합에도 들지 않는다. */
@@ -442,7 +433,7 @@ public final class ItemPredicates {
     private static Test jukeboxPlayable(Object value, RegistryView regs) {
         Map<String, Object> m = Val.map(value);
         Holders song = m.get("song") != null ? Holders.parse("minecraft:jukebox_song", m.get("song"), regs) : null;
-        return single("minecraft:jukebox_playable", v -> song == null || Val.map(v).get("song") instanceof String id && song.contains(id, regs));
+        return single("minecraft:jukebox_playable", v -> song == null || DataComponents.eitherKey(v) instanceof String id && song.contains(id, regs));
     }
 
     // ------------------------------------------------------------------ CollectionPredicate(bd)

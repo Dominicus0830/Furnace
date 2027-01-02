@@ -30,7 +30,7 @@ public final class RotateCommand {
     private RotateCommand() {}
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("rotate").requires(s -> s.hasPermission(2))
+        d.register(literal("rotate").requires(CommandSource.needs(2))
                 .then(argument("target", EntityArgument.entity())
                         .then(argument("rotation", RotationArgument.rotation()).executes(RotateCommand::rotate))
                         .then(literal("facing")

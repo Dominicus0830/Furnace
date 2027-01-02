@@ -681,7 +681,7 @@ public final class VillagerTrades {
 
     /** 고른 인챈트(LootStack 의 enchantments)를 스택의 컴포넌트로 옮긴다. 고른 것이 없으면 그대로. */
     private static ItemStack withEnchantments(ItemStack s, LootStack picked) {
-        if (picked.get(Enchantments.ENCHANTMENTS) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l && !l.isEmpty()) {
+        if (picked.get(Enchantments.ENCHANTMENTS) instanceof Map<?, ?> l && !l.isEmpty()) {
             return EnchantTools.update(s, levels -> {
                 for (var e : l.entrySet()) levels.put(String.valueOf(e.getKey()), ((Number) e.getValue()).intValue());
             });

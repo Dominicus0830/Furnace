@@ -193,14 +193,12 @@ public final class RecipeManager {
     }
 
     public record CookingEntry(ResourceId id, Recipe.Cooking recipe) { }
-    private final Recipe.TrimData trims;
 
     public record SmithingEntry(ResourceId id, Recipe.Smithing recipe) { }
 
     public record StonecuttingEntry(ResourceId id, Recipe.Stonecutting recipe) { }
 
-    private RecipeManager(Map<ResourceId, Recipe> byName, RecipeContext ctx, Recipe.TrimData trims, Map<ResourceId, JsonObject> json) {
-        this.trims = trims;
+    private RecipeManager(Map<ResourceId, Recipe> byName, RecipeContext ctx, Map<ResourceId, JsonObject> json) {
         this.ctx = ctx;
         this.state = new State(byName, ctx, json);
     }
@@ -249,33 +247,7 @@ public final class RecipeManager {
             if (RecipeDisplays.impossible(e.getValue(), ctx)) log.warn("Recipe {} can't be placed due to empty ingredients and will be ignored", e.getKey());
         }
         log.info("Loaded {} recipes", byName.size());
-        return new RecipeManager(byName, ctx, loadTrims(rm), json);
-    }
-
-    /** 데이터 팩의 trim_material(ingredient)·trim_pattern(template_item)을 읽는다. */
-    private static Recipe.TrimData loadTrims(ResourceManager rm) {
-        Map<ResourceId, ResourceId> materials = new HashMap<>(), patterns = new HashMap<>();
-        for (var e : rm.listResources("trim_material", id -> id.path().endsWith(".json")).entrySet()) {
-            try (InputStream in = e.getValue().open().get()) {
-                JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                materials.put(ResourceId.parse(o.get("ingredient").getAsString()), trimId(e.getKey(), "trim_material"));
-            } catch (Exception ex) {
-                log.error("Couldn't parse trim material {}", e.getKey(), ex);
-            }
-        }
-        for (var e : rm.listResources("trim_pattern", id -> id.path().endsWith(".json")).entrySet()) {
-            try (InputStream in = e.getValue().open().get()) {
-                JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                patterns.put(ResourceId.parse(o.get("template_item").getAsString()), trimId(e.getKey(), "trim_pattern"));
-            } catch (Exception ex) {
-                log.error("Couldn't parse trim pattern {}", e.getKey(), ex);
-            }
-        }
-        return new Recipe.TrimData(materials, patterns);
-    }
-
-    private static ResourceId trimId(ResourceId file, String dir) {
-        return file.withPath(file.path().substring(dir.length() + 1, file.path().length() - ".json".length()));
+        return new RecipeManager(byName, ctx, json);
     }
 
     /** 바닐라 getRecipesFor(SMITHING, input): 맞는 레시피를 레시피 표 순서로(첫째가 쓰인다). */
@@ -302,8 +274,6 @@ public final class RecipeManager {
     }
 
     public List<SmithingEntry> smithingRecipes() { return state.smithing; }
-
-    public Recipe.TrimData trims() { return trims; }
 
     public Recipe recipe(ResourceId id) { return state.byName.get(id); }
 

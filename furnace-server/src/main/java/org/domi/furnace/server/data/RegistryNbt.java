@@ -31,6 +31,9 @@ public final class RegistryNbt {
         if (registry.equals(BIOME)) {
             o = new JsonObject();
             for (String k : BIOME_FIELDS) if (json.has(k)) o.add(k, json.get(k));
+        } else if (registry.endsWith("_variant") && json.has("spawn_conditions")) {   // 동물 변종의 NETWORK_CODEC: 스폰 조건은 보내지 않는다
+            o = json.deepCopy();
+            o.remove("spawn_conditions");
         }
         return JsonNbt.compound(o, (path, value) -> number(registry, path, value));
     }

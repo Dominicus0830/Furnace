@@ -29,7 +29,7 @@ public final class TextCommands {
     private TextCommands() {}
 
     public static void registerTellRaw(CommandDispatcher<CommandSource> d) {
-        d.register(literal("tellraw").requires(s -> s.hasPermission(2))
+        d.register(literal("tellraw").requires(CommandSource.needs(2))
                 .then(argument("targets", EntityArgument.players())
                         .then(argument("message", ComponentArgument.textComponent()).executes(c -> {
                             // 선택자·점수·NBT 는 대상마다 풀어 보낸다(바닐라 updateForEntity(source, message, player, 0)). 일반 엔티티를 읽으면 region 을 거치므로 future.
@@ -46,7 +46,7 @@ public final class TextCommands {
     }
 
     public static void registerTitle(CommandDispatcher<CommandSource> d) {
-        d.register(literal("title").requires(s -> s.hasPermission(2))
+        d.register(literal("title").requires(CommandSource.needs(2))
                 .then(argument("targets", EntityArgument.players())
                         .then(literal("clear").executes(c -> clear(c.getSource(), EntityArgument.getPlayers(c, "targets"))))
                         .then(literal("reset").executes(c -> reset(c.getSource(), EntityArgument.getPlayers(c, "targets"))))

@@ -93,9 +93,9 @@ public final class SignText {
     }
 
     private static NbtList lines(Text[] a) {
-        NbtList l = new NbtList(NbtIo.TAG_STRING);
-        for (Text t : a) l.add(FlatText.stable(t));
-        return l;
+        java.util.List<Object> l = new java.util.ArrayList<>();
+        for (Text t : a) l.add(org.domi.furnace.server.item.Codecs.textNbt(t));
+        return (NbtList) org.domi.furnace.server.item.NbtVals.list(l);
     }
 
     /** 코덱 해석: messages 가 없거나 4줄이 아니면 실패(null — 바닐라 resultOrPartial 은 기존 면을 둔다). */
@@ -115,8 +115,7 @@ public final class SignText {
         Text[] r = new Text[LINES];
         try {
             for (int i = 0; i < LINES; i++) {
-                if (!(l.items().get(i) instanceof String s)) return null;
-                r[i] = FlatText.parse(s);
+                r[i] = org.domi.furnace.server.item.Codecs.text(l.items().get(i));
             }
         } catch (RuntimeException e) {
             return null;

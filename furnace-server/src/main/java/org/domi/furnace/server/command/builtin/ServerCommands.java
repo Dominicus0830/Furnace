@@ -56,7 +56,7 @@ public final class ServerCommands {
     }
 
     public static void registerKick(CommandDispatcher<CommandSource> d) {
-        d.register(literal("kick").requires(s -> s.hasPermission(3))
+        d.register(literal("kick").requires(CommandSource.needs(3))
                 .then(argument("targets", EntityArgument.players())
                         .executes(c -> kickPlayers(c.getSource(), EntityArgument.getPlayers(c, "targets"),
                                 Text.translatable("multiplayer.disconnect.kicked")))
@@ -98,7 +98,7 @@ public final class ServerCommands {
     }
 
     public static void registerSeed(CommandDispatcher<CommandSource> d) {
-        d.register(literal("seed").requires(s -> s.hasPermission(2)).executes(c -> {
+        d.register(literal("seed").requires(CommandSource.needs(2)).executes(c -> {
             long seed = c.getSource().getServer().levelData().seed;
             String s = String.valueOf(seed);
             Text value = Text.translatable("chat.square_brackets", Text.text(s).color(org.domi.furnace.api.text.NamedTextColor.GREEN)
@@ -109,7 +109,7 @@ public final class ServerCommands {
     }
 
     public static void registerSaveAll(CommandDispatcher<CommandSource> d) {
-        d.register(literal("save-all").requires(s -> s.hasPermission(4))
+        d.register(literal("save-all").requires(CommandSource.needs(4))
                 .executes(c -> saveAll(c.getSource(), false))
                 .then(literal("flush").executes(c -> saveAll(c.getSource(), true))));
     }
@@ -169,7 +169,7 @@ public final class ServerCommands {
     }
 
     public static void registerSaveOff(CommandDispatcher<CommandSource> d) {
-        d.register(literal("save-off").requires(s -> s.hasPermission(4)).executes(c -> {
+        d.register(literal("save-off").requires(CommandSource.needs(4)).executes(c -> {
             if (!c.getSource().getServer().autosaveEnabled()) throw ERROR_SAVE_ALREADY_OFF.create();
             c.getSource().getServer().autosaveEnabled(false);
             c.getSource().sendSuccess(() -> Text.translatable("commands.save.disabled"), true);
@@ -178,7 +178,7 @@ public final class ServerCommands {
     }
 
     public static void registerSaveOn(CommandDispatcher<CommandSource> d) {
-        d.register(literal("save-on").requires(s -> s.hasPermission(4)).executes(c -> {
+        d.register(literal("save-on").requires(CommandSource.needs(4)).executes(c -> {
             if (c.getSource().getServer().autosaveEnabled()) throw ERROR_SAVE_ALREADY_ON.create();
             c.getSource().getServer().autosaveEnabled(true);
             c.getSource().sendSuccess(() -> Text.translatable("commands.save.enabled"), true);
@@ -187,7 +187,7 @@ public final class ServerCommands {
     }
 
     public static void registerSetIdleTimeout(CommandDispatcher<CommandSource> d) {
-        d.register(literal("setidletimeout").requires(s -> s.hasPermission(3))
+        d.register(literal("setidletimeout").requires(CommandSource.needs(3))
                 .then(argument("minutes", Arguments.integer(0)).executes(c -> {
                     int minutes = c.getArgument("minutes", Integer.class);
                     c.getSource().getServer().settings().update(p -> p.playerIdleTimeout.with(minutes));
@@ -198,7 +198,7 @@ public final class ServerCommands {
     }
 
     public static void registerStop(CommandDispatcher<CommandSource> d) {
-        d.register(literal("stop").requires(s -> s.hasPermission(4)).executes(c -> {
+        d.register(literal("stop").requires(CommandSource.needs(4)).executes(c -> {
             c.getSource().sendSuccess(() -> Text.translatable("commands.stop.stopping"), true);
             c.getSource().getServer().halt();
             return 1;

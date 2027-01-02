@@ -27,7 +27,7 @@ public final class JfrCommand {
     /** JFR 을 못 쓰는 JVM 이면 바닐라처럼 등록하지 않는다. */
     public static void register(CommandDispatcher<CommandSource> d) {
         if (!JfrProfiler.isAvailable()) return;
-        d.register(literal("jfr").requires(s -> s.hasPermission(4))
+        d.register(literal("jfr").requires(CommandSource.needs(4))
                 .then(literal("start").executes(c -> start(c.getSource())))
                 .then(literal("stop").executes(c -> stop(c.getSource()))));
     }

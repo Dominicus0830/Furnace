@@ -13,7 +13,7 @@ class net.minecraft.world.level.saveddata.maps.MapDecoration
 class net.minecraft.world.level.dimension.LevelStem
 class net.minecraft.world.level.chunk.storage.RegionStorageInfo
 class net.minecraft.world.entity.decoration.PaintingVariant
-class net.minecraft.world.entity.animal.FrogVariant
+class net.minecraft.world.entity.animal.frog.FrogVariant
 class net.minecraft.world.entity.animal.CatVariant
 class net.minecraft.server.level.ClientInformation
 class net.minecraft.server.network.CommonListenerCookie

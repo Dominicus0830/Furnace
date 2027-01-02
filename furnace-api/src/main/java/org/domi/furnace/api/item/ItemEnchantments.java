@@ -6,9 +6,9 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
 
-public record ItemEnchantments(Map<String, Integer> levels, boolean showInTooltip) {
+public record ItemEnchantments(Map<String, Integer> levels) {
 
-    public static final ItemEnchantments EMPTY = new ItemEnchantments(Map.of(), true);
+    public static final ItemEnchantments EMPTY = new ItemEnchantments(Map.of());
 
     public ItemEnchantments {
         TreeMap<String, Integer> m = new TreeMap<>();
@@ -21,8 +21,6 @@ public record ItemEnchantments(Map<String, Integer> levels, boolean showInToolti
         levels = m.isEmpty() ? Map.of() : Collections.unmodifiableMap(m);
     }
 
-    public ItemEnchantments(Map<String, Integer> levels) { this(levels, true); }
-
     public int level(String enchantment) {
         return levels.getOrDefault(enchantment.indexOf(':') < 0 ? "minecraft:" + enchantment : enchantment, 0);
     }
@@ -30,12 +28,10 @@ public record ItemEnchantments(Map<String, Integer> levels, boolean showInToolti
     public ItemEnchantments with(String enchantment, int level) {
         TreeMap<String, Integer> m = new TreeMap<>(levels);
         m.put(enchantment.indexOf(':') < 0 ? "minecraft:" + enchantment : enchantment, level);
-        return new ItemEnchantments(m, showInTooltip);
+        return new ItemEnchantments(m);
     }
 
     public ItemEnchantments without(String enchantment) { return with(enchantment, 0); }
-
-    public ItemEnchantments withShowInTooltip(boolean show) { return new ItemEnchantments(levels, show); }
 
     public boolean isEmpty() { return levels.isEmpty(); }
 }

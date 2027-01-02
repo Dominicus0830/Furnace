@@ -200,13 +200,13 @@ public final class NmsEntityFields {
     }
 
     /** Paper {@code Evoker.wololoTarget}: 목표 양(서버 값 — 같은 월드에서 UUID 로 찾는다, 없으면 null). */
-    public static net.minecraft.world.entity.animal.Sheep wololoTarget(net.minecraft.world.entity.monster.Evoker self) {
+    public static net.minecraft.world.entity.animal.sheep.Sheep wololoTarget(net.minecraft.world.entity.monster.Evoker self) {
         java.util.UUID id = (java.util.UUID) self.furnaceField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET);
-        return id != null && self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.animal.Sheep s ? s : null;
+        return id != null && self.level() instanceof net.minecraft.server.level.ServerLevel l && l.getEntity(id) instanceof net.minecraft.world.entity.animal.sheep.Sheep s ? s : null;
     }
 
     /** {@code wololoTarget} 쓰기(Paper 대입): 서버 목표 양을 그 양으로 바꾼다(null 이면 비움). */
-    public static void wololoTarget(net.minecraft.world.entity.monster.Evoker self, net.minecraft.world.entity.animal.Sheep value) {
+    public static void wololoTarget(net.minecraft.world.entity.monster.Evoker self, net.minecraft.world.entity.animal.sheep.Sheep value) {
         self.furnaceSetField("Evoker#wololoTarget", EntityField.EVOKER_WOLOLO_TARGET, value == null ? new java.util.UUID(0L, 0L) : value.getUUID());
     }
 

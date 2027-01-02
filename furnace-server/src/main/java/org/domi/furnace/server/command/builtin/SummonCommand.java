@@ -50,7 +50,7 @@ public final class SummonCommand {
     }
 
     public static void register(CommandDispatcher<CommandSource> d) {
-        d.register(literal("summon").requires(s -> s.hasPermission(2))
+        d.register(literal("summon").requires(CommandSource.needs(2))
                 .then(argument("entity", ResourceArgument.resource("minecraft:entity_type")).suggests(SUMMONABLE_ENTITIES)
                         .executes(c -> summon(c, new double[] {c.getSource().x(), c.getSource().y(), c.getSource().z()}, new NbtCompound(), true))
                         .then(argument("pos", Vec3Argument.vec3())

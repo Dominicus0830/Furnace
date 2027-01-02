@@ -37,9 +37,13 @@ public class Turtle extends Animal {
         org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(bolt), () -> hurt(new Damage("lightning_bolt", false, false, false), Float.MAX_VALUE));   // Paper customEventDamager(번개)
     }
 
-    public static final int DATA_HOME_POS = EntityDataIds.Turtle_HOME_POS, DATA_HAS_EGG = EntityDataIds.Turtle_HAS_EGG, DATA_LAYING_EGG = EntityDataIds.Turtle_LAYING_EGG, DATA_TRAVEL_POS = EntityDataIds.Turtle_TRAVEL_POS, DATA_GOING_HOME = EntityDataIds.Turtle_GOING_HOME, DATA_TRAVELLING = EntityDataIds.Turtle_TRAVELLING;
+    public static final int DATA_HAS_EGG = EntityDataIds.Turtle_HAS_EGG, DATA_LAYING_EGG = EntityDataIds.Turtle_LAYING_EGG;
     private static final Prop EGGS = B.prop("eggs");
     int layEggCounter;
+    private Pos homePos = new Pos(0, 0, 0);
+    /** 지금 헤엄쳐 가는 곳(없으면 null). */
+    private Pos travelPos;
+    private boolean goingHome;
 
     public Turtle(ChunkLevel level, int id) {
         super(EntityType.TURTLE, level, id);
@@ -50,18 +54,13 @@ public class Turtle extends Animal {
         this.moveControl = new TurtleMoveControl(this);
     }
 
-    public void setHomePos(Pos p) { entityData.set(DATA_HOME_POS, new int[] {p.x(), p.y(), p.z()}); }
+    public void setHomePos(Pos p) { homePos = p; }
 
-    public Pos getHomePos() { return pos(DATA_HOME_POS); }
+    public Pos getHomePos() { return homePos; }
 
-    void setTravelPos(Pos p) { entityData.set(DATA_TRAVEL_POS, new int[] {p.x(), p.y(), p.z()}); }
+    void setTravelPos(Pos p) { travelPos = p; }
 
-    Pos getTravelPos() { return pos(DATA_TRAVEL_POS); }
-
-    private Pos pos(int id) {
-        int[] p = (int[]) entityData.get(id);
-        return new Pos(p[0], p[1], p[2]);
-    }
+    Pos getTravelPos() { return travelPos; }
 
     public boolean hasEgg() { return (Boolean) entityData.get(DATA_HAS_EGG); }
 
@@ -74,51 +73,34 @@ public class Turtle extends Animal {
         entityData.set(DATA_LAYING_EGG, v);
     }
 
-    public boolean isGoingHome() { return (Boolean) entityData.get(DATA_GOING_HOME); }
+    public boolean isGoingHome() { return goingHome; }
 
-    void setGoingHome(boolean v) { entityData.set(DATA_GOING_HOME, v); }
-
-    boolean isTravelling() { return (Boolean) entityData.get(DATA_TRAVELLING); }
-
-    void setTravelling(boolean v) { entityData.set(DATA_TRAVELLING, v); }
+    void setGoingHome(boolean v) { goingHome = v; }
 
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_HOME_POS, SetEntityData.SERIALIZER_BLOCK_POS, new int[] {0, 0, 0});
         entityData.define(DATA_HAS_EGG, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_LAYING_EGG, SetEntityData.SERIALIZER_BOOLEAN, false);
-        entityData.define(DATA_TRAVEL_POS, SetEntityData.SERIALIZER_BLOCK_POS, new int[] {0, 0, 0});
-        entityData.define(DATA_GOING_HOME, SetEntityData.SERIALIZER_BOOLEAN, false);
-        entityData.define(DATA_TRAVELLING, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        Pos h = getHomePos();
-        tag.putInt("HomePosX", h.x());
-        tag.putInt("HomePosY", h.y());
-        tag.putInt("HomePosZ", h.z());
-        tag.putBoolean("HasEgg", hasEgg());
-        Pos t = getTravelPos();
-        tag.putInt("TravelPosX", t.x());
-        tag.putInt("TravelPosY", t.y());
-        tag.putInt("TravelPosZ", t.z());
+        tag.putIntArray("home_pos", new int[] {homePos.x(), homePos.y(), homePos.z()});
+        tag.putBoolean("has_egg", hasEgg());
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        setHomePos(new Pos(tag.getIntOr0("HomePosX"), tag.getIntOr0("HomePosY"), tag.getIntOr0("HomePosZ")));
+        setHomePos(tag.tags().get("home_pos") instanceof int[] p && p.length == 3 ? new Pos(p[0], p[1], p[2]) : blockPosition());
         super.readAdditionalSaveData(tag);
-        setHasEgg(tag.getBoolean("HasEgg"));
-        setTravelPos(new Pos(tag.getIntOr0("TravelPosX"), tag.getIntOr0("TravelPosY"), tag.getIntOr0("TravelPosZ")));
+        setHasEgg(tag.getBoolean("has_egg"));
     }
 
     @Override
     public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
         setHomePos(blockPosition());
-        setTravelPos(new Pos(0, 0, 0));
         super.finalizeSpawn(r, difficulty);
     }
 
@@ -264,7 +246,7 @@ public class Turtle extends Animal {
 
         @Override
         public boolean isStableDestination(Pos pos) {
-            return turtle.isGoingHome() ? B.is(level.getBlockState(pos), "minecraft:water") : !B.isAir(level.getBlockState(pos.below()));
+            return turtle.getTravelPos() != null ? B.is(level.getBlockState(pos), "minecraft:water") : !B.isAir(level.getBlockState(pos.below()));
         }
     }
 
@@ -483,14 +465,17 @@ public class Turtle extends Animal {
             int z = r.nextInt(1025) - 512;
             if (y + turtle.y() > turtle.level().seaLevel() - 1) y = 0;
             turtle.setTravelPos(new Pos((int) Math.floor(x + turtle.x()), (int) Math.floor(y + turtle.y()), (int) Math.floor(z + turtle.z())));
-            turtle.setTravelling(true);
             stuck = false;
         }
 
         @Override
         public void tick() {
+            Pos t = turtle.getTravelPos();
+            if (t == null) {
+                stuck = true;
+                return;
+            }
             if (turtle.getNavigation().isDone()) {
-                Pos t = turtle.getTravelPos();
                 double[] towards = {t.x() + 0.5, t.y(), t.z() + 0.5};
                 double[] p = DefaultRandomPos.getPosTowards(turtle, 16, 3, towards, (float) (Math.PI / 10));
                 if (p == null) p = DefaultRandomPos.getPosTowards(turtle, 8, 7, towards, (float) (Math.PI / 2));
@@ -511,7 +496,7 @@ public class Turtle extends Animal {
 
         @Override
         public void stop() {
-            turtle.setTravelling(false);
+            turtle.setTravelPos(null);
             super.stop();
         }
     }

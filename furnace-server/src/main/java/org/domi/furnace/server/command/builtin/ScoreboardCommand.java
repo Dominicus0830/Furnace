@@ -77,7 +77,7 @@ public final class ScoreboardCommand {
         for (ObjectiveCriteria.RenderType rt : ObjectiveCriteria.RenderType.values()) {
             renderType.then(literal(rt.id()).executes(c -> setRenderType(c.getSource(), ScoreboardArguments.getObjective(c, "objective"), rt)));
         }
-        d.register(literal("scoreboard").requires(s -> s.hasPermission(2))
+        d.register(literal("scoreboard").requires(CommandSource.needs(2))
                 .then(literal("objectives")
                         .then(literal("list").executes(c -> listObjectives(c.getSource())))
                         .then(literal("add").then(argument("objective", Arguments.word())

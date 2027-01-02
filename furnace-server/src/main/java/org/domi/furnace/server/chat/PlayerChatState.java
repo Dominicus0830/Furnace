@@ -66,6 +66,11 @@ public final class PlayerChatState {
 
     public boolean acceptsSystemMessages(boolean overlay) { return visibility != VISIBILITY_HIDDEN || overlay; }
 
+    /** ServerGamePacketListenerImpl.nextChatIndex: 이 접속에 보낸 서명 채팅의 차례. */
+    private int nextChatIndex;
+
+    public synchronized int nextChatIndex() { return nextChatIndex++; }
+
     /** 수신자 캐시로 압축한 뒤 서명을 기억한다(바닐라 sendPlayerChatMessage + addPendingMessage). 대기 서명이 너무 많으면 false. */
     public synchronized boolean packAndTrack(PlayerChatMessage m, java.util.function.Function<MessageSignatureCache, Object> pack) {
         pack.apply(signatureCache);
