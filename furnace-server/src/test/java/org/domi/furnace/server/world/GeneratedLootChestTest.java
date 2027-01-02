@@ -41,7 +41,7 @@ class GeneratedLootChestTest {
         ChunkColumn col = new ChunkColumn(0);
         NbtCompound nbt = new NbtCompound();
         nbt.putString("id", "minecraft:chest");
-        nbt.putString("CustomName", "\"Box\"");
+        nbt.putString("CustomName", "Box");
         org.domi.furnace.server.item.LockCode.save(nbt, org.domi.furnace.server.item.LockCode.named("key"));
         NbtCompound pdc = new NbtCompound();
         pdc.putString("demo:owner", "Dana");
