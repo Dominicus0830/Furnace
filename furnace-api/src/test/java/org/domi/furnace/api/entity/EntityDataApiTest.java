@@ -30,11 +30,11 @@ class EntityDataApiTest {
             assertSame(k, EntityDataKeys.byId(k.id()));
             assertEquals(k.name(), k.name().toLowerCase(java.util.Locale.ROOT));
         }
-        assertEquals(212, ids.size());   // 1.21.4 크리킹 4칸 포함
+        assertEquals(211, ids.size());   // 1.21.4 크리킹 4칸 포함
         assertSame(EntityDataType.VECTOR3, EntityDataKeys.Display.SCALE.type());
         assertEquals("Display.scale", EntityDataKeys.Display.SCALE.id());
         assertNull(EntityDataKeys.byId("Display.nope"));
-        assertEquals(31, EntityDataType.all().size());
+        assertEquals(35, EntityDataType.all().size());
     }
 
     @Test
@@ -45,7 +45,7 @@ class EntityDataApiTest {
         assertEquals(Optional.of(Text.text("a")), Value.ofOptionalText(Text.text("a")).asObject());
         var v = Value.of(EntityDataType.VECTOR3, new Vector3f(1, 2, 3));
         assertSame(EntityDataType.VECTOR3, v.dataType());
-        assertThrows(NullPointerException.class, () -> Value.of(EntityDataType.OPTIONAL_UUID, null));
+        assertThrows(NullPointerException.class, () -> Value.of(EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE, null));
         assertThrows(IllegalArgumentException.class, () -> EntityDataType.PARTICLES.check(List.of("x")));
         assertThrows(IllegalArgumentException.class, () -> EntityDataType.OPTIONAL_UNSIGNED_INT.check(java.util.OptionalInt.of(-1)));
         assertEquals(new VillagerData("minecraft:plains", "minecraft:none", 1), new VillagerData("plains", "none", 0), "레벨은 1 아래로 안 간다");

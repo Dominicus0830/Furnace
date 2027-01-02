@@ -121,17 +121,23 @@ class A11HazardTest {
         assertFalse(stray.canFreeze(), "freeze_immune_entity_types");
     }
 
+    /** 가루눈 속 한 틱: 칸 순회의 FREEZE(+1) 뒤에 얼기 단계. */
+    private static void snowTick(Player p) {
+        p.vitals().freezeStep();
+        p.vitals().tick(IN_SNOW);
+    }
+
     /** A11-01: 플레이어도 가루눈 속에서 ticksFrozen 이 오르고, 얼음 속도 수정자를 이동 속도 속성에 맞추며, 완전히 얼면 40틱마다 1 피해. 가죽 장화면 얼지 않는다. */
     @Test
     void playerFreezesInPowderSnow() {
         var p = survivalPlayer();
-        for (int i = 0; i < 100; i++) p.vitals().tick(IN_SNOW);
+        for (int i = 0; i < 100; i++) snowTick(p);
         assertEquals(100, p.vitals().ticksFrozen());
         p.syncAttributes();
         var mod = p.attributes().get(Attribute.MOVEMENT_SPEED).getModifier(LivingEntity.POWDER_SNOW_SPEED_MODIFIER);
         assertNotNull(mod);
         assertEquals((double) (-0.05F * (100.0F / 140.0F)), mod.amount(), 0.0);
-        for (int i = 0; i < 200; i++) p.vitals().tick(IN_SNOW);
+        for (int i = 0; i < 200; i++) snowTick(p);
         assertEquals(140, p.vitals().ticksFrozen());
         assertTrue(p.vitals().health() < 20.0F, "완전히 얼면 freeze 피해: " + p.vitals().health());
         var saved = new org.domi.furnace.server.net.io.nbt.NbtCompound();
@@ -144,18 +150,17 @@ class A11HazardTest {
 
         var q = survivalPlayer();
         q.inventory().set(8, Mob.stackOf("minecraft:leather_boots"));
-        for (int i = 0; i < 20; i++) q.vitals().tick(IN_SNOW);
+        for (int i = 0; i < 20; i++) snowTick(q);
         assertEquals(0, q.vitals().ticksFrozen(), "가죽 장화는 얼지 않는다");
     }
 
-    /** A11-01: 불이 붙으면(Entity.baseTick) 얼음이 0 으로 녹는다. */
+    /** A11-01: 불이 붙으면(Entity.igniteForTicks) 얼음이 0 으로 녹는다. */
     @Test
     void fireThawsPlayer() {
         var p = survivalPlayer();
-        for (int i = 0; i < 30; i++) p.vitals().tick(IN_SNOW);
+        for (int i = 0; i < 30; i++) snowTick(p);
         assertEquals(30, p.vitals().ticksFrozen());
         p.igniteForSeconds(5.0F);
-        PlayerFire.tick(p, null, false);
         assertEquals(0, p.vitals().ticksFrozen());
     }
 

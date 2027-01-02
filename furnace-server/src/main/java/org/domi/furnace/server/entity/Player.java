@@ -819,7 +819,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 탄 탈것이 내려앉아 승객에게 넘어온 낙하(Entity.causeFallDamage → Player.causeFallDamage).
      * 피해가 나면 작은/큰 낙하 소리(피해 4 초과면 큰 소리)를 본인 말고 주변에 낸다.
      */
-    public void causeFallDamageAsPassenger(float distance, float multiplier, Entity.Damage source) {
+    public void causeFallDamageAsPassenger(double distance, float multiplier, Entity.Damage source) {
         runOnOwner(() -> {
             float dmg = vitals.causePassengerFallDamage(distance, multiplier, source.type());
             var lvl = currentLevel;
@@ -864,6 +864,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void igniteForTicks(int ticks) {
         int t = (int) Math.ceil(ticks * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.BURNING_TIME));
         if (remainingFireTicks < t) setRemainingFireTicks(t);
+        vitals().thawByFire();   // clearFreeze
     }
 
     /** Paper igniteForSeconds(초): EntityCombustEvent 를 부르고, 취소가 아니면 붙인다. */
@@ -4993,4 +4994,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 메뉴 상태(remote·stateId·커서)를 지키는 잠금 — 연결 스레드(클릭)와 region 스레드(틱 동기·줍기)가 함께 쓴다. {@code try (var held = p.menuLock().hold())} 로만 잡는다. */
     public org.domi.furnace.server.menu.MenuLock menuLock() { return inventory.menuLock(); }
+
+    /** ItemStack.hurtAndBreak(amount, player, hand): 손에 든 held 를 닳게 하고 바뀐 것을 그 칸에 넣는다. */
+    public void damageHeld(org.domi.furnace.server.block.ChunkLevel level, int hand, ItemStack held, int amount) {
+        var inv = inventory();
+        var actor = new org.domi.furnace.server.block.PlayerActor(this, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
+        org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, amount);
+        if (actor.handChanged(hand)) inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, actor.itemInHand(hand));
+    }
 }

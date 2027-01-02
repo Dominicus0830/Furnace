@@ -39,10 +39,6 @@ final class EntityDataBridge {
             try {
                 EntityDataSerializer<?> s = (EntityDataSerializer<?>) f.get(null);
                 String n = f.getName().toLowerCase(Locale.ROOT);
-                if (n.equals("optional_living_entity_reference")) {
-                    BY_NAME.put(n, s);   // 칸 번호표(entity_data/ids)의 바닐라 이름
-                    n = "optional_uuid";   // API 값 종류는 UUID 를 옮긴다
-                }
                 NAMES.put(s, n);
                 BY_NAME.put(n, s);
             } catch (IllegalAccessException e) {
@@ -78,7 +74,7 @@ final class EntityDataBridge {
         SchemaPacketReverse.need(v, at);   // 바닐라 직렬화도 null 값은 쓰다 실패한다(Optional 종류는 Optional.empty())
         return switch (name) {
             case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
-            case "optional_uuid" -> ((Optional<?>) v).map(r -> ((net.minecraft.world.entity.EntityReference<?>) r).getUUID());
+            case "optional_living_entity_reference" -> ((Optional<?>) v).map(r -> ((net.minecraft.world.entity.EntityReference<?>) r).getUUID());
             case "component" -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) v);
             case "optional_component" -> ((Optional<?>) v).map(c -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) c));
             case "item_stack" -> ((net.minecraft.world.item.ItemStack) v).furnaceValue();
@@ -133,7 +129,7 @@ final class EntityDataBridge {
     static Object toShim(String name, Object v, String at) {
         return switch (name) {
             case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
-            case "optional_uuid" -> ((Optional<?>) v).map(u -> new net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>((java.util.UUID) u));
+            case "optional_living_entity_reference" -> ((Optional<?>) v).map(u -> new net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>((java.util.UUID) u));
             case "component" -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) v);
             case "optional_component" -> ((Optional<?>) v).map(t -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) t));
             case "item_stack" -> SchemaPacketReverse.itemStack(v, at);
@@ -196,7 +192,7 @@ final class EntityDataBridge {
     static String name(EntityDataSerializer<?> s) { return NAMES.get(s); }
 
     /** 두 방향 모두 되는 값 종류 이름. */
-    private static final java.util.Set<String> BRIDGED = java.util.Set.of("byte", "int", "long", "float", "string", "boolean", "optional_uuid", "optional_unsigned_int", "component", "optional_component",
+    private static final java.util.Set<String> BRIDGED = java.util.Set.of("byte", "int", "long", "float", "string", "boolean", "optional_living_entity_reference", "optional_unsigned_int", "component", "optional_component",
                 "item_stack", "rotations", "block_pos", "optional_block_pos", "direction", "block_state", "optional_block_state", "compound_tag", "pose",
                 "sniffer_state", "armadillo_state", "villager_data", "cat_variant", "frog_variant", "wolf_variant", "painting_variant",
                 "vector3", "quaternion", "optional_global_pos", "particle", "particles");

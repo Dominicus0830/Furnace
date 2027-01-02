@@ -33,7 +33,8 @@ public final class KillCredit {
         String type = e.type();
         boolean fire = e.isOnFire(), crouch = e.isCrouching(), sprint = e.isSprinting(), swim = e.isSwimming(), baby = e.isBaby(), ground = e.onGround(), flying = e.isFlying();
         double[] pos = e.position() == null ? null : e.position().clone();
-        float luck = e.luck(), fall = e.fallDistance();
+        float luck = e.luck();
+        double fall = e.fallDistance();
         java.util.Map<String, LootStack> eq = new java.util.HashMap<>();
         for (String slot : new String[] {"mainhand", "offhand", "head", "chest", "legs", "feet", "body", "saddle"}) eq.put(slot, e.equipment(slot));
         var effects = new java.util.LinkedHashMap<>(e.effects());
@@ -91,7 +92,7 @@ public final class KillCredit {
             public double[] steppingOnPos() { return stepping; }
             public double[] movementAffectedByPos() { return affected; }
             public double[] velocity() { return vel; }
-            public float fallDistance() { return fall; }
+            public double fallDistance() { return fall; }
             public String team() { return team; }
             public java.util.List<LootStack> slotItems(String range) { return e.slotItems(range); }
             public int tickCount() { return ticks; }

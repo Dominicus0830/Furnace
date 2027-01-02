@@ -23,7 +23,6 @@ final class EntityDataOwners767 {
         OWNERS.put("VehicleEntity.damage", List.of("org.domi.furnace.server.entity.AbstractMinecart", "org.domi.furnace.server.entity.Boat"));
         OWNERS.put("AbstractMinecart.display_block", List.of("org.domi.furnace.server.entity.AbstractMinecart"));
         OWNERS.put("AbstractMinecart.display_offset", List.of("org.domi.furnace.server.entity.AbstractMinecart"));
-        OWNERS.put("AbstractMinecart.custom_display", List.of("org.domi.furnace.server.entity.AbstractMinecart"));
         OWNERS.put("AbstractPiglin.immune_to_zombification", List.of("org.domi.furnace.server.entity.AbstractPiglin"));
         OWNERS.put("AgeableMob.baby", List.of("org.domi.furnace.server.entity.AgeableMob", "org.domi.furnace.server.entity.WanderingTrader"));
         OWNERS.put("Allay.dancing", List.of("org.domi.furnace.server.entity.Allay"));

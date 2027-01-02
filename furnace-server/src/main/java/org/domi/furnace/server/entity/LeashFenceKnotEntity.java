@@ -80,7 +80,7 @@ public class LeashFenceKnotEntity extends Entity {
         if (!isRemoved()) {
             kill();
             markHurt();
-            playSound("entity.leash_knot.break", 1.0F, 1.0F);
+            playSound("item.lead.untied", 1.0F, 1.0F);
         }
         return true;
     }
@@ -94,7 +94,7 @@ public class LeashFenceKnotEntity extends Entity {
         return true;
     }
 
-    public void playPlacementSound() { playSound("entity.leash_knot.place", 1.0F, 1.0F); }
+    public void playPlacementSound() { playSound("item.lead.tied", 1.0F, 1.0F); }
 
     /** LeashableUtil.leashableInArea(cuz.a): 칸 둘레 ±7 안에서 조건에 맞는 끈 달린 몹. */
     public static java.util.List<Leashable> leashableInArea(ChunkLevel level, Pos pos, java.util.function.Predicate<Leashable> test) {

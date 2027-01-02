@@ -6,7 +6,6 @@ org.domi.furnace.compat.paper.ArmorTrimMetaTest#hideFlagWithoutATrimIsLostOnTheS
 org.domi.furnace.compat.paper.ArmorTrimMetaTest#serverBuiltAndMetaBuiltTrimStacksAreSimilar
 org.domi.furnace.compat.paper.BlockDataTypesTest#everyAccessorRoundTripsOnEveryBlock
 org.domi.furnace.compat.paper.BlockTypeTableTest#getTypeMatchesTheOldPathAfterWritingEveryState
-org.domi.furnace.compat.paper.BukkitChunkGeneratorWorldTest#populatorsReadAndWriteStatesBiomesTreesAndEntities
 org.domi.furnace.compat.paper.BukkitContainerInventoryTest#snapshotReadAndWriteRoundTripRichComponents
 org.domi.furnace.compat.paper.BukkitDamageCauseTest#*
 org.domi.furnace.compat.paper.BukkitDeathDropsTest#cancellingMobDeathKeepsItAlive
@@ -22,7 +21,6 @@ org.domi.furnace.compat.paper.BukkitDeathDropsTest#soulboundStylePluginKeepsTheI
 org.domi.furnace.compat.paper.BukkitEffectsTest#sneakingAndSprintingFollowPlayerCommands
 org.domi.furnace.compat.paper.BukkitEntityExtrasTest#teamNameHasPrefixAndColour
 org.domi.furnace.compat.paper.BukkitEntityKindsTest#tableMatchesCompiledHierarchy
-org.domi.furnace.compat.paper.BukkitEntityObjectMembersTest#hangingFrameAndPainting
 org.domi.furnace.compat.paper.BukkitEntityProjectileMembersTest#fireballsBulletsPotionsLightning
 org.domi.furnace.compat.paper.BukkitEntityProjectileMembersTest#projectileOwnerWrites
 org.domi.furnace.compat.paper.BukkitItemStackPaperMethodsTest#displayNames

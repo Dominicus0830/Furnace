@@ -49,6 +49,7 @@ class ArrowHitsPlayerTest {
     void tippedArrowGivesAnEighthOfThePotion() {
         var p = victim();
         var a = arrow();
+        a.setPickupItemStack(Mob.stackOf("minecraft:tipped_arrow"));
         a.setPotionContents("minecraft:slowness", java.util.List.of(), null);
         hit(a, p);
         var e = p.vitals().activeEffects().stream().filter(x -> x.effect() == MobEffect.SLOWNESS).findFirst().orElse(null);

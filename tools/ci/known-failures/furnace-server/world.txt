@@ -1,8 +1,6 @@
 // 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.server.block.FluidFlatArrayEquivalenceTest#fluidScenesFingerprintMatchesLegacy
 org.domi.furnace.server.block.ScheduledTickSceneGoldenTest#scheduledTickSceneMatchesGolden
-org.domi.furnace.server.plugin.StructuresApiTest#hangingEntitiesFollowVanillaForOtherTurnsPaintingsAndFloorFrames
-org.domi.furnace.server.plugin.StructuresApiTest#hangingEntitiesTurnWithTheTemplate
 org.domi.furnace.server.scene.SceneLibraryTest#activation
 org.domi.furnace.server.scene.SceneLibraryTest#activationOffMatchesOnUntilImmunityEndsThenDiffers
 org.domi.furnace.server.scene.SceneLibraryTest#chase

@@ -189,6 +189,10 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         }
     }
 
+    /** 1.21.8: noPhysics 여도 지워지지 않았으면 블록 효과를 받는다. */
+    @Override
+    protected boolean isAffectedByBlocks() { return !isRemoved(); }
+
     /** 바닐라 ShulkerBullet.canHitEntity: 대상이 noPhysics 면 못 맞힌다. */
     @Override
     protected boolean canHit(Object t) { return super.canHit(t) && !targetNoPhysics(t); }
