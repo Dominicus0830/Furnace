@@ -30,7 +30,7 @@ class StartupChunkScanTest {
                 api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), ChunkScanProbe.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().pluginJar(jar).start()) {
-            assertEquals(3 * 3, ChunkScanProbe.SCANNED.size(), "켜질 때 미리 올린 청크(시험 서버 반경 1)가 다 보인다");
+            assertEquals(7 * 7, ChunkScanProbe.SCANNED.size(), "켜질 때 미리 올린 청크(시험 서버 반경 1 + 이웃 2겹)가 다 보인다");
             server.await(server.overworld().loadChunkAsync(500, 500, true));   // 켜진 뒤 올라오는 청크는 이벤트로 온다
             server.tick(5);
             var missed = new TreeSet<String>();
