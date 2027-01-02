@@ -118,7 +118,7 @@ class ExecuteE2Test {
     void entityTerminalCountsMatchesAndUnlessInvertsWithFailCount() {
         CommandResult r = run("execute if entity @e[type=cow]");
         assertEquals(new CommandResult(true, 2, 1), r, "if entity 의 결과는 일치 수");
-        assertEquals(List.of("Test passed, count: 2"), messages);
+        assertEquals(List.of("Test passed. Count: 2"), messages);
         r = run("execute if entity @e[type=cow,tag=none]");
         assertEquals(new CommandResult(false, 0, 1), r);
         assertEquals(List.of("Test failed"), messages);
@@ -127,7 +127,7 @@ class ExecuteE2Test {
         assertEquals(List.of("Test passed"), messages);
         r = run("execute unless entity @e[type=cow]");
         assertEquals(new CommandResult(false, 0, 1), r);
-        assertEquals(List.of("Test failed, count: 2"), messages, "unless 가 실패하면 일치 수를 알린다");
+        assertEquals(List.of("Test failed. Count: 2"), messages, "unless 가 실패하면 일치 수를 알린다");
     }
 
     @Test
@@ -235,9 +235,9 @@ class ExecuteE2Test {
         }
         // 2x1x2 영역 4칸, 같은 모양의 사본
         assertEquals(new CommandResult(true, 4, 1), run("execute if blocks 2 -60 2 3 -60 3 8 -60 2 all"));
-        assertEquals(List.of("Test passed, count: 4"), messages);
+        assertEquals(List.of("Test passed. Count: 4"), messages);
         assertEquals(new CommandResult(false, 0, 1), run("execute unless blocks 2 -60 2 3 -60 3 8 -60 2 all"));
-        assertEquals(List.of("Test failed, count: 4"), messages);
+        assertEquals(List.of("Test failed. Count: 4"), messages);
         // 사본 한 칸을 바꾸면 불일치
         set(9, -60, 3, "minecraft:dirt");
         assertEquals(new CommandResult(false, 0, 1), run("execute if blocks 2 -60 2 3 -60 3 8 -60 2 all"));
@@ -246,9 +246,9 @@ class ExecuteE2Test {
         assertEquals(1, run("execute unless blocks 2 -60 2 3 -60 3 8 -60 2 all run probe").callbacks());
         // masked: 원본이 공기인 칸은 건너뛴다 — 위쪽 줄(y=-59)은 원본 전부 공기라 0칸이 일치(0 도 "있음")
         assertEquals(new CommandResult(true, 0, 1), run("execute if blocks 2 -59 2 3 -59 3 8 -59 2 masked"));
-        assertEquals(List.of("Test passed, count: 0"), messages);
+        assertEquals(List.of("Test passed. Count: 0"), messages);
         assertEquals(new CommandResult(false, 0, 1), run("execute unless blocks 2 -59 2 3 -59 3 8 -59 2 masked"));
-        assertEquals(List.of("Test failed, count: 0"), messages);
+        assertEquals(List.of("Test failed. Count: 0"), messages);
         // 사본의 흙 한 칸: masked 에서도 원본(돌)이 공기가 아니므로 불일치
         assertEquals(CommandResult.NONE, run("execute if blocks 2 -60 2 3 -60 3 8 -60 2 masked run probe"));
         // 영역이 겹쳐도 읽기만 하므로 자기 자신과는 항상 일치
@@ -258,7 +258,7 @@ class ExecuteE2Test {
     @Test
     void blocksRejectsTooBigAndUnloadedAreas() {
         assertEquals(new CommandResult(false, 0, 1), run("execute if blocks 0 -64 0 15 100 15 0 -64 0 all"));
-        assertEquals(List.of("Too many blocks in the specified area (maximum 32768, specified 42240)"), messages);
+        assertEquals(List.of("Too many blocks in the specified area (maximum 32768, but specified 42240)"), messages);
         int before = core.world().regionCount();
         // 대상이 다른 region/미로드 청크
         assertEquals(new CommandResult(false, 0, 1), run("execute if blocks 0 -60 0 1 -60 1 160 -60 160 all"));
@@ -363,10 +363,10 @@ class ExecuteE2Test {
     void itemsEntitySumsMatchingSlots() {
         assertEquals(1, run("item replace entity @e[tag=a] weapon.mainhand with minecraft:stone 5").callbacks());
         assertEquals(new CommandResult(true, 5, 1), run("execute if items entity @e[tag=a] weapon.mainhand minecraft:stone"));
-        assertEquals(List.of("Test passed, count: 5"), messages);
+        assertEquals(List.of("Test passed. Count: 5"), messages);
         assertEquals(new CommandResult(false, 0, 1), run("execute if items entity @e[tag=a] weapon.mainhand minecraft:dirt"));
         assertEquals(new CommandResult(false, 0, 1), run("execute unless items entity @e[tag=a] weapon.mainhand minecraft:stone"));
-        assertEquals(List.of("Test failed, count: 5"), messages);
+        assertEquals(List.of("Test failed. Count: 5"), messages);
         assertEquals(new CommandResult(true, 1, 1), run("execute unless items entity @e[tag=b] weapon.mainhand minecraft:stone"));
         assertEquals(1, run("execute as @e[type=cow] if items entity @s weapon.mainhand minecraft:stone run probe").callbacks());
         // 대상이 없으면 오류(getEntities)
@@ -385,7 +385,7 @@ class ExecuteE2Test {
         assertEquals(new CommandResult(false, 0, 1), run("execute if items block 5 -60 5 container.1 minecraft:stone"));
         assertEquals(new CommandResult(false, 0, 1), run("execute if items block 5 -60 5 container.0 minecraft:dirt"));
         assertEquals(new CommandResult(false, 0, 1), run("execute unless items block 5 -60 5 container.0 minecraft:stone"));
-        assertEquals(List.of("Test failed, count: 3"), messages);
+        assertEquals(List.of("Test failed. Count: 3"), messages);
         // 범위 밖 칸(상자는 27칸)은 건너뛴다
         assertEquals(new CommandResult(true, 7, 1), run("execute if items block 5 -60 5 container.* minecraft:stone"));
         // 전리품 표가 걸린 상자: 조회가 풀어서 센다

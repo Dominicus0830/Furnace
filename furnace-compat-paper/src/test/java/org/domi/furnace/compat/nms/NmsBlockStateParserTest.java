@@ -66,10 +66,10 @@ class NmsBlockStateParserTest {
             "1|oak_log[ axis = z ]rest|B minecraft:oak_log[axis=z] {axis=z} null|cursor=19",
             "2|oak_log[ axis = z ]rest|B minecraft:oak_log[axis=z] {axis=z} null|cursor=19",
             "0|#minecraft:logs[axis=y,foo=bar]|T minecraft:logs {axis=y, foo=bar} null|cursor=31",
-            "1|#minecraft:logs[axis=y,foo=bar]|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#minecraft:logs[axis=y,foo=bar]|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#minecraft:logs[axis=y,foo=bar]|T minecraft:logs {axis=y, foo=bar} null|cursor=31",
             "0|#minecraft:logs|T minecraft:logs {} null|cursor=15",
-            "1|#minecraft:logs|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#minecraft:logs|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#minecraft:logs|T minecraft:logs {} null|cursor=15",
             "0|nope|E Unknown block type 'minecraft:nope' at position 0: <--[HERE]|cursor=0",
             "1|nope|E Unknown block type 'minecraft:nope' at position 0: <--[HERE]|cursor=0",
@@ -93,16 +93,16 @@ class NmsBlockStateParserTest {
             "1|oak_log[axis=x;|E Expected closing ] for block state properties at position 14: ...log[axis=x<--[HERE]|cursor=0",
             "2|oak_log[axis=x;|E Expected closing ] for block state properties at position 14: ...log[axis=x<--[HERE]|cursor=0",
             "0|#nope|E Unknown block tag 'minecraft:nope' at position 0: <--[HERE]|cursor=0",
-            "1|#nope|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#nope|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#nope|E Unknown block tag 'minecraft:nope' at position 0: <--[HERE]|cursor=0",
             "0|#minecraft:logs[axis=y|E Expected closing ] for block state properties at position 21: ...logs[axis=<--[HERE]|cursor=0",
-            "1|#minecraft:logs[axis=y|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#minecraft:logs[axis=y|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#minecraft:logs[axis=y|E Expected closing ] for block state properties at position 21: ...logs[axis=<--[HERE]|cursor=0",
             "0|#minecraft:logs[axis=y,axis=z]|E Property 'axis' can only be set once for block minecraft: at position 23: ...gs[axis=y,<--[HERE]|cursor=0",
-            "1|#minecraft:logs[axis=y,axis=z]|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#minecraft:logs[axis=y,axis=z]|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#minecraft:logs[axis=y,axis=z]|E Property 'axis' can only be set once for block minecraft: at position 23: ...gs[axis=y,<--[HERE]|cursor=0",
             "0|#minecraft:logs[axis]|E Expected value for property 'minecraft:' on block axis at position 16: ...raft:logs[<--[HERE]|cursor=0",
-            "1|#minecraft:logs[axis]|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#minecraft:logs[axis]|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#minecraft:logs[axis]|E Expected value for property 'minecraft:' on block axis at position 16: ...raft:logs[<--[HERE]|cursor=0",
             "0|Stone|E Unknown block type 'minecraft:' at position 0: <--[HERE]|cursor=0",
             "1|Stone|E Unknown block type 'minecraft:' at position 0: <--[HERE]|cursor=0",
@@ -132,7 +132,7 @@ class NmsBlockStateParserTest {
             "1|oak_stairs[waterlogged=true,facing=east]|B minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=true] {waterlogged=true, facing=east} null|cursor=40",
             "2|oak_stairs[waterlogged=true,facing=east]|B minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=true] {waterlogged=true, facing=east} null|cursor=40",
             "0|#minecraft:logs{a:1b}|T minecraft:logs {} null|cursor=15",
-            "1|#minecraft:logs{a:1b}|E Tags aren't allowed here, only actual blocks at position 0: <--[HERE]|cursor=0",
+            "1|#minecraft:logs{a:1b}|E Tags aren't allowed here; only actual blocks are at position 0: <--[HERE]|cursor=0",
             "2|#minecraft:logs{a:1b}|T minecraft:logs {} {a:1b}|cursor=21",
     };
 
@@ -181,9 +181,9 @@ class NmsBlockStateParserTest {
         var b = CommandSyntaxException.BUILT_IN_EXCEPTIONS;
         assertEquals("Integer must not be less than 5: found 3", b.integerTooLow().create(3, 5).getMessage());
         assertEquals("Expected 'x'", b.readerExpectedSymbol().create("x").getMessage());
-        assertEquals("Invalid boolean, expected 'true' or 'false' but found 'yes'", b.readerInvalidBool().create("yes").getMessage());
+        assertEquals("Invalid boolean: expected 'true' or 'false' but found 'yes'", b.readerInvalidBool().create("yes").getMessage());
         assertEquals("Could not parse command: boom", b.dispatcherParseException().create("boom").getMessage());
-        assertEquals("Unknown or incomplete command, see below for error", b.dispatcherUnknownCommand().create().getMessage());
+        assertEquals("Unknown or incomplete command. See below for error", b.dispatcherUnknownCommand().create().getMessage());
     }
 
     @Test

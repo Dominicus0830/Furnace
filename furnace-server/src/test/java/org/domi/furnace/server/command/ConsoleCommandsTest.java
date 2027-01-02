@@ -110,7 +110,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("/whitelist on", "/whitelist off", "/whitelist list", "/whitelist add <targets>",
                 "/whitelist remove <targets>", "/whitelist reload"), help, "바닐라 /help <명령> 은 하위 명령마다 한 줄");
         assertTrue(run("help").contains("/op <targets>"));
-        assertEquals(List.of("Unknown or incomplete command, see below for error\nfoo<--[HERE]"), run("foo"));
+        assertEquals(List.of("Unknown or incomplete command. See below for error\nfoo<--[HERE]"), run("foo"));
         assertEquals(List.of("Incorrect argument for command\nwhitelist xyz<--[HERE]"), run("whitelist xyz"));
         assertEquals(List.of("Integer must not be less than 0: found -1\n...letimeout -1<--[HERE]"), run("setidletimeout -1"));
         assertEquals(List.of("No player was found"), run("kick Nobody"));
@@ -181,7 +181,7 @@ class ConsoleCommandsTest {
         // 권한 레벨 2 필요: 1 이면 명령 자체를 모른다
         out.clear();
         core.commands().performPrefixedCommandAsync(CommandSource.console(core).withPermission(1), "worldborder get").join();
-        assertEquals(List.of("Unknown or incomplete command, see below for error\nworldborder get<--[HERE]"), List.copyOf(out));
+        assertEquals(List.of("Unknown or incomplete command. See below for error\nworldborder get<--[HERE]"), List.copyOf(out));
     }
 
     @Test

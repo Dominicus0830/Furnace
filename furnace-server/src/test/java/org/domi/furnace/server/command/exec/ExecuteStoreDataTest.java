@@ -296,14 +296,14 @@ class ExecuteStoreDataTest {
     void ifDataStorageCountsMatchesAndUnlessInverts() {
         run("data merge storage t:a {x:1,l:[1,2,3]}");
         assertEquals(new CommandResult(true, 1, 1), run("execute if data storage t:a x"));
-        assertEquals(List.of("Test passed, count: 1"), messages);
+        assertEquals(List.of("Test passed. Count: 1"), messages);
         assertEquals(new CommandResult(true, 3, 1), run("execute if data storage t:a l[]"), "경로 일치 수");
         assertEquals(new CommandResult(false, 0, 1), run("execute if data storage t:a nope"));
         assertEquals(List.of("Test failed"), messages);
         assertEquals(new CommandResult(true, 1, 1), run("execute unless data storage t:a nope"));
         assertEquals(List.of("Test passed"), messages);
         assertEquals(new CommandResult(false, 0, 1), run("execute unless data storage t:a l[]"));
-        assertEquals(List.of("Test failed, count: 3"), messages);
+        assertEquals(List.of("Test failed. Count: 3"), messages);
         // 포크: 참이면 소스 유지(개수와 무관하게 1개), 거짓이면 사라진다
         assertEquals(1, run("execute if data storage t:a l[] run scoreboard players get #src o").callbacks());
         assertEquals(CommandResult.NONE, run("execute if data storage t:a nope run scoreboard players get #src o"));

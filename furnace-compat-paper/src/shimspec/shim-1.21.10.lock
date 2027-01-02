@@ -3266,10 +3266,18 @@ F	net/minecraft/world/entity/animal/Chicken	nextFlap	F	2	-
 F	net/minecraft/world/entity/animal/Chicken	oFlap	F	1	-
 F	net/minecraft/world/entity/animal/Chicken	oFlapSpeed	F	1	-
 M	net/minecraft/world/entity/animal/Chicken	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Chicken;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/ChickenVariant	65585	java/lang/Record	net/minecraft/world/entity/variant/PriorityProvider	-	-	paper-server-1.21.10
+Q	net/minecraft/world/entity/animal/ChickenVariant
+R	net/minecraft/world/entity/animal/ChickenVariant	modelAndTexture	Lnet/minecraft/world/entity/variant/ModelAndTexture;	-
+R	net/minecraft/world/entity/animal/ChickenVariant	spawnConditions	Lnet/minecraft/world/entity/variant/SpawnPrioritySelectors;	-
 C	net/minecraft/world/entity/animal/Cod	33	net/minecraft/world/entity/animal/AbstractSchoolingFish	-	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/animal/Cod	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Cod;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/Cow	33	net/minecraft/world/entity/animal/AbstractCow	-	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/animal/Cow	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Cow;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/CowVariant	65585	java/lang/Record	net/minecraft/world/entity/variant/PriorityProvider	-	-	paper-server-1.21.10
+Q	net/minecraft/world/entity/animal/CowVariant
+R	net/minecraft/world/entity/animal/CowVariant	modelAndTexture	Lnet/minecraft/world/entity/variant/ModelAndTexture;	-
+R	net/minecraft/world/entity/animal/CowVariant	spawnConditions	Lnet/minecraft/world/entity/variant/SpawnPrioritySelectors;	-
 C	net/minecraft/world/entity/animal/Dolphin	33	net/minecraft/world/entity/animal/AgeableWaterCreature	-	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/animal/Dolphin	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Dolphin;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/FlyingAnimal	1537	java/lang/Object	-	-	-	paper-server-1.21.10
@@ -3337,6 +3345,10 @@ M	net/minecraft/world/entity/animal/Parrot	<init>	(Lnet/minecraft/world/entity/E
 C	net/minecraft/world/entity/animal/Pig	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/ItemSteerable	-	-	paper-server-1.21.10
 F	net/minecraft/world/entity/animal/Pig	steering	Lnet/minecraft/world/entity/ItemBasedSteering;	17	-
 M	net/minecraft/world/entity/animal/Pig	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Pig;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/PigVariant	65585	java/lang/Record	net/minecraft/world/entity/variant/PriorityProvider	-	-	paper-server-1.21.10
+Q	net/minecraft/world/entity/animal/PigVariant
+R	net/minecraft/world/entity/animal/PigVariant	modelAndTexture	Lnet/minecraft/world/entity/variant/ModelAndTexture;	-
+R	net/minecraft/world/entity/animal/PigVariant	spawnConditions	Lnet/minecraft/world/entity/variant/SpawnPrioritySelectors;	-
 C	net/minecraft/world/entity/animal/PolarBear	33	net/minecraft/world/entity/animal/Animal	net/minecraft/world/entity/NeutralMob	-	-	paper-server-1.21.10
 F	net/minecraft/world/entity/animal/PolarBear	clientSideStandAnimation	F	2	-
 F	net/minecraft/world/entity/animal/PolarBear	clientSideStandAnimationO	F	2	-
@@ -3426,6 +3438,9 @@ M	net/minecraft/world/entity/animal/camel/Camel	standUp	()V	1	-
 M	net/minecraft/world/entity/animal/camel/Camel	standUpInstantly	()V	1	-
 C	net/minecraft/world/entity/animal/coppergolem/CopperGolem	33	net/minecraft/world/entity/animal/AbstractGolem	net/minecraft/world/entity/ContainerUser,net/minecraft/world/entity/Shearable	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/animal/coppergolem/CopperGolem	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/AbstractGolem;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/coppergolem/CopperGolemState	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/entity/animal/coppergolem/CopperGolemState;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
+Q	net/minecraft/world/entity/animal/coppergolem/CopperGolemState
+E	net/minecraft/world/entity/animal/coppergolem/CopperGolemState	5
 C	net/minecraft/world/entity/animal/frog/Frog	33	net/minecraft/world/entity/animal/Animal	-	-	-	paper-server-1.21.10
 M	net/minecraft/world/entity/animal/frog/Frog	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/Animal;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/animal/frog/FrogVariant	65585	java/lang/Record	net/minecraft/world/entity/variant/PriorityProvider	-	-	paper-server-1.21.10
@@ -3513,6 +3528,14 @@ F	net/minecraft/world/entity/animal/wolf/Wolf	persistentAngerTarget	Ljava/util/U
 F	net/minecraft/world/entity/animal/wolf/Wolf	shakeAnim	F	2	-
 F	net/minecraft/world/entity/animal/wolf/Wolf	shakeAnimO	F	2	-
 M	net/minecraft/world/entity/animal/wolf/Wolf	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/animal/wolf/Wolf;>;Lnet/minecraft/world/level/Level;)V
+C	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	65585	java/lang/Record	-	-	-	paper-server-1.21.10
+Q	net/minecraft/world/entity/animal/wolf/WolfSoundVariant
+R	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	ambientSound	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	deathSound	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	growlSound	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	hurtSound	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	pantSound	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
+R	net/minecraft/world/entity/animal/wolf/WolfSoundVariant	whineSound	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/sounds/SoundEvent;>;
 C	net/minecraft/world/entity/animal/wolf/WolfVariant	65585	java/lang/Record	net/minecraft/world/entity/variant/PriorityProvider	-	-	paper-server-1.21.10
 R	net/minecraft/world/entity/animal/wolf/WolfVariant	assetInfo	Lnet/minecraft/world/entity/animal/wolf/WolfVariant$AssetInfo;	-
 R	net/minecraft/world/entity/animal/wolf/WolfVariant	spawnConditions	Lnet/minecraft/world/entity/variant/SpawnPrioritySelectors;	-
@@ -4296,6 +4319,10 @@ Q	net/minecraft/world/entity/schedule/ScheduleBuilder
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	<init>	(Lnet/minecraft/world/entity/schedule/Schedule;)V	1	-
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	build	()Lnet/minecraft/world/entity/schedule/Schedule;	1	-
 M	net/minecraft/world/entity/schedule/ScheduleBuilder	changeActivityAt	(ILnet/minecraft/world/entity/schedule/Activity;)Lnet/minecraft/world/entity/schedule/ScheduleBuilder;	1	-
+C	net/minecraft/world/entity/variant/ModelAndTexture	65585	java/lang/Record	-	<T:Ljava/lang/Object;>Ljava/lang/Record;	-	paper-server-1.21.10
+Q	net/minecraft/world/entity/variant/ModelAndTexture
+R	net/minecraft/world/entity/variant/ModelAndTexture	model	Ljava/lang/Object;	TT;
+R	net/minecraft/world/entity/variant/ModelAndTexture	asset	Lnet/minecraft/core/ClientAsset$ResourceTexture;	-
 C	net/minecraft/world/entity/variant/PriorityProvider	1537	java/lang/Object	-	-	-	paper-server-1.21.10
 C	net/minecraft/world/entity/variant/SpawnPrioritySelectors	65585	java/lang/Record	-	-	-	paper-server-1.21.10
 Q	net/minecraft/world/entity/variant/SpawnPrioritySelectors

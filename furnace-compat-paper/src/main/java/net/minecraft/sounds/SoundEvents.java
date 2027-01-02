@@ -4,13 +4,13 @@ import net.minecraft.core.Holder;
 import org.domi.furnace.compat.nms.NmsSounds;
 
 /**
- * 바닐라 소리 상수(Mojang 이름 shim, easy-nms E4c-1b). 필드 1629개 — 선언 순서·필드 타입(SoundEvent · Holder.Reference · Holder)은 바닐라 1.21.3 서버 jar 의
+ * 바닐라 소리 상수(Mojang 이름 shim, easy-nms E4c-1b). 필드 1721개 — 선언 순서·필드 타입(SoundEvent · Holder.Reference · Holder)은 바닐라 1.21.10 서버 jar 의
  * SoundEvents 에서 옮겼고, 소리 이름은 서버 내장 레지스트리(builtin-1.21.10.txt, 바닐라 번호 순)와 같다. 값은 {@code BuiltInRegistries.SOUND_EVENT} 의 같은 객체다.
  * 필드 이름은 규칙(앞의 entity·block·item·event·particle·enchant 마디를 떼고 점을 _ 로)과 예외 표로 만들었고, 1.21.1 때 Mojang 이름 디컴파일 소스와
  * 1603개 모두 대조했다(PR #263 검토, docs/feature-parity/context-notes/2026-11-12-easy-nms-e4c.md).
  * {@code GOAT_HORN_SOUND_VARIANTS}(Guava ImmutableList)는 두지 않았다 — 서버 제공 Guava 는 그것을 쓰는 플러그인이 있을 때만 붙어, 필드 타입이
- * ImmutableList 면 Guava 가 없을 때 {@code SoundEvents.class.getFields()} 같은 리플렉션이 NoClassDefFoundError 로 깨진다. 부르면 없는 필드다.
- * <p>일회성 생성기로 만든 파일이다(필드 종류 목록이 바닐라 jar 에서 나와 생성기는 커밋하지 않는다). 1.21.3 은 이름 푼 바닐라 클래스의 필드 이름과 소리 이름을 그대로 다시 뽑았다.
+ * ImmutableList 면 Guava 가 없을 때 {@code SoundEvents.class.getFields()} 같은 리플렉션이 NoClassDefFoundError 로 깨진다. 부르면 없는 필드다. {@code WOLF_SOUNDS}(늑대 소리 묶음 표)도 없다 — 값 형식이 아직 껍데기다.
+ * <p>일회성 생성기로 만든 파일이다(필드 종류 목록이 바닐라 jar 에서 나와 생성기는 커밋하지 않는다). 1.21.3·1.21.10 은 이름 푼 바닐라 클래스의 필드 이름과 소리 이름을 그대로 다시 뽑았다.
  */
 public final class SoundEvents {
 
@@ -90,6 +90,7 @@ public final class SoundEvents {
     public static final Holder<SoundEvent> ARMOR_EQUIP_GOLD = NmsSounds.reference("item.armor.equip_gold");
     public static final Holder<SoundEvent> ARMOR_EQUIP_IRON = NmsSounds.reference("item.armor.equip_iron");
     public static final Holder<SoundEvent> ARMOR_EQUIP_LEATHER = NmsSounds.reference("item.armor.equip_leather");
+    public static final Holder<SoundEvent> ARMOR_EQUIP_COPPER = NmsSounds.reference("item.armor.equip_copper");
     public static final Holder<SoundEvent> ARMOR_EQUIP_NETHERITE = NmsSounds.reference("item.armor.equip_netherite");
     public static final Holder<SoundEvent> ARMOR_EQUIP_TURTLE = NmsSounds.reference("item.armor.equip_turtle");
     public static final Holder<SoundEvent> ARMOR_EQUIP_WOLF = NmsSounds.reference("item.armor.equip_wolf");
@@ -243,6 +244,8 @@ public final class SoundEvents {
     public static final SoundEvent BUNDLE_INSERT = NmsSounds.event("item.bundle.insert");
     public static final SoundEvent BUNDLE_INSERT_FAIL = NmsSounds.event("item.bundle.insert_fail");
     public static final SoundEvent BUNDLE_REMOVE_ONE = NmsSounds.event("item.bundle.remove_one");
+    public static final SoundEvent CACTUS_FLOWER_BREAK = NmsSounds.event("block.cactus_flower.break");
+    public static final SoundEvent CACTUS_FLOWER_PLACE = NmsSounds.event("block.cactus_flower.place");
     public static final SoundEvent CAKE_ADD_CANDLE = NmsSounds.event("block.cake.add_candle");
     public static final SoundEvent CALCITE_BREAK = NmsSounds.event("block.calcite.break");
     public static final SoundEvent CALCITE_STEP = NmsSounds.event("block.calcite.step");
@@ -255,7 +258,7 @@ public final class SoundEvents {
     public static final SoundEvent CAMEL_DEATH = NmsSounds.event("entity.camel.death");
     public static final SoundEvent CAMEL_EAT = NmsSounds.event("entity.camel.eat");
     public static final SoundEvent CAMEL_HURT = NmsSounds.event("entity.camel.hurt");
-    public static final SoundEvent CAMEL_SADDLE = NmsSounds.event("entity.camel.saddle");
+    public static final Holder.Reference<SoundEvent> CAMEL_SADDLE = NmsSounds.reference("entity.camel.saddle");
     public static final SoundEvent CAMEL_SIT = NmsSounds.event("entity.camel.sit");
     public static final SoundEvent CAMEL_STAND = NmsSounds.event("entity.camel.stand");
     public static final SoundEvent CAMEL_STEP = NmsSounds.event("entity.camel.step");
@@ -369,8 +372,38 @@ public final class SoundEvents {
     public static final SoundEvent COPPER_PLACE = NmsSounds.event("block.copper.place");
     public static final SoundEvent COPPER_HIT = NmsSounds.event("block.copper.hit");
     public static final SoundEvent COPPER_FALL = NmsSounds.event("block.copper.fall");
+    public static final SoundEvent COPPER_CHEST_CLOSE = NmsSounds.event("block.copper_chest.close");
+    public static final SoundEvent COPPER_CHEST_OPEN = NmsSounds.event("block.copper_chest.open");
+    public static final SoundEvent COPPER_CHEST_WEATHERED_CLOSE = NmsSounds.event("block.copper_chest_weathered.close");
+    public static final SoundEvent COPPER_CHEST_WEATHERED_OPEN = NmsSounds.event("block.copper_chest_weathered.open");
+    public static final SoundEvent COPPER_CHEST_OXIDIZED_CLOSE = NmsSounds.event("block.copper_chest_oxidized.close");
+    public static final SoundEvent COPPER_CHEST_OXIDIZED_OPEN = NmsSounds.event("block.copper_chest_oxidized.open");
     public static final SoundEvent COPPER_DOOR_CLOSE = NmsSounds.event("block.copper_door.close");
     public static final SoundEvent COPPER_DOOR_OPEN = NmsSounds.event("block.copper_door.open");
+    public static final SoundEvent COPPER_GOLEM_STEP = NmsSounds.event("entity.copper_golem.step");
+    public static final SoundEvent COPPER_GOLEM_HURT = NmsSounds.event("entity.copper_golem.hurt");
+    public static final SoundEvent COPPER_GOLEM_DEATH = NmsSounds.event("entity.copper_golem.death");
+    public static final SoundEvent COPPER_GOLEM_WEATHERED_STEP = NmsSounds.event("entity.copper_golem_weathered.step");
+    public static final SoundEvent COPPER_GOLEM_WEATHERED_HURT = NmsSounds.event("entity.copper_golem_weathered.hurt");
+    public static final SoundEvent COPPER_GOLEM_WEATHERED_DEATH = NmsSounds.event("entity.copper_golem_weathered.death");
+    public static final SoundEvent COPPER_GOLEM_OXIDIZED_STEP = NmsSounds.event("entity.copper_golem_oxidized.step");
+    public static final SoundEvent COPPER_GOLEM_OXIDIZED_HURT = NmsSounds.event("entity.copper_golem_oxidized.hurt");
+    public static final SoundEvent COPPER_GOLEM_OXIDIZED_DEATH = NmsSounds.event("entity.copper_golem_oxidized.death");
+    public static final SoundEvent COPPER_GOLEM_SPIN = NmsSounds.event("entity.copper_golem.spin");
+    public static final SoundEvent COPPER_GOLEM_WEATHERED_SPIN = NmsSounds.event("entity.copper_golem_weathered.spin");
+    public static final SoundEvent COPPER_GOLEM_OXIDIZED_SPIN = NmsSounds.event("entity.copper_golem_oxidized.spin");
+    public static final SoundEvent COPPER_GOLEM_ITEM_GET = NmsSounds.event("entity.copper_golem.no_item_get");
+    public static final SoundEvent COPPER_GOLEM_ITEM_NO_GET = NmsSounds.event("entity.copper_golem.no_item_no_get");
+    public static final SoundEvent COPPER_GOLEM_ITEM_DROP = NmsSounds.event("entity.copper_golem.item_drop");
+    public static final SoundEvent COPPER_GOLEM_ITEM_NO_DROP = NmsSounds.event("entity.copper_golem.item_no_drop");
+    public static final SoundEvent COPPER_GOLEM_BECOME_STATUE = NmsSounds.event("entity.copper_golem_become_statue");
+    public static final SoundEvent COPPER_GOLEM_STATUE_BREAK = NmsSounds.event("block.copper_golem_statue.break");
+    public static final SoundEvent COPPER_GOLEM_STATUE_PLACE = NmsSounds.event("block.copper_golem_statue.place");
+    public static final SoundEvent COPPER_GOLEM_STATUE_HIT = NmsSounds.event("block.copper_golem_statue.hit");
+    public static final SoundEvent COPPER_GOLEM_STATUE_STEP = NmsSounds.event("block.copper_golem_statue.step");
+    public static final SoundEvent COPPER_GOLEM_STATUE_FALL = NmsSounds.event("block.copper_golem_statue.fall");
+    public static final SoundEvent COPPER_GOLEM_SPAWN = NmsSounds.event("entity.copper_golem.spawn");
+    public static final SoundEvent COPPER_GOLEM_SHEAR = NmsSounds.event("entity.copper_golem.shear");
     public static final SoundEvent COPPER_GRATE_BREAK = NmsSounds.event("block.copper_grate.break");
     public static final SoundEvent COPPER_GRATE_STEP = NmsSounds.event("block.copper_grate.step");
     public static final SoundEvent COPPER_GRATE_PLACE = NmsSounds.event("block.copper_grate.place");
@@ -422,6 +455,7 @@ public final class SoundEvents {
     public static final Holder<SoundEvent> CROSSBOW_QUICK_CHARGE_2 = NmsSounds.reference("item.crossbow.quick_charge_2");
     public static final Holder<SoundEvent> CROSSBOW_QUICK_CHARGE_3 = NmsSounds.reference("item.crossbow.quick_charge_3");
     public static final SoundEvent CROSSBOW_SHOOT = NmsSounds.event("item.crossbow.shoot");
+    public static final SoundEvent DEAD_BUSH_IDLE = NmsSounds.event("block.deadbush.idle");
     public static final SoundEvent DECORATED_POT_BREAK = NmsSounds.event("block.decorated_pot.break");
     public static final SoundEvent DECORATED_POT_FALL = NmsSounds.event("block.decorated_pot.fall");
     public static final SoundEvent DECORATED_POT_HIT = NmsSounds.event("block.decorated_pot.hit");
@@ -465,11 +499,20 @@ public final class SoundEvents {
     public static final SoundEvent DONKEY_EAT = NmsSounds.event("entity.donkey.eat");
     public static final SoundEvent DONKEY_HURT = NmsSounds.event("entity.donkey.hurt");
     public static final SoundEvent DONKEY_JUMP = NmsSounds.event("entity.donkey.jump");
+    public static final SoundEvent DRIED_GHAST_BREAK = NmsSounds.event("block.dried_ghast.break");
+    public static final SoundEvent DRIED_GHAST_STEP = NmsSounds.event("block.dried_ghast.step");
+    public static final SoundEvent DRIED_GHAST_FALL = NmsSounds.event("block.dried_ghast.fall");
+    public static final SoundEvent DRIED_GHAST_AMBIENT = NmsSounds.event("block.dried_ghast.ambient");
+    public static final SoundEvent DRIED_GHAST_AMBIENT_WATER = NmsSounds.event("block.dried_ghast.ambient_water");
+    public static final SoundEvent DRIED_GHAST_PLACE = NmsSounds.event("block.dried_ghast.place");
+    public static final SoundEvent DRIED_GHAST_PLACE_IN_WATER = NmsSounds.event("block.dried_ghast.place_in_water");
+    public static final SoundEvent DRIED_GHAST_TRANSITION = NmsSounds.event("block.dried_ghast.transition");
     public static final SoundEvent DRIPSTONE_BLOCK_BREAK = NmsSounds.event("block.dripstone_block.break");
     public static final SoundEvent DRIPSTONE_BLOCK_STEP = NmsSounds.event("block.dripstone_block.step");
     public static final SoundEvent DRIPSTONE_BLOCK_PLACE = NmsSounds.event("block.dripstone_block.place");
     public static final SoundEvent DRIPSTONE_BLOCK_HIT = NmsSounds.event("block.dripstone_block.hit");
     public static final SoundEvent DRIPSTONE_BLOCK_FALL = NmsSounds.event("block.dripstone_block.fall");
+    public static final SoundEvent DRY_GRASS = NmsSounds.event("block.dry_grass.ambient");
     public static final SoundEvent POINTED_DRIPSTONE_BREAK = NmsSounds.event("block.pointed_dripstone.break");
     public static final SoundEvent POINTED_DRIPSTONE_STEP = NmsSounds.event("block.pointed_dripstone.step");
     public static final SoundEvent POINTED_DRIPSTONE_PLACE = NmsSounds.event("block.pointed_dripstone.place");
@@ -547,6 +590,7 @@ public final class SoundEvents {
     public static final SoundEvent FENCE_GATE_CLOSE = NmsSounds.event("block.fence_gate.close");
     public static final SoundEvent FENCE_GATE_OPEN = NmsSounds.event("block.fence_gate.open");
     public static final SoundEvent FIRECHARGE_USE = NmsSounds.event("item.firecharge.use");
+    public static final SoundEvent FIREFLY_BUSH_IDLE = NmsSounds.event("block.firefly_bush.idle");
     public static final SoundEvent FIREWORK_ROCKET_BLAST = NmsSounds.event("entity.firework_rocket.blast");
     public static final SoundEvent FIREWORK_ROCKET_BLAST_FAR = NmsSounds.event("entity.firework_rocket.blast_far");
     public static final SoundEvent FIREWORK_ROCKET_LARGE_BLAST = NmsSounds.event("entity.firework_rocket.large_blast");
@@ -630,6 +674,10 @@ public final class SoundEvents {
     public static final SoundEvent GHAST_SCREAM = NmsSounds.event("entity.ghast.scream");
     public static final SoundEvent GHAST_SHOOT = NmsSounds.event("entity.ghast.shoot");
     public static final SoundEvent GHAST_WARN = NmsSounds.event("entity.ghast.warn");
+    public static final SoundEvent GHASTLING_AMBIENT = NmsSounds.event("entity.ghastling.ambient");
+    public static final SoundEvent GHASTLING_DEATH = NmsSounds.event("entity.ghastling.death");
+    public static final SoundEvent GHASTLING_HURT = NmsSounds.event("entity.ghastling.hurt");
+    public static final SoundEvent GHASTLING_SPAWN = NmsSounds.event("entity.ghastling.spawn");
     public static final SoundEvent GILDED_BLACKSTONE_BREAK = NmsSounds.event("block.gilded_blackstone.break");
     public static final SoundEvent GILDED_BLACKSTONE_FALL = NmsSounds.event("block.gilded_blackstone.fall");
     public static final SoundEvent GILDED_BLACKSTONE_HIT = NmsSounds.event("block.gilded_blackstone.hit");
@@ -698,6 +746,10 @@ public final class SoundEvents {
     public static final SoundEvent HANGING_SIGN_FALL = NmsSounds.event("block.hanging_sign.fall");
     public static final SoundEvent HANGING_SIGN_HIT = NmsSounds.event("block.hanging_sign.hit");
     public static final SoundEvent HANGING_SIGN_PLACE = NmsSounds.event("block.hanging_sign.place");
+    public static final SoundEvent HAPPY_GHAST_AMBIENT = NmsSounds.event("entity.happy_ghast.ambient");
+    public static final SoundEvent HAPPY_GHAST_DEATH = NmsSounds.event("entity.happy_ghast.death");
+    public static final SoundEvent HAPPY_GHAST_HURT = NmsSounds.event("entity.happy_ghast.hurt");
+    public static final SoundEvent HAPPY_GHAST_RIDING = NmsSounds.event("entity.happy_ghast.riding");
     public static final SoundEvent HEAVY_CORE_BREAK = NmsSounds.event("block.heavy_core.break");
     public static final SoundEvent HEAVY_CORE_FALL = NmsSounds.event("block.heavy_core.fall");
     public static final SoundEvent HEAVY_CORE_HIT = NmsSounds.event("block.heavy_core.hit");
@@ -729,6 +781,10 @@ public final class SoundEvents {
     public static final SoundEvent TRIAL_SPAWNER_OPEN_SHUTTER = NmsSounds.event("block.trial_spawner.open_shutter");
     public static final SoundEvent TRIAL_SPAWNER_CLOSE_SHUTTER = NmsSounds.event("block.trial_spawner.close_shutter");
     public static final SoundEvent TRIAL_SPAWNER_EJECT_ITEM = NmsSounds.event("block.trial_spawner.eject_item");
+    public static final Holder.Reference<SoundEvent> HARNESS_EQUIP = NmsSounds.reference("entity.happy_ghast.equip");
+    public static final SoundEvent HARNESS_UNEQUIP = NmsSounds.event("entity.happy_ghast.unequip");
+    public static final SoundEvent HARNESS_GOGGLES_UP = NmsSounds.event("entity.happy_ghast.harness_goggles_up");
+    public static final SoundEvent HARNESS_GOGGLES_DOWN = NmsSounds.event("entity.happy_ghast.harness_goggles_down");
     public static final SoundEvent HOE_TILL = NmsSounds.event("item.hoe.till");
     public static final SoundEvent HOGLIN_AMBIENT = NmsSounds.event("entity.hoglin.ambient");
     public static final SoundEvent HOGLIN_ANGRY = NmsSounds.event("entity.hoglin.angry");
@@ -746,10 +802,10 @@ public final class SoundEvents {
     public static final SoundEvent HONEY_BLOCK_STEP = NmsSounds.event("block.honey_block.step");
     public static final SoundEvent HONEYCOMB_WAX_ON = NmsSounds.event("item.honeycomb.wax_on");
     public static final Holder.Reference<SoundEvent> HONEY_DRINK = NmsSounds.reference("item.honey_bottle.drink");
-    public static final int GOAT_HORN_VARIANT_COUNT = 8;
     public static final SoundEvent HORSE_AMBIENT = NmsSounds.event("entity.horse.ambient");
     public static final SoundEvent HORSE_ANGRY = NmsSounds.event("entity.horse.angry");
     public static final Holder.Reference<SoundEvent> HORSE_ARMOR = NmsSounds.reference("entity.horse.armor");
+    public static final Holder.Reference<SoundEvent> HORSE_ARMOR_UNEQUIP = NmsSounds.reference("item.horse_armor.unequip");
     public static final SoundEvent HORSE_BREATHE = NmsSounds.event("entity.horse.breathe");
     public static final SoundEvent HORSE_DEATH = NmsSounds.event("entity.horse.death");
     public static final SoundEvent HORSE_EAT = NmsSounds.event("entity.horse.eat");
@@ -757,7 +813,7 @@ public final class SoundEvents {
     public static final SoundEvent HORSE_HURT = NmsSounds.event("entity.horse.hurt");
     public static final SoundEvent HORSE_JUMP = NmsSounds.event("entity.horse.jump");
     public static final SoundEvent HORSE_LAND = NmsSounds.event("entity.horse.land");
-    public static final SoundEvent HORSE_SADDLE = NmsSounds.event("entity.horse.saddle");
+    public static final Holder.Reference<SoundEvent> HORSE_SADDLE = NmsSounds.reference("entity.horse.saddle");
     public static final SoundEvent HORSE_STEP = NmsSounds.event("entity.horse.step");
     public static final SoundEvent HORSE_STEP_WOOD = NmsSounds.event("entity.horse.step_wood");
     public static final SoundEvent HOSTILE_BIG_FALL = NmsSounds.event("entity.hostile.big_fall");
@@ -779,6 +835,11 @@ public final class SoundEvents {
     public static final SoundEvent ILLUSIONER_PREPARE_BLINDNESS = NmsSounds.event("entity.illusioner.prepare_blindness");
     public static final SoundEvent ILLUSIONER_PREPARE_MIRROR = NmsSounds.event("entity.illusioner.prepare_mirror");
     public static final SoundEvent INK_SAC_USE = NmsSounds.event("item.ink_sac.use");
+    public static final SoundEvent IRON_BREAK = NmsSounds.event("block.iron.break");
+    public static final SoundEvent IRON_STEP = NmsSounds.event("block.iron.step");
+    public static final SoundEvent IRON_PLACE = NmsSounds.event("block.iron.place");
+    public static final SoundEvent IRON_HIT = NmsSounds.event("block.iron.hit");
+    public static final SoundEvent IRON_FALL = NmsSounds.event("block.iron.fall");
     public static final SoundEvent IRON_DOOR_CLOSE = NmsSounds.event("block.iron_door.close");
     public static final SoundEvent IRON_DOOR_OPEN = NmsSounds.event("block.iron_door.open");
     public static final SoundEvent IRON_GOLEM_ATTACK = NmsSounds.event("entity.iron_golem.attack");
@@ -794,7 +855,7 @@ public final class SoundEvents {
     public static final SoundEvent ITEM_FRAME_PLACE = NmsSounds.event("entity.item_frame.place");
     public static final SoundEvent ITEM_FRAME_REMOVE_ITEM = NmsSounds.event("entity.item_frame.remove_item");
     public static final SoundEvent ITEM_FRAME_ROTATE_ITEM = NmsSounds.event("entity.item_frame.rotate_item");
-    public static final SoundEvent ITEM_BREAK = NmsSounds.event("entity.item.break");
+    public static final Holder.Reference<SoundEvent> ITEM_BREAK = NmsSounds.reference("entity.item.break");
     public static final SoundEvent ITEM_PICKUP = NmsSounds.event("entity.item.pickup");
     public static final SoundEvent LADDER_BREAK = NmsSounds.event("block.ladder.break");
     public static final SoundEvent LADDER_FALL = NmsSounds.event("block.ladder.fall");
@@ -811,8 +872,14 @@ public final class SoundEvents {
     public static final SoundEvent LAVA_AMBIENT = NmsSounds.event("block.lava.ambient");
     public static final SoundEvent LAVA_EXTINGUISH = NmsSounds.event("block.lava.extinguish");
     public static final SoundEvent LAVA_POP = NmsSounds.event("block.lava.pop");
-    public static final SoundEvent LEASH_KNOT_BREAK = NmsSounds.event("entity.leash_knot.break");
-    public static final SoundEvent LEASH_KNOT_PLACE = NmsSounds.event("entity.leash_knot.place");
+    public static final SoundEvent LEAF_LITTER_BREAK = NmsSounds.event("block.leaf_litter.break");
+    public static final SoundEvent LEAF_LITTER_STEP = NmsSounds.event("block.leaf_litter.step");
+    public static final SoundEvent LEAF_LITTER_PLACE = NmsSounds.event("block.leaf_litter.place");
+    public static final SoundEvent LEAF_LITTER_HIT = NmsSounds.event("block.leaf_litter.hit");
+    public static final SoundEvent LEAF_LITTER_FALL = NmsSounds.event("block.leaf_litter.fall");
+    public static final SoundEvent LEAD_UNTIED = NmsSounds.event("item.lead.untied");
+    public static final SoundEvent LEAD_TIED = NmsSounds.event("item.lead.tied");
+    public static final SoundEvent LEAD_BREAK = NmsSounds.event("item.lead.break");
     public static final SoundEvent LEVER_CLICK = NmsSounds.event("block.lever.click");
     public static final SoundEvent LIGHTNING_BOLT_IMPACT = NmsSounds.event("entity.lightning_bolt.impact");
     public static final SoundEvent LIGHTNING_BOLT_THUNDER = NmsSounds.event("entity.lightning_bolt.thunder");
@@ -825,7 +892,8 @@ public final class SoundEvents {
     public static final SoundEvent LLAMA_HURT = NmsSounds.event("entity.llama.hurt");
     public static final SoundEvent LLAMA_SPIT = NmsSounds.event("entity.llama.spit");
     public static final SoundEvent LLAMA_STEP = NmsSounds.event("entity.llama.step");
-    public static final Holder<SoundEvent> LLAMA_SWAG = NmsSounds.reference("entity.llama.swag");
+    public static final Holder.Reference<SoundEvent> LLAMA_SWAG = NmsSounds.reference("entity.llama.swag");
+    public static final Holder.Reference<SoundEvent> LLAMA_CARPET_UNEQUIP = NmsSounds.reference("item.llama_carpet.unequip");
     public static final SoundEvent MAGMA_CUBE_DEATH_SMALL = NmsSounds.event("entity.magma_cube.death_small");
     public static final SoundEvent LODESTONE_BREAK = NmsSounds.event("block.lodestone.break");
     public static final SoundEvent LODESTONE_STEP = NmsSounds.event("block.lodestone.step");
@@ -910,6 +978,7 @@ public final class SoundEvents {
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_CAT = NmsSounds.reference("music_disc.cat");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_CHIRP = NmsSounds.reference("music_disc.chirp");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_FAR = NmsSounds.reference("music_disc.far");
+    public static final Holder.Reference<SoundEvent> MUSIC_DISC_LAVA_CHICKEN = NmsSounds.reference("music_disc.lava_chicken");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_MALL = NmsSounds.reference("music_disc.mall");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_MELLOHI = NmsSounds.reference("music_disc.mellohi");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_PIGSTEP = NmsSounds.reference("music_disc.pigstep");
@@ -922,6 +991,7 @@ public final class SoundEvents {
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_CREATOR = NmsSounds.reference("music_disc.creator");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_CREATOR_MUSIC_BOX = NmsSounds.reference("music_disc.creator_music_box");
     public static final Holder.Reference<SoundEvent> MUSIC_DISC_PRECIPICE = NmsSounds.reference("music_disc.precipice");
+    public static final Holder.Reference<SoundEvent> MUSIC_DISC_TEARS = NmsSounds.reference("music_disc.tears");
     public static final Holder.Reference<SoundEvent> MUSIC_DRAGON = NmsSounds.reference("music.dragon");
     public static final Holder.Reference<SoundEvent> MUSIC_END = NmsSounds.reference("music.end");
     public static final Holder.Reference<SoundEvent> MUSIC_GAME = NmsSounds.reference("music.game");
@@ -1110,7 +1180,7 @@ public final class SoundEvents {
     public static final SoundEvent PIG_AMBIENT = NmsSounds.event("entity.pig.ambient");
     public static final SoundEvent PIG_DEATH = NmsSounds.event("entity.pig.death");
     public static final SoundEvent PIG_HURT = NmsSounds.event("entity.pig.hurt");
-    public static final SoundEvent PIG_SADDLE = NmsSounds.event("entity.pig.saddle");
+    public static final Holder.Reference<SoundEvent> PIG_SADDLE = NmsSounds.reference("entity.pig.saddle");
     public static final SoundEvent PIG_STEP = NmsSounds.event("entity.pig.step");
     public static final SoundEvent PIGLIN_ADMIRING_ITEM = NmsSounds.event("entity.piglin.admiring_item");
     public static final SoundEvent PIGLIN_AMBIENT = NmsSounds.event("entity.piglin.ambient");
@@ -1174,7 +1244,6 @@ public final class SoundEvents {
     public static final SoundEvent POWDER_SNOW_HIT = NmsSounds.event("block.powder_snow.hit");
     public static final SoundEvent POWDER_SNOW_PLACE = NmsSounds.event("block.powder_snow.place");
     public static final SoundEvent POWDER_SNOW_STEP = NmsSounds.event("block.powder_snow.step");
-    public static final SoundEvent PUFFER_FISH_AMBIENT = NmsSounds.event("entity.puffer_fish.ambient");
     public static final SoundEvent PUFFER_FISH_BLOW_OUT = NmsSounds.event("entity.puffer_fish.blow_out");
     public static final SoundEvent PUFFER_FISH_BLOW_UP = NmsSounds.event("entity.puffer_fish.blow_up");
     public static final SoundEvent PUFFER_FISH_DEATH = NmsSounds.event("entity.puffer_fish.death");
@@ -1225,6 +1294,7 @@ public final class SoundEvents {
     public static final SoundEvent SAND_HIT = NmsSounds.event("block.sand.hit");
     public static final SoundEvent SAND_PLACE = NmsSounds.event("block.sand.place");
     public static final SoundEvent SAND_STEP = NmsSounds.event("block.sand.step");
+    public static final SoundEvent SAND_IDLE = NmsSounds.event("block.sand.idle");
     public static final SoundEvent SCAFFOLDING_BREAK = NmsSounds.event("block.scaffolding.break");
     public static final SoundEvent SCAFFOLDING_FALL = NmsSounds.event("block.scaffolding.fall");
     public static final SoundEvent SCAFFOLDING_HIT = NmsSounds.event("block.scaffolding.hit");
@@ -1266,8 +1336,20 @@ public final class SoundEvents {
     public static final SoundEvent SHEEP_HURT = NmsSounds.event("entity.sheep.hurt");
     public static final SoundEvent SHEEP_SHEAR = NmsSounds.event("entity.sheep.shear");
     public static final SoundEvent SHEEP_STEP = NmsSounds.event("entity.sheep.step");
-    public static final SoundEvent SHIELD_BLOCK = NmsSounds.event("item.shield.block");
-    public static final SoundEvent SHIELD_BREAK = NmsSounds.event("item.shield.break");
+    public static final SoundEvent SHEARS_SNIP = NmsSounds.event("item.shears.snip");
+    public static final SoundEvent SHELF_ACTIVATE = NmsSounds.event("block.shelf.activate");
+    public static final SoundEvent SHELF_BREAK = NmsSounds.event("block.shelf.break");
+    public static final SoundEvent SHELF_DEACTIVATE = NmsSounds.event("block.shelf.deactivate");
+    public static final SoundEvent SHELF_FALL = NmsSounds.event("block.shelf.fall");
+    public static final SoundEvent SHELF_HIT = NmsSounds.event("block.shelf.hit");
+    public static final SoundEvent SHELF_MULTI_SWAP = NmsSounds.event("block.shelf.multi_swap");
+    public static final SoundEvent SHELF_PLACE = NmsSounds.event("block.shelf.place");
+    public static final SoundEvent SHELF_PLACE_ITEM = NmsSounds.event("block.shelf.place_item");
+    public static final SoundEvent SHELF_SINGLE_SWAP = NmsSounds.event("block.shelf.single_swap");
+    public static final SoundEvent SHELF_STEP = NmsSounds.event("block.shelf.step");
+    public static final SoundEvent SHELF_TAKE_ITEM = NmsSounds.event("block.shelf.take_item");
+    public static final Holder.Reference<SoundEvent> SHIELD_BLOCK = NmsSounds.reference("item.shield.block");
+    public static final Holder.Reference<SoundEvent> SHIELD_BREAK = NmsSounds.reference("item.shield.break");
     public static final SoundEvent SHROOMLIGHT_BREAK = NmsSounds.event("block.shroomlight.break");
     public static final SoundEvent SHROOMLIGHT_STEP = NmsSounds.event("block.shroomlight.step");
     public static final SoundEvent SHROOMLIGHT_PLACE = NmsSounds.event("block.shroomlight.place");
@@ -1359,7 +1441,7 @@ public final class SoundEvents {
     public static final SoundEvent STRIDER_STEP = NmsSounds.event("entity.strider.step");
     public static final SoundEvent STRIDER_STEP_LAVA = NmsSounds.event("entity.strider.step_lava");
     public static final SoundEvent STRIDER_EAT = NmsSounds.event("entity.strider.eat");
-    public static final SoundEvent STRIDER_SADDLE = NmsSounds.event("entity.strider.saddle");
+    public static final Holder.Reference<SoundEvent> STRIDER_SADDLE = NmsSounds.reference("entity.strider.saddle");
     public static final SoundEvent SLIME_DEATH_SMALL = NmsSounds.event("entity.slime.death_small");
     public static final SoundEvent SLIME_HURT_SMALL = NmsSounds.event("entity.slime.hurt_small");
     public static final SoundEvent SLIME_JUMP_SMALL = NmsSounds.event("entity.slime.jump_small");
@@ -1566,6 +1648,7 @@ public final class SoundEvents {
     public static final SoundEvent WAXED_HANGING_SIGN_INTERACT_FAIL = NmsSounds.event("block.hanging_sign.waxed_interact_fail");
     public static final SoundEvent WAXED_SIGN_INTERACT_FAIL = NmsSounds.event("block.sign.waxed_interact_fail");
     public static final SoundEvent WATER_AMBIENT = NmsSounds.event("block.water.ambient");
+    public static final SoundEvent WEATHER_END_FLASH = NmsSounds.event("weather.end_flash");
     public static final SoundEvent WEATHER_RAIN = NmsSounds.event("weather.rain");
     public static final SoundEvent WEATHER_RAIN_ABOVE = NmsSounds.event("weather.rain.above");
     public static final SoundEvent WET_GRASS_BREAK = NmsSounds.event("block.wet_grass.break");
@@ -1597,19 +1680,12 @@ public final class SoundEvents {
     public static final SoundEvent WITHER_SKELETON_HURT = NmsSounds.event("entity.wither_skeleton.hurt");
     public static final SoundEvent WITHER_SKELETON_STEP = NmsSounds.event("entity.wither_skeleton.step");
     public static final SoundEvent WITHER_SPAWN = NmsSounds.event("entity.wither.spawn");
-    public static final SoundEvent WOLF_ARMOR_BREAK = NmsSounds.event("item.wolf_armor.break");
+    public static final Holder.Reference<SoundEvent> WOLF_ARMOR_BREAK = NmsSounds.reference("item.wolf_armor.break");
     public static final SoundEvent WOLF_ARMOR_CRACK = NmsSounds.event("item.wolf_armor.crack");
     public static final SoundEvent WOLF_ARMOR_DAMAGE = NmsSounds.event("item.wolf_armor.damage");
     public static final SoundEvent WOLF_ARMOR_REPAIR = NmsSounds.event("item.wolf_armor.repair");
-    public static final SoundEvent WOLF_AMBIENT = NmsSounds.event("entity.wolf.ambient");
-    public static final SoundEvent WOLF_DEATH = NmsSounds.event("entity.wolf.death");
-    public static final SoundEvent WOLF_GROWL = NmsSounds.event("entity.wolf.growl");
-    public static final SoundEvent WOLF_HOWL = NmsSounds.event("entity.wolf.howl");
-    public static final SoundEvent WOLF_HURT = NmsSounds.event("entity.wolf.hurt");
-    public static final SoundEvent WOLF_PANT = NmsSounds.event("entity.wolf.pant");
     public static final SoundEvent WOLF_SHAKE = NmsSounds.event("entity.wolf.shake");
     public static final SoundEvent WOLF_STEP = NmsSounds.event("entity.wolf.step");
-    public static final SoundEvent WOLF_WHINE = NmsSounds.event("entity.wolf.whine");
     public static final SoundEvent WOODEN_DOOR_CLOSE = NmsSounds.event("block.wooden_door.close");
     public static final SoundEvent WOODEN_DOOR_OPEN = NmsSounds.event("block.wooden_door.open");
     public static final SoundEvent WOODEN_TRAPDOOR_CLOSE = NmsSounds.event("block.wooden_trapdoor.close");
@@ -1660,4 +1736,6 @@ public final class SoundEvents {
     public static final SoundEvent APPLY_EFFECT_BAD_OMEN = NmsSounds.event("event.mob_effect.bad_omen");
     public static final SoundEvent APPLY_EFFECT_TRIAL_OMEN = NmsSounds.event("event.mob_effect.trial_omen");
     public static final SoundEvent APPLY_EFFECT_RAID_OMEN = NmsSounds.event("event.mob_effect.raid_omen");
+    public static final Holder.Reference<SoundEvent> SADDLE_UNEQUIP = NmsSounds.reference("item.saddle.unequip");
+    public static final int GOAT_HORN_VARIANT_COUNT = 8;
 }

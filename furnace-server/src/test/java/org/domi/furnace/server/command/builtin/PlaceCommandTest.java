@@ -130,7 +130,7 @@ class PlaceCommandTest {
             run("setblock 70 220 70 chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:3}]}");
             assertEquals(List.of("Loaded template \"clr:cell\" at 70, 220, 70"), run("place template clr:cell 70 220 70"));
             assertTrue(B.is(at(70, 220, 70), "minecraft:gold_block"));
-            assertEquals(List.of("Test passed, count: 1"), run("execute if entity @e[type=item]"), "Paper 처럼 옛 상자 내용물이 쏟아진다");
+            assertEquals(List.of("Test passed. Count: 1"), run("execute if entity @e[type=item]"), "Paper 처럼 옛 상자 내용물이 쏟아진다");
         } finally {
             org.domi.furnace.server.world.gen.structure.template.TemplateManager.installDataPacks(null);
         }

@@ -118,7 +118,7 @@ class TickCommandTest {
 
     @Test
     void permissionThreeRequired() {
-        assertFailsWith("tick query", src.withPermission(2), "Unknown or incomplete command, see below for error");
+        assertFailsWith("tick query", src.withPermission(2), "Unknown or incomplete command. See below for error");
         assertTrue(core.commands().performPrefixedCommandAsync(src.withPermission(3), "tick query").join().success());
     }
 

@@ -119,3 +119,11 @@ ref net.minecraft.world.level.storage.TagValueOutput
   buildResult
 ref net.minecraft.util.ProblemReporter$Collector
   <init>()V
+
+# 엔티티 데이터 값 종류의 제네릭 인자로만 나오는 형식(1.21.5·1.21.9)
+ref net.minecraft.world.entity.variant.ModelAndTexture
+ref net.minecraft.world.entity.animal.CowVariant
+ref net.minecraft.world.entity.animal.PigVariant
+ref net.minecraft.world.entity.animal.ChickenVariant
+ref net.minecraft.world.entity.animal.wolf.WolfSoundVariant
+ref net.minecraft.world.entity.animal.coppergolem.CopperGolemState
