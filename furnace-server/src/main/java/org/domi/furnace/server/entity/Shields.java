@@ -39,8 +39,9 @@ public final class Shields {
         return !s.isEmpty() && ItemTools.itemName(s).endsWith("_axe");
     }
 
-    /** LivingEntity.canDisableShield. */
+    /** LivingEntity.canDisableShield. 워든은 손에 든 것과 상관없이 방패를 못 쓰게 한다. */
     public static boolean canDisableShield(Targetable t) {
+        if (t instanceof Warden) return true;
         if (t instanceof LivingEntity le) return isAxe(le.getMainHandItem());
         if (t instanceof Player p) return isAxe(p.inventory().get(p.inventory().heldWindowSlot()));
         return false;
