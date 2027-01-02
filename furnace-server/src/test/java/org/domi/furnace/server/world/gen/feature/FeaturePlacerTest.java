@@ -45,6 +45,9 @@ class FeaturePlacerTest {
         placer.featureSeeds("ore_gold=5, broken");
         placer.decorate(view, Set.of("minecraft:plains"), 0, 0);
         assertEquals(vanilla, drawn.get(), "다른 이름은 그대로");
+        placer.featureSeeds("ore_iron=-1");
+        placer.decorate(view, Set.of("minecraft:plains"), 0, 0);
+        assertEquals(vanilla, drawn.get(), "-1 은 정하지 않은 것(Paper)");
         placer.featureSeeds("ore_iron=5");
         placer.decorate(view, Set.of("minecraft:plains"), 0, 0);
         assertNotEquals(vanilla, drawn.get());

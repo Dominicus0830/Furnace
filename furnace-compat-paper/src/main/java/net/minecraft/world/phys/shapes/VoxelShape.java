@@ -48,8 +48,14 @@ public abstract class VoxelShape {
     /** 바닐라 isEmpty(격자가 비었는가). */
     public boolean isEmpty() { return furnaceBoxList != null ? furnaceBoxList.length == 0 : shape.isEmpty(); }
 
-    /** 호환 모듈 전용 — 상자 목록(바닐라 toAabbs 꼴, 복사본). */
-    public double[] furnaceBoxes() { return furnaceBoxList != null ? furnaceBoxList.clone() : org.domi.furnace.compat.nms.NmsShapes.boxes(this); }
+    /**
+     * 호환 모듈 전용 — 상자 목록(바닐라 toAabbs 꼴, 복사본). 빈 모양은 격자를 훑지 않는다: 면에 닿지 않는 모양의 면({@code getFaceShape})은 격자 밖 칸(-1)을 가리키는 빈 조각이라
+     * 훑으면 바닐라 격자도 던진다(바닐라는 비었는지를 먼저 본다).
+     */
+    public double[] furnaceBoxes() {
+        if (furnaceBoxList != null) return furnaceBoxList.clone();
+        return isEmpty() ? new double[0] : org.domi.furnace.compat.nms.NmsShapes.boxes(this);
+    }
 
     /** 호환 모듈 전용 — 상자 부피 합이 1 이고 모두 [0,1] 안이면 꽉 찬 블록(상자가 겹치지 않는 꼴에서 바닐라 isShapeFullBlock 과 같다). */
     boolean furnaceIsFullBlock() {

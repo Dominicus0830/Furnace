@@ -281,6 +281,13 @@ public final class StructureEngine {
             {GameKeys.SEED_TRAIL_RUINS, "trail_ruins"}, {GameKeys.SEED_BURIED_TREASURE, "buried_treasures"}, {GameKeys.SEED_MINESHAFT, "mineshafts"}};
 
     private volatile long strongholdSeed = -1;
+    private volatile GameValues seeds;
+
+    /** 같은 월드의 새 생성기로 옮길 때: from 에 적용한 구조물 시드를 그대로 적용한다. */
+    public void seedsOf(StructureEngine from) {
+        GameValues v = from.seeds;
+        if (v != null) seeds(v);
+    }
 
     /** 월드를 열 때 furnace.yml 의 구조물 시드를 적용한다. -1(정하지 않음)이면 데이터 팩 값 그대로다. */
     public void seeds(GameValues values) {
@@ -288,6 +295,7 @@ public final class StructureEngine {
             int salt = values.i((GameKey) row[0]);
             if (salt >= 0) registry.salt("minecraft:" + row[1], salt);
         }
+        seeds = values;
         int rings = values.i(GameKeys.SEED_STRONGHOLD);
         if (rings != strongholdSeed) {
             strongholdSeed = rings;

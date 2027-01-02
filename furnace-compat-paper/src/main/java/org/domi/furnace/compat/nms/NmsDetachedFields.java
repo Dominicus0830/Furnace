@@ -120,6 +120,10 @@ public final class NmsDetachedFields {
     private static final Map<String, Row> ROWS = Map.ofEntries(
             Map.entry("JigsawBlockEntity#placementPriority", tag("placement_priority", 0)),
             Map.entry("JigsawBlockEntity#selectionPriority", tag("selection_priority", 0)),
+            Map.entry("BeehiveBlockEntity#savedFlowerPos", new Row(n -> n.get("flower_pos") instanceof int[] p && p.length == 3 ? p.clone() : null, (n, v) -> {
+                if (v == null) n.remove("flower_pos");
+                else n.putIntArray("flower_pos", ((int[]) v).clone());
+            }, null)),
             Map.entry("BrushableBlockEntity#lootTableSeed", tag("LootTableSeed", 0L)),
             Map.entry("BrushableBlockEntity#hitDirection", tag("hit_direction", -1)),
             Map.entry("BrushableBlockEntity#brushCount", unsaved(0)),
@@ -195,11 +199,20 @@ public final class NmsDetachedFields {
     }
 
     public static Object read(BlockEntity be, String key) {
+        if (key.equals("BeehiveBlockEntity#stored")) return NmsBeehive.detachedStored(be);
         Row r = row(be, key);
         return r.saved == null ? be.furnaceOwn(key, () -> r.first) : r.saved.apply(be.furnaceDetachedSave());
     }
 
     public static void write(BlockEntity be, String key, Object v) {
+        if (key.equals("BeehiveBlockEntity#stored")) {
+            NmsBeehive.detachedStore(be, (List<?>) v);
+            return;
+        }
+        if (key.startsWith("BeeData#")) {
+            NmsBeehive.detachedBee(be, key, v);
+            return;
+        }
         Row r = row(be, key);
         if (r.saved == null) {
             be.furnaceSetOwn(key, v);

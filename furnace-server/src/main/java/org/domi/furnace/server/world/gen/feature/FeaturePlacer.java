@@ -75,13 +75,20 @@ public final class FeaturePlacer {
             try {
                 String name = part.substring(0, Math.max(eq, 0)).strip();
                 if (name.isEmpty()) throw new NumberFormatException();
-                out.put(name.indexOf(':') < 0 ? "minecraft:" + name : name, Long.parseLong(part.substring(eq + 1).strip()));
+                long own = Long.parseLong(part.substring(eq + 1).strip());
+                if (own != -1L) out.put(name.indexOf(':') < 0 ? "minecraft:" + name : name, own);   // -1 은 Paper 처럼 정하지 않은 것
             } catch (NumberFormatException bad) {
                 org.slf4j.LoggerFactory.getLogger(FeaturePlacer.class).warn(org.domi.furnace.server.i18n.Lang.t("worldgen.feature-seed-invalid", part.strip()));
             }
         }
         featureSeeds = java.util.Map.copyOf(out);
     }
+
+    /** 지금 쓰는 지형지물 씨앗(configured feature 이름 → 씨앗). */
+    public java.util.Map<String, Long> featureSeeds() { return featureSeeds; }
+
+    /** 다른 생성기의 지형지물 씨앗을 그대로 쓴다(같은 월드의 사본). */
+    public void featureSeedsOf(FeaturePlacer from) { featureSeeds = from.featureSeeds; }
 
     public void decorate(FeatureWorldView view, Set<String> biomeSet, int cx, int cz, List<StructureStart> starts) {
         decorate(view, biomeSet, cx, cz, starts, null);

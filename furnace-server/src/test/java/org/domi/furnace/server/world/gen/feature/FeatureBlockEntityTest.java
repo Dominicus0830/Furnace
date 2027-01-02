@@ -47,6 +47,9 @@ class FeatureBlockEntityTest {
             NbtCompound spawner = v.generatedBlockEntity(8, 20, 8);
             assertNotNull(spawner, "스포너 내용");
             assertEquals("minecraft:mob_spawner", spawner.getString("id"));
+            assertEquals(20, spawner.getShort("Delay"), "새 스포너의 첫 대기(바닐라 저장 꼴)");
+            assertEquals(java.util.Set.of("id", "x", "y", "z", "Delay", "MinSpawnDelay", "MaxSpawnDelay", "SpawnCount", "MaxNearbyEntities", "RequiredPlayerRange", "SpawnRange",
+                    "SpawnData", "SpawnPotentials"), spawner.tags().keySet());
             mobs.add(spawner.getCompound("SpawnData").getCompound("entity").getString("id"));
             for (int x = 3; x <= 13; x++) for (int z = 3; z <= 13; z++) {
                 if (a.blockIndex(v.getBlock(x, 20, z)) != chest) continue;
