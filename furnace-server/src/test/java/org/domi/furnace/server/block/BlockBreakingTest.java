@@ -148,6 +148,19 @@ class BlockBreakingTest {
     }
 
     @Test
+    void shearsWearOnZeroHardnessBlocksButNotOnFire() {
+        var level = new BlockPlacementTest.TestLevel();
+        Pos pos = new Pos(0, -60, 0);
+        Player p = player(GameMode.SURVIVAL, true);
+        BreakerActor grass = actor(p, new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:shears"), 1, null));
+        BlockBreaking.mineBlock(level, grass, B.defaultState("minecraft:short_grass"), pos, grass.itemInHand(BlockActor.MAIN_HAND));
+        assertEquals(1, ItemTools.damage(grass.itemInHand(BlockActor.MAIN_HAND)));
+        BreakerActor fire = actor(p, new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:shears"), 1, null));
+        BlockBreaking.mineBlock(level, fire, B.defaultState("minecraft:fire"), pos, fire.itemInHand(BlockActor.MAIN_HAND));
+        assertEquals(0, ItemTools.damage(fire.itemInHand(BlockActor.MAIN_HAND)));
+    }
+
+    @Test
     void adventure_cannotBreakWithoutCanBreak() {
         var level = new BlockPlacementTest.TestLevel();
         Player p = player(GameMode.ADVENTURE, true);
