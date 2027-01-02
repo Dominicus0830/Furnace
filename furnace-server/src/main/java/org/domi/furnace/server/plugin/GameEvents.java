@@ -1491,6 +1491,9 @@ public interface GameEvents {
     }
 
     /** 깃펜 책 저장·서명 직전(연결 스레드): 최종 값, null 이면 취소. */
+    /** custom_click_action(플레이 단계). payload 는 NBT 값이고 없으면 null. */
+    default void customClick(Player p, String id, Object payload) {}
+
     default BookEdit editBook(Player p, int slot, java.util.List<String> previousPages, java.util.List<String> pages, String title) { return new BookEdit(pages, title); }
 
     /** 투척 물약이 걸 대상과 세기(Paper PotionSplashEvent). 쓸 표, 취소면 null. */

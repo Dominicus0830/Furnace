@@ -39,7 +39,7 @@ public class ExportEntityTypeProps {
             StringJoiner features = new StringJoiner(",");
             for (var f : FeatureFlags.REGISTRY.toNames(t.requiredFeatures())) features.add(f.toString());
             StringJoiner blocks = new StringJoiner(",");
-            for (Object b : (Iterable<?>) immune.get(t)) blocks.add(BuiltInRegistries.BLOCK.getKey((Block) b).toString());
+            for (Object b : immuneBlocks(immune.get(t))) blocks.add(BuiltInRegistries.BLOCK.getKey((Block) b).toString());
             @SuppressWarnings("unchecked")
             Map<EntityAttachment, List<Vec3>> map = (Map<EntityAttachment, List<Vec3>>) points.get(d.attachments());
             StringJoiner att = new StringJoiner(";");
@@ -57,5 +57,13 @@ public class ExportEntityTypeProps {
         }
         out.close();
         System.out.println("exported " + n);
+    }
+
+    /** 면역 블록들. 26.2 부터 블록 집합이 아니라 블록 태그다(등록 순으로 푼다). */
+    static Iterable<?> immuneBlocks(Object immune) {
+        if (immune instanceof Iterable<?> set) return set;
+        java.util.ArrayList<Block> out = new java.util.ArrayList<>();
+        for (Block b : BuiltInRegistries.BLOCK) if ((boolean) Vanilla.call(b.defaultBlockState(), "is", immune)) out.add(b);
+        return out;
     }
 }

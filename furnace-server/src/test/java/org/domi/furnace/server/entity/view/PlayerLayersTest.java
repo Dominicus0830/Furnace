@@ -66,13 +66,10 @@ class PlayerLayersTest {
     private static Decoded decode(byte[] body) {
         ByteBuf in = Unpooled.wrappedBuffer(body);
         in.skipBytes(8);
-        assertEquals(10, in.readByte());
-        while (true) {
-            byte t = in.readByte();
-            if (t == 0) break;
-            assertEquals(12, t);
-            in.skipBytes(in.readUnsignedShort());
-            in.skipBytes(in.readInt() * 8);
+        assertEquals(3, Types.readVarInt(in));   // 높이맵: 개수, {종류, long 배열}
+        for (int i = 0; i < 3; i++) {
+            Types.readVarInt(in);
+            in.skipBytes(Types.readVarInt(in) * 8);
         }
         int len = Types.readVarInt(in);
         int end = in.readerIndex() + len;

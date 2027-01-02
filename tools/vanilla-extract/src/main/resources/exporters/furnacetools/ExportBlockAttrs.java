@@ -35,7 +35,7 @@ public class ExportBlockAttrs {
                 VoxelShape collision = st.getCollisionShape(EmptyBlockGetter.INSTANCE, ZERO);   // BlockState.getCollisionShape(level,pos) (캐시값)
                 for (int i = 0; i < dirs.length; i++) if (Block.isFaceFull(collision, dirs[i])) cmask |= 1 << i;
                 boolean collisionEmpty = collision.isEmpty();
-                out.print(b(st.isAir()) + b(st.canOcclude()) + b(st.canBeReplaced()) + b(st.liquid()) + b(st.blocksMotion()) + b(st.isSolid())
+                out.print(b(st.isAir()) + b(st.canOcclude()) + b(st.canBeReplaced()) + b(st.liquid()) + b(Vanilla.blocksMotion(st)) + b(st.isSolid())
                         + b(solidRender(st)) + b(collisionEmpty) + " " + st.getLightEmission() + " " + mask + " " + ordinal + " " + cmask + "\n");
                 id++;
             }

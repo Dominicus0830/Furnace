@@ -52,7 +52,8 @@ tasks.named<JavaExec>("run") {
     (findProperty("mode") as String?)?.let { a += listOf("--mode", it) }
     (findProperty("tools") as String?)?.let { a += listOf("--tools", it) }
     (findProperty("cache") as String?)?.let { a += listOf("--cache", it) }
-    (findProperty("javaHome") as String?)?.let { a += listOf("--java-home", it) }
+    // 도구를 돌리는 JDK. 채움표·패킷 모양은 바닐라 클래스를 이 JVM 안에 올리므로 실행기도 같은 JDK 로 띄운다(26.x 는 25)
+    (findProperty("javaHome") as String?)?.let { a += listOf("--java-home", it); setExecutable("$it/bin/java") }
     (findProperty("out") as String?)?.let { a += listOf("--out", it) }
     (findProperty("serverJar") as String?)?.let { a += listOf("--server-jar", it) }
     (findProperty("mappings") as String?)?.let { a += listOf("--mappings", it) }

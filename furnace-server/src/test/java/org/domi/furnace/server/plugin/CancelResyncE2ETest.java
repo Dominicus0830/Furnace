@@ -1261,7 +1261,7 @@ class CancelResyncE2ETest {
             b.writeLong(0L);
             b.writeBoolean(false);
             Types.writeVarInt(b, 0);
-            b.writeBytes(new byte[3]);
+            b.writeBytes(new byte[4]);
         }));
         until(() -> !log.isEmpty(), "채팅 이벤트");
         assertTrue(none(org.domi.furnace.server.net.protocol.play.PlayerChatPacket.ID, k -> true), "취소하면 아무에게도 가지 않는다");
@@ -1281,7 +1281,7 @@ class CancelResyncE2ETest {
             b.writeLong(0L);
             b.writeBoolean(false);
             Types.writeVarInt(b, 0);
-            b.writeBytes(new byte[3]);
+            b.writeBytes(new byte[4]);
         }));
         Pkt line = await(org.domi.furnace.server.net.protocol.play.SystemChat.ID,
                 k -> new String(k.body(), java.nio.charset.StandardCharsets.UTF_8).contains("[to Tester] Tester: hello"), "받는 사람 서식의 줄");
