@@ -4602,6 +4602,15 @@ public final class Region {
     private void tickCamera(Player p) {
         Rider cam = p.cameraTarget();
         if (cam == null) return;
+        if (p.gameMode() == GameMode.SPECTATOR && cam instanceof org.domi.furnace.server.entity.Entity e
+                && e.movedBy() != null && e.movedBy().newLevel() instanceof RegionLevel rl) {
+            // 보던 엔티티가 다른 차원으로 갔다: 같은 이동으로 따라간 뒤 자기 시점(1.21.8 teleportSpectators)
+            var t = e.movedBy();
+            p.cameraView(null);
+            setCamera(p, null);
+            p.changeDimension(rl.world(), t, p.portalCooldown);
+            return;
+        }
         Player.CameraView view;
         if (ownsRider(cam)) {
             view = viewOf(cam);

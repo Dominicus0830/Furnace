@@ -332,8 +332,9 @@ public final class PlayerMoveValidator {
         return onGround || fall < step && !canFallAtLeast(level, p, box, 0.0, 0.0, step - fall);
     }
 
-    /** canFallAtLeast(dx, dz, distance): 발밑 얇은 상자(아래로 distance + 1e-5)에 충돌(noCollision(player, …) — 배·셜커·보더 포함)이 없다. */
+    /** canFallAtLeast(dx, dz, distance): 발밑 얇은 상자(아래로 distance + 1e-7, 옆은 1e-7 안쪽)에 충돌(noCollision(player, …) — 배·셜커·보더 포함)이 없다. */
     private static boolean canFallAtLeast(ChunkLevel level, Player p, AABB b, double x, double z, double distance) {
-        return level.noCollision(p, new AABB(b.minX() + x, b.minY() - distance - 1.0E-5F, b.minZ() + z, b.maxX() + x, b.minY(), b.maxZ() + z));
+        return level.noCollision(p, new AABB(b.minX() + 1.0E-7 + x, b.minY() - distance - 1.0E-7, b.minZ() + 1.0E-7 + z,
+                b.maxX() - 1.0E-7 + x, b.minY(), b.maxZ() - 1.0E-7 + z));
     }
 }

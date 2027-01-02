@@ -1241,6 +1241,11 @@ public abstract non-sealed class Entity implements Rider {
      */
     public Entity changeDimension(TeleportTransition t) { return changeDimension(t, false); }
 
+    /** 이 객체를 다른 차원으로 보낸 이동. 보던 관전자가 따라간다(1.21.8 teleportSpectators). */
+    private volatile TeleportTransition movedBy;
+
+    public TeleportTransition movedBy() { return movedBy; }
+
     private Entity changeDimension(TeleportTransition t, boolean asPassenger) {
         if (isRemoved()) return null;
         ChunkLevel target = t.newLevel();
@@ -1263,6 +1268,7 @@ public abstract non-sealed class Entity implements Rider {
         Entity e = Entities.create(target, type.name());
         if (e == null) return null;
         e.restoreFrom(this);
+        movedBy = t;
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         afterChangedDimension(level.dimension(), target.dimension());
         e.teleportSetPosition(t.change(), t.relatives());
