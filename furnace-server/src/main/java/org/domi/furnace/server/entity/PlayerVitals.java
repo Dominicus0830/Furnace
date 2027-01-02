@@ -175,7 +175,7 @@ public class PlayerVitals {
     private int xpLevel, xpTotal, xpSeed, score;
     private float xpProgress;
     private int air = MAX_AIR;
-    private float fallDistance;
+    private double fallDistance;
     // 현재 충격(폭발·철퇴) 맥락: 같은 충격 아래로 떨어질 때 낙하 피해를 면제한다(바닐라 Player.ignoreFallDamageFromCurrentImpulse 등)
     private boolean ignoreFallFromImpulse;
     private int impulseGrace;
@@ -216,7 +216,7 @@ public class PlayerVitals {
 
     /** 호환 계층(바닐라 CombatTracker.recordDamage — 피해 없이 기록만). */
     public synchronized void recordCombat(DamageSource s, float amount) {
-        combat.recordDamage(s.type(), amount, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(s.causing()), DamageSource.nameOf(s.direct()),
+        combat.recordDamage(s.type(), amount, fallLocation(), (float) fallDistance, tickCount, health > 0, DamageSource.nameOf(s.causing()), DamageSource.nameOf(s.direct()),
                 DamageSource.mainHandOf(s.causing()));
     }
 
@@ -307,7 +307,7 @@ public class PlayerVitals {
         deathTime = tag.getShort("DeathTime");
         if (tag.containsNumber("Air")) air = tag.getShort("Air");
         ticksFrozen = tag.getIntOr0("TicksFrozen");
-        fallDistance = tag.getFloat("FallDistance");
+        fallDistance = tag.getDouble("fall_distance");
         visualFire = tag.getBoolean("HasVisualFire");
         persist = !tag.contains("Bukkit.persist") || tag.getBoolean("Bukkit.persist");
         if (tag.contains("Bukkit.invisible")) persistentInvisibility = tag.getBoolean("Bukkit.invisible");
@@ -408,7 +408,7 @@ public class PlayerVitals {
         tag.putShort("Air", (short) air);
         if (ticksFrozen > 0) tag.putInt("TicksFrozen", ticksFrozen);
         else tag.tags().remove("TicksFrozen");
-        tag.putFloat("FallDistance", fallDistance);
+        tag.putDouble("fall_distance", fallDistance);
         flag(tag, "HasVisualFire", visualFire);
         if (!persist) tag.putBoolean("Bukkit.persist", false);
         else tag.tags().remove("Bukkit.persist");
@@ -646,7 +646,7 @@ public class PlayerVitals {
 
     public synchronized int air() { return air; }
 
-    public synchronized float fallDistance() { return fallDistance; }
+    public synchronized double fallDistance() { return fallDistance; }
 
     // ------------------------------------------------------------------ 현재 충격 맥락(Player.setIgnoreFallDamageFromCurrentImpulse 등)
 
@@ -686,7 +686,7 @@ public class PlayerVitals {
     private double impulseY() { return Double.isNaN(moveY) ? player.y() : moveY; }
 
     /** 테스트·플러그인용: 낙하 거리를 직접 정한다(Entity.fallDistance 는 공개 필드). */
-    public synchronized void setFallDistance(float d) { fallDistance = d; }
+    public synchronized void setFallDistance(double d) { fallDistance = d; }
 
     public synchronized boolean isIgnoringFallDamageFromCurrentImpulse() { return ignoreFallFromImpulse; }
 
@@ -736,11 +736,11 @@ public class PlayerVitals {
         setIgnoreFallDamageFromCurrentImpulse(source instanceof WindCharge);
     }
 
-    public synchronized void resetFallDistance() { fallDistance = 0.0f; }
+    public synchronized void resetFallDistance() { fallDistance = 0.0; }
 
     /** Entity.checkSlowFallDistance: y 속도가 -0.5 보다 크면 낙하 거리를 1 로 줄인다(겉날개 비행). */
     public synchronized void checkSlowFallDistance(double vy) {
-        if (vy > -0.5 && fallDistance > 1.0f) fallDistance = 1.0f;
+        if (vy > -0.5 && fallDistance > 1.0) fallDistance = 1.0;
     }
 
     private void setHealthRaw(float h) { health = Math.clamp(h, 0.0f, maxHealthLocked()); }
@@ -1180,7 +1180,7 @@ public class PlayerVitals {
         }
         causeFoodExhaustion(type.exhaustion(), org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.DAMAGED);
         if (f < 3.4028235E37F) queueStat("minecraft:damage_taken", Math.round(f * 10.0f));
-        combat.recordDamage(type, f, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
+        combat.recordDamage(type, f, fallLocation(), (float) fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
                 DamageSource.mainHandOf(causing));
         setHealthRaw(health - f);
         var lv = player.currentLevel;   // Paper actuallyHurt 끝의 gameEvent(ENTITY_DAMAGE)
@@ -1794,6 +1794,7 @@ public class PlayerVitals {
             fallDistance = 0.0f;
         }
         float damage = 0;
+        if (!inWaterNow && dy < 0.0) fallDistance -= (float) dy;   // 1.21.5: 착지한 이동의 낙하량도 먼저 더한다
         if (onGround) {
             if (fallDistance > 0.0f) {
                 landedFallDistance = fallDistance;   // 블록별 fallOn(경작지 밟기) 용 — 비행 가능해도 부른다
@@ -1801,26 +1802,24 @@ public class PlayerVitals {
                 damage = fallOn(landingBlock, fallDistance, sneaking);
             }
             // 초기화는 피해를 준 뒤(onMove)
-        } else if (dy < 0.0) {
-            fallDistance -= (float) dy;
         }
         return damage;
     }
 
-    private float landedFallDistance;
+    private double landedFallDistance;
 
     /** 마지막 onMove 에서 내려앉으며 Block.fallOn 에 넘긴 낙하 거리(내려앉지 않았으면 0). */
-    public synchronized float landedFallDistance() { return landedFallDistance; }
+    public synchronized double landedFallDistance() { return landedFallDistance; }
 
     /** 블록별 Block.fallOn → Player/LivingEntity.causeFallDamage. 비행 가능하면 피해 없음. */
-    private float fallOn(String block, float distance, boolean sneaking) {
+    private float fallOn(String block, double distance, boolean sneaking) {
         float multiplier = fallMultiplier(block, sneaking);
         if (block != null && block.endsWith("_bed")) {   // BedBlock.fallOn: super.fallOn(거리 * 0.5F) — 배수가 아니라 거리를 반으로
-            distance *= 0.5F;
+            distance *= 0.5;
             multiplier = 1.0F;
         }
         if (landingStalagmite && "minecraft:pointed_dripstone".equals(block)) {   // PointedDripstoneBlock.fallOn: 석순 끝은 거리 + 2, 배수 2
-            distance += 2.0F;
+            distance += 2.0;
             multiplier = 2.0F;
             fallDamageType = DamageType.byKey("stalagmite");
         }
@@ -1829,21 +1828,20 @@ public class PlayerVitals {
     }
 
     /** Player/ServerPlayer.causeFallDamage + LivingEntity.calculateFallDamage: 비행 가능이면 0, 충격 높이 규칙, 점프 강화로 안전 거리가 는다. */
-    private float fallDamage(float distance, float multiplier) {
+    private float fallDamage(double distance, float multiplier) {
         if (abilities.mayfly && !Boolean.TRUE.equals(flyingFallDamage)) return 0;   // Paper: flyingFallDamage 가 참이면 비행 가능이어도 피해
         // Player.causeFallDamage: 충격 높이 규칙보다 먼저, 잘리지 않은 낙하 거리로(비행 가능이면 안 오른다)
-        if (distance >= 2.0f) queueStat("minecraft:fall_one_cm", (int) Math.round((double) distance * 100.0));
+        if (distance >= 2.0) queueStat("minecraft:fall_one_cm", (int) Math.round(distance * 100.0));
         if (ignoreFallFromImpulse && impulsePos != null) {   // 충격 높이까지만 센다 — 그보다 위에 내려앉으면 충격 맥락을 곧바로 지운다
             distance = Math.min(distance, (float) (impulsePos[1] - impulseY()));
-            if (distance <= 0.0F) resetCurrentImpulseContext();
+            if (distance <= 0.0) resetCurrentImpulseContext();
             else tryResetCurrentImpulseContext();
         }
-        if (!(distance > 0.0F)) return 0;
-        // LivingEntity.calculateFallDamage: ceil((거리 − safe_fall_distance) × 배율 × fall_damage_multiplier) — 점프 강화는 safe_fall_distance 수정자
+        if (!(distance > 0.0)) return 0;
+        // LivingEntity.calculateFallDamage: floor((거리 + 1e-6 − safe_fall_distance) × 배율 × fall_damage_multiplier) — 점프 강화는 safe_fall_distance 수정자
         double safe = fallAttribute(org.domi.furnace.server.attribute.Attribute.SAFE_FALL_DISTANCE, safeFallBase, safeFallExtra);
         double attrMult = fallAttribute(org.domi.furnace.server.attribute.Attribute.FALL_DAMAGE_MULTIPLIER, fallMultiplierBase, fallMultiplierExtra);
-        float over = distance - (float) safe;   // 바닐라: float f = (float) safe_fall_distance; (distance − f) × …
-        float dmg = (float) Math.ceil((double) (over * multiplier) * attrMult);
+        float dmg = (float) Math.floor(LandingParticles.fallPower(distance, safe) * multiplier * attrMult);
         if (dmg > 0) resetCurrentImpulseContext();
         return dmg;
     }
@@ -1852,7 +1850,7 @@ public class PlayerVitals {
      * 탈것이 내려앉으며 승객인 플레이어에게 넘기는 낙하(Entity.causeFallDamage → ServerPlayer/Player/LivingEntity.causeFallDamage).
      * 피해를 주었으면 그 양, 아니면 0(소유 region 스레드).
      */
-    public float causePassengerFallDamage(float distance, float multiplier, String damageKey) {
+    public float causePassengerFallDamage(double distance, float multiplier, String damageKey) {
         float dmg;
         synchronized (this) { dmg = fallDamage(distance, multiplier); }
         flushStats();

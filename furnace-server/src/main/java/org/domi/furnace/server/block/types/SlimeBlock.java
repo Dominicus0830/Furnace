@@ -12,7 +12,7 @@ public class SlimeBlock extends HalfTransparentBlock {
     public SlimeBlock(int block) { super(block); }
 
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, double fallDistance) {
         if (!entity.isSuppressingBounce()) entity.causeFallDamage(fallDistance, 0.0F, org.domi.furnace.server.entity.Entity.Damage.FALL);
     }
 

@@ -1703,13 +1703,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /** LivingEntity.calculateFallDamage(btn.e(FF)I): 맨 앞에서 #fall_damage_immune 종류는 0. */
-    protected int calculateFallDamage(float distance, float multiplier) {
+    protected int calculateFallDamage(double distance, float multiplier) {
         if (typeInTag("minecraft:fall_damage_immune")) return 0;
         return (int) Math.ceil((distance - attributeValue(Attribute.SAFE_FALL_DISTANCE)) * multiplier * attributeValue(Attribute.FALL_DAMAGE_MULTIPLIER));
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         boolean flag = super.causeFallDamage(distance, multiplier, source);   // 승객에게도
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg > 0) {
@@ -2331,7 +2331,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** 바닐라 CombatTracker.recordDamage(source, amount). */
     public void recordCombat(org.domi.furnace.server.entity.damage.DamageSource s, float amount) {
-        getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
+        getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), (float) fallDistance, tickCount, health() > 0.0F,
                 org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.causing()), org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.direct()),
                 org.domi.furnace.server.entity.damage.DamageSource.mainHandOf(s.causing()));
     }
@@ -2698,7 +2698,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void checkFallDamage(double dy, boolean ground, int state, org.domi.furnace.server.block.Pos pos) {
         // 바닐라: 이번 이동으로 물에 들어왔으면 여기서 한 번 더 물살에 밀린다(다음 baseTick 보다 앞).
         if (!isInWater()) updateInWaterStateAndDoWaterCurrentPushing();
-        if (ground && fallDistance > 0.0F) {
+        if (ground && fallDistance > 0.0) {
             onChangedBlock();
             LandingParticles.spawn(level, x(), y(), z(), blockPosition(), pos, state, fallDistance, attributeValue(Attribute.SAFE_FALL_DISTANCE));
         }

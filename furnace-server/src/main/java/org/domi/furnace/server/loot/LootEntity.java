@@ -62,7 +62,7 @@ public interface LootEntity {
     /** 속도(블록/틱). 모르면 null. */
     default double[] velocity() { return null; }
 
-    default float fallDistance() { return 0.0f; }
+    default double fallDistance() { return 0.0; }
 
     /** 팀 이름. 없으면 null. */
     default String team() { return null; }

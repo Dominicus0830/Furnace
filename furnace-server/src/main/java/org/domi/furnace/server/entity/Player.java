@@ -814,7 +814,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 탄 탈것이 내려앉아 승객에게 넘어온 낙하(Entity.causeFallDamage → Player.causeFallDamage).
      * 피해가 나면 작은/큰 낙하 소리(피해 4 초과면 큰 소리)를 본인 말고 주변에 낸다.
      */
-    public void causeFallDamageAsPassenger(float distance, float multiplier, Entity.Damage source) {
+    public void causeFallDamageAsPassenger(double distance, float multiplier, Entity.Damage source) {
         runOnOwner(() -> {
             float dmg = vitals.causePassengerFallDamage(distance, multiplier, source.type());
             var lvl = currentLevel;

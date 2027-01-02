@@ -417,7 +417,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     public void setTicksLived(int ticks) { if (writable()) e.tickCount = ticks; }
 
     @Override
-    public float fallDistance() { check(); return e.fallDistance; }
+    public float fallDistance() { check(); return (float) e.fallDistance; }
 
     @Override
     public void setFallDistance(float distance) { if (writable()) e.fallDistance = distance; }

@@ -2692,7 +2692,7 @@ public final class Region {
                     ? new org.domi.furnace.server.block.Pos(landingPos[0], landingPos[1], landingPos[2]) : null);
             p.vitals().onMove(dx, dy, dz, prev.onGround(), m.onGround(), p.sprinting(), sneaking,
                     inWater, eyeInWater, climbable, landing, waterOnPath);
-            float landed = p.vitals().landedFallDistance();
+            double landed = p.vitals().landedFallDistance();
             if (landed > 0.0f && level != null && landingState >= 0) {   // ServerPlayer.checkFallDamage: 철퇴 착지 입자가 LivingEntity 입자보다 먼저
                 org.domi.furnace.server.entity.LandingParticles.spawnMaceDustPillar(level, p.vitals(), landingPos[0], landingPos[1], landingPos[2], landingState, landed);
             }
@@ -4137,7 +4137,7 @@ public final class Region {
             var v = p.vitals();
             var veh = p.vehicleEntity();
             adv.tickPlayer(new org.domi.furnace.server.advancement.PlayerAdvancements.TickState(new double[] {p.x(), p.y(), p.z()}, v.tickCount(),
-                    v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), v.fallDistance(), v.health() > 0.0F,
+                    v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), (float) v.fallDistance(), v.health() > 0.0F,
                     veh == null ? 0 : veh.isInLava() ? 1 : -1, v.currentImpulsePos(), v.currentImpulseCause()));
         }
     }

@@ -328,7 +328,7 @@ public final class PlayerMoveValidator {
 
     /** isAboveGround(maxDownStep): 땅 위이거나, 떨어진 거리가 걸어 오르기 높이보다 짧고 그 아래(높이 − 떨어진 거리)에 받침이 있다. */
     private static boolean isAboveGround(ChunkLevel level, Player p, AABB box, boolean onGround, float step) {
-        float fall = p.vitals().fallDistance();
+        double fall = p.vitals().fallDistance();
         return onGround || fall < step && !canFallAtLeast(level, p, box, 0.0, 0.0, step - fall);
     }
 

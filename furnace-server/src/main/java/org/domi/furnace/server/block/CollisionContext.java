@@ -29,14 +29,14 @@ public final class CollisionContext {
     private final boolean standsOnWaterSource, standsOnLavaSource;
     // 스냅샷 문맥(snapshot())만: 떠 둔 엔티티 값. 산 문맥은 entity 에서 그때 읽는다.
     private final boolean detached, walksOnPowderSnow, fallingBlock;
-    private final float fallDistance;
+    private final double fallDistance;
 
     private CollisionContext(Rider entity, boolean descending, double entityBottom, boolean standsOnWaterSource, boolean standsOnLavaSource) {
         this(entity, descending, entityBottom, standsOnWaterSource, standsOnLavaSource, false, false, false, 0.0F);
     }
 
     private CollisionContext(Rider entity, boolean descending, double entityBottom, boolean standsOnWaterSource, boolean standsOnLavaSource,
-                             boolean detached, boolean walksOnPowderSnow, boolean fallingBlock, float fallDistance) {
+                             boolean detached, boolean walksOnPowderSnow, boolean fallingBlock, double fallDistance) {
         this.entity = entity;
         this.descending = descending;
         this.entityBottom = entityBottom;
@@ -66,7 +66,7 @@ public final class CollisionContext {
         return new CollisionContext(null, false, bottom, false, false, true, false, false, 0.0F);
     }
 
-    private static float fallDistanceOf(Rider who) {
+    private static double fallDistanceOf(Rider who) {
         return who instanceof Entity e ? e.fallDistance : ((Player) who).vitals().fallDistance();
     }
 
@@ -129,7 +129,7 @@ public final class CollisionContext {
     public boolean hasEntity() { return entity != null || detached; }
 
     /** 문맥 엔티티의 낙하 거리(엔티티 문맥만). */
-    public float fallDistance() { return detached ? fallDistance : fallDistanceOf(entity); }
+    public double fallDistance() { return detached ? fallDistance : fallDistanceOf(entity); }
 
     /** PowderSnowBlock.canEntityWalkOnPowderSnow(문맥 엔티티)(엔티티 문맥만). */
     public boolean canWalkOnPowderSnow() { return detached ? walksOnPowderSnow : PowderSnowBlock.canEntityWalkOnPowderSnow(entity); }

@@ -120,7 +120,7 @@ public abstract non-sealed class Entity implements Rider {
     public boolean hurtMarked, hasImpulse;
     public boolean noPhysics;
     private double stuckX, stuckY, stuckZ;
-    public float fallDistance;
+    public double fallDistance;
     protected boolean wasTouchingWater, wasEyeInWater, firstTick = true;
     private double waterHeight, lavaHeight;
     private boolean eyeInWater, eyeInLava;
@@ -716,7 +716,7 @@ public abstract non-sealed class Entity implements Rider {
         }
         if (isInLava()) {
             lavaHurt();
-            fallDistance *= 0.5F;
+            fallDistance *= 0.5;
         } else {
             lastLavaContact = null;   // Paper
         }
@@ -1458,9 +1458,9 @@ public abstract non-sealed class Entity implements Rider {
 
     protected boolean getSharedFlag(int flag) { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << flag) != 0; }
 
-    /** checkSlowFallDistance: 천천히 내려가는 중이면(y 속도 > -0.5) 낙하 거리를 1 까지만 둔다. */
+    /** checkFallDistanceAccumulation: 천천히 내려가는 중이면(y 속도 > -0.5) 낙하 거리를 1 까지만 둔다. */
     protected void checkSlowFallDistance() {
-        if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;
+        if (vy() > -0.5 && fallDistance > 1.0) fallDistance = 1.0;
     }
 
     /** 공유 플래그 바이트 전체(바닐라 DATA_SHARED_FLAGS — 호환 계층의 모습 읽기). */
@@ -1588,7 +1588,7 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** causeFallDamage: 기본 엔티티는 낙하 피해를 받지 않고, 승객에게 넘긴다(fall_damage_immune 종류는 넘기지 않는다). */
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         if (typeInTag("minecraft:fall_damage_immune")) return false;
         if (!passengers.isEmpty()) for (Rider r : passengers) {
             if (r instanceof Entity e) e.causeFallDamage(distance, multiplier, source);
@@ -1692,7 +1692,7 @@ public abstract non-sealed class Entity implements Rider {
         return b == null || !b.hasTeams() ? null : b.getPlayersTeam(uuid.toString());
     }
 
-    public void resetFallDistance() { fallDistance = 0.0F; }
+    public void resetFallDistance() { fallDistance = 0.0; }
 
     /** 소리 분류(SoundSource) — 기본 neutral, 적대 몹은 hostile. */
     public String soundSource() { return "neutral"; }
@@ -1809,7 +1809,7 @@ public abstract non-sealed class Entity implements Rider {
         double lenSqr = mx * mx + my * my + mz * mz;
         if (lenSqr > 1.0E-7 || dx * dx + dy * dy + dz * dz - lenSqr < 1.0E-7) {
             // 한 틱에 한 칸 넘게 떨어질 때 지나친 물·거미줄·덩굴도 낙하 거리를 끊는다
-            if (fallDistance != 0.0F && lenSqr >= 1.0 && org.domi.furnace.server.block.Clip.crossesFallResetting(level, x, y, z, x + mx, y + my, z + mz)) resetFallDistance();
+            if (fallDistance != 0.0 && lenSqr >= 1.0 && org.domi.furnace.server.block.Clip.crossesFallResetting(level, x, y, z, x + mx, y + my, z + mz)) resetFallDistance();
             setPos(x + mx, y + my, z + mz);
         }
         boolean collX = !equalish(dx, mx), collZ = !equalish(dz, mz);
@@ -2360,16 +2360,16 @@ public abstract non-sealed class Entity implements Rider {
 
     /** checkFallDamage(dy, onGround, state, pos). */
     protected void checkFallDamage(double dy, boolean ground, int state, Pos pos) {
+        // 1.21.5: 땅에 닿은 이동의 낙하량도 먼저 더한 뒤 착지를 처리한다(물속에서는 쌓지 않는다)
+        if (!isInWater() && dy < 0.0) fallDistance -= (float) dy;
         if (ground) {
-            if (fallDistance > 0.0F) {
+            if (fallDistance > 0.0) {
                 BlockBehaviors.of(state).fallOn(level, state, pos, this, fallDistance);
                 int hit = supportingBlock != null ? level.getBlockState(supportingBlock) : state;
                 level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.HIT_GROUND, new Vec3(x, y, z),
                         org.domi.furnace.server.world.gameevent.GameEventContext.of(this, hit));
             }
             resetFallDistance();
-        } else if (dy < 0.0) {
-            fallDistance -= (float) dy;
         }
     }
 
@@ -2817,7 +2817,7 @@ public abstract non-sealed class Entity implements Rider {
         rot.add(yRot);
         rot.add(xRot);
         tag.put("Rotation", rot);
-        tag.putFloat("FallDistance", fallDistance);
+        tag.putDouble("fall_distance", fallDistance);
         tag.putShort("Fire", (short) remainingFireTicks);
         tag.putShort("Air", (short) (int) (Integer) entityData.get(DATA_AIR_SUPPLY));
         tag.putBoolean("OnGround", onGround);
@@ -2900,7 +2900,7 @@ public abstract non-sealed class Entity implements Rider {
         yRotO = yRot;
         xRotO = xRot;
         syncLoadedRotation();
-        fallDistance = tag.getFloat("FallDistance");
+        fallDistance = tag.getDouble("fall_distance");
         remainingFireTicks = tag.getShort("Fire");
         if (tag.contains("Air")) entityData.set(DATA_AIR_SUPPLY, (int) tag.getShort("Air"));
         onGround = tag.getBoolean("OnGround");

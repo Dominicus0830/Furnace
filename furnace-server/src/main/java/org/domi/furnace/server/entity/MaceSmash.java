@@ -27,7 +27,7 @@ public final class MaceSmash {
         return fallDistance(a) > 1.5F && !(a instanceof Player p ? p.isFallFlying() : ((Entity) a).isFallFlyingFlag());
     }
 
-    private static float fallDistance(Targetable a) { return a instanceof Player p ? p.vitals().fallDistance() : ((Entity) a).fallDistance; }
+    private static double fallDistance(Targetable a) { return a instanceof Player p ? p.vitals().fallDistance() : ((Entity) a).fallDistance; }
 
     /** Item.getDamageSource(attacker) 의 피해 유형: 철퇴로 내려찍으면 mace_smash, 아니면 fallback. */
     static DamageType damageType(Targetable a, ItemStack weapon, DamageType fallback) { return isMace(weapon) && canSmash(a) ? DamageType.MACE_SMASH : fallback; }
@@ -48,7 +48,7 @@ public final class MaceSmash {
     /** MaceItem.getAttackDamageBonus(target, damage, source): 철퇴가 아니거나 스매시 조건이 아니면 0. */
     public static float attackDamageBonus(Targetable a, ItemStack weapon) {
         if (!isMace(weapon) || !canSmash(a)) return 0.0F;
-        float f = fallDistance(a);
+        float f = (float) fallDistance(a);
         return baseBonus(f) + Math.max(0.0F, densityPerBlock(weapon)) * f;
     }
 

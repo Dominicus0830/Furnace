@@ -50,7 +50,7 @@ public class PointedDripstoneBlock extends BlockBehavior {
 
     /** fallOn: 위를 향한 끝(석순 tip)에 떨어지면 거리 + 2, 배수 2 의 석순 피해. 아니면 기본 낙하. */
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, double fallDistance) {
         if (isStalagmiteTip(state)) {
             org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.sharedBlock(pos),   // Paper stalagmite().directBlock(level, pos)
                     () -> entity.causeFallDamage(fallDistance + 2.0F, 2.0F, org.domi.furnace.server.entity.Entity.Damage.STALAGMITE));

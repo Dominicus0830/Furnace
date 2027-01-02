@@ -84,7 +84,7 @@ public class PowderSnowBlock extends BlockBehavior {
      * 플레이어는 PlayerVitals.fallMultiplier 가 가루눈에 -1 을 돌려줘 이미 피해가 없다.
      */
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, Entity entity, double fallDistance) {
         if (fallDistance < 4.0F || !(entity instanceof LivingEntity living)) return;
         String[] sounds = living.fallSounds();
         entity.playSound(fallDistance < 7.0F ? sounds[0] : sounds[1], 1.0F, 1.0F);
