@@ -1,11 +1,9 @@
 // Bukkit ColorableArmorMeta(가죽 투구·갑옷·바지·신발·늑대 갑옷, Paper COLORABLE_ARMOR) — 방어구 장식(CraftMetaArmor)에 염색 색을 더한다.
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.EnumSet;
 import java.util.Map;
 import org.bukkit.Color;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.ColorableArmorMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.compat.paper.ItemPdc;
@@ -14,8 +12,8 @@ import org.domi.furnace.compat.paper.MetaKind;
 @DelegateDeserialization(SerializableMeta.class)
 public class CraftMetaColorableArmor extends CraftMetaArmor implements ColorableArmorMeta {
 
-    CraftMetaColorableArmor(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(MetaKind.COLORABLE_ARMOR, work, flags, pdc);
+    CraftMetaColorableArmor(ItemStack work, ItemPdc pdc) {
+        super(MetaKind.COLORABLE_ARMOR, work, pdc);
     }
 
     @Override

@@ -640,7 +640,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     }
 
     /** 보내기 작업을 이벤트 루프에 올린다. 네트워크 스레드에서 부르면(처리기 안 등) 바닐라처럼 그 자리에서 쓴다. */
-    private void submit(Packet<?> packet, PacketSendListener listener) {
+    private void submit(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {
         VirtualChannel.Loop net = virtual.loop();
         if (net == null) channel.eventLoop().execute(new Send(this, packet, listener));
         else if (net.inNetworkThread()) VirtualChannel.executeDirect(channel.eventLoop(), new Send(this, packet, listener));
@@ -721,15 +721,15 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         submit(packet, null);
     }
 
-    /** 바닐라: 보내고 결과를 알린다({@link #send(Packet, PacketSendListener, boolean)}). */
-    public void send(Packet<?> packet, PacketSendListener listener) { send(packet, listener, true); }
+    /** 바닐라: 보내고 결과를 알린다({@link #send(Packet, io.netty.channel.ChannelFutureListener, boolean)}). */
+    public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { send(packet, listener, true); }
 
     /**
-     * 바닐라: 패킷을 보내고, 써지면 {@code listener.onSuccess()}, 못 써지면 {@code listener.onFailure()} 가 준 패킷(있으면)을 대신 보낸다.
+     * 바닐라: 패킷을 보내고 결과를 listener 에 알린다(1.21.6 부터 Netty 알림이다 — 실패 때 대신 보낼 패킷은 {@code PacketSendListener.exceptionallySend} 가 만든 알림이 채널에 쓴다).
      * {@code flush} 는 바닐라에서 소켓 비우기를 미루는 힌트다 — Furnace 는 서버 묶음 규칙으로 내보내므로 패킷과 순서는 같다.
      * 패킷 라이브러리가 보내기를 취소하면(작업이 패킷을 쓰지 않으면) 바닐라처럼 알림이 없다.
      */
-    public void send(Packet<?> packet, PacketSendListener listener, boolean flush) {
+    public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {
         if (listener == null) {
             send(packet);
             return;
@@ -744,27 +744,28 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             try {
                 PacketDelivery.deliver(l.furnacePlayer(), packet);
             } catch (RuntimeException e) {
-                Packet<?> fallback = listener.onFailure();
-                if (fallback != null) PacketDelivery.deliver(l.furnacePlayer(), fallback);
+                notify(listener, channel.newFailedFuture(e));
                 throw e;
             }
-            listener.onSuccess();
+            notify(listener, channel.newSucceededFuture());
             return;
         }
         submit(packet, listener);
     }
 
+    private static void notify(io.netty.channel.ChannelFutureListener listener, io.netty.channel.ChannelFuture result) { result.addListener(listener); }
+
     /** 바닐라 sendPacket: 대기열을 거치지 않고 바로 보낸다(대기열에서 꺼낸 패킷도 이 길로 나간다). 여기서는 {@link #send} 와 같다. */
-    private void sendPacket(Packet<?> packet, PacketSendListener listener, boolean flush) { send(packet, listener, flush); }
+    private void sendPacket(Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { send(packet, listener, flush); }
 
     /** 이 패킷을 이 연결에서 실제로 내보내는 작업. 패킷 라이브러리가 필드를 읽고 바꿀 수 있게 이름 있는 클래스·비 final 필드다. */
     private static final class Send implements Runnable {
         private final Connection connection;
         private Packet<?> packet;
-        private final PacketSendListener listener;
+        private final io.netty.channel.ChannelFutureListener listener;
         private final Thread caller = Thread.currentThread();
 
-        Send(Connection connection, Packet<?> packet, PacketSendListener listener) {
+        Send(Connection connection, Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {
             this.connection = connection;
             this.packet = packet;
             this.listener = listener;
@@ -781,17 +782,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             } finally {
                 SENDING.remove();
             }
-            if (listener != null) {   // 바닐라 doSendPacket: 결과에 따라 알림, 실패면 대신 보낼 패킷
-                PacketSendListener l = listener;
-                f.addListener(done -> {
-                    if (done.isSuccess()) {
-                        l.onSuccess();
-                    } else {
-                        Packet<?> fallback = l.onFailure();
-                        if (fallback != null) connection.channel.writeAndFlush(fallback);
-                    }
-                });
-            }
+            if (listener != null) f.addListener(listener);   // 바닐라 doSendPacket
             // 끝 처리기는 그 자리에서 끝낸다 — 실패는 호출한 플러그인에 던진다(취소돼 아직 안 끝난 경우는 아무것도 안 한다)
             if (f.isDone() && !f.isSuccess()) {
                 Throwable t = f.cause();

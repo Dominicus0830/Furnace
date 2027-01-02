@@ -1,9 +1,7 @@
 package org.domi.furnace.compat.nms;
 
-import java.util.AbstractList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -33,14 +31,14 @@ public final class NmsEntityCommonFields {
      * 플러그인이 {@code recordMovementThroughBlocks} 로 적은 길은 플러그인이 부른 {@code applyEffectsFromBlocks} 만 본다(서버 틱은 서버가 적은 길만 본다).
      */
     public static final class Scratch {
-        final List<Object> movements = new java.util.ArrayList<>();
+        final java.util.ArrayDeque<Object> movements = new java.util.ArrayDeque<>();
         final java.util.Set<net.minecraft.world.level.block.state.BlockState> blocksInside = new it.unimi.dsi.fastutil.objects.ReferenceArraySet<>();
         final it.unimi.dsi.fastutil.longs.LongSet visited = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         net.minecraft.commands.CommandSource source;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static List movementThisTick(Entity self) { return self.furnaceScratch().movements; }
+    public static java.util.ArrayDeque movementThisTick(Entity self) { return self.furnaceScratch().movements; }
 
     public static java.util.Set<net.minecraft.world.level.block.state.BlockState> blocksInside(Entity self) { return self.furnaceScratch().blocksInside; }
 
@@ -71,14 +69,14 @@ public final class NmsEntityCommonFields {
 
     public static void spawnReason(Entity self, SpawnReason value) { self.furnaceSpawnReason(value); }
 
-    /** Paper {@code origin}: 처음 나타난 자리(모르면 null). 돌려주는 벡터는 사본이다. */
-    public static org.bukkit.util.Vector origin(Entity self) {
+    /** Paper {@code origin}: 처음 나타난 자리(모르면 null). */
+    public static net.minecraft.world.phys.Vec3 origin(Entity self) {
         double[] d = !self.furnaceNotInWorld() && self instanceof Player p ? player(p).spawnOrigin() : (double[]) named(self, "Entity#spawnOrigin");
-        return d == null ? null : new org.bukkit.util.Vector(d[0], d[1], d[2]);
+        return d == null ? null : new net.minecraft.world.phys.Vec3(d[0], d[1], d[2]);
     }
 
-    public static void origin(Entity self, org.bukkit.util.Vector v) {
-        set(self, "Entity#spawnOrigin", v == null ? null : new double[] {v.getX(), v.getY(), v.getZ()});
+    public static void origin(Entity self, net.minecraft.world.phys.Vec3 v) {
+        set(self, "Entity#spawnOrigin", v == null ? null : new double[] {v.x, v.y, v.z});
     }
 
     /** Paper {@code originWorld}: 그 자리의 월드 UID(모르면 null). */
@@ -110,14 +108,6 @@ public final class NmsEntityCommonFields {
 
     public static void effectsDirty(LivingEntity self, boolean v) { set(self, "LivingEntity#effectsDirty", v); }
 
-    public static NonNullList<ItemStack> lastHandItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.HAND); }
-
-    public static NonNullList<ItemStack> lastArmorItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.HUMANOID_ARMOR); }
-
-    public static ItemStack lastBodyItemStack(LivingEntity self) { return lastStack(self, EquipmentSlot.BODY); }
-
-    public static void lastBodyItemStack(LivingEntity self, ItemStack v) { lastStack(self, EquipmentSlot.BODY, v); }
-
     private static ItemStack stack(org.domi.furnace.api.item.ItemStack v) { return v.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(v, v.amount()); }
 
     /** 마지막으로 알린 장비 한 칸(바닐라도 알릴 때의 사본이라 여기서도 사본 — 바꾸려면 칸에 넣는다). */
@@ -127,39 +117,49 @@ public final class NmsEntityCommonFields {
 
     private static void lastStack(LivingEntity self, EquipmentSlot slot, ItemStack v) { set(self, "LivingEntity#lastEquipment/" + slot.name(), v.furnaceValue()); }
 
-    private static NonNullList<ItemStack> last(LivingEntity self, EquipmentSlot.Type type) {
-        return self.furnacePaperValue("LivingEntity#lastEquipment/" + type.name(), () -> new LastEquipment(self, type));
+    /** {@code lastEquipmentItems}: 마지막으로 알린 장비(칸마다 사본) — 서버 생물의 값에 묶인 표. */
+    public static java.util.Map<EquipmentSlot, ItemStack> lastEquipmentItems(LivingEntity self) {
+        return self.furnacePaperValue("LivingEntity#lastEquipmentItems", () -> new LastEquipment(self));
     }
 
-    private static final class LastEquipment extends NonNullList<ItemStack> {
-        LastEquipment(LivingEntity self, EquipmentSlot.Type type) {
-            super(new Slots(self, java.util.Arrays.stream(EquipmentSlot.values()).filter(s -> s.getType() == type)
-                    .sorted(java.util.Comparator.comparingInt(EquipmentSlot::getIndex)).toList()), ItemStack.EMPTY);
-        }
-    }
-
-    private static final class Slots extends AbstractList<ItemStack> {
+    private static final class LastEquipment extends java.util.AbstractMap<EquipmentSlot, ItemStack> {
         private final LivingEntity self;
-        private final List<EquipmentSlot> slots;
 
-        Slots(LivingEntity self, List<EquipmentSlot> slots) {
-            this.self = self;
-            this.slots = slots;
-        }
+        LastEquipment(LivingEntity self) { this.self = self; }
 
         @Override
-        public ItemStack get(int i) { return lastStack(self, slots.get(i)); }
+        public ItemStack get(Object slot) { return slot instanceof EquipmentSlot s ? lastStack(self, s) : null; }
 
         @Override
-        public ItemStack set(int i, ItemStack v) {
-            ItemStack old = get(i);
-            lastStack(self, slots.get(i), v);
+        public boolean containsKey(Object slot) { return slot instanceof EquipmentSlot s && !lastStack(self, s).isEmpty(); }
+
+        @Override
+        public ItemStack put(EquipmentSlot slot, ItemStack v) {
+            ItemStack old = lastStack(self, slot);
+            lastStack(self, slot, v);
             return old;
         }
 
         @Override
-        public int size() { return slots.size(); }
+        public ItemStack remove(Object slot) { return slot instanceof EquipmentSlot s ? put(s, ItemStack.EMPTY) : null; }
+
+        @Override
+        public void clear() { for (EquipmentSlot s : EquipmentSlot.values()) lastStack(self, s, ItemStack.EMPTY); }
+
+        /** 비지 않은 칸들(그 순간의 사본). */
+        @Override
+        public java.util.Set<Entry<EquipmentSlot, ItemStack>> entrySet() {
+            var out = new java.util.LinkedHashSet<Entry<EquipmentSlot, ItemStack>>();
+            for (EquipmentSlot s : EquipmentSlot.values()) {
+                ItemStack v = lastStack(self, s);
+                if (!v.isEmpty()) out.add(java.util.Map.entry(s, v));
+            }
+            return java.util.Collections.unmodifiableSet(out);
+        }
     }
+
+    /** {@code equipment}: 서버 생물의 장비 칸에 묶인 묶음(생물마다 같은 객체). */
+    public static net.minecraft.world.entity.EntityEquipment equipment(LivingEntity self) { return self.furnaceEquipment(); }
 
     /** {@code autoSpinAttackTicks}·{@code Dmg}·{@code ItemStack}: 급류는 플레이어만 쓴다. 다른 생물은 서버에 그 상태가 없어 늘 0 이고 쓰면 UnsupportedNmsCall. */
     public static int autoSpinAttackTicks(LivingEntity self) { return self instanceof Player ? (Integer) named(self, "LivingEntity#autoSpinAttackTicks") : 0; }

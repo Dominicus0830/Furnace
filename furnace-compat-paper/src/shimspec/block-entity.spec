@@ -33,8 +33,9 @@ class net.minecraft.world.level.block.entity.BannerBlockEntity
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
   openersCounter:Lnet/minecraft/world/level/block/entity/ContainerOpenersCounter; => org.domi.furnace.compat.nms.NmsBlockEntityParts.barrelOpeners port   # 여는 사람 수(서버 값에 묶인 Paper 세개, 12-22 2차)
   items:Lnet/minecraft/core/NonNullList; => org.domi.furnace.compat.nms.NmsBlockItems.items port write   # 칸 목록 보기(대입은 값만 옮겨 담는다, 12-22)
-ref net.minecraft.world.level.block.entity.BeaconBlockEntity$BeaconBeamSection
+ref net.minecraft.world.level.block.entity.BeaconBeamOwner$Section
   <init>(I)V
+  increaseHeight
 # 블록 엔티티 틱(12-23): 플러그인이 부르는 틱·틱커는 서버 블록 엔티티의 틱을 그 칸의 주인 스레드에서 한 번 돌린다(광선 훑기·효과·이벤트는 서버 몫)
 ref net.minecraft.world.level.block.entity.BlockEntityTicker
   tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;)V
@@ -130,9 +131,8 @@ class net.minecraft.world.level.block.entity.ComparatorBlockEntity
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-19 — 서버 load 가 Paper loadAdditional 의 짝)
   output:I => server port write
 class net.minecraft.world.level.block.entity.ConduitBlockEntity
-  destroyTarget:Lnet/minecraft/world/entity/LivingEntity; => org.domi.furnace.compat.nms.NmsBlockEntityParts.conduitTarget port write   # 공격하는 생물(서버 값, 12-22 2차)
+  destroyTarget:Lnet/minecraft/world/entity/EntityReference; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.conduitTarget port write   # 공격하는 생물(서버는 UUID)
   effectBlocks:Ljava/util/List; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.effectBlocks port   # 틀 칸 목록 보기(12-22)
-  destroyTargetUUID:Ljava/util/UUID; => org.domi.furnace.compat.nms.NmsBlockEntityMisc.conduitTarget port write
   activeRotation:F   # 클라이언트 회전 — 서버는 안 쓴다(Paper 처음 값 0)
   tickCount:I => org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitTickCount port write
   isActive:Z => org.domi.furnace.compat.nms.NmsBlockEntityValues.conduitIsActive port write
@@ -281,15 +281,12 @@ class net.minecraft.world.level.block.entity.StructureBlockEntity$UpdateType
   LOAD_AREA
   SCAN_AREA
 class net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity
-  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port write   # 서버 시련 스포너에 묶인 보기(12-20 1단계), 대입(loadAdditional)은 저장 꼴로 서버가 다시 읽는다
+  trialSpawner:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner; => org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner port   # 서버 시련 스포너에 묶인 보기(12-20 1단계), 대입(loadAdditional)은 저장 꼴로 서버가 다시 읽는다
 # 시련 스포너(12-20 1단계, 설계 docs/compat/trial-spawner-bridge-2026-12-20.md): 묶인 보기는 정수·참거짓 필드를 서버 시련 스포너에서 읽고 쓴다
 class net.minecraft.world.level.block.entity.trialspawner.TrialSpawner
-  requiredPlayerRange:I => bound port write
-  targetCooldownLength:I => bound port write
+  config:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$FullConfig; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드, 대기 시간·감지 거리
   isOminous:Z => bound port write
   overridePeacefulAndMobSpawnRule:Z => bound port write
-  normalConfig:Lnet/minecraft/core/Holder; => bound port write   # 2단계: 서버 설정 저장 꼴 ↔ Paper 코덱 레코드
-  ominousConfig:Lnet/minecraft/core/Holder; => bound port write
   data:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData; => bound port   # 3단계: 서버 데이터에 묶인 할당 보기(늘 같은 객체)
   stateAccessor:Lnet/minecraft/world/level/block/entity/trialspawner/TrialSpawner$StateAccessor; => bound port   # 4단계: 블록 엔티티 보기 자신
   playerDetector:Lnet/minecraft/world/level/block/entity/trialspawner/PlayerDetector; => bound port write   # 서버 두 감지 ↔ 같은 이름 Paper 상수
@@ -305,13 +302,19 @@ ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerStateData
   ejectingLootTable:Ljava/util/Optional; => bound port write
   # 서버가 쓰지 않는 칸(클라이언트 회전·표시 몹)과 나눠 줄 아이템 늦은 캐시는 보기 자기 필드(Paper 처음 값 0·null, 캐시는 위치 시드라 같은 값)
   displayEntity:Lnet/minecraft/world/entity/Entity;
-  dispensing:Lnet/minecraft/util/random/SimpleWeightedRandomList;
+  dispensing:Lnet/minecraft/util/random/WeightedList;
   spin:D
   oSpin:D
 # 시련 스포너 플레이어 감지·엔티티 고르기(4단계): 상수는 전체 껍데기의 Paper 값(NmsTrialSpawners 가 반사로 읽는다)
 ref net.minecraft.world.level.block.entity.trialspawner.PlayerDetector
 ref net.minecraft.world.level.block.entity.trialspawner.PlayerDetector$EntitySelector
 # 시련 스포너 설정 레코드(2단계): Paper 코덱으로 서버 저장 꼴과 오간다(NmsTrialCodecs)
+ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawner$FullConfig
+  <init>
+  normal()Lnet/minecraft/core/Holder;
+  ominous()Lnet/minecraft/core/Holder;
+  targetCooldownLength()I
+  requiredPlayerRange()I
 ref net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig
   CODEC
 class net.minecraft.world.level.block.entity.vault.VaultBlockEntity
@@ -332,7 +335,8 @@ ref net.minecraft.world.level.block.entity.BannerPatternLayers
   EMPTY
   CODEC
 ref net.minecraft.world.level.block.entity.PotDecorations
-  load
+  <init>(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V
+  CODEC
   ordered
 # 레시피 찾개·종류(12-22)
 ref net.minecraft.world.item.crafting.RecipeManager$CachedCheck

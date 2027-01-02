@@ -35,7 +35,11 @@ public final class NmsServerEntity extends net.minecraft.server.level.ServerEnti
 
     private NmsServerEntity(ServerLevel level, Entity entity, Consumer<Packet<?>> broadcast, Set<ServerPlayerConnection> seenBy) {
         super(level, entity, NmsEntityTypeFields.updateInterval(entity.getType()),
-                CompatInternals.get().entityTrackDeltas(entity.getType().furnaceKey().toString()), broadcast, seenBy);
+                CompatInternals.get().entityTrackDeltas(entity.getType().furnaceKey().toString()), broadcast, (packet, ignored) -> {
+                    for (var c : seenBy) {
+                        if (c instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l && !ignored.contains(l.player.getUUID())) l.send(packet);
+                    }   // Paper TrackedEntity.broadcastIgnorePlayers
+                }, seenBy);
         this.level = level;
         this.entity = entity;
     }

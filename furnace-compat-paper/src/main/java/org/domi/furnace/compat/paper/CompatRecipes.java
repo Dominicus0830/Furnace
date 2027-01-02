@@ -40,7 +40,8 @@ public final class CompatRecipes {
     /** 등록할 수 있는 종류면 변환하고, 아니면 null(Paper addRecipe 가 false 를 돌려주는 종류). 특수 레시피는 UnsupportedOperationException. */
     public static org.domi.furnace.api.recipe.Recipe toApi(Recipe r) {
         if (r instanceof SmithingTrimRecipe s) {   // Paper 에서 ComplexRecipe 이기도 하다 — 특수 레시피 검사보다 먼저
-            return new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(s.getTemplate()), choice(s.getBase()), choice(s.getAddition()));
+            return new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(s.getTemplate()), choice(s.getBase()), choice(s.getAddition()),
+                    s.getTrimPattern().getKey().toString());
         }
         if (r instanceof org.bukkit.inventory.TransmuteRecipe t) {   // ComplexRecipe 이기도 하다
             return new org.domi.furnace.api.recipe.Recipe.Transmute(t.getGroup(), crafting(t.getCategory()), choice(t.getInput()), choice(t.getMaterial()),
@@ -75,7 +76,8 @@ public final class CompatRecipes {
                     CompatItems.toFurnace(s.getResult()));
         }
         if (r instanceof SmithingTrimRecipe s) {
-            return new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(s.getTemplate()), choice(s.getBase()), choice(s.getAddition()));
+            return new org.domi.furnace.api.recipe.Recipe.SmithingTrim(choice(s.getTemplate()), choice(s.getBase()), choice(s.getAddition()),
+                    s.getTrimPattern().getKey().toString());
         }
         return null;
     }
@@ -175,7 +177,8 @@ public final class CompatRecipes {
                         choice(s.addition()));
             }
             case org.domi.furnace.api.recipe.Recipe.SmithingTrim s -> {
-                return new org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe(k, choice(s.template()), choice(s.base()), choice(s.addition()));
+                return new org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe(k, choice(s.template()), choice(s.base()), choice(s.addition()),
+                        org.bukkit.Registry.TRIM_PATTERN.getOrThrow(NamespacedKey.fromString(s.pattern())));
             }
             case org.domi.furnace.api.recipe.Recipe.Transmute t -> {
                 var out = new org.bukkit.craftbukkit.inventory.CraftTransmuteRecipe(k, CompatItems.copyOf(t.result()).getType(), choice(t.input()), choice(t.material()));

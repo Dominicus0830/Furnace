@@ -328,7 +328,7 @@ final class SchemaPacketReverse {
         return new Object[] {map};
     }
 
-    /** 목록 {slot, item} → Int2ObjectMap&lt;ItemStack&gt;(같은 칸은 마지막 값), 나머지는 이름으로. 스키마 필드 순서(…, carriedItem, changedSlots)로 낸다. */
+    /** 목록 {slot, item} → Int2ObjectMap&lt;HashedStack&gt;(같은 칸은 마지막 값), 나머지는 이름으로. */
     private static Object[] containerClick(PacketStruct m, Back b, String at) {
         Object[] out = new Object[b.names().size()];
         for (int i = 0; i < out.length; i++) {
@@ -339,9 +339,11 @@ final class SchemaPacketReverse {
                 for (Object o : (Collection<?>) need(m.get("changed_slots"), at + ".changed_slots")) {
                     String here = at + ".changed_slots[" + k++ + "]";
                     PacketStruct s = (PacketStruct) need(o, here);
-                    map.put(num(s.get("slot"), here + ".slot").intValue(), itemStack(s.get("item"), here + ".item"));
+                    map.put(num(s.get("slot"), here + ".slot").intValue(), NmsHashedStacks.fromFurnace(s.get("item"), here + ".item"));
                 }
                 out[i] = map;
+            } else if (n.equals("carried_item")) {
+                out[i] = NmsHashedStacks.fromFurnace(m.get(n), at + ".carried_item");
             } else {
                 out[i] = inv(b, i, m.get(n), at);
             }
