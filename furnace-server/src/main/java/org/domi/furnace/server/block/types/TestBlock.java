@@ -30,6 +30,13 @@ public class TestBlock extends BaseEntityBlock {
         return level.getBlockEntity(pos) instanceof TestBlockEntity && player.canUseGameMasterBlocks() ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
+    /** getCloneItemStack: 모드를 실은 시험 블록(놓을 때는 block_state 부품이 그대로 상태가 된다). */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return org.domi.furnace.server.item.ItemTools.with(super.cloneItem(state, level, pos, includeData), "minecraft:block_state",
+                java.util.Map.of("mode", MODE.valueName(state)));
+    }
+
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof TestBlockEntity be) be.reset(level);
