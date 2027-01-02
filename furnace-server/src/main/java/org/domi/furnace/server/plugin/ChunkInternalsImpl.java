@@ -1457,7 +1457,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
      * 바닐라·Paper {@code Entity#saveWithoutId} 가 스스로 적는 키(Paper 1.21.1 바이트코드의 차례)와 서버가 더 붙이는 키 — 플레이어의 저장에서 이것을 빼면
      * {@code Player#addAdditionalSaveData} 가 적는 것이다(서버 플레이어는 한 번에 저장해 둘로 나뉘어 있지 않다).
      */
-    private static final java.util.Set<String> ENTITY_KEYS = java.util.Set.of("Pos", "Motion", "Rotation", "FallDistance", "Fire", "Air", "OnGround", "Invulnerable",
+    private static final java.util.Set<String> ENTITY_KEYS = java.util.Set.of("Pos", "Motion", "Rotation", "fall_distance", "Fire", "Air", "OnGround", "Invulnerable",
             "PortalCooldown", "UUID", "WorldUUIDLeast", "WorldUUIDMost", "Bukkit.updateLevel", "Bukkit.persist", "Bukkit.visibleByDefault", "Bukkit.invisible",
             "Bukkit.MaxAirSupply", "Spigot.ticksLived", "CustomName", "CustomNameVisible", "Silent", "NoGravity", "Glowing", "TicksFrozen", "HasVisualFire", "Tags",
             "Passengers", "Paper.OriginWorld", "Paper.Origin", "Paper.SpawnReason", "Paper.FromMobSpawner", "Paper.FromNetherPortal", "Paper.FreezeLock", "BukkitValues",

@@ -309,10 +309,6 @@ public final class ExperienceOrb extends Entity {
     private static final java.util.Set<String> REASONS = java.util.Set.of(PLAYER_DEATH, ENTITY_DEATH, FURNACE, BREED, VILLAGER_TRADE, FISHING,
             BLOCK_BREAK, CUSTOM, EXP_BOTTLE, GRINDSTONE, UNKNOWN);
 
-    private static java.util.UUID uuidFromInts(int[] u) {
-        return new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-    }
-
     /** ExperienceOrb.getExperienceValue: 구슬 크기 단계(2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3, 1). */
     public static int getExperienceValue(int amount) {
         if (amount >= 2477) return 2477;

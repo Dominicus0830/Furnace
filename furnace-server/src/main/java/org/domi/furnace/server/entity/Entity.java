@@ -121,6 +121,8 @@ public abstract non-sealed class Entity implements Rider {
     public boolean noPhysics;
     private double stuckX, stuckY, stuckZ;
     public double fallDistance;
+    /** Entity.customData(1.21.5): 아이템의 custom_data 컴포넌트가 옮겨 온 값. NBT "data". */
+    public NbtCompound customData;
     protected boolean wasTouchingWater, wasEyeInWater, firstTick = true;
     private double waterHeight, lavaHeight;
     private boolean eyeInWater, eyeInLava;
@@ -2828,6 +2830,7 @@ public abstract non-sealed class Entity implements Rider {
         if (isCustomNameVisible()) tag.putBoolean("CustomNameVisible", true);
         if (isSilent()) tag.putBoolean("Silent", true);
         if (isNoGravity()) tag.putBoolean("NoGravity", true);
+        if (customData != null && !customData.tags().isEmpty()) tag.putCompound("data", customData);
         if (hasGlowingTag) tag.putBoolean("Glowing", true);
         int frozen = (Integer) entityData.get(DATA_TICKS_FROZEN);
         if (frozen > 0) tag.putInt("TicksFrozen", frozen);
@@ -2916,6 +2919,7 @@ public abstract non-sealed class Entity implements Rider {
         setCustomNameVisible(tag.getBoolean("CustomNameVisible"));
         entityData.set(DATA_SILENT, tag.getBoolean("Silent"));
         entityData.set(DATA_NO_GRAVITY, tag.getBoolean("NoGravity"));
+        customData = tag.tags().get("data") instanceof NbtCompound c ? c : null;
         setGlowingTag(tag.getBoolean("Glowing"));
         entityData.set(DATA_TICKS_FROZEN, tag.getIntOr0("TicksFrozen"));
         hasVisualFire = tag.getBoolean("HasVisualFire");
@@ -3037,6 +3041,9 @@ public abstract non-sealed class Entity implements Rider {
     protected abstract void addAdditionalSaveData(NbtCompound tag);
 
     protected abstract void readAdditionalSaveData(NbtCompound tag);
+
+    /** {@link #uuidToInts} 의 반대. */
+    public static UUID uuidFromInts(int[] u) { return new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL); }
 
     static int[] uuidToInts(UUID u) {
         long m = u.getMostSignificantBits(), l = u.getLeastSignificantBits();

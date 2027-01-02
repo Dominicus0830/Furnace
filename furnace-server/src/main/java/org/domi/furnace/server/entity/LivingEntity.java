@@ -1189,11 +1189,32 @@ public abstract class LivingEntity extends Entity implements Targetable {
     /** 마지막으로 이 엔티티가 때린 대상(죽으면 비운다). */
     protected Targetable lastHurtMob;
 
+    /** 저장에서 읽었지만 아직 월드에서 찾지 못한 상대(바닐라 EntityReference 의 UUID). 새 상대가 생기면 버린다. */
+    private java.util.UUID savedHurtByPlayer, savedHurtByMob;
+
+    private void resolveSavedAttackers() {
+        if (savedHurtByPlayer != null) {
+            Player p = lastHurtByPlayer == null ? level.playerByUuid(savedHurtByPlayer) : null;
+            if (p != null) lastHurtByPlayer = p;
+            if (lastHurtByPlayer != null || lastHurtByPlayerTime <= 0) savedHurtByPlayer = null;
+        }
+        if (savedHurtByMob != null) {
+            Targetable t = null;
+            if (lastHurtByMob == null) {
+                t = level.playerByUuid(savedHurtByMob);
+                if (t == null && level.entityByUuid(savedHurtByMob) instanceof LivingEntity e) t = e;
+                if (t != null) lastHurtByMob = t;
+            }
+            if (lastHurtByMob != null || tickCount - lastHurtByMobTimestamp > 100) savedHurtByMob = null;
+        }
+    }
+
     @Override public Targetable getLastHurtByMob() { return lastHurtByMob; }
 
     @Override public int getLastHurtByMobTimestamp() { return lastHurtByMobTimestamp; }
 
     public void setLastHurtByMob(Targetable e) {
+        savedHurtByMob = null;
         lastHurtByMob = e;
         lastHurtByMobTimestamp = tickCount;
     }
@@ -1790,6 +1811,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (isDeadOrDying() && !isRemoved()) tickDeath();
         if (invulnerableTime > 0) invulnerableTime--;
         if (hurtTime > 0) hurtTime--;
+        resolveSavedAttackers();
         if (lastHurtByPlayerTime > 0) lastHurtByPlayerTime--;
         else lastHurtByPlayer = null;
         if (lastHurtMob != null && !lastHurtMob.isAlive()) lastHurtMob = null;
@@ -2731,10 +2753,18 @@ public abstract class LivingEntity extends Entity implements Targetable {
             tag.putList("active_effects", list);
         }
         tag.putBoolean("FallFlying", isFallFlyingFlag());
+        java.util.UUID byPlayer = lastHurtByPlayer != null ? lastHurtByPlayer.uuid() : savedHurtByPlayer;
+        if (byPlayer != null) {
+            tag.putIntArray("last_hurt_by_player", uuidToInts(byPlayer));
+            tag.putInt("last_hurt_by_player_memory_time", lastHurtByPlayerTime);
+        }
+        java.util.UUID byMob = lastHurtByMob instanceof Rider r ? r.uuid() : savedHurtByMob;
+        if (byMob != null) {
+            tag.putIntArray("last_hurt_by_mob", uuidToInts(byMob));
+            tag.putInt("ticks_since_last_hurt_by_mob", tickCount - lastHurtByMobTimestamp);
+        }
         getSleepingPos().ifPresent(p -> {
-            tag.putInt("SleepingX", p.x());
-            tag.putInt("SleepingY", p.y());
-            tag.putInt("SleepingZ", p.z());
+            tag.putIntArray("sleeping_pos", new int[]{p.x(), p.y(), p.z()});
         });
     }
 
@@ -2767,8 +2797,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (tag.getBoolean("FallFlying")) setFallFlyingFlag(true);
         deathTime = tag.getShort("DeathTime");
         if (tag.contains("Health")) setHealth(tag.getFloat("Health"));
-        if (tag.contains("SleepingX") && tag.contains("SleepingY") && tag.contains("SleepingZ")) {
-            var p = new org.domi.furnace.server.block.Pos(tag.getIntOr0("SleepingX"), tag.getIntOr0("SleepingY"), tag.getIntOr0("SleepingZ"));
+        lastHurtByPlayer = null;
+        lastHurtByMob = null;
+        savedHurtByPlayer = tag.tags().get("last_hurt_by_player") instanceof int[] u && u.length == 4 ? uuidFromInts(u) : null;
+        lastHurtByPlayerTime = tag.getIntOr0("last_hurt_by_player_memory_time");
+        savedHurtByMob = tag.tags().get("last_hurt_by_mob") instanceof int[] u && u.length == 4 ? uuidFromInts(u) : null;
+        lastHurtByMobTimestamp = tag.getIntOr0("ticks_since_last_hurt_by_mob") + tickCount;
+        if (tag.tags().get("sleeping_pos") instanceof int[] at && at.length == 3) {
+            var p = new org.domi.furnace.server.block.Pos(at[0], at[1], at[2]);
             setSleepingPos(p);
             setPose(POSE_SLEEPING);
             if (!firstTick) setPos(p.x() + 0.5, p.y() + 0.6875, p.z() + 0.5);

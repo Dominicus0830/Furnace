@@ -46,7 +46,7 @@ public final class EntityStackConfig {
      * Paper entities.spawning.filtered-entity-tag-nbt-paths 의 기본값: 관리자(minecraft.nbt.place)가 놓을 때만 받는다. 관리자가 아닌
      * 크리에이티브 플레이어나 발사기가 엔티티를 먼 곳에 만들거나 튕겨 보내지 못한다.
      */
-    private static final java.util.List<String> FILTERED = java.util.List.of("Pos", "Motion", "SleepingX", "SleepingY", "SleepingZ");
+    private static final java.util.List<String> FILTERED = java.util.List.of("Pos", "Motion", "sleeping_pos");
 
     /**
      * EntityType.updateCustomEntityTag: 엔티티를 저장한 NBT 에 데이터를 합쳐(compound 는 안으로) 다시 읽고, UUID 는 그대로 둔다.
