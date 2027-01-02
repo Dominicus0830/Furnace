@@ -2379,6 +2379,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     public int[] sharedSpawnPos() { return services().sharedSpawnPos(); }
 
+    public float sharedSpawnAngle() { return services().sharedSpawnAngle(); }
+
     public int[] sharedSpawnPosOf(String dimension) { return services().sharedSpawnPosOf(dimension); }
 
     public boolean spawnMonstersAllowed() { return services().spawnMonsters(); }
