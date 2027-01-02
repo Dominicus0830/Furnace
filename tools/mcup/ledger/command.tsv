@@ -27,6 +27,12 @@ c2b8b3103056	d49f6c2aa540	옮김	사람	command.arguments.CompoundTagArgument
 e161c222266c	4120e877356f	옮김	사람	command.arguments.EntitySelector#checkPermissions
 b9cccedaa2d9	f4ef7c6d1d9f	옮김	사람	command.arguments.EntitySelectorParser
 defc9b9afb01	4c92bad8ee0d	옮김	사람	command.arguments.EntitySelectorParser
+0a5a6a8f1d9b	9836b01a3bcc	옮김	사람	command.arguments.GameProfileArgument
+6582697359a4	5a595f0b8630	옮김	사람	command.arguments.GameProfileArgument
+6eca37e28116	356aecedef8f	옮김	사람	command.arguments.GameProfileArgument
+8cd0ffcc69ba	8453b04b6459	옮김	사람	command.arguments.GameProfileArgument
+93237880fc86	b26c4897cf2b	옮김	사람	command.arguments.GameProfileArgument
+9a114ee431e3	0d209050becd	옮김	사람	command.arguments.GameProfileArgument
 1395225a3a82	259e09689ff0	옮김	사람	command.arguments.HexColorArgument
 2af73f72012c	8453b04b6459	옮김	사람	command.arguments.HexColorArgument
 2f4acace7c4b	f197ea9682da	옮김	사람	command.arguments.HexColorArgument
@@ -152,6 +158,11 @@ cbbdd719b29c	137b09fe463a	옮김	사람	command.builtin.DialogCommand
 53675faf1ebf	ff97e9188cfa	옮김	사람	command.builtin.EffectCommand#register
 3deb77b0c9d9	f870dcc86c8d	옮김	사람	command.builtin.ExecuteCommands#register
 e48ea575aaf6	0474a29cdea0	옮김	사람	command.builtin.ExecuteConditions#<clinit>
+808b202ef8f4	2772e24ba693	옮김	사람	command.builtin.FetchProfileCommand
+a5685586b118	b1aaddb09e96	옮김	사람	command.builtin.FetchProfileCommand
+e1bc585cefab	5c2605a1b381	옮김	사람	command.builtin.FetchProfileCommand
+e389d2b419bf	e128a3fba100	옮김	사람	command.builtin.FetchProfileCommand
+e7b1e403fcd1	13af33d3ee9e	옮김	사람	command.builtin.FetchProfileCommand
 f17aa6e43f1d	7754bd5e0976	옮김	사람	command.builtin.FillBiomeCommand#register
 be1495ff7679	165f736ba680	옮김	사람	command.builtin.ForceLoadCommand#listForceLoad
 414768c77821	4b4108f84e0e	옮김	사람	command.builtin.ForceLoadCommand#queryForceLoad

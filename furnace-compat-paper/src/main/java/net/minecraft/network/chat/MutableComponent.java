@@ -124,10 +124,19 @@ public class MutableComponent implements Component {
     /** 점수·선택자·NBT 는 바닐라도 해석 전에는 방문할 글자가 없다(getContents 를 거치지 않는다). */
     private boolean visitable() { return contents instanceof Content.Literal || contents instanceof Content.Translatable || contents instanceof Content.Keybind; }
 
+    /** 글 속 그림의 평문 표시. 그 밖의 내용이면 null. */
+    private String objectText() {
+        return switch (contents) {
+            case Content.Sprite sp -> sp.description();
+            case Content.PlayerHead ph -> ph.description();
+            default -> null;
+        };
+    }
+
     @Override
     public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style parent) {
         Style s = style.applyTo(parent);
-        Optional<T> r = visitable() ? getContents().visit(consumer, s) : Optional.empty();
+        Optional<T> r = visitable() ? getContents().visit(consumer, s) : objectText() != null ? consumer.accept(s, objectText()) : Optional.empty();
         if (r.isPresent()) return r;
         for (Component sibling : siblings) {
             r = sibling.visit(consumer, s);
@@ -138,7 +147,7 @@ public class MutableComponent implements Component {
 
     @Override
     public <T> Optional<T> visit(FormattedText.ContentConsumer<T> consumer) {
-        Optional<T> r = visitable() ? getContents().visit(consumer) : Optional.empty();
+        Optional<T> r = visitable() ? getContents().visit(consumer) : objectText() != null ? consumer.accept(objectText()) : Optional.empty();
         if (r.isPresent()) return r;
         for (Component sibling : siblings) {
             r = sibling.visit(consumer);

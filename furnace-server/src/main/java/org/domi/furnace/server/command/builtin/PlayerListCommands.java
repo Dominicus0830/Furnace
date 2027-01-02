@@ -240,7 +240,7 @@ public final class PlayerListCommands {
                 UserBanListEntry entry = new UserBanListEntry(p, null, source.getTextName(), null, reason == null ? null : reason.getString());
                 bans.add(entry);
                 i++;
-                source.sendSuccess(() -> Text.translatable("commands.ban.success", name(p), Text.text(entry.getReason())), true);
+                source.sendSuccess(() -> Text.translatable("commands.ban.success", name(p), entry.getReasonMessage()), true);
                 Player online = source.getServer().playerByUuid(p.id());
                 if (online != null) online.kick(new Disconnect(Text.translatable("multiplayer.disconnect.banned")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.BANNED);
             }
@@ -272,7 +272,7 @@ public final class PlayerListCommands {
         for (Player p : source.getServer().players()) if (p.ipAddress().equals(ip)) affected.add(p);
         IpBanListEntry entry = new IpBanListEntry(ip, null, source.getTextName(), null, reason == null ? null : reason.getString());
         ipBans.add(entry);
-        source.sendSuccess(() -> Text.translatable("commands.banip.success", ip, entry.getReason()), true);
+        source.sendSuccess(() -> Text.translatable("commands.banip.success", ip, entry.getReasonMessage()), true);
         if (!affected.isEmpty()) {
             source.sendSuccess(() -> Text.translatable("commands.banip.info", affected.size(), EntitySelector.joinNames(affected)), true);
         }
@@ -299,7 +299,7 @@ public final class PlayerListCommands {
             source.sendSuccess(() -> Text.translatable("commands.banlist.list", bans.size()), false);
             for (BanListEntry<?> e : bans) {
                 Text who = e.getDisplayName() != null ? Text.text(e.getDisplayName()) : Text.translatable("commands.banlist.entry.unknown");
-                source.sendSuccess(() -> Text.translatable("commands.banlist.entry", who, e.getSource(), e.getReason()), false);
+                source.sendSuccess(() -> Text.translatable("commands.banlist.entry", who, e.getSource(), e.getReasonMessage()), false);
             }
         }
         return bans.size();

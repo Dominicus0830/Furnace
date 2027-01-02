@@ -475,7 +475,7 @@ public interface BlockLevel {
     default boolean setCustomBlock(Pos pos, int state, CustomBlockEntry entry, int flags) { return false; }
 
     /** ContainerOpenersCounter.getEntitiesOfClass(Player, 칸 상자 ± radius): 그 용기를 연 창을 가진 플레이어 수. */
-    default int countContainerOpeners(Pos pos, double radius, Object container) { return 0; }
+    default int countContainerOpeners(Pos pos, double radius, Object container, java.util.function.DoubleConsumer ranges) { return 0; }
 
     /** Level.blockEntityChanged: 그 칸의 청크를 저장 대상으로. */
     default void blockEntityChanged(Pos pos) {}

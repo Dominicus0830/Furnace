@@ -367,13 +367,15 @@ public final class RegionLevel extends ChunkLevel {
 
     /** 이 칸 용기를 열어 둔 플레이어 수 — 이 region 소속 플레이어 중 그 용기의 창을 가졌고 몸이 칸 상자 ± radius 안에 걸치는 사람. */
     @Override
-    public int countContainerOpeners(Pos pos, double radius, Object container) {
+    public int countContainerOpeners(Pos pos, double radius, Object container, java.util.function.DoubleConsumer ranges) {
         int n = 0;
         double x0 = pos.x() - radius, x1 = pos.x() + 1 + radius, y0 = pos.y() - radius, y1 = pos.y() + 1 + radius,
                 z0 = pos.z() - radius, z1 = pos.z() + 1 + radius;
         for (var pl : region.playersView()) {
             if (!(pl.containerMenu() instanceof org.domi.furnace.server.menu.ContainerBackedMenu m) || !owns(m.container(), container)) continue;
-            if (pl.boundingBox().intersects(x0, y0, z0, x1, y1, z1)) n++;
+            if (pl.isSpectator() || !pl.boundingBox().intersects(x0, y0, z0, x1, y1, z1)) continue;
+            ranges.accept(pl.blockInteractionRange());
+            n++;
         }
         return n;
     }

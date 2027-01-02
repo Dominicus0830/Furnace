@@ -39,7 +39,9 @@ public abstract class StoredUserList<K, V extends StoredUserEntry<K>> {
     public Path getFile() { return file; }
 
     public synchronized void add(V entry) {
-        map.put(getKeyForUser(entry.getUser()), entry);
+        String key = getKeyForUser(entry.getUser());
+        if (entry.equals(map.get(key))) return;
+        map.put(key, entry);
         try {
             save();
         } catch (IOException e) {

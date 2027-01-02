@@ -87,6 +87,8 @@ public final class Texts {
                 yield Translators.format(tr.key(), tr.fallback(), args, locale);
             }
             case Content.Keybind k -> Translators.format(k.keybind(), null, List.of(), locale);
+            case Content.Sprite sp -> sp.description();
+            case Content.PlayerHead ph -> ph.description();
             default -> "";
         };
     }
