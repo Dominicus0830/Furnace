@@ -249,7 +249,7 @@ public final class LootCommand {
                 try (var menuHeld = p.menuLock().hold()) {
                     int max = ItemArgument.maxStackSize(s);
                     boolean damaged = org.domi.furnace.server.item.ItemTools.isDamageable(s) && org.domi.furnace.server.item.ItemTools.damage(s) > 0;
-                    ItemStack rest = p.inventory().add(s, p.vitals().isCreative(), max, damaged);
+                    ItemStack rest = p.inventory().add(s, p.vitals().instabuild(), max, damaged);
                     if (rest.count() < s.count() || rest.isEmpty()) added.add(s);
                     ItemSlots.afterPlayerChange(p);
                 }
