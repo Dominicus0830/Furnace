@@ -326,19 +326,10 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             }
             boolean dye = name.endsWith("_dye") && isOwnedBy(p);
             if (!dye) {
-                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> 가위로 벗기기 -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
+                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> (가위로 벗기기는 Entity.shearInteract) -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
                     usePlayerItem(p, hand, held);   // consume(1): 크리에이티브는 줄지 않는다
-                    return true;
-                }
-                if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
-                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.hasInfiniteMaterials())) {
-                    hurtHeldItem(p, hand, held, 1);
-                    playSound("item.armor.unequip_wolf", 1.0F, 1.0F);
-                    ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-                    setBodyArmorItem(ItemStack.EMPTY);
-                    spawnAtLocation(body);
                     return true;
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)
@@ -558,4 +549,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     /** Wolf.playStepSound: wolf.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.wolf.step", 0.15F, 1.0F); }
+
+    @Override
+    public boolean canShearEquipment(Player p) { return isOwnedBy(p); }
 }

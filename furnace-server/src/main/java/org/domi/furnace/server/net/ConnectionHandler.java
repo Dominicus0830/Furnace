@@ -4466,6 +4466,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, 끈·mobInteract 보다 먼저 같은 종류 새끼를 낳는다
             interactedWith(p, heldBefore, e);
             p.swing(hand, true);   // SUCCESS_SERVER
+        } else if (action == 0 && e.shearInteract(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45))) {
+            interactedWith(p, heldBefore, e);   // Entity.interact 의 가위(끈 끊기·장비 깎기)
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
                 && leashMob.interactLeash(p, hand, heldBefore)) {
             // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저). 1.21.4: 풀기는 아이템을 쓰지 않은 성공(withoutItem)

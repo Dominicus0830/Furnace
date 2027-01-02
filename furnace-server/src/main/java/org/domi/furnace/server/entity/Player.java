@@ -4973,4 +4973,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 메뉴 상태(remote·stateId·커서)를 지키는 잠금 — 연결 스레드(클릭)와 region 스레드(틱 동기·줍기)가 함께 쓴다. {@code try (var held = p.menuLock().hold())} 로만 잡는다. */
     public org.domi.furnace.server.menu.MenuLock menuLock() { return inventory.menuLock(); }
+
+    /** ItemStack.hurtAndBreak(amount, player, hand): 손에 든 held 를 닳게 하고 바뀐 것을 그 칸에 넣는다. */
+    public void damageHeld(org.domi.furnace.server.block.ChunkLevel level, int hand, ItemStack held, int amount) {
+        var inv = inventory();
+        var actor = new org.domi.furnace.server.block.PlayerActor(this, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
+        org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, amount);
+        if (actor.handChanged(hand)) inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, actor.itemInHand(hand));
+    }
 }

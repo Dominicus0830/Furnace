@@ -2195,7 +2195,7 @@ public abstract non-sealed class Entity implements Rider {
     public boolean wasInPowderSnow() { return wasInPowderSnow; }
 
     /** Entity.isFreezing. */
-    public boolean isFreezing() { return (isInPowderSnow || wasInPowderSnow) && canFreeze(); }
+    public boolean isFreezing() { return getTicksFrozen() > 0; }
 
     /** 바닐라 Entity.TICKS_REQUIRED_TO_FREEZE(getTicksRequiredToFreeze): 140틱이면 완전히 언다. */
     public static final int TICKS_REQUIRED_TO_FREEZE = 140;
@@ -2230,6 +2230,37 @@ public abstract non-sealed class Entity implements Rider {
         double d = org.domi.furnace.server.block.types.BubbleColumnBlock.insideVy(down, vy);
         setDeltaMovement(vx, d, vz);
         resetFallDistance();
+    }
+
+    /**
+     * 1.21.6 Entity.interact 의 가위 몫(mobInteract 보다 먼저): 이 엔티티에 걸린 끈을 모두 끊고, 끈이 없으면 웅크리지 않았을 때 몹의 깎을 수 있는
+     * 장비(equippable.can_be_sheared) 하나를 떨군다. 처리했으면 가위가 1 닳고 true.
+     */
+    public boolean shearInteract(Player p, int hand, ItemStack held) {
+        if (held.isEmpty() || !isAlive() || !org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:shears")) return false;
+        if (shearOffLeashes(p)) {
+            p.damageHeld(level, hand, held, 1);
+            return true;
+        }
+        return this instanceof Mob mob && mob.canShearEquipment(p) && !p.sneaking() && mob.shearEquipment(p, hand, held);
+    }
+
+    /** shearOffAllLeashConnections: 내가 묶여 있거나 내게 묶인 것(둘레 16칸)의 끈을 끊어 떨군다. */
+    private boolean shearOffLeashes(Player p) {
+        boolean any = false;
+        if (this instanceof Leashable self && self.isLeashed()) {
+            self.dropLeash(true, true);
+            any = true;
+        }
+        for (Entity e : level.getEntitiesOfClass(Entity.class, boundingBox().inflate(16.0, 16.0, 16.0), o -> o instanceof Leashable l && l.getLeashHolder() == this)) {
+            ((Leashable) e).dropLeash(true, true);
+            any = true;
+        }
+        if (any) {
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
+            level.playSound(null, x(), y(), z(), "minecraft:item.shears.snip", "players", 1.0F, 1.0F);
+        }
+        return any;
     }
 
     /** 바닐라 `instanceof LivingEntity`(압력판 감도·블록 동작 대상). {@link LivingEntity} 가 참으로 덮어쓴다. */

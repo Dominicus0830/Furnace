@@ -492,6 +492,28 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Mob.getEquipmentSlotForItem: 이름으로 방어구 칸을 고르고 나머지는 주 손. */
     public final EquipmentSlot equipmentSlotFor(ItemStack stack) { return DispenserEquip.slotFor(this, stack); }
 
+    /** 1.21.6 canShearEquipment: 누가 타고 있으면 장비를 깎을 수 없다. */
+    public boolean canShearEquipment(Player p) { return !isVehicle(); }
+
+    /** attemptToShearEquipment: 칸 순서로 처음 만난 깎을 수 있는 장비(결속 저주는 크리에이티브만)를 머리 위에 떨군다. */
+    boolean shearEquipment(Player p, int hand, ItemStack held) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = getItemBySlot(slot);
+            var equippable = org.domi.furnace.server.item.Equippable.of(worn);
+            if (equippable == null || !equippable.canBeSheared()
+                    || org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0 && !p.vitals().isCreative()) continue;
+            p.damageHeld(level, hand, held, 1);
+            setItemSlotAndDropWhenKilled(slot, ItemStack.EMPTY);
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
+            playSound(equippable.shearingSound(), 1.0F, 1.0F);
+            ItemEntity dropped = new ItemEntity(level, level.nextEntityId(), x(), y() + bbHeight(), z(), worn);
+            dropped.setDefaultPickUpDelay();
+            level.addFreshEntity(dropped);
+            return true;
+        }
+        return false;
+    }
+
     /**
      * EquipmentUser.equip(EquipmentTable): 장비 전리품 표({loot_table, slot_drop_chances?})를 몹 위치·몹 자신으로(시드 0) 평가해, 나온 아이템마다
      * resolveSlot 으로 칸을 고른다 — 빈 것은 건너뛰고, 장착 아이템(Equipable)은 그 칸(이미 채웠으면 건너뜀), 나머지는 주 손(이미 채웠으면 건너뜀).
