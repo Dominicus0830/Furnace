@@ -277,6 +277,11 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         return key == null ? null : get(key);
     }
 
+    /** 대화 창(바닐라에 든 셋. 데이터팩이 더한 것은 아직 보이지 않는다). */
+    Registry<io.papermc.paper.dialog.Dialog> DIALOG = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            io.papermc.paper.dialog.Dialog.class, java.util.List.of("custom_options", "quick_actions", "server_links"), null,
+            org.bukkit.craftbukkit.CraftDialog::new));
+
     /** 열거형 값의 레지스트리(Bukkit 과 같은 이름 — 플러그인이 직접 만들기도 한다). */
     class SimpleRegistry<T extends Enum<T> & Keyed> implements Registry<T> {
 

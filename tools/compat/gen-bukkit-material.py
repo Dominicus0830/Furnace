@@ -69,7 +69,8 @@ with open(os.path.join(root, "blocks/fire_1.21.8.txt"), encoding="utf-8") as f:
             ignite[p[0]] = int(p[1])
 # Fallable 을 구현하는 바닐라 블록 부류(reports/blocks.json 의 type): FallingBlock 하위(모루·색 있는 떨어지는 블록·콘크리트 가루·용 알)·뾰족한 점적석·솔질 블록.
 FALLABLE_TYPES = {"minecraft:anvil", "minecraft:colored_falling", "minecraft:concrete_powder", "minecraft:dragon_egg",
-                  "minecraft:pointed_dripstone", "minecraft:brushable"}
+                  "minecraft:pointed_dripstone", "minecraft:brushable",
+                  "minecraft:sand"}
 block_type = {}
 with open(os.path.join(root, "blocks/definitions_1.21.8.txt"), encoding="utf-8") as f:
     for line in f:

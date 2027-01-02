@@ -59,6 +59,7 @@ public final class PaperRegistries {
         add(RegistryKey.JUKEBOX_SONG, org.bukkit.JukeboxSong.class, () -> Registry.JUKEBOX_SONG);
         add(RegistryKey.DATA_COMPONENT_TYPE, io.papermc.paper.datacomponent.DataComponentType.class, () -> Registry.DATA_COMPONENT_TYPE);
         add(RegistryKey.MENU, org.bukkit.inventory.MenuType.class, () -> Registry.MENU);
+        add(RegistryKey.DIALOG, io.papermc.paper.dialog.Dialog.class, () -> Registry.DIALOG);
         addMemory();
         add(RegistryKey.FROG_VARIANT, org.bukkit.entity.Frog.Variant.class, () -> Registry.FROG_VARIANT);
         add(RegistryKey.MAP_DECORATION_TYPE, org.bukkit.map.MapCursor.Type.class, () -> Registry.MAP_DECORATION_TYPE);
