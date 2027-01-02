@@ -62,22 +62,23 @@ public final class CatSpawner {
     private int spawnInVillage(ChunkLevel level, Pos pos) {
         if (level.poiManager().getCountInRange(t -> t == PoiTypes.HOME, pos, 48, PoiManager.Occupancy.IS_OCCUPIED) > 4L) {
             List<Cat> cats = level.getEntitiesOfClass(Cat.class, box(pos).inflate(48.0, 8.0, 48.0), c -> true);
-            if (cats.size() < 5) return spawnCat(pos, level);
+            if (cats.size() < 5) return spawnCat(pos, level, false);
         }
         return 0;
     }
 
     private int spawnInHut(ChunkLevel level, Pos pos) {
         List<Cat> cats = level.getEntitiesOfClass(Cat.class, box(pos).inflate(16.0, 8.0, 16.0), c -> true);
-        return cats.size() < 1 ? spawnCat(pos, level) : 0;
+        return cats.isEmpty() ? spawnCat(pos, level, true) : 0;
     }
 
     private static AABB box(Pos p) { return new AABB(p.x(), p.y(), p.z(), p.x() + 1, p.y() + 1, p.z() + 1); }
 
     /** spawnCat: 바닐라 순서 그대로 finalizeSpawn(NATURAL) → moveTo(pos, 0, 0) → 추가. */
-    private int spawnCat(Pos pos, ChunkLevel level) {
+    private int spawnCat(Pos pos, ChunkLevel level, boolean persistent) {
         if (!(Entities.create(level, CAT) instanceof Cat cat)) return 0;
         cat.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(pos), null);
+        if (persistent) cat.setPersistenceRequired();
         cat.moveTo(pos.x() + 0.5, pos.y(), pos.z() + 0.5, 0.0F, 0.0F);   // moveTo(BlockPos): 칸 아래 가운데
         level.addFreshEntityWithPassengers(cat.spawnReason("NATURAL"));
         return 1;

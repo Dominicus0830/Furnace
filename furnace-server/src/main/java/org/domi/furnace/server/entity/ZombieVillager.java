@@ -29,8 +29,6 @@ public class ZombieVillager extends Zombie {
 
     public ZombieVillager(ChunkLevel level, int id) {
         super(EntityType.ZOMBIE_VILLAGER, level, id);
-        int[] d = villagerData();
-        setVillagerData(Villager.TYPES.get(d[0]), Villager.PROFESSIONS.get(random.nextInt(Villager.PROFESSIONS.size())), d[2]);
     }
 
     @Override
@@ -218,7 +216,8 @@ public class ZombieVillager extends Zombie {
     private void applyBiomeType() {
         int[] d = villagerData();
         Pos p = blockPosition();
-        setVillagerData(Villager.typeForBiome(level.biomeAt(p.x(), p.y(), p.z())), Villager.PROFESSIONS.get(d[1]), d[2]);
+        String type = Villager.typeForBiome(level.biomeAt(p.x(), p.y(), p.z()));
+        setVillagerData(type, Villager.PROFESSIONS.get(random.nextInt(Villager.PROFESSIONS.size())), d[2]);   // 1.21.8: 직업 뽑기는 생성자가 아니라 여기
     }
 
     @Override
@@ -244,15 +243,20 @@ public class ZombieVillager extends Zombie {
             String type = vd.tags().get("type") instanceof String s ? s.replace("minecraft:", "") : "plains";
             String prof = vd.tags().get("profession") instanceof String s ? s.replace("minecraft:", "") : "none";
             setVillagerData(type, prof, Math.max(1, vd.getIntOr0("level")));
+        } else {
+            entityData.set(DATA_VILLAGER_DATA, new int[] {2, 0, 1});
         }
-        if (tag.tags().get("Offers") instanceof NbtCompound w) tradeOffers = readOffers(w);
-        if (tag.tags().get("Gossips") instanceof NbtList g) gossips = g;
+        tradeOffers = tag.tags().get("Offers") instanceof NbtCompound w ? readOffers(w) : null;
+        gossips = tag.tags().get("Gossips") instanceof NbtList g ? g : null;
         if (tag.contains("ConversionTime") && tag.getInt("ConversionTime") > -1) {
             UUID starter = tag.tags().get("ConversionPlayer") instanceof int[] u && u.length == 4
                     ? new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL) : null;
             startConverting(starter, tag.getInt("ConversionTime"));
+        } else {
+            entityData.set(DATA_CONVERTING_ID, false);
+            villagerConversionTime = -1;
         }
-        if (tag.contains("Xp")) villagerXp = tag.getIntOr0("Xp");
+        villagerXp = tag.getIntOr0("Xp");
     }
 
     @Override protected String getStepSound() { return "minecraft:entity.zombie_villager.step"; }

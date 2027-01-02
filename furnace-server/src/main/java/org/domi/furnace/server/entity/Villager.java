@@ -864,6 +864,8 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
             String type = vd.tags().get("type") instanceof String s ? s.replace("minecraft:", "") : "plains";
             String prof = vd.tags().get("profession") instanceof String s ? s.replace("minecraft:", "") : "none";
             setVillagerData(type, prof, Math.max(1, vd.getIntOr0("level")));
+        } else {
+            setVillagerData("plains", "none", 1);
         }
         villagerXp = tag.getIntOr0("Xp");
         foodLevel = tag.tags().get("FoodLevel") instanceof Number n ? n.intValue() : 0;
@@ -872,9 +874,10 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         lastRestockGameTime = tag.tags().get("LastRestock") instanceof Number n ? n.longValue() : 0L;
         lastGossipDecayTime = tag.tags().get("LastGossipDecay") instanceof Number n ? n.longValue() : 0L;
         numberOfRestocksToday = tag.getIntOr0("RestocksToday");
-        if (tag.contains("AssignProfessionWhenSpawned")) assignProfessionWhenSpawned = tag.getBoolean("AssignProfessionWhenSpawned");
+        assignProfessionWhenSpawned = tag.getBoolean("AssignProfessionWhenSpawned");
         readInventoryFromSave(tag);
         refreshBrain(level);
+        offers = null;
         if (tag.tags().get("Offers") instanceof NbtCompound w) {   // 1.21.4: Recipes 가 없으면 빈 거래 목록
             offers = new MerchantOffers();
             if (w.tags().get("Recipes") instanceof NbtList list) for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {

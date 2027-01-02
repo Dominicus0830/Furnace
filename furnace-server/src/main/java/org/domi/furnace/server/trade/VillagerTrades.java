@@ -254,39 +254,45 @@ public final class VillagerTrades {
         });
         TRADES.put("cartographer", new ItemListing[][] {
             { // 레벨 1
-                emeraldForItems("paper", 24, 16, 2, 1),
+                emeraldForItems("paper", 24, 12, 2, 1),
                 itemsForEmeralds("map", 7, 1, 12, 1, 0.05F),
             },
             { // 레벨 2
-                emeraldForItems("glass_pane", 11, 16, 10, 1),
-                treasureMap(13, "minecraft:on_ocean_explorer_maps", "filled_map.monument", MapDecorationType.MONUMENT, 12, 5),
+                emeraldForItems("glass_pane", 11, 12, 10, 1),
+                inTypes(treasureMap(8, "minecraft:on_taiga_village_maps", "filled_map.village_taiga", MapDecorationType.VILLAGE_TAIGA, 12, 5), "swamp", "snow", "plains"),
+                inTypes(treasureMap(8, "minecraft:on_swamp_explorer_maps", "filled_map.explorer_swamp", MapDecorationType.SWAMP_HUT, 12, 5), "taiga", "snow", "jungle"),
+                inTypes(treasureMap(8, "minecraft:on_snowy_village_maps", "filled_map.village_snowy", MapDecorationType.VILLAGE_SNOWY, 12, 5), "taiga", "swamp"),
+                inTypes(treasureMap(8, "minecraft:on_savanna_village_maps", "filled_map.village_savanna", MapDecorationType.VILLAGE_SAVANNA, 12, 5), "plains", "jungle", "desert"),
+                inTypes(treasureMap(8, "minecraft:on_plains_village_maps", "filled_map.village_plains", MapDecorationType.VILLAGE_PLAINS, 12, 5), "taiga", "snow", "savanna", "desert"),
+                inTypes(treasureMap(8, "minecraft:on_jungle_explorer_maps", "filled_map.explorer_jungle", MapDecorationType.JUNGLE_TEMPLE, 12, 5), "swamp", "savanna", "desert"),
+                inTypes(treasureMap(8, "minecraft:on_desert_village_maps", "filled_map.village_desert", MapDecorationType.VILLAGE_DESERT, 12, 5), "savanna", "jungle"),
             },
             { // 레벨 3
                 emeraldForItems("compass", 1, 12, 20, 1),
-                treasureMap(14, "minecraft:on_woodland_explorer_maps", "filled_map.mansion", MapDecorationType.MANSION, 12, 10),
+                treasureMap(13, "minecraft:on_ocean_explorer_maps", "filled_map.monument", MapDecorationType.MONUMENT, 12, 10),
                 treasureMap(12, "minecraft:on_trial_chambers_maps", "filled_map.trial_chambers", MapDecorationType.TRIAL_CHAMBERS, 12, 10),
             },
             { // 레벨 4
                 itemsForEmeralds("item_frame", 7, 1, 12, 15, 0.05F),
-                itemsForEmeralds("white_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("blue_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("light_blue_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("red_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("pink_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("green_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("lime_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("gray_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("black_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("purple_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("magenta_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("cyan_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("brown_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("yellow_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("orange_banner", 3, 1, 12, 15, 0.05F),
-                itemsForEmeralds("light_gray_banner", 3, 1, 12, 15, 0.05F),
+                inTypes(itemsForEmeralds("blue_banner", 2, 1, 12, 15, 0.05F), "snow", "taiga"),
+                inTypes(itemsForEmeralds("white_banner", 2, 1, 12, 15, 0.05F), "snow", "plains"),
+                inTypes(itemsForEmeralds("red_banner", 2, 1, 12, 15, 0.05F), "snow", "savanna"),
+                inTypes(itemsForEmeralds("green_banner", 2, 1, 12, 15, 0.05F), "desert", "savanna", "jungle"),
+                inTypes(itemsForEmeralds("lime_banner", 2, 1, 12, 15, 0.05F), "desert", "taiga"),
+                inTypes(itemsForEmeralds("purple_banner", 2, 1, 12, 15, 0.05F), "taiga", "swamp"),
+                inTypes(itemsForEmeralds("cyan_banner", 2, 1, 12, 15, 0.05F), "desert", "snow"),
+                inTypes(itemsForEmeralds("yellow_banner", 2, 1, 12, 15, 0.05F), "plains", "jungle"),
+                inTypes(itemsForEmeralds("orange_banner", 2, 1, 12, 15, 0.05F), "savanna", "desert"),
+                inTypes(itemsForEmeralds("brown_banner", 2, 1, 12, 15, 0.05F), "plains", "jungle"),
+                inTypes(itemsForEmeralds("magenta_banner", 2, 1, 12, 15, 0.05F), "savanna"),
+                inTypes(itemsForEmeralds("light_blue_banner", 2, 1, 12, 15, 0.05F), "snow", "swamp"),
+                inTypes(itemsForEmeralds("pink_banner", 2, 1, 12, 15, 0.05F), "taiga", "plains"),
+                inTypes(itemsForEmeralds("gray_banner", 2, 1, 12, 15, 0.05F), "desert"),
+                inTypes(itemsForEmeralds("black_banner", 2, 1, 12, 15, 0.05F), "swamp"),
             },
             { // 레벨 5
                 itemsForEmeralds("globe_banner_pattern", 8, 1, 12, 30, 0.05F),
+                treasureMap(14, "minecraft:on_woodland_explorer_maps", "filled_map.mansion", MapDecorationType.MANSION, 12, 30),
             },
         });
         TRADES.put("cleric", new ItemListing[][] {
@@ -498,9 +504,36 @@ public final class VillagerTrades {
         });
     }
 
-    /** 방랑 상인 거래표(WANDERING_TRADER_TRADES): index 0 = 첫 묶음(addOffersFromItemListings 로 5개), index 1 = 둘째 묶음(nextInt(길이) 로 1개). 방랑 상인 엔티티는 아직 없다. */
+    /** 방랑 상인 거래표(WANDERING_TRADER_TRADES): 묶음마다 {@link #WANDERING_TRADER_COUNTS} 개를 addOffersFromItemListings 로 뽑는다. */
     public static final ItemListing[][] WANDERING_TRADER_TRADES = {
             { // 거래 묶음 1
+                waterPotionForEmeralds(2, 1, 1),
+                emeraldForItems("water_bucket", 1, 2, 1, 2),
+                emeraldForItems("milk_bucket", 1, 2, 1, 2),
+                emeraldForItems("fermented_spider_eye", 1, 2, 1, 3),
+                emeraldForItems("baked_potato", 4, 2, 1, 1),
+                emeraldForItems("hay_block", 1, 2, 1, 1),
+            },
+            { // 거래 묶음 2
+                itemsForEmeralds("packed_ice", 1, 1, 6, 1, 0.05F),
+                itemsForEmeralds("blue_ice", 6, 1, 6, 1, 0.05F),
+                itemsForEmeralds("gunpowder", 1, 4, 2, 1, 0.05F),
+                itemsForEmeralds("podzol", 3, 3, 6, 1, 0.05F),
+                itemsForEmeralds("acacia_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("birch_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("dark_oak_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("jungle_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("oak_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("spruce_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("cherry_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("mangrove_log", 1, 8, 4, 1, 0.05F),
+                itemsForEmeralds("pale_oak_log", 1, 8, 4, 1, 0.05F),
+                enchantedItemForEmeralds("iron_pickaxe", 1, 1, 1, 0.2F),
+                potionForEmeralds("long_invisibility", 5, 1, 1, 1),
+            },
+            { // 거래 묶음 3
+                itemsForEmeralds("tropical_fish_bucket", 3, 1, 4, 1, 0.05F),
+                itemsForEmeralds("pufferfish_bucket", 3, 1, 4, 1, 0.05F),
                 itemsForEmeralds("sea_pickle", 2, 1, 5, 1, 0.05F),
                 itemsForEmeralds("slime_ball", 4, 1, 5, 1, 0.05F),
                 itemsForEmeralds("glowstone", 2, 1, 5, 1, 0.05F),
@@ -557,11 +590,11 @@ public final class VillagerTrades {
                 itemsForEmeralds("fire_coral_block", 3, 1, 8, 1, 0.05F),
                 itemsForEmeralds("horn_coral_block", 3, 1, 8, 1, 0.05F),
                 itemsForEmeralds("tube_coral_block", 3, 1, 8, 1, 0.05F),
-                itemsForEmeralds("vine", 1, 1, 12, 1, 0.05F),
-                itemsForEmeralds("pale_hanging_moss", 1, 1, 12, 1, 0.05F),
-                itemsForEmeralds("brown_mushroom", 1, 1, 12, 1, 0.05F),
-                itemsForEmeralds("red_mushroom", 1, 1, 12, 1, 0.05F),
-                itemsForEmeralds("lily_pad", 1, 2, 5, 1, 0.05F),
+                itemsForEmeralds("vine", 1, 3, 4, 1, 0.05F),
+                itemsForEmeralds("pale_hanging_moss", 1, 3, 4, 1, 0.05F),
+                itemsForEmeralds("brown_mushroom", 1, 3, 4, 1, 0.05F),
+                itemsForEmeralds("red_mushroom", 1, 3, 4, 1, 0.05F),
+                itemsForEmeralds("lily_pad", 1, 5, 2, 1, 0.05F),
                 itemsForEmeralds("small_dripleaf", 1, 2, 5, 1, 0.05F),
                 itemsForEmeralds("sand", 1, 8, 8, 1, 0.05F),
                 itemsForEmeralds("red_sand", 1, 4, 6, 1, 0.05F),
@@ -569,18 +602,36 @@ public final class VillagerTrades {
                 itemsForEmeralds("rooted_dirt", 1, 2, 5, 1, 0.05F),
                 itemsForEmeralds("moss_block", 1, 2, 5, 1, 0.05F),
                 itemsForEmeralds("pale_moss_block", 1, 2, 5, 1, 0.05F),
-            },
-            { // 거래 묶음 2
-                itemsForEmeralds("tropical_fish_bucket", 5, 1, 4, 1, 0.05F),
-                itemsForEmeralds("pufferfish_bucket", 5, 1, 4, 1, 0.05F),
-                itemsForEmeralds("packed_ice", 3, 1, 6, 1, 0.05F),
-                itemsForEmeralds("blue_ice", 6, 1, 6, 1, 0.05F),
-                itemsForEmeralds("gunpowder", 1, 1, 8, 1, 0.05F),
-                itemsForEmeralds("podzol", 3, 3, 6, 1, 0.05F),
+                itemsForEmeralds("wildflowers", 1, 1, 12, 1, 0.05F),
+                itemsForEmeralds("dry_tall_grass", 1, 1, 12, 1, 0.05F),
+                itemsForEmeralds("firefly_bush", 3, 1, 12, 1, 0.05F),
             },
     };
 
+    public static final int[] WANDERING_TRADER_COUNTS = {2, 2, 5};
+
     // ------------------------------------------------------------------ 후보 구현
+
+    /** TypeSpecificTrade.oneTradeInBiomes: 주민 종류가 목록에 있을 때만 그 거래, 아니면 null. */
+    static ItemListing inTypes(ItemListing listing, String... types) {
+        java.util.Set<String> set = java.util.Set.of(types);
+        return (ctx, r) -> ctx.villagerType() != null && set.contains(ctx.villagerType()) ? listing.getOffer(ctx, r) : null;
+    }
+
+    /** EmeraldForItems(potionCost(WATER)): 물 물약 1개 → 에메랄드. */
+    static ItemListing waterPotionForEmeralds(int maxUses, int xp, int emeralds) {
+        ItemCost cost = new ItemCost("minecraft:potion", 1, Map.of("minecraft:potion_contents", Map.of("potion", "minecraft:water")));
+        return (ctx, r) -> new MerchantOffer(cost, stack(EMERALD, emeralds), maxUses, xp, 0.05F);
+    }
+
+    /** ItemsForEmeralds(potion(...)): 에메랄드 → 그 물약. */
+    static ItemListing potionForEmeralds(String potion, int emeralds, int count, int maxUses, int xp) {
+        return (ctx, r) -> {
+            ItemStack out = org.domi.furnace.server.item.ItemTools.with(stack("minecraft:potion", count), "minecraft:potion_contents",
+                    Map.of("potion", "minecraft:" + potion));
+            return new MerchantOffer(new ItemCost(EMERALD, emeralds), out, maxUses, xp, 0.05F);
+        };
+    }
 
     private static ItemStack stack(String item, int count) {
         Integer id = ItemContext.id("minecraft:item", item);
