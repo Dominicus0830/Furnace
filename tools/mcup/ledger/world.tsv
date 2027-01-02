@@ -229,7 +229,6 @@ abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
 b9417e5e2fd3	e15b3de865f9	옮김	사람	entity.LandingParticles
 027a8003b5a0	409ee98666cf	옮김	사람	entity.LivingEntity#pushEntities
-b4d28dcc16f5	5df012fa215a	옮김	주석	entity.MobInventory#countItem
 b4d28dcc16f5	f8f194c2dce6	옮김	사람	entity.MobInventory#countItem
 4a50590abe71	723446cdb07e	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
@@ -879,8 +878,8 @@ f9ee77f9d397	1ac335acc67e	옮김	사람	world.Region,block.ChunkLevel
 fcd7cdf9d415	052e7dac6142	옮김	사람	world.Region,block.ChunkLevel
 56eaf78adf3a	c4bf49bd6739	옮김	사람	world.RegionLevel
 b8bbfeeb004f	4d820f9122b1	옮김	사람	world.RegionLevel
-19f5ca9aa9a8	f82cd38896eb	옮김	사람	world.RespawnFinder
 cb092b14923f	3b27c8a451fe	옮김	사람	world.RegionLevel#countContainerOpeners
+19f5ca9aa9a8	f82cd38896eb	옮김	사람	world.RespawnFinder
 40e7aaede491	33c72c961826	옮김	사람	world.RespawnFinder
 8656da1a26b5	9b54e5aa7f2a	옮김	사람	world.RespawnFinder
 b4a3649deba3	5ed9c2a336f5	옮김	사람	world.RespawnFinder
@@ -1676,10 +1675,10 @@ e5a0006f73a4	-	해당없음	사람	1.21.10 에서 사라져 정리함
 e69dc92bf8fe	-	해당없음	사람	1.21.10 에서 사라져 정리함
 e6eb2d6c78b4	-	해당없음	사람	1.21.10 에서 사라져 정리함
 e7c0c8ce0709	-	해당없음	사람	1.21.10 에서 사라져 정리함
+f26940457e1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
 f3d8861caec5	-	해당없음	사람	1.21.10 에서 사라져 정리함
 f5685a23c22d	-	해당없음	사람	1.21.10 에서 사라져 정리함
 f6983947f3a0	-	해당없음	사람	1.21.10 에서 사라져 정리함
-f26940457e1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
 0801db19b92f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 099cb3b0142f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0b0af78ae638	-	해당없음	사람	1.21.8 에서 사라져 정리함
