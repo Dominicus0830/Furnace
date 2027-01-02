@@ -41,7 +41,7 @@ public final class WaypointReports {
         PlayerTeam team = p.team();
         boolean spectator = p.isSpectator();
         w.viewer(new Waypoints.Viewer(p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), spectator,
-                attributes.value(Attribute.WAYPOINT_RECEIVE_RANGE), p.viewDistance()), p::send);
+                attributes.value(Attribute.WAYPOINT_RECEIVE_RANGE), p.viewDistance()), p.waypointSender);
         w.source(new Waypoints.Source(p.uuid(), p.x(), p.y(), p.z(), spectator, attributes.value(Attribute.WAYPOINT_TRANSMIT_RANGE),
                 resolve(p.waypointIcon(), team), p.waypointIcon(), team == null ? "" : team.name() + ' ' + team.color(), playersAbove(p)), first);
     }
