@@ -28,7 +28,7 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 /**
  * 엔티티 메타데이터 값 종류 표(Mojang 이름 shim): 바닐라 1.21.10 {@code EntityDataSerializers} 의 상수 이름과 제네릭 인자.
  * 패킷 라이브러리(ProtocolLib)가 이 필드들의 제네릭 인자로 "Java 형식 → 값 종류" 표를 만든다. 번호는 바닐라 등록 순서(0 부터)다 —
- * 아래 상수 선언 순서가 곧 번호 순서다. JOML 값(VECTOR3·QUATERNION)은 서버 라이브러리 묶음의 JOML 형식이다.
+ * 아래 선언 순서가 곧 번호 순서다. JOML 값(VECTOR3·QUATERNION)은 서버 라이브러리 묶음의 JOML 형식이다.
  */
 class EntityDataSerializers {
 
@@ -73,7 +73,7 @@ class EntityDataSerializers {
     public static final EntityDataSerializer<BlockPos> BLOCK_POS = same("block_pos");
     public static final EntityDataSerializer<Optional<BlockPos>> OPTIONAL_BLOCK_POS = same("optional_block_pos");
     public static final EntityDataSerializer<Direction> DIRECTION = same("direction");
-    public static final EntityDataSerializer<Optional<net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>>> OPTIONAL_LIVING_ENTITY_REFERENCE = same("optional_uuid");
+    public static final EntityDataSerializer<Optional<net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>>> OPTIONAL_LIVING_ENTITY_REFERENCE = same("optional_living_entity_reference");
     public static final EntityDataSerializer<BlockState> BLOCK_STATE = same("block_state");
     public static final EntityDataSerializer<Optional<BlockState>> OPTIONAL_BLOCK_STATE = same("optional_block_state");
     public static final EntityDataSerializer<ParticleOptions> PARTICLE = same("particle");

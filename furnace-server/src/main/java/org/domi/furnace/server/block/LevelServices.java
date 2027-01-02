@@ -253,6 +253,8 @@ public interface LevelServices {
     /** 월드 스폰 지점 {x, y, z}. */
     default int[] sharedSpawnPos() { return new int[] {0, 64, 0}; }
 
+    default float sharedSpawnAngle() { return 0.0F; }
+
     /** 그 차원의 월드 스폰 지점(엔드 귀환 포털이 목적 월드의 것을 미리 본다). 모르는 차원이면 이 월드 것. */
     default int[] sharedSpawnPosOf(String dimension) { return sharedSpawnPos(); }
 
@@ -293,7 +295,8 @@ public interface LevelServices {
 
     /** 바닐라 기본값이 false 인 참/거짓 게임룰(DEFAULT 가 참으로 답하지 않을 것들). */
     java.util.Set<String> DEFAULT_FALSE_RULES = java.util.Set.of("lavaSourceConversion", "doImmediateRespawn", "doLimitedCrafting",
-            "universalAnger", "reducedDebugInfo", "disablePlayerMovementCheck", "disableElytraMovementCheck", "disableRaids", "keepInventory", "tntExplosionDropDecay");
+            "universalAnger", "reducedDebugInfo", "disablePlayerMovementCheck", "disableElytraMovementCheck", "disableRaids", "keepInventory", "tntExplosionDropDecay",
+            "allowFireTicksAwayFromPlayer");
 
     /** 표지판 클릭 명령(BlockLevel.runSignCommand). player 는 Player(없으면 null). */
     default void runSignCommand(Player player, int x, int y, int z, String command) {}
@@ -441,6 +444,7 @@ public interface LevelServices {
         public boolean biomeIs(int x, int y, int z, String tag) { return d.biomeIs(x, y, z, tag); }
         public long seed() { return d.seed(); }
         public int[] sharedSpawnPos() { return d.sharedSpawnPos(); }
+        public float sharedSpawnAngle() { return d.sharedSpawnAngle(); }
         public int[] sharedSpawnPosOf(String dimension) { return d.sharedSpawnPosOf(dimension); }
         public boolean spawnMonsters() { return d.spawnMonsters(); }
         public boolean spawnAnimals() { return d.spawnAnimals(); }

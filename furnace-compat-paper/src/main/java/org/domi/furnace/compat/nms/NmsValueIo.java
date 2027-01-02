@@ -36,7 +36,7 @@ public final class NmsValueIo {
 
         @Override
         public <T> RecordBuilder<T> encode(CompoundTag input, DynamicOps<T> ops, RecordBuilder<T> prefix) {
-            for (String k : input.getAllKeys()) prefix.add(k, NbtOps.INSTANCE.convertTo(ops, input.get(k)));
+            for (String k : input.keySet()) prefix.add(k, NbtOps.INSTANCE.convertTo(ops, input.get(k)));
             return prefix;
         }
     };

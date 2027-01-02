@@ -60,7 +60,7 @@ class BukkitGameRuleTest {
 
     @Test
     void constantsAreTheVanillaTable() {
-        assertEquals(53, GameRule.values().length);
+        assertEquals(56, GameRule.values().length);
         assertEquals(GameRules.RULES.keySet(), Arrays.stream(GameRule.values()).map(GameRule::getName).collect(Collectors.toSet()));
         for (GameRule<?> r : GameRule.values())
             assertEquals(GameRules.RULES.get(r.getName()).isBoolean(), r.getType() == Boolean.class, r.getName());

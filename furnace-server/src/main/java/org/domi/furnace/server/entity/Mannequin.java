@@ -18,6 +18,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort({"net.minecraft.world.entity.Avatar", "net.minecraft.world.entity.decoration.Mannequin"})
 public class Mannequin extends LivingEntity {
 
+    private static final String PROFILE_COMPONENT = "minecraft:profile";
+
     public static final int DATA_MAIN_HAND = EntityDataIds.Avatar_DATA_PLAYER_MAIN_HAND, DATA_LAYERS = EntityDataIds.Avatar_DATA_PLAYER_MODE_CUSTOMISATION,
             DATA_PROFILE = EntityDataIds.Mannequin_DATA_PROFILE, DATA_IMMOVABLE = EntityDataIds.Mannequin_DATA_IMMOVABLE,
             DATA_DESCRIPTION = EntityDataIds.Mannequin_DATA_DESCRIPTION;
@@ -58,6 +60,19 @@ public class Mannequin extends LivingEntity {
     public Map<String, Object> profile() { return (Map<String, Object>) entityData.get(DATA_PROFILE); }
 
     public void setProfile(Object normalized) { entityData.set(DATA_PROFILE, normalized); }
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, PROFILE_COMPONENT);
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(PROFILE_COMPONENT)) return super.applyImplicitComponent(type, value);
+        setProfile(value);
+        return true;
+    }
 
     public boolean isImmovable() { return (Boolean) entityData.get(DATA_IMMOVABLE); }
 

@@ -243,4 +243,15 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         recipesUsed.clear();
         return amounts;
     }
+
+    /** 내용물을 쏟고 쌓인 조리 경험치를 낸다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        super.preRemoveSideEffects(level, pos, oldState);
+        if (level.recipes() instanceof RecipeManager rm) {   // getRecipesToAwardAndPopExperience: 쌓인 경험치를 구슬로
+            for (int amount : takeExperience(rm, new ArrayList<>())) {
+                if (amount > 0) level.awardExperience(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, amount, org.domi.furnace.server.entity.ExperienceOrb.FURNACE, null, null);
+            }
+        }
+    }
 }

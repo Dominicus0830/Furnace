@@ -52,15 +52,17 @@ import org.domi.furnace.server.world.ItemRegistry;
 
 public final class EntityData767 {
 
-    /** 직렬화 번호 순서(바닐라 EntityDataSerializers 등록 순서, 1.21.1). */
+    /** 직렬화 번호 순서(바닐라 EntityDataSerializers 등록 순서, 1.21.10). */
     static final EntityDataType<?>[] SERIALIZERS = {
             EntityDataType.BYTE, EntityDataType.INT, EntityDataType.LONG, EntityDataType.FLOAT, EntityDataType.STRING, EntityDataType.COMPONENT,
             EntityDataType.OPTIONAL_COMPONENT, EntityDataType.ITEM_STACK, EntityDataType.BOOLEAN, EntityDataType.ROTATIONS, EntityDataType.BLOCK_POS,
-            EntityDataType.OPTIONAL_BLOCK_POS, EntityDataType.DIRECTION, EntityDataType.OPTIONAL_UUID, EntityDataType.BLOCK_STATE,
-            EntityDataType.OPTIONAL_BLOCK_STATE, EntityDataType.COMPOUND_TAG, EntityDataType.PARTICLE, EntityDataType.PARTICLES,
+            EntityDataType.OPTIONAL_BLOCK_POS, EntityDataType.DIRECTION, EntityDataType.OPTIONAL_LIVING_ENTITY_REFERENCE, EntityDataType.BLOCK_STATE,
+            EntityDataType.OPTIONAL_BLOCK_STATE, EntityDataType.PARTICLE, EntityDataType.PARTICLES,
             EntityDataType.VILLAGER_DATA, EntityDataType.OPTIONAL_UNSIGNED_INT, EntityDataType.POSE, EntityDataType.CAT_VARIANT,
-            EntityDataType.WOLF_VARIANT, EntityDataType.FROG_VARIANT, EntityDataType.OPTIONAL_GLOBAL_POS, EntityDataType.PAINTING_VARIANT,
-            EntityDataType.SNIFFER_STATE, EntityDataType.ARMADILLO_STATE, EntityDataType.VECTOR3, EntityDataType.QUATERNION
+            EntityDataType.COW_VARIANT, EntityDataType.WOLF_VARIANT, EntityDataType.WOLF_SOUND_VARIANT, EntityDataType.FROG_VARIANT,
+            EntityDataType.PIG_VARIANT, EntityDataType.CHICKEN_VARIANT, EntityDataType.OPTIONAL_GLOBAL_POS, EntityDataType.PAINTING_VARIANT,
+            EntityDataType.SNIFFER_STATE, EntityDataType.ARMADILLO_STATE, EntityDataType.COPPER_GOLEM_STATE,
+            EntityDataType.WEATHERING_COPPER_STATE, EntityDataType.VECTOR3, EntityDataType.QUATERNION, EntityDataType.RESOLVABLE_PROFILE
     };
 
     private static final Map<EntityDataType<?>, Integer> SERIALIZER_IDS = new IdentityHashMap<>();
@@ -72,7 +74,11 @@ public final class EntityData767 {
     /** 바닐라 Sniffer.State·Armadillo.ArmadilloState 순서(와이어는 순번). */
     static final List<String> SNIFFER_STATES = List.of("idling", "feeling_happy", "scenting", "sniffing", "searching", "digging", "rising");
     static final List<String> ARMADILLO_STATES = List.of("idle", "rolling", "scared", "unrolling");
+    /** 바닐라 CopperGolemState·WeatheringCopper.WeatherState 순서(와이어는 순번). */
+    static final List<String> COPPER_GOLEM_STATES = List.of("idle", "getting_item", "getting_no_item", "dropping_item", "dropping_no_item");
+    static final List<String> WEATHERING_COPPER_STATES = List.of("unaffected", "exposed", "weathered", "oxidized");
     private static final int STRING_MAX = 32767;
+    private static final org.domi.furnace.server.item.ComponentType PROFILE = org.domi.furnace.server.item.DataComponents.PROFILE_TYPE;
 
     private final Supplier<BlockRegistry> blocks;
     private final Supplier<ItemRegistry> items;
@@ -206,13 +212,13 @@ public final class EntityData767 {
             case "block_pos" -> pos(b);
             case "optional_block_pos" -> b.readBoolean() ? Optional.of(pos(b)) : Optional.empty();
             case "direction" -> enumAt(Direction.values(), Types.readVarInt(b), "direction");
-            case "optional_uuid" -> b.readBoolean() ? Optional.of(Types.readUuid(b)) : Optional.empty();
+            case "optional_living_entity_reference" -> b.readBoolean() ? Optional.of(Types.readUuid(b)) : Optional.empty();
             case "block_state" -> ApiConvert.block(Types.readVarInt(b), blocks());
             case "optional_block_state" -> {
                 int id = Types.readVarInt(b);
                 yield id == 0 ? Optional.empty() : Optional.of(ApiConvert.block(id, blocks()));
             }
-            case "compound_tag" -> ApiNbt.toApi(readCompound(b));
+            case "resolvable_profile" -> ApiNbt.toApi((NbtCompound) PROFILE.persistent().toNbt(PROFILE.network().read(b)));
             case "particle" -> readParticle(b);
             case "particles" -> {
                 int n = Types.readVarInt(b);
@@ -229,11 +235,9 @@ public final class EntityData767 {
             }
             case "pose" -> enumAt(Pose.values(), Types.readVarInt(b), "pose");
             case "cat_variant" -> registryName("minecraft:cat_variant", Types.readVarInt(b));
-            case "wolf_variant" -> {   // 바닐라 holder(WOLF_VARIANT, 직접 코덱): 0 = 직접 정의, 등록된 종류 = 번호 + 1
-                int v = Types.readVarInt(b);
-                if (v == 0) throw new IllegalArgumentException("directly defined wolf variants are not read");
-                yield dataRegistryName("minecraft:wolf_variant", v - 1);
-            }
+            // holderRegistry: 등록 번호 그대로(직접 정의 없음)
+            case "cow_variant", "wolf_variant", "wolf_sound_variant", "pig_variant", "chicken_variant" ->
+                    dataRegistryName("minecraft:" + t.name(), Types.readVarInt(b));
             case "frog_variant" -> nameAt(List.of(Frog.VARIANTS), Types.readVarInt(b), "frog variant");
             case "optional_global_pos" -> b.readBoolean() ? Optional.of(new GlobalPos(Types.readString(b, STRING_MAX), pos(b))) : Optional.empty();
             case "painting_variant" -> {
@@ -243,6 +247,8 @@ public final class EntityData767 {
             }
             case "sniffer_state" -> stateAt(SNIFFER_STATES, Types.readVarInt(b));
             case "armadillo_state" -> stateAt(ARMADILLO_STATES, Types.readVarInt(b));
+            case "copper_golem_state" -> stateAt(COPPER_GOLEM_STATES, Types.readVarInt(b));
+            case "weathering_copper_state" -> stateAt(WEATHERING_COPPER_STATES, Types.readVarInt(b));
             case "vector3" -> new Vector3f(b.readFloat(), b.readFloat(), b.readFloat());
             case "quaternion" -> new Quaternionf(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
             default -> throw new IllegalStateException("value kind " + t);
@@ -280,7 +286,7 @@ public final class EntityData767 {
                 opt.ifPresent(p -> writePos(o, (BlockPos) p));
             }
             case "direction" -> Types.writeVarInt(o, ((Direction) v).ordinal());
-            case "optional_uuid" -> {
+            case "optional_living_entity_reference" -> {
                 Optional<?> opt = (Optional<?>) v;
                 o.writeBoolean(opt.isPresent());
                 opt.ifPresent(u -> Types.writeUuid(o, (UUID) u));
@@ -290,7 +296,7 @@ public final class EntityData767 {
                 Optional<?> opt = (Optional<?>) v;
                 Types.writeVarInt(o, opt.isEmpty() ? 0 : ApiConvert.stateId((BlockData) opt.get(), blocks()));
             }
-            case "compound_tag" -> new NbtWriter(o).writeCompound(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v));
+            case "resolvable_profile" -> PROFILE.network().write(o, PROFILE.persistent().normalize(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v)));
             case "particle" -> particle((Particle) v).write(o);
             case "particles" -> {
                 List<?> l = (List<?>) v;
@@ -309,7 +315,8 @@ public final class EntityData767 {
             }
             case "pose" -> Types.writeVarInt(o, ((Pose) v).id());
             case "cat_variant" -> Types.writeVarInt(o, registryId("minecraft:cat_variant", (String) v));
-            case "wolf_variant" -> Types.writeVarInt(o, dataRegistryId("minecraft:wolf_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1(그림과 같음)
+            case "cow_variant", "wolf_variant", "wolf_sound_variant", "pig_variant", "chicken_variant" ->
+                    Types.writeVarInt(o, dataRegistryId("minecraft:" + t.name(), (String) v));
             case "frog_variant" -> Types.writeVarInt(o, indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant"));
             case "optional_global_pos" -> {
                 Optional<?> opt = (Optional<?>) v;
@@ -323,6 +330,8 @@ public final class EntityData767 {
             case "painting_variant" -> Types.writeVarInt(o, dataRegistryId("minecraft:painting_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1
             case "sniffer_state" -> Types.writeVarInt(o, indexIn(SNIFFER_STATES, (String) v, "sniffer state"));
             case "armadillo_state" -> Types.writeVarInt(o, indexIn(ARMADILLO_STATES, (String) v, "armadillo state"));
+            case "copper_golem_state" -> Types.writeVarInt(o, indexIn(COPPER_GOLEM_STATES, (String) v, "copper golem state"));
+            case "weathering_copper_state" -> Types.writeVarInt(o, indexIn(WEATHERING_COPPER_STATES, (String) v, "weathering copper state"));
             case "vector3" -> {
                 Vector3f x = (Vector3f) v;
                 o.writeFloat(x.x());
@@ -366,7 +375,7 @@ public final class EntityData767 {
         Object v = value.asObject();
         return switch (t.name()) {
             case "byte", "int", "long", "float", "string", "boolean", "component" -> v;
-            case "optional_component", "optional_uuid" -> ((Optional<?>) v).orElse(null);
+            case "optional_component", "optional_living_entity_reference" -> ((Optional<?>) v).orElse(null);
             case "item_stack" -> ApiConvert.item((org.domi.furnace.api.item.ItemStack) v, items());
             case "rotations" -> {
                 Rotations r = (Rotations) v;
@@ -377,7 +386,7 @@ public final class EntityData767 {
             case "direction" -> ((Direction) v).ordinal();
             case "block_state" -> ApiConvert.stateId((BlockData) v, blocks());
             case "optional_block_state" -> ((Optional<?>) v).map(x -> ApiConvert.stateId((BlockData) x, blocks())).orElse(null);
-            case "compound_tag" -> ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v);
+            case "resolvable_profile" -> PROFILE.persistent().normalize(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v));
             case "particle" -> particle((Particle) v);
             case "particles" -> {
                 List<ParticleOptions> l = new ArrayList<>();
@@ -394,11 +403,14 @@ public final class EntityData767 {
             }
             case "pose" -> ((Pose) v).id();
             case "cat_variant" -> registryId("minecraft:cat_variant", (String) v);
-            case "wolf_variant" -> dataRegistryId("minecraft:wolf_variant", (String) v);
+            case "cow_variant", "wolf_variant", "wolf_sound_variant", "pig_variant", "chicken_variant" ->
+                    dataRegistryId("minecraft:" + t.name(), (String) v);
             case "frog_variant" -> indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant");
             case "painting_variant" -> dataRegistryId("minecraft:painting_variant", (String) v);
             case "sniffer_state" -> indexIn(SNIFFER_STATES, (String) v, "sniffer state");
             case "armadillo_state" -> indexIn(ARMADILLO_STATES, (String) v, "armadillo state");
+            case "copper_golem_state" -> indexIn(COPPER_GOLEM_STATES, (String) v, "copper golem state");
+            case "weathering_copper_state" -> indexIn(WEATHERING_COPPER_STATES, (String) v, "weathering copper state");
             case "vector3" -> {
                 Vector3f x = (Vector3f) v;
                 yield new float[] {x.x(), x.y(), x.z()};

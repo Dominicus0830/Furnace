@@ -1,4 +1,4 @@
-// 타입드 NBT 리스트(모든 요소 동일 태그 타입).
+// NBT 리스트(바닐라 1.21.8 ListTag). 원소 종류가 섞일 수 있다 — 바이트로 적을 때만 compound 목록으로 감싸고({"": 값}), 읽으면 푼다.
 package org.domi.furnace.server.net.io.nbt;
 
 import java.util.ArrayList;
@@ -9,55 +9,79 @@ import org.domi.furnace.server.VanillaPort;
 public final class NbtList {
 
     private byte elementType;
+    private boolean mixed;
     private final List<Object> items = new ArrayList<>();
 
     public NbtList(byte elementType) {
         this.elementType = elementType;
     }
 
-    public void add(Object v) { items.add(NbtCompound.canonicalZero(v)); }
+    public void add(Object v) { addTag(items.size(), v, NbtTags.typeOf(v)); }
     public Object get(int i) { return items.get(i); }
     public int size() { return items.size(); }
-    public byte elementType() { return elementType; }
+    /** 모든 원소의 종류. 비었거나 섞여 있으면 TAG_END — 섞인 목록을 한 종류로 읽지 않게. */
+    public byte elementType() { return mixed ? NbtIo.TAG_END : elementType; }
     public List<Object> items() { return items; }
 
-    // ---- 바닐라 ListTag 의 종류 규칙(빈 리스트는 첫 원소로 종류가 정해지고, 비면 TAG_END 로 돌아간다)
-
-    /** ListTag.updateType: 이 종류의 원소를 받을 수 있는가(빈 리스트면 종류를 정한다). */
-    private boolean updateType(byte type) {
-        if (type == NbtIo.TAG_END) return false;
-        if (elementType == NbtIo.TAG_END || items.isEmpty()) {
-            elementType = type;
-            return true;
-        }
-        return elementType == type;
+    /** 바닐라 identifyRawElementType: 바이트로 적을 때의 원소 종류(비면 END, 섞이면 compound). */
+    public byte rawType() {
+        if (items.isEmpty()) return NbtIo.TAG_END;
+        return mixed ? NbtIo.TAG_COMPOUND : elementType;
     }
 
-    /** ListTag.addTag(i, tag): 종류가 맞으면 끼워 넣고 true. */
+    /** 바이트로 적을 원소: compound 목록이면 compound 가 아닌 것(과 감싼 꼴처럼 생긴 것)을 {"": 값} 으로 감싼다. */
+    public static Object wrap(byte rawType, Object v) {
+        if (rawType != NbtIo.TAG_COMPOUND || v instanceof NbtCompound c && !isWrapper(c)) return v;
+        NbtCompound w = new NbtCompound();
+        w.tags().put("", v);
+        return w;
+    }
+
+    private static boolean isWrapper(NbtCompound c) { return c.tags().size() == 1 && c.tags().containsKey(""); }
+
+    /** 바이트에서 읽은 원소 하나를 붙인다(바닐라 addAndUnwrap). */
+    public void addAndUnwrap(Object v) { add(v instanceof NbtCompound c && isWrapper(c) ? c.tags().get("") : v); }
+
+    private void track(byte type) {
+        if (items.isEmpty()) {
+            elementType = type;
+            mixed = false;
+        } else if (type != elementType) {
+            mixed = true;
+        }
+    }
+
+    /** ListTag.addTag(i, tag). */
     public boolean addTag(int i, Object v, byte type) {
-        if (!updateType(type)) return false;
+        track(type);
         items.add(i, NbtCompound.canonicalZero(v));
         return true;
     }
 
-    /** ListTag.setTag(i, tag): 종류가 맞으면 바꾸고 true. */
+    /** ListTag.setTag(i, tag). */
     public boolean setTag(int i, Object v, byte type) {
-        if (!updateType(type)) return false;
         items.set(i, NbtCompound.canonicalZero(v));
+        retype();
         return true;
     }
 
-    /** ListTag.remove(i): 비면 종류를 TAG_END 로. */
+    /** ListTag.remove(i). */
     public Object remove(int i) {
         Object o = items.remove(i);
-        if (items.isEmpty()) elementType = NbtIo.TAG_END;
+        retype();
         return o;
     }
 
     /** ListTag.clear. */
     public void clear() {
         items.clear();
-        elementType = NbtIo.TAG_END;
+        retype();
+    }
+
+    private void retype() {
+        mixed = false;
+        elementType = items.isEmpty() ? NbtIo.TAG_END : NbtTags.typeOf(items.get(0));
+        for (int k = 1; k < items.size() && !mixed; k++) mixed = NbtTags.typeOf(items.get(k)) != elementType;
     }
 
     public static Object copyValue(Object v) {

@@ -86,8 +86,7 @@ public class RangedCrossbowAttackGoal<T extends Mob & CrossbowAttackMob> extends
             int ticks = mob.getTicksUsingItem();
             EquipmentSlot slot = mob.getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
             if (ticks >= Crossbow.chargeDuration(mob.getItemBySlot(slot))) {
-                Crossbow.releaseUsing(mob, slot, ticks);
-                mob.stopUsingItem();
+                mob.releaseUsingItem();
                 crossbowState = State.CHARGED;
                 attackDelay = 20 + mob.random().nextInt(20);
                 mob.setChargingCrossbow(false);

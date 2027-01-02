@@ -68,7 +68,7 @@ class SpawnPacketsTest {
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));     // entityId
         assertEquals(id, Types.readUuid(buf));
-        assertEquals(147, Types.readVarInt(buf));   // player type
+        assertEquals(151, Types.readVarInt(buf));   // player type
         assertEquals(1.0, buf.readDouble());
         buf.release();
     }

@@ -196,4 +196,11 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     public void removeComponentsFromTag(NbtCompound tag) {
         for (String key : new String[] {"CustomName", "lock", "Items", "LootTable", "LootTableSeed"}) tag.tags().remove(key);
     }
+
+    /** BlockEntity.preRemoveSideEffects: Container 는 내용물을 쏟는다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        level.unpackContainerLoot(this);   // Container.getItem 이 열지 않은 전리품을 먼저 채운다
+        level.dropContents(pos, items);
+    }
 }

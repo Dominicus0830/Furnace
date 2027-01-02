@@ -98,7 +98,7 @@ public final class LootEntities {
         public double[] steppingOnPos() { return center(e.getOnPos()); }
         public double[] movementAffectedByPos() { return bottomCenter(e.getBlockPosBelowThatAffectsMyMovement()); }
         public double[] velocity() { return new double[] {e.vx(), e.vy(), e.vz()}; }
-        public float fallDistance() { return e.fallDistance; }
+        public double fallDistance() { return e.fallDistance; }
         public String team() { var t = e.getTeam(); return t == null ? null : t.name(); }
         public List<LootStack> slotItems(String range) { return LootEntities.slotItems(e, range); }
         public int tickCount() { return e.tickCount; }
@@ -137,7 +137,7 @@ public final class LootEntities {
         public double[] steppingOnPos() { return center(p.blockPosition().below()); }
         public double[] movementAffectedByPos() { return bottomCenter(p.blockPosition().below()); }
         public double[] velocity() { double[] m = p.serverMovement(); return new double[] {m[0], m[1], m[2]}; }
-        public float fallDistance() { return p.vitals().fallDistance(); }
+        public double fallDistance() { return p.vitals().fallDistance(); }
         public String team() { var t = p.team(); return t == null ? null : t.name(); }
         public List<LootStack> slotItems(String range) { return LootEntities.slotItems(p, range); }
         public int tickCount() { return p.vitals().tickCount(); }

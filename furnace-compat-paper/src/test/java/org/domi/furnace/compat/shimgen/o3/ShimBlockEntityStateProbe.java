@@ -146,7 +146,7 @@ public final class ShimBlockEntityStateProbe {
         return ((CraftWorld) w).getHandle().getBlockEntity(POS);
     }
 
-    static CompoundTag nbt(String snbt) throws Exception { return TagParser.parseTag(snbt); }
+    static CompoundTag nbt(String snbt) throws Exception { return TagParser.parseCompoundFully(snbt); }
 
     static CompoundTag serverSave(BlockEntity be, ServerLevel level) { return be.saveWithoutMetadata(level.registryAccess()); }
 
@@ -188,7 +188,7 @@ public final class ShimBlockEntityStateProbe {
                     call(be, "loadAdditional", want.copy(), level.registryAccess());
                     CompoundTag saved = serverSave(be, level), paper = new CompoundTag();
                     call(be, "saveAdditional", paper, level.registryAccess());
-                    for (String k : want.getAllKeys()) {
+                    for (String k : want.keySet()) {
                         check(out, what + " server " + k, want.get(k), saved.get(k));
                         check(out, what + " paper " + k, want.get(k), paper.get(k));
                     }
@@ -247,8 +247,8 @@ public final class ShimBlockEntityStateProbe {
         org.domi.furnace.compat.nms.NmsCampfires.time(be)[2] = 321;   // 주인 스레드: 서버 배열 그대로
         org.domi.furnace.compat.nms.NmsCampfires.stop(be)[2] = true;
         CompoundTag saved = serverSave(be, level);
-        check(out, "campfire item", "minecraft:potato", saved.getList("Items", 10).getCompound(0).getString("id"));
-        check(out, "campfire time", 321, saved.getIntArray("CookingTotalTimes")[2]);
+        check(out, "campfire item", "minecraft:potato", saved.getListOrEmpty("Items").getCompoundOrEmpty(0).getStringOr("id", ""));
+        check(out, "campfire time", 321, saved.getIntArray("CookingTotalTimes").orElseThrow()[2]);
         var state = (org.bukkit.block.Campfire) w.getBlockAt(3, 120, 3).getState();
         check(out, "bukkit sees the stopped slot", true, state.isCookingDisabled(2));
         check(out, "bukkit campfire time", 321, state.getCookTimeTotal(2));
@@ -256,7 +256,7 @@ public final class ShimBlockEntityStateProbe {
 
         BlockEntity loose = new net.minecraft.world.level.block.entity.CampfireBlockEntity(POS, be.getBlockState());
         org.domi.furnace.compat.nms.NmsCampfires.progress(loose)[1] = 44;
-        check(out, "loose campfire keeps its array in the saved form", 44, serverSave(loose, level).getIntArray("CookingTimes")[1]);
+        check(out, "loose campfire keeps its array in the saved form", 44, serverSave(loose, level).getIntArray("CookingTimes").orElseThrow()[1]);
     }
 
     static void singleItems(List<String> out, World w) throws Exception {
@@ -266,9 +266,9 @@ public final class ShimBlockEntityStateProbe {
         apple.setCount(3);
         org.domi.furnace.compat.nms.NmsBlockEntityItems.brushable(sand, apple);
         apple.shrink(1);   // 넣은 객체가 칸에 묶인다
-        check(out, "assigned stack stays linked", 2, serverSave(sand, level).getCompound("item").getInt("count"));
+        check(out, "assigned stack stays linked", 2, serverSave(sand, level).getCompoundOrEmpty("item").getIntOr("count", 0));
         ((ItemStack) call(sand, "getItem")).setCount(5);
-        check(out, "read stack writes through", 5, serverSave(sand, level).getCompound("item").getInt("count"));
+        check(out, "read stack writes through", 5, serverSave(sand, level).getCompoundOrEmpty("item").getIntOr("count", 0));
 
         BlockEntity chest = place(w, Material.CHEST);
         NonNullList<ItemStack> list = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -287,7 +287,7 @@ public final class ShimBlockEntityStateProbe {
         BlockEntity juke = place(w, Material.JUKEBOX);
         org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox(juke, new ItemStack(Items.MUSIC_DISC_13));
         check(out, "record without playing", "minecraft:jukebox[has_record=false]", w.getBlockAt(3, 120, 3).getBlockData().getAsString());
-        check(out, "record item", "minecraft:music_disc_13", serverSave(juke, level).getCompound("RecordItem").getString("id"));
+        check(out, "record item", "minecraft:music_disc_13", serverSave(juke, level).getCompoundOrEmpty("RecordItem").getStringOr("id", ""));
     }
 
     static void objects(List<String> out, World w) throws Exception {
@@ -297,7 +297,7 @@ public final class ShimBlockEntityStateProbe {
         var profile = net.minecraft.world.item.component.ResolvableProfile.createResolved(new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Steve"));
         org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner(head, profile);
         check(out, "same owner object", true, call(head, "getOwnerProfile") == profile);
-        check(out, "saved owner", "Steve", serverSave(head, level).getCompound("profile").getString("name"));
+        check(out, "saved owner", "Steve", serverSave(head, level).getCompoundOrEmpty("profile").getStringOr("name", ""));
 
         BlockEntity banner = place(w, Material.RED_BANNER);
         check(out, "banner base", net.minecraft.world.item.DyeColor.RED, call(banner, "getBaseColor"));

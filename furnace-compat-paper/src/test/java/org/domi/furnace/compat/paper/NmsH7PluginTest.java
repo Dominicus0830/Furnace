@@ -98,7 +98,7 @@ class NmsH7PluginTest {
                     tag.putInt("k", 3);
                     s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
                     NmsProbe.put("hover", s.getHoverName().getString());
-                    NmsProbe.put("custom", s.get(DataComponents.CUSTOM_DATA).copyTag().getInt("k"));
+                    NmsProbe.put("custom", s.get(DataComponents.CUSTOM_DATA).copyTag().getIntOr("k", 0));
                     NmsProbe.put("max", s.getOrDefault(DataComponents.MAX_STACK_SIZE, -1));
                     NmsProbe.put("old.name", s.remove(DataComponents.CUSTOM_NAME).getString());
                     NmsProbe.put("has.name", s.has(DataComponents.CUSTOM_NAME));

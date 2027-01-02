@@ -218,7 +218,10 @@ final class OldMinecartBehavior extends MinecartBehavior {
     }
 
     @Override
-    Vec3 getKnownMovement(Vec3 v) { return new Vec3(Math.clamp(v.x(), -0.4, 0.4), v.y(), Math.clamp(v.z(), -0.4, 0.4)); }
+    Vec3 getKnownMovement(Vec3 v) {
+        if (Double.isNaN(v.x()) || Double.isNaN(v.y()) || Double.isNaN(v.z())) return new Vec3(0.0, 0.0, 0.0);
+        return new Vec3(Math.clamp(v.x(), -0.4, 0.4), v.y(), Math.clamp(v.z(), -0.4, 0.4));
+    }
 
     /** getMaxSpeed: 0.4(물속 0.2) — 플러그인이 정한 최고 속도도 물속에서는 절반. */
     @Override

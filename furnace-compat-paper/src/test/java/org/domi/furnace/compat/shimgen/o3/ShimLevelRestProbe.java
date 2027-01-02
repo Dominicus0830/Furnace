@@ -282,8 +282,8 @@ public final class ShimLevelRestProbe {
         check("scheduled", java.util.Set.of("test:later"), java.util.Set.copyOf(queue.getEventsIds()));
         ListTag saved = queue.store();
         check("the same time is kept once", 1, saved.size());
-        check("saved time", when, saved.getCompound(0).getLong("TriggerTime"));
-        check("saved callback", "minecraft:function", saved.getCompound(0).getCompound("Callback").getString("Type"));
+        check("saved time", when, saved.getCompoundOrEmpty(0).getLongOr("TriggerTime", 0L));
+        check("saved callback", "minecraft:function", saved.getCompoundOrEmpty(0).getCompoundOrEmpty("Callback").getStringOr("Type", ""));
         check("removed", 1, queue.remove("test:later"));
         check("gone", 0, queue.getEventsIds().size());
     }

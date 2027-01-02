@@ -28,11 +28,11 @@ class NmsPlayerFilesTest {
         CompoundTag file = tag(t -> { t.putInt("Health", 20); t.putInt("Gone", 1); t.putInt("Unknown", 7);
             t.put("bukkit", tag(b -> { b.putInt("mine", 1); b.putInt("other", 9); })); });
         CompoundTag out = NmsPlayerFiles.merge(base, now, file);
-        assertEquals(5, out.getInt("Health"));
+        assertEquals(5, out.getIntOr("Health", 0));
         assertFalse(out.contains("Gone"));
-        assertEquals(7, out.getInt("Unknown"));
-        assertEquals(2, out.getCompound("bukkit").getInt("mine"));
-        assertEquals(9, out.getCompound("bukkit").getInt("other"));
+        assertEquals(7, out.getIntOr("Unknown", 0));
+        assertEquals(2, out.getCompoundOrEmpty("bukkit").getIntOr("mine", 0));
+        assertEquals(9, out.getCompoundOrEmpty("bukkit").getIntOr("other", 0));
     }
 
     private static CompoundTag tag(java.util.function.Consumer<CompoundTag> fill) {

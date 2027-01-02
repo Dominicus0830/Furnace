@@ -153,7 +153,7 @@ class NmsLevelPaperFlagsTest {
         BlockPos at = fresh();
         var item = owner(() -> {
             var n = EntityType.byString("minecraft:item").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-            n.absMoveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
+            n.absSnapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
             return n;
         });
         level.captureDrops = new ArrayList<>();
@@ -175,7 +175,7 @@ class NmsLevelPaperFlagsTest {
             List<Entity> out = new ArrayList<>();
             for (int i = 0; i < 3; i++) {
                 var n = EntityType.byString(i == 2 ? "minecraft:cow" : "minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-                n.absMoveTo(at.getX() + 0.5 + i, at.getY(), at.getZ() + 0.5, 0F, 0F);
+                n.absSnapTo(at.getX() + 0.5 + i, at.getY(), at.getZ() + 0.5, 0F, 0F);
                 n.setUUID(UUID.randomUUID());
                 assertTrue(level.addFreshEntity(n));
                 out.add(level.getEntity(n.getUUID()));

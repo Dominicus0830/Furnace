@@ -15,7 +15,7 @@ public final class Consuming {
 
     /** 사용 시작: 쓰기 시작했으면 true. 0 틱짜리 consumable 은 여기서 바로 다 쓴다. */
     public static boolean tryStart(Player p, int hand, ItemStack s) {
-        if (Shields.isShield(s)) return Shields.tryStart(p, hand, s);
+        if (blocks(s)) return Shields.tryStart(p, hand, s);
         if (isSpyglass(s)) {   // SpyglassItem.use: 소리·사용 통계 → ItemUtils.startUsingInstantly (CONSUME)
             var level = p.currentLevel;
             if (level != null) Shields.playSoundExceptSelf(p, level, "minecraft:item.spyglass.use", 1.0F, 1.0F);
@@ -33,8 +33,14 @@ public final class Consuming {
         }
     }
 
-    /** Item.use 를 스스로 하는 것 가운데 여기서 시작하는 것(방패·망원경). 나머지 consumable 은 {@code ItemUse.use} 의 끝에서 시작한다. */
-    public static boolean startsHere(ItemStack s) { return Shields.isShield(s) || isSpyglass(s); }
+    /** Item.use 를 스스로 하는 것 가운데 여기서 시작하는 것(막기·망원경). 나머지 consumable 은 {@code ItemUse.use} 의 끝에서 시작한다. */
+    public static boolean startsHere(ItemStack s) { return blocks(s) || isSpyglass(s); }
+
+    /** Item.use: consumable·바꿔 입는 장비가 아니고 blocks_attacks 가 있으면 막기. */
+    private static boolean blocks(ItemStack s) {
+        var equippable = org.domi.furnace.server.item.Equippable.of(s);
+        return org.domi.furnace.server.item.BlocksAttacks.of(s) != null && Consumables.of(s) == null && (equippable == null || !equippable.swappable());
+    }
 
     public static boolean isSpyglass(ItemStack s) { return n0(s).equals("minecraft:spyglass"); }
 
@@ -64,7 +70,7 @@ public final class Consuming {
             p.stopUsingItem();
             return;
         }
-        RangedWeapons.onUseTick(p, region == null ? null : region.level(), s, p.usingTicks);   // 쇠뇌 장전 소리
+        if (region != null && RangedWeapons.isCrossbow(s)) region.tickCrossbow(p);   // 쇠뇌 장전 소리·장전
         if (--p.usingTicks == 0 && !MobItemUse.useOnRelease(s)) complete(p, region);
     }
 

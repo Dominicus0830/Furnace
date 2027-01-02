@@ -81,7 +81,7 @@ class BlockEntity {
 
     /** 바닐라: 저장 꼴의 x·y·z(없는 키는 0). */
     public static net.minecraft.core.BlockPos getPosFromTag(net.minecraft.nbt.CompoundTag tag) {
-        return new net.minecraft.core.BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
+        return new net.minecraft.core.BlockPos(tag.getIntOr("x", 0), tag.getIntOr("y", 0), tag.getIntOr("z", 0));
     }
 
     /**

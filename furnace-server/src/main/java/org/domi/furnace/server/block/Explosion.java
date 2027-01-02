@@ -241,6 +241,9 @@ public final class Explosion {
         return null;
     }
 
+    /** 바닐라 getDirectSourceEntity: 터뜨린 엔티티(없으면 null). */
+    public Entity directSource() { return source; }
+
     public Explosion(ChunkLevel level, Entity source, double x, double y, double z, float radius, boolean fire, BlockInteraction interaction) {
         this.level = level;
         this.source = source;
@@ -297,11 +300,11 @@ public final class Explosion {
     /** shouldAffectBlocklikeEntities 의 답(0 = 아직 모름, 1 = 참, -1 = 거짓): 폭발 하나가 엔티티 수만큼 묻는다. */
     private int affectsBlocklike;
 
-    /** 떨어진 아이템·액자·갑옷 거치대처럼 블록 같은 엔티티도 다치게 하는가: 물속에서 터졌거나 윈드 차지면 아니다. */
+    /** 떨어진 아이템·액자·갑옷 거치대처럼 블록 같은 엔티티도 다치게 하는가: 윈드 차지면 아니다. */
     public boolean shouldAffectBlocklikeEntities() {
         if (affectsBlocklike == 0) {
             boolean affects = (level.gameRule("mobGriefing") || interaction.shouldAffectBlocklikeEntities())
-                    && (source == null || !source.isInWater() && !(source instanceof org.domi.furnace.server.entity.AbstractWindCharge));
+                    && !(source instanceof org.domi.furnace.server.entity.AbstractWindCharge);
             affectsBlocklike = affects ? 1 : -1;
         }
         return affectsBlocklike > 0;

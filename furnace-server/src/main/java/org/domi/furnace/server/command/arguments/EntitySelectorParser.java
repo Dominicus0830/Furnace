@@ -420,9 +420,8 @@ public final class EntitySelectorParser {
                 boolean invert = shouldInvertValue();
                 String v = reader.readUnquotedString();
                 if (!invert) teamSet = true;
-                // 바닐라: 살아 있는 엔티티만, 팀 이름(팀 없으면 "")이 같은가
+                // 바닐라(1.21.5 부터 살아 있지 않은 엔티티도): 팀 이름(팀 없으면 "")이 같은가
                 boardPredicates.add((board, p) -> {
-                    if (!(p instanceof Player) && !(p instanceof org.domi.furnace.server.entity.LivingEntity)) return false;
                     var team = board.getPlayersTeam(org.domi.furnace.server.scores.ScoreHolder.nameOf(p));
                     return (team == null ? "" : team.name()).equals(v) != invert;
                 });
@@ -458,7 +457,7 @@ public final class EntitySelectorParser {
             }
             case "nbt" -> {
                 boolean invert = shouldInvertValue();
-                org.domi.furnace.server.net.io.nbt.NbtCompound pattern = new TagParser(reader).readStruct();
+                org.domi.furnace.server.net.io.nbt.NbtCompound pattern = TagParser.parseCompoundAsArgument(reader);
                 // 바닐라: 저장 꼴 NBT(플레이어는 SelectedItem 포함)와 부분 일치. 엔티티는 소유 region 스레드에서 판정된다.
                 predicates.add(p -> {
                     org.domi.furnace.server.net.io.nbt.NbtCompound tag;

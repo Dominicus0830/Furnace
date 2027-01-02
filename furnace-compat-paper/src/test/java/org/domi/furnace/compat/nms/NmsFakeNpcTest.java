@@ -94,7 +94,7 @@ class NmsFakeNpcTest {
         var values = data.getNonDefaultValues();
         assertNotNull(values);
         List<Integer> ids = values.stream().map(v -> v.id()).toList();
-        assertTrue(ids.containsAll(List.of(0, 3, 6, 17)), ids.toString());
+        assertTrue(ids.containsAll(List.of(0, 3, 6, 16)), ids.toString());   // 피부 겹은 1.21.9 부터 Avatar 의 16번
         // 접속한 플레이어의 자리는 여전히 이 길로 바꾸지 않는다
         ServerPlayer online = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         assertThrows(UnsupportedNmsCall.class, () -> online.setPos(0, 80, 0));

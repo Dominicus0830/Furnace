@@ -103,7 +103,7 @@ public final class ShimLocationEnchantProbe {
                 level.getWorld().getBlockAt(at.x() + x, at.y(), at.z() + z).setType(Material.AIR);
             }
             Entity m = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-            m.moveTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+            m.snapTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             check(out, "outside the world", Map.of(), ((LivingEntity) m).activeLocationDependentEnchantments(net.minecraft.world.entity.EquipmentSlot.FEET));
             if (!level.addFreshEntity(m, SpawnReason.CUSTOM)) throw new IllegalStateException("not added");
             var bukkit = (org.bukkit.entity.LivingEntity) m.getBukkitEntity();

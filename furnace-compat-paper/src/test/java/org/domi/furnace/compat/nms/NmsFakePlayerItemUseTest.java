@@ -107,7 +107,7 @@ class NmsFakePlayerItemUseTest {
     /** FAWE simulateItemUse 의 앞 절반: 손에 쥐고, 그 칸으로 옮겨 누르는 면을 본다. */
     BlockHitResult aim(ItemStack stack, BlockPos pos, Direction face) {
         fake.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        fake.absMoveTo(pos.getX(), pos.getY(), pos.getZ(), 0.0F, face == Direction.UP ? -90.0F : 0.0F);
+        fake.absSnapTo(pos.getX(), pos.getY(), pos.getZ(), 0.0F, face == Direction.UP ? -90.0F : 0.0F);
         return new BlockHitResult(Vec3.atLowerCornerOf(pos), face, pos, false);
     }
 
@@ -172,7 +172,7 @@ class NmsFakePlayerItemUseTest {
         try {
             ItemStack one = new ItemStack(Items.BUCKET, 1);
             fake.setItemInHand(InteractionHand.MAIN_HAND, one);
-            fake.absMoveTo(water.getX() + 0.5, water.getY() + 1, water.getZ() + 0.5, 0.0F, 90.0F);   // 물 바로 위에서 아래를 본다
+            fake.absSnapTo(water.getX() + 0.5, water.getY() + 1, water.getZ() + 0.5, 0.0F, 90.0F);   // 물 바로 위에서 아래를 본다
             var r = Items.BUCKET.use(level, fake, InteractionHand.MAIN_HAND);
             var filled = assertInstanceOf(InteractionResult.Success.class, r);
             assertEquals(InteractionResult.SwingSource.CLIENT, filled.swingSource());
@@ -272,7 +272,7 @@ class NmsFakePlayerItemUseTest {
             ItemStack charged = ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack("minecraft:crossbow", 1)
                     .withComponent("minecraft:charged_projectiles", "[{id:\"minecraft:arrow\",count:1}]"), 1);
             fake.setItemInHand(InteractionHand.MAIN_HAND, charged);
-            fake.absMoveTo(target.getX() + 0.5, target.getY() + 1, target.getZ() + 0.5, 0.0F, 90.0F);   // 돌 바로 위에서 아래로 쏜다
+            fake.absSnapTo(target.getX() + 0.5, target.getY() + 1, target.getZ() + 0.5, 0.0F, 90.0F);   // 돌 바로 위에서 아래로 쏜다
             var r = Items.CROSSBOW.use(level, fake, InteractionHand.MAIN_HAND);
             assertEquals(InteractionResult.CONSUME, r);
             assertSame(charged, fake.getItemInHand(InteractionHand.MAIN_HAND));

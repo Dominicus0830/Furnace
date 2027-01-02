@@ -105,7 +105,7 @@ class FriendlyByteBufHelpersTest {
         // compound(10), int(3) "a" 5, END
         assertArrayEquals(new byte[] {10, 3, 0, 1, 'a', 0, 0, 0, 5, 0}, bytes(b));
         CompoundTag back = b.readNbt();
-        assertEquals(5, back.getInt("a"));
+        assertEquals(5, back.getIntOr("a", 0));
 
         // null 은 END 한 바이트, 읽으면 null
         FriendlyByteBuf e = buf();
@@ -118,7 +118,7 @@ class FriendlyByteBufHelpersTest {
         s.writeNbt(StringTag.valueOf("hi"));
         assertArrayEquals(new byte[] {8, 0, 2, 'h', 'i'}, bytes(s));
         Tag any = s.readNbt(NbtAccounter.unlimitedHeap());
-        assertEquals("hi", any.getAsString());
+        assertEquals("hi", any.asString().orElseThrow());
         FriendlyByteBuf s2 = buf();
         s2.writeNbt(IntTag.valueOf(7));
         DecoderException refused = assertThrows(DecoderException.class, s2::readNbt);

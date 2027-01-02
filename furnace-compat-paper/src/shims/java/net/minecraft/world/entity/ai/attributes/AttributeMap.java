@@ -223,10 +223,10 @@ class AttributeMap {
     /** 바닐라 읽기: 모르는 이름은 건너뛰고, 엔티티가 안 가진 속성도 건너뛴다. */
     public void load(net.minecraft.nbt.ListTag list) {
         for (int k = 0; k < list.size(); k++) {
-            var tag = list.getCompound(k);
-            ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
+            var tag = list.getCompoundOrEmpty(k);
+            ResourceLocation id = ResourceLocation.tryParse(tag.getStringOr("id", ""));
             if (id == null) {
-                LOG.log(System.Logger.Level.WARNING, "Ignoring malformed attribute '" + tag.getString("id") + "'");
+                LOG.log(System.Logger.Level.WARNING, "Ignoring malformed attribute '" + tag.getStringOr("id", "") + "'");
                 continue;
             }
             var holder = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(id);

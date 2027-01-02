@@ -104,8 +104,9 @@ class LootItemCommandsTest {
         var inline = arg.parse(new StringReader("{pools:[{rolls:1,entries:[]}]}"));
         assertNull(inline.id());
         assertEquals("{\"pools\":[{\"rolls\":1,\"entries\":[]}]}", inline.inline().toString());
-        CommandSyntaxException e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("foo{")));
-        assertEquals("argument.resource_or_id.invalid", e.getRawMessage().translationKey());
+        StringReader trailing = new StringReader("foo{");   // 1.21.8: id 까지만 읽고 뒤는 명령 해석기가 공백 오류로 낸다
+        assertEquals("minecraft:foo", arg.parse(trailing).id());
+        assertEquals("{", trailing.getRemaining());
         assertEquals("minecraft:loot_table", arg.networkId());
         assertEquals("minecraft:loot_modifier", ResourceOrIdArgument.lootModifier().networkId());
     }

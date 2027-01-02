@@ -94,7 +94,7 @@ class SaplingBonemealGrowthTest {
             if (g == null || !g.supported()) bad.add("grass_bonemeal");
             for (String biome : List.of("minecraft:plains", "minecraft:flower_forest", "minecraft:meadow", "minecraft:cherry_grove",
                     "minecraft:swamp", "minecraft:forest", "minecraft:savanna", "minecraft:sunflower_plains")) {
-                LevelFeature f = l.biomeFlowerFeature(biome);
+                LevelFeature f = l.biomeFlowerFeature(biome, new org.domi.furnace.server.block.LegacyRandomSource(1L));
                 if (f == null || !f.supported()) bad.add("flower@" + biome);
             }
             return bad;

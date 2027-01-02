@@ -229,10 +229,10 @@ public final class AdvancementsProbe {
         check(out, "removed", false, effects.containsKey(invisibility));
 
         // AxGraves·WolfyUtils: 잘못된 SNBT 는 CommandSyntaxException 으로 잡는다
-        check(out, "parseTag", 3, net.minecraft.nbt.TagParser.parseTag(" {a:3} ").getInt("a"));
+        check(out, "parseTag", 3, net.minecraft.nbt.TagParser.parseCompoundFully(" {a:3} ").getIntOr("a", 0));
         for (String bad : List.of("{a:", "{a:1} x")) {
             try {
-                net.minecraft.nbt.TagParser.parseTag(bad);
+                net.minecraft.nbt.TagParser.parseCompoundFully(bad);
                 out.add("parseTag must fail for " + bad);
             } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
                 check(out, "error marks the place: " + bad, true, expected.getMessage().contains("<--[HERE]"));

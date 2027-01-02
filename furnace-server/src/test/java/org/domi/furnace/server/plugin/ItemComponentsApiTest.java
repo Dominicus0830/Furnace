@@ -325,8 +325,8 @@ class ItemComponentsApiTest {
     @Test
     void componentPatchValuesKeepBooleansAndFieldNumberTypes() {
         var out = ItemSupport.get().encodeComponentPatchValues(
-                Map.of("minecraft:unbreakable", "{show_in_tooltip:0b}", "minecraft:repair_cost", "5", "minecraft:custom_data", "{a:1b}"), java.util.Set.of("minecraft:damage"));
-        assertEquals(Map.of("show_in_tooltip", false), out.get("minecraft:unbreakable"));
+                Map.of("minecraft:tooltip_display", "{hide_tooltip:1b,hidden_components:[\"minecraft:damage\"]}", "minecraft:repair_cost", "5", "minecraft:custom_data", "{a:1b}"), java.util.Set.of("minecraft:damage"));
+        assertEquals(true, ((Map<?, ?>) out.get("minecraft:tooltip_display")).get("hide_tooltip"));
         assertEquals(5, out.get("minecraft:repair_cost"));
         assertEquals(Map.of(), out.get("!minecraft:damage"));
         assertEquals((byte) 1, ((org.domi.furnace.api.nbt.NbtCompound) out.get("minecraft:custom_data")).getByte("a"));

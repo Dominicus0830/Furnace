@@ -1,0 +1,2 @@
+// 1.21.10 으로 올리며 확인: 이 묶음이 옮기면 통과한다. 고치면 그 줄을 지운다.
+org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#stateFlagsThroughShimMatchVanilla

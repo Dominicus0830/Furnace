@@ -105,7 +105,7 @@ class FieldBackedPacketTest {
         Text hi = Text.text("Hi");
         var team = new ClientboundSetPlayerTeamPacket.Parameters(hi, ClientboundSetPlayerTeamPacket.ALLOW_FRIENDLY_FIRE | ClientboundSetPlayerTeamPacket.SEE_FRIENDLY_INVISIBLES,
                 "hideForOtherTeams", "never", "RESET", hi, Text.empty());
-        assertEquals("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
+        assertEquals("047465616d0008000248690302011508000248690800000205537465766504416c6578",
                 ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.add("team", team, List.of("Steve", "Alex")))), "GenericHandPacketTest 의 바닐라 바이트");
         assertEquals("047465616d01", ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.remove("team"))));
         assertEquals("047465616d0401055374657665", ByteBufUtil.hexDump(body(ClientboundSetPlayerTeamPacket.leave("team", List.of("Steve")))));
@@ -144,10 +144,10 @@ class FieldBackedPacketTest {
     @Test
     void levelParticlesCarryEveryParticleShape() {
         var dust = new ClientboundLevelParticlesPacket(true, false, 1.5, -2.25, 1e7, 0.1f, 0.2f, 0.3f, 1f, 12, new Particle.Dust(1f, 0.5f, 0f, 2.5f));
-        assertEquals("01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d00ff800040200000",
+        assertEquals("01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0e00ff800040200000",
                 ByteBufUtil.hexDump(body(dust)), "GenericComplexPacketTest 의 바닐라 바이트와 같고 색만 Color.asRGB 꼴(알파 0, 반올림)");
         var toEntity = new ClientboundLevelParticlesPacket(false, false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
-        assertEquals("00".repeat(46) + "2e012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
+        assertEquals("00".repeat(46) + "30012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
         for (Particle p : List.of(Particle.of("flame"), Particle.block("minecraft:falling_dust", org.domi.furnace.api.world.BlockData.of("minecraft:sand")),
                 Particle.dustTransition(0xFF0000, 0x00FF00, 0.5f), Particle.entityEffect(0x80FF00FF), Particle.item(new org.domi.furnace.api.item.ItemStack("minecraft:apple", 1)),
                 new Particle.SculkCharge(0.5f), new Particle.Shriek(9), Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(7, 0.5f, 3))) {
@@ -237,14 +237,14 @@ class FieldBackedPacketTest {
     @Test
     void signedPlayerChat() {
         Text hi = Text.text("Hi");
-        var chat = new ClientboundPlayerChatPacket(new java.util.UUID(1L, 2L), 5, Optional.empty(),
+        var chat = new ClientboundPlayerChatPacket(0, new java.util.UUID(1L, 2L), 5, Optional.empty(),
                 new ClientboundPlayerChatPacket.Body("yo", 1000L, 7L, List.of(MessageSignaturePacked.cached(3))), Optional.of(hi),
                 ChatFilterMask.partially(new long[] {5L}), new ChatTypeBound("minecraft:chat", hi));
         roundTrip(chat);
-        roundTrip(new ClientboundPlayerChatPacket(new java.util.UUID(1L, 2L), 0, Optional.of(new byte[256]),
+        roundTrip(new ClientboundPlayerChatPacket(0, new java.util.UUID(1L, 2L), 0, Optional.of(new byte[256]),
                 new ClientboundPlayerChatPacket.Body("", 0L, 0L, List.of()), Optional.empty(), ChatFilterMask.PASS_THROUGH, new ChatTypeBound("minecraft:chat", hi)));
         assertThrows(IllegalArgumentException.class, () -> new ChatFilterMask(ChatFilterMask.Type.PASS_THROUGH, Optional.of(new long[1])), "mask 는 부분 거름일 때만");
-        assertThrows(IllegalArgumentException.class, () -> table.encode(new ClientboundPlayerChatPacket(new java.util.UUID(1L, 2L), 0, Optional.empty(),
+        assertThrows(IllegalArgumentException.class, () -> table.encode(new ClientboundPlayerChatPacket(0, new java.util.UUID(1L, 2L), 0, Optional.empty(),
                 new ClientboundPlayerChatPacket.Body("x".repeat(257), 0L, 0L, List.of()), Optional.empty(), ChatFilterMask.PASS_THROUGH, new ChatTypeBound("minecraft:chat", hi)),
                 Unpooled.buffer()), "본문은 256자까지");
     }

@@ -86,7 +86,7 @@ public class BedBlock extends HorizontalDirectionalBlock {
     public static boolean canSetSpawn(BlockLevel level) { return level.dimensionType().bedWorks(); }
 
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, double fallDistance) {
         super.fallOn(level, state, pos, entity, fallDistance * 0.5F);
     }
 
@@ -111,7 +111,7 @@ public class BedBlock extends HorizontalDirectionalBlock {
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (player.isCreative() && !head(state)) {
+        if (player.instabuild() && !head(state)) {
             Pos other = pos.relative(facing(state));
             int os = level.getBlockState(other);
             if (B.is(os, block) && head(os)) {

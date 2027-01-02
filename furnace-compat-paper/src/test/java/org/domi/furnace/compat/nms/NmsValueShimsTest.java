@@ -120,7 +120,7 @@ class NmsValueShimsTest {
         t.putString("s", "hi");
         t.putBoolean("b", true);
         UUID id = UUID.fromString("01234567-89ab-cdef-0123-456789abcdef");
-        t.putUUID("id", id);
+        NbtUuids.put(t, "id", id);
         ListTag l = new ListTag();
         l.add(StringTag.valueOf("x"));
         l.add(StringTag.valueOf("y"));
@@ -129,38 +129,35 @@ class NmsValueShimsTest {
         inner.putDouble("d", 1.5);
         t.put("c", inner);
 
-        assertEquals(7, t.getInt("n"));
-        assertEquals(0, t.getInt("missing"), "없는 키는 0");
-        assertEquals(0, t.getInt("s"), "종류가 다르면 0");
-        assertEquals("", t.getString("n"), "문자열 아닌 값의 getString 은 빈 문자열");
-        assertTrue(t.getBoolean("b"));
-        assertEquals(id, t.getUUID("id"));
-        var bad = assertThrows(IllegalArgumentException.class, () -> t.getUUID("n"));
-        assertEquals("Expected UUID-Tag to be of type INT[], but found INT.", bad.getMessage(), "바닐라 NbtUtils.loadUUID 문구(TagType 이름)");
-        assertThrows(NullPointerException.class, () -> t.getUUID("missing"), "바닐라처럼 없는 키는 NPE");
-        assertEquals(2, t.getList("l", Tag.TAG_STRING).size());
-        assertEquals(0, t.getList("l", Tag.TAG_INT).size(), "다른 원소 종류로 읽으면 빈 목록");
-        assertEquals(1.5, t.getCompound("c").getDouble("d"));
-        assertTrue(t.contains("n", Tag.TAG_ANY_NUMERIC));
+        assertEquals(java.util.Optional.of(7), t.getInt("n"));
+        assertEquals(java.util.Optional.empty(), t.getInt("missing"), "없는 키는 빈 값");
+        assertEquals(0, t.getIntOr("s", 0), "종류가 다르면 기본값");
+        assertEquals("", t.getStringOr("n", ""), "문자열 아닌 값은 기본값");
+        assertTrue(t.getBooleanOr("b", false));
+        assertEquals(id, NbtUuids.get(t, "id"));
+        assertEquals(2, t.getListOrEmpty("l").size());
+        assertEquals("x", t.getListOrEmpty("l").getStringOr(0, ""));
+        assertEquals(1.5, t.getCompoundOrEmpty("c").getDoubleOr("d", 0.0));
+        assertTrue(t.get("n") instanceof net.minecraft.nbt.NumericTag);
 
         // Furnace NBT 로 갔다 와도 같다
         assertEquals(t, NbtBridge.fromFurnace(NbtBridge.toFurnace(t)));
         assertEquals(t, CompoundTag.fromFurnace(t.furnace()));
         CompoundTag copy = t.copy();
-        copy.getCompound("c").putInt("z", 1);
-        assertFalse(t.getCompound("c").contains("z"), "copy 는 깊은 사본");
+        copy.getCompoundOrEmpty("c").putInt("z", 1);
+        assertFalse(t.getCompoundOrEmpty("c").contains("z"), "copy 는 깊은 사본");
 
         // 수 변환은 바닐라 규칙(DoubleTag 는 floor, FloatTag 는 (long) 자르기)
-        assertEquals(-2L, DoubleTag.valueOf(-1.5).getAsLong());
-        assertEquals(-1L, FloatTag.valueOf(-1.5F).getAsLong());
-        assertEquals(-2, FloatTag.valueOf(-1.5F).getAsInt());
+        assertEquals(-2L, DoubleTag.valueOf(-1.5).longValue());
+        assertEquals(-1L, FloatTag.valueOf(-1.5F).longValue());
+        assertEquals(-2, FloatTag.valueOf(-1.5F).intValue());
         assertSame(IntTag.valueOf(5), IntTag.valueOf(5), "-128..1023 캐시");
 
-        CompoundTag parsed = TagParser.parseTag("{n:7,s:\"hi\",c:{d:1.5d}}");
-        assertEquals(7, parsed.getInt("n"));
-        assertEquals("hi", parsed.getString("s"));
-        assertEquals(1.5, parsed.getCompound("c").getDouble("d"));
-        assertThrows(com.mojang.brigadier.exceptions.CommandSyntaxException.class, () -> TagParser.parseTag("{n:"));
+        CompoundTag parsed = TagParser.parseCompoundFully("{n:7,s:\"hi\",c:{d:1.5d}}");
+        assertEquals(7, parsed.getIntOr("n", 0));
+        assertEquals("hi", parsed.getStringOr("s", ""));
+        assertEquals(1.5, parsed.getCompoundOrEmpty("c").getDoubleOr("d", 0.0));
+        assertThrows(com.mojang.brigadier.exceptions.CommandSyntaxException.class, () -> TagParser.parseCompoundFully("{n:"));
     }
 
     @Test

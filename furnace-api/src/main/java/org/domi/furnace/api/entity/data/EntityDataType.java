@@ -1,4 +1,4 @@
-// 엔티티 메타데이터 값 종류(바닐라 EntityDataSerializers 31종). 이름은 바닐라 필드 이름을 소문자로 쓴 것이며 버전과 상관없다.
+// 엔티티 메타데이터 값 종류(바닐라 EntityDataSerializers 37종). 이름은 바닐라 필드 이름을 소문자로 쓴 것이며 버전과 상관없다.
 // 와이어 번호(직렬화기 id)는 서버가 버전마다 정하며 API 에는 드러나지 않는다.
 //
 // 자바 값은 다음과 같다.
@@ -46,11 +46,11 @@ public final class EntityDataType<T> {
     public static final EntityDataType<BlockPos> BLOCK_POS = of("block_pos", BlockPos.class);
     public static final EntityDataType<Optional<BlockPos>> OPTIONAL_BLOCK_POS = optional("optional_block_pos", BlockPos.class);
     public static final EntityDataType<Direction> DIRECTION = of("direction", Direction.class);
-    public static final EntityDataType<Optional<UUID>> OPTIONAL_UUID = optional("optional_uuid", UUID.class);
+    /** 1.21.5 에서 optional_uuid 가 생물 참조가 됐다. 와이어와 자바 값(UUID)은 같다. */
+    public static final EntityDataType<Optional<UUID>> OPTIONAL_LIVING_ENTITY_REFERENCE = optional("optional_living_entity_reference", UUID.class);
     public static final EntityDataType<BlockData> BLOCK_STATE = of("block_state", BlockData.class);
     /** 비어 있으면 Optional.empty() 다. 공기와 같으며, 바닐라도 공기를 "없음"으로 보낸다. */
     public static final EntityDataType<Optional<BlockData>> OPTIONAL_BLOCK_STATE = optional("optional_block_state", BlockData.class);
-    public static final EntityDataType<NbtCompound> COMPOUND_TAG = of("compound_tag", NbtCompound.class);
     public static final EntityDataType<Particle> PARTICLE = of("particle", Particle.class);
     public static final EntityDataType<List<Particle>> PARTICLES = list("particles", Particle.class);
     public static final EntityDataType<VillagerData> VILLAGER_DATA = of("villager_data", VillagerData.class);
@@ -59,14 +59,22 @@ public final class EntityDataType<T> {
             v -> v instanceof OptionalInt o && (o.isEmpty() || o.getAsInt() >= 0));
     public static final EntityDataType<Pose> POSE = of("pose", Pose.class);
     public static final EntityDataType<String> CAT_VARIANT = of("cat_variant", String.class);
+    public static final EntityDataType<String> COW_VARIANT = of("cow_variant", String.class);
     public static final EntityDataType<String> WOLF_VARIANT = of("wolf_variant", String.class);
+    public static final EntityDataType<String> WOLF_SOUND_VARIANT = of("wolf_sound_variant", String.class);
     public static final EntityDataType<String> FROG_VARIANT = of("frog_variant", String.class);
+    public static final EntityDataType<String> PIG_VARIANT = of("pig_variant", String.class);
+    public static final EntityDataType<String> CHICKEN_VARIANT = of("chicken_variant", String.class);
     public static final EntityDataType<Optional<GlobalPos>> OPTIONAL_GLOBAL_POS = optional("optional_global_pos", GlobalPos.class);
     public static final EntityDataType<String> PAINTING_VARIANT = of("painting_variant", String.class);
     public static final EntityDataType<String> SNIFFER_STATE = of("sniffer_state", String.class);
     public static final EntityDataType<String> ARMADILLO_STATE = of("armadillo_state", String.class);
+    public static final EntityDataType<String> COPPER_GOLEM_STATE = of("copper_golem_state", String.class);
+    public static final EntityDataType<String> WEATHERING_COPPER_STATE = of("weathering_copper_state", String.class);
     public static final EntityDataType<Vector3f> VECTOR3 = of("vector3", Vector3f.class);
     public static final EntityDataType<Quaternionf> QUATERNION = of("quaternion", Quaternionf.class);
+    /** 머리·마네킹의 프로필. 값은 profile 컴포넌트를 저장하는 꼴의 NBT(빈 프로필은 빈 태그). */
+    public static final EntityDataType<NbtCompound> RESOLVABLE_PROFILE = of("resolvable_profile", NbtCompound.class);
 
     private final String name;
     private final Class<?> valueClass;
@@ -114,7 +122,7 @@ public final class EntityDataType<T> {
 
     public static EntityDataType<?> byName(String name) { return BY_NAME.get(name); }
 
-    /** 31종 전부(바닐라 등록 순서). */
+    /** 37종 전부(바닐라 등록 순서). */
     public static java.util.Collection<EntityDataType<?>> all() { return Collections.unmodifiableCollection(BY_NAME.values()); }
 
     @Override

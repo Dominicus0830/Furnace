@@ -380,7 +380,7 @@ class AdvancementTriggerWiringTest {
         public double[] steppingOnPos() { return new double[] {1.5, 63.5, 0.5}; }
         public double[] movementAffectedByPos() { return new double[] {1.5, 62.0, 0.5}; }
         public double[] velocity() { return new double[] {0.15, 0.0, 0.0}; }   // 초당 3 블록
-        public float fallDistance() { return fall; }
+        public double fallDistance() { return fall; }
         public String team() { return team; }
         public int tickCount() { return tick; }
         public org.domi.furnace.server.net.io.nbt.NbtCompound nbt() {
@@ -414,7 +414,7 @@ class AdvancementTriggerWiringTest {
         bad.add(new Full() { public String team() { return "blue"; } });
         bad.add(new Full() { public int tickCount() { return 41; } });
         bad.add(new Full() { public double[] velocity() { return new double[] {0.05, 0.0, 0.0}; } });   // 초당 1 블록
-        bad.add(new Full() { public float fallDistance() { return 0.5F; } });
+        bad.add(new Full() { public double fallDistance() { return 0.5F; } });
         bad.add(new Full() { public double[] steppingOnPos() { return new double[] {1.5, 70.5, 0.5}; } });
         bad.add(new Full() { public double[] movementAffectedByPos() { return new double[] {1.5, 63.0, 0.5}; } });
         bad.add(new Full() { public List<LootStack> slotItems(String range) { return List.of(stack("minecraft:stone")); } });

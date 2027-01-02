@@ -34,8 +34,8 @@ public class RedstoneTorchBlock extends BaseTorchBlock {
     protected Orientation randomOrientation(BlockLevel level, int state) { return ExperimentalRedstoneUtils.initialOrientation(level, -1, Dir.UP); }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved) notifyNeighbors(level, pos, state);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (!movedByPiston) notifyNeighbors(level, pos, state);
     }
 
     @Override

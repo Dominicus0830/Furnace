@@ -27,7 +27,7 @@ public final class NmsEntityCopies {
             default -> { }
         }
         if (tag.get("Passengers") instanceof ListTag list)
-            for (int i = 0; i < list.size(); i++) strip(list.getCompound(i), list.getCompound(i).getString("id"));
+            for (int i = 0; i < list.size(); i++) strip(list.getCompoundOrEmpty(i), list.getCompoundOrEmpty(i).getStringOr("id", ""));
     }
 
     /** 바닐라 {@code LivingEntity#collidableExemptions}(CraftBukkit): 넣고 빼면 서버의 목록이 곧바로 바뀐다. */

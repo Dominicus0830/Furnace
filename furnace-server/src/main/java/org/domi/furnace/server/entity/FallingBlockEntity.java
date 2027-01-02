@@ -239,7 +239,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
     private ItemStack itemStack() { return new ItemStack(BlockItems.asItemId(B.block(blockState)), 1); }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         if (!hurtEntities) return false;
         int i = (int) Math.ceil(distance - 1.0F);
         if (i < 0) return false;
@@ -276,17 +276,13 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
     protected void readAdditionalSaveData(NbtCompound tag) {
         if (tag.tags().get("BlockState") instanceof NbtCompound c) blockState = org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c);
         time = tag.getIntOr0("Time");
-        if (tag.containsNumber("HurtEntities")) {
-            hurtEntities = tag.getBoolean("HurtEntities");
-            fallDamagePerDistance = tag.getFloat("FallHurtAmount");
-            fallDamageMax = tag.getIntOr0("FallHurtMax");
-        } else if (isAnvil(blockState)) {
-            hurtEntities = true;
-        }
-        if (tag.containsNumber("DropItem")) dropItem = tag.getBoolean("DropItem");
+        // 1.21.8: 없는 값은 기본값(HurtEntities 는 모루면 참)
+        hurtEntities = tag.containsNumber("HurtEntities") ? tag.getBoolean("HurtEntities") : isAnvil(blockState);
+        fallDamagePerDistance = tag.containsNumber("FallHurtAmount") ? tag.getFloat("FallHurtAmount") : 0.0F;
+        fallDamageMax = tag.containsNumber("FallHurtMax") ? tag.getIntOr0("FallHurtMax") : 40;
+        dropItem = !tag.containsNumber("DropItem") || tag.getBoolean("DropItem");
         cancelDrop = tag.getBoolean("CancelDrop");
         // Paper filter-bad-tile-entity-nbt-from-falling-blocks(기본 켬): 명령·구조물·직소 블록의 데이터는 받지 않는다
         if (tag.tags().get("TileEntityData") instanceof NbtCompound c && !org.domi.furnace.server.block.BlockBreaking.isGameMasterBlock(blockState)) blockData = c.copy();
-        if (B.isAir(blockState)) blockState = B.defaultState("sand");
     }
 }

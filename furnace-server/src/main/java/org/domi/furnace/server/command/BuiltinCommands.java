@@ -22,6 +22,7 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.DataCommands.register(d);
         org.domi.furnace.server.command.builtin.DataPackCommands.registerDataPack(d);
         org.domi.furnace.server.command.builtin.DebugCommand.register(d);
+        org.domi.furnace.server.command.builtin.DialogCommand.register(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerDefaultGameMode(d);
         org.domi.furnace.server.command.builtin.WorldCommands.registerDifficulty(d);
         org.domi.furnace.server.command.builtin.EffectCommand.register(d);
@@ -59,6 +60,8 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.ScheduleCommand.register(d);
         org.domi.furnace.server.command.builtin.ScoreboardCommand.register(d);
         ServerCommands.registerSeed(d);
+        org.domi.furnace.server.command.builtin.VersionCommand.register(d);
+        org.domi.furnace.server.command.builtin.WaypointCommand.register(d);
         org.domi.furnace.server.command.builtin.BlockCommands.registerSetBlock(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerSpawnPoint(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerSetWorldSpawn(d);
@@ -93,6 +96,7 @@ final class BuiltinCommands {
         ServerCommands.registerSetIdleTimeout(d);
         ServerCommands.registerStop(d);
         org.domi.furnace.server.command.builtin.TransferCommand.register(d);
+        org.domi.furnace.server.command.builtin.TestCommand.register(d);
         PlayerListCommands.registerWhitelist(d);
         allowGrantedPermissions(d);
         registerNamespacedAliases(d);

@@ -59,7 +59,7 @@ public class FarmBlock extends BlockBehavior {
      * 엔티티든(아이템도) 내려앉을 때마다 뽑는다.
      */
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, double fallDistance) {
         if (level.random().nextFloat() < fallDistance - 0.5F && entity.isLiving() && level.gameRule("mobGriefing")
                 && entity.bbWidth() * entity.bbWidth() * entity.bbHeight() > 0.512F) {
             // CraftBukkit: EntityChangeBlockEvent(새 상태 흙)를 막으면 밟지 않는다. 낙하 피해는 그대로 — CraftBukkit 은 super.fallOn 을 맨 위로 옮겨
@@ -74,7 +74,7 @@ public class FarmBlock extends BlockBehavior {
      * 플레이어가 내려앉았을 때의 fallOn(플레이어는 Entity 가 아니라 따로 부른다). 플레이어는 mobGriefing 과 상관없이 밟는다.
      * 낙하 피해(super.fallOn)는 PlayerVitals 가 처리한다.
      */
-    public static void playerFallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.block.BlockActor player, float fallDistance,
+    public static void playerFallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.block.BlockActor player, double fallDistance,
                                     double bbWidth, double bbHeight) {
         // CraftBukkit: PlayerInteractEvent(PHYSICAL)나 EntityChangeBlockEvent(새 상태 흙)를 막으면 밟지 않는다(낙하 피해는 따로 처리된다 — Paper 도 막혀도 피해를 준다)
         if (level.random().nextFloat() < fallDistance - 0.5F && (float) (bbWidth * bbWidth * bbHeight) > 0.512F

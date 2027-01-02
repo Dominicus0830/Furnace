@@ -41,14 +41,17 @@ class EntityNbtRoundTripTest {
         t.put("Pos", doubles(0.5, -60.0, 0.5));
         t.put("Motion", doubles(0.0, -0.0784000015258789, 0.0));
         t.put("Rotation", floats(90.0F, 0.0F));
-        t.putFloat("FallDistance", 0.0F);
+        t.putDouble("fall_distance", 0.0);
         t.putShort("Fire", (short) -1);
         t.putShort("Air", (short) 300);
         t.putBoolean("OnGround", true);
         t.putBoolean("Invulnerable", false);
         t.putInt("PortalCooldown", 0);
         t.putIntArray("UUID", new int[]{1, 2, 3, 4});
-        t.putString("CustomName", "{\"color\":\"gold\",\"text\":\"Bessie\"}");
+        NbtCompound name = new NbtCompound();
+        name.putString("color", "gold");
+        name.putString("text", "Bessie");
+        t.put("CustomName", name);
         t.putBoolean("CustomNameVisible", true);
         t.putBoolean("Silent", true);
         t.putBoolean("NoGravity", true);
@@ -81,8 +84,10 @@ class EntityNbtRoundTripTest {
         NbtCompound leash = new NbtCompound();
         leash.putIntArray("UUID", new int[]{5, 6, 7, 8});
         t.putCompound("leash", leash);
-        t.put("ArmorDropChances", floats(0.085F, 0.085F, 0.085F, 2.0F));
-        t.put("HandDropChances", floats(2.0F, 0.085F));
+        NbtCompound chances = new NbtCompound();
+        chances.putFloat("head", 2.0F);
+        chances.putFloat("mainhand", 2.0F);
+        t.put("drop_chances", chances);
         return t;
     }
 
@@ -138,8 +143,7 @@ class EntityNbtRoundTripTest {
         NbtCompound out = e.save();
         for (String k : new String[]{"CustomName", "CustomNameVisible", "Glowing", "HasVisualFire"}) assertFalse(out.contains(k), k);
         e.setCustomName(Text.text("Moo"));
-        assertEquals("Moo", org.domi.furnace.api.text.serializer.JsonTextSerializer.json()
-                .deserialize((String) e.save().tags().get("CustomName")).getString());
+        assertEquals("Moo", e.save().tags().get("CustomName"));   // 꾸밈 없는 글은 문자열 태그
     }
 
     @Test
@@ -189,16 +193,12 @@ class EntityNbtRoundTripTest {
     void mobEquipmentChancesAndPassengersRoundTrip() {
         var level = new BlockPlacementTest.TestLevel();
         NbtCompound in = vanillaCow();
-        NbtList hands = new NbtList(NbtIo.TAG_COMPOUND);
         NbtCompound sword = new NbtCompound();
         sword.putString("id", "minecraft:iron_sword");
         sword.putInt("count", 1);
-        hands.add(sword);
-        hands.add(new NbtCompound());
-        in.put("HandItems", hands);
-        NbtList armor = new NbtList(NbtIo.TAG_COMPOUND);
-        for (int i = 0; i < 4; i++) armor.add(new NbtCompound());
-        in.put("ArmorItems", armor);
+        NbtCompound worn = new NbtCompound();
+        worn.put("mainhand", sword);
+        in.put("equipment", worn);
         NbtCompound rider = new NbtCompound();
         rider.putString("id", "minecraft:chicken");
         rider.put("Pos", doubles(0.5, -59.0, 0.5));
@@ -208,8 +208,7 @@ class EntityNbtRoundTripTest {
         in.put("Passengers", pass);
         Entity e = Entities.load(level, in);
         NbtCompound out = e.save();
-        assertTrue(same(in.tags().get("HandItems"), out.tags().get("HandItems")), "HandItems " + out.tags().get("HandItems"));
-        assertTrue(same(in.tags().get("ArmorItems"), out.tags().get("ArmorItems")));
+        assertTrue(same(in.tags().get("equipment"), out.tags().get("equipment")), "equipment " + out.tags().get("equipment"));
         assertEquals(1, out.getList("Passengers").size());
         assertEquals("minecraft:chicken", ((NbtCompound) out.getList("Passengers").get(0)).getString("id"));
         // 두 번째 왕복도 같다
@@ -221,16 +220,16 @@ class EntityNbtRoundTripTest {
     @Test
     void summonSnbtThenDataGetKeepsKeys() throws Exception {
         NbtCompound in = (NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.thaw(org.domi.furnace.server.command.arguments.TagParser.parseTag(
-                "{id:\"minecraft:zombie\",Pos:[0.5d,-60.0d,0.5d],CustomName:'\"Z\"',CustomNameVisible:1b,Glowing:1b,HasVisualFire:1b,Silent:1b,"
+                "{id:\"minecraft:zombie\",Pos:[0.5d,-60.0d,0.5d],CustomName:\"Z\",CustomNameVisible:1b,Glowing:1b,HasVisualFire:1b,Silent:1b,"
                 + "AbsorptionAmount:3.0f,Health:12.0f,Tags:[\"a\"],DeathLootTable:\"minecraft:entities/sheep\",DeathLootTableSeed:5L,"
                 + "active_effects:[{id:\"minecraft:speed\",amplifier:1b,duration:600,show_icon:1b}],"
-                + "HandItems:[{id:\"minecraft:iron_sword\",count:1},{}],HandDropChances:[1.0f,0.5f],ArmorDropChances:[0.0f,0.0f,0.0f,0.0f],"
+                + "equipment:{mainhand:{id:\"minecraft:iron_sword\",count:1}},drop_chances:{mainhand:1.0f,offhand:0.5f,head:0.0f},"
                 + "CanPickUpLoot:1b,PersistenceRequired:1b,LeftHanded:1b,NoAI:1b}"));
         var level = new BlockPlacementTest.TestLevel();
         Entity e = Entities.load(level, in);
         NbtCompound out = e.save();
         for (String k : new String[]{"CustomName", "CustomNameVisible", "Glowing", "HasVisualFire", "Silent", "AbsorptionAmount", "Tags",
-                "DeathLootTable", "DeathLootTableSeed", "active_effects", "HandItems", "HandDropChances", "ArmorDropChances", "CanPickUpLoot",
+                "DeathLootTable", "DeathLootTableSeed", "active_effects", "equipment", "drop_chances", "CanPickUpLoot",
                 "PersistenceRequired", "LeftHanded", "NoAI"}) {
             assertTrue(out.contains(k), "빠진 키: " + k);
             assertTrue(same(in.tags().get(k), out.tags().get(k)), "다른 값: " + k + " " + in.tags().get(k) + " → " + out.tags().get(k));

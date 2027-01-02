@@ -24,12 +24,6 @@ public class MovingPistonBlock extends BaseEntityBlock {
 
     public MovingPistonBlock(int block) { super(block); }
 
-    /** onRemove: 다른 블록이 되면 움직이던 블록 엔티티를 바로 끝낸다(super 를 부르지 않는다 — 바닐라 그대로). */
-    @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof PistonMovingBlockEntity m) m.finalTick(level);
-    }
-
     /** destroy: 이 자리가 부서지면 뒤의 늘어난 피스톤 몸통을 없앤다. */
     @Override
     public void destroy(BlockLevel level, Pos pos, int state) {

@@ -13,8 +13,20 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.HangingEntity")
 public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
-    /** BlockAttachedEntity.ignoreExplosion: 블록 같은 엔티티를 건드리지 않는 폭발(윈드 차지·물속)은 그냥 지나간다. */
-    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) { return !explosion.shouldAffectBlocklikeEntities(); }
+    /** 바닐라 HangingEntity.DATA_DIRECTION. */
+    public static final int DATA_DIRECTION = EntityDataIds.HangingEntity_DATA_DIRECTION;
+
+    /** BlockAttachedEntity.ignoreExplosion: 터뜨린 엔티티가 물속이거나, 블록 같은 엔티티를 건드리지 않는 폭발(윈드 차지·물속)은 그냥 지나간다. */
+    @Override public boolean ignoreExplosion(org.domi.furnace.server.block.Explosion explosion) {
+        var direct = explosion.directSource();
+        return direct != null && direct.isInWater() || !explosion.shouldAffectBlocklikeEntities();
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_DIRECTION, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_DIRECTION, Dir.SOUTH);
+    }
 
     /** BlockAttachedEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
     @Override
@@ -78,6 +90,7 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     /** 방향을 정하고 회전·상자를 맞춘다(수평만 있는 종류는 호출 쪽이 검사). */
     protected void setDirection(int dir) {
         direction = dir;
+        entityData.set(DATA_DIRECTION, dir);
         if (Dir.horizontal(dir)) {
             setXRot(0.0F);
             setYRot(Dir.to2D(dir) * 90);
@@ -91,11 +104,11 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     }
 
     /**
-     * 바닐라 HangingEntity#rotate(Rotation): 걸린 방향이 수평이면 방향만 돌린다(각도·상자는 그대로 — 바닐라도 필드만 바꾼다).
+     * 바닐라 HangingEntity#rotate(Rotation): 걸린 방향이 수평이면 방향을 돌리고 각도·상자를 다시 맞춘다.
      * 돌려줌은 wrapDegrees(yRot) 에 돌림을 더한 값. {@code rotation} 은 Rotation 서수(0 없음·1 시계 90·2 180·3 반시계 90).
      */
     public float rotate(int rotation) {
-        direction = rotatedDirection(direction, rotation);
+        if (Dir.horizontal(direction)) setDirection(rotatedDirection(direction, rotation));
         return org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yRot()) + rotateDegrees(rotation);
     }
 
@@ -231,14 +244,16 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         Pos p = blockPos == null ? new Pos(0, 0, 0) : blockPos;
-        tag.putInt("TileX", p.x());
-        tag.putInt("TileY", p.y());
-        tag.putInt("TileZ", p.z());
+        tag.putIntArray("block_pos", new int[] {p.x(), p.y(), p.z()});
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        blockPos = new Pos(tag.getIntOr0("TileX"), tag.getIntOr0("TileY"), tag.getIntOr0("TileZ"));
+        // 지금 자리에서 16칸 안일 때만 받는다(아니면 위치에서 정한 칸 그대로)
+        if (tag.tags().get("block_pos") instanceof int[] p && p.length == 3) {
+            double dx = p[0] - Math.floor(x()), dy = p[1] - Math.floor(y()), dz = p[2] - Math.floor(z());
+            if (dx * dx + dy * dy + dz * dz < 256.0) blockPos = new Pos(p[0], p[1], p[2]);
+        }
     }
 
 }

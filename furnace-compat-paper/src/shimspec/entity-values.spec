@@ -98,6 +98,7 @@ class net.minecraft.world.entity.player.Abilities
   getWalkingSpeed -> @hand read=any
 
 # 1.21.5 부터 생긴 값 형식: 전체 껍데기의 Paper 몸통이 이긴다
+# 엔티티를 UUID 나 객체로 쥐는 손잡이 — 서버 칸과 오가는 것은 NmsEntityReferences
 class net.minecraft.world.level.entity.UniquelyIdentifyable
   getUUID
   isRemoved

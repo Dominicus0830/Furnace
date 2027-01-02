@@ -39,10 +39,6 @@ final class EntityDataBridge {
             try {
                 EntityDataSerializer<?> s = (EntityDataSerializer<?>) f.get(null);
                 String n = f.getName().toLowerCase(Locale.ROOT);
-                if (n.equals("optional_living_entity_reference")) {
-                    BY_NAME.put(n, s);   // 칸 번호표(entity_data/ids)의 바닐라 이름
-                    n = "optional_uuid";   // API 값 종류는 UUID 를 옮긴다
-                }
                 NAMES.put(s, n);
                 BY_NAME.put(n, s);
             } catch (IllegalAccessException e) {
@@ -78,7 +74,7 @@ final class EntityDataBridge {
         SchemaPacketReverse.need(v, at);   // 바닐라 직렬화도 null 값은 쓰다 실패한다(Optional 종류는 Optional.empty())
         return switch (name) {
             case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
-            case "optional_uuid" -> ((Optional<?>) v).map(r -> ((net.minecraft.world.entity.EntityReference<?>) r).getUUID());
+            case "optional_living_entity_reference" -> ((Optional<?>) v).map(r -> ((net.minecraft.world.entity.EntityReference<?>) r).getUUID());
             case "component" -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) v);
             case "optional_component" -> ((Optional<?>) v).map(c -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) c));
             case "item_stack" -> ((net.minecraft.world.item.ItemStack) v).furnaceValue();
@@ -91,10 +87,11 @@ final class EntityDataBridge {
             case "direction" -> org.domi.furnace.api.world.Direction.valueOf(((net.minecraft.core.Direction) v).name());
             case "block_state" -> blockData(v, at);
             case "optional_block_state" -> ((Optional<?>) v).map(s -> blockData(s, at));
-            case "compound_tag" -> ((net.minecraft.nbt.CompoundTag) v).furnace();
             case "pose" -> org.domi.furnace.api.entity.Pose.byId(((net.minecraft.world.entity.Pose) v).id());
             case "sniffer_state" -> ((net.minecraft.world.entity.animal.sniffer.Sniffer.State) v).name().toLowerCase(Locale.ROOT);
             case "armadillo_state" -> ((net.minecraft.world.entity.animal.armadillo.Armadillo.ArmadilloState) v).name().toLowerCase(Locale.ROOT);
+            case "copper_golem_state" -> ((net.minecraft.world.entity.animal.coppergolem.CopperGolemState) v).name().toLowerCase(Locale.ROOT);
+            case "weathering_copper_state" -> ((net.minecraft.world.level.block.WeatheringCopper.WeatherState) v).name().toLowerCase(Locale.ROOT);
             case "particle" -> NmsParticles.toApi((net.minecraft.core.particles.ParticleOptions) v, at);
             case "particles" -> ((List<?>) v).stream().map(o -> NmsParticles.toApi((net.minecraft.core.particles.ParticleOptions) o, at)).toList();
             case "villager_data" -> villagerData((net.minecraft.world.entity.npc.VillagerData) v);
@@ -133,7 +130,7 @@ final class EntityDataBridge {
     static Object toShim(String name, Object v, String at) {
         return switch (name) {
             case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
-            case "optional_uuid" -> ((Optional<?>) v).map(u -> net.minecraft.world.entity.EntityReference.<net.minecraft.world.entity.LivingEntity>of((java.util.UUID) u));
+            case "optional_living_entity_reference" -> ((Optional<?>) v).map(u -> net.minecraft.world.entity.EntityReference.<net.minecraft.world.entity.LivingEntity>of((java.util.UUID) u));
             case "component" -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) v);
             case "optional_component" -> ((Optional<?>) v).map(t -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) t));
             case "item_stack" -> SchemaPacketReverse.itemStack(v, at);
@@ -146,10 +143,11 @@ final class EntityDataBridge {
             case "direction" -> net.minecraft.core.Direction.valueOf(((org.domi.furnace.api.world.Direction) v).name());
             case "block_state" -> SchemaPacketReverse.blockState(v, at);
             case "optional_block_state" -> ((Optional<?>) v).map(b -> SchemaPacketReverse.blockState(b, at));
-            case "compound_tag" -> net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) v);
             case "pose" -> net.minecraft.world.entity.Pose.byId(((org.domi.furnace.api.entity.Pose) v).id());
             case "sniffer_state" -> net.minecraft.world.entity.animal.sniffer.Sniffer.State.valueOf(((String) v).toUpperCase(Locale.ROOT));
             case "armadillo_state" -> net.minecraft.world.entity.animal.armadillo.Armadillo.ArmadilloState.valueOf(((String) v).toUpperCase(Locale.ROOT));
+            case "copper_golem_state" -> net.minecraft.world.entity.animal.coppergolem.CopperGolemState.valueOf(((String) v).toUpperCase(Locale.ROOT));
+            case "weathering_copper_state" -> net.minecraft.world.level.block.WeatheringCopper.WeatherState.valueOf(((String) v).toUpperCase(Locale.ROOT));
             case "particle" -> NmsParticles.fromApi((org.domi.furnace.api.particle.Particle) v, at);
             case "particles" -> ((List<?>) v).stream().map(o -> NmsParticles.fromApi((org.domi.furnace.api.particle.Particle) o, at)).toList();
             case "villager_data" -> villagerData((org.domi.furnace.api.entity.data.VillagerData) v);
@@ -196,9 +194,9 @@ final class EntityDataBridge {
     static String name(EntityDataSerializer<?> s) { return NAMES.get(s); }
 
     /** 두 방향 모두 되는 값 종류 이름. */
-    private static final java.util.Set<String> BRIDGED = java.util.Set.of("byte", "int", "long", "float", "string", "boolean", "optional_uuid", "optional_unsigned_int", "component", "optional_component",
-                "item_stack", "rotations", "block_pos", "optional_block_pos", "direction", "block_state", "optional_block_state", "compound_tag", "pose",
-                "sniffer_state", "armadillo_state", "villager_data", "cat_variant", "frog_variant", "wolf_variant", "painting_variant",
+    private static final java.util.Set<String> BRIDGED = java.util.Set.of("byte", "int", "long", "float", "string", "boolean", "optional_living_entity_reference", "optional_unsigned_int", "component", "optional_component",
+                "item_stack", "rotations", "block_pos", "optional_block_pos", "direction", "block_state", "optional_block_state", "pose",
+                "sniffer_state", "armadillo_state", "copper_golem_state", "weathering_copper_state", "villager_data", "cat_variant", "frog_variant", "wolf_variant", "painting_variant",
                 "vector3", "quaternion", "optional_global_pos", "particle", "particles");
 
     /** 시험용: 두 방향 모두 되는 값 종류 이름. */

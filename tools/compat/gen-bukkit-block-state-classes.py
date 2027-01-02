@@ -80,7 +80,11 @@ def main():
 
     # 3) 종류별 클래스와 만들기 표
     done, cases = set(), []
+    abstract_names = {a[0] for a in abstracts}
     for be, name, parent, iface in types:
+        if name in abstract_names:   # 전용 클래스가 없는 종류: 추상 칸의 익명 하위 형
+            cases.append(f'            case "minecraft:{be}" -> new {CRAFT_PKG}.{name}(dimension, pos, data) {{}};')
+            continue
         if name not in done:
             done.add(name)
             path = path_of(craft_fq(name))

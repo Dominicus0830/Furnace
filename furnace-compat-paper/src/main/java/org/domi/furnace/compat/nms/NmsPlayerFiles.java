@@ -195,7 +195,7 @@ public final class NmsPlayerFiles {
                 await(connected(player).loadData(), "PlayerDataStorage#load");
                 return tag;
             }
-            player.load(tag.get());
+            player.furnaceLoad(tag.get());
             player.furnaceFileBase(player.furnaceSaveTag());
             return tag;
         });
@@ -212,7 +212,7 @@ public final class NmsPlayerFiles {
         UUID id = player.getUUID();
         editing(id, () -> {
             CompoundTag base = player.furnaceFileBase();
-            CompoundTag now = player.saveWithoutId(new CompoundTag());
+            CompoundTag now = player.furnaceSaveWithoutId(new CompoundTag());
             port().write(id, file -> (base == null || file == null ? now : merge(base, now, CompoundTag.fromFurnace(file))).furnace());
             player.furnaceFileBase(player.furnaceSaveTag());
             return null;
@@ -222,8 +222,8 @@ public final class NmsPlayerFiles {
     /** base → now 에서 달라진 키만 file 에 옮긴다. 묶음끼리는 안쪽 키마다(bukkit·Paper 묶음의 다른 플러그인 키가 남는다). */
     static CompoundTag merge(CompoundTag base, CompoundTag now, CompoundTag file) {
         CompoundTag out = file.copy();
-        for (String k : base.getAllKeys()) if (!now.contains(k)) out.remove(k);
-        for (String k : now.getAllKeys()) {
+        for (String k : base.keySet()) if (!now.contains(k)) out.remove(k);
+        for (String k : now.keySet()) {
             Tag n = now.get(k), b = base.get(k);
             if (n.equals(b)) continue;
             if (n instanceof CompoundTag nc && b instanceof CompoundTag bc && out.get(k) instanceof CompoundTag fc) out.put(k, merge(bc, nc, fc));

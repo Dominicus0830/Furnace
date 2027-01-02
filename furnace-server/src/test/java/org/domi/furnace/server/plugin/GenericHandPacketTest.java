@@ -103,7 +103,7 @@ class GenericHandPacketTest {
         vanilla("000000c00000500403020f6d696e6563726166743a686f757365fd0030300100020301783f00000094b4e4f4cb0305",
                 g(Serverbound.SET_STRUCTURE_BLOCK, "pos", new BlockPos(3, 4, 5), "update_type", "SCAN_AREA", "mode", "CORNER", "name", "minecraft:house",
                         "offset", new BlockPos(-3, 0, 48), "size", new BlockPos(48, 1, 0), "mirror", "FRONT_BACK", "rotation", "COUNTERCLOCKWISE_90", "data", "x",
-                        "integrity", 0.5f, "seed", 123456789012L, "ignore_entities", true, "show_air", false, "show_bounding_box", true));
+                        "integrity", 0.5f, "seed", 123456789012L, "ignore_entities", true, "show_air", false, "show_bounding_box", true, "strict", false));
         vanilla("ac020001fffe0003804000", raw(Clientbound.MOVE_ENTITY_POS_ROT, "entity_id", 300, "xa", (short) 1, "ya", (short) -2, "za", (short) 3,
                 "y_rot", (byte) -128, "x_rot", (byte) 64, "on_ground", false));
         vanilla("053ff00000000000004050000000000000c00c000000000000" + "0".repeat(48) + "42b40000c120000000000015", raw(Clientbound.PLAYER_POSITION, "id", 5, "x", 1.0, "y", 64.0, "z", -3.5,
@@ -151,6 +151,11 @@ class GenericHandPacketTest {
                 "tag", new NbtCompound())));
     }
 
+    /** 1.21.5 부터 클릭 패킷의 아이템은 해시만 온다(HashedStack). */
+    private static Optional<PacketStruct> hashed(ItemStack i) {
+        return Optional.of(s("item", i.type(), "count", i.amount(), "added", List.of(), "removed", List.of()));
+    }
+
     @Test
     void listsWithTheirOwnWire() {
         ItemStack dia = new ItemStack("minecraft:diamond", 3);
@@ -166,10 +171,10 @@ class GenericHandPacketTest {
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
         vanilla("0000000123456789038020ff1fa3c222", blocks);
 
-        vanilla("039003fc19010601000503c406000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
-                "button_num", 1, "click_type", "PICKUP_ALL", "changed_slots", List.of(s("slot", 5, "item", dia)), "carried_item", ItemStack.EMPTY));
-        vanilla("0001002400010003c4060000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
-                "click_type", "QUICK_MOVE", "changed_slots", List.of(), "carried_item", dia));
+        vanilla("039003fc19010601000501820703000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
+                "button_num", 1, "click_type", "PICKUP_ALL", "changed_slots", List.of(s("slot", 5, "item", hashed(dia))), "carried_item", Optional.empty()));
+        vanilla("00010024000100018207030000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
+                "click_type", "QUICK_MOVE", "changed_slots", List.of(), "carried_item", hashed(dia)));
     }
 
     @Test
@@ -198,7 +203,7 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(pos.apply(List.of("W"))));
 
         var click = g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0, "click_type", "PICKUP",
-                "changed_slots", List.of(s("slot", 1, "item", dia), s("slot", 1, "item", dia)), "carried_item", dia);
+                "changed_slots", List.of(s("slot", 1, "item", hashed(dia)), s("slot", 1, "item", hashed(dia))), "carried_item", hashed(dia));
         e = assertThrows(IllegalArgumentException.class, () -> body(click));
         assertTrue(e.getMessage().contains("twice"), e.getMessage());
 
@@ -209,7 +214,7 @@ class GenericHandPacketTest {
 
         var structure = g(Serverbound.SET_STRUCTURE_BLOCK, "pos", new BlockPos(0, 0, 0), "update_type", "UPDATE_DATA", "mode", "SAVE", "name", "",
                 "offset", new BlockPos(0, 200, 0), "size", new BlockPos(0, 0, 0), "mirror", "NONE", "rotation", "NONE", "data", "", "integrity", 1f, "seed", 0L,
-                "ignore_entities", false, "show_air", true, "show_bounding_box", false);
+                "ignore_entities", false, "show_air", true, "show_bounding_box", false, "strict", false);
         assertThrows(IllegalArgumentException.class, () -> body(structure), "offset 은 i8");
         // 검토 R1: 바닐라는 data 를 readUtf(128) 로 읽는다
         var ok = structure.with("offset", new BlockPos(0, 0, 0));
@@ -237,15 +242,15 @@ class GenericHandPacketTest {
         // 검토 R3: 바닐라·서버는 Int2ObjectMap — 같은 칸이 다시 오면 마지막 값 하나
         ItemStack dia = new ItemStack("minecraft:diamond", 3);
         String one = body(g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0, "click_type", "PICKUP",
-                "changed_slots", List.of(s("slot", 5, "item", ItemStack.EMPTY)), "carried_item", ItemStack.EMPTY));
+                "changed_slots", List.of(s("slot", 5, "item", Optional.empty())), "carried_item", Optional.empty()));
         String entry = one.substring(14, one.length() - 2);   // 앞 6바이트(창·상태·칸·버튼·종류) + 개수 다음, 0005 + 빈 아이템
         String diaEntry = body(g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0, "click_type", "PICKUP",
-                "changed_slots", List.of(s("slot", 5, "item", dia)), "carried_item", ItemStack.EMPTY));
+                "changed_slots", List.of(s("slot", 5, "item", hashed(dia))), "carried_item", Optional.empty()));
         diaEntry = diaEntry.substring(14, diaEntry.length() - 2);
         String twice = one.substring(0, 12) + "02" + entry + diaEntry + "00";
         var read = (GenericPacket) codec.decode(Serverbound.CONTAINER_CLICK, codec.ids(Serverbound.CONTAINER_CLICK)[0],
                 Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(twice)));
-        assertEquals(List.of(s("slot", 5, "item", dia)), read.get("changed_slots"));
+        assertEquals(List.of(s("slot", 5, "item", hashed(dia))), read.get("changed_slots"));
         body(read);   // 다시 쓸 수 있다
 
         // 검토 R8: 쓰기에 실패하면 버퍼에 아무것도 남기지 않는다
@@ -275,7 +280,7 @@ class GenericHandPacketTest {
         assertTrue(e.getMessage().contains("name"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "HIDE"))));
 
-        vanilla("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
+        vanilla("047465616d0008000248690302011508000248690800000205537465766504416c6578",
                 raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 0, "parameters", Optional.of(s("display_name", hi, "options", 3,
                         "nametag_visibility", "hideForOtherTeams", "collision_rule", "never", "color", "RESET", "player_prefix", hi, "player_suffix", Text.empty())),
                         "players", Optional.of(List.of("Steve", "Alex"))));
@@ -296,7 +301,7 @@ class GenericHandPacketTest {
 
     @Test
     void attributesMapsAndStats() {
-        vanilla("0502153fb999999999999a02136d696e6563726166743a737072696e74696e673fd3333333333333020a6d79706c7567696e3a78bff00000000000000012403400000000000000",
+        vanilla("0502163fb999999999999a02136d696e6563726166743a737072696e74696e673fd3333333333333020a6d79706c7567696e3a78bff00000000000000013403400000000000000",
                 raw(Clientbound.UPDATE_ATTRIBUTES, "entity_id", 5, "attributes", List.of(
                         s("attribute", "minecraft:movement_speed", "base", 0.1, "modifiers", List.of(
                                 s("id", "minecraft:sprinting", "amount", 0.3, "operation", "ADD_MULTIPLIED_TOTAL"),
@@ -321,7 +326,7 @@ class GenericHandPacketTest {
                 body(rawWith(empty, "color_patch", Optional.of(s("width", 128, "height", 128, "start_x", 0, "start_y", 0, "map_colors", new byte[16384])))), "지도 전체 조각");
         // 통계 하나씩(바닐라는 해시 맵이라 둘 이상이면 다시 쓴 순서가 다를 수 있다)
         vanilla("01000103", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3))));
-        vanilla("010815ac02", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:custom", "value", "minecraft:jump", "amount", 300))));
+        vanilla("010816ac02", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:custom", "value", "minecraft:jump", "amount", 300))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.AWARD_STATS, "stats", List.of(
                 s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3), s("type", "mined", "value", "stone", "amount", 4)))), "같은 통계 두 번");
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.AWARD_STATS, "stats", List.of(
@@ -351,11 +356,11 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("k".repeat(129), "x"))), "키는 128자까지");
 
         var signed = g(Serverbound.CHAT_COMMAND_SIGNED, "command", "msg Steve hi", "time_stamp", 1700000000123L, "salt", -5L,
-                "argument_signatures", List.of(s("name", "message", "signature", sig)), "last_seen_messages", s("offset", 3, "acknowledged", 0xF0F01));
-        assertEquals("0c6d73672053746576652068690000018bcfe5687bfffffffffffffffb01076d657373616765" + ByteBufUtil.hexDump(sig) + "03010f0f",
+                "argument_signatures", List.of(s("name", "message", "signature", sig)), "last_seen_messages", s("offset", 3, "acknowledged", 0xF0F01, "checksum", (byte) 5));
+        assertEquals("0c6d73672053746576652068690000018bcfe5687bfffffffffffffffb01076d657373616765" + ByteBufUtil.hexDump(sig) + "03010f0f05",
                 body(signed));
         assertEquals(signed, codec.decode(signed.type(), codec.ids(signed.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(body(signed)))));
-        assertThrows(IllegalArgumentException.class, () -> body(signed.with("last_seen_messages", s("offset", 0, "acknowledged", 1 << 20))), "20비트까지");
+        assertThrows(IllegalArgumentException.class, () -> body(signed.with("last_seen_messages", s("offset", 0, "acknowledged", 1 << 20, "checksum", (byte) 0))), "20비트까지");
 
         var kpg = java.security.KeyPairGenerator.getInstance("RSA");
         kpg.initialize(1024);

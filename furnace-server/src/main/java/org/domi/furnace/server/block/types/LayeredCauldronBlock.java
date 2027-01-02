@@ -34,18 +34,16 @@ public class LayeredCauldronBlock extends AbstractCauldronBlock {
     /** entityInside: 불붙은 엔티티가 내용물에 들어오면 불을 끄고, 만질 수 있으면 handleEntityOnFireInside. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
-        if (entity.isOnFire() && isEntityInsideContent(state, pos, entity)) {
-            entity.clearFire();
-            if (entity.mayInteract(level, pos)) handleEntityOnFireInside(state, level, pos, entity);
-        }
+        var effects = entity.insideEffects();
+        effects.runBefore(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH, () -> {
+            if (entity.isOnFire() && entity.mayInteract(level, pos)) handleEntityOnFireInside(state, level, pos, entity);
+        });
+        effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH, pos);
     }
 
-    /** entityInside 의 플레이어 쪽: 불붙은 플레이어가 내용물에 들어오면 불을 끄고, 만질 수 있으면(mayInteract) 한 단계 줄인다. */
+    /** entityInside 의 플레이어 쪽: 불붙은 플레이어가 닿았고 만질 수 있으면(mayInteract) 한 단계 줄인다(불 끄기는 EXTINGUISH). */
     public void entityInsidePlayer(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Player p, boolean mayInteract) {
-        if (p.isOnFire() && isInsideContent(state, pos, p.y(), p.y() + p.bbHeight())) {
-            p.clearFire();
-            if (mayInteract) handleEntityOnFireInside(state, level, pos, p);
-        }
+        if (p.isOnFire() && mayInteract) handleEntityOnFireInside(state, level, pos, p);
     }
 
     /** handleEntityOnFireInside: 가루눈 가마솥이면 같은 높이의 물 가마솥으로, 아니면 한 단계 줄인다. */

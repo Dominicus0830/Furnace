@@ -2153,8 +2153,8 @@ public final class Region {
             p.sentPassengers = now;
             var pkt = org.domi.furnace.server.net.protocol.play.SetPassengers.of(p);
             p.send(pkt);
-            for (Player o : players.values()) if (o != p && o.tracked().containsKey(p.entityId())) o.send(pkt);
-            for (var r : was) if (r instanceof Player o && !now.contains(o)) o.resyncPosition();
+            // 방금 타거나 내린 플레이어는 Player.startRiding·stopRiding 이 이미 바로 보냈다
+            for (Player o : players.values()) if (o != p && was.contains(o) == now.contains(o) && o.tracked().containsKey(p.entityId())) o.send(pkt);
         }
     }
 
@@ -2337,7 +2337,7 @@ public final class Region {
             int n = frozen ? 0 : collectTickingChunks(zones);
             // 판정(바닐라 1.21.1): 무작위 틱 = TickingTracker ≤ 32(randomTicking), 예약 틱·블록 엔티티 = blockTicking, 블록 이벤트 = blockEventTicking, 엔티티 섹션 = ChunkHolder
             // ENTITY_TICKING(시야 거리 — 버리기·사라짐 검사), 엔티티 틱 = TickingTracker ≤ 31(시뮬레이션 거리 — 엔티티 tick·추적)
-            level.tickBlocks(tickingChunks, n, frozen ? 0 : spawnChunkCount, frozen || n == 0 ? 0 : naturalSpawnChunkCount(), this::randomTicking,
+            level.tickBlocks(tickingChunks, n, frozen ? 0 : spawnChunkCount, frozen || spawnChunkCount == 0 ? 0 : naturalSpawnChunkCount(), this::randomTicking,
                     this::blockTicking, this::blockEventTicking, this::entitySectionTicking, this::entityInRange,
                     pl -> players.containsKey(pl.entityId()), players.values(), frozen, zones);
             lap(0);
@@ -2407,12 +2407,11 @@ public final class Region {
             if (level != null && world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, level, world.probe(), blocks);
             org.domi.furnace.server.entity.ElytraFlight.tick(p, level);   // aiStep 의 updateFallFlying·travel(겉날개)
             if (level != null) {
-                boolean wasOnFire = p.isOnFire();
                 p.motion().tick(level);   // 서버 물리 그림자(doTick → travel): 속도·충돌만, 자리는 그대로
                 var m = p.motion();
                 if (m.shadowMoved()) serverTravelEmission(p, m, m.shadowX(), m.shadowY(), m.shadowZ());
                 // 이동 패킷들과 서버 travel 이 지나온 칸의 효과를 틱마다 한 번(바닐라 aiStep 의 applyEffectsFromBlocks). 엔드에서 크레딧을 띄우면 이 region 에서 뺀다
-                if (applyEffectsFromBlocks(p, wasOnFire, true)) { players.remove(p.entityId()); continue; }
+                if (applyEffectsFromBlocks(p, true)) { players.remove(p.entityId()); continue; }
             }
             p.tickBodyRotation(p.motion().shadowMoved() ? p.motion().shadowX() - p.x() : 0.0, p.motion().shadowMoved() ? p.motion().shadowZ() - p.z() : 0.0);
             // baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
@@ -2693,7 +2692,7 @@ public final class Region {
                     ? new org.domi.furnace.server.block.Pos(landingPos[0], landingPos[1], landingPos[2]) : null);
             p.vitals().onMove(dx, dy, dz, prev.onGround(), m.onGround(), p.sprinting(), sneaking,
                     inWater, eyeInWater, climbable, landing, waterOnPath);
-            float landed = p.vitals().landedFallDistance();
+            double landed = p.vitals().landedFallDistance();
             if (landed > 0.0f && level != null && landingState >= 0) {   // ServerPlayer.checkFallDamage: 철퇴 착지 입자가 LivingEntity 입자보다 먼저
                 org.domi.furnace.server.entity.LandingParticles.spawnMaceDustPillar(level, p.vitals(), landingPos[0], landingPos[1], landingPos[2], landingState, landed);
             }
@@ -2821,11 +2820,10 @@ public final class Region {
     /** zones: 플러그인 틱 구역(없으면 null) — 얼린 구역의 청크는 뺀다. */
     private int collectTickingChunks(TickZoneSet zones) {
         spawnChunkCount = 0;
-        if (players.isEmpty()) return 0;
         org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
         int n = 0;
-        var near = spawnCenters();
-        for (long key : spawnCandidates()) {
+        var near = players.isEmpty() ? null : spawnCenters();
+        for (long key : players.isEmpty() ? new long[0] : spawnCandidates()) {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
             if (!closeToSpawnCenter(cx, cz, near)) continue;
             ChunkColumn col = cachedChunk(cx, cz);
@@ -2835,8 +2833,16 @@ public final class Region {
             if (n == tickingChunks.length) tickingChunks = java.util.Arrays.copyOf(tickingChunks, n * 2);
             tickingChunks[n++] = key;
         }
-        // 바닐라: 무작위 틱·스폰·inhabitedTime 은 anyPlayerCloseEnoughForSpawning 청크만 — 강제 로드 청크도 예외 없다
+        // 바닐라: 천둥·스폰·inhabitedTime 은 anyPlayerCloseEnoughForSpawning 청크만
         spawnChunkCount = n;
+        // 1.21.8 forEachBlockTickingChunk: 얼음·눈과 무작위 틱은 플레이어가 가깝지 않아도 블록 틱 범위(시뮬레이션 거리·강제 로드)의 청크 모두
+        for (long key : present.snapshot()) {
+            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+            if (!randomTicking(key) || cachedChunk(cx, cz) == null || !sectionInRange(cx, cz) || readyLevel(cx, cz) < 2) continue;
+            if (zones != null && zones.frozenAt(cx, cz)) continue;
+            if (n == tickingChunks.length) tickingChunks = java.util.Arrays.copyOf(tickingChunks, n * 2);
+            tickingChunks[n++] = key;
+        }
         return n;
     }
 
@@ -3530,6 +3536,15 @@ public final class Region {
         return keep;
     }
 
+    /** 쇠뇌 사용 틱(CrossbowItem.onUseTick): 장전 소리와 장전. */
+    public void tickCrossbow(Player p) {
+        world.assertOwns(this);
+        if (!players.containsKey(p.entityId()) || p.usingHand < 0) return;
+        var actor = breakerActor(p);
+        org.domi.furnace.server.entity.RangedWeapons.onUseTick(p, level(), actor, p.usingHand, actor.itemInHand(p.usingHand), p.usingTicks);
+        writeBackHand(p, actor);
+    }
+
     /** 사용 끝(player_action 5 — ServerPlayer.releaseUsingItem): 활·쇠뇌면 발사·장전, 아니면 그냥 멈춘다. */
     public void handleReleaseUsing(Player p) {
         world.assertOwns(this);
@@ -4060,7 +4075,7 @@ public final class Region {
             case "baseTick" -> {
                 p.startExtraBaseTick();
                 PlayerVitals.Surroundings s = surroundings(p);
-                if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, owned, s.inWater());
+                if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, owned);
                 vitalsStep(p, s, PlayerVitals.TickParts.BASE);
             }
             case "aiStep" -> {
@@ -4068,7 +4083,7 @@ public final class Region {
                 vitalsStep(p, surroundings(p), PlayerVitals.TickParts.AI_STEP);
                 org.domi.furnace.server.entity.PlayerShoulders.tick(p);
                 org.domi.furnace.server.entity.ElytraFlight.tick(p, owned);
-                if (owned == level) applyEffectsFromBlocks(p, p.isOnFire(), false);
+                if (owned == level) applyEffectsFromBlocks(p, false);
             }
             case "doTick" -> {
                 org.domi.furnace.server.entity.PlayerSleeping.tick(p, owned);
@@ -4129,7 +4144,8 @@ public final class Region {
         p.wasTouchingWater = s.inWater();
         p.onClimbable = s.climbable() != null && !p.vitals().isFlying();   // Player.onClimbable: 나는 동안은 아니다
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조·습격 징조(효과 틱 직전)
-        if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
+        if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level);   // Entity.baseTick 의 불: 20틱마다 1 피해
+        if (!p.vitals().removedAfterDeath()) org.domi.furnace.server.world.waypoint.WaypointReports.player(world.waypoints(), p);
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         awardTimeStats(p);
@@ -4138,20 +4154,20 @@ public final class Region {
             var v = p.vitals();
             var veh = p.vehicleEntity();
             adv.tickPlayer(new org.domi.furnace.server.advancement.PlayerAdvancements.TickState(new double[] {p.x(), p.y(), p.z()}, v.tickCount(),
-                    v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), v.fallDistance(), v.health() > 0.0F,
+                    v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), (float) v.fallDistance(), v.health() > 0.0F,
                     veh == null ? 0 : veh.isInLava() ? 1 : -1, v.currentImpulsePos(), v.currentImpulseCause()));
         }
     }
 
     /**
      * 바닐라 Entity.applyEffectsFromBlocks 의 플레이어 쪽: 발밑 블록의 stepOn → 이동 패킷들과 서버 travel 이 지나온 칸마다 한 번씩
-     * entityInside 와 enter_block 트리거 → 불 끄기. 몸통은 서버 travel 이 끝난 그림자 자리의 것이다. 속도에 닿는 효과(끼임·거품·꿀)는
+     * entityInside 와 enter_block 트리거 → 모은 효과 적용 → 비에 불 끄기. 몸통은 서버 travel 이 끝난 그림자 자리의 것이다. 속도에 닿는 효과(끼임·거품·꿀)는
      * PlayerMotion 이 같은 길에서 이미 걸었다.
      *
      * @param portals 차원문 칸도 처리한다
      * @return 엔드 크레딧을 띄워 월드에서 빠졌으면 참(호출자가 목록에서 지운다)
      */
-    private boolean applyEffectsFromBlocks(Player p, boolean wasOnFire, boolean portals) {
+    private boolean applyEffectsFromBlocks(Player p, boolean portals) {
         p.resetInPowderSnowTick();
         // isAffectedByBlocks: 관전자(noPhysics)와 월드에서 빠진 플레이어는 받지 않는다
         if (p.gameMode() == GameMode.SPECTATOR || p.vitals().removedAfterDeath()) {
@@ -4169,7 +4185,12 @@ public final class Region {
         boolean enterBlock = adv != null && adv.hasListeners("minecraft:enter_block"), heard = level.gameEvents().listensInsideBlock();
         double[] known = p.knownMovement();
         boolean[] credits = {false};
-        boolean burning = p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
+        boolean wasOnFire = p.isOnFire(), wasFreezing = p.vitals().ticksFrozen() > 0;
+        int fireBefore = p.remainingFireTicks();
+        var effects = new org.domi.furnace.server.entity.InsideBlockEffectApplier(
+                (type, at) -> org.domi.furnace.server.entity.PlayerFire.apply(p, type, at, level.random()));
+        effects.begin();
+        p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
             if (p.vitals().isDeadOrDying()) return false;
             var beh = org.domi.furnace.server.block.B.behavior(s);
             boolean portal = org.domi.furnace.server.block.InsideBlocks.isPortal(beh);
@@ -4182,20 +4203,31 @@ public final class Region {
                     return false;
                 }
             } else {
-                insideBlock(p, beh, s, pos, onGround, y, known);
+                insideBlock(p, beh, s, pos, onGround, y, known, effects);
             }
             if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
             return true;
+        }, effects, (pos, f) -> {
+            if (org.domi.furnace.server.block.Fluids.isWater(f)) {
+                effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH, pos);
+            } else {
+                p.setLastLavaContactPos(pos);   // Paper
+                effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE, pos);
+                effects.runAfter(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE,
+                        () -> org.domi.furnace.server.entity.PlayerFire.lavaHurt(p, level));
+            }
+            return true;
         });
+        effects.applyAndClear(() -> !p.vitals().isDeadOrDying());
         p.passedBlocks.clear();
         if (credits[0]) return true;
-        org.domi.furnace.server.entity.PlayerFire.afterBlocks(p, level, burning, wasOnFire, p.wasTouchingWater, x, y, z);
+        org.domi.furnace.server.entity.PlayerFire.afterBlocks(p, level, wasOnFire, wasFreezing, fireBefore, x, y, z);
         return false;
     }
 
     /** 칸 하나의 entityInside 플레이어 쪽(차원문 빼고). */
     private void insideBlock(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, org.domi.furnace.server.block.Pos pos, boolean onGround, double y,
-                             double[] known) {
+                             double[] known, org.domi.furnace.server.entity.InsideBlockEffectApplier effects) {
         if (beh instanceof org.domi.furnace.server.block.types.BasePressurePlateBlock plate) {
             plate.pressedBy(s, level, pos);
         } else if (beh instanceof org.domi.furnace.server.block.types.TripWireBlock wire) {
@@ -4206,8 +4238,10 @@ public final class Region {
         } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
             cf.entityInsidePlayer(s, pos, p.vitals());
         } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
-            org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), pos, level.random());
-        } else if (insideCauldronOrSnow(p, beh, s, pos.x(), pos.y(), pos.z())) {
+            effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FIRE_IGNITE, pos);
+            effects.runAfter(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FIRE_IGNITE,
+                    () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("in_fire"), fb.fireDamage()));
+        } else if (insideCauldronOrSnow(p, beh, s, pos, effects)) {
             // 용암·물·가루눈 가마솥, 가루눈
         } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {
             bd.entityInsideAt(s, level, pos, onGround, y, p);
@@ -4239,21 +4273,29 @@ public final class Region {
     }
 
     /**
-     * 용암 가마솥(lavaHurt)·층 가마솥(불 끄기·한 단계 줄임)·가루눈(불붙은 플레이어가 녹임)의 entityInside 플레이어 쪽. 해당 블록이면 참.
-     * mayInteract 는 스폰 보호 밖 + 월드 보더 안(Level.mayInteract).
+     * 용암 가마솥(LAVA_IGNITE 뒤 lavaHurt)·층 가마솥(불 끄기·한 단계 줄임)·가루눈(얼기·불 끄기, 불붙은 플레이어가 녹임)의 entityInside 플레이어 쪽.
+     * 해당 블록이면 참. mayInteract 는 스폰 보호 밖 + 월드 보더 안(Level.mayInteract).
      */
-    private boolean insideCauldronOrSnow(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, int bx, int by, int bz) {
-        var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
-        if (beh instanceof org.domi.furnace.server.block.types.LavaCauldronBlock lc) {
-            lc.entityInsidePlayer(s, level, pos, p);
+    private boolean insideCauldronOrSnow(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, org.domi.furnace.server.block.Pos pos,
+                                         org.domi.furnace.server.entity.InsideBlockEffectApplier effects) {
+        var extinguish = org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH;
+        if (beh instanceof org.domi.furnace.server.block.types.LavaCauldronBlock) {
+            var lava = org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE;
+            effects.apply(lava, pos);
+            effects.runAfter(lava, () -> org.domi.furnace.server.entity.PlayerFire.lavaHurt(p, level));
             return true;
         }
         if (beh instanceof org.domi.furnace.server.block.types.LayeredCauldronBlock lay) {
-            if (p.isOnFire()) lay.entityInsidePlayer(s, level, pos, p, playerMayInteract(p, bx, bz));
+            effects.runBefore(extinguish, () -> {
+                if (p.isOnFire()) lay.entityInsidePlayer(s, level, pos, p, playerMayInteract(p, pos.x(), pos.z()));
+            });
+            effects.apply(extinguish, pos);
             return true;
         }
         if (beh instanceof org.domi.furnace.server.block.types.PowderSnowBlock ps) {
-            ps.entityInsidePlayer(level, pos, p, playerMayInteract(p, bx, bz));
+            effects.runBefore(extinguish, () -> ps.entityInsidePlayer(level, pos, p, playerMayInteract(p, pos.x(), pos.z())));
+            effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FREEZE, pos);
+            effects.apply(extinguish, pos);
             return true;
         }
         return false;
@@ -4303,7 +4345,7 @@ public final class Region {
             if (!org.domi.furnace.server.block.InsideBlocks.isPortal(b) || heard && !level.gameEvents().entityInsideBlock(p, pos)) return true;
             credits[0] = insidePortal(p, b, pos);
             return !credits[0];
-        });
+        }, null, null);
         p.passedBlocks.clear();
         return credits[0];
     }
@@ -4578,6 +4620,15 @@ public final class Region {
     private void tickCamera(Player p) {
         Rider cam = p.cameraTarget();
         if (cam == null) return;
+        if (p.gameMode() == GameMode.SPECTATOR && cam instanceof org.domi.furnace.server.entity.Entity e
+                && e.movedBy() != null && e.movedBy().newLevel() instanceof RegionLevel rl) {
+            // 보던 엔티티가 다른 차원으로 갔다: 같은 이동으로 따라간 뒤 자기 시점(1.21.8 teleportSpectators)
+            var t = e.movedBy();
+            p.cameraView(null);
+            setCamera(p, null);
+            p.changeDimension(rl.world(), t, p.portalCooldown);
+            return;
+        }
         Player.CameraView view;
         if (ownsRider(cam)) {
             view = viewOf(cam);

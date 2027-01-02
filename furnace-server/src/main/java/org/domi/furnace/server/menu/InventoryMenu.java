@@ -63,7 +63,10 @@ public class InventoryMenu extends AbstractContainerMenu implements RecipeBookMe
 
         @Override public int getMaxStackSize() { return 1; }
 
-        @Override public boolean mayPlace(ItemStack stack) { return type == owner.equipmentSlotFor(stack); }
+        @Override public boolean mayPlace(ItemStack stack) {
+            var e = org.domi.furnace.server.item.Equippable.of(stack);   // isEquippableInSlot: allowed_entities 에 플레이어가 없으면 안 된다
+            return type == owner.equipmentSlotFor(stack) && (e == null || e.canBeEquippedBy("minecraft:player"));
+        }
 
         @Override public void setByPlayer(ItemStack newStack, ItemStack oldStack) {
             owner.onEquipItem(type, oldStack, newStack);

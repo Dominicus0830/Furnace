@@ -99,7 +99,7 @@ class EntityDataSlotsTest {
     void opsReplayInOrder() {
         var name = new EntityEdit.SetCustomName(Text.text("A"));
         var tag = new org.domi.furnace.api.nbt.NbtCompound();
-        tag.putString("CustomName", "{\"text\":\"B\"}");
+        tag.putString("CustomName", "B");
         List<EntityDataSlot> slots = BRIDGE.detachedEntityData("minecraft:armor_stand", List.of(name, new EntityOp.Load(tag)));
         assertEquals(Optional.of("B"), ((Optional<?>) slots.get(2).value().asObject()).map(t -> ((Text) t).plainText()));
         slots = BRIDGE.detachedEntityData("minecraft:armor_stand", List.of(new EntityOp.Load(tag), name));
@@ -135,7 +135,7 @@ class EntityDataSlotsTest {
     @Test
     void incrementalReplayMatchesFullReplay() {
         var tag = new org.domi.furnace.api.nbt.NbtCompound();
-        tag.putString("CustomName", "{\"text\":\"B\"}");
+        tag.putString("CustomName", "B");
         tag.putBoolean("Small", true);
         List<EntityOp> all = List.of(new EntityOp.EntityRandom(7), new EntityEdit.SetCustomName(Text.text("A")),
                 new EntityOp.AbsMoveTo(3.5, 70, -2.5, 45.0F, 10.0F), new EntityEdit.SetFlag(org.domi.furnace.api.internal.ChunkInternals.EntityFlag.INVISIBLE, true),

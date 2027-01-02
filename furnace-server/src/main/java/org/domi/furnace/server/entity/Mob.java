@@ -195,7 +195,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
      * ItemStack.interactLivingEntity 의 Equippable.equipOnTarget: 우클릭으로 입히는 장비(안장·하네스)를 하나 써서(크리에이티브여도 줄어든다) 이 몹에 얹는다.
      * 얹었으면 죽을 때 반드시 떨구게 한다. 아니면 거짓.
      */
-    protected boolean equipOnInteract(Player p, int hand, ItemStack held) {
+    public boolean equipOnInteract(Player p, int hand, ItemStack held) {
         var eq = org.domi.furnace.server.item.Equippable.of(held);
         if (eq == null || !eq.equipOnInteract() || !isEquippableInSlot(held, eq.slot()) || !getItemBySlot(eq.slot()).isEmpty() || !isAlive()) return false;
         setItemSlot(eq.slot(), held.withCount(1));
@@ -203,6 +203,36 @@ public abstract class Mob extends LivingEntity implements Leashable {
         var inv = p.inventory();
         inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
         return true;
+    }
+
+    /** Mob.canShearEquipment: 누가 타고 있으면 못 벗긴다(늑대는 주인만). */
+    protected boolean canShearEquipment(Player p) { return !isVehicle(); }
+
+    /**
+     * Entity.attemptToShearEquipment: 가위로 우클릭하면 can_be_sheared 장비 하나를 벗겨 떨군다(귀속 저주는 크리에이티브만).
+     * 벗겼으면 참 — 부르는 쪽은 mobInteract 를 건너뛴다.
+     */
+    public boolean shearEquipment(Player p, int hand, ItemStack held) {
+        if (held.isEmpty() || !org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:shears")
+                || !isAlive() || p.sneaking() || !canShearEquipment(p)) return false;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = getItemBySlot(slot);
+            var eq = worn.isEmpty() ? null : org.domi.furnace.server.item.Equippable.of(worn);
+            if (eq == null || !eq.canBeSheared()) continue;
+            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0 && !p.vitals().isCreative()) continue;
+            hurtHeldItem(p, hand, held, 1);
+            setItemSlot(slot, ItemStack.EMPTY);
+            setGuaranteedDrop(slot);   // setItemSlotAndDropWhenKilled
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
+            if (!isSilent()) level.playSound(null, x(), y(), z(), eq.shearingSound(), soundSource(), 1.0F, 1.0F);
+            var at = EntityAttachments.passenger(type(), 0, 0.0F, bbHeight(), dimensionScale());
+            spawnAtLocation(worn, (float) at.y());
+            var item = org.domi.furnace.server.ServerCore.lootStackOf(worn);
+            var ent = KillCredit.lootOf(this);
+            p.triggerAdvancement(a -> a.triggerItemEntity("minecraft:player_sheared_equipment", item, ent));
+            return true;
+        }
+        return false;
     }
 
     /** Bukkit Steerable.setSaddle(CraftPig·CraftStrider): 안장 칸에 안장을 넣거나 비운다. */

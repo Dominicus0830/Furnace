@@ -244,7 +244,7 @@ class Raid {
     /** 바닐라 save: 서버가 raids.dat 에 적는 것과 같은 태그를 더한다. */
     public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt) {
         var t = net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) call("save"));
-        for (String k : t.getAllKeys()) nbt.put(k, t.get(k));
+        for (String k : t.keySet()) nbt.put(k, t.get(k));
         return nbt;
     }
 }

@@ -305,7 +305,7 @@ public final class ShimRegistriesStorageProbe {
         check("tag: day time", level.getWorld().getFullTime(), tag.getLong("DayTime"));
         check("tag: spawn", level.serverLevelData.getSpawnPos().getX(), tag.getInt("SpawnX"));
         check("tag: version", org.domi.furnace.api.GameVersion.DATA_VERSION, tag.getInt("DataVersion"));
-        check("tag: rules", "true", tag.getCompound("GameRules").getString("doDaylightCycle"));
+        check("tag: rules", "true", tag.getCompoundOrEmpty("GameRules").getStringOr("doDaylightCycle", ""));
         check("tag: border", level.getWorldBorder().getSize(), tag.getDouble("BorderSize"));
         check("tag: difficulty", (byte) ((net.minecraft.world.Difficulty) call(level, "getDifficulty")).getId(), tag.getByte("Difficulty"));
     }

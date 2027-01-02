@@ -96,7 +96,7 @@ class NmsMapMarkersTest {
         assertTrue(stored.decorations().isEmpty());
         stored.setDirty(false);
         data.setDecorationsDirty();
-        assertTrue(stored.isDirty(), "setDecorationsDirty 는 저장 표시를 한다");
+        assertFalse(stored.isDirty(), "1.21.8 바닐라 setDecorationsDirty 는 다시 보내기 표시만 하고 저장 표시는 하지 않는다");
     }
 
     @Test

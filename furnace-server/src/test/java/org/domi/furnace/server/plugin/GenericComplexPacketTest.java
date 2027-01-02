@@ -115,14 +115,14 @@ class GenericComplexPacketTest {
     void particlesExplosionAndLightMatchVanillaBytes() {
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "always_show", false, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
                 "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f)),
-                "01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0dffff7f0040200000");
+                "01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0effff7f0040200000");
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
-                "000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000002e012a3fcf5c2905");
-        // 1.21.3 폭발: 중심 f64×3, 밀림 있음(bool + f64×3), 입자(번호 + 옵션), 소리 홀더(번호 + 1)
-        vanilla(raw(Clientbound.EXPLODE, "center", s("x", -10.5, "y", 64.0, "z", 3.99), "player_knockback", Optional.of(s("x", 0.5, "y", 0.25, "z", -1.0)),
-                "explosion_particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f), "explosion_sound", "minecraft:entity.generic.explode"),
-                "c0250000000000004050000000000000400feb851eb851ec013fe00000000000003fd0000000000000bff00000000000000dffff7f0040200000db04");
+                "0001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030012a3fcf5c2905");
+        // 1.21.9 폭발: 중심 f64×3, 반지름 f32, 부순 수 i32, 밀림 있음(bool + f64×3), 입자(번호 + 옵션), 소리 홀더(번호 + 1), 블록 입자 목록
+        vanilla(raw(Clientbound.EXPLODE, "center", s("x", -10.5, "y", 64.0, "z", 3.99), "radius", 4f, "block_count", 3, "player_knockback", Optional.of(s("x", 0.5, "y", 0.25, "z", -1.0)),
+                "explosion_particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f), "explosion_sound", "minecraft:entity.generic.explode", "block_particles", List.of()),
+                "c0250000000000004050000000000000400feb851eb851ec4080000000000003013fe00000000000003fd0000000000000bff00000000000000effff7f0040200000870500");
         vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
@@ -141,7 +141,7 @@ class GenericComplexPacketTest {
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
                                 "uses", 12, "max_uses", 12, "xp", 0, "special_price_diff", 0, "price_multiplier", 0.2f, "demand", 0)),
                         "villager_level", 3, "villager_xp", 120, "show_progress", true, "can_restock", false),
-                "0502c506030002e5060200050800024869011001be070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003c506400006f606000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 jar 가 쓴 바이트(아이템 번호는 1.21.4 registries.json)
+                "05028307030002a80702000508000422486922011001850802020508000422486922011000000000010000000c00000005fffffffe3d4ccccd000000038307400006b907000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 jar 가 쓴 바이트(아이템 번호는 1.21.4 registries.json)
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
         var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
@@ -154,8 +154,8 @@ class GenericComplexPacketTest {
         assertEquals(org.domi.furnace.api.packet.clientbound.ChatFilterMask.Type.PASS_THROUGH, chat.filterMask().type());
     }
 
-    private static final String CHAT_PARTIALLY_FILTERED = "112233445566778899aabbccddeeff000301000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0568656c6c6f000001931f7b627bffffffffffffffb3020500000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0108000268690201000000000000000a01080003426f6200";
-    private static final String CHAT_UNSIGNED = "112233445566778899aabbccddeeff0000008002787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780000000000000000000000000000000000000005080001410108000142";
+    private static final String CHAT_PARTIALLY_FILTERED = "00112233445566778899aabbccddeeff000301000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0568656c6c6f000001931f7b627bffffffffffffffb3020500000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0108000268690201000000000000000a01080003426f6200";
+    private static final String CHAT_UNSIGNED = "00112233445566778899aabbccddeeff0000008002787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780000000000000000000000000000000000000005080001410108000142";
 
     /** 바닐라 본문을 읽어 다시 쓰면 같은 바이트. */
     private org.domi.furnace.api.packet.Packet vanillaRoundTrip(PacketType<?> t, String hex) {
@@ -192,7 +192,7 @@ class GenericComplexPacketTest {
     }
 
     private static PacketStruct node(String type, int[] children, Optional<Integer> redirect, String name, PacketStruct arg) {
-        return s("type", type, "executable", false, "children", children, "redirect", redirect, "name", Optional.ofNullable(name),
+        return s("type", type, "executable", false, "restricted", false, "children", children, "redirect", redirect, "name", Optional.ofNullable(name),
                 "argument_type", Optional.ofNullable(arg), "suggestion_id", Optional.empty());
     }
 
@@ -257,9 +257,9 @@ class GenericComplexPacketTest {
                 "smoker_open", false, "smoker_filtering", true));
         assertEquals("0100000101010001", hex(settings));
         PacketStruct crit = s("name", "a", "obtained", Optional.empty());
-        assertTrue(rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of(),
+        assertTrue(rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "show_advancements", true, "reset", false, "added", List.of(), "removed", List.of(),
                 "progress", List.of(s("id", "x:a", "criteria", List.of(crit, crit))))).contains("twice"));
-        rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", false, "added", List.of(), "removed", List.of("x:a", "x:a"), "progress", List.of()));
+        rejected(raw(Clientbound.UPDATE_ADVANCEMENTS, "show_advancements", true, "reset", false, "added", List.of(), "removed", List.of("x:a", "x:a"), "progress", List.of()));
         rejected(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "minecraft:item", "tags", List.of()), s("registry", "item", "tags", List.of()))));
         // 서명 캐시 번호는 127 까지(클라이언트 MessageSignatureCache 128칸) — delete_chat 과 player_chat 의 last_seen 이 같은 노드
         assertTrue(rejected(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 128, "full_signature", Optional.empty()))).contains("127"));

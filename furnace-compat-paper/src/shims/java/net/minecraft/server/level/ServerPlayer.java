@@ -417,16 +417,16 @@ class ServerPlayer {
 
     /** 바닐라·Paper: 상위 뒤에 {@code getBukkitEntity().readExtraData(tag)}(플러그인이 재정의한다). */
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        getBukkitEntity().readExtraData(tag);
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        super.readAdditionalSaveData(input);
+        getBukkitEntity().readExtraData(input);
     }
 
     /** 바닐라·Paper: 상위 뒤에 {@code getBukkitEntity().setExtraData(tag)}(플러그인이 재정의한다). */
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        getBukkitEntity().setExtraData(tag);
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        getBukkitEntity().setExtraData(output);
     }
 
     // ------------------------------------------------------------------ 틱 메서드: 월드 밖 가짜 플레이어는 Paper 처럼 부를 수 있다(NPC 플러그인)
@@ -690,13 +690,13 @@ class ServerPlayer {
     // isRemoved: 월드에 없는 플레이어는 지운 적이 없어 거짓 — Paper 에서 final 이라 Entity 조각이 가린다(T-232)
 
     /**
-     * 바닐라 {@code Entity#absMoveTo(x, y, z, yRot, xRot)}: x·z 는 ±3000만으로 자르고, 방향은 yRot % 360, xRot 는 ±90 으로 자른 뒤 % 360.
+     * 바닐라 {@code Entity#absSnapTo(x, y, z, yRot, xRot)}: x·z 는 ±3000만으로 자르고, 방향은 yRot % 360, xRot 는 ±90 으로 자른 뒤 % 360.
      * 월드에 없는 플레이어에만 된다(접속한 플레이어는 Bukkit {@code teleport} 를 쓴다).
      */
     @Override
-    public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
+    public void absSnapTo(double x, double y, double z, float yRot, float xRot) {
         if (!furnaceDetached) {
-            super.absMoveTo(x, y, z, yRot, xRot);
+            super.absSnapTo(x, y, z, yRot, xRot);
             return;
         }
         org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(getBukkitEntity().furnaceHandle(), Math.clamp(x, -3.0E7, 3.0E7), y,

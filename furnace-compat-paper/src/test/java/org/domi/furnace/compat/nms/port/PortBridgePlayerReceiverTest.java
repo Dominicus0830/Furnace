@@ -182,7 +182,7 @@ class PortBridgePlayerReceiverTest {
             player.setYHeadRot(5.0F);   // 거절하지 않는다(머리 각도 = 몸 각도)
             player.setOnGround(!ground);
             assertEquals(!ground, p.onGround());
-            player.absMoveTo(x, y, z, 370.0F, 100.0F);
+            player.absSnapTo(x, y, z, 370.0F, 100.0F);
             assertEquals(10.0F, p.yaw(), 1.0E-4F);
             assertEquals(90.0F, p.pitch());
             assertEquals(x, p.motion().oldX());

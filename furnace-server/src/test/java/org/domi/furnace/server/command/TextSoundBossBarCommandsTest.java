@@ -190,7 +190,8 @@ class TextSoundBossBarCommandsTest {
         assertEquals(0, tag.getByte("Visible"));
         assertEquals(1, tag.getByte("DarkenScreen"));
         assertEquals(0, tag.getByte("PlayBossMusic"));
-        assertEquals("{\"text\":\"Boss\",\"color\":\"gold\"}", tag.getString("Name"));
+        assertEquals("Boss", tag.getCompound("Name").getString("text"));
+        assertEquals("gold", tag.getCompound("Name").getString("color"));
         assertArrayEquals(CustomBossEvents.uuidToInts(u), (int[]) tag.getList("Players").get(0));
 
         CustomBossEvents b = new CustomBossEvents(x -> null);

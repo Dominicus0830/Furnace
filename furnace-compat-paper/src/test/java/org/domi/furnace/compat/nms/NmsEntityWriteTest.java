@@ -78,11 +78,11 @@ class NmsEntityWriteTest {
         on(() -> { pig.setCustomName("Bob"); return null; });
         CompoundTag tag = new CompoundTag();
         tag.putString("keep", "me");   // 바닐라 save 는 받은 묶음에 더한다
-        assertTrue(on(() -> pig.getHandle().save(tag)));
-        assertEquals("me", tag.getString("keep"));
+        assertTrue(on(() -> pig.getHandle().furnaceSave(tag)));
+        assertEquals("me", tag.getStringOr("keep", ""));
         tag.remove("keep");
-        assertEquals("minecraft:pig", tag.getString("id"));
-        assertEquals(pig.getUniqueId(), tag.getUUID("UUID"));
+        assertEquals("minecraft:pig", tag.getStringOr("id", ""));
+        assertEquals(pig.getUniqueId(), NbtUuids.get(tag, "UUID"));
         assertEquals(truth(pig), tag.furnace());
         on(() -> { pig.remove(); return null; });
     }
@@ -92,12 +92,12 @@ class NmsEntityWriteTest {
         CraftEntity pig = spawn(org.bukkit.entity.EntityType.PIG);
         CraftEntity chicken = spawn(org.bukkit.entity.EntityType.CHICKEN);
         assertTrue(on(() -> pig.addPassenger(chicken)));
-        assertFalse(on(() -> chicken.getHandle().save(new CompoundTag())), "탄 것은 거짓(바닐라 save: isPassenger)");
+        assertFalse(on(() -> chicken.getHandle().furnaceSave(new CompoundTag())), "탄 것은 거짓(바닐라 save: isPassenger)");
         CompoundTag tag = new CompoundTag();
-        assertTrue(on(() -> pig.getHandle().save(tag)));
-        var passengers = tag.getList("Passengers", 10);
+        assertTrue(on(() -> pig.getHandle().furnaceSave(tag)));
+        var passengers = tag.getListOrEmpty("Passengers");
         assertEquals(1, passengers.size());
-        assertEquals("minecraft:chicken", passengers.getCompound(0).getString("id"));
+        assertEquals("minecraft:chicken", passengers.getCompoundOrEmpty(0).getStringOr("id", ""));
         on(() -> { chicken.remove(); pig.remove(); return null; });
     }
 
@@ -107,7 +107,7 @@ class NmsEntityWriteTest {
         Entity handle = on(cow::getHandle);
         CompoundTag tag = new CompoundTag();
         // FAWE 작업 스레드(틱 스레드가 아님): 주인 region 에 보내 기다린다
-        boolean saved = CompletableFuture.supplyAsync(() -> handle.save(tag)).get(20, TimeUnit.SECONDS);
+        boolean saved = CompletableFuture.supplyAsync(() -> handle.furnaceSave(tag)).get(20, TimeUnit.SECONDS);
         assertTrue(saved);
         assertEquals(truth(cow), tag.furnace());
         on(() -> { cow.remove(); return null; });
@@ -137,11 +137,11 @@ class NmsEntityWriteTest {
                 server.onRegion(far, () -> server.internals().world().regionizer().ownerOf(far.x() >> 4, far.z() >> 4)), "다른 region");
         cow.furnaceHandle(stale);
         CompoundTag tag = new CompoundTag();
-        var f = CompletableFuture.supplyAsync(() -> shim.save(tag));
+        var f = CompletableFuture.supplyAsync(() -> shim.furnaceSave(tag));
         for (int i = 0; i < 200 && !f.isDone(); i++) server.tick(1);
         assertTrue(f.get(20, TimeUnit.SECONDS));
-        assertEquals(at.x() + 0.5, tag.getList("Pos", 6).getDouble(0), "엔티티가 실제로 있는 자리를 저장했다");
-        assertEquals(cow.getUniqueId(), tag.getUUID("UUID"));
+        assertEquals(at.x() + 0.5, tag.getListOrEmpty("Pos").getDoubleOr(0, 0.0), "엔티티가 실제로 있는 자리를 저장했다");
+        assertEquals(cow.getUniqueId(), NbtUuids.get(tag, "UUID"));
         on(() -> { cow.remove(); return null; });
     }
 
@@ -149,7 +149,7 @@ class NmsEntityWriteTest {
     void globalThreadOutsideABorrowCannotWait() {
         CraftEntity cow = spawn(org.bukkit.entity.EntityType.COW);
         Entity handle = on(cow::getHandle);
-        var err = assertThrows(IllegalStateException.class, () -> server.onGlobal(() -> handle.save(new CompoundTag())));
+        var err = assertThrows(IllegalStateException.class, () -> server.onGlobal(() -> handle.furnaceSave(new CompoundTag())));
         assertTrue(err.getCause() instanceof ThreadOwnershipException || err instanceof ThreadOwnershipException
                 || err.getMessage().contains("ThreadOwnership"), String.valueOf(err));
         on(() -> { cow.remove(); return null; });
@@ -165,14 +165,14 @@ class NmsEntityWriteTest {
         assertTrue(handle.isRemoved());
         server.tick(1);
         assertNull(on(() -> level.getEntities().get(uuid)), "월드에서 빠졌다");
-        assertFalse(on(() -> handle.save(new CompoundTag())), "지워진(DISCARDED) 엔티티는 저장하지 않는다");
+        assertFalse(on(() -> handle.furnaceSave(new CompoundTag())), "지워진(DISCARDED) 엔티티는 저장하지 않는다");
         on(() -> { handle.discard(); return null; });   // 다시 지워도 아무 일 없다
     }
 
     @Test
     void playerIsNeverSavedAndDiscardKicksIt() {
         CraftPlayer p = (CraftPlayer) Compat.player(tp.player());
-        assertFalse(p.getHandle().save(new CompoundTag()), "플레이어는 저장하지 않는 종류");
+        assertFalse(p.getHandle().furnaceSave(new CompoundTag()), "플레이어는 저장하지 않는 종류");
         var other = server.join("Discarded");   // 확정(2026-12-19): 플레이어 discard 는 연결 끊기
         server.tick(3);
         ((CraftPlayer) Compat.player(other.player())).getHandle().discard();
