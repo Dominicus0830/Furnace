@@ -8,16 +8,16 @@ import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import ca.spottedleaf.dataconverter.types.TypeUtil;
 import ca.spottedleaf.dataconverter.types.Types;
-
-import java.util.Set;
 import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.net.io.nbt.NbtTags;
 
-public final class NBTMapType implements MapType<String> {
+import java.util.Set;
 
-    private final NbtCompound map;
+public final class NBTMapType implements MapType {
+
+    final NbtCompound map;
 
     public NBTMapType() {
         this.map = new NbtCompound();
@@ -40,7 +40,7 @@ public final class NBTMapType implements MapType<String> {
     }
 
     @Override
-    public TypeUtil getTypeUtil() {
+    public TypeUtil<Object> getTypeUtil() {
         return Types.NBT;
     }
 
@@ -81,7 +81,7 @@ public final class NBTMapType implements MapType<String> {
     }
 
     @Override
-    public MapType<String> copy() {
+    public MapType copy() {
         return new NBTMapType(this.map.copy());
     }
 
@@ -114,7 +114,30 @@ public final class NBTMapType implements MapType<String> {
             return null;
         }
 
-        return NBTListType.wrap(tag);
+        switch (NBTListType.getType(NbtTags.typeOf(tag))) {
+            case BYTE:
+            case SHORT:
+            case INT:
+            case LONG:
+            case FLOAT:
+            case DOUBLE:
+                return tag;
+            case MAP:
+                return new NBTMapType((NbtCompound)tag);
+            case LIST:
+                return new NBTListType((NbtList)tag);
+            case STRING:
+                return tag;
+            case BYTE_ARRAY:
+                return tag;
+            // Note: No short array tag!
+            case INT_ARRAY:
+                return tag;
+            case LONG_ARRAY:
+                return tag;
+        }
+
+        throw new IllegalStateException("Unrecognized type " + tag);
     }
 
     @Override
@@ -125,8 +148,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public Number getNumber(final String key, final Number dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return n;
+        if (tag instanceof Number numTag) {
+            return numTag;
         }
         return dfl;
     }
@@ -149,8 +172,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public byte getByte(final String key) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NbtTags.asByte(n);
+        if (tag instanceof Number numericTag) {
+            return NbtTags.asByte(numericTag);
         }
         return 0;
     }
@@ -158,8 +181,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public byte getByte(final String key, final byte dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NbtTags.asByte(n);
+        if (tag instanceof Number numericTag) {
+            return NbtTags.asByte(numericTag);
         }
         return dfl;
     }
@@ -172,8 +195,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public short getShort(final String key) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NBTListType.asShort(n);
+        if (tag instanceof Number numericTag) {
+            return NBTListType.asShort(numericTag);
         }
         return 0;
     }
@@ -181,8 +204,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public short getShort(final String key, final short dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NBTListType.asShort(n);
+        if (tag instanceof Number numericTag) {
+            return NBTListType.asShort(numericTag);
         }
         return dfl;
     }
@@ -195,8 +218,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public int getInt(final String key) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NbtTags.asInt(n);
+        if (tag instanceof Number numericTag) {
+            return NbtTags.asInt(numericTag);
         }
         return 0;
     }
@@ -204,8 +227,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public int getInt(final String key, final int dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NbtTags.asInt(n);
+        if (tag instanceof Number numericTag) {
+            return NbtTags.asInt(numericTag);
         }
         return dfl;
     }
@@ -218,8 +241,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public long getLong(final String key) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NbtTags.asLong(n);
+        if (tag instanceof Number numericTag) {
+            return NbtTags.asLong(numericTag);
         }
         return 0;
     }
@@ -227,8 +250,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public long getLong(final String key, final long dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return NbtTags.asLong(n);
+        if (tag instanceof Number numericTag) {
+            return NbtTags.asLong(numericTag);
         }
         return dfl;
     }
@@ -241,8 +264,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public float getFloat(final String key) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return n.floatValue();
+        if (tag instanceof Number numericTag) {
+            return numericTag.floatValue();
         }
         return 0;
     }
@@ -250,8 +273,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public float getFloat(final String key, final float dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return n.floatValue();
+        if (tag instanceof Number numericTag) {
+            return numericTag.floatValue();
         }
         return dfl;
     }
@@ -264,8 +287,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public double getDouble(final String key) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return n.doubleValue();
+        if (tag instanceof Number numericTag) {
+            return numericTag.doubleValue();
         }
         return 0;
     }
@@ -273,8 +296,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public double getDouble(final String key, final double dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof Number n) {
-            return n.doubleValue();
+        if (tag instanceof Number numericTag) {
+            return numericTag.doubleValue();
         }
         return dfl;
     }
@@ -292,8 +315,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public byte[] getBytes(final String key, final byte[] dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof byte[] a) {
-            return a;
+        if (tag instanceof byte[] byteArrayTag) {
+            return byteArrayTag;
         }
         return dfl;
     }
@@ -327,8 +350,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public int[] getInts(final String key, final int[] dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof int[] a) {
-            return a;
+        if (tag instanceof int[] intArrayTag) {
+            return intArrayTag;
         }
         return dfl;
     }
@@ -346,8 +369,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public long[] getLongs(final String key, final long[] dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof long[] a) {
-            return a;
+        if (tag instanceof long[] longArrayTag) {
+            return longArrayTag;
         }
         return dfl;
     }
@@ -365,8 +388,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public ListType getListUnchecked(final String key, final ListType dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof NbtList) {
-            return new NBTListType((NbtList)tag);
+        if (tag instanceof NbtList listTag) {
+            return new NBTListType(listTag);
         }
         return dfl;
     }
@@ -377,21 +400,21 @@ public final class NBTMapType implements MapType<String> {
     }
 
     @Override
-    public MapType<String> getMap(final String key) {
+    public MapType getMap(final String key) {
         return this.getMap(key, null);
     }
 
     @Override
-    public MapType<String> getMap(final String key, final MapType dfl) {
+    public MapType getMap(final String key, final MapType dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof NbtCompound) {
-            return new NBTMapType((NbtCompound)tag);
+        if (tag instanceof NbtCompound compoundTag) {
+            return new NBTMapType(compoundTag);
         }
         return dfl;
     }
 
     @Override
-    public void setMap(final String key, final MapType<?> val) {
+    public void setMap(final String key, final MapType val) {
         this.map.put(key, ((NBTMapType)val).getTag());
     }
 
@@ -403,22 +426,8 @@ public final class NBTMapType implements MapType<String> {
     @Override
     public String getString(final String key, final String dfl) {
         final Object tag = this.map.tags().get(key);
-        if (tag instanceof String s) {
-            return s;
-        }
-        return dfl;
-    }
-
-    @Override
-    public String getForcedString(final String key) {
-        return this.getForcedString(key, null);
-    }
-
-    @Override
-    public String getForcedString(final String key, final String dfl) {
-        final Object tag = this.map.tags().get(key);
-        if (tag != null) {
-            return tag instanceof String s ? s : Snbt.write(tag);
+        if (tag instanceof String strTag) {
+            return strTag;
         }
         return dfl;
     }

@@ -82,7 +82,7 @@ class DataUpgradeTest {
         assertEquals(1, item.getInt("count"));
         NbtCompound components = item.getCompound("components");
         assertEquals(5, components.getInt("minecraft:damage"));
-        assertEquals(3, components.getCompound("minecraft:enchantments").getCompound("levels").getInt("minecraft:sharpness"));
+        assertEquals(3, components.getCompound("minecraft:enchantments").getInt("minecraft:sharpness"));
     }
 
     @Test
@@ -306,8 +306,8 @@ class DataUpgradeTest {
         NbtCompound root = new NbtCompound();
         root.putCompound("data", data);
         NbtCompound out = DataUpgrade.upgrade(DataUpgrade.Kind.RAIDS, root, "raids");
-        NbtList outRaids = (NbtList) out.getCompound("data").tags().get("Raids");
-        NbtList first = (NbtList) ((NbtCompound) outRaids.items().get(0)).tags().get("HeroesOfTheVillage");
+        NbtList outRaids = (NbtList) out.getCompound("data").tags().get("raids");
+        NbtList first = (NbtList) ((NbtCompound) outRaids.items().get(0)).tags().get("heroes_of_the_village");
         assertArrayEquals(new int[] {0, 1, 0, 7}, (int[]) first.items().get(1));
 
         NbtCompound map = new NbtCompound();

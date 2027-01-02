@@ -167,7 +167,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         if (Math.abs(dx) > 1 || Math.abs(dz) > 1) {
             return false;
         }
-        return getChunkAt(chunkX(pos), chunkZ(pos)).setBlockState(pos, state, false) != null;
+        return getChunkAt(chunkX(pos), chunkZ(pos)).setBlockState(pos, state, 3) != null;
     }
 
     @Override public boolean removeBlock(BlockPos pos, boolean move) {
@@ -291,9 +291,9 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         }
         return regionRandom;
     }
-    @Override public void playSound(Player source, BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch) {}
+    @Override public void playSound(Entity source, BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch) {}
     @Override public void addParticle(ParticleOptions parameters, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {}
-    @Override public void levelEvent(Player player, int eventId, BlockPos pos, int data) {}
+    @Override public void levelEvent(Entity source, int eventId, BlockPos pos, int data) {}
     @Override public void gameEvent(Holder<GameEvent> event, Vec3 emitterPos, GameEvent.Context emitter) {}
 
     @Override public ChunkAccess getChunk(BlockPos pos) {
