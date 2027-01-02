@@ -44,7 +44,9 @@ public final class ApiEffects {
             case ParticleEffect.BlockState b -> new ParticleOptions.Block(b.type(), ApiConvert.stateId(b.block(), blocks));
             case ParticleEffect.Dust d -> new ParticleOptions.Dust(d.rgb() & 0xFFFFFF, d.size());
             case ParticleEffect.DustTransition d -> new ParticleOptions.DustTransition(d.fromRgb() & 0xFFFFFF, d.toRgb() & 0xFFFFFF, d.size());
-            case ParticleEffect.ColorEffect c -> new ParticleOptions.Color(c.argb());
+            case ParticleEffect.ColorEffect c -> new ParticleOptions.Color(c.type(), c.argb());
+            case ParticleEffect.Spell c -> new ParticleOptions.Spell(c.type(), c.rgb(), c.power());
+            case ParticleEffect.Power c -> new ParticleOptions.Power(c.type(), c.power());
             case ParticleEffect.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
             case ParticleEffect.SculkCharge c -> new ParticleOptions.SculkCharge(c.roll());
             case ParticleEffect.Shriek s -> new ParticleOptions.Shriek(s.delay());
@@ -65,7 +67,9 @@ public final class ApiEffects {
             case org.domi.furnace.api.particle.Particle.Dust d -> new ParticleOptions.Dust(d.red(), d.green(), d.blue(), d.scale());
             case org.domi.furnace.api.particle.Particle.DustTransition d ->
                     new ParticleOptions.DustTransition(d.fromRed(), d.fromGreen(), d.fromBlue(), d.toRed(), d.toGreen(), d.toBlue(), d.scale());
-            case org.domi.furnace.api.particle.Particle.Color c -> new ParticleOptions.Color(c.argb());
+            case org.domi.furnace.api.particle.Particle.Color c -> new ParticleOptions.Color(c.type(), c.argb());
+            case org.domi.furnace.api.particle.Particle.Spell c -> new ParticleOptions.Spell(c.type(), c.color(), c.power());
+            case org.domi.furnace.api.particle.Particle.Power c -> new ParticleOptions.Power(c.type(), c.power());
             case org.domi.furnace.api.particle.Particle.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
             case org.domi.furnace.api.particle.Particle.Trail t -> new ParticleOptions.Trail(t.targetX(), t.targetY(), t.targetZ(), t.color(), t.duration());
             case org.domi.furnace.api.particle.Particle.SculkCharge s -> new ParticleOptions.SculkCharge(s.roll());

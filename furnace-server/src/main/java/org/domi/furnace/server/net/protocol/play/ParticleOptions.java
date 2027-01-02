@@ -1,5 +1,5 @@
 // 입자 종류+옵션(바닐라 ParticleTypes.STREAM_CODEC): VarInt 입자 종류 id, 종류별 옵션 데이터.
-// 종류 id 는 registries/particle_types-1.21.8.txt(데이터 생성기 registries.json 의 particle_type protocol_id 순서, 1.21.1 전용).
+// 종류 id 는 registries/particle_types-1.21.10.txt(데이터 생성기 registries.json 의 particle_type protocol_id 순서, 1.21.1 전용).
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.api.GameVersion;
@@ -70,10 +70,20 @@ public sealed interface ParticleOptions {
         return (Math.round(r * 255.0F) & 0xFF) << 16 | (Math.round(g * 255.0F) & 0xFF) << 8 | (Math.round(b * 255.0F) & 0xFF);
     }
 
-    /** ColorParticleOption(entity_effect): ARGB int (바이트코드로 확인: Int 하나, 알파 포함). */
-    record Color(int argb) implements ParticleOptions {
-        @Override public String type() { return "minecraft:entity_effect"; }
+    /** ColorParticleOption(entity_effect·flash): ARGB int. */
+    record Color(String type, int argb) implements ParticleOptions {
+        public static Color entityEffect(int argb) { return new Color("minecraft:entity_effect", argb); }
         @Override public void writeData(ByteBuf buf) { buf.writeInt(argb); }
+    }
+
+    /** SpellParticleOption(effect·instant_effect): 색 Int, 세기 float. */
+    record Spell(String type, int color, float power) implements ParticleOptions {
+        @Override public void writeData(ByteBuf buf) { buf.writeInt(color); buf.writeFloat(power); }
+    }
+
+    /** PowerParticleOption(dragon_breath): 세기 float. */
+    record Power(String type, float power) implements ParticleOptions {
+        @Override public void writeData(ByteBuf buf) { buf.writeFloat(power); }
     }
 
     /** ItemParticleOption(item): ItemStack 와이어(개수 VarInt, 아이템 id, 컴포넌트 패치). */

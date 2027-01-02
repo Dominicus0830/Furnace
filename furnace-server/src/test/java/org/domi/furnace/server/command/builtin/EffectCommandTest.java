@@ -97,7 +97,7 @@ class EffectCommandTest {
         assertTrue(sent(ch, "commands.effect.give.success.multiple"));
         // 입자: 효과 색의 entity_effect(불투명)
         tickOnce(a, b);
-        assertEquals(List.of(new ParticleOptions.Color(0xFF000000 | MobEffect.SPEED.color())), particles(a));
+        assertEquals(List.of(ParticleOptions.Color.entityEffect(0xFF000000 | MobEffect.SPEED.color())), particles(a));
         assertEquals(false, a.entityData().get(LivingEntity.DATA_EFFECT_AMBIENT));
 
         // 이미 더 센 효과가 있으면 실패(give.failed)
@@ -225,7 +225,7 @@ class EffectCommandTest {
         });
         assertTrue(done.await(10, TimeUnit.SECONDS));
         tickOnce(c);
-        assertEquals(List.of(new ParticleOptions.Color(MobEffect.AMBIENT_PARTICLE_ALPHA << 24 | MobEffect.HASTE.color())), particles(c));
+        assertEquals(List.of(ParticleOptions.Color.entityEffect(MobEffect.AMBIENT_PARTICLE_ALPHA << 24 | MobEffect.HASTE.color())), particles(c));
         assertEquals(true, c.entityData().get(LivingEntity.DATA_EFFECT_AMBIENT));
     }
 }

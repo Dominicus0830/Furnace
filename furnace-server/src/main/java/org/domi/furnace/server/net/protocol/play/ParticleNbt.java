@@ -33,6 +33,13 @@ public final class ParticleNbt {
                 t.putInt("duration", tr.duration());
             }
             case ParticleOptions.Color c -> t.putInt("color", c.argb());
+            case ParticleOptions.Spell s -> {   // 기본값(-1, 1.0)이면 안 적는다(optionalFieldOf)
+                if (s.color() != -1) t.putInt("color", s.color());
+                if (s.power() != 1.0F) t.putFloat("power", s.power());
+            }
+            case ParticleOptions.Power w -> {
+                if (w.power() != 1.0F) t.putFloat("power", w.power());
+            }
             case ParticleOptions.Item i -> {
                 NbtCompound item = new NbtCompound();
                 item.putString("id", org.domi.furnace.server.item.ItemContext.name("minecraft:item", i.stack().itemId()));

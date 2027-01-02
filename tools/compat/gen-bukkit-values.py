@@ -5,7 +5,7 @@
 
 1.21.4 Paper 처럼 Sound·Biome·Art·Attribute·Fluid 는 OldEnum 을 잇는 인터페이스이고 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다(같이 만든다).
 Particle·PotionType 은 enum 이다. 상수 이름은 레지스트리 키를 대문자로 하고 '.' 을 '_' 로 한 것(entity.player.levelup → ENTITY_PLAYER_LEVELUP).
-선언 순서(ordinal)는 Paper 1.21.4 과 같다(bukkit-value-order-1.21.8.txt, Particle·PotionType 은 아래 순서표). 키·값은 데이터에서 온다.
+선언 순서(ordinal)는 Paper 1.21.4 과 같다(bukkit-value-order-1.21.10.txt, Particle·PotionType 은 아래 순서표). 키·값은 데이터에서 온다.
 데이터가 바뀌면 다시 돌려 커밋한다. 호환 시험(BukkitValueTypesTest)이 어긋남을 잡는다.
 """
 import os
@@ -20,7 +20,7 @@ HEADER = "// 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — �
 
 def builtin(registry):
     out = []
-    with open(os.path.join(res, "registries", "builtin-1.21.8.txt"), encoding="utf-8") as f:
+    with open(os.path.join(res, "registries", "builtin-1.21.10.txt"), encoding="utf-8") as f:
         for line in f:
             p = line.split()
             if len(p) == 2 and p[0] == registry and p[1].startswith("minecraft:"):
@@ -46,9 +46,9 @@ def const(key):
 
 # ------------------------------------------------------------------ 1.21.4 부터 인터페이스인 값 형(Sound·Biome·Art·Attribute·Fluid)
 # Paper 처럼 org.bukkit 형은 OldEnum 을 잇는 인터페이스이고, 상수 객체는 org.bukkit.craftbukkit 의 Craft 클래스다. 상수 순서(=ordinal)는
-# Paper 1.21.4 선언 순서(bukkit-value-order-1.21.8.txt), 키는 서버 레지스트리다.
+# Paper 1.21.4 선언 순서(bukkit-value-order-1.21.10.txt), 키는 서버 레지스트리다.
 ORDER = {}
-for l_ in open(os.path.join(here, "bukkit-value-order-1.21.8.txt"), encoding="utf-8"):
+for l_ in open(os.path.join(here, "bukkit-value-order-1.21.10.txt"), encoding="utf-8"):
     if l_.strip() and not l_.startswith("#"):
         t_, n_ = l_.split()
         ORDER.setdefault(t_, []).append(n_)
@@ -205,7 +205,7 @@ old_enum("org/bukkit/Fluid.java", "Fluid", "org.bukkit.craftbukkit.CraftFluid", 
          "fluid 레지스트리 1.21.4 의 %d 종.", "org.bukkit.Keyed")
 
 # ------------------------------------------------------------------ Particle
-particles = [l[len("minecraft:"):] for l in lines("registries/particle_types-1.21.8.txt")]
+particles = [l[len("minecraft:"):] for l in lines("registries/particle_types-1.21.10.txt")]
 DATA = {
     "block": "org.bukkit.block.data.BlockData.class", "block_marker": "org.bukkit.block.data.BlockData.class",
     "falling_dust": "org.bukkit.block.data.BlockData.class", "dust_pillar": "org.bukkit.block.data.BlockData.class",
@@ -320,7 +320,7 @@ public enum Particle implements Keyed {
 }
 """ % (len(particles), body))
 
-biomes = [l.split()[1].split(":")[1] for l in lines("registries/1.21.8.txt") if l.startswith("minecraft:worldgen/biome ")]
+biomes = [l.split()[1].split(":")[1] for l in lines("registries/1.21.10.txt") if l.startswith("minecraft:worldgen/biome ")]
 old_enum("org/bukkit/block/Biome.java", "Biome", "org.bukkit.craftbukkit.block.CraftBiome", biomes,
          "worldgen/biome 1.21.4 의 %d 종(CUSTOM 포함).", "org.bukkit.Keyed, net.kyori.adventure.translation.Translatable",
          extra=("custom",), members="""
@@ -337,7 +337,7 @@ old_enum("org/bukkit/block/Biome.java", "Biome", "org.bukkit.craftbukkit.block.C
 """)
 
 sizes = {}
-for l_ in lines("entities/painting_variants-1.21.8.txt"):
+for l_ in lines("entities/painting_variants-1.21.10.txt"):
     n_, w_, h_ = l_.split()[:3]
     sizes[n_] = (int(w_), int(h_))
 art_members = """

@@ -55,6 +55,7 @@ public final class GenericCodec {
             "net.minecraft.world.item.Item", "minecraft:item",
             "net.minecraft.world.level.block.Block", "minecraft:block",
             "net.minecraft.world.entity.EntityType", "minecraft:entity_type",
+            "net.minecraft.util.debug.DebugSubscription", "minecraft:debug_subscription",
             "net.minecraft.world.inventory.MenuType", "minecraft:menu",
             "net.minecraft.world.level.block.entity.BlockEntityType", "minecraft:block_entity_type");
 
@@ -464,6 +465,8 @@ public final class GenericCodec {
                 case "nbt" -> NBT;
                 case "i64" -> I64;
                 case "vec3" -> VEC3;
+                case "lp_vec3" -> LP_VEC3;
+                case "respawn_data" -> RESPAWN_DATA;
                 case "number_format" -> NUMBER_FORMAT;
                 case "message_signature_packed" -> GenericHand.MESSAGE_SIGNATURE_PACKED;
                 case "chat_type_bound" -> GenericHand.CHAT_TYPE_BOUND;
@@ -562,6 +565,8 @@ public final class GenericCodec {
         Types.writeString(o, identifier(g.dimension()));
         writePos(o, g.pos());
     });
+    /** LevelData.RespawnData {global_pos, yaw, pitch}. */
+    static final Node RESPAWN_DATA = structNode(shape(List.of("global_pos", "yaw", "pitch"), List.of(GLOBAL_POS, F32, F32), null));
     static final Node NBT = node(NbtCompound.class, b -> ApiNbt.toApi(EntityData767.readCompound(b)),
             (o, v) -> new NbtWriter(o).writeCompound(ApiNbt.toServer((NbtCompound) v)));
 
@@ -580,6 +585,21 @@ public final class GenericCodec {
     });
 
     /** 바닐라 Vec3(f64 셋) — {x, y, z}. */
+    /** 정밀도를 줄인 벡터(속도) — 값 꼴은 vec3 과 같다. */
+    static final Node LP_VEC3 = node(PacketStruct.class, b -> {
+        double[] v = org.domi.furnace.server.net.io.LpVec3.read(b);
+        return PacketStruct.of(vec3(v[0], v[1], v[2]));
+    }, (o, v) -> {
+        PacketStruct s = (PacketStruct) v;
+        if (!s.names().equals(List.of("x", "y", "z"))) throw new IllegalArgumentException("Vec3 must be {x, y, z}: " + s);
+        double[] d = new double[3];
+        int i = 0;
+        for (String n : List.of("x", "y", "z")) {
+            if (!(s.asMap().get(n) instanceof Double c)) throw new IllegalArgumentException("Vec3." + n + " must be a Double: " + s);
+            d[i++] = c;
+        }
+        org.domi.furnace.server.net.io.LpVec3.write(o, d[0], d[1], d[2]);
+    });
     static final Node VEC3 = node(PacketStruct.class, b -> PacketStruct.of(vec3(b.readDouble(), b.readDouble(), b.readDouble())), (o, v) -> {
         PacketStruct s = (PacketStruct) v;
         if (!s.names().equals(List.of("x", "y", "z"))) throw new IllegalArgumentException("Vec3 must be {x, y, z}: " + s);

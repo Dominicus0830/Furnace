@@ -121,7 +121,7 @@ val generatePacketIds by tasks.registering {
             if (t.size != 5) bad("id <프로토콜> <방향> <번호> <종류>:<이름> 꼴이어야 한다")
             val state = holders[t[1]] ?: bad("모르는 상태(PacketIds 생성기에 추가해야 한다)")
             val dir = when (t[2]) { "clientbound" -> "CLIENTBOUND"; "serverbound" -> "SERVERBOUND"; else -> bad("모르는 방향") }
-            val name = state + "_" + dir + "_" + t[4].substringAfter(':').uppercase()
+            val name = state + "_" + dir + "_" + t[4].substringAfter(':').replace('/', '_').uppercase()
             if (!seen.add(name)) bad("상수 이름이 겹친다")
             body.append("    public static final int ").append(name).append(" = 0x").append("%02X".format(t[3].toInt())).append(";\n")
         }

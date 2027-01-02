@@ -6,7 +6,7 @@ import org.domi.furnace.server.block.Explosion;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge")
 public abstract class AbstractWindCharge extends AbstractHurtingProjectile implements ProjectileSolid {
-    public static final int GUST_EMITTER_LARGE = 25, GUST_EMITTER_SMALL = 26;
+    public static final String GUST_EMITTER_LARGE = "gust_emitter_large", GUST_EMITTER_SMALL = "gust_emitter_small";
     public static final String BURST_SOUND = "minecraft:entity.wind_charge.wind_burst";
 
     protected AbstractWindCharge(EntityType type, ChunkLevel level, int id) {

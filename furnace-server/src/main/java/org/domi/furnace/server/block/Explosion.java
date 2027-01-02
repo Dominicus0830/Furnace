@@ -97,10 +97,9 @@ public final class Explosion {
     private boolean soundDirect;
     private Float soundFixedRange;
 
-    /** 입자는 옵션 없는 종류 번호(particle_types 순서). */
-    public Explosion withCalculator(Calculator c, int small, int large, String sound) {
-        List<String> names = ParticleOptions.Registry.names();
-        return withCalculator(c, new ParticleOptions.Simple(names.get(small)), new ParticleOptions.Simple(names.get(large)), sound, false, null);
+    /** 입자는 옵션 없는 종류 이름. */
+    public Explosion withCalculator(Calculator c, String small, String large, String sound) {
+        return withCalculator(c, ParticleOptions.simple(small), ParticleOptions.simple(large), sound, false, null);
     }
 
     /** 입자(옵션 포함)와 소리 홀더(direct 면 직접 정의: 이름 + 고정 범위, null 이면 가변 범위). */
@@ -121,6 +120,16 @@ public final class Explosion {
     public Explosion withDamageSource(org.domi.furnace.server.entity.damage.DamageSource src, org.domi.furnace.server.entity.damage.DamageContext.Extras extras) {
         customDamage = src;
         customExtras = extras;
+        return this;
+    }
+
+    /** 부순 칸에서 나는 입자(클라이언트가 blockCount 만큼 뿌린다). 윈드 차지 갈래는 비운다. */
+    private List<ExplodePacket.BlockParticle> blockParticles = ExplodePacket.DEFAULT_BLOCK_PARTICLES;
+    /** ServerExplosion.explode 의 반환값: 광선이 닿은 칸 수. */
+    private int blockCount;
+
+    public Explosion blockParticles(List<ExplodePacket.BlockParticle> particles) {
+        blockParticles = particles;
         return this;
     }
 
@@ -362,6 +371,7 @@ public final class Explosion {
     public void explode() {
         if (!(paperRules && radius < 0.1F)) {   // Paper: 아주 작은 폭발은 패킷만
             hurtPhase();
+            blockCount = airCells >= 0 ? airCells : toBlow.size();
             blockPhase();
         }
         if (serverLevelExplode && !wasCanceled) sendPackets();
@@ -372,7 +382,7 @@ public final class Explosion {
         ParticleOptions particle = isSmall() ? smallParticle : largeParticle;
         level.forEachPlayer(p -> {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
-            if (dx * dx + dy * dy + dz * dz < 4096.0) p.send(new ExplodePacket(x, y, z, hitPlayers.get(p), particle, sound, soundName, soundFixedRange));
+            if (dx * dx + dy * dy + dz * dz < 4096.0) p.send(new ExplodePacket(x, y, z, radius, blockCount, hitPlayers.get(p), particle, sound, soundName, soundFixedRange, blockParticles));
         });
     }
 

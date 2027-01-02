@@ -18,16 +18,16 @@ import org.junit.jupiter.api.Test;
 
 class RegionPlayerKnockbackThreadTest {
 
-    /** 나간 속도 패킷의 x 성분(×8000 short)들. */
-    private static java.util.List<Integer> motionXs(ConcurrentEmbeddedChannel ch) {
+    /** 나간 속도 패킷의 x 성분들. */
+    private static java.util.List<Double> motionXs(ConcurrentEmbeddedChannel ch) {
         ch.runPendingTasks();
-        var xs = new java.util.ArrayList<Integer>();
+        var xs = new java.util.ArrayList<Double>();
         Object o;
         while ((o = ch.readOutbound()) != null) {
             var bb = (io.netty.buffer.ByteBuf) o;
             if (Types.readVarInt(bb) == SetEntityMotion.ID) {
                 Types.readVarInt(bb);
-                xs.add((int) bb.readShort());
+                xs.add(org.domi.furnace.server.net.io.LpVec3.read(bb)[0]);
             }
             bb.release();
         }
@@ -63,7 +63,7 @@ class RegionPlayerKnockbackThreadTest {
             var xs = motionXs(ch);
             assertEquals(1, xs.size(), "속도 패킷은 한 번");
             double expected = -0.4 * (double) (0.6F * 0.91F);   // 넉백 뒤 서버 travel 한 번: 땅 마찰 0.6 × 0.91
-            assertEquals(expected * 8000.0, xs.get(0), 2.0, "넉백이 실린 값(travel 한 번 거침)이어야 한다");
+            assertEquals(expected, xs.get(0), 2.0E-4, "넉백이 실린 값(travel 한 번 거침)이어야 한다");
         } finally {
             io.shutdown();
             sched.close();

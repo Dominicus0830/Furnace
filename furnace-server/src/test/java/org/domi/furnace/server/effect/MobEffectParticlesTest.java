@@ -15,8 +15,8 @@ class MobEffectParticlesTest {
 
     @Test
     void colouredParticleUsesEffectColour_translucentWhenAmbient() {
-        assertEquals(new ParticleOptions.Color(0xFF000000 | 3402751), MobEffect.SPEED.particle(false));
-        assertEquals(new ParticleOptions.Color(38 << 24 | 3402751), MobEffect.SPEED.particle(true));
+        assertEquals(ParticleOptions.Color.entityEffect(0xFF000000 | 3402751), MobEffect.SPEED.particle(false));
+        assertEquals(ParticleOptions.Color.entityEffect(38 << 24 | 3402751), MobEffect.SPEED.particle(true));
     }
 
     @Test
@@ -43,12 +43,12 @@ class MobEffectParticlesTest {
 
     @Test
     void particleListSerializesAsCountThenEachParticle() {
-        var list = List.<ParticleOptions>of(new ParticleOptions.Color(0xFF123456), new ParticleOptions.Simple("minecraft:small_gust"));
+        var list = List.<ParticleOptions>of(ParticleOptions.Color.entityEffect(0xFF123456), new ParticleOptions.Simple("minecraft:small_gust"));
         ByteBuf buf = Unpooled.buffer();
         new SetEntityData(5, List.of(new SetEntityData.Item(10, SetEntityData.SERIALIZER_PARTICLES, list))).write(buf);
         assertEquals(5, Types.readVarInt(buf));
         assertEquals(10, buf.readUnsignedByte());
-        assertEquals(18, Types.readVarInt(buf), "EntityDataSerializers.PARTICLES");
+        assertEquals(SetEntityData.SERIALIZER_PARTICLES, Types.readVarInt(buf), "EntityDataSerializers.PARTICLES");
         assertEquals(2, Types.readVarInt(buf));
         assertEquals(ParticleOptions.Registry.id("minecraft:entity_effect"), Types.readVarInt(buf));
         assertEquals(0xFF123456, buf.readInt());

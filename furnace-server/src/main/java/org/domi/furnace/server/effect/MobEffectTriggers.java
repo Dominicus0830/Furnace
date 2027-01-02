@@ -78,7 +78,7 @@ public final class MobEffectTriggers {
         double x = t.x(), y = t.y() + t.bbHeight() / 2.0F, z = t.z();
         float radius = 3.0F + t.random().nextFloat() * 2.0F;
         Explosion e = new Explosion(t.level(), t.entity(), x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK)
-                .withCalculator(WIND_CALC, AbstractWindCharge.GUST_EMITTER_SMALL, AbstractWindCharge.GUST_EMITTER_LARGE, BREEZE_BURST_SOUND);
+                .withCalculator(WIND_CALC, AbstractWindCharge.GUST_EMITTER_SMALL, AbstractWindCharge.GUST_EMITTER_LARGE, BREEZE_BURST_SOUND).blockParticles(java.util.List.of());
         if (t.player() != null) e.withSourcePlayer(t.player());
         e.explode();
     }

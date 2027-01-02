@@ -155,7 +155,7 @@ class ExplosionVanillaRandomTest {
         float radius = 1.2F;
         SeededLevel level = new SeededLevel(seed);
         Explosion e = new Explosion(level, null, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK)
-                .withCalculator(new Explosion.WindCalculator(null), 0, 0, "minecraft:entity.wind_charge.wind_burst");
+                .withCalculator(new Explosion.WindCalculator(null), "explosion", "explosion", "minecraft:entity.wind_charge.wind_burst");
         e.hurtPhase();
         // 광선은 공중에서, 섞은 뒤의 Paper 목록 단계는 모든 칸이 돌인 것으로 본다 — 목록이 섞은 순서를 뒤집은 것인지 본다
         level.solidView = org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("minecraft:stone"));

@@ -34,11 +34,15 @@ class PlayPacketsTest {
 
     @Test
     void setDefaultSpawn_writes() {
-        SetDefaultSpawnPosition p = new SetDefaultSpawnPosition(0, 64, 0);
+        SetDefaultSpawnPosition p = new SetDefaultSpawnPosition("minecraft:overworld", 1, 64, -3, 90f, 10f);
         assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_DEFAULT_SPAWN_POSITION, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        assertTrue(buf.readableBytes() > 0);
+        assertEquals("minecraft:overworld", org.domi.furnace.server.net.io.Types.readString(buf, 32767));
+        assertArrayEquals(new int[] {1, 64, -3}, org.domi.furnace.server.net.io.Types.readBlockPos(buf));
+        assertEquals(90f, buf.readFloat());
+        assertEquals(10f, buf.readFloat());
+        assertEquals(0, buf.readableBytes());
         buf.release();
     }
 }

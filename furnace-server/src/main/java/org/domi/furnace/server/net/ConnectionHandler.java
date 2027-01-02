@@ -2775,7 +2775,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } else {
             send(ctx, new SetTime(world.gameTime(), world.dayTime(), true));
         }
-        send(ctx, new SetDefaultSpawnPosition(defaultSpawn.x(), defaultSpawn.y(), defaultSpawn.z(), defaultSpawn.yaw()));
+        send(ctx, defaultSpawnPacket(world));
         if (coreJ != null && loginWorld.clock().isRaining() && loginWorld.dimensionType().hasSkyLight()) {
             // Paper PlayerList.sendLevelInfo: setPlayerWeather(DOWNFALL, false)(날씨를 정했으면 건너뜀) → updateWeather(-비, 비, -천둥, 천둥)
             if (player != null) {
@@ -3162,13 +3162,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     kickWithCause(ctx, Text.translatable("disconnect.timeout"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.TIMEOUT, org.domi.furnace.api.net.QuitReason.TIMED_OUT);
                 }
             }
-            case PacketIds.PLAY_SERVERBOUND_DEBUG_SAMPLE_SUBSCRIPTION -> { // debug_sample_subscription: VarInt 종류(TICK_TIME 하나뿐) — OP 만(바닐라: 아니면 조용히 무시)
-                int type = Types.readVarInt(frame);
-                if (type != 0) { protocolError(ctx, "Debug Sample Subscription", new IndexOutOfBoundsException("type " + type)); return; }
-                Player dp = player;
-                if (dp != null && login.core != null && login.core.lists().isOp(org.domi.furnace.server.ServerCore.profileOf(dp))) {
-                    login.core.debugSamples().subscribe(dp);
+            case PacketIds.PLAY_SERVERBOUND_DEBUG_SUBSCRIPTION_REQUEST -> { // debug_subscription_request: debug_subscription 번호 집합 — 앞 요청을 통째로 바꾼다
+                int n = Types.readVarInt(frame);
+                if (n < 0 || n > frame.readableBytes()) { protocolError(ctx, "Debug Subscription Request", new IllegalArgumentException("bad set size " + n)); return; }
+                boolean tickTime = false;
+                for (int k = 0; k < n; k++) {
+                    int kind = Types.readVarInt(frame);
+                    if (kind < 0 || kind >= org.domi.furnace.server.item.ItemContext.size("minecraft:debug_subscription")) {
+                        protocolError(ctx, "Debug Subscription Request", new IndexOutOfBoundsException("type " + kind));
+                        return;
+                    }
+                    if (kind == DebugSampleSubscribers.TICK_TIME_SUBSCRIPTION) tickTime = true;
                 }
+                Player dp = player;
+                if (dp != null && login.core != null) login.core.debugSamples().request(dp, tickTime);   // OP 인지는 보낼 때 본다(바닐라 debugSubscriptions())
             }
             case PacketIds.PLAY_SERVERBOUND_PING_REQUEST -> send(ctx, new org.domi.furnace.server.net.protocol.play.PlayPongResponse(frame.readLong()));   // ping_request → pong_response(바닐라: 주 스레드를 거치지 않고 바로)
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS -> { // move_player_pos: Double x,y,z, 깃발(1 땅 위, 2 옆 막힘)
@@ -6000,7 +6007,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             send(ctx, new SetTime(level.gameTime(), level.dayTime(), true));
         }
         SpawnPoint spawn = level.defaultSpawn();
-        send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
+        send(ctx, defaultSpawnPacket(level));
         if (core != null && level.clock().isRaining() && level.dimensionType().hasSkyLight()) {
             // Paper PlayerList.sendLevelInfo: setPlayerWeather(DOWNFALL, false)(날씨를 정했으면 건너뜀) → updateWeather(-비, 비, -천둥, 천둥)
             if (player != null) {
@@ -6207,7 +6214,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         publishInput(p);
         placeServerPosition(p);   // PlayerList.respawn: forceSetPositionRotation — 끝났을 때 location() 이 목적지
         SpawnPoint spawn = target.defaultSpawn();
-        send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
+        send(ctx, defaultSpawnPacket(target));
         if (core != null) {
             send(ctx, core.difficultyPacket(target));   // Paper PlayerList.respawn: 되살아난 월드 값
         } else {
@@ -6355,7 +6362,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.pushTeleport(x, y, z);
         publishInput(p);
         SpawnPoint spawn = world.defaultSpawn();   // 되살아난 월드의 스폰(네더·엔드는 갈라지지 않았으면 오버월드 것)
-        send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
+        send(ctx, defaultSpawnPacket(world));
         if (core != null) {
             send(ctx, core.difficultyPacket(world));   // Paper PlayerList.respawn: 되살아난 월드 값
         }
@@ -6368,7 +6375,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         } else {
             send(ctx, new SetTime(world.gameTime(), world.dayTime(), true));
         }
-        send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
+        send(ctx, defaultSpawnPacket(world));
         if (core != null && world.clock().isRaining() && world.dimensionType().hasSkyLight()) {
             // Paper PlayerList.sendLevelInfo: setPlayerWeather(DOWNFALL, false)(날씨를 정했으면 건너뜀) → updateWeather(-비, 비, -천둥, 천둥)
             if (player != null) {
@@ -6410,6 +6417,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** Paper PlayerList.respawn: 그 월드에서 이 플레이어의 시야와 시뮬레이션 거리({@link #enterDistances} 가 잡은 값). */
+    /** 월드의 기본 스폰 패킷. 자기 스폰이 없는 네더·엔드는 오버월드 스폰을 오버월드 이름으로 보낸다(RespawnData 의 GlobalPos). */
+    public static SetDefaultSpawnPosition defaultSpawnPacket(World w) {
+        SpawnPoint s = w.defaultSpawn();
+        String dimension = w.isExtraWorld() || w.hasOwnSpawn() ? w.dimension() : "minecraft:overworld";
+        return new SetDefaultSpawnPosition(dimension, s.x(), s.y(), s.z(), s.yaw(), 0.0F);
+    }
+
     private void sendViewDistances(ChannelHandlerContext ctx, Player p) {
         synchronized (p.distanceLock) {   // 다른 스레드의 거리 변경(applyPlayerDistances)과 차례가 바뀌어 옛 값이 나중에 가지 않게
             send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(p.sendCap()));
@@ -6452,7 +6466,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         target.playerRespawned(p);   // PlayerList.respawn: 차원 목록 끝에(같은 차원이어도)
         placeAfterDimensionChange(ctx, p, target, t);
         SpawnPoint spawn = target.defaultSpawn();
-        send(ctx, new SetDefaultSpawnPosition(spawn.x(), spawn.y(), spawn.z(), spawn.yaw()));
+        send(ctx, defaultSpawnPacket(target));
         if (core != null) send(ctx, core.difficultyPacket(target));
         send(ctx, vitals.experiencePacket());
         sendLevelInfo(ctx, target);

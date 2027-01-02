@@ -355,6 +355,6 @@ class GenericComplexPacketTest {
         assertEquals(true, p.get("override_limiter"));
         List<String> names = new ArrayList<>();
         host.packets().fields(Clientbound.EXPLODE).forEach(f -> names.add(f.name()));
-        assertEquals(List.of("center", "player_knockback", "explosion_particle", "explosion_sound"), names);
+        assertEquals(List.of("center", "radius", "block_count", "player_knockback", "explosion_particle", "explosion_sound", "block_particles"), names);
     }
 }

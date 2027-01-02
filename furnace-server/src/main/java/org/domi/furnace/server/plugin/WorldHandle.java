@@ -1109,7 +1109,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var e = new org.domi.furnace.server.block.Explosion(level, srcEntity, spec.x(), spec.y(), spec.z(), spec.power(), spec.fire(),
                 level.destroyType(spec.interaction().name())).excludeSourceFromDamage(spec.excludeSource());
         if (srcPlayer != null) e.withSourcePlayer(srcPlayer);
-        if (spec.rules() != null) e.withCalculator(ExplosionRulesCalculator.of(host, spec.rules()), 22, 21, "minecraft:entity.generic.explode");
+        if (spec.rules() != null) e.withCalculator(ExplosionRulesCalculator.of(host, spec.rules()), "explosion", "explosion_emitter", "minecraft:entity.generic.explode");
         e.explode();
         List<BlockPos> blown = new ArrayList<>(e.toBlow().size());
         for (var p : e.toBlow()) blown.add(new BlockPos(p.x(), p.y(), p.z()));

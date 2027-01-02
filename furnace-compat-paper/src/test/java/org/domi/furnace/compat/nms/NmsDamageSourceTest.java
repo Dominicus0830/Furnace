@@ -50,7 +50,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsDamageSourceTest {
 
-    static final Path DATA = Path.of("../tools/vanilla-data/server-1.21.8/data/minecraft");
+    static final Path DATA = Path.of("../tools/vanilla-data/server-1.21.10/data/minecraft");
 
     FurnaceTestServer server;
     ServerLevel level;

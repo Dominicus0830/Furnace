@@ -135,11 +135,10 @@ class ConnectionGapsTest {
             Player op = awaitPlayer("DebugOp");
             awaitPlayer("DebugNo");
             core.lists().op(ServerCore.profileOf(op), 4);
-            c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_DEBUG_SAMPLE_SUBSCRIPTION, b -> Types.writeVarInt(b, 0));
-            n.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_DEBUG_SAMPLE_SUBSCRIPTION, b -> Types.writeVarInt(b, 0));
-            for (int i = 0; i < 250 && core.debugSamples().size() < 1; i++) Thread.sleep(20);
-            Thread.sleep(200);
-            assertEquals(1, core.debugSamples().size(), "비 OP 의 요청은 조용히 무시");
+            c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_DEBUG_SUBSCRIPTION_REQUEST, b -> { Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); });
+            n.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_DEBUG_SUBSCRIPTION_REQUEST, b -> { Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); });
+            for (int i = 0; i < 250 && core.debugSamples().size() < 2; i++) Thread.sleep(20);
+            assertEquals(2, core.debugSamples().size(), "요청은 누구 것이나 남는다");
 
             core.debugSamples().tick(50_100_000L, 12_345_678L);
             ByteBuf s = c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DEBUG_SAMPLE);
@@ -150,6 +149,9 @@ class ConnectionGapsTest {
             assertEquals(50_100_000L - 12_345_678L, s.readLong());
             assertEquals(0, Types.readVarInt(s));
 
+            n.socketTimeout(600);
+            assertThrows(java.net.SocketTimeoutException.class, () -> n.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DEBUG_SAMPLE), "OP 가 아니면 표본은 안 간다");
+
             core.lists().deop(ServerCore.profileOf(op));
             core.debugSamples().tick(50_000_000L, 1L);
             c.socketTimeout(600);
@@ -158,6 +160,9 @@ class ConnectionGapsTest {
             core.debugSamples().tick(50_000_000L, 2L);
             c.socketTimeout(0);
             assertEquals(4, Types.readVarInt(c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DEBUG_SAMPLE)));
+            c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_DEBUG_SUBSCRIPTION_REQUEST, b -> Types.writeVarInt(b, 0));   // 빈 집합: 구독을 끊는다
+            for (int i = 0; i < 250 && core.debugSamples().size() > 1; i++) Thread.sleep(20);
+            assertEquals(1, core.debugSamples().size());
         }
     }
 

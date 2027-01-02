@@ -221,12 +221,12 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.ArmorStand.RIGHT_ARM_POSE, 19);
         m.put(EntityDataKeys.ArmorStand.LEFT_LEG_POSE, 20);
         m.put(EntityDataKeys.ArmorStand.RIGHT_LEG_POSE, 21);
-        m.put(EntityDataKeys.Player.ABSORPTION, 15);
-        m.put(EntityDataKeys.Player.SCORE, 16);
-        m.put(EntityDataKeys.Player.MODE_CUSTOMISATION, 17);
-        m.put(EntityDataKeys.Player.MAIN_HAND, 18);
-        m.put(EntityDataKeys.Player.SHOULDER_LEFT, 19);
-        m.put(EntityDataKeys.Player.SHOULDER_RIGHT, 20);
+        m.put(EntityDataKeys.Player.ABSORPTION, 17);
+        m.put(EntityDataKeys.Player.SCORE, 18);
+        m.put(EntityDataKeys.Player.MODE_CUSTOMISATION, 16);
+        m.put(EntityDataKeys.Player.MAIN_HAND, 15);
+        m.put(EntityDataKeys.Player.SHOULDER_PARROT_LEFT, 19);
+        m.put(EntityDataKeys.Player.SHOULDER_PARROT_RIGHT, 20);
         INDEX = java.util.Collections.unmodifiableMap(m);
     }
 }

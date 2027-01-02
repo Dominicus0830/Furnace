@@ -193,6 +193,10 @@ public final class PacketTypes {
         public static final PacketType<ClientboundCustomChatCompletionsPacket> CUSTOM_CHAT_COMPLETIONS = fields("custom_chat_completions", ClientboundCustomChatCompletionsPacket.class, ClientboundCustomChatCompletionsPacket::of);
         public static final PacketType<ClientboundCustomPayloadPacket> CUSTOM_PAYLOAD = typed("custom_payload", ClientboundCustomPayloadPacket.class);
         public static final PacketType<ClientboundDamageEventPacket> DAMAGE_EVENT = fields("damage_event", ClientboundDamageEventPacket.class, ClientboundDamageEventPacket::of);
+        public static final PacketType<GenericPacket> DEBUG_BLOCK_VALUE = generic("debug/block_value");
+        public static final PacketType<GenericPacket> DEBUG_CHUNK_VALUE = generic("debug/chunk_value");
+        public static final PacketType<GenericPacket> DEBUG_ENTITY_VALUE = generic("debug/entity_value");
+        public static final PacketType<GenericPacket> DEBUG_EVENT = generic("debug/event");
         public static final PacketType<ClientboundDebugSamplePacket> DEBUG_SAMPLE = fields("debug_sample", ClientboundDebugSamplePacket.class, ClientboundDebugSamplePacket::of);
         public static final PacketType<ClientboundDeleteChatPacket> DELETE_CHAT = fields("delete_chat", ClientboundDeleteChatPacket.class, ClientboundDeleteChatPacket::of);
         public static final PacketType<ClientboundDisconnectPacket> DISCONNECT = typed("disconnect", ClientboundDisconnectPacket.class);
@@ -202,6 +206,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundExplodePacket> EXPLODE = fields("explode", ClientboundExplodePacket.class, ClientboundExplodePacket::of);
         public static final PacketType<ClientboundForgetLevelChunkPacket> FORGET_LEVEL_CHUNK = fields("forget_level_chunk", ClientboundForgetLevelChunkPacket.class, ClientboundForgetLevelChunkPacket::of);
         public static final PacketType<ClientboundGameEventPacket> GAME_EVENT = fields("game_event", ClientboundGameEventPacket.class, ClientboundGameEventPacket::of);
+        public static final PacketType<GenericPacket> GAME_TEST_HIGHLIGHT_POS = generic("game_test_highlight_pos");
         public static final PacketType<ClientboundHorseScreenOpenPacket> HORSE_SCREEN_OPEN = fields("horse_screen_open", ClientboundHorseScreenOpenPacket.class, ClientboundHorseScreenOpenPacket::of);
         public static final PacketType<ClientboundHurtAnimationPacket> HURT_ANIMATION = fields("hurt_animation", ClientboundHurtAnimationPacket.class, ClientboundHurtAnimationPacket::of);
         public static final PacketType<ClientboundInitializeBorderPacket> INITIALIZE_BORDER = fields("initialize_border", ClientboundInitializeBorderPacket.class, ClientboundInitializeBorderPacket::of);
@@ -335,7 +340,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> CONTAINER_SLOT_STATE_CHANGED = generic("container_slot_state_changed");
         public static final PacketType<GenericPacket> COOKIE_RESPONSE = generic("cookie_response");
         public static final PacketType<ServerboundCustomPayloadPacket> CUSTOM_PAYLOAD = typed("custom_payload", ServerboundCustomPayloadPacket.class);
-        public static final PacketType<GenericPacket> DEBUG_SAMPLE_SUBSCRIPTION = generic("debug_sample_subscription");
+        public static final PacketType<GenericPacket> DEBUG_SUBSCRIPTION_REQUEST = generic("debug_subscription_request");
         public static final PacketType<GenericPacket> EDIT_BOOK = generic("edit_book");
         public static final PacketType<GenericPacket> ENTITY_TAG_QUERY = generic("entity_tag_query");
         public static final PacketType<ServerboundInteractPacket> INTERACT = typed("interact", ServerboundInteractPacket.class);

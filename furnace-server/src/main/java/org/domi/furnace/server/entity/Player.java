@@ -2453,11 +2453,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(6, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_POSE, pose);
     }
 
-    /** Player.DATA_PLAYER_MODE_CUSTOMISATION(17, byte, 기본 0)·DATA_PLAYER_MAIN_HAND(18, byte, 기본 1=오른손) — 1.21.1 번호. */
-    public static final int DATA_PLAYER_MODE_CUSTOMISATION = 17, DATA_PLAYER_MAIN_HAND = 18;
+    /** Avatar.DATA_PLAYER_MODE_CUSTOMISATION(byte, 기본 0)·DATA_PLAYER_MAIN_HAND(byte, 기본 1=오른손). */
+    public static final int DATA_PLAYER_MODE_CUSTOMISATION = EntityDataIds.Avatar_DATA_PLAYER_MODE_CUSTOMISATION, DATA_PLAYER_MAIN_HAND = EntityDataIds.Avatar_DATA_PLAYER_MAIN_HAND;
 
-    /** Player.DATA_SHOULDER_LEFT(19)·RIGHT(20) — 1.21.1 번호(compound, 기본 빈 태그). */
-    public static final int DATA_SHOULDER_LEFT = 19, DATA_SHOULDER_RIGHT = 20;
+    /** Player.DATA_SHOULDER_PARROT_LEFT·RIGHT(있으면 앵무새 변종 번호, 기본 없음). */
+    public static final int DATA_SHOULDER_LEFT = EntityDataIds.Player_DATA_SHOULDER_PARROT_LEFT, DATA_SHOULDER_RIGHT = EntityDataIds.Player_DATA_SHOULDER_PARROT_RIGHT;
 
     /** 어깨에 앉은 몹의 NBT(비면 빈 compound). 다른 region 의 앵무새도 앉히므로 shoulderLock 으로 지킨다. */
     private final Object shoulderLock = new Object();
@@ -2465,7 +2465,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             shoulderRight = new org.domi.furnace.server.net.io.nbt.NbtCompound();
     /** timeEntitySatOnShoulder: 어깨에 앉힌 게임 시각. */
     private long timeEntitySatOnShoulder;
-    private org.domi.furnace.server.net.io.nbt.NbtCompound sentShoulderLeft, sentShoulderRight;
+    /** 클라이언트에 보이는 어깨 앵무새의 변종(없으면 null). 어깨 NBT 를 바꿀 때마다 다시 정해진다. */
+    private volatile Integer shoulderParrotLeft, shoulderParrotRight;
+    private Integer sentShoulderLeft, sentShoulderRight;
 
     Object shoulderLock() { return shoulderLock; }
 
@@ -2473,22 +2475,16 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public org.domi.furnace.server.net.io.nbt.NbtCompound shoulderRight() { synchronized (shoulderLock) { return shoulderRight; } }
 
-    void setShoulderLeft(org.domi.furnace.server.net.io.nbt.NbtCompound t) { synchronized (shoulderLock) { shoulderLeft = t; } }
+    void setShoulderLeft(org.domi.furnace.server.net.io.nbt.NbtCompound t) { synchronized (shoulderLock) { shoulderLeft = t; shoulderParrotLeft = PlayerShoulders.parrotVariant(t); } }
 
-    void setShoulderRight(org.domi.furnace.server.net.io.nbt.NbtCompound t) { synchronized (shoulderLock) { shoulderRight = t; } }
+    void setShoulderRight(org.domi.furnace.server.net.io.nbt.NbtCompound t) { synchronized (shoulderLock) { shoulderRight = t; shoulderParrotRight = PlayerShoulders.parrotVariant(t); } }
 
     public long timeEntitySatOnShoulder() { synchronized (shoulderLock) { return timeEntitySatOnShoulder; } }
 
     public void timeEntitySatOnShoulder(long t) { synchronized (shoulderLock) { timeEntitySatOnShoulder = t; } }
 
-    public static boolean shoulderDiffers(org.domi.furnace.server.net.io.nbt.NbtCompound a, org.domi.furnace.server.net.io.nbt.NbtCompound b) {
-        boolean ea = a == null || a.tags().isEmpty(), eb = b == null || b.tags().isEmpty();
-        return !(ea && eb) && a != b;
-    }
-
-    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item shoulderItem(int index, org.domi.furnace.server.net.io.nbt.NbtCompound t) {
-        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(index, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_COMPOUND,
-                t == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : t);
+    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item shoulderItem(int index, Integer variant) {
+        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(index, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_OPTIONAL_INT, variant);
     }
 
     /** ShoulderEntityLeft/Right 저장(비어 있지 않을 때만). */
@@ -2516,7 +2512,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public boolean showsHat() { return (skinParts & 0x40) != 0; }
     public void setSkinParts(int parts) { skinParts = (byte) parts; }
     /** 플러그인의 entityData 어깨 칸 쓰기(Paper 처럼 값만 바꾼다 — 비우면 어깨의 앵무새는 되돌아오지 않는다). */
-    public void nmsShoulder(boolean left, org.domi.furnace.server.net.io.nbt.NbtCompound t) { if (left) setShoulderLeft(t); else setShoulderRight(t); }
+    public Integer shoulderParrot(boolean left) { return left ? shoulderParrotLeft : shoulderParrotRight; }
+
+    /** 보이는 변종만 바꾼다(어깨 NBT 는 그대로 — 바닐라도 데이터 칸과 NBT 가 따로다). */
+    public void nmsShoulderParrot(boolean left, Integer variant) { synchronized (shoulderLock) { if (left) shoulderParrotLeft = variant; else shoulderParrotRight = variant; } }
 
     public void clientOptions(int skinParts, int mainArm) {
         this.skinParts = (byte) skinParts;
@@ -2568,9 +2567,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         byte skin = skinParts, arm = mainArm;
         if (skin != sentSkinParts) items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skin));
         if (arm != sentMainArm) items.add(flagItem(DATA_PLAYER_MAIN_HAND, arm));
-        var sl = shoulderLeft(); var sr = shoulderRight();
-        if (shoulderDiffers(sl, sentShoulderLeft)) items.add(shoulderItem(DATA_SHOULDER_LEFT, sl));
-        if (shoulderDiffers(sr, sentShoulderRight)) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sr));
+        Integer sl = shoulderParrotLeft, sr = shoulderParrotRight;
+        if (!java.util.Objects.equals(sl, sentShoulderLeft)) items.add(shoulderItem(DATA_SHOULDER_LEFT, sl));
+        if (!java.util.Objects.equals(sr, sentShoulderRight)) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sr));
         if (items.isEmpty()) {
             if (reset) pairingDataSnap = null;   // 전부 기본값
             return;
@@ -3012,8 +3011,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (sentSleepingPos != null) items.add(sleepingPosItem(sentSleepingPos));
         if (sentSkinParts != 0) items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, sentSkinParts));
         if (sentMainArm != 1) items.add(flagItem(DATA_PLAYER_MAIN_HAND, sentMainArm));
-        if (sentShoulderLeft != null && !sentShoulderLeft.tags().isEmpty()) items.add(shoulderItem(DATA_SHOULDER_LEFT, sentShoulderLeft));
-        if (sentShoulderRight != null && !sentShoulderRight.tags().isEmpty()) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sentShoulderRight));
+        if (sentShoulderLeft != null) items.add(shoulderItem(DATA_SHOULDER_LEFT, sentShoulderLeft));
+        if (sentShoulderRight != null) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sentShoulderRight));
         return items.isEmpty() ? null : new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, java.util.List.copyOf(items));
     }
 
@@ -3116,8 +3115,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(scoreItem(vitals.score()));
         items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skinParts));
         items.add(flagItem(DATA_PLAYER_MAIN_HAND, mainArm));
-        items.add(shoulderItem(DATA_SHOULDER_LEFT, shoulderLeft()));
-        items.add(shoulderItem(DATA_SHOULDER_RIGHT, shoulderRight()));
+        items.add(shoulderItem(DATA_SHOULDER_LEFT, shoulderParrotLeft));
+        items.add(shoulderItem(DATA_SHOULDER_RIGHT, shoulderParrotRight));
         return new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, java.util.List.copyOf(items));
     }
 

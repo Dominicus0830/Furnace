@@ -20,6 +20,8 @@ final class ParticleFields {
             case Particle.DustTransition d -> s.with("from_color", rgb(d.fromRed(), d.fromGreen(), d.fromBlue()))
                     .with("to_color", rgb(d.toRed(), d.toGreen(), d.toBlue())).with("scale", d.scale());
             case Particle.Color c -> s.with("color", c.argb());
+            case Particle.Spell c -> s.with("color", c.color()).with("power", c.power());
+            case Particle.Power c -> s.with("power", c.power());
             case Particle.Item i -> s.with("item_stack", i.item());
             case Particle.Trail t -> s.with("target", PacketStruct.of().with("x", t.targetX()).with("y", t.targetY()).with("z", t.targetZ()))
                     .with("color", t.color()).with("duration", t.duration());
@@ -44,7 +46,9 @@ final class ParticleFields {
                 int a = (Integer) s.get("from_color"), b = (Integer) s.get("to_color");
                 yield new Particle.DustTransition(channel(a, 16), channel(a, 8), channel(a, 0), channel(b, 16), channel(b, 8), channel(b, 0), (Float) s.get("scale"));
             }
-            case "minecraft:entity_effect" -> new Particle.Color(type, (Integer) s.get("color"));
+            case "minecraft:effect", "minecraft:instant_effect" -> new Particle.Spell(type, (Integer) s.get("color"), (Float) s.get("power"));
+            case "minecraft:dragon_breath" -> new Particle.Power(type, (Float) s.get("power"));
+            case "minecraft:entity_effect", "minecraft:flash" -> new Particle.Color(type, (Integer) s.get("color"));
             case "minecraft:item" -> Particle.item((ItemStack) s.get("item_stack"));
             case "minecraft:trail" -> {
                 PacketStruct t = (PacketStruct) s.get("target");

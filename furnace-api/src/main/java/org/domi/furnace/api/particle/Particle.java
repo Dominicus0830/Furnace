@@ -41,6 +41,15 @@ public sealed interface Particle {
     /** 물약 효과 입자(entity_effect): 0xAARRGGBB. */
     static Particle entityEffect(int argb) { return new Color("minecraft:entity_effect", argb); }
 
+    /** 섬광(flash, 폭죽 중심): 0xAARRGGBB. */
+    static Particle flash(int argb) { return new Color("minecraft:flash", argb); }
+
+    /** 물약 튀는 입자(effect·instant_effect): 색 0xRRGGBB 와 세기(바닐라 기본 1). */
+    static Particle spell(String type, int rgb, float power) { return new Spell(type, rgb, power); }
+
+    /** 드래곤 숨결(dragon_breath): 세기(바닐라 기본 1). */
+    static Particle dragonBreath(float power) { return new Power("minecraft:dragon_breath", power); }
+
     static Particle item(ItemStack item) { return new Item(item); }
 
     /** 옵션 없는 종류. */
@@ -74,11 +83,27 @@ public sealed interface Particle {
         @Override public String type() { return "minecraft:dust_color_transition"; }
     }
 
-    /** 색 하나를 갖는 종류(1.21.1 은 entity_effect 뿐): 0xAARRGGBB. */
+    /** 색 하나를 갖는 종류(entity_effect·flash): 0xAARRGGBB. */
     record Color(String type, int argb) implements Particle {
         public Color {
             type = ns(type);
             if (Kind.of(type) != Kind.COLOR) throw new IllegalArgumentException(type + " is not a color particle");
+        }
+    }
+
+    /** effect·instant_effect: 색 0xRRGGBB 와 세기. */
+    record Spell(String type, int color, float power) implements Particle {
+        public Spell {
+            type = ns(type);
+            if (Kind.of(type) != Kind.SPELL) throw new IllegalArgumentException(type + " is not a spell particle");
+        }
+    }
+
+    /** dragon_breath: 세기. */
+    record Power(String type, float power) implements Particle {
+        public Power {
+            type = ns(type);
+            if (Kind.of(type) != Kind.POWER) throw new IllegalArgumentException(type + " does not take a power");
         }
     }
 
@@ -136,7 +161,7 @@ public sealed interface Particle {
 
     /** 종류 이름별 옵션 모양. */
     enum Kind {
-        SIMPLE("of"), BLOCK("block"), DUST("dust"), DUST_TRANSITION("dustTransition"), COLOR("entityEffect"), ITEM("item"),
+        SIMPLE("of"), BLOCK("block"), DUST("dust"), DUST_TRANSITION("dustTransition"), COLOR("Color"), SPELL("spell"), POWER("dragonBreath"), ITEM("item"),
         TRAIL("Trail"), SCULK_CHARGE("SculkCharge"), SHRIEK("Shriek"), VIBRATION("Vibration");
 
         final String factory;
@@ -148,7 +173,9 @@ public sealed interface Particle {
             return switch (type) {
                 case "minecraft:dust" -> DUST;
                 case "minecraft:dust_color_transition" -> DUST_TRANSITION;
-                case "minecraft:entity_effect" -> COLOR;
+                case "minecraft:entity_effect", "minecraft:flash" -> COLOR;
+                case "minecraft:effect", "minecraft:instant_effect" -> SPELL;
+                case "minecraft:dragon_breath" -> POWER;
                 case "minecraft:item" -> ITEM;
                 case "minecraft:trail" -> TRAIL;
                 case "minecraft:sculk_charge" -> SCULK_CHARGE;

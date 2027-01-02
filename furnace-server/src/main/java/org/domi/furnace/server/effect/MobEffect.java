@@ -139,7 +139,7 @@ public final class MobEffect {
         };
         if (special != null) return new org.domi.furnace.server.net.protocol.play.ParticleOptions.Simple(special);
         int alpha = ambient ? AMBIENT_PARTICLE_ALPHA : 255;
-        return new org.domi.furnace.server.net.protocol.play.ParticleOptions.Color(alpha << 24 | color & 0xFFFFFF);
+        return new org.domi.furnace.server.net.protocol.play.ParticleOptions.Color("minecraft:entity_effect", alpha << 24 | color & 0xFFFFFF);
     }
 
     /** 번역 키(effect.minecraft.speed → "effect.minecraft.speed"). */

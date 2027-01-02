@@ -1,6 +1,5 @@
-// F3 디버그 표본 구독 — 바닐라 DebugSampleSubscriber 와 같은 결과: 구독을 요청한 OP 는 OP 인 동안(그리고 접속해 있는 동안) 틱마다 표본을 받는다.
-// 바닐라는 요청 큐를 비우지 않아 매 틱 구독을 다시 넣으므로 만료가 없다. OP 가 풀리면 받지 못하지만 요청은 남아 있어, OP 를 다시 주면
-// 새 요청 없이도 다시 받는다(나간 플레이어가 큐에 남는 바닐라의 누수는 따라 하지 않는다). 표본은 틱 하나당 한 번
+// F3 디버그 표본 구독(dedicated_server_tick_time) — 바닐라 ServerDebugSubscribers 와 같은 결과: 클라이언트는 원하는 구독 집합을 통째로 보내고
+// (빼고 다시 보내면 끊긴다), 요청은 누구 것이나 남지만 표본은 그 순간 OP 인 플레이어만 받는다. 표본은 틱 하나당 한 번
 // [FULL_TICK, TICK_SERVER_METHOD, SCHEDULED_TASKS, IDLE] 4칸(ns)이다. Furnace 는 전역 박동(scheduledTick)의 소요를 그 틱 시간으로 쓴다.
 package org.domi.furnace.server.net;
 
@@ -12,7 +11,7 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.protocol.play.DebugSample;
 
-@VanillaPort("net.minecraft.util.debugchart.DebugSampleSubscriptionTracker")
+@VanillaPort("net.minecraft.util.debug.ServerDebugSubscribers")
 public final class DebugSampleSubscribers {
 
     private static final long TICK_NANOS = 50_000_000L;
@@ -22,8 +21,14 @@ public final class DebugSampleSubscribers {
 
     public DebugSampleSubscribers(Predicate<Player> isOp) { this.isOp = isOp; }
 
-    /** 구독 요청(호출하는 쪽이 OP 인지 이미 확인했다). */
-    public void subscribe(Player p) { subscribers.add(p); }
+    /** debug_subscription 레지스트리의 dedicated_server_tick_time 번호. */
+    static final int TICK_TIME_SUBSCRIPTION = org.domi.furnace.server.item.ItemContext.id("minecraft:debug_subscription", "minecraft:dedicated_server_tick_time");
+
+    /** ServerPlayer.requestDebugSubscriptions: 앞 요청을 바꾼다. */
+    public void request(Player p, boolean tickTime) {
+        if (tickTime) subscribers.add(p);
+        else subscribers.remove(p);
+    }
 
     public boolean hasSubscribers() { return !subscribers.isEmpty(); }
 

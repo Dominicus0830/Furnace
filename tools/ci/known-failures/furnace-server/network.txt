@@ -19,10 +19,6 @@ org.domi.furnace.server.net.ContainerClickNbtBombTest#survivalContainerClickWith
 org.domi.furnace.server.net.protocol.play.BorderPacketsTest#ids
 org.domi.furnace.server.net.protocol.play.ClientboundMiscPacketsTest#ids_matchPacketsJson
 org.domi.furnace.server.net.protocol.play.ContainerPacketsTest#containerSetContent_componentPatch_writtenLikeVanilla
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#id_and_registry_matchVanilla
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#simpleParticle_layout
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#transition_blockShriekSculkColor
-org.domi.furnace.server.net.protocol.play.LevelParticlesTest#vibration_blockAndEntitySources
 org.domi.furnace.server.net.protocol.play.ResourcePackPushTest#ids
 org.domi.furnace.server.net.protocol.play.SetCameraTest#idMatchesVanillaProtocolAndBodyIsAVarInt
 org.domi.furnace.server.net.protocol.play.SpawnPacketsTest#spawnEntity_writesTypeAndPos

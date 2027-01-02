@@ -57,9 +57,9 @@ class ParticleArgumentTest {
 
     @Test
     void entityEffect_intOrFloatList() throws Exception {
-        assertEquals(new ParticleOptions.Color(-65536), parse("entity_effect{color:-65536}"));
+        assertEquals(ParticleOptions.Color.entityEffect(-65536), parse("entity_effect{color:-65536}"));
         // [r,g,b,a] → floor(v*255): a=1 → 255, r=1 → 255
-        assertEquals(new ParticleOptions.Color(0xFFFF0000), parse("entity_effect{color:[1.0f,0.0f,0.0f,1.0f]}"));
+        assertEquals(ParticleOptions.Color.entityEffect(0xFFFF0000), parse("entity_effect{color:[1.0f,0.0f,0.0f,1.0f]}"));
         invalid("entity_effect{color:[1,0,0]}");
         invalid("entity_effect");
     }
