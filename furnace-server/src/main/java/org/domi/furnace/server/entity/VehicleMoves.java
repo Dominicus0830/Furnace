@@ -72,7 +72,7 @@ public final class VehicleMoves {
         v.recordMovementThroughBlocks(ox, oy, oz, v.x(), v.y(), v.z());
         // 바닐라 handleMoveVehicle 의 checkMovementStatistics 는 탄 플레이어(passenger)라 아무것도 안 한다 — 탑승 거리 통계는 Player.rideTick 에서
         // clientVehicleIsFloating: 내려앉는 중이 아니고(요청 dy ≥ -0.03125), 이동 전에 바닥에 닿아 있지 않았고, 비행 허용이 아니고, 탈것에 중력이 있고, 주변에 블록이 없다
-        p.clientVehicleIsFloating = requestedDy >= -0.03125 && !wasOnGroundBelow && !v.level().flightAllowed() && !v.isNoGravity()
+        p.clientVehicleIsFloating = requestedDy >= -0.03125 && !wasOnGroundBelow && !v.level().flightAllowed() && !v.isFlyingVehicle() && !v.isNoGravity()
                 && PlayerMoveValidator.noBlocksAround(v.level(), v.boundingBox());
         p.handlePlayerKnownMovement(v.x() - ox, v.y() - oy, v.z() - oz);
         // 1.21.4: 클라이언트가 모는 탈것의 move 는 낙하를 재지 않는다 — 패킷의 onGround 와 실제로 옮겨진 만큼으로 여기서 잰다

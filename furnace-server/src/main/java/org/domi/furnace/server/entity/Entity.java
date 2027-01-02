@@ -120,6 +120,9 @@ public abstract non-sealed class Entity implements Rider {
     public boolean hurtMarked, hasImpulse;
     /** 참이면 추적이 증분 대신 전체 위치 맞춤을 보낸다(가만히 선 행복한 가스트). */
     public boolean requiresPrecisePosition;
+
+    /** isFlyingVehicle: 태우고 날아도 "비행 허용 안 됨"으로 내쫓지 않는 탈것. */
+    public boolean isFlyingVehicle() { return false; }
     public boolean noPhysics;
     private double stuckX, stuckY, stuckZ;
     public float fallDistance;

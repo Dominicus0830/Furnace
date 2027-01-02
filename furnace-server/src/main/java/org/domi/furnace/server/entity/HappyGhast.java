@@ -121,6 +121,8 @@ public class HappyGhast extends Animal implements HardCollider {
 
     @Override protected float babyScale() { return BABY_SCALE; }
 
+    @Override public boolean isFlyingVehicle() { return !isBaby(); }
+
     /** sanitizeScale: 크기 속성은 1 을 넘지 않는다. */
     @Override protected float dimensionScale() { return Math.min((float) attributeValue(Attribute.SCALE), 1.0F) * getAgeScale(); }
 
