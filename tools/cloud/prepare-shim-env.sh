@@ -4,7 +4,8 @@
 #   2) 첫 기동과 같은 Paper 빌드로 Mojang 이름 서버 jar 를 만들어 캐시의 work/paper-server-mojmap.jar 에 둔다(paper-server-jar.sh).
 #   3) 그 jar 의 Paper 서버 서명표와 채움표 2종을 만든다.
 # 이미 만들어져 있으면 건너뛴다(처음 약 4분, 그 뒤 몇 초). 캐시는 커밋하지 않는다(Mojang 대응표 조건).
-# 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc-<판>), GRADLE_INIT(미러 init 스크립트 경로, 선택)
+# 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(paper-server-jar.sh 의 작업 폴더, 기본 /tmp/pc-<판>), GRADLE_INIT(미러 init 스크립트 경로, 선택)
+# 26.x 도 된다: 필요한 Java 25 는 tools/cloud/jdk.sh 가 받는다.
 # 클라우드 환경 설정 스크립트에서 부르려면: 저장소를 받은 뒤 `bash tools/cloud/prepare-shim-env.sh`(실패해도 세션은 계속 쓸 수 있게 종료 코드만 알린다).
 set -euo pipefail
 MC="${1:-$(sed -n 's/^mc.version=//p' "$(dirname "$0")/../../gradle/minecraft.properties")}"
@@ -30,6 +31,11 @@ G=(./gradlew -q -PskipOracle=true)
 
 # 1) 바닐라·paper-api 서명표. 반드시 먼저 — 추출 도구(Preparer)는 처음 준비할 때 work 폴더를 비우고 다시 만들어, 먼저 둔 Paper jar 는 지워진다
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table
+# 채움표는 서버 클래스를 실제로 부르므로 그 판의 Java 가 필요하다(26.x 는 25)
+NEED=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["javaVersion"]["majorVersion"])' "$CACHE/version.json")
+if [ "$NEED" -gt 21 ]; then
+  G+=("-PjavaHome=$(tools/cloud/jdk.sh "$NEED")")
+fi
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigPaperApi=true
 
 # 2) 첫 기동이 받는 것과 같은 Paper 빌드의 Mojang 이름 서버 jar

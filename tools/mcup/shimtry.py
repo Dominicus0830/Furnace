@@ -14,6 +14,7 @@ import collections
 import difflib
 import glob
 import gzip
+import json
 import os
 import re
 import shutil
@@ -57,6 +58,7 @@ class Try:
         self.problems = []                      # (단계, 파일, 줄, 종류)
         self.counts = collections.Counter()
         self.enums = None
+        self.env = dict(os.environ)
 
     def path(self, *p):
         return os.path.join(self.tree, *p)
@@ -64,6 +66,8 @@ class Try:
     # ───── 준비 ─────
 
     def setup(self):
+        for v in (self.old, self.new):          # 준비가 안 됐으면 첫 컴파일 전에 멈춘다
+            mcup.vanilla(v)
         shutil.rmtree(self.tree, ignore_errors=True)
         git("worktree", "prune")
         shutil.rmtree(self.report, ignore_errors=True)
@@ -75,6 +79,7 @@ class Try:
         if code:
             sys.exit(f"지금 판 컴파일 실패 — {self.report}/base.log")
         shutil.copytree(self.path(CLASSES), os.path.join(self.work, "base-classes"), dirs_exist_ok=True)
+        self.newer_java()
         prop = self.path("gradle/minecraft.properties")
         write(prop, re.sub(r"^mc\.version=\S+", "mc.version=" + self.new, read(prop), flags=re.M))
         for p in glob.glob(self.path(SPEC, f"*{self.old}*")):
@@ -102,7 +107,8 @@ class Try:
         def sub(m):
             return m[0][:-len(m[1])] + forms[m[1]]
 
-        roots = [self.path(SPEC), self.path("furnace-compat-paper/src/shims"), self.path("furnace-compat-paper/src/main/java")]
+        roots = [self.path(SPEC), self.path("furnace-compat-paper/src/shims"), self.path("furnace-compat-paper/src/main/java"),
+                 self.path("furnace-compat-paper/src/shimgen/java")]
         for root in roots:
             for d, _, files in os.walk(root):
                 for name in files:
@@ -120,6 +126,20 @@ class Try:
                     if n:
                         write(p, out)
                         self.counts["이름 자동 바꿈"] += n
+        # 손 코드 파일도 새 자리로. 옛 꾸러미의 이웃을 이름만으로 부르던 줄이 있으므로 옛 꾸러미를 통째로 가져온다.
+        for a, b in pairs.items():
+            for root in (self.path("furnace-compat-paper/src/shims/java"), self.path("furnace-compat-paper/src/main/java")):
+                src, dst = os.path.join(root, a + ".java"), os.path.join(root, b + ".java")
+                if "$" in a or "$" in b or not os.path.isfile(src) or os.path.exists(dst):
+                    continue
+                old_package, package = (os.path.dirname(x).replace("/", ".") for x in (a, b))
+                text = read(src).replace(f"package {old_package};", f"package {package};" + (f" import {old_package}.*;" if package != old_package else ""), 1)
+                if mcup.short(a) != mcup.short(b):
+                    text = re.sub(rf"(?<![\w$.]){re.escape(mcup.short(a))}(?![\w$])", mcup.short(b), text)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                write(dst, text)
+                os.remove(src)
+                self.counts["손 코드 파일 옮김"] += 1
 
     # ───── gradle ─────
 
@@ -127,22 +147,25 @@ class Try:
         log = os.path.join(self.report, name + ".log")
         cmd = ["./gradlew", "-PskipOracle=true", "--console=plain", *self.gradle_args, *tasks]
         with open(log, "w", encoding="utf-8") as f:
-            code = subprocess.run(cmd, cwd=self.tree, stdout=f, stderr=subprocess.STDOUT).returncode
+            code = subprocess.run(cmd, cwd=self.tree, env=self.env, stdout=f, stderr=subprocess.STDOUT).returncode
         return code, read(log)
 
+    def newer_java(self):
+        """새 판이 더 새 Java 로 컴파일돼 있으면(26.x 는 25) 그 JDK 로 gradle 을 돌린다 — 옛 javac 는 그 클래스 파일을 못 읽는다."""
+        info = os.path.join(mcup.CACHE, self.new, "version.json")
+        need = json.loads(read(info)).get("javaVersion", {}).get("majorVersion", 0) if os.path.isfile(info) else 0
+        if need <= 21:
+            return
+        home = subprocess.run([os.path.join(REPO, "tools/cloud/jdk.sh"), str(need)], check=True, capture_output=True, text=True).stdout.strip()
+        self.env["JAVA_HOME"] = home
+
     def kinds(self):
-        """종류 표. 추출기가 (EntityType, Level) 생성자 없는 엔티티에서 멈추므로 임시 트리에서만 건너뛰게 고친다."""
-        src = self.path("tools/vanilla-extract/src/main/resources/exporters/furnacetools/ExportKindClasses.java")
-        text = read(src)
-        line = "c.getDeclaredConstructor(EntityType.class, net.minecraft.world.level.Level.class);"
-        if line in text:
-            write(src, re.sub(re.escape(line) + r"[^\n]*", "try { " + line + " } catch (NoSuchMethodException x) "
-                              '{ System.out.println("NOCTOR " + c.getName()); continue; }', text))
+        """종류 표를 새 판에서 다시 뽑는다."""
         table = self.path(SPEC, f"kind-classes-{self.new}.txt")
         backup = read(table)
         os.remove(table)
         code, log = self.gradle("kinds", ":vanilla-extract:run", f"-Pmc={self.new}", "-Pmode=install", "-Ptools=kind-classes")
-        self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"NOCTOR (\S+)", log)))
+        self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"no \(EntityType, Level\) constructor: \S+ (\S+)", log)))
         if code or not os.path.isfile(table):
             write(table, backup)
             self.problems.append(("kinds", "-", 0, "종류 표 추출 실패 — 지금 판 표를 그대로 씀"))
@@ -186,6 +209,9 @@ class Try:
                 self.comment_out(p, hit)
                 self.counts["종류 표에서 뺀 줄"] += len(hit)
                 found = True
+        if not found:                                # 안쪽 클래스 때문에 딸려 들어온 바깥 클래스 — 안쪽 줄을 뺀다
+            inner = {l.split()[1] for p in self.spec_files() for l in read(p).split("\n") if re.match(r"(class|ref)\s", l)}
+            found = any([self.drop_class(c, stage, why) for c in sorted(inner) if c.startswith(dotted + "$")])
         return found
 
     def fill_enum(self, cls):
@@ -230,7 +256,7 @@ class Try:
         for i, line in enumerate(read(source).split("\n"), 1):
             if line.startswith("class "):
                 inside = line.split()[1] == cls
-            elif inside and (line.strip() + " ").startswith((member + " ", member.split("(")[0] + " ")):
+            elif inside and (line.strip().removeprefix("static ") + " ").startswith((member + " ", member.split("(")[0] + " ")):
                 self.comment_out(source, [i])
                 self.problems.append((stage, os.path.relpath(source, self.tree), i, why))
                 return True
@@ -241,9 +267,23 @@ class Try:
         text = read(p) if os.path.isfile(p) else ""
         line = "class " + cls.replace("/", ".")
         if line in text.split("\n") or "# shimtry " + line in text.split("\n"):
-            return False
+            return cls in self.added              # 같은 회차에 이미 더했으면 그 줄은 다음 회차에 풀린다 — 빼지 않는다
         write(p, text + line + "\n")
+        self.added.add(cls)
         self.counts["class 줄 자동 추가"] += 1
+        return True
+
+    def nest_in_protocols(self, cls, stage, message):
+        """프로토콜 표 생성기가 만드는 클래스에 새 판에서 생긴 안쪽 형식은 빈 인터페이스로 끼운다(임시 트리에서만)."""
+        m = re.match(r"net/minecraft/network/protocol/(\w+)/\w+Protocols\$(\w+)$", cls)
+        src = self.path("furnace-compat-paper/src/shimgen/java/org/domi/furnace/compat/shimgen/ProtocolShimGenerator.java")
+        line = 'append("Protocols {\\n\\n");\n'
+        text = read(src)
+        add = f'        if (protocol.equals("{m[1]}")) b.append("    public interface {m[2]} {{}}\\n\\n");\n' if m else None
+        if not m or add in text or line not in text:
+            return False
+        write(src, text.replace(line, line + add, 1))
+        self.problems.append((stage, os.path.relpath(src, self.tree), 0, kind_of(message)))
         return True
 
     def prune(self, stage, message):
@@ -251,7 +291,7 @@ class Try:
         enum = re.match(r"enum ([\w/$]+) lists", message)
         if enum and self.fill_enum(enum[1]):
             return True
-        at = re.match(r"(?:.*/)?([\w.-]+\.(?:spec|links|ports)):(\d+): (.*)", message)
+        at = re.match(r"(?:.*/)?([\w.-]+\.(?:spec|links|ports|txt)):(\d+): (.*)", message)
         fragment = re.match(r"(\S+/src/shims/java/(\S+)\.java): (.*)", message)
         if fragment:                              # 손 조각이 새 판 모양과 안 맞는다 — 조각과 class 줄을 뺀다
             if not os.path.isfile(fragment[1]):
@@ -276,11 +316,27 @@ class Try:
                 self.comment_out(paths[0], [int(at[2])])
                 self.problems.append((stage, os.path.relpath(paths[0], self.tree), int(at[2]), kind_of(at[3])))
                 return True
-        owner = re.match(r"(?:class not in the (?:signature tables|shim lock): |stale shim lock \(class not in the spec\): |enum )?"
+        nested = re.match(r"nested classes to generate live in .*: \[(.*)\]", message)
+        if nested:
+            return any([self.nest_in_protocols(c, stage, message) or self.drop_class(c, stage, kind_of(message)) for c in nested[1].split(", ")])
+        owner = re.match(r"(?:class not in the (?:signature tables|shim lock): |stale shim lock \(class not in the spec\): |enum |record )?"
                          r"((?:net|com|org|io|ca)/[\w/$]+)", message)
         if owner:
             return self.drop_class(owner[1], stage, kind_of(message))
         return False
+
+    def drop_slot(self, message):
+        """생성기 안의 묶음 칸 목록(BoundCalls)에 적힌 클래스가 새 판에 없으면 임시 트리에서 그 줄을 뺀다."""
+        cls = re.search(r"bound slot class not in the shell jar: (\S+)", message)
+        src = self.path("furnace-compat-paper/src/shimgen/java/org/domi/furnace/compat/shimgen/BoundCalls.java")
+        lines = read(src).split("\n")
+        hit = next((i for i, l in enumerate(lines) if cls and l.strip().strip(",") == f'"{cls[1]}"'), None)
+        if hit is None:
+            return False
+        del lines[hit]
+        write(src, "\n".join(lines))
+        self.problems.append(("shells", os.path.relpath(src, self.tree), 0, "묶음 칸 목록의 클래스가 사라짐"))
+        return True
 
     def drop_compiled(self, message):
         """전체 껍데기 검사가 지금 판 호환 클래스를 거부하면 그 클래스를 빼고 껍데기로 만들게 한다."""
@@ -310,8 +366,9 @@ class Try:
                     messages.append(line.strip())
             if stage == "shells" and not messages:
                 crash = re.search(r'^Exception in thread "main" (.*(?:\n(?!\s*at ).+)*)', log, re.M)
-                if crash and self.drop_compiled(crash[1]):
+                if crash and (self.drop_slot(crash[1]) or self.drop_compiled(crash[1])):
                     continue
+            self.added = set()
             if not sum([self.prune(stage, m) for m in messages]):
                 self.problems.append((stage, "-", 0, f"자동으로 못 넘어감 — report/{stage}-{round_}.log"))
                 return False
@@ -384,9 +441,12 @@ class Try:
 def kind_of(message):
     """생성기 문구 → 종류(새 판의 이름을 남기지 않는다)."""
     for needle, kind in (("does not declare member", "멤버가 사라지거나 서명이 바뀜"), ("class not in the", "클래스가 사라짐"), ("member not in the", "멤버가 사라지거나 서명이 바뀜"),
-                         ("line not used", "연결 줄이 쓰이지 않음"), ("static field has no value", "연결 대상 정적 필드에 값이 없음"),
+                         ("line not used", "연결 줄이 쓰이지 않음"), ("no static field", "연결 대상 정적 필드가 사라짐"), ("static field has no value", "연결 대상 정적 필드에 값이 없음"),
                          ("template", "참조 틀이 새 껍데기와 다름"),
                          ("overloaded name", "같은 이름이 늘어 서술자를 적어야 함"), ("not in the shim", "새 형식이 필요"),
+                         ("does not exist", "손 조각 파일이 없음"), ("writes ", "레코드가 직접 쓴 메서드를 손으로 옮겨야 함"),
+                         ("nested classes to generate", "바깥 클래스가 손 코드라 안쪽 클래스를 못 만듦"), ("is final in vanilla", "쓰기 연결 대상이 final 이 됨"),
+                         ("is generated anyway", "참조만 하던 클래스가 만들어짐"),
                          ("vanilla constants", "열거형 상수가 바뀜"), ("record", "레코드 모양이 바뀜")):
         if needle in message:
             return kind
