@@ -151,7 +151,7 @@ public abstract class AbstractArrow extends Projectile {
     public void initFromItem(Targetable owner, ItemStack pickup, ItemStack weapon) {
         setOwner(owner);
         pickupItem = pickup;
-        EntityStackConfig.applyName(pickup, this);
+        applyComponentsFromItemStack(pickup);
         if (pickup.patch().entries().get("minecraft:intangible_projectile") != null) this.pickup = Pickup.CREATIVE_ONLY;
         if (weapon != null) {
             firedFromWeapon = weapon;
@@ -204,9 +204,12 @@ public abstract class AbstractArrow extends Projectile {
         double mx = vx(), my = vy(), mz = vz();
         Pos pos = blockPosition();
         int state = level.getBlockState(pos);
-        if (physics && !BlockInfo.get().isAir(state) && insideCollision(pos, state)) setInGround(true);
+        if (physics && !BlockInfo.get().isAir(state) && insideCollision(pos, state)) {
+            setDeltaMovement(0.0, 0.0, 0.0);
+            setInGround(true);
+        }
         if (shakeTime > 0) shakeTime--;
-        if (isInWaterOrRain() || org.domi.furnace.server.block.B.is(state, "minecraft:powder_snow")) clearFire();
+        if (isInWaterOrRain()) clearFire();   // 가루눈은 칸 순회의 EXTINGUISH 가 끈다
         if (inGround() && physics) {
             if (lastState != state && shouldFall()) startFalling();
             else tickDespawn();
@@ -273,6 +276,14 @@ public abstract class AbstractArrow extends Projectile {
     }
 
     /** 박힌 화살은 거품 기둥에도 밀림에도 움직이지 않는다. */
+    @Override
+    public boolean isPushedByFluid() { return !inGround(); }
+
+    @Override
+    public void onAboveBubbleCol(boolean down) {
+        if (!inGround()) super.onAboveBubbleCol(down);
+    }
+
     @Override
     public void onInsideBubbleColumn(boolean down) {
         if (!inGround()) super.onInsideBubbleColumn(down);

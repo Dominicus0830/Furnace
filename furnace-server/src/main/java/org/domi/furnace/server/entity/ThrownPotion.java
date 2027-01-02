@@ -103,10 +103,10 @@ public abstract class ThrownPotion extends ThrowableProjectile {
         if (owner instanceof LivingEntity) cloud.setOwner(owner);
         cloud.setRadius(3.0F);
         cloud.setDuration(600);
-        if (org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_duration_scale") instanceof Number n) cloud.setPotionDurationScale(n.floatValue());
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.durationTicks());
+        cloud.applyComponentsFromItemStack(stack);   // 효과 시간 배율·이름·custom_data
         java.util.Map<?, ?> pc = org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_contents") instanceof java.util.Map<?, ?> m ? m : java.util.Map.of();
         java.util.List<MobEffectInstance> custom = new java.util.ArrayList<>();
         if (pc.get("custom_effects") instanceof java.util.List<?> ce) for (Object o : ce) if (o instanceof java.util.Map<?, ?> m) custom.add(Consuming.fromMap(m));

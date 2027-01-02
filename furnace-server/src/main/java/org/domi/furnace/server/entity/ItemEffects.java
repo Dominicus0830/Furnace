@@ -151,8 +151,7 @@ public final class ItemEffects {
         if (baby == null || !baby.isBaby()) return false;
         baby.moveTo(target.x(), target.y(), target.z(), 0.0F, 0.0F);
         level.addFreshEntityWithPassengers(baby.spawnReason("SPAWNER_EGG"));
-        Object babyName = ItemTools.component(held, "minecraft:custom_name");
-        if (babyName != null) baby.setCustomName(org.domi.furnace.server.item.Codecs.text(babyName));
+        baby.applyComponentsFromItemStack(held);
         if (!p.vitals().isCreative()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));

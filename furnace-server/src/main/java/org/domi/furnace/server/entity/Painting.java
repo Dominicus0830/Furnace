@@ -90,6 +90,24 @@ public class Painting extends HangingEntity {
 
     public String variant() { return variant; }
 
+    private static final String VARIANT_COMPONENT = "minecraft:painting/variant";
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, VARIANT_COMPONENT);
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(VARIANT_COMPONENT)) return super.applyImplicitComponent(type, value);
+        setVariant((String) value);
+        return true;
+    }
+
+    @Override
+    public Object component(String type) { return type.equals(VARIANT_COMPONENT) ? variant : super.component(type); }
+
     /** Paper CraftPainting.setArt: 종류를 바꾸고 방향을 다시 맞춘 뒤, force 가 아닌데 못 붙으면 되돌려 false. */
     public boolean setVariantByApi(String name, boolean force) {
         String old = variant;

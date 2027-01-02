@@ -2604,6 +2604,43 @@ public abstract non-sealed class Entity implements Rider {
 
     public org.domi.furnace.api.text.Text getCustomName() { return (org.domi.furnace.api.text.Text) entityData.get(DATA_CUSTOM_NAME); }
 
+    // ------------------------------------------------------------------ 컴포넌트(바닐라 1.21.5 Entity.get·applyImplicitComponents)
+    // 값은 아이템 패치와 같은 정규 꼴이다(이름 = 텍스트 값, custom_data = NbtCompound, 변형 = 등록 이름).
+
+    /** applyComponentsFromItemStack: 아이템의 컴포넌트(패치 + 기본값)를 이 엔티티에 옮긴다. */
+    public final void applyComponentsFromItemStack(ItemStack stack) { applyImplicitComponents(stack); }
+
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, "minecraft:custom_name");
+        applyImplicitComponentIfPresent(stack, "minecraft:custom_data");
+    }
+
+    protected final boolean applyImplicitComponentIfPresent(ItemStack stack, String type) {
+        Object value = org.domi.furnace.server.item.ItemTools.component(stack, type);
+        return value != null && applyImplicitComponent(type, value);
+    }
+
+    /** 이 종류가 받는 컴포넌트면 넣고 true. 하위 클래스는 자기 것을 먼저 보고 super 로 넘긴다. */
+    protected boolean applyImplicitComponent(String type, Object value) {
+        switch (type) {
+            case "minecraft:custom_name" -> setCustomName(org.domi.furnace.server.item.Codecs.text(value));
+            case "minecraft:custom_data" -> customData = (NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.copy(value);
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    public final void setComponent(String type, Object value) { applyImplicitComponent(type, value); }
+
+    /** 바닐라 Entity.get(DataComponentType): 없으면 null. */
+    public Object component(String type) {
+        return switch (type) {
+            case "minecraft:custom_name" -> hasCustomName() ? org.domi.furnace.server.item.Codecs.textValue(getCustomName()) : null;
+            case "minecraft:custom_data" -> customData;
+            default -> null;
+        };
+    }
+
     /** setCustomName(null = 지움). */
     public void setCustomName(org.domi.furnace.api.text.Text name) {
         entityData.set(DATA_CUSTOM_NAME, name);

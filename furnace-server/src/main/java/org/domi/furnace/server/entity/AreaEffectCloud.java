@@ -108,6 +108,24 @@ public class AreaEffectCloud extends Entity {
 
     public void setPotionDurationScale(float scale) { potionDurationScale = scale; }
 
+    private static final String SCALE_COMPONENT = "minecraft:potion_duration_scale";
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, SCALE_COMPONENT);   // potion_contents 는 던진 물약이 setPotionContents 로 넣는다
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(SCALE_COMPONENT)) return super.applyImplicitComponent(type, value);
+        setPotionDurationScale(((Number) value).floatValue());
+        return true;
+    }
+
+    @Override
+    public Object component(String type) { return type.equals(SCALE_COMPONENT) ? (Object) potionDurationScale : super.component(type); }
+
     /** PotionContents.getColor: 사용자 지정 색, 없으면 효과 색 평균(효과가 없으면 물 색). 지속 시간과 무관해 1/4 전 효과로 센다. */
     public int contentsColor() {
         if (customColor != null) return customColor;
