@@ -647,6 +647,7 @@ public final class PlayerMotion implements MotionBody {
     @Override public MobEffectInstance getEffect(MobEffect e) { return p.vitals().getEffect(e); }
     @Override public boolean isNoGravity() { return false; }
     @Override public boolean isFallFlying() { return p.isFallFlying(); }
+    @Override public void stopFallFlying() { p.setFallFlying(false); }
     @Override public boolean isFlyingAnimal() { return false; }
     @Override public void hitWallFallFlying(float damage) {
         Shields.playSoundExceptSelf(p, level, (int) damage > 4 ? "minecraft:entity.player.big_fall" : "minecraft:entity.player.small_fall", 1.0F, 1.0F);

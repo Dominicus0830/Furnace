@@ -691,7 +691,11 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.releaseUsingItem(플레이어가 아닌 생물): 놓을 때 쓰는 아이템(쇠뇌)이면 한 번 더 사용 틱, 그리고 사용 끝. 몹의 releaseUsing 효과는 목표가 맡는다. */
     public void releaseUsingItem() {
-        if (!useItem.isEmpty() && MobItemUse.useOnRelease(useItem)) updateUsingItem();
+        ItemStack held = handItem(getUsedItemHand());
+        if (!useItem.isEmpty() && sameItem(held, useItem)) {
+            useItem = held;
+            if (MobItemUse.useOnRelease(useItem)) updateUsingItem();
+        }
         stopUsingItem();
     }
 
@@ -1791,6 +1795,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                     setAirSupply(decreaseAirSupply(getAirSupply()));
                     if (getAirSupply() == -20) {
                         setAirSupply(0);
+                        broadcastEntityEvent((byte) 67);   // 익사 거품
                         hurt(new Damage("drown", false, false, false), 2.0F);
                     }
                 } else if (getAirSupply() < maxAirSupplyNow()) {   // 1.21.4: 숨을 쉴 수 있으면 물속에서도 차오른다
@@ -2549,6 +2554,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         @Override public org.domi.furnace.server.effect.MobEffectInstance getEffect(org.domi.furnace.server.effect.MobEffect e) { return LivingEntity.this.getEffect(e); }
         @Override public boolean isNoGravity() { return LivingEntity.this.isNoGravity(); }
         @Override public boolean isFallFlying() { return isFallFlyingFlag(); }
+        @Override public void stopFallFlying() { setFallFlyingFlag(false); }
         @Override public boolean isFlyingAnimal() { return LivingEntity.this instanceof FlyingAnimal; }
         @Override public void hitWallFallFlying(float damage) {
             playSound(fallSounds()[(int) damage > 4 ? 1 : 0], 1.0F, 1.0F);

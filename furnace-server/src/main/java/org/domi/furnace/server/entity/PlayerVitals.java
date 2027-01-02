@@ -1304,6 +1304,13 @@ public class PlayerVitals {
         return true;
     }
 
+    /** 익사 피해를 받을 때의 거품(엔티티 이벤트 67). */
+    private void broadcastDrown() {
+        Packet ev = new EntityEvent(player.entityId(), (byte) 67);
+        player.send(ev);
+        env.broadcastToTrackers(player.entityId(), ev);
+    }
+
     /** 이 플레이어를 보는 사람 모두에게(본인 제외) 패킷. */
     public void broadcastToTrackers(Packet p) { env.broadcastToTrackers(player.entityId(), p); }
 
@@ -1968,6 +1975,7 @@ public class PlayerVitals {
                                     changeAir(next);
                                     if (air() == -20) {
                                         changeAir(0);
+                                        broadcastDrown();
                                         hurt(DamageType.DROWN, 2.0f);
                                     }
                                 });
@@ -1975,7 +1983,10 @@ public class PlayerVitals {
                                 air = decreaseAirSupply(air);
                                 if (air == -20) {
                                     air = 0;
-                                    after.add(() -> hurt(DamageType.DROWN, 2.0f));
+                                    after.add(() -> {
+                                        broadcastDrown();
+                                        hurt(DamageType.DROWN, 2.0f);
+                                    });
                                 }
                             }
                         } else if (air < maxAir) {
