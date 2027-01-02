@@ -56,7 +56,7 @@ class NmsDetachedPortsTest {
     private <E extends Entity> E fresh(EntityType<E> type) {
         @SuppressWarnings("unchecked")
         E e = (E) type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         return e;
     }
 

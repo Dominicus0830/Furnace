@@ -93,6 +93,9 @@ d3b82cbf6130	9548b34f1eee	옮김	사람	command.arguments.ResourceOrIdArgument
 da18f5f25e59	790655cb0875	옮김	사람	command.arguments.ResourceOrIdArgument
 2000426e02e2	d51937911c54	옮김	사람	command.arguments.ResourceOrTagKeyArgument
 80fafae4a6c7	d51937911c54	옮김	사람	command.arguments.ResourceOrTagKeyArgument
+3f0a0373de89	2dc7e8d07e9a	옮김	사람	command.arguments.ResourceSelectorArgument
+7fb81bd5bb7f	860cbb7e68f2	옮김	사람	command.arguments.ResourceSelectorArgument
+c7c3a79a4af0	e10119d038b7	옮김	사람	command.arguments.ResourceSelectorArgument
 16168c5b3c2b	715a456af59b	옮김	사람	command.arguments.ScoreboardArguments
 7dc771851aac	0d11fc6bf538	옮김	사람	command.arguments.ScoreboardArguments
 0c11cc2c2930	a69b73162f3a	옮김	사람	command.builtin.AdvancementCommands

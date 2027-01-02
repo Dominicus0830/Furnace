@@ -90,7 +90,7 @@ class NmsDetachedBukkitEntityTest {
 
     Entity create(String id, double dx, double dz) {
         Entity e = EntityType.byString(id).orElseThrow().create(level, EntitySpawnReason.COMMAND);
-        e.absMoveTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
+        e.absSnapTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
         return e;
     }
 
@@ -170,8 +170,8 @@ class NmsDetachedBukkitEntityTest {
         assertSame(pdc, b.getPersistentDataContainer(), "엔티티당 하나");
         // 월드 밖에서도 저장 NBT 에 BukkitValues 가 들어간다
         var tag = new net.minecraft.nbt.CompoundTag();
-        assertTrue(pig.save(tag));
-        assertTrue(tag.getCompound("BukkitValues").contains("furnace:detached_test"), tag.toString());
+        assertTrue(pig.furnaceSave(tag));
+        assertTrue(tag.getCompoundOrEmpty("BukkitValues").contains("furnace:detached_test"), tag.toString());
         assertTrue(on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM)));
         assertEquals("hello", on(() -> b.getPersistentDataContainer().get(key, org.bukkit.persistence.PersistentDataType.STRING)), "넣은 뒤에도 같은 값");
         on(() -> { b.remove(); return null; });
@@ -200,17 +200,17 @@ class NmsDetachedBukkitEntityTest {
         Entity pig = create("minecraft:pig", 0.5, 54.5);
         pig.getBukkitEntity().setCustomName("Saved");
         var tag = new net.minecraft.nbt.CompoundTag();
-        assertTrue(pig.save(tag));
-        assertEquals("minecraft:pig", tag.getString("id"));
+        assertTrue(pig.furnaceSave(tag));
+        assertEquals("minecraft:pig", tag.getStringOr("id", ""));
         assertTrue(tag.contains("CustomName"), tag.toString());
-        assertEquals(pig.getUUID(), tag.getUUID("UUID"), "저장한 UUID 가 그 엔티티의 UUID");
-        assertEquals(at.x() + 0.5, tag.getList("Pos", 6).getDouble(0), 1e-9);
-        assertEquals(at.z() + 54.5, tag.getList("Pos", 6).getDouble(2), 1e-9);
-        var without = pig.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        assertEquals(pig.getUUID(), NbtUuids.get(tag, "UUID"), "저장한 UUID 가 그 엔티티의 UUID");
+        assertEquals(at.x() + 0.5, tag.getListOrEmpty("Pos").getDoubleOr(0, 0.0), 1e-9);
+        assertEquals(at.z() + 54.5, tag.getListOrEmpty("Pos").getDoubleOr(2, 0.0), 1e-9);
+        var without = pig.furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag());
         assertFalse(without.contains("id"), "saveWithoutId 에는 id 가 없다");
         assertTrue(without.contains("CustomName"));
         pig.discard();
-        assertFalse(pig.save(new net.minecraft.nbt.CompoundTag()), "지운 엔티티는 저장하지 않는다");
+        assertFalse(pig.furnaceSave(new net.minecraft.nbt.CompoundTag()), "지운 엔티티는 저장하지 않는다");
     }
 
     /** Paper: 월드 밖 엔티티도 원인 있는 지우기 직전에 EntityRemoveEvent(Bukkit remove = PLUGIN, 생성 중이면 없음, 원인 없는 discard 는 없음). */
@@ -673,13 +673,13 @@ class NmsDetachedBukkitEntityTest {
 
             // 저장: Passengers 에 탄 순서로(승객은 id 포함)
             var tag = new net.minecraft.nbt.CompoundTag();
-            assertTrue(boat.save(tag));
-            var list = tag.getList("Passengers", 10);
+            assertTrue(boat.furnaceSave(tag));
+            var list = tag.getListOrEmpty("Passengers");
             assertEquals(2, list.size());
-            assertEquals("minecraft:pig", list.getCompound(0).getString("id"));
-            assertEquals("minecraft:cow", list.getCompound(1).getString("id"));
-            assertFalse(pig.save(new net.minecraft.nbt.CompoundTag()), "탄 엔티티의 save 는 거짓(saveAsPassenger 는 된다)");
-            assertTrue(pig.saveAsPassenger(new net.minecraft.nbt.CompoundTag()));
+            assertEquals("minecraft:pig", list.getCompoundOrEmpty(0).getStringOr("id", ""));
+            assertEquals("minecraft:cow", list.getCompoundOrEmpty(1).getStringOr("id", ""));
+            assertFalse(pig.furnaceSave(new net.minecraft.nbt.CompoundTag()), "탄 엔티티의 save 는 거짓(saveAsPassenger 는 된다)");
+            assertTrue(pig.furnaceSaveAsPassenger(new net.minecraft.nbt.CompoundTag()));
 
             // teleport: 탈것은 거짓, 승객은 내려서 옮긴다
             var to = new Location(world, at.x() + 8.5, at.y(), at.z() + 8.5);
@@ -710,9 +710,9 @@ class NmsDetachedBukkitEntityTest {
         assertTrue(vb.addPassenger(vc));
         vp.remove();
         var tag = new net.minecraft.nbt.CompoundTag();
-        assertTrue(boat.save(tag));
-        assertEquals(1, tag.getList("Passengers", 10).size(), "지워진 승객은 저장에서 빠진다");
-        assertEquals("minecraft:cow", tag.getList("Passengers", 10).getCompound(0).getString("id"));
+        assertTrue(boat.furnaceSave(tag));
+        assertEquals(1, tag.getListOrEmpty("Passengers").size(), "지워진 승객은 저장에서 빠진다");
+        assertEquals("minecraft:cow", tag.getListOrEmpty("Passengers").getCompoundOrEmpty(0).getStringOr("id", ""));
         // 탄 승객 teleport: 탈것 분기(거짓)를 타지 않고 내려서 옮긴다
         assertTrue(vc.teleport(new Location(world, at.x() + 9.5, at.y(), at.z() + 9.5)));
         assertFalse(vc.isInsideVehicle());
@@ -766,7 +766,7 @@ class NmsDetachedBukkitEntityTest {
             for (var f : results) if (f.get(30, java.util.concurrent.TimeUnit.SECONDS)) ok++;
             assertEquals(2, ok, "보트는 둘까지");
             assertEquals(2, boat.getBukkitEntity().getPassengers().size());
-            assertEquals(2, boat.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getList("Passengers", 10).size(), "서버 세션의 연결도 둘");
+            assertEquals(2, boat.furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag()).getListOrEmpty("Passengers").size(), "서버 세션의 연결도 둘");
         } finally {
             pool.shutdownNow();
         }
@@ -779,8 +779,8 @@ class NmsDetachedBukkitEntityTest {
         CraftEntity vb = boat.getBukkitEntity(), vp = pig.getBukkitEntity(), vc = cow.getBukkitEntity();
         assertTrue(vb.addPassenger(vp));
         assertTrue(vb.addPassenger(vc));
-        var noId = boat.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        assertEquals(2, noId.getList("Passengers", 10).size(), "saveWithoutId 도 Passengers");
+        var noId = boat.furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag());
+        assertEquals(2, noId.getListOrEmpty("Passengers").size(), "saveWithoutId 도 Passengers");
         vc.remove();
         assertEquals(List.of(vp), vb.getPassengers());
         vb.remove();

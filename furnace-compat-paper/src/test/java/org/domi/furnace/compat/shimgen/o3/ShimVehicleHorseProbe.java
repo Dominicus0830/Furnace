@@ -34,7 +34,7 @@ public final class ShimVehicleHorseProbe {
 
     private static Entity make(EntityType<?> type) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
+        m.snapTo(4.5, 100.0, 4.5, 0.0F, 0.0F);
         return m;
     }
 

@@ -106,7 +106,7 @@ public class DimensionDataStorage implements AutoCloseable {
         try {
             if (Files.exists(getDataFile(id))) {
                 CompoundTag tag = readTagFromDisk(id, fixTypes, net.minecraft.SharedConstants.WORLD_VERSION);
-                return reader.apply(tag.getCompound("data"), registries);
+                return reader.apply(tag.getCompoundOrEmpty("data"), registries);
             }
         } catch (Exception e) {
             LOGGER.error("Error loading saved data: {}", id, e);
@@ -139,7 +139,7 @@ public class DimensionDataStorage implements AutoCloseable {
                 }
             }
         }
-        int version = tag.contains("DataVersion", 99) ? tag.getInt("DataVersion") : 1343;
+        int version = tag.getIntOr("DataVersion", 1343);
         if (version < currentSaveVersion) {
             unreadable.add(id);
             throw new IOException("saved data " + id + " was written by data version " + version + " (current " + currentSaveVersion

@@ -1,64 +1,57 @@
 package net.minecraft.nbt;
 
-/** short 태그. */
-public final class ShortTag extends NumericTag {
+/** TAG_Short 태그(불변). */
+public record ShortTag(short value) implements NumericTag {
 
-    /** 바닐라 {@code ShortTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
-    public static final TagType<ShortTag> TYPE = new TagType<>() {
+    public static final TagType<ShortTag> TYPE = new TagType.StaticSize<>() {
         @Override public String getName() { return "SHORT"; }
         @Override public String getPrettyName() { return "TAG_Short"; }
-        @Override public boolean isValue() { return true; }
+        @Override public int size() { return 2; }
     };
 
-    private final short data;
-
-    ShortTag(short data) { this.data = data; }
-
-    /** 바닐라처럼 -128..1023 은 미리 만든 객체를 돌려준다. */
-    private static final ShortTag[] CACHE = new ShortTag[1024 + 128];
+    private static final ShortTag[] CACHE = new ShortTag[1153];
 
     static {
-        for (int i = 0; i < CACHE.length; i++) CACHE[i] = new ShortTag((short) (i - 128));
+        for (int i = 0; i < CACHE.length; i++) CACHE[i] = new ShortTag((short) (-128 + i));
     }
 
-    public static ShortTag valueOf(short v) { return v >= -128 && v <= 1023 ? CACHE[(int) v + 128] : new ShortTag(v); }
+    /** -128~1024 는 공유 객체(바닐라). */
+    public static ShortTag valueOf(short v) { return v >= -128 && v <= 1024 ? CACHE[(int) v + 128] : new ShortTag(v); }
 
     @Override
-    public byte getId() { return TAG_SHORT; }
+    public byte getId() { return 2; }
+
+    @Override
+    public TagType<ShortTag> getType() { return TYPE; }
 
     /** 바닐라: 메모리 크기 어림(NbtAccounter 가 쓰는 값과 같은 셈). */
     @Override
-    public int sizeInBytes() {
-        return 10;
-    }
+    public int sizeInBytes() { return 10; }
 
     @Override
     public ShortTag copy() { return this; }
 
     @Override
-    public long getAsLong() { return (long) data; }
+    public byte byteValue() { return (byte) value; }
 
     @Override
-    public int getAsInt() { return (int) data; }
+    public short shortValue() { return value; }
 
     @Override
-    public short getAsShort() { return (short) data; }
+    public int intValue() { return (int) value; }
 
     @Override
-    public byte getAsByte() { return (byte) data; }
+    public long longValue() { return (long) value; }
 
     @Override
-    public double getAsDouble() { return data; }
+    public float floatValue() { return (float) value; }
 
     @Override
-    public float getAsFloat() { return (float) data; }
+    public double doubleValue() { return (double) value; }
 
     @Override
-    public Number getAsNumber() { return data; }
+    public Number box() { return value; }
 
     @Override
-    public boolean equals(Object o) { return this == o || o instanceof ShortTag t && data == t.data; }
-
-    @Override
-    public int hashCode() { return data; }
+    public String toString() { return NbtBridge.snbt(this); }
 }

@@ -394,6 +394,10 @@ e6fbd7739e0e	66766d722d34	옮김	사람	block.entity.StructureBlockEntity#load
 05f03c0df6bd	63508346d15b	옮김	이름	block.entity.StructureBlockEntity#saveAdditional
 50ff88d94af0	4e66e370abdb	옮김	사람	block.entity.StructureBlockEntity#saveAdditional
 e2a360308ae2	1d55317bfdec	옮김	사람	block.entity.StructureBlockEntity#saveStructure
+ba4ef6d9d7f3	3b1053543504	옮김	사람	block.entity.TestBlockEntity
+7d724bba1570	b406c645de3d	옮김	사람	block.entity.TestInstanceBlockEntity
+aa642da8d304	aa493220ae3e	옮김	사람	block.entity.TestInstanceBlockEntity
+e3458f42afc1	85e552ad8d07	옮김	사람	block.entity.TestInstanceBlockEntity
 0e600b62727e	0a15eeff48f9	옮김	사람	block.entity.TrialSpawner
 116f4e934f3c	8a84ee310d75	옮김	사람	block.entity.TrialSpawner
 17a3184e5f28	deec7d625a10	옮김	사람	block.entity.TrialSpawner
@@ -1172,6 +1176,9 @@ a84654ccc1a6	85b7802319d7	옮김	사람	block.types.WitherRoseBlock#entityInside
 8e47dfd1ac50	3524705ae32e	옮김	사람	entity.Entity
 bc4e6ce4a202	f01c855a44d7	옮김	사람	entity.Entity
 c502ea6b7051	35c807fa49e6	옮김	사람	entity.Entity
+2cbb225b013d	8d7ac9803d9d	옮김	사람	gametest.TestActions#export
+b8e762336e0e	fa0b3125b3b6	옮김	사람	gametest.TestActions#export
+8c7a579d6b22	54c3c8f5e886	옮김	사람	gametest.TestBlockMode
 1272d125990e	6cd828232034	옮김	사람	item.FuelRegistry
 30923e6c26cd	4264a37f30b9	옮김	사람	item.FuelRegistry
 3a6d21c2629d	d6b9303f0bdb	옮김	사람	item.FuelRegistry

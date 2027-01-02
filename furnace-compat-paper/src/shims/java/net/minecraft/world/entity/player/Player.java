@@ -313,7 +313,7 @@ class Player {
         var out = furnaceOwnSaveTag();
         if (this instanceof net.minecraft.server.level.ServerPlayer) {
             var extra = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().extraData(furnacePlayer()));
-            for (String k : extra.getAllKeys()) out.put(k, extra.get(k));
+            for (String k : extra.keySet()) out.put(k, extra.get(k));
         }
         return out;
     }
@@ -333,22 +333,24 @@ class Player {
     @Override
     protected void furnaceOutsideLoad(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsPlayerFiles.port().loadEntity(furnacePlayer(), tag.furnace());
-        readAdditionalSaveData(tag);
+        readAdditionalSaveData(org.domi.furnace.compat.nms.NmsValueIo.input(level().registryAccess(), tag));
     }
 
     /** 바닐라 Entity.saveWithoutId → {@link #addAdditionalSaveData}(가상). 서버는 엔티티 몫과 플레이어 몫을 한 번에 만들므로 모두 거기서 넣는다. */
     @Override
     protected net.minecraft.nbt.CompoundTag furnaceOutsideSave(net.minecraft.nbt.CompoundTag tag) {
-        addAdditionalSaveData(tag);
+        var own = org.domi.furnace.compat.nms.NmsValueIo.collect(level().registryAccess(), this::addAdditionalSaveData);
+        for (String k : own.keySet()) tag.put(k, own.get(k));
         return tag;
     }
 
     /** 바닐라 {@code Player#readAdditionalSaveData}: 월드 밖 플레이어는 칸·체력·경험치 등을 태그에서 읽는다. 접속한 플레이어는 서버 플레이어가 읽는다. */
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
         if (!furnaceOutsideWorld()) {
-            furnaceReadAdditional(tag);
+            furnaceReadAdditional(input);
             return;
         }
+        var tag = org.domi.furnace.compat.nms.NmsValueIo.tag(input);
         var port = org.domi.furnace.compat.nms.NmsPlayerFiles.port();
         var root = tag.furnace();
         port.loadAdditional(furnacePlayer(), root);
@@ -365,12 +367,12 @@ class Player {
     }
 
     /** 바닐라 {@code Player#addAdditionalSaveData}: 월드 밖 플레이어의 저장 꼴을 tag 에 넣는다. 접속한 플레이어는 서버 플레이어가 적는 키를 넣는다. */
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
         if (!furnaceOutsideWorld()) {
-            furnaceAddAdditional(tag);
+            furnaceAddAdditional(output);
             return;
         }
         var own = furnaceOwnSaveTag();
-        for (String k : own.getAllKeys()) tag.put(k, own.get(k));
+        org.domi.furnace.compat.nms.NmsValueIo.write(output, own);
     }
 }

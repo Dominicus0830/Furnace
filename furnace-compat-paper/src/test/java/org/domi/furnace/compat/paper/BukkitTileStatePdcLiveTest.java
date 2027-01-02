@@ -138,7 +138,7 @@ class BukkitTileStatePdcLiveTest {
         var s = (org.bukkit.craftbukkit.block.CraftBlockEntityState) org.bukkit.Material.FURNACE.createBlockData().createBlockState();
         s.furnaceSnapshotNbt().putString("furnace:unknown", "x");
         var tag = s.getSnapshotNBT();
-        assertEquals("minecraft:furnace", tag.getString("id"));
+        assertEquals("minecraft:furnace", tag.getStringOr("id", ""));
         assertTrue(tag.contains("lit_time_remaining") && tag.contains("cooking_time_spent") && tag.contains("Paper.CookSpeedMultiplier"), tag.toString());
         assertFalse(tag.contains("furnace:unknown"), tag.toString());
     }

@@ -66,7 +66,7 @@ public final class OwnedViewsProbe {
     static WeakReference<Object> entity(List<String> out, ServerLevel level, Portal portal) {
         return on(() -> {
             Villager v = (Villager) EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
-            v.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+            v.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             same(out, "gossips outside the world", () -> gossips(v));   // 월드에 들어가며 해시가 바뀐다
             level.addFreshEntity(v, SpawnReason.CUSTOM);
             same(out, "gossips", () -> gossips(v));

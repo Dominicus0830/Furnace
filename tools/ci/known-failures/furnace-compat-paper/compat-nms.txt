@@ -19,7 +19,6 @@ org.domi.furnace.compat.nms.NmsBlockStateTest#everyStateIdRoundTripsToOneObject
 org.domi.furnace.compat.nms.NmsComponentCodecOpsTest#nonNbtOpsWriteBooleansAndNumbersByFieldType
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#detachedSectionCountsMatchVanillaOracle
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#paletteContainersMatchVanillaOracle
-org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#stateFlagsThroughShimMatchVanilla
 org.domi.furnace.compat.nms.NmsEntityBlockTest#everyBlockEntityBlockMakesTheVanillaClassOfItsKind
 org.domi.furnace.compat.nms.NmsEntityDataConstantsTest#everyDataConstantMatchesTheSlotLayoutOfEveryKindThatHasIt
 org.domi.furnace.compat.nms.NmsEntityDataTest#catVariantSlotIsARegistryHolder
@@ -41,7 +40,6 @@ org.domi.furnace.compat.nms.NmsEntityObjectFieldTest#*
 org.domi.furnace.compat.nms.NmsEntitySettersTest#entityTypeConstantsMatchTheKindTable
 org.domi.furnace.compat.nms.NmsEntitySettersTest#equipmentSlotsCarryVanillaValues
 org.domi.furnace.compat.nms.NmsEntitySettersTest#vanillaConstructorsMakeEntitiesNotInAWorldYet
-org.domi.furnace.compat.nms.NmsFakeNpcTest#aFakePlayerKeepsItsOwnDataForMetadataPackets
 org.domi.furnace.compat.nms.NmsFaweSurfaceTest#blockMaterialPredicatesMatchPaperForEveryState
 org.domi.furnace.compat.nms.NmsFaweSurfaceTest#dataFixerOnlyUpgradesToTheServerVersion
 org.domi.furnace.compat.nms.NmsGeyserGapsTest#registryFollowsVanillaNetworkIds
@@ -72,7 +70,6 @@ org.domi.furnace.compat.paper.NmsTicketsTest#disablingTheOwnerClearsItsEntries
 org.domi.furnace.compat.paper.NmsTicketsTest#expiringTicketsAreExtendedWhenAddedAgainAndReleasedWhenTheyRunOut
 org.domi.furnace.compat.paper.NmsTicketsTest#levelBecomesLoadRadiusAndTickRadiusAndRemoveReleases
 org.domi.furnace.compat.shimgen.CraftHierarchyTest#craftDeclarationsMatchPaperOrAreListed
-org.domi.furnace.compat.shimgen.ShimSpecBuildTest#generatedClassesMatchTheLockedDeclarations
 // 1.21.10 뼈대(PR 1846)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.compat.nms.EntityDataShimsTest#serializerIdsFollowTheVanillaOrderOfTheApiTypeTable
 org.domi.furnace.compat.nms.NmsEffectProfileAttributeTest#profileComponentRoundTrip

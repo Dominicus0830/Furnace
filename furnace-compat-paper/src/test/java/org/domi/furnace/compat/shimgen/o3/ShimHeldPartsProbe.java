@@ -93,7 +93,7 @@ public final class ShimHeldPartsProbe {
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
 
@@ -182,7 +182,7 @@ public final class ShimHeldPartsProbe {
                 check(out, type + " no vibration", null, call(data, "getCurrentVibration"));
                 call(data, "setTravelTimeInTicks", 7);
                 check(out, type + " travel time", 7, call(data, "getTravelTimeInTicks"));
-                check(out, type + " saved travel time", 7, mob.saveWithoutId(new CompoundTag()).getCompound("listener").getInt("event_delay"));
+                check(out, type + " saved travel time", 7, mob.furnaceSaveWithoutId(new CompoundTag()).getCompoundOrEmpty("listener").getIntOr("event_delay", 0));
                 check(out, type + " candidate", java.util.Optional.empty(), call(call(data, "getSelectionStrategy"), "chosenCandidate", 0L));
                 Object user = call(mob, "getVibrationUser");
                 check(out, type + " same user", true, user == call(mob, "getVibrationUser"));
@@ -192,8 +192,8 @@ public final class ShimHeldPartsProbe {
                 check(out, type + " listeners", type == EntityType.ALLAY ? 2 : 1, listeners.size());
                 for (Object l : listeners) check(out, type + " " + l.getClass().getSimpleName() + " radius", l.getClass().getSimpleName().endsWith("JukeboxListener") ? 10 : 16, call(l, "getListenerRadius"));
                 // 자료 통째 대입(저장에서 읽기)
-                CompoundTag tag = mob.saveWithoutId(new CompoundTag());
-                tag.getCompound("listener").putInt("event_delay", 3);
+                CompoundTag tag = mob.furnaceSaveWithoutId(new CompoundTag());
+                tag.getCompoundOrEmpty("listener").putInt("event_delay", 3);
                 call(mob, "readAdditionalSaveData", tag);
                 check(out, type + " loaded travel time", 3, call(data, "getTravelTimeInTicks"));
                 mob.discard();
@@ -309,7 +309,7 @@ public final class ShimHeldPartsProbe {
                 if (made instanceof net.minecraft.world.entity.vehicle.MinecartSpawner) ((Runnable) get(made, "MinecartSpawner$ticker")).run();
                 if (made instanceof net.minecraft.world.entity.vehicle.MinecartCommandBlock) {
                     call(call(made, "getCommandBlock"), "setCommand", "say hi");
-                    check(out, "command", "say hi", made.saveWithoutId(new CompoundTag()).getString("Command"));
+                    check(out, "command", "say hi", made.furnaceSaveWithoutId(new CompoundTag()).getStringOr("Command", ""));
                 }
                 made.discard();
                 return null;
@@ -337,11 +337,11 @@ public final class ShimHeldPartsProbe {
         Entity cow = make(EntityType.COW, 0.5, 0.5);
         check(out, "used up by the first move", false, get(cow, "Entity$preserveMotion"));
         cow.setDeltaMovement(0.0, 0.5, 0.0);
-        cow.moveTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        cow.snapTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "a second move stops it", net.minecraft.world.phys.Vec3.ZERO, cow.getDeltaMovement());
         cow.setDeltaMovement(0.0, 0.5, 0.0);
         set(cow, "Entity$preserveMotion", true);
-        cow.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        cow.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "kept on request", new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0), cow.getDeltaMovement());
     }
 }

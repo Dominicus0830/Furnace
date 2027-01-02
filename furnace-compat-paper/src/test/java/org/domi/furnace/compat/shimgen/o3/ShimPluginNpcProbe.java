@@ -141,7 +141,7 @@ public final class ShimPluginNpcProbe {
         var profile = new GameProfile(UUID.nameUUIDFromBytes(("npc:" + name).getBytes()), name);
         var npc = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         npc.getBukkitEntity().getInventory().setItem(3, new ItemStack(Material.STICK, 5));
-        npc.absMoveTo(at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F);
+        npc.absSnapTo(at.getX(), at.getY(), at.getZ(), 90.0F, 0.0F);
         var connection = new Connection(PacketFlow.SERVERBOUND);
         var cookie = CommonListenerCookie.createInitial(profile, false);
         var own = new ServerGamePacketListenerImpl(server, connection, npc, cookie);
@@ -228,7 +228,7 @@ public final class ShimPluginNpcProbe {
             Walking walker = server.onGlobal(() -> {
                 var profile = new GameProfile(UUID.nameUUIDFromBytes("npc:Walker".getBytes()), "Walker");
                 var npc2 = new Walking(MinecraftServer.getServer(), ((CraftWorld) high.getWorld()).getHandle(), profile);
-                npc2.absMoveTo(high.getX(), high.getY(), high.getZ(), 0.0F, 0.0F);
+                npc2.absSnapTo(high.getX(), high.getY(), high.getZ(), 0.0F, 0.0F);
                 MinecraftServer.getServer().getPlayerList().placeNewPlayer(new Connection(PacketFlow.SERVERBOUND), npc2,
                         CommonListenerCookie.createInitial(profile, false));
                 npc2.getBukkitEntity().teleport(high);   // 접속은 월드 스폰에서(Paper) — 플러그인이 옮긴다
@@ -281,7 +281,7 @@ public final class ShimPluginNpcProbe {
             ServerPlayer listened = server.onGlobal(() -> {
                 var profile = new GameProfile(UUID.nameUUIDFromBytes("npc:Heard".getBytes()), "Heard");
                 var npc3 = new ServerPlayer(MinecraftServer.getServer(), ((CraftWorld) high.getWorld()).getHandle(), profile, ClientInformation.createDefault());
-                npc3.absMoveTo(at.getX(), at.getY(), at.getZ(), 0.0F, 0.0F);
+                npc3.absSnapTo(at.getX(), at.getY(), at.getZ(), 0.0F, 0.0F);
                 MinecraftServer.getServer().getPlayerList().placeNewPlayer(recording, npc3, CommonListenerCookie.createInitial(profile, false));
                 return npc3;
             });

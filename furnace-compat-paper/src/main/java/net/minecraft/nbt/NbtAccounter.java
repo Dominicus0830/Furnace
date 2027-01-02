@@ -28,6 +28,7 @@ public class NbtAccounter {
     public void accountBytes(long multiplier, long bytes) { accountBytes(multiplier * bytes); }
 
     public void accountBytes(long bytes) {
+        if (bytes < 0) throw new IllegalArgumentException("Tried to account NBT tag with negative size: " + bytes);
         if (usage + bytes > quota) {
             throw new NbtAccounterException("Tried to read NBT tag that was too big; tried to allocate: " + usage + " + " + bytes
                     + " bytes where max allowed: " + quota);

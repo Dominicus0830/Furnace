@@ -135,7 +135,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   removeVehicle(Z)V -> @hand write
   stuckSpeedMultiplier:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.stuckSpeedMultiplier read=owner write
   ejectPassengers -> @hand write
-  load -> @hand write
+  load(Lnet/minecraft/world/level/storage/ValueInput;)V -> @hand write
   # 종류마다 재정의한 가상 메서드: 맨 위 몸통 하나가 서버 엔티티의 같은 가상 메서드를 부른다(하위 shim 은 다시 선언하지 않는다, 2026-12-22)
   baseTick -> @hand write
   absSnapTo(DDDFF)V -> @hand write

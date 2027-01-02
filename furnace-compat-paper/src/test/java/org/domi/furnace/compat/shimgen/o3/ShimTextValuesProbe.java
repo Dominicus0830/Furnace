@@ -111,7 +111,7 @@ public final class ShimTextValuesProbe {
     }
 
     private static <T> T read(Codec<T> codec, String snbt) throws Exception {
-        var r = codec.decode(ops(), TagParser.parseTag(snbt));
+        var r = codec.decode(ops(), TagParser.parseCompoundFully(snbt));
         return r.result().orElseThrow(() -> new IllegalStateException(r.toString())).getFirst();
     }
 
@@ -122,11 +122,11 @@ public final class ShimTextValuesProbe {
                 .withClickEvent(new ClickEvent.RunCommand("/x"));
         CompoundTag tag = (CompoundTag) write(codec, s);
         check("bold", true, tag.getBoolean("bold"));
-        check("italic is kept as false", true, tag.contains("italic") && !tag.getBoolean("italic"));
+        check("italic is kept as false", true, tag.contains("italic") && !tag.getBooleanOr("italic", false));
         check("underlined is absent", false, tag.contains("underlined"));
         check("color", "#123456", tag.getString("color"));
         check("font", "minecraft:uniform", tag.getString("font"));
-        check("click", "/x", tag.getCompound("click_event").getString("command"));
+        check("click", "/x", tag.getCompoundOrEmpty("click_event").getStringOr("command", ""));
         check("round trip", s, read(codec, tag.toString()));
         check("empty style", Style.EMPTY, read(codec, "{}"));
     }
@@ -191,11 +191,11 @@ public final class ShimTextValuesProbe {
         Object itemStack = types.getField("ITEM_STACK").get(null);
         var convert = java.util.Arrays.stream(Class.forName("ca.spottedleaf.dataconverter.minecraft.MCDataConverter").getMethods())
                 .filter(m -> m.getName().equals("convertTag")).findFirst().orElseThrow();
-        CompoundTag old = TagParser.parseTag("{id:\"minecraft:wool\",Count:3b,Damage:14s,tag:{display:{Name:\"Red\"}}}");
+        CompoundTag old = TagParser.parseCompoundFully("{id:\"minecraft:wool\",Count:3b,Damage:14s,tag:{display:{Name:\"Red\"}}}");
         CompoundTag now = (CompoundTag) convert.invoke(null, itemStack, old, 1343, org.domi.furnace.api.GameVersion.DATA_VERSION);
         check("converted id", "minecraft:red_wool", now.getString("id"));
         check("converted count", 3, now.getInt("count"));
-        check("converted name", true, now.getCompound("components").getString("minecraft:custom_name").contains("Red"));
+        check("converted name", true, now.getCompoundOrEmpty("components").getStringOr("minecraft:custom_name", "").contains("Red"));
     }
 
     private static void server(CraftWorld world) throws Exception {
@@ -256,7 +256,7 @@ public final class ShimTextValuesProbe {
     /** 저장한 것을 읽으면 같고, 서버에 두면 깃발·액자까지 옮겨 간다. 든 사람에게 보낼 조각도 나온다. */
     private static void map(CraftWorld world) throws Exception {
         HolderLookup.Provider registries = MinecraftServer.getServer().registryAccess();
-        CompoundTag saved = TagParser.parseTag("{dimension:\"minecraft:overworld\",xCenter:64,zCenter:-64,scale:1b,trackingPosition:1b,unlimitedTracking:0b,locked:0b,"
+        CompoundTag saved = TagParser.parseCompoundFully("{dimension:\"minecraft:overworld\",xCenter:64,zCenter:-64,scale:1b,trackingPosition:1b,unlimitedTracking:0b,locked:0b,"
                 + "banners:[{pos:[I;70,64,-60],color:\"red\",name:'\"Home\"'}],frames:[{pos:[I;60,64,-70],rotation:90,entity_id:7}]}");
         byte[] colors = new byte[128 * 128];
         colors[5] = 33;
@@ -294,9 +294,9 @@ public final class ShimTextValuesProbe {
     private static void checkSaved(String what, CompoundTag tag, CraftWorld world) {
         check(what + " center", 64, tag.getInt("xCenter"));
         check(what + " scale", (byte) 1, tag.getByte("scale"));
-        check(what + " color", (byte) 33, tag.getByteArray("colors")[5]);
-        check(what + " banner", "red", tag.getList("banners", 10).getCompound(0).getString("color"));
-        check(what + " frame", 7, tag.getList("frames", 10).getCompound(0).getInt("entity_id"));
+        check(what + " color", (byte) 33, tag.getByteArray("colors").orElseThrow()[5]);
+        check(what + " banner", "red", tag.getListOrEmpty("banners").getCompoundOrEmpty(0).getStringOr("color", ""));
+        check(what + " frame", 7, tag.getListOrEmpty("frames").getCompoundOrEmpty(0).getIntOr("entity_id", 0));
         check(what + " world", world.getUID().getMostSignificantBits(), tag.getLong("UUIDMost"));
         check(what + " dimension", "minecraft:overworld", tag.getString("dimension"));
     }

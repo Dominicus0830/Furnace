@@ -195,18 +195,18 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
 
     /** 저장 꼴에서 읽는다. 효과 이름이 없거나 레지스트리에 없으면 null(바닐라는 오류를 로그로 남기고 null). */
     public static MobEffectInstance load(CompoundTag tag) {
-        if (!tag.contains("id", Tag.TAG_STRING)) return null;
-        ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
+        if (!(tag.get("id") instanceof net.minecraft.nbt.StringTag)) return null;
+        ResourceLocation id = ResourceLocation.tryParse(tag.getStringOr("id", ""));
         if (id == null) return null;
         Holder<MobEffect> effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(id).orElse(null);
         return effect == null ? null : loadDetails(effect, tag);
     }
 
     private static MobEffectInstance loadDetails(Holder<MobEffect> effect, CompoundTag t) {
-        boolean visible = !t.contains("show_particles") || t.getBoolean("show_particles");
-        boolean icon = t.contains("show_icon") ? t.getBoolean("show_icon") : visible;
-        MobEffectInstance hidden = t.contains("hidden_effect", Tag.TAG_COMPOUND) ? loadDetails(effect, t.getCompound("hidden_effect")) : null;
-        return new MobEffectInstance(effect, t.getInt("duration"), t.getByte("amplifier") & 0xFF, t.getBoolean("ambient"), visible, icon, hidden);
+        boolean visible = t.getBooleanOr("show_particles", true);
+        boolean icon = t.getBooleanOr("show_icon", visible);
+        MobEffectInstance hidden = t.get("hidden_effect") instanceof CompoundTag inner ? loadDetails(effect, inner) : null;
+        return new MobEffectInstance(effect, t.getIntOr("duration", 0), t.getByteOr("amplifier", (byte) 0) & 0xFF, t.getBooleanOr("ambient", false), visible, icon, hidden);
     }
 
     /**

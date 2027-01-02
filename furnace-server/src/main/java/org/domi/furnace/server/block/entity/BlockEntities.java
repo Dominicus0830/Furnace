@@ -59,6 +59,8 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:end_portal", EndPortalBlockEntity::new);
         FACTORIES.put("minecraft:conduit", ConduitBlockEntity::new);
         FACTORIES.put("minecraft:structure_block", StructureBlockEntity::new);
+        FACTORIES.put("minecraft:test_block", TestBlockEntity::new);
+        FACTORIES.put("minecraft:test_instance_block", TestInstanceBlockEntity::new);
         FACTORIES.put("minecraft:jigsaw", JigsawBlockEntity::new);
     }
 

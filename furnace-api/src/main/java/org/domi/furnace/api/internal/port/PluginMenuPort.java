@@ -137,7 +137,8 @@ public interface PluginMenuPort {
     /** 서버 창 객체가 짝이면 그 열쇠, 아니면 0. */
     /**
      * 서버가 연 창의 안쪽 값·동작. what: {@code loomPatterns}(무늬 이름 목록) · {@code loomPatternsFor}(a=무늬 아이템) · {@code loomResult}(a=무늬 이름)
-     * · {@code enchantments}(a=아이템, b={칸, 비용} → {@code {이름, 단계}} 목록) · {@code updateListener}(a=Runnable).
+     * · {@code enchantments}(a=아이템, b={칸, 비용} → {@code {이름, 단계}} 목록) · {@code updateListener}(a=Runnable)
+     * · {@code receiveRemote}(a={@code Optional<PacketStruct>} 해시 아이템, b=칸 번호, -1 이면 커서).
      */
     Object menuInner(Player owner, int id, String what, Object a, Object b);
 
