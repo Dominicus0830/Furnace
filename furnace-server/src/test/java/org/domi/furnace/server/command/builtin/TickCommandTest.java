@@ -56,8 +56,8 @@ class TickCommandTest {
         assertEquals(20, run("tick rate 20"));
         assertEquals(50_000_000L, core.world().tickNanos());
         // 범위: 1..10000
-        assertFailsWith("tick rate 0.5", src, "Float must not be less than 1.0, found 0.5");
-        assertFailsWith("tick rate 10001", src, "Float must not be more than 10000.0, found 10001.0");
+        assertFailsWith("tick rate 0.5", src, "Float must not be less than 1.0: found 0.5");
+        assertFailsWith("tick rate 10001", src, "Float must not be more than 10000.0: found 10001.0");
     }
 
     @Test

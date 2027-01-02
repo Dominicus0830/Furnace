@@ -66,7 +66,7 @@ class NmsEntityDataConstantsTest {
         assertEquals(18, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_LEFT_HORN.id());
         assertEquals(19, net.minecraft.world.entity.animal.goat.Goat.DATA_HAS_RIGHT_HORN.id());
         assertEquals(18, net.minecraft.world.entity.monster.Shulker.DATA_COLOR_ID.id());
-        assertEquals(17, net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION.id());
+        assertEquals(16, net.minecraft.world.entity.player.Player.DATA_PLAYER_MODE_CUSTOMISATION.id());
     }
 
     static Map<String, Class<?>> kinds() throws IOException, ClassNotFoundException {

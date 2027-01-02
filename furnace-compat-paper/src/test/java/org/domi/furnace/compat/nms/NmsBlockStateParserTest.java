@@ -179,7 +179,7 @@ class NmsBlockStateParserTest {
         assertTrue(CommandSyntaxException.BUILT_IN_EXCEPTIONS instanceof net.minecraft.commands.BrigadierExceptions);
         assertTrue(!CommandSyntaxException.ENABLE_COMMAND_STACK_TRACES, "바닐라 SharedConstants 처럼 스택 추적 끔");
         var b = CommandSyntaxException.BUILT_IN_EXCEPTIONS;
-        assertEquals("Integer must not be less than 5, found 3", b.integerTooLow().create(3, 5).getMessage());
+        assertEquals("Integer must not be less than 5: found 3", b.integerTooLow().create(3, 5).getMessage());
         assertEquals("Expected 'x'", b.readerExpectedSymbol().create("x").getMessage());
         assertEquals("Invalid boolean, expected 'true' or 'false' but found 'yes'", b.readerInvalidBool().create("yes").getMessage());
         assertEquals("Could not parse command: boom", b.dispatcherParseException().create("boom").getMessage());

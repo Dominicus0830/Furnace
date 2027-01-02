@@ -6316,6 +6316,12 @@ F	net/minecraft/world/level/block/state/properties/SculkSensorPhase	COOLDOWN	Lne
 F	net/minecraft/world/level/block/state/properties/SculkSensorPhase	INACTIVE	Lnet/minecraft/world/level/block/state/properties/SculkSensorPhase;	16409	-
 M	net/minecraft/world/level/block/state/properties/SculkSensorPhase	getSerializedName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/level/block/state/properties/SculkSensorPhase	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/block/state/properties/SideChainPart	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/SideChainPart;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
+E	net/minecraft/world/level/block/state/properties/SideChainPart	4
+F	net/minecraft/world/level/block/state/properties/SideChainPart	CENTER	Lnet/minecraft/world/level/block/state/properties/SideChainPart;	16409	-
+F	net/minecraft/world/level/block/state/properties/SideChainPart	LEFT	Lnet/minecraft/world/level/block/state/properties/SideChainPart;	16409	-
+F	net/minecraft/world/level/block/state/properties/SideChainPart	RIGHT	Lnet/minecraft/world/level/block/state/properties/SideChainPart;	16409	-
+F	net/minecraft/world/level/block/state/properties/SideChainPart	UNCONNECTED	Lnet/minecraft/world/level/block/state/properties/SideChainPart;	16409	-
 C	net/minecraft/world/level/block/state/properties/SlabType	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/SlabType;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
 E	net/minecraft/world/level/block/state/properties/SlabType	3
 F	net/minecraft/world/level/block/state/properties/SlabType	BOTTOM	Lnet/minecraft/world/level/block/state/properties/SlabType;	16409	-
@@ -7813,7 +7819,9 @@ H	net/minecraft/world/level/block/SelectableSlotContainer	getColumns	()I	1025	-
 H	net/minecraft/world/level/block/SelectableSlotContainer	getRows	()I	1025	-
 H	net/minecraft/world/level/block/SideChainPartBlock	getFacing	(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/core/Direction;	1025	-
 H	net/minecraft/world/level/block/SideChainPartBlock	getMaxChainLength	()I	1025	-
+H	net/minecraft/world/level/block/SideChainPartBlock	getSideChainPart	(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/properties/SideChainPart;	1025	-
 H	net/minecraft/world/level/block/SideChainPartBlock	isConnectable	(Lnet/minecraft/world/level/block/state/BlockState;)Z	1025	-
+H	net/minecraft/world/level/block/SideChainPartBlock	setSideChainPart	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/properties/SideChainPart;)Lnet/minecraft/world/level/block/state/BlockState;	1025	-
 H	net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	1025	-
 H	net/minecraft/world/level/block/entity/BeaconBeamOwner	getBeamSections	()Ljava/util/List;	1025	()Ljava/util/List<Lnet/minecraft/world/level/block/entity/BeaconBeamOwner$Section;>;
 H	net/minecraft/world/level/block/entity/Hopper	getLevelX	()D	1025	-

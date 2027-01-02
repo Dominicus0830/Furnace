@@ -42,6 +42,7 @@ public final class SpigotMappingsFixture {
                 1:5:void tick():10:12 -> l
             net.minecraft.world.entity.LivingEntity -> btn:
                 1:5:void tick() -> l
+            net.minecraft.world.entity.Avatar -> cmw:
             net.minecraft.world.entity.player.Player -> cmx:
                 1:5:void tick() -> l
             net.minecraft.server.level.ServerPlayer -> aqv:
@@ -69,6 +70,7 @@ public final class SpigotMappingsFixture {
             aub net/minecraft/server/network/PlayerConnection
             bsr net/minecraft/world/entity/Entity
             btn net/minecraft/world/entity/EntityLiving
+            cmw net/minecraft/world/entity/Avatar
             cmx net/minecraft/world/entity/player/EntityHuman
             aqv net/minecraft/server/level/EntityPlayer
             dcw net/minecraft/world/level/World

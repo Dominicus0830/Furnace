@@ -4,7 +4,7 @@
 // 필드는 다음과 같다.
 //   entityType 은 "minecraft:zombie" 같은 레지스트리 이름이다.
 //   각도는 도(degree)다.
-//   속도는 블록/틱이다. 축마다 ±3.9 로 잘린다.
+//   속도는 블록/틱이다. 보낼 때 큰 축의 크기에 맞춰 축마다 15비트로 줄어든다(1.21.9~).
 //   data 는 종류별 추가 값이다(낙하 블록의 상태, 투사체 주인 번호 등). 바닐라와 같다.
 package org.domi.furnace.api.packet.clientbound;
 

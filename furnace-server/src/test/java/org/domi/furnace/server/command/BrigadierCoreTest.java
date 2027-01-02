@@ -35,7 +35,7 @@ class BrigadierCoreTest {
         CommandDispatcher<Object> d = new CommandDispatcher<>();
         d.register(lit("add").then(RequiredArgumentBuilder.<Object, Integer>argument("a", Arguments.integer(0, 10)).executes(c -> 1)));
         CommandSyntaxException e = assertThrows(CommandSyntaxException.class, () -> d.execute("add 11", new Object()));
-        assertEquals("Integer must not be more than 10, found 11", e.getRawMessage().getString());
+        assertEquals("Integer must not be more than 10: found 11", e.getRawMessage().getString());
         assertEquals(4, e.getCursor());
         e = assertThrows(CommandSyntaxException.class, () -> d.execute("nope", new Object()));
         assertEquals("Unknown or incomplete command, see below for error", e.getRawMessage().getString());

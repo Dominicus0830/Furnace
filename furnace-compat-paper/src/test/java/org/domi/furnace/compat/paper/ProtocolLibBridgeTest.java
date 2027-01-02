@@ -328,10 +328,9 @@ class ProtocolLibBridgeTest {
                         }
                     }
                     if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket mo) {
-                        motionSeen.add((int) Math.round(mo.getXa() * 8000.0));
-                        // 다른 필드(엔티티 번호)만 바꾼다 — 속도는 본 정수 그대로 나가야 한다
-                        return net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket.ofWire(mo.getId() + 1,
-                                (int) Math.round(mo.getXa() * 8000.0), (int) Math.round(mo.getYa() * 8000.0), (int) Math.round(mo.getZa() * 8000.0));
+                        motionSeen.add((int) Math.round(mo.getMovement().x * 8000.0));
+                        // 다른 필드(엔티티 번호)만 바꾼다 — 속도는 본 값 그대로 나가야 한다
+                        return new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(mo.getId() + 1, mo.getMovement());
                     }
                     return packet;
                 });

@@ -186,11 +186,9 @@ class NmsValueShimsTest {
         assertEquals(6000L, new ClientboundSetTimePacket(10, 6000, true).dayTime());
         assertEquals(6000L, new ClientboundSetTimePacket(10, 6000, false).dayTime());
         assertEquals(false, new ClientboundSetTimePacket(10, 0, false).tickDayTime());
-        // 속도는 ±3.9 로 자르고 1/8000 단위
+        // 1.21.9 부터 속도는 벡터 그대로 담고, 줄이는 일은 보낼 때 LpVec3 가 한다
         var motion = new ClientboundSetEntityMotionPacket(5, new Vec3(10, -0.00006, 0.5));
-        assertEquals(3.9, motion.getXa());
-        assertEquals(0.0, motion.getYa(), "(int) 자르기라 0 쪽으로");
-        assertEquals(0.5, motion.getZa());
+        assertEquals(new Vec3(10, -0.00006, 0.5), motion.getMovement());
         var chat = new ClientboundSystemChatPacket(Component.literal("hi"), true).toFurnace();
         assertTrue(chat instanceof org.domi.furnace.api.packet.clientbound.ClientboundSystemChatPacket s && s.actionBar()
                 && s.message().plainText().equals("hi"));

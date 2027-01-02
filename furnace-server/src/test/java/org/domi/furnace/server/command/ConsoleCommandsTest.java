@@ -97,7 +97,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Gamerule doDaylightCycle is now set to: false"), run("gamerule doDaylightCycle false"));
         assertFalse(core.gameRules().getBoolean("doDaylightCycle"));
         assertEquals(List.of("Gamerule randomTickSpeed is now set to: 10"), run("gamerule randomTickSpeed 10"));
-        assertEquals(List.of("Integer must not be more than 32, found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
+        assertEquals(List.of("Integer must not be more than 32: found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
         // 시간 정지면 SetTime 의 tickDayTime 이 거짓(1.21.3)
         assertFalse(core.clock().timePacket(core.gameRules()).tickDayTime());
     }
@@ -112,7 +112,7 @@ class ConsoleCommandsTest {
         assertTrue(run("help").contains("/op <targets>"));
         assertEquals(List.of("Unknown or incomplete command, see below for error\nfoo<--[HERE]"), run("foo"));
         assertEquals(List.of("Incorrect argument for command\nwhitelist xyz<--[HERE]"), run("whitelist xyz"));
-        assertEquals(List.of("Integer must not be less than 0, found -1\n...letimeout -1<--[HERE]"), run("setidletimeout -1"));
+        assertEquals(List.of("Integer must not be less than 0: found -1\n...letimeout -1<--[HERE]"), run("setidletimeout -1"));
         assertEquals(List.of("No player was found"), run("kick Nobody"));
         // 바닐라 콘솔 /say: 서명 없는 시스템 메시지라 "[Not Secure] [Server] ..." 로 로그
         assertEquals(List.of("[Not Secure] [Server] hello world"), run("say hello world"));
@@ -170,7 +170,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Nothing changed. The world border damage buffer is already that distance"), run("worldborder damage buffer 5"));
         assertEquals(List.of("Set the world border damage buffer to 10.00 block(s)"), run("worldborder damage buffer 10"));
         assertEquals(10.0, core.border().getDamageSafeZone());
-        assertEquals(List.of("Float must not be less than 0.0, found -1.0\n...ge amount -1<--[HERE]"), run("worldborder damage amount -1"));
+        assertEquals(List.of("Float must not be less than 0.0: found -1.0\n...ge amount -1<--[HERE]"), run("worldborder damage amount -1"));
         // 경고
         assertEquals(List.of("Nothing changed. The world border warning is already that distance"), run("worldborder warning distance 5"));
         assertEquals(List.of("Set the world border warning distance to 12 block(s)"), run("worldborder warning distance 12"));

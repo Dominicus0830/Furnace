@@ -82,14 +82,14 @@ public final class TypedPacketBridge {
             case ClientboundSetTitlesAnimationPacket t -> new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(t.fadeIn(), t.stay(), t.fadeOut());
             case ClientboundSystemChatPacket t -> new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(component(t.message()), t.actionBar());
             case ClientboundRemoveEntitiesPacket t -> new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(t.entityIds().stream().mapToInt(Integer::intValue).toArray());
-            case ClientboundSetEntityMotionPacket t -> net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket.ofWire(t.entityId(),
-                    velocity(t.velocityX()), velocity(t.velocityY()), velocity(t.velocityZ()));
+            case ClientboundSetEntityMotionPacket t -> new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(t.entityId(),
+                    new net.minecraft.world.phys.Vec3(t.velocityX(), t.velocityY(), t.velocityZ()));
             case ClientboundSetTimePacket t -> new net.minecraft.network.protocol.game.ClientboundSetTimePacket(t.gameTime(), t.dayTime(), t.tickDayTime());
             case ClientboundPlayerInfoRemovePacket t -> new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(t.uuids());
             case ClientboundDisconnectPacket t -> new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(component(t.reason()));
             case ClientboundAddEntityPacket t -> make(ADD_ENTITY, t.entityId(), t.uuid(), net.minecraft.world.entity.EntityType.byString(t.entityType())
                             .orElseThrow(() -> new IllegalArgumentException("unknown entity type " + t.entityType())),
-                    t.x(), t.y(), t.z(), velocity(t.velocityX()), velocity(t.velocityY()), velocity(t.velocityZ()),
+                    t.x(), t.y(), t.z(), new net.minecraft.world.phys.Vec3(t.velocityX(), t.velocityY(), t.velocityZ()),
                     angle(t.pitch()), angle(t.yaw()), angle(t.headYaw()), t.data());
             case ClientboundRotateHeadPacket t -> make(ROTATE_HEAD, t.entityId(), angle(t.headYaw()));
             case ClientboundAnimatePacket t -> make(ANIMATE, t.entityId(), switch (t.animation()) {
@@ -120,15 +120,6 @@ public final class TypedPacketBridge {
         return net.minecraft.network.chat.Component.fromFurnace(t);
     }
 
-    /**
-     * Furnace 속도 → 와이어 정수(1/8000). 플러그인 패킷 코덱(ProtocolTable.velocityUnits)과 같은 식 — 바닐라 (int) 버림이되, 와이어에서 읽은
-     * {@code s / 8000} 처럼 정수에서 부동소수 오차만큼만 모자란 값은 그 정수(버리면 16380 등 374개 값에서 s−1, 검토 R4).
-     */
-    static int velocity(double v) {
-        double x = Math.clamp(v, -3.9, 3.9) * 8000.0;
-        double r = Math.rint(x);
-        return (int) (Math.abs(x - r) < 1e-6 ? r : x);
-    }
 
     /** 서버 코덱의 writeAngle 과 같다(바닐라 Mth.floor(각 * 256 / 360) 의 아래 8비트). */
     private static byte angle(float degrees) { return (byte) (int) Math.floor(degrees * 256.0f / 360.0f); }
@@ -142,7 +133,7 @@ public final class TypedPacketBridge {
     }
 
     private static final Constructor<?> ADD_ENTITY = allFields(net.minecraft.network.protocol.game.ClientboundAddEntityPacket.class, int.class, java.util.UUID.class,
-            net.minecraft.world.entity.EntityType.class, double.class, double.class, double.class, int.class, int.class, int.class, byte.class, byte.class, byte.class,
+            net.minecraft.world.entity.EntityType.class, double.class, double.class, double.class, net.minecraft.world.phys.Vec3.class, byte.class, byte.class, byte.class,
             int.class);
     private static final Constructor<?> ROTATE_HEAD = allFields(net.minecraft.network.protocol.game.ClientboundRotateHeadPacket.class, int.class, byte.class);
     private static final Constructor<?> ANIMATE = allFields(net.minecraft.network.protocol.game.ClientboundAnimatePacket.class, int.class, int.class);
@@ -179,7 +170,8 @@ public final class TypedPacketBridge {
         return switch (s.schemaKey()) {
             case "game/clientbound/add_entity" -> new ClientboundAddEntityPacket(i(v[0]), (java.util.UUID) need(v[1], at + ".uuid"),
                     ((net.minecraft.world.entity.EntityType<?>) need(v[2], at + ".type")).furnaceKey().toString(), d(v[3]), d(v[4]), d(v[5]),
-                    deg(v[9]), deg(v[10]), deg(v[11]), i(v[12]), vel(v[6]), vel(v[7]), vel(v[8]));
+                    deg(v[7]), deg(v[8]), deg(v[9]), i(v[10]), ((net.minecraft.world.phys.Vec3) need(v[6], at + ".movement")).x,
+                    ((net.minecraft.world.phys.Vec3) v[6]).y, ((net.minecraft.world.phys.Vec3) v[6]).z);
             case "game/clientbound/rotate_head" -> new ClientboundRotateHeadPacket(i(v[0]), deg(v[1]));
             case "game/clientbound/animate" -> new ClientboundAnimatePacket(i(v[0]), switch (i(v[1]) & 0xFF) {
                 case 0 -> ClientboundAnimatePacket.Animation.SWING_MAIN_HAND;
@@ -256,7 +248,6 @@ public final class TypedPacketBridge {
     private static float deg(Object o) { return ((Number) o).byteValue() * 360.0f / 256.0f; }
 
     /** 와이어 속도(short) → 서버 코덱이 읽는 값. */
-    private static double vel(Object o) { return (short) ((Number) o).intValue() / 8000.0; }
 
     private static Object need(Object v, String at) { return SchemaPacketReverse.need(v, at); }
 
