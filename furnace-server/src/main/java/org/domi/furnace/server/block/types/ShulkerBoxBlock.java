@@ -64,7 +64,7 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
             level.unpackContainerLoot(sb);   // 바닐라 isEmpty() 가 먼저 unpackLootTable(null) 을 한다
             boolean empty = true;
             for (var s : sb.items) if (s != null && !s.isEmpty()) { empty = false; break; }
-            if (player.isCreative() && !empty) {
+            if (player.instabuild() && !empty) {
                 // 크리에이티브는 표를 안 돌리므로 내용물·이름을 담은 상자를 직접 떨군다(기본 줍기 지연)
                 var stack = new org.domi.furnace.server.entity.ItemStack(
                         org.domi.furnace.server.item.ItemContext.id("minecraft:item", name()), 1);
@@ -102,12 +102,8 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            boolean wasBox = level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity;
-            super.onRemove(state, level, pos, newState, moved);
-            if (wasBox) level.updateNeighbourForOutputSignal(pos, block);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override

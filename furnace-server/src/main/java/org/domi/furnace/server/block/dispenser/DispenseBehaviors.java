@@ -168,6 +168,8 @@ public final class DispenseBehaviors {
         register("tipped_arrow", new ProjectileDispense(ProjectileDispense::arrow));
         register("spectral_arrow", new ProjectileDispense(ProjectileDispense::spectralArrow));
         register("egg", new ProjectileDispense(ProjectileDispense::egg));
+        register("blue_egg", new ProjectileDispense(ProjectileDispense::egg));
+        register("brown_egg", new ProjectileDispense(ProjectileDispense::egg));
         register("snowball", new ProjectileDispense(ProjectileDispense::snowball));
         register("experience_bottle", new ProjectileDispense(ProjectileDispense::experienceBottle, 6.0F * 0.5F, 1.1F * 1.25F));
         register("splash_potion", new ProjectileDispense(ProjectileDispense::potion, 6.0F * 0.5F, 1.1F * 1.25F));
@@ -177,15 +179,6 @@ public final class DispenseBehaviors {
         register("wind_charge", ProjectileDispense.WIND_CHARGE);
         // 생성 알은 get() 에서(SPAWN_EGG)
         register("armor_stand", ARMOR_STAND);
-        register("saddle", new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                ItemStack r = s.level() instanceof ChunkLevel cl ? DispenserEquip.saddle(cl, s.front(), stack) : null;
-                if (r == null) return super.execute(s, stack);
-                setSuccess(true);
-                return r;
-            }
-        });
         register("chest", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
@@ -260,8 +253,11 @@ public final class DispenseBehaviors {
                         setSuccess(false);
                         return stack;
                     }
-                    TntBlock.prime(level, p, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null);
-                    level.removeBlock(p, false);
+                    if (TntBlock.prime(level, p, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null)) {
+                        level.removeBlock(p, false);
+                    } else {
+                        setSuccess(false);
+                    }
                 } else {
                     setSuccess(false);
                 }
@@ -286,10 +282,15 @@ public final class DispenseBehaviors {
                 return stack.withCount(stack.count() - 1);
             }
         });
-        register("tnt", new DefaultDispenseItemBehavior() {
+        register("tnt", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
                 BlockLevel level = s.level();
+                if (!level.gameRule("tntExplodes")) {
+                    setSuccess(false);
+                    return stack;
+                }
+                setSuccess(true);
                 Pos p = s.front();
                 level.spawnPrimedTnt(p, null, -1, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null);
                 level.playSound(null, p.x() + 0.5, p.y(), p.z() + 0.5, "minecraft:entity.tnt.primed", "blocks", 1.0F, 1.0F);

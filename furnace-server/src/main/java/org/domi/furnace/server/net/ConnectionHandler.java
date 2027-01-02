@@ -6578,8 +6578,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * player_command 의 탈것 쪽(바닐라 handlePlayerCommand): 5 START_RIDING_JUMP(조종 중인 말이 점프할 수 있고 세기 > 0),
-     * 6 STOP_RIDING_JUMP, 7 OPEN_INVENTORY(탄 것이 HasCustomInventoryScreen 이면 그 창 — 말·상자 배).
+     * player_command 의 탈것 쪽(바닐라 handlePlayerCommand): 3 START_RIDING_JUMP(조종 중인 말이 점프할 수 있고 세기 > 0),
+     * 4 STOP_RIDING_JUMP, 5 OPEN_INVENTORY(탄 것이 HasCustomInventoryScreen 이면 그 창 — 말·상자 배).
      */
     private static void handleRidingCommand(Player p, int action, int data) {
         var v = p.vehicle();

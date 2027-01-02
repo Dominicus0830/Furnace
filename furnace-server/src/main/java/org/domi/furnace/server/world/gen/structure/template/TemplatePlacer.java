@@ -89,8 +89,8 @@ public final class TemplatePlacer {
             int prevFluid = st.keepLiquids ? org.domi.furnace.server.world.gen.feature.FeatureWorldView.fluidTypeOf(before) : -1;
             int state = table.transform(info.state(), st.mirror, st.rotation);
             if (sink && info.nbt() != null) {
-                // Paper/바닐라: NBT 칸은 먼저 방벽을 flag 20 으로 쓴다(WorldGenLevel 이라 Clearable 은 없다). 나무 기록에서는 다음 쓰기가 방벽 칸이라 거절된다
-                view.setLiveWriteFlags(20);
+                // Paper/바닐라: NBT 칸은 먼저 방벽을 flag 820 으로 쓴다(WorldGenLevel 이라 Clearable 은 없다). 나무 기록에서는 다음 쓰기가 방벽 칸이라 거절된다
+                view.setLiveWriteFlags(820);
                 view.trySetBlock(x, y, z, table.registry().defaultStateId("minecraft:barrier"));
                 view.setLiveWriteFlags(flags);
             }

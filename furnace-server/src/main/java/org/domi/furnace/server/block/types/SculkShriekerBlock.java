@@ -12,7 +12,8 @@ import org.domi.furnace.server.block.RandomSource;
 @VanillaPort("net.minecraft.world.level.block.SculkShriekerBlock")
 public class SculkShriekerBlock extends BaseEntityBlock {
 
-    static final Prop SHRIEKING = B.prop("shrieking"), CAN_SUMMON = B.prop("can_summon");
+    public static final Prop SHRIEKING = B.prop("shrieking");
+    static final Prop CAN_SUMMON = B.prop("can_summon");
 
     public SculkShriekerBlock(int block) { super(block); }
 
@@ -34,15 +35,6 @@ public class SculkShriekerBlock extends BaseEntityBlock {
     @Override
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) {
         return new org.domi.furnace.server.block.entity.SculkShriekerBlockEntity(pos, state);
-    }
-
-    @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (level instanceof org.domi.furnace.server.block.ChunkLevel cl && SHRIEKING.is(state) && !B.is(newState, block)
-                && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SculkShriekerBlockEntity be) {
-            be.tryRespond(cl);
-        }
-        super.onRemove(state, level, pos, newState, moved);
     }
 
     @Override

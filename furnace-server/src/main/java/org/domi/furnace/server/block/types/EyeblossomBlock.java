@@ -35,7 +35,7 @@ public class EyeblossomBlock extends FlowerBlock {
     }
 
     private boolean tryChangingState(int state, BlockLevel level, Pos pos, RandomSource random) {
-        if (!level.dimensionType().natural() || !(level instanceof ChunkLevel cl) || cl.isDay() != type.open) return false;
+        if (!level.dimensionType().natural() || !(level instanceof ChunkLevel cl) || CreakingHeartBlock.isNaturalNight(level) == type.open) return false;
         Type next = type.transform();
         level.setBlock(pos, next.state(), 3);
         level.gameEvent("minecraft:block_change", pos, null, state);

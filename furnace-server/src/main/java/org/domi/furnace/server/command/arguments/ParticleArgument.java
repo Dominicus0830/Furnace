@@ -3,7 +3,7 @@
 // 필수 필드가 없거나 형식이 틀리면 particle.invalidOptions. 필드(바닐라 코덱 확인):
 //   dust{color:[r,g,b],scale} / dust_color_transition{from_color,to_color,scale} (scale 0.01~4, 밖이면 오류)
 //   block·block_marker·falling_dust·dust_pillar{block_state:"id" | {Name,Properties}} / item{item:"id" | {id,components}}
-//   entity_effect{color:정수 ARGB | [r,g,b,a]} / sculk_charge{roll} / shriek{delay}
+//   entity_effect·tinted_leaves{color:정수 ARGB | [r,g,b,a]} / sculk_charge{roll} / shriek{delay}
 //   vibration{destination:{type:"block",pos:[x,y,z]}, arrival_in_ticks}
 // 미지원: vibration 의 entity 소스(엔티티 UUID 조회 필요) — 오류로 거절한다. item 의 components 는 저장 형식 코덱(ItemNbt)으로 읽는다.
 package org.domi.furnace.server.command.arguments;
@@ -97,6 +97,12 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
                 if (c instanceof Number n) return new ParticleOptions.Color(n.intValue());   // Codec.INT 가 먼저: 숫자 태그는 intValue
                 float[] f = floats(c, 4);
                 return new ParticleOptions.Color(argb(f[3], f[0], f[1], f[2]));
+            }
+            case "minecraft:tinted_leaves" -> {
+                Object c = field(t, "color");
+                if (c instanceof Number n) return new ParticleOptions.TintedLeaves(n.intValue());
+                float[] f = floats(c, 4);
+                return new ParticleOptions.TintedLeaves(argb(f[3], f[0], f[1], f[2]));
             }
             case "minecraft:sculk_charge" -> {
                 return new ParticleOptions.SculkCharge(number(field(t, "roll")).floatValue());
