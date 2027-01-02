@@ -87,7 +87,7 @@ public class CreakingHeartBlock extends BaseEntityBlock {
     }
 
     private void tryAwardExperience(Player p, int state, BlockLevel level, Pos pos) {
-        if (p.gameMode() != GameMode.CREATIVE && p.gameMode() != GameMode.SPECTATOR && NATURAL.is(state)) {
+        if (!p.vitals().instabuild() && p.gameMode() != GameMode.SPECTATOR && NATURAL.is(state)) {
             level.popExperience(pos, level.random().nextIntBetweenInclusive(20, 24));
         }
     }

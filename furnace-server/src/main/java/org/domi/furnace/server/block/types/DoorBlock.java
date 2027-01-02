@@ -50,7 +50,7 @@ public class DoorBlock extends BlockBehavior {
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (player.isCreative() || !player.hasCorrectToolForDrops(state)) DoublePlantBlock.preventDropFromBottomPart(level, pos, state, player);
+        if (player.instabuild() || !player.hasCorrectToolForDrops(state)) DoublePlantBlock.preventDropFromBottomPart(level, pos, state, player);
         return super.playerWillDestroy(level, pos, state, player);
     }
 
