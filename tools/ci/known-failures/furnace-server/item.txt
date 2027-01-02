@@ -8,7 +8,6 @@ org.domi.furnace.server.block.ItemEffectsTest#openBookPacketBytes
 org.domi.furnace.server.entity.DamageStagesTest#playerSkipArmorAndScaleEnchantment
 org.domi.furnace.server.entity.DamageStagesTest#playerStagesReportVanillaBreakdown
 org.domi.furnace.server.entity.DamageStagesTest#untouchedEventMatchesVanillaPathBitForBit
-org.domi.furnace.server.entity.ThrowItemsTest#experienceBottlePotionAndWindChargeAreThrown
 org.domi.furnace.server.entity.TotemAndProtectionTest#armorThenProtection
 org.domi.furnace.server.entity.TotemAndProtectionTest#blastProtectionReducesExplosion
 org.domi.furnace.server.entity.TotemAndProtectionTest#featherFallingReducesFallOnly
