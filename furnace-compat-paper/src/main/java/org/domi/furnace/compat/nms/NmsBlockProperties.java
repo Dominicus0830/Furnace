@@ -51,7 +51,8 @@ public final class NmsBlockProperties {
             ChestType.class, ComparatorMode.class, DoorHingeSide.class, DoubleBlockHalf.class, DripstoneThickness.class, Half.class,
             NoteBlockInstrument.class, PistonType.class, RailShape.class, RedstoneSide.class, SculkSensorPhase.class, SlabType.class,
             StairsShape.class, StructureMode.class, Tilt.class, WallSide.class, TrialSpawnerState.class, VaultState.class,
-            net.minecraft.world.level.block.state.properties.SideChainPart.class, net.minecraft.world.level.block.CopperGolemStatueBlock.Pose.class);
+            net.minecraft.world.level.block.state.properties.SideChainPart.class, net.minecraft.world.level.block.CopperGolemStatueBlock.Pose.class,
+            net.minecraft.world.level.block.state.properties.CreakingHeartState.class, net.minecraft.world.level.block.state.properties.TestBlockMode.class);
 
     private static final Map<String, Property<?>> INTERN = new ConcurrentHashMap<>();
 

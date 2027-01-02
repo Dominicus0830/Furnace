@@ -1,4 +1,4 @@
-// 엔티티 속성 종류(바닐라 1.21.3 minecraft:attribute 레지스트리 전부). 키, 기본값, 최소, 최대를 가진다. 불변 값이라 어느 스레드에서나 쓴다.
+// 엔티티 속성 종류(바닐라 1.21.8 minecraft:attribute 레지스트리 전부). 키, 기본값, 최소, 최대를 가진다. 불변 값이라 어느 스레드에서나 쓴다.
 //
 // 키는 접두사 없는 이름(minecraft:movement_speed)이다. 1.21.1 까지의 이름(minecraft:generic.movement_speed)과
 // 옛 Bukkit 이름(generic.movementSpeed, horse.jumpStrength)도 find/of 가 받아 같은 속성으로 돌려준다.
@@ -26,6 +26,7 @@ public final class Attribute {
     public static final Attribute BLOCK_INTERACTION_RANGE = of("block_interaction_range", 4.5, 0, 64);
     public static final Attribute BURNING_TIME = of("burning_time", 1, 0, 1024);
     public static final Attribute EXPLOSION_KNOCKBACK_RESISTANCE = of("explosion_knockback_resistance", 0, 0, 1);
+    public static final Attribute CAMERA_DISTANCE = of("camera_distance", 4, 0, 32);
     public static final Attribute ENTITY_INTERACTION_RANGE = of("entity_interaction_range", 3, 0, 64);
     public static final Attribute FALL_DAMAGE_MULTIPLIER = of("fall_damage_multiplier", 1, 0, 100);
     public static final Attribute FLYING_SPEED = of("flying_speed", 0.4, 0, 1024);
@@ -49,6 +50,8 @@ public final class Attribute {
     public static final Attribute SWEEPING_DAMAGE_RATIO = of("sweeping_damage_ratio", 0, 0, 1);
     public static final Attribute TEMPT_RANGE = of("tempt_range", 10, 0, 2048);
     public static final Attribute WATER_MOVEMENT_EFFICIENCY = of("water_movement_efficiency", 0, 0, 1);
+    public static final Attribute WAYPOINT_TRANSMIT_RANGE = of("waypoint_transmit_range", 0, 0, 6.0E7);
+    public static final Attribute WAYPOINT_RECEIVE_RANGE = of("waypoint_receive_range", 0, 0, 6.0E7);
 
     private final String key;
     private final double defaultValue, minValue, maxValue;

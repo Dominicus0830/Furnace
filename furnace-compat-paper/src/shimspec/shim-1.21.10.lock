@@ -1791,23 +1791,6 @@ M	net/minecraft/world/entity/EntityDimensions	scalable	(FF)Lnet/minecraft/world/
 M	net/minecraft/world/entity/EntityDimensions	scale	(FF)Lnet/minecraft/world/entity/EntityDimensions;	1	-
 M	net/minecraft/world/entity/EntityDimensions	withAttachments	(Lnet/minecraft/world/entity/EntityAttachments$Builder;)Lnet/minecraft/world/entity/EntityDimensions;	1	-
 M	net/minecraft/world/entity/EntityDimensions	withEyeHeight	(F)Lnet/minecraft/world/entity/EntityDimensions;	1	-
-C	net/minecraft/world/entity/EntityEquipment	33	java/lang/Object	-	-	-	paper-server-1.21.10
-Q	net/minecraft/world/entity/EntityEquipment
-M	net/minecraft/world/entity/EntityEquipment	<init>	()V	1	-
-M	net/minecraft/world/entity/EntityEquipment	clear	()V	1	-
-M	net/minecraft/world/entity/EntityEquipment	dropAll	(Lnet/minecraft/world/entity/LivingEntity;)V	1	-
-M	net/minecraft/world/entity/EntityEquipment	get	(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;	1	-
-M	net/minecraft/world/entity/EntityEquipment	isEmpty	()Z	1	-
-M	net/minecraft/world/entity/EntityEquipment	set	(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1	-
-M	net/minecraft/world/entity/EntityEquipment	setAll	(Lnet/minecraft/world/entity/EntityEquipment;)V	1	-
-M	net/minecraft/world/entity/EntityEquipment	tick	(Lnet/minecraft/world/entity/Entity;)V	1	-
-C	net/minecraft/world/entity/EntityReference	49	java/lang/Object	-	<StoredEntityType::Lnet/minecraft/world/level/entity/UniquelyIdentifyable;>Ljava/lang/Object;	-	paper-server-1.21.10
-Q	net/minecraft/world/entity/EntityReference
-M	net/minecraft/world/entity/EntityReference	getEntity	(Lnet/minecraft/world/level/Level;Ljava/lang/Class;)Lnet/minecraft/world/level/entity/UniquelyIdentifyable;	1	(Lnet/minecraft/world/level/Level;Ljava/lang/Class<TStoredEntityType;>;)TStoredEntityType;
-M	net/minecraft/world/entity/EntityReference	getEntity	(Lnet/minecraft/world/level/entity/UUIDLookup;Ljava/lang/Class;)Lnet/minecraft/world/level/entity/UniquelyIdentifyable;	1	(Lnet/minecraft/world/level/entity/UUIDLookup<+Lnet/minecraft/world/level/entity/UniquelyIdentifyable;>;Ljava/lang/Class<TStoredEntityType;>;)TStoredEntityType;
-M	net/minecraft/world/entity/EntityReference	getUUID	()Ljava/util/UUID;	1	-
-M	net/minecraft/world/entity/EntityReference	of	(Ljava/util/UUID;)Lnet/minecraft/world/entity/EntityReference;	9	<T::Lnet/minecraft/world/level/entity/UniquelyIdentifyable;>(Ljava/util/UUID;)Lnet/minecraft/world/entity/EntityReference<TT;>;
-M	net/minecraft/world/entity/EntityReference	of	(Lnet/minecraft/world/level/entity/UniquelyIdentifyable;)Lnet/minecraft/world/entity/EntityReference;	9	<T::Lnet/minecraft/world/level/entity/UniquelyIdentifyable;>(TT;)Lnet/minecraft/world/entity/EntityReference<TT;>;
 C	net/minecraft/world/entity/EntitySpawnReason	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/entity/EntitySpawnReason;>;	-	paper-server-1.21.10
 Q	net/minecraft/world/entity/EntitySpawnReason
 E	net/minecraft/world/entity/EntitySpawnReason	19
@@ -6228,6 +6211,13 @@ F	net/minecraft/world/level/block/state/properties/ComparatorMode	COMPARE	Lnet/m
 F	net/minecraft/world/level/block/state/properties/ComparatorMode	SUBTRACT	Lnet/minecraft/world/level/block/state/properties/ComparatorMode;	16409	-
 M	net/minecraft/world/level/block/state/properties/ComparatorMode	getSerializedName	()Ljava/lang/String;	1	-
 M	net/minecraft/world/level/block/state/properties/ComparatorMode	toString	()Ljava/lang/String;	1	-
+C	net/minecraft/world/level/block/state/properties/CreakingHeartState	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/CreakingHeartState;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
+E	net/minecraft/world/level/block/state/properties/CreakingHeartState	3
+F	net/minecraft/world/level/block/state/properties/CreakingHeartState	AWAKE	Lnet/minecraft/world/level/block/state/properties/CreakingHeartState;	16409	-
+F	net/minecraft/world/level/block/state/properties/CreakingHeartState	DORMANT	Lnet/minecraft/world/level/block/state/properties/CreakingHeartState;	16409	-
+F	net/minecraft/world/level/block/state/properties/CreakingHeartState	UPROOTED	Lnet/minecraft/world/level/block/state/properties/CreakingHeartState;	16409	-
+M	net/minecraft/world/level/block/state/properties/CreakingHeartState	getSerializedName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/level/block/state/properties/CreakingHeartState	toString	()Ljava/lang/String;	1	-
 C	net/minecraft/world/level/block/state/properties/DoorHingeSide	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/DoorHingeSide;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
 E	net/minecraft/world/level/block/state/properties/DoorHingeSide	2
 F	net/minecraft/world/level/block/state/properties/DoorHingeSide	LEFT	Lnet/minecraft/world/level/block/state/properties/DoorHingeSide;	16409	-
@@ -6346,6 +6336,13 @@ F	net/minecraft/world/level/block/state/properties/StructureMode	CORNER	Lnet/min
 F	net/minecraft/world/level/block/state/properties/StructureMode	DATA	Lnet/minecraft/world/level/block/state/properties/StructureMode;	16409	-
 F	net/minecraft/world/level/block/state/properties/StructureMode	LOAD	Lnet/minecraft/world/level/block/state/properties/StructureMode;	16409	-
 F	net/minecraft/world/level/block/state/properties/StructureMode	SAVE	Lnet/minecraft/world/level/block/state/properties/StructureMode;	16409	-
+C	net/minecraft/world/level/block/state/properties/TestBlockMode	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/TestBlockMode;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
+E	net/minecraft/world/level/block/state/properties/TestBlockMode	4
+F	net/minecraft/world/level/block/state/properties/TestBlockMode	ACCEPT	Lnet/minecraft/world/level/block/state/properties/TestBlockMode;	16409	-
+F	net/minecraft/world/level/block/state/properties/TestBlockMode	FAIL	Lnet/minecraft/world/level/block/state/properties/TestBlockMode;	16409	-
+F	net/minecraft/world/level/block/state/properties/TestBlockMode	LOG	Lnet/minecraft/world/level/block/state/properties/TestBlockMode;	16409	-
+F	net/minecraft/world/level/block/state/properties/TestBlockMode	START	Lnet/minecraft/world/level/block/state/properties/TestBlockMode;	16409	-
+M	net/minecraft/world/level/block/state/properties/TestBlockMode	getSerializedName	()Ljava/lang/String;	1	-
 C	net/minecraft/world/level/block/state/properties/Tilt	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/state/properties/Tilt;>;Lnet/minecraft/util/StringRepresentable;	-	paper-server-1.21.10
 E	net/minecraft/world/level/block/state/properties/Tilt	4
 F	net/minecraft/world/level/block/state/properties/Tilt	FULL	Lnet/minecraft/world/level/block/state/properties/Tilt;	16409	-
@@ -6605,6 +6602,8 @@ C	net/minecraft/world/level/entity/LevelEntityGetter	1537	java/lang/Object	-	<T:
 C	net/minecraft/world/level/entity/UUIDLookup	1537	java/lang/Object	-	<IdentifiedType::Lnet/minecraft/world/level/entity/UniquelyIdentifyable;>Ljava/lang/Object;	-	paper-server-1.21.10
 M	net/minecraft/world/level/entity/UUIDLookup	lookup	(Ljava/util/UUID;)Lnet/minecraft/world/level/entity/UniquelyIdentifyable;	1025	(Ljava/util/UUID;)TIdentifiedType;
 C	net/minecraft/world/level/entity/UniquelyIdentifyable	1537	java/lang/Object	-	-	-	paper-server-1.21.10
+M	net/minecraft/world/level/entity/UniquelyIdentifyable	getUUID	()Ljava/util/UUID;	1025	-
+M	net/minecraft/world/level/entity/UniquelyIdentifyable	isRemoved	()Z	1025	-
 C	net/minecraft/world/level/gameevent/DynamicGameEventListener	33	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/GameEventListener;>Ljava/lang/Object;	-	paper-server-1.21.10
 Q	net/minecraft/world/level/gameevent/DynamicGameEventListener
 M	net/minecraft/world/level/gameevent/DynamicGameEventListener	<init>	(Lnet/minecraft/world/level/gameevent/GameEventListener;)V	1	(TT;)V
@@ -7846,8 +7845,6 @@ H	net/minecraft/world/level/chunk/StructureAccess	setAllReferences	(Ljava/util/M
 H	net/minecraft/world/level/chunk/StructureAccess	setStartForStructure	(Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/levelgen/structure/StructureStart;)V	1025	-
 H	net/minecraft/world/level/entity/EntityTypeTest	getBaseClass	()Ljava/lang/Class;	1025	()Ljava/lang/Class<+TB;>;
 H	net/minecraft/world/level/entity/EntityTypeTest	tryCast	(Ljava/lang/Object;)Ljava/lang/Object;	1025	(TB;)TT;
-H	net/minecraft/world/level/entity/UniquelyIdentifyable	getUUID	()Ljava/util/UUID;	1025	-
-H	net/minecraft/world/level/entity/UniquelyIdentifyable	isRemoved	()Z	1025	-
 H	net/minecraft/world/level/gameevent/GameEventListener$Provider	getListener	()Lnet/minecraft/world/level/gameevent/GameEventListener;	1025	()TT;
 H	net/minecraft/world/level/gameevent/vibrations/VibrationSystem	getVibrationData	()Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$Data;	1025	-
 H	net/minecraft/world/level/gameevent/vibrations/VibrationSystem	getVibrationUser	()Lnet/minecraft/world/level/gameevent/vibrations/VibrationSystem$User;	1025	-
