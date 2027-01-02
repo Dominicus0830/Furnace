@@ -242,7 +242,7 @@ public abstract class Animal extends AgeableMob {
 
     /** ItemUtils.createFilledResult: 한 개를 쓰고 결과 아이템을 같은 손에(남으면 인벤토리·바닥에). */
     protected void fillResult(Player p, int hand, ItemStack held, String result, org.domi.furnace.server.world.Region region) {
-        if (p.vitals().isCreative()) return;
+        if (p.vitals().instabuild()) return;
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
         ItemStack rest = held.withCount(held.count() - 1);

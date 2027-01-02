@@ -145,7 +145,7 @@ public class Creeper extends Monster {
                 var actor = new org.domi.furnace.server.block.PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
                 org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(level, actor, hand, held, 1);
                 if (actor.handChanged(hand)) inv.update(ws, held, actor.itemInHand(hand));
-            } else if (!p.vitals().isCreative()) {
+            } else if (!p.vitals().instabuild()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
