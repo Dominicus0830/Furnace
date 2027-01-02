@@ -95,6 +95,9 @@ d3b82cbf6130	9548b34f1eee	옮김	사람	command.arguments.ResourceOrIdArgument
 da18f5f25e59	790655cb0875	옮김	사람	command.arguments.ResourceOrIdArgument
 2000426e02e2	d51937911c54	옮김	사람	command.arguments.ResourceOrTagKeyArgument
 80fafae4a6c7	d51937911c54	옮김	사람	command.arguments.ResourceOrTagKeyArgument
+3f0a0373de89	2dc7e8d07e9a	옮김	사람	command.arguments.ResourceSelectorArgument
+7fb81bd5bb7f	860cbb7e68f2	옮김	사람	command.arguments.ResourceSelectorArgument
+c7c3a79a4af0	e10119d038b7	옮김	사람	command.arguments.ResourceSelectorArgument
 16168c5b3c2b	715a456af59b	옮김	사람	command.arguments.ScoreboardArguments
 7dc771851aac	0d11fc6bf538	옮김	사람	command.arguments.ScoreboardArguments
 0c11cc2c2930	a69b73162f3a	옮김	사람	command.builtin.AdvancementCommands
@@ -228,6 +231,7 @@ c4094addcb96	3c6618808555	옮김	사람	command.builtin.TeleportCommand#relative
 3230a8128753	aaac9d13e817	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
 1e6da4410e7e	568d6bb52b2d	옮김	사람	command.builtin.TeleportCommand#toPosition
 8bdf16a8b639	bf35add4d8d3	옮김	사람	command.builtin.Teleports#teleport
+de6a40f58fd4	5d43520e562c	옮김	사람	command.builtin.TestCommand
 5db578236d2e	7d53f5da08ff	옮김	사람	command.builtin.TextCommands#registerTellRaw
 97e1c9bbb417	5e2ffb01047a	옮김	사람	command.builtin.TextCommands#registerTitle
 3b8e5446b447	4261b2520a64	옮김	사람	command.builtin.TickCommand
@@ -400,4 +404,3 @@ bb9a53ecd626	4d6dde8b98ae	해당없음	사람	청크 저장 표시 메서드 이
 c1296e856258	7da0252ad24e	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
 77e1340aa274	8018c679cbab	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
 d3d3067859c7	947d5820a0e3	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
-de6a40f58fd4	5d43520e562c	빠짐	사람	L-08

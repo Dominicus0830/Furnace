@@ -58,10 +58,11 @@ fdd49d2f5518	23248cac0a61	옮김	주석	data.Pack#chatLink
 c46078bab4f1	29e7ec848ff7	옮김	이름	data.PackRepository#<clinit>
 6f896be4c201	235158aa46b5	옮김	사람	entity.Player#handleClientTickEnd
 f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
-b72f519eb1ab	6efd56ef8026	옮김	사람	entity.PlayerMoveValidator#handle
-c4946b5e40aa	6a1c188c355b	옮김	사람	entity.PlayerMoveValidator#tick
-6e834ba71eb6	d0790360b510	옮김	사람	entity.VehicleMoves
+b72f519eb1ab	b43ba4b0f2b6	옮김	사람	entity.PlayerMoveValidator#handle
+c4946b5e40aa	ef58b856aa2d	옮김	사람	entity.PlayerMoveValidator#tick
+6e834ba71eb6	e854b296e251	옮김	사람	entity.VehicleMoves
 90a6c481ff3c	19ae48f3bf97	옮김	사람	entity.VehicleMoves
+95596ec722fb	705840d5df78	옮김	사람	gametest.TestStatusPacket
 04b61f890997	d6e04ab0155f	옮김	사람	item.HashedStack
 0f219b128f55	900ce0c4186d	옮김	사람	item.HashedStack
 11f0a1f604bc	37d8e11d02f9	옮김	사람	item.HashedStack
@@ -254,6 +255,7 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 19326b514205	ae917f864bfa	옮김	사람	net.ConnectionHandler
 19db360ceb3c	4729984f3cbf	옮김	사람	net.ConnectionHandler
 1aecb54f0d4e	20329dbfefda	옮김	사람	net.ConnectionHandler
+1d770cc23844	5b28aa3a74a6	옮김	사람	net.ConnectionHandler
 203e387f49e9	79c22cfa3d34	옮김	사람	net.ConnectionHandler
 20d33380a80b	b921eb981e96	옮김	사람	net.ConnectionHandler
 2196fd1c9b88	4d25089b751f	옮김	사람	net.ConnectionHandler
@@ -271,6 +273,7 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 4c42fe8e1867	940cf97d2631	옮김	사람	net.ConnectionHandler
 4f4165731e3e	d3a245c76759	옮김	사람	net.ConnectionHandler
 50bfe833fbaa	1c5a467f8d62	옮김	사람	net.ConnectionHandler
+5140d8911878	28ba57f973b4	옮김	사람	net.ConnectionHandler
 51ac4feaeadd	a738242fc319	옮김	사람	net.ConnectionHandler
 51b55b0adc3a	8164897d862c	옮김	사람	net.ConnectionHandler
 5218e7d671d6	424a79d1cc6f	옮김	사람	net.ConnectionHandler
@@ -280,6 +283,8 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 621c67808d87	00e57de2ac22	옮김	사람	net.ConnectionHandler
 636bbb9501b9	37e19acc584c	옮김	사람	net.ConnectionHandler
 65dfa2019d0e	f79b3db0c932	옮김	사람	net.ConnectionHandler
+68ce6166d2ee	9b2011ed30c3	옮김	사람	net.ConnectionHandler
+6a5e007b23dd	e8907891f770	옮김	사람	net.ConnectionHandler
 6acc5f7d5959	04fee168be0d	옮김	사람	net.ConnectionHandler
 6af8a28a33d8	b56b3a4a5d99	옮김	사람	net.ConnectionHandler
 6b9135bdfc1e	4245af583864	옮김	사람	net.ConnectionHandler
@@ -309,9 +314,11 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 a26352ddbe03	d81034f5c0c5	옮김	사람	net.ConnectionHandler
 a3541a17db21	d581f5104be5	옮김	사람	net.ConnectionHandler
 a3b4e31ac1a2	355c9264cd8b	옮김	사람	net.ConnectionHandler
+a513b3540744	c542722e672f	옮김	사람	net.ConnectionHandler
 a81be3e55209	0d488b64b9e7	옮김	사람	net.ConnectionHandler
 ad3eb2f6c138	dc6adb68e241	옮김	사람	net.ConnectionHandler
-aff924e77df5	ec49058e3ea5	옮김	사람	net.ConnectionHandler
+ad6bbbb0a653	780c8907994b	옮김	사람	net.ConnectionHandler
+aff924e77df5	484655afab50	옮김	사람	net.ConnectionHandler
 b1fa968a470f	66a330fe73fe	옮김	사람	net.ConnectionHandler
 b23bdfb79f30	0ff72f8d0587	옮김	사람	net.ConnectionHandler
 b2f5f0decc4f	063175b1f1d1	옮김	사람	net.ConnectionHandler
@@ -332,10 +339,12 @@ c7b2b50ed400	32813c88c568	옮김	사람	net.ConnectionHandler
 cb949cf42b65	ab69300428c4	옮김	사람	net.ConnectionHandler
 d0d50a3b1684	eaf4de085690	옮김	사람	net.ConnectionHandler
 d1288158e4cb	edfcc4e881ac	옮김	사람	net.ConnectionHandler
-d1c5ea784d79	5f24513551c7	옮김	사람	net.ConnectionHandler
-d69e49028c7c	c656364ae9fa	옮김	사람	net.ConnectionHandler
+d1c5ea784d79	cc2e9ef3a07e	옮김	사람	net.ConnectionHandler
+d69e49028c7c	891a005eba58	옮김	사람	net.ConnectionHandler
+d712529e7a12	f716aea8e545	옮김	사람	net.ConnectionHandler
 d76153255289	66977b34fb2e	옮김	사람	net.ConnectionHandler
 d782db0cbe45	b54d872652ab	옮김	사람	net.ConnectionHandler
+d89fcfdf237f	c542722e672f	옮김	사람	net.ConnectionHandler
 d9d1bde399dd	c542722e672f	옮김	사람	net.ConnectionHandler
 d9fcf6cb26ca	2ff15ed265d8	옮김	사람	net.ConnectionHandler
 dab32dde8e3b	3cb9f3c65099	옮김	사람	net.ConnectionHandler
@@ -354,6 +363,7 @@ f6a674a3bc03	d043e951e449	옮김	사람	net.ConnectionHandler
 fa290f96eff4	d87704daa390	옮김	사람	net.ConnectionHandler
 fa70a6cb6093	ab3d94d4f428	옮김	사람	net.ConnectionHandler
 faec57c6aa1e	1d6116a6c8a0	옮김	사람	net.ConnectionHandler
+fcb64f80a8bb	82a471dc875a	옮김	사람	net.ConnectionHandler
 5c7879a1a761	0b1b0b6af026	옮김	사람	net.ConnectionHandler#<init>
 8e181818695c	9d698d879e19	옮김	사람	net.ConnectionHandler#beginLogin
 64aefc34bb5c	09872e4858e1	옮김	사람	net.ConnectionHandler#handleBundleItemSelected
@@ -596,20 +606,16 @@ e4731fa58605	20c88817e3f7	옮김	사람	plugin.packet.GenericHand
 47768a7a2c2c	8eceb79340ea	옮김	사람	plugin.packet.GenericHandDialog
 4a1a0d153d60	295d93fe75f3	옮김	사람	plugin.packet.GenericHandDialog
 4abf504e30ae	4d49879c8a8f	옮김	사람	plugin.packet.GenericHandDialog
-5140d8911878	28ba57f973b4	옮김	사람	plugin.packet.GenericHandDialog
 600bb4376752	deec7d625a10	옮김	사람	plugin.packet.GenericHandDialog
 61b70b8381cb	3ba7a64b30a3	옮김	사람	plugin.packet.GenericHandDialog
 7a3d0ff73e4d	a8a92be729c3	옮김	사람	plugin.packet.GenericHandDialog
 8493704e2aac	377641b6fd4d	옮김	사람	plugin.packet.GenericHandDialog
 86177c7f5729	54adb35c8cf5	옮김	사람	plugin.packet.GenericHandDialog
 8a2ab09dd40c	b79559f50e6c	옮김	사람	plugin.packet.GenericHandDialog
-a513b3540744	c542722e672f	옮김	사람	plugin.packet.GenericHandDialog
 afdbd13ee3db	731ccc99cda0	옮김	사람	plugin.packet.GenericHandDialog
 bffb4149c0c8	4bd949408334	옮김	사람	plugin.packet.GenericHandDialog
 cc8967120c5e	31e13470749a	옮김	사람	plugin.packet.GenericHandDialog
-d89fcfdf237f	c542722e672f	옮김	사람	plugin.packet.GenericHandDialog
 e872b31a481b	90ee22943e3e	옮김	사람	plugin.packet.GenericHandDialog
-fcb64f80a8bb	82a471dc875a	옮김	사람	plugin.packet.GenericHandDialog
 0b8e6f652584	efcffdc353f5	옮김	사람	plugin.packet.GenericHandDialog,net.ConnectionHandler#readCustomClickAction
 2a2d2b0bbd6b	aa977c784a86	옮김	사람	plugin.packet.GenericHandDialog,net.ConnectionHandler#readCustomClickAction
 303d26af5947	80d5d4f7d028	옮김	사람	plugin.packet.GenericHandDialog,net.ConnectionHandler#readCustomClickAction
@@ -1083,5 +1089,3 @@ d7bd5dd4bd64	e313fce6ae84	빠짐	사람	L-02 채팅 거르기 서버(text-filter
 e491309a1962	f9bf8f3e8de7	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 ea4c0b254699	3aa6bd27a62d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 effdb83cb9de	d53cdcbf204e	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
-68ce6166d2ee	9b2011ed30c3	빠짐	사람	L-09 시험 블록·시험 인스턴스 블록을 화면에서 고칠 수 없다
-d712529e7a12	f716aea8e545	빠짐	사람	L-09 시험 블록·시험 인스턴스 블록을 화면에서 고칠 수 없다

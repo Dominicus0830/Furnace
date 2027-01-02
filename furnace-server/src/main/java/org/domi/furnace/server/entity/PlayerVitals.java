@@ -346,7 +346,13 @@ public class PlayerVitals {
         score = tag.getIntOr0("Score");
         food.load(tag);
         abilities.load(tag);
-        if (tag.containsNumber("SpawnX") && tag.containsNumber("SpawnY") && tag.containsNumber("SpawnZ")) {
+        // 1.21.5~: respawn {dimension, pos, angle, forced}(기본값 칸은 생략). 옛 SpawnX 꼴은 Furnace 가 써 둔 파일용으로 읽기만 한다.
+        if (tag.tags().get("respawn") instanceof NbtCompound r && r.tags().get("pos") instanceof int[] at && at.length == 3) {
+            respawnPos = at.clone();
+            respawnForced = r.getBoolean("forced");
+            respawnAngle = r.getFloat("angle");
+            respawnDimension = r.tags().get("dimension") instanceof String d ? d : "minecraft:overworld";
+        } else if (tag.containsNumber("SpawnX") && tag.containsNumber("SpawnY") && tag.containsNumber("SpawnZ")) {
             respawnPos = new int[]{tag.getIntOr0("SpawnX"), tag.getIntOr0("SpawnY"), tag.getIntOr0("SpawnZ")};
             respawnForced = tag.getBoolean("SpawnForced");
             respawnAngle = tag.getFloat("SpawnAngle");
@@ -451,15 +457,16 @@ public class PlayerVitals {
         tag.putInt("playerGameType", gameMode.id());
         if (previousGameMode != null) tag.putInt("previousPlayerGameType", previousGameMode.id());
         else tag.tags().remove("previousPlayerGameType");
+        for (String k : new String[]{"SpawnX", "SpawnY", "SpawnZ", "SpawnForced", "SpawnAngle", "SpawnDimension"}) tag.tags().remove(k);
         if (respawnPos != null) {
-            tag.putInt("SpawnX", respawnPos[0]);
-            tag.putInt("SpawnY", respawnPos[1]);
-            tag.putInt("SpawnZ", respawnPos[2]);
-            tag.putBoolean("SpawnForced", respawnForced);
-            tag.putFloat("SpawnAngle", respawnAngle);
-            tag.putString("SpawnDimension", respawnDimension);
+            NbtCompound r = new NbtCompound();
+            if (!"minecraft:overworld".equals(respawnDimension)) r.putString("dimension", respawnDimension);
+            r.putIntArray("pos", respawnPos.clone());
+            if (respawnAngle != 0.0F) r.put("angle", respawnAngle);
+            if (respawnForced) r.putBoolean("forced", true);
+            tag.put("respawn", r);
         } else {
-            for (String k : new String[]{"SpawnX", "SpawnY", "SpawnZ", "SpawnForced", "SpawnAngle", "SpawnDimension"}) tag.tags().remove(k);
+            tag.tags().remove("respawn");
         }
         if (lastDeathPos != null) {
             NbtCompound ld = new NbtCompound();

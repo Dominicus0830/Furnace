@@ -37,6 +37,7 @@ public final class PoiTypes {
     public static final PoiType NETHER_PORTAL = reg("nether_portal", 0, 1);
     public static final PoiType LODESTONE = reg("lodestone", 0, 1);
     public static final PoiType LIGHTNING_ROD = reg("lightning_rod", 0, 1);
+    public static final PoiType TEST_INSTANCE = reg("test_instance", 0, 1);
 
     /** 태그 #minecraft:acquirable_job_site. */
     public static final Predicate<PoiType> ACQUIRABLE_JOB_SITE = t -> t.index() <= WEAPONSMITH.index();
@@ -94,6 +95,7 @@ public final class PoiTypes {
             allStates(arr, bl, "nether_portal", NETHER_PORTAL);
             allStates(arr, bl, "lodestone", LODESTONE);
             allStates(arr, bl, "lightning_rod", LIGHTNING_ROD);
+            allStates(arr, bl, "test_instance_block", TEST_INSTANCE);
             byState = arr;
             return arr;
         }

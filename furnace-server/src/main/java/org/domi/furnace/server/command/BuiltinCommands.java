@@ -95,6 +95,7 @@ final class BuiltinCommands {
         ServerCommands.registerSetIdleTimeout(d);
         ServerCommands.registerStop(d);
         org.domi.furnace.server.command.builtin.TransferCommand.register(d);
+        org.domi.furnace.server.command.builtin.TestCommand.register(d);
         PlayerListCommands.registerWhitelist(d);
         allowGrantedPermissions(d);
         registerNamespacedAliases(d);

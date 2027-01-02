@@ -586,6 +586,7 @@ beb83bc994d7	4fa00f25425e	옮김	사람	function.FunctionLibrary
 14216ec7259d	f48437347702	옮김	사람	function.FunctionManager
 aa4b689eff4b	4723ca74cfba	옮김	사람	function.FunctionManager
 eeac555d509c	07361303b6c2	옮김	사람	function.FunctionManager
+b56b76e4dcd2	d297d271f224	옮김	사람	gametest.GameTestRunner
 032db2dbe81f	77ed0c2eee1e	옮김	사람	item.ComponentPatch
 0b2871f3dac2	50f270bdc83d	옮김	사람	item.ComponentPatch
 4c66ce4938b8	4c1ac22416ef	옮김	사람	item.ComponentPatch
@@ -2203,4 +2204,3 @@ e65acf3c597c	e8a68dff69d4	해당없음	사람	태그 읽기 객체 구조 재편
 f429a724e17c	2d99def82367	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 fc7bb017fccd	9bf0e232a688	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 ec9b9282600b	6b47b838a5d3	해당없음	사람	프로파일러 구간만 바뀌었다
-b56b76e4dcd2	d297d271f224	빠짐	사람	L-08

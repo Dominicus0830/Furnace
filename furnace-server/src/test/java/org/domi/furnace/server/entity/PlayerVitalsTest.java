@@ -420,7 +420,19 @@ class PlayerVitalsTest {
         assertEquals(2, tag.getIntOr0("playerGameType"));
         assertEquals(0, tag.getIntOr0("previousPlayerGameType"));
         assertEquals(17f, tag.getFloat("Health"));
-        assertEquals(70, tag.getIntOr0("SpawnY"));
+        // 1.21.5~ 바닐라 꼴: 기본값(오버월드)은 생략하고 옛 SpawnX 는 쓰지 않는다
+        NbtCompound respawn = (NbtCompound) tag.tags().get("respawn");
+        assertArrayEquals(new int[]{1, 70, -3}, (int[]) respawn.tags().get("pos"));
+        assertEquals(45f, respawn.getFloat("angle"));
+        assertFalse(respawn.contains("dimension"));
+        assertFalse(tag.contains("SpawnY"));
+        NbtCompound legacy = new NbtCompound();
+        legacy.putInt("SpawnX", 4);
+        legacy.putInt("SpawnY", 5);
+        legacy.putInt("SpawnZ", 6);
+        PlayerVitals old = new Player(14, UUID.randomUUID(), "G", channel).vitals();
+        old.load(legacy);
+        assertArrayEquals(new int[]{4, 5, 6}, old.respawnPos());
 
         PlayerVitals back = new Player(11, UUID.randomUUID(), "D", channel).vitals();
         back.load(tag);

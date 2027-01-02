@@ -407,6 +407,11 @@ e6fbd7739e0e	66766d722d34	옮김	사람	block.entity.StructureBlockEntity#load
 05f03c0df6bd	63508346d15b	옮김	이름	block.entity.StructureBlockEntity#saveAdditional
 50ff88d94af0	4e66e370abdb	옮김	사람	block.entity.StructureBlockEntity#saveAdditional
 e2a360308ae2	1d55317bfdec	옮김	사람	block.entity.StructureBlockEntity#saveStructure
+ba4ef6d9d7f3	3b1053543504	옮김	사람	block.entity.TestBlockEntity
+7d724bba1570	b406c645de3d	옮김	사람	block.entity.TestInstanceBlockEntity
+a874ff82fb52	e3f107ce8887	옮김	사람	block.entity.TestInstanceBlockEntity
+aa642da8d304	aa493220ae3e	옮김	사람	block.entity.TestInstanceBlockEntity
+e3458f42afc1	85e552ad8d07	옮김	사람	block.entity.TestInstanceBlockEntity
 0e600b62727e	0a15eeff48f9	옮김	사람	block.entity.TrialSpawner
 116f4e934f3c	8a84ee310d75	옮김	사람	block.entity.TrialSpawner
 17a3184e5f28	deec7d625a10	옮김	사람	block.entity.TrialSpawner
@@ -1134,6 +1139,8 @@ d88dbc84cc48	da9bff108dd0	옮김	사람	block.types.TallGrassBlock#performBoneme
 7a627bddaed2	679e023049f1	옮김	사람	block.types.TallSeagrassBlock#<clinit>
 2daf7f05acc0	41cf48b6b916	옮김	사람	block.types.TallSeagrassBlock#canPlaceLiquid
 d4a7b5139304	41cf48b6b916	옮김	이름	block.types.TallSeagrassBlock#canPlaceLiquid
+b7e1f5ede91b	04beb2f4cbb5	옮김	사람	block.types.TestBlock
+8c242948ff2a	7d4ccff81c17	옮김	사람	block.types.TestInstanceBlock
 b63421aab935	51188faee9a1	옮김	사람	block.types.TintedParticleLeavesBlock
 cca1a93f270b	d4adc84aad5b	옮김	사람	block.types.TintedParticleLeavesBlock
 13b6419c1165	92c06cfc11dc	옮김	사람	block.types.TntBlock
@@ -1215,6 +1222,7 @@ c628fdbda1bd	4e9665549f30	옮김	사람	command.CommandSource#sign
 bc4e6ce4a202	f01c855a44d7	옮김	사람	entity.Entity
 c502ea6b7051	35c807fa49e6	옮김	사람	entity.Entity
 cd6b8ff33b86	f7e98e26ca9d	옮김	사람	entity.Entity
+8c7a579d6b22	54c3c8f5e886	옮김	사람	gametest.TestBlockMode
 1272d125990e	6cd828232034	옮김	사람	item.FuelRegistry
 30923e6c26cd	4264a37f30b9	옮김	사람	item.FuelRegistry
 3a6d21c2629d	d6b9303f0bdb	옮김	사람	item.FuelRegistry
@@ -1762,3 +1770,5 @@ efb2743f3269	fe962797023e	해당없음	사람	클라이언트 화면에서만 �
 5fb41ad1902d	99b6527af591	해당없음	사람	클라이언트만 부른다(입자와 색)
 0089fe6fe223	399115705307	해당없음	사람	휠클릭한 아이템은 1.21.1 에서 클라이언트가 정한다
 6730f02c5062	399115705307	해당없음	사람	휠클릭한 아이템은 1.21.1 에서 클라이언트가 정한다
+2cbb225b013d	8d7ac9803d9d	빠짐	사람	L-10 시험 구조물 SNBT 내보내기
+b8e762336e0e	fa0b3125b3b6	빠짐	사람	L-10 시험 구조물 SNBT 내보내기

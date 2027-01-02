@@ -276,6 +276,12 @@ public class StructureBlockEntity extends BlockEntity {
      * 영역이 이 레벨에 로드돼 있지 않으면 null.
      */
     public static StructureTemplate fillFromWorld(RegionLevel level, BlockStateTable table, int ox, int oy, int oz, int sx, int sy, int sz, boolean includeEntities) {
+        return fillFromWorld(level, table, ox, oy, oz, sx, sy, sz, includeEntities, -1);
+    }
+
+    /** ignoredBlock: 구조물 빈 칸 말고 더 빼는 블록(시험 구조물 저장은 공기), 없으면 -1. */
+    public static StructureTemplate fillFromWorld(RegionLevel level, BlockStateTable table, int ox, int oy, int oz, int sx, int sy, int sz, boolean includeEntities,
+                                                  int ignoredBlock) {
         int x1 = ox + sx - 1, y1 = oy + sy - 1, z1 = oz + sz - 1;
         for (int cx = ox >> 4; cx <= x1 >> 4; cx++)
             for (int cz = oz >> 4; cz <= z1 >> 4; cz++)
@@ -287,7 +293,7 @@ public class StructureBlockEntity extends BlockEntity {
                 for (int x = ox; x <= x1; x++) {
                     Pos p = new Pos(x, y, z);
                     int state = level.getBlockState(p);
-                    if (B.block(state) == STRUCTURE_VOID) continue;
+                    if (B.block(state) == STRUCTURE_VOID || B.block(state) == ignoredBlock) continue;
                     var custom = level.customBlockAt(p);
                     if (custom != null) {   // 사용자 블록: 칸은 바탕 블록으로, 데이터·아이템 칸은 표시로 따로 적는다
                         NbtCompound row = new NbtCompound();
