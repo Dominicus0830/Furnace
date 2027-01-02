@@ -81,3 +81,10 @@ org.domi.furnace.compat.shimgen.o3.PluginDemandShellTest#sendLevelInfoAndConnect
 org.domi.furnace.compat.shimgen.o3.ServerSettingsShellTest#settersReachTheServer
 org.domi.furnace.compat.shimgen.o3.ServicesShellTest#servicesUseTheServerSessionAndKeys
 org.domi.furnace.compat.shimgen.o3.StoredListsShellTest#paperListBodiesSeeTheServerLists
+org.domi.furnace.compat.shimgen.o3.ChatSigningShellTest#paperChatBodiesRunOnTheServerState
+org.domi.furnace.compat.shimgen.o3.FilledMembersShellTest#filledMembersReadAndWriteServerState
+org.domi.furnace.compat.shimgen.o3.GoalSubclassShellTest#pluginGoalsThatExtendVanillaGoalsRunPaperBodies
+org.domi.furnace.compat.shimgen.o3.LevelUpdaterShellTest#neighborUpdatesBorderListenersAndMapHolders
+org.domi.furnace.compat.shimgen.o3.LocationEnchantShellTest#locationEnchantmentsFollowTheServer
+org.domi.furnace.compat.shimgen.o3.PluginNpcShellTest#pluginMadePlayersJoinLikePaper
+org.domi.furnace.compat.shimgen.o3.SpawningShellTest#wholeWorldValuesMatchTheServer

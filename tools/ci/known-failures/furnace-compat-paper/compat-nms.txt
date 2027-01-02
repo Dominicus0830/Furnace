@@ -77,7 +77,7 @@ org.domi.furnace.compat.nms.NmsEffectProfileAttributeTest#resolvableProfileRules
 org.domi.furnace.compat.nms.NmsEntityLookTest#camelSitsAndStands
 org.domi.furnace.compat.nms.NmsEntityLookTest#setPoseFollowsPaperFixedPoseAndEvent
 org.domi.furnace.compat.nms.NmsInboundTest#handlerPacketKinds
-org.domi.furnace.compat.nms.NmsMapMarkersTest#decorationsFieldIsALiveViewOfTheServerMap
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#everyFieldListKindTheServerCanWriteHasABridgeExceptEmptyValueShims
 org.domi.furnace.compat.nms.SchemaPacketReverseTest#reversibleKindsTable
 org.domi.furnace.compat.nms.ServerboundBridgeTest#unsupportedKindsSayWhy
+org.domi.furnace.compat.shimgen.ShimSpecBuildTest#generatedClassesMatchTheLockedDeclarations

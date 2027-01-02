@@ -353,14 +353,19 @@ class ProtocolLibBridgeTest {
                 // b2 에서 보낸 것이 묶음 첫 패킷 b1 보다 앞(시험 클라이언트는 구분자를 모으지 않는다)
                 assertEquals(List.of("t4242", "c:echo-b2", "c:b1", "c:b2"), order(tp), "묶음 안에서 보낸 것은 묶음 앞");
 
-                // R4: 16380/8000 은 (int) 버림이면 16379 — 리스너가 본 정수와 나가는 정수가 같아야 한다
+                // R4: 리스너가 본 값과 나가는 값이 같아야 한다
                 tp.clearReceived();
                 Furnace.server().packets().send(player, new org.domi.furnace.api.packet.clientbound.ClientboundSetEntityMotionPacket(70, 16380 / 8000.0, -16380 / 8000.0, 0.0001));
                 var got = tp.awaitPacket(PacketTypes.Clientbound.SET_ENTITY_MOTION, m -> m.entityId() == 71);
                 assertEquals(List.of(16380), motionSeen);
-                assertEquals(16380, (int) Math.round(got.velocityX() * 8000.0));
-                assertEquals(-16380, (int) Math.round(got.velocityY() * 8000.0));
-                assertEquals(0.0, got.velocityZ(), "정수에 가깝지 않은 값은 바닐라처럼 버린다(0.8 → 0)");
+                // 1.21.9 부터 속도는 15비트로 줄여 보낸다(LpVec3). 리스너를 거쳐도 한 번만 줄인 값과 같아야 한다
+                var wire = io.netty.buffer.Unpooled.buffer();
+                org.domi.furnace.server.net.io.LpVec3.write(wire, 16380 / 8000.0, -16380 / 8000.0, 0.0001);
+                double[] once = org.domi.furnace.server.net.io.LpVec3.read(wire);
+                wire.release();
+                assertEquals(once[0], got.velocityX());
+                assertEquals(once[1], got.velocityY());
+                assertEquals(once[2], got.velocityZ());
             } finally {
                 bridge.stop();
             }

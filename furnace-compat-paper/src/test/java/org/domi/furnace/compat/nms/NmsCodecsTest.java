@@ -70,14 +70,14 @@ class NmsCodecsTest {
         assertEquals("minecraft:oak_stairs", tag.getStringOr("Name", ""));
         CompoundTag props = tag.getCompoundOrEmpty("Properties");
         assertEquals("east", props.getStringOr("facing", ""));
-        assertEquals("bottom", props.getString("half"));
-        assertEquals("straight", props.getString("shape"));
-        assertEquals("false", props.getString("waterlogged"));
+        assertEquals("bottom", props.getStringOr("half", ""));
+        assertEquals("straight", props.getStringOr("shape", ""));
+        assertEquals("false", props.getStringOr("waterlogged", ""));
         assertEquals(4, props.size());
         assertSame(stairs, BlockState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(IllegalStateException::new), "같은 상태 객체");
 
         CompoundTag stone = (CompoundTag) encode(BlockState.CODEC, Blocks.STONE.defaultBlockState());
-        assertEquals("minecraft:stone", stone.getString("Name"));
+        assertEquals("minecraft:stone", stone.getStringOr("Name", ""));
         assertFalse(stone.contains("Properties"), "속성 없는 블록은 Properties 를 쓰지 않는다");
     }
 
