@@ -82,6 +82,22 @@ public final class NetherFossilStructure extends StructureType {
             BoundingBox b = boundingBox;
             c.writableBox.encapsulate(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
             super.postProcess(c);
+            placeDriedGhast(b, c);
+        }
+
+        /** 바닐라 placeDriedGhast: 상자 중심 위치 난수(레벨 난수와 따로)로 절반 확률, 바닥 층의 빈 칸에 마른 가스트 블록. */
+        private static void placeDriedGhast(BoundingBox b, PostCtx c) {
+            var base = new org.domi.furnace.server.world.gen.carver.LegacyRandom(c.view.levelSeed(false, c.view.worldSeed()));
+            long fork = base.nextLong();
+            int sx = b.maxX() - b.minX() + 1, sy = b.maxY() - b.minY() + 1, sz = b.maxZ() - b.minZ() + 1;
+            long at = PlaceSettings.getSeed(b.minX() + sx / 2, b.minY() + sy / 2, b.minZ() + sz / 2);
+            var random = new org.domi.furnace.server.world.gen.carver.LegacyRandom(at ^ fork);
+            if (random.nextFloat() >= 0.5F) return;
+            int x = b.minX() + random.nextInt(sx), y = b.minY(), z = b.minZ() + random.nextInt(sz);
+            if (!BlockAttrs.get().isAir(c.view.getBlock(x, y, z)) || !c.writableBox.isInside(x, y, z)) return;
+            // Rotation.getRandom 의 차례(NONE, 90, 180, 270) — 기본 facing=north 를 돌린 방향
+            String facing = new String[] {"north", "east", "south", "west"}[random.nextInt(4)];
+            c.view.setBlock(x, y, z, c.processorCtx().parseBlockState("minecraft:dried_ghast[facing=" + facing + "]"), 2);
         }
     }
 }

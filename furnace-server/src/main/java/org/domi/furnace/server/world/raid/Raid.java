@@ -111,28 +111,28 @@ public final class Raid {
         this.status = Status.ONGOING;
     }
 
-    /** Raid(level, tag): raids.dat 에서 읽는다. Status 는 대소문자 무시, 모르면 ONGOING. */
+    /** Raid(level, tag): raids.dat 의 습격 한 칸(1.21.5+ 의 Raid.MAP_CODEC + id). */
     public Raid(ChunkLevel level, org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
         this.level = level;
-        this.id = tag.getIntOr0("Id");
+        this.id = tag.getIntOr0("id");
         this.random = RandomSource.createFor(id, RandomSeeds.Purpose.RAID);
-        this.started = tag.getBoolean("Started");
-        this.active = tag.getBoolean("Active");
-        this.ticksActive = tag.tags().get("TicksActive") instanceof Number n ? n.longValue() : 0L;
-        this.raidOmenLevel = tag.getIntOr0("BadOmenLevel");
-        this.groupsSpawned = tag.getIntOr0("GroupsSpawned");
-        this.raidCooldownTicks = tag.getIntOr0("PreRaidTicks");
-        this.postRaidTicks = tag.getIntOr0("PostRaidTicks");
-        this.totalHealth = tag.getFloat("TotalHealth");
-        this.center = new Pos(tag.getIntOr0("CX"), tag.getIntOr0("CY"), tag.getIntOr0("CZ"));
-        this.numGroups = tag.getIntOr0("NumGroups");
+        this.started = tag.getBoolean("started");
+        this.active = tag.getBoolean("active");
+        this.ticksActive = tag.tags().get("ticks_active") instanceof Number n ? n.longValue() : 0L;
+        this.raidOmenLevel = tag.getIntOr0("raid_omen_level");
+        this.groupsSpawned = tag.getIntOr0("groups_spawned");
+        this.raidCooldownTicks = tag.getIntOr0("cooldown_ticks");
+        this.postRaidTicks = tag.getIntOr0("post_raid_ticks");
+        this.totalHealth = tag.getFloat("total_health");
+        this.center = centerOf(tag);
+        this.numGroups = tag.getIntOr0("group_count");
         Status st = Status.ONGOING;
-        if (tag.tags().get("Status") instanceof String s) {
-            for (Status v : Status.values()) if (v.name().equalsIgnoreCase(s)) { st = v; break; }
+        if (tag.tags().get("status") instanceof String s) {
+            for (Status v : Status.values()) if (v.name().toLowerCase(java.util.Locale.ROOT).equals(s)) { st = v; break; }
         }
         this.status = st;
         if (tag.tags().get("BukkitValues") instanceof org.domi.furnace.server.net.io.nbt.NbtCompound bv) bukkitValues.tags().putAll(bv.copy().tags());
-        if (tag.tags().get("HeroesOfTheVillage") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
+        if (tag.tags().get("heroes_of_the_village") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
             for (Object o : l.items()) {
                 if (o instanceof int[] a && a.length == 4) {
                     heroesOfTheVillage.add(new UUID((long) a[0] << 32 | a[1] & 0xFFFFFFFFL, (long) a[2] << 32 | a[3] & 0xFFFFFFFFL));
@@ -141,29 +141,32 @@ public final class Raid {
         }
     }
 
-    /** Raid.save: 바닐라 키 순서 그대로. */
+    /** 저장 태그의 center(BlockPos 코덱의 int 셋, 없으면 0,0,0). */
+    public static Pos centerOf(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
+        return tag.tags().get("center") instanceof int[] c && c.length == 3 ? new Pos(c[0], c[1], c[2]) : new Pos(0, 0, 0);
+    }
+
+    /** Raid.MAP_CODEC 이 쓰는 칸 + Raids.RaidWithId 의 id. */
     public org.domi.furnace.server.net.io.nbt.NbtCompound save() {
         var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        tag.putInt("Id", id);
-        tag.putBoolean("Started", started);
-        tag.putBoolean("Active", active);
-        tag.putLong("TicksActive", ticksActive);
-        tag.putInt("BadOmenLevel", raidOmenLevel);
-        tag.putInt("GroupsSpawned", groupsSpawned);
-        tag.putInt("PreRaidTicks", raidCooldownTicks);
-        tag.putInt("PostRaidTicks", postRaidTicks);
-        tag.putFloat("TotalHealth", totalHealth);
-        tag.putInt("NumGroups", numGroups);
-        tag.putString("Status", status.name().toLowerCase(java.util.Locale.ROOT));
-        tag.putInt("CX", center.x());
-        tag.putInt("CY", center.y());
-        tag.putInt("CZ", center.z());
+        tag.putInt("id", id);
+        tag.putBoolean("started", started);
+        tag.putBoolean("active", active);
+        tag.putLong("ticks_active", ticksActive);
+        tag.putInt("raid_omen_level", raidOmenLevel);
+        tag.putInt("groups_spawned", groupsSpawned);
+        tag.putInt("cooldown_ticks", raidCooldownTicks);
+        tag.putInt("post_raid_ticks", postRaidTicks);
+        tag.putFloat("total_health", totalHealth);
+        tag.putInt("group_count", numGroups);
+        tag.putString("status", status.name().toLowerCase(java.util.Locale.ROOT));
+        tag.put("center", new int[] {center.x(), center.y(), center.z()});
         var heroes = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT_ARRAY);
         for (UUID u : heroesOfTheVillage) {
             long m = u.getMostSignificantBits(), l = u.getLeastSignificantBits();
             heroes.add(new int[] {(int) (m >> 32), (int) m, (int) (l >> 32), (int) l});
         }
-        tag.putList("HeroesOfTheVillage", heroes);
+        tag.putList("heroes_of_the_village", heroes);
         if (!bukkitValues.tags().isEmpty()) tag.put("BukkitValues", bukkitValues.copy());
         return tag;
     }

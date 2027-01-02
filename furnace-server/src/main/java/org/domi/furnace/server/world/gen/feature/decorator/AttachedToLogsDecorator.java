@@ -25,7 +25,7 @@ public record AttachedToLogsDecorator(float probability, StateProvider provider,
             TreeFeature.Direction dir = directions.get(random.nextInt(directions.size()));
             int x = pos.x() + dir.dx(), y = pos.y() + dir.dy(), z = pos.z() + dir.dz();
             if (random.nextFloat() <= probability && TreeFeature.isAir(context.view().getBlock(x, y, z))) {
-                context.view().setBlock(x, y, z, provider.getState(random, x, y, z));
+                context.view().setBlock(x, y, z, provider.getState(random, x, y, z), 19);   // 바닐라 장식 쓰기 flags
                 context.decorations().add(new BlockPos(x, y, z));
             }
         }
