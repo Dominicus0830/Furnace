@@ -1152,7 +1152,6 @@ public abstract class Mob extends LivingEntity implements Leashable {
         moveControl.tick();
         lookControl.tick();
         jumpControl.tick();
-        // TODO(디버그 정보): sendDebugPackets
     }
 
     protected void customServerAiStep() {}

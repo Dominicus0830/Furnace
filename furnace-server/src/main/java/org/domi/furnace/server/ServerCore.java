@@ -799,11 +799,11 @@ public final class ServerCore {
     /** 전역 틱(scheduledTick) 소요 시간 분포 — /furnace 관측용. */
     private final org.domi.furnace.server.sched.TickTimeRing globalTickRing = new org.domi.furnace.server.sched.TickTimeRing(512);
 
-    /** F3 틱 시간 그래프 구독(OP 전용) — 전역 박동이 끝날 때마다 표본을 보낸다. */
-    private final org.domi.furnace.server.net.DebugSampleSubscribers debugSamples =
-            new org.domi.furnace.server.net.DebugSampleSubscribers(p -> lists().isOp(profileOf(p)));
+    /** 디버그 구독(OP 전용) — 전역 박동이 끝날 때마다 켜진 종류를 세고 틱 시간 표본을 보낸다. */
+    private final org.domi.furnace.server.debug.DebugSubscribers debugSubscribers =
+            new org.domi.furnace.server.debug.DebugSubscribers(p -> lists().isOp(profileOf(p)));
 
-    public org.domi.furnace.server.net.DebugSampleSubscribers debugSamples() { return debugSamples; }
+    public org.domi.furnace.server.debug.DebugSubscribers debugSubscribers() { return debugSubscribers; }
 
     public org.domi.furnace.server.sched.TickTimeRing.Stats globalTickTimes() { return globalTickRing.stats(); }
 
@@ -1379,7 +1379,7 @@ public final class ServerCore {
             globalTickWindows.record(t0, took);
             long full = prevTickStart == 0 ? 50_000_000L : t0 - prevTickStart;
             prevTickStart = t0;
-            try { debugSamples.tick(full, took); } catch (RuntimeException e) { log.debug("debug_sample 전송 실패", e); }
+            try { debugSubscribers.tick(full, took); } catch (RuntimeException e) { log.debug("debug_sample 전송 실패", e); }
         }
     }
 
@@ -2044,6 +2044,7 @@ public final class ServerCore {
         public org.domi.furnace.server.plugin.GameEvents gameEvents() { return pluginHost == null ? org.domi.furnace.server.plugin.GameEvents.NONE : pluginHost.gameEvents(); }
         public int difficulty() { return overworldDifficulty().get().id(); }
         public boolean pvp() { return world.toggles().pvp(settings.get().pvp); }
+        public org.domi.furnace.server.debug.DebugSubscribers debugSubscribers() { return debugSubscribers; }
         public org.domi.furnace.server.world.WorldToggles toggles() { return world.toggles(); }
         public org.domi.furnace.server.config.game.GameValues game() { return world.game(); }
         public org.domi.furnace.server.scores.Scoreboard scoreboard() { return scoreboard; }

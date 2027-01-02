@@ -1156,6 +1156,9 @@ public final class ChunkColumn {
 
     public org.domi.furnace.server.world.gen.structure.ChunkStructures structures() { return structures; }
 
+    /** 디버그 구독자에게 마지막으로 보낸 값(구독이 없으면 null). region 스레드만. */
+    org.domi.furnace.server.debug.DebugCache debugCache;
+
     public void structures(org.domi.furnace.server.world.gen.structure.ChunkStructures s) {
         this.structures = s == null ? org.domi.furnace.server.world.gen.structure.ChunkStructures.EMPTY : s;
     }

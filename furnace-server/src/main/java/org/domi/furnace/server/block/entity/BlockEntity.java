@@ -36,6 +36,8 @@ public abstract class BlockEntity {
     protected final String type;
     protected final Pos pos;
     protected int blockState;
+    /** 디버그 구독자에게 마지막으로 보낸 값(구독이 없으면 null). */
+    public org.domi.furnace.server.debug.DebugCache debugCache;
     private volatile boolean removed;
 
     protected BlockEntity(String type, Pos pos, int blockState) {

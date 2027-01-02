@@ -23,9 +23,14 @@ public final class NeighborUpdater {
     private interface Entry {
         /** 한 걸음 실행. 더 할 것이 있으면 true. */
         boolean runNext(BlockLevel level);
+
+        /** 디버그 구독(neighbor_updates): 이 요청이 갱신하는 칸들. */
+        void forEachUpdatedPos(java.util.function.Consumer<Pos> out);
     }
 
     private record ShapeUpdate(int dir, int neighborState, Pos pos, Pos neighborPos, int flags, int recursionLeft) implements Entry {
+        public void forEachUpdatedPos(java.util.function.Consumer<Pos> out) { out.accept(pos); }
+
         public boolean runNext(BlockLevel level) {
             executeShapeUpdate(level, dir, neighborState, pos, neighborPos, flags, recursionLeft);
             return false;
@@ -33,6 +38,8 @@ public final class NeighborUpdater {
     }
 
     private record SimpleNeighborUpdate(Pos pos, int block, Orientation orientation) implements Entry {
+        public void forEachUpdatedPos(java.util.function.Consumer<Pos> out) { out.accept(pos); }
+
         public boolean runNext(BlockLevel level) {
             executeUpdate(level, level.getBlockState(pos), pos, block, orientation, false, pos);   // 실행 때 읽는다
             return false;
@@ -40,6 +47,8 @@ public final class NeighborUpdater {
     }
 
     private record FullNeighborUpdate(int state, Pos pos, int block, Orientation orientation, boolean moved) implements Entry {
+        public void forEachUpdatedPos(java.util.function.Consumer<Pos> out) { out.accept(pos); }
+
         public boolean runNext(BlockLevel level) {
             executeUpdate(level, state, pos, block, orientation, moved, pos);   // 요청 때 잡은 상태
             return false;
@@ -61,6 +70,10 @@ public final class NeighborUpdater {
             this.orientation = orientation;
             this.idx = from;
             if (Dir.UPDATE_ORDER[idx] == skip) idx++;
+        }
+
+        public void forEachUpdatedPos(java.util.function.Consumer<Pos> out) {
+            for (int d : Dir.UPDATE_ORDER) if (d != skip) out.accept(sourcePos.relative(d));
         }
 
         public boolean runNext(BlockLevel level) {
@@ -95,6 +108,7 @@ public final class NeighborUpdater {
             return;
         }
         try {
+            if (watchedByDebug()) debugUpdated(pos);
             executeShapeUpdate(level, dir, neighborState, pos, neighborPos, flags, recursionLeft);
             drain();
         } finally {
@@ -108,6 +122,7 @@ public final class NeighborUpdater {
             return;
         }
         try {
+            if (watchedByDebug()) debugUpdated(pos);
             executeUpdate(level, level.getBlockState(pos), pos, block, orientation, false, pos);
             drain();
         } finally {
@@ -121,6 +136,7 @@ public final class NeighborUpdater {
             return;
         }
         try {
+            if (watchedByDebug()) debugUpdated(pos);
             executeUpdate(level, state, pos, block, orientation, moved, pos);
             drain();
         } finally {
@@ -139,6 +155,10 @@ public final class NeighborUpdater {
             boolean experiments = FeatureFlags.redstoneExperiments();
             if (experiments && orientation == null) orientation = ExperimentalRedstoneUtils.initialOrientation(level, skipDir < 0 ? -1 : Dir.opposite(skipDir), -1);
             boolean watched = level.gameEvents().wantsBlockPhysics();
+            if (watchedByDebug()) {
+                watched = true;
+                for (int d : Dir.UPDATE_ORDER) if (d != skipDir) debugUpdated(pos.relative(d));
+            }
             for (int i = 0; i < 6; i++) {
                 int d = Dir.UPDATE_ORDER[i];
                 if (d == skipDir) continue;
@@ -163,7 +183,7 @@ public final class NeighborUpdater {
      * 사용자 블록·블록 걸개)도 없다. 연쇄 도중이면 거짓 — 요청 수를 세어야 한다. 돌·흙 덩어리를 한꺼번에 바꿀 때 칸마다 요청 열둘을 만들지 않는다.
      */
     boolean nothingAround(Pos pos) {
-        if (count > 0 || maxChained == 0 || level.gameEvents().wantsBlockPhysics()) return false;
+        if (count > 0 || maxChained == 0 || level.gameEvents().wantsBlockPhysics() || watchedByDebug()) return false;
         for (int d = 0; d < 6; d++) {
             int s = level.getBlockState(pos.x() + Dir.DX[d], pos.y() + Dir.DY[d], pos.z() + Dir.DZ[d]);
             if (!inert(s, BlockBehaviors.SHAPE_INERT | BlockBehaviors.NEIGHBOR_INERT)) return false;
@@ -173,7 +193,7 @@ public final class NeighborUpdater {
 
     /** 그 칸 둘레 여섯 칸에 모양 갱신을 보내도 아무 일도 없는가({@link #nothingAround} 의 모양 갱신 판). */
     boolean quietShapesAround(int x, int y, int z) {
-        if (count > 0 || maxChained == 0 || level.gameEvents().wantsBlockPhysics()) return false;
+        if (count > 0 || maxChained == 0 || level.gameEvents().wantsBlockPhysics() || watchedByDebug()) return false;
         for (int d = 0; d < 6; d++) {
             if (!inert(level.getBlockState(x + Dir.DX[d], y + Dir.DY[d], z + Dir.DZ[d]), BlockBehaviors.SHAPE_INERT)) return false;
         }
@@ -182,7 +202,7 @@ public final class NeighborUpdater {
 
     /** B.updateNeighbourShapes 와 같다 — 모양 갱신에 반응 없는 이웃은 좌표 객체도 요청도 만들지 않고 지난다. */
     void updateNeighbourShapes(int state, Pos pos, int flags, int recursionLeft) {
-        boolean plain = count == 0 && maxChained != 0 && !level.gameEvents().wantsBlockPhysics();
+        boolean plain = count == 0 && maxChained != 0 && !level.gameEvents().wantsBlockPhysics() && !watchedByDebug();
         for (int d : Dir.SHAPE_ORDER) {
             if (plain && inert(level.getBlockState(pos.x() + Dir.DX[d], pos.y() + Dir.DY[d], pos.z() + Dir.DZ[d]), BlockBehaviors.SHAPE_INERT)) continue;
             shapeUpdate(Dir.opposite(d), state, pos.relative(d), pos, flags, recursionLeft);
@@ -235,6 +255,7 @@ public final class NeighborUpdater {
             for (int i = addedThisLayer.size() - 1; i >= 0; i--) stack.push(addedThisLayer.get(i));
             addedThisLayer.clear();
             Entry top = stack.peek();
+            if (watchedByDebug()) top.forEachUpdatedPos(this::debugUpdated);
             while (addedThisLayer.isEmpty()) {
                 if (!top.runNext(level)) {
                     stack.pop();
@@ -242,6 +263,12 @@ public final class NeighborUpdater {
                 }
             }
         }
+    }
+
+    private boolean watchedByDebug() { return level.debugWants(org.domi.furnace.server.debug.DebugKind.NEIGHBOR_UPDATES); }
+
+    private void debugUpdated(Pos p) {
+        level.debugEvent(p, org.domi.furnace.server.debug.DebugKind.NEIGHBOR_UPDATES, new org.domi.furnace.server.debug.DebugValues.Neighbor(p));
     }
 
     // ------------------------------------------------------------------ 바닐라 NeighborUpdater 정적

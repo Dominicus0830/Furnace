@@ -53,6 +53,13 @@ public final class Raids {
         }
     }
 
+    /** getRaidCentersInChunk. */
+    public java.util.List<Pos> centersIn(int cx, int cz) {
+        java.util.List<Pos> out = new java.util.ArrayList<>();
+        for (Raid r : raids.values()) if (r.center().x() >> 4 == cx && r.center().z() >> 4 == cz) out.add(r.center());
+        return out;
+    }
+
     /** 중심 청크가 내려가면 습격을 보류로 돌리고, 소속 습격자는 번호만 기억하게 한다(다시 올라오면 다시 들어간다). */
     public void park(int cx, int cz) {
         Iterator<Raid> it = raids.values().iterator();
