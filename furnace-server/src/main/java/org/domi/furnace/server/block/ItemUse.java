@@ -1226,9 +1226,9 @@ public final class ItemUse {
         return InteractionResult.SUCCESS;
     }
 
-    /** AxeItem.useOn: 껍질 벗기기 → 녹 긁기(3005) → 밀랍 벗기기(3004). 왼손에 방패를 들고 주 손이면(웅크리지 않으면) PASS. */
+    /** AxeItem.useOn: 껍질 벗기기 → 녹 긁기(3005) → 밀랍 벗기기(3004). 왼손에 막는 아이템을 들고 주 손이면(웅크리지 않으면) PASS. */
     private static InteractionResult axe(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
-        if (hand == BlockActor.MAIN_HAND && name(player.itemInHand(BlockActor.OFF_HAND)).equals("minecraft:shield") && !player.isSecondaryUseActive()) {
+        if (hand == BlockActor.MAIN_HAND && org.domi.furnace.server.item.BlocksAttacks.of(player.itemInHand(BlockActor.OFF_HAND)) != null && !player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         }
         Pos pos = hit.pos();
