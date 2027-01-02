@@ -61,7 +61,7 @@ class ExplorerMapTradeTest {
     void cartographerMapPointsAtTheStructure() {
         FakeBackend backend = new FakeBackend();
         var ctx = new TradeContext("plains", null, 10, 70, -20, backend);
-        MerchantOffer offer = VillagerTrades.TRADES.get("cartographer")[1][1].getOffer(ctx, new LegacyRandomSource(1));   // 레벨 2: 바다 탐험 지도
+        MerchantOffer offer = VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1));   // 1.21.8 은 레벨 3: 바다 탐험 지도
         assertNotNull(offer);
         assertEquals("minecraft:on_ocean_explorer_maps", backend.lastTag);
         assertArrayEquals(new int[] {10, 70, -20, 100}, backend.origin);
@@ -70,10 +70,10 @@ class ExplorerMapTradeTest {
         assertEquals(13, offer.baseCostA().count());
         assertEquals("minecraft:compass", offer.costB().orElseThrow().item());
         assertEquals(12, offer.maxUses());
-        assertEquals(5, offer.xp());
+        assertEquals(10, offer.xp());
         ItemStack map = offer.result();
         assertTrue(MapItems.isFilledMap(map));
-        assertEquals("{\"translate\":\"filled_map.monument\"}", ItemTools.component(map, "minecraft:item_name"));
+        assertEquals(Map.of("translate", "filled_map.monument"), ItemTools.component(map, "minecraft:item_name"));
         assertEquals(3830373, ItemTools.component(map, "minecraft:map_color"));
         // 목표 표식 "+" — 위치는 구조물 좌표, 회전 180
         Map<?, ?> decos = (Map<?, ?>) ItemTools.component(map, MapItems.DECORATIONS);
@@ -107,10 +107,10 @@ class ExplorerMapTradeTest {
     void mansionAndTrialChamberTradesAndMissingStructure() {
         FakeBackend backend = new FakeBackend();
         var ctx = new TradeContext("plains", null, 0, 64, 0, backend);
-        MerchantOffer mansion = VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1));
+        MerchantOffer mansion = VillagerTrades.TRADES.get("cartographer")[4][1].getOffer(ctx, new LegacyRandomSource(1));
         assertEquals("minecraft:on_woodland_explorer_maps", backend.lastTag);
         assertEquals(14, mansion.baseCostA().count());
-        assertEquals(10, mansion.xp());
+        assertEquals(30, mansion.xp());
         Map<?, ?> t = (Map<?, ?>) ((Map<?, ?>) ItemTools.component(mansion.result(), MapItems.DECORATIONS)).get("+");
         assertEquals("minecraft:mansion", t.get("type"));
         MerchantOffer trial = VillagerTrades.TRADES.get("cartographer")[2][2].getOffer(ctx, new LegacyRandomSource(1));

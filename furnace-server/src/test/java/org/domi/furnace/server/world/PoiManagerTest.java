@@ -72,7 +72,7 @@ class PoiManagerTest {
         assertSame(PoiTypes.HOME, PoiTypes.forState(head));
         assertNull(PoiTypes.forState(foot));
         assertSame(PoiTypes.LEATHERWORKER, PoiTypes.forState(B.defaultState("water_cauldron")));
-        assertEquals(20, PoiTypes.all().size());
+        assertEquals(21, PoiTypes.all().size());   // 1.21.8: test_instance
     }
 
     @Test
