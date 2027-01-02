@@ -236,7 +236,7 @@ public class VaultBlockEntity extends BlockEntity {
                 if (!rewards.isEmpty()) {
                     player.awardStat("minecraft:used:" + ItemTools.itemName(stack));
                     if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - config.keyItem().count()));
-                    rewards = level.gameEvents().blockDispenseLoot(level.dimension(), pos, player, rewards);   // Paper: 열쇠를 쓴 뒤
+                    rewards = level.gameEvents().blockDispenseLoot(level.dimension(), pos, player, rewards, config.lootTable());   // Paper: 열쇠를 쓴 뒤
                     if (rewards == null) return true;
                     unlock(level, state, pos, config, sd, sh, rewards);
                     UUID id = player.uuid();

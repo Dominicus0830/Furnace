@@ -1,5 +1,12 @@
 package io.papermc.paper.command.brigadier.argument;
 
+import io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate; // api-copy:import
+import io.papermc.paper.command.brigadier.argument.resolvers.AngleResolver; // api-copy:import
+import io.papermc.paper.command.brigadier.argument.resolvers.ColumnBlockPositionResolver; // api-copy:import
+import io.papermc.paper.command.brigadier.argument.resolvers.ColumnFinePositionResolver; // api-copy:import
+import java.util.Set; // api-copy:import
+import net.kyori.adventure.text.format.TextColor; // api-copy:import
+import org.bukkit.Axis; // api-copy:import
 import io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver; // api-copy:import
 import io.papermc.paper.registry.RegistryKey; // api-copy:import
 import io.papermc.paper.registry.TypedKey; // api-copy:import
@@ -172,4 +179,90 @@ public final class ArgumentTypes {
     public static ArgumentType<RotationResolver> rotation() {
         return provider().rotation();
     }
+
+    // api-copy:begin m3
+    /**
+     * A column block position argument.
+     * 
+     * @return column block position argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<ColumnBlockPositionResolver> columnBlockPosition() {
+        return provider().columnBlockPosition();
+    }
+    // api-copy:end m3
+
+    // api-copy:begin m4
+    /**
+     * A block predicate argument.
+     * 
+     * @return block predicate argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<BlockInWorldPredicate> blockInWorldPredicate() {
+        return provider().blockInWorldPredicate();
+    }
+    // api-copy:end m4
+
+    // api-copy:begin m5
+    /**
+     * A column fine position argument.
+     *
+     * @return column fine position argument
+     * @see #columnFinePosition(boolean) to center whole numbers
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<ColumnFinePositionResolver> columnFinePosition() {
+        return columnFinePosition(false);
+    }
+    // api-copy:end m5
+
+    // api-copy:begin m6
+    /**
+     * A column fine position argument.
+     *
+     * @param centerIntegers if whole numbers should be centered (+0.5)
+     * @return column fine position argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<ColumnFinePositionResolver> columnFinePosition(final boolean centerIntegers) {
+        return provider().columnFinePosition(centerIntegers);
+    }
+    // api-copy:end m6
+
+    // api-copy:begin m7
+    /**
+     * An angle argument.
+     *
+     * @return angle argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<AngleResolver> angle() {
+        return provider().angle();
+    }
+    // api-copy:end m7
+
+    // api-copy:begin m8
+    /**
+     * An argument used to resolve a set of axes.
+     *
+     * @return a set of axes.
+     * @see org.bukkit.Axis
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<AxisSet> axes() {
+        return provider().axes();
+    }
+    // api-copy:end m8
+
+    // api-copy:begin m9
+    /**
+     * A hex color argument.
+     *
+     * @return argument
+     */
+    public static ArgumentType<TextColor> hexColor() {
+        return provider().hexColor();
+    }
+    // api-copy:end m9
 }

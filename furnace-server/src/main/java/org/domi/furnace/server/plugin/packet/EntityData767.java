@@ -442,7 +442,7 @@ public final class EntityData767 {
                         channel(to, 16), channel(to, 8), channel(to, 0), b.readFloat());
             }
             case "minecraft:trail" -> new Particle.Trail(b.readDouble(), b.readDouble(), b.readDouble(), b.readInt(), Types.readVarInt(b));
-            case "minecraft:entity_effect" -> new Particle.Color(type, b.readInt());
+            case "minecraft:entity_effect", "minecraft:tinted_leaves" -> new Particle.Color(type, b.readInt());
             case "minecraft:item" -> new Particle.Item(ApiConvert.item(ItemStackCodecs.readStack(b), items()));
             case "minecraft:sculk_charge" -> new Particle.SculkCharge(b.readFloat());
             case "minecraft:shriek" -> new Particle.Shriek(Types.readVarInt(b));

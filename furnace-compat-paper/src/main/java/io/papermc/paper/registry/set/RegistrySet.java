@@ -1,5 +1,8 @@
 package io.papermc.paper.registry.set;
 
+import com.google.common.collect.Lists; // api-copy:import
+import io.papermc.paper.registry.tag.Tag; // api-copy:import
+import org.jetbrains.annotations.Contract; // api-copy:import
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 import java.util.Arrays;
@@ -31,4 +34,20 @@ public sealed interface RegistrySet<T> permits RegistryKeySet, RegistryValueSet 
     int size();
 
     default boolean isEmpty() { return size() == 0; }
+
+    // api-copy:begin m17
+    /**
+     * Creates a {@link RegistryValueSet} from anonymous values.
+     * <p>All values provided <b>must not</b> have keys in the given registry.</p>
+     *
+     * @param registryKey the registry key for the type of these values
+     * @param values the values
+     * @return a new registry set
+     * @param <T> the type of the values
+     */
+    @Contract(value = "_, _ -> new", pure = true)
+    static <T> RegistryValueSet<T> valueSet(final RegistryKey<T> registryKey, final Iterable<? extends T> values) {
+        return RegistryValueSetImpl.create(registryKey, values);
+    }
+    // api-copy:end m17
 }

@@ -490,6 +490,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.player.PlayerOpenSignEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerSignOpenEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerPickItemEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.player.PlayerCustomClickEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.WitchThrowPotionEvent e) { rec(e); }
     // WaterBottleSplashEvent 는 PotionSplashEvent, PigZapEvent 는 EntityZapEvent, (Trial)SpawnerSpawnEvent 는 EntitySpawnEvent 의 목록으로 온다

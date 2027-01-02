@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import io.papermc.paper.configuration.ServerConfiguration; // api-copy:import
+import net.kyori.adventure.text.Component; // api-copy:import
 import com.google.common.collect.ImmutableList; // api-copy:import
 import java.awt.image.BufferedImage; // api-copy:import
 import java.io.File; // api-copy:import
@@ -563,4 +565,27 @@ public final class Bukkit {
     public static void restart() {
         server.restart();
     }
+
+    // api-copy:begin m18
+    /**
+     * Retrieves the server configuration.
+     *
+     * @return the instance of ServerConfiguration containing the server's configuration details
+     */
+    public static @NotNull ServerConfiguration getServerConfig() {
+        return server.getServerConfig();
+    }
+    // api-copy:end m18
+
+    // api-copy:begin m19
+    
+    /**
+     * Gets whether the default gamemode is being enforced.
+     *
+     * @return {@code true} if the default gamemode is being forced, {@code false} otherwise
+     */
+    public static boolean forcesDefaultGameMode() {
+        return server.forcesDefaultGameMode();
+    }
+    // api-copy:end m19
 }

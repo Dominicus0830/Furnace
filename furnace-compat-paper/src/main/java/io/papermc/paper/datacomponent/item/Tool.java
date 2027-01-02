@@ -7,11 +7,13 @@ public interface Tool {
     float defaultMiningSpeed();
     int damagePerBlock();
     java.util.List<io.papermc.paper.datacomponent.item.Tool.Rule> rules();
+    boolean canDestroyBlocksInCreative();
 
     interface Builder extends io.papermc.paper.datacomponent.DataComponentBuilder<io.papermc.paper.datacomponent.item.Tool> {
         io.papermc.paper.datacomponent.item.Tool.Builder damagePerBlock(int value);
         io.papermc.paper.datacomponent.item.Tool.Builder defaultMiningSpeed(float amount);
         io.papermc.paper.datacomponent.item.Tool.Builder addRule(io.papermc.paper.datacomponent.item.Tool.Rule rule);
+        io.papermc.paper.datacomponent.item.Tool.Builder canDestroyBlocksInCreative(boolean canDestroyBlocksInCreative);
         io.papermc.paper.datacomponent.item.Tool.Builder addRules(java.util.Collection<io.papermc.paper.datacomponent.item.Tool.Rule> collection);
     }
 

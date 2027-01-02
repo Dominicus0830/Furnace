@@ -12,8 +12,10 @@ import io.papermc.paper.registry.PaperRegistries;
 import io.papermc.paper.registry.RegistryBuilder;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
+import io.papermc.paper.registry.event.RegistryComposeEvent;
 import io.papermc.paper.registry.event.RegistryEntryAddEvent;
 import io.papermc.paper.registry.event.RegistryFreezeEvent;
+import io.papermc.paper.registry.event.RegistryFreezeEventImpl;
 import io.papermc.paper.registry.event.type.RegistryEntryAddConfiguration;
 import io.papermc.paper.registry.event.type.RegistryEntryAddEventType;
 import io.papermc.paper.tag.PostFlattenTagRegistrar;
@@ -29,6 +31,7 @@ public final class RegistryEventTypes {
 
     private static final Map<RegistryKey<?>, EntryAddType<?, ?>> ADD = new IdentityHashMap<>();
     private static final Map<RegistryKey<?>, LifecycleEventType<?, ?, ?>> FREEZE = new IdentityHashMap<>();
+    private static final Map<RegistryKey<?>, LifecycleEventType<?, ?, ?>> COMPOSE = new IdentityHashMap<>();
     private static final Map<RegistryKey<?>, LifecycleEventType<?, ?, ?>> PRE = new IdentityHashMap<>();
     private static final Map<RegistryKey<?>, LifecycleEventType<?, ?, ?>> POST = new IdentityHashMap<>();
 
@@ -80,7 +83,31 @@ public final class RegistryEventTypes {
                 k -> LifecycleTypes.PROVIDER.<BootstrapContext, RegistryFreezeEvent<T, B>>prioritized(k + " freeze", BootstrapContext.class));
     }
 
-    public static synchronized LifecycleEventType<?, ?, ?> peekFreeze(final RegistryKey<?> key) { return FREEZE.get(key); }
+    @SuppressWarnings("unchecked")
+    public static synchronized <T, B extends RegistryBuilder<T>> LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<T, B>> compose(final RegistryKey<T> key) {
+        if (!supportsEntryEvents(key)) throw new IllegalArgumentException(key + " does not support RegistryComposeEvent");
+        return (LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<T, B>>) COMPOSE.computeIfAbsent(key,
+                k -> LifecycleTypes.PROVIDER.<BootstrapContext, RegistryComposeEvent<T, B>>prioritized(k + " compose", BootstrapContext.class));
+    }
+
+    /** 고정·조립 처리기가 하나라도 있는가. */
+    public static synchronized boolean hasBuildHandlers(final RegistryKey<?> key) { return hasHandlers(FREEZE.get(key)) || hasHandlers(COMPOSE.get(key)); }
+
+    /** 조립(새 항목 더하기) 사건을 부른 뒤 고정 사건을 부른다. */
+    public static <T, B extends RegistryBuilder<T>> void fireBuild(final RegistryFreezeEventImpl<T, B> event) {
+        final LifecycleEventType<?, ?, ?> compose, freeze;
+        synchronized (RegistryEventTypes.class) {
+            compose = COMPOSE.get(event.registryKey());
+            freeze = FREEZE.get(event.registryKey());
+        }
+        if (hasHandlers(compose)) call(compose, event);
+        if (hasHandlers(freeze)) call(freeze, event);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void call(final LifecycleEventType type, final Object event) {
+        LifecycleRunner.callEventWhere(type, (io.papermc.paper.plugin.lifecycle.event.LifecycleEvent) event, h -> true);
+    }
 
     public static boolean hasHandlers(final LifecycleEventType<?, ?, ?> type) { return type != null && ((LifecycleTypes.Type<?, ?, ?>) type).hasHandlers(); }
 

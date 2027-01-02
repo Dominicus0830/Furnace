@@ -8,7 +8,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Biome;
 
-public class CraftBiome implements Biome, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.level.biome.Biome> {
+public class CraftBiome extends io.papermc.paper.util.OldEnumHolderable<Biome, net.minecraft.world.level.biome.Biome> implements Biome {
 
     private static final Map<String, Biome> BY_NAME = new LinkedHashMap<>();
     private static final Map<NamespacedKey, Biome> BY_KEY = new LinkedHashMap<>();
@@ -18,7 +18,7 @@ public class CraftBiome implements Biome, org.bukkit.craftbukkit.util.Handleable
     private final int ordinal;
     private net.minecraft.world.level.biome.Biome handle;
 
-    public CraftBiome(NamespacedKey key, net.minecraft.world.level.biome.Biome handle) {
+    private CraftBiome(NamespacedKey key, net.minecraft.world.level.biome.Biome handle) {
         this.key = key;
         this.handle = handle;
         this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
@@ -70,10 +70,10 @@ public class CraftBiome implements Biome, org.bukkit.craftbukkit.util.Handleable
     }
 
     @Override
-    public NamespacedKey getKey() { return key; }
+    public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getHolder() { return net.minecraft.core.Holder.direct(getHandle()); }
 
     @Override
-    public int compareTo(Biome other) { return Integer.compare(ordinal, other.ordinal()); }
+    public NamespacedKey getKey() { return key; }
 
     @Override
     public String name() { return name; }

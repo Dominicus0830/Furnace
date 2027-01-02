@@ -1,18 +1,13 @@
 // 1.21.8 뼈대(89751cd66)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.compat.nms.ApiRenamesTest#everyRenameTargetIsARealStaticField
-org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#addEntityPutsTheCreatedEntityIn
 org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#createEntityMakesEveryKindWithoutAddingIt
 org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#everySpawnableClassSpawnsItsType
-org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#groupClassesPickTheSameKindAsPaper
-org.domi.furnace.compat.nms.BukkitWorldSpawnClassTest#valuesSetBeforeAddingStay
 org.domi.furnace.compat.nms.ChunkPacketDataTest#dataFromChunkEqualsWhatTheServerSends
 org.domi.furnace.compat.nms.ChunkPacketShimTest#chunkAndLightGoToTheShimAndBackUnchanged
 org.domi.furnace.compat.nms.ChunkPacketShimTest#dataClassesHaveTheShapeTheLibraryLooksFor
-org.domi.furnace.compat.nms.CraftConvertTest#registryValuesRoundTrip
 org.domi.furnace.compat.nms.EntityDataBridgeTest#everyBridgedTypeRoundTrips
 org.domi.furnace.compat.nms.EntityDataBridgeTest#pluginSentMetadataWithUnbridgedKindIsRefusedWhole
 org.domi.furnace.compat.nms.EntityDataBridgeTest#unbridgedTypesAreRefusedWholeNotDropped
-org.domi.furnace.compat.nms.NbtTypesAndSoundShimTest#craftSoundConvertsBothWays
 org.domi.furnace.compat.nms.NmsAxiomTicksAndWireTest#itemStreamCodecsWritePaperBytes
 org.domi.furnace.compat.nms.NmsBlockMaterialTest#everyStateComputes
 org.domi.furnace.compat.nms.NmsBlockStateTest#blockRegistryMatchesVanillaOrder
@@ -59,7 +54,6 @@ org.domi.furnace.compat.nms.NmsVillagersTest#registriesFollowTheServerOrderAndDe
 org.domi.furnace.compat.nms.NmsVillagersTest#wolfAndPaintingVariantRegistries
 org.domi.furnace.compat.nms.PacketRegistryShimTest#everyProtocolRegistryMatchesTheIdTable
 org.domi.furnace.compat.nms.PacketRegistryShimTest#packetTypesDeclareEverySchemaPacketOnce
-org.domi.furnace.compat.nms.PacketShimSchemaTest#helperTypesExistWithEnumConstants
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#handCodecShimsGoOutInTheServerShape
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#soundAndEffectConstantsAreTheRegistryValues
 org.domi.furnace.compat.nms.VirtualChannelTest#disconnectAsyncKicksOnTheMainThreadAndMarksTheDisconnectProcessed

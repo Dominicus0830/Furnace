@@ -48,7 +48,7 @@ public class PaperRegistryListenerManager {
 
     public <M> void runFreezeListeners(final ResourceKey<? extends Registry<M>> resourceKey, final Conversions conversions) {
         final RegistryKey<?> key = apiKey(resourceKey);
-        if (key != null && RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(key))) {
+        if (key != null && RegistryEventTypes.hasBuildHandlers(key)) {
             throw new UnsupportedNmsCall("PaperRegistryListenerManager#runFreezeListeners", "a plugin handles the freeze event of " + key.key().asString() + ", which only the server's own loading can run");
         }
     }

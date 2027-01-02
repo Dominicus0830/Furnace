@@ -14,6 +14,7 @@ public interface Consumable extends io.papermc.paper.datacomponent.BuildableData
         io.papermc.paper.datacomponent.item.Consumable.Builder animation(io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation itemUseAnimation);
         io.papermc.paper.datacomponent.item.Consumable.Builder sound(net.kyori.adventure.key.Key key);
         io.papermc.paper.datacomponent.item.Consumable.Builder hasConsumeParticles(boolean flag);
+        io.papermc.paper.datacomponent.item.Consumable.Builder effects(java.util.List<io.papermc.paper.datacomponent.item.consumable.ConsumeEffect> effects);
         io.papermc.paper.datacomponent.item.Consumable.Builder addEffect(io.papermc.paper.datacomponent.item.consumable.ConsumeEffect consumeEffect);
         io.papermc.paper.datacomponent.item.Consumable.Builder addEffects(java.util.List<io.papermc.paper.datacomponent.item.consumable.ConsumeEffect> list);
     }

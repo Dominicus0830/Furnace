@@ -89,4 +89,16 @@ interface VanillaArgumentProvider {
     ArgumentType<StructureRotation> templateRotation();
 
     ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver> rotation();
+
+    ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.ColumnBlockPositionResolver> columnBlockPosition();
+
+    ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.ColumnFinePositionResolver> columnFinePosition(boolean centerIntegers);
+
+    ArgumentType<io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate> blockInWorldPredicate();
+
+    ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.AngleResolver> angle();
+
+    ArgumentType<AxisSet> axes();
+
+    ArgumentType<net.kyori.adventure.text.format.TextColor> hexColor();
 }

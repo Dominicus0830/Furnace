@@ -1,7 +1,18 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// attribute 레지스트리 1.21.4 의 32 종.
+// attribute 레지스트리 1.21.4 의 35 종.
 package org.bukkit.attribute;
 
+import com.google.common.base.Preconditions; // api-copy:import
+import com.google.common.collect.Lists; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import java.util.Locale; // api-copy:import
+import org.bukkit.Bukkit; // api-copy:import
+import org.bukkit.Keyed; // api-copy:import
+import org.bukkit.NamespacedKey; // api-copy:import
+import org.bukkit.Registry; // api-copy:import
+import org.bukkit.Translatable; // api-copy:import
+import org.bukkit.util.OldEnum; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
 public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukkit.Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable {
 
     Attribute MAX_HEALTH = org.bukkit.craftbukkit.attribute.CraftAttribute.create("max_health");
@@ -23,6 +34,7 @@ public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukki
     Attribute GRAVITY = org.bukkit.craftbukkit.attribute.CraftAttribute.create("gravity");
     Attribute JUMP_STRENGTH = org.bukkit.craftbukkit.attribute.CraftAttribute.create("jump_strength");
     Attribute BURNING_TIME = org.bukkit.craftbukkit.attribute.CraftAttribute.create("burning_time");
+    Attribute CAMERA_DISTANCE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("camera_distance");
     Attribute EXPLOSION_KNOCKBACK_RESISTANCE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("explosion_knockback_resistance");
     Attribute MOVEMENT_EFFICIENCY = org.bukkit.craftbukkit.attribute.CraftAttribute.create("movement_efficiency");
     Attribute OXYGEN_BONUS = org.bukkit.craftbukkit.attribute.CraftAttribute.create("oxygen_bonus");
@@ -36,6 +48,8 @@ public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukki
     Attribute SUBMERGED_MINING_SPEED = org.bukkit.craftbukkit.attribute.CraftAttribute.create("submerged_mining_speed");
     Attribute SWEEPING_DAMAGE_RATIO = org.bukkit.craftbukkit.attribute.CraftAttribute.create("sweeping_damage_ratio");
     Attribute SPAWN_REINFORCEMENTS = org.bukkit.craftbukkit.attribute.CraftAttribute.create("spawn_reinforcements");
+    Attribute WAYPOINT_TRANSMIT_RANGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("waypoint_transmit_range");
+    Attribute WAYPOINT_RECEIVE_RANGE = org.bukkit.craftbukkit.attribute.CraftAttribute.create("waypoint_receive_range");
 
     /** 이름(상수 이름)으로 찾는다. 없으면 IllegalArgumentException, null 은 NullPointerException(열거형과 같다). */
     static Attribute valueOf(String name) { return org.bukkit.craftbukkit.attribute.CraftAttribute.valueOf(name); }
@@ -57,4 +71,19 @@ public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukki
         values();   // 상수를 먼저 만든다
         return org.bukkit.craftbukkit.attribute.CraftAttribute.byKey(key);
     }
+
+    // api-copy:begin Sentiment
+    /**
+     * An attribute sentiment describes the intent behind the attribute, meaning
+     * whether it is supposed to be a positive, neutral, or negative attribute.
+     */
+    enum Sentiment {
+        // Start generate - AttributeSentiment
+        // @GeneratedFrom 1.21.8
+        POSITIVE,
+        NEUTRAL,
+        NEGATIVE;
+        // End generate - AttributeSentiment
+    }
+    // api-copy:end Sentiment
 }

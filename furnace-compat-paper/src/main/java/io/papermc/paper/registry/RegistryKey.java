@@ -54,6 +54,11 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<org.bukkit.block.Biome> BIOME = RegistryKeyImpl.create("worldgen/biome");
     RegistryKey<org.bukkit.inventory.meta.trim.TrimMaterial> TRIM_MATERIAL = RegistryKeyImpl.create("trim_material");
     RegistryKey<org.bukkit.inventory.meta.trim.TrimPattern> TRIM_PATTERN = RegistryKeyImpl.create("trim_pattern");
+    RegistryKey<org.bukkit.entity.Pig.Variant> PIG_VARIANT = RegistryKeyImpl.create("pig_variant");
+    RegistryKey<org.bukkit.entity.Cow.Variant> COW_VARIANT = RegistryKeyImpl.create("cow_variant");
+    RegistryKey<org.bukkit.entity.Chicken.Variant> CHICKEN_VARIANT = RegistryKeyImpl.create("chicken_variant");
+    RegistryKey<org.bukkit.entity.Wolf.SoundVariant> WOLF_SOUND_VARIANT = RegistryKeyImpl.create("wolf_sound_variant");
+    RegistryKey<io.papermc.paper.dialog.Dialog> DIALOG = RegistryKeyImpl.create("dialog");
     RegistryKey<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = RegistryKeyImpl.create("wolf_variant");
     RegistryKey<org.bukkit.generator.structure.Structure> STRUCTURE = RegistryKeyImpl.create("worldgen/structure");
     RegistryKey<org.bukkit.generator.structure.StructureType> STRUCTURE_TYPE = RegistryKeyImpl.create("worldgen/structure_type");

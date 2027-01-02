@@ -1,5 +1,14 @@
 package org.bukkit;
 
+import io.papermc.paper.registry.RegistryAccess; // api-copy:import
+import io.papermc.paper.registry.RegistryBuilderFactory; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import io.papermc.paper.registry.data.InlinedRegistryBuilderProvider; // api-copy:import
+import io.papermc.paper.registry.data.InstrumentRegistryEntry; // api-copy:import
+import java.util.function.Consumer; // api-copy:import
+import net.kyori.adventure.text.Component; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import org.jspecify.annotations.NullMarked; // api-copy:import
 import com.google.common.collect.Lists;
 import java.util.Collection;
 import java.util.Collections;
@@ -63,4 +72,17 @@ public abstract class MusicInstrument implements Keyed, net.kyori.adventure.tran
         return "instrument.minecraft." + this.getKey().value();
     }
     // Paper end - translation key
+
+    // api-copy:begin m21
+    /**
+     * Creates an inlined music instrument.
+     *
+     * @param value a consumer for the builder factory
+     * @return the created music instrument
+     */
+    @ApiStatus.Experimental
+    public static MusicInstrument create(final Consumer<RegistryBuilderFactory<MusicInstrument, ? extends InstrumentRegistryEntry.Builder>> value) {
+        return InlinedRegistryBuilderProvider.instance().createInstrument(value);
+    }
+    // api-copy:end m21
 }

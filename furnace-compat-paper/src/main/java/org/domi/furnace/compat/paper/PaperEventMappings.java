@@ -64,7 +64,7 @@ public final class PaperEventMappings {
                 (f, b) -> { if (f.willExplode() != b.getWillExplode()) b.setWillExplode(f.willExplode()); });
         // Bukkit PlayerLinksSendEvent: 이 접속자에게 보낼 링크 사본을 플러그인이 바꾸고, 바뀐 목록을 돌려받는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class, org.bukkit.event.player.PlayerLinksSendEvent.class,
-                f -> new org.bukkit.event.player.PlayerLinksSendEvent(p(f.player()), org.bukkit.craftbukkit.CraftServerLinks.detachedOf(f.links())),
+                f -> new org.bukkit.event.player.PlayerLinksSendEvent(CraftConnections.configuration(p(f.player())), org.bukkit.craftbukkit.CraftServerLinks.detachedOf(f.links())),
                 (f, b) -> f.links(((org.bukkit.craftbukkit.CraftServerLinks) b.getLinks()).furnaceLinks()));
         // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전 발사체(스폰 이벤트와 같은 핸들), 취소·아이템 소모 여부
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class, com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent.class,
@@ -113,7 +113,8 @@ public final class PaperEventMappings {
                 (f, b) -> { if (f.radius() != b.getRadius()) b.setRadius(f.radius()); });
         // Paper PlayerPostRespawnEvent: 리스폰을 마친 뒤 알림(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPostRespawnEvent.class, com.destroystokyo.paper.event.player.PlayerPostRespawnEvent.class,
-                f -> new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(p(f.player()), Compat.location(f.respawnedLocation()), f.isBedSpawn()), (f, b) -> {});
+                f -> new com.destroystokyo.paper.event.player.PlayerPostRespawnEvent(p(f.player()), Compat.location(f.respawnedLocation()), f.isBedSpawn(), f.isAnchorSpawn(), f.isMissingRespawnBlock(),
+                        org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.valueOf(f.reason().name())), (f, b) -> {});
         // Paper PlayerDeepSleepEvent: 취소하면 이번 잠은 깊이 잠들지 않는다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerDeepSleepEvent.class, io.papermc.paper.event.player.PlayerDeepSleepEvent.class,
                 f -> new io.papermc.paper.event.player.PlayerDeepSleepEvent(p(f.player())), (f, b) -> {});

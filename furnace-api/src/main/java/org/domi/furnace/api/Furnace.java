@@ -444,6 +444,12 @@ public interface Furnace {
      */
     default boolean profileLookups() { return onlineMode(); }
 
+    /** server.properties 의 force-gamemode(접속할 때마다 기본 게임 모드로 맞추는가). */
+    default boolean forceGameMode() { return false; }
+
+    /** 프록시(BungeeCord·Velocity) 포워딩을 받는 서버인가. */
+    default boolean proxyForwarding() { return false; }
+
     /** OP·밴·IP 밴·화이트리스트 목록. */
     default org.domi.furnace.api.access.AccessLists access() { throw new UnsupportedOperationException("access"); }
 

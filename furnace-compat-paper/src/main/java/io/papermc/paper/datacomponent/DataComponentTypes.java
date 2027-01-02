@@ -1,4 +1,4 @@
-// Paper 1.21.3 DataComponentTypes 와 같은 상수 목록. 값 변환은 org.domi.furnace.compat.paper.datacomponent.ComponentCodecTable.
+// Paper 1.21.8 DataComponentTypes 와 같은 상수 목록. 값 변환은 org.domi.furnace.compat.paper.datacomponent.ComponentCodecTable.
 package io.papermc.paper.datacomponent;
 
 import org.domi.furnace.compat.paper.datacomponent.DataComponentTypeRegistry;
@@ -8,7 +8,7 @@ public final class DataComponentTypes {
     public static final DataComponentType.Valued<Integer> MAX_STACK_SIZE = DataComponentTypeRegistry.valued("max_stack_size");
     public static final DataComponentType.Valued<Integer> MAX_DAMAGE = DataComponentTypeRegistry.valued("max_damage");
     public static final DataComponentType.Valued<Integer> DAMAGE = DataComponentTypeRegistry.valued("damage");
-    public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.Unbreakable> UNBREAKABLE = DataComponentTypeRegistry.valued("unbreakable");
+    public static final DataComponentType.NonValued UNBREAKABLE = DataComponentTypeRegistry.nonValued("unbreakable");
     public static final DataComponentType.Valued<net.kyori.adventure.text.Component> CUSTOM_NAME = DataComponentTypeRegistry.valued("custom_name");
     public static final DataComponentType.Valued<net.kyori.adventure.text.Component> ITEM_NAME = DataComponentTypeRegistry.valued("item_name");
     public static final DataComponentType.Valued<net.kyori.adventure.key.Key> ITEM_MODEL = DataComponentTypeRegistry.valued("item_model");
@@ -19,8 +19,7 @@ public final class DataComponentTypes {
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.ItemAdventurePredicate> CAN_BREAK = DataComponentTypeRegistry.valued("can_break");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.ItemAttributeModifiers> ATTRIBUTE_MODIFIERS = DataComponentTypeRegistry.valued("attribute_modifiers");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.CustomModelData> CUSTOM_MODEL_DATA = DataComponentTypeRegistry.valued("custom_model_data");
-    public static final DataComponentType.NonValued HIDE_ADDITIONAL_TOOLTIP = DataComponentTypeRegistry.nonValued("hide_additional_tooltip");
-    public static final DataComponentType.NonValued HIDE_TOOLTIP = DataComponentTypeRegistry.nonValued("hide_tooltip");
+    public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.TooltipDisplay> TOOLTIP_DISPLAY = DataComponentTypeRegistry.valued("tooltip_display");
     public static final DataComponentType.Valued<Integer> REPAIR_COST = DataComponentTypeRegistry.valued("repair_cost");
     public static final DataComponentType.Valued<Boolean> ENCHANTMENT_GLINT_OVERRIDE = DataComponentTypeRegistry.valued("enchantment_glint_override");
     public static final DataComponentType.NonValued INTANGIBLE_PROJECTILE = DataComponentTypeRegistry.nonValued("intangible_projectile");
@@ -30,12 +29,14 @@ public final class DataComponentTypes {
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.UseCooldown> USE_COOLDOWN = DataComponentTypeRegistry.valued("use_cooldown");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.DamageResistant> DAMAGE_RESISTANT = DataComponentTypeRegistry.valued("damage_resistant");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.Tool> TOOL = DataComponentTypeRegistry.valued("tool");
+    public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.Weapon> WEAPON = DataComponentTypeRegistry.valued("weapon");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.Enchantable> ENCHANTABLE = DataComponentTypeRegistry.valued("enchantable");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.Equippable> EQUIPPABLE = DataComponentTypeRegistry.valued("equippable");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.Repairable> REPAIRABLE = DataComponentTypeRegistry.valued("repairable");
     public static final DataComponentType.NonValued GLIDER = DataComponentTypeRegistry.nonValued("glider");
     public static final DataComponentType.Valued<net.kyori.adventure.key.Key> TOOLTIP_STYLE = DataComponentTypeRegistry.valued("tooltip_style");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.DeathProtection> DEATH_PROTECTION = DataComponentTypeRegistry.valued("death_protection");
+    public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.BlocksAttacks> BLOCKS_ATTACKS = DataComponentTypeRegistry.valued("blocks_attacks");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.ItemEnchantments> STORED_ENCHANTMENTS = DataComponentTypeRegistry.valued("stored_enchantments");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.DyedItemColor> DYED_COLOR = DataComponentTypeRegistry.valued("dyed_color");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.MapItemColor> MAP_COLOR = DataComponentTypeRegistry.valued("map_color");
@@ -45,13 +46,16 @@ public final class DataComponentTypes {
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.ChargedProjectiles> CHARGED_PROJECTILES = DataComponentTypeRegistry.valued("charged_projectiles");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.BundleContents> BUNDLE_CONTENTS = DataComponentTypeRegistry.valued("bundle_contents");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.PotionContents> POTION_CONTENTS = DataComponentTypeRegistry.valued("potion_contents");
+    public static final DataComponentType.Valued<Float> POTION_DURATION_SCALE = DataComponentTypeRegistry.valued("potion_duration_scale");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.SuspiciousStewEffects> SUSPICIOUS_STEW_EFFECTS = DataComponentTypeRegistry.valued("suspicious_stew_effects");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.WritableBookContent> WRITABLE_BOOK_CONTENT = DataComponentTypeRegistry.valued("writable_book_content");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.WrittenBookContent> WRITTEN_BOOK_CONTENT = DataComponentTypeRegistry.valued("written_book_content");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.ItemArmorTrim> TRIM = DataComponentTypeRegistry.valued("trim");
     public static final DataComponentType.Valued<org.bukkit.MusicInstrument> INSTRUMENT = DataComponentTypeRegistry.valued("instrument");
+    public static final DataComponentType.Valued<org.bukkit.inventory.meta.trim.TrimMaterial> PROVIDES_TRIM_MATERIAL = DataComponentTypeRegistry.valued("provides_trim_material");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.OminousBottleAmplifier> OMINOUS_BOTTLE_AMPLIFIER = DataComponentTypeRegistry.valued("ominous_bottle_amplifier");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.JukeboxPlayable> JUKEBOX_PLAYABLE = DataComponentTypeRegistry.valued("jukebox_playable");
+    public static final DataComponentType.Valued<io.papermc.paper.registry.tag.TagKey<org.bukkit.block.banner.PatternType>> PROVIDES_BANNER_PATTERNS = DataComponentTypeRegistry.valued("provides_banner_patterns");
     public static final DataComponentType.Valued<java.util.List<net.kyori.adventure.key.Key>> RECIPES = DataComponentTypeRegistry.valued("recipes");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.LodestoneTracker> LODESTONE_TRACKER = DataComponentTypeRegistry.valued("lodestone_tracker");
     public static final DataComponentType.Valued<org.bukkit.FireworkEffect> FIREWORK_EXPLOSION = DataComponentTypeRegistry.valued("firework_explosion");
@@ -64,6 +68,31 @@ public final class DataComponentTypes {
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.ItemContainerContents> CONTAINER = DataComponentTypeRegistry.valued("container");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.BlockItemDataProperties> BLOCK_DATA = DataComponentTypeRegistry.valued("block_state");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.SeededContainerLoot> CONTAINER_LOOT = DataComponentTypeRegistry.valued("container_loot");
+    public static final DataComponentType.Valued<net.kyori.adventure.key.Key> BREAK_SOUND = DataComponentTypeRegistry.valued("break_sound");
+    public static final DataComponentType.Valued<org.bukkit.entity.Villager.Type> VILLAGER_VARIANT = DataComponentTypeRegistry.valued("villager/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = DataComponentTypeRegistry.valued("wolf/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Wolf.SoundVariant> WOLF_SOUND_VARIANT = DataComponentTypeRegistry.valued("wolf/sound_variant");
+    public static final DataComponentType.Valued<org.bukkit.DyeColor> WOLF_COLLAR = DataComponentTypeRegistry.valued("wolf/collar");
+    public static final DataComponentType.Valued<org.bukkit.entity.Fox.Type> FOX_VARIANT = DataComponentTypeRegistry.valued("fox/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Salmon.Variant> SALMON_SIZE = DataComponentTypeRegistry.valued("salmon/size");
+    public static final DataComponentType.Valued<org.bukkit.entity.Parrot.Variant> PARROT_VARIANT = DataComponentTypeRegistry.valued("parrot/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.TropicalFish.Pattern> TROPICAL_FISH_PATTERN = DataComponentTypeRegistry.valued("tropical_fish/pattern");
+    public static final DataComponentType.Valued<org.bukkit.DyeColor> TROPICAL_FISH_BASE_COLOR = DataComponentTypeRegistry.valued("tropical_fish/base_color");
+    public static final DataComponentType.Valued<org.bukkit.DyeColor> TROPICAL_FISH_PATTERN_COLOR = DataComponentTypeRegistry.valued("tropical_fish/pattern_color");
+    public static final DataComponentType.Valued<org.bukkit.entity.MushroomCow.Variant> MOOSHROOM_VARIANT = DataComponentTypeRegistry.valued("mooshroom/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Rabbit.Type> RABBIT_VARIANT = DataComponentTypeRegistry.valued("rabbit/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Pig.Variant> PIG_VARIANT = DataComponentTypeRegistry.valued("pig/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Cow.Variant> COW_VARIANT = DataComponentTypeRegistry.valued("cow/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Chicken.Variant> CHICKEN_VARIANT = DataComponentTypeRegistry.valued("chicken/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Frog.Variant> FROG_VARIANT = DataComponentTypeRegistry.valued("frog/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Horse.Color> HORSE_VARIANT = DataComponentTypeRegistry.valued("horse/variant");
+    public static final DataComponentType.Valued<org.bukkit.Art> PAINTING_VARIANT = DataComponentTypeRegistry.valued("painting/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Llama.Color> LLAMA_VARIANT = DataComponentTypeRegistry.valued("llama/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Axolotl.Variant> AXOLOTL_VARIANT = DataComponentTypeRegistry.valued("axolotl/variant");
+    public static final DataComponentType.Valued<org.bukkit.entity.Cat.Type> CAT_VARIANT = DataComponentTypeRegistry.valued("cat/variant");
+    public static final DataComponentType.Valued<org.bukkit.DyeColor> CAT_COLLAR = DataComponentTypeRegistry.valued("cat/collar");
+    public static final DataComponentType.Valued<org.bukkit.DyeColor> SHEEP_COLOR = DataComponentTypeRegistry.valued("sheep/color");
+    public static final DataComponentType.Valued<org.bukkit.DyeColor> SHULKER_COLOR = DataComponentTypeRegistry.valued("shulker/color");
 
     private DataComponentTypes() {}
 }

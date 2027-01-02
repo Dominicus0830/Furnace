@@ -644,6 +644,23 @@ public final class CraftServer implements Server {
     public boolean getOnlineMode() { return f().onlineMode(); }
 
     @Override
+    public boolean forcesDefaultGameMode() { return f().forceGameMode(); }
+
+    @Override
+    public io.papermc.paper.configuration.ServerConfiguration getServerConfig() {
+        return new Configuration();
+    }
+
+    /** {@link #getServerConfig()} 의 값. 익명 클래스를 쓰면 Paper 의 {@code CraftServer$2} 와 번호가 겹친다. */
+    private final class Configuration implements io.papermc.paper.configuration.ServerConfiguration {
+        @Override
+        public boolean isProxyOnlineMode() { return f().onlineMode() || f().proxyForwarding(); }
+
+        @Override
+        public boolean isProxyEnabled() { return f().proxyForwarding(); }
+    }
+
+    @Override
     public List<World> getWorlds() {
         List<World> out = new ArrayList<>();
         for (var w : f().worlds()) if (Compat.worldVisible(w.dimension())) out.add(Compat.world(w));   // load: STARTUP 단계엔 아직 안 보인다

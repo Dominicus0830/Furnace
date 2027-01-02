@@ -147,6 +147,79 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     }
 
     @Override
+    public ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.ColumnBlockPositionResolver> columnBlockPosition() {
+        return this.wrap(VanillaArg.COLUMN_POS, 0, result -> (io.papermc.paper.command.brigadier.argument.resolvers.ColumnBlockPositionResolver) source -> {
+            var p = resolve(() -> ((VanillaArg.Coordinates) result).resolve(BrigadierCommands.view(source)));
+            int x = (int) Math.floor(p.x()), z = (int) Math.floor(p.z());
+            return new io.papermc.paper.command.brigadier.argument.position.ColumnBlockPosition() {
+                @Override
+                public int blockX() { return x; }
+
+                @Override
+                public int blockZ() { return z; }
+            };
+        });
+    }
+
+    @Override
+    public ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.ColumnFinePositionResolver> columnFinePosition(final boolean centerIntegers) {
+        return this.wrap(VanillaArg.VEC2, centerIntegers ? 1 : 0, result -> (io.papermc.paper.command.brigadier.argument.resolvers.ColumnFinePositionResolver) source -> {
+            var p = resolve(() -> ((VanillaArg.Coordinates) result).resolve(BrigadierCommands.view(source)));
+            return new io.papermc.paper.command.brigadier.argument.position.ColumnFinePosition() {
+                @Override
+                public double x() { return p.x(); }
+
+                @Override
+                public double z() { return p.z(); }
+            };
+        });
+    }
+
+    @Override
+    public ArgumentType<io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate> blockInWorldPredicate() {
+        return this.wrap(VanillaArg.BLOCK_PREDICATE, 0, result -> (io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate) (block, loadChunk) -> {
+            VanillaArg.BlockCondition condition = (VanillaArg.BlockCondition) result;
+            if (loadChunk) block.getChunk().load();
+            Boolean matches = condition.test(((org.bukkit.craftbukkit.CraftWorld) block.getWorld()).furnaceHandle(), new org.domi.furnace.api.world.BlockPos(block.getX(), block.getY(), block.getZ()));
+            if (matches == null) return io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate.Result.UNLOADED_CHUNK;
+            return matches ? io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate.Result.TRUE
+                    : io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate.Result.FALSE;
+        });
+    }
+
+    @Override
+    public ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.AngleResolver> angle() {
+        return this.wrap(VanillaArg.ANGLE, 0, result -> (io.papermc.paper.command.brigadier.argument.resolvers.AngleResolver) source ->
+                resolve(() -> ((VanillaArg.Angle) result).resolve(BrigadierCommands.view(source))));
+    }
+
+    @Override
+    public ArgumentType<AxisSet> axes() {
+        return this.wrap(VanillaArg.SWIZZLE, 0, result -> {
+            java.util.EnumSet<org.bukkit.Axis> set = java.util.EnumSet.noneOf(org.bukkit.Axis.class);
+            for (Object name : (java.util.Set<?>) result) set.add(org.bukkit.Axis.valueOf(((String) name).toUpperCase(java.util.Locale.ROOT)));
+            return new CraftAxisSet(set);
+        });
+    }
+
+    private static final class CraftAxisSet extends java.util.AbstractSet<org.bukkit.Axis> implements AxisSet {
+        private final java.util.Set<org.bukkit.Axis> axes;
+
+        CraftAxisSet(java.util.Set<org.bukkit.Axis> axes) { this.axes = java.util.Collections.unmodifiableSet(axes); }
+
+        @Override
+        public java.util.Iterator<org.bukkit.Axis> iterator() { return axes.iterator(); }
+
+        @Override
+        public int size() { return axes.size(); }
+    }
+
+    @Override
+    public ArgumentType<net.kyori.adventure.text.format.TextColor> hexColor() {
+        return this.wrap(VanillaArg.HEX_COLOR, 0, result -> net.kyori.adventure.text.format.TextColor.color((Integer) result));
+    }
+
+    @Override
     public ArgumentType<NamedTextColor> namedColor() {
         return this.wrap(VanillaArg.COLOR, 0, result -> Objects.requireNonNull(NamedTextColor.NAMES.value((String) result),
                 () -> result + " didn't map to an adventure named color"));

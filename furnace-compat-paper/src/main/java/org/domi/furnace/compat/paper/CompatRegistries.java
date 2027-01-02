@@ -60,6 +60,10 @@ public final class CompatRegistries {
         else if (type == org.bukkit.entity.Villager.Profession.class) r = Registry.VILLAGER_PROFESSION;
         else if (type == org.bukkit.entity.Villager.Type.class) r = Registry.VILLAGER_TYPE;
         else if (type == org.bukkit.entity.Wolf.Variant.class) r = Registry.WOLF_VARIANT;
+        else if (type == org.bukkit.entity.Pig.Variant.class) r = Registry.PIG_VARIANT;
+        else if (type == org.bukkit.entity.Cow.Variant.class) r = Registry.COW_VARIANT;
+        else if (type == org.bukkit.entity.Chicken.Variant.class) r = Registry.CHICKEN_VARIANT;
+        else if (type == org.bukkit.entity.Wolf.SoundVariant.class) r = Registry.WOLF_SOUND_VARIANT;
         else if (type == org.bukkit.GameEvent.class) r = Registry.GAME_EVENT;
         else if (type == org.bukkit.generator.structure.Structure.class) r = Registry.STRUCTURE;
         else if (type == org.bukkit.generator.structure.StructureType.class) r = Registry.STRUCTURE_TYPE;

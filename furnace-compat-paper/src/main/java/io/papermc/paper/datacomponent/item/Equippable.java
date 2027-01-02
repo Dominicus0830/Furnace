@@ -11,6 +11,9 @@ public interface Equippable extends io.papermc.paper.datacomponent.BuildableData
     boolean dispensable();
     boolean swappable();
     boolean damageOnHurt();
+    boolean equipOnInteract();
+    boolean canBeSheared();
+    net.kyori.adventure.key.Key shearSound();
 
     interface Builder extends io.papermc.paper.datacomponent.DataComponentBuilder<io.papermc.paper.datacomponent.item.Equippable> {
         io.papermc.paper.datacomponent.item.Equippable.Builder equipSound(net.kyori.adventure.key.Key key);
@@ -20,5 +23,8 @@ public interface Equippable extends io.papermc.paper.datacomponent.BuildableData
         io.papermc.paper.datacomponent.item.Equippable.Builder dispensable(boolean flag);
         io.papermc.paper.datacomponent.item.Equippable.Builder swappable(boolean flag);
         io.papermc.paper.datacomponent.item.Equippable.Builder damageOnHurt(boolean flag);
+        io.papermc.paper.datacomponent.item.Equippable.Builder equipOnInteract(boolean equipOnInteract);
+        io.papermc.paper.datacomponent.item.Equippable.Builder canBeSheared(boolean canBeSheared);
+        io.papermc.paper.datacomponent.item.Equippable.Builder shearSound(net.kyori.adventure.key.Key shearSound);
     }
 }

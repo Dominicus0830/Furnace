@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// particle_type 레지스트리 1.21.4 의 112 종(순서는 1.21.4 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
+// particle_type 레지스트리 1.21.4 의 114 종(순서는 1.21.4 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
 // 옛 이름(REDSTONE·EXPLOSION_NORMAL …)은 Paper 처럼 클래스를 올릴 때 바꿔 준다(compat.nms.ApiRenames).
 package org.bukkit;
 
@@ -100,6 +100,7 @@ public enum Particle implements Keyed {
     SHRIEK("shriek", Integer.class),
     CHERRY_LEAVES("cherry_leaves", Void.class),
     PALE_OAK_LEAVES("pale_oak_leaves", Void.class),
+    TINTED_LEAVES("tinted_leaves", Color.class),
     EGG_CRACK("egg_crack", Void.class),
     DUST_PLUME("dust_plume", Void.class),
     WHITE_SMOKE("white_smoke", Void.class),
@@ -114,6 +115,7 @@ public enum Particle implements Keyed {
     ITEM_COBWEB("item_cobweb", Void.class),
     DUST_PILLAR("dust_pillar", org.bukkit.block.data.BlockData.class),
     BLOCK_CRUMBLE("block_crumble", org.bukkit.block.data.BlockData.class),
+    FIREFLY("firefly", Void.class),
     TRAIL("trail", Trail.class),
     OMINOUS_SPAWNING("ominous_spawning", Void.class),
     RAID_OMEN("raid_omen", Void.class),

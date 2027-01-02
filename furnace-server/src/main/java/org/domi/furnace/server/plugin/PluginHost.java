@@ -785,6 +785,12 @@ public final class PluginHost implements Furnace {
     public boolean profileLookups() { return core.profileCache().profileLookups(); }
 
     @Override
+    public boolean forceGameMode() { return core.forcedGameMode() != null; }
+
+    @Override
+    public boolean proxyForwarding() { return core.bungeeCordForwarding() || !core.velocitySecret().isEmpty(); }
+
+    @Override
     public boolean onlineMode() {
         return core.onlineMode();
     }

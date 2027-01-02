@@ -210,7 +210,7 @@ DATA = {
     "block": "org.bukkit.block.data.BlockData.class", "block_marker": "org.bukkit.block.data.BlockData.class",
     "falling_dust": "org.bukkit.block.data.BlockData.class", "dust_pillar": "org.bukkit.block.data.BlockData.class",
     "block_crumble": "org.bukkit.block.data.BlockData.class", "trail": "Trail.class",
-    "dust": "DustOptions.class", "dust_color_transition": "DustTransition.class", "entity_effect": "Color.class",
+    "dust": "DustOptions.class", "dust_color_transition": "DustTransition.class", "entity_effect": "Color.class", "tinted_leaves": "Color.class",
     "item": "org.bukkit.inventory.ItemStack.class", "vibration": "Vibration.class", "sculk_charge": "Float.class",
     "shriek": "Integer.class",
 }
@@ -226,9 +226,9 @@ falling_water dripping_honey falling_honey landing_honey falling_nectar soul_fir
 soul dripping_obsidian_tear falling_obsidian_tear landing_obsidian_tear reverse_portal white_ash dust_color_transition
 vibration falling_spore_blossom spore_blossom_air small_flame snowflake dripping_dripstone_lava falling_dripstone_lava
 dripping_dripstone_water falling_dripstone_water glow_squid_ink glow wax_on wax_off electric_spark scrape sonic_boom
-sculk_soul sculk_charge sculk_charge_pop shriek cherry_leaves pale_oak_leaves egg_crack dust_plume white_smoke gust small_gust
+sculk_soul sculk_charge sculk_charge_pop shriek cherry_leaves pale_oak_leaves tinted_leaves egg_crack dust_plume white_smoke gust small_gust
 gust_emitter_large gust_emitter_small trial_spawner_detection trial_spawner_detection_ominous vault_connection
-infested item_cobweb dust_pillar block_crumble trail ominous_spawning raid_omen trial_omen block_marker""".split()
+infested item_cobweb dust_pillar block_crumble firefly trail ominous_spawning raid_omen trial_omen block_marker""".split()
 assert sorted(PARTICLE_ORDER) == sorted(particles), set(PARTICLE_ORDER) ^ set(particles)
 particles = PARTICLE_ORDER
 body = ",\n".join('    %s("%s", %s)' % (const(k), k, DATA.get(k, "Void.class")) for k in particles)

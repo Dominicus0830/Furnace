@@ -640,7 +640,8 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent(p, lecternPos, stone, true));
             fire.put(io.papermc.paper.event.player.PlayerOpenSignEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
             fire.put(org.bukkit.event.player.PlayerSignOpenEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
-            fire.put(io.papermc.paper.event.player.PlayerPickItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickItemEvent(p, 4, 9));
+            fire.put(io.papermc.paper.event.player.PlayerPickItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickItemEvent(p, 4, 9, new org.domi.furnace.api.world.BlockPos(0, 64, 0), null, false));
+            fire.put(io.papermc.paper.event.player.PlayerCustomClickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerCustomClickEvent(p, "test:click", "{a:1}"));
             fire.put(io.papermc.paper.event.player.PrePlayerAttackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent(p, pig, true));
             var witch2 = server.await(server.overworld().spawnEntity("minecraft:witch", to));
             var wolf2 = server.await(server.overworld().spawnEntity("minecraft:wolf", to));
@@ -667,7 +668,7 @@ class EventBridgeTest {
             fire.put(com.destroystokyo.paper.event.entity.EnderDragonFireballHitEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonFireballHitEvent(dragonfireball2, List.of(pig), areaeffectcloud2));
             fire.put(com.destroystokyo.paper.event.entity.EnderDragonFlameEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonFlameEvent(enderdragon2, areaeffectcloud2));
             fire.put(com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent.class, () -> new org.domi.furnace.api.event.entity.EnderDragonShootFireballEvent(enderdragon2, dragonfireball2));
-            var potion3 = server.await(server.overworld().spawnEntity("minecraft:potion", to));
+            var potion3 = server.await(server.overworld().spawnEntity("minecraft:splash_potion", to));
             var bottle3 = server.await(server.overworld().spawnEntity("minecraft:experience_bottle", to));
             var bolt3 = server.await(server.overworld().spawnEntity("minecraft:lightning_bolt", to));
             var villager3 = server.await(server.overworld().spawnEntity("minecraft:villager", to));
@@ -873,7 +874,7 @@ class EventBridgeTest {
             var world = server.overworld();
             var pig = server.await(world.spawnEntity("minecraft:pig", to));
             var cow = server.await(world.spawnEntity("minecraft:cow", to));
-            var potion = server.await(world.spawnEntity("minecraft:potion", to));
+            var potion = server.await(world.spawnEntity("minecraft:splash_potion", to));
             var events = server.api().events();
             RecorderPlugin.ACTIONS.put("PotionSplashEvent", e -> {
                 var x = (org.bukkit.event.entity.PotionSplashEvent) e;

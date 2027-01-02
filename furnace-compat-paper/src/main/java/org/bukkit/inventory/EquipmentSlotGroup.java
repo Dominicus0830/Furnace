@@ -22,6 +22,7 @@ public final class EquipmentSlotGroup implements Predicate<EquipmentSlot> {
             s -> s == EquipmentSlot.FEET || s == EquipmentSlot.LEGS || s == EquipmentSlot.CHEST || s == EquipmentSlot.HEAD || s == EquipmentSlot.BODY,
             EquipmentSlot.CHEST);
     public static final EquipmentSlotGroup BODY = get("body", EquipmentSlot.BODY);
+    public static final EquipmentSlotGroup SADDLE = get("saddle", EquipmentSlot.SADDLE);
 
     private final String key;
     private final Predicate<EquipmentSlot> predicate;

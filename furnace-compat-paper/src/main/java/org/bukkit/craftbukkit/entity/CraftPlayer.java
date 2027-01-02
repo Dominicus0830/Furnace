@@ -1490,6 +1490,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void clearTitle() { handle.clearTitle(); }
 
+    @Override
+    public void showDialog(net.kyori.adventure.dialog.DialogLike dialog) {
+        if (!(dialog instanceof org.bukkit.craftbukkit.CraftDialog d)) throw new IllegalArgumentException("Not a dialog of this server: " + dialog);
+        handle.showDialog(d.spec());
+    }
+
+    @Override
+    public void closeDialog() { handle.closeDialog(); }
+
     /** 그 사람 자리에서. 씨앗이 없으면 서버 난수(Paper: 플레이어 난수). */
     @Override
     public void playSound(net.kyori.adventure.sound.Sound sound) {

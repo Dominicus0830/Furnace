@@ -128,7 +128,7 @@ class BukkitDeathDropsTest {
             """;
 
     private static final ItemStack CURSED = new ItemStack("minecraft:iron_sword", 1,
-            Map.of("minecraft:enchantments", "{levels:{\"minecraft:vanishing_curse\":1}}"), java.util.Set.of());
+            Map.of("minecraft:enchantments", "{\"minecraft:vanishing_curse\":1}"), java.util.Set.of());
 
     @TempDir
     Path tmp;
@@ -317,7 +317,7 @@ class BukkitDeathDropsTest {
         var p = server.internals().playerByName("Dana");
         server.execute("gamemode spectator Dana");   // 옆의 플레이어가 구슬·아이템을 줍지 않게
         server.tick(2);
-        server.execute(String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {Saddle:1b}", p.x() + 1, p.y(), p.z()));
+        server.execute(String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {equipment:{saddle:{id:\"minecraft:saddle\",count:1}},drop_chances:{saddle:2.0f}}", p.x() + 1, p.y(), p.z()));
         server.tick(2);
         server.execute("kill @e[type=minecraft:pig]");
         server.tick(3);

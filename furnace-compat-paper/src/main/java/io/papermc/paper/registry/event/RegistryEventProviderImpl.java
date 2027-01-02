@@ -1,5 +1,6 @@
 package io.papermc.paper.registry.event;
 
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEventType;
 import io.papermc.paper.registry.RegistryBuilder;
@@ -21,4 +22,11 @@ final class RegistryEventProviderImpl<T, B extends RegistryBuilder<T>> implement
 
     @Override
     public RegistryKey<T> registryKey() { return this.registryKey; }
+
+    // api-copy:begin m14
+    @Override
+    public LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<T, B>> compose() {
+        return RegistryEventTypeProvider.provider().registryCompose(this);
+    }
+    // api-copy:end m14
 }

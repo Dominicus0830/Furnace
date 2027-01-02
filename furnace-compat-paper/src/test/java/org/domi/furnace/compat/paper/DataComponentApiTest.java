@@ -54,7 +54,7 @@ import org.bukkit.potion.PotionType;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
-/** Paper 1.21.3 데이터 구성 요소 API: 종류마다 넣은 값이 아이템에 저장되고 같은 값으로 읽히는지, 메타·기본값과 이어지는지. */
+/** Paper 1.21.8 데이터 구성 요소 API: 종류마다 넣은 값이 아이템에 저장되고 같은 값으로 읽히는지, 메타·기본값과 이어지는지. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DataComponentApiTest {
 
@@ -82,7 +82,7 @@ class DataComponentApiTest {
 
     @Test
     void everyTypeStoresAndReadsBack() {
-        assertEquals(59, Registry.DATA_COMPONENT_TYPE.stream().count());
+        assertEquals(88, Registry.DATA_COMPONENT_TYPE.stream().count());
         Set<DataComponentType> seen = new java.util.HashSet<>();
         Component text = Component.text("이름", NamedTextColor.RED);
         ItemStack apple = new ItemStack(Material.APPLE, 3);
@@ -91,7 +91,6 @@ class DataComponentApiTest {
         roundTrip(seen, DataComponentTypes.MAX_DAMAGE, 100);
         roundTrip(seen, DataComponentTypes.DAMAGE, 5);
         roundTrip(seen, DataComponentTypes.REPAIR_COST, 3);
-        roundTrip(seen, DataComponentTypes.UNBREAKABLE, Unbreakable.unbreakable(false));
         roundTrip(seen, DataComponentTypes.CUSTOM_NAME, text);
         roundTrip(seen, DataComponentTypes.ITEM_NAME, text);
         roundTrip(seen, DataComponentTypes.ITEM_MODEL, Key.key("minecraft:stick"));
@@ -102,22 +101,23 @@ class DataComponentApiTest {
         roundTrip(seen, DataComponentTypes.BASE_COLOR, DyeColor.LIGHT_GRAY);
         roundTrip(seen, DataComponentTypes.MAP_POST_PROCESSING, MapPostProcessing.LOCK);
         roundTrip(seen, DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-        roundTrip(seen, DataComponentTypes.ENCHANTMENTS, ItemEnchantments.itemEnchantments(Map.of(Enchantment.SHARPNESS, 3), false));
-        roundTrip(seen, DataComponentTypes.STORED_ENCHANTMENTS, ItemEnchantments.itemEnchantments(Map.of(Enchantment.MENDING, 1), true));
+        roundTrip(seen, DataComponentTypes.ENCHANTMENTS, ItemEnchantments.itemEnchantments(Map.of(Enchantment.SHARPNESS, 3)));
+        roundTrip(seen, DataComponentTypes.STORED_ENCHANTMENTS, ItemEnchantments.itemEnchantments(Map.of(Enchantment.MENDING, 1)));
         ItemAdventurePredicate where = ItemAdventurePredicate.itemAdventurePredicate(List.of(
                 BlockPredicate.predicate().blocks(RegistrySet.keySet(RegistryKey.BLOCK, TypedKey.create(RegistryKey.BLOCK, Key.key("minecraft:stone")),
                         TypedKey.create(RegistryKey.BLOCK, Key.key("minecraft:dirt")))).build()));
         roundTrip(seen, DataComponentTypes.CAN_PLACE_ON, where);
-        roundTrip(seen, DataComponentTypes.CAN_BREAK, where.showInTooltip(false));
+        roundTrip(seen, DataComponentTypes.CAN_BREAK, where);
         AttributeModifier modifier = new AttributeModifier(org.bukkit.NamespacedKey.minecraft("test"), 2.5, AttributeModifier.Operation.ADD_SCALAR,
                 EquipmentSlotGroup.HAND);
-        roundTrip(seen, DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().addModifier(Attribute.ARMOR, modifier).build());
+        roundTrip(seen, DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().addModifier(Attribute.ARMOR, modifier,
+                io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay.hidden()).build());
         roundTrip(seen, DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addFloat(7).addFlag(true).addString("a").addColor(org.bukkit.Color.RED).build());
         roundTrip(seen, DataComponentTypes.ENCHANTABLE, Enchantable.enchantable(12));
         roundTrip(seen, DataComponentTypes.MAP_ID, MapId.mapId(4));
         roundTrip(seen, DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER, OminousBottleAmplifier.amplifier(2));
         roundTrip(seen, DataComponentTypes.MAP_COLOR, MapItemColor.mapItemColor().color(Color.RED).build());
-        roundTrip(seen, DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.BLUE, false));
+        roundTrip(seen, DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.BLUE));
         roundTrip(seen, DataComponentTypes.FOOD, FoodProperties.food().nutrition(4).saturation(1.5f).canAlwaysEat(true).build());
         List<ConsumeEffect> effects = List.of(ConsumeEffect.applyStatusEffects(List.of(new PotionEffect(PotionEffectType.SPEED, 100, 1)), 0.5f),
                 ConsumeEffect.removeEffects(RegistrySet.keySet(RegistryKey.MOB_EFFECT, TypedKey.create(RegistryKey.MOB_EFFECT, Key.key("minecraft:poison")))),
@@ -147,7 +147,7 @@ class DataComponentApiTest {
                 .addFilteredPage(Filtered.of("원문", "거른 글")).build());
         roundTrip(seen, DataComponentTypes.WRITTEN_BOOK_CONTENT, WrittenBookContent.writtenBookContent("제목", "글쓴이").generation(1)
                 .addPage(text).build());
-        roundTrip(seen, DataComponentTypes.TRIM, ItemArmorTrim.itemArmorTrim(new ArmorTrim(TrimMaterial.GOLD, TrimPattern.COAST), false));
+        roundTrip(seen, DataComponentTypes.TRIM, ItemArmorTrim.itemArmorTrim(new ArmorTrim(TrimMaterial.GOLD, TrimPattern.COAST)).build());
         roundTrip(seen, DataComponentTypes.INSTRUMENT, MusicInstrument.SING_GOAT_HORN);
         roundTrip(seen, DataComponentTypes.JUKEBOX_PLAYABLE, JukeboxPlayable.jukeboxPlayable(JukeboxSong.CAT).build());
         roundTrip(seen, DataComponentTypes.RECIPES, List.of(Key.key("minecraft:bread")));
@@ -161,13 +161,48 @@ class DataComponentApiTest {
         roundTrip(seen, DataComponentTypes.POT_DECORATIONS, PotDecorations.potDecorations(ItemType.ANGLER_POTTERY_SHERD, null, null, ItemType.ARCHER_POTTERY_SHERD));
         roundTrip(seen, DataComponentTypes.CONTAINER_LOOT, SeededContainerLoot.seededContainerLoot(Key.key("minecraft:chests/simple_dungeon"), 42));
 
-        for (DataComponentType.NonValued marker : List.of(DataComponentTypes.HIDE_ADDITIONAL_TOOLTIP, DataComponentTypes.HIDE_TOOLTIP,
+        for (DataComponentType.NonValued marker : List.of(DataComponentTypes.UNBREAKABLE,
                 DataComponentTypes.INTANGIBLE_PROJECTILE, DataComponentTypes.GLIDER)) {
             ItemStack s = new ItemStack(Material.PAPER);
             s.setData(marker);
             assertTrue(s.hasData(marker), marker.toString());
             seen.add(marker);
         }
+        var weapon = io.papermc.paper.datacomponent.item.Weapon.weapon().itemDamagePerAttack(2).disableBlockingForSeconds(1.5f).build();
+        roundTrip(seen, DataComponentTypes.WEAPON, weapon);
+        roundTrip(seen, DataComponentTypes.TOOLTIP_DISPLAY, io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay().hideTooltip(true)
+                .addHiddenComponents(DataComponentTypes.ENCHANTMENTS, DataComponentTypes.TRIM).build());
+        roundTrip(seen, DataComponentTypes.BLOCKS_ATTACKS, io.papermc.paper.datacomponent.item.BlocksAttacks.blocksAttacks().blockDelaySeconds(0.25f)
+                .addDamageReduction(io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction.damageReduction().base(1).factor(0.5f).build())
+                .bypassedBy(TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft:bypasses_shield")))
+                .blockSound(Key.key("minecraft:item.shield.block")).build());
+        roundTrip(seen, DataComponentTypes.POTION_DURATION_SCALE, 0.25f);
+        roundTrip(seen, DataComponentTypes.BREAK_SOUND, Key.key("minecraft:item.shield.break"));
+        roundTrip(seen, DataComponentTypes.PROVIDES_TRIM_MATERIAL, TrimMaterial.GOLD);
+        roundTrip(seen, DataComponentTypes.PROVIDES_BANNER_PATTERNS,
+                TagKey.create(RegistryKey.BANNER_PATTERN, Key.key("minecraft:pattern_item/globe")));
+        roundTrip(seen, DataComponentTypes.VILLAGER_VARIANT, org.bukkit.entity.Villager.Type.DESERT);
+        roundTrip(seen, DataComponentTypes.WOLF_VARIANT, org.bukkit.entity.Wolf.Variant.ASHEN);
+        roundTrip(seen, DataComponentTypes.WOLF_SOUND_VARIANT, org.bukkit.entity.Wolf.SoundVariant.CUTE);
+        roundTrip(seen, DataComponentTypes.PIG_VARIANT, org.bukkit.entity.Pig.Variant.COLD);
+        roundTrip(seen, DataComponentTypes.COW_VARIANT, org.bukkit.entity.Cow.Variant.WARM);
+        roundTrip(seen, DataComponentTypes.CHICKEN_VARIANT, org.bukkit.entity.Chicken.Variant.TEMPERATE);
+        roundTrip(seen, DataComponentTypes.FROG_VARIANT, org.bukkit.entity.Frog.Variant.WARM);
+        roundTrip(seen, DataComponentTypes.CAT_VARIANT, org.bukkit.entity.Cat.Type.JELLIE);
+        roundTrip(seen, DataComponentTypes.PAINTING_VARIANT, org.bukkit.Art.KEBAB);
+        for (var dye : List.of(DataComponentTypes.WOLF_COLLAR, DataComponentTypes.TROPICAL_FISH_BASE_COLOR, DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR,
+                DataComponentTypes.CAT_COLLAR, DataComponentTypes.SHEEP_COLOR, DataComponentTypes.SHULKER_COLOR)) {
+            roundTrip(seen, dye, DyeColor.LIME);
+        }
+        roundTrip(seen, DataComponentTypes.FOX_VARIANT, org.bukkit.entity.Fox.Type.SNOW);
+        roundTrip(seen, DataComponentTypes.SALMON_SIZE, org.bukkit.entity.Salmon.Variant.LARGE);
+        roundTrip(seen, DataComponentTypes.PARROT_VARIANT, org.bukkit.entity.Parrot.Variant.CYAN);
+        roundTrip(seen, DataComponentTypes.TROPICAL_FISH_PATTERN, org.bukkit.entity.TropicalFish.Pattern.BETTY);
+        roundTrip(seen, DataComponentTypes.MOOSHROOM_VARIANT, org.bukkit.entity.MushroomCow.Variant.BROWN);
+        roundTrip(seen, DataComponentTypes.RABBIT_VARIANT, org.bukkit.entity.Rabbit.Type.THE_KILLER_BUNNY);
+        roundTrip(seen, DataComponentTypes.HORSE_VARIANT, org.bukkit.entity.Horse.Color.DARK_BROWN);
+        roundTrip(seen, DataComponentTypes.LLAMA_VARIANT, org.bukkit.entity.Llama.Color.GRAY);
+        roundTrip(seen, DataComponentTypes.AXOLOTL_VARIANT, org.bukkit.entity.Axolotl.Variant.BLUE);
         // block_state 는 빌더에 값을 넣는 메서드가 없어 빈 값만 만든다
         ItemStack s = new ItemStack(Material.OAK_STAIRS);
         s.setData(DataComponentTypes.BLOCK_DATA, BlockItemDataProperties.blockItemStateProperties().build());

@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.3 AttributeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.4 AttributeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -16,6 +16,7 @@ public final class AttributeKeys {
     public static final TypedKey<org.bukkit.attribute.Attribute> BLOCK_BREAK_SPEED = create(Key.key("block_break_speed"));
     public static final TypedKey<org.bukkit.attribute.Attribute> BLOCK_INTERACTION_RANGE = create(Key.key("block_interaction_range"));
     public static final TypedKey<org.bukkit.attribute.Attribute> BURNING_TIME = create(Key.key("burning_time"));
+    public static final TypedKey<org.bukkit.attribute.Attribute> CAMERA_DISTANCE = create(Key.key("camera_distance"));
     public static final TypedKey<org.bukkit.attribute.Attribute> ENTITY_INTERACTION_RANGE = create(Key.key("entity_interaction_range"));
     public static final TypedKey<org.bukkit.attribute.Attribute> EXPLOSION_KNOCKBACK_RESISTANCE = create(Key.key("explosion_knockback_resistance"));
     public static final TypedKey<org.bukkit.attribute.Attribute> FALL_DAMAGE_MULTIPLIER = create(Key.key("fall_damage_multiplier"));
@@ -40,6 +41,8 @@ public final class AttributeKeys {
     public static final TypedKey<org.bukkit.attribute.Attribute> SWEEPING_DAMAGE_RATIO = create(Key.key("sweeping_damage_ratio"));
     public static final TypedKey<org.bukkit.attribute.Attribute> TEMPT_RANGE = create(Key.key("tempt_range"));
     public static final TypedKey<org.bukkit.attribute.Attribute> WATER_MOVEMENT_EFFICIENCY = create(Key.key("water_movement_efficiency"));
+    public static final TypedKey<org.bukkit.attribute.Attribute> WAYPOINT_RECEIVE_RANGE = create(Key.key("waypoint_receive_range"));
+    public static final TypedKey<org.bukkit.attribute.Attribute> WAYPOINT_TRANSMIT_RANGE = create(Key.key("waypoint_transmit_range"));
 
     private static TypedKey<org.bukkit.attribute.Attribute> create(final Key key) {
         return TypedKey.create(RegistryKey.ATTRIBUTE, key);

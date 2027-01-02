@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import org.jspecify.annotations.NullMarked; // api-copy:import
+import org.jspecify.annotations.Nullable; // api-copy:import
 import com.google.common.base.Preconditions; // api-copy:import
 import com.google.common.base.Predicates; // api-copy:import
 import com.google.common.collect.ImmutableMap; // api-copy:import
@@ -167,6 +169,18 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Wolf.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF, org.domi.furnace.api.registry.GameRegistries.WOLF_VARIANT,
             k -> new org.bukkit.craftbukkit.entity.CraftWolf.CraftVariant(k, null)));
+    /** 돼지 변종. */
+    Registry<org.bukkit.entity.Pig.Variant> PIG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Pig.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftPig.CraftVariant::of));
+    /** 소 변종. */
+    Registry<org.bukkit.entity.Cow.Variant> COW_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Cow.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftCow.CraftVariant::of));
+    /** 닭 변종. */
+    Registry<org.bukkit.entity.Chicken.Variant> CHICKEN_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Chicken.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FARM_ANIMAL, null, org.bukkit.craftbukkit.entity.CraftChicken.CraftVariant::of));
+    /** 늑대 소리 변종. */
+    Registry<org.bukkit.entity.Wolf.SoundVariant> WOLF_SOUND_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            org.bukkit.entity.Wolf.SoundVariant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF_SOUND, null, org.bukkit.craftbukkit.entity.CraftWolf.CraftSoundVariant::of));
     /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
     Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
     /** 유체. */
@@ -211,7 +225,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 음반 곡(바닐라 jukebox_song). */
     Registry<JukeboxSong> JUKEBOX_SONG = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             JukeboxSong.class, java.util.List.of("13", "cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "11", "wait",
-            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
+            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box", "tears", "lava_chicken"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
     /** 소리. */
     Registry<Sound> SOUNDS = org.domi.furnace.compat.paper.CompatRegistries.fixed(Sound.class, java.util.List.of(Sound.values()));
 
@@ -262,6 +276,11 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         NamespacedKey key = NamespacedKey.fromString(input.toLowerCase(Locale.ROOT).replaceAll("\\s+", "_"));
         return key == null ? null : get(key);
     }
+
+    /** 대화 창(바닐라에 든 셋. 데이터팩이 더한 것은 아직 보이지 않는다). */
+    Registry<io.papermc.paper.dialog.Dialog> DIALOG = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
+            io.papermc.paper.dialog.Dialog.class, java.util.List.of("custom_options", "quick_actions", "server_links"), null,
+            org.bukkit.craftbukkit.CraftDialog::new));
 
     /** 열거형 값의 레지스트리(Bukkit 과 같은 이름 — 플러그인이 직접 만들기도 한다). */
     class SimpleRegistry<T extends Enum<T> & Keyed> implements Registry<T> {
@@ -344,4 +363,22 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
 
     /** 태그가 있는 레지스트리의 태그 모두. */
     default java.util.Collection<io.papermc.paper.registry.tag.Tag<T>> getTags() { throw new UnsupportedOperationException(this + " doesn't have tags"); }
+
+    // api-copy:begin m22
+    /**
+     * Gets the named registry set (tag) for the given key and resolves it with this registry.
+     *
+     * @param key the key to get the tag for
+     * @return the resolved values
+     * @throws NoSuchElementException        if no tag with the given key is found
+     * @throws UnsupportedOperationException if this registry doesn't have or support tags
+     * @see #getTag(TagKey)
+     * @see Tag#resolve(Registry)
+     */
+    @ApiStatus.Experimental
+    default Collection<T> getTagValues(final TagKey<T> key) {
+        Tag<T> tag = this.getTag(key);
+        return tag.resolve(this);
+    }
+    // api-copy:end m22
 }

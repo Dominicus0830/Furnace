@@ -831,4 +831,14 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     org.bukkit.inventory.Merchant createMerchant();
 
     void restart();
+
+    /**
+     * Retrieves the server configuration.
+     */
+    io.papermc.paper.configuration.ServerConfiguration getServerConfig();
+
+    /**
+     * Gets whether the default gamemode is being enforced.
+     */
+    boolean forcesDefaultGameMode();
 }

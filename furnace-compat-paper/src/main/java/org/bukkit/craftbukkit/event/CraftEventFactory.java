@@ -815,7 +815,7 @@ public class CraftEventFactory {
 
     public static boolean handlePlayerRecipeListUpdateEvent(net.minecraft.world.entity.player.Player who, net.minecraft.resources.ResourceLocation recipe) {
         org.bukkit.event.player.PlayerRecipeDiscoverEvent event = new org.bukkit.event.player.PlayerRecipeDiscoverEvent((org.bukkit.entity.Player) who.getBukkitEntity(),
-                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe));
+                org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe), true);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
     }
@@ -915,7 +915,8 @@ public class CraftEventFactory {
             net.minecraft.world.entity.player.Player player, List<net.minecraft.world.item.ItemStack> items) {
         List<ItemStack> drops = items.stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asBukkitCopy).collect(java.util.stream.Collectors.toList());
         org.bukkit.event.block.BlockDispenseLootEvent event = new org.bukkit.event.block.BlockDispenseLootEvent(
-                player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), drops);
+                player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), drops,
+                Bukkit.getLootTable(org.bukkit.NamespacedKey.minecraft("empty")));
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }

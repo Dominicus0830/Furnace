@@ -1,4 +1,4 @@
-# Paper 1.21.4 EntityType 의 (키 클래스 옛 typeId). gen-bukkit-registries.py 가 읽는다. 클래스는 org.bukkit.entity 기준.
+# Paper 1.21.8 EntityType 의 (키 클래스 옛 typeId). gen-bukkit-registries.py 가 읽는다. 클래스는 org.bukkit.entity 기준.
 item Item 1
 experience_orb ExperienceOrb 2
 area_effect_cloud AreaEffectCloud 3
@@ -14,7 +14,7 @@ fireball LargeFireball 12
 small_fireball SmallFireball 13
 ender_pearl EnderPearl 14
 eye_of_ender EnderSignal 15
-potion ThrownPotion 16
+splash_potion SplashPotion 16
 experience_bottle ThrownExpBottle 17
 item_frame ItemFrame 18
 wither_skull WitherSkull 19
@@ -148,3 +148,5 @@ spruce_chest_boat org.bukkit.entity.boat.SpruceChestBoat -1
 bamboo_raft org.bukkit.entity.boat.BambooRaft -1
 bamboo_chest_raft org.bukkit.entity.boat.BambooChestRaft -1
 creaking Creaking -1
+lingering_potion LingeringPotion -1
+happy_ghast HappyGhast -1

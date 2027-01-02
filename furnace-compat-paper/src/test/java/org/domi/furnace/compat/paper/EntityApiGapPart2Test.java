@@ -59,7 +59,7 @@ class EntityApiGapPart2Test {
         owner(() -> {
             assertTrue(wolf.canUseEquipmentSlot(EquipmentSlot.BODY));          // 늑대 갑옷
             assertTrue(zombie.canUseEquipmentSlot(EquipmentSlot.HEAD));
-            assertFalse(zombie.canUseEquipmentSlot(EquipmentSlot.BODY));        // Mob: body 만 불가
+            assertTrue(zombie.canUseEquipmentSlot(EquipmentSlot.BODY));         // 1.21.8: 생물은 기본 모든 칸
             assertFalse(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND), "팔이 없으면 손 칸을 못 쓴다");
             ((org.bukkit.entity.ArmorStand) stand).setArms(true);
             assertTrue(stand.canUseEquipmentSlot(EquipmentSlot.OFF_HAND));
@@ -69,10 +69,10 @@ class EntityApiGapPart2Test {
     }
 
     @Test
-    void playerCanUseEverySlotButBodyAndChunkSentOverload() throws Exception {
+    void playerCanUseEverySlotAndChunkSentOverload() throws Exception {
         var p = Compat.player(tp.player());
         assertTrue(p.canUseEquipmentSlot(EquipmentSlot.HEAD));
-        assertFalse(p.canUseEquipmentSlot(EquipmentSlot.BODY));
+        assertTrue(p.canUseEquipmentSlot(EquipmentSlot.BODY));
         // 읽기 자체는 region 스레드 대기라 시험 스레드에서 못 부른다 — 겹쳐 쓴 메서드가 아니라 기본 메서드로 있는지만 본다
         var m = org.bukkit.entity.Player.class.getMethod("isChunkSent", org.bukkit.Chunk.class);
         assertTrue(m.isDefault());

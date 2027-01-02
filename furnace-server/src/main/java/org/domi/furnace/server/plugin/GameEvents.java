@@ -1119,7 +1119,7 @@ public interface GameEvents {
     default boolean wantsBlockBreakProgress() { return false; }
 
     /** 금고·시련 생성기가 보상을 내기 직전(BlockDispenseLootEvent): 낼 아이템, 취소면 null. who 는 없으면 null. */
-    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) { return loot; }
+    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot, String lootTable) { return loot; }
 
     /** 금고의 전시 아이템을 바꾸기 직전(VaultDisplayItemEvent): 보일 아이템, 취소면 null. */
     default ItemStack vaultDisplayItem(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack item) { return item; }
@@ -1284,7 +1284,8 @@ public interface GameEvents {
     default boolean playerOpenSign(Player p, Pos sign, boolean front, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause cause) { return true; }
 
     /** 가운데 버튼으로 아이템 고르기(Paper PlayerPickItemEvent). {올 단축 칸, 있는 칸}, 취소면 null. */
-    default int[] playerPickItem(Player p, int target, int source) { return new int[] {target, source}; }
+    default int[] playerPickItem(Player p, int target, int source, org.domi.furnace.server.block.Pos block,
+            org.domi.furnace.server.entity.Entity entity, boolean includeData) { return new int[] {target, source}; }
 
     /** 때리기 처리를 시작하기 직전(Paper PrePlayerAttackEntityEvent). */
     default boolean prePlayerAttack(Player p, org.domi.furnace.server.entity.Rider target, boolean willAttack) { return true; }

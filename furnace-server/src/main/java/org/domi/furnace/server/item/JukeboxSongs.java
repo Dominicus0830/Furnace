@@ -72,11 +72,11 @@ public final class JukeboxSongs {
         }
     }
 
-    /** JukeboxSong.fromStack: jukebox_playable 컴포넌트의 노래(키면 레지스트리에서, 직접 정의면 그 값). 없으면 null. */
+    /** JukeboxSong.fromStack: jukebox_playable 컴포넌트의 노래(1.21.5+ 는 홀더 그대로: 키면 레지스트리에서, 직접 정의면 그 값). 없으면 null. */
     public static Song of(ItemStack stack) {
-        if (!(ItemTools.component(stack, "minecraft:jukebox_playable") instanceof Map<?, ?> m)) return null;
-        Object s = m.get("song");
-        if (s instanceof String name) return songs.get(name.indexOf(':') < 0 ? "minecraft:" + name : name);
+        Object s = ItemTools.component(stack, "minecraft:jukebox_playable");
+        String name = DataComponents.eitherKey(s);
+        if (name != null) return songs.get(name.indexOf(':') < 0 ? "minecraft:" + name : name);
         if (s instanceof Map<?, ?> d && d.get("length_in_seconds") instanceof Number len && d.get("comparator_output") instanceof Number c) {
             return new Song(-1, len.floatValue(), c.intValue());
         }

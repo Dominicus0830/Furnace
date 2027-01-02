@@ -235,7 +235,7 @@ class HologramEntitiesTest {
             assertTrue(st.getBoolean("Invisible"), st::toString);
             assertTrue(st.getBoolean("CustomNameVisible"), st::toString);
             assertTrue(st.getBoolean("Invulnerable"), st::toString);
-            assertTrue(st.getString("CustomName").contains("Line_one"), st::toString);
+            assertTrue(String.valueOf(st.get("CustomName")).contains("Line_one"), st::toString);
             NbtCompound pg = nbt(server, HoloProbe.pig);
             assertTrue(pg.getBoolean("NoAI"), pg::toString);
             assertTrue(pg.getBoolean("Silent"), pg::toString);

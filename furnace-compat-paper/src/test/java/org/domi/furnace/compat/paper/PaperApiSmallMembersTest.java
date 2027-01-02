@@ -54,7 +54,7 @@ class PaperApiSmallMembersTest {
         login.allow();
         assertEquals(Component.empty(), login.kickMessage());
 
-        var pre = new AsyncPlayerPreLoginEvent("Name", ip, ip, UUID.randomUUID(), false, Bukkit.createProfile(UUID.randomUUID(), "Name"), "localhost");
+        var pre = new AsyncPlayerPreLoginEvent("Name", ip, ip, UUID.randomUUID(), false, Bukkit.createProfile(UUID.randomUUID(), "Name"), "localhost", null);
         assertEquals("Name", pre.getPlayerProfile().getName());
         pre.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, Component.text("bye"));
         assertEquals(Component.text("bye"), pre.kickMessage());
@@ -66,7 +66,7 @@ class PaperApiSmallMembersTest {
         Method st = Handler.class.getMethod("onStatic", AsyncPlayerPreLoginEvent.class);
         Method in = Handler.class.getMethod("onInstance", AsyncPlayerPreLoginEvent.class);
         var ip = InetAddress.getLoopbackAddress();
-        var ev = new AsyncPlayerPreLoginEvent("N", ip, ip, UUID.randomUUID(), false, Bukkit.createProfile(UUID.randomUUID(), "N"), "h");
+        var ev = new AsyncPlayerPreLoginEvent("N", ip, ip, UUID.randomUUID(), false, Bukkit.createProfile(UUID.randomUUID(), "N"), "h", null);
         var h = new Handler();
         EventExecutor.create(st, AsyncPlayerPreLoginEvent.class).execute(null, ev);
         assertEquals(1, Handler.staticHits);

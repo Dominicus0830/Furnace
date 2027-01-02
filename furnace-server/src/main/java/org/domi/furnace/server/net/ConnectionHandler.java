@@ -3438,11 +3438,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player pp = player;
                 if (pp != null) onLine(pp, r -> org.domi.furnace.server.world.PickItems.fromBlock(r, pp, at[0], at[1], at[2], includeData));   // 인벤토리 줄(A04)
             }
-            case PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_ENTITY -> { // pick_item_from_entity: 엔티티 번호(VarInt), 데이터까지(서버는 쓰지 않는다)
+            case PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_ENTITY -> { // pick_item_from_entity: 엔티티 번호(VarInt), 데이터까지(플러그인 이벤트에만 쓴다)
                 int entityId = Types.readVarInt(frame);
-                frame.readBoolean();
+                boolean includeData = frame.readBoolean();
                 Player pp = player;
-                if (pp != null) onLine(pp, r -> org.domi.furnace.server.world.PickItems.fromEntity(r, pp, entityId));
+                if (pp != null) onLine(pp, r -> org.domi.furnace.server.world.PickItems.fromEntity(r, pp, entityId, includeData));
             }
             case PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED -> { // player_loaded(내용 없음): 클라이언트가 지형을 다 그렸다 — 이제부터 이동·행동을 받는다
                 Player p = player != null ? player : joining;   // 접속을 마치는 사이에 와도 잃지 않는다

@@ -29,7 +29,7 @@ public enum VanillaArg {
     VEC2,
     /** 블록 상태({@link BlockInput}). */
     BLOCK_STATE,
-    /** 블록 조건(예: {@code stone}, {@code #logs[axis=y]}). 값은 불투명 객체다 — 판정 API 가 아직 없어 읽기·클라이언트 표시만 지원한다. */
+    /** 블록 조건(예: {@code stone}, {@code #logs[axis=y]}). 값은 {@link BlockCondition}. */
     BLOCK_PREDICATE,
     /** 아이템 하나({@link org.domi.furnace.api.item.ItemStack}, 개수 1). */
     ITEM_STACK,
@@ -70,7 +70,15 @@ public enum VanillaArg {
     /** 구조물 돌리기(String, 바닐라 열거 이름 "NONE"·"CLOCKWISE_90"·"CLOCKWISE_180"·"COUNTERCLOCKWISE_90"). */
     TEMPLATE_ROTATION,
     /** 바닐라 RotationArgument("yaw pitch"). 값은 {@link Coordinates} — x 가 pitch, y 가 yaw(바닐라 WorldCoordinates 와 같은 자리). */
-    ROTATION;
+    ROTATION,
+    /** 바닐라 ColumnPosArgument("x z", 정수). 값은 {@link Coordinates} — x·z 만 쓴다. */
+    COLUMN_POS,
+    /** 바닐라 AngleArgument. 값은 {@link Angle}. */
+    ANGLE,
+    /** 바닐라 SwizzleArgument("xyz" 의 부분 집합). 값은 {@code Set<String>}("x"·"y"·"z"). */
+    SWIZZLE,
+    /** 바닐라 HexColorArgument("F00"·"FF0000"). 값은 Integer(불투명 ARGB). */
+    HEX_COLOR;
 
     /** 엔티티 선택자. 출처의 권한·위치로 푼다. 틀리면 {@link CommandParseException}(문구만, 입력 자리 없음). */
     public interface Selector {
@@ -93,6 +101,16 @@ public enum VanillaArg {
     /** 좌표(~·^ 는 출처 기준). */
     public interface Coordinates {
         Vector3d resolve(CommandSourceView source);
+    }
+
+    /** 각도(~ 는 출처의 yaw 기준, -180~180). */
+    public interface Angle {
+        float resolve(CommandSourceView source);
+    }
+
+    /** 블록 조건의 판정. 청크가 안 읽혔으면 null. 그 칸의 region 스레드에서 부른다. */
+    public interface BlockCondition {
+        Boolean test(org.domi.furnace.api.world.World world, BlockPos pos);
     }
 
     /** 블록 상태와 블록 엔티티 NBT(없으면 null). */

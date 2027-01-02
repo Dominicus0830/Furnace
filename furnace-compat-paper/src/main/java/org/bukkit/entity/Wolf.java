@@ -42,4 +42,24 @@ public interface Wolf extends Tameable, Sittable, io.papermc.paper.entity.Collar
             return org.bukkit.Registry.WOLF_VARIANT.getOrThrow(org.bukkit.NamespacedKey.minecraft(key));
         }
     }
+
+    /** Paper 1.21.5 늑대 소리 변종. */
+    @org.jetbrains.annotations.NotNull SoundVariant getSoundVariant();
+
+    void setSoundVariant(@org.jetbrains.annotations.NotNull SoundVariant variant);
+
+    interface SoundVariant extends org.bukkit.Keyed {
+
+        SoundVariant ANGRY = getSoundVariant("angry");
+        SoundVariant BIG = getSoundVariant("big");
+        SoundVariant CLASSIC = getSoundVariant("classic");
+        SoundVariant CUTE = getSoundVariant("cute");
+        SoundVariant GRUMPY = getSoundVariant("grumpy");
+        SoundVariant PUGLIN = getSoundVariant("puglin");
+        SoundVariant SAD = getSoundVariant("sad");
+
+        private static SoundVariant getSoundVariant(String key) {
+            return org.bukkit.Registry.WOLF_SOUND_VARIANT.getOrThrow(org.bukkit.NamespacedKey.minecraft(key));
+        }
+    }
 }

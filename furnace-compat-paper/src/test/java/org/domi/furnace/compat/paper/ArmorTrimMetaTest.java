@@ -142,7 +142,7 @@ class ArmorTrimMetaTest {
         meta.setTrim(trim());
         meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
         helmet.setItemMeta(meta);
-        assertTrue(component(helmet).contains("show_in_tooltip:0b"), component(helmet));
+        assertTrue(hidesTrim(helmet), "1.21.5+ 숨김은 tooltip_display 에 실린다");
 
         ArmorMeta back = (ArmorMeta) helmet.getItemMeta();
         assertTrue(back.hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
@@ -158,18 +158,23 @@ class ArmorTrimMetaTest {
         assertFalse(hidden.clone().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
     }
 
+    private static boolean hidesTrim(ItemStack s) {
+        var d = s.asFurnace().get(org.domi.furnace.api.item.ItemComponents.TOOLTIP_DISPLAY);
+        return d != null && d.hiddenComponents().contains("minecraft:trim");
+    }
+
     @Test
-    void hideFlagWithoutATrimIsLostOnTheStack() {
-        // 표시 항목은 장식 컴포넌트(show_in_tooltip)에만 실리므로, 장식이 없으면 스택에 남지 않는다(Paper 도 같다)
+    void hideFlagWithoutATrimStaysOnTheStack() {
+        // 1.21.5+: 숨김은 tooltip_display 에 따로 실리므로 장식이 없어도 남는다(Paper 도 같다)
         ItemStack helmet = new ItemStack(Material.GOLDEN_HELMET);
         ArmorMeta meta = (ArmorMeta) helmet.getItemMeta();
         meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
         assertTrue(helmet.setItemMeta(meta));
         assertNull(component(helmet));
-        assertFalse(helmet.getItemMeta().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
+        assertTrue(helmet.getItemMeta().hasItemFlag(ItemFlag.HIDE_ARMOR_TRIM));
         meta.setTrim(trim());
         helmet.setItemMeta(meta);
-        assertTrue(component(helmet).contains("show_in_tooltip:0b"), "같은 메타에 장식을 더하면 표시 항목이 따른다");
+        assertTrue(hidesTrim(helmet));
     }
 
     @Test
@@ -325,7 +330,9 @@ class ArmorTrimMetaTest {
         assertEquals(trim(), ((ArmorMeta) fromServer.getItemMeta()).getTrim());
 
         var hiddenServer = new org.domi.furnace.api.item.ItemStack("minecraft:iron_boots", 1)
-                .with(raw, "{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\",show_in_tooltip:0b}");
+                .with(raw, "{material:\"minecraft:quartz\",pattern:\"minecraft:sentry\"}")
+                .with(org.domi.furnace.api.item.ItemComponents.TOOLTIP_DISPLAY,
+                        org.domi.furnace.api.item.TooltipDisplay.DEFAULT.withHidden("minecraft:trim", true));
         ItemStack hiddenFromMeta = new ItemStack(Material.IRON_BOOTS);
         meta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
         hiddenFromMeta.setItemMeta(meta);

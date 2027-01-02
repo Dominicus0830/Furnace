@@ -98,8 +98,12 @@ final class AdventureTexts {
         if (s.insertion() != null) out = out.insertion(s.insertion());
         if (s.font() != null) out = out.font(s.font().asString());
         if (s.clickEvent() != null) {
+            var theirs = s.clickEvent().action();
+            if (theirs == net.kyori.adventure.text.event.ClickEvent.Action.SHOW_DIALOG || theirs == net.kyori.adventure.text.event.ClickEvent.Action.CUSTOM) {
+                return viaJson(Component.text("", s)).style();   // 글자 값이 아닌 누름은 JSON 을 거친 꼴로
+            }
             var action = ClickEvent.Action.byKey(s.clickEvent().action().toString());
-            if (action != null) out = out.clickEvent(new ClickEvent(action, s.clickEvent().value()));
+            if (action != null && action != ClickEvent.Action.OPEN_FILE) out = out.clickEvent(new ClickEvent(action, s.clickEvent().value()));
         }
         return hover == null ? out : out.hoverEvent(hover);
     }

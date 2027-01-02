@@ -7,6 +7,8 @@ public interface PotionContents {
     org.bukkit.Color customColor();
     java.util.List<org.bukkit.potion.PotionEffect> customEffects();
     String customName();
+    java.util.List<org.bukkit.potion.PotionEffect> allEffects();
+    org.bukkit.Color computeEffectiveColor();
 
     interface Builder extends io.papermc.paper.datacomponent.DataComponentBuilder<io.papermc.paper.datacomponent.item.PotionContents> {
         io.papermc.paper.datacomponent.item.PotionContents.Builder potion(org.bukkit.potion.PotionType potionType);

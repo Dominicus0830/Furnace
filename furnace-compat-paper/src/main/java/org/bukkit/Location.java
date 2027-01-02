@@ -476,4 +476,17 @@ public class Location implements Cloneable, org.bukkit.configuration.serializati
     public Location setRotation(@NotNull Rotation rotation) {
         return setRotation(rotation.yaw(), rotation.pitch());
     }
+
+    // api-copy:begin m20
+    /**
+     * Retrieves the rotation of this location.
+     *
+     * @return a new {@code Rotation} object
+     */
+    @NotNull
+    @Contract(value = " -> new", pure = true)
+    public Rotation getRotation() {
+        return Rotation.rotation(yaw, pitch);
+    }
+    // api-copy:end m20
 }

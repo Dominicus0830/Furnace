@@ -14,7 +14,7 @@ public final class GameRegistryCodec {
     /** 옵션 없이 {type} 만으로 쓸 수 없는 1.21.1 입자(먼지·블록·아이템 …). */
     private static final java.util.Set<String> PARTICLES_NEEDING_OPTIONS = java.util.Set.of(
             "minecraft:block", "minecraft:block_marker", "minecraft:dust", "minecraft:dust_color_transition", "minecraft:entity_effect",
-            "minecraft:falling_dust", "minecraft:sculk_charge", "minecraft:item", "minecraft:vibration", "minecraft:shriek");
+            "minecraft:falling_dust", "minecraft:sculk_charge", "minecraft:item", "minecraft:vibration", "minecraft:shriek", "minecraft:tinted_leaves");
 
     private GameRegistryCodec() {}
 

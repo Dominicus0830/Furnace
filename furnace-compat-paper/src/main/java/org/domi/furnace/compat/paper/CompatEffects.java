@@ -25,6 +25,7 @@ public final class CompatEffects {
             case PLAYERS -> Sound.Source.PLAYER;
             case AMBIENT -> Sound.Source.AMBIENT;
             case VOICE -> Sound.Source.VOICE;
+            case UI -> Sound.Source.UI;
         };
     }
 
@@ -62,7 +63,7 @@ public final class CompatEffects {
             Particle.DustOptions d = (Particle.DustOptions) data;
             return new ParticleEffect.Dust(d.getColor().asRGB(), d.getSize());
         }
-        if (type == Color.class) return new ParticleEffect.ColorEffect(((Color) data).asARGB());
+        if (type == Color.class) return new ParticleEffect.ColorEffect(key, ((Color) data).asARGB());
         if (type == org.bukkit.block.data.BlockData.class) return new ParticleEffect.BlockState(key, blockData((org.bukkit.block.data.BlockData) data));
         if (type == org.bukkit.inventory.ItemStack.class) return new ParticleEffect.Item(CompatItems.toFurnace((org.bukkit.inventory.ItemStack) data));
         if (type == Float.class) return new ParticleEffect.SculkCharge((Float) data);

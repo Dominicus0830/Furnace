@@ -85,6 +85,10 @@ final class VanillaArgs {
             case TIME -> TimeArgument.time(v.option());
             case TEMPLATE_MIRROR -> TemplateArguments.mirror();
             case TEMPLATE_ROTATION -> TemplateArguments.rotation();
+            case COLUMN_POS -> org.domi.furnace.server.command.arguments.ColumnPosArgument.columnPos();
+            case ANGLE -> org.domi.furnace.server.command.arguments.AngleArgument.angle();
+            case SWIZZLE -> org.domi.furnace.server.command.arguments.SwizzleArgument.swizzle();
+            case HEX_COLOR -> org.domi.furnace.server.command.arguments.HexColorArgument.hexColor();
         };
     }
 
@@ -151,7 +155,7 @@ final class VanillaArgs {
             case GAME_PROFILE -> profiles(host, (GameProfileArgument.Result) raw);
             case BLOCK_POS -> blockPos(host, (BlockPosArgument.Coordinates) raw);
             case VEC3 -> position(host, (BlockPosArgument.Coordinates) raw);
-            case VEC2 -> {
+            case VEC2, COLUMN_POS -> {
                 org.domi.furnace.server.command.arguments.WorldCoordinates c = (org.domi.furnace.server.command.arguments.WorldCoordinates) raw;
                 yield (VanillaArg.Coordinates) view -> {
                     double[] p = c.getPosition(source(host, view));
@@ -165,7 +169,17 @@ final class VanillaArgs {
                     return new Vector3d(v2.x(), v2.y(), 0);
                 };
             }
-            case BLOCK_PREDICATE -> raw;
+            case BLOCK_PREDICATE -> blockCondition((org.domi.furnace.server.command.arguments.BlockPredicateArgument.Predicate) raw);
+            case ANGLE -> {
+                var angle = (org.domi.furnace.server.command.arguments.AngleArgument.SingleAngle) raw;
+                yield (VanillaArg.Angle) view -> angle.getAngle(source(host, view));
+            }
+            case SWIZZLE -> {
+                java.util.Set<String> axes = new java.util.LinkedHashSet<>();
+                for (Object axis : (java.util.EnumSet<?>) raw) axes.add(axis.toString().toLowerCase(java.util.Locale.ROOT));
+                yield java.util.Collections.unmodifiableSet(axes);
+            }
+            case HEX_COLOR -> raw;
             case BLOCK_STATE -> {
                 BlockStateArgument.BlockInput in = (BlockStateArgument.BlockInput) raw;
                 var tag = in.nbt() instanceof org.domi.furnace.server.net.io.nbt.NbtCompound c ? ApiNbt.toApi(c) : null;
@@ -223,6 +237,16 @@ final class VanillaArgs {
         return view -> {
             double[] p = c.getPosition(source(host, view));
             return new org.domi.furnace.api.world.BlockPos((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
+        };
+    }
+
+    private static VanillaArg.BlockCondition blockCondition(org.domi.furnace.server.command.arguments.BlockPredicateArgument.Predicate predicate) {
+        return (world, pos) -> {
+            WorldHandle w = (WorldHandle) world;
+            if (!w.handle().isChunkLoaded(pos.x() >> 4, pos.z() >> 4)) return null;
+            var region = w.ownedRegion(pos, "BlockInWorldPredicate#testBlock");
+            if (region == null || !region.chunkLoaded(new org.domi.furnace.server.world.ChunkPos(pos.x() >> 4, pos.z() >> 4))) return null;
+            return predicate.test(region.level(), new org.domi.furnace.server.block.Pos(pos.x(), pos.y(), pos.z()));
         };
     }
 

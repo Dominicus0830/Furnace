@@ -183,10 +183,10 @@ class TagParityTest {
         assertEquals(16, Tag.WOOL.getValues().size());
     }
 
-    /** R3: Paper 1.21.1 의 Fluid 는 EMPTY 가 맨 앞이다. */
+    /** R3: Fluid 상수 순서는 Paper 와 같다(1.21.8 은 이름순). */
     @Test
     void fluidHasEmptyFirstLikePaper() {
-        assertEquals(List.of("EMPTY", "WATER", "FLOWING_WATER", "LAVA", "FLOWING_LAVA"), java.util.Arrays.stream(Fluid.values()).map(Fluid::name).toList());
+        assertEquals(List.of("EMPTY", "FLOWING_LAVA", "FLOWING_WATER", "LAVA", "WATER"), java.util.Arrays.stream(Fluid.values()).map(Fluid::name).toList());
         assertEquals(NamespacedKey.minecraft("empty"), Fluid.EMPTY.getKey());
     }
 

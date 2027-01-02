@@ -1,5 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
+import org.bukkit.entity.Pig;
+
 /** 돼지. */
 public class CraftPig extends CraftAnimals implements org.bukkit.entity.Pig {
 
@@ -36,4 +38,21 @@ public class CraftPig extends CraftAnimals implements org.bukkit.entity.Pig {
 
     @Override
     public org.bukkit.Material getSteerMaterial() { return org.bukkit.Material.CARROT_ON_A_STICK; }
+
+    // 서버 Pig 에는 아직 변종 상태가 없다(animal 묶음 몫) — 늘 temperate 로 읽고, 바꾸기는 지원 안 함으로 알린다.
+    @Override
+    public Pig.Variant getVariant() { return Pig.Variant.TEMPERATE; }
+
+    @Override
+    public void setVariant(Pig.Variant variant) {
+        throw new UnsupportedOperationException("Furnace does not support Pig#setVariant yet");
+    }
+
+    /** Paper CraftPig.CraftVariant. */
+    public static class CraftVariant extends io.papermc.paper.registry.HolderableBase<Object> implements Pig.Variant {
+        private CraftVariant(org.bukkit.NamespacedKey key) { super(key); }
+
+        /** 키만 아는 값(서버에 이 변종 상태가 아직 없다). */
+        public static CraftVariant of(org.bukkit.NamespacedKey key) { return new CraftVariant(key); }
+    }
 }

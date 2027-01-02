@@ -222,14 +222,14 @@ class NmsBlockStateParserTest {
             {"  {a:1b, b:[I;1,2]}tail", "{a:1b,b:[I;1,2]}|tail"},
             {"{a:1b,}", "{a:1b}|"},
             {"x{a:1b}", "E Expected '{' at position 0: <--[HERE]|0"},
-            {"{a:[1,2b]}", "E Can't insert TAG_Byte into list of TAG_Int at position 6: {a:[1,<--[HERE]|6"},
+            {"{a:[1,2b]}", "{a:[1,2b]}|"},   // 1.21.5 부터 여러 형을 담는다
             {"{a:[I;1,2L]}", "E Can't insert TAG_Long into TAG_Int_Array at position 8: {a:[I;1,<--[HERE]|8"},
             {"{a:[B;1b,2]}", "E Can't insert TAG_Int into TAG_Byte_Array at position 9: {a:[B;1b,<--[HERE]|9"},
             {"{a:[L;1L,2b]}", "E Can't insert TAG_Byte into TAG_Long_Array at position 9: {a:[L;1L,<--[HERE]|9"},
-            {"{a:[1,[2]]}", "E Can't insert TAG_List into list of TAG_Int at position 6: {a:[1,<--[HERE]|6"},
-            {"{a:[{},1]}", "E Can't insert TAG_Int into list of TAG_Compound at position 7: {a:[{},<--[HERE]|7"},
-            {"{a:[\"x\",1b]}", "E Can't insert TAG_Byte into list of TAG_String at position 8: {a:[\"x\",<--[HERE]|8"},
-            {"{a:[[I;1],[B;1b]]}", "E Can't insert TAG_Byte_Array into list of TAG_Int_Array at position 10: {a:[[I;1],<--[HERE]|10"},
+            {"{a:[1,[2]]}", "{a:[1,[2]]}|"},   // 1.21.5 부터 여러 형을 담는다
+            {"{a:[{},1]}", "{a:[{},1]}|"},   // 1.21.5 부터 여러 형을 담는다
+            {"{a:[\"x\",1b]}", "{a:[\"x\",1b]}|"},   // 1.21.5 부터 여러 형을 담는다
+            {"{a:[[I;1],[B;1b]]}", "{a:[[I;1],[B;1B]]}|"},   // 1.21.5 부터 여러 형을 담는다
             {"{a:[Q;1]}", "E Invalid array type 'Q' at position 4: {a:[<--[HERE]|4"},
             {"{a:1b,", "E Expected key at position 6: {a:1b,<--[HERE]|6"},
             {"{a:[", "E Expected value at position 4: {a:[<--[HERE]|4"},

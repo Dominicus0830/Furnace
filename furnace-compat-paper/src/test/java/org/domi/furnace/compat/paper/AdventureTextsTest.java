@@ -44,7 +44,7 @@ class AdventureTextsTest {
         same(Component.translatable("k", "예비", List.of()));
         same(Component.translatable("k", TranslationArgument.numeric(3), TranslationArgument.bool(true), TranslationArgument.numeric(1.5)));
         same(Component.translatable("k", Component.text("a").append(Component.text("b"))));
-        for (ClickEvent.Action a : ClickEvent.Action.values()) same(Component.text("x").clickEvent(ClickEvent.clickEvent(a, "1")));
+        for (ClickEvent.Action a : ClickEvent.Action.values()) if (a != ClickEvent.Action.SHOW_DIALOG && a != ClickEvent.Action.CUSTOM) same(Component.text("x").clickEvent(ClickEvent.clickEvent(a, "1")));
     }
 
     @Test

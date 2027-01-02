@@ -120,7 +120,8 @@ T EGG org.bukkit.entity.Egg CraftEgg
 T LEASH_KNOT org.bukkit.entity.LeashHitch CraftLeash
 T SNOWBALL org.bukkit.entity.Snowball CraftSnowball
 T EYE_OF_ENDER org.bukkit.entity.EnderSignal CraftEnderSignal
-T POTION org.bukkit.entity.ThrownPotion CraftThrownPotion
+T SPLASH_POTION org.bukkit.entity.SplashPotion CraftThrownSplashPotion
+T LINGERING_POTION org.bukkit.entity.LingeringPotion CraftThrownLingeringPotion
 T TNT org.bukkit.entity.TNTPrimed CraftTNTPrimed
 T FALLING_BLOCK org.bukkit.entity.FallingBlock CraftFallingBlock
 T FIREWORK_ROCKET org.bukkit.entity.Firework CraftFirework
@@ -250,7 +251,7 @@ I org.bukkit.entity.Minecart org.bukkit.entity.Vehicle
 I org.bukkit.entity.Mob org.bukkit.entity.LivingEntity
 I org.bukkit.entity.Monster org.bukkit.entity.Creature org.bukkit.entity.Enemy
 I org.bukkit.entity.Mule org.bukkit.entity.ChestedHorse
-I org.bukkit.entity.MushroomCow org.bukkit.entity.Cow
+I org.bukkit.entity.MushroomCow org.bukkit.entity.AbstractCow
 I org.bukkit.entity.NPC org.bukkit.entity.Creature
 I org.bukkit.entity.Ocelot org.bukkit.entity.Animals
 I org.bukkit.entity.OminousItemSpawner org.bukkit.entity.Entity

@@ -3,12 +3,16 @@ package org.domi.furnace.compat.paper.datacomponent;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import io.papermc.paper.datacomponent.item.*;
+import io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay;
+import io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction;
+import io.papermc.paper.datacomponent.item.blocksattacks.ItemDamageFunction;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import io.papermc.paper.registry.tag.TagKey;
 import io.papermc.paper.text.Filtered;
 import java.util.List;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.util.TriState;
 import org.bukkit.JukeboxSong;
 import org.bukkit.block.BlockType;
@@ -26,8 +30,6 @@ public final class DataComponentBridge {
     private DataComponentBridge() {}
 
     public static ItemLore.Builder lore() { return new ItemValues.ItemLoreBuilder(); }
-
-    public static Unbreakable.Builder unbreakable() { return new ItemValues.UnbreakableBuilder(); }
 
     public static ItemEnchantments.Builder itemEnchantments() { return new ItemValues.EnchantmentsBuilder(); }
 
@@ -122,6 +124,25 @@ public final class DataComponentBridge {
     public static SeededContainerLoot.Builder seededContainerLoot(Key table) { return new ItemValues.LootBuilder(table); }
 
     public static BlockItemDataProperties.Builder blockItemStateProperties() { return new ItemValues.BlockPropertiesBuilder(); }
+
+    public static Weapon.Builder weapon() { return new ItemValues.WeaponBuilder(); }
+
+    public static TooltipDisplay.Builder tooltipDisplay() { return new ItemValues.TooltipBuilder(); }
+
+    public static BlocksAttacks.Builder blocksAttacks() { return new ItemValues.BlocksAttacksBuilder(); }
+
+    public static DamageReduction.Builder blocksAttacksDamageReduction() { return new ItemValues.DamageReductionBuilder(); }
+
+    public static ItemDamageFunction.Builder blocksAttacksItemDamageFunction() { return new ItemValues.ItemDamageBuilder(); }
+
+    public static AttributeModifierDisplay.Default reset() { return new ItemValues.DefaultDisplay(); }
+
+    public static AttributeModifierDisplay.Hidden hidden() { return new ItemValues.HiddenDisplay(); }
+
+    public static AttributeModifierDisplay.OverrideText override(ComponentLike text) {
+        Checks.check(text != null, "text cannot be null");
+        return new ItemValues.OverrideDisplay(text.asComponent());
+    }
 
     public static ConsumeEffect.TeleportRandomly teleportRandomlyEffect(float diameter) { return new ConsumeValues.Teleport(diameter); }
 

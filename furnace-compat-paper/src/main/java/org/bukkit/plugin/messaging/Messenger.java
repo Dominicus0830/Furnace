@@ -58,4 +58,9 @@ public interface Messenger {
 
     /** 받은 메시지를 그 채널의 리스너들에게 넘긴다(서버가 부른다). */
     void dispatchIncomingMessage(Player source, String channel, byte[] message);
+
+    /**
+     * Dispatches the specified incoming message to any registered listeners.
+     */
+    public void dispatchIncomingMessage(@org.jetbrains.annotations.NotNull io.papermc.paper.connection.PlayerConnection source, @org.jetbrains.annotations.NotNull String channel, byte @org.jetbrains.annotations.NotNull [] message);
 }

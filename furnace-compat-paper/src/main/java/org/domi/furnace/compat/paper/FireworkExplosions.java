@@ -39,7 +39,13 @@ public final class FireworkExplosions {
             default -> FireworkEffect.Type.BALL;
         };
         return FireworkEffect.builder().with(type).flicker(c.getBoolean("has_twinkle")).trail(c.getBoolean("has_trail"))
-                .withColor(colors(c.getIntArray("colors"))).withFade(colors(c.getIntArray("fade_colors"))).build();
+                .withColor(colors(ints(c, "colors"))).withFade(colors(ints(c, "fade_colors"))).build();
+    }
+
+    /** 색 목록: 바닐라 NbtOps 는 int 배열로도, 정수 목록으로도 적는다. */
+    private static int[] ints(NbtCompound c, String key) {
+        if (c.get(key) instanceof org.domi.furnace.api.nbt.NbtList l) return l.values().stream().mapToInt(o -> ((Number) o).intValue()).toArray();
+        return c.getIntArray(key);
     }
 
     private static int[] rgb(List<Color> colors) {

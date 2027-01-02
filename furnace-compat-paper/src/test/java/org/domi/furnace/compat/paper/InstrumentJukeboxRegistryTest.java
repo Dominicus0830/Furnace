@@ -15,7 +15,7 @@ class InstrumentJukeboxRegistryTest {
     @Test
     void vanillaLists() {
         assertEquals(8, Registry.INSTRUMENT.stream().count());
-        assertEquals(19, Registry.JUKEBOX_SONG.stream().count());
+        assertEquals(21, Registry.JUKEBOX_SONG.stream().count());
         assertEquals(NamespacedKey.minecraft("ponder_goat_horn"), MusicInstrument.PONDER_GOAT_HORN.getKey());
         assertEquals("instrument.minecraft.dream_goat_horn", MusicInstrument.DREAM_GOAT_HORN.translationKey());
         assertEquals(NamespacedKey.minecraft("13"), JukeboxSong.THIRTEEN.getKey());

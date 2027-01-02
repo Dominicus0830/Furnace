@@ -37,8 +37,8 @@ class NbtTest {
         assertEquals(2, c.getList("list").getCompound(1).getInt("x"));
         assertEquals(NbtType.END, c.getList("empty").elementType());
         assertEquals("s", c.getCompound("nested").getCompound("deep").getString("v"));
-        var ex = assertThrows(SnbtParseException.class, () -> NbtCompound.parse("{l:[1,2b]}"));
-        assertTrue(ex.position() > 0);
+        // 1.21.5 부터 목록은 여러 형을 담는다(compound 가 아닌 것은 {"":값} 으로 감싼다)
+        assertEquals("{l:[1,2b]}", NbtCompound.parse("{l:[1,2b]}").toString());
         assertThrows(SnbtParseException.class, () -> NbtCompound.parse("{a:1"));
         assertThrows(SnbtParseException.class, () -> NbtCompound.parse("[1,2]"), "묶음이 아니다");
         assertThrows(SnbtParseException.class, () -> Snbt.parse("{a:1} x"));
