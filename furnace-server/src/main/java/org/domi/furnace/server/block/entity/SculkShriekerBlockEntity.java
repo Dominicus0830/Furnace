@@ -166,4 +166,10 @@ public class SculkShriekerBlockEntity extends BlockEntity implements VibrationSy
         @Override
         public boolean requiresAdjacentChunksToBeTicking() { return true; }
     }
+
+    /** 울부짖는 중에 지워지면 바로 응답한다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        if (level instanceof ChunkLevel cl && org.domi.furnace.server.block.types.SculkShriekerBlock.SHRIEKING.is(oldState)) tryRespond(cl);
+    }
 }

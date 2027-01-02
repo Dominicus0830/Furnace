@@ -67,14 +67,6 @@ public class CampfireBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            if (level.getBlockEntity(pos) instanceof CampfireBlockEntity be) level.dropContents(pos, be.items);   // Containers.dropContents
-            super.onRemove(state, level, pos, newState, moved);
-        }
-    }
-
-    @Override
     public int getStateForPlacement(PlaceContext ctx) {
         boolean water = B.waterAt(ctx);
         int s = WATERLOGGED.with(defaultState(), water);

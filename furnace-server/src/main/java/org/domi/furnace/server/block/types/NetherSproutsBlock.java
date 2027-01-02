@@ -7,7 +7,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Pos;
 
 @VanillaPort("net.minecraft.world.level.block.NetherSproutsBlock")
-public class NetherSproutsBlock extends BushBlock {
+public class NetherSproutsBlock extends VegetationBlock {
 
     private static final int SOUL_SOIL = B.id("soul_soil");
 

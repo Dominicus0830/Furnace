@@ -1,4 +1,4 @@
-// 바닐라 GameRules(1.21.3, 53종 — minecartMaxSpeed 는 마인카트 실험 기능을 켰을 때만) — 타입·기본값·범위·값이 바뀔 때의 동작. 이름 순서(TreeMap)로 나열된다.
+// 바닐라 GameRules(1.21.8, 56종 — minecartMaxSpeed 는 마인카트 실험 기능을 켰을 때만) — 타입·기본값·범위·값이 바뀔 때의 동작. 이름 순서(TreeMap)로 나열된다.
 // 월드마다 한 벌이다(Paper: ServerLevel 마다 자기 level.dat). 주 월드의 네더·엔드는 바닐라처럼 주 오버월드 것을 따르다가
 // 플러그인이 월드 하나만 바꾼 규칙만 갈라진다(derive).
 package org.domi.furnace.server.world;
@@ -44,7 +44,7 @@ public final class GameRules {
                 "fallDamage:1", "fireDamage:1", "freezeDamage:1", "doPatrolSpawning:1", "doTraderSpawning:1", "doWardenSpawning:1",
                 "forgiveDeadPlayers:1", "universalAnger:0", "blockExplosionDropDecay:1", "mobExplosionDropDecay:1",
                 "tntExplosionDropDecay:0", "waterSourceConversion:1", "lavaSourceConversion:0", "globalSoundEvents:1",
-                "doVinesSpread:1", "enderPearlsVanishOnDeath:1", "locatorBar:1"};
+                "doVinesSpread:1", "enderPearlsVanishOnDeath:1", "allowFireTicksAwayFromPlayer:0", "tntExplodes:1", "locatorBar:1"};
         for (String b : bools) {
             String[] kv = b.split(":");
             m.put(kv[0], new Rule(kv[0], Type.BOOLEAN, Integer.parseInt(kv[1]), 0, 1));

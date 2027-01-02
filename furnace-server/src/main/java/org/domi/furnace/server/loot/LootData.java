@@ -2,7 +2,6 @@
 package org.domi.furnace.server.loot;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -10,6 +9,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
+import org.domi.furnace.server.data.StrictJson;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.data.ResourceManager;
@@ -101,7 +101,7 @@ public final class LootData {
             ResourceId file = e.getKey();
             String id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length())).toString();
             try (InputStream in = e.getValue().open().get()) {
-                out.put(id, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+                out.put(id, StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8)));
             } catch (Exception ex) {
                 log.error("Couldn't parse data file {} from {}", id, file, ex);
             }

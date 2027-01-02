@@ -11,7 +11,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.SeagrassBlock")
-public class SeagrassBlock extends BushBlock implements BonemealableBlock {
+public class SeagrassBlock extends VegetationBlock implements BonemealableBlock {
 
     private static final int MAGMA_BLOCK = B.id("magma_block"), TALL_SEAGRASS = B.id("tall_seagrass"), WATER = B.id("water");
 

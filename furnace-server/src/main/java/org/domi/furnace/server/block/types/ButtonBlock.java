@@ -56,11 +56,8 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved && !B.is(newState, block)) {
-            if (POWERED.is(state)) updateNeighbours(state, level, pos);
-            super.onRemove(state, level, pos, newState, moved);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (!movedByPiston && POWERED.is(state)) updateNeighbours(state, level, pos);
     }
 
     @Override

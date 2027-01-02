@@ -12,8 +12,6 @@ import org.domi.furnace.server.world.gen.feature.TreeFeature;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.feature.treedecorators.CreakingHeartDecorator")
 public record CreakingHeartDecorator(float probability) implements TreeDecorator {
 
-    private static final org.domi.furnace.server.block.Prop STATE = B.prop("creaking_heart_state");
-
     // Direction.values() 순서: down, up, north, south, west, east
     private static final int[][] SIDES = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
 
@@ -26,7 +24,7 @@ public record CreakingHeartDecorator(float probability) implements TreeDecorator
         for (int j = shuffled.size(); j > 1; j--) Collections.swap(shuffled, j - 1, context.random().nextInt(j));   // Util.shuffle
         for (BlockPos pos : shuffled) {
             if (!surrounded(context, pos)) continue;
-            context.setBlock(pos, CreakingHeartBlock.NATURAL.with(STATE.with(B.defaultState("minecraft:creaking_heart"), "dormant"), true));
+            context.setBlock(pos, CreakingHeartBlock.NATURAL.with(CreakingHeartBlock.STATE.with(B.defaultState("minecraft:creaking_heart"), CreakingHeartBlock.DORMANT), true));
             return;
         }
     }

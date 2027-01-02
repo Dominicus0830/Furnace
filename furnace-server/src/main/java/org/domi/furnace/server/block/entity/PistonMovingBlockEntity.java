@@ -100,7 +100,7 @@ public class PistonMovingBlockEntity extends BlockEntity {
             if (B.block(level.getBlockState(pos)) == MOVING_PISTON) {
                 int s = B.updateFromNeighbourShapes(movedState, level, pos);
                 if (B.isAir(s)) {
-                    level.setBlock(pos, movedState, PaperSettings.current().allowPistonDuplication() ? 84 : 86);
+                    level.setBlock(pos, movedState, PaperSettings.current().allowPistonDuplication() ? 340 : 342);
                     B.updateOrDestroy(movedState, s, level, pos, 3, BlockLevel.UPDATE_LIMIT);
                 } else {
                     if (WATERLOGGED.has(s) && WATERLOGGED.is(s)) s = WATERLOGGED.with(s, false);
@@ -323,5 +323,11 @@ public class PistonMovingBlockEntity extends BlockEntity {
             }
         }
         return s;
+    }
+
+    /** 옮기던 블록을 마저 놓는다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        finalTick(level);
     }
 }

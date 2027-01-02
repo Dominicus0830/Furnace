@@ -33,7 +33,8 @@ public final class FuelRegistry {
             new Entry("minecraft:bamboo", 50), new Entry("minecraft:dead_bush", 100), new Entry("minecraft:scaffolding", 50),
             new Entry("minecraft:loom", 300), new Entry("minecraft:barrel", 300), new Entry("minecraft:cartography_table", 300),
             new Entry("minecraft:fletching_table", 300), new Entry("minecraft:smithing_table", 300), new Entry("minecraft:composter", 300),
-            new Entry("minecraft:azalea", 100), new Entry("minecraft:flowering_azalea", 100), new Entry("minecraft:mangrove_roots", 300));
+            new Entry("minecraft:azalea", 100), new Entry("minecraft:flowering_azalea", 100), new Entry("minecraft:mangrove_roots", 300),
+            new Entry("minecraft:short_dry_grass", 100), new Entry("minecraft:tall_dry_grass", 100), new Entry("minecraft:leaf_litter", 100));
 
     /** 플러그인이 넣은 표(아이템 번호 → 틱). 없으면 null. */
     private static volatile int[] replaced;

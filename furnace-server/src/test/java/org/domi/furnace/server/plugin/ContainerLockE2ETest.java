@@ -222,7 +222,7 @@ class ContainerLockE2ETest {
             ((ContainerBlockEntity) r.level().getBlockEntity(spot)).lock = org.domi.furnace.server.item.LockCode.named("key");
             return null;
         });
-        hold("\"wrong\"");
+        hold("wrong");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -231,7 +231,7 @@ class ContainerLockE2ETest {
         assertTrue(noticeIsOverlay(), "알림은 액션 바");
         assertTrue(sent(SoundPacket.ID), "block.chest.locked 소리");
 
-        hold("\"key\"");
+        hold("key");
         out.clear();
         useItemOn(spot, 2);
         settle();
@@ -466,7 +466,7 @@ class ContainerLockE2ETest {
     void doubleChestSecondLockedBlocks() throws Exception {
         var c = doubleChest();
         at(r -> { c[0].lock = org.domi.furnace.server.item.LockCode.named("key"); c[0].customName = "\"LeftBox\""; return null; });
-        hold("\"wrong\"");
+        hold("wrong");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -501,7 +501,7 @@ class ContainerLockE2ETest {
     void doubleChestBothSameKeyOpens() throws Exception {
         var c = doubleChest();
         at(r -> { c[0].lock = org.domi.furnace.server.item.LockCode.named("k"); c[1].lock = org.domi.furnace.server.item.LockCode.named("k"); return null; });
-        hold("\"k\"");
+        hold("k");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -571,7 +571,7 @@ class ContainerLockE2ETest {
         int fails = 0;
         for (int i = 0; i < 10; i++) {
             p.inventory().setSelected(0);
-            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""));
+            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "key"));
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
@@ -601,7 +601,7 @@ class ContainerLockE2ETest {
             assertFalse(be.saveWithoutMetadata().tags().containsKey("lock"));
             org.domi.furnace.server.item.LockCode.save(t, org.domi.furnace.server.item.LockCode.named("k"));
             be.load(t);
-            assertEquals("\"k\"", be.saveWithoutMetadata().getCompound("lock").getCompound("components").getString("minecraft:custom_name"));
+            assertEquals("k", be.saveWithoutMetadata().getCompound("lock").getCompound("components").getString("minecraft:custom_name"));
             return null;
         });
     }
@@ -625,7 +625,7 @@ class ContainerLockE2ETest {
             seen.add(e);
             e.setResult(org.domi.furnace.api.event.block.BlockLockCheckEvent.Result.ALLOW);
         });
-        hold("\"wrong\"");
+        hold("wrong");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -683,7 +683,7 @@ class ContainerLockE2ETest {
     @Test
     void lockCheckCustomKeyItem() throws Exception {
         lockedBarrel("key");
-        var key = ApiConvert.item(ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""), core.world().itemRegistry());
+        var key = ApiConvert.item(ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "key"), core.world().itemRegistry());
         boolean[] defaultMessage = {false};
         on(org.domi.furnace.api.event.block.BlockLockCheckEvent.class, e -> {
             defaultMessage[0] = e.lockedMessage() != null && "container.isLocked".equals(e.lockedMessage().translationKey())
@@ -729,7 +729,7 @@ class ContainerLockE2ETest {
         lockedBarrel("key");
         int[] calls = {0};
         on(LCE, e -> calls[0]++);
-        hold("\"wrong\"");
+        hold("wrong");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -748,7 +748,7 @@ class ContainerLockE2ETest {
     void review398DefaultWithSubscriberRightKeyOpens() throws Exception {
         lockedBarrel("key");
         on(LCE, e -> {});
-        hold("\"key\"");
+        hold("key");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -761,7 +761,7 @@ class ContainerLockE2ETest {
     void review398CustomKeyReplacesHeld() throws Exception {
         lockedBarrel("key");
         on(LCE, e -> e.setKeyItem(org.domi.furnace.api.item.ItemStack.of("minecraft:stone")));
-        hold("\"key\"");
+        hold("key");
         out.clear();
         useItemOn(spot, 1);
         settle();
@@ -834,7 +834,7 @@ class ContainerLockE2ETest {
         int fails = 0;
         for (int i = 0; i < 5; i++) {
             p.inventory().setSelected(0);
-            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""));
+            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "key"));
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;

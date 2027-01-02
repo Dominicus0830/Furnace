@@ -98,7 +98,10 @@ public final class SoundCommands {
 
     private static int play(CommandContext<CommandSource> c, SoundSource src, Collection<Player> targets, double[] pos, float volume, float pitch,
                             float minVolume) throws CommandSyntaxException {
-        return playSound(c.getSource(), targets, ResourceLocationArgument.getId(c, "sound"), src, pos, volume, pitch, minVolume, ThreadLocalRandom.current().nextLong());
+        // 바닐라 1.21.8: 실행한 자리의 차원에 있는 대상에게만 들려준다
+        String dimension = c.getSource().level().dimension();
+        List<Player> here = targets.stream().filter(p -> dimension.equals(p.dimensionKey())).toList();
+        return playSound(c.getSource(), here, ResourceLocationArgument.getId(c, "sound"), src, pos, volume, pitch, minVolume, ThreadLocalRandom.current().nextLong());
     }
 
     /** 바닐라 playSound — 범위(볼륨>1 이면 16×볼륨, 아니면 16칸) 밖이면 minVolume 이 0 보다 클 때만 2칸 앞쪽으로 당겨 들려 준다. */
@@ -106,7 +109,7 @@ public final class SoundCommands {
                                 float pitch, float minVolume, long seed) throws CommandSyntaxException {
         double range = volume > 1.0F ? 16.0 * volume : 16.0;
         double rangeSq = range * range;
-        int n = 0;
+        List<Player> heard = new java.util.ArrayList<>();
         for (Player p : targets) {
             double dx = pos[0] - p.x(), dy = pos[1] - p.y(), dz = pos[2] - p.z();
             double dist = dx * dx + dy * dy + dz * dz;
@@ -121,16 +124,16 @@ public final class SoundCommands {
                 vol = minVolume;
             }
             p.send(new SoundPacket(-1, sound.toString(), src.ordinal(), x, y, z, vol, pitch, seed));
-            n++;
+            heard.add(p);
         }
+        int n = heard.size();
         if (n == 0) throw ERROR_TOO_FAR.create();
         String name = sound.toString();
-        if (targets.size() == 1) {
-            Player only = targets.iterator().next();
+        if (n == 1) {
+            Player only = heard.get(0);
             source.sendSuccess(() -> Text.translatable("commands.playsound.success.single", Text.text(name), only.displayName()), true);
         } else {
-            int size = targets.size();
-            source.sendSuccess(() -> Text.translatable("commands.playsound.success.multiple", Text.text(name), size), true);
+            source.sendSuccess(() -> Text.translatable("commands.playsound.success.multiple", Text.text(name), n), true);
         }
         return n;
     }

@@ -61,7 +61,7 @@ class BlockEntityLootTest {
         ItemStack item = out.get(0);
         assertEquals(id("minecraft:shulker_box"), item.itemId());
         assertNotNull(item.patch().entries().get("minecraft:container"));
-        assertEquals("\"Loot\"", item.patch().entries().get("minecraft:custom_name"));
+        assertEquals("Loot", item.patch().entries().get("minecraft:custom_name"));
         assertEquals(org.domi.furnace.server.item.LockCode.named("key").predicate(), item.patch().entries().get("minecraft:lock"));
 
         var placed = new ShulkerBoxBlockEntity(POS, -1);
@@ -105,7 +105,7 @@ class BlockEntityLootTest {
         chest.customName = "\"Box\"";
         List<ItemStack> out = drops("minecraft:blocks/chest", "minecraft:chest", chest, LootStack.empty());
         assertEquals(1, out.size());
-        assertEquals(Map.of("minecraft:custom_name", "\"Box\""), out.get(0).patch().entries());
+        assertEquals(Map.of("minecraft:custom_name", "Box"), out.get(0).patch().entries());
     }
 
     @Test

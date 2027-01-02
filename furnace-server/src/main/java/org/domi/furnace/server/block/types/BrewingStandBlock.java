@@ -21,12 +21,8 @@ public class BrewingStandBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!org.domi.furnace.server.block.B.is(newState, block) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity c) {
-            level.dropContents(pos, c.items);
-            level.updateNeighbourForOutputSignal(pos, block);
-        }
-        super.onRemove(state, level, pos, newState, moved);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override

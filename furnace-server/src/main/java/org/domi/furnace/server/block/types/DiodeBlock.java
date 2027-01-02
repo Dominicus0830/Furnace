@@ -128,11 +128,8 @@ public abstract class DiodeBlock extends HorizontalDirectionalBlock {
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) { updateNeighborsInFront(level, pos, state); }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved && !B.is(newState, block)) {
-            super.onRemove(state, level, pos, newState, moved);
-            updateNeighborsInFront(level, pos, state);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (!movedByPiston) updateNeighborsInFront(level, pos, state);
     }
 
     public void updateNeighborsInFront(BlockLevel level, Pos pos, int state) {

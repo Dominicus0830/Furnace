@@ -121,10 +121,7 @@ final class ExecuteConditions {
                 .then(literal("score").then(argument("target", ScoreHolderArgument.scoreHolder()).suggests(ScoreHolderArgument.SUGGEST_SCORE_HOLDERS)
                         .then(scoreCompare(execute, expected))))
                 .then(literal("entity").then(count(execute, argument("entities", EntityArgument.entities()), expected, ExecuteConditions::entity)))
-                .then(literal("predicate").then(bool(execute, argument("predicate", ResourceOrIdArgument.lootPredicate()).suggests((c, b) -> {
-                    var dp = c.getSource().getServer().dataPacks();
-                    return SharedSuggestions.suggest(dp == null || dp.loot() == null ? List.of() : List.copyOf(dp.loot().predicateIds()), b);
-                }), expected, ExecuteConditions::predicate)))
+                .then(literal("predicate").then(bool(execute, argument("predicate", ResourceOrIdArgument.lootPredicate()), expected, ExecuteConditions::predicate)))
                 .then(literal("blocks").then(argument("start", BlockPosArgument.blockPos()).then(argument("end", BlockPosArgument.blockPos())
                         .then(argument("destination", BlockPosArgument.blockPos())
                                 .then(count(execute, literal("all"), expected, c -> blocks(c, false)))

@@ -78,14 +78,9 @@ public class CrafterBlock extends BaseEntityBlock {
         if (TRIGGERED.is(state)) level.scheduleTick(pos, block, 4);
     }
 
-    /** Containers.dropContentsOnDestroy: 다른 블록이 되면 내용물을 쏟고 비교기에 알린다. */
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof CrafterBlockEntity be) {
-            level.dropContents(pos, be.items);
-            level.updateNeighbourForOutputSignal(pos, block);
-        }
-        super.onRemove(state, level, pos, newState, moved);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override

@@ -2287,16 +2287,53 @@ d11f5d25fed8	e2f16cb7c5f6	옮김	사람	recipe.StackedContents#add
 dd900763383c	a3406d46145c	옮김	사람	recipe.StackedContents$Picker
 f6f3a09accce	0b23e2c42e33	옮김	사람	recipe.StackedContents$Picker
 0b07ab13f566	877a4ab35d35	옮김	사람	recipe.StackedContents$Picker#tryPick
-21e295ccf842	6b9e4b9e8366	옮김	이름	scores.Objective#createFormattedDisplayName
-4e6f8e869df9	e291560bdf24	옮김	이름	scores.ObjectiveCriteria#<clinit>
-0468d27e7bec	64b33a813728	옮김	이름	scores.PlayerTeam#<init>
-b15ce91f050a	db655ee77368	옮김	이름	scores.PlayerTeam$CollisionRule#<clinit>
-063e3d66db8c	e6aa2c320d3a	옮김	이름	scores.PlayerTeam$CollisionRule#byName
-0f28a6f9e859	0f6d4b3777f4	옮김	이름	scores.PlayerTeam$Visibility#<clinit>
-1ace3d65ad6c	8af8e8e1349a	옮김	이름	scores.PlayerTeam$Visibility#byName
-41841d22ed26	f9a0c17e5e18	옮김	이름	scores.Score#read
-8861c7978cf4	da0854f7bed1	옮김	이름	scores.Score#write
-c10af54981ef	d1c19c708d3e	옮김	이름	scores.Scoreboard#savePlayerScores
+21e295ccf842	b2e5695e3fc6	옮김	사람	scores.Objective#createFormattedDisplayName
+4e6f8e869df9	bce7ae489246	옮김	사람	scores.ObjectiveCriteria#<clinit>
+0468d27e7bec	1d3e22ff67e2	옮김	사람	scores.PlayerTeam#<init>
+b15ce91f050a	40429ef0aace	옮김	사람	scores.PlayerTeam$CollisionRule#<clinit>
+0f28a6f9e859	c45cab54b930	옮김	사람	scores.PlayerTeam$Visibility#<clinit>
+4974ec50b870	3ce32a2e5c09	옮김	사람	scores.Score
+b44e4c7c4059	4e4a89c9f71f	옮김	사람	scores.Score
+01a070d8effe	1dabb368f2ed	옮김	사람	scores.Scoreboard
+05931a15651c	7bb4f9231367	옮김	사람	scores.Scoreboard
+116562babcef	85d073c6f191	옮김	사람	scores.Scoreboard
+13ad2f399d59	251be94343bd	옮김	사람	scores.Scoreboard
+174733565d3a	121f303be5ef	옮김	사람	scores.Scoreboard
+1fc43fa8c42a	79214d6178c5	옮김	사람	scores.Scoreboard
+23cfb7366d8d	8e1f287925ea	옮김	사람	scores.Scoreboard
+24eb10fdfa43	e7185c7308b1	옮김	사람	scores.Scoreboard
+2c3b18da9475	e62ca6755aeb	옮김	사람	scores.Scoreboard
+2d84e0e14da5	e72cd1dcb282	옮김	사람	scores.Scoreboard
+2f1b027362e7	3f545e71d3d2	옮김	사람	scores.Scoreboard
+31dbc1fbd192	0e5e0e27abb6	옮김	사람	scores.Scoreboard
+3644e1e71604	db74c91bd89e	옮김	사람	scores.Scoreboard
+3aa6e5ed3bf3	44ec973d682e	옮김	사람	scores.Scoreboard
+4ca9dbe4a7d9	3bc775e16fbd	옮김	사람	scores.Scoreboard
+4fef7ed67363	47f32864baf6	옮김	사람	scores.Scoreboard
+5531d872d556	266594db8a21	옮김	사람	scores.Scoreboard
+57e011a17a7f	5f0b339cbba5	옮김	사람	scores.Scoreboard
+5e2008197121	44ec973d682e	옮김	사람	scores.Scoreboard
+6098ec26e2ad	f385adc22ec6	옮김	사람	scores.Scoreboard
+6922072d397f	568414affb15	옮김	사람	scores.Scoreboard
+6e5560a70d18	4aaea5a1dabf	옮김	사람	scores.Scoreboard
+71fa90824c7c	0f6247653af1	옮김	사람	scores.Scoreboard
+90100c9f64f9	b925105e9871	옮김	사람	scores.Scoreboard
+9056f3fd18af	c1f9325c8ca9	옮김	사람	scores.Scoreboard
+9412ca472499	06cbb1d986ca	옮김	사람	scores.Scoreboard
+94affb250da2	4d1f42b7882d	옮김	사람	scores.Scoreboard
+9cda70070408	82a94f1a2d76	옮김	사람	scores.Scoreboard
+ac5cf26acb33	f1a0d2e7ab91	옮김	사람	scores.Scoreboard
+ad1858f9ab07	251be94343bd	옮김	사람	scores.Scoreboard
+b2c2d1c9241f	88299d899680	옮김	사람	scores.Scoreboard
+beba827c2aec	281b7eb41155	옮김	사람	scores.Scoreboard
+c295967b5cc5	945d9e399fae	옮김	사람	scores.Scoreboard
+c3b6f0deaba8	3f5fa73e7ec2	옮김	사람	scores.Scoreboard
+c64cf8320555	d4cad8c82d81	옮김	사람	scores.Scoreboard
+cb89cbad1155	4255cdfccac1	옮김	사람	scores.Scoreboard
+dae1e7ebfa43	cda4ad3763fd	옮김	사람	scores.Scoreboard
+e0590baa4164	7ffe6983faa4	옮김	사람	scores.Scoreboard
+e375952fad3c	11301919cb91	옮김	사람	scores.Scoreboard
+e86e9b3dcd2c	ea47a653c3c2	옮김	사람	scores.Scoreboard
 016b24450475	9387fc80829f	옮김	사람	trade.VillagerTrades
 89a6684f557b	f1f34db39b5d	옮김	사람	trade.VillagerTrades#enchantBookForEmeralds
 f157a8cc9064	ec09e3b8c677	옮김	사람	trade.VillagerTrades#enchantedItemForEmeralds
@@ -2377,24 +2414,41 @@ b6c9d4b46f51	9631787d3cfc	표	사람	tables
 c475a1ea4626	16b099461308	표	사람	tables
 c4ade9e1b3ac	7d3325afa143	표	사람	tables
 cd50ccd52b1a	dad3e691a742	표	사람	tables
+063e3d66db8c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 074d47420457	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0eb868b2deb8	-	해당없음	사람	1.21.8 에서 사라져 정리함
+14c1ba6f5554	-	해당없음	사람	1.21.8 에서 사라져 정리함
 14e4cf908555	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1ace3d65ad6c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b052f6d9b66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b53e3747e1f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1bda89ffbc2f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2278c313d617	-	해당없음	사람	1.21.8 에서 사라져 정리함
 274771ce45f1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+41841d22ed26	-	해당없음	사람	1.21.8 에서 사라져 정리함
 5bd69777e31b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+64565a14dd57	-	해당없음	사람	1.21.8 에서 사라져 정리함
+6f9fd462c9d7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 7df763250757	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8115e97bcb1d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+840928d7598b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8861c7978cf4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8a2666c4bfe9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8fdc3acf4e24	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8ff0c78af408	-	해당없음	사람	1.21.8 에서 사라져 정리함
 9288df758de9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 a58e7e6284b2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ab63a9cc08a5	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b495b284eb9f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 b954f6ce6882	-	해당없음	사람	1.21.8 에서 사라져 정리함
+be0058f2d858	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c10af54981ef	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c36dfd8a4ab4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c4bde354a4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c59b6af3cd53	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c5e43bca1abf	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c6018940d7dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c7586cafb5cf	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c824c3c4537b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d27db3ae20df	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e2898c3f2e5b	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2422,9 +2476,14 @@ eb4c31d19304	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 5227e92b5702	9ba7f1200d69	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 35ddff3f34b3	a44a5503e529	해당없음	사람	말 갑옷은 내구도가 없어 닳지 않는다
+7e042fb581e5	d53cdcbf204e	해당없음	사람	서버 쪽은 빈 메서드 — 화면은 클라이언트가 연다
+be505b6815f5	d53cdcbf204e	해당없음	사람	서버 쪽은 빈 메서드 — 화면은 클라이언트가 연다
 11948267fbff	8964a9d65145	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 8151f6fb1d89	ef1ef1ed4e80	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
+0337e23d2169	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+491d7827a67f	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+ee5e79f95777	a64e36abbdee	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 84572fd7de78	1d5fe31f2efc	해당없음	사람	클라이언트 그리기 전용
 252d34a4f73c	fd1541524c29	해당없음	사람	클라이언트 애니메이션
 46d2116dcc70	9020108b7920	해당없음	사람	클라이언트 애니메이션
