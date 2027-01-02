@@ -1088,7 +1088,7 @@ gi3=3
 ofo=[10, 11, 9, 12, 8, 13, 7, 14, 6, 15, 5, 16, 4, 17, 3, 18, 2, 19, 1, 20, 0]
 ofo2=[2, 5, 8, 11, 14, 17, 20]
 ofo3=[19, 15, 11, 7, 3]
-ofo4=[]
+ofo4=[20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
 e.atan2 NaN,NaN=NaN
 e.len NaN,NaN=NaN
 e.nd NaN,NaN=NaN
@@ -1401,8 +1401,8 @@ e.nf rev=3.0
 e.nd same=2.0
 e.nd rev=3.0
 e.ni after=640
-e.ofo bounds=IllegalArgumentException:upperbound 0 expected to be > lowerBound 10
-e.ofo steps=IllegalArgumentException:steps expected to be >= 1, was 0
+e.ofo bounds=IllegalArgumentException:upperBound 0 expected to be > lowerBound 10
+e.ofo steps=IllegalArgumentException:step size expected to be >= 1, was 0
 e.ofo small=[0]
 e.q=-8
 e.uuid=bb1ad573-19b8-4cd8-a8fb-0e6f684df992
