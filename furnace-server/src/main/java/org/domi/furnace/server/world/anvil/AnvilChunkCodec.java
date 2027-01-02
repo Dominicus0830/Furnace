@@ -440,12 +440,13 @@ public final class AnvilChunkCodec {
                 // 블록 엔티티 하나가 이상해도 청크 전체 로드가 실패하면 안 된다(실패한 청크는 영구 로드 불가가 됐었다).
                 try {
                     NbtCompound be = (NbtCompound) o;
-                    // 바닐라는 좌표가 이 청크 밖이면 승격하지 않는다. 좌표가 없으면 (0,0,0) 으로 이 청크에 붙이지 말고 건너뛴다.
-                    if (!be.containsNumber("x") || !be.containsNumber("y") || !be.containsNumber("z")
-                            || (root.containsNumber("xPos") && (be.getInt("x") >> 4) != root.getInt("xPos"))
-                            || (root.containsNumber("zPos") && (be.getInt("z") >> 4) != root.getInt("zPos"))) {
-                        org.slf4j.LoggerFactory.getLogger(AnvilChunkCodec.class).warn(Lang.t("codec.be-position-missing", be.tags().get("id")));
-                        continue;
+                    // BlockEntity.getPosFromTag: 좌표가 이 청크 밖이면 청크 안 같은 자리로 고쳐 붙인다(없는 좌표는 0 으로 읽는다).
+                    if (root.containsNumber("xPos") && root.containsNumber("zPos")
+                            && ((be.getInt("x") >> 4) != root.getInt("xPos") || (be.getInt("z") >> 4) != root.getInt("zPos"))) {
+                        org.slf4j.LoggerFactory.getLogger(AnvilChunkCodec.class).warn("Block entity {} found in a wrong chunk, expected position from chunk [{}, {}]",
+                                be.tags().get("id"), root.getInt("xPos"), root.getInt("zPos"));
+                        be.putInt("x", root.getInt("xPos") * 16 + (be.getInt("x") & 15));
+                        be.putInt("z", root.getInt("zPos") * 16 + (be.getInt("z") & 15));
                     }
                     String id = be.tags().get("id") instanceof String s ? s : null;
                     if (LEGACY_CHEST_ID.equals(id)) {
