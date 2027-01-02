@@ -200,6 +200,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType STRIDER = of("minecraft:strider", 0.9F, 1.7F, 1.7F * 0.85F, 10, 3, true, true);
 
     /** IRON_GOLEM: sized(1.4F, 2.7F). */
+    public static final EntityType COPPER_GOLEM = of("minecraft:copper_golem", 0.49F, 0.98F, 0.8125F, 10, 3, true, false);
     public static final EntityType IRON_GOLEM = of("minecraft:iron_golem", 1.4F, 2.7F, 2.7F * 0.85F, 10, 3, true, false);
 
     /** SNOW_GOLEM: sized(0.7F, 1.9F).eyeHeight(1.7). */

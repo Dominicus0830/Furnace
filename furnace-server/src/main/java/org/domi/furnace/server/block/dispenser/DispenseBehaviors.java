@@ -453,7 +453,8 @@ public final class DispenseBehaviors {
     /** CarvedPumpkinBlock.canSpawnGolem: 눈 골렘 바탕(" ", "#", "#") 또는 철 골렘 바탕("~ ~", "###", "~#~")이 24 방향 중 하나로 맞다. */
     static boolean canSpawnGolem(BlockLevel level, Pos p) {
         return BlockPatternFind.find(level, p, new String[] {" ", "#", "#"}, st -> B.is(st, "snow_block"), st -> false) != null
-                || BlockPatternFind.find(level, p, new String[] {"~ ~", "###", "~#~"}, st -> B.is(st, "iron_block"), st -> false) != null;
+                || BlockPatternFind.find(level, p, new String[] {"~ ~", "###", "~#~"}, st -> B.is(st, "iron_block"), st -> false) != null
+                || BlockPatternFind.find(level, p, new String[] {" ", "#"}, st -> B.isTag(st, "minecraft:copper"), st -> false) != null;
     }
 
     /** WitherSkullBlock.canSpawnMob(위더 해골): 바닥 + 2 이상, 평화로움 아님, 위더 바탕("   ", "###", "~#~")이 맞다. */

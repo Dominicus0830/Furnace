@@ -185,7 +185,7 @@ public final class LiveGrid {
         }
         // 아이템이 든 상자(구조물 템플릿): 생성 상자와 달리 바로 상자 블록 엔티티로 — 안 그러면 청크를 다시 읽기 전까지 열 수 없다
         if (("minecraft:chest".equals(id) || "minecraft:trapped_chest".equals(id)) && tag.contains("Items") && tag.getList("Items").size() > 0
-                && id.equals(org.domi.furnace.server.block.Blocks.get().nameOfState(level.getBlockState(pos)))) {
+                && id.equals(ChestBlockEntity.typeFor(level.getBlockState(pos)))) {
             var chest = ChestBlockEntity.empty(id, x, y, z);
             chest.loadWithBukkitValues(tag);
             chest.loadComponents(tag);

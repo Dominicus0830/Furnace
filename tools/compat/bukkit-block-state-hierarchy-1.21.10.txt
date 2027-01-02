@@ -54,6 +54,11 @@ T crafter CraftCrafter CraftLootable org.bukkit.block.Crafter
 T trial_spawner CraftTrialSpawner CraftBlockEntityState org.bukkit.block.TrialSpawner
 T vault CraftVault CraftBlockEntityState org.bukkit.block.Vault
 T creaking_heart CraftCreakingHeart CraftBlockEntityState org.bukkit.block.CreakingHeart
+# 아래 네 종류의 Craft 클래스·인터페이스는 아직 없다(compat-api·compat-nms 묶음 몫). 지금 서버는 CraftBlockEntityState 로 준다.
+T copper_golem_statue CraftCopperGolemStatue CraftBlockEntityState org.bukkit.block.CopperGolemStatue
+T shelf CraftShelf CraftBlockEntityState org.bukkit.block.Shelf
+T test_block CraftTestBlock CraftBlockEntityState org.bukkit.block.TestBlock
+T test_instance_block CraftTestInstanceBlock CraftBlockEntityState org.bukkit.block.TestInstanceBlock
 I org.bukkit.block.TileState org.bukkit.block.BlockState
 I org.bukkit.block.Lockable
 I org.bukkit.block.Lidded

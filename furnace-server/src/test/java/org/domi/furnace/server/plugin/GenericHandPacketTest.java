@@ -139,7 +139,7 @@ class GenericHandPacketTest {
                         "number_format", Optional.of(s("type", "minecraft:styled", "style", style))))));
         vanilla("055374657665036f626a0701080002486901020800024869", raw(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
                 "display", Optional.of(Text.text("Hi")), "number_format", Optional.of(s("type", "minecraft:fixed", "value", Text.text("Hi")))));
-        vanilla("0000004000009ffb2c0a00", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
+        vanilla("0000004000009ffb2d0a00", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
         // 이름공간 없는 형식 이름은 minecraft: 로 읽힌다
         java.util.function.Function<PacketStruct, Raw> score = nf -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
                 "display", Optional.empty(), "number_format", Optional.of(nf));

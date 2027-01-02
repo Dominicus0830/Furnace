@@ -242,9 +242,9 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
         if (stateId < 0 || stateId >= blocks.stateCount() || !BlockInfo.get().hasBlockEntity(stateId)) return null;
         String name = blocks.nameOfState(stateId);
         // 상자·덫 상자는 Furnace 에서 자기 틀로 만들고, 삐걱거리는 심장은 아직 블록 엔티티 틀이 없다 — 종류는 바닐라대로.
+        String chestType = org.domi.furnace.server.world.ChestBlockEntity.typeFor(stateId);
+        if (chestType != null) return chestType;
         return switch (name) {
-            case "minecraft:chest" -> "minecraft:chest";
-            case "minecraft:trapped_chest" -> "minecraft:trapped_chest";
             case "minecraft:creaking_heart" -> name;
             case "minecraft:moving_piston" -> "minecraft:piston";
             default -> {
@@ -260,8 +260,8 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
         if (stateId < 0 || stateId >= blocks.stateCount() || !BlockInfo.get().hasBlockEntity(stateId)) return null;
         var origin = new org.domi.furnace.server.block.Pos(0, 0, 0);
         String name = blocks.nameOfState(stateId);
-        org.domi.furnace.server.block.entity.BlockEntity be = switch (name) {
-            case "minecraft:chest", "minecraft:trapped_chest" -> org.domi.furnace.server.world.ChestBlockEntity.empty(name, 0, 0, 0);
+        String chestType = org.domi.furnace.server.world.ChestBlockEntity.typeFor(stateId);
+        org.domi.furnace.server.block.entity.BlockEntity be = chestType != null ? org.domi.furnace.server.world.ChestBlockEntity.empty(chestType, 0, 0, 0) : switch (name) {
             case "minecraft:creaking_heart" -> null;   // 갓 만든 것은 저장할 것이 없다
             case "minecraft:moving_piston" -> null;      // 바닐라 MovingPistonBlock.newBlockEntity 는 null
             default -> BlockBehaviors.of(stateId).newBlockEntity(origin, stateId);

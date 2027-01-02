@@ -1258,7 +1258,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 var diff = getCurrentDifficultyAt(strike);
                 double horseChance = game().d(org.domi.furnace.server.config.game.GameKeys.SKELETON_HORSE_CHANCE);   // -1 = 바닐라 0.01
                 boolean trap = gameRule("doMobSpawning") && random.nextDouble() < diff.effectiveDifficulty() * (horseChance < 0 ? 0.01 : horseChance)
-                        && !B.is(getBlockState(strike.below()), "lightning_rod");
+                        && !B.isTag(getBlockState(strike.below()), "minecraft:lightning_rods");
                 if (trap) {
                     var horse = new org.domi.furnace.server.entity.SkeletonHorse(this, nextEntityId());
                     horse.setTrap(true);
@@ -2557,6 +2557,17 @@ public abstract class ChunkLevel implements BlockLevel {
         clear.run();
         org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, golem, 5.0);   // 바닐라: 골렘 상자 5칸 안 플레이어에게 summoned_entity
         return true;
+    }
+
+    @Override
+    public void spawnCopperGolem(Pos pumpkin, int weather, Runnable clear, Runnable replace) {
+        var golem = new org.domi.furnace.server.entity.CopperGolem(this, nextEntityId());
+        golem.moveTo(pumpkin.x() + 0.5, pumpkin.y() + 0.05, pumpkin.z() + 0.5, 0.0F, 0.0F);
+        if (!addFreshEntity(golem.spawnReason("BUILD_COPPERGOLEM"))) return;   // 막히면 블록은 그대로(Paper)
+        clear.run();
+        org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, golem, 5.0);
+        replace.run();
+        golem.spawn(weather);
     }
 
     @Override

@@ -117,6 +117,15 @@ public final class MemoryModuleType<U> {
         }
     };
 
+    static final Codec<java.util.Set<GlobalPos>> GLOBAL_POS_SET = new Codec<>() {
+        public Object encode(java.util.Set<GlobalPos> set) { return GLOBAL_POS_LIST.encode(new ArrayList<>(set)); }
+
+        public java.util.Set<GlobalPos> decode(Object o) {
+            List<GlobalPos> l = GLOBAL_POS_LIST.decode(o);
+            return l == null ? null : new java.util.HashSet<>(l);
+        }
+    };
+
     // ---- 종류(바닐라 이름)
     public static final MemoryModuleType<Void> DUMMY = of("dummy");
     public static final MemoryModuleType<GlobalPos> HOME = of("home", GLOBAL_POS);
@@ -224,4 +233,7 @@ public final class MemoryModuleType<U> {
     public static final MemoryModuleType<Unit> BREEZE_JUMP_INHALING = of("breeze_jump_inhaling", UNIT);
     public static final MemoryModuleType<Pos> BREEZE_JUMP_TARGET = of("breeze_jump_target", BLOCK_POS);
     public static final MemoryModuleType<Unit> BREEZE_LEAVING_WATER = of("breeze_leaving_water", UNIT);
+    public static final MemoryModuleType<java.util.Set<GlobalPos>> VISITED_BLOCK_POSITIONS = of("visited_block_positions", GLOBAL_POS_SET);
+    public static final MemoryModuleType<java.util.Set<GlobalPos>> UNREACHABLE_TRANSPORT_BLOCK_POSITIONS = of("unreachable_transport_block_positions", GLOBAL_POS_SET);
+    public static final MemoryModuleType<Integer> TRANSPORT_ITEMS_COOLDOWN_TICKS = of("transport_items_cooldown_ticks");
 }

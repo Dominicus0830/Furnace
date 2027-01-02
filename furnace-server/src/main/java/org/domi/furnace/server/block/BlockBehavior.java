@@ -66,12 +66,16 @@ public class BlockBehavior {
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {}
 
-    /** onRemove 기본: 블록 엔티티가 있던 블록이 다른 블록이 되면 블록 엔티티를 지운다. */
+    /** shouldChangedStateKeepBlockEntity: 옛 상태에서 이 블록으로 바뀔 때 블록 엔티티를 그대로 두는가(구리 상자·조각상의 산화·왁스·긁기). */
+    public boolean shouldChangedStateKeepBlockEntity(int oldState) { return false; }
+
     /** EntityBlock.newBlockEntity — 블록 엔티티를 가진 블록이 만든다(아직 이식하지 않은 종류는 null). */
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return null; }
 
+    /** onRemove 기본: 블록 엔티티가 있던 블록이 다른 블록이 되면 블록 엔티티를 지운다(새 블록이 이어받지 않는 한). */
     public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (INFO.hasBlockEntity(state) && BLOCKS.blockOf(newState) != block) level.removeBlockEntity(pos);
+        if (INFO.hasBlockEntity(state) && BLOCKS.blockOf(newState) != block
+                && !BlockBehaviors.of(newState).shouldChangedStateKeepBlockEntity(state)) level.removeBlockEntity(pos);
     }
 
     // ------------------------------------------------------------------ 파괴
@@ -265,6 +269,9 @@ public class BlockBehavior {
     public boolean hasAnalogOutputSignal(int state) { return INFO.hasAnalogOutputSignal(state); }
 
     public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) { return 0; }
+
+    /** side: 비교기가 있는 쪽. 면에 따라 값이 다른 블록(선반)만 덮어쓴다. */
+    public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos, int side) { return getAnalogOutputSignal(state, level, pos); }
 
     /** isRedstoneConductor(state, level, pos). 상태만으로 정해진다 — 신호 계산이 표({@link BlockInfo#redstoneConductor})를 바로 읽으므로 덮지 못하게 한다. */
     public final boolean isRedstoneConductor(int state, BlockLevel level, Pos pos) { return INFO.redstoneConductor(state); }

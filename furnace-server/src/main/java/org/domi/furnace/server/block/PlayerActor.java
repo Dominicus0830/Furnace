@@ -42,6 +42,15 @@ public class PlayerActor implements BlockActor {
     @Override public boolean isCreative() { return player.gameMode() == GameMode.CREATIVE; }
     @Override public int permissionLevel() { return permissionLevel; }
     @Override public ItemStack itemInHand(int hand) { return hands[hand]; }
+
+    @Override public int selectedSlot() { return player.inventory().selected(); }
+
+    @Override public ItemStack inventoryItem(int index) { return player.inventory().get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(index)); }
+
+    @Override
+    public void setInventoryItem(int index, ItemStack stack) {
+        player.inventory().set(org.domi.furnace.server.entity.PlayerInventory.windowSlot(index), stack);
+    }
     @Override public void resyncVitals() { player.send(player.vitals().currentHealthPacket()); }
     @Override public void resyncHands() { org.domi.furnace.server.plugin.ClientResync.hands(player); }
 

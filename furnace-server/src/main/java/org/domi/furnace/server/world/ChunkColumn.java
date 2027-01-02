@@ -903,8 +903,9 @@ public final class ChunkColumn {
             int s = blocks.defaultState(b);
             t[b] = org.domi.furnace.server.block.BlockBehaviors.ofBlock(b).newBlockEntity(origin, s) != null;
         }
-        t[blocks.block("minecraft:chest")] = true;
-        t[blocks.block("minecraft:trapped_chest")] = true;
+        for (int b = 0; b < t.length; b++) {
+            if (org.domi.furnace.server.block.BlockBehaviors.ofBlock(b) instanceof org.domi.furnace.server.block.types.ChestBlock) t[b] = true;
+        }
         return HAS_BE = t;
     }
 
@@ -999,10 +1000,7 @@ public final class ChunkColumn {
         if (generatedBlockEntities != null && generatedBlockEntities.remove(blockEntityKey(lx, y, lz)) != null) touch();
     }
 
-    private static String chestIdOf(int state) {
-        String n = org.domi.furnace.server.block.Blocks.get().nameOfState(state);
-        return "minecraft:chest".equals(n) || "minecraft:trapped_chest".equals(n) ? n : null;
-    }
+    private static String chestIdOf(int state) { return ChestBlockEntity.typeFor(state); }
 
     /** 그 칸 블록이 NBT 의 상자 종류와 같은가(BlockEntityType.isValid). */
     private static boolean chestMatches(int state, Object id) { return id.equals(chestIdOf(state)); }
