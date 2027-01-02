@@ -1122,7 +1122,6 @@ d85d7c05740b	4b422f54e4c2	옮김	사람	entity.LivingEntity#getItemBlockingWith
 459b204a2f5c	2611df527e2a	옮김	이름	entity.LivingEntity#getLastHurtByMob
 f4575635be95	08cac73e1284	옮김	사람	entity.LivingEntity#getViewYRot
 85dd65a821c3	d6a39823b1b5	옮김	사람	entity.LivingEntity#hurtByInner
-d27db3ae20df	d53cdcbf204e	옮김	이름	entity.LivingEntity#hurtCurrentlyUsedShield
 8cfe27b0bd3c	f4580dd35cbc	옮김	사람	entity.LivingEntity#isBlocking
 4ac4ddff03db	0e0acaba7a4e	옮김	주석	entity.LivingEntity#isInWall
 158f173c2f55	85a3362168ac	옮김	사람	entity.LivingEntity#isInvulnerableTo
@@ -1653,11 +1652,6 @@ db1e76a58660	9af85298ec0d	옮김	이름	entity.Sheep#getRandomSheepColor
 781950552ffe	f42c274a280b	옮김	사람	entity.Sheep#interact
 96735bab4954	286ee8c2cad8	옮김	이름	entity.Sheep#readAdditionalSaveData
 75ecc7d0f03b	adfff5107e88	옮김	사람	entity.Sheep#shear
-8ff0c78af408	7c26ded21652	옮김	사람	entity.Shields#blockUsingShield
-9288df758de9	bf175385d1da	옮김	사람	entity.Shields#disableShield
-f36bb71dba9d	7557a66fbd0c	옮김	주석	entity.Shields#hurtCurrentlyUsedShield
-5bd69777e31b	b37ca0e5a7fc	옮김	주석	entity.Shields#isAxe
-b954f6ce6882	865e7bd58483	옮김	사람	entity.Shields#isDamageSourceBlocked
 242b63612118	d5b4ebbe4df2	옮김	사람	entity.Shulker
 5f21a13f8e5f	709d9e518a57	옮김	사람	entity.Shulker
 64e04ccbed95	c5540702a867	옮김	사람	entity.Shulker
@@ -2389,17 +2383,23 @@ cd50ccd52b1a	dad3e691a742	표	사람	tables
 1b052f6d9b66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b53e3747e1f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 274771ce45f1	-	해당없음	사람	1.21.8 에서 사라져 정리함
+5bd69777e31b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 7df763250757	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8a2666c4bfe9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8fdc3acf4e24	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8ff0c78af408	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9288df758de9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 a58e7e6284b2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b954f6ce6882	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c36dfd8a4ab4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c4bde354a4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c59b6af3cd53	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c6018940d7dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c824c3c4537b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d27db3ae20df	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e2898c3f2e5b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e5a7f2f79c66	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f36bb71dba9d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 45460b10e1eb	476759fd02c3	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 eef90c52dd82	44f2233860f1	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 3e198352d103	24ddd656b58d	해당없음	사람	Furnace 는 버섯소 종류를 이름 문자열로 들고 버섯은 전리품 표가 준다

@@ -4,6 +4,4 @@ org.domi.furnace.server.block.SignBlockEntityTest#emptyHandOpensEditorThenUpdate
 org.domi.furnace.server.block.SignBlockEntityTest#signTextFilteredWrittenOnlyWhenDifferent
 org.domi.furnace.server.command.ComponentUtilsTest#formatListSingleIsTheDisplayNameAndManyAreJoined
 org.domi.furnace.server.command.ComponentUtilsTest#singleSelectorResultMergesTheSelectorStyle
-org.domi.furnace.server.item.ItemNamesTest#displayNameWrapsAndColors
-org.domi.furnace.server.item.ItemNamesTest#potionAndItemNameComponents
 org.domi.furnace.server.scores.ScoreboardTest#packetBytes

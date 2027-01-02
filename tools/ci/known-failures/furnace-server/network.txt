@@ -5,7 +5,6 @@ org.domi.furnace.server.entity.EntityInventoryMenuTest#horseScreenOpenBytes
 org.domi.furnace.server.entity.EntityTrackerPacketsTest#hangingEntitiesSpawnAtTheirBlock
 org.domi.furnace.server.entity.EntityTrackerPacketsTest#typesThatNeverTrackDeltas
 org.domi.furnace.server.loot.NetworkComponentsTest#encodesLikeVanilla
-org.domi.furnace.server.menu.CrafterMenuTest#menuTypeIdAndOpenScreenBytes
 org.domi.furnace.server.net.ConnectionInputTest#chestClickOutOfReach_isDropped_closesContainer_noChunkLoad
 org.domi.furnace.server.net.ConnectionInputTest#chestMenu_fullFlow_openTakeMoveClose
 org.domi.furnace.server.net.ConnectionInputTest#componentItems_areDecodedAndKept
