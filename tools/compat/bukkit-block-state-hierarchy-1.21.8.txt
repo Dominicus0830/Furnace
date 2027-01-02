@@ -53,9 +53,9 @@ T brushable_block CraftBrushableBlock CraftBlockEntityState org.bukkit.block.Bru
 T crafter CraftCrafter CraftLootable org.bukkit.block.Crafter
 T trial_spawner CraftTrialSpawner CraftBlockEntityState org.bukkit.block.TrialSpawner
 T vault CraftVault CraftBlockEntityState org.bukkit.block.Vault
-# 시험 블록 둘(1.21.5+)은 Bukkit 에 전용 인터페이스가 없어 TileState 만 둔다(클래스 이름은 가정 — Paper 1.21.8 원문으로 확인 못 함).
-T test_block CraftTestBlock CraftBlockEntityState org.bukkit.block.TileState
-T test_instance_block CraftTestInstanceBlock CraftBlockEntityState org.bukkit.block.TileState
+# 시험 블록 둘(1.21.5+)은 전용 Craft 클래스·인터페이스를 아직 두지 않는다(Bukkit API 의 TestBlock·TestInstanceBlock 이 furnace-api 에 없다). 일반 블록 엔티티 상태로 만든다.
+T test_block CraftBlockEntityState CraftBlockState org.bukkit.block.TileState
+T test_instance_block CraftBlockEntityState CraftBlockState org.bukkit.block.TileState
 T creaking_heart CraftCreakingHeart CraftBlockEntityState org.bukkit.block.CreakingHeart
 I org.bukkit.block.TileState org.bukkit.block.BlockState
 I org.bukkit.block.Lockable
