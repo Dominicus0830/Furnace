@@ -51,7 +51,6 @@ ref net.minecraft.core.dispenser.BlockSource
 ref net.minecraft.core.dispenser.DispenseItemBehavior
   dispense
 class net.minecraft.world.level.block.DispenserBlock
-  eventFired = false
   DISPENSER_REGISTRY = org.domi.furnace.compat.nms.NmsDispenserRegistry.create()   # 아이템 → 발사기 동작: 플러그인 put 은 서버 발사기에 후크로, get 은 서버 동작 감싸개(12-20)
 class net.minecraft.world.level.block.LiquidBlock
   stateCache:Ljava/util/List; => NmsBlockFields.liquidStates pure
@@ -138,7 +137,8 @@ class net.minecraft.world.level.block.ChorusFlowerBlock
 class net.minecraft.world.level.block.BrushableBlock
   turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
 class net.minecraft.world.level.block.CrossCollisionBlock
-  stateToIndex:Lit/unimi/dsi/fastutil/objects/Object2IntMap; => NmsBlockFields.crossIndexes pure
+  shapes:Ljava/util/function/Function; => NmsBlockFields.crossShapes pure
+  collisionShapes:Ljava/util/function/Function; => NmsBlockFields.crossCollisionShapes pure
   PROPERTY_BY_DIRECTION = org.domi.furnace.compat.nms.NmsBlockFields.horizontalProperties()
 class net.minecraft.world.level.block.StairBlock
   base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
@@ -274,7 +274,7 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetType
   XYZ
 class net.minecraft.world.level.block.AmethystClusterBlock
   height:F => NmsBlockFields.amethystHeight pure
-  aabbOffset:F => NmsBlockFields.amethystAabbOffset pure
+  width:F => NmsBlockFields.amethystWidth pure
 ref net.minecraft.util.ColorRGBA
   <init>(I)V
 class net.minecraft.world.level.block.ColoredFallingBlock

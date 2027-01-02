@@ -71,11 +71,9 @@ class PortBridgePlayerValuesTest {
 
     @Test
     void respawnAndActionLines() {
-        assertNull(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getRespawnPosition(handle)), "리스폰 자리가 없으면 null");
+        assertNull(onOwner(() -> org.domi.furnace.compat.nms.NmsPlayerState.respawnConfig(handle)), "리스폰 자리가 없으면 null");
         onOwner(() -> { sp.vitals().setRespawnPosition("minecraft:overworld", new int[] {1, 70, -3}, 90.0f, true); return null; });
-        assertEquals(new net.minecraft.core.BlockPos(1, 70, -3), onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getRespawnPosition(handle)));
-        assertEquals(90.0f, onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getRespawnAngle(handle)));
-        assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$isRespawnForced(handle)));
+        assertEquals(new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(1, 70, -3), 90.0f, true), onOwner(() -> org.domi.furnace.compat.nms.NmsPlayerState.respawnConfig(handle)));
         long t0 = onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getLastActionTime(handle));
         onOwner(() -> { ServerCommandsStatsPorts.ServerPlayer$resetLastActionTime(handle); return null; });
         assertTrue(onOwner(() -> ServerCommandsStatsPorts.ServerPlayer$getLastActionTime(handle)) >= t0);

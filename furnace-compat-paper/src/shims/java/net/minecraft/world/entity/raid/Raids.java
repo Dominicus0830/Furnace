@@ -21,7 +21,7 @@ class Raids {
     private final ServerLevel level;
     private final Map<Integer, Raid> furnaceViews = new java.util.concurrent.ConcurrentHashMap<>();
     /** 플러그인이 만든 목록의 표. 월드의 목록이면 null. */
-    private final Map<Integer, Raid> own;
+    private final it.unimi.dsi.fastutil.ints.Int2ObjectMap<Raid> own;
     private int ownNextId = 1;
     private int ownTick;
 
@@ -34,7 +34,7 @@ class Raids {
     /** 바닐라 생성자: 월드와 따로 노는 빈 목록. */
     public Raids(ServerLevel world) {
         this.level = world;
-        this.own = new HashMap<>();
+        this.own = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
         setDirty();
     }
 
@@ -57,14 +57,14 @@ class Raids {
     }
 
     /** 호환 모듈 전용(필드 {@code raidMap}): 따로 노는 목록이면 그 표 자체, 월드의 목록이면 지금 습격들의 바꿀 수 없는 사본(모든 region 에 물어 모은다). */
-    public Map<Integer, Raid> furnaceRaidMap() {
+    public it.unimi.dsi.fastutil.ints.Int2ObjectMap<Raid> furnaceRaidMap() {
         if (own != null) return own;
-        Map<Integer, Raid> out = new HashMap<>();
+        var out = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Raid>();
         for (var r : level.getWorld().getRaids()) {
             var info = ((org.bukkit.craftbukkit.CraftRaid) r).furnaceSeen();
             out.put(info.id(), furnaceViewOf(info));
         }
-        return java.util.Collections.unmodifiableMap(out);
+        return it.unimi.dsi.fastutil.ints.Int2ObjectMaps.unmodifiable(out);
     }
 
     /** 바닐라: 번호의 습격(없으면 null). 월드의 목록에서 이미 비춘 것이 아니면 모든 region 에 물어 찾는다. */

@@ -495,7 +495,7 @@ public final class LoginStageProbe {
         same(List.of("ClientIntentionPacket", "ServerboundStatusRequestPacket", "ClientboundStatusResponsePacket"), List.copyOf(seen), "a plain netty handler");
     }
 
-    /** 로그인 이벤트 때의 플레이어: 게임 연결은 아직 없고 {@code transferCookieConnection} 이 로그인 처리기이며, 거기서 찾은 채널이 게임 중에도 같다. */
+    /** 로그인 이벤트 때의 플레이어: 게임 연결은 아직 없고 그 연결의 처리기는 로그인 처리기이며, 거기서 찾은 채널이 게임 중에도 같다. */
     private static void loginEvent(FurnaceTestServer server, int port, String name) throws Exception {
         var listener = new org.bukkit.event.Listener() {};
         var joining = new java.util.concurrent.atomic.AtomicReference<net.minecraft.server.level.ServerPlayer>();
@@ -504,18 +504,19 @@ public final class LoginStageProbe {
         org.bukkit.Bukkit.getPluginManager().registerEvent(org.bukkit.event.player.PlayerLoginEvent.class, listener, org.bukkit.event.EventPriority.NORMAL, (l, e) -> {
             var player = ((org.bukkit.craftbukkit.entity.CraftPlayer) ((org.bukkit.event.player.PlayerLoginEvent) e).getPlayer()).getHandle();
             same(true, player.connection == null, name + ": no game connection yet");
-            if (player.transferCookieConnection == null || player.transferCookieConnection.getClass() != net.minecraft.server.network.ServerLoginPacketListenerImpl.class) {
-                FAILURES.add(name + ": the login listener was " + player.transferCookieConnection);
+            // 1.21.7 부터 플레이어에 transferCookieConnection 이 없다 — 플러그인은 서버 연결 목록에서 프로필로 찾는다
+            net.minecraft.server.network.ServerLoginPacketListenerImpl login = null;
+            for (Connection c : net.minecraft.server.MinecraftServer.getServer().getConnection().getConnections()) {
+                if (c.getPacketListener() instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl found && player.getGameProfile().equals(found.authenticatedProfile)) login = found;
+            }
+            if (login == null) {
+                FAILURES.add(name + ": no login listener for the player");
                 return;
             }
-            var login = (net.minecraft.server.network.ServerLoginPacketListenerImpl) player.transferCookieConnection;
-            same(net.minecraft.network.ConnectionProtocol.LOGIN, login.getProtocol(), name + ": protocol");
-            same(false, login.isTransferred(), name + ": transferred");
-            same(player.getGameProfile(), login.authenticatedProfile, name + ": profile");
             same(true, login.connection.isConnected() && login.connection.channel.isActive(), name + ": connected");
             same(true, login.connection.getPacketListener() == login, name + ": packet listener");
             if (player.getBukkitEntity().getName().endsWith("Out")) {
-                login.kickPlayer(Component.literal("kicked at login"), org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN);
+                login.disconnect(Component.literal("kicked at login"));
                 return;
             }
             joining.set(player);
@@ -536,7 +537,7 @@ public final class LoginStageProbe {
                     c.enter();
                     var player = joining.get();
                     same(true, player != null && player.connection != null && player.connection.connection == link.get(), name + ": the same connection in the game");
-                    same(true, player != null && player.transferCookieConnection == player.connection, name + ": the game listener takes over");
+                    same(true, player != null && player.connection != null && link.get().getPacketListener() == player.connection, name + ": the game listener takes over");
                     same(true, sent.contains("ClientboundLoginFinishedPacket") && sent.contains("ClientboundLoginPacket"), name + ": a handler added at login sees " + sent);
                 }
                 return null;

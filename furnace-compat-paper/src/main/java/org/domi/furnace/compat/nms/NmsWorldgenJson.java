@@ -14,7 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.BiasedToBottomInt;
 import net.minecraft.util.valueproviders.ClampedInt;
 import net.minecraft.util.valueproviders.ClampedNormalFloat;
@@ -135,7 +135,7 @@ final class NmsWorldgenJson {
             case "minecraft:clamped_normal" -> ClampedNormalInt.of(o.get("mean").getAsFloat(), o.get("deviation").getAsFloat(),
                     o.get("min_inclusive").getAsInt(), o.get("max_inclusive").getAsInt());
             case "minecraft:weighted_list" -> {
-                SimpleWeightedRandomList.Builder<IntProvider> b = SimpleWeightedRandomList.builder();
+                WeightedList.Builder<IntProvider> b = WeightedList.builder();
                 for (JsonElement w : o.getAsJsonArray("distribution")) {
                     JsonObject entry = w.getAsJsonObject();
                     b = b.add(intProvider(entry.get("data")), entry.get("weight").getAsInt());
@@ -173,7 +173,7 @@ final class NmsWorldgenJson {
             case "minecraft:trapezoid" -> TrapezoidHeight.of(anchor(o.get("min_inclusive")), anchor(o.get("max_inclusive")),
                     o.has("plateau") ? o.get("plateau").getAsInt() : 0);
             case "minecraft:weighted_list" -> {
-                SimpleWeightedRandomList.Builder<HeightProvider> b = SimpleWeightedRandomList.builder();
+                WeightedList.Builder<HeightProvider> b = WeightedList.builder();
                 for (JsonElement w : o.getAsJsonArray("distribution")) {
                     JsonObject entry = w.getAsJsonObject();
                     b = b.add(height(entry.get("data")), entry.get("weight").getAsInt());

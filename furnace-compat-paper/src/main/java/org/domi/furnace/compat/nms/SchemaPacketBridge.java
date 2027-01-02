@@ -357,7 +357,7 @@ public final class SchemaPacketBridge {
         return m;
     }
 
-    /** changedSlots(Int2ObjectMap&lt;ItemStack&gt; — 라이브러리 맵) → 목록 {slot, item}, 나머지 필드는 범용(바뀐 칸 목록이 들고 있는 아이템보다 먼저 나가는 순서는 서버 코덱이 맞춘다). */
+    /** changedSlots(Int2ObjectMap&lt;HashedStack&gt; — 라이브러리 맵) → 목록 {slot, item}, 나머지 필드는 범용. */
     private static LinkedHashMap<String, Object> containerClick(Object[] v, Plan p, String at) {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         for (String n : List.of("container_id", "state_id", "slot_num", "button_num", "click_type")) m.put(n, g(v, p, p.names().indexOf(n), at));
@@ -365,14 +365,13 @@ public final class SchemaPacketBridge {
         List<Object> out = new ArrayList<>();
         for (var e : slots.int2ObjectEntrySet()) {
             String here = at + ".changed_slots[" + e.getIntKey() + "]";
-            if (!(need(e.getValue(), here) instanceof net.minecraft.world.item.ItemStack is)) throw new IllegalArgumentException(here + " must be an ItemStack: " + e.getValue());
             LinkedHashMap<String, Object> s = new LinkedHashMap<>();
             s.put("slot", e.getIntKey());
-            s.put("item", is.furnaceValue());
+            s.put("item", NmsHashedStacks.toFurnace(need(e.getValue(), here), here));
             out.add(PacketStruct.of(s));
         }
         m.put("changed_slots", out);
-        m.put("carried_item", g(v, p, p.names().indexOf("carried_item"), at));
+        m.put("carried_item", NmsHashedStacks.toFurnace(need(v[p.names().indexOf("carried_item")], at + ".carried_item"), at + ".carried_item"));
         return m;
     }
 
@@ -382,7 +381,7 @@ public final class SchemaPacketBridge {
         for (String n : List.of("pos", "update_type", "mode", "name", "offset")) m.put(n, g(v, p, p.names().indexOf(n), at));
         var size = (net.minecraft.core.Vec3i) need(v[p.names().indexOf("size")], at + ".size");
         m.put("size", new org.domi.furnace.api.world.BlockPos(size.getX(), size.getY(), size.getZ()));
-        for (String n : List.of("mirror", "rotation", "data", "integrity", "seed", "ignore_entities", "show_air", "show_bounding_box")) {
+        for (String n : List.of("mirror", "rotation", "data", "integrity", "seed", "ignore_entities", "strict", "show_air", "show_bounding_box")) {
             m.put(n, g(v, p, p.names().indexOf(n), at));
         }
         return m;
@@ -483,6 +482,21 @@ public final class SchemaPacketBridge {
      * method, name, players, parameters → name method parameters players. 바닐라 write 는 method 0·2 일 때만 parameters(없으면 실패),
      * 0·3·4 일 때만 players 를 쓴다 — 나머지는 버린다.
      */
+    /** 상수 이름 → 바닐라 name 필드 값(HIDE_FOR_OTHER_TEAMS → hideForOtherTeams). 서버 코덱이 쓰는 값이다. */
+    static String ruleName(String constant) {
+        StringBuilder out = new StringBuilder();
+        boolean upper = false;
+        for (char c : constant.toCharArray()) {
+            if (c == '_') {
+                upper = true;
+                continue;
+            }
+            out.append(upper ? c : Character.toLowerCase(c));
+            upper = false;
+        }
+        return out.toString();
+    }
+
     private static LinkedHashMap<String, Object> playerTeam(Object[] v, Plan p, String at) {
         int method = (Integer) v[0];
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
@@ -494,7 +508,8 @@ public final class SchemaPacketBridge {
             PacketStruct ps = (PacketStruct) ((Optional<?>) g(v, p, 3, at)).orElseThrow();
             LinkedHashMap<String, Object> q = new LinkedHashMap<>();
             for (String n : List.of("display_name", "options", "nametag_visibility", "collision_rule", "color", "player_prefix", "player_suffix")) {
-                q.put(n, ps.asMap().get(n));
+                Object q1 = ps.asMap().get(n);
+                q.put(n, n.equals("nametag_visibility") || n.equals("collision_rule") ? ruleName((String) q1) : q1);
             }
             m.put("parameters", Optional.of(PacketStruct.of(q)));
         } else {

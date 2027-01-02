@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BeaconBlockEntity;
+import net.minecraft.world.level.block.entity.BeaconBeamOwner;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -24,21 +24,21 @@ public final class NmsBeaconBeams {
         if (level == null) return out;
         BlockPos pos = be.getBlockPos();
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ());
-        Object section = null;
+        BeaconBeamOwner.Section section = null;
         int color = 0;
         for (BlockPos p = pos; p.getY() <= top; p = p.above()) {
             var state = level.getBlockState(p);
             DyeColor dye = beamColor(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
             if (dye != null) {
                 int next = dye.getTextureDiffuseColor();
-                if (out.size() > 1 && next == color) grow(section);
+                if (out.size() > 1 && next == color) section.increaseHeight();
                 else {
                     color = out.size() <= 1 ? next : average(color, next);
-                    section = new BeaconBlockEntity.BeaconBeamSection(color);
+                    section = new BeaconBeamOwner.Section(color);
                     out.add(section);
                 }
             } else if (section != null && (state.getLightBlock() < 15 || state.is(Blocks.BEDROCK))) {
-                grow(section);
+                section.increaseHeight();
             } else {
                 out.clear();
                 break;
@@ -59,15 +59,5 @@ public final class NmsBeaconBeams {
         int out = 0;
         for (int shift = 0; shift < 32; shift += 8) out |= (((a >>> shift & 255) + (b >>> shift & 255)) / 2) << shift;
         return out;
-    }
-
-    private static void grow(Object section) {
-        try {
-            var m = section.getClass().getDeclaredMethod("increaseHeight");
-            m.setAccessible(true);
-            m.invoke(section);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("BeaconBeamSection#increaseHeight", e);
-        }
     }
 }
