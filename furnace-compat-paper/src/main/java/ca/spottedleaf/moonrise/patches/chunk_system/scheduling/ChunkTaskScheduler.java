@@ -18,15 +18,15 @@ import org.domi.furnace.compat.nms.NmsChunkLoads;
  */
 public final class ChunkTaskScheduler {
 
-    public static final TicketType<Long> CHUNK_LOAD = TicketType.create("chunk_system:chunk_load", Long::compareTo);
+    public static final TicketType CHUNK_LOAD = org.domi.furnace.compat.nms.NmsTickets.type(Long::compareTo, 0L);
     private static final AtomicLong CHUNK_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> NON_FULL_CHUNK_LOAD = TicketType.create("chunk_system:non_full_load", Long::compareTo);
+    public static final TicketType NON_FULL_CHUNK_LOAD = org.domi.furnace.compat.nms.NmsTickets.type(Long::compareTo, 0L);
     private static final AtomicLong NON_FULL_CHUNK_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> ENTITY_LOAD = TicketType.create("chunk_system:entity_load", Long::compareTo);
+    public static final TicketType ENTITY_LOAD = org.domi.furnace.compat.nms.NmsTickets.type(Long::compareTo, 0L);
     private static final AtomicLong ENTITY_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> POI_LOAD = TicketType.create("chunk_system:poi_load", Long::compareTo);
+    public static final TicketType POI_LOAD = org.domi.furnace.compat.nms.NmsTickets.type(Long::compareTo, 0L);
     private static final AtomicLong POI_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> CHUNK_RELIGHT = TicketType.create("starlight:chunk_relight", Long::compareTo);
+    public static final TicketType CHUNK_RELIGHT = org.domi.furnace.compat.nms.NmsTickets.type(Long::compareTo, 0L);
     private static final AtomicLong CHUNK_RELIGHT_IDS = new AtomicLong();
 
     public final ServerLevel world;

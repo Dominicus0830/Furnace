@@ -22,6 +22,9 @@ record MessageSignature {
     @Override
     public int hashCode() { return java.util.Arrays.hashCode(this.bytes); }
 
+    /** 바닐라 1.21.5: 서명 한 개의 검사값. */
+    public int checksum() { return java.util.Arrays.hashCode(this.bytes); }
+
     @Override
     public String toString() { return java.util.Base64.getEncoder().encodeToString(this.bytes); }
 

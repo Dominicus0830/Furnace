@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundLightUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundLightUpdatePacketData;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.packet.GenericPacket;
 import org.domi.furnace.api.packet.PacketStruct;
@@ -17,7 +18,7 @@ import org.domi.furnace.api.packet.PacketTypes;
 
 /**
  * 청크·빛 패킷(level_chunk_with_light·light_update) Furnace 범용 패킷 ↔ shim(T-182, ProtocolLib MAP_CHUNK·LIGHT_UPDATE).
- * 범용 패킷의 모양은 서버 손 코덱(GenericComplex): chunk_data{heightmaps, buffer, block_entities_data[{packed_xz, y, type, tag}]},
+ * 범용 패킷의 모양은 서버 손 코덱(GenericComplex): chunk_data{heightmaps[{type, data(long[])}], buffer, block_entities_data[{packed_xz, y, type, tag}]},
  * light_data{sky_y_mask, block_y_mask, empty_sky_y_mask, empty_block_y_mask(long[]), sky_updates, block_updates(byte[] 목록)}.
  * 구역 데이터 바이트(buffer)는 해석하지 않고 그대로 넘긴다 — 리스너가 바꾼 바이트가 그대로 나간다.
  */
@@ -47,7 +48,11 @@ public final class ChunkPacketBridge {
     }
 
     private static ClientboundLevelChunkPacketData chunkData(PacketStruct s, String at) {
-        CompoundTag heightmaps = CompoundTag.fromFurnace((NbtCompound) need(s.get("heightmaps"), at + ".heightmaps"));
+        var heightmaps = new java.util.EnumMap<Heightmap.Types, long[]>(Heightmap.Types.class);
+        for (Object o : (List<?>) need(s.get("heightmaps"), at + ".heightmaps")) {
+            PacketStruct h = (PacketStruct) o;
+            heightmaps.put(Heightmap.Types.valueOf((String) h.get("type")), (long[]) h.get("data"));
+        }
         byte[] buffer = (byte[]) need(s.get("buffer"), at + ".buffer");
         List<Object> infos = new ArrayList<>();
         int n = 0;
@@ -99,7 +104,14 @@ public final class ChunkPacketBridge {
 
     private static PacketStruct chunkData(ClientboundLevelChunkPacketData d, String at) {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        m.put("heightmaps", need(d.getHeightmaps(), at + ".heightmaps").furnace());   // 바닐라도 null 이면 쓰다 실패한다
+        List<PacketStruct> heightmaps = new ArrayList<>();
+        need(d.getHeightmaps(), at + ".heightmaps").forEach((type, data) -> {   // 바닐라도 null 이면 쓰다 실패한다
+            LinkedHashMap<String, Object> h = new LinkedHashMap<>();
+            h.put("type", type.name());
+            h.put("data", data);
+            heightmaps.add(PacketStruct.of(h));
+        });
+        m.put("heightmaps", heightmaps);
         m.put("buffer", need(d.furnaceBuffer(), at + ".buffer"));
         List<PacketStruct> infos = new ArrayList<>();
         int n = 0;

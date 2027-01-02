@@ -244,19 +244,21 @@ public final class NmsMobValueFields {
         set(self, "ZombieVillager#tradeOffers", value == null ? null : NmsLinkedOffers.recipes(value));
     }
 
-    /** {@code ZombieVillager.gossips}: 주민 시절 소문의 저장 꼴(사본, 없으면 null). */
-    public static Tag gossips(ZombieVillager self) {
+    /** {@code ZombieVillager.gossips}: 주민 시절 소문(사본, 없으면 null). */
+    public static net.minecraft.world.entity.ai.gossip.GossipContainer gossips(ZombieVillager self) {
         String v = text(self, "ZombieVillager#gossips");
-        return v == null ? null : ((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(org.domi.furnace.api.nbt.Snbt.parse(v))).get("v");
+        if (v == null) return null;
+        Tag list = ((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(org.domi.furnace.api.nbt.Snbt.parse(v))).get("v");
+        return net.minecraft.world.entity.ai.gossip.GossipContainer.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, list).getOrThrow();
     }
 
-    public static void gossips(ZombieVillager self, Tag value) {
+    public static void gossips(ZombieVillager self, net.minecraft.world.entity.ai.gossip.GossipContainer value) {
         if (value == null) {
             set(self, "ZombieVillager#gossips", null);
             return;
         }
         var box = new net.minecraft.nbt.CompoundTag();
-        box.put("v", value);
+        box.put("v", net.minecraft.world.entity.ai.gossip.GossipContainer.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, value).getOrThrow());
         set(self, "ZombieVillager#gossips", box.toString());
     }
 }

@@ -133,7 +133,6 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   enteredLavaOnVehiclePosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredLavaOnVehiclePosition read=owner write
   wardenSpawnTracker:Lnet/minecraft/world/entity/monster/warden/WardenSpawnTracker; => org.domi.furnace.compat.nms.NmsLinkedWardenTracker.of read=any
   isChangingDimension => org.domi.furnace.compat.nms.NmsEntityServerFields.serverPlayerIsChangingDimension read=any write   # 포털로 옮긴 뒤 클라이언트가 위치를 확인할 때까지(12-22)
-  clientBrandName => org.domi.furnace.compat.nms.NmsEntityServerFields.playerClientBrandName read=any write
   # Paper 는 순찰대를 플레이어마다 세는 설정(기본 꺼짐)일 때만 쓴다. 그 설정이 없어 늘 처음 값이다(12-23)
   patrolSpawnDelay:I => client
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
@@ -145,7 +144,7 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   doCloseContainer -> @hand write
   setCamera(Lnet/minecraft/world/entity/Entity;)V -> @hand write
   # 리스폰 지점 바꾸기(2026-12-20): 이벤트 두 개·알림·값 쓰기를 서버 PlayerVitals 가 Paper 순서로 한다
-  setRespawnPosition(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/BlockPos;FZZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z -> @hand write
+  setRespawnPosition(Lnet/minecraft/server/level/ServerPlayer$RespawnConfig;ZLcom/destroystokyo/paper/event/player/PlayerSetSpawnEvent$Cause;)Z -> @hand write
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.playerServer pure
   camera:Lnet/minecraft/world/entity/Entity; => org.domi.furnace.compat.nms.NmsServerFields.playerCamera read=any
   particleStatus:Lnet/minecraft/server/level/ParticleStatus; => org.domi.furnace.compat.nms.NmsServerFields.playerParticleStatus read=any
@@ -161,11 +160,14 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   # 발전 과제(2026-12-18): 플레이어마다 하나인 보기 — 달성·취소·보내기는 서버 진행으로, 트리거는 연결 줄(8-server-commands-stats.links)이 서버로
   advancements:Lnet/minecraft/server/PlayerAdvancements; => org.domi.furnace.compat.nms.NmsAdvancements.playerAdvancements read=any
   isRealPlayer:Z => org.domi.furnace.compat.nms.NmsPlayerState.isRealPlayer read=any
-  weather:Lorg/bukkit/WeatherType; => org.domi.furnace.compat.nms.NmsPlayerState.weather read=any
-  respawnDimension:Lnet/minecraft/resources/ResourceKey; => org.domi.furnace.compat.nms.NmsPlayerState.respawnDimension read=any
-  respawnPosition:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsPlayerState.respawnPosition read=any
-  respawnAngle:F => org.domi.furnace.compat.nms.NmsPlayerState.respawnAngle read=any
-  respawnForced:Z => org.domi.furnace.compat.nms.NmsPlayerState.respawnForced read=any
+  weatherType:Lorg/bukkit/WeatherType; => org.domi.furnace.compat.nms.NmsPlayerState.weather read=any
+  respawnConfig:Lnet/minecraft/server/level/ServerPlayer$RespawnConfig; => org.domi.furnace.compat.nms.NmsPlayerState.respawnConfig read=any
+ref net.minecraft.server.level.ServerPlayer$RespawnConfig
+  <init>
+  dimension()Lnet/minecraft/resources/ResourceKey;
+  pos()Lnet/minecraft/core/BlockPos;
+  angle()F
+  forced()Z
 class net.minecraft.server.level.ServerPlayerGameMode
   level:Lnet/minecraft/server/level/ServerLevel; => org.domi.furnace.compat.nms.NmsServerFields.gameModeLevel read=any
   # 게임 모드·블록 캐기 상태(2026-12-22): 서버 BlockBreaking·PlayerVitals 의 값
@@ -186,9 +188,6 @@ class net.minecraft.server.network.ServerCommonPacketListenerImpl
   # 끊김 처리가 끝났는가(2026-12-20): 서버 연결이 닫혀 퇴장 처리가 된 것
   processedDisconnect:Z => org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect read=any
   # keep-alive(2026-12-20): 서버 연결이 판정에 쓰는 값 그대로(서버 쪽 volatile, 아무 스레드) — 쓰면 다음 보내기·시간 초과 판정에 든다
-  keepAliveTime:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveTime port write
-  keepAlivePending:Z => org.domi.furnace.compat.nms.NmsServerFields.keepAlivePending port write
-  keepAliveChallenge:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveChallenge port write
   # 닫는 중(2026-12-23): close·checkIfClosed·keepConnectionAlive 의 Paper 몸통이 읽고 쓴다
   closed:Z => org.domi.furnace.compat.nms.NmsServerFields.closed port write
   closedListenerTime:J => org.domi.furnace.compat.nms.NmsServerFields.closedListenerTime port write
@@ -237,8 +236,11 @@ class net.minecraft.server.level.ChunkMap$DistanceManager
 ref net.minecraft.server.SuppressedExceptionCollector
   <init>()V
 ref net.minecraft.server.level.Ticket
-  <init>
-  compareTo(Lnet/minecraft/server/level/Ticket;)I
+  <init>(Lnet/minecraft/server/level/TicketType;I)V
+  <init>(Lnet/minecraft/server/level/TicketType;ILjava/lang/Object;)V
+  compareTo
+  getType
+  getTicketLevel
 ref net.minecraft.server.level.ChunkLevel
   byStatus(Lnet/minecraft/server/level/FullChunkStatus;)I
   byStatus(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)I
@@ -287,7 +289,6 @@ ref net.minecraft.server.ReloadableServerRegistries
 ref net.minecraft.server.ReloadableServerRegistries$Holder
   <init>
   lookup
-  getKeys
   getLootTable
 # 전용 서버 설정 보기(2026-12-17): DedicatedServer.settings 를 읽는 Paper 몸통(getProperties·isSpawningMonsters 등 31개)이 살도록, 지금
 # server.properties 값으로 만든 Paper DedicatedServerProperties 를 쥔 DedicatedServerSettings 를 돌려준다(NmsDedicatedSettings).
