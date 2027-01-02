@@ -1684,14 +1684,11 @@ ce25e511783c	192ca731ccda	옮김	이름	entity.Phantom$PhantomAttackStrategyGoal
 331e81d7bed8	5e87271fbb23	옮김	사람	entity.Phantom$PhantomLookControl
 00f213620c4e	c2858a43ffce	옮김	사람	entity.Phantom$PhantomSweepAttackGoal#tick
 b18abb835764	2d11ee6475c8	옮김	이름	entity.Pig#<init>
-274771ce45f1	fd5861aed596	옮김	이름	entity.Pig#addAdditionalSaveData
 27345327c913	7d465cd163ad	옮김	사람	entity.Pig#createAttributes
 315e8e6beb64	6fd16a1af9f9	옮김	이름	entity.Pig#defineSynchedData
-1b53e3747e1f	978123260e4e	옮김	사람	entity.Pig#dropEquipment
 400be94c6254	eda746b30493	옮김	이름	entity.Pig#getBreedOffspring
 cc9ab8f9bef5	23fc4783a741	옮김	사람	entity.Pig#interact
 b109c07eedea	d1093033d0c6	옮김	이름	entity.Pig#isSaddled
-e5a7f2f79c66	21600407931e	옮김	이름	entity.Pig#readAdditionalSaveData
 e2b0b976a75d	0e48ae2ed5b9	옮김	사람	entity.Pig#thunderHit
 c2b5055cdde0	f6b2958ca91b	옮김	사람	entity.Piglin
 9604d15fc738	4c439f681a45	옮김	이름	entity.Piglin#<init>
@@ -2070,19 +2067,14 @@ d9f61cc38eab	2d996e6275a5	옮김	사람	entity.Squid$SquidFleeGoal#tick
 4b0417cc4e95	1ee38febe451	옮김	사람	entity.Strider
 edd97775ea00	22217aff990d	옮김	이름	entity.Strider#<clinit>
 9ba3b5131e4b	cc9a268cc00e	옮김	이름	entity.Strider#<init>
-8fdc3acf4e24	fd5861aed596	옮김	이름	entity.Strider#addAdditionalSaveData
 698a4166e444	742be4ed0cbe	옮김	사람	entity.Strider#checkFallDamage
 1ffc2aa5d3cc	adea8682bb5f	옮김	사람	entity.Strider#createAttributes
 3c2136fc83a8	eb9d71e7c1ae	옮김	이름	entity.Strider#defineSynchedData
-0eb868b2deb8	978123260e4e	옮김	사람	entity.Strider#dropEquipment
-7df763250757	2b5cbd405eb4	옮김	이름	entity.Strider#equipSaddle
 b59c96548cd4	c0f1caccbbb8	옮김	이름	entity.Strider#finalizeSpawn
 1bc73c74b474	886d33b8f2ae	옮김	이름	entity.Strider#floatStrider
 c89717684a35	56c03fa1bd9e	옮김	이름	entity.Strider#getBreedOffspring
 c59c4dce651a	2efe077d4cad	옮김	사람	entity.Strider#interact
-074d47420457	295beb388d57	옮김	이름	entity.Strider#isSaddleable
 33ceba6b9a46	d1093033d0c6	옮김	이름	entity.Strider#isSaddled
-1b052f6d9b66	21600407931e	옮김	이름	entity.Strider#readAdditionalSaveData
 dfb8184f98c2	8dc73921e821	옮김	이름	entity.Strider#spawnJockey
 f7aa8fd9958f	2bc834727e5e	옮김	사람	entity.Strider#tick
 9ed526f5adb7	9470f5279f1a	옮김	이름	entity.Tadpole#<init>
@@ -2194,12 +2186,10 @@ babd2dac9243	235656ffb2bb	옮김	이름	entity.Turtle#getHomePos
 4f6a26ccb1d8	d0ffef28fd57	옮김	이름	entity.Turtle#getTravelPos
 475420846f50	454a66a79789	옮김	이름	entity.Turtle#getWalkTargetValue
 d0ae9f30ee5d	8b0fbcc01b88	옮김	이름	entity.Turtle#isGoingHome
-c6018940d7dd	bc242781d630	옮김	이름	entity.Turtle#isTravelling
 9754d91ca9e5	23736e4fea94	옮김	이름	entity.Turtle#readAdditionalSaveData
 06e045401c3b	af1e3e629677	옮김	이름	entity.Turtle#setGoingHome
 d281379fb6d4	fab6c1b776f7	옮김	이름	entity.Turtle#setHomePos
 4f634300e2d4	c144d3fd986a	옮김	이름	entity.Turtle#setTravelPos
-c4bde354a4b8	ddd778276cfc	옮김	이름	entity.Turtle#setTravelling
 979c37bcfb30	3a605a3d5141	옮김	사람	entity.Turtle#thunderHit
 8fea7b5d3238	78d493d0ec13	옮김	이름	entity.Turtle#travel
 31acb52dcba1	402618afe04b	옮김	사람	entity.Turtle$TurtleBreedGoal#breed
@@ -2743,9 +2733,11 @@ f7ba281ef131	b8990827ae3d	표	사람	tables
 035f85be1a78	-	해당없음	사람	1.21.8 에서 사라져 정리함
 068aefa135a4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 06a07c9f6496	-	해당없음	사람	1.21.8 에서 사라져 정리함
+074d47420457	-	해당없음	사람	1.21.8 에서 사라져 정리함
 07a2d79bd08b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 083b607e4a95	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0e61bdaa9e79	-	해당없음	사람	1.21.8 에서 사라져 정리함
+0eb868b2deb8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 102a075be591	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1344c90d6cdd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 140c35d0c3c2	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2755,6 +2747,8 @@ f7ba281ef131	b8990827ae3d	표	사람	tables
 181c027393dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 18a38a9d9e28	-	해당없음	사람	1.21.8 에서 사라져 정리함
 19966dccb467	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1b052f6d9b66	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1b53e3747e1f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1be2b6d663e2	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1ce44690dc75	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1fa4822c0bbc	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2766,6 +2760,7 @@ f7ba281ef131	b8990827ae3d	표	사람	tables
 24a12b8024b1	-	해당없음	사람	1.21.8 에서 사라져 정리함
 25bac94556b1	-	해당없음	사람	1.21.8 에서 사라져 정리함
 25c084d49611	-	해당없음	사람	1.21.8 에서 사라져 정리함
+274771ce45f1	-	해당없음	사람	1.21.8 에서 사라져 정리함
 29434def6963	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2bc5c8bf3cc6	-	해당없음	사람	1.21.8 에서 사라져 정리함
 30994653ad88	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2811,6 +2806,7 @@ f7ba281ef131	b8990827ae3d	표	사람	tables
 744c60b934b4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 770446a6762e	-	해당없음	사람	1.21.8 에서 사라져 정리함
 7970a8cb7df8	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7df763250757	-	해당없음	사람	1.21.8 에서 사라져 정리함
 7e80ea4011b6	-	해당없음	사람	1.21.8 에서 사라져 정리함
 80fc15a8dc56	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8222ecf9657d	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2826,6 +2822,7 @@ f7ba281ef131	b8990827ae3d	표	사람	tables
 8aa09af86c9b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8bc4b8d437b4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8fc98e779686	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8fdc3acf4e24	-	해당없음	사람	1.21.8 에서 사라져 정리함
 8ff0c78af408	-	해당없음	사람	1.21.8 에서 사라져 정리함
 926cccf140b7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 9288df758de9	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2860,9 +2857,11 @@ c1106599cced	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c14c1b97e9e0	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c1d90b2b76b2	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c36dfd8a4ab4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c4bde354a4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c5182947b6df	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c562a057b453	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c59b6af3cd53	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c6018940d7dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c7f8820ec748	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c824c3c4537b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c87c124ec4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2888,6 +2887,7 @@ e2898c3f2e5b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e37822a366d7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e3880ced1c9a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e45fac6bdbc4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e5a7f2f79c66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e64264b9f519	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e95873a86d8e	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e9ca53f5a8fa	-	해당없음	사람	1.21.8 에서 사라져 정리함
