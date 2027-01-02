@@ -208,11 +208,9 @@ class VillagerParityTest {
         tag.putString("id", item);
         tag.putInt("count", 1);
         var comps = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        var ench = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var levels = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         levels.putInt("minecraft:binding_curse", 1);
-        ench.putCompound("levels", levels);
-        comps.putCompound("minecraft:enchantments", ench);
+        comps.putCompound("minecraft:enchantments", levels);   // 1.21.5+: levels 겹 없이 바로
         tag.putCompound("components", comps);
         return ItemStackNbt.read(tag);
     }
