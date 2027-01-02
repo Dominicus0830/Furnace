@@ -22,7 +22,8 @@ import org.domi.furnace.server.world.GameMode;
 public class CreakingHeartBlock extends BaseEntityBlock {
 
     public static final Prop AXIS = B.prop("axis");
-    public static final Prop ACTIVE = B.prop("active");
+    public static final Prop STATE = B.prop("creaking_heart_state");
+    public static final String UPROOTED = "uprooted", DORMANT = "dormant", AWAKE = "awake";
     /** 지형이 만든 심장(부수면 경험치를 준다). */
     public static final Prop NATURAL = B.prop("natural");
     private static final String LOGS = "minecraft:pale_oak_logs";
@@ -32,10 +33,16 @@ public class CreakingHeartBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(Pos pos, int state) { return new CreakingHeartBlockEntity(pos, state); }
 
-    /** isNaturalNight: 자연 차원의 밤. */
+    /** isNaturalNight(= Level.isMoonVisible): 자연 차원에서 하루 시각이 12600~23400. */
     public static boolean isNaturalNight(BlockLevel level) {
-        return level.dimensionType().natural() && level instanceof org.domi.furnace.server.block.ChunkLevel cl && cl.isNight();
+        if (!level.dimensionType().natural()) return false;
+        int time = (int) (level.dayTime() % 24000L);
+        return time >= 12600 && time <= 23400;
     }
+
+    public static boolean isUprooted(int state) { return UPROOTED.equals(STATE.valueName(state)); }
+
+    public static boolean isAwake(int state) { return AWAKE.equals(STATE.valueName(state)); }
 
     /** hasRequiredLogs: 축 양끝이 같은 축의 창백한 참나무 원목. */
     public static boolean hasRequiredLogs(int state, BlockLevel level, Pos pos) {
@@ -50,7 +57,7 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 
     private static int updateState(int state, BlockLevel level, Pos pos) {
         boolean logs = hasRequiredLogs(state, level, pos);
-        return logs && !ACTIVE.is(state) ? ACTIVE.with(state, true) : state;
+        return logs && isUprooted(state) ? STATE.with(state, isNaturalNight(level) ? AWAKE : DORMANT) : state;
     }
 
     @Override
@@ -60,7 +67,14 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        return updateState(state, level, pos);
+        level.scheduleTick(pos, block, 1);
+        return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
+    }
+
+    @Override
+    public void tick(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.RandomSource random) {
+        int updated = updateState(state, level, pos);
+        if (updated != state) level.setBlock(pos, updated, 3);
     }
 
     @Override
@@ -97,7 +111,7 @@ public class CreakingHeartBlock extends BaseEntityBlock {
 
     @Override
     public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) {
-        if (!ACTIVE.is(state)) return 0;
+        if (isUprooted(state)) return 0;
         return level.getBlockEntity(pos) instanceof CreakingHeartBlockEntity be ? be.getAnalogOutputSignal() : 0;
     }
 }

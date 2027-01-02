@@ -54,12 +54,12 @@ public class CreakingHeartBlockEntity extends BlockEntity {
     @Override
     public boolean hasUpdatePacket() { return true; }
 
-    /** serverTick: 블록의 getTicker 가 꺼진(active=false) 상태에는 틱을 주지 않는다. */
+    /** serverTick: 블록의 getTicker 는 뿌리 뽑힌(uprooted) 상태에는 틱을 주지 않는다. */
     @Override
     public void tick(BlockLevel level) {
         if (!(level instanceof ChunkLevel cl)) return;
         int state = level.getBlockState(pos);
-        if (!isValid(state) || !CreakingHeartBlock.ACTIVE.is(state)) return;
+        if (!isValid(state) || CreakingHeartBlock.isUprooted(state)) return;
         ticksExisted++;
 
         int signal = computeAnalogOutputSignal(cl);
@@ -88,10 +88,16 @@ public class CreakingHeartBlockEntity extends BlockEntity {
 
         if (ticker-- >= 0) return;
         ticker = level.random().nextInt(5) + 20;
+        // updateCreakingState: 원목이 없고 크리킹도 없으면 뿌리 뽑힘, 아니면 밤낮에 따라 깨어 있음·잠듦
+        boolean rooted = CreakingHeartBlock.hasRequiredLogs(state, level, pos) || creaking != null || creakingId != null;
+        int updated = CreakingHeartBlock.STATE.with(state, !rooted ? CreakingHeartBlock.UPROOTED
+                : CreakingHeartBlock.isNaturalNight(level) ? CreakingHeartBlock.AWAKE : CreakingHeartBlock.DORMANT);
+        if (updated != state) {
+            level.setBlock(pos, updated, 3);
+            if (CreakingHeartBlock.isUprooted(updated)) return;
+        }
         if (creaking == null && creakingId == null) {
-            if (!CreakingHeartBlock.hasRequiredLogs(state, level, pos)) {
-                level.setBlock(pos, CreakingHeartBlock.ACTIVE.with(state, false), 3);
-            } else if (CreakingHeartBlock.isNaturalNight(level) && level.difficulty() != 0 && level.gameRule("doMobSpawning")
+            if (CreakingHeartBlock.isAwake(updated) && level.difficulty() != 0 && level.gameRule("doMobSpawning")
                     && cl.getNearestPlayer(pos.x(), pos.y(), pos.z(), 32.0, false) != null) {
                 Creaking spawned = spawnProtector(cl);
                 if (spawned != null) {
@@ -104,7 +110,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
             return;
         }
         Creaking protector = protector(cl);
-        if (protector != null && (!CreakingHeartBlock.isNaturalNight(level) || distanceTo(protector) > 34.0 || protector.playerIsStuckInYou())) {
+        if (protector != null && (!CreakingHeartBlock.isNaturalNight(level) && !protector.isPersistenceRequired() || distanceTo(protector) > 34.0 || protector.playerIsStuckInYou())) {
             removeProtector(null);
         }
     }
@@ -151,7 +157,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
         Creaking protector = protector(level);
         if (protector == null || emitter > 0) return;
         emitParticles(level, 20, false);
-        int spread = level.random().nextIntBetweenInclusive(2, 3);
+        int spread = CreakingHeartBlock.isAwake(level.getBlockState(pos)) ? level.random().nextIntBetweenInclusive(2, 3) : 0;
         for (int i = 0; i < spread; i++) {
             Pos at = spreadResin(level);
             if (at == null) continue;
