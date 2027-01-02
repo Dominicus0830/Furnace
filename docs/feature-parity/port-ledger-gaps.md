@@ -6,4 +6,3 @@
 |---|---|---|---|
 | L-02 | 채팅 거르기 서버 | `text-filtering-config` 로 바깥 거르기 서버에 채팅을 묻는다 | 이미 알려진 것(`docs/user-todo/entries/2026-12-24-server-properties.md`). 켜면 무시한다는 경고가 나온다 |
 | L-05 | 옛 청크와 새 지형 잇기 | 1.18 이전에 만든 청크 옆에 새 청크를 만들 때 지형을 부드럽게 잇고, Y 0 아래를 새로 채운다 | `blending_data` 를 지우기만 하고 읽는 곳이 없다 |
-| L-10 | 시험 구조물 SNBT 내보내기 | 시험 인스턴스 블록 화면의 "내보내기" 단추는 서버 폴더의 `Minecraft.Server/src/test/convertables/data/` 아래에 구조물을 SNBT 로 쓴다(개발용) | 구조물은 저장하지만 SNBT 파일은 쓰지 않고 "Failed to export" 로 알린다 |
