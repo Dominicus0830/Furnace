@@ -24,7 +24,10 @@ public final class ServerPropertiesFile {
 
     /** 파일을 다시 읽는다(/reload config — Paper CraftServer.reload 처럼 새 값으로 바꾼다). 저장하지 않는다. 새 값을 돌려준다. */
     public synchronized ServerProperties reload() {
-        properties = ServerProperties.fromFile(source);
+        var raw = ServerProperties.loadFromFile(source);
+        // 비밀 값 줄이 없는 파일을 다시 읽을 때마다 새로 만들지 않는다
+        raw.putIfAbsent("management-server-secret", properties.managementServerSecret);
+        properties = new ServerProperties(raw);
         return properties;
     }
 
