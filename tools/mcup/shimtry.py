@@ -269,6 +269,19 @@ class Try:
         self.counts["class 줄 자동 추가"] += 1
         return True
 
+    def nest_in_protocols(self, cls, stage, message):
+        """프로토콜 표 생성기가 만드는 클래스에 새 판에서 생긴 안쪽 형식은 빈 인터페이스로 끼운다(임시 트리에서만)."""
+        m = re.match(r"net/minecraft/network/protocol/(\w+)/\w+Protocols\$(\w+)$", cls)
+        src = self.path("furnace-compat-paper/src/shimgen/java/org/domi/furnace/compat/shimgen/ProtocolShimGenerator.java")
+        line = 'append("Protocols {\\n\\n");\n'
+        text = read(src)
+        add = f'        if (protocol.equals("{m[1]}")) b.append("    public interface {m[2]} {{}}\\n\\n");\n' if m else None
+        if not m or add in text or line not in text:
+            return False
+        write(src, text.replace(line, line + add, 1))
+        self.problems.append((stage, os.path.relpath(src, self.tree), 0, kind_of(message)))
+        return True
+
     def prune(self, stage, message):
         """생성기 문제 하나를 처리한다. 바꾼 것이 있으면 True."""
         enum = re.match(r"enum ([\w/$]+) lists", message)
@@ -301,7 +314,7 @@ class Try:
                 return True
         nested = re.match(r"nested classes to generate live in .*: \[(.*)\]", message)
         if nested:
-            return any([self.drop_class(c, stage, kind_of(message)) for c in nested[1].split(", ")])
+            return any([self.nest_in_protocols(c, stage, message) or self.drop_class(c, stage, kind_of(message)) for c in nested[1].split(", ")])
         owner = re.match(r"(?:class not in the (?:signature tables|shim lock): |stale shim lock \(class not in the spec\): |enum |record )?"
                          r"((?:net|com|org|io|ca)/[\w/$]+)", message)
         if owner:
