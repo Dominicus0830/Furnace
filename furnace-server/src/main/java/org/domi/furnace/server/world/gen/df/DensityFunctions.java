@@ -345,7 +345,7 @@ public final class DensityFunctions {
     record Mapped(Type type, DensityFunction input, double minValue, double maxValue) implements PureTransformer {
 
         public enum Type {
-            ABS, SQUARE, CUBE, HALF_NEGATIVE, QUARTER_NEGATIVE, SQUEEZE
+            ABS, SQUARE, CUBE, HALF_NEGATIVE, QUARTER_NEGATIVE, INVERT, SQUEEZE
         }
 
         public static Mapped create(Type type, DensityFunction input) {
@@ -353,6 +353,12 @@ public final class DensityFunctions {
             double hi = input.maxValue();
             double tlo = transform(type, lo);
             double thi = transform(type, hi);
+            if (type == Type.INVERT) {
+                // 0 을 품은 범위의 역수는 끝이 없다
+                return lo < 0.0 && hi > 0.0
+                    ? new Mapped(type, input, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY)
+                    : new Mapped(type, input, thi, tlo);
+            }
             if (type == Type.ABS || type == Type.SQUARE) {
                 // For abs/square, min is max(0, min-of-abs/square), max is max of both
                 return new Mapped(type, input, Math.max(0.0, lo), Math.max(tlo, thi));
@@ -367,6 +373,7 @@ public final class DensityFunctions {
                 case CUBE -> v * v * v;
                 case HALF_NEGATIVE -> v > 0.0 ? v : v * 0.5;
                 case QUARTER_NEGATIVE -> v > 0.0 ? v : v * 0.25;
+                case INVERT -> 1.0 / v;
                 case SQUEEZE -> {
                     double d = MathHelper.clamp(v, -1.0, 1.0);
                     yield d / 2.0 - d * d * d / 24.0;
@@ -380,6 +387,33 @@ public final class DensityFunctions {
         public DensityFunction mapAll(DensityFunction.Visitor visitor) {
             return visitor.apply(Mapped.create(type, input.mapAll(visitor)));
         }
+    }
+
+    /**
+     * 위에서부터 칸 높이만큼 내려오며 밀도가 처음 0 을 넘는 높이를 찾는다(바닐라 DensityFunctions.FindTopSurface).
+     * 못 찾으면 하한을 돌려준다.
+     */
+    record FindTopSurface(DensityFunction density, DensityFunction upperBound, int lowerBound, int cellHeight)
+            implements DensityFunction.SimpleFunction {
+        @Override public double compute(DensityFunction.FunctionContext ctx) {
+            int top = MathHelper.floor(upperBound.compute(ctx) / cellHeight) * cellHeight;
+            if (top <= lowerBound) return lowerBound;
+            for (int y = top; y >= lowerBound; y -= cellHeight) {
+                if (density.compute(new DensityFunction.SinglePointContext(ctx.blockX(), y, ctx.blockZ())) > 0.0) return y;
+            }
+            return lowerBound;
+        }
+
+        @Override public DensityFunction mapAll(DensityFunction.Visitor visitor) {
+            return visitor.apply(new FindTopSurface(density.mapAll(visitor), upperBound.mapAll(visitor), lowerBound, cellHeight));
+        }
+
+        @Override public double minValue() { return lowerBound; }
+        @Override public double maxValue() { return Math.max(lowerBound, upperBound.maxValue()); }
+    }
+
+    public static DensityFunction findTopSurface(DensityFunction density, DensityFunction upperBound, int lowerBound, int cellHeight) {
+        return new FindTopSurface(density, upperBound, lowerBound, cellHeight);
     }
 
     // ================================================================

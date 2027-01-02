@@ -1,4 +1,4 @@
-// 바닐라 NoiseRouter의 경량 포트. final_density + initialDensityWithoutJaggedness + 6개 기후 DF 보유.
+// 바닐라 NoiseRouter의 경량 포트. final_density + preliminarySurfaceLevel + 6개 기후 DF 보유.
 package org.domi.furnace.server.world.gen;
 
 import org.domi.furnace.server.world.gen.noise.PositionalRandom;
@@ -10,7 +10,7 @@ import org.domi.furnace.server.world.gen.df.DensityFunctionParser;
 public final class NoiseRouter {
 
     private final DensityFunction finalDensity;
-    private final DensityFunction initialDensityWithoutJaggedness;
+    private final DensityFunction preliminarySurfaceLevel;
     private final DensityFunction temperature;
     private final DensityFunction humidity;   // JSON 필드명: "vegetation"
     private final DensityFunction continents;
@@ -30,7 +30,7 @@ public final class NoiseRouter {
     private final PositionalRandom random;
 
     /**
-     * 예비 지표 높이(NoiseChunk.getPreliminarySurfaceLevel) 공유 캐시 — 같은 라우터(시드)에서 위치만의 함수라
+     * 예비 지표 높이(NoiseChunk.preliminarySurfaceLevel) 공유 캐시 — 같은 라우터(시드)에서 위치만의 함수라
      * 청크·대수층·카버마다 다시 계산하던 것을 나눠 쓴다. 잠금 없는 직접 사상 캐시: 칸마다 (quartX 24비트, quartZ 24비트,
      * 값 16비트)를 long 하나에 담아 원자적으로 읽고 쓴다(충돌하면 덮어쓸 뿐 틀린 값을 돌려주지 않는다).
      */
@@ -82,7 +82,7 @@ public final class NoiseRouter {
     }
 
     private NoiseRouter(DensityFunction finalDensity,
-                        DensityFunction initialDensityWithoutJaggedness,
+                        DensityFunction preliminarySurfaceLevel,
                         DensityFunction temperature, DensityFunction humidity,
                         DensityFunction continents, DensityFunction erosion,
                         DensityFunction depth, DensityFunction ridges,
@@ -96,7 +96,7 @@ public final class NoiseRouter {
                         PositionalRandom random) {
         this.random = random;
         this.finalDensity = finalDensity;
-        this.initialDensityWithoutJaggedness = initialDensityWithoutJaggedness;
+        this.preliminarySurfaceLevel = preliminarySurfaceLevel;
         this.temperature  = temperature;
         this.humidity     = humidity;
         this.continents   = continents;
@@ -120,7 +120,7 @@ public final class NoiseRouter {
                                     .get("noise_router").getAsJsonObject();
         NoiseRouter router = new NoiseRouter(
             parser.parseElement(routerJson.get("final_density")),
-            parser.parseElement(routerJson.get("initial_density_without_jaggedness")),
+            parser.parseElement(routerJson.get("preliminary_surface_level")),
             parser.parseElement(routerJson.get("temperature")),
             parser.parseElement(routerJson.get("vegetation")),   // humidity
             parser.parseElement(routerJson.get("continents")),
@@ -144,13 +144,13 @@ public final class NoiseRouter {
 
     /** 시험용: final_density 만 바꾼 라우터(꼭짓점 공유 캐시는 새로). 나머지 함수·난수는 이 라우터 것을 그대로 쓴다. */
     NoiseRouter withFinalDensityForTest(DensityFunction fd) {
-        return new NoiseRouter(fd, initialDensityWithoutJaggedness, temperature, humidity, continents, erosion, depth, ridges,
+        return new NoiseRouter(fd, preliminarySurfaceLevel, temperature, humidity, continents, erosion, depth, ridges,
             barrierNoise, fluidLevelFloodednessNoise, fluidLevelSpreadNoise, lavaNoise, veinToggle, veinRidged, veinGap,
             aquiferRandom, oreRandom, random);
     }
 
     public DensityFunction finalDensity() { return finalDensity; }
-    public DensityFunction initialDensityWithoutJaggedness() { return initialDensityWithoutJaggedness; }
+    public DensityFunction preliminarySurfaceLevel() { return preliminarySurfaceLevel; }
     public DensityFunction temperature() { return temperature; }
     public DensityFunction humidity() { return humidity; }
     public DensityFunction continents() { return continents; }

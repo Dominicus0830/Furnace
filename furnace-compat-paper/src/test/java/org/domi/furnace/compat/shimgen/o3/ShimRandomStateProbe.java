@@ -53,7 +53,7 @@ public final class ShimRandomStateProbe {
     static final String[][] ROUTER = {
             {"barrierNoise", "barrierNoise"}, {"fluidLevelFloodednessNoise", "fluidLevelFloodednessNoise"}, {"fluidLevelSpreadNoise", "fluidLevelSpreadNoise"},
             {"lavaNoise", "lavaNoise"}, {"temperature", "temperature"}, {"vegetation", "humidity"}, {"continents", "continents"}, {"erosion", "erosion"},
-            {"depth", "depth"}, {"ridges", "ridges"}, {"initialDensityWithoutJaggedness", "initialDensityWithoutJaggedness"}, {"finalDensity", "finalDensity"},
+            {"depth", "depth"}, {"ridges", "ridges"}, {"preliminarySurfaceLevel", "preliminarySurfaceLevel"}, {"finalDensity", "finalDensity"},
             {"veinToggle", "veinToggle"}, {"veinRidged", "veinRidged"}, {"veinGap", "veinGap"}};
 
     static NoiseRouter serverRouter(NoiseWorldSource src) throws ReflectiveOperationException {

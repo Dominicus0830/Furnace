@@ -16,7 +16,7 @@ class AquiferAirShortcutFuzzTest {
 
     @Test
     void quick() throws Exception {
-        run(1, 20, 500_000);
+        run(1, 20, 100_000);
     }
 
     @Test

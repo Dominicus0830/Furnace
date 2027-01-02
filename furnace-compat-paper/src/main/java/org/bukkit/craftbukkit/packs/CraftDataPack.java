@@ -69,7 +69,7 @@ public class CraftDataPack implements DataPack {
         return switch (this.handle.compatibility()) {
             case COMPATIBLE -> Compatibility.COMPATIBLE;
             case TOO_NEW -> Compatibility.NEW;
-            case TOO_OLD -> Compatibility.OLD;
+            case TOO_OLD, UNKNOWN -> Compatibility.OLD;
         };
     }
 

@@ -35,13 +35,14 @@ public final class Pack {
 
     /** 바닐라 PackCompatibility. */
     public enum Compatibility {
-        TOO_OLD, TOO_NEW, COMPATIBLE;
+        TOO_OLD, TOO_NEW, UNKNOWN, COMPATIBLE;
 
         public boolean isCompatible() { return this == COMPATIBLE; }
 
-        static Compatibility of(PackMetadata.FormatRange range, int current) {
-            if (range.max() < current) return TOO_OLD;
-            return current < range.min() ? TOO_NEW : COMPATIBLE;
+        static Compatibility of(PackMetadata.FormatRange range, PackMetadata.Format current) {
+            if (range.min().major() == Integer.MAX_VALUE) return UNKNOWN;
+            if (range.max().compareTo(current) < 0) return TOO_OLD;
+            return current.compareTo(range.min()) < 0 ? TOO_NEW : COMPATIBLE;
         }
     }
 
@@ -79,7 +80,7 @@ public final class Pack {
     public Position defaultPosition() { return defaultPosition; }
 
     /** 현재 형식의 오버레이를 반영해 연다. */
-    public PackResources open() { return opener.apply(metadata.activeOverlays(PackRepository.DATA_PACK_FORMAT)); }
+    public PackResources open() { return opener.apply(metadata.activeOverlays(PackRepository.CURRENT_FORMAT)); }
 
     /**
      * 바닐라 PackLocationInfo.createChatLink — [출처로 꾸민 id] (켜졌으면 초록·아니면 빨강), 삽입 텍스트 = id(필요하면 따옴표),

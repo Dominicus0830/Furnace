@@ -23,13 +23,13 @@ class NoiseRouterTest {
     }
 
     @Test
-    void initialDensityWithoutJaggednessNotNull() {
+    void preliminarySurfaceLevelNotNull() {
         WorldgenData data = WorldgenData.load("worldgen/" + GameVersion.RESOURCE_TAG);
         NoiseSettings settings = NoiseSettings.fromJson(data.noiseSettings("minecraft:overworld"));
         NoiseRouter router = NoiseRouter.build(data, settings, 0L);
         DensityFunction.SinglePointContext ctx = new DensityFunction.SinglePointContext(0, 64, 0);
-        double v = router.initialDensityWithoutJaggedness().compute(ctx);
-        assertTrue(Double.isFinite(v), "initialDensityWithoutJaggedness must be finite");
+        double v = router.preliminarySurfaceLevel().compute(ctx);
+        assertTrue(Double.isFinite(v), "preliminarySurfaceLevel must be finite");
     }
 
     @Test

@@ -92,7 +92,7 @@ public final class NoiseIdentityScene {
 
     /** 라우터 밀도 함수를 NoiseChunk 없이 바로 평가 — 노이즈 원시 함수·DF 노드의 double 비트를 그대로 해시. */
     public static long hashRouter(NoiseRouter r, long seed) {
-        DensityFunction[] fns = {r.finalDensity(), r.initialDensityWithoutJaggedness(), r.temperature(), r.humidity(),
+        DensityFunction[] fns = {r.finalDensity(), r.preliminarySurfaceLevel(), r.temperature(), r.humidity(),
                 r.continents(), r.erosion(), r.depth(), r.ridges(), r.barrierNoise(), r.fluidLevelFloodednessNoise(),
                 r.fluidLevelSpreadNoise(), r.lavaNoise(), r.veinToggle(), r.veinRidged(), r.veinGap()};
         java.util.Random rnd = new java.util.Random(seed ^ 0x5DEECE66DL);

@@ -184,6 +184,9 @@ public final class DensityFunctionParser {
             case "cube"             -> DensityFunctions.map(parseElement(obj.get("argument")), DensityFunctions.Mapped.Type.CUBE);
             case "half_negative"    -> DensityFunctions.map(parseElement(obj.get("argument")), DensityFunctions.Mapped.Type.HALF_NEGATIVE);
             case "quarter_negative" -> DensityFunctions.map(parseElement(obj.get("argument")), DensityFunctions.Mapped.Type.QUARTER_NEGATIVE);
+            case "invert"           -> DensityFunctions.map(parseElement(obj.get("argument")), DensityFunctions.Mapped.Type.INVERT);
+            case "find_top_surface" -> DensityFunctions.findTopSurface(parseElement(obj.get("density")),
+                parseElement(obj.get("upper_bound")), obj.get("lower_bound").getAsInt(), obj.get("cell_height").getAsInt());
             case "squeeze"          -> DensityFunctions.map(parseElement(obj.get("argument")), DensityFunctions.Mapped.Type.SQUEEZE);
 
             // -- clamp --
