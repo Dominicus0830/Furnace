@@ -2,4 +2,3 @@
 org.domi.furnace.server.block.BlockRemainderM17Test#comparatorIgnoresWhenTwoFramesOrNone
 org.domi.furnace.server.block.BlockRemainderM17Test#comparatorReadsSingleItemFrameBehindSolidBlock
 org.domi.furnace.server.plugin.CustomBlockCopyTest#noiseWorldsKeepMarksAcrossOriginsAndOtherwiseGenerateTheSameBlocks
-org.domi.furnace.server.plugin.ItemSerializationApiTest#itemsSavedBy1211AreUpgraded
