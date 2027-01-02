@@ -16,7 +16,7 @@ c00c48c9ef6b	611b074984b8	옮김	사람	block.BlockBreaking#hurtAndBreak
 1052f76842ee	0151564ed187	옮김	사람	block.ItemUse
 1141787d98f3	263076a2fc11	옮김	사람	block.ItemUse
 1463d548b6b8	f314e6f5a7ab	옮김	사람	block.ItemUse
-1512319a12f8	4faec22eecdd	옮김	사람	block.ItemUse
+1512319a12f8	c4ec658e5b59	옮김	사람	block.ItemUse
 19ad6d1015c3	74b6a27c7a9c	옮김	사람	block.ItemUse
 2782c19254e3	2cac20ac9149	옮김	사람	block.ItemUse
 2870e10c6856	467e1f61c7e8	옮김	사람	block.ItemUse
@@ -26,7 +26,7 @@ c00c48c9ef6b	611b074984b8	옮김	사람	block.BlockBreaking#hurtAndBreak
 3ccda363dc4f	a26b56c0b81d	옮김	사람	block.ItemUse
 43548d3c87be	102088a96209	옮김	사람	block.ItemUse
 46f636853c51	4d7af736a594	옮김	사람	block.ItemUse
-4e0df3164838	86f16b05ad2c	옮김	사람	block.ItemUse
+4e0df3164838	0d50e2bc0333	옮김	사람	block.ItemUse
 5081717b7931	0e1b45e99189	옮김	사람	block.ItemUse
 55febc07df8f	fa4a9748b9fe	옮김	사람	block.ItemUse
 5743e99ac1d9	ac962b78a819	옮김	사람	block.ItemUse
@@ -184,6 +184,7 @@ b4905c4996e3	5e2cc60bf415	옮김	사람	entity.ItemEntity
 2643e13ee839	9c4acb7ddedb	옮김	사람	entity.LocationEffects
 2d0753e4a878	2f77ccee114d	옮김	사람	entity.LocationEffects
 643f92378a4d	17f0dbd5aceb	옮김	사람	entity.LocationEffects
+2d8a19465766	3c03f9382a78	옮김	사람	entity.MaceSmash
 052af1a43e91	abeb82cd021b	옮김	사람	entity.MaceSmash#damageType
 8e07c98e2e31	8b98adc879b4	옮김	사람	entity.MaceSmash#damageType
 27239eed0138	7f78da018bc5	옮김	사람	entity.MaceSmash#hurtEnemy
@@ -236,7 +237,7 @@ c7e4dc8fbe48	aa0a94a612df	옮김	사람	entity.Sheep
 5e795c30fbe7	b9f9cda1a6f3	옮김	사람	entity.Shields
 82bbe9f88fec	43b6c43f9b0e	옮김	사람	entity.Shields#secondsToDisableBlocking
 2886aa001d18	30e470bce347	옮김	사람	entity.Tridents
-a35ea5c4255a	32fed803c4c3	옮김	사람	entity.Tridents
+a35ea5c4255a	8061d9bb1693	옮김	사람	entity.Tridents
 10edfc4aea38	fa2b50db5875	옮김	사람	entity.Villager
 45e32e6cc9a1	1f17fa72356d	옮김	사람	item.BlocksAttacks
 54247a9eb2ba	558b12c18ca6	옮김	사람	item.BlocksAttacks
@@ -452,7 +453,9 @@ bf455f828e0f	cbd1db0a9d05	옮김	이름	loot.EnchantmentProvider$ByCostWithDiffi
 983e39dabf41	a48d278f9964	옮김	이름	loot.Enchantments#enchantItem
 d9936ddcaaaa	c9ab61c2a136	옮김	주석	map.MapItems#postProcess
 322ba40a25a1	c061cea6709d	옮김	사람	map.MapRenderer#update
+378692e79a85	4eb416b03ebc	옮김	사람	menu.AbstractContainerMenu
 608f01363e0a	03cb7bb8a196	옮김	사람	menu.AbstractContainerMenu
+803a074f0191	7c7dd683f252	옮김	사람	menu.AbstractContainerMenu
 9bde8b4d12d4	933813603d42	옮김	사람	menu.AbstractContainerMenu
 aaebc119aeee	6eba1a62180c	옮김	사람	menu.AbstractContainerMenu
 b02434209efa	06fc3542940c	옮김	사람	menu.AbstractContainerMenu
@@ -1003,6 +1006,7 @@ f23f21bd130a	b55bb526d42b	표	사람	tables
 f2ac2a53be2c	6e056f9d9392	표	사람	tables
 fb3a6bd14136	45c21b0a8f63	표	사람	tables
 fe5e1339083f	a4e2e15076fa	표	사람	tables
+4d4c6af1f98a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 7dd83423f62d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 07f688d354bf	bb20b6c2cbd6	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 f07ae06f8ea9	6c221b6a5c66	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
