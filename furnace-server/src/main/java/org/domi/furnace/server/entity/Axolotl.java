@@ -149,7 +149,7 @@ public class Axolotl extends Animal implements Bucketable {
 
     public int variant() { return (Integer) entityData.get(DATA_VARIANT); }
 
-    public void setVariant(int v) { entityData.set(DATA_VARIANT, Math.floorMod(v, VARIANTS.length)); }
+    public void setVariant(int v) { entityData.set(DATA_VARIANT, v >= 0 && v < VARIANTS.length ? v : 0); }   // ByIdMap ZERO
 
     private static int commonVariant(RandomSource r) { return r.nextInt(4); }
 

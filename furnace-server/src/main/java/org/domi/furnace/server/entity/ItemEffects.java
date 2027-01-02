@@ -111,7 +111,7 @@ public final class ItemEffects {
             if (named == null) return false;
             named.entity().setCustomName(named.name());
             if (named.persistent() && named.entity() instanceof Mob m) m.setPersistenceRequired();
-            if (!p.vitals().isCreative()) {
+            if (!p.vitals().instabuild()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
@@ -153,7 +153,7 @@ public final class ItemEffects {
                 // 읽을 수 없는 이름은 컴포넌트 자체가 만들어질 수 없다
             }
         }
-        if (!p.vitals().isCreative()) {
+        if (!p.vitals().instabuild()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
         }

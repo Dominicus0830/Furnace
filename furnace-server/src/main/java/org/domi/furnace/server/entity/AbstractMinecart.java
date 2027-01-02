@@ -245,7 +245,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         markHurt();
         setDamage(getDamage() + amount * 10.0F);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
-        boolean creative = attacker instanceof Player p && p.vitals().isCreative();
+        boolean creative = attacker instanceof Player p && p.vitals().instabuild();
         if ((creative || !(getDamage() > 40.0F)) && !shouldSourceDestroy(source)) {
             if (creative) {
                 if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
