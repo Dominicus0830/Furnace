@@ -41,7 +41,7 @@ class ServerChunkCache {
     public record ChunkAndHolder(LevelChunk chunk, ChunkHolder holder) {}
 
     /**
-     * 바닐라 생성자: 플러그인이 만든 임시 레벨의 청크 공급원. 받은 생성기가 이 공급원의 생성기다. 저장 손잡이·실행기·거리·진행 알림은 쓰지 않는다 — 임시 레벨은
+     * 바닐라 생성자: 플러그인이 만든 임시 레벨의 청크 공급원. 받은 생성기가 이 공급원의 생성기다. 저장 손잡이·실행기·거리는 쓰지 않는다 — 임시 레벨은
      * 저장하지 않고 틱을 돌지 않는다.
      *
      * @throws org.domi.furnace.compat.nms.UnsupportedNmsCall 서버 월드를 줄 때. 서버 월드의 청크는 서버만 다룬다(둘이 다루면 저장과 틱이 섞인다)
@@ -49,7 +49,7 @@ class ServerChunkCache {
     public ServerChunkCache(ServerLevel level, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess session, com.mojang.datafixers.DataFixer dataFixer,
             net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, java.util.concurrent.Executor workerExecutor,
             net.minecraft.world.level.chunk.ChunkGenerator generator, int viewDistance, int simulationDistance, boolean dsync,
-            net.minecraft.server.level.progress.ChunkProgressListener progress, net.minecraft.world.level.entity.ChunkStatusUpdateListener statusListener,
+            net.minecraft.world.level.entity.ChunkStatusUpdateListener statusListener,
             java.util.function.Supplier<net.minecraft.world.level.storage.DimensionDataStorage> overworldDataStorage) {
         if (!level.furnaceScratch()) {
             throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerChunkCache#<init>",

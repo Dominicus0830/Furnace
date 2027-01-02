@@ -33,7 +33,6 @@ class net.minecraft.world.entity.ai.village.poi.PoiManager
   release -> @hand read=any
   exists -> @hand read=any
   getType -> @hand read=any
-  getFreeTickets -> @hand read=any
   sectionsToVillage -> @hand read=any
   tick -> @hand read=any
   setDirty -> @hand read=any
@@ -43,7 +42,7 @@ ref net.minecraft.world.entity.ai.village.poi.PoiSection
   <init>(Ljava/lang/Runnable;)V
   pack
   getRecords
-  add(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V
+  add(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)Lnet/minecraft/world/entity/ai/village/poi/PoiRecord;
 ref net.minecraft.world.entity.ai.village.poi.PoiSection$Packed
   CODEC
   unpack

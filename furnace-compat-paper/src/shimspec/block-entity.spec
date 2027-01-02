@@ -66,6 +66,11 @@ ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$BeeData
   ticksInHive:I => bound port write
   exitTickCounter:I => bound port write
 # 벌 레코드(Paper 코덱으로 서버 저장 꼴과 오간다 — NmsBeeCodecs)
+# 종류와 NBT 를 나눠 드는 아이템·벌집 값(1.21.9)
+ref net.minecraft.world.item.component.TypedEntityData
+  of
+  type()Ljava/lang/Object;
+  copyTagWithoutId
 ref net.minecraft.world.level.block.entity.BeehiveBlockEntity$Occupant
   CODEC
 class net.minecraft.world.level.block.entity.BellBlockEntity
@@ -251,11 +256,6 @@ class net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity$AnimationStat
   OPENED
   CLOSING
 class net.minecraft.world.level.block.entity.SkullBlockEntity
-  # 프로필 캐시와 주 스레드 실행기(12-22 2차): Paper 는 서버가 켜질 때 setup 으로 채운다
-  mainThreadExecutor = org.domi.furnace.compat.nms.NmsSkullProfiles.mainThread()
-  CHECKED_MAIN_THREAD_EXECUTOR = org.domi.furnace.compat.nms.NmsSkullProfiles.mainThread()
-  profileCacheByName = org.domi.furnace.compat.nms.NmsSkullProfiles.byNameCache()
-  profileCacheById = org.domi.furnace.compat.nms.NmsSkullProfiles.byIdCache()
   owner:Lnet/minecraft/world/item/component/ResolvableProfile; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner port write   # 머리 주인·소리(12-22)
   noteBlockSound:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.noteBlockSound port write
   animationTickCount:I   # 클라이언트 움직임 — 서버는 안 쓴다

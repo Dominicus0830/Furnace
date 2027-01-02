@@ -110,16 +110,17 @@ ref net.minecraft.world.inventory.ContainerLevelAccess
   evaluate(Ljava/util/function/BiFunction;)Ljava/util/Optional;   # 플러그인 모루의 접근 자리(월드·칸)를 읽는다(NmsPluginMenus.pair)
 # 엔티티 선택자 손 조각(EntitySelector)의 바닐라 생성자·필드가 받는 범위 형(2026-12-19)
 ref net.minecraft.advancements.critereon.MinMaxBounds
+ref net.minecraft.advancements.critereon.MinMaxBounds$Bounds
 ref net.minecraft.advancements.critereon.MinMaxBounds$Doubles
   ANY
 # 선택자 읽개 손 조각(EntitySelectorParser)의 필드 형과 기본값
+ref net.minecraft.advancements.critereon.MinMaxBounds$FloatDegrees
+  ANY
 ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
   matches(I)Z
 ref net.minecraft.advancements.critereon.DataComponentMatchers
   test
-ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
-  ANY
 ref net.minecraft.world.LockCode
   CODEC
   NO_LOCK

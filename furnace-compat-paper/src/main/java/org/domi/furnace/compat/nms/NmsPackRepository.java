@@ -89,7 +89,7 @@ public final class NmsPackRepository extends PackRepository {
         return switch (pack.getCompatibility()) {
             case COMPATIBLE -> org.bukkit.packs.DataPack.Compatibility.COMPATIBLE;
             case TOO_NEW -> org.bukkit.packs.DataPack.Compatibility.NEW;
-            case TOO_OLD -> org.bukkit.packs.DataPack.Compatibility.OLD;
+            case TOO_OLD, UNKNOWN -> org.bukkit.packs.DataPack.Compatibility.OLD;
         };
     }
 

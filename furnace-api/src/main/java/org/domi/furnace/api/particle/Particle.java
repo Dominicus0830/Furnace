@@ -173,7 +173,7 @@ public sealed interface Particle {
             return switch (type) {
                 case "minecraft:dust" -> DUST;
                 case "minecraft:dust_color_transition" -> DUST_TRANSITION;
-                case "minecraft:entity_effect", "minecraft:flash" -> COLOR;
+                case "minecraft:entity_effect", "minecraft:flash", "minecraft:tinted_leaves" -> COLOR;
                 case "minecraft:effect", "minecraft:instant_effect" -> SPELL;
                 case "minecraft:dragon_breath" -> POWER;
                 case "minecraft:item" -> ITEM;

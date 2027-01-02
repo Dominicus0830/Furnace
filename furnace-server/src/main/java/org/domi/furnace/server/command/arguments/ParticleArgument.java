@@ -100,7 +100,7 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
                 Object w = t.tags().get("power");
                 return new ParticleOptions.Power(id, w == null ? 1.0F : number(w).floatValue());
             }
-            case "minecraft:entity_effect", "minecraft:flash" -> {
+            case "minecraft:entity_effect", "minecraft:flash", "minecraft:tinted_leaves" -> {
                 Object c = field(t, "color");
                 if (c instanceof Number n) return new ParticleOptions.Color(id, n.intValue());   // Codec.INT 가 먼저: 숫자 태그는 intValue
                 float[] f = floats(c, 4);

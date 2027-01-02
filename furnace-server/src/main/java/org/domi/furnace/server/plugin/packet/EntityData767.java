@@ -441,7 +441,7 @@ public final class EntityData767 {
                         channel(to, 16), channel(to, 8), channel(to, 0), b.readFloat());
             }
             case "minecraft:trail" -> new Particle.Trail(b.readDouble(), b.readDouble(), b.readDouble(), b.readInt(), Types.readVarInt(b));
-            case "minecraft:entity_effect", "minecraft:flash" -> new Particle.Color(type, b.readInt());
+            case "minecraft:entity_effect", "minecraft:flash", "minecraft:tinted_leaves" -> new Particle.Color(type, b.readInt());
             case "minecraft:effect", "minecraft:instant_effect" -> new Particle.Spell(type, b.readInt(), b.readFloat());
             case "minecraft:dragon_breath" -> new Particle.Power(type, b.readFloat());
             case "minecraft:item" -> new Particle.Item(ApiConvert.item(ItemStackCodecs.readStack(b), items()));

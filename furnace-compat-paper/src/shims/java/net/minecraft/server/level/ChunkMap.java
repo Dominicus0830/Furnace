@@ -260,12 +260,12 @@ class ChunkMap {
      * Paper(공개로 넓힘): 그 엔티티를 추적하는 플레이어(자기 자신 제외)에게 패킷 — 추적 목록은 서버의 것({@code Internals#trackingPlayers}), 보내기는 접속마다
      * {@code connection.send}(패킷 라이브러리가 가로챌 수 있는 같은 길). 월드에 없는 엔티티는 Paper 처럼 추적 표에 없어 아무것도 하지 않는다.
      */
-    public void broadcast(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
+    public void sendToTrackingPlayers(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
         send(entity, packet, false);
     }
 
-    /** Paper: {@link #broadcast} 에 더해 엔티티가 플레이어면 그 자신에게도(추적 중일 때만 — 월드에 있는 플레이어는 늘 추적된다). */
-    protected void broadcastAndSend(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
+    /** Paper: {@link #sendToTrackingPlayers} 에 더해 엔티티가 플레이어면 그 자신에게도(추적 중일 때만 — 월드에 있는 플레이어는 늘 추적된다). */
+    protected void sendToTrackingPlayersAndSelf(net.minecraft.world.entity.Entity entity, net.minecraft.network.protocol.Packet<?> packet) {
         send(entity, packet, true);
     }
 
@@ -289,9 +289,9 @@ class ChunkMap {
 
     /**
      * 바닐라 ChunkMap$TrackedEntity(Paper 공개)의 서버 보기: 엔티티 하나와 그것을 보는 접속(seenBy — 서버 추적기의 지금 보는 사람, 자기 자신 제외).
-     * 같음은 바닐라처럼 엔티티 번호로 본다. 방송은 {@link ChunkMap#broadcast} 와 같은 길이다.
+     * 같음은 바닐라처럼 엔티티 번호로 본다. 방송은 {@link ChunkMap#sendToTrackingPlayers} 와 같은 길이다.
      */
-    public class TrackedEntity {
+    public class TrackedEntity implements net.minecraft.server.level.ServerEntity.Synchronizer {
         final net.minecraft.world.entity.Entity entity;
 
         /** 바닐라 seenBy: 이 엔티티를 보는 플레이어의 접속(읽기 전용 보기 — 읽을 때마다 서버 추적 목록). 아무 스레드. */
@@ -303,14 +303,22 @@ class ChunkMap {
         TrackedEntity(net.minecraft.world.entity.Entity entity) {
             this.entity = entity;
             this.seenBy = new SeenBy(entity);
-            this.serverEntity = org.domi.furnace.compat.nms.NmsServerEntity.of(level, entity, p -> send(entity, p, false), seenBy);
+            this.serverEntity = org.domi.furnace.compat.nms.NmsServerEntity.of(level, entity, this, seenBy);
         }
 
-        /** 바닐라 broadcast: 보는 사람 모두에게. */
-        public void broadcast(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, false); }
+        /** 바닐라: 보는 사람 모두에게. */
+        public void sendToTrackingPlayers(net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener> packet) { send(entity, packet, false); }
 
-        /** 바닐라 broadcastAndSend: 보는 사람과, 엔티티가 플레이어면 자기 자신에게도. */
-        public void broadcastAndSend(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, true); }
+        /** 바닐라: 보는 사람과, 엔티티가 플레이어면 자기 자신에게도. */
+        public void sendToTrackingPlayersAndSelf(net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener> packet) { send(entity, packet, true); }
+
+        /** 바닐라: 보는 사람 가운데 조건에 맞는 이에게. */
+        public void sendToTrackingPlayersFiltered(net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener> packet,
+                                                  java.util.function.Predicate<ServerPlayer> filter) {
+            for (var c : seenBy) {
+                if (c instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l && filter.test(l.player)) l.send(packet);
+            }
+        }
 
         /** 바닐라 updatePlayer: 그 플레이어에 대해 보임을 지금 다시 정한다(보이면 스폰 묶음, 안 보이면 지움). 엔티티를 가진 스레드에서 돈다. */
         public void updatePlayer(ServerPlayer player) {

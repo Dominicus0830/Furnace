@@ -57,13 +57,16 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
 
     /** Paper: authlib 프로필의 값을 옮긴다(그 프로필과 이어지지 않는다). */
     public CraftPlayerProfile(com.mojang.authlib.GameProfile profile) {
-        this(profile.getId(), profile.getName());
+        this(profile.id(), profile.name());
         properties.addAll(ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(profile)));
     }
 
+    /** Paper: 머리 아이템·블록의 프로필로(조건 검사 없이). */
+    public CraftPlayerProfile(net.minecraft.world.item.component.ResolvableProfile profile) { this(org.domi.furnace.compat.nms.NmsHeadsAndBanners.value(profile)); }
+
     /** Paper: 머리에 두려는 authlib 프로필의 확인. */
     public static com.mojang.authlib.GameProfile validateSkullProfile(com.mojang.authlib.GameProfile profile) {
-        if (profile.getName() == null && getProperty(profile, CraftPlayerTextures.PROPERTY_NAME) == null) {
+        if (profile.name() == null && getProperty(profile, CraftPlayerTextures.PROPERTY_NAME) == null) {
             throw new IllegalArgumentException("The skull profile is missing a name or textures!");
         }
         return profile;
@@ -71,7 +74,7 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
 
     /** Paper: 그 이름의 첫 속성(없으면 null). */
     public static com.mojang.authlib.properties.Property getProperty(com.mojang.authlib.GameProfile profile, String propertyName) {
-        return com.google.common.collect.Iterables.getFirst(profile.getProperties().get(propertyName), null);
+        return com.google.common.collect.Iterables.getFirst(profile.properties().get(propertyName), null);
     }
 
     private CraftPlayerProfile(CraftPlayerProfile other) {
@@ -96,6 +99,9 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
 
     @Override
     public com.mojang.authlib.GameProfile buildGameProfile() { return org.domi.furnace.compat.nms.Profiles.of(buildValue()); }
+
+    @Override
+    public net.minecraft.world.item.component.ResolvableProfile buildResolvableProfile() { return org.domi.furnace.compat.nms.NmsHeadsAndBanners.profile(buildValue()); }
 
     @Override
     public ProfileProperty furnaceProperty(String propertyName) {

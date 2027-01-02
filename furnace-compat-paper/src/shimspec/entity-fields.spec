@@ -268,7 +268,7 @@ class net.minecraft.world.entity.monster.Creeper  owner=org.domi.furnace.compat.
   maxSwell:I => server read=owner write
   swell:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
-  droppedSkulls:I => server read=owner write
+  droppedSkulls:Z => server read=owner write
 class net.minecraft.world.entity.animal.PolarBear  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   remainingPersistentAngerTime:I => server read=owner write
   warningSoundTicks:I => server read=owner write
@@ -620,8 +620,6 @@ ref net.minecraft.world.level.BaseCommandBlock
   trackOutput:Z => bound port write
   updateLastExecution:Z => bound port write
   lastExecution:J => bound port write
-  acceptsFailure
-  acceptsSuccess
   createCommandSourceStack
   getBukkitSender
   getCommand
@@ -637,13 +635,11 @@ ref net.minecraft.world.level.BaseCommandBlock
   onUpdated
   performCommand
   save
-  sendSystemMessage
   setCommand
   setCustomName
   setLastOutput
   setSuccessCount
   setTrackOutput
-  shouldInformAdmins
   usedBy
 
 # 열거형 필드 => server 의 형식(컴파일용 틀 — 실행 때는 진짜 껍데기, 12-06)
@@ -769,8 +765,8 @@ ref net.minecraft.world.entity.ItemBasedSteering
   boostTime:I => bound port write
 # 다른 레벨로 옮길 자리(Entity#teleport 의 인자, 2026-12-22)
 ref net.minecraft.world.level.portal.TeleportTransition
-  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFLnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)V
-  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;)V
+  <init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;FFLjava/util/Set;Lnet/minecraft/world/level/portal/TeleportTransition$PostTeleportTransition;Lorg/bukkit/event/player/PlayerTeleportEvent$TeleportCause;)V
+  createDefault
   DO_NOTHING
   newLevel()
   position()

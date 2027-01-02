@@ -18,6 +18,9 @@ ref net.minecraft.server.packs.resources.ResourceManager
 # listeners() 가 주는 다시 읽기 차례(2026-12-27)
 ref net.minecraft.server.packs.resources.PreparableReloadListener
   reload
+ref net.minecraft.server.packs.resources.PreparableReloadListener$SharedState
+  <init>
+  resourceManager
 ref net.minecraft.server.packs.resources.PreparableReloadListener$PreparationBarrier
   wait
 ref net.minecraft.server.packs.resources.CloseableResourceManager

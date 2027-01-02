@@ -247,7 +247,7 @@ class net.minecraft.world.entity.ai.goal.OcelotAttackGoal
   target:Lnet/minecraft/world/entity/LivingEntity; => goal-own port write
 class net.minecraft.world.entity.ai.goal.OfferFlowerGoal
   golem:Lnet/minecraft/world/entity/animal/IronGolem; => goal-own port
-  villager:Lnet/minecraft/world/entity/npc/Villager; => goal-own port write
+  entity:Lnet/minecraft/world/entity/LivingEntity; => goal-own port write
   tick:I => goal-own port write
 class net.minecraft.world.entity.ai.goal.OpenDoorGoal
   closeDoor:Z => goal port

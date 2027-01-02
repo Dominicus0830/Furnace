@@ -7,7 +7,7 @@ import java.util.Objects;
 public record Sound(String key, Source source, float volume, float pitch) {
 
     /** 바닐라 SoundSource(선언 순서 = 네트워크 번호). */
-    public enum Source { MASTER, MUSIC, RECORD, WEATHER, BLOCK, HOSTILE, NEUTRAL, PLAYER, AMBIENT, VOICE }
+    public enum Source { MASTER, MUSIC, RECORD, WEATHER, BLOCK, HOSTILE, NEUTRAL, PLAYER, AMBIENT, VOICE, UI }
 
     public Sound {
         Objects.requireNonNull(key, "key");

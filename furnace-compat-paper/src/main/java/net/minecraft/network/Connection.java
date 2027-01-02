@@ -402,8 +402,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             return;
         }
         java.util.List<String[]> properties = new java.util.ArrayList<>();
-        for (var p : profile.getProperties().values()) properties.add(new String[] {p.name(), p.value(), p.signature()});
-        wire.server().verify(profile.getId(), profile.getName(), properties, address);
+        for (var p : profile.properties().values()) properties.add(new String[] {p.name(), p.value(), p.signature()});
+        wire.server().verify(profile.id(), profile.name(), properties, address);
     }
 
     /** 호환 모듈 전용: 로그인 단계의 처리자를 단다. 게임 중 되돌아온 접속이면 있던 것을 둔다. */

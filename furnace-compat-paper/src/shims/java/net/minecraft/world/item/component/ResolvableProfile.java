@@ -1,72 +1,116 @@
 package net.minecraft.world.item.component;
 
-import com.destroystokyo.paper.profile.CraftPlayerProfile;
-import com.destroystokyo.paper.profile.PlayerProfile;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.datafixers.util.Either;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.Util;
+import net.minecraft.server.players.ProfileResolver;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 /**
- * 머리 아이템·머리 블록이 들고 다니는 프로필(Mojang 이름 shim, 효과·프로필·속성 묶음). 바닐라 1.21.1 레코드와 같은 칸(이름·UUID·속성·게임 프로필)이다.
- * 이름이나 UUID 중 하나만 있는 "풀기 전" 상태에서 {@link #resolve()} 가 스킨(속성)을 채운 새 값을 비동기로 준다. 조회는 Bukkit {@code PlayerProfile#update()} 와
- * 같은 조회 풀·캐시를 쓴다(못 찾으면 바닐라처럼 UUID 없는 이름만의 프로필, 이름 없는 UUID 만의 프로필).
- * {@code CODEC}·{@code FULL_CODEC}·{@code STREAM_CODEC} 은 두지 않았다(부르면 없는 멤버).
+ * 머리 아이템·머리 블록·마네킹이 들고 다니는 프로필(Mojang 이름 shim). 1.21.9 부터 레코드가 아니라 두 갈래다: 내용이 정해진 {@link Static} 과
+ * 이름이나 UUID 하나만 있어 볼 때마다 찾는 {@link Dynamic}. 스킨 덮어쓰기({@link PlayerSkin.Patch})가 함께 다닌다.
+ * {@code CODEC}·{@code STREAM_CODEC} 은 두지 않았다(부르면 없는 멤버).
  */
-record ResolvableProfile {
+class ResolvableProfile {
 
-    /** 한 사람의 게임 프로필로(이름·UUID·속성 모두 그 프로필의 것). */
-    public ResolvableProfile(GameProfile profile) {
-        this(Optional.of(profile.getName()), Optional.of(profile.getId()), profile.getProperties(), profile);
+    protected final GameProfile partialProfile;
+    protected final PlayerSkin.Patch skinPatch;
+
+    protected ResolvableProfile(GameProfile partialProfile, PlayerSkin.Patch skinPatch) {
+        this.partialProfile = partialProfile;
+        this.skinPatch = skinPatch;
     }
 
-    public ResolvableProfile(Optional<String> name, Optional<UUID> id, PropertyMap properties) {
-        this(name, id, properties, createProfile(name, id, properties));
+    public static ResolvableProfile createResolved(GameProfile profile) { return new Static(Either.left(profile), PlayerSkin.Patch.EMPTY); }
+
+    public static ResolvableProfile createUnresolved(String name) { return new Dynamic(Either.left(name), PlayerSkin.Patch.EMPTY); }
+
+    public static ResolvableProfile createUnresolved(UUID id) { return new Dynamic(Either.right(id), PlayerSkin.Patch.EMPTY); }
+
+    public abstract Either<GameProfile, Partial> unpack();
+
+    public abstract CompletableFuture<GameProfile> resolveProfile(ProfileResolver resolver);
+
+    public abstract Optional<String> name();
+
+    public GameProfile partialProfile() { return partialProfile; }
+
+    public PlayerSkin.Patch skinPatch() { return skinPatch; }
+
+    static GameProfile createPartialProfile(Optional<String> name, Optional<UUID> id, PropertyMap properties) {
+        String n = name.orElse("");
+        UUID uuid = id.orElseGet(() -> name.map(s -> UUID.nameUUIDFromBytes(("OfflinePlayer:" + s).getBytes(java.nio.charset.StandardCharsets.UTF_8))).orElse(Util.NIL_UUID));
+        return new GameProfile(uuid, n, properties);
     }
 
-    private static GameProfile createProfile(Optional<String> name, Optional<UUID> id, PropertyMap properties) {
-        GameProfile profile = new GameProfile(id.orElse(Util.NIL_UUID), name.orElse(""));
-        for (Property p : properties.values()) profile.getProperties().put(p.name(), p);
-        return profile;
+    /** 이름·UUID·속성 가운데 아는 것만. */
+    public record Partial(Optional<String> name, Optional<UUID> id, PropertyMap properties) {
+        public static final Partial EMPTY = new Partial(Optional.empty(), Optional.empty(), PropertyMap.EMPTY);
+
+        private GameProfile createProfile() { return createPartialProfile(name, id, properties); }
     }
 
-    /** 바닐라: 속성(스킨)이 있거나, UUID 와 이름이 함께 있거나 함께 없으면 더 풀 것이 없다. */
-    public boolean isResolved() { return !properties.isEmpty() || id.isPresent() == name.isPresent(); }
+    /** 더 찾지 않는 프로필. */
+    public static final class Static extends ResolvableProfile {
+        public static final Static EMPTY = new Static(Either.right(Partial.EMPTY), PlayerSkin.Patch.EMPTY);
 
-    /**
-     * 바닐라: 이미 풀렸으면 자기 자신, UUID 가 있으면 UUID 로, 아니면 이름으로 찾는다. 찾으면 그 프로필, 못 찾으면 (UUID, 이름 또는 빈 문자열) /
-     * (UUID 없음 → nil UUID, 이름) 로 만든다.
-     */
-    public CompletableFuture<ResolvableProfile> resolve() {
-        if (isResolved()) return CompletableFuture.completedFuture(this);
-        if (id.isPresent()) {
-            UUID uuid = id.get();
-            return fetch(uuid, null).thenApply(found -> new ResolvableProfile(found.orElseGet(() -> new GameProfile(uuid, name.orElse("")))));
+        private final Either<GameProfile, Partial> contents;
+
+        public Static(Either<GameProfile, Partial> contents, PlayerSkin.Patch skinPatch) {
+            super(contents.map(p -> p, Partial::createProfile), skinPatch);
+            this.contents = contents;
         }
-        String lookup = name.orElseThrow();
-        return fetch(null, lookup).thenApply(found -> new ResolvableProfile(found.orElseGet(() -> new GameProfile(Util.NIL_UUID, lookup))));
+
+        @Override
+        public CompletableFuture<GameProfile> resolveProfile(ProfileResolver resolver) { return CompletableFuture.completedFuture(partialProfile); }
+
+        @Override
+        public Either<GameProfile, Partial> unpack() { return contents; }
+
+        @Override
+        public Optional<String> name() { return contents.map(p -> Optional.of(p.name()), Partial::name); }
+
+        @Override
+        public boolean equals(Object o) { return this == o || o instanceof Static s && contents.equals(s.contents) && skinPatch.equals(s.skinPatch); }
+
+        @Override
+        public int hashCode() {
+            int result = 31 + contents.hashCode();
+            return 31 * result + skinPatch.hashCode();
+        }
     }
 
-    /** 조회 풀로 찾는다. 찾지 못했거나(그대로) 조회가 실패하면 비어 있다. */
-    private static CompletableFuture<Optional<GameProfile>> fetch(UUID id, String name) {
-        CraftPlayerProfile query = new CraftPlayerProfile(id, name);
-        var before = query.buildValue();
-        CompletableFuture<PlayerProfile> updated;
-        try {
-            updated = query.update();
-        } catch (RuntimeException e) {
-            return CompletableFuture.completedFuture(Optional.empty());
+    /** 이름이나 UUID 하나로 그때그때 찾는 프로필. */
+    public static final class Dynamic extends ResolvableProfile {
+        private final Either<String, UUID> nameOrId;
+
+        public Dynamic(Either<String, UUID> nameOrId, PlayerSkin.Patch skinPatch) {
+            super(createPartialProfile(nameOrId.left(), nameOrId.right(), PropertyMap.EMPTY), skinPatch);
+            this.nameOrId = nameOrId;
         }
-        return updated.handle((found, error) -> {
-            if (error != null || !(found instanceof CraftPlayerProfile p)) return Optional.<GameProfile>empty();
-            var value = p.buildValue();
-            if (value.equals(before) || value.id() == null || value.name() == null) return Optional.<GameProfile>empty();
-            GameProfile out = new GameProfile(value.id(), value.name());
-            for (var prop : value.properties()) out.getProperties().put(prop.getName(), new Property(prop.getName(), prop.getValue(), prop.getSignature()));
-            return Optional.of(out);
-        });
+
+        @Override
+        public Optional<String> name() { return nameOrId.left(); }
+
+        @Override
+        public Either<GameProfile, Partial> unpack() { return Either.right(new Partial(nameOrId.left(), nameOrId.right(), PropertyMap.EMPTY)); }
+
+        @Override
+        public CompletableFuture<GameProfile> resolveProfile(ProfileResolver resolver) {
+            return CompletableFuture.supplyAsync(() -> resolver.fetchByNameOrId(nameOrId).orElse(partialProfile), Util.nonCriticalIoPool());
+        }
+
+        @Override
+        public boolean equals(Object o) { return this == o || o instanceof Dynamic d && nameOrId.equals(d.nameOrId) && skinPatch.equals(d.skinPatch); }
+
+        @Override
+        public int hashCode() {
+            int result = 31 + nameOrId.hashCode();
+            return 31 * result + skinPatch.hashCode();
+        }
     }
 }

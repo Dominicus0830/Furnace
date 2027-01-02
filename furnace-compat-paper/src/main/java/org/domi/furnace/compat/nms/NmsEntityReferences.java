@@ -18,9 +18,9 @@ public final class NmsEntityReferences {
     @SuppressWarnings("unchecked")
     private static <E extends Entity> EntityReference<E> read(Entity self, String paperKey, String serverKey) {
         Entity[] held = new Entity[1];
-        if (self.furnaceDetachedRef(paperKey, held) && held[0] != null) return new EntityReference<>((E) held[0]);
+        if (self.furnaceDetachedRef(paperKey, held) && held[0] != null) return EntityReference.of((E) held[0]);
         UUID id = (UUID) self.furnaceNamedField(paperKey, serverKey);
-        return id == null ? null : new EntityReference<>(id);
+        return id == null ? null : EntityReference.of(id);
     }
 
     /** 바닐라 대입처럼 값만 바꾼다. 월드 밖이면 참조가 쥔 객체도 기억한다(레벨에 없는 엔티티일 수 있다). */
@@ -43,7 +43,7 @@ public final class NmsEntityReferences {
         UUID id = (UUID) self.furnaceNamedField("Projectile#owner", "Projectile#ownerUUID");
         if (id == null) return null;
         Entity o = self.furnaceOwnerObject();
-        return o != null && !o.isRemoved() && id.equals(o.getUUID()) ? new EntityReference<>(o) : new EntityReference<>(id);
+        return o != null && !o.isRemoved() && id.equals(o.getUUID()) ? EntityReference.of(o) : EntityReference.of(id);
     }
 
     /** 쏜 엔티티 객체: 쥔 객체, 없으면 그 월드에서 찾은 것(Paper {@code Projectile.getOwner}). */

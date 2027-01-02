@@ -87,21 +87,21 @@ public final class ServerLibraries {
                     new Artifact("com.google.guava:failureaccess:1.0.2", "8a8f81cf9b359e3f6dfa691a1e776985c061ef2f223c9b2c80753e1b458e8064", C, B)),
                     List.of("com/google/common/", "com/google/thirdparty/"), List.of()),
             new Group("adventure", "Kyori Adventure (API, MiniMessage, serializers)", List.of(
-                    new Artifact("net.kyori:adventure-api:4.20.0", "14ce3a98f4d1814646cf44644a28ad4c9d6e12c58d83ee98b5ff5e755d4897cf", C),
-                    new Artifact("net.kyori:adventure-key:4.20.0", "e1a5c1127cd069014b90614a217cbbefbf854403bbd6de6a5d9174601b9f2511", C),
+                    new Artifact("net.kyori:adventure-api:4.25.0", "8e281bf1357ff91af9783a6c24276b483d8154a7b3cab5b04e909e6bf5e72c9d", C),
+                    new Artifact("net.kyori:adventure-key:4.25.0", "cec8f0abf642df0e627bf5a9fff6f17cbb620ea6fe05f2162b96cad1564d8857", C),
                     new Artifact("net.kyori:examination-api:1.3.0", "c9237ffecb05428f6eff86216246ac70ce0b47b04c08ea7ca35020fde57f8492", C),
                     new Artifact("net.kyori:examination-string:1.3.0", "7d01fc25a4bb3af0e1662685455f4541fbf4626216ea5846e455c1491e156b8c", C),
                     new Artifact("net.kyori:option:1.1.0", "97b69b4b17dfe02217c9131ad342564cbc9aebd04c75eb689639b5f78fd4b11c", C),
-                    new Artifact("net.kyori:adventure-text-minimessage:4.20.0", "33eba8208848045ab9727df0475773fc8c0580c23d9b392b49aeef29b281ba8e", C),
-                    new Artifact("net.kyori:adventure-text-serializer-json:4.20.0", "95bb397fbf83ffffdc068cf64420d54de197bf1f9fe3909aa00d0bb8252eda23", C),
-                    new Artifact("net.kyori:adventure-text-serializer-commons:4.20.0", "149eaf7bc0b1f7b25391c73ee4113d1a3e3f272868f8b8e2659b3150cb737c9a", C),
-                    new Artifact("net.kyori:adventure-text-serializer-commons:4.20.0", "149eaf7bc0b1f7b25391c73ee4113d1a3e3f272868f8b8e2659b3150cb737c9a", C),
-                    new Artifact("net.kyori:adventure-text-serializer-gson:4.20.0", "95a38756a7356d4e3dbb43e1c5f59963d5c9db62393c70bdcda7897206f87ea3", C),
-                    new Artifact("net.kyori:adventure-text-serializer-legacy:4.20.0", "cf39b06163aa5d1fadb138c6a19f4dcb94875e1f517c601fba0afcd099031f89", C),
-                    new Artifact("net.kyori:adventure-text-serializer-plain:4.20.0", "5a7861d87889799c669e7d7d1e0e6121f31f285d5ab39fabd9a3a8d0d4fd7f86", C),
-                    new Artifact("net.kyori:adventure-text-serializer-ansi:4.20.0", "b1350e34fd3e54b51dfd06d8ce3472eaf85d80c64710ae21f8a2604aca007c68", C),
+                    new Artifact("net.kyori:adventure-text-minimessage:4.25.0", "198f27c6f91e5e3271640650869fefdd6816d7b310b48cfa529b5f58e4a929a4", C),
+                    new Artifact("net.kyori:adventure-text-serializer-json:4.25.0", "482b4aa218d7c879fcf57e5d0f9cc04db4b4d4b5679eb99b727f6104ed7fb982", C),
+                    new Artifact("net.kyori:adventure-text-serializer-commons:4.25.0", "0cccad7f54db9a1ddc8164b282c1b4c49c2e9c76f682cbe2c9654161dc9ad395", C),
+                    new Artifact("net.kyori:adventure-text-serializer-commons:4.25.0", "0cccad7f54db9a1ddc8164b282c1b4c49c2e9c76f682cbe2c9654161dc9ad395", C),
+                    new Artifact("net.kyori:adventure-text-serializer-gson:4.25.0", "931f67959d46e0fe55b64ab9164e31b578b79235787f69d472b62865f97b7245", C),
+                    new Artifact("net.kyori:adventure-text-serializer-legacy:4.25.0", "06f1525ebf17fb4f34c34f1b5262ade672705c1163f6a48b68a4e0314dfa6a13", C),
+                    new Artifact("net.kyori:adventure-text-serializer-plain:4.25.0", "9453757a0a6c0dd9e4b5fcd254e82a7ea867f4cbe40377167f440c41ec6052ee", C),
+                    new Artifact("net.kyori:adventure-text-serializer-ansi:4.25.0", "a1cae708e2a265d25b1eda3fe302c6d626de5f83bae8f766413cdbdfaeb513e6", C),
                     new Artifact("net.kyori:ansi:1.1.1", "b6c569e1a0925b9eeb349e12db35e2237556107e3336657e0b2ebde261d8afd7", C),
-                    new Artifact("net.kyori:adventure-text-logger-slf4j:4.20.0", "16591283fe6e4ee9add522ba3a002858d55bd193c7ea79fcd4e3d64ae3fd6d93", C)),
+                    new Artifact("net.kyori:adventure-text-logger-slf4j:4.25.0", "bb1e9711df89fc94d1272cc97ddcad9c11084a4ded041a8e6c9ef6ae2a1a15cc", C)),
                     List.of("net/kyori/adventure/", "net/kyori/examination/"), List.of()),
             // Paper 가 서버 jar 에 싣는 Configurate. 플러그인이 설정 파일을 읽을 때 그대로 쓴다(CrazyCrates 2026-12-25 실측). Paper 는 4.2.0-SNAPSHOT 이지만
             // 스냅샷은 Maven Central 에 없어 정식 4.2.0 을 받는다 — 공개 메서드가 빠진 것은 없다(PatternSerializer 의 다리 메서드 하나만 다름, javap 대조).
@@ -169,19 +169,19 @@ public final class ServerLibraries {
             // Paper 1.21.3 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
             // 이름으로만 찾아도(FAWE 기록 DB) 점 표기 표지로 잡힌다.
             new Group("sqlite-jdbc", "SQLite JDBC driver (shipped by Paper)", List.of(
-                    new Artifact("org.xerial:sqlite-jdbc:3.47.0.0", "93d47c006377c476f8f7b45d00d20606b77d5951423f346ef56b5b081361c2d3", C)),
+                    new Artifact("org.xerial:sqlite-jdbc:3.49.1.0", "5c8609d2ca341deb8c6f71778974b5ba4995c7d32d7c7c89d9392a3e72c39291", C)),
                     // 드라이버 이름 없이 주소만 쓰는 플러그인도 있다(DriverManager.getConnection("jdbc:sqlite:…"), SimpleLogin 2026-12-21) — 주소 앞머리도 표지
                     // 실행 중에 스스로 라이브러리를 받는 플러그인은 jar 에 좌표 이름만 있다(SayanVanish 의 StickyNote) — Paper 는 드라이버가 늘 있다
                     List.of("org/sqlite/", "jdbc:sqlite:", "sqlite-jdbc"), List.of()),
             new Group("mysql-connector-j", "MySQL JDBC driver (shipped by Paper)", List.of(
-                    new Artifact("com.mysql:mysql-connector-j:9.1.0", "8776e2ebc46072c9a47ea59d98298c4273bd9f16a7b26b5dfa4744535aa26c62", C)),
+                    new Artifact("com.mysql:mysql-connector-j:9.2.0", "7e9941bbdcca244d878ea95bfff788fd9ba6a65af757f24be6c632930d61c7ed", C)),
                     List.of("com/mysql/cj/", "com/mysql/jdbc/", "jdbc:mysql:", "mysql-connector-j"), List.of()),
             new Group("brigadier", "Mojang Brigadier", List.of(
                     new Artifact("com.mojang:brigadier:1.3.10", "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75", M)),
                     // Paper Brigadier 명령 API(Commands·CommandSourceStack·CustomArgumentType)만 보이는 플러그인도 Brigadier 트리를 만든다
                     List.of("com/mojang/brigadier/", org.domi.furnace.server.plugin.CompatPackages.paperBrigadierPackage()), List.of()),
             new Group("authlib", "Mojang authlib (GameProfile, Property)", List.of(
-                    new Artifact("com.mojang:authlib:6.0.57", "e40ec0926a408aa05faf902f05dcde7e5f6255f6eeeb17f1e7ffb68b369d809a", M)),
+                    new Artifact("com.mojang:authlib:7.0.61", "09a152617bd23c86bf59db1f9ba82ede23ec8f691a824d6c5dec4f0175f82aa4", M)),
                     List.of("com/mojang/authlib/"), List.of("guava", "commons-io", "commons-lang3")),
             // 바닐라·Paper 가 싣는 com.mojang:logging(LogUtils.getLogger 등 — slf4j 위에 있다). Veinminer 가 그대로 쓴다(2026-12-21 실측)
             new Group("mojang-logging", "Mojang logging (LogUtils)", List.of(
@@ -198,7 +198,7 @@ public final class ServerLibraries {
                     List.of("org/apache/http/", "org/apache/commons/logging/"), List.of("commons-codec")),
             // Paper 가 싣는 나머지(쓰는 플러그인은 드물지만 Paper 에서는 늘 보인다)
             new Group("protobuf", "Protocol Buffers (shipped by Paper)", List.of(
-                    new Artifact("com.google.protobuf:protobuf-java:4.26.1", "091933e5870af810748326f7ace4a673aca721253177542842f044b546f14282", C)),
+                    new Artifact("com.google.protobuf:protobuf-java:4.29.0", "16901851ebe5e89fe88aaad3c26866373695bc2e30627bb8932847e2f5fc2e76", C)),
                     List.of("com/google/protobuf/"), List.of()),
             // 로그 큐
             new Group("disruptor", "LMAX Disruptor (shipped by Paper)", List.of(
@@ -223,7 +223,7 @@ public final class ServerLibraries {
                     List.of("com/microsoft/aad/msal4j/", "com/nimbusds/", "net/minidev/", "net/jcip/"), List.of("jackson")),
             // 바닐라 1.21.3 의 프로파일러 훅
             new Group("jtracy", "Mojang jtracy (shipped by Paper)", List.of(
-                    new Artifact("com.mojang:jtracy:1.0.29", "017dfd1aa6f536cfcb8f643830f6f9f17028e8277417a4741a92c46e47424dda", M)),
+                    new Artifact("com.mojang:jtracy:1.0.36", "9c92b24db9be79f1c3631e0c39ab81d57c9dbb877e64bdffacd61a28f995afbc", M)),
                     List.of("com/mojang/jtracy/"), List.of()),
             // 주석·표준 인터페이스
             new Group("annotations", "Annotation libraries (shipped by Paper)", List.of(

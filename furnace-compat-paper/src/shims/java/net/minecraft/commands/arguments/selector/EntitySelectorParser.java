@@ -13,7 +13,6 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
-import net.minecraft.advancements.critereon.WrappedMinMaxBounds;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
@@ -38,8 +37,8 @@ class EntitySelectorParser {
     private Double deltaX;
     private Double deltaY;
     private Double deltaZ;
-    private WrappedMinMaxBounds rotX;
-    private WrappedMinMaxBounds rotY;
+    private MinMaxBounds.FloatDegrees rotX;
+    private MinMaxBounds.FloatDegrees rotY;
     private final List<Predicate<Entity>> predicates;
     private BiConsumer<Vec3, List<? extends Entity>> order;
     private boolean currentEntity;
@@ -70,8 +69,8 @@ class EntitySelectorParser {
         this.parsingEntityArgumentSuggestions = parsingEntityArgumentSuggestions;
         this.distance = MinMaxBounds.Doubles.ANY;
         this.level = MinMaxBounds.Ints.ANY;
-        this.rotX = WrappedMinMaxBounds.ANY;
-        this.rotY = WrappedMinMaxBounds.ANY;
+        this.rotX = MinMaxBounds.FloatDegrees.ANY;
+        this.rotY = MinMaxBounds.FloatDegrees.ANY;
         this.predicates = new ArrayList<>();
         this.order = EntitySelector.ORDER_ARBITRARY;
         this.suggestions = (builder, consumer) -> builder.buildFuture(); // 바닐라 SUGGEST_NOTHING 과 같은 일

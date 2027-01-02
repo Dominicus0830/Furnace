@@ -28,7 +28,7 @@ final class NmsBlockBehaviourProperties {
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of();
         p.setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, block.furnaceKey()));
         p.mapColor((java.util.function.Function<BlockState, net.minecraft.world.level.material.MapColor>) s -> s.getMapColor(null, null));
-        if (!bridge.blockHasCollision(id)) p.noCollission();
+        if (!bridge.blockHasCollision(id)) p.noCollision();
         if (!d.canOcclude()) p.noOcclusion();
         p.friction(block.getFriction());
         p.speedFactor(bridge.blockSpeedFactor(id));

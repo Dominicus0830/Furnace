@@ -43,7 +43,7 @@ public final class ProtocolShimGenerator {
 
     static String cap(String s) { return Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 
-    private static String constant(PacketDirection d, String wire) { return d.name() + "_" + wire.toUpperCase(Locale.ROOT); }
+    private static String constant(PacketDirection d, String wire) { return d.name() + "_" + wire.replace('/', '_').toUpperCase(Locale.ROOT); }
 
     private PacketDef def(String holder, PacketDirection d, String wire) {
         return schema.packet(holder, d, wire).orElseThrow(() -> new IllegalStateException("packet kind missing from the schema: " + holder + "/" + d + "/" + wire));

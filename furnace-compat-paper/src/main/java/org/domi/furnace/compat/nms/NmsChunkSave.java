@@ -18,7 +18,7 @@ public final class NmsChunkSave {
 
     @org.domi.furnace.compat.nms.link.LinkTarget(check = "read=any")
     public static SerializableChunkData copyOf(ServerLevel level, ChunkAccess chunk) {
-        return SerializableChunkData.parse(level, level.registryAccess(), loadedTag(level, chunk));
+        return SerializableChunkData.parse(level, net.minecraft.world.level.chunk.PalettedContainerFactory.create(level.registryAccess()), loadedTag(level, chunk));
     }
 
     /** 로드된 청크를 서버가 디스크에 쓰는 모양의 NBT 로 읽는다(주인 스레드가 아니면 빌린다). */

@@ -55,13 +55,13 @@ class WorldBorder implements org.domi.furnace.compat.nms.port.PortPeer {
     private void furnaceChanged(int kind, double a, double b, long time) {
         for (BorderChangeListener l : listeners) {
             switch (kind) {
-                case 0 -> l.onBorderSizeSet(this, a);
-                case 1 -> l.onBorderSizeLerping(this, a, b, time);
-                case 2 -> l.onBorderCenterSet(this, a, b);
-                case 3 -> l.onBorderSetWarningTime(this, (int) time);
-                case 4 -> l.onBorderSetWarningBlocks(this, (int) time);
-                case 5 -> l.onBorderSetDamagePerBlock(this, a);
-                case 6 -> l.onBorderSetDamageSafeZOne(this, a);
+                case 0 -> l.onSetSize(this, a);
+                case 1 -> l.onLerpSize(this, a, b, time);
+                case 2 -> l.onSetCenter(this, a, b);
+                case 3 -> l.onSetWarningTime(this, (int) time);
+                case 4 -> l.onSetWarningBlocks(this, (int) time);
+                case 5 -> l.onSetDamagePerBlock(this, a);
+                case 6 -> l.onSetSafeZone(this, a);
                 default -> { }
             }
         }

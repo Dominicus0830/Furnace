@@ -229,7 +229,7 @@ ref net.minecraft.world.level.block.state.properties.BlockSetType$PressurePlateS
 ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   of
   mapColor(Ljava/util/function/Function;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
-  noCollission
+  noCollision
   noOcclusion
   friction(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   speedFactor(F)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;

@@ -22,7 +22,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     }
 
     /** Paper CraftOfflinePlayer(server, profile) 생성자. */
-    protected CraftOfflinePlayer(CraftServer server, com.mojang.authlib.GameProfile profile) { this(profile.getId(), profile.getName()); }
+    protected CraftOfflinePlayer(CraftServer server, net.minecraft.server.players.NameAndId who) { this(who.id(), who.name()); }
 
     public org.bukkit.Server getServer() { return CraftServer.INSTANCE; }
 

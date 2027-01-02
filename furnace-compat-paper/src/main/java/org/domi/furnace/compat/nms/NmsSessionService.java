@@ -71,7 +71,7 @@ public final class NmsSessionService implements MinecraftSessionService {
 
     @Override
     public Property getPackedTextures(GameProfile profile) {
-        var all = profile.getProperties().get("textures");
+        var all = profile.properties().get("textures");
         return all.isEmpty() ? null : all.iterator().next();
     }
 

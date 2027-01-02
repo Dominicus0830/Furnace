@@ -22,8 +22,14 @@ public final class NmsProfileRepository implements GameProfileRepository {
         for (String n : names) if (n != null && !n.isEmpty()) wanted.add(n);
         for (String name : wanted) {
             ProfileData p = CompatInternals.get().lookupProfileByName(name);
-            if (p != null) callback.onProfileLookupSucceeded(NmsSessionService.profile(p));
+            if (p != null) callback.onProfileLookupSucceeded(p.name(), p.id());
             else callback.onProfileLookupFailed(name, new ProfileNotFoundException("Server did not find the requested profile"));
         }
+    }
+
+    @Override
+    public java.util.Optional<com.mojang.authlib.yggdrasil.response.NameAndId> findProfileByName(String name) {
+        return java.util.Optional.ofNullable(CompatInternals.get().lookupProfileByName(name))
+                .map(p -> new com.mojang.authlib.yggdrasil.response.NameAndId(p.id(), p.name()));
     }
 }
