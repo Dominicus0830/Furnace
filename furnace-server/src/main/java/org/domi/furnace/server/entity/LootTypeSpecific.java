@@ -51,7 +51,7 @@ final class LootTypeSpecific {
             case "minecraft:axolotl": return byIndex(AXOLOTL, nbt(e).getInt("Variant"));
             case "minecraft:cat", "minecraft:frog", "minecraft:painting", "minecraft:wolf": return id(nbt(e).getString("variant"));
             case "minecraft:fox", "minecraft:mooshroom": return nbt(e).getString("Type");
-            case "minecraft:horse": return byIndex(HORSE, nbt(e).getInt("Variant") & 255);
+            case "minecraft:horse": return byIndex(HORSE, (nbt(e).getInt("Variant") & 255) % HORSE.length);   // ByIdMap WRAP
             case "minecraft:llama", "minecraft:trader_llama": return byIndex(LLAMA, nbt(e).getInt("Variant"));
             case "minecraft:parrot": return byIndex(PARROT, nbt(e).getInt("Variant"));
             case "minecraft:rabbit": return rabbit(nbt(e).getInt("RabbitType"));
