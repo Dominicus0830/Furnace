@@ -1556,6 +1556,7 @@ M	net/minecraft/world/entity/DropChances	byEquipment	(Lnet/minecraft/world/entit
 C	net/minecraft/world/entity/Entity	1057	java/lang/Object	net/minecraft/network/syncher/SyncedDataHolder,net/minecraft/world/Nameable,net/minecraft/world/level/entity/EntityAccess,net/minecraft/world/scores/ScoreHolder,net/minecraft/core/component/DataComponentGetter	-	-	paper-server-1.21.8
 F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/world/entity/Pose;>;
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
+F	net/minecraft/world/entity/Entity	DATA_TICKS_FROZEN	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/Entity	activatedImmunityTick	J	1	-
 F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
 F	net/minecraft/world/entity/Entity	bb	Lnet/minecraft/world/phys/AABB;	2	-
@@ -1965,6 +1966,7 @@ R	net/minecraft/world/entity/EquipmentTable	lootTable	Lnet/minecraft/resources/R
 R	net/minecraft/world/entity/EquipmentTable	slotDropChances	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/Float;>;
 C	net/minecraft/world/entity/EquipmentUser	1537	java/lang/Object	-	-	-	paper-server-1.21.8
 C	net/minecraft/world/entity/ExperienceOrb	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.8
+F	net/minecraft/world/entity/ExperienceOrb	DATA_VALUE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/ExperienceOrb	age	I	2	-
 F	net/minecraft/world/entity/ExperienceOrb	count	I	1	-
 F	net/minecraft/world/entity/ExperienceOrb	followingPlayer	Lnet/minecraft/world/entity/player/Player;	2	-
