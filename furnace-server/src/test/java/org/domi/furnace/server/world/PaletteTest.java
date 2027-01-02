@@ -10,13 +10,12 @@ import org.junit.jupiter.api.Test;
 class PaletteTest {
 
     @Test
-    void single_writesBitsZero_valueAndZeroLongs() {
+    void single_writesBitsZero_valueOnly() {
         int[] all = new int[4096]; // 전부 0
         ByteBuf buf = Unpooled.buffer();
         Palette.write(buf, all, 15, 4, 8);
         assertEquals(0, buf.readByte());          // bitsPerEntry = 0
         assertEquals(0, Types.readVarInt(buf));   // single value
-        assertEquals(0, Types.readVarInt(buf));   // long count
         assertFalse(buf.isReadable());
         buf.release();
     }
@@ -30,8 +29,7 @@ class PaletteTest {
         assertEquals(4, buf.readByte());          // 고유 4개 → 4비트(최소)
         assertEquals(4, Types.readVarInt(buf));   // 팰릿 크기 4
         for (int i = 0; i < 4; i++) Types.readVarInt(buf); // 팰릿 값들
-        int longCount = Types.readVarInt(buf);
-        assertEquals(256, longCount);             // 4비트 4096칸 = 256 long
+        assertEquals(256 * Long.BYTES, buf.readableBytes());   // 4비트 4096칸 = 256 long(1.21.5 부터 long 수는 안 보낸다)
         buf.release();
     }
 
@@ -42,9 +40,8 @@ class PaletteTest {
         ByteBuf buf = Unpooled.buffer();
         Palette.write(buf, vals, 15, 4, 8);
         assertEquals(15, buf.readByte());         // direct bits
-        int longCount = Types.readVarInt(buf);    // 팰릿 없이 바로 long 수
-        // 15비트 valuesPerLong=4 → ceil(4096/4)=1024
-        assertEquals(1024, longCount);
+        // 15비트 valuesPerLong=4 → ceil(4096/4)=1024 long, 팰릿 없이 바로
+        assertEquals(1024 * Long.BYTES, buf.readableBytes());
         buf.release();
     }
 }

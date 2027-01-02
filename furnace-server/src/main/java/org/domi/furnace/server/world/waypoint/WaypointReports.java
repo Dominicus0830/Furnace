@@ -26,9 +26,12 @@ public final class WaypointReports {
             if (e.waypoints != null) e.waypoints.remove(e.uuid());
             e.waypoints = w;
         }
-        if (!(range > 0.0) && first) return;
+        if (!(range > 0.0)) {
+            if (!first) w.source(new Waypoints.Source(e.uuid(), 0, 0, 0, false, range, WaypointIcon.DEFAULT, WaypointIcon.DEFAULT, null, Set.of()));
+            return;
+        }
         w.source(new Waypoints.Source(e.uuid(), e.x(), e.y(), e.z(), false, range, resolve(e.waypointIcon(), e.getTeam()), e.waypointIcon(), null,
-                playersAbove(e)), first);
+                playersAbove(e)));
     }
 
     public static void player(Waypoints w, Player p) {
@@ -41,9 +44,9 @@ public final class WaypointReports {
         PlayerTeam team = p.team();
         boolean spectator = p.isSpectator();
         w.viewer(new Waypoints.Viewer(p.uuid(), p.x(), p.y(), p.z(), p.yaw(), p.pitch(), spectator,
-                attributes.value(Attribute.WAYPOINT_RECEIVE_RANGE), p.viewDistance()), p::send);
+                attributes.value(Attribute.WAYPOINT_RECEIVE_RANGE), p.viewDistance()), p.waypointSender);
         w.source(new Waypoints.Source(p.uuid(), p.x(), p.y(), p.z(), spectator, attributes.value(Attribute.WAYPOINT_TRANSMIT_RANGE),
-                resolve(p.waypointIcon(), team), p.waypointIcon(), team == null ? "" : team.name() + ' ' + team.color(), playersAbove(p)), first);
+                resolve(p.waypointIcon(), team), p.waypointIcon(), team == null ? "" : team.name() + ' ' + team.color(), playersAbove(p)));
     }
 
     private static WaypointIcon resolve(WaypointIcon icon, PlayerTeam team) {

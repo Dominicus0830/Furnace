@@ -21,7 +21,7 @@ public final class BlockSurvival implements BlockPredicate.Survival {
     private final Set<Integer> sugarCane;
     private final Set<Integer> frostedIce;
     private final Set<Integer> mangroveLeaves;
-    private final Set<Integer> terracotta;          // #minecraft:terracotta
+    private final Set<Integer> dryGround;           // #minecraft:dry_vegetation_may_place_on
     private final Set<Integer> nylium;              // #minecraft:nylium
     private final Set<Integer> soulSoil;
     private final Set<Integer> mycelium;
@@ -44,7 +44,7 @@ public final class BlockSurvival implements BlockPredicate.Survival {
         this.sugarCane = registry.stateIdsForBlock("minecraft:sugar_cane");
         this.frostedIce = registry.stateIdsForBlock("minecraft:frosted_ice");
         this.mangroveLeaves = registry.stateIdsForBlock("minecraft:mangrove_leaves");
-        this.terracotta = tag("minecraft:terracotta");
+        this.dryGround = tag("minecraft:dry_vegetation_may_place_on");
         this.nylium = tag("minecraft:nylium");
         this.soulSoil = registry.stateIdsForBlock("minecraft:soul_soil");
         this.mycelium = registry.stateIdsForBlock("minecraft:mycelium");
@@ -68,7 +68,9 @@ public final class BlockSurvival implements BlockPredicate.Survival {
     private enum Kind {
         BUSH,                // BushBlock 기본: dirt 태그/farmland 위 (꽃, 풀, 고사리, 묘목, 달콤한 열매, 분홍꽃잎, 2칸 식물)
         MANGROVE_PROPAGULE, CACTUS, SUGAR_CANE,
-        DEAD_BUSH,           // sand/terracotta/dirt 태그
+        DRY_VEGETATION,      // #dry_vegetation_may_place_on (마른 덤불·마른 풀)
+        LEAF_LITTER,         // 아래 UP면 단단
+        CACTUS_FLOWER,       // 선인장·경작지, 또는 아래 윗면 가운데 지지
         AZALEA,              // clay 또는 BushBlock
         LILY_PAD,
         MUSHROOM,
@@ -95,8 +97,11 @@ public final class BlockSurvival implements BlockPredicate.Survival {
                  "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:cornflower", "minecraft:lily_of_the_valley",
                  "minecraft:short_grass", "minecraft:fern", "minecraft:tall_grass", "minecraft:large_fern",
                  "minecraft:lilac", "minecraft:rose_bush", "minecraft:peony", "minecraft:sunflower",
-                 "minecraft:sweet_berry_bush", "minecraft:pink_petals" -> Kind.BUSH;
-            case "minecraft:dead_bush" -> Kind.DEAD_BUSH;
+                 "minecraft:sweet_berry_bush", "minecraft:pink_petals",
+                 "minecraft:bush", "minecraft:firefly_bush", "minecraft:wildflowers" -> Kind.BUSH;
+            case "minecraft:dead_bush", "minecraft:short_dry_grass", "minecraft:tall_dry_grass" -> Kind.DRY_VEGETATION;
+            case "minecraft:leaf_litter" -> Kind.LEAF_LITTER;
+            case "minecraft:cactus_flower" -> Kind.CACTUS_FLOWER;
             case "minecraft:azalea", "minecraft:flowering_azalea" -> Kind.AZALEA;
             case "minecraft:lily_pad" -> Kind.LILY_PAD;
             case "minecraft:brown_mushroom", "minecraft:red_mushroom" -> Kind.MUSHROOM;
@@ -189,8 +194,13 @@ public final class BlockSurvival implements BlockPredicate.Survival {
                 }
                 return false;
             }
-            case DEAD_BUSH:
-                return sandTag.contains(below) || terracotta.contains(below) || dirtTag.contains(below);
+            case DRY_VEGETATION:
+                return dryGround.contains(below);
+            case LEAF_LITTER:
+                return attrs.isFaceSturdy(below, BlockAttrs.UP);
+            case CACTUS_FLOWER:
+                return cactus.contains(below) || farmland.contains(below)
+                    || org.domi.furnace.server.world.block.BlockShapes.of(registry).canSupportCenter(view, x, y - 1, z, BlockAttrs.UP);
             case AZALEA:
                 return clayBlock.contains(below) || bushMayPlaceOn(below);
             case LILY_PAD:

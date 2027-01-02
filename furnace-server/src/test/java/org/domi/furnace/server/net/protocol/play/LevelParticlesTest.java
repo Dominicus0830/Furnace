@@ -23,13 +23,13 @@ class LevelParticlesTest {
 
     @Test
     void id_and_registry_matchVanilla() {
-        assertEquals(42, LevelParticles.ID);   // packets.json: minecraft:level_particles
-        assertEquals(112, ParticleOptions.Registry.names().size());
+        assertEquals(41, LevelParticles.ID);   // packets.json: minecraft:level_particles
+        assertEquals(114, ParticleOptions.Registry.names().size());
         assertEquals(13, ParticleOptions.Registry.id("minecraft:dust"));
-        assertEquals(35, ParticleOptions.Registry.id("minecraft:sculk_soul"));
+        assertEquals(36, ParticleOptions.Registry.id("minecraft:sculk_soul"));
         assertEquals(27, ParticleOptions.Registry.id("minecraft:sonic_boom"));
-        assertEquals(46, ParticleOptions.Registry.id("minecraft:vibration"));
-        assertEquals(110, ParticleOptions.Registry.id("minecraft:trial_omen"));
+        assertEquals(47, ParticleOptions.Registry.id("minecraft:vibration"));
+        assertEquals(111, ParticleOptions.Registry.id("minecraft:trial_omen"));
     }
 
     @Test
@@ -45,7 +45,7 @@ class LevelParticlesTest {
         assertEquals(0.2F, b.readFloat());
         assertEquals(0.1F, b.readFloat());
         assertEquals(2, b.readInt());
-        assertEquals(35, Types.readVarInt(b));
+        assertEquals(36, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
     }
 
@@ -76,12 +76,12 @@ class LevelParticlesTest {
 
         b = Unpooled.buffer();
         new ParticleOptions.Shriek(5).write(b);
-        assertEquals(101, Types.readVarInt(b));
+        assertEquals(102, Types.readVarInt(b));
         assertEquals(5, Types.readVarInt(b));
 
         b = Unpooled.buffer();
         new ParticleOptions.SculkCharge(1.5F).write(b);
-        assertEquals(36, Types.readVarInt(b));
+        assertEquals(37, Types.readVarInt(b));
         assertEquals(1.5F, b.readFloat());
 
         b = Unpooled.buffer();
@@ -94,7 +94,7 @@ class LevelParticlesTest {
     void vibration_blockAndEntitySources() {
         ByteBuf b = Unpooled.buffer();
         ParticleOptions.Vibration.toBlock(10, 64, -5, 20).write(b);
-        assertEquals(46, Types.readVarInt(b));
+        assertEquals(47, Types.readVarInt(b));
         assertEquals(0, Types.readVarInt(b));
         assertArrayEquals(new int[] {10, 64, -5}, Types.readBlockPos(b));
         assertEquals(20, Types.readVarInt(b));
@@ -102,7 +102,7 @@ class LevelParticlesTest {
 
         b = Unpooled.buffer();
         ParticleOptions.Vibration.toEntity(77, 0.5F, 9).write(b);
-        assertEquals(46, Types.readVarInt(b));
+        assertEquals(47, Types.readVarInt(b));
         assertEquals(1, Types.readVarInt(b));
         assertEquals(77, Types.readVarInt(b));
         assertEquals(0.5F, b.readFloat());

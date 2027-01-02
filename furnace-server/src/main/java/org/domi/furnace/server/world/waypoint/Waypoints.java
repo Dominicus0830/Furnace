@@ -75,10 +75,8 @@ public final class Waypoints {
         this.enabled = enabled;
     }
 
-    /**
-     * 보내는 쪽의 지금 상태. 바닐라처럼 첫 틱(firstTick)에는 연결하지 않고, 그 뒤 처음 움직일 때 나타난다.
-     */
-    public void source(Source s, boolean firstTick) {
+    /** 보내는 쪽의 지금 상태. 처음 알리면 바닐라 trackWaypoint 처럼 곧바로 모두에게 잇는다. */
+    public void source(Source s) {
         if (!(s.range > 0.0)) {
             if (sources.containsKey(s.id)) untrack(s.id);
             return;
@@ -88,7 +86,7 @@ public final class Waypoints {
         synchronized (this) {
             old = sources.put(s.id, s);
             if (old == null || old.range != s.range) {
-                if (!firstTick) for (Watcher w : viewers.values()) connect(w, s);
+                for (Watcher w : viewers.values()) connect(w, s);
                 return;
             }
             if (!s.own.equals(old.own)) {   // /waypoint modify: 바닐라 untrack → track

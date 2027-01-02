@@ -1004,8 +1004,12 @@ class CancelResyncE2ETest {
             Types.writeVarInt(b, 0);   // PICKUP
             Types.writeVarInt(b, 1);
             b.writeShort(HOT0);
-            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, ItemStack.EMPTY);   // 클라이언트 예측: 칸이 빔
-            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, stack);             // 클라이언트 예측: 커서에 듦
+            b.writeBoolean(false);   // 클라이언트 예측(해시): 칸이 빔
+            b.writeBoolean(true);    // 클라이언트 예측(해시): 커서에 듦
+            Types.writeVarInt(b, stack.itemId());
+            Types.writeVarInt(b, stack.count());
+            Types.writeVarInt(b, 0);
+            Types.writeVarInt(b, 0);
         }));
         await(ContainerSetContent.ID, k -> true, "전체 내용(커서 포함) 재전송");
         assertEquals(List.of(HOT0), log);
@@ -1072,8 +1076,8 @@ class CancelResyncE2ETest {
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(PlayerToggleSneakEvent.class, e -> { log.add("sneak"); e.setCancelled(true); });
         on(PlayerToggleSprintEvent.class, e -> { log.add("sprint"); e.setCancelled(true); });
-        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); }));   // PRESS_SHIFT_KEY
-        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 3); Types.writeVarInt(b, 0); }));   // START_SPRINTING
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT, b -> b.writeByte(0x20)));   // 1.21.6 부터 웅크리기는 player_input 의 shift 비트
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> { Types.writeVarInt(b, p.entityId()); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); }));   // START_SPRINTING
         until(() -> log.size() == 2, "두 이벤트");
         assertFalse(p.sneaking(), "취소하면 서버는 웅크리지 않은 것으로 둔다");
         assertFalse(p.sprinting());
