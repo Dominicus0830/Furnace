@@ -54,8 +54,8 @@ class NmsEntityNamedFieldTest {
                 public static void ticks(Entity e, int v) { e.tickCount = v; }
                 public static float body(LivingEntity e) { return e.yBodyRot; }
                 public static void body(LivingEntity e, float v) { e.yBodyRot = v; }
-                public static float fall(Entity e) { return e.fallDistance; }
-                public static void fall(Entity e, float v) { e.fallDistance = v; }
+                public static double fall(Entity e) { return e.fallDistance; }
+                public static void fall(Entity e, double v) { e.fallDistance = v; }
                 public static boolean fixed(Entity e) { return e.fixedPose; }
                 public static void fixed(Entity e, boolean v) { e.fixedPose = v; }
             }
@@ -161,7 +161,7 @@ class NmsEntityNamedFieldTest {
         onCall("body", z, 42.5f);
         assertEquals(42.5f, serverField(s, "LivingEntity#yBodyRot"));
         on(() -> { NamedEntityFields.write(s, "Entity#fallDistance", 3.25f); return null; });
-        assertEquals(3.25f, onCall("fall", z));
+        assertEquals(3.25, onCall("fall", z));
         z.discard();
     }
 
@@ -187,8 +187,8 @@ class NmsEntityNamedFieldTest {
     void detachedWritesReplayWhenAdded() {
         Entity z = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         z.setPos(new Vec3(at.x() + 1.5, at.y(), at.z() + 0.5));
-        call("fall", z, 2.5f);
-        assertEquals(2.5f, call("fall", z), "월드 밖: 쓴 값을 곧바로 읽는다");
+        call("fall", z, 2.5);
+        assertEquals(2.5, call("fall", z), "월드 밖: 쓴 값을 곧바로 읽는다");
         assertTrue(on(() -> level.addFreshEntity(z, SpawnReason.CUSTOM)));
         var s = serverOf(z);
         assertEquals(2.5f, serverField(s, "Entity#fallDistance"), "넣을 때 재생");

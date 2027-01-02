@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 /**
- * 바닐라 아이템 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 데이터의 아이템 태그 173개(바닐라 클래스의 TagKey 필드 수와 같다).
+ * 바닐라 아이템 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 데이터의 아이템 태그 179개(바닐라 클래스의 TagKey 필드 수와 같다).
  * 필드 이름은 경로 대문자이고 mineable/x → MINEABLE_WITH_X, enchantable/x → X_ENCHANTABLE, 규칙 밖 이름 둘은 생성기 FIELD_EXCEPTIONS(가정: 필드 이름은 난독화 jar 에 없어 확인하지 못했다).
  * 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -28,6 +28,7 @@ public final class ItemTags {
     public static final TagKey<Item> BEE_FOOD = create("bee_food");
     public static final TagKey<Item> BIRCH_LOGS = create("birch_logs");
     public static final TagKey<Item> BOATS = create("boats");
+    public static final TagKey<Item> BOOK_CLONING_TARGET = create("book_cloning_target");
     public static final TagKey<Item> BOOKSHELF_BOOKS = create("bookshelf_books");
     public static final TagKey<Item> BREAKS_DECORATED_POTS = create("breaks_decorated_pots");
     public static final TagKey<Item> BREWING_FUEL = create("brewing_fuel");
@@ -61,6 +62,7 @@ public final class ItemTags {
     public static final TagKey<Item> DROWNED_PREFERRED_WEAPONS = create("drowned_preferred_weapons");
     public static final TagKey<Item> DUPLICATES_ALLAYS = create("duplicates_allays");
     public static final TagKey<Item> DYEABLE = create("dyeable");
+    public static final TagKey<Item> EGGS = create("eggs");
     public static final TagKey<Item> EMERALD_ORES = create("emerald_ores");
     public static final TagKey<Item> ARMOR_ENCHANTABLE = create("enchantable/armor");
     public static final TagKey<Item> BOW_ENCHANTABLE = create("enchantable/bow");
@@ -84,6 +86,7 @@ public final class ItemTags {
     public static final TagKey<Item> FENCE_GATES = create("fence_gates");
     public static final TagKey<Item> FENCES = create("fences");
     public static final TagKey<Item> FISHES = create("fishes");
+    public static final TagKey<Item> FLOWERS = create("flowers");
     public static final TagKey<Item> FOOT_ARMOR = create("foot_armor");
     public static final TagKey<Item> FOX_FOOD = create("fox_food");
     public static final TagKey<Item> FREEZE_IMMUNE_WEARABLES = create("freeze_immune_wearables");
@@ -94,6 +97,9 @@ public final class ItemTags {
     public static final TagKey<Item> GOLD_ORES = create("gold_ores");
     public static final TagKey<Item> GOLD_TOOL_MATERIALS = create("gold_tool_materials");
     public static final TagKey<Item> HANGING_SIGNS = create("hanging_signs");
+    public static final TagKey<Item> HAPPY_GHAST_FOOD = create("happy_ghast_food");
+    public static final TagKey<Item> HAPPY_GHAST_TEMPT_ITEMS = create("happy_ghast_tempt_items");
+    public static final TagKey<Item> HARNESSES = create("harnesses");
     public static final TagKey<Item> HEAD_ARMOR = create("head_armor");
     public static final TagKey<Item> HOES = create("hoes");
     public static final TagKey<Item> HOGLIN_FOOD = create("hoglin_food");

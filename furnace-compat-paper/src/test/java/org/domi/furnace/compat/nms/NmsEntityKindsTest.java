@@ -85,7 +85,7 @@ class NmsEntityKindsTest {
     @Test
     void everyEntityTypeCreatesItsVanillaClass() throws Exception {
         List<String[]> kinds = entityKinds();
-        assertEquals(148, kinds.size(), "1.21.4 엔티티 종류 149개 중 플레이어만 빠진다");
+        assertEquals(150, kinds.size(), "1.21.8 엔티티 종류 151개 중 플레이어만 빠진다");
         List<String> wrong = new ArrayList<>();
         for (String[] k : kinds) {
             Entity e = EntityType.byString(k[1]).orElseThrow().create(level, EntitySpawnReason.COMMAND);

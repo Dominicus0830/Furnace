@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
 /**
- * 바닐라 블록 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 데이터의 블록 태그 186개(바닐라 클래스의 TagKey 필드 수와 같다).
+ * 바닐라 블록 태그 이름 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 데이터의 블록 태그 194개(바닐라 클래스의 TagKey 필드 수와 같다).
  * 필드 이름은 경로 대문자이고 mineable/x → MINEABLE_WITH_X, enchantable/x → X_ENCHANTABLE, 규칙 밖 이름 둘은 생성기 FIELD_EXCEPTIONS(가정: 필드 이름은 난독화 jar 에 없어 확인하지 못했다).
  * 내용은 지금 걸린 태그(데이터 팩 리로드 뒤 값)다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -43,6 +43,7 @@ public final class BlockTags {
     public static final TagKey<Block> BLOCKS_WIND_CHARGE_EXPLOSIONS = create("blocks_wind_charge_explosions");
     public static final TagKey<Block> BUTTONS = create("buttons");
     public static final TagKey<Block> CAMEL_SAND_STEP_SOUND_BLOCKS = create("camel_sand_step_sound_blocks");
+    public static final TagKey<Block> CAMELS_SPAWNABLE_ON = create("camels_spawnable_on");
     public static final TagKey<Block> CAMPFIRES = create("campfires");
     public static final TagKey<Block> CANDLE_CAKES = create("candle_cakes");
     public static final TagKey<Block> CANDLES = create("candles");
@@ -65,7 +66,6 @@ public final class BlockTags {
     public static final TagKey<Block> CRYSTAL_SOUND_BLOCKS = create("crystal_sound_blocks");
     public static final TagKey<Block> DAMPENS_VIBRATIONS = create("dampens_vibrations");
     public static final TagKey<Block> DARK_OAK_LOGS = create("dark_oak_logs");
-    public static final TagKey<Block> DEAD_BUSH_MAY_PLACE_ON = create("dead_bush_may_place_on");
     public static final TagKey<Block> DEEPSLATE_ORE_REPLACEABLES = create("deepslate_ore_replaceables");
     public static final TagKey<Block> DIAMOND_ORES = create("diamond_ores");
     public static final TagKey<Block> DIRT = create("dirt");
@@ -74,6 +74,8 @@ public final class BlockTags {
     public static final TagKey<Block> DRAGON_IMMUNE = create("dragon_immune");
     public static final TagKey<Block> DRAGON_TRANSPARENT = create("dragon_transparent");
     public static final TagKey<Block> DRIPSTONE_REPLACEABLE = create("dripstone_replaceable_blocks");
+    public static final TagKey<Block> DRY_VEGETATION_MAY_PLACE_ON = create("dry_vegetation_may_place_on");
+    public static final TagKey<Block> EDIBLE_FOR_SHEEP = create("edible_for_sheep");
     public static final TagKey<Block> EMERALD_ORES = create("emerald_ores");
     public static final TagKey<Block> ENCHANTMENT_POWER_PROVIDER = create("enchantment_power_provider");
     public static final TagKey<Block> ENCHANTMENT_POWER_TRANSMITTER = create("enchantment_power_transmitter");
@@ -92,6 +94,7 @@ public final class BlockTags {
     public static final TagKey<Block> GOATS_SPAWNABLE_ON = create("goats_spawnable_on");
     public static final TagKey<Block> GOLD_ORES = create("gold_ores");
     public static final TagKey<Block> GUARDED_BY_PIGLINS = create("guarded_by_piglins");
+    public static final TagKey<Block> HAPPY_GHAST_AVOIDS = create("happy_ghast_avoids");
     public static final TagKey<Block> HOGLIN_REPELLENTS = create("hoglin_repellents");
     public static final TagKey<Block> ICE = create("ice");
     public static final TagKey<Block> IMPERMEABLE = create("impermeable");
@@ -147,6 +150,7 @@ public final class BlockTags {
     public static final TagKey<Block> RAILS = create("rails");
     public static final TagKey<Block> REDSTONE_ORES = create("redstone_ores");
     public static final TagKey<Block> REPLACEABLE = create("replaceable");
+    public static final TagKey<Block> REPLACEABLE_BY_MUSHROOMS = create("replaceable_by_mushrooms");
     public static final TagKey<Block> REPLACEABLE_BY_TREES = create("replaceable_by_trees");
     public static final TagKey<Block> SAND = create("sand");
     public static final TagKey<Block> SAPLINGS = create("saplings");
@@ -175,9 +179,13 @@ public final class BlockTags {
     public static final TagKey<Block> STONE_PRESSURE_PLATES = create("stone_pressure_plates");
     public static final TagKey<Block> STRIDER_WARM_BLOCKS = create("strider_warm_blocks");
     public static final TagKey<Block> SWORD_EFFICIENT = create("sword_efficient");
+    public static final TagKey<Block> SWORD_INSTANTLY_MINES = create("sword_instantly_mines");
     public static final TagKey<Block> TERRACOTTA = create("terracotta");
     public static final TagKey<Block> TRAIL_RUINS_REPLACEABLE = create("trail_ruins_replaceable");
     public static final TagKey<Block> TRAPDOORS = create("trapdoors");
+    public static final TagKey<Block> TRIGGERS_AMBIENT_DESERT_DRY_VEGETATION_BLOCK_SOUNDS = create("triggers_ambient_desert_dry_vegetation_block_sounds");
+    public static final TagKey<Block> TRIGGERS_AMBIENT_DESERT_SAND_BLOCK_SOUNDS = create("triggers_ambient_desert_sand_block_sounds");
+    public static final TagKey<Block> TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS = create("triggers_ambient_dried_ghast_block_sounds");
     public static final TagKey<Block> UNDERWATER_BONEMEALS = create("underwater_bonemeals");
     public static final TagKey<Block> UNSTABLE_BOTTOM_CENTER = create("unstable_bottom_center");
     public static final TagKey<Block> VALID_SPAWN = create("valid_spawn");

@@ -48,12 +48,11 @@ class NmsTicketsTest {
             package nmstk;
             import net.minecraft.server.level.ServerLevel;
             import net.minecraft.server.level.TicketType;
-            import net.minecraft.util.Unit;
             import net.minecraft.world.level.ChunkPos;
             public final class Tk {
-                public static void add(ServerLevel l, int x, int z, int level) { l.getChunkSource().addTicketAtLevel(TicketType.PLUGIN, new ChunkPos(x, z), level, Unit.INSTANCE); }
-                public static void remove(ServerLevel l, int x, int z, int level) { l.getChunkSource().removeTicketAtLevel(TicketType.PLUGIN, new ChunkPos(x, z), level, Unit.INSTANCE); }
-                public static void addTimed(ServerLevel l, int x, int z, int level) { l.getChunkSource().addTicketAtLevel(TicketType.POST_TELEPORT, new ChunkPos(x, z), level, 7); }
+                public static void add(ServerLevel l, int x, int z, int level) { l.getChunkSource().addTicketAtLevel(TicketType.PLUGIN, new ChunkPos(x, z), level); }
+                public static void remove(ServerLevel l, int x, int z, int level) { l.getChunkSource().removeTicketAtLevel(TicketType.PLUGIN, new ChunkPos(x, z), level); }
+                public static void addTimed(ServerLevel l, int x, int z, int level) { l.getChunkSource().addTicketAtLevel(TicketType.POST_TELEPORT, new ChunkPos(x, z), level); }
             }
             """;
 

@@ -202,9 +202,9 @@ class SchemaPacketBridgeTest {
         try (FurnaceTestServer server = start()) {
             var sounds = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT;
             var ids = Furnace.server().gameRegistries().builtIn("minecraft:sound_event");
-            assertEquals(1651, sounds.size());
+            assertEquals(1728, sounds.size());
             assertEquals(ids.size(), sounds.size());
-            // 상수 필드 1643개 + 염소 뿔 변형 8개(GOAT_HORN_SOUND_VARIANTS — Guava 목록이라 두지 않음) = 레지스트리 전부, 같은 객체
+            // 상수 필드 1678개 + 염소 뿔 변형 8개(GOAT_HORN_SOUND_VARIANTS — Guava 목록이라 두지 않음) = 레지스트리 전부, 같은 객체
             Set<String> covered = new TreeSet<>();
             int n = 0;
             for (var f : net.minecraft.sounds.SoundEvents.class.getFields()) {
@@ -217,8 +217,9 @@ class SchemaPacketBridgeTest {
                 assertTrue(covered.add(key.toString()), "같은 소리 두 번: " + f.getName());
                 n++;
             }
-            assertEquals(1643, n);
-            for (String id : ids) if (!covered.contains(id)) assertTrue(id.startsWith("minecraft:item.goat_horn.sound."), id);
+            assertEquals(1678, n);
+            // 늑대 소리는 1.21.5 부터 상수가 아니라 소리 변종 표(WOLF_SOUNDS)다
+            for (String id : ids) if (!covered.contains(id)) assertTrue(id.startsWith("minecraft:item.goat_horn.sound.") || id.startsWith("minecraft:entity.wolf"), id);
             assertEquals(8, net.minecraft.sounds.SoundEvents.GOAT_HORN_VARIANT_COUNT);
             assertEquals("minecraft:entity.pig.ambient", net.minecraft.sounds.SoundEvents.PIG_AMBIENT.location().toString());
             assertEquals(ids.indexOf("minecraft:ambient.cave"), sounds.getId(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE.value()));

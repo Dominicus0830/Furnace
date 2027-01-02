@@ -60,9 +60,9 @@ class NmsEntityObjectFieldTest {
                 public static Object vehicle(Entity e) { return get(Entity.class, "vehicle", e); }
                 public static Object passengers(Entity e) { return get(Entity.class, "passengers", e); }
                 public static Object abilities(Player p) { return get(Player.class, "abilities", p); }
-                public static java.util.UUID love(Animal a) { return a.loveCause; }
-                public static void love(Animal a, java.util.UUID u) { a.loveCause = u; }
-                public static java.util.UUID owner(Projectile p) { return p.ownerUUID; }
+                public static java.util.UUID love(Animal a) { return a.loveCause == null ? null : a.loveCause.getUUID(); }
+                public static void love(Animal a, java.util.UUID u) { a.loveCause = u == null ? null : new net.minecraft.world.entity.EntityReference<net.minecraft.server.level.ServerPlayer>(u); }
+                public static Object owner(Projectile p) { return p.owner; }
             }
             """;
 

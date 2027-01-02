@@ -83,7 +83,7 @@ class NmsInventoryMenuTest {
         settle(2);
         Inventory inv = bukkit.getHandle().getInventory();
         assertSame(inv, bukkit.getHandle().getInventory(), "플레이어마다 같은 객체");
-        assertEquals(41, inv.getContainerSize());
+        assertEquals(43, inv.getContainerSize());
         assertEquals(Items.STONE, inv.getItem(0).getItem());
         assertEquals(5, inv.getItem(0).getCount());
         assertEquals(Items.DIRT, inv.getItem(20).getItem());
@@ -97,7 +97,7 @@ class NmsInventoryMenuTest {
         assertEquals(Items.STONE, inv.getNonEquipmentItems().get(0).getItem());
         // getContents 는 일반 칸 → 장비 칸 순서(Paper)
         var all = inv.getContents();
-        assertEquals(41, all.size());
+        assertEquals(43, all.size());
         assertEquals(Items.IRON_BOOTS, all.get(36).getItem());
         assertFalse(inv.isEmpty());
         // 고치면 그 칸에 되쓴다(바닐라: 칸에 든 객체)

@@ -41,6 +41,7 @@ class NmsLinkerTest {
                         protected ServerLevel() { super(null); }
                         public net.minecraft.world.level.chunk.ChunkSource getChunkSource() { return null; }
                         public long getSeed() { return 0; }
+                        public net.minecraft.world.entity.Entity getEntity(java.util.UUID u) { return null; }
                         public ServerLevel getMinecraftWorld() { return this; }
                         public net.minecraft.world.level.chunk.LinkerTestMissing getProtoChunkAt(net.minecraft.core.BlockPos p) { return null; }
                         public long mixed(long a, double b, int c) { return 0; }

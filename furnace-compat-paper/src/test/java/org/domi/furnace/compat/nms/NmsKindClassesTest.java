@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.BeaconBeamBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -132,7 +132,7 @@ class NmsKindClassesTest {
         assertInstanceOf(LiquidBlock.class, Blocks.WATER);
         assertInstanceOf(LiquidBlock.class, Blocks.LAVA);
         assertFalse(Blocks.STONE instanceof LiquidBlock);
-        assertInstanceOf(BushBlock.class, Blocks.WHEAT);
+        assertInstanceOf(VegetationBlock.class, Blocks.WHEAT);
         assertInstanceOf(CropBlock.class, Blocks.BEETROOTS);
         assertFalse(Blocks.OAK_DOOR instanceof EntityBlock);
     }

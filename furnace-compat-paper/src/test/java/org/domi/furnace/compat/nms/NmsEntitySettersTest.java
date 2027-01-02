@@ -194,10 +194,10 @@ class NmsEntitySettersTest {
                 rows++;
             }
         }
-        assertEquals(148, rows);
+        assertEquals(150, rows);
         long constants = java.util.Arrays.stream(EntityType.class.getFields())
                 .filter(f -> Modifier.isStatic(f.getModifiers()) && f.getType() == EntityType.class).count();
-        assertEquals(149, constants, "바닐라 1.21.4 EntityType 상수 수(PLAYER 포함)");
+        assertEquals(151, constants, "바닐라 1.21.8 EntityType 상수 수(PLAYER 포함)");
     }
 
     /** 장비 칸: Paper 1.21.1 정적 초기화의 값(종류·번호·필터 번호·이름)과 byName. */
@@ -211,6 +211,7 @@ class NmsEntitySettersTest {
             {net.minecraft.world.entity.EquipmentSlot.CHEST, "HUMANOID_ARMOR", 2, 3, "chest", true},
             {net.minecraft.world.entity.EquipmentSlot.HEAD, "HUMANOID_ARMOR", 3, 4, "head", true},
             {net.minecraft.world.entity.EquipmentSlot.BODY, "ANIMAL_ARMOR", 0, 6, "body", true},
+            {net.minecraft.world.entity.EquipmentSlot.SADDLE, "SADDLE", 0, 7, "saddle", false},
         };
         assertEquals(want.length, net.minecraft.world.entity.EquipmentSlot.values().length);
         for (Object[] w : want) {
@@ -250,7 +251,7 @@ class NmsEntitySettersTest {
                 made++;
             }
         }
-        assertEquals(148, made);
+        assertEquals(150, made);
         var shulker = new net.minecraft.world.entity.monster.Shulker(EntityType.SHULKER, level);
         assertSame(EntityType.SHULKER, shulker.getType());
         var text = new net.minecraft.world.entity.Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
