@@ -5059,6 +5059,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         // --- MenuPlayer
         @Override public boolean isCreative() { return p.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE; }
+        @Override public boolean instabuild() { return p.hasInfiniteMaterials(); }
         @Override public boolean isSpectator() { return p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR; }
         @Override public boolean isDeadOrDying() { return p.vitals().isDeadOrDying(); }
         @Override public boolean hasDisconnected() { return !ctx.channel().isActive(); }
