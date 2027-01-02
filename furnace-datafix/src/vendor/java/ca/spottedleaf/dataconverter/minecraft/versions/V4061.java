@@ -17,7 +17,7 @@ public final class V4061 {
 
     private static final int VERSION = MCVersions.V24W34A + 1;
 
-    private static final Map<Pair<MapType<String>, MapType<String>>, String> CONVERT_MAP = new HashMap<>();
+    private static final Map<Pair<MapType, MapType>, String> CONVERT_MAP = new HashMap<>();
     static {
         addConversion("trial_chamber/breeze", "{simultaneous_mobs: 1.0f, simultaneous_mobs_added_per_player: 0.5f, spawn_potentials: [{data: {entity: {id: \"minecraft:breeze\"}}, weight: 1}], ticks_between_spawn: 20, total_mobs: 2.0f, total_mobs_added_per_player: 1.0f}", "{loot_tables_to_eject: [{data: \"minecraft:spawners/ominous/trial_chamber/key\", weight: 3}, {data: \"minecraft:spawners/ominous/trial_chamber/consumables\", weight: 7}], simultaneous_mobs: 2.0f, total_mobs: 4.0f}");
         addConversion("trial_chamber/melee/husk", "{simultaneous_mobs: 3.0f, simultaneous_mobs_added_per_player: 0.5f, spawn_potentials: [{data: {entity: {id: \"minecraft:husk\"}}, weight: 1}], ticks_between_spawn: 20}", "{loot_tables_to_eject: [{data: \"minecraft:spawners/ominous/trial_chamber/key\", weight: 3}, {data: \"minecraft:spawners/ominous/trial_chamber/consumables\", weight: 7}], spawn_potentials: [{data: {entity: {id: \"minecraft:husk\"}, equipment: {loot_table: \"minecraft:equipment/trial_chamber_melee\", slot_drop_chances: 0.0f}}, weight: 1}]}");
@@ -39,7 +39,7 @@ public final class V4061 {
         final String fullKey = "minecraft:".concat(keyPath);
 
         final NbtCompound normalNBT = parseNBT(normalsNBT);
-        final MapType<String> normalMapType = new NBTMapType(normalNBT);
+        final MapType normalMapType = new NBTMapType(normalNBT);
         final NbtCompound ominousNBT = parseNBT(ominoussNBT);
 
         final NbtCompound ominousMerged = NbtTags.merge(normalNBT.copy(), ominousNBT);
@@ -51,7 +51,7 @@ public final class V4061 {
 
     private static NbtCompound parseNBT(final String sNBT) {
         try {
-            return TagParser.parseTag(sNBT);
+            return TagParser.parseCompoundFully(sNBT);
         } catch (final CommandSyntaxException ex) {
             throw new IllegalArgumentException("Failed to parse NBT: " + sNBT, ex);
         }
@@ -88,9 +88,9 @@ public final class V4061 {
     public static void register() {
         MCTypeRegistry.TILE_ENTITY.addConverterForId("minecraft:trial_spawner", new DataConverter<>(VERSION) {
             @Override
-            public MapType<String> convert(final MapType<String> data, final long sourceVersion, final long toVersion) {
-                final MapType<String> normalConfig = data.getMap("normal_config");
-                final MapType<String> ominousConfig = data.getMap("ominous_config");
+            public MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
+                final MapType normalConfig = data.getMap("normal_config");
+                final MapType ominousConfig = data.getMap("ominous_config");
 
                 if (normalConfig == null || ominousConfig == null) {
                     return null;
