@@ -125,6 +125,20 @@ class Try:
                     if n:
                         write(p, out)
                         self.counts["이름 자동 바꿈"] += n
+        # 손 코드 파일도 새 자리로. 옛 꾸러미의 이웃을 이름만으로 부르던 줄이 있으므로 옛 꾸러미를 통째로 가져온다.
+        for a, b in pairs.items():
+            for root in (self.path("furnace-compat-paper/src/shims/java"), self.path("furnace-compat-paper/src/main/java")):
+                src, dst = os.path.join(root, a + ".java"), os.path.join(root, b + ".java")
+                if "$" in a or "$" in b or not os.path.isfile(src) or os.path.exists(dst):
+                    continue
+                old_package, package = (os.path.dirname(x).replace("/", ".") for x in (a, b))
+                text = read(src).replace(f"package {old_package};", f"package {package};" + (f" import {old_package}.*;" if package != old_package else ""), 1)
+                if mcup.short(a) != mcup.short(b):
+                    text = re.sub(rf"(?<![\w$.]){re.escape(mcup.short(a))}(?![\w$])", mcup.short(b), text)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                write(dst, text)
+                os.remove(src)
+                self.counts["손 코드 파일 옮김"] += 1
 
     # ───── gradle ─────
 
