@@ -81,41 +81,39 @@ b797df439573	0fdb2ade12f5	옮김	주석	advancement.PlayerAdvancements#entityCon
 659a1c337735	b766674a7320	옮김	이름	advancement.PlayerAdvancements#load
 4506a9b25abf	a199f51e47e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 afcdeb8a347e	0f86ca2b06e4	옮김	사람	block.ChunkLevel,world.poi.PoiSection
+05d900fb665f	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
 12da7024a015	10c58a432611	옮김	사람	block.dispenser.DispenseBehaviors
-1b6816ee7cf0	0ab6cddf0f2f	옮김	사람	block.dispenser.DispenseBehaviors
+1b6816ee7cf0	52a2286455eb	옮김	사람	block.dispenser.DispenseBehaviors
 20f92138f766	16da6a524e26	옮김	사람	block.dispenser.DispenseBehaviors
-219cdc5c8bdb	4fee9227bdb7	옮김	사람	block.dispenser.DispenseBehaviors
-223746cdc4d3	7b81d1d22725	옮김	사람	block.dispenser.DispenseBehaviors
-22d9c9a54ee1	099a1ed9bbae	옮김	사람	block.dispenser.DispenseBehaviors
-258cbf858b45	e434a18e15e7	옮김	사람	block.dispenser.DispenseBehaviors
+219cdc5c8bdb	5ea3952fb2fc	옮김	사람	block.dispenser.DispenseBehaviors
+22d9c9a54ee1	a209f00ce12e	옮김	사람	block.dispenser.DispenseBehaviors
+258cbf858b45	903b38a74d3d	옮김	사람	block.dispenser.DispenseBehaviors
 2830fedcc9e8	485855681930	옮김	사람	block.dispenser.DispenseBehaviors
 28da2564b5e2	170fdb09ea92	옮김	사람	block.dispenser.DispenseBehaviors
-313d6f34c098	833bc39fa889	옮김	사람	block.dispenser.DispenseBehaviors
-31711aeba8c4	2340ee269ec6	옮김	사람	block.dispenser.DispenseBehaviors
-43dfab0cc2b6	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
+313d6f34c098	e434a18e15e7	옮김	사람	block.dispenser.DispenseBehaviors
+3db799f200fe	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
 5ad3584b052d	4d9ef3b0ca41	옮김	사람	block.dispenser.DispenseBehaviors
-6187078b09f5	47d57fe9a3e3	옮김	사람	block.dispenser.DispenseBehaviors
+6187078b09f5	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
 7093e84954a9	03927ec569ce	옮김	사람	block.dispenser.DispenseBehaviors
-8082c274a63e	5ea3952fb2fc	옮김	사람	block.dispenser.DispenseBehaviors
-86a56c3f179e	67c3d12114a3	옮김	사람	block.dispenser.DispenseBehaviors
+8082c274a63e	099a1ed9bbae	옮김	사람	block.dispenser.DispenseBehaviors
+86a56c3f179e	d73d63d91f38	옮김	사람	block.dispenser.DispenseBehaviors
 8ca163776ef4	7936a9958930	옮김	사람	block.dispenser.DispenseBehaviors
-8eddfb247709	7c609311575a	옮김	이름	block.dispenser.DispenseBehaviors
-8f882e0bb5e6	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
+8eddfb247709	4fee9227bdb7	옮김	사람	block.dispenser.DispenseBehaviors
+8f882e0bb5e6	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
 91118cfc9ec2	81c89c759335	옮김	사람	block.dispenser.DispenseBehaviors
 911858ab8a5e	7a01914b67cc	옮김	사람	block.dispenser.DispenseBehaviors
-933b1f4b1821	bd7160962039	옮김	사람	block.dispenser.DispenseBehaviors
-9a53b75eed31	d73d63d91f38	옮김	사람	block.dispenser.DispenseBehaviors
-a49db2341c37	8422204695c4	옮김	사람	block.dispenser.DispenseBehaviors
-adca5bc5ac68	ba707fe996a8	옮김	사람	block.dispenser.DispenseBehaviors
+9193515165a8	ba707fe996a8	옮김	사람	block.dispenser.DispenseBehaviors
+933b1f4b1821	8b7cfe7a2817	옮김	사람	block.dispenser.DispenseBehaviors
+9a53b75eed31	2340ee269ec6	옮김	사람	block.dispenser.DispenseBehaviors
+a49db2341c37	be636191ea36	옮김	사람	block.dispenser.DispenseBehaviors
 b0713b384028	e128a3fba100	옮김	사람	block.dispenser.DispenseBehaviors
 c83a0a74bdd7	2eb789af501a	옮김	사람	block.dispenser.DispenseBehaviors
 cec7f6701e30	6b374d2833da	옮김	사람	block.dispenser.DispenseBehaviors
 d22409f98cd5	8510c82f0042	옮김	사람	block.dispenser.DispenseBehaviors
-d743e62be913	aa18348e6453	옮김	사람	block.dispenser.DispenseBehaviors
-dbc14b5bc6d2	830b888a493c	옮김	사람	block.dispenser.DispenseBehaviors
-e4cd7fae8f76	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
+d743e62be913	1fa9d7525300	옮김	사람	block.dispenser.DispenseBehaviors
+e4cd7fae8f76	67bc06471f8b	옮김	사람	block.dispenser.DispenseBehaviors
 f49faf5a8f4c	af8dfde14f58	옮김	사람	block.dispenser.DispenseBehaviors
-f9d5a5b00347	4ad519c7ea13	옮김	사람	block.dispenser.DispenseBehaviors
+f9d5a5b00347	47d57fe9a3e3	옮김	사람	block.dispenser.DispenseBehaviors
 589db7d86852	534b6de8678a	옮김	사람	block.dispenser.ProjectileDispense#execute
 ce788e43530c	d5689a3c64c9	옮김	주석	block.entity.PistonMovingBlockEntity#readBlockState
 09104c9e1660	97ac9be6db06	옮김	사람	block.types.CauldronInteraction
@@ -378,6 +376,11 @@ f1afe7787815	937aa0965266	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
+223746cdc4d3	-	해당없음	사람	1.21.8 에서 사라져 정리함
+31711aeba8c4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+43dfab0cc2b6	-	해당없음	사람	1.21.8 에서 사라져 정리함
+adca5bc5ac68	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dbc14b5bc6d2	-	해당없음	사람	1.21.8 에서 사라져 정리함
 51c51341e6d9	17ad31519b3c	해당없음	사람	개발용 검사
 84be15ceab2e	d5c0c8dd67f1	해당없음	사람	개발용 도구라 정식 서버에는 없다
 cc67fd817210	e53af6addd0c	해당없음	사람	개발용 도구라 정식 서버에는 없다
