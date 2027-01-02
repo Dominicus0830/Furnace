@@ -2252,7 +2252,7 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** shearOffAllLeashConnections: 내가 묶여 있거나 내게 묶인 것(둘레 16칸)의 끈을 끊어 떨군다. */
-    private boolean shearOffLeashes(Player p) {
+    boolean shearOffLeashes(Player p) {
         boolean any = false;
         if (this instanceof Leashable self && self.isLeashed()) {
             self.dropLeash(true, true);

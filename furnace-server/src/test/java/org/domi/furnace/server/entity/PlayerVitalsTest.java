@@ -82,7 +82,7 @@ class PlayerVitalsTest {
     @Test
     void landingBlockChangesMultiplier() {
         fall(110, 100, "minecraft:hay_block", false);
-        assertEquals(18.0f, v.health(), "건초 더미 0.2배: ceil(1.4) = 2");
+        assertEquals(19.0f, v.health(), "건초 더미 0.2배: floor(1.4) = 1");
         PlayerVitals bed = new Player(8, UUID.randomUUID(), "A", channel).vitals();
         bed.env(env);
         bed.loadGameTypes(null, GameMode.SURVIVAL, false);

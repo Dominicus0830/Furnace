@@ -57,14 +57,15 @@ class PlayerDataVanillaFormatTest {
         assertArrayEquals(new int[]{0x6ab43178, 0x89fd4905, 0x97f60f67, 0xd9d76fd9}, (int[]) root.tags().get("UUID"));
         assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         NbtList inv = root.getList("Inventory");
-        assertEquals(4, inv.size());
+        assertEquals(2, inv.size(), "방어구·왼손은 equipment");
         NbtCompound first = (NbtCompound) inv.get(0);
         assertEquals((byte) 0, first.getByte("Slot"));
         assertEquals("minecraft:stone", first.getString("id"));
         assertEquals(64, first.getInt("count"));
         assertEquals((byte) 20, ((NbtCompound) inv.get(1)).getByte("Slot"));
-        assertEquals((byte) 103, ((NbtCompound) inv.get(2)).getByte("Slot"));
-        assertEquals((byte) -106, ((NbtCompound) inv.get(3)).getByte("Slot"));
+        NbtCompound worn = (NbtCompound) root.tags().get("equipment");
+        assertEquals("minecraft:iron_helmet", ((NbtCompound) worn.tags().get("head")).getString("id"));
+        assertEquals("minecraft:shield", ((NbtCompound) worn.tags().get("offhand")).getString("id"));
 
         PlayerData.Snapshot back = PlayerData.load(dir, id);
         assertEquals(stone, back.slots()[36].itemId());
