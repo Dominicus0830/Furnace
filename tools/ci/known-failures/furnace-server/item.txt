@@ -45,3 +45,4 @@ org.domi.furnace.server.plugin.LazySnapshotIdentityTest#(매개변수 시험)
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#apiFormIsReadOnlyAndShared
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#unreadSlotsAreNotConverted
 org.domi.furnace.server.plugin.PluginApiStage3Test#mendEventAdjustsOrCancelsRepair
+org.domi.furnace.server.loot.NetworkComponentsTest#encodesLikeVanilla
