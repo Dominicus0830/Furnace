@@ -54,6 +54,7 @@ public final class LastSeenMessagesValidator {
                 trackedMessages.set(i, null);
             }
         }
-        return Optional.of(new LastSeenMessages(List.copyOf(seen)));
+        LastSeenMessages result = new LastSeenMessages(List.copyOf(seen));
+        return update.verifyChecksum(result) ? Optional.of(result) : Optional.empty();
     }
 }

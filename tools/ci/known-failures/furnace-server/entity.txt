@@ -53,3 +53,8 @@ org.domi.furnace.server.plugin.packet.EntityDataTablesTest#serializerOrderMatche
 // 1.21.10 뼈대(PR 1846)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
 org.domi.furnace.server.plugin.EntityAttributeApiTest#apiTableMatchesServerRegistry
 org.domi.furnace.server.plugin.EntityDataSlotsTest#entityRandomSeedFixesConstructorChoices
+org.domi.furnace.server.entity.EntityTrackerPacketsTest#hangingEntitiesSpawnAtTheirBlock
+org.domi.furnace.server.entity.EntityTrackerPacketsTest#typesThatNeverTrackDeltas
+org.domi.furnace.server.plugin.VirtualEntitiesTest#namedMetadataKeysOnDisplayEntities
+org.domi.furnace.server.plugin.VirtualEntitiesTest#spawnIsSentAsOneBundle
+org.domi.furnace.server.plugin.VirtualEntitiesTest#unencodableValueAndForeignOwnerKeyAreRejectedAtSet

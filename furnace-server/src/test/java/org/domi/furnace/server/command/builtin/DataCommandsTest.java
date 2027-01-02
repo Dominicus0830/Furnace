@@ -44,11 +44,12 @@ class DataCommandsTest {
 
     @Test
     void tagParserUsesVanillaErrorKeys() {
-        assertEquals("argument.nbt.list.mixed", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{a:[1,2b]}"))));
-        assertEquals("argument.nbt.array.mixed", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{a:[B;1,2]}"))));
-        assertEquals("argument.nbt.array.invalid", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{a:[X;1]}"))));
-        assertEquals("argument.nbt.expected.value", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{a:}"))));
+        // 1.21.8: 리스트는 종류를 섞을 수 있고, [B; …] 는 접미사 없는 수를 바이트로 읽는다
+        assertDoesNotThrow(() -> TagParser.parseTag("{a:[1,2b],b:[B;1,2]}"));
+        assertEquals("argument.literal.incorrect", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{a:[X;1]}"))));
+        assertEquals("snbt.parser.expected_unquoted_string", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{a:}"))));
         assertEquals("argument.nbt.trailing", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("{} x"))));
+        assertEquals("argument.nbt.expected.compound", key(assertThrows(CommandSyntaxException.class, () -> TagParser.parseTag("[1]"))));
         assertDoesNotThrow(() -> TagParser.parseTag("{a:[B;1b,2b],b:[I;1,2],c:[L;3L],d:1.5f,e:true}"));
     }
 
@@ -88,9 +89,10 @@ class DataCommandsTest {
                 key(assertThrows(CommandSyntaxException.class, () -> NbtPathArgument.of("s").insert(0, root, List.of((Object) 1)))));
         assertEquals("commands.data.modify.invalid_index",
                 key(assertThrows(CommandSyntaxException.class, () -> NbtPathArgument.of("arr").insert(99, root, List.of((Object) 1)))));
-        // 리스트 종류가 다르면 끼워지지 않는다(0 개 바뀜)
-        assertEquals(0, NbtPathArgument.of("list").insert(0, root, List.of((Object) "x")));
+        // 1.21.8: 종류가 달라도 끼워진다
+        assertEquals(1, NbtPathArgument.of("list").insert(0, root, List.of((Object) "x")));
         // remove
+        assertEquals(1, NbtPathArgument.of("list[0]").remove(root));
         assertEquals(2, NbtPathArgument.of("list[{id:1}]").remove(root));
         assertEquals(1, NbtPathArgument.of("list").countMatching(root));
         assertEquals(1, NbtPathArgument.of("list[]").remove(root));
@@ -283,8 +285,8 @@ class DataCommandsTest {
     void giveComponentsUseVanillaTagParser() throws Exception {
         installItems();
         var arg = org.domi.furnace.server.command.arguments.ItemArgument.item();
-        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("stone[custom_data={a:[I;1b]}]")));
-        assertEquals("argument.nbt.array.mixed", key(e));
+        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("stone[custom_data={a:[I;1L]}]")));
+        assertEquals("snbt.parser.invalid_array_element_type", key(e));
         var stack = arg.parse(new StringReader("stone[custom_data={a:true}]")).createItemStack(1, false);
         Object data = org.domi.furnace.server.command.arguments.ItemArgument.componentValue(stack, "minecraft:custom_data");
         assertEquals("{a:1b}", Snbt.write(data));
@@ -293,16 +295,16 @@ class DataCommandsTest {
     @Test
     void setblockNbtUsesVanillaTagParser() throws Exception {
         var arg = org.domi.furnace.server.command.arguments.BlockStateArgument.block();
-        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("chest{a:[I;1b]}")));
-        assertEquals("argument.nbt.array.mixed", key(e));
+        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("chest{a:[I;1L]}")));
+        assertEquals("snbt.parser.invalid_array_element_type", key(e));
         assertEquals("{a:1b}", Snbt.write(arg.parse(new StringReader("chest{a:true}")).nbt()));
     }
 
     @Test
     void summonNbtUsesVanillaTagParser() throws Exception {
         var arg = org.domi.furnace.server.command.arguments.CompoundTagArgument.compoundTag();
-        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("{a:[I;1b]}")));
-        assertEquals("argument.nbt.array.mixed", key(e));
+        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("{a:[I;1L]}")));
+        assertEquals("snbt.parser.invalid_array_element_type", key(e));
         assertEquals("{a:1b}", Snbt.write(arg.parse(new StringReader("{a:true}"))));
     }
 
@@ -310,6 +312,6 @@ class DataCommandsTest {
     void deepNestingAtCommandLengthLimitDoesNotOverflow() {
         // 채팅 명령 최대 길이(32767) 안에서 가장 깊은 중첩: '[' 만 늘어놓은 입력
         String deep = "[".repeat(32000);
-        assertThrows(CommandSyntaxException.class, () -> new org.domi.furnace.server.command.arguments.TagParser(new StringReader(deep)).readValue());
+        assertThrows(CommandSyntaxException.class, () -> org.domi.furnace.server.command.arguments.TagParser.parseAsArgument(new StringReader(deep)));
     }
 }

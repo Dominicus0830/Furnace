@@ -108,6 +108,8 @@ final class GenericHand {
                     .f("container_id", VARINT).f("state_id", VARINT).f("slot_num", I16_INT).f("button_num", I8_INT)
                     .f("click_type", c.fieldNode(d, "clickType"))
                     .f("changed_slots", changedSlots()).f("carried_item", HASHED_STACK).build();
+            case "c:show_dialog", "s:custom_click_action", "c:test_instance_block_status", "c:waypoint", "s:test_instance_block_action",
+                    "s:set_test_block" -> GenericHandDialog.compile(c, d);
             default -> GenericComplex.compile(c, d);   // E5: 입자·청크·빛·명령 트리·레시피·발전 과제·태그·서명 채팅·상인 거래·번들 구분자
         };
     }
@@ -512,23 +514,25 @@ final class GenericHand {
     /** ArgumentSignatures: 8개까지 {name(16자), signature(256바이트)}. */
     static final Node ARGUMENT_SIGNATURES = limitedList(struct(List.of("name", "signature"), List.of(string(16), fixedBytes(256))), 8);
 
-    /** LastSeenMessages.Update: {offset, acknowledged} — acknowledged 는 고정 20비트 집합(3바이트, 비트 i = 최근 i 번째)을 정수 마스크로. */
+    /** LastSeenMessages.Update: {offset, acknowledged, checksum} — acknowledged 는 고정 20비트 집합(3바이트, 비트 i = 최근 i 번째)을 정수 마스크로, checksum 은 1바이트. */
     static final Node LAST_SEEN_UPDATE = node(PacketStruct.class, b -> {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("offset", Types.readVarInt(b));
         m.put("acknowledged", b.readUnsignedByte() | b.readUnsignedByte() << 8 | b.readUnsignedByte() << 16);
+        m.put("checksum", b.readByte());
         return PacketStruct.of(m);
     }, (o, v) -> {
         PacketStruct s = (PacketStruct) v;
-        if (!s.names().equals(List.of("offset", "acknowledged")) || !(s.asMap().get("offset") instanceof Integer off)
-                || !(s.asMap().get("acknowledged") instanceof Integer mask)) {
-            throw new IllegalArgumentException("must be {offset: Integer, acknowledged: Integer}: " + s);
+        if (!s.names().equals(List.of("offset", "acknowledged", "checksum")) || !(s.asMap().get("offset") instanceof Integer off)
+                || !(s.asMap().get("acknowledged") instanceof Integer mask) || !(s.asMap().get("checksum") instanceof Byte checksum)) {
+            throw new IllegalArgumentException("must be {offset: Integer, acknowledged: Integer, checksum: Byte}: " + s);
         }
         if (mask < 0 || mask > 0xFFFFF) throw new IllegalArgumentException("acknowledged must be 20 bits (0~0xFFFFF): " + mask);
         Types.writeVarInt(o, off);
         o.writeByte(mask);
         o.writeByte(mask >> 8);
         o.writeByte(mask >> 16);
+        o.writeByte(checksum);
     });
 
     /** ServerLinks.KnownLinkType(번호 = 서수, 바이트코드 확인). */

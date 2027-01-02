@@ -25,8 +25,8 @@ public final class Attribute {
     public static final Attribute BLOCK_BREAK_SPEED = of("block_break_speed", 1, 0, 1024);
     public static final Attribute BLOCK_INTERACTION_RANGE = of("block_interaction_range", 4.5, 0, 64);
     public static final Attribute BURNING_TIME = of("burning_time", 1, 0, 1024);
-    public static final Attribute EXPLOSION_KNOCKBACK_RESISTANCE = of("explosion_knockback_resistance", 0, 0, 1);
     public static final Attribute CAMERA_DISTANCE = of("camera_distance", 4, 0, 32);
+    public static final Attribute EXPLOSION_KNOCKBACK_RESISTANCE = of("explosion_knockback_resistance", 0, 0, 1);
     public static final Attribute ENTITY_INTERACTION_RANGE = of("entity_interaction_range", 3, 0, 64);
     public static final Attribute FALL_DAMAGE_MULTIPLIER = of("fall_damage_multiplier", 1, 0, 100);
     public static final Attribute FLYING_SPEED = of("flying_speed", 0.4, 0, 1024);

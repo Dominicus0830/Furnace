@@ -163,8 +163,8 @@ public final class RangedWeapons {
 
     // ------------------------------------------------------------------ 사용 중(LivingEntity.updateUsingItem)
 
-    /** CrossbowItem.onUseTick: 장전 진행 0.2·0.5 에서 시작·중간 소리(한 번씩). */
-    static void onUseTick(Player p, ChunkLevel level, ItemStack stack, int remaining) {
+    /** CrossbowItem.onUseTick: 장전 진행 0.2·0.5 에서 시작·중간 소리(한 번씩), 1.0 이 되면 장전하고 끝 소리. */
+    public static void onUseTick(Player p, ChunkLevel level, BlockActor actor, int hand, ItemStack stack, int remaining) {
         if (!isCrossbow(stack) || level == null) return;
         String[] sounds = chargingSounds(stack);
         float progress = (float) (crossbowUseDuration(stack) - remaining) / chargeDuration(stack);
@@ -180,6 +180,7 @@ public final class RangedWeapons {
             p.crossbowMidSound = true;
             if (sounds[1] != null) level.playSound(null, p.x(), p.y(), p.z(), sounds[1], "players", 0.5F, 1.0F);
         }
+        if (progress >= 1.0F && !isCharged(stack)) crossbowLoad(level, actor, p, hand);
     }
 
     // ------------------------------------------------------------------ 놓기(releaseUsing)
@@ -195,8 +196,8 @@ public final class RangedWeapons {
         } else if (Tridents.isTrident(weapon)) {
             if (Tridents.release(level, actor, p, hand, remaining)) afterRelease(actor, p, hand, weapon, weapon);   // 던진 스택은 칸에서 빠질 뿐 개수는 그대로다
         } else if (isCrossbow(weapon)) {
-            if (crossbowRelease(level, actor, p, hand, remaining)) afterRelease(actor, p, hand, weapon, actor.itemInHand(hand));
-            onUseTick(p, level, actor.itemInHand(hand), p.usingTicks--);
+            if (crossbowRelease(actor, hand, remaining)) afterRelease(actor, p, hand, weapon, actor.itemInHand(hand));
+            onUseTick(p, level, actor, hand, actor.itemInHand(hand), p.usingTicks--);
         }
         p.stopUsingItem();
     }
@@ -248,8 +249,8 @@ public final class RangedWeapons {
         return t < i ? i - 1 : i;
     }
 
-    /** CrossbowItem.getUseDuration: 장전 시간 + 3. */
-    public static int crossbowUseDuration(ItemStack crossbow) { return chargeDuration(crossbow) + 3; }
+    /** CrossbowItem.getUseDuration. */
+    public static int crossbowUseDuration(ItemStack crossbow) { return 72000; }
 
     /** crossbow_charging_sounds: 빠른 장전이면 레벨별 시작 소리(중간 없음), 아니면 기본 시작·중간·끝. */
     private static String[] chargingSounds(ItemStack crossbow) {
@@ -276,23 +277,24 @@ public final class RangedWeapons {
         return false;
     }
 
-    /** CrossbowItem.releaseUsing: 다 당겼고 비었으면 장전하고 끝 소리. */
-    static boolean crossbowRelease(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
+    /** CrossbowItem.releaseUsing: 다 당겼고 장전돼 있으면 참(장전은 onUseTick 이 한다). */
+    static boolean crossbowRelease(BlockActor actor, int hand, int remaining) {
         ItemStack weapon = actor.itemInHand(hand);
         int ticks = crossbowUseDuration(weapon) - remaining;
-        float power = Math.min(1.0F, (float) ticks / chargeDuration(weapon));
-        if (power >= 1.0F && !isCharged(weapon)) {
-            int load = level.gameEvents().loadCrossbow(p, weapon, hand);   // Paper EntityLoadCrossbowEvent
-            boolean loaded = load >= 0 && tryLoad(actor, p, hand, load == 1);
-            if (!loaded || load == 0) {   // Paper: 화살을 쓰지 않으면 소리도 없다. 클라이언트가 먼저 장전한 것을 되돌린다
-                org.domi.furnace.server.plugin.ClientResync.inventory(p);
-                return false;
-            }
-            String end = chargingSounds(weapon)[2];
-            level.playSound(null, p.x(), p.y(), p.z(), end, "players", 1.0F, 1.0F / (level.random().nextFloat() * 0.5F + 1.0F) + 0.2F);
-            return true;
+        return (float) ticks / chargeDuration(weapon) >= 1.0F && isCharged(weapon);
+    }
+
+    /** CrossbowItem.onUseTick 의 장전. */
+    private static void crossbowLoad(ChunkLevel level, BlockActor actor, Player p, int hand) {
+        ItemStack weapon = actor.itemInHand(hand);
+        int load = level.gameEvents().loadCrossbow(p, weapon, hand);   // Paper EntityLoadCrossbowEvent
+        boolean loaded = load >= 0 && tryLoad(actor, p, hand, load == 1);
+        if (!loaded || load == 0) {   // Paper: 화살을 쓰지 않으면 소리도 없다. 클라이언트가 먼저 장전한 것을 되돌린다
+            org.domi.furnace.server.plugin.ClientResync.inventory(p);
+            return;
         }
-        return false;
+        String end = chargingSounds(weapon)[2];
+        level.playSound(null, p.x(), p.y(), p.z(), end, "players", 1.0F, 1.0F / (level.random().nextFloat() * 0.5F + 1.0F) + 0.2F);
     }
 
     /** CrossbowItem.tryLoadProjectiles: draw 한 것을 charged_projectiles 로. */

@@ -24,7 +24,7 @@ public final class CompoundTagArgument implements ArgumentType<NbtCompound> {
 
     @Override
     public NbtCompound parse(StringReader reader) throws CommandSyntaxException {
-        return new TagParser(reader).readStruct();
+        return TagParser.parseCompoundAsArgument(reader);
     }
 
     @Override

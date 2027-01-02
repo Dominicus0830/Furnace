@@ -1029,6 +1029,23 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     public void clearTitle() { p.send(new ClearTitles(false)); }
 
     @Override
+    public void showDialog(String dialog) {
+        org.domi.furnace.server.net.protocol.play.ShowDialog packet;
+        try {
+            packet = dialog.startsWith("{")
+                    ? org.domi.furnace.server.dialog.Dialogs.inline(org.domi.furnace.server.command.arguments.TagParser.parseTag(dialog))
+                    : org.domi.furnace.server.dialog.Dialogs.byId(dialog);
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | org.domi.furnace.server.dialog.DialogData.Invalid e) {
+            throw new IllegalArgumentException("Invalid dialog: " + e.getMessage());
+        }
+        if (packet == null) throw new IllegalArgumentException("Unknown dialog: " + dialog);
+        p.send(packet);
+    }
+
+    @Override
+    public void closeDialog() { p.send(new org.domi.furnace.server.net.protocol.play.ClearDialog()); }
+
+    @Override
     public void resetTitle() { p.send(new ClearTitles(true)); }
 
     private static String soundKey(String key) {

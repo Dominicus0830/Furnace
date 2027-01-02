@@ -74,7 +74,7 @@ class ItemSubPredicatesTest {
 
     @Test
     void enchantmentsAndStoredEnchantments() throws Exception {
-        ItemStack sword = stack("diamond_sword[enchantments={levels:{sharpness:3,unbreaking:1}}]");
+        ItemStack sword = stack("diamond_sword[enchantments={sharpness:3,unbreaking:1}]");
         assertTrue(matches("*[enchantments~[{enchantments:\"sharpness\",levels:{min:3}}]]", sword));
         assertTrue(matches("*[enchantments~[{enchantments:[\"looting\",\"unbreaking\"]}]]", sword));
         assertFalse(matches("*[enchantments~[{enchantments:\"looting\"}]]", sword));
@@ -86,7 +86,7 @@ class ItemSubPredicatesTest {
         assertTrue(matches("*[enchantments~[]]", stack("stone")), "술어 목록이 비면 컴포넌트만 있으면 참");
         assertFalse(matches("*[enchantments~[{levels:{min:5,max:1}}]]", sword), "1.21.1 은 뒤집힌 범위를 거절하지 않고 아무것도 맞지 않는다");
 
-        ItemStack book = stack("enchanted_book[stored_enchantments={levels:{mending:1}}]");
+        ItemStack book = stack("enchanted_book[stored_enchantments={mending:1}]");
         assertTrue(matches("*[stored_enchantments~[{enchantments:\"mending\"}]]", book));
         assertFalse(matches("*[enchantments~[{enchantments:\"mending\"}]]", book));
         assertEquals("arguments.item.predicate.malformed", errorKey("*[enchantments~[{enchantments:\"no_such_enchantment\"}]]"));
@@ -159,7 +159,7 @@ class ItemSubPredicatesTest {
         assertFalse(matches("*[writable_book_content~{pages:{contains:[\"nope\"]}}]", writable));
         assertTrue(matches("*[writable_book_content~{pages:{size:2}}]", writable));
 
-        ItemStack written = stack("written_book[written_book_content={title:\"T\",author:\"A\",generation:1,pages:['\"hi\"']}]");
+        ItemStack written = stack("written_book[written_book_content={title:\"T\",author:\"A\",generation:1,pages:['hi']}]");
         assertTrue(matches("*[written_book_content~{author:\"A\",title:\"T\",generation:1,resolved:false}]", written));
         assertFalse(matches("*[written_book_content~{author:\"B\"}]", written));
         assertFalse(matches("*[written_book_content~{generation:0}]", written));
@@ -218,7 +218,7 @@ class ItemSubPredicatesTest {
 
     @Test
     void lootSharesTheSameCodec() throws Exception {
-        LootStack sword = lootStack("diamond_sword[custom_data={a:1},enchantments={levels:{sharpness:3}}]");
+        LootStack sword = lootStack("diamond_sword[custom_data={a:1},enchantments={sharpness:3}]");
         // JSON 객체로 쓴 custom_data 는 JsonOps → NbtOps 변환에서 수가 좁혀진다(1 → 1b) — 바닐라도 그래서 int 1 과 다르다
         assertFalse(loot("{\"predicates\":{\"minecraft:custom_data\":{\"a\":1}}}").test(sword, regs));
         assertTrue(loot("{\"predicates\":{\"minecraft:custom_data\":\"{a:1}\"}}").test(sword, regs));

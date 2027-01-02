@@ -1759,6 +1759,7 @@ public final class ServerCore {
                     org.domi.furnace.server.net.protocol.play.GameEvent.LIMITED_CRAFTING, value != 0 ? 1f : 0f)));
             case "doImmediateRespawn" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                     org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f)));
+            case "locatorBar" -> { for (World w : worlds()) if (where.test(w)) w.waypoints().enabledChanged(); }
             case "spawnChunkRadius" -> {   // 바닐라 규칙 콜백: 그 레벨의 setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로
                 for (World w : worlds()) if (where.test(w)) w.refreshSpawnTicket();
             }

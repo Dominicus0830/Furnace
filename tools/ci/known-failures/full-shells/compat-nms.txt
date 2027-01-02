@@ -15,7 +15,6 @@ org.domi.furnace.compat.shimgen.o3.BlockEntityStateShellTest#innerStateFollowsTh
 org.domi.furnace.compat.shimgen.o3.BlockStateOracleTest#linkedBlockStateMembersMatchVanilla
 org.domi.furnace.compat.shimgen.o3.BossEventsShellTest#customBossEventsMirrorServerBars
 org.domi.furnace.compat.shimgen.o3.CalledInternalsShellTest#internalsThatPluginsCallAnswer
-org.domi.furnace.compat.shimgen.o3.ChatSigningShellTest#paperChatBodiesRunOnTheServerState
 org.domi.furnace.compat.shimgen.o3.ChunkFieldsShellTest#chunkFieldBodiesRun
 org.domi.furnace.compat.shimgen.o3.ChunkHoldersShellTest#holdersTicketsAndPoiReadTheServer
 org.domi.furnace.compat.shimgen.o3.ChunkSystemShellTest#chunkSystemLeftoversReachTheServer
@@ -90,7 +89,6 @@ org.domi.furnace.compat.shimgen.o3.StaticTableOracleTest#copiedStaticTablesHoldV
 org.domi.furnace.compat.shimgen.o3.StructureTemplatesShellTest#templatesAreSharedWithTheServer
 org.domi.furnace.compat.shimgen.o3.TagParserShellTest#copiedListReadingRunsWithDepthLimit
 org.domi.furnace.compat.shimgen.o3.TextValuesShellTest#textMapAndBrewingValues
-org.domi.furnace.compat.shimgen.o3.TrackedEntitiesShellTest#trackedEntitiesMirrorTheServerTracker
 org.domi.furnace.compat.shimgen.o3.TrialSpawnerShellTest#trialSpawnerFollowsTheServer
 org.domi.furnace.compat.shimgen.o3.VehicleHorseShellTest#fieldsAreTheServerOnes
 // 1.21.10 뼈대(PR 1846)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.

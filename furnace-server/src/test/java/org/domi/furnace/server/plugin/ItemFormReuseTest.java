@@ -22,7 +22,6 @@ import org.domi.furnace.server.item.CodecException;
 import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.item.FlatText;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,8 +34,8 @@ class ItemFormReuseTest {
         ItemSupport.install(ItemSupportImpl.INSTANCE);
     }
 
-    private static final Map<String, String> SWORD = Map.of("minecraft:custom_name", "'{\"text\":\"검\",\"color\":\"gold\",\"italic\":false}'",
-            "minecraft:enchantments", "{levels:{\"minecraft:sharpness\":5}}", "minecraft:damage", "3", "minecraft:custom_data", "{a:1b,b:[1.5d,-0.0d]}");
+    private static final Map<String, String> SWORD = Map.of("minecraft:custom_name", "{text:\"검\",color:\"gold\",italic:false}",
+            "minecraft:enchantments", "{\"minecraft:sharpness\":5}", "minecraft:damage", "3", "minecraft:custom_data", "{a:1b,b:[1.5d,-0.0d]}");
 
     /** 붙여 두지 않는 길(평범한 맵)과 견준다. */
     private static ComponentPatch fresh(ItemStack s) { return ComponentPatch.fromApi(new TreeMap<>(s.components()), s.removedComponents()); }
@@ -128,7 +127,7 @@ class ItemFormReuseTest {
         for (int i = 0; i < 3; i++) assertThrows(RuntimeException.class, () -> FlatText.canonical("{\"nope\":1}"));
     }
 
-    // ------------------------------------------------------------------ SNBT 낱말 종류: 정규식 규칙(바닐라 TagParser)과 차분
+    // ------------------------------------------------------------------ API SNBT 낱말 종류: 정규식 규칙과 차분(서버 파서는 1.21.8 문법이라 SnbtVanillaParityTest 가 본다)
 
     private static final Pattern DOUBLE_NS = Pattern.compile("[-+]?(?:[0-9]+[.]|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?", Pattern.CASE_INSENSITIVE);
     private static final Pattern DOUBLE = Pattern.compile("[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?d", Pattern.CASE_INSENSITIVE);
@@ -170,7 +169,6 @@ class ItemFormReuseTest {
 
     private static void check(String word) {
         Object want = vanilla(word);
-        assertEquals(want, Snbt.parse(word), word);
         assertEquals(want, org.domi.furnace.api.nbt.Snbt.parse(word), word);
     }
 }
