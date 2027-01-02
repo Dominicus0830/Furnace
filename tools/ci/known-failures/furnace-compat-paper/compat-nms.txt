@@ -13,7 +13,6 @@ org.domi.furnace.compat.nms.EntityDataBridgeTest#everyBridgedTypeRoundTrips
 org.domi.furnace.compat.nms.EntityDataBridgeTest#pluginSentMetadataWithUnbridgedKindIsRefusedWhole
 org.domi.furnace.compat.nms.EntityDataBridgeTest#unbridgedTypesAreRefusedWholeNotDropped
 org.domi.furnace.compat.nms.NbtTypesAndSoundShimTest#craftSoundConvertsBothWays
-org.domi.furnace.compat.nms.NmsAttributeTest#*
 org.domi.furnace.compat.nms.NmsAxiomTicksAndWireTest#itemStreamCodecsWritePaperBytes
 org.domi.furnace.compat.nms.NmsBlockMaterialTest#everyStateComputes
 org.domi.furnace.compat.nms.NmsBlockStateTest#blockRegistryMatchesVanillaOrder
@@ -24,7 +23,6 @@ org.domi.furnace.compat.nms.NmsDetachedPlayerTest#absMoveToMovesTheServerPlayerL
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#detachedSectionCountsMatchVanillaOracle
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#paletteContainersMatchVanillaOracle
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#stateFlagsThroughShimMatchVanilla
-org.domi.furnace.compat.nms.NmsEffectProfileAttributeTest#*
 org.domi.furnace.compat.nms.NmsEntityBlockTest#everyBlockEntityBlockMakesTheVanillaClassOfItsKind
 org.domi.furnace.compat.nms.NmsEntityBlockTest#freshSaveMatchesServer
 org.domi.furnace.compat.nms.NmsEntityDataConstantsTest#everyDataConstantMatchesTheSlotLayoutOfEveryKindThatHasIt

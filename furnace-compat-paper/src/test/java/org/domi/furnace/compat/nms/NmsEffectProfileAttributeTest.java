@@ -158,7 +158,7 @@ class NmsEffectProfileAttributeTest {
         var tag = (CompoundTag) e.save();
         assertEquals("minecraft:regeneration", tag.getStringOr("id", ""));
         assertEquals(2, tag.getByteOr("amplifier", (byte) 0));
-        assertEquals(600, tag.getInt("duration"));
+        assertEquals(600, tag.getIntOr("duration", 0));
         assertTrue(tag.getBooleanOr("ambient", false));
         assertFalse(tag.getBooleanOr("show_particles", false));
         assertTrue(tag.getBooleanOr("show_icon", false));
