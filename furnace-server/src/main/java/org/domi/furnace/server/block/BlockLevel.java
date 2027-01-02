@@ -80,7 +80,7 @@ public interface BlockLevel {
      * (바닐라 BlockItem.canPlace: player == null ? empty : of(player)) — 비계는 행위자가 위에 없으면 빈 모양이라 몸 자리에도 놓인다.
      */
     default boolean isUnobstructed(int state, Pos pos, BlockActor collisionEntity) {
-        Shape s = BlockBehaviors.of(state).getCollisionShape(state, this, pos, CollisionContext.of(collisionEntity));
+        Shape s = BlockBehaviors.of(state).getCollisionShape(state, this, pos, CollisionContext.placement(collisionEntity));
         return s.isEmpty() || isUnobstructed(s.move(pos.x(), pos.y(), pos.z()));
     }
 
