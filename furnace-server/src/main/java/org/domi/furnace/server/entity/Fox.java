@@ -54,6 +54,14 @@ public class Fox extends Animal implements ImplicitComponents {
 
     /** 발사기는 주 손에만, 줍기가 켜져 있을 때만. */
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:fox/variant" -> foxType();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         if (components.apply("minecraft:fox/variant") instanceof String s) setFoxType("snow".equals(s) ? 1 : 0);
     }
@@ -207,6 +215,8 @@ public class Fox extends Animal implements ImplicitComponents {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
+        setTrustedSlot(0, null);   // clearTrusted
+        setTrustedSlot(1, null);
         if (tag.tags().get("Trusted") instanceof NbtList l) {
             for (int i = 0; i < l.size(); i++) {
                 if (l.get(i) instanceof int[] u && u.length == 4) addTrustedUuid(new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL));

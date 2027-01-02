@@ -153,6 +153,16 @@ public class Wolf extends TamableAnimal implements NeutralMob, ImplicitComponent
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:wolf/variant" -> variantName(getVariant());
+            case "minecraft:wolf/sound_variant" -> SpawnVariants.idAt(SpawnVariants.WOLF_SOUND, soundVariant(), "minecraft:classic");
+            case "minecraft:wolf/collar" -> getCollarColor().key();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = SpawnVariants.componentIndex(REGISTRY, components.apply("minecraft:wolf/variant"));
         if (v >= 0) setVariant(v);

@@ -99,6 +99,14 @@ public class Sheep extends Animal implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:sheep/color" -> getColor().key();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         DyeColor color = SpawnVariants.dye(components.apply("minecraft:sheep/color"));
         if (color != null) setColor(color);

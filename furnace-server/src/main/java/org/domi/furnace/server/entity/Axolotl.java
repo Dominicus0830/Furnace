@@ -148,6 +148,14 @@ public class Axolotl extends Animal implements Bucketable, ImplicitComponents {
     @Override public int getMaxAirSupply() { return TOTAL_AIR_SUPPLY; }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:axolotl/variant" -> java.util.List.of("lucy", "wild", "gold", "cyan", "blue").get(variant());
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = java.util.Arrays.asList("lucy", "wild", "gold", "cyan", "blue").indexOf(components.apply("minecraft:axolotl/variant"));
         if (v >= 0) setVariant(v);

@@ -45,6 +45,14 @@ public class Chicken extends Animal implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:chicken/variant" -> SpawnVariants.idAt(SpawnVariants.CHICKEN, variant(), "minecraft:temperate");
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = SpawnVariants.componentIndex(SpawnVariants.CHICKEN, components.apply("minecraft:chicken/variant"));
         if (v >= 0) setVariant(v);

@@ -66,6 +66,16 @@ public class TropicalFish extends AbstractSchoolingFish implements ImplicitCompo
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:tropical_fish/pattern" -> patternName(variantOf(getVariant())[0]);
+            case "minecraft:tropical_fish/base_color" -> DyeColor.values()[variantOf(getVariant())[1]].key();
+            case "minecraft:tropical_fish/pattern_color" -> DyeColor.values()[variantOf(getVariant())[2]].key();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         if (components.apply("minecraft:tropical_fish/pattern") instanceof String s) {
             int packed = getVariant();

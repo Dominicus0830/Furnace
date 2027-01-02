@@ -36,6 +36,14 @@ public class Cow extends AbstractCow implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:cow/variant" -> SpawnVariants.idAt(SpawnVariants.COW, variant(), "minecraft:temperate");
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = SpawnVariants.componentIndex(SpawnVariants.COW, components.apply("minecraft:cow/variant"));
         if (v >= 0) setVariant(v);

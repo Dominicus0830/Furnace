@@ -84,6 +84,15 @@ public class Cat extends TamableAnimal implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:cat/variant" -> SpawnVariants.idAt(SpawnVariants.CAT, variant(), "minecraft:black");
+            case "minecraft:cat/collar" -> getCollarColor().key();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = SpawnVariants.componentIndex(SpawnVariants.CAT, components.apply("minecraft:cat/variant"));
         if (v >= 0) setVariant(v);

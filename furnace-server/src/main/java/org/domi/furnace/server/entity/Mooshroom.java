@@ -41,6 +41,14 @@ public class Mooshroom extends AbstractCow implements ImplicitComponents {
     public void setMushroomType(String t) { entityData.set(DATA_TYPE, t.equals("brown") ? 1 : 0); }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:mooshroom/variant" -> mushroomType();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         if (components.apply("minecraft:mooshroom/variant") instanceof String s) setMushroomType(s);
     }

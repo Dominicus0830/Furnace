@@ -134,6 +134,14 @@ public class Frog extends Animal implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:frog/variant" -> SpawnVariants.idAt(SpawnVariants.FROG, variant(), "minecraft:temperate");
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = SpawnVariants.componentIndex(SpawnVariants.FROG, components.apply("minecraft:frog/variant"));
         if (v >= 0) setVariant(v);

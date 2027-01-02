@@ -28,6 +28,14 @@ public class Horse extends AbstractHorse implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:horse/variant" -> java.util.List.of("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown").get(Math.floorMod(variant() & 0xFF, 7));
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = java.util.Arrays.asList("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown").indexOf(components.apply("minecraft:horse/variant"));
         if (v >= 0) setVariantRaw(v | variant() & 0xFF00);   // 무늬는 그대로

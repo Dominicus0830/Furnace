@@ -35,6 +35,9 @@ public interface LootEntity {
      */
     default Object typeSpecific(String key) { return null; }
 
+    /** EntityPredicate 의 components(1.21.5+): 엔티티가 가진 컴포넌트 값(minecraft:sheep/color → "white"). 없으면 null. */
+    default Object component(String id) { return null; }
+
     default float luck() { return 0.0f; }
 
     /** 걸린 상태 효과(효과 id → 상태). 없으면 빈 맵. */

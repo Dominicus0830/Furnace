@@ -39,6 +39,14 @@ public class Rabbit extends Animal implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:rabbit/variant" -> getVariant() == TYPE_EVIL ? "evil" : java.util.List.of("brown", "white", "black", "white_splotched", "gold", "salt").get(Math.clamp(getVariant(), 0, 5));
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = java.util.Arrays.asList("brown", "white", "black", "white_splotched", "gold", "salt").indexOf(components.apply("minecraft:rabbit/variant"));
         if (v >= 0) setVariant(v);

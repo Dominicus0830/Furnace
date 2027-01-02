@@ -7,4 +7,7 @@ import java.util.function.Function;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.Entity#applyImplicitComponents")
 public interface ImplicitComponents {
     void applyImplicitComponents(Function<String, Object> components);
+
+    /** Entity.get(DataComponentType): 전리품·발전 과제 조건의 components 가 견주는 값(아이템 컴포넌트와 같은 꼴). 없으면 null. */
+    Object componentValue(String id);
 }

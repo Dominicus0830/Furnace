@@ -29,6 +29,14 @@ public class Salmon extends AbstractSchoolingFish implements ImplicitComponents 
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:salmon/size" -> variant();
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         if (components.apply("minecraft:salmon/size") instanceof String s) setVariant(s);
     }

@@ -92,6 +92,14 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob, Impl
     public Llama caravanTail() { return caravanTail; }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:llama/variant" -> java.util.List.of("creamy", "white", "brown", "gray").get(variant());
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = java.util.Arrays.asList("creamy", "white", "brown", "gray").indexOf(components.apply("minecraft:llama/variant"));
         if (v >= 0) setVariant(v);

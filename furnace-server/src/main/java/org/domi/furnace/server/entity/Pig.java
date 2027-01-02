@@ -42,6 +42,14 @@ public class Pig extends Animal implements ImplicitComponents {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:pig/variant" -> SpawnVariants.idAt(SpawnVariants.PIG, variant(), "minecraft:temperate");
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = SpawnVariants.componentIndex(SpawnVariants.PIG, components.apply("minecraft:pig/variant"));
         if (v >= 0) setVariant(v);

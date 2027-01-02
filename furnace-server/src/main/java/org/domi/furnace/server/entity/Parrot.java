@@ -26,6 +26,14 @@ public class Parrot extends TamableAnimal implements FlyingAnimal, ImplicitCompo
 
     /** FlyingAnimal.isFlying: 땅에 닿지 않았다. */
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:parrot/variant" -> java.util.List.of("red_blue", "blue", "green", "yellow_blue", "gray").get(getVariant());
+            default -> null;
+        };
+    }
+
+    @Override
     public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
         int v = java.util.Arrays.asList("red_blue", "blue", "green", "yellow_blue", "gray").indexOf(components.apply("minecraft:parrot/variant"));
         if (v >= 0) setVariant(v);
