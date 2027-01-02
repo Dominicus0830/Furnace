@@ -2427,6 +2427,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     protected boolean isAffectedByFluids() { return true; }
 
+    /** 이동 제어처럼 다른 패키지에서 묻는 자리. */
+    public final boolean affectedByFluids() { return isAffectedByFluidsEntry(); }
+
     /** 바닐라가 {@code isAffectedByFluids()} 를 묻는 자리(이동의 유체 처리·유체 속 점프)의 입구: 플러그인 하위 클래스가 재정의했으면 그것(T-237). */
     protected final boolean isAffectedByFluidsEntry() {
         var o = overrides;

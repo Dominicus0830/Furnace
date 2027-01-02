@@ -16,10 +16,10 @@ public class RestrictSunGoal extends Goal {
     @Override
     public boolean canUse() { return mob.level().isDay() && mob.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && GoalUtils.hasGroundPathNavigation(mob); }
 
-    @Override public void start() { ((GroundPathNavigation) mob.getNavigation()).setAvoidSun(true); }
+    @Override public void start() { if (mob.getNavigation() instanceof GroundPathNavigation g) g.setAvoidSun(true); }
 
     @Override
     public void stop() {
-        if (GoalUtils.hasGroundPathNavigation(mob)) ((GroundPathNavigation) mob.getNavigation()).setAvoidSun(false);
+        if (GoalUtils.hasGroundPathNavigation(mob) && mob.getNavigation() instanceof GroundPathNavigation g) g.setAvoidSun(false);
     }
 }
