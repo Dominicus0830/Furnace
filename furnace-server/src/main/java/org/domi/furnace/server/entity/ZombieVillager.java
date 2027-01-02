@@ -41,7 +41,7 @@ public class ZombieVillager extends Zombie {
     public int[] villagerData() { return (int[]) entityData.get(DATA_VILLAGER_DATA); }
 
     public void setVillagerData(String type, String profession, int lvl) {
-        int t = Math.max(0, Villager.TYPES.indexOf(type)), p = Math.max(0, Villager.PROFESSIONS.indexOf(profession));
+        int t = Villager.typeIndex(type), p = Math.max(0, Villager.PROFESSIONS.indexOf(profession));
         int[] old = villagerData();
         if (old[1] != p && tradeOffers != null) tradeOffers = null;   // 직업이 바뀌면 거래 초기화
         entityData.set(DATA_VILLAGER_DATA, new int[] {t, p, lvl});
@@ -97,7 +97,7 @@ public class ZombieVillager extends Zombie {
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         if (!held.isEmpty() && ItemTools.itemName(held).equals("minecraft:golden_apple")) {
             if (hasEffect(MobEffect.WEAKNESS)) {
-                if (!p.vitals().isCreative()) {
+                if (!p.vitals().instabuild()) {
                     var inv = p.inventory();
                     inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
                 }

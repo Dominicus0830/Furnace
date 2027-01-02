@@ -151,14 +151,14 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         if (id < 0 || id >= costs.length) return false;
         ItemStack item = enchantSlots.get(0), lapis = enchantSlots.get(1);
         int cost = id + 1;
-        if ((lapis.isEmpty() || lapis.count() < cost) && !player.isCreative()) return false;
-        if (costs[id] <= 0 || item.isEmpty() || (player.experienceLevel() < cost || player.experienceLevel() < costs[id]) && !player.isCreative()) return false;
+        if ((lapis.isEmpty() || lapis.count() < cost) && !player.instabuild()) return false;
+        if (costs[id] <= 0 || item.isEmpty() || (player.experienceLevel() < cost || player.experienceLevel() < costs[id]) && !player.instabuild()) return false;
         List<Enchantments.TableEnchant> list = getEnchantmentList(item, id, costs[id]);
         if (!list.isEmpty()) {
             var chosen = new java.util.LinkedHashMap<String, Integer>();
             for (var e : list) chosen.merge(e.id(), e.level(), Math::max);
             var apply = player.enchantItem(this, blockPos, item, id, costs[id], chosen);   // 플러그인 EnchantItemEvent
-            if (apply == null || apply.enchants().isEmpty() || apply.expLevelCost() > player.experienceLevel() && !player.isCreative()) return true;
+            if (apply == null || apply.enchants().isEmpty() || apply.expLevelCost() > player.experienceLevel() && !player.instabuild()) return true;
             player.onEnchantmentPerformed(cost);
             ItemStack target = item;
             if ("minecraft:book".equals(ItemTools.itemName(item))) {
@@ -171,7 +171,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             }
             enchantSlots.set(0, target);
             player.awardStat("minecraft:enchant_item", 1);
-            if (!player.isCreative()) {
+            if (!player.instabuild()) {
                 ItemStack rest = lapis.withCount(lapis.count() - cost);
                 enchantSlots.set(1, rest.isEmpty() ? ItemStack.EMPTY : rest);
             }
