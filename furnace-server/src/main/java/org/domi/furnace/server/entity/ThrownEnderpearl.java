@@ -10,6 +10,15 @@ public class ThrownEnderpearl extends ThrowableProjectile {
 
     @Override protected String defaultItem() { return "minecraft:ender_pearl"; }
 
+    // 1.21.8: 진주는 투사체 값이 아니라 일반 엔티티의 거품 기둥 움직임을 쓴다
+    @Override
+    public void onAboveBubbleCol(boolean down, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        handleAboveBubbleCol(down, level, pos);
+    }
+
+    @Override
+    public void onInsideBubbleColumn(boolean down) { handleInsideBubbleCol(down); }
+
     /** 청크를 다시 붙들 때까지 남은 틱(바닐라 ticketTimer). */
     private long ticketTimer;
 

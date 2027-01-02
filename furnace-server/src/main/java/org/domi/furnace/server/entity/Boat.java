@@ -310,7 +310,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     /** onAboveBubbleCol: 거품 시간을 걸고, 입자·소리 자리의 난수를 바닐라처럼 쓴다(서버에선 보이지 않는다). */
     @Override
-    public void onAboveBubbleCol(boolean down) {
+    public void onAboveBubbleCol(boolean down, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
         isAboveBubbleColumn = true;
         bubbleColumnDirectionIsDown = down;
         if (getBubbleTime() == 0) setBubbleTime(60);
