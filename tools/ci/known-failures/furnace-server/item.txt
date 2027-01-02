@@ -63,3 +63,4 @@ org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 8 of 20
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 9 of 20
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#unreadSlotsAreNotConverted
 org.domi.furnace.server.plugin.PluginApiStage3Test#mendEventAdjustsOrCancelsRepair
+org.domi.furnace.server.loot.NetworkComponentsTest#encodesLikeVanilla

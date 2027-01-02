@@ -288,7 +288,8 @@ public final class BlockBreaking {
     }
 
     /**
-     * Item.canAttackBlock: 칼·삼지창·철퇴는 크리에이티브에서 블록을 못 친다, 디버그 막대는 언제나 못 친다 — 대신 다음 속성을 고른다.
+     * Item.canDestroyBlock: 도구 컴포넌트의 can_destroy_blocks_in_creative 가 false(기본은 칼·삼지창·철퇴)면 크리에이티브에서 블록을 못 친다.
+     * 디버그 막대는 언제나 못 친다 — 대신 다음 속성을 고른다.
      */
     static boolean canAttackBlock(ItemStack hand, BlockActor player, BlockLevel level, int state, Pos pos) {
         String n = ItemTools.itemName(hand);
@@ -296,8 +297,8 @@ public final class BlockBreaking {
             ItemUse.debugStickInteraction(level, player, BlockActor.MAIN_HAND, state, pos, false, hand);
             return false;
         }
-        if (n.endsWith("_sword") || n.equals("minecraft:trident") || n.equals("minecraft:mace")) return !player.isCreative();
-        return true;
+        ItemTools.Tool t = ItemTools.tool(hand);
+        return t == null || t.canDestroyBlocksInCreative() || !player.isCreative();
     }
 
     private static final int COMMAND_BLOCK = B.id("command_block"), CHAIN_COMMAND_BLOCK = B.id("chain_command_block"),

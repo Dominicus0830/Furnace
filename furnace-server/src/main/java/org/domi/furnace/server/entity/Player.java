@@ -2816,6 +2816,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 마지막으로 상태를 알린 위치 표시 관리자(월드마다). null 이면 아직(접속·리스폰·차원 이동). */
     public org.domi.furnace.server.world.waypoint.Waypoints waypoints;
+    /** 위치 표시 막대가 이 플레이어에게 보내는 통로(같은 객체여야 새 접속으로 보지 않는다). */
+    public final org.domi.furnace.server.world.waypoint.Waypoints.Sender waypointSender = this::send;
     private volatile org.domi.furnace.server.world.waypoint.WaypointIcon waypointIcon = org.domi.furnace.server.world.waypoint.WaypointIcon.DEFAULT;
 
     public org.domi.furnace.server.world.waypoint.WaypointIcon waypointIcon() { return waypointIcon; }

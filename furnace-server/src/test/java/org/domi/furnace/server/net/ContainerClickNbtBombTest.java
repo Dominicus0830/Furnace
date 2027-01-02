@@ -97,9 +97,8 @@ class ContainerClickNbtBombTest {
         join();
         int stone = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:stone");
         int customData = org.domi.furnace.server.item.DataComponents.networkId(org.domi.furnace.server.item.DataComponents.CUSTOM_DATA);
-        ByteBuf pkt = frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
-            Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-999); b.writeByte(0);   // 창 0, 상태 0, 칸 -999, 버튼 0
-            Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);                                      // PICKUP, 바뀐 칸 0개
+        ByteBuf pkt = frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
+            b.writeShort(36);                                                                      // 1.21.5 부터 클릭은 해시만 보내 NBT 는 크리에이티브 칸으로 온다
             Types.writeVarInt(b, 1); Types.writeVarInt(b, stone);                                  // 들고 있는 아이템: 돌 1개
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, customData);    // 패치 +1 -0: custom_data
             b.writeByte(10);                                                                       // compound

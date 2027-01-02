@@ -30,7 +30,6 @@ class PaletteWireParityTest {
         if (palette.size() == 1) {
             buf.writeByte(0);
             Types.writeVarInt(buf, palette.get(0));
-            Types.writeVarInt(buf, 0);
             return;
         }
         int neededBits = 32 - Integer.numberOfLeadingZeros(palette.size() - 1);
@@ -90,7 +89,6 @@ class PaletteWireParityTest {
         if (size == 1) { // 단일값
             buf.writeByte(0);
             Types.writeVarInt(buf, palette[0]);
-            Types.writeVarInt(buf, 0); // long 수 0
             return;
         }
 
@@ -112,8 +110,7 @@ class PaletteWireParityTest {
     }
 
     private static void writeLongs(ByteBuf buf, long[] data) {
-        Types.writeVarInt(buf, data.length);
-        for (long l : data) buf.writeLong(l);
+        for (long l : data) buf.writeLong(l);   // 1.21.5 부터 long 수는 안 보낸다
     }
 
     static int[] randomValues(Random r, int len, int distinct, int maxId, boolean runs) {

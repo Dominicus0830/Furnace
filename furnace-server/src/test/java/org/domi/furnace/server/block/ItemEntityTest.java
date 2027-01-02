@@ -279,7 +279,7 @@ class ItemEntityTest {
     }
 
     @Test
-    void tracker_spawnsForNearbyPlayer_inABundle_andSendsMotionThenRemove() {
+    void tracker_spawnsForNearbyPlayer_inABundle_thenRemove() {
         Player p = player(3, -60, 3);
         EmbeddedChannel ch = (EmbeddedChannel) channelOf(p);
         var level = new BlockPlacementTest.TestLevel() {
@@ -289,7 +289,7 @@ class ItemEntityTest {
         ItemEntity e = new ItemEntity(level, level.nextEntityId(), 0.5, -59, 0.5, stack("minecraft:dirt", 1));
         level.addFreshEntity(e);
         List<Integer> ids = drainIds(ch);
-        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER, PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_DATA, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_MOTION, PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER), ids, "묶음: add_entity → 데이터(아이템) → 속도");
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER, PacketIds.PLAY_CLIENTBOUND_ADD_ENTITY, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_DATA, PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER), ids, "묶음: add_entity → 데이터(아이템). 1.21.5 부터 속도는 add_entity 에만 싣는다");
         assertTrue(e.tracker.isSeenBy(p));
         e.discard();
         assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_REMOVE_ENTITIES), drainIds(ch), "remove_entities");

@@ -109,8 +109,8 @@ class PacketApiTest {
 
     @Test
     void idTableMatchesServerPacketClasses() {
-        assertEquals(132, PacketTypes.all(PacketDirection.CLIENTBOUND).size(), "1.21.4 서버→클라이언트 play 패킷 132종");
-        assertEquals(59, PacketTypes.all(PacketDirection.SERVERBOUND).size(), "클라이언트→서버 62종(이동 넷을 하나로)");
+        assertEquals(135, PacketTypes.all(PacketDirection.CLIENTBOUND).size(), "1.21.8 서버→클라이언트 play 패킷 135종");
+        assertEquals(63, PacketTypes.all(PacketDirection.SERVERBOUND).size(), "클라이언트→서버 66종(이동 넷을 하나로)");
         assertEquals(SystemChat.ID, codec.ids(PacketTypes.Clientbound.SYSTEM_CHAT)[0]);
         assertEquals(BlockUpdate.ID, codec.ids(PacketTypes.Clientbound.BLOCK_UPDATE)[0]);
         assertEquals(org.domi.furnace.server.net.protocol.play.AddEntity.ID, codec.ids(PacketTypes.Clientbound.ADD_ENTITY)[0]);
@@ -118,10 +118,10 @@ class PacketApiTest {
         assertEquals(org.domi.furnace.server.net.protocol.play.SoundPacket.ID, codec.ids(PacketTypes.Clientbound.SOUND)[0]);
         assertEquals(org.domi.furnace.server.net.protocol.play.CustomPayloadPacket.ID_PLAY, codec.ids(PacketTypes.Clientbound.CUSTOM_PAYLOAD)[0]);
         assertEquals(org.domi.furnace.server.net.protocol.play.UpdateTagsPlay.ID, codec.ids(PacketTypes.Clientbound.UPDATE_TAGS)[0]);
-        assertEquals(0x82, codec.ids(PacketTypes.Clientbound.SERVER_LINKS)[0]);
-        assertArrayEquals(new int[]{0x1C, 0x1D, 0x1E, 0x1F}, codec.ids(PacketTypes.Serverbound.MOVE_PLAYER));
-        assertEquals(0x3D, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
-        assertEquals(0x18, codec.ids(PacketTypes.Serverbound.INTERACT)[0]);
+        assertEquals(130, codec.ids(PacketTypes.Clientbound.SERVER_LINKS)[0]);
+        assertArrayEquals(new int[]{0x1D, 0x1E, 0x1F, 0x20}, codec.ids(PacketTypes.Serverbound.MOVE_PLAYER));
+        assertEquals(0x40, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
+        assertEquals(0x19, codec.ids(PacketTypes.Serverbound.INTERACT)[0]);
         for (PacketDirection d : PacketDirection.values()) {
             // 1.21.3 에서 없어진 것은 recipe 하나(레시피 책 패킷 셋으로 갈림)
             for (PacketType<?> t : PacketTypes.all(d)) assertTrue(t == PacketTypes.Clientbound.RECIPE || host.packets().isSupported(t), "1.21.3 에 모두 있다: " + t);
@@ -206,7 +206,7 @@ class PacketApiTest {
                 new ClientboundForgetLevelChunkPacket(-3, 100), new ClientboundOpenBookPacket(Hand.OFF_HAND),
                 new ClientboundAwardStatsPacket(java.util.List.of(new ClientboundAwardStatsPacket.Stat("minecraft:custom", "minecraft:jump", 3))),
                 new ClientboundDeleteChatPacket(MessageSignaturePacked.cached(5)),
-                new ClientboundPlayerChatPacket(java.util.UUID.nameUUIDFromBytes(new byte[] {1}), 2, java.util.Optional.empty(), new ClientboundPlayerChatPacket.Body("hi", 5L, 6L, java.util.List.of()),
+                new ClientboundPlayerChatPacket(0, java.util.UUID.nameUUIDFromBytes(new byte[] {1}), 2, java.util.Optional.empty(), new ClientboundPlayerChatPacket.Body("hi", 5L, 6L, java.util.List.of()),
                         java.util.Optional.empty(), ChatFilterMask.PASS_THROUGH, new ChatTypeBound("minecraft:chat", Text.text("n"))), new ClientboundDisguisedChatPacket(Text.text("x"), new ChatTypeBound("minecraft:chat", Text.text("n"))),
                 new ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action.ADD, java.util.List.of("a")),
                 new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.HARD, true),
@@ -220,14 +220,14 @@ class PacketApiTest {
                 new ClientboundStoreCookiePacket("a:b", new byte[]{1, 2}), new ClientboundTagQueryPacket(5, Optional.empty()),
                 new org.domi.furnace.api.packet.clientbound.ClientboundChunksBiomesPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundChunksBiomesPacket.ChunkBiomeData(5L, new byte[]{1, 2}))),
                 new org.domi.furnace.api.packet.clientbound.ClientboundLightUpdatePacket(1, -2, org.domi.furnace.api.packet.PacketStruct.of().with("sky_y_mask", new long[0]).with("block_y_mask", new long[0]).with("empty_sky_y_mask", new long[0]).with("empty_block_y_mask", new long[0]).with("sky_updates", List.of()).with("block_updates", List.of())),
-                new org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket(1, -2, org.domi.furnace.api.packet.PacketStruct.of().with("heightmaps", new org.domi.furnace.api.nbt.NbtCompound()).with("buffer", new byte[0]).with("block_entities_data", List.of()), org.domi.furnace.api.packet.PacketStruct.of().with("sky_y_mask", new long[0]).with("block_y_mask", new long[0]).with("empty_sky_y_mask", new long[0]).with("empty_block_y_mask", new long[0]).with("sky_updates", List.of()).with("block_updates", List.of())),
+                new org.domi.furnace.api.packet.clientbound.ClientboundLevelChunkWithLightPacket(1, -2, org.domi.furnace.api.packet.PacketStruct.of().with("heightmaps", List.of()).with("buffer", new byte[0]).with("block_entities_data", List.of()), org.domi.furnace.api.packet.PacketStruct.of().with("sky_y_mask", new long[0]).with("block_y_mask", new long[0]).with("empty_sky_y_mask", new long[0]).with("empty_block_y_mask", new long[0]).with("sky_updates", List.of()).with("block_updates", List.of())),
                 new org.domi.furnace.api.packet.clientbound.ClientboundMapItemDataPacket(3, (byte) 1, false, Optional.empty(), Optional.of(new org.domi.furnace.api.packet.clientbound.ClientboundMapItemDataPacket.ColorPatch(2, 1, 0, 0, new byte[]{1, 2}))),
                 new org.domi.furnace.api.packet.clientbound.ClientboundMerchantOffersPacket(1, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundMerchantOffersPacket.Offer(new org.domi.furnace.api.item.ItemStack("minecraft:emerald", 3), new org.domi.furnace.api.item.ItemStack("minecraft:bread", 2), Optional.empty(), false, 0, 8, 1, 0, 0.05f, 0)), 2, 10, true, false),
                 new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket.RegistryTags("minecraft:block", List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateTagsPacket.Tag("minecraft:logs", List.of(1, 2, 300)))))),
-                new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket(true, List.of(), List.of("x:a"), List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket.Progress("x:b", List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket.Criterion("c", Optional.of(5L)))))),
+                new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket(true, List.of(), List.of("x:a"), List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket.Progress("x:b", List.of(new org.domi.furnace.api.packet.clientbound.ClientboundUpdateAdvancementsPacket.Criterion("c", Optional.of(5L))))), true),
                 new org.domi.furnace.api.packet.clientbound.ClientboundUpdateRecipesPacket(List.of(), List.of()),
-                new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.ROOT, false, List.of(1), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()),
-                        new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.LITERAL, true, List.of(), Optional.empty(), Optional.of("hi"), Optional.empty(), Optional.empty())), 0),
+                new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket(List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.ROOT, false, false, List.of(1), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()),
+                        new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.LITERAL, true, false, List.of(), Optional.empty(), Optional.of("hi"), Optional.empty(), Optional.empty())), 0),
                 new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket(3, 1, 2, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("a", Optional.of(Text.text("t"))))),
                 new ClientboundBlockEntityDataPacket(new org.domi.furnace.api.world.BlockPos(1, 2, 3), "minecraft:sign", new org.domi.furnace.api.nbt.NbtCompound()),
                 ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3),
@@ -486,8 +486,7 @@ class PacketApiTest {
         ByteBuf raw = Unpooled.buffer();
         raw.writeInt(2);
         raw.writeInt(3);
-        raw.writeByte(10);   // 하이트맵: 빈 compound
-        raw.writeByte(0);
+        Types.writeVarInt(raw, 0);   // 하이트맵 0개
         for (int i = 0; i < 8; i++) Types.writeVarInt(raw, 0);   // buffer·블록 엔티티·마스크 넷·빛 목록 둘
         byte[] body = ByteBufUtil.getBytes(raw);
         raw.release();
