@@ -62,7 +62,7 @@ public final class ResourceOrIdArgument implements ArgumentType<ResourceOrIdArgu
     @Override
     public Ref parse(StringReader reader) throws CommandSyntaxException {
         int start = reader.getCursor();
-        Object tag = new TagParser(reader).readValue();
+        Object tag = TagParser.parseAsArgument(reader);
         if (!atArgEnd(reader)) {
             reader.setCursor(start);
             var id = ResourceLocationArgument.id().parse(reader);

@@ -458,7 +458,7 @@ public final class EntitySelectorParser {
             }
             case "nbt" -> {
                 boolean invert = shouldInvertValue();
-                org.domi.furnace.server.net.io.nbt.NbtCompound pattern = new TagParser(reader).readStruct();
+                org.domi.furnace.server.net.io.nbt.NbtCompound pattern = TagParser.parseCompoundAsArgument(reader);
                 // 바닐라: 저장 꼴 NBT(플레이어는 SelectedItem 포함)와 부분 일치. 엔티티는 소유 region 스레드에서 판정된다.
                 predicates.add(p -> {
                     org.domi.furnace.server.net.io.nbt.NbtCompound tag;
