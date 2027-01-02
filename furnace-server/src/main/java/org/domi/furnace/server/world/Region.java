@@ -2883,14 +2883,12 @@ public final class Region {
             }
         }
         long tickets = world.blockTicketVersion();
-        Object spawn = world.spawnTicketOrNull();
         boolean painted = ranges.end();
         if (painted) paintEpoch++;
-        if (painted | loadedVersion != epochLoaded | tickets != epochTickets | spawn != epochSpawn) {
+        if (painted | loadedVersion != epochLoaded | tickets != epochTickets) {
             rangeEpoch++;
             epochLoaded = loadedVersion;
             epochTickets = tickets;
-            epochSpawn = spawn;
         }
     }
 
@@ -3273,7 +3271,7 @@ public final class Region {
         if (naturalSpawningAllowed(cx, cz)) return 3;   // 레벨 ≤ 31: 강제·플러그인 ticking·포털 티켓 가운데, 시야 안 플레이어
         if (ticking31Within(cx, cz, 1) || world.blockTicketed(cx, cz) || playerSectionWithin(cx, cz, 1)) return 2;
         if (ticking31Within(cx, cz, 2) || world.pluginHeld(cx, cz) || world.timedTicketAlive(Regionizer.chunkKey(cx, cz))
-                || world.spawnTicketWithin(cx, cz, 0) || playerViewWithin(cx, cz, 2)) return 1;
+                || playerViewWithin(cx, cz, 2)) return 1;
         return 0;
     }
 

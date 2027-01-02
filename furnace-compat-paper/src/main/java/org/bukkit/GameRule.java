@@ -67,7 +67,6 @@ public final class GameRule<T> {
     public static final GameRule<Integer> PLAYERS_NETHER_PORTAL_CREATIVE_DELAY = new GameRule<>("playersNetherPortalCreativeDelay", Integer.class);
     /** 광산 수레 개선 실험(minecart_improvements)을 켠 서버에만 있다. */
     public static final GameRule<Integer> MINECART_MAX_SPEED = new GameRule<>("minecartMaxSpeed", Integer.class);
-    public static final GameRule<Integer> SPAWN_CHUNK_RADIUS = new GameRule<>("spawnChunkRadius", Integer.class);
 
     private final String name;
     private final Class<T> type;

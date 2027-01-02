@@ -1041,7 +1041,7 @@ public interface World {
         throw new UnsupportedOperationException("dropItemNow");
     }
 
-    /** 이 월드의 스폰 둘레(게임 규칙 spawnChunkRadius)를 올려 두기 시작한다. 주 월드는 늘 켜져 있고, 추가 월드는 부르기 전에는 꺼져 있다. */
+    /** 1.21.9 부터 스폰 청크가 없어 아무 일도 하지 않는다(Paper setKeepSpawnInMemory 와 같다). 청크를 붙잡으려면 플러그인 청크 티켓을 쓴다. */
     default void enableSpawnChunks() {}
 
     /** 이 월드의 시야 거리(청크). 설정 파일이나 {@link #setViewDistance} 로 따로 정하지 않았으면 서버 값이다. */

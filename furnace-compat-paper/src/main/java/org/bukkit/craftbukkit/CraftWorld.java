@@ -1277,13 +1277,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public boolean getKeepSpawnInMemory() { return getGameRuleValue(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS) > 0; }
+    public boolean getKeepSpawnInMemory() { return false; }   // 1.21.9: 스폰 청크가 없다
 
     @Override
-    public void setKeepSpawnInMemory(boolean keepLoaded) {
-        if (keepLoaded) setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, getGameRuleDefault(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS));
-        else setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, 0);
-    }
+    public void setKeepSpawnInMemory(boolean keepLoaded) {}
 
     // ---- 나무 생성(T-141 E5) — Paper 1.21.1 CraftWorld·CraftRegionAccessor#generateTree
 

@@ -385,7 +385,7 @@ public final class World {
         for (var p : f.takeSavedPortals()) {
             int cx = ForcedChunks.xOf(p.key()), cz = ForcedChunks.zOf(p.key());
             f.portal(cx, cz, gameTime() + p.ticksLeft());
-            addTicket(cx, cz, p.radius(), p.ticksLeft());
+            addKeepActiveTicket(cx, cz, p.radius(), p.ticksLeft());
         }
         return loads;
     }
@@ -1583,7 +1583,6 @@ public final class World {
     public java.nio.file.Path worldDir() { return worldDir; }
     public void defaultSpawn(SpawnPoint spawn) {
         this.defaultSpawn = spawn;
-        if (spawnChunks) refreshSpawnTicket();   // 바닐라 setDefaultSpawnPos: 옛 START 티켓을 놓고 새 자리에 다시 건다
     }
 
     private volatile boolean ownSpawn;
@@ -1597,102 +1596,47 @@ public final class World {
         defaultSpawn(spawn);
     }
 
-    // ------------------------------------------------------------------ 스폰 청크(바닐라 ServerLevel.setDefaultSpawnPos 의 START 티켓)
-
-    /** 스폰 청크 티켓을 쓰는 월드인가(주 오버월드만 — 바닐라 prepareLevels 가 오버월드에만 setDefaultSpawnPos 를 부른다). */
-    private volatile boolean spawnChunks;
-
-    /** 지금 걸린 START 티켓(없으면 null): 가운데 청크와 거리(게임 규칙 spawnChunkRadius + 1, 레벨 33 − 거리). */
-    private volatile SpawnTicket spawnTicket;
-
-    /** 스폰 청크 START 티켓. 거리 d 면 체비셰프 ≤ d 청크가 올라와 있고(FULL), ≤ d − 1 은 블록 틱, ≤ d − 2 는 엔티티 틱(바닐라 레벨 33/32/31). */
-    record SpawnTicket(int cx, int cz, int distance) {
-        int chebyshev(int x, int z) { return Math.max(Math.abs(x - cx), Math.abs(z - cz)); }
-    }
-
-    /**
-     * 이 월드에 스폰 청크를 켠다(운영 서버가 주 오버월드에 한 번, 바닐라 MinecraftServer.prepareLevels). 켜는 즉시 지금 스폰 자리에
-     * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)}·게임 규칙 변경({@link #refreshSpawnTicket()})이 따라 옮긴다.
-     * 돌려주는 것은 청크마다 다 올라오면 끝나는 Future.
-     */
-    public synchronized List<CompletableFuture<Void>> enableSpawnChunks() {
-        spawnChunks = true;
-        return refreshSpawnTicket();
-    }
-
-    public boolean spawnChunksEnabled() { return spawnChunks; }
-
-    /**
-     * 바닐라 ServerLevel.setDefaultSpawnPos 의 티켓 부분(바이트코드 aqu.a(jd, float)): 옛 START 티켓(거리 &gt; 1 이었으면)을 놓고
-     * 거리 = spawnChunkRadius + 1 이 1 보다 크면 스폰 청크에 새로 건다. 게임 규칙 spawnChunkRadius 를 바꾸면 바닐라처럼 같은 자리로 다시 부른다.
-     * 켜지 않은 월드는 아무것도 안 한다. 어느 스레드에서 불러도 된다.
-     */
-    public synchronized List<CompletableFuture<Void>> refreshSpawnTicket() {
-        if (!spawnChunks) return List.of();
-        SpawnPoint sp = defaultSpawn;
-        int distance = levelServices.gameRuleInt("spawnChunkRadius") + 1;
-        SpawnTicket next = distance > 1 ? new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), distance) : null;
-        spawnTicket = next;   // 옛 티켓은 그냥 없어진다 — 그 청크는 구독자·다른 티켓이 없으면 퇴출 유예 뒤 내려간다
-        if (next == null || unloaded) return List.of();
-        List<CompletableFuture<Void>> loads = new ArrayList<>();
-        // 가운데부터 바깥 고리로 — 바닐라도 티켓 레벨이 낮은(가까운) 청크를 먼저 만든다. 구석부터 만들면 막 접속한 플레이어의 발밑이 뒤로 밀린다
-        for (int ring = 0; ring <= distance; ring++) {
-            for (int dz = -ring; dz <= ring; dz++) {
-                int step = Math.abs(dz) == ring ? 1 : Math.max(1, 2 * ring);
-                for (int dx = -ring; dx <= ring; dx += step) {
-                    ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
-                    try {
-                        loads.add(loadWithEntities(cp));
-                    } catch (RuntimeException e) {   // 닫히는 중
-                        log.debug("스폰 청크 {} 올리기 실패", cp, e);
-                    }
-                }
-            }
-        }
-        return loads;
-    }
-
-    /** 지금 START 티켓(시험·관측용, 없으면 null). */
-    SpawnTicket spawnTicket() { return spawnTicket; }
-
-    boolean spawnTicketWithin(int cx, int cz, int less) {
-        SpawnTicket t = spawnTicket;
-        return t != null && t.chebyshev(cx, cz) <= t.distance() - less;
-    }
-
     // ------------------------------------------------------------------ 빈 차원(바닐라 ServerLevel.emptyTime)
 
-    /** 바닐라 emptyTime: 플레이어도 /forceload 청크도 없이 지난 틱 수. 전역 틱이 늘리고, 엔티티가 차원을 넘으면 어느 스레드든 0 으로. */
+    /** 바닐라 emptyTime: 차원을 깨워 두는 티켓 없이 지난 틱 수. 전역 틱이 늘리고, 엔티티가 차원을 넘으면 어느 스레드든 0 으로. */
     private final java.util.concurrent.atomic.AtomicInteger emptyTime = new java.util.concurrent.atomic.AtomicInteger();
 
+    /** 차원을 깨워 두는 시간 티켓(바닐라 FLAG_KEEP_DIMENSION_ACTIVE — 포털·엔더 진주)이 살아 있는 마지막 gameTime. */
+    private final java.util.concurrent.atomic.AtomicLong keepActiveUntil = new java.util.concurrent.atomic.AtomicLong(Long.MIN_VALUE);
+
     /**
-     * 바닐라 ServerLevel.tick: {@code flag = !players.isEmpty() || !getForcedChunks().isEmpty(); if (flag) resetEmptyTime();
-     * if (flag || emptyTime++ < 300) { 드래곤 전투·엔티티·블록 엔티티 }}. 전역 틱(서버 틱마다, region 틱보다 먼저)에서 차원마다 부른다.
-     * 예약 틱·블록 이벤트·청크 틱은 이와 무관하게 돈다 — 스폰 청크의 중계기·관측기는 계속 돌고 호퍼·움직이는 피스톤은 멈춘다.
-     * keepTicking 이면 비어도 flag 를 참으로 본다(CraftBukkit·Paper 기본 {@code flag1 = true || …}, world.tick-when-empty).
+     * 바닐라 ServerLevel.tick(1.21.9): {@code if (chunkSource.hasActiveTickets()) resetEmptyTime(); if (runsNormally) emptyTime++;
+     * if (emptyTime < 300) { 드래곤 전투·엔티티·블록 엔티티 }}. 깨워 두는 티켓은 플레이어 시뮬레이션·강제 로드·포털·엔더 진주.
+     * 전역 틱(서버 틱마다, region 틱보다 먼저)에서 차원마다 부른다. 예약 틱·블록 이벤트·청크 틱은 이와 무관하게 돈다.
+     * keepTicking 이면 비어도 티켓이 있는 것으로 본다(Paper 기본값, world.tick-when-empty). runsNormally 는 /tick freeze 중 거짓.
      */
-    public void tickEmptyTime(boolean keepTicking) {
-        boolean occupied = keepTicking;
-        if (!occupied) {
-            var forced = forcedChunks;
-            occupied = forced != null && forced.size() > 0;
-        }
-        if (!occupied) occupied = !playerIndex().isEmpty();   // 바닐라 !this.players.isEmpty()
-        if (occupied) emptyTime.set(0);
-        else emptyTime.incrementAndGet();
+    public void tickEmptyTime(boolean keepTicking, boolean runsNormally) {
+        if (keepTicking || hasActiveTickets()) emptyTime.set(0);
+        if (runsNormally) emptyTime.incrementAndGet();
     }
 
-    /** 바닐라 규칙대로(Bukkit 의 늘 돌기 없이). */
-    public void tickEmptyTime() { tickEmptyTime(false); }
+    /** 바닐라 규칙대로(Bukkit 의 늘 돌기 없이), /tick freeze 아님. */
+    public void tickEmptyTime() { tickEmptyTime(false, true); }
+
+    private boolean hasActiveTickets() {
+        var forced = forcedChunks;
+        if (forced != null && forced.size() > 0) return true;
+        if (gameTime() <= keepActiveUntil.get()) return true;
+        var players = playerIndex();
+        if (players.isEmpty()) return false;
+        if (levelServices.gameRule("spectatorsGenerateChunks")) return true;
+        for (Player p : players.toArray()) if (p.gameMode() != GameMode.SPECTATOR) return true;   // ChunkMap.skipPlayer 는 티켓이 없다
+        return false;
+    }
 
     /** 바닐라 ServerLevel.resetEmptyTime(Entity.changeDimension 이 떠나는·닿는 차원 둘 다 부른다): 다음 300 틱은 다시 엔티티가 돈다. */
     public void resetEmptyTime() { emptyTime.set(0); }
 
     /**
-     * 이 차원이 비어 300 틱이 지나 엔티티·블록 엔티티 틱을 쉬는가. 바닐라 {@code emptyTime++ < 300} 의 거짓 = 늘린 뒤 값 &gt; 300.
+     * 이 차원이 비어 300 틱이 지나 엔티티·블록 엔티티 틱을 쉬는가(바닐라 {@code emptyTime < 300} 의 거짓).
      * 값 하나에서 유도하므로 resetEmptyTime 과 전역 틱이 겹쳐도 쉼 표시가 남지 않는다.
      */
-    public boolean emptyIdle() { return emptyTime.get() > 300; }
+    public boolean emptyIdle() { return emptyTime.get() >= 300; }
 
     // 월드 시계: 모든 region 스레드·연결이 같은 값을 보도록 단조 시계(nanoTime)에서 계산한다(스레드별 tickCount는 비교 불가).
     // 시간·날씨: 전역 틱(ServerCore.tick)이 진행한다.
@@ -2776,6 +2720,13 @@ public final class World {
         markBlockTicking(cx, cz, radius - 1, until);
     }
 
+    /** {@link #addTicket} 중 차원을 깨워 두는 티켓(바닐라 PORTAL·ENDER_PEARL)을 건다. */
+    public void addKeepActiveTicket(int cx, int cz, int radius, long ticks) {
+        long until = gameTime() + ticks;
+        keepActiveUntil.accumulateAndGet(until, Math::max);
+        addTicket(cx, cz, radius, ticks);
+    }
+
     /**
      * 티켓 레벨 33 − 거리 의 블록 틱 범위(TickingTracker 레벨 32 이하 — 예약 틱·블록 이벤트·블록 엔티티): 가운데에서 거리 − 1 청크 안.
      * 포털(3)은 반경 2, 드래곤(9)은 반경 8, 순간 이동 뒤 티켓(1)은 그 청크만.
@@ -2790,12 +2741,10 @@ public final class World {
         blockTicketVersion.incrementAndGet();
     }
 
-    /** {@link #blockTicketed} 이 거짓에서 참이 될 수 있는 일(티켓을 건 뒤)마다 는다. 스폰 티켓은 {@link #spawnTicketOrNull} 로 따로 견준다. */
+    /** {@link #blockTicketed} 이 거짓에서 참이 될 수 있는 일(티켓을 건 뒤)마다 는다. */
     private final java.util.concurrent.atomic.AtomicLong blockTicketVersion = new java.util.concurrent.atomic.AtomicLong();
 
     long blockTicketVersion() { return blockTicketVersion.get(); }
-
-    Object spawnTicketOrNull() { return spawnTicket; }
 
     /** 다음에 지난 항목을 쓸 크기. 조회될 때만 지우면 묻지 않는 청크(블록 엔티티·예약 없는 순간 이동 도착지)의 키가 쌓인다. */
     private final java.util.concurrent.atomic.AtomicInteger blockSweepAt = new java.util.concurrent.atomic.AtomicInteger(256),
@@ -2811,7 +2760,6 @@ public final class World {
 
     /** 그 청크에 블록 틱 단계의 티켓이 살아 있는가(지난 것은 지운다). 강제 로드·플러그인 티켓은 따로 본다. */
     boolean blockTicketed(int cx, int cz) {
-        if (spawnTicketWithin(cx, cz, 1)) return true;   // 스폰 청크(START, 레벨 ≤ 32)
         if (blockTickets.isEmpty()) return false;
         long key = Regionizer.chunkKey(cx, cz);
         Long until = blockTickets.get(key);
@@ -2838,7 +2786,6 @@ public final class World {
 
     /** 그 청크에 엔티티 틱 단계의 티켓이 살아 있는가(지난 것은 지운다). 강제 로드는 따로 본다. */
     boolean entityTicketed(int cx, int cz) {
-        if (spawnTicketWithin(cx, cz, 2)) return true;   // 스폰 청크(START, 레벨 ≤ 31)
         if (entityTickets.isEmpty()) return false;
         long key = Regionizer.chunkKey(cx, cz);
         Long until = entityTickets.get(key);
@@ -2947,7 +2894,6 @@ public final class World {
         if (forced != null && forced.size() > 0 && forced.contains(Regionizer.chunkX(chunkKey), Regionizer.chunkZ(chunkKey))) return true;
         if (!pluginHolds.isEmpty() && pluginHolds.containsKey(chunkKey)) return true;   // 플러그인 티켓
         if (relight.pinned(chunkKey)) return true;   // 빛 다시 계산 중(Paper 의 CHUNK_RELIGHT 티켓)
-        if (spawnTicketWithin(Regionizer.chunkX(chunkKey), Regionizer.chunkZ(chunkKey), 0)) return true;   // 스폰 청크(START)
         Long until = tickets.get(chunkKey);
         if (until == null) return false;
         if (until < gameTime()) {
@@ -3108,7 +3054,7 @@ public final class World {
     public void placePortalTicket(int blockX, int blockZ) {
         int cx = blockX >> 4, cz = blockZ >> 4;
         forcedChunks().portal(cx, cz, gameTime() + 300);   // 저장되는 티켓이라 chunks.dat 에도 남는다
-        addTicket(cx, cz, ForcedChunks.PORTAL_RADIUS, 300);
+        addKeepActiveTicket(cx, cz, ForcedChunks.PORTAL_RADIUS, 300);
     }
 
     // ------------------------------------------------------------------ 엔드 드래곤 전투(ServerLevel.dragonFight)

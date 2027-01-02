@@ -78,7 +78,7 @@ public final class ShimRulesAndLootProbe {
         check(out, "copy shares the values both ways", 7, live.getInt(GameRules.RULE_RANDOMTICKING));
 
         CompoundTag tag = (CompoundTag) call(copy, "createTag");
-        check(out, "saved rules", 52, tag.getAllKeys().size());
+        check(out, "saved rules", 51, tag.getAllKeys().size());
         check(out, "saved value", "7", tag.getString("randomTickSpeed"));
         Object saved = Class.forName("com.mojang.serialization.Dynamic").getConstructor(DynamicOps.class, Object.class).newInstance(ops("net.minecraft.nbt.NbtOps"), tag);
         GameRules read = GameRules.class.getConstructor(net.minecraft.world.flag.FeatureFlagSet.class, Class.forName("com.mojang.serialization.DynamicLike")).newInstance(LOOSE, saved);
@@ -88,8 +88,6 @@ public final class ShimRulesAndLootProbe {
         check(out, "assigned to the world", 7, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
         call(live, "assignFrom", new GameRules(LOOSE), level);
         check(out, "defaults assigned to the world", 3, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
-        check(out, "bad number", false, live.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).tryDeserialize("99"));
-        check(out, "bad number leaves the value", 2, live.getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS));
 
         List<String> seen = new ArrayList<>();
         call(live, "visitGameRuleTypes", new GameRules.GameRuleTypeVisitor() {

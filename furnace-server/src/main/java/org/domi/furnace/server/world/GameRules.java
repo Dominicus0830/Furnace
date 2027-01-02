@@ -18,7 +18,7 @@ public final class GameRules {
     public enum Type { BOOLEAN, INTEGER }
 
     /**
-     * 규칙 정의. min/max 는 정수 규칙의 명령 인자 범위(spawnChunkRadius 0..32, minecartMaxSpeed 1..1000).
+     * 규칙 정의. min/max 는 정수 규칙의 명령 인자 범위(minecartMaxSpeed 1..1000).
      *
      * @param feature 이 기능 플래그가 켜져 있어야 있는 규칙(requiredFeatures), 없으면 null
      */
@@ -55,7 +55,6 @@ public final class GameRules {
                 {"playersNetherPortalDefaultDelay", 80}, {"playersNetherPortalCreativeDelay", 0}, {"playersSleepingPercentage", 100},
                 {"snowAccumulationHeight", 1}};
         for (Object[] r : intRules) m.put((String) r[0], new Rule((String) r[0], Type.INTEGER, (Integer) r[1], Integer.MIN_VALUE, Integer.MAX_VALUE));
-        m.put("spawnChunkRadius", new Rule("spawnChunkRadius", Type.INTEGER, 2, 0, 32));
         m.put("minecartMaxSpeed", new Rule("minecartMaxSpeed", Type.INTEGER, 8, 1, 1000, "minecraft:minecart_improvements"));
         if (ints.length != 0) throw new IllegalStateException();
         RULES = java.util.Collections.unmodifiableMap(m);

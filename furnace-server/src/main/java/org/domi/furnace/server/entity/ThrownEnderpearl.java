@@ -66,7 +66,7 @@ public class ThrownEnderpearl extends ThrowableProjectile {
 
     /** ServerPlayer.placeEnderPearlTicket: 진주 둘레 청크를 잠시 붙든다. */
     static void holdChunks(ChunkLevel level, int cx, int cz) {
-        if (level instanceof org.domi.furnace.server.world.RegionLevel rl) rl.world().addTicket(cx, cz, TICKET_RADIUS, TICKET_TICKS);
+        if (level instanceof org.domi.furnace.server.world.RegionLevel rl) rl.world().addKeepActiveTicket(cx, cz, TICKET_RADIUS, TICKET_TICKS);
     }
 
     /** ThrownEnderpearl.teleport: 어디로 옮겨지든 도착한 자리에 포털 티켓을 둔다. */

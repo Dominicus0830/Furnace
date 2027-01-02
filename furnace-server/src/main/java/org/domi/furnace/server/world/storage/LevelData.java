@@ -519,7 +519,7 @@ public final class LevelData {
                 "randomTickSpeed", "3", "playersNetherPortalDefaultDelay", "80", "spawnRadius", "10",
                 "freezeDamage", "true", "sendCommandFeedback", "true", "doWardenSpawning", "true", "fireDamage", "true",
                 "reducedDebugInfo", "false", "waterSourceConversion", "true", "projectilesCanBreakBlocks", "true",
-                "announceAdvancements", "true", "drowningDamage", "true", "spawnChunkRadius", "2",
+                "announceAdvancements", "true", "drowningDamage", "true",
                 "disableRaids", "false", "doWeatherCycle", "true", "mobExplosionDropDecay", "true",
                 "doDaylightCycle", "true", "showDeathMessages", "true", "doTileDrops", "true", "doInsomnia", "true",
                 "keepInventory", "false", "doLimitedCrafting", "false", "mobGriefing", "true",

@@ -215,11 +215,9 @@ public final class FurnaceTestServer implements AutoCloseable {
                 level.spawnAngle = sp.yaw();
             }
             w.startTicking();
-            var spawnLoads = w.enableSpawnChunks();   // 운영 서버와 같이 게임 규칙 spawnChunkRadius 의 START 티켓(바닐라 prepareLevels)
-            // 스폰 청크를 미리 올린다(접속·블록 시험이 곧바로 쓰게)
+            // 스폰 둘레 청크를 미리 올린다(접속·블록 시험이 곧바로 쓰게). 1.21.9 부터 스폰 청크 티켓은 없다
             for (int dz = -b.spawnChunkRadius; dz <= b.spawnChunkRadius; dz++)
                 for (int dx = -b.spawnChunkRadius; dx <= b.spawnChunkRadius; dx++) loadChunkBlocking(dx, dz);
-            await(CompletableFuture.allOf(spawnLoads.toArray(CompletableFuture[]::new)));   // 운영 서버처럼 START 티켓 청크를 다 올린 뒤 플러그인을 켠다
             if (b.pluginGenerated()) host.pluginsImpl().enableAfterWorlds();
             else host.pluginsImpl().enableAll();
             core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent());
