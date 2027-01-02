@@ -61,10 +61,20 @@ final class GameRegistryHooks {
 
         public void wolfVariant(String key, WolfVariant v) {
             JsonObject o = new JsonObject();
-            o.addProperty("wild_texture", id(v.wildTexture()));
-            o.addProperty("tame_texture", id(v.tameTexture()));
-            o.addProperty("angry_texture", id(v.angryTexture()));
-            o.add("biomes", holderSet(v.biomes()));
+            JsonObject assets = new JsonObject();
+            assets.addProperty("wild", id(v.wildTexture()));
+            assets.addProperty("tame", id(v.tameTexture()));
+            assets.addProperty("angry", id(v.angryTexture()));
+            o.add("assets", assets);
+            JsonObject condition = new JsonObject();
+            condition.addProperty("type", "minecraft:biome");
+            condition.add("biomes", holderSet(v.biomes()));
+            JsonObject spawn = new JsonObject();
+            spawn.addProperty("priority", 1);
+            spawn.add("condition", condition);
+            com.google.gson.JsonArray conditions = new com.google.gson.JsonArray();
+            conditions.add(spawn);
+            o.add("spawn_conditions", conditions);
             add("minecraft:wolf_variant", key, o);
         }
 

@@ -86,8 +86,8 @@ class GameRegistryApiTest {
         assertNull(regs.data("minecraft:wolf_variant", "minecraft:pale"), "바닐라 항목은 데이터 없이");
         var moon = regs.data("minecraft:wolf_variant", "game:moon");
         assertNotNull(moon, "플러그인 항목은 데이터째");
-        assertEquals("game:entity/wolf/moon", moon.getString("wild_texture"));
-        assertTrue(moon.tags().get("biomes") instanceof org.domi.furnace.server.net.io.nbt.NbtList);
+        assertEquals("game:entity/wolf/moon", moon.getCompound("assets").getString("wild"));
+        assertFalse(moon.contains("spawn_conditions"), "클라이언트에는 스폰 조건을 보내지 않는다");
 
         assertTrue(regs.entries("minecraft:painting_variant").contains("game:big"));
         assertEquals(4, regs.data("minecraft:painting_variant", "game:big").tags().get("width"));

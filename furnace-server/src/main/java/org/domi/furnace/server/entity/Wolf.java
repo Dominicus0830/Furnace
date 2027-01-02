@@ -89,7 +89,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             String id = order.get(i);
             var def = defs.get(id);
             // 정의가 없는 항목은 바닐라 데이터 없이 돈 내장 변종 — 내장 표로 본다
-            if (def != null ? biomesContain(def.get("biomes"), biome) : id.equals(vanilla) && (!id.equals("minecraft:pale") || "minecraft:taiga".equals(biome))) return i;
+            if (def != null ? biomesContain(spawnBiomes(def), biome) : id.equals(vanilla) && (!id.equals("minecraft:pale") || "minecraft:taiga".equals(biome))) return i;
         }
         return paleIndex();
     }
@@ -103,13 +103,15 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
         var def = dyn == null ? null : dyn.definition(REGISTRY, id);
         if (def != null) {
-            var set = def.get("biomes");
+            var set = spawnBiomes(def);
+            var assets = def.getAsJsonObject("assets");
             java.util.List<String> biomes = new java.util.ArrayList<>();
-            if (set.isJsonArray()) for (var e : set.getAsJsonArray()) biomes.add(normalize(e.getAsString()));
+            if (set == null) { }
+            else if (set.isJsonArray()) for (var e : set.getAsJsonArray()) biomes.add(normalize(e.getAsString()));
             else if (set.getAsString().startsWith("#")) biomes.add("#" + normalize(set.getAsString().substring(1)));
             else biomes.add(normalize(set.getAsString()));
-            return new org.domi.furnace.api.registry.WolfVariant(normalize(def.get("wild_texture").getAsString()),
-                    normalize(def.get("tame_texture").getAsString()), normalize(def.get("angry_texture").getAsString()), biomes);
+            return new org.domi.furnace.api.registry.WolfVariant(normalize(assets.get("wild").getAsString()),
+                    normalize(assets.get("tame").getAsString()), normalize(assets.get("angry").getAsString()), biomes);
         }
         if (!id.startsWith("minecraft:")) return null;
         String name = id.substring("minecraft:".length());
@@ -129,6 +131,16 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         // WolfVariants.register: 텍스처 이름은 "wolf_<이름>", pale 만 "wolf"
         String tex = "minecraft:entity/wolf/" + (name.equals("pale") ? "wolf" : "wolf_" + name);
         return new org.domi.furnace.api.registry.WolfVariant(tex, tex + "_tame", tex + "_angry", java.util.List.of(biomes));
+    }
+
+    /** 1.21.5+ spawn_conditions 의 바이옴 조건이 가리키는 바이옴(없으면 null). */
+    private static com.google.gson.JsonElement spawnBiomes(com.google.gson.JsonObject def) {
+        if (!(def.get("spawn_conditions") instanceof com.google.gson.JsonArray entries)) return null;
+        for (var e : entries) {
+            var condition = e.getAsJsonObject().getAsJsonObject("condition");
+            if (condition != null && normalize(condition.get("type").getAsString()).equals("minecraft:biome")) return condition.get("biomes");
+        }
+        return null;
     }
 
     /** HolderSet<Biome> 꼴(태그 "#id", id 하나, id 목록)이 바이옴을 담는가. 태그는 지금 데이터 팩 태그로 본다. */
@@ -339,6 +351,9 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     ItemStack body = getItemBySlot(EquipmentSlot.BODY);
                     setBodyArmorItem(ItemStack.EMPTY);
                     spawnAtLocation(body);
+                    var removed = org.domi.furnace.server.ServerCore.lootStackOf(body);
+                    var wolf = KillCredit.lootOf(this);
+                    p.triggerAdvancement(a -> a.triggerItemEntity("minecraft:player_sheared_equipment", removed, wolf));
                     return true;
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)

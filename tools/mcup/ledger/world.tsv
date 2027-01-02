@@ -324,8 +324,8 @@ c618ed3cf92c	80a7f9419dcf	옮김	사람	loot.ItemFunctions
 dfcba214ec10	8d50df76a3e8	옮김	사람	loot.ItemFunctions
 e3b5fe194789	b01c5e073725	옮김	사람	loot.ItemFunctions
 f82df8465396	b2cf52aca341	옮김	사람	loot.ItemFunctions
-59f82bdc3876	eb1f45b8ce34	옮김	이름	loot.ItemFunctions#<clinit>
-d02944b24b25	17ccb4749f87	옮김	이름	loot.ItemFunctions#<clinit>
+59f82bdc3876	da0af596e13c	옮김	사람	loot.ItemFunctions#<clinit>
+d02944b24b25	0a2cdd53aa27	옮김	사람	loot.ItemFunctions#<clinit>
 775cb31bd00a	d717d630d06e	옮김	사람	loot.ItemFunctions#apply
 ff1c18cc9578	f2f1da837ee1	옮김	사람	loot.ItemFunctions#apply
 506d820c0000	9d38b2543d8b	옮김	사람	loot.ItemFunctions#fillPlayerHead
@@ -363,7 +363,7 @@ c55bb427e1c1	57cd61bd7412	옮김	사람	loot.LootCondition
 cc0ced3437fb	84c65448292c	옮김	사람	loot.LootCondition
 cddcea043358	5f0813b60d5b	옮김	사람	loot.LootCondition
 d2c922a49bf5	770a6500c345	옮김	사람	loot.LootCondition
-ef479c2d8261	3309342e365a	옮김	사람	loot.LootCondition
+ef479c2d8261	d25ac7e1b2f7	옮김	사람	loot.LootCondition
 f26c504f765f	f4317a1b3788	옮김	사람	loot.LootCondition
 f429305f44b7	1edbf7a1701f	옮김	사람	loot.LootCondition
 fdf0387b70a6	12fe78d34399	옮김	사람	loot.LootCondition
@@ -375,13 +375,16 @@ f2955f977cc9	928b52fd98eb	옮김	사람	loot.LootCondition,loot.NumberProvider
 202b98dd52fa	d96925059412	옮김	사람	loot.LootContext
 2099358157a9	cc85d2578329	옮김	사람	loot.LootContext
 55397675fc9a	69160773a795	옮김	사람	loot.LootContext
-1f976be7032c	b87902f3db6e	옮김	사람	loot.LootData
+1f976be7032c	4bc49b902719	옮김	사람	loot.LootData
 b7d70c42a841	4cee2765408d	옮김	사람	loot.LootData#<clinit>
 57402356fa3d	8ab682d7891f	옮김	사람	loot.LootEntry
 742df3ed2f42	1b336a0eec94	옮김	사람	loot.LootEntry
 91fabfdeb540	d442dc6d60ab	옮김	사람	loot.LootEntry
 dc7dd90e9370	5da612c0be22	옮김	사람	loot.LootEntry
-ec71b6a3855c	8b7f3453e282	옮김	사람	loot.LootEntry
+ec71b6a3855c	f896a875773e	옮김	사람	loot.LootEntry
+f4638e8a7d2b	1cfaa37bd274	옮김	사람	loot.LootEntry
+48be3e6b4883	6f39dd82582e	옮김	사람	loot.LootFunction
+b4281ba0a40d	3e746fffbda1	옮김	사람	loot.LootFunction
 04483cbe55ec	9a5bb8b74a94	옮김	사람	loot.LootFunction,loot.ItemFunctions
 0ea03e86a4c5	5ce4517bec27	옮김	사람	loot.LootFunction,loot.ItemFunctions
 1882bd4c88ab	88fb817983e5	옮김	사람	loot.LootFunction,loot.ItemFunctions
@@ -391,7 +394,7 @@ ec71b6a3855c	8b7f3453e282	옮김	사람	loot.LootEntry
 2842192f4b55	516fd32e8710	옮김	사람	loot.LootFunction,loot.ItemFunctions
 2cbc36de2992	7b4e45129075	옮김	사람	loot.LootFunction,loot.ItemFunctions
 2d0d8e48a713	e5791236ef2d	옮김	사람	loot.LootFunction,loot.ItemFunctions
-3b9abd5ad015	ecdad128e4eb	옮김	사람	loot.LootFunction,loot.ItemFunctions
+3b9abd5ad015	cda7f3414c70	옮김	사람	loot.LootFunction,loot.ItemFunctions
 487e2f31e56b	63d91cb8cdc8	옮김	사람	loot.LootFunction,loot.ItemFunctions
 4ff50cbfd5f7	661258cb5a4e	옮김	사람	loot.LootFunction,loot.ItemFunctions
 56a28e022160	20976105981e	옮김	사람	loot.LootFunction,loot.ItemFunctions
@@ -406,7 +409,7 @@ ec71b6a3855c	8b7f3453e282	옮김	사람	loot.LootEntry
 9da12f6498c9	4f5651963949	옮김	사람	loot.LootFunction,loot.ItemFunctions
 a316fd296537	e4b1df1663ed	옮김	사람	loot.LootFunction,loot.ItemFunctions
 a636c0ac3169	1bb31a2b2603	옮김	사람	loot.LootFunction,loot.ItemFunctions
-aab64dace926	0219c276ce30	옮김	사람	loot.LootFunction,loot.ItemFunctions
+aab64dace926	95f22a478bad	옮김	사람	loot.LootFunction,loot.ItemFunctions
 b21d98039c9d	c69edc196b94	옮김	사람	loot.LootFunction,loot.ItemFunctions
 bcb2b11aae39	291c2d142c54	옮김	사람	loot.LootFunction,loot.ItemFunctions
 c0b085adadb2	f251c53c34e7	옮김	사람	loot.LootFunction,loot.ItemFunctions
@@ -426,9 +429,12 @@ d0a88bbc3ccf	ba5bb1ca6c3a	옮김	사람	loot.LootParams
 ef98622a5d73	7b90d199b864	옮김	사람	loot.LootParams
 f8bf12aa00fb	0756a0ffb317	옮김	사람	loot.LootParams
 cf71d3ea654f	b537ab7aea47	옮김	사람	loot.LootTable
-3c9a2abf10c8	6f610e7ddeab	옮김	이름	loot.LootTable#<clinit>
+3c9a2abf10c8	32f2129225cb	옮김	사람	loot.LootTable#<clinit>
 1ed6e2ec01b1	c1ac86074e0d	옮김	사람	loot.LootTable#context
+1e9b9dc41a08	5361609463b0	옮김	사람	loot.NumberProvider
 38a6b3ae276c	c988c6fcefe4	옮김	사람	loot.NumberProvider
+ee38777e2c94	af4acb703968	옮김	사람	loot.NumberProvider
+efc87239e268	deae31d262ef	옮김	사람	loot.NumberProvider
 fd306a8a89fc	7df3e4052587	옮김	사람	loot.NumberProvider
 2ac2c6959cef	18d37842a851	옮김	이름	loot.RandomSequences#<clinit>
 3103665e0f41	08d56b3dbe1b	옮김	이름	loot.RandomSequences#load
@@ -1006,8 +1012,9 @@ e3dced6c9aac	ada815414730	옮김	사람	world.storage.LevelData
 6a466081b6ec	3823f8804d7f	표	사람	tables
 756c071be669	1c4441600643	표	사람	tables
 7a55d5680e21	f816f55e7bc2	표	사람	tables
-9b787090984c	6cda4fedf512	표	사람	tables
+9b787090984c	e97fafbf069c	표	사람	tables
 9b987b367add	bab9afe80391	표	사람	tables
+a1316f32067e	23ac01055eef	표	사람	tables
 a9cae3f61145	fa85c17f5d24	표	사람	tables
 cc6c8174c7ec	5cf20734f250	표	사람	tables
 eafe73023a34	b7bbfab78c39	표	사람	tables
@@ -1025,6 +1032,10 @@ cc7f397d3166	e53f60d3d864	해당없음	사람	1.13 이전 청크를 올릴 때�
 d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+5d20c9e8092e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+6c0cf784df8e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+6f0de30d7636	-	해당없음	사람	1.21.4 에서 사라져 정리함
+9aa841f2eba9	-	해당없음	사람	1.21.4 에서 사라져 정리함
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 62998f67f342	51036622eaab	해당없음	사람	게임 시험(gametest)만 부른다
@@ -1107,13 +1118,43 @@ d026fde4d1e9	583a44d0f26a	해당없음	사람	시작할 때 진행률 글자만 
 e4f9441d1fc0	12b150fd0f00	해당없음	사람	시작할 때 진행률 글자만 만든다
 e69dc92bf8fe	5cbebbdd1fbc	해당없음	사람	시작할 때 진행률 글자만 만든다
 7d8e8def9c5a	0e8c3160158a	해당없음	사람	싱글플레이 월드 고르기 화면에서만 쓴다
+0c82344ea5d6	18a1094698f6	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+0ec28a9ada31	5adf55f2b8ef	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+1369d310a6ba	70391d25b6fe	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+14af5588e147	7fc13d885ad2	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+184d3a8ee105	351613f61e10	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+1910e9a407d8	969423d03d9d	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+262d4bb9188c	83c20214f3c8	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+35d725579080	447224e86b3a	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+3e1324742a40	027827eb2204	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+46571e7a5399	8b56f0510e93	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+46eac29cbcda	48e340a3ae70	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+481e4f6881e0	dfa562dc752c	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+4e52d7ba67c5	24317e8509cf	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+5fea00af6854	48e340a3ae70	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+637b796fc74d	54e78b1b40f3	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+75390d76f4d8	ab0c3c9273fe	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+893cadd28474	f0ba6387d786	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+8f6601478c65	856c5a83d8f9	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+97e6ab59f36f	6c586dd30094	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+98476bfe6481	54e78b1b40f3	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+9b8d4f208dea	4e39cb08cdb1	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+a0d90c2bcea3	54e78b1b40f3	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+a7c8b7243201	169452e98d56	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+b9061e94d677	9ee5a6316d59	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+c33461df51e9	8def566a7184	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+cb844a597375	24317e8509cf	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+cd9db4f79902	24317e8509cf	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+e7a418a0950f	ac748932b8a9	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+ec0ad34c9410	027827eb2204	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
+ecc02ae86729	668b94971255	해당없음	사람	자료를 읽을 때 경고만 남기는 검사의 경로 표기 바뀜이며 게임 결과에 영향이 없다
 14bba85802ad	ccf236114d62	해당없음	사람	자료를 읽을 때 경고만 남긴다
 185f93ea6aae	7cd17551f09a	해당없음	사람	자료를 읽을 때 경고만 남긴다
-235cc9ff6324	3262a64ff8eb	해당없음	사람	자료를 읽을 때 경고만 남긴다
+235cc9ff6324	5e88ce4ecf50	해당없음	사람	자료를 읽을 때 경고만 남긴다
 50d3a2a9228d	52fbf5051ea5	해당없음	사람	자료를 읽을 때 경고만 남긴다
 7d386ab5665e	c3ed59b03d9f	해당없음	사람	자료를 읽을 때 경고만 남긴다
 a3b5456d9abc	0237847ac97d	해당없음	사람	자료를 읽을 때 경고만 남긴다
-b654d367dfdd	f1b9715a3038	해당없음	사람	자료를 읽을 때 경고만 남긴다
+b654d367dfdd	661a2980a460	해당없음	사람	자료를 읽을 때 경고만 남긴다
 d823af7a9cff	da2e7dbe1629	해당없음	사람	자료를 읽을 때 경고만 남긴다
 18927bf15fec	41cf48b6b916	해당없음	사람	저장할 청크 표시는 Furnace 가 자체로 한다
 1a9cc7842d60	6f7628f34ccc	해당없음	사람	저장할 청크 표시는 Furnace 가 자체로 한다

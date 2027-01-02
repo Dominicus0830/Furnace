@@ -20,7 +20,7 @@ public final class TagRegistries {
 
     /** Update Tags 에 실리는 레지스트리(바닐라 1.21.1 순서와 무관 — 패킷은 레지스트리 키로 구분된다). */
     public static final List<String> SYNCED = List.of(
-        "minecraft:banner_pattern", "minecraft:block", "minecraft:cat_variant", "minecraft:damage_type", "minecraft:enchantment",
+        "minecraft:banner_pattern", "minecraft:block", "minecraft:cat_variant", "minecraft:damage_type", "minecraft:dialog", "minecraft:enchantment",
         "minecraft:entity_type", "minecraft:fluid", "minecraft:game_event", "minecraft:instrument", "minecraft:item",
         "minecraft:painting_variant", "minecraft:point_of_interest_type", "minecraft:worldgen/biome");
 

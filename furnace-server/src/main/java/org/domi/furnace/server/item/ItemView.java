@@ -18,6 +18,15 @@ public interface ItemView {
     /** 기본값 + 패치의 정규 값(없거나 지웠으면 null) — 바닐라 ItemStack.get. 빈 스택은 컴포넌트가 없다. */
     Object get(String component);
 
+    /** 아이템이 아닌 컴포넌트 제공자(바닐라 DataComponentGetter: 엔티티·블록 엔티티). 컴포넌트 술어만 쓴다. */
+    static ItemView components(java.util.function.Function<String, Object> get) {
+        return new ItemView() {
+            public String item() { return ItemStackCodecs.AIR; }
+            public int count() { return 0; }
+            public Object get(String component) { return get.apply(component); }
+        };
+    }
+
     static ItemView of(ItemStack s) {
         if (s == null || s.isEmpty()) return EMPTY;
         String name = ItemContext.name("minecraft:item", s.itemId());

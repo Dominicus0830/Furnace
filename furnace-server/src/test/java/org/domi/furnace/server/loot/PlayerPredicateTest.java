@@ -92,10 +92,9 @@ class PlayerPredicateTest {
     }
 
     @Test
-    void unknownTypeSpecificTypeIsRejectedAndAllTwentyAreKnown() {
+    void unknownTypeSpecificTypeIsRejectedAndAllSixAreKnown() {
         assertThrows(LootParseException.class, () -> EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"minecraft:plaeyr\"}}"), ItemFunctionsTest.regs));
-        for (String t : new String[] {"lightning", "fishing_hook", "player", "slime", "raider", "axolotl", "sheep", "salmon", "fox", "mooshroom", "rabbit", "horse",
-                "llama", "villager", "parrot", "tropical_fish", "painting", "cat", "frog", "wolf"}) {
+        for (String t : new String[] {"lightning", "fishing_hook", "player", "slime", "raider", "sheep"}) {
             EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"minecraft:" + t + "\"}}"), ItemFunctionsTest.regs);
         }
     }

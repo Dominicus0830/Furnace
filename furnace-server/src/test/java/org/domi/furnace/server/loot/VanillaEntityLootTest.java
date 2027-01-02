@@ -49,12 +49,14 @@ class VanillaEntityLootTest {
                 String type = "minecraft:" + p[0];
                 LootEntity entity = new LootEntity() {
                     public String type() { return type; }
+                    public Object component(String id) {
+                        return type.equals("minecraft:sheep") && id.equals("minecraft:sheep/color") ? "white" : null;
+                    }
                     public Object typeSpecific(String key) {
                         if (key.equals("size") && (type.equals("minecraft:slime") || type.equals("minecraft:magma_cube"))) return 2;
                         if (key.equals("is_captain") && RAIDERS.contains(type)) return false;
                         // 소환할 때 NBT 를 준 엔티티: 털 안 깎은 흰 양, 연어는 중간 크기
                         if (type.equals("minecraft:sheep") && key.equals("sheared")) return false;
-                        if (type.equals("minecraft:sheep") && key.equals("color")) return "white";
                         if (type.equals("minecraft:salmon") && key.equals("variant")) return "medium";
                         return null;
                     }

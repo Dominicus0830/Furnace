@@ -60,6 +60,9 @@ public interface LootWorld {
     /** 그 칸 블록 엔티티의 saveWithFullMetadata(없으면 null). */
     default org.domi.furnace.server.net.io.nbt.NbtCompound blockEntityNbtAt(int x, int y, int z) { return null; }
 
+    /** 그 칸 블록 엔티티의 컴포넌트(collectComponents). 블록 엔티티가 없으면 null. */
+    default java.util.Map<String, Object> blockEntityComponentsAt(int x, int y, int z) { return null; }
+
     /** 명령 저장소(command_storage)의 compound(없으면 null) — copy_custom_data 의 storage 원본. */
     default org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return null; }
 

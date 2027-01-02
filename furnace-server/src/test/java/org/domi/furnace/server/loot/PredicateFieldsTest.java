@@ -1,4 +1,4 @@
-// EntityPredicate.type_specific(lightning·player·raider·변종)와 LocationPredicate(structures·light·smokey·block.nbt·fluid·can_see_sky) 시험.
+// EntityPredicate.type_specific(lightning·player·raider)·엔티티 components와 LocationPredicate(structures·light·smokey·block.nbt·fluid·can_see_sky) 시험.
 package org.domi.furnace.server.loot;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -98,18 +98,24 @@ class PredicateFieldsTest {
     }
 
     @Test
-    void enumVariantsCompareByNameAndRegistryVariantsById() {
-        LootEntity axolotl = typed("minecraft:axolotl", Map.of("variant", "gold"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:axolotl\",\"variant\":\"gold\"}}", axolotl));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:axolotl\",\"variant\":\"blue\"}}", axolotl));
-        LootEntity cat = typed("minecraft:cat", Map.of("variant", "minecraft:tabby"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:cat\",\"variant\":\"tabby\"}}", cat));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:cat\",\"variant\":[\"minecraft:black\",\"minecraft:tabby\"]}}", cat));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:cat\",\"variant\":\"minecraft:black\"}}", cat));
-        LootEntity wolf = typed("minecraft:wolf", Map.of("variant", "minecraft:pale"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:wolf\",\"variant\":\"minecraft:pale\"}}", wolf));
-        LootEntity fish = typed("minecraft:tropical_fish", Map.of("variant", "kob"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:tropical_fish\",\"variant\":\"kob\"}}", fish));
+    void variantsAreComparedAsComponents() {
+        // 1.21.5+: 변종은 type_specific 이 아니라 엔티티 components 로 견준다(값이 정확히 같아야)
+        LootEntity axolotl = component("minecraft:axolotl", "minecraft:axolotl/variant", "gold");
+        assertTrue(entity("{\"components\":{\"minecraft:axolotl/variant\":\"gold\"}}", axolotl));
+        assertFalse(entity("{\"components\":{\"minecraft:axolotl/variant\":\"blue\"}}", axolotl));
+        LootEntity cat = component("minecraft:cat", "minecraft:cat/variant", "minecraft:tabby");
+        assertTrue(entity("{\"components\":{\"minecraft:cat/variant\":\"tabby\"}}", cat));
+        assertFalse(entity("{\"components\":{\"minecraft:cat/variant\":\"minecraft:black\"}}", cat));
+        assertFalse(entity("{\"components\":{\"minecraft:cat/variant\":\"tabby\"}}", axolotl), "컴포넌트를 안 내주면 거짓");
+        assertThrows(LootParseException.class, () -> entity("{\"type_specific\":{\"type\":\"minecraft:cat\"}}", cat), "종류 하위 술어는 사라짐");
+    }
+
+    static LootEntity component(String type, String id, Object value) {
+        return new LootEntity() {
+            public String type() { return type; }
+            public double[] position() { return new double[] {0, 0, 0}; }
+            public Object component(String c) { return c.equals(id) ? value : null; }
+        };
     }
 
     // ------------------------------------------------------------------ 위치

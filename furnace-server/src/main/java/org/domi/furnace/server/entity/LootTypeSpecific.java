@@ -35,31 +35,70 @@ final class LootTypeSpecific {
             }
             case "sheared":
                 return e instanceof Sheep s ? (Object) s.isSheared() : null;
-            case "color":
-                return e instanceof Sheep s ? s.getColor().key() : null;
-            case "variant":
-                return variant(e);
             default:
                 return null;
         }
     }
 
-    /** 바닐라 종류별 변종 이름(열거형은 이름, 레지스트리 변종은 id). 변종이 없는 엔티티는 null. */
-    private static Object variant(Entity e) {
+    /**
+     * 바닐라 Entity.get(DataComponentType) 의 정규 값: custom_name·custom_data 는 모든 엔티티, 변종·색은 종류별. 값은 저장 NBT
+     * (saveWithoutId)에서 읽는다. 그 종류가 내주지 않는 컴포넌트는 null.
+     */
+    static Object component(Entity e, String id) {
+        if (id.equals("minecraft:custom_name")) {
+            return e.hasCustomName() ? org.domi.furnace.server.item.Codecs.textValue(e.getCustomName()) : null;
+        }
         String type = e.typeName();
-        switch (type) {
-            case "minecraft:axolotl": return byIndex(AXOLOTL, nbt(e).getInt("Variant"));
-            case "minecraft:cat", "minecraft:frog", "minecraft:painting", "minecraft:wolf": return id(nbt(e).getString("variant"));
-            case "minecraft:fox", "minecraft:mooshroom": return nbt(e).getString("Type");
-            case "minecraft:horse": return byIndex(HORSE, nbt(e).getInt("Variant") & 255);
-            case "minecraft:llama", "minecraft:trader_llama": return byIndex(LLAMA, nbt(e).getInt("Variant"));
-            case "minecraft:parrot": return byIndex(PARROT, nbt(e).getInt("Variant"));
-            case "minecraft:rabbit": return rabbit(nbt(e).getInt("RabbitType"));
-            case "minecraft:tropical_fish": return tropical(nbt(e).getInt("Variant"));
-            case "minecraft:salmon": return ((Salmon) e).variant();
-            case "minecraft:villager": return id(nbt(e).getCompound("VillagerData").getString("type"));
+        switch (id) {
+            case "minecraft:custom_data": {
+                Object data = nbt(e).tags().get("data");
+                return data instanceof NbtCompound c ? c : new NbtCompound();
+            }
+            case "minecraft:sheep/color": return e instanceof Sheep s ? s.getColor().key() : null;
+            case "minecraft:shulker/color": {
+                if (!type.equals("minecraft:shulker")) return null;
+                int c = nbt(e).getByte("Color");
+                return c >= 0 && c < 16 ? DyeColor.byId(c).key() : null;
+            }
+            case "minecraft:cat/collar": return e instanceof Cat c ? c.getCollarColor().key() : null;
+            case "minecraft:wolf/collar": return e instanceof Wolf w ? w.getCollarColor().key() : null;
+            case "minecraft:cat/variant": return type.equals("minecraft:cat") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:frog/variant": return type.equals("minecraft:frog") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:wolf/variant": return type.equals("minecraft:wolf") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:wolf/sound_variant": return type.equals("minecraft:wolf") ? id(nbt(e).getString("sound_variant")) : null;
+            case "minecraft:cow/variant": return type.equals("minecraft:cow") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:pig/variant": return type.equals("minecraft:pig") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:chicken/variant": return type.equals("minecraft:chicken") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:painting/variant": return type.equals("minecraft:painting") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:villager/variant":
+                return type.equals("minecraft:villager") || type.equals("minecraft:zombie_villager")
+                        ? id(nbt(e).getCompound("VillagerData").getString("type")) : null;
+            case "minecraft:axolotl/variant": return type.equals("minecraft:axolotl") ? byIndex(AXOLOTL, nbt(e).getInt("Variant")) : null;
+            case "minecraft:fox/variant": return type.equals("minecraft:fox") ? nbt(e).getString("Type") : null;
+            case "minecraft:mooshroom/variant": return type.equals("minecraft:mooshroom") ? nbt(e).getString("Type") : null;
+            case "minecraft:horse/variant": return type.equals("minecraft:horse") ? byIndex(HORSE, nbt(e).getInt("Variant") & 255) : null;
+            case "minecraft:llama/variant":
+                return type.equals("minecraft:llama") || type.equals("minecraft:trader_llama") ? byIndex(LLAMA, nbt(e).getInt("Variant")) : null;
+            case "minecraft:parrot/variant": return type.equals("minecraft:parrot") ? byIndex(PARROT, nbt(e).getInt("Variant")) : null;
+            case "minecraft:rabbit/variant": return type.equals("minecraft:rabbit") ? rabbit(nbt(e).getInt("RabbitType")) : null;
+            case "minecraft:salmon/size": return e instanceof Salmon s ? s.variant() : null;
+            case "minecraft:tropical_fish/pattern":
+                return type.equals("minecraft:tropical_fish") ? tropical(nbt(e).getInt("Variant")) : null;
+            case "minecraft:tropical_fish/base_color":
+                return type.equals("minecraft:tropical_fish") ? DyeColor.byId(nbt(e).getInt("Variant") >> 16 & 255).key() : null;
+            case "minecraft:tropical_fish/pattern_color":
+                return type.equals("minecraft:tropical_fish") ? DyeColor.byId(nbt(e).getInt("Variant") >> 24 & 255).key() : null;
+            case "minecraft:potion_contents":
+            case "minecraft:potion_duration_scale":
+                return e instanceof AreaEffectCloud ? normalized(id, nbt(e).tags().get(id.substring(10))) : null;
             default: return null;
         }
+    }
+
+    private static Object normalized(String id, Object value) {
+        var t = org.domi.furnace.server.item.DataComponents.byName(id);
+        if (value == null || t == null) return null;
+        return t.normalize(value);
     }
 
     private static NbtCompound nbt(Entity e) { return e.saveWithoutId(new NbtCompound()); }

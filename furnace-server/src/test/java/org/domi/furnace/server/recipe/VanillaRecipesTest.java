@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 class VanillaRecipesTest {
 
-    static final String VANILLA_RECIPES_SHA256 = "6d5b98e6454f71eb5b80c43a12abfe16b1926112e08c3c7e41d6c662a323b32b";
+    static final String VANILLA_RECIPES_SHA256 = "8cd0a41bfa4710304b5db3f4275f0f49044ef84876df4d6774dffb7869bf29d3";
 
     @Test
     void recipeDisplaysAndUpdateRecipesMatchVanilla() throws Exception {
@@ -45,7 +45,7 @@ class VanillaRecipesTest {
                 public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
             };
             RecipeManager m = RecipeManager.load(rm, ctx);
-            assertEquals(1370, m.size());
+            assertEquals(1407, m.size());
             String text = dump(m, ctx);
             String dump = System.getProperty("furnace.recipeDump");
             if (dump != null) Files.writeString(Path.of(dump), text);

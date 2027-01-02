@@ -1,9 +1,13 @@
 // 바닐라 AdventureModePredicate.test(BlockInWorld): 술어 중 하나라도 맞으면 참. 술어는 BlockPredicate(blocks·state·nbt).
-// 값은 can_place_on/can_break 구성 요소의 정규 값(술어가 하나면 맵, 여럿이면 목록).
+// 값은 can_place_on/can_break 구성 요소의 정규 값(술어가 하나면 맵, 여럿이면 목록). 블록 엔티티 nbt 조건은 아직 거짓이다.
 package org.domi.furnace.server.block;
 
 import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.block.entity.BlockEntity;
+import org.domi.furnace.server.item.ItemPredicates;
+import org.domi.furnace.server.item.ItemView;
+import org.domi.furnace.server.item.RegistryView;
 import org.domi.furnace.server.item.Val;
 
 @VanillaPort("net.minecraft.world.item.AdventureModePredicate")
@@ -28,8 +32,15 @@ public final class AdventurePredicate {
         Object props = p.get("state");
         if (props != null && !stateMatches(Val.map(props), state)) return false;
         // nbt: 블록 엔티티가 있어야 맞출 수 있다 — 블록 엔티티 저장 형태가 들어오기 전에는 거짓
-        return p.get("nbt") == null && p.get("components") == null && p.get("predicates") == null;
+        if (p.get("nbt") != null) return false;
+        // components·predicates: 블록 엔티티의 컴포넌트를 본다(비어 있지 않은데 블록 엔티티가 없으면 거짓)
+        Object exact = p.get("components"), partial = p.get("predicates");
+        if (isEmpty(exact) && isEmpty(partial)) return true;
+        if (!(level.getBlockEntity(pos) instanceof BlockEntity be)) return false;
+        return ItemPredicates.matchers(exact, partial, RegistryView.SERVER).test(ItemView.components(be.collectComponents()::get));
     }
+
+    private static boolean isEmpty(Object map) { return map == null || Val.map(map).isEmpty(); }
 
     private static boolean inHolderSet(Object set, int state) {
         Blocks b = Blocks.get();

@@ -134,7 +134,7 @@ d68a79afcc19	9eaa74f56503	옮김	이름	command.builtin.PlayerStateCommands#setM
 9dd97ed340c4	fc1fc12623ea	옮김	이름	command.builtin.PlayerStateCommands#setSpawn
 228858f73903	4aa219040c3c	옮김	모양	command.builtin.RandomCommand#drawLiteral
 f6751f88a14a	015323d636ce	옮김	이름	command.builtin.RandomCommand#register
-d073cbb86980	4b07bce0160f	옮김	사람	command.builtin.RecipeCommands#register
+d073cbb86980	99ce8ddaa719	옮김	사람	command.builtin.RecipeCommands#register
 468cd33e2481	46a7910a19d4	옮김	이름	command.builtin.RideCommand#register
 0b1c67d6376e	9b48d186e68a	옮김	사람	command.builtin.RotateCommand
 8336eace8347	e128a3fba100	옮김	사람	command.builtin.RotateCommand

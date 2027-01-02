@@ -44,6 +44,9 @@ public final class SpecialRecipes {
 
     private static boolean is(ItemStack s, String n) { return !s.isEmpty() && n.equals(name(s)); }
 
+    /** 글이 적힌 책: 아이템 종류가 아니라 written_book_content 컴포넌트가 있는가. */
+    private static boolean isWritten(ItemStack s) { return !s.isEmpty() && ItemTools.component(s, "minecraft:written_book_content") != null; }
+
     private static boolean inTag(ItemStack s, String tag) { return !s.isEmpty() && ItemContext.isInTag("minecraft:item", tag, s.itemId()); }
 
     /** DyeItem 이면 색 번호(0..15), 아니면 -1. */
@@ -270,11 +273,11 @@ public final class SpecialRecipes {
         ItemStack book = ItemStack.EMPTY;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            if (is(s, "minecraft:written_book")) {
+            if (isWritten(s)) {
                 if (!book.isEmpty()) return false;
                 book = s;
             } else {
-                if (!is(s, "minecraft:writable_book")) return false;
+                if (!inTag(s, "minecraft:book_cloning_target")) return false;
                 copies++;
             }
         }
@@ -286,11 +289,11 @@ public final class SpecialRecipes {
         ItemStack book = ItemStack.EMPTY;
         for (ItemStack s : in.items()) {
             if (s.isEmpty()) continue;
-            if (is(s, "minecraft:written_book")) {
+            if (isWritten(s)) {
                 if (!book.isEmpty()) return ItemStack.EMPTY;
                 book = s;
             } else {
-                if (!is(s, "minecraft:writable_book")) return ItemStack.EMPTY;
+                if (!inTag(s, "minecraft:book_cloning_target")) return ItemStack.EMPTY;
                 copies++;
             }
         }
@@ -311,7 +314,7 @@ public final class SpecialRecipes {
             ItemStack s = in.getItem(i);
             ItemStack rem = CraftRemainders.of(s);
             if (!rem.isEmpty()) out.set(i, rem);
-            else if (is(s, "minecraft:written_book")) {
+            else if (isWritten(s)) {
                 out.set(i, s.withCount(1));
                 break;
             }

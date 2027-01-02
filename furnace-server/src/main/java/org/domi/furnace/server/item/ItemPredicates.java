@@ -43,11 +43,24 @@ public final class ItemPredicates {
         Map<String, Object> m = Val.map(in);
         Holders items = m.get("items") != null ? Holders.parse("minecraft:item", m.get("items"), regs) : null;
         IntBounds count = m.get("count") != null ? IntBounds.parse(m.get("count")) : IntBounds.ANY;
-        List<Test> comps = m.get("components") != null ? components(m.get("components")) : List.of();
+        Test matchers = matchers(m.get("components"), m.get("predicates"), regs);
+        return s -> {
+            if (items != null && !items.contains(s.item(), regs)) return false;
+            if (!count.matches(s.count())) return false;
+            return matchers.test(s);
+        };
+    }
+
+    /**
+     * DataComponentMatchers: components(값이 같아야)와 predicates(하위 술어). 아이템뿐 아니라 컴포넌트를 내주는 것(엔티티·블록 엔티티)도
+     * {@link ItemView#components} 로 같은 술어를 본다. 둘 다 null 이면 언제나 참.
+     */
+    public static Test matchers(Object components, Object predicates, RegistryView regs) {
+        List<Test> comps = components != null ? components(components) : List.of();
         List<Test> subs = new ArrayList<>();
-        if (m.get("predicates") != null) {
+        if (predicates != null) {
             java.util.Set<String> seen = new java.util.HashSet<>();
-            for (var e : Val.map(m.get("predicates")).entrySet()) {
+            for (var e : Val.map(predicates).entrySet()) {
                 // DispatchedMapCodec: "damage" 와 "minecraft:damage" 를 같이 쓰면 같은 키 두 번
                 if (!seen.add(resourceLocation(e.getKey()))) throw duplicate(e.getKey());
                 subs.add(sub(e.getKey(), e.getValue(), regs));
@@ -55,8 +68,6 @@ public final class ItemPredicates {
         }
         List<Test> fixedSubs = List.copyOf(subs);
         return s -> {
-            if (items != null && !items.contains(s.item(), regs)) return false;
-            if (!count.matches(s.count())) return false;
             for (Test t : comps) if (!t.test(s)) return false;
             for (Test t : fixedSubs) if (!t.test(s)) return false;
             return true;

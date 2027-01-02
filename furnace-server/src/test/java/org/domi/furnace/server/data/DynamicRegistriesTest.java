@@ -64,8 +64,9 @@ class DynamicRegistriesTest {
         assertEquals(0.5F, c.tags().get("f"));
         assertEquals(0.1, c.tags().get("d"));
         assertFalse(c.contains("n"), "null 은 빠진다");
-        assertArrayEquals(new byte[] {1, 2}, (byte[]) c.tags().get("bytes"));
-        assertArrayEquals(new int[] {100000, 200000}, (int[]) c.tags().get("ints"));
+        // 1.21.5+ NbtOps 는 수 목록을 배열 태그로 바꾸지 않는다
+        assertEquals(NbtIo.TAG_BYTE, ((NbtList) c.tags().get("bytes")).elementType());
+        assertEquals(NbtIo.TAG_INT, ((NbtList) c.tags().get("ints")).elementType());
         assertEquals(NbtIo.TAG_SHORT, ((NbtList) c.tags().get("shorts")).elementType(), "short 는 배열 태그가 없어 리스트");
         NbtList mixed = (NbtList) c.tags().get("mixed");
         assertEquals(NbtIo.TAG_COMPOUND, mixed.elementType(), "섞인 리스트는 {\"\": 값} 으로 싼다");
@@ -97,22 +98,31 @@ class DynamicRegistriesTest {
     }
 
     /**
-     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — 바닐라 1.21.4 의 동기화 코덱(NbtOps)이 쓰는 것을 {@link #canonical} 로 적은 값의
-     * SHA-256 앞 16자리(2026-12-26, 바닐라 1.21.4 서버에 봇으로 접속해 받은 내용과 같음). 채팅 유형은 바닐라 7개만.
+     * minecraft:core 를 모르는 클라에게 보내는 바닐라 항목의 NBT(숫자 종류까지) — 바닐라 1.21.8 의 동기화 코덱(NbtOps)이 쓰는 것을 {@link #canonical} 로 적은 값의
+     * SHA-256 앞 16자리(2027-01-02, 바닐라 1.21.8 서버에 봇으로 접속해 받은 내용과 같음). 채팅 유형은 바닐라 7개만.
      */
     private static final java.util.Map<String, String> PAPER_FULL_DATA = java.util.Map.ofEntries(
             java.util.Map.entry("minecraft:banner_pattern", "ba9dd5627674504e"),
+            java.util.Map.entry("minecraft:cat_variant", "6839d31fc84bf821"),
             java.util.Map.entry("minecraft:chat_type", "f45775429ac2d664"),
+            java.util.Map.entry("minecraft:chicken_variant", "f47fbd44f1bbc619"),
+            java.util.Map.entry("minecraft:cow_variant", "19bf34f289dc4cbb"),
             java.util.Map.entry("minecraft:damage_type", "9516b465476f76f6"),
-            java.util.Map.entry("minecraft:dimension_type", "89aa9e2eb84d9842"),
+            java.util.Map.entry("minecraft:dialog", "b52a9464aff1ba1d"),
+            java.util.Map.entry("minecraft:dimension_type", "8eadac8d169af560"),
             java.util.Map.entry("minecraft:enchantment", "71c4353fe8e63923"),
+            java.util.Map.entry("minecraft:frog_variant", "f97931f611d40acf"),
             java.util.Map.entry("minecraft:instrument", "6cd9748facbed998"),
-            java.util.Map.entry("minecraft:jukebox_song", "0e6ddb629bffad3e"),
-            java.util.Map.entry("minecraft:painting_variant", "9d79ba29b92b0019"),
-            java.util.Map.entry("minecraft:trim_material", "c04a8342a8aef63a"),
-            java.util.Map.entry("minecraft:trim_pattern", "d663fc1428126639"),
-            java.util.Map.entry("minecraft:wolf_variant", "cd45678edf062a75"),
-            java.util.Map.entry("minecraft:worldgen/biome", "3e6a772d6aef711b"));
+            java.util.Map.entry("minecraft:jukebox_song", "c018dbbdfd8c2951"),
+            java.util.Map.entry("minecraft:painting_variant", "a0a334bf0f8b2ea6"),
+            java.util.Map.entry("minecraft:pig_variant", "41c0213f7c296cc5"),
+            java.util.Map.entry("minecraft:test_environment", "9cac0cca6f4156d8"),
+            java.util.Map.entry("minecraft:test_instance", "0971bc6b2ab1527f"),
+            java.util.Map.entry("minecraft:trim_material", "22038116cc928c78"),
+            java.util.Map.entry("minecraft:trim_pattern", "0efee0328eff81a1"),
+            java.util.Map.entry("minecraft:wolf_sound_variant", "b96852c12b794172"),
+            java.util.Map.entry("minecraft:wolf_variant", "f6d9a7bbead39d3d"),
+            java.util.Map.entry("minecraft:worldgen/biome", "18a98e78ed6ff8db"));
 
     /** 키 순서를 없앤 글자 꼴: 숫자는 종류 글자 + 값(소수는 비트). */
     private static String canonical(Object v) {
@@ -197,7 +207,7 @@ class DynamicRegistriesTest {
         Path pack = world.resolve("datapacks/extra");
         write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"x\"}}");
         write(pack.resolve("data/extra/wolf_variant/aaa.json"),
-                "{\"wild_texture\":\"extra:w\",\"tame_texture\":\"extra:t\",\"angry_texture\":\"extra:a\",\"biomes\":\"#minecraft:is_forest\"}");
+                "{\"assets\":{\"wild\":\"extra:w\",\"tame\":\"extra:t\",\"angry\":\"extra:a\"},\"spawn_conditions\":[{\"priority\":2,\"condition\":{\"type\":\"minecraft:biome\",\"biomes\":\"#minecraft:is_forest\"}}]}");
         write(pack.resolve("data/extra/painting_variant/broken.json"), "{\"asset_id\":\"extra:broken\",\"width\":40,\"height\":1}");
         write(pack.resolve("data/minecraft/enchantment/sharpness.json"), Files.readString(VANILLA.resolve("data/minecraft/enchantment/sharpness.json"))
                 .replace("\"max_level\": 5", "\"max_level\": 7"));

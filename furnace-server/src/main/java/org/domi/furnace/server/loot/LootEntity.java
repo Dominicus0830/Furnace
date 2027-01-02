@@ -35,6 +35,9 @@ public interface LootEntity {
      */
     default Object typeSpecific(String key) { return null; }
 
+    /** 바닐라 Entity.get(DataComponentType): 그 엔티티가 내주는 컴포넌트의 정규 값(custom_name·custom_data·변종·색). 없으면 null. */
+    default Object component(String id) { return null; }
+
     default float luck() { return 0.0f; }
 
     /** 걸린 상태 효과(효과 id → 상태). 없으면 빈 맵. */
