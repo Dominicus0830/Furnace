@@ -50,7 +50,7 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Pumpkin")) setPumpkin(tag.getBoolean("Pumpkin"));
+        setPumpkin(!tag.contains("Pumpkin") || tag.getBoolean("Pumpkin"));
     }
 
     @Override

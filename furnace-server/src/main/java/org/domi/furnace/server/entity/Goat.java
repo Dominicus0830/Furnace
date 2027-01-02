@@ -152,8 +152,8 @@ public class Goat extends Animal {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         setScreamingGoat(tag.getBoolean("IsScreamingGoat"));
-        entityData.set(DATA_HAS_LEFT_HORN, tag.getBoolean("HasLeftHorn"));
-        entityData.set(DATA_HAS_RIGHT_HORN, tag.getBoolean("HasRightHorn"));
+        entityData.set(DATA_HAS_LEFT_HORN, !tag.contains("HasLeftHorn") || tag.getBoolean("HasLeftHorn"));
+        entityData.set(DATA_HAS_RIGHT_HORN, !tag.contains("HasRightHorn") || tag.getBoolean("HasRightHorn"));
     }
 
     public void setLeftHorn(boolean v) { entityData.set(DATA_HAS_LEFT_HORN, v); }
