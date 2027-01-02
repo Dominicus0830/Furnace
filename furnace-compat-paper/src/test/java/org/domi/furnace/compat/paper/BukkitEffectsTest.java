@@ -313,17 +313,19 @@ class BukkitEffectsTest {
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, action);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, 0);
         });
-        command.accept(0);   // PRESS_SHIFT_KEY
+        // 1.21.6+: 웅크리기는 player_command 가 아니라 player_input 의 비트(0x20)로 온다
+        java.util.function.IntConsumer input = bits -> ta.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT, buf -> buf.writeByte(bits));
+        input.accept(0x20);
         sync();
         assertTrue(a.isSneaking());
         assertTrue(((org.bukkit.entity.Entity) a).isSneaking(), "Entity 로 불러도 플레이어 값");
         assertFalse(b.isSneaking());
-        command.accept(1);   // RELEASE_SHIFT_KEY
-        command.accept(3);   // START_SPRINTING
+        input.accept(0);
+        command.accept(1);   // START_SPRINTING
         sync();
         assertFalse(a.isSneaking());
         assertTrue(a.isSprinting());
-        command.accept(4);
+        command.accept(2);   // STOP_SPRINTING
         sync();
         assertFalse(a.isSprinting());
     }
