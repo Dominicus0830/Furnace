@@ -31,6 +31,12 @@ class net.minecraft.world.level.block.state.properties.ComparatorMode
   SUBTRACT = ("subtract")
   getSerializedName -> @hand pure
   toString -> @hand pure
+class net.minecraft.world.level.block.state.properties.CreakingHeartState
+  UPROOTED = ("uprooted")
+  DORMANT = ("dormant")
+  AWAKE = ("awake")
+  getSerializedName -> @hand pure
+  toString -> @hand pure
 class net.minecraft.world.level.block.state.properties.DoorHingeSide
   LEFT = ("left")
   RIGHT = ("right")
@@ -123,6 +129,12 @@ class net.minecraft.world.level.block.state.properties.StairsShape
   OUTER_RIGHT = ("outer_right")
   getSerializedName -> @hand pure
   toString -> @hand pure
+class net.minecraft.world.level.block.state.properties.TestBlockMode
+  START = ("start")
+  LOG = ("log")
+  FAIL = ("fail")
+  ACCEPT = ("accept")
+  getSerializedName -> @hand pure
 class net.minecraft.world.level.block.state.properties.Tilt
   NONE = ("none")
   UNSTABLE = ("unstable")

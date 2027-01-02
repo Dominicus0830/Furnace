@@ -46,8 +46,8 @@ public final class ShimRaidProbe {
     static void outside(List<String> out, ServerLevel level, net.minecraft.world.entity.raid.Raid worldRaid, org.domi.furnace.server.world.raid.Raid serverRaid) {
         var worldRaids = (net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE);
         var saved = worldRaids.save(new net.minecraft.nbt.CompoundTag(), null);
-        check(out, "world save raids", 1, saved.getListOrEmpty("Raids").size());
-        check(out, "world save id", 41, saved.getListOrEmpty("Raids").getCompoundOrEmpty(0).getIntOr("Id", 0));
+        check(out, "world save raids", 1, saved.getListOrEmpty("raids").size());
+        check(out, "world save id", 41, saved.getListOrEmpty("raids").getCompoundOrEmpty(0).getIntOr("id", 0));
 
         var mine = new net.minecraft.world.entity.raid.Raid(900, level, new BlockPos(9, -60, 9));
         check(out, "own id", 900, mine.getId());
@@ -64,7 +64,7 @@ public final class ShimRaidProbe {
         check(out, "own list by id", true, list.get(900) == mine);
         check(out, "own list by position", true, list.getNearbyRaid(new BlockPos(12, -60, 9), 9216) == mine);
         var tag = list.save(new net.minecraft.nbt.CompoundTag(), null);
-        check(out, "saved next id", 1, tag.getInt("NextAvailableID"));
+        check(out, "saved next id", 1, tag.getIntOr("next_id", 0));
         var back = net.minecraft.world.entity.raid.Raids.load(level, tag);
         var loaded = back.get(900);
         check(out, "loaded", true, loaded != null && loaded != mine);

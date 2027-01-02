@@ -3,7 +3,6 @@ package net.minecraft.network.syncher;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.UUID;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -75,7 +74,7 @@ class EntityDataSerializers {
     public static final EntityDataSerializer<BlockPos> BLOCK_POS = same("block_pos");
     public static final EntityDataSerializer<Optional<BlockPos>> OPTIONAL_BLOCK_POS = same("optional_block_pos");
     public static final EntityDataSerializer<Direction> DIRECTION = same("direction");
-    public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = same("optional_uuid");
+    public static final EntityDataSerializer<Optional<net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>>> OPTIONAL_LIVING_ENTITY_REFERENCE = same("optional_uuid");
     public static final EntityDataSerializer<BlockState> BLOCK_STATE = same("block_state");
     public static final EntityDataSerializer<Optional<BlockState>> OPTIONAL_BLOCK_STATE = same("optional_block_state");
     public static final EntityDataSerializer<CompoundTag> COMPOUND_TAG = of("compound_tag", CompoundTag::copy);
