@@ -26,6 +26,10 @@ public class SmithingMenu extends ItemCombinerMenu {
 
     @Override protected boolean isValidBlock() { return access.stillBlock(); }
 
+    /** 바닐라는 대장장이 작업대만 결과 칸을 한꺼번에 집기에서 뺀다(모루는 모인다). */
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return slot.container != resultSlots && super.canTakeItemForPickAll(stack, slot); }
+
     @Override public void onTake(MenuPlayer p, ItemStack stack) {
         p.onItemCrafted(stack, stack.count());
         if (recipeUsed != null) {

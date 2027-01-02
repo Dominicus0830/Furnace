@@ -301,7 +301,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** usePlayerItem(player, hand, stack): 크리에이티브가 아니면 손에 든 것 하나를 소비한다(stack.consume(1, player)). */
     protected void usePlayerItem(Player p, int hand, ItemStack held) {
-        if (p.vitals().isCreative()) return;
+        if (p.vitals().instabuild()) return;
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
         inv.update(ws, held, held.withCount(held.count() - 1));
