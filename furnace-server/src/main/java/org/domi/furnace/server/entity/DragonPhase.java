@@ -537,6 +537,7 @@ public abstract class DragonPhase {
                 flame.setOwner(dragon);
                 flame.setRadius(5.0F);
                 flame.setDuration(200);
+                flame.setPotionDurationScale(0.25F);
                 flame.setParticle(AreaEffectCloud.DRAGON_BREATH_PARTICLE);
                 flame.setEffects(List.of(new MobEffectInstance(MobEffect.INSTANT_DAMAGE, 0, 0)));
                 if (dragon.level().gameEvents().dragonFlame(dragon, flame)) dragon.level().addFreshEntity(flame);   // Paper EnderDragonFlameEvent

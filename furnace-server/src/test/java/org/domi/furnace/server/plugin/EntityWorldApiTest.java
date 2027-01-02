@@ -290,7 +290,8 @@ class EntityWorldApiTest {
             var pig = new org.domi.furnace.server.entity.Pig(level, level.nextEntityId());
             pig.moveTo(8, -50, 8, 0, 0);
             level.addFreshEntity(pig);
-            pig.setSaddled(true);
+            pig.setItemSlotAndDropWhenKilled(org.domi.furnace.server.entity.EquipmentSlot.SADDLE,   // 1.21.5: 안장은 장비 칸(플레이어가 씌우면 꼭 떨굼)
+                    new org.domi.furnace.server.entity.ItemStack(ItemContext.id("minecraft:item", "minecraft:saddle"), 1));
             pig.setItemSlotAndDropWhenKilled(org.domi.furnace.server.entity.EquipmentSlot.HEAD, helmet);
             pig.kill();
             var box = new org.domi.furnace.server.entity.AABB(-8, -70, -8, 24, -30, 24);

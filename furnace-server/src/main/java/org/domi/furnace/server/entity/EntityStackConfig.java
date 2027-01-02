@@ -1,5 +1,5 @@
 // 바닐라 EntityType.createDefaultStackConfig / updateCustomEntityTag / SpawnEggItem.getType: 아이템으로 엔티티를 놓을 때
-// 아이템의 이름(custom_name)과 엔티티 데이터(entity_data)를 새 엔티티에 입힌다. 스폰 알·몹 양동이·배·수레(놓기·발사기)가 쓴다.
+// 아이템의 컴포넌트(custom_name 등)와 엔티티 데이터(entity_data)를 새 엔티티에 입힌다. 스폰 알·몹 양동이·배·수레(놓기·발사기)가 쓴다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.BlockActor;
@@ -28,25 +28,19 @@ public final class EntityStackConfig {
 
     /**
      * createDefaultStackConfig(level, stack, player).accept(entity): 아이템의 custom_name 을 이름으로, entity_data 를 엔티티 NBT 위에 합쳐 읽는다.
-     * 순서는 바닐라와 같다 — 이름 먼저, 그다음 데이터(데이터에 CustomName 이 있으면 그쪽이 이긴다). player 가 null 이면 발사기.
+     * 순서는 바닐라와 같다 — 컴포넌트(이름·custom_data·변형) 먼저, 그다음 데이터(데이터에 CustomName 이 있으면 그쪽이 이긴다). player 가 null 이면 발사기.
      */
     public static void apply(ChunkLevel level, ItemStack stack, BlockActor player, Entity entity) {
         if (stack == null || stack.isEmpty() || entity == null) return;
-        applyName(stack, entity);
+        entity.applyComponentsFromItemStack(stack);
         if (ItemTools.component(stack, ENTITY_DATA) instanceof NbtCompound data && !data.tags().isEmpty()) updateCustomEntityTag(player, entity, data);
-    }
-
-    /** Entity.applyComponentsFromItemStack 의 이름 몫: 아이템의 custom_name 을 엔티티 이름으로(없으면 그대로). */
-    static void applyName(ItemStack stack, Entity entity) {
-        Object name = ItemTools.component(stack, "minecraft:custom_name");
-        if (name != null) entity.setCustomName(org.domi.furnace.server.item.Codecs.text(name));
     }
 
     /**
      * Paper entities.spawning.filtered-entity-tag-nbt-paths 의 기본값: 관리자(minecraft.nbt.place)가 놓을 때만 받는다. 관리자가 아닌
      * 크리에이티브 플레이어나 발사기가 엔티티를 먼 곳에 만들거나 튕겨 보내지 못한다.
      */
-    private static final java.util.List<String> FILTERED = java.util.List.of("Pos", "Motion", "SleepingX", "SleepingY", "SleepingZ");
+    private static final java.util.List<String> FILTERED = java.util.List.of("Pos", "Motion", "sleeping_pos");
 
     /**
      * EntityType.updateCustomEntityTag: 엔티티를 저장한 NBT 에 데이터를 합쳐(compound 는 안으로) 다시 읽고, UUID 는 그대로 둔다.

@@ -149,7 +149,7 @@ public final class ShimPlayerOwnValuesProbe {
         check(out, "fall start", player.position(), get(player, "ServerPlayer$startingToFallPosition"));
         call(player, "resetFallDistance");
         check(out, "fall start cleared", null, get(player, "ServerPlayer$startingToFallPosition"));
-        check(out, "fall distance", 0.0F, server.vitals().fallDistance());
+        check(out, "fall distance", 0.0, server.vitals().fallDistance());
         set(player, "ServerPlayer$levitationStartPos", new Vec3(1, 2, 3));
         check(out, "levitation start", new Vec3(1, 2, 3), get(player, "ServerPlayer$levitationStartPos"));
         set(player, "ServerPlayer$levitationStartPos", null);

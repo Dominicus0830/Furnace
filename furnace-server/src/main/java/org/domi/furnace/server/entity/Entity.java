@@ -29,7 +29,7 @@ public abstract non-sealed class Entity implements Rider {
     public static final int DATA_SHARED_FLAGS = EntityDataIds.Entity_DATA_SHARED_FLAGS_ID, DATA_AIR_SUPPLY = EntityDataIds.Entity_DATA_AIR_SUPPLY_ID, DATA_CUSTOM_NAME = EntityDataIds.Entity_DATA_CUSTOM_NAME, DATA_CUSTOM_NAME_VISIBLE = EntityDataIds.Entity_DATA_CUSTOM_NAME_VISIBLE, DATA_SILENT = EntityDataIds.Entity_DATA_SILENT,
             DATA_NO_GRAVITY = EntityDataIds.Entity_DATA_NO_GRAVITY, DATA_POSE = EntityDataIds.Entity_DATA_POSE, DATA_TICKS_FROZEN = EntityDataIds.Entity_DATA_TICKS_FROZEN;
     private static final int FLAG_ONFIRE = 0;
-    private static final int FIRE_IMMUNE_TICKS = 1;   // getFireImmuneTicks
+    private static final int FIRE_IMMUNE_TICKS = 0;   // getFireImmuneTicks
 
     /** 제거 이유(Entity.RemovalReason): 저장 안 함(죽음·버림)·저장(내려감)·차원 이동. */
     public enum RemovalReason {
@@ -120,7 +120,9 @@ public abstract non-sealed class Entity implements Rider {
     public boolean hurtMarked, hasImpulse;
     public boolean noPhysics;
     private double stuckX, stuckY, stuckZ;
-    public float fallDistance;
+    public double fallDistance;
+    /** Entity.customData(1.21.5): 아이템의 custom_data 컴포넌트가 옮겨 온 값. NBT "data". */
+    public NbtCompound customData;
     protected boolean wasTouchingWater, wasEyeInWater, firstTick = true;
     private double waterHeight, lavaHeight;
     private boolean eyeInWater, eyeInLava;
@@ -576,6 +578,7 @@ public abstract non-sealed class Entity implements Rider {
     public void teleportTo(double nx, double ny, double nz) {
         moveTo(nx, ny, nz, yRot, xRot);
         reapplyPosition();
+        clearMovementThisTick();
     }
 
     /** Entity.teleportPassengers: 나와 내 승객 사슬 전체의 승객을 탈것 위치에 다시 놓는다. */
@@ -704,19 +707,13 @@ public abstract non-sealed class Entity implements Rider {
         if (remainingFireTicks > 0) {
             if (fireImmune()) {
                 setRemainingFireTicks(remainingFireTicks - 4);
-                if (remainingFireTicks < 0) clearFire();
             } else {
                 if (remainingFireTicks % 20 == 0 && !isInLava()) hurt(Damage.ON_FIRE, 1.0F);
                 setRemainingFireTicks(remainingFireTicks - 1);
             }
-            if ((Integer) entityData.get(DATA_TICKS_FROZEN) > 0 && !freezeLocked) {   // Paper: 잠근 언 틱은 불이 녹이지 않는다
-                entityData.set(DATA_TICKS_FROZEN, 0);
-                level.levelEvent(null, 1009, blockPosition(), 1);
-            }
         }
         if (isInLava()) {
-            lavaHurt();
-            fallDistance *= 0.5F;
+            fallDistance *= 0.5;
         } else {
             lastLavaContact = null;   // Paper
         }
@@ -1244,6 +1241,11 @@ public abstract non-sealed class Entity implements Rider {
      */
     public Entity changeDimension(TeleportTransition t) { return changeDimension(t, false); }
 
+    /** 이 객체를 다른 차원으로 보낸 이동. 보던 관전자가 따라간다(1.21.8 teleportSpectators). */
+    private volatile TeleportTransition movedBy;
+
+    public TeleportTransition movedBy() { return movedBy; }
+
     private Entity changeDimension(TeleportTransition t, boolean asPassenger) {
         if (isRemoved()) return null;
         ChunkLevel target = t.newLevel();
@@ -1266,6 +1268,7 @@ public abstract non-sealed class Entity implements Rider {
         Entity e = Entities.create(target, type.name());
         if (e == null) return null;
         e.restoreFrom(this);
+        movedBy = t;
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         afterChangedDimension(level.dimension(), target.dimension());
         e.teleportSetPosition(t.change(), t.relatives());
@@ -1311,7 +1314,7 @@ public abstract non-sealed class Entity implements Rider {
 
     public void setLastLavaContactPos(Pos p) { lastLavaContact = p; }
 
-    public void lavaHurt() {
+    public void lavaIgnite() {
         if (!fireImmune()) {
             // Paper: 생물이 아직 불붙지 않았으면 EntityCombustByBlockEvent(용암 칸, 15초), 아니면 이벤트 없이 15초
             if (this instanceof LivingEntity && remainingFireTicks <= 0) {
@@ -1320,6 +1323,11 @@ public abstract non-sealed class Entity implements Rider {
             } else {
                 igniteForSeconds(15.0F, false);
             }
+        }
+    }
+
+    public void lavaHurt() {
+        if (!fireImmune()) {
             // Paper: lava().directBlock(level, lastLavaContact) — 칸을 모르면(용암 가마솥) 블록 없는 EntityDamageByBlockEvent
             boolean hurt = lastLavaContact == null ? hurt(Damage.LAVA, 4.0F)
                     : org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(lastLavaContact), () -> hurt(Damage.LAVA, 4.0F));
@@ -1342,7 +1350,10 @@ public abstract non-sealed class Entity implements Rider {
         igniteForTicks(floor(seconds * 20.0F));
     }
 
-    public void igniteForTicks(int ticks) { if (remainingFireTicks < ticks) setRemainingFireTicks(ticks); }
+    public void igniteForTicks(int ticks) {
+        if (remainingFireTicks < ticks) setRemainingFireTicks(ticks);
+        if (!freezeLocked && getTicksFrozen() > 0) setTicksFrozen(0);   // clearFreeze
+    }
 
     public void setRemainingFireTicks(int t) { remainingFireTicks = fireTicksChange(this, level == null ? null : level.gameEvents(), remainingFireTicks, t, fireImmune()); }
 
@@ -1355,6 +1366,12 @@ public abstract non-sealed class Entity implements Rider {
     public int remainingFireTicks() { return remainingFireTicks; }
 
     public void clearFire() { setRemainingFireTicks(0); }
+
+    /** extinguishFire: 타고 있었으면 소리를 내고 끈다. */
+    public void extinguishFire() {
+        if (isOnFire()) playEntityOnFireExtinguishedSound();
+        clearFire();
+    }
 
     public boolean isOnFire() { return !fireImmune() && remainingFireTicks > 0; }
 
@@ -1458,9 +1475,9 @@ public abstract non-sealed class Entity implements Rider {
 
     protected boolean getSharedFlag(int flag) { return ((Byte) entityData.get(DATA_SHARED_FLAGS) & 1 << flag) != 0; }
 
-    /** checkSlowFallDistance: 천천히 내려가는 중이면(y 속도 > -0.5) 낙하 거리를 1 까지만 둔다. */
+    /** checkFallDistanceAccumulation: 천천히 내려가는 중이면(y 속도 > -0.5) 낙하 거리를 1 까지만 둔다. */
     protected void checkSlowFallDistance() {
-        if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;
+        if (vy() > -0.5 && fallDistance > 1.0) fallDistance = 1.0;
     }
 
     /** 공유 플래그 바이트 전체(바닐라 DATA_SHARED_FLAGS — 호환 계층의 모습 읽기). */
@@ -1588,7 +1605,7 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** causeFallDamage: 기본 엔티티는 낙하 피해를 받지 않고, 승객에게 넘긴다(fall_damage_immune 종류는 넘기지 않는다). */
-    public boolean causeFallDamage(float distance, float multiplier, Damage source) {
+    public boolean causeFallDamage(double distance, float multiplier, Damage source) {
         if (typeInTag("minecraft:fall_damage_immune")) return false;
         if (!passengers.isEmpty()) for (Rider r : passengers) {
             if (r instanceof Entity e) e.causeFallDamage(distance, multiplier, source);
@@ -1692,7 +1709,7 @@ public abstract non-sealed class Entity implements Rider {
         return b == null || !b.hasTeams() ? null : b.getPlayersTeam(uuid.toString());
     }
 
-    public void resetFallDistance() { fallDistance = 0.0F; }
+    public void resetFallDistance() { fallDistance = 0.0; }
 
     /** 소리 분류(SoundSource) — 기본 neutral, 적대 몹은 hostile. */
     public String soundSource() { return "neutral"; }
@@ -1809,7 +1826,8 @@ public abstract non-sealed class Entity implements Rider {
         double lenSqr = mx * mx + my * my + mz * mz;
         if (lenSqr > 1.0E-7 || dx * dx + dy * dy + dz * dz - lenSqr < 1.0E-7) {
             // 한 틱에 한 칸 넘게 떨어질 때 지나친 물·거미줄·덩굴도 낙하 거리를 끊는다
-            if (fallDistance != 0.0F && lenSqr >= 1.0 && org.domi.furnace.server.block.Clip.crossesFallResetting(level, x, y, z, x + mx, y + my, z + mz)) resetFallDistance();
+            if (fallDistance != 0.0 && lenSqr >= 1.0 && org.domi.furnace.server.block.Clip.crossesFallResetting(level, x, y, z, x + mx, y + my, z + mz)) resetFallDistance();
+            addMovement(x, y, z, x + mx, y + my, z + mz, true);
             setPos(x + mx, y + my, z + mz);
         }
         boolean collX = !equalish(dx, mx), collZ = !equalish(dz, mz);
@@ -1838,33 +1856,66 @@ public abstract non-sealed class Entity implements Rider {
 
     // ------------------------------------------------------------------ 지나간 블록의 효과(바닐라 Entity.applyEffectsFromBlocks)
 
-    /** 이번 틱에 따로 기록한 이동(출발·도착 좌표 여섯 개씩). 거의 늘 비어 있어 처음 적을 때 만든다. */
+    private static final int MOVE_STRIDE = 7, MAX_MOVEMENTS = 100;
+
+    /** 이번 틱의 이동(movementThisTick): 출발·도착 좌표 여섯 개와 축별로 나눌지(1.0). 거의 움직이지 않는 것은 배열을 만들지 않는다. */
     private double[] recordedMoves;
     private int recordedMoveCount;
 
     /** 이 엔티티가 블록의 효과를 받는가: 지워지지 않았고 물리가 있을 때. 벡스가 덮는다. */
     protected boolean isAffectedByBlocks() { return !isRemoved() && !noPhysics; }
 
-    /** 패킷으로 옮겨진 탈것처럼 move 밖에서 지나간 길을 적어 둔다. 다음 {@link #applyEffectsFromBlocks} 가 함께 본다. */
-    public void recordMovementThroughBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
-        int at = recordedMoveCount * 6;
-        if (recordedMoves == null) recordedMoves = new double[6];
-        else if (at == recordedMoves.length) recordedMoves = java.util.Arrays.copyOf(recordedMoves, at * 2);
+    /** addMovementThisTick: 100개가 차면 앞의 둘을 하나(축별로 나누지 않음)로 합친다. */
+    private void addMovement(double fx, double fy, double fz, double tx, double ty, double tz, boolean byAxis) {
         double[] m = recordedMoves;
+        if (recordedMoveCount >= MAX_MOVEMENTS) {
+            System.arraycopy(m, MOVE_STRIDE + 3, m, 3, 3);
+            m[6] = 0.0;
+            System.arraycopy(m, MOVE_STRIDE * 2, m, MOVE_STRIDE, (recordedMoveCount - 2) * MOVE_STRIDE);
+            recordedMoveCount--;
+        }
+        int at = recordedMoveCount * MOVE_STRIDE;
+        if (m == null) m = recordedMoves = new double[MOVE_STRIDE];
+        else if (at == m.length) m = recordedMoves = java.util.Arrays.copyOf(m, at * 2);
         m[at] = fx;
         m[at + 1] = fy;
         m[at + 2] = fz;
         m[at + 3] = tx;
         m[at + 4] = ty;
         m[at + 5] = tz;
+        m[at + 6] = byAxis ? 1.0 : 0.0;
         recordedMoveCount++;
     }
 
-    /** 틱이 시작할 때의 자리에서 지금 자리까지 지나간 블록의 효과를 받는다. 이동하는 종류는 틱마다 이동 뒤에 스스로 부른다. */
-    public void applyEffectsFromBlocks() { applyEffectsFromBlocks(xOld, yOld, zOld, x, y, z); }
+    /** 받아들이지 않은 이동(탈것 패킷 거절·피스톤)의 기록을 뺀다. */
+    public void removeLatestMovementRecording() { if (recordedMoveCount > 0) recordedMoveCount--; }
 
-    /** 디딘 블록의 stepOn → 지나간 칸의 entityInside → 불 끄기. */
+    public void clearMovementThisTick() { recordedMoveCount = 0; }
+
+    /** 적어 둔 이동이 지나간 블록의 효과를 받는다(마지막 도착 자리와 지금 자리가 다르면 그 사이도). 이동하는 종류는 틱마다 이동 뒤에 스스로 부른다. */
+    public void applyEffectsFromBlocks() {
+        int n = recordedMoveCount;
+        if (n == 0) {
+            applyEffectsFromBlocks(xOld, yOld, zOld, x, y, z);
+            return;
+        }
+        int last = (n - 1) * MOVE_STRIDE;
+        double lx = recordedMoves[last + 3], ly = recordedMoves[last + 4], lz = recordedMoves[last + 5];
+        if ((x - lx) * (x - lx) + (y - ly) * (y - ly) + (z - lz) * (z - lz) > (double) 9.9999994E-11F) addMovement(lx, ly, lz, x, y, z, false);
+        double[] m = recordedMoves;
+        int count = recordedMoveCount;
+        recordedMoves = null;   // 도는 동안 새로 적히는 이동과 섞이지 않게 떼어 둔다
+        recordedMoveCount = 0;
+        applyEffects(m, count);
+    }
+
+    /** 한 이동만 본다(적어 둔 이동은 그대로 둔다). */
     public void applyEffectsFromBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
+        applyEffects(new double[] {fx, fy, fz, tx, ty, tz, 0.0}, 1);
+    }
+
+    /** 디딘 블록의 stepOn → 지나간 칸의 entityInside → 모은 효과 적용 → 비에 불 끄기. */
+    private void applyEffects(double[] moves, int count) {
         if (!isAffectedByBlocks()) return;
         if (onGround) {
             Pos onPos = getOnPosLegacy();
@@ -1873,11 +1924,43 @@ public abstract non-sealed class Entity implements Rider {
             var hook = org.domi.furnace.server.block.VanillaBlockHooks.of(behavior, onState);
             if (hook == null || !hook.stepOn(level, onPos, onState, this)) behavior.stepOn(level, onPos, onState, this);
         }
-        if (!checkInsideBlocks(fx, fy, fz, tx, ty, tz) && isAlive()) {
-            if (remainingFireTicks <= 0) setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
-            if (wasOnFire && (isInPowderSnow || isInWaterRainOrBubble())) playEntityOnFireExtinguishedSound();
+        boolean onFire = isOnFire(), freezing = getTicksFrozen() > 0;
+        int fireBefore = remainingFireTicks;
+        if (insideEffects != null) insideEffects.begin();
+        checkInsideBlocks(moves, count);
+        if (insideEffects != null) insideEffects.applyAndClear(this::isAlive);
+        if (isInRain()) clearFire();
+        if (onFire && !isOnFire() || freezing && getTicksFrozen() <= 0) playEntityOnFireExtinguishedSound();
+        if (!isOnFire() && remainingFireTicks <= fireBefore) setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
+    }
+
+    /** 블록·유체의 entityInside 가 효과를 맡기는 곳(처음 닿을 때 만든다). */
+    private InsideBlockEffectApplier insideEffects;
+    private boolean checkingInsideBlocks;
+    /** 지금 보고 있는 칸의 걸음 번호(처음 만들 때 맞춘다). */
+    private int insideStep;
+
+    public InsideBlockEffectApplier insideEffects() {
+        if (insideEffects == null) {
+            insideEffects = new InsideBlockEffectApplier(this::applyInsideEffect);
+            if (checkingInsideBlocks) {
+                insideEffects.begin();
+                insideEffects.advanceStep(insideStep);
+            }
         }
-        if (isOnFire() && (isInPowderSnow || isInWaterRainOrBubble())) setRemainingFireTicks(-FIRE_IMMUNE_TICKS);
+        return insideEffects;
+    }
+
+    private void applyInsideEffect(InsideBlockEffectApplier.Type type, Pos at) {
+        switch (type) {
+            case FREEZE -> {
+                setIsInPowderSnow(true);
+                if (canFreeze() && !freezeLocked) setTicksFrozen(Math.min(TICKS_REQUIRED_TO_FREEZE, getTicksFrozen() + 1));
+            }
+            case FIRE_IGNITE -> org.domi.furnace.server.block.types.BaseFireBlock.fireIgnite(level, this, at);
+            case LAVA_IGNITE -> lavaIgnite();
+            case EXTINGUISH -> clearFire();
+        }
     }
 
     /** 바닐라 Entity.pistonDeltas·pistonDeltasGameTime: 한 게임 틱에 피스톤이 한 축으로 미는 총량을 ±0.51 로 묶는다. */
@@ -2118,7 +2201,7 @@ public abstract non-sealed class Entity implements Rider {
     public boolean wasInPowderSnow() { return wasInPowderSnow; }
 
     /** Entity.isFreezing. */
-    public boolean isFreezing() { return (isInPowderSnow || wasInPowderSnow) && canFreeze(); }
+    public boolean isFreezing() { return getTicksFrozen() > 0; }
 
     /** 바닐라 Entity.TICKS_REQUIRED_TO_FREEZE(getTicksRequiredToFreeze): 140틱이면 완전히 언다. */
     public static final int TICKS_REQUIRED_TO_FREEZE = 140;
@@ -2153,6 +2236,37 @@ public abstract non-sealed class Entity implements Rider {
         double d = org.domi.furnace.server.block.types.BubbleColumnBlock.insideVy(down, vy);
         setDeltaMovement(vx, d, vz);
         resetFallDistance();
+    }
+
+    /**
+     * 1.21.6 Entity.interact 의 가위 몫(mobInteract 보다 먼저): 이 엔티티에 걸린 끈을 모두 끊고, 끈이 없으면 웅크리지 않았을 때 몹의 깎을 수 있는
+     * 장비(equippable.can_be_sheared) 하나를 떨군다. 처리했으면 가위가 1 닳고 true.
+     */
+    public boolean shearInteract(Player p, int hand, ItemStack held) {
+        if (held.isEmpty() || !isAlive() || !org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:shears")) return false;
+        if (shearOffLeashes(p)) {
+            p.damageHeld(level, hand, held, 1);
+            return true;
+        }
+        return this instanceof Mob mob && mob.canShearEquipment(p) && !p.sneaking() && mob.shearEquipment(p, hand, held);
+    }
+
+    /** shearOffAllLeashConnections: 내가 묶여 있거나 내게 묶인 것(둘레 16칸)의 끈을 끊어 떨군다. */
+    boolean shearOffLeashes(Player p) {
+        boolean any = false;
+        if (this instanceof Leashable self && self.isLeashed()) {
+            self.dropLeash(true, true);
+            any = true;
+        }
+        for (Entity e : level.getEntitiesOfClass(Entity.class, boundingBox().inflate(16.0, 16.0, 16.0), o -> o instanceof Leashable l && l.getLeashHolder() == this)) {
+            ((Leashable) e).dropLeash(true, true);
+            any = true;
+        }
+        if (any) {
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
+            level.playSound(null, x(), y(), z(), "minecraft:item.shears.snip", "players", 1.0F, 1.0F);
+        }
+        return any;
     }
 
     /** 바닐라 `instanceof LivingEntity`(압력판 감도·블록 동작 대상). {@link LivingEntity} 가 참으로 덮어쓴다. */
@@ -2360,16 +2474,16 @@ public abstract non-sealed class Entity implements Rider {
 
     /** checkFallDamage(dy, onGround, state, pos). */
     protected void checkFallDamage(double dy, boolean ground, int state, Pos pos) {
+        // 1.21.5: 땅에 닿은 이동의 낙하량도 먼저 더한 뒤 착지를 처리한다(물속에서는 쌓지 않는다)
+        if (!isInWater() && dy < 0.0) fallDistance -= (float) dy;
         if (ground) {
-            if (fallDistance > 0.0F) {
+            if (fallDistance > 0.0) {
                 BlockBehaviors.of(state).fallOn(level, state, pos, this, fallDistance);
                 int hit = supportingBlock != null ? level.getBlockState(supportingBlock) : state;
                 level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.HIT_GROUND, new Vec3(x, y, z),
                         org.domi.furnace.server.world.gameevent.GameEventContext.of(this, hit));
             }
             resetFallDistance();
-        } else if (dy < 0.0) {
-            fallDistance -= (float) dy;
         }
     }
 
@@ -2391,66 +2505,69 @@ public abstract non-sealed class Entity implements Rider {
     /** 아직 들어가 보지 않은 칸인지 가린다. 이동이 둘 이상일 때만 쓴다. */
     private java.util.HashSet<Pos> visitedBlocks;
 
-    /**
-     * checkInsideBlocks: 적어 둔 이동과 이번 이동이 지나간 칸마다 entityInside 를 한 번씩 부른다. 지나간 칸 가운데 불이나 용암이 있었으면 참.
-     * 로드되지 않은 칸은 공기로 읽혀 건너뛴다.
-     */
-    private boolean checkInsideBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
-        int recorded = recordedMoveCount;
-        if (recorded == 0) return checkInsideAlong(fx, fy, fz, tx, ty, tz, null);
-        double[] m = recordedMoves;
-        recordedMoves = null;   // 도는 동안 새로 적히는 이동과 섞이지 않게 떼어 둔다
-        recordedMoveCount = 0;
-        java.util.HashSet<Pos> visited = visitedBlocks == null ? visitedBlocks = new java.util.HashSet<>() : visitedBlocks;
-        try {
-            boolean burning = false;
-            for (int i = 0; i < recorded; i++) {
-                int at = i * 6;
-                burning |= checkInsideAlong(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5], visited);
-            }
-            return burning | checkInsideAlong(fx, fy, fz, tx, ty, tz, visited);
-        } finally {
-            visited.clear();
+    /** checkInsideBlocks: 이동마다(축별 이동은 축 조각마다) 지나간 칸의 entityInside 를 한 번씩 부른다. 로드되지 않은 칸은 공기로 읽혀 건너뛴다. */
+    private void checkInsideBlocks(double[] m, int count) {
+        boolean several = count > 1;
+        if (!several && m[6] == 1.0) {
+            int axes = (m[0] != m[3] ? 1 : 0) + (m[1] != m[4] ? 1 : 0) + (m[2] != m[5] ? 1 : 0);
+            several = axes > 1;
         }
-    }
-
-    /** 이동 하나가 지나간 칸들. 한 칸보다 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순), 길면 지나온 길의 칸부터. */
-    private boolean checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited) {
-        AABB box = makeBb(tx, ty, tz).deflate(1.0E-5F);   // 1.21.4: 지금 상자가 아니라 이 이동의 도착 자리 상자
-        boolean heard = level.gameEvents().listensInsideBlock(), burning = false;
-        if (!BoxTraversal.isLong(fx, fy, fz, tx, ty, tz)) {
-            int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
-            int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
-            for (int bz = z0; bz <= z1; bz++) {
-                for (int by = y0; by <= y1; by++) {
-                    for (int bx = x0; bx <= x1; bx++) {
-                        if (!isAlive()) return burning;
-                        burning |= insideCell(new Pos(bx, by, bz), fx, fy, fz, tx, ty, tz, visited, heard);
-                    }
+        java.util.HashSet<Pos> visited = !several ? null : visitedBlocks == null ? visitedBlocks = new java.util.HashSet<>() : visitedBlocks;
+        checkingInsideBlocks = true;
+        try {
+            for (int i = 0; i < count; i++) {
+                int at = i * MOVE_STRIDE;
+                if (m[at + 6] == 1.0) {
+                    BoxTraversal.byAxis(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5],
+                            (fx, fy, fz, tx, ty, tz) -> checkInsideAlong(fx, fy, fz, tx, ty, tz, visited));
+                } else {
+                    checkInsideAlong(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5], visited);
                 }
             }
-            return burning;
+        } finally {
+            checkingInsideBlocks = false;
+            if (visited != null) visited.clear();
         }
-        if (BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return false;
-        for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) {
-            if (!isAlive()) return burning;
-            burning |= insideCell(p, fx, fy, fz, tx, ty, tz, visited, heard);
-        }
-        return burning;
     }
 
-    /** 칸 하나: 공기·이미 본 칸은 건너뛰고, 모양이 한 칸 전체가 아닌 블록은 지나온 몸통이 그 모양에 닿았을 때만. 불이나 용암이면 참. */
-    private boolean insideCell(Pos p, double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited, boolean heard) {
+    /** 이동 조각 하나가 지나간 칸들. */
+    private void checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited) {
+        AABB box = makeBb(tx, ty, tz).deflate(1.0E-5F);   // 지금 상자가 아니라 이 이동의 도착 자리 상자
+        if (BoxTraversal.isLong(fx, fy, fz, tx, ty, tz) && BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return;
+        boolean heard = level.gameEvents().listensInsideBlock();
+        BoxTraversal.forEach(fx, fy, fz, tx, ty, tz, box, (p, step) -> {
+            if (!isAlive()) return false;
+            insideCell(p, step, fx, fy, fz, tx, ty, tz, visited, heard);
+            return true;
+        });
+    }
+
+    /** 칸 하나: 공기·이미 본 칸은 건너뛰고, 모양이 한 칸 전체가 아닌 블록은 지나온 몸통이 그 모양에 닿았을 때만. 그다음 유체. */
+    private void insideCell(Pos p, int step, double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited, boolean heard) {
         int s = level.getBlockState(p);
-        if (B.isAir(s) || visited != null && !visited.add(p)) return false;
+        if (B.isAir(s) || visited != null && !visited.add(p)) return;
         var shape = org.domi.furnace.server.block.InsideBlocks.shape(s, level, p);
-        if (shape != null && !BoxTraversal.touches(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, shape)) return false;
-        // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
-        if (!heard || !org.domi.furnace.server.block.InsideBlocks.reacts(s) || level.gameEvents().entityInsideBlock(this, p)) {
-            BlockBehaviors.of(s).entityInside(s, level, p, this);
+        if (shape == null || BoxTraversal.touches(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, shape)) {
+            insideStep = step;
+            if (insideEffects != null) insideEffects.advanceStep(step);
+            // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
+            if (!heard || !org.domi.furnace.server.block.InsideBlocks.reacts(s) || level.gameEvents().entityInsideBlock(this, p)) {
+                BlockBehaviors.of(s).entityInside(s, level, p, this);
+            }
+            onInsideBlock(s);
         }
-        onInsideBlock(s);
-        return B.is(s, LAVA) || B.isTag(s, "minecraft:fire");
+        int f = level.getFluidState(p);
+        if (Fluids.isEmpty(f) || !BoxTraversal.touchesFluid(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, FluidTicker.height(f, level, p))) return;
+        insideStep = step;
+        var effects = insideEffects();
+        effects.advanceStep(step);
+        if (Fluids.isWater(f)) {
+            effects.apply(InsideBlockEffectApplier.Type.EXTINGUISH, p);
+        } else {
+            lastLavaContact = p;   // Paper
+            effects.apply(InsideBlockEffectApplier.Type.LAVA_IGNITE, p);
+            effects.runAfter(InsideBlockEffectApplier.Type.LAVA_IGNITE, this::lavaHurt);
+        }
     }
 
     /** 칸 하나의 entityInside 뒤에 불린다(엔더 진주가 던진 사람의 발전 과제에 쓴다). */
@@ -2523,6 +2640,43 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     public org.domi.furnace.api.text.Text getCustomName() { return (org.domi.furnace.api.text.Text) entityData.get(DATA_CUSTOM_NAME); }
+
+    // ------------------------------------------------------------------ 컴포넌트(바닐라 1.21.5 Entity.get·applyImplicitComponents)
+    // 값은 아이템 패치와 같은 정규 꼴이다(이름 = 텍스트 값, custom_data = NbtCompound, 변형 = 등록 이름).
+
+    /** applyComponentsFromItemStack: 아이템의 컴포넌트(패치 + 기본값)를 이 엔티티에 옮긴다. */
+    public final void applyComponentsFromItemStack(ItemStack stack) { applyImplicitComponents(stack); }
+
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, "minecraft:custom_name");
+        applyImplicitComponentIfPresent(stack, "minecraft:custom_data");
+    }
+
+    protected final boolean applyImplicitComponentIfPresent(ItemStack stack, String type) {
+        Object value = org.domi.furnace.server.item.ItemTools.component(stack, type);
+        return value != null && applyImplicitComponent(type, value);
+    }
+
+    /** 이 종류가 받는 컴포넌트면 넣고 true. 하위 클래스는 자기 것을 먼저 보고 super 로 넘긴다. */
+    protected boolean applyImplicitComponent(String type, Object value) {
+        switch (type) {
+            case "minecraft:custom_name" -> setCustomName(org.domi.furnace.server.item.Codecs.text(value));
+            case "minecraft:custom_data" -> customData = (NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.copy(value);
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    public final void setComponent(String type, Object value) { applyImplicitComponent(type, value); }
+
+    /** 바닐라 Entity.get(DataComponentType): 없으면 null. */
+    public Object component(String type) {
+        return switch (type) {
+            case "minecraft:custom_name" -> hasCustomName() ? org.domi.furnace.server.item.Codecs.textValue(getCustomName()) : null;
+            case "minecraft:custom_data" -> customData;
+            default -> null;
+        };
+    }
 
     /** setCustomName(null = 지움). */
     public void setCustomName(org.domi.furnace.api.text.Text name) {
@@ -2616,7 +2770,6 @@ public abstract non-sealed class Entity implements Rider {
             if (!wasTouchingWater && !firstTick) doWaterSplashEffect();
             resetFallDistance();
             wasTouchingWater = true;
-            clearFire();
         } else {
             wasTouchingWater = false;
         }
@@ -2817,7 +2970,7 @@ public abstract non-sealed class Entity implements Rider {
         rot.add(yRot);
         rot.add(xRot);
         tag.put("Rotation", rot);
-        tag.putFloat("FallDistance", fallDistance);
+        tag.putDouble("fall_distance", fallDistance);
         tag.putShort("Fire", (short) remainingFireTicks);
         tag.putShort("Air", (short) (int) (Integer) entityData.get(DATA_AIR_SUPPLY));
         tag.putBoolean("OnGround", onGround);
@@ -2828,6 +2981,7 @@ public abstract non-sealed class Entity implements Rider {
         if (isCustomNameVisible()) tag.putBoolean("CustomNameVisible", true);
         if (isSilent()) tag.putBoolean("Silent", true);
         if (isNoGravity()) tag.putBoolean("NoGravity", true);
+        if (customData != null && !customData.tags().isEmpty()) tag.putCompound("data", customData);
         if (hasGlowingTag) tag.putBoolean("Glowing", true);
         int frozen = (Integer) entityData.get(DATA_TICKS_FROZEN);
         if (frozen > 0) tag.putInt("TicksFrozen", frozen);
@@ -2900,7 +3054,7 @@ public abstract non-sealed class Entity implements Rider {
         yRotO = yRot;
         xRotO = xRot;
         syncLoadedRotation();
-        fallDistance = tag.getFloat("FallDistance");
+        fallDistance = tag.getDouble("fall_distance");
         remainingFireTicks = tag.getShort("Fire");
         if (tag.contains("Air")) entityData.set(DATA_AIR_SUPPLY, (int) tag.getShort("Air"));
         onGround = tag.getBoolean("OnGround");
@@ -2916,6 +3070,7 @@ public abstract non-sealed class Entity implements Rider {
         setCustomNameVisible(tag.getBoolean("CustomNameVisible"));
         entityData.set(DATA_SILENT, tag.getBoolean("Silent"));
         entityData.set(DATA_NO_GRAVITY, tag.getBoolean("NoGravity"));
+        customData = tag.tags().get("data") instanceof NbtCompound c ? c : null;
         setGlowingTag(tag.getBoolean("Glowing"));
         entityData.set(DATA_TICKS_FROZEN, tag.getIntOr0("TicksFrozen"));
         hasVisualFire = tag.getBoolean("HasVisualFire");
@@ -3037,6 +3192,9 @@ public abstract non-sealed class Entity implements Rider {
     protected abstract void addAdditionalSaveData(NbtCompound tag);
 
     protected abstract void readAdditionalSaveData(NbtCompound tag);
+
+    /** {@link #uuidToInts} 의 반대. */
+    public static UUID uuidFromInts(int[] u) { return new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL); }
 
     static int[] uuidToInts(UUID u) {
         long m = u.getMostSignificantBits(), l = u.getLeastSignificantBits();

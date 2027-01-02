@@ -1,7 +1,7 @@
-// 1.21.4 바닐라 BlockGetter.boxTraverseBlocks 와 AABB.collidedAlongVector: 몸통이 지나온 길의 칸과, 그 길이 블록 모양에 닿았는지.
+// 1.21.8 바닐라 BlockGetter.boxTraverseBlocks 와 AABB.collidedAlongVector: 몸통이 지나온 길의 칸과, 그 길이 블록 모양에 닿았는지.
 package org.domi.furnace.server.entity;
 
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -19,28 +19,62 @@ final class BoxTraversal {
         return !(dx * dx + dy * dy + dz * dz < SHORT_SQR);
     }
 
-    /** 지나간 칸: 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순), 길면 지나온 길의 칸부터. */
-    static Iterable<Pos> passed(double fx, double fy, double fz, double tx, double ty, double tz, AABB box) {
-        if (isLong(fx, fy, fz, tx, ty, tz)) return cells(fx, fy, fz, tx, ty, tz, box);
-        int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
-        int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
-        var out = new java.util.ArrayList<Pos>((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1));
-        for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) out.add(new Pos(x, y, z));
-        return out;
+    /** 축별로 나눈 이동 한 조각. */
+    interface Segment {
+        void accept(double fx, double fy, double fz, double tx, double ty, double tz);
     }
 
-    /** 길게 움직였을 때의 칸 순서: 몸통의 작은 쪽 모서리가 지나온 길의 칸(17번까지), 그다음 몸통이 지금 걸친 칸. */
-    static Iterable<Pos> cells(double fx, double fy, double fz, double tx, double ty, double tz, AABB box) {
+    /** checkInsideBlocks 의 axisStepOrder: Y, 그다음 |x| < |z| 면 Z·X, 아니면 X·Z. 움직임이 없으면 그대로 한 조각. */
+    static void byAxis(double fx, double fy, double fz, double tx, double ty, double tz, Segment out) {
         double dx = tx - fx, dy = ty - fy, dz = tz - fz;
-        LinkedHashSet<Pos> out = new LinkedHashSet<>();
-        alongTravel((x0, y0, z0, x1, y1, z1) -> {
-            for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) out.add(new Pos(x, y, z));
-            return true;
-        }, box.minX() - dx, box.minY() - dy, box.minZ() - dz, box.minX(), box.minY(), box.minZ(), box);
+        if (!(dx * dx + dy * dy + dz * dz > 0.0)) {
+            out.accept(fx, fy, fz, tx, ty, tz);
+            return;
+        }
+        if (dy != 0.0) out.accept(fx, fy, fz, fx, ty, fz);
+        if (Math.abs(dx) < Math.abs(dz)) {
+            if (dz != 0.0) out.accept(fx, ty, fz, fx, ty, tz);
+            if (dx != 0.0) out.accept(fx, ty, tz, tx, ty, tz);
+        } else {
+            if (dx != 0.0) out.accept(fx, ty, fz, tx, ty, fz);
+            if (dz != 0.0) out.accept(tx, ty, fz, tx, ty, tz);
+        }
+    }
+
+    /** 칸 하나와 걸음 번호. 거짓이면 그만 걷는다. */
+    interface Step {
+        boolean visit(Pos pos, int step);
+    }
+
+    /**
+     * BlockGetter.forEachBlockIntersectedBetween: 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순, 걸음 0), 길면 몸통의 작은 쪽
+     * 모서리가 지나온 길의 칸(걸음 1부터), 그다음 지금 걸친 칸 가운데 남은 것(마지막 걸음 + 1).
+     */
+    static void forEach(double fx, double fy, double fz, double tx, double ty, double tz, AABB box, Step out) {
         int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
         int x1 = floor(box.maxX()), y1 = floor(box.maxY()), z1 = floor(box.maxZ());
-        for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) out.add(new Pos(x, y, z));
-        return out;
+        if (!isLong(fx, fy, fz, tx, ty, tz)) {
+            for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+                if (!out.visit(new Pos(x, y, z), 0)) return;
+            }
+            return;
+        }
+        double dx = tx - fx, dy = ty - fy, dz = tz - fz;
+        HashSet<Pos> seen = new HashSet<>();
+        int[] last = {0};
+        boolean done = alongTravel((cx0, cy0, cz0, cx1, cy1, cz1, step) -> {
+            last[0] = step;
+            for (int x = cx0; x <= cx1; x++) for (int y = cy0; y <= cy1; y++) for (int z = cz0; z <= cz1; z++) {
+                Pos p = new Pos(x, y, z);
+                if (seen.add(p) && !out.visit(p, step)) return false;
+            }
+            return true;
+        }, box.minX() - dx, box.minY() - dy, box.minZ() - dz, box.minX(), box.minY(), box.minZ(), box);
+        if (!done) return;
+        for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+            Pos p = new Pos(x, y, z);
+            if (!seen.contains(p) && !out.visit(p, last[0] + 1)) return;
+        }
     }
 
     /**
@@ -53,7 +87,7 @@ final class BoxTraversal {
         double sx = ex - (tx - fx), sy = ey - (ty - fy), sz = ez - (tz - fz);
         // 걸을 수 있는 가장 넓은 상자가 드는 구역이 모두 비었으면 걷지 않아도 안다
         if (level.onlyAir(low(sx, ex), low(sy, ey), low(sz, ez), high(sx, ex, box.getXsize()), high(sy, ey, box.getYsize()), high(sz, ez, box.getZsize()), true)) return true;
-        return alongTravel((x0, y0, z0, x1, y1, z1) -> level.onlyAir(x0, y0, z0, x1, y1, z1, false), sx, sy, sz, ex, ey, ez, box);
+        return alongTravel((x0, y0, z0, x1, y1, z1, step) -> level.onlyAir(x0, y0, z0, x1, y1, z1, false), sx, sy, sz, ex, ey, ez, box);
     }
 
     /** 한 축에서 {@link #alongTravel} 이 닿을 수 있는 가장 낮은·높은 칸: 출발 칸에서 걸음 수(17)까지, 도착 칸을 한 칸 넘게 지나치지 않는다. */
@@ -65,7 +99,7 @@ final class BoxTraversal {
 
     /** 길에서 만난 칸 묶음(양 끝 포함) 하나. 거짓이면 그만 걷는다. */
     private interface CellBox {
-        boolean visit(int x0, int y0, int z0, int x1, int y1, int z1);
+        boolean visit(int x0, int y0, int z0, int x1, int y1, int z1, int step);
     }
 
     /** 끝까지 걸었으면 참. */
@@ -102,7 +136,7 @@ final class BoxTraversal {
             int x1 = floor(Math.clamp(hit[0], x + (double) 1.0E-5F, x + 1.0 - 1.0E-5F) + box.getXsize());
             int y1 = floor(Math.clamp(hit[1], y + (double) 1.0E-5F, y + 1.0 - 1.0E-5F) + box.getYsize());
             int z1 = floor(Math.clamp(hit[2], z + (double) 1.0E-5F, z + 1.0 - 1.0E-5F) + box.getZsize());
-            if (!out.visit(x, y, z, x1, y1, z1)) return false;
+            if (!out.visit(x, y, z, x1, y1, z1, steps)) return false;
         }
         return true;
     }
@@ -118,6 +152,14 @@ final class BoxTraversal {
             if (grown.contains(ex, ey, ez) || grown.contains(cx, cy, cz) || grown.clip(cx, cy, cz, ex, ey, ez) != null) return true;
         }
         return false;
+    }
+
+    /** collidedWithFluid: 출발 자리 몸통이 지나온 길이 칸 바닥에서 height 까지의 유체 상자에 닿았는가. */
+    static boolean touchesFluid(AABB bb, double fx, double fy, double fz, double tx, double ty, double tz, Pos p, double height) {
+        double cx = mid(bb.minX(), bb.maxX()), cy = mid(bb.minY(), bb.maxY()), cz = mid(bb.minZ(), bb.maxZ());
+        double ex = cx + (tx - fx), ey = cy + (ty - fy), ez = cz + (tz - fz);
+        AABB grown = new AABB(p.x(), p.y(), p.z(), p.x() + 1, p.y() + height, p.z() + 1).inflate(bb.getXsize() * 0.5, bb.getYsize() * 0.5, bb.getZsize() * 0.5);
+        return grown.contains(ex, ey, ez) || grown.contains(cx, cy, cz) || grown.clip(cx, cy, cz, ex, ey, ez) != null;
     }
 
     private static double mid(double a, double b) { return a + 0.5 * (b - a); }

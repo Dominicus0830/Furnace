@@ -269,9 +269,9 @@ public final class TemplatePlacer {
             org.domi.furnace.server.net.io.nbt.NbtList rot = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
             rot.add(newYaw); rot.add(xRot);
             nbt.put("Rotation", rot);
-            if (nbt.contains("TileX")) {
+            if (nbt.contains("block_pos")) {
                 // 블록에 붙는 엔티티(액자·그림·끈 매듭): 바닐라 moveTo → setPos 가 붙은 칸을 BlockPos.containing(새 위치)로 다시 정한다
-                nbt.putInt("TileX", (int) Math.floor(wx)); nbt.putInt("TileY", (int) Math.floor(wy)); nbt.putInt("TileZ", (int) Math.floor(wz));
+                nbt.putIntArray("block_pos", new int[] {(int) Math.floor(wx), (int) Math.floor(wy), (int) Math.floor(wz)});
             }
             String eid = nbt.tags().get("id") instanceof String sid ? sid : "";
             // finalizeEntities 이고 몹이면: 만들어 moveTo → finalizeSpawn(world, …, STRUCTURE) → addFreshEntityWithPassengers(T-221)

@@ -11,7 +11,7 @@ public class LavaCauldronBlock extends AbstractCauldronBlock {
     public LavaCauldronBlock(int block) { super(block, CauldronInteraction.LAVA); }
 
     @Override
-    protected double getContentHeight(int state) { return 0.9375; }
+    public double getContentHeight(int state) { return 0.9375; }
 
     @Override
     public boolean isFull(int state) { return true; }
@@ -19,7 +19,9 @@ public class LavaCauldronBlock extends AbstractCauldronBlock {
     /** entityInside: 내용물에 든 엔티티는 용암에 닿는다(lavaHurt). */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
-        if (isEntityInsideContent(state, pos, entity)) entity.lavaHurt();
+        var effects = entity.insideEffects();
+        effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE, pos);
+        effects.runAfter(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE, entity::lavaHurt);
     }
 
     /** entityInside 의 플레이어 쪽: 내용물에 든 플레이어는 용암에 닿는다. */

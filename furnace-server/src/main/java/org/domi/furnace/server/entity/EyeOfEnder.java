@@ -13,6 +13,7 @@ public class EyeOfEnder extends Entity {
 
     public static final int DATA_ITEM_STACK = EntityDataIds.EyeOfEnder_DATA_ITEM_STACK;
     private double tx, ty, tz;
+    private boolean hasTarget;
     private int life;
     private boolean surviveAfterDeath;
 
@@ -60,6 +61,7 @@ public class EyeOfEnder extends Entity {
             ty = pos.y();
             tz = pos.z();
         }
+        hasTarget = true;
         if (resetLife) {
             life = 0;
             surviveAfterDeath = random.nextInt(5) > 0;
@@ -78,24 +80,19 @@ public class EyeOfEnder extends Entity {
         super.tick();
         double mx = vx(), my = vy(), mz = vz();
         double nx = x() + mx, ny = y() + my, nz = z() + mz;
-        double h = Math.sqrt(mx * mx + mz * mz);
-        setXRot(Projectile.lerpRotation(xRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(my, h) * (double) (180.0F / (float) Math.PI))));
-        setYRot(Projectile.lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mx, mz) * (double) (180.0F / (float) Math.PI))));
-        double ddx = tx - nx, ddz = tz - nz;
-        float dist = (float) Math.sqrt(ddx * ddx + ddz * ddz);
-        float ang = (float) org.domi.furnace.server.entity.ai.control.Mth.atan2(ddz, ddx);
-        double speed = h + (dist - h) * 0.0025;
-        double vyy = my;
-        if (dist < 1.0F) {
-            speed *= 0.8;
-            vyy *= 0.8;
-        }
-        int dir = y() < ty ? 1 : -1;
-        setDeltaMovement(Math.cos(ang) * speed, vyy + (dir - vyy) * 0.015F, Math.sin(ang) * speed);
-        // 바닐라는 서버에서도 입자 호출의 인자(random.nextDouble() 두 번)를 평가한다: 물 밖이면 틱마다 엔티티 난수 두 번 소모
-        if (!isInWater()) {
-            random.nextDouble();
-            random.nextDouble();
+        if (hasTarget) {
+            double ddx = tx - nx, ddz = tz - nz;
+            double dist = Math.sqrt(ddx * ddx + ddz * ddz);
+            double h = Math.sqrt(mx * mx + mz * mz);
+            double speed = h + 0.0025 * (dist - h);
+            double vyy = my;
+            if (dist < 1.0) {
+                speed *= 0.8;
+                vyy *= 0.8;
+            }
+            double dir = ny - my < ty ? 1.0 : -1.0;
+            double k = speed / dist;
+            setDeltaMovement(ddx * k, vyy + (dir - vyy) * 0.015, ddz * k);
         }
         setPos(nx, ny, nz);
         life++;

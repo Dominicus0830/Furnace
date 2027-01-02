@@ -23,9 +23,13 @@ public final class InsideBlocks {
     /** 이 상태의 블록이 이벤트를 부르는가. */
     public static boolean reacts(int state) { return REACTS.get(B.behavior(state).getClass()); }
 
-    /** 닿았는지 볼 모양(바닐라 getEntityInsideCollisionShape). 한 칸 전체면 null — 엔드 차원문과 철사 덫만 제 모양을 쓴다. */
+    /** 닿았는지 볼 모양(바닐라 getEntityInsideCollisionShape). 한 칸 전체면 null. 가마솥은 몸체에 내용물 기둥을 더한 모양. */
     public static Shape shape(int state, BlockLevel level, Pos pos) {
         BlockBehavior b = B.behavior(state);
+        if (b instanceof LavaCauldronBlock || b instanceof LayeredCauldronBlock) {
+            double top = b instanceof LayeredCauldronBlock lay ? lay.getContentHeight(state) : 0.9375;
+            return Shape.or(b.getShape(state, level, pos), Shape.box(0.125, 0.25, 0.125, 0.875, top, 0.875));
+        }
         return b instanceof EndPortalBlock || b instanceof TripWireBlock ? b.getShape(state, level, pos) : null;
     }
 

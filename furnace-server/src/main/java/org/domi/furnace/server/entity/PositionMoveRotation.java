@@ -17,7 +17,7 @@ public record PositionMoveRotation(double x, double y, double z, double vx, doub
         double py = (relatives & Relative.Y) != 0 ? from.y : 0.0;
         double pz = (relatives & Relative.Z) != 0 ? from.z : 0.0;
         float yr = ((relatives & Relative.Y_ROT) != 0 ? from.yRot : 0.0F) + change.yRot;
-        float xr = ((relatives & Relative.X_ROT) != 0 ? from.xRot : 0.0F) + change.xRot;
+        float xr = Math.clamp(((relatives & Relative.X_ROT) != 0 ? from.xRot : 0.0F) + change.xRot, -90.0F, 90.0F);   // 1.21.5~: 고개 각은 -90~90
         double dx = from.vx, dy = from.vy, dz = from.vz;
         if ((relatives & Relative.ROTATE_DELTA) != 0) {
             float ax = (float) Math.toRadians(from.xRot - xr);

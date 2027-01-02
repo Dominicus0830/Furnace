@@ -86,7 +86,7 @@ public class BedBlock extends HorizontalDirectionalBlock {
     public static boolean canSetSpawn(BlockLevel level) { return level.dimensionType().bedWorks(); }
 
     @Override
-    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, float fallDistance) {
+    public void fallOn(BlockLevel level, int state, Pos pos, org.domi.furnace.server.entity.Entity entity, double fallDistance) {
         super.fallOn(level, state, pos, entity, fallDistance * 0.5F);
     }
 

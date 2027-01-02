@@ -522,7 +522,7 @@ public final class PlayerData {
      * Sleeping* 은 Furnace 가 쓰지 않지만 바닐라 파일에 남아 있으면 바닐라로 돌아갔을 때 그 자리에서 자는 상태가 된다.
      */
     private static final String[] VITALS_KEYS = {"active_effects", "TicksFrozen", "current_explosion_impact_pos", "Silent", "NoGravity",
-            "CustomNameVisible", "Glowing", "HasVisualFire", "SleepingX", "SleepingY", "SleepingZ", "ShoulderEntityLeft", "ShoulderEntityRight",
+            "CustomNameVisible", "Glowing", "HasVisualFire", "sleeping_pos", "ShoulderEntityLeft", "ShoulderEntityRight",
             "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock", "Paper.FrictionState",
             "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
             "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "enteredNetherPosition", "Tags", "BukkitValues"};
@@ -554,8 +554,11 @@ public final class PlayerData {
         root.putInt("DataVersion", DATA_VERSION);
         if (!root.contains("Dimension")) root.putString("Dimension", "minecraft:overworld");
         root.tags().remove(FURNACE_CRAFTING);
+        root.tags().remove("equipment");
         if (items != null) {
             root.putList("Inventory", vanillaInventoryToNbt(slots));
+            NbtCompound worn = equipmentToNbt(slots);
+            if (!worn.tags().isEmpty()) root.putCompound("equipment", worn);
             NbtList crafting = craftingToNbt(slots);
             if (crafting.size() > 0) root.putList(FURNACE_CRAFTING, crafting);
         } else {
@@ -662,14 +665,10 @@ public final class PlayerData {
     private static NbtList vanillaInventoryToNbt(ItemStack[] slots) {
         NbtList inventory = new NbtList(NbtIo.TAG_COMPOUND);
         if (slots == null) return inventory;
-        // 바닐라 Inventory.save 순서: 주 인벤토리(0..35) → 방어구(100..103) → 왼손(-106)
-        int[] order = new int[41];
-        int n = 0;
-        for (int v = 0; v <= 35; v++) order[n++] = vanillaToWindowSlot(v);
-        for (int v = 100; v <= 103; v++) order[n++] = vanillaToWindowSlot(v);
-        order[n] = 45;
-        for (int window : order) {
-            if (window < 0 || window >= slots.length) continue;
+        // 바닐라 Inventory.save: 주 인벤토리(0..35)만. 방어구·왼손은 equipment
+        for (int v = 0; v <= 35; v++) {
+            int window = vanillaToWindowSlot(v);
+            if (window >= slots.length) continue;
             ItemStack stack = slots[window];
             if (stack == null || stack.isEmpty()) continue;
             NbtCompound it = vanillaItem(stack);
@@ -772,6 +771,21 @@ public final class PlayerData {
         return out;
     }
 
+    /** EntityEquipment 로 저장하는 창 칸(PlayerEquipment: 발·다리·가슴·머리·왼손)과 이름. */
+    private static final int[] WORN_WINDOWS = {8, 7, 6, 5, 45};
+    private static final String[] WORN_NAMES = {"feet", "legs", "chest", "head", "offhand"};
+
+    private static NbtCompound equipmentToNbt(ItemStack[] slots) {
+        NbtCompound worn = new NbtCompound();
+        if (slots == null) return worn;
+        for (int i = 0; i < WORN_WINDOWS.length; i++) {
+            ItemStack stack = WORN_WINDOWS[i] < slots.length ? slots[WORN_WINDOWS[i]] : null;
+            NbtCompound it = stack == null || stack.isEmpty() ? null : vanillaItem(stack);
+            if (it != null) worn.putCompound(WORN_NAMES[i], it);
+        }
+        return worn;
+    }
+
     private static NbtList craftingToNbt(ItemStack[] slots) {
         NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
         if (slots == null) return list;
@@ -800,6 +814,12 @@ public final class PlayerData {
                     int window = vanillaToWindowSlot(b);
                     if (s != null && window >= 0) slots[window] = s;
                 }
+            }
+        }
+        if (root.tags().get("equipment") instanceof NbtCompound worn) {
+            for (int i = 0; i < WORN_WINDOWS.length; i++) {
+                ItemStack s = worn.tags().get(WORN_NAMES[i]) instanceof NbtCompound e ? vanillaStack(e) : null;
+                if (s != null) slots[WORN_WINDOWS[i]] = s;
             }
         }
         if (root.contains(FURNACE_CRAFTING)) {
