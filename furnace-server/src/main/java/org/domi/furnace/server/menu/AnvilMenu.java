@@ -45,11 +45,11 @@ public class AnvilMenu extends ItemCombinerMenu {
 
     @Override protected boolean isValidBlock() { return access.stillBlock(); }
 
-    @Override public boolean mayPickup(MenuPlayer p, boolean hasStack) { return (p.isCreative() || p.experienceLevel() >= cost.get()) && cost.get() >= 0 && hasStack; }   // CraftBukkit: 비용 0 도 꺼낼 수 있다(무료 아이템)
+    @Override public boolean mayPickup(MenuPlayer p, boolean hasStack) { return (p.instabuild() || p.experienceLevel() >= cost.get()) && cost.get() >= 0 && hasStack; }   // CraftBukkit: 비용 0 도 꺼낼 수 있다(무료 아이템)
 
     @Override
     public void onTake(MenuPlayer p, ItemStack stack) {
-        if (!p.isCreative()) p.giveExperienceLevels(-cost.get());
+        if (!p.instabuild()) p.giveExperienceLevels(-cost.get());
         inputSlots.set(0, ItemStack.EMPTY);
         if (repairItemCountCost > 0) {
             ItemStack add = inputSlots.get(1);
@@ -59,7 +59,7 @@ public class AnvilMenu extends ItemCombinerMenu {
             inputSlots.set(1, ItemStack.EMPTY);
         }
         cost.set(0);
-        access.anvilUsed(p.isCreative());
+        access.anvilUsed(p.instabuild());
     }
 
     private static int repairCost(ItemStack s) { return ItemTools.component(s, "minecraft:repair_cost") instanceof Number n ? n.intValue() : 0; }
@@ -149,7 +149,7 @@ public class AnvilMenu extends ItemCombinerMenu {
                     lvl = existing == lvl ? lvl + 1 : Math.max(lvl, existing);
                     var def = player.enchantment(ench);
                     boolean canApply = player.enchantmentSupports(ench, input);
-                    if (player.isCreative() || "minecraft:enchanted_book".equals(ItemTools.itemName(input))) canApply = true;
+                    if (player.instabuild() || "minecraft:enchanted_book".equals(ItemTools.itemName(input))) canApply = true;
                     for (String other : mutable.keySet()) {
                         if (!other.equals(ench) && !player.enchantmentsCompatible(ench, other)) {
                             canApply = false;
@@ -188,7 +188,7 @@ public class AnvilMenu extends ItemCombinerMenu {
         cost.set(total);
         if (levelCost <= 0) result = ItemStack.EMPTY;
         if (renameCost == levelCost && renameCost > 0 && cost.get() >= maximumRepairCost) cost.set(maximumRepairCost - 1);
-        if (cost.get() >= maximumRepairCost && !player.isCreative()) result = ItemStack.EMPTY;
+        if (cost.get() >= maximumRepairCost && !player.instabuild()) result = ItemStack.EMPTY;
         if (!result.isEmpty()) {
             int rc = repairCost(result);
             if (rc < repairCost(addition)) rc = repairCost(addition);

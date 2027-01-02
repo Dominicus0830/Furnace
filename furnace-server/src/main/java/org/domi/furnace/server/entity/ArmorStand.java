@@ -289,7 +289,7 @@ public class ArmorStand extends LivingEntity {
             return true;
         }
         var inv = p.inventory();
-        if (p.vitals().isCreative() && cur.isEmpty() && !held.isEmpty()) {
+        if (p.vitals().instabuild() && cur.isEmpty() && !held.isEmpty()) {
             setItemSlot(slot, held.withCount(1));
             return true;
         }
@@ -335,7 +335,7 @@ public class ArmorStand extends LivingEntity {
         if (!canBreak && !alwaysKills) return false;
         // 바닐라·Paper 는 source.getEntity()(원인 엔티티 — 창조 모드 플레이어가 쏜 화살도 창조 모드 파괴)로 본다
         if (attacker instanceof Player pl && (pl.gameMode() == org.domi.furnace.server.world.GameMode.ADVENTURE || pl.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR)) return false;
-        if (attacker instanceof Player pl && pl.vitals().isCreative()) {
+        if (attacker instanceof Player pl && pl.vitals().instabuild()) {
             playBrokenSound();
             showBreakingParticles();
             kill(source, attacker);

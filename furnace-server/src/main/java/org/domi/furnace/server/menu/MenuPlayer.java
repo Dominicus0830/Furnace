@@ -9,6 +9,9 @@ public interface MenuPlayer {
     /** abilities.instabuild(크리에이티브) — CLONE·드래그 3번 유형·결속 저주 무시에 쓴다. */
     boolean isCreative();
 
+    /** abilities.instabuild(바닐라 hasInfiniteMaterials). 비용·재료를 보는 곳은 게임 모드가 아니라 이것을 쓴다. */
+    default boolean instabuild() { return isCreative(); }
+
     boolean isSpectator();
 
     /** 바닐라 !isAlive() — 죽었거나 죽어 가는 중. */

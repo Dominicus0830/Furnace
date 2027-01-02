@@ -335,7 +335,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                     return true;
                 }
                 if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
-                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.hasInfiniteMaterials())) {
+                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.vitals().isCreative())) {
                     hurtHeldItem(p, hand, held, 1);
                     playSound("item.armor.unequip_wolf", 1.0F, 1.0F);
                     ItemStack body = getItemBySlot(EquipmentSlot.BODY);

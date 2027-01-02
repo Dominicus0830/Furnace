@@ -154,7 +154,7 @@ public final class Consuming {
         if (n.equals("minecraft:ominous_bottle")) {   // OminousBottleItem.finishUsingItem: super(음식)를 부르지 않는다
             consumeTrigger(p, s);   // 사용 통계(used)도 여기서 오른다
             ItemEffects.ominousBottleDrunk(p, region == null ? null : region.level(), s);
-            if (!v.isCreative()) inv.update(ws, s, s.withCount(s.count() - 1));
+            if (!v.instabuild()) inv.update(ws, s, s.withCount(s.count() - 1));
             return;
         }
         if (n.equals("minecraft:potion")) {
@@ -194,7 +194,7 @@ public final class Consuming {
             case "minecraft:milk_bucket" -> { v.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.MILK); leftover = "minecraft:bucket"; }
             default -> { }
         }
-        boolean creative = v.isCreative();
+        boolean creative = v.instabuild();
         if (!creative) {
             ItemStack rest = s.withCount(s.count() - 1);
             inv.update(ws, s, rest);
@@ -255,7 +255,7 @@ public final class Consuming {
             if (i.effect().isInstantaneous()) instant.add(i);
             else v.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
         }
-        boolean creative = v.isCreative();
+        boolean creative = v.instabuild();
         ItemStack rest = creative ? s : s.withCount(s.count() - 1);
         if (!creative) inv.update(ws, s, rest);
         for (MobEffectInstance i : instant) ThrownPotion.applyInstant(p, i, 1.0, null, p);   // 피해 물약은 indirectMagic(마신 플레이어) — pvp 가 꺼져 있으면 안 맞는다

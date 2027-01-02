@@ -48,7 +48,7 @@ public class DecoratedPotBlock extends BaseEntityBlock {
             be.wobble(DecoratedPotBlockEntity.WOBBLE_POSITIVE, level);
             player.awardStat("minecraft:used:" + ItemTools.itemName(stack));
             ItemStack one = stack.withCount(1);   // consumeAndReturn(1, player)
-            if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+            if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
             float fill;
             if (in.isEmpty()) {
                 be.setTheItem(one, level);

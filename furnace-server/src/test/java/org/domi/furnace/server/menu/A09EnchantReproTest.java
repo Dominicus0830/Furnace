@@ -107,4 +107,14 @@ class A09EnchantReproTest {
         assertTrue(checked > 0);
         assertEquals(0, mismatches, "시드가 넘칠 때 바닐라와 다른 목록 " + mismatches + "/" + checked);
     }
+
+    /** ItemStack.isEnchantable 은 max_damage 만 본다(부서지지 않는 칼도 된다). 늑대 갑옷(AnimalArmorItem)은 안 된다. */
+    @Test
+    void unbreakableIsEnchantableButWolfArmorIsNot() throws Exception {
+        open(12345);
+        menu.getSlot(0).set(ItemTools.with(it("diamond_sword", 1), "minecraft:unbreakable", java.util.Map.of()));
+        assertTrue(menu.costs[2] > 0);
+        menu.getSlot(0).set(it("wolf_armor", 1));
+        assertEquals(0, menu.costs[0] + menu.costs[1] + menu.costs[2]);
+    }
 }

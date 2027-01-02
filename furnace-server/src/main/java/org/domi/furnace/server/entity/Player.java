@@ -1594,8 +1594,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void tickDropSpam() { dropSpam.updateAndGet(v -> v > 0 ? v - 1 : 0); }
 
-    /** hasInfiniteMaterials: 크리에이티브. */
-    public boolean hasInfiniteMaterials() { return gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE; }
+    /** hasInfiniteMaterials: abilities.instabuild(게임 모드가 아니라 능력 값 — 플러그인이 능력만 바꿀 수 있다). */
+    public boolean hasInfiniteMaterials() { return vitals().instabuild(); }
 
     /** LivingEntity.take(entity, count): 그 엔티티를 보는 플레이어들에게 줍는 동작(take_item_entity). 제거되기 전에 부른다. */
     public void take(Entity e, int count) {

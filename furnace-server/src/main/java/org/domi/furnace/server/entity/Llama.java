@@ -94,7 +94,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 
     public Llama caravanTail() { return caravanTail; }
 
-    public int variant() { return Math.floorMod((Integer) entityData.get(DATA_VARIANT_ID), 4); }
+    public int variant() { return Math.clamp((Integer) entityData.get(DATA_VARIANT_ID), 0, 3); }   // ByIdMap CLAMP
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
 

@@ -68,7 +68,10 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     private static boolean isEnchantable(ItemStack s) {
         if (s.isEmpty() || !EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty()) return false;
         if ("minecraft:book".equals(ItemTools.itemName(s))) return s.count() == 1;
-        return Stacks.maxStack(s) == 1 && ItemTools.isDamageable(s);
+        // Item.isEnchantable: 한 개짜리이고 max_damage 가 있다(부서지지 않음·damage 없음은 보지 않는다). 동물 갑옷(늑대 갑옷)은 안 된다
+        String name = ItemTools.itemName(s);
+        if (name.equals("minecraft:wolf_armor")) return false;
+        return Stacks.maxStack(s) == 1 && ItemTools.component(s, "minecraft:max_damage") != null;
     }
 
     /** EnchantmentHelper.getEnchantmentCost(random, slot, power, stack). */
@@ -160,14 +163,14 @@ public class EnchantmentMenu extends AbstractContainerMenu {
         if (id < 0 || id >= costs.length) return false;
         ItemStack item = enchantSlots.get(0), lapis = enchantSlots.get(1);
         int cost = id + 1;
-        if ((lapis.isEmpty() || lapis.count() < cost) && !player.isCreative()) return false;
-        if (costs[id] <= 0 || item.isEmpty() || (player.experienceLevel() < cost || player.experienceLevel() < costs[id]) && !player.isCreative()) return false;
+        if ((lapis.isEmpty() || lapis.count() < cost) && !player.instabuild()) return false;
+        if (costs[id] <= 0 || item.isEmpty() || (player.experienceLevel() < cost || player.experienceLevel() < costs[id]) && !player.instabuild()) return false;
         List<Enchantments.TableEnchant> list = getEnchantmentList(item, id, costs[id]);
         if (!list.isEmpty()) {
             var chosen = new java.util.LinkedHashMap<String, Integer>();
             for (var e : list) chosen.merge(e.id(), e.level(), Math::max);
             var apply = player.enchantItem(this, blockPos, item, id, costs[id], chosen);   // 플러그인 EnchantItemEvent
-            if (apply == null || apply.enchants().isEmpty() || apply.expLevelCost() > player.experienceLevel() && !player.isCreative()) return true;
+            if (apply == null || apply.enchants().isEmpty() || apply.expLevelCost() > player.experienceLevel() && !player.instabuild()) return true;
             player.onEnchantmentPerformed(cost);
             ItemStack target = item;
             if ("minecraft:book".equals(ItemTools.itemName(item))) {
@@ -180,7 +183,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             }
             enchantSlots.set(0, target);
             player.awardStat("minecraft:enchant_item", 1);
-            if (!player.isCreative()) {
+            if (!player.instabuild()) {
                 ItemStack rest = lapis.withCount(lapis.count() - cost);
                 enchantSlots.set(1, rest.isEmpty() ? ItemStack.EMPTY : rest);
             }

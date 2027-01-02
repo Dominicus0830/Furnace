@@ -47,7 +47,7 @@ public class JukeboxBlock extends BaseEntityBlock {
         // JukeboxPlayable.tryInsertIntoJukebox: jukebox_playable 아이템을 한 장 넣고 재생(통계 play_record)
         if (!(ItemTools.component(stack, "minecraft:jukebox_playable") instanceof java.util.Map<?, ?>)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         ItemStack one = stack.withCount(1);
-        if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+        if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity be) be.insert(one, player, level);
         player.awardStat("minecraft:play_record");
         return ItemInteractionResult.CONSUME;
