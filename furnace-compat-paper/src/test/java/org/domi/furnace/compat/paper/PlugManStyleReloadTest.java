@@ -105,4 +105,42 @@ class PlugManStyleReloadTest {
             assertThrows(org.bukkit.plugin.InvalidPluginException.class, () -> pm.loadPlugin(live.toFile()));
         }
     }
+
+    /** Paper 서버라고 본 관리자 플러그인의 순서: PaperPluginManagerImpl 의 instanceManager 목록에서 리플렉션으로 빼면 내려간다. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void removingFromPaperInstanceManagerListsUnloads() throws Exception {
+        Path v1 = JarCompiler.jar(tmp.resolve("v1/swap.jar"), yml("1"), Map.of("swap.SwapPlugin", plugin("1")));
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(v1).start()) {
+            PluginManager pm = Bukkit.getPluginManager();
+            Object paper = io.papermc.paper.plugin.manager.PaperPluginManagerImpl.getInstance();
+            Object instances = field(paper, "instanceManager");
+            Map<String, Plugin> names = (Map<String, Plugin>) field(instances, "lookupNames");
+            java.util.List<Plugin> list = (java.util.List<Plugin>) field(instances, "plugins");
+            Plugin old = pm.getPlugin("Swap");
+            assertEquals(old, names.get("swap"));
+            assertEquals(java.util.List.of(old), list);
+
+            pm.disablePlugin(old);
+            names.remove("swap");
+            list.removeIf(p -> p.getName().equals("Swap"));
+            assertNull(pm.getPlugin("Swap"));
+            assertTrue(list.isEmpty());
+            assertTrue(names.isEmpty());
+
+            Plugin fresh = pm.loadPlugin(server.directory().resolve("plugins/swap.jar").toFile());
+            fresh.onLoad();
+            pm.enablePlugin(fresh);
+            assertTrue(fresh.isEnabled());
+            assertNotSame(old, fresh);
+            assertFalse(io.papermc.paper.plugin.entrypoint.LaunchEntryPointHandler.INSTANCE
+                    .get(io.papermc.paper.plugin.entrypoint.Entrypoint.PLUGIN).getRegisteredProviders().iterator().hasNext());
+        }
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        Field f = owner.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(owner);
+    }
 }

@@ -26,6 +26,12 @@ public interface PluginManager {
      */
     default void enable(FurnacePlugin plugin) { throw new UnsupportedOperationException("this server cannot re-enable plugins"); }
 
+    /**
+     * 플러그인 하나를 끄고 불러온 목록에서도 뺀다(같은 jar 는 나중에 다시 불러올 수 있다). 이 서버가 불러온 플러그인이 아니면 아무 일도 없다.
+     * 이 플러그인에 기대는 다른 플러그인은 건드리지 않는다.
+     */
+    default void unload(FurnacePlugin plugin) { throw new UnsupportedOperationException("this server cannot unload plugins"); }
+
     /** 플러그인 로거의 수준을 바꾼다(서버 설정 plugins.log-level.<이름> 으로 시작값을 줄 수 있다). */
     void setLogLevel(String pluginName, java.util.logging.Level level);
 
