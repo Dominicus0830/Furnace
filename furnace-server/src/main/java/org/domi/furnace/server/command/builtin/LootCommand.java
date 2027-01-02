@@ -95,7 +95,7 @@ public final class LootCommand {
 
     public static void register(CommandDispatcher<CommandSource> d) {
         d.register(addTargets(literal("loot").requires(CommandSource.needs(2)), (node, target) -> node
-                .then(literal("fish").then(argument("loot_table", ResourceOrIdArgument.lootTable()).suggests(LootCommand::suggestTables)
+                .then(literal("fish").then(argument("loot_table", ResourceOrIdArgument.lootTable())
                         .then(argument("pos", BlockPosArgument.blockPos())
                                 .executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"), ItemStack.EMPTY, target))
                                 .then(argument("tool", ItemArgument.item())
@@ -105,7 +105,7 @@ public final class LootCommand {
                                         sourceHandItem(c.getSource(), true), target)))
                                 .then(literal("offhand").executes(c -> dropFishingLoot(c, ResourceOrIdArgument.get(c, "loot_table"), pos(c, "pos"),
                                         sourceHandItem(c.getSource(), false), target))))))
-                .then(literal("loot").then(argument("loot_table", ResourceOrIdArgument.lootTable()).suggests(LootCommand::suggestTables)
+                .then(literal("loot").then(argument("loot_table", ResourceOrIdArgument.lootTable())
                         .executes(c -> dropChestLoot(c, ResourceOrIdArgument.get(c, "loot_table"), target))))
                 .then(literal("kill").then(argument("target", EntityArgument.entity()).executes(c -> dropKillLoot(c, target))))
                 .then(literal("mine").then(argument("pos", BlockPosArgument.blockPos())
@@ -119,13 +119,6 @@ public final class LootCommand {
     private static Pos pos(CommandContext<CommandSource> c, String name) {
         int[] p = BlockPosArgument.getBlockPos(c, name);
         return new Pos(p[0], p[1], p[2]);
-    }
-
-    private static CompletableFuture<org.domi.furnace.server.command.brigadier.Suggestions> suggestTables(
-            CommandContext<CommandSource> c, org.domi.furnace.server.command.brigadier.SuggestionsBuilder b) {
-        var dp = c.getSource().getServer().dataPacks();
-        List<String> ids = dp == null || dp.loot() == null ? List.of() : new ArrayList<>(dp.loot().tables().keySet());
-        return SharedSuggestions.suggest(ids, b);
     }
 
     private static LiteralArgumentBuilder<CommandSource> addTargets(LiteralArgumentBuilder<CommandSource> root, TailProvider tail) {

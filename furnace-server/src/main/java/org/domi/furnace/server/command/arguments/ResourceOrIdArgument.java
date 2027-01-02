@@ -113,6 +113,21 @@ public final class ResourceOrIdArgument implements ArgumentType<ResourceOrIdArgu
         }
     }
 
+    /** 1.21.8: 명령 트리에 ask_server 를 달지 않고 인자 타입이 레지스트리 원소를 제안한다(클라이언트에 없는 레지스트리라 서버에 묻는다). */
+    @Override
+    public <S> java.util.concurrent.CompletableFuture<org.domi.furnace.server.command.brigadier.Suggestions> listSuggestions(
+            org.domi.furnace.server.command.brigadier.CommandContext<S> c, org.domi.furnace.server.command.brigadier.SuggestionsBuilder b) {
+        if (!(c.getSource() instanceof CommandSource source)) return org.domi.furnace.server.command.brigadier.Suggestions.empty();
+        var dp = source.getServer().dataPacks();
+        var loot = dp == null ? null : dp.loot();
+        Collection<String> ids = loot == null ? List.of() : switch (registry) {
+            case "minecraft:loot_table" -> loot.tables().keySet();
+            case "minecraft:item_modifier" -> loot.modifierIds();
+            default -> loot.predicateIds();
+        };
+        return org.domi.furnace.server.command.SharedSuggestions.suggest(List.copyOf(ids), b);
+    }
+
     @Override
     public Collection<String> getExamples() { return EXAMPLES; }
 
