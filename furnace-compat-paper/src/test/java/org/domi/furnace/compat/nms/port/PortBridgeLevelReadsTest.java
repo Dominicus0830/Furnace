@@ -112,13 +112,13 @@ class PortBridgeLevelReadsTest {
         server.execute("time set 6000");
         server.tick(2);
         assertEquals(0, LevelChunkStoragePorts.Level$getSkyDarken(level), "한낮 맑음");
-        assertTrue(LevelChunkStoragePorts.Level$isDay(level));
-        assertFalse(LevelChunkStoragePorts.Level$isNight(level));
+        assertTrue(LevelChunkStoragePorts.Level$isBrightOutside(level));
+        assertFalse(LevelChunkStoragePorts.Level$isDarkOutside(level));
         server.execute("time set 18000");
         server.tick(2);
         assertEquals(11, LevelChunkStoragePorts.Level$getSkyDarken(level), "한밤");
-        assertFalse(LevelChunkStoragePorts.Level$isDay(level));
-        assertTrue(LevelChunkStoragePorts.Level$isNight(level));
+        assertFalse(LevelChunkStoragePorts.Level$isBrightOutside(level));
+        assertTrue(LevelChunkStoragePorts.Level$isDarkOutside(level));
         assertEquals(server.internals().world().skyDarkenCached(), LevelChunkStoragePorts.Level$getSkyDarken(level));
         server.execute("time set 6000");
         server.tick(2);

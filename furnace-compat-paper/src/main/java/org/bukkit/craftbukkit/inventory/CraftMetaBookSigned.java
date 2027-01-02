@@ -5,13 +5,11 @@ package org.bukkit.craftbukkit.inventory;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.util.CraftChatMessage;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BookMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.NbtCompound;
@@ -31,8 +29,8 @@ public class CraftMetaBookSigned extends CraftMetaItem implements BookMeta {
 
     private volatile BookMeta.Spigot spigot;
 
-    CraftMetaBookSigned(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
+    CraftMetaBookSigned(ItemStack work, ItemPdc pdc) {
+        super(work, pdc);
         CraftMetaBook.normalize(this, CraftMetaBook.WRITTEN);
     }
 

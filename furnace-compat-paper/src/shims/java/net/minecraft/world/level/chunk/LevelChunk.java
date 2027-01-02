@@ -355,8 +355,8 @@ class LevelChunk {
     private synchronized void furnaceReadStoredTicks() {
         if (furnaceBlockTicks != null) return;
         var saved = org.domi.furnace.compat.nms.NmsLevelStorages.storedChunkTag(level, getPos());
-        furnaceFluidTicks = net.minecraft.world.ticks.LevelChunkTicks.load(saved.getList("fluid_ticks", 10), org.domi.furnace.compat.nms.NmsChunkTicks::fluid, getPos());
-        furnaceBlockTicks = net.minecraft.world.ticks.LevelChunkTicks.load(saved.getList("block_ticks", 10), org.domi.furnace.compat.nms.NmsChunkTicks::block, getPos());
+        furnaceFluidTicks = org.domi.furnace.compat.nms.NmsChunkTicks.stored(saved.getList("fluid_ticks", 10), net.minecraft.core.registries.BuiltInRegistries.FLUID, getPos());
+        furnaceBlockTicks = org.domi.furnace.compat.nms.NmsChunkTicks.stored(saved.getList("block_ticks", 10), net.minecraft.core.registries.BuiltInRegistries.BLOCK, getPos());
     }
 
     /** 바닐라 unpackTicks: 저장된 예약의 남은 틱을 게임 시각으로 푼다. 로드된 청크는 서버가 이미 풀었다. */

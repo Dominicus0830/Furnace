@@ -139,11 +139,12 @@ class ServerboundBridgeTest {
             sig[0] = 7;
             var rsa = java.security.KeyPairGenerator.getInstance("RSA");
             rsa.initialize(1024);
+            var hashed = net.minecraft.network.HashedStack.create(item, c -> c.hashCode());
             List<net.minecraft.network.protocol.Packet<?>> shims = List.of(
                     new net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket("me 서명", Instant.ofEpochMilli(1_700_000_000_000L), 42L,
                             new net.minecraft.commands.arguments.ArgumentSignatures(List.of(
                                     new net.minecraft.commands.arguments.ArgumentSignatures.Entry("action", new net.minecraft.network.chat.MessageSignature(sig)))),
-                            new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet())),
+                            new net.minecraft.network.chat.LastSeenMessages.Update(0, new java.util.BitSet(), (byte) 0)),
                     new net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket(new net.minecraft.network.chat.RemoteChatSession.Data(
                             java.util.UUID.randomUUID(), new net.minecraft.world.entity.player.ProfilePublicKey.Data(Instant.ofEpochMilli(1_800_000_000_000L),
                                     rsa.generateKeyPair().getPublic(), new byte[] {1, 2, 3}))),
@@ -158,11 +159,11 @@ class ServerboundBridgeTest {
                             net.minecraft.world.level.block.entity.StructureBlockEntity.UpdateType.SAVE_AREA,
                             net.minecraft.world.level.block.state.properties.StructureMode.SAVE, "my:house", new net.minecraft.core.BlockPos(-1, 0, 2),
                             new net.minecraft.core.Vec3i(5, 6, 7), net.minecraft.world.level.block.Mirror.LEFT_RIGHT,
-                            net.minecraft.world.level.block.Rotation.CLOCKWISE_90, "", true, false, true, 0.75f, 123456789L),
+                            net.minecraft.world.level.block.Rotation.CLOCKWISE_90, "", true, true, false, true, 0.75f, 123456789L),
                     new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(36, item),
                     new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(3),
-                    new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(0, 5, 36, 1, net.minecraft.world.inventory.ClickType.PICKUP, item,
-                            new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(Map.of(36, item, 7, net.minecraft.world.item.ItemStack.EMPTY))),
+                    new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(0, 5, (short) 36, (byte) 1, net.minecraft.world.inventory.ClickType.PICKUP,
+                            new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(Map.of(36, hashed, 7, net.minecraft.network.HashedStack.EMPTY)), hashed),
                     new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(5, "/give @p "),
                     new net.minecraft.network.protocol.common.ServerboundKeepAlivePacket(987654321L),
                     new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(4),
@@ -218,7 +219,7 @@ class ServerboundBridgeTest {
             assertThrows(IllegalArgumentException.class, () -> ServerboundBridge.toFurnace(new net.minecraft.network.protocol.game.ServerboundSwingPacket(null)));
             // 채팅 확인 비트가 20칸을 넘으면 바닐라도 쓰다 실패한다
             var big = new net.minecraft.network.protocol.game.ServerboundChatPacket("x", Instant.EPOCH, 0L, null,
-                    new net.minecraft.network.chat.LastSeenMessages.Update(0, java.util.BitSet.valueOf(new long[] {1L << 20})));
+                    new net.minecraft.network.chat.LastSeenMessages.Update(0, java.util.BitSet.valueOf(new long[] {1L << 20}), (byte) 0));
             assertThrows(IllegalArgumentException.class, () -> ServerboundBridge.toFurnace(big));
         }
     }

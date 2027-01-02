@@ -24,28 +24,11 @@ public final class NmsPlayerState {
         return w == null ? null : org.bukkit.WeatherType.valueOf(w.name());
     }
 
-    /** {@code ServerPlayer.respawnDimension}: 리스폰 지점의 차원(지점이 없으면 바닐라처럼 오버월드). */
-    public static ResourceKey<Level> respawnDimension(ServerPlayer self) {
+    /** {@code ServerPlayer.respawnConfig}: 리스폰 지점(없으면 null). */
+    public static ServerPlayer.RespawnConfig respawnConfig(ServerPlayer self) {
         var p = f(self).respawnPoint();
-        return p == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension()));
-    }
-
-    /** {@code ServerPlayer.respawnPosition}: 리스폰 지점 칸(없으면 null). */
-    public static BlockPos respawnPosition(ServerPlayer self) {
-        var p = f(self).respawnPoint();
-        return p == null ? null : new BlockPos(p.x(), p.y(), p.z());
-    }
-
-    /** {@code ServerPlayer.respawnAngle}: 리스폰 지점의 시선 요(없으면 0). */
-    public static float respawnAngle(ServerPlayer self) {
-        var p = f(self).respawnPoint();
-        return p == null ? 0.0F : p.angle();
-    }
-
-    /** {@code ServerPlayer.respawnForced}: 침대·정박기 없이도 되살아나는 강제 지점인가(없으면 거짓). */
-    public static boolean respawnForced(ServerPlayer self) {
-        var p = f(self).respawnPoint();
-        return p != null && p.forced();
+        return p == null ? null : new ServerPlayer.RespawnConfig(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension())),
+                new BlockPos(p.x(), p.y(), p.z()), p.angle(), p.forced());
     }
 
     /**

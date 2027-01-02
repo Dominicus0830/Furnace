@@ -71,11 +71,11 @@ class NmsFaweSurfaceTest {
 
     @Test
     void versionConstants() {
-        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, SharedConstants.getCurrentVersion().getDataVersion().getVersion(), "FAWE 는 3953·" + org.domi.furnace.api.GameVersion.DATA_VERSION + " 만 받는다");
-        assertEquals("main", SharedConstants.getCurrentVersion().getDataVersion().getSeries());
-        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, SharedConstants.getCurrentVersion().getId());
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, SharedConstants.getCurrentVersion().dataVersion().version(), "FAWE 는 3953·" + org.domi.furnace.api.GameVersion.DATA_VERSION + " 만 받는다");
+        assertEquals("main", SharedConstants.getCurrentVersion().dataVersion().series());
+        assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, SharedConstants.getCurrentVersion().id());
         assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, SharedConstants.getProtocolVersion());
-        assertTrue(SharedConstants.getCurrentVersion().isStable());
+        assertTrue(SharedConstants.getCurrentVersion().stable());
     }
 
     /** Paper 1.21.1 에서 잰 표(ChunkStep#getAccumulatedRadiusOf, 단계마다 empty … 그 단계). */

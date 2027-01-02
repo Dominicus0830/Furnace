@@ -30,7 +30,7 @@ public final class NmsScheduledEvents extends TimerQueue<MinecraftServer> {
     @Override
     public void schedule(String name, long time, TimerCallback<MinecraftServer> callback) {
         if (!main) throw new UnsupportedNmsCall("TimerQueue#schedule", "scheduled events run only in the main overworld");
-        CompoundTag saved = TimerCallbacks.SERVER_CALLBACKS.serialize(callback);
+        CompoundTag saved = (CompoundTag) TimerCallbacks.SERVER_CALLBACKS.codec().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, callback).getOrThrow();
         String type = saved.getString("Type");
         if (!type.equals(FUNCTION) && !type.equals(FUNCTION_TAG)) {
             throw new UnsupportedNmsCall("TimerQueue#schedule", "the server only runs scheduled functions and function tags, not " + type);
@@ -55,7 +55,7 @@ public final class NmsScheduledEvents extends TimerQueue<MinecraftServer> {
             CompoundTag saved = new CompoundTag();
             saved.putString("Type", c.tag() ? FUNCTION_TAG : FUNCTION);
             saved.putString("Name", c.id());
-            copy.schedule(c.name(), c.time(), TimerCallbacks.SERVER_CALLBACKS.deserialize(saved));
+            copy.schedule(c.name(), c.time(), TimerCallbacks.SERVER_CALLBACKS.codec().parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow());
         }
         return copy.store();
     }

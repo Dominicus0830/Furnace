@@ -10,7 +10,6 @@ ref net.minecraft.world.entity.Display$GenericInterpolator
 ref net.minecraft.world.entity.Display$BillboardConstraints
 ref net.minecraft.world.entity.Display$FloatInterpolator
 ref net.minecraft.world.entity.Display$IntInterpolator
-ref net.minecraft.world.entity.Display$PosRotInterpolationTarget
 ref net.minecraft.world.entity.Display$BlockDisplay$BlockRenderState
 ref net.minecraft.world.entity.Display$ItemDisplay$ItemRenderState
 ref net.minecraft.world.entity.Display$TextDisplay$TextRenderState

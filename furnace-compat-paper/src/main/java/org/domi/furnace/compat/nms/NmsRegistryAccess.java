@@ -43,8 +43,8 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:map_decoration_type" -> BuiltInRegistries.MAP_DECORATION_TYPE;
             case "minecraft:villager_type" -> BuiltInRegistries.VILLAGER_TYPE;
             case "minecraft:villager_profession" -> BuiltInRegistries.VILLAGER_PROFESSION;
-            case "minecraft:cat_variant" -> BuiltInRegistries.CAT_VARIANT;
-            case "minecraft:frog_variant" -> BuiltInRegistries.FROG_VARIANT;
+            case "minecraft:cat_variant" -> NmsVariants.cats();
+            case "minecraft:frog_variant" -> NmsVariants.frogs();
             case "minecraft:wolf_variant" -> NmsVariants.wolves();
             case "minecraft:painting_variant" -> NmsVariants.paintings();
             case "minecraft:damage_type" -> NmsDamageTypes.registry();
@@ -63,7 +63,8 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
             case "minecraft:chunk_status" -> BuiltInRegistries.CHUNK_STATUS;
             case "minecraft:point_of_interest_type" -> BuiltInRegistries.POINT_OF_INTEREST_TYPE;
             case "minecraft:loot_table", "minecraft:predicate", "minecraft:item_modifier" -> NmsLootRegistries.registry(key.location().toString());
-            case "minecraft:chat_type", "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:trial_spawner", "minecraft:jukebox_song", "minecraft:instrument", "minecraft:worldgen/structure_set",
+            case "minecraft:chat_type", "minecraft:banner_pattern", "minecraft:trim_material", "minecraft:trim_pattern", "minecraft:wolf_sound_variant", "minecraft:pig_variant",
+                    "minecraft:cow_variant", "minecraft:chicken_variant", "minecraft:dialog", "minecraft:trial_spawner", "minecraft:jukebox_song", "minecraft:instrument", "minecraft:worldgen/structure_set",
                     "minecraft:worldgen/template_pool", "minecraft:worldgen/noise_settings", "minecraft:worldgen/noise", "minecraft:worldgen/density_function",
                     "minecraft:worldgen/multi_noise_biome_source_parameter_list" ->
                     NmsDataDrivenRegistries.registry(key.location().toString()).orElse(null);

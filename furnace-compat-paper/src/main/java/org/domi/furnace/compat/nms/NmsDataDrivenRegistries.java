@@ -29,6 +29,11 @@ public final class NmsDataDrivenRegistries {
             Map.entry("minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern"),
             Map.entry("minecraft:trim_material", "net.minecraft.world.item.equipment.trim.TrimMaterial"),
             Map.entry("minecraft:trim_pattern", "net.minecraft.world.item.equipment.trim.TrimPattern"),
+            Map.entry("minecraft:wolf_sound_variant", "net.minecraft.world.entity.animal.wolf.WolfSoundVariant"),
+            Map.entry("minecraft:pig_variant", "net.minecraft.world.entity.animal.PigVariant"),
+            Map.entry("minecraft:cow_variant", "net.minecraft.world.entity.animal.CowVariant"),
+            Map.entry("minecraft:chicken_variant", "net.minecraft.world.entity.animal.ChickenVariant"),
+            Map.entry("minecraft:dialog", "net.minecraft.server.dialog.Dialog"),
             Map.entry("minecraft:trial_spawner", "net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig"),
             Map.entry("minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong"),
             Map.entry("minecraft:instrument", "net.minecraft.world.item.Instrument"),
@@ -41,8 +46,9 @@ public final class NmsDataDrivenRegistries {
 
     /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이것들의 순서). */
     static final List<String> ORDER = List.of("minecraft:chat_type", "minecraft:worldgen/structure_set", "minecraft:worldgen/template_pool", "minecraft:worldgen/noise_settings", "minecraft:worldgen/noise",
-            "minecraft:worldgen/density_function", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:trial_spawner", "minecraft:worldgen/multi_noise_biome_source_parameter_list",
-            "minecraft:banner_pattern", "minecraft:jukebox_song", "minecraft:instrument");
+            "minecraft:worldgen/density_function", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:trial_spawner", "minecraft:wolf_sound_variant",
+            "minecraft:pig_variant", "minecraft:cow_variant", "minecraft:chicken_variant", "minecraft:worldgen/multi_noise_biome_source_parameter_list",
+            "minecraft:banner_pattern", "minecraft:jukebox_song", "minecraft:instrument", "minecraft:dialog");
 
     private static final String WORLDGEN = "minecraft:worldgen/";
     /** 같은 레지스트리의 다른 항목을 이름으로 가리키는 것 — 이름부터 모두 넣고 값을 채운다. */

@@ -73,7 +73,13 @@ class PortBridgeEntityArgTest {
         // 같은 서버 엔티티에 이식 줄과 서버 메서드를 직접 불러 피해가 같은지 본다(체력은 매번 되돌린다)
         float h = on(s::health);
         on(() -> {
-            BlockPorts.HayBlock$fallOn(Blocks.HAY_BLOCK, level, Blocks.HAY_BLOCK.defaultBlockState(), nmsPos(), pig, 13.0F);
+            // 1.21.5 부터 떨어진 거리가 double 이다(이식 줄 HayBlock.fallOn 은 서버 fallOn 이 double 이 되면 다시 넣는다)
+            try {
+                Blocks.HAY_BLOCK.getClass().getMethod("fallOn", net.minecraft.world.level.Level.class, net.minecraft.world.level.block.state.BlockState.class,
+                        net.minecraft.core.BlockPos.class, Entity.class, double.class).invoke(Blocks.HAY_BLOCK, level, Blocks.HAY_BLOCK.defaultBlockState(), nmsPos(), pig, 13.0D);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("HayBlock.fallOn", e);
+            }
             return null;
         });
         float viaPort = h - on(s::health);

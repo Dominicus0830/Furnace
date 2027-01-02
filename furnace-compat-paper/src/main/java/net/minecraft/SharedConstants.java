@@ -2,7 +2,7 @@ package net.minecraft;
 
 /**
  * 게임 공용 상수(Mojang 이름 shim, N2b-6). 판마다 바뀌는 값은 GameVersion 에서 온다. 개발용 DEBUG_* 상수와 netty 누수 감지 수준은 두지 않았다.
- * FAWE 1.21.1 어댑터가 {@code getCurrentVersion().getDataVersion().getVersion()} 이 3953·3955 인지로 지원 판을 고른다.
+ * FAWE 1.21.1 어댑터가 {@code getCurrentVersion().dataVersion().version()} 이 3953·3955 인지로 지원 판을 고른다.
  */
 public class SharedConstants {
 
@@ -14,7 +14,7 @@ public class SharedConstants {
     public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 228;
     public static final int SNBT_NAG_VERSION = 4173;
     public static final boolean CRASH_EAGERLY = false;
-    public static final int RESOURCE_PACK_FORMAT = 46;
+    public static final int RESOURCE_PACK_FORMAT = 64;
     public static final int DATA_PACK_FORMAT = org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA;
     public static final int LANGUAGE_FORMAT = 1;
     public static final int REPORT_FORMAT_VERSION = 1;

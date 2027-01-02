@@ -146,7 +146,7 @@ ref net.minecraft.world.scores.ReadOnlyScoreInfo
   isLocked
   numberFormat
 ref net.minecraft.world.scores.Score
-  <init>
+  <init>()V
   value(I)V
   setLocked
   display(Lnet/minecraft/network/chat/Component;)V

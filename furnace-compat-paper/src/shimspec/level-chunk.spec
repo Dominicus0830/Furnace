@@ -18,13 +18,11 @@ class net.minecraft.world.level.biome.BiomeSpecialEffects
 class net.minecraft.world.level.biome.Biomes
 # 바이옴 몹 스폰(2026-12-23): 서버 정의와 바닐라 목록 사이는 NmsMobSpawns
 class net.minecraft.world.level.biome.MobSpawnSettings
-ref net.minecraft.util.random.WeightedEntry$IntrusiveBase
-  getWeight
 ref net.minecraft.world.level.biome.MobSpawnSettings$SpawnerData
-  <init>(Lnet/minecraft/world/entity/EntityType;III)V
-  type
-  minCount
-  maxCount
+  <init>(Lnet/minecraft/world/entity/EntityType;II)V
+  type()Lnet/minecraft/world/entity/EntityType;
+  minCount()I
+  maxCount()I
 ref net.minecraft.world.level.biome.MobSpawnSettings$MobSpawnCost
   <init>(DD)V
   energyBudget()D

@@ -34,7 +34,6 @@ class ServerPlayer {
         if (org.domi.furnace.compat.paper.Compat.isEntering(bukkit.furnaceHandle())) {
             var login = org.domi.furnace.compat.nms.ServerChannels.loginListener(bukkit.furnaceHandle());
             if (login != null) login.authenticatedProfile = getGameProfile();
-            transferCookieConnection = login;
         } else {
             furnaceEntered();
         }
@@ -44,7 +43,6 @@ class ServerPlayer {
     public void furnaceEntered() {
         if (connection != null) return;
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
-        transferCookieConnection = connection;
     }
 
     /**
@@ -78,7 +76,6 @@ class ServerPlayer {
         furnacePluginMade = true;
         // Paper placeNewPlayer 는 늘 새 처리기를 단다(플러그인이 미리 단 것은 갈아 끼운다)
         connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(this);
-        transferCookieConnection = connection;
         org.domi.furnace.compat.CompatInternals.get().lifecycle().drive(cp.furnaceHandle(), furnaceBody(),
                 org.domi.furnace.compat.nms.NmsEntityOverrides.playerHooks(this));
         var placed = org.domi.furnace.compat.CompatInternals.get().lifecycle().place(cp.furnaceHandle());
@@ -262,14 +259,14 @@ class ServerPlayer {
     }
 
     /**
-     * Paper {@code setRespawnPosition(dim, pos, angle, forced, sendMessage, cause)}: 알림 계산 → PlayerSpawnChangeEvent → PlayerSetSpawnEvent → 알림 → 값 쓰기를
-     * 서버 플레이어({@code PlayerVitals})가 같은 순서로 한다. 처리기가 취소하면 false. 필드(respawn*)는 서버 값을 비추므로 따로 쓰지 않는다.
+     * Paper {@code setRespawnPosition(config, sendMessage, cause)}: 알림 계산 → PlayerSpawnChangeEvent → PlayerSetSpawnEvent → 알림 → 값 쓰기를
+     * 서버 플레이어({@code PlayerVitals})가 같은 순서로 한다. 처리기가 취소하면 false. 필드(respawnConfig)는 서버 값을 비추므로 따로 쓰지 않는다.
      */
-    public boolean setRespawnPosition(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, net.minecraft.core.BlockPos pos,
-                                      float angle, boolean forced, boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
+    public boolean setRespawnPosition(net.minecraft.server.level.ServerPlayer.RespawnConfig config, boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setRespawnPosition");
-        return getBukkitEntity().furnaceHandle().setRespawnPosition(dimension.location().toString(),
-                pos == null ? null : new int[] {pos.getX(), pos.getY(), pos.getZ()}, angle, forced, sendMessage,
+        var to = config != null ? config : new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false);
+        return getBukkitEntity().furnaceHandle().setRespawnPosition(to.dimension().location().toString(),
+                to.pos() == null ? null : new int[] {to.pos().getX(), to.pos().getY(), to.pos().getZ()}, to.angle(), to.forced(), sendMessage,
                 org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.valueOf(cause.name()));
     }
 
@@ -544,7 +541,7 @@ class ServerPlayer {
     public net.minecraft.world.item.ItemStack getItemInHand(net.minecraft.world.InteractionHand hand) {
         if (!furnaceDetached) return net.minecraft.world.item.ItemStack.liveHand(getBukkitEntity().furnaceHandle(), hand == net.minecraft.world.InteractionHand.MAIN_HAND);
         var inv = getInventory();   // 월드에 없는 플레이어의 두 손은 제 인벤토리의 고른 칸·왼손 칸(바닐라와 같다) — 처음엔 빈 스택, 스택 객체를 그대로 든다
-        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? inv.getItem(inv.selected) : inv.getItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND);
+        return hand == net.minecraft.world.InteractionHand.MAIN_HAND ? inv.getItem(inv.getSelectedSlot()) : inv.getItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND);
     }
 
     /**
@@ -559,7 +556,7 @@ class ServerPlayer {
         boolean main = slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND, off = slot == net.minecraft.world.entity.EquipmentSlot.OFFHAND;
         if (furnaceDetached) {
             var inv = getInventory();
-            return main ? inv.getItem(inv.selected) : off ? inv.getItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND)
+            return main ? inv.getItem(inv.getSelectedSlot()) : off ? inv.getItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND)
                     : slot == net.minecraft.world.entity.EquipmentSlot.HEAD ? inv.getItem(39) : slot == net.minecraft.world.entity.EquipmentSlot.CHEST ? inv.getItem(38)
                     : slot == net.minecraft.world.entity.EquipmentSlot.LEGS ? inv.getItem(37) : slot == net.minecraft.world.entity.EquipmentSlot.FEET ? inv.getItem(36)
                     : net.minecraft.world.item.ItemStack.EMPTY;
@@ -588,7 +585,7 @@ class ServerPlayer {
             return;
         }
         var inv = getInventory();
-        inv.setItem(hand == net.minecraft.world.InteractionHand.MAIN_HAND ? inv.selected : net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, stack);
+        inv.setItem(hand == net.minecraft.world.InteractionHand.MAIN_HAND ? inv.getSelectedSlot() : net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, stack);
     }
 
     // ------------------------------------------------------------------ 게임 모드·능력 (NMS shim 5c)
@@ -648,9 +645,6 @@ class ServerPlayer {
 
     /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어와 로그인·구성 단계의 플레이어는 null. */
     public net.minecraft.server.network.ServerGamePacketListenerImpl connection;
-
-    /** Paper: 쿠키·전송 요청을 받는 연결. 로그인 단계에는 로그인 처리기다. PacketEvents(GrimAC)가 이 타입의 필드를 찾아 플레이어 연결을 읽는다. */
-    public CraftPlayer.TransferCookieConnection transferCookieConnection;
 
     /** 바닐라 {@code Player#causeFoodExhaustion}: 소모를 더한다(무적 능력이면 무시, 최대 40). 까닭 없이 부르면 UNKNOWN(Paper). */
     public void causeFoodExhaustion(float amount) {
