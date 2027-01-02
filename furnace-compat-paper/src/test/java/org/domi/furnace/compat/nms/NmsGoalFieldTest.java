@@ -127,7 +127,7 @@ class NmsGoalFieldTest {
     @Test
     void objectFieldsOfAServerGoalAreReadThroughTheView() {
         Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        m.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         try {
             Goal tempt = m.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g instanceof TemptGoal).findFirst().orElseThrow();
@@ -143,7 +143,7 @@ class NmsGoalFieldTest {
     @Test
     void heldMobObjectFollowsTheServerMob() {
         Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        m.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         on(() -> {
             var s = org.domi.furnace.api.internal.Internals.get().entityNow(m.getBukkitEntity().furnaceHandle(), org.domi.furnace.server.entity.Mob.class);
@@ -161,7 +161,7 @@ class NmsGoalFieldTest {
     @Test
     void accessorsReadAndWriteTheServerGoalOfAWorldMob() {
         Mob m = (Mob) EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        m.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM)));
         try {
             Goal panic = m.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g instanceof PanicGoal).findFirst().orElseThrow();

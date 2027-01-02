@@ -76,9 +76,9 @@ public final class ShimBeehiveProbe {
         call(be, "storeBee", new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(net.minecraft.world.item.component.CustomData.of(beeTag), 200, 2400));
         check(out, "detached count", 2, call(be, "getOccupantCount"));
         net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
-        check(out, "detached saved bees", 2, saved.getList("bees", 10).size());
-        check(out, "detached saved ticks", 200, saved.getList("bees", 10).getCompound(1).getInt("ticks_in_hive"));
-        check(out, "detached saved occupation", 2400, saved.getList("bees", 10).getCompound(1).getInt("min_ticks_in_hive"));
+        check(out, "detached saved bees", 2, saved.getListOrEmpty("bees").size());
+        check(out, "detached saved ticks", 200, saved.getListOrEmpty("bees").getCompoundOrEmpty(1).getIntOr("ticks_in_hive", 0));
+        check(out, "detached saved occupation", 2400, saved.getListOrEmpty("bees").getCompoundOrEmpty(1).getIntOr("min_ticks_in_hive", 0));
 
         Class<?> nms = Class.forName("org.domi.furnace.compat.nms.NmsBeehive");
         List<Object> stored = (List<Object>) call(nms, "stored", be);
@@ -88,10 +88,10 @@ public final class ShimBeehiveProbe {
         check(out, "detached flower", new BlockPos(5, 64, 6), call(nms, "savedFlowerPos", be));
         stored.remove(0);
         check(out, "detached removed", 1, call(be, "getOccupantCount"));
-        check(out, "detached kept", 200, ((net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess())).getList("bees", 10).getCompound(0).getInt("ticks_in_hive"));
+        check(out, "detached kept", 200, ((net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess())).getListOrEmpty("bees").getCompoundOrEmpty(0).getIntOr("ticks_in_hive", 0));
         call(be, "loadWithComponents", saved, level.registryAccess());
         check(out, "detached loaded", 2, call(be, "getOccupantCount"));
-        check(out, "detached loaded saves", 2, ((net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess())).getList("bees", 10).size());
+        check(out, "detached loaded saves", 2, ((net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess())).getListOrEmpty("bees").size());
     }
 
     /** 그 칸의 region 스레드에서. */
@@ -139,7 +139,7 @@ public final class ShimBeehiveProbe {
 
         // 저장: Paper saveAdditional 이 서버 벌·최대 수를 쓴다
         net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
-        check(out, "saved bees", 1, saved.getList("bees", 10).size());
+        check(out, "saved bees", 1, saved.getListOrEmpty("bees").size());
         check(out, "saved max", 1, saved.getInt("Bukkit.MaxEntities"));
 
         // 목록 지우기, stored = 새 목록 대입(Paper loadAdditional 의 첫 줄 — 그 몸통은 BlockEntity.loadAdditional 뿌리로 아직 던진다)

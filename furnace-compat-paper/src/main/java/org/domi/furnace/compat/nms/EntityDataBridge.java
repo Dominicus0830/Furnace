@@ -39,6 +39,10 @@ final class EntityDataBridge {
             try {
                 EntityDataSerializer<?> s = (EntityDataSerializer<?>) f.get(null);
                 String n = f.getName().toLowerCase(Locale.ROOT);
+                if (n.equals("optional_living_entity_reference")) {
+                    BY_NAME.put(n, s);   // 칸 번호표(entity_data/ids)의 바닐라 이름
+                    n = "optional_uuid";   // API 값 종류는 UUID 를 옮긴다
+                }
                 NAMES.put(s, n);
                 BY_NAME.put(n, s);
             } catch (IllegalAccessException e) {
@@ -73,7 +77,8 @@ final class EntityDataBridge {
     static Object toApi(String name, Object v, String at) {
         SchemaPacketReverse.need(v, at);   // 바닐라 직렬화도 null 값은 쓰다 실패한다(Optional 종류는 Optional.empty())
         return switch (name) {
-            case "byte", "int", "long", "float", "string", "boolean", "optional_uuid", "optional_unsigned_int" -> v;
+            case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
+            case "optional_uuid" -> ((Optional<?>) v).map(r -> ((net.minecraft.world.entity.EntityReference<?>) r).getUUID());
             case "component" -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) v);
             case "optional_component" -> ((Optional<?>) v).map(c -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) c));
             case "item_stack" -> ((net.minecraft.world.item.ItemStack) v).furnaceValue();
@@ -127,7 +132,8 @@ final class EntityDataBridge {
 
     static Object toShim(String name, Object v, String at) {
         return switch (name) {
-            case "byte", "int", "long", "float", "string", "boolean", "optional_uuid", "optional_unsigned_int" -> v;
+            case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
+            case "optional_uuid" -> ((Optional<?>) v).map(u -> new net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>((java.util.UUID) u));
             case "component" -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) v);
             case "optional_component" -> ((Optional<?>) v).map(t -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) t));
             case "item_stack" -> SchemaPacketReverse.itemStack(v, at);

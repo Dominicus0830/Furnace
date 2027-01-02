@@ -166,7 +166,7 @@ class NmsBlockBufferTest {
         assertTrue(be.furnaceIsView(), "넣은 객체가 그 칸의 보기가 된다");
         assertSame(be, level.getChunkIfLoaded(p.getX() >> 4, p.getZ() >> 4).getBlockEntity(p), "다시 찾으면 같은 객체");
         CompoundTag saved = on(p, () -> be.saveWithId(reg));
-        assertEquals("minecraft:diamond", saved.getList("Items", 10).getCompound(0).getString("id"), "실은 내용이 서버에");
+        assertEquals("minecraft:diamond", saved.getListOrEmpty("Items").getCompoundOrEmpty(0).getStringOr("id", ""), "실은 내용이 서버에");
         // 같은 블록의 다른 상태: 있는 블록 엔티티를 그대로 두고 상태만 바꾼다
         Runnable turn = () -> axiomSet(p, west, null, null);
         if (owner) on(p, () -> { turn.run(); return null; });
@@ -199,7 +199,7 @@ class NmsBlockBufferTest {
 
     static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",count:9}]}";
 
-    static String firstItem(CompoundTag saved) { return saved.getList("Items", 10).getCompound(0).getString("id"); }
+    static String firstItem(CompoundTag saved) { return saved.getListOrEmpty("Items").getCompoundOrEmpty(0).getStringOr("id", ""); }
 
     /** 이미 블록 엔티티가 있는 칸에 새 객체를 넣으면(바닐라 setBlockEntity) 옛 것은 지움 표시, 서버에는 새 내용 — 지우기→만들기→싣기 차례. */
     void replaceFlow(BlockPos p, boolean owner) {

@@ -17,8 +17,8 @@ final class ServerVirtuals {
     static final String ENTITY = "net/minecraft/world/entity/Entity";
     /** 메서드 → {@code Entity} 의 손 몸통(같은 서술자, protected final). */
     private static final Map<String, String> TARGETS = Map.of(
-            "addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", "furnaceAddAdditional",
-            "readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", "furnaceReadAdditional");
+            "addAdditionalSaveData(Lnet/minecraft/world/level/storage/ValueOutput;)V", "furnaceAddAdditional",
+            "readAdditionalSaveData(Lnet/minecraft/world/level/storage/ValueInput;)V", "furnaceReadAdditional");
 
     /**
      * 손 맨 위 몸통({@code LivingEntity#aiStep} …)이 접속한 플레이어에게는 던지는 메서드의 플레이어 재선언. 서버 플레이어의 틱은 이 단위로 나뉘지 않는다. 재선언을 빼거나

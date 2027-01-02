@@ -43,11 +43,11 @@ public class DataFixers {
             switch (type) {
                 case "block_name" -> {
                     if (!(tag instanceof net.minecraft.nbt.StringTag s)) return null;
-                    out = net.minecraft.nbt.StringTag.valueOf(fixer.fixBlockName(s.getAsString(), version));
+                    out = net.minecraft.nbt.StringTag.valueOf(fixer.fixBlockName(s.value(), version));
                 }
                 case "item_name" -> {
                     if (!(tag instanceof net.minecraft.nbt.StringTag s)) return null;
-                    out = net.minecraft.nbt.StringTag.valueOf(fixer.fixItemName(s.getAsString(), version));
+                    out = net.minecraft.nbt.StringTag.valueOf(fixer.fixItemName(s.value(), version));
                 }
                 case "block_state", "item_stack", "block_entity", "entity" -> {
                     if (!(tag instanceof net.minecraft.nbt.CompoundTag)) return null;

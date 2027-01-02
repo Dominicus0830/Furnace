@@ -110,7 +110,7 @@ public final class ShimMobValuesProbe {
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
 
@@ -184,7 +184,7 @@ public final class ShimMobValuesProbe {
             set(cow, "Mob$lootTableSeed", 77L);
             check(out, "loot table", pig, call(cow, "getLootTable"));
             check(out, "loot seed", 77L, call(cow, "getLootTableSeed"));
-            CompoundTag saved = cow.saveWithoutId(new CompoundTag());
+            CompoundTag saved = cow.furnaceSaveWithoutId(new CompoundTag());
             check(out, "saved loot table", "minecraft:entities/pig", saved.getString("DeathLootTable"));
             set(cow, "Mob$lootTable", java.util.Optional.empty());
             check(out, "own loot table again", own, call(cow, "getLootTable"));
@@ -232,7 +232,7 @@ public final class ShimMobValuesProbe {
             check(out, "kept offers", 1, kept.size());
             check(out, "kept result", 6, kept.get(0).getResult().getCount());
             var gossip = new CompoundTag();
-            gossip.putUUID("Target", sp.getUUID());
+            gossip.putIntArray("Target", org.domi.furnace.compat.nms.NbtUuids.ints(sp.getUUID()));
             gossip.putString("Type", "trading");
             gossip.putInt("Value", 5);
             var list = new net.minecraft.nbt.ListTag();

@@ -49,7 +49,7 @@ public final class ShimControlProbe {
 
     static Mob spawn(EntityType<?> type, double dx) {
         Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
         return m;
     }
@@ -137,7 +137,7 @@ public final class ShimControlProbe {
 
                 // Projectile.owner: 주인 없는 화살은 null, 쓰면 서버 화살의 주인이 된다
                 var arrow = (net.minecraft.world.entity.projectile.Projectile) EntityType.ARROW.create(level, EntitySpawnReason.COMMAND);
-                arrow.moveTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                arrow.snapTo(at.x() + 6.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(arrow, SpawnReason.CUSTOM);
                 check(out, "owner none", null, FieldRedirects.get$Projectile$owner(arrow));
                 FieldRedirects.set$Projectile$owner(arrow, new net.minecraft.world.entity.EntityReference<>(chicken));
@@ -301,7 +301,7 @@ public final class ShimControlProbe {
 
                 // PrimedTnt.owner: 주인 없는 TNT 는 null, null 쓰기는 받고 다른 생물은 거절(1.21.5 부터 EntityReference)
                 var tnt = (net.minecraft.world.entity.item.PrimedTnt) EntityType.TNT.create(level, EntitySpawnReason.COMMAND);
-                tnt.moveTo(at.x() + 7.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                tnt.snapTo(at.x() + 7.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(tnt, SpawnReason.CUSTOM);
                 check(out, "tnt owner none", null, FieldRedirects.get$PrimedTnt$owner(tnt));
                 FieldRedirects.set$PrimedTnt$owner(tnt, null);
@@ -333,7 +333,7 @@ public final class ShimControlProbe {
                 var babyTag = new net.minecraft.nbt.CompoundTag();
                 babyTag.putInt("Age", -24000);
                 var babyChicken = EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
-                babyChicken.load(babyTag);
+                babyChicken.furnaceLoad(babyTag);
                 var babyDims = FieldRedirects.get$Entity$dimensions(babyChicken);
                 check(out, "baby dimensions width", babyChicken.getBbWidth(), babyDims.width());
                 check(out, "baby dimensions height", babyChicken.getBbHeight(), babyDims.height());
@@ -440,7 +440,7 @@ public final class ShimControlProbe {
                 check(out, "hivePos cleared", null, FieldRedirects.get$Bee$hivePos(beeMob));
                 // ItemEntity.thrower: 던진 사람의 EntityReference(UUID 는 서버 값, 없으면 null)
                 var itemEnt = (net.minecraft.world.entity.item.ItemEntity) EntityType.ITEM.create(level, EntitySpawnReason.COMMAND);
-                itemEnt.moveTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                itemEnt.snapTo(at.x() + 8.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                 level.addFreshEntity(itemEnt, SpawnReason.CUSTOM);
                 check(out, "thrower none", null, FieldRedirects.get$ItemEntity$thrower(itemEnt));
                 FieldRedirects.set$ItemEntity$thrower(itemEnt, new net.minecraft.world.entity.EntityReference<>(chicken.getUUID()));
@@ -502,7 +502,7 @@ public final class ShimControlProbe {
                 frameTag.putInt("TileY", at.y() + 1);
                 frameTag.putInt("TileZ", at.z() + 9);
                 frameTag.putByte("Facing", (byte) 2);
-                frame.load(frameTag);
+                frame.furnaceLoad(frameTag);
                 check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), FieldRedirects.get$BlockAttachedEntity$pos(frame));
                 try {
                     FieldRedirects.set$BlockAttachedEntity$pos(frame, new net.minecraft.core.BlockPos(1, 2, 3));
@@ -923,7 +923,7 @@ public final class ShimControlProbe {
                     FieldRedirects.set$BaseSpawner$requiredPlayerRange(dsp, 9);
                     FieldRedirects.set$BaseSpawner$spawnCount(dsp, 6);
                     check(out, "spawner be detached read back", 9, FieldRedirects.get$BaseSpawner$requiredPlayerRange(dsp));
-                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata(null).getShort("SpawnCount"));
+                    check(out, "spawner be detached saved", 6, (int) det.saveWithoutMetadata(null).getShortOr("SpawnCount", (short) 0));
                     level.setBlock(bpos, bstate, 3);
                     var live = (net.minecraft.world.level.block.entity.SpawnerBlockEntity) level.getBlockEntity(bpos);
                     var lsp = live.getSpawner();
@@ -957,7 +957,7 @@ public final class ShimControlProbe {
                     } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                         // 서버 스포너가 없다
                     }
-                    cart.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+                    cart.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
                     if (!level.addFreshEntity(cart, SpawnReason.CUSTOM)) out.add("spawner cart not added");
                     var sc = Internals.get().entityNow(((CraftEntity) cart.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.MinecartSpawner.class);
                     check(out, "spawner replay min", 50, sc.spawner().intValue("MinSpawnDelay"));
@@ -972,7 +972,7 @@ public final class ShimControlProbe {
                     check(out, "spawner near player range 0", false, spwn.isNearPlayer(level, nmsAt.offset(100, 0, 100)));
                     spwn.setEntityId(EntityType.ZOMBIE, level, level.getRandom(), nmsAt);
                     var saved = org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save);
-                    check(out, "spawner entity id", "minecraft:zombie", saved.getCompound("SpawnData").getCompound("entity").getString("id"));
+                    check(out, "spawner entity id", "minecraft:zombie", saved.getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getStringOr("id", ""));
                     check(out, "spawner saved min", (short) 50, saved.getShort("MinSpawnDelay"));
                     spwn.delay(level, nmsAt);
                     int d = sc.spawner().intValue("Delay");
@@ -985,7 +985,7 @@ public final class ShimControlProbe {
                     FieldRedirects.set$BaseSpawner$nextSpawnData(spwn, new net.minecraft.world.level.SpawnData(skeleton, java.util.Optional.empty(), java.util.Optional.empty()));
                     check(out, "spawner nextSpawnData write", "minecraft:skeleton", FieldRedirects.get$BaseSpawner$nextSpawnData(spwn).entityToSpawn().getString("id"));
                     check(out, "spawner nextSpawnData write reached server", "minecraft:skeleton",
-                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompound("SpawnData").getCompound("entity").getString("id"));
+                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getStringOr("id", ""));
                     var husk = new net.minecraft.nbt.CompoundTag();
                     husk.putString("id", "minecraft:husk");
                     FieldRedirects.set$BaseSpawner$spawnPotentials(spwn, net.minecraft.util.random.WeightedList.of(
@@ -1000,22 +1000,22 @@ public final class ShimControlProbe {
                     check(out, "spawner nextSpawnData same object", true, live == FieldRedirects.get$BaseSpawner$nextSpawnData(spwn));
                     live.entityToSpawn().putString("id", "minecraft:witch");
                     check(out, "spawner entityToSpawn edit reached server", "minecraft:witch",
-                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompound("SpawnData").getCompound("entity").getString("id"));
+                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getStringOr("id", ""));
                     check(out, "spawner entityToSpawn edit same object after", true, live == FieldRedirects.get$BaseSpawner$nextSpawnData(spwn));
                     var inner = new net.minecraft.nbt.CompoundTag();
                     inner.putInt("A", 1);
                     live.entityToSpawn().put("Inner", inner);
-                    live.entityToSpawn().getCompound("Inner").putInt("A", 3);
+                    live.entityToSpawn().getCompoundOrEmpty("Inner").putInt("A", 3);
                     check(out, "spawner nested edit reached server", 3,
-                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompound("SpawnData").getCompound("entity").getCompound("Inner").getInt("A"));
+                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getCompoundOrEmpty("Inner").getIntOr("A", 0));
                     live.entityToSpawn().remove("Inner");
                     check(out, "spawner remove reached server", false,
-                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompound("SpawnData").getCompound("entity").contains("Inner"));
+                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").contains("Inner"));
                     // 서버가 값을 바꾸면(setNextSpawnData) 옛 객체는 끊어진다
                     spwn.setNextSpawnData(level, nmsAt, new net.minecraft.world.level.SpawnData(husk, java.util.Optional.empty(), java.util.Optional.empty()));
                     live.entityToSpawn().putString("id", "minecraft:ghast");
                     check(out, "spawner stale data not written", "minecraft:husk",
-                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompound("SpawnData").getCompound("entity").getString("id"));
+                            org.domi.furnace.compat.nms.NmsValueIo.collect(level.registryAccess(), spwn::save).getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getStringOr("id", ""));
                     var entries = FieldRedirects.get$BaseSpawner$spawnPotentials(spwn);
                     ((net.minecraft.world.level.SpawnData) ((net.minecraft.util.random.Weighted<?>) entries.unwrap().get(0)).value()).entityToSpawn().putString("id", "minecraft:drowned");
                     check(out, "spawner potentials edit reached server", "minecraft:drowned",
@@ -1092,7 +1092,7 @@ public final class ShimControlProbe {
                     ccb.setSuccessCount(2);
                     check(out, "command cart detached read back", "say cart", ccb.getCommand());
                     check(out, "command cart detached name", "Cart", ccb.getName().getString());
-                    mc.moveTo(at.x() + 0.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
+                    mc.snapTo(at.x() + 0.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
                     if (!level.addFreshEntity(mc, SpawnReason.CUSTOM)) out.add("command cart not added");
                     var sc = Internals.get().entityNow(((CraftEntity) mc.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.MinecartCommandBlock.class);
                     check(out, "command cart same view after adding", true, ccb == commandBlockOf(mc));

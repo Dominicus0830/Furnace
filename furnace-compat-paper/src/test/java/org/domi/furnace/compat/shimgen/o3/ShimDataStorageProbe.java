@@ -30,7 +30,7 @@ public final class ShimDataStorageProbe {
 
         public static Counter load(CompoundTag tag, HolderLookup.Provider registries) {
             Counter c = new Counter();
-            c.value = tag.getInt("value");
+            c.value = tag.getIntOr("value", 0);
             return c;
         }
 

@@ -52,7 +52,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     private static net.minecraft.nbt.CompoundTag child(net.minecraft.nbt.CompoundTag data, String key) {
         if (data == null) return null;
         if (!data.contains(key)) data.put(key, new net.minecraft.nbt.CompoundTag());
-        return data.getCompound(key);
+        return data.getCompoundOrEmpty(key);
     }
 
     private java.io.File getDataFile() {

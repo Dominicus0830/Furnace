@@ -39,16 +39,16 @@ public class CraftEntitySnapshot implements EntitySnapshot {
     }
 
     @Override
-    public String getAsString() { return data.getAsString(); }
+    public String getAsString() { return data.toString(); }
 
     private net.minecraft.world.entity.Entity createInternal(World world) {
         net.minecraft.server.level.ServerLevel level = ((CraftWorld) world).getHandle();
         net.minecraft.world.entity.Entity internal = net.minecraft.world.entity.EntityType.loadEntityRecursive(data, level, net.minecraft.world.entity.EntitySpawnReason.LOAD, java.util.function.Function.identity());
         if (internal == null) { // 일부 엔티티(낚시찌·플레이어 등)는 loadEntityRecursive 로 못 만든다
-            internal = net.minecraft.world.entity.EntityType.by(data).orElse(null) instanceof net.minecraft.world.entity.EntityType<?> t ? t.create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD) : null;
+            internal = net.minecraft.world.entity.EntityType.furnaceBy(data).orElse(null) instanceof net.minecraft.world.entity.EntityType<?> t ? t.create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD) : null;
         }
         com.google.common.base.Preconditions.checkArgument(internal != null, "Error creating new entity.");
-        internal.load(data);
+        internal.furnaceLoad(data);
         return internal;
     }
 
@@ -56,7 +56,7 @@ public class CraftEntitySnapshot implements EntitySnapshot {
 
     public static CraftEntitySnapshot create(CraftEntity entity) {
         CompoundTag tag = new CompoundTag();
-        if (!entity.getHandle().saveAsPassenger(tag)) return null;
+        if (!entity.getHandle().furnaceSaveAsPassenger(tag)) return null;
         return new CraftEntitySnapshot(tag, entity.getType());
     }
 
@@ -66,7 +66,7 @@ public class CraftEntitySnapshot implements EntitySnapshot {
     }
 
     public static CraftEntitySnapshot create(CompoundTag tag) {
-        EntityType type = net.minecraft.world.entity.EntityType.by(tag).map(t -> EntityType.fromKey(net.minecraft.world.entity.EntityType.getKey(t).toString())).orElse(null);
+        EntityType type = net.minecraft.world.entity.EntityType.furnaceBy(tag).map(t -> EntityType.fromKey(net.minecraft.world.entity.EntityType.getKey(t).toString())).orElse(null);
         return create(tag, type);
     }
 }

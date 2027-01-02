@@ -170,7 +170,11 @@ class PrimaryLevelData {
         levelNbt.put("ScheduledEvents", getScheduledEvents().store());
         levelNbt.putInt("WanderingTraderSpawnDelay", getWanderingTraderSpawnDelay());
         levelNbt.putInt("WanderingTraderSpawnChance", getWanderingTraderSpawnChance());
-        if (getWanderingTraderId() != null) levelNbt.putUUID("WanderingTraderId", getWanderingTraderId());
+        if (getWanderingTraderId() != null) {
+            java.util.UUID id = getWanderingTraderId();
+            long most = id.getMostSignificantBits(), least = id.getLeastSignificantBits();
+            levelNbt.putIntArray("WanderingTraderId", new int[] {(int) (most >> 32), (int) most, (int) (least >> 32), (int) least});
+        }
         levelNbt.putString("Bukkit.Version", org.bukkit.Bukkit.getName() + "/" + org.bukkit.Bukkit.getVersion() + "/" + org.bukkit.Bukkit.getBukkitVersion());
         if (live != null) live.storeBukkitValues(levelNbt);
         else if (world != null) world.getWorld().storeBukkitValues(levelNbt);

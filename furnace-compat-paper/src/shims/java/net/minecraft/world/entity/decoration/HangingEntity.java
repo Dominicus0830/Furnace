@@ -57,6 +57,6 @@ class HangingEntity {
     /** 바닐라 Painting#readAdditionalSaveData: "facing"(2D 값)으로 setDirection. 액자는 ItemFrame 조각이 재정의한다. */
     @Override
     protected void furnaceDetachedLoaded(CompoundTag tag) {
-        if (this instanceof Painting) furnaceDetachedSetDirection(Direction.from2DDataValue(tag.getByte("facing")));
+        if (this instanceof Painting) furnaceDetachedSetDirection(Direction.from2DDataValue(tag.getByteOr("facing", (byte) 0)));
     }
 }

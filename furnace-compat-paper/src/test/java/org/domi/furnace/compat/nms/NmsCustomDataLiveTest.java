@@ -33,7 +33,7 @@ final class NmsCustomDataLiveTest {
         CompoundTag inner = new CompoundTag();
         inner.putString("id", "ruby");
         live.getUnsafe().put("itemsadder", inner);
-        assertEquals("ruby", s.get(DataComponents.CUSTOM_DATA).copyTag().getCompound("itemsadder").getString("id"));
+        assertEquals("ruby", s.get(DataComponents.CUSTOM_DATA).copyTag().getCompoundOrEmpty("itemsadder").getStringOr("id", ""));
         assertTrue(s.copy().get(DataComponents.CUSTOM_DATA).contains("itemsadder"), "복사본에도 이어진다");
         assertTrue(s.furnaceValue().components().get("minecraft:custom_data").contains("itemsadder"), "Furnace 값에도 이어진다");
     }

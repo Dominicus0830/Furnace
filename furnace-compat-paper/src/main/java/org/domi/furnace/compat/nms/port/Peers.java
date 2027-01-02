@@ -340,8 +340,8 @@ public final class Peers {
     public static void nbtBack(org.domi.furnace.api.nbt.NbtCompound n, Object t) {
         if (n == null || !(t instanceof net.minecraft.nbt.CompoundTag c)) return;
         net.minecraft.nbt.CompoundTag fresh = net.minecraft.nbt.CompoundTag.fromFurnace(n);
-        c.getAllKeys().clear();
-        for (String k : fresh.getAllKeys()) c.put(k, fresh.get(k));
+        c.keySet().clear();
+        for (String k : fresh.keySet()) c.put(k, fresh.get(k));
     }
 
     /** nbt 반환: 새 NMS 묶음(null 은 null). */

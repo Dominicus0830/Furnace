@@ -80,7 +80,7 @@ class EntityIdLookupTest {
         }
     }
 
-    /** Paper spawn(살아 있는 것) = absMoveTo + setYHeadRot(yaw)(SPIGOT-3587) — 갓 스폰한 갑옷 거치대·돼지의 yaw = 스폰 yaw. */
+    /** Paper spawn(살아 있는 것) = absSnapTo + setYHeadRot(yaw)(SPIGOT-3587) — 갓 스폰한 갑옷 거치대·돼지의 yaw = 스폰 yaw. */
     @Test
     void spawnedLivingYaw() {
         World world = player.getWorld();

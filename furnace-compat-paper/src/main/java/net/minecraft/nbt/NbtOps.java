@@ -6,7 +6,6 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapLike;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,16 +16,14 @@ import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 /**
- * NBT 용 DataFixerUpper 연산(Mojang 이름 shim, T-191/T-200). 바닐라 1.21.1 {@code NbtOps} 를 바이트코드와 대조해 옮겼다: 수·문자열 만들기, 리스트 모으기
- * (처음이 byte·int·long 이면 배열 태그, 섞이면 {@code {"": 값}} 으로 감싼 묶음 리스트), 묶음 합치기·훑기, {@code convertTo}. 이 클래스는 DataFixerUpper 가
+ * NBT 용 DataFixerUpper 연산(Mojang 이름 shim, T-191/T-200). 바닐라 {@code NbtOps} 를 옮겼다: 수·문자열 만들기, 리스트 모으기
+ * (배열 태그에 다른 종류를 넣으면 리스트가 된다 — 1.21.5 부터 리스트는 종류를 섞어 담는다), 묶음 합치기·훑기, {@code convertTo}. 이 클래스는 DataFixerUpper 가
  * 있어야 올라간다(없는 서버에서는 쓸 일이 없다 — FAWE 처럼 DFU 를 쓰는 플러그인이 있으면 서버가 그 묶음을 붙인다). 바닐라 {@code NbtRecordBuilder} 대신
  * 기본 {@code mapBuilder()} 를 쓴다(결과 태그는 같다 — 키 순서는 둘 다 HashMap).
  */
 public class NbtOps implements DynamicOps<Tag> {
 
     public static final NbtOps INSTANCE = new NbtOps();
-
-    private static final String WRAPPER_MARKER = "";
 
     protected NbtOps() {}
 
@@ -37,14 +34,14 @@ public class NbtOps implements DynamicOps<Tag> {
     public <U> U convertTo(DynamicOps<U> out, Tag tag) {
         return switch (tag.getId()) {
             case 0 -> out.empty();
-            case 1 -> out.createByte(((NumericTag) tag).getAsByte());
-            case 2 -> out.createShort(((NumericTag) tag).getAsShort());
-            case 3 -> out.createInt(((NumericTag) tag).getAsInt());
-            case 4 -> out.createLong(((NumericTag) tag).getAsLong());
-            case 5 -> out.createFloat(((NumericTag) tag).getAsFloat());
-            case 6 -> out.createDouble(((NumericTag) tag).getAsDouble());
+            case 1 -> out.createByte(((NumericTag) tag).byteValue());
+            case 2 -> out.createShort(((NumericTag) tag).shortValue());
+            case 3 -> out.createInt(((NumericTag) tag).intValue());
+            case 4 -> out.createLong(((NumericTag) tag).longValue());
+            case 5 -> out.createFloat(((NumericTag) tag).floatValue());
+            case 6 -> out.createDouble(((NumericTag) tag).doubleValue());
             case 7 -> out.createByteList(ByteBuffer.wrap(((ByteArrayTag) tag).getAsByteArray()));
-            case 8 -> out.createString(tag.getAsString());
+            case 8 -> out.createString(((StringTag) tag).value());
             case 9 -> this.convertList(out, tag);
             case 10 -> this.convertMap(out, tag);
             case 11 -> out.createIntList(Arrays.stream(((IntArrayTag) tag).getAsIntArray()));
@@ -55,7 +52,7 @@ public class NbtOps implements DynamicOps<Tag> {
 
     @Override
     public DataResult<Number> getNumberValue(Tag tag) {
-        if (tag instanceof NumericTag n) return DataResult.success(n.getAsNumber());
+        if (tag instanceof NumericTag n) return DataResult.success(n.box());
         return DataResult.error(() -> "Not a number");
     }
 
@@ -85,7 +82,7 @@ public class NbtOps implements DynamicOps<Tag> {
 
     @Override
     public DataResult<String> getStringValue(Tag tag) {
-        if (tag instanceof StringTag s) return DataResult.success(s.getAsString());
+        if (tag instanceof StringTag s) return DataResult.success(s.value());
         return DataResult.error(() -> "Not a string");
     }
 
@@ -109,9 +106,9 @@ public class NbtOps implements DynamicOps<Tag> {
     @Override
     public DataResult<Tag> mergeToMap(Tag map, Tag key, Tag value) {
         if (!(map instanceof CompoundTag) && !(map instanceof EndTag)) return DataResult.error(() -> "mergeToMap called with not a map: " + map, map);
-        if (!(key instanceof StringTag)) return DataResult.error(() -> "key is not a string: " + key, map);
+        if (!(key instanceof StringTag k)) return DataResult.error(() -> "key is not a string: " + key, map);
         CompoundTag out = map instanceof CompoundTag c ? c.shallowCopy() : new CompoundTag();
-        out.put(key.getAsString(), value);
+        out.put(k.value(), value);
         return DataResult.success(out);
     }
 
@@ -122,7 +119,7 @@ public class NbtOps implements DynamicOps<Tag> {
         java.util.ArrayList<Tag> missed = new java.util.ArrayList<>();
         values.entries().forEach(e -> {
             Tag key = e.getFirst();
-            if (key instanceof StringTag) out.put(key.getAsString(), e.getSecond());
+            if (key instanceof StringTag k) out.put(k.value(), e.getSecond());
             else missed.add(key);
         });
         if (!missed.isEmpty()) return DataResult.error(() -> "some keys are not strings: " + missed, out);
@@ -136,7 +133,7 @@ public class NbtOps implements DynamicOps<Tag> {
         java.util.ArrayList<Tag> missed = new java.util.ArrayList<>();
         for (Map.Entry<Tag, Tag> e : values.entrySet()) {
             Tag key = e.getKey();
-            if (key instanceof StringTag) out.put(key.getAsString(), e.getValue());
+            if (key instanceof StringTag k) out.put(k.value(), e.getValue());
             else missed.add(key);
         }
         if (!missed.isEmpty()) return DataResult.error(() -> "some keys are not strings: " + missed, out);
@@ -164,7 +161,10 @@ public class NbtOps implements DynamicOps<Tag> {
         if (tag instanceof CompoundTag c) {
             return DataResult.success(new MapLike<Tag>() {
                 @Override
-                public Tag get(Tag key) { return c.get(key.getAsString()); }
+                public Tag get(Tag key) {
+                    if (key instanceof StringTag k) return c.get(k.value());
+                    throw new UnsupportedOperationException("Cannot get map entry with non-string key: " + key);
+                }
 
                 @Override
                 public Tag get(String key) { return c.get(key); }
@@ -184,37 +184,19 @@ public class NbtOps implements DynamicOps<Tag> {
     @Override
     public Tag createMap(Stream<Pair<Tag, Tag>> map) {
         CompoundTag out = new CompoundTag();
-        map.forEach(p -> out.put(p.getFirst().getAsString(), p.getSecond()));
+        map.forEach(p -> out.put(((StringTag) p.getFirst()).value(), p.getSecond()));
         return out;
-    }
-
-    private static Tag tryUnwrap(CompoundTag tag) {
-        Tag inner;
-        if (tag.size() == 1 && (inner = tag.get(WRAPPER_MARKER)) != null) return inner;
-        return tag;
     }
 
     @Override
     public DataResult<Stream<Tag>> getStream(Tag tag) {
-        if (tag instanceof ListTag l) {
-            if (l.getElementType() == Tag.TAG_COMPOUND) return DataResult.success(l.stream().map(t -> tryUnwrap((CompoundTag) t)));
-            return DataResult.success(l.stream());
-        }
-        if (tag instanceof CollectionTag<?> c) return DataResult.success(c.stream().map(t -> (Tag) t));
+        if (tag instanceof CollectionTag c) return DataResult.success(c.stream());
         return DataResult.error(() -> "Not a list");
     }
 
     @Override
     public DataResult<Consumer<Consumer<Tag>>> getList(Tag tag) {
-        if (tag instanceof ListTag l) {
-            if (l.getElementType() == Tag.TAG_COMPOUND) {
-                return DataResult.success(consumer -> {
-                    for (Tag t : l) consumer.accept(tryUnwrap((CompoundTag) t));
-                });
-            }
-            return DataResult.success(l::forEach);
-        }
-        if (tag instanceof CollectionTag<?> c) return DataResult.success(consumer -> c.forEach(t -> consumer.accept(t)));
+        if (tag instanceof CollectionTag c) return DataResult.success(c::forEach);
         return DataResult.error(() -> "Not a list: " + tag);
     }
 
@@ -251,11 +233,7 @@ public class NbtOps implements DynamicOps<Tag> {
     public Tag createLongList(LongStream stream) { return new LongArrayTag(stream.toArray()); }
 
     @Override
-    public Tag createList(Stream<Tag> stream) {
-        ListCollector collector = InitialListCollector.INSTANCE;
-        for (var it = stream.iterator(); it.hasNext(); ) collector = collector.accept(it.next());
-        return collector.result();
-    }
+    public Tag createList(Stream<Tag> stream) { return new ListTag(stream.collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new))); }
 
     @Override
     public Tag remove(Tag tag, String key) {
@@ -271,21 +249,15 @@ public class NbtOps implements DynamicOps<Tag> {
     public String toString() { return "NBT"; }
 
     private static Optional<ListCollector> createCollector(Tag tag) {
-        if (tag instanceof EndTag) return Optional.of(InitialListCollector.INSTANCE);
-        if (tag instanceof CollectionTag<?> c) {
-            if (c.isEmpty()) return Optional.of(InitialListCollector.INSTANCE);
-            if (c instanceof ListTag l) {
-                return switch (l.getElementType()) {
-                    case 0 -> Optional.of(InitialListCollector.INSTANCE);
-                    case 10 -> Optional.of(new HeterogenousListCollector(l));
-                    default -> Optional.of(new HomogenousListCollector(l));
-                };
-            }
-            if (c instanceof ByteArrayTag a) return Optional.of(new ByteListCollector(a.getAsByteArray()));
-            if (c instanceof IntArrayTag a) return Optional.of(new IntListCollector(a.getAsIntArray()));
-            if (c instanceof LongArrayTag a) return Optional.of(new LongListCollector(a.getAsLongArray()));
-        }
-        return Optional.empty();
+        if (tag instanceof EndTag) return Optional.of(new GenericListCollector(new ListTag()));
+        if (!(tag instanceof CollectionTag c)) return Optional.empty();
+        if (c.isEmpty()) return Optional.of(new GenericListCollector(new ListTag()));
+        return Optional.of(switch (c) {
+            case ListTag l -> new GenericListCollector(new ListTag(new java.util.ArrayList<>(l)));
+            case ByteArrayTag a -> new ByteListCollector(a.getAsByteArray());
+            case IntArrayTag a -> new IntListCollector(a.getAsIntArray());
+            case LongArrayTag a -> new LongListCollector(a.getAsLongArray());
+        });
     }
 
     // ------------------------------------------------------------------ 리스트 모으기(바닐라 NbtOps$*ListCollector)
@@ -302,71 +274,13 @@ public class NbtOps implements DynamicOps<Tag> {
         Tag result();
     }
 
-    static final class InitialListCollector implements ListCollector {
-        static final InitialListCollector INSTANCE = new InitialListCollector();
+    static class GenericListCollector implements ListCollector {
+        private final ListTag result;
 
-        private InitialListCollector() {}
-
-        @Override
-        public ListCollector accept(Tag tag) {
-            if (tag instanceof CompoundTag c) return new HeterogenousListCollector().accept(c);
-            if (tag instanceof ByteTag b) return new ByteListCollector(b.getAsByte());
-            if (tag instanceof IntTag i) return new IntListCollector(i.getAsInt());
-            if (tag instanceof LongTag l) return new LongListCollector(l.getAsLong());
-            return new HomogenousListCollector(tag);
-        }
-
-        @Override
-        public Tag result() { return new ListTag(); }
-    }
-
-    static final class HeterogenousListCollector implements ListCollector {
-        private final ListTag result = new ListTag();
-
-        HeterogenousListCollector() {}
-
-        HeterogenousListCollector(Collection<Tag> tags) { result.addAll(tags); }
-
-        private static boolean isWrapper(CompoundTag tag) { return tag.size() == 1 && tag.contains(WRAPPER_MARKER); }
-
-        private static Tag wrapIfNeeded(Tag tag) {
-            if (tag instanceof CompoundTag c && !isWrapper(c)) return c;
-            return wrapElement(tag);
-        }
-
-        private static CompoundTag wrapElement(Tag tag) {
-            CompoundTag c = new CompoundTag();
-            c.put(WRAPPER_MARKER, tag);
-            return c;
-        }
-
-        /** 바이트·정수·롱 모으개가 다른 종류를 만나 넘어올 때: 지금까지 모은 값을 하나씩 감싼다. */
-        static HeterogenousListCollector ofWrapped(List<? extends Tag> tags) {
-            HeterogenousListCollector c = new HeterogenousListCollector();
-            for (Tag t : tags) c.result.add(wrapElement(t));
-            return c;
-        }
+        GenericListCollector(ListTag result) { this.result = result; }
 
         @Override
         public ListCollector accept(Tag tag) {
-            result.add(wrapIfNeeded(tag));
-            return this;
-        }
-
-        @Override
-        public Tag result() { return result; }
-    }
-
-    static final class HomogenousListCollector implements ListCollector {
-        private final ListTag result = new ListTag();
-
-        HomogenousListCollector(Tag first) { result.add(first); }
-
-        HomogenousListCollector(ListTag list) { result.addAll(list); }
-
-        @Override
-        public ListCollector accept(Tag tag) {
-            if (tag.getId() != result.getElementType()) return new HeterogenousListCollector().acceptAll(result).accept(tag);
             result.add(tag);
             return this;
         }
@@ -379,11 +293,6 @@ public class NbtOps implements DynamicOps<Tag> {
         private byte[] values;
         private int size;
 
-        ByteListCollector(byte first) {
-            values = new byte[8];
-            values[size++] = first;
-        }
-
         ByteListCollector(byte[] all) {
             values = Arrays.copyOf(all, Math.max(all.length, 8));
             size = all.length;
@@ -391,14 +300,14 @@ public class NbtOps implements DynamicOps<Tag> {
 
         @Override
         public ListCollector accept(Tag tag) {
-            if (tag instanceof ByteTag b) {
+            if (tag instanceof ByteTag t) {
                 if (size == values.length) values = Arrays.copyOf(values, size * 2);
-                values[size++] = b.getAsByte();
+                values[size++] = t.byteValue();
                 return this;
             }
-            java.util.ArrayList<Tag> wrapped = new java.util.ArrayList<>(size);
-            for (int i = 0; i < size; i++) wrapped.add(ByteTag.valueOf(values[i]));
-            return HeterogenousListCollector.ofWrapped(wrapped).accept(tag);
+            ListTag list = new ListTag();
+            for (int i = 0; i < size; i++) list.add(ByteTag.valueOf(values[i]));
+            return new GenericListCollector(list).accept(tag);
         }
 
         @Override
@@ -409,11 +318,6 @@ public class NbtOps implements DynamicOps<Tag> {
         private int[] values;
         private int size;
 
-        IntListCollector(int first) {
-            values = new int[8];
-            values[size++] = first;
-        }
-
         IntListCollector(int[] all) {
             values = Arrays.copyOf(all, Math.max(all.length, 8));
             size = all.length;
@@ -421,14 +325,14 @@ public class NbtOps implements DynamicOps<Tag> {
 
         @Override
         public ListCollector accept(Tag tag) {
-            if (tag instanceof IntTag i) {
+            if (tag instanceof IntTag t) {
                 if (size == values.length) values = Arrays.copyOf(values, size * 2);
-                values[size++] = i.getAsInt();
+                values[size++] = t.intValue();
                 return this;
             }
-            java.util.ArrayList<Tag> wrapped = new java.util.ArrayList<>(size);
-            for (int i = 0; i < size; i++) wrapped.add(IntTag.valueOf(values[i]));
-            return HeterogenousListCollector.ofWrapped(wrapped).accept(tag);
+            ListTag list = new ListTag();
+            for (int i = 0; i < size; i++) list.add(IntTag.valueOf(values[i]));
+            return new GenericListCollector(list).accept(tag);
         }
 
         @Override
@@ -439,11 +343,6 @@ public class NbtOps implements DynamicOps<Tag> {
         private long[] values;
         private int size;
 
-        LongListCollector(long first) {
-            values = new long[8];
-            values[size++] = first;
-        }
-
         LongListCollector(long[] all) {
             values = Arrays.copyOf(all, Math.max(all.length, 8));
             size = all.length;
@@ -451,14 +350,14 @@ public class NbtOps implements DynamicOps<Tag> {
 
         @Override
         public ListCollector accept(Tag tag) {
-            if (tag instanceof LongTag l) {
+            if (tag instanceof LongTag t) {
                 if (size == values.length) values = Arrays.copyOf(values, size * 2);
-                values[size++] = l.getAsLong();
+                values[size++] = t.longValue();
                 return this;
             }
-            java.util.ArrayList<Tag> wrapped = new java.util.ArrayList<>(size);
-            for (int i = 0; i < size; i++) wrapped.add(LongTag.valueOf(values[i]));
-            return HeterogenousListCollector.ofWrapped(wrapped).accept(tag);
+            ListTag list = new ListTag();
+            for (int i = 0; i < size; i++) list.add(LongTag.valueOf(values[i]));
+            return new GenericListCollector(list).accept(tag);
         }
 
         @Override
