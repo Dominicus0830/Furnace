@@ -37,23 +37,21 @@ class RaidPersistenceTest {
 
     private static NbtCompound raidTag(int id, String status) {
         NbtCompound t = new NbtCompound();
-        t.putInt("Id", id);
-        t.putBoolean("Started", true);
-        t.putBoolean("Active", true);
-        t.putLong("TicksActive", 1234L);
-        t.putInt("BadOmenLevel", 3);
-        t.putInt("GroupsSpawned", 2);
-        t.putInt("PreRaidTicks", 77);
-        t.putInt("PostRaidTicks", 5);
-        t.putFloat("TotalHealth", 96.5F);
-        t.putInt("NumGroups", 5);
-        t.putString("Status", status);
-        t.putInt("CX", 40);
-        t.putInt("CY", -60);
-        t.putInt("CZ", -20);
+        t.putInt("id", id);
+        t.putBoolean("started", true);
+        t.putBoolean("active", true);
+        t.putLong("ticks_active", 1234L);
+        t.putInt("raid_omen_level", 3);
+        t.putInt("groups_spawned", 2);
+        t.putInt("cooldown_ticks", 77);
+        t.putInt("post_raid_ticks", 5);
+        t.putFloat("total_health", 96.5F);
+        t.putInt("group_count", 5);
+        t.putString("status", status);
+        t.putIntArray("center", new int[] {40, -60, -20});
         NbtList heroes = new NbtList(NbtIo.TAG_INT_ARRAY);
         heroes.add(new int[] {1, 2, 3, 4});
-        t.putList("HeroesOfTheVillage", heroes);
+        t.putList("heroes_of_the_village", heroes);
         return t;
     }
 
@@ -72,10 +70,10 @@ class RaidPersistenceTest {
         assertEquals(new UUID(1L << 32 | 2, 3L << 32 | 4), r.heroesOfTheVillage().iterator().next());
 
         NbtCompound back = r.save();
-        assertEquals("ongoing", back.getString("Status"), "저장은 소문자");
-        assertEquals(1234L, back.getLong("TicksActive"));
-        assertEquals(96.5F, back.getFloat("TotalHealth"));
-        assertArrayEquals(new int[] {1, 2, 3, 4}, (int[]) back.getList("HeroesOfTheVillage").get(0));
+        assertEquals("ongoing", back.getString("status"), "저장은 소문자");
+        assertEquals(1234L, back.getLong("ticks_active"));
+        assertEquals(96.5F, back.getFloat("total_health"));
+        assertArrayEquals(new int[] {1, 2, 3, 4}, (int[]) back.getList("heroes_of_the_village").get(0));
         Raid again = new Raid(level, back);
         assertEquals(r.center(), again.center());
         assertEquals(r.groupsSpawned(), again.groupsSpawned());
@@ -87,7 +85,7 @@ class RaidPersistenceTest {
         RaidStore store = RaidStore.open(dir);
         store.saveIfDirty();
         assertTrue(Files.isRegularFile(dir.resolve("data").resolve("raids.dat")), "새 월드도 빈 raids.dat 을 쓴다");
-        assertEquals(2, store.nextId(), "바닐라 NextAvailableID 는 1 에서 ++ — 첫 번호 2");
+        assertEquals(2, store.nextId(), "바닐라 next_id 는 1 에서 ++ — 첫 번호 2");
         var level = new StoreLevel(store);
         Raid r = new Raid(level, raidTag(2, "ongoing"));
         level.raids().all().put(r.id(), r);
@@ -99,8 +97,8 @@ class RaidPersistenceTest {
         NbtCompound root;
         try (var in = Files.newInputStream(f)) { root = NbtIo.readGzip(in); }
         NbtCompound data = root.getCompound("data");
-        assertEquals(2, data.getIntOr0("NextAvailableID"));
-        assertEquals(1, data.getList("Raids").size());
+        assertEquals(2, data.getIntOr0("next_id"));
+        assertEquals(1, data.getList("raids").size());
         assertTrue(root.containsNumber("DataVersion"));
 
         RaidStore reopened = RaidStore.open(dir);

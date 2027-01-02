@@ -137,15 +137,13 @@ class VillagerGossipTest {
 
     private static Raid raid(BlockPlacementTest.TestLevel level, String status, int groups) {
         NbtCompound t = new NbtCompound();
-        t.putInt("Id", 1);
-        t.putBoolean("Started", true);
-        t.putBoolean("Active", true);
-        t.putInt("GroupsSpawned", groups);
-        t.putInt("NumGroups", 3);
-        t.putString("Status", status);
-        t.putInt("CX", 0);
-        t.putInt("CY", -60);
-        t.putInt("CZ", 0);
+        t.putInt("id", 1);
+        t.putBoolean("started", true);
+        t.putBoolean("active", true);
+        t.putInt("groups_spawned", groups);
+        t.putInt("group_count", 3);
+        t.putString("status", status);
+        t.putIntArray("center", new int[] {0, -60, 0});
         Raid r = new Raid(level, t);
         level.raids().all().put(r.id(), r);
         return r;

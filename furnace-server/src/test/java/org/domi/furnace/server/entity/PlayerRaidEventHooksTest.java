@@ -228,18 +228,16 @@ class PlayerRaidEventHooksTest {
 
     private static Raid raid(RaidLvl level, String status, int spawned, long active, int post) {
         var t = new NbtCompound();
-        t.putInt("Id", 3);
-        t.putBoolean("Started", true);
-        t.putBoolean("Active", true);
-        t.putLong("TicksActive", active);
-        t.putInt("GroupsSpawned", spawned);
-        t.putInt("PreRaidTicks", 1);
-        t.putInt("PostRaidTicks", post);
-        t.putInt("NumGroups", 5);
-        t.putString("Status", status);
-        t.putInt("CX", 8);
-        t.putInt("CY", -60);
-        t.putInt("CZ", 8);
+        t.putInt("id", 3);
+        t.putBoolean("started", true);
+        t.putBoolean("active", true);
+        t.putLong("ticks_active", active);
+        t.putInt("groups_spawned", spawned);
+        t.putInt("cooldown_ticks", 1);
+        t.putInt("post_raid_ticks", post);
+        t.putInt("group_count", 5);
+        t.putString("status", status);
+        t.putIntArray("center", new int[] {8, -60, 8});
         return new Raid(level, t);
     }
 

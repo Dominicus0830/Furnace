@@ -77,9 +77,10 @@ class VillagerTradesTest {
         assertEquals(professions.size(), VillagerTrades.TRADES.size());
         assertNull(VillagerTrades.TRADES.get("none"));
         assertNull(VillagerTrades.TRADES.get("nitwit"));
-        assertEquals(2, VillagerTrades.WANDERING_TRADER_TRADES.length);
-        assertEquals(68, VillagerTrades.WANDERING_TRADER_TRADES[0].length);   // 1.21.4: 창백한 참나무 쪽 4개
-        assertEquals(6, VillagerTrades.WANDERING_TRADER_TRADES[1].length);
+        assertEquals(3, VillagerTrades.WANDERING_TRADER_TRADES.length);
+        assertEquals(6, VillagerTrades.WANDERING_TRADER_TRADES[0].length);
+        assertEquals(15, VillagerTrades.WANDERING_TRADER_TRADES[1].length);
+        assertEquals(73, VillagerTrades.WANDERING_TRADER_TRADES[2].length);
     }
 
     @Test
@@ -115,9 +116,9 @@ class VillagerTradesTest {
     @Test
     void mapTradesAreOmittedButKeepTheirSlot() {
         ItemListing[] cartographer2 = VillagerTrades.TRADES.get("cartographer")[1];
-        assertEquals(2, cartographer2.length);
+        assertEquals(8, cartographer2.length);
         assertNotNull(cartographer2[0].getOffer(new TradeContext("plains", null), new LegacyRandomSource(1)));
-        assertNull(cartographer2[1].getOffer(new TradeContext("plains", null), new LegacyRandomSource(1)));
+        for (int i = 1; i < cartographer2.length; i++) assertNull(cartographer2[i].getOffer(new TradeContext("plains", null), new LegacyRandomSource(1)));
     }
 
     @Test

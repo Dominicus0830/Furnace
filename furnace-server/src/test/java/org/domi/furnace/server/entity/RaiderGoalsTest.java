@@ -25,15 +25,13 @@ class RaiderGoalsTest {
 
     private static Raid raid(RaidLevel level, String status) {
         NbtCompound t = new NbtCompound();
-        t.putInt("Id", 3);
-        t.putBoolean("Started", true);
-        t.putBoolean("Active", true);
-        t.putInt("GroupsSpawned", 1);
-        t.putInt("NumGroups", 3);
-        t.putString("Status", status);
-        t.putInt("CX", 8);
-        t.putInt("CY", -60);
-        t.putInt("CZ", 8);
+        t.putInt("id", 3);
+        t.putBoolean("started", true);
+        t.putBoolean("active", true);
+        t.putInt("groups_spawned", 1);
+        t.putInt("group_count", 3);
+        t.putString("status", status);
+        t.putIntArray("center", new int[] {8, -60, 8});
         return new Raid(level, t);
     }
 

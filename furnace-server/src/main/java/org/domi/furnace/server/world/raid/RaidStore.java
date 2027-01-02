@@ -1,10 +1,10 @@
-// 바닐라 Raids 의 저장(SavedData "raids" → world/data/raids.dat, gzip {data:{NextAvailableID, Tick, Raids:[...]}, DataVersion}).
+// 바닐라 Raids 의 저장(SavedData "raids" → world/data/raids.dat, gzip {data:{raids:[...], next_id, tick}, DataVersion}).
 // Furnace 는 습격을 region 레벨마다 들고 있으므로 월드 하나에 이 저장소 하나를 두고:
 //   - 읽기: 파일의 습격을 중심 청크별로 보류해 두었다가, 그 청크가 어느 region 에 올라올 때 그 레벨로 넘긴다(claim).
 //   - 저장: 각 region 이 제 스레드에서 습격 스냅샷을 올리고(publish), 모은 것을 한 파일로 쓴다. 끝난 습격은 지운다(forget).
 //   - 중심 청크가 내려가면 습격을 다시 보류로 돌린다(park) — 바닐라는 메모리에 남겨 비활성으로 두는 것과 같은 효과.
 // 차이: Tick 은 region 들의 Raids 틱 중 최댓값(바닐라는 차원 하나의 틱 수). 바닐라는 이 값을 setDirty 주기에만 쓴다.
-// 번호: 바닐라처럼 NextAvailableID 는 마지막으로 준 번호이고 새 번호는 ++(첫 습격 2).
+// 번호: 바닐라처럼 next_id 는 마지막으로 준 번호이고 새 번호는 ++(첫 습격 2).
 package org.domi.furnace.server.world.raid;
 
 import org.domi.furnace.api.GameVersion;
@@ -72,15 +72,16 @@ public final class RaidStore {
         }
     }
 
-    /** Raids.load: NextAvailableID·Tick·Raids. */
+    /** Raids.CODEC 읽기: raids·next_id·tick. */
     void loadData(NbtCompound data) {
-        nextId.set(data.getIntOr0("NextAvailableID"));
-        tick.set(data.getIntOr0("Tick"));
-        if (data.tags().get("Raids") instanceof NbtList list) {
+        nextId.set(data.contains("next_id") ? data.getIntOr0("next_id") : 1);
+        tick.set(data.getIntOr0("tick"));
+        if (data.tags().get("raids") instanceof NbtList list) {
             for (Object o : list.items()) {
                 if (!(o instanceof NbtCompound r)) continue;
-                snapshots.put(r.getIntOr0("Id"), r);
-                pending.computeIfAbsent(key(r.getIntOr0("CX") >> 4, r.getIntOr0("CZ") >> 4), k -> new ArrayList<>()).add(r);
+                snapshots.put(r.getIntOr0("id"), r);
+                var center = Raid.centerOf(r);
+                pending.computeIfAbsent(key(center.x() >> 4, center.z() >> 4), k -> new ArrayList<>()).add(r);
             }
         }
     }
@@ -88,15 +89,15 @@ public final class RaidStore {
     /** Raids.save. */
     public NbtCompound saveData() {
         NbtCompound data = new NbtCompound();
-        data.putInt("NextAvailableID", nextId.get());
-        data.putInt("Tick", tick.get());
         NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
         for (NbtCompound r : new TreeMap<>(snapshots).values()) list.add(r);
-        data.putList("Raids", list);
+        if (list.size() > 0) data.putList("raids", list);   // optionalFieldOf: 빈 목록은 쓰지 않는다
+        data.putInt("next_id", nextId.get());
+        data.putInt("tick", tick.get());
         return data;
     }
 
-    /** Raids.getUniqueId: ++NextAvailableID. */
+    /** Raids.getUniqueId: ++next_id. */
     public int nextId() {
         dirty = true;
         return nextId.incrementAndGet();

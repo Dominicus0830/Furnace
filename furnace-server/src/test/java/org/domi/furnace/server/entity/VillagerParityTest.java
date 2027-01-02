@@ -230,7 +230,7 @@ class VillagerParityTest {
         v.load(tag);
         assertTrue(v.offers().isEmpty());
         v.load(v.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
-        assertTrue(v.offers().isEmpty());
+        assertFalse(v.offers().isEmpty(), "1.21.8: 빈 거래는 저장되지 않아 다시 만든다");
 
         var zv = new ZombieVillager(level, level.nextEntityId());
         zv.setVillagerData("plains", "librarian", 3);
@@ -257,7 +257,7 @@ class VillagerParityTest {
         t.load(none);
         assertTrue(t.offers().isEmpty());
         t.load(t.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound()));
-        assertTrue(t.offers().isEmpty());
+        assertFalse(t.offers().isEmpty(), "1.21.8: 빈 거래는 저장되지 않고, Offers 가 없으면 다시 만든다");
     }
 
     @Test

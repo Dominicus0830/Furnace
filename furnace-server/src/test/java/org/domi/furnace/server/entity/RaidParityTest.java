@@ -43,16 +43,14 @@ class RaidParityTest {
 
     private static Raid raid(DataRaidLevel level, int omenLevel) {
         NbtCompound t = new NbtCompound();
-        t.putInt("Id", 3);
-        t.putBoolean("Started", true);
-        t.putBoolean("Active", true);
-        t.putInt("GroupsSpawned", 1);
-        t.putInt("NumGroups", 7);
-        t.putInt("BadOmenLevel", omenLevel);
-        t.putString("Status", "ongoing");
-        t.putInt("CX", 8);
-        t.putInt("CY", -60);
-        t.putInt("CZ", 8);
+        t.putInt("id", 3);
+        t.putBoolean("started", true);
+        t.putBoolean("active", true);
+        t.putInt("groups_spawned", 1);
+        t.putInt("group_count", 7);
+        t.putInt("raid_omen_level", omenLevel);
+        t.putString("status", "ongoing");
+        t.putIntArray("center", new int[] {8, -60, 8});
         return new Raid(level, t);
     }
 
@@ -74,7 +72,7 @@ class RaidParityTest {
         assertTrue(name.contains("block.minecraft.ominous_banner"), name);
         assertFalse(name.contains("gold"), "1.21.3 이름에는 금색 스타일이 없다: " + name);
         assertNotNull(ItemTools.component(banner, "minecraft:banner_patterns"));
-        assertNotNull(ItemTools.component(banner, "minecraft:hide_additional_tooltip"));
+        assertNotNull(ItemTools.component(banner, "minecraft:tooltip_display"));
     }
 
     @Test

@@ -37,10 +37,9 @@ public final class Raids {
     /** Raids.get(id). */
     public Raid get(int id) { return raids.get(id); }
 
-    /** Raids.canJoinRaid(raider, raid): 살아 있고 참여 가능하며 무행동 2400 이하, 같은 차원. */
-    public static boolean canJoinRaid(org.domi.furnace.server.entity.Raider r, Raid raid) {
-        return r != null && raid != null && raid.level() != null
-                && r.isAlive() && r.canJoinRaid() && r.getNoActionTime() <= 2400 && r.level().dimension().equals(raid.level().dimension());
+    /** Raids.canJoinRaid(raider): 살아 있고 참여 가능하며 무행동 2400 이하. */
+    public static boolean canJoinRaid(org.domi.furnace.server.entity.Raider r) {
+        return r != null && r.isAlive() && r.canJoinRaid() && r.getNoActionTime() <= 2400;
     }
 
     // ------------------------------------------------------------------ 저장(RaidStore)
