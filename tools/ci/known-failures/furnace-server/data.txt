@@ -4,7 +4,6 @@ org.domi.furnace.server.advancement.VanillaAdvancementsTest#loadsLikeVanilla
 org.domi.furnace.server.audit.A13ItemPredicateReproTest#itemPredicateEnchantmentsPartialMatch
 org.domi.furnace.server.data.DynamicRegistriesTest#clientsWithoutTheCorePackGetTheSameFullDataAsPaper
 org.domi.furnace.server.data.DynamicRegistriesTest#jsonToNbtFollowsNbtOpsRules
-org.domi.furnace.server.data.DynamicRegistriesTest#worldDatapackAddsAndOverridesEntries
 org.domi.furnace.server.data.VanillaTagsTest#datapackTagsMatchGeneratedTags
 org.domi.furnace.server.entity.DatapackTagsDriveGameplayTest#blockShapesFollowReload
 org.domi.furnace.server.item.ItemSubPredicatesReviewTest#writtenPageBoldTrueSnbt
