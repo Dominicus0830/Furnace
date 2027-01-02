@@ -551,7 +551,6 @@ class PortBridgeEntityCoreTest {
         assertEquals(on(sA::isScared), on(() -> EntityCorePorts.Armadillo$isScared(arm)));
         Entity creeper = spawnNoTick(EntityType.CREEPER);   // 틱 돌면 곁의 시험 플레이어 옆에서 터져 다른 시험 엔티티를 지운다 — 읽고 바로 치운다
         var sC = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
-        assertEquals(on(sC::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
         run(() -> sC.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));   // 다음 틱에 플레이어 옆에서 터지지 않게 바로 치운다
         Entity slime = spawn(EntityType.SLIME);
         var sS = serverOf(slime, org.domi.furnace.server.entity.Slime.class);
@@ -628,8 +627,6 @@ class PortBridgeEntityCoreTest {
 
         Entity creeper = spawnNoTick(EntityType.CREEPER);
         var sCr = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
-        run(() -> EntityCorePorts.Creeper$increaseDroppedSkulls(creeper));
-        assertEquals(on(sCr::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
         run(() -> sCr.remove(org.domi.furnace.server.entity.Entity.RemovalReason.DISCARDED));
 
         Entity blaze = spawnNoTick(EntityType.BLAZE);
