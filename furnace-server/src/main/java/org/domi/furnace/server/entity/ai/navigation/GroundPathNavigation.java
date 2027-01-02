@@ -19,6 +19,10 @@ public class GroundPathNavigation extends PathNavigation {
         return new PathFinder(nodeEvaluator, maxVisitedNodes);
     }
 
+    private boolean canPathToTargetsBelowSurface;
+
+    public void setCanPathToTargetsBelowSurface(boolean can) { canPathToTargetsBelowSurface = can; }
+
     @Override
     protected boolean canUpdatePath() { return mob.onGround() || mob.isInLiquid() || mob.isPassenger(); }
 
@@ -27,6 +31,7 @@ public class GroundPathNavigation extends PathNavigation {
 
     @Override
     public Path createPath(Pos target, int accuracy) {
+        if (canPathToTargetsBelowSurface) return super.createPath(target, accuracy);   // 1.21.9: 땅 표면으로 옮기지 않는다
         int s = level.getBlockState(target);
         if (B.isAir(s)) {
             Pos below = target.below();

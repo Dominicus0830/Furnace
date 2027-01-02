@@ -97,6 +97,7 @@ public final class Entities {
             case "minecraft:snowball" -> new Snowball(level, level.nextEntityId());
             case "minecraft:snow_golem" -> new SnowGolem(level, level.nextEntityId());
             case "minecraft:iron_golem" -> new IronGolem(level, level.nextEntityId());
+            case "minecraft:copper_golem" -> new CopperGolem(level, level.nextEntityId());
             case "minecraft:phantom" -> new Phantom(level, level.nextEntityId());
             case "minecraft:fireball" -> new LargeFireball(level, level.nextEntityId());
             case "minecraft:small_fireball" -> new SmallFireball(level, level.nextEntityId());
@@ -237,6 +238,7 @@ public final class Entities {
             case "minecraft:snowball" -> new Snowball(level, level.nextEntityId());
             case "minecraft:snow_golem" -> new SnowGolem(level, level.nextEntityId());
             case "minecraft:iron_golem" -> new IronGolem(level, level.nextEntityId());
+            case "minecraft:copper_golem" -> new CopperGolem(level, level.nextEntityId());
             case "minecraft:phantom" -> new Phantom(level, level.nextEntityId());
             case "minecraft:fireball" -> new LargeFireball(level, level.nextEntityId());
             case "minecraft:small_fireball" -> new SmallFireball(level, level.nextEntityId());

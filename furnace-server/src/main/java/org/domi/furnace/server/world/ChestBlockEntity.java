@@ -38,9 +38,9 @@ public final class ChestBlockEntity extends org.domi.furnace.server.block.entity
 
     @Override protected boolean usesOpenersCounter() { return true; }
 
-    @Override protected void onOpen(BlockLevel level, Pos pos, int state) { playSound(level, pos, state, "minecraft:block.chest.open"); }
+    @Override protected void onOpen(BlockLevel level, Pos pos, int state) { if (B.behavior(state) instanceof ChestBlock c) playSound(level, pos, state, c.openSound()); }
 
-    @Override protected void onClose(BlockLevel level, Pos pos, int state) { playSound(level, pos, state, "minecraft:block.chest.close"); }
+    @Override protected void onClose(BlockLevel level, Pos pos, int state) { if (B.behavior(state) instanceof ChestBlock c) playSound(level, pos, state, c.closeSound()); }
 
     /** 열린 수가 바뀌면 클라이언트 뚜껑 애니메이션용 block_event(1, 수)를 보낸다. */
     @Override protected void openerCountChanged(BlockLevel level, Pos pos, int state, int old, int now) {
@@ -60,7 +60,18 @@ public final class ChestBlockEntity extends org.domi.furnace.server.block.entity
         return true;
     }
 
-    @Override public boolean isValid(int state) { return B.is(state, "chest") || B.is(state, "trapped_chest"); }
+    /** getEntitiesWithContainerOpen 이 비지 않았는가(골렘이 줄을 설지 본다). */
+    public boolean hasOpeners(org.domi.furnace.server.entity.ai.behavior.TransportItemsBetweenContainers.Target target) {
+        return hasEntitiesWithContainerOpen(target.container().level());
+    }
+
+    @Override public boolean isValid(int state) { return typeFor(state) != null; }
+
+    /** 이 상태가 이 틀을 쓰는 상자면 블록 엔티티 종류(구리 상자는 minecraft:chest), 아니면 null. */
+    public static String typeFor(int state) {
+        if (!(B.behavior(state) instanceof ChestBlock)) return null;
+        return B.is(state, "trapped_chest") ? "minecraft:trapped_chest" : "minecraft:chest";
+    }
 
     /** playSound: 더블 상자는 두 칸 한가운데에서, 소리 높이는 level.random(). */
     private static void playSound(BlockLevel level, Pos pos, int state, String sound) {

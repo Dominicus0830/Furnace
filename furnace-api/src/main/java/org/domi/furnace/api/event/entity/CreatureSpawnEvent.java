@@ -28,6 +28,7 @@ public final class CreatureSpawnEvent extends EntitySpawnEvent {
         LIGHTNING,
         BUILD_SNOWMAN,
         BUILD_IRONGOLEM,
+        BUILD_COPPERGOLEM,
         BUILD_WITHER,
         /** 마을을 지키려고 철 골렘이 나타남. */
         VILLAGE_DEFENSE,
@@ -65,6 +66,8 @@ public final class CreatureSpawnEvent extends EntitySpawnEvent {
         COMMAND,
         /** 물약 효과(점액 분출·벌레 먹힘)가 끝나거나 맞으며 나옴. */
         POTION_EFFECT,
+        /** 구리 골렘 조각상에 도끼를 써서 다시 깨움. */
+        REANIMATE,
         /** 플러그인이 월드 핸들로 만듦. */
         CUSTOM,
         /** 위 어디에도 속하지 않음. */

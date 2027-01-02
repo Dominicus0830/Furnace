@@ -23,6 +23,12 @@ public final class WeatheringCopper {
         {"copper_door", "exposed_copper_door", "weathered_copper_door", "oxidized_copper_door"},
         {"copper_trapdoor", "exposed_copper_trapdoor", "weathered_copper_trapdoor", "oxidized_copper_trapdoor"},
         {"copper_bulb", "exposed_copper_bulb", "weathered_copper_bulb", "oxidized_copper_bulb"},
+        {"copper_bars", "exposed_copper_bars", "weathered_copper_bars", "oxidized_copper_bars"},
+        {"copper_chain", "exposed_copper_chain", "weathered_copper_chain", "oxidized_copper_chain"},
+        {"copper_lantern", "exposed_copper_lantern", "weathered_copper_lantern", "oxidized_copper_lantern"},
+        {"lightning_rod", "exposed_lightning_rod", "weathered_lightning_rod", "oxidized_lightning_rod"},
+        {"copper_chest", "exposed_copper_chest", "weathered_copper_chest", "oxidized_copper_chest"},
+        {"copper_golem_statue", "exposed_copper_golem_statue", "weathered_copper_golem_statue", "oxidized_copper_golem_statue"},
     };
     /** 블록 번호 → 산화 단계(0 unaffected … 3 oxidized). 산화 구리가 아니면 없음. */
     private static final Map<Integer, Integer> AGE = new HashMap<>();
@@ -40,6 +46,13 @@ public final class WeatheringCopper {
                 if (i > 0) PREVIOUS.put(b, B.id(c[i - 1]));
             }
         }
+    }
+
+    /** 산화 사슬에 든 블록 이름 전부(밀랍 칠하기 표는 여기에 waxed_ 를 붙여 만든다 — HoneycombItem.WAXABLES). */
+    public static java.util.List<String> blockNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String[] c : CHAINS) java.util.Collections.addAll(names, c);
+        return names;
     }
 
     /** 산화 단계(getAge). 구리 사슬 블록이 아니면 -1. */

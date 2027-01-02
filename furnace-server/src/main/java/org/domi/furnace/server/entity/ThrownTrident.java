@@ -138,7 +138,7 @@ public class ThrownTrident extends AbstractArrow {
         var bp = hit.blockPos();
         double ox = Math.clamp(hit.x(), bp.x(), bp.x() + 1.0), oy = Math.clamp(hit.y(), bp.y(), bp.y() + 1.0), oz = Math.clamp(hit.z(), bp.z(), bp.z() + 1.0);
         var at = new org.domi.furnace.server.block.Pos(floor(ox), floor(oy), floor(oz));
-        if (!level.canSeeSky(at) || !org.domi.furnace.server.block.B.is(state, "lightning_rod")) return;
+        if (!level.canSeeSky(at) || !org.domi.furnace.server.block.B.isTag(state, "minecraft:lightning_rods")) return;
         summonLightning(ox, oy, oz, isSilent(), soundSource());
     }
 

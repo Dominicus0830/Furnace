@@ -4,6 +4,7 @@ package org.domi.furnace.server.block.types;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
+import org.domi.furnace.server.block.BlockBehaviors;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
@@ -47,6 +48,17 @@ public class ChestBlock extends AbstractChestBlock {
 
     private static String opposite(String type) { return LEFT.equals(type) ? RIGHT : RIGHT.equals(type) ? LEFT : SINGLE; }
 
+    /** getConnectedBlockPos: 이어진 짝 칸. */
+    public Pos connectedPos(int state, Pos pos) { return pos.relative(getConnectedDirection(state)); }
+
+    /** chestCanConnectTo: 이 상자와 이어 붙을 수 있는 블록인가. */
+    public boolean chestCanConnectTo(int state) { return B.is(state, block); }
+
+    /** getOpenChestSound / getCloseChestSound. */
+    public String openSound() { return "minecraft:block.chest.open"; }
+
+    public String closeSound() { return "minecraft:block.chest.close"; }
+
     /** getConnectedDirection: 짝이 있는 쪽(왼쪽이면 시계 방향, 아니면 반시계). */
     public static int getConnectedDirection(int state) {
         int f = facing(state);
@@ -56,7 +68,7 @@ public class ChestBlock extends AbstractChestBlock {
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         B.tickWaterlogged(state, level, pos);
-        if (B.is(neighborState, block) && Dir.horizontal(dir)) {
+        if (chestCanConnectTo(neighborState) && Dir.horizontal(dir)) {
             String nt = type(neighborState);
             if (SINGLE.equals(type(state)) && !SINGLE.equals(nt) && facing(state) == facing(neighborState)
                     && getConnectedDirection(neighborState) == Dir.opposite(dir)) {
@@ -75,30 +87,33 @@ public class ChestBlock extends AbstractChestBlock {
         boolean secondary = ctx.isSecondaryUseActive();
         int face = ctx.clickedFace();
         if (Dir.horizontal(face) && secondary) {
-            int partner = candidatePartnerFacing(ctx, Dir.opposite(face));
+            int partner = candidatePartnerFacing(ctx.level(), ctx.clickedPos(), Dir.opposite(face));
             if (partner >= 0 && Dir.axis(partner) != Dir.axis(face)) {
                 facing = partner;
                 type = Dir.counterClockWise(partner) == Dir.opposite(face) ? RIGHT : LEFT;
             }
         }
-        if (SINGLE.equals(type) && !secondary) {
-            if (facing == candidatePartnerFacing(ctx, Dir.clockWise(facing))) type = LEFT;
-            else if (facing == candidatePartnerFacing(ctx, Dir.counterClockWise(facing))) type = RIGHT;
-        }
+        if (SINGLE.equals(type) && !secondary) type = chestType(ctx.level(), ctx.clickedPos(), facing);
         int s = TYPE.with(FACING.with(defaultState(), Dir.NAME[facing]), type);
         return WATERLOGGED.with(s, B.waterAt(ctx));
     }
 
-    /** candidatePartnerFacing: 그 쪽 칸이 홑상자면 그 방향, 아니면 -1. */
-    private int candidatePartnerFacing(PlaceContext ctx, int dir) {
-        int s = ctx.level().getBlockState(ctx.clickedPos().relative(dir));
-        return B.is(s, block) && SINGLE.equals(type(s)) ? facing(s) : -1;
+    /** getChestType: 옆의 홑상자가 같은 쪽을 보면 그 쪽으로 잇는다. */
+    protected String chestType(BlockLevel level, Pos pos, int facing) {
+        if (facing == candidatePartnerFacing(level, pos, Dir.clockWise(facing))) return LEFT;
+        return facing == candidatePartnerFacing(level, pos, Dir.counterClockWise(facing)) ? RIGHT : SINGLE;
+    }
+
+    /** candidatePartnerFacing: 그 쪽 칸이 이어 붙을 수 있는 홑상자면 그 방향, 아니면 -1. */
+    private int candidatePartnerFacing(BlockLevel level, Pos pos, int dir) {
+        int s = level.getBlockState(pos.relative(dir));
+        return chestCanConnectTo(s) && SINGLE.equals(type(s)) ? facing(s) : -1;
     }
 
     @Override
     public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
         // Containers.dropContentsOnDestroy: 다른 블록이 되면 내용물을 쏟고(열지 않은 전리품 상자는 먼저 채운다) 비교기에 알린다
-        if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.world.ChestBlockEntity chest) {
+        if (!B.is(newState, block) && !BlockBehaviors.of(newState).shouldChangedStateKeepBlockEntity(state) && level.getBlockEntity(pos) instanceof org.domi.furnace.server.world.ChestBlockEntity chest) {
             level.unpackContainerLoot(chest);
             level.dropContents(pos, chest.items);
             level.updateNeighbourForOutputSignal(pos, block);

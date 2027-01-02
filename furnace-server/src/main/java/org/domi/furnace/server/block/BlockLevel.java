@@ -308,6 +308,9 @@ public interface BlockLevel {
     /** 호박 머리로 완성된 골렘을 만든다(눈 골렘 또는 플레이어가 만든 철 골렘). bottom 은 모양의 맨 아래 가운데 칸. */
     default boolean spawnGolem(boolean iron, Pos bottom, Runnable clear) { return false; }
 
+    /** 구리 블록 위 호박: 호박 칸에 구리 골렘을 넣고, 블록을 지운 뒤(clear) 구리 블록 자리를 상자로 바꾼다(replace). */
+    default void spawnCopperGolem(Pos pumpkin, int weather, Runnable clear, Runnable replace) {}
+
     /**
      * 점화된 TNT 엔티티를 만든다(fuse < 0 이면 기본 80틱). 엔티티가 없는 레벨은 아무것도 안 한다.
      * why 는 켠 원인 사슬(원인 추적이 꺼져 있으면 null — plugin.Causes.tracking).

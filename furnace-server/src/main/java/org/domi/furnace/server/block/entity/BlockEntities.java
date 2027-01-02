@@ -46,6 +46,8 @@ public final class BlockEntities {
         FACTORIES.put("minecraft:mob_spawner", SpawnerBlockEntity::new);
         FACTORIES.put("minecraft:crafter", CrafterBlockEntity::new);
         FACTORIES.put("minecraft:chiseled_bookshelf", ChiseledBookShelfBlockEntity::new);
+        FACTORIES.put("minecraft:shelf", ShelfBlockEntity::new);
+        FACTORIES.put("minecraft:copper_golem_statue", CopperGolemStatueBlockEntity::new);
         FACTORIES.put("minecraft:hanging_sign", SignBlockEntity::hanging);
         FACTORIES.put("minecraft:beehive", BeehiveBlockEntity::new);
         FACTORIES.put("minecraft:bell", BellBlockEntity::new);

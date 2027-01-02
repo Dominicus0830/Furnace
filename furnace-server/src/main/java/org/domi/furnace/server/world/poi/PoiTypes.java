@@ -93,7 +93,10 @@ public final class PoiTypes {
             allStates(arr, bl, "bee_nest", BEE_NEST);
             allStates(arr, bl, "nether_portal", NETHER_PORTAL);
             allStates(arr, bl, "lodestone", LODESTONE);
-            allStates(arr, bl, "lightning_rod", LIGHTNING_ROD);
+            for (String age : new String[] {"", "exposed_", "weathered_", "oxidized_"}) {   // #minecraft:lightning_rods
+                allStates(arr, bl, age + "lightning_rod", LIGHTNING_ROD);
+                allStates(arr, bl, "waxed_" + age + "lightning_rod", LIGHTNING_ROD);
+            }
             byState = arr;
             return arr;
         }

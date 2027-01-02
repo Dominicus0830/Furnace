@@ -13,6 +13,7 @@ import org.domi.furnace.server.block.types.BucketPickup;
 import org.domi.furnace.server.block.types.CampfireBlock;
 import org.domi.furnace.server.block.types.CandleBlock;
 import org.domi.furnace.server.block.types.CandleCakeBlock;
+import org.domi.furnace.server.block.types.ChestBlock;
 import org.domi.furnace.server.block.types.EndPortalFrameBlock;
 import org.domi.furnace.server.block.types.GrowingPlantBlock;
 import org.domi.furnace.server.block.types.WeatheringCopper;
@@ -54,19 +55,11 @@ public final class ItemUse {
         }
     }
 
-    /** HoneycombItem.WAXABLES — 구리 사슬 블록 → waxed_ 붙인 블록. */
-    private static final String[] WAXABLE = {"copper_block", "exposed_copper", "weathered_copper", "oxidized_copper",
-            "cut_copper", "exposed_cut_copper", "weathered_cut_copper", "oxidized_cut_copper", "cut_copper_slab",
-            "exposed_cut_copper_slab", "weathered_cut_copper_slab", "oxidized_cut_copper_slab", "cut_copper_stairs",
-            "exposed_cut_copper_stairs", "weathered_cut_copper_stairs", "oxidized_cut_copper_stairs", "chiseled_copper",
-            "exposed_chiseled_copper", "weathered_chiseled_copper", "oxidized_chiseled_copper", "copper_door", "exposed_copper_door",
-            "weathered_copper_door", "oxidized_copper_door", "copper_trapdoor", "exposed_copper_trapdoor", "weathered_copper_trapdoor",
-            "oxidized_copper_trapdoor", "copper_grate", "exposed_copper_grate", "weathered_copper_grate", "oxidized_copper_grate",
-            "copper_bulb", "exposed_copper_bulb", "weathered_copper_bulb", "oxidized_copper_bulb"};
+    /** HoneycombItem.WAXABLES — 산화 사슬 블록 → waxed_ 붙인 블록. */
     private static final Map<Integer, Integer> WAX_ON = new java.util.HashMap<>(), WAX_OFF = new java.util.HashMap<>();
 
     static {
-        for (String n : WAXABLE) {
+        for (String n : WeatheringCopper.blockNames()) {
             WAX_ON.put(B.id(n), B.id("waxed_" + n));
             WAX_OFF.put(B.id("waxed_" + n), B.id(n));
         }
@@ -1249,10 +1242,12 @@ public final class ItemUse {
         } else if ((to = WeatheringCopper.previous(state)) >= 0) {
             level.playSound(player, pos, "minecraft:item.axe.scrape", "blocks", 1.0F, 1.0F);
             level.levelEvent(player, 3005, pos, 0);
+            doubleChestParticles(level, player, pos, state, 3005);
         } else if (WAX_OFF.containsKey(B.block(state))) {
             to = B.withPropertiesOf(WAX_OFF.get(B.block(state)), state);
             level.playSound(player, pos, "minecraft:item.axe.wax_off", "blocks", 1.0F, 1.0F);
             level.levelEvent(player, 3004, pos, 0);
+            doubleChestParticles(level, player, pos, state, 3004);
         } else {
             return InteractionResult.PASS;
         }
@@ -1281,7 +1276,21 @@ public final class ItemUse {
         level.setBlock(pos, to, 11);
         level.gameEvent("minecraft:block_change", pos, player, to);
         level.levelEvent(player, 3003, pos, 0);
+        if (B.behavior(state) instanceof ChestBlock chest && !chest.isSingle(state)) {
+            Pos other = chest.connectedPos(state, pos);
+            level.gameEvent("minecraft:block_change", other, player, level.getBlockState(other));
+            level.levelEvent(player, 3003, other, 0);
+        }
         return InteractionResult.SUCCESS;
+    }
+
+    /** AxeItem.spawnSoundAndParticle: 이중 상자는 짝 칸에도 진동과 입자. */
+    private static void doubleChestParticles(BlockLevel level, BlockActor player, Pos pos, int state, int event) {
+        if (B.behavior(state) instanceof ChestBlock chest && !chest.isSingle(state)) {
+            Pos other = chest.connectedPos(state, pos);
+            level.gameEvent("minecraft:block_change", other, player, level.getBlockState(other));
+            level.levelEvent(player, event, other, 0);
+        }
     }
 
     /** ShearsItem.useOn: 덜 자란 덩굴 끝(켈프·눈물 덩굴 등)을 최대 나이로 — 더 자라지 않는다. */

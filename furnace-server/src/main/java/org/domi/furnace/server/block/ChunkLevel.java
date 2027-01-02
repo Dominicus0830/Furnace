@@ -2564,6 +2564,17 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     @Override
+    public void spawnCopperGolem(Pos pumpkin, int weather, Runnable clear, Runnable replace) {
+        var golem = new org.domi.furnace.server.entity.CopperGolem(this, nextEntityId());
+        golem.moveTo(pumpkin.x() + 0.5, pumpkin.y() + 0.05, pumpkin.z() + 0.5, 0.0F, 0.0F);
+        if (!addFreshEntity(golem.spawnReason("BUILD_COPPERGOLEM"))) return;   // 막히면 블록은 그대로(Paper)
+        clear.run();
+        org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, golem, 5.0);
+        replace.run();
+        golem.spawn(weather);
+    }
+
+    @Override
     public void spawnBabyTurtle(Pos pos, int index) {
         var turtle = new org.domi.furnace.server.entity.Turtle(this, nextEntityId());
         turtle.setAge(-24000);

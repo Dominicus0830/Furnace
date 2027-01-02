@@ -140,7 +140,9 @@ public final class BlockShapes {
         this.endStone = flag(n, Set.of("minecraft:end_stone"));
         this.chorusFlower = flag(n, Set.of("minecraft:chorus_flower"));
         this.bigDripleafStem = registry.stateIdOrAir("minecraft:big_dripleaf_stem");
-        this.isChest = flag(n, Set.of("minecraft:chest", "minecraft:trapped_chest"));
+        this.isChest = flag(n, Set.of("minecraft:chest", "minecraft:trapped_chest", "minecraft:copper_chest", "minecraft:exposed_copper_chest",
+                "minecraft:weathered_copper_chest", "minecraft:oxidized_copper_chest", "minecraft:waxed_copper_chest", "minecraft:waxed_exposed_copper_chest",
+                "minecraft:waxed_weathered_copper_chest", "minecraft:waxed_oxidized_copper_chest"));
         this.isSnowLayer = flag(n, Set.of("minecraft:snow"));
         this.isTripwire = flag(n, Set.of("minecraft:tripwire"));
         this.isTripwireHook = flag(n, Set.of("minecraft:tripwire_hook"));
@@ -184,7 +186,7 @@ public final class BlockShapes {
         else if (name.equals("attached_melon_stem") || name.equals("attached_pumpkin_stem")) { fam = ATTACHED_STEM; place = PLACE_FARMLAND; }
         else if (name.equals("pale_moss_carpet")) fam = MOSSY_CARPET;
         else if (name.endsWith("_carpet")) fam = CARPET;
-        else if (name.equals("chest") || name.equals("trapped_chest")) fam = CHEST;
+        else if (name.equals("chest") || name.equals("trapped_chest") || name.endsWith("copper_chest")) fam = CHEST;
         else if (name.equals("torch") || name.equals("soul_torch") || name.equals("redstone_torch")) fam = TORCH;
         else if (name.equals("wall_torch") || name.equals("soul_wall_torch") || name.equals("redstone_wall_torch")) fam = WALL_TORCH;
         else if (name.equals("ladder")) fam = LADDER;
@@ -649,7 +651,9 @@ public final class BlockShapes {
     }
 
     private int chest(int state, int dir, int neighbor) {
-        if (isChest[neighbor] && isHorizontal(dir) && sameBlock(neighbor, state)) {
+        boolean copper = table.name(state).endsWith("copper_chest");
+        boolean connects = isChest[neighbor] && (copper ? table.name(neighbor).endsWith("copper_chest") : sameBlock(neighbor, state));
+        if (connects && isHorizontal(dir)) {
             String nType = table.prop(neighbor, "type");
             if ("single".equals(table.prop(state, "type")) && !"single".equals(nType)
                 && table.prop(state, "facing").equals(table.prop(neighbor, "facing")) && chestConnected(neighbor) == opposite(dir)) {
