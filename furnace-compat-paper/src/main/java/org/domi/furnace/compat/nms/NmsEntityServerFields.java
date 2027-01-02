@@ -432,8 +432,8 @@ public final class NmsEntityServerFields {
 
     public static void livingEntityLastHurtByPlayerMemoryTime(net.minecraft.world.entity.LivingEntity self, int value) { NmsEntityFields.setNamed(self, "LivingEntity#lastHurtByPlayerTime", value); }
 
-    /** {@code Mob.homeRadius}: 집에서 벗어날 수 있는 거리(-1 은 제한 없음). 서버는 restrictRadius(float, 정수 값만 넣는다). */
-    public static int mobHomeRadius(net.minecraft.world.entity.Mob self) { return (int) (float) (Float) NmsEntityFields.named(self, "Mob#restrictRadius"); }
+    /** {@code Mob.homeRadius}: 집에서 벗어날 수 있는 거리(-1 은 제한 없음). 서버는 restrictRadius(int). */
+    public static int mobHomeRadius(net.minecraft.world.entity.Mob self) { return (Integer) NmsEntityFields.named(self, "Mob#restrictRadius"); }
 
-    public static void mobHomeRadius(net.minecraft.world.entity.Mob self, int value) { NmsEntityFields.setNamed(self, "Mob#restrictRadius", (float) value); }
+    public static void mobHomeRadius(net.minecraft.world.entity.Mob self, int value) { NmsEntityFields.setNamed(self, "Mob#restrictRadius", value); }
 }
