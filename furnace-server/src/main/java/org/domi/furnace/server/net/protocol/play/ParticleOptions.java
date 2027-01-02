@@ -70,9 +70,9 @@ public sealed interface ParticleOptions {
         return (Math.round(r * 255.0F) & 0xFF) << 16 | (Math.round(g * 255.0F) & 0xFF) << 8 | (Math.round(b * 255.0F) & 0xFF);
     }
 
-    /** ColorParticleOption(entity_effect·tinted_leaves): ARGB int (바이트코드로 확인: Int 하나, 알파 포함). */
-    record Color(String type, int argb) implements ParticleOptions {
-        public Color(int argb) { this("minecraft:entity_effect", argb); }
+    /** ColorParticleOption(entity_effect): ARGB int (바이트코드로 확인: Int 하나, 알파 포함). */
+    record Color(int argb) implements ParticleOptions {
+        @Override public String type() { return "minecraft:entity_effect"; }
         @Override public void writeData(ByteBuf buf) { buf.writeInt(argb); }
     }
 

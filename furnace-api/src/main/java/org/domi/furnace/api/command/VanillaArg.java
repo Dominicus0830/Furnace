@@ -77,7 +77,7 @@ public enum VanillaArg {
     ANGLE,
     /** 바닐라 SwizzleArgument("xyz" 의 부분 집합). 값은 {@code Set<String>}("x"·"y"·"z"). */
     SWIZZLE,
-    /** 바닐라 HexColorArgument("F00"·"FF0000"). 값은 Integer(RGB). */
+    /** 바닐라 HexColorArgument("F00"·"FF0000"). 값은 Integer(불투명 ARGB). */
     HEX_COLOR;
 
     /** 엔티티 선택자. 출처의 권한·위치로 푼다. 틀리면 {@link CommandParseException}(문구만, 입력 자리 없음). */
