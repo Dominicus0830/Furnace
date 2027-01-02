@@ -18,7 +18,6 @@ org.domi.furnace.compat.shimgen.o3.BlockEntityTickShellTest#tickersDriveTheServe
 org.domi.furnace.compat.shimgen.o3.BlockStateOracleTest#linkedBlockStateMembersMatchVanilla
 org.domi.furnace.compat.shimgen.o3.BossEventsShellTest#customBossEventsMirrorServerBars
 org.domi.furnace.compat.shimgen.o3.CalledInternalsShellTest#internalsThatPluginsCallAnswer
-org.domi.furnace.compat.shimgen.o3.ChatSigningShellTest#paperChatBodiesRunOnTheServerState
 org.domi.furnace.compat.shimgen.o3.ChunkFieldsShellTest#chunkFieldBodiesRun
 org.domi.furnace.compat.shimgen.o3.ChunkHoldersShellTest#holdersTicketsAndPoiReadTheServer
 org.domi.furnace.compat.shimgen.o3.ChunkSystemShellTest#chunkSystemLeftoversReachTheServer
@@ -61,7 +60,6 @@ org.domi.furnace.compat.shimgen.o3.LootableShellTest#lootableDataFollowsTheServe
 org.domi.furnace.compat.shimgen.o3.MenuInnerShellTest#serverWindowInnerListsReadAndWriteTheServer
 org.domi.furnace.compat.shimgen.o3.MobBrainShimTest#linkedBrainMatchesTheServerBrain
 org.domi.furnace.compat.shimgen.o3.MobControlShimTest#boundControlsAndFieldsReachTheServer
-org.domi.furnace.compat.shimgen.o3.MobNavShimTest#linkedNavigationIsTheServerNavigation
 org.domi.furnace.compat.shimgen.o3.MobOwnGoalsShellTest#goalsAndSmallValuesReachTheServer
 org.domi.furnace.compat.shimgen.o3.MobValuesShellTest#mobValuesReadAndWriteTheServerValues
 org.domi.furnace.compat.shimgen.o3.MotionFieldsShellTest#fieldsFollowTheServer
@@ -101,6 +99,5 @@ org.domi.furnace.compat.shimgen.o3.StructureTemplatesShellTest#templatesAreShare
 org.domi.furnace.compat.shimgen.o3.StructureViewShellTest#chunkStructureViewsMatchTheServer
 org.domi.furnace.compat.shimgen.o3.TagParserShellTest#copiedListReadingRunsWithDepthLimit
 org.domi.furnace.compat.shimgen.o3.TextValuesShellTest#textMapAndBrewingValues
-org.domi.furnace.compat.shimgen.o3.TrackedEntitiesShellTest#trackedEntitiesMirrorTheServerTracker
 org.domi.furnace.compat.shimgen.o3.TrialSpawnerShellTest#trialSpawnerFollowsTheServer
 org.domi.furnace.compat.shimgen.o3.VehicleHorseShellTest#fieldsAreTheServerOnes

@@ -103,15 +103,15 @@ class PluginUiApiTest {
     void bossBarSendsOnlyWhatChanged() {
         BossBar bar = BossBar.of(Text.text("용"), 0.5f);
         handle.showBossBar(bar);
-        assertEquals(List.of("10:0"), drain(), "추가");
+        assertEquals(List.of("9:0"), drain(), "추가");
         handle.showBossBar(bar);
         assertEquals(List.of(), drain(), "이미 보이면 아무것도 안 보낸다");
         bar.progress(0.25f).name(Text.text("새 이름")).color(BossBar.Color.RED).overlay(BossBar.Overlay.NOTCHED_10).addFlag(BossBar.Flag.DARKEN_SCREEN);
-        assertEquals(List.of("10:2", "10:3", "10:4", "10:4", "10:5"), drain());
+        assertEquals(List.of("9:2", "9:3", "9:4", "9:4", "9:5"), drain());
         bar.progress(0.25f).color(BossBar.Color.RED);
         assertEquals(List.of(), drain(), "같은 값이면 보내지 않는다");
         handle.hideBossBar(bar);
-        assertEquals(List.of("10:1"), drain());
+        assertEquals(List.of("9:1"), drain());
         bar.progress(1f);
         assertEquals(List.of(), drain(), "숨긴 뒤에는 따라가지 않는다");
     }

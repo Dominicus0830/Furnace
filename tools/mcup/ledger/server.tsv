@@ -586,6 +586,64 @@ fdd7605e9f02	0e66cb35330e	옮김	사람	item.DataComponents
 581650d99c2f	df4ca8227326	옮김	이름	item.FlatText#parse
 d02e7da0c870	9b5fe217785a	옮김	이름	item.FlatText#parse
 eb7337434006	6d92d012cc1e	옮김	이름	item.FlatText#parse
+009861c5bcc6	323ceb3cb4e4	옮김	사람	item.HashOps
+03bf01dcccc4	c4c2506d0ef6	옮김	사람	item.HashOps
+0405986701e2	581fa449acb7	옮김	사람	item.HashOps
+06a3e5d3e6c4	e4bb5cb561fb	옮김	사람	item.HashOps
+0a4140fe93ae	3c6d22739226	옮김	사람	item.HashOps
+0b5ca6ce8f07	862008e10e9d	옮김	사람	item.HashOps
+1391c3d06fcc	3319be43b90b	옮김	사람	item.HashOps
+1483d850147d	939f9b2bf0f5	옮김	사람	item.HashOps
+160d3accdc48	6c461bf4a43f	옮김	사람	item.HashOps
+229dd74190b5	10560052f952	옮김	사람	item.HashOps
+2751cc04f0ef	bf5e71aaf631	옮김	사람	item.HashOps
+28b06e53115c	bf5e71aaf631	옮김	사람	item.HashOps
+29cfd4e6539c	00a58aa2a875	옮김	사람	item.HashOps
+2a7e0e12e068	7197ff1587fe	옮김	사람	item.HashOps
+2bbea1ace4d1	bafbafd2a865	옮김	사람	item.HashOps
+2f639a611f0b	b775f4956e36	옮김	사람	item.HashOps
+388e4711c80e	9be966449b7d	옮김	사람	item.HashOps
+3df7edfe5050	b34fc3923d28	옮김	사람	item.HashOps
+421165db3063	337140663933	옮김	사람	item.HashOps
+452cdc28d3bd	daaf05fd4548	옮김	사람	item.HashOps
+482d675d0366	621857e3e679	옮김	사람	item.HashOps
+4b64e9aa7dd9	b5101f1e08fe	옮김	사람	item.HashOps
+4f08641e2134	72e62516a050	옮김	사람	item.HashOps
+580a1d489a65	3e3b47875ed1	옮김	사람	item.HashOps
+5a134d56122e	22ec15706ceb	옮김	사람	item.HashOps
+5ca4d3c69351	6c461bf4a43f	옮김	사람	item.HashOps
+5e08e3180f84	c2d9aa2f6d5c	옮김	사람	item.HashOps
+61be34abd9cd	295f4d4c2818	옮김	사람	item.HashOps
+650bfc05e61c	c4e784f902ff	옮김	사람	item.HashOps
+671820e559ab	3fe9671e0acc	옮김	사람	item.HashOps
+67198dd58a3f	dfae71eb958c	옮김	사람	item.HashOps
+6b7b172c43a6	35822f47109d	옮김	사람	item.HashOps
+6c4ec2fef113	eff327d86233	옮김	사람	item.HashOps
+71564805f42d	f73482133d3b	옮김	사람	item.HashOps
+742b84301232	fde64e8b8acf	옮김	사람	item.HashOps
+745bcd6025b0	bd47fd0abb9c	옮김	사람	item.HashOps
+7a886b521627	080c16158fc2	옮김	사람	item.HashOps
+84384349fa05	adf9471835a9	옮김	사람	item.HashOps
+884d5d0eaede	5d210f8d3c41	옮김	사람	item.HashOps
+95c476f07bb9	060a6df57dfa	옮김	사람	item.HashOps
+a2c59f66227d	372e5e926956	옮김	사람	item.HashOps
+a63b86f3a4b6	29bc8a22ad1d	옮김	사람	item.HashOps
+a7990c8dc281	2331948076f3	옮김	사람	item.HashOps
+a7adf8871c28	324562cb6bac	옮김	사람	item.HashOps
+a9ea6c0b5d5f	900a519d4c1c	옮김	사람	item.HashOps
+b0439ed41d2b	80dd86478e6c	옮김	사람	item.HashOps
+b38d40614230	581fa449acb7	옮김	사람	item.HashOps
+b82c40a5e54f	73577de8579d	옮김	사람	item.HashOps
+c0bf445bd773	273cc7804cc4	옮김	사람	item.HashOps
+d748fe3715fb	3492c8e5d2df	옮김	사람	item.HashOps
+d97f834eb7c2	e71b3d77de1f	옮김	사람	item.HashOps
+da19bb723c67	0eb1de676362	옮김	사람	item.HashOps
+e5230e1ec0bf	bf762c4f051c	옮김	사람	item.HashOps
+e7e7ad2a6ea2	372e5e926956	옮김	사람	item.HashOps
+f4ce42fca444	cd9177488514	옮김	사람	item.HashOps
+f9115f1411b1	fb590fce392f	옮김	사람	item.HashOps
+ff6bf89cb1b4	4e071897d0ac	옮김	사람	item.HashOps
+ffcf78ae8acf	4450873b692f	옮김	사람	item.HashOps
 00ee715581ca	1fddbee41da2	옮김	이름	item.ItemPredicates
 3317cc890c1f	e2ac26e869a1	옮김	이름	item.ItemPredicates#<clinit>
 3442711ad414	d03452a1a2df	옮김	이름	item.ItemPredicates#<clinit>
@@ -888,6 +946,22 @@ f7a730f9ab0b	55db3b4d4cb2	옮김	사람	trade.ItemCost
 872293f2895f	ed4c5d2d8c8e	옮김	사람	world.gen.feature.TreeIntProvider
 95358ece986b	5b38f2c33444	옮김	사람	world.gen.feature.TreeIntProvider
 2ccb5cbd159d	6b5adf3f918a	옮김	이름	world.gen.structure.Direction#<clinit>
+0b5512f5df5e	97f0b370e81f	옮김	사람	world.waypoint.Waypoints
+1fb67138342f	4b67eed3a516	옮김	사람	world.waypoint.Waypoints
+296819290bef	6f69c6e03caa	옮김	사람	world.waypoint.Waypoints
+37ac704c8d11	d8409c77a491	옮김	사람	world.waypoint.Waypoints
+3f4e2ae653c7	89e5d4ce148d	옮김	사람	world.waypoint.Waypoints
+4efe8ca9297b	1436b1eddf50	옮김	사람	world.waypoint.Waypoints
+50227f491c85	bc27846d3eac	옮김	사람	world.waypoint.Waypoints
+53950234e6be	d0ebab7ae0dc	옮김	사람	world.waypoint.Waypoints
+54a233e1842b	aa8a38967e49	옮김	사람	world.waypoint.Waypoints
+656dab37e9cc	912a261ab935	옮김	사람	world.waypoint.Waypoints
+9933fa238cb8	97780ca58b08	옮김	사람	world.waypoint.Waypoints
+a9f65b44a498	6f4be898dc84	옮김	사람	world.waypoint.Waypoints
+b55e57bc53da	8e60cd1f6ea6	옮김	사람	world.waypoint.Waypoints
+c11393fcb841	98a69222c0a4	옮김	사람	world.waypoint.Waypoints
+c165452c8734	5782a581e77f	옮김	사람	world.waypoint.Waypoints
+e72c4203740c	52bf7bb43ec7	옮김	사람	world.waypoint.Waypoints
 698d3452ef8e	d886c68eb572	표	사람	GameVersion
 b65baf5c8521	1386d3a64c20	표	사람	GameVersion
 012b4dea83be	c07f3cce60f7	표	사람	tables
@@ -1682,6 +1756,71 @@ c8b86bd8cf9a	e9862ba81abd	해당없음	사람	월드를 통째로 올리는 명�
 37da659d0012	4f2d415c3e80	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 3e0c0c7462fc	dcdb9ba42a6e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 fde85b508c80	d4da4a330c20	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+017ebfb9e3c7	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0568dd0ea1c9	581fa449acb7	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+099921a830fe	92244240df4c	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0c8750f07441	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0ce30a0a7028	46e6ddab018a	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+0f8b87c2a2d3	acab6a51ed90	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+11a4ea68f55b	2c0488c6450c	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+1535e9e66457	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+20289d66248d	3fa280662202	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+21a15d1f6860	836a7122a859	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+21f95b7f62b6	1d499eb78324	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+290da9f96476	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2a131257cc1c	a8ea3cbdee10	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2b32b94d1ed6	a4e927698c42	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2f5e852a85b1	5e87271fbb23	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+2f7c33e1a4a0	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+33ff73b29969	08abd0b85783	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+414a5697ed55	8422cc85300f	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+4589ff64d3cc	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+47059e747a9d	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+47ce17ad605b	d67ccf0e262d	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+5122b4f73893	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+5c769db29e03	e9fac3838628	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+5e214dda9495	e5588259dae5	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+642aaeab2dbe	fddf4b95c886	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+66b0e727433b	cf8a65759b40	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+73ac2553d18f	70a59955402b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+77b0861a25e9	34a58e0bfa3b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+784249d43ad2	3072785f58ce	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+788fc9ef1ae7	d45ca14a8154	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+7a4158e8914a	a3515326e387	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+8952987bf226	0d3472494172	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9626192d4597	30bcdd68874e	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+98f3a4ca5970	5450aaf17e2e	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9c5a47843124	d7860a99a25d	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9d4fff0ceef8	4f0cf3823568	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+9d7eac79e69c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a0a4b1802c61	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a4386bd5937c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a62d140a4131	a16eb199e155	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a7b08ac6df2e	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+a9950ec7bb1e	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+aa0587ea5569	60688579b8ab	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+aa6bb8c7241a	08abd0b85783	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+afee34fba02b	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+c06f53d4f2d3	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+c45a584232f5	f1a5c3b60e12	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+c861fd22ba18	294d5ef0f8cf	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ca576d2b9902	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ca9f44c7a089	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+cc81af796c9c	4c87d2255ee1	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+cc8aced64e55	a4fafdad2cb1	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+cf7ca4f6b18c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+d43283988584	7f54ea221bc6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+d9d2f62009c9	e23801714f47	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+de0872ea66d9	8329d65cb63b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+de48768b8dd0	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+e5683134e05d	a085ffc96ad2	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+f0a87af05e32	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+f72eecdd542a	a92976d5bd89	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+fa710803e920	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+fd46281aacc7	66abcc888997	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+fe85e6a29f2c	34ca79260fe6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ff516f02a758	9db8a4e683a6	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
+ffcc32477abd	34f43b37857b	해당없음	사람	자료 변환 틀의 읽기·고치기 쪽: Furnace 해시는 만들기만 한다
 26f762ba04d9	50649670062b	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 3391c14e2cf6	d918c2bdd582	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 7529a5730e0e	c875c6d6aa58	해당없음	사람	자료 생성기가 쓰는 조립 도우미

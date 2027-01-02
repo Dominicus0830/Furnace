@@ -24,8 +24,8 @@ class PacketSchemaTest {
     void loadsEveryPacketOfTheCurrentProtocol() {
         PacketSchema s = PacketSchema.current();
         assertEquals(GameVersion.PROTOCOL, s.protocol());
-        assertEquals(213, s.packets().size(), "1.21.4 패킷 종류 수(핸드셰이크 1 + 상태 2 + 핑 2 + 쿠키 2 + 로그인 9 + 설정 7 + 공통 16 + 게임 174)");
-        assertEquals(174, s.packets().stream().filter(p -> p.state().equals("game")).count());
+        assertEquals(220, s.packets().size(), "1.21.8 패킷 종류 수");
+        assertEquals(178, s.packets().stream().filter(p -> p.state().equals("game")).count());
         assertSame(s, PacketSchema.current());
         Set<String> classes = new HashSet<>();
         for (PacketDef p : s.packets()) {
@@ -84,7 +84,7 @@ class PacketSchemaTest {
 
         assertEquals(PacketDef.Kind.SINGLETON, s.packet("game", PacketDirection.CLIENTBOUND, "chunk_batch_start").orElseThrow().kind());
         TypeDecl slot = s.type("net.minecraft.world.entity.EquipmentSlot").orElseThrow();
-        assertEquals(List.of("MAINHAND", "OFFHAND", "FEET", "LEGS", "CHEST", "HEAD", "BODY"), slot.constants());
+        assertEquals(List.of("MAINHAND", "OFFHAND", "FEET", "LEGS", "CHEST", "HEAD", "BODY", "SADDLE"), slot.constants());
         assertEquals(TypeDecl.Kind.LIB, s.type("com.mojang.authlib.GameProfile").orElseThrow().kind());
         assertEquals("BossEvent.BossBarColor", s.type("net.minecraft.world.BossEvent$BossBarColor").orElseThrow().simpleName());
     }

@@ -142,7 +142,6 @@ org.domi.furnace.compat.nms.NmsConnectionCookieTest#kickCarriesTheCauseAndTheRes
 org.domi.furnace.compat.nms.NmsConnectionTeleportTest#teleportFamilyFollowsPaper
 org.domi.furnace.compat.nms.NmsContainerWrapTest#craftingGridOfInventoryMenuIsLiveAndUpdatesTheResult
 org.domi.furnace.compat.nms.NmsDamageSourceTest#*
-org.domi.furnace.compat.nms.NmsDetachedBukkitEntityTest#getAttributeOfADetachedLivingEntityReadsWritesAndReplaysWhenAdded
 org.domi.furnace.compat.nms.NmsDetachedBukkitEntityTest#playerStandingDimensionsAndResetPositionExist
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#abilitiesAndGameModeHoldValuesLikeVanilla
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#absMoveToMovesTheServerPlayerLikeVanilla
@@ -151,7 +150,6 @@ org.domi.furnace.compat.nms.NmsDetachedPlayerTest#isNotInTheWorldOrThePlayerList
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#keepsTheProfileProperties
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#standsAtTheSharedSpawnAndIsTheHandleOfItsCraftPlayer
 org.domi.furnace.compat.nms.NmsDetachedPortsTest#portWritesAreReadBackAndSurviveAdding
-org.domi.furnace.compat.nms.NmsDetachedPortsTest#randomWritesReplayToTheSameValue
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#copyIsIndependentWithinPaletteCapacityAndRecreateUsesFirstPaletteEntry
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#detachedSectionCountsMatchVanillaOracle
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#fieldsHaveVanillaNamesAndTypes
@@ -338,7 +336,6 @@ org.domi.furnace.compat.nms.NmsServerFieldTest#playerCreditsFieldsFollowTheServe
 org.domi.furnace.compat.nms.NmsServerFieldTest#serverConsoleAndGameModeLevel
 org.domi.furnace.compat.nms.NmsServerFieldTest#sourceIsTheEntityForPlayersAndTheServerForConsole
 org.domi.furnace.compat.nms.NmsServerFieldTest#stackPositionLevelEntityAndConsoleDisplayName
-org.domi.furnace.compat.nms.NmsServerRootsPart5Test#injectScaledMaxHealthReplacesTheMaxHealthAttribute
 org.domi.furnace.compat.nms.NmsServerRootsPart5Test#lazyPlayerSetFillsOnFirstUse
 org.domi.furnace.compat.nms.NmsSideEffectsTest#blockChangedBroadcasts
 org.domi.furnace.compat.nms.NmsSideEffectsTest#fenceAcrossChunkEdgeConnects

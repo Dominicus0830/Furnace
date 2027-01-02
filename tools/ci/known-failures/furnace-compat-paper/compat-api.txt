@@ -15,7 +15,6 @@ org.domi.furnace.compat.paper.BukkitLoginEventTest#theLoginPlayerIsTheOneThatJoi
 org.domi.furnace.compat.paper.BukkitLootableInventoryTest#chestStateCarriesRefillRecordThroughUpdate
 org.domi.furnace.compat.paper.BukkitPlayerHandsApiTest#shoulderEntitiesRoundTripAndRelease
 org.domi.furnace.compat.paper.BukkitPlayerSleepApiTest#forcedSleepOnABedThenWakeup
-org.domi.furnace.compat.paper.BukkitPlayerStateApiTest#healthScaleRewritesTheHeartsPacketsOfThatPlayerOnly
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-asm-prefilter
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-block-reads
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-entity-reads

@@ -479,7 +479,7 @@ public final class LevelData {
     private static Map<String, String> defaultGameRules() {
         Map<String, String> m = new LinkedHashMap<>();
         String[] kv = {
-                "globalSoundEvents", "true", "tntExplosionDropDecay", "false", "enderPearlsVanishOnDeath", "true",
+                "globalSoundEvents", "true", "tntExplosionDropDecay", "false", "enderPearlsVanishOnDeath", "true", "locatorBar", "true",
                 "doFireTick", "true", "maxCommandChainLength", "65536", "doVinesSpread", "true",
                 "disablePlayerMovementCheck", "false", "disableElytraMovementCheck", "false", "lavaSourceConversion", "false", "commandBlockOutput", "true",
                 "forgiveDeadPlayers", "true", "playersNetherPortalCreativeDelay", "0", "doMobSpawning", "true",

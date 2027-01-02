@@ -1705,6 +1705,14 @@ public final class World {
 
     public void gameRules(GameRules r) { this.gameRules = r; }
 
+    private final org.domi.furnace.server.world.waypoint.Waypoints waypoints = new org.domi.furnace.server.world.waypoint.Waypoints(() -> {
+        var r = gameRules;
+        return r == null || r.getBoolean("locatorBar");
+    });
+
+    /** 이 월드의 위치 표시 막대. */
+    public org.domi.furnace.server.world.waypoint.Waypoints waypoints() { return waypoints; }
+
     /** 바닐라 Level.skyDarken 칸 — {@link #updateSkyBrightness}가 매 전역 틱 정한다(첫 틱 전은 바닐라 초기값 0). 아무 스레드가 읽는다. */
     private volatile int skyDarken = 0;
 
@@ -1962,6 +1970,8 @@ public final class World {
     public long joinCount() { return joins.get(); }
 
     public void playerOffline(int eid) {
+        Player leaving = online.map.get(eid);
+        if (leaving != null) leaveWaypoints(leaving);
         online.remove(eid);
         trackers.remove(eid);
     }
@@ -1983,7 +1993,15 @@ public final class World {
      * 어느 스레드에서나 부를 수 있다(목록 쓰기는 잠금 안).
      */
     public void playerRemovedFromLevel(Player p, boolean destroyed) {
+        leaveWaypoints(p);
         if (online.removeFromLevel(p, destroyed)) updateSleepingPlayerList();
+    }
+
+    private static void leaveWaypoints(Player p) {
+        var w = p.waypoints;
+        if (w == null) return;
+        p.waypoints = null;
+        w.remove(p.uuid());
     }
 
     /** 리스폰(바닐라 PlayerList.respawn → addRespawnedPlayer): 이 플레이어를 지금 차원 목록 끝으로 옮긴다. */
