@@ -70,7 +70,7 @@ public final class SoundCommands {
     public static void registerPlaySound(CommandDispatcher<CommandSource> d) {
         var sound = argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS)
                 .executes(c -> play(c, SoundSource.MASTER, caller(c.getSource()), pos(c.getSource()), 1.0F, 1.0F, 0.0F));
-        for (SoundSource src : SoundSource.values()) sound.then(sourceNode(src));
+        for (SoundSource src : SoundSource.values()) if (src != SoundSource.UI) sound.then(sourceNode(src));   // 바닐라 명령은 ui 갈래를 내놓지 않는다
         d.register(literal("playsound").requires(CommandSource.needs(2)).then(sound));
     }
 
@@ -143,6 +143,7 @@ public final class SoundCommands {
                 .then(literal("*").then(argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS)
                         .executes(c -> stop(c.getSource(), EntityArgument.getPlayers(c, "targets"), null, ResourceLocationArgument.getId(c, "sound")))));
         for (SoundSource src : SoundSource.values()) {
+            if (src == SoundSource.UI) continue;
             targets.then(literal(src.key())
                     .executes(c -> stop(c.getSource(), EntityArgument.getPlayers(c, "targets"), src, null))
                     .then(argument("sound", ResourceLocationArgument.id()).suggests(AVAILABLE_SOUNDS)
