@@ -122,6 +122,28 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
 
     public void setColorId(int v) { entityData.set(DATA_COLOR_ID, (byte) v); }
 
+    // Shulker.get·applyImplicitComponent(s): shulker/color 는 염료 이름(색 없음이면 없음).
+    private static final String COLOR_COMPONENT = "minecraft:shulker/color";
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, COLOR_COMPONENT);
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(COLOR_COMPONENT)) return super.applyImplicitComponent(type, value);
+        for (DyeColor c : DyeColor.values()) if (c.key().equals(String.valueOf(value))) setColorId(c.id());
+        return true;
+    }
+
+    @Override
+    public Object component(String type) {
+        if (!type.equals(COLOR_COMPONENT)) return super.component(type);
+        return colorId() >= 0 && colorId() < 16 ? DyeColor.byId(colorId()).key() : null;
+    }
+
     public int rawPeekAmount() { return getRawPeekAmount(); }
 
     private int getRawPeekAmount() { return (Byte) entityData.get(DATA_PEEK_ID); }

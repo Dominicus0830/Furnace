@@ -1552,7 +1552,8 @@ eb72fa04ed1b	71877c965415	옮김	사람	entity.Mob#convertTo
 3b0f87d26a5c	f6348b09b530	옮김	사람	entity.Mob#copyOnConversion
 5333170cc4d0	1103f0cf9029	옮김	사람	entity.Mob#copyOnConversion
 56ad1abaacba	7f4130b4f252	옮김	사람	entity.Mob#copyOnConversion
-dade2d6bba11	c1e2dd1dc33e	옮김	사람	entity.Mob#copyOnConversion
+804b94137c84	6ba86d79b19f	옮김	사람	entity.Mob#copyOnConversion
+dade2d6bba11	3030f1b979df	옮김	사람	entity.Mob#copyOnConversion
 e2773db37aa0	dd3a4035f07a	옮김	사람	entity.Mob#copyOnConversion
 ef226207afd2	706be7e2ba8a	옮김	사람	entity.Mob#copyOnConversion
 9344db8d7b5d	d53cdcbf204e	옮김	사람	entity.Mob#customServerAiStep
@@ -2051,8 +2052,11 @@ bc2c13c98bba	3ba56999963f	옮김	사람	entity.Shulker
 e6d96ed13691	2a3492d04aff	옮김	사람	entity.Shulker#<clinit>
 42d67318ae62	2159cdbe1e4b	옮김	이름	entity.Shulker#addAdditionalSaveData
 e4192985b6a7	6a0ec72efccf	옮김	사람	entity.Shulker#addAdditionalSaveData
+083ff0bbbea5	52cee9419982	옮김	사람	entity.Shulker#applyImplicitComponent
+8d06ee483c1a	6dd39d99e7ee	옮김	사람	entity.Shulker#applyImplicitComponents
 42808194615b	263925f27107	옮김	사람	entity.Shulker#canBeCollidedWith
 4722369a9555	263925f27107	옮김	이름	entity.Shulker#canBeCollidedWith
+67ab673c7424	6ec217b6724b	옮김	사람	entity.Shulker#component
 42825d67147e	234fd0f9c104	옮김	사람	entity.Shulker#defineSynchedData
 ff219fa10343	c84b3d641481	옮김	사람	entity.Shulker#hitByShulkerBullet
 9d11a471cc44	0e2fbd576779	옮김	사람	entity.Shulker#hurtByBody
@@ -2305,6 +2309,9 @@ d4c4bd745b0f	a8905384449f	옮김	사람	entity.Villager
 9978fad55959	99320b1e2759	옮김	사람	entity.Villager#<init>
 22e057562a19	03a1465f71a8	옮김	사람	entity.Villager#addAdditionalSaveData
 59ebf5c5b8e1	7c5316fa6e75	옮김	이름	entity.Villager#addAdditionalSaveData
+c67cd8c831e5	fbb99db73ef4	옮김	사람	entity.Villager#applyImplicitComponent
+688bdec83dc2	731e94059a09	옮김	사람	entity.Villager#applyImplicitComponents
+e85a645fc704	19dae57b1460	옮김	사람	entity.Villager#component
 771fd9f79064	f2ba07108d5a	옮김	사람	entity.Villager#createAttributes
 5cf647157aa3	6bc35c89a0ca	옮김	사람	entity.Villager#customServerAiStep
 ef04610c16f9	05b0cff4f8b2	옮김	사람	entity.Villager#defineSynchedData
@@ -2448,6 +2455,9 @@ f20544b5ce32	e78160b38aa0	옮김	이름	entity.ZombieHorse#getBreedOffspring
 7e6938ddf722	a98599bbdfca	옮김	사람	entity.ZombieVillager#<init>
 6d3f22b71124	9173aab1fcc6	옮김	이름	entity.ZombieVillager#addAdditionalSaveData
 f8b120d4234a	8cc8d7ee864c	옮김	사람	entity.ZombieVillager#addAdditionalSaveData
+dcd5a0be156c	e8409a7d29f9	옮김	사람	entity.ZombieVillager#applyImplicitComponent
+e97765c84034	731e94059a09	옮김	사람	entity.ZombieVillager#applyImplicitComponents
+e2c5d720d32f	c9bdfa8f358f	옮김	사람	entity.ZombieVillager#component
 b639736bf66b	d532e200fa1e	옮김	사람	entity.ZombieVillager#defineSynchedData
 1bc72652d660	80751c26be07	옮김	사람	entity.ZombieVillager#finalizeSpawn
 5b72b0a440db	7a2d21050890	옮김	사람	entity.ZombieVillager#finishConversion

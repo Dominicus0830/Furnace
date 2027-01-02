@@ -610,6 +610,28 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         entityData.set(DATA_VILLAGER_DATA, new int[] {t, p, lvl});
     }
 
+    // Villager.get·applyImplicitComponent(s): villager/variant 는 주민 종류(등록 이름).
+    private static final String VARIANT_COMPONENT = "minecraft:villager/variant";
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, VARIANT_COMPONENT);
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(VARIANT_COMPONENT)) return super.applyImplicitComponent(type, value);
+        String name = String.valueOf(value);
+        setVillagerData(name.substring(name.indexOf(':') + 1), profession(), villagerLevel());
+        return true;
+    }
+
+    @Override
+    public Object component(String type) {
+        return type.equals(VARIANT_COMPONENT) ? "minecraft:" + Villager.TYPES.get(villagerData()[0]) : super.component(type);
+    }
+
     public int villagerLevel() { return villagerData()[2]; }
 
     public String profession() { return PROFESSIONS.get(villagerData()[1]); }

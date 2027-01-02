@@ -425,6 +425,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         target.setNoAi(isNoAi());
         if (persistenceRequired) target.persistenceRequired = true;
         if (hasCustomName()) target.setCustomName(getCustomName());
+        Object customData = component("minecraft:custom_data");   // COMPONENTS_TO_COPY = custom_name, custom_data
+        if (customData != null) target.setComponent("minecraft:custom_data", customData);
         target.setCustomNameVisible(isCustomNameVisible());   // 1.21.8: 이름이 없어도 넘긴다
         target.setSharedFlagOnFire(isOnFire());
         target.setInvulnerable(isInvulnerable());
