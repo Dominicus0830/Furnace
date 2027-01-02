@@ -48,9 +48,6 @@ org.domi.furnace.server.plugin.PacketApiTest#chunkListenersKeepCancelAndChangeWi
 org.domi.furnace.server.plugin.PacketApiTest#everyTypedPacketRoundTrips
 org.domi.furnace.server.plugin.PacketApiTest#idTableMatchesServerPacketClasses
 org.domi.furnace.server.plugin.PluginUiApiTest#bossBarSendsOnlyWhatChanged
-org.domi.furnace.server.plugin.VirtualEntitiesTest#namedMetadataKeysOnDisplayEntities
-org.domi.furnace.server.plugin.VirtualEntitiesTest#spawnIsSentAsOneBundle
-org.domi.furnace.server.plugin.VirtualEntitiesTest#unencodableValueAndForeignOwnerKeyAreRejectedAtSet
 org.domi.furnace.server.plugin.packet.PacketLayoutBytesTest#aChangedLockTokenIsCaughtAtTheByteLevel
 org.domi.furnace.server.plugin.packet.PacketLayoutBytesTest#genericCodecReadsAndRewritesWhatTheLayoutLockWrites
 org.domi.furnace.server.world.PaletteTest#direct_whenTooManyDistinct
