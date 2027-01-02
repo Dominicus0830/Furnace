@@ -47,7 +47,7 @@ public class MultifaceBlock extends BlockBehavior {
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
         B.tickWaterlogged(state, level, pos);
-        if (!hasAnyFace(state)) return org.domi.furnace.server.block.Fluids.createLegacyBlock(getFluidState(state));
+        if (!hasAnyFace(state)) return B.defaultState("air");
         return hasFace(state, dir) && !canAttachTo(level, dir, neighborPos, neighborState) ? removeFace(state, dir) : state;
     }
 

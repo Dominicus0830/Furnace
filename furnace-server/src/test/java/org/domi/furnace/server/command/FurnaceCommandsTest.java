@@ -24,7 +24,7 @@ class FurnaceCommandsTest {
         try {
             ServerCore core = TestServers.core(tmp, sched);
             var root = core.commands().getDispatcher().getRoot();
-            assertNull(root.getChild("version"));
+            assertNotNull(root.getChild("version"));   // 바닐라 /version — 아래에서 덮는다
             assertNull(root.getChild("plugins"));
             FurnaceCommands.register(core.commands().getDispatcher(), core.plugins());
             assertNotNull(root.getChild("version"));

@@ -93,7 +93,7 @@ class EntityBlockHookTest {
         int tip = with(with(state("pointed_dripstone"), "vertical_direction", "up"), "thickness", "tip");
         var cow = (LivingEntity) mob(level, "cow", 0.5, -60, 0.5);
         B.behavior(tip).fallOn(level, tip, AT, cow, 5.0F);
-        assertEquals(10.0F - 8.0F, cow.health(), 1e-4, "ceil((5 + 2 - 3) × 2) = 8");
+        assertEquals(10.0F - 9.0F, cow.health(), 1e-4, "(5 + 2.5 - 3) × 2 = 9");
         assertTrue(String.valueOf(cow.getLastDamageType()).endsWith("stalagmite"), cow.getLastDamageType());
 
         var cow2 = (LivingEntity) mob(level, "cow", 1.5, -60, 1.5);

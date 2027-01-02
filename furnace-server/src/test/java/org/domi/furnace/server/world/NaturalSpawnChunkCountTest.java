@@ -135,7 +135,10 @@ class NaturalSpawnChunkCountTest {
             try {
                 var m = Region.class.getDeclaredMethod("collectTickingChunks");
                 m.setAccessible(true);
-                int n = (Integer) m.invoke(r);
+                m.invoke(r);
+                var count = Region.class.getDeclaredField("spawnChunkCount");   // 앞쪽 = 스폰 대상, 뒤쪽 = 무작위 틱 청크
+                count.setAccessible(true);
+                int n = count.getInt(r);
                 var f = Region.class.getDeclaredField("tickingChunks");
                 f.setAccessible(true);
                 long[] keys = java.util.Arrays.copyOf((long[]) f.get(r), n);

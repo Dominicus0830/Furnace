@@ -225,4 +225,10 @@ public class JukeboxBlockEntity extends BlockEntity {
     }
 
     // getUpdateTag: 바닐라 JukeboxBlockEntity 는 덮어쓰지 않는다(빈 태그) — 클라이언트에 음반·재생 경과를 보내지 않는다.
+
+    /** 음반을 뱉는다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        popOutTheItem(level);
+    }
 }

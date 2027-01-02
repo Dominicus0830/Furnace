@@ -136,7 +136,7 @@ class PluginLevelStructureTest {
 
     @Test
     void sinkPlacesTheIglooThroughTheLevelOnly() throws Exception {
-        // FAWE //structure 의 Paper 길: 조각 쓰기는 감싸개를 거쳐 인자 4개·깊이 512, 템플릿 본체는 감싸개를 벗겨 인자 3개 flag 2, NBT 칸은 먼저 방벽 flag 20
+        // FAWE //structure 의 Paper 길: 조각 쓰기는 감싸개를 거쳐 인자 4개·깊이 512, 템플릿 본체는 감싸개를 벗겨 인자 3개 flag 2, NBT 칸은 먼저 방벽 flag 820
         onRegion(l -> {
             StructureStart start = LiveStructures.generate(gen, "minecraft:igloo", 2, 2, b -> true);
             assertNotNull(start);
@@ -148,7 +148,7 @@ class PluginLevelStructureTest {
             assertEquals(before, dump(l, box), "통로 판은 월드를 바꾸지 않는다");
             assertTrue(sink.count("minecraft:snow_block") > 20, "이글루 몸체: " + sink.writes.size());
             assertTrue(sink.calls.contains("3:2"), "템플릿 본체는 인자 3개 flag 2");
-            assertTrue(sink.calls.contains("3:20"), "NBT 칸은 방벽을 flag 20 으로 먼저");
+            assertTrue(sink.calls.contains("3:820"), "NBT 칸은 방벽을 flag 820 으로 먼저(1.21.8)");
             assertTrue(sink.calls.stream().noneMatch(c -> c.startsWith("4:") && !c.endsWith(":512")), "조각 쓰기의 깊이는 512");
             assertTrue(sink.blockUpdates > 0, "템플릿 모양 갱신 뒤 blockUpdated");
             return null;

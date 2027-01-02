@@ -94,7 +94,7 @@ public final class BossBarCommands {
         var events = s.getServer().customBossEvents();
         if (events.get(id) != null) throw ERROR_ALREADY_EXISTS.create(id.toString());
         // 이름 안의 선택자·점수·NBT 를 풀고(일반 엔티티를 읽으면 region 을 거친다) 만든다. 그 사이 같은 id 가 생겼으면 다시 거절한다.
-        return EntityOps.thenOnGlobal(s, ComponentUtils.resolve(s, name, null), resolved -> {
+        return EntityOps.thenOnGlobal(s, ComponentUtils.resolve(s, name, s.entity()), resolved -> {
             if (events.get(id) != null) throw ERROR_ALREADY_EXISTS.create(id.toString());
             CustomBossEvent e = events.create(id, resolved);
             s.sendSuccess(() -> Text.translatable("commands.bossbar.create.success", e.displayName()), true);
@@ -131,7 +131,7 @@ public final class BossBarCommands {
     }
 
     static CompletableFuture<Integer> setName(CommandSource s, CustomBossEvent e, Text name) {
-        return EntityOps.thenOnGlobal(s, ComponentUtils.resolve(s, name, null), resolved -> {
+        return EntityOps.thenOnGlobal(s, ComponentUtils.resolve(s, name, s.entity()), resolved -> {
             if (e.name().equals(resolved)) throw ERROR_NO_NAME_CHANGE.create();
             e.setName(resolved);
             s.sendSuccess(() -> Text.translatable("commands.bossbar.set.name.success", e.displayName()), true);

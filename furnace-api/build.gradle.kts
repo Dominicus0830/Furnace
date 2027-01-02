@@ -48,6 +48,10 @@ val generateGameVersion by tasks.registering {
             |    public static final String PAPER_MAPPINGS = "${p("mc.paperMappings")}";
             |    /** 데이터 팩 pack_format. */
             |    public static final int PACK_FORMAT_DATA = ${p("mc.packFormat.data").toInt()};
+            |    /** 리소스 팩 pack_format. */
+            |    public static final int PACK_FORMAT_RESOURCE = ${p("mc.packFormat.resource").toInt()};
+            |    /** 바닐라 빌드 시각(ISO-8601). */
+            |    public static final String BUILD_TIME = "${p("mc.buildTime")}";
             |}
             |""".trimMargin()
         val f = outDir.get().file("org/domi/furnace/api/GameVersion.java").asFile

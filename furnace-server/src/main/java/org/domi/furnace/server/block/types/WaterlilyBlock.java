@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Pos;
 
 @VanillaPort("net.minecraft.world.level.block.WaterlilyBlock")
-public class WaterlilyBlock extends BushBlock {
+public class WaterlilyBlock extends VegetationBlock {
 
     public WaterlilyBlock(int block) { super(block); }
 

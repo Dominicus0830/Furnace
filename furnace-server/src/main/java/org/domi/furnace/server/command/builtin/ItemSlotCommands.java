@@ -43,11 +43,6 @@ import org.domi.furnace.server.VanillaPort;
 public final class ItemSlotCommands {
     private ItemSlotCommands() {}
 
-    private static final SuggestionProvider<CommandSource> SUGGEST_MODIFIER = (c, b) -> {
-        var dp = c.getSource().getServer().dataPacks();
-        return SharedSuggestions.suggest(dp == null || dp.loot() == null ? List.of() : new ArrayList<>(dp.loot().modifierIds()), b);
-    };
-
     /** 원천 아이템을 future 로(블록이면 그 region, 엔티티면 그 주인에서 읽는다). */
     @FunctionalInterface
     interface ItemSource {
@@ -71,10 +66,10 @@ public final class ItemSlotCommands {
                                 .then(fromTree(false))))))
                 .then(literal("modify")
                         .then(literal("block").then(argument("pos", BlockPosArgument.blockPos()).then(argument("slot", SlotArgument.slot())
-                                .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                                .then(argument("modifier", ResourceOrIdArgument.lootModifier())
                                         .executes(ItemSlotCommands::modifyBlockItem)))))
                         .then(literal("entity").then(argument("targets", EntityArgument.entities()).then(argument("slot", SlotArgument.slot())
-                                .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                                .then(argument("modifier", ResourceOrIdArgument.lootModifier())
                                         .executes(ItemSlotCommands::modifyEntityItem)))))));
     }
 
@@ -83,11 +78,11 @@ public final class ItemSlotCommands {
         return literal("from")
                 .then(literal("block").then(argument("source", BlockPosArgument.blockPos()).then(argument("sourceSlot", SlotArgument.slot())
                         .executes(c -> finishFrom(c, toBlock, blockSource(), false))
-                        .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                        .then(argument("modifier", ResourceOrIdArgument.lootModifier())
                                 .executes(c -> finishFrom(c, toBlock, blockSource(), true))))))
                 .then(literal("entity").then(argument("source", EntityArgument.entity()).then(argument("sourceSlot", SlotArgument.slot())
                         .executes(c -> finishFrom(c, toBlock, entitySource(), false))
-                        .then(argument("modifier", ResourceOrIdArgument.lootModifier()).suggests(SUGGEST_MODIFIER)
+                        .then(argument("modifier", ResourceOrIdArgument.lootModifier())
                                 .executes(c -> finishFrom(c, toBlock, entitySource(), true))))));
     }
 

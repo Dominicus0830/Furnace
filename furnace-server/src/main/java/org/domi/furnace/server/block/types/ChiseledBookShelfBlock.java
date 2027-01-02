@@ -88,19 +88,8 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (B.is(newState, block)) return;
-        boolean spilled = false;
-        if (level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity be && !be.isEmpty()) {
-            for (int i = 0; i < 6; i++) {
-                ItemStack s = be.getItem(i);
-                if (!s.isEmpty()) level.dropItemStack(pos.x(), pos.y(), pos.z(), s);
-            }
-            be.clearContent();
-            spilled = true;
-        }
-        super.onRemove(state, level, pos, newState, moved);
-        if (spilled) level.updateNeighbourForOutputSignal(pos, block);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override

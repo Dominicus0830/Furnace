@@ -111,7 +111,7 @@ public class BedBlock extends HorizontalDirectionalBlock {
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
-        if (player.isCreative() && !head(state)) {
+        if (player.instabuild() && !head(state)) {
             Pos other = pos.relative(facing(state));
             int os = level.getBlockState(other);
             if (B.is(os, block) && head(os)) {

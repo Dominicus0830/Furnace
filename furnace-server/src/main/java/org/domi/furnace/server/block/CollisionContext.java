@@ -30,6 +30,8 @@ public final class CollisionContext {
     // 스냅샷 문맥(snapshot())만: 떠 둔 엔티티 값. 산 문맥은 entity 에서 그때 읽는다.
     private final boolean detached, walksOnPowderSnow, fallingBlock;
     private final double fallDistance;
+    /** isPlacement: 블록을 놓을 자리가 비었는지 묻는 문맥(비계·가루눈은 이때 빈 모양). */
+    private boolean placement;
 
     private CollisionContext(Rider entity, boolean descending, double entityBottom, boolean standsOnWaterSource, boolean standsOnLavaSource) {
         this(entity, descending, entityBottom, standsOnWaterSource, standsOnLavaSource, false, false, false, 0.0F);
@@ -69,6 +71,17 @@ public final class CollisionContext {
     private static double fallDistanceOf(Rider who) {
         return who instanceof Entity e ? e.fallDistance : ((Player) who).vitals().fallDistance();
     }
+
+    /** CollisionContext.placementContext(player): 놓기 검사용. */
+    public static CollisionContext placement(BlockActor actor) {
+        CollisionContext base = of(actor);
+        CollisionContext c = new CollisionContext(base.entity, base.descending, base.entityBottom, base.standsOnWaterSource, base.standsOnLavaSource,
+                base.detached, base.walksOnPowderSnow, base.fallingBlock, base.fallDistance);
+        c.placement = true;
+        return c;
+    }
+
+    public boolean isPlacement() { return placement; }
 
     /** CollisionContext.of(entity): 지금 발 높이로. null 이면 EMPTY(바닐라 BlockCollisions 의 entity == null 분기). */
     public static CollisionContext of(Rider entity) {

@@ -34,7 +34,7 @@ public class PowderSnowBlock extends BlockBehavior {
      */
     @Override
     public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) {
-        if (ctx.hasEntity()) {
+        if (ctx.hasEntity() && !ctx.isPlacement()) {
             if (ctx.fallDistance() > 2.5F) return FALLING_COLLISION_SHAPE;
             // isAbove(Shapes.block(), pos, false): 발밑이 블록 윗면(1.0) − 1.0E-5F 보다 위
             if (ctx.isFallingBlock() || ctx.canWalkOnPowderSnow() && ctx.isAbove(1.0, pos, false) && !ctx.isDescending()) {

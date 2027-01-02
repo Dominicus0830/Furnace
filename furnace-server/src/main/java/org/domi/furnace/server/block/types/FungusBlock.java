@@ -9,7 +9,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.FungusBlock")
-public class FungusBlock extends BushBlock implements BonemealableBlock {
+public class FungusBlock extends VegetationBlock implements BonemealableBlock {
 
     private static final int MYCELIUM = B.id("mycelium"), SOUL_SOIL = B.id("soul_soil");
     private final int growsOn;

@@ -1,32 +1,25 @@
-// 바닐라 BushBlock: 흙류(#dirt)나 경작지 위에서만 산다. 살 수 없게 되면 모양 갱신에서 공기로.
+// 바닐라 BushBlock: 덤불. 흙류 위에서 살고 뼛가루를 쓰면 옆 칸으로 퍼진다.
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.B;
-import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.BushBlock")
-public abstract class BushBlock extends BlockBehavior {
+public class BushBlock extends VegetationBlock implements BonemealableBlock {
 
-    private static final int FARMLAND = B.id("farmland");
-
-    protected BushBlock(int block) { super(block); }
-
-    /** mayPlaceOn(state, level, pos) — 아래 칸 상태. */
-    protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) {
-        return B.isTag(state, "minecraft:dirt") || B.is(state, FARMLAND);
-    }
+    public BushBlock(int block) { super(block); }
 
     @Override
-    public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        return !canSurvive(state, level, pos) ? B.defaultState("air") : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
-    }
+    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return BonemealableBlock.hasSpreadableNeighbourPos(level, pos, state); }
 
     @Override
-    public boolean canSurvive(int state, BlockLevel level, Pos pos) {
-        Pos below = pos.below();
-        return mayPlaceOn(level.getBlockState(below), level, below);
+    public boolean isBonemealSuccess(BlockLevel level, RandomSource random, Pos pos, int state) { return true; }
+
+    @Override
+    public void performBonemeal(BlockLevel level, RandomSource random, Pos pos, int state) {
+        Pos to = BonemealableBlock.findSpreadableNeighbourPos(level, random, pos, state);
+        if (to != null) level.setBlock(to, defaultState(), 3);
     }
 }

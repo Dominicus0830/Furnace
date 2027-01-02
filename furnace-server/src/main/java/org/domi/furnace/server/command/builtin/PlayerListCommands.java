@@ -93,8 +93,7 @@ public final class PlayerListCommands {
                 Player online = server.playerByUuid(p.id());
                 if (online != null) server.sendPlayerPermissionLevel(online);
                 i++;
-                // 바닐라 그대로: 여럿이어도 첫 대상 이름으로 알린다.
-                source.sendSuccess(() -> Text.translatable("commands.op.success", targets.iterator().next().name()), true);
+                source.sendSuccess(() -> Text.translatable("commands.op.success", p.name()), true);
             }
         }
         if (i == 0) throw ERROR_ALREADY_OP.create();

@@ -13,8 +13,8 @@ final class Batch3 {
         Reg.type("minecraft:shulker_box", ShulkerBoxBlock::new);
         Reg.type("minecraft:pressure_plate", PressurePlateBlock::new);
         Reg.type("minecraft:weighted_pressure_plate", WeightedPressurePlateBlock::new);
-        Reg.type("minecraft:particle_leaves", ParticleLeavesBlock::new);
-        Reg.type("minecraft:leaves", LeavesBlock::new);
+        Reg.type("minecraft:tinted_particle_leaves", TintedParticleLeavesBlock::new);
+        Reg.type("minecraft:untinted_particle_leaves", UntintedParticleLeavesBlock::new);
         Reg.type("minecraft:mangrove_leaves", MangroveLeavesBlock::new);
         Reg.type("minecraft:scaffolding", ScaffoldingBlock::new);
         Reg.type("minecraft:slab", SlabBlock::new);
@@ -26,7 +26,7 @@ final class Batch3 {
         Reg.type("minecraft:conduit", ConduitBlock::new);
         Reg.type("minecraft:beacon", BeaconBlock::new);
         Reg.type("minecraft:mud", MudBlock::new);
-        Reg.type("minecraft:dead_bush", DeadBushBlock::new);
+        Reg.type("minecraft:dry_vegetation", DryVegetationBlock::new);
         Reg.type("minecraft:glazed_terracotta", GlazedTerracottaBlock::new);
     }
 }
