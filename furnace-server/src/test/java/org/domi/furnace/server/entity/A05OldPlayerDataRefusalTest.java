@@ -65,13 +65,13 @@ class A05OldPlayerDataRefusalTest {
     }
 
     @Test
-    void boundary_4423Upgraded_4424AndLaterReadAsIs() throws Exception {   // 바닐라 1.21.8 DataFixers 마지막 스키마 4424
+    void boundary_4547Upgraded_4548AndLaterReadAsIs() throws Exception {   // 바닐라 1.21.10 DataFixers 마지막 스키마 4548
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
-        saveWithDataVersion(a, 4423);
+        saveWithDataVersion(a, 4547);
         assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, PlayerData.load(world, a).root().getInt("DataVersion"));
-        saveWithDataVersion(b, 4424);
+        saveWithDataVersion(b, 4548);
         assertNotNull(PlayerData.load(world, b));
-        saveWithDataVersion(c, 4440);
+        saveWithDataVersion(c, 4556);
         assertNotNull(PlayerData.load(world, c));
     }
 }

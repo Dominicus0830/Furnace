@@ -92,6 +92,16 @@ class DataUpgradeTest {
         assertEquals("furnace-datafix", c.getClass().getClassLoader().getName());
     }
 
+    /** 통계(JSON)의 이름이 바뀐 블록·아이템 — 글에서 읽은 수 때문에 이름 바꾸기가 통째로 실패하던 것. */
+    @Test
+    void oldStats_renamedKeysKeepCounts() {
+        JsonObject root = JsonParser.parseString("{\"stats\":{\"minecraft:mined\":{\"minecraft:grass\":5,\"minecraft:chain\":2}},\"DataVersion\":3465}")
+            .getAsJsonObject();
+        JsonObject mined = DataUpgrade.upgrade(DataUpgrade.Kind.STATS, root, 3465, "stats").getAsJsonObject("stats").getAsJsonObject("minecraft:mined");
+        assertEquals(5, mined.get("minecraft:short_grass").getAsInt());
+        assertEquals(2, mined.get("minecraft:iron_chain").getAsInt());
+    }
+
     @Test
     void oldPlayerData_isUpgradedAndFileKept(@TempDir Path world) throws Exception {
         UUID id = UUID.randomUUID();
