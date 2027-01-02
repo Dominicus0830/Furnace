@@ -13,6 +13,3 @@ org.domi.furnace.server.plugin.EntityWorldApiTest#enchantedItemConvertsToApi
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#everyKeyMatchesItsServerOwner
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#layoutResourceMatchesServerEntities
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#ownersTableAgreesWithLayoutsAndKeys
-org.domi.furnace.server.plugin.VirtualEntitiesTest#namedMetadataKeysOnDisplayEntities
-org.domi.furnace.server.plugin.VirtualEntitiesTest#spawnIsSentAsOneBundle
-org.domi.furnace.server.plugin.VirtualEntitiesTest#unencodableValueAndForeignOwnerKeyAreRejectedAtSet
