@@ -220,6 +220,7 @@ ec19bd82e59e	f926a7b43a9f	옮김	사람	entity.PlayerMelee#postAttack
 2aba51dc3606	90593ff39aae	옮김	사람	entity.RangedWeapons
 a6c6dd41297b	939635fd5002	옮김	사람	entity.RangedWeapons
 d6e79f9ad0c3	4f8a82263bf4	옮김	사람	entity.RangedWeapons
+d88007cb770e	61726f64cf6c	옮김	사람	entity.RangedWeapons
 f56134000ac4	f19e5dab752f	옮김	사람	entity.RangedWeapons
 46f155bc0327	4bb96510a2dd	옮김	주석	entity.RangedWeapons#crossbowUseDuration
 cc58046f0898	1f0be192e930	옮김	주석	entity.RangedWeapons#onUseTick
