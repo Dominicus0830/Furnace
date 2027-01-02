@@ -241,6 +241,7 @@ public class PistonBaseBlock extends DirectionalBlock {
         for (int k = toDestroy.size() - 1; k >= 0; k--) {
             int s = all[j++];
             Pos p = toDestroy.get(k);
+            B.behavior(s).affectNeighborsAfterRemoval(s, level, p, false);
             B.behavior(s).updateIndirectNeighbourShapes(s, level, p, 2, BlockLevel.UPDATE_LIMIT);
             level.updateNeighborsAt(p, B.block(s), o);
         }

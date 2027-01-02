@@ -87,12 +87,21 @@ public interface BlockLevel {
     // ------------------------------------------------------------------ 쓰기(바닐라 플래그: Block.UPDATE_*)
 
     int UPDATE_NEIGHBORS = 1, UPDATE_CLIENTS = 2, UPDATE_INVISIBLE = 4, UPDATE_IMMEDIATE = 8, UPDATE_KNOWN_SHAPE = 16,
-            UPDATE_SUPPRESS_DROPS = 32, UPDATE_MOVE_BY_PISTON = 64, UPDATE_NONE = 4, UPDATE_ALL = 3, UPDATE_ALL_IMMEDIATE = 11,
+            UPDATE_SUPPRESS_DROPS = 32, UPDATE_MOVE_BY_PISTON = 64, UPDATE_NONE = 260, UPDATE_ALL = 3, UPDATE_ALL_IMMEDIATE = 11,
             UPDATE_LIMIT = 512;
-    /** Paper 의 추가 플래그: 놓기 반응(onPlace)을 건너뛴다(Bukkit setBlockData(applyPhysics=false)). 바닐라는 쓰지 않는다. */
-    int UPDATE_SKIP_PLACE = 1024;
+    /** 레드스톤 선의 모양 갱신 건너뛰기 · 블록 엔티티를 지우기 전 부작용(내용물 쏟기 등) 건너뛰기 · 놓기 반응(onPlace) 건너뛰기. */
+    int UPDATE_SKIP_SHAPE_UPDATE_ON_WIRE = 128, UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS = 256, UPDATE_SKIP_PLACE = 512, UPDATE_SKIP_ALL_SIDEEFFECTS = 816;
 
     boolean setBlock(Pos pos, int state, int flags, int recursionLeft);
+
+    /** ServerLevel.updateNeighboursOnBlockSet: 반응 없이 놓은 칸의 이웃 알림을 나중에 한 번에(/setblock·/fill strict, /clone). */
+    default void updateNeighboursOnBlockSet(Pos pos, int oldState) {
+        int state = getBlockState(pos);
+        var block = org.domi.furnace.server.block.B.block(state);
+        if (org.domi.furnace.server.block.B.block(oldState) != block) BlockBehaviors.of(oldState).affectNeighborsAfterRemoval(oldState, this, pos, false);
+        updateNeighborsAt(pos, block);
+        if (BlockBehaviors.at(this, pos, state).hasAnalogOutputSignal(state)) updateNeighbourForOutputSignal(pos, block);
+    }
 
     /** 뼛가루를 쓰는 동안 쓰기를 모으는 상자(Paper captureTreeGeneration). 없으면 null. */
     default BlockCapture blockCapture() { return null; }

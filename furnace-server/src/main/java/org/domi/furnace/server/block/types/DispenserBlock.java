@@ -87,14 +87,8 @@ public class DispenserBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        // Containers.dropContentsOnDestroy: 다른 블록이 되면 내용물을 쏟고(열지 않은 전리품은 먼저 채운다) 비교기에 알린다
-        if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof ContainerBlockEntity c) {
-            level.unpackContainerLoot(c);
-            level.dropContents(pos, c.items);
-            level.updateNeighbourForOutputSignal(pos, block);
-        }
-        super.onRemove(state, level, pos, newState, moved);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override

@@ -84,14 +84,12 @@ public abstract class BaseRailBlock extends BlockBehavior {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved) {
-            super.onRemove(state, level, pos, newState, moved);
-            if (ascending(shape(state))) level.updateNeighborsAt(pos.above(), block);
-            if (isStraight) {
-                level.updateNeighborsAt(pos, block);
-                level.updateNeighborsAt(pos.below(), block);
-            }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (movedByPiston) return;
+        if (ascending(shape(state))) level.updateNeighborsAt(pos.above(), block);
+        if (isStraight) {
+            level.updateNeighborsAt(pos, block);
+            level.updateNeighborsAt(pos.below(), block);
         }
     }
 

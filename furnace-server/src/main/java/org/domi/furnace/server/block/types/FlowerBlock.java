@@ -5,7 +5,7 @@ import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.effect.MobEffectInstance;
 
 @VanillaPort("net.minecraft.world.level.block.FlowerBlock")
-public class FlowerBlock extends BushBlock {
+public class FlowerBlock extends VegetationBlock {
 
     public FlowerBlock(int block) { super(block); }
 

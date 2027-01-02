@@ -108,4 +108,8 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
         B.updateNeighbourShapes(state, level, pos, 3);
         level.updateNeighborsAt(pos, B.block(state));
     }
+
+    /** 셜커 상자는 내용물을 아이템에 싣고 가므로 쏟지 않는다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {}
 }

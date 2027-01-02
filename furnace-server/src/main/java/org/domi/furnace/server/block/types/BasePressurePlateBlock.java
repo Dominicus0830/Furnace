@@ -85,11 +85,8 @@ public abstract class BasePressurePlateBlock extends BlockBehavior {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved && !B.is(newState, block)) {
-            if (signalForState(state) > 0) updateNeighbours(level, pos);
-            super.onRemove(state, level, pos, newState, moved);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (!movedByPiston && signalForState(state) > 0) updateNeighbours(level, pos);
     }
 
     protected void updateNeighbours(BlockLevel level, Pos pos) {
