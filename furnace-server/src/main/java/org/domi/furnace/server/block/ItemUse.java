@@ -655,7 +655,8 @@ public final class ItemUse {
      */
     private static InteractionResult swapWithEquipmentSlot(BlockLevel level, BlockActor player, int hand, ItemStack stack, Equippable equippable) {
         EquipmentSlot slot = equippable.slot();
-        if (slot == EquipmentSlot.BODY) return InteractionResult.PASS;
+        // canUseSlot(BODY·SADDLE 은 사람이 못 쓴다)·canBeEquippedBy
+        if (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE || !equippable.canBeEquippedBy("minecraft:player")) return InteractionResult.PASS;
         ItemStack worn = wornIn(player, slot);
         boolean bound = ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0;
         if (bound && !player.isCreative() || Stacks.isSameItemSameComponents(stack, worn)) return InteractionResult.FAIL;

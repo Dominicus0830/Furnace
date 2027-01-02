@@ -205,6 +205,33 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return true;
     }
 
+    /** Mob.canShearEquipment: 누가 타고 있으면 못 벗긴다(늑대는 주인만). */
+    protected boolean canShearEquipment(Player p) { return !isVehicle(); }
+
+    /**
+     * Entity.attemptToShearEquipment: 가위로 우클릭하면 can_be_sheared 장비 하나를 벗겨 떨군다(귀속 저주는 크리에이티브만).
+     * 벗겼으면 참 — 부르는 쪽은 mobInteract 를 건너뛴다.
+     */
+    public boolean shearEquipment(Player p, int hand, ItemStack held) {
+        if (held.isEmpty() || !org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:shears")
+                || !isAlive() || p.sneaking() || !canShearEquipment(p)) return false;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = getItemBySlot(slot);
+            var eq = worn.isEmpty() ? null : org.domi.furnace.server.item.Equippable.of(worn);
+            if (eq == null || !eq.canBeSheared()) continue;
+            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0 && !p.hasInfiniteMaterials()) continue;
+            hurtHeldItem(p, hand, held, 1);
+            setItemSlot(slot, ItemStack.EMPTY);
+            setGuaranteedDrop(slot);   // setItemSlotAndDropWhenKilled
+            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR);
+            if (!isSilent()) level.playSound(null, x(), y(), z(), eq.shearingSound(), soundSource(), 1.0F, 1.0F);
+            var at = EntityAttachments.passenger(type(), 0, 0.0F, bbHeight(), dimensionScale());
+            spawnAtLocation(worn, (float) at.y());
+            return true;
+        }
+        return false;
+    }
+
     /** Bukkit Steerable.setSaddle(CraftPig·CraftStrider): 안장 칸에 안장을 넣거나 비운다. */
     public void setSaddled(boolean v) { setItemSlot(EquipmentSlot.SADDLE, v ? new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:saddle"), 1) : ItemStack.EMPTY); }
 

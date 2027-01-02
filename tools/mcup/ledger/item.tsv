@@ -1,5 +1,5 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
-7dd83423f62d	9a31ebb2a15c	옮김	주석	block.BlockBreaking#canAttackBlock
+ac72d6e948f6	1aaead485e5a	옮김	사람	block.BlockBreaking#canAttackBlock
 42898e79fb77	ba5664d66f4e	옮김	사람	block.BlockBreaking#hurtAndBreak
 b9f46e866b84	24c836c4f0ae	옮김	사람	block.BlockBreaking#hurtAndBreak
 c00c48c9ef6b	611b074984b8	옮김	사람	block.BlockBreaking#hurtAndBreak
@@ -21,7 +21,7 @@ c00c48c9ef6b	611b074984b8	옮김	사람	block.BlockBreaking#hurtAndBreak
 2782c19254e3	2cac20ac9149	옮김	사람	block.ItemUse
 2870e10c6856	467e1f61c7e8	옮김	사람	block.ItemUse
 307b6436fb98	44e1dfdaf25d	옮김	사람	block.ItemUse
-338a3d956060	abe8f50e08b6	옮김	사람	block.ItemUse
+338a3d956060	1001d442b55a	옮김	사람	block.ItemUse
 3af5abc48bfe	3c6b460fe6a0	옮김	사람	block.ItemUse
 3ccda363dc4f	a26b56c0b81d	옮김	사람	block.ItemUse
 43548d3c87be	102088a96209	옮김	사람	block.ItemUse
@@ -61,7 +61,7 @@ ab9f26a24c9f	551d5745d2ee	옮김	사람	block.ItemUse
 ad0f613261db	3dcf7588a6bc	옮김	사람	block.ItemUse
 aea085889f8f	bfbc70f8f76f	옮김	사람	block.ItemUse
 b06ef4246832	6df139e92e45	옮김	사람	block.ItemUse
-b17d4011c7ea	d4944046535f	옮김	사람	block.ItemUse
+b17d4011c7ea	30300ceff3a0	옮김	사람	block.ItemUse
 b30094c8cbc3	038629fd1f8b	옮김	사람	block.ItemUse
 bf052d33be06	8ca007522401	옮김	사람	block.ItemUse
 c57e04af718a	2cac20ac9149	옮김	사람	block.ItemUse
@@ -188,6 +188,7 @@ b4905c4996e3	5e2cc60bf415	옮김	사람	entity.ItemEntity
 8e07c98e2e31	8b98adc879b4	옮김	사람	entity.MaceSmash#damageType
 27239eed0138	7f78da018bc5	옮김	사람	entity.MaceSmash#hurtEnemy
 8b704a11cf1d	67c18cb1c201	옮김	사람	entity.MaceSmash#hurtEnemy
+8b472aaff3ac	0f0937d2637f	옮김	사람	entity.Mob#equipOnInteract
 0e74b545a5ad	54e8bc85c206	옮김	사람	entity.MobItemUse#anim
 12ce6165d67e	ec9692c37880	옮김	사람	entity.MobItemUse#anim
 1577484d9975	7506e0c59d2f	옮김	사람	entity.MobItemUse#anim
@@ -197,10 +198,10 @@ b4905c4996e3	5e2cc60bf415	옮김	사람	entity.ItemEntity
 3b52959390a2	de17128e2ec2	옮김	사람	entity.MobItemUse#anim
 4c4b700a94a2	02722d9f126f	옮김	사람	entity.MobItemUse#anim
 57446de5de9b	9d39d0702a2a	옮김	사람	entity.MobItemUse#anim
-6aae4b96c17f	7be8318cdb8b	옮김	사람	entity.MobItemUse#anim
+6aae4b96c17f	72cc89333ee4	옮김	사람	entity.MobItemUse#anim
 938f421d6e4c	532ee92084e5	옮김	사람	entity.MobItemUse#anim
 c295b599dc10	44ec973d682e	옮김	사람	entity.MobItemUse#anim
-2878f58f5fdb	2c7faff69a0e	옮김	사람	entity.MobItemUse#duration
+2878f58f5fdb	2cfa65bfca70	옮김	사람	entity.MobItemUse#duration
 6b543efa95ff	80cf2a57e732	옮김	사람	entity.Player
 167c5c8fa73c	d53cdcbf204e	옮김	사람	entity.Player#addCooldown
 171db6139cb0	7048b1f6791f	옮김	사람	entity.Player#addCooldown
@@ -231,9 +232,14 @@ f5459c766993	fa4f019d12c8	옮김	사람	entity.RangedWeapons#release,entity.Trid
 2a0885aa0a29	a1ddcb7bd9c5	옮김	사람	entity.Sheep
 6e3572ef7c55	cfc9088db4da	옮김	사람	entity.Sheep
 c7e4dc8fbe48	aa0a94a612df	옮김	사람	entity.Sheep
+5e795c30fbe7	b9f9cda1a6f3	옮김	사람	entity.Shields
+82bbe9f88fec	43b6c43f9b0e	옮김	사람	entity.Shields#secondsToDisableBlocking
 2886aa001d18	30e470bce347	옮김	사람	entity.Tridents
 a35ea5c4255a	32fed803c4c3	옮김	사람	entity.Tridents
 10edfc4aea38	fa2b50db5875	옮김	사람	entity.Villager
+45e32e6cc9a1	1f17fa72356d	옮김	사람	item.BlocksAttacks
+54247a9eb2ba	558b12c18ca6	옮김	사람	item.BlocksAttacks
+680f41ef8752	20ac616a9824	옮김	사람	item.BlocksAttacks
 8bc603ce0ea6	63dcc0579acd	옮김	이름	item.Codecs
 00af9e7a6911	e9e38da0bb83	옮김	사람	item.ComponentPatch
 bee55a216934	86bd2fb55b5d	옮김	사람	item.ComponentPatch
@@ -308,6 +314,7 @@ c734b3476828	7d9eea0c9cf7	옮김	사람	item.DataComponents
 c7dd280aa66c	d4e66ab243e1	옮김	사람	item.DataComponents
 c95a8a507c29	10427d20daa7	옮김	사람	item.DataComponents
 cbaf018026c5	f16b368fc72b	옮김	사람	item.DataComponents
+cd67d023f402	ae7e4fb7270a	옮김	사람	item.DataComponents
 cdebeab624bf	bd8f07d02ff3	옮김	사람	item.DataComponents
 d2e0f97b240c	3ae546e06849	옮김	사람	item.DataComponents
 d76c5ba30c67	0052362cb52f	옮김	사람	item.DataComponents
@@ -358,6 +365,7 @@ c990029dd428	91159c078c1c	옮김	사람	item.EnchantTools
 7d2885d4710c	187b6786f1e0	옮김	사람	item.Equippable
 8d76a5bba08b	fb406208e24a	옮김	사람	item.Equippable
 9305803b6dd1	1744a87387c8	옮김	사람	item.Equippable
+965ad74cba1a	ab177c510570	옮김	사람	item.Equippable
 d396335d32d1	2a8ff100f9f1	옮김	사람	item.Equippable
 ef358aa84a1a	ec03c51a7bc5	옮김	사람	item.Equippable
 1d03db7fb75c	1e2dda106ec1	옮김	사람	item.ItemHoverText
@@ -975,6 +983,7 @@ f0f59b72338e	0592b0418177	표	사람	items/components
 9ae8143772ca	234a5f6b5ddd	표	사람	tables
 a06c90cb7da2	d62bb10f3b37	표	사람	tables
 acf5e6c0ab5d	83950b698add	표	사람	tables
+b7ad8360e661	48efbcc9abdc	표	사람	tables
 bbf7c8a5a142	a00a06b90a33	표	사람	tables
 be3d88bbb8ff	ae41ff2e74c3	표	사람	tables
 bfc70976dce7	f57c03c1588f	표	사람	tables
@@ -993,6 +1002,7 @@ f23f21bd130a	b55bb526d42b	표	사람	tables
 f2ac2a53be2c	6e056f9d9392	표	사람	tables
 fb3a6bd14136	45c21b0a8f63	표	사람	tables
 fe5e1339083f	a4e2e15076fa	표	사람	tables
+7dd83423f62d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 07f688d354bf	bb20b6c2cbd6	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 f07ae06f8ea9	6c221b6a5c66	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 146d2fd0559f	6f72b29c668c	해당없음	사람	기능 깃발로 꺼진 아이템의 표시를 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
