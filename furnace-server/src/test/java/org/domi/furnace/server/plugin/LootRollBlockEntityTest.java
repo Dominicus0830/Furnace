@@ -22,7 +22,7 @@ class LootRollBlockEntityTest {
         var detached = ChunkInternalsImpl.detachedBlockEntity(B.defaultState("minecraft:shulker_box"), new Pos(0, 0, 0), api);
         assertNotNull(detached);
         var components = detached.collectComponents();
-        assertEquals("\"Loot\"", components.get("minecraft:custom_name"));
+        assertEquals("Loot", components.get("minecraft:custom_name"));
         assertNotNull(components.get("minecraft:container"));
     }
 }

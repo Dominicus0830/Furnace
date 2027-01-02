@@ -53,7 +53,7 @@ class DatapackTagsDriveGameplayTest {
         write(vanilla.resolve("data/minecraft/tags/entity_type/non_controlling_rider.json"), tag(false, "minecraft:slime"));
         write(vanilla.resolve("data/minecraft/tags/damage_type/is_fire.json"), tag(false, "minecraft:lava"));
         write(vanilla.resolve("data/minecraft/tags/game_event/vibrations.json"), tag(false, "minecraft:step"));
-        write(vanilla.resolve("data/minecraft/tags/block/dead_bush_may_place_on.json"), tag(false, "minecraft:sand"));
+        write(vanilla.resolve("data/minecraft/tags/block/dry_vegetation_may_place_on.json"), tag(false, "minecraft:sand"));
         // 월드 데이터 팩 "tagger": 각 태그를 고친다
         Path pack = tmp.resolve("datapacks/tagger");
         write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
@@ -63,7 +63,7 @@ class DatapackTagsDriveGameplayTest {
         write(pack.resolve("data/minecraft/tags/entity_type/non_controlling_rider.json"), tag(false, "minecraft:pig"));
         write(pack.resolve("data/minecraft/tags/damage_type/is_fire.json"), tag(false, "minecraft:fall"));
         write(pack.resolve("data/minecraft/tags/game_event/vibrations.json"), tag(false, "minecraft:swim"));
-        write(pack.resolve("data/minecraft/tags/block/dead_bush_may_place_on.json"), tag(false, "minecraft:stone"));
+        write(pack.resolve("data/minecraft/tags/block/dry_vegetation_may_place_on.json"), tag(false, "minecraft:stone"));
         // 새 이름 태그(바닐라에 없는 것)도 질문할 수 있다
         write(pack.resolve("data/custom/tags/block/rope.json"), tag(false, "minecraft:dirt"));
         packs = DataPackManager.start(vanilla, tmp, LevelData.create("world", 1L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL,
@@ -162,7 +162,7 @@ class DatapackTagsDriveGameplayTest {
         assertNull(probe.climbable(b, 0.5, 0, 0.5), "팩을 끄고 /reload 하면 못 오른다");
     }
 
-    /** BlockShapes(구조물·화석 등의 지지 판정)가 /reload 뒤 새 태그 표로 다시 만들어진다(dead_bush_may_place_on). */
+    /** BlockShapes(구조물·화석 등의 지지 판정)가 /reload 뒤 새 태그 표로 다시 만들어진다(dry_vegetation_may_place_on). */
     @Test
     void blockShapesFollowReload() throws Exception {
         var shapes = org.domi.furnace.server.world.block.BlockShapes.of(REG);

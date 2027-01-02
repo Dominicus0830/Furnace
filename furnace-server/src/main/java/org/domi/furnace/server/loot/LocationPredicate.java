@@ -16,7 +16,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, String dimension,
                                 HolderSet blocks, Map<String, JsonElement> state,
                                 Predicate<String> structures, Bounds light, Boolean smokey, Boolean canSeeSky,
-                                HolderSet fluids, Map<String, JsonElement> fluidState, NbtCompound blockNbt) {
+                                HolderSet fluids, Map<String, JsonElement> fluidState, NbtCompound blockNbt, org.domi.furnace.server.item.ItemPredicates.Test blockComponents) {
 
     public static LocationPredicate parse(JsonElement e, LootRegistries regs) {
         JsonObject o = e.getAsJsonObject();
@@ -28,6 +28,7 @@ public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, 
         Bounds light = null;
         Boolean smokey = null, canSeeSky = null;
         NbtCompound blockNbt = null;
+        org.domi.furnace.server.item.ItemPredicates.Test blockComponents = null;
         for (var f : o.entrySet()) {
             switch (f.getKey()) {
                 case "position" -> {
@@ -54,6 +55,15 @@ public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, 
                             throw new LootParseException("cannot read the block.nbt of a location predicate: " + ex.getMessage());
                         }
                     }
+                    if (b.has("components") || b.has("predicates")) {
+                        try {
+                            blockComponents = org.domi.furnace.server.item.ItemPredicates.matchers(
+                                    b.has("components") ? Components.fromJson(b.get("components")) : null,
+                                    b.has("predicates") ? Components.fromJson(b.get("predicates")) : null, ItemPredicate.view(regs));
+                        } catch (org.domi.furnace.server.item.CodecException ex) {
+                            throw new LootParseException(ex.getMessage());
+                        }
+                    }
                 }
                 case "fluid" -> {
                     JsonObject b = f.getValue().getAsJsonObject();
@@ -68,7 +78,7 @@ public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, 
             }
         }
         return new LocationPredicate(x, y, z, biomes, dimension, blocks, state, structures, light, smokey, canSeeSky,
-                fluids, fluidState, blockNbt);
+                fluids, fluidState, blockNbt, blockComponents);
     }
 
     /** 구조물 HolderSet — "id" | ["id", …] | "#태그"(worldgen/structure 태그). */
@@ -104,7 +114,7 @@ public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, 
             Integer l = w.lightAt(bx, by, bz);
             if (l == null || !light.matches(l)) return false;
         }
-        if (blocks != null || state != null || blockNbt != null) {
+        if (blocks != null || state != null || blockNbt != null || blockComponents != null) {
             LootBlockState s = w.blockAt(bx, by, bz);
             if (s == null) return false;
             if (blocks != null && !blocks.contains(s.block(), ctx.registries())) return false;
@@ -112,6 +122,10 @@ public record LocationPredicate(Bounds x, Bounds y, Bounds z, HolderSet biomes, 
             if (blockNbt != null) {
                 NbtCompound be = w.blockEntityNbtAt(bx, by, bz);
                 if (be == null || !org.domi.furnace.server.net.io.nbt.NbtTags.compareNbt(blockNbt, be, true)) return false;
+            }
+            if (blockComponents != null) {
+                java.util.Map<String, Object> be = w.blockEntityComponentsAt(bx, by, bz);
+                if (be == null || !blockComponents.test(org.domi.furnace.server.item.ItemView.components(be::get))) return false;
             }
         }
         if (fluids != null || fluidState != null) {

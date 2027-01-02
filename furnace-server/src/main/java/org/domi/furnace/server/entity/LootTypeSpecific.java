@@ -11,11 +11,6 @@ final class LootTypeSpecific {
 
     private LootTypeSpecific() {}
 
-    private static final String[] AXOLOTL = {"lucy", "wild", "gold", "cyan", "blue"};
-    private static final String[] HORSE = {"white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown"};
-    private static final String[] LLAMA = {"creamy", "white", "brown", "gray"};
-    private static final String[] PARROT = {"red_blue", "blue", "green", "yellow_blue", "gray"};
-
     /** 엔티티 종류별 값. 그 종류에 없는 키면 null(조건은 거짓). */
     static Object of(Entity e, String key) {
         switch (key) {
@@ -35,59 +30,39 @@ final class LootTypeSpecific {
             }
             case "sheared":
                 return e instanceof Sheep s ? (Object) s.isSheared() : null;
-            case "color":
-                return e instanceof Sheep s ? s.getColor().key() : null;
-            case "variant":
-                return variant(e);
             default:
                 return null;
         }
     }
 
-    /** 바닐라 종류별 변종 이름(열거형은 이름, 레지스트리 변종은 id). 변종이 없는 엔티티는 null. */
-    private static Object variant(Entity e) {
+    /**
+     * 바닐라 Entity.get(DataComponentType) 의 정규 값: custom_name·custom_data 는 모든 엔티티, 셜커 색·그림·주민 변종(나머지 종류는 ImplicitComponents). 값은 저장 NBT
+     * (saveWithoutId)에서 읽는다. 그 종류가 내주지 않는 컴포넌트는 null.
+     */
+    static Object component(Entity e, String id) {
+        if (id.equals("minecraft:custom_name")) {
+            return e.hasCustomName() ? org.domi.furnace.server.item.Codecs.textValue(e.getCustomName()) : null;
+        }
         String type = e.typeName();
-        switch (type) {
-            case "minecraft:axolotl": return byIndex(AXOLOTL, nbt(e).getInt("Variant"));
-            case "minecraft:cat", "minecraft:frog", "minecraft:painting", "minecraft:wolf": return id(nbt(e).getString("variant"));
-            case "minecraft:fox", "minecraft:mooshroom": return nbt(e).getString("Type");
-            case "minecraft:horse": return byIndex(HORSE, nbt(e).getInt("Variant") & 255);
-            case "minecraft:llama", "minecraft:trader_llama": return byIndex(LLAMA, nbt(e).getInt("Variant"));
-            case "minecraft:parrot": return byIndex(PARROT, nbt(e).getInt("Variant"));
-            case "minecraft:rabbit": return rabbit(nbt(e).getInt("RabbitType"));
-            case "minecraft:tropical_fish": return tropical(nbt(e).getInt("Variant"));
-            case "minecraft:salmon": return ((Salmon) e).variant();
-            case "minecraft:villager": return id(nbt(e).getCompound("VillagerData").getString("type"));
+        switch (id) {
+            case "minecraft:custom_data": {
+                Object data = nbt(e).tags().get("data");
+                return data instanceof NbtCompound c ? c : new NbtCompound();
+            }
+            case "minecraft:shulker/color": {
+                if (!type.equals("minecraft:shulker")) return null;
+                int c = nbt(e).getByte("Color");
+                return c >= 0 && c < 16 ? DyeColor.byId(c).key() : null;
+            }
+            case "minecraft:painting/variant": return type.equals("minecraft:painting") ? id(nbt(e).getString("variant")) : null;
+            case "minecraft:villager/variant":
+                return type.equals("minecraft:villager") || type.equals("minecraft:zombie_villager")
+                        ? id(nbt(e).getCompound("VillagerData").getString("type")) : null;
             default: return null;
         }
     }
 
     private static NbtCompound nbt(Entity e) { return e.saveWithoutId(new NbtCompound()); }
-
-    private static String byIndex(String[] names, int i) { return i >= 0 && i < names.length ? names[i] : null; }
-
-    private static final String[] TROPICAL = {"kob", "sunstreak", "snooper", "dasher", "brinely", "spotty",
-            "flopper", "stripey", "glitter", "blockfish", "betty", "clayfish"};
-
-    /** TropicalFish.getPattern(packed): 하위 16비트 = 크기(0 작음, 1 큼) | 무늬 번호 &lt;&lt; 8. */
-    private static String tropical(int variant) {
-        int packed = variant & 65535, size = packed & 255, index = packed >> 8;
-        if (size > 1 || index > 5) return TROPICAL[0];   // Pattern.byId: 모르는 값은 kob
-        return TROPICAL[size * 6 + index];
-    }
-
-    private static String rabbit(int t) {
-        return switch (t) {
-            case 0 -> "brown";
-            case 1 -> "white";
-            case 2 -> "black";
-            case 3 -> "white_splotched";
-            case 4 -> "gold";
-            case 5 -> "salt";
-            case 99 -> "evil";
-            default -> null;
-        };
-    }
 
     private static String id(String s) { return s.isEmpty() ? null : s.contains(":") ? s : "minecraft:" + s; }
 }

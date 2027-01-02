@@ -65,6 +65,14 @@ public sealed interface Recipe {
 
     /** 결과 아이템(바닐라 ItemStack.STRICT_CODEC — 수량 1..99, 컴포넌트 패치). */
     record Result(ResourceId item, int count, org.domi.furnace.server.item.ComponentPatch patch) {
+        /** TransmuteResult.CODEC: 객체 또는 아이템 id 문자열 하나. */
+        static Result transmute(JsonElement e, RecipeContext ctx) {
+            if (!e.isJsonPrimitive()) return parse(e.getAsJsonObject(), ctx);
+            JsonObject full = new JsonObject();
+            full.add("id", e);
+            return parse(full, ctx);
+        }
+
         static Result parse(JsonObject o, RecipeContext ctx) {
             ResourceId id = ResourceId.parse(o.get("id").getAsString());
             if (ctx.itemId(id) == null || id.equals(ResourceId.parse("minecraft:air"))) throw new IllegalArgumentException("Unknown item: " + id);
@@ -307,14 +315,8 @@ public sealed interface Recipe {
         }
 
         static Transmute parse(JsonObject o, RecipeContext ctx) {
-            JsonElement result = o.get("result");
-            if (result.isJsonPrimitive()) {   // 이름만 적은 짧은 꼴
-                JsonObject full = new JsonObject();
-                full.add("id", result);
-                result = full;
-            }
             return new Transmute(Recipe.readGroup(o), Recipe.readCategory(o, CraftingCategory.class, CraftingCategory.MISC),
-                Ingredient.parse(o.get("input"), ctx, false), Ingredient.parse(o.get("material"), ctx, false), Result.parse(result.getAsJsonObject(), ctx));
+                Ingredient.parse(o.get("input"), ctx, false), Ingredient.parse(o.get("material"), ctx, false), Result.transmute(o.get("result"), ctx));
         }
     }
 
@@ -412,7 +414,7 @@ public sealed interface Recipe {
             case "minecraft:stonecutting" -> new Stonecutting(Recipe.readGroup(o), Ingredient.parse(o.get("ingredient"), ctx, false),
                 Result.parse(o.getAsJsonObject("result"), ctx));
             case "minecraft:smithing_transform" -> new SmithingTransform(optional(o, "template", ctx), Ingredient.parse(o.get("base"), ctx, false),
-                optional(o, "addition", ctx), Result.parse(o.getAsJsonObject("result"), ctx));
+                optional(o, "addition", ctx), Result.transmute(o.get("result"), ctx));
             case "minecraft:smithing_trim" -> new SmithingTrim(Ingredient.parse(o.get("template"), ctx, false), Ingredient.parse(o.get("base"), ctx, false),
                 Ingredient.parse(o.get("addition"), ctx, false), ResourceId.parse(o.get("pattern").getAsString()));
             case "minecraft:crafting_special_armordye", "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning",

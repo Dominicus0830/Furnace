@@ -161,6 +161,14 @@ class MovementDamageStatsTest {
         assertTrue(player.startRiding(pig, true));
         player.vitals().checkRidingStatistics(0, 0.5, 0);
         assertEquals(50, get("pig_one_cm"));
+        player.stopRiding();
+
+        HappyGhast ghast = new HappyGhast(level, level.nextEntityId());
+        ghast.moveTo(0.5, -60, 0.5, 0, 0);
+        level.addFreshEntity(ghast);
+        assertTrue(player.startRiding(ghast, true));
+        player.vitals().checkRidingStatistics(0, 0, 0.5);
+        assertEquals(50, get("happy_ghast_one_cm"));
     }
 
     // ------------------------------------------------------------------ 점프·낙하

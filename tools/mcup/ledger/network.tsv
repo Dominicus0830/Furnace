@@ -38,9 +38,9 @@ e64054ee0411	fcdfd2036137	옮김	사람	command.ComponentUtils
 84282fe7d65a	e4f636f26239	옮김	사람	data.JsonSources
 9e990cab6d92	543882975ab7	옮김	사람	data.JsonSources
 a329a10548f6	1aa510dbd38e	옮김	사람	data.JsonSources
-ec3c3da65c65	3c35a01e424a	옮김	사람	data.JsonSources
-fdd49d2f5518	23248cac0a61	옮김	주석	data.Pack#chatLink
-c46078bab4f1	29e7ec848ff7	옮김	이름	data.PackRepository#<clinit>
+ec3c3da65c65	f40d00776581	옮김	사람	data.JsonSources
+fdd49d2f5518	d54b6c4b2d8f	옮김	사람	data.Pack#chatLink
+c46078bab4f1	dd287af5a503	옮김	사람	data.PackRepository#<clinit>
 6f896be4c201	b1466af57670	옮김	사람	entity.Player#handleClientTickEnd
 f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
 b72f519eb1ab	b43ba4b0f2b6	옮김	사람	entity.PlayerMoveValidator#handle
@@ -464,6 +464,7 @@ f6874d5d8b1d	ccce3304f6ce	표	사람	packets
 d308d232e2f3	6ff0c75f4956	표	사람	tables
 3e576f66da90	d315a289d74b	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
 527cbc369658	a2fe2f7bd07c	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
+094bb8f15d4d	-	해당없음	사람	1.21.4 에서 사라져 정리함
 fbad99c7ca7f	7a5f1f160c3c	해당없음	사람	1.21.4 에서 사라져 정리함
 1b82d7951980	-	해당없음	사람	1.21.8 에서 사라져 정리함
 a4418bf8f919	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -491,17 +492,25 @@ e7e8cd2a47fd	49871ffb629f	해당없음	사람	furnace-api 의 text.Style·TextJs
 f0c86494a960	a752f3e0762c	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 f8d6dd93ee99	9838e03dbf26	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 fffe63d43fca	37b76f703e85	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+6dfca3d948e0	2253aaf48266	해당없음	사람	개발 환경 파일 거르기와 경로 도우미 자리 이동이며 배포 서버 결과는 같다
+f4f3abef3fc3	96a67276dfa8	해당없음	사람	개발 환경 파일 거르기와 경로 도우미 자리 이동이며 배포 서버 결과는 같다
+84dd66ab7966	f94e892d6335	해당없음	사람	게임 판 정보 접근자 이름만 바뀜
+f5906c9c47d3	1159acf64d62	해당없음	사람	게임 판 정보 접근자 이름만 바뀜
+025d0bb2e37b	cf79aa7787b3	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 25b6cde3be5c	44ec973d682e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 46f1f8ae5a70	90b02fd4bb0a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+4775330229d7	3757a500b11a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 4fc24692756b	23bdd4c47f5e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-50765859d320	1e877187a557	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+50765859d320	27f7df50b7fe	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 512e03f2cc7d	106659c9d85f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 916e8b7b9df6	f7220d6170fe	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 945fb5bb3cd1	d4b744f3814f	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+a1639e90d70d	ee8e02721de5	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a5abfceae5c8	9a96534f0144	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a6eb04f05c8a	405de5cf43bf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 c44d82037cbc	174f13479e45	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+ea4e0f462c76	f85fbf3cec6c	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 4c3826978c6d	3f75b928f4dd	해당없음	사람	디버그 화면용 패킷
 0c3c33086923	85a5e6294d44	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 204965c2f4fa	1f9bbb583d5f	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
@@ -538,11 +547,27 @@ da876a2418d6	44ec973d682e	해당없음	사람	이름·자료 구조만 바뀌었
 dbae914715dc	fb81085a6248	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 e294ecb6174d	81170424408d	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 f7f217afb57a	bb1f73e61f6e	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
+2012625e4249	ad003af6728b	해당없음	사람	자료 생성기가 쓰는 조립 도우미
+beb7b0123cf1	0e91ad2d42ce	해당없음	사람	자료 생성기가 쓰는 조립 도우미
+033d0c785b41	c1dbbd22a95e	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 0c11ac58309d	3185fb249ce4	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+129dca02d211	d805291e77a0	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+210d8973baab	d8d7307188df	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+2a7bdf2d7121	8e3f1f09118b	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 2be570b593d0	a9a2a7c23c6f	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 69dc21118998	beaa0f5f6ba0	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+6b7db485b519	0ab48e84c710	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+8565fcb36f29	bfa476a534b7	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+88d573518948	ce31e62ac7f9	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+96c97110f6b6	c227554a6123	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+9a980ca9aae2	f01370967253	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+a13a35a796ce	9ae406d784be	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+d25c974a0d56	ad1f4d3f3a27	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+da9ef57d879a	2e80b4f3c62f	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 dad4cac26790	ebba4c7dcf2c	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 e1287719de26	3db33c54d031	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+eadbe3a86eda	f37ea8261f27	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
+f4b5d4e2b17c	401da7351944	해당없음	사람	자료를 다시 읽는 순서 틀이고 결과에 영향이 없다
 0d6861294e61	612ab577fcfb	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 288ff99a0ad5	00a0ded38529	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 67bce24d363e	9288a412919b	해당없음	사람	클라이언트 전용(화면 보간·효과)

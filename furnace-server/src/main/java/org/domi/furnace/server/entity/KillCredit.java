@@ -43,11 +43,14 @@ public final class KillCredit {
         var nbt = org.domi.furnace.server.loot.EntityPredicate.nbtUsed ? e.nbt() : null;
         // 종류별 값은 소유 스레드에서 미리 읽어 둔다(변종은 저장 NBT 를 거치므로 다른 스레드에서 읽으면 경쟁). 플레이어 기록 키는 잠금 있는 원본에 묻는다.
         java.util.Map<String, Object> specific = new java.util.HashMap<>();
-        boolean variants = org.domi.furnace.server.loot.EntityPredicate.variantUsed;
         for (String k : SPECIFIC_KEYS) {
-            if (!variants && k.equals("variant")) continue;
             Object v = e.typeSpecific(k);
             if (v != null) specific.put(k, v);
+        }
+        java.util.Map<String, Object> components = new java.util.HashMap<>();
+        for (String id : org.domi.furnace.server.loot.EntityPredicate.componentsUsed) {
+            Object v = e.component(id);
+            if (v != null) components.put(id, v);
         }
         // 시선 끝의 엔티티(player looking_at)는 레이캐스트라 처음 물을 때 한 번만 센다(소유 스레드가 아니면 null — PlayerView.lookingAt)
         final boolean lazyLooking = depth == 0 && e.isPlayer() && org.domi.furnace.server.loot.EntityPredicate.lookingAtUsed;
@@ -82,6 +85,7 @@ public final class KillCredit {
                 }
                 return specific.get(key);
             }
+            public Object component(String id) { return components.get(id); }
             public java.util.Map<String, Object> gameProfile() { return profile; }
             public java.util.Map<String, Effect> effects() { return effects; }
             public org.domi.furnace.server.net.io.nbt.NbtCompound nbt() { return nbt; }
@@ -98,8 +102,8 @@ public final class KillCredit {
         };
     }
 
-    private static final String[] SPECIFIC_KEYS = {"size", "is_captain", "has_raid", "blocks_set_on_fire", "variant", "entity_struck",
-            "in_open_water", "gamemode", "level", "input", "sheared", "color"};
+    private static final String[] SPECIFIC_KEYS = {"size", "is_captain", "has_raid", "blocks_set_on_fire", "entity_struck",
+            "in_open_water", "gamemode", "level", "input", "sheared"};
 
     private static double[] clone(double[] a) { return a == null ? null : a.clone(); }
 

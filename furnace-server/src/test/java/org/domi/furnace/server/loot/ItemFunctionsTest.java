@@ -143,8 +143,8 @@ class ItemFunctionsTest {
         String fn = "{\"function\":\"minecraft:set_attributes\",\"modifiers\":[{\"id\":\"test:a\",\"attribute\":\"minecraft:attack_damage\","
                 + "\"operation\":\"add_value\",\"amount\":{\"type\":\"minecraft:uniform\",\"min\":1,\"max\":3},\"slot\":[\"mainhand\",\"offhand\",\"head\"]}]}";
         LootStack s = apply(fn, new LootStack("minecraft:iron_sword", 1), new LootParams(), 42L);
-        Map<String, Object> v = map(s.get("minecraft:attribute_modifiers"));
-        Map<String, Object> e = map(list(v.get("modifiers")).get(0));
+        List<Object> v = list(s.get("minecraft:attribute_modifiers"));
+        Map<String, Object> e = map(v.get(0));
         LegacyRandom r = new LegacyRandom(42L);
         String slot = List.of("mainhand", "offhand", "head").get(r.nextInt(3));
         float amount = 1 + r.nextFloat() * 2;   // uniform(1,3): 슬롯 뽑기 다음 난수
@@ -152,7 +152,7 @@ class ItemFunctionsTest {
         assertEquals((double) amount, (Double) e.get("amount"), 1e-9);
         assertEquals("minecraft:attack_damage", e.get("type"));
         assertEquals("test:a", e.get("id"));
-        assertEquals(1, list(v.get("modifiers")).size(), "replace 기본값 true — 칼의 기본 속성은 없어진다");
+        assertEquals(1, v.size(), "replace 기본값 true — 칼의 기본 속성은 없어진다");
     }
 
     @Test
@@ -160,7 +160,7 @@ class ItemFunctionsTest {
         String fn = "{\"function\":\"minecraft:set_attributes\",\"replace\":false,\"modifiers\":[{\"id\":\"test:a\",\"attribute\":\"minecraft:max_health\","
                 + "\"operation\":\"add_value\",\"amount\":4,\"slot\":\"head\"}]}";
         LootStack s = apply(fn, new LootStack("minecraft:iron_sword", 1));
-        List<Object> mods = list(map(s.get("minecraft:attribute_modifiers")).get("modifiers"));
+        List<Object> mods = list(s.get("minecraft:attribute_modifiers"));
         assertTrue(mods.size() >= 2, "기본 공격력·공격 속도 뒤에 붙는다: " + mods);
         assertEquals("test:a", map(mods.get(mods.size() - 1)).get("id"));
         assertEquals("minecraft:attack_damage", map(mods.get(0)).get("type"));
@@ -231,13 +231,13 @@ class ItemFunctionsTest {
         String base = "{\"function\":\"minecraft:set_lore\",\"lore\":[\"B\",\"C\"],";
         LootStack s = new LootStack("minecraft:stick", 1);
         s = apply(base + "\"mode\":\"replace_all\"}", s);
-        assertEquals(List.of("\"B\"", "\"C\""), list(s.get("minecraft:lore")));
+        assertEquals(List.of("B", "C"), list(s.get("minecraft:lore")));
         s = apply("{\"function\":\"minecraft:set_lore\",\"lore\":[\"A\"],\"mode\":\"append\"}", s);
-        assertEquals(List.of("\"B\"", "\"C\"", "\"A\""), list(s.get("minecraft:lore")));
+        assertEquals(List.of("B", "C", "A"), list(s.get("minecraft:lore")));
         s = apply("{\"function\":\"minecraft:set_lore\",\"lore\":[\"X\"],\"mode\":\"insert\",\"offset\":1}", s);
-        assertEquals(List.of("\"B\"", "\"X\"", "\"C\"", "\"A\""), list(s.get("minecraft:lore")));
+        assertEquals(List.of("B", "X", "C", "A"), list(s.get("minecraft:lore")));
         s = apply("{\"function\":\"minecraft:set_lore\",\"lore\":[\"Y\"],\"mode\":\"replace_section\",\"offset\":1,\"size\":2}", s);
-        assertEquals(List.of("\"B\"", "\"Y\"", "\"A\""), list(s.get("minecraft:lore")));
+        assertEquals(List.of("B", "Y", "A"), list(s.get("minecraft:lore")));
         // 범위를 넘는 insert 는 기존 값을 그대로 둔다
         s = apply("{\"function\":\"minecraft:set_lore\",\"lore\":[\"Z\"],\"mode\":\"insert\",\"offset\":9}", s);
         assertEquals(3, list(s.get("minecraft:lore")).size());
@@ -311,8 +311,8 @@ class ItemFunctionsTest {
         c = map(s.get("minecraft:written_book_content"));
         assertEquals("Hi", c.get("title"), "쪽을 바꿔도 표지는 유지");
         assertEquals(2, list(c.get("pages")).size());
-        assertEquals("\"one\"", list(c.get("pages")).get(0));
-        assertEquals("\"two\"", map(list(c.get("pages")).get(1)).get("raw"));
+        assertEquals("one", list(c.get("pages")).get(0));
+        assertEquals("two", map(list(c.get("pages")).get(1)).get("raw"));
 
         LootStack w = apply("{\"function\":\"minecraft:set_writable_book_pages\",\"mode\":\"replace_all\",\"pages\":[\"a\",\"b\"]}", new LootStack("minecraft:writable_book", 1));
         assertEquals(List.of("a", "b"), list(map(w.get("minecraft:writable_book_content")).get("pages")));
@@ -379,11 +379,11 @@ class ItemFunctionsTest {
         String mod = "{\"id\":\"t:a\",\"attribute\":\"minecraft:max_health\",\"operation\":\"add_value\",\"amount\":%d,\"slot\":\"head\"}";
         String fn = "{\"function\":\"minecraft:set_attributes\",\"replace\":false,\"modifiers\":[" + String.format(mod, 1) + "," + String.format(mod, 5) + "]}";
         LootStack s = apply(fn, new LootStack("minecraft:stick", 1));
-        List<Object> mods = list(map(s.get("minecraft:attribute_modifiers")).get("modifiers"));
+        List<Object> mods = list(s.get("minecraft:attribute_modifiers"));
         assertEquals(1, mods.size(), "같은 (속성, id) 는 앞의 것을 지우고 넣는다");
         assertEquals(5.0, (Double) map(mods.get(0)).get("amount"), 1e-9);
         s = apply(fn, s);
-        assertEquals(1, list(map(s.get("minecraft:attribute_modifiers")).get("modifiers")).size(), "기존 항목과 id 가 겹쳐도 중복 안 됨");
+        assertEquals(1, list(s.get("minecraft:attribute_modifiers")).size(), "기존 항목과 id 가 겹쳐도 중복 안 됨");
     }
 
     @Test

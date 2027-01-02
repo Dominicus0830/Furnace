@@ -317,7 +317,8 @@ public final class ServerCore {
         public org.domi.furnace.server.loot.LootBlockState blockAt(int x, int y, int z) {
             int cx = x >> 4, cz = z >> 4;
             if (!world.ownsChunkOnCurrentThread(cx, cz)) return null;
-            return lootBlockState(world.regionizer().ownerOf(cx, cz).getBlock(x, y, z));
+            // Level.getBlockState: 건축 높이 밖은 void_air
+            return lootBlockState(world.regionizer().ownerOf(cx, cz).level().getBlockState(new org.domi.furnace.server.block.Pos(x, y, z)));
         }
 
         /** 그 칸 청크를 지금 스레드가 가진 region 의 레벨(아니면 null). */
@@ -377,7 +378,24 @@ public final class ServerCore {
                     ? be.saveWithFullMetadata() : null;
         }
 
+        public java.util.Map<String, Object> blockEntityComponentsAt(int x, int y, int z) {
+            var lv = levelAt(x, z);
+            if (lv == null) return null;
+            return lv.getBlockEntity(new org.domi.furnace.server.block.Pos(x, y, z)) instanceof org.domi.furnace.server.block.entity.BlockEntity be
+                    ? be.collectComponents() : null;
+        }
+
         public org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return ServerCore.this.world.commandStorage().get(storage); }
+
+        /** 바닐라 StorageValue.getNumericTag: 경로가 수 태그 하나를 가리킬 때만 그 값. */
+        public Number storageNumber(String storage, String path) {
+            try {
+                var tags = org.domi.furnace.server.command.arguments.NbtPathArgument.of(path).get(storageNbt(storage));
+                return tags.size() == 1 && tags.get(0) instanceof Number n ? n : null;
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+                return null;
+            }
+        }
 
         /**
          * 바닐라 ExplorationMapFunction.run 의 ServerLevel.findNearestMapStructure(태그, BlockPos.containing(origin), 반경, skip):

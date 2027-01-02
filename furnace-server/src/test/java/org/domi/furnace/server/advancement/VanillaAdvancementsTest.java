@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class VanillaAdvancementsTest {
 
-    static final String VANILLA_ORDER_SHA256 = "0b07a3beb9f1f761417421a8f84bc9f71ac02b67f68ec5017537576e0b0a8c0f";
+    static final String VANILLA_ORDER_SHA256 = "fdbade4972b0e9d6951e1df67a4551de41bf9641d1cf944ee6e7b1fa3192e464";
     static final String VANILLA_FIRST_PACKET_PREFIX =
             "01022c6d696e6563726166743a726563697065732f6465636f726174696f6e732f6372616674696e675f7461626c6501166d696e6563726166743a726563697065732f726f6f740001020e6861735f7468655f72656369706511756e6c6f636b5f72696768745f6177617900166d696e6563726166743a726563697065732f726f6f74000001010a696d706f737369626c650000";
 
@@ -55,8 +55,8 @@ public class VanillaAdvancementsTest {
     @Test
     void loadsLikeVanilla() throws Exception {
         AdvancementManager m = vanilla(null);
-        assertEquals(1481, m.all().size());
-        assertEquals(1481, m.treeSize());
+        assertEquals(1520, m.all().size());
+        assertEquals(1520, m.treeSize());
         String order = String.join("\n", m.all().stream().map(a -> a.id().toString()).toList());
         assertEquals(VANILLA_ORDER_SHA256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(order.getBytes())));
         assertEquals(List.of("minecraft:nether/root", "minecraft:adventure/root", "minecraft:end/root", "minecraft:husbandry/root",
@@ -101,8 +101,8 @@ public class VanillaAdvancementsTest {
         // 진행 2개: recipes/root{impossible: 없음}, crafting_table{unlock_right_away: 시각, has_the_recipe: 없음}
         String root = "166d696e6563726166743a726563697065732f726f6f74010a696d706f737369626c6500";
         String tablePrefix = "2c6d696e6563726166743a726563697065732f6465636f726174696f6e732f6372616674696e675f7461626c650211756e6c6f636b5f72696768745f6177617901";
-        assertTrue(progress.startsWith("02"));
-        String rest = progress.substring(2);
+        assertTrue(progress.startsWith("02") && progress.endsWith("01"), "1.21.5+ 끝에 showAdvancements 참");
+        String rest = progress.substring(2, progress.length() - 2);
         String tableTail = "0e6861735f7468655f72656369706500";
         String tableEntry = rest.startsWith(root) ? rest.substring(root.length()) : rest.substring(0, rest.length() - root.length());
         assertTrue(rest.startsWith(root) || rest.endsWith(root), rest);

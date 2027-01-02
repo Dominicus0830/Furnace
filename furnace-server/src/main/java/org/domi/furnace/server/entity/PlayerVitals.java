@@ -1770,7 +1770,7 @@ public class PlayerVitals {
 
     /**
      * 바닐라 ServerPlayer.rideTick → checkRidingStatistics(aqv.q): 탈것을 타고 있으면 한 틱 사이 내 위치 변화(3차원)를
-     * 탈것 종류의 통계로 올린다(수레·배·돼지·말류·스트라이더). 소유 region 스레드가 rideTick 전후 위치로 부른다.
+     * 탈것 종류의 통계로 올린다(수레·배·돼지·말류·스트라이더·행복한 가스트). 소유 region 스레드가 rideTick 전후 위치로 부른다.
      */
     public void checkRidingStatistics(double dx, double dy, double dz) {
         Rider v = player.vehicle();
@@ -1780,7 +1780,8 @@ public class PlayerVitals {
                 : v instanceof Boat ? "minecraft:boat_one_cm"
                 : v instanceof Pig ? "minecraft:pig_one_cm"
                 : v instanceof AbstractHorse ? "minecraft:horse_one_cm"
-                : v instanceof Strider ? "minecraft:strider_one_cm" : null;
+                : v instanceof Strider ? "minecraft:strider_one_cm"
+                : v instanceof HappyGhast ? "minecraft:happy_ghast_one_cm" : null;
         if (stat != null) player.awardStat(stat, cm);
     }
 

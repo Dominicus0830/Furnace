@@ -22,8 +22,13 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
 
     public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed) { this(speed, m -> DEFAULT_CLOSE_ENOUGH_DIST); }
 
-    public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed, Function<org.domi.furnace.server.entity.Mob, Double> closeEnough) {
+    private final boolean lookInTheEyes;
+
+    public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed, Function<org.domi.furnace.server.entity.Mob, Double> closeEnough) { this(speed, closeEnough, false); }
+
+    public FollowTemptation(Function<org.domi.furnace.server.entity.Mob, Float> speed, Function<org.domi.furnace.server.entity.Mob, Double> closeEnough, boolean lookInTheEyes) {
         super(conditions());
+        this.lookInTheEyes = lookInTheEyes;
         this.speedModifier = speed;
         this.closeEnoughDistance = closeEnough;
     }
@@ -67,6 +72,6 @@ public class FollowTemptation extends Behavior<PathfinderMob> {
         double d = closeEnoughDistance.apply(mob);
         double dx = player.x() - mob.x(), dy = player.y() - mob.y(), dz = player.z() - mob.z();
         if (dx * dx + dy * dy + dz * dz < d * d) brain.eraseMemory(MemoryModuleType.WALK_TARGET);
-        else brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(player, false), speedModifier.apply(mob), 2));
+        else brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(player, lookInTheEyes, lookInTheEyes), speedModifier.apply(mob), 2));
     }
 }

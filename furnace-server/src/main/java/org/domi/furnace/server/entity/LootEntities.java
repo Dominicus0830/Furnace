@@ -103,6 +103,12 @@ public final class LootEntities {
         public List<LootStack> slotItems(String range) { return LootEntities.slotItems(e, range); }
         public int tickCount() { return e.tickCount; }
         public Object typeSpecific(String key) { return LootTypeSpecific.of(e, key); }
+
+        @Override
+        public Object component(String id) {
+            Object value = e instanceof ImplicitComponents ic ? ic.componentValue(id) : null;
+            return value != null ? value : LootTypeSpecific.component(e, id);
+        }
     }
 
     private static final class PlayerView implements LootEntity {

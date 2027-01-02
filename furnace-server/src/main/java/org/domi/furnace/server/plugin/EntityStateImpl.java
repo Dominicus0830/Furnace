@@ -3334,9 +3334,9 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return x;
         }
 
-        @Override public String frogVariant() { check(); var x = asFrog(); return "minecraft:" + org.domi.furnace.server.entity.Frog.VARIANTS[Math.floorMod(x.variant(), org.domi.furnace.server.entity.Frog.VARIANTS.length)]; }
+        @Override public String frogVariant() { check(); return org.domi.furnace.server.entity.SpawnVariants.idAt(org.domi.furnace.server.entity.SpawnVariants.FROG, asFrog().variant(), "minecraft:temperate"); }
 
-        @Override public void setFrogVariant(String v) { if (writable()) { var x = asFrog(); String n = v.startsWith("minecraft:") ? v.substring(10) : v; for (int i = 0; i < org.domi.furnace.server.entity.Frog.VARIANTS.length; i++) if (org.domi.furnace.server.entity.Frog.VARIANTS[i].equals(n)) x.setVariant(i); } }
+        @Override public void setFrogVariant(String v) { if (writable()) { var x = asFrog(); int i = org.domi.furnace.server.entity.SpawnVariants.indexOf(org.domi.furnace.server.entity.SpawnVariants.FROG, v); if (i >= 0) x.setVariant(i); } }
 
         @Override public java.util.UUID frogTongueTarget() { check(); var x = asFrog(); return x.getTongueTarget().map(e -> e.uuid()).orElse(null); }
 

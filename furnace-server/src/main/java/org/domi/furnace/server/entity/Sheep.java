@@ -14,7 +14,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.sheep.Sheep")
-public class Sheep extends Animal {
+public class Sheep extends Animal implements ImplicitComponents {
     public static final int DATA_WOOL_ID = EntityDataIds.Sheep_DATA_WOOL_ID;
     private EatBlockGoal eatBlockGoal;
     /** 바닐라 eatAnimationTick: 풀 뜯기 목표의 남은 틱(매 틱 옮겨 적는다). */
@@ -73,20 +73,50 @@ public class Sheep extends Animal {
 
     public boolean readyForShearing() { return isAlive() && !isSheared() && !isBaby(); }
 
-    /** Sheep.getRandomSheepColor. */
-    public static DyeColor getRandomSheepColor(org.domi.furnace.server.block.RandomSource r) {
+    /**
+     * SheepColorSpawnRules: 바이옴 기후별 가중치(총 100, 난수 1회). 흔한 색이 뽑히면 한 번 더 굴려 500 중 1 이 분홍.
+     */
+    public static DyeColor getRandomSheepColor(String biome, org.domi.furnace.server.block.RandomSource r) {
+        DyeColor[] colors;
+        int[] weights = {5, 5, 5, 3};
+        DyeColor common;
+        if (org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:spawns_warm_variant_farm_animals")) {
+            colors = new DyeColor[] {DyeColor.GRAY, DyeColor.LIGHT_GRAY, DyeColor.WHITE, DyeColor.BLACK};
+            common = DyeColor.BROWN;
+        } else if (org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:spawns_cold_variant_farm_animals")) {
+            colors = new DyeColor[] {DyeColor.LIGHT_GRAY, DyeColor.GRAY, DyeColor.WHITE, DyeColor.BROWN};
+            common = DyeColor.BLACK;
+        } else {
+            colors = new DyeColor[] {DyeColor.BLACK, DyeColor.GRAY, DyeColor.LIGHT_GRAY, DyeColor.BROWN};
+            common = DyeColor.WHITE;
+        }
         int i = r.nextInt(100);
-        if (i < 5) return DyeColor.BLACK;
-        if (i < 10) return DyeColor.GRAY;
-        if (i < 15) return DyeColor.LIGHT_GRAY;
-        if (i < 18) return DyeColor.BROWN;
-        return r.nextInt(500) == 0 ? DyeColor.PINK : DyeColor.WHITE;
+        for (int k = 0; k < colors.length; k++) {
+            if (i < weights[k]) return colors[k];
+            i -= weights[k];
+        }
+        return r.nextInt(500) < 499 ? common : DyeColor.PINK;
     }
 
     @Override
-    public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        setColor(getRandomSheepColor(r));   // world.getRandom()
-        super.finalizeSpawn(r, difficulty);
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:sheep/color" -> getColor().key();
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        DyeColor color = SpawnVariants.dye(components.apply("minecraft:sheep/color"));
+        if (color != null) setColor(color);
+    }
+
+    @Override
+    public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
+        var p = blockPosition();
+        setColor(getRandomSheepColor(level.biomeAt(p.x(), p.y(), p.z()), r));   // world.getRandom()
+        return super.finalizeSpawn(r, difficulty, data);
     }
 
     /** Sheep.ate: Mob.ate(eat 게임 이벤트) 뒤 양털이 다시 자란다(아기는 나이 -60 으로 앞당긴다). */

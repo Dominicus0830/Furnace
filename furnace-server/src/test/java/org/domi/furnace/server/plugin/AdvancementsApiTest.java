@@ -21,7 +21,7 @@ class AdvancementsApiTest {
     @Test
     void definitionsAndTree() throws Exception {
         Advancements api = api();
-        assertEquals(1481, api.keys().size());
+        assertEquals(1520, api.keys().size());
         assertNull(api.get("minecraft:no/such"));
         assertNull(api.get("not a key!"));
         assertNull(api.get(null));

@@ -620,30 +620,43 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         leashHolder = holder;
         holderSeenHere = holder instanceof Entity he && level != null && level.entities().contains(he);
         leashPending = pending;
+        if (holder == null) leashMomentum = 0.0;
     }
 
     @Override public boolean isLeashed() { return leashHolder != null; }
 
     public boolean mayBeLeashed() { return leashHolder != null || leashPending != null; }
 
-    @Override public boolean canHaveALeashAttachedToIt() { return !isLeashed(); }
+    private double leashMomentum;
+
+    @Override public double angularMomentum() { return leashMomentum; }
+
+    @Override public void setAngularMomentum(double v) { leashMomentum = v; }
+
+    @Override public boolean supportQuadLeash() { return true; }
 
     @Override
     public void setLeashedTo(Rider holder, boolean broadcast) {
+        if (holder == this) return;
+        Rider old = leashHolder;
         leashHolder = holder;
         holderSeenHere = holder instanceof Entity he && level.entities().contains(he);
         leashPending = null;
+        if (old != null && old != holder) old.notifyLeasheeRemoved(this);
         if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), holder.id()));
         if (isPassenger()) stopRiding();
     }
 
     @Override
     public void dropLeash(boolean broadcast, boolean dropItem) {
-        if (leashHolder != null) {
+        Rider old = leashHolder;
+        if (old != null) {
             leashHolder = null;
+            leashMomentum = 0.0;
             onLeashRemoved();
             if (dropItem) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lead"), 1));
             if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), 0));
+            old.notifyLeasheeRemoved(this);
         }
     }
 
@@ -656,17 +669,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override protected void removeAfterChangingDimensions() {
         if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
-    }
-
-    /** Boat.elasticRangeLeashBehaviour(cov.b): 6칸 넘으면 붙잡은 쪽 방향으로 (거리 - 6) 만큼, 가는 방향이 같으면 0.15 아니면 0.2 배로 당긴다. */
-    private void elasticRangeLeashBehaviour(Rider holder, float dist) {
-        double dx = holder.x() - x(), dy = holder.y() - y(), dz = holder.z() - z();
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double s = dist - 6.0;
-        double px = len == 0.0 ? 0.0 : dx / len * s, py = len == 0.0 ? 0.0 : dy / len * s, pz = len == 0.0 ? 0.0 : dz / len * s;
-        boolean same = vx() * px + vy() * py + vz() * pz > 0.0;
-        double k = same ? 0.15F : 0.2F;
-        setDeltaMovement(vx() + px * k, vy() + py * k, vz() + pz * k);
     }
 
     /** Leashable.tickLeash(b_) + restoreLeashFromSave. */
@@ -686,13 +688,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         Rider holder = leashHolder;
         if (holder == null) return;
         if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;
-        float dist = Mob.distanceTo(this, holder);
-        if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) {   // Paper misc.max-leash-distance
-            unleash(UnleashReason.DISTANCE, true, true);
-        } else if (dist > 6.0) {
-            elasticRangeLeashBehaviour(holder, dist);
-            checkSlowFallDistance();
-        }
+        pullLeash(holder);
     }
 
     private void restoreLeashFromSave() {

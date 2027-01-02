@@ -18,7 +18,7 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                               LocationPredicate steppingOn, LocationPredicate movementAffectedBy, Integer periodicTick,
                               EntityPredicate vehicle, EntityPredicate passenger, EntityPredicate targetedEntity, String team,
                               Map<String, ItemPredicate> slots, EntityPredicate entityStruck,
-                              List<StatCheck> stats, EntityPredicate lookingAt) {
+                              List<StatCheck> stats, EntityPredicate lookingAt, org.domi.furnace.server.item.ItemPredicates.Test components) {
 
     /** 바닐라 PlayerPredicate.StatMatcher: 통계(종류·값)의 현재 값이 범위 안. key 는 LootEntity.typeSpecific 로 묻는 이름. */
     public record StatCheck(String type, String stat, Bounds value) {
@@ -52,14 +52,12 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         }
     }
 
-    /** 바닐라 EntitySubPredicates 20종(type_specific.type 은 이 레지스트리 키여야 한다). */
-    private static final Set<String> SUB_PREDICATES = Set.of("minecraft:lightning", "minecraft:fishing_hook", "minecraft:player", "minecraft:slime",
-            "minecraft:raider", "minecraft:sheep", "minecraft:axolotl", "minecraft:fox", "minecraft:mooshroom", "minecraft:salmon", "minecraft:rabbit", "minecraft:horse",
-            "minecraft:llama", "minecraft:villager", "minecraft:parrot", "minecraft:tropical_fish", "minecraft:painting", "minecraft:cat",
-            "minecraft:frog", "minecraft:wolf");
+    /** 바닐라 EntitySubPredicates 6종(type_specific.type 은 이 레지스트리 키여야 한다). 변종·색은 components 로 본다. */
+    private static final Set<String> SUB_PREDICATES = Set.of("minecraft:lightning", "minecraft:fishing_hook", "minecraft:player",
+            "minecraft:slime", "minecraft:raider", "minecraft:sheep");
 
-    /** type_specific 변종 조건이 하나라도 읽혔나(변종은 저장 NBT 를 거치므로 쓰일 때만 미리 읽는다). */
-    public static volatile boolean variantUsed;
+    /** 읽은 조건이 보는 컴포넌트 id(떠 두는 쪽이 미리 읽을 것 — 변종은 저장 NBT 를 거친다). */
+    public static final Set<String> componentsUsed = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** player_input 비트 순서(바닐라 Input). */
     private static final String[] INPUTS = {"forward", "backward", "left", "right", "jump", "sneak", "sprint"};
@@ -92,6 +90,7 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         EntityPredicate struck = null;
         List<StatCheck> stats = null;
         EntityPredicate lookingAt = null;
+        Object exact = null, partial = null;
         for (var f : o.entrySet()) {
             switch (f.getKey()) {
                 case "type" -> type = HolderSet.parse("minecraft:entity_type", f.getValue(), regs);
@@ -110,7 +109,6 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                     typeSpecific = f.getValue().getAsJsonObject();
                     String subType = LootJson.id(typeSpecific, "type");
                     if (!SUB_PREDICATES.contains(subType)) throw new LootParseException("unknown type_specific type: " + subType);   // dispatch 코덱 오류
-                    if (typeSpecific.has("variant")) variantUsed = true;
                     if (typeSpecific.has("entity_struck")) struck = parse(typeSpecific.get("entity_struck"), regs);
                     if (typeSpecific.has("stats")) stats = parseStats(typeSpecific.get("stats"));
                     if (typeSpecific.has("looking_at")) {
@@ -155,12 +153,29 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                         slots.put(x.getKey(), ItemPredicate.parse(x.getValue(), regs));
                     }
                 }
+                case "components" -> exact = Components.fromJson(f.getValue());
+                case "predicates" -> partial = Components.fromJson(f.getValue());
                 // 바닐라 코덱(RecordCodecBuilder)은 모르는 키를 오류로 보지 않고 무시한다 — 데이터 팩 오타는 조용히 빠진다
                 default -> org.slf4j.LoggerFactory.getLogger(EntityPredicate.class).warn(Lang.t("loot.entity-condition-unsupported", f.getKey()));
             }
         }
+        org.domi.furnace.server.item.ItemPredicates.Test components = null;
+        if (exact != null || partial != null) {
+            try {
+                components = org.domi.furnace.server.item.ItemPredicates.matchers(exact, partial, ItemPredicate.view(regs));
+            } catch (org.domi.furnace.server.item.CodecException ex) {
+                throw new LootParseException(ex.getMessage());
+            }
+            remember(exact);
+            remember(partial);
+        }
         return new EntityPredicate(type, flags, equipment, typeSpecific, location, distance, effects, nbt, movement,
-                steppingOn, affectedBy, periodic, vehicle, passenger, targeted, team, slots, struck, stats, lookingAt);
+                steppingOn, affectedBy, periodic, vehicle, passenger, targeted, team, slots, struck, stats, lookingAt, components);
+    }
+
+    /** 컴포넌트 이름을 적어 둔다(하위 술어의 종류 이름은 보는 컴포넌트 이름과 같다). */
+    private static void remember(Object map) {
+        if (map != null) for (String k : org.domi.furnace.server.item.Val.map(map).keySet()) componentsUsed.add(LootJson.id(k));
     }
 
     /**
@@ -220,7 +235,8 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
             if (!matchesSqr(movement[3], x * x + y * y + z * z) || !matchesSqr(movement[4], x * x + z * z)) return false;
             if (!movement[5].matches(Math.abs(y)) || !movement[6].matches(entity.fallDistance())) return false;
         }
-        if (steppingOn != null && !steppingOn.matches(ctx, entity.steppingOnPos())) return false;
+        // 1.21.5+: 땅에 서 있어야 밟은 칸을 본다
+        if (steppingOn != null && (!entity.onGround() || !steppingOn.matches(ctx, entity.steppingOnPos()))) return false;
         if (movementAffectedBy != null && !movementAffectedBy.matches(ctx, entity.movementAffectedByPos())) return false;
         if (effects != null) {
             var actual = entity.effects();
@@ -248,6 +264,7 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
             if (!any) return false;
         }
         if (periodicTick != null && periodicTick != 0 && entity.tickCount() % periodicTick != 0) return false;
+        if (components != null && !components.test(org.domi.furnace.server.item.ItemView.components(entity::component))) return false;
         if (nbt != null) {
             var tag = entity.nbt();
             if (tag == null || !org.domi.furnace.server.net.io.nbt.NbtTags.compareNbt(nbt, tag, true)) return false;
@@ -274,14 +291,6 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         return (b.min() == null || b.min() * b.min() <= sq) && (b.max() == null || sq <= b.max() * b.max());
     }
 
-    /** 변종을 열거형 이름으로 비교하는 종류(바닐라 EntitySubPredicates 의 enum 변종). */
-    private static final Set<String> ENUM_VARIANT = Set.of("minecraft:axolotl", "minecraft:fox", "minecraft:horse",
-            "minecraft:llama", "minecraft:mooshroom", "minecraft:parrot", "minecraft:rabbit", "minecraft:salmon", "minecraft:tropical_fish");
-
-    private static final Map<String, String> VARIANT_REGISTRY = Map.of("minecraft:cat", "minecraft:cat_variant",
-            "minecraft:painting", "minecraft:painting_variant", "minecraft:frog", "minecraft:frog_variant",
-            "minecraft:wolf", "minecraft:wolf_variant", "minecraft:villager", "minecraft:villager_type");
-
     private boolean typeSpecific(LootContext ctx, double[] outerOrigin, LootEntity e) {
         String t = LootJson.id(typeSpecific, "type");
         return switch (t) {
@@ -303,31 +312,12 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                 yield false;
             }
             case "minecraft:player" -> playerSpecific(ctx, e);
-            // 바닐라 SheepPredicate: 양이어야 하고, 적힌 털 깎임·색만 견준다
+            // 바닐라 SheepPredicate: 양이어야 하고, 적혀 있으면 털 깎임만 견준다
             case "minecraft:sheep" -> e.typeSpecific("sheared") instanceof Boolean sheared
                     && (!typeSpecific.has("sheared") || typeSpecific.get("sheared").getAsBoolean() == sheared)
                     && (!typeSpecific.has("color") || typeSpecific.get("color").getAsString().equals(e.typeSpecific("color")));
-            default -> {
-                if (!ENUM_VARIANT.contains(t) && !VARIANT_REGISTRY.containsKey(t)) yield false;
-                Object v = e.typeSpecific("variant");
-                JsonElement want = typeSpecific.get("variant");
-                if (v == null || want == null) yield false;
-                boolean enumVariant = ENUM_VARIANT.contains(t);
-                yield variantMatches(want, v.toString(), enumVariant, VARIANT_REGISTRY.get(t), ctx.registries());
-            }
+            default -> false;
         };
-    }
-
-    /** 바닐라 변종 조건: 문자열 하나, 목록, "#태그"(태그를 아는 레지스트리만). */
-    private static boolean variantMatches(JsonElement want, String actual, boolean enumVariant, String registry, LootRegistries regs) {
-        if (want.isJsonArray()) {
-            for (JsonElement x : want.getAsJsonArray()) if (variantMatches(x, actual, enumVariant, registry, regs)) return true;
-            return false;
-        }
-        String s = want.getAsString();
-        if (enumVariant) return s.equals(actual);
-        if (s.startsWith("#")) return regs.tag(registry, s.substring(1)).contains(actual);
-        return LootJson.id(s).equals(actual);
     }
 
     /** 바닐라 PlayerPredicate: level, gamemode, stats, recipes, advancements, looking_at. */

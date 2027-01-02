@@ -55,15 +55,8 @@ public abstract class TamableAnimal extends Animal {
 
     protected void applyTamingSideEffects() {}
 
-    /** TamableAnimal.checkLeashDistance(bul:64): 앉은 자세면 당기지 않고, 10칸 넘으면 끊는다. */
-    @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
-        if (isInSittingPose()) {
-            if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
-            return false;
-        }
-        return super.checkLeashDistance(holder, dist);
-    }
+    /** TamableAnimal.canBeLeashed. */
+    @Override public boolean canBeLeashed() { return true; }
 
     public boolean isInSittingPose() { return ((Byte) entityData.get(DATA_FLAGS_ID) & 1) != 0; }
 
@@ -109,14 +102,16 @@ public abstract class TamableAnimal extends Animal {
         });
     }
 
-    /** TamableAnimal.getTeam: 길들였고 주인이 보이면 주인의 팀(점수판 이름 UUID 가 아니라), 아니면 Entity.getTeam. */
+    /** TamableAnimal.getTeam(1.21.5+): 자기 팀이 먼저, 없으면 길들였고 주인이 보일 때 주인의 팀. */
     @Override
     public org.domi.furnace.server.scores.PlayerTeam getTeam() {
+        var own = super.getTeam();
+        if (own != null) return own;
         if (isTame()) {
             Player owner = getOwner();
             if (owner != null) return owner.team();
         }
-        return super.getTeam();
+        return null;
     }
 
     /** 길들였으면 주인과 주인의 아군이 아군(주인이 안 보이면 팀 규칙). */

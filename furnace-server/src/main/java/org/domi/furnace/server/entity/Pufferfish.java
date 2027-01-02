@@ -137,7 +137,6 @@ public class Pufferfish extends AbstractFish {
         }
     }
 
-    @Override public String getAmbientSound() { return "entity.puffer_fish.ambient"; }
 
     @Override protected String getDeathSound() { return "entity.puffer_fish.death"; }
 

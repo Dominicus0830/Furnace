@@ -58,7 +58,7 @@ class A13ItemPredicateReproTest {
 
     @Test
     void itemPredicateEnchantmentsPartialMatch() throws Exception {
-        run("give @s diamond_sword[enchantments={levels:{sharpness:3}}]");
+        run("give @s diamond_sword[enchantments={sharpness:3}]");
         assertEquals(1, run("execute if items entity @s container.0 diamond_sword[enchantments~[{enchantments:\"minecraft:sharpness\",levels:{min:3}}]]"), out.toString());
     }
 

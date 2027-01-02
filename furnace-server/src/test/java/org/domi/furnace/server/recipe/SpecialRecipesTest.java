@@ -44,9 +44,9 @@ class SpecialRecipesTest {
     void armorDye_singleDyeAndAverage() {
         ItemStack out = craft(row(item("leather_chestplate"), item("red_dye")));
         assertEquals("minecraft:leather_chestplate", name(out));
-        assertEquals(Map.of("rgb", 11546150), ItemTools.component(out, "minecraft:dyed_color"), "show_in_tooltip 기본값(참)은 정규 값에서 빠진다");
+        assertEquals(11546150, ItemTools.component(out, "minecraft:dyed_color"), "1.21.5+ dyed_color 는 수 하나");
         ItemStack two = craft(row(item("leather_chestplate"), item("red_dye"), item("blue_dye")));
-        assertEquals(11359128, ((Map<?, ?>) ItemTools.component(two, "minecraft:dyed_color")).get("rgb"));
+        assertEquals(11359128, ItemTools.component(two, "minecraft:dyed_color"));
     }
 
     @Test

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class TagSetTest {
 
-    private static final int LADDER = 205, VINE = 331;
+    private static final int LADDER = 208, VINE = 335;
 
     @Test
     void fluidWaterTag_containsWaterAndFlowingWater() {

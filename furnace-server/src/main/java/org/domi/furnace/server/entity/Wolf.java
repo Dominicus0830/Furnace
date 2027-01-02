@@ -16,7 +16,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.wolf.Wolf")
-public class Wolf extends TamableAnimal implements NeutralMob {
+public class Wolf extends TamableAnimal implements NeutralMob, ImplicitComponents {
     /** canBeLeashed(디컴파일 y): 늑대(cgh)는 분노 중이면 못 맨다. */
     @Override
     public boolean canBeLeashed() { return !isAngry(); }
@@ -24,27 +24,17 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     public static final int DATA_INTERESTED_ID = EntityDataIds.Wolf_DATA_INTERESTED_ID, DATA_COLLAR_COLOR = EntityDataIds.Wolf_DATA_COLLAR_COLOR, DATA_REMAINING_ANGER_TIME = EntityDataIds.Wolf_DATA_REMAINING_ANGER_TIME, DATA_VARIANT_ID = EntityDataIds.Wolf_DATA_VARIANT_ID;
 
-    /** 바닐라 wolf_variant 레지스트리 순서(알파벳 = 데이터 팩·플러그인 변종이 없을 때의 네트워크 번호). 기본값 pale. */
-    public static final String[] VARIANTS = {"ashen", "black", "chestnut", "pale", "rusty", "snowy", "spotted", "striped", "woods"};
-    public static final int VARIANT_PALE = 3;
-    private static final String REGISTRY = "minecraft:wolf_variant";
+    private static final String REGISTRY = SpawnVariants.WOLF;
+    public static final int DATA_SOUND_VARIANT_ID = EntityDataIds.Wolf_DATA_SOUND_VARIANT_ID;
 
-    /** 지금 레지스트리에서 pale 의 번호(WolfVariants.DEFAULT). 데이터 팩·플러그인 변종이 앞에 끼면 3 이 아닐 수 있다. */
-    public static int paleIndex() {
-        int i = org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(REGISTRY, "minecraft:pale");
-        return i >= 0 ? i : VARIANT_PALE;
-    }
+    /** 지금 레지스트리에서 pale 의 번호(WolfVariants.DEFAULT). */
+    public static int paleIndex() { return SpawnVariants.defaultIndex(REGISTRY, "minecraft:pale"); }
 
     /** 번호 → 변종 id(범위 밖이면 pale). */
-    public static String variantName(int index) {
-        var l = org.domi.furnace.server.net.registry.RegistrySet.current().entries(REGISTRY);
-        return index >= 0 && index < l.size() ? l.get(index) : "minecraft:pale";
-    }
+    public static String variantName(int index) { return SpawnVariants.idAt(REGISTRY, index, "minecraft:pale"); }
 
     /** 변종 id → 번호(없으면 -1). namespace 가 없으면 minecraft. */
-    public static int variantIndex(String name) {
-        return org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(REGISTRY, name.indexOf(':') < 0 ? "minecraft:" + name : name);
-    }
+    public static int variantIndex(String name) { return SpawnVariants.indexOf(REGISTRY, name); }
     private boolean isWet, isShaking;
     private float shakeAnim, shakeAnimO;
     private UUID persistentAngerTarget;
@@ -69,6 +59,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         entityData.define(DATA_COLLAR_COLOR, SetEntityData.SERIALIZER_INT, DyeColor.RED.id());
         entityData.define(DATA_REMAINING_ANGER_TIME, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_WOLF_VARIANT, paleIndex());
+        entityData.define(DATA_SOUND_VARIANT_ID, SetEntityData.SERIALIZER_WOLF_SOUND_VARIANT,
+                SpawnVariants.defaultIndex(SpawnVariants.WOLF_SOUND, "minecraft:classic"));
     }
 
     public int getVariant() { return (Integer) entityData.get(DATA_VARIANT_ID); }
@@ -76,40 +68,26 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
 
     /**
-     * WolfVariants.getSpawnVariant(cgj.a): 레지스트리 순서로 변종 데이터(wolf_variant/*.json)의 biomes 가 이 바이옴을 담는 첫 것,
-     * 없으면 pale. 난수는 쓰지 않는다. 데이터 팩·플러그인 변종도 같은 규칙으로 고른다.
-     */
-    public static int variantForBiome(String biome) {
-        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
-        var defs = dyn == null ? java.util.Map.<String, com.google.gson.JsonObject>of() : dyn.definitions(REGISTRY);
-        if (defs.isEmpty()) return vanillaVariantForBiome(biome);
-        var order = dyn.registries().entries(REGISTRY);
-        String vanilla = "minecraft:" + VARIANTS[vanillaVariantForBiome(biome)];
-        for (int i = 0; i < order.size(); i++) {
-            String id = order.get(i);
-            var def = defs.get(id);
-            // 정의가 없는 항목은 바닐라 데이터 없이 돈 내장 변종 — 내장 표로 본다
-            if (def != null ? biomesContain(def.get("biomes"), biome) : id.equals(vanilla) && (!id.equals("minecraft:pale") || "minecraft:taiga".equals(biome))) return i;
-        }
-        return paleIndex();
-    }
-
-    /**
      * 변종 정의(API 꼴). 데이터 팩·플러그인 정의가 있으면 그것, 정의 없는 바닐라 항목(바닐라 데이터를 읽지 못하고 돈 때)은
-     * 바닐라 wolf_variant/*.json 과 같은 값. 레지스트리에 없는 id 면 null.
+     * 바닐라 wolf_variant/*.json 과 같은 값. biomes 는 spawn_conditions 의 biome 조건. 레지스트리에 없는 id 면 null.
      */
     public static org.domi.furnace.api.registry.WolfVariant definition(String id) {
-        if (org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(REGISTRY, id) < 0) return null;
+        if (SpawnVariants.indexOf(REGISTRY, id) < 0) return null;
         var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
         var def = dyn == null ? null : dyn.definition(REGISTRY, id);
         if (def != null) {
-            var set = def.get("biomes");
             java.util.List<String> biomes = new java.util.ArrayList<>();
-            if (set.isJsonArray()) for (var e : set.getAsJsonArray()) biomes.add(normalize(e.getAsString()));
-            else if (set.getAsString().startsWith("#")) biomes.add("#" + normalize(set.getAsString().substring(1)));
-            else biomes.add(normalize(set.getAsString()));
-            return new org.domi.furnace.api.registry.WolfVariant(normalize(def.get("wild_texture").getAsString()),
-                    normalize(def.get("tame_texture").getAsString()), normalize(def.get("angry_texture").getAsString()), biomes);
+            for (var s : def.getAsJsonArray("spawn_conditions")) {
+                var c = s.getAsJsonObject().getAsJsonObject("condition");
+                if (c == null || !c.get("type").getAsString().endsWith("biome")) continue;
+                var set = c.get("biomes");
+                if (set.isJsonArray()) for (var e : set.getAsJsonArray()) biomes.add(normalize(e.getAsString()));
+                else if (set.getAsString().startsWith("#")) biomes.add("#" + normalize(set.getAsString().substring(1)));
+                else biomes.add(normalize(set.getAsString()));
+            }
+            var assets = def.getAsJsonObject("assets");
+            return new org.domi.furnace.api.registry.WolfVariant(normalize(assets.get("wild").getAsString()),
+                    normalize(assets.get("tame").getAsString()), normalize(assets.get("angry").getAsString()), biomes);
         }
         if (!id.startsWith("minecraft:")) return null;
         String name = id.substring("minecraft:".length());
@@ -117,59 +95,21 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             case "ashen" -> "minecraft:snowy_taiga";
             case "black" -> "minecraft:old_growth_pine_taiga";
             case "chestnut" -> "minecraft:old_growth_spruce_taiga";
-            case "pale" -> "minecraft:taiga";
             case "rusty" -> "#minecraft:is_jungle";
             case "snowy" -> "minecraft:grove";
             case "spotted" -> "#minecraft:is_savanna";
             case "striped" -> "#minecraft:is_badlands";
             case "woods" -> "minecraft:forest";
+            case "pale" -> "";
             default -> null;
         };
         if (biomes == null) return null;
-        // WolfVariants.register: 텍스처 이름은 "wolf_<이름>", pale 만 "wolf"
         String tex = "minecraft:entity/wolf/" + (name.equals("pale") ? "wolf" : "wolf_" + name);
-        return new org.domi.furnace.api.registry.WolfVariant(tex, tex + "_tame", tex + "_angry", java.util.List.of(biomes));
-    }
-
-    /** HolderSet<Biome> 꼴(태그 "#id", id 하나, id 목록)이 바이옴을 담는가. 태그는 지금 데이터 팩 태그로 본다. */
-    static boolean biomesContain(com.google.gson.JsonElement set, String biome) {
-        if (set == null || biome == null) return false;
-        if (set.isJsonArray()) {
-            for (var e : set.getAsJsonArray()) if (e.isJsonPrimitive() && normalize(e.getAsString()).equals(biome)) return true;
-            return false;
-        }
-        if (!set.isJsonPrimitive()) return false;
-        String s = set.getAsString();
-        if (!s.startsWith("#")) return normalize(s).equals(biome);
-        String tag = normalize(s.substring(1));
-        if (org.domi.furnace.server.item.ItemContext.hasTag("minecraft:worldgen/biome", tag)) {
-            Integer id = org.domi.furnace.server.item.ItemContext.id("minecraft:worldgen/biome", biome);
-            return id != null && org.domi.furnace.server.item.ItemContext.isInTag("minecraft:worldgen/biome", tag, id);
-        }
-        try {
-            return org.domi.furnace.server.world.gen.BiomeTags.is(biome, tag);
-        } catch (RuntimeException e) {
-            return false;   // 모르는 태그
-        }
+        return new org.domi.furnace.api.registry.WolfVariant(tex, tex + "_tame", tex + "_angry",
+                biomes.isEmpty() ? java.util.List.of() : java.util.List.of(biomes));
     }
 
     private static String normalize(String id) { return id.indexOf(':') < 0 ? "minecraft:" + id : id; }
-
-    /** 바닐라 변종만 있을 때의 결과(데이터 팩을 읽지 않고 돌 때). 바닐라 변종들의 바이옴은 겹치지 않아 순서와 무관하다. */
-    static int vanillaVariantForBiome(String biome) {
-        if (biome == null) return VARIANT_PALE;   // 바이옴을 모를 때(데이터 팩 없이 도는 시험 판) — 어느 변종 목록에도 없는 것과 같다
-        return switch (biome) {
-            case "minecraft:taiga" -> 3;
-            case "minecraft:grove" -> 5;
-            case "minecraft:old_growth_pine_taiga" -> 1;
-            case "minecraft:snowy_taiga" -> 0;
-            case "minecraft:forest" -> 8;
-            case "minecraft:old_growth_spruce_taiga" -> 2;
-            default -> org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:is_savanna") ? 6
-                    : org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:is_jungle") ? 4
-                    : org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:is_badlands") ? 7 : VARIANT_PALE;
-        };
-    }
 
     /** 같은 무리가 변종을 나눠 쓰는 그룹 데이터(cgh.b). */
     public static final class WolfGroupData extends AgeableMob.GroupData {
@@ -177,19 +117,59 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         public WolfGroupData(int variant) { super(false); this.variant = variant; }
     }
 
-    /** Wolf.finalizeSpawn: 무리 데이터가 있으면 그 변종, 없으면 이 칸 바이옴의 변종을 고르고 무리 데이터를 만든다. 그 뒤 super. */
+    /** Wolf.finalizeSpawn: 무리 데이터가 있으면 그 변종, 없으면 spawn_conditions 로 고른다. 그 뒤 소리 변종(난수 1회), super. */
     @Override
     public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
-        int v;
         if (data instanceof WolfGroupData w) {
-            v = w.variant;
+            setVariant(w.variant);
         } else {
-            Pos p = blockPosition();
-            v = variantForBiome(level.biomeAt(p.x(), p.y(), p.z()));
-            data = new WolfGroupData(v);
+            int v = SpawnVariants.select(level, REGISTRY, blockPosition(), r);
+            if (v >= 0) {
+                setVariant(v);
+                data = new WolfGroupData(v);
+            }
         }
-        setVariant(v);
+        int sound = SpawnVariants.random(SpawnVariants.WOLF_SOUND, r);
+        if (sound >= 0) setSoundVariant(sound);
         return super.finalizeSpawn(r, difficulty, data);
+    }
+
+    public int soundVariant() { return (Integer) entityData.get(DATA_SOUND_VARIANT_ID); }
+
+    public void setSoundVariant(int v) { entityData.set(DATA_SOUND_VARIANT_ID, v); }
+
+    /** 소리 변종의 울음소리 이름(wolf_sound_variant 의 ambient/death/growl/hurt/pant/whine_sound). */
+    private String voice(String kind) {
+        String id = SpawnVariants.idAt(SpawnVariants.WOLF_SOUND, soundVariant(), "minecraft:classic");
+        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
+        var def = dyn == null ? null : dyn.definition(SpawnVariants.WOLF_SOUND, id);
+        if (def != null) {
+            var e = def.get(kind + "_sound");
+            String name = e.isJsonPrimitive() ? e.getAsString() : e.getAsJsonObject().get("sound_id").getAsString();
+            return normalize(name);
+        }
+        String name = id.substring(id.indexOf(':') + 1);
+        return "entity.wolf" + (name.equals("classic") ? "" : "_" + name) + "." + kind;
+    }
+
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:wolf/variant" -> variantName(getVariant());
+            case "minecraft:wolf/sound_variant" -> SpawnVariants.idAt(SpawnVariants.WOLF_SOUND, soundVariant(), "minecraft:classic");
+            case "minecraft:wolf/collar" -> getCollarColor().key();
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = SpawnVariants.componentIndex(REGISTRY, components.apply("minecraft:wolf/variant"));
+        if (v >= 0) setVariant(v);
+        int sound = SpawnVariants.componentIndex(SpawnVariants.WOLF_SOUND, components.apply("minecraft:wolf/sound_variant"));
+        if (sound >= 0) setSoundVariant(sound);
+        DyeColor collar = SpawnVariants.dye(components.apply("minecraft:wolf/collar"));
+        if (collar != null) setCollarColor(collar);
     }
 
     @Override
@@ -315,6 +295,9 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     }
 
     @Override
+    protected boolean canShearEquipment(Player p) { return isOwnedBy(p); }
+
+    @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         String name = held.isEmpty() ? "" : ItemTools.itemName(held);
         if (isTame()) {
@@ -330,15 +313,6 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
                     usePlayerItem(p, hand, held);   // consume(1): 크리에이티브는 줄지 않는다
-                    return true;
-                }
-                if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
-                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.hasInfiniteMaterials())) {
-                    hurtHeldItem(p, hand, held, 1);
-                    playSound("item.armor.unequip_wolf", 1.0F, 1.0F);
-                    ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-                    setBodyArmorItem(ItemStack.EMPTY);
-                    spawnAtLocation(body);
                     return true;
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)
@@ -392,7 +366,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     @Override protected void hurtArmor(Damage source, float amount) { doHurtEquipment(source, amount, EquipmentSlot.BODY); }
 
-    @Override protected String getHurtSound(Damage source) { return armorAbsorbs(source) ? "item.wolf_armor.damage" : "entity.wolf.hurt"; }
+    @Override protected String getHurtSound(Damage source) { return armorAbsorbs(source) ? "item.wolf_armor.damage" : voice("hurt"); }
 
     /** Crackiness.WOLF_ARMOR.byDamage: 남은 비율(float) < 0.32 매우 금, < 0.69 금, < 0.95 약간 금, 아니면 없음. 닳는 아이템이 아니면 0. */
     static int crackiness(ItemStack s) {
@@ -464,6 +438,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                 child.setTame(true, true);
                 child.setCollarColor(DyeColor.getMixedColor(level.random(), getCollarColor(), ((Wolf) partner).getCollarColor()));   // 1.21.4: 염료처럼 섞인다
             }
+            int sound = SpawnVariants.random(SpawnVariants.WOLF_SOUND, random);
+            if (sound >= 0) child.setSoundVariant(sound);
         }
         return child;
     }
@@ -500,13 +476,13 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     @Override
     public String getAmbientSound() {
-        if (isAngry()) return "entity.wolf.growl";
-        if (random.nextInt(3) == 0) return isTame() && health() < 20.0F ? "entity.wolf.whine" : "entity.wolf.pant";
-        return "entity.wolf.ambient";
+        if (isAngry()) return voice("growl");
+        if (random.nextInt(3) == 0) return isTame() && health() < 20.0F ? voice("whine") : voice("pant");
+        return voice("ambient");
     }
 
 
-    @Override protected String getDeathSound() { return "entity.wolf.death"; }
+    @Override protected String getDeathSound() { return voice("death"); }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
@@ -514,6 +490,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         tag.putByte("CollarColor", (byte) getCollarColor().id());
         tag.putString("variant", variantName(getVariant()));
         addPersistentAngerSaveData(tag);
+        tag.putString("sound_variant", SpawnVariants.idAt(SpawnVariants.WOLF_SOUND, soundVariant(), "minecraft:classic"));
     }
 
     @Override
@@ -523,8 +500,12 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             int i = variantIndex(vs);   // 없는 변종(지운 데이터 팩)이면 바닐라처럼 그대로 둔다(기본 pale)
             if (i >= 0) setVariant(i);
         }
-        if (tag.contains("CollarColor")) setCollarColor(DyeColor.byId(tag.getByte("CollarColor")));
+        setCollarColor(tag.contains("CollarColor") ? DyeColor.byId(tag.getByte("CollarColor")) : DyeColor.RED);
         readPersistentAngerSaveData(tag);
+        if (tag.tags().get("sound_variant") instanceof String s) {
+            int i = SpawnVariants.indexOf(SpawnVariants.WOLF_SOUND, s);
+            if (i >= 0) setSoundVariant(i);
+        }
     }
 
     /** 무리 크기(Mob.getMaxSpawnClusterSize)는 자연 스폰 때 쓴다. */

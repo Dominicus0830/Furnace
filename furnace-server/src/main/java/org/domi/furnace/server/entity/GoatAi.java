@@ -28,7 +28,7 @@ public final class GoatAi {
     private static final UniformInt TIME_BETWEEN_RAMS_SCREAMER = UniformInt.of(100, 300);
     private static final TargetingConditions RAM_TARGET_CONDITIONS = TargetingConditions.forCombat()
             .selector(t -> t instanceof Entity e && e.type() != EntityType.GOAT
-                    && (e.type() != EntityType.ARMOR_STAND || !e.level().gameRule("mobGriefing"))
+                    && (e.type() != EntityType.ARMOR_STAND || e.level().gameRule("mobGriefing"))
                     && e.level().withinBorder(e.blockPosition()));
     private static final float SPEED_MULTIPLIER_WHEN_RAMMING = 3.0F;
     static final int RAM_MIN_DISTANCE = 4;

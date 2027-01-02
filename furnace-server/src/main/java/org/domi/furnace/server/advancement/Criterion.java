@@ -40,7 +40,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             "placed_block", "consume_item", "effects_changed", "used_totem", "nether_travel", "fishing_rod_hooked", "channeled_lightning",
             "shot_crossbow", "killed_by_arrow", "hero_of_the_village", "voluntary_exile", "slide_down_block", "bee_nest_destroyed",
             "target_hit", "item_used_on_block", "default_block_use", "any_block_use", "player_generates_container_loot",
-            "thrown_item_picked_up_by_entity", "thrown_item_picked_up_by_player", "player_interacted_with_entity", "started_riding",
+            "thrown_item_picked_up_by_entity", "thrown_item_picked_up_by_player", "player_interacted_with_entity", "player_sheared_equipment", "started_riding",
             "lightning_strike", "using_item", "fall_from_height", "ride_entity_in_lava", "kill_mob_near_sculk_catalyst",
             "allay_drop_item_on_block", "avoid_vibration", "recipe_crafted", "crafter_recipe_crafted", "fall_after_explosion");
 
@@ -159,7 +159,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** target_hit: 투사체 문맥과 신호 세기. */
     public record TargetHitEvent(LootContext projectile, int signal) {}
 
-    /** thrown_item_picked_up_*·player_interacted_with_entity: 아이템과 엔티티 문맥(null 일 수 있다). */
+    /** thrown_item_picked_up_*·player_interacted_with_entity·player_sheared_equipment: 아이템과 엔티티 문맥(null 일 수 있다). */
     public record ItemEntityEvent(LootStack item, LootContext entity) {}
 
     /** lightning_strike: 번개 문맥과 근처 구경꾼 문맥들. */
@@ -533,7 +533,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 yield (ev, r) -> table.equals(ev);
             }
             case "minecraft:thrown_item_picked_up_by_entity", "minecraft:thrown_item_picked_up_by_player",
-                 "minecraft:player_interacted_with_entity" -> {
+                 "minecraft:player_interacted_with_entity", "minecraft:player_sheared_equipment" -> {
                 ItemPredicate item = item(c, "item", regs);
                 List<LootCondition> entity = cond(c, "entity", regs);
                 yield (ev, r) -> {

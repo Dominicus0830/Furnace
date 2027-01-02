@@ -154,8 +154,8 @@ public final class RecipeBook {
     public synchronized NbtCompound save() {
         NbtCompound tag = new NbtCompound();
         for (int t = 0; t < TYPES; t++) {
-            tag.putBoolean(KEYS[t][0], open[t]);
-            tag.putBoolean(KEYS[t][1], filtering[t]);
+            if (open[t]) tag.putBoolean(KEYS[t][0], true);        // 1.21.5+ 는 거짓이면 적지 않는다
+            if (filtering[t]) tag.putBoolean(KEYS[t][1], true);
         }
         tag.putList("recipes", ids(known));
         tag.putList("toBeDisplayed", ids(highlight));

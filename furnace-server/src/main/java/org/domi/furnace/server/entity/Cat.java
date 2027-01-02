@@ -13,9 +13,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Cat")
-public class Cat extends TamableAnimal {
+public class Cat extends TamableAnimal implements ImplicitComponents {
     public static final int DATA_VARIANT = EntityDataIds.Cat_DATA_VARIANT_ID, DATA_IS_LYING = EntityDataIds.Cat_IS_LYING, DATA_RELAX_STATE_ONE = EntityDataIds.Cat_RELAX_STATE_ONE, DATA_COLLAR_COLOR = EntityDataIds.Cat_DATA_COLLAR_COLOR;
-    private static final String[] VARIANTS = {"tabby", "black", "red", "siamese", "british_shorthair", "calico", "persian", "ragdoll", "white", "jellie", "all_black"};
     private AvoidEntityGoal avoidPlayersGoal;
     private TemptGoal temptGoal;
 
@@ -27,7 +26,7 @@ public class Cat extends TamableAnimal {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_VARIANT, SetEntityData.SERIALIZER_CAT_VARIANT, java.util.Arrays.asList(VARIANTS).indexOf("black"));   // 바닐라 처음 값 CatVariant.BLACK
+        entityData.define(DATA_VARIANT, SetEntityData.SERIALIZER_CAT_VARIANT, SpawnVariants.defaultIndex(SpawnVariants.CAT, "minecraft:black"));
         entityData.define(DATA_IS_LYING, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_RELAX_STATE_ONE, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_COLLAR_COLOR, SetEntityData.SERIALIZER_INT, DyeColor.RED.id());
@@ -57,11 +56,14 @@ public class Cat extends TamableAnimal {
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT, v); }
 
-    /** 변종 번호 → 이름(cat_variant 레지스트리 순서, 1.21.1 바닐라 고정 11개). */
-    public static String variantName(int v) { return VARIANTS[Math.max(0, Math.min(v, VARIANTS.length - 1))]; }
+    /** 변종 번호 → 이름(minecraft 는 "minecraft:" 없이, 그 밖의 namespace 는 그대로). */
+    public static String variantName(int v) {
+        String id = SpawnVariants.idAt(SpawnVariants.CAT, v, "minecraft:black");
+        return id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id;
+    }
 
-    /** 이름("minecraft:" 없이) → 번호, 없으면 -1. */
-    public static int variantIndex(String name) { return java.util.Arrays.asList(VARIANTS).indexOf(name); }
+    /** 이름("minecraft:" 생략 가능) → 번호, 없으면 -1. */
+    public static int variantIndex(String name) { return SpawnVariants.indexOf(SpawnVariants.CAT, name); }
 
     public DyeColor getCollarColor() { return DyeColor.byId((Integer) entityData.get(DATA_COLLAR_COLOR)); }
 
@@ -82,9 +84,26 @@ public class Cat extends TamableAnimal {
     }
 
     @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:cat/variant" -> SpawnVariants.idAt(SpawnVariants.CAT, variant(), "minecraft:black");
+            case "minecraft:cat/collar" -> getCollarColor().key();
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = SpawnVariants.componentIndex(SpawnVariants.CAT, components.apply("minecraft:cat/variant"));
+        if (v >= 0) setVariant(v);
+        DyeColor collar = SpawnVariants.dye(components.apply("minecraft:cat/collar"));
+        if (collar != null) setCollarColor(collar);
+    }
+
+    @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("variant", "minecraft:" + VARIANTS[Math.min(variant(), VARIANTS.length - 1)]);
+        tag.putString("variant", SpawnVariants.idAt(SpawnVariants.CAT, variant(), "minecraft:black"));
         tag.putByte("CollarColor", (byte) getCollarColor().id());
     }
 
@@ -92,9 +111,10 @@ public class Cat extends TamableAnimal {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         if (tag.tags().get("variant") instanceof String v) {
-            for (int i = 0; i < VARIANTS.length; i++) if (("minecraft:" + VARIANTS[i]).equals(v)) setVariant(i);
+            int i = SpawnVariants.indexOf(SpawnVariants.CAT, v);
+            if (i >= 0) setVariant(i);
         }
-        if (tag.contains("CollarColor")) setCollarColor(DyeColor.byId(tag.getByte("CollarColor")));
+        setCollarColor(tag.contains("CollarColor") ? DyeColor.byId(tag.getByte("CollarColor")) : DyeColor.RED);
     }
 
     @Override
@@ -202,13 +222,9 @@ public class Cat extends TamableAnimal {
     @Override
     public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
         data = super.finalizeSpawn(r, difficulty, data);
-        boolean fullMoon = level.moonBrightness() > 0.9F;
-        setVariant(r.nextInt(fullMoon ? 11 : 10));   // world.getRandom() — 레벨 난수와 같은 것(구조물은 그 배치의 난수)
-        // #cats_spawn_as_black(swamp_hut) 조각 안이면 all_black + 유지. CatSpawner 는 moveTo 전에 불러 원점 기준이다(바닐라 그대로).
-        if (level.structureWithPieceAt(blockPosition(), "minecraft:swamp_hut") != null) {
-            setVariant(10);
-            persistenceRequired = true;
-        }
+        // 조건(마녀 오두막=all_black, 보름달)은 cat_variant 의 spawn_conditions. CatSpawner 는 moveTo 전에 불러 원점 기준이다(바닐라 그대로).
+        int v = SpawnVariants.select(level, SpawnVariants.CAT, blockPosition(), r);
+        if (v >= 0) setVariant(v);
         return data;
     }
 

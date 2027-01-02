@@ -1,4 +1,4 @@
-# 바닐라 1.21.4 서버(시드 1): random reset * 후 같은 블록·도구로 /loot ... mine 을 3번. 형식: <블록상태> <도구> <회차> <SNBT>
+# 바닐라 1.21.8 서버(시드 1): random reset * 후 같은 블록·도구로 /loot ... mine 을 3번. 형식: <블록상태> <도구> <회차> <SNBT>
 # 도구: hand=빈 손, dpick=다이아 곡괭이, fortune3=행운 III 다이아 곡괭이, silk=섬세한 손길 다이아 곡괭이, shears=가위, hoe_f2=행운 II 철 괭이
 diamond_ore hand 0 [{count: 1, Slot: 0b, id: "minecraft:diamond"}]
 diamond_ore hand 1 [{count: 1, Slot: 0b, id: "minecraft:diamond"}]
@@ -1053,9 +1053,9 @@ bee_nest dpick 2 []
 bee_nest fortune3 0 []
 bee_nest fortune3 1 []
 bee_nest fortune3 2 []
-bee_nest silk 0 [{count: 1, Slot: 0b, components: {"minecraft:block_state": {honey_level: "0"}}, id: "minecraft:bee_nest"}]
-bee_nest silk 1 [{count: 1, Slot: 0b, components: {"minecraft:block_state": {honey_level: "0"}}, id: "minecraft:bee_nest"}]
-bee_nest silk 2 [{count: 1, Slot: 0b, components: {"minecraft:block_state": {honey_level: "0"}}, id: "minecraft:bee_nest"}]
+bee_nest silk 0 [{count: 1, Slot: 0b, id: "minecraft:bee_nest"}]
+bee_nest silk 1 [{count: 1, Slot: 0b, id: "minecraft:bee_nest"}]
+bee_nest silk 2 [{count: 1, Slot: 0b, id: "minecraft:bee_nest"}]
 bee_nest shears 0 []
 bee_nest shears 1 []
 bee_nest shears 2 []

@@ -26,6 +26,18 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
 
     public AnimalPanic(float speed) { this(speed, m -> "minecraft:panic_causes"); }
 
+    private Function<PathfinderMob, double[]> positions = m -> LandRandomPos.getPos(m, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
+
+    /** 1.21.8 AnimalPanic(speed, offsetY): 나는 몹은 공중·물 위의 점으로 도망간다. */
+    public static AnimalPanic flying(float speed, int offsetY) {
+        AnimalPanic p = new AnimalPanic(speed);
+        p.positions = m -> {
+            var v = m.getViewVector(0.0F);
+            return org.domi.furnace.server.entity.ai.util.FlyingRandomPos.getHoverPos(m, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL, offsetY, v.x(), v.z(), (float) (Math.PI / 2));   // AirAndWaterRandomPos
+        };
+        return p;
+    }
+
     public AnimalPanic(float speed, Function<PathfinderMob, String> tag) {
         super(Map.of(MemoryModuleType.IS_PANICKING, MemoryStatus.REGISTERED, MemoryModuleType.HURT_BY, MemoryStatus.REGISTERED), PANIC_MIN_DURATION, PANIC_MAX_DURATION);
         this.speedMultiplier = speed;
@@ -63,7 +75,7 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
             Optional<Pos> water = lookForWater(level, mob);
             if (water.isPresent()) return new double[] {water.get().x() + 0.5, water.get().y(), water.get().z() + 0.5};
         }
-        return LandRandomPos.getPos(mob, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
+        return positions.apply(mob);
     }
 
     private Optional<Pos> lookForWater(ChunkLevel level, PathfinderMob mob) {

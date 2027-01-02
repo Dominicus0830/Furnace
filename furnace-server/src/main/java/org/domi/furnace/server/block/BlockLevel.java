@@ -284,6 +284,9 @@ public interface BlockLevel {
     /** 스니퍼 알이 부화할 때 아기 스니퍼를 칸 가운데(getCenter)에 만든다. yRot 은 몸 방향. */
     default void spawnBabySniffer(Pos pos, float yRot) {}
 
+    /** DriedGhastBlock: 다 불어난 말린 가스트 자리에 아기 행복한 가스트를 만든다. */
+    default void spawnGhastling(Pos pos, float yRot) {}
+
     /**
      * PiglinAi.angerNearbyPiglins: 플레이어 상자에서 16칸 안의 한가한 피글린을 그 플레이어에게 화나게 한다.
      * 엔티티가 없는 레벨·플레이어가 아닌 행위자는 아무것도 안 한다.

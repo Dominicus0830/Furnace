@@ -3,6 +3,7 @@
 package org.domi.furnace.server.menu;
 
 import org.domi.furnace.server.entity.AbstractHorse;
+import org.domi.furnace.server.entity.EquipmentSlot;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.world.MenuBlockContext;
 import org.domi.furnace.server.VanillaPort;
@@ -12,45 +13,49 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
 
     private final Container horseContainer;
     private final Container armorContainer;
+    private final Container saddleContainer;
     private final AbstractHorse horse;
     private final int columns;
 
     public HorseInventoryMenu(int containerId, Container playerInventory, Container horseContainer, AbstractHorse horse, int columns, MenuPlayer opener) {
         super(null, containerId);
         this.horseContainer = horseContainer;
-        this.armorContainer = horse.bodyArmorAccess();
+        this.armorContainer = horse.equipmentSlotContainer(EquipmentSlot.BODY);
+        this.saddleContainer = horse.equipmentSlotContainer(EquipmentSlot.SADDLE);
         this.horse = horse;
         this.columns = columns;
         horseContainer.startOpen(opener);
-        addSlot(new Slot(horseContainer, 0) {
-            @Override public boolean mayPlace(ItemStack stack) { return horse.isSaddleItem(stack) && !hasItem() && horse.isSaddleable(); }
+        addSlot(new EquipSlot(saddleContainer, horse, EquipmentSlot.SADDLE) {
+            @Override public boolean mayPlace(ItemStack stack) { return horse.isEquippableInSlot(stack, EquipmentSlot.SADDLE); }
 
-            @Override public boolean isActive() { return horse.isSaddleable(); }
+            @Override public boolean isActive() { return horse.canUseSlot(EquipmentSlot.SADDLE) && horse.type().is("minecraft:can_equip_saddle"); }
         });
-        addSlot(new BodyArmorSlot(armorContainer, horse));
+        addSlot(new EquipSlot(armorContainer, horse, EquipmentSlot.BODY) {
+            @Override public boolean mayPlace(ItemStack stack) { return horse.isBodyArmorItem(stack); }
+
+            @Override public boolean isActive() { return horse.canUseBodySlot(); }
+        });
         if (columns > 0) {
-            for (int r = 0; r < 3; r++) for (int c = 0; c < columns; c++) addSlot(new Slot(horseContainer, 1 + c + r * columns));
+            for (int r = 0; r < 3; r++) for (int c = 0; c < columns; c++) addSlot(new Slot(horseContainer, c + r * columns));
         }
         addStandardInventorySlots(playerInventory);
     }
 
-    /** ArmorSlot(몸통): 하나만, 그 말이 입을 수 있는 갑옷만, 결속 저주면 서바이벌에서 못 뺀다. 놓을 때 말의 onEquipItem. */
-    private static final class BodyArmorSlot extends Slot {
+    /** ArmorSlot: 하나만, 결속 저주면 서바이벌에서 못 뺀다. 놓을 때 말의 onEquipItem. */
+    private abstract static class EquipSlot extends Slot {
         private final AbstractHorse horse;
+        private final EquipmentSlot slot;
 
-        BodyArmorSlot(Container c, AbstractHorse horse) {
+        EquipSlot(Container c, AbstractHorse horse, EquipmentSlot slot) {
             super(c, 0);
             this.horse = horse;
+            this.slot = slot;
         }
 
         @Override public int getMaxStackSize() { return 1; }
 
-        @Override public boolean mayPlace(ItemStack stack) { return horse.isBodyArmorItem(stack); }
-
-        @Override public boolean isActive() { return horse.canUseBodySlot(); }
-
         @Override public void setByPlayer(ItemStack newStack, ItemStack oldStack) {
-            horse.onBodyArmorEquip(oldStack, newStack);
+            horse.onSlotEquip(slot, oldStack, newStack);
             super.setByPlayer(newStack, oldStack);
         }
 
@@ -71,7 +76,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(MenuPlayer player) {
         return MenuBlockContext.ownsEntity(horse) && !horse.hasInventoryChanged(horseContainer) && horseContainer.stillValid(player)
-                && armorContainer.stillValid(player) && horse.isAlive() && player.canInteractWithEntity(horse.boundingBox(), 4.0);
+                && horse.isAlive() && player.canInteractWithEntity(horse.boundingBox(), 4.0);
     }
 
     @Override public org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason invalidCloseReason() { return reasonForEntity(horse); }
@@ -87,7 +92,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack;
-            int n = horseContainer.size() + 1;
+            int n = horseContainer.size() + 2;
             Moved moved;
             if (index < n) {
                 moved = moveItemStackTo(stack, n, slots.size(), true);
@@ -95,10 +100,10 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
             } else if (getSlot(1).mayPlace(stack) && !getSlot(1).hasItem()) {
                 moved = moveItemStackTo(stack, 1, 2, false);
                 if (!moved.changed()) return ItemStack.EMPTY;
-            } else if (getSlot(0).mayPlace(stack)) {
+            } else if (getSlot(0).mayPlace(stack) && !getSlot(0).hasItem()) {
                 moved = moveItemStackTo(stack, 0, 1, false);
                 if (!moved.changed()) return ItemStack.EMPTY;
-            } else if (n <= 1 || !(moved = moveItemStackTo(stack, 2, n, false)).changed()) {
+            } else if (n <= 2 || !(moved = moveItemStackTo(stack, 2, n, false)).changed()) {
                 int inv = n + 27, hot = inv + 9;
                 Moved m;
                 if (index >= inv && index < hot) m = moveItemStackTo(stack, n, inv, false);

@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 
 public final class RegistryNbt {
     private RegistryNbt() {}
@@ -35,7 +37,22 @@ public final class RegistryNbt {
             o = json.deepCopy();
             o.remove("spawn_conditions");
         }
-        return JsonNbt.compound(o, (path, value) -> number(registry, path, value));
+        NbtCompound out = JsonNbt.compound(o, (path, value) -> number(registry, path, value));
+        if (registry.equals("minecraft:enchantment")) intStreams(out);
+        return out;
+    }
+
+    /** 1.21.5+ NbtOps 는 수 목록을 배열로 바꾸지 않는다 — Vec3i(offset)만 INT_STREAM 코덱이라 int 배열이 된다. */
+    private static void intStreams(Object tag) {
+        if (tag instanceof NbtList l) {
+            for (Object v : l.items()) intStreams(v);
+        } else if (tag instanceof NbtCompound c) {
+            for (var e : c.tags().entrySet()) {
+                if (e.getKey().equals("offset") && e.getValue() instanceof NbtList l && l.elementType() == NbtIo.TAG_INT)
+                    e.setValue(l.items().stream().mapToInt(v -> (Integer) v).toArray());
+                else intStreams(e.getValue());
+            }
+        }
     }
 
     private static Object number(String registry, String path, BigDecimal v) {
@@ -43,6 +60,11 @@ public final class RegistryNbt {
         return switch (registry) {
             case "minecraft:damage_type" -> v.floatValue();               // exhaustion
             case "minecraft:painting_variant" -> v.intValue();
+            case "minecraft:test_instance" -> v.intValue();             // max_ticks·setup_ticks 등
+            case "minecraft:dialog" -> switch (key) {
+                case "start", "end", "step", "initial" -> v.floatValue();   // 수 범위 입력
+                default -> v.intValue();
+            };
             case "minecraft:jukebox_song" -> switch (key) {
                 case "length_in_seconds" -> v.floatValue();
                 case "comparator_output" -> v.intValue();

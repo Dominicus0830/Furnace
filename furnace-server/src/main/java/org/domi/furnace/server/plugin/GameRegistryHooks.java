@@ -61,10 +61,23 @@ final class GameRegistryHooks {
 
         public void wolfVariant(String key, WolfVariant v) {
             JsonObject o = new JsonObject();
-            o.addProperty("wild_texture", id(v.wildTexture()));
-            o.addProperty("tame_texture", id(v.tameTexture()));
-            o.addProperty("angry_texture", id(v.angryTexture()));
-            o.add("biomes", holderSet(v.biomes()));
+            JsonObject assets = new JsonObject();
+            assets.addProperty("wild", id(v.wildTexture()));
+            assets.addProperty("tame", id(v.tameTexture()));
+            assets.addProperty("angry", id(v.angryTexture()));
+            o.add("assets", assets);
+            // 1.21.8 spawn_conditions: 바이옴이 있으면 우선순위 1 의 바이옴 조건, 없으면 아무 데서나(우선순위 0)
+            JsonObject spawn = new JsonObject();
+            if (!v.biomes().isEmpty()) {
+                JsonObject condition = new JsonObject();
+                condition.addProperty("type", "minecraft:biome");
+                condition.add("biomes", holderSet(v.biomes()));
+                spawn.add("condition", condition);
+            }
+            spawn.addProperty("priority", v.biomes().isEmpty() ? 0 : 1);
+            com.google.gson.JsonArray conditions = new com.google.gson.JsonArray();
+            conditions.add(spawn);
+            o.add("spawn_conditions", conditions);
             add("minecraft:wolf_variant", key, o);
         }
 
