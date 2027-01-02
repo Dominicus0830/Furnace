@@ -202,7 +202,8 @@ public final class ManagementServer implements ServerNotifications, AutoCloseabl
     @Override
     public void close() {
         api.close();
-        listener.close().syncUninterruptibly();
+        // 요청을 처리 중인 스레드가 접속을 받는 채널도 돌릴 수 있어 끝없이 기다리지 않는다
+        listener.close().awaitUninterruptibly(5, TimeUnit.SECONDS);
         connections.clear();
         group.shutdownGracefully(0, 5, TimeUnit.SECONDS).awaitUninterruptibly(10, TimeUnit.SECONDS);
     }

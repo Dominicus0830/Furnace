@@ -104,15 +104,16 @@ final class ManagementApi {
      */
     private Optional<GameProfile> user(Dtos.Player p) {
         await(ready);
+        // 서버가 꺼지는 중이면 남은 조회를 하지 않는다 — 네트워크 스레드가 잡혀 있으면 종료 순서가 밀린다
+        if (closed.isDone()) throw new IllegalStateException("the server is stopping");
         if (p.id().isPresent()) {
             UUID id = p.id().get();
             Optional<GameProfile> cached = core.profileCache().get(id);
             if (cached.isPresent()) return cached;
-            try {
-                return core.sessionService().fetchProfile(id).join();
-            } catch (CompletionException e) {
-                return Optional.empty();
-            }
+            var lookup = core.sessionService().fetchProfile(id);
+            CompletableFuture.anyOf(lookup, closed).exceptionally(e -> null).join();
+            if (closed.isDone()) throw new IllegalStateException("the server is stopping");
+            return lookup.isCompletedExceptionally() ? Optional.empty() : lookup.join();
         }
         return p.name().flatMap(core.profileCache()::get);
     }

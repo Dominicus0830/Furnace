@@ -57,6 +57,9 @@ public final class JfrProfiler {
             Configuration config = Configuration.getConfiguration("profile");
             String stamp = STAMP.format(Instant.now());
             Recording r = new Recording(config);
+            // 바닐라 녹화 설정처럼 환경 변수·시스템 속성은 담지 않는다(관리 서버 keystore 비밀번호가 그쪽으로 올 수 있다)
+            r.disable("jdk.InitialEnvironmentVariable");
+            r.disable("jdk.InitialSystemProperty");
             r.setDumpOnExit(true);
             r.setToDisk(true);
             r.setName(String.format(Locale.ROOT, "%s-%s-%s", "server", VERSION, stamp));
