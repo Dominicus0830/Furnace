@@ -1057,7 +1057,9 @@ public class PlayerVitals {
         var events = env.gameEvents();
         PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, direct, gate.windowDamage());
         // Paper LivingEntity.hurt: 방패로 막는지(반환값·damage_event 갈림)는 이벤트 앞 받은 값으로
-        boolean blocked = preview.blockedAmount(gate.received()) > 0.0f;
+        float blockedPart = preview.blockedAmount(gate.received());
+        boolean blocked = blockedPart > 0.0f;
+        boolean landed = !blocked || gate.received() - blockedPart > 0.0f;   // 일부만 막으면(blocks_attacks) 맞은 것이기도 하다
         double[] m = preview.initial(gate.base());
         if (!events.playerDamage(player, type.key(), causing, eventDirect != null ? eventDirect : direct, preview, m)) {   // 플러그인 EntityDamageEvent(취소)
             player.lastDamageCancelled = true;
@@ -1110,7 +1112,7 @@ public class PlayerVitals {
         fireShieldAdvancements(type, causing, direct, shieldBase, shieldF);
         lastHurtFresh = newHurt;
         lastHurtBlocked = blocked;
-        if (newHurt && !type.noImpact() && !blocked) player.markHurt();   // 막으면 markHurt 없음 → 속도 패킷 0건
+        if (newHurt && !type.noImpact() && landed) player.markHurt();   // 전부 막으면 markHurt 없음 → 속도 패킷 0건
         // 막았으면 damage_event 대신 막는 아이템의 block_sound(막기가 꺼졌으면 damage_event)
         if (newHurt && !(blocked && Shields.onBlocked(Shields.usingItem(player), player.currentLevel, player.x(), player.y(), player.z(), "players"))) {
             Packet ev = causing == null && direct == null && pos == null ? DamageEvent.environmental(player.entityId(), type.registryId())
@@ -1123,7 +1125,7 @@ public class PlayerVitals {
         } else if (!died && newHurt) {   // LivingEntity.hurt → playHurtSound: 막았어도 낸다. 무적 창 안 피해·토템 부활은 소리 없음
             playOwnSound(type.playerHurtSound(), voicePitch());
         }
-        if (!blocked) {   // Paper LivingEntity.hurt 끝: 막지 않았으면 효과마다 onMobHurt(벌레 들끓음)
+        if (landed) {   // LivingEntity.hurt 끝: 맞았으면 효과마다 onMobHurt(벌레 들끓음)
             var lv = player.currentLevel;
             lastDamage = new LastDamage(new DamageSource(type, causing, eventDirect != null ? eventDirect : direct, pos), lv == null ? 0L : lv.gameTime());
             if (lv != null && hasAnyEffect()) {
@@ -1133,8 +1135,8 @@ public class PlayerVitals {
         }
         // Paper LivingEntity.hurt 끝: entity_hurt_player(받은 값, lastHurt 값, 막음), 원인이 플레이어면 player_hurt_entity 도 같은 값으로
         fireHurtAdvancements(type, causing, direct, gate.received(), amountAfter, blocked);
-        if (!blocked) player.removeEntitiesOnShoulder();   // Paper Player.hurt: 맞았으면(true) 어깨의 몹을 내려놓는다
-        return !blocked;
+        if (landed) player.removeEntitiesOnShoulder();   // Paper Player.hurt: 맞았으면(true) 어깨의 몹을 내려놓는다
+        return landed;
     }
 
     /** Paper actuallyHurt 의 방패 갈래(사람, f ≤ 0, BLOCKING < 0): entity_hurt_player·player_hurt_entity 를 (BASE, f, true) 로. base < 0 이면 없음. */

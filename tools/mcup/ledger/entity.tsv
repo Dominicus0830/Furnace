@@ -1348,12 +1348,12 @@ be517a94f7a0	1e0207ed8475	옮김	사람	entity.LivingEntity#getCurrentSwingDurat
 e0dbeb17afae	cb63d4ec8864	옮김	사람	entity.LivingEntity#getEffectiveGravity
 3da354b284c8	41cf48b6b916	옮김	사람	entity.LivingEntity#getExperienceReward
 c04ffc24682f	a0791e52f0e8	옮김	사람	entity.LivingEntity#getExperienceReward
-d85d7c05740b	4b422f54e4c2	옮김	사람	entity.LivingEntity#getItemBlockingWith
+d85d7c05740b	ae7f270282f5	옮김	사람	entity.LivingEntity#getItemBlockingWith
 78fc3b214094	ebbc2c3c2582	옮김	사람	entity.LivingEntity#getJumpBoostPower
 573c2393b970	d213c299458f	옮김	사람	entity.LivingEntity#getKillCredit
 459b204a2f5c	9cd1d2b33618	옮김	사람	entity.LivingEntity#getLastHurtByMob
 f4575635be95	08cac73e1284	옮김	사람	entity.LivingEntity#getViewYRot
-85dd65a821c3	d6a39823b1b5	옮김	사람	entity.LivingEntity#hurtByInner
+85dd65a821c3	fa4c8632385a	옮김	사람	entity.LivingEntity#hurtByInner
 8cfe27b0bd3c	f4580dd35cbc	옮김	사람	entity.LivingEntity#isBlocking
 4ac4ddff03db	7e677efafe05	옮김	사람	entity.LivingEntity#isInWall
 158f173c2f55	85a3362168ac	옮김	사람	entity.LivingEntity#isInvulnerableTo
@@ -1979,6 +1979,10 @@ db1e76a58660	9af85298ec0d	옮김	이름	entity.Sheep#getRandomSheepColor
 781950552ffe	f42c274a280b	옮김	사람	entity.Sheep#interact
 96735bab4954	286ee8c2cad8	옮김	이름	entity.Sheep#readAdditionalSaveData
 75ecc7d0f03b	adfff5107e88	옮김	사람	entity.Sheep#shear
+43d4ab90a275	84b78da702cd	옮김	사람	entity.Shields#blockUsingItem
+66e3187d67fc	56edb6634ac8	옮김	사람	entity.Shields#blockUsingItem
+d2300b507466	a3dbfed8fea2	옮김	사람	entity.Shields#blockedAmount
+e5a5017b2338	2947cb91e808	옮김	사람	entity.Shields#secondsToDisableBlocking
 242b63612118	d5b4ebbe4df2	옮김	사람	entity.Shulker
 5f21a13f8e5f	709d9e518a57	옮김	사람	entity.Shulker
 64e04ccbed95	c5540702a867	옮김	사람	entity.Shulker

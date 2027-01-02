@@ -403,7 +403,9 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
         Entity srcEntity = pendingDirect != null ? pendingDirect : attacker instanceof Entity ae ? ae : null;
         Shields.Source shieldSrc = pendingPos != null ? new Shields.Source(source.type(), true, pendingPos[0], pendingPos[2], attacker, false, false, null)
                 : shieldSource(source.type(), srcEntity, attacker);
-        boolean blocked = Shields.blockedAmount(getItemBlockingWith(), yHeadRot, x(), z(), shieldSrc, amount) > 0.0F;
+        float blockedPart = Shields.blockedAmount(getItemBlockingWith(), yHeadRot, x(), z(), shieldSrc, amount);
+        boolean blocked = blockedPart > 0.0F;
+        boolean landed = !blocked || amount - blockedPart > 0.0F;   // 일부만 막으면(blocks_attacks) 맞은 것이기도 하다
         float received = amount;
         if (!Float.isFinite(amount)) amount = Float.MAX_VALUE;
         // 오프셋 229~: 무적 시간 창 우회는 #bypasses_cooldown 태그(1.21.1 데이터에는 항목이 없다 — 월드 밖·/kill 도 창을 거친다)
@@ -440,7 +442,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
             hurtDuration = 10;
             hurtTime = hurtDuration;
         }
-        return afterHurt(source, attacker, !window, blocked, received, computed);
+        return afterHurt(source, attacker, !window, blocked, landed, received, computed);
     }
 
     /** 처리 중인 피해의 직접 원인(source.getDirectEntity)이 살아 있는 것이나 투사체인가. 직접 원인을 따로 받지 않았으면 때린 쪽 자신이다. */
@@ -473,10 +475,10 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
     }
 
     /**
-     * 피해를 체력에 반영한 뒤의 꼬리(Paper hurt 끝): damage_event·넉백·마지막 공격자·사망·소리·효과·발전 과제. 막지 않았으면 true.
+     * 피해를 체력에 반영한 뒤의 꼬리(Paper hurt 끝): damage_event·넉백·마지막 공격자·사망·소리·효과·발전 과제. 맞았으면(전부 막지 않았으면) true.
      * 발전 과제 player_hurt_entity 의 dealt 는 받은 값, taken 은 lastHurt 값(BASE+BLOCKING+FREEZING+HARD_HAT)이다.
      */
-    private boolean afterHurt(Damage source, Targetable attacker, boolean fresh, boolean blocked, float dealt, float amount) {
+    private boolean afterHurt(Damage source, Targetable attacker, boolean fresh, boolean blocked, boolean landed, float dealt, float amount) {
         if (fresh) {
             DamageType t = DamageType.byKey(source.type());
             int cause = attacker == null ? -1 : attacker.id();
@@ -484,7 +486,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
             ItemStack using = isUsingItem() ? getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND) : null;
             boolean sounded = blocked && Shields.onBlocked(using, level, x(), y(), z(), soundSource());   // 막은 소리를 냈으면 damage_event 없음
             if (!sounded && tracker != null) tracker.broadcast(new DamageEvent(id(), t.registryId(), cause, directId, pendingEventPos));
-            if (!t.noImpact() && !blocked) markHurt();
+            if (!t.noImpact() && landed) markHurt();
         }
         if (attacker != null) {   // 맞은 뒤 기록: 마지막으로 때린 몹, 플레이어면 100틱 동안 경험치·전리품 자격
             setLastHurtByMob(attacker);
@@ -528,12 +530,12 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
         } else if (fresh) {
             playHurtSound(source);
         }
-        if (blocked) {
+        if (!landed) {
             lastDamageAttacker = prevDamageAttacker;
             lastDamageType = prevDamageType;
             lastDamageStamp = prevDamageStamp;
             lastDamageSource = prevDamageSource;
-        } else {   // Paper hurt 끝: 막지 않았으면 효과마다 onMobHurt(벌레 들끓음)
+        } else {   // hurt 끝: 맞았으면 효과마다 onMobHurt(벌레 들끓음)
             if (!activeEffects.isEmpty()) {
                 var t = org.domi.furnace.server.effect.MobEffectTriggers.Target.of(this);
                 for (var e : java.util.List.copyOf(activeEffects.values())) org.domi.furnace.server.effect.MobEffectTriggers.onMobHurt(t, e.effect(), e.amplifier());
@@ -549,7 +551,7 @@ public abstract class LivingEntity extends Entity implements Targetable, org.dom
             final boolean wasBlocked = blocked;
             ap.triggerAdvancement(a -> a.triggerHurtEntity(victim, dmg, dealt, taken, wasBlocked));
         }
-        return !blocked;
+        return landed;
     }
 
     /** 피해 원인 위치(직접 원인 엔티티, 없으면 때린 쪽). 둘 다 없으면 막지 못한다. */
