@@ -147,8 +147,8 @@ public final class ItemEffects {
         }
         if (baby == null || !baby.isBaby()) return false;
         baby.moveTo(target.x(), target.y(), target.z(), 0.0F, 0.0F);
+        baby.applyComponentsFromItemStack(held);   // 월드에 넣기 전(바닐라 순서)
         level.addFreshEntityWithPassengers(baby.spawnReason("SPAWNER_EGG"));
-        baby.applyComponentsFromItemStack(held);
         if (!p.vitals().instabuild()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));

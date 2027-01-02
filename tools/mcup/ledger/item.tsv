@@ -15,7 +15,6 @@ e5ba66cff616	b431ac477e81	옮김	사람	block.BlockPlacement#canPlace
 023f35352437	b5bec5e59b51	옮김	사람	block.ItemUse
 0379736c68c2	ad893867f74f	옮김	사람	block.ItemUse
 0969a8876a9c	aaf345276aad	옮김	사람	block.ItemUse
-0e868a07a79e	a9c76fd73c6c	옮김	사람	block.ItemUse
 1052f76842ee	0151564ed187	옮김	사람	block.ItemUse
 1141787d98f3	263076a2fc11	옮김	사람	block.ItemUse
 1463d548b6b8	f314e6f5a7ab	옮김	사람	block.ItemUse
@@ -34,7 +33,6 @@ e5ba66cff616	b431ac477e81	옮김	사람	block.BlockPlacement#canPlace
 5081717b7931	0e1b45e99189	옮김	사람	block.ItemUse
 55febc07df8f	fa4a9748b9fe	옮김	사람	block.ItemUse
 5743e99ac1d9	ac962b78a819	옮김	사람	block.ItemUse
-5b8328d7fb2d	3ca2b95364a4	옮김	사람	block.ItemUse
 5fb81f9f2eaf	73536f0eb793	옮김	사람	block.ItemUse
 64f92b1082c6	f4512608ddc1	옮김	사람	block.ItemUse
 67d5b0db1eda	e45c39c286b4	옮김	사람	block.ItemUse
@@ -88,6 +86,7 @@ fd1c2fb613d6	f0d82788c1b8	옮김	사람	block.ItemUse
 fe809321e4ca	6b432fc15b9c	옮김	사람	block.ItemUse
 eb2f6addf757	d3b6c5f8214e	옮김	사람	block.ItemUse#axe
 aef4f3191113	ec6d60bf8e5d	옮김	사람	block.ItemUse#debugStickInteraction
+5b8328d7fb2d	5687b41589e5	옮김	사람	block.ItemUse#hangingOn
 257d5e78cc5d	fdf8f598663d	옮김	사람	block.ItemUse#knowledgeBookUse
 4a238b64ceb6	43d4fd5826e4	옮김	사람	block.ItemUse#throwItem
 5eb96e668c31	68b4577f6581	옮김	사람	block.ItemUse#throwItem
@@ -202,6 +201,7 @@ b051bf50b488	bf2eb43e7214	옮김	사람	entity.ItemDamage,block.BreakerActor,ite
 a419cef9afc5	352d4fcecb74	옮김	사람	entity.ItemEffects#instrumentOf
 dc22018e2fff	5e87271fbb23	옮김	사람	entity.ItemEffects#instrumentOf
 ea013326afb9	f50048b49ece	옮김	사람	entity.ItemEffects#instrumentOf
+0e868a07a79e	ca567c28ed54	옮김	사람	entity.ItemEffects#spawnEggOffspring
 b4905c4996e3	5e2cc60bf415	옮김	사람	entity.ItemEntity
 59467442c7c2	3b0e30f22aeb	옮김	사람	entity.LeashFenceKnotEntity#bindPlayerMobs
 2643e13ee839	9c4acb7ddedb	옮김	사람	entity.LocationEffects
@@ -455,6 +455,7 @@ ef358aa84a1a	ec03c51a7bc5	옮김	사람	item.Equippable
 1e92e6def69f	2ddf7f9049e4	옮김	사람	item.ItemHoverText
 359ecaa8b9e2	4457f2db754d	옮김	사람	item.ItemHoverText
 52b1366c6dcb	f918eb9d85e2	옮김	사람	item.ItemHoverText
+61d3db0872a5	1252e4d1ee6e	옮김	사람	item.ItemHoverText
 c002158e3691	4e327cd259d1	옮김	사람	item.ItemHoverText
 d2cd324e64b5	4f646e15681e	옮김	사람	item.ItemHoverText
 f55fae895af9	99123c6bc441	옮김	사람	item.ItemHoverText
