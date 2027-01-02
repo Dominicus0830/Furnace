@@ -31,7 +31,7 @@ public final class PickItems {
         if (stack.isEmpty()) return;
         // Paper 는 여기서 minecraft.nbt.copy 권한을 더 본다. 기본값이 모두에게 허락이라 늘 싣는다.
         if (data) stack = withBlockData(level, pos, stack);
-        tryPick(region, p, stack);
+        tryPick(region, p, stack, pos, null, data);
     }
 
     /** addBlockDataToItem: 블록 엔티티의 저장 내용(컴포넌트로 실리는 것은 빼고)과 컴포넌트. */
@@ -46,19 +46,20 @@ public final class PickItems {
         return ItemTools.applyComponents(out, ComponentPatch.ofNormalized(be.collectComponents()));
     }
 
-    public static void fromEntity(Region region, Player p, int entityId) {
+    public static void fromEntity(Region region, Player p, int entityId, boolean includeData) {
         Entity e = region.level() == null ? null : region.level().entities().get(entityId);
         if (e == null || e.isRemoved() || !p.canInteractWithEntity(e.boundingBox(), 3.0)) return;
         ItemStack stack = e.pickResult();
-        if (!stack.isEmpty()) tryPick(region, p, stack);
+        if (!stack.isEmpty()) tryPick(region, p, stack, null, e, includeData && p.hasInfiniteMaterials());
     }
 
-    private static void tryPick(Region region, Player p, ItemStack stack) {
+    private static void tryPick(Region region, Player p, ItemStack stack, Pos block, Entity entity, boolean includeData) {
         if (!FeatureFlags.stackEnabled(stack)) return;
         PlayerInventory inv = p.inventory();
         int found = inv.findSlotMatchingItem(stack);
         // Paper PlayerPickItemEvent: 올 핫바 칸(이미 핫바에 있으면 그 칸)과 지금 있는 칸(-1 = 없음)
-        int[] picked = region.level().gameEvents().playerPickItem(p, found >= 0 && found < 9 ? found : inv.suitableHotbarSlot(), found);
+        int[] picked = region.level().gameEvents().playerPickItem(p, found >= 0 && found < 9 ? found : inv.suitableHotbarSlot(), found,
+                block, entity, includeData);
         if (picked == null) return;
         int target = picked[0], source = picked[1];
         if (source != -1) {

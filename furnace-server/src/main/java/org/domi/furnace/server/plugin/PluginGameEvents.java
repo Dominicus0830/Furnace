@@ -958,9 +958,11 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public int[] playerPickItem(Player p, int target, int source) {
+    public int[] playerPickItem(Player p, int target, int source, org.domi.furnace.server.block.Pos block,
+            org.domi.furnace.server.entity.Entity entity, boolean includeData) {
         if (!wPickItem.on()) return new int[] {target, source};
-        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerPickItemEvent(host.player(p), target, source));
+        var ev = bus().call(new org.domi.furnace.api.event.player.PlayerPickItemEvent(host.player(p), target, source,
+                block == null ? null : bp(block), entity == null ? null : api(entity), includeData));
         return ev.isCancelled() ? null : new int[] {ev.targetSlot(), ev.sourceSlot()};
     }
 

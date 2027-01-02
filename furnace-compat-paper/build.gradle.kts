@@ -231,13 +231,13 @@ dependencies {
     testCompileOnly(joptStub.output)
 }
 
-// T-248: Adventure — 컴파일 전용으로 Paper 1.21.4 와 같은 4.20.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
+// T-248: Adventure — 컴파일 전용으로 Paper 1.21.8 과 같은 4.24.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
 // 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
 val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-serializer-ansi", "adventure-text-logger-slf4j")
 dependencies {
     for (a in adventureLibs) {
-        compileOnly("net.kyori:$a:4.20.0")
-        testImplementation("net.kyori:$a:4.20.0")
+        compileOnly("net.kyori:$a:4.24.0")
+        testImplementation("net.kyori:$a:4.24.0")
     }
     compileOnly("net.kyori:ansi:1.0.3")   // ansi 직렬기가 쓰는 색 계산(ServerLibraries 와 같은 판)
     testImplementation("net.kyori:ansi:1.0.3")

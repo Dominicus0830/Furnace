@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.3 BiomeTagKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.4 BiomeTagKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys.tags;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -68,9 +68,11 @@ public final class BiomeTagKeys {
     public static final TagKey<org.bukkit.block.Biome> REDUCE_WATER_AMBIENT_SPAWNS = create(Key.key("reduce_water_ambient_spawns"));
     public static final TagKey<org.bukkit.block.Biome> REQUIRED_OCEAN_MONUMENT_SURROUNDING = create(Key.key("required_ocean_monument_surrounding"));
     public static final TagKey<org.bukkit.block.Biome> SNOW_GOLEM_MELTS = create(Key.key("snow_golem_melts"));
+    public static final TagKey<org.bukkit.block.Biome> SPAWNS_COLD_VARIANT_FARM_ANIMALS = create(Key.key("spawns_cold_variant_farm_animals"));
     public static final TagKey<org.bukkit.block.Biome> SPAWNS_COLD_VARIANT_FROGS = create(Key.key("spawns_cold_variant_frogs"));
     public static final TagKey<org.bukkit.block.Biome> SPAWNS_GOLD_RABBITS = create(Key.key("spawns_gold_rabbits"));
     public static final TagKey<org.bukkit.block.Biome> SPAWNS_SNOW_FOXES = create(Key.key("spawns_snow_foxes"));
+    public static final TagKey<org.bukkit.block.Biome> SPAWNS_WARM_VARIANT_FARM_ANIMALS = create(Key.key("spawns_warm_variant_farm_animals"));
     public static final TagKey<org.bukkit.block.Biome> SPAWNS_WARM_VARIANT_FROGS = create(Key.key("spawns_warm_variant_frogs"));
     public static final TagKey<org.bukkit.block.Biome> SPAWNS_WHITE_RABBITS = create(Key.key("spawns_white_rabbits"));
     public static final TagKey<org.bukkit.block.Biome> STRONGHOLD_BIASED_TO = create(Key.key("stronghold_biased_to"));

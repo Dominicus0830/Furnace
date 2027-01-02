@@ -8,7 +8,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Fluid;
 
-public class CraftFluid implements Fluid, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.level.material.Fluid> {
+public class CraftFluid extends io.papermc.paper.util.OldEnumHolderable<Fluid, net.minecraft.world.level.material.Fluid> implements Fluid {
 
     private static final Map<String, Fluid> BY_NAME = new LinkedHashMap<>();
     private static final Map<NamespacedKey, Fluid> BY_KEY = new LinkedHashMap<>();
@@ -18,7 +18,7 @@ public class CraftFluid implements Fluid, org.bukkit.craftbukkit.util.Handleable
     private final int ordinal;
     private net.minecraft.world.level.material.Fluid handle;
 
-    public CraftFluid(NamespacedKey key, net.minecraft.world.level.material.Fluid handle) {
+    private CraftFluid(NamespacedKey key, net.minecraft.world.level.material.Fluid handle) {
         this.key = key;
         this.handle = handle;
         this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
@@ -71,10 +71,10 @@ public class CraftFluid implements Fluid, org.bukkit.craftbukkit.util.Handleable
     }
 
     @Override
-    public NamespacedKey getKey() { return key; }
+    public net.minecraft.core.Holder<net.minecraft.world.level.material.Fluid> getHolder() { return net.minecraft.core.Holder.direct(getHandle()); }
 
     @Override
-    public int compareTo(Fluid other) { return Integer.compare(ordinal, other.ordinal()); }
+    public NamespacedKey getKey() { return key; }
 
     @Override
     public String name() { return name; }

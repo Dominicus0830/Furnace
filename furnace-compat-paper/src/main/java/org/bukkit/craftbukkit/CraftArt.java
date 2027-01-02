@@ -114,6 +114,7 @@ public class CraftArt extends io.papermc.paper.util.OldEnumHolderable<Art, net.m
             case "cotan" -> new int[] {3, 3};
             case "courbet" -> new int[] {2, 1};
             case "creebet" -> new int[] {2, 1};
+            case "dennis" -> new int[] {3, 3};
             case "donkey_kong" -> new int[] {4, 3};
             case "earth" -> new int[] {2, 2};
             case "endboss" -> new int[] {3, 3};

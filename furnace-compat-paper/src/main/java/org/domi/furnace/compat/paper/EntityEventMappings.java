@@ -178,7 +178,9 @@ final class EntityEventMappings {
                     return s == null ? null : new org.bukkit.event.player.PlayerSignOpenEvent(p(f.player()), s, side(f), org.bukkit.event.player.PlayerSignOpenEvent.Cause.valueOf(f.cause().name()));
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerPickItemEvent.class, io.papermc.paper.event.player.PlayerPickItemEvent.class,
-                f -> new io.papermc.paper.event.player.PlayerPickItemEvent(p(f.player()), f.targetSlot(), f.sourceSlot()),
+                f -> f.block() != null
+                        ? new io.papermc.paper.event.player.PlayerPickBlockEvent(p(f.player()), block(f.player(), f.block()), f.includeData(), f.targetSlot(), f.sourceSlot())
+                        : new io.papermc.paper.event.player.PlayerPickEntityEvent(p(f.player()), Compat.entity(f.entity()), f.includeData(), f.targetSlot(), f.sourceSlot()),
                 (f, b) -> {
                     f.targetSlot(b.getTargetSlot());
                     f.sourceSlot(b.getSourceSlot());

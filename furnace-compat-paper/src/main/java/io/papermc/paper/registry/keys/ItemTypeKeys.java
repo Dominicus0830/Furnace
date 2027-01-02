@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.3 ItemTypeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.4 ItemTypeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -111,6 +111,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_CONCRETE_POWDER = create(Key.key("black_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_DYE = create(Key.key("black_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_GLAZED_TERRACOTTA = create(Key.key("black_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_HARNESS = create(Key.key("black_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_SHULKER_BOX = create(Key.key("black_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_STAINED_GLASS = create(Key.key("black_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLACK_STAINED_GLASS_PANE = create(Key.key("black_stained_glass_pane"));
@@ -133,7 +134,9 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_CONCRETE = create(Key.key("blue_concrete"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_CONCRETE_POWDER = create(Key.key("blue_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_DYE = create(Key.key("blue_dye"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_EGG = create(Key.key("blue_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_GLAZED_TERRACOTTA = create(Key.key("blue_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_HARNESS = create(Key.key("blue_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_ICE = create(Key.key("blue_ice"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_ORCHID = create(Key.key("blue_orchid"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BLUE_SHULKER_BOX = create(Key.key("blue_shulker_box"));
@@ -172,7 +175,9 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_CONCRETE = create(Key.key("brown_concrete"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_CONCRETE_POWDER = create(Key.key("brown_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_DYE = create(Key.key("brown_dye"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_EGG = create(Key.key("brown_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_GLAZED_TERRACOTTA = create(Key.key("brown_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_HARNESS = create(Key.key("brown_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_MUSHROOM = create(Key.key("brown_mushroom"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_MUSHROOM_BLOCK = create(Key.key("brown_mushroom_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BROWN_SHULKER_BOX = create(Key.key("brown_shulker_box"));
@@ -188,7 +193,9 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> BUDDING_AMETHYST = create(Key.key("budding_amethyst"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BUNDLE = create(Key.key("bundle"));
     public static final TypedKey<org.bukkit.inventory.ItemType> BURN_POTTERY_SHERD = create(Key.key("burn_pottery_sherd"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> BUSH = create(Key.key("bush"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CACTUS = create(Key.key("cactus"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> CACTUS_FLOWER = create(Key.key("cactus_flower"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CAKE = create(Key.key("cake"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CALCITE = create(Key.key("calcite"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CALIBRATED_SCULK_SENSOR = create(Key.key("calibrated_sculk_sensor"));
@@ -337,6 +344,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_CONCRETE_POWDER = create(Key.key("cyan_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_DYE = create(Key.key("cyan_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_GLAZED_TERRACOTTA = create(Key.key("cyan_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_HARNESS = create(Key.key("cyan_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_SHULKER_BOX = create(Key.key("cyan_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_STAINED_GLASS = create(Key.key("cyan_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> CYAN_STAINED_GLASS_PANE = create(Key.key("cyan_stained_glass_pane"));
@@ -421,16 +429,6 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> DIORITE_WALL = create(Key.key("diorite_wall"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DIRT = create(Key.key("dirt"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DIRT_PATH = create(Key.key("dirt_path"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> FIELD_MASONED_BANNER_PATTERN = create(Key.key("field_masoned_banner_pattern"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> FLETCHING_TABLE = create(Key.key("fletching_table"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> FLOW_BANNER_PATTERN = create(Key.key("flow_banner_pattern"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> FLOWER_BANNER_PATTERN = create(Key.key("flower_banner_pattern"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> GLOW_BERRIES = create(Key.key("glow_berries"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> GOAT_HORN = create(Key.key("goat_horn"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> GRINDSTONE = create(Key.key("grindstone"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> HONEYCOMB = create(Key.key("honeycomb"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> LANTERN = create(Key.key("lantern"));
-    public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_5 = create(Key.key("music_disc_5"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DISC_FRAGMENT_5 = create(Key.key("disc_fragment_5"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DISPENSER = create(Key.key("dispenser"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DOLPHIN_SPAWN_EGG = create(Key.key("dolphin_spawn_egg"));
@@ -438,6 +436,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> DRAGON_BREATH = create(Key.key("dragon_breath"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DRAGON_EGG = create(Key.key("dragon_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DRAGON_HEAD = create(Key.key("dragon_head"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> DRIED_GHAST = create(Key.key("dried_ghast"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DRIED_KELP = create(Key.key("dried_kelp"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DRIED_KELP_BLOCK = create(Key.key("dried_kelp_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> DRIPSTONE_BLOCK = create(Key.key("dripstone_block"));
@@ -485,18 +484,23 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> FEATHER = create(Key.key("feather"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FERMENTED_SPIDER_EYE = create(Key.key("fermented_spider_eye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FERN = create(Key.key("fern"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> FIELD_MASONED_BANNER_PATTERN = create(Key.key("field_masoned_banner_pattern"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FILLED_MAP = create(Key.key("filled_map"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FIRE_CHARGE = create(Key.key("fire_charge"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FIRE_CORAL = create(Key.key("fire_coral"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FIRE_CORAL_BLOCK = create(Key.key("fire_coral_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FIRE_CORAL_FAN = create(Key.key("fire_coral_fan"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> FIREFLY_BUSH = create(Key.key("firefly_bush"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FIREWORK_ROCKET = create(Key.key("firework_rocket"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FIREWORK_STAR = create(Key.key("firework_star"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FISHING_ROD = create(Key.key("fishing_rod"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> FLETCHING_TABLE = create(Key.key("fletching_table"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLINT = create(Key.key("flint"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLINT_AND_STEEL = create(Key.key("flint_and_steel"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLOW_ARMOR_TRIM_SMITHING_TEMPLATE = create(Key.key("flow_armor_trim_smithing_template"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> FLOW_BANNER_PATTERN = create(Key.key("flow_banner_pattern"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLOW_POTTERY_SHERD = create(Key.key("flow_pottery_sherd"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> FLOWER_BANNER_PATTERN = create(Key.key("flower_banner_pattern"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLOWER_POT = create(Key.key("flower_pot"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLOWERING_AZALEA = create(Key.key("flowering_azalea"));
     public static final TypedKey<org.bukkit.inventory.ItemType> FLOWERING_AZALEA_LEAVES = create(Key.key("flowering_azalea_leaves"));
@@ -514,12 +518,14 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> GLASS_PANE = create(Key.key("glass_pane"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLISTERING_MELON_SLICE = create(Key.key("glistering_melon_slice"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOBE_BANNER_PATTERN = create(Key.key("globe_banner_pattern"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> GLOW_BERRIES = create(Key.key("glow_berries"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOW_INK_SAC = create(Key.key("glow_ink_sac"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOW_ITEM_FRAME = create(Key.key("glow_item_frame"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOW_LICHEN = create(Key.key("glow_lichen"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOW_SQUID_SPAWN_EGG = create(Key.key("glow_squid_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOWSTONE = create(Key.key("glowstone"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GLOWSTONE_DUST = create(Key.key("glowstone_dust"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> GOAT_HORN = create(Key.key("goat_horn"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GOAT_SPAWN_EGG = create(Key.key("goat_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GOLD_BLOCK = create(Key.key("gold_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GOLD_INGOT = create(Key.key("gold_ingot"));
@@ -552,6 +558,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_CONCRETE_POWDER = create(Key.key("gray_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_DYE = create(Key.key("gray_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_GLAZED_TERRACOTTA = create(Key.key("gray_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_HARNESS = create(Key.key("gray_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_SHULKER_BOX = create(Key.key("gray_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_STAINED_GLASS = create(Key.key("gray_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GRAY_STAINED_GLASS_PANE = create(Key.key("gray_stained_glass_pane"));
@@ -566,16 +573,19 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_CONCRETE_POWDER = create(Key.key("green_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_DYE = create(Key.key("green_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_GLAZED_TERRACOTTA = create(Key.key("green_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_HARNESS = create(Key.key("green_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_SHULKER_BOX = create(Key.key("green_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_STAINED_GLASS = create(Key.key("green_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_STAINED_GLASS_PANE = create(Key.key("green_stained_glass_pane"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_TERRACOTTA = create(Key.key("green_terracotta"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GREEN_WOOL = create(Key.key("green_wool"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> GRINDSTONE = create(Key.key("grindstone"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GUARDIAN_SPAWN_EGG = create(Key.key("guardian_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GUNPOWDER = create(Key.key("gunpowder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GUSTER_BANNER_PATTERN = create(Key.key("guster_banner_pattern"));
     public static final TypedKey<org.bukkit.inventory.ItemType> GUSTER_POTTERY_SHERD = create(Key.key("guster_pottery_sherd"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HANGING_ROOTS = create(Key.key("hanging_roots"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> HAPPY_GHAST_SPAWN_EGG = create(Key.key("happy_ghast_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HAY_BLOCK = create(Key.key("hay_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HEART_OF_THE_SEA = create(Key.key("heart_of_the_sea"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HEART_POTTERY_SHERD = create(Key.key("heart_pottery_sherd"));
@@ -585,6 +595,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> HOGLIN_SPAWN_EGG = create(Key.key("hoglin_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HONEY_BLOCK = create(Key.key("honey_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HONEY_BOTTLE = create(Key.key("honey_bottle"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> HONEYCOMB = create(Key.key("honeycomb"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HONEYCOMB_BLOCK = create(Key.key("honeycomb_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HOPPER = create(Key.key("hopper"));
     public static final TypedKey<org.bukkit.inventory.ItemType> HOPPER_MINECART = create(Key.key("hopper_minecart"));
@@ -646,6 +657,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> KELP = create(Key.key("kelp"));
     public static final TypedKey<org.bukkit.inventory.ItemType> KNOWLEDGE_BOOK = create(Key.key("knowledge_book"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LADDER = create(Key.key("ladder"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> LANTERN = create(Key.key("lantern"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LAPIS_BLOCK = create(Key.key("lapis_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LAPIS_LAZULI = create(Key.key("lapis_lazuli"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LAPIS_ORE = create(Key.key("lapis_ore"));
@@ -653,6 +665,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> LARGE_FERN = create(Key.key("large_fern"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LAVA_BUCKET = create(Key.key("lava_bucket"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LEAD = create(Key.key("lead"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> LEAF_LITTER = create(Key.key("leaf_litter"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LEATHER = create(Key.key("leather"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LEATHER_BOOTS = create(Key.key("leather_boots"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LEATHER_CHESTPLATE = create(Key.key("leather_chestplate"));
@@ -671,6 +684,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_CONCRETE_POWDER = create(Key.key("light_blue_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_DYE = create(Key.key("light_blue_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_GLAZED_TERRACOTTA = create(Key.key("light_blue_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_HARNESS = create(Key.key("light_blue_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_SHULKER_BOX = create(Key.key("light_blue_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_STAINED_GLASS = create(Key.key("light_blue_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_BLUE_STAINED_GLASS_PANE = create(Key.key("light_blue_stained_glass_pane"));
@@ -685,6 +699,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_CONCRETE_POWDER = create(Key.key("light_gray_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_DYE = create(Key.key("light_gray_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_GLAZED_TERRACOTTA = create(Key.key("light_gray_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_HARNESS = create(Key.key("light_gray_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_SHULKER_BOX = create(Key.key("light_gray_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_STAINED_GLASS = create(Key.key("light_gray_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIGHT_GRAY_STAINED_GLASS_PANE = create(Key.key("light_gray_stained_glass_pane"));
@@ -704,6 +719,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> LIME_CONCRETE_POWDER = create(Key.key("lime_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIME_DYE = create(Key.key("lime_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIME_GLAZED_TERRACOTTA = create(Key.key("lime_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> LIME_HARNESS = create(Key.key("lime_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIME_SHULKER_BOX = create(Key.key("lime_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIME_STAINED_GLASS = create(Key.key("lime_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> LIME_STAINED_GLASS_PANE = create(Key.key("lime_stained_glass_pane"));
@@ -723,6 +739,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_CONCRETE_POWDER = create(Key.key("magenta_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_DYE = create(Key.key("magenta_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_GLAZED_TERRACOTTA = create(Key.key("magenta_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_HARNESS = create(Key.key("magenta_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_SHULKER_BOX = create(Key.key("magenta_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_STAINED_GLASS = create(Key.key("magenta_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MAGENTA_STAINED_GLASS_PANE = create(Key.key("magenta_stained_glass_pane"));
@@ -779,6 +796,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> MULE_SPAWN_EGG = create(Key.key("mule_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSHROOM_STEM = create(Key.key("mushroom_stem"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSHROOM_STEW = create(Key.key("mushroom_stew"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_5 = create(Key.key("music_disc_5"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_11 = create(Key.key("music_disc_11"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_13 = create(Key.key("music_disc_13"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_BLOCKS = create(Key.key("music_disc_blocks"));
@@ -787,6 +805,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_CREATOR = create(Key.key("music_disc_creator"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_CREATOR_MUSIC_BOX = create(Key.key("music_disc_creator_music_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_FAR = create(Key.key("music_disc_far"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_LAVA_CHICKEN = create(Key.key("music_disc_lava_chicken"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_MALL = create(Key.key("music_disc_mall"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_MELLOHI = create(Key.key("music_disc_mellohi"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_OTHERSIDE = create(Key.key("music_disc_otherside"));
@@ -795,6 +814,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_RELIC = create(Key.key("music_disc_relic"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_STAL = create(Key.key("music_disc_stal"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_STRAD = create(Key.key("music_disc_strad"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_TEARS = create(Key.key("music_disc_tears"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_WAIT = create(Key.key("music_disc_wait"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUSIC_DISC_WARD = create(Key.key("music_disc_ward"));
     public static final TypedKey<org.bukkit.inventory.ItemType> MUTTON = create(Key.key("mutton"));
@@ -861,6 +881,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_CONCRETE_POWDER = create(Key.key("orange_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_DYE = create(Key.key("orange_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_GLAZED_TERRACOTTA = create(Key.key("orange_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_HARNESS = create(Key.key("orange_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_SHULKER_BOX = create(Key.key("orange_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_STAINED_GLASS = create(Key.key("orange_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> ORANGE_STAINED_GLASS_PANE = create(Key.key("orange_stained_glass_pane"));
@@ -923,6 +944,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> PINK_CONCRETE_POWDER = create(Key.key("pink_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PINK_DYE = create(Key.key("pink_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PINK_GLAZED_TERRACOTTA = create(Key.key("pink_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> PINK_HARNESS = create(Key.key("pink_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PINK_PETALS = create(Key.key("pink_petals"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PINK_SHULKER_BOX = create(Key.key("pink_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PINK_STAINED_GLASS = create(Key.key("pink_stained_glass"));
@@ -999,6 +1021,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_CONCRETE_POWDER = create(Key.key("purple_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_DYE = create(Key.key("purple_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_GLAZED_TERRACOTTA = create(Key.key("purple_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_HARNESS = create(Key.key("purple_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_SHULKER_BOX = create(Key.key("purple_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_STAINED_GLASS = create(Key.key("purple_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> PURPLE_STAINED_GLASS_PANE = create(Key.key("purple_stained_glass_pane"));
@@ -1038,6 +1061,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> RED_CONCRETE_POWDER = create(Key.key("red_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> RED_DYE = create(Key.key("red_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> RED_GLAZED_TERRACOTTA = create(Key.key("red_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> RED_HARNESS = create(Key.key("red_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> RED_MUSHROOM = create(Key.key("red_mushroom"));
     public static final TypedKey<org.bukkit.inventory.ItemType> RED_MUSHROOM_BLOCK = create(Key.key("red_mushroom_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> RED_NETHER_BRICK_SLAB = create(Key.key("red_nether_brick_slab"));
@@ -1101,6 +1125,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> SHEEP_SPAWN_EGG = create(Key.key("sheep_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> SHELTER_POTTERY_SHERD = create(Key.key("shelter_pottery_sherd"));
     public static final TypedKey<org.bukkit.inventory.ItemType> SHIELD = create(Key.key("shield"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> SHORT_DRY_GRASS = create(Key.key("short_dry_grass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> SHORT_GRASS = create(Key.key("short_grass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> SHROOMLIGHT = create(Key.key("shroomlight"));
     public static final TypedKey<org.bukkit.inventory.ItemType> SHULKER_BOX = create(Key.key("shulker_box"));
@@ -1226,9 +1251,12 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> SWEET_BERRIES = create(Key.key("sweet_berries"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TADPOLE_BUCKET = create(Key.key("tadpole_bucket"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TADPOLE_SPAWN_EGG = create(Key.key("tadpole_spawn_egg"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> TALL_DRY_GRASS = create(Key.key("tall_dry_grass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TALL_GRASS = create(Key.key("tall_grass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TARGET = create(Key.key("target"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TERRACOTTA = create(Key.key("terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> TEST_BLOCK = create(Key.key("test_block"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> TEST_INSTANCE_BLOCK = create(Key.key("test_instance_block"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TIDE_ARMOR_TRIM_SMITHING_TEMPLATE = create(Key.key("tide_armor_trim_smithing_template"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TINTED_GLASS = create(Key.key("tinted_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> TIPPED_ARROW = create(Key.key("tipped_arrow"));
@@ -1351,6 +1379,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_CONCRETE_POWDER = create(Key.key("white_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_DYE = create(Key.key("white_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_GLAZED_TERRACOTTA = create(Key.key("white_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_HARNESS = create(Key.key("white_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_SHULKER_BOX = create(Key.key("white_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_STAINED_GLASS = create(Key.key("white_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_STAINED_GLASS_PANE = create(Key.key("white_stained_glass_pane"));
@@ -1358,6 +1387,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_TULIP = create(Key.key("white_tulip"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WHITE_WOOL = create(Key.key("white_wool"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WILD_ARMOR_TRIM_SMITHING_TEMPLATE = create(Key.key("wild_armor_trim_smithing_template"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> WILDFLOWERS = create(Key.key("wildflowers"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WIND_CHARGE = create(Key.key("wind_charge"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WITCH_SPAWN_EGG = create(Key.key("witch_spawn_egg"));
     public static final TypedKey<org.bukkit.inventory.ItemType> WITHER_ROSE = create(Key.key("wither_rose"));
@@ -1382,6 +1412,7 @@ public final class ItemTypeKeys {
     public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_CONCRETE_POWDER = create(Key.key("yellow_concrete_powder"));
     public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_DYE = create(Key.key("yellow_dye"));
     public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_GLAZED_TERRACOTTA = create(Key.key("yellow_glazed_terracotta"));
+    public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_HARNESS = create(Key.key("yellow_harness"));
     public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_SHULKER_BOX = create(Key.key("yellow_shulker_box"));
     public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_STAINED_GLASS = create(Key.key("yellow_stained_glass"));
     public static final TypedKey<org.bukkit.inventory.ItemType> YELLOW_STAINED_GLASS_PANE = create(Key.key("yellow_stained_glass_pane"));

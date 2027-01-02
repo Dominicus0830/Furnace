@@ -100,7 +100,7 @@ public class CraftSound extends io.papermc.paper.util.OldEnumHolderable<Sound, n
     }
 
     @Override
-    public net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> getHolder() { return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(getHandle()); }
+    public net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> getHolder() { return net.minecraft.core.Holder.direct(getHandle()); }
 
     @Override
     public NamespacedKey getKey() { return key; }

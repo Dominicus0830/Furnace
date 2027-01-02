@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.3 PaintingVariantKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.4 PaintingVariantKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -22,6 +22,7 @@ public final class PaintingVariantKeys {
     public static final TypedKey<org.bukkit.Art> COTAN = create(Key.key("cotan"));
     public static final TypedKey<org.bukkit.Art> COURBET = create(Key.key("courbet"));
     public static final TypedKey<org.bukkit.Art> CREEBET = create(Key.key("creebet"));
+    public static final TypedKey<org.bukkit.Art> DENNIS = create(Key.key("dennis"));
     public static final TypedKey<org.bukkit.Art> DONKEY_KONG = create(Key.key("donkey_kong"));
     public static final TypedKey<org.bukkit.Art> EARTH = create(Key.key("earth"));
     public static final TypedKey<org.bukkit.Art> ENDBOSS = create(Key.key("endboss"));

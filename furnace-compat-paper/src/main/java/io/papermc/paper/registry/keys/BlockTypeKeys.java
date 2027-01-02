@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.3 BlockTypeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.4 BlockTypeKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -156,7 +156,9 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> BUBBLE_CORAL_FAN = create(Key.key("bubble_coral_fan"));
     public static final TypedKey<org.bukkit.block.BlockType> BUBBLE_CORAL_WALL_FAN = create(Key.key("bubble_coral_wall_fan"));
     public static final TypedKey<org.bukkit.block.BlockType> BUDDING_AMETHYST = create(Key.key("budding_amethyst"));
+    public static final TypedKey<org.bukkit.block.BlockType> BUSH = create(Key.key("bush"));
     public static final TypedKey<org.bukkit.block.BlockType> CACTUS = create(Key.key("cactus"));
+    public static final TypedKey<org.bukkit.block.BlockType> CACTUS_FLOWER = create(Key.key("cactus_flower"));
     public static final TypedKey<org.bukkit.block.BlockType> CAKE = create(Key.key("cake"));
     public static final TypedKey<org.bukkit.block.BlockType> CALCITE = create(Key.key("calcite"));
     public static final TypedKey<org.bukkit.block.BlockType> CALIBRATED_SCULK_SENSOR = create(Key.key("calibrated_sculk_sensor"));
@@ -356,6 +358,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> DRAGON_EGG = create(Key.key("dragon_egg"));
     public static final TypedKey<org.bukkit.block.BlockType> DRAGON_HEAD = create(Key.key("dragon_head"));
     public static final TypedKey<org.bukkit.block.BlockType> DRAGON_WALL_HEAD = create(Key.key("dragon_wall_head"));
+    public static final TypedKey<org.bukkit.block.BlockType> DRIED_GHAST = create(Key.key("dried_ghast"));
     public static final TypedKey<org.bukkit.block.BlockType> DRIED_KELP_BLOCK = create(Key.key("dried_kelp_block"));
     public static final TypedKey<org.bukkit.block.BlockType> DRIPSTONE_BLOCK = create(Key.key("dripstone_block"));
     public static final TypedKey<org.bukkit.block.BlockType> DROPPER = create(Key.key("dropper"));
@@ -388,6 +391,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> FIRE_CORAL_BLOCK = create(Key.key("fire_coral_block"));
     public static final TypedKey<org.bukkit.block.BlockType> FIRE_CORAL_FAN = create(Key.key("fire_coral_fan"));
     public static final TypedKey<org.bukkit.block.BlockType> FIRE_CORAL_WALL_FAN = create(Key.key("fire_coral_wall_fan"));
+    public static final TypedKey<org.bukkit.block.BlockType> FIREFLY_BUSH = create(Key.key("firefly_bush"));
     public static final TypedKey<org.bukkit.block.BlockType> FLETCHING_TABLE = create(Key.key("fletching_table"));
     public static final TypedKey<org.bukkit.block.BlockType> FLOWER_POT = create(Key.key("flower_pot"));
     public static final TypedKey<org.bukkit.block.BlockType> FLOWERING_AZALEA = create(Key.key("flowering_azalea"));
@@ -491,6 +495,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> LARGE_FERN = create(Key.key("large_fern"));
     public static final TypedKey<org.bukkit.block.BlockType> LAVA = create(Key.key("lava"));
     public static final TypedKey<org.bukkit.block.BlockType> LAVA_CAULDRON = create(Key.key("lava_cauldron"));
+    public static final TypedKey<org.bukkit.block.BlockType> LEAF_LITTER = create(Key.key("leaf_litter"));
     public static final TypedKey<org.bukkit.block.BlockType> LECTERN = create(Key.key("lectern"));
     public static final TypedKey<org.bukkit.block.BlockType> LEVER = create(Key.key("lever"));
     public static final TypedKey<org.bukkit.block.BlockType> LIGHT = create(Key.key("light"));
@@ -873,6 +878,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> SEA_LANTERN = create(Key.key("sea_lantern"));
     public static final TypedKey<org.bukkit.block.BlockType> SEA_PICKLE = create(Key.key("sea_pickle"));
     public static final TypedKey<org.bukkit.block.BlockType> SEAGRASS = create(Key.key("seagrass"));
+    public static final TypedKey<org.bukkit.block.BlockType> SHORT_DRY_GRASS = create(Key.key("short_dry_grass"));
     public static final TypedKey<org.bukkit.block.BlockType> SHORT_GRASS = create(Key.key("short_grass"));
     public static final TypedKey<org.bukkit.block.BlockType> SHROOMLIGHT = create(Key.key("shroomlight"));
     public static final TypedKey<org.bukkit.block.BlockType> SHULKER_BOX = create(Key.key("shulker_box"));
@@ -966,10 +972,13 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> SUSPICIOUS_GRAVEL = create(Key.key("suspicious_gravel"));
     public static final TypedKey<org.bukkit.block.BlockType> SUSPICIOUS_SAND = create(Key.key("suspicious_sand"));
     public static final TypedKey<org.bukkit.block.BlockType> SWEET_BERRY_BUSH = create(Key.key("sweet_berry_bush"));
+    public static final TypedKey<org.bukkit.block.BlockType> TALL_DRY_GRASS = create(Key.key("tall_dry_grass"));
     public static final TypedKey<org.bukkit.block.BlockType> TALL_GRASS = create(Key.key("tall_grass"));
     public static final TypedKey<org.bukkit.block.BlockType> TALL_SEAGRASS = create(Key.key("tall_seagrass"));
     public static final TypedKey<org.bukkit.block.BlockType> TARGET = create(Key.key("target"));
     public static final TypedKey<org.bukkit.block.BlockType> TERRACOTTA = create(Key.key("terracotta"));
+    public static final TypedKey<org.bukkit.block.BlockType> TEST_BLOCK = create(Key.key("test_block"));
+    public static final TypedKey<org.bukkit.block.BlockType> TEST_INSTANCE_BLOCK = create(Key.key("test_instance_block"));
     public static final TypedKey<org.bukkit.block.BlockType> TINTED_GLASS = create(Key.key("tinted_glass"));
     public static final TypedKey<org.bukkit.block.BlockType> TNT = create(Key.key("tnt"));
     public static final TypedKey<org.bukkit.block.BlockType> TORCH = create(Key.key("torch"));
@@ -1084,6 +1093,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> WHITE_TULIP = create(Key.key("white_tulip"));
     public static final TypedKey<org.bukkit.block.BlockType> WHITE_WALL_BANNER = create(Key.key("white_wall_banner"));
     public static final TypedKey<org.bukkit.block.BlockType> WHITE_WOOL = create(Key.key("white_wool"));
+    public static final TypedKey<org.bukkit.block.BlockType> WILDFLOWERS = create(Key.key("wildflowers"));
     public static final TypedKey<org.bukkit.block.BlockType> WITHER_ROSE = create(Key.key("wither_rose"));
     public static final TypedKey<org.bukkit.block.BlockType> WITHER_SKELETON_SKULL = create(Key.key("wither_skeleton_skull"));
     public static final TypedKey<org.bukkit.block.BlockType> WITHER_SKELETON_WALL_SKULL = create(Key.key("wither_skeleton_wall_skull"));

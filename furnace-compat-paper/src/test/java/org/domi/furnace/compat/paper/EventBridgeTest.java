@@ -640,7 +640,7 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.player.PlayerFlowerPotManipulateEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFlowerPotManipulateEvent(p, lecternPos, stone, true));
             fire.put(io.papermc.paper.event.player.PlayerOpenSignEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
             fire.put(org.bukkit.event.player.PlayerSignOpenEvent.class, () -> new org.domi.furnace.api.event.player.PlayerOpenSignEvent(p, signPos, false, org.domi.furnace.api.event.player.PlayerOpenSignEvent.Cause.INTERACT));
-            fire.put(io.papermc.paper.event.player.PlayerPickItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickItemEvent(p, 4, 9));
+            fire.put(io.papermc.paper.event.player.PlayerPickItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerPickItemEvent(p, 4, 9, new org.domi.furnace.api.world.BlockPos(0, 64, 0), null, false));
             fire.put(io.papermc.paper.event.player.PrePlayerAttackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent(p, pig, true));
             var witch2 = server.await(server.overworld().spawnEntity("minecraft:witch", to));
             var wolf2 = server.await(server.overworld().spawnEntity("minecraft:wolf", to));

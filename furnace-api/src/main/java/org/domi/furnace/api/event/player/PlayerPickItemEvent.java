@@ -3,18 +3,35 @@ package org.domi.furnace.api.event.player;
 
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.api.event.Cancellable;
+import org.domi.furnace.api.entity.Entity;
+import org.domi.furnace.api.world.BlockPos;
 
 public final class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
 
     private int targetSlot;
     private int sourceSlot;
+    private final BlockPos block;
+    private final Entity entity;
+    private final boolean includeData;
     private boolean cancelled;
 
-    public PlayerPickItemEvent(Player player, int targetSlot, int sourceSlot) {
+    public PlayerPickItemEvent(Player player, int targetSlot, int sourceSlot, BlockPos block, Entity entity, boolean includeData) {
         super(player);
+        this.block = block;
+        this.entity = entity;
+        this.includeData = includeData;
         this.targetSlot = targetSlot;
         this.sourceSlot = sourceSlot;
     }
+
+    /** 고른 블록의 자리. 엔티티를 골랐으면 null. */
+    public BlockPos block() { return block; }
+
+    /** 고른 엔티티. 블록을 골랐으면 null. */
+    public Entity entity() { return entity; }
+
+    /** 크리에이티브에서 Ctrl 을 눌러 데이터까지 실어 달라고 했으면 참. */
+    public boolean includeData() { return includeData; }
 
     /** 아이템이 올 단축 칸(0~8). */
     public int targetSlot() { return targetSlot; }

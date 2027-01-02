@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-paper-registry-keys.py 가 만든다 — 손으로 고치지 않는다.
-// Paper API 1.21.3 BlockTypeTagKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
+// Paper API 1.21.4 BlockTypeTagKeys: 레지스트리 항목마다 키 상수 하나(이름 = 키 대문자).
 package io.papermc.paper.registry.keys.tags;
 
 import io.papermc.paper.registry.RegistryKey;
@@ -36,6 +36,7 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> BLOCKS_WIND_CHARGE_EXPLOSIONS = create(Key.key("blocks_wind_charge_explosions"));
     public static final TagKey<org.bukkit.block.BlockType> BUTTONS = create(Key.key("buttons"));
     public static final TagKey<org.bukkit.block.BlockType> CAMEL_SAND_STEP_SOUND_BLOCKS = create(Key.key("camel_sand_step_sound_blocks"));
+    public static final TagKey<org.bukkit.block.BlockType> CAMELS_SPAWNABLE_ON = create(Key.key("camels_spawnable_on"));
     public static final TagKey<org.bukkit.block.BlockType> CAMPFIRES = create(Key.key("campfires"));
     public static final TagKey<org.bukkit.block.BlockType> CANDLE_CAKES = create(Key.key("candle_cakes"));
     public static final TagKey<org.bukkit.block.BlockType> CANDLES = create(Key.key("candles"));
@@ -58,7 +59,6 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> CRYSTAL_SOUND_BLOCKS = create(Key.key("crystal_sound_blocks"));
     public static final TagKey<org.bukkit.block.BlockType> DAMPENS_VIBRATIONS = create(Key.key("dampens_vibrations"));
     public static final TagKey<org.bukkit.block.BlockType> DARK_OAK_LOGS = create(Key.key("dark_oak_logs"));
-    public static final TagKey<org.bukkit.block.BlockType> DEAD_BUSH_MAY_PLACE_ON = create(Key.key("dead_bush_may_place_on"));
     public static final TagKey<org.bukkit.block.BlockType> DEEPSLATE_ORE_REPLACEABLES = create(Key.key("deepslate_ore_replaceables"));
     public static final TagKey<org.bukkit.block.BlockType> DIAMOND_ORES = create(Key.key("diamond_ores"));
     public static final TagKey<org.bukkit.block.BlockType> DIRT = create(Key.key("dirt"));
@@ -67,6 +67,8 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> DRAGON_IMMUNE = create(Key.key("dragon_immune"));
     public static final TagKey<org.bukkit.block.BlockType> DRAGON_TRANSPARENT = create(Key.key("dragon_transparent"));
     public static final TagKey<org.bukkit.block.BlockType> DRIPSTONE_REPLACEABLE_BLOCKS = create(Key.key("dripstone_replaceable_blocks"));
+    public static final TagKey<org.bukkit.block.BlockType> DRY_VEGETATION_MAY_PLACE_ON = create(Key.key("dry_vegetation_may_place_on"));
+    public static final TagKey<org.bukkit.block.BlockType> EDIBLE_FOR_SHEEP = create(Key.key("edible_for_sheep"));
     public static final TagKey<org.bukkit.block.BlockType> EMERALD_ORES = create(Key.key("emerald_ores"));
     public static final TagKey<org.bukkit.block.BlockType> ENCHANTMENT_POWER_PROVIDER = create(Key.key("enchantment_power_provider"));
     public static final TagKey<org.bukkit.block.BlockType> ENCHANTMENT_POWER_TRANSMITTER = create(Key.key("enchantment_power_transmitter"));
@@ -85,6 +87,7 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> GOATS_SPAWNABLE_ON = create(Key.key("goats_spawnable_on"));
     public static final TagKey<org.bukkit.block.BlockType> GOLD_ORES = create(Key.key("gold_ores"));
     public static final TagKey<org.bukkit.block.BlockType> GUARDED_BY_PIGLINS = create(Key.key("guarded_by_piglins"));
+    public static final TagKey<org.bukkit.block.BlockType> HAPPY_GHAST_AVOIDS = create(Key.key("happy_ghast_avoids"));
     public static final TagKey<org.bukkit.block.BlockType> HOGLIN_REPELLENTS = create(Key.key("hoglin_repellents"));
     public static final TagKey<org.bukkit.block.BlockType> ICE = create(Key.key("ice"));
     public static final TagKey<org.bukkit.block.BlockType> IMPERMEABLE = create(Key.key("impermeable"));
@@ -140,6 +143,7 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> RAILS = create(Key.key("rails"));
     public static final TagKey<org.bukkit.block.BlockType> REDSTONE_ORES = create(Key.key("redstone_ores"));
     public static final TagKey<org.bukkit.block.BlockType> REPLACEABLE = create(Key.key("replaceable"));
+    public static final TagKey<org.bukkit.block.BlockType> REPLACEABLE_BY_MUSHROOMS = create(Key.key("replaceable_by_mushrooms"));
     public static final TagKey<org.bukkit.block.BlockType> REPLACEABLE_BY_TREES = create(Key.key("replaceable_by_trees"));
     public static final TagKey<org.bukkit.block.BlockType> SAND = create(Key.key("sand"));
     public static final TagKey<org.bukkit.block.BlockType> SAPLINGS = create(Key.key("saplings"));
@@ -168,9 +172,13 @@ public final class BlockTypeTagKeys {
     public static final TagKey<org.bukkit.block.BlockType> STONE_PRESSURE_PLATES = create(Key.key("stone_pressure_plates"));
     public static final TagKey<org.bukkit.block.BlockType> STRIDER_WARM_BLOCKS = create(Key.key("strider_warm_blocks"));
     public static final TagKey<org.bukkit.block.BlockType> SWORD_EFFICIENT = create(Key.key("sword_efficient"));
+    public static final TagKey<org.bukkit.block.BlockType> SWORD_INSTANTLY_MINES = create(Key.key("sword_instantly_mines"));
     public static final TagKey<org.bukkit.block.BlockType> TERRACOTTA = create(Key.key("terracotta"));
     public static final TagKey<org.bukkit.block.BlockType> TRAIL_RUINS_REPLACEABLE = create(Key.key("trail_ruins_replaceable"));
     public static final TagKey<org.bukkit.block.BlockType> TRAPDOORS = create(Key.key("trapdoors"));
+    public static final TagKey<org.bukkit.block.BlockType> TRIGGERS_AMBIENT_DESERT_DRY_VEGETATION_BLOCK_SOUNDS = create(Key.key("triggers_ambient_desert_dry_vegetation_block_sounds"));
+    public static final TagKey<org.bukkit.block.BlockType> TRIGGERS_AMBIENT_DESERT_SAND_BLOCK_SOUNDS = create(Key.key("triggers_ambient_desert_sand_block_sounds"));
+    public static final TagKey<org.bukkit.block.BlockType> TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS = create(Key.key("triggers_ambient_dried_ghast_block_sounds"));
     public static final TagKey<org.bukkit.block.BlockType> UNDERWATER_BONEMEALS = create(Key.key("underwater_bonemeals"));
     public static final TagKey<org.bukkit.block.BlockType> UNSTABLE_BOTTOM_CENTER = create(Key.key("unstable_bottom_center"));
     public static final TagKey<org.bukkit.block.BlockType> VALID_SPAWN = create(Key.key("valid_spawn"));

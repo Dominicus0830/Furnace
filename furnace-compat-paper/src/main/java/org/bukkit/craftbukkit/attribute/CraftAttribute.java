@@ -8,7 +8,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 
-public class CraftAttribute implements Attribute, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.entity.ai.attributes.Attribute> {
+public class CraftAttribute extends io.papermc.paper.util.OldEnumHolderable<Attribute, net.minecraft.world.entity.ai.attributes.Attribute> implements Attribute {
 
     private static final Map<String, Attribute> BY_NAME = new LinkedHashMap<>();
     private static final Map<NamespacedKey, Attribute> BY_KEY = new LinkedHashMap<>();
@@ -18,7 +18,7 @@ public class CraftAttribute implements Attribute, org.bukkit.craftbukkit.util.Ha
     private final int ordinal;
     private net.minecraft.world.entity.ai.attributes.Attribute handle;
 
-    public CraftAttribute(NamespacedKey key, net.minecraft.world.entity.ai.attributes.Attribute handle) {
+    private CraftAttribute(NamespacedKey key, net.minecraft.world.entity.ai.attributes.Attribute handle) {
         this.key = key;
         this.handle = handle;
         this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
@@ -71,10 +71,10 @@ public class CraftAttribute implements Attribute, org.bukkit.craftbukkit.util.Ha
     }
 
     @Override
-    public NamespacedKey getKey() { return key; }
+    public net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> getHolder() { return net.minecraft.core.Holder.direct(getHandle()); }
 
     @Override
-    public int compareTo(Attribute other) { return Integer.compare(ordinal, other.ordinal()); }
+    public NamespacedKey getKey() { return key; }
 
     @Override
     public String name() { return name; }
