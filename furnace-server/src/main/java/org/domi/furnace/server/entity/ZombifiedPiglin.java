@@ -62,7 +62,6 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
         }
         updatePersistentAnger(true);
         if (getTarget() != null) maybeAlertOthers();
-        if (isAngry()) lastHurtByPlayerTime = tickCount;
         super.customServerAiStep();
     }
 
@@ -99,7 +98,6 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
             playFirstAngerSoundIn = FIRST_ANGER_SOUND_DELAY.sample(random);
             ticksUntilNextAlert = ALERT_INTERVAL.sample(random);
         }
-        if (t instanceof Player p) setLastHurtByPlayer(p);
         return super.setTarget(t, reason, fireEvent);
     }
 
