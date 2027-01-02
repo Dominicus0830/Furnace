@@ -88,7 +88,7 @@ public final class RespawnFinder {
     public static final int MAX_SPAWN_PRELOAD = 32;
 
     /**
-     * 월드 스폰의 설 자리: ServerPlayer.adjustSpawnLocation(오버월드, 공유 스폰).getBottomCenter(), 회전 0(바닐라 생성자·TeleportTransition 모두 0).
+     * 월드 스폰의 설 자리: ServerPlayer.adjustSpawnLocation(오버월드, 공유 스폰).getBottomCenter(), 회전 0(되살아날 때의 각도는 부른 쪽이 월드 스폰 각도로 바꾼다).
      * 오버월드 region 스레드에서 계산하고 done(자리)는 아무 스레드에서나. 못 정하면 공유 스폰 그대로.
      * self·(selfX, selfZ) 는 adjustSpawnLocation 을 부르는 플레이어의 그때 충돌 문맥과 위치 — 처음 들어오면 생성자가 놓은 공유 스폰
      * (x+0.5, y+1, z+0.5) 의 갓 만든 플레이어, 리스폰이면 죽은 플레이어(스냅샷). 블록 충돌 문맥과 보더 충돌 판정에 쓴다.

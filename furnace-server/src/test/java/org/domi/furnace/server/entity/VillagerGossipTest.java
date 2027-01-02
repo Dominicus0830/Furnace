@@ -143,7 +143,7 @@ class VillagerGossipTest {
         t.putInt("groups_spawned", groups);
         t.putInt("group_count", 3);
         t.putString("status", status);
-        t.putIntArray("center", new int[] {0, -60, 0});
+        t.put("center", new int[] {0, -60, 0});
         Raid r = new Raid(level, t);
         level.raids().all().put(r.id(), r);
         return r;

@@ -4,7 +4,6 @@ package org.domi.furnace.server.world;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufInputStream;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Arrays;
@@ -27,7 +26,6 @@ import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.identity.PacketTape;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
-import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.protocol.play.BlockUpdate;
 import org.domi.furnace.server.net.protocol.play.LevelChunkWithLight;
 import org.domi.furnace.server.net.protocol.play.SectionBlocksUpdate;
@@ -112,10 +110,9 @@ class AntiXrayTest {
     private static Decoded decode(byte[] body) {
         ByteBuf b = Unpooled.wrappedBuffer(body);
         int cx = b.readInt(), cz = b.readInt();
-        try {
-            NbtIo.readUnnamed(new ByteBufInputStream(b));
-        } catch (java.io.IOException e) {
-            throw new AssertionError(e);
+        for (int n = Types.readVarInt(b); n > 0; n--) {   // 높이맵: 개수, {종류, long 배열}
+            Types.readVarInt(b);
+            b.skipBytes(Types.readVarInt(b) * 8);
         }
         Types.readVarInt(b);
         int[][] out = new int[SECTIONS][];
@@ -132,14 +129,14 @@ class AntiXrayTest {
         int[] out = new int[size], pal = null;
         if (bits == 0) {
             Arrays.fill(out, Types.readVarInt(b));
-            Types.readVarInt(b);
             return out;
         }
         if (bits <= maxIndirect) {
             pal = new int[Types.readVarInt(b)];
             for (int i = 0; i < pal.length; i++) pal[i] = Types.readVarInt(b);
         }
-        long[] data = new long[Types.readVarInt(b)];
+        int perLong = 64 / bits;   // 1.21.5: long 배열 길이는 보내지 않는다
+        long[] data = new long[(size + perLong - 1) / perLong];
         for (int i = 0; i < data.length; i++) data[i] = b.readLong();
         BitStorage bs = BitStorage.wrap(bits, size, data);
         for (int i = 0; i < size; i++) out[i] = pal == null ? bs.get(i) : pal[bs.get(i)];

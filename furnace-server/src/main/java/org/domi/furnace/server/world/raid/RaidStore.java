@@ -72,16 +72,16 @@ public final class RaidStore {
         }
     }
 
-    /** Raids.CODEC 읽기: raids·next_id·tick. */
+    /** Raids.CODEC: raids·next_id·tick. */
     void loadData(NbtCompound data) {
-        nextId.set(data.contains("next_id") ? data.getIntOr0("next_id") : 1);
+        nextId.set(data.getIntOr0("next_id"));
         tick.set(data.getIntOr0("tick"));
         if (data.tags().get("raids") instanceof NbtList list) {
             for (Object o : list.items()) {
                 if (!(o instanceof NbtCompound r)) continue;
                 snapshots.put(r.getIntOr0("id"), r);
-                var center = Raid.centerOf(r);
-                pending.computeIfAbsent(key(center.x() >> 4, center.z() >> 4), k -> new ArrayList<>()).add(r);
+                org.domi.furnace.server.block.Pos at = Raid.centerOf(r);
+                pending.computeIfAbsent(key(at.x() >> 4, at.z() >> 4), k -> new ArrayList<>()).add(r);
             }
         }
     }
@@ -91,7 +91,7 @@ public final class RaidStore {
         NbtCompound data = new NbtCompound();
         NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
         for (NbtCompound r : new TreeMap<>(snapshots).values()) list.add(r);
-        if (list.size() > 0) data.putList("raids", list);   // optionalFieldOf: 빈 목록은 쓰지 않는다
+        if (list.size() > 0) data.putList("raids", list);   // 기본값(빈 목록)은 쓰지 않는다
         data.putInt("next_id", nextId.get());
         data.putInt("tick", tick.get());
         return data;

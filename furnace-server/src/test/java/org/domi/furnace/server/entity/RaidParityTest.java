@@ -50,7 +50,7 @@ class RaidParityTest {
         t.putInt("group_count", 7);
         t.putInt("raid_omen_level", omenLevel);
         t.putString("status", "ongoing");
-        t.putIntArray("center", new int[] {8, -60, 8});
+        t.put("center", new int[] {8, -60, 8});
         return new Raid(level, t);
     }
 

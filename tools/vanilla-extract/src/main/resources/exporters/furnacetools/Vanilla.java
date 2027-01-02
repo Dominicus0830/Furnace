@@ -17,6 +17,124 @@ public final class Vanilla {
     public static void boot() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        if (exists("net.minecraft.core.component.DataComponentInitializers")) bindServerData();
+    }
+
+    /**
+     * 26.1 부터 아이템 기본 컴포넌트가, 26.3 부터 길을 막는가·질식하는가 같은 블록 성질이 데이터(태그)에서 온다. 부트스트랩만 하면 아이템은
+     * 예외가 나고 태그는 조용히 비어 있으므로, 서버가 데이터를 읽은 뒤 하는 일(ReloadableServerResources.updateComponentsAndStaticRegistryTags)을
+     * 바닐라 기본 데이터팩으로 한다. 그 전 판은 결과가 그대로이도록 하지 않는다.
+     */
+    private static void bindServerData() {
+        try {
+            Class<?> type = Class.forName("net.minecraft.server.packs.PackType");
+            Object pack = callStatic(Class.forName("net.minecraft.server.packs.repository.ServerPacksSource"), "createVanillaPackSource");
+            if (has(pack.getClass(), "fullResources", 0)) pack = call(pack, "fullResources");   // 26.3 부터 묶음을 한 번 더 감싼다
+            Object packs = Class.forName("net.minecraft.server.packs.resources.MultiPackResourceManager").getConstructors()[0]
+                    .newInstance(type.getField("SERVER_DATA").get(null), java.util.List.of(pack));
+            Object access = callStatic(net.minecraft.core.RegistryAccess.class, "fromRegistryOfRegistries", net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+            for (Object tags : (java.util.List<?>) callStatic(net.minecraft.tags.TagLoader.class, "loadTagsForExistingRegistries", packs, access)) call(tags, "apply");
+            Object initializers = net.minecraft.core.registries.BuiltInRegistries.class.getField("DATA_COMPONENT_INITIALIZERS").get(null);
+            for (Object components : (java.util.List<?>) call(initializers, "build", lookup())) call(components, "apply");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("서버 데이터를 묶는 방법이 바뀌었다 — 도구를 맞춰야 한다", e);
+        }
+    }
+
+    /** 바닐라 기본 데이터(데이터 팩 레지스트리까지). 26.3 부터 월드 것과 다시 읽는 것(전리품 표 등)으로 나뉘었고, 이것은 월드 쪽이다. */
+    public static net.minecraft.core.HolderLookup.Provider lookup() {
+        Class<?> type = net.minecraft.data.registries.VanillaRegistries.class;
+        return (net.minecraft.core.HolderLookup.Provider) callStatic(type, has(type, "createLookup", 0) ? "createLookup" : "createWorldLookup");
+    }
+
+    /**
+     * 블록 상태의 소리 묶음. 26.3 까지는 SoundType 객체, 26.4.1 부터는 데이터 팩 레지스트리 block_sound_set 의 값(정하지 않은 블록은 빈 묶음)이다.
+     * 같은 묶음은 같은 객체다.
+     */
+    public static Object sounds(net.minecraft.world.level.block.state.BlockState st) {
+        if (has(st.getClass(), "getSoundType", 0)) return call(st, "getSoundType");
+        return ((java.util.Optional<?>) call(st, "getSounds")).map(Vanilla::soundSet).orElseGet(() -> {
+            try {
+                return Class.forName("net.minecraft.world.level.block.sounds.BlockSoundSet").getField("EMPTY").get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private static final java.util.Map<Object, Object> SOUND_SETS = new java.util.HashMap<>();
+
+    /** block_sound_set 의 키 → 값(26.4.1+). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object soundSet(Object key) {
+        if (SOUND_SETS.isEmpty()) {
+            net.minecraft.resources.ResourceKey registry = (net.minecraft.resources.ResourceKey) call(key, "registryKey");
+            ((net.minecraft.core.HolderLookup.RegistryLookup<?>) lookup().lookupOrThrow(registry)).listElements().forEach(h -> SOUND_SETS.put(h.key(), h.value()));
+        }
+        Object v = SOUND_SETS.get(key);
+        if (v == null) throw new IllegalStateException("없는 소리 묶음: " + key);
+        return v;
+    }
+
+    /** 소리 묶음의 크기(volume)·높이(pitch). */
+    public static Object soundNumber(Object sounds, String name) {
+        return call(sounds, has(sounds.getClass(), name, 0) ? name : "get" + Character.toUpperCase(name.charAt(0)) + name.substring(1));
+    }
+
+    /** 소리 묶음의 소리 식별자(kind: break step place hit fall). 26.4.1 부터 소리마다 없을 수 있어 그 전의 빈 소리 이름으로 적는다. */
+    public static String sound(Object sounds, String kind) {
+        String record = kind + "Sound";
+        if (!has(sounds.getClass(), record, 0)) return soundId(call(sounds, "get" + Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + "Sound"));
+        return ((java.util.Optional<?>) call(sounds, record)).map(h -> soundId(call(h, "value"))).orElse("minecraft:intentionally_empty");
+    }
+
+    /** 그 이름의 클래스가 이 판에 있는가. */
+    public static boolean exists(String className) {
+        return type(className) != null;
+    }
+
+    /** 이 판의 클래스, 없으면 null. */
+    public static Class<?> type(String className) {
+        try {
+            return Class.forName(className, false, Vanilla.class.getClassLoader());   // 초기화하지 않는다(부트스트랩 전에도 묻는다)
+        } catch (ClassNotFoundException gone) {
+            return null;
+        }
+    }
+
+    /** 그 클래스가 선언한 필드(비공개 포함)가 있는가. */
+    public static boolean hasField(Class<?> type, String name) {
+        for (var f : type.getDeclaredFields()) if (f.getName().equals(name)) return true;
+        return false;
+    }
+
+    /** 엔티티 종류의 상수 필드. 26.2 부터 EntityType 이 아니라 EntityTypes 에 있다. */
+    public static java.lang.reflect.Field entityConstant(net.minecraft.world.entity.EntityType<?> t) throws IllegalAccessException {
+        Class<?> moved = type("net.minecraft.world.entity.EntityTypes");
+        for (Class<?> holder : moved == null ? new Class<?>[] {net.minecraft.world.entity.EntityType.class} : new Class<?>[] {moved}) {
+            for (var f : holder.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.getType() == net.minecraft.world.entity.EntityType.class && f.get(null) == t) return f;
+            }
+        }
+        throw new IllegalStateException("no EntityType constant for " + t);
+    }
+
+    /** 엔티티 종류의 이름이 이것인가(상수가 있는 클래스가 판마다 다르다). */
+    public static boolean is(net.minecraft.world.entity.EntityType<?> t, String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(t).toString().equals(id);
+    }
+
+    /** 움직임을 막는가. 26.3 부터 메서드가 없고 태그 blocks_motion 이다. */
+    public static boolean blocksMotion(net.minecraft.world.level.block.state.BlockState st) {
+        return has(st.getClass(), "blocksMotion", 0) ? (boolean) call(st, "blocksMotion") : inBlockTag(st, "BLOCKS_MOTION");
+    }
+
+    private static boolean inBlockTag(net.minecraft.world.level.block.state.BlockState st, String constant) {
+        try {
+            return (boolean) call(st, "is", net.minecraft.tags.BlockTags.class.getField(constant).get(null));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("이 판에 없는 블록 태그 상수: " + constant, e);
+        }
     }
 
     /** 실행기가 `-Dfurnace.mc` 로 넘긴 판 이름(예 1.21.1). */

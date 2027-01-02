@@ -31,7 +31,7 @@ class RaiderGoalsTest {
         t.putInt("groups_spawned", 1);
         t.putInt("group_count", 3);
         t.putString("status", status);
-        t.putIntArray("center", new int[] {8, -60, 8});
+        t.put("center", new int[] {8, -60, 8});
         return new Raid(level, t);
     }
 

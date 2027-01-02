@@ -48,7 +48,7 @@ class RaidPersistenceTest {
         t.putFloat("total_health", 96.5F);
         t.putInt("group_count", 5);
         t.putString("status", status);
-        t.putIntArray("center", new int[] {40, -60, -20});
+        t.put("center", new int[] {40, -60, -20});
         NbtList heroes = new NbtList(NbtIo.TAG_INT_ARRAY);
         heroes.add(new int[] {1, 2, 3, 4});
         t.putList("heroes_of_the_village", heroes);
@@ -58,7 +58,7 @@ class RaidPersistenceTest {
     @Test
     void raidNbtRoundTrip() {
         var level = new StoreLevel(RaidStore.detached());
-        Raid r = new Raid(level, raidTag(7, "ONGOING"));
+        Raid r = new Raid(level, raidTag(7, "ongoing"));
         assertEquals(7, r.id());
         assertEquals(new Pos(40, -60, -20), r.center());
         assertEquals(3, r.raidOmenLevel());
@@ -66,7 +66,7 @@ class RaidPersistenceTest {
         assertEquals(77, r.raidCooldownTicks());
         assertEquals(5, r.numGroups());
         assertTrue(r.isStarted());
-        assertEquals(Raid.Status.ONGOING, r.status(), "대소문자 무시");
+        assertEquals(Raid.Status.ONGOING, r.status());
         assertEquals(new UUID(1L << 32 | 2, 3L << 32 | 4), r.heroesOfTheVillage().iterator().next());
 
         NbtCompound back = r.save();

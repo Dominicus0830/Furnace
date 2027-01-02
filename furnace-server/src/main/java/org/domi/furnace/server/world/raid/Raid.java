@@ -111,7 +111,7 @@ public final class Raid {
         this.status = Status.ONGOING;
     }
 
-    /** Raid.MAP_CODEC 읽기(raids.dat 의 raids 원소). Status 는 모르면 ONGOING. */
+    /** Raid(level, tag): raids.dat 의 습격 한 칸(1.21.5+ 의 Raid.MAP_CODEC + id). */
     public Raid(ChunkLevel level, org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
         this.level = level;
         this.id = tag.getIntOr0("id");
@@ -141,12 +141,12 @@ public final class Raid {
         }
     }
 
-    /** 저장 원소의 center(BlockPos.CODEC: int[3]). */
-    static Pos centerOf(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
+    /** 저장 태그의 center(BlockPos 코덱의 int 셋, 없으면 0,0,0). */
+    public static Pos centerOf(org.domi.furnace.server.net.io.nbt.NbtCompound tag) {
         return tag.tags().get("center") instanceof int[] c && c.length == 3 ? new Pos(c[0], c[1], c[2]) : new Pos(0, 0, 0);
     }
 
-    /** RaidWithId.CODEC: id 뒤에 Raid.MAP_CODEC 의 키 순서 그대로. */
+    /** Raid.MAP_CODEC 이 쓰는 칸 + Raids.RaidWithId 의 id. */
     public org.domi.furnace.server.net.io.nbt.NbtCompound save() {
         var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         tag.putInt("id", id);
@@ -160,7 +160,7 @@ public final class Raid {
         tag.putFloat("total_health", totalHealth);
         tag.putInt("group_count", numGroups);
         tag.putString("status", status.name().toLowerCase(java.util.Locale.ROOT));
-        tag.putIntArray("center", new int[] {center.x(), center.y(), center.z()});
+        tag.put("center", new int[] {center.x(), center.y(), center.z()});
         var heroes = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT_ARRAY);
         for (UUID u : heroesOfTheVillage) {
             long m = u.getMostSignificantBits(), l = u.getLeastSignificantBits();

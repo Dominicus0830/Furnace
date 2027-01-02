@@ -73,7 +73,7 @@ class ExplorerMapTradeTest {
         assertEquals(10, offer.xp());
         ItemStack map = offer.result();
         assertTrue(MapItems.isFilledMap(map));
-        assertEquals(Map.of("translate", "filled_map.monument"), ItemTools.component(map, "minecraft:item_name"));
+        assertEquals(java.util.Map.of("translate", "filled_map.monument"), ItemTools.component(map, "minecraft:item_name"));
         assertEquals(3830373, ItemTools.component(map, "minecraft:map_color"));
         // 목표 표식 "+" — 위치는 구조물 좌표, 회전 180
         Map<?, ?> decos = (Map<?, ?>) ItemTools.component(map, MapItems.DECORATIONS);

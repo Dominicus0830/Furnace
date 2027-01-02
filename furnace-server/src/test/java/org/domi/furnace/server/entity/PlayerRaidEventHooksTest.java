@@ -237,7 +237,7 @@ class PlayerRaidEventHooksTest {
         t.putInt("post_raid_ticks", post);
         t.putInt("group_count", 5);
         t.putString("status", status);
-        t.putIntArray("center", new int[] {8, -60, 8});
+        t.put("center", new int[] {8, -60, 8});
         return new Raid(level, t);
     }
 
