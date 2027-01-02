@@ -172,5 +172,5 @@ public final class ListTag extends AbstractList<Tag> implements CollectionTag {
     public int hashCode() { return list.hashCode(); }
 
     @Override
-    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
+    public String toString() { return NbtBridge.snbt(this); }
 }

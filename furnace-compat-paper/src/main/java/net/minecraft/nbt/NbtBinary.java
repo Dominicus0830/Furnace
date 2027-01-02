@@ -103,9 +103,9 @@ final class NbtBinary {
                     acc.accountBytes(36);
                     byte type = in.readByte();
                     int n = in.readInt();
+                    if (n < 0) throw new NbtFormatException("ListTag length cannot be negative: " + n);
                     if (type == Tag.TAG_END && n > 0) throw new NbtFormatException("Missing type on ListTag");
                     acc.accountBytes(4, n);
-                    if (n < 0) throw new IllegalArgumentException("initialArraySize cannot be negative but was: " + n);   // 바닐라 Guava 목록 만들기
                     ListTag list = new ListTag(new ArrayList<>(n));
                     for (int i = 0; i < n; i++) list.addAndUnwrap(load(type, in, acc));
                     return list;

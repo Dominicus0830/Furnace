@@ -53,5 +53,5 @@ public record ShortTag(short value) implements NumericTag {
     public Number box() { return value; }
 
     @Override
-    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
+    public String toString() { return NbtBridge.snbt(this); }
 }

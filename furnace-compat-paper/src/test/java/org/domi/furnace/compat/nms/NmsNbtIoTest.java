@@ -121,9 +121,9 @@ class NmsNbtIoTest {
                 () -> read(new byte[] {10, 0, 0, 9, 0, 1, 'l', 0, 0, 0, 0, 1, 0}, noType)).getMessage());
         assertEquals(114, noType.getUsage());   // 1.21.5 부터 ListTag 의 고정 몫이 37 → 36
         NbtAccounter neg = NbtAccounter.unlimitedHeap();
-        assertEquals("initialArraySize cannot be negative but was: -1", assertThrows(IllegalArgumentException.class,
+        assertEquals("ListTag length cannot be negative: -1", assertThrows(NbtFormatException.class,
                 () -> read(new byte[] {10, 0, 0, 9, 0, 1, 'l', 3, -1, -1, -1, -1, 0}, neg)).getMessage());
-        assertEquals(110, neg.getUsage());
+        assertEquals(114, neg.getUsage());
         NbtAccounter big = NbtAccounter.unlimitedHeap();
         assertNull(assertThrows(IllegalArgumentException.class, () -> read(new byte[] {10, 0, 0, 7, 0, 1, 'b', 1, 0, 0, 0, 0}, big)).getMessage());
         assertEquals(102, big.getUsage());
