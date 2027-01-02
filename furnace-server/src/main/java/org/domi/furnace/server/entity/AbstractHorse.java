@@ -409,8 +409,6 @@ public abstract class AbstractHorse extends Animal {
     /** isBodyArmorItem: 이 말이 입는 몸통 갑옷인가. */
     public boolean isBodyArmorItem(ItemStack s) { return false; }
 
-    /** isWearingBodyArmor. */
-    public boolean isWearingBodyArmor() { return !getItemBySlot(EquipmentSlot.BODY).isEmpty(); }
 
     /** Mob.setBodyArmorItem → setItemSlotAndDropWhenKilled(BODY): setItemSlot 안에서 onEquipItem 이 장착 소리·equip/unequip 을 낸다. */
     public void setBodyArmorItem(ItemStack s) { setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, s); }

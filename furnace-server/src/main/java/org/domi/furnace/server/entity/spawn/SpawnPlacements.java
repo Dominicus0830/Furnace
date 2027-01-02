@@ -191,6 +191,7 @@ public final class SpawnPlacements {
             case "axolotl" -> (t, l, r, p, rnd) -> belowIsTag(l, p, "minecraft:axolotls_spawnable_on");
             case "armadillo" -> animalOn("minecraft:armadillo_spawnable_on");
             case "frog" -> animalOn("minecraft:frogs_spawnable_on");
+            case "camel" -> animalOn("minecraft:camels_spawnable_on");
             case "goat" -> animalOn("minecraft:goats_spawnable_on");
             case "mooshroom" -> animalOn("minecraft:mooshrooms_spawnable_on");
             case "parrot" -> animalOn("minecraft:parrots_spawnable_on");
@@ -285,10 +286,12 @@ public final class SpawnPlacements {
         for (String n : new String[] {"blaze", "breeze", "zoglin"}) reg(n, Type.ON_GROUND, "anyLight");
         for (String n : new String[] {"bogged", "cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager", "ravager"}) reg(n, Type.ON_GROUND, "monster");
         for (String n : new String[] {"chicken", "cow", "donkey", "horse", "llama", "mule", "pig", "sheep", "cat"}) reg(n, Type.ON_GROUND, "animal");
+        reg("camel", Type.ON_GROUND, "camel");
         reg("endermite", Type.ON_GROUND, "endermite");
         reg("ender_dragon", Type.ON_GROUND, "mob");
         reg("frog", Type.ON_GROUND, "frog");
         reg("ghast", Type.ON_GROUND, "ghast");
+        reg("happy_ghast", Type.ON_GROUND, "animal");
         reg("goat", Type.ON_GROUND, "goat");
         reg("husk", Type.ON_GROUND, "husk");
         reg("iron_golem", Type.ON_GROUND, "mob");

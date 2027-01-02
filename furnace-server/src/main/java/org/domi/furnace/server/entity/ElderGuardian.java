@@ -26,11 +26,11 @@ public class ElderGuardian extends Guardian {
     @Override
     public int getAttackDuration() { return 60; }
 
-    @Override public String getAmbientSound() { return isInWaterOrBubble() ? "entity.elder_guardian.ambient" : "entity.elder_guardian.ambient_land"; }
+    @Override public String getAmbientSound() { return isInWater() ? "entity.elder_guardian.ambient" : "entity.elder_guardian.ambient_land"; }
 
-    @Override protected String getHurtSound(Damage source) { return isInWaterOrBubble() ? "entity.elder_guardian.hurt" : "entity.elder_guardian.hurt_land"; }
+    @Override protected String getHurtSound(Damage source) { return isInWater() ? "entity.elder_guardian.hurt" : "entity.elder_guardian.hurt_land"; }
 
-    @Override protected String getDeathSound() { return isInWaterOrBubble() ? "entity.elder_guardian.death" : "entity.elder_guardian.death_land"; }
+    @Override protected String getDeathSound() { return isInWater() ? "entity.elder_guardian.death" : "entity.elder_guardian.death_land"; }
 
     @Override protected String getFlopSound() { return "entity.elder_guardian.flop"; }
 

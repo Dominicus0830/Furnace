@@ -19,7 +19,7 @@ public class WaterAvoidingRandomStrollGoal extends RandomStrollGoal {
 
     @Override
     protected double[] getPosition() {
-        if (mob.isInWaterOrBubble()) {
+        if (mob.isInWater()) {
             double[] p = LandRandomPos.getPos(mob, 15, 7);
             return p == null ? super.getPosition() : p;
         }
