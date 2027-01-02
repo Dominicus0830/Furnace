@@ -54,9 +54,14 @@ public final class PoiSection {
 
     public boolean isEmpty() { return records.isEmpty(); }
 
-    /** add(pos, type). */
-    void add(Pos pos, PoiType type) {
-        if (add(new PoiRecord(pos, type, setDirty))) setDirty.run();
+    PoiRecord record(Pos pos) { return records.get(rel(pos)); }
+
+    /** add(pos, type). 새로 넣었으면 그 기록. */
+    PoiRecord add(Pos pos, PoiType type) {
+        PoiRecord r = new PoiRecord(pos, type, setDirty);
+        if (!add(r)) return null;
+        setDirty.run();
+        return r;
     }
 
     private boolean add(PoiRecord r) {
@@ -73,14 +78,15 @@ public final class PoiSection {
     }
 
     /** remove(pos). */
-    void remove(Pos pos) {
+    boolean remove(Pos pos) {
         PoiRecord r = records.remove(rel(pos));
         if (r == null) {
             LOG.error("Elvis has left the building: {}", pos);
-            return;
+            return false;
         }
         byType.get(r.type()).remove(r);
         setDirty.run();
+        return true;
     }
 
     /** release(pos): 없으면 바닐라처럼 예외. */

@@ -10,6 +10,21 @@ import org.domi.furnace.server.entity.ItemStack;
     "net.minecraft.world.level.LevelReader"
 })
 public interface BlockLevel {
+    // ------------------------------------------------------------------ 디버그 구독(바닐라 LevelDebugSynchronizers)
+
+    /** 이 종류를 받는 구독자가 있는가. 없으면 값을 만들지 않는다. */
+    default boolean debugWants(org.domi.furnace.server.debug.DebugKind kind) { return false; }
+
+    default void debugBlockValue(Pos pos, org.domi.furnace.server.debug.DebugKind kind, org.domi.furnace.server.debug.DebugValues.Value value) {}
+
+    default void debugEntityValue(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.debug.DebugKind kind,
+                                  org.domi.furnace.server.debug.DebugValues.Value value) {}
+
+    default void debugEvent(Pos pos, org.domi.furnace.server.debug.DebugKind kind, org.domi.furnace.server.debug.DebugValues.Value value) {}
+
+    /** updatePoi: POI 의 남은 자리가 바뀌었다. */
+    default void debugPoiChanged(Pos pos) {}
+
     /** 플레이어가 그 칸을 때리기 시작했거나 그만뒀다 — 엑스레이 막기가 둘레의 진짜 블록을 보낸다. 꺼져 있으면 아무것도 안 한다. */
     default void antiXrayLeftClick(Pos pos) {}
 
@@ -466,7 +481,7 @@ public interface BlockLevel {
     default boolean setCustomBlock(Pos pos, int state, CustomBlockEntry entry, int flags) { return false; }
 
     /** ContainerOpenersCounter.getEntitiesOfClass(Player, 칸 상자 ± radius): 그 용기를 연 창을 가진 플레이어 수. */
-    default int countContainerOpeners(Pos pos, double radius, Object container) { return 0; }
+    default int countContainerOpeners(Pos pos, double radius, Object container, java.util.function.DoubleConsumer ranges) { return 0; }
 
     /** Level.blockEntityChanged: 그 칸의 청크를 저장 대상으로. */
     default void blockEntityChanged(Pos pos) {}

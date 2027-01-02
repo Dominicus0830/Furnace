@@ -62,7 +62,7 @@ public final class ChestBlockEntity extends org.domi.furnace.server.block.entity
 
     /** getEntitiesWithContainerOpen 이 비지 않았는가(골렘이 줄을 설지 본다). */
     public boolean hasOpeners(org.domi.furnace.server.entity.ai.behavior.TransportItemsBetweenContainers.Target target) {
-        return target.container().level().countContainerOpeners(pos, 8.5, this) > 0;
+        return hasEntitiesWithContainerOpen(target.container().level());
     }
 
     @Override public boolean isValid(int state) { return typeFor(state) != null; }

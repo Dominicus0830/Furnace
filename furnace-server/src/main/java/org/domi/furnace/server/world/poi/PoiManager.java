@@ -55,13 +55,25 @@ public final class PoiManager {
         PoiChunk c = columns.poi(pos.x() >> 4, pos.z() >> 4);
         if (c == null) return;
         PoiSection s = c.getOrCreate(pos.y() >> 4);
-        if (s != null) s.add(pos, type);
+        if (s == null) return;
+        PoiRecord added = s.add(pos, type);
+        if (added != null && watcher != null) watcher.accept(pos, added);
+    }
+
+    /** dropPoi·registerPoi 를 받는 곳(디버그 구독). 지워졌으면 기록이 null. */
+    private java.util.function.BiConsumer<Pos, PoiRecord> watcher;
+
+    public void watch(java.util.function.BiConsumer<Pos, PoiRecord> w) { this.watcher = w; }
+
+    public PoiRecord record(Pos pos) {
+        PoiSection s = section(pos.x(), pos.y(), pos.z());
+        return s == null ? null : s.record(pos);
     }
 
     /** remove(pos). */
     public void remove(Pos pos) {
         PoiSection s = section(pos.x(), pos.y(), pos.z());
-        if (s != null) s.remove(pos);
+        if (s != null && s.remove(pos) && watcher != null) watcher.accept(pos, null);
     }
 
     /** ServerLevel.onBlockStateChange: 종류가 바뀌면 옛 POI 를 지우고 새 POI 를 넣는다. */

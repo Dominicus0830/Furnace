@@ -17,6 +17,8 @@ cc719a717807	148a8da3bed0	옮김	주석	block.BlockActor#hasCorrectToolForDrops
 64cedef53e81	6fe27bccbf9d	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 fce1ddfeb6f9	324ac3fbf861	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 7e7340c13a5c	be224ca90928	옮김	사람	block.entity.BlockEntity#onlyOpCanSetNbt
+51b78c618eac	53c8671258fc	옮김	사람	block.entity.OpenersBlockEntity#recheckOpen
+90fd1f771ebb	9e0c3f071028	옮김	사람	block.entity.OpenersBlockEntity#recheckOpen
 396ff5ceb43b	a939aa6e78cd	옮김	사람	block.types.PortalForcer
 302c1b5bf238	7569db97e677	옮김	사람	chat.ProfilePublicKey#<clinit>
 0f474c3c160e	3fa351cbe073	옮김	사람	command.CommandSource
@@ -869,6 +871,8 @@ dd617c9d3f3e	77e7e15bcd89	옮김	사람	entity.Entity#updateInWaterStateAndDoWat
 b97497c946b4	efe0afef8980	옮김	사람	entity.Entity,entity.LivingEntity
 d3865a364e0b	555e47d29cd3	옮김	사람	entity.Entity,entity.LivingEntity
 f5b8df5353a8	6bc87b26695f	옮김	사람	entity.Entity,entity.LivingEntity
+3c77b1e710a4	decc43796be6	옮김	사람	entity.EntityStackConfig#apply
+85eb69f2f068	d5d89a924dec	옮김	사람	entity.EntityStackConfig#apply
 5c75cc985ae9	e12ebd09b4aa	옮김	사람	entity.EntityStackConfig#updateCustomEntityTag
 739ac35310a6	d94778d82b43	옮김	사람	entity.EntityTarget
 a4854610d833	7c09fe9d29fa	옮김	사람	entity.EntityTarget
@@ -2796,4 +2800,3 @@ d27850298d59	63baf9f8f9e7	해당없음	사람	클라이언트에서만 쓴다
 ac936430ea33	91c718e253b2	빠짐	사람	1.21.6 부터의 줄 매듭 위치·줄 물리 — 엔티티 쪽 줄 이식 때 함께
 3c77b1e710a4	decc43796be6	빠짐	사람	Furnace 에 엔티티 컴포넌트 틀이 없어 마네킹의 profile 컴포넌트로는 못 바꾼다(NBT 로는 된다)
 403ab460cb21	f16c668f8a7a	빠짐	사람	Furnace 에 엔티티 컴포넌트 틀이 없어 마네킹의 profile 컴포넌트로는 못 바꾼다(NBT 로는 된다)
-85eb69f2f068	d5d89a924dec	빠짐	사람	Furnace 에 엔티티 컴포넌트 틀이 없어 마네킹의 profile 컴포넌트로는 못 바꾼다(NBT 로는 된다)

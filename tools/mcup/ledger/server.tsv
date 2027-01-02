@@ -160,6 +160,108 @@ bd42ee08112d	7847bbcc5bf0	옮김	이름	command.arguments.TagParser#readStruct
 8f3735351511	4628c95aa4c7	옮김	사람	config.ServerProperties
 84403f01b03a	b08c4016e40e	옮김	사람	data.DynamicRegistries#load
 8a5e78fa3c4c	25725cbd0eb3	옮김	사람	data.TagLoader#build
+474e07adc22a	fadf4ec3f218	옮김	사람	debug.DebugCache#of
+5082d6ce7c05	d53cdcbf204e	옮김	사람	debug.DebugCache#of
+14a40e881e7f	5ba079b8a052	옮김	사람	debug.DebugKind
+16b9777f1cf0	b202c59dedac	옮김	사람	debug.DebugKind
+1abdd4727774	1e2a9b0eea42	옮김	사람	debug.DebugKind
+1caa95300cd6	26abf7bf7532	옮김	사람	debug.DebugKind
+28dcd27ef56c	31fb80e400a3	옮김	사람	debug.DebugKind
+370bec7435de	72ada2cf0813	옮김	사람	debug.DebugKind
+40273f02f5f1	f4b3b6dfac0b	옮김	사람	debug.DebugKind
+5a70a377c90d	8092655ae950	옮김	사람	debug.DebugKind
+5be0053edfcf	6113131aa0ae	옮김	사람	debug.DebugKind
+60516dc0d64c	ec9b20090b44	옮김	사람	debug.DebugKind
+82762144fed1	e128a3fba100	옮김	사람	debug.DebugKind
+8c54fb34a628	d44ffacf3b18	옮김	사람	debug.DebugKind
+8ebfb1d1e90a	c845bfd78773	옮김	사람	debug.DebugKind
+aca7a2e9ec39	e515776cc649	옮김	사람	debug.DebugKind
+bba58e2ff132	d513d2b6305a	옮김	사람	debug.DebugKind
+c4adf6577a7d	3deb050c8bd6	옮김	사람	debug.DebugKind
+fdc92223051a	a203acd11d2c	옮김	사람	debug.DebugKind
+49ae4bfc44c1	63ee38417ee7	옮김	사람	debug.DebugSources#brain
+835580a789d7	c560bc3511ba	옮김	사람	debug.DebugSources#brain
+fafcf63e6143	6b7baf87ccef	옮김	사람	debug.DebugSources#brain
+36ba976850a8	95a8e2923cb2	옮김	사람	debug.DebugSources#describe
+677f635c1e7f	ca9e6caa524c	옮김	사람	debug.DebugSources#describe
+a5fb0241fca7	a07497131770	옮김	사람	debug.DebugSources#known
+9ed55485a23f	8dba510298b6	옮김	사람	debug.DebugSubscribers#<init>
+e121b120bc06	1385fb86d2bb	옮김	사람	debug.DebugSubscribers#enabled
+0c9aed23bfea	d582c98506e5	옮김	사람	debug.DebugSubscribers#maskFor
+74546580d423	4efa0b6931bd	옮김	사람	debug.DebugSubscribers#maskFor
+03678797596d	46a33064bcd5	옮김	사람	debug.DebugSubscribers#tick
+0b2255c4d1d8	da67e2578e23	옮김	사람	debug.DebugSubscribers#tick
+77afdddc0681	a00301efe6cc	옮김	사람	debug.DebugSubscribers#tick
+b97991b69cf1	11ad6ad00f0a	옮김	사람	debug.DebugSubscribers#tick
+8a0b1c61c264	c3324762b73d	옮김	사람	debug.DebugSubscribers#wants
+e12cf9f08aa1	397a64116ef6	옮김	사람	debug.DebugSubscribers#wants
+484eff33cb92	85a072d46d39	옮김	사람	debug.DebugValues$Bee#write
+4e2cee898b73	0b09a2aa0cab	옮김	사람	debug.DebugValues$Bee#write
+55e99b56f1a2	a7fab302d26c	옮김	사람	debug.DebugValues$Bee#write
+56a3959977ca	0d4ef4cfdf86	옮김	사람	debug.DebugValues$Bee#write
+5c88039db83c	c9a5dda7c682	옮김	사람	debug.DebugValues$Bee#write
+d12a1922ff22	9e475aa61d98	옮김	사람	debug.DebugValues$Bee#write
+0ca73f4abc0d	cd44d9c55703	옮김	사람	debug.DebugValues$Brain#write
+10ce1742e25f	7c607f8d837f	옮김	사람	debug.DebugValues$Brain#write
+2988b4f28cae	183f95a44f1c	옮김	사람	debug.DebugValues$Brain#write
+2b4173dec06f	e4ca855e99e0	옮김	사람	debug.DebugValues$Brain#write
+381dbf23bf6a	ad27597c5a66	옮김	사람	debug.DebugValues$Brain#write
+4a2e850f8736	1306173e89fa	옮김	사람	debug.DebugValues$Brain#write
+633a92d34a11	44ec973d682e	옮김	사람	debug.DebugValues$Brain#write
+67283dcfeecb	6bef18fafb78	옮김	사람	debug.DebugValues$Brain#write
+6c1f60503f5d	8377d428fa2f	옮김	사람	debug.DebugValues$Brain#write
+8c38ca1f097b	89fc531a43e9	옮김	사람	debug.DebugValues$Brain#write
+95ce44f94078	5fe8078984dd	옮김	사람	debug.DebugValues$Brain#write
+9e16f7fc1fe1	86104649da0e	옮김	사람	debug.DebugValues$Brain#write
+bcee9852a553	90499e97d0a7	옮김	사람	debug.DebugValues$Brain#write
+bda290fb6c55	493abde7335d	옮김	사람	debug.DebugValues$Brain#write
+d260a556bfc5	b3a3f8efd02e	옮김	사람	debug.DebugValues$Brain#write
+d287097cc041	e583edb2e95c	옮김	사람	debug.DebugValues$Brain#write
+f37b0e70a90a	7270a3d6c8d4	옮김	사람	debug.DebugValues$Brain#write
+0db7fa44d673	ca98916cbbb7	옮김	사람	debug.DebugValues$Breeze#write
+50e6e32586c2	35d8a7e6a51f	옮김	사람	debug.DebugValues$Breeze#write
+881913cba5ec	337a8c64ca6f	옮김	사람	debug.DebugValues$Breeze#write
+ebb6d98b096f	02df40669a17	옮김	사람	debug.DebugValues$Breeze#write
+181105675523	8569f6211e3e	옮김	사람	debug.DebugValues$Event#write
+a444646e85bd	a8a92be729c3	옮김	사람	debug.DebugValues$Event#write
+bb214e9379b0	cc10d1b6d190	옮김	사람	debug.DebugValues$Event#write
+d9fa729b478c	b2b4df3c2810	옮김	사람	debug.DebugValues$Event#write
+323ce803baba	44ec973d682e	옮김	사람	debug.DebugValues$Goal
+389b8d963da9	1e7eb7e69b3f	옮김	사람	debug.DebugValues$Goal
+74718558fc39	c54aadc9ccb1	옮김	사람	debug.DebugValues$Goal
+f838e77c034c	96e62a88df13	옮김	사람	debug.DebugValues$Goal
+fc4d7a9ccb57	0f6af46b6de3	옮김	사람	debug.DebugValues$Goal
+5fe6e41ad003	773354fd66ae	옮김	사람	debug.DebugValues$Goals#write
+75219f17bec5	4213c25cfdcc	옮김	사람	debug.DebugValues$Goals#write
+7d7b82da857e	266808225617	옮김	사람	debug.DebugValues$Goals#write
+472a3e8b557c	d75b890e4442	옮김	사람	debug.DebugValues$Hive#write
+9d299d64c904	bf553f1be9d3	옮김	사람	debug.DebugValues$Hive#write
+a29499a07563	f5849f670717	옮김	사람	debug.DebugValues$Hive#write
+a7ee9de6410c	04b74bd5cb9f	옮김	사람	debug.DebugValues$Hive#write
+d309b603c886	24ddd656b58d	옮김	사람	debug.DebugValues$Hive#write
+ddea60dc696b	87a01f3e8061	옮김	사람	debug.DebugValues$Hive#write
+aa703b57d5d8	e97a4a1dd61c	옮김	사람	debug.DebugValues$Intersection
+f4c427aa0e24	edff003034ff	옮김	사람	debug.DebugValues$Intersection
+2e8b7acf1731	7520e0d2b67f	옮김	사람	debug.DebugValues$Listener#write
+692730749785	3c8c114605f6	옮김	사람	debug.DebugValues$Listener#write
+99dae2914d9f	d3b463e149da	옮김	사람	debug.DebugValues$Listener#write
+54e020667ad3	923d1298501a	옮김	사람	debug.DebugValues$PathValue#write
+76785194b9be	5f52e4ea6f04	옮김	사람	debug.DebugValues$PathValue#write
+9f1a9e3828ca	4021ff9e5450	옮김	사람	debug.DebugValues$PathValue#write
+cce7ce0254f4	e24b173eba7f	옮김	사람	debug.DebugValues$PathValue#write
+2ca2cf6d2348	a0e871ec1082	옮김	사람	debug.DebugValues$Poi#write
+2e21946e35c8	44828ca68716	옮김	사람	debug.DebugValues$Poi#write
+3998f1ca7402	a8a92be729c3	옮김	사람	debug.DebugValues$Poi#write
+8ec4d81b8c6f	0833e601955c	옮김	사람	debug.DebugValues$Poi#write
+bd9fcd812536	d88a65be7e83	옮김	사람	debug.DebugValues$Poi#write
+19e818701364	73b6d1cf134d	옮김	사람	debug.DebugValues$Structures#write
+2e3c875d583f	c05734a3a517	옮김	사람	debug.DebugValues$Structures#write
+30be2022db67	84ad537f88b2	옮김	사람	debug.DebugValues$Structures#write
+9bf4c6be8123	6155dbf36911	옮김	사람	debug.DebugValues$Structures#write
+d6bb724c6e72	d1163a88c605	옮김	사람	debug.DebugValues$Structures#write
+dccc47cd0cb6	fc4585852c7f	옮김	사람	debug.DebugValues$Structures#write
+fecf0b41e759	8553a0acbbdc	옮김	사람	debug.DebugValues$Structures#write
+ff0fe63d34c0	d1163a88c605	옮김	사람	debug.DebugValues$Structures#write
 82a20084cb60	5267f40ef639	옮김	사람	entity.spawn.SpawnUtil
 238b9a3425a4	9862da6b177e	옮김	사람	function.FunctionLibrary
 88a307910bc3	bb79259397e6	옮김	사람	function.FunctionLibrary
@@ -233,7 +335,6 @@ fc020727fd6e	5d9375368adb	옮김	사람	menu.ServerPlaceRecipe
 f54751f56c28	3c00b3cc32d7	옮김	사람	menu.ServerPlaceRecipe#clearGrid
 3a89a779a305	be59600bcbe8	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
 7564e2268d97	ca59b17e1738	옮김	사람	menu.ServerPlaceRecipe#testClearGrid
-d73a1b659209	8f23327d413f	옮김	이름	net.DebugSampleSubscribers#<init>
 2fd203594c29	7c2b12846f62	옮김	이름	net.io.nbt.NbtArray#<init>
 3522b537738c	be610dedc715	옮김	이름	net.io.nbt.NbtArray#<init>
 dba3a1b3c34c	c225eeb9bd20	옮김	이름	net.io.nbt.NbtArray#<init>
@@ -285,6 +386,16 @@ b7be4f8c828b	0d317d0b46a5	옮김	이름	net.io.nbt.NbtTags
 3aa36a067683	b990be913422	옮김	이름	net.io.nbt.NbtTags#<clinit>
 3c7033aab2be	726c87dc3169	옮김	이름	net.io.nbt.NbtTags#compareNbt
 7ef44a8f4d6e	9416c6b9f600	옮김	이름	net.io.nbt.NbtTags#merge
+0ed40fea18fc	7f25f92f6436	옮김	사람	net.protocol.play.DebugBlockValue#write
+80bf622818c3	1e2a9b0eea42	옮김	사람	net.protocol.play.DebugBlockValue#write
+a4881960898b	5b39974d6ef3	옮김	사람	net.protocol.play.DebugBlockValue#write
+ebf3e1cef52a	f179d4fd3e28	옮김	사람	net.protocol.play.DebugBlockValue#write
+f13e3b390b8e	962c947df933	옮김	사람	net.protocol.play.DebugBlockValue#write
+22badbf96ba8	f179d4fd3e28	옮김	사람	net.protocol.play.DebugEventPacket#write
+376e6a30875e	1e2a9b0eea42	옮김	사람	net.protocol.play.DebugEventPacket#write
+5fe4c69c25a9	4ff74db033a7	옮김	사람	net.protocol.play.DebugEventPacket#write
+7a3e402d32dc	962c947df933	옮김	사람	net.protocol.play.DebugEventPacket#write
+8e71c70bacfa	dbd3976ea94c	옮김	사람	net.protocol.play.DebugEventPacket#write
 0040e39913c3	1bdca31791f0	옮김	사람	net.protocol.play.ParticleOptions
 11525a176eba	fefc06dacb90	옮김	사람	net.protocol.play.ParticleOptions
 21cc32ccc990	31fd499799b5	옮김	사람	net.protocol.play.ParticleOptions
@@ -355,6 +466,66 @@ e2d117fab0f4	33c22c7696fb	옮김	이름	scores.ServerScoreboard#onTeamRemoved
 ba2eaef9896d	954366be5283	옮김	이름	scores.ServerScoreboard#removePlayerFromTeam
 189a97178193	79c531b7d872	옮김	이름	sound.SoundSource#<clinit>
 2745a73f9536	a88e79ac782b	옮김	이름	stats.PlayerStats#<clinit>
+9f568ab5aec0	a6b67097edbe	옮김	사람	world.RegionDebug#<init>
+db54e6168320	aa1a72b6efc4	옮김	사람	world.RegionDebug#<init>
+f111f1bd1618	28bf15c8fce7	옮김	사람	world.RegionDebug#<init>
+0b22f2a64024	4dc16d2593fd	옮김	사람	world.RegionDebug#blockValue
+ff2466b74780	12e832052ea0	옮김	사람	world.RegionDebug#blockValue
+6df6334b4b76	fbd1d61d29fb	옮김	사람	world.RegionDebug#entityValue
+cc0dadfec824	79895f9480df	옮김	사람	world.RegionDebug#entityValue
+5bd3678a94cd	5fb5758d7902	옮김	사람	world.RegionDebug#event
+08086c427e23	879517b7822f	옮김	사람	world.RegionDebug#forEachSectionAround
+185903e93869	29a480840539	옮김	사람	world.RegionDebug#forEachSectionAround
+5a05b85369ef	d7597ed82255	옮김	사람	world.RegionDebug#forEachSectionAround
+a9ebea75fdb0	e4fef612dbb0	옮김	사람	world.RegionDebug#forEachSectionAround
+b4b504c2c98d	9215fdc54988	옮김	사람	world.RegionDebug#forEachSectionAround
+fec9fa2397b1	698c281ae280	옮김	사람	world.RegionDebug#forEachSectionAround
+cef7ed50a508	3de3a870863e	옮김	사람	world.RegionDebug#hive
+3050e33dab34	70b655821d94	옮김	사람	world.RegionDebug#initialChunk
+841ae60045b5	c7df00b185e1	옮김	사람	world.RegionDebug#initialChunk
+bc4d8b866f18	d53cdcbf204e	옮김	사람	world.RegionDebug#initialChunk
+be828ffba909	40c66b6aeb42	옮김	사람	world.RegionDebug#initialChunk
+e9a204299333	7452b88f9707	옮김	사람	world.RegionDebug#initialChunk
+2d87cd611849	a75f763ea67e	옮김	사람	world.RegionDebug#initialEntity
+90c81168af27	41931f121201	옮김	사람	world.RegionDebug#initialEntity
+93ebc2a65db8	d53cdcbf204e	옮김	사람	world.RegionDebug#initialEntity
+a6f264886cf3	12675887397f	옮김	사람	world.RegionDebug#initialEntity
+2d3d754abcef	2db5301ba42d	옮김	사람	world.RegionDebug#poi
+4de652e260c5	529099be3fab	옮김	사람	world.RegionDebug#poiChanged
+6d317798f13d	12fac953aa9e	옮김	사람	world.RegionDebug#poiChanged
+7593bcafa91b	473aa35fff34	옮김	사람	world.RegionDebug#poiChanged
+9067cf649f83	abdd91cda92d	옮김	사람	world.RegionDebug#poiChanged
+9785faeef84c	f195856c1f46	옮김	사람	world.RegionDebug#poiChanged
+b55be8a393a1	d358c4dc8482	옮김	사람	world.RegionDebug#poiChanged
+c2bd63e63bf9	834d4a260412	옮김	사람	world.RegionDebug#poiChanged
+089a0176654c	336a550761ec	옮김	사람	world.RegionDebug#pollChunk
+63c4280b7333	db32f817ce28	옮김	사람	world.RegionDebug#pollChunk
+7b3138a3390d	016f9f3f3560	옮김	사람	world.RegionDebug#pollChunk
+939726ce900d	eb4a44ec0d2d	옮김	사람	world.RegionDebug#pollChunk
+a3160f6f5ea7	64aa18e0ded1	옮김	사람	world.RegionDebug#pollChunk
+b84f4519506c	d53cdcbf204e	옮김	사람	world.RegionDebug#pollChunk
+bd216b1d74ff	0bc80c1099a9	옮김	사람	world.RegionDebug#pollChunk
+e924fc58cb8a	ac1e57b8e6fb	옮김	사람	world.RegionDebug#pollChunk
+278a4436cb3a	9ab07da27cd1	옮김	사람	world.RegionDebug#pollEntities
+4af3997d8890	2239f292f714	옮김	사람	world.RegionDebug#pollEntities
+88a178ee11a1	2240f8cbb6ed	옮김	사람	world.RegionDebug#pollEntities
+8b562c44c89a	f9f307e38564	옮김	사람	world.RegionDebug#pollEntities
+a992ce90a6cf	1f16156e7a13	옮김	사람	world.RegionDebug#pollEntities
+bf0ffe39f09c	16af6dcbd09d	옮김	사람	world.RegionDebug#pollEntities
+f25a586db7fc	29705be8b4d8	옮김	사람	world.RegionDebug#pollEntities
+5e9cff9f2a9b	5b94abba4e75	옮김	사람	world.RegionDebug#sendToChunk
+6709e66fa02a	d5636b262166	옮김	사람	world.RegionDebug#sendToChunk
+cbf249d11c3a	83973c2613f7	옮김	사람	world.RegionDebug#sendToChunk
+a45157847cb9	59d3dab31d7d	옮김	사람	world.RegionDebug#sendToViewers
+410963e2505b	b8a48428d07f	옮김	사람	world.RegionDebug#tick
+444c3ae95788	233595efa83d	옮김	사람	world.RegionDebug#tick
+45a645d811fc	116a9998f497	옮김	사람	world.RegionDebug#tick
+a3d9a4880d7c	734bd37f2aff	옮김	사람	world.RegionDebug#tick
+a8dc4dcc836e	cba11d6c834c	옮김	사람	world.RegionDebug#tick
+cea1d7d8a277	b7372c26e635	옮김	사람	world.RegionDebug#tick
+feb461bf9140	026a49e99b73	옮김	사람	world.RegionDebug#tick
+39ab54ba32fa	a7704c2923f9	옮김	사람	world.RegionLevel#removeBlockEntity
+7732c4e3baef	4748c81abb6a	옮김	사람	world.RegionLevel#removeBlockEntity
 052579b52672	4194d6770847	옮김	사람	world.gen.feature.TreeIntProvider
 872293f2895f	ed4c5d2d8c8e	옮김	사람	world.gen.feature.TreeIntProvider
 95358ece986b	5b38f2c33444	옮김	사람	world.gen.feature.TreeIntProvider
@@ -380,6 +551,10 @@ f19fff1ebe32	d84c932ac922	표	사람	tables
 f1afe7787815	937aa0965266	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
+32685a4d0c66	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4d1691b40f44	-	해당없음	사람	1.21.10 에서 사라져 정리함
+5aa4d66ee53d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+d73a1b659209	-	해당없음	사람	1.21.10 에서 사라져 정리함
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
 05ecc374e61c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0a753d85bd68	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -888,6 +1063,10 @@ eab0f8d1abf7	81f3a4ea6fda	해당없음	사람	진단·오류 보고·링크 상�
 ee30003af389	2bdab45e641e	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 fc46d40eb3c9	8e7708acf673	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
 fd6d30409acf	49fdf926cb21	해당없음	사람	진단·오류 보고·링크 상수 등 게임 결과에 영향이 없다
+01fcd950530c	256e2753a914	해당없음	사람	클라이언트 화면 색
+3c93ca9b8a92	0025569d349d	해당없음	사람	클라이언트 화면만 부른다
+d2f0913c08eb	a18814b36db0	해당없음	사람	클라이언트 화면만 부른다
+f8f596113c87	bcd0529d490a	해당없음	사람	클라이언트 화면만 부른다
 2e1d739b99ba	10bead88d358	해당없음	사람	클라이언트 스킨 그리기
 40beb8a7d9e8	edbfca226f25	해당없음	사람	클라이언트 스킨 그리기
 4f924345ff85	2981bdb0590b	해당없음	사람	클라이언트 스킨 그리기
@@ -901,6 +1080,7 @@ f0e9215a2845	d59dc2baccb6	해당없음	사람	클라이언트 스킨 그리기
 ba0be3db1a6e	f752b9bb9374	해당없음	사람	클라이언트 화면에서만 쓴다
 ceaf97b6e17b	f0b822773d0f	해당없음	사람	클라이언트 화면에서만 쓴다
 fa9ae630b2a5	105eebddf652	해당없음	사람	클라이언트 화면에서만 쓴다
+88ff2a1234d1	014832267dac	해당없음	사람	클라이언트가 받는 쪽(읽기)
 0fe6e60ff7cc	048516bc375f	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 316bc6bf79d4	a1f83ae6a683	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 369cceb3d4d6	b03fdd537f87	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다

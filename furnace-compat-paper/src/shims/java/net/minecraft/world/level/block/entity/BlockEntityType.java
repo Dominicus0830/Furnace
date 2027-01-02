@@ -56,6 +56,11 @@ class BlockEntityType {
     public static final BlockEntityType<TrappedChestBlockEntity> TRAPPED_CHEST = typed("minecraft:trapped_chest");
     public static final BlockEntityType<TrialSpawnerBlockEntity> TRIAL_SPAWNER = typed("minecraft:trial_spawner");
     public static final BlockEntityType<net.minecraft.world.level.block.entity.vault.VaultBlockEntity> VAULT = typed("minecraft:vault");
+    // 1.21.8 시험 블록·1.21.10 선반·구리 골렘 조각상 — 블록 엔티티 클래스가 호환 계층에 아직 없어 타입 인자는 BlockEntity 로 둔다(지워진 뒤 모양은 같다)
+    public static final BlockEntityType<BlockEntity> TEST_BLOCK = typed("minecraft:test_block");
+    public static final BlockEntityType<BlockEntity> TEST_INSTANCE_BLOCK = typed("minecraft:test_instance_block");
+    public static final BlockEntityType<BlockEntity> SHELF = typed("minecraft:shelf");
+    public static final BlockEntityType<BlockEntity> COPPER_GOLEM_STATUE = typed("minecraft:copper_golem_statue");
 
     private final ResourceLocation id;
 

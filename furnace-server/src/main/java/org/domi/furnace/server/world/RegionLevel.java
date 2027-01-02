@@ -40,6 +40,10 @@ public final class RegionLevel extends ChunkLevel {
         this.minY = world.dimensionType().minY();
         this.maxY = world.dimensionType().maxY();
         this.voidAir = blocks.defaultState("minecraft:void_air");
+        poiManager().watch((pos, record) -> {
+            var d = debug();
+            if (d != null) d.poiChanged(pos, record, true);
+        });
     }
 
     @Override
@@ -235,6 +239,50 @@ public final class RegionLevel extends ChunkLevel {
     /** 이 레벨을 가진 region. */
     Region region() { return region; }
 
+    private RegionDebug debug;
+
+    /** 서버 없이 쓰는 레벨·구독자가 없는 서버면 null. */
+    RegionDebug debug() {
+        if (debug == null) {
+            var subs = services().debugSubscribers();
+            if (subs != null) debug = new RegionDebug(region.world(), this, subs);
+        }
+        return debug;
+    }
+
+    @Override
+    public boolean debugWants(org.domi.furnace.server.debug.DebugKind kind) {
+        var d = debug();
+        return d != null && d.subscribers().wants(kind);
+    }
+
+    @Override
+    public void debugBlockValue(Pos pos, org.domi.furnace.server.debug.DebugKind kind, org.domi.furnace.server.debug.DebugValues.Value value) {
+        var d = debug();
+        if (d != null) d.blockValue(pos, kind, value);
+    }
+
+    @Override
+    public void debugEntityValue(org.domi.furnace.server.entity.Entity e, org.domi.furnace.server.debug.DebugKind kind,
+                                 org.domi.furnace.server.debug.DebugValues.Value value) {
+        var d = debug();
+        if (d != null) d.entityValue(e, kind, value);
+    }
+
+    @Override
+    public void debugEvent(Pos pos, org.domi.furnace.server.debug.DebugKind kind, org.domi.furnace.server.debug.DebugValues.Value value) {
+        var d = debug();
+        if (d != null) d.event(pos, kind, value);
+    }
+
+    @Override
+    public void debugPoiChanged(Pos pos) {
+        var d = debug();
+        if (d == null || d.subscribers().enabled() == 0) return;
+        var record = poiManager().record(pos);
+        if (record != null) d.poiChanged(pos, record, false);
+    }
+
     /**
      * 그 칸의 소유 region 스레드에서 실행: 지금이 이 region 스레드이고 칸의 청크를 이 region 이 가졌으면 바로, 아니면 소유 region 큐로
      * (주인이 없으면 region 을 만들지 않고 버린다). 전역 스레드의 명령 결과가 블록·엔티티 상태를 바꿀 때 쓴다.
@@ -353,26 +401,31 @@ public final class RegionLevel extends ChunkLevel {
     @Override
     protected void removeBlockEntity(ChunkColumn col, Pos p) {
         ChestBlockEntity chest = col.chestAt(p.x(), p.y(), p.z());
+        boolean hive = col.blockEntityAt(p.x(), p.y(), p.z()) instanceof org.domi.furnace.server.block.entity.BeehiveBlockEntity;
         super.removeBlockEntity(col, p);   // 바닐라 LevelChunk.removeBlockEntity: 게임 이벤트 리스너도 뗀다(스컬크 감지기 등)
+        if (hive) debugBlockValue(p, org.domi.furnace.server.debug.DebugKind.BEE_HIVES, null);   // dropBlockEntity
         if (chest != null) chest.setRemoved();   // 다른 region 의 플레이어가 연 메뉴도 stillValid 에서 걸러진다
         region.closeChestScreens(p.x(), p.y(), p.z());
     }
 
     /** 이 칸 용기를 열어 둔 플레이어 수 — 이 region 소속 플레이어 중 그 용기의 창을 가졌고 몸이 칸 상자 ± radius 안에 걸치는 사람. */
     @Override
-    public int countContainerOpeners(Pos pos, double radius, Object container) {
+    public int countContainerOpeners(Pos pos, double radius, Object container, java.util.function.DoubleConsumer ranges) {
         int n = 0;
         double x0 = pos.x() - radius, x1 = pos.x() + 1 + radius, y0 = pos.y() - radius, y1 = pos.y() + 1 + radius,
                 z0 = pos.z() - radius, z1 = pos.z() + 1 + radius;
         for (var pl : region.playersView()) {
             if (!(pl.containerMenu() instanceof org.domi.furnace.server.menu.ContainerBackedMenu m) || !owns(m.container(), container)) continue;
-            if (pl.boundingBox().intersects(x0, y0, z0, x1, y1, z1)) n++;
+            if (pl.isSpectator() || !pl.boundingBox().intersects(x0, y0, z0, x1, y1, z1)) continue;
+            ranges.accept(pl.blockInteractionRange());
+            n++;
         }
         if (container instanceof org.domi.furnace.server.block.entity.BlockEntity be) {   // 플레이어가 아닌 ContainerUser(구리 골렘)
-            n += getEntities(null, new org.domi.furnace.server.entity.AABB(x0, y0, z0, x1, y1, z1),
-                    e -> e instanceof org.domi.furnace.server.entity.ContainerUser u && u.hasContainerOpen(be.pos())
-                            && e.boundingBox().intersects(new org.domi.furnace.server.entity.AABB(pos.x(), pos.y(), pos.z(), pos.x() + 1, pos.y() + 1, pos.z() + 1)
-                                    .inflate(u.getContainerInteractionRange() + 4.0))).size();
+            for (var e : getEntities(null, new org.domi.furnace.server.entity.AABB(x0, y0, z0, x1, y1, z1),
+                    e -> e instanceof org.domi.furnace.server.entity.ContainerUser u && u.hasContainerOpen(be.pos()))) {
+                ranges.accept(((org.domi.furnace.server.entity.ContainerUser) e).getContainerInteractionRange());
+                n++;
+            }
         }
         return n;
     }

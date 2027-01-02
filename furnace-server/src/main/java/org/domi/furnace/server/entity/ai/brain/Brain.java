@@ -151,6 +151,11 @@ public final class Brain<E extends Mob> {
 
     public Set<Activity> getActiveActivities() { return activeActivities; }
 
+    /** 등록한 기억을 등록 순서로. 값이 없으면 null. */
+    public void forEachRegisteredMemory(java.util.function.BiConsumer<MemoryModuleType<?>, ExpirableValue<?>> out) {
+        for (MemoryModuleType<?> t : memoryTypes) out.accept(t, memories[t.index] == null ? null : memories[t.index].orElse(null));
+    }
+
     public List<BehaviorControl<? super E>> getRunningBehaviors() {
         List<BehaviorControl<? super E>> out = new ArrayList<>();
         for (BehaviorControl<? super E> b : flat().behaviors) if (b.getStatus() == BehaviorControl.Status.RUNNING) out.add(b);

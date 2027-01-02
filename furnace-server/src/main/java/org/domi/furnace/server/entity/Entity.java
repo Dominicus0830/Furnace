@@ -151,6 +151,8 @@ public abstract non-sealed class Entity implements Rider {
     private int inBlockState = -1;
     /** 추적기(region 이 레벨에 넣을 때 만든다). */
     public EntityTracker tracker;
+    /** 디버그 구독자에게 마지막으로 보낸 값(구독이 없으면 null). */
+    public org.domi.furnace.server.debug.DebugCache debugCache;
     /** EntityStore 틱 목록 안 순번(넣을 때 매긴다 — 작을수록 앞). 같은 저장소 안에서만 뜻이 있다. */
     long storeSeq;
     /** 저장소의 구역 목록에 실제로 들어 있는 구역 키(EntityStore 만 쓴다). */
@@ -2431,7 +2433,7 @@ public abstract non-sealed class Entity implements Rider {
             }
             return burning;
         }
-        if (BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return false;
+        if (!level.debugWants(org.domi.furnace.server.debug.DebugKind.ENTITY_BLOCK_INTERSECTIONS) && BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return false;
         for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) {
             if (!isAlive()) return burning;
             burning |= insideCell(p, fx, fy, fz, tx, ty, tz, visited, heard);
@@ -2442,7 +2444,11 @@ public abstract non-sealed class Entity implements Rider {
     /** 칸 하나: 공기·이미 본 칸은 건너뛰고, 모양이 한 칸 전체가 아닌 블록은 지나온 몸통이 그 모양에 닿았을 때만. 불이나 용암이면 참. */
     private boolean insideCell(Pos p, double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited, boolean heard) {
         int s = level.getBlockState(p);
-        if (B.isAir(s) || visited != null && !visited.add(p)) return false;
+        if (B.isAir(s)) {
+            debugIntersection(p, org.domi.furnace.server.debug.DebugValues.Intersection.IN_AIR);
+            return false;
+        }
+        if (visited != null && !visited.add(p)) return false;
         var shape = org.domi.furnace.server.block.InsideBlocks.shape(s, level, p);
         if (shape != null && !BoxTraversal.touches(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, shape)) return false;
         // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
@@ -2450,7 +2456,14 @@ public abstract non-sealed class Entity implements Rider {
             BlockBehaviors.of(s).entityInside(s, level, p, this);
         }
         onInsideBlock(s);
+        debugIntersection(p, org.domi.furnace.server.block.Fluids.isEmpty(B.fluid(s))
+                ? org.domi.furnace.server.debug.DebugValues.Intersection.IN_BLOCK : org.domi.furnace.server.debug.DebugValues.Intersection.IN_FLUID);
         return B.is(s, LAVA) || B.isTag(s, "minecraft:fire");
+    }
+
+    private void debugIntersection(Pos p, org.domi.furnace.server.debug.DebugValues.Intersection v) {
+        var kind = org.domi.furnace.server.debug.DebugKind.ENTITY_BLOCK_INTERSECTIONS;
+        if (level.debugWants(kind)) level.debugBlockValue(p, kind, v);
     }
 
     /** 칸 하나의 entityInside 뒤에 불린다(엔더 진주가 던진 사람의 발전 과제에 쓴다). */

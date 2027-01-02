@@ -22,8 +22,11 @@ public abstract class OpenersBlockEntity extends BlockEntity {
 
     /** 열린 창을 가진 플레이어가 있는 동안 5틱마다 다시 센다. */
     private static final int RECHECK_TICK_DELAY = 5;
-    /** 플레이어 블록 상호작용 거리(기본 4.5) — 다시 셀 범위의 바탕. */
+    /** 누가 열었는지 모를 때 치는 블록 상호작용 거리(기본값). */
     private static final double INTERACTION_RANGE = 4.5;
+
+    /** 연 사람들의 블록 상호작용 거리 가운데 가장 큰 값(ContainerOpenersCounter.maxInteractionRange) — 다시 셀 범위의 바탕. */
+    private double maxInteractionRange;
 
     /** 이 종류가 여는 사람 수를 세는가(상자·통). 셜커 상자는 자기 방식으로 센다. */
     protected boolean usesOpenersCounter() { return false; }
@@ -54,6 +57,8 @@ public abstract class OpenersBlockEntity extends BlockEntity {
             if (rechecksOpeners()) scheduleRecheck(level, pos, state);
         }
         openerCountChanged(level, pos, state, old, openCount);
+        maxInteractionRange = Math.max(who instanceof org.domi.furnace.server.entity.Player p ? p.blockInteractionRange()
+                : who instanceof org.domi.furnace.server.entity.ContainerUser u ? u.getContainerInteractionRange() : INTERACTION_RANGE, maxInteractionRange);
     }
 
     /** 플레이어가 이 용기를 닫았다. (decrementOpeners) */
@@ -66,6 +71,7 @@ public abstract class OpenersBlockEntity extends BlockEntity {
         if (openCount == 0) {
             onClose(level, pos, state);
             level.gameEventFrom("minecraft:container_close", pos, who, -1);
+            maxInteractionRange = 0.0;
         }
         openerCountChanged(level, pos, state, old, openCount);
     }
@@ -74,7 +80,9 @@ public abstract class OpenersBlockEntity extends BlockEntity {
     public final void recheckOpen(BlockLevel level) {
         if (!usesOpenersCounter() || !rechecksOpeners()) return;
         int state = level.getBlockState(pos);
-        int count = level.countContainerOpeners(pos, INTERACTION_RANGE + 4.0, this) + (apiOpened ? 1 : 0);
+        double radius = maxInteractionRange + 4.0;
+        maxInteractionRange = 0.0;
+        int count = level.countContainerOpeners(pos, radius, this, r -> maxInteractionRange = Math.max(r, maxInteractionRange)) + (apiOpened ? 1 : 0);
         int old = openCount;
         if (old != count) {
             boolean now = count != 0, was = old != 0;
@@ -115,5 +123,9 @@ public abstract class OpenersBlockEntity extends BlockEntity {
 
     private static void scheduleRecheck(BlockLevel level, Pos pos, int state) {
         level.scheduleTick(pos, org.domi.furnace.server.block.B.block(state), RECHECK_TICK_DELAY);
+    }
+    /** getEntitiesWithContainerOpen 이 비지 않았는가(구리 골렘이 줄을 설지 본다). */
+    public boolean hasEntitiesWithContainerOpen(BlockLevel level) {
+        return level.countContainerOpeners(pos, maxInteractionRange + 4.0, this, r -> {}) > 0;
     }
 }

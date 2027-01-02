@@ -246,6 +246,12 @@ fa290f96eff4	d87704daa390	옮김	사람	net.ConnectionHandler
 fa70a6cb6093	d6e777c3c020	옮김	사람	net.ConnectionHandler
 faec57c6aa1e	1d6116a6c8a0	옮김	사람	net.ConnectionHandler
 5c7879a1a761	0b1b0b6af026	옮김	사람	net.ConnectionHandler#<init>
+6061b8fa529f	187d40f24301	옮김	사람	net.ConnectionHandler#debugSubscribers
+72e1fb717ff8	e5a608ede99f	옮김	사람	net.ConnectionHandler#debugSubscribers
+743d1e32221c	c542722e672f	옮김	사람	net.ConnectionHandler#debugSubscribers
+8f3c53f85faf	5be55120b5e5	옮김	사람	net.ConnectionHandler#debugSubscribers
+caef0f46814e	d31ef700af53	옮김	사람	net.ConnectionHandler#debugSubscribers
+cd3d1b2ffecb	79e361d1c714	옮김	사람	net.ConnectionHandler#debugSubscribers
 64aefc34bb5c	3b9e40fb2cf3	옮김	사람	net.ConnectionHandler#handleBundleItemSelected
 e1ef6e859ae0	bf18ecc63b30	옮김	주석	net.ConnectionHandler#handleContainerClick
 db91ec9dffb6	bf1a0da6f5a0	옮김	사람	net.ConnectionHandler#handleInteractEntity
@@ -325,6 +331,25 @@ b5095fa90eaa	d86fa0df5132	옮김	사람	net.protocol.play.ContainerSetSlot
 815c67afd4b0	728c775d64dc	옮김	사람	net.protocol.play.Cooldown
 ec52fd7003d8	72c18c749b4d	옮김	사람	net.protocol.play.Cooldown
 f53295950930	ad5381a90460	옮김	사람	net.protocol.play.CustomPayloadPacket
+934b2d0f34e3	a0562e81fff6	옮김	사람	net.protocol.play.DebugBlockValue#<init>
+20f110201672	e15df3c142fc	옮김	사람	net.protocol.play.DebugBlockValue#id
+7b3936106c4e	0f0029e021ca	옮김	사람	net.protocol.play.DebugBlockValue#id
+319f044fd9c5	5fc79222081b	옮김	사람	net.protocol.play.DebugBlockValue#write
+6e9c69e8334a	d119ccf22735	옮김	사람	net.protocol.play.DebugBlockValue#write
+64c15107077e	88670bcb29d1	옮김	사람	net.protocol.play.DebugChunkValue#<init>
+93bf717af042	c58f026d8690	옮김	사람	net.protocol.play.DebugChunkValue#id
+c2b57a2198d3	254b218b64dc	옮김	사람	net.protocol.play.DebugChunkValue#id
+1cb5d5bd3f7e	4f1098fb2d63	옮김	사람	net.protocol.play.DebugChunkValue#write
+cb12c5dfa99a	5fc79222081b	옮김	사람	net.protocol.play.DebugChunkValue#write
+edb3debf698c	87a5fd154b10	옮김	사람	net.protocol.play.DebugEntityValue#<init>
+220cf72c487b	5163f63ab418	옮김	사람	net.protocol.play.DebugEntityValue#id
+8b065836eb38	51bcdd132e9a	옮김	사람	net.protocol.play.DebugEntityValue#id
+6dde5473a5b9	5fc79222081b	옮김	사람	net.protocol.play.DebugEntityValue#write
+afff698ebf3c	b844a3845f11	옮김	사람	net.protocol.play.DebugEntityValue#write
+cca31bbfbb11	4a8ccc58deff	옮김	사람	net.protocol.play.DebugEventPacket#<init>
+9e370eba9deb	e094ffb6f365	옮김	사람	net.protocol.play.DebugEventPacket#id
+df722174a825	a843d18c5132	옮김	사람	net.protocol.play.DebugEventPacket#id
+0ac7bea398cd	8569f6211e3e	옮김	사람	net.protocol.play.DebugEventPacket#write
 1391a72bea52	9aafedb22c29	옮김	사람	net.protocol.play.EntityPositionSync
 45b1dc2daf3b	532ee92084e5	옮김	사람	net.protocol.play.EntityPositionSync
 5a4d6f26f5ae	d3b178a05843	옮김	사람	net.protocol.play.EntityPositionSync
@@ -339,6 +364,11 @@ ea94cf6ec7a3	febdb1589b2f	옮김	사람	net.protocol.play.EntityPositionSync
 c59141590332	7726564e4e38	옮김	사람	net.protocol.play.ExplodePacket
 d4b7e67efa24	06232db41304	옮김	사람	net.protocol.play.ExplodePacket
 06acc1b79a6e	12ce655b76ec	옮김	사람	net.protocol.play.ExplodePacket#<init>
+4c2dcba07578	31a1411481a7	옮김	사람	net.protocol.play.GameTestHighlightPos#<init>
+1ec90a5f5c69	d83649d984d1	옮김	사람	net.protocol.play.GameTestHighlightPos#id
+ba2942a68336	9256233d0a98	옮김	사람	net.protocol.play.GameTestHighlightPos#id
+b74ea6b680f5	5abf90237f7c	옮김	사람	net.protocol.play.GameTestHighlightPos#write
+f6a8f682796c	8ab6bed6f6be	옮김	사람	net.protocol.play.GameTestHighlightPos#write
 a0382415d89c	2764f42fc244	옮김	사람	net.protocol.play.HorseScreenOpen
 f57b1a369088	409123b823e3	옮김	사람	net.protocol.play.HorseScreenOpen
 27fe7f72c635	8cb2f00061e5	옮김	사람	net.protocol.play.LoginPlay,net.protocol.play.Respawn
@@ -585,6 +615,42 @@ f6874d5d8b1d	ccce3304f6ce	표	사람	packets
 d308d232e2f3	6ff0c75f4956	표	사람	tables
 3e576f66da90	d315a289d74b	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
 527cbc369658	a2fe2f7bd07c	해당없음	사람	1.16 이전 글자 형식을 읽을 때만 쓴다
+042aba0cccbf	-	해당없음	사람	1.21.10 에서 사라져 정리함
+04a638459436	-	해당없음	사람	1.21.10 에서 사라져 정리함
+059d0d5e8419	-	해당없음	사람	1.21.10 에서 사라져 정리함
+064832e879f8	-	해당없음	사람	1.21.10 에서 사라져 정리함
+0c3c33086923	-	해당없음	사람	1.21.10 에서 사라져 정리함
+0c65ca1733a5	-	해당없음	사람	1.21.10 에서 사라져 정리함
+0cdf5e06501f	-	해당없음	사람	1.21.10 에서 사라져 정리함
+1cdf987c4de0	-	해당없음	사람	1.21.10 에서 사라져 정리함
+204965c2f4fa	-	해당없음	사람	1.21.10 에서 사라져 정리함
+20524fee7d2f	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2c8620f01682	-	해당없음	사람	1.21.10 에서 사라져 정리함
+320b072f9c2a	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3dee691d08e4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4098995edb74	-	해당없음	사람	1.21.10 에서 사라져 정리함
+460f56c6191a	-	해당없음	사람	1.21.10 에서 사라져 정리함
+492ea19a5ca4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4c3826978c6d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+5bb988d09a81	-	해당없음	사람	1.21.10 에서 사라져 정리함
+7c7cf5e0ed90	-	해당없음	사람	1.21.10 에서 사라져 정리함
+7cf6353a3f03	-	해당없음	사람	1.21.10 에서 사라져 정리함
+8ebbb7599386	-	해당없음	사람	1.21.10 에서 사라져 정리함
+931a3fced688	-	해당없음	사람	1.21.10 에서 사라져 정리함
+a4c67fb0061b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+a5630f946b1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+ac429a84e2f0	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b2b9f728b01d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b5d314cd438f	-	해당없음	사람	1.21.10 에서 사라져 정리함
+bf2e123c0d4b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+c717129e4152	-	해당없음	사람	1.21.10 에서 사라져 정리함
+df75f9628ba9	-	해당없음	사람	1.21.10 에서 사라져 정리함
+df7e3ad2f52e	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e36364051953	-	해당없음	사람	1.21.10 에서 사라져 정리함
+ecb4d8195994	-	해당없음	사람	1.21.10 에서 사라져 정리함
+efd103d7982c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+f1d83183c764	-	해당없음	사람	1.21.10 에서 사라져 정리함
+f8bb94e730bd	-	해당없음	사람	1.21.10 에서 사라져 정리함
 053e1661964a	-	해당없음	사람	1.21.10 에서 사라져 정리함
 05bb73a4fbf4	-	해당없음	사람	1.21.10 에서 사라져 정리함
 078f4d3e20d6	-	해당없음	사람	1.21.10 에서 사라져 정리함
@@ -730,16 +796,6 @@ a5abfceae5c8	9a96534f0144	해당없음	사람	데이터 다시 읽기 객체 구
 a6eb04f05c8a	405de5cf43bf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 c44d82037cbc	174f13479e45	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-4c3826978c6d	3f75b928f4dd	해당없음	사람	디버그 화면용 패킷
-0c3c33086923	85a5e6294d44	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-204965c2f4fa	1f9bbb583d5f	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-20524fee7d2f	ec23590b85be	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-460f56c6191a	02a281b042d7	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-7c7cf5e0ed90	2960dd600327	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-8ebbb7599386	076f0aaa06d5	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-a4c67fb0061b	a8a92be729c3	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-e36364051953	fba65e3d300b	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
-f1d83183c764	fd7e7ceb26e2	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 38774baa6b3b	4a0781ae094b	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
 4e407fb76b6c	2cccf393ad16	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
 4eb0108f2849	da78e34bae89	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
@@ -784,6 +840,16 @@ fdff09566c92	90ee22943e3e	해당없음	사람	클라이언트 전용(화면 보�
 93109d78db0c	90ee22943e3e	해당없음	사람	클라이언트 화면에서만 쓴다
 a427f7967bda	88c282341d92	해당없음	사람	클라이언트 화면에서만 쓴다
 fb7681af5b7f	90ee22943e3e	해당없음	사람	클라이언트 화면에서만 쓴다
+2a4d4321d94f	90ee22943e3e	해당없음	사람	클라이언트가 받는 쪽
+3dce3c15a9b3	87847136aaad	해당없음	사람	클라이언트가 받는 쪽
+46299d6f3f91	f525f3169ace	해당없음	사람	클라이언트가 받는 쪽
+494c7d71f5e9	90ee22943e3e	해당없음	사람	클라이언트가 받는 쪽
+4b54c850070b	91932f91bc6a	해당없음	사람	클라이언트가 받는 쪽
+655f640ae1e0	77afad9062df	해당없음	사람	클라이언트가 받는 쪽
+7695a41dcad3	90ee22943e3e	해당없음	사람	클라이언트가 받는 쪽
+89f3c840abab	90ee22943e3e	해당없음	사람	클라이언트가 받는 쪽
+eeca19cb7568	90ee22943e3e	해당없음	사람	클라이언트가 받는 쪽
+f12a3890e7ae	f2ed88ebb3a7	해당없음	사람	클라이언트가 받는 쪽
 4cd9e056ef7c	0c0b1b2e4887	해당없음	사람	한 프로세스 안(통합 서버) 연결용 갈래가 생긴 것뿐이다
 7b455c43376c	40e7a7c9cea8	해당없음	사람	한 프로세스 안(통합 서버) 연결용 갈래가 생긴 것뿐이다
 11138b3cebed	e128a3fba100	해당없음	사람	한 프로세스 안(통합 서버) 연결용이며 전용 서버에는 없다

@@ -33,7 +33,10 @@ public final class ValidateNearbyPoi {
                     mob.getBrain().eraseMemory(memory);
                 } else if (bedIsOccupied(level, pos, mob)) {
                     mob.getBrain().eraseMemory(memory);
-                    if (!bedIsOccupiedByVillager(level, pos)) level.poiManager().release(pos);   // 1.21.4: 자는 주민의 티켓은 두고 온다
+                    if (!bedIsOccupiedByVillager(level, pos)) {
+                        level.poiManager().release(pos);   // 1.21.4: 자는 주민의 티켓은 두고 온다
+                        level.debugPoiChanged(pos);
+                    }
                 }
                 return true;
             }
