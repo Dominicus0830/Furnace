@@ -89,6 +89,9 @@ final class VanillaArgs {
             case ANGLE -> org.domi.furnace.server.command.arguments.AngleArgument.angle();
             case SWIZZLE -> org.domi.furnace.server.command.arguments.SwizzleArgument.swizzle();
             case HEX_COLOR -> org.domi.furnace.server.command.arguments.HexColorArgument.hexColor();
+            case RESOURCE -> org.domi.furnace.server.command.arguments.ResourceArgument.resource(v.registry());
+            // 제안은 클라이언트가 동기화받은 레지스트리로 스스로 한다
+            case RESOURCE_KEY -> org.domi.furnace.server.command.arguments.ResourceKeyArgument.key(v.registry(), List::of);
         };
     }
 
@@ -194,7 +197,7 @@ final class VanillaArgs {
             case COMPONENT, STYLE, UUID, TIME -> raw;
             case MESSAGE -> new Message((MessageArgument.Message) raw);
             case SCOREBOARD_SLOT -> ((DisplaySlot) raw).key();
-            case RESOURCE_LOCATION -> raw.toString();
+            case RESOURCE_LOCATION, RESOURCE, RESOURCE_KEY -> raw.toString();
             case INT_RANGE, FLOAT_RANGE -> new VanillaArg.Range(((MinMaxBounds) raw).min(), ((MinMaxBounds) raw).max());
             case DIMENSION -> {
                 // Paper world(): DimensionArgument#getDimension 처럼 서버에 없는 차원은 argument.dimension.invalid(읽기 오류)

@@ -43,16 +43,24 @@ public final class CommandBuilder {
         /** 바닐라 인자 형과 선택값(VEC3·VEC2 의 가운데 맞춤 0/1, TIME 의 최소 틱). */
         static ArgType vanilla(VanillaArg kind, int option) { return new Vanilla(kind, option); }
 
+        /** 레지스트리 인자(RESOURCE·RESOURCE_KEY). registry 는 "minecraft:enchantment" 꼴. */
+        static ArgType vanillaRegistry(VanillaArg kind, String registry) { return new Vanilla(kind, 0, Objects.requireNonNull(registry, "registry")); }
+
         record Bool() implements ArgType {}
         record Int(int min, int max) implements ArgType {}
         record Dbl(double min, double max) implements ArgType {}
         record Str(Kind kind) implements ArgType { public enum Kind { WORD, QUOTABLE, GREEDY } }
         record Lng(long min, long max) implements ArgType {}
         record Flt(float min, float max) implements ArgType {}
-        record Vanilla(VanillaArg kind, int option) implements ArgType {
+        record Vanilla(VanillaArg kind, int option, String registry) implements ArgType {
             public Vanilla {
                 Objects.requireNonNull(kind, "kind");
+                if ((kind == VanillaArg.RESOURCE || kind == VanillaArg.RESOURCE_KEY) != (registry != null)) {
+                    throw new IllegalArgumentException("only RESOURCE and RESOURCE_KEY take a registry: " + kind);
+                }
             }
+
+            public Vanilla(VanillaArg kind, int option) { this(kind, option, null); }
         }
         record Custom(ArgType client, ArgParser parser) implements ArgType {
             public Custom {

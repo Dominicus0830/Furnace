@@ -99,6 +99,8 @@ class PaperArgumentTypesTest {
                             .then(sub("hm", ArgumentTypes.heightMap(), org.bukkit.HeightMap.class, (v, c) -> v))
                             .then(sub("anchor", ArgumentTypes.entityAnchor(), io.papermc.paper.entity.LookAnchor.class, (v, c) -> v))
                             .then(sub("mirror", ArgumentTypes.templateMirror(), org.bukkit.block.structure.Mirror.class, (v, c) -> v))
+                            .then(sub("ench", ArgumentTypes.resource(io.papermc.paper.registry.RegistryKey.ENCHANTMENT), org.bukkit.enchantments.Enchantment.class, (v, c) -> v.getKey()))
+                            .then(sub("enchkey", (com.mojang.brigadier.arguments.ArgumentType<Object>) (com.mojang.brigadier.arguments.ArgumentType<?>) ArgumentTypes.resourceKey(io.papermc.paper.registry.RegistryKey.ENCHANTMENT), Object.class, (v, c) -> ((io.papermc.paper.registry.TypedKey<?>) v).key()))
                             .then(sub("rot", ArgumentTypes.templateRotation(), org.bukkit.block.structure.StructureRotation.class, (v, c) -> v))
                             .then(sub("slot", ArgumentTypes.scoreboardDisplaySlot(), org.bukkit.scoreboard.DisplaySlot.class, (v, c) -> v.name()))
                             .then(sub("crit", ArgumentTypes.objectiveCriteria(), org.bukkit.scoreboard.Criteria.class, (v, c) -> v.getName()))
@@ -185,6 +187,15 @@ class PaperArgumentTypesTest {
             assertEquals(List.of("color=red"), lines(server, "args color red"));
             assertEquals(List.of("comp=hi"), lines(server, "args comp {\"text\":\"hi\"}"));
             assertEquals(List.of("style=true"), lines(server, "args style {\"bold\":true}"));
+        }
+    }
+
+    @Test
+    void registryArguments() throws Exception {
+        try (FurnaceTestServer server = start()) {
+            assertEquals(List.of("ench=minecraft:sharpness"), lines(server, "args ench sharpness"));
+            assertEquals("Can't find element 'minecraft:nope' of type 'minecraft:enchantment'", lines(server, "args ench nope").get(0).split("\n")[0], "없는 값은 읽기 오류");
+            assertEquals(List.of("enchkey=minecraft:nope"), lines(server, "args enchkey nope"), "키 인자는 있는지 보지 않는다");
         }
     }
 

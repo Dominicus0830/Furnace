@@ -78,7 +78,11 @@ public enum VanillaArg {
     /** 바닐라 SwizzleArgument("xyz" 의 부분 집합). 값은 {@code Set<String>}("x"·"y"·"z"). */
     SWIZZLE,
     /** 바닐라 HexColorArgument("F00"·"FF0000"). 값은 Integer(불투명 ARGB). */
-    HEX_COLOR;
+    HEX_COLOR,
+    /** 바닐라 ResourceArgument(레지스트리 값의 id). 값은 String("minecraft:sharpness" 꼴) — 있는지는 읽는 쪽이 본다. 레지스트리 이름이 필요하다. */
+    RESOURCE,
+    /** 바닐라 ResourceKeyArgument(레지스트리 키). 값은 String. 레지스트리 이름이 필요하다. */
+    RESOURCE_KEY;
 
     /** 엔티티 선택자. 출처의 권한·위치로 푼다. 틀리면 {@link CommandParseException}(문구만, 입력 자리 없음). */
     public interface Selector {

@@ -40,7 +40,6 @@ import org.bukkit.scoreboard.DisplaySlot;
 
 /**
  * Paper API: 바닐라 명령 인자 형. 플러그인 명령 트리(Commands)에 쓰면 클라이언트에는 바닐라 형으로 보이고, 읽은 값은 Bukkit 값으로 바뀐다.
- * resource·resourceKey(레지스트리 값)는 Paper 레지스트리 API(RegistryKey)와 함께 들어온다.
  */
 public final class ArgumentTypes {
 
@@ -162,6 +161,16 @@ public final class ArgumentTypes {
 
     public static ArgumentType<StructureRotation> templateRotation() {
         return provider().templateRotation();
+    }
+
+    /** 레지스트리 키 인자(값이 있는지는 보지 않는다). */
+    public static <T> ArgumentType<TypedKey<T>> resourceKey(final RegistryKey<T> registryKey) {
+        return provider().resourceKey(registryKey);
+    }
+
+    /** 레지스트리 값 인자(없는 id 는 읽기 오류). */
+    public static <T> ArgumentType<T> resource(final RegistryKey<T> registryKey) {
+        return provider().resource(registryKey);
     }
 
     private static VanillaArgumentProvider provider() {

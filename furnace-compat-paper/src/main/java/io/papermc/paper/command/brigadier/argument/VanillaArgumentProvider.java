@@ -101,4 +101,8 @@ interface VanillaArgumentProvider {
     ArgumentType<AxisSet> axes();
 
     ArgumentType<net.kyori.adventure.text.format.TextColor> hexColor();
+
+    <T> ArgumentType<io.papermc.paper.registry.TypedKey<T>> resourceKey(io.papermc.paper.registry.RegistryKey<T> registryKey);
+
+    <T> ArgumentType<T> resource(io.papermc.paper.registry.RegistryKey<T> registryKey);
 }
