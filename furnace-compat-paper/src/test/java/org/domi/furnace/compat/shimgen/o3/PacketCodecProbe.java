@@ -30,7 +30,7 @@ public final class PacketCodecProbe {
         server.tick(1);
         var buffers = RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess());
         clientbound = (StreamCodec) GameProtocols.CLIENTBOUND_TEMPLATE.bind((java.util.function.Function) buffers).codec();
-        serverbound = (StreamCodec) GameProtocols.SERVERBOUND_TEMPLATE.bind((java.util.function.Function) buffers).codec();
+        serverbound = (StreamCodec) GameProtocols.SERVERBOUND_TEMPLATE.bind((java.util.function.Function) buffers, () -> true).codec();
     }
 
     public static void close() {

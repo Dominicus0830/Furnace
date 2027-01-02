@@ -1556,6 +1556,7 @@ M	net/minecraft/world/entity/DropChances	byEquipment	(Lnet/minecraft/world/entit
 C	net/minecraft/world/entity/Entity	1057	java/lang/Object	net/minecraft/network/syncher/SyncedDataHolder,net/minecraft/world/Nameable,net/minecraft/world/level/entity/EntityAccess,net/minecraft/world/scores/ScoreHolder,net/minecraft/core/component/DataComponentGetter	-	-	paper-server-1.21.8
 F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Lnet/minecraft/world/entity/Pose;>;
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
+F	net/minecraft/world/entity/Entity	DATA_TICKS_FROZEN	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/Entity	activatedImmunityTick	J	1	-
 F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
 F	net/minecraft/world/entity/Entity	bb	Lnet/minecraft/world/phys/AABB;	2	-
@@ -1981,6 +1982,7 @@ R	net/minecraft/world/entity/EquipmentTable	lootTable	Lnet/minecraft/resources/R
 R	net/minecraft/world/entity/EquipmentTable	slotDropChances	Ljava/util/Map;	Ljava/util/Map<Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/Float;>;
 C	net/minecraft/world/entity/EquipmentUser	1537	java/lang/Object	-	-	-	paper-server-1.21.8
 C	net/minecraft/world/entity/ExperienceOrb	33	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.21.8
+F	net/minecraft/world/entity/ExperienceOrb	DATA_VALUE	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Integer;>;
 F	net/minecraft/world/entity/ExperienceOrb	age	I	2	-
 F	net/minecraft/world/entity/ExperienceOrb	count	I	1	-
 F	net/minecraft/world/entity/ExperienceOrb	followingPlayer	Lnet/minecraft/world/entity/player/Player;	2	-
@@ -4440,6 +4442,7 @@ M	net/minecraft/world/inventory/ContainerListener	slotChanged	(Lnet/minecraft/wo
 M	net/minecraft/world/inventory/ContainerListener	slotChanged	(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V	1	-
 C	net/minecraft/world/inventory/ContainerSynchronizer	1537	java/lang/Object	-	-	-	paper-server-1.21.8
 Q	net/minecraft/world/inventory/ContainerSynchronizer
+M	net/minecraft/world/inventory/ContainerSynchronizer	createSlot	()Lnet/minecraft/world/inventory/RemoteSlot;	1025	-
 M	net/minecraft/world/inventory/ContainerSynchronizer	sendCarriedChange	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/item/ItemStack;)V	1025	-
 M	net/minecraft/world/inventory/ContainerSynchronizer	sendDataChange	(Lnet/minecraft/world/inventory/AbstractContainerMenu;II)V	1025	-
 M	net/minecraft/world/inventory/ContainerSynchronizer	sendInitialData	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Ljava/util/List;Lnet/minecraft/world/item/ItemStack;[I)V	1025	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;Lnet/minecraft/world/item/ItemStack;[I)V
@@ -4491,6 +4494,11 @@ F	net/minecraft/world/inventory/RecipeBookType	CRAFTING	Lnet/minecraft/world/inv
 F	net/minecraft/world/inventory/RecipeBookType	FURNACE	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 F	net/minecraft/world/inventory/RecipeBookType	SMOKER	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 C	net/minecraft/world/inventory/RecipeCraftingHolder	1537	java/lang/Object	-	-	-	paper-server-1.21.8
+C	net/minecraft/world/inventory/RemoteSlot	1537	java/lang/Object	-	-	-	paper-server-1.21.8
+Q	net/minecraft/world/inventory/RemoteSlot
+M	net/minecraft/world/inventory/RemoteSlot	force	(Lnet/minecraft/world/item/ItemStack;)V	1025	-
+M	net/minecraft/world/inventory/RemoteSlot	matches	(Lnet/minecraft/world/item/ItemStack;)Z	1025	-
+M	net/minecraft/world/inventory/RemoteSlot	receive	(Lnet/minecraft/network/HashedStack;)V	1025	-
 C	net/minecraft/world/inventory/ResultContainer	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/RecipeCraftingHolder	-	-	paper-server-1.21.8
 Q	net/minecraft/world/inventory/ResultContainer
 M	net/minecraft/world/inventory/ResultContainer	<init>	()V	1	-

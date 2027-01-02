@@ -237,7 +237,8 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getHomePosition()Lnet/minecraft/core/BlockPos; -> getRestrictCenter check=entity detached=read
 # 아이템·NBT kind 첫 줄(2026-12-05, K2·K3): isFood = 그 동물의 먹이 태그(바닐라 1.21.1 ItemTags.<동물>_FOOD, 서버 ItemTags.is 같은 태그 이름),
 #   getBucketItemStack = 새 양동이 스택(copy), Tadpole.loadFromBucketTag = 공통 양동이 데이터(NoAI·Silent·NoGravity·Glowing·Invulnerable·Health 숫자) + Age(읽기만 — inout 없음).
-class net.minecraft.world.entity.animal.Cow = entity.Cow kind=entity
+class net.minecraft.world.entity.animal.AbstractCow = entity.Cow kind=entity
+  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity detached=read
 class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity detached=read
 class net.minecraft.world.entity.animal.Chicken = entity.Chicken kind=entity

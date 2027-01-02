@@ -593,6 +593,11 @@ cbf34dbb26f7	5f06338b1b4d	옮김	사람	menu.AbstractContainerMenu#receiveRemote
 d2bd12913fbe	d53cdcbf204e	옮김	사람	menu.AbstractContainerMenu#receiveRemoteSlot
 fcb7ef60216f	a7b1745627a7	옮김	사람	menu.AbstractContainerMenu#receiveRemoteSlot
 a2b8117aa4da	16bda06705e5	옮김	이름	menu.AbstractContainerMenu#setRemoteCarried
+c6ca06d27d04	9e1df6f9bed6	옮김	이름	menu.AbstractContainerMenu#setRemoteSlot
+909289db5895	91836f94aff0	옮김	이름	menu.AbstractContainerMenu#setSynchronizer
+9e67fee22d21	22a762e3e030	옮김	이름	menu.AbstractContainerMenu#synchronizeCarriedToRemote
+1c517e682acb	dc161511121c	옮김	이름	menu.AbstractContainerMenu#synchronizeSlotToRemote
+258efd95cdff	7e795db940ee	옮김	이름	menu.AbstractContainerMenu#transferState
 40e946c8aa89	efa3b60398e8	옮김	사람	menu.AnvilMenu
 59642464ee82	afaf6bc70051	옮김	사람	menu.AnvilMenu
 71f6208a3a1c	7999060d2b51	옮김	사람	menu.AnvilMenu
@@ -1203,6 +1208,7 @@ ed11630c681b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f6d60760304f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f7136f23bf89	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ffdd7c72bf35	-	해당없음	사람	1.21.8 에서 사라져 정리함
+04894e4a79f9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 07f688d354bf	bb20b6c2cbd6	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 f07ae06f8ea9	6c221b6a5c66	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 146d2fd0559f	6f72b29c668c	해당없음	사람	기능 깃발로 꺼진 아이템의 표시를 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
