@@ -132,7 +132,9 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.monster.Pillager> PILLAGER = (EntityType) of(ResourceLocation.withDefaultNamespace("pillager"));
     public static final EntityType<net.minecraft.world.entity.player.Player> PLAYER = (EntityType) of(ResourceLocation.withDefaultNamespace("player"));
     public static final EntityType<net.minecraft.world.entity.animal.PolarBear> POLAR_BEAR = (EntityType) of(ResourceLocation.withDefaultNamespace("polar_bear"));
-    public static final EntityType<net.minecraft.world.entity.projectile.ThrownPotion> POTION = (EntityType) of(ResourceLocation.withDefaultNamespace("potion"));
+    public static final EntityType<net.minecraft.world.entity.projectile.ThrownSplashPotion> SPLASH_POTION = (EntityType) of(ResourceLocation.withDefaultNamespace("splash_potion"));
+    public static final EntityType<net.minecraft.world.entity.projectile.ThrownLingeringPotion> LINGERING_POTION = (EntityType) of(ResourceLocation.withDefaultNamespace("lingering_potion"));
+    public static final EntityType<net.minecraft.world.entity.animal.HappyGhast> HAPPY_GHAST = (EntityType) of(ResourceLocation.withDefaultNamespace("happy_ghast"));
     public static final EntityType<net.minecraft.world.entity.animal.Pufferfish> PUFFERFISH = (EntityType) of(ResourceLocation.withDefaultNamespace("pufferfish"));
     public static final EntityType<net.minecraft.world.entity.animal.Rabbit> RABBIT = (EntityType) of(ResourceLocation.withDefaultNamespace("rabbit"));
     public static final EntityType<net.minecraft.world.entity.monster.Ravager> RAVAGER = (EntityType) of(ResourceLocation.withDefaultNamespace("ravager"));
@@ -188,7 +190,7 @@ class EntityType {
     private static final java.util.Set<String> NO_LOOT_TABLE = java.util.Set.of("area_effect_cloud", "arrow", "block_display", "breeze_wind_charge",
             "chest_minecart", "command_block_minecart", "dragon_fireball", "egg", "ender_pearl", "end_crystal", "evoker_fangs", "experience_bottle", "experience_orb",
             "eye_of_ender", "falling_block", "fireball", "firework_rocket", "furnace_minecart", "glow_item_frame", "hopper_minecart", "interaction", "item", "item_display",
-            "item_frame", "leash_knot", "lightning_bolt", "llama_spit", "marker", "minecart", "ominous_item_spawner", "painting", "potion", "shulker_bullet",
+            "item_frame", "leash_knot", "lightning_bolt", "llama_spit", "marker", "minecart", "ominous_item_spawner", "painting", "splash_potion", "lingering_potion", "shulker_bullet",
             "small_fireball", "snowball", "spawner_minecart", "spectral_arrow", "text_display", "tnt", "tnt_minecart", "trident", "wind_charge", "wither_skull",
             "fishing_bobber");
 

@@ -17,11 +17,11 @@ final class NmsSpawnCodecs {
         return net.minecraft.world.level.SpawnData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, data).result();
     }
 
-    static Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData>> parseList(net.minecraft.nbt.Tag tag) {
+    static Optional<net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData>> parseList(net.minecraft.nbt.Tag tag) {
         return net.minecraft.world.level.SpawnData.LIST_CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).result();
     }
 
-    static Optional<net.minecraft.nbt.Tag> encodeList(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
+    static Optional<net.minecraft.nbt.Tag> encodeList(net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> list) {
         return net.minecraft.world.level.SpawnData.LIST_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, list).result();
     }
 }

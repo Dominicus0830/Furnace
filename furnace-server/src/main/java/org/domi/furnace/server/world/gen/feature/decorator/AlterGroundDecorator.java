@@ -1,7 +1,6 @@
 // vanilla AlterGroundDecorator 포팅 — mega_spruce 계열의 podzol 바닥 치환
 package org.domi.furnace.server.world.gen.feature.decorator;
 
-import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
 import org.domi.furnace.server.world.gen.feature.StateProvider;
@@ -12,17 +11,7 @@ public record AlterGroundDecorator(StateProvider provider) implements TreeDecora
 
     @Override
     public void place(Context context) {
-        List<BlockPos> list = new ArrayList<>();
-        List<BlockPos> roots = context.roots();
-        List<BlockPos> logs = context.logs();
-        if (roots.isEmpty()) {
-            list.addAll(logs);
-        } else if (!logs.isEmpty() && roots.get(0).y() == logs.get(0).y()) {
-            list.addAll(logs);
-            list.addAll(roots);
-        } else {
-            list.addAll(roots);
-        }
+        List<BlockPos> list = TreeFeature.lowestTrunkOrRoot(context.roots(), context.logs());
         if (list.isEmpty()) return;
 
         int y = list.get(0).y();

@@ -15,25 +15,25 @@ public class DetectedVersion implements WorldVersion {
     private DetectedVersion() {}
 
     @Override
-    public DataVersion getDataVersion() { return new DataVersion(SharedConstants.WORLD_VERSION, SharedConstants.SERIES); }
+    public DataVersion dataVersion() { return new DataVersion(SharedConstants.WORLD_VERSION, SharedConstants.SERIES); }
 
     @Override
-    public String getId() { return SharedConstants.VERSION_STRING; }
+    public String id() { return SharedConstants.VERSION_STRING; }
 
     @Override
-    public String getName() { return SharedConstants.VERSION_STRING; }
+    public String name() { return SharedConstants.VERSION_STRING; }
 
     @Override
-    public int getProtocolVersion() { return SharedConstants.getProtocolVersion(); }
+    public int protocolVersion() { return SharedConstants.getProtocolVersion(); }
 
     @Override
-    public java.util.Date getBuildTime() { return BUILD_TIME; }
+    public java.util.Date buildTime() { return BUILD_TIME; }
 
     @Override
-    public boolean isStable() { return true; }
+    public boolean stable() { return true; }
 
     @Override
-    public int getPackVersion(net.minecraft.server.packs.PackType type) {
+    public int packVersion(net.minecraft.server.packs.PackType type) {
         return type == net.minecraft.server.packs.PackType.SERVER_DATA ? SharedConstants.DATA_PACK_FORMAT : SharedConstants.RESOURCE_PACK_FORMAT;
     }
 

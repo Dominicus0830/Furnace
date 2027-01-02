@@ -1102,6 +1102,18 @@ class Entity {
      */
     public void furnaceClearContent() { furnaceEdit("Clearable#clearContent", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ClearContent()); }
 
+    /** 바닐라 1.21.5 {@code DataComponentGetter}: 엔티티에 붙은 이름과 custom_data. 종류마다의 변종은 하위 클래스가 더한다. */
+    @SuppressWarnings("unchecked")
+    public <T> T get(net.minecraft.core.component.DataComponentType<? extends T> type) {
+        if (type == net.minecraft.core.component.DataComponents.CUSTOM_NAME) {
+            var name = getBukkitEntity().customName();
+            return name == null ? null : (T) io.papermc.paper.adventure.PaperAdventure.asVanilla(name);
+        }
+        if (type != net.minecraft.core.component.DataComponents.CUSTOM_DATA) return null;
+        var tag = saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        return (T) net.minecraft.world.item.component.CustomData.of(tag.getCompound("data"));
+    }
+
     /** 바닐라 {@code saveWithoutId(tag)}: "id" 없는 저장 NBT 를 tag 에 넣고 tag 를 돌려준다(/data get entity 와 같은 내용). */
     public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");

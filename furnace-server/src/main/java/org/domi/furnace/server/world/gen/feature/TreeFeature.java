@@ -116,11 +116,25 @@ public final class TreeFeature implements ConfiguredFeature {
 
     // vanilla Sets.newHashSet() 증분 삽입(용량 16에서 시작해 요소별 add)을 재현한 뒤 Y만으로 stable sort.
     // new HashSet<>(collection) 생성자는 초기 테이블 크기가 달라져 순회 순서가 어긋나므로 쓰지 않는다.
-    private static List<BlockPos> vanillaContextOrder(List<BlockPos> placed) {
+    static List<BlockPos> vanillaContextOrder(List<BlockPos> placed) {
         HashSet<BlockPos> set = new HashSet<>();
         for (BlockPos pos : placed) set.add(pos);
         List<BlockPos> list = new ArrayList<>(set);
         list.sort(Comparator.comparingInt(BlockPos::y));
+        return list;
+    }
+
+    /** 바닐라 getLowestTrunkOrRootOfTree — 뿌리가 없으면 통나무, 같은 높이면 둘 다, 아니면 뿌리. */
+    public static List<BlockPos> lowestTrunkOrRoot(List<BlockPos> roots, List<BlockPos> logs) {
+        List<BlockPos> list = new ArrayList<>();
+        if (roots.isEmpty()) {
+            list.addAll(logs);
+        } else if (!logs.isEmpty() && roots.get(0).y() == logs.get(0).y()) {
+            list.addAll(logs);
+            list.addAll(roots);
+        } else {
+            list.addAll(roots);
+        }
         return list;
     }
 
@@ -354,61 +368,46 @@ public final class TreeFeature implements ConfiguredFeature {
         return PLANE_HORIZONTAL[random.nextInt(4)];
     }
 
-    // vanilla TreeFeature.validTreePos == isAir || is(#minecraft:replaceable_by_trees).
-    // 태그 구성원(data/minecraft/tags/block/replaceable_by_trees.json, 1.21.1 —
-    // worldgen-oracle/OracleMain 바인딩과 동일 목록): leaves(전종)·water·short_grass·fern·
-    // dead_bush·seagrass·tall_seagrass·vine·glow_lichen·sunflower/lilac/rose_bush/peony/
-    // tall_grass/large_fern·pitcher_plant·warped_roots·nether_sprouts·crimson_roots·hanging_roots.
-    // leaves는 의도적으로 제외 — isLeaves(state)를 추가하면 (51532,5,7) 169→364, (1234,-49,-20)
-    // 541→692로 fixture mismatch가 오히려 증가함을 A/B 측정으로 확인(round 5, round7에서 round6의
-    // 9-grid spill 순서 수정 이후 재측정해도 동일 회귀 재현 — round5 가설이었던 "그 순서 버그"는
-    // 9-grid spill 순서가 아닌 다른 원인이므로 아직 미해결. result7.md 참조). 그 근본 원인을
-    // 먼저 잡기 전까지는 leaves 포함을 보류한다.
+    // 바닐라 TreeFeature.validTreePos: isAir || #minecraft:replaceable_by_trees(잎·작은 꽃·물·풀 따위).
     public static boolean validTreePos(FeatureWorldView view, BlockPos pos, TreeConfig config) {
         int state = view.getBlock(pos.x(), pos.y(), pos.z());
-        return isAir(state)
-            || isWater(state)
-            || isLeaves(state)
-            || isReplaceableByTreesPlant(state);
+        return validTreeState(state);
     }
 
-    private static boolean isReplaceableByTreesPlant(int stateId) {
-        return stateId == StateIds.SHORT_GRASS
-            || stateId == StateIds.FERN
-            || stateId == StateIds.DEAD_BUSH
-            || stateId == StateIds.SEAGRASS
-            || (stateId >= StateIds.TALL_SEAGRASS_FIRST && stateId <= StateIds.TALL_SEAGRASS_LAST)
-            || (stateId >= StateIds.VINE_FIRST && stateId <= StateIds.VINE_LAST)
-            || (stateId >= StateIds.GLOW_LICHEN_FIRST && stateId <= StateIds.GLOW_LICHEN_LAST)
-            || (stateId >= StateIds.TALL_FLOWERS_FIRST && stateId <= StateIds.TALL_FLOWERS_LAST) // sunflower·lilac·rose_bush·peony·tall_grass·large_fern
-            || (stateId >= StateIds.PITCHER_PLANT_FIRST && stateId <= StateIds.PITCHER_PLANT_LAST)
-            || stateId == StateIds.WARPED_ROOTS
-            || stateId == StateIds.NETHER_SPROUTS
-            || stateId == StateIds.CRIMSON_ROOTS
-            || (stateId >= StateIds.HANGING_ROOTS_FIRST && stateId <= StateIds.HANGING_ROOTS_LAST);
+    public static boolean validTreeState(int state) {
+        return isAir(state) || isWater(state) || isLeaves(state) || inTag("minecraft:replaceable_by_trees", state);
     }
 
     public static boolean isWater(int stateId) {
         return stateId >= WATER_MIN_STATE && stateId <= WATER_MAX_STATE;
     }
 
-    private record LogTable(List<String> blocks, boolean[] states) {}
+    private record TagTable(List<String> blocks, boolean[] states) {}
 
-    private static volatile LogTable logTable;
+    private static final java.util.concurrent.ConcurrentHashMap<String, TagTable> TAG_TABLES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** #logs 소속 state 표. 데이터 팩 리로드로 태그가 바뀌면 다시 만든다(바닐라는 태그를 그때그때 읽는다). */
-    public static boolean isLog(int state) { return logStates()[state]; }
+    /** #logs 소속 state. */
+    public static boolean isLog(int state) { return tagStates("minecraft:logs")[state]; }
 
-    private static boolean[] logStates() {
-        List<String> blocks = BlockTags.get().blocksOf("minecraft:logs");
-        LogTable t = logTable;
+    private static boolean[] logStates() { return tagStates("minecraft:logs"); }
+
+    /** 그 블록 태그에 든 state 인가. */
+    public static boolean inTag(String tag, int state) {
+        boolean[] t = tagStates(tag);
+        return state >= 0 && state < t.length && t[state];
+    }
+
+    /** 태그별 state 표. 데이터 팩 리로드로 태그가 바뀌면 다시 만든다(바닐라는 태그를 그때그때 읽는다). */
+    private static boolean[] tagStates(String tag) {
+        List<String> blocks = BlockTags.get().blocksOf(tag);
+        TagTable t = TAG_TABLES.get(tag);
         if (t == null || t.blocks() != blocks) {
             org.domi.furnace.server.world.BlockRegistry r = org.domi.furnace.server.world.BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
             boolean[] states = new boolean[r.totalStateCount()];
             for (String b : blocks) {
                 for (int s : r.stateIdsForBlock(b)) states[s] = true;
             }
-            logTable = t = new LogTable(blocks, states);
+            TAG_TABLES.put(tag, t = new TagTable(blocks, states));
         }
         return t.states();
     }

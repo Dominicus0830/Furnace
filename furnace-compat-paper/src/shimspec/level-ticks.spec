@@ -13,6 +13,9 @@ ref net.minecraft.world.ticks.ScheduledTick
   priority()Lnet/minecraft/world/ticks/TickPriority;
   <init>(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;JLnet/minecraft/world/ticks/TickPriority;J)V
 # 청크마다의 예약 틱(LevelChunk.getBlockTicks·getFluidTicks, 2026-12-23) — 로드된 청크는 서버 큐의 보기(NmsChunkTicks), 저장된 청크는 Paper 몸통 그대로
+ref net.minecraft.world.ticks.SavedTick
+  codec
+  filterTickListForChunk
 ref net.minecraft.world.ticks.LevelChunkTicks
   <init>()V
   <init>(Ljava/util/List;)V
@@ -25,9 +28,7 @@ ref net.minecraft.world.ticks.LevelChunkTicks
   getAll
   count
   pack(J)Ljava/util/List;
-  save(JLjava/util/function/Function;)Lnet/minecraft/nbt/ListTag;
   unpack
-  load
 # 게임 이벤트 듣는 이(LevelChunk.getListenerRegistry, 2026-12-23) — 서버 구역 목록의 보기(NmsGameEventRegistry)
 ref net.minecraft.world.level.gameevent.GameEventListenerRegistry
   isEmpty
@@ -59,8 +60,7 @@ ref net.minecraft.world.level.timers.TimerQueue
   tick
 ref net.minecraft.world.level.timers.TimerCallbacks
   SERVER_CALLBACKS
-  serialize
-  deserialize
+  codec()Lcom/mojang/serialization/Codec;
 ref net.minecraft.world.level.timers.TimerCallback
 # level.dat 의 Data 묶음 읽기·쓰기(PrimaryLevelData.parse·createTag, 2026-12-23)
 ref net.minecraft.world.level.storage.LevelVersion

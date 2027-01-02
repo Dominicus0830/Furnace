@@ -1,14 +1,13 @@
 package org.domi.furnace.compat.nms;
 
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ItemBasedSteering;
 import net.minecraft.world.entity.Mob;
 
 /**
- * 바닐라 {@code Pig.steering}·{@code Strider.steering}(2026-12-19): 월드에 있는 돼지·스트라이더의 막대 가속 상태(안장·가속 시간·{@code boosting}·{@code boostTime})는
- * 서버 ItemBasedSteering 가 들고 있고, 이 보기는 공개 메서드를 전부 그 서버 객체로 넘긴다({@code EntityEdit.OnSteering} — 몹 주인 스레드에서 한 번에 하나).
- * 공개 필드 {@code boosting}·{@code boostTime} 은 명세 {@code => bound} 줄로 서버 필드에 닿는다. 생성자는 껍데기의 Paper 몸통(칸 세 개를 저장만 한다 — 쓰지 않는다).
+ * 바닐라 {@code Pig.steering}·{@code Strider.steering}(2026-12-19): 월드에 있는 돼지·스트라이더의 막대 가속 상태(가속 시간·{@code boosting}·{@code boostTime})는
+ * 서버 ItemBasedSteering 가 들고 있고(안장은 1.21.5 부터 장비 칸이다), 이 보기는 공개 메서드를 전부 그 서버 객체로 넘긴다({@code EntityEdit.OnSteering} — 몹 주인 스레드에서 한 번에 하나).
+ * 공개 필드 {@code boosting}·{@code boostTime} 은 명세 {@code => bound} 줄로 서버 필드에 닿는다. 생성자는 껍데기의 Paper 몸통(칸 두 개를 저장만 한다 — 쓰지 않는다).
  * 월드 밖 돼지·스트라이더는 샌드박스 엔티티의 상태를 읽고, 쓰기는 기록해 넣을 때 다시 한다.
  */
 public final class NmsLinkedSteering extends ItemBasedSteering implements NmsBoundView {
@@ -16,7 +15,7 @@ public final class NmsLinkedSteering extends ItemBasedSteering implements NmsBou
     private final Mob mob;
 
     public NmsLinkedSteering(Mob mob) {
-        super(null, null, null);
+        super(null, null);
         this.mob = mob;
     }
 
@@ -60,23 +59,4 @@ public final class NmsLinkedSteering extends ItemBasedSteering implements NmsBou
 
     @Override
     public float boostFactor() { return (Float) edit("boostFactor", "factor", 0); }
-
-    @Override
-    public int boostTimeTotal() { return (Integer) edit("boostTimeTotal", "total", 0); }
-
-    @Override
-    public void setBoostTicks(int ticks) { edit("setBoostTicks", "setTicks", ticks); }
-
-    /** 바닐라 {@code addAdditionalSaveData}: {@code Saddle} 불리언. */
-    @Override
-    public void addAdditionalSaveData(CompoundTag tag) { tag.putBoolean("Saddle", hasSaddle()); }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag tag) { setSaddle(tag.getBoolean("Saddle")); }
-
-    @Override
-    public void setSaddle(boolean saddled) { edit("setSaddle", "setSaddle", saddled ? 1 : 0); }
-
-    @Override
-    public boolean hasSaddle() { return (Boolean) edit("hasSaddle", "saddle", 0); }
 }

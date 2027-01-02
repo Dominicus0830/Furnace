@@ -33,14 +33,13 @@ public final class NmsBlockEntityMisc {
 
     /** 장식 넷(뒤·왼·오른·앞, 벽돌은 장식 없음). */
     public static PotDecorations decorations(BlockEntity be) {
-        return NmsBlockEntityState.same(be, SHERDS, sherds(be), ids -> PotDecorations.load(
-                (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(new org.domi.furnace.api.nbt.NbtCompound().putList("sherds", names(ids)))));
+        return NmsBlockEntityState.same(be, SHERDS, sherds(be), ids -> new PotDecorations(sherd(ids, 0), sherd(ids, 1), sherd(ids, 2), sherd(ids, 3)));
     }
 
-    private static NbtList names(List<String> ids) {
-        NbtList l = new NbtList();
-        for (String s : ids) l.add(s);
-        return l;
+    /** 바닐라 PotDecorations.getItem: 벽돌과 없는 칸은 장식 없음. */
+    private static java.util.Optional<net.minecraft.world.item.Item> sherd(List<String> ids, int i) {
+        if (i >= ids.size() || ids.get(i).equals("minecraft:brick")) return java.util.Optional.empty();
+        return java.util.Optional.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.ResourceLocation.parse(ids.get(i))));
     }
 
     @SuppressWarnings("unchecked")
@@ -56,7 +55,11 @@ public final class NmsBlockEntityMisc {
     public static void decorations(BlockEntity be, PotDecorations v) {
         List<String> ids = new ArrayList<>(4);
         for (Item i : v.ordered()) ids.add(NmsBlockEntityState.itemId(i));
-        NmsBlockEntityState.write(be, SHERDS, ids, n -> n.putList("sherds", names(ids)));
+        NmsBlockEntityState.write(be, SHERDS, ids, n -> {
+            NbtList l = new NbtList();
+            for (String id : ids) l.add(id);
+            n.putList("sherds", l);
+        });
         NmsBlockEntityState.remember(be, SHERDS, sherds(be), v);
     }
 
@@ -148,12 +151,15 @@ public final class NmsBlockEntityMisc {
         }
     }
 
-    public static UUID conduitTarget(BlockEntity be) {
-        return (UUID) NmsBlockEntityState.read(be, "ConduitBlockEntity#destroyTargetUUID", n -> n.get("Target") instanceof int[] a && a.length == 4
+    /** 전달체가 때리는 생물의 참조(서버는 UUID 로 든다 — 없으면 null). */
+    public static net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity> conduitTarget(BlockEntity be) {
+        UUID id = (UUID) NmsBlockEntityState.read(be, "ConduitBlockEntity#destroyTargetUUID", n -> n.get("Target") instanceof int[] a && a.length == 4
                 ? new UUID((long) a[0] << 32 | a[1] & 0xffffffffL, (long) a[2] << 32 | a[3] & 0xffffffffL) : null);
+        return id == null ? null : new net.minecraft.world.entity.EntityReference<>(id);
     }
 
-    public static void conduitTarget(BlockEntity be, UUID v) {
+    public static void conduitTarget(BlockEntity be, net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity> ref) {
+        UUID v = ref == null ? null : ref.getUUID();
         NmsBlockEntityState.write(be, "ConduitBlockEntity#destroyTargetUUID", v, n -> {
             if (v == null) n.remove("Target");
             else {

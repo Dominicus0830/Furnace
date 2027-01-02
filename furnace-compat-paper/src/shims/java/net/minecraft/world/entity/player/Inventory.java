@@ -8,24 +8,26 @@ import net.minecraft.world.Nameable;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 플레이어 인벤토리(Mojang 이름 shim). 칸 번호는 바닐라와 같다: 0..8 핫바, 9..35 주, 36..39 발·다리·가슴·머리, 40 왼손(41칸).
+ * 플레이어 인벤토리(Mojang 이름 shim). 칸 번호는 바닐라와 같다: 0..8 핫바, 9..35 주, 36..39 발·다리·가슴·머리, 40 왼손, 41 동물 갑옷, 42 안장(43칸).
  *
  * <p>두 가지 인벤토리가 있다. <b>접속한 플레이어의 것</b>({@code player.getInventory()})은 서버의 인벤토리를 그대로 비춘다 — 칸을 읽으면 그 칸의 살아 있는 스택(고치면 그
  * 칸에 되쓴다, 손 칸과 같은 규칙)이고 쓰기는 아무 스레드에서나 된다(서버 인벤토리의 잠금 안에서 일어난다). 그 칸에 놓인 스택 <i>객체</i>가 같은지(참조 비교)는 바닐라와 달리
  * 보장하지 않는다(읽을 때마다 새 보기). <b>바닐라 생성자로 만든 것</b>({@code new Inventory(player)})은 어느 서버 인벤토리와도 이어지지 않은 제 칸을 들고, 스택 객체를
  * 그대로 든다(월드에 없는 플레이어의 인벤토리도 이쪽이다).
  *
- * <p>{@code selected} 는 고른 핫바 칸을 비춘 공개 필드다. 이 인벤토리의 메서드가 불릴 때마다 서버 값으로 맞추고, 플레이어 코드가 필드에 직접 쓴 값은 다음 메서드 호출 때
- * 서버에 알린다(바닐라는 필드를 바로 읽는다 — 서버에서 바뀐 값은 다음 호출·{@code getInventory()} 때 보인다).
+ * <p>{@code selected} 는 고른 핫바 칸을 비춘 필드다. 이 인벤토리의 메서드가 불릴 때마다 서버 값으로 맞추고, 리플렉션으로 이 필드에 쓴 값은
+ * 다음 메서드 호출 때 서버에 알린다.
  */
 class Inventory {
 
     public static final int POP_TIME_DURATION = 5;
     public static final int INVENTORY_SIZE = 36;
     public static final int SLOT_OFFHAND = 40;
+    public static final int SLOT_BODY_ARMOR = 41;
+    public static final int SLOT_SADDLE = 42;
     public static final int NOT_FOUND_INDEX = -1;
 
-    private static final int SIZE = 41;
+    private static final int SIZE = 43;
 
     /** 칸을 어디에 두는가: 서버 인벤토리(접속한 플레이어) 또는 제 칸. */
     private interface Store {
@@ -53,39 +55,38 @@ class Inventory {
     }
 
     private final Store store;
-    public final NonNullList<ItemStack> items;
-    public final NonNullList<ItemStack> armor;
-    public final NonNullList<ItemStack> offhand;
-    /** Paper {@code compartments}: 가방·방어구·왼손 세 칸 목록(이 순서, 바닐라와 같다). 칸 객체는 위 세 보기 그대로다. */
-    public final java.util.List<NonNullList<ItemStack>> compartments;
-    public int selected;
+    private final NonNullList<ItemStack> items;
+    /** 방어구·왼손·동물 갑옷·안장 칸(Paper 몸통이 읽는다). */
+    private final net.minecraft.world.entity.EntityEquipment equipment;
+    private int selected;
     public final Player player;
     /** 마지막으로 서버와 맞춘 selected(필드를 직접 쓴 것과 서버가 바꾼 것을 가른다). */
     private int publishedSelected;
     private volatile java.util.concurrent.CompletableFuture<Void> pendingHeld;
 
-    /** 바닐라 생성자: 어느 서버 인벤토리와도 이어지지 않은 제 칸의 인벤토리. */
-    public Inventory(Player player) {
-        this(player, new LocalStore());
+    /** 바닐라 생성자: 가방 36칸은 어느 서버 인벤토리와도 이어지지 않은 제 칸, 나머지 칸은 받은 장비 묶음. */
+    public Inventory(Player player, net.minecraft.world.entity.EntityEquipment equipment) {
+        this(player, new LocalStore(java.util.Objects.requireNonNull(equipment, "equipment")), equipment);
     }
 
-    private Inventory(Player player, Store store) {
+    /** 호환 모듈 전용 — 월드에 없는 플레이어의 인벤토리(모든 칸이 제 칸). */
+    public static Inventory furnaceLocal(Player player) { return new Inventory(player, new LocalStore(null), player.furnaceEquipment()); }
+
+    private Inventory(Player player, Store store, net.minecraft.world.entity.EntityEquipment equipment) {
         this.player = java.util.Objects.requireNonNull(player, "player");
         this.store = store;
         this.items = new View(0, INVENTORY_SIZE);
-        this.armor = new View(INVENTORY_SIZE, 4);
-        this.offhand = new View(INVENTORY_SIZE + 4, 1);
-        this.compartments = java.util.List.of(this.items, this.armor, this.offhand);
+        this.equipment = equipment;
         Integer held = store.heldSlot();
         this.selected = this.publishedSelected = held == null ? 0 : held;
     }
 
     /** 호환 모듈 전용 — 접속한 플레이어의 서버 인벤토리를 비추는 인벤토리. */
     public static Inventory furnaceLive(Player player, org.domi.furnace.api.entity.Player handle) {
-        return new Inventory(player, new LiveStore(handle));
+        return new Inventory(player, new LiveStore(handle), player.furnaceEquipment());
     }
 
-    /** items·armor·offhand: 칸을 이 인벤토리의 번호로 읽고 쓰는 고정 크기 목록(바닐라 NonNullList 필드). */
+    /** items: 칸을 이 인벤토리의 번호로 읽고 쓰는 고정 크기 목록(바닐라 NonNullList 필드). */
     private final class View extends NonNullList<ItemStack> {
         private final int base;
         private final int size;
@@ -182,12 +183,25 @@ class Inventory {
         return true;
     }
 
-    public ItemStack getSelected() {
+    public int getSelectedSlot() {
+        sync();
+        return selected;
+    }
+
+    /** Paper: 범위 밖이면 거절하고, 아니면 칸을 바꾼다 — 서버에는 다음 읽기를 기다리지 않고 바로 알린다. */
+    public void setSelectedSlot(int slot) {
+        if (!isHotbarSlot(slot)) throw new IllegalArgumentException("Invalid selected slot");
+        sync();
+        selected = slot;
+        sync();
+    }
+
+    public NonNullList<ItemStack> getNonEquipmentItems() { return items; }
+
+    public ItemStack getSelectedItem() {
         sync();
         return isHotbarSlot(selected) ? store.get(selected) : ItemStack.EMPTY;
     }
-
-    public ItemStack getArmor(int index) { return armor.get(index); }
 
     /** 바닐라 add(ItemStack): 합치고 빈 칸에 넣는다. 다 못 넣으면 스택에 나머지 개수만 남고 거짓(하나라도 들어갔으면 참 — 크리에이티브면 아무것도 못 넣어도 참). */
     /**
@@ -275,12 +289,12 @@ class Inventory {
 
     // ------------------------------------------------------------------ 칸 저장소
 
-    /** 인벤토리 번호 → 플레이어 창 칸(0..8 → 36..44, 9..35 → 9..35, 36..39 → 8..5, 40 → 45). */
+    /** 인벤토리 번호 → 플레이어 창 칸(0..8 → 36..44, 9..35 → 9..35, 36..39 → 8..5, 40 → 45). 동물 갑옷·안장 칸은 창에 없다(-1). */
     public static int windowSlot(int index) {
         if (index < 9) return 36 + index;
         if (index < 36) return index;
         if (index < 40) return 8 - (index - 36);
-        return 45;
+        return index == SLOT_OFFHAND ? 45 : -1;
     }
 
     private static final class LiveStore implements Store {
@@ -291,14 +305,22 @@ class Inventory {
         private static org.domi.furnace.api.internal.ChunkInternals bridge() { return org.domi.furnace.compat.nms.NmsChunks.bridge(); }
 
         @Override
-        public ItemStack get(int index) { return ItemStack.liveSlot(handle, windowSlot(index)); }
+        public ItemStack get(int index) {
+            int ws = windowSlot(index);
+            return ws < 0 ? ItemStack.EMPTY : ItemStack.liveSlot(handle, ws);
+        }
 
         @Override
-        public void set(int index, ItemStack stack) { bridge().setWindowSlotNow(handle, windowSlot(index), stack.furnaceValue()); }
+        public void set(int index, ItemStack stack) {
+            int ws = windowSlot(index);
+            if (ws >= 0) bridge().setWindowSlotNow(handle, ws, stack.furnaceValue());
+            else if (!stack.isEmpty()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Inventory#setItem", "a player has no body armor or saddle slot on the server");
+        }
 
         @Override
         public ItemStack take(int index, int amount) {
             int ws = windowSlot(index);
+            if (ws < 0) return ItemStack.EMPTY;
             while (true) {
                 var cur = bridge().windowSlotNow(handle, ws);
                 if (cur.isEmpty()) return ItemStack.EMPTY;
@@ -329,7 +351,21 @@ class Inventory {
     private static final class LocalStore implements Store {
         private final ItemStack[] slots = new ItemStack[SIZE];
 
-        LocalStore() { java.util.Arrays.fill(slots, ItemStack.EMPTY); }
+        /** 36번부터의 칸을 맡는 장비 묶음(null 이면 모든 칸이 제 칸). */
+        private final net.minecraft.world.entity.EntityEquipment equipment;
+
+        LocalStore(net.minecraft.world.entity.EntityEquipment equipment) {
+            this.equipment = equipment;
+            java.util.Arrays.fill(slots, ItemStack.EMPTY);
+        }
+
+        private static net.minecraft.world.entity.EquipmentSlot slotOf(int index) {
+            for (var s : net.minecraft.world.entity.EquipmentSlot.values()) {
+                if (s.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR && s.getIndex(INVENTORY_SIZE) == index) return s;
+            }
+            return index == SLOT_OFFHAND ? net.minecraft.world.entity.EquipmentSlot.OFFHAND
+                    : index == SLOT_BODY_ARMOR ? net.minecraft.world.entity.EquipmentSlot.BODY : net.minecraft.world.entity.EquipmentSlot.SADDLE;
+        }
 
         private int timesChanged;
 
@@ -340,17 +376,20 @@ class Inventory {
         public synchronized void changed() { timesChanged++; }
 
         @Override
-        public synchronized ItemStack get(int index) { return slots[index]; }
+        public synchronized ItemStack get(int index) { return equipment != null && index >= INVENTORY_SIZE ? equipment.get(slotOf(index)) : slots[index]; }
 
         @Override
-        public synchronized void set(int index, ItemStack stack) { slots[index] = stack; }
+        public synchronized void set(int index, ItemStack stack) {
+            if (equipment != null && index >= INVENTORY_SIZE) equipment.set(slotOf(index), stack);
+            else slots[index] = stack;
+        }
 
         @Override
         public synchronized ItemStack take(int index, int amount) {
-            ItemStack cur = slots[index];
+            ItemStack cur = get(index);
             if (cur.isEmpty()) return ItemStack.EMPTY;
             if (amount >= cur.getCount()) {
-                slots[index] = ItemStack.EMPTY;
+                set(index, ItemStack.EMPTY);
                 return cur;
             }
             return cur.split(amount);
@@ -367,7 +406,7 @@ class Inventory {
             for (int i = 0; i < INVENTORY_SIZE; i++) order[2 + i] = i;
             for (int idx : order) {
                 if (rest.isEmpty()) break;
-                ItemStack cur = slots[idx];
+                ItemStack cur = get(idx);
                 if (cur.isEmpty() || !ItemStack.isSameItemSameComponents(cur, rest) || max <= 1 || cur.getCount() >= max) continue;
                 int put = Math.min(rest.getCount(), max - cur.getCount());
                 cur.grow(put);
