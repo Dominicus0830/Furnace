@@ -82,7 +82,7 @@ class DataComponentApiTest {
 
     @Test
     void everyTypeStoresAndReadsBack() {
-        assertEquals(96, Registry.DATA_COMPONENT_TYPE.stream().count());
+        assertEquals(88, Registry.DATA_COMPONENT_TYPE.stream().count());
         Set<DataComponentType> seen = new java.util.HashSet<>();
         Component text = Component.text("이름", NamedTextColor.RED);
         ItemStack apple = new ItemStack(Material.APPLE, 3);
@@ -161,7 +161,7 @@ class DataComponentApiTest {
         roundTrip(seen, DataComponentTypes.POT_DECORATIONS, PotDecorations.potDecorations(ItemType.ANGLER_POTTERY_SHERD, null, null, ItemType.ARCHER_POTTERY_SHERD));
         roundTrip(seen, DataComponentTypes.CONTAINER_LOOT, SeededContainerLoot.seededContainerLoot(Key.key("minecraft:chests/simple_dungeon"), 42));
 
-        for (DataComponentType.NonValued marker : List.of(DataComponentTypes.UNBREAKABLE, DataComponentTypes.CREATIVE_SLOT_LOCK,
+        for (DataComponentType.NonValued marker : List.of(DataComponentTypes.UNBREAKABLE,
                 DataComponentTypes.INTANGIBLE_PROJECTILE, DataComponentTypes.GLIDER)) {
             ItemStack s = new ItemStack(Material.PAPER);
             s.setData(marker);

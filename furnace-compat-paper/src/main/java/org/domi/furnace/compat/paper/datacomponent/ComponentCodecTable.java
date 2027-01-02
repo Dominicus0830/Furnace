@@ -31,7 +31,6 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.util.TriState;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
@@ -55,6 +54,9 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.NbtList;
+import org.domi.furnace.api.item.ItemComponent;
+import org.domi.furnace.api.item.ItemComponents;
+import org.domi.furnace.api.item.ItemSupport;
 import org.domi.furnace.compat.paper.AdventureBridge;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.CompatTags;
@@ -100,8 +102,12 @@ final class ComponentCodecTable {
     private static boolean flag(NbtCompound c, String key, boolean fallback) { return c.contains(key) ? c.getBoolean(key) : fallback; }
 
     private static <T> NbtList list(Iterable<T> values, Function<T, Object> write) {
+        List<Object> written = new ArrayList<>();
+        for (T v : values) written.add(write.apply(v));
+        // NBT 목록은 한 종류만 담는다: 글자만인 글(String)과 꾸민 글(compound)이 섞이면 글자를 {text:…} 로 올린다.
+        boolean mixed = written.stream().anyMatch(o -> o instanceof NbtCompound) && written.stream().anyMatch(o -> o instanceof String);
         NbtList out = new NbtList();
-        for (T v : values) out.add(write.apply(v));
+        for (Object o : written) out.add(mixed && o instanceof String str ? of("text", str) : o);
         return out;
     }
 
@@ -134,9 +140,18 @@ final class ComponentCodecTable {
 
     private static <E extends Enum<E>> E upper(Class<E> type, String name) { return Enum.valueOf(type, name.toUpperCase(Locale.ROOT)); }
 
-    private static Object text(Component c) { return AdventureBridge.text(c).toJson(); }
+    /** 글 → 저장 태그(1.21.5+ 는 JSON 문자열이 아니라 NBT: 글자만이면 String, 아니면 compound). 서버 코덱은 아이템 API 로 빌려 쓴다. */
+    private static Object text(Component c) {
+        var s = ItemSupport.get().set(textHolder(), ItemComponents.CUSTOM_NAME, AdventureBridge.text(c));
+        return org.domi.furnace.api.nbt.Snbt.parse(s.components().get("minecraft:custom_name"));
+    }
 
-    private static Component component(Object json) { return GsonComponentSerializer.gson().deserialize((String) json); }
+    private static Component component(Object tag) {
+        var s = ItemSupport.get().set(textHolder(), ItemComponent.raw("custom_name"), org.domi.furnace.api.nbt.Snbt.write(tag));
+        return AdventureBridge.component(ItemSupport.get().get(s, ItemComponents.CUSTOM_NAME));
+    }
+
+    private static org.domi.furnace.api.item.ItemStack textHolder() { return new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1); }
 
     private static Object stack(ItemStack s) { return ItemNbtCodec.toNbt(CompatItems.toFurnace(s)); }
 

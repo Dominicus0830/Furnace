@@ -124,9 +124,8 @@ class BukkitValueTypesTest {
             assertEquals(Integer.parseInt(p[2]), a.getBlockHeight(), p[0]);
             assertSame(a, Art.getById(a.getId()));
         }
-        assertSame(Art.KEBAB, Art.getById(0));   // 번호는 1.21.1 Bukkit 과 같다
-        assertSame(Art.BAROQUE, Art.getById(30));
-        assertSame(Art.TIDES, Art.getById(49));
+        assertSame(Art.ALBAN, Art.getById(0));   // 번호는 Paper 처럼 레지스트리 순서(id 알파벳)
+        assertSame(Art.ALBAN, Art.values()[0]);
         assertSame(Art.KEBAB, Art.getByName("kebab"));
     }
 

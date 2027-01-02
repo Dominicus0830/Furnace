@@ -43,7 +43,7 @@ class BukkitDamageCauseTest {
         pig = server.await(server.overworld().spawnEntity("minecraft:pig", player.location()));
         arrow = server.await(server.overworld().spawnEntity("minecraft:arrow", player.location()));
         tnt = server.await(server.overworld().spawnEntity("minecraft:tnt", player.location()));
-        potion = server.await(server.overworld().spawnEntity("minecraft:potion", player.location()));
+        potion = server.await(server.overworld().spawnEntity("minecraft:splash_potion", player.location()));
         Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
             @org.bukkit.event.EventHandler
             public void on(EntityDamageEvent e) { seen.add(e); }

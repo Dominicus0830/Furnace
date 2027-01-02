@@ -23,12 +23,9 @@ public record SpawnTarget(org.bukkit.entity.EntityType type, java.util.function.
         java.util.function.Consumer<org.bukkit.entity.Entity> prepare = null;
         if (clazz == org.bukkit.entity.AbstractArrow.class) target = org.bukkit.entity.Arrow.class;
         else if (clazz == org.bukkit.entity.AbstractHorse.class) target = org.bukkit.entity.Horse.class;
-        else if (clazz == org.bukkit.entity.Fireball.class || clazz == org.bukkit.entity.SizedFireball.class) target = org.bukkit.entity.LargeFireball.class;
-        else if (clazz == org.bukkit.entity.LingeringPotion.class) {
-            target = org.bukkit.entity.ThrownPotion.class;
-            prepare = e -> ((org.bukkit.entity.ThrownPotion) e).setItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.LINGERING_POTION, 1));
-        } else if (clazz == org.bukkit.entity.Minecart.class) target = org.bukkit.entity.minecart.RideableMinecart.class;
-        else if (clazz == org.bukkit.entity.SplashPotion.class) target = org.bukkit.entity.ThrownPotion.class;
+        else if (clazz == org.bukkit.entity.LargeFireball.class || clazz == org.bukkit.entity.SizedFireball.class) target = org.bukkit.entity.Fireball.class;
+        else if (clazz == org.bukkit.entity.ThrownPotion.class) target = org.bukkit.entity.SplashPotion.class;
+        else if (clazz == org.bukkit.entity.Minecart.class) target = org.bukkit.entity.minecart.RideableMinecart.class;
         else if (clazz == org.bukkit.entity.TippedArrow.class) {
             target = org.bukkit.entity.Arrow.class;
             prepare = e -> ((org.bukkit.entity.Arrow) e).setBasePotionType(org.bukkit.potion.PotionType.WATER);

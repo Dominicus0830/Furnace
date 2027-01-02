@@ -92,11 +92,11 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
                 if (duration <= 0) throw new Bad("Value must be positive: " + duration);
                 return new ParticleOptions.Trail(v[0], v[1], v[2], color, duration);
             }
-            case "minecraft:entity_effect" -> {
+            case "minecraft:entity_effect", "minecraft:tinted_leaves" -> {
                 Object c = field(t, "color");
-                if (c instanceof Number n) return new ParticleOptions.Color(n.intValue());   // Codec.INT 가 먼저: 숫자 태그는 intValue
+                if (c instanceof Number n) return new ParticleOptions.Color(type, n.intValue());   // Codec.INT 가 먼저: 숫자 태그는 intValue
                 float[] f = floats(c, 4);
-                return new ParticleOptions.Color(argb(f[3], f[0], f[1], f[2]));
+                return new ParticleOptions.Color(type, argb(f[3], f[0], f[1], f[2]));
             }
             case "minecraft:sculk_charge" -> {
                 return new ParticleOptions.SculkCharge(number(field(t, "roll")).floatValue());

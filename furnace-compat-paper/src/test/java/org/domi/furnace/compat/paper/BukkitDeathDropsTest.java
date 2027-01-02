@@ -128,7 +128,7 @@ class BukkitDeathDropsTest {
             """;
 
     private static final ItemStack CURSED = new ItemStack("minecraft:iron_sword", 1,
-            Map.of("minecraft:enchantments", "{levels:{\"minecraft:vanishing_curse\":1}}"), java.util.Set.of());
+            Map.of("minecraft:enchantments", "{\"minecraft:vanishing_curse\":1}"), java.util.Set.of());
 
     @TempDir
     Path tmp;

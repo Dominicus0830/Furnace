@@ -21,7 +21,6 @@ public final class DataComponentTypes {
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.CustomModelData> CUSTOM_MODEL_DATA = DataComponentTypeRegistry.valued("custom_model_data");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.TooltipDisplay> TOOLTIP_DISPLAY = DataComponentTypeRegistry.valued("tooltip_display");
     public static final DataComponentType.Valued<Integer> REPAIR_COST = DataComponentTypeRegistry.valued("repair_cost");
-    public static final DataComponentType.NonValued CREATIVE_SLOT_LOCK = DataComponentTypeRegistry.nonValued("creative_slot_lock");
     public static final DataComponentType.Valued<Boolean> ENCHANTMENT_GLINT_OVERRIDE = DataComponentTypeRegistry.valued("enchantment_glint_override");
     public static final DataComponentType.NonValued INTANGIBLE_PROJECTILE = DataComponentTypeRegistry.nonValued("intangible_projectile");
     public static final DataComponentType.Valued<io.papermc.paper.datacomponent.item.FoodProperties> FOOD = DataComponentTypeRegistry.valued("food");

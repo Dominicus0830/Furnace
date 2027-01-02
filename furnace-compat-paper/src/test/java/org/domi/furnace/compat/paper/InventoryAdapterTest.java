@@ -252,12 +252,12 @@ class InventoryAdapterTest {
         assertTrue(plain.hasItemFlag(ItemFlag.HIDE_DESTROYS));
         ItemStack withBreak = new ItemStack(Material.STONE);
         withBreak.setItemMeta(null);
-        var rawBreak = new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1).withComponent("minecraft:can_break", "{predicates:[{blocks:\"minecraft:stone\"}],show_in_tooltip:true}");
+        var rawBreak = new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1).withComponent("minecraft:can_break", "{blocks:\"minecraft:stone\"}");
         ItemStack holder = CompatItems.copyOf(rawBreak);
         ItemMeta hm = holder.getItemMeta();
         hm.addItemFlags(ItemFlag.HIDE_DESTROYS);
         holder.setItemMeta(hm);
-        assertTrue(holder.asFurnace().components().get("minecraft:can_break").contains("show_in_tooltip:0b"));
+        assertTrue(holder.asFurnace().get(org.domi.furnace.api.item.ItemComponents.TOOLTIP_DISPLAY).hiddenComponents().contains("minecraft:can_break"));
         assertTrue(holder.getItemMeta().hasItemFlag(ItemFlag.HIDE_DESTROYS));
     }
 

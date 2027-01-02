@@ -178,7 +178,7 @@ class ItemSerializationTest {
         ItemMeta m = s.getItemMeta();
         m.addItemFlags(ItemFlag.HIDE_DESTROYS);
         s.setItemMeta(m);
-        assertFalse(s.serialize().containsKey("meta"), "표시 항목만 있고 컴포넌트가 없는 건 스택에 남지 않는다");
+        assertTrue(s.serialize().containsKey("meta"), "1.21.5+ 표시 항목은 tooltip_display 컴포넌트로 남는다");
 
         ItemStack named = new ItemStack(Material.STONE);
         ItemMeta nm = named.getItemMeta();

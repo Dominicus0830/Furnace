@@ -47,13 +47,13 @@ class ItemMetaAttributeModifiersTest {
         return new AttributeModifier(NamespacedKey.fromString(key), amount, AttributeModifier.Operation.ADD_NUMBER, slot);
     }
 
-    /** Paper: 마법 부여·속성 칸이 없으면 숨김 표시만으로 컴포넌트가 생기지 않는다. 빈 속성 목록을 넣었으면 숨긴 빈 속성이 붙는다. */
+    /** 1.21.5+: 숨김 표시만 넣어도 tooltip_display 가 붙는다(Paper). 빈 속성 목록을 넣었으면 숨긴 빈 속성이 붙는다. */
     @Test
-    void hideFlagsAloneAddNoComponents() {
+    void hideFlagsAloneAddTooltipDisplay() {
         ItemStack star = new ItemStack(Material.NETHER_STAR);
         star.editMeta(m -> m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS, org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
-        assertTrue(star.isSimilar(new ItemStack(Material.NETHER_STAR)), "안 건드린 아이템과 겹쳐야 한다");
-        assertFalse(star.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+        assertFalse(star.isSimilar(new ItemStack(Material.NETHER_STAR)));
+        assertTrue(star.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
 
         ItemStack hidden = new ItemStack(Material.NETHER_STAR);
         hidden.editMeta(m -> {

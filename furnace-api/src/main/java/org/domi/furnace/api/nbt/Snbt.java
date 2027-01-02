@@ -201,13 +201,10 @@ public final class Snbt {
         ws();
         if (i >= s.length()) throw error("Expected value");
         List<Object> items = new ArrayList<>();
-        NbtType type = null;
+        boolean mixed = false;
         while (s.charAt(i) != ']') {
-            int start = i;
             Object v = value();
-            NbtType t = NbtType.of(v);
-            if (type == null) type = t;
-            else if (t != type) { i = start; throw error("Can't insert " + prettyName(t) + " into list of " + prettyName(type)); }
+            if (!items.isEmpty() && NbtType.of(v) != NbtType.of(items.get(0))) mixed = true;
             items.add(v);
             if (!separator()) break;
             if (i >= s.length()) throw error("Expected value");
@@ -215,7 +212,8 @@ public final class Snbt {
         expect(']');
         depth--;
         NbtList l = new NbtList();
-        for (Object o : items) l.add(o);
+        // 1.21.5+: 종류가 섞인 목록은 compound 가 아닌 원소를 {"":값} 으로 감싸 담는다(바닐라 ListTag 의 저장 꼴)
+        for (Object o : items) l.add(mixed && !(o instanceof NbtCompound) ? new NbtCompound().put("", o) : o);
         return l;
     }
 

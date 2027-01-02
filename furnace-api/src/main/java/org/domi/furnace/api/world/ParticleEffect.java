@@ -21,7 +21,7 @@ public sealed interface ParticleEffect {
     /** 옵션을 받는 종류 전부(이 밖의 종류는 옵션이 없다). */
     Set<String> WITH_OPTIONS = Set.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar",
             "minecraft:dust", "minecraft:dust_color_transition", "minecraft:entity_effect", "minecraft:item", "minecraft:vibration",
-            "minecraft:sculk_charge", "minecraft:shriek", "minecraft:block_crumble", "minecraft:trail");
+            "minecraft:sculk_charge", "minecraft:shriek", "minecraft:block_crumble", "minecraft:trail", "minecraft:tinted_leaves");
 
     private static String key(String type) {
         Objects.requireNonNull(type, "type");
@@ -59,9 +59,14 @@ public sealed interface ParticleEffect {
         @Override public String type() { return "minecraft:dust_color_transition"; }
     }
 
-    /** entity_effect 의 알파 포함 색(0xAARRGGBB). */
-    record ColorEffect(int argb) implements ParticleEffect {
-        @Override public String type() { return "minecraft:entity_effect"; }
+    /** entity_effect·tinted_leaves 의 알파 포함 색(0xAARRGGBB). */
+    record ColorEffect(String type, int argb) implements ParticleEffect {
+        public ColorEffect {
+            type = key(type);
+            if (!type.equals("minecraft:entity_effect") && !type.equals("minecraft:tinted_leaves"))
+                throw new IllegalArgumentException(type + " does not take a color");
+        }
+        public ColorEffect(int argb) { this("minecraft:entity_effect", argb); }
     }
 
     /** item 의 아이템. 빈 칸이면 IllegalArgumentException 을 던진다(바닐라와 같다). */

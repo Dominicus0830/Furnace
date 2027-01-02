@@ -415,11 +415,12 @@ class BukkitContainerInventoryTest {
     static final org.domi.furnace.api.item.ItemStack[] RICH = {
             api("minecraft:diamond_sword", 1, Map.of(
                     "minecraft:damage", "5",
-                    "minecraft:custom_name", "'{\"text\":\"Key\",\"color\":\"red\"}'",
-                    "minecraft:enchantments", "{levels:{\"minecraft:sharpness\":5},show_in_tooltip:0b}",
-                    "minecraft:lore", "['\"line one\"','{\"text\":\"two\",\"italic\":false}']",
+                    "minecraft:custom_name", "{text:\"Key\",color:\"red\"}",
+                    "minecraft:enchantments", "{\"minecraft:sharpness\":5}",
+                    "minecraft:lore", "[{text:\"line one\"},{text:\"two\",italic:0b}]",
                     "minecraft:unbreakable", "{}",
-                    "minecraft:attribute_modifiers", "{modifiers:[{type:\"minecraft:attack_damage\",id:\"minecraft:review\",amount:3.25d,operation:\"add_value\",slot:\"mainhand\"}]}"),
+                    "minecraft:attribute_modifiers", "[{type:\"minecraft:attack_damage\",id:\"minecraft:review\",amount:3.25d,operation:\"add_value\",slot:\"mainhand\"}]",
+                    "minecraft:tooltip_display", "{hidden_components:[\"minecraft:enchantments\"]}"),
                     Set.of()),
             api("minecraft:stick", 7, Map.of(
                     "minecraft:custom_data", "{a:1b,arr:[I;1,2,3],big:9000000000L,d:1.5d,f:2.5f,l:[L;5L,6L],bytes:[B;1B,2B],s:3s,str:\"x'y\\\"z\",nested:[{z:1},{z:2}],\"odd key\":1}"),
