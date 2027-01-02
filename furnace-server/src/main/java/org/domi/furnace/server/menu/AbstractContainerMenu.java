@@ -291,7 +291,7 @@ public abstract class AbstractContainerMenu {
 
     public static boolean isValidQuickcraftType(int type, MenuPlayer player) {
         if (type == 0) return true;
-        return type == 1 || type == 2 && player.isCreative();
+        return type == 1 || type == 2 && player.instabuild();
     }
 
     public void resetQuickCraft() {
@@ -495,7 +495,7 @@ public abstract class AbstractContainerMenu {
                     }
                 }
             }
-        } else if (clickType == ClickType.CLONE && player.isCreative() && carried.isEmpty() && slotIndex >= 0) {
+        } else if (clickType == ClickType.CLONE && player.instabuild() && carried.isEmpty() && slotIndex >= 0) {
             Slot slot = slots.get(slotIndex);
             if (slot.hasItem()) {
                 ItemStack s = slot.getItem();
