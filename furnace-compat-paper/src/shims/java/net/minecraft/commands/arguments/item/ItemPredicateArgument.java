@@ -19,7 +19,10 @@ class ItemPredicateArgument {
 
     private final CommandBuildContext context;
 
-    public ItemPredicateArgument(CommandBuildContext context) { this.context = java.util.Objects.requireNonNull(context, "context"); }
+    public ItemPredicateArgument(CommandBuildContext context) {
+        super(null);   // 바닐라 문법표 — 읽기는 아래 parse 가 막는다
+        this.context = java.util.Objects.requireNonNull(context, "context");
+    }
 
     public static ItemPredicateArgument itemPredicate(CommandBuildContext context) { return new ItemPredicateArgument(context); }
 

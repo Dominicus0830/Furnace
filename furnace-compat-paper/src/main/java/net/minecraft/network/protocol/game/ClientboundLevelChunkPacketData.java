@@ -1,14 +1,16 @@
 package net.minecraft.network.protocol.game;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import io.papermc.paper.antixray.ChunkPacketInfo;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -17,8 +19,8 @@ import org.domi.furnace.compat.nms.NbtWire;
 import org.domi.furnace.compat.nms.NmsBlockEntityTypes;
 
 /**
- * 청크 자료 shim(Mojang 이름, T-182). 바닐라 1.21.1 과 같은 모양 — 하이트맵(NBT), 구역 데이터 바이트(buffer), 블록 엔티티 항목 목록.
- * 패킷 라이브러리는 필드를 형식으로 찾고(ProtocolLib WrappedLevelChunkData.ChunkData: CompoundTag·byte[]·List), 항목 클래스는
+ * 청크 자료 shim(Mojang 이름, T-182). 바닐라 1.21.5 부터의 모양 — 하이트맵(종류 → long[]), 구역 데이터 바이트(buffer), 블록 엔티티 항목 목록.
+ * 패킷 라이브러리는 필드를 형식으로 찾고(ProtocolLib WrappedLevelChunkData.ChunkData: Map·byte[]·List), 항목 클래스는
  * List 필드의 형식 인자에서 찾는다 — 그래서 {@code List<BlockEntityInfo>} 로 선언한다. 블록을 숨기는 플러그인(Orebfuscator)은 buffer 를 바꿔 넣는다.
  */
 public class ClientboundLevelChunkPacketData {
@@ -26,7 +28,7 @@ public class ClientboundLevelChunkPacketData {
     /** 바닐라: buffer 상한(2 MiB). */
     private static final int TWO_MEGABYTES = 2097152;
 
-    private final CompoundTag heightmaps;
+    private final Map<Heightmap.Types, long[]> heightmaps;
     private final byte[] buffer;
     private final List<BlockEntityInfo> blockEntitiesData;
     /** Paper: 블록 엔티티가 {@code Paper.excessiveTELimit} 을 넘으면 갱신 패킷이 있는 것은 따로 보낸다. */
@@ -41,9 +43,9 @@ public class ClientboundLevelChunkPacketData {
      * 청크가 바뀌어도 길이가 어긋나지 않는다. 읽기 규칙은 {@code LevelChunkSection#write} 를 따른다.
      */
     public ClientboundLevelChunkPacketData(LevelChunk chunk, ChunkPacketInfo<BlockState> info) {
-        this.heightmaps = new CompoundTag();
+        this.heightmaps = new EnumMap<>(Heightmap.Types.class);
         for (var entry : chunk.getHeightmaps()) {
-            if (entry.getKey().sendToClient()) heightmaps.put(entry.getKey().getSerializationKey(), new LongArrayTag(entry.getValue().getRawData().clone()));
+            if (entry.getKey().sendToClient()) heightmaps.put(entry.getKey(), entry.getValue().getRawData().clone());
         }
         var out = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         extractChunkData(out, chunk, info);
@@ -72,13 +74,14 @@ public class ClientboundLevelChunkPacketData {
         for (int i = 0; i < sections.length; i++) sections[i].write(buf, info, i);
     }
 
-    /**
-     * 바닐라: 바이트에서 읽기. 하이트맵 NBT 가 없으면(태그 0) 빈 compound 로 받는다 — 패킷 라이브러리가 빈 자료를 0 버퍼로 만들 때
-     * (ProtocolLib ChunkData.fromValues)와 같은 결과다(Paper 에서는 ProtocolLib 이 readNbt 를 가로채 빈 compound 를 준다).
-     */
+    /** 바닐라: 바이트에서 읽기. 하이트맵은 (종류 번호, 길이가 붙은 long[]) 목록이고 모르는 번호는 0번으로 본다. */
     public ClientboundLevelChunkPacketData(RegistryFriendlyByteBuf buf, int x, int z) {
-        var h = NbtWire.read(buf);
-        this.heightmaps = h == null ? new CompoundTag() : CompoundTag.fromFurnace(h);
+        this.heightmaps = new EnumMap<>(Heightmap.Types.class);
+        Heightmap.Types[] types = Heightmap.Types.values();
+        for (int n = buf.readVarInt(); n > 0; n--) {
+            int id = buf.readVarInt();
+            heightmaps.put(types[id >= 0 && id < types.length ? id : 0], buf.readLongArray());
+        }
         int size = buf.readVarInt();
         if (size < 0 || size > TWO_MEGABYTES) throw new RuntimeException("Chunk Packet trying to allocate too much memory on read.");
         this.buffer = new byte[size];
@@ -95,11 +98,11 @@ public class ClientboundLevelChunkPacketData {
     }
 
     /** 이 모듈 전용: 값으로(Furnace 패킷에서 되돌릴 때). 바닐라에 없는 생성자라 공개하지 않는다(라이브러리가 생성자를 모양으로 찾는다). */
-    public static ClientboundLevelChunkPacketData furnace(CompoundTag heightmaps, byte[] buffer, List<?> blockEntitiesData) {
+    public static ClientboundLevelChunkPacketData furnace(Map<Heightmap.Types, long[]> heightmaps, byte[] buffer, List<?> blockEntitiesData) {
         return new ClientboundLevelChunkPacketData(heightmaps, buffer, blockEntitiesData);
     }
 
-    private ClientboundLevelChunkPacketData(CompoundTag heightmaps, byte[] buffer, List<?> blockEntitiesData) {
+    private ClientboundLevelChunkPacketData(Map<Heightmap.Types, long[]> heightmaps, byte[] buffer, List<?> blockEntitiesData) {
         this.heightmaps = heightmaps;
         this.buffer = buffer;
         this.blockEntitiesData = new ArrayList<>(blockEntitiesData.size());
@@ -117,7 +120,11 @@ public class ClientboundLevelChunkPacketData {
 
     /** 바닐라: 바이트로 쓰기. */
     public void write(RegistryFriendlyByteBuf buf) {
-        NbtWire.write(buf, heightmaps == null ? null : heightmaps.furnace());
+        buf.writeVarInt(heightmaps.size());
+        heightmaps.forEach((type, data) -> {
+            buf.writeVarInt(type.ordinal());
+            buf.writeLongArray(data);
+        });
         buf.writeVarInt(buffer.length);
         buf.writeBytes(buffer);
         buf.writeVarInt(blockEntitiesData.size());
@@ -132,7 +139,7 @@ public class ClientboundLevelChunkPacketData {
     /** 바닐라: 구역 데이터를 읽는 버퍼. */
     public FriendlyByteBuf getReadBuffer() { return new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(buffer)); }
 
-    public CompoundTag getHeightmaps() { return heightmaps; }
+    public Map<Heightmap.Types, long[]> getHeightmaps() { return heightmaps; }
 
     /** 이 모듈 전용: 구역 데이터 바이트(복사하지 않는다). */
     public byte[] furnaceBuffer() { return buffer; }

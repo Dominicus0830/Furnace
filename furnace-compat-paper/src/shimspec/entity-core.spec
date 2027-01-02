@@ -105,7 +105,9 @@ class net.minecraft.world.entity.EntityType
   PILLAGER = @hand
   PLAYER = @hand
   POLAR_BEAR = @hand
-  POTION = @hand
+  SPLASH_POTION = @hand
+  LINGERING_POTION = @hand
+  HAPPY_GHAST = @hand
   PUFFERFISH = @hand
   RABBIT = @hand
   RAVAGER = @hand
@@ -156,8 +158,9 @@ class net.minecraft.world.entity.EntityType
   canSerialize -> @hand pure
   byString -> @hand pure
   by -> @hand pure
-  create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;) -> @hand read=any
-  loadEntityRecursive -> @hand read=any
+  create(Lnet/minecraft/world/level/storage/ValueInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;)Ljava/util/Optional; -> @hand read=any
+  loadEntityRecursive(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity; -> @hand read=any
+  loadEntityRecursive(Lnet/minecraft/world/level/storage/ValueInput;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;Ljava/util/function/Function;)Lnet/minecraft/world/entity/Entity; -> @hand read=any
   getKey -> @hand pure
   create(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;) -> @hand read=any
   is(Lnet/minecraft/tags/TagKey;) -> @hand read=any
@@ -180,8 +183,7 @@ class net.minecraft.world.entity.player.Inventory
   SLOT_OFFHAND = @hand
   NOT_FOUND_INDEX = @hand
   items = @hand
-  armor = @hand
-  offhand = @hand
+  equipment = @hand
   selected = @hand
   player = @hand
   <init> -> @hand
@@ -190,8 +192,10 @@ class net.minecraft.world.entity.player.Inventory
   getContainerSize -> @hand pure
   getItem -> @hand read=any
   isEmpty -> @hand read=any
-  getSelected -> @hand read=any
-  getArmor -> @hand read=any
+  getSelectedItem -> @hand read=any
+  getSelectedSlot -> @hand read=any
+  setSelectedSlot -> @hand read=any
+  getNonEquipmentItems -> @hand read=any
   stillValid -> @hand read=any
   contains(Lnet/minecraft/world/item/ItemStack;) -> @hand read=any
   contains(Ljava/util/function/Predicate;) -> @hand read=any

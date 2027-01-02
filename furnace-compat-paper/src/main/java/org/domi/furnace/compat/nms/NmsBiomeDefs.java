@@ -64,8 +64,8 @@ public final class NmsBiomeDefs {
         return h.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> h.value().location().toString());
     }
 
-    private static net.minecraft.util.random.SimpleWeightedRandomList<Music> musicPool(java.util.List<BiomeDefinition.WeightedMusic> pool) {
-        var b = net.minecraft.util.random.SimpleWeightedRandomList.<Music>builder();
+    private static net.minecraft.util.random.WeightedList<Music> musicPool(java.util.List<BiomeDefinition.WeightedMusic> pool) {
+        var b = net.minecraft.util.random.WeightedList.<Music>builder();
         for (var w : pool) {
             var m = w.music();
             b.add(new Music(sound(m.sound()), m.minDelay(), m.maxDelay(), m.replaceCurrentMusic()), w.weight());
@@ -116,8 +116,8 @@ public final class NmsBiomeDefs {
                 m.getBlockSearchExtent(), m.getSoundPositionOffset())));
         b.getAmbientAdditions().ifPresent(a -> d.additionsSound(new BiomeDefinition.AdditionsSound(soundId(a.getSoundEvent()), a.getTickChance())));
         b.getBackgroundMusic().ifPresent(pool -> d.music(pool.unwrap().stream().map(w -> new BiomeDefinition.WeightedMusic(
-                new BiomeDefinition.Music(soundId(w.data().getEvent()), w.data().getMinDelay(), w.data().getMaxDelay(), w.data().replaceCurrentMusic()),
-                w.getWeight().asInt())).toList()));
+                new BiomeDefinition.Music(soundId(w.value().getEvent()), w.value().getMinDelay(), w.value().getMaxDelay(), w.value().replaceCurrentMusic()),
+                w.weight())).toList()));
         d.musicVolume(b.getBackgroundMusicVolume());
         BiomeDefinition spawns = b.getMobSettings().furnaceSource();
         d.creatureSpawnProbability(spawns.creatureSpawnProbability());

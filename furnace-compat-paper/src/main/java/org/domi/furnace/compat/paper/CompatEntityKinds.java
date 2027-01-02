@@ -30,6 +30,7 @@ final class CompatEntityKinds {
             case "minecraft:zombie" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftZombie.class : null;
             case "minecraft:slime" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftSlime.class : null;
             case "minecraft:ghast" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftGhast.class : null;
+            case "minecraft:happy_ghast" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftHappyGhast.class : null;
             case "minecraft:zombified_piglin" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftPigZombie.class : null;
             case "minecraft:enderman" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftEnderman.class : null;
             case "minecraft:cave_spider" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftCaveSpider.class : null;
@@ -120,7 +121,8 @@ final class CompatEntityKinds {
             case "minecraft:leash_knot" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLeash.class : null;
             case "minecraft:snowball" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftSnowball.class : null;
             case "minecraft:eye_of_ender" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftEnderSignal.class : null;
-            case "minecraft:potion" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftThrownPotion.class : null;
+            case "minecraft:splash_potion" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftThrownSplashPotion.class : null;
+            case "minecraft:lingering_potion" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftThrownLingeringPotion.class : null;
             case "minecraft:tnt" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftTNTPrimed.class : null;
             case "minecraft:falling_block" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftFallingBlock.class : null;
             case "minecraft:firework_rocket" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftFirework.class : null;
@@ -182,6 +184,7 @@ final class CompatEntityKinds {
             case "minecraft:zombie" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftZombie(x) : null;
             case "minecraft:slime" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftSlime(x) : null;
             case "minecraft:ghast" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftGhast(x) : null;
+            case "minecraft:happy_ghast" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftHappyGhast(x) : null;
             case "minecraft:zombified_piglin" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftPigZombie(x) : null;
             case "minecraft:enderman" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftEnderman(x) : null;
             case "minecraft:cave_spider" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftCaveSpider(x) : null;
@@ -272,7 +275,8 @@ final class CompatEntityKinds {
             case "minecraft:leash_knot" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLeash(x) : null;
             case "minecraft:snowball" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftSnowball(x) : null;
             case "minecraft:eye_of_ender" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftEnderSignal(x) : null;
-            case "minecraft:potion" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftThrownPotion(x) : null;
+            case "minecraft:splash_potion" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftThrownSplashPotion(x) : null;
+            case "minecraft:lingering_potion" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftThrownLingeringPotion(x) : null;
             case "minecraft:tnt" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftTNTPrimed(x) : null;
             case "minecraft:falling_block" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftFallingBlock(x) : null;
             case "minecraft:firework_rocket" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftFirework(x) : null;

@@ -89,9 +89,9 @@ public final class NmsPacketCodecs {
         static final Function<Packet<?>, PacketType<?>> CLIENTBOUND = of(net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE),
                 SERVERBOUND = of(net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE);
 
-        private static Function<Packet<?>, PacketType<?>> of(net.minecraft.network.ProtocolInfo.Unbound<?, ?> template) {
+        private static Function<Packet<?>, PacketType<?>> of(net.minecraft.network.ProtocolInfo.DetailsProvider template) {
             var types = new java.util.ArrayList<PacketType<?>>();
-            template.listPackets((t, id) -> types.add(t));
+            template.details().listPackets((t, id) -> types.add(t));
             return typeGetter(types.toArray(PacketType<?>[]::new));
         }
     }
@@ -238,8 +238,8 @@ public final class NmsPacketCodecs {
     private static final class Ids {
         static final Map<String, Integer> CLIENTBOUND = new HashMap<>(), SERVERBOUND = new HashMap<>();
         static {
-            net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE.listPackets((t, id) -> CLIENTBOUND.put(t.id().getPath(), id));
-            net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE.listPackets((t, id) -> SERVERBOUND.put(t.id().getPath(), id));
+            net.minecraft.network.protocol.game.GameProtocols.CLIENTBOUND_TEMPLATE.details().listPackets((t, id) -> CLIENTBOUND.put(t.id().getPath(), id));
+            net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE.details().listPackets((t, id) -> SERVERBOUND.put(t.id().getPath(), id));
         }
     }
 }

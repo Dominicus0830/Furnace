@@ -191,7 +191,7 @@ class Biome {
 
     public Optional<AmbientAdditionsSettings> getAmbientAdditions() { return effects().getAmbientAdditionsSettings(); }
 
-    public Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> getBackgroundMusic() { return effects().getBackgroundMusic(); }
+    public Optional<net.minecraft.util.random.WeightedList<net.minecraft.sounds.Music>> getBackgroundMusic() { return effects().getBackgroundMusic(); }
 
     public float getBackgroundMusicVolume() { return effects().getBackgroundMusicVolume(); }
 

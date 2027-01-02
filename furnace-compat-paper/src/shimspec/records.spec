@@ -1,6 +1,5 @@
 # 레코드 클래스(T-230): 머리(성분·상위 인터페이스)는 잠금 파일(R 줄)에서 만든다. 표준 생성자·접근자·equals/hashCode/toString 은 컴파일러가 만든다.
 # 손으로 쓴 몸통이 있는 레코드는 src/shims/java 조각(머리 "record 이름 {")이다.
-class net.minecraft.world.item.component.Unbreakable
 class net.minecraft.world.item.component.CustomModelData
 class net.minecraft.world.level.saveddata.maps.MapId
 class net.minecraft.world.item.JukeboxSong
@@ -17,6 +16,9 @@ class net.minecraft.world.entity.animal.frog.FrogVariant
 class net.minecraft.world.entity.animal.CatVariant
 class net.minecraft.server.level.ClientInformation
 class net.minecraft.server.network.CommonListenerCookie
+# Paper 접속 처리기가 단계 사이로 넘기는 연결 확인 기록(CommonListenerCookie 의 마지막 칸)
+ref io.papermc.paper.util.KeepAlive
+  <init>()V
 class net.minecraft.world.item.component.ResolvableProfile
 class net.minecraft.world.item.crafting.RecipeHolder
 class net.minecraft.world.entity.ai.village.poi.PoiType
