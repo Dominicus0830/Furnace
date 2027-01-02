@@ -27,6 +27,8 @@ final class Batch2 {
         Reg.type("minecraft:tnt", TntBlock::new);
         Reg.type("minecraft:attached_stem", AttachedStemBlock::new);
         Reg.type("minecraft:structure", StructureBlock::new);
+        Reg.type("minecraft:test", TestBlock::new);
+        Reg.type("minecraft:test_instance", TestInstanceBlock::new);
         Reg.type("minecraft:huge_mushroom", HugeMushroomBlock::new);
         Reg.type("minecraft:soul_sand", SoulSandBlock::new);
         Reg.type("minecraft:redstone_lamp", RedstoneLampBlock::new);
