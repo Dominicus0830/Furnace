@@ -750,8 +750,9 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         if (sink != null && !sinkSetBlock(worldX, worldY, worldZ, stateId)) return;
         debugSetBlockCalls++;
         neighbor.setBlock(worldX - nx * 16, worldY, worldZ - nz * 16, stateId);
-        // 바닐라 WorldGenRegion.setBlock: hasPostProcess 인 상태(마그마·버섯)는 후처리 표시
-        if (generating && (stateId == StateIds.MAGMA_BLOCK || stateId == StateIds.BROWN_MUSHROOM || stateId == StateIds.RED_MUSHROOM)) {
+        // 바닐라 WorldGenRegion.setBlock: hasPostProcess 인 상태(마그마·버섯)는 후처리 표시. 1.21.5+ 는 flags 16(UPDATE_KNOWN_SHAPE) 쓰기를 빼므로
+        // 나무 장식이 쓰러진 통나무에 붙인 버섯은 빛이 밝아도 뽑히지 않는다
+        if (generating && !knownShapeWrite && (stateId == StateIds.MAGMA_BLOCK || stateId == StateIds.BROWN_MUSHROOM || stateId == StateIds.RED_MUSHROOM)) {
             neighbor.markPosForPostprocessing(worldX - nx * 16, worldY, worldZ - nz * 16);
         }
         if (writeLog != null) writeLog.add(new long[]{worldX, worldY, worldZ, liveWriteFlags});
@@ -971,14 +972,20 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
      */
     private int sinkDepth = -1;
 
-    /** 통로 모드에서 이 쓰기만 flags 로(바닐라가 그 자리에서 다른 flag 를 주는 쓰기 — 직소 final_state·이글루 표시 3). 통로가 아니면 보통 setBlock. */
+    /** 지금 쓰기의 flags 에 UPDATE_KNOWN_SHAPE(16)가 있는가. */
+    private boolean knownShapeWrite;
+
+    /** 통로 모드에서 이 쓰기만 flags 로(바닐라가 그 자리에서 다른 flag 를 주는 쓰기 — 직소 final_state·이글루 표시 3). 통로가 아니면 flags 16 만 본다. */
     public void setBlock(int worldX, int worldY, int worldZ, int stateId, int flags) {
         int saved = liveWriteFlags;
+        boolean savedKnown = knownShapeWrite;
         if (sink != null) liveWriteFlags = flags;
+        knownShapeWrite = (flags & 16) != 0;
         try {
             setBlock(worldX, worldY, worldZ, stateId);
         } finally {
             liveWriteFlags = saved;
+            knownShapeWrite = savedKnown;
         }
     }
 

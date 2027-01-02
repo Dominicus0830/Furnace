@@ -2148,7 +2148,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     /** 습격 목록에 없는 습격(플러그인이 바닐라 생성자로 만든 것). 이 습격은 목록 틱도 저장도 받지 않는다(바닐라와 같다). */
     org.domi.furnace.server.world.raid.Raid raidOutsideNow(int id, BlockPos center, org.domi.furnace.api.nbt.NbtCompound tag, java.util.concurrent.atomic.AtomicReference<Object> view) {
         var nbt = tag == null ? null : ApiNbt.toServer(tag);
-        BlockPos at = nbt == null ? center : new BlockPos(nbt.getIntOr0("CX"), nbt.getIntOr0("CY"), nbt.getIntOr0("CZ"));
+        BlockPos at = center;
+        if (nbt != null) {
+            var c = org.domi.furnace.server.world.raid.Raid.centerOf(nbt);
+            at = new BlockPos(c.x(), c.y(), c.z());
+        }
         var level = raidLevel(at, "new Raid(" + at + ")");
         var raid = nbt == null ? new org.domi.furnace.server.world.raid.Raid(id, level, new Pos(at.x(), at.y(), at.z())) : new org.domi.furnace.server.world.raid.Raid(level, nbt);
         raid.outsideView(java.util.Objects.requireNonNull(view, "view"));

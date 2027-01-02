@@ -70,7 +70,7 @@ public final class RuntimeShells {
         unzip(compat, compatClasses);
         Path classes = work.resolve("classes");
         System.setProperty(BodyCopies.PAPER_JAR_PROP, paper.toString());
-        System.setProperty(BodyCopies.VANILLA_JAR_PROP, dir.resolve("work/server-mojmap.jar").toString());
+        System.setProperty(BodyCopies.VANILLA_JAR_PROP, dir.resolve(MC.startsWith("1.") ? "work/server-mojmap.jar" : "work/server-inner.jar").toString());
         FullShells.main(new String[] {
                 classes.toString(), work.resolve("report.md").toString(), inputs.resolve("full-shells.fp").toString(), "false",
                 compatClasses + java.io.File.pathSeparator + inputs.resolve("existing-stubs.jar"),
