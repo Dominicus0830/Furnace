@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # 클라우드 스레드 준비 스크립트(작업 방식 평가 2026-12-19 수리 6): shim 작업에 필요한 로컬 캐시를 한 번에 만든다.
-#   1) Paper 1.21.1 서버 jar(빌드 133)를 받고 paperclip 패치를 풀어 Mojang 이름 서버 jar(ps.jar)를 만든다.
+#   1) 그 판의 마지막 Paper 공개 빌드(1.21.1 은 133)를 받고 paperclip 패치를 풀어 Mojang 이름 서버 jar(ps.jar)를 만든다.
 #   2) 서명표 3종(바닐라·paper-api·Paper 서버)과 채움표 2종을 ~/.cache/furnace-vanilla-extract/<판>/ 에 만든다.
 #   3) ps.jar 를 같은 캐시의 work/paper-server-mojmap.jar 로 복사한다(inferLinks·몸통 복사가 읽는다).
 # 이미 만들어져 있으면 건너뛴다(처음 약 4분, 그 뒤 몇 초). 캐시는 커밋하지 않는다(Mojang 대응표 조건).
-# 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc-<판>), GRADLE_INIT(미러 init 스크립트 경로, 선택)
+# 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc — 그 아래 판마다 폴더를 따로 쓴다), GRADLE_INIT(미러 init 스크립트 경로, 선택)
+# 26.x 도 된다: 필요한 Java 25 는 tools/cloud/jdk.sh 가 받는다.
 # 클라우드 환경 설정 스크립트에서 부르려면: 저장소를 받은 뒤 `bash tools/cloud/prepare-shim-env.sh`(실패해도 세션은 계속 쓸 수 있게 종료 코드만 알린다).
 set -euo pipefail
 MC="${1:-$(sed -n 's/^mc.version=//p' "$(dirname "$0")/../../gradle/minecraft.properties")}"
 cd "$(dirname "$0")/../.."
 REPO=$(pwd)
-PREP=${PREP_DIR:-/tmp/pc-$MC}   # 판마다 따로 — 같은 폴더를 쓰면 앞 판의 ps.jar 가 다음 판의 표가 된다
+PREP=${PREP_DIR:-/tmp/pc}/$MC   # 판마다 따로 — 같은 폴더를 쓰면 앞 판의 ps.jar 가 다음 판의 표가 된다
 CACHE=${FURNACE_VANILLA_CACHE:-$HOME/.cache/furnace-vanilla-extract}/$MC
 export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:--Dfile.encoding=UTF-8}"
 mkdir -p "$PREP" "$CACHE/work"
@@ -51,6 +52,11 @@ is_mc "$PS" || { echo "[준비] $PS 가 $MC 의 jar 가 아니다 — 지우고 
 G=(./gradlew -q -PskipOracle=true)
 [ -n "${GRADLE_INIT:-}" ] && G+=(-I "$GRADLE_INIT")
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table
+# 채움표는 서버 클래스를 실제로 부르므로 그 판의 Java 가 필요하다(26.x 는 25)
+NEED=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["javaVersion"]["majorVersion"])' "$CACHE/version.json")
+if [ "$NEED" -gt 21 ]; then
+  G+=("-PjavaHome=$(tools/cloud/jdk.sh "$NEED")")
+fi
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigPaperApi=true
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigJar="$PS" -PsigName=paper-server -PsigPrefix=net/minecraft/,com/mojang/,org/bukkit/,io/papermc/,com/destroystokyo/,ca/spottedleaf/,alternate/current/
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=fill-table -PsigJar="$PS" -PsigName=paper -PsigPrefix=net/minecraft/,com/mojang/
