@@ -128,12 +128,12 @@ class PrimaryLevelData {
         if (!getRemovedFeatureFlags().isEmpty()) levelNbt.put("removed_features", stringCollectionToTag(getRemovedFeatureFlags()));
         CompoundTag version = new CompoundTag();
         var now = net.minecraft.SharedConstants.getCurrentVersion();
-        version.putString("Name", now.getName());
-        version.putInt("Id", now.getDataVersion().getVersion());
-        version.putBoolean("Snapshot", !now.isStable());
-        version.putString("Series", now.getDataVersion().getSeries());
+        version.putString("Name", now.name());
+        version.putInt("Id", now.dataVersion().version());
+        version.putBoolean("Snapshot", !now.stable());
+        version.putString("Series", now.dataVersion().series());
         levelNbt.put("Version", version);
-        levelNbt.putInt("DataVersion", now.getDataVersion().getVersion());
+        levelNbt.putInt("DataVersion", now.dataVersion().version());
         if (live == null) {
             org.domi.furnace.compat.nms.NmsLevelCodecs.putWorldGen(levelNbt, registryManager, worldOptions, customDimensions);
         } else {

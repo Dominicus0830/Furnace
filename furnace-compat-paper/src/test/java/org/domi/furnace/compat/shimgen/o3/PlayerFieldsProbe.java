@@ -83,31 +83,23 @@ public final class PlayerFieldsProbe {
                 out.add("stats: " + e + (e.getCause() != null ? " cause " + e.getCause() + " at " + e.getCause().getStackTrace()[0] + " / " + e.getCause().getStackTrace()[1] : ""));
             }
             // 플레이어 날씨·리스폰 지점(서버 값), 패킷 처리자의 player·cserver(손 필드)
-            check(out, "weather none", null, FieldRedirects.get$ServerPlayer$weather(sp));
+            check(out, "weather none", null, FieldRedirects.get$ServerPlayer$weatherType(sp));
             sp.setPlayerWeather(org.bukkit.WeatherType.DOWNFALL, true);
-            check(out, "weather field", org.bukkit.WeatherType.DOWNFALL, FieldRedirects.get$ServerPlayer$weather(sp));
+            check(out, "weather field", org.bukkit.WeatherType.DOWNFALL, FieldRedirects.get$ServerPlayer$weatherType(sp));
             check(out, "weather bukkit", org.bukkit.WeatherType.DOWNFALL, sp.getBukkitEntity().getPlayerWeather());
             sp.resetPlayerWeather();
             check(out, "weather reset", null, sp.getPlayerWeather());
-            check(out, "respawn none pos", null, FieldRedirects.get$ServerPlayer$respawnPosition(sp));
-            check(out, "respawn none dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            check(out, "respawn none", null, FieldRedirects.get$ServerPlayer$respawnConfig(sp));
             var bw = sp.getBukkitEntity().getWorld();
             sp.getBukkitEntity().setRespawnLocation(new org.bukkit.Location(bw, 10, 70, -4, 90.0F, 0.0F), true);
-            check(out, "respawn pos", new net.minecraft.core.BlockPos(10, 70, -4), FieldRedirects.get$ServerPlayer$respawnPosition(sp));
-            check(out, "respawn angle", 90.0F, FieldRedirects.get$ServerPlayer$respawnAngle(sp));
-            check(out, "respawn forced", true, FieldRedirects.get$ServerPlayer$respawnForced(sp));
-            check(out, "respawn dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
-            // NMS setRespawnPosition: 서버 PlayerVitals 가 값을 쓰고 차원도 바뀐다(2026-12-20). 지우면 오버월드·0·강제 아님.
-            var nether = net.minecraft.world.level.Level.NETHER;
-            check(out, "setRespawnPosition ok", true, sp.setRespawnPosition(nether, new net.minecraft.core.BlockPos(3, 64, 9), 45.0F, false, false,
-                    com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN));
-            check(out, "nms respawn pos", new net.minecraft.core.BlockPos(3, 64, 9), FieldRedirects.get$ServerPlayer$respawnPosition(sp));
-            check(out, "nms respawn dim", nether, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
-            check(out, "nms respawn angle", 45.0F, FieldRedirects.get$ServerPlayer$respawnAngle(sp));
-            check(out, "nms respawn forced", false, FieldRedirects.get$ServerPlayer$respawnForced(sp));
-            sp.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN);
-            check(out, "nms respawn cleared pos", null, FieldRedirects.get$ServerPlayer$respawnPosition(sp));
-            check(out, "nms respawn cleared dim", net.minecraft.world.level.Level.OVERWORLD, FieldRedirects.get$ServerPlayer$respawnDimension(sp));
+            check(out, "respawn set", new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.OVERWORLD, new net.minecraft.core.BlockPos(10, 70, -4), 90.0F, true),
+                    FieldRedirects.get$ServerPlayer$respawnConfig(sp));
+            // NMS setRespawnPosition: 서버 PlayerVitals 가 값을 쓰고 차원도 바뀐다(2026-12-20). 지우면 null.
+            var nether = new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.NETHER, new net.minecraft.core.BlockPos(3, 64, 9), 45.0F, false);
+            check(out, "setRespawnPosition ok", true, sp.setRespawnPosition(nether, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN));
+            check(out, "nms respawn", nether, FieldRedirects.get$ServerPlayer$respawnConfig(sp));
+            sp.setRespawnPosition(null, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.UNKNOWN);
+            check(out, "nms respawn cleared", null, FieldRedirects.get$ServerPlayer$respawnConfig(sp));
             // 공개 CommandSourceStack 생성자(2026-12-20): 출처·좌표·시선·월드·권한·이름을 직접 정한다. 서버 출처는 콘솔, 실행 엔티티가 있으면 그 엔티티.
             var ms = net.minecraft.server.MinecraftServer.getServer();
             var pos = new net.minecraft.world.phys.Vec3(1.5, 64.0, -2.5);
@@ -174,16 +166,16 @@ public final class PlayerFieldsProbe {
                 check(out, "setFiltering", true, book.isFiltering(crafting));
                 FieldRedirects.get$ServerRecipeBook$highlight(book).add(holder.id());
                 check(out, "highlight", true, FieldRedirects.get$ServerRecipeBook$highlight(book).contains(holder.id()));
-                var nbt = book.toNbt();
-                check(out, "nbt open", true, nbt.getBoolean("isGuiOpen"));
-                check(out, "nbt smoker", true, nbt.getBoolean("isSmokerFilteringCraftable"));
+                var packed = book.pack();
+                check(out, "packed open", true, packed.settings().isOpen(crafting));
+                check(out, "packed smoker", true, packed.settings().isFiltering(smoker));
                 book.removeHighlight(holder.id());
                 check(out, "highlight removed", false, FieldRedirects.get$ServerRecipeBook$highlight(book).contains(holder.id()));
-                var tag = new net.minecraft.nbt.CompoundTag();
-                tag.putBoolean("isFurnaceGuiOpen", true);
-                book.fromNbt(tag, key -> true);
-                check(out, "fromNbt furnace", true, book.isOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE));
-                check(out, "fromNbt reset crafting", false, book.isOpen(crafting));
+                var wanted = new net.minecraft.stats.RecipeBookSettings();
+                wanted.setOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE, true);
+                book.loadUntrusted(new net.minecraft.stats.ServerRecipeBook.Packed(wanted, List.of(), List.of()), key -> true);
+                check(out, "load furnace", true, book.isOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE));
+                check(out, "load reset crafting", false, book.isOpen(crafting));
                 var view = FieldRedirects.get$ServerRecipeBook$highlight(book);
                 check(out, "highlight view add", true, view.add(id));
                 check(out, "highlight view has", true, view.contains(id) && view.size() == 1 && FieldRedirects.get$ServerRecipeBook$highlight(book).contains(holder.id()));

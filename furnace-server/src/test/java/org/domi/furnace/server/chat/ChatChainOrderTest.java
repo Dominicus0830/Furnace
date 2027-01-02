@@ -31,7 +31,7 @@ class ChatChainOrderTest {
 
     private static void unsignedChat(TestClient c, String text) throws Exception {
         c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, text); x.writeLong(System.currentTimeMillis()); x.writeLong(0); x.writeBoolean(false);
-            Types.writeVarInt(x, 0); x.writeBytes(new byte[3]); });
+            Types.writeVarInt(x, 0); x.writeBytes(new byte[4]); });
     }
 
     private static void unsignedCommand(TestClient c, String command) throws Exception {
@@ -85,13 +85,13 @@ class ChatChainOrderTest {
                             MessageSignature sig = signer.sign(new SignedMessageBody(t, ts, salt, LastSeenMessages.EMPTY));
                             String arg = t;
                             a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND_SIGNED, x -> { Types.writeString(x, "msg Bob " + arg); x.writeLong(ts.toEpochMilli()); x.writeLong(salt);
-                                Types.writeVarInt(x, 1); Types.writeString(x, "message"); sig.write(x); Types.writeVarInt(x, 0); x.writeBytes(new byte[3]); });
+                                Types.writeVarInt(x, 1); Types.writeString(x, "message"); sig.write(x); Types.writeVarInt(x, 0); x.writeBytes(new byte[4]); });
                         }
                         default -> {   // 서명 채팅
                             MessageSignature sig = signer.sign(new SignedMessageBody(t, ts, salt, LastSeenMessages.EMPTY));
                             String text = t;
                             a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, text); x.writeLong(ts.toEpochMilli()); x.writeLong(salt); x.writeBoolean(true);
-                                sig.write(x); Types.writeVarInt(x, 0); x.writeBytes(new byte[3]); });
+                                sig.write(x); Types.writeVarInt(x, 0); x.writeBytes(new byte[4]); });
                         }
                     }
                     sent.add(t);

@@ -19,9 +19,10 @@ class AnvilMenuTest {
 
     static final class P extends CraftingMenuTest.Player {
         int level = 5;
-        boolean creative;
+        boolean creative, infinite;
         P(PlayerInventory inv, org.domi.furnace.server.recipe.RecipeManager rm) { super(inv, rm); }
         @Override public boolean isCreative() { return creative; }
+        @Override public boolean instabuild() { return creative || infinite; }
         @Override public int experienceLevel() { return level; }
         @Override public void giveExperienceLevels(int l) { level += l; }
         @Override public Enchantment enchantment(String id) {
@@ -59,7 +60,7 @@ class AnvilMenuTest {
     void renameCostsOneLevelAndSetsCustomName() {
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.setItemName("Foo");
-        assertEquals("\"Foo\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("Foo", ItemTools.component(result(), "minecraft:custom_name"));
         assertEquals(1, menu.cost());
         assertEquals(0, ItemTools.component(result(), "minecraft:repair_cost") instanceof Number n ? n.intValue() - 0 : -1, "이름만 바꾸면 수리 비용은 오르지 않는다");
         menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
@@ -94,7 +95,7 @@ class AnvilMenuTest {
         menu.setItemName("Stone");
         assertTrue(result().isEmpty());
         menu.setItemName("Stone2");
-        assertEquals("\"Stone2\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("Stone2", ItemTools.component(result(), "minecraft:custom_name"));
     }
 
     @Test
@@ -177,6 +178,30 @@ class AnvilMenuTest {
         menu.getSlot(0).set(it("iron_sword", 1));
         assertFalse(menu.setItemName("x".repeat(51)));
         assertTrue(menu.setItemName("§aBar"));
-        assertEquals("\"aBar\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("aBar", ItemTools.component(result(), "minecraft:custom_name"));
+    }
+
+    /** 바닐라 AnvilMenu 는 canTakeItemForPickAll 을 막지 않는다 — 더블클릭이 결과 칸도 모으고 값을 치른다. */
+    @Test
+    void doubleClickGathersTheResult() {
+        menu.getSlot(0).set(it("stick", 3));
+        menu.setItemName("Foo");
+        menu.setCarried(result().withCount(1));
+        menu.clicked(10, 0, ClickType.PICKUP_ALL, player);
+        assertEquals(4, menu.getCarried().count());
+        assertTrue(menu.getSlot(0).getItem().isEmpty());
+        assertEquals(4, player.level);
+    }
+
+    /** 비용·레벨 차감은 게임 모드가 아니라 abilities.instabuild 를 본다. */
+    @Test
+    void instabuildAloneSkipsTheLevelCost() {
+        player.infinite = true;
+        player.level = 0;
+        menu.getSlot(0).set(it("iron_sword", 1));
+        menu.setItemName("Foo");
+        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+        assertEquals("minecraft:iron_sword", ItemTools.itemName(menu.getCarried()));
+        assertEquals(0, player.level);
     }
 }

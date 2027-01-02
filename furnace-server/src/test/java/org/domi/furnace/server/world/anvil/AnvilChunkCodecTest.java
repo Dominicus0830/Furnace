@@ -257,7 +257,7 @@ class AnvilChunkCodecTest {
         NbtCompound pdc = new NbtCompound();
         pdc.putString("demo:owner", "Dana");
         NbtCompound chestTag = new NbtCompound();
-        chestTag.putString("CustomName", "\"Loot\"");
+        chestTag.putString("CustomName", "Loot");
         org.domi.furnace.server.item.LockCode.save(chestTag, org.domi.furnace.server.item.LockCode.named("key"));
         chestTag.putCompound("PublicBukkitValues", pdc);
         ChestBlockEntity chest = ChestBlockEntity.empty("minecraft:chest", 1, -60, 2);

@@ -46,7 +46,7 @@ public class LecternBlock extends BaseEntityBlock {
                 if (placed == null) return true;
             }
             be.setBook(placed, level);   // ItemStack.consumeAndReturn(1, entity): 만들기 모드가 아니면 손에서 하나 줄인다
-            if (!entity.isCreative()) entity.setItemInHand(hand, book.withCount(book.count() - 1));
+            if (!entity.instabuild()) entity.setItemInHand(hand, book.withCount(book.count() - 1));
         }
         resetBookState(entity, level, pos, state, true);
         level.playSound(null, pos, "minecraft:item.book.put", "blocks", 1.0F, 1.0F);

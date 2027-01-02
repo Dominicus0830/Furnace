@@ -22,7 +22,7 @@ public final class ItemEffects {
     public record Instrument(String sound, int useDuration, float range) { }
 
     /**
-     * InstrumentItem.getInstrument: instrument 컴포넌트(이름 또는 직접 정의), 없으면 goat_horns 태그의 첫 번째. 레지스트리(데이터 팩의 instrument/*.json)에
+     * InstrumentItem.getInstrument: instrument 컴포넌트(이름 또는 직접 정의). 레지스트리(데이터 팩의 instrument/*.json)에
      * 없는 이름이면 null(FAIL).
      */
     public static Instrument instrumentOf(ItemStack horn) {
@@ -48,7 +48,7 @@ public final class ItemEffects {
         return null;
     }
 
-    /** 뿔의 악기: 레지스트리 이름(namespace 포함) 또는 직접 정의(Map). 컴포넌트가 없으면 goat_horns 태그의 첫 번째, 태그도 비면 null. */
+    /** 뿔의 악기: 레지스트리 이름(namespace 포함) 또는 직접 정의(Map). 컴포넌트가 없으면 null. */
     public static Object instrumentHolder(ItemStack horn) {
         Object c = ItemTools.component(horn, "minecraft:instrument");
         if (c instanceof String id) return id.indexOf(':') < 0 ? "minecraft:" + id : id;
@@ -56,10 +56,7 @@ public final class ItemEffects {
             String key = org.domi.furnace.server.item.DataComponents.eitherKey(c);
             return key != null ? key : c;
         }
-        if (!org.domi.furnace.server.item.ItemContext.installed()
-                || !org.domi.furnace.server.item.ItemContext.hasTag("minecraft:instrument", "minecraft:goat_horns")) return "minecraft:ponder_goat_horn";
-        int[] tag = org.domi.furnace.server.item.ItemContext.tagEntries("minecraft:instrument", "minecraft:goat_horns");
-        return tag.length == 0 ? null : org.domi.furnace.server.item.ItemContext.name("minecraft:instrument", tag[0]);
+        return null;   // 컴포넌트가 없으면 불지 못한다
     }
 
     private static final String[] GOAT_HORNS = {"ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream"};
@@ -116,7 +113,7 @@ public final class ItemEffects {
             if (named == null) return false;
             named.entity().setCustomName(named.name());
             if (named.persistent() && named.entity() instanceof Mob m) m.setPersistenceRequired();
-            if (!p.vitals().isCreative()) {
+            if (!p.vitals().instabuild()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
@@ -153,7 +150,7 @@ public final class ItemEffects {
         level.addFreshEntityWithPassengers(baby.spawnReason("SPAWNER_EGG"));
         Object babyName = ItemTools.component(held, "minecraft:custom_name");
         if (babyName != null) baby.setCustomName(org.domi.furnace.server.item.Codecs.text(babyName));
-        if (!p.vitals().isCreative()) {
+        if (!p.vitals().instabuild()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
         }

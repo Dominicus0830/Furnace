@@ -272,6 +272,7 @@ public final class TestPlayer implements AutoCloseable {
             b.writeBoolean(false);           // 서명 없음
             Types.writeVarInt(b, 0);         // last seen: offset
             b.writeBytes(new byte[3]);       // last seen: 20비트 확인 표
+            b.writeByte(0);                  // last seen: 검사값(0 = 확인 안 함, 1.21.5)
         });
         sync();
         return this;

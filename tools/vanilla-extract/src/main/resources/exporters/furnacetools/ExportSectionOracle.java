@@ -42,6 +42,8 @@ public class ExportSectionOracle {
         BlockState air = ids.byId(0);
         // 상태별 깃발: 1 = 하나씩 놓을 때 nonEmpty+1, 2 = tickingBlock+1, 4 = tickingFluid+1, 8 = 다시 셀 때 tickingFluid+1.
         // (다시 셀 때 nonEmpty 는 1 + 4 비트 합 — 유체 칸을 두 번 센다. 아래에서 맞는지 확인한다)
+        // 26.1 부터는 유체 칸을 따로 세어(fluidCount) 두 번 세지 않는다.
+        boolean twice = !Vanilla.hasField(LevelChunkSection.class, "fluidCount");
         int[] flags = new int[n];
         for (int s = 0; s < n; s++) {
             BlockState st = ids.byId(s);
@@ -52,7 +54,7 @@ public class ExportSectionOracle {
             one.set(0, 0, 0, st);
             int[] r = counts(new LevelChunkSection(one, null));
             int f = (c[0] == 1 ? 1 : 0) | (c[1] == 1 ? 2 : 0) | (c[2] == 1 ? 4 : 0) | (r[2] == 1 ? 8 : 0);
-            if (r[0] != (c[0] + (c[2] == 1 ? 1 : 0)) || r[1] != c[1]) throw new IllegalStateException("예상 밖 다시 세기 s=" + s);
+            if (r[0] != (c[0] + (c[2] == 1 && twice ? 1 : 0)) || r[1] != c[1]) throw new IllegalStateException("예상 밖 다시 세기 s=" + s);
             flags[s] = f;
         }
         long t2 = System.nanoTime();

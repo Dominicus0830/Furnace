@@ -91,12 +91,9 @@ public class ExportEntityData {
 
     /** 그 종류 상수 필드(EntityType<클래스>)의 형식 인자(도구마다 따로 컴파일되므로 ExportKindClasses 와 같은 코드를 둔다). */
     static Class<?> entityClass(EntityType<?> t) throws IllegalAccessException {
-        for (Field f : EntityType.class.getDeclaredFields()) {
-            if (!Modifier.isStatic(f.getModifiers()) || f.getType() != EntityType.class || f.get(null) != t) continue;
-            if (f.getGenericType() instanceof java.lang.reflect.ParameterizedType p && p.getActualTypeArguments()[0] instanceof Class<?> c) return c;
-            throw new IllegalStateException("no class type argument on " + f);
-        }
-        throw new IllegalStateException("no EntityType constant for " + t);
+        Field f = Vanilla.entityConstant(t);
+        if (f.getGenericType() instanceof java.lang.reflect.ParameterizedType p && p.getActualTypeArguments()[0] instanceof Class<?> c) return c;
+        throw new IllegalStateException("no class type argument on " + f);
     }
 
     /** 주인 부류 표는 플레이어 줄이 맨 끝이다(저장소에 있던 순서 그대로). 나머지는 이름순. */

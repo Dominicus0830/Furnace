@@ -2,13 +2,11 @@
 package org.bukkit.craftbukkit.inventory;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.Color;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionData;
 import org.bukkit.potion.PotionEffect;
@@ -26,8 +24,8 @@ class CraftMetaPotion extends CraftMetaItem implements PotionMeta {
 
     private static final String ID = "minecraft:potion_contents";
 
-    CraftMetaPotion(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
+    CraftMetaPotion(ItemStack work, ItemPdc pdc) {
+        super(work, pdc);
     }
 
     @Override

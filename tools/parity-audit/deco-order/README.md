@@ -5,6 +5,6 @@ worldgen-oracle 은 청크를 정해진 순서로 장식하는데, 벚나무 숲
 1. `javac -cp asm.jar *.java` 뒤 `Premain-Class: DecoAgent` 를 적은 jar 로 묶는다. 이름은 Mojang 이름을 쓰므로 서버도 Mojang 이름 jar 로 켠다(vanilla-extract 캐시의 `work/server-mojmap.jar` 와 `work/libs`).
 2. 새 폴더에서 `java -javaagent:deco.jar -cp <deco.jar:asm:server-mojmap:libs> net.minecraft.server.Main --nogui`. `server.properties` 에 `level-seed`, `generate-structures=false`.
 3. 켜지면 `gamerule randomTickSpeed 0`, `tick freeze`, 찾는 청크 둘레 3×3 을 `forceload add`, 몇 초 뒤 `save-all flush`, `stop`. 장식 순서는 `deco.txt` 에 남는다.
-4. `BLOCKS_JSON=<판>/generated/reports/blocks.json python3 -I mca2fixture.py <시드> <x> <z> <서버 폴더> <정답 파일>`. 찍힌 순서에서 ±3 청크 안의 것을 시험에 적는다.
+4. `BLOCKS_JSON=<판>/generated/reports/blocks.json python3 -I mca2fixture.py <시드> <x> <z> <서버 폴더> <정답 파일>`. 찍힌 순서에서 ±6 청크 안의 것을 시험에 적는다(스폰 청크의 장식이 이웃을 거쳐 닿으므로 ±3 으로는 모자랄 수 있다).
 
 바닐라 jar 와 저장본은 커밋하지 않는다.

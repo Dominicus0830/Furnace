@@ -147,6 +147,7 @@ class ChatThreadDeadlockTest {
             b.writeBoolean(false);
             Types.writeVarInt(b, 0);
             b.writeBytes(new byte[3]);
+            b.writeByte(0);   // 검사값(1.21.5)
         });
     }
 

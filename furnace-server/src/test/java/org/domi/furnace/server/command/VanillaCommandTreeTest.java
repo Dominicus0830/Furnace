@@ -105,8 +105,7 @@ class VanillaCommandTreeTest {
      * </ul>
      */
     private static final java.util.Map<String, String> ABSENT_ROOTS = java.util.Map.of(
-            "publish", "통합 서버 전용 — 전용 서버 트리에 없다",
-            "dialog", "1.21.8 text 묶음이 만든다(창 레지스트리)");
+            "publish", "통합 서버 전용 — 전용 서버 트리에 없다");
 
     /** 이동·엔티티 명령 묶음 — 구현돼 있어야 하고(트리 대조를 빠져나가지 못하게) 바닐라 트리와 같아야 한다. */
     private static final List<String> PROFILING_COMMANDS = List.of("debug", "spectate", "jfr", "perf");

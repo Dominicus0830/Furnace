@@ -206,7 +206,7 @@ class ScoreboardTest {
 
         Scoreboard b = new Scoreboard();
         PlayerTeam t = b.addPlayerTeam("t");
-        String always = "00";   // 1.21.5 부터 이름표·충돌 규칙은 번호(VarInt)로 보낸다 — ALWAYS=0
+        String always = "00";   // 1.21.5 부터 표시·충돌 규칙은 번호
         assertEquals("017400" + "08000174" + "03" + always + always + "15" + "080000" + "080000" + "00", hex(SetPlayerTeam.addOrModify(t, true)));
         b.addPlayerToTeam("A", t);
         t.color(ChatFormatting.RED);

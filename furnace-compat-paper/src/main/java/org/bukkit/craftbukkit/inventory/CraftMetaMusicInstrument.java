@@ -1,13 +1,11 @@
 // Paper 1.21.1 CraftMetaMusicInstrument — 염소 뿔 소리는 minecraft:instrument.
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.EnumSet;
 import java.util.Map;
 import org.bukkit.MusicInstrument;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.MusicInstrumentMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.Snbt;
@@ -17,7 +15,7 @@ import org.domi.furnace.compat.paper.MetaKind;
 @DelegateDeserialization(SerializableMeta.class)
 public class CraftMetaMusicInstrument extends CraftMetaItem implements MusicInstrumentMeta {
 
-    CraftMetaMusicInstrument(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaMusicInstrument(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.MUSIC_INSTRUMENT; }

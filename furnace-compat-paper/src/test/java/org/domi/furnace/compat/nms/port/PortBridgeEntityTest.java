@@ -70,14 +70,14 @@ class PortBridgeEntityTest {
     @Test
     void readsMatchTheServerEntity() {
         Mob s = serverPig();
-        assertEquals(on(s::hasRestriction), on(() -> EntityCorePorts.Mob$hasRestriction(pig)));
-        assertFalse(on(() -> EntityCorePorts.Mob$hasRestriction(pig)), "a fresh pig is not restricted");
+        assertEquals(on(s::hasRestriction), on(() -> EntityCorePorts.Mob$hasHome(pig)));
+        assertFalse(on(() -> EntityCorePorts.Mob$hasHome(pig)), "a fresh pig is not restricted");
         on(() -> {
             s.restrictTo(new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()), 8);
             return null;
         });
-        assertTrue(on(() -> EntityCorePorts.Mob$hasRestriction(pig)), "restricted on the server, seen through the port");
-        assertEquals(on(s::hasRestriction), on(() -> EntityCorePorts.Mob$hasRestriction(pig)));
+        assertTrue(on(() -> EntityCorePorts.Mob$hasHome(pig)), "restricted on the server, seen through the port");
+        assertEquals(on(s::hasRestriction), on(() -> EntityCorePorts.Mob$hasHome(pig)));
         // 죽음 판정: 체력이 0 이하(바닐라 getHealth() <= 0)
         assertFalse(on(() -> EntityCorePorts.LivingEntity$isDeadOrDying(pig)));
         boolean dying = on(() -> {
@@ -118,7 +118,7 @@ class PortBridgeEntityTest {
             for (int i = 0; i < 100 && !write.isDone(); i++) server.tick(1);
             write.get(5, java.util.concurrent.TimeUnit.SECONDS);
             assertTrue(on(s::isAggressive));
-            var read = pool.submit(() -> EntityCorePorts.Mob$hasRestriction(pig));
+            var read = pool.submit(() -> EntityCorePorts.Mob$hasHome(pig));
             for (int i = 0; i < 100 && !read.isDone(); i++) server.tick(1);
             assertEquals(on(s::hasRestriction), read.get(5, java.util.concurrent.TimeUnit.SECONDS));
             var off = pool.submit(() -> EntityCorePorts.Mob$setAggressive(pig, false));
@@ -154,7 +154,7 @@ class PortBridgeEntityTest {
         assertEquals(0.25F, on(s::getSpeed), 0.0F);
         on(() -> {
             s.restrictTo(new org.domi.furnace.server.block.Pos(at.x(), at.y(), at.z()), 8);
-            EntityCorePorts.Mob$clearRestriction(pig);
+            EntityCorePorts.Mob$clearHome(pig);
             return null;
         });
         assertFalse(on(s::hasRestriction));
@@ -172,7 +172,7 @@ class PortBridgeEntityTest {
             return null;
         });
         server.tick(2);
-        assertFalse(on(() -> EntityCorePorts.Mob$hasRestriction(gone)));
+        assertFalse(on(() -> EntityCorePorts.Mob$hasHome(gone)));
         assertFalse(EntityCorePorts.LivingEntity$isDeadOrDying(gone), "빠진 몹은 체력 그대로(off-thread 도 바로 답)");
         EntityCorePorts.Mob$setAggressive(gone, true);
         assertTrue(((Mob) serverOf(gone)).isAggressive());
@@ -188,7 +188,7 @@ class PortBridgeEntityTest {
     void tickThreadOfAnotherRegionIsRefused() {
         RuntimeException e = server.onGlobal(() -> {
             try {
-                EntityCorePorts.Mob$hasRestriction(pig);
+                EntityCorePorts.Mob$hasHome(pig);
                 return null;
             } catch (RuntimeException x) {
                 return x;
@@ -204,7 +204,7 @@ class PortBridgeEntityTest {
         Entity stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         stand.setPos(new Vec3(at.x() + 1.5, at.y(), at.z() + 0.5));
         assertTrue(on(() -> level.addFreshEntity(stand, SpawnReason.CUSTOM)));
-        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> on(() -> EntityCorePorts.Mob$hasRestriction(stand)));
+        UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class, () -> on(() -> EntityCorePorts.Mob$hasHome(stand)));
         assertTrue(e.getMessage().contains("Mob#hasRestriction") && e.getMessage().contains("not a Mob"), e.getMessage());
     }
 
@@ -218,7 +218,7 @@ class PortBridgeEntityTest {
 
     @Test
     void notAnEntityIsALoudError() {
-        assertThrows(UnsupportedNmsCall.class, () -> EntityCorePorts.Mob$hasRestriction(new Object()));
-        assertThrows(NullPointerException.class, () -> EntityCorePorts.Mob$hasRestriction(null));
+        assertThrows(UnsupportedNmsCall.class, () -> EntityCorePorts.Mob$hasHome(new Object()));
+        assertThrows(NullPointerException.class, () -> EntityCorePorts.Mob$hasHome(null));
     }
 }

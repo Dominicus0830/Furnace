@@ -2163,6 +2163,7 @@ public final class ServerCore {
         public org.domi.furnace.server.map.ExplorerMaps.Backend explorerMaps() { return explorerMapBackend(); }
         public long seed() { return levelData.seed; }
         public int[] sharedSpawnPos() { return new int[] {levelData.spawnX, levelData.spawnY, levelData.spawnZ}; }
+        public float sharedSpawnAngle() { return levelData.spawnAngle; }
         public int[] sharedSpawnPosOf(String dimension) {
             World w = world(dimension);
             if (w == null || w == world) return sharedSpawnPos();
@@ -2492,6 +2493,7 @@ public final class ServerCore {
         @Override public int gameRuleInt(String name) { return w.gameRules().getInt(name); }
         @Override public long dayTime() { return w.clock().dayTime(); }
         @Override public long gameTime() { return w.clock().gameTime(); }
+        @Override public float sharedSpawnAngle() { return w.defaultSpawn().yaw(); }
         @Override public int[] sharedSpawnPos() {
             var sp = w.defaultSpawn();
             return new int[] {sp.x(), sp.y(), sp.z()};

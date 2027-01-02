@@ -80,7 +80,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
             return;
         }
         if (key.equals(KEY + "spawnPotentials")) {
-            setPotentials((net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData>) value);
+            setPotentials((net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData>) value);
             return;
         }
         String k = storeKey(key);
@@ -114,16 +114,14 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     public void broadcastEvent(Level level, BlockPos pos, int event) { edit("broadcastEvent", new OnSpawner("broadcast", null, event)); }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public void save(net.minecraft.world.level.storage.ValueOutput out) {
         var saved = (org.domi.furnace.api.nbt.NbtCompound) cart.furnaceSpawnerEdit(KEY + "save", new OnSpawner("save", null, 0));
-        var from = CompoundTag.fromFurnace(saved);
-        for (String k : from.getAllKeys()) tag.put(k, from.get(k));
-        return tag;
+        NmsValueIo.write(out, CompoundTag.fromFurnace(saved));
     }
 
     @Override
-    public void load(Level level, BlockPos pos, CompoundTag tag) {
-        edit("load", new OnSpawner("load", null, 0, pos.getX(), pos.getY(), pos.getZ(), null, tag.furnace()));
+    public void load(Level level, BlockPos pos, net.minecraft.world.level.storage.ValueInput in) {
+        edit("load", new OnSpawner("load", null, 0, pos.getX(), pos.getY(), pos.getZ(), null, NmsValueIo.tag(in).furnace()));
     }
 
     // ------------------------------------------------------------------ 객체 칸 (nextSpawnData·spawnPotentials)
@@ -145,7 +143,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     private net.minecraft.world.level.SpawnData curNext;
     /** {@link #curNext} 를 만들 때(또는 마지막으로 되썼을 때) 서버 스포너가 가진 SpawnData 태그(없으면 null). */
     private net.minecraft.nbt.Tag curNextTag;
-    private net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> curPotentials;
+    private net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> curPotentials;
     private net.minecraft.nbt.Tag curPotentialsTag;
 
     private net.minecraft.nbt.Tag serverNextTag() {
@@ -210,15 +208,15 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     }
 
     /** 바닐라 {@code spawnPotentials}: 서버 스포너의 후보 목록을 Paper 코덱으로 바꾼 값. 서버 값이 그대로면 같은 객체. */
-    public synchronized net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> potentials() {
+    public synchronized net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> potentials() {
         if (cart.furnaceSpawnerDetached()) {
-            if (curPotentials == null) curPotentials = net.minecraft.util.random.SimpleWeightedRandomList.empty();
+            if (curPotentials == null) curPotentials = net.minecraft.util.random.WeightedList.of();
             return curPotentials;
         }
         var cur = serverPotentialsTag();
         if (curPotentials != null && java.util.Objects.equals(cur, curPotentialsTag)) return curPotentials;
-        var parsed = cur == null ? net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.SpawnData>empty()
-                : NmsSpawnCodecs.parseList(cur).orElseGet(net.minecraft.util.random.SimpleWeightedRandomList::empty);
+        var parsed = cur == null ? net.minecraft.util.random.WeightedList.<net.minecraft.world.level.SpawnData>of()
+                : NmsSpawnCodecs.parseList(cur).orElseGet(net.minecraft.util.random.WeightedList::of);
         curPotentials = watchedList(parsed);
         curPotentialsTag = cur;
         return curPotentials;
@@ -226,25 +224,25 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
 
     /** 후보 목록의 각 스폰 데이터 태그를 쓰기 통과 태그로 바꾼 새 목록(어느 것을 고쳐도 목록 전체를 되쓴다). */
     @SuppressWarnings("unchecked")
-    private net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> watchedList(
-            net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
-        var result = new net.minecraft.util.random.SimpleWeightedRandomList[1];
-        var builder = net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.SpawnData>builder();
+    private net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> watchedList(
+            net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> list) {
+        var result = new net.minecraft.util.random.WeightedList[1];
+        var builder = net.minecraft.util.random.WeightedList.<net.minecraft.world.level.SpawnData>builder();
         for (Object o : list.unwrap()) {
-            var e = (net.minecraft.util.random.WeightedEntry.Wrapper<?>) o;
-            var w = watched((net.minecraft.world.level.SpawnData) e.data(), d -> {
+            var e = (net.minecraft.util.random.Weighted<?>) o;
+            var w = watched((net.minecraft.world.level.SpawnData) e.value(), d -> {
                 synchronized (this) {
                     if (curPotentials != result[0]) return;
                 }
-                pushPotentials((net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData>) result[0]);
+                pushPotentials((net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData>) result[0]);
             });
-            builder.add(w, e.getWeight().asInt());
+            builder.add(w, e.weight());
         }
         result[0] = builder.build();
-        return (net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData>) result[0];
+        return (net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData>) result[0];
     }
 
-    public void setPotentials(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
+    public void setPotentials(net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> list) {
         var tag = NmsSpawnCodecs.encodeList(list)
                 .orElseThrow(() -> new IllegalArgumentException("spawn potentials cannot be encoded"));
         var w = watchedList(list);
@@ -253,7 +251,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
         refreshPotentialsTag();
     }
 
-    private void pushPotentials(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.world.level.SpawnData> list) {
+    private void pushPotentials(net.minecraft.util.random.WeightedList<net.minecraft.world.level.SpawnData> list) {
         var tag = NmsSpawnCodecs.encodeList(list).orElse(null);
         if (tag == null) return;
         sendPotentials(tag);

@@ -27,7 +27,8 @@ import org.domi.furnace.api.item.ItemComponents;
 import org.domi.furnace.api.item.ItemEnchantments;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.item.Rarity;
-import org.domi.furnace.api.item.Unbreakable;
+import org.domi.furnace.api.item.Marker;
+import org.domi.furnace.api.item.TooltipDisplay;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.Snbt;
 import org.domi.furnace.api.text.Text;
@@ -52,8 +53,7 @@ public final class ItemMetaSerialization {
     private static final String CUSTOM_MODEL_DATA = "minecraft:custom_model_data";
     private static final String ENCHANTMENTS = "minecraft:enchantments";
     private static final String REPAIR_COST = "minecraft:repair_cost";
-    private static final String HIDE_TOOLTIP = "minecraft:hide_tooltip";
-    private static final String HIDE_ADDITIONAL_TOOLTIP = "minecraft:hide_additional_tooltip";
+    private static final String TOOLTIP_DISPLAY = "minecraft:tooltip_display";
     private static final String UNBREAKABLE = "minecraft:unbreakable";
     private static final String GLINT = "minecraft:enchantment_glint_override";
     private static final String FIRE_RESISTANT = "minecraft:damage_resistant";
@@ -65,8 +65,8 @@ public final class ItemMetaSerialization {
     private static final String PBV = "PublicBukkitValues";
 
     /** 전용 키로 직렬화하는 컴포넌트 — 나머지는 "unhandled". */
-    private static final Set<String> HANDLED = Set.of(CUSTOM_NAME, ITEM_NAME, LORE, CUSTOM_MODEL_DATA, ENCHANTMENTS, REPAIR_COST, HIDE_TOOLTIP,
-            HIDE_ADDITIONAL_TOOLTIP, UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA, "minecraft:food", "minecraft:tool",
+    private static final Set<String> HANDLED = Set.of(CUSTOM_NAME, ITEM_NAME, LORE, CUSTOM_MODEL_DATA, ENCHANTMENTS, REPAIR_COST, TOOLTIP_DISPLAY,
+            UNBREAKABLE, GLINT, FIRE_RESISTANT, MAX_STACK_SIZE, RARITY, DAMAGE, MAX_DAMAGE, CUSTOM_DATA, "minecraft:food", "minecraft:tool",
             "minecraft:enchantable", "minecraft:tooltip_style", "minecraft:item_model", "minecraft:glider", "minecraft:use_remainder", "minecraft:use_cooldown", "minecraft:equippable",
             "minecraft:block_state");
 
@@ -112,7 +112,7 @@ public final class ItemMetaSerialization {
         for (ItemFlag f : metaFlags) flags.add(f.name());
         if (!flags.isEmpty()) out.put("ItemFlags", flags);
 
-        if (comps.containsKey(HIDE_TOOLTIP)) out.put("hide-tool-tip", true);
+        if (meta.isHideTooltip()) out.put("hide-tool-tip", true);
         if (meta.isUnbreakable()) out.put("Unbreakable", true);
         if (comps.containsKey(GLINT)) out.put("enchantment-glint-override", w.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE));
         if (meta.isFireResistant()) out.put("fire-resistant", true);
@@ -225,8 +225,8 @@ public final class ItemMetaSerialization {
 
         Integer repair = get(map, "repair-cost", Integer.class);
         if (repair != null && repair > 0) w = w.withComponent(REPAIR_COST, Snbt.write(repair));
-        if (Boolean.TRUE.equals(get(map, "hide-tool-tip", Boolean.class))) w = w.with(ItemComponents.HIDE_TOOLTIP);
-        if (Boolean.TRUE.equals(get(map, "Unbreakable", Boolean.class))) w = w.with(ItemComponents.UNBREAKABLE, new Unbreakable(true));
+        if (Boolean.TRUE.equals(get(map, "hide-tool-tip", Boolean.class))) w = w.with(ItemComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHideTooltip(true));
+        if (Boolean.TRUE.equals(get(map, "Unbreakable", Boolean.class))) w = w.with(ItemComponents.UNBREAKABLE, Marker.PRESENT);
         Boolean glint = get(map, "enchantment-glint-override", Boolean.class);
         if (glint != null) w = w.with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
         if (Boolean.TRUE.equals(get(map, "fire-resistant", Boolean.class))) w = w.with(ItemComponents.DAMAGE_RESISTANT, "#minecraft:is_fire");

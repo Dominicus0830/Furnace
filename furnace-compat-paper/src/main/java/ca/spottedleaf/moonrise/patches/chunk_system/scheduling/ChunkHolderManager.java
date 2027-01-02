@@ -27,7 +27,7 @@ import org.domi.furnace.compat.nms.NmsTickets;
 public final class ChunkHolderManager {
 
     /** Paper 그대로 100틱 뒤 풀리는 티켓 종류(청크를 잠깐 더 붙잡을 때 — FAWE 가 편집할 청크에 건다). */
-    public static final TicketType<net.minecraft.util.Unit> UNLOAD_COOLDOWN = TicketType.create("unload_cooldown", (a, b) -> 0, 100);
+    public static final TicketType UNLOAD_COOLDOWN = NmsTickets.type(null, 100L);
 
     private final ServerLevel world;
     private final ChunkTaskScheduler taskScheduler;
@@ -61,30 +61,30 @@ public final class ChunkHolderManager {
 
     // ------------------------------------------------------------------ 티켓
 
-    public <T> boolean addTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T identifier) { return NmsTickets.tryAdd(world, type, pos, level, identifier); }
+    public <T> boolean addTicketAtLevel(TicketType type, ChunkPos pos, int level, T identifier) { return NmsTickets.tryAdd(world, type, pos, level, identifier); }
 
-    public <T> boolean addTicketAtLevel(TicketType<T> type, int chunkX, int chunkZ, int level, T identifier) {
+    public <T> boolean addTicketAtLevel(TicketType type, int chunkX, int chunkZ, int level, T identifier) {
         return addTicketAtLevel(type, new ChunkPos(chunkX, chunkZ), level, identifier);
     }
 
-    public <T> boolean addTicketAtLevel(TicketType<T> type, long chunk, int level, T identifier) { return addTicketAtLevel(type, new ChunkPos(chunk), level, identifier); }
+    public <T> boolean addTicketAtLevel(TicketType type, long chunk, int level, T identifier) { return addTicketAtLevel(type, new ChunkPos(chunk), level, identifier); }
 
-    public <T> boolean removeTicketAtLevel(TicketType<T> type, ChunkPos pos, int level, T identifier) { return NmsTickets.removeFor(world, type, pos, level, identifier); }
+    public <T> boolean removeTicketAtLevel(TicketType type, ChunkPos pos, int level, T identifier) { return NmsTickets.removeFor(world, type, pos, level, identifier); }
 
-    public <T> boolean removeTicketAtLevel(TicketType<T> type, int chunkX, int chunkZ, int level, T identifier) {
+    public <T> boolean removeTicketAtLevel(TicketType type, int chunkX, int chunkZ, int level, T identifier) {
         return removeTicketAtLevel(type, new ChunkPos(chunkX, chunkZ), level, identifier);
     }
 
-    public <T> boolean removeTicketAtLevel(TicketType<T> type, long chunk, int level, T identifier) { return removeTicketAtLevel(type, new ChunkPos(chunk), level, identifier); }
+    public <T> boolean removeTicketAtLevel(TicketType type, long chunk, int level, T identifier) { return removeTicketAtLevel(type, new ChunkPos(chunk), level, identifier); }
 
     /** Paper: 더하고 나서 뺀다(그 사이 청크가 내려가지 않게). */
-    public <T, V> void addAndRemoveTickets(long chunk, TicketType<T> addType, int addLevel, T addIdentifier, TicketType<V> removeType, int removeLevel, V removeIdentifier) {
+    public <T, V> void addAndRemoveTickets(long chunk, TicketType addType, int addLevel, T addIdentifier, TicketType removeType, int removeLevel, V removeIdentifier) {
         addTicketAtLevel(addType, chunk, addLevel, addIdentifier);
         removeTicketAtLevel(removeType, chunk, removeLevel, removeIdentifier);
     }
 
     /** Paper: 뺄 티켓이 있을 때만 더한다. */
-    public <T, V> boolean addIfRemovedTicket(long chunk, TicketType<T> addType, int addLevel, T addIdentifier, TicketType<V> removeType, int removeLevel, V removeIdentifier) {
+    public <T, V> boolean addIfRemovedTicket(long chunk, TicketType addType, int addLevel, T addIdentifier, TicketType removeType, int removeLevel, V removeIdentifier) {
         ChunkPos pos = new ChunkPos(chunk);
         if (!NmsTickets.has(world, removeType, pos, removeLevel, removeIdentifier)) return false;
         addTicketAtLevel(addType, pos, addLevel, addIdentifier);
@@ -92,17 +92,17 @@ public final class ChunkHolderManager {
         return true;
     }
 
-    public <T> void removeAllTicketsFor(TicketType<T> ticketType, int ticketLevel, T ticketIdentifier) { NmsTickets.removeAllFor(world, ticketType, ticketLevel, ticketIdentifier); }
+    public <T> void removeAllTicketsFor(TicketType ticketType, int ticketLevel, T ticketIdentifier) { NmsTickets.removeAllFor(world, ticketType, ticketLevel, ticketIdentifier); }
 
     /** Paper 와 같은 문구: 그 청크의 첫 티켓, 없으면 "no_ticket". */
     public String getTicketDebugString(long coordinate) {
-        SortedArraySet<Ticket<?>> tickets = getTicketsCopy().get(coordinate);
+        SortedArraySet<Ticket> tickets = getTicketsCopy().get(coordinate);
         return tickets != null && !tickets.isEmpty() ? tickets.first().toString() : "no_ticket";
     }
 
     /** 이 레벨에 걸린 티켓의 사본(청크 → 티켓들). */
-    public Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> getTicketsCopy() {
-        Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> out = new Long2ObjectOpenHashMap<>();
+    public Long2ObjectOpenHashMap<SortedArraySet<Ticket>> getTicketsCopy() {
+        Long2ObjectOpenHashMap<SortedArraySet<Ticket>> out = new Long2ObjectOpenHashMap<>();
         NmsTickets.forEach(world, (pos, ticket) -> out.computeIfAbsent(pos.toLong(), k -> SortedArraySet.create(4)).add(ticket));
         return out;
     }

@@ -242,7 +242,7 @@ public final class ItemUse {
      */
     private static InteractionResult knowledgeBookUse(BlockLevel level, BlockActor player, int hand, ItemStack stack) {
         Object comp = ItemTools.component(stack, "minecraft:recipes");
-        if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));   // FAIL 이어도 줄어든 채
+        if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));   // FAIL 이어도 줄어든 채
         if (!(comp instanceof java.util.List<?> names) || names.isEmpty()
                 || !(level.recipes() instanceof org.domi.furnace.server.recipe.RecipeManager rm)) return InteractionResult.FAIL;
         java.util.List<org.domi.furnace.server.data.ResourceId> ids = new java.util.ArrayList<>(names.size());
@@ -360,8 +360,8 @@ public final class ItemUse {
             throwSound(cl, player, "entity.wind_charge.throw", "neutral");
         }
         player.awardStat("minecraft:used:" + n);
-        if (!consume && !player.isCreative()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
-        return player.isCreative() || !consume ? InteractionResult.SUCCESS : InteractionResult.SUCCESS.heldItemTransformedTo(stack.withCount(stack.count() - 1));
+        if (!consume && !player.instabuild()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
+        return player.instabuild() || !consume ? InteractionResult.SUCCESS : InteractionResult.SUCCESS.heldItemTransformedTo(stack.withCount(stack.count() - 1));
     }
 
     // ------------------------------------------------------------------ 배(BoatItem)
@@ -401,8 +401,8 @@ public final class ItemUse {
             player.resyncHands();
             return InteractionResult.FAIL;
         }
-        level.gameEvent("minecraft:entity_place", new Pos((int) Math.floor(hit.x()), (int) Math.floor(hit.y()), (int) Math.floor(hit.z())), player, -1);
-        ItemStack out = player.isCreative() ? stack : stack.withCount(stack.count() - 1);
+        placeEvent(cl, player, hit.x(), hit.y(), hit.z());
+        ItemStack out = player.instabuild() ? stack : stack.withCount(stack.count() - 1);
         player.awardStat("minecraft:used:" + n);
         return InteractionResult.SUCCESS.heldItemTransformedTo(out);
     }
@@ -655,7 +655,8 @@ public final class ItemUse {
      */
     private static InteractionResult swapWithEquipmentSlot(BlockLevel level, BlockActor player, int hand, ItemStack stack, Equippable equippable) {
         EquipmentSlot slot = equippable.slot();
-        if (slot == EquipmentSlot.BODY) return InteractionResult.PASS;
+        // canUseSlot(BODY·SADDLE 은 사람이 못 쓴다)·canBeEquippedBy
+        if (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE || !equippable.canBeEquippedBy("minecraft:player")) return InteractionResult.PASS;
         ItemStack worn = wornIn(player, slot);
         boolean bound = ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0;
         if (bound && !player.isCreative() || Stacks.isSameItemSameComponents(stack, worn)) return InteractionResult.FAIL;
@@ -875,7 +876,7 @@ public final class ItemUse {
             return InteractionResult.FAIL;
         }
         cl.playSound(null, stand.x(), stand.y(), stand.z(), "minecraft:entity.armor_stand.place", "blocks", 0.75F, 0.8F);
-        cl.gameEvent("minecraft:entity_place", pos, player, -1);
+        placeEvent(cl, player, stand.x(), stand.y(), stand.z());
         player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         return InteractionResult.SUCCESS;
     }
@@ -884,12 +885,15 @@ public final class ItemUse {
     private static InteractionResult hangingOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack, String itemName) {
         int face = hit.face();
         Pos pos = hit.pos().relative(face);
-        if (level.isOutsideBuildHeight(pos.y()) || !mayUseItemAt(level, player, pos, face, stack)) return InteractionResult.FAIL;
+        boolean painting = itemName.equals("minecraft:painting");
+        // mayPlace: 그림은 위·아래 면에 못 붙고, 액자(ItemFrameItem)는 짓는 높이를 본다
+        if (painting ? !Dir.horizontal(face) : level.isOutsideBuildHeight(pos.y())) return InteractionResult.FAIL;
+        if (!mayUseItemAt(level, player, pos, face, stack)) return InteractionResult.FAIL;
         if (!(level instanceof ChunkLevel cl)) return InteractionResult.PASS;
         org.domi.furnace.server.entity.HangingEntity entity;
-        if (itemName.equals("minecraft:painting")) {
+        if (painting) {
             entity = org.domi.furnace.server.entity.Painting.create(cl, pos, face);
-            if (entity == null) return InteractionResult.FAIL;
+            if (entity == null) return InteractionResult.CONSUME;
         } else {
             entity = new org.domi.furnace.server.entity.ItemFrame(cl, cl.nextEntityId(), pos, face, itemName.equals("minecraft:glow_item_frame"));
         }
@@ -907,9 +911,15 @@ public final class ItemUse {
             return InteractionResult.FAIL;
         }
         entity.playPlacementSound();
-        cl.gameEvent("minecraft:entity_place", pos, player, -1);
+        placeEvent(cl, player, entity.x(), entity.y(), entity.z());
         player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         return InteractionResult.SUCCESS;
+    }
+
+    /** 놓기 게임 이벤트(ENTITY_PLACE): 블록 가운데가 아니라 바닐라처럼 놓인 자리(거치대·벽걸이의 위치, 배는 맞은 점)에서 낸다. */
+    private static void placeEvent(ChunkLevel level, BlockActor player, double x, double y, double z) {
+        level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE, new org.domi.furnace.server.entity.Vec3(x, y, z),
+                org.domi.furnace.server.world.gameevent.GameEventContext.of(player.handle()));
     }
 
     /** FireworkRocketItem.use: 겉날개 비행 중이면 몸에 붙은 로켓을 넣고 하나 쓴다(크리에이티브는 그대로), 아니면 넘긴다. */
@@ -925,8 +935,8 @@ public final class ItemUse {
         }
         rocket.applyOnProjectileSpawned(stack);
         player.awardStat("minecraft:used:minecraft:firework_rocket");
-        if (!boost.consume() || player.isCreative()) {
-            if (!boost.consume() && !player.isCreative()) player.resyncHands();
+        if (!boost.consume() || player.instabuild()) {
+            player.resyncHands();   // Paper: 줄이지 않았으면 인벤토리를 다시 보낸다
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.SUCCESS.heldItemTransformedTo(stack.withCount(stack.count() - 1));
@@ -934,6 +944,7 @@ public final class ItemUse {
 
     /** FireworkRocketItem.useOn: 맞은 지점에서 면 쪽으로 0.15 띄워 로켓을 쏘아 올린다. */
     private static InteractionResult fireworkOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player fp && fp.isFallFlying()) return InteractionResult.PASS;   // 비행 중에는 use 로 넘어간다
         if (!(level instanceof ChunkLevel cl)) return InteractionResult.PASS;
         int f = hit.face();
         var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(cl, cl.nextEntityId(),
@@ -956,9 +967,8 @@ public final class ItemUse {
             return InteractionResult.FAIL;
         }
         rocket.applyOnProjectileSpawned(stack);
-        if (consume) {
-            if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
-        } else if (!player.isCreative()) player.resyncHands();
+        if (consume && !player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+        else player.resyncHands();
         return InteractionResult.SUCCESS;
     }
 
@@ -1226,9 +1236,9 @@ public final class ItemUse {
         return InteractionResult.SUCCESS;
     }
 
-    /** AxeItem.useOn: 껍질 벗기기 → 녹 긁기(3005) → 밀랍 벗기기(3004). 왼손에 방패를 들고 주 손이면(웅크리지 않으면) PASS. */
+    /** AxeItem.useOn: 껍질 벗기기 → 녹 긁기(3005) → 밀랍 벗기기(3004). 왼손에 막는 아이템을 들고 주 손이면(웅크리지 않으면) PASS. */
     private static InteractionResult axe(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
-        if (hand == BlockActor.MAIN_HAND && name(player.itemInHand(BlockActor.OFF_HAND)).equals("minecraft:shield") && !player.isSecondaryUseActive()) {
+        if (hand == BlockActor.MAIN_HAND && org.domi.furnace.server.item.BlocksAttacks.of(player.itemInHand(BlockActor.OFF_HAND)) != null && !player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         }
         Pos pos = hit.pos();
@@ -1474,7 +1484,10 @@ public final class ItemUse {
         Pos found = EndPortalFrameBlock.findPortalShape(level, pos);
         if (found != null) {
             Pos corner = found.offset(-3, 0, -3);
-            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) level.setBlock(corner.offset(i, 0, j), B.defaultState(END_PORTAL), 2);
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                level.destroyBlock(corner.offset(i, 0, j), true);
+                level.setBlock(corner.offset(i, 0, j), B.defaultState(END_PORTAL), 2);
+            }
             level.globalLevelEvent(1038, corner.offset(1, 0, 1), 0);
         }
         return InteractionResult.SUCCESS;

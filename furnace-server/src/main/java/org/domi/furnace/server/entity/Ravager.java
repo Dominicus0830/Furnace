@@ -124,8 +124,8 @@ public class Ravager extends Raider {
         else if (e instanceof Player pl) pl.markHurt();   // 바닐라 target.hurtMarked = true — 다음 틱 머리에서 보낸다
     }
 
-    /** Ravager.blockedByShield: 포효 중이 아니면 절반 확률로 40틱 기절(소리·이벤트 39·방패 쥔 쪽을 밀기), 아니면 강한 밀치기. */
-    public void blockedByShield(Targetable defender) {
+    /** Ravager.blockedByItem: 포효 중이 아니면 절반 확률로 40틱 기절(소리·이벤트 39·방패 쥔 쪽을 밀기), 아니면 강한 밀치기. */
+    public void blockedByItem(Targetable defender) {
         if (roarTick != 0) return;
         if (random.nextDouble() < 0.5) {
             stunnedTick = 40;
@@ -174,11 +174,6 @@ public class Ravager extends Raider {
                 p.hurtByMob(new Damage("mob_attack", false, false, false), 6.0F, this);   // 플레이어 밀림은 클라이언트가 한다
             }
         });
-        for (int i = 0; i < 40; i++) {
-            random.nextGaussian();
-            random.nextGaussian();
-            random.nextGaussian();
-        }
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
     }
 

@@ -11,6 +11,7 @@ import ca.spottedleaf.dataconverter.types.json.JsonTypeUtil;
 import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.gson.JsonParser;
 import org.domi.furnace.datafix.shim.Pair;
 import org.domi.furnace.datafix.shim.GsonHelper;
 import java.util.ArrayList;
@@ -105,13 +106,13 @@ public final class V1506 {
     public static void register() {
         MCTypeRegistry.LEVEL.addStructureConverter(new DataConverter<>(VERSION) {
             @Override
-            public MapType<String> convert(final MapType<String> data, final long sourceVersion, final long toVersion) {
+            public MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
                 final String generatorOptions = data.getString("generatorOptions");
                 final String generatorName = data.getString("generatorName");
                 if ("flat".equalsIgnoreCase(generatorName)) {
                     data.setMap("generatorOptions", V1506.convert(generatorOptions == null ? "" : generatorOptions));
                 } else if ("buffet".equalsIgnoreCase(generatorName) && generatorOptions != null) {
-                    data.setMap("generatorOptions", JsonTypeUtil.convertJsonToNBT(new JsonMapType(GsonHelper.parse(generatorOptions, true), false)));
+                    data.setGeneric("generatorOptions", Types.JSON.convertFromBaseToGeneric(JsonParser.parseString(generatorOptions), data.getTypeUtil()));
                 }
                 return null;
             }
@@ -119,7 +120,7 @@ public final class V1506 {
     }
 
     // Furnace: 원본은 DFU Dynamic 으로 만든 뒤 NbtCompound 로 되돌린다. 같은 꼴을 MapType 으로 바로 만든다.
-    private static MapType<String> convert(final String generatorSettings) {
+    private static MapType convert(final String generatorSettings) {
         final Iterator<String> splitSettings = Splitter.on(';').split(generatorSettings).iterator();
         String biome = "minecraft:plains";
         final Map<String, Map<String, String>> structures = Maps.newHashMap();
@@ -167,18 +168,18 @@ public final class V1506 {
 
         final ListType layerList = Types.NBT.createEmptyList();
         for (final Pair<Integer, String> layer : layers) {
-            final MapType<String> entry = Types.NBT.createEmptyMap();
+            final MapType entry = Types.NBT.createEmptyMap();
             entry.setInt("height", layer.getFirst().intValue());
             entry.setString("block", layer.getSecond());
             layerList.addMap(entry);
         }
-        final MapType<String> structureMap = Types.NBT.createEmptyMap();
+        final MapType structureMap = Types.NBT.createEmptyMap();
         for (final Map.Entry<String, Map<String, String>> structure : structures.entrySet()) {
-            final MapType<String> config = Types.NBT.createEmptyMap();
+            final MapType config = Types.NBT.createEmptyMap();
             structure.getValue().forEach(config::setString);
             structureMap.setMap(structure.getKey().toLowerCase(Locale.ROOT), config);
         }
-        final MapType<String> ret = Types.NBT.createEmptyMap();
+        final MapType ret = Types.NBT.createEmptyMap();
         ret.setList("layers", layerList);
         ret.setString("biome", biome);
         ret.setMap("structures", structureMap);

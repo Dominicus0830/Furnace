@@ -4536,7 +4536,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         } else if (e instanceof org.domi.furnace.server.entity.Mob mob && !(e instanceof org.domi.furnace.server.entity.Villager) && action == 0) {
             var inv = p.inventory();
-            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
+            var held = inv.get(hand == 0 ? inv.heldWindowSlot() : 45);
+            if (mob.shearEquipment(p, hand, held) || mob.interact(p, hand, held, region) || mob.equipOnInteract(p, hand, held)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Villager vv && action == 0) {
             // 바닐라 Villager.mobInteract(웅크려도 같다): 아기·거래 없음은 불만 표시, 거래가 있으면 특별 가격을 갱신하고 거래 화면
             switch (vv.mobInteract(p, hand == 0, holdsVillagerSpawnEgg(p, hand))) {
@@ -5081,6 +5082,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         // --- MenuPlayer
         @Override public boolean isCreative() { return p.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE; }
+        @Override public boolean instabuild() { return p.hasInfiniteMaterials(); }
         @Override public boolean isSpectator() { return p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR; }
         @Override public boolean isDeadOrDying() { return p.vitals().isDeadOrDying(); }
         @Override public boolean hasDisconnected() { return !ctx.channel().isActive(); }
@@ -5906,7 +5908,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
             org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
                     org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), here, s -> loop(() -> {
-                        if (!gone()) ask(o, over, s.x(), s.y(), s.z(), s.yaw());
+                        // TeleportTransition.missingRespawnBlock·createDefault: 월드 스폰의 각도를 본다
+                        if (!gone()) ask(o, over, s.x(), s.y(), s.z(), over.defaultSpawn().yaw());
                     }));
         }
 
@@ -6597,8 +6600,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /**
-     * player_command 의 탈것 쪽(바닐라 handlePlayerCommand): 5 START_RIDING_JUMP(조종 중인 말이 점프할 수 있고 세기 > 0),
-     * 6 STOP_RIDING_JUMP, 7 OPEN_INVENTORY(탄 것이 HasCustomInventoryScreen 이면 그 창 — 말·상자 배).
+     * player_command 의 탈것 쪽(바닐라 handlePlayerCommand): 3 START_RIDING_JUMP(조종 중인 말이 점프할 수 있고 세기 > 0),
+     * 4 STOP_RIDING_JUMP, 5 OPEN_INVENTORY(탄 것이 HasCustomInventoryScreen 이면 그 창 — 말·상자 배).
      */
     private static void handleRidingCommand(Player p, int action, int data) {
         var v = p.vehicle();
@@ -8176,7 +8179,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return s;
     }
 
-    /** custom_click_action: 이름, 길이가 앞에 붙은(64KiB 까지) NBT(없으면 END). 글자·대화창의 "custom" 누름 — 바닐라 서버는 기록만 한다. */
+    /** custom_click_action: 이름, 길이가 앞에 붙은(64KiB 까지) NBT(없으면 END). 글자·대화창의 "custom" 누름 — 바닐라 서버는 기록만 하고, 플러그인에는 알린다. */
     private void readCustomClickAction(ByteBuf frame) {
         String id = Types.readString(frame, 32767);
         int length = Types.readVarInt(frame);
@@ -8185,6 +8188,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         frame.readBytes(payload);
         Object tag = org.domi.furnace.server.net.io.nbt.NbtIo.readUnnamed(payload);
         log.debug("Received custom click action {} with payload {}", id, tag);
+        Player p = player;
+        if (p != null && login.core != null) login.core.gameEvents().customClick(p, id, tag);
     }
 
     /** 크리에이티브 칸의 아이템(바닐라 ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC) — 컴포넌트 값마다 길이가 앞에 붙는다. */

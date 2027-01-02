@@ -46,18 +46,18 @@ class ItemSubPredicatesReviewTest {
 
     // 쪽 비교는 Component.equals: Style(bold=false) 는 Style.EMPTY 와 다르다
     @Test void writtenPageStyleFalseIsNotPlain() throws Exception {
-        ItemStack b = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['\"hi\"']}]");
+        ItemStack b = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['hi']}]");
         assertFalse(cmd("*[written_book_content~{pages:{contains:[{text:\"hi\",bold:false}]}}]", b));
     }
 
     @Test void writtenPageStyleFalseOnPage() throws Exception {
-        ItemStack b = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['{\"text\":\"hi\",\"bold\":false}']}]");
+        ItemStack b = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:[{text:\"hi\",bold:false}]}]");
         assertFalse(cmd("*[written_book_content~{pages:{contains:[\"hi\"]}}]", b));
         assertTrue(cmd("*[written_book_content~{pages:{contains:[{text:\"hi\",bold:false}]}}]", b));
     }
 
     @Test void writtenPageExtraVsSibling() throws Exception {
-        ItemStack b = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['[\"a\",\"b\"]']}]");
+        ItemStack b = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:[[\"a\",\"b\"]]}]");
         assertTrue(cmd("*[written_book_content~{pages:{contains:[[\"a\",\"b\"]]}}]", b));
         assertFalse(cmd("*[written_book_content~{pages:{contains:[\"ab\"]}}]", b));
     }
@@ -103,15 +103,15 @@ class ItemSubPredicatesReviewTest {
 
     // SNBT 불리언은 바이트(1b): 바닐라 NbtOps Codec.BOOL 은 1b=true 로 읽는다 — bold:true 술어는 굵지 않은 쪽과 달라야
     @Test void writtenPageBoldTrueSnbt() throws Exception {
-        ItemStack plain = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['\"hi\"']}]");
+        ItemStack plain = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['hi']}]");
         assertFalse(cmd("*[written_book_content~{pages:{contains:[{text:\"hi\",bold:true}]}}]", plain));
-        ItemStack bold = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['{\"text\":\"hi\",\"bold\":true}']}]");
+        ItemStack bold = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:[{text:\"hi\",bold:true}]}]");
         assertTrue(cmd("*[written_book_content~{pages:{contains:[{text:\"hi\",bold:true}]}}]", bold));
     }
 
     // 전리품(JSON) 쪽은 진짜 불리언
     @Test void writtenPageStyleLootJson() throws Exception {
-        ItemStack plain = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['\"hi\"']}]");
+        ItemStack plain = stack("written_book[written_book_content={title:\"T\",author:\"A\",pages:['hi']}]");
         LootStack ls = LootStack.of("minecraft:written_book", 1, plain.patch().entries());
         assertFalse(loot("{\"predicates\":{\"minecraft:written_book_content\":{\"pages\":{\"contains\":[{\"text\":\"hi\",\"bold\":false}]}}}}").test(ls, regs));
         assertFalse(loot("{\"predicates\":{\"minecraft:written_book_content\":{\"pages\":{\"contains\":[{\"text\":\"hi\",\"bold\":true}]}}}}").test(ls, regs));

@@ -79,12 +79,14 @@ final class ChatValues {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("offset", u.offset());
         m.put("acknowledged", ackMask(u.acknowledged(), at + ".acknowledged"));
+        m.put("checksum", u.checksum());
         return PacketStruct.of(m);
     }
 
     static LastSeenMessages.Update lastSeenFrom(Object v, String at) {
         PacketStruct s = need((PacketStruct) v, at);
-        return new LastSeenMessages.Update(((Number) s.get("offset")).intValue(), ackBits(((Number) s.get("acknowledged")).intValue()));
+        return new LastSeenMessages.Update(((Number) s.get("offset")).intValue(), ackBits(((Number) s.get("acknowledged")).intValue()),
+                ((Number) s.get("checksum")).byteValue());
     }
 
     // ---- 보내는 채팅 패킷(player_chat·disguised_chat·delete_chat, 2026-12-23) ----

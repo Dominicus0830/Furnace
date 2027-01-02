@@ -20,11 +20,11 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.Repairable;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.domi.furnace.api.item.AttributeModifiers;
-import org.domi.furnace.api.item.DyedColor;
 import org.domi.furnace.api.item.ItemComponents;
 import org.domi.furnace.api.item.ItemEnchantments;
 import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.api.item.Unbreakable;
+import org.domi.furnace.api.item.Marker;
+import org.domi.furnace.api.item.TooltipDisplay;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.NbtList;
 import org.domi.furnace.api.nbt.Snbt;
@@ -40,12 +40,10 @@ import org.domi.furnace.compat.paper.UnsupportedFeature;
 class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inventory.meta.BlockDataMeta {
 
     ItemStack work;
-    final EnumSet<ItemFlag> flags;
     final ItemPdc pdc;
 
-    CraftMetaItem(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
+    CraftMetaItem(ItemStack work, ItemPdc pdc) {
         this.work = work;
-        this.flags = flags;
         this.pdc = pdc;
     }
 
@@ -61,70 +59,40 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     /** 종류를 정해서 만든다(되읽기는 아이템 종류를 몰라 임시 종류 위에서 만든다). */
     static CraftMetaItem of(MetaKind kind, ItemStack stack) {
         ItemStack w = new ItemStack(stack.type(), 1, stack.components(), stack.removedComponents());
-        EnumSet<ItemFlag> flags = EnumSet.noneOf(ItemFlag.class);
-        ItemEnchantments ench = w.get(ItemComponents.ENCHANTMENTS);
-        if (ench != null && !ench.showInTooltip()) flags.add(ItemFlag.HIDE_ENCHANTS);
-        AttributeModifiers attrs = w.get(ItemComponents.ATTRIBUTE_MODIFIERS);
-        if (attrs != null && !attrs.showInTooltip()) flags.add(ItemFlag.HIDE_ATTRIBUTES);
-        Unbreakable unb = w.get(ItemComponents.UNBREAKABLE);
-        if (unb != null && !unb.showInTooltip()) flags.add(ItemFlag.HIDE_UNBREAKABLE);
-        if (w.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) flags.add(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
-        DyedColor dye = w.get(ItemComponents.DYED_COLOR);
-        if (dye != null && !dye.showInTooltip()) flags.add(ItemFlag.HIDE_DYE);
-        CraftMetaEnchantedBook.flagsOf(w, flags);
-        if (!adventureShows(w, "minecraft:can_break")) flags.add(ItemFlag.HIDE_DESTROYS);
-        if (!adventureShows(w, "minecraft:can_place_on")) flags.add(ItemFlag.HIDE_PLACED_ON);
-        return create(kind, w, flags, new ItemPdc(stack.persistentData()));
-    }
-
-    /** can_break·can_place_on 의 show_in_tooltip(없는 컴포넌트·칸은 보임). */
-    private static boolean adventureShows(ItemStack w, String id) {
-        String snbt = w.components().get(id);
-        if (snbt == null) return true;
-        NbtCompound c = NbtCompound.parse(snbt);
-        return !c.contains("show_in_tooltip") || c.getBoolean("show_in_tooltip");
-    }
-
-    /** can_break·can_place_on 의 show_in_tooltip 을 맞춘 스택(컴포넌트가 없으면 그대로). */
-    private static ItemStack withAdventureShows(ItemStack r, String id, boolean show) {
-        String snbt = r.components().get(id);
-        if (snbt == null || adventureShows(r, id) == show) return r;
-        NbtCompound c = NbtCompound.parse(snbt);
-        c.putBoolean("show_in_tooltip", show);
-        return r.withComponent(id, Snbt.write(c));
+        return create(kind, w, new ItemPdc(stack.persistentData()));
     }
 
     /**
      * 종류별 하위 형을 만든다(Paper 의 종류별 생성자 표 자리). enum switch 는 switch 표 클래스({@code CraftMetaItem$1})를 만들어 Paper 의
      * 같은 이름 클래스와 겹치므로 if 로 고른다.
      */
-    static CraftMetaItem create(MetaKind kind, ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        if (kind == MetaKind.SKULL) return new CraftMetaSkull(work, flags, pdc);
-        if (kind == MetaKind.MAP) return new CraftMetaMap(work, flags, pdc);
-        if (kind == MetaKind.BANNER) return new CraftMetaBanner(work, flags, pdc);
-        if (kind == MetaKind.ARMOR) return new CraftMetaArmor(work, flags, pdc);
-        if (kind == MetaKind.LEATHER_ARMOR) return new CraftMetaLeatherArmor(work, flags, pdc);
-        if (kind == MetaKind.POTION) return new CraftMetaPotion(work, flags, pdc);
-        if (kind == MetaKind.COLORABLE_ARMOR) return new CraftMetaColorableArmor(work, flags, pdc);
-        if (kind == MetaKind.FIREWORK) return new CraftMetaFirework(work, flags, pdc);
-        if (kind == MetaKind.FIREWORK_EFFECT) return new CraftMetaCharge(work, flags, pdc);
-        if (kind == MetaKind.WRITABLE_BOOK) return new CraftMetaBook(work, flags, pdc);
-        if (kind == MetaKind.WRITTEN_BOOK) return new CraftMetaBookSigned(work, flags, pdc);
-        if (kind == MetaKind.KNOWLEDGE_BOOK) return new CraftMetaKnowledgeBook(work, flags, pdc);
-        if (kind == MetaKind.ENCHANTED) return new CraftMetaEnchantedBook(work, flags, pdc);
-        if (kind == MetaKind.BUNDLE) return new CraftMetaBundle(work, flags, pdc);
-        if (kind == MetaKind.COMPASS) return new CraftMetaCompass(work, flags, pdc);
-        if (kind == MetaKind.CROSSBOW) return new CraftMetaCrossbow(work, flags, pdc);
-        if (kind == MetaKind.SUSPICIOUS_STEW) return new CraftMetaSuspiciousStew(work, flags, pdc);
-        if (kind == MetaKind.SPAWN_EGG) return new CraftMetaSpawnEgg(work, flags, pdc);
-        if (kind == MetaKind.TROPICAL_FISH_BUCKET) return new CraftMetaTropicalFishBucket(work, flags, pdc);
-        if (kind == MetaKind.ARMOR_STAND) return new CraftMetaArmorStand(work, flags, pdc);
-        if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, flags, pdc);
-        if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, flags, pdc);
-        if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, flags, pdc);
-        if (kind == MetaKind.SHIELD) return new CraftMetaShield(work, flags, pdc);
-        if (kind == MetaKind.BLOCK_STATE) return new CraftMetaBlockState(work, flags, pdc);
-        return new CraftMetaItem(work, flags, pdc);
+    static CraftMetaItem create(MetaKind kind, ItemStack work, ItemPdc pdc) {
+        if (kind == MetaKind.SKULL) return new CraftMetaSkull(work, pdc);
+        if (kind == MetaKind.MAP) return new CraftMetaMap(work, pdc);
+        if (kind == MetaKind.BANNER) return new CraftMetaBanner(work, pdc);
+        if (kind == MetaKind.ARMOR) return new CraftMetaArmor(work, pdc);
+        if (kind == MetaKind.LEATHER_ARMOR) return new CraftMetaLeatherArmor(work, pdc);
+        if (kind == MetaKind.POTION) return new CraftMetaPotion(work, pdc);
+        if (kind == MetaKind.COLORABLE_ARMOR) return new CraftMetaColorableArmor(work, pdc);
+        if (kind == MetaKind.FIREWORK) return new CraftMetaFirework(work, pdc);
+        if (kind == MetaKind.FIREWORK_EFFECT) return new CraftMetaCharge(work, pdc);
+        if (kind == MetaKind.WRITABLE_BOOK) return new CraftMetaBook(work, pdc);
+        if (kind == MetaKind.WRITTEN_BOOK) return new CraftMetaBookSigned(work, pdc);
+        if (kind == MetaKind.KNOWLEDGE_BOOK) return new CraftMetaKnowledgeBook(work, pdc);
+        if (kind == MetaKind.ENCHANTED) return new CraftMetaEnchantedBook(work, pdc);
+        if (kind == MetaKind.BUNDLE) return new CraftMetaBundle(work, pdc);
+        if (kind == MetaKind.COMPASS) return new CraftMetaCompass(work, pdc);
+        if (kind == MetaKind.CROSSBOW) return new CraftMetaCrossbow(work, pdc);
+        if (kind == MetaKind.SUSPICIOUS_STEW) return new CraftMetaSuspiciousStew(work, pdc);
+        if (kind == MetaKind.SPAWN_EGG) return new CraftMetaSpawnEgg(work, pdc);
+        if (kind == MetaKind.TROPICAL_FISH_BUCKET) return new CraftMetaTropicalFishBucket(work, pdc);
+        if (kind == MetaKind.ARMOR_STAND) return new CraftMetaArmorStand(work, pdc);
+        if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, pdc);
+        if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, pdc);
+        if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, pdc);
+        if (kind == MetaKind.SHIELD) return new CraftMetaShield(work, pdc);
+        if (kind == MetaKind.BLOCK_STATE) return new CraftMetaBlockState(work, pdc);
+        return new CraftMetaItem(work, pdc);
     }
 
     /**
@@ -142,24 +110,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     ItemStack applyTo(ItemStack stack) {
         ItemStack r = new ItemStack(stack.type(), stack.amount(), work.components(), work.removedComponents());
 
-        // Paper: 마법 부여·속성 칸이 null(아이템 패치에 없음)이면 숨김 플래그만으로는 컴포넌트를 만들지 않는다 — 종류 기본값의 빈 목록은 칸이 아니다
-        if (patched("minecraft:enchantments")) {
-            ItemEnchantments ench = r.get(ItemComponents.ENCHANTMENTS);
-            boolean show = !flags.contains(ItemFlag.HIDE_ENCHANTS);
-            if (ench.showInTooltip() != show) r = r.with(ItemComponents.ENCHANTMENTS, ench.withShowInTooltip(show));
-        }
-        if (hasModifierSlot()) {
-            r = r.with(ItemComponents.ATTRIBUTE_MODIFIERS,
-                    new AttributeModifiers(work.get(ItemComponents.ATTRIBUTE_MODIFIERS).modifiers(), !flags.contains(ItemFlag.HIDE_ATTRIBUTES)));
-        }
-        if (r.get(ItemComponents.UNBREAKABLE) != null) r = r.with(ItemComponents.UNBREAKABLE, new Unbreakable(!flags.contains(ItemFlag.HIDE_UNBREAKABLE)));
-        DyedColor dye = r.get(ItemComponents.DYED_COLOR);
-        if (dye != null) r = r.with(ItemComponents.DYED_COLOR, new DyedColor(dye.rgb(), !flags.contains(ItemFlag.HIDE_DYE)));
-        r = withAdventureShows(r, "minecraft:can_break", !flags.contains(ItemFlag.HIDE_DESTROYS));
-        r = withAdventureShows(r, "minecraft:can_place_on", !flags.contains(ItemFlag.HIDE_PLACED_ON));
-        boolean hideExtra = flags.contains(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
-        if (hideExtra && !r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.with(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
-        if (!hideExtra && r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.without(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
+        if (hasModifierSlot()) r = r.with(ItemComponents.ATTRIBUTE_MODIFIERS, work.get(ItemComponents.ATTRIBUTE_MODIFIERS));
 
         // 메타는 0 으로 정한 내구도를 들고 있지만 스택에 넣으면 종류 기본값과 같아 사라진다(Paper applyComponents)
         if ("0".equals(r.components().get("minecraft:damage"))) r = r.with(ItemComponents.DAMAGE, 0);
@@ -398,7 +349,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         String key = ench.getKey().toString();
         if (cur.level(key) == 0) return false;
         ItemEnchantments next = cur.without(key);
-        work = next.isEmpty() && next.showInTooltip() ? unpatched("minecraft:enchantments") : work.with(ItemComponents.ENCHANTMENTS, next);
+        work = next.isEmpty() ? unpatched("minecraft:enchantments") : work.with(ItemComponents.ENCHANTMENTS, next);
         return true;
     }
 
@@ -430,41 +381,61 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     // ------------------------------------------------------------------ 표시 항목
 
-    /** 호환 계층이 숨길 수 없는 표시 항목(그 컴포넌트가 아이템에 있을 때만 문제다). */
-    private String unsupportedComponent(ItemFlag f) {
-        if (kind().handledComponents().contains("minecraft:trim") && f == ItemFlag.HIDE_ARMOR_TRIM) return null;   // 장식 메타가 직접 반영한다
-        // enum switch 는 switch 표 클래스(CraftMetaItem$1)를 만들어 Paper 의 같은 이름과 겹친다 — if 로 고른다
-        if (f == ItemFlag.HIDE_ARMOR_TRIM) return "minecraft:trim";
-        return null;
-    }
+    /** 1.21.8 까지 hide_additional_tooltip 하나가 숨기던 컴포넌트들(Paper CraftMetaItem#HIDDEN_COMPONENTS_PREVIOUSLY). */
+    private static final Set<String> ADDITIONAL = Set.of(
+            "minecraft:banner_patterns", "minecraft:bees", "minecraft:block_entity_data", "minecraft:block_state", "minecraft:bundle_contents",
+            "minecraft:charged_projectiles", "minecraft:container", "minecraft:container_loot", "minecraft:firework_explosion", "minecraft:fireworks",
+            "minecraft:instrument", "minecraft:jukebox_playable", "minecraft:map_id", "minecraft:painting/variant", "minecraft:pot_decorations",
+            "minecraft:potion_contents", "minecraft:tropical_fish/pattern", "minecraft:written_book_content");
+
+    /** 표시 항목이 가리키는 컴포넌트들(Paper CraftMetaItem#ITEM_FLAG_EQUIVALENTS). 표시 항목은 따로 들지 않고 tooltip_display 에서 읽는다. */
+    private static final Map<ItemFlag, Set<String>> FLAG_COMPONENTS = Map.of(
+            ItemFlag.HIDE_ATTRIBUTES, Set.of("minecraft:attribute_modifiers"),
+            ItemFlag.HIDE_ENCHANTS, Set.of("minecraft:enchantments"),
+            ItemFlag.HIDE_STORED_ENCHANTS, Set.of("minecraft:stored_enchantments"),
+            ItemFlag.HIDE_UNBREAKABLE, Set.of("minecraft:unbreakable"),
+            ItemFlag.HIDE_DYE, Set.of("minecraft:dyed_color"),
+            ItemFlag.HIDE_ARMOR_TRIM, Set.of("minecraft:trim"),
+            ItemFlag.HIDE_PLACED_ON, Set.of("minecraft:can_place_on"),
+            ItemFlag.HIDE_DESTROYS, Set.of("minecraft:can_break"),
+            ItemFlag.HIDE_ADDITIONAL_TOOLTIP, ADDITIONAL);
+
+    /** 이 메타가 정한 tooltip_display(정하지 않았으면 null — 종류 기본값은 보지 않는다). */
+    private TooltipDisplay display() { return patched("minecraft:tooltip_display") ? work.get(ItemComponents.TOOLTIP_DISPLAY) : null; }
 
     @Override
     public void addItemFlags(ItemFlag... itemFlags) {
         for (ItemFlag f : itemFlags) {
-            String c = unsupportedComponent(f);
-            if (c != null && work.components().containsKey(c)) {
-                throw new UnsupportedFeature("ItemMeta#addItemFlags(" + f + ")", "the API cannot change the visibility of the " + c + " component yet");
-            }
-            flags.add(f);
+            TooltipDisplay d = display();
+            if (d == null) d = TooltipDisplay.DEFAULT;
+            for (String c : FLAG_COMPONENTS.get(f)) d = d.withHidden(c, true);
+            work = work.with(ItemComponents.TOOLTIP_DISPLAY, d);
         }
     }
 
     @Override
     public void removeItemFlags(ItemFlag... itemFlags) {
         for (ItemFlag f : itemFlags) {
-            String c = unsupportedComponent(f);
-            if (c != null && work.components().containsKey(c) && flags.contains(f)) {
-                throw new UnsupportedFeature("ItemMeta#removeItemFlags(" + f + ")", "the API cannot change the visibility of the " + c + " component yet");
-            }
-            flags.remove(f);
+            TooltipDisplay d = display();
+            if (d == null) return;
+            if (!hasItemFlag(f)) continue;
+            for (String c : FLAG_COMPONENTS.get(f)) d = d.withHidden(c, false);
+            work = work.with(ItemComponents.TOOLTIP_DISPLAY, d);
         }
     }
 
     @Override
-    public Set<ItemFlag> getItemFlags() { return java.util.Collections.unmodifiableSet(EnumSet.copyOf(flags)); }
+    public Set<ItemFlag> getItemFlags() {
+        EnumSet<ItemFlag> out = EnumSet.noneOf(ItemFlag.class);
+        for (ItemFlag f : ItemFlag.values()) if (hasItemFlag(f)) out.add(f);
+        return out;
+    }
 
     @Override
-    public boolean hasItemFlag(ItemFlag flag) { return flags.contains(flag); }
+    public boolean hasItemFlag(ItemFlag flag) {
+        TooltipDisplay d = display();
+        return d != null && d.hiddenComponents().containsAll(FLAG_COMPONENTS.get(flag));
+    }
 
     @Override
     public boolean isUnbreakable() { return work.get(ItemComponents.UNBREAKABLE) != null; }
@@ -472,7 +443,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     @Override
     public void setUnbreakable(boolean unbreakable) {
         if (!unbreakable) work = work.without(ItemComponents.UNBREAKABLE);
-        else if (!isUnbreakable()) work = work.with(ItemComponents.UNBREAKABLE, new Unbreakable(true));
+        else if (!isUnbreakable()) work = work.with(ItemComponents.UNBREAKABLE, Marker.PRESENT);
     }
 
     @Override
@@ -485,11 +456,13 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     }
 
     @Override
-    public boolean isHideTooltip() { return work.has(ItemComponents.HIDE_TOOLTIP); }
+    public boolean isHideTooltip() { TooltipDisplay d = display(); return d != null && d.hideTooltip(); }
 
     @Override
     public void setHideTooltip(boolean hideTooltip) {
-        work = hideTooltip ? work.with(ItemComponents.HIDE_TOOLTIP) : work.without(ItemComponents.HIDE_TOOLTIP);
+        // Paper: 값이 없던 메타는 false 를 넣어도 빈 표시 컴포넌트가 생긴다
+        TooltipDisplay d = display();
+        work = work.with(ItemComponents.TOOLTIP_DISPLAY, (d == null ? TooltipDisplay.DEFAULT : d).withHideTooltip(hideTooltip));
     }
 
     @Override
@@ -747,7 +720,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         }
         AttributeModifiers cur = patched("minecraft:attribute_modifiers") ? work.get(ItemComponents.ATTRIBUTE_MODIFIERS) : null;
         // 종류 기본값과 같으면 패치에서 빠진다(바닐라 패치 규칙 — Paper 도 적용 때 같다)
-        work = work.with(ItemComponents.ATTRIBUTE_MODIFIERS, new AttributeModifiers(l, cur == null || cur.showInTooltip()));
+        work = work.with(ItemComponents.ATTRIBUTE_MODIFIERS, new AttributeModifiers(l));
         defaultModifiers = !patched("minecraft:attribute_modifiers");
     }
 
@@ -908,7 +881,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (k != null) out.add(k);
     }
 
-    private void setAdventureKeys(String id, java.util.Collection<? extends com.destroystokyo.paper.Namespaced> keys, ItemFlag hide) {
+    private void setAdventureKeys(String id, java.util.Collection<? extends com.destroystokyo.paper.Namespaced> keys) {
         if (keys == null || keys.isEmpty()) { work = unpatched(id); return; }
         NbtList preds = new NbtList();
         for (com.destroystokyo.paper.Namespaced k : keys) {
@@ -918,7 +891,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         }
         NbtCompound c = new NbtCompound();
         c.putList("predicates", preds);
-        c.putBoolean("show_in_tooltip", !flags.contains(hide));
         work = work.withComponent(id, Snbt.write(c));
     }
 
@@ -947,7 +919,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     }
 
     @Override
-    public void setDestroyableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> keys) { setAdventureKeys("minecraft:can_break", keys, ItemFlag.HIDE_DESTROYS); }
+    public void setDestroyableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> keys) { setAdventureKeys("minecraft:can_break", keys); }
 
     @Override
     public boolean hasPlaceableKeys() { Set<?> k = adventureKeys("minecraft:can_place_on"); return k != null && !k.isEmpty(); }
@@ -959,19 +931,19 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     }
 
     @Override
-    public void setPlaceableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> keys) { setAdventureKeys("minecraft:can_place_on", keys, ItemFlag.HIDE_PLACED_ON); }
+    public void setPlaceableKeys(java.util.Collection<com.destroystokyo.paper.Namespaced> keys) { setAdventureKeys("minecraft:can_place_on", keys); }
 
     @Override
     public Set<org.bukkit.Material> getCanDestroy() { return materialsOf(adventureKeys("minecraft:can_break")); }
 
     @Override
-    public void setCanDestroy(Set<org.bukkit.Material> canDestroy) { setAdventureKeys("minecraft:can_break", keysOf(canDestroy), ItemFlag.HIDE_DESTROYS); }
+    public void setCanDestroy(Set<org.bukkit.Material> canDestroy) { setAdventureKeys("minecraft:can_break", keysOf(canDestroy)); }
 
     @Override
     public Set<org.bukkit.Material> getCanPlaceOn() { return materialsOf(adventureKeys("minecraft:can_place_on")); }
 
     @Override
-    public void setCanPlaceOn(Set<org.bukkit.Material> canPlaceOn) { setAdventureKeys("minecraft:can_place_on", keysOf(canPlaceOn), ItemFlag.HIDE_PLACED_ON); }
+    public void setCanPlaceOn(Set<org.bukkit.Material> canPlaceOn) { setAdventureKeys("minecraft:can_place_on", keysOf(canPlaceOn)); }
 
     // ------------------------------------------------------------------ Damageable·Repairable
 
@@ -1055,16 +1027,13 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     @Override
     public Map<String, Object> serialize() {
-        Map<String, Object> out = ItemMetaSerialization.serialize(this, kind(), work, effective(), flags);
+        Map<String, Object> out = ItemMetaSerialization.serialize(this, kind(), work, effective(), getItemFlags());
         serializeKind(out);
         return out;
     }
 
     /** 직렬화 전용: 지금 컴포넌트(영속 데이터의 바뀐 것은 아직 안 들어 있다). */
     ItemStack work() { return work; }
-
-    /** 직렬화 전용: 살아 있는 표시 항목 집합(읽을 때 채운다). */
-    EnumSet<ItemFlag> flagSet() { return flags; }
 
     /** 직렬화 전용: 영속 데이터의 바뀐 것까지 반영한 컴포넌트. */
     ItemStack effective() { return pdc.dirty() ? work.withPersistentData(pdc::applyTo) : work; }
@@ -1083,7 +1052,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     @Override
     public CraftMetaItem clone() {
-        CraftMetaItem c = create(kind(), work, EnumSet.copyOf(flags), pdc.copy());
+        CraftMetaItem c = create(kind(), work, pdc.copy());
         c.emptyLore = emptyLore;
         c.defaultModifiers = defaultModifiers;
         return c;
@@ -1104,14 +1073,14 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
             w = new ItemStack(w.type(), w.amount(), comps, w.removedComponents());
             w = CraftMetaBook.convertPages(kind(), target, work, w);
         }
-        CraftMetaItem c = create(target, w, EnumSet.copyOf(flags), pdc.copy());
+        CraftMetaItem c = create(target, w, pdc.copy());
         c.emptyLore = emptyLore;
         c.defaultModifiers = defaultModifiers;
         return c;
     }
 
     /** 아무것도 정하지 않은 메타인가(Paper CraftMetaItem#isEmpty). 비어 있으면 setItemMeta 가 아이템의 컴포넌트를 모두 지운다. */
-    boolean isEmpty() { return work.components().isEmpty() && work.removedComponents().isEmpty() && flags.isEmpty() && pdc.isEmpty(); }
+    boolean isEmpty() { return work.components().isEmpty() && work.removedComponents().isEmpty() && pdc.isEmpty(); }
 
     /** 이 메타를 붙일 수 있는 아이템 종류인가(Paper CraftMetaItem#applicableTo). 공기와 아이템이 아닌 것은 안 된다. */
     boolean appliesToItem(String itemType) {
@@ -1147,15 +1116,14 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     public boolean equals(Object o) {
         // 종류는 보지 않는다(Paper 도 한쪽의 종류별 값이 비어 있으면 종류가 달라도 같다): 컴포넌트가 같으면 아이템에 적용한 결과가 같다.
         // 설정·스트림에서 되읽은 메타는 아직 어느 아이템 종류에도 붙지 않았다
-        return o instanceof CraftMetaItem m && m.work().components().equals(work().components()) && m.work().removedComponents().equals(work().removedComponents())
-                && m.flags.equals(flags) && m.pdc.equals(pdc);
+        return o instanceof CraftMetaItem m && m.work().components().equals(work().components()) && m.work().removedComponents().equals(work().removedComponents()) && m.pdc.equals(pdc);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(work().components(), work().removedComponents(), flags, pdc); }
+    public int hashCode() { return Objects.hash(work().components(), work().removedComponents(), pdc); }
 
     @Override
-    public String toString() { return "ItemMeta" + work.components() + flags; }
+    public String toString() { return "ItemMeta" + work.components(); }
 
     // 1.21.4: customName 은 displayName(custom_name 컴포넌트)의 새 이름이다
     @Override

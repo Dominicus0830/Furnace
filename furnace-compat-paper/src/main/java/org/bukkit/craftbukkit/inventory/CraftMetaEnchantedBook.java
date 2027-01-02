@@ -1,13 +1,11 @@
 // Paper 1.21.1 CraftMetaEnchantedBook — 책에 담긴 마법은 minecraft:stored_enchantments 컴포넌트.
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.domi.furnace.api.item.ItemComponents;
 import org.domi.furnace.api.item.ItemEnchantments;
@@ -18,7 +16,7 @@ import org.domi.furnace.compat.paper.MetaKind;
 @DelegateDeserialization(SerializableMeta.class)
 class CraftMetaEnchantedBook extends CraftMetaItem implements EnchantmentStorageMeta {
 
-    CraftMetaEnchantedBook(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaEnchantedBook(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.ENCHANTED; }
@@ -31,16 +29,8 @@ class CraftMetaEnchantedBook extends CraftMetaItem implements EnchantmentStorage
     }
 
     private void store(ItemEnchantments e) {
-        if (e.isEmpty() && e.showInTooltip()) clearComponent(STORED);
+        if (e.isEmpty()) clearComponent(STORED);
         else work = work.with(ItemComponents.STORED_ENCHANTMENTS, e);
-    }
-
-    @Override
-    ItemStack finishApply(ItemStack r) {
-        ItemEnchantments e = r.get(ItemComponents.STORED_ENCHANTMENTS);
-        boolean hide = flags.contains(ItemFlag.HIDE_STORED_ENCHANTS);
-        if (e == null) return hide ? r.with(ItemComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY.withShowInTooltip(false)) : r;
-        return e.showInTooltip() == !hide ? r : r.with(ItemComponents.STORED_ENCHANTMENTS, e.withShowInTooltip(!hide));
     }
 
     @Override
@@ -89,12 +79,6 @@ class CraftMetaEnchantedBook extends CraftMetaItem implements EnchantmentStorage
         return false;
     }
 
-    /** 읽어 온 아이템의 "툴팁에 숨김"을 표시 항목으로 옮긴다. */
-    static void flagsOf(ItemStack w, EnumSet<ItemFlag> flags) {
-        ItemEnchantments e = w.get(ItemComponents.STORED_ENCHANTMENTS);
-        if (e != null && !e.showInTooltip()) flags.add(ItemFlag.HIDE_STORED_ENCHANTS);
-    }
-
     @Override
     public CraftMetaEnchantedBook clone() { return (CraftMetaEnchantedBook) super.clone(); }
 
@@ -111,6 +95,5 @@ class CraftMetaEnchantedBook extends CraftMetaItem implements EnchantmentStorage
             Enchantment known = Enchantment.fromKey(e.getKey().toString());
             if (known != null && e.getValue() instanceof Integer lv) addStoredEnchant(known, lv, true);
         }
-        if (flags.contains(ItemFlag.HIDE_STORED_ENCHANTS)) work = work.with(ItemComponents.STORED_ENCHANTMENTS, stored().withShowInTooltip(false));
     }
 }

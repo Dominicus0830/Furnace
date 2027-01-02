@@ -47,6 +47,7 @@ def token_path(name):
 
 
 def dump_tokens(jar, out, prefix):
+    # 클래스 파일을 읽기만 하므로 26.x(Java 25 클래스)도 Java 21 과 asm 9.8 이상이면 된다
     # 캐시에는 다른 도구가 받은 옛 asm 도 있다(Java 21 클래스를 못 읽는다) — 경로 순서가 아니라 판 번호로 가장 새 것을 고른다
     asm = [(tuple(map(int, m[1].split("."))), p) for p in glob.glob(os.path.expanduser("~/.gradle/caches/**/asm-9.*.jar"), recursive=True)
            if (m := re.search(r"/asm-([0-9.]+)\.jar$", p))]

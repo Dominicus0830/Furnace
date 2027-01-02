@@ -84,9 +84,9 @@ class NmsVeinMinerSurfaceTest {
 
     @Test
     void clickEventKeepsActionAndValue() {
-        var e = new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/say hi");
-        assertEquals(ClickEvent.Action.RUN_COMMAND, e.getAction());
-        assertEquals("/say hi", e.getValue());
+        var e = new ClickEvent.RunCommand("/say hi");
+        assertEquals(ClickEvent.Action.RUN_COMMAND, e.action());
+        assertEquals("/say hi", e.command());
         var style = net.minecraft.network.chat.Style.EMPTY.withClickEvent(e);
         assertEquals(e, style.getClickEvent());
         assertEquals(null, net.minecraft.network.chat.Style.EMPTY.getHoverEvent());
@@ -94,8 +94,8 @@ class NmsVeinMinerSurfaceTest {
 
     @Test
     void packVersionsAreVanilla() {
-        assertEquals(46, DetectedVersion.BUILT_IN.getPackVersion(PackType.CLIENT_RESOURCES));
-        assertEquals(org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, DetectedVersion.BUILT_IN.getPackVersion(PackType.SERVER_DATA));
+        assertEquals(64, DetectedVersion.BUILT_IN.packVersion(PackType.CLIENT_RESOURCES));
+        assertEquals(org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, DetectedVersion.BUILT_IN.packVersion(PackType.SERVER_DATA));
     }
 
     @Test
@@ -121,19 +121,19 @@ class NmsVeinMinerSurfaceTest {
 
     @Test
     void hoverEventItemRoundTripsThroughStyle() {
-        var info = new net.minecraft.network.chat.HoverEvent.ItemStackInfo(new ItemStack(Items.DIAMOND_PICKAXE, 1));
-        var e = new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM, info);
+        var item = new ItemStack(Items.DIAMOND_PICKAXE, 1);
+        var e = new net.minecraft.network.chat.HoverEvent.ShowItem(item);
         var style = net.minecraft.network.chat.Style.EMPTY.withHoverEvent(e);
         var back = style.getHoverEvent();
-        assertEquals(net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM, back.getAction());
-        assertEquals(info, back.getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM));
-        assertEquals(null, back.getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT));
+        assertEquals(net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM, back.action());
+        assertEquals(e, back);
+        assertTrue(ItemStack.matches(item, ((net.minecraft.network.chat.HoverEvent.ShowItem) back).item()));
     }
 
     @Test
     void enchantmentsReadFromFurnaceValue() {
         var e = net.minecraft.world.item.enchantment.ItemEnchantments.fromFurnace(
-                new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:efficiency", 3, "minecraft:unbreaking", 2), true));
+                new org.domi.furnace.api.item.ItemEnchantments(java.util.Map.of("minecraft:efficiency", 3, "minecraft:unbreaking", 2)));
         assertEquals(2, e.size());
         assertFalse(e.isEmpty());
         assertEquals(2, e.keySet().size());

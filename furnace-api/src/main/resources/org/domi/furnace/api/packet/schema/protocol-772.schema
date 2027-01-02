@@ -1,4 +1,4 @@
-# Furnace 패킷 중립 스키마 — 프로토콜 769 (Minecraft 1.21.4, Mojang 이름)
+# Furnace 패킷 중립 스키마 — 프로토콜 772 (Minecraft 1.21.8, Mojang 이름)
 #
 # 손으로 쓴 파일이다. 바닐라 jar 에서 뽑은 것이 아니고 바닐라 코드도 들어 있지 않다(이름·필드 타입 목록뿐).
 # 바닐라 jar 와 모양이 맞는지는 커밋하지 않는 로컬 도구(tools/compat/packet-schema-check)로 확인한다.
@@ -56,12 +56,6 @@ type enum net.minecraft.core.Direction wire=varint : DOWN UP NORTH SOUTH WEST EA
 type enum net.minecraft.ChatFormatting wire=varint
 type enum net.minecraft.world.level.block.state.properties.StructureMode wire=varint : SAVE LOAD CORNER DATA
 type class net.minecraft.server.level.ServerPlayer
-type interface net.minecraft.nbt.Tag wire=nbt
-type interface net.minecraft.server.dialog.Dialog
-type enum net.minecraft.world.level.block.state.properties.TestBlockMode wire=varint : START LOG FAIL ACCEPT
-type class net.minecraft.world.level.block.entity.TestInstanceBlockEntity
-type record net.minecraft.world.level.block.entity.TestInstanceBlockEntity$Data
-type interface net.minecraft.world.waypoints.TrackedWaypoint
 type class net.minecraft.world.entity.Entity
 type class net.minecraft.world.entity.LivingEntity
 
@@ -76,7 +70,7 @@ type class net.minecraft.world.level.block.entity.BlockEntityType<T> wire=regist
 type class net.minecraft.world.BossEvent
 type enum net.minecraft.world.BossEvent$BossBarColor : PINK BLUE RED GREEN YELLOW PURPLE WHITE
 type enum net.minecraft.world.BossEvent$BossBarOverlay : PROGRESS NOTCHED_6 NOTCHED_10 NOTCHED_12 NOTCHED_20
-type enum net.minecraft.world.Difficulty wire=u8 : PEACEFUL EASY NORMAL HARD
+type enum net.minecraft.world.Difficulty wire=varint : PEACEFUL EASY NORMAL HARD
 type class net.minecraft.core.NonNullList<E>
 type record net.minecraft.world.damagesource.DamageType
 type enum net.minecraft.util.debugchart.RemoteDebugSampleType : TICK_TIME
@@ -88,7 +82,7 @@ type interface net.minecraft.core.particles.ParticleOptions wire=particle
 type class net.minecraft.world.level.Explosion
 type enum net.minecraft.world.level.Explosion$BlockInteraction : KEEP DESTROY DESTROY_WITH_DECAY TRIGGER_BLOCK
 type class net.minecraft.sounds.SoundEvent
-type enum net.minecraft.sounds.SoundSource : MASTER MUSIC RECORDS WEATHER BLOCKS HOSTILE NEUTRAL PLAYERS AMBIENT VOICE
+type enum net.minecraft.sounds.SoundSource : MASTER MUSIC RECORDS WEATHER BLOCKS HOSTILE NEUTRAL PLAYERS AMBIENT VOICE UI
 type record net.minecraft.world.level.dimension.DimensionType
 type record net.minecraft.core.GlobalPos wire=global_pos
 type enum net.minecraft.world.level.GameType : SURVIVAL CREATIVE ADVENTURE SPECTATOR
@@ -121,7 +115,7 @@ type class net.minecraft.world.effect.MobEffect
 type enum net.minecraft.world.scores.DisplaySlot wire=varint : LIST SIDEBAR BELOW_NAME TEAM_BLACK TEAM_DARK_BLUE TEAM_DARK_GREEN TEAM_DARK_AQUA TEAM_DARK_RED TEAM_DARK_PURPLE TEAM_GOLD TEAM_GRAY TEAM_DARK_GRAY TEAM_BLUE TEAM_GREEN TEAM_AQUA TEAM_RED TEAM_LIGHT_PURPLE TEAM_YELLOW TEAM_WHITE
 type class net.minecraft.network.syncher.SynchedEntityData
 type record net.minecraft.network.syncher.SynchedEntityData$DataValue<T> wire=entity_data
-type enum net.minecraft.world.entity.EquipmentSlot : MAINHAND OFFHAND FEET LEGS CHEST HEAD BODY
+type enum net.minecraft.world.entity.EquipmentSlot : MAINHAND OFFHAND FEET LEGS CHEST HEAD BODY SADDLE
 type class net.minecraft.world.scores.criteria.ObjectiveCriteria
 type enum net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType : INTEGER HEARTS
 type interface net.minecraft.network.chat.numbers.NumberFormat wire=number_format
@@ -151,6 +145,18 @@ type interface net.minecraft.network.protocol.login.custom.CustomQueryAnswerPayl
 type record net.minecraft.network.protocol.status.ServerStatus wire=json_status
 type enum net.minecraft.network.protocol.handshake.ClientIntent : STATUS LOGIN TRANSFER
 type class net.minecraft.stats.Stat<T>
+type interface net.minecraft.nbt.Tag wire=nbt_any
+type interface net.minecraft.network.HashedStack wire=hashed_stack
+type interface net.minecraft.server.dialog.Dialog
+type class net.minecraft.world.level.levelgen.Heightmap
+type enum net.minecraft.world.level.levelgen.Heightmap$Types wire=varint : WORLD_SURFACE_WG WORLD_SURFACE OCEAN_FLOOR_WG OCEAN_FLOOR MOTION_BLOCKING MOTION_BLOCKING_NO_LEAVES
+type abstract net.minecraft.world.scores.Team
+type enum net.minecraft.world.scores.Team$Visibility : ALWAYS NEVER HIDE_FOR_OTHER_TEAMS HIDE_FOR_OWN_TEAM
+type enum net.minecraft.world.scores.Team$CollisionRule : ALWAYS NEVER PUSH_OTHER_TEAMS PUSH_OWN_TEAM
+type enum net.minecraft.world.level.block.state.properties.TestBlockMode : START LOG FAIL ACCEPT
+type class net.minecraft.world.level.block.entity.TestInstanceBlockEntity
+type record net.minecraft.world.level.block.entity.TestInstanceBlockEntity$Data wire=test_instance_data
+type abstract net.minecraft.world.waypoints.TrackedWaypoint wire=waypoint
 type class net.minecraft.network.protocol.BundlePacket<T>
 type class net.minecraft.network.protocol.BundleDelimiterPacket<T>
 type interface net.minecraft.network.protocol.Packet<T>
@@ -202,8 +208,8 @@ packet clientbound hello ClientboundHelloPacket class new
   boolean shouldAuthenticate get=shouldAuthenticate
 packet clientbound login_compression ClientboundLoginCompressionPacket class new
   int compressionThreshold get=getCompressionThreshold
-packet clientbound login_disconnect ClientboundLoginDisconnectPacket class new
-  Component reason string get=getReason
+packet clientbound login_disconnect ClientboundLoginDisconnectPacket record
+  Component reason string
 packet clientbound login_finished ClientboundLoginFinishedPacket record
   GameProfile gameProfile
 packet serverbound custom_query_answer ServerboundCustomQueryAnswerPacket record custom
@@ -234,14 +240,11 @@ packet serverbound select_known_packs ServerboundSelectKnownPacks record
 
 # ---------------------------------------------------------------- 공통 (설정·play)
 state common
+packet clientbound custom_payload ClientboundCustomPayloadPacket record custom
+  CustomPacketPayload payload
 packet clientbound clear_dialog ClientboundClearDialogPacket singleton
 packet clientbound show_dialog ClientboundShowDialogPacket record custom
   Holder<Dialog> dialog
-packet serverbound custom_click_action ServerboundCustomClickActionPacket record custom
-  ResourceLocation id
-  Optional<Tag> payload
-packet clientbound custom_payload ClientboundCustomPayloadPacket record custom
-  CustomPacketPayload payload
 packet clientbound custom_report_details ClientboundCustomReportDetailsPacket record
   Map<String,String> details
 packet clientbound disconnect ClientboundDisconnectPacket record
@@ -270,6 +273,9 @@ packet clientbound update_tags ClientboundUpdateTagsPacket class new
   Map<ResourceKey<? extends Registry<?>>,TagNetworkSerialization.NetworkPayload> tags get=getTags
 packet serverbound client_information ServerboundClientInformationPacket record
   ClientInformation information
+packet serverbound custom_click_action ServerboundCustomClickActionPacket record custom
+  ResourceLocation id
+  Optional<Tag> payload
 packet serverbound custom_payload ServerboundCustomPayloadPacket record custom
   CustomPacketPayload payload
 packet serverbound keep_alive ServerboundKeepAlivePacket class new
@@ -283,24 +289,6 @@ enum ServerboundResourcePackPacket$Action : SUCCESSFULLY_LOADED DECLINED FAILED_
 
 # ---------------------------------------------------------------- play (clientbound)
 state game
-packet clientbound test_instance_block_status ClientboundTestInstanceBlockStatus record custom
-  Component status
-  Optional<Vec3i> size
-packet clientbound waypoint ClientboundTrackedWaypointPacket record custom
-  ClientboundTrackedWaypointPacket.Operation operation
-  TrackedWaypoint waypoint
-enum ClientboundTrackedWaypointPacket$Operation : TRACK UNTRACK UPDATE
-packet serverbound change_game_mode ServerboundChangeGameModePacket record
-  GameType mode
-packet serverbound set_test_block ServerboundSetTestBlockPacket record
-  BlockPos position
-  TestBlockMode mode
-  String message
-packet serverbound test_instance_block_action ServerboundTestInstanceBlockActionPacket record custom
-  BlockPos pos
-  ServerboundTestInstanceBlockActionPacket.Action action
-  TestInstanceBlockEntity.Data data
-enum ServerboundTestInstanceBlockActionPacket$Action : INIT QUERY SET RESET SAVE EXPORT RUN
 packet clientbound bundle_delimiter ClientboundBundleDelimiterPacket class custom extends=BundleDelimiterPacket<ClientGamePacketListener>
 packet clientbound add_entity ClientboundAddEntityPacket class custom
   int id get=getId
@@ -344,9 +332,9 @@ packet clientbound boss_event ClientboundBossEventPacket class custom
   ClientboundBossEventPacket.Operation operation
 interface ClientboundBossEventPacket$Operation private
 interface ClientboundBossEventPacket$Handler
-packet clientbound change_difficulty ClientboundChangeDifficultyPacket class new
-  Difficulty difficulty get=getDifficulty
-  boolean locked get=isLocked
+packet clientbound change_difficulty ClientboundChangeDifficultyPacket record
+  Difficulty difficulty
+  boolean locked
 packet clientbound chunk_batch_finished ClientboundChunkBatchFinishedPacket record
   int batchSize
 packet clientbound chunk_batch_start ClientboundChunkBatchStartPacket singleton
@@ -376,11 +364,11 @@ class ClientboundCommandsPacket$Entry private
 interface ClientboundCommandsPacket$NodeStub private
 packet clientbound container_close ClientboundContainerClosePacket class new
   int containerId get=getContainerId
-packet clientbound container_set_content ClientboundContainerSetContentPacket class
-  int containerId get=getContainerId
-  int stateId get=getStateId
-  List<ItemStack> items get=getItems
-  ItemStack carriedItem get=getCarriedItem
+packet clientbound container_set_content ClientboundContainerSetContentPacket record
+  int containerId
+  int stateId
+  List<ItemStack> items
+  ItemStack carriedItem
 packet clientbound container_set_data ClientboundContainerSetDataPacket class new
   int containerId get=getContainerId
   int id i16 get=getId
@@ -452,7 +440,7 @@ packet clientbound level_chunk_with_light ClientboundLevelChunkWithLightPacket c
   ClientboundLevelChunkPacketData chunkData get=getChunkData
   ClientboundLightUpdatePacketData lightData get=getLightData
 base ClientboundLevelChunkPacketData
-  CompoundTag heightmaps
+  Map<Heightmap.Types,long[]> heightmaps
   byte[] buffer
   List<ClientboundLevelChunkPacketData.BlockEntityInfo> blockEntitiesData
 class ClientboundLevelChunkPacketData$BlockEntityInfo private
@@ -564,6 +552,7 @@ packet clientbound player_abilities ClientboundPlayerAbilitiesPacket class custo
   float flyingSpeed get=getFlyingSpeed
   float walkingSpeed get=getWalkingSpeed
 packet clientbound player_chat ClientboundPlayerChatPacket record custom
+  int globalIndex
   UUID sender
   int index
   MessageSignature signature nullable
@@ -713,8 +702,8 @@ class ClientboundSetPlayerTeamPacket$Parameters
   Component displayName get=getDisplayName
   Component playerPrefix get=getPlayerPrefix
   Component playerSuffix get=getPlayerSuffix
-  String nametagVisibility get=getNametagVisibility
-  String collisionRule get=getCollisionRule
+  Team.Visibility nametagVisibility get=getNametagVisibility
+  Team.CollisionRule collisionRule get=getCollisionRule
   ChatFormatting color get=getColor
   int options i8 get=getOptions
 enum ClientboundSetPlayerTeamPacket$Action : ADD REMOVE
@@ -776,11 +765,19 @@ packet clientbound teleport_entity ClientboundTeleportEntityPacket record custom
   PositionMoveRotation change
   Set<Relative> relatives
   boolean onGround
+packet clientbound test_instance_block_status ClientboundTestInstanceBlockStatus record custom
+  Component status
+  Optional<Vec3i> size
+packet clientbound waypoint ClientboundTrackedWaypointPacket record custom
+  ClientboundTrackedWaypointPacket.Operation operation
+  TrackedWaypoint waypoint
+enum ClientboundTrackedWaypointPacket$Operation : TRACK UNTRACK UPDATE
 packet clientbound update_advancements ClientboundUpdateAdvancementsPacket class custom
   boolean reset get=shouldReset
   List<AdvancementHolder> added get=getAdded
   Set<ResourceLocation> removed get=getRemoved
   Map<ResourceLocation,AdvancementProgress> progress get=getProgress
+  boolean showAdvancements get=shouldShowAdvancements
 packet clientbound update_attributes ClientboundUpdateAttributesPacket class custom
   int entityId get=getEntityId
   List<ClientboundUpdateAttributesPacket.AttributeSnapshot> attributes get=getValues
@@ -820,8 +817,10 @@ packet serverbound block_entity_tag_query ServerboundBlockEntityTagQueryPacket c
 packet serverbound bundle_item_selected ServerboundSelectBundleItemPacket record
   int slotId
   int selectedItemIndex
-packet serverbound change_difficulty ServerboundChangeDifficultyPacket class new
-  Difficulty difficulty get=getDifficulty
+packet serverbound change_difficulty ServerboundChangeDifficultyPacket record
+  Difficulty difficulty
+packet serverbound change_game_mode ServerboundChangeGameModePacket record
+  GameType mode
 packet serverbound chat_ack ServerboundChatAckPacket record
   int offset
 packet serverbound chat_command ServerboundChatCommandPacket record
@@ -853,14 +852,14 @@ packet serverbound configuration_acknowledged ServerboundConfigurationAcknowledg
 packet serverbound container_button_click ServerboundContainerButtonClickPacket record
   int containerId
   int buttonId
-packet serverbound container_click ServerboundContainerClickPacket class new custom
-  int containerId get=getContainerId
-  int stateId get=getStateId
-  int slotNum i16 get=getSlotNum
-  int buttonNum i8 get=getButtonNum
-  ClickType clickType get=getClickType
-  ItemStack carriedItem get=getCarriedItem
-  Int2ObjectMap<ItemStack> changedSlots get=getChangedSlots
+packet serverbound container_click ServerboundContainerClickPacket record custom
+  int containerId
+  int stateId
+  short slotNum
+  byte buttonNum
+  ClickType clickType
+  Int2ObjectMap<HashedStack> changedSlots
+  HashedStack carriedItem
 packet serverbound container_close ServerboundContainerClosePacket class new
   int containerId get=getContainerId
 packet serverbound container_slot_state_changed ServerboundContainerSlotStateChangedPacket record
@@ -979,6 +978,15 @@ packet serverbound set_jigsaw_block ServerboundSetJigsawBlockPacket class new
   JigsawBlockEntity.JointType joint get=getJoint
   int selectionPriority get=getSelectionPriority
   int placementPriority get=getPlacementPriority
+packet serverbound set_test_block ServerboundSetTestBlockPacket record
+  BlockPos position
+  TestBlockMode mode
+  String message
+packet serverbound test_instance_block_action ServerboundTestInstanceBlockActionPacket record custom
+  BlockPos pos
+  ServerboundTestInstanceBlockActionPacket.Action action
+  TestInstanceBlockEntity.Data data
+enum ServerboundTestInstanceBlockActionPacket$Action : INIT QUERY SET RESET SAVE EXPORT RUN
 packet serverbound set_structure_block ServerboundSetStructureBlockPacket class new custom
   BlockPos pos get=getPos
   StructureBlockEntity.UpdateType updateType get=getUpdateType
@@ -990,6 +998,7 @@ packet serverbound set_structure_block ServerboundSetStructureBlockPacket class 
   Rotation rotation get=getRotation
   String data get=getData
   boolean ignoreEntities get=isIgnoreEntities
+  boolean strict get=isStrict
   boolean showAir get=isShowAir
   boolean showBoundingBox get=isShowBoundingBox
   float integrity get=getIntegrity
