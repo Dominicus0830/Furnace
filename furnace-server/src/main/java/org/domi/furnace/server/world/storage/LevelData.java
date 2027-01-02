@@ -172,7 +172,7 @@ public final class LevelData {
         d.dayTime = data.contains("DayTime") ? num(data, "DayTime", 0L).longValue() : d.gameTime;
         if (data.contains("GameRules")) {
             for (var e : data.getCompound("GameRules").tags().entrySet()) {
-                if (e.getValue() instanceof String s) d.gameRules.put(e.getKey(), s);
+                if (e.getValue() instanceof String s && !"spawnChunkRadius".equals(e.getKey())) d.gameRules.put(e.getKey(), s);   // 1.21.9 에서 없어진 규칙은 바닐라처럼 버린다
             }
         }
         for (var e : DEFAULT_GAME_RULES.entrySet()) d.gameRules.putIfAbsent(e.getKey(), e.getValue());
