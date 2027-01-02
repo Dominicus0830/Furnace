@@ -107,7 +107,8 @@ class Try:
         def sub(m):
             return m[0][:-len(m[1])] + forms[m[1]]
 
-        roots = [self.path(SPEC), self.path("furnace-compat-paper/src/shims"), self.path("furnace-compat-paper/src/main/java")]
+        roots = [self.path(SPEC), self.path("furnace-compat-paper/src/shims"), self.path("furnace-compat-paper/src/main/java"),
+                 self.path("furnace-compat-paper/src/shimgen/java")]
         for root in roots:
             for d, _, files in os.walk(root):
                 for name in files:
@@ -321,6 +322,19 @@ class Try:
             return self.drop_class(owner[1], stage, kind_of(message))
         return False
 
+    def drop_slot(self, message):
+        """생성기 안의 묶음 칸 목록(BoundCalls)에 적힌 클래스가 새 판에 없으면 임시 트리에서 그 줄을 뺀다."""
+        cls = re.search(r"bound slot class not in the shell jar: (\S+)", message)
+        src = self.path("furnace-compat-paper/src/shimgen/java/org/domi/furnace/compat/shimgen/BoundCalls.java")
+        lines = read(src).split("\n")
+        hit = next((i for i, l in enumerate(lines) if cls and l.strip().strip(",") == f'"{cls[1]}"'), None)
+        if hit is None:
+            return False
+        del lines[hit]
+        write(src, "\n".join(lines))
+        self.problems.append(("shells", os.path.relpath(src, self.tree), 0, "묶음 칸 목록의 클래스가 사라짐"))
+        return True
+
     def drop_compiled(self, message):
         """전체 껍데기 검사가 지금 판 호환 클래스를 거부하면 그 클래스를 빼고 껍데기로 만들게 한다."""
         for name in re.findall(r"(?:net/minecraft|org/bukkit|com/mojang|io/papermc)/[\w/$]+", message):
@@ -349,7 +363,7 @@ class Try:
                     messages.append(line.strip())
             if stage == "shells" and not messages:
                 crash = re.search(r'^Exception in thread "main" (.*(?:\n(?!\s*at ).+)*)', log, re.M)
-                if crash and self.drop_compiled(crash[1]):
+                if crash and (self.drop_slot(crash[1]) or self.drop_compiled(crash[1])):
                     continue
             self.added = set()
             if not sum([self.prune(stage, m) for m in messages]):
