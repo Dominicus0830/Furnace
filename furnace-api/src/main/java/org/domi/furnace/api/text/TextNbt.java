@@ -82,6 +82,14 @@ final class TextNbt {
                 m.put("selector", s.pattern());
                 if (s.separator() != null) m.put("separator", toTag(s.separator()));
             }
+            case Content.Sprite sp -> {
+                if (!sp.atlas().equals(Content.Sprite.DEFAULT_ATLAS)) m.put("atlas", sp.atlas());
+                m.put("sprite", sp.sprite());
+            }
+            case Content.PlayerHead ph -> {
+                m.put("player", fromNbt(TextNbt.profileFields(ph.player())));
+                if (!ph.hat()) m.put("hat", (byte) 0);
+            }
             case Content.Nbt n -> {
                 m.put("nbt", n.path());
                 if (n.interpret()) m.put("interpret", (byte) 1);
@@ -100,6 +108,35 @@ final class TextNbt {
             m.put("extra", list(extra));
         }
         return m;
+    }
+
+    /** ResolvableProfile 저장 꼴의 칸들(바닐라 칸 순서). JSON 쓰기와 같이 쓴다. */
+    static org.domi.furnace.api.nbt.NbtCompound profileFields(Content.Profile p) {
+        org.domi.furnace.api.nbt.NbtCompound c = new org.domi.furnace.api.nbt.NbtCompound();
+        int[] id = p.id() == null ? null : TextJson.uuidInts(p.id());
+        if (id != null && p.name() != null) {
+            c.put("id", id);
+            c.put("name", p.name());
+        } else {
+            if (p.name() != null) c.put("name", p.name());
+            if (id != null) c.put("id", id);
+        }
+        if (!p.properties().isEmpty()) {
+            org.domi.furnace.api.nbt.NbtList list = new org.domi.furnace.api.nbt.NbtList();
+            for (var prop : p.properties()) {
+                org.domi.furnace.api.nbt.NbtCompound e = new org.domi.furnace.api.nbt.NbtCompound();
+                e.put("name", prop.name());
+                e.put("value", prop.value());
+                if (prop.signature() != null) e.put("signature", prop.signature());
+                list.add(e);
+            }
+            c.put("properties", list);
+        }
+        if (p.texture() != null) c.put("texture", p.texture());
+        if (p.cape() != null) c.put("cape", p.cape());
+        if (p.elytra() != null) c.put("elytra", p.elytra());
+        if (p.model() != null) c.put("model", p.model());
+        return c;
     }
 
     private static Object argTag(Object a) {

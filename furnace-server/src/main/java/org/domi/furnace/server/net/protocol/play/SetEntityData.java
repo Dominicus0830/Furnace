@@ -77,6 +77,8 @@ public record SetEntityData(int entityId, List<Item> items) implements Packet {
                 case SERIALIZER_VECTOR3, SERIALIZER_QUATERNION, SERIALIZER_ROTATIONS -> {   // 값은 float[3] / float[4](x, y, z, w)
                     for (float f : (float[]) it.value()) buf.writeFloat(f);
                 }
+                case org.domi.furnace.server.entity.EntityDataIds.SERIALIZER_RESOLVABLE_PROFILE ->   // 값은 ResolvableProfile 정규 값
+                        org.domi.furnace.server.item.DataComponents.PROFILE_TYPE.network().write(buf, it.value());
                 case SERIALIZER_PARTICLE -> ((ParticleOptions) it.value()).write(buf);   // 입자 한 개(종류 id + 옵션). 값은 ParticleOptions
                 case SERIALIZER_PARTICLES -> {   // List<ParticleOptions>(효과 입자): 개수 VarInt + 입자마다 종류·옵션. 값은 List<ParticleOptions>
                     @SuppressWarnings("unchecked")

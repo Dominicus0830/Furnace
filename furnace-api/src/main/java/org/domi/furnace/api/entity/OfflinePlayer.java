@@ -112,7 +112,7 @@ public interface OfflinePlayer {
     /**
      * 밴한다(/ban 과 같다). 이미 밴이면 항목을 바꿔 다시 쓴다. 접속 중이면 내보낸다.
      *
-     * @param reason  null 이면 "Banned by an operator."
+     * @param reason  null 이면 까닭을 적지 않는다(화면에는 기본 문구)
      * @param expires null 이면 영구
      * @param source  null 이면 "(Unknown)"
      */

@@ -56,6 +56,12 @@ public final class Text {
     /** 숫자, 불리언 등. String.valueOf 로 바꾼다. */
     public static Text text(Object value) { return text(String.valueOf(value)); }
 
+    /** 글 속 아이템·블록 그림. atlas 가 null 이면 블록 아틀라스다. */
+    public static Text sprite(String atlas, String sprite) { return new Text(new Content.Sprite(atlas, sprite), Style.empty(), List.of()); }
+
+    /** 글 속 플레이어 얼굴. hat 이면 겉옷 층까지 그린다. */
+    public static Text playerHead(Content.Profile player, boolean hat) { return new Text(new Content.PlayerHead(player, hat), Style.empty(), List.of()); }
+
     /** 번역 텍스트. 인자는 Text 또는 String·Number·Boolean 이다(바닐라처럼 원시값 그대로 보낸다). */
     public static Text translatable(String key, Object... args) {
         return new Text(new Content.Translatable(key, null, Arrays.asList(args)), Style.empty(), List.of());

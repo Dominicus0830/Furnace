@@ -333,6 +333,9 @@ public record EntityType(String name, int id, float width, float height, float e
     /** ARMOR_STAND: sized(0.5F, 1.975F).eyeHeight(1.7775). */
     public static final EntityType ARMOR_STAND = of("minecraft:armor_stand", 0.5F, 1.975F, 1.7775F, 10, 3, true, false);
 
+    /** MANNEQUIN: sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(32).updateInterval(2). */
+    public static final EntityType MANNEQUIN = of("minecraft:mannequin", 0.6F, 1.8F, 1.62F, 32, 2, true, false);
+
     /** 나무 종류마다 따로 있는 배·뗏목: sized(1.375F, 0.5625F).eyeHeight(0.5625F).clientTrackingRange(10). */
     private static final EntityType[] BOATS = boats(false), CHEST_BOATS = boats(true);
 
