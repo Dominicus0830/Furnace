@@ -673,7 +673,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (isOutsideBuildHeight(pos.y())) return false;
         ChunkColumn col = chunkAt(pos);
         if (col == null) return false;
-        int old = setBlockStateInChunk(col, pos, state, (flags & UPDATE_MOVE_BY_PISTON) != 0, (flags & UPDATE_SKIP_PLACE) == 0);
+        int old = setBlockStateInChunk(col, pos, state, flags);
         if (old < 0) return false;
         int now = getBlockState(pos);
         if (now == state) {
@@ -759,13 +759,12 @@ public abstract class ChunkLevel implements BlockLevel {
     public int setBlockStateInChunkOnly(Pos pos, int state, boolean moved, boolean doPlace) {
         if (isOutsideBuildHeight(pos.y())) return -1;
         ChunkColumn col = chunkAt(pos);
-        return col == null ? -1 : setBlockStateInChunk(col, pos, state, moved, doPlace);
+        return col == null ? -1 : setBlockStateInChunk(col, pos, state, UPDATE_NEIGHBORS | (moved ? UPDATE_MOVE_BY_PISTON : 0) | (doPlace ? 0 : UPDATE_SKIP_PLACE));
     }
 
-    private int setBlockStateInChunk(ChunkColumn col, Pos pos, int state, boolean moved) { return setBlockStateInChunk(col, pos, state, moved, true); }
-
-    /** LevelChunk.setBlockState — 바뀌지 않았거나 onRemove 가 블록을 갈아 치웠으면 -1, 아니면 이전 상태. */
-    private int setBlockStateInChunk(ChunkColumn col, Pos pos, int state, boolean moved, boolean doPlace) {
+    /** LevelChunk.setBlockState — 바뀌지 않았거나 빠지는 반응이 블록을 갈아 치웠으면 -1, 아니면 이전 상태. */
+    private int setBlockStateInChunk(ChunkColumn col, Pos pos, int state, int flags) {
+        boolean moved = (flags & UPDATE_MOVE_BY_PISTON) != 0;
         int lx = pos.x() & 15, lz = pos.z() & 15;
         int old = col.getBlock(lx, pos.y(), lz);
         if (old == state) return -1;
@@ -784,9 +783,23 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col.light() != null && org.domi.furnace.server.light.LightTables.hasDifferentLightProperties(old, state)) {
             lightEngine().blockChanged(pos.x(), pos.y(), pos.z());   // 하늘빛 원천을 고치고 검사를 건다(계산은 틱 끝 runLightUpdates)
         }
-        if (gone == null || !customBlockRemoved(pos, gone, old)) BlockBehaviors.of(old).onRemove(old, this, pos, state, moved);
+        if (gone == null || !customBlockRemoved(pos, gone, old)) {
+            boolean changed = blocks.blockOf(old) != blocks.blockOf(state);
+            if (changed && info.hasBlockEntity(old)) {
+                if ((flags & UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS) == 0) {
+                    BlockEntity be = col.blockEntityAt(pos.x(), pos.y(), pos.z());
+                    if (be != null) be.preRemoveSideEffects(this, pos, old);
+                }
+                removeBlockEntity(col, pos);
+            }
+            if ((flags & UPDATE_NEIGHBORS) != 0 || moved) {
+                if (changed || BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.BaseRailBlock) {
+                    BlockBehaviors.of(old).affectNeighborsAfterRemoval(old, this, pos, moved);
+                }
+            }
+        }
         if (blocks.blockOf(col.getBlock(lx, pos.y(), lz)) != blocks.blockOf(state)) return -1;
-        if (doPlace) BlockBehaviors.at(this, pos, state).onPlace(state, this, pos, old, moved);
+        if ((flags & UPDATE_SKIP_PLACE) == 0) BlockBehaviors.at(this, pos, state).onPlace(state, this, pos, old, moved);
         if (info.hasBlockEntity(state)) createBlockEntity(col, pos, state);
         return old;
     }

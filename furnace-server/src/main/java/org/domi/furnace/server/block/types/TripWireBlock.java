@@ -55,8 +55,8 @@ public class TripWireBlock extends BlockBehavior {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!updatesOff() && !moved && !B.is(newState, block)) updateSource(level, pos, POWERED.with(state, true));
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (!updatesOff() && !movedByPiston) updateSource(level, pos, POWERED.with(state, true));
     }
 
     @Override

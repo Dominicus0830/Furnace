@@ -78,11 +78,8 @@ public class SculkSensorBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            super.onRemove(state, level, pos, newState, moved);
-            if ("active".equals(PHASE.valueName(state))) updateNeighbours(level, pos, state);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if ("active".equals(PHASE.valueName(state))) updateNeighbours(level, pos, state);
     }
 
     @Override

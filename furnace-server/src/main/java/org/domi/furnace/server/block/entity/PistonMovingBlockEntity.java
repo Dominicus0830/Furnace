@@ -324,4 +324,10 @@ public class PistonMovingBlockEntity extends BlockEntity {
         }
         return s;
     }
+
+    /** 옮기던 블록을 마저 놓는다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        finalTick(level);
+    }
 }

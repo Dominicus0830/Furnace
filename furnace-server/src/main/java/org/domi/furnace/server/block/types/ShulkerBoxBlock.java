@@ -102,12 +102,8 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            boolean wasBox = level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity;
-            super.onRemove(state, level, pos, newState, moved);
-            if (wasBox) level.updateNeighbourForOutputSignal(pos, block);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override

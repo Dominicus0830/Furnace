@@ -75,15 +75,9 @@ public class DecoratedPotBlock extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    /** Containers.dropContentsOnDestroy: 다른 블록이 되면 내용물을 쏟는다(열지 않은 전리품은 먼저 채운다). */
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block) && level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be) {
-            be.theItem(level);
-            level.dropContents(pos, be.items);
-            level.updateNeighbourForOutputSignal(pos, block);
-        }
-        super.onRemove(state, level, pos, newState, moved);
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     // getDrops 는 바닐라처럼 전리품 표(blocks/decorated_pot — 금 간 단지는 동적 항목 minecraft:sherds, 아니면 pot_decorations 복사)에 맡긴다.

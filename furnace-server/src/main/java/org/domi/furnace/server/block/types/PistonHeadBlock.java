@@ -35,12 +35,9 @@ public class PistonHeadBlock extends DirectionalBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            super.onRemove(state, level, pos, newState, moved);
-            Pos base = pos.relative(Dir.opposite(facing(state)));
-            if (isFittingBase(state, level.getBlockState(base))) level.destroyBlock(base, true);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        Pos base = pos.relative(Dir.opposite(facing(state)));
+        if (isFittingBase(state, level.getBlockState(base))) level.destroyBlock(base, true);
     }
 
     @Override

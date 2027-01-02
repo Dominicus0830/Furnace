@@ -12,7 +12,7 @@ import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.StemBlock")
-public class StemBlock extends BushBlock implements BonemealableBlock {
+public class StemBlock extends VegetationBlock implements BonemealableBlock {
 
     private static final Prop AGE = B.prop("age"), FACING = B.prop("facing");
     private static final int FARMLAND = B.id("farmland");

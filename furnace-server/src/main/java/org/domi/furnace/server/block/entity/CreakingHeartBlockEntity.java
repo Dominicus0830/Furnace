@@ -286,4 +286,10 @@ public class CreakingHeartBlockEntity extends BlockEntity {
     private static Vec3 center(AABB box) {
         return new Vec3(box.minX() + 0.5 * box.getXsize(), box.minY() + 0.5 * box.getYsize(), box.minZ() + 0.5 * box.getZsize());
     }
+
+    /** 지키던 크리킹을 허문다. */
+    @Override
+    public void preRemoveSideEffects(BlockLevel level, Pos pos, int oldState) {
+        removeProtector(null);
+    }
 }

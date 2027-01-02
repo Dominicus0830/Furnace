@@ -10,7 +10,7 @@ import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.SaplingBlock")
-public class SaplingBlock extends BushBlock implements BonemealableBlock {
+public class SaplingBlock extends VegetationBlock implements BonemealableBlock {
 
     static final Prop STAGE = B.prop("stage");
 

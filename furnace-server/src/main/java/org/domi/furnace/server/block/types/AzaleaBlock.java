@@ -9,7 +9,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.AzaleaBlock")
-public class AzaleaBlock extends BushBlock implements BonemealableBlock {
+public class AzaleaBlock extends VegetationBlock implements BonemealableBlock {
 
     private static final int CLAY = B.id("clay");
 

@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.TallGrassBlock")
-public class TallGrassBlock extends BushBlock implements BonemealableBlock {
+public class TallGrassBlock extends VegetationBlock implements BonemealableBlock {
 
     private static final int FERN = B.id("fern"), LARGE_FERN = B.id("large_fern"), TALL_GRASS = B.id("tall_grass");
 

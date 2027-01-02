@@ -53,11 +53,8 @@ public class JukeboxBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity be) be.popOutTheItem(level);
-            super.onRemove(state, level, pos, newState, moved);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, block);
     }
 
     @Override
