@@ -175,11 +175,6 @@ public class Ravager extends Raider {
                 p.hurtByMob(new Damage("mob_attack", false, false, false), 6.0F, this);   // 플레이어 밀림은 클라이언트가 한다
             }
         });
-        for (int i = 0; i < 40; i++) {
-            random.nextGaussian();
-            random.nextGaussian();
-            random.nextGaussian();
-        }
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
     }
 
