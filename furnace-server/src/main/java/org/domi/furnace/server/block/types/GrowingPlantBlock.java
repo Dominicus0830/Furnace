@@ -94,7 +94,14 @@ public abstract class GrowingPlantBlock extends BlockBehavior {
 
         @Override
         public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-            if (dir == Dir.opposite(kind.dir) && !canSurvive(state, level, pos)) level.scheduleTick(pos, block, 1);
+            if (dir == Dir.opposite(kind.dir)) {
+                if (!canSurvive(state, level, pos)) {
+                    level.scheduleTick(pos, block, 1);
+                } else {
+                    int grown = level.getBlockState(pos.relative(kind.dir));   // 자라는 쪽에 이미 머리·몸통이 있으면 몸통이 된다
+                    if (B.is(grown, block) || B.is(grown, kind.body)) return bodyFromHead(state, B.defaultState(kind.body));
+                }
+            }
             if (dir != kind.dir || !B.is(neighborState, block) && !B.is(neighborState, kind.body)) {
                 tickWater(level, pos);
                 return super.updateShape(state, dir, neighborState, level, pos, neighborPos);

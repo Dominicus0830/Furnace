@@ -375,7 +375,7 @@ public interface BlockLevel {
     default LevelFeature placedFeature(String id) { return null; }
 
     /** 그 바이옴의 첫 꽃 feature 의 내부 placed feature(getFlowerFeatures().get(0).config().feature()). 없으면 null. */
-    default LevelFeature biomeFlowerFeature(String biome) { return null; }
+    default LevelFeature biomeFlowerFeature(String biome, RandomSource random) { return null; }
 
     /**
      * ConfiguredFeature.place / PlacedFeature.place(level, generator, random, pos): 레벨 난수를 그대로 이어 쓰며 놓는다.

@@ -96,13 +96,17 @@ public final class LiveFeatures {
         return h;
     }
 
-    public static Handle flower(BiomeFeatureData data, String biome) {
+    /** getFlowerFeatures 에서 random 으로 하나(목록이 비면 난수를 쓰지 않고 null). */
+    public static Handle flower(BiomeFeatureData data, String biome, RandomSource random) {
         if (data == null || biome == null) return null;
-        String key = "f:" + biome;
+        var list = data.flowerFeatures(biome);
+        if (list.isEmpty()) return null;
+        int index = random.nextInt(list.size());
+        PlacedFeature f = list.get(index);
+        if (f == null) return null;
+        String key = "f:" + index + ":" + biome;
         Handle h = cache(data).get(key);
         if (h != null) return h;
-        PlacedFeature f = data.flowerFeature(biome);
-        if (f == null) return null;
         h = new Handle(null, f, !FeatureSupport.containsNoop(f));
         cache(data).put(key, h);
         return h;

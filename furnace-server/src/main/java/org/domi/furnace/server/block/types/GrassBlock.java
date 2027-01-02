@@ -43,7 +43,7 @@ public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableB
             if (B.isAir(s)) {
                 LevelFeature f;
                 if (random.nextInt(8) == 0) {
-                    f = level.biomeFlowerFeature(level.biomeAt(p.x(), p.y(), p.z()));
+                    f = level.biomeFlowerFeature(level.biomeAt(p.x(), p.y(), p.z()), random);
                     if (f == null) continue;
                 } else {
                     if (grassBonemeal == null) continue;

@@ -2514,7 +2514,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public LevelFeature placedFeature(String id) { return org.domi.furnace.server.world.LiveFeatures.placed(featureData(), id); }
 
     @Override
-    public LevelFeature biomeFlowerFeature(String biome) { return org.domi.furnace.server.world.LiveFeatures.flower(featureData(), biome); }
+    public LevelFeature biomeFlowerFeature(String biome, RandomSource random) { return org.domi.furnace.server.world.LiveFeatures.flower(featureData(), biome, random); }
 
     @Override
     public boolean placeFeature(LevelFeature feature, Pos pos, RandomSource random) {
