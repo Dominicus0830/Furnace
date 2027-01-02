@@ -5306,6 +5306,8 @@ C	net/minecraft/world/level/block/ConduitBlock	33	net/minecraft/world/level/bloc
 C	net/minecraft/world/level/block/CopperBulbBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.10
 C	net/minecraft/world/level/block/CopperChestBlock	33	net/minecraft/world/level/block/ChestBlock	-	-	-	paper-server-1.21.10
 C	net/minecraft/world/level/block/CopperGolemStatueBlock	33	net/minecraft/world/level/block/BaseEntityBlock	net/minecraft/world/level/block/SimpleWaterloggedBlock	-	-	paper-server-1.21.10
+C	net/minecraft/world/level/block/CopperGolemStatueBlock$Pose	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/level/block/CopperGolemStatueBlock$Pose;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.21.10
+E	net/minecraft/world/level/block/CopperGolemStatueBlock$Pose	4
 C	net/minecraft/world/level/block/CoralBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.21.10
 F	net/minecraft/world/level/block/CoralBlock	deadBlock	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/level/block/CoralFanBlock	33	net/minecraft/world/level/block/BaseCoralFanBlock	-	-	-	paper-server-1.21.10
