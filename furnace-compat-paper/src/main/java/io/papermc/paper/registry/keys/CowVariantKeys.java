@@ -23,7 +23,7 @@ import org.jspecify.annotations.NullMarked;
         "SpellCheckingInspection"
 })
 @NullMarked
-@GeneratedFrom("1.21.8")
+@GeneratedFrom(org.domi.furnace.api.GameVersion.MINECRAFT)
 public final class CowVariantKeys {
     /**
      * {@code minecraft:cold}

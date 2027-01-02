@@ -50,7 +50,7 @@ public interface Dialog extends Keyed, DialogLike {
      * @deprecated use {@link Registry#getKey(Keyed)}, {@link io.papermc.paper.registry.RegistryAccess#getRegistry(io.papermc.paper.registry.RegistryKey)},
      * and {@link io.papermc.paper.registry.RegistryKey#DIALOG}. Dialogs can exist without a key.
      */
-    @Deprecated(since = "1.21.8", forRemoval = true)
+    @Deprecated(since = org.domi.furnace.api.GameVersion.MINECRAFT, forRemoval = true)
     @Override
     NamespacedKey getKey();
 
@@ -58,7 +58,7 @@ public interface Dialog extends Keyed, DialogLike {
      * @deprecated use {@link Registry#getKey(Keyed)}, {@link io.papermc.paper.registry.RegistryAccess#getRegistry(io.papermc.paper.registry.RegistryKey)},
      * and {@link io.papermc.paper.registry.RegistryKey#DIALOG}. Dialogs can exist without a key.
      */
-    @Deprecated(since = "1.21.8", forRemoval = true)
+    @Deprecated(since = org.domi.furnace.api.GameVersion.MINECRAFT, forRemoval = true)
     @Override
     default Key key() {
         return Keyed.super.key();
