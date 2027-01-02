@@ -420,9 +420,8 @@ public final class EntitySelectorParser {
                 boolean invert = shouldInvertValue();
                 String v = reader.readUnquotedString();
                 if (!invert) teamSet = true;
-                // 바닐라: 살아 있는 엔티티만, 팀 이름(팀 없으면 "")이 같은가
+                // 바닐라(1.21.5 부터 살아 있지 않은 엔티티도): 팀 이름(팀 없으면 "")이 같은가
                 boardPredicates.add((board, p) -> {
-                    if (!(p instanceof Player) && !(p instanceof org.domi.furnace.server.entity.LivingEntity)) return false;
                     var team = board.getPlayersTeam(org.domi.furnace.server.scores.ScoreHolder.nameOf(p));
                     return (team == null ? "" : team.name()).equals(v) != invert;
                 });

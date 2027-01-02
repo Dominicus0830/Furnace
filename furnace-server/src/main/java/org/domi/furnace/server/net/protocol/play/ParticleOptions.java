@@ -76,6 +76,12 @@ public sealed interface ParticleOptions {
         @Override public void writeData(ByteBuf buf) { buf.writeInt(argb); }
     }
 
+    /** ColorParticleOption(tinted_leaves): entity_effect 와 같은 꼴(ARGB int). */
+    record TintedLeaves(int argb) implements ParticleOptions {
+        @Override public String type() { return "minecraft:tinted_leaves"; }
+        @Override public void writeData(ByteBuf buf) { buf.writeInt(argb); }
+    }
+
     /** ItemParticleOption(item): ItemStack 와이어(개수 VarInt, 아이템 id, 컴포넌트 패치). */
     record Item(ItemStack stack) implements ParticleOptions {
         public Item { if (stack == null || stack.isEmpty()) throw new IllegalArgumentException("Empty stack not allowed"); }   // 바닐라도 예외

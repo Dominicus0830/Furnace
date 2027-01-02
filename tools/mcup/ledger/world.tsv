@@ -146,7 +146,6 @@ bc144c321d91	82453051e813	옮김	이름	block.entity.BaseSpawner#getOrCreateNext
 418018c502ef	c10783778405	옮김	이름	block.entity.BaseSpawner#load
 f8d0bfb224b3	348a7c39ca0a	옮김	이름	block.entity.BaseSpawner#save
 7a7ae04b74b8	d11ae1bb6b6e	옮김	사람	block.entity.BaseSpawner#serverTick
-39a40915a2c9	066e9eb6ca67	옮김	이름	block.entity.Clearables#tryClear
 910556ed5c43	399c5757c870	옮김	사람	block.entity.ContainerBlockEntity
 4094275985ba	927b22132827	옮김	주석	block.entity.StructureBlockEntity#fillFromWorld
 e9cd96d60651	2426e92cbb6d	옮김	사람	block.types.PortalForcer#createPortal
@@ -430,8 +429,7 @@ cf71d3ea654f	b537ab7aea47	옮김	사람	loot.LootTable
 1ed6e2ec01b1	c1ac86074e0d	옮김	사람	loot.LootTable#context
 38a6b3ae276c	c988c6fcefe4	옮김	사람	loot.NumberProvider
 fd306a8a89fc	7df3e4052587	옮김	사람	loot.NumberProvider
-2ac2c6959cef	18d37842a851	옮김	이름	loot.RandomSequences#<clinit>
-3103665e0f41	08d56b3dbe1b	옮김	이름	loot.RandomSequences#load
+2ac2c6959cef	578c77923e67	옮김	사람	loot.RandomSequences#<clinit>
 0d399c375137	364c81d38919	옮김	사람	map.MapData#<init>
 0fb406d11a67	b381467bd60d	옮김	사람	map.MapData#addDecoration
 44584a62d86f	c800386e5c3d	옮김	사람	map.MapData#addDecoration
@@ -529,7 +527,7 @@ e64042d1ac32	f134707a6864	옮김	이름	world.ChunkSection#<init>
 d21a4ab51530	f4f67a69606f	옮김	이름	world.CommandStorage#get
 5845c1b28aea	57abed3f5a03	옮김	이름	world.CommandStorage#load
 b6fbe6a856f3	8768514d7f2b	옮김	이름	world.CommandStorage#set
-035ac1d4c9c0	1e152d87179e	옮김	이름	world.Difficulty#<clinit>
+035ac1d4c9c0	7f0027890a4d	옮김	사람	world.Difficulty#<clinit>
 03348e0a4cfc	3647d84438ed	옮김	사람	world.DimensionType
 2d969b668773	339c96440ba8	옮김	사람	world.DimensionType
 523e6a13105b	fa6c0c6d3e6d	옮김	사람	world.DimensionType
@@ -1025,6 +1023,13 @@ cc7f397d3166	e53f60d3d864	해당없음	사람	1.13 이전 청크를 올릴 때�
 d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+3103665e0f41	-	해당없음	사람	1.21.8 에서 사라져 정리함
+336dee8d3c9f	-	해당없음	사람	1.21.8 에서 사라져 정리함
+39a40915a2c9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+8e1e4fe6682b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+be006349ed1c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c0879dd768c9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f095f9a16273	-	해당없음	사람	1.21.8 에서 사라져 정리함
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 62998f67f342	51036622eaab	해당없음	사람	게임 시험(gametest)만 부른다
@@ -1130,6 +1135,12 @@ fdb23f9e7500	79e6437b34fd	해당없음	사람	저장할 청크 표시는 Furnace
 d17b40b3a01d	8c6806dcb068	해당없음	사람	접근자 이름만 바뀜(getMinBuildHeight → getMinY)
 ecf468840a38	1874e62d51b4	해당없음	사람	접근자 이름만 바뀜(getMinBuildHeight → getMinY)
 4a6007a56d46	595a775c1000	해당없음	사람	접근자만(몸통은 block.Explosion)
+0bf6d337f49c	c4d4616579e3	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+3a943405f3f9	7ddea943def1	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a950aa84a4c9	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+bf81facf5207	47ea29d18572	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c1faca518eff	44ec973d682e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+fd16251452d0	0b26668553a2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 0fea85d35840	86425cd97d78	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 14126a75a0c8	74cbfddeb82d	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 179b10038619	4dfd5c1a5abd	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
