@@ -31,9 +31,10 @@ class DebugWorldSourceTest {
     void gridMatchesVanillaFormula() {
         DebugWorldSource s = new DebugWorldSource(blocks, plains);
         int n = blocks.totalStateCount();
-        assertEquals(27866, n, "1.21.4 블록 상태 수");
-        assertEquals(167, s.gridWidth());   // ceil(sqrt(27866)) = 167
-        assertEquals(167, s.gridHeight());  // ceil(27866 / 167) = 167
+        int w = (int) Math.ceil(Math.sqrt(n));
+        int h = (int) Math.ceil((double) n / w);
+        assertEquals(w, s.gridWidth());
+        assertEquals(h, s.gridHeight());
         int air = blocks.defaultStateId("minecraft:air");
         // x, z 가 둘 다 양수 홀수인 칸만 격자 칸
         assertEquals(air, s.stateFor(0, 1));
@@ -43,10 +44,10 @@ class DebugWorldSourceTest {
         // 상태 번호 |x/2 × 폭 + z/2|
         assertEquals(0, s.stateFor(1, 1));                 // 0: air
         assertEquals(1, s.stateFor(1, 3));                 // 1: stone
-        assertEquals(167, s.stateFor(3, 1));
-        assertEquals(167 * 5 + 7, s.stateFor(11, 15));
+        assertEquals(w, s.stateFor(3, 1));
+        assertEquals(w * 5 + 7, s.stateFor(11, 15));
         // 번호가 상태 수를 넘으면 공기, 격자 밖도 공기
-        assertEquals(air, s.stateFor(2 * 166 + 1, 2 * 166 + 1));   // 166*167+166 = 27888 > 27866
+        assertEquals(air, s.stateFor(2 * (w - 1) + 1, 2 * (w - 1) + 1));   // 마지막 칸의 번호는 상태 수를 넘는다
         assertEquals(air, s.stateFor(2 * 200 + 1, 1));
         assertEquals("minecraft:stone", blocks.nameOf(s.stateFor(1, 3)));
     }

@@ -25,7 +25,7 @@ class ChunkSerializerTest {
 
         assertEquals(3, buf.readInt());   // chunkX
         assertEquals(-5, buf.readInt());  // chunkZ
-        assertEquals(0x0a, buf.readByte());// heightmap NBT 루트 compound
+        assertEquals(3, Types.readVarInt(buf));   // 높이맵 개수
         assertTrue(buf.readableBytes() > 100, "section/light 데이터 있어야");
         buf.release();
     }
