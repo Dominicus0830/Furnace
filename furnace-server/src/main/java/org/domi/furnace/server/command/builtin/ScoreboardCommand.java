@@ -85,12 +85,14 @@ public final class ScoreboardCommand {
                                         .executes(c -> addObjective(c.getSource(), c.getArgument("objective", String.class),
                                                 c.getArgument("criteria", ObjectiveCriteria.class), Text.text(c.getArgument("objective", String.class))))
                                         .then(argument("displayName", ComponentArgument.textComponent())
-                                                .executes(c -> addObjective(c.getSource(), c.getArgument("objective", String.class),
-                                                        c.getArgument("criteria", ObjectiveCriteria.class), ComponentArgument.getComponent(c, "displayName")))))))
+                                                .executes(c -> ComponentUtils.withResolved(c, "displayName", n -> addObjective(c.getSource(),
+                                                        c.getArgument("objective", String.class), c.getArgument("criteria", ObjectiveCriteria.class), n)))))))
                         .then(literal("modify").then(argument("objective", ScoreboardArguments.objective())
                                 .then(literal("displayname").then(argument("displayName", ComponentArgument.textComponent())
-                                        .executes(c -> setDisplayName(c.getSource(), ScoreboardArguments.getObjective(c, "objective"),
-                                                ComponentArgument.getComponent(c, "displayName")))))
+                                        .executes(c -> {
+                                            Objective o = ScoreboardArguments.getObjective(c, "objective");
+                                            return ComponentUtils.withResolved(c, "displayName", n -> setDisplayName(c.getSource(), o, n));
+                                        })))
                                 .then(renderType)
                                 .then(literal("displayautoupdate").then(argument("value", Arguments.bool())
                                         .executes(c -> setDisplayAutoUpdate(c.getSource(), ScoreboardArguments.getObjective(c, "objective"),
@@ -152,8 +154,7 @@ public final class ScoreboardCommand {
                                         .then(argument("objective", ScoreboardArguments.objective())
                                                 .then(argument("name", ComponentArgument.textComponent()).executes(c -> {
                                                     Objective o = ScoreboardArguments.getObjective(c, "objective");
-                                                    Text n = ComponentArgument.getComponent(c, "name");
-                                                    return holders(c, "targets", (s, h) -> setScoreDisplay(s, h, o, n));
+                                                    return ComponentUtils.withResolved(c, "name", n -> holders(c, "targets", (s, h) -> setScoreDisplay(s, h, o, n)));
                                                 }))
                                                 .executes(c -> {
                                                     Objective o = ScoreboardArguments.getObjective(c, "objective");
@@ -184,7 +185,7 @@ public final class ScoreboardCommand {
     private static <T extends ArgumentBuilder<CommandSource, T>> T addNumberFormats(T b, FormatRunner r) {
         return (T) b.then(literal("blank").executes(c -> r.run(c, NumberFormat.BLANK)))
                 .then(literal("fixed").then(argument("contents", ComponentArgument.textComponent())
-                        .executes(c -> r.run(c, new NumberFormat.Fixed(ComponentArgument.getComponent(c, "contents"))))))
+                        .executes(c -> ComponentUtils.withResolved(c, "contents", n -> r.run(c, new NumberFormat.Fixed(n))))))
                 .then(literal("styled").then(argument("style", ScoreboardArguments.style())
                         .executes(c -> r.run(c, new NumberFormat.Styled(c.getArgument("style", org.domi.furnace.api.text.Style.class))))))
                 .executes(c -> r.run(c, null));

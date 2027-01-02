@@ -64,7 +64,7 @@ class CloneCommandTest {
 
     private int run(RegionLevel l, int[] src, int[] dst, BlockPredicateArgument.Predicate filter, CloneCommand.Mode mode) {
         try {
-            return CloneCommand.doClone(CommandSource.console(core), l, src[0], src[1], src[2], src[3], src[4], src[5], dst[0], dst[1], dst[2], filter, mode);
+            return CloneCommand.doClone(CommandSource.console(core), l, src[0], src[1], src[2], src[3], src[4], src[5], dst[0], dst[1], dst[2], filter, mode, false);
         } catch (CloneCommand.Failed f) {
             throw new IllegalStateException(f.cause.getRawMessage().translationKey());
         }

@@ -1,5 +1,5 @@
 // 바닐라 CustomBossEvents — id → CustomBossEvent. level.dat Data.CustomBossEvents 에 바닐라와 같은 형식으로 저장한다.
-// 항목: {Name(JSON 문자열), Visible, Value, Max, Color, Overlay, DarkenScreen, PlayBossMusic, CreateWorldFog, Players(int[4] UUID 목록)}.
+// 항목: {Name(글 나무), Visible, Value, Max, Color, Overlay, DarkenScreen, PlayBossMusic, CreateWorldFog, Players(int[4] UUID 목록)}.
 package org.domi.furnace.server.bossbar;
 
 import java.util.ArrayList;
@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.Player;
+import org.domi.furnace.server.item.Codecs;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.VanillaPort;
@@ -64,18 +64,20 @@ public final class CustomBossEvents {
         NbtCompound out = new NbtCompound();
         for (CustomBossEvent e : events.values()) {
             NbtCompound t = new NbtCompound();
-            t.putString("Name", e.name().toJson());
-            t.putBoolean("Visible", e.isVisible());
-            t.putInt("Value", e.value());
-            t.putInt("Max", e.max());
-            t.putString("Color", e.color().key());
-            t.putString("Overlay", e.overlay().key());
-            t.putBoolean("DarkenScreen", e.darkenScreen());
-            t.putBoolean("PlayBossMusic", e.playBossMusic());
-            t.putBoolean("CreateWorldFog", e.createWorldFog());
-            NbtList players = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT_ARRAY);
-            for (UUID u : e.playerIds()) players.add(uuidToInts(u));
-            t.putList("Players", players);
+            t.put("Name", Codecs.textNbt(e.name()));   // 아래 칸들은 기본값이면 쓰지 않는다(바닐라 CustomBossEvent.Packed 코덱)
+            if (e.isVisible()) t.putBoolean("Visible", true);
+            if (e.value() != 0) t.putInt("Value", e.value());
+            if (e.max() != 100) t.putInt("Max", e.max());
+            if (e.color() != CustomBossEvent.Color.WHITE) t.putString("Color", e.color().key());
+            if (e.overlay() != CustomBossEvent.Overlay.PROGRESS) t.putString("Overlay", e.overlay().key());
+            if (e.darkenScreen()) t.putBoolean("DarkenScreen", true);
+            if (e.playBossMusic()) t.putBoolean("PlayBossMusic", true);
+            if (e.createWorldFog()) t.putBoolean("CreateWorldFog", true);
+            if (!e.playerIds().isEmpty()) {
+                NbtList players = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT_ARRAY);
+                for (UUID u : e.playerIds()) players.add(uuidToInts(u));
+                t.putList("Players", players);
+            }
             out.putCompound(e.id().toString(), t);
         }
         return out;
@@ -88,16 +90,12 @@ public final class CustomBossEvents {
             if (!(entry.getValue() instanceof NbtCompound t)) continue;
             ResourceId id = ResourceId.tryParse(entry.getKey());
             if (id == null) continue;
-            Text name;
-            try {
-                name = JsonTextSerializer.json().deserialize(t.getString("Name"));
-            } catch (RuntimeException ex) {
-                continue;
-            }
+            Text name = Codecs.textOrNull(t.tags().get("Name"));
+            if (name == null) continue;
             CustomBossEvent e = new CustomBossEvent(id, name, lookup);
             e.setVisible(t.getBoolean("Visible"));
             e.setValue(t.getIntOr0("Value"));
-            e.setMax(t.getIntOr0("Max"));
+            e.setMax(t.contains("Max") ? t.getInt("Max") : 100);
             e.setColor(CustomBossEvent.Color.byName(t.tags().get("Color") instanceof String s ? s : ""));
             e.setOverlay(CustomBossEvent.Overlay.byName(t.tags().get("Overlay") instanceof String s ? s : ""));
             e.setDarkenScreen(t.getBoolean("DarkenScreen"));

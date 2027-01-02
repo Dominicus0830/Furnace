@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import org.domi.furnace.api.text.Text;
+import org.domi.furnace.server.item.Codecs;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
@@ -312,11 +313,13 @@ public class Scoreboard {
 
     // ------------------------------------------------------------------ 저장(바닐라 ScoreboardSaveData: data/scoreboard.dat 의 data)
 
+    // 바닐라 코덱처럼 빈 목록·기본값인 칸은 쓰지 않는다. 글은 글 나무(글자만이면 문자열 태그)다.
     public synchronized NbtCompound save() {
         NbtCompound out = new NbtCompound();
-        out.putList("Objectives", saveObjectives());
-        out.putList("PlayerScores", savePlayerScores());
-        out.putList("Teams", saveTeams());
+        NbtList objectives = saveObjectives(), scores = savePlayerScores(), teams = saveTeams();
+        if (objectives.size() > 0) out.putList("Objectives", objectives);
+        if (scores.size() > 0) out.putList("PlayerScores", scores);
+        if (teams.size() > 0) out.putList("Teams", teams);
         NbtCompound slots = new NbtCompound();
         for (DisplaySlot slot : DisplaySlot.values()) {
             Objective o = getDisplayObjective(slot);
@@ -331,10 +334,10 @@ public class Scoreboard {
         for (Objective o : objectivesByName.values()) {
             NbtCompound t = new NbtCompound();
             t.putString("Name", o.name());
-            t.putString("CriteriaName", o.criteria().name());
-            t.putString("DisplayName", o.displayName().toJson());
-            t.putString("RenderType", o.renderType().id());
-            t.putBoolean("display_auto_update", o.displayAutoUpdate());
+            if (o.criteria() != ObjectiveCriteria.DUMMY) t.putString("CriteriaName", o.criteria().name());
+            t.put("DisplayName", Codecs.textNbt(o.displayName()));
+            if (o.renderType() != ObjectiveCriteria.RenderType.INTEGER) t.putString("RenderType", o.renderType().id());
+            if (o.displayAutoUpdate()) t.putBoolean("display_auto_update", true);
             if (o.numberFormat() != null) t.putCompound("format", NumberFormat.save(o.numberFormat()));
             list.add(t);
         }
@@ -357,18 +360,20 @@ public class Scoreboard {
         for (PlayerTeam team : teamsByName.values()) {
             NbtCompound t = new NbtCompound();
             t.putString("Name", team.name());
-            t.putString("DisplayName", team.displayName().toJson());
-            if (team.color().id() >= 0) t.putString("TeamColor", team.color().key());
-            t.putBoolean("AllowFriendlyFire", team.isAllowFriendlyFire());
-            t.putBoolean("SeeFriendlyInvisibles", team.canSeeFriendlyInvisibles());
-            t.putString("MemberNamePrefix", team.playerPrefix().toJson());
-            t.putString("MemberNameSuffix", team.playerSuffix().toJson());
-            t.putString("NameTagVisibility", team.nameTagVisibility().name);
-            t.putString("DeathMessageVisibility", team.deathMessageVisibility().name);
-            t.putString("CollisionRule", team.collisionRule().name);
-            NbtList players = new NbtList(NbtIo.TAG_STRING);
-            for (String p : team.players()) players.add(p);
-            t.putList("Players", players);
+            t.put("DisplayName", Codecs.textNbt(team.displayName()));
+            if (team.color() != ChatFormatting.RESET) t.putString("TeamColor", team.color().key());
+            if (!team.isAllowFriendlyFire()) t.putBoolean("AllowFriendlyFire", false);
+            if (!team.canSeeFriendlyInvisibles()) t.putBoolean("SeeFriendlyInvisibles", false);
+            if (!team.playerPrefix().equals(Text.empty())) t.put("MemberNamePrefix", Codecs.textNbt(team.playerPrefix()));
+            if (!team.playerSuffix().equals(Text.empty())) t.put("MemberNameSuffix", Codecs.textNbt(team.playerSuffix()));
+            if (team.nameTagVisibility() != PlayerTeam.Visibility.ALWAYS) t.putString("NameTagVisibility", team.nameTagVisibility().name);
+            if (team.deathMessageVisibility() != PlayerTeam.Visibility.ALWAYS) t.putString("DeathMessageVisibility", team.deathMessageVisibility().name);
+            if (team.collisionRule() != PlayerTeam.CollisionRule.ALWAYS) t.putString("CollisionRule", team.collisionRule().name);
+            if (!team.players().isEmpty()) {
+                NbtList players = new NbtList(NbtIo.TAG_STRING);
+                for (String p : team.players()) players.add(p);
+                t.putList("Players", players);
+            }
             list.add(t);
         }
         return list;
@@ -379,12 +384,12 @@ public class Scoreboard {
         if (data == null) return;
         for (NbtCompound t : compounds(data, "Objectives")) {
             String criteriaName = str(t, "CriteriaName");
-            ObjectiveCriteria criteria = ObjectiveCriteria.byName(criteriaName).orElseGet(() -> {
+            ObjectiveCriteria criteria = ObjectiveCriteria.byName(criteriaName.isEmpty() ? ObjectiveCriteria.DUMMY.name() : criteriaName).orElseGet(() -> {
                 LOG.warn("Unknown scoreboard criteria {}, replacing with {}", criteriaName, ObjectiveCriteria.DUMMY.name());
                 return ObjectiveCriteria.DUMMY;
             });
             String name = str(t, "Name");
-            Text display = json(str(t, "DisplayName"));
+            Text display = Codecs.textOrNull(t.tags().get("DisplayName"));
             ObjectiveCriteria.RenderType rt = ObjectiveCriteria.RenderType.byId(str(t, "RenderType"));
             boolean autoUpdate = t.getBoolean("display_auto_update");
             NumberFormat fmt = t.tags().get("format") instanceof NbtCompound f ? NumberFormat.load(f) : null;
@@ -411,7 +416,7 @@ public class Scoreboard {
             for (NbtCompound t : compounds(data, "Teams")) {
                 String name = str(t, "Name");
                 PlayerTeam team = addPlayerTeam(name);
-                Text display = json(str(t, "DisplayName"));
+                Text display = Codecs.textOrNull(t.tags().get("DisplayName"));
                 if (display != null) team.displayName(display);
                 if (t.tags().get("TeamColor") instanceof String c) {
                     ChatFormatting f = ChatFormatting.byName(c);
@@ -419,14 +424,10 @@ public class Scoreboard {
                 }
                 if (t.tags().get("AllowFriendlyFire") instanceof Number) team.allowFriendlyFire(t.getBoolean("AllowFriendlyFire"));
                 if (t.tags().get("SeeFriendlyInvisibles") instanceof Number) team.seeFriendlyInvisibles(t.getBoolean("SeeFriendlyInvisibles"));
-                if (t.tags().get("MemberNamePrefix") instanceof String s) {
-                    Text p = json(s);
-                    if (p != null) team.playerPrefix(p);
-                }
-                if (t.tags().get("MemberNameSuffix") instanceof String s) {
-                    Text p = json(s);
-                    if (p != null) team.playerSuffix(p);
-                }
+                Text prefix = Codecs.textOrNull(t.tags().get("MemberNamePrefix"));
+                if (prefix != null) team.playerPrefix(prefix);
+                Text suffix = Codecs.textOrNull(t.tags().get("MemberNameSuffix"));
+                if (suffix != null) team.playerSuffix(suffix);
                 if (t.tags().get("NameTagVisibility") instanceof String s) {
                     PlayerTeam.Visibility v = PlayerTeam.Visibility.byName(s);
                     if (v != null) team.nameTagVisibility(v);
@@ -453,14 +454,6 @@ public class Scoreboard {
     }
 
     private static String str(NbtCompound t, String key) { return t.tags().get(key) instanceof String s ? s : ""; }
-
-    private static Text json(String s) {
-        try {
-            return org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(s);
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
 
     /** 점수 목록을 가진 주인 수(테스트·진단용). */
     public synchronized Collection<String> trackedNames() { return new ArrayList<>(playerScores.keySet()); }

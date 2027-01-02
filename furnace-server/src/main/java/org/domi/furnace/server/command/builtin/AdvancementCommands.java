@@ -116,7 +116,7 @@ public final class AdvancementCommands {
 
     private static int performAll(CommandContext<CommandSource> c, Action action) throws CommandSyntaxException {
         AdvancementManager m = manager(c.getSource());
-        return performMany(c.getSource(), EntityArgument.getPlayers(c, "targets"), action, m == null ? List.of() : new ArrayList<>(m.all()), false);
+        return performMany(c.getSource(), EntityArgument.getPlayers(c, "targets"), action, m == null ? List.of() : new ArrayList<>(m.all()), action == Action.REVOKE);
     }
 
     /** 바닐라 grant: 이미 달성이면 거짓, 아니면 남은 조건을 모두. revoke: 진행이 없으면 거짓, 아니면 달성한 조건을 모두. */
