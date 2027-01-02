@@ -87,4 +87,23 @@ public class CraftWolf extends org.bukkit.craftbukkit.entity.CraftTameableAnimal
         @Override
         public int hashCode() { return key.hashCode(); }
     }
+
+    // 서버 늑대에는 아직 소리 변종 상태가 없다(animal 묶음 몫) — 늘 classic.
+    @Override
+    public SoundVariant getSoundVariant() { return SoundVariant.CLASSIC; }
+
+    @Override
+    public void setSoundVariant(SoundVariant variant) {
+        throw new UnsupportedOperationException("Furnace does not support Wolf#setSoundVariant yet");
+    }
+
+    /** Paper CraftWolf.CraftSoundVariant. */
+    public static class CraftSoundVariant implements SoundVariant {
+        private final org.bukkit.NamespacedKey key;
+        public CraftSoundVariant(org.bukkit.NamespacedKey key) { this.key = key; }
+        @Override public org.bukkit.NamespacedKey getKey() { return key; }
+        @Override public String toString() { return key.toString(); }
+        @Override public boolean equals(Object o) { return this == o || o instanceof CraftSoundVariant v && key.equals(v.key); }
+        @Override public int hashCode() { return key.hashCode(); }
+    }
 }

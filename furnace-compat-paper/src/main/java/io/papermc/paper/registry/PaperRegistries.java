@@ -38,6 +38,10 @@ public final class PaperRegistries {
         add(RegistryKey.BIOME, org.bukkit.block.Biome.class, () -> Registry.BIOME);
         add(RegistryKey.TRIM_MATERIAL, org.bukkit.inventory.meta.trim.TrimMaterial.class, () -> Registry.TRIM_MATERIAL);
         add(RegistryKey.TRIM_PATTERN, org.bukkit.inventory.meta.trim.TrimPattern.class, () -> Registry.TRIM_PATTERN);
+        add(RegistryKey.PIG_VARIANT, org.bukkit.entity.Pig.Variant.class, () -> Registry.PIG_VARIANT);
+        add(RegistryKey.COW_VARIANT, org.bukkit.entity.Cow.Variant.class, () -> Registry.COW_VARIANT);
+        add(RegistryKey.CHICKEN_VARIANT, org.bukkit.entity.Chicken.Variant.class, () -> Registry.CHICKEN_VARIANT);
+        add(RegistryKey.WOLF_SOUND_VARIANT, org.bukkit.entity.Wolf.SoundVariant.class, () -> Registry.WOLF_SOUND_VARIANT);
         add(RegistryKey.WOLF_VARIANT, org.bukkit.entity.Wolf.Variant.class, () -> Registry.WOLF_VARIANT);
         add(RegistryKey.STRUCTURE, org.bukkit.generator.structure.Structure.class, () -> Registry.STRUCTURE);
         add(RegistryKey.STRUCTURE_TYPE, org.bukkit.generator.structure.StructureType.class, () -> Registry.STRUCTURE_TYPE);

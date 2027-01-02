@@ -1,94 +1,63 @@
 package org.bukkit.event.player;
 
-import io.papermc.paper.event.player.AbstractRespawnEvent; // api-copy:import
-import org.jetbrains.annotations.Unmodifiable; // api-copy:import
-import java.util.Set; // api-copy:import
-import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import com.google.common.base.Preconditions;
-import org.jetbrains.annotations.NotNull;
+import io.papermc.paper.event.player.AbstractRespawnEvent;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
+import java.util.Set;
 
-public class PlayerRespawnEvent extends PlayerEvent {
+/**
+ * Called when a player respawns.
+ * <p>
+ * If changing player state, see {@link com.destroystokyo.paper.event.player.PlayerPostRespawnEvent}
+ * because the player is "reset" between this event and that event and some changes won't persist.
+ */
+public class PlayerRespawnEvent extends AbstractRespawnEvent {
 
-    private Location respawnLocation;
-    private final boolean isBedSpawn;
-    private final boolean isAnchorSpawn;
-    private final RespawnReason respawnReason;
-    private final boolean missingRespawnBlock;
-    private final java.util.Set<RespawnFlag> respawnFlags;
+    private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn) {
+    @ApiStatus.Internal
+    @Deprecated(since = "1.16.1", forRemoval = true)
+    public PlayerRespawnEvent(@NotNull final Player respawnPlayer, @NotNull final Location respawnLocation, final boolean isBedSpawn) {
         this(respawnPlayer, respawnLocation, isBedSpawn, false);
     }
 
-    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn) {
-        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, RespawnReason.DEATH);
+    @ApiStatus.Internal
+    @Deprecated(since = "1.19.4", forRemoval = true)
+    public PlayerRespawnEvent(@NotNull final Player respawnPlayer, @NotNull final Location respawnLocation, final boolean isBedSpawn, final boolean isAnchorSpawn) {
+        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, false, RespawnReason.PLUGIN);
     }
 
-    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason) {
-        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, false, respawnReason, com.google.common.collect.ImmutableSet.builder());
+    @ApiStatus.Internal
+    public PlayerRespawnEvent(@NotNull final Player respawnPlayer, @NotNull final Location respawnLocation, final boolean isBedSpawn, final boolean isAnchorSpawn, final boolean missingRespawnBlock, @NotNull final RespawnReason respawnReason) {
+        super(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, missingRespawnBlock, respawnReason);
     }
 
-    /** 1.21.3 까지의 모양. 생성된 코드와 시험이 아직 쓴다. */
-    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason,
-            com.google.common.collect.ImmutableSet.Builder<RespawnFlag> respawnFlags) {
-        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, false, respawnReason, respawnFlags);
+    /**
+     * Sets the new respawn location.
+     *
+     * @param respawnLocation new location for the respawn
+     */
+    public void setRespawnLocation(@NotNull Location respawnLocation) {
+        Preconditions.checkArgument(respawnLocation != null, "Respawn location can not be null");
+        Preconditions.checkArgument(respawnLocation.getWorld() != null, "Respawn world can not be null");
+
+        this.respawnLocation = respawnLocation.clone();
     }
 
-    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, boolean missingRespawnBlock, RespawnReason respawnReason,
-            com.google.common.collect.ImmutableSet.Builder<RespawnFlag> respawnFlags) {
-        super(respawnPlayer);
-        this.respawnLocation = respawnLocation;
-        this.isBedSpawn = isBedSpawn;
-        this.isAnchorSpawn = isAnchorSpawn;
-        this.missingRespawnBlock = missingRespawnBlock;
-        this.respawnReason = respawnReason;
-        if (isBedSpawn) respawnFlags.add(RespawnFlag.BED_SPAWN);
-        if (isAnchorSpawn) respawnFlags.add(RespawnFlag.ANCHOR_SPAWN);
-        this.respawnFlags = respawnFlags.build();
-    }
-
-    /** 되살아나는 자리의 표지(침대·정박기·엔드 포털) — 바꿀 수 없는 집합. */
-    public @NotNull java.util.Set<RespawnFlag> getRespawnFlags() { return respawnFlags; }
-
-    /** 리스폰 정박기에서 되살아나는가. */
-    public boolean isAnchorSpawn() { return isAnchorSpawn; }
-
-    /** 되살아나는 까닭: 죽음, 엔드에서 나가는 문, 플러그인. */
-    public @NotNull RespawnReason getRespawnReason() { return respawnReason; }
-
-    public Location getRespawnLocation() { return respawnLocation; }
-
-    public void setRespawnLocation(Location respawnLocation) {
-        if (respawnLocation == null || respawnLocation.getWorld() == null) throw new IllegalArgumentException("respawnLocation must have a world");
-        this.respawnLocation = respawnLocation;
-    }
-
-    /** 침대·리스폰 닻 자리에서 되살아나는가(월드 스폰이 아니다). */
-    public boolean isBedSpawn() { return isBedSpawn; }
-
-    private static final HandlerList handlers = new HandlerList();
-
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return HANDLER_LIST;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
-
-    public enum RespawnFlag {
-        /**
-         * Will use the bed spawn location
-         */
-        BED_SPAWN,
-        /**
-         * Will use the respawn anchor location
-         */
-        ANCHOR_SPAWN,
-        /**
-         * Is caused by going to the end portal in the end.
-         */
-        END_PORTAL,
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return HANDLER_LIST;
     }
 
     /**
@@ -107,26 +76,21 @@ public class PlayerRespawnEvent extends PlayerEvent {
         /**
          * When a plugin respawns the player.
          */
-        PLUGIN;
+        PLUGIN
     }
 
-    /**
-     * Gets whether the player is missing a valid respawn block.
-     * <p>
-     * This will occur if the players respawn block is obstructed,
-     * or it is the first death after it was either destroyed or
-     * in case of a respawn anchor, ran out of charges.
-     *
-     * @return whether the player is missing a valid respawn block
-     */
-    public boolean isMissingRespawnBlock() {
-        return this.missingRespawnBlock;
+    public enum RespawnFlag {
+        /**
+         * Will use the bed spawn location
+         */
+        BED_SPAWN,
+        /**
+         * Will use the respawn anchor location
+         */
+        ANCHOR_SPAWN,
+        /**
+         * Is caused by going to the end portal in the end.
+         */
+        END_PORTAL
     }
-
-    // api-copy:begin m41
-    @ApiStatus.Internal
-    public PlayerRespawnEvent(@NotNull final Player respawnPlayer, @NotNull final Location respawnLocation, final boolean isBedSpawn, final boolean isAnchorSpawn, final boolean missingRespawnBlock, @NotNull final RespawnReason respawnReason) {
-        super(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, missingRespawnBlock, respawnReason);
-    }
-    // api-copy:end m41
 }
