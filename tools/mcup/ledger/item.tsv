@@ -452,7 +452,6 @@ b02434209efa	06fc3542940c	옮김	사람	menu.AbstractContainerMenu
 a0eff8956745	0813eef11737	옮김	이름	menu.AbstractContainerMenu#sendAllDataToRemote
 a2b8117aa4da	16bda06705e5	옮김	이름	menu.AbstractContainerMenu#setRemoteCarried
 c6ca06d27d04	9e1df6f9bed6	옮김	이름	menu.AbstractContainerMenu#setRemoteSlot
-04894e4a79f9	8e6be03810ee	옮김	이름	menu.AbstractContainerMenu#setRemoteSlotNoCopy
 909289db5895	91836f94aff0	옮김	이름	menu.AbstractContainerMenu#setSynchronizer
 9e67fee22d21	22a762e3e030	옮김	이름	menu.AbstractContainerMenu#synchronizeCarriedToRemote
 1c517e682acb	dc161511121c	옮김	이름	menu.AbstractContainerMenu#synchronizeSlotToRemote
@@ -993,6 +992,7 @@ f23f21bd130a	b55bb526d42b	표	사람	tables
 f2ac2a53be2c	6e056f9d9392	표	사람	tables
 fb3a6bd14136	45c21b0a8f63	표	사람	tables
 fe5e1339083f	a4e2e15076fa	표	사람	tables
+04894e4a79f9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 07f688d354bf	bb20b6c2cbd6	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 f07ae06f8ea9	6c221b6a5c66	해당없음	사람	기능 깃발로 꺼진 아이템의 조합법을 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다
 146d2fd0559f	6f72b29c668c	해당없음	사람	기능 깃발로 꺼진 아이템의 표시를 거른다. 바닐라 기본 자료와 기본 깃발에서는 거를 것이 없다

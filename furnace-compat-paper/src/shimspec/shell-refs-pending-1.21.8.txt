@@ -1,0 +1,12 @@
+# 1.21.8 로 올리는 동안만 있는 미룬 목록: 손 코드가 부르는데 전체 껍데기에서 아직 던지는 멤버(부르면 UnsupportedNmsCall).
+# 줄이기만 한다. 고쳐서 안 걸리면 줄을 지운다(남아 있으면 생성이 실패한다). 비면 파일을 지운다 — 파일이 있으면 공개하지 않는다.
+net/minecraft/world/level/BaseSpawner#serverTick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V
+net/minecraft/world/level/block/entity/BeehiveBlockEntity$Occupant#CODEC:Lcom/mojang/serialization/Codec;
+net/minecraft/world/level/chunk/UpgradeData#EMPTY:Lnet/minecraft/world/level/chunk/UpgradeData;
+net/minecraft/world/level/chunk/storage/RegionFileStorage#read(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/level/chunk/storage/SerializableChunkData#parse(Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/chunk/storage/SerializableChunkData;
+net/minecraft/world/level/levelgen/WorldGenSettings#encode(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/world/level/levelgen/WorldOptions;Lnet/minecraft/world/level/levelgen/WorldDimensions;)Lcom/mojang/serialization/DataResult;
+net/minecraft/world/level/levelgen/structure/pieces/PiecesContainer#load(Lnet/minecraft/nbt/ListTag;Lnet/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext;)Lnet/minecraft/world/level/levelgen/structure/pieces/PiecesContainer;
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate#load(Lnet/minecraft/core/HolderGetter;Lnet/minecraft/nbt/CompoundTag;)V
+net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate#save(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;
+net/minecraft/world/level/timers/TimerQueue#store()Lnet/minecraft/nbt/ListTag;

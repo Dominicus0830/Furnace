@@ -232,6 +232,9 @@ class net.minecraft.world.entity.animal.Panda  owner=org.domi.furnace.compat.nms
 class net.minecraft.world.entity.OminousItemSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   spawnItemAfterTicks:J => server read=owner write
 class net.minecraft.world.entity.ExperienceOrb  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_VALUE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.ExperienceOrb.class, "DATA_VALUE")
+  # <<< 엔티티 데이터 칸 상수
   age:I => server read=owner write
   count:I => server read=owner write
   health:I => server read=owner write
