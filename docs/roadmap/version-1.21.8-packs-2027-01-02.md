@@ -91,8 +91,16 @@ python3 tools/mcup/mcup.py todo 1.21.8 --pack <묶음>
 - `/dialog` 는 text 가, `/waypoint` 의 아래쪽은 network 가 한다.
 - **확인:** `VanillaCommandTreeTest`.
 
-### compat-api, compat-nms: 플러그인 API 와 내부 클래스
-- 호환 계층이 컴파일되면 여기에 적는다. `tools/compat/gen-bukkit-*.py` 는 손으로 넣은 내용을 지우니 그대로 돌리지 않는다.
+### compat-api: Bukkit·Paper API 쪽
+- 실패 목록 `tools/ci/known-failures/furnace-compat-paper/compat-api.txt`(95개). 많은 줄이 아래 compat-nms 의 뿌리를 함께 기다린다.
+- 이 묶음만의 것: 설명(lore)·아이템 정보의 새 저장 꼴, `tooltip_display` 숨김 표시, 나뉜 물약(splash·lingering), 사라진 비트 플래그 태그, 카메라 거리 속성.
+- `tools/compat/gen-bukkit-*.py` 는 손으로 넣은 내용을 지우니 그대로 돌리지 않는다.
+
+### compat-nms: 플러그인이 보는 내부 클래스
+- 실패 목록 `furnace-compat-paper/compat-nms.txt`, `full-shells/compat-nms.txt`(105개), `vanilla-diff/compat-nms.txt`(20개).
+- 먼저 고칠 뿌리: 새 상태 속성 `creaking_heart_state` 의 값 종류(약 270개를 막음), 손 클래스 `EntityEquipment`(약 155개), `camera_distance` 속성, 소리 `entity.leash_knot.break`, 값 종류 `OPTIONAL_LIVING_ENTITY_REFERENCE`, NBT 클래스의 새 모양(`NumericTag`·`CollectionTag` 가 인터페이스).
+- `furnace-compat-paper/src/shimspec/shell-refs-pending-1.21.8.txt`: 손 코드가 부르는데 전체 껍데기에서 던지는 멤버 10개. 비면 파일을 지운다.
+- `shim-signature-baseline.txt` 의 "1.21.8 에서 바닐라·Paper 모양이 바뀜" 줄 247개. 고치면 지운다.
 
 ## 4. ver/1.21.4 의 고침 올리기
 
