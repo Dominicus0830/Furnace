@@ -147,6 +147,8 @@ final class ComponentCodecTable {
     }
 
     private static Component component(Object tag) {
+        // 섞인 목록에서 꺼낸 원소는 {"":값} 으로 감싸져 있다
+        if (tag instanceof NbtCompound w && w.keys().size() == 1 && w.keys().contains("")) tag = w.get("");
         var s = ItemSupport.get().set(textHolder(), ItemComponent.raw("custom_name"), org.domi.furnace.api.nbt.Snbt.write(tag));
         return AdventureBridge.component(ItemSupport.get().get(s, ItemComponents.CUSTOM_NAME));
     }
