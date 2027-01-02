@@ -85,6 +85,8 @@ class net.minecraft.server.level.FullChunkStatus
   FULL
   BLOCK_TICKING
   ENTITY_TICKING
+# 플러그인이 임시 레벨에 붙이는 청크 공급원(2026-12-27, 땅 다시 만들기)의 생성자가 받는 형식
+ref net.minecraft.world.level.entity.ChunkStatusUpdateListener
 class net.minecraft.server.level.ServerChunkCache
 class net.minecraft.server.level.ServerLevel
   wireHandler:Lalternate/current/wire/WireHandler; => org.domi.furnace.compat.nms.NmsLevelFields.wireHandler pure
@@ -254,6 +256,7 @@ ref net.minecraft.util.SortedArraySet
   iterator
   size()I
 class net.minecraft.server.level.ChunkMap
+  chunkGeneratorState:Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState; => org.domi.furnace.compat.nms.NmsLevelFields.chunkGeneratorState pure
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
 class net.minecraft.server.level.ChunkHolder
   playerProvider = @hand

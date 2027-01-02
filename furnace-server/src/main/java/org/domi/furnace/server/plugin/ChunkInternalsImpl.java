@@ -529,6 +529,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public java.util.Map<String, Long> featureSeeds(org.domi.furnace.api.world.World world) {
+        var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(handle(world).handle().worldSource());
+        return noise == null ? java.util.Map.of() : noise.featureSeeds();
+    }
+
+    @Override
     public boolean dispenseNow(org.domi.furnace.api.world.World world, int x, int y, int z) {
         RegionLevel lv = ownedLevel(world, x, z, "Dispenser#dispense");
         if (lv == null) return false;
@@ -931,6 +937,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public boolean loadChunkForPrimary(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
         return org.domi.furnace.server.world.RegionBorrow.loadChunkForPrimary(handle(world).handle(), chunkX, chunkZ);
+    }
+
+    @Override
+    public boolean runScratchTasks(org.domi.furnace.api.world.World scratch) {
+        return org.domi.furnace.server.world.RegionBorrow.runScratchTasks(handle(scratch).handle());
     }
 
     // ------------------------------------------------------------------ 거울·들여오기(N2b-4)
@@ -1826,24 +1837,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 return null;
             }
             case EntityEdit.OnSteering st -> {
-                org.domi.furnace.server.entity.ItemBasedSteering s = e instanceof org.domi.furnace.server.entity.Pig p ? p.steering()
-                        : e instanceof org.domi.furnace.server.entity.Strider sd ? sd.steering() : null;
-                if (s == null) throw new IllegalArgumentException("not a pig or strider: " + e);
-                return switch (st.op()) {
-                    case "boosting" -> s.isBoosting();
-                    case "setBoosting" -> { s.setBoosting(st.value() != 0); yield null; }
-                    case "boostTime" -> s.boostTime();
-                    case "setBoostTime" -> { s.setBoostTime(st.value()); yield null; }
-                    case "boost" -> s.boostWithTotal(st.value());
-                    case "tick" -> { s.tickBoost(); yield null; }
-                    case "factor" -> s.boostFactor();
-                    case "total" -> s.totalBoostTicks();
-                    case "setTicks" -> { s.setBoostTicks(st.value()); yield null; }
-                    case "saddle" -> s.hasSaddle();
-                    case "setSaddle" -> { s.setSaddle(st.value() != 0); yield null; }
-                    case "onSynced" -> { s.onSynced(); yield null; }
-                    default -> throw new IllegalArgumentException("unknown steering op " + st.op());
-                };
+                return steeringOp(e, st);
             }
             case EntityEdit.Die d -> living(e, "die").dieFrom(damageSourceOf(e.level(), d.source()));
             case EntityEdit.OnCombat c -> {
@@ -3195,6 +3189,28 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
     }
 
+    /** 막대 가속 상태의 조작 하나(EntityEdit.OnSteering). */
+    private static Object steeringOp(org.domi.furnace.server.entity.Entity e, EntityEdit.OnSteering st) {
+        org.domi.furnace.server.entity.ItemBasedSteering s = e instanceof org.domi.furnace.server.entity.Pig p ? p.steering()
+                : e instanceof org.domi.furnace.server.entity.Strider sd ? sd.steering() : null;
+        if (s == null) throw new IllegalArgumentException("not a pig or strider: " + e);
+        return switch (st.op()) {
+            case "boosting" -> s.isBoosting();
+            case "setBoosting" -> { s.setBoosting(st.value() != 0); yield null; }
+            case "boostTime" -> s.boostTime();
+            case "setBoostTime" -> { s.setBoostTime(st.value()); yield null; }
+            case "boost" -> s.boostWithTotal(st.value());
+            case "tick" -> { s.tickBoost(); yield null; }
+            case "factor" -> s.boostFactor();
+            case "total" -> s.totalBoostTicks();
+            case "setTicks" -> { s.setBoostTicks(st.value()); yield null; }
+            case "saddle" -> s.hasSaddle();
+            case "setSaddle" -> { s.setSaddle(st.value() != 0); yield null; }
+            case "onSynced" -> { s.onSynced(); yield null; }
+            default -> throw new IllegalArgumentException("unknown steering op " + st.op());
+        };
+    }
+
     /** 기록한 조작 하나를 재생한다(first = 맨 앞 묶음의 조작 — EntityRandom·EntityId 는 거기서만, 생성 때 이미 썼다). */
     private void applyOp(org.domi.furnace.server.entity.Entity e, String id, EntityOp op, boolean first) {
         switch (op) {
@@ -3213,6 +3229,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 if (!NavBridge.setting(n.edit())) throw new IllegalArgumentException("navigation needs a world: " + n.edit());
                 NavBridge.apply(mobOf(e), n.edit());
             }
+            case EntityEdit.OnBrain b -> {
+                if (!BrainBridge.setting(b.edit())) throw new IllegalArgumentException("the brain needs a world: " + b.edit());
+                BrainBridge.apply(mobOf(e), b.edit());
+            }
+            case EntityEdit.OnSteering st -> steeringOp(e, st);
+            case EntityOp.PortCall c -> c.call().apply(e);
             case EntityOp.SetUuid u -> e.setUuid(u.uuid());
             case EntityOp.SetYHeadRot h -> {
                 if (e instanceof org.domi.furnace.server.entity.LivingEntity le) le.setYHeadRot(h.yHeadRot());
@@ -3239,6 +3261,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EntityEdit.SetPose sp -> e.setPose(sp.pose());
             case EntityOp.SetData d -> setData(e, id, d);
             case EntityOp.GoalPin g -> goalOp(e, g);
+            case EntityOp.GoalPinHeld g -> goalOp(e, g);
+            case EntityOp.GoalSetField g -> goalOp(e, g);
+            case EntityOp.GoalSetFlags g -> goalOp(e, g);
             case EntityOp.GoalCreate g -> goalOp(e, g);
             case EntityOp.GoalAdopt g -> goalOp(e, g);
             case EntityOp.GoalAdd g -> goalOp(e, g);
@@ -3275,6 +3300,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 refs.putIfAbsent(g.wrappedRef(), w);
                 refs.put(g.goalRef(), inner);
             }
+            case EntityOp.GoalPinHeld g -> {
+                var inner = NamedEntityFields.goal(mob, g.key());
+                if (inner == null || !GoalClasses.vanillaName(inner.getClass()).equals(g.vanillaClass())) return;
+                Object had = refs.get(g.goalRef());
+                if (had == null || had == inner) refs.put(g.goalRef(), inner);
+            }
+            case EntityOp.GoalSetField g -> new MobGoalsImpl(mob, true).setNamedField(ref(refs, g.goalRef(), org.domi.furnace.server.entity.ai.Goal.class), g.key(), g.value());
+            case EntityOp.GoalSetFlags g -> new MobGoalsImpl(mob, true).setFlags(ref(refs, g.goalRef(), org.domi.furnace.server.entity.ai.Goal.class), g.flags());
             case EntityOp.GoalCreate g -> {
                 Object[] a = g.args().toArray();
                 for (int i = 0; i < a.length; i++) a[i] = goalArg(a[i]);
@@ -3336,7 +3369,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     private static boolean goalEdit(EntityOp op) {
-        return op instanceof EntityOp.GoalPin || op instanceof EntityOp.GoalCreate || op instanceof EntityOp.GoalAdopt || op instanceof EntityOp.GoalAdd
+        return op instanceof EntityOp.GoalPin || op instanceof EntityOp.GoalPinHeld || op instanceof EntityOp.GoalSetField || op instanceof EntityOp.GoalSetFlags || op instanceof EntityOp.GoalCreate || op instanceof EntityOp.GoalAdopt || op instanceof EntityOp.GoalAdd
                 || op instanceof EntityOp.GoalAddWrapped || op instanceof EntityOp.GoalRemove || op instanceof EntityOp.GoalRemoveFromSet || op instanceof EntityOp.GoalControlFlag
                 || op instanceof EntityOp.GoalSetNoAi || op instanceof EntityOp.GoalConfigure;
     }
@@ -3584,12 +3617,18 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     } finally {
                         decisions = null;
                     }
+                } else if (op instanceof EntityOp.PortCall pc) {
+                    result = pc.call().apply(entity);
+                } else if (op instanceof EntityEdit.OnSteering st) {
+                    result = steeringOp(entity, st);
                 } else applyOp(entity, kind, op, false);
             } catch (RuntimeException ex) {
                 // 몹 목표 조작의 거절은 몹을 바꾸기 전에 난다(생성자 검사·지원 안 하는 생성자·모르는 ref·몹이 아님) — 그 조작만 실패하고 재생 상태는 그대로 쓴다(몹 목표 설계 M3)
                 // 상태 호출(StateCall)의 거절도 같다 — 인자 검사가 바꾸기 전에 난다(모르는 효과 이름·없는 속성·종류에 맞지 않는 호출)
                 boolean rejected = (goalEdit(op) && (op instanceof EntityOp.GoalCreate || ex instanceof IllegalArgumentException || ex instanceof UnsupportedOperationException))
-                        || op instanceof EntityOp.StateCall || op instanceof EntityEdit.OnNav && ex instanceof IllegalArgumentException;   // 길찾기 조작의 거절도 바꾸기 전에 난다
+                        || op instanceof EntityOp.StateCall || op instanceof EntityEdit.OnNav && ex instanceof IllegalArgumentException   // 길찾기 조작의 거절도 바꾸기 전에 난다
+                        || op instanceof EntityEdit.OnBrain && ex instanceof IllegalArgumentException   // 두뇌 조작도 값·이름을 먼저 바꿔 본다
+                        || ex instanceof org.domi.furnace.api.internal.port.PortRefused;   // 이식 줄의 거절은 서버 메서드를 부르기 전에 난다
                 if (!rejected) failed = ex;
                 throw ex;
             } catch (Error ex) {
@@ -3629,6 +3668,20 @@ final class ChunkInternalsImpl implements ChunkInternals {
             rethrowIfFailed();
             if (!NavBridge.reading(read)) throw new IllegalArgumentException("navigation needs a world: " + read);
             return NavBridge.apply(mobOf(entity), read);
+        }
+
+        @Override
+        public synchronized Object readEdit(EntityEdit read) {
+            rethrowIfFailed();
+            if (read instanceof EntityEdit.OnBrain b && BrainBridge.reading(b.edit())) return BrainBridge.apply(mobOf(entity), b.edit());
+            if (read instanceof EntityEdit.OnSteering st && st.reading()) return steeringOp(entity, st);
+            throw new IllegalArgumentException("needs a world: " + read);
+        }
+
+        @Override
+        public synchronized <T> T portRead(java.util.function.Function<Object, T> call) {
+            rethrowIfFailed();
+            return call.apply(entity);
         }
 
         @Override
@@ -5768,6 +5821,21 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     static final class BrainBridge {
         private BrainBridge() {}
+
+        /** 월드 없이 읽을 수 있는가: 기억·활동·일정·저장 값(행동·감지기 객체는 샌드박스 밖으로 내지 않는다 — 넣은 뒤의 몹 것이 아니다). */
+        static boolean reading(ChunkInternals.BrainEdit edit) {
+            return edit instanceof ChunkInternals.BrainEdit.GetMemory || edit instanceof ChunkInternals.BrainEdit.MemoryNames
+                    || edit instanceof ChunkInternals.BrainEdit.GetActivities || edit instanceof ChunkInternals.BrainEdit.GetSchedule
+                    || edit instanceof ChunkInternals.BrainEdit.SensorNames || edit instanceof ChunkInternals.BrainEdit.Save;
+        }
+
+        /** 월드 없이 바꿀 수 있고 넣을 때 다시 돌려 같은 결과가 나오는가(플러그인 행동을 넣는 AddActivity 도 행동을 부르지 않아 된다). */
+        static boolean setting(ChunkInternals.BrainEdit edit) {
+            return edit instanceof ChunkInternals.BrainEdit.SetMemory || edit instanceof ChunkInternals.BrainEdit.ClearMemories
+                    || edit instanceof ChunkInternals.BrainEdit.SetSchedule || edit instanceof ChunkInternals.BrainEdit.AddActivity
+                    || edit instanceof ChunkInternals.BrainEdit.RemoveAllBehaviors
+                    || edit instanceof ChunkInternals.BrainEdit.SetActivity;
+        }
 
         @SuppressWarnings({"unchecked", "rawtypes"})
         static Object apply(org.domi.furnace.server.entity.Mob mob, ChunkInternals.BrainEdit edit) {

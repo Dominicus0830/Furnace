@@ -60,6 +60,7 @@ final class ScratchWorldsImpl implements ScratchWorlds {
         var m = h.core().worldManager();
         if (m == null) throw new UnsupportedOperationException("multiple worlds are not enabled on this server");
         World w = m.createScratch(o.handle(), seed, name == null ? o.name() : name, biomes);
+        w.settingsWorld(o.settingsWorld());
         WorldHandle wh = new WorldHandle(h, w);
         open.put(w, wh);
         return wh;

@@ -74,6 +74,15 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "the receiver is not an entity: " + typeOf(self));
     }
 
+    /** {@code detached=read|write} 줄의 받는 쪽: {@link #entity} 와 같고, 월드 밖 엔티티면 서버가 그 샌드박스 엔티티로 돌릴 수 있는 손잡이를 준다. */
+    public static org.domi.furnace.api.entity.Entity entityOrDetached(Object self, String what) {
+        if (self instanceof net.minecraft.world.entity.Entity e) {
+            org.domi.furnace.api.entity.Entity h = e.furnaceDetachedPort();
+            if (h != null) return h;
+        }
+        return entity(self, what);
+    }
+
     /**
      * 월드 밖 엔티티의 설정자(이식 줄 생성기가 kind=entity 의 void set* 앞에 넣는다): 바닐라는 그 객체 값을 바꾸므로 기록했다가 넣을 때(스폰 이벤트 전, 주인 스레드)
      * 같은 호출로 재생한다. 기록했으면 true. 월드의 엔티티·넣는 중이면 false(그대로 서버로).

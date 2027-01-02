@@ -781,8 +781,8 @@ public final class NmsEntityFields {
     }
 
     /**
-     * NmsEntityServerFields 의 목표 필드 읽기: 몹이 쥔 서버 목표의 shim(같은 서버 목표는 같은 객체, 없으면 null). 월드 밖 몹은 선택기에 든 목표만
-     * (선택기 밖의 목표는 넣을 때 짝지을 수 없어 UnsupportedNmsCall).
+     * NmsEntityServerFields 의 목표 필드 읽기: 몹이 쥔 서버 목표의 shim(같은 서버 목표는 같은 객체, 없으면 null). 월드 밖 몹은 샌드박스 몹의
+     * 같은 필드(넣을 때 필드 이름으로 짝짓는다).
      */
     public static <G extends net.minecraft.world.entity.ai.goal.Goal> G namedGoal(net.minecraft.world.entity.Mob self, String key, Class<G> type) {
         Object v = NmsGoals.onMob(self, key, g -> {
@@ -790,11 +790,7 @@ public final class NmsEntityFields {
             return server == null ? null : NmsGoals.goalView(self, g, server);
         }, box -> box.locked(key, g -> {
             Object server = g.heldGoal(key);
-            if (server == null) return null;
-            NmsGoals.sandboxList(self, box, g, false);
-            NmsGoals.sandboxList(self, box, g, true);
-            if (g.view(server) instanceof net.minecraft.world.entity.ai.goal.Goal made) return made;
-            throw new UnsupportedNmsCall(key, "the mob is not in a world yet and this goal is not in its selectors");
+            return server == null ? null : NmsGoals.sandboxHeld(self, box, g, key, server);
         }));
         if (v != null && !type.isInstance(v)) throw new UnsupportedNmsCall(key, "the server goal is a " + v.getClass().getName());
         return type.cast(v);

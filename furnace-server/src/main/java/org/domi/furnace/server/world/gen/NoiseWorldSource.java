@@ -468,6 +468,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         NoiseWorldSource n = create(dimension, noiseSettingsId, newSeed, reg, registries, p != null ? null : fixedBiomeName, flatSpec, pipeline, p, levelSpec, new LevelHeight(levelMinY, levelSections));
         n.structureEngine().setStructuresEnabled(structureEngine.structuresEnabled());
         n.structureEngine().templateManager(structureEngine.templateManager());
+        n.structureEngine().seedsOf(structureEngine);
+        n.surfaceSystem().flatBedrockOf(surfaceSystem);
+        if (featurePlacer != null && n.featurePlacer != null) n.featurePlacer.featureSeedsOf(featurePlacer);
         GenHooks h = genHooks;
         if (h != null) n.generationHooks(h.reseeded(newSeed));
         return n;
@@ -1324,6 +1327,9 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
     public void featureSeeds(String text) {
         if (featurePlacer != null) featurePlacer.featureSeeds(text);
     }
+
+    /** 장식에 쓰고 있는 씨앗(configured feature 이름 → 씨앗). 없으면 빈 표. */
+    public java.util.Map<String, Long> featureSeeds() { return featurePlacer == null ? java.util.Map.of() : featurePlacer.featureSeeds(); }
 
     public org.domi.furnace.server.world.gen.structure.StructureEngine structureEngine() {
         return structureEngine;

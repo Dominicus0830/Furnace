@@ -252,6 +252,19 @@ public final class RegionBorrow {
         return done.getNow(false) && w.isChunkLoaded(cx, cz);
     }
 
+    /**
+     * 임시 월드(T-203)의 청크를 전역 구간에서 기다리는 코드용: 이 구간이 쥔 그 월드 region 들의 밀린 작업을 돌린다. 쥔 region 은 구간이 닫힐 때까지 스스로
+     * 돌지 못하므로, 돌려 주지 않으면 청크 설치가 밀려 기다림이 끝나지 않는다. 틱과 플러그인 이벤트가 없는 임시 월드에만 쓴다. 돌린 것이 있으면 참.
+     */
+    public static boolean runScratchTasks(World w) {
+        if (OPEN.get() == 0 || !w.isScratch()) return false;
+        Scope s = CURRENT.get();
+        if (s == null || s.closed) return false;
+        boolean ran = false;
+        for (Hold h : new ArrayList<>(s.held)) if (h.region().world() == w) ran |= h.region().runPicked(t -> true);
+        return ran;
+    }
+
     /** 동기 로드 요청(그 청크 주인 region 에서): 올리고 1틱 티켓을 건다. 닫힌 월드면 거절로 끝난다. */
     private record SyncLoad(World w, ChunkPos cp, java.util.concurrent.CompletableFuture<Boolean> done)
             implements java.util.function.Consumer<Region>, Regionizer.Rejectable {

@@ -420,7 +420,8 @@ class NmsEntitySubclassTest {
         org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$setInvulnerable(stand, true);
         org.domi.furnace.compat.nms.port.gen.EntityCorePorts.ArmorStand$setSmall(stand, true);
         org.domi.furnace.compat.nms.port.gen.EntityCorePorts.ArmorStand$setNoBasePlate(stand, true);
-        assertThrows(UnsupportedNmsCall.class, () -> org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$isInvulnerable(stand), "월드 밖 읽기는 아직 정직하게 거절");
+        assertTrue(org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$isInvulnerable(stand), "detached=read 줄은 넣기 전에도 정한 값을 읽는다");
+        assertThrows(UnsupportedNmsCall.class, () -> org.domi.furnace.compat.nms.port.gen.EntityCorePorts.Entity$getOnPos(stand), "월드를 보는 읽기(표시 없는 줄)는 정직하게 거절");
         assertTrue(on(() -> level.addFreshEntity(stand, SpawnReason.CUSTOM)));
         try {
             var s = (org.domi.furnace.server.entity.ArmorStand) serverEntity(stand);

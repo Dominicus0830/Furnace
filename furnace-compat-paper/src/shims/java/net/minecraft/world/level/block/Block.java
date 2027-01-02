@@ -186,11 +186,18 @@ class Block {
 
     /**
      * 바닐라 Block.updateFromNeighbourShapes(state, level, pos): 서·동·북·남·아래·위 이웃마다 updateShape 를 차례로 건 상태(서버 블록 동작 — updateShape 의
-     * 부수 효과, 예: 물에 잠긴 블록의 유체 틱 예약도 그대로). 그 칸의 주인 region 에서 돈다({@code NmsEffects} 값 호출 규칙). 서버 월드가 아닌 레벨은 UnsupportedNmsCall.
+     * 부수 효과, 예: 물에 잠긴 블록의 유체 틱 예약도 그대로). 그 칸의 주인 region 에서 돈다({@code NmsEffects} 값 호출 규칙). 월드가 아닌 레벨(생성 중인
+     * WorldGenRegion·플러그인이 만든 LevelAccessor)은 Paper 몸통이 그 레벨 객체로 계산한다.
      */
     public static BlockState updateFromNeighbourShapes(BlockState state, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        if (!(level instanceof net.minecraft.world.level.Level)) return furnacePaperUpdateFromNeighbourShapes(state, level, pos);
         return stateById(org.domi.furnace.compat.nms.NmsEffects.call(level, pos, org.domi.furnace.compat.nms.NmsEffects.FROM_NEIGHBOUR_SHAPES,
                 state.furnaceStateId(), 0, 0, "Block#updateFromNeighbourShapes"));
+    }
+
+    @org.domi.furnace.compat.nms.NmsPaperBody("updateFromNeighbourShapes")
+    private static BlockState furnacePaperUpdateFromNeighbourShapes(BlockState state, net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Block#updateFromNeighbourShapes", "the body for a level that is not a world is not in the shells");
     }
 
     /**

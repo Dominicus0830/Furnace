@@ -18,6 +18,7 @@ import net.minecraft.world.level.material.Fluids;
  * 청크 {@link FurnaceUngeneratedChunk}, 생성 단계의 청크 {@code NmsStageChunk}.
  * 블록·유체 읽기는 바닐라 ProtoChunk 와 같다(높이 밖은 VOID_AIR·빈 유체, 공기뿐인 섹션은 AIR·빈 유체).
  */
+@org.domi.furnace.compat.nms.NmsInheritable   // 자기 생성 단계를 돌리는 플러그인의 하위 클래스
 public class ProtoChunk extends ChunkAccess {
 
     private volatile net.minecraft.world.level.lighting.LevelLightEngine lightEngine;

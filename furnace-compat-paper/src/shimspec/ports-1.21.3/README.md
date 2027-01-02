@@ -158,3 +158,4 @@ class net.minecraft.world.entity.ai.control.MoveControl = entity.ai.control.Move
 - 인자 Orientation(번호 + 1)·check=entity 의 제 ServerLevel: [kinds/orientation.md](kinds/orientation.md)
 - 받는 쪽 ItemStack(복사본 → 서버 정적 메서드, write 되쓰기): [kinds/item.md](kinds/item.md)
 - 창 컨테이너 거울(kind=container, live getItem)·창 줄의 Slot/Container 인자: [kinds/container.md](kinds/container.md)
+- 레벨에 넣기 전 엔티티에게 도는 줄 표시 `detached=read`·`detached=write`: [kinds/detached.md](kinds/detached.md)

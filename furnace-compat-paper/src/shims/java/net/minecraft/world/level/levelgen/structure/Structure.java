@@ -30,14 +30,27 @@ class Structure {
      * {@link StructureStart#INVALID_START}. 생성기·바이옴 원천·난수 상태·구조물 관리자·시드·높이는 한 월드의 것이어야 한다
      * ({@code ServerLevel} 의 getChunkSource().getGenerator()·getBiomeSource()·randomState()·getStructureManager()·getSeed()) — 아니면
      * {@link org.domi.furnace.compat.nms.UnsupportedNmsCall}. 서버에 아직 없는 구조물 종류도 같다.
+     * 플러그인이 만든 생성기(서버 월드에 묶이지 않는다)를 주면 받은 값들만으로 Paper 몸통이 만든다.
      */
     public StructureStart generate(net.minecraft.core.RegistryAccess registryAccess, net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
                                    net.minecraft.world.level.biome.BiomeSource biomeSource, net.minecraft.world.level.levelgen.RandomState randomState,
                                    net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structureTemplateManager, long seed,
                                    net.minecraft.world.level.ChunkPos chunkPos, int references, net.minecraft.world.level.LevelHeightAccessor heightAccessor,
                                    java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> validBiome) {
+        if (chunkGenerator != null && chunkGenerator.furnaceWorld() == null) {
+            return furnacePaperGenerate(registryAccess, chunkGenerator, biomeSource, randomState, structureTemplateManager, seed, chunkPos, references, heightAccessor, validBiome);
+        }
         return org.domi.furnace.compat.nms.NmsStructures.generate(this, registryAccess, chunkGenerator, biomeSource, randomState, structureTemplateManager,
                 seed, chunkPos, references, heightAccessor, validBiome);
+    }
+
+    @org.domi.furnace.compat.nms.NmsPaperBody("generate")
+    private StructureStart furnacePaperGenerate(net.minecraft.core.RegistryAccess registryAccess, net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
+                                   net.minecraft.world.level.biome.BiomeSource biomeSource, net.minecraft.world.level.levelgen.RandomState randomState,
+                                   net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structureTemplateManager, long seed,
+                                   net.minecraft.world.level.ChunkPos chunkPos, int references, net.minecraft.world.level.LevelHeightAccessor heightAccessor,
+                                   java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> validBiome) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Structure#generate", "the body for a plugin-made chunk generator is not in the shells");
     }
 
     private StructureSettings furnaceSettings() {
