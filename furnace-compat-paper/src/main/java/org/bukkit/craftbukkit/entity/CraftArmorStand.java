@@ -230,6 +230,7 @@ public class CraftArmorStand extends CraftLivingEntity implements ArmorStand {
             case HEAD -> 4;
             case OFF_HAND -> 5;
             case BODY -> 6;
+            case SADDLE -> 7;
         };
     }
 

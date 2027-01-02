@@ -317,7 +317,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public org.bukkit.Sound getFallDamageSoundBig() { return fall(true); }
 
-    /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 Player.canUseSlot(body 만 불가)을 그대로 쓴다. */
+    /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 LivingEntity.canUseSlot(1.21.8: 모든 칸)을 그대로 쓴다. */
     @Override
     public boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot) {
         java.util.Objects.requireNonNull(slot, "slot");
@@ -329,8 +329,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
             case CHEST -> "chest";
             case HEAD -> "head";
             case BODY -> "body";
+            case SADDLE -> "saddle";
         };
-        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return slot != org.bukkit.inventory.EquipmentSlot.BODY;
+        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return true;
         return EntityStates.read(furnaceHandle(), LivingEntityState.class, st -> st.canUseSlot(name), false, "LivingEntity#canUseEquipmentSlot");
     }
 

@@ -146,6 +146,7 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
             case CHEST -> CHESTPLATE;
             case HEAD -> HELMET;
             case BODY -> throw new IllegalArgumentException("BODY is not valid for players!");
+            case SADDLE -> throw new IllegalArgumentException("SADDLE is not valid for players!");
         };
     }
 

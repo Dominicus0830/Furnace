@@ -2,7 +2,7 @@ package org.bukkit.inventory;
 
 import java.util.function.Supplier;
 
-/** 장비 칸(Paper 1.21.1 — BODY 는 말·늑대 갑옷 칸). */
+/** 장비 칸(Paper 1.21.8 — BODY 는 말·늑대 갑옷 칸, SADDLE 은 안장 칸). */
 public enum EquipmentSlot {
     HAND(() -> EquipmentSlotGroup.MAINHAND),
     OFF_HAND(() -> EquipmentSlotGroup.OFFHAND),
@@ -10,7 +10,8 @@ public enum EquipmentSlot {
     LEGS(() -> EquipmentSlotGroup.LEGS),
     CHEST(() -> EquipmentSlotGroup.CHEST),
     HEAD(() -> EquipmentSlotGroup.HEAD),
-    BODY(() -> EquipmentSlotGroup.BODY);
+    BODY(() -> EquipmentSlotGroup.BODY),
+    SADDLE(() -> EquipmentSlotGroup.SADDLE);
 
     private final Supplier<EquipmentSlotGroup> group;
 

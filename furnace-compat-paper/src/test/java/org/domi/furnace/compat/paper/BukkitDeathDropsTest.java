@@ -317,7 +317,7 @@ class BukkitDeathDropsTest {
         var p = server.internals().playerByName("Dana");
         server.execute("gamemode spectator Dana");   // 옆의 플레이어가 구슬·아이템을 줍지 않게
         server.tick(2);
-        server.execute(String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {Saddle:1b}", p.x() + 1, p.y(), p.z()));
+        server.execute(String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f {equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}", p.x() + 1, p.y(), p.z()));
         server.tick(2);
         server.execute("kill @e[type=minecraft:pig]");
         server.tick(3);

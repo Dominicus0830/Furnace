@@ -32,6 +32,7 @@ public final class SpawnerEntries {
             case CHEST -> "chest";
             case HEAD -> "head";
             case BODY -> "body";
+            case SADDLE -> "saddle";
         };
     }
 
@@ -44,6 +45,7 @@ public final class SpawnerEntries {
             case "chest" -> EquipmentSlot.CHEST;
             case "head" -> EquipmentSlot.HEAD;
             case "body" -> EquipmentSlot.BODY;
+            case "saddle" -> EquipmentSlot.SADDLE;
             default -> null;
         };
     }
