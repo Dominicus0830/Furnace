@@ -22,6 +22,12 @@ fb48c429305c	7675678b6278	옮김	사람	command.arguments.ComponentArgument
 c2b8b3103056	32fe42e4779b	옮김	이름	command.arguments.CompoundTagArgument#parse
 e161c222266c	e910b12f32eb	옮김	이름	command.arguments.EntitySelector#checkPermissions
 b9cccedaa2d9	f4ef7c6d1d9f	옮김	사람	command.arguments.EntitySelectorParser
+0a5a6a8f1d9b	9836b01a3bcc	옮김	사람	command.arguments.GameProfileArgument
+6582697359a4	5a595f0b8630	옮김	사람	command.arguments.GameProfileArgument
+6eca37e28116	356aecedef8f	옮김	사람	command.arguments.GameProfileArgument
+8cd0ffcc69ba	8453b04b6459	옮김	사람	command.arguments.GameProfileArgument
+93237880fc86	b26c4897cf2b	옮김	사람	command.arguments.GameProfileArgument
+9a114ee431e3	0d209050becd	옮김	사람	command.arguments.GameProfileArgument
 0f296b60541e	b61cfe456f75	옮김	이름	command.arguments.ItemArgument
 38da7ff09a95	ee0635e56daf	옮김	이름	command.arguments.ItemArgument#readComponentType
 c7d5f92a6342	012fd22af9b8	옮김	이름	command.arguments.ItemArgument#readComponents
@@ -91,6 +97,11 @@ e5bc54bce086	5342337f79b0	옮김	모양	command.builtin.DataPackCommands#registe
 53675faf1ebf	caa3a9c4d2d8	옮김	이름	command.builtin.EffectCommand#register
 3deb77b0c9d9	47b478fbdc95	옮김	이름	command.builtin.ExecuteCommands#register
 e48ea575aaf6	f5cfd0bdf212	옮김	이름	command.builtin.ExecuteConditions#<clinit>
+808b202ef8f4	2772e24ba693	옮김	사람	command.builtin.FetchProfileCommand
+a5685586b118	b1aaddb09e96	옮김	사람	command.builtin.FetchProfileCommand
+e1bc585cefab	5c2605a1b381	옮김	사람	command.builtin.FetchProfileCommand
+e389d2b419bf	e128a3fba100	옮김	사람	command.builtin.FetchProfileCommand
+e7b1e403fcd1	13af33d3ee9e	옮김	사람	command.builtin.FetchProfileCommand
 f17aa6e43f1d	9a8230927c7f	옮김	이름	command.builtin.FillBiomeCommand#register
 be1495ff7679	eaaf9b880c0f	옮김	이름	command.builtin.ForceLoadCommand#listForceLoad
 414768c77821	6a3b567e7805	옮김	이름	command.builtin.ForceLoadCommand#queryForceLoad

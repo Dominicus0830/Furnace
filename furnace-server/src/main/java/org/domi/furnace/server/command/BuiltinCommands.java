@@ -32,6 +32,7 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.BlockCommands.registerFill(d);
         org.domi.furnace.server.command.builtin.FillBiomeCommand.register(d);
         org.domi.furnace.server.command.builtin.ForceLoadCommand.register(d);
+        org.domi.furnace.server.command.builtin.FetchProfileCommand.register(d);
         org.domi.furnace.server.command.builtin.FunctionCommands.registerFunction(d);
         org.domi.furnace.server.command.builtin.FunctionCommands.registerExecuteBranch(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerGameMode(d);

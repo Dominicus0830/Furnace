@@ -567,16 +567,42 @@ public final class DataComponents {
     private static final NCodec FIREWORKS_STREAM = NCodec.record(fDef("flight_duration", NCodec.VAR_INT, 0),
             fDef("explosions", NCodec.list(FIREWORK_EXPLOSION_STREAM, 256), List.of()));
 
-    // 플레이어 머리
+    // 플레이어 머리·마네킹의 프로필(ResolvableProfile): 저장 꼴은 name·id·properties 와 겉모습 덮어쓰기(PlayerSkin.Patch) 네 칸이 한 층이다
+    private static final PCodec SKIN_MODEL = PCodec.enumByName(List.of("slim", "wide"));
     private static final PCodec PROFILE = PCodec.alternative(
-            record(optEmpty("name", Codecs.PLAYER_NAME), optEmpty("id", Codecs.UUID_CODEC), opt("properties", Codecs.PROPERTY_MAP, List.of())),
+            record(optEmpty("name", Codecs.PLAYER_NAME), optEmpty("id", Codecs.UUID_CODEC), opt("properties", Codecs.PROPERTY_MAP, List.of()),
+                    optEmpty("texture", PCodec.RESOURCE_LOCATION), optEmpty("cape", PCodec.RESOURCE_LOCATION),
+                    optEmpty("elytra", PCodec.RESOURCE_LOCATION), optEmpty("model", SKIN_MODEL)),
             Codecs.PLAYER_NAME, n -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("name", n);
                 return m;
             });
-    private static final NCodec PROFILE_STREAM = NCodec.record(fOpt("name", NCodec.string(16)), fOpt("id", Codecs.UUID_STREAM),
-            fDef("properties", Codecs.PROPERTY_MAP_STREAM, List.of()));
+    private static final NCodec PROFILE_STREAM = profileStream();
+
+    /** ResolvableProfile.STREAM_CODEC: either(GameProfile, Partial) 뒤에 PlayerSkin.Patch. 이름과 UUID 가 둘 다 있으면 GameProfile 쪽이다. */
+    private static NCodec profileStream() {
+        NCodec name = NCodec.string(16);
+        NCodec complete = NCodec.record(f("id", Codecs.UUID_STREAM), f("name", name), fDef("properties", Codecs.PROPERTY_MAP_STREAM, List.of()));
+        NCodec partial = NCodec.record(fOpt("name", name), fOpt("id", Codecs.UUID_STREAM), fDef("properties", Codecs.PROPERTY_MAP_STREAM, List.of()));
+        NCodec patch = NCodec.record(fOpt("texture", NCodec.RESOURCE_LOCATION), fOpt("cape", NCodec.RESOURCE_LOCATION),
+                fOpt("elytra", NCodec.RESOURCE_LOCATION),
+                fOpt("model", NCodec.BOOL.map(b -> (Boolean) b ? "slim" : "wide", s -> "slim".equals(s))));
+        return new NCodec() {
+            public Object read(io.netty.buffer.ByteBuf buf) {
+                Map<String, Object> out = new LinkedHashMap<>(Val.map((buf.readBoolean() ? complete : partial).read(buf)));
+                out.putAll(Val.map(patch.read(buf)));
+                return out;
+            }
+            public void write(io.netty.buffer.ByteBuf buf, Object v) {
+                Map<String, Object> m = Val.map(v);
+                boolean both = m.containsKey("id") && m.containsKey("name");
+                buf.writeBoolean(both);
+                (both ? complete : partial).write(buf, v);
+                patch.write(buf, v);
+            }
+        };
+    }
 
     // 깃발
     private static final PCodec BANNER_PATTERN_DIRECT = record(req("asset_id", PCodec.RESOURCE_LOCATION), req("translation_key", PCodec.STRING));

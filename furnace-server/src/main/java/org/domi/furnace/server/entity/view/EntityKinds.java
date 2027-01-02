@@ -39,7 +39,7 @@ public final class EntityKinds {
 
     public static int kindOf(String typeName) {
         if ("minecraft:player".equals(typeName)) return PLAYER;
-        if ("minecraft:armor_stand".equals(typeName)) return LIVING;
+        if ("minecraft:armor_stand".equals(typeName) || "minecraft:mannequin".equals(typeName)) return LIVING;
         return NON_LIVING_TYPES.contains(typeName) ? NON_LIVING : MOB;
     }
 
