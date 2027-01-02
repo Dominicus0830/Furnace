@@ -83,6 +83,7 @@ public class FireBlock extends BaseFireBlock {
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {
         level.scheduleTick(pos, block, fireTickDelay(level));
         if (!level.gameRule("doFireTick")) return;
+        if (!level.gameRule("allowFireTicksAwayFromPlayer") && !level.anyPlayerCloseEnoughForSpawning(pos)) return;
         if (!canSurvive(state, level, pos)) extinguish(level, pos);
         int below = level.getBlockState(pos.below());
         boolean infiniburn = B.isTag(below, infiniburnTag(level));
@@ -94,7 +95,7 @@ public class FireBlock extends BaseFireBlock {
         int newAge = Math.min(15, age + random.nextInt(3) / 2);
         if (age != newAge) {
             state = AGE.withInt(state, newAge);
-            level.setBlock(pos, state, 4);
+            level.setBlock(pos, state, BlockLevel.UPDATE_NONE);
         }
         if (!infiniburn) {
             if (!isValidFireLocation(level, pos)) {

@@ -1,7 +1,12 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
-2c87d3c97811	0cb653d4ce48	옮김	이름	command.Commands#<clinit>
-e4a694aea223	cdf7294125cf	옮김	이름	command.Commands#performPrefixedCommand
-fe18d51abfab	73227a735037	옮김	이름	command.Commands#sendCommands
+017567f692da	0f254adde3fc	옮김	사람	command.CommandSource
+1b7f81caa339	3f48e646d6c2	옮김	사람	command.CommandSource
+57a413ca49e3	d5e282d7d5e1	옮김	사람	command.CommandSource
+64eea7c18168	15735c74d86e	옮김	사람	command.CommandSource
+a60c87fb59d0	c7703498f357	옮김	사람	command.CommandSource
+2c87d3c97811	682605be7fa0	옮김	사람	command.Commands#<clinit>
+e4a694aea223	9e865317496a	옮김	사람	command.Commands#performPrefixedCommand
+fe18d51abfab	c0ddd2e410a6	옮김	사람	command.Commands#sendCommands
 7c7451908f8e	08e59307fb35	옮김	사람	command.ComponentUtils
 d71d5a1fcdaa	08efb79ab829	옮김	사람	command.ComponentUtils
 593f7828b7b9	b7f6aaf2047f	옮김	사람	command.SharedSuggestions#matchesSubStr
@@ -19,8 +24,18 @@ d31bfbcb7f22	96f4b3facb39	옮김	사람	command.arguments.ComponentArgument
 e3453f379589	caff3560bc75	옮김	사람	command.arguments.ComponentArgument
 fb48c429305c	7675678b6278	옮김	사람	command.arguments.ComponentArgument
 c2b8b3103056	d49f6c2aa540	옮김	사람	command.arguments.CompoundTagArgument
-e161c222266c	e910b12f32eb	옮김	이름	command.arguments.EntitySelector#checkPermissions
+e161c222266c	4120e877356f	옮김	사람	command.arguments.EntitySelector#checkPermissions
+81bd149237c0	6ea01a5534e6	옮김	사람	command.arguments.EntitySelectorParser
 b9cccedaa2d9	f4ef7c6d1d9f	옮김	사람	command.arguments.EntitySelectorParser
+defc9b9afb01	4c92bad8ee0d	옮김	사람	command.arguments.EntitySelectorParser
+1395225a3a82	259e09689ff0	옮김	사람	command.arguments.HexColorArgument
+2af73f72012c	8453b04b6459	옮김	사람	command.arguments.HexColorArgument
+2f4acace7c4b	f197ea9682da	옮김	사람	command.arguments.HexColorArgument
+517e5e890950	b63aa2a1268e	옮김	사람	command.arguments.HexColorArgument
+540943258675	4a38c612f75e	옮김	사람	command.arguments.HexColorArgument
+76ae5aff11c0	017b2ea02b26	옮김	사람	command.arguments.HexColorArgument
+7aff7dc0638d	e128a3fba100	옮김	사람	command.arguments.HexColorArgument
+ea430f490422	6f34907d79d9	옮김	사람	command.arguments.HexColorArgument
 0f296b60541e	e6943056df92	옮김	사람	command.arguments.ItemArgument
 8158f652fb46	606c77486670	옮김	사람	command.arguments.ItemArgument
 c7d5f92a6342	d49fe8d63de0	옮김	사람	command.arguments.ItemArgument
@@ -47,14 +62,14 @@ f0822e1cc536	66b398f6e559	옮김	사람	command.arguments.ItemPredicateArgument
 d7fd7972112d	c2f364131dd4	옮김	사람	command.arguments.NbtPathArgument
 36685bb35ed4	0951c96b3323	옮김	사람	command.arguments.NbtTagArgument
 4a35c3d39610	9ef146216a3e	옮김	사람	command.arguments.NbtTagArgument
-e8eeec59b452	0f228dc184aa	옮김	이름	command.arguments.ParticleArgument#<clinit>
+e8eeec59b452	0bb1f2796ee4	옮김	사람	command.arguments.ParticleArgument#<clinit>
 ef8d7aa50bf4	ef4db375c30c	옮김	사람	command.arguments.ResourceArgument
 1df019ff4df7	a6ec510160c9	옮김	사람	command.arguments.ResourceKeyArgument
 48ced6a53a5c	ef4db375c30c	옮김	사람	command.arguments.ResourceKeyArgument
 705688c5e5d9	f8d8470a72fc	옮김	사람	command.arguments.ResourceKeyArgument
 93b266a78188	6320499c9a7c	옮김	사람	command.arguments.ResourceKeyArgument
 c520e8c38fa6	17a9c0a47d24	옮김	사람	command.arguments.ResourceKeyArgument
-da189c1326bf	8a746b9f8880	옮김	사람	command.arguments.ResourceKeyArgument
+da189c1326bf	ad5fb1a42658	옮김	사람	command.arguments.ResourceKeyArgument
 a80cf9dbcbaf	d156e1828ef6	옮김	사람	command.arguments.ResourceKeyArgument#get
 d684c141a84f	41095b99daaa	옮김	사람	command.arguments.ResourceKeyArgument#get
 5357fd0320bd	ce64cddb7d3b	옮김	사람	command.arguments.ResourceLocationArgument
@@ -72,6 +87,7 @@ a4e8ebd553d4	4671f336dc96	옮김	사람	command.arguments.ResourceOrIdArgument
 ad41f062935a	b51e3db76787	옮김	사람	command.arguments.ResourceOrIdArgument
 ae5e251a64d3	e0cb40bae6c2	옮김	사람	command.arguments.ResourceOrIdArgument
 b2434803e210	e06876738de8	옮김	사람	command.arguments.ResourceOrIdArgument
+b7535496bed4	497ab4ecdaac	옮김	사람	command.arguments.ResourceOrIdArgument
 bbebbd81bcfa	ef4db375c30c	옮김	사람	command.arguments.ResourceOrIdArgument
 c0c4e404e82a	e5e9709fe2c0	옮김	사람	command.arguments.ResourceOrIdArgument
 caaeb351b1d3	079f64ff05d2	옮김	사람	command.arguments.ResourceOrIdArgument
@@ -82,135 +98,170 @@ da18f5f25e59	790655cb0875	옮김	사람	command.arguments.ResourceOrIdArgument
 16168c5b3c2b	715a456af59b	옮김	사람	command.arguments.ScoreboardArguments
 7dc771851aac	0d11fc6bf538	옮김	사람	command.arguments.ScoreboardArguments
 0c11cc2c2930	a69b73162f3a	옮김	사람	command.builtin.AdvancementCommands
-1a1560613a04	57acb5acaf61	옮김	사람	command.builtin.AdvancementCommands
+19881566d145	f6f50b40dc37	옮김	사람	command.builtin.AdvancementCommands
+1a1560613a04	d397e8ed222b	옮김	사람	command.builtin.AdvancementCommands
 34b132905fcd	f3f2af62f726	옮김	이름	command.builtin.AdvancementCommands#perform
-eb00077f619d	687e1203b2b9	옮김	이름	command.builtin.AdvancementCommands#perform
+b496216bc5dd	7ef9666ab57f	옮김	사람	command.builtin.AdvancementCommands#perform
+eb00077f619d	323805e7b060	옮김	사람	command.builtin.AdvancementCommands#perform
 22ed4aa4831b	66c330beeb63	옮김	사람	command.builtin.AttributeCommand#opResetBase
-701da86ef7b1	c053d26b48b1	옮김	사람	command.builtin.AttributeCommand#opResetBase
+701da86ef7b1	af25cee3e5cf	옮김	사람	command.builtin.AttributeCommand#opResetBase
 eff967a9aef0	d62d3dc3c6a0	옮김	사람	command.builtin.AttributeCommand#suggestModifiers
+23404eb25332	d003b9eaae46	옮김	사람	command.builtin.BlockCommands
+2ff2bd4166b3	f41f4801c97d	옮김	사람	command.builtin.BlockCommands
+7c6658385db6	842792687b0f	옮김	사람	command.builtin.BlockCommands
+8663229ab52e	6732f7aa5bdc	옮김	사람	command.builtin.BlockCommands
+9c9c406fe557	0dbae86c1784	옮김	사람	command.builtin.BlockCommands
+a0d723deb4da	a8a92be729c3	옮김	사람	command.builtin.BlockCommands
+f4a2986afa87	958d6994fff0	옮김	사람	command.builtin.BlockCommands
 2722b40905bf	98bcabf6e225	옮김	사람	command.builtin.BlockCommands#place
 92153716bf26	b910035d63fb	옮김	사람	command.builtin.BlockCommands#place
 ffc1e85e8fd9	0de8ce4a8dc7	옮김	사람	command.builtin.BlockCommands#place
-01d239802a2d	4ca8078c330f	옮김	모양	command.builtin.BlockCommands#registerFill
-5681d06d5153	111f04aeacf7	옮김	모양	command.builtin.BlockCommands#registerSetBlock
+01d239802a2d	9be10686e88d	옮김	사람	command.builtin.BlockCommands#registerFill
+5681d06d5153	157f2bac9ecd	옮김	사람	command.builtin.BlockCommands#registerSetBlock
+5f23e7a786b6	6c88ad05b314	옮김	사람	command.builtin.BlockCommands#setBlock
 f72af1ebfa1d	4dc41c629d78	옮김	이름	command.builtin.BlockCommands#setBlock
+19c0452c5ae0	28b02faadf4b	옮김	사람	command.builtin.BlockCommands$Mode
 3d7acafc6252	09bb7bb00dab	옮김	이름	command.builtin.BlockCommands$Mode
-5a5abe95586d	a63775a89fc7	옮김	이름	command.builtin.BlockCommands$Mode#<clinit>
-f8ad207dea85	bcf38e7192b5	옮김	이름	command.builtin.BossBarCommands#register
-67254f3db712	28c107522d74	옮김	이름	command.builtin.CloneCommand#<clinit>
+5a5abe95586d	d4d34d34aa4f	옮김	사람	command.builtin.BlockCommands$Mode#<clinit>
+f8ad207dea85	a7ec909871bb	옮김	사람	command.builtin.BossBarCommands#register
+19f1506238e6	40fadb1ac613	옮김	사람	command.builtin.CloneCommand
+7b44514d3e2f	c2b540db2495	옮김	사람	command.builtin.CloneCommand
+9db1f496cedb	4b7c82e2a628	옮김	사람	command.builtin.CloneCommand
+aae1ff652770	42c0b58d3280	옮김	사람	command.builtin.CloneCommand
+67254f3db712	5a8090a7668a	옮김	사람	command.builtin.CloneCommand#<clinit>
+1d7fff07e533	5c6a12cc91fe	옮김	사람	command.builtin.CloneCommand#corners
 5052aac87fd9	4bee76800e65	옮김	모양	command.builtin.CloneCommand#corners
-9ac1d7900af8	09f86a68da63	옮김	모양	command.builtin.CloneCommand#destination
+1d80711c7b30	fb449894faa7	옮김	사람	command.builtin.CloneCommand#modes
 8f0cb4da4198	c47a580cc35c	옮김	모양	command.builtin.CloneCommand#modes
-227d07fa6bc2	d09fdd29df53	옮김	이름	command.builtin.CloneCommand#register
-dad2e43395ac	7e458fc1b1cd	옮김	이름	command.builtin.DamageCommand#register
-b8b7e084ce18	c28b689add76	옮김	이름	command.builtin.DataCommands#getAsText
-af5c4635be61	5df83f65790c	옮김	이름	command.builtin.DataCommands#getData
-eabef71224a3	7215a5df33a7	옮김	이름	command.builtin.DataCommands#getNumeric
-514caaa408dd	5fe38d4ace8d	옮김	이름	command.builtin.DataCommands#register
-9c1dddc59d57	6549a6526df2	옮김	이름	command.builtin.DataPackCommands#<clinit>
+227d07fa6bc2	50fb12a4a911	옮김	사람	command.builtin.CloneCommand#register
+dad2e43395ac	ee6bc6acf1af	옮김	사람	command.builtin.DamageCommand#register
+b8b7e084ce18	33333380fc60	옮김	사람	command.builtin.DataCommands#getAsText
+af5c4635be61	f082f6e20192	옮김	사람	command.builtin.DataCommands#getData
+eabef71224a3	70c3d7f6c1ca	옮김	사람	command.builtin.DataCommands#getNumeric
+514caaa408dd	703b990cdd1e	옮김	사람	command.builtin.DataCommands#register
+ec3cd0d0d13d	e7815e32f9bc	옮김	사람	command.builtin.DataPackCommands
+9c1dddc59d57	58740475fc0d	옮김	사람	command.builtin.DataPackCommands#<clinit>
+218de5c41b5c	60c996506fea	옮김	사람	command.builtin.DataPackCommands#registerDataPack
 bf35a2e8b396	8c9bd170ebc6	옮김	모양	command.builtin.DataPackCommands#registerDataPack
-e5bc54bce086	5342337f79b0	옮김	모양	command.builtin.DataPackCommands#registerReload
-91b181217dae	5734440b804a	옮김	이름	command.builtin.DebugCommand#register
+e5bc54bce086	46a273ae11e7	옮김	사람	command.builtin.DataPackCommands#registerReload
+91b181217dae	00a0afc1dacf	옮김	사람	command.builtin.DebugCommand#register
 12ff6fb568ab	b1a38b6df00a	옮김	사람	command.builtin.DialogCommand
 4d69c74a31aa	be3f76dd8c4d	옮김	사람	command.builtin.DialogCommand
 9c0f45f17207	e128a3fba100	옮김	사람	command.builtin.DialogCommand
 cbbdd719b29c	137b09fe463a	옮김	사람	command.builtin.DialogCommand
-53675faf1ebf	caa3a9c4d2d8	옮김	이름	command.builtin.EffectCommand#register
-3deb77b0c9d9	47b478fbdc95	옮김	이름	command.builtin.ExecuteCommands#register
-e48ea575aaf6	f5cfd0bdf212	옮김	이름	command.builtin.ExecuteConditions#<clinit>
-f17aa6e43f1d	9a8230927c7f	옮김	이름	command.builtin.FillBiomeCommand#register
-be1495ff7679	eaaf9b880c0f	옮김	이름	command.builtin.ForceLoadCommand#listForceLoad
-414768c77821	6a3b567e7805	옮김	이름	command.builtin.ForceLoadCommand#queryForceLoad
-011961d765ff	d6b2ec044231	옮김	이름	command.builtin.ForceLoadCommand#register
-9569d9bfd595	9994efe35b4a	옮김	이름	command.builtin.ForceLoadCommand#removeAll
-961816112c40	de21d512f2f2	옮김	모양	command.builtin.FunctionCommands#registerFunction
-f0cb9aa0d4e0	e4bfd5afd814	옮김	모양	command.builtin.FunctionCommands#registerReturn
-74958e00a6fa	e808f066bf3b	옮김	이름	command.builtin.FunctionCommands$ExecuteIfFunction#apply
+53675faf1ebf	ff97e9188cfa	옮김	사람	command.builtin.EffectCommand#register
+3deb77b0c9d9	f870dcc86c8d	옮김	사람	command.builtin.ExecuteCommands#register
+e48ea575aaf6	0474a29cdea0	옮김	사람	command.builtin.ExecuteConditions#<clinit>
+f17aa6e43f1d	7754bd5e0976	옮김	사람	command.builtin.FillBiomeCommand#register
+be1495ff7679	165f736ba680	옮김	사람	command.builtin.ForceLoadCommand#listForceLoad
+414768c77821	4b4108f84e0e	옮김	사람	command.builtin.ForceLoadCommand#queryForceLoad
+011961d765ff	0370c812b1af	옮김	사람	command.builtin.ForceLoadCommand#register
+9569d9bfd595	e21dff164eb4	옮김	사람	command.builtin.ForceLoadCommand#removeAll
+961816112c40	974f17dc69fc	옮김	사람	command.builtin.FunctionCommands#registerFunction
+f0cb9aa0d4e0	45585d13f4fc	옮김	사람	command.builtin.FunctionCommands#registerReturn
+74958e00a6fa	bfb7116adfe6	옮김	사람	command.builtin.FunctionCommands$ExecuteIfFunction#apply
 2fa5d19ac041	436481f72b5a	옮김	사람	command.builtin.ItemCommands
-42df7d82b7c3	3eef58a8d862	옮김	모양	command.builtin.ItemCommands#registerClear
-5dd90bd36bbf	54b6705d16b8	옮김	모양	command.builtin.ItemCommands#registerEnchant
-c688aa5d25d4	8771a931f275	옮김	모양	command.builtin.ItemCommands#registerGive
-447bf2b74155	a12250eb65a7	옮김	이름	command.builtin.ItemSlotCommands#<clinit>
-0f2697fefde0	f0b56aefedfb	옮김	이름	command.builtin.ItemSlotCommands#register
-a0743cf9e5e9	283763e0603b	옮김	이름	command.builtin.JfrCommand#register
+42df7d82b7c3	33bbd5c6b448	옮김	사람	command.builtin.ItemCommands#registerClear
+5dd90bd36bbf	446ce2eed92c	옮김	사람	command.builtin.ItemCommands#registerEnchant
+c688aa5d25d4	152f65995e03	옮김	사람	command.builtin.ItemCommands#registerGive
+447bf2b74155	6211738d1e78	옮김	사람	command.builtin.ItemSlotCommands#<clinit>
+0f2697fefde0	cdc6ff2fa19d	옮김	사람	command.builtin.ItemSlotCommands#register
+a0743cf9e5e9	ce95d141ce88	옮김	사람	command.builtin.JfrCommand#register
 2faae26aec48	32f1970d5175	옮김	이름	command.builtin.LocateCommand#locateStructure
-19c6d7134c1f	5fba7caccfe9	옮김	이름	command.builtin.LocateCommand#register
-1cb304cd90f5	3d40318be41a	옮김	이름	command.builtin.LocateCommand#showLocateResult
+19c6d7134c1f	69a4011532e3	옮김	사람	command.builtin.LocateCommand#register
+1cb304cd90f5	c0fb502a5737	옮김	사람	command.builtin.LocateCommand#showLocateResult
 a05c156400f9	19c7d0e209e9	옮김	사람	command.builtin.LootCommand
-f0855ff4d951	95a9043e9760	옮김	사람	command.builtin.LootCommand
+f0855ff4d951	a4fb5139b968	옮김	사람	command.builtin.LootCommand
 f095b71331b4	e50b212fb283	옮김	사람	command.builtin.LootCommand
-876b849a83a1	1494a4c7a0fa	옮김	이름	command.builtin.LootCommand#register
+876b849a83a1	df060364821b	옮김	사람	command.builtin.LootCommand#register
 380d23df28f5	fb8affcd0692	옮김	사람	command.builtin.ParticleCommand
-86e53746908c	efc3ec02cc1a	옮김	이름	command.builtin.ParticleCommand#register
-a8da4e44a530	d718663556ed	옮김	이름	command.builtin.PerfCommand#register
+86e53746908c	2ab96b7c24a5	옮김	사람	command.builtin.ParticleCommand#register
+a8da4e44a530	2416985dafa2	옮김	사람	command.builtin.PerfCommand#register
+3656f5c725c5	250ca091d57b	옮김	사람	command.builtin.PlaceCommand#placeTemplate
 929514dfbe82	001d9b9e7e47	옮김	이름	command.builtin.PlaceCommand#placeTemplate
-6119beaa27f8	aab9210a447f	옮김	이름	command.builtin.PlaceCommand#register
-69f1ccf2f478	fe1621238b95	옮김	이름	command.builtin.PlayerListCommands#opPlayers
-e844b15930e5	931dcb7a82cf	옮김	모양	command.builtin.PlayerListCommands#registerBan
-f8210c7a33e9	306607209226	옮김	모양	command.builtin.PlayerListCommands#registerBanIp
-038d8e009c6a	c0d25143415d	옮김	모양	command.builtin.PlayerListCommands#registerDeop
-f981101e2cf7	e5305a23f0bd	옮김	모양	command.builtin.PlayerListCommands#registerPardon
-a7c971351746	52c1af667a2e	옮김	모양	command.builtin.PlayerListCommands#registerPardonIp
-9f0bd7b7f47e	4bec81027577	옮김	모양	command.builtin.PlayerListCommands#registerWhitelist
-5c645f702d50	d4b67d3f1cb0	옮김	사람	command.builtin.PlayerStateCommands
-e187c9bbe99e	758bea1008d3	옮김	모양	command.builtin.PlayerStateCommands#registerDefaultGameMode
-7b8c472f9b21	40e9dbae2f6a	옮김	모양	command.builtin.PlayerStateCommands#registerGameMode
-4b5fd820d5aa	5dd57fedc6c5	옮김	모양	command.builtin.PlayerStateCommands#registerKill
-4766d10a0006	517add4eed1d	옮김	모양	command.builtin.PlayerStateCommands#registerSpawnPoint
-d68a79afcc19	9eaa74f56503	옮김	이름	command.builtin.PlayerStateCommands#setMode
-9dd97ed340c4	fc1fc12623ea	옮김	이름	command.builtin.PlayerStateCommands#setSpawn
-228858f73903	4aa219040c3c	옮김	모양	command.builtin.RandomCommand#drawLiteral
-f6751f88a14a	015323d636ce	옮김	이름	command.builtin.RandomCommand#register
+6119beaa27f8	845f556da0db	옮김	사람	command.builtin.PlaceCommand#register
+69f1ccf2f478	270b211fd1a8	옮김	사람	command.builtin.PlayerListCommands#opPlayers
+e844b15930e5	2f1d68f118c6	옮김	사람	command.builtin.PlayerListCommands#registerBan
+f8210c7a33e9	7e5055493a02	옮김	사람	command.builtin.PlayerListCommands#registerBanIp
+038d8e009c6a	bd5f9dc0aca2	옮김	사람	command.builtin.PlayerListCommands#registerDeop
+f981101e2cf7	3250c390460e	옮김	사람	command.builtin.PlayerListCommands#registerPardon
+a7c971351746	f293254c78ef	옮김	사람	command.builtin.PlayerListCommands#registerPardonIp
+9f0bd7b7f47e	aec7b527a1ca	옮김	사람	command.builtin.PlayerListCommands#registerWhitelist
+5c645f702d50	102e9968a7e8	옮김	사람	command.builtin.PlayerStateCommands
+e187c9bbe99e	83abb35daa0a	옮김	사람	command.builtin.PlayerStateCommands#registerDefaultGameMode
+7b8c472f9b21	ad6c568ff510	옮김	사람	command.builtin.PlayerStateCommands#registerGameMode
+4b5fd820d5aa	3d578382fb5a	옮김	사람	command.builtin.PlayerStateCommands#registerKill
+4766d10a0006	8ffb5d89d6a0	옮김	사람	command.builtin.PlayerStateCommands#registerSpawnPoint
+d68a79afcc19	de238a10c072	옮김	사람	command.builtin.PlayerStateCommands#setMode
+9dd97ed340c4	a31c8de29f80	옮김	사람	command.builtin.PlayerStateCommands#setSpawn
+228858f73903	079c499d447b	옮김	사람	command.builtin.RandomCommand#drawLiteral
+f6751f88a14a	66df44802b94	옮김	사람	command.builtin.RandomCommand#register
 d073cbb86980	4b07bce0160f	옮김	사람	command.builtin.RecipeCommands#register
-468cd33e2481	46a7910a19d4	옮김	이름	command.builtin.RideCommand#register
+468cd33e2481	8c0d3a5e8ab0	옮김	사람	command.builtin.RideCommand#register
 0b1c67d6376e	9b48d186e68a	옮김	사람	command.builtin.RotateCommand
 8336eace8347	e128a3fba100	옮김	사람	command.builtin.RotateCommand
-dcc045c60f63	16667dba6fb4	옮김	사람	command.builtin.RotateCommand
+dcc045c60f63	31fb0c71526a	옮김	사람	command.builtin.RotateCommand
 f1111cf08407	e8fa94f76eb7	옮김	사람	command.builtin.RotateCommand
 1aee1e81ee92	15380cbb9472	옮김	사람	command.builtin.ScheduleCommand
 a7dd44b55109	6890f981b815	옮김	사람	command.builtin.ScheduleCommand
-4ed3344d9e64	9a0caf6a4553	옮김	이름	command.builtin.ScheduleCommand#register
-bbc55de597a4	906153287b12	옮김	이름	command.builtin.ScoreboardCommand#addNumberFormats
-4fb30b94994f	dc7bfbbde014	옮김	이름	command.builtin.ScoreboardCommand#register
+4ed3344d9e64	99c57abee33f	옮김	사람	command.builtin.ScheduleCommand#register
+bbc55de597a4	d30caeff8eff	옮김	사람	command.builtin.ScoreboardCommand#addNumberFormats
+4fb30b94994f	4897dd1ca147	옮김	사람	command.builtin.ScoreboardCommand#register
 5be41f6bda26	f4a04479a0ff	옮김	사람	command.builtin.ServerCommands
-2ae7ffa8784c	0c20f8e9186b	옮김	모양	command.builtin.ServerCommands#registerKick
-cd6c43219d25	c51c7c3fc79e	옮김	모양	command.builtin.ServerCommands#registerSaveAll
-1f47c8f41027	70e8c42e9775	옮김	모양	command.builtin.ServerCommands#registerSaveOff
-44a2283eb5a3	624cb4e09731	옮김	모양	command.builtin.ServerCommands#registerSaveOn
-5296876024c0	20fee2ab51d6	옮김	모양	command.builtin.ServerCommands#registerStop
-45c87ed13270	04c2ce067d78	옮김	이름	command.builtin.SoundCommands#playSound
-7c5d1fd9dc2c	1a0fb70b5230	옮김	모양	command.builtin.SoundCommands#registerStopSound
-bb86c4fec1c6	4ef4f43fcabd	옮김	이름	command.builtin.SpectateCommand#register
-cf7c9b6979b1	01ed84cb3da1	옮김	이름	command.builtin.SpectateCommand#spectate
+2ae7ffa8784c	faa980dba927	옮김	사람	command.builtin.ServerCommands#registerKick
+cd6c43219d25	ad1b8e801a8a	옮김	사람	command.builtin.ServerCommands#registerSaveAll
+1f47c8f41027	c8e71588618f	옮김	사람	command.builtin.ServerCommands#registerSaveOff
+44a2283eb5a3	1dffb7b0e48b	옮김	사람	command.builtin.ServerCommands#registerSaveOn
+5296876024c0	9bb7535fe6cb	옮김	사람	command.builtin.ServerCommands#registerStop
+45c87ed13270	49b1ff5e0d43	옮김	사람	command.builtin.SoundCommands#playSound
+7c5d1fd9dc2c	1f2440fd773f	옮김	사람	command.builtin.SoundCommands#registerStopSound
+bb86c4fec1c6	6ced4bbf56ef	옮김	사람	command.builtin.SpectateCommand#register
+cf7c9b6979b1	1da1ee7c84b3	옮김	사람	command.builtin.SpectateCommand#spectate
 3295e2e7c72f	2eb67ed10920	옮김	사람	command.builtin.SpreadPlayersCommand#run
 88d6276ff08d	f18181b8fe3f	옮김	주석	command.builtin.SpreadPlayersCommand#spawnY
-614b791ecf38	01d1dbfa0e73	옮김	이름	command.builtin.SummonCommand#register
-fd9f5059fd2a	b57d50ed2b97	옮김	이름	command.builtin.TagCommand#register
-78eba0394dbd	f0e5e96b53f4	옮김	이름	command.builtin.TeamCommand#register
-768185246523	e16ef2052593	옮김	이름	command.builtin.TeamMsgCommand#<clinit>
-a57d40175724	21c11066a0e1	옮김	사람	command.builtin.TeleportCommand#register
+614b791ecf38	adc9e35c8215	옮김	사람	command.builtin.SummonCommand#register
+fd9f5059fd2a	8ab9995de9ad	옮김	사람	command.builtin.TagCommand#register
+78eba0394dbd	0fb53b785dd0	옮김	사람	command.builtin.TeamCommand#register
+768185246523	de192401c815	옮김	사람	command.builtin.TeamMsgCommand#<clinit>
+a57d40175724	0a734b2c33df	옮김	사람	command.builtin.TeleportCommand#register
 c4094addcb96	3c6618808555	옮김	사람	command.builtin.TeleportCommand#relatives
 3230a8128753	aaac9d13e817	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
 1e6da4410e7e	568d6bb52b2d	옮김	사람	command.builtin.TeleportCommand#toPosition
 8bdf16a8b639	bf35add4d8d3	옮김	사람	command.builtin.Teleports#teleport
-5db578236d2e	09bd23b27b97	옮김	모양	command.builtin.TextCommands#registerTellRaw
-97e1c9bbb417	f34350a115e8	옮김	모양	command.builtin.TextCommands#registerTitle
+5db578236d2e	7d53f5da08ff	옮김	사람	command.builtin.TextCommands#registerTellRaw
+97e1c9bbb417	5e2ffb01047a	옮김	사람	command.builtin.TextCommands#registerTitle
 3b8e5446b447	4261b2520a64	옮김	사람	command.builtin.TickCommand
 af2e6c32d33e	09b847ebc3e8	옮김	사람	command.builtin.TickCommand
 b4a270e1c186	1819ce24b5b4	옮김	사람	command.builtin.TickCommand
-02cd0b9e05e0	bbd7578991b6	옮김	이름	command.builtin.TickCommand#register
-e5ef45debc00	1b24808fdd39	옮김	이름	command.builtin.TransferCommand#register
-bc0ab50c1f8a	04a758a11dc4	옮김	이름	command.builtin.WorldBorderCommand#register
-04f8a147688b	5a0b5c4427be	옮김	사람	command.builtin.WorldCommands
+02cd0b9e05e0	ae89fbba339e	옮김	사람	command.builtin.TickCommand#register
+e5ef45debc00	832fde902dae	옮김	사람	command.builtin.TransferCommand#register
+19346edc4b98	8c9c88a8d003	옮김	사람	command.builtin.VersionCommand
+4d4c27b35921	a5406a2b4eed	옮김	사람	command.builtin.VersionCommand
+a2b1c24af8c7	7a2da19b68a5	옮김	사람	command.builtin.VersionCommand
+bb11186a31ca	e128a3fba100	옮김	사람	command.builtin.VersionCommand
+0764ee14c54a	fb68ec219649	옮김	사람	command.builtin.WaypointCommand
+197901686bec	0ab0995e0d50	옮김	사람	command.builtin.WaypointCommand
+3c856b6f0fbb	ba587b907056	옮김	사람	command.builtin.WaypointCommand
+5a58ebe51002	69d966f04a33	옮김	사람	command.builtin.WaypointCommand
+6fd1e4f20250	a43172473910	옮김	사람	command.builtin.WaypointCommand
+9611807f045a	2a28145fd33b	옮김	사람	command.builtin.WaypointCommand
+96d61a76034e	e128a3fba100	옮김	사람	command.builtin.WaypointCommand
+c71e2f11929c	5163934efe77	옮김	사람	command.builtin.WaypointCommand
+d5643d8eb29d	e128a3fba100	옮김	사람	command.builtin.WaypointCommand
+e4b527ba37b3	3494eaab758c	옮김	사람	command.builtin.WaypointCommand
+fa5f72b6fb37	9c8fd9c40356	옮김	사람	command.builtin.WaypointCommand
+bc0ab50c1f8a	21c895c799c1	옮김	사람	command.builtin.WorldBorderCommand#register
+04f8a147688b	dc2b8ef06ebc	옮김	사람	command.builtin.WorldCommands
 19ab09939f23	4badfaf0f85b	옮김	사람	command.builtin.WorldCommands
-1730d445949b	71ba7acb7088	옮김	모양	command.builtin.WorldCommands#registerTime
-9c3921f7d90c	bcdaa1a6c3b1	옮김	모양	command.builtin.WorldCommands#registerWeather
+1730d445949b	6c36d4277073	옮김	사람	command.builtin.WorldCommands#registerTime
+9c3921f7d90c	b568b56567d8	옮김	사람	command.builtin.WorldCommands#registerWeather
 7e8cfa3f413d	5526433d664c	옮김	사람	command.builtin.WorldCommands,world.WorldClock#requestSync
 b9344bedd1ca	726a7a44647e	옮김	사람	command.builtin.WorldCommands,world.WorldClock#requestSync
-b06016016706	b9eeb5931324	옮김	이름	function.MacroFunction#stringify
-e30ab428579a	552b5a4fe111	옮김	이름	function.MacroFunction$Builder#addMacro
+b06016016706	d460467f3371	옮김	사람	function.MacroFunction#stringify
+e30ab428579a	60e07556441d	옮김	사람	function.MacroFunction$Builder#addMacro
+4e78e84bc386	37368c724104	옮김	사람	function.MacroFunction$Template#fromString
 ef21ff131e31	9c5272608fb0	옮김	이름	function.MacroFunction$Template#fromString
-d07c60dc2281	e0f78f44d1fb	옮김	이름	function.MacroFunction$Template#substitute
+d07c60dc2281	42e505411d7c	옮김	사람	function.MacroFunction$Template#substitute
 02ccb0440030	f9169414ed83	해당없음	사람	/test(게임 시험) 명령만 쓰고 서버에 게임 시험 틀이 없다
 038d0f0d1bd2	e147d5b088f7	해당없음	사람	/test(게임 시험) 명령만 쓰고 서버에 게임 시험 틀이 없다
 08705ce166ba	7e768c81d9b9	해당없음	사람	/test(게임 시험) 명령만 쓰고 서버에 게임 시험 틀이 없다
@@ -242,38 +293,111 @@ f81953bdcd02	069fe0c32c42	해당없음	사람	/test(게임 시험) 명령만 쓰
 076155effe91	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0bc7c48ed0fb	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b70bb3afac2	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1c5675c52e42	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1f6513130c0f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 25a3b0986157	-	해당없음	사람	1.21.8 에서 사라져 정리함
+2a6fa618424d	-	해당없음	사람	1.21.8 에서 사라져 정리함
 3007e9c33f93	-	해당없음	사람	1.21.8 에서 사라져 정리함
 4032145b9533	-	해당없음	사람	1.21.8 에서 사라져 정리함
+763058c43017	-	해당없음	사람	1.21.8 에서 사라져 정리함
+779fa92b7dc9	-	해당없음	사람	1.21.8 에서 사라져 정리함
+77bea26ebf92	-	해당없음	사람	1.21.8 에서 사라져 정리함
 7d1e7888062c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7dea732013df	-	해당없음	사람	1.21.8 에서 사라져 정리함
+962068995b26	-	해당없음	사람	1.21.8 에서 사라져 정리함
+9ac1d7900af8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c3fe49b31ae4	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e5661dd89243	-	해당없음	사람	1.21.8 에서 사라져 정리함
+efa7259bc643	-	해당없음	사람	1.21.8 에서 사라져 정리함
 4b27bede98a4	85128993201e	해당없음	사람	Entity.kill 모양만 바뀌고 명령 동작은 같다
 46f1cfa4df87	37c76f825bc1	해당없음	사람	hurt 모양(hurtServer)만 바뀌고 명령 동작은 같다
+09e2a689dc91	5357df4df376	해당없음	사람	개발 환경에서만 등록하는 명령
+50c23686fc87	adb42dfbb697	해당없음	사람	개발 환경에서만 등록하는 명령
+77b956ed9496	047af6e083ee	해당없음	사람	개발 환경에서만 등록하는 명령
+8c40c5b2c3ea	768dad48e761	해당없음	사람	개발 환경에서만 등록하는 명령
+ac28201f0edb	60765cbb066d	해당없음	사람	개발 환경에서만 등록하는 명령
+e507f8f9ed15	d9ca519aa171	해당없음	사람	개발 환경에서만 등록하는 명령
 1c3a499a1ee7	08f149529db0	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 4f383f876ae8	c9bffa84151e	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 51450c3a959a	ea2f207146dc	해당없음	사람	개발용 명령이라 정식 서버에는 없다
-9c4548798d75	2ab1ac232093	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+596fcdba4e9b	6d9c6acbba92	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+5cf227513640	892e56b76039	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+70b29ef814a2	5c874c572da1	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+78d732009ffd	1c4ac3cc6a11	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+9c4548798d75	3fdbae5f3759	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+9c4f3d2bd7d8	275e7bf848a0	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+a762cc130773	dafd6c674e50	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+afc13863b369	cb72f7d2acf2	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+b97a8c7b34dd	44374989ed80	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+c9930a56e6c0	4e356c835758	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 dfafc60b811d	ff2478bd86a1	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+0456a1bbb127	0ad4d010b9d6	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+1aae8dfff1a8	df8f48f349aa	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+40ef0b5982f8	5b3eba757b95	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+5f319b437b94	af0f6afcbe17	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+7c8356e32d05	8cefff809b58	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+83671ee41171	d9ef59f80e4f	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+946fdadc382b	41145d920115	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+94fef1953141	fc7567fc14ac	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+997873e85635	cbb6c2e960eb	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+9decd94df154	6cba1928c2fc	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+afd435d5d8d3	3478661fa573	해당없음	사람	권한 검사 꼴만 바뀌었다(Commands.hasPermission) — 명령 트리 대조 시험이 확인
+ca0bf87d1113	6ca2e6b5d247	해당없음	사람	글 이벤트 클래스 꼴만 바뀌었다
 1f9e46c3d654	4a87bf400e0e	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
-b8cdd7f3714b	6a3bcb54c849	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
+b8cdd7f3714b	71c305464b87	해당없음	사람	높이 질의 이름과 순간이동 인자만 바뀌고 결과가 같다
 f851ac14ca02	0270a659071e	해당없음	사람	높이 질의 이름만 바뀌고 값이 같다
 a7d84238cfad	402404593c37	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 866990374629	afc5af6ab4b8	해당없음	사람	레지스트리 조회 메서드 이름만 바뀌고 결과가 같다
 3adc3d224aaa	5b65e29c9c18	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
 624271b7156a	59ef8e6bd1c5	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
-eda70f8a00aa	ed34970cd1f0	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
-1c5675c52e42	2acfdd7dc00b	해당없음	사람	명령 검사용 빌드 문맥이며 서버 동작에 없다
-962068995b26	2ec1ade6c97e	해당없음	사람	명령 검사용 빌드 문맥이며 서버 동작에 없다
+eda70f8a00aa	1825cdd16e50	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
 4169e832a06d	86ceb6db0597	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
-a13b8d373e27	fc6d25fed6ad	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
-de6a40f58fd4	0f39db81b122	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
+a13b8d373e27	fe7f68620ab1	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
+0326ceb0c53b	e5b7d275b316	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+1bc33d829da9	04619b0fcd97	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+4c26bccb6139	44ec973d682e	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+69a57960a465	76c21742bf81	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+6b45b95c01f8	e08d1c3da8eb	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+824e6d5dec54	cf40a0cbd8d6	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+828aa6df8ed3	1c0b25c0d095	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+8f6f13983836	f5784de0671b	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+bbce85b251f3	44ed56a699dd	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+c391744991ef	b7813a5917f6	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+d6cc7b44d7a9	0c74df95e1cc	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
+f79f8d7a4cb0	4f63f6ea623a	해당없음	사람	바뀐 때에만 알리는 동작은 그대로다(함수 분리)
+f7ccba28eb1d	a5ad9b14e821	해당없음	사람	바뀐 때에만 알리는 동작은 그대로다(함수 분리)
+cfbd0e264414	4512e27f2c6a	해당없음	사람	블록 상태 질의 모양만 바뀌고 결과가 같다
 d8a77925eb52	2f4bc1f1d9c6	해당없음	사람	블록 상태 질의 모양만 바뀌고 결과가 같다
 7d2c1db8a812	88a88c8b6693	해당없음	사람	빌드 문맥 모양만 바뀌었다
 831b955e135e	75c39b80f676	해당없음	사람	빌드 문맥 모양만 바뀌었다
-52ef41c8e0de	f0f1ae5d5371	해당없음	사람	스폰 까닭 열거형 이름만 바뀌고 명령 동작은 같다
+52ef41c8e0de	3c382361f1d1	해당없음	사람	스폰 까닭 열거형 이름만 바뀌고 명령 동작은 같다
+091ee576faaf	f514d3ff5b47	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+0920fc6a808c	2acfdd7dc00b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+1bf451d8f966	d7204d291ff0	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+21678c49121c	4eee47f0644c	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+2803785adb1d	3ae6c6ab4adb	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+5be1ef55c530	12de43d26f96	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+6ebf0f7e4362	c6587035c788	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+733bf22a7988	bbe1914c39a9	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+8f8cacaa24b8	1c3d5f41be86	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+941820533afd	712cfe5b15b2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+a6fadf425bdc	c430e1429b29	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+aae1a85adde6	3217f7c4ce1e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+b461d61e3b65	a68dc12253e2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+c1a38bc4e90b	c0d2502effc8	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+caba9fce7514	aeab2fe01a05	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+e41333066421	2ec1ade6c97e	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+f116df7594ef	52568a24f2bf	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
+01a0f0c510e7	da5998756dac	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (NBT 읽기 오류 수집)
+3dbcfacffdb2	c25a2f9158bb	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (NBT 읽기 오류 수집)
+5b1c25247eb2	964b64b23691	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (NBT 읽기 오류 수집)
+a036ce22b4a8	e0b78bf32c1f	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (NBT 읽기 오류 수집)
+aa41b24fca6b	a77e78ce5465	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (명령 조건 결과는 같다)
+ceb4ced8da7f	93fdd2137de4	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (명령 조건 결과는 같다)
+f15f8cbf7a52	aae8251d7dd2	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다 (명령 조건 결과는 같다)
 7ddbe6638ef3	a144f9385508	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
 bb9a53ecd626	4d6dde8b98ae	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
 c1296e856258	7da0252ad24e	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
 77e1340aa274	8018c679cbab	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
-81bd149237c0	a16cfed0eafe	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
+d3d3067859c7	947d5820a0e3	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
+de6a40f58fd4	5d43520e562c	빠짐	사람	L-08

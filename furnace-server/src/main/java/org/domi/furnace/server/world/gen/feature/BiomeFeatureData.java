@@ -270,21 +270,22 @@ public final class BiomeFeatureData {
     }
 
     /**
-     * BiomeGenerationSettings.getFlowerFeatures().get(0).config().feature(): 바이옴 feature 목록(단계 순)을
+     * BiomeGenerationSettings.getFlowerFeatures() 의 config().feature() 들: 바이옴 feature 목록(단계 순)을
      * PlacedFeature.getFeatures() 로 펼쳐(자기 자신 먼저, 그다음 config.getFeatures() 의 하위) 처음 나오는 flower 타입의 내부 placed feature.
-     * 없으면 null.
+     * 없으면 빈 목록(못 읽는 자리는 null 을 둔다 — 뽑는 개수는 바닐라와 같게).
      */
-    public PlacedFeature flowerFeature(String biomeId) {
-        if (loader == null) return null;
+    public List<PlacedFeature> flowerFeatures(String biomeId) {
+        if (loader == null) return List.of();
         synchronized (loader) {
             JsonObject biome;
             try {
                 biome = loader.data.biome(biomeId);
             } catch (RuntimeException e) {
-                return null;
+                return List.of();
             }
             JsonArray features = biome.getAsJsonArray("features");
-            if (features == null) return null;
+            if (features == null) return List.of();
+            List<PlacedFeature> out = new ArrayList<>();
             for (JsonElement step : features) {
                 for (JsonElement placed : stepRefs(step)) {
                     JsonObject flower;
@@ -296,10 +297,10 @@ public final class BiomeFeatureData {
                     }
                     if (flower == null) continue;
                     ConfiguredFeature f = loader.parseConfiguredPublic(flower);
-                    return f instanceof RandomPatchFeature rp ? rp.feature() : null;
+                    out.add(f instanceof RandomPatchFeature rp ? rp.feature() : null);
                 }
             }
-            return null;
+            return out;
         }
     }
 

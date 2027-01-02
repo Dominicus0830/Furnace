@@ -673,7 +673,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (isOutsideBuildHeight(pos.y())) return false;
         ChunkColumn col = chunkAt(pos);
         if (col == null) return false;
-        int old = setBlockStateInChunk(col, pos, state, (flags & UPDATE_MOVE_BY_PISTON) != 0, (flags & UPDATE_SKIP_PLACE) == 0);
+        int old = setBlockStateInChunk(col, pos, state, flags);
         if (old < 0) return false;
         int now = getBlockState(pos);
         if (now == state) {
@@ -759,13 +759,12 @@ public abstract class ChunkLevel implements BlockLevel {
     public int setBlockStateInChunkOnly(Pos pos, int state, boolean moved, boolean doPlace) {
         if (isOutsideBuildHeight(pos.y())) return -1;
         ChunkColumn col = chunkAt(pos);
-        return col == null ? -1 : setBlockStateInChunk(col, pos, state, moved, doPlace);
+        return col == null ? -1 : setBlockStateInChunk(col, pos, state, UPDATE_NEIGHBORS | (moved ? UPDATE_MOVE_BY_PISTON : 0) | (doPlace ? 0 : UPDATE_SKIP_PLACE));
     }
 
-    private int setBlockStateInChunk(ChunkColumn col, Pos pos, int state, boolean moved) { return setBlockStateInChunk(col, pos, state, moved, true); }
-
-    /** LevelChunk.setBlockState — 바뀌지 않았거나 onRemove 가 블록을 갈아 치웠으면 -1, 아니면 이전 상태. */
-    private int setBlockStateInChunk(ChunkColumn col, Pos pos, int state, boolean moved, boolean doPlace) {
+    /** LevelChunk.setBlockState — 바뀌지 않았거나 빠지는 반응이 블록을 갈아 치웠으면 -1, 아니면 이전 상태. */
+    private int setBlockStateInChunk(ChunkColumn col, Pos pos, int state, int flags) {
+        boolean moved = (flags & UPDATE_MOVE_BY_PISTON) != 0;
         int lx = pos.x() & 15, lz = pos.z() & 15;
         int old = col.getBlock(lx, pos.y(), lz);
         if (old == state) return -1;
@@ -784,9 +783,23 @@ public abstract class ChunkLevel implements BlockLevel {
         if (col.light() != null && org.domi.furnace.server.light.LightTables.hasDifferentLightProperties(old, state)) {
             lightEngine().blockChanged(pos.x(), pos.y(), pos.z());   // 하늘빛 원천을 고치고 검사를 건다(계산은 틱 끝 runLightUpdates)
         }
-        if (gone == null || !customBlockRemoved(pos, gone, old)) BlockBehaviors.of(old).onRemove(old, this, pos, state, moved);
+        if (gone == null || !customBlockRemoved(pos, gone, old)) {
+            boolean changed = blocks.blockOf(old) != blocks.blockOf(state);
+            if (changed && info.hasBlockEntity(old)) {
+                if ((flags & UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS) == 0) {
+                    BlockEntity be = col.blockEntityAt(pos.x(), pos.y(), pos.z());
+                    if (be != null) be.preRemoveSideEffects(this, pos, old);
+                }
+                removeBlockEntity(col, pos);
+            }
+            if ((flags & UPDATE_NEIGHBORS) != 0 || moved) {
+                if (changed || BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.BaseRailBlock) {
+                    BlockBehaviors.of(old).affectNeighborsAfterRemoval(old, this, pos, moved);
+                }
+            }
+        }
         if (blocks.blockOf(col.getBlock(lx, pos.y(), lz)) != blocks.blockOf(state)) return -1;
-        if (doPlace) BlockBehaviors.at(this, pos, state).onPlace(state, this, pos, old, moved);
+        if ((flags & UPDATE_SKIP_PLACE) == 0) BlockBehaviors.at(this, pos, state).onPlace(state, this, pos, old, moved);
         if (info.hasBlockEntity(state)) createBlockEntity(col, pos, state);
         return old;
     }
@@ -1240,13 +1253,8 @@ public abstract class ChunkLevel implements BlockLevel {
         return new Pos(x + (i & 15), y + (i >> 16 & 15), z + (i >> 8 & 15));
     }
 
-    /**
-     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
-     * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
-     */
-    public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
-        ChunkColumn col = chunk(chunkX, chunkZ);
-        if (col == null) return;
+    /** ServerLevel.tickThunder(chunk): 천둥 치는 비에서 드물게 번개(때로 해골 말 덫). */
+    public void tickThunder(int chunkX, int chunkZ) {
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         boolean raining = isRaining();
         var values = game();
@@ -1271,6 +1279,17 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
+    }
+
+    /**
+     * ServerLevel.tickChunk(chunk, randomTickSpeed): 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
+     * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
+     */
+    public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
+        ChunkColumn col = chunk(chunkX, chunkZ);
+        if (col == null) return;
+        int x0 = chunkX << 4, z0 = chunkZ << 4;
+        var values = game();
         if (!values.bool(GameKeys.DISABLE_ICE_AND_SNOW)) {   // Paper environment.disable-ice-and-snow
             for (int l = 0; l < randomTickSpeed; l++) {
                 if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
@@ -2096,6 +2115,19 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     @Override
+    public boolean anyPlayerCloseEnoughForSpawning(Pos pos) {
+        int cx = pos.x() >> 4, cz = pos.z() >> 4;
+        double mx = cx * 16 + 8, mz = cz * 16 + 8, r = 128 + NEAR_MARGIN;
+        boolean[] found = {false};
+        forEachPlayerNear(mx - r, mz - r, mx + r, mz + r, p -> {
+            if (found[0] || p.isDisconnected() || p.isSpectator()) return;
+            double dx = p.x() - mx, dz = p.z() - mz;
+            if (dx * dx + dz * dz < 128.0 * 128.0 && Math.abs(((int) Math.floor(p.x()) >> 4) - cx) <= 8 && Math.abs(((int) Math.floor(p.z()) >> 4) - cz) <= 8) found[0] = true;
+        });
+        return found[0];
+    }
+
+    @Override
     public void sendBlockUpdated(Pos pos) {
         if (hasChunkAt(pos)) markChanged(pos);
     }
@@ -2350,6 +2382,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     public int[] sharedSpawnPos() { return services().sharedSpawnPos(); }
 
+    public float sharedSpawnAngle() { return services().sharedSpawnAngle(); }
+
     public int[] sharedSpawnPosOf(String dimension) { return services().sharedSpawnPosOf(dimension); }
 
     public boolean spawnMonstersAllowed() { return services().spawnMonsters(); }
@@ -2491,7 +2525,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public LevelFeature placedFeature(String id) { return org.domi.furnace.server.world.LiveFeatures.placed(featureData(), id); }
 
     @Override
-    public LevelFeature biomeFlowerFeature(String biome) { return org.domi.furnace.server.world.LiveFeatures.flower(featureData(), biome); }
+    public LevelFeature biomeFlowerFeature(String biome, RandomSource random) { return org.domi.furnace.server.world.LiveFeatures.flower(featureData(), biome, random); }
 
     @Override
     public boolean placeFeature(LevelFeature feature, Pos pos, RandomSource random) {

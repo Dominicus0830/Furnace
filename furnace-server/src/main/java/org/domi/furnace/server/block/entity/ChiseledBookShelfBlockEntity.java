@@ -95,7 +95,7 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         t.tags().remove("lock");
         t.tags().remove("LootTable");
         super.load(t);
-        lastInteractedSlot = tag.getIntOr0("last_interacted_slot");   // getInt: 없으면 0
+        lastInteractedSlot = tag.containsNumber("last_interacted_slot") ? tag.getInt("last_interacted_slot") : -1;
     }
 
     @Override

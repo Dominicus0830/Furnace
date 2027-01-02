@@ -28,7 +28,7 @@ final class Batch5 {
         Reg.type("minecraft:powder_snow", PowderSnowBlock::new);
         Reg.type("minecraft:stem", StemBlock::new);
         Reg.type("minecraft:mushroom", MushroomBlock::new);
-        Reg.type("minecraft:pink_petals", PinkPetalsBlock::new);
+        Reg.type("minecraft:flower_bed", FlowerBedBlock::new);
         Reg.type("minecraft:stonecutter", StonecutterBlock::new);
         Reg.type("minecraft:netherrack", NetherrackBlock::new);
         Reg.type("minecraft:heavy_core", HeavyCoreBlock::new);

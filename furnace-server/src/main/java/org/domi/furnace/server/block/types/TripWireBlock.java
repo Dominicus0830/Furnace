@@ -55,14 +55,14 @@ public class TripWireBlock extends BlockBehavior {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!updatesOff() && !moved && !B.is(newState, block)) updateSource(level, pos, POWERED.with(state, true));
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (!updatesOff() && !movedByPiston) updateSource(level, pos, POWERED.with(state, true));
     }
 
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
         if (!updatesOff() && B.holds(player.itemInHand(BlockActor.MAIN_HAND), "shears")) {
-            level.setBlock(pos, DISARMED.with(state, true), BlockLevel.UPDATE_INVISIBLE);
+            level.setBlock(pos, DISARMED.with(state, true), BlockLevel.UPDATE_NONE);
             level.gameEvent("minecraft:shear", pos, player, -1);
         }
         return super.playerWillDestroy(level, pos, state, player);

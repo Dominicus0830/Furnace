@@ -11,7 +11,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 
 @VanillaPort("net.minecraft.world.level.block.AttachedStemBlock")
-public class AttachedStemBlock extends BushBlock {
+public class AttachedStemBlock extends VegetationBlock {
 
     private static final Prop FACING = B.prop("facing"), AGE = B.prop("age");
     private static final int FARMLAND = B.id("farmland");

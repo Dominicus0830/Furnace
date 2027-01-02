@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.MushroomBlock")
-public class MushroomBlock extends BushBlock implements BonemealableBlock {
+public class MushroomBlock extends VegetationBlock implements BonemealableBlock {
 
     /** 거대 버섯 configured feature(정의 인자 feature). */
     private final String feature;

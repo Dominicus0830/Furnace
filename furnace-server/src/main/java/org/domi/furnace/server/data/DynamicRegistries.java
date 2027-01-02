@@ -107,7 +107,7 @@ public final class DynamicRegistries {
                     ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
                     JsonElement json;
                     try (InputStream in = e.getValue().open().get()) {
-                        json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                        json = StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8));
                     } catch (Exception ex) {
                         log.error("Failed to parse {} from pack {}", file, e.getValue().packId(), ex);
                         continue;

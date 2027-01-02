@@ -786,7 +786,7 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
         @Override public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {}
 
-        @Override public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {}
+        @Override public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {}
 
         @Override public void setPlacedBy(BlockLevel level, Pos pos, int state, BlockActor placer, ItemStack stack) {}
 

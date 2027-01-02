@@ -2337,7 +2337,7 @@ public final class Region {
             int n = frozen ? 0 : collectTickingChunks(zones);
             // 판정(바닐라 1.21.1): 무작위 틱 = TickingTracker ≤ 32(randomTicking), 예약 틱·블록 엔티티 = blockTicking, 블록 이벤트 = blockEventTicking, 엔티티 섹션 = ChunkHolder
             // ENTITY_TICKING(시야 거리 — 버리기·사라짐 검사), 엔티티 틱 = TickingTracker ≤ 31(시뮬레이션 거리 — 엔티티 tick·추적)
-            level.tickBlocks(tickingChunks, n, frozen ? 0 : spawnChunkCount, frozen || n == 0 ? 0 : naturalSpawnChunkCount(), this::randomTicking,
+            level.tickBlocks(tickingChunks, n, frozen ? 0 : spawnChunkCount, frozen || spawnChunkCount == 0 ? 0 : naturalSpawnChunkCount(), this::randomTicking,
                     this::blockTicking, this::blockEventTicking, this::entitySectionTicking, this::entityInRange,
                     pl -> players.containsKey(pl.entityId()), players.values(), frozen, zones);
             lap(0);
@@ -2820,11 +2820,10 @@ public final class Region {
     /** zones: 플러그인 틱 구역(없으면 null) — 얼린 구역의 청크는 뺀다. */
     private int collectTickingChunks(TickZoneSet zones) {
         spawnChunkCount = 0;
-        if (players.isEmpty()) return 0;
         org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
         int n = 0;
-        var near = spawnCenters();
-        for (long key : spawnCandidates()) {
+        var near = players.isEmpty() ? null : spawnCenters();
+        for (long key : players.isEmpty() ? new long[0] : spawnCandidates()) {
             int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
             if (!closeToSpawnCenter(cx, cz, near)) continue;
             ChunkColumn col = cachedChunk(cx, cz);
@@ -2834,8 +2833,16 @@ public final class Region {
             if (n == tickingChunks.length) tickingChunks = java.util.Arrays.copyOf(tickingChunks, n * 2);
             tickingChunks[n++] = key;
         }
-        // 바닐라: 무작위 틱·스폰·inhabitedTime 은 anyPlayerCloseEnoughForSpawning 청크만 — 강제 로드 청크도 예외 없다
+        // 바닐라: 천둥·스폰·inhabitedTime 은 anyPlayerCloseEnoughForSpawning 청크만
         spawnChunkCount = n;
+        // 1.21.8 forEachBlockTickingChunk: 얼음·눈과 무작위 틱은 플레이어가 가깝지 않아도 블록 틱 범위(시뮬레이션 거리·강제 로드)의 청크 모두
+        for (long key : present.snapshot()) {
+            int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+            if (!randomTicking(key) || cachedChunk(cx, cz) == null || !sectionInRange(cx, cz) || readyLevel(cx, cz) < 2) continue;
+            if (zones != null && zones.frozenAt(cx, cz)) continue;
+            if (n == tickingChunks.length) tickingChunks = java.util.Arrays.copyOf(tickingChunks, n * 2);
+            tickingChunks[n++] = key;
+        }
         return n;
     }
 

@@ -112,7 +112,7 @@ public abstract class BaseCommandBlock implements BlockCommandSink {
         tag.putBoolean("TrackOutput", trackOutput);
         if (lastOutput != null && trackOutput) tag.put("LastOutput", org.domi.furnace.server.item.Codecs.textNbt(lastOutput));
         tag.putBoolean("UpdateLastExecution", updateLastExecution);
-        if (updateLastExecution && lastExecution > 0L) tag.putLong("LastExecution", lastExecution);
+        if (updateLastExecution && lastExecution != -1L) tag.putLong("LastExecution", lastExecution);
         return tag;
     }
 
