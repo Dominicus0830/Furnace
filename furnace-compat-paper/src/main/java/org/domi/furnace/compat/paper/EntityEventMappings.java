@@ -188,6 +188,8 @@ final class EntityEventMappings {
                     b.setTargetSlot(f.targetSlot());
                     b.setSourceSlot(f.sourceSlot());
                 });
+        EventBridge.reg(org.domi.furnace.api.event.player.PlayerCustomClickEvent.class, io.papermc.paper.event.player.PlayerCustomClickEvent.class,
+                f -> org.domi.furnace.compat.paper.dialog.CustomClicks.event(p(f.player()), f.id(), f.payload()), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PrePlayerAttackEntityEvent.class, io.papermc.paper.event.player.PrePlayerAttackEntityEvent.class,
                 f -> new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(p(f.player()), Compat.entity(f.attacked()), f.willAttack()), (f, b) -> {});
     }
