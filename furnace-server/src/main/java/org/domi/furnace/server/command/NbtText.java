@@ -5,13 +5,11 @@
 package org.domi.furnace.server.command;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.regex.Pattern;
 import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.net.io.nbt.NbtArray;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
-import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.VanillaPort;
 
@@ -20,7 +18,6 @@ public final class NbtText {
     private NbtText() {}
 
     private static final Pattern SIMPLE_VALUE = Pattern.compile("[A-Za-z0-9._+-]+");
-    private static final List<Byte> INLINE = List.of(NbtIo.TAG_BYTE, NbtIo.TAG_SHORT, NbtIo.TAG_INT, NbtIo.TAG_LONG, NbtIo.TAG_FLOAT, NbtIo.TAG_DOUBLE);
 
     public static Text pretty(Object tag) {
         if (tag instanceof NbtArray a) tag = a.toArray();
@@ -72,17 +69,9 @@ public final class NbtText {
     private static Text list(NbtList l) {
         if (l.size() == 0) return Text.text("[]");
         Text m = Text.text("[");
-        if (INLINE.contains(l.elementType()) && l.size() <= 8) {
-            for (int i = 0; i < l.size(); i++) {
-                if (i != 0) m = m.append(", ");
-                m = m.append(pretty(l.get(i)));
-            }
-        } else {
-            for (int i = 0; i < l.size(); i++) {
-                Text n = Text.text("").append(pretty(l.get(i)));
-                if (i != l.size() - 1) n = n.append(",").append(" ");
-                m = m.append(n);
-            }
+        for (int i = 0; i < l.size(); i++) {
+            if (i != 0) m = m.append(", ");
+            m = m.append(pretty(l.get(i)));
         }
         return m.append("]");
     }

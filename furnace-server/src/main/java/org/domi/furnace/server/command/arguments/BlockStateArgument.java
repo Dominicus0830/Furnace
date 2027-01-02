@@ -197,9 +197,9 @@ public final class BlockStateArgument implements ArgumentType<BlockStateArgument
         return null;
     }
 
-    /** TagParser.readStruct — SNBT compound 하나. */
+    /** SNBT compound 하나. */
     private static Object readNbt(StringReader reader) throws CommandSyntaxException {
-        return new TagParser(reader).readStruct();
+        return TagParser.parseCompoundAsArgument(reader);
     }
 
     @Override

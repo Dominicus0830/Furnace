@@ -6,18 +6,8 @@ import java.io.PrintWriter;
 import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.BannerItem;
-import net.minecraft.world.item.BedItem;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.DoubleHighBlockItem;
-import net.minecraft.world.item.GameMasterBlockItem;
-import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.PlaceOnWaterBlockItem;
-import net.minecraft.world.item.PlayerHeadItem;
-import net.minecraft.world.item.ScaffoldingBlockItem;
-import net.minecraft.world.item.SignItem;
-import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.Block;
 
@@ -28,21 +18,14 @@ import net.minecraft.world.level.block.Block;
  * 인자: <출력>.
  */
 public class ExportItemBlocks {
-    static final Map<Class<?>, String> KIND = new java.util.HashMap<>(Map.ofEntries(
-            Map.entry(BlockItem.class, "block"), Map.entry(StandingAndWallBlockItem.class, "standing_and_wall"), Map.entry(SignItem.class, "sign"),
-            Map.entry(HangingSignItem.class, "hanging_sign"), Map.entry(BannerItem.class, "banner"), Map.entry(PlayerHeadItem.class, "player_head"),
-            Map.entry(DoubleHighBlockItem.class, "double_high"), Map.entry(BedItem.class, "bed"), Map.entry(ScaffoldingBlockItem.class, "scaffolding"),
-            Map.entry(PlaceOnWaterBlockItem.class, "place_on_water"), Map.entry(SolidBucketItem.class, "solid_bucket"),
-            Map.entry(GameMasterBlockItem.class, "game_master")));
-
-    /** ItemNameBlockItem 은 1.21.3 에서 없어졌다(그 뒤 판의 씨앗류는 그냥 BlockItem). */
-    static {
-        try {
-            KIND.put(Class.forName("net.minecraft.world.item.ItemNameBlockItem"), "item_name");
-        } catch (ClassNotFoundException gone) {
-            System.out.println("ItemNameBlockItem 없음(1.21.3+)");
-        }
-    }
+    /** 클래스 단순 이름 → 종류. 판마다 없는 클래스가 있어 이름으로 찾는다: ItemNameBlockItem 은 1.21.3 에서(그 뒤 씨앗류는 그냥 BlockItem),
+     * SignItem·BedItem 은 26.3 에서 없어졌고, PlaceOnWaterBlockItem 은 26.4.1 에서 PlaceOnFluidBlockItem 이 됐다. */
+    static final Map<String, String> KIND = Map.ofEntries(
+            Map.entry("BlockItem", "block"), Map.entry("StandingAndWallBlockItem", "standing_and_wall"), Map.entry("SignItem", "sign"),
+            Map.entry("HangingSignItem", "hanging_sign"), Map.entry("BannerItem", "banner"), Map.entry("PlayerHeadItem", "player_head"),
+            Map.entry("DoubleHighBlockItem", "double_high"), Map.entry("BedItem", "bed"), Map.entry("ScaffoldingBlockItem", "scaffolding"),
+            Map.entry("PlaceOnWaterBlockItem", "place_on_water"), Map.entry("PlaceOnFluidBlockItem", "place_on_fluid"), Map.entry("SolidBucketItem", "solid_bucket"),
+            Map.entry("GameMasterBlockItem", "game_master"), Map.entry("ItemNameBlockItem", "item_name"));
 
     public static void main(String[] a) throws Exception {
         Vanilla.boot();
@@ -52,7 +35,7 @@ public class ExportItemBlocks {
             w.println("# 자동 생성: " + Vanilla.generator("ExportItemBlocks") + ". I <아이템> <종류> <블록> [<벽 블록> <부착 방향>] / B <블록> <asItem>");
             for (Item it : items) {
                 if (!(it instanceof BlockItem bi)) continue;
-                String kind = KIND.getOrDefault(it.getClass(), null);
+                String kind = it.getClass().getPackageName().equals("net.minecraft.world.item") ? KIND.get(it.getClass().getSimpleName()) : null;
                 if (kind == null) kind = "other:" + it.getClass().getName() + "<" + it.getClass().getSuperclass().getName();
                 StringBuilder sb = new StringBuilder("I ").append(items.getKey(it)).append(' ').append(kind).append(' ').append(blocks.getKey(bi.getBlock()));
                 if (it instanceof StandingAndWallBlockItem sw) {
