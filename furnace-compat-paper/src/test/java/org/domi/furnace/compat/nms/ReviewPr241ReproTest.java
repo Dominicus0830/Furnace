@@ -72,13 +72,13 @@ class ReviewPr241ReproTest {
         assertDoesNotThrow(() -> AttributeModifier.class.getConstructor(NamespacedKey.class, double.class, AttributeModifier.Operation.class));
     }
 
-    /** R6: 1.21.1 Bukkit 열거형 순서·Art 번호. */
+    /** R6: Bukkit 열거형 순서·Art 번호(1.21.8 의 Art 번호는 이름순). */
     @Test
     void r6_ordinalsAndArtIds() {
         assertEquals(0, Particle.POOF.ordinal());
         assertEquals(19, PotionType.WATER_BREATHING.ordinal());
-        assertEquals(30, Art.BAROQUE.getId());
-        assertEquals(Art.BAROQUE, Art.getById(30));
+        assertEquals(4, Art.BAROQUE.getId());
+        assertEquals(Art.BAROQUE, Art.getById(4));
     }
 
     /** R10: Bukkit Note#getPitch 는 float 지수로 계산(note 1 에서 1ulp 차이). */
