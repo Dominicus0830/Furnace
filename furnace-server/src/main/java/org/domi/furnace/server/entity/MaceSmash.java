@@ -24,19 +24,19 @@ public final class MaceSmash {
 
     /** MaceItem.canSmashAttack(attacker): 낙하 거리 > 1.5 이고 겉날개 비행 중이 아니다. */
     public static boolean canSmash(Targetable a) {
-        return fallDistance(a) > 1.5F && !(a instanceof Player p ? p.isFallFlying() : ((Entity) a).isFallFlyingFlag());
+        return fallDistance(a) > 1.5 && !(a instanceof Player p ? p.isFallFlying() : ((Entity) a).isFallFlyingFlag());
     }
 
-    private static float fallDistance(Targetable a) { return a instanceof Player p ? p.vitals().fallDistance() : ((Entity) a).fallDistance; }
+    private static double fallDistance(Targetable a) { return a instanceof Player p ? p.vitals().fallDistance() : ((Entity) a).fallDistance; }
 
     /** Item.getDamageSource(attacker) 의 피해 유형: 철퇴로 내려찍으면 mace_smash, 아니면 fallback. */
     static DamageType damageType(Targetable a, ItemStack weapon, DamageType fallback) { return isMace(weapon) && canSmash(a) ? DamageType.MACE_SMASH : fallback; }
 
     /** 낙하 거리 f 의 기본 보너스: ≤3 → 4f, ≤8 → 12 + 2(f-3), 그 위 → 22 + f - 8. */
-    static float baseBonus(float f) {
-        if (f <= 3.0F) return 4.0F * f;
-        if (f <= 8.0F) return 12.0F + 2.0F * (f - 3.0F);
-        return 22.0F + f - 8.0F;
+    static double baseBonus(double f) {
+        if (f <= 3.0) return 4.0 * f;
+        if (f <= 8.0) return 12.0 + 2.0 * (f - 3.0);
+        return 22.0 + f - 8.0;
     }
 
     /** smash_damage_per_fallen_block: 밀도 레벨 L 이면 0.5F + 0.5F × (L-1). */
@@ -48,8 +48,8 @@ public final class MaceSmash {
     /** MaceItem.getAttackDamageBonus(target, damage, source): 철퇴가 아니거나 스매시 조건이 아니면 0. */
     public static float attackDamageBonus(Targetable a, ItemStack weapon) {
         if (!isMace(weapon) || !canSmash(a)) return 0.0F;
-        float f = fallDistance(a);
-        return baseBonus(f) + Math.max(0.0F, densityPerBlock(weapon)) * f;
+        double f = fallDistance(a);
+        return (float) (baseBonus(f) + Math.max(0.0F, densityPerBlock(weapon)) * f);
     }
 
     /**
@@ -115,10 +115,12 @@ public final class MaceSmash {
         }
     }
 
-    /** 살아 있는 몹 쪽 대상 조건: 대상 자신 아님·같은 팀 아님·주인이 나인 길들인 동물 아님·표식 거치대 아님·거리 ≤ 3.5. */
+    /** 살아 있는 몹 쪽 대상 조건: 대상 자신 아님·같은 팀 아님·맞은 대상이 주인인 길들인 동물 아님·표식 거치대 아님·거리 ≤ 3.5. */
     private static boolean eligible(Targetable p, Targetable target, LivingEntity e) {
         if (e == p || e == target || p.isAlliedTo(e)) return false;
-        if (e instanceof TamableAnimal t && t.isTame() && (p instanceof Player pl ? pl.uuid() : ((Entity) p).uuid()).equals(t.getOwnerUUID())) return false;
+        // 1.21.8: 맞은 대상이 주인인 길들인 동물을 뺀다(때린 쪽이 주인인 동물은 같은 팀으로 이미 걸러진다)
+        if (e instanceof TamableAnimal t && t.isTame()
+                && (target instanceof Player tp ? tp.uuid() : ((Entity) target).uuid()).equals(t.getOwnerUUID())) return false;
         if (e instanceof ArmorStand as && as.isMarker()) return false;
         double dx = target.x() - e.x(), dy = target.y() - e.y(), dz = target.z() - e.z();
         return dx * dx + dy * dy + dz * dz <= 3.5 * 3.5;

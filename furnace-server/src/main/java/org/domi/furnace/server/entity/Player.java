@@ -18,7 +18,7 @@ import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.world.ChunkPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.player.Player")
-public sealed class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer permits DrivenPlayer {
+public sealed class Player implements Targetable, Rider, org.domi.furnace.server.map.MapData.Viewer, org.domi.furnace.server.world.waypoint.WaypointBearer permits DrivenPlayer {
     /** Paper Entity.lastLavaContact: 마지막 용암 훑기에서 닿은 칸(용암 피해의 블록), 용암 밖이면 null. 소유 region 스레드만. */
     org.domi.furnace.server.block.Pos lastLavaContact;
 
@@ -316,7 +316,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
                     .add(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE, 4.5).add(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE, 3.0)
                     .add(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED, 1.0).add(org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED, 0.2)
                     .add(org.domi.furnace.server.attribute.Attribute.SNEAKING_SPEED, 0.3).add(org.domi.furnace.server.attribute.Attribute.MINING_EFFICIENCY, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.SWEEPING_DAMAGE_RATIO, 0.0);
+                    .add(org.domi.furnace.server.attribute.Attribute.SWEEPING_DAMAGE_RATIO, 0.0)
+                    .add(org.domi.furnace.server.attribute.Attribute.CAMERA_DISTANCE, 4.0)
+                    .add(org.domi.furnace.server.attribute.Attribute.WAYPOINT_TRANSMIT_RANGE, 6.0E7).add(org.domi.furnace.server.attribute.Attribute.WAYPOINT_RECEIVE_RANGE, 6.0E7);
             attributes = m.supplierDone();
         }
         return attributes;
@@ -753,6 +755,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         v.positionRider(this);
         sendTeleport(new TeleportTransition(null, x, y, z, 0.0F, 0.0F, Relative.ROTATION));   // 시선은 상대값 0 — 돌리던 고개가 되돌아가지 않는다
         if (v instanceof Player vp) for (var pkt : vp.vitals().effectPackets()) send(pkt);
+        send(org.domi.furnace.server.net.protocol.play.SetPassengers.of(v));   // ServerPlayer.startRiding: 본인에게는 바로(추적기는 건너뛴다)
         return true;
     }
 
@@ -773,8 +776,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private double[] dismountCorrection;
 
     /**
-     * ServerPlayer.stopRiding → LivingEntity.dismountVehicle → ServerPlayer.dismountTo: 내릴 자리로 옮기기만 한다. 클라이언트에는 탈것의 승객 목록이
-     * 바뀐 것을 알린 바로 뒤에 {@link #resyncPosition} 이 지금 자리를 보낸다(ServerEntity.sendChanges).
+     * ServerPlayer.stopRiding → removeVehicle(본인에게 효과 지우기·승객 목록) → LivingEntity.dismountVehicle → ServerPlayer.dismountTo(내릴 자리로
+     * 옮기고 {@link #resyncPosition} 으로 알린다).
      */
     @Override
     public void stopRiding() {
@@ -797,6 +800,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (moved != DISMOUNTING && v.isRemoved()) p = new Vec3(moved[0], Math.max(moved[1], v.y()), moved[2]);
         pending = null;
         setRidingPos(p.x(), p.y(), p.z());
+        send(org.domi.furnace.server.net.protocol.play.SetPassengers.of(v));   // ServerPlayer.removeVehicle: 본인에게는 바로
+        resyncPosition();
         // 내림 이벤트에서 옮긴 것보다 내릴 자리가 나중이다 — 아직 반영되지 않은 그 텔레포트를 내릴 자리로 덮는다
         if (moved != DISMOUNTING && !isDisconnected()) teleportTo(p.x(), p.y(), p.z());
     }
@@ -2758,6 +2763,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         boolean creative = gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE;
         creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE), CREATIVE_BLOCK_REACH, creative);
         creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE), CREATIVE_ENTITY_REACH, creative);
+        // 1.21.8: 웅크린 플레이어는 위치 표시 막대에 보내지 않는다(전송 거리 ×0)
+        creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.WAYPOINT_TRANSMIT_RANGE), CROUCH_HIDES_WAYPOINT, computedPose() == 5);
         boolean changed = !attributeInputsKnown;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = equipment(slot), last = attributeEquipment[slot.ordinal()];
@@ -2803,6 +2810,20 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             "minecraft:creative_mode_block_range", 0.5, org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE);
     private static final org.domi.furnace.server.attribute.AttributeModifier CREATIVE_ENTITY_REACH = new org.domi.furnace.server.attribute.AttributeModifier(
             "minecraft:creative_mode_entity_range", 2.0, org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE);
+
+    private static final org.domi.furnace.server.attribute.AttributeModifier CROUCH_HIDES_WAYPOINT = new org.domi.furnace.server.attribute.AttributeModifier(
+            "minecraft:waypoint_transmit_range_crouch", -1.0, org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_TOTAL);
+
+    /** 마지막으로 상태를 알린 위치 표시 관리자(월드마다). null 이면 아직(접속·리스폰·차원 이동). */
+    public org.domi.furnace.server.world.waypoint.Waypoints waypoints;
+    /** 위치 표시 막대가 이 플레이어에게 보내는 통로(같은 객체여야 새 접속으로 보지 않는다). */
+    public final org.domi.furnace.server.world.waypoint.Waypoints.Sender waypointSender = this::send;
+    private volatile org.domi.furnace.server.world.waypoint.WaypointIcon waypointIcon = org.domi.furnace.server.world.waypoint.WaypointIcon.DEFAULT;
+
+    public org.domi.furnace.server.world.waypoint.WaypointIcon waypointIcon() { return waypointIcon; }
+
+    @Override
+    public void waypointIcon(org.domi.furnace.server.world.waypoint.WaypointIcon icon) { this.waypointIcon = icon; }
 
     private static void creativeModifier(org.domi.furnace.server.attribute.AttributeInstance inst,
             org.domi.furnace.server.attribute.AttributeModifier modifier, boolean creative) {

@@ -101,7 +101,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(2, Types.readVarInt(b));
         assertEquals("minecraft:a.b", Types.readString(b, 32767));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x71, StopSound.ID);
+        assertEquals(0x70, StopSound.ID);
     }
 
     @Test

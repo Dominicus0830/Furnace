@@ -29,7 +29,6 @@ org.domi.furnace.compat.paper.BukkitItemStackPaperMethodsTest#displayNames
 org.domi.furnace.compat.paper.BukkitItemStackPaperMethodsTest#editMetaLoreAndFlags
 org.domi.furnace.compat.paper.BukkitItemStackPaperMethodsTest#hoverEventsCarryComponents
 org.domi.furnace.compat.paper.BukkitJukeboxTest#placedJukeboxPlaysStopsAndEjects
-org.domi.furnace.compat.paper.BukkitPlayerStateApiTest#healthScaleRewritesTheHeartsPacketsOfThatPlayerOnly
 org.domi.furnace.compat.paper.BukkitValueTypesTest#artMatchesPaintingVariants
 org.domi.furnace.compat.paper.BukkitValueTypesTest#attributeMatchesTheRegistry
 org.domi.furnace.compat.paper.BukkitValueTypesTest#particleMatchesTheRegistryWithBukkitDataTypes

@@ -293,6 +293,16 @@ class ConnectionInputTest {
         Types.writeVarInt(b, 0);
     }
 
+    /** 1.21.5 부터 클릭 보고는 해시 스택이다(HashedStack). */
+    private static void writeHashed(ByteBuf b, int count, int itemId) {
+        b.writeBoolean(count != 0);
+        if (count == 0) return;
+        Types.writeVarInt(b, itemId);
+        Types.writeVarInt(b, count);
+        Types.writeVarInt(b, 0);
+        Types.writeVarInt(b, 0);
+    }
+
     /** 인벤토리 줄(플레이어 region 큐)에 넣은 패킷 처리(창 클릭·크리에이티브 칸 등)가 끝날 때까지 기다린다(A04). */
     private void settle() throws Exception {
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);
@@ -327,8 +337,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(30); writeStrictSlot(b, -1, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(30); writeHashed(b, -1, 1);
+            writeHashed(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[12].isEmpty(), "음수 개수 클릭이 인벤토리에 반영됐다");
@@ -354,8 +364,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, st); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(36); writeStrictSlot(b, 0, 0, 0);
-            writeStrictSlot(b, 10, 1, 0);
+            b.writeShort(36); writeHashed(b, 0, 0);
+            writeHashed(b, 10, 1);
         }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[36].isEmpty(), "집은 칸은 비어야 한다");
@@ -365,8 +375,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(20); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(20); writeStrictSlot(b, 10, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(20); writeHashed(b, 10, 1);
+            writeHashed(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertEquals(10, slotsOf()[20].count(), "재배치는 반영");
@@ -375,8 +385,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(21); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(21); writeStrictSlot(b, 10, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(21); writeHashed(b, 10, 1);
+            writeHashed(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertTrue(slotsOf()[21].isEmpty(), "서버가 재현한 결과(빈 칸)가 진실이다");
@@ -394,7 +404,7 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, (im.getStateId() + 5) & 32767); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            writeHashed(b, 0, 0);
         }));
         if (ch.isActive()) settle();
         assertEquals(1, count(drainOutbound(), ContainerSetContent.ID), "상태 번호 불일치 → 전체 재전송");
@@ -414,8 +424,8 @@ class ConnectionInputTest {
             Types.writeVarInt(b, 0);          // PICKUP
             Types.writeVarInt(b, 1);
             b.writeShort(30);                 // 플레이어 인벤토리 슬롯으로 아이템을 넣는 변경
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            Types.writeVarInt(b, 0);          // carried 비어있음
+            writeHashed(b, 1, 1);
+            writeHashed(b, 0, 0);             // carried 비어있음
         }));
         // 클릭은 그 상자의 region 스레드에서 처리된다 — 닫힘이 나갈 때까지 기다린다
         long deadline = System.nanoTime() + 5_000_000_000L;
@@ -557,8 +567,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(0); writeStrictSlot(b, 0, 0, 0);
-            writeStrictSlot(b, 5, 1, 0);
+            b.writeShort(0); writeHashed(b, 0, 0);
+            writeHashed(b, 5, 1);
         }));
         await("커서에 돌 5개", () -> menu.getCarried().count() == 5);
         assertTrue(chest.items[0].isEmpty(), "상자 칸이 비어야 한다");
@@ -568,8 +578,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(27); writeStrictSlot(b, 5, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(27); writeHashed(b, 5, 1);
+            writeHashed(b, 0, 0);
         }));
         await("인벤토리에 돌 5개", () -> slotsOf()[9].count() == 5);
         assertTrue(menu.getCarried().isEmpty());
@@ -578,9 +588,9 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 1); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 2);
-            b.writeShort(27); writeStrictSlot(b, 0, 0, 0);
-            b.writeShort(0); writeStrictSlot(b, 5, 1, 0);
-            writeStrictSlot(b, 0, 0, 0);
+            b.writeShort(27); writeHashed(b, 0, 0);
+            b.writeShort(0); writeHashed(b, 5, 1);
+            writeHashed(b, 0, 0);
         }));
         // region 스레드가 상자 칸을 먼저 쓰고 인벤토리 칸을 비운다 — 둘 다 끝날 때까지 기다린다
         await("상자로 되돌림", () -> chest.items[0].count() == 5 && slotsOf()[9].isEmpty());
@@ -606,7 +616,7 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            writeStrictSlot(b, 5, 1, 0);
+            writeHashed(b, 5, 1);
         }));
         assertTrue(slotsOf()[12].isEmpty());
         assertTrue(p.inventoryMenu().getCarried().isEmpty());
@@ -820,8 +830,8 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, menu.getStateId()); b.writeShort(27); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 1);
-            b.writeShort(27); writeStrictSlot(b, 0, 0, 0);
-            writeStrictSlot(b, 4, 3, 0);
+            b.writeShort(27); writeHashed(b, 0, 0);
+            writeHashed(b, 4, 3);
         }));
         await("왼쪽 상자에서 꺼냄", () -> chests[0].items[0].isEmpty());
         assertEquals(5, chests[1].items[0].count(), "오른쪽 상자는 그대로");
@@ -898,7 +908,7 @@ class ConnectionInputTest {
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, im.getStateId()); b.writeShort(36); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
-            writeStrictSlot(b, 4, 2, 0);
+            writeHashed(b, 4, 2);
         }));
         if (ch.isActive()) settle();
         assertEquals(4, im.getCarried().count());
@@ -915,15 +925,15 @@ class ConnectionInputTest {
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
             b.writeShort(36); Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 17); Types.writeVarInt(b, 7);   // repair_cost = 7
+            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 16); Types.writeVarInt(b, 1); Types.writeVarInt(b, 7);   // repair_cost = 7 (값 앞에 길이)
         }));
         if (ch.isActive()) settle();
         assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:repair_cost", 7)), slotsOf()[36].patch());
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);   // carried: 컴포넌트 있음
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 17); Types.writeVarInt(b, 7);
+            b.writeBoolean(true); Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);   // carried(해시): 컴포넌트 있음
+            Types.writeVarInt(b, 1); Types.writeVarInt(b, 16); b.writeInt(0); Types.writeVarInt(b, 0);
         }));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");
@@ -966,7 +976,16 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         var named = new ItemStack(1, 1, org.domi.furnace.server.item.ComponentPatch.of(
                 java.util.Map.of("minecraft:custom_name", "\"" + "x".repeat(40) + "\"")));
-        Consumer<ByteBuf> body = b -> { b.writeShort(36); org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, named); };
+        Consumer<ByteBuf> body = b -> {
+            b.writeShort(36);
+            ByteBuf plain = Unpooled.buffer();
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(plain, named);
+            // 1.21.5 부터 크리에이티브 칸의 구성 요소 값은 길이가 앞에 붙는다(머리 5바이트: 개수·아이템·더함 1·뺌 0·종류)
+            b.writeBytes(plain, 5);
+            Types.writeVarInt(b, plain.readableBytes());
+            b.writeBytes(plain);
+            plain.release();
+        };
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, body));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "기본은 바닐라와 같아 긴 이름도 받는다");

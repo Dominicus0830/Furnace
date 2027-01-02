@@ -12,7 +12,6 @@ org.domi.furnace.compat.shimgen.o3.BlockEntityStateShellTest#innerStateFollowsTh
 org.domi.furnace.compat.shimgen.o3.BlockStateOracleTest#linkedBlockStateMembersMatchVanilla
 org.domi.furnace.compat.shimgen.o3.BossEventsShellTest#customBossEventsMirrorServerBars
 org.domi.furnace.compat.shimgen.o3.CalledInternalsShellTest#internalsThatPluginsCallAnswer
-org.domi.furnace.compat.shimgen.o3.ChatSigningShellTest#paperChatBodiesRunOnTheServerState
 org.domi.furnace.compat.shimgen.o3.ChunkHoldersShellTest#holdersTicketsAndPoiReadTheServer
 org.domi.furnace.compat.shimgen.o3.ChunkSystemShellTest#chunkSystemLeftoversReachTheServer
 org.domi.furnace.compat.shimgen.o3.CloudNativeBrigadierTest#commandArgumentTypeRegistryMatchesVanillaOrder

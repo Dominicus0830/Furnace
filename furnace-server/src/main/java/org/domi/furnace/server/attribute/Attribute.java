@@ -82,7 +82,7 @@ public final class Attribute {
 
     public String name() { return name; }
 
-    /** 클라이언트에 보내는 속성인가(바닐라 setSyncable). 공격력·밀치기·따라가기·밀려남 저항·폭발 저항·좀비 지원군·웨이포인트 거리는 서버 전용. */
+    /** 클라이언트에 보내는 속성인가(바닐라 setSyncable). 공격력·밀치기·따라가기·밀려남 저항·폭발 저항·좀비 지원군·위치 표시 거리 둘은 서버 전용. */
     public boolean syncable() {
         return this != ATTACK_DAMAGE && this != ATTACK_KNOCKBACK && this != FOLLOW_RANGE && this != KNOCKBACK_RESISTANCE
                 && this != EXPLOSION_KNOCKBACK_RESISTANCE && this != SPAWN_REINFORCEMENTS

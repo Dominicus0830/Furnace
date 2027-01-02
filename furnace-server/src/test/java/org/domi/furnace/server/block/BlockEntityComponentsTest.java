@@ -42,7 +42,7 @@ class BlockEntityComponentsTest {
         slot.put("slot", 3);
         slot.put("item", Map.of("id", "minecraft:diamond", "count", 2));
         ItemStack s = ItemTools.with(new ItemStack(item("minecraft:shulker_box"), 1), "minecraft:container", List.of(slot));
-        return ItemTools.with(s, "minecraft:custom_name", "\"Box\"");
+        return ItemTools.with(s, "minecraft:custom_name", "Box");
     }
 
     @Test
@@ -64,16 +64,16 @@ class BlockEntityComponentsTest {
         var level = new BlockPlacementTest.TestLevel();
         var a = new BlockPlacementTest.Actor();
         a.x = 3.5; a.z = 3.5;
-        a.hands[0] = ItemTools.with(new ItemStack(item("minecraft:enchanting_table"), 1), "minecraft:custom_name", "\"Desk\"");
+        a.hands[0] = ItemTools.with(new ItemStack(item("minecraft:enchanting_table"), 1), "minecraft:custom_name", "Desk");
         Pos ground = new Pos(1, -61, 1);
         assertEquals(InteractionResult.SUCCESS, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
         var be = (EnchantingTableBlockEntity) level.getBlockEntity(ground.above());
         assertEquals("\"Desk\"", be.customName);
         var saved = be.saveWithFullMetadata();
-        assertEquals("\"Desk\"", saved.getString("CustomName"));
+        assertEquals("Desk", saved.getString("CustomName"));
         var back = (EnchantingTableBlockEntity) BlockEntities.loadStatic(ground.above(), be.blockState(), saved);
         assertEquals("\"Desk\"", back.customName);
-        assertEquals("\"Desk\"", back.collectComponents().get("minecraft:custom_name"), "드롭 전리품(copy_components)이 읽는 값");
+        assertEquals("Desk", back.collectComponents().get("minecraft:custom_name"), "드롭 전리품(copy_components)이 읽는 값");
         assertEquals("Desk", org.domi.furnace.api.text.serializer.LegacyTextSerializer.section()
                 .serialize(EnchantingTableBlock.screenName(level, ground.above())));
         be.removeComponentsFromTag(saved);
@@ -95,7 +95,7 @@ class BlockEntityComponentsTest {
         be.applyComponentsFromItemStack(shulkerItem());
         BlockBehaviors.of(state).getDrops(state, level, P, be, null, ItemStack.EMPTY);
         assertEquals(be.collectComponents(), seen[0]);
-        assertEquals("\"Box\"", seen[0].get("minecraft:custom_name"));
+        assertEquals("Box", seen[0].get("minecraft:custom_name"));
         BlockBehaviors.of(state).getDrops(state, level, P, null, null, ItemStack.EMPTY);
         assertNull(seen[0], "블록 엔티티가 없으면 매개변수도 없다");
     }
@@ -116,14 +116,14 @@ class BlockEntityComponentsTest {
 
     @Test
     void beaconLockRoundTrip() {
-        ItemStack item = ItemTools.with(ItemTools.with(new ItemStack(item("minecraft:beacon"), 1), "minecraft:lock", org.domi.furnace.server.item.LockCode.named("key").predicate()), "minecraft:custom_name", "\"B\"");
+        ItemStack item = ItemTools.with(ItemTools.with(new ItemStack(item("minecraft:beacon"), 1), "minecraft:lock", org.domi.furnace.server.item.LockCode.named("key").predicate()), "minecraft:custom_name", "B");
         var be = new BeaconBlockEntity(P, -1);
         be.applyComponentsFromItemStack(item);
         assertEquals("key", be.lock.keyName());
         assertEquals(org.domi.furnace.server.item.LockCode.named("key").predicate(), be.collectComponents().get("minecraft:lock"));
         var t = be.updateTag();
         assertEquals(org.domi.furnace.server.item.LockCode.named("key"), org.domi.furnace.server.item.LockCode.load(t));
-        assertEquals("\"B\"", t.getString("CustomName"));
+        assertEquals("B", t.getString("CustomName"));
     }
 
     @Test
@@ -251,7 +251,7 @@ class BlockEntityComponentsTest {
         BlockBehaviors.of(state).playerWillDestroy(level, p, state, creative);
         assertEquals(1, spawned.size());
         assertEquals(item("minecraft:red_shulker_box"), spawned.get(0).itemId());
-        assertEquals("\"Red\"", spawned.get(0).patch().entries().get("minecraft:custom_name"));
+        assertEquals("Red", spawned.get(0).patch().entries().get("minecraft:custom_name"));
         assertNotNull(spawned.get(0).patch().entries().get("minecraft:container"));
         // 비었으면 떨구지 않는다, 생존이어도 떨구지 않는다(표가 한다)
         be.items[4] = ItemStack.EMPTY;

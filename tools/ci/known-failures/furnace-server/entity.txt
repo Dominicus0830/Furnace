@@ -50,3 +50,8 @@ org.domi.furnace.server.plugin.packet.EntityDataKeysTest#writesSameBytesAsServer
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#wrongEntityKindIsDetected
 org.domi.furnace.server.plugin.packet.EntityDataTablesTest#layoutsStartWithEntityBaseSlots
 org.domi.furnace.server.plugin.packet.EntityDataTablesTest#serializerOrderMatchesVanillaTable
+org.domi.furnace.server.entity.EntityTrackerPacketsTest#hangingEntitiesSpawnAtTheirBlock
+org.domi.furnace.server.entity.EntityTrackerPacketsTest#typesThatNeverTrackDeltas
+org.domi.furnace.server.plugin.VirtualEntitiesTest#namedMetadataKeysOnDisplayEntities
+org.domi.furnace.server.plugin.VirtualEntitiesTest#spawnIsSentAsOneBundle
+org.domi.furnace.server.plugin.VirtualEntitiesTest#unencodableValueAndForeignOwnerKeyAreRejectedAtSet

@@ -193,7 +193,7 @@ class CustomItemsApiTest {
         assertEquals(List.of(), suggest("test:te"));
         host.customItems().register(a, "test:testitem", spec());
         assertEquals(List.of("test:testitem"), suggest("test:te"));
-        assertEquals(List.of("test:testitem"), suggest("test"));
+        assertEquals(List.of("minecraft:test_block", "minecraft:test_instance_block", "test:testitem"), suggest("test"));
     }
 
     /** 아이템 인자 노드의 제안 공급자: 등록이 없으면 비워 클라이언트가 스스로 제안하고, 있으면 서버에 묻는다. */

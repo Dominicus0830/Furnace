@@ -3193,7 +3193,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
                 Player p = loadedPlayer();
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && correctionTpId != -1) {
+                    acceptRotationWhileAwaiting(p, yaw, pitch);
+                } else if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
@@ -3210,7 +3212,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
                 Player p = loadedPlayer();
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && correctionTpId != -1) {
+                    acceptRotationWhileAwaiting(p, yaw, pitch);
+                } else if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
@@ -4510,7 +4514,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         } else if (e instanceof org.domi.furnace.server.entity.Mob mob && !(e instanceof org.domi.furnace.server.entity.Villager) && action == 0) {
             var inv = p.inventory();
-            if (mob.interact(p, hand, inv.get(hand == 0 ? inv.heldWindowSlot() : 45), region)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
+            var held = inv.get(hand == 0 ? inv.heldWindowSlot() : 45);
+            if (mob.shearEquipment(p, hand, held) || mob.interact(p, hand, held, region) || mob.equipOnInteract(p, hand, held)) interactedWith(p, mob.takeItemlessInteraction() ? ItemStack.EMPTY : heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.Villager vv && action == 0) {
             // 바닐라 Villager.mobInteract(웅크려도 같다): 아기·거래 없음은 불만 표시, 거래가 있으면 특별 가격을 갱신하고 거래 화면
             switch (vv.mobInteract(p, hand == 0, holdsVillagerSpawnEgg(p, hand))) {
@@ -6552,6 +6557,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ipitch = pitch;
             teleportPlayer(ctx, sx, sy, sz);
         }
+    }
+
+    /** 바닐라 handleMovePlayer: 텔레포트 확인을 기다리는 동안의 이동 패킷은 위치는 버리고 회전만 받는다(absSnapRotationTo). */
+    private void acceptRotationWhileAwaiting(Player p, float yaw, float pitch) {
+        iyaw = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yaw);
+        ipitch = Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(pitch), -90.0F, 90.0F);
+        float y = iyaw, x = ipitch;
+        p.runOnOwner(() -> p.applyRotation(y, x, p.onGround()));
     }
 
     private void acceptRiding(Player p, float yaw, float pitch, boolean g) {
