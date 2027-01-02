@@ -6,7 +6,7 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Salmon")
-public class Salmon extends AbstractSchoolingFish {
+public class Salmon extends AbstractSchoolingFish implements ImplicitComponents {
     public static final int DATA_TYPE = EntityDataIds.Salmon_DATA_TYPE;
 
     public Salmon(ChunkLevel level, int id) { super(EntityType.SALMON, level, id); }
@@ -26,6 +26,11 @@ public class Salmon extends AbstractSchoolingFish {
             case "large" -> 1.5F;
             default -> 1.0F;
         };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        if (components.apply("minecraft:salmon/size") instanceof String s) setVariant(s);
     }
 
     @Override
@@ -62,16 +67,7 @@ public class Salmon extends AbstractSchoolingFish {
 
     @Override
     public ItemStack saveToBucketTag(ItemStack bucket) {
-        ItemStack s = Bucketable.saveDefaultDataToBucketTag(this, bucket);
-        NbtCompound tag = Bucketable.bucketTag(s);
-        tag.putString("type", variant());
-        return Bucketable.withBucketTag(s, tag);
-    }
-
-    @Override
-    public void loadFromBucketTag(NbtCompound tag) {
-        Bucketable.loadDefaultDataFromBucketTag(this, tag);
-        setVariant(tag.tags().get("type") instanceof String s ? s : "medium");
+        return org.domi.furnace.server.item.ItemTools.with(Bucketable.saveDefaultDataToBucketTag(this, bucket), "minecraft:salmon/size", variant());
     }
 
     @Override

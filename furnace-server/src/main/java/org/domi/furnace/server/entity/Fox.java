@@ -29,7 +29,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.world.gen.BiomeTags;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Fox")
-public class Fox extends Animal {
+public class Fox extends Animal implements ImplicitComponents {
     public static final int DATA_TYPE_ID = EntityDataIds.Fox_DATA_TYPE_ID, DATA_FLAGS_ID = EntityDataIds.Fox_DATA_FLAGS_ID, DATA_TRUSTED_0 = EntityDataIds.Fox_DATA_TRUSTED_ID_0, DATA_TRUSTED_1 = EntityDataIds.Fox_DATA_TRUSTED_ID_1;
     private static final int FLAG_SITTING = 1, FLAG_CROUCHING = 4, FLAG_INTERESTED = 8, FLAG_POUNCING = 16, FLAG_SLEEPING = 32, FLAG_FACEPLANTED = 64, FLAG_DEFENDING = 128;
     private static final Prop BERRY_AGE = B.prop("age");
@@ -53,6 +53,11 @@ public class Fox extends Animal {
     }
 
     /** 발사기는 주 손에만, 줍기가 켜져 있을 때만. */
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        if (components.apply("minecraft:fox/variant") instanceof String s) setFoxType("snow".equals(s) ? 1 : 0);
+    }
+
     @Override
     protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) { return slot == EquipmentSlot.MAINHAND && canPickUpLoot(); }
 

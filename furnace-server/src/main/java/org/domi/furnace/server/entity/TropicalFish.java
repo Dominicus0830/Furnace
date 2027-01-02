@@ -6,7 +6,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.TropicalFish")
-public class TropicalFish extends AbstractSchoolingFish {
+public class TropicalFish extends AbstractSchoolingFish implements ImplicitComponents {
     public static final int DATA_ID_TYPE_VARIANT = EntityDataIds.TropicalFish_DATA_ID_TYPE_VARIANT;
 
     /** 무늬 번호(큰 무늬 비트 | 번호 << 8): kob, sunstreak, snooper, dasher, brinely, spotty, flopper, stripey, glitter, blockfish, betty, clayfish. */
@@ -65,6 +65,18 @@ public class TropicalFish extends AbstractSchoolingFish {
         entityData.define(DATA_ID_TYPE_VARIANT, SetEntityData.SERIALIZER_INT, 0);
     }
 
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        if (components.apply("minecraft:tropical_fish/pattern") instanceof String s) {
+            int packed = getVariant();
+            setVariant(pack(patternId(s), packed >> 16, packed >> 24));
+        }
+        DyeColor base = SpawnVariants.dye(components.apply("minecraft:tropical_fish/base_color"));
+        if (base != null) setVariant(pack(getVariant(), base.id(), getVariant() >> 24));
+        DyeColor patternColor = SpawnVariants.dye(components.apply("minecraft:tropical_fish/pattern_color"));
+        if (patternColor != null) setVariant(pack(getVariant(), getVariant() >> 16, patternColor.id()));
+    }
+
     public int getVariant() { return (Integer) entityData.get(DATA_ID_TYPE_VARIANT); }
 
     public void setVariant(int v) { entityData.set(DATA_ID_TYPE_VARIANT, v); }
@@ -86,20 +98,14 @@ public class TropicalFish extends AbstractSchoolingFish {
 
     @Override public ItemStack getBucketItemStack() { return stackOf("tropical_fish_bucket"); }
 
-    /** TropicalFish.saveToBucketTag: 공통 데이터 + BucketVariantTag(변종 정수). */
+    /** TropicalFish.saveToBucketTag: 공통 데이터 + tropical_fish/pattern·base_color·pattern_color 컴포넌트. */
     @Override
     public ItemStack saveToBucketTag(ItemStack bucket) {
         ItemStack s = Bucketable.saveDefaultDataToBucketTag(this, bucket);
-        NbtCompound tag = Bucketable.bucketTag(s);
-        tag.putInt("BucketVariantTag", getVariant());
-        return Bucketable.withBucketTag(s, tag);
-    }
-
-    /** TropicalFish.loadFromBucketTag: 공통 데이터 + BucketVariantTag 가 정수(태그 3)일 때만 변종. */
-    @Override
-    public void loadFromBucketTag(NbtCompound tag) {
-        Bucketable.loadDefaultDataFromBucketTag(this, tag);
-        if (tag.tags().get("BucketVariantTag") instanceof Integer v) setVariant(v);
+        int[] v = variantOf(getVariant());
+        s = org.domi.furnace.server.item.ItemTools.with(s, "minecraft:tropical_fish/pattern", patternName(v[0]));
+        s = org.domi.furnace.server.item.ItemTools.with(s, "minecraft:tropical_fish/base_color", DyeColor.values()[v[1]].key());
+        return org.domi.furnace.server.item.ItemTools.with(s, "minecraft:tropical_fish/pattern_color", DyeColor.values()[v[2]].key());
     }
 
     /** 처음 스폰된 변종을 무리가 함께 쓰는 그룹 데이터. */

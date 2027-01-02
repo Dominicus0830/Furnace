@@ -8,7 +8,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.horse.Horse")
-public class Horse extends AbstractHorse {
+public class Horse extends AbstractHorse implements ImplicitComponents {
     public static final int DATA_ID_TYPE_VARIANT = EntityDataIds.Horse_DATA_ID_TYPE_VARIANT;
     private static final int COLORS = 7, MARKINGS = 5;
 
@@ -25,6 +25,12 @@ public class Horse extends AbstractHorse {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_ID_TYPE_VARIANT, SetEntityData.SERIALIZER_INT, 0);
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = java.util.Arrays.asList("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown").indexOf(components.apply("minecraft:horse/variant"));
+        if (v >= 0) setVariantRaw(v | variant() & 0xFF00);   // 무늬는 그대로
     }
 
     private int variant() { return (Integer) entityData.get(DATA_ID_TYPE_VARIANT); }

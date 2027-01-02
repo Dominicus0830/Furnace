@@ -102,14 +102,16 @@ public abstract class TamableAnimal extends Animal {
         });
     }
 
-    /** TamableAnimal.getTeam: 길들였고 주인이 보이면 주인의 팀(점수판 이름 UUID 가 아니라), 아니면 Entity.getTeam. */
+    /** TamableAnimal.getTeam(1.21.5+): 자기 팀이 먼저, 없으면 길들였고 주인이 보일 때 주인의 팀. */
     @Override
     public org.domi.furnace.server.scores.PlayerTeam getTeam() {
+        var own = super.getTeam();
+        if (own != null) return own;
         if (isTame()) {
             Player owner = getOwner();
             if (owner != null) return owner.team();
         }
-        return super.getTeam();
+        return null;
     }
 
     /** 길들였으면 주인과 주인의 아군이 아군(주인이 안 보이면 팀 규칙). */

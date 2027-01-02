@@ -87,6 +87,9 @@ public final class ItemSlots {
                 public ItemStack get() { return le.getItemBySlot(es); }
 
                 public boolean set(ItemStack s) {
+                    // LivingEntity.createEquipmentSlotAccess: 머리·손이 아닌 칸은 그 칸에 드는 아이템만
+                    if (es != EquipmentSlot.HEAD && es != EquipmentSlot.MAINHAND && es != EquipmentSlot.OFFHAND
+                            && le instanceof org.domi.furnace.server.entity.Mob mob && !s.isEmpty() && mob.equipmentSlotFor(s) != es) return false;
                     le.setItemSlot(es, s);
                     return true;
                 }

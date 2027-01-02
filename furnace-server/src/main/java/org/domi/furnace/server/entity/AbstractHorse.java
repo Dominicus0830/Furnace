@@ -117,6 +117,7 @@ public abstract class AbstractHorse extends Animal {
 
     public void setStanding(boolean v) {
         if (v) setEating(false);
+        else standCounter = 0;   // clearStanding
         setFlag(FLAG_STANDING, v);
     }
 
@@ -244,21 +245,17 @@ public abstract class AbstractHorse extends Animal {
         if (distance > 1.0F) playSound("entity.horse.land", 0.4F, 1.0F);
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg <= 0) return false;
-        hurtWithPassengers(source, dmg);
+        hurtWithPassengers(source, dmg, distance, multiplier);
         // TODO(소리): playBlockFallSound
         return true;
     }
 
-    /** 나와(탔으면) 승객의 승객까지 같은 낙하 피해. */
-    protected final void hurtWithPassengers(Damage fall, int dmg) {
+    /** 나는 같은 피해, 승객은 저마다 causeFallDamage(propagateFallToPassengers — 1.21.5+ 는 승객 몸으로 다시 계산한다). */
+    protected final void hurtWithPassengers(Damage fall, int dmg, float distance, float multiplier) {
         hurt(fall, dmg);
-        if (isVehicle()) {
-            java.util.List<Rider> riders = new java.util.ArrayList<>();
-            collectIndirectPassengers(riders);
-            for (Rider r : riders) {
-                if (r instanceof Entity e) e.hurt(fall, dmg);
-                else if (r instanceof Player p) p.runOnOwner(() -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey(fall.type()), dmg));
-            }
+        for (Rider r : passengers()) {
+            if (r instanceof Entity e) e.causeFallDamage(distance, multiplier, fall);
+            else if (r instanceof Player p) p.causeFallDamageAsPassenger(distance, multiplier, fall);
         }
     }
 
@@ -449,9 +446,9 @@ public abstract class AbstractHorse extends Animal {
     void moveTail() { tailCounter = 1; }
 
     public void standIfPossible() {
-        if (canPerformRearing() && isEffectiveAi()) {
-            standCounter = 1;
+        if (canPerformRearing()) {
             setStanding(true);
+            standCounter = 20;
         }
     }
 
@@ -509,8 +506,7 @@ public abstract class AbstractHorse extends Animal {
             mouthCounter = 0;
             setFlag(FLAG_OPEN_MOUTH, false);
         }
-        if (isEffectiveAi() && standCounter > 0 && ++standCounter > 20) {
-            standCounter = 0;
+        if (standCounter > 0 && --standCounter <= 0) {
             setStanding(false);
         }
         if (tailCounter > 0 && ++tailCounter > 8) tailCounter = 0;
@@ -593,7 +589,7 @@ public abstract class AbstractHorse extends Animal {
             case "minecraft:wheat" -> { heal = 2.0F; age = 20; temperDelta = 3; }
             case "minecraft:sugar" -> { heal = 1.0F; age = 30; temperDelta = 3; }
             case "minecraft:hay_block" -> { heal = 20.0F; age = 180; }
-            case "minecraft:apple" -> { heal = 3.0F; age = 60; temperDelta = 3; }
+            case "minecraft:apple", "minecraft:carrot" -> { heal = 3.0F; age = 60; temperDelta = 3; }
             case "minecraft:golden_carrot" -> {
                 heal = 4.0F; age = 60; temperDelta = 5;
                 if (isTamed() && getAge() == 0 && canFallInLove()) {

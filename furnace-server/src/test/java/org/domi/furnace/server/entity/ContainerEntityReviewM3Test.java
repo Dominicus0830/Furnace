@@ -127,7 +127,8 @@ class ContainerEntityReviewM3Test {
     void horseSaddleSlotAcceptsOnlySaddle() {
         var level = new ContainerEntityParityTest.Lvl();
         var horse = new Horse(level, level.nextEntityId());
-        var saddle = ItemSlots.of(horse, 400);
+        horse.setTamed(true);   // 길들이지 않은 말은 안장 칸을 못 쓴다(canUseSlot)
+        var saddle = ItemSlots.of(horse, 106);   // 1.21.5+: "saddle" 칸
         assertFalse(saddle.set(ContainerEntityParityTest.item("minecraft:stone", 1)));
         assertFalse(horse.isSaddled());
         assertTrue(saddle.set(ContainerEntityParityTest.item("minecraft:saddle", 1)));

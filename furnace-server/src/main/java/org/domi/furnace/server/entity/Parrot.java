@@ -22,9 +22,15 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Parrot")
-public class Parrot extends TamableAnimal implements FlyingAnimal {
+public class Parrot extends TamableAnimal implements FlyingAnimal, ImplicitComponents {
 
     /** FlyingAnimal.isFlying: 땅에 닿지 않았다. */
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = java.util.Arrays.asList("red_blue", "blue", "green", "yellow_blue", "gray").indexOf(components.apply("minecraft:parrot/variant"));
+        if (v >= 0) setVariant(v);
+    }
+
     @Override
     public boolean isFlying() { return !onGround(); }
 
@@ -43,6 +49,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
             IMITATIONS.put("minecraft:" + n, "entity.parrot.imitate." + n);
         }
         IMITATIONS.put("minecraft:cave_spider", "entity.parrot.imitate.spider");
+        IMITATIONS.put("minecraft:happy_ghast", "intentionally_empty");   // SoundEvents.EMPTY — 소리는 없지만 후보에는 든다
     }
 
     public Parrot(ChunkLevel level, int id) {
