@@ -679,6 +679,18 @@ public final class PluginManagerImpl implements PluginManager {
         }
     }
 
+    @Override
+    public void unload(FurnacePlugin p) {
+        PluginBootstrapper b = boot;
+        if (b == null) return;
+        synchronized (reloadLock) {
+            Loaded l = find(p);
+            if (l == null) return;
+            unloadGroup(b, List.of(l));
+            retireLater(l);
+        }
+    }
+
     /** 켠 순서의 반대로 끄고 등록소·클래스 찾기 범위에서 뺀 뒤, 남은 비동기 일(Bukkit 비동기 작업 등)을 기다린다 — 최대 asyncWaitMillis(Paper reload 의 2.5초, 남으면 Nag). */
     private void unloadGroup(PluginBootstrapper b, List<Loaded> group) {
         List<Loaded> rev = new ArrayList<>(group);
