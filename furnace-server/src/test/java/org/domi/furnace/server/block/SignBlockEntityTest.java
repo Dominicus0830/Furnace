@@ -259,6 +259,18 @@ class SignBlockEntityTest {
     }
 
     @Test
+    void dialogAndCustomClicksCountAsExecuted() {
+        int[] st = new int[1];
+        Lvl level = placed(st);
+        var be = (SignBlockEntity) level.getBlockEntity(POS);
+        be.updateText(t -> t.setMessage(0, Text.text("a").clickEvent(new ClickEvent(ClickEvent.Action.SHOW_DIALOG, "minecraft:server_links"))), false, level);
+        assertTrue(be.executeClickCommandsIfPresent(new Act(), level, false, false));
+        be.updateText(t -> t.setMessage(0, Text.text("b").clickEvent(new ClickEvent(ClickEvent.Action.CUSTOM, "test:click"))), false, level);
+        assertTrue(be.executeClickCommandsIfPresent(new Act(), level, false, false));
+        assertTrue(level.sides.isEmpty(), "명령은 돌지 않는다");
+    }
+
+    @Test
     void tickClearsEditorWhenPlayerGone() {
         int[] st = new int[1];
         Lvl level = placed(st);
