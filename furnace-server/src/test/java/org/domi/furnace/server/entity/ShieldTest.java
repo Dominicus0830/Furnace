@@ -119,6 +119,7 @@ class ShieldTest {
         p.tickCooldowns();
         assertFalse(p.isOnCooldown(Shields.shieldId()));
         assertFalse(Shields.isAxe(item("minecraft:iron_pickaxe")));
+        assertNotNull(ItemTools.component(item("minecraft:shield"), "minecraft:blocks_attacks"), "방패 기본 컴포넌트");
         var l = new ZombieCombatTest.ArenaLevel();
         assertTrue(Shields.canDisableShield(new Warden(l, l.nextEntityId())), "워든은 맨손이어도 방패를 못 쓰게 한다");
         assertFalse(Shields.canDisableShield(new Zombie(l, l.nextEntityId())));
