@@ -133,8 +133,9 @@ public class ConduitBlockEntity extends BlockEntity {
         ChunkLevel cl = level instanceof ChunkLevel c ? c : null;
         if (effectBlocks.size() < 42) {
             destroyTarget = null;
-        } else if (destroyTarget == null && destroyTargetUUID != null) {
-            destroyTarget = cl == null ? null : findDestroyTarget(cl, destroyTargetUUID);
+        } else if (destroyTarget == null && destroyTargetUUID != null) {   // EntityReference: 저장한 UUID 를 풀어 살아 있고 8칸 안일 때만 잇는다
+            LivingEntity found = cl == null ? null : findDestroyTarget(cl, destroyTargetUUID);
+            destroyTarget = found != null && found.isAlive() && closer(found.blockPosition(), 8.0) ? found : null;
             destroyTargetUUID = null;
         } else if (destroyTarget == null) {
             if (cl != null) {
@@ -168,12 +169,14 @@ public class ConduitBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
+        destroyTarget = null;
         destroyTargetUUID = tag.tags().get("Target") instanceof int[] a && a.length == 4 ? CustomBossEvents.uuidFromInts(a) : null;
     }
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (destroyTarget != null) tag.putIntArray("Target", CustomBossEvents.uuidToInts(destroyTarget.uuid()));
+        UUID target = destroyTarget != null ? destroyTarget.uuid() : destroyTargetUUID;
+        if (target != null) tag.putIntArray("Target", CustomBossEvents.uuidToInts(target));
     }
 
     /** 청크 패킷/갱신: 바닐라 getUpdateTag = saveCustomOnly(Target). */
