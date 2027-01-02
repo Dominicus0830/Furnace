@@ -101,12 +101,14 @@ public abstract class AbstractHorse extends Animal {
 
     public void setEating(boolean v) { setFlag(FLAG_EATING, v); }
 
-    /** AbstractHorse.checkLeashDistance: 6칸 넘게 당기면 풀을 뜯다가 멈춘다(PathfinderMob 의 5칸 제한은 부르지 않는다). */
+    /** AbstractHorse.onElasticLeashPull: 당겨지면 풀 뜯기를 멈춘다. */
     @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
-        if (dist > 6.0F && isEating()) setEating(false);
-        return true;
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+        if (isEating()) setEating(false);
     }
+
+    @Override public boolean supportQuadLeash() { return true; }
 
     public boolean isStanding() { return getFlag(FLAG_STANDING); }
 

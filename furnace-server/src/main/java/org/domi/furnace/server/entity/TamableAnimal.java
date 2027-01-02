@@ -55,15 +55,8 @@ public abstract class TamableAnimal extends Animal {
 
     protected void applyTamingSideEffects() {}
 
-    /** TamableAnimal.checkLeashDistance(bul:64): 앉은 자세면 당기지 않고, 10칸 넘으면 끊는다. */
-    @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
-        if (isInSittingPose()) {
-            if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
-            return false;
-        }
-        return super.checkLeashDistance(holder, dist);
-    }
+    /** TamableAnimal.canBeLeashed. */
+    @Override public boolean canBeLeashed() { return true; }
 
     public boolean isInSittingPose() { return ((Byte) entityData.get(DATA_FLAGS_ID) & 1) != 0; }
 

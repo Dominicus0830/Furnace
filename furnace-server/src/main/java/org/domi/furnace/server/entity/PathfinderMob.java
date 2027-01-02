@@ -36,11 +36,11 @@ public abstract class PathfinderMob extends Mob {
         return false;
     }
 
-    /** PathfinderMob.checkLeashDistance(btw:56): 끈에 매이면 붙잡은 쪽 둘레 5칸으로 제한한다. */
+    /** PathfinderMob.whenLeashedTo: 붙잡은 쪽 둘레(당기기 시작하는 거리 - 1)를 활동 구역으로 둔다. */
     @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
-        restrictTo(new Pos((int) Math.floor(holder.x()), (int) Math.floor(holder.y()), (int) Math.floor(holder.z())), 5);
-        return true;
+    public void whenLeashedTo(Rider holder) {
+        restrictTo(new Pos((int) Math.floor(holder.x()), (int) Math.floor(holder.y()), (int) Math.floor(holder.z())), (int) leashElasticDistance() - 1);
+        super.whenLeashedTo(holder);
     }
 
     protected boolean shouldStayCloseToLeashHolder() { return true; }
@@ -49,7 +49,7 @@ public abstract class PathfinderMob extends Mob {
 
     /** closeRangeLeashBehaviour(btw:44): 가까울 때 붙잡은 쪽 쪽으로 걷는다(패닉 중이면 제외). */
     @Override
-    protected void closeRangeLeashBehaviour(Rider holder) {
+    public void closeRangeLeashBehaviour(Rider holder) {
         super.closeRangeLeashBehaviour(holder);
         if (shouldStayCloseToLeashHolder() && !isPanicking()) {
             goalSelector.enableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
