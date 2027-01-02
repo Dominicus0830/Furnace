@@ -28,7 +28,6 @@ import org.domi.furnace.server.net.protocol.login.LoginStart;
 import org.domi.furnace.server.net.protocol.login.LoginSuccess;
 import org.domi.furnace.server.net.protocol.login.SetCompression;
 import org.domi.furnace.server.net.protocol.play.AddEntity;
-import org.domi.furnace.server.net.protocol.play.AddExperienceOrb;
 import org.domi.furnace.server.net.protocol.play.Animate;
 import org.domi.furnace.server.net.protocol.play.AwardStats;
 import org.domi.furnace.server.net.protocol.play.BlockChangedAck;
@@ -180,7 +179,6 @@ class PacketClassIdsTest {
             row(BundleDelimiter.class, "ID", "game", PacketDirection.CLIENTBOUND, "bundle_delimiter"),
             row(AddEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
             row(SpawnEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
-            row(AddExperienceOrb.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_experience_orb"),
             row(Animate.class, "ID", "game", PacketDirection.CLIENTBOUND, "animate"),
             row(AwardStats.class, "ID", "game", PacketDirection.CLIENTBOUND, "award_stats"),
             row(BlockChangedAck.class, "ID", "game", PacketDirection.CLIENTBOUND, "block_changed_ack"),

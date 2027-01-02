@@ -50,7 +50,7 @@ class PotionMobEventHooksTest {
     }
 
     private static ThrownPotion potion(Lvl level, String item, String content, double x, double z) {
-        var p = new ThrownPotion(level, level.nextEntityId());
+        var p = ThrownPotion.forItem(level, item(item));
         p.setItem(ItemTools.with(item(item), "minecraft:potion_contents", Map.of("potion", "minecraft:" + content)));
         return put(level, p, x, z);
     }

@@ -189,7 +189,7 @@ class SpecialRecipesTest {
         var recipe = new Recipe.SmithingTransform(null, null, null,
                 new Recipe.Result(org.domi.furnace.server.data.ResourceId.parse("minecraft:netherite_sword"), 1, patch));
         ItemStack base = ItemTools.with(ItemTools.with(item("diamond_sword"), "minecraft:damage", 5), "minecraft:repair_cost", 3);
-        ItemStack out = recipe.assemble(item("netherite_upgrade_smithing_template"), base, item("netherite_ingot"), rm.context(), null);
+        ItemStack out = recipe.assemble(item("netherite_upgrade_smithing_template"), base, item("netherite_ingot"), rm.context());
         assertEquals("minecraft:netherite_sword", name(out));
         assertEquals(7, ItemTools.component(out, "minecraft:repair_cost"), "결과의 패치가 밑감 것을 덮는다");
         assertEquals(5, ItemTools.component(out, "minecraft:damage"), "나머지 밑감 컴포넌트는 남는다");

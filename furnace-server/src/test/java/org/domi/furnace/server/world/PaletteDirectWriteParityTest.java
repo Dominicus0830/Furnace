@@ -143,7 +143,7 @@ class PaletteDirectWriteParityTest {
     static ChunkSnapshot flattened(ChunkSnapshot snap) {
         ChunkSnapshot.Section[] src = snap.sections(), out = new ChunkSnapshot.Section[src.length];
         for (int i = 0; i < src.length; i++) out[i] = new ChunkSnapshot.Section(src[i].nonAirCount(), src[i].packetNonEmpty(), src[i].blocks().clone(), src[i].biomes().clone());
-        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), out,
+        return new ChunkSnapshot(snap.chunkX(), snap.chunkZ(), snap.heightmap(), snap.worldSurfaceHeightmap(), snap.noLeavesHeightmap(), out,
                 snap.blockEntities(), snap.save(), snap.light());
     }
 
