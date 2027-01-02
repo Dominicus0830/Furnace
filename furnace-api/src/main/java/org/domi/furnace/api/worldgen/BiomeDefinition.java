@@ -32,13 +32,14 @@ import java.util.OptionalInt;
  * @param creatureSpawnProbability 청크 생성 때 동물이 나올 확률(0 이상 1 미만, 바닐라 기본 0.1)
  * @param spawners         종류별 스폰 목록(자연 스폰이 이 목록을 가중치로 고른다)
  * @param spawnCosts       몹 종류별 스폰 비용(밀집 제한용, 바닐라 spawn_costs)
+ * @param dryFoliageColor  마른 잎(낙엽 더미 등) 색 고정값(없으면 온도·강수량으로 계산, 1.21.5+)
  */
 public record BiomeDefinition(
         boolean hasPrecipitation, float temperature, TemperatureModifier temperatureModifier, float downfall,
         int fogColor, int waterColor, int waterFogColor, int skyColor,
         OptionalInt foliageColor, OptionalInt grassColor, GrassColorModifier grassColorModifier,
         AmbientParticle ambientParticle, String ambientSound, MoodSound moodSound, AdditionsSound additionsSound, List<WeightedMusic> music, float musicVolume,
-        float creatureSpawnProbability, Map<SpawnCategory, List<Spawner>> spawners, Map<String, SpawnCost> spawnCosts) {
+        float creatureSpawnProbability, Map<SpawnCategory, List<Spawner>> spawners, Map<String, SpawnCost> spawnCosts, OptionalInt dryFoliageColor) {
 
     public enum TemperatureModifier {
         NONE("none"), FROZEN("frozen");
@@ -164,6 +165,7 @@ public record BiomeDefinition(
         b.creatureSpawnProbability = creatureSpawnProbability;
         spawners.forEach((k, v) -> b.spawners.put(k, new ArrayList<>(v)));
         b.spawnCosts.putAll(spawnCosts);
+        b.dryFoliageColor = dryFoliageColor;
         return b;
     }
 
@@ -175,7 +177,7 @@ public record BiomeDefinition(
         TemperatureModifier temperatureModifier = TemperatureModifier.NONE;
         float downfall = 0.4f;
         int fogColor = 12638463, waterColor = 4159204, waterFogColor = 329011, skyColor = 7907327;
-        OptionalInt foliageColor = OptionalInt.empty(), grassColor = OptionalInt.empty();
+        OptionalInt foliageColor = OptionalInt.empty(), grassColor = OptionalInt.empty(), dryFoliageColor = OptionalInt.empty();
         GrassColorModifier grassColorModifier = GrassColorModifier.NONE;
         AmbientParticle ambientParticle;
         String ambientSound;
@@ -206,6 +208,8 @@ public record BiomeDefinition(
         public Builder skyColor(int rgb) { skyColor = rgb; return this; }
 
         public Builder foliageColor(int rgb) { foliageColor = OptionalInt.of(rgb); return this; }
+
+        public Builder dryFoliageColor(int rgb) { dryFoliageColor = OptionalInt.of(rgb); return this; }
 
         public Builder grassColor(int rgb) { grassColor = OptionalInt.of(rgb); return this; }
 
@@ -248,7 +252,7 @@ public record BiomeDefinition(
         public BiomeDefinition build() {
             return new BiomeDefinition(hasPrecipitation, temperature, temperatureModifier, downfall, fogColor, waterColor, waterFogColor,
                     skyColor, foliageColor, grassColor, grassColorModifier, ambientParticle, ambientSound, moodSound, additionsSound, music, musicVolume,
-                    creatureSpawnProbability, spawners, spawnCosts);
+                    creatureSpawnProbability, spawners, spawnCosts, dryFoliageColor);
         }
     }
 }
