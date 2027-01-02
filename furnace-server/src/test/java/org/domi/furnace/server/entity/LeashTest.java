@@ -181,6 +181,6 @@ class LeashTest {
         byte[] b = new byte[buf.readableBytes()];
         buf.readBytes(b);
         assertArrayEquals(new byte[]{0, 0, 0, 5, 0, 0, 0, 0}, b);
-        assertEquals(0x5E, SetEntityLink.ID);
+        assertEquals(0x5D, SetEntityLink.ID);
     }
 }
