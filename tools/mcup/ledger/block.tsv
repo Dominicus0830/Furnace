@@ -269,6 +269,8 @@ e386d6aaf9f3	27c33bed8af5	옮김	이름	block.entity.SignBlockEntity#executeClic
 52170e4511cd	0410845cbc2b	옮김	이름	block.entity.SignBlockEntity#saveAdditional
 9ffac75a95a4	953c45633d90	옮김	이름	block.entity.SignText#<clinit>
 09b65c94ae3e	8968872bb0f5	옮김	이름	block.entity.SignText#hasAnyClickCommands
+08eef61f5c80	78aa7167a3e8	옮김	사람	block.entity.SkullBlockEntity
+b4eac8f6a5c5	546d943b7c0d	옮김	사람	block.entity.SkullBlockEntity
 41e9d21abe25	20286d0270e4	옮김	이름	block.entity.SkullBlockEntity#removeComponentsFromTag
 b7be39a0712f	cd1b64259499	옮김	이름	block.entity.SkullBlockEntity#saveAdditional
 45b1297c15e1	59986c2a6152	옮김	이름	block.entity.SpawnerBlockEntity
@@ -988,8 +990,6 @@ c502ea6b7051	35c807fa49e6	옮김	사람	entity.Entity
 94cac93430b6	15121cd4012b	옮김	사람	item.FuelRegistry
 dadd2feb2f10	8ee52430150f	옮김	사람	item.FuelRegistry
 fcd5a8076db7	9ca225e2738c	옮김	사람	item.FuelRegistry
-6548f795d08b	be984949f1fb	옮김	사람	item.ProfileFill
-d04b540847c2	29e276c0b152	옮김	이름	item.ProfileFill#<clinit>
 7947a841d0dc	b73bb90afff2	옮김	사람	map.MapColor#colorFromPackedId
 06afdbfbba22	972383ed1250	옮김	사람	world.BlockStateKey
 27ba5137872b	cf06ea2f2567	옮김	사람	world.BlockStateKey
@@ -1096,6 +1096,19 @@ fc37662a953c	b446eba46ac3	표	사람	tables
 fd8a0931abc2	8ac51977a29a	표	사람	tables
 fe8294cb125a	00fdb2b245f1	표	사람	tables
 ffa9775c37a0	1e436a6b6965	표	사람	tables
+09d325b1b15e	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2ad6dfa1356c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2b812df99ee3	-	해당없음	사람	1.21.10 에서 사라져 정리함
+45f1f8db20dd	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4d0ad09a61bd	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4e4f5f6ac96c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+62e3fcdab9e1	-	해당없음	사람	1.21.10 에서 사라져 정리함
+6548f795d08b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+726cbd194cd1	-	해당없음	사람	1.21.10 에서 사라져 정리함
+790eb573c3f7	-	해당없음	사람	1.21.10 에서 사라져 정리함
+855ee3005038	-	해당없음	사람	1.21.10 에서 사라져 정리함
+addf5b5e59aa	-	해당없음	사람	1.21.10 에서 사라져 정리함
+d04b540847c2	-	해당없음	사람	1.21.10 에서 사라져 정리함
 8fd5506c1052	a227d3f3474e	해당없음	사람	가림 모양 캐시(서버 상태 표가 대신한다)
 0254c1ab3697	2c6840e6c717	해당없음	사람	가림 판정 캐시(서버 상태 표가 대신한다)
 90db810e9eb6	de0a0799574d	해당없음	사람	가림 판정 캐시(서버 상태 표가 대신한다)

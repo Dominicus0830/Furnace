@@ -96,6 +96,8 @@ public final class PlainTextSerializer {
             case Content.Nbt n -> {
                 if (dynamic == DynamicMode.DESCRIBE) sb.append(n.path());
             }
+            case Content.Sprite sp -> sb.append(sp.description());
+            case Content.PlayerHead ph -> sb.append(ph.description());
         }
         for (Text c : t.children()) append(c, sb);
     }

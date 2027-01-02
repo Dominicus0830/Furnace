@@ -62,7 +62,8 @@ class StoredUserListTest {
         String json = Files.readString(bans.getFile());
         assertTrue(json.contains("\"created\": \"" + BanListEntry.formatDate(created) + "\""), json);
         assertTrue(json.contains("\"expires\": \"forever\""));
-        assertTrue(json.contains("\"reason\": \"Banned by an operator.\""));
+        assertTrue(json.contains("\"reason\": \"griefing\""));
+        assertEquals(1, json.split("\"reason\"", -1).length - 1, "까닭이 없는 밴은 reason 칸을 쓰지 않는다(1.21.9)");
         assertTrue(json.contains("\"source\": \"(Unknown)\""));
         assertNotNull(bans.get(ALEX));
         assertNull(bans.get(STEVE), "기한 지난 밴은 조회 시 제거");

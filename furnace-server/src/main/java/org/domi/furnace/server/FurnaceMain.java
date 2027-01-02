@@ -776,7 +776,7 @@ public final class FurnaceMain {
                     // 로더를 닫기 전에. Paper 가 비동기 작업을 기다리는 시간(5초)만큼
                     var busy = org.domi.furnace.server.plugin.PluginThreads.awaitBusy(5_000);
                     if (!busy.isEmpty()) log.warn(Lang.t("stop.plugin-threads", String.join(", ", busy)));
-                    core.closeProfileFill();
+                    core.closeProfileLookups();
                     profileCache.saveOnStop();
                     core.plugins().pluginsImpl().closeAll();
                     core.plugins().close();

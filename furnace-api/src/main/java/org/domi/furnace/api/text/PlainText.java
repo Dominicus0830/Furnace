@@ -30,6 +30,8 @@ final class PlainText {
             case Content.Score s -> { }
             case Content.Selector s -> sb.append(s.pattern());
             case Content.Nbt n -> { }
+            case Content.Sprite sp -> sb.append(sp.description());
+            case Content.PlayerHead ph -> sb.append(ph.description());
         }
         for (Text c : t.children()) append(c, sb, locale);
     }
