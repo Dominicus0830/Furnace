@@ -325,8 +325,15 @@ public final class NaturalSpawner {
         int[] sp = level.sharedSpawnPos();
         double dx = pos.x() + 0.5 - (sp[0] + 0.5), dy = pos.y() - (sp[1] + 0.5), dz = pos.z() + 0.5 - (sp[2] + 0.5);
         if (dx * dx + dy * dy + dz * dz < minSpawnPoint * minSpawnPoint) return false;
-        // 바닐라 ddh.a(aqu,duy,jd$a,double): 같은 청크이거나 그 칸 청크가 엔티티 틱(isNaturalSpawningAllowed). 보더는 청크 단위로만 본다(RegionLevel.tickBlocks)
-        return cx == (pos.x() >> 4) && cz == (pos.z() >> 4) || level.isNaturalSpawningAllowed(pos.x() >> 4, pos.z() >> 4);
+        // 같은 청크이거나, 그 칸 청크가 엔티티 틱이고 청크 전체가 월드 보더 안(canSpawnEntitiesInChunk)
+        int tx = pos.x() >> 4, tz = pos.z() >> 4;
+        return cx == tx && cz == tz || level.isNaturalSpawningAllowed(tx, tz) && chunkWithinBorder(level, tx, tz);
+    }
+
+    /** WorldBorder.isWithinBounds(ChunkPos): 청크의 두 모서리 블록이 모두 보더 안. */
+    private static boolean chunkWithinBorder(ChunkLevel level, int cx, int cz) {
+        double[] b = level.borderBounds();
+        return (cx << 4) >= b[0] && (cz << 4) >= b[1] && (cx << 4) + 15 < b[2] && (cz << 4) + 15 < b[3];
     }
 
     /** 바닐라 spawnCategoryForPosition(종류, 월드, 자리): 상한 셈 없이 이 자리에서 한 번(디버그 명령·플러그인). 자리를 가진 스레드에서. */
