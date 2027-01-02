@@ -717,6 +717,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * completeUsingItem. Paper 의 실시간 먹기 보정(nanoTime)은 하지 않는다 — 틱 기준이 바닐라다.
      */
     private void tickUsingItem(ItemStack s) {
+        if (this instanceof Mob mob && org.domi.furnace.server.item.ItemTools.itemName(s).equals("minecraft:crossbow")) {   // CrossbowItem.onUseTick: 다 당기면 장전
+            Crossbow.releaseUsing(mob, getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND, MobItemUse.duration(s) - useItemRemaining);
+        }
         Consumables.useTick(ItemUser.of(this), s, useItemRemaining);
         if (--useItemRemaining == 0 && !MobItemUse.useOnRelease(s)) {
             useItemRemaining = 0;

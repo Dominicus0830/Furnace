@@ -70,7 +70,7 @@ public final class Consuming {
             p.stopUsingItem();
             return;
         }
-        RangedWeapons.onUseTick(p, region == null ? null : region.level(), s, p.usingTicks);   // 쇠뇌 장전 소리
+        if (region != null && RangedWeapons.isCrossbow(s)) region.tickCrossbow(p);   // 쇠뇌 장전 소리·장전
         if (--p.usingTicks == 0 && !MobItemUse.useOnRelease(s)) complete(p, region);
     }
 

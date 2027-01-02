@@ -452,7 +452,7 @@ class CombatEventHooksTest {
         for (int want : new int[] {-1, 0, 1}) {
             answer[0] = want;
             var actor = new org.domi.furnace.server.block.PlayerActor(p, item("crossbow", 1), p.inventory().get(45), 0);
-            RangedWeapons.crossbowRelease(level, actor, p, 0, 0);
+            RangedWeapons.onUseTick(p, level, actor, 0, actor.itemInHand(0), 72000 - 25);
             assertEquals(want >= 0, RangedWeapons.isCharged(actor.itemInHand(0)));
             assertEquals(want == 1 ? 2 : 3, actor.itemInHand(1).count());
         }

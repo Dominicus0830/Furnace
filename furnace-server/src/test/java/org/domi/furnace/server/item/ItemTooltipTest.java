@@ -161,7 +161,7 @@ class ItemTooltipTest {
         ItemStack rocket = ItemTools.with(stack("minecraft:firework_rocket"), "minecraft:fireworks", Map.of("flight_duration", 2, "explosions", List.of(boom)));
         List<Text> l = lines(rocket, NORMAL);
         assertEquals("item.minecraft.firework_rocket.flight", key(l.get(1)));
-        assertEquals("item.minecraft.firework_star.shape.star", key(l.get(2)));
+        assertEquals("item.minecraft.firework_rocket.single_star", key(l.get(2)));
         assertEquals("  ", l.get(3).literal());
         Text colors = l.get(3).children().get(0);
         assertEquals("item.minecraft.firework_star.red", key(colors.children().get(0)));
