@@ -116,7 +116,7 @@ public final class ItemEffects {
             if (named == null) return false;
             named.entity().setCustomName(named.name());
             if (named.persistent() && named.entity() instanceof Mob m) m.setPersistenceRequired();
-            if (!p.vitals().isCreative()) {
+            if (!p.vitals().instabuild()) {
                 var inv = p.inventory();
                 inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
             }
@@ -152,7 +152,7 @@ public final class ItemEffects {
         baby.moveTo(target.x(), target.y(), target.z(), 0.0F, 0.0F);
         level.addFreshEntityWithPassengers(baby.spawnReason("SPAWNER_EGG"));
         baby.applyComponentsFromItemStack(held);
-        if (!p.vitals().isCreative()) {
+        if (!p.vitals().instabuild()) {
             var inv = p.inventory();
             inv.update(hand == 0 ? inv.heldWindowSlot() : 45, held, held.withCount(held.count() - 1));
         }

@@ -214,7 +214,7 @@ public class Painting extends HangingEntity {
     public void dropItem(Targetable attacker) {
         if (!level.gameRule("doEntityDrops")) return;
         playSound("minecraft:entity.painting.break", 1.0F, 1.0F);
-        if (attacker instanceof Player p && p.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE) return;
+        if (attacker instanceof Player p && p.hasInfiniteMaterials()) return;
         spawnItem(new ItemStack(ItemContext.id("minecraft:item", "minecraft:painting"), 1));
     }
 
