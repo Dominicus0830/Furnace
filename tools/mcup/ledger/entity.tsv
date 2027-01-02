@@ -1652,7 +1652,6 @@ ce25e511783c	192ca731ccda	옮김	이름	entity.Phantom$PhantomAttackStrategyGoal
 5b7c385179bb	ccbb755230d5	옮김	사람	entity.Pig
 788e4a0d4abe	fc9f1f70e668	옮김	사람	entity.Pig
 b18abb835764	117238def646	옮김	사람	entity.Pig#<init>
-274771ce45f1	fd5861aed596	옮김	이름	entity.Pig#addAdditionalSaveData
 659322883182	28f5249d8b13	옮김	사람	entity.Pig#addAdditionalSaveData
 374199815799	091bdbfafd52	옮김	사람	entity.Pig#applyImplicitComponents
 833883f28ed6	25a75ee39760	옮김	사람	entity.Pig#applyImplicitComponents
@@ -1665,15 +1664,8 @@ d6f28113cfca	b62937cec8c6	옮김	사람	entity.Pig#componentValue
 400be94c6254	68329a0252d6	옮김	사람	entity.Pig#getBreedOffspring
 47809f574f12	7d14e2611165	옮김	사람	entity.Pig#getEquipSound
 cc9ab8f9bef5	507acfd9d9d6	옮김	사람	entity.Pig#interact
-e5a7f2f79c66	21600407931e	옮김	이름	entity.Pig#readAdditionalSaveData
 e85c14f563d9	d5920e2a89b6	옮김	사람	entity.Pig#readAdditionalSaveData
 aa19bb4478a2	faa66729ca78	옮김	사람	entity.Pig#setVariant
-b18abb835764	2d11ee6475c8	옮김	이름	entity.Pig#<init>
-27345327c913	7d465cd163ad	옮김	사람	entity.Pig#createAttributes
-315e8e6beb64	6fd16a1af9f9	옮김	이름	entity.Pig#defineSynchedData
-400be94c6254	eda746b30493	옮김	이름	entity.Pig#getBreedOffspring
-cc9ab8f9bef5	23fc4783a741	옮김	사람	entity.Pig#interact
-b109c07eedea	d1093033d0c6	옮김	이름	entity.Pig#isSaddled
 e2b0b976a75d	0e48ae2ed5b9	옮김	사람	entity.Pig#thunderHit
 c2b5055cdde0	f6b2958ca91b	옮김	사람	entity.Piglin
 9604d15fc738	4c439f681a45	옮김	이름	entity.Piglin#<init>
@@ -2114,17 +2106,6 @@ c89717684a35	56c03fa1bd9e	옮김	이름	entity.Strider#getBreedOffspring
 48f9d1b197e5	125ae036d5b2	옮김	사람	entity.Strider#getEquipSound
 c59c4dce651a	b0533a7cc5cf	옮김	사람	entity.Strider#interact
 dfb8184f98c2	619b1a74dabf	옮김	사람	entity.Strider#spawnJockey
-edd97775ea00	22217aff990d	옮김	이름	entity.Strider#<clinit>
-9ba3b5131e4b	cc9a268cc00e	옮김	이름	entity.Strider#<init>
-698a4166e444	742be4ed0cbe	옮김	사람	entity.Strider#checkFallDamage
-1ffc2aa5d3cc	adea8682bb5f	옮김	사람	entity.Strider#createAttributes
-3c2136fc83a8	eb9d71e7c1ae	옮김	이름	entity.Strider#defineSynchedData
-b59c96548cd4	c0f1caccbbb8	옮김	이름	entity.Strider#finalizeSpawn
-1bc73c74b474	886d33b8f2ae	옮김	이름	entity.Strider#floatStrider
-c89717684a35	56c03fa1bd9e	옮김	이름	entity.Strider#getBreedOffspring
-c59c4dce651a	2efe077d4cad	옮김	사람	entity.Strider#interact
-33ceba6b9a46	d1093033d0c6	옮김	이름	entity.Strider#isSaddled
-dfb8184f98c2	8dc73921e821	옮김	이름	entity.Strider#spawnJockey
 f7aa8fd9958f	2bc834727e5e	옮김	사람	entity.Strider#tick
 9ed526f5adb7	ee31ef53f5c7	옮김	사람	entity.Tadpole#<init>
 194eaa28471c	99c9e041604e	옮김	이름	entity.Tadpole#addAdditionalSaveData
@@ -2233,14 +2214,6 @@ a4ac212a5de4	774a08b07f6e	옮김	사람	entity.Turtle#addAdditionalSaveData
 4c78eac1b6f1	cdfc23aed6c0	옮김	사람	entity.Turtle#readAdditionalSaveData
 9754d91ca9e5	23736e4fea94	옮김	이름	entity.Turtle#readAdditionalSaveData
 d281379fb6d4	5abcab7451e9	옮김	사람	entity.Turtle#setHomePos
-babd2dac9243	235656ffb2bb	옮김	이름	entity.Turtle#getHomePos
-4f6a26ccb1d8	d0ffef28fd57	옮김	이름	entity.Turtle#getTravelPos
-475420846f50	454a66a79789	옮김	이름	entity.Turtle#getWalkTargetValue
-d0ae9f30ee5d	8b0fbcc01b88	옮김	이름	entity.Turtle#isGoingHome
-9754d91ca9e5	23736e4fea94	옮김	이름	entity.Turtle#readAdditionalSaveData
-06e045401c3b	af1e3e629677	옮김	이름	entity.Turtle#setGoingHome
-d281379fb6d4	fab6c1b776f7	옮김	이름	entity.Turtle#setHomePos
-4f634300e2d4	c144d3fd986a	옮김	이름	entity.Turtle#setTravelPos
 979c37bcfb30	3a605a3d5141	옮김	사람	entity.Turtle#thunderHit
 8fea7b5d3238	94500b6746a0	옮김	사람	entity.Turtle#travel
 31acb52dcba1	402618afe04b	옮김	사람	entity.Turtle$TurtleBreedGoal#breed
@@ -2806,6 +2779,7 @@ cd50ccd52b1a	dad3e691a742	표	사람	tables
 0ee42cc380fd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0f8699b9e700	-	해당없음	사람	1.21.8 에서 사라져 정리함
 14163f7c8ddb	-	해당없음	사람	1.21.8 에서 사라져 정리함
+14e4cf908555	-	해당없음	사람	1.21.8 에서 사라져 정리함
 169f6d7e11aa	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b052f6d9b66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b269754fc76	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2816,6 +2790,7 @@ cd50ccd52b1a	dad3e691a742	표	사람	tables
 25631e0fc2d5	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2659fe2a56f3	-	해당없음	사람	1.21.8 에서 사라져 정리함
 26a96d37519d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+274771ce45f1	-	해당없음	사람	1.21.8 에서 사라져 정리함
 28765a0ef8fd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2bad7e1fd8ff	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2e95106a9b3a	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2897,6 +2872,7 @@ c36dfd8a4ab4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c4677fc0e005	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c4bde354a4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c567e7cf304c	-	해당없음	사람	1.21.8 에서 사라져 정리함
+c59b6af3cd53	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c6018940d7dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c64d2e74910c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 c824c3c4537b	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2909,6 +2885,8 @@ d8711a50ad6a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d8c0f5842de4	-	해당없음	사람	1.21.8 에서 사라져 정리함
 da70647708b7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e26e88fc0766	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e2898c3f2e5b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e5a7f2f79c66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e5f765828e6e	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e99dcd45b669	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ec3ffb46f49b	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -2917,23 +2895,6 @@ f318b1a05e6a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f6019c7479ce	-	해당없음	사람	1.21.8 에서 사라져 정리함
 fa172df406a8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 fa7abeb8a9ba	-	해당없음	사람	1.21.8 에서 사라져 정리함
-074d47420457	-	해당없음	사람	1.21.8 에서 사라져 정리함
-0eb868b2deb8	-	해당없음	사람	1.21.8 에서 사라져 정리함
-14e4cf908555	-	해당없음	사람	1.21.8 에서 사라져 정리함
-1b052f6d9b66	-	해당없음	사람	1.21.8 에서 사라져 정리함
-1b53e3747e1f	-	해당없음	사람	1.21.8 에서 사라져 정리함
-274771ce45f1	-	해당없음	사람	1.21.8 에서 사라져 정리함
-7df763250757	-	해당없음	사람	1.21.8 에서 사라져 정리함
-8a2666c4bfe9	-	해당없음	사람	1.21.8 에서 사라져 정리함
-8fdc3acf4e24	-	해당없음	사람	1.21.8 에서 사라져 정리함
-a58e7e6284b2	-	해당없음	사람	1.21.8 에서 사라져 정리함
-c36dfd8a4ab4	-	해당없음	사람	1.21.8 에서 사라져 정리함
-c4bde354a4b8	-	해당없음	사람	1.21.8 에서 사라져 정리함
-c59b6af3cd53	-	해당없음	사람	1.21.8 에서 사라져 정리함
-c6018940d7dd	-	해당없음	사람	1.21.8 에서 사라져 정리함
-c824c3c4537b	-	해당없음	사람	1.21.8 에서 사라져 정리함
-e2898c3f2e5b	-	해당없음	사람	1.21.8 에서 사라져 정리함
-e5a7f2f79c66	-	해당없음	사람	1.21.8 에서 사라져 정리함
 45460b10e1eb	476759fd02c3	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 eef90c52dd82	44f2233860f1	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 3e198352d103	24ddd656b58d	해당없음	사람	Furnace 는 버섯소 종류를 이름 문자열로 들고 버섯은 전리품 표가 준다
