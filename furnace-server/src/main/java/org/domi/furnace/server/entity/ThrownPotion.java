@@ -82,7 +82,7 @@ public abstract class ThrownPotion extends ThrowableProjectile {
         boolean shown;
         if (Consuming.isWaterPotion(stack)) shown = applyWater(hit);
         else if (this instanceof Lingering) shown = makeCloud(stack, hit);
-        else shown = applySplash(effects, hit);
+        else shown = applySplash(stack, effects, hit);
         if (shown) {
             int color = Consuming.potionColor(stack);
             boolean instant = org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_contents") instanceof java.util.Map<?, ?> pc
@@ -93,7 +93,7 @@ public abstract class ThrownPotion extends ThrowableProjectile {
     }
 
     /**
-     * makeAreaOfEffectCloud: 반경 3, 사용마다 -0.5, 대기 10틱, 틱마다 -반경/지속. 구름은 물약 내용물(물약 + 사용자 지정 효과·색)을 그대로 받고 기본 물약 효과의 1/4 지속은 구름이 센다.
+     * makeAreaOfEffectCloud: 반경 3, 사용마다 -0.5, 대기 10틱, 틱마다 -반경/지속. 구름은 물약 내용물(물약 + 사용자 지정 효과·색)과 지속 시간 배율(지속 물약 아이템 0.25)을 받는다.
      * Paper: 효과가 없는 물약의 구름은 플러그인이 허락하거나 효과를 넣어야 월드에 들어간다. 돌려주는 값은 취소되지 않았는가.
      */
     private boolean makeCloud(ItemStack stack, Hit hit) {
@@ -102,6 +102,8 @@ public abstract class ThrownPotion extends ThrowableProjectile {
         Targetable owner = getOwner();
         if (owner instanceof LivingEntity) cloud.setOwner(owner);
         cloud.setRadius(3.0F);
+        cloud.setDuration(600);
+        if (org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_duration_scale") instanceof Number n) cloud.setPotionDurationScale(n.floatValue());
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.durationTicks());
@@ -136,8 +138,8 @@ public abstract class ThrownPotion extends ThrowableProjectile {
             else ((LivingEntity) r).hurtByVia(INDIRECT_MAGIC, 1.0F, owner, this);
         }
         for (Rider r : use.extinguish()) {
-            if (r instanceof Player p) p.runOnOwner(p::clearFire);
-            else ((LivingEntity) r).clearFire();
+            if (r instanceof Player p) p.runOnOwner(() -> PlayerFire.extinguishFire(p, level));
+            else ((LivingEntity) r).extinguishFire();
         }
         for (Rider r : use.rehydrate()) if (r instanceof Axolotl a) a.rehydrate();
         return true;
@@ -151,18 +153,23 @@ public abstract class ThrownPotion extends ThrowableProjectile {
             org.domi.furnace.server.effect.MobEffect.MINING_FATIGUE, org.domi.furnace.server.effect.MobEffect.INSTANT_DAMAGE, org.domi.furnace.server.effect.MobEffect.BLINDNESS,
             org.domi.furnace.server.effect.MobEffect.HUNGER, org.domi.furnace.server.effect.MobEffect.WEAKNESS, org.domi.furnace.server.effect.MobEffect.POISON);
 
-    /** applySplash: 상자 안 살아 있는 것(isAffectedByPotions, 4칸 안)마다 세기 1 − 거리/4, 직접 맞았으면 1. */
-    private boolean applySplash(java.util.List<MobEffectInstance> effects, Hit hit) {
-        AABB box = boundingBox().inflate(4.0, 2.0, 4.0);
-        Targetable direct = hit != null && hit.isEntity() ? hit.target() : null;
+    /**
+     * applySplash: 맞은 자리로 옮긴 상자에서 4×2×4 안 살아 있는 것(isAffectedByPotions)마다, 그 상자와 대상 상자(여유만큼 부풀림) 사이 거리가 4 안이면
+     * 세기 1 − 거리/4.
+     */
+    private boolean applySplash(ItemStack stack, java.util.List<MobEffectInstance> effects, Hit hit) {
+        AABB at = hit == null ? boundingBox() : boundingBox().move(hit.x() - x(), hit.y() - y(), hit.z() - z());
+        AABB box = at.inflate(4.0, 2.0, 4.0);
+        double margin = Math.max(0.0F, Math.min(0.3F, (tickCount - 2) / 20.0F));   // ProjectileUtil.computeMargin
+        float scale = org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:potion_duration_scale") instanceof Number n ? n.floatValue() : 1.0F;
         java.util.Map<Rider, Double> affected = new java.util.LinkedHashMap<>();
         for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, x -> ((LivingEntity) x).isAffectedByPotions())) {
-            double d = distSqr(e.x(), e.y(), e.z());
-            if (d < 16.0) affected.put(e, e == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0);
+            double d = boxDistSqr(at, e.boundingBox().inflate(margin, margin, margin));
+            if (d < 16.0) affected.put(e, 1.0 - Math.sqrt(d) / 4.0);
         }
         level.forEachPlayerIn(box, p -> {
-            double d = distSqr(p.x(), p.y(), p.z());
-            if (d < 16.0 && p.vitals().health() > 0.0F) affected.put(p, p == direct ? 1.0 : 1.0 - Math.sqrt(d) / 4.0);
+            double d = boxDistSqr(at, p.boundingBox().inflate(margin, margin, margin));
+            if (d < 16.0 && p.vitals().health() > 0.0F) affected.put(p, 1.0 - Math.sqrt(d) / 4.0);
         });
         var use = level.gameEvents().potionSplash(this, hit, affected);
         if (use == null) return false;
@@ -175,7 +182,7 @@ public abstract class ThrownPotion extends ThrowableProjectile {
                     applyInstant(r, mi, proximity, this, owner);
                     continue;
                 }
-                int dur = mi.duration() == MobEffectInstance.INFINITE_DURATION ? mi.duration() : (int) (proximity * mi.duration() + 0.5);
+                int dur = mi.duration() == MobEffectInstance.INFINITE_DURATION || mi.duration() == 0 ? mi.duration() : (int) (proximity * mi.duration() * scale + 0.5);
                 MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
                 if (n.endsWithin(20)) continue;
                 if (r instanceof Player p) p.vitals().addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
@@ -197,6 +204,14 @@ public abstract class ThrownPotion extends ThrowableProjectile {
         int harm = mi.effect().instantHarmAmount(le.effectHost(), mi.amplifier(), proximity);
         if (harm >= 0) { if (le.effectHost().effectTickAllowed(mi.effect(), mi.amplifier())) le.hurtByVia(INDIRECT_MAGIC, harm, owner, direct); }
         else mi.effect().applyInstantenousEffect(le.effectHost(), mi.amplifier(), proximity);
+    }
+
+    /** AABB.distanceToSqr(AABB): 두 상자 사이 가장 가까운 거리의 제곱(겹치면 0). */
+    private static double boxDistSqr(AABB a, AABB b) {
+        double dx = Math.max(Math.max(a.minX() - b.maxX(), b.minX() - a.maxX()), 0.0);
+        double dy = Math.max(Math.max(a.minY() - b.maxY(), b.minY() - a.maxY()), 0.0);
+        double dz = Math.max(Math.max(a.minZ() - b.maxZ(), b.minZ() - a.maxZ()), 0.0);
+        return dx * dx + dy * dy + dz * dz;
     }
 
     private double distSqr(double px, double py, double pz) { return (px - x()) * (px - x()) + (py - y()) * (py - y()) + (pz - z()) * (pz - z()); }

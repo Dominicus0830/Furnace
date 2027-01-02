@@ -90,16 +90,20 @@ public class Arrow extends AbstractArrow {
         setPotionFromItem(getPickupItem());
     }
 
-    /** 바닐라 Arrow.doPostHurtEffects: 물약 효과는 지속 시간 1/8(적어도 1틱), 사용자 지정 효과는 그대로. */
+    /** 바닐라 Arrow.doPostHurtEffects: 지속 시간에 줍는 아이템의 potion_duration_scale(없으면 1, 물약 화살은 0.125)을 곱한다(0·무한은 그대로, 최소 1). */
     @Override
     protected java.util.List<org.domi.furnace.server.effect.MobEffectInstance> hitEffects() {
+        float scale = org.domi.furnace.server.item.ItemTools.component(getPickupItem(), "minecraft:potion_duration_scale") instanceof Number n ? n.floatValue() : 1.0F;
         var out = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>(effects.size() + custom.size());
-        for (var e : effects) {
-            int duration = e.isInfiniteDuration() ? e.duration() : Math.max(e.duration() / 8, 1);
-            out.add(new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), duration, e.amplifier(), e.ambient(), e.visible()));
-        }
-        for (var e : custom) out.add(e.deepCopy());
+        for (var e : effects) out.add(scaled(e, scale));
+        for (var e : custom) out.add(scaled(e, scale));
         return out;
+    }
+
+    private static org.domi.furnace.server.effect.MobEffectInstance scaled(org.domi.furnace.server.effect.MobEffectInstance e, float scale) {
+        var copy = e.deepCopy();
+        if (e.isInfiniteDuration() || e.duration() == 0) return copy;
+        return new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), Math.max((int) Math.floor(e.duration() * scale), 1), e.amplifier(), e.ambient(), e.visible(), e.showIcon());
     }
 
     @Override

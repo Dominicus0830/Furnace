@@ -1361,6 +1361,12 @@ public abstract non-sealed class Entity implements Rider {
 
     public void clearFire() { setRemainingFireTicks(0); }
 
+    /** extinguishFire: 타고 있었으면 소리를 내고 끈다. */
+    public void extinguishFire() {
+        if (isOnFire()) playEntityOnFireExtinguishedSound();
+        clearFire();
+    }
+
     public boolean isOnFire() { return !fireImmune() && remainingFireTicks > 0; }
 
     /** Pose 번호(net.minecraft.world.entity.Pose 순서). */

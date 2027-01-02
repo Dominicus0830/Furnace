@@ -199,7 +199,8 @@ public class Creeper extends Monster {
         cloud.setRadius(2.5F);
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
-        cloud.setDuration(cloud.durationTicks() / 2);
+        cloud.setDuration(300);
+        cloud.setPotionDurationScale(0.25F);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.durationTicks());
         var list = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>();
         for (var e : effects) list.add(new org.domi.furnace.server.effect.MobEffectInstance(e));

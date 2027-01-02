@@ -125,6 +125,12 @@ public final class PlayerFire {
                 || level.isRainingAt(new Pos(Entity.floor(px), Entity.floor(p.boundingBox().maxY() + (py - p.y())), Entity.floor(pz)));
     }
 
+    /** Entity.extinguishFire: 타고 있었으면 소리를 내고 끈다. */
+    static void extinguishFire(Player p, ChunkLevel level) {
+        if (p.isOnFire()) extinguishedSound(p, level);
+        p.clearFire();
+    }
+
     private static void extinguishedSound(Player p, ChunkLevel level) {
         var r = level.random();
         Shields.playSoundExceptSelf(p, level, "minecraft:entity.generic.extinguish_fire", 0.7F, 1.6F + (r.nextFloat() - r.nextFloat()) * 0.4F);

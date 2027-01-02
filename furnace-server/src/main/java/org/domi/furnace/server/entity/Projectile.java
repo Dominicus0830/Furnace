@@ -491,4 +491,14 @@ public abstract class Projectile extends Entity {
         while (cur - old >= 180.0F) old += 360.0F;
         return old + (cur - old) * 0.2F;
     }
+
+    /** 투사체는 거품 기둥이 지금 속도에 더하기만 한다(상한 없음). */
+    @Override
+    public void onAboveBubbleCol(boolean down) { setDeltaMovement(vx(), vy() + (down ? -0.03 : 0.1), vz()); }
+
+    @Override
+    public void onInsideBubbleColumn(boolean down) {
+        setDeltaMovement(vx(), vy() + (down ? -0.03 : 0.06), vz());
+        resetFallDistance();
+    }
 }

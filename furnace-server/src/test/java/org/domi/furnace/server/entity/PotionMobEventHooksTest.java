@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.effect.MobEffect;
@@ -76,7 +77,9 @@ class PotionMobEventHooksTest {
             }
         };
         potion(level, "splash_potion", "poison", 0.5, 0.5).onHit(hit(near));
-        assertEquals(Map.of(near, 1.0, far, 0.5), seen, "직접 맞은 것은 1, 나머지는 1 − 거리/4, 갑옷 거치대는 없다");
+        assertEquals(Set.of(near, far), seen.keySet(), "갑옷 거치대는 없다");
+        assertEquals(1.0, seen.get(near), "상자가 겹치면 1");
+        assertEquals(1.0 - 1.425 / 4.0, seen.get(far), 1.0E-6, "1 − (물약 상자와 대상 상자 사이 거리)/4");
         assertFalse(near.hasEffect(MobEffect.POISON));
         assertEquals(450, added.getEffect(MobEffect.POISON).duration(), "900틱의 절반");
         assertEquals(List.of(2002), level.shown);

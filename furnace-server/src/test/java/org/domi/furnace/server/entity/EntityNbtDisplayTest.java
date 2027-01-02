@@ -282,14 +282,14 @@ class EntityNbtDisplayTest {
         particle.putString("type", "minecraft:dust");
         particle.putList("color", floats(1.0F, 0.5F, 0.0F));
         particle.putFloat("scale", 2.0F);
-        in.putCompound("Particle", particle);
+        in.putCompound("custom_particle", particle);
         NbtCompound pc = new NbtCompound();
         pc.putString("potion", "minecraft:poison");
         in.putCompound("potion_contents", pc);
         AreaEffectCloud cloud = (AreaEffectCloud) Entities.load(level, in);
         assertEquals(new ParticleOptions.Dust(0xFFFF7F00, 2.0F), cloud.getParticle());
         NbtCompound out = cloud.save();
-        NbtCompound p2 = (NbtCompound) out.tags().get("Particle");
+        NbtCompound p2 = (NbtCompound) out.tags().get("custom_particle");
         assertEquals("minecraft:dust", p2.tags().get("type"));
         assertEquals("minecraft:poison", ((NbtCompound) out.tags().get("potion_contents")).tags().get("potion"));
     }
