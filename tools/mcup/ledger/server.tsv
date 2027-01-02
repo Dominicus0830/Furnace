@@ -2,7 +2,7 @@
 65c264d47a3a	aa07466345c1	옮김	사람	FurnaceMain
 ccf72466ccbf	58e919f6727b	옮김	사람	FurnaceMain
 cee086dc77c2	8657b3298417	옮김	사람	FurnaceMain
-206ac1bf51a9	491e1157f925	옮김	주석	FurnaceMain#prepareSpawnArea
+206ac1bf51a9	491e1157f925	옮김	주석	FurnaceMain#prepareLevels
 e33915a0ae6b	454ad811bd0d	옮김	주석	FurnaceMain#startRemoteServices
 d75f8b83d048	3ad35c9a06e5	옮김	사람	FurnaceMain,world.WorldManager#createNow
 0f63ce28772d	1efcd3453c2d	옮김	사람	ServerCore
@@ -525,6 +525,8 @@ a219ec7b100f	af33b99e3555	해당없음	사람	등록부 조회 틀이고 결과�
 bae040a6e6fc	fe0d5e67fdef	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 c32a531698a6	f621407f6c86	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 d49662590134	bfe22dbcd5d4	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
+10262be50467	7f31faa59ff4	해당없음	사람	디버그·폭발 입자 패킷용 코덱 — net.protocol.play.ExplodePacket 이 직접 씀
+220fcc988a8b	00d1c7be2604	해당없음	사람	디버그·폭발 입자 패킷용 코덱 — net.protocol.play.ExplodePacket 이 직접 씀
 026f0889ed78	630d4bc95af2	해당없음	사람	레지스트리 객체 구조 재편이며 번호와 내용은 추출한 1.21.3 데이터가 정한다
 053c3019830e	911787c9d44c	해당없음	사람	레지스트리 객체 구조 재편이며 번호와 내용은 추출한 1.21.3 데이터가 정한다
 0544b784a069	c41864088d25	해당없음	사람	레지스트리 객체 구조 재편이며 번호와 내용은 추출한 1.21.3 데이터가 정한다
@@ -661,6 +663,8 @@ e655015beeb7	ceba9e1351de	해당없음	사람	바닐라 병렬 처리 도우미.
 f31109c11882	bbefbd9b43d4	해당없음	사람	바닐라 병렬 처리 도우미. Furnace 는 자체 실행기를 쓴다
 f4f9b7388640	120717c71730	해당없음	사람	바닐라 병렬 처리 도우미. Furnace 는 자체 실행기를 쓴다
 2800793b842d	d900b9c20935	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
+635f79a260a6	a17093f103a4	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
+a6eb7bbfc4a2	c331546ec532	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 a8b3e8ceac91	cc2dc6f6b16d	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 dae2cdc11c46	14fcee130e47	해당없음	사람	바닐라의 스레드 작업 줄이라 Furnace 에는 없다
 6ba714d09490	5655b8353ef6	해당없음	사람	번역 빠짐 검사 — 개발용

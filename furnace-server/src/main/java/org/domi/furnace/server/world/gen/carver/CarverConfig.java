@@ -85,6 +85,7 @@ public sealed interface CarverConfig permits CarverConfig.Cave, CarverConfig.Can
             float vrCenter = shape.get("vertical_radius_center_factor").getAsFloat();
             float vrDefault = shape.get("vertical_radius_default_factor").getAsFloat();
             int widthSmooth = shape.get("width_smoothness").getAsInt();
+            if (widthSmooth < 1) throw new IllegalArgumentException("width_smoothness must be positive: " + widthSmooth);
             return new Canyon(prob, yProv, yScale, lavaLevel,
                 vRot, thickness, distFactor, hrFactor, vrCenter, vrDefault, widthSmooth);
         }

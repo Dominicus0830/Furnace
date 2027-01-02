@@ -200,6 +200,14 @@ public final class WorldgenData {
     }
 
     /** biome의 temperature_modifier == "frozen" 여부(frozen_ocean, deep_frozen_ocean). */
+    /** 바이옴 JSON 의 has_precipitation 이 거짓이 아니면 참(1.21.9 의 Biome.shouldSnow 는 강수가 없는 바이옴에 눈을 놓지 않는다). */
+    public boolean biomeHasPrecipitation(String biomeName) {
+        JsonElement el = find(WorldgenPacks.Kind.BIOME, "worldgen/biome", biomeName);
+        if (el == null) return true;
+        JsonObject b = el.getAsJsonObject();
+        return !b.has("has_precipitation") || b.get("has_precipitation").getAsBoolean();
+    }
+
     public boolean biomeFrozenModifier(String biomeName) {
         return frozenModifierCache.computeIfAbsent(biomeName, n -> {
             // 플러그인 바이옴처럼 바닐라 JSON 이 없는 이름은 보정 없음(월드젠이 레지스트리 전체 이름을 훑는 곳이 있다)

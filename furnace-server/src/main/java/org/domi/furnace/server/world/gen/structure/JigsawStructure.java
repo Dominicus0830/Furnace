@@ -24,7 +24,7 @@ public final class JigsawStructure extends StructureType {
     private final HeightProvider startHeight;
     private final boolean useExpansionHack;
     private final Integer projectHeightmap;   // null = 투영 없음
-    private final int maxDistanceFromCenter;
+    private final int maxHorizontal, maxVertical;   // 바닐라 JigsawStructure.MaxDistance(1.21.9)
     private final int paddingBottom, paddingTop;
     private final boolean keepLiquids;
     private final List<JsonObject> poolAliases;
@@ -40,10 +40,17 @@ public final class JigsawStructure extends StructureType {
         projectHeightmap = j.has("project_start_to_heightmap")
             ? heightmap(j.get("project_start_to_heightmap").getAsString())
             : null;
-        maxDistanceFromCenter = StructureRegistry.range(j, "max_distance_from_center", 1, 128, 80);
+        // 수 하나면 가로·세로가 같고, {horizontal, vertical} 로 나눠 적으면 세로를 안 적었을 때 4064(차원 높이의 한계)다
+        if (j.has("max_distance_from_center") && j.get("max_distance_from_center").isJsonObject()) {
+            JsonObject d = j.getAsJsonObject("max_distance_from_center");
+            maxHorizontal = StructureRegistry.range(d, "horizontal", 1, 128, null);
+            maxVertical = StructureRegistry.range(d, "vertical", 1, 4064, 4064);
+        } else {
+            maxHorizontal = maxVertical = StructureRegistry.range(j, "max_distance_from_center", 1, 128, 80);
+        }
         // 바닐라 JigsawStructure.verifyRange: 지형 맞춤이 있으면 12칸을 더 쓴다
-        if (maxDistanceFromCenter + ("none".equals(def.terrainAdaptation()) ? 0 : 12) > 128) {
-            throw new IllegalArgumentException("Structure size including terrain adaptation must not exceed 128");
+        if (maxHorizontal + ("none".equals(def.terrainAdaptation()) ? 0 : 12) > 128) {
+            throw new IllegalArgumentException("Horizontal structure size including terrain adaptation must not exceed 128");
         }
         if (j.has("dimension_padding")) {
             com.google.gson.JsonElement p = j.get("dimension_padding");
@@ -80,13 +87,13 @@ public final class JigsawStructure extends StructureType {
         int y0 = startHeight.sample(random, c.terrain.contextMinY(), c.terrain.contextDepth());
         int px = c.minBlockX(), pz = c.minBlockZ();
         PoolAliases aliases = PoolAliases.create(poolAliases, px, y0, pz, c.seed);
-        return addPieces(c, c.engine.pools().ref(startPool), startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxDistanceFromCenter,
+        return addPieces(c, c.engine.pools().ref(startPool), startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxHorizontal, maxVertical,
             aliases, paddingBottom, paddingTop, keepLiquids);
     }
 
     /** 바닐라 JigsawPlacement.addPieces — 시작 위치(startPos)에서 풀의 조각을 이어 붙이는 stub. */
     static Optional<Stub> addPieces(GenContext c, String startPool, String startJigsawName, int maxDepth, int px, int y0, int pz,
-                                    boolean useExpansionHack, Integer projectHeightmap, int maxDistanceFromCenter, PoolAliases aliases,
+                                    boolean useExpansionHack, Integer projectHeightmap, int maxHorizontal, int maxVertical, PoolAliases aliases,
                                     int paddingBottom, int paddingTop, boolean keepLiquids) {
         LegacyRandom random = c.random;
         StructureEngine e = c.engine;
@@ -130,8 +137,8 @@ public final class JigsawStructure extends StructureType {
             if (maxDepth > 0) {
                 // 바닐라 JigsawPlacement.addPieces: 차원 높이(LevelHeightAccessor) 기준 — 생성기 minY 가 아니다(평지 0, 네더 노이즈 높이 128)
                 int minBuild = c.terrain.levelMinY(), maxBuild = c.terrain.levelMaxY();
-                int[] outer = {cx - maxDistanceFromCenter, Math.max(stubY - maxDistanceFromCenter, minBuild + paddingBottom), cz - maxDistanceFromCenter,
-                    cx + maxDistanceFromCenter + 1, Math.min(stubY + maxDistanceFromCenter + 1, maxBuild - paddingTop), cz + maxDistanceFromCenter + 1};
+                int[] outer = {cx - maxHorizontal, Math.max(stubY - maxVertical, minBuild + paddingBottom), cz - maxHorizontal,
+                    cx + maxHorizontal + 1, Math.min(stubY + maxVertical + 1, maxBuild - paddingTop), cz + maxHorizontal + 1};
                 FreeSpace free = new FreeSpace(outer);
                 free.subtract(startPiece.boundingBox());
                 Placer placer = new Placer(e, table, c.terrain, maxDepth, pieces, random, aliases).withExpansionHack(useExpansionHack);
@@ -153,7 +160,7 @@ public final class JigsawStructure extends StructureType {
                                                       int x, int y, int z) {
         StructureRegistry.Def dummy = new StructureRegistry.Def("minecraft:jigsaw_command", "minecraft:jigsaw", 0, "none", java.util.Set.of(), new JsonObject());
         GenContext ctx = new GenContext(engine, dummy, engine.seed(), Math.floorDiv(x, 16), Math.floorDiv(z, 16), terrain);
-        Optional<Stub> stub = addPieces(ctx, pool, target, maxDepth, x, y, z, false, null, 128, new PoolAliases(Map.of()), 0, 0, true);
+        Optional<Stub> stub = addPieces(ctx, pool, target, maxDepth, x, y, z, false, null, 128, 128, new PoolAliases(Map.of()), 0, 0, true);
         if (stub.isEmpty()) return null;
         PiecesBuilder b = new PiecesBuilder();
         stub.get().generator().accept(b);

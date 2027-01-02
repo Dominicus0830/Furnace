@@ -24,12 +24,13 @@ public final class WorldLocate {
     public static BiomeFound biome(World world, DataPackManager dataPacks, int ox, int oy, int oz, int radius, int horizontalStep, int verticalStep,
                                    Predicate<String> predicate, BooleanSupplier cancelled) {
         int minY = world.dimensionType().minY(), maxY = minY + world.dimensionType().height();
+        int fixedY = Math.max(minY + 1, Math.min(oy, maxY));   // FixedBiomeSource(1.21.9): 높이를 세계 안으로 당긴다
         var ws = world.worldSource();
         if (ws instanceof AnvilWorldSource a) ws = a.base();
         if (ws instanceof NoiseWorldSource gen && gen.flatFixedBiome()) {
             // FixedBiomeSource: 그 바이옴이면 제자리(평지 생성기 — 바이옴 공급자가 있으면 아래 일반 검색)
             String bname = gen.biomeName(gen.flatBiomeId());
-            return predicate.test(bname) ? new BiomeFound(bname, ox, oy, oz) : null;
+            return predicate.test(bname) ? new BiomeFound(bname, ox, fixedY, oz) : null;
         }
         if (ws instanceof NoiseWorldSource gen) {
             var f = BiomeLocator.findClosestBiome3d(ox, oy, oz, radius, horizontalStep, verticalStep, gen.possibleBiomeIds(),
@@ -40,7 +41,7 @@ public final class WorldLocate {
             List<String> names = dataPacks != null && dataPacks.loot() != null ? dataPacks.loot().registries().entries(BIOME_REGISTRY) : List.of();
             int bid = flat.biomeId();
             String bname = bid >= 0 && bid < names.size() ? names.get(bid) : "";
-            return predicate.test(bname) ? new BiomeFound(bname, ox, oy, oz) : null;
+            return predicate.test(bname) ? new BiomeFound(bname, ox, fixedY, oz) : null;
         }
         return null;
     }

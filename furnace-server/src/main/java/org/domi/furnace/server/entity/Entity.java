@@ -715,6 +715,8 @@ public abstract non-sealed class Entity implements Rider {
             }
         }
         if (isInLava()) {
+            // LavaFluid.entityInside(1.21.9): 불에 안 타는 것도 용암 속에서는 언 틱이 곧바로 0 이 된다
+            if ((Integer) entityData.get(DATA_TICKS_FROZEN) > 0 && !freezeLocked) entityData.set(DATA_TICKS_FROZEN, 0);
             lavaHurt();
             fallDistance *= 0.5F;
         } else {

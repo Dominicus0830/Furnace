@@ -29,6 +29,7 @@ public final class PlayerFire {
             if (p.vitals().thawByFire() && level != null) level.levelEvent(null, 1009, p.blockPosition(), 1);
         }
         if (inLava) {
+            p.vitals().thawByFire();   // LavaFluid.entityInside(1.21.9): 용암 속에서는 언 틱이 곧바로 0(소리 없음)
             lavaHurt(p, level);
             p.vitals().setFallDistance(p.vitals().fallDistance() * 0.5F);
         } else {

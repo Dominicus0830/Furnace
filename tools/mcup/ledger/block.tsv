@@ -49,7 +49,7 @@ dd7d8f93f818	d9f3f3c40387	옮김	사람	block.FluidTicker
 ce59797f1ad0	abdc3cc8b4b8	옮김	사람	block.FluidTicker#canHoldSpecificFluid
 9981ae9da35d	f74f66322133	옮김	사람	block.FluidTicker#canMaybePassThrough
 67bca2cd88d2	927f43f7098c	옮김	사람	block.FluidTicker#canPassThrough
-bc3c6f386805	92b3bcc5f9e9	옮김	사람	block.FluidTicker#canPassThroughWall
+bc3c6f386805	ad454263f0ea	옮김	사람	block.FluidTicker#canPassThroughWall
 73aad4cdfaac	5b815f0193ba	옮김	사람	block.FluidTicker#getNewLiquid
 22a464735db5	91664aacee8c	옮김	사람	block.FluidTicker#getSpread
 4d6ffd4fbc67	3bf426378dec	옮김	사람	block.FluidTicker#getSpread
@@ -977,6 +977,7 @@ a84654ccc1a6	85b7802319d7	옮김	사람	block.types.WitherRoseBlock#entityInside
 8e47dfd1ac50	3524705ae32e	옮김	사람	entity.Entity
 bc4e6ce4a202	f01c855a44d7	옮김	사람	entity.Entity
 c502ea6b7051	35c807fa49e6	옮김	사람	entity.Entity
+cd6b8ff33b86	3dc28295a6cc	옮김	사람	entity.Entity,entity.PlayerFire
 1272d125990e	6cd828232034	옮김	사람	item.FuelRegistry
 30923e6c26cd	4264a37f30b9	옮김	사람	item.FuelRegistry
 3a6d21c2629d	d6b9303f0bdb	옮김	사람	item.FuelRegistry

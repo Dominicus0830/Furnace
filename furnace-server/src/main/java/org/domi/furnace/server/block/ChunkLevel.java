@@ -1257,7 +1257,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 var diff = getCurrentDifficultyAt(strike);
                 double horseChance = game().d(org.domi.furnace.server.config.game.GameKeys.SKELETON_HORSE_CHANCE);   // -1 = 바닐라 0.01
                 boolean trap = gameRule("doMobSpawning") && random.nextDouble() < diff.effectiveDifficulty() * (horseChance < 0 ? 0.01 : horseChance)
-                        && !B.is(getBlockState(strike.below()), "lightning_rod");
+                        && !B.isTag(getBlockState(strike.below()), "minecraft:lightning_rods");
                 if (trap) {
                     var horse = new org.domi.furnace.server.entity.SkeletonHorse(this, nextEntityId());
                     horse.setTrap(true);
@@ -1386,9 +1386,9 @@ public abstract class ChunkLevel implements BlockLevel {
         return !surrounded;
     }
 
-    /** Biome.shouldSnow(level, pos): 따뜻하지 않고 블록빛 < 10, 공기나 눈이며 눈이 살 수 있는 칸. */
+    /** Biome.shouldSnow(level, pos): 그 칸의 강수가 눈이고 블록빛 < 10, 공기나 눈이며 눈이 살 수 있는 칸. */
     private boolean shouldSnow(org.domi.furnace.server.world.BiomeWeather.Climate c, Pos pos) {
-        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z(), seaLevel())) return false;
+        if (!org.domi.furnace.server.world.BiomeWeather.SNOW.equals(c.precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel()))) return false;
         if (pos.y() < minBuildHeight() || pos.y() >= maxBuildHeight() || getBlockLight(pos) >= 10) return false;
         int s = getBlockState(pos);
         if (!info.isAir(s) && blocks.blockOf(s) != SNOW) return false;
