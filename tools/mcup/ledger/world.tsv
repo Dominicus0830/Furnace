@@ -920,7 +920,6 @@ f4e7e75fa187	6ac9dc1b0f05	옮김	사람	world.gen.NoiseWorldSource#spawnsOrigina
 bf9e23a87fd8	1adb4304d5a7	옮김	사람	world.gen.OreVeinifier
 d7934f0cffcf	15ed04b8d124	옮김	사람	world.gen.OreVeinifier
 1da6b87d66b5	a9d0f5079378	옮김	사람	world.gen.SuperflatWorldSource
-386fe21787fa	9305d6215ac9	옮김	사람	world.gen.SuperflatWorldSource
 40d4ceac81b5	4443ef61c4a2	옮김	사람	world.gen.SuperflatWorldSource
 659f8022844f	f521935b0193	옮김	사람	world.gen.SuperflatWorldSource
 79986e4beb12	9d3c11515d40	옮김	사람	world.gen.SuperflatWorldSource
@@ -1713,6 +1712,7 @@ c7ee718eb2a6	e0dfcceea5b3	해당없음	사람	코덱·청크 좌표 순회 정�
 eaa4c4e93773	c9941897bfec	해당없음	사람	코덱·청크 좌표 순회 정의
 8072a36bc504	6bf9e2adb2e7	해당없음	사람	클라이언트 아이템 설명
 5477a6790ec4	29f44f1b38ba	해당없음	사람	클라이언트 전용(화면 보간·효과)
+386fe21787fa	9305d6215ac9	해당없음	사람	클라이언트 평지 설정 화면에서만 쓴다
 113a385fd76e	41cf48b6b916	해당없음	사람	클라이언트 화면에서만 쓴다
 2dc17b321f88	728dbc6b31c6	해당없음	사람	클라이언트 화면에서만 쓴다
 31280c0cad78	13e2bbca35b6	해당없음	사람	클라이언트 화면에서만 쓴다
