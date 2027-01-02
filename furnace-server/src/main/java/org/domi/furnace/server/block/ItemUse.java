@@ -935,6 +935,7 @@ public final class ItemUse {
 
     /** FireworkRocketItem.useOn: 맞은 지점에서 면 쪽으로 0.15 띄워 로켓을 쏘아 올린다. */
     private static InteractionResult fireworkOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player fp && fp.isFallFlying()) return InteractionResult.PASS;   // 비행 중에는 use 로 넘어간다
         if (!(level instanceof ChunkLevel cl)) return InteractionResult.PASS;
         int f = hit.face();
         var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(cl, cl.nextEntityId(),
@@ -1475,7 +1476,10 @@ public final class ItemUse {
         Pos found = EndPortalFrameBlock.findPortalShape(level, pos);
         if (found != null) {
             Pos corner = found.offset(-3, 0, -3);
-            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) level.setBlock(corner.offset(i, 0, j), B.defaultState(END_PORTAL), 2);
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                level.destroyBlock(corner.offset(i, 0, j), true);
+                level.setBlock(corner.offset(i, 0, j), B.defaultState(END_PORTAL), 2);
+            }
             level.globalLevelEvent(1038, corner.offset(1, 0, 1), 0);
         }
         return InteractionResult.SUCCESS;
