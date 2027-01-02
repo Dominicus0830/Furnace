@@ -177,7 +177,9 @@ bd42ee08112d	7847bbcc5bf0	옮김	이름	command.arguments.TagParser#readStruct
 3b0926fe510d	a83f56a0ea45	옮김	사람	config.ServerProperties
 80ee97a24b31	632f52bc8ff8	옮김	사람	config.ServerProperties
 8f3735351511	4628c95aa4c7	옮김	사람	config.ServerProperties
+635c2f5b238f	4854e34152dc	옮김	사람	data.DynamicRegistries
 84403f01b03a	b08c4016e40e	옮김	사람	data.DynamicRegistries#load
+41b5edeb54d7	19fdc9744ea9	옮김	사람	data.StrictJson
 8a5e78fa3c4c	25725cbd0eb3	옮김	사람	data.TagLoader#build
 82a20084cb60	5267f40ef639	옮김	사람	entity.spawn.SpawnUtil
 238b9a3425a4	9862da6b177e	옮김	사람	function.FunctionLibrary
@@ -528,7 +530,6 @@ a5c9214ea320	5d36c51a483a	해당없음	사람	데이터 다시 읽기 객체 구
 a64d0519ba11	8444538d8ef2	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a9294e0ddbe9	910fc5bbc374	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 acb2dfc9198d	a807f9553e35	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-b56b76e4dcd2	d297d271f224	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 bc834ab08354	1e0f480f8b7c	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 cc79329247fa	b051c51d9a35	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 cd21f33a6e9d	963b44c4ecbf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
@@ -886,7 +887,6 @@ fc911a9b50cb	9cf4f1065889	해당없음	사람	전리품 문맥 객체 이름·�
 5c1786f2e091	51a8616a6753	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 5d6979f878bd	e3649dbfba53	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 5f0a80d42d70	3f72c1812995	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
-635c2f5b238f	4854e34152dc	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 64de2fa5469b	44d794171378	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 65368dd38d90	9dc69f278a8b	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
 694c02ade00c	c70353472097	해당없음	사람	직렬화·보조 틀만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -1060,3 +1060,4 @@ e65acf3c597c	e8a68dff69d4	해당없음	사람	태그 읽기 객체 구조 재편
 f429a724e17c	2d99def82367	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 fc7bb017fccd	9bf0e232a688	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 ec9b9282600b	6b47b838a5d3	해당없음	사람	프로파일러 구간만 바뀌었다
+b56b76e4dcd2	d297d271f224	빠짐	사람	L-06
