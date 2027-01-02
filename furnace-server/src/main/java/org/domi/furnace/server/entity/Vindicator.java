@@ -56,7 +56,7 @@ public class Vindicator extends AbstractIllager {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("Johnny") != null) isJohnny = tag.getBoolean("Johnny");
+        isJohnny = tag.getBoolean("Johnny");
     }
 
     @Override

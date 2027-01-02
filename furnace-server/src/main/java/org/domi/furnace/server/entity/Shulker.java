@@ -91,7 +91,7 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
         super.readAdditionalSaveData(tag);
         setAttachFace(tag.getByte("AttachFace"));
         entityData.set(DATA_PEEK_ID, tag.getByte("Peek"));
-        if (tag.tags().get("Color") instanceof Number n) entityData.set(DATA_COLOR_ID, n.byteValue());
+        entityData.set(DATA_COLOR_ID, tag.tags().get("Color") instanceof Number n ? n.byteValue() : (byte) 16);
     }
 
     @Override

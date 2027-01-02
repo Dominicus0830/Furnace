@@ -29,7 +29,7 @@ public class Phantom extends FlyingMob implements Enemy {
     public static final int DATA_ID_SIZE = EntityDataIds.Phantom_ID_SIZE;
     private static final TargetingConditions DEFAULT_TARGETING = TargetingConditions.forCombat();
     private double[] moveTargetPoint = {0.0, 0.0, 0.0};
-    private Pos anchorPoint = new Pos(0, 0, 0);
+    private Pos anchorPoint;   // 없으면 null(1.21.8: 원점이 아니라 없음)
     AttackPhase attackPhase = AttackPhase.CIRCLE;
 
     enum AttackPhase { CIRCLE, SWOOP }
@@ -98,6 +98,16 @@ public class Phantom extends FlyingMob implements Enemy {
 
     public int getPhantomSize() { return (Integer) entityData.get(DATA_ID_SIZE); }
 
+    /** Phantom.travel: travelFlying(0.2) — 공중 마찰은 땅과 무관하게 0.91. */
+    @Override
+    protected void travel(float inX, float inY, float inZ) {
+        boolean water = isInWater(), lava = !water && isInLava();
+        moveRelative(water || lava ? 0.02F : 0.2F, inX, inY, inZ);
+        move(MOVER_SELF, vx(), vy(), vz());
+        double k = water ? 0.8F : lava ? 0.5 : 0.91F;
+        setDeltaMovement(vx() * k, vy() * k, vz() * k);
+    }
+
     @Override
     protected void aiStep() {
         if (shouldBurnInDay && isAlive() && isSunBurnTick()) igniteForSeconds(8.0F);
@@ -114,8 +124,8 @@ public class Phantom extends FlyingMob implements Enemy {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("AX")) anchorPoint = new Pos(tag.getIntOr0("AX"), tag.getIntOr0("AY"), tag.getIntOr0("AZ"));
-        setPhantomSize(tag.getIntOr0("Size"));
+        anchorPoint = tag.tags().get("anchor_pos") instanceof int[] p && p.length == 3 ? new Pos(p[0], p[1], p[2]) : null;
+        setPhantomSize(tag.getIntOr0("size"));
         if (tag.contains("Paper.SpawningEntity")) if (tag.tags().get("Paper.SpawningEntity") instanceof int[] a && a.length == 4) spawningEntity = org.domi.furnace.server.bossbar.CustomBossEvents.uuidFromInts(a);
         if (tag.contains("Paper.ShouldBurnInDay")) shouldBurnInDay = tag.getBoolean("Paper.ShouldBurnInDay");
     }
@@ -123,10 +133,8 @@ public class Phantom extends FlyingMob implements Enemy {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("AX", anchorPoint.x());
-        tag.putInt("AY", anchorPoint.y());
-        tag.putInt("AZ", anchorPoint.z());
-        tag.putInt("Size", getPhantomSize());
+        if (anchorPoint != null) tag.putIntArray("anchor_pos", new int[] {anchorPoint.x(), anchorPoint.y(), anchorPoint.z()});
+        tag.putInt("size", getPhantomSize());
         if (spawningEntity != null) tag.putIntArray("Paper.SpawningEntity", org.domi.furnace.server.bossbar.CustomBossEvents.uuidToInts(spawningEntity));
         if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);   // 기본값이면 쓰지 않는다
     }
@@ -242,6 +250,7 @@ public class Phantom extends FlyingMob implements Enemy {
 
         @Override
         public void stop() {
+            if (anchorPoint == null) return;
             int hx = anchorPoint.x(), hz = anchorPoint.z();
             Pos top = new Pos(hx, level.getMotionBlockingHeight(hx, hz), hz);
             anchorPoint = top.offset(0, 10 + random.nextInt(20), 0);
@@ -261,6 +270,7 @@ public class Phantom extends FlyingMob implements Enemy {
         }
 
         private void setAnchorAboveTarget() {
+            if (anchorPoint == null) return;
             Pos tp = getTarget().blockPosition();
             anchorPoint = tp.offset(0, 20 + random.nextInt(20), 0);
             if (anchorPoint.y() < level.seaLevel()) anchorPoint = new Pos(anchorPoint.x(), level.seaLevel() + 1, anchorPoint.z());
@@ -357,7 +367,7 @@ public class Phantom extends FlyingMob implements Enemy {
         }
 
         private void selectNext() {
-            if (anchorPoint.x() == 0 && anchorPoint.y() == 0 && anchorPoint.z() == 0) anchorPoint = blockPosition();
+            if (anchorPoint == null) anchorPoint = blockPosition();
             angle += clockwise * 15.0F * (float) (Math.PI / 180.0);
             moveTargetPoint = new double[] {(double) anchorPoint.x() + distance * Mth.cos(angle), (double) anchorPoint.y() + (-4.0F + height), (double) anchorPoint.z() + distance * Mth.sin(angle)};   // Vec3.add 는 double 덧셈
         }

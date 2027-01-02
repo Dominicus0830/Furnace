@@ -10,43 +10,23 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ai.control.DrownedMoveControl;
 import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.navigation.WaterBoundPathNavigation;
 import org.domi.furnace.server.item.ItemTools;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Drowned")
 public class Drowned extends Zombie implements RangedAttackMob {
     private boolean searchingForLand;
-    protected final WaterBoundPathNavigation waterNavigation;
-    protected final GroundPathNavigation groundNavigation;
-
-    @Override
-    public void setLevel(ChunkLevel level) {
-        super.setLevel(level);
-        if (waterNavigation != null) waterNavigation.setLevel(level);
-        if (groundNavigation != null) groundNavigation.setLevel(level);
-    }
 
     public Drowned(ChunkLevel level, int id) {
         super(EntityType.DROWNED, level, id);
         moveControl = new DrownedMoveControl(this);
         setPathfindingMalus(PathType.WATER, 0.0F);
-        waterNavigation = new WaterBoundPathNavigation(this, level);
-        groundNavigation = new GroundPathNavigation(this, level);
     }
 
     @Override
-    public java.util.List<String> heldNavigations() { return java.util.List.of("waterNavigation", "groundNavigation"); }
-
-    @Override
-    public org.domi.furnace.server.entity.ai.navigation.PathNavigation heldNavigation(String field) {
-        return switch (field) {
-            case "waterNavigation" -> waterNavigation;
-            case "groundNavigation" -> groundNavigation;
-            default -> super.heldNavigation(field);
-        };
+    protected org.domi.furnace.server.entity.ai.navigation.PathNavigation createNavigation(ChunkLevel level) {
+        return new org.domi.furnace.server.entity.ai.navigation.AmphibiousPathNavigation(this, level);
     }
 
     @Override
@@ -127,7 +107,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
     @Override
     protected void travel(float inX, float inY, float inZ) {
-        if (isEffectiveAi() && isUnderWater() && wantsToSwim()) {
+        if (isUnderWater() && wantsToSwim()) {
             moveRelative(0.01F, inX, inY, inZ);
             move(MOVER_SELF, vx(), vy(), vz());
             setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);
@@ -138,14 +118,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
 
     @Override
     protected void updateSwimming() {
-        if (!isEffectiveAi()) return;
-        if (isUnderWater() && wantsToSwim()) {
-            switchNavigation(waterNavigation);
-            setSwimming(true);
-        } else {
-            switchNavigation(groundNavigation);
-            setSwimming(false);
-        }
+        setSwimming(isEffectiveAi() && isUnderWater() && wantsToSwim());
     }
 
     private boolean closeToNextPos() {
@@ -213,7 +186,6 @@ public class Drowned extends Zombie implements RangedAttackMob {
         @Override
         public void start() {
             drowned.setSearchingForLand(false);
-            drowned.switchNavigation(drowned.groundNavigation);
             super.start();
         }
     }

@@ -14,7 +14,7 @@ public class Giant extends Monster {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 100.0).add(Attribute.MOVEMENT_SPEED, 0.5).add(Attribute.ATTACK_DAMAGE, 50.0);
+        map.add(Attribute.MAX_HEALTH, 100.0).add(Attribute.MOVEMENT_SPEED, 0.5).add(Attribute.ATTACK_DAMAGE, 50.0).add(Attribute.CAMERA_DISTANCE, 16.0);
     }
 
     @Override

@@ -145,8 +145,8 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     protected void prepareArrow(AbstractArrow arrow) {}
 
     @Override
-    public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
-        super.setItemSlot(slot, stack);
+    public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
+        super.onEquipItem(slot, oldItem, newItem);
         reassessWeaponGoal();
     }
 

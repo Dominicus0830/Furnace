@@ -19,6 +19,7 @@ public class Vex extends Monster {
     public static final int DATA_FLAGS_ID = EntityDataIds.Vex_DATA_FLAGS_ID;
     private static final int FLAG_IS_CHARGING = 1;
     private Mob owner;
+    private java.util.UUID ownerId;
     private Pos boundOrigin;
     private boolean hasLimitedLife;
     private int limitedLifeTicks;
@@ -71,24 +72,32 @@ public class Vex extends Monster {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().containsKey("BoundX")) boundOrigin = new Pos(tag.getIntOr0("BoundX"), tag.getIntOr0("BoundY"), tag.getIntOr0("BoundZ"));
-        if (tag.tags().containsKey("LifeTicks")) setLimitedLife(tag.getIntOr0("LifeTicks"));
+        boundOrigin = tag.tags().get("bound_pos") instanceof int[] p && p.length == 3 ? new Pos(p[0], p[1], p[2]) : null;
+        if (tag.tags().containsKey("life_ticks")) setLimitedLife(tag.getIntOr0("life_ticks"));
+        else hasLimitedLife = false;
+        owner = null;
+        ownerId = tag.tags().get("owner") instanceof int[] u && u.length == 4 ? org.domi.furnace.server.bossbar.CustomBossEvents.uuidFromInts(u) : null;
     }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (boundOrigin != null) {
-            tag.putInt("BoundX", boundOrigin.x());
-            tag.putInt("BoundY", boundOrigin.y());
-            tag.putInt("BoundZ", boundOrigin.z());
-        }
-        if (hasLimitedLife) tag.putInt("LifeTicks", limitedLifeTicks);
+        if (boundOrigin != null) tag.putIntArray("bound_pos", new int[] {boundOrigin.x(), boundOrigin.y(), boundOrigin.z()});
+        if (hasLimitedLife) tag.putInt("life_ticks", limitedLifeTicks);
+        if (ownerId != null) tag.putIntArray("owner", org.domi.furnace.server.bossbar.CustomBossEvents.uuidToInts(ownerId));
     }
 
-    public Mob getOwner() { return owner; }
+    /** EntityReference.get: 잡아 둔 주인이 빠졌으면 UUID 로 다시 찾는다. */
+    public Mob getOwner() {
+        if (owner != null && !owner.isRemoved()) return owner;
+        if (ownerId != null && level.entityByUuid(ownerId) instanceof Mob found && !found.isRemoved()) owner = found;
+        return owner != null && owner.isRemoved() ? null : owner;
+    }
 
-    public void setOwner(Mob m) { owner = m; }
+    public void setOwner(Mob m) {
+        owner = m;
+        ownerId = m == null ? null : m.uuid();
+    }
 
     public Pos getBoundOrigin() { return boundOrigin; }
 
@@ -222,12 +231,14 @@ public class Vex extends Monster {
 
         @Override
         public boolean canUse() {
-            return vex.owner != null && vex.owner.getTarget() != null && canAttack(vex.owner.getTarget(), copyOwnerTargeting);
+            Mob o = vex.getOwner();
+            return o != null && o.getTarget() != null && canAttack(o.getTarget(), copyOwnerTargeting);
         }
 
         @Override
         public void start() {
-            vex.setTarget(vex.owner.getTarget(), TargetReason.OWNER_ATTACKED_TARGET, true);
+            Mob o = vex.getOwner();
+            vex.setTarget(o == null ? null : o.getTarget(), TargetReason.OWNER_ATTACKED_TARGET, true);
             super.start();
         }
     }

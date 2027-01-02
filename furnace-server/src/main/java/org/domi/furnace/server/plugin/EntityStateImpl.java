@@ -2862,7 +2862,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setPhantomShouldBurnInDay(boolean v) { if (writable()) { var x = asPhantom(); x.setShouldBurnInDay(v); } }
 
-        @Override public org.domi.furnace.api.world.BlockPos phantomAnchor() { check(); var x = asPhantom(); return new org.domi.furnace.api.world.BlockPos(x.anchorPoint().x(), x.anchorPoint().y(), x.anchorPoint().z()); }
+        @Override public org.domi.furnace.api.world.BlockPos phantomAnchor() { check(); var x = asPhantom(); var a = x.anchorPoint(); return a == null ? new org.domi.furnace.api.world.BlockPos(0, 0, 0) : new org.domi.furnace.api.world.BlockPos(a.x(), a.y(), a.z()); }
 
         @Override public void setPhantomAnchor(org.domi.furnace.api.world.BlockPos v) { if (writable()) { var x = asPhantom(); x.setAnchorPoint(new org.domi.furnace.server.block.Pos(v.x(), v.y(), v.z())); } }
 
