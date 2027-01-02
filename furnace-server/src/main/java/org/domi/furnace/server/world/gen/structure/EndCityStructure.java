@@ -105,9 +105,7 @@ public final class EndCityStructure extends StructureType {
             default -> 0.0F;
         };
         c.view.addEntity("minecraft:item_frame", x + 0.5 - sx * 0.46875, y + 0.5, z + 0.5 - sz * 0.46875, yaw, 0.0F, nbt -> {
-            nbt.putInt("TileX", x);
-            nbt.putInt("TileY", y);
-            nbt.putInt("TileZ", z);
+            nbt.putIntArray("block_pos", new int[] {x, y, z});
             nbt.putByte("Facing", (byte) facing3d);
             NbtCompound item = new NbtCompound();
             item.putString("id", "minecraft:elytra");

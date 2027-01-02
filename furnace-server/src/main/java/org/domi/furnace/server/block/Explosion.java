@@ -232,6 +232,9 @@ public final class Explosion {
         return null;
     }
 
+    /** 바닐라 getDirectSourceEntity: 터뜨린 엔티티(없으면 null). */
+    public Entity directSource() { return source; }
+
     public Explosion(ChunkLevel level, Entity source, double x, double y, double z, float radius, boolean fire, BlockInteraction interaction) {
         this.level = level;
         this.source = source;
