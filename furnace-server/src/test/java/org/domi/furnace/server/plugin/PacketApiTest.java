@@ -199,7 +199,7 @@ class PacketApiTest {
                 new ClientboundSetChunkCacheCenterPacket(1, -1), new ClientboundSetChunkCacheRadiusPacket(10),
                 new ClientboundSetSimulationDistancePacket(8), new ClientboundCooldownPacket("minecraft:shield", 100),
                 new ClientboundTickingStatePacket(20f, false), new ClientboundTickingStepPacket(1),
-                new ClientboundAddExperienceOrbPacket(7, 1, 2, 3, 5), new ClientboundHorseScreenOpenPacket(1, 3, 7), new ClientboundContainerSetDataPacket(1, 0, 200),
+                new ClientboundHorseScreenOpenPacket(1, 3, 7), new ClientboundContainerSetDataPacket(1, 0, 200),
                 new ClientboundChunkBatchStartPacket(), new ClientboundChunkBatchFinishedPacket(9), new ClientboundPlayerCombatEnterPacket(),
                 new ClientboundPlayerCombatEndPacket(20), new ClientboundPlayerCombatKillPacket(7, Text.text("dead")), new ClientboundMoveVehiclePacket(1, 2, 3, 4f, 5f),
                 new ClientboundBlockChangedAckPacket(42), new ClientboundKeepAlivePacket(123456789L), new ClientboundPingPacket(-5),

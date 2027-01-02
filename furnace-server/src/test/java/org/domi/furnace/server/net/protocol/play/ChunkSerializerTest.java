@@ -39,33 +39,22 @@ class ChunkSerializerTest {
 
         buf.readInt(); // chunkX
         buf.readInt(); // chunkZ
-        buf.readByte(); // TAG_COMPOUND (root)
-
-        assertEquals(0x0c, buf.readByte()); // TAG_LONG_ARRAY
-        assertEquals("MOTION_BLOCKING", readNbtString(buf));
-        long[] motionBlocking = readLongArray(buf);
-
-        assertEquals(0x0c, buf.readByte()); // TAG_LONG_ARRAY
-        assertEquals("WORLD_SURFACE", readNbtString(buf));
+        assertEquals(3, Types.readVarInt(buf));
+        assertEquals(1, Types.readVarInt(buf));   // WORLD_SURFACE
         long[] worldSurface = readLongArray(buf);
+        assertEquals(4, Types.readVarInt(buf));   // MOTION_BLOCKING
+        long[] motionBlocking = readLongArray(buf);
+        assertEquals(5, Types.readVarInt(buf));   // MOTION_BLOCKING_NO_LEAVES
+        long[] noLeaves = readLongArray(buf);
 
-        // SuperflatWorldSource(air 위 없음)에서는 MOTION_BLOCKING(surface[])과 WORLD_SURFACE(surface[])가
-        // 같은 소스 배열에서 나오므로 값이 동일해야 한다.
+        // SuperflatWorldSource(air 위 없음)에서는 세 높이맵의 값이 같다.
         assertArrayEquals(motionBlocking, worldSurface);
-
-        assertEquals(0x00, buf.readByte()); // TAG_END(root 종료)
+        assertArrayEquals(motionBlocking, noLeaves);
         buf.release();
     }
 
-    private static String readNbtString(ByteBuf buf) {
-        int len = buf.readShort();
-        byte[] bytes = new byte[len];
-        buf.readBytes(bytes);
-        return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
-    }
-
     private static long[] readLongArray(ByteBuf buf) {
-        int len = buf.readInt();
+        int len = Types.readVarInt(buf);
         long[] out = new long[len];
         for (int i = 0; i < len; i++) out[i] = buf.readLong();
         return out;
@@ -123,20 +112,20 @@ class ChunkSerializerTest {
         assertEquals(top + 9, mask.cardinality());
     }
 
-    /** heightmap NBT(MOTION_BLOCKING + WORLD_SURFACE 2개 태그) + 섹션 블롭을 건너뛰어 블록엔티티 배열 시작 위치로 이동. */
+    /** 높이맵들(번호, long[]) + 섹션 블롭을 건너뛰어 블록엔티티 배열 시작 위치로 이동. */
     private static void skipToBlockEntities(ByteBuf buf) {
         buf.readInt(); // chunkX
         buf.readInt(); // chunkZ
-        buf.readByte(); // TAG_COMPOUND (root)
-        skipLongArrayTag(buf); // MOTION_BLOCKING
-        skipLongArrayTag(buf); // WORLD_SURFACE
-        buf.readByte(); // TAG_END(root 종료)
+        for (int n = Types.readVarInt(buf); n > 0; n--) {
+            Types.readVarInt(buf);
+            readLongArray(buf);
+        }
         int sectionDataLen = Types.readVarInt(buf);
         buf.skipBytes(sectionDataLen);
     }
 
     private static ChunkSnapshot withLight(ChunkSnapshot s, byte[][] sky, byte[][] blk) {
-        return new ChunkSnapshot(s.chunkX(), s.chunkZ(), s.heightmap(), s.worldSurfaceHeightmap(), s.sections(), s.blockEntities(), s.save(), new ChunkSnapshot.Light(sky, blk));
+        return new ChunkSnapshot(s.chunkX(), s.chunkZ(), s.heightmap(), s.worldSurfaceHeightmap(), s.noLeavesHeightmap(), s.sections(), s.blockEntities(), s.save(), new ChunkSnapshot.Light(sky, blk));
     }
 
     /** 블록 엔티티가 없는 청크를 직렬화해 하늘빛 마스크를 읽는다. 마스크 수와 배열 수가 맞는지도 본다. */
@@ -156,14 +145,6 @@ class ChunkSerializerTest {
         assertEquals(0, buf.readableBytes());
         buf.release();
         return masks[0];
-    }
-
-    private static void skipLongArrayTag(ByteBuf buf) {
-        buf.readByte(); // TAG_LONG_ARRAY
-        int nameLen = buf.readShort();
-        buf.skipBytes(nameLen);
-        int arrLen = buf.readInt();
-        buf.skipBytes(arrLen * 8);
     }
 
     @Test

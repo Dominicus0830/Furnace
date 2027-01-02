@@ -84,7 +84,7 @@ class HurtKnockbackParityTest {
         assertEquals(0.0, z.vz(), 1e-9);
 
         var z2 = zombie(level, 20.5);
-        var pot = new ThrownPotion(level, level.nextEntityId());
+        var pot = new ThrownPotion.Splash(level, level.nextEntityId());
         pot.moveTo(20.5, -59, 5.5, 0, 0);
         pot.setDeltaMovement(1, 0, 0);
         assertTrue(z2.hurtByVia(MOB, 1.0F, null, pot));
