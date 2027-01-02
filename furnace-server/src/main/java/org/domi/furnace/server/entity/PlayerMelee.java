@@ -207,6 +207,7 @@ public final class PlayerMelee {
         Targetable entity = target instanceof EnderDragonPart part ? part.parent : target;
         int cost = isLiving(entity) ? weaponDurabilityCost(weapon) : 0;   // hurtEnemy → postHurtEnemy
         if (isLiving(entity)) MaceSmash.hurtEnemy(w, p, weapon, entity);   // Item.hurtEnemy → 철퇴 스매시
+        if (cost > 0) p.awardStat("minecraft:used:" + ItemTools.itemName(weapon), 1);   // ItemStack.hurtEnemy: 검·도구·삼지창·철퇴로 때리면 쓴 횟수에 센다
         var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();   // 플러그인 마법부여 효과
         if (enchantHooks != null && isLiving(entity)) enchantHooks.attack(p, target, weapon);
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작의 hurtEnemy
