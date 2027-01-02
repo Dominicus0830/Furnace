@@ -3,7 +3,6 @@ org.domi.furnace.compat.loader.CompatLinkTest#everyCompatClassLinksWithoutOption
 org.domi.furnace.compat.paper.BlockDataTypesTest#everyAccessorRoundTripsOnEveryBlock
 org.domi.furnace.compat.paper.BukkitChunkGeneratorWorldTest#populatorsReadAndWriteStatesBiomesTreesAndEntities
 org.domi.furnace.compat.paper.BukkitEntityObjectMembersTest#hangingFrameAndPainting
-org.domi.furnace.compat.paper.BukkitItemStackPaperMethodsTest#displayNames
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-asm-prefilter
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-block-reads
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-entity-reads

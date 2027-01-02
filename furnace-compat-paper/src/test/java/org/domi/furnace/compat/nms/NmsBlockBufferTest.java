@@ -338,7 +338,7 @@ class NmsBlockBufferTest {
     @Test
     void poiTypesComeFromTheVanillaTable() {
         var reg = net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE;
-        assertEquals(20, reg.size());
+        assertEquals(21, reg.size()); // 1.21.8: test_instance 까지
         var hive = net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(Blocks.BEEHIVE.defaultBlockState()).orElseThrow();
         assertSame(hive, net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(Blocks.BEEHIVE.defaultBlockState()).orElseThrow(), "같은 종류는 같은 손잡이");
         assertTrue(hive.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.BEEHIVE));
