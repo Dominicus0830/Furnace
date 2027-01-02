@@ -31,37 +31,43 @@ class LeashRemainderTest {
         return b;
     }
 
+    /** 배(0.5)와 매듭(8.5) 사이 용수철의 x 힘: 배의 붙는 점 (0, 높이/2, 너비/2), 매듭의 붙는 점 (0, 높이/2, 0), 6 칸을 넘은 만큼의 0.3 배 × 0.8. */
+    private static double pullX(Boat b) {
+        double dx = 8.0, dy = (-59.625 + 0.25) - (-59.625 + b.bbHeight() * 0.5), dz = -(b.bbWidth() * 0.5);
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return dx / d * (d - 6.0) * 0.3F * 0.8;
+    }
+
     @Test
-    void boatIsLeashableAndElasticPullIsPointTwoOfExcess() {
+    void boatIsLeashableAndPulledByDampenedSpring() {
         var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 8);          // 거리 8.0
+        var k = knot(level, 8);
         var b = boat(level);
-        assertTrue(b.canHaveALeashAttachedToIt());
+        assertTrue(b.canHaveALeashAttachedTo(k));
         b.setLeashedTo(k, false);
         assertTrue(b.isLeashed());
+        double want = pullX(b);
         b.tickLeash();
-        // 방향 (1,0,0) * (8 - 6) = (2,0,0); 속도 0 이라 dot = 0 → 0.2 배 → vx = 0.4
-        assertEquals(0.4, b.vx(), 1e-6);
-        assertEquals(0.0, b.vy(), 1e-9);
+        assertEquals(want, b.vx(), 1e-6);
         assertTrue(b.isLeashed());
     }
 
     @Test
-    void boatPullIsSofterWhenAlreadyMovingTowardHolder() {
+    void boatPullCountsItsOwnMovement() {
         var level = new BlockPlacementTest.TestLevel();
         var k = knot(level, 8);
         var b = boat(level);
         b.setDeltaMovement(0.1, 0.0, 0.0);
         b.setLeashedTo(k, false);
+        double want = 0.1 + pullX(b) - 0.1 * 0.11;
         b.tickLeash();
-        // dot > 0 → 0.15 배: 0.1 + 2 * 0.15 = 0.4
-        assertEquals(0.4, b.vx(), 1e-6);
+        assertEquals(want, b.vx(), 1e-6);
     }
 
     @Test
-    void boatLeashBreaksBeyondTenAndDropsLead() {
+    void boatLeashBreaksBeyondTwelveAndDropsLead() {
         var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 11);
+        var k = knot(level, 14);
         var b = boat(level);
         b.setLeashedTo(k, false);
         b.tickLeash();
@@ -98,14 +104,16 @@ class LeashRemainderTest {
     void horseStopsEatingWhenPulledPastSixButKeepsWhenClose() {
         var level = new BlockPlacementTest.TestLevel();
         var horse = new Horse(level, level.nextEntityId());
+        horse.moveTo(0.5, -59.625, 0.5, 0, 0);
         level.addFreshEntity(horse);
-        var k = knot(level, 8);
         horse.setEating(true);
-        assertTrue(horse.checkLeashDistance(k, 5.0F));
+        horse.setLeashedTo(knot(level, 3), false);
+        horse.tickLeash();
         assertTrue(horse.isEating());
-        assertTrue(horse.checkLeashDistance(k, 7.0F));
+        horse.setLeashedTo(knot(level, 8), false);
+        horse.tickLeash();
         assertFalse(horse.isEating());
-        assertFalse(horse.hasRestriction(), "말은 PathfinderMob 의 5칸 제한을 걸지 않는다");
+        assertTrue(horse.hasRestriction(), "말도 PathfinderMob 처럼 활동 구역을 둔다");
     }
 
     @Test

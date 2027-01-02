@@ -726,6 +726,17 @@ a9da6b1b5a64	8632cdb4c8af	옮김	사람	block.types.DoorBlock#useWithoutItem
 1a5ef44822cc	47c3b981d6a1	옮김	사람	block.types.DoublePlantBlock#playerWillDestroy
 1e9bce0620dd	f2384691f74e	옮김	사람	block.types.DoublePlantBlock#updateShape
 b28d0d380111	f4d98c98d89d	옮김	사람	block.types.DragonEggBlock#useWithoutItem
+39ad357ffdee	fcde9733c3bb	옮김	사람	block.types.DriedGhastBlock
+db8177bbf956	1ffed1876d61	옮김	사람	block.types.DriedGhastBlock
+e74de69b6449	b8165355d1bf	옮김	사람	block.types.DriedGhastBlock
+a7db531e54dd	53afa3a793e9	옮김	사람	block.types.DriedGhastBlock#getStateForPlacement
+90f66938d7a0	cb75bdee40f3	옮김	사람	block.types.DriedGhastBlock#placeLiquid
+1cdc351b1108	353e4a16fcbc	옮김	사람	block.types.DriedGhastBlock#randomTick
+469254dab83e	2cdce2a9cd59	옮김	사람	block.types.DriedGhastBlock#setPlacedBy
+f75a0b497ee1	f5e2f9585502	옮김	사람	block.types.DriedGhastBlock#spawnGhastling
+6ba3eb8a5400	6f34dbdbbb3a	옮김	사람	block.types.DriedGhastBlock#tick
+d86a1626c1aa	b16790ec5c7c	옮김	사람	block.types.DriedGhastBlock#tickWaterlogged
+d747c9f2c68f	48cc3204b012	옮김	사람	block.types.DriedGhastBlock#updateShape
 2a719747ee9e	5b966e8e5207	옮김	사람	block.types.DryVegetationBlock
 7c03f87c9367	0f43efb2c6f1	옮김	사람	block.types.DryVegetationBlock
 b416d897fc13	5e87271fbb23	옮김	사람	block.types.DryVegetationBlock
@@ -1273,6 +1284,7 @@ edaf1ac91410	6839096d4572	옮김	사람	world.ChestBlockEntity
 1f2f2e5ce688	acd6bbdf2cbd	표	사람	tables
 1f43d14ab480	6ca0baac2791	표	사람	tables
 1f4e9a4c496d	dc02ced7ecc5	표	사람	tables
+1fc055a73971	41c186908649	표	사람	tables
 1fe2f9212387	de72922a4384	표	사람	tables
 212b171e1273	dda2fc343b5a	표	사람	tables
 225484d4829f	fac6b6365b70	표	사람	tables
@@ -1349,6 +1361,7 @@ edaf1ac91410	6839096d4572	옮김	사람	world.ChestBlockEntity
 6d124506a2f4	4dd99a625e9a	표	사람	tables
 6defd46b00b4	6d5403a21560	표	사람	tables
 702d3f2dd9f8	b684fd6c5f1e	표	사람	tables
+7080eeb3116b	94a3607d3735	표	사람	tables
 714805b62f87	0e1ae20177ae	표	사람	tables
 74942ac1e09d	85765030ebb9	표	사람	tables
 757cbd1d47ed	c72dfb5a448f	표	사람	tables
@@ -1409,6 +1422,7 @@ b018fe93b91c	1f43eb855153	표	사람	tables
 b1c1435788a1	f91e6dc81f52	표	사람	tables
 b2babd03d699	0a4b4261b79b	표	사람	tables
 b2cf430761d8	a6c1492e2db7	표	사람	tables
+b3952b56c3b7	41cf48b6b916	표	사람	tables
 b48e57a28775	377364733ff2	표	사람	tables
 b4c18ca69daa	124b88e4127f	표	사람	tables
 b5362ba35d14	41cf48b6b916	표	사람	tables
@@ -1467,6 +1481,7 @@ ecee6af7e413	1bb8d8f2acb7	표	사람	tables
 edb30344d42a	c72dfb5a448f	표	사람	tables
 ef56f909ca9e	6b5d7b05e917	표	사람	tables
 ef99b56d27f0	6e9b9c79abd5	표	사람	tables
+efa631e16c44	e06ffd08eb05	표	사람	tables
 f0ff60430833	ef9698165d62	표	사람	tables
 f1776b9f11e8	70c26d3ee6b4	표	사람	tables
 f24d3cbee2b4	ee69606370eb	표	사람	tables
@@ -1646,6 +1661,8 @@ dac710d4102b	f557f159069c	해당없음	사람	바닐라 데이터 만들기용(�
 22824e2fe6f6	4e2f54279e26	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
 6cc358e5f65a	ede06ca8266a	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
 c4955bb1b105	82f88bc66e24	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
+219bcc6f4773	8b3c00bf80ed	해당없음	사람	블록 코덱·정적 초기화(등록은 Batch9)
+93c84e5979d7	1bf871706fe5	해당없음	사람	블록 코덱·정적 초기화(등록은 Batch9)
 014c705e7c1a	3a3ff86a15ef	해당없음	사람	블록·규칙 코덱(Furnace 는 표와 이름으로 만든다)
 277f27dd7245	425725d7c41e	해당없음	사람	블록·규칙 코덱(Furnace 는 표와 이름으로 만든다)
 29a31abd6f36	0cd44fa24b46	해당없음	사람	블록·규칙 코덱(Furnace 는 표와 이름으로 만든다)
@@ -1723,6 +1740,7 @@ af6a0640f7ae	72d1ddb46c45	해당없음	사람	클라이언트 animateTick 에서
 c9a22e59278a	e128a3fba100	해당없음	사람	클라이언트 animateTick 에서만 부르는 사막 소리
 e2bff4db9d47	4206d19bcc1c	해당없음	사람	클라이언트 animateTick 에서만 부르는 사막 소리
 fe5f8db64788	5552ef7c37db	해당없음	사람	클라이언트 animateTick 에서만 부르는 사막 소리
+09ab79a55085	53ab92308485	해당없음	사람	클라이언트 렌더·텍스처에서만 쓴다
 25cae560d329	ac658731e467	해당없음	사람	클라이언트 아이템 설명
 2ba230165fae	979bc8fa9f4d	해당없음	사람	클라이언트 아이템 설명
 d476c2e5a270	206963a0d998	해당없음	사람	클라이언트 아이템 설명

@@ -503,6 +503,7 @@ class PluginApiStage2Test {
             var level = r.level();
             org.domi.furnace.server.entity.Horse horse = new org.domi.furnace.server.entity.Horse(level, level.nextEntityId());
             horse.moveTo(14, -59, 14, 0, 0);
+            horse.setTamed(true);   // 안장 칸은 길들인 말만 쓴다
             level.addFreshEntity(horse);
             return new Object[] {EntityHandle.of(host, horse), horse};
         });

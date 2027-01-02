@@ -118,6 +118,11 @@ public abstract non-sealed class Entity implements Rider {
     public boolean horizontalCollision, verticalCollision, verticalCollisionBelow, minorHorizontalCollision;
     /** hurtMarked: 다음 sendChanges 에서 속도를 바로 보낸다. hasImpulse: 이번 갱신 주기를 앞당긴다. */
     public boolean hurtMarked, hasImpulse;
+    /** 참이면 추적이 증분 대신 전체 위치 맞춤을 보낸다(가만히 선 행복한 가스트). */
+    public boolean requiresPrecisePosition;
+
+    /** isFlyingVehicle: 태우고 날아도 "비행 허용 안 됨"으로 내쫓지 않는 탈것. */
+    public boolean isFlyingVehicle() { return false; }
     public boolean noPhysics;
     private double stuckX, stuckY, stuckZ;
     public double fallDistance;
@@ -2255,29 +2260,11 @@ public abstract non-sealed class Entity implements Rider {
      */
     public boolean shearInteract(Player p, int hand, ItemStack held) {
         if (held.isEmpty() || !isAlive() || !org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:shears")) return false;
-        if (shearOffLeashes(p)) {
+        if (Leashable.shearOffAllLeashConnections(this, p, hand)) {
             p.damageHeld(level, hand, held, 1);
             return true;
         }
         return this instanceof Mob mob && mob.canShearEquipment(p) && !p.sneaking() && mob.shearEquipment(p, hand, held);
-    }
-
-    /** shearOffAllLeashConnections: 내가 묶여 있거나 내게 묶인 것(둘레 16칸)의 끈을 끊어 떨군다. */
-    boolean shearOffLeashes(Player p) {
-        boolean any = false;
-        if (this instanceof Leashable self && self.isLeashed()) {
-            self.dropLeash(true, true);
-            any = true;
-        }
-        for (Entity e : level.getEntitiesOfClass(Entity.class, boundingBox().inflate(16.0, 16.0, 16.0), o -> o instanceof Leashable l && l.getLeashHolder() == this)) {
-            ((Leashable) e).dropLeash(true, true);
-            any = true;
-        }
-        if (any) {
-            gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
-            level.playSound(null, x(), y(), z(), "minecraft:item.shears.snip", "players", 1.0F, 1.0F);
-        }
-        return any;
     }
 
     /** 바닐라 `instanceof LivingEntity`(압력판 감도·블록 동작 대상). {@link LivingEntity} 가 참으로 덮어쓴다. */
@@ -3384,7 +3371,13 @@ public abstract non-sealed class Entity implements Rider {
             v.setPassengersField(java.util.List.copyOf(l));
         }
         ridingGameEvent(v, org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_MOUNT, r);
+        if (v instanceof Entity e) e.passengerAdded(r);
     }
+
+    /** addPassenger·removePassenger 를 덮는 종류의 뒷일(목록이 바뀐 뒤). */
+    protected void passengerAdded(Rider r) {}
+
+    protected void passengerRemoved(Rider r) {}
 
     /** 탈것 자리에서 승객을 출처로 내는 게임 이벤트. */
     private static void ridingGameEvent(Rider v, org.domi.furnace.server.world.gameevent.GameEvent event, Rider r) {
@@ -3405,6 +3398,7 @@ public abstract non-sealed class Entity implements Rider {
         }
         r.setBoardingCooldown(60);
         ridingGameEvent(v, org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DISMOUNT, r);
+        if (v instanceof Entity e) e.passengerRemoved(r);
     }
 
     /** removeVehicle: 연결만 끊는다. */

@@ -2,9 +2,16 @@
 package org.domi.furnace.server.entity;
 
 import java.util.EnumSet;
+import java.util.function.BooleanSupplier;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
+import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.block.Dir;
+import org.domi.furnace.server.block.Fluids;
+import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.block.Shape;
 import org.domi.furnace.server.entity.ai.Goal;
 import org.domi.furnace.server.entity.ai.control.MoveControl;
 import org.domi.furnace.server.entity.ai.control.Mth;
@@ -48,16 +55,60 @@ public class Ghast extends FlyingMob implements Enemy {
 
     private int explosionPower = 1;
 
+    /** 1.21.8 Ghast.travel: 물·용암·공중 마찰이 땅 위에서도 같다(travelFlying 0.02). */
+    @Override
+    protected void travel(float inX, float inY, float inZ) { travelFlying(this, 0.02F, 0.02F, 0.02F, inX, inY, inZ); }
+
+    static void travelFlying(Mob m, float water, float lava, float air, float inX, float inY, float inZ) {
+        if (!m.isControlledByLocalInstance()) return;
+        double scale;
+        if (m.isInWater()) {
+            m.moveRelative(water, inX, inY, inZ);
+            scale = 0.8F;
+        } else if (m.isInLava()) {
+            m.moveRelative(lava, inX, inY, inZ);
+            scale = 0.5;
+        } else {
+            m.moveRelative(air, inX, inY, inZ);
+            scale = 0.91F;
+        }
+        m.move(MOVER_SELF, m.vx(), m.vy(), m.vz());
+        m.setDeltaMovement(m.vx() * scale, m.vy() * scale, m.vz() * scale);
+    }
+
+    @Override public boolean onClimbable() { return false; }
+
+    @Override public boolean supportQuadLeashAsHolder() { return true; }
+
+    @Override public double leashElasticDistance() { return 10.0; }
+
+    @Override public double leashSnapDistance() { return 16.0; }
+
+    /** faceMovementDirection: 대상이 없으면 움직이는 쪽, 64칸 안이면 대상 쪽을 본다. */
+    static void faceMovementDirection(Mob m) {
+        Targetable t = m.getTarget();
+        if (t == null) {
+            m.setYRot(-((float) Mth.atan2(m.vx(), m.vz())) * (180.0F / (float) Math.PI));
+            m.setYBodyRot(m.yRot());
+        } else {
+            double dx = t.x() - m.x(), dy = t.y() - m.y(), dz = t.z() - m.z();
+            if (dx * dx + dy * dy + dz * dz < 4096.0) {
+                m.setYRot(-((float) Mth.atan2(t.x() - m.x(), t.z() - m.z())) * (180.0F / (float) Math.PI));
+                m.setYBodyRot(m.yRot());
+            }
+        }
+    }
+
     public Ghast(ChunkLevel level, int id) {
         super(EntityType.GHAST, level, id);
         this.xpReward = 5;
-        this.moveControl = new GhastMoveControl(this);
+        this.moveControl = new GhastMoveControl(this, false, () -> false);
     }
 
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.FOLLOW_RANGE, 100.0);
+        map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.FOLLOW_RANGE, 100.0).add(Attribute.FLYING_SPEED, 0.06);
     }
 
     @Override
@@ -105,25 +156,34 @@ public class Ghast extends FlyingMob implements Enemy {
         if (tag.contains("ExplosionPower")) explosionPower = tag.getByte("ExplosionPower");
     }
 
+    /** 1.21.8 GhastMoveControl: careful 이면 주변 한 칸까지 비어야 하고 피할 블록·유체를 본다(행복한 가스트). */
     static final class GhastMoveControl extends MoveControl {
-        private final Ghast ghast;
+        private final Mob ghast;
         private int floatDuration;
+        private final boolean careful;
+        private final BooleanSupplier shouldBeStopped;
 
-        GhastMoveControl(Ghast ghast) {
+        GhastMoveControl(Mob ghast, boolean careful, BooleanSupplier shouldBeStopped) {
             super(ghast);
             this.ghast = ghast;
+            this.careful = careful;
+            this.shouldBeStopped = shouldBeStopped;
         }
 
         @Override
         public void tick() {
+            if (shouldBeStopped.getAsBoolean()) {
+                operation = Operation.WAIT;
+                ghast.stopInPlace();
+            }
             if (operation == Operation.MOVE_TO) {
                 if (floatDuration-- <= 0) {
                     floatDuration += ghast.random().nextInt(5) + 2;
                     double dx = wantedX - ghast.x(), dy = wantedY - ghast.y(), dz = wantedZ - ghast.z();
-                    double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    double nx = len < 1.0E-5F ? 0.0 : dx / len, ny = len < 1.0E-5F ? 0.0 : dy / len, nz = len < 1.0E-5F ? 0.0 : dz / len;
-                    if (canReach(nx, ny, nz, (int) Math.ceil(len))) {
-                        ghast.setDeltaMovement(ghast.vx() + nx * 0.1, ghast.vy() + ny * 0.1, ghast.vz() + nz * 0.1);
+                    if (canReach(dx, dy, dz)) {
+                        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        double k = len < 1.0E-5F ? 0.0 : ghast.attributeValue(Attribute.FLYING_SPEED) * 5.0 / 3.0 / len;
+                        ghast.setDeltaMovement(ghast.vx() + dx * k, ghast.vy() + dy * k, ghast.vz() + dz * k);
                     } else {
                         operation = Operation.WAIT;
                     }
@@ -131,21 +191,64 @@ public class Ghast extends FlyingMob implements Enemy {
             }
         }
 
-        private boolean canReach(double nx, double ny, double nz, int steps) {
-            AABB box = ghast.boundingBox();
-            for (int i = 1; i < steps; i++) {
-                box = box.move(nx, ny, nz);
-                if (!ghast.level().noCollision(ghast, box)) return false;
+        private boolean canReach(double dx, double dy, double dz) {
+            AABB box = ghast.boundingBox(), moved = box.move(dx, dy, dz);
+            if (careful) {
+                AABB wide = moved.inflate(1.0);
+                for (int z = floor(wide.minZ()); z <= floor(wide.maxZ()); z++)
+                    for (int y = floor(wide.minY()); y <= floor(wide.maxY()); y++)
+                        for (int x = floor(wide.minX()); x <= floor(wide.maxX()); x++)
+                            if (!traversable(new Pos(x, y, z), null, false, false)) return false;
             }
-            return true;
+            boolean water = ghast.isInWater(), lava = ghast.isInLava();
+            double[] to = {ghast.x() + dx, ghast.y() + dy, ghast.z() + dz};
+            boolean[] ok = {true};
+            BoxTraversal.forEach(ghast.x(), ghast.y(), ghast.z(), to[0], to[1], to[2], moved, (p, step) -> {
+                if (!box.intersects(new AABB(p.x(), p.y(), p.z(), p.x() + 1, p.y() + 1, p.z() + 1)) && !traversable(p, to, water, lava)) ok[0] = false;
+                return ok[0];
+            });
+            return ok[0];
         }
+
+        /** to 가 null 이면 길 검사가 아닌 둘레 검사. */
+        private boolean traversable(Pos p, double[] to, boolean inWater, boolean inLava) {
+            ChunkLevel level = ghast.level();
+            int state = level.getBlockState(p);
+            if (B.isAir(state)) return true;
+            Shape shape = B.INFO.collisionShape(state);
+            boolean free = to == null ? shape.boxCount() == 0
+                    : !BoxTraversal.touches(ghast.boundingBox(), ghast.x(), ghast.y(), ghast.z(), to[0], to[1], to[2], p, shape);
+            if (!careful) return free;
+            if (B.isTag(state, "minecraft:happy_ghast_avoids")) return false;
+            int fluid = level.getFluidState(p);
+            if (!Fluids.isEmpty(fluid) && (to == null || touchesFluid(fluid, p, to))) {
+                if (Fluids.isWater(fluid)) return inWater;
+                if (Fluids.isLava(fluid)) return inLava;
+            }
+            return free;
+        }
+
+        private boolean touchesFluid(int fluid, Pos p, double[] to) {
+            int above = ghast.level().getFluidState(p.above());
+            boolean same = Fluids.isWater(fluid) ? Fluids.isWater(above) : Fluids.isLava(above);
+            double h = same ? 1.0 : Fluids.amount(fluid) / 9.0F;
+            if (h <= 0.0) return false;
+            return BoxTraversal.touches(ghast.boundingBox(), ghast.x(), ghast.y(), ghast.z(), to[0], to[1], to[2], p, Shape.box(0.0, 0.0, 0.0, 1.0, h, 1.0));
+        }
+
+        private static int floor(double d) { return (int) Math.floor(d); }
     }
 
+    /** distanceToBlocks > 0 이면 그 거리 안에 블록이 있는 빈 지점만 고른다. 집(제한 구역)이 있으면 그 안에서. */
     static final class RandomFloatAroundGoal extends Goal {
-        private final Ghast ghast;
+        private final Mob ghast;
+        private final int distanceToBlocks;
 
-        RandomFloatAroundGoal(Ghast ghast) {
+        RandomFloatAroundGoal(Mob ghast) { this(ghast, 0); }
+
+        RandomFloatAroundGoal(Mob ghast, int distanceToBlocks) {
             this.ghast = ghast;
+            this.distanceToBlocks = distanceToBlocks;
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
@@ -162,18 +265,57 @@ public class Ghast extends FlyingMob implements Enemy {
 
         @Override
         public void start() {
+            Vec3 v = flyToPosition();
+            ghast.getMoveControl().setWantedPosition(v.x(), v.y(), v.z(), 1.0);
+        }
+
+        private Vec3 flyToPosition() {
+            ChunkLevel level = ghast.level();
             var r = ghast.random();
-            double x = ghast.x() + (r.nextFloat() * 2.0F - 1.0F) * 16.0F;
-            double y = ghast.y() + (r.nextFloat() * 2.0F - 1.0F) * 16.0F;
-            double z = ghast.z() + (r.nextFloat() * 2.0F - 1.0F) * 16.0F;
-            ghast.getMoveControl().setWantedPosition(x, y, z, 1.0);
+            Vec3 from = new Vec3(ghast.x(), ghast.y(), ghast.z()), v = null;
+            for (int i = 0; i < 64; i++) {
+                v = randomPosition(from, r);
+                if (!withinHome(v)) v = null;
+                if (v != null && goodTarget(level, v)) return v;
+            }
+            if (v == null) v = randomPosition(from, r);
+            int x = (int) Math.floor(v.x()), y = (int) Math.floor(v.y()), z = (int) Math.floor(v.z());
+            int height = level.getMotionBlockingHeight(x, z);
+            if (height < y && height > level.minBuildHeight()) v = new Vec3(v.x(), ghast.y() - Math.abs(ghast.y() - v.y()), v.z());
+            return v;
+        }
+
+        private static Vec3 randomPosition(Vec3 from, RandomSource r) {
+            double x = from.x() + (r.nextFloat() * 2.0F - 1.0F) * 16.0F;
+            double y = from.y() + (r.nextFloat() * 2.0F - 1.0F) * 16.0F;
+            double z = from.z() + (r.nextFloat() * 2.0F - 1.0F) * 16.0F;
+            return new Vec3(x, y, z);
+        }
+
+        private boolean withinHome(Vec3 v) {
+            if (!ghast.hasRestriction()) return true;
+            Pos c = ghast.getRestrictCenter();
+            double dx = c.x() + 0.5 - v.x(), dy = c.y() + 0.5 - v.y(), dz = c.z() + 0.5 - v.z();
+            return dx * dx + dy * dy + dz * dz < (double) (ghast.getRestrictRadius() * ghast.getRestrictRadius());
+        }
+
+        private boolean goodTarget(ChunkLevel level, Vec3 v) {
+            if (distanceToBlocks <= 0) return true;
+            Pos p = new Pos((int) Math.floor(v.x()), (int) Math.floor(v.y()), (int) Math.floor(v.z()));
+            if (!B.isAir(level.getBlockState(p))) return false;
+            for (int dir : Dir.ALL) {
+                for (int i = 1; i < distanceToBlocks; i++) {
+                    if (!B.isAir(level.getBlockState(p.relative(dir, i)))) return true;
+                }
+            }
+            return false;
         }
     }
 
     static final class GhastLookGoal extends Goal {
-        private final Ghast ghast;
+        private final Mob ghast;
 
-        GhastLookGoal(Ghast ghast) {
+        GhastLookGoal(Mob ghast) {
             this.ghast = ghast;
             setFlags(EnumSet.of(Flag.LOOK));
         }
@@ -182,20 +324,7 @@ public class Ghast extends FlyingMob implements Enemy {
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
 
-        @Override
-        public void tick() {
-            Targetable t = ghast.getTarget();
-            if (t == null) {
-                ghast.setYRot(-((float) Mth.atan2(ghast.vx(), ghast.vz())) * (180.0F / (float) Math.PI));
-                ghast.setYBodyRot(ghast.yRot());
-            } else {
-                double dx0 = t.x() - ghast.x(), dy0 = t.y() - ghast.y(), dz0 = t.z() - ghast.z();
-                if (dx0 * dx0 + dy0 * dy0 + dz0 * dz0 < 4096.0) {
-                    ghast.setYRot(-((float) Mth.atan2(dx0, dz0)) * (180.0F / (float) Math.PI));
-                    ghast.setYBodyRot(ghast.yRot());
-                }
-            }
-        }
+        @Override public void tick() { faceMovementDirection(ghast); }
     }
 
     static final class GhastShootFireballGoal extends Goal {

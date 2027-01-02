@@ -377,13 +377,18 @@ public class Camel extends AbstractHorse {
 
     @Override protected String getHurtSound(Damage source) { return "entity.camel.hurt"; }
 
+    @Override
+    protected String getEquipSound(EquipmentSlot slot, ItemStack stack, org.domi.furnace.server.item.Equippable equip) {
+        return slot == EquipmentSlot.SADDLE ? "minecraft:entity.camel.saddle" : super.getEquipSound(slot, stack, equip);
+    }
+
     @Override protected String getEatingSound() { return "entity.camel.eat"; }
 
-    /** Camel.checkLeashDistance: 6칸 넘게 당기면 앉아 있다가 일어난다(AbstractHorse 의 먹기 해제는 부르지 않는다). */
+    /** Camel.onElasticLeashPull: 당겨지면 앉아 있다가 일어난다. */
     @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
-        if (dist > 6.0F && isCamelSitting() && !isInPoseTransition() && canChangePose()) standUp();
-        return true;
+    public void onElasticLeashPull() {
+        super.onElasticLeashPull();
+        if (isCamelSitting() && !isInPoseTransition() && canChangePose()) standUp();
     }
 
     private static class CamelMoveControl extends MoveControl {

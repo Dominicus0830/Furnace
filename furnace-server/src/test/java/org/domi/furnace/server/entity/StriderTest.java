@@ -264,15 +264,16 @@ class StriderTest {
         var level = new BlockPlacementTest.TestLevel();
         Strider s = strider(level);
         s.setSaddled(true);
+        s.setGuaranteedDrop(EquipmentSlot.SADDLE);   // 플레이어가 얹으면 반드시 떨군다
         NbtCompound tag = new NbtCompound();
         s.addAdditionalSaveData(tag);
-        assertTrue(tag.getBoolean("Saddle"));
+        assertTrue(((NbtCompound) tag.tags().get("equipment")).contains("saddle"));
         Strider loaded = strider(level);
         loaded.readAdditionalSaveData(tag);
         assertTrue(loaded.isSaddled());
 
         level.addFreshEntity(s);
-        s.dropEquipment();
+        s.hurtBy(new Entity.Damage("generic", false, false, false), 1000.0F, null);
         boolean saddleDropped = false;
         for (Entity e : level.entities().all()) {
             if (e instanceof ItemEntity ie && ItemTools.itemName(ie.getItem()).equals("minecraft:saddle")) saddleDropped = true;

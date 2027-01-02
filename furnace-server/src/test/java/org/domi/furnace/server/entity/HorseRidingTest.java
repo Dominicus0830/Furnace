@@ -131,7 +131,7 @@ class HorseRidingTest {
         assertTrue(h.isStanding(), "점프 시작에 뒷발로 선다");
     }
 
-    /** 1.21.4: 탄 말의 낙하는 move 가 아니라 이동 패킷의 onGround 로 잰다(VehicleMoves). 피해는 말과 탄 사람이 같이 받는다. */
+    /** 탄 말의 낙하는 move 가 아니라 이동 패킷의 onGround 로 잰다(VehicleMoves). 1.21.5+: 탄 사람은 자기 몸의 낙하 식(안전 3칸)으로 따로 받는다. */
     @Test
     void riddenHorseTakesFallDamageFromVehicleMovePackets() {
         var level = new BlockPlacementTest.TestLevel();
@@ -139,7 +139,7 @@ class HorseRidingTest {
         h.setTamed(true);
         Player p = player();
         p.inventory().set(p.inventory().heldWindowSlot(), ItemStack.EMPTY);
-        h.equipSaddle(item("saddle", 1));
+        h.setItemSlot(EquipmentSlot.SADDLE, item("saddle", 1));
         h.moveTo(0.5, -40, 0.5, 0, 0);
         p.startRiding(h, true);
         assertSame(p, h.getControllingPassenger());
@@ -154,7 +154,8 @@ class HorseRidingTest {
         p.runOwnerTasks();   // 탄 플레이어의 피해는 주인 스레드 작업으로 넘어간다
         float lost = horseBefore - h.health();
         assertTrue(lost > 0.0F, "땅에 닿았다는 패킷에서 낙하 피해");
-        assertEquals(lost, riderBefore - p.vitals().health(), 1e-6F, "탄 사람도 같은 피해");
+        assertEquals(7.0F, lost, 1e-6F, "말: (20 - 6) * 0.5 올림");
+        assertEquals(17.0F, riderBefore - p.vitals().health(), 1e-6F, "탄 사람: 20 - 3");
         assertTrue(h.onGround());
     }
 

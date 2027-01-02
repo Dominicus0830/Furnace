@@ -533,7 +533,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     }
 
     final class BeeGoToHiveGoal extends BaseBeeGoal {
-        int travellingTicks = level.random().nextInt(10);
+        int travellingTicks;
         final List<Pos> blacklistedTargets = new ArrayList<>();
         private Path lastPath;
         private int ticksStuck;
@@ -617,7 +617,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     }
 
     final class BeeGoToKnownFlowerGoal extends BaseBeeGoal {
-        int travellingTicks = level.random().nextInt(10);
+        int travellingTicks;
 
         BeeGoToKnownFlowerGoal() { setFlags(EnumSet.of(Flag.MOVE)); }
 

@@ -1,7 +1,6 @@
 // 바닐라 LeashFenceKnotEntity: 울타리에 묶는 밧줄 매듭. 울타리 칸에 붙어 있고, 울타리가 없어지면 떨어진다(100틱마다 확인).
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.api.event.entity.UnleashReason;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -96,14 +95,6 @@ public class LeashFenceKnotEntity extends Entity {
 
     public void playPlacementSound() { playSound("item.lead.tied", 1.0F, 1.0F); }
 
-    /** LeashableUtil.leashableInArea(cuz.a): 칸 둘레 ±7 안에서 조건에 맞는 끈 달린 몹. */
-    public static java.util.List<Leashable> leashableInArea(ChunkLevel level, Pos pos, java.util.function.Predicate<Leashable> test) {
-        AABB box = new AABB(pos.x() - 7.0, pos.y() - 7.0, pos.z() - 7.0, pos.x() + 7.0, pos.y() + 7.0, pos.z() + 7.0);
-        var out = new java.util.ArrayList<Leashable>();
-        for (Entity e : level.getEntitiesOfClass(Entity.class, box, x -> x instanceof Leashable l && test.test(l))) out.add((Leashable) e);
-        return out;
-    }
-
     /**
      * LeadItem.bindPlayerMobs(cuz.a): 플레이어가 끌던 몹을 이 칸 매듭에 묶는다. 하나라도 묶으면 true.
      * Paper 처럼 매듭 놓기를 취소하면 (이미 있던 것이라도) 매듭을 없애고 그만두며, 몹마다 매기를 취소할 수 있고 하나도 안 묶였으면 매듭을 없앤다.
@@ -111,7 +102,7 @@ public class LeashFenceKnotEntity extends Entity {
     public static boolean bindPlayerMobs(Player player, ChunkLevel level, Pos pos, int hand) {
         LeashFenceKnotEntity knot = null;
         boolean bound = false;
-        for (Leashable m : leashableInArea(level, pos, m -> m.getLeashHolder() == player)) {
+        for (Leashable m : Leashable.leashableInArea(level, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, m -> m.getLeashHolder() == player)) {
             if (knot == null) {
                 knot = getOrCreateKnot(level, pos);
                 if (!level.gameEvents().leashKnotPlace(knot, player, level.dimension(), pos, hand)) {
@@ -120,7 +111,7 @@ public class LeashFenceKnotEntity extends Entity {
                 }
                 knot.playPlacementSound();
             }
-            if (!level.gameEvents().playerLeashEntity((Entity) m, knot, player, hand)) continue;
+            if (!m.canHaveALeashAttachedTo(knot) || !level.gameEvents().playerLeashEntity((Entity) m, knot, player, hand)) continue;
             m.setLeashedTo(knot, true);
             bound = true;
         }
@@ -129,36 +120,38 @@ public class LeashFenceKnotEntity extends Entity {
     }
 
     /**
-     * LeashFenceKnotEntity.interact(cjb:46): 내 끈을 매듭에 옮긴다. 옮길 것이 없으면 매인 것을 모두 풀고 매듭을 없앤다(Paper 처럼 크리에이티브가 아니어도
-     * 여기서 바로 풀고 끈을 떨군다). 풀기를 하나라도 취소하면 매듭이 남는다.
+     * LeashFenceKnotEntity.interact: 내가 끌던 것을 매듭에 옮긴다. 옮길 것이 없고 웅크리지 않았으면 매듭에 맨 것을 내 손으로 가져온다
+     * (비면 {@link #notifyLeasheeRemoved} 가 매듭을 없앤다). 플러그인이 취소하면 그 몹은 그대로다.
      */
-    public void interact(Player p, int hand) {
+    public boolean interact(Player p, int hand) {
         boolean attached = false;
-        var list = leashableInArea(level, blockPos, m -> m.getLeashHolder() == p || m.getLeashHolder() == this);
-        for (Leashable m : list) {
-            if (m.getLeashHolder() == p) {
-                if (level.gameEvents().playerLeashEntity((Entity) m, this, p, hand)) m.setLeashedTo(this, true);
-                else m.resendLeash(p);
-                attached = true;   // Paper: 취소해도 "맸다"로 친다(매인 것을 풀지 않는다)
-            }
+        for (Leashable m : Leashable.leashableInArea(level, p.x(), p.y() + p.bbHeight() / 2.0, p.z(), m -> m.getLeashHolder() == p)) {
+            if (!m.canHaveALeashAttachedTo(this)) continue;
+            if (level.gameEvents().playerLeashEntity((Entity) m, this, p, hand)) m.setLeashedTo(this, true);
+            else m.resendLeash(p);
+            attached = true;
         }
-        boolean dropped = false;
-        if (!attached) {
-            boolean remove = true;
-            for (Leashable m : list) {
-                if (m.isLeashed() && m.getLeashHolder() == this) {
-                    var r = level.gameEvents().entityUnleash((Entity) m, UnleashReason.PLAYER_UNLEASH, !p.hasInfiniteMaterials(), p, hand);
-                    if (r.cancelled()) {
-                        remove = false;
-                        continue;
-                    }
-                    m.dropLeash(true, r.dropLead());
-                    dropped = true;
+        boolean taken = false;
+        if (!attached && !p.sneaking()) {
+            for (Leashable m : Leashable.leashableLeashedTo(this)) {
+                if (!m.canHaveALeashAttachedTo(p)) continue;
+                if (level.gameEvents().playerLeashEntity((Entity) m, p, p, hand)) {
+                    m.setLeashedTo(p, true);
+                    taken = true;
+                } else {
+                    m.resendLeash(p);
                 }
             }
-            if (remove) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
         }
-        if (attached || dropped) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_ATTACH, p);
+        if (!attached && !taken) return false;
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.BLOCK_ATTACH, p);
+        playSound("minecraft:item.lead.tied", 1.0F, 1.0F);
+        return true;
+    }
+
+    @Override
+    public void notifyLeasheeRemoved(Leashable leashed) {
+        if (!isRemoved() && Leashable.leashableLeashedTo(this).isEmpty()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP);
     }
 
     @Override protected void addAdditionalSaveData(NbtCompound tag) {}

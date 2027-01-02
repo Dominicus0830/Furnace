@@ -6,10 +6,8 @@ org.domi.furnace.server.entity.ProjectileMotionTest#flameLightsTheArrowOnlyOnceI
 org.domi.furnace.server.entity.SmallParityGapsTest#blastProtectionAddsExplosionKnockbackResistanceToMobArmor
 org.domi.furnace.server.entity.SmallParityGapsTest#mobArmorFireProtectionShortensBurning
 org.domi.furnace.server.entity.StepSoundTest#blockSoundTable
-org.domi.furnace.server.entity.SummonAllTypesLoadTest#emptyNbtLoadsWithoutException
 org.domi.furnace.server.plugin.EntityDataSlotsTest#everyKindMatchesTheLayoutAndTheVanillaTable
 org.domi.furnace.server.plugin.EntityDataSlotsTest#makingSlotsDoesNotTouchEntityIdsOrWorldRandom
 org.domi.furnace.server.plugin.EntityWorldApiTest#enchantedItemConvertsToApi
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#everyKeyMatchesItsServerOwner
-org.domi.furnace.server.plugin.packet.EntityDataKeysTest#layoutResourceMatchesServerEntities
 org.domi.furnace.server.plugin.packet.EntityDataKeysTest#ownersTableAgreesWithLayoutsAndKeys

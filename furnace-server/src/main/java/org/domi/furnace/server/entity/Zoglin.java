@@ -160,7 +160,7 @@ public class Zoglin extends Monster implements HoglinBase {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (isBaby()) tag.putBoolean("IsBaby", true);
+        tag.putBoolean("IsBaby", isBaby());
     }
 
     @Override

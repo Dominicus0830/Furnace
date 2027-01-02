@@ -8,7 +8,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.horse.Horse")
-public class Horse extends AbstractHorse {
+public class Horse extends AbstractHorse implements ImplicitComponents {
     public static final int DATA_ID_TYPE_VARIANT = EntityDataIds.Horse_DATA_ID_TYPE_VARIANT;
     private static final int COLORS = 7, MARKINGS = 5;
 
@@ -25,6 +25,20 @@ public class Horse extends AbstractHorse {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_ID_TYPE_VARIANT, SetEntityData.SERIALIZER_INT, 0);
+    }
+
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:horse/variant" -> java.util.List.of("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown").get(Math.floorMod(variant() & 0xFF, 7));
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = java.util.Arrays.asList("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown").indexOf(components.apply("minecraft:horse/variant"));
+        if (v >= 0) setVariantRaw(v | variant() & 0xFF00);   // 무늬는 그대로
     }
 
     private int variant() { return (Integer) entityData.get(DATA_ID_TYPE_VARIANT); }
@@ -60,15 +74,6 @@ public class Horse extends AbstractHorse {
             case "minecraft:leather_horse_armor", "minecraft:iron_horse_armor", "minecraft:golden_horse_armor", "minecraft:diamond_horse_armor" -> true;
             default -> false;
         };
-    }
-
-    /** containerChanged: 몸통 갑옷이 (틱 20 뒤) 다른 말 갑옷으로 바뀌었으면 갑옷 소리. 1.21.1 에선 갑옷이 인벤토리 밖이라 사실상 울리지 않는다. */
-    @Override
-    protected void containerChanged() {
-        ItemStack before = getItemBySlot(EquipmentSlot.BODY);
-        super.containerChanged();
-        ItemStack after = getItemBySlot(EquipmentSlot.BODY);
-        if (tickCount > 20 && isBodyArmorItem(after) && before != after) playSound("entity.horse.armor", 0.5F, 1.0F);
     }
 
     @Override public String getAmbientSound() { return "entity.horse.ambient"; }

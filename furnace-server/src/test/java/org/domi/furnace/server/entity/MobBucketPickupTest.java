@@ -90,7 +90,7 @@ class MobBucketPickupTest {
     }
 
     @Test
-    void tropicalFishSavesBucketVariantTag() {
+    void tropicalFishSavesBucketVariantComponents() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
         int held = p.inventory().heldWindowSlot();
@@ -98,7 +98,10 @@ class MobBucketPickupTest {
         TropicalFish fish = spawn(level, new TropicalFish(level, level.nextEntityId()));
         fish.setVariant(0x0B0E0101);
         assertTrue(pick(p, fish));
-        assertEquals(0x0B0E0101, tagOf(p.inventory().get(held)).getInt("BucketVariantTag"));
+        ItemStack out = p.inventory().get(held);   // 1.21.5+: 변종은 컴포넌트 셋
+        assertEquals("stripey", ItemTools.component(out, "minecraft:tropical_fish/pattern"));
+        assertEquals("red", ItemTools.component(out, "minecraft:tropical_fish/base_color"));
+        assertEquals("blue", ItemTools.component(out, "minecraft:tropical_fish/pattern_color"));
     }
 
     @Test
@@ -115,7 +118,7 @@ class MobBucketPickupTest {
         ItemStack out = p.inventory().get(held);
         assertEquals("minecraft:axolotl_bucket", ItemTools.itemName(out));
         NbtCompound tag = tagOf(out);
-        assertEquals(2, tag.getInt("Variant"));
+        assertEquals("gold", ItemTools.component(out, "minecraft:axolotl/variant"));
         assertEquals(-4000, tag.getInt("Age"));
         assertEquals(1234L, tag.getLong("HuntingCooldown"));
     }

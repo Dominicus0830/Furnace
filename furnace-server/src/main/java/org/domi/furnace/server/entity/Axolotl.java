@@ -21,7 +21,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.axolotl.Axolotl")
-public class Axolotl extends Animal implements Bucketable {
+public class Axolotl extends Animal implements Bucketable, ImplicitComponents {
     public static final int DATA_VARIANT = EntityDataIds.Axolotl_DATA_VARIANT, DATA_PLAYING_DEAD = EntityDataIds.Axolotl_DATA_PLAYING_DEAD, FROM_BUCKET = EntityDataIds.Axolotl_FROM_BUCKET;
     public static final int PLAYDEAD_TICKS = 200;
     public static final int TOTAL_AIR_SUPPLY = 6000;
@@ -147,6 +147,20 @@ public class Axolotl extends Animal implements Bucketable {
 
     @Override public int getMaxAirSupply() { return TOTAL_AIR_SUPPLY; }
 
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:axolotl/variant" -> java.util.List.of("lucy", "wild", "gold", "cyan", "blue").get(variant());
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = java.util.Arrays.asList("lucy", "wild", "gold", "cyan", "blue").indexOf(components.apply("minecraft:axolotl/variant"));
+        if (v >= 0) setVariant(v);
+    }
+
     public int variant() { return (Integer) entityData.get(DATA_VARIANT); }
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT, v >= 0 && v < VARIANTS.length ? v : 0); }   // ByIdMap ZERO
@@ -203,26 +217,26 @@ public class Axolotl extends Animal implements Bucketable {
         }
     }
 
-    /** Axolotl.saveToBucketTag: 공통 데이터 + Variant·Age·HuntingCooldown(남은 틱). */
+    /** Axolotl.saveToBucketTag: 공통 데이터 + axolotl/variant 컴포넌트 + Age·HuntingCooldown(남은 틱). */
     @Override
     public ItemStack saveToBucketTag(ItemStack bucket) {
         ItemStack s = Bucketable.saveDefaultDataToBucketTag(this, bucket);
         NbtCompound tag = Bucketable.bucketTag(s);
-        tag.putInt("Variant", variant());
         tag.putInt("Age", getAge());
         if (axolotlBrain().hasMemoryValue(MemoryModuleType.HAS_HUNTING_COOLDOWN)) {
             tag.putLong("HuntingCooldown", axolotlBrain().getTimeUntilExpiry(MemoryModuleType.HAS_HUNTING_COOLDOWN));
         }
-        return Bucketable.withBucketTag(s, tag);
+        s = Bucketable.withBucketTag(s, tag);
+        return org.domi.furnace.server.item.ItemTools.with(s, "minecraft:axolotl/variant", java.util.List.of("lucy", "wild", "gold", "cyan", "blue").get(variant()));
     }
 
-    /** Axolotl.loadFromBucketTag: 공통 데이터 + Variant, Age·HuntingCooldown 은 있을 때만. */
+    /** Axolotl.loadFromBucketTag: 공통 데이터 + Age(없으면 0), HuntingCooldown 이 없으면 기억을 지운다. */
     @Override
     public void loadFromBucketTag(NbtCompound tag) {
         Bucketable.loadDefaultDataFromBucketTag(this, tag);
-        setVariant(tag.getInt("Variant"));
-        if (tag.contains("Age")) setAge(tag.getInt("Age"));
+        setAge(tag.getInt("Age"));
         if (tag.contains("HuntingCooldown")) axolotlBrain().setMemoryWithExpiry(MemoryModuleType.HAS_HUNTING_COOLDOWN, true, tag.getLong("HuntingCooldown"));
+        else axolotlBrain().eraseMemory(MemoryModuleType.HAS_HUNTING_COOLDOWN);
     }
 
     @Override

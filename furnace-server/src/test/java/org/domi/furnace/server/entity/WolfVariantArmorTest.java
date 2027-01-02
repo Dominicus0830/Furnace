@@ -11,7 +11,15 @@ import org.domi.furnace.server.item.ItemTools;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class WolfVariantArmorTest {
+public class WolfVariantArmorTest {
+
+    /** 그 바이옴에서 자연 스폰할 때 고르는 늑대 변종 번호. */
+    public static int wolfIn(String biome) {
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override public String biomeAt(int x, int y, int z) { return biome; }
+        };
+        return SpawnVariants.select(level, SpawnVariants.WOLF, new org.domi.furnace.server.block.Pos(0, 0, 0), new Wolf(level, 1).random);
+    }
 
     @BeforeAll
     static void install() {
@@ -20,22 +28,23 @@ class WolfVariantArmorTest {
     }
 
     private static int idx(String name) {
-        for (int i = 0; i < Wolf.VARIANTS.length; i++) if (Wolf.VARIANTS[i].equals(name)) return i;
-        throw new AssertionError(name);
+        int i = SpawnVariants.indexOf(SpawnVariants.WOLF, name);
+        if (i < 0) throw new AssertionError(name);
+        return i;
     }
 
     @Test
     void variantByBiome() {
-        assertEquals(idx("pale"), Wolf.variantForBiome("minecraft:taiga"));
-        assertEquals(idx("snowy"), Wolf.variantForBiome("minecraft:grove"));
-        assertEquals(idx("black"), Wolf.variantForBiome("minecraft:old_growth_pine_taiga"));
-        assertEquals(idx("ashen"), Wolf.variantForBiome("minecraft:snowy_taiga"));
-        assertEquals(idx("woods"), Wolf.variantForBiome("minecraft:forest"));
-        assertEquals(idx("chestnut"), Wolf.variantForBiome("minecraft:old_growth_spruce_taiga"));
-        assertEquals(idx("spotted"), Wolf.variantForBiome("minecraft:savanna"));      // #is_savanna
-        assertEquals(idx("rusty"), Wolf.variantForBiome("minecraft:jungle"));         // #is_jungle
-        assertEquals(idx("striped"), Wolf.variantForBiome("minecraft:badlands"));     // #is_badlands
-        assertEquals(idx("pale"), Wolf.variantForBiome("minecraft:plains"));          // 어디에도 없으면 pale
+        assertEquals(idx("pale"), wolfIn("minecraft:taiga"));
+        assertEquals(idx("snowy"), wolfIn("minecraft:grove"));
+        assertEquals(idx("black"), wolfIn("minecraft:old_growth_pine_taiga"));
+        assertEquals(idx("ashen"), wolfIn("minecraft:snowy_taiga"));
+        assertEquals(idx("woods"), wolfIn("minecraft:forest"));
+        assertEquals(idx("chestnut"), wolfIn("minecraft:old_growth_spruce_taiga"));
+        assertEquals(idx("spotted"), wolfIn("minecraft:savanna"));      // #is_savanna
+        assertEquals(idx("rusty"), wolfIn("minecraft:jungle"));         // #is_jungle
+        assertEquals(idx("striped"), wolfIn("minecraft:badlands"));     // #is_badlands
+        assertEquals(idx("pale"), wolfIn("minecraft:plains"));          // 어디에도 없으면 pale
     }
 
     @Test

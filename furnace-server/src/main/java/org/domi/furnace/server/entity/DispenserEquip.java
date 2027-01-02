@@ -125,18 +125,7 @@ public final class DispenserEquip {
         return null;
     }
 
-    // ------------------------------------------------------------------ 안장·상자
-
-    /** 안장: 살아 있는 말 무리 중 안장이 없고 얹을 수 있는 첫째에 하나, 없으면 장비로 입힌다. 못 했으면 null. */
-    public static ItemStack saddle(ChunkLevel level, Pos pos, ItemStack stack) {
-        for (LivingEntity e : livingIn(level, pos)) {
-            if (e instanceof AbstractHorse h && !h.isSaddled() && h.isSaddleable()) {
-                h.equipSaddle(stack.withCount(1));
-                return stack.withCount(stack.count() - 1);
-            }
-        }
-        return dispenseEquipment(level, pos, stack);   // 돼지·스트라이더 …: 장비 칸
-    }
+    // ------------------------------------------------------------------ 상자
 
     /** 상자: 살아 있고 상자가 없는 상자 말 무리 중 길들여진 첫째에 싣는다(getSlot(499).set — 소리 없음). 못 했으면 null. */
     public static ItemStack chest(ChunkLevel level, Pos pos, ItemStack stack) {
@@ -158,7 +147,7 @@ public final class DispenserEquip {
         boolean events = level.gameEvents().wantsBlockShear();
         for (Entity any : level.getEntities(null, box(pos), x -> true)) {
             if (any.isSpectator()) continue;
-            if (any.shearOffLeashes(null)) return true;   // 1.21.8: 끈부터 끊는다
+            if (Leashable.shearOffAllLeashConnections(any, null, 0)) return true;   // 1.21.8: 끈부터 끊는다
             if (!(any instanceof LivingEntity e) || !readyToShear(e)) continue;
             List<ItemStack> drops = null;
             if (events) {

@@ -225,8 +225,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
             setGuaranteedDrop(slot);   // setItemSlotAndDropWhenKilled
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
             if (!isSilent()) level.playSound(null, x(), y(), z(), eq.shearingSound(), soundSource(), 1.0F, 1.0F);
-            var at = EntityAttachments.passenger(type(), 0, 0.0F, bbHeight(), dimensionScale());
-            spawnAtLocation(worn, (float) at.y());
+            spawnAtLocation(worn, EntityAttachments.averagePassengerY(type(), bbHeight(), dimensionScale()));
             var item = org.domi.furnace.server.ServerCore.lootStackOf(worn);
             var ent = KillCredit.lootOf(this);
             p.triggerAdvancement(a -> a.triggerItemEntity("minecraft:player_sheared_equipment", item, ent));
@@ -1203,6 +1202,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** Mob.stopInPlace: 길찾기를 멈추고 이동 입력을 0 으로. */
     public void stopInPlace() {
+        leashMomentum = 0.0;
         navigation.stop();
         setXxa(0.0F);
         setYya(0.0F);
@@ -1249,13 +1249,17 @@ public abstract class Mob extends LivingEntity implements Leashable {
         leashHolder = holder;
         holderSeenHere = holder instanceof Entity he && level != null && level.entities().contains(he);
         leashPending = pending;
+        if (holder == null) leashMomentum = 0.0;
     }
 
     /** canBeLeashed(y): 적대 몹(Enemy)은 못 맨다. */
     public boolean canBeLeashed() { return !(this instanceof Enemy); }
 
-    /** canHaveALeashAttachedToIt(q). */
-    public boolean canHaveALeashAttachedToIt() { return canBeLeashed() && !isLeashed(); }
+    private double leashMomentum;
+
+    @Override public double angularMomentum() { return leashMomentum; }
+
+    @Override public void setAngularMomentum(double v) { leashMomentum = v; }
 
     static boolean holderAlive(Rider r) {
         return r instanceof Entity e ? e.isAlive() : r instanceof Player p && p.isAlive() && !p.isDisconnected();
@@ -1276,20 +1280,26 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** setLeashedTo(holder, broadcast)(b): 이으면 타고 있던 탈것에서 내린다. */
     public void setLeashedTo(Rider holder, boolean broadcast) {
+        if (holder == this) return;
+        Rider old = leashHolder;
         leashHolder = holder;
         holderSeenHere = holder instanceof Entity he && level.entities().contains(he);
         leashPending = null;
+        if (old != null && old != holder) old.notifyLeasheeRemoved(this);
         if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), holder.id()));
         if (isPassenger()) stopRiding();
     }
 
     /** dropLeash(broadcast, dropItem)(a): 풀고, 끈 아이템을 떨구고, 풀렸다고 알린다. */
     public void dropLeash(boolean broadcast, boolean dropItem) {
-        if (leashHolder != null) {
+        Rider old = leashHolder;
+        if (old != null) {
             leashHolder = null;
+            leashMomentum = 0.0;
             onLeashRemoved();
             if (dropItem) spawnAtLocation(stackOf("lead"));
             if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), 0));
+            old.notifyLeasheeRemoved(this);
         }
     }
 
@@ -1299,23 +1309,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (!mayBeLeashed()) clearRestriction();
     }
 
-    /** leashTooFarBehaviour(z): 10칸 넘으면 끊고 이동 목표를 끈다. */
-    protected void leashTooFarBehaviour() {
-        unleash(UnleashReason.DISTANCE, true, true);
+    /** Mob.leashTooFarBehaviour: 끊고 이동 목표를 끈다. */
+    @Override
+    public void leashTooFarBehaviour() {
+        Leashable.super.leashTooFarBehaviour();
         goalSelector.disableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
     }
-
-    /** a(holder, dist): 거리마다 불리는 검사. false 면 이번 틱 당김 처리를 건너뛴다. */
-    protected boolean checkLeashDistance(Rider holder, float dist) { return true; }
-
-    /** elasticRangeLeashBehaviour(b): 6칸 넘으면 속도를 더한다. */
-    protected void elasticRangeLeashBehaviour(Rider holder, float dist) {
-        double dx = (holder.x() - x()) / dist, dy = (holder.y() - y()) / dist, dz = (holder.z() - z()) / dist;
-        addDeltaMovement(Math.copySign(dx * dx * 0.4, dx), Math.copySign(dy * dy * 0.4, dy), Math.copySign(dz * dz * 0.4, dz));
-    }
-
-    /** closeRangeLeashBehaviour(b(bsr)): 기본은 아무것도 안 한다. */
-    protected void closeRangeLeashBehaviour(Rider holder) {}
 
     /** startRiding 재정의(btp:1242): 타게 되면 끈을 푼다. */
     @Override
@@ -1343,16 +1342,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         Rider holder = leashHolder;
         if (holder == null) return;
         if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;   // 플레이어는 위치 읽기만 허용
-        float dist = distanceTo(this, holder);
-        if (!checkLeashDistance(holder, dist)) return;
-        if (dist > level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE)) {   // Paper misc.max-leash-distance
-            leashTooFarBehaviour();
-        } else if (dist > 6.0) {
-            elasticRangeLeashBehaviour(holder, dist);
-            checkSlowFallDistance();
-        } else {
-            closeRangeLeashBehaviour(holder);
-        }
+        pullLeash(holder);
     }
 
     private void restoreLeashFromSave() {

@@ -465,7 +465,7 @@ public final class GameKeys {
     public static final GameKey SPAWN_PROTECTION_SIGNS = bool(MISC, "allow-using-signs-inside-spawn-protection", false).add();
 
     public static final GameKey DISABLE_END_CREDITS = bool(MISC, "disable-end-credits", false).add();
-    public static final GameKey MAX_LEASH_DISTANCE = number(MISC, "max-leash-distance", 10).range(0, 1024).add();
+    public static final GameKey MAX_LEASH_DISTANCE = number(MISC, "max-leash-distance", 12).range(0, 1024).add();
     public static final GameKey KEEP_SPRINT_ON_ATTACK = bool(MISC, "disable-sprint-interruption-on-attack", false).add();
     public static final GameKey SHIELD_BLOCKING_DELAY = integer(MISC, "shield-blocking-delay", 5).range(0, 72000).add();
     public static final GameKey ABSOLUTE_PROJECTILE_VELOCITY = bool(MISC, "disable-relative-projectile-velocity", false).add();

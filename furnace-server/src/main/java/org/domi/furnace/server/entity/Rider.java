@@ -75,6 +75,18 @@ public sealed interface Rider permits Entity, Player {
 
     boolean isPlayer();
 
+    /** getKnownMovement: 지난 틱의 움직임(플레이어는 클라이언트가 알린 것). */
+    Vec3 getKnownMovement();
+
+    /** supportQuadLeashAsHolder: 네 줄 끈으로 잡는다(행복한 가스트·가스트). */
+    default boolean supportQuadLeashAsHolder() { return false; }
+
+    /** notifyLeashHolder: 끈에 매인 것이 당김 처리 전에 알린다. */
+    default void notifyLeashHolder(Leashable leashed) {}
+
+    /** notifyLeasheeRemoved: 잡고 있던 끈 하나가 없어졌다. */
+    default void notifyLeasheeRemoved(Leashable leashed) {}
+
     default boolean isPassenger() { return vehicle() != null; }
 
     /** 바닐라 승객 쪽 getVehicleAttachmentPoint(vehicle): 승객 발에서 탈것에 닿는 점까지. */

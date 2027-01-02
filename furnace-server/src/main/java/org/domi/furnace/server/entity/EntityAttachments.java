@@ -27,6 +27,15 @@ public final class EntityAttachments {
                 vehicle != null ? vehicle : old != null ? old.vehicle : null));
     }
 
+    /** 승객 부착점 높이의 평균(getAverage(PASSENGER)) — 가위로 벗긴 장비가 떨어지는 자리. */
+    static float averagePassengerY(EntityType type, float height, float scale) {
+        Def d = DEFS.get(type.name());
+        if (d == null || d.passengers == null) return height;
+        double sum = 0.0;
+        for (Vec3 p : d.passengers) sum += p.y();
+        return (float) (sum / d.passengers.size()) * scale;
+    }
+
     /** ridingOffset(f) = vehicleAttachment(0, -f, 0). */
     private static void r(String name, float offset) { put(name, null, new Vec3(0.0, -offset, 0.0)); }
 
@@ -53,6 +62,8 @@ public final class EntityAttachments {
         pv("frog", 0.0, 0.375, -0.25);
         p("furnace_minecart", 0.1875F);
         p("ghast", 4.0625F);
+        put("happy_ghast", List.of(new Vec3(0.0, 4.0, 1.7), new Vec3(-1.7, 4.0, 0.0), new Vec3(0.0, 4.0, -1.7), new Vec3(1.7, 4.0, 0.0)), null);
+        r("happy_ghast", 0.5F);
         r("ghast", 0.5F);
         r("giant", -3.75F);
         p("goat", 1.1125F);

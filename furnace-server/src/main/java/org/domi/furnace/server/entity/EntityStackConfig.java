@@ -32,6 +32,7 @@ public final class EntityStackConfig {
      */
     public static void apply(ChunkLevel level, ItemStack stack, BlockActor player, Entity entity) {
         if (stack == null || stack.isEmpty() || entity == null) return;
+        if (entity instanceof ImplicitComponents ic) ic.applyImplicitComponents(n -> ItemTools.component(stack, n));
         entity.applyComponentsFromItemStack(stack);
         if (ItemTools.component(stack, ENTITY_DATA) instanceof NbtCompound data && !data.tags().isEmpty()) updateCustomEntityTag(player, entity, data);
     }

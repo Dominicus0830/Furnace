@@ -41,9 +41,12 @@ class LeashTest {
         var k = knot(level, 8);          // 거리 정확히 8.0
         Cow c = cow(level);
         c.setLeashedTo(k, false);
-        c.baseTick();
-        // dx = (8.5-0.5)/8 = 1.0 → copySign(1*1*0.4, 1) = 0.4, dy=dz=0
-        assertEquals(0.4, c.vx(), 1e-12);
+        // 붙는 점: 소 (0, 높이/2, 너비/2), 매듭 (0, 높이/2, 0). 6 칸을 넘은 만큼, 안 움직이는 소라 0.3 배, x 탄성 0.8
+        double dx = 8.0, dy = (k.y() + k.bbHeight() * 0.5) - (c.y() + c.bbHeight() * 0.5), dz = -(c.bbWidth() * 0.5);
+        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double want = dx / d * (d - 6.0) * 0.3F * 0.8;
+        c.tickLeash();
+        assertEquals(want, c.vx(), 1e-6);
         assertTrue(c.isLeashed());
     }
 
@@ -56,7 +59,7 @@ class LeashTest {
         c.baseTick();
         assertEquals(0.0, c.vx(), 1e-12);
         assertTrue(c.isLeashed());
-        // PathfinderMob.checkLeashDistance: 붙잡은 쪽 칸 둘레 5칸으로 제한
+        // PathfinderMob.whenLeashedTo: 붙잡은 쪽 칸 둘레 5칸이 활동 구역
         assertTrue(c.hasRestriction());
         assertEquals(5.0F, c.getRestrictRadius());
     }
@@ -84,9 +87,9 @@ class LeashTest {
     }
 
     @Test
-    void breaksBeyondTenBlocksAndDropsLead() {
+    void breaksBeyondTwelveBlocksAndDropsLead() {
         var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 11);         // 거리 11.0 (> 10)
+        var k = knot(level, 14);         // 거리 14.0 (> 12)
         Cow c = cow(level);
         c.setLeashedTo(k, false);
         c.baseTick();
@@ -178,6 +181,6 @@ class LeashTest {
         byte[] b = new byte[buf.readableBytes()];
         buf.readBytes(b);
         assertArrayEquals(new byte[]{0, 0, 0, 5, 0, 0, 0, 0}, b);
-        assertEquals(0x5E, SetEntityLink.ID);
+        assertEquals(0x5D, SetEntityLink.ID);
     }
 }

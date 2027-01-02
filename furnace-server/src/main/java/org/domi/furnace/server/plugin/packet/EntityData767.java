@@ -233,7 +233,7 @@ public final class EntityData767 {
             // holderRegistry: 등록 번호 그대로(직접 정의 없음)
             case "cow_variant", "wolf_variant", "wolf_sound_variant", "pig_variant", "chicken_variant" ->
                     dataRegistryName("minecraft:" + t.name(), Types.readVarInt(b));
-            case "frog_variant" -> nameAt(List.of(Frog.VARIANTS), Types.readVarInt(b), "frog variant");
+            case "frog_variant" -> nameAt(frogVariants(), Types.readVarInt(b), "frog variant");
             case "optional_global_pos" -> b.readBoolean() ? Optional.of(new GlobalPos(Types.readString(b, STRING_MAX), pos(b))) : Optional.empty();
             case "painting_variant" -> {
                 int v = Types.readVarInt(b);
@@ -310,7 +310,7 @@ public final class EntityData767 {
             case "cat_variant" -> Types.writeVarInt(o, registryId("minecraft:cat_variant", (String) v));
             case "cow_variant", "wolf_variant", "wolf_sound_variant", "pig_variant", "chicken_variant" ->
                     Types.writeVarInt(o, dataRegistryId("minecraft:" + t.name(), (String) v));
-            case "frog_variant" -> Types.writeVarInt(o, indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant"));
+            case "frog_variant" -> Types.writeVarInt(o, indexIn(frogVariants(), (String) v, "frog variant"));
             case "optional_global_pos" -> {
                 Optional<?> opt = (Optional<?>) v;
                 o.writeBoolean(opt.isPresent());
@@ -396,7 +396,7 @@ public final class EntityData767 {
             case "cat_variant" -> registryId("minecraft:cat_variant", (String) v);
             case "cow_variant", "wolf_variant", "wolf_sound_variant", "pig_variant", "chicken_variant" ->
                     dataRegistryId("minecraft:" + t.name(), (String) v);
-            case "frog_variant" -> indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant");
+            case "frog_variant" -> indexIn(frogVariants(), (String) v, "frog variant");
             case "painting_variant" -> dataRegistryId("minecraft:painting_variant", (String) v);
             case "sniffer_state" -> indexIn(SNIFFER_STATES, (String) v, "sniffer state");
             case "armadillo_state" -> indexIn(ARMADILLO_STATES, (String) v, "armadillo state");
@@ -528,4 +528,9 @@ public final class EntityData767 {
         if (i < 0) throw new IllegalArgumentException(registry + " has no name: " + name);
         return i;
     }
+
+    private static java.util.List<String> frogVariants() {
+        return org.domi.furnace.server.entity.SpawnVariants.ids(org.domi.furnace.server.entity.SpawnVariants.FROG).stream().map(n -> n.replaceFirst("^minecraft:", "")).toList();
+    }
+
 }

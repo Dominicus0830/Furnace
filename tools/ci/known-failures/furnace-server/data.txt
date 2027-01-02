@@ -4,7 +4,6 @@ org.domi.furnace.server.advancement.VanillaAdvancementsTest#loadsLikeVanilla
 org.domi.furnace.server.audit.A13ItemPredicateReproTest#itemPredicateEnchantmentsPartialMatch
 org.domi.furnace.server.data.DynamicRegistriesTest#clientsWithoutTheCorePackGetTheSameFullDataAsPaper
 org.domi.furnace.server.data.DynamicRegistriesTest#jsonToNbtFollowsNbtOpsRules
-org.domi.furnace.server.data.DynamicRegistriesTest#worldDatapackAddsAndOverridesEntries
 org.domi.furnace.server.data.VanillaTagsTest#datapackTagsMatchGeneratedTags
 org.domi.furnace.server.entity.DatapackTagsDriveGameplayTest#blockShapesFollowReload
 org.domi.furnace.server.loot.ItemFunctionsTest#bookFunctions
@@ -17,7 +16,6 @@ org.domi.furnace.server.loot.VanillaChestLootTest#chestLootMatchesVanillaServer
 org.domi.furnace.server.net.registry.TagSetTest#climbableTag_containsLadderAndVine
 org.domi.furnace.server.plugin.AdvancementsApiTest#definitionsAndTree
 org.domi.furnace.server.plugin.GameRegistriesBuiltInTest#builtInListsFollowVanillaProtocolOrder
-org.domi.furnace.server.plugin.GameRegistryApiTest#bootstrapEntriesJoinSyncedRegistriesWithData
 org.domi.furnace.server.plugin.LootRollBlockEntityTest#detachedBlockEntityKeepsContentsAndName
 org.domi.furnace.server.recipe.SpecialRecipesTest#armorDye_singleDyeAndAverage
 org.domi.furnace.server.recipe.VanillaRecipesTest#recipeDisplaysAndUpdateRecipesMatchVanilla

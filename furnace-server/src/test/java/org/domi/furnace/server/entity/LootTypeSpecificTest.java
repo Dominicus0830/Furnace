@@ -17,10 +17,10 @@ class LootTypeSpecificTest {
     @Test
     void catVariantIsRegistryId() {
         Cat cat = new Cat(LEVEL, id());
-        cat.setVariant(0);
+        cat.setVariant(SpawnVariants.indexOf(SpawnVariants.CAT, "minecraft:tabby"));   // 변종 번호는 데이터 등록부 순서
         LootEntity e = LootEntities.of(cat);
         assertEquals("minecraft:tabby", e.typeSpecific("variant"));
-        cat.setVariant(5);
+        cat.setVariant(SpawnVariants.indexOf(SpawnVariants.CAT, "minecraft:calico"));
         assertEquals("minecraft:calico", LootEntities.of(cat).typeSpecific("variant"));
     }
 

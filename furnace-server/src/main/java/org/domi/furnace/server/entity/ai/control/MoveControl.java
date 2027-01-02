@@ -38,6 +38,9 @@ public class MoveControl {
         if (operation != Operation.JUMPING) operation = Operation.MOVE_TO;
     }
 
+    /** 1.21.8 setWait. */
+    public void setWait() { operation = Operation.WAIT; }
+
     public void strafe(float forward, float right) {
         operation = Operation.STRAFE;
         strafeForwards = forward;

@@ -389,7 +389,7 @@ public final class EntityTracker {
             boolean posSent = false, rotSent = false;
             long ex = encode(px) - encode(baseX), ey = encode(py) - encode(baseY), ez = encode(pz) - encode(baseZ);
             boolean overflow = ex < -32768L || ex > 32767L || ey < -32768L || ey > 32767L || ez < -32768L || ez > 32767L;
-            if (overflow || teleportDelay > 400 || wasRiding || wasOnGround != entity.onGround()) {
+            if (entity.requiresPrecisePosition || overflow || teleportDelay > 400 || wasRiding || wasOnGround != entity.onGround()) {
                 wasOnGround = entity.onGround();
                 teleportDelay = 0;
                 pkt = new EntityPositionSync(entity.id(), px, py, pz, entity.vx(), entity.vy(), entity.vz(), entity.yRot(), entity.xRot(), entity.onGround());

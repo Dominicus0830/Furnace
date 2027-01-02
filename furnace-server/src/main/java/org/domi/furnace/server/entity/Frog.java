@@ -18,12 +18,10 @@ import org.domi.furnace.server.entity.ai.navigation.*;
 import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
-import org.domi.furnace.server.world.gen.BiomeTags;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.frog.Frog")
-public class Frog extends Animal {
+public class Frog extends Animal implements ImplicitComponents {
     public static final int DATA_VARIANT_ID = EntityDataIds.Frog_DATA_VARIANT_ID, DATA_TONGUE_TARGET_ID = EntityDataIds.Frog_DATA_TONGUE_TARGET_ID;
-    public static final String[] VARIANTS = {"temperate", "warm", "cold"};
     private static final String TAG_VARIANT = "variant";
 
     public Frog(ChunkLevel level, int id) {
@@ -64,7 +62,7 @@ public class Frog extends Animal {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_FROG_VARIANT, 0);
+        entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_FROG_VARIANT, SpawnVariants.defaultIndex(SpawnVariants.FROG, "minecraft:temperate"));
         entityData.define(DATA_TONGUE_TARGET_ID, SetEntityData.SERIALIZER_OPTIONAL_INT, null);
     }
 
@@ -90,15 +88,15 @@ public class Frog extends Animal {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString(TAG_VARIANT, "minecraft:" + VARIANTS[Math.floorMod(variant(), VARIANTS.length)]);
+        tag.putString(TAG_VARIANT, SpawnVariants.idAt(SpawnVariants.FROG, variant(), "minecraft:temperate"));
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         if (tag.tags().get(TAG_VARIANT) instanceof String s) {
-            String n = s.replace("minecraft:", "");
-            for (int i = 0; i < VARIANTS.length; i++) if (VARIANTS[i].equals(n)) setVariant(i);
+            int i = SpawnVariants.indexOf(SpawnVariants.FROG, s);
+            if (i >= 0) setVariant(i);
         }
     }
 
@@ -128,14 +126,25 @@ public class Frog extends Animal {
     }
 
     @Override
-    public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        Pos p = blockPosition();
-        String biome = level.biomeAt(p.x(), p.y(), p.z());
-        if (BiomeTags.is(biome, "minecraft:spawns_cold_variant_frogs")) setVariant(2);
-        else if (BiomeTags.is(biome, "minecraft:spawns_warm_variant_frogs")) setVariant(1);
-        else setVariant(0);
+    public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
+        int v = SpawnVariants.select(level, SpawnVariants.FROG, blockPosition(), r);
+        if (v >= 0) setVariant(v);
         FrogAi.initMemories(this, r);
-        super.finalizeSpawn(r, difficulty);
+        return super.finalizeSpawn(r, difficulty, data);
+    }
+
+    @Override
+    public Object componentValue(String id) {
+        return switch (id) {
+            case "minecraft:frog/variant" -> SpawnVariants.idAt(SpawnVariants.FROG, variant(), "minecraft:temperate");
+            default -> null;
+        };
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = SpawnVariants.componentIndex(SpawnVariants.FROG, components.apply("minecraft:frog/variant"));
+        if (v >= 0) setVariant(v);
     }
 
     @Override public String getAmbientSound() { return "entity.frog.ambient"; }

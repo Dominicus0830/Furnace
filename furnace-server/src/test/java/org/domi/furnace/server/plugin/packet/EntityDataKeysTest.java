@@ -266,7 +266,7 @@ class EntityDataKeysTest {
                 new SetEntityData.Item(16, SetEntityData.SERIALIZER_OPTIONAL_BLOCK_STATE, null),
                 new SetEntityData.Item(18, SetEntityData.SERIALIZER_VILLAGER_DATA, new int[] {5, 9, 2}),
                 new SetEntityData.Item(10, SetEntityData.SERIALIZER_PARTICLE, new org.domi.furnace.server.net.protocol.play.ParticleOptions.Color(-1)),
-                new SetEntityData.Item(19, SetEntityData.SERIALIZER_FROG_VARIANT, 2),
+                new SetEntityData.Item(19, SetEntityData.SERIALIZER_FROG_VARIANT, 0),   // 1.21.8: 데이터 레지스트리 순서라 cold 가 0
                 new SetEntityData.Item(8, SetEntityData.SERIALIZER_PAINTING_VARIANT, RegistrySet.current().indexOf("minecraft:painting_variant", "minecraft:kebab")),
                 new SetEntityData.Item(17, SetEntityData.SERIALIZER_SNIFFER_STATE, 5),
                 new SetEntityData.Item(20, SetEntityData.SERIALIZER_OPTIONAL_INT, 4),
