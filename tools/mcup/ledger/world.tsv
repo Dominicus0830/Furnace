@@ -4,7 +4,6 @@ b96f967c7a77	d53cdcbf204e	옮김	사람	ServerCore
 bb29db218001	601a71acd160	옮김	사람	ServerCore
 e612298e1956	3fbbf3f535e9	옮김	사람	ServerCore
 4b3797401697	9a31ebb2a15c	옮김	주석	ServerCore#mayInteract
-bc41762f61ae	cbf6d8b9c826	옮김	주석	block.BlockActor#respawnPointIs
 6881795ec686	03c06ffc2160	옮김	이름	block.BlockBreaking#<init>
 bd5eb09daa40	6197a96ecfc6	옮김	이름	block.BlockBreaking#destroyBlock
 3ff3e3e87ba3	0ebb7fe6f0e9	옮김	사람	block.BlockLevel
@@ -73,7 +72,7 @@ dd5af7f503e2	d53cdcbf204e	옮김	사람	block.ChunkLevel#updateNeighborsAtExcept
 a5529367f7d9	2b779f1b8d9e	옮김	사람	block.ChunkLevel,world.ChunkColumn
 96d296df9069	cbc29d5373e0	옮김	사람	block.Clip#clip
 0dadf68dba22	2f86d41af0dd	옮김	사람	block.Clip#isBlockInLine
-09dfe1109f8b	ea0514c321a3	옮김	이름	block.CollisionContext#<clinit>
+09dfe1109f8b	693f99790be6	옮김	사람	block.CollisionContext#<clinit>
 6b03df882f07	0bf03078bc76	옮김	사람	block.CollisionContext,block.ChunkLevel
 6eb42ae80a43	ddb9a2596104	옮김	사람	block.CollisionContext,block.ChunkLevel
 8490b0e7b271	7ea9cfc8cb0d	옮김	사람	block.CollisionContext,block.ChunkLevel
@@ -131,11 +130,33 @@ b972588ae31d	96a1bffc41ea	옮김	사람	block.InteractionResult
 c0e245d972af	2d7e44d0283c	옮김	사람	block.InteractionResult
 cf57d53b49ab	32d129566ef9	옮김	사람	block.InteractionResult
 f49a5fc71b21	9a31ebb2a15c	옮김	사람	block.InteractionResult
-caac9ddc030a	52ad375673e3	옮김	사람	block.ItemUse#openWrittenBook
+caac9ddc030a	24386c7cb617	옮김	사람	block.ItemUse#openWrittenBook
 b222e6d60a8d	1d4115c790ce	옮김	사람	block.ItemUse#useItem
+051d3da97fad	b00fa3b31744	옮김	사람	block.Shape
+0bc0d3886e09	bc6217082130	옮김	사람	block.Shape
+1ec5316e5491	fdcf1b5f411e	옮김	사람	block.Shape
+2ec29d8d08f0	1b2835a9d3d2	옮김	사람	block.Shape
+433ba1d0884a	d460c35ef8a7	옮김	사람	block.Shape
+43836a5e2218	f116db56feca	옮김	사람	block.Shape
+466d3610af3a	e3eb6f3fdfb5	옮김	사람	block.Shape
+613a59a1cf9f	ea15dd7ccf88	옮김	사람	block.Shape
+63a769ffddb2	0fbe9826ca48	옮김	사람	block.Shape
+6915212e13d7	45b1a36fddaf	옮김	사람	block.Shape
+6982160603d9	363cf77d72e7	옮김	사람	block.Shape
 700ae79fcf5b	08aa388c0988	옮김	사람	block.Shape
+7418a98c2d1d	5ee2cd0a9efe	옮김	사람	block.Shape
+823db58fe09f	f8049629f74a	옮김	사람	block.Shape
+895655b37d6b	6f50c88674ba	옮김	사람	block.Shape
+9b81818b3794	72fdd7531db4	옮김	사람	block.Shape
+a469d3d9a341	2a09e4f810e8	옮김	사람	block.Shape
+a953a284a912	4f6382296e8e	옮김	사람	block.Shape
+aee196bc7669	4658f862d791	옮김	사람	block.Shape
+b4e1ce7d41af	41cf48b6b916	옮김	사람	block.Shape
+b6bb37288e1a	693b5a5cc834	옮김	사람	block.Shape
+d23773c9b808	e8a47331bc80	옮김	사람	block.Shape
+f843a2a30310	2f142bf5e3ed	옮김	사람	block.Shape
 c2db43ba3425	d93daedb376b	옮김	사람	block.SpawnLocation
-95082b68410a	08ca0b9d3c3b	옮김	이름	block.SpawnLocation#<clinit>
+95082b68410a	d2bac5572499	옮김	사람	block.SpawnLocation#<clinit>
 dadb4b600ac0	99ebcb04c11c	옮김	사람	block.SpawnLocation,world.RespawnFinder#worldSpawn
 c66099f4c1b0	a5f3baf0e011	옮김	사람	block.entity.BaseCommandBlock
 73aafe898e9f	f491d6dff5e2	옮김	이름	block.entity.BaseCommandBlock#load
@@ -164,10 +185,15 @@ b32cf14dbc68	243131e5ab29	옮김	사람	block.types.PortalShape#isValid
 1503a9b66ac5	332a83fb684d	옮김	사람	command.CommandSource
 3ab1387fa652	9a31ebb2a15c	옮김	사람	command.CommandSource
 42b6b02d41a4	05f539f986ac	옮김	사람	command.CommandSource
-61aa8051cf2e	e4de835612d6	옮김	사람	command.CommandSource
-874b9c29572d	f3deea020017	옮김	사람	command.CommandSource
+61aa8051cf2e	ffde41348725	옮김	사람	command.CommandSource
+874b9c29572d	b2b9a30949b5	옮김	사람	command.CommandSource
 c371ed0b3437	9a31ebb2a15c	옮김	사람	command.CommandSource
 0733cf714020	94f7da725555	옮김	사람	data.FeatureFlags
+3ff496c3d69d	ea516b04076c	옮김	사람	entity.AABB
+7e4bdbe9f886	7aee2d8380ac	옮김	사람	entity.AABB
+c633291c8c34	4afd8a9aa3bb	옮김	사람	entity.AABB
+c8197c8ed2a7	ce3b23817aeb	옮김	사람	entity.AABB
+f2564a285b81	f48eb7436b92	옮김	사람	entity.AABB
 346abbfb6e5a	94aa448eee48	옮김	사람	entity.BoxTraversal
 e9dc1ed7bbb3	74b8998e2f4b	옮김	사람	entity.BoxTraversal
 4fd4526215ad	21e6791ca74a	옮김	사람	entity.EndDragonFight
@@ -180,6 +206,8 @@ c66596c26e91	edf1d6a44602	옮김	사람	entity.EndDragonFight#onCrystalDestroyed
 ae7833383f17	d96d25e426d5	옮김	사람	entity.EndDragonFight#spawnExitPortal
 073ae368a0b5	a1f28137b625	옮김	사람	entity.EndDragonFight#spawnNewGateway
 c5f9b3a8cd38	53701dc627fa	옮김	이름	entity.EndDragonFight#tick
+513b9c46fbe6	994778768a2b	옮김	사람	entity.Entity
+fbc4746f0b19	c1d39c2abce4	옮김	사람	entity.Entity
 ada7d48d03cd	0bd7499601e9	옮김	사람	entity.EntityStore
 c165ed929c81	e308b349bf27	옮김	사람	entity.EntityStore
 054997bac761	d352fe5a6a44	옮김	사람	entity.EntityTracker
@@ -192,47 +220,77 @@ e35b16b5fd38	1cb40bc04ca8	옮김	사람	entity.EntityTracker
 abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
-b9417e5e2fd3	e15b3de865f9	옮김	사람	entity.LandingParticles
+b9417e5e2fd3	b09a06696b21	옮김	사람	entity.LandingParticles
 b4d28dcc16f5	5df012fa215a	옮김	주석	entity.MobInventory#countItem
-4a50590abe71	723446cdb07e	옮김	사람	entity.Player#<init>
+0972cc2e9ae5	88f158e81cfe	옮김	사람	entity.Player
+1295c6638cdd	0a99531df9f9	옮김	사람	entity.Player
+1db28faf4a09	c29eb68ef01a	옮김	사람	entity.Player
+1ee415d41fe9	c572dff9fe88	옮김	사람	entity.Player
+27cb2e9a24a8	cc7056365b32	옮김	사람	entity.Player
+382f0c8ffb64	66ba643311d3	옮김	사람	entity.Player
+423f41af2dfa	0c3e0d1f19fb	옮김	사람	entity.Player
+4f79af94eef5	a8a92be729c3	옮김	사람	entity.Player
+512ff958c4b7	a78ed6181c62	옮김	사람	entity.Player
+58df2cdec08d	284a2eea448e	옮김	사람	entity.Player
+597fe577bc05	812114409154	옮김	사람	entity.Player
+5983436f1ce4	8cead623d7f7	옮김	사람	entity.Player
+5c43f25abea8	e628aa18fd85	옮김	사람	entity.Player
+6abe4cb6de24	e328665288f6	옮김	사람	entity.Player
+9e3019ef00da	4f25f0158fde	옮김	사람	entity.Player
+a6d657e6f503	7c6152124ab2	옮김	사람	entity.Player
+addb3eadae66	47ca22efa16d	옮김	사람	entity.Player
+b07f1474b349	592db790c4df	옮김	사람	entity.Player
+b44565cb6ec0	dd2f1624dd67	옮김	사람	entity.Player
+b8d9dc396a15	ae2c740811f7	옮김	사람	entity.Player
+bae7a5be5f99	57b689422609	옮김	사람	entity.Player
+bdb1cdb28128	b5bbf68cd2b1	옮김	사람	entity.Player
+d897181f2832	eda617856979	옮김	사람	entity.Player
+db11063daafb	cc4dc47e3ea8	옮김	사람	entity.Player
+e770e6519c6d	9b6ecbaef52a	옮김	사람	entity.Player
+e7980694be78	03fa3fed42a7	옮김	사람	entity.Player
+f35876da6a46	97e4d563c1fa	옮김	사람	entity.Player
+fb08e8f645c7	b72f0345538f	옮김	사람	entity.Player
+fc3e3f017e0f	19a3c8d06a3f	옮김	사람	entity.Player
+fd5ebbba7100	8ec6684ce494	옮김	사람	entity.Player
+4a50590abe71	55c127edebc4	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
 18c0397f8fad	c6e88c2154fd	옮김	사람	entity.Player#deregisterEnderPearl
 a5c80317e7b2	99118be33bee	옮김	사람	entity.Player#getLastClientMoveIntent
-7f0763ca056a	98d5e6c7c99f	옮김	주석	entity.Player#getRespawnAngle
-05b940c71ebe	785430474374	옮김	주석	entity.Player#getRespawnPosition
 5d03c35053f5	fd3019e09097	옮김	사람	entity.Player#hidesMapMarker
-24907f33e810	2626d2d3c532	옮김	주석	entity.Player#isRespawnForced
 f594fa027901	6a3dcc819a1a	옮김	사람	entity.Player#registerEnderPearl
 f65406aaa6a7	24c14269365a	옮김	사람	entity.Player#registerEnderPearl
 5103dcbfb661	9996ca901d36	옮김	사람	entity.Player#setClientInput
-9617f267c742	a0448a99670a	옮김	사람	entity.Player#startRiding
-b715ad6ceb02	95a0a521109b	옮김	주석	entity.Player#stopRiding
-dbd6ba62bb7d	9af26ed56558	옮김	주석	entity.Player#stopRiding
+9617f267c742	80f20c3dc826	옮김	사람	entity.Player#startRiding
 810540cea171	2a565e17273e	옮김	사람	entity.Player#teleport
-be2d64afdab1	d8b9b500468e	옮김	사람	entity.Player#teleport
+be2d64afdab1	002ca44923a1	옮김	사람	entity.Player#teleport
 90e18273fe05	f9f381fed404	옮김	사람	entity.Player#teleportRelative
 51dcbe735e54	e612306f80ca	옮김	사람	entity.Player#teleportTo
 f7357617d339	9f9e01aede7c	옮김	사람	entity.Player#teleportTo
+ab8f6bd82308	77b0755fc43f	옮김	사람	entity.PlayerData
 ac6d5e7e1045	7839f7831aa3	옮김	사람	entity.PlayerData
+67cf364f009d	45c77a34ea0a	옮김	사람	entity.PlayerData#load
 93ffe627ae5c	668ecc54aa7f	옮김	사람	entity.PlayerData#load
 f9942b2cd772	a472d913039f	옮김	사람	entity.PlayerMotion#jumpFromGround
 652a417d666e	b12e7477b8b4	옮김	사람	entity.PlayerPearlSave
-67bf9fd5f56d	3168527e236e	옮김	사람	entity.PlayerPearlSave
-e6da9911d3dd	431e86e17fba	옮김	사람	entity.PlayerSleeping#startSleepInBed
-1230394e3e38	18606a30663e	옮김	주석	entity.PlayerSleeping#stopSleepInBed
+b78b5471fb4f	6b36a6af66c8	옮김	사람	entity.PlayerPearlSave
+e6da9911d3dd	4504bd67433d	옮김	사람	entity.PlayerSleeping#startSleepInBed
+1230394e3e38	94ea14a62eca	옮김	사람	entity.PlayerSleeping#stopSleepInBed
 4bf26c68a1fb	afde79bbc0e4	옮김	사람	entity.PlayerVehicleSave
+78a829bef66b	acfff8788b6a	옮김	사람	entity.PlayerVehicleSave
 799829c85aeb	7756041ca9e0	옮김	사람	entity.PlayerVehicleSave
+a37f75a79523	8b290f131007	옮김	사람	entity.PlayerVehicleSave
 2c65070ba166	5226699055d0	옮김	사람	entity.PlayerVitals
-36ebad8e7d64	5317133e0f3b	옮김	사람	entity.PlayerVitals
+36ebad8e7d64	d10d9e98710f	옮김	사람	entity.PlayerVitals
 fb066abba96b	4c2be75c3c07	옮김	사람	entity.PlayerVitals
 640dc9017c51	f8d43f99b72b	옮김	주석	entity.PlayerVitals#applyGameMode
-e3892d292cb9	fdcbe47e32ad	옮김	주석	entity.PlayerVitals#applyGameMode
-7aed37f129d8	d21b61ec2a39	옮김	사람	entity.PlayerVitals#die
+e3892d292cb9	137647cf9128	옮김	사람	entity.PlayerVitals#applyGameMode
+7aed37f129d8	21c05ec49c97	옮김	사람	entity.PlayerVitals#die
 3b03f8edf9a2	01b37e3e8491	옮김	사람	entity.PlayerVitals#hurt
+3461aa7dcc9e	5eaf6a23ce23	옮김	사람	entity.PlayerVitals#setRespawnPosition
 c6d37460f1c2	2b4253dcd42a	옮김	주석	entity.PlayerVitals#setRespawnPosition
-32a77a25cd6f	a7b8d3301e8a	옮김	사람	entity.PlayerVitals#tellNeutralMobsThatIDied
-7ee7056b7295	1eadf4a5cf96	옮김	사람	entity.PlayerVitals#tick
-a013c2a92a21	c006670ea29a	옮김	사람	entity.PlayerVitals#tick
+32a77a25cd6f	53cf846abeb1	옮김	사람	entity.PlayerVitals#tellNeutralMobsThatIDied
+7ee7056b7295	9ce233d53d82	옮김	사람	entity.PlayerVitals#tick
+a013c2a92a21	5437a0515e51	옮김	사람	entity.PlayerVitals#tick
 82d9b36fd635	e9ec2d9f2baf	옮김	사람	entity.PlayerVitals#tick,map.MapItems#tick
 05ff7b75d2f5	814abca6dd21	옮김	사람	entity.Projectile#clipIncludingBorder
 165082ee74dd	87f9d838f6b8	옮김	사람	entity.TeleportTransition
@@ -258,7 +316,7 @@ d5acaa0a542a	e2ce9ceeb093	옮김	사람	entity.TeleportTransition
 d5d21d00b579	f8c4c3f15c11	옮김	사람	entity.TeleportTransition
 dba8af81a563	095b4061f6c3	옮김	사람	entity.TeleportTransition
 36f8c615fb06	2e2e079d5052	옮김	사람	entity.ThrownEnderpearl#holdChunks
-c4e8ff242015	9c5f1d30ec47	옮김	사람	entity.ThrownEnderpearl#holdChunks
+c4e8ff242015	762ef135843c	옮김	사람	entity.ThrownEnderpearl#holdChunks
 1b162cac15af	089ab2fe9ad1	옮김	사람	entity.Vec3
 4f4df8a01c92	f2ff1511b3ef	옮김	이름	entity.ai.navigation.FlyNodeEvaluator#getPathType
 5a4f9ab8ae1e	7aa7ad9975ff	옮김	사람	entity.ai.navigation.NodeEvaluator
@@ -477,13 +535,13 @@ cc0ed65ae8f9	226b32302a33	옮김	사람	map.MapStore,world.raid.RaidStore
 72f19262468d	24d7c533c60e	옮김	사람	net.ConnectionHandler
 a0d2b1ca8584	32ee7f784976	옮김	사람	net.ConnectionHandler
 a28974efad9a	f767c3895ff1	옮김	사람	net.ConnectionHandler
-a36a9de7304a	b72c59697c27	옮김	사람	net.ConnectionHandler
+a36a9de7304a	7dd6e3fc4fef	옮김	사람	net.ConnectionHandler
 be254e2440af	9548b34f1eee	옮김	사람	net.ConnectionHandler
 c054bb6bbc1f	4a8a9e3e17d7	옮김	사람	net.ConnectionHandler
-968ba94ee29a	0b6e4403ce60	옮김	주석	net.ConnectionHandler#dropSelected
+968ba94ee29a	fc471d2da109	옮김	사람	net.ConnectionHandler#dropSelected
 ee2e57ffb36a	6e42c3b4a9c1	옮김	사람	net.ConnectionHandler#handleBlockBreak
 d9458cdcaf25	2a66038b2194	옮김	사람	net.ConnectionHandler,entity.Player#setMainArm
-d3cf929f692d	ca3aa0e7703f	옮김	사람	net.ConnectionHandler,entity.PlayerVitals#respawn
+d3cf929f692d	de9837950527	옮김	사람	net.ConnectionHandler,entity.PlayerVitals#respawn
 dd1ed1032957	41cf48b6b916	옮김	사람	net.protocol.play.PlayerInfoUpdate
 5411f5431f9b	a279334da42d	옮김	사람	net.protocol.play.PlayerRotation
 c514451b01d0	c87bba330a91	옮김	사람	net.protocol.play.Respawn
@@ -591,10 +649,9 @@ df6842ccff55	0512128ffae7	옮김	사람	world.PaletteStorage
 ae9f7d3065ce	b76841e26685	옮김	사람	world.Region
 cc6a30bf7ec3	0885bafa33e8	옮김	사람	world.Region
 ff46c6cada7c	67b80f1ab8da	옮김	사람	world.Region
-30d347d752f0	f12a2e00f592	옮김	사람	world.Region#playerDrop
-fb5ad85876a1	7b3c19e1c83f	옮김	사람	world.Region#setCamera
-b7f1689863f7	e776de745e58	옮김	주석	world.Region#showEndCredits
-415af5a75391	cd32780adfdd	옮김	사람	world.Region#throwItem
+30d347d752f0	ba28f9b26f77	옮김	사람	world.Region#playerDrop
+fb5ad85876a1	102581edcfe2	옮김	사람	world.Region#setCamera
+b7f1689863f7	0d88bee433f4	옮김	사람	world.Region#showEndCredits
 04159b66841c	fab8c9ac37a4	옮김	사람	world.Region,block.ChunkLevel
 155977de93ab	9d83b8198b60	옮김	사람	world.Region,block.ChunkLevel
 1934c4f4f423	515babccad7b	옮김	사람	world.Region,block.ChunkLevel
@@ -625,8 +682,9 @@ b8bbfeeb004f	4d820f9122b1	옮김	사람	world.RegionLevel
 e36255f4c327	f1de1d3cc605	옮김	사람	world.RegionLevel
 40e7aaede491	33c72c961826	옮김	사람	world.RespawnFinder
 8656da1a26b5	9b54e5aa7f2a	옮김	사람	world.RespawnFinder
-76d56c9ba28d	6274f408b6d1	옮김	사람	world.RespawnFinder#find
+76d56c9ba28d	0ca7a8418d91	옮김	사람	world.RespawnFinder#find
 084ddd802971	7c91c4c3613a	옮김	사람	world.RespawnFinder#findRespawnAndUseSpawnBlock
+6031bf4491b0	95d791d3d9ee	옮김	사람	world.RespawnFinder#findRespawnAndUseSpawnBlock
 03c79e5f7098	cc20b1f70528	옮김	사람	world.World
 053cef0e49a5	5cd612c67501	옮김	사람	world.World
 218b51648610	badee1b21573	옮김	사람	world.World
@@ -1025,6 +1083,18 @@ cc7f397d3166	e53f60d3d864	해당없음	사람	1.13 이전 청크를 올릴 때�
 d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+05b940c71ebe	-	해당없음	사람	1.21.8 에서 사라져 정리함
+24907f33e810	-	해당없음	사람	1.21.8 에서 사라져 정리함
+415af5a75391	-	해당없음	사람	1.21.8 에서 사라져 정리함
+67bf9fd5f56d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+7f0763ca056a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+902e58d54a78	-	해당없음	사람	1.21.8 에서 사라져 정리함
+b715ad6ceb02	-	해당없음	사람	1.21.8 에서 사라져 정리함
+bc41762f61ae	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d85b9eccb421	-	해당없음	사람	1.21.8 에서 사라져 정리함
+dbd6ba62bb7d	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e859129a693b	-	해당없음	사람	1.21.8 에서 사라져 정리함
+ffde05d7d5d0	-	해당없음	사람	1.21.8 에서 사라져 정리함
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 62998f67f342	51036622eaab	해당없음	사람	게임 시험(gametest)만 부른다
@@ -1047,9 +1117,10 @@ cd1fb7b80c47	3bbd0b37cd34	해당없음	사람	게임 시험(gametest)만 부른�
 651110dd3f7a	86bf9d1beb74	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 6d30e4a1abaf	82a97c2bb28e	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 6d60786a489d	27ec5a1687e8	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+71013c7c3380	c5fad848019c	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 76cf1eb7bca5	fd20cd50ac47	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 774122b407d0	57cc5e98bd4c	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
-77e9093297d3	782656a8cccc	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+77e9093297d3	c6d06fe662e8	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 8344757adf1c	c93ad7d301ac	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 88c09c28a124	aed066b74b23	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 8cda4d81b02c	2458def34957	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -1057,7 +1128,7 @@ cd1fb7b80c47	3bbd0b37cd34	해당없음	사람	게임 시험(gametest)만 부른�
 9ce579d57f81	bac1b22a4780	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 a00b23bcdae5	4350d97811dc	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 a13b49c2fedf	43276dafffab	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
-ac9306027f79	ed6ece7a852b	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+ac9306027f79	02f6ffe4b0fe	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 af81cb022fc3	b9870bca8aa6	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 b419239e056a	cae7e2a4182b	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 b4cc7521ca56	08a3cc457200	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -1069,6 +1140,7 @@ d65bdf84b2bb	26fb2269952d	해당없음	사람	기하 도우미 모양 변경·�
 e8b5adc59068	9bf963a7d92b	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 ec78ebe7eab4	bff4b046eeba	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f07694e9daf8	13712bbdb17a	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+f7dc102fee1b	cabef1da2f03	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f8a297db85f9	b148b9119e4d	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f92006cd3f4d	b5dbc66fd660	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 e30643a70de4	b77d416eaf47	해당없음	사람	데이터 검증용
@@ -1098,7 +1170,7 @@ b4ddd4742a01	de84508cfdb7	해당없음	사람	빛 저장 구조가 달라 칼럼
 26b31d7c4fc9	4c210f91fc82	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 656e5c9548c0	348373ad4f1e	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 ac97995b3967	44f2053b1917	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
-c353f242175d	5db8e08d02aa	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
+c353f242175d	e75f08dab62c	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 6530e01e205c	d53cdcbf204e	해당없음	사람	서버에서는 아무것도 하지 않음
 9c0c3c21f93b	35973c4d0eb6	해당없음	사람	시작할 때 진행률 글자만 만든다
 a1b5f8448bc6	d4c1cd792a7b	해당없음	사람	시작할 때 진행률 글자만 만든다
@@ -1197,3 +1269,6 @@ c4d324e7b86a	7637229b390f	빠짐	사람	L-05 옛 판에서 만든 청크와 새 
 d60137073139	cf021aade383	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 dcdd173adea5	e6e52c9991b4	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 e8dc377318f8	c4b72fdc2342	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
+4d65fadd396c	51ff5b4e1642	빠짐	사람	L-06 waypoint
+bdccc298ff31	78e6c14ee271	빠짐	사람	L-06 waypoint
+fdc44a28504f	5c5fc03a687a	빠짐	사람	L-11 open dialog
