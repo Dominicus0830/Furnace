@@ -58,6 +58,7 @@ class Try:
         self.problems = []                      # (단계, 파일, 줄, 종류)
         self.counts = collections.Counter()
         self.enums = None
+        self.env = dict(os.environ)
 
     def path(self, *p):
         return os.path.join(self.tree, *p)
@@ -76,6 +77,7 @@ class Try:
         if code:
             sys.exit(f"지금 판 컴파일 실패 — {self.report}/base.log")
         shutil.copytree(self.path(CLASSES), os.path.join(self.work, "base-classes"), dirs_exist_ok=True)
+        self.newer_java()
         prop = self.path("gradle/minecraft.properties")
         write(prop, re.sub(r"^mc\.version=\S+", "mc.version=" + self.new, read(prop), flags=re.M))
         for p in glob.glob(self.path(SPEC, f"*{self.old}*")):
@@ -128,23 +130,24 @@ class Try:
         log = os.path.join(self.report, name + ".log")
         cmd = ["./gradlew", "-PskipOracle=true", "--console=plain", *self.gradle_args, *tasks]
         with open(log, "w", encoding="utf-8") as f:
-            code = subprocess.run(cmd, cwd=self.tree, stdout=f, stderr=subprocess.STDOUT).returncode
+            code = subprocess.run(cmd, cwd=self.tree, env=self.env, stdout=f, stderr=subprocess.STDOUT).returncode
         return code, read(log)
 
-    def jdk(self):
+    def newer_java(self):
+        """새 판이 더 새 Java 로 컴파일돼 있으면(26.x 는 25) 그 JDK 로 gradle 을 돌린다 — 옛 javac 는 그 클래스 파일을 못 읽는다."""
         info = os.path.join(mcup.CACHE, self.new, "version.json")
         need = json.loads(read(info)).get("javaVersion", {}).get("majorVersion", 0) if os.path.isfile(info) else 0
         if need <= 21:
-            return []
+            return
         home = subprocess.run([os.path.join(REPO, "tools/cloud/jdk.sh"), str(need)], check=True, capture_output=True, text=True).stdout.strip()
-        return ["-PjavaHome=" + home]
+        self.env["JAVA_HOME"] = home
 
     def kinds(self):
-        """종류 표를 새 판에서 다시 뽑는다. 그 판에 더 새 Java 가 필요하면(26.x) 받아서 쓴다."""
+        """종류 표를 새 판에서 다시 뽑는다."""
         table = self.path(SPEC, f"kind-classes-{self.new}.txt")
         backup = read(table)
         os.remove(table)
-        code, log = self.gradle("kinds", ":vanilla-extract:run", f"-Pmc={self.new}", "-Pmode=install", "-Ptools=kind-classes", *self.jdk())
+        code, log = self.gradle("kinds", ":vanilla-extract:run", f"-Pmc={self.new}", "-Pmode=install", "-Ptools=kind-classes")
         self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"no \(EntityType, Level\) constructor: \S+ (\S+)", log)))
         if code or not os.path.isfile(table):
             write(table, backup)
