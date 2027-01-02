@@ -25,13 +25,17 @@ public final class LevelData {
     /** 바닐라 1.21.1 GameRules 기본값(level.dat 에 문자열로 저장). 2-6 에서 실제 규칙 엔진으로 대체된다. */
     public static final Map<String, String> DEFAULT_GAME_RULES = defaultGameRules();
 
+    private static final String OVERWORLD = "minecraft:overworld";
+
     private final NbtCompound raw;
     public String levelName;
     public long seed;
     public boolean generateFeatures;
     public boolean bonusChest;
     public int spawnX, spawnY, spawnZ;
-    public float spawnAngle;
+    public float spawnAngle, spawnPitch;
+    /** level.dat spawn.dimension(바닐라 RespawnData — /setworldspawn 은 어느 차원에서도 된다). */
+    public String spawnDimension = OVERWORLD;
     public GameMode gameType;
     public volatile Difficulty difficulty;
     public volatile boolean difficultyLocked;
@@ -63,8 +67,11 @@ public final class LevelData {
     public int clearWeatherTime, rainTime, thunderTime;
     public boolean raining, thundering;
     public boolean wasModded;
-    /** 월드 보더 상태(Border* 키 9개). 새 월드는 크기와 같은 보간 목표로 시작한다(바닐라가 첫 저장 때 쓰는 값). */
-    public WorldBorder.Settings worldBorder = new WorldBorder().createSettings();
+    /**
+     * 1.21.9 앞 level.dat 의 보더(옮긴 이름 world_border, 바닐라 PrimaryLevelData.getLegacyWorldBorderSettings). 차원별
+     * data/world_border.dat 로 옮기기 전까지만 있고, 옮긴 뒤에는 null 이라 다시 쓰지 않는다.
+     */
+    public WorldBorder.Settings legacyWorldBorder;
     /** 엔드 드래곤 전투(EndDragonFight.Data) — 엔드 월드가 저장 때 갈아 끼운다. null 이면 읽은 값(없으면 기본값). */
     public volatile NbtCompound dragonFight;
     /** 커스텀 보스바(level.dat CustomBossEvents) — 서버가 저장 때 갈아 끼운다. null 이면 읽은 값(없으면 빈 compound). */
@@ -139,10 +146,7 @@ public final class LevelData {
         d.seed = wgs.contains("seed") ? ((Number) wgs.tags().get("seed")).longValue() : 0L;
         d.generateFeatures = bool(wgs, "generate_features", true);
         d.bonusChest = bool(wgs, "bonus_chest", false);
-        d.spawnX = num(data, "SpawnX", 0).intValue();
-        d.spawnY = num(data, "SpawnY", 0).intValue();
-        d.spawnZ = num(data, "SpawnZ", 0).intValue();
-        d.spawnAngle = num(data, "SpawnAngle", 0f).floatValue();
+        readSpawn(d, data);
         d.gameType = GameMode.byId(num(data, "GameType", 0).intValue());
         d.difficulty = data.contains("Difficulty") ? Difficulty.byId(num(data, "Difficulty", 2).intValue()) : Difficulty.NORMAL;
         d.difficultyLocked = bool(data, "DifficultyLocked", false);
@@ -183,8 +187,27 @@ public final class LevelData {
         d.raining = bool(data, "raining", false);
         d.thundering = bool(data, "thundering", false);
         d.wasModded = bool(data, "WasModded", false);
-        d.worldBorder = WorldBorder.Settings.read(data, WorldBorder.DEFAULT_SETTINGS);
+        d.legacyWorldBorder = data.contains("world_border") ? WorldBorder.Settings.read(data.getCompound("world_border")) : null;
         return d;
+    }
+
+    /** RespawnData.CODEC: {dimension, pos [x,y,z], yaw, pitch}. 읽지 못하면 바닐라 기본(오버월드 0,0,0). */
+    private static void readSpawn(LevelData d, NbtCompound data) {
+        if (!(data.tags().get("spawn") instanceof NbtCompound spawn) || !(spawn.tags().get("pos") instanceof int[] pos) || pos.length != 3) return;
+        d.spawnDimension = str(spawn, "dimension", OVERWORLD);
+        d.spawnX = pos[0];
+        d.spawnY = pos[1];
+        d.spawnZ = pos[2];
+        d.spawnAngle = num(spawn, "yaw", 0f).floatValue();
+        d.spawnPitch = num(spawn, "pitch", 0f).floatValue();
+    }
+
+    /** 이 level.dat 에 월드 스폰이 적혀 있었나(옛 키는 읽으면서 옮겨진다). */
+    public boolean hadSpawn() { return raw.contains("spawn"); }
+
+    /** 월드 스폰(차원 포함) — 주 월드 것. */
+    public org.domi.furnace.server.world.SpawnPoint spawnPoint() {
+        return new org.domi.furnace.server.world.SpawnPoint(spawnX, spawnY, spawnZ, spawnAngle, spawnPitch, spawnDimension);
     }
 
     /** 오버월드 생성기 compound(level.dat WorldGenSettings.dimensions."minecraft:overworld".generator, 없으면 null). */
@@ -355,10 +378,12 @@ public final class LevelData {
         if (!wgs.contains("dimensions")) wgs.putCompound("dimensions", defaultDimensions());
         d.putCompound("WorldGenSettings", wgs);
         d.putInt("GameType", gameType.id());
-        d.putInt("SpawnX", spawnX);
-        d.putInt("SpawnY", spawnY);
-        d.putInt("SpawnZ", spawnZ);
-        d.put("SpawnAngle", spawnAngle);
+        NbtCompound spawn = new NbtCompound();
+        spawn.putString("dimension", spawnDimension);
+        spawn.put("pos", new int[] {spawnX, spawnY, spawnZ});
+        spawn.put("yaw", spawnAngle);
+        spawn.put("pitch", spawnPitch);
+        d.putCompound("spawn", spawn);
         d.putLong("Time", gameTime);
         d.putLong("DayTime", dayTime);
         d.putLong("LastPlayed", lastPlayed);
@@ -408,7 +433,12 @@ public final class LevelData {
         d.putInt("rainTime", rainTime);
         d.put("thundering", b(thundering));
         d.putInt("thunderTime", thunderTime);
-        worldBorder.write(d);
+        d.tags().remove("world_border");
+        if (legacyWorldBorder != null) {
+            NbtCompound border = new NbtCompound();
+            legacyWorldBorder.write(border);
+            d.putCompound("world_border", border);
+        }
         wanderingTrader.write(d);
         NbtCompound bars = customBossEvents;
         if (bars != null) d.putCompound("CustomBossEvents", bars);

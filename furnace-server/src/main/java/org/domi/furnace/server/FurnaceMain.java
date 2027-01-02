@@ -447,8 +447,7 @@ public final class FurnaceMain {
             }
             levelData.initialized = true;
         }
-        var defaultSpawn = new org.domi.furnace.server.world.SpawnPoint(
-                levelData.spawnX, levelData.spawnY, levelData.spawnZ, levelData.spawnAngle);
+        var defaultSpawn = levelData.spawnPoint();
         world.defaultSpawn(defaultSpawn);
         world.clock().restore(levelData.gameTime, levelData.dayTime, levelData.clearWeatherTime, levelData.rainTime,
                 levelData.thunderTime, levelData.raining, levelData.thundering);
@@ -583,6 +582,9 @@ public final class FurnaceMain {
                 Runtime.getRuntime().availableProcessors(), log::warn);
         // 명령·서버 상태 핸들. /stop 은 종료 훅을 도는 별도 스레드에서 끝낸다(스케줄러 스레드에서 exit 하면 훅과 교착).
         ServerCore core = new ServerCore(settings, playerLists, profileCache, world, levelData, scheduler);
+        var legacyBorders = new java.util.HashMap<String, org.domi.furnace.server.world.WorldBorder.Settings>();
+        for (var d : dimensionDats) if (d.legacyBorder() != null) legacyBorders.put(d.levelKey(), d.legacyBorder());
+        core.legacyBorders(legacyBorders);   // Paper 가 차원마다 따로 둔 옛 보더
         core.dimensions(dimensions);
         core.worldManager(worldManager);
         core.bungeeCordForwarding(config.bungeecord());
@@ -814,9 +816,11 @@ public final class FurnaceMain {
                         level.spawnY = sp.y();
                         level.spawnZ = sp.z();
                         level.spawnAngle = sp.yaw();
+                        level.spawnPitch = sp.pitch();
+                        level.spawnDimension = "minecraft:overworld";
                         level.initialized = true;
+                        spawnRef.set(level.spawnPoint());
                     }
-                    spawnRef.set(sp);
                 }
             });
             startSpawn = spawnRef.get();

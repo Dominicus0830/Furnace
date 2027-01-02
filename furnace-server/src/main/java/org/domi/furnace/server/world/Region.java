@@ -4344,7 +4344,9 @@ public final class Region {
             boolean[] cancelled = {false};
             var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p), p, cancelled);
             if (cancelled[0]) p.portalProcess(null);
-            if (plan == null || plan.targetDimension().equals(world.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return false;
+            // 엔드에서 나가는 문(exit 없음)은 월드 스폰이 이 차원이어도 리스폰 자리로 간다
+            if (plan == null || plan.exit() != null && plan.targetDimension().equals(world.dimension())
+                    || !travel.isLevelEnabled(plan.targetDimension())) return false;
             if (plan.exit() == null) {   // 엔드에서 나가는 문: 리스폰 자리로(Paper 도 도착 자리를 묻는 PlayerPortalEvent 없이 PlayerRespawnEvent)
                 if (!events.playerPortal(p, plan.targetDimension(), cause)) return false;
                 sendAcrossToRespawn(p);   // findRespawnPositionAndUseSpawnBlock(false, DO_NOTHING)

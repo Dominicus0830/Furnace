@@ -148,15 +148,15 @@ class WorldBorderTest {
 
         NbtCompound nbt = new NbtCompound();
         s.write(nbt);
-        assertEquals(1.0, nbt.tags().get("BorderCenterX"));
-        assertEquals(175.0, (Double) nbt.tags().get("BorderSize"), 1e-9);
-        assertEquals(45_000L, nbt.tags().get("BorderSizeLerpTime"));
-        assertEquals(11.0, nbt.tags().get("BorderWarningBlocks"));
-        assertEquals(22.0, nbt.tags().get("BorderWarningTime"));
-        assertEquals(WorldBorder.Settings.read(nbt, WorldBorder.DEFAULT_SETTINGS), s);
+        assertEquals(1.0, nbt.tags().get("center_x"));
+        assertEquals(175.0, (Double) nbt.tags().get("size"), 1e-9);
+        assertEquals(45_000L, nbt.tags().get("lerp_time"));
+        assertEquals(11, nbt.tags().get("warning_blocks"));
+        assertEquals(22, nbt.tags().get("warning_time"));
+        assertEquals(WorldBorder.Settings.read(nbt), s);
 
         WorldBorder restored = new WorldBorder(now::get);
-        restored.applySettings(WorldBorder.Settings.read(nbt, WorldBorder.DEFAULT_SETTINGS));
+        restored.applySettings(WorldBorder.Settings.read(nbt));
         assertEquals(175.0, restored.getSize(), 1e-9);
         assertEquals(45_000L, restored.getLerpRemainingTime());
         assertEquals(400.0, restored.getLerpTarget());
@@ -172,21 +172,13 @@ class WorldBorderTest {
     }
 
     @Test
-    void settingsReadDefaultsClampsAndTruncates() {
-        NbtCompound empty = new NbtCompound();
-        assertEquals(WorldBorder.DEFAULT_SETTINGS, WorldBorder.Settings.read(empty, WorldBorder.DEFAULT_SETTINGS));
+    void settingsReadRejectsMissingKeysAndHugeCenters() {
+        assertNull(WorldBorder.Settings.read(new NbtCompound()));
         NbtCompound c = new NbtCompound();
-        c.put("BorderCenterX", 5.0E9);
-        c.put("BorderCenterZ", -5.0E9);
-        c.put("BorderWarningBlocks", 7.9);
-        c.put("BorderWarningTime", 3);
-        c.put("BorderSize", "garbage");
-        WorldBorder.Settings s = WorldBorder.Settings.read(c, WorldBorder.DEFAULT_SETTINGS);
-        assertEquals(29999984.0, s.centerX());
-        assertEquals(-29999984.0, s.centerZ());
-        assertEquals(7, s.warningBlocks());
-        assertEquals(3, s.warningTime());
-        assertEquals(59999968.0, s.size(), "숫자가 아니면 기본값");
+        WorldBorder.DEFAULT_SETTINGS.write(c);
+        assertEquals(WorldBorder.DEFAULT_SETTINGS, WorldBorder.Settings.read(c));
+        c.put("center_x", 5.0E9);
+        assertNull(WorldBorder.Settings.read(c), "중심 범위 밖은 코덱이 거절한다");
     }
 
     @Test

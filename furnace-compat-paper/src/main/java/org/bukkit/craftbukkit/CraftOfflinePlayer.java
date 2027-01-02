@@ -99,7 +99,7 @@ public final class CraftOfflinePlayer implements OfflinePlayer {
     @Deprecated
     public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
 
-    /** Paper: 저장 파일의 SpawnX·Y·Z(모두 있어야), 월드는 SpawnDimension 의 월드(없으면 옛 SpawnWorld 이름), yaw 는 SpawnAngle. */
+    /** Paper: 저장 파일의 respawn(자리·차원·yaw), 월드를 모르면 옛 SpawnWorld 이름. */
     @Override
     public org.bukkit.Location getRespawnLocation() {
         var s = furnace().savedRespawnNow();

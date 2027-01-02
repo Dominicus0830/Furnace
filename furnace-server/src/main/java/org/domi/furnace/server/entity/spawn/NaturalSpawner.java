@@ -322,9 +322,9 @@ public final class NaturalSpawner {
     /** minPlayer·minSpawnPoint: 플레이어·월드 스폰 지점에서 떨어져야 하는 거리(바닐라 24). */
     private static boolean isRightDistanceToPlayerAndSpawnPoint(ChunkLevel level, int cx, int cz, Pos pos, double distSqr, double minPlayer, double minSpawnPoint) {
         if (distSqr <= minPlayer * minPlayer) return false;
-        int[] sp = level.sharedSpawnPos();
-        double dx = pos.x() + 0.5 - (sp[0] + 0.5), dy = pos.y() - (sp[1] + 0.5), dz = pos.z() + 0.5 - (sp[2] + 0.5);
-        if (dx * dx + dy * dy + dz * dz < minSpawnPoint * minSpawnPoint) return false;
+        var sp = level.respawnPoint();
+        double dx = pos.x() + 0.5 - (sp.x() + 0.5), dy = pos.y() - (sp.y() + 0.5), dz = pos.z() + 0.5 - (sp.z() + 0.5);
+        if (level.dimension().equals(sp.dimension()) && dx * dx + dy * dy + dz * dz < minSpawnPoint * minSpawnPoint) return false;
         // 바닐라 ddh.a(aqu,duy,jd$a,double): 같은 청크이거나 그 칸 청크가 엔티티 틱(isNaturalSpawningAllowed). 보더는 청크 단위로만 본다(RegionLevel.tickBlocks)
         return cx == (pos.x() >> 4) && cz == (pos.z() >> 4) || level.isNaturalSpawningAllowed(pos.x() >> 4, pos.z() >> 4);
     }

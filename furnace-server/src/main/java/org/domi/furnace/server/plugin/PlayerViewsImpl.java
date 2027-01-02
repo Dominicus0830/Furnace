@@ -256,8 +256,6 @@ public final class PlayerViewsImpl implements PlayerViews {
                 WorldBorder shown = shownBorder(v);
                 b.setAbsoluteMaxSize(shown.getAbsoluteMaxSize());
                 b.applySettings(shown.createSettings());
-                b.setCenter(shown.clientCenterX(), shown.clientCenterZ());   // 개인 보더의 중심은 좌표 비로 나누기 전 값
-                layers.scaleOf(dim -> { var w = host.core().world(dim); return w != null ? w.dimensionType().coordinateScale() : 1.0; });
                 layers.border(b, plugin);
                 v.send(InitializeBorder.vanillaDefault());   // ViewRewriter 가 개인 보더 상태로 바꿔 보낸다
             } else {
@@ -301,9 +299,8 @@ public final class PlayerViewsImpl implements PlayerViews {
             }
         }
 
-        // 플러그인이 넣은 값(오버월드 좌표)을 그대로 돌려준다 — 네더에서 화면에 그려지는 중심은 이 값 / 8.
-        @Override public double centerX() { return b.getRawCenterX(); }
-        @Override public double centerZ() { return b.getRawCenterZ(); }
+        @Override public double centerX() { return b.getCenterX(); }
+        @Override public double centerZ() { return b.getCenterZ(); }
         @Override public void center(double x, double z) { b.setCenter(x, z); push(); }
         @Override public double size() { return b.getSize(); }
         @Override public void size(double blocks) { b.setSize(blocks); push(); }

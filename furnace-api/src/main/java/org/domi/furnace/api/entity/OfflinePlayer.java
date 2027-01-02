@@ -58,7 +58,7 @@ public interface OfflinePlayer {
     record PlayHistory(boolean saved, long firstPlayed, long lastPlayed, long lastLogin, long lastSeen) {}
 
     /**
-     * 저장 파일의 리스폰 지점(Paper CraftOfflinePlayer#getRespawnLocation 의 재료): SpawnX·SpawnY·SpawnZ 가 모두 있어야 하고, 없으면 null.
+     * 저장 파일의 리스폰 지점(Paper CraftOfflinePlayer#getRespawnLocation 의 재료): respawn(1.21.9 이름, 옛 SpawnX… 도 읽는다). 없으면 null.
      * dimension 은 SpawnDimension(없으면 null), worldName 은 옛 Bukkit SpawnWorld(없으면 null). 접속 중이어도 파일을 본다. **블로킹 IO.**
      */
     default SavedRespawn savedRespawnNow() { throw new UnsupportedOperationException("savedRespawnNow"); }

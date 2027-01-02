@@ -245,8 +245,10 @@ class PerWorldStateTest {
         assertFalse(core.levelData().toNbt(0L).contains(LevelData.DIMENSION_STATE));
         int x = core.world().defaultSpawn().x();
         run("execute in minecraft:the_nether run setworldspawn 77 70 77");
-        assertEquals(x, core.world().defaultSpawn().x(), "바닐라: 네더에서는 실패");
-        assertEquals(x, nether.defaultSpawn().x());
+        assertNotEquals(x, 77);
+        assertEquals(77, core.world().defaultSpawn().x(), "1.21.9: 어느 차원에서든 월드 스폰을 옮긴다");
+        assertEquals("minecraft:the_nether", core.levelData().spawnDimension);
+        assertEquals(77, nether.defaultSpawn().x());
         restart();
         assertTrue(nether.gameRules().getBoolean("keepInventory"));
         assertSame(core.clock(), nether.clock());
@@ -323,19 +325,20 @@ class PerWorldStateTest {
         core.border().setSize(5000);
         World w = create("bordered");
         assertEquals(WorldBorder.MAX_SIZE, w.border().getSize(), "Paper: 새 월드는 기본 보더");
-        assertEquals(5000, nether.border().getSize(), "기본 차원은 오버월드를 따라간다");
+        assertEquals(WorldBorder.MAX_SIZE, nether.border().getSize(), "1.21.9: 차원마다 보더가 따로");
 
         run("execute in minecraft:bordered run worldborder set 200");
         run("execute in minecraft:bordered run worldborder center 100.0 -40.0");
         run("execute in minecraft:bordered run worldborder damage buffer 1");
         assertEquals(200, w.border().getSize());
         assertEquals(5000, core.border().getSize());
-        assertEquals(5000, nether.border().getSize());
+        assertEquals(WorldBorder.MAX_SIZE, nether.border().getSize());
         assertTrue(w.levelServices().withinBorder(150, 0));
         assertFalse(w.levelServices().withinBorder(-50, 0));
         assertTrue(core.world().levelServices().withinBorder(-50, 0));
         run("execute in minecraft:the_nether run worldborder set 3000");
-        assertEquals(3000, core.border().getSize(), "네더에서 치면 바닐라처럼 오버월드 보더");
+        assertEquals(3000, nether.border().getSize(), "네더에서 치면 네더 보더");
+        assertEquals(5000, core.border().getSize());
         assertEquals(200, w.border().getSize());
 
         w = reload(w);
@@ -345,7 +348,7 @@ class PerWorldStateTest {
         assertEquals(1, w.border().getDamageSafeZone());
     }
 
-    /** CraftBukkit: 추가 네더의 보더 중심은 그 월드 좌표 그대로이고, 클라이언트가 8 로 나누므로 패킷에는 8 을 곱한다. */
+    /** 추가 네더의 보더 중심은 그 월드 좌표 그대로이고 패킷에도 그대로 간다(1.21.9 부터 클라이언트가 나누지 않는다). */
     @Test
     void extraNetherBorderCenterIsNotDivided() throws Exception {
         World w = manager.create(WorldCreator.named("hot").environment(org.domi.furnace.api.world.WorldEnvironment.NETHER)
@@ -353,15 +356,14 @@ class PerWorldStateTest {
         w.border().setCenter(100, -16);
         w.border().setSize(50);
         assertEquals(100, w.border().getCenterX());
-        assertEquals(800, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(w.border()).centerX());
-        assertEquals(-128, org.domi.furnace.server.net.protocol.play.SetBorderCenter.of(w.border()).centerZ());
+        assertEquals(100, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(w.border()).centerX());
+        assertEquals(-16, org.domi.furnace.server.net.protocol.play.SetBorderCenter.of(w.border()).centerZ());
         w = reload(w);
         w = reload(w);
         assertEquals(100, w.border().getCenterX(), "저장을 거듭해도 밀리지 않는다");
 
         core.border().setCenter(800, 0);
-        assertEquals(100, nether.border().getCenterX());
-        assertEquals(800, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(nether.border()).centerX(), "기본 네더도 나누기 전 값을 보낸다");
+        assertEquals(0, nether.border().getCenterX(), "기본 네더도 오버월드를 따르지 않는다");
     }
 
     @Test
@@ -371,7 +373,7 @@ class PerWorldStateTest {
         assertTrue(manager.unload(w, true).get(60, TimeUnit.SECONDS));
         assertTrue(manager.unload(p, true).get(60, TimeUnit.SECONDS));
         editLevelDat("oldborder", d -> { }, true);
-        editLevelDat("paperborder", d -> d.worldBorder = new WorldBorder.Settings(1, 2, 0.2, 5, 5, 15, 77, 0, 77), true);
+        editLevelDat("paperborder", d -> d.legacyWorldBorder = new WorldBorder.Settings(1, 2, 0.2, 5, 5, 15, 77, 0, 77), true);
         core.border().setCenter(16, 32);
         core.border().setSize(600);
         w = manager.load("oldborder").get(60, TimeUnit.SECONDS);

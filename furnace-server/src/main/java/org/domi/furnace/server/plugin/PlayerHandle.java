@@ -140,7 +140,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         // Paper CraftPlayer#setRespawnLocation: null 이면 지우기(강제 아님), 아니면 그 월드·칸·yaw, 알림 없음, 까닭 PLUGIN
         var cause = org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.PLUGIN;
         if (at == null) return p.vitals().setRespawnPosition(null, null, 0.0F, forced, false, cause);
-        return p.vitals().setRespawnPosition(at.world(), new int[] {at.blockX(), at.blockY(), at.blockZ()}, at.yaw(), forced, false, cause);
+        return p.vitals().setRespawnPosition(at.world(), new int[] {at.blockX(), at.blockY(), at.blockZ()}, at.yaw(), at.pitch(), forced, false, cause);
     }
 
     @Override

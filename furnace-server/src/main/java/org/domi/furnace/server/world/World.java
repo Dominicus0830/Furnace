@@ -65,11 +65,8 @@ public final class World {
     // 이 월드의 차원(기본 오버월드 — 단일 차원 테스트·도구 호환). 저장 폴더·높이·하늘빛이 여기서 나온다.
     private volatile DimensionType dimensionType;
     private volatile Dimensions dimensions;
-    /** 이 차원의 보더(바닐라 Level.worldBorder) — 네더는 중심을 좌표 비로 나눈다. 어느 스레드든 읽는다(보더 자체가 직렬화). */
-    private volatile WorldBorder border;
-    private volatile boolean ownBorder;
-    /** 오버월드 보더를 따라가는 고리(오버월드가 아니고 서버에 붙었을 때). 떼어 낼 때 쓴다. */
-    private volatile WorldBorder.Delegate borderFollow;
+    /** 이 차원의 보더(바닐라 ServerLevel SavedData world_border — 1.21.9 부터 차원마다 따로). 어느 스레드든 읽는다(보더 자체가 직렬화). */
+    private final WorldBorder border = new WorldBorder();
 
     // 로드된 청크와 로드 중인 청크(월드 공용). 청크 내용은 그 청크 구역을 가진 region 스레드만 만진다.
     private final LongTable<ChunkColumn> chunks = new LongTable<>();
@@ -130,7 +127,6 @@ public final class World {
                   int regionThreads, SharedScheduler pool, int sectionShift, int mergeRadius, int viewDistance, int entityViewDistance,
                   int blockDirectBits, int biomeDirectBits, ExecutorService ioPool, ExecutorService genPool) {
         this.dimensionType = type;
-        this.border = new WorldBorder(type.coordinateScale());
         this.worldSource = worldSource;
         var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
         if (noise != null) {
@@ -316,21 +312,39 @@ public final class World {
     /** 이 차원의 보더(바닐라 ServerLevel.getWorldBorder). */
     public WorldBorder border() { return border; }
 
-    /** 자기 보더를 갖는 추가 월드인가(Paper). 아니면 바닐라처럼 오버월드 보더를 따라간다. */
-    public boolean hasOwnBorder() { return ownBorder; }
-
-    /** 추가 월드에 저장된 자기 보더를 단다 — 서버에 붙이기(attachWorld) 전에. */
-    public void ownBorder(WorldBorder.Settings saved) {
-        WorldBorder b = WorldBorder.standalone(dimensionType.coordinateScale());
-        b.applySettings(saved);
-        this.border = b;
-        this.ownBorder = true;
+    /**
+     * 바닐라 createLevels: 이 차원의 data/world_border.dat 를 읽는다. 없고 옛 level.dat 의 보더가 있으면 그것으로 시작한다 —
+     * 중심은 좌표 비로 나눈다(바닐라). scaleLegacy 가 거짓이면 나누지 않는다(이미 그 월드 좌표인 값). 디스크 월드가 아니면 옛 값만.
+     */
+    public void loadBorder(WorldBorder.Settings legacy, boolean scaleLegacy) {
+        var dir = borderDir();
+        WorldBorder.Settings saved = dir == null ? null : org.domi.furnace.server.world.storage.BorderData.read(dir);
+        if (saved != null) {
+            border.applySettings(saved);
+            border.dirty(false);
+        } else if (legacy != null) {
+            double scale = scaleLegacy ? dimensionType.coordinateScale() : 1.0;
+            border.applySettings(scale == 1.0 ? legacy : legacy.divideCenter(scale));
+            border.dirty(true);
+        }
     }
 
-    /** 오버월드 보더를 따라가는 고리(없으면 null). ServerCore 가 붙이고 뗀다. */
-    public WorldBorder.Delegate borderFollow() { return borderFollow; }
+    /** 바뀐 보더를 data/world_border.dat 에 쓴다(바닐라 DimensionDataStorage 저장). */
+    public void saveBorder() throws java.io.IOException {
+        var dir = borderDir();
+        if (dir == null || !border.isDirty()) return;
+        border.dirty(false);   // 쓰는 사이의 변경은 다음 저장이 잡는다
+        try {
+            org.domi.furnace.server.world.storage.BorderData.write(dir, border.createSettings());
+        } catch (java.io.IOException e) {
+            border.dirty(true);
+            throw e;
+        }
+    }
 
-    public void borderFollow(WorldBorder.Delegate d) { this.borderFollow = d; }
+    private java.nio.file.Path borderDir() {
+        return worldSource instanceof AnvilWorldSource && worldDir != null ? dimensionType.storageDir(levelRoot()) : null;
+    }
 
     /** 서버가 띄운 차원들(단일 월드 테스트면 null). */
     public Dimensions dimensions() { return dimensions; }

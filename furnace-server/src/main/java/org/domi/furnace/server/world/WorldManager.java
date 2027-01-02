@@ -528,6 +528,9 @@ public final class WorldManager {
             if (!spec.storage().isEmpty() && storageProvider == null) throw new NeedsStorageException(spec.name(), spec.storage());
             // 규칙·날씨가 서버 전체에 하나였을 때 만든 월드: 파일의 규칙·날씨 칸은 처음 값 그대로이고 실제로 쓰던 것은 주 월드 값이다
             if (!fresh && ld.furnaceWorld() != null && !ld.ownState()) adoptMainState(ld);
+            // 옛 level.dat 의 보더(1.21.9 앞): Paper 가 만든 월드의 값은 바닐라처럼 좌표 비로 나누고, Furnace 가 쓴 값은 이미 그 월드 좌표다.
+            // 보더까지 주 월드를 따르던 때의 Furnace 파일은 주 월드 보더를 이어받는다.
+            boolean scaleBorder = !fresh && ld.furnaceWorld() == null;
             if (!fresh && ld.furnaceWorld() != null && !ld.ownBorder()) adoptMainBorder(ld, type.coordinateScale());
             ld.markOwnState();
             ld.furnaceWorld(specNbt(spec));
@@ -573,11 +576,13 @@ public final class WorldManager {
                 ld.spawnAngle = sp.yaw();
                 ld.initialized = true;
             }
-            w.defaultSpawn(new SpawnPoint(ld.spawnX, ld.spawnY, ld.spawnZ, ld.spawnAngle));
+            w.defaultSpawn(new SpawnPoint(ld.spawnX, ld.spawnY, ld.spawnZ, ld.spawnAngle, ld.spawnPitch, null));
             // Paper CraftServer.createWorld: 추가 월드는 자기 level.dat 의 규칙·시간·날씨로 돈다(새 월드는 기본 규칙·시각 0·맑음)
             w.gameRules(GameRules.fromStrings(ld.gameRules));
             w.ownClock(WorldClock.of(spec.key(), ld));
-            w.ownBorder(ld.worldBorder);
+            w.loadBorder(ld.legacyWorldBorder, scaleBorder);
+            w.saveBorder();
+            ld.legacyWorldBorder = null;
             final LevelData level = ld;
             if ("minecraft:the_end".equals(type.typeKey())) {
                 // 바닐라 ServerLevel: 엔드 타입 레벨은 드래곤 전투를 가진다. 데이터는 이 월드 자신의 level.dat(CraftBukkit 과 같다 — 주 엔드와 섞이지 않게)
@@ -962,20 +967,17 @@ public final class WorldManager {
     /** 보더가 주 월드를 따라가던 때의 파일: 그동안 실제로 서 있던 보더를 이어받는다. 파일에 기본값이 아닌 보더가 있으면 Paper 에서 온 것이라 둔다. */
     private void adoptMainBorder(LevelData ld, double scale) {
         World main = dimensions.overworld();
-        var own = ld.worldBorder;
+        var own = ld.legacyWorldBorder;
         var def = WorldBorder.DEFAULT_SETTINGS;
-        boolean untouched = new WorldBorder.Settings(own.centerX(), own.centerZ(), own.damagePerBlock(), own.safeZone(), own.warningBlocks(),
-                own.warningTime(), own.size(), own.sizeLerpTime(), def.sizeLerpTarget()).equals(def);
+        boolean untouched = own == null || new WorldBorder.Settings(own.centerX(), own.centerZ(), own.damagePerBlock(), own.safeZone(),
+                own.warningBlocks(), own.warningTime(), own.size(), own.sizeLerpTime(), def.sizeLerpTarget()).equals(def);
         if (main == null || !untouched) return;
-        var m = main.border().createSettings();
-        ld.worldBorder = new WorldBorder.Settings(m.centerX() / scale, m.centerZ() / scale, m.damagePerBlock(), m.safeZone(), m.warningBlocks(),
-                m.warningTime(), m.size(), m.sizeLerpTime(), m.sizeLerpTarget());
+        ld.legacyWorldBorder = main.border().createSettings().divideCenter(scale);
     }
 
     /** 추가 월드의 지금 규칙·시간·날씨·보더·스폰(World#setSpawnLocation)을 level.dat 칸으로 옮긴다. */
-    private static void copyState(LevelData ld, World w) {
+    private static void copyState(LevelData ld, World w) throws java.io.IOException {
         w.clock().saveTo(ld);
-        ld.worldBorder = w.border().createSettings();
         ld.gameRules.clear();
         ld.gameRules.putAll(w.gameRules().toStrings());
         var sp = w.defaultSpawn();
@@ -983,6 +985,9 @@ public final class WorldManager {
         ld.spawnY = sp.y();
         ld.spawnZ = sp.z();
         ld.spawnAngle = sp.yaw();
+        ld.spawnPitch = sp.pitch();
+        ld.spawnDimension = w.dimension();   // 추가 월드 level.dat 의 spawn 은 자기 차원
+        w.saveBorder();
     }
 
     private static void awaitAll(List<CompletableFuture<Void>> fs, String what) throws InterruptedException {
@@ -1018,8 +1023,8 @@ public final class WorldManager {
     public void saveLevelData() {
         for (Extra e : extras.values()) {
             synchronized (e.levelData()) {
-                copyState(e.levelData(), e.world());
                 try {
+                    copyState(e.levelData(), e.world());
                     e.storage().saveLevelData(e.levelData());
                 } catch (java.io.IOException ex) {
                     log.error(Lang.t("world.extra-level-dat-failed", e.name()), ex);

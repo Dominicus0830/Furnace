@@ -259,7 +259,7 @@ public class PlayerVitals {
     private volatile org.domi.furnace.server.attribute.AttributeModifier frostModifier;
 
     private int[] respawnPos;
-    private float respawnAngle;
+    private float respawnAngle, respawnPitch;
     private boolean respawnForced;
     private String respawnDimension = "minecraft:overworld";
     private String lastDeathDimension;
@@ -346,11 +346,13 @@ public class PlayerVitals {
         score = tag.getIntOr0("Score");
         food.load(tag);
         abilities.load(tag);
-        if (tag.containsNumber("SpawnX") && tag.containsNumber("SpawnY") && tag.containsNumber("SpawnZ")) {
-            respawnPos = new int[]{tag.getIntOr0("SpawnX"), tag.getIntOr0("SpawnY"), tag.getIntOr0("SpawnZ")};
-            respawnForced = tag.getBoolean("SpawnForced");
-            respawnAngle = tag.getFloat("SpawnAngle");
-            if (tag.tags().get("SpawnDimension") instanceof String d) respawnDimension = d;
+        var saved = savedRespawn(tag);
+        if (saved != null) {
+            respawnDimension = saved.dimension();
+            respawnPos = new int[]{saved.x(), saved.y(), saved.z()};
+            respawnAngle = saved.yaw();
+            respawnPitch = saved.pitch();
+            respawnForced = saved.forced();
         }
         if (tag.tags().get("LastDeathLocation") instanceof NbtCompound ld
                 && ld.tags().get("dimension") instanceof String dim && ld.tags().get("pos") instanceof int[] pos && pos.length == 3) {
@@ -452,14 +454,16 @@ public class PlayerVitals {
         if (previousGameMode != null) tag.putInt("previousPlayerGameType", previousGameMode.id());
         else tag.tags().remove("previousPlayerGameType");
         if (respawnPos != null) {
-            tag.putInt("SpawnX", respawnPos[0]);
-            tag.putInt("SpawnY", respawnPos[1]);
-            tag.putInt("SpawnZ", respawnPos[2]);
-            tag.putBoolean("SpawnForced", respawnForced);
-            tag.putFloat("SpawnAngle", respawnAngle);
-            tag.putString("SpawnDimension", respawnDimension);
-        } else {
+            NbtCompound respawn = new NbtCompound();   // ServerPlayer.RespawnConfig.CODEC
+            respawn.putString("dimension", respawnDimension);
+            respawn.putIntArray("pos", respawnPos.clone());
+            respawn.putFloat("yaw", respawnAngle);
+            respawn.putFloat("pitch", respawnPitch);
+            if (respawnForced) respawn.putBoolean("forced", true);   // optionalFieldOf("forced", false): 거짓이면 적지 않는다
+            tag.putCompound("respawn", respawn);
             for (String k : new String[]{"SpawnX", "SpawnY", "SpawnZ", "SpawnForced", "SpawnAngle", "SpawnDimension"}) tag.tags().remove(k);
+        } else {
+            tag.tags().remove("respawn");
         }
         if (lastDeathPos != null) {
             NbtCompound ld = new NbtCompound();
@@ -2458,9 +2462,32 @@ public class PlayerVitals {
 
     // ------------------------------------------------------------------ 스폰·리스폰
 
+    /** 저장된 리스폰 지점. */
+    public record SavedRespawn(String dimension, int x, int y, int z, float yaw, float pitch, boolean forced) {}
+
+    /**
+     * 플레이어 NBT 의 respawn(1.21.9: dimension·pos·yaw·pitch·forced). 없으면 옛 키 SpawnX…(Furnace 1.21.8 빌드가 옛 키로 쓴 파일은
+     * 변환을 지나 남아 있다). 둘 다 없으면 null.
+     */
+    public static SavedRespawn savedRespawn(NbtCompound tag) {
+        if (tag.tags().get("respawn") instanceof NbtCompound r && r.tags().get("pos") instanceof int[] pos && pos.length == 3) {
+            String dimension = r.tags().get("dimension") instanceof String d ? d : "minecraft:overworld";
+            return new SavedRespawn(dimension, pos[0], pos[1], pos[2], r.getFloat("yaw"), r.getFloat("pitch"), r.getBoolean("forced"));
+        }
+        if (!(tag.containsNumber("SpawnX") && tag.containsNumber("SpawnY") && tag.containsNumber("SpawnZ"))) return null;
+        String dimension = tag.tags().get("SpawnDimension") instanceof String d ? d : "minecraft:overworld";
+        return new SavedRespawn(dimension, tag.getIntOr0("SpawnX"), tag.getIntOr0("SpawnY"), tag.getIntOr0("SpawnZ"),
+                tag.getFloat("SpawnAngle"), 0.0f, tag.getBoolean("SpawnForced"));
+    }
+
     /** 리스폰 지점을 이벤트 없이 바로 쓴다(저장 불러오기·이벤트 결과 적용). pos 가 null 이면 지운다. */
     public synchronized void setRespawnPosition(String dimension, int[] pos, float angle, boolean forced) {
+        setRespawnPosition(dimension, pos, angle, 0.0f, forced);
+    }
+
+    public synchronized void setRespawnPosition(String dimension, int[] pos, float angle, float pitch, boolean forced) {
         if (pos == null) {
+            respawnPitch = 0f;
             respawnPos = null;
             respawnDimension = "minecraft:overworld";
             respawnAngle = 0f;
@@ -2470,6 +2497,7 @@ public class PlayerVitals {
         respawnPos = pos.clone();
         respawnDimension = dimension;
         respawnAngle = angle;
+        respawnPitch = pitch;
         respawnForced = forced;
     }
 
@@ -2480,6 +2508,12 @@ public class PlayerVitals {
      */
     public boolean setRespawnPosition(String dimension, int[] pos, float angle, boolean forced, boolean sendMessage,
                                       org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
+        return setRespawnPosition(dimension, pos, angle, 0.0f, forced, sendMessage, cause);
+    }
+
+    /** 위와 같되 pitch 까지(침대·/spawnpoint). 플러그인 이벤트는 yaw 만 바꿀 수 있고 pitch 는 요청한 값이 남는다. */
+    public boolean setRespawnPosition(String dimension, int[] pos, float angle, float pitch, boolean forced, boolean sendMessage,
+                                      org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause cause) {
         boolean notify;
         synchronized (this) {
             notify = pos != null && sendMessage && !(java.util.Arrays.equals(pos, respawnPos) && dimension.equals(respawnDimension));
@@ -2489,13 +2523,15 @@ public class PlayerVitals {
         var out = player == null ? in : env().gameEvents().playerSetSpawn(player, cause, in);
         if (out == null) return false;
         if (out.pos() != null && out.notifyPlayer() && out.notification() != null && player != null) player.sendSystemMessage(out.notification(), false);
-        setRespawnPosition(out.dimension(), out.pos(), out.angle(), out.forced());
+        setRespawnPosition(out.dimension(), out.pos(), out.angle(), pitch, out.forced());
         return true;
     }
 
     public synchronized int[] respawnPos() { return respawnPos == null ? null : respawnPos.clone(); }
 
     public synchronized float respawnAngle() { return respawnAngle; }
+
+    public synchronized float respawnPitch() { return respawnPitch; }
 
     public synchronized boolean respawnForced() { return respawnForced; }
 

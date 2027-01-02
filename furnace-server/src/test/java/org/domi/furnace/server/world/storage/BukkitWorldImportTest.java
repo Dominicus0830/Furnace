@@ -233,6 +233,7 @@ class BukkitWorldImportTest {
     void dimensionLevelDatIsADerivedCopy() throws Exception {
         NbtCompound paper = new NbtCompound();
         paper.putDouble("BorderSize", 500.0);
+        paper.putInt("DataVersion", 4440);
         NbtCompound pdc = new NbtCompound();
         pdc.putString("plugin:key", "nether-only");
         paper.putCompound("BukkitValues", pdc);
@@ -249,6 +250,7 @@ class BukkitWorldImportTest {
         for (int boot = 0; boot < 2; boot++) {   // 두 번째는 사본을 다시 읽고 쓴다
             try (var dat = DimensionLevelDat.open(universe.resolve("world_nether"), "world_nether", "minecraft:the_nether")) {
                 assertThrows(DirectoryLock.LockException.class, () -> DimensionLevelDat.open(universe.resolve("world_nether"), "world_nether", "minecraft:the_nether"));
+                if (boot == 0) assertEquals(500.0, dat.legacyBorder().size(), "옛 level.dat 의 보더는 차원의 world_border.dat 로 옮길 값");
                 dat.save(level);
             }
             NbtCompound d = BukkitWorldReport.readData(universe.resolve("world_nether/level.dat"));
@@ -256,7 +258,8 @@ class BukkitWorldImportTest {
             assertEquals("true", d.getCompound("GameRules").getString("keepInventory"));
             assertEquals("false", d.getCompound("GameRules").getString("disableRaids"), "나머지는 주 월드 값");
             assertEquals(777L, d.getLong("DayTime"));
-            assertEquals(500.0, d.tags().get("BorderSize"));
+            assertFalse(d.contains("BorderSize"));
+            assertFalse(d.contains("world_border"), "옮긴 보더는 level.dat 에 남기지 않는다");
             assertEquals("nether-only", d.getCompound("BukkitValues").getString("plugin:key"));
             assertTrue(d.contains("WorldGenSettings"), "월드를 직접 읽는 플러그인이 본다");
             assertFalse(d.contains("furnace:dimension_state"));
