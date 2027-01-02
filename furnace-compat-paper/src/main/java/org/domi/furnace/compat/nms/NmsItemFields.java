@@ -85,11 +85,6 @@ public final class NmsItemFields {
         return c;
     }
 
-    /** 바닐라 AnimalArmorItem.bodyType: 늑대 갑옷만 개과, 말 갑옷은 말과. */
-    public static net.minecraft.world.item.AnimalArmorItem.BodyType armorBodyType(Item self) {
-        return path(self).equals("wolf_armor") ? net.minecraft.world.item.AnimalArmorItem.BodyType.CANINE : net.minecraft.world.item.AnimalArmorItem.BodyType.EQUESTRIAN;
-    }
-
     /** 바닐라 BannerPatternItem.bannerPattern: {@code <무늬>_banner_pattern} 의 태그 {@code pattern_item/<무늬>}. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.tags.TagKey bannerPattern(Item self) {

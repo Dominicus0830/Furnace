@@ -210,12 +210,25 @@ public final class NmsRecipeManager extends RecipeManager {
             case org.bukkit.craftbukkit.inventory.CraftStonecuttingRecipe c -> new net.minecraft.world.item.crafting.StonecutterRecipe(c.getGroup(),
                     c.toNMS(c.getInputChoice(), true), CraftItemStack.asNMSCopy(c.getResult()));
             case org.bukkit.craftbukkit.inventory.CraftSmithingTransformRecipe c -> new net.minecraft.world.item.crafting.SmithingTransformRecipe(
-                    c.toNMSOptional(c.getTemplate(), false), c.toNMSOptional(c.getBase(), false), c.toNMSOptional(c.getAddition(), false),
-                    CraftItemStack.asNMSCopy(c.getResult()), c.willCopyDataComponents());
+                    c.toNMSOptional(c.getTemplate(), false), c.toNMS(c.getBase(), false), c.toNMSOptional(c.getAddition(), false),
+                    transmute(CraftItemStack.asNMSCopy(c.getResult())), c.willCopyDataComponents());
             case org.bukkit.craftbukkit.inventory.CraftSmithingTrimRecipe c -> new net.minecraft.world.item.crafting.SmithingTrimRecipe(
-                    c.toNMSOptional(c.getTemplate(), false), c.toNMSOptional(c.getBase(), false), c.toNMSOptional(c.getAddition(), false), c.willCopyDataComponents());
+                    c.toNMS(c.getTemplate(), false), c.toNMS(c.getBase(), false), c.toNMS(c.getAddition(), false),
+                    trimPattern(c.getTrimPattern()), c.willCopyDataComponents());
             case null, default -> null;
         };
+    }
+
+    /** 바닐라 {@code TransmuteResult}: 아이템·개수·바뀐 정보. */
+    private static net.minecraft.world.item.crafting.TransmuteResult transmute(net.minecraft.world.item.ItemStack result) {
+        return new net.minecraft.world.item.crafting.TransmuteResult(result.getItemHolder(), result.getCount(), result.getComponentsPatch());
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static net.minecraft.core.Holder<net.minecraft.world.item.equipment.trim.TrimPattern> trimPattern(org.bukkit.inventory.meta.trim.TrimPattern pattern) {
+        var key = net.minecraft.resources.ResourceKey.<net.minecraft.world.item.equipment.trim.TrimPattern>create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.TRIM_PATTERN,
+                net.minecraft.resources.ResourceLocation.parse(pattern.getKey().toString()));
+        return (net.minecraft.core.Holder) net.minecraft.core.RegistryAccess.SERVER.lookupOrThrow((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.TRIM_PATTERN).getOrThrow(key);
     }
 
     /** 서버 표에 있는 Bukkit 레시피의 NMS 꼴(서버 레시피 관리자가 주는 것과 같은 객체). 없으면 null. */

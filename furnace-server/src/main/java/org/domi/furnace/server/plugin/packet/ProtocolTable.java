@@ -599,7 +599,7 @@ public final class ProtocolTable implements ProtocolCodec {
             }
             int offset = Types.readVarInt(b);
             int bits = b.readUnsignedByte() | b.readUnsignedByte() << 8 | b.readUnsignedByte() << 16;
-            return new ServerboundChatPacket(msg, ts, salt, sig, offset, bits);
+            return new ServerboundChatPacket(msg, ts, salt, sig, offset, bits, b.readByte());
         }, (p, o) -> {
             Types.writeString(o, p.message());
             o.writeLong(p.timestamp().toEpochMilli());
@@ -612,6 +612,7 @@ public final class ProtocolTable implements ProtocolCodec {
             o.writeByte(bits & 0xFF);
             o.writeByte(bits >>> 8 & 0xFF);
             o.writeByte(bits >>> 16 & 0xFF);
+            o.writeByte(p.lastSeenChecksum());
             return id(Serverbound.CHAT);
         });
         codec(Serverbound.CHAT_COMMAND, (id, b) -> new ServerboundChatCommandPacket(Types.readString(b, 256)),

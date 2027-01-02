@@ -192,23 +192,21 @@ class ServerChunkCache {
     @Override
     public ThreadedLevelLightEngine getLightEngine() { return lightEngine; }
 
-    /** 바닐라 addRegionTicket: 반경 r 티켓 = 수준 33−r. Furnace 청크 티켓으로 옮긴다({@code NmsTickets}). 아무 스레드. */
-    public <T> void addRegionTicket(TicketType<T> type, ChunkPos pos, int radius, T value) {
-        org.domi.furnace.compat.nms.NmsTickets.add(level, type, pos, 33 - radius, value);
-    }
+    /** 바닐라 addTicketWithRadius: 반경 r 티켓 = 수준 33−r. Furnace 청크 티켓으로 옮긴다({@code NmsTickets}). 아무 스레드. */
+    public void addTicketWithRadius(TicketType type, ChunkPos pos, int radius) { addTicketAtLevel(type, pos, 33 - radius); }
 
-    public <T> void removeRegionTicket(TicketType<T> type, ChunkPos pos, int radius, T value) {
-        org.domi.furnace.compat.nms.NmsTickets.remove(level, type, pos, 33 - radius, value);
-    }
+    public void removeTicketWithRadius(TicketType type, ChunkPos pos, int radius) { removeTicketAtLevel(type, pos, 33 - radius); }
 
     /** 바닐라 addTicketAtLevel(수준을 바로 준다). */
-    public <T> void addTicketAtLevel(TicketType<T> type, ChunkPos pos, int ticketLevel, T value) {
-        org.domi.furnace.compat.nms.NmsTickets.add(level, type, pos, ticketLevel, value);
+    public void addTicketAtLevel(TicketType type, ChunkPos pos, int ticketLevel) {
+        org.domi.furnace.compat.nms.NmsTickets.add(level, type, pos, ticketLevel, null);
     }
 
-    public <T> void removeTicketAtLevel(TicketType<T> type, ChunkPos pos, int ticketLevel, T value) {
-        org.domi.furnace.compat.nms.NmsTickets.remove(level, type, pos, ticketLevel, value);
+    public void removeTicketAtLevel(TicketType type, ChunkPos pos, int ticketLevel) {
+        org.domi.furnace.compat.nms.NmsTickets.remove(level, type, pos, ticketLevel, null);
     }
+
+    public void addTicket(Ticket ticket, ChunkPos pos) { addTicketAtLevel(ticket.getType(), pos, ticket.getTicketLevel()); }
 
     /**
      * 바닐라는 주 스레드가 아니면 주 스레드에 맡기고 기다린다 — 여기서는 로드된 청크에 공개본이 아직 없을 때만 주인 region 을 기다린다(region 이 아닌

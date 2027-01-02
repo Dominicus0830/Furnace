@@ -13,6 +13,7 @@ class StyleArgument {
     private final net.minecraft.core.HolderLookup.Provider registries;
 
     private StyleArgument(net.minecraft.core.HolderLookup.Provider registries) {
+        super(null);   // 바닐라 문법표 — 읽기는 아래 parse 가 서버에 맡긴다
         this.registries = registries;
     }
 

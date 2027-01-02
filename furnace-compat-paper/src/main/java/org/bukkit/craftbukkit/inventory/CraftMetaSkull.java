@@ -3,7 +3,6 @@
 package org.bukkit.craftbukkit.inventory;
 
 import com.destroystokyo.paper.profile.SharedPlayerProfile;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,7 +12,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.profile.PlayerProfile;
 import org.domi.furnace.api.item.ItemStack;
@@ -31,8 +29,8 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     static final int MAX_OWNER_LENGTH = 16;
     private static final UUID NIL_UUID = new UUID(0L, 0L);
 
-    CraftMetaSkull(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
+    CraftMetaSkull(ItemStack work, ItemPdc pdc) {
+        super(work, pdc);
         sync();
     }
 

@@ -296,7 +296,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public java.util.Map<org.bukkit.plugin.Plugin, java.util.Collection<Chunk>> getPluginChunkTickets() {
         java.util.Map<org.bukkit.plugin.Plugin, java.util.Collection<Chunk>> out = new java.util.HashMap<>();
-        for (var e : org.domi.furnace.compat.nms.NmsTickets.valuesIn(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET).entrySet()) {
+        for (var e : org.domi.furnace.compat.nms.NmsTickets.<org.bukkit.plugin.Plugin>valuesIn(getHandle(), net.minecraft.server.level.TicketType.PLUGIN_TICKET).entrySet()) {
             java.util.List<Chunk> chunks = new java.util.ArrayList<>();
             for (net.minecraft.world.level.ChunkPos pos : e.getValue()) chunks.add(getChunkAt(pos.x, pos.z));
             out.put(e.getKey(), java.util.List.copyOf(chunks));
