@@ -139,6 +139,7 @@ public class Creaking extends Monster {
         if (!hurtDirectlyByLivingOrProjectile(attacker) && player == null) return false;
         invulnerabilityAnimationRemainingTicks = 8;
         broadcastEntityEvent((byte) 66);
+        gameEvent(GameEvent.ENTITY_ACTION);
         CreakingHeartBlockEntity heart = heart();
         if (heart != null) {
             if (player != null) heart.creakingHurt(level);
@@ -154,7 +155,7 @@ public class Creaking extends Monster {
         double dx = box.getXsize() * 0.3, dy = box.getYsize() * 0.3, dz = box.getZsize() * 0.3;
         level.sendParticles(new ParticleOptions.Block("minecraft:block_crumble", B.defaultState("minecraft:pale_oak_wood")),
                 cx, cy, cz, 100, dx, dy, dz, 0.0);
-        int heartState = CreakingHeartBlock.ACTIVE.with(B.defaultState("minecraft:creaking_heart"), true);
+        int heartState = B.prop("creaking_heart_state").with(B.defaultState("minecraft:creaking_heart"), "awake");
         level.sendParticles(new ParticleOptions.Block("minecraft:block_crumble", heartState), cx, cy, cz, 10, dx, dy, dz, 0.0);
         makeSound(getDeathSound());
         discard();
@@ -168,8 +169,6 @@ public class Creaking extends Monster {
     }
 
     @Override public boolean fireImmune() { return isHeartBound() || super.fireImmune(); }
-
-    @Override public boolean canBeNameTagged() { return !isHeartBound() && super.canBeNameTagged(); }
 
     @Override public boolean canUsePortal(boolean allowPassengers) { return !isHeartBound() && super.canUsePortal(allowPassengers); }
 

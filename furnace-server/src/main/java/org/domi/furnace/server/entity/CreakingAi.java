@@ -9,6 +9,7 @@ import org.domi.furnace.server.entity.ai.behavior.*;
 import org.domi.furnace.server.entity.ai.brain.Activity;
 import org.domi.furnace.server.entity.ai.brain.Brain;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
+import org.domi.furnace.server.entity.ai.brain.MemoryStatus;
 import org.domi.furnace.server.entity.ai.brain.SensorType;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.creaking.CreakingAi")
@@ -18,13 +19,13 @@ public final class CreakingAi {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Brain<Creaking> makeBrain(Creaking self) {
         Brain<Creaking> b = new Brain<>(List.of(MemoryModuleType.NEAREST_LIVING_ENTITIES, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-                MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, MemoryModuleType.LOOK_TARGET,
+                MemoryModuleType.NEAREST_VISIBLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYER, MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS, MemoryModuleType.LOOK_TARGET,
                 MemoryModuleType.WALK_TARGET, MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, MemoryModuleType.PATH, MemoryModuleType.ATTACK_TARGET,
                 MemoryModuleType.ATTACK_COOLING_DOWN),
                 (List) List.of(SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS));
         initCore(b);
         initIdle(b);
-        initFight(b);
+        initFight(self, b);
         b.setCoreActivities(Set.of(Activity.CORE));
         b.setDefaultActivity(Activity.IDLE);
         b.useDefaultActivity();
@@ -52,10 +53,17 @@ public final class CreakingAi {
                         w(SetWalkTargetFromLookTarget.create(0.3F, 3), 2), w(new DoNothing(30, 60), 1)))));
     }
 
-    private static void initFight(Brain<Creaking> brain) {
-        brain.addActivityAndRemoveMemoryWhenStopped(Activity.FIGHT, 10, List.of(SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.0F),
-                MeleeAttack.create(mob -> mob instanceof Creaking c && c.canMove(), 40), StopAttackingIfTargetInvalid.<Creaking>create()),
-                MemoryModuleType.ATTACK_TARGET);
+    private static void initFight(Creaking self, Brain<Creaking> brain) {
+        brain.addActivityWithConditions(Activity.FIGHT, 10, List.of(SetWalkTargetFromAttackTargetIfTargetOutOfReach.create(1.0F),
+                MeleeAttack.create(mob -> mob instanceof Creaking c && c.canMove(), 40),
+                StopAttackingIfTargetInvalid.<Creaking>create(t -> !stillReachable(self, t))),
+                Set.of(Map.entry(MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_PRESENT)));
+    }
+
+    /** isAttackTargetStillReachable: 지금 보이며 칠 수 있는 플레이어 목록에 있어야 한다. */
+    private static boolean stillReachable(Creaking self, Targetable target) {
+        return target instanceof Player p && self.creakingBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_ATTACKABLE_PLAYERS)
+                .map(list -> list.contains(p)).orElse(false);
     }
 
     public static void updateActivity(Creaking c) {

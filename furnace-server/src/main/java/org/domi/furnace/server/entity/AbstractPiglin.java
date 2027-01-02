@@ -52,13 +52,14 @@ public abstract class AbstractPiglin extends Monster {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        if (isImmuneToZombification()) tag.putBoolean("IsImmuneToZombification", true);
+        tag.putBoolean("IsImmuneToZombification", isImmuneToZombification());
         tag.putInt("TimeInOverworld", timeInOverworld);
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
+        setCanPickUpLoot(!tag.contains("CanPickUpLoot") || tag.getBoolean("CanPickUpLoot"));
         setImmuneToZombification(tag.getBoolean("IsImmuneToZombification"));
         timeInOverworld = tag.getInt("TimeInOverworld");
     }
