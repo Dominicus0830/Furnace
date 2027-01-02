@@ -2226,13 +2226,24 @@ public abstract non-sealed class Entity implements Rider {
     }
 
     /** onAboveBubbleCol(down): 거품 기둥 수면 — 아래로면 최대 -0.9 까지 -0.03, 위로면 최대 1.8 까지 +0.1. */
-    public void onAboveBubbleCol(boolean down) {
+    public void onAboveBubbleCol(boolean down, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        handleAboveBubbleCol(down, level, pos);
+    }
+
+    /** handleOnAboveBubbleColumn: 속도를 바꾸고 수면 입자를 보낸다. */
+    protected final void handleAboveBubbleCol(boolean down, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
         double d = org.domi.furnace.server.block.types.BubbleColumnBlock.aboveVy(down, vy);
         setDeltaMovement(vx, d, vz);
+        org.domi.furnace.server.block.types.BubbleColumnBlock.sendSurfaceParticles(level, pos);
     }
 
     /** onInsideBubbleColumn(down): 기둥 안 — 아래로면 최대 -0.3 까지 -0.03, 위로면 최대 0.7 까지 +0.06. 낙하 거리를 지운다. */
     public void onInsideBubbleColumn(boolean down) {
+        handleInsideBubbleCol(down);
+    }
+
+    /** handleOnInsideBubbleColumn. */
+    protected final void handleInsideBubbleCol(boolean down) {
         double d = org.domi.furnace.server.block.types.BubbleColumnBlock.insideVy(down, vy);
         setDeltaMovement(vx, d, vz);
         resetFallDistance();
