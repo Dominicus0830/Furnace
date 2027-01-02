@@ -62,7 +62,8 @@ class BlockGameSettingsTest {
         assertArrayEquals(new int[] {3, 3}, grow(null, "minecraft:sugar_cane", "minecraft:dirt"));
         assertArrayEquals(new int[] {6, 6}, grow("growth-height: {sugar-cane: 6}\n", "minecraft:sugar_cane", "minecraft:dirt"));
         assertArrayEquals(new int[] {3, 3}, grow("growth-height: {enabled: false, sugar-cane: 6}\n", "minecraft:sugar_cane", "minecraft:dirt"));
-        assertArrayEquals(new int[] {3, 3}, grow(null, "minecraft:cactus", "minecraft:sand"));
+        // 1.21.8: 나이 8 에 선인장 꽃이 피면 그 선인장은 더 안 자라므로 최고 높이만 본다
+        assertEquals(3, grow(null, "minecraft:cactus", "minecraft:sand")[1]);
         assertArrayEquals(new int[] {1, 1}, grow("growth-height: {cactus: 1}\n", "minecraft:cactus", "minecraft:sand"));
         int[] bamboo = grow(null, "minecraft:bamboo", "minecraft:dirt");
         assertTrue(bamboo[0] >= 12 && bamboo[1] <= 16, bamboo[0] + "~" + bamboo[1]);

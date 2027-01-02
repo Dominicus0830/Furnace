@@ -69,7 +69,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
             // Entity.adjustSpawnLocation: 공유 스폰 칸의 MOTION_BLOCKING_NO_LEAVES 높이 위, 바닥 가운데
             int[] sp = target.sharedSpawnPos();
             double x = sp[0] + 0.5, y = target.getMotionBlockingNoLeavesHeight(sp[0], sp[2]), z = sp[2] + 0.5;
-            return TeleportTransition.portal(target, x, y, z, 0.0F, 0.0F, Relative.DELTA | Relative.ROTATION);
+            return TeleportTransition.portal(target, x, y, z, target.sharedSpawnAngle(), 0.0F, Relative.DELTA | Relative.ROTATION);
         });
     }
 

@@ -74,7 +74,7 @@ class ContainerBlockEntityTest {
         hopper.cooldownTime = 7;
         hopper.items[2] = new ItemStack(id("iron_ingot"), 5);
         var back = (HopperBlockEntity) reload(hopper);
-        assertEquals("{\"text\":\"Sorter\"}", back.customName);
+        assertEquals("\"Sorter\"", back.customName);   // 글 하나뿐인 값의 정규 꼴
         assertEquals(7, back.cooldownTime);
         assertEquals(5, back.size());
         assertEquals(5, back.items[2].count());

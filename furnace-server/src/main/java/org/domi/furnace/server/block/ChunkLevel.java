@@ -1253,13 +1253,8 @@ public abstract class ChunkLevel implements BlockLevel {
         return new Pos(x + (i & 15), y + (i >> 16 & 15), z + (i >> 8 & 15));
     }
 
-    /**
-     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
-     * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
-     */
-    public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
-        ChunkColumn col = chunk(chunkX, chunkZ);
-        if (col == null) return;
+    /** ServerLevel.tickThunder(chunk): 천둥 치는 비에서 드물게 번개(때로 해골 말 덫). */
+    public void tickThunder(int chunkX, int chunkZ) {
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         boolean raining = isRaining();
         var values = game();
@@ -1284,6 +1279,17 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
+    }
+
+    /**
+     * ServerLevel.tickChunk(chunk, randomTickSpeed): 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
+     * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
+     */
+    public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
+        ChunkColumn col = chunk(chunkX, chunkZ);
+        if (col == null) return;
+        int x0 = chunkX << 4, z0 = chunkZ << 4;
+        var values = game();
         if (!values.bool(GameKeys.DISABLE_ICE_AND_SNOW)) {   // Paper environment.disable-ice-and-snow
             for (int l = 0; l < randomTickSpeed; l++) {
                 if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
@@ -2376,6 +2382,8 @@ public abstract class ChunkLevel implements BlockLevel {
 
     public int[] sharedSpawnPos() { return services().sharedSpawnPos(); }
 
+    public float sharedSpawnAngle() { return services().sharedSpawnAngle(); }
+
     public int[] sharedSpawnPosOf(String dimension) { return services().sharedSpawnPosOf(dimension); }
 
     public boolean spawnMonstersAllowed() { return services().spawnMonsters(); }
@@ -2517,7 +2525,7 @@ public abstract class ChunkLevel implements BlockLevel {
     public LevelFeature placedFeature(String id) { return org.domi.furnace.server.world.LiveFeatures.placed(featureData(), id); }
 
     @Override
-    public LevelFeature biomeFlowerFeature(String biome) { return org.domi.furnace.server.world.LiveFeatures.flower(featureData(), biome); }
+    public LevelFeature biomeFlowerFeature(String biome, RandomSource random) { return org.domi.furnace.server.world.LiveFeatures.flower(featureData(), biome, random); }
 
     @Override
     public boolean placeFeature(LevelFeature feature, Pos pos, RandomSource random) {

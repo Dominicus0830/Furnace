@@ -62,7 +62,7 @@ public class TripWireBlock extends BlockBehavior {
     @Override
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
         if (!updatesOff() && B.holds(player.itemInHand(BlockActor.MAIN_HAND), "shears")) {
-            level.setBlock(pos, DISARMED.with(state, true), BlockLevel.UPDATE_INVISIBLE);
+            level.setBlock(pos, DISARMED.with(state, true), BlockLevel.UPDATE_NONE);
             level.gameEvent("minecraft:shear", pos, player, -1);
         }
         return super.playerWillDestroy(level, pos, state, player);

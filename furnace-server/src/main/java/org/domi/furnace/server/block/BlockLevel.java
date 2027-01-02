@@ -80,7 +80,7 @@ public interface BlockLevel {
      * (바닐라 BlockItem.canPlace: player == null ? empty : of(player)) — 비계는 행위자가 위에 없으면 빈 모양이라 몸 자리에도 놓인다.
      */
     default boolean isUnobstructed(int state, Pos pos, BlockActor collisionEntity) {
-        Shape s = BlockBehaviors.of(state).getCollisionShape(state, this, pos, CollisionContext.of(collisionEntity));
+        Shape s = BlockBehaviors.of(state).getCollisionShape(state, this, pos, CollisionContext.placement(collisionEntity));
         return s.isEmpty() || isUnobstructed(s.move(pos.x(), pos.y(), pos.z()));
     }
 
@@ -375,7 +375,7 @@ public interface BlockLevel {
     default LevelFeature placedFeature(String id) { return null; }
 
     /** 그 바이옴의 첫 꽃 feature 의 내부 placed feature(getFlowerFeatures().get(0).config().feature()). 없으면 null. */
-    default LevelFeature biomeFlowerFeature(String biome) { return null; }
+    default LevelFeature biomeFlowerFeature(String biome, RandomSource random) { return null; }
 
     /**
      * ConfiguredFeature.place / PlacedFeature.place(level, generator, random, pos): 레벨 난수를 그대로 이어 쓰며 놓는다.

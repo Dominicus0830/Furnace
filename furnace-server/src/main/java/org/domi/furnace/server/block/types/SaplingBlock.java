@@ -35,7 +35,7 @@ public class SaplingBlock extends VegetationBlock implements BonemealableBlock {
     /** fireEvent: 자연 성장(무작위 틱)이면 StructureGrowEvent 를 부른다. 뼛가루 경로는 아직 부르지 않는다. */
     public void advanceTree(BlockLevel level, Pos pos, int state, RandomSource random, boolean fireEvent) {
         if (STAGE.intValue(state) == 0) {
-            level.setBlock(pos, STAGE.cycle(state), 4);
+            level.setBlock(pos, STAGE.cycle(state), BlockLevel.UPDATE_NONE);
         } else {
             TreeGrower.growTree(grower, level, pos, state, random, fireEvent);
         }

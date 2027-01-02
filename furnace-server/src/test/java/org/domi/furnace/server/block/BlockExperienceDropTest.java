@@ -37,7 +37,7 @@ class BlockExperienceDropTest {
     static ItemStack stack(String name) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), 1); }
 
     static ItemStack silk(String name) {
-        return ItemTools.with(stack(name), "minecraft:enchantments", Map.of("levels", Map.of("minecraft:silk_touch", 1)));
+        return ItemTools.with(stack(name), "minecraft:enchantments", Map.of("minecraft:silk_touch", 1));
     }
 
     /** 같은 칸에 놓고 dropResources 를 n 번 — 기록된 경험치 목록. */
