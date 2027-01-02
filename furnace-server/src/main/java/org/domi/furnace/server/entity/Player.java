@@ -859,6 +859,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void igniteForTicks(int ticks) {
         int t = (int) Math.ceil(ticks * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.BURNING_TIME));
         if (remainingFireTicks < t) setRemainingFireTicks(t);
+        vitals().thawByFire();   // clearFreeze
     }
 
     /** Paper igniteForSeconds(초): EntityCombustEvent 를 부르고, 취소가 아니면 붙인다. */

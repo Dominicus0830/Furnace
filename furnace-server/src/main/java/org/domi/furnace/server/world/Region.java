@@ -2407,12 +2407,11 @@ public final class Region {
             if (level != null && world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, level, world.probe(), blocks);
             org.domi.furnace.server.entity.ElytraFlight.tick(p, level);   // aiStep 의 updateFallFlying·travel(겉날개)
             if (level != null) {
-                boolean wasOnFire = p.isOnFire();
                 p.motion().tick(level);   // 서버 물리 그림자(doTick → travel): 속도·충돌만, 자리는 그대로
                 var m = p.motion();
                 if (m.shadowMoved()) serverTravelEmission(p, m, m.shadowX(), m.shadowY(), m.shadowZ());
                 // 이동 패킷들과 서버 travel 이 지나온 칸의 효과를 틱마다 한 번(바닐라 aiStep 의 applyEffectsFromBlocks). 엔드에서 크레딧을 띄우면 이 region 에서 뺀다
-                if (applyEffectsFromBlocks(p, wasOnFire, true)) { players.remove(p.entityId()); continue; }
+                if (applyEffectsFromBlocks(p, true)) { players.remove(p.entityId()); continue; }
             }
             p.tickBodyRotation(p.motion().shadowMoved() ? p.motion().shadowX() - p.x() : 0.0, p.motion().shadowMoved() ? p.motion().shadowZ() - p.z() : 0.0);
             // baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
@@ -4059,7 +4058,7 @@ public final class Region {
             case "baseTick" -> {
                 p.startExtraBaseTick();
                 PlayerVitals.Surroundings s = surroundings(p);
-                if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, owned, s.inWater());
+                if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, owned);
                 vitalsStep(p, s, PlayerVitals.TickParts.BASE);
             }
             case "aiStep" -> {
@@ -4067,7 +4066,7 @@ public final class Region {
                 vitalsStep(p, surroundings(p), PlayerVitals.TickParts.AI_STEP);
                 org.domi.furnace.server.entity.PlayerShoulders.tick(p);
                 org.domi.furnace.server.entity.ElytraFlight.tick(p, owned);
-                if (owned == level) applyEffectsFromBlocks(p, p.isOnFire(), false);
+                if (owned == level) applyEffectsFromBlocks(p, false);
             }
             case "doTick" -> {
                 org.domi.furnace.server.entity.PlayerSleeping.tick(p, owned);
@@ -4128,7 +4127,7 @@ public final class Region {
         p.wasTouchingWater = s.inWater();
         p.onClimbable = s.climbable() != null && !p.vitals().isFlying();   // Player.onClimbable: 나는 동안은 아니다
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조·습격 징조(효과 틱 직전)
-        if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
+        if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level);   // Entity.baseTick 의 불: 20틱마다 1 피해
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         awardTimeStats(p);
@@ -4144,13 +4143,13 @@ public final class Region {
 
     /**
      * 바닐라 Entity.applyEffectsFromBlocks 의 플레이어 쪽: 발밑 블록의 stepOn → 이동 패킷들과 서버 travel 이 지나온 칸마다 한 번씩
-     * entityInside 와 enter_block 트리거 → 불 끄기. 몸통은 서버 travel 이 끝난 그림자 자리의 것이다. 속도에 닿는 효과(끼임·거품·꿀)는
+     * entityInside 와 enter_block 트리거 → 모은 효과 적용 → 비에 불 끄기. 몸통은 서버 travel 이 끝난 그림자 자리의 것이다. 속도에 닿는 효과(끼임·거품·꿀)는
      * PlayerMotion 이 같은 길에서 이미 걸었다.
      *
      * @param portals 차원문 칸도 처리한다
      * @return 엔드 크레딧을 띄워 월드에서 빠졌으면 참(호출자가 목록에서 지운다)
      */
-    private boolean applyEffectsFromBlocks(Player p, boolean wasOnFire, boolean portals) {
+    private boolean applyEffectsFromBlocks(Player p, boolean portals) {
         p.resetInPowderSnowTick();
         // isAffectedByBlocks: 관전자(noPhysics)와 월드에서 빠진 플레이어는 받지 않는다
         if (p.gameMode() == GameMode.SPECTATOR || p.vitals().removedAfterDeath()) {
@@ -4168,7 +4167,12 @@ public final class Region {
         boolean enterBlock = adv != null && adv.hasListeners("minecraft:enter_block"), heard = level.gameEvents().listensInsideBlock();
         double[] known = p.knownMovement();
         boolean[] credits = {false};
-        boolean burning = p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
+        boolean wasOnFire = p.isOnFire(), wasFreezing = p.vitals().ticksFrozen() > 0;
+        int fireBefore = p.remainingFireTicks();
+        var effects = new org.domi.furnace.server.entity.InsideBlockEffectApplier(
+                (type, at) -> org.domi.furnace.server.entity.PlayerFire.apply(p, type, at, level.random()));
+        effects.begin();
+        p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
             if (p.vitals().isDeadOrDying()) return false;
             var beh = org.domi.furnace.server.block.B.behavior(s);
             boolean portal = org.domi.furnace.server.block.InsideBlocks.isPortal(beh);
@@ -4181,20 +4185,31 @@ public final class Region {
                     return false;
                 }
             } else {
-                insideBlock(p, beh, s, pos, onGround, y, known);
+                insideBlock(p, beh, s, pos, onGround, y, known, effects);
             }
             if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
             return true;
+        }, effects, (pos, f) -> {
+            if (org.domi.furnace.server.block.Fluids.isWater(f)) {
+                effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH, pos);
+            } else {
+                p.setLastLavaContactPos(pos);   // Paper
+                effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE, pos);
+                effects.runAfter(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE,
+                        () -> org.domi.furnace.server.entity.PlayerFire.lavaHurt(p, level));
+            }
+            return true;
         });
+        effects.applyAndClear(() -> !p.vitals().isDeadOrDying());
         p.passedBlocks.clear();
         if (credits[0]) return true;
-        org.domi.furnace.server.entity.PlayerFire.afterBlocks(p, level, burning, wasOnFire, p.wasTouchingWater, x, y, z);
+        org.domi.furnace.server.entity.PlayerFire.afterBlocks(p, level, wasOnFire, wasFreezing, fireBefore, x, y, z);
         return false;
     }
 
     /** 칸 하나의 entityInside 플레이어 쪽(차원문 빼고). */
     private void insideBlock(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, org.domi.furnace.server.block.Pos pos, boolean onGround, double y,
-                             double[] known) {
+                             double[] known, org.domi.furnace.server.entity.InsideBlockEffectApplier effects) {
         if (beh instanceof org.domi.furnace.server.block.types.BasePressurePlateBlock plate) {
             plate.pressedBy(s, level, pos);
         } else if (beh instanceof org.domi.furnace.server.block.types.TripWireBlock wire) {
@@ -4205,8 +4220,10 @@ public final class Region {
         } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
             cf.entityInsidePlayer(s, pos, p.vitals());
         } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
-            org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), pos, level.random());
-        } else if (insideCauldronOrSnow(p, beh, s, pos.x(), pos.y(), pos.z())) {
+            effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FIRE_IGNITE, pos);
+            effects.runAfter(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FIRE_IGNITE,
+                    () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("in_fire"), fb.fireDamage()));
+        } else if (insideCauldronOrSnow(p, beh, s, pos, effects)) {
             // 용암·물·가루눈 가마솥, 가루눈
         } else if (beh instanceof org.domi.furnace.server.block.types.BigDripleafBlock bd) {
             bd.entityInsideAt(s, level, pos, onGround, y, p);
@@ -4238,21 +4255,29 @@ public final class Region {
     }
 
     /**
-     * 용암 가마솥(lavaHurt)·층 가마솥(불 끄기·한 단계 줄임)·가루눈(불붙은 플레이어가 녹임)의 entityInside 플레이어 쪽. 해당 블록이면 참.
-     * mayInteract 는 스폰 보호 밖 + 월드 보더 안(Level.mayInteract).
+     * 용암 가마솥(LAVA_IGNITE 뒤 lavaHurt)·층 가마솥(불 끄기·한 단계 줄임)·가루눈(얼기·불 끄기, 불붙은 플레이어가 녹임)의 entityInside 플레이어 쪽.
+     * 해당 블록이면 참. mayInteract 는 스폰 보호 밖 + 월드 보더 안(Level.mayInteract).
      */
-    private boolean insideCauldronOrSnow(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, int bx, int by, int bz) {
-        var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
-        if (beh instanceof org.domi.furnace.server.block.types.LavaCauldronBlock lc) {
-            lc.entityInsidePlayer(s, level, pos, p);
+    private boolean insideCauldronOrSnow(Player p, org.domi.furnace.server.block.BlockBehavior beh, int s, org.domi.furnace.server.block.Pos pos,
+                                         org.domi.furnace.server.entity.InsideBlockEffectApplier effects) {
+        var extinguish = org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.EXTINGUISH;
+        if (beh instanceof org.domi.furnace.server.block.types.LavaCauldronBlock) {
+            var lava = org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.LAVA_IGNITE;
+            effects.apply(lava, pos);
+            effects.runAfter(lava, () -> org.domi.furnace.server.entity.PlayerFire.lavaHurt(p, level));
             return true;
         }
         if (beh instanceof org.domi.furnace.server.block.types.LayeredCauldronBlock lay) {
-            if (p.isOnFire()) lay.entityInsidePlayer(s, level, pos, p, playerMayInteract(p, bx, bz));
+            effects.runBefore(extinguish, () -> {
+                if (p.isOnFire()) lay.entityInsidePlayer(s, level, pos, p, playerMayInteract(p, pos.x(), pos.z()));
+            });
+            effects.apply(extinguish, pos);
             return true;
         }
         if (beh instanceof org.domi.furnace.server.block.types.PowderSnowBlock ps) {
-            ps.entityInsidePlayer(level, pos, p, playerMayInteract(p, bx, bz));
+            effects.runBefore(extinguish, () -> ps.entityInsidePlayer(level, pos, p, playerMayInteract(p, pos.x(), pos.z())));
+            effects.apply(org.domi.furnace.server.entity.InsideBlockEffectApplier.Type.FREEZE, pos);
+            effects.apply(extinguish, pos);
             return true;
         }
         return false;
@@ -4302,7 +4327,7 @@ public final class Region {
             if (!org.domi.furnace.server.block.InsideBlocks.isPortal(b) || heard && !level.gameEvents().entityInsideBlock(p, pos)) return true;
             credits[0] = insidePortal(p, b, pos);
             return !credits[0];
-        });
+        }, null, null);
         p.passedBlocks.clear();
         return credits[0];
     }

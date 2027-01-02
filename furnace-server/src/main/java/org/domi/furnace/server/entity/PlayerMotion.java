@@ -326,9 +326,8 @@ public final class PlayerMotion implements MotionBody {
             waterHeight = out[3];
         }
         wasTouchingWater = touchingWater;
-        if (touchingWater) {   // updateInWaterStateAndDoFluidPushing: 물에 닿으면 낙하 거리 초기화·불 끄기
+        if (touchingWater) {   // updateInWaterStateAndDoFluidPushing: 물에 닿으면 낙하 거리 초기화(불은 칸 순회의 EXTINGUISH 가 끈다)
             p.vitals().resetFallDistance();
-            p.clearFire();
         }
         if (!touchingUnloadedChunk()) {
             double lavaSpeed = level.ultraWarm() ? 0.007 : 0.0023333333333333335;
@@ -536,7 +535,7 @@ public final class PlayerMotion implements MotionBody {
                 if (B.is(feet, POWDER_SNOW)) makeStuckInBlock(flying, PowderSnowBlock.STUCK_XZ, PowderSnowBlock.STUCK_Y, PowderSnowBlock.STUCK_XZ);
             } else if (beh instanceof BubbleColumnBlock) {
                 boolean drag = BubbleColumnBlock.isDrag(st);
-                if (B.isAir(level.getBlockState(pos.above()))) {
+                if (BubbleColumnBlock.isSurface(level, pos)) {
                     if (!flying) vy = BubbleColumnBlock.aboveVy(drag, vy);
                     BubbleColumnBlock.aboveParticleDraws(level);
                 } else if (!flying) {
@@ -553,7 +552,7 @@ public final class PlayerMotion implements MotionBody {
                 p.vitals().resetFallDistance();
             }
             return true;
-        });
+        }, null, null);
     }
 
     /**

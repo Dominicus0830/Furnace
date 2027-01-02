@@ -2073,14 +2073,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public static final String POWDER_SNOW_SPEED_MODIFIER = "minecraft:powder_snow";
 
     /**
-     * LivingEntity.aiStep 의 "freezing" 구간(btn.m_ 오프셋 678~807, travel 바로 뒤): 죽어 가지 않으면 가루눈 안이고 얼 수 있을 때 ticksFrozen
-     * = min(140, +1), 아니면 max(0, −2). 얼음 속도 수정자를 지우고 다시 단다. 40틱마다 완전히 얼었고 얼 수 있으면 freeze 1 피해.
+     * LivingEntity.aiStep 의 "freezing" 구간(btn.m_ 오프셋 678~807, travel 바로 뒤): 죽어 가지 않으면 가루눈 밖이거나 얼 수 없을 때 ticksFrozen
+     * = max(0, −2)(늘리는 것은 칸 순회의 FREEZE). 얼음 속도 수정자를 지우고 다시 단다. 40틱마다 완전히 얼었고 얼 수 있으면 freeze 1 피해.
      */
     protected void tickFreezing() {
         if (!isDeadOrDying() && !freezeLocked) {   // Paper: 잠근 언 틱
             int i = getTicksFrozen();
-            if (isInPowderSnow() && canFreeze()) setTicksFrozen(Math.min(TICKS_REQUIRED_TO_FREEZE, i + 1));
-            else setTicksFrozen(Math.max(0, i - 2));
+            if (!isInPowderSnow() || !canFreeze()) setTicksFrozen(Math.max(0, i - 2));
         }
         removeFrost();
         tryAddFrost();

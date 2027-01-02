@@ -2034,15 +2034,14 @@ public class PlayerVitals {
     }
 
     /**
-     * LivingEntity.aiStep 의 "freezing" 구간(btn.m_ 오프셋 678~807): 죽어 가지 않으면 가루눈 속이고 얼 수 있을 때 +1(최대 140), 아니면 −2(최소 0).
+     * LivingEntity.aiStep 의 "freezing" 구간(btn.m_ 오프셋 678~807): 죽어 가지 않으면 가루눈 속이 아니거나 얼 수 없으면 −2(최소 0).
      * 얼음 속도 수정자(removeFrost → tryAddFrost)는 발밑(0.2 아래)이 공기가 아니고 얼음 틱이 있을 때 −0.05 × 언 비율. 40틱마다 완전히 얼었으면 freeze 1.
      */
     /** 냉각 피해(freeze 1)를 줄 틱이면 참 — 호출자가 효과 피해 뒤에 입힌다. */
     private boolean tickFreezingLocked(Surroundings s, boolean freezeImmuneWear) {
         boolean canFreeze = gameMode != GameMode.SPECTATOR && !freezeImmuneWear;   // LivingEntity.canFreeze(플레이어 종류는 면역 태그에 없다)
         if (health > 0.0f && !freezeLocked) {   // Paper: 잠근 언 틱
-            if (s.inPowderSnow() && canFreeze) ticksFrozen = Math.min(Entity.TICKS_REQUIRED_TO_FREEZE, ticksFrozen + 1);
-            else ticksFrozen = Math.max(0, ticksFrozen - 2);
+            if (!s.inPowderSnow() || !canFreeze) ticksFrozen = Math.max(0, ticksFrozen - 2);   // 늘리는 것은 칸 순회의 FREEZE
         }
         if (s.groundNotAir() && ticksFrozen > 0) {
             float f = -0.05F * ((float) Math.min(ticksFrozen, Entity.TICKS_REQUIRED_TO_FREEZE) / (float) Entity.TICKS_REQUIRED_TO_FREEZE);
@@ -2186,6 +2185,14 @@ public class PlayerVitals {
     public org.domi.furnace.server.attribute.AttributeModifier frostModifier() { return frostModifier; }
 
     /** Entity.baseTick: 불이 붙어 있는 동안 얼음 틱이 있으면 0 으로 녹인다. 녹였으면 참(호출자가 레벨 이벤트 1009 를 낸다). */
+    /** InsideBlockEffectType.FREEZE 의 플레이어 쪽: 얼 수 있으면 +1(최대 140). */
+    public void freezeStep() {
+        boolean immune = wearsFreezeImmune();
+        synchronized (this) {
+            if (gameMode != GameMode.SPECTATOR && !immune && !freezeLocked) ticksFrozen = Math.min(Entity.TICKS_REQUIRED_TO_FREEZE, ticksFrozen + 1);
+        }
+    }
+
     public synchronized boolean thawByFire() {
         if (ticksFrozen <= 0 || freezeLocked) return false;
         ticksFrozen = 0;

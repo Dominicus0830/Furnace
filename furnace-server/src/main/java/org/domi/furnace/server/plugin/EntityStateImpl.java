@@ -449,7 +449,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
     @Override
     public void setFreezeLocked(boolean locked) { if (writable()) e.freezeLocked = locked; }
 
-    /** 바닐라 Entity.getFireImmuneTicks = 1(플레이어만 20). */
+    /** 바닐라 Entity.getFireImmuneTicks = 0(플레이어만 20). */
     @Override
     public int fireImmuneTicks() { check(); return 1; }
 
