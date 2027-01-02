@@ -174,7 +174,7 @@ public final class BlockCommands {
 
     /** BlockInput.place(level, pos, flags): 이웃 모양으로 맞춘 상태(공기가 되면 원래 상태)를 놓는다. 블록이 그대로여도 블록 엔티티 내용이 바뀌면 성공(1.21.5). */
     private static boolean place(BlockLevel level, Pos pos, BlockStateArgument.BlockInput input, int flags) {
-        int s = B.updateFromNeighbourShapes(input.state(), level, pos);
+        int s = (flags & 16) != 0 ? input.state() : B.updateFromNeighbourShapes(input.state(), level, pos);   // 16 = 모양 갱신 안 함(1.21.5)
         if (B.isAir(s)) s = input.state();
         s = input.overwriteWithDefined(s);
         boolean placed = level.setBlock(pos, s, flags);
