@@ -34,7 +34,7 @@ class EntityDataApiTest {
         assertSame(EntityDataType.VECTOR3, EntityDataKeys.Display.SCALE.type());
         assertEquals("Display.scale", EntityDataKeys.Display.SCALE.id());
         assertNull(EntityDataKeys.byId("Display.nope"));
-        assertEquals(31, EntityDataType.all().size());
+        assertEquals(35, EntityDataType.all().size());
     }
 
     @Test

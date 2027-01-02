@@ -153,7 +153,6 @@ org.domi.furnace.compat.nms.NmsDetachedPlayerTest#anOnlinePlayerIsStillMovedThro
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#isNotInTheWorldOrThePlayerList
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#keepsTheProfileProperties
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#standsAtTheSharedSpawnAndIsTheHandleOfItsCraftPlayer
-org.domi.furnace.compat.nms.NmsDetachedPortsTest#portWritesAreReadBackAndSurviveAdding
 org.domi.furnace.compat.nms.NmsDetachedPortsTest#randomWritesReplayToTheSameValue
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#copyIsIndependentWithinPaletteCapacityAndRecreateUsesFirstPaletteEntry
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#detachedSectionCountsMatchVanillaOracle
@@ -169,12 +168,10 @@ org.domi.furnace.compat.nms.NmsEntityBlockTest#membershipMatchesServerHasBlockEn
 org.domi.furnace.compat.nms.NmsEntityDataConstantsTest#everyDataConstantMatchesTheSlotLayoutOfEveryKindThatHasIt
 org.domi.furnace.compat.nms.NmsEntityDataTest#catVariantSlotIsARegistryHolder
 org.domi.furnace.compat.nms.NmsEntityDataTest#entityDataIdiomsReadAndWriteTheSlots
-org.domi.furnace.compat.nms.NmsEntityDataTest#itemsByIdHasTheVanillaLayout
 org.domi.furnace.compat.nms.NmsEntityDataTest#jomlSlotValuesAreNotCopied
 org.domi.furnace.compat.nms.NmsEntityDataTest#particleSlotRoundTripsThroughTheServer
 org.domi.furnace.compat.nms.NmsEntityDataTest#settersAndLoadShowInTheSlots
 org.domi.furnace.compat.nms.NmsEntityDataTest#wolfVariantSlotIsARegistryHolder
-org.domi.furnace.compat.nms.NmsEntityDataTest#worldEntitySlotsFollowTheServer
 org.domi.furnace.compat.nms.NmsEntityDataTest#writesReplayInOrderWhenAdded
 org.domi.furnace.compat.nms.NmsEntityEditTest#playersAndWrongThreads
 org.domi.furnace.compat.nms.NmsEntityEventFactoryBlastTest#*
@@ -186,7 +183,6 @@ org.domi.furnace.compat.nms.NmsEntityFieldRedirectTest#fakePlayerHurtFieldsWork
 org.domi.furnace.compat.nms.NmsEntityKindsTest#everyEntityTypeCreatesItsVanillaClass
 org.domi.furnace.compat.nms.NmsEntityLookTest#boundingBoxFollowsPositionAndSize
 org.domi.furnace.compat.nms.NmsEntityLookTest#dimensionsFollowPoseAndData
-org.domi.furnace.compat.nms.NmsEntityLookTest#goatAddsAndRemovesHorns
 org.domi.furnace.compat.nms.NmsEntityLookTest#playerLookFromAnyThread
 org.domi.furnace.compat.nms.NmsEntityLookTest#sharedFlagsAndKnownMovementMatchVanilla
 org.domi.furnace.compat.nms.NmsEntityLookTest#smallVanillaShapes
@@ -230,7 +226,6 @@ org.domi.furnace.compat.nms.NmsFluidsTest#legacyBlockLevels
 org.domi.furnace.compat.nms.NmsGeyserGapsTest#cloneItemStackIsOneOfTheBlockItem
 org.domi.furnace.compat.nms.NmsGeyserGapsTest#playerByUuidFindsOnlineOnes
 org.domi.furnace.compat.nms.NmsGeyserGapsTest#registryFollowsVanillaNetworkIds
-org.domi.furnace.compat.nms.NmsHangingEntityTest#detachedFrameFollowsTheLoadedTagAndReplaysOnAdd
 org.domi.furnace.compat.nms.NmsHangingEntityTest#liveFrameRotatesOnTheServer
 org.domi.furnace.compat.nms.NmsInboundTest#handlerMethodReachesServer
 org.domi.furnace.compat.nms.NmsInteractEventFactoryTest#*
@@ -293,9 +288,7 @@ org.domi.furnace.compat.nms.NmsMobEffectModifiersTest#everyServerModifierMatches
 org.domi.furnace.compat.nms.NmsMobEffectModifiersTest#omenEffectsPlayTheirAddedSound
 org.domi.furnace.compat.nms.NmsMobEffectModifiersTest#speedHasOneMultipliedTotalModifierAndScalesWithAmplifier
 org.domi.furnace.compat.nms.NmsMobGoalsDetachedTest#sandboxAndWorldStructuresMatchForAllMobs
-org.domi.furnace.compat.nms.NmsMobGoalsTest#entityPredicatesSeeOnlyCandidatesOfTheClass
 org.domi.furnace.compat.nms.NmsMobGoalsTest#pluginPlayerPredicateIsCalledForFarPlayersToo
-org.domi.furnace.compat.nms.NmsMobGoalsTest#vanillaGoalConstructorsMakeServerGoals
 org.domi.furnace.compat.nms.NmsOrebfuscatorPathTest#blockEntityUpdatePacket
 org.domi.furnace.compat.nms.NmsOrebfuscatorPathTest#hasBlockEntityFollowsEntityBlock
 org.domi.furnace.compat.nms.NmsOrebfuscatorPathTest#possibleStatesAreAGuavaListInStateOrder
@@ -438,11 +431,6 @@ org.domi.furnace.compat.nms.port.PortBridgeEntityArgTest#anEntityOfAnotherRegion
 org.domi.furnace.compat.nms.port.PortBridgeEntityArgTest#hayFallDamageIsTheServerCauseFallDamageAtTwoTenths
 org.domi.furnace.compat.nms.port.PortBridgeEntityArgTest#slimeStepOnSlowsTheHorizontalSpeedLikeVanilla
 org.domi.furnace.compat.nms.port.PortBridgeEntityArgsTest#playerArgumentsGoToTheServerRider
-org.domi.furnace.compat.nms.port.PortBridgeEntityCoreTest#batchEightLines
-org.domi.furnace.compat.nms.port.PortBridgeEntityCoreTest#batchFiveLines
-org.domi.furnace.compat.nms.port.PortBridgeEntityCoreTest#batchThirteenEntityArgLines
-org.domi.furnace.compat.nms.port.PortBridgeEntityCoreTest#flagLinesMatchTheServer
-org.domi.furnace.compat.nms.port.PortBridgeEntityCoreTest#thirdBatchMatchesTheServer
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#anotherEntityKindIsALoudError
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#tickThreadOfAnotherRegionIsRefused
 org.domi.furnace.compat.nms.port.PortBridgeItemSelfTest#readsTheStackAsItIsNow
@@ -479,7 +467,6 @@ org.domi.furnace.compat.nms.port.PortBridgeMenuTest#windowTheServerOpenedIsAnObj
 org.domi.furnace.compat.nms.port.PortBridgePlayerReceiverTest#*
 org.domi.furnace.compat.nms.port.PortBridgePlayerTest#*
 org.domi.furnace.compat.nms.port.PortBridgePlayerValuesTest#*
-org.domi.furnace.compat.nms.port.PortBridgeValueKindsTest#itemAndNbtLinesMatchTheServer
 org.domi.furnace.compat.nms.port.PortBridgeValueKindsTest#redstoneSignalsWithDirectionArgumentsMatchTheServer
 org.domi.furnace.compat.nms.port.PortBridgeValueKindsTest#soundAndTextLinesMatchTheServer
 org.domi.furnace.compat.nms.port.PortBridgeValueKindsTest#valueConversionsRoundTrip
