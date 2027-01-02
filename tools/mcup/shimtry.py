@@ -299,7 +299,10 @@ class Try:
                 self.comment_out(paths[0], [int(at[2])])
                 self.problems.append((stage, os.path.relpath(paths[0], self.tree), int(at[2]), kind_of(at[3])))
                 return True
-        owner = re.match(r"(?:class not in the (?:signature tables|shim lock): |stale shim lock \(class not in the spec\): |enum )?"
+        nested = re.match(r"nested classes to generate live in .*: \[(.*)\]", message)
+        if nested:
+            return any([self.drop_class(c, stage, kind_of(message)) for c in nested[1].split(", ")])
+        owner = re.match(r"(?:class not in the (?:signature tables|shim lock): |stale shim lock \(class not in the spec\): |enum |record )?"
                          r"((?:net|com|org|io|ca)/[\w/$]+)", message)
         if owner:
             return self.drop_class(owner[1], stage, kind_of(message))
@@ -411,6 +414,9 @@ def kind_of(message):
                          ("line not used", "연결 줄이 쓰이지 않음"), ("static field has no value", "연결 대상 정적 필드에 값이 없음"),
                          ("template", "참조 틀이 새 껍데기와 다름"),
                          ("overloaded name", "같은 이름이 늘어 서술자를 적어야 함"), ("not in the shim", "새 형식이 필요"),
+                         ("does not exist", "손 조각 파일이 없음"), ("writes ", "레코드가 직접 쓴 메서드를 손으로 옮겨야 함"),
+                         ("nested classes to generate", "바깥 클래스가 손 코드라 안쪽 클래스를 못 만듦"), ("is final in vanilla", "쓰기 연결 대상이 final 이 됨"),
+                         ("is generated anyway", "참조만 하던 클래스가 만들어짐"),
                          ("vanilla constants", "열거형 상수가 바뀜"), ("record", "레코드 모양이 바뀜")):
         if needle in message:
             return kind
