@@ -242,7 +242,10 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         brain.getMemory(memory).ifPresent(g -> {
             if (!g.dimension().equals(level.dimension())) return;
             PoiType t = level.poiManager().getType(g.pos());
-            if (t != null && poiMatches(memory, t)) level.poiManager().release(g.pos());
+            if (t != null && poiMatches(memory, t)) {
+                level.poiManager().release(g.pos());
+                level.debugPoiChanged(g.pos());
+            }
         });
     }
 

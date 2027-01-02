@@ -2484,6 +2484,7 @@ public final class Region {
             stowRiders(p);
             world.runAtChunk(to != null ? to : p.chunkPos(), r -> r.adopt(p));
         }
+        if (level != null && level.debug() != null) level.debug().tick(players.values());
         if (level != null) level.flushAcks();   // 바닐라: 연결 틱 첫머리의 블록 변경 ack — 이 틱의 방송 뒤
         handOffEntities();
         dropIdleBodies();

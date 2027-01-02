@@ -62,7 +62,10 @@ public class VillagerMakeLove extends Behavior<Villager> {
         }
         Villager child = breed(level, v, t);
         if (child != null) child.getBrain().setMemory(MemoryModuleType.HOME, new GlobalPos(level.dimension(), bed));
-        else level.poiManager().release(bed);
+        else {
+            level.poiManager().release(bed);
+            level.debugPoiChanged(bed);
+        }
     }
 
     @Override

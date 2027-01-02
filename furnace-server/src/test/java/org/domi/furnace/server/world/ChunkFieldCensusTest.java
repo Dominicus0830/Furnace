@@ -53,6 +53,8 @@ class ChunkFieldCensusTest {
         e("fixedHeights", Kind.HEIGHTMAP),
         // 월드젠 하이트맵(얼린 뒤엔 바뀌지 않음 — 바닐라 WG 하이트맵도 생성 뒤 갱신 안 함)
         e("wgHeightmapsFrozen", Kind.UNRELATED),
+        // 디버그 구독에 마지막으로 보낸 값 — 블록에서 파생되지 않고 틱마다 다시 견준다
+        e("debugCache", Kind.UNRELATED),
         // Furnace 전용 캐시 — touch() 가 버리는 것들과 섹션 공유·무작위 틱 마스크
         e("modCount", Kind.FURNACE_CACHE), e("cachedSerializedBody", Kind.FURNACE_CACHE), e("cachedBodyLooks", Kind.FURNACE_CACHE),
         e("antiXray", Kind.FURNACE_CACHE), e("bodyUsed", Kind.FURNACE_CACHE),

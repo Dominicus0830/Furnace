@@ -30,7 +30,10 @@ public final class DynamicGameEventListener<T extends GameEventListener> {
         ChunkColumn col = level.listenerChunk(sx, sz);
         lastSection = new int[] {sx, sy, sz};
         lastColumn = col;
-        if (col != null) col.listenerRegistry(sy, true).register(listener);   // ifChunkExists
+        if (col != null) {   // ifChunkExists
+            col.listenerRegistry(sy, true).register(listener);
+            GameEventDispatcher.sendDebugInfo(level, listener);
+        }
     }
 
     public void remove(ChunkLevel level) {

@@ -3167,17 +3167,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_DEBUG_SUBSCRIPTION_REQUEST -> { // debug_subscription_request: debug_subscription 번호 집합 — 앞 요청을 통째로 바꾼다
                 int n = Types.readVarInt(frame);
                 if (n < 0 || n > frame.readableBytes()) { protocolError(ctx, "Debug Subscription Request", new IllegalArgumentException("bad set size " + n)); return; }
-                boolean tickTime = false;
+                int mask = 0;
                 for (int k = 0; k < n; k++) {
                     int kind = Types.readVarInt(frame);
                     if (kind < 0 || kind >= org.domi.furnace.server.item.ItemContext.size("minecraft:debug_subscription")) {
                         protocolError(ctx, "Debug Subscription Request", new IndexOutOfBoundsException("type " + kind));
                         return;
                     }
-                    if (kind == DebugSampleSubscribers.TICK_TIME_SUBSCRIPTION) tickTime = true;
+                    if (kind < org.domi.furnace.server.debug.DebugKind.COUNT) mask |= 1 << kind;
                 }
                 Player dp = player;
-                if (dp != null && login.core != null) login.core.debugSamples().request(dp, tickTime);   // OP 인지는 보낼 때 본다(바닐라 debugSubscriptions())
+                if (dp != null && login.core != null) login.core.debugSubscribers().request(dp, mask);   // OP 인지는 보낼 때 본다(바닐라 debugSubscriptions())
             }
             case PacketIds.PLAY_SERVERBOUND_PING_REQUEST -> send(ctx, new org.domi.furnace.server.net.protocol.play.PlayPongResponse(frame.readLong()));   // ping_request → pong_response(바닐라: 주 스레드를 거치지 않고 바로)
             case PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS -> { // move_player_pos: Double x,y,z, 깃발(1 땅 위, 2 옆 막힘)

@@ -34,6 +34,7 @@ public final class YieldJobSite {
                         if (v.getBrain().getMemory(MemoryModuleType.JOB_SITE).isEmpty()) {
                             BehaviorUtils.setWalkAndLookTargetMemories(v, pos, speed, 1);
                             v.getBrain().setMemory(MemoryModuleType.POTENTIAL_JOB_SITE, new GlobalPos(level.dimension(), pos));
+                            level.debugPoiChanged(pos);
                         }
                         break;
                     }

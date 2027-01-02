@@ -50,6 +50,7 @@ final class ExperimentalRedstoneWireEvaluator {
             }
         }
         causeNeighborUpdates(level);
+        debugOrientations(level);
     }
 
     private void calculateCurrentChanges(BlockLevel level, Pos pos, Orientation orientation) {
@@ -90,6 +91,13 @@ final class ExperimentalRedstoneWireEvaluator {
             else if (strongest < power) throw new IllegalStateException("Turning off wire while trying to turn it on. Should not happen.");
             propagateChangeToNeighbors(level, p, strongest, o, false);
         }
+    }
+
+    /** 바닐라 updatePowerStrength 끝: redstone_wire_orientations 구독자에게 고친 가루들의 방향. */
+    private void debugOrientations(BlockLevel level) {
+        var kind = org.domi.furnace.server.debug.DebugKind.REDSTONE_WIRE_ORIENTATIONS;
+        if (!level.debugWants(kind)) return;
+        updatedWires.forEach((p, packed) -> level.debugBlockValue(p, kind, new org.domi.furnace.server.debug.DebugValues.Wire(packed >> 4)));
     }
 
     /** 이미 적힌 칸은 처음 방향을 지키고 세기만 바꾼다. */
