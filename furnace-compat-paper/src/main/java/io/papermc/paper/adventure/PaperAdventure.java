@@ -85,7 +85,15 @@ public final class PaperAdventure {
 
     /** Paper: 어드벤처 글 ↔ NMS 글 직렬기(AdventureComponent 감싸개가 늦게 옮길 때 쓴다). 여기선 AdventureBridge 로 옮긴다. */
     public static final net.kyori.adventure.text.serializer.ComponentSerializer<Component, Component, net.minecraft.network.chat.Component> WRAPPER_AWARE_SERIALIZER =
-            new WrapperAwareSerializer(null);
+            new WrapperAwareSerializer(PaperAdventure::noJavaOps);
+
+    /**
+     * Paper 는 여기에 자바 값 형식의 연산을 넘긴다. Furnace 의 직렬기는 글을 바로 옮겨 쓰지 않지만, Paper 생성자에서 옮겨 오는 칸이
+     * 이 공급자를 쥐므로 null 이면 만들 때 NullPointerException 이 난다. 부르는 곳이 생기면 조용히 넘기지 않고 알린다.
+     */
+    private static net.minecraft.resources.RegistryOps<Object> noJavaOps() {
+        throw new UnsupportedOperationException("Furnace converts components directly and has no java-value RegistryOps here");
+    }
 
     /** Paper: 색 값이 같은 옛 색 코드(16색이 아닌 색은 null). */
     public static net.minecraft.ChatFormatting asVanilla(final net.kyori.adventure.text.format.TextColor color) {
