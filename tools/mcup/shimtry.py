@@ -253,7 +253,7 @@ class Try:
         for i, line in enumerate(read(source).split("\n"), 1):
             if line.startswith("class "):
                 inside = line.split()[1] == cls
-            elif inside and (line.strip() + " ").startswith((member + " ", member.split("(")[0] + " ")):
+            elif inside and (line.strip().removeprefix("static ") + " ").startswith((member + " ", member.split("(")[0] + " ")):
                 self.comment_out(source, [i])
                 self.problems.append((stage, os.path.relpath(source, self.tree), i, why))
                 return True
@@ -438,7 +438,7 @@ class Try:
 def kind_of(message):
     """생성기 문구 → 종류(새 판의 이름을 남기지 않는다)."""
     for needle, kind in (("does not declare member", "멤버가 사라지거나 서명이 바뀜"), ("class not in the", "클래스가 사라짐"), ("member not in the", "멤버가 사라지거나 서명이 바뀜"),
-                         ("line not used", "연결 줄이 쓰이지 않음"), ("static field has no value", "연결 대상 정적 필드에 값이 없음"),
+                         ("line not used", "연결 줄이 쓰이지 않음"), ("no static field", "연결 대상 정적 필드가 사라짐"), ("static field has no value", "연결 대상 정적 필드에 값이 없음"),
                          ("template", "참조 틀이 새 껍데기와 다름"),
                          ("overloaded name", "같은 이름이 늘어 서술자를 적어야 함"), ("not in the shim", "새 형식이 필요"),
                          ("does not exist", "손 조각 파일이 없음"), ("writes ", "레코드가 직접 쓴 메서드를 손으로 옮겨야 함"),
