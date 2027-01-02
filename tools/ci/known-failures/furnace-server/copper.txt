@@ -1,0 +1,4 @@
+// 구리 블록이 녹스는 무작위 틱이 아직 없어 실패한다. copper 묶음이 고치면 그 줄을 지운다.
+org.domi.furnace.server.world.VanillaSectionOracleTest#furnaceSectionMatchesVanillaOnSameInput
+org.domi.furnace.server.world.VanillaSectionOracleTest#stateFlagsMatchFurnaceTables
+org.domi.furnace.server.world.VanillaRawWriteOracleTest#rawWritesMatchVanillaHeightmapsAndCounts

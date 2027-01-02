@@ -52,7 +52,6 @@ org.domi.furnace.compat.nms.NmsItemsSectionTest#itemRegistryAndConstantsFollowVa
 org.domi.furnace.compat.nms.NmsKindClassesTest#classesPluginsBranchOn
 org.domi.furnace.compat.nms.NmsMobGoalsDetachedTest#sandboxAndWorldStructuresMatchForAllMobs
 org.domi.furnace.compat.nms.NmsParticlesTest#registryFollowsTheServerOrder
-org.domi.furnace.compat.nms.NmsPlacementTest#scheduledTicks
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#configuredFeatureAndStructureKeySetsEqualVanillaData
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#featureKeyClassesResolveToConfiguredFeatures
 org.domi.furnace.compat.nms.NmsVillagersTest#biomesMapLikeTheServerVillager
@@ -64,7 +63,6 @@ org.domi.furnace.compat.nms.PacketRegistryShimTest#packetTypesDeclareEverySchema
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#handCodecShimsGoOutInTheServerShape
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#soundAndEffectConstantsAreTheRegistryValues
 org.domi.furnace.compat.nms.VirtualChannelTest#disconnectAsyncKicksOnTheMainThreadAndMarksTheDisconnectProcessed
-org.domi.furnace.compat.nms.port.PortBridgeBlockFourthTest#leavesDecayAndRandomTickFollowDistanceAndPersistence
 org.domi.furnace.compat.nms.port.PortBridgeEntityArgTest#hayFallDamageIsTheServerCauseFallDamageAtTwoTenths
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#anotherEntityKindIsALoudError
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#tickThreadOfAnotherRegionIsRefused
