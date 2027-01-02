@@ -50,6 +50,20 @@ public final class ComponentArgument implements ArgumentType<Text> {
         }
     }
 
+    /** show_dialog 의 값(바닐라 Dialog.CODEC): 등록된 id 또는 맞는 직접 정의. 틀린 것이 없으면 null. */
+    private static String invalidDialog(String value) {
+        try {
+            if (!value.startsWith("{")) {
+                return org.domi.furnace.server.dialog.Dialogs.byId(value) != null ? null
+                        : "Failed to get element ResourceKey[minecraft:dialog / " + value + "]";
+            }
+            org.domi.furnace.server.dialog.DialogData.decode(TagParser.parseTag(value));
+            return null;
+        } catch (CommandSyntaxException | org.domi.furnace.server.dialog.DialogData.Invalid e) {
+            return e.getMessage();
+        }
+    }
+
     /**
      * 바닐라 SelectorPattern.CODEC: selector 글 구성 요소의 선택자는 읽을 때 해석해 보고, 틀리면 글 자체가 틀린 것이다.
      * 점수(score)의 name 은 선택자가 아니면 그냥 이름이라 보지 않는다. 틀린 것이 없으면 null.
@@ -74,6 +88,11 @@ public final class ComponentArgument implements ArgumentType<Text> {
             }
         } else if (text.content() instanceof Content.Nbt nbt && nbt.separator() != null) {
             String bad = invalidSelector(nbt.separator());
+            if (bad != null) return bad;
+        }
+        var click = text.style().clickEvent();
+        if (click != null && click.action() == org.domi.furnace.api.text.ClickEvent.Action.SHOW_DIALOG) {
+            String bad = invalidDialog(click.value());
             if (bad != null) return bad;
         }
         if (text.style().hoverEvent() instanceof HoverEvent.ShowText st) {

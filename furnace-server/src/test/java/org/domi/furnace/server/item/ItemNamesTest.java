@@ -46,8 +46,8 @@ class ItemNamesTest {
     void potionAndItemNameComponents() throws Exception {
         assertEquals("item.minecraft.potion.effect.brew", nameKey("potion[potion_contents={potion:'minecraft:water',custom_name:'brew'}]"));
         assertEquals("item.minecraft.potion", nameKey("potion[!potion_contents]"));
-        assertEquals("item.minecraft.potion.effect.water", nameKey("potion[potion_contents='minecraft:water',item_name='\"X\"']"));
-        assertEquals("X", ItemNames.name(item("stone[item_name='\"X\"']")).literal());
+        assertEquals("item.minecraft.potion.effect.water", nameKey("potion[potion_contents='minecraft:water',item_name='X']"));
+        assertEquals("X", ItemNames.name(item("stone[item_name='X']")).literal());
         assertEquals(Text.empty(), ItemNames.name(item("stone[!item_name]")));
     }
 
@@ -63,10 +63,10 @@ class ItemNamesTest {
 
     @Test
     void displayNameWrapsAndColors() throws Exception {
-        Text d = ItemNames.displayName(item("diamond_sword[enchantments={levels:{'minecraft:sharpness':1}}]"));
+        Text d = ItemNames.displayName(item("diamond_sword[enchantments={'minecraft:sharpness':1}]"));
         assertEquals("chat.square_brackets", d.translationKey());
         assertEquals(NamedTextColor.AQUA, d.style().color(), "마법 부여된 흔한 아이템은 희귀(하늘색)");
-        assertEquals("rare", ItemNames.rarity(item("diamond_sword[enchantments={levels:{'minecraft:sharpness':1}}]")));
+        assertEquals("rare", ItemNames.rarity(item("diamond_sword[enchantments={'minecraft:sharpness':1}]")));
         assertEquals("rare", ItemNames.rarity(item("enchanted_golden_apple")));
         assertEquals("epic", ItemNames.rarity(item("mace")));
         assertNull(ItemNames.displayName(ItemStack.EMPTY).style().hoverEvent(), "빈 스택은 호버 없음");

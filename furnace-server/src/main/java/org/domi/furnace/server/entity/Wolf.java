@@ -315,6 +315,9 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     }
 
     @Override
+    protected boolean canShearEquipment(Player p) { return isOwnedBy(p); }
+
+    @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         String name = held.isEmpty() ? "" : ItemTools.itemName(held);
         if (isTame()) {
@@ -549,7 +552,4 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     /** Wolf.playStepSound: wolf.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.wolf.step", 0.15F, 1.0F); }
-
-    @Override
-    public boolean canShearEquipment(Player p) { return isOwnedBy(p); }
 }

@@ -655,7 +655,8 @@ public final class ItemUse {
      */
     private static InteractionResult swapWithEquipmentSlot(BlockLevel level, BlockActor player, int hand, ItemStack stack, Equippable equippable) {
         EquipmentSlot slot = equippable.slot();
-        if (slot == EquipmentSlot.BODY) return InteractionResult.PASS;
+        // canUseSlot(BODY·SADDLE 은 사람이 못 쓴다)·canBeEquippedBy
+        if (slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE || !equippable.canBeEquippedBy("minecraft:player")) return InteractionResult.PASS;
         ItemStack worn = wornIn(player, slot);
         boolean bound = ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0;
         if (bound && !player.isCreative() || Stacks.isSameItemSameComponents(stack, worn)) return InteractionResult.FAIL;
@@ -940,6 +941,7 @@ public final class ItemUse {
 
     /** FireworkRocketItem.useOn: 맞은 지점에서 면 쪽으로 0.15 띄워 로켓을 쏘아 올린다. */
     private static InteractionResult fireworkOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
+        if (player.handle() instanceof org.domi.furnace.server.entity.Player fp && fp.isFallFlying()) return InteractionResult.PASS;   // 비행 중에는 use 로 넘어간다
         if (!(level instanceof ChunkLevel cl)) return InteractionResult.PASS;
         int f = hit.face();
         var rocket = new org.domi.furnace.server.entity.FireworkRocketEntity(cl, cl.nextEntityId(),
@@ -1231,9 +1233,9 @@ public final class ItemUse {
         return InteractionResult.SUCCESS;
     }
 
-    /** AxeItem.useOn: 껍질 벗기기 → 녹 긁기(3005) → 밀랍 벗기기(3004). 왼손에 방패를 들고 주 손이면(웅크리지 않으면) PASS. */
+    /** AxeItem.useOn: 껍질 벗기기 → 녹 긁기(3005) → 밀랍 벗기기(3004). 왼손에 막는 아이템을 들고 주 손이면(웅크리지 않으면) PASS. */
     private static InteractionResult axe(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
-        if (hand == BlockActor.MAIN_HAND && name(player.itemInHand(BlockActor.OFF_HAND)).equals("minecraft:shield") && !player.isSecondaryUseActive()) {
+        if (hand == BlockActor.MAIN_HAND && org.domi.furnace.server.item.BlocksAttacks.of(player.itemInHand(BlockActor.OFF_HAND)) != null && !player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         }
         Pos pos = hit.pos();
@@ -1479,7 +1481,10 @@ public final class ItemUse {
         Pos found = EndPortalFrameBlock.findPortalShape(level, pos);
         if (found != null) {
             Pos corner = found.offset(-3, 0, -3);
-            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) level.setBlock(corner.offset(i, 0, j), B.defaultState(END_PORTAL), 2);
+            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+                level.destroyBlock(corner.offset(i, 0, j), true);
+                level.setBlock(corner.offset(i, 0, j), B.defaultState(END_PORTAL), 2);
+            }
             level.globalLevelEvent(1038, corner.offset(1, 0, 1), 0);
         }
         return InteractionResult.SUCCESS;

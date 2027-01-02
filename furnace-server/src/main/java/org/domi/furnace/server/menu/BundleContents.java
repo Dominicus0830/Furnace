@@ -95,7 +95,7 @@ public final class BundleContents {
     /** 고른 칸(없으면 {@link #NONE}). */
     public int selected() { return selected; }
 
-    public void toggleSelected(int index) { selected = selected != index && index < items.size() ? index : NONE; }
+    public void toggleSelected(int index) { selected = selected != index && index >= 0 && index < items.size() ? index : NONE; }
 
     /** 무게 분자/분모. */
     public long[] weight() { return new long[] {num, den}; }

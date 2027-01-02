@@ -1050,7 +1050,7 @@ public class PlayerVitals {
         var events = env.gameEvents();
         PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, direct, gate.windowDamage());
         // Paper LivingEntity.hurt: 방패로 막는지(반환값·damage_event 갈림)는 이벤트 앞 받은 값으로
-        boolean blocked = gate.received() > 0.0f && preview.blocked();
+        boolean blocked = preview.blockedAmount(gate.received()) > 0.0f;
         double[] m = preview.initial(gate.base());
         if (!events.playerDamage(player, type.key(), causing, eventDirect != null ? eventDirect : direct, preview, m)) {   // 플러그인 EntityDamageEvent(취소)
             player.lastDamageCancelled = true;
@@ -1104,9 +1104,9 @@ public class PlayerVitals {
         lastHurtFresh = newHurt;
         lastHurtBlocked = blocked;
         if (newHurt && !type.noImpact() && !blocked) player.markHurt();   // 막으면 markHurt 없음 → 속도 패킷 0건
-        if (newHurt) {   // 막았으면 damage_event 대신 엔티티 이벤트 29(방패 소리)
-            Packet ev = blocked ? new EntityEvent(player.entityId(), (byte) 29)
-                    : causing == null && direct == null && pos == null ? DamageEvent.environmental(player.entityId(), type.registryId())
+        // 막았으면 damage_event 대신 막는 아이템의 block_sound(막기가 꺼졌으면 damage_event)
+        if (newHurt && !(blocked && Shields.onBlocked(Shields.usingItem(player), player.currentLevel, player.x(), player.y(), player.z(), "players"))) {
+            Packet ev = causing == null && direct == null && pos == null ? DamageEvent.environmental(player.entityId(), type.registryId())
                     : new DamageEvent(player.entityId(), type.registryId(), DamageSource.idOf(causing), DamageSource.idOf(direct), pos);
             player.send(ev);
             env.broadcastToTrackers(player.entityId(), ev);
@@ -1166,8 +1166,8 @@ public class PlayerVitals {
         }
         double blocking = m[org.domi.furnace.api.event.entity.DamagePreview.BLOCKING];
         if (blocking < 0.0 && shield != null) {
-            Shields.hurtCurrentlyUsedShield(player, (float) -blocking, shield.level(), causing);
-            if (shield.directLiving() && shield.attacker() != null && distanceSqr(shield.attacker()) <= 40000.0) Shields.blockUsingShield(player, shield.attacker());
+            Shields.hurtBlockingItem(player, (float) -blocking, shield.level(), causing);
+            if (shield.directLiving() && shield.attacker() != null && distanceSqr(shield.attacker()) <= 40000.0) Shields.blockUsingItem(player, shield.attacker(), shield.level());
         }
         float absorbed = (float) -m[org.domi.furnace.api.event.entity.DamagePreview.ABSORPTION];
         setAbsorptionLocked(Math.max(absorption - absorbed, 0.0f));
@@ -1218,7 +1218,12 @@ public class PlayerVitals {
 
         @Override
         public boolean blocked() {
-            return shield != null && Shields.isDamageSourceBlocked(player.isBlocking(), player.yaw(), player.x(), player.z(), shield);
+            return blockedAmount(1.0F) > 0.0F;
+        }
+
+        @Override
+        public float blockedAmount(float amount) {
+            return Shields.blockedAmount(Shields.itemBlockingWith(player), player.yaw(), player.x(), player.z(), shield, amount);
         }
 
         @Override
